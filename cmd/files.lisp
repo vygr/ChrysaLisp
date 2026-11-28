@@ -12,6 +12,8 @@
         -d --dirs: directories.
 
     Find all paths that match the prefix and postfix.
+    A prefix that names a file is that file, if it ends
+    with the postfix.
 
         prefix default "."
 		postfix default ""
@@ -22,6 +24,15 @@
 (("-i" "--imm:") ,(opt-flag 'opt_i))
 (("-a" "--all") ,(opt-flag 'opt_a))
 ))
+
+(defun file-named? (path)
+	; (file-named? path) -> :t | :nil
+	;is a path a file, not a folder, by its folder's listing
+	;(rfind) the place just after the last /
+	(defq cut (rfind "/" path) folder (if cut (slice path 0 (dec cut)) ".")
+		name (if cut (slice path cut -1) path))
+	(bind '(names types) (dir-list folder))
+	(and (defq i (find name names)) (eql (elem-get types i) "f")))
 
 (defun main ()
 	;initialize pipe details and command args, abort on error
@@ -43,4 +54,6 @@
 						(list opt_d (const files-dirs)))
 					;the initial list of files, from the command line filters.
 					(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0))
-						(files-all postfix `(,prefix))))))))
+						(if (file-named? postfix)
+							(if (ends-with prefix postfix) (list postfix) '())
+							(files-all postfix `(,prefix)))))))))

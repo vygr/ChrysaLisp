@@ -979,8 +979,12 @@ new trap there with its test. Others to know:
 	`cmd/`.
 
 *	Run `check` on new or changed Lisp before its first run. It reads paths
-	from stdin, one folder at a time: `files <folder> | check -j 40`,
-	or the paths of files and folders as its arguments. `check`, `forward` and
+	from stdin, one folder or file at a time: `files <folder> | check -j 40`,
+	or the paths of files and folders as its arguments, any number:
+	`check lib/physics/ tests/math/test_space_field.lisp`. `files` takes one
+	path and an ending, so `files a/ b/` lists a/ ending in b/, nothing.
+	Read all of what check says, never through a `tail`: a finding is a
+	line among the others, and a cut hides it. `check`, `forward` and
 	`brackets` need the Lock service and say nothing without it: a
 	`run_tui.sh -s` script starts it first.
 
