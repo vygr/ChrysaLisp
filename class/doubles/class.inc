@@ -35,5 +35,4 @@
 	(dec-method :lisp_mat4x4_v4_mul class/doubles/lisp_mat4x4_v4_mul :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_mat4x4_v3_mul class/doubles/lisp_mat4x4_v3_mul :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_quat_mul class/doubles/lisp_quat_mul :static (:r0 :r1) (:r0 :r1))
-	(dec-method :lisp_quat_v3_rot class/doubles/lisp_quat_v3_rot :static (:r0 :r1) (:r0 :r1))
-	(dec-method :lisp_box_near class/doubles/lisp_box_near :static (:r0 :r1) (:r0 :r1)))
+	(dec-method :lisp_quat_v3_rot class/doubles/lisp_quat_v3_rot :static (:r0 :r1) (:r0 :r1)))
