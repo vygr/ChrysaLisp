@@ -8,14 +8,12 @@
 ;and points on a ball, each made of numbers given
 (defun tb-at (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 (defun tb-box (hx hy hz)
-	(defq out (list))
-	(each (lambda ((sx sy sz)) (push out (doubles (* hx (n2d sx)) (* hy (n2d sy)) (* hz (n2d sz)))))
+	(map (lambda ((sx sy sz)) (doubles (* hx (n2d sx)) (* hy (n2d sy)) (* hz (n2d sz))))
 		(list '(-1 -1 -1) '(1 -1 -1) '(-1 1 -1) '(1 1 -1) '(-1 -1 1) '(1 -1 1) '(-1 1 1) '(1 1 1)
-			'(1 0 0) '(-1 0 0) '(0 1 0) '(0 -1 0) '(0 0 1) '(0 0 -1)))
-	out)
+			'(1 0 0) '(-1 0 0) '(0 1 0) '(0 -1 0) '(0 0 1) '(0 0 -1))))
 (defun tb-ball (n)
 	;points on a ball of radius 1, a spiral over it, Fibonacci's
-	(defq out (list) gold (* +double_pi (- (n2d 3) (sqrt (n2d 5)))))
+	(defq out (list) gold (* +double_pi (- +double_3 (sqrt +double_5))))
 	(times n
 		(defq i (n2d (length out)) y (- +double_1 (* +double_2 (/ (+ i +double_1/2) (n2d n))))
 			r (sqrt (- +double_1 (* y y))) a (* gold i))
@@ -40,8 +38,8 @@
 (defun tb-volume (baked)
 	(bind '(& & bound) baked)
 	(if (eql (first bound) :sphere)
-		(* (n2d 4) (/ +double_pi (n2d 3)) (second bound) (second bound) (second bound))
-		(* (n2d 8) (elem-get bound 1) (elem-get bound 2) (elem-get bound 3))))
+		(* +double_4 (/ +double_pi +double_3) (second bound) (second bound) (second bound))
+		(* +double_8 (elem-get bound 1) (elem-get bound 2) (elem-get bound 3))))
 (defun tb-near? (a b e) (< (abs (- a b)) e))
 
 ;a box laid out on the mesh's axes: a box there, not turned

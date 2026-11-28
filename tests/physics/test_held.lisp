@@ -9,7 +9,7 @@
 (defun th-spin (axis angle)
 	;a Mover's spin, its last four the quaternion
 	(cat (doubles +double_0 +double_0 +double_0) (quat-axis-angle axis angle)))
-(defq th_fit (quat-axis-angle (th-at 1 0 0) (n2d 0.4))
+(defq +th_tumble (n2d 0.7) th_fit (quat-axis-angle (th-at 1 0 0) (n2d 0.4))
 	th_bounds (list (list :box (n2d 3) +double_1 +double_1/2) (list :box +double_2 +double_2 (n2d 0.2))
 		(list :sphere (n2d 1.5)) (list :box +double_1 (n2d 4) +double_1))
 	th_fits (list th_fit :nil :nil th_fit)
@@ -34,7 +34,7 @@
 
 ;the things tumble: the held follow as the world refiles
 (each (lambda (s id)
-		(defq q (quat-axis-angle (th-at 0 1 1) (* (n2d 0.7) (n2d (inc id)))))
+		(defq q (quat-axis-angle (th-at 0 1 1) (* +th_tumble (n2d (inc id)))))
 		(each! (lambda (v) (elem-set s (+ 3 (!)) v)) (list q))
 		(. th_hand :turn id (collide-after q (elem-get th_fits id))))
 	th_spins '(0 1 2 3))
