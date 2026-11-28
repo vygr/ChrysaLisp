@@ -94,28 +94,28 @@ of its centre, and meets only those in the cells round it. A bigger one is
 on a list of its own and is met with all. The grid is a map of cells by
 their place, so it has no edge, and only cells with bodies in them exist.
 
-The pairs are found by a native, `(collide-box-near centres sizes wrap
-body)`: each body due, the boxes square to the world of all the bodies that
-meet its, one after another, round the world where it wraps. In VP that is
-quicker than looking in the cells of a grid, for a world of hundreds of
-bodies; the library keeps each body's half sizes flat for it, and takes the
-centres as they are each call, so a body moved in place is seen at once. A
-region and a ray still look in the grid, so after moving bodies in place an
-app calls `(. world :refile)`.
-
-What the sweep finds a second native thins, `(collide-led-near centres
-reaches ranks wrap body hits)`, `lib/physics/lisp.vp`: the bodies the body
-does not lead, each pair being met once, by its leader, and the balls
-clearly apart from it, if it is a ball. The library keeps each body's
-reach, if it is a ball, and its rank, one number that is less for the body
-that leads, as `(:leads?)` says. A pair is let go of there only when the
-bounds would not meet, by a billionth more than its reaches, so what is
-met is the same as with no native; a test holds it to that, every pair
-asked by hand.
+The pairs are found by a native, `(collide-pairs ...)`,
+`lib/physics/lisp.vp`, in one call: each body due, the boxes square to the
+world of all the bodies that meet its, one after another, round the world
+where it wraps, by `:doubles :box_near`; of those the ones it leads, by its
+rank, one number that is less for the body that leads, as `(:leads?)`
+says; their masks, owners and sensors as `(:may?)` has them; and their
+bounds met. In VP that is quicker than looking in the cells of a grid, for
+a world of hundreds of bodies. The library keeps what it needs flat for
+it, each body's half sizes, reach, rank, mask, owner, box and turn, made
+again only as a body moves, turns or changes, and takes the centres as
+they are each call, so a body moved in place is seen at once. A region and
+a ray still look in the grid, so after moving bodies in place an app calls
+`(. world :refile)`. Only an app's narrow tests are Lisp, asked after, of
+the pairs the native found.
 
 A pair whose boxes meet is tested by its bounds: balls by their distance, a
 ball and a box in the box's own frame, boxes by the fifteen ways that could
-part them.
+part them. That is a native too, `(collide-meet ba qa bb qb d) -> :nil |
+(depth way)`, and so is the box square to the world a bound turned so is
+in, `(collide-extent bound q [frame])`, made again only as a body moves,
+turns or changes. Each does the sums of the Lisp it took over in their
+order, and a test holds it to what that Lisp gave, exactly.
 
 ## Exact Shapes
 
@@ -130,6 +130,6 @@ and how fast is the app's choice for its own shapes.
 
 The library knows nothing of tasks, and its bodies are data. The work that
 is heavy is in a few places here, so it can be made VP natives without an
-app changing: the sweep and its thinning are, the tests of the bounds, the
-regions and the rays are Lisp. Space's 450 rocks are met in 0.3ms a frame
+app changing: the sweep, its thinning, the meeting of two bounds and the box
+a bound is in are; the regions and the rays are Lisp. Space's 450 rocks are met in 0.3ms a frame
 on an M4, and in 3.6ms on a Pi 4.

@@ -26,13 +26,13 @@
 
 (import "lib/consts/numbers.inc")
 
-;the step in VP, lib/physics/lisp.vp, the same sums as :step_lisp
+;the step, in VP, lib/physics/lisp.vp
 (ffi (path-to-absolute "./step") move-step)
 
 ;module
 (env-push)
 
-(defq +move_none (doubles +double_0 +double_0 +double_0) +move_tiny (/ +double_1 (n2d 1000000))
+(defq +move_none (doubles +double_0 +double_0 +double_0)
 	;a body's numbers when not said: as heavy as 1, no drag, no top speed,
 	;a shove eased in at 10 a second, a little bounce, no grind nor grip,
 	;no top spin
@@ -211,9 +211,9 @@
 		;one, turned to the way it faces, damped by its drag, no faster than
 		;its top; its place on by it and by as much of its shove as eases in,
 		;kept in the box; turned on as fast as it tumbles. A kinematic body
-		;moved only by its shove. Done in VP, move-step, as :step_lisp does
-		;it, the flows of the mover's :flow_fn found first, for the bodies
-		;it moves with drag and no flow of their own
+		;moved only by its shove. Done in VP, move-step, the flows of the
+		;mover's :flow_fn found first, for the bodies it moves with drag and
+		;no flow of their own
 		(defq flows (get :flows this) flow_fn (get :flow_fn this))
 		(if flow_fn
 			(setq flows (map (lambda (at flow drag alive moved)
@@ -224,76 +224,6 @@
 			(get :faces this) (get :accels this) flows (get :drag this) (get :top this) (get :rate this)
 			(get :take this) (get :align this) (get :follow_rate this) (get :follows this) (get :kinematic this)
 			(get :live this))
-		this)
-
-	(defmethod :step_lisp (dt)
-		; (. mover :step_lisp dt) -> mover
-		;the step in Lisp, what move-step does in VP, kept to hold it to
-		(defq places (get :places this) vels (get :vels this) shoves (get :shoves this) spins (get :spins this)
-			faces (get :faces this) drags (get :drag this) tops (get :top this) rates (get :rate this)
-			aligns (get :align this) follows (get :follows this) kin (get :kinematic this) live (get :live this)
-			kicks (get :kicks this) takes (get :take this) follow_rates (get :follow_rate this)
-			accels (get :accels this) flows (get :flows this) flow_fn (get :flow_fn this)
-			wrap (get :wrap this) h (* dt +double_1/2))
-		(defq t1 (cat +move_none) t2 (cat +move_none))
-		(each (lambda (at v s alive moved)
-				(when (= alive 1)
-					(defq id (!))
-					(when (= moved 0)
-						(when (> (defq take (elem-get takes id)) +double_0)
-							(defq kick (elem-get kicks id))
-							(nums-scale kick (min +double_1 (* dt take)) t1)
-							(nums-add v t1 v)
-							(nums-sub kick t1 kick))
-						(when (>= (defq f (elem-get follows id)) 0)
-							(defq fr (elem-get follow_rates id))
-							(nums-sub (elem-get vels f) v t1)
-							(nums-add v (if (> fr +double_0) (nums-scale t1 (min +double_1 (* dt fr)) t1) t1) v))
-						(when (and (defq face (elem-get faces id)) (> (defq al (elem-get aligns id)) +double_0)
-								(> (defq speed (sqrt (nums-dot v v))) +move_tiny))
-							;turned toward it, its speed kept
-							(nums-sub (nums-scale face speed t1) v t1)
-							(nums-add v (nums-scale t1 (min +double_1 (* dt al)) t1) v)
-							(defq now_speed (sqrt (nums-dot v v)))
-							(if (> now_speed +move_tiny) (nums-scale v (/ speed now_speed) v)))
-						;its steady acceleration, gravity, a thrust held
-						(if (defq accel (elem-get accels id)) (nums-add v (nums-scale accel dt t1) v))
-						;damped toward the velocity of what it is in, still or a flow,
-						;its own or the mover's of where it is
-						(when (> (defq drag (elem-get drags id)) +double_0)
-							(defq keep (max +double_0 (- +double_1 (* drag dt))))
-							(cond
-								((defq flow (ifn (elem-get flows id) (if flow_fn (flow_fn at))))
-									(nums-sub v flow t1)
-									(nums-add flow (nums-scale t1 keep t1) v))
-								((nums-scale v keep v))))
-						;no faster than its top
-						(and (> (defq top (elem-get tops id)) +double_0) (> (defq speed (sqrt (nums-dot v v))) top)
-							(nums-scale v (/ top speed) v))
-						(nums-add at (nums-scale v dt t1) at))
-					;as much of its shove as eases in
-					(nums-scale s (min +double_1 (* dt (elem-get rates id))) t2)
-					(nums-add at t2 at)
-					(nums-sub s t2 s)
-					;kept in the box
-					(when wrap
-						(bind '(x y z) at)
-						(bind '(wx wy wz) wrap)
-						(cond ((< x +double_0) (elem-set at 0 (+ x wx))) ((>= x wx) (elem-set at 0 (- x wx))))
-						(cond ((< y +double_0) (elem-set at 1 (+ y wy))) ((>= y wy) (elem-set at 1 (- y wy))))
-						(cond ((< z +double_0) (elem-set at 2 (+ z wz))) ((>= z wz) (elem-set at 2 (- z wz)))))
-					(when (defq spin (elem-get spins id))
-						(bind '(wx wy wz qw qx qy qz) spin)
-						(defq nw (- qw (* h (+ (* wx qx) (* wy qy) (* wz qz))))
-							nx (+ qx (* h (+ (* wx qw) (- (* wy qz) (* wz qy)))))
-							ny (+ qy (* h (+ (* wy qw) (- (* wz qx) (* wx qz)))))
-							nz (+ qz (* h (+ (* wz qw) (- (* wx qy) (* wy qx)))))
-							n (/ +double_1 (sqrt (+ (* nw nw) (* nx nx) (* ny ny) (* nz nz)))))
-						(elem-set spin 3 (* nw n))
-						(elem-set spin 4 (* nx n))
-						(elem-set spin 5 (* ny n))
-						(elem-set spin 6 (* nz n)))))
-			places vels shoves live kin)
 		this)
 	)
 

@@ -46,12 +46,18 @@
 
 (import "lib/math/quaternion.inc")
 (import "lib/collections/fmap.inc")
+(import "./consts.inc")
 
-(ffi "class/doubles/lisp_box_near" collide-box-near)
-;of those, the ones a body does not lead and the balls apart from a ball
-;let go of, lib/physics/lisp.vp
-(ffi (path-to-absolute "./led_near") collide-led-near)
-; (collide-box-near centres sizes wrap body [out]) -> nums
+;the box square to the world a bound is in, do two bounds meet, and the
+;pairs of a world whose bounds meet, each body due with those the sweep
+;finds it leads: lib/physics/lisp.vp
+(ffi (path-to-absolute "./extent") collide-extent)
+; (collide-extent bound q [frame]) -> doubles
+(ffi (path-to-absolute "./meet") collide-meet)
+; (collide-meet ba qa bb qb d) -> :nil | (depth way)
+(ffi (path-to-absolute "./pairs") collide-pairs)
+; (collide-pairs centres sizes reaches ranks wrap call masks owners halfs turns turned hits)
+;	-> ((a b depth way stands) ...)
 
 ;module
 (env-push)
@@ -59,12 +65,7 @@
 (defq +collide_none (doubles +double_0 +double_0 +double_0) +collide_bits 0x1fffff
 	+collide_tiny (/ +double_1 (n2d 1000000000))
 	;the half sizes of a body gone, so no box meets it
-	+collide_gone (neg (n2d 1000000000))
-	;the bits of a rank: of a body's :every, the most it may be in them, and
-	;of its id
-	+collide_every_bits 20 +collide_every_most 0xfffff +collide_id_bits 32
-	+collide_x (doubles +double_1 +double_0 +double_0) +collide_y (doubles +double_0 +double_1 +double_0)
-	+collide_z (doubles +double_0 +double_0 +double_1))
+	+collide_gone (neg (n2d 1000000000)))
 
 (defun collide-reach (bound)
 	; (collide-reach bound) -> double
@@ -82,18 +83,6 @@
 		wrap d)
 	d)
 
-(defun collide-cross (a b)
-	; (collide-cross a b) -> doubles
-	(bind '(ax ay az) a)
-	(bind '(bx by bz) b)
-	(doubles (- (* ay bz) (* az by)) (- (* az bx) (* ax bz)) (- (* ax by) (* ay bx))))
-
-(defun collide-axes (q)
-	; (collide-axes q) -> (x y z)
-	;the ways of a box turned by q, the world's if :nil
-	(if q (list (quat-vec3-rot q +collide_x) (quat-vec3-rot q +collide_y) (quat-vec3-rot q +collide_z))
-		(list +collide_x +collide_y +collide_z)))
-
 (defun collide-local (q v)
 	; (collide-local q v) -> doubles
 	;a way of the world as it is to a thing turned by q
@@ -103,91 +92,6 @@
 	; (collide-world q v) -> doubles
 	;a way of a thing turned by q as it is to the world
 	(if q (quat-vec3-rot q v) v))
-
-(defun collide-extent (bound q &optional frame)
-	; (collide-extent bound q [frame]) -> doubles
-	;the half sizes of the box square to the world, or to a frame turned so,
-	;a bound turned by q is in
-	(cond
-		((eql (first bound) :sphere) (doubles (second bound) (second bound) (second bound)))
-		((and (not q) (not frame)) (apply (const doubles) (rest bound)))
-		(:t (bind '(hx hy hz) (rest bound))
-			(bind '(ax ay az) (map (# (nums-abs (collide-local frame %0))) (collide-axes q)))
-			(nums-add (nums-add (nums-scale ax hx) (nums-scale ay hy)) (nums-scale az hz)))))
-
-(defun collide-sphere-box (r h q)
-	; (collide-sphere-box r h q) -> :nil | (depth way)
-	;a ball of r at q from the middle of a box of half sizes h, square to
-	;its ways: how deep in, and the way out of the box, the ball's from it
-	(bind '(qx qy qz) q)
-	(bind '(hx hy hz) h)
-	(defq c (doubles (max (neg hx) (min hx qx)) (max (neg hy) (min hy qy)) (max (neg hz) (min hz qz)))
-		v (nums-sub q c) dd (nums-dot v v))
-	(cond
-		((> dd (* r r)) :nil)
-		((> dd +double_0)
-			(defq dist (sqrt dd))
-			(list (- r dist) (nums-scale v (recip dist))))
-		(:t ;its centre in the box: out by the nearest face
-			(defq ox (- hx (abs qx)) oy (- hy (abs qy)) oz (- hz (abs qz)))
-			(cond
-				((<= ox (min oy oz)) (list (+ r ox) (doubles (if (< qx +double_0) +double_-1 +double_1) +double_0 +double_0)))
-				((<= oy oz) (list (+ r oy) (doubles +double_0 (if (< qy +double_0) +double_-1 +double_1) +double_0)))
-				((list (+ r oz) (doubles +double_0 +double_0 (if (< qz +double_0) +double_-1 +double_1))))))))
-
-(defun collide-boxes (ha qa hb qb d)
-	; (collide-boxes ha qa hb qb d) -> :nil | (depth way)
-	;two boxes, half sizes and turns, the second d from the first: do they
-	;meet, by the ways that could part them, the faces of each and the
-	;crosses of their edges; how deep by the one that parts them least, and
-	;the way from the first to the second along it
-	(defq as (collide-axes qa) bs (collide-axes qb) ways (cat as bs) best :nil best_way :nil out :t)
-	(each (lambda (a) (each (lambda (b) (push ways (collide-cross a b))) bs)) as)
-	(each (lambda (l)
-			(when (and out (> (defq ll (nums-dot l l)) +collide_tiny))
-				(defq l (nums-scale l (recip (sqrt ll))) along (nums-dot d l)
-					o (- (+ (reduce! (lambda (n h a) (+ n (* h (abs (nums-dot a l))))) (list ha as) +double_0)
-						(reduce! (lambda (n h b) (+ n (* h (abs (nums-dot b l))))) (list hb bs) +double_0))
-						(abs along)))
-				(cond
-					((<= o +double_0) (setq out :nil))
-					((or (not best) (< o best))
-						(setq best o best_way (if (< along +double_0) (nums-scale l +double_-1) l))))))
-		ways)
-	(if out (list best best_way)))
-
-(defun collide-meet (ba qa bb qb d)
-	; (collide-meet ba qa bb qb d) -> :nil | (depth way)
-	;do two bounds meet, each with its turn, the second d from the first:
-	;how deep, and the way from the first to the second, of length 1
-	(defq ka (first ba) kb (first bb))
-	(cond
-		((and (eql ka :sphere) (eql kb :sphere))
-			(defq r (+ (second ba) (second bb)) dd (nums-dot d d))
-			(cond
-				((>= dd (* r r)) :nil)
-				((> dd +double_0) (defq dist (sqrt dd)) (list (- r dist) (nums-scale d (recip dist))))
-				((list r (doubles +double_0 +double_1 +double_0)))))
-		((eql ka :sphere)
-			;the ball in the box's frame, the way out of the box turned back to
-			;the world, and from the ball to the box
-			(if (defq m (collide-sphere-box (second ba) (apply (const doubles) (rest bb))
-					(collide-local qb (nums-scale d +double_-1))))
-				(list (first m) (nums-scale (collide-world qb (second m)) +double_-1))))
-		((eql kb :sphere)
-			(if (defq m (collide-sphere-box (second bb) (apply (const doubles) (rest ba)) (collide-local qa d)))
-				(list (first m) (collide-world qa (second m)))))
-		((or qa qb)
-			(collide-boxes (rest ba) qa (rest bb) qb d))
-		(:t (bind '(ax ay az) (rest ba))
-			(bind '(bx by bz) (rest bb))
-			(bind '(dx dy dz) d)
-			(defq ox (- (+ ax bx) (abs dx)) oy (- (+ ay by) (abs dy)) oz (- (+ az bz) (abs dz)))
-			(cond
-				((or (<= ox +double_0) (<= oy +double_0) (<= oz +double_0)) :nil)
-				((<= ox (min oy oz)) (list ox (doubles (if (< dx +double_0) +double_-1 +double_1) +double_0 +double_0)))
-				((<= oy oz) (list oy (doubles +double_0 (if (< dy +double_0) +double_-1 +double_1) +double_0)))
-				((list oz (doubles +double_0 +double_0 (if (< dz +double_0) +double_-1 +double_1))))))))
 
 (defun collide-ray (bound q c from way far r)
 	; (collide-ray bound q c from way far r) -> :nil | t
@@ -247,10 +151,14 @@
 		:every 1 :call 0
 		;how many cells round the world is each way, 0 a way it does not wrap
 		:counts (map (lambda (w) (if (> w +double_0) (n2i (/ w cell)) 0)) (ifn wrap +collide_none))
-		;for the native sweep, collide-box-near: each body's centre, held, and
-		;its half sizes, flat, three a body; and for collide-led-near each
-		;body's reach if it is a ball, -1 if not, and its rank, which leads
-		:flat_centres (list) :flat_sizes (doubles) :flat_reaches (doubles) :flat_ranks (nums))
+		;for the native pairs, collide-pairs: each body's centre, held, and
+		;the half sizes of its box square to the world, flat, three a body;
+		;its reach if it is a ball, -1 if not; its rank, which leads; its
+		;mask; its owner's number, 0 none; a box's half sizes, three; its
+		;turn, four, and is it turned; and what the sweep finds, reused
+		:flat_centres (list) :flat_sizes (doubles) :flat_reaches (doubles) :flat_ranks (nums)
+		:flat_masks (nums) :flat_owners (nums) :flat_halfs (doubles) :flat_turns (doubles) :flat_turned (nums)
+		:hits (nums) :owner_ids (Fmap 31) :owner_next 0)
 	;a world that wraps every way has so many cells, a list of each, by
 	;number; else they are in the map by key
 	(bind '(nx ny nz) (get :counts this))
@@ -270,13 +178,28 @@
 		;a body's centre and half sizes for the native sweep as they are now,
 		;one gone no box meets
 		(defq src (get :flat_centres this) sizes (get :flat_sizes this) reaches (get :flat_reaches this)
-			ranks (get :flat_ranks this) c (elem-get (get :centres this) id) e (elem-get (get :extents this) id)
-			bound (elem-get (get :bounds this) id))
+			ranks (get :flat_ranks this) masks (get :flat_masks this) owners (get :flat_owners this)
+			halfs (get :flat_halfs this) turns (get :flat_turns this) turned (get :flat_turned this)
+			c (elem-get (get :centres this) id) e (elem-get (get :extents this) id)
+			bound (elem-get (get :bounds this) id) turn (elem-get (get :turns this) id)
+			owner (elem-get (get :owners this) id))
 		(while (<= (length src) id)
 			(push src +collide_none)
 			(push sizes +collide_gone +collide_gone +collide_gone)
 			(push reaches +double_-1)
-			(push ranks 0))
+			(push ranks 0)
+			(push masks 0)
+			(push owners 0)
+			(push halfs +double_0 +double_0 +double_0)
+			(push turns +double_1 +double_0 +double_0 +double_0)
+			(push turned 0))
+		(elem-set masks id (if c (elem-get (get :masks this) id) 0))
+		(elem-set owners id (if (and c owner) (. (get :owner_ids this) :find owner) 0))
+		(each! (lambda (v) (elem-set halfs (+ (* id 3) (!)) v))
+			(list (if (and c (eql (first bound) :box)) (apply (const doubles) (rest bound)) +collide_none)))
+		(each! (lambda (v) (elem-set turns (+ (* id 4) (!)) v))
+			(list (if (and c turn) turn (const (doubles +double_1 +double_0 +double_0 +double_0)))))
+		(elem-set turned id (if (and c turn) 1 0))
 		(elem-set src id (ifn c +collide_none))
 		(elem-set reaches id (if (and c (eql (first bound) :sphere)) (second bound) +double_-1))
 		;its rank: a leads b if a's is the less, as :leads? has it, a sensor
@@ -354,8 +277,10 @@
 		(defq id (. this :add (if offset (nums-add centre (collide-world turn offset)) centre) bound mask sensor turn))
 		(elem-set (get :owners this) id owner)
 		(elem-set (get :offsets this) id (if offset (cat offset)))
-		(defq owned (get :owned this))
+		(defq owned (get :owned this) ids (get :owner_ids this))
 		(push (. owned :memoize owner (const list)) id)
+		(unless (. ids :find owner) (. ids :insert owner (def this :owner_next (inc (get :owner_next this)))))
+		(. this :reflat id)
 		id)
 
 	(defmethod :remove (id)
@@ -441,7 +366,7 @@
 		; (. collide :mask id mask) -> collide
 		;what a body may meet now, 0 nothing, a body put by for a while
 		(elem-set (get :masks this) id mask)
-		this)
+		(. this :reflat id))
 
 	(defmethod :every (id n)
 		; (. collide :every id n) -> collide
@@ -636,46 +561,24 @@
 		;(:leads?), each pair once, a the less, how deep, the way from a to b,
 		;and how many calls its test stands for, its leader's :every; of
 		;those that may meet, (:may?). Each body due, the boxes of all the
-		;bodies square to the world that meet its, by the native sweep,
-		;collide-box-near, less those it does not lead and the balls clearly
-		;apart from a ball, collide-led-near, then their bounds, then their
-		;narrow tests, (:exact?); and (narrow_fn collide a b depth way) ->
-		;:nil | (depth way), of all pairs, if given. The next call after
-		(defq out (list) call (get :call this) centres (get :centres this) bounds (get :bounds this)
-			turns (get :turns this) wrap (get :wrap this) keys (get :keys this)
-			everys (get :everys this) sensors (get :sensors this) masks (get :masks this)
-			owners (get :owners this) narrows (get :narrows this)
-			flat (apply (const cat) (get :flat_centres this)) sizes (get :flat_sizes this)
-			reaches (get :flat_reaches this) ranks (get :flat_ranks this) hits (nums))
-		(bind '(wx wy wz) wrap)
-		(defq leads (lambda (a b)
-				(defq sa (elem-get sensors a) sb (elem-get sensors b) ea (elem-get everys a) eb (elem-get everys b)
-					ba (eql (elem-get keys a) :big) bb (eql (elem-get keys b) :big))
-				(cond ((nql sa sb) sa) ((/= ea eb) (< ea eb)) ((nql ba bb) ba) ((< a b))))
-			meet (lambda (a b)
-				(and (/= 0 (logand (elem-get masks a) (elem-get masks b)))
-					(not (and (defq oa (elem-get owners a)) (eql oa (elem-get owners b))))
-					(not (and (elem-get sensors a) (elem-get sensors b)))
-					;their boxes meet, the way between them round the world
-					(defq ca (elem-get centres a) cb (elem-get centres b)
-						dx (- (elem-get cb 0) (elem-get ca 0)) dy (- (elem-get cb 1) (elem-get ca 1))
-						dz (- (elem-get cb 2) (elem-get ca 2))
-						d (doubles (if (> wx +double_0) (- dx (* wx (floor (+ (/ dx wx) +double_1/2)))) dx)
-							(if (> wy +double_0) (- dy (* wy (floor (+ (/ dy wy) +double_1/2)))) dy)
-							(if (> wz +double_0) (- dz (* wz (floor (+ (/ dz wz) +double_1/2)))) dz))
-						m (collide-meet (elem-get bounds a) (elem-get turns a) (elem-get bounds b) (elem-get turns b) d))
-					(or (not (or (elem-get narrows a) (elem-get narrows b))) (. this :exact? a b))
-					(or (not narrow_fn) (setq m (narrow_fn this a b (first m) (second m))))
-					(push out (cat (list a b) m (list (elem-get everys (if (leads a b) a b))))))))
-		;each body due with the bodies whose boxes meet its, the pairs it leads
-		(each! (lambda (c e)
-				(when (and c (= 0 (% (+ call (!)) e)))
-					(defq a (!))
-					(each (lambda (b) (meet (min a b) (max a b)))
-						(collide-led-near flat reaches ranks wrap a (collide-box-near flat sizes wrap a hits)))))
-			(list centres everys))
-		(def this :call (inc call))
-		out)
+		;bodies square to the world that meet its, those it leads, then
+		;their bounds, all in VP, collide-pairs; then their narrow tests,
+		;(:exact?), and (narrow_fn collide a b depth way) -> :nil | (depth
+		;way), of all pairs, if given. The next call after
+		(defq out (collide-pairs (apply (const cat) (get :flat_centres this)) (get :flat_sizes this)
+				(get :flat_reaches this) (get :flat_ranks this) (get :wrap this) (get :call this)
+				(get :flat_masks this) (get :flat_owners this) (get :flat_halfs this) (get :flat_turns this)
+				(get :flat_turned this) (get :hits this))
+			narrows (get :narrows this))
+		(def this :call (inc (get :call this)))
+		(if (or narrow_fn (some (const identity) narrows))
+			(reduce (lambda (kept (a b depth way stands))
+					(and (or (not (or (elem-get narrows a) (elem-get narrows b))) (. this :exact? a b))
+						(defq m (if narrow_fn (narrow_fn this a b depth way) (list depth way)))
+						(push kept (list a b (first m) (second m) stands)))
+					kept)
+				out (list))
+			out))
 
 	(defmethod :touches (&optional narrow_fn)
 		; (. collide :touches [narrow_fn]) -> (began held ended)
@@ -704,6 +607,5 @@
 ;module
 (export-classes '(Collide))
 (export-symbols
-	'(collide-reach collide-near-of collide-cross collide-axes collide-local collide-world collide-extent
-	collide-sphere-box collide-boxes collide-meet collide-ray collide-holds))
+	'(collide-reach collide-near-of collide-local collide-world collide-ray collide-holds))
 (env-pop)

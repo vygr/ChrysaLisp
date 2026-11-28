@@ -157,6 +157,40 @@
 		(and (c_near depth (- (+ +double_1 (sqrt +double_2)) (c_d 22 10))) (c_near (first way) +double_1))))
 (assert-true "boxes apart, square" (not (collide-meet (c_box 1 1 1) :nil (c_box 1 1 1) :nil (doubles (c_d 22 10) +double_0 +double_0))))
 (assert-true "turned both, still apart" (not (collide-meet (c_box 1 1 1) c_eighth (c_box 1 1 1) c_eighth (doubles (c_d 30 10) +double_0 +double_0))))
+;what the meet and the extent of the Lisp they took over gave, exactly,
+;for each way a bound may be: so the VP of lib/physics/lisp.vp is held to
+;those sums, in that order, each case a name, its inputs, and what it gave.
+;A way's 0 may be -0, so each is compared by =
+(defq c_v (lambda (x y z) (doubles (c_d x 10) (c_d y 10) (c_d z 10)))
+	c_tilt (quat-axis-angle (c_v 6 8 0) (/ +double_pi (n2d 5)))
+	c_same (lambda (a b) (every (const =) a b)))
+(each (lambda ((name ba qa bb qb d depth way))
+		(defq m (collide-meet ba qa bb qb d))
+		(assert-true (cat "as it was: " name) (and m (c_same (doubles (first m)) depth) (c_same (second m) way))))
+	(list
+		(list "balls, into each other" (c_ball 2) :nil (c_ball 1) :nil (c_v 13 7 -4) (doubles 4609300435340346993) (doubles 4605829867005733533 4601915086413782814 -4624989864653511662))
+		(list "balls, one on the other" (c_ball 1) :nil (c_ball 1) :nil (c_at 0 0 0) (doubles 4611686018427387904) (doubles 0 4607182418800017408 0))
+		(list "a ball by a box" (c_ball 1) :nil (c_box 2 1 3) :nil (c_v 25 3 -11) (doubles 4602678819172646912) (doubles 4607182418800017408 -9223372036854775808 -9223372036854775808))
+		(list "a ball by a turned box" (c_ball 1) :nil (c_box 1 2 1) c_eighth (c_v -21 5 3) (doubles 4598201629990647736) (doubles -4616944666168151474 -9223372036854775808 4600891492480481226))
+		(list "a turned box by a ball" (c_box 2 1 1) c_tilt (c_ball 1) :nil (c_v 17 -9 4) (doubles 4603215659263082300) (doubles 4602142498136140339 -4623347258273194075 4605462196814083240))
+		(list "a ball's centre in a box" (c_ball 1) :nil (c_box 2 1 2) :nil (c_v 5 0 0) (doubles 4611686018427387904) (doubles -9223372036854775808 -4616189618054758400 -9223372036854775808))
+		(list "boxes square" (c_box 1 1 1) :nil (c_box 1 2 1) :nil (c_v 15 5 -3) (doubles 4602678819172646912) (doubles 4607182418800017408 0 0))
+		(list "boxes, one turned" (c_box 1 1 1) :nil (c_box 1 1 1) c_eighth (c_v 22 0 0) (doubles 4596885877247984832) (doubles 4607182418800017408 0 0))
+		(list "boxes, both turned" (c_box 1 1 2) c_eighth (c_box 2 1 1) c_tilt (c_v 21 6 -3) (doubles 4609802672073704406) (doubles 4606081476729019540 4591270073089152135 -4621229538718635469))))
+(each (lambda ((name b q f e))
+		(assert-true (cat "as it was, its box: " name) (c_same (collide-extent b q f) e)))
+	(list
+		(list "a ball" (c_ball 2) :nil :nil (doubles 4611686018427387904 4611686018427387904 4611686018427387904))
+		(list "a box square" (c_box 1 2 3) :nil :nil (doubles 4607182418800017408 4611686018427387904 4613937818241073152))
+		(list "a box turned" (c_box 1 2 3) c_eighth :nil (doubles 4613551470472543181 4611686018427387904 4613551470472543180))
+		(list "a box turned, to a frame" (c_box 1 2 3) c_tilt c_eighth (doubles 4611778269282012968 4613965239607110284 4615357039700444572))
+		(list "a box square, to a frame" (c_box 1 2 3) :nil c_tilt (doubles 4612748415704415296 4613965239607110284 4615294801194820782))))
+(assert-error "a bound of a number not a double" (collide-meet (list :sphere 1) :nil (c_ball 1) :nil (c_at 0 0 0))
+	{(collide-meet ba qa})
+(assert-error "a turn not of four" (collide-meet (c_ball 1) (doubles +double_1) (c_ball 1) :nil (c_at 0 0 0))
+	{(collide-meet ba qa})
+(assert-error "a bound of neither length, not a ball nor a box" (collide-extent (list :box +double_1 +double_1) :nil)
+	{(collide-extent bound})
 (assert-true "a ray to a turned box, at its edge"
 	(c_near (collide-ray (c_box 1 1 1) c_eighth (c_at 0 0 0) (doubles (c_d 12 10) +double_0 +double_10) (c_at 0 0 -1) (n2d 100) +double_0)
 		(- +double_10 (- (sqrt +double_2) (c_d 12 10)))))
@@ -264,8 +298,8 @@
 ; the pairs, as every pair asked
 ;;;;;;;;;;;;;;;;;;;;;;;
 
-;the natives that let the most go, the sweep and collide-led-near, let go of
-;none that touch: a world that wraps, of balls of many sizes, boxes square
+;the native of the pairs, the sweep, the leaders and the bounds met all in
+;VP, lets go of none that touch: a world that wraps, of balls of many sizes, boxes square
 ;and turned, sensors, bodies met every few calls and big ones, its pairs of
 ;many calls the same as those every pair of bodies asked gives, each its
 ;leader due, of those whose masks share a bit, not both sensors, by their

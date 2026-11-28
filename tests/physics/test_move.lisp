@@ -117,12 +117,14 @@
 (assert-true "or the mover's of where it is" (m_near (. m :velocity m_b) (m_at 0 0 -2) (n2d 0.1)))
 (assert-true "falling" (m_near (. m :velocity m_c) (m_at 0 -20 0) (n2d 0.01)))
 
-;the step in VP gives what the step in Lisp does, to the bit: two movers made
-;alike, every number a body has in use among them, a flow function, a body
-;kinematic and one removed, stepped by each and every double the same. The
-;middle of the box and how far round it, how fast, the least rate and its
-;spread, a take and a mass, a kick, a follow rate, a way faced and how fast,
-;gravity, a drag, a flow and a flow function's, a top
+;the step in VP gives what the step in Lisp it took over gave, to the bit: a
+;mover with every number a body has in use among its bodies, a flow
+;function, a body kinematic and one removed, stepped 240 times, and every
+;double of its places, velocities, shoves, kicks and spins, their bits each
+;added into h, h 31 times over each, the count and h as the Lisp left them.
+;The middle of the box and how far round it, how fast, the least rate and
+;its spread, a take and a mass, a kick, a follow rate, a way faced and how
+;fast, gravity, a drag, a flow and a flow function's, a top
 (defq +m_mid (n2d 50) +m_spread (n2d 49) +m_fast (n2d 30) +m_rate_least +double_2 +m_rate_spread +double_8
 	+m_take (n2d 5) +m_mass +double_3 +m_kick_x +double_4 +m_kick_z (n2d -2) +m_follow +double_4
 	+m_face (doubles (n2d 0.6) (n2d 0.8) +double_0) +m_align +double_3
@@ -157,12 +159,18 @@
 	(def m :flow_fn (lambda (p) (doubles (* (first p) +m_flow_x) +double_0 +m_flow_z)))
 	m)
 
-(defq m_v (m-world) m_l (m-world))
-(times 240 (. m_v :step +m_dt) (. m_l :step_lisp +m_dt))
-(assert-true "the VP step gives the Lisp's, every double"
-	(every (lambda (key)
-			(every (lambda (a b) (if a (eql a b) (not b))) (get key m_v) (get key m_l)))
-		'(:places :vels :shoves :kicks :spins)))
+(defun m-digest (m)
+	; (m-digest m) -> (n h)
+	(defq n 0 h 0)
+	(each (lambda (key)
+			(each (lambda (v) (when v (each (lambda (w) (setq n (inc n) h (+ (* h 31) w))) (push (nums) v))))
+				(get key m)))
+		'(:places :vels :shoves :kicks :spins))
+	(list n h))
+
+(defq m_v (m-world))
+(times 240 (. m_v :step +m_dt))
+(assert-list-eq "the VP step gives the Lisp's, every double" '(860 -4880151727550603982) (m-digest m_v))
 (assert-true "and they went somewhere" (not (eql (. m_v :place 0) (. (m-world) :place 0))))
 (assert-error "a part of a body not a doubles" (progn (. m_v :set 2 :accel (list 1 2 3)) (. m_v :step +m_dt))
 	{(move-step dt wrap})

@@ -496,11 +496,13 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	another, aligning to where it faces, hits between two by their masses,
 	a step of all of them, `docs/lisp/move.md`. A Nav or an app steers, a
 	Mover moves; no app moves a thing its own way, nor jumps it out of
-	another. Their heavy parts are natives of `lib/physics/lisp.vp`, the
-	step, `move-step`, and the thinning of the sweep's pairs,
-	`collide-led-near`, each held by a test to the Lisp it took over: the
-	step in Lisp is kept as `:step_lisp`, and the pairs are checked against
-	every pair asked by hand.
+	another. Their heavy parts are natives of `lib/physics/lisp.vp`: the
+	step, `move-step`, the pairs of a world, `collide-pairs`, sweep,
+	leaders and bounds in one call, the meeting of two bounds,
+	`collide-meet`, and the box a bound is in, `collide-extent`. What VP
+	does has no Lisp of it beside: each is held by a test to what the Lisp
+	it took over gave, those answers written in the test exactly, and the
+	pairs to every pair asked by hand.
 
 *	**`float`, `floats`:** 32 bit IEEE singles, a double's protocol at the
 	width of a GPU, worked in 32 bits. A `floats` element is 4 bytes.
