@@ -129,7 +129,8 @@
 	(< (sf-vx (first rocks)) (+ +blast_kick_most (n2d 0.001))))
 (setq rocks (list (sf-rock 505 500 500 0 0 0 2)))
 (rocks-blast (n2d 500) (n2d 500) (n2d 500) +double_0 (n2d 400) (n2d 360) (n2d 1200) :t)
-(assert-true "a nuke's as hard as it may" (> (sf-vx (first rocks)) (* +double_4 +blast_kick_most)))
+(assert-true "a nuke's harder, but no faster than its most, so its pieces are seen to fly"
+	(< (* +double_2 +blast_kick_most) (sf-vx (first rocks)) (+ +nuke_kick_most (n2d 0.001))))
 
 ;tumbling: a rock struck off its middle spins about the way across where
 ;it was struck and the way the strike went, one struck through its middle
@@ -203,19 +204,23 @@
 	(> (nums-dot sf_drift (way-from-eye (first (first rocks)) sf_at)) +double_0))
 
 ;a buoy gone nuclear: each rock in its core struck as a missile strikes,
-;the more the nearer; the small ones shattered, the big one broken down
-;and down, its pieces of its cluster; one outside as it was
+;each as hard as breaks it; the small ones shattered, the big one broken once,
+;its hits over let go of, its pieces of its cluster; one outside as it was
 (setq rocks (list (sf-rock 500 500 500 0 0 0 40) (sf-rock 540 500 500 0 0 0 6) (sf-rock 500 560 500 0 0 0 8)
 		(sf-rock 720 500 500 0 0 0 6))
 	clusters (list (list 0 1 2)) rock_hits (fill (nums) 4 0) rock_parting (fill (nums) 4 0) rock_start (fill (nums) 4 1))
 (defq sf_eye (doubles (n2d 500) (n2d 500) (n2d 400)) +sf_was_big (n2d 40)
 	sf_core (rocks-in-core (n2d 500) (n2d 500) (n2d 500)) sf_broke (rocks-damage sf_core (rocks-world) sf_eye (n2d 300)))
-(assert-true "its core, the three in it" (eql (str (map (const first) sf_core)) "(0 1 2)"))
-(assert-true "the more hits the nearer" (> (second (first sf_core)) (second (second sf_core)) (second (third sf_core))))
+(assert-true "its core, the three in it, the smallest first" (eql (str (map (const first) sf_core)) "(1 2 0)"))
+(assert-true "each in it struck as hard as breaks it" (eql (str (map (const second) sf_core)) "(1 1 4)"))
 (assert-true "the two small ones shattered" (>= (length (filter (# (eql (second %0) :shatter)) sf_broke)) 2))
-(assert-true "the big one broken, and its pieces broken again" (> (length (filter (# (eql (second %0) :split)) sf_broke)) 1))
+(assert-eq "the big one broken, once" 1 (length (filter (# (eql (second %0) :split)) sf_broke)))
+(assert-true "its pieces not broken again, each the next size down"
+	(every (# (> (third (elem-get rocks %0)) (* +sf_was_big (pow +double_1/3 (const (/ +double_1 +double_3))) +double_1/2))) (first clusters)))
 (assert-true "nothing as big as it was" (every (# (< (third %0) +sf_was_big)) rocks))
 (assert-true "its pieces of its cluster" (nempty? (first clusters)))
+(assert-true "its pieces the two shattered first, borrowed back"
+	(and (find 1 (first clusters)) (find 2 (first clusters))))
 (assert-true "the one outside its core where it was" (= (sf-x (elem-get rocks 3)) (n2d 720)))
 
 ;spin held: a small rock no faster than +spin_most, a big one no faster

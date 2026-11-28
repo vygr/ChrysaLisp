@@ -45,8 +45,8 @@
 	;a buoy goes nuclear in a heap too crowded to draw: how big its cluster
 	;must be, the sizes of its rocks added, so small rocks count for little
 	;and many gather to be shattered, for how many looks running, and how
-	;far round it the small rocks are shattered
-	+nuke_hazard (n2d 490) +nuke_count_bias +double_1/2 +nuke_looks 3 +nuke_core (n2d 130) +nuke_hits (n2d 12)
+	;far round it every rock is broken
+	+nuke_hazard (n2d 490) +nuke_count_bias +double_1/2 +nuke_looks 3 +nuke_core (n2d 130)
 	+buoy_green (doubles (n2d 0.2) (n2d 1.0) (n2d 0.35)) +buoy_yellow (doubles (n2d 1.0) (n2d 0.82) (n2d 0.15))
 	+buoy_red (doubles (n2d 1.0) (n2d 0.15) (n2d 0.1)) +buoy_blue (doubles (n2d 0.25) (n2d 0.6) (n2d 1.0))
 	;how far out each kind of rock reaches from its middle, as it turns, of
@@ -98,7 +98,7 @@
 	;goes round at most, so a big rock the slower; how well two rocks' faces
 	;grip as they grind past; and how much of a rock's spin a nuke's blast
 	;leaves it
-	+blast_reach (n2d 140) +blast_strength (n2d 120) +blast_kick_most +double_10
+	+blast_reach (n2d 140) +blast_strength (n2d 120) +blast_kick_most +double_10 +nuke_kick_most (n2d 40)
 	+blast_front (n2d 280) +blast_spin (n2d 0.15)
 	+strike_spin (n2d 40) +spin_most +double_4 +rim_most (n2d 40) +grip (n2d 0.15) +blast_calm +double_1/5
 	;the ship keeps clear of rocks: how far ahead it looks, each way, and
@@ -132,7 +132,7 @@
 	;cluster keeps its middle; how hard the pieces drift apart, a second,
 	;and how far out from where it broke they start, of their reach, half
 	;in each other, the shove of their meeting easing them apart
-	rock_hits :nil rock_start :nil rock_pool :nil rock_pool_of :nil rock_place :nil +start_big 0 +start_small 1 +start_loner 2 +hit_bulk (n2d 12) +piece_least +double_8 +piece_gone (* +double_8 (pow +double_2 (/ +double_1 +double_3))) +split_kick +double_2 +split_off (n2d 0.3)
+	rock_hits :nil rock_start :nil rock_pool :nil rock_pool_of :nil rock_place :nil +start_big 0 +start_small 1 +start_loner 2 +hit_bulk (n2d 12) +piece_least +double_8 +split_kick +double_2 +split_off (n2d 0.3)
 	+third (/ +double_1 +double_3)
 	;when each rock's pieces stop parting, and for how long after a break
 	;they part, shoved apart but so little of the way each time
@@ -590,9 +590,10 @@
 				;a missile's pressure falling off as the square of how far out, and
 				;no faster a kick than +blast_kick_most, so a small rock by a big
 				;one struck is knocked about, not out of its cluster; a nuke's
-				;straight, its far reach thrown the harder, and as hard as it may
-				(defq k (- +double_1 (/ d reach)) by (/ (* strength (if calm k (* k k))) bulk))
-				(unless calm (setq by (min by +blast_kick_most)))
+				;straight, its far reach thrown the harder, and no faster than
+				;+nuke_kick_most, so its smallest pieces are seen to fly
+				(defq k (- +double_1 (/ d reach))
+					by (min (/ (* strength (if calm k (* k k))) bulk) (if calm +nuke_kick_most +blast_kick_most)))
 				(. (field-mover) :push (!) (doubles dx dy dz) (/ by d))
 				(if calm (each! (lambda (v) (elem-set spin (!) (* v +blast_calm))) (list spin) 0 3))
 				;its tumble along the spin it has, so blast on blast spins it
@@ -1050,8 +1051,9 @@
 	;or a nuke's on each in its core, rocks-in-core. Each takes its hits,
 	;and when it has as many as one for each +hit_bulk of its size, it is
 	;broken into two or three of the next size down, rock-split, of its
-	;cluster, the hits it has over carried into each piece, so a nuke
-	;breaks a rock near it down and down; one whose pieces would be smaller
+	;cluster, once: a strike breaks each rock it meets the once, and none
+	;it has made, a piece or one made again, is struck again by it, the
+	;hits over let go of; one whose pieces would be smaller
 	;than +piece_least shattered, sent out of sight and made again a size
 	;of the range it began in, so the field keeps its sizes and its mass. No rock of a cluster special. Where each
 	;broke and how, :split or :shatter
@@ -1059,45 +1061,47 @@
 	;gone, each rock sent away given back to it, out of sight; each rock's
 	;cluster the once, as a rock first breaks; and each rock made a new
 	;size made so in the world the once, as the strike ends
-	(defq out (list) todo (cat struck) owner :nil sized :nil)
+	(defq out (list) owner :nil sized :nil)
 	(unless (and rock_pool (eql rock_pool_of rocks) (nempty? rock_pool)) (rocks-pool eye far))
 	(defq pool rock_pool)
-	(while (defq next (pop todo))
-		(bind '(i hits) next)
-		(defq rock (elem-get rocks i) bulk (third rock) hits (+ hits (elem-get rock_hits i))
-			need (max 1 (n2i (ceil (/ bulk +hit_bulk)))) k (+ 2 (random 2))
-			piece (* bulk (pow (recip (n2d k)) +third)))
-		(cond
-			((< hits need) (elem-set rock_hits i hits))
-			;too small to break, or its pieces as small and to be struck
-			;again, shattered the same, none borrowed to be sent back
-			((or (< piece +piece_least) (and (> hits need) (< piece +piece_gone)))
-				(unless owner (setq owner (strike-owners) sized (fill (nums) (length rocks) 0)))
-				(push out (list (cat (first rock)) :shatter))
-				(strike-leave i owner)
-				(rock-away i eye far)
-				(elem-set rock 2 (rock-start-size i))
-				(elem-set sized i 1)
-				(push pool i))
-			(:t (push out (list (cat (first rock)) :split))
-				(unless owner (setq owner (strike-owners) sized (fill (nums) (length rocks) 0)))
-				(defq over (- hits need))
-				(each (lambda (j) (if (> over 0) (push todo (list j over))))
-					(rock-split i k eye far (elem-get owner i) pool owner sized)))))
+	(each (lambda ((i hits))
+			;one this strike has made already, a piece or one made again,
+			;not struck again
+			(unless (and sized (= (elem-get sized i) 1))
+				(defq rock (elem-get rocks i) bulk (third rock) hits (+ hits (elem-get rock_hits i))
+					need (max 1 (n2i (ceil (/ bulk +hit_bulk)))) k (+ 2 (random 2))
+					piece (* bulk (pow (recip (n2d k)) +third)))
+				(cond
+					((< hits need) (elem-set rock_hits i hits))
+					;too small to break, shattered, none borrowed to be sent back
+					((< piece +piece_least)
+						(unless owner (setq owner (strike-owners) sized (fill (nums) (length rocks) 0)))
+						(push out (list (cat (first rock)) :shatter))
+						(strike-leave i owner)
+						(rock-away i eye far)
+						(elem-set rock 2 (rock-start-size i))
+						(elem-set sized i 1)
+						(push pool i))
+					(:t (push out (list (cat (first rock)) :split))
+						(unless owner (setq owner (strike-owners) sized (fill (nums) (length rocks) 0)))
+						(rock-split i k eye far (elem-get owner i) pool owner sized)))))
+		struck)
 	(if sized (each! (lambda (s rock) (if (= s 1) (rock-resize world (!) (third rock)))) (list sized rocks)))
 	out)
 
 (defun rocks-in-core (x y z)
 	; (rocks-in-core x y z) -> ((i hits) ...)
-	;the rocks a nuke at x y z strikes, each nearer than +nuke_core, +nuke_hits
-	;at its middle, the fewer the further, one at its edge
+	;the rocks a nuke at x y z strikes, each nearer than +nuke_core, every
+	;one as hard as breaks it, split or shattered, rocks-damage; the
+	;smallest first, so those shattered are in the pool the splits after
+	;borrow their pieces from
 	(defq out (list))
-	(each (lambda ((at &ignore))
-			(defq dx (near-way (- (first at) x)) dy (near-way (- (second at) y)) dz (near-way (- (third at) z))
-				d (sqrt (+ (* dx dx) (* dy dy) (* dz dz))))
-			(if (< d +nuke_core)
-				(push out (list (!) (max 1 (n2i (* +nuke_hits (- +double_1 (/ d +nuke_core)))))))))
+	(each (lambda ((at & bulk &ignore))
+			(defq dx (near-way (- (first at) x)) dy (near-way (- (second at) y)) dz (near-way (- (third at) z)))
+			(if (< (+ (* dx dx) (* dy dy) (* dz dz)) (const (* +nuke_core +nuke_core)))
+				(push out (list (!) (max 1 (n2i (ceil (/ bulk +hit_bulk))))))))
 		rocks)
+	(sort out (# (if (< (third (elem-get rocks (first %0))) (third (elem-get rocks (first %1)))) -1 1)))
 	out)
 
 (defun clusters-reseed (world eye far)
@@ -1230,7 +1234,7 @@
 	'(rocks clusters cluster_info buoys buoy_turns mover mover_of hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start rock_pool rock_pool_of rock_place thread_offsets
 	+rock_kinds +rock_count +field +clusters +meet_parts +rock_far +fade_near +fade_far
 	+buoys +buoy_mask +station_reach +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +nuke_hazard +rim_most +spin_most
-	+blast_front +blast_reach +blast_strength +blast_kick_most
+	+blast_front +blast_reach +blast_strength +blast_kick_most +nuke_kick_most
 	field-mover rnd rnd-way near-way way-from-eye out-of-sight? cluster-mass cluster-of clusters-summarise clusters-merge clusters-reseed clusters-tend make-rocks make-buoys rock-at rock-spin rock-strike
 	rock-turned rock-model rocks-blast rocks-damage rocks-in-core rocks-pool rocks-world rocks-shaped buoys-shaped rocks-collide rocks-move clusters-refresh
 	cluster-again buoy-follow buoy-look buoys-move buoys-bring buoys-restation thread-start thread-step))

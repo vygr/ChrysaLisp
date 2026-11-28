@@ -163,12 +163,11 @@
 	;as it goes, their handles of the audio service, how long it flashes
 	;white, armed, before, and how
 	;fast; its blast's reach, strength, how long its light lasts, its light
-	;at its brightest and its glow's size at its most; how many of the rocks
-	;it shatters in view throw out debris, and how big its pieces are at
-	;least, and for how far off
+	;at its brightest and its glow's size at its most; how big the pieces of
+	;the debris of a rock it breaks are at least, and for how far off
 	klaxon :nil boom :nil +nuke_fuse 3000000 +dive_drag (n2d 6) +dive_least (n2d 0.25) +armed_beat 125000 +armed_flash (doubles (n2d 1.6) (n2d 1.6) (n2d 1.6))
 	+nuke_reach (n2d 360) +nuke_strength (n2d 1200) +nuke_life 2500000
-	+nuke_light (doubles (n2d 7) (n2d 5.5) (n2d 4)) +nuke_glow (n2d 500) +nuke_sprays 14
+	+nuke_light (doubles (n2d 7) (n2d 5.5) (n2d 4)) +nuke_glow (n2d 500)
 	+debris_least +double_1/2 +debris_far (n2d 0.005) blast_lamps (list) blast_cells (Fmap 1) blast_glows (list) pressed 0
 	;the ship's thrust and drag: whether the right button is held, whether
 	;the auto pilot burns, how hard thrust pushes, a second a second, and
@@ -184,7 +183,7 @@
 	+thrust_loud (n2d 0.8) thrust_gain +double_0 +thrust_up +double_6 +thrust_down (n2d 1.7)
 	boosting :nil burning :nil +thrust_push (n2d 24) +drag (n2d 0.4)
 	+left_button 1 +right_button 4
-	+spray_life 2500000 +spray_most 24
+	+spray_life 2500000 +spray_most 128
 	;the auto pilot's speed, a second, its speed as a visitor is watched,
 	;the share of it it lets the ship slow to before it burns again, and the
 	;least speed the way through the rocks is looked for at; how near a rock
@@ -723,7 +722,7 @@
 	;as only a heap drawn slows the frames and it is a sight to see, the
 	;klaxon sounding; and three seconds after, flashing white, gone
 	;nuclear: each rock in its core struck as a missile strikes, the
-	;more the nearer, rocks-in-core, broken down and down or shattered,
+	;more the nearer, rocks-in-core, each broken once or shattered,
 	;rocks-damage, grains thrown out where those near the eye broke, and a
 	;blast far bigger than a missile's, its light, glow and front,
 	;throwing them all out, heard
@@ -756,15 +755,16 @@
 					(bind '(x y z) at)
 					(defq nuke_t0 (pii-time) shattered (map (const first) (rocks-damage (rocks-in-core x y z) world eye (+ +rock_far +out_of_sight))))
 					(if frame_log (. frame_log :add :nuke (- (pii-time) nuke_t0)))
-					(defq ahead (filter (# (in-view? %0 sides)) shattered))
-					;each shattered in view a shower of debris, its pieces as big
-					;as a few pixels however far off
-					(each! (lambda (p)
-							(defq rx (near-way (- (first p) (first eye))) ry (near-way (- (second p) (second eye)))
-								rz (near-way (- (third p) (third eye))))
-							(push sprays (list p now (+ +shatter_throw_least (* +shatter_throw (rnd))) (random +spray_kinds)
-								(max +debris_least (* (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) +debris_far)))))
-						(list ahead) 0 (min (length ahead) +nuke_sprays))
+					;each it broke, split or shattered, a shower of debris, its pieces
+					;as big as a few pixels however far off; those out of view would
+					;not be seen
+					(each (lambda (p)
+							(when (in-view? p sides)
+								(defq rx (near-way (- (first p) (first eye))) ry (near-way (- (second p) (second eye)))
+									rz (near-way (- (third p) (third eye))))
+								(push sprays (list p now (+ +shatter_throw_least (* +shatter_throw (rnd))) (random +spray_kinds)
+									(max +debris_least (* (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) +debris_far))))))
+						shattered)
 					(if (> (length sprays) +spray_most) (setq sprays (slice sprays (- (length sprays) +spray_most) -1)))
 					(push blasts (list (cat at) now +double_0 +nuke_reach +nuke_strength +nuke_life +nuke_light +nuke_glow :t))
 					;its boom, from the side it is on, as loud wherever, and the rocks
