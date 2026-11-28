@@ -590,8 +590,11 @@ nothing thrown away, measured the same on the M4 and the Pi, so is not.
 Draws one after another that have the very same lists of inputs, and pair,
 as the one before are packed the once: a thing in many meshes, the tiles of
 Flight's land, of which only those in sight are drawn, is given the one
-`vvals` and the one `pvals` for all of them. A draw is not free, though, the
-child gives the GPU each by itself: Flight's coarse land is the one mesh.
+`vvals` and the one `pvals` for all of them. Lists not the very same, of the
+same names, are packed from the block before, only the values that are not
+the same, `(shader-repack)`: Space's rocks share the view and the eye and
+pack only their own. A draw is not free, though, the child gives the GPU
+each by itself: Flight's coarse land is the one mesh.
 
 An app gives its next frame when the last comes back, `(:read)` with no
 `idx`, if that took a tick of its timer or more, and leaves a faster one to

@@ -169,7 +169,7 @@
 	klaxon :nil boom :nil +nuke_fuse 3000000 +dive_drag (n2d 6) +dive_least (n2d 0.25) +armed_beat 125000 +armed_flash (doubles (n2d 1.6) (n2d 1.6) (n2d 1.6))
 	+nuke_reach (n2d 360) +nuke_strength (n2d 1200) +nuke_life 2500000
 	+nuke_light (doubles (n2d 7) (n2d 5.5) (n2d 4)) +nuke_glow (n2d 500) +nuke_sprays 14
-	+debris_least +double_1/2 +debris_far (n2d 0.005) blast_lamps (list) blast_glows (list) pressed 0
+	+debris_least +double_1/2 +debris_far (n2d 0.005) blast_lamps (list) blast_cells (Fmap 1) blast_glows (list) pressed 0
 	;the ship's thrust and drag: whether the right button is held, whether
 	;the auto pilot burns, how hard thrust pushes, a second a second, and
 	;how much of its speed drag takes, a second, so it slows by itself, its
@@ -258,7 +258,7 @@
 	;bright as it is
 	ping_at :nil ping :nil +ping_flash (doubles (n2d 2.5) (n2d 2.5) (n2d 2.7)) +dark (doubles +double_0 +double_0 +double_0)
 	+ping_top (n2d 2.5) +ping_back +double_4 +ping_round 1100000 +ping_long 50000
-	lamps (list) lamps_near (list)
+	lamps (list) lamps_near (list) lamp_cells (Fmap 1) lamp_dark (list)
 	;each buoy's way up, from its lamp to its float, kept toward the ship's
 	;side: how far toward the ship it starts to turn, the dot of the two, and
 	;the least it may be, where it turns its fastest, and how fast that is, a
@@ -496,8 +496,7 @@
 				(and (< (- (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) bulk) (* +rock_far (rock-view bulk)))
 					(seen? rx ry rz (* bulk (elem-get kind_reach kind)) sides)
 					(push out (list (+ +mesh_rock kind)
-						(cat (list (list 'model (mat4x4-mul (mat4x4-translate (+ ex rx) (+ ey ry) (+ ez rz))
-								(mat4x4-mul (rock-turned spin) (mat4x4-scale bulk bulk bulk))))
+						(cat (list (list 'model (rock-model spin bulk (+ ex rx) (+ ey ry) (+ ez rz)))
 							(list 'lens view) (list 'eye eye) (list 'rock_patch patch) (list 'rock_bulk bulk))
 							(rock-buoy (+ ex rx) (+ ey ry) (+ ez rz)))
 						pvals pictures rock_files)))))
@@ -612,7 +611,43 @@
 		lamps_near (filter (lambda ((at &ignore))
 				(defq dx (- (first at) ex) dy (- (second at) ey) dz (- (third at) ez))
 				(< (+ (* dx dx) (* dy dy) (* dz dz)) (* (+ rock_far +buoy_light_far) (+ rock_far +buoy_light_far))))
-			lamps)))
+			lamps)
+		lamp_cells (lamp-cells lamps_near +buoy_light_far)
+		;the one lamp of the frame of a rock no lamp lights, at the eye, dark
+		lamp_dark (list (list 'rock_lamp_at eye) (list 'rock_lamp +dark))))
+
+(defun lamp-spans (v cell)
+	; (lamp-spans v cell) -> (v0 v v1)
+	;a place in each of the three cells a lamp at v reaches over, each as
+	;wide as its reach
+	(list (- v cell) v (+ v cell)))
+
+(defun lamp-key (x y z cell)
+	; (lamp-key x y z cell) -> num
+	;the cell of the lamps a place is in, cells as wide as a lamp lights,
+	;round the eye
+	(+ (* (+ (n2i (floor (/ x cell))) 4096) 67108864)
+		(* (+ (n2i (floor (/ y cell))) 4096) 8192) (+ (n2i (floor (/ z cell))) 4096)))
+
+(defun lamp-cells (near cell)
+	; (lamp-cells near cell) -> fmap
+	;the lamps near by the cells they may light a rock in, each in every
+	;cell its reach, cell, is over, three each way, so a rock looks over
+	;only those of its own cell, rock-buoy; each as (x y z at colour)
+	(defq cells (Fmap 101))
+	(each (lambda ((at colour))
+			(bind '(x y z) at)
+			(defq lamp (list x y z at colour))
+			(each (lambda (cx)
+					(each (lambda (cy)
+							(each (lambda (cz)
+									(defq key (lamp-key cx cy cz cell) had (. cells :find key))
+									(if had (push had lamp) (. cells :insert key (list lamp))))
+								(lamp-spans z cell)))
+						(lamp-spans y cell)))
+				(lamp-spans x cell)))
+		near)
+	cells)
 
 (defun thrust-load ()
 	; (thrust-load) -> :nil | doubles
@@ -923,7 +958,7 @@
 						(+ +blast_glow_least (* (- glow_most +blast_glow_least) (- +double_1 left)))))
 					(list near colour))
 				blasts))
-		blast_glows glows))
+		blast_cells (lamp-cells blast_lamps +blast_light_far) blast_glows glows))
 
 (defun rock-buoy (x y z &optional own)
 	; (rock-buoy x y z [own]) -> ((rock_lamp_at place) (rock_lamp colour))
@@ -932,22 +967,25 @@
 	;enough to the eye to light a rock it sees
 	;a bomb's or a blast's before any buoy's; a buoy lit so, the lamp at
 	;own its own, not one that lights it
-	(defq best :nil best_d +blast_light_far)
-	(each (lambda ((at colour))
-			(defq dx (- (first at) x) dy (- (second at) y) dz (- (third at) z)
-				d (sqrt (+ (* dx dx) (* dy dy) (* dz dz))))
-			(when (< d best_d) (setq best_d d best (list at colour))))
-		blast_lamps)
+	;by the squares of how far, one way first, the most lamps passed so
+	(defq best :nil best_d (const (* +blast_light_far +blast_light_far)))
+	(each (lambda ((lx ly lz at colour))
+			(defq dx (- lx x))
+			(when (< (* dx dx) best_d)
+				(defq dy (- ly y) dz (- lz z) d (+ (* dx dx) (* dy dy) (* dz dz)))
+				(if (< d best_d) (setq best_d d best (list at colour)))))
+		(ifn (. blast_cells :find (lamp-key x y z +blast_light_far)) '()))
 	(unless best
-		(setq best_d +buoy_light_far)
-		(each (lambda ((at colour))
-				(defq dx (- (first at) x) dy (- (second at) y) dz (- (third at) z)
-					d (sqrt (+ (* dx dx) (* dy dy) (* dz dz))))
-				(and (< d best_d) (not (eql at own)) (setq best_d d best (list at colour))))
-			lamps_near))
+		(setq best_d (const (* +buoy_light_far +buoy_light_far)))
+		(each (lambda ((lx ly lz at colour))
+				(defq dx (- lx x))
+				(when (< (* dx dx) best_d)
+					(defq dy (- ly y) dz (- lz z) d (+ (* dx dx) (* dy dy) (* dz dz)))
+					(and (< d best_d) (not (eql at own)) (setq best_d d best (list at colour)))))
+			(ifn (. lamp_cells :find (lamp-key x y z +buoy_light_far)) '())))
 	(if best
 		(list (list 'rock_lamp_at (first best)) (list 'rock_lamp (nums-scale (second best) +buoy_power)))
-		(list (list 'rock_lamp_at eye) (list 'rock_lamp +dark))))
+		lamp_dark))
 
 (defun buoy-tilt (axis)
 	; (buoy-tilt axis) -> mat4x4

@@ -422,3 +422,13 @@
 (times 30 (rocks-move +frame_dt) (. sf_world :refile) (rocks-collide +frame_dt sf_world))
 (assert-true "the field goes on, the boxes turned as their rocks tumble"
 	(eql (str (. sf_world :turned (first sf_bodies))) (str (quat-mul (slice (elem-get (first rocks) 4) 3 7) sf_fit))))
+
+;a rock's model matrix made in one, as the three made and multiplied
+(import "lib/math/matrix.inc")
+(defq sf_spin (cat (doubles +double_0 +double_0 +double_0) (quat-axis-angle (doubles +double_1 +double_1 +double_0) (n2d 0.7))))
+(assert-true "a rock's model matrix, as the three of it multiplied"
+	(< (reduce max (map (# (abs (- %0 %1)))
+			(rock-model sf_spin (n2d 7) (n2d 10) (n2d 20) (n2d 30))
+			(mat4x4-mul (mat4x4-translate (n2d 10) (n2d 20) (n2d 30))
+				(mat4x4-mul (rock-turned sf_spin) (mat4x4-scale (n2d 7) (n2d 7) (n2d 7)))))
+		+double_0) (const (/ +double_1 (n2d 1000000)))))

@@ -96,15 +96,20 @@
 	;child: it draws there if it is on the node the ask mailbox is of.
 	;fill_argb is the color a child of the CPU fills the rows with first, the
 	;color the frame is cleared to: a translucent thing drawn twice over a
-	;strip not filled first is laid over itself
+	;strip not filled first is laid over itself. The names of a draw's
+	;textures and files are joined the once for draws one after another
+	;with the very same lists
+	(defq had_t :nil had_ts "" had_s :nil had_ss "")
 	(apply (const cat) (cat (list (setf-> (str-alloc +strip_size)
 					(+strip_ask ask) (+strip_shared shared) (+strip_target (ifn target 0)) (+strip_fill (ifn fill_argb -1))
 					(+strip_width width) (+strip_height height) (+strip_y y) (+strip_y1 y1)
 					(+strip_cull (cond ((not cull) 0) ((eql cull :front) 2) (1)))
 					(+strip_vfile_length (length vfile)) (+strip_pfile_length (length pfile))
 					(+strip_draws (length draws))) vfile pfile)
-			(map (lambda ((mesh vblock pblock &optional dy dy1 tfiles sfiles))
-					(defq tfiles (join (ifn tfiles '()) "\n") sfiles (join (ifn sfiles '()) "\n"))
+			(map (lambda ((mesh vblock pblock &optional dy dy1 tlist slist))
+					(unless (eql tlist had_t) (setq had_t tlist had_ts (join (ifn tlist '()) "\n")))
+					(unless (eql slist had_s) (setq had_s slist had_ss (join (ifn slist '()) "\n")))
+					(defq tfiles had_ts sfiles had_ss)
 					(cat (setf-> (str-alloc +strip_draw_size)
 							(+strip_draw_mesh mesh)
 							(+strip_draw_vblock_length (length vblock))

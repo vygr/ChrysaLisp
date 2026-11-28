@@ -1314,6 +1314,12 @@ bits, a vector is 2, 3 or 4 floats, with a `vec2` on an 8 byte boundary and a
   call, where a list of numbers goes in a number at a time. What packs a
   program, its defaults and where each input is, is made the first time
   and kept in the program.
+* `(shader-repack program block had vals)` gives what `(shader-pack
+  program vals)` does, from the block `had` was packed to: when the two
+  lists name the same inputs in the same order, only those whose values
+  are not `eql` to `had`'s are packed, over a copy of the block, else it
+  packs whole. Draws one after another whose inputs are mostly the very
+  same, many rocks under one view and eye, are packed the quicker.
 * `(shader-unpack program block)` gives the `(name value)` pairs back.
 
 This is how the controls of an app reach a shader. Each frame the app reads

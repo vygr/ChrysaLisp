@@ -981,6 +981,15 @@
 		(elem-set program 7 (setq plan (list block names))))
 	plan)
 
+(defun sh-pack-input (block names name val)
+	;an input given into a block, by its name, if the program has it; a
+	;vector given as no sequence is none, not its default
+	(when (defq field (. names :find name))
+		(bind '(type offset) field)
+		(and (not (seq? val)) (nql type :int) (nql type :float)
+			(obj-set block (+ +str_data offset) (* (shader-size type) 4) +sh_zeros))
+		(sh-pack-val block name type offset val)))
+
 (defun shader-pack (program &optional vals)
 	; (shader-pack program [((name val) ...)]) -> block
 	;a value not given is the default of the input. A float can be a
@@ -990,15 +999,30 @@
 	;passed over
 	(bind '(defaults names) (sh-pack-plan program))
 	(defq block (cat defaults))
-	(if vals (each! (lambda ((name val &ignore))
-			(when (defq field (. names :find name))
-				(bind '(type offset) field)
-				;a vector given as no sequence is none, not its default
-				(and (not (seq? val)) (nql type :int) (nql type :float)
-					(obj-set block (+ +str_data offset) (* (shader-size type) 4) +sh_zeros))
-				(sh-pack-val block name type offset val)))
+	(if vals (each! (lambda ((name val &ignore)) (sh-pack-input block names name val))
 		(list vals) (length vals) 0))
 	block)
+
+(defun shader-repack (program block had vals)
+	; (shader-repack program block had vals) -> block
+	;vals packed as (shader-pack) packs them, from the block had was packed
+	;to: of the same names in the same order, only those not eql to had's
+	;in the same place packed, over a copy of the block, else packed
+	;whole. Draws one after another, as many rocks, most of whose inputs
+	;are the very same, the view, the eye, are packed the quicker. An
+	;input whose name is given again before it packed, the one before is
+	;packed again, so the first still wins
+	(cond
+		((and (= (length had) (length vals)) (every (# (eql (first %0) (first %1))) had vals))
+			(bind '(& names) (sh-pack-plan program))
+			(defq block (cat block) packed (list))
+			(each! (lambda ((name val &ignore) (& old &ignore))
+					(when (or (nql val old) (find name packed))
+						(push packed name)
+						(sh-pack-input block names name val)))
+				(list vals had) (length vals) 0)
+			block)
+		((shader-pack program vals))))
 
 (defun shader-unpack (program block)
 	; (shader-unpack program block) -> ((name val) ...)

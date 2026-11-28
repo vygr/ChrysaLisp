@@ -544,6 +544,21 @@
 (assert-pixel "block to the CPU back end" '(0.75 0.2 0.3 16777216.0) prog vals)
 (assert-error "wrong size of vector" (shader-pack prog '((d (1.0 2.0 3.0)))) {Shader, wrong size of vector input !})
 
+;packed from the draw before, only what is not the same of it: the same
+;block as packed whole, of a name given twice the first still, and of
+;other names packed whole
+(defq rp_b (doubles +double_1 +double_2 +double_3)
+	rp_had (list (list 'b rp_b) (list 'a (n2d 0.5)) (list 'c 4) (list 'a (n2d 0.25)))
+	rp_vals (list (list 'b rp_b) (list 'a (n2d 0.5)) (list 'c 5) (list 'a (n2d 0.75)))
+	rp_blk (shader-pack prog rp_had))
+(assert-true "repacked, as packed whole" (eql (shader-repack prog rp_blk rp_had rp_vals) (shader-pack prog rp_vals)))
+(assert-true "of a name given twice, the first still"
+	(= (n2d (get-float (shader-repack prog rp_blk rp_had rp_vals) 0)) (n2d 0.5)))
+(assert-true "the block before as it was" (eql rp_blk (shader-pack prog rp_had)))
+(defq rp_other (list (list 'd (doubles +double_1 +double_2)) (list 'a (n2d 0.5)) (list 'c 5) (list 'g 1)))
+(assert-true "of other names, packed whole" (eql (shader-repack prog rp_blk rp_had rp_other) (shader-pack prog rp_other)))
+(assert-true "of fewer, packed whole" (eql (shader-repack prog rp_blk rp_had (list '(c 2))) (shader-pack prog (list '(c 2)))))
+
 (report-header "GPU: shader language, VP back end")
 
 ;a tile as 32 bit argb pixels, clamped, and with the top row first. A

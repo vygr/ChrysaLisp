@@ -451,7 +451,8 @@
 		;list of inputs of the one before, and its pair, the tiles of a
 		;land say, or a shader's inputs the same for many draws, are packed
 		;the once, and the very list of pictures of the one before named the
-		;once
+		;once; a list of inputs not the very same is packed from the one
+		;before, only what is not the same of it, (shader-repack)
 		(defq had_v :nil had_p :nil had_files :nil pair :nil vblock :nil pblock :nil had_pics :nil named '()
 			packed (if (or gpu farm)
 				(map (lambda (draw)
@@ -461,7 +462,8 @@
 							(unless (and pair (eql files had_files))
 								(setq pair (. this :pair files) had_files files vblock :nil pblock :nil))
 							(unless (and vblock (eql vvals had_v))
-								(setq had_v vvals vblock (shader-pack (first pair) vvals)))
+								(setq vblock (if vblock (shader-repack (first pair) vblock had_v vvals) (shader-pack (first pair) vvals))
+									had_v vvals))
 							(unless (and pblock (eql pvals had_p))
 								(setq had_p pvals pblock (shader-pack (second pair) pvals)))
 							(unless (eql pictures had_pics)
