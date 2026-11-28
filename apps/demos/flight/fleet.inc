@@ -450,8 +450,12 @@
 	;had none
 	(bind '(cx cy cz) (get :at craft))
 	(bind '(gx gy gz) (get :stop craft))
+	;over a hill between it and its place it climbs, as one on the move
+	;does, and is never under the land it is over
 	(defq k (min +double_1 (* dt +hover_ease)) now (pii-time)
-		x (+ cx (* (- gx cx) k)) y (+ cy (* (- gy cy) k)) z (+ cz (* (- gz cz) k)))
+		over (max gy (+ (land-along cx cz gx gz) +craft_floor))
+		x (+ cx (* (- gx cx) k)) z (+ cz (* (- gz cz) k))
+		y (max (+ cy (* (- over cy) k)) (+ (land-at x z) +craft_last)))
 	(craft-go craft x y z dt)
 	(def craft :speed +double_0 :climb +double_0
 		:turn (* (get :turn craft) (- +double_1 k)) :lean (* (get :lean craft) (- +double_1 k)))
