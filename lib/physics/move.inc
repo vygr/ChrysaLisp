@@ -45,6 +45,17 @@
 	(elem-set v 1 (+ (elem-get v 1) (* (elem-get dv 1) k)))
 	(elem-set v 2 (+ (elem-get v 2) (* (elem-get dv 2) k))))
 
+(defun move-spin-arm (mover id arm way k)
+	; (move-spin-arm mover id arm way k)
+	;a body kicked by k along way at arm from its middle spun by it, the
+	;arm across the kick over the square of its :gyre, as a ball's turns
+	(defq g (elem-get (get :gyre mover) id))
+	(when (> g +double_0)
+		(bind '(ax ay az) arm)
+		(bind '(nx ny nz) way)
+		(defq s (/ k (* g g)))
+		(. mover :spin id (doubles (* s (- (* ay nz) (* az ny))) (* s (- (* az nx) (* ax nz))) (* s (- (* ax ny) (* ay nx)))))))
+
 (defclass Mover (&optional wrap) :nil
 	; (Mover [wrap]) -> mover
 	;bodies in a box that goes on every way, wrap its size each way, a place
@@ -54,7 +65,7 @@
 	(def this :wrap wrap :flow_fn :nil :places (list) :vels (list) :shoves (list) :kicks (list) :spins (list)
 		:faces (list) :accels (list) :flows (list)
 		:inv_mass (doubles) :drag (doubles) :top (doubles) :rate (doubles) :take (doubles) :bounce (doubles)
-		:grind (doubles) :grip (doubles) :spin_top (doubles) :align (doubles) :follows (nums)
+		:grind (doubles) :grip (doubles) :spin_top (doubles) :gyre (doubles) :align (doubles) :follows (nums)
 		:follow_rate (doubles) :kinematic (nums) :live (nums) :free (list))
 
 	(defmethod :add (place &optional vel spin shove)
@@ -67,9 +78,9 @@
 				(defq vs (get key this))
 				(if (< id (length vs)) (elem-set vs id v) (push vs v)))
 			'(:places :vels :shoves :kicks :spins :faces :accels :flows :inv_mass :drag :top :rate :take :bounce :grind :grip
-				:spin_top :align :follows :follow_rate :kinematic :live)
+				:spin_top :gyre :align :follows :follow_rate :kinematic :live)
 			(list place vel shove (cat +move_none) spin :nil :nil :nil +double_1 +double_0 +double_0 +move_rate +double_0
-				+move_bounce +double_0 +double_0 +double_0 +double_0 -1 +double_0 0 1))
+				+move_bounce +double_0 +double_0 +double_0 +double_0 +double_0 -1 +double_0 0 1))
 		id)
 
 	(defmethod :remove (id)
@@ -92,7 +103,8 @@
 		;most speed, 0 none; :take how fast it takes up a kick, a share a
 		;second, 0 at once; :rate how fast a shove eases in, a share a second;
 		;:bounce; :grind the share of a sideways slide a hit takes; :grip how
-		;hard that slide spins it; :spin_top; :align how fast its velocity
+		;hard that slide spins it; :spin_top; :gyre how far out its mass is, on
+		;average, so how hard a hit off its middle spins it, 0 not at all; :align how fast its velocity
 		;turns to the way it faces, a share a second; :follows the body whose
 		;velocity it has, -1 none, and :follow_rate how fast it comes to it, a
 		;share a second, 0 at once; :kinematic :t or :nil
@@ -163,16 +175,18 @@
 			(elem-set spin 2 (* wz k)))
 		this)
 
-	(defmethod :hit (a b way depth ra rb &optional ease)
-		; (. mover :hit a b way depth ra rb [ease]) -> closing
+	(defmethod :hit (a b way depth ra rb &optional ease arm_a arm_b)
+		; (. mover :hit a b way depth ra rb [ease arm_a arm_b]) -> closing
 		;two bodies meeting, way of length 1 from a to b, depth how far one is
 		;in the other, ra and rb how far each reaches to where they meet: if
 		;coming together, bounced apart along the way, the lighter the more,
 		;as little as the less of their :bounce; the slide across taken down
 		;by their :grind and spinning each by their :grip, the smaller the
 		;faster, as a wheel rolls; and shoved apart, the lighter the more,
-		;ease of the shove if not all, eased in by their steps. How fast they
-		;were closing, under 0, or 0
+		;ease of the shove if not all, eased in by their steps; and if arm_a
+		;or arm_b, the way from the middle of a or b to where they meet, a hit
+		;off its middle spins it, by its :gyre. How fast they were closing,
+		;under 0, or 0
 		(defq vels (get :vels this) inv (get :inv_mass this) kin (get :kinematic this)
 			ia (if (= (elem-get kin a) 1) +double_0 (elem-get inv a))
 			ib (if (= (elem-get kin b) 1) +double_0 (elem-get inv b)) both (+ ia ib) closing +double_0)
@@ -191,6 +205,8 @@
 							(- (elem-get vb 1) (elem-get va 1) (* closing ny)) (- (elem-get vb 2) (elem-get va 2) (* closing nz))))
 					(move-add-to va way (* kick wa))
 					(move-add-to vb way (neg (* kick wb)))
+					(if arm_a (move-spin-arm this a arm_a way (* kick wa)))
+					(if arm_b (move-spin-arm this b arm_b way (neg (* kick wb))))
 					(move-add-to va slide (* grind wa))
 					(move-add-to vb slide (neg (* grind wb)))
 					(when (> grip +double_0)

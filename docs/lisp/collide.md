@@ -117,6 +117,67 @@ in, `(collide-extent bound q [frame])`, made again only as a body moves,
 turns or changes. Each does the sums of the Lisp it took over in their
 order, and a test holds it to what that Lisp gave, exactly.
 
+## Baked Shapes
+
+An app need not say what shape its things are. `lib/physics/bake.inc`
+bakes a mesh's bound the once, `(bound-bake verts [stride])`, of three fits
+the least in volume: a box square to the mesh's own axes, as a modelling
+tool lays a thing out; a box square to the axes its vertices spread along
+most, their moments' axes by Jacobi's turns; and a ball, the less of two.
+It gives `(centre turn bound)` in the mesh's own space, the turn `:nil` if
+square to the mesh. A bound stays till the mesh changes shape: a thing
+turning turns its bound, the world keeping its box square to the world.
+
+```lisp
+(defq rock_shape (. world :bake verts 7))
+(. world :add_shape owner place rock_shape :scale bulk :spin spin)
+(. world :add_shape key at stone_shape :scale bulk :turn (quat-axes-turn a up b))
+```
+
+`(:bake)` is the bound of a mesh, `(:add_shape owner place shape [:scale
+:spin :turn :mask :sensor])` a thing of it: held at its place, turned as a
+Mover's spin is, `:spin`, still, `:turn`, or not at all. A shape's middle
+off the mesh's origin is carried as an offset, turned with the thing; a
+mesh the app makes, as Space's rocks, can instead be put about its bound's
+middle before it is drawn, and has none.
+
+## Held Turns
+
+`(. world :hold id src [fit offset])` has a body turn as the thing it
+follows does: `src` a doubles whose last four are a quaternion, held, a
+Mover's spin; `fit` a turn of its own after it; `offset` where its middle
+is in the thing, its centre then the thing's place turned. The world keeps
+all its bounds itself: as it refiles, one native pass,
+`(collide-turns ...)` of `lib/physics/lisp.vp`, turns each held body, its
+turn the thing's after its fit, `(quat-mul)`'s sums, its box square to the
+world, `(collide-extent)`'s, and its centre, written in place and to the
+flat arrays the pairs read, the same doubles as the Lisp gives,
+`physics/test_held`. Space's 450 rocks held as turned boxes take 9µs a
+refile on an M4.
+
+A part of an owner, `(:attach)`, may have a turn of its own, `fit`, its
+last: `(:move_owner)` turns it after the owner's, its offset turned by the
+owner's turn. `(collide-after turn fit)` is the one after the other.
+
+## Physics
+
+`lib/physics/world.inc`, `Physics`, is an author's world of things over a
+Mover and a Collide: each thing of a kind, from its shape, its place and
+tumble held, its bounds kept by the world; and a handler of each two kinds
+told as two meet, answering with kicks and shoves. Not a solver: two kinds
+with no handler are bounced and shoved apart by the Mover's hit.
+
+```lisp
+(defq world (Physics (doubles 1000.0 1000.0 1000.0) 16.0))
+(defq rock (. world :add :rock place (. world :bake verts 7) :scale 3.0 :tumble :t :mass 27.0))
+(. world :on :rock :ship (lambda (rock ship way depth) ...))
+(. world :step dt)
+```
+
+`(:near)`, `(:within)` and `(:cast)` give the things met, `(:kind)`,
+`(:bound)` and `(:aabb)` of each, `(:mover)` and `(:collide)` all else.
+`physics/test_world` checks it.
+
 ## Touches
 
 `lib/physics/touch.inc` has what a body is touching, for the sound of a

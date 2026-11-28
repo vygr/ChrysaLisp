@@ -87,14 +87,18 @@ there, or `:nil`, a current that changes from place to place.
 *	`(. mover :face id way)`, the way it faces, its velocity turned to it as
 	fast as its `:align`.
 
-*	`(. mover :hit a b way depth ra rb [ease])`, two bodies meeting, `way` of
-	length 1 from a to b, `depth` how far one is in the other, `ra` and `rb`
-	how far each reaches to where they meet. If coming together they are
-	bounced apart, the lighter the more, the slide across taken down by
-	their grind and spinning each by their grip; and shoved apart, the
-	lighter the more, `ease` of it if not all. How fast they were closing,
-	under 0, or 0. A collide world's touches, `lib/physics`, go straight to
-	it, a body's owner its body here.
+*	`(. mover :hit a b way depth ra rb [ease arm_a arm_b])`, two bodies
+	meeting, `way` of length 1 from a to b, `depth` how far one is in the
+	other, `ra` and `rb` how far each reaches to where they meet. If coming
+	together they are bounced apart, the lighter the more, the slide across
+	taken down by their grind and spinning each by their grip; and shoved
+	apart, the lighter the more, `ease` of it if not all. With `arm_a` or
+	`arm_b`, the way from the middle of a or b to where they meet, a hit off
+	a body's middle spins it, the arm across the kick over the square of
+	its `:gyre`, how far out its mass is on average, 0 not at all: a thing
+	of parts hit on one of them. How fast they were closing, under 0, or 0.
+	A collide world's touches, `lib/physics`, go straight to it, a body's
+	owner its body here.
 
 *	`(. mover :step dt)`, every body on: its kick taken up, its velocity come
 	to its leader's, turned to where it faces, its acceleration, damped

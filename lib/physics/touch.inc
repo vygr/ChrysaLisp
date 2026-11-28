@@ -25,6 +25,18 @@
 ;to come in again, the cosine
 (defq +touch_hold 300000 +touch_turn (n2d 0.7))
 
+(defun touch-one (key way)
+	; (touch-one key way)
+	;a thing touched now, of :update, in its frame: come in if new, or a
+	;surface facing well round from where it did when it last came in
+	(cond
+		((defq i (find key held))
+			(elem-set whens i now)
+			(when (and way (defq was (elem-get faced i)) (< (nums-dot way was) turn))
+				(elem-set faced i way)
+				(push come key)))
+		(:t (push held key) (push whens now) (push faced way) (push come key))))
+
 (defclass Touches (&optional hold turn) :nil
 	; (Touches [hold turn]) -> touches
 	(def this :hold (if hold hold +touch_hold) :turn (if turn turn +touch_turn)
@@ -43,16 +55,7 @@
 				(elem-set whens i (last whens))
 				(elem-set faced i (last faced))
 				(pop held) (pop whens) (pop faced)))
-		(each (lambda (key)
-				(defq way (if ways (elem-get ways (!))))
-				(cond
-					((defq i (find key held))
-						(elem-set whens i now)
-						(when (and way (defq was (elem-get faced i)) (< (nums-dot way was) turn))
-							(elem-set faced i way)
-							(push come key)))
-					(:t (push held key) (push whens now) (push faced way) (push come key))))
-			keys)
+		(if ways (each (const touch-one) keys ways) (each (# (touch-one %0 :nil)) keys))
 		come)
 	)
 

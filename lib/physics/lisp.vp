@@ -633,6 +633,180 @@
 	(signature '(:list :obj :obj))
 
 (def-func-end)
+;the frame of turns: the meet's, then the arrays of the bodies, where it
+;is in the bodies held, and the body
+(structure turns +meet_frame
+	(ptr srcs fits bounds tlist elist fturns fsizes offsets bases centres)
+	(long at end id))
+
+(defun turns-quat (r o)
+	;the quaternion of :d0-:d3 after the one at r, (quat-mul a b), in the
+	;sums of :doubles :quat_mul in its order, to the frame at o
+	(each (lambda (i d) (vp-load-rcd r (* i +long_size) d)) '(0 1 2 3) '(:d4 :d5 :d6 :d7))
+	;w = aw bw - ax bx - ay by - az bz
+	(vp-cpy-dd :d0 :d8) (vp-mul-dd :d4 :d8)
+	(vp-cpy-dd :d1 :d12) (vp-mul-dd :d5 :d12) (vp-sub-dd :d12 :d8)
+	(vp-cpy-dd :d2 :d12) (vp-mul-dd :d6 :d12) (vp-sub-dd :d12 :d8)
+	(vp-cpy-dd :d3 :d12) (vp-mul-dd :d7 :d12) (vp-sub-dd :d12 :d8)
+	;x = aw bx + ax bw + ay bz - az by
+	(vp-cpy-dd :d0 :d9) (vp-mul-dd :d5 :d9)
+	(vp-cpy-dd :d1 :d12) (vp-mul-dd :d4 :d12) (vp-add-dd :d12 :d9)
+	(vp-cpy-dd :d2 :d12) (vp-mul-dd :d7 :d12) (vp-add-dd :d12 :d9)
+	(vp-cpy-dd :d3 :d12) (vp-mul-dd :d6 :d12) (vp-sub-dd :d12 :d9)
+	;y = aw by - ax bz + ay bw + az bx
+	(vp-cpy-dd :d0 :d10) (vp-mul-dd :d6 :d10)
+	(vp-cpy-dd :d1 :d12) (vp-mul-dd :d7 :d12) (vp-sub-dd :d12 :d10)
+	(vp-cpy-dd :d2 :d12) (vp-mul-dd :d4 :d12) (vp-add-dd :d12 :d10)
+	(vp-cpy-dd :d3 :d12) (vp-mul-dd :d5 :d12) (vp-add-dd :d12 :d10)
+	;z = aw bz + ax by - ay bx + az bw
+	(vp-cpy-dd :d0 :d11) (vp-mul-dd :d7 :d11)
+	(vp-cpy-dd :d1 :d12) (vp-mul-dd :d6 :d12) (vp-add-dd :d12 :d11)
+	(vp-cpy-dd :d2 :d12) (vp-mul-dd :d5 :d12) (vp-sub-dd :d12 :d11)
+	(vp-cpy-dd :d3 :d12) (vp-mul-dd :d4 :d12) (vp-add-dd :d12 :d11)
+	(each (lambda (i d) (vp-store-drc d :rsp (meet-at o i))) '(0 1 2 3) '(:d8 :d9 :d10 :d11)))
+
+(defun turns-out (from slot k n)
+	;n longs of the frame at from to the doubles of the body's slot of a
+	;list, or, k not :nil, to its k of a flat doubles
+	(assign '((:rsp turns_id)) '(:r4))
+	(assign `((:rsp ,slot)) '(:r5))
+	(cond
+		(k (vp-mul-cr (* k +long_size) :r4))
+		(:t (vp-shl-cr 3 :r4)))
+	(vp-add-rr :r4 :r5)
+	(unless k
+		(assign '((:r5 0)) '(:r5))
+		(assign '((:r5 +array_begin)) '(:r5)))
+	(each! (lambda ()
+			(assign `((:rsp ,(meet-at from (!)))) '(:r13))
+			(assign '(:r13) `((:r5 ,(* (!) +long_size)))))
+		'() 0 n))
+
+(def-func (path-to-absolute "./turns"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;(collide-turns held srcs fits bounds turns extents flat_turns
+	;	flat_sizes offsets bases centres) -> :nil
+	;each body held, by its number, turned as the thing it follows is now:
+	;its turn the last four of its source, held, after which its fit, if
+	;it has one, (quat-mul) of them; its box square to the world of its
+	;bound so turned, (collide-extent); each to its own and to the flat
+	;arrays of the native pairs, four and three a body; and of one with an
+	;offset in the thing, its centre the thing's place, its base, and the
+	;offset turned as the thing is, (quat-vec3-rot), written in place
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 11)
+
+	(vp-alloc turns_size)
+	(assign '(:r0 :r1) '((:rsp meet_this) (:rsp meet_args)))
+	(list-bind-args :r1 '(:r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11 :r12)
+		'(:obj :obj :obj :obj :obj :obj :obj :obj :obj :obj :obj))
+	;the first of each, and the end of those held
+	(each (lambda (r slot)
+			(assign `((,r +array_begin)) `(,r))
+			(assign `(,r) `((:rsp ,slot))))
+		'(:r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11 :r12)
+		'(turns_srcs turns_fits turns_bounds turns_tlist turns_elist turns_fturns turns_fsizes
+			turns_offsets turns_bases turns_centres))
+	(assign '((:r2 +array_length) (:r2 +array_begin)) '(:r10 :r2))
+	(vp-shl-cr 3 :r10)
+	(vp-add-rr :r2 :r10)
+	(assign '(:r2 :r10) '((:rsp turns_at) (:rsp turns_end)))
+
+	(loop-start)
+		(assign '((:rsp turns_at) (:rsp turns_end)) '(:r2 :r3))
+		(breakif '(:r2 = :r3))
+		(assign '((:r2 0)) '(:r4))
+		(vp-add-cr +long_size :r2)
+		(assign '(:r2 :r4) '((:rsp turns_at) (:rsp turns_id)))
+		(vp-shl-cr 3 :r4)
+		;the quaternion, the last four of the source
+		(assign '((:rsp turns_srcs)) '(:r5))
+		(vp-add-rr :r4 :r5)
+		(assign '((:r5 0)) '(:r5))
+		(assign '((:r5 +array_length) (:r5 +array_begin)) '(:r6 :r5))
+		(vp-shl-cr 3 :r6)
+		(vp-add-rr :r6 :r5)
+		(vp-sub-cr (* 4 +long_size) :r5)
+		(each (lambda (i d) (vp-load-rcd :r5 (* i +long_size) d)) '(0 1 2 3) '(:d0 :d1 :d2 :d3))
+		(each (lambda (i d) (vp-store-drc d :rsp (meet-at meet_qb i))) '(0 1 2 3) '(:d0 :d1 :d2 :d3))
+		;then its fit, if it has one
+		(assign '((:rsp meet_this)) '(:r0))
+		(assign '((:r0 +lisp_sym_nil) (:rsp turns_fits)) '(:r9 :r5))
+		(vp-add-rr :r4 :r5)
+		(assign '((:r5 0)) '(:r5))
+		(vpif '(:r5 = :r9))
+			(each (lambda (i d) (vp-store-drc d :rsp (meet-at meet_qa i))) '(0 1 2 3) '(:d0 :d1 :d2 :d3))
+		(else)
+			(assign '((:r5 +array_begin)) '(:r5))
+			(turns-quat :r5 meet_qa)
+		(endif)
+		;its centre, of an offset, the thing's place and the offset turned
+		(assign '((:rsp turns_id) (:rsp turns_offsets)) '(:r4 :r5))
+		(vp-shl-cr 3 :r4)
+		(vp-add-rr :r4 :r5)
+		(assign '((:r5 0)) '(:r5))
+		(vpif '(:r5 /= :r9))
+			(assign '((:r5 +array_begin)) '(:r5))
+			(each (lambda (i) (assign `((:r5 ,(* i +long_size))) '(:r13)) (assign '(:r13) `((:rsp ,(meet-at meet_d i)))))
+				'(0 1 2))
+			(meet-rot meet_qb :nil meet_d meet_p)
+			(assign '((:rsp turns_id) (:rsp turns_bases) (:rsp turns_centres)) '(:r4 :r5 :r6))
+			(vp-shl-cr 3 :r4)
+			(vp-add-rr :r4 :r5)
+			(vp-add-rr :r4 :r6)
+			(assign '((:r5 0) (:r6 0)) '(:r5 :r6))
+			(assign '((:r5 +array_begin) (:r6 +array_begin)) '(:r5 :r6))
+			(each (lambda (i)
+					(vp-load-rcd :r5 (* i +long_size) :d0)
+					(vp-load-rcd :rsp (meet-at meet_p i) :d1)
+					(vp-add-dd :d1 :d0)
+					(vp-store-drc :d0 :r6 (* i +long_size)))
+				'(0 1 2))
+		(endif)
+		;its bound so turned, its box square to the world
+		(assign `((@ ,(f-path :double :vtable))) '(:r7))
+		(assign '((:rsp turns_id) (:rsp turns_bounds)) '(:r4 :r5))
+		(vp-shl-cr 3 :r4)
+		(vp-add-rr :r4 :r5)
+		(assign '((:r5 0)) '(:r2))
+		(meet-bound :r2 meet_ka meet_ra meet_ha)
+		(vp-cpy-cr 1 :r12)
+		(vp-xor-rr :r11 :r11)
+		(assign '(:r12 :r11) '((:rsp meet_qa_on) (:rsp meet_qb_on)))
+		(assign '((:rsp meet_ka)) '(:r10))
+		(extent-body)
+		;to its own, and to the flat
+		(turns-out meet_qa turns_tlist :nil 4)
+		(turns-out meet_qa turns_fturns 4 4)
+		(turns-out meet_w turns_elist :nil 3)
+		(turns-out meet_w turns_fsizes 3 3)
+	(loop-end)
+
+	(assign '((:rsp meet_this)) '(:r0))
+	(assign '((:r0 +lisp_sym_nil)) '(:r1))
+	(call :obj :ref '(:r1) '(:r1))
+	(vp-free turns_size)
+	(exit '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp meet_this) (:rsp meet_args)) '(:r0 :r1))
+	(vp-free turns_size)
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(collide-turns held srcs fits bounds turns extents flat_turns flat_sizes offsets bases centres)" +error_msg_wrong_types))
+	(signature '(:nums :list :list :list :list :list :doubles :doubles :list :list :list))
+
+(def-func-end)
 
 (defun meet-scale-w (k)
 	;the way out times k, a double register
