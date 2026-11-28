@@ -43,7 +43,10 @@ behind it.
   hard as one 35 across whatever the buoy's size, so its cluster heaps
   up. A buoy takes a missile that hits it without a blast, jostled along
   the missile's way with sparks and a clunk, never broken, its lamp
-  rocked over; it keeps its station again in time.
+  rocked over; it keeps its station again in time. The dust of space
+  slows a rock going faster than 12, a rock a blast throws coming down to
+  it in a few seconds, so it may be caught in a heap again; slower drift
+  and orbits it leaves as they are.
   A cluster out of sight is now and then sent off again, so the field stays
   alive.
 

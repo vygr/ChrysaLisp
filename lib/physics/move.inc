@@ -64,7 +64,7 @@
 	;there, a river's, a current's, the wind's, that drag takes it to
 	(def this :wrap wrap :flow_fn :nil :places (list) :vels (list) :shoves (list) :kicks (list) :spins (list)
 		:faces (list) :accels (list) :flows (list)
-		:inv_mass (doubles) :drag (doubles) :top (doubles) :rate (doubles) :take (doubles) :bounce (doubles)
+		:inv_mass (doubles) :drag (doubles) :top (doubles) :cruise (doubles) :rate (doubles) :take (doubles) :bounce (doubles)
 		:grind (doubles) :grip (doubles) :spin_top (doubles) :gyre (doubles) :align (doubles) :follows (nums)
 		:follow_rate (doubles) :kinematic (nums) :live (nums) :free (list))
 
@@ -77,9 +77,9 @@
 		(each (lambda (key v)
 				(defq vs (get key this))
 				(if (< id (length vs)) (elem-set vs id v) (push vs v)))
-			'(:places :vels :shoves :kicks :spins :faces :accels :flows :inv_mass :drag :top :rate :take :bounce :grind :grip
-				:spin_top :gyre :align :follows :follow_rate :kinematic :live)
-			(list place vel shove (cat +move_none) spin :nil :nil :nil +double_1 +double_0 +double_0 +move_rate +double_0
+			'(:places :vels :shoves :kicks :spins :faces :accels :flows :inv_mass :drag :top :cruise :rate :take :bounce
+				:grind :grip :spin_top :gyre :align :follows :follow_rate :kinematic :live)
+			(list place vel shove (cat +move_none) spin :nil :nil :nil +double_1 +double_0 +double_0 +double_0 +move_rate +double_0
 				+move_bounce +double_0 +double_0 +double_0 +double_0 +double_0 -1 +double_0 0 1))
 		id)
 
@@ -100,7 +100,8 @@
 		;much faster it goes than what it is in, still, or its :flow, a
 		;velocity of its own, or the mover's :flow_fn of where it is; :accel,
 		;a steady acceleration, gravity or a thrust held, :nil none; :top its
-		;most speed, 0 none; :take how fast it takes up a kick, a share a
+		;most speed, 0 none; :cruise a speed its drag takes it down to and no
+		;further, 0 none, so only what is over it is damped, a flow not used; :take how fast it takes up a kick, a share a
 		;second, 0 at once; :rate how fast a shove eases in, a share a second;
 		;:bounce; :grind the share of a sideways slide a hit takes; :grip how
 		;hard that slide spins it; :spin_top; :gyre how far out its mass is, on
@@ -237,7 +238,7 @@
 				(get :places this) flows (get :drag this) (get :live this) (get :kinematic this))))
 		(move-step dt (ifn (get :wrap this) (const (doubles)))
 			(get :places this) (get :vels this) (get :shoves this) (get :kicks this) (get :spins this)
-			(get :faces this) (get :accels this) flows (get :drag this) (get :top this) (get :rate this)
+			(get :faces this) (get :accels this) flows (get :drag this) (get :top this) (get :cruise this) (get :rate this)
 			(get :take this) (get :align this) (get :follow_rate this) (get :follows this) (get :kinematic this)
 			(get :live this))
 		this)

@@ -15,7 +15,7 @@
 (structure slot 0
 	(ptr this args)
 	(ptr places vels shoves kicks spins faces accels flows)
-	(ptr drags tops rates takes aligns follow_rates follows kin live)
+	(ptr drags tops cruises rates takes aligns follow_rates follows kin live)
 	(long wrap wx wy wz))
 
 (defun step-vec (obj len)
@@ -85,14 +85,14 @@
 	;:r1-:r8, :r10-:r14, :d0-:d15
 	;info
 	;(move-step dt wrap places vels shoves kicks spins faces accels flows
-	;	drags tops rates takes aligns follow_rates follows kin live) -> :nil
+	;	drags tops cruises rates takes aligns follow_rates follows kin live) -> :nil
 	;the step of a Mover, lib/physics/move.inc, its parts as its :step
 	;has them, the flows those of the bodies, theirs or the mover's flow
 	;function's; wrap its size each way, or no wrap if it has not three
 
 	(entry '(:r0 :r1))
 
-	(gotoif-lisp-args-sig 'error :r1 19)
+	(gotoif-lisp-args-sig 'error :r1 20)
 
 	(vp-alloc slot_size)
 	(assign '(:r0 :r1) '((:rsp slot_this) (:rsp slot_args)))
@@ -118,7 +118,7 @@
 	(assign '((:r3 +array_length)) '(:r14))
 	(vp-add-cr (* 2 +long_size) :r2)
 	(vp-cpy-rr :r2 :r6)
-	(vp-cpy-cr 17 :r7)
+	(vp-cpy-cr 18 :r7)
 	(vp-cpy-rr :rsp :r8)
 	(vp-add-cr slot_places :r8)
 	(loop-start)
@@ -241,21 +241,36 @@
 				(vp-sub-dd :d1 :d2)
 				(vp-max-dd :d13 :d2)
 				(step-load :r3 '(:d5 :d6 :d7))
-				(step-get 'slot_flows :r6)
-				(vpif '(:r6 /= :r11))
-					(step-vec :r6 3)
-					(step-load :r6 '(:d3 :d4 :d8))
-					(vp-sub-dd :d3 :d5)
-					(vp-sub-dd :d4 :d6)
-					(vp-sub-dd :d8 :d7)
-					(step-scale '(:d5 :d6 :d7) :d2)
-					(vp-add-dd :d3 :d5)
-					(vp-add-dd :d4 :d6)
-					(vp-add-dd :d8 :d7)
+				(step-num 'slot_cruises :d0)
+				(vpif '(:d0 > :d13))
+					;a cruise: only the speed over it damped, c + (s - c) k
+					(step-speed '(:d5 :d6 :d7) :d8)
+					(vpif '(:d8 > :d0))
+						(vp-cpy-dd :d8 :d1)
+						(vp-sub-dd :d0 :d1)
+						(vp-mul-dd :d2 :d1)
+						(vp-add-dd :d0 :d1)
+						(vp-div-dd :d8 :d1)
+						(step-scale '(:d5 :d6 :d7) :d1)
+						(step-store '(:d5 :d6 :d7) :r3)
+					(endif)
 				(else)
-					(step-scale '(:d5 :d6 :d7) :d2)
+					(step-get 'slot_flows :r6)
+					(vpif '(:r6 /= :r11))
+						(step-vec :r6 3)
+						(step-load :r6 '(:d3 :d4 :d8))
+						(vp-sub-dd :d3 :d5)
+						(vp-sub-dd :d4 :d6)
+						(vp-sub-dd :d8 :d7)
+						(step-scale '(:d5 :d6 :d7) :d2)
+						(vp-add-dd :d3 :d5)
+						(vp-add-dd :d4 :d6)
+						(vp-add-dd :d8 :d7)
+					(else)
+						(step-scale '(:d5 :d6 :d7) :d2)
+					(endif)
+					(step-store '(:d5 :d6 :d7) :r3)
 				(endif)
-				(step-store '(:d5 :d6 :d7) :r3)
 			(endif)
 			;no faster than its top
 			(step-num 'slot_tops :d0)
@@ -378,9 +393,9 @@
 	(assign '((:rsp slot_this) (:rsp slot_args)) '(:r0 :r1))
 	(vp-free slot_size)
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(move-step dt wrap places vels shoves kicks spins faces accels flows drags tops rates takes aligns follow_rates follows kin live)" +error_msg_wrong_types))
+	(jump :lisp :repl_error '(:r1 "(move-step dt wrap places vels shoves kicks spins faces accels flows drags tops cruises rates takes aligns follow_rates follows kin live)" +error_msg_wrong_types))
 	(signature '(:DOUBLE :DOUBLES :list :list :list :list :list :list :list :list
-		:DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :NUMS :NUMS :NUMS))
+		:DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :NUMS :NUMS :NUMS))
 
 (def-func-end)
 

@@ -51,6 +51,7 @@ needs it.
 | `:flow` | the velocity of what it is in, a river's, a current's; else the mover's `:flow_fn` of its place, else still | `:nil` |
 | `:accel` | a steady acceleration, gravity, a thrust held | `:nil` |
 | `:top` | its most speed, 0 none | 0 |
+| `:cruise` | a speed its drag takes it down to and no further, so only what is over it is damped, a flow not used; 0 none | 0 |
 | `:take` | how fast it takes up a kick, a share a second, 0 at once | 0 |
 | `:rate` | how fast a shove eases in, a share a second | 10 |
 | `:bounce` `:grind` `:grip` | how it meets another: bounce, the slide it loses, how hard that slide spins it | 0.1 0 0 |

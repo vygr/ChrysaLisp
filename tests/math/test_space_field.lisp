@@ -93,6 +93,14 @@
 (assert-true "the rock the more, the buoy as heavy as a big rock" (> sf_rock_off (* (n2d 10) (abs sf_buoy_off))))
 (assert-true "one in open space reads none" (= (third (second buoys)) +double_0))
 
+;the dust of space: a rock blasted away slowed to its cruise, one
+;drifting slower than it not slowed at all
+(setq rocks (list (sf-rock 100 100 100 40 0 0 10) (sf-rock 600 600 600 0 2 0 10)) buoys (list) buoy_turns (list))
+(times 1200 (rocks-move (n2d 0.0166)))
+(assert-true "a rock blasted away down to its cruise in time"
+	(< (n2d 12) (first (. (field-mover) :velocity 0)) (n2d 12.1)))
+(assert-true "one drifting slower than its cruise as it was" (eql (. (field-mover) :velocity 1) (doubles +double_0 +double_2 +double_0)))
+
 ;a buoy's gravity: a small rock off in its reach, too small to pull, drawn
 ;in toward it
 (setq rocks (list (sf-rock 100 100 200 0 0 0 10)))

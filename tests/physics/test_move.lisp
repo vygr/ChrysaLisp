@@ -42,6 +42,18 @@
 (assert-true "damped" (< (m_len (. m :velocity m_a)) (n2d 4)))
 (assert-true "no faster than its top" (m_near (. m :velocity m_b) (m_at 4 0 0) (n2d 0.001)))
 
+;a cruise: its drag takes down only the speed over it, the way kept
+(defq m (Mover) m_a (. m :add (m_at 0 0 0) (m_at 0 10 0)) m_b (. m :add (m_at 0 0 0) (m_at 0 2 0)))
+(. m :set m_a :drag +double_1 :cruise (n2d 3))
+(. m :set m_b :drag +double_1 :cruise (n2d 3))
+(. m :step +m_dt)
+(assert-true "over it, the speed over it damped a step, c + (s - c) (1 - drag dt), to the bit"
+	(= (second (. m :velocity m_a)) (+ (n2d 3) (* (n2d 7) (- +double_1 +m_dt)))))
+(times 600 (. m :step +m_dt))
+(assert-true "down to it in time, and no further" (< (n2d 3) (second (. m :velocity m_a)) (n2d 3.001)))
+(assert-true "its way kept" (and (= (first (. m :velocity m_a)) +double_0) (= (third (. m :velocity m_a)) +double_0)))
+(assert-true "under it, not damped at all" (eql (. m :velocity m_b) (m_at 0 2 0)))
+
 ;a shove eased in, never a jump
 (defq m (Mover) m_a (. m :add (m_at 0 0 0)))
 (. m :shove m_a (m_at 3 0 0))

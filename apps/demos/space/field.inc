@@ -64,6 +64,9 @@
 	;what a rock's body and a buoy's meet in the world, their masks: a rock
 	;the rocks, their pulls, 1, and the buoys, 2; a buoy only the rocks
 	+rock_mask 3 +buoy_mask 2
+	;the speed a rock is slowed to by the dust of space, faster than any
+	;drift or orbit, and how fast, a share a second of what is over it
+	+rock_cruise (n2d 12) +rock_drag (n2d 0.33)
 	;how big a rock a buoy pulls as, its gravity, whatever its size
 	+buoy_pull (n2d 35)
 	;how fast a buoy on station comes to its big rock's velocity again, a
@@ -254,9 +257,12 @@
 
 (defun rock-body (i bulk)
 	; (rock-body i bulk)
-	;rock i's body's numbers, of its size
+	;rock i's body's numbers, of its size; the dust of space slowing it
+	;only when it goes faster than +rock_cruise, a rock blasted away
+	;coming down to it in a few seconds, so it may be caught in a cluster
+	;again, the drift and orbits below it as they are
 	(. mover :set i :mass (* bulk bulk bulk) :spin_top (min +spin_most (/ +rim_most bulk))
-		:bounce +bounce :grind +grind :grip +grip :rate +shove_rate))
+		:bounce +bounce :grind +grind :grip +grip :rate +shove_rate :drag +rock_drag :cruise +rock_cruise))
 
 (defun buoy-follow (i)
 	; (buoy-follow i)
