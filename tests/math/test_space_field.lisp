@@ -253,6 +253,8 @@
 (assert-true "and sent out of sight" (> (sf_near (first (elem-get rocks 3)) sf_eye) sf_far))
 (assert-eq "one hit of two, not broken" :nil (sf-hit 0))
 (assert-eq "the second, broken" :split (sf-hit 0))
+(assert-true "it given back to the pool of rocks out of sight" (find 0 rock_pool))
+(assert-true "the pool of these rocks" (eql rock_pool_of rocks))
 (assert-eq "as many rocks as before" 5 (length rocks))
 (assert-true "it sent out of sight" (> (sf_near (first (first rocks)) sf_eye) sf_far))
 (assert-true "and made a small rock, so the field keeps its sizes" (<= (third (first rocks)) (n2d 20)))

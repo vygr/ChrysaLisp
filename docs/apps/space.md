@@ -213,5 +213,17 @@ the eye of all the places it is, the field going on every way. The auto
 pilot looks at seven headings a frame, so its looking holds no frame up.
 
 `+frame_log` in `app.lisp` logs each second its rate, its detail, the time a
-frame of each part of the app's work and the GPU's, and the rocks drawn, for
-tuning.
+frame of each part of the app's work and the GPU's, the rocks drawn, the time
+its nukes took and the time it paces by, for tuning.
+
+`+bench` in `app.lisp` is a benchmark: the field is made in the view ahead,
+every cluster's middle and every loose rock somewhere in it, the ship still,
+the detail held, the music off and nothing saved, the frame log kept, and the
+app gone after `+bench_secs`. All the field is seen for the first seconds,
+till its heaps go nuclear, so a run of it times the worst a frame meets, the
+same each time, to measure a change by. Run on a hidden desktop, runs one
+after another a few seconds apart.
+
+The app takes no more than a third of its node: the next frame is three times
+the work of a frame on, eased over ten frames, so a frame heavy with a nuke
+does not hold back the ones after it.

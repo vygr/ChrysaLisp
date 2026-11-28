@@ -63,9 +63,16 @@
 (defq +small ''(640 480) +large ''(1024 768))
 
 (defq +timer_rate (/ 1000000 60)
+	;the benchmark: the field made in the view, the ship still, the frame log
+	;kept, and the app gone after +bench_secs, so a run of it is a run of
+	;all the field seen, the same each time, to time a change by
+	+bench :nil +bench_secs 60 +bench_near (n2d 60) +bench_far (n2d 400) +bench_spread (n2d 0.4)
 	;how many times what this task took over a frame till the next, so it
 	;has a third of its node at most, the apps beside it the rest
 	+pace 3
+	;how many frames the time it paces by takes to come round to a change,
+	;so one heavy frame, a nuke's, does not hold back the next ones
+	+pace_ease 10
 	;how high the frame is at a distance of 1, and how near and far it sees
 	+spread_y +double_1/2 +near +double_1 +far (n2d 2000)
 	;how fast the eye turns round of itself, a second, when the pointer is
@@ -208,9 +215,10 @@
 	;the pictures, the Pillars and the nebula of all of the sky
 	pillars_map :nil nebula_map :nil stars_map :nil pillars_pixels :nil nebula_pixels :nil stars_pixels :nil
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time)
-	;when the last frame was given, how long this task took over it, and
-	;when the next tick of the timer is due
-	given 0 frame_took 0 due 0
+	;when the last frame was given, how long this task took over it, that
+	;eased over frames, what it paces by, and when the next tick of the
+	;timer is due
+	given 0 frame_took 0 took_avg 0 due 0
 	;the size wanted, the size of the canvas drawn on, and the canvas still
 	;on show till a frame of a new one is whole
 	want +small size +small shown :nil
@@ -684,7 +692,9 @@
 	;rocks-damage, grains thrown out where those near the eye broke, and a
 	;blast far bigger than a missile's, its light, glow and front,
 	;throwing them all out, heard
-	(defq now (pii-time))
+	;one going off a frame, the others of a heap the frames after, so no
+	;frame breaks more than one nuke's rocks
+	(defq now (pii-time) boomed :nil)
 	(each (lambda (buoy)
 			(bind '(at & & & & & over armed &ignore) buoy)
 			(cond
@@ -703,10 +713,15 @@
 					(elem-set buoy 6 0)
 					(elem-set buoy 7 0)
 					(buoy-follow (!)))
-				((> armed 0)
+				;passed its look again, another of the heap gone off this frame,
+				;it goes the next, -1 its fuse run, not looked at again
+				((and boomed (/= armed 0)) (elem-set buoy 7 -1))
+				((/= armed 0)
+					(setq boomed :t)
 					(bind '(x y z) at)
-					(defq shattered (map (const first) (rocks-damage (rocks-in-core x y z) world eye (+ +rock_far +out_of_sight)))
-						ahead (filter (# (in-view? %0 sides)) shattered))
+					(defq nuke_t0 (pii-time) shattered (map (const first) (rocks-damage (rocks-in-core x y z) world eye (+ +rock_far +out_of_sight))))
+					(if frame_log (. frame_log :add :nuke (- (pii-time) nuke_t0)))
+					(defq ahead (filter (# (in-view? %0 sides)) shattered))
 					;each shattered in view a shower of debris, its pieces as big
 					;as a few pixels however far off
 					(each! (lambda (p)
@@ -1065,7 +1080,7 @@
 ;tests/scratch/space/frames.log. For the Test user, a session of a test's,
 ;the app quits once settled after its third second under 50, to look at
 ;the log of it. The log, and the slow seconds
-(defq +frame_log :nil frame_log (if +frame_log
+(defq +frame_log :nil frame_log (if (or +frame_log +bench)
 		(FrameLog "tests/scratch/space/frames.log" '("eye" "move" "meet" "hits" "buoys" "draws" "render")))
 	frame_slow 0)
 
@@ -1081,9 +1096,11 @@
 		secs (. frame_log :line now rate (list (list "detail" detail))
 			(list (list "gpu" (. frame_log :ms (get :took render))) (list "rocks" (/ (. frame_log :got :rocks) frames))
 				(list "nods" (. frame_log :got :nods)) (list "sways" (. frame_log :got :sways))
-				(list "upsides" (. frame_log :got :upsides)))))
-	(and (eql (get '*env_node_user*) "Test") (> secs 20) (< rate 50) (>= (++ frame_slow) 3)
-		(. frame_log :quit "slow")))
+				(list "upsides" (. frame_log :got :upsides)) (list "nuke_us" (. frame_log :got :nuke)) (list "pace_us" took_avg))))
+	(if +bench
+		(and (> secs +bench_secs) (. frame_log :quit "bench"))
+		(and (eql (get '*env_node_user*) "Test") (> secs 20) (< rate 50) (>= (++ frame_slow) 3)
+			(. frame_log :quit "slow"))))
 
 (defun draw-frame ()
 	;the eye turned and gone on, kept in the box of the field, the way it
@@ -1117,6 +1134,7 @@
 		(clusters-merge)
 		(clusters-reseed world eye (+ +rock_far +out_of_sight))
 		(clusters-summarise)
+		(rocks-pool eye (+ +rock_far +out_of_sight))
 		(buoys-restation eye (+ +rock_far +out_of_sight))
 		(buoys-bring eye (+ +rock_far +out_of_sight)))
 	;the bombs on and the blasts, heard with the hits
@@ -1244,13 +1262,15 @@
 (defun next-frame ()
 	;the next frame, if the last is whole. A new canvas goes on show once a
 	;frame of it is whole, before the next is given. When it was given, and
-	;how long this task took over it, are kept
+	;how long this task took over it, are kept, and that eased into the time
+	;it paces by, over +pace_ease frames
 	(unless (. render :busy)
 		(defq start (pii-time))
 		(if shown (show-canvas))
 		(new-canvas)
 		(draw-frame)
-		(setq given start frame_took (- (pii-time) start))))
+		(setq given start frame_took (- (pii-time) start)
+			took_avg (+ took_avg (/ (- frame_took took_avg) +pace_ease)))))
 
 (defun detail-fit (rate now)
 	;the detail to what the GPU keeps up with, by the rate of the second
@@ -1269,7 +1289,17 @@
 				(setq detail (dec detail) fast 0)))
 		((setq slow 0 fast 0))))
 
+(defun bench-place ()
+	; (bench-place) -> (eye forward right up near far spread)
+	;the view the benchmark's field is made in, field-place: the eye's at
+	;first, toward the Pillars, level
+	(defq ahead (sky-unit (doubles (first pillars_at) +double_0 (third pillars_at)))
+		up (doubles +double_0 +double_1 +double_0))
+	(list (doubles +double_0 +double_0 +double_0) ahead (sky-cross ahead up) up
+		+bench_near +bench_far +bench_spread))
+
 (defun main ()
+	(if +bench (setq rock_place (bench-place)))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first sky_files) (second sky_files)))
 	(def render :clear +argb_black)
@@ -1312,19 +1342,20 @@
 		buoy_wobbles (map (lambda (&ignore) (doubles +double_0 +double_0 +double_0)) buoys)
 		buoy_turns (map (lambda (&ignore) (doubles +double_1 +double_0 +double_0 +double_0)) buoys))
 	(config-load)
-	(setq detail (min 4 (. *config* :find :detail)) draw_share (elem-get +view_of detail) mode (. *config* :find :mode)
+	(setq detail (min 4 (. *config* :find :detail)) draw_share (elem-get +view_of detail)
+		mode (if +bench :mouse (. *config* :find :mode))
 		;the Pillars ahead, level, at first
 		forward (sky-unit (doubles (first pillars_at) +double_0 (third pillars_at)))
 		up (doubles +double_0 +double_1 +double_0) turned (pii-time))
 	;the ship a body of the field's mover, the eye its place, damped by its
 	;drag, going where it faces
-	(setq ship (. (field-mover) :add eye (nums-scale forward ship_speed)))
+	(setq ship (. (field-mover) :add eye (nums-scale forward (if +bench +double_0 ship_speed))))
 	(. mover :set ship :mass +ship_mass :drag +drag :align +ship_align :rate +ship_shove)
 	(. *mode* :set_selected (find mode '(:auto :mouse)))
 	;the size it was closed at
 	(if (. *config* :find :large) (set-size +large))
 	;the user's Jukebox favourites behind it, if it had them on
-	(setq music (Music select +select_music) music_on (. *config* :find :music))
+	(setq music (Music select +select_music) music_on (and (not +bench) (. *config* :find :music)))
 	(if music_on (. music :start))
 	(music-show)
 	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
@@ -1341,8 +1372,8 @@
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
-				;tick or more, and +pace times what this task took over it
-				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took +pace)))
+				;tick or more, and +pace times what this task takes over one
+				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* took_avg +pace)))
 					(next-frame)))
 			;the music's
 			((. music :mail idx msg))
@@ -1408,23 +1439,21 @@
 						(. *window* :event msg))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
-				(defq start (pii-time))
 				(next-frame)
 				;the next tick is a tick on from when this one was due, or +pace
-				;times as long as this one took here if that is more
-				(defq took (- (pii-time) start))
-				(setq due (max (+ due (max +timer_rate (* took +pace))) (pii-time)))
+				;times as long as a frame takes here if that is more
+				(setq due (max (+ due (max +timer_rate (* took_avg +pace))) (pii-time)))
 				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
 				(. render :tick)
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
-					(detail-fit rate now)
+					(unless +bench (detail-fit rate now))
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how) (if (> detail 0) (cat ", detail less " (str detail)) "")
 							(if (defq song (. music :title)) (cat ", " song) "")))
-					(and +frame_log (frame-log rate now) (setq id :nil))
+					(and frame_log (frame-log rate now) (setq id :nil))
 					(setq frames 0 since now)))))
-	(config-save)
+	(unless +bench (config-save))
 	(. music :stop)
 	(if jobs (. jobs :close))
 	(if thrust_stream (audio-stream-close-rpc thrust_stream))

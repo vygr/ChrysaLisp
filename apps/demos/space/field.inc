@@ -132,7 +132,7 @@
 	;cluster keeps its middle; how hard the pieces drift apart, a second,
 	;and how far out from where it broke they start, of their reach, half
 	;in each other, the shove of their meeting easing them apart
-	rock_hits :nil rock_start :nil +start_big 0 +start_small 1 +start_loner 2 +hit_bulk (n2d 12) +piece_least +double_8 +piece_gone (* +double_8 (pow +double_2 (/ +double_1 +double_3))) +split_kick +double_2 +split_off (n2d 0.3)
+	rock_hits :nil rock_start :nil rock_pool :nil rock_pool_of :nil rock_place :nil +start_big 0 +start_small 1 +start_loner 2 +hit_bulk (n2d 12) +piece_least +double_8 +piece_gone (* +double_8 (pow +double_2 (/ +double_1 +double_3))) +split_kick +double_2 +split_off (n2d 0.3)
 	+third (/ +double_1 +double_3)
 	;when each rock's pieces stop parting, and for how long after a break
 	;they part, shoved apart but so little of the way each time
@@ -184,6 +184,22 @@
 		s (sin half))
 	(cat way (doubles (cos half) (* s (first axis)) (* s (second axis)) (* s (third axis)))))
 
+(defun field-place ()
+	; (field-place) -> doubles
+	;a place for a cluster's middle or a loose rock as the field is made:
+	;anywhere in the field, or, rock_place (eye forward right up near far
+	;spread) given, a benchmark's, in the view ahead of the eye, as near as
+	;near to as far as far, as wide as spread each way, as likely anywhere
+	;in it, so all the field is seen
+	(ifn rock_place
+		(doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field))
+		(bind '(eye ahead right up near far spread) rock_place)
+		(defq d (+ near (* (- far near) (pow (rnd) +third)))
+			a (* spread (- (* +double_2 (rnd)) +double_1)) b (* spread (- (* +double_2 (rnd)) +double_1))
+			way (nums-add ahead (nums-add (nums-scale right a) (nums-scale up b)))
+			at (nums-add eye (nums-scale way (/ d (sqrt (nums-dot way way))))))
+		(apply (const doubles) (map (lambda (v) (- v (* +field (floor (/ v +field))))) at))))
+
 (defun make-rock (at drift bulk)
 	; (make-rock at drift bulk) -> rock
 	;a rock (at drift bulk kind spin patch shove) at a place, drifting, of
@@ -232,7 +248,7 @@
 	(defq out (list) starts (nums))
 	(setq clusters (list) cluster_info (list))
 	(times +clusters
-		(defq middle (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field))
+		(defq middle (field-place)
 			drift (nums-scale (rnd-way) (* +drift_most (rnd)))
 			big (+ +big_least (* +big_spread (rnd))) members (list (length out)))
 		(push out (make-rock middle (cat drift) big))
@@ -247,7 +263,7 @@
 	(setq rock_hits (fill (nums) +rock_count 0) rock_parting (fill (nums) +rock_count 0))
 	(while (< (length out) +rock_count)
 		(push starts +start_loner)
-		(push out (make-rock (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field))
+		(push out (make-rock (field-place)
 			(nums-scale (rnd-way) (* +drift_most (+ +loner_drift_least (* +loner_drift_spread (rnd)))))
 			(+ +loner_least (* +loner_spread (rnd) (rnd))))))
 	(setq rock_start starts)
@@ -946,31 +962,63 @@
 		'() 0 (length rocks))
 	(slice (cat loners swarm) 0 (min n (+ (length loners) (length swarm)))))
 
-(defun rock-split (i k world eye far of pool)
-	; (rock-split i k world eye far of pool) -> (i ...)
+(defun rocks-pool (eye far)
+	; (rocks-pool eye far)
+	;the rocks out of sight to borrow, kept for the field's rocks as they
+	;are, made again each second and as a strike finds it gone: loners of
+	;no cluster last, so taken first, rock-donors. A strike takes from its
+	;end, looking each is out of sight still, and gives back to it each rock
+	;it sends away, so no strike looks over the field
+	(setq rock_pool (reverse (rock-donors (length rocks) eye far)) rock_pool_of rocks))
+
+(defun strike-owners ()
+	; (strike-owners) -> nums
+	;each rock's cluster, -1 of none, for a strike to look up and change as
+	;it goes, made the once
+	(defq owner (fill (nums) (length rocks) -1))
+	(each (lambda (members)
+			(defq c (!))
+			(each (lambda (i) (elem-set owner i c)) members))
+		clusters)
+	owner)
+
+(defun strike-leave (i owner)
+	; (strike-leave i owner)
+	;rock i no more of its cluster, of the strike's owners, only its own
+	;cluster's members gone over
+	(when (>= (defq c (elem-get owner i)) 0)
+		(elem-set clusters c (filter (# (/= %0 i)) (elem-get clusters c)))
+		(elem-set owner i -1)))
+
+(defun rock-split (i k eye far c pool owner sized)
+	; (rock-split i k eye far c pool owner sized) -> (i ...)
 	;rock i broken into k of the next size down, rocks borrowed from out of
 	;sight, taken from the pool of them, (rock-donors), loners last so
-	;taken first, flying apart from where it was, of cluster of, or
-	;of none if :nil; it sent away out of sight and made again a size of
-	;the range it began in, rock-start-size, or with none to borrow only
-	;made smaller. The pieces, those borrowed, or
-	;it alone
+	;taken first, flying apart from where it was, of cluster c, or of none
+	;if -1; it sent away out of sight and made again a size of the range it
+	;began in, rock-start-size, or with none to borrow only made smaller.
+	;The strike's owners kept, and each rock made a new size marked in
+	;sized, its world and mover made so the once as the strike ends,
+	;rocks-damage. The pieces, those borrowed, or it alone
 	(defq rock (elem-get rocks i) piece (* (third rock) (pow (recip (n2d k)) +third)))
 	(elem-set rock_hits i 0)
 	;where it was and how it went, kept, as it may be sent away
 	(bind '(at drift & kind &ignore) rock)
 	(defq at (cat at) drift (cat drift) donors (list))
-	(while (and (< (length donors) k) (defq j (pop pool))) (push donors j))
+	(while (and (< (length donors) k) (defq j (pop pool)))
+		(if (out-of-sight? (first (elem-get rocks j)) eye far) (push donors j)))
 	(if (empty? donors)
-		(rock-resize world i piece)
-		(rock-leave i) (rock-away i eye far)
-		(rock-resize world i (rock-start-size i)))
+		(elem-set rock 2 piece)
+		(strike-leave i owner) (rock-away i eye far) (push pool i)
+		(elem-set rock 2 (rock-start-size i)))
+	(elem-set sized i 1)
 	(each (lambda (j)
 			(bind '(at_j drift_j & & spin_j & shove_j) (elem-get rocks j))
 			(defq way (rnd-way) off (* piece (elem-get kind_reach kind) +split_off))
-			(rock-leave j)
+			(strike-leave j owner)
 			(elem-set (elem-get rocks j) 3 kind)
-			(rock-resize world j piece)
+			(elem-set (elem-get rocks j) 2 piece)
+			(elem-set sized j 1)
 			(each! (lambda (c w) (elem-set at_j (!) (+ c (* w off)))) (list at way))
 			(each! (lambda (d w) (elem-set drift_j (!) (+ d (* w +split_kick)))) (list drift way))
 			(each! (lambda (v) (elem-set spin_j (!) v)) (list (nums-scale (rnd-way) (* (rnd) +tumble_most))))
@@ -978,7 +1026,7 @@
 			(elem-set rock_hits j 0)
 			(elem-set rock_parting j (+ (pii-time) +part_long))
 			;of the cluster it broke in, as the clusters are now
-			(if of (push (elem-get clusters of) j)))
+			(when (>= c 0) (push (elem-get clusters c) j) (elem-set owner j c)))
 		donors)
 	(if (empty? donors) (list i) donors))
 
@@ -993,9 +1041,13 @@
 	;than +piece_least shattered, sent out of sight and made again a size
 	;of the range it began in, so the field keeps its sizes and its mass. No rock of a cluster special. Where each
 	;broke and how, :split or :shatter
-	;the rocks to borrow found the once, as a rock is first split, a rock
-	;shattered given back to them, out of sight
-	(defq out (list) todo (cat struck) pool :nil)
+	;the rocks to borrow the field's pool, rocks-pool, made now if it is
+	;gone, each rock sent away given back to it, out of sight; each rock's
+	;cluster the once, as a rock first breaks; and each rock made a new
+	;size made so in the world the once, as the strike ends
+	(defq out (list) todo (cat struck) owner :nil sized :nil)
+	(unless (and rock_pool (eql rock_pool_of rocks) (nempty? rock_pool)) (rocks-pool eye far))
+	(defq pool rock_pool)
 	(while (defq next (pop todo))
 		(bind '(i hits) next)
 		(defq rock (elem-get rocks i) bulk (third rock) hits (+ hits (elem-get rock_hits i))
@@ -1006,16 +1058,19 @@
 			;too small to break, or its pieces as small and to be struck
 			;again, shattered the same, none borrowed to be sent back
 			((or (< piece +piece_least) (and (> hits need) (< piece +piece_gone)))
+				(unless owner (setq owner (strike-owners) sized (fill (nums) (length rocks) 0)))
 				(push out (list (cat (first rock)) :shatter))
-				(rock-leave i)
+				(strike-leave i owner)
 				(rock-away i eye far)
-				(rock-resize world i (rock-start-size i))
-				(if pool (push pool i)))
+				(elem-set rock 2 (rock-start-size i))
+				(elem-set sized i 1)
+				(push pool i))
 			(:t (push out (list (cat (first rock)) :split))
-				(defq over (- hits need) of (some (# (if (find i %0) (!))) clusters))
-				(unless pool (setq pool (reverse (rock-donors (length rocks) eye far))))
+				(unless owner (setq owner (strike-owners) sized (fill (nums) (length rocks) 0)))
+				(defq over (- hits need))
 				(each (lambda (j) (if (> over 0) (push todo (list j over))))
-					(rock-split i k world eye far of pool)))))
+					(rock-split i k eye far (elem-get owner i) pool owner sized)))))
+	(if sized (each! (lambda (s rock) (if (= s 1) (rock-resize world (!) (third rock)))) (list sized rocks)))
 	out)
 
 (defun rocks-in-core (x y z)
@@ -1158,11 +1213,11 @@
 ;module, what the app and the tests use: its own numbers, prebound into
 ;its functions as they are made, go with it
 (export-symbols
-	'(rocks clusters cluster_info buoys buoy_turns mover mover_of hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start thread_offsets
+	'(rocks clusters cluster_info buoys buoy_turns mover mover_of hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start rock_pool rock_pool_of rock_place thread_offsets
 	+rock_kinds +rock_count +field +clusters +meet_parts +rock_far +fade_near +fade_far
 	+buoys +buoy_mask +station_reach +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +nuke_hazard +rim_most +spin_most
 	+blast_front +blast_reach +blast_strength +blast_kick_most
 	field-mover rnd rnd-way near-way way-from-eye out-of-sight? cluster-mass cluster-of clusters-summarise clusters-merge clusters-reseed clusters-tend make-rocks make-buoys rock-at rock-spin rock-strike
-	rock-turned rocks-blast rocks-damage rocks-in-core rocks-world rocks-shaped buoys-shaped rocks-collide rocks-move clusters-refresh
+	rock-turned rocks-blast rocks-damage rocks-in-core rocks-pool rocks-world rocks-shaped buoys-shaped rocks-collide rocks-move clusters-refresh
 	cluster-again buoy-follow buoy-look buoys-move buoys-bring buoys-restation thread-start thread-step))
 (env-pop)
