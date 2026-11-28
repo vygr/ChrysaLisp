@@ -57,7 +57,7 @@
 	;functions trash the code keeps to around their calls
 	+sv_made_by ''("lib/gpu/vp.inc" "lib/gpu/shader.inc" "gui/pixmap/struct.inc"
 		"class/obj/class.inc" "class/seq/class.inc" "class/array/class.inc"
-		"class/nums/class.inc" "class/fixeds/class.inc" "class/doubles/class.inc"
+		"class/nums/class.inc" "class/fixeds/class.inc" "class/doubles/class.inc" "class/floats/class.inc"
 		"class/num/class.inc" "class/fixed/class.inc" "class/double/class.inc"
 		"sys/math/class.inc" "sys/math/trashes.inc"))
 
@@ -926,6 +926,8 @@
 (include "class/num/class.inc")
 (include "class/str/class.inc")
 (include "class/array/class.inc")
+(include "class/floats/class.inc")
+(include "class/doubles/class.inc")
 (include "class/lisp/class.inc")
 (include "sys/task/class.inc")
 
@@ -993,7 +995,7 @@
 
 (vp-label 'error)
 	(jump :lisp :repl_error '(:r1 "(place frame verts out count)" +error_msg_wrong_types))
-	(signature '(:str :obj :obj :num))
+	(signature '(:str :FLOATS :DOUBLES :num))
 
 (def-func-end)
 }))
@@ -1987,12 +1989,11 @@
 (defun shader-verts (verts)
 	; (shader-verts verts) -> floats
 	;the vertices of a mesh as the shaders take them, singles: a floats as
-	;it is, the bytes of one as a message has them pushed into one, a
-	;doubles made a floats
+	;it is, the bytes of one as a message has them pushed into one
 	(cond
 		((floats?? verts) verts)
 		((str? verts) (push (floats) verts))
-		((nums-convert verts (floats)))))
+		((throw "the vertices of a mesh are a floats" verts))))
 
 (defun sv-verts-count (verts attr_slots)
 	;how many vertices of a floats
@@ -2023,9 +2024,8 @@
 
 (defun shader-verts-str (verts)
 	; (shader-verts-str floats) -> str
-	;the bytes of a floats of vertices, to send in a message, a doubles
-	;made a floats first; none, an empty str, an (obj-set) of 0 bytes is
-	;of an object, not of bytes
+	;the bytes of a floats of vertices, to send in a message; none, an
+	;empty str, an (obj-set) of 0 bytes is of an object, not of bytes
 	(defq verts (shader-verts verts) n (* (length verts) +int_size) out (str-alloc n))
 	(if (> n 0) (obj-set out +str_data n verts))
 	out)

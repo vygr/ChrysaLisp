@@ -95,7 +95,7 @@
 		blades (+ (first form) (n2i (* (elem-get picks 0) (n2d (second form)))))
 		form (map (const n2d) form) out (list) steps (elem-get +weed_steps fine))
 	(each! (lambda () (weed-blade out picks (inc (* (!) 6)) form steps)) '() 0 blades)
-	(shader-verts-str (apply (const cat) out)))
+	(shader-verts-str (nums-convert (apply (const cat) out) (floats))))
 
 (defun weed-pick (pick h r)
 	; (weed-pick pick h r) -> (kind bulk grass)

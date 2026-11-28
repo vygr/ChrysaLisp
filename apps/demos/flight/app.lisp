@@ -221,7 +221,7 @@
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun land-verts (cells cell tiles tx tz)
-	; (land-verts cells cell tiles tx tz) -> doubles
+	; (land-verts cells cell tiles tx tz) -> floats
 	;a tile of the grid of cells each way, each cell big, the grid's middle
 	;at 0 0: the tile so many across and along, of tiles each way, all of
 	;the grid if that is 1. A vertex a place across and along, two triangles
@@ -231,21 +231,7 @@
 			(each! (lambda () (defq x (- (* (n2d (!)) cell) half) x1 (+ x cell))
 					(push out x z x1 z x1 z1 x z x1 z1 x z1)) '() (* tx side) (* (inc tx) side)))
 		'() (* tz side) (* (inc tz) side))
-	out)
-
-(defun tube-verts (segs)
-	; (tube-verts segs) -> doubles
-	;an open tube of segs sides, a column, its top of radius 1 at 0 and its
-	;foot a little wider at -1, a vertex its place, 3 numbers, three to a
-	;triangle
-	(defq out (list) flare +tube_flare)
-	(each! (lambda ()
-			(defq a (/ (* +double_2pi (n2d (!))) (n2d segs)) b (/ (* +double_2pi (n2d (inc (!)))) (n2d segs))
-				ca (cos a) sa (sin a) cb (cos b) sb (sin b))
-			(push out ca +double_0 sa (* ca flare) +double_-1 (* sa flare) (* cb flare) +double_-1 (* sb flare)
-				ca +double_0 sa (* cb flare) +double_-1 (* sb flare) cb +double_0 sb))
-		'() 0 segs)
-	(apply (const doubles) out))
+	(nums-convert out (floats)))
 
 (defun argb (rgb)
 	; (argb rgb) -> argb
@@ -775,7 +761,7 @@
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (. (shader-strip-picture (canvas-load (cat *app_root* "data/moon.cpm") +load_flag_noswap)) :swap +swap_write))
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
-	(. render :mesh +mesh_beam (tube-verts 24) (first beam_files))
+	(. render :mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
 	(. render :mesh +mesh_cloud (sky-verts) (first cloud_files))
 	;the craft's parts, made by a farm of children on this machine's
 	;nodes, off this one, and each put in its craft as it comes

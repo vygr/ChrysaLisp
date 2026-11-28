@@ -187,7 +187,7 @@
 			(elem-set at 1 (+ (second at) (* +ray_eye +ray_eye_up)))
 			(fish-eye out at +ray_eye back))
 		(list +ray_eye_t (neg +ray_eye_t)))
-	(shader-verts-str (apply (const cat) out)))
+	(shader-verts-str (nums-convert (apply (const cat) out) (floats))))
 
 (defun body-mesh (kind)
 	; (body-mesh kind) -> str
@@ -225,7 +225,7 @@
 		z (- (* wide k +double_1/2 (sqrt (- +double_1 (* +double_4 +eye_up +eye_up)))) (* r +eye_in)))
 	(fish-eye out (doubles +eye_x y z) r)
 	(fish-eye out (doubles +eye_x y (neg z)) r)
-	(shader-verts-str (apply (const cat) out)))
+	(shader-verts-str (nums-convert (apply (const cat) out) (floats))))
 
 (defun fish-mesh (kind)
 	; (fish-mesh kind) -> str

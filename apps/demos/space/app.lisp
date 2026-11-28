@@ -556,7 +556,7 @@
 			(list (sort heard (lambda (a b) (> (first a) (first b))))) 0 (min +hear_most (length heard)))))
 
 (defun spray-verts ()
-	; (spray-verts) -> doubles
+	; (spray-verts) -> floats
 	;the grains of a spray, each a little square of two triangles, every
 	;corner of it its corner and its grain's way and speed, -1 to 1 each
 	;way, a few fast and most slower
@@ -567,7 +567,7 @@
 		(each (lambda ((cx cy)) (push out cx cy wx wy wz))
 			(const `'((,+double_-1 ,+double_-1) (,+double_1 ,+double_-1) (,+double_1 ,+double_1)
 				(,+double_-1 ,+double_-1) (,+double_1 ,+double_1) (,+double_-1 ,+double_1)))))
-	out)
+	(nums-convert out (floats)))
 
 (defun spray-draws (view right up sides)
 	; (spray-draws view right up sides) -> draws
@@ -803,7 +803,7 @@
 			(setq far (max far (+ (* x x) (* y y) (* z z)))))
 		'() 0 (/ (length verts) 7))
 	(rocks-shaped world kind (list (doubles +double_0 +double_0 +double_0) fit bound) (sqrt far))
-	verts)
+	(nums-convert verts (floats)))
 
 (defun ship-clunk (touching)
 	; (ship-clunk touching)
@@ -1343,7 +1343,7 @@
 	(def render :clear +argb_black)
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
 	(. render :mesh +mesh_glow (sky-verts) (first glow_files))
-	(. render :mesh +mesh_beam (tube-verts 24) (first beam_files))
+	(. render :mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
 	(each! (lambda () (. render :mesh (+ +mesh_spray (!)) (spray-verts) (first grain_files))) '() 0 +spray_kinds)
 	(setq pillars_map (picture "pillars.cpm") nebula_map (picture "nebula.cpm")
 		pillars_pixels (apply (const doubles) (map (const n2d) (. pillars_map :pref_size)))
@@ -1422,10 +1422,11 @@
 				;a kind of rock made, its mesh given to the render and its rocks
 				;drawn from the next frame; when all have come the farm goes
 				(when (and jobs (defq out (. jobs :answered msg)))
-					(defq kind (getf msg +rock_reply_num) verts (nums-convert (push (floats) (slice msg +rock_reply_data -1)) (doubles)))
+					(defq kind (getf msg +rock_reply_num) verts (push (floats) (slice msg +rock_reply_data -1)))
 					(if (>= kind +visitor_ask)
 						(. render :mesh (+ +mesh_visitor (- kind +visitor_ask)) verts (first visitor_files))
-						(. render :mesh (+ +mesh_rock kind) (if (< kind +rock_kinds) (rock-mesh-shaped kind verts) verts)
+						;a rock shaped about its bound as doubles, made singles again
+						(. render :mesh (+ +mesh_rock kind) (if (< kind +rock_kinds) (rock-mesh-shaped kind (nums-convert verts (doubles))) verts)
 							(first rock_files)))
 					(cond
 						;a part of the visitor's, and its shape baked of it

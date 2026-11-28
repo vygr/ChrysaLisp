@@ -1030,7 +1030,7 @@
 		;the bound of a kind of stone, of its finest mesh, a corner seven
 		;numbers; and those of chunks waiting for the last put in the world
 		(when (and (< kind +stone_kinds) (= (% (- mid +mesh_stone) +stone_fines) 0))
-			(elem-set stone_bakes kind (bound-bake (nums-convert (push (floats) data) (doubles)) 7))
+			(elem-set stone_bakes kind (bound-bake (push (floats) data) 7))
 			(when (every (const identity) stone_bakes)
 				(each (lambda ((key stone)) (stone-attach key stone)) stones_waiting)
 				(setq stones_waiting (list)))))

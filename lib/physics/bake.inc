@@ -115,8 +115,11 @@
 (defun bound-bake (verts &optional stride)
 	; (bound-bake verts [stride]) -> (centre turn bound)
 	;the least of the three fits, in the mesh's own space, stride how many
-	;numbers a vertex is, its x y z first, 3 if not said
+	;numbers a vertex is, its x y z first, 3 if not said. The vertices
+	;singles, as a mesh holds them, or doubles; the bound doubles, as the
+	;world is
 	(setd stride 3)
+	(if (floats?? verts) (setq verts (nums-convert verts (doubles))))
 	(defq points (bake-points verts stride) n (n2d (length points))
 		own (bake-box points (list (doubles +double_1 +double_0 +double_0)
 			(doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1)))

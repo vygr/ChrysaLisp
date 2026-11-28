@@ -730,7 +730,7 @@
 	vvals (list (list 'model model) (list 'view view) '(tint (1.0 0.5 0.25)))
 	vframe (shader-vp-frame vert vnative vvals)
 	flat (apply (const cat) (map (# (apply (const cat) %0)) verts))
-	out (shader-vp-place vnative vframe flat))
+	out (shader-vp-place vnative vframe (nums-convert flat (floats))))
 (assert-true "native function for a vertex shader" (func? (first vnative)))
 (assert-list-eq "numbers in and out for a vertex" '(6 10) (rest (rest vnative)))
 (assert-eq "numbers out, 10 for each vertex" 20 (length out))
@@ -749,7 +749,7 @@
 		(assert-list-eq (cat "varying of vertex " (str (!)) ", not set, is 0") '(0.0 0.0)
 			(map (const n2q) unset)))
 	verts)
-(assert-eq "no vertices, nothing out" 0 (length (shader-vp-place vnative vframe (doubles))))
+(assert-eq "no vertices, nothing out" 0 (length (shader-vp-place vnative vframe (floats))))
 (assert-list-eq "same program, same function" (first vnative) (first (shader-vp-vertex vert)))
 
 ;a pixel shader reads varyings, by name, and goes with a vertex shader
@@ -785,7 +785,7 @@
 	pts (list (list (doubles (n2d 1) (n2d 2) (n2d 3) (n2d 1))) (list (doubles (n2d -0.5) (n2d 0.25) (n2d 4) (n2d 1))))
 	vnative (shader-vp-vertex vert2)
 	out (shader-vp-place vnative (shader-vp-frame vert2 vnative vvals)
-		(apply (const cat) (map (const first) pts)))
+		(nums-convert (apply (const cat) (map (const first) pts)) (floats)))
 	;what the matrix library gives
 	ab (mat4x4-mul model view) aab (mat4x4-mul (mat4x4-mul model model) view))
 (each (lambda ((p))
@@ -817,7 +817,7 @@
 	vvals3 (list (list 'a model))
 	vnative3 (shader-vp-vertex vert3)
 	out3 (shader-vp-place vnative3 (shader-vp-frame vert3 vnative3 vvals3)
-		(apply (const cat) (map (# (cat (first %0) (doubles (second %0)))) pts3))))
+		(nums-convert (apply (const cat) (map (# (cat (first %0) (doubles (second %0)))) pts3)) (floats))))
 (assert-eq "sin, pow and a function that reads an attr, the size of what comes out" 21 (length out3))
 (each (lambda ((p k))
 		;what it is worked out by hand, a power of 1.5 is a number times its root
@@ -854,7 +854,7 @@
 	pipe (shader-vp-pipeline tvert tpix)
 	tm (apply (const doubles) (map (const n2d) '(1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.7 1.2)))
 	;two that cross in depth, one that faces away, and one behind the eye
-	tverts (apply (const doubles) (map (const n2d) '(
+	tverts (apply (const floats) (map (const n2f) '(
 				-0.93 -0.81 -0.5 1   1 0 0   1
 				0.87 -0.73  0.5 1   0 1 0   0.5
 				0.11  0.91  0   1   0 0 1   1
@@ -964,9 +964,9 @@
 (defq canvas (Canvas 20 20 1) pixmap (getf canvas +canvas_pixmap 0)
 	tbytes (shader-verts-str tverts))
 (assert-eq "vertices as bytes" (* (length tverts) 4) (length tbytes))
-(assert-true "and back, the singles of them" (eql (push (floats) tbytes) (nums-convert tverts (floats))))
+(assert-true "and back, the singles of them" (eql (push (floats) tbytes) tverts))
 (assert-eq "no vertices, no bytes" "" (shader-verts-str (floats)))
-(assert-eq "nor of a doubles" "" (shader-verts-str (doubles)))
+(assert-error "a mesh's vertices are a floats" (shader-verts-str (doubles)) {the vertices of a mesh are a floats})
 (each (lambda ((y y1)) (shader-vp-draw-tris pipe (push (floats) tbytes) ttris pixmap (shader-vp-depth 20 (- y1 y))
 			tvv tpv :nil 3 0 y 20 y1 y))
 	'((0 6) (6 13) (13 20)))
@@ -974,7 +974,7 @@
 	(first drawn) (slice (tri-pixels pixmap) 0 1600))
 ;the near plane. A triangle with one vertex behind it, or two, is cut,
 ;and what is in front is drawn, whichever of its vertices comes first
-(defq tnear (cat tverts (apply (const doubles) (map (const n2d) '(0.3 0.2 -3.0 1   0 1 0   1)))))
+(defq tnear (cat tverts (apply (const floats) (map (const n2f) '(0.3 0.2 -3.0 1   0 1 0   1)))))
 (each (lambda ((title crc &rest tris))
 		(defq got (map (# (tri-draw pipe_solid %0 :nil :nil 3 0 0 20 20 tnear)) tris))
 		(assert-true (cat "the near plane, " title ", some of it is drawn") (> (tri-drawn (first got)) 0))

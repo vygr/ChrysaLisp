@@ -40,8 +40,8 @@
 				(list 'lens rp_lens)) '((color (0.2 0.8 1.0 1.0))) '() rp_shiny)
 		(list 2 '() '((tint (1.0 0.9 0.1))) '() rp_flat))
 	rp_meshes (list (rp-corners (Mesh-sphere +double_1/2 8)) (rp-corners (Mesh-torus +double_1/3 (n2d 0.12) 8))
-		(doubles (n2d 0.5) (n2d 0.5) (n2d 0.9) (n2d 0.5) (n2d 0.9) (n2d 0.9)
-			(n2d 0.5) (n2d 0.5) (n2d 0.9) (n2d 0.9) (n2d 0.5) (n2d 0.9))))
+		(floats (n2f 0.5) (n2f 0.5) (n2f 0.9) (n2f 0.5) (n2f 0.9) (n2f 0.9)
+			(n2f 0.5) (n2f 0.5) (n2f 0.9) (n2f 0.9) (n2f 0.5) (n2f 0.9))))
 
 (defun rp-render (canvas)
 	;a render of the mesh pair, the three meshes told to it, the square's by

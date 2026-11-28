@@ -87,3 +87,8 @@
 (assert-true "and its turn the thing's" (eql (second tb_placed) tb_q))
 (assert-true "a turn of its own after the thing's"
 	(eql (str (second (bake-place (list (tb-at 0 0 0) tb_q '(:box 1 1 1)) (tb-at 0 0 0) tb_q))) (str (quat-mul tb_q tb_q))))
+
+;a mesh's vertices as a mesh holds them, singles: the same bound, doubles
+(defq tb_singles (nums-convert tb_verts (floats)) tb (bound-bake tb_singles))
+(assert-true "of singles, a bound of doubles" (doubles?? (first tb)))
+(assert-true "the same fit as of the doubles of them" (eql (str (bound-bake (nums-convert tb_singles (doubles)))) (str tb)))

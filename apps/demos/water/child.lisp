@@ -31,7 +31,7 @@
 			(+job_reply_key key)
 			(+chunk_reply_id id)
 			(+chunk_reply_stones (/ (length stones) +stone_size))))
-	(mail-send mbox (cat (slice reply 0 +chunk_reply_size) (doubles-str stones) (shader-verts-str mesh))))
+	(mail-send mbox (cat (slice reply 0 +chunk_reply_size) (doubles-str stones) (shader-verts-str (nums-convert mesh (floats))))))
 
 (defun make-stone (key mbox id kind fine)
 	(defq reply (setf-> (str-alloc +chunk_reply_size)

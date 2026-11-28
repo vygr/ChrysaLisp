@@ -9,13 +9,13 @@
 (import "lib/math/vector.inc")
 
 (defun sky-verts ()
-	; (sky-verts) -> doubles
+	; (sky-verts) -> floats
 	;two triangles over all of the frame, by its corners
-	(doubles +double_-1 +double_-1 +double_1 +double_-1 +double_1 +double_1
-		+double_-1 +double_-1 +double_1 +double_1 +double_-1 +double_1))
+	(floats +float_-1 +float_-1 +float_1 +float_-1 +float_1 +float_1
+		+float_-1 +float_-1 +float_1 +float_1 +float_-1 +float_1))
 
 (defun globe-verts (segs rings)
-	; (globe-verts segs rings) -> doubles
+	; (globe-verts segs rings) -> floats
 	;a ball of radius 1 as triangles, three vertices each, a vertex its
 	;place, 3 numbers, and where on the map that is, 2. North is up, and
 	;east goes round to the right as seen from outside, as a map has it.
@@ -29,4 +29,18 @@
 					;at a pole a quad is a triangle, the other has no area
 					(if (< r (dec rings)) (each (lambda (v) (each (lambda (n) (push out n)) v)) (list a b c)))
 					(if (> r 0) (each (lambda (v) (each (lambda (n) (push out n)) v)) (list a c d)))) '() 0 segs)) '() 0 rings)
-	(apply (const doubles) out))
+	(nums-convert (apply (const doubles) out) (floats)))
+
+(defun tube-verts (segs flare)
+	; (tube-verts segs flare) -> floats
+	;an open tube of segs sides, a column, its top of radius 1 at 0 and its
+	;foot flare wide at -1, a vertex its place, 3 numbers, three to a
+	;triangle
+	(defq out (list))
+	(each! (lambda ()
+			(defq a (/ (* +double_2pi (n2d (!))) (n2d segs)) b (/ (* +double_2pi (n2d (inc (!)))) (n2d segs))
+				ca (cos a) sa (sin a) cb (cos b) sb (sin b))
+			(push out ca +double_0 sa (* ca flare) +double_-1 (* sa flare) (* cb flare) +double_-1 (* sb flare)
+				ca +double_0 sa (* cb flare) +double_-1 (* sb flare) cb +double_0 sb))
+		'() 0 segs)
+	(nums-convert (apply (const doubles) out) (floats)))

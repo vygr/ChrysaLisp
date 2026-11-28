@@ -300,8 +300,8 @@ does, to 32 bit floats.
 
 `(shader-vp-vertex program)` gives `(place frame_size attr_slots out_slots)`,
 the native function and how many numbers a vertex is going in and coming out.
-`verts` is a `doubles`, the attrs of a vertex one after another, vertex after
-vertex. `(shader-vp-place native frame verts)` gives a `doubles`, for each
+`verts` is a `floats`, singles, the attrs of a vertex one after another,
+vertex after vertex. `(shader-vp-place native frame verts)` gives a `doubles`, for each
 vertex where it is, 4 numbers, then its varyings. So a vertex shader can be
 used with no pixel shader at all, by an app that only wants its vertices
 placed and will draw them itself. The Molecule app does, its atoms are
@@ -344,7 +344,7 @@ pipeline. `(shader-vp-depth width height)` is a depth buffer with nothing in
 it, a new one for each frame. `(shader-vp-draw-tris pipeline verts tris
 pixmap depth [vvals pvals cull tri_size x y x1 y1])` draws.
 
-* `verts` is a `doubles`, the attrs of a vertex one after another. `tris` is a
+* `verts` is a `floats`, the attrs of a vertex one after another. `tris` is a
   `nums`, three numbers of vertices for each triangle, the first three of
   every `tri_size`, a mesh of `lib/math/mesh.inc` has 4.
 * Where the vertex shader puts a vertex, x and y of -1 to 1 are the edges of

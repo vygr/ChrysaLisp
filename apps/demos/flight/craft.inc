@@ -143,8 +143,8 @@
 	;a tetrahedron, four faces and no more, not of a field: what makes it is
 	;its shader. Its corners a cube's every other one, each face's in the
 	;order that has its normal point out
-	(defq k +shard_corner n +shard_corner_neg)
-	(def this :verts (doubles k k k +double_1 k n n +double_1 n k n +double_1 n n k +double_1)
+	(defq k (n2f +shard_corner) n (n2f +shard_corner_neg))
+	(def this :verts (floats k k k +float_1 k n n +float_1 n k n +float_1 n n k +float_1)
 		:tris (nums 1 3 2 0 0 2 3 0 0 3 1 0 0 1 2 0))
 	(. this :normals))
 

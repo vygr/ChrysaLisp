@@ -78,7 +78,7 @@
 		"(defun main :vec4 () (setq uv coord) (vec4 position 1.0))")
 	tx_pix (tx-src "(deftexture pic)" "(defvarying uv :vec2)"
 		"(defun main :vec4 ((frag :vec2)) (texture pic uv))")
-	tx_verts (apply (const doubles) (map (const n2d) '(
+	tx_verts (apply (const floats) (map (const n2f) '(
 				-0.75 -0.75 0.0 0.0 1.0   0.75 -0.75 0.0 1.0 1.0   0.75 0.75 0.0 1.0 0.0
 				-0.75 -0.75 0.0 0.0 1.0   0.75 0.75 0.0 1.0 0.0   -0.75 0.75 0.0 0.0 0.0)))
 	tx_tris (nums 0 1 2 3 4 5) tx_soft (Canvas 32 32 1))

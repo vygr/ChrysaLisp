@@ -375,7 +375,7 @@
 		;to another while this render lasts, even after (:unmesh): verts a
 		;floats, the numbers of a vertex one after another as the vertex
 		;shader has its attrs, the render's, or that of vfile for a mesh
-		;drawn with a pair of its own; a doubles is made a floats
+		;drawn with a pair of its own
 		(defq stride (if vfile (reduce (# (+ %0 (shader-size (second %1)))) (shader-attrs (shader-load vfile)) 0)
 				(get :stride this)))
 		(defq verts (shader-verts verts))

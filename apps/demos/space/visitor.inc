@@ -131,19 +131,6 @@
 		(list (list +double_0 +tri_nose) (list +tri_wing_x +tri_wing_z) (list (neg +tri_wing_x) +tri_wing_z)))
 	tri)
 
-(defun tube-verts (segs)
-	; (tube-verts segs) -> doubles
-	;Flight's beam: an open tube of segs sides, its top of radius 1 at 0 and
-	;its foot a little wider at -1
-	(defq out (list) flare +tube_flare)
-	(each! (lambda ()
-			(defq a (/ (* +double_2pi (n2d (!))) (n2d segs)) b (/ (* +double_2pi (n2d (inc (!)))) (n2d segs))
-				ca (cos a) sa (sin a) cb (cos b) sb (sin b))
-			(push out ca +double_0 sa (* ca flare) +double_-1 (* sa flare) (* cb flare) +double_-1 (* sb flare)
-				ca +double_0 sa (* cb flare) +double_-1 (* sb flare) cb +double_0 sb))
-		'() 0 segs)
-	(apply (const doubles) out))
-
 (defun visit-time (least more)
 	; (visit-time least more) -> num
 	;so long from now, at random
@@ -462,5 +449,5 @@
 ;module
 (export-symbols
 	'(visitor visit_phase visit_next visit_at visit_way visit_until visit_rock visit_beam visit_alarm visit_side visit_goal visit_up visit_across visit_bulk visit_body
-	visitor_parts visitor_shapes tube-verts visit-parts visitor-step visitor-hit? visitor-draws visitor-beam))
+	visitor_parts visitor_shapes +tube_flare visit-parts visitor-step visitor-hit? visitor-draws visitor-beam))
 (env-pop)

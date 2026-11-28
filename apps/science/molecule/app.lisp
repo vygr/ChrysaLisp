@@ -48,7 +48,7 @@
 	;as 9
 	place_program (shader-load (cat *app_root* "place.shader"))
 	place_native (shader-vp-vertex place_program)
-	*atoms* (doubles) +placed_size 9)
+	*atoms* (floats) +placed_size 9)
 
 (defclass Molecule-backdrop () (Backdrop)
 	(def this :atom_draw_list (list))
@@ -272,8 +272,8 @@
 		(setq *verts* new_verts)
 		(vector-scale *radii* scale_r *radii*)
 		;what the vertex shader is given, each atom and then its radius
-		(setq *atoms* (apply (const cat) (cat (list (doubles))
-					(map (# (cat %0 (doubles %1))) (partition *verts* 4) *radii*))))))
+		(setq *atoms* (nums-convert (apply (const cat) (cat (list (doubles))
+					(map (# (cat %0 (doubles %1))) (partition *verts* 4) *radii*))) (floats)))))
 
 (defun reset (name)
 	;the molecule of that name, if it is still there, else maltose
