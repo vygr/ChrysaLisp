@@ -442,7 +442,7 @@
 	(push legs leg)
 	(. leg_outs :insert id leg)
 	(. jobs :add (list (cat (setf-> (str-alloc +chunk_size) (+chunk_id id) (+chunk_cubes 0) (+chunk_x (if cave 1 0)))
-		(shader-verts-str (cat a mid b))))))
+		(doubles-str (cat a mid b))))))
 
 (defun leg-came (leg data)
 	; (leg-came leg data)
@@ -1021,16 +1021,16 @@
 	;mesh of a kind of stone
 	(defq mid (getf msg +chunk_reply_id) data (slice msg +chunk_reply_data -1))
 	(when (< -1 (- mid +mesh_fish) +fish_kinds)
-		(. render :mesh mid (push (doubles) data) (first fish_files))
+		(. render :mesh mid (push (floats) data) (first fish_files))
 		(elem-set fish_had (- mid +mesh_fish) :t))
 	(when (< -1 (- mid +mesh_stone) (const (* +lying_kinds +stone_fines)))
 		(defq kind (/ (- mid +mesh_stone) +stone_fines))
-		(. render :mesh mid (push (doubles) data) (first (if (< kind +stone_kinds) stone_files weed_files)))
+		(. render :mesh mid (push (floats) data) (first (if (< kind +stone_kinds) stone_files weed_files)))
 		(elem-set stones_had (- mid +mesh_stone) :t)
 		;the bound of a kind of stone, of its finest mesh, a corner seven
 		;numbers; and those of chunks waiting for the last put in the world
 		(when (and (< kind +stone_kinds) (= (% (- mid +mesh_stone) +stone_fines) 0))
-			(elem-set stone_bakes kind (bound-bake (push (doubles) data) 7))
+			(elem-set stone_bakes kind (bound-bake (nums-convert (push (floats) data) (doubles)) 7))
 			(when (every (const identity) stone_bakes)
 				(each (lambda ((key stone)) (stone-attach key stone)) stones_waiting)
 				(setq stones_waiting (list)))))
@@ -1043,7 +1043,7 @@
 			(defq n (getf msg +chunk_reply_stones) at (* n +stone_size 8))
 			(cond
 				((= (length data) at) (elem-set known 0 :none))
-				(:t (. render :mesh mid (push (doubles) (slice data at -1)) (first reef_files))
+				(:t (. render :mesh mid (push (floats) (slice data at -1)) (first reef_files))
 					(elem-set known 0 :mesh)
 					(elem-set known 7 (defq lying (stones-of (push (doubles) (slice data 0 at)) n)))
 					;its stones in the world of them, weed swum through, or kept

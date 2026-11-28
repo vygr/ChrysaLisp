@@ -878,7 +878,7 @@ The launcher, run with `lisp -r (import {tests/scratch/gui_remote.lisp})`:
 	```lisp
 	(print "CHECKPOINT 1: before import")(print)
 	```
-	Note the trailing `(print)` to flush the output stream. The user runs the GUI app interactively to observe which checkpoint is reached before a crash or freeze. Clean up all debug prints before final commit.
+	Note the trailing `(print)` to flush the output stream: without it the last lines before a crash are lost. The user runs the GUI app interactively to observe which checkpoint is reached before a crash or freeze, or an agent opens it on a hidden desktop and reads the console, `(prin "WP name " x)(print)` in the app and in its farm's children, whose output comes to the same console. It finds a node that segfaults, a native fault the host's crash report and the validate build say nothing of: the last checkpoint and the values it printed name the call. Clean up all debug prints before final commit.
 
 *	**Mandatory Bracket Check:**
 	Run `brackets file` (`cmd/brackets.lisp`) on every file edited, before testing or declaring an edit complete, and first on any odd error after an edit. It gives the line and column of a stray or missing bracket. An extra or missing paren moves a function's end and the reader then gives cryptic errors, or a child task fails silently.

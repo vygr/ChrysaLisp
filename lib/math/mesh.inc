@@ -20,20 +20,28 @@
 ;faces so, and a mesh that is loaded is taken to be so.
 
 (defmacro Normal (p0 p1 p2)
-	;a triangle with no area adds nothing to a smooth normal
-	(static-qq (vector-face-normal ,p0 ,p1 ,p2 +doubles_zero3)))
+	;a triangle with no area adds nothing to a smooth normal; of the class
+	;of its corners, doubles or floats
+	`(vector-face-normal ,p0 ,p1 ,p2 (if (floats?? ,p0) +floats_zero3 +doubles_zero3)))
+
+(defun mesh-singles (v)
+	; (mesh-singles v) -> floats
+	;what a mesh holds, its vertices and normals, singles, as the shaders
+	;take them: worked out as doubles, made floats the once as it is made
+	(nums-convert v (floats)))
 
 ;what a vector of a mesh is rounded to, to find its like
 (defq +mesh_quant (n2d 0.0001))
 
 (defun opt-vector (vector part)
 	; (opt-vector vector part) -> (new_vector new_indices)
-	(defq vec_map (Fmap 101) vec_imap (nums) new_vecs (doubles) idx -1)
+	;of the class of vector, a vector rounded as a doubles, quant is of them
+	(defq vec_map (Fmap 101) vec_imap (nums) new_vecs (slice vector 0 0) idx -1)
 	(each (#
-			(vector-quant %0 +mesh_quant %0)
-			(unless (defq i (. vec_map :find %0))
-				(. vec_map :insert %0 (setq idx (inc idx) i idx))
-				(push new_vecs %0))
+			(defq q (vector-quant (nums-convert %0 (doubles)) +mesh_quant))
+			(unless (defq i (. vec_map :find q))
+				(. vec_map :insert q (setq idx (inc idx) i idx))
+				(push new_vecs (nums-convert q (slice vector 0 0))))
 			(push vec_imap i)) (partition vector part))
 	(list new_vecs vec_imap))
 
@@ -52,7 +60,7 @@
 
 (defun gen-norms (verts tris)
 	; (gen-norms verts tris) -> (norms new_tris)
-	(cap (length tris) (defq norms (doubles)) (defq new_tris (nums)))
+	(cap (length tris) (defq norms (slice verts 0 0)) (defq new_tris (nums)))
 	(each (lambda ((i0 i1 i2 &ignore))
 			(push new_tris i0 i1 i2 (/ (length norms) +vec3_size))
 			(setq i0 (* i0 +vec4_size) i1 (* i1 +vec4_size) i2 (* i2 +vec4_size))
@@ -65,7 +73,7 @@
 
 (defclass Mesh () :nil
 	; (Mesh) -> mesh
-	(def this :verts (doubles) :norms (doubles) :tris (nums))
+	(def this :verts (floats) :norms (floats) :tris (nums))
 
 	(defgetmethod :verts)
 	(defgetmethod :norms)
@@ -137,6 +145,7 @@
 				(slice verts i0 (+ i0 +vec3_size))
 				(slice verts i2 (+ i2 +vec3_size))
 				(slice verts i1 (+ i1 +vec3_size)))))
+	(setq verts (mesh-singles verts) norms (mesh-singles norms))
 	(lower :verts :norms :tris))
 
 (defclass Mesh-cylinder (radius height eps) (Mesh)
@@ -157,6 +166,7 @@
 		(push tris t0 b0 t1 0 b0 b1 t1 0
 			(* eps 2) t0 t1 0 (inc (* eps 2)) b1 b0 0))
 	(bind '(norms tris) (gen-norms verts tris))
+	(setq verts (mesh-singles verts) norms (mesh-singles norms))
 	(lower :verts :norms :tris))
 
 (defclass Mesh-torus (radius_ring radius_body eps) (Mesh)
@@ -191,6 +201,7 @@
 					(slice verts i0 (+ i0 +vec3_size))
 					(slice verts i2 (+ i2 +vec3_size))
 					(slice verts i1 (+ i1 +vec3_size))))))
+	(setq verts (mesh-singles verts) norms (mesh-singles norms))
 	(lower :verts :norms :tris))
 
 ;evaluates a single 2D slice of the 3D volume
@@ -253,13 +264,14 @@
 							(elem-get slice_z (inc idx_11))
 							(elem-get slice_z (inc idx_01))) isolevel)))))
 	(bind '(verts norms tris) (opt-mesh verts norms tris))
+	(setq verts (mesh-singles verts) norms (mesh-singles norms))
 	(lower :verts :norms :tris))
 
 (defclass Mesh-data (num_verts num_norms num_tris data) (Mesh)
 	; (Mesh-data num_verts num_norms num_tris data) -> mesh
 	(lower
-		(:verts (push (doubles) (slice data (defq i 0) (++ i (* num_verts (const (* +long_size +vec4_size)))))))
-		(:norms (push (doubles) (slice data i (++ i (* num_norms (const (* +long_size +vec3_size)))))))
+		(:verts (push (floats) (slice data (defq i 0) (++ i (* num_verts (const (* +int_size +vec4_size)))))))
+		(:norms (push (floats) (slice data i (++ i (* num_norms (const (* +int_size +vec3_size)))))))
 		(:tris (push (nums) (slice data i (++ i (* num_tris (const (* +long_size +tri_size)))))))))
 
 (defclass Mesh-obj (stream) (Mesh)
@@ -286,6 +298,7 @@
 			+double_0 +double_0 +double_0 +double_1))
 	(bind '(norms tris) (gen-norms (mat4x4-vec4-mul matrix verts verts) tris))
 	(bind '(verts norms tris) (opt-mesh verts norms tris))
+	(setq verts (mesh-singles verts) norms (mesh-singles norms))
 	(lower :verts :norms :tris))
 
 ;module

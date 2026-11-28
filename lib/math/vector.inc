@@ -36,6 +36,7 @@
 	+doubles_zero4 (doubles (n2d 0) (n2d 0) (n2d 0) (n2d 0))
 	+doubles_one3 (doubles (n2d 1) (n2d 1) (n2d 1))
 	+doubles_one4 (doubles (n2d 1) (n2d 1) (n2d 1) (n2d 1))
+	+floats_zero3 (floats (n2f 0) (n2f 0) (n2f 0))
 	+nums_tmp3 (cat +nums_zero3) +nums_tmp2 (cat +nums_zero2)
 	+fixeds_tmp3 (cat +fixeds_zero3) +fixeds_tmp4 (cat +fixeds_zero4)
 	+doubles_tmp3 (cat +doubles_zero3) +doubles_tmp4 (cat +doubles_zero4))
@@ -73,9 +74,11 @@
 		`(nums-min (nums-max ,p1 ,p2) ,p3)))
 
 (defmacro vector-reflect (p n &optional _)
+	;twice the dot, added to itself, of the class of the vectors
+	(defq d (gensym))
 	(if _
-		`(vector-sub ,p (vector-scale ,n (* (vector-dot ,p ,n) +double_2) ,_) ,_)
-		`(vector-sub ,p (vector-scale ,n (* (vector-dot ,p ,n) +double_2)))))
+		`(progn (defq ,d (vector-dot ,p ,n)) (vector-sub ,p (vector-scale ,n (+ ,d ,d) ,_) ,_))
+		`(progn (defq ,d (vector-dot ,p ,n)) (vector-sub ,p (vector-scale ,n (+ ,d ,d))))))
 
 (defmacro vector-length-squared (p)
 	`(vector-dot ,p ,p))
@@ -136,14 +139,13 @@
 		(- (* x1 y2) (* y1 x2))))
 
 (defun vector-face-normal (p0 p1 p2 none)
-	; (vector-face-normal p0 p1 p2 none) -> doubles
-	;the normal of a triangle of doubles, the way it faces when its corners go
-	;round counter clockwise, none if it has no area and faces no way
-	(defq n (apply (const doubles) (vector-cross-3d
-				(vector-sub p1 p0 (const (cat +doubles_zero3)))
-				(vector-sub p2 p0 (const (cat +doubles_zero3)))))
-		d (vector-dot n n))
-	(if (= d +double_0) none (vector-scale n (recip (sqrt d)))))
+	; (vector-face-normal p0 p1 p2 none) -> vec3
+	;the normal of a triangle, the way it faces when its corners go round
+	;counter clockwise, none if it has no area and faces no way. Of the
+	;class of none, its corners of that class too, doubles or floats
+	(bind '(x y z) (vector-cross-3d (vector-sub p1 p0) (vector-sub p2 p0)))
+	(defq n (push (slice none 0 0) x y z) d (vector-dot n n))
+	(if (= d (first none)) none (vector-scale n (recip (sqrt d)))))
 
 (defun vector-intersect-2d (l1_p1 av l2_p1 bv)
 	(defq axb (vector-det av bv)
@@ -221,15 +223,17 @@
 
 (defun vector-bounds-sphere (verts &optional stride)
 	; (vector-bounds-sphere verts [stride]) -> (center_v3 radius)
+	;of the class of verts, doubles or floats, a half of that class
 	(setd stride +vec3_size)
 	(bind '(min_v max_v) (vector-bounds-3d verts stride))
-	(defq center (vector-scale (vector-add min_v max_v) +double_1/2)
-		radius (* (reduce max (vector-sub max_v min_v)) +double_1/2))
+	(defq half (if (floats?? verts) +float_1/2 +double_1/2)
+		center (vector-scale (vector-add min_v max_v) half)
+		radius (* (reduce max (vector-sub max_v min_v)) half))
 	(each (# (if (> stride +vec3_size)
 				(setq %0 (slice %0 0 +vec3_size)))
-			(defq pv (vector-sub %0 center +doubles_tmp3) rv (vector-length pv))
+			(defq pv (vector-sub %0 center) rv (vector-length pv))
 			(when (> rv radius)
-				(setq radius (* (+ radius rv) +double_1/2))
+				(setq radius (* (+ radius rv) half))
 				(vector-sub %0 (vector-scale (vector-norm pv) radius pv) center)))
 		(partition verts stride))
 	(list center radius))

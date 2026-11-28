@@ -49,14 +49,16 @@
 
 (defun mesh-of (id)
 	; (mesh-of id) -> :nil | (verts tris packed)
-	;a mesh by its number: its vertices, a doubles or the bytes of one,
+	;a mesh by its number: its vertices, a floats,
 	;the triangles of them taken three at a time, how many vertices there
 	;are till they are wanted, (mesh-tris), and its bytes if they have
 	;been made. One the app has not told of is asked of its :mesh_fn
 	(defq meshes (get :meshes this))
 	(unless (defq m (. meshes :find id))
 		(and (defq fn (get :mesh_fn this)) (defq verts (fn id))
-			(. meshes :insert id (setq m (list verts (/ (length verts) +long_size (get :stride this)) verts)))))
+			(defq singles (shader-verts verts))
+			(. meshes :insert id (setq m (list singles (sv-verts-count singles (get :stride this))
+				(if (str? verts) verts))))))
 	m)
 
 (defun mesh-tris (m)
@@ -371,12 +373,13 @@
 		; (. render :mesh id verts [vfile]) -> render
 		;a mesh frames are drawn of, by a number of the app's, never given
 		;to another while this render lasts, even after (:unmesh): verts a
-		;doubles, the numbers of a vertex one after another as the vertex
+		;floats, the numbers of a vertex one after another as the vertex
 		;shader has its attrs, the render's, or that of vfile for a mesh
-		;drawn with a pair of its own
+		;drawn with a pair of its own; a doubles is made a floats
 		(defq stride (if vfile (reduce (# (+ %0 (shader-size (second %1)))) (shader-attrs (shader-load vfile)) 0)
 				(get :stride this)))
-		(. (get :meshes this) :insert id (list verts (/ (length verts) stride) :nil))
+		(defq verts (shader-verts verts))
+		(. (get :meshes this) :insert id (list verts (sv-verts-count verts stride) :nil))
 		this)
 
 	(defmethod :unmesh (id)

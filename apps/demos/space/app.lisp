@@ -1422,7 +1422,7 @@
 				;a kind of rock made, its mesh given to the render and its rocks
 				;drawn from the next frame; when all have come the farm goes
 				(when (and jobs (defq out (. jobs :answered msg)))
-					(defq kind (getf msg +rock_reply_num) verts (push (doubles) (slice msg +rock_reply_data -1)))
+					(defq kind (getf msg +rock_reply_num) verts (nums-convert (push (floats) (slice msg +rock_reply_data -1)) (doubles)))
 					(if (>= kind +visitor_ask)
 						(. render :mesh (+ +mesh_visitor (- kind +visitor_ask)) verts (first visitor_files))
 						(. render :mesh (+ +mesh_rock kind) (if (< kind +rock_kinds) (rock-mesh-shaped kind verts) verts)

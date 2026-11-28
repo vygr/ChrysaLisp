@@ -139,8 +139,8 @@
 
 (defun gpu-mesh (verts)
 	; (gpu-mesh verts) -> :nil | mesh
-	;the vertices of a mesh, kept on the GPU as floats. verts is their
-	;bytes, a double a number, the attrs of a vertex one after another
+	;the vertices of a mesh, kept on the GPU as floats. verts is a floats
+	;or its bytes, the attrs of a vertex one after another
 	(if (> (defq m (gpu-call +gpu_mesh_create verts (gpu-bytes verts) 0 0 0 0 0)) 0) m))
 
 (defun gpu-mesh-free (m)

@@ -27,6 +27,6 @@
 (assert-eq "a cylinder of 8 sides, a ring at each end and two middles" 18 (/ (length (. lk_cyl :get_verts)) 4))
 (assert-eq "two faces a side and a slice of each end" 32 (/ (length (. lk_cyl :get_tris)) 4))
 (assert-eq "a normal for each face" 32 (/ (length (. lk_cyl :get_norms)) 3))
-(assert-true "it stands on y, from -1 to 1"
-	(every (# (or (= %0 +double_1) (= %0 +double_-1)))
+(assert-true "it stands on y, from -1 to 1, singles as a mesh holds"
+	(every (# (or (= %0 +float_1) (= %0 +float_-1)))
 		(map (const second) (partition (. lk_cyl :get_verts) 4))))

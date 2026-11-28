@@ -70,7 +70,7 @@
 					sx (* (+ x +double_1) sp) sy (* (- +double_1 y) sp))
 				(push (elem-get poly_buckets (n2i (* (+ z +double_1) (const (n2d (/ +num_poly_buckets 2))))))
 					(list (circle r) (lighting col at) (n2q sx) (n2q sy)))))
-		(partition (mat4x4-vec4-mul mat4x4_proj (. object :get_verts)) +vec4_size)))
+		(partition (mat4x4-vec4-mul mat4x4_proj (nums-convert (. object :get_verts) (doubles))) +vec4_size)))
 
 (defun scene-pipeline (&optional files)
 	;the two shaders a scene is drawn with, assembled the first time. Or
@@ -91,7 +91,7 @@
 	;then the normal of that face, 7 numbers. The triangles are then just
 	;the vertices in the order they come. It is the bytes of the numbers,
 	;as they go in a message to a child that draws.
-	(defq verts (. mesh :get_verts) norms (. mesh :get_norms) out (list (doubles)))
+	(defq verts (. mesh :get_verts) norms (. mesh :get_norms) out (list (slice verts 0 0)))
 	(each (lambda ((i0 i1 i2 in))
 			(defq n (slice norms (* in +vec3_size) (* (inc in) +vec3_size)))
 			(each (# (push out (slice verts (* %0 +vec4_size) (* (inc %0) +vec4_size)) n))
@@ -104,14 +104,16 @@
 	;that of all the faces that share it, taken together, so a face shades
 	;from corner to corner and a ball of faces is round
 	(defq verts (. mesh :get_verts) norms (. mesh :get_norms)
-		tris (partition (. mesh :get_tris) +tri_size) out (list (doubles))
-		sums (map! (lambda () (doubles +double_0 +double_0 +double_0)) '() 0 (/ (length verts) +vec4_size)))
+		tris (partition (. mesh :get_tris) +tri_size) out (list (slice verts 0 0))
+		;the sums of the class of the normals, doubles or floats
+		zero (nums-convert +doubles_zero3 (slice norms 0 0))
+		sums (map! (lambda () (cat zero)) '() 0 (/ (length verts) +vec4_size)))
 	(each (lambda ((i0 i1 i2 in))
 			(defq n (slice norms (* in +vec3_size) (* (inc in) +vec3_size)))
 			(each (# (nums-add (elem-get sums %0) n (elem-get sums %0))) (list i0 i1 i2))) tris)
 	(each (lambda (n)
 			(defq d (nums-dot n n))
-			(if (> d +double_0) (nums-scale n (recip (sqrt d)) n))) sums)
+			(if (> d (first zero)) (nums-scale n (recip (sqrt d)) n))) sums)
 	(each (lambda ((i0 i1 i2 in))
 			(each (# (push out (slice verts (* %0 +vec4_size) (* (inc %0) +vec4_size)) (elem-get sums %0)))
 				(list i0 i1 i2))) tris)
@@ -121,7 +123,7 @@
 	; (mesh-ball mesh) -> (centre radius)
 	;a ball that the mesh is inside, the middle of its box and how far
 	;the furthest vertex is from there
-	(defq verts (partition (. mesh :get_verts) +vec4_size)
+	(defq verts (partition (nums-convert (. mesh :get_verts) (doubles)) +vec4_size)
 		lo (reduce (const nums-min) verts) hi (reduce (const nums-max) verts)
 		centre (nums-scale (nums-add lo hi) +double_1/2) far +double_0)
 	(each (# (defq d (nums-sub %0 centre)) (setq far (max far (nums-dot d d)))) verts)

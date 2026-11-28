@@ -128,7 +128,7 @@ It gives `(centre turn bound)` in the mesh's own space, the turn `:nil` if
 square to the mesh. A bound stays till the mesh changes shape: a thing
 turning turns its bound, the world keeping its box square to the world.
 
-```lisp
+```vdu
 (defq rock_shape (. world :bake verts 7))
 (. world :add_shape owner place rock_shape :scale bulk :spin spin)
 (. world :add_shape key at stone_shape :scale bulk :turn (quat-axes-turn a up b))
@@ -167,7 +167,7 @@ tumble held, its bounds kept by the world; and a handler of each two kinds
 told as two meet, answering with kicks and shoves. Not a solver: two kinds
 with no handler are bounced and shoved apart by the Mover's hit.
 
-```lisp
+```vdu
 (defq world (Physics (doubles 1000.0 1000.0 1000.0) 16.0))
 (defq rock (. world :add :rock place (. world :bake verts 7) :scale 3.0 :tumble :t :mass 27.0))
 (. world :on :rock :ship (lambda (rock ship way depth) ...))

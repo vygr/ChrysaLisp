@@ -959,11 +959,15 @@
 	'((0 0 20 7) (0 7 9 20) (9 7 20 20)))
 (assert-eq "a frame drawn in three parts" (first drawn) (slice (tri-pixels pixmap) 0 1600))
 ;and by strips, each with a depth buffer of only its own rows, and the
-;vertices as the bytes they are in a message
+;vertices as the bytes they are in a message, a single 4 bytes, pushed
+;into a floats as a child has them
 (defq canvas (Canvas 20 20 1) pixmap (getf canvas +canvas_pixmap 0)
 	tbytes (shader-verts-str tverts))
-(assert-eq "vertices as bytes" (* (length tverts) 8) (length tbytes))
-(each (lambda ((y y1)) (shader-vp-draw-tris pipe tbytes ttris pixmap (shader-vp-depth 20 (- y1 y))
+(assert-eq "vertices as bytes" (* (length tverts) 4) (length tbytes))
+(assert-true "and back, the singles of them" (eql (push (floats) tbytes) (nums-convert tverts (floats))))
+(assert-eq "no vertices, no bytes" "" (shader-verts-str (floats)))
+(assert-eq "nor of a doubles" "" (shader-verts-str (doubles)))
+(each (lambda ((y y1)) (shader-vp-draw-tris pipe (push (floats) tbytes) ttris pixmap (shader-vp-depth 20 (- y1 y))
 			tvv tpv :nil 3 0 y 20 y1 y))
 	'((0 6) (6 13) (13 20)))
 (assert-eq "a frame drawn in three strips, each with a depth buffer of its own rows"

@@ -34,7 +34,7 @@
 	;waits for the GPU
 	(unless pair
 		(setq pair (ifn (shader-gpu-pair (shader-load +shade_vertex_file) pixel :nil :t) :none)
-			corners (gpu-mesh (apply (const doubles) (map (const n2d) '(-1 -1 1 -1 1 1 -1 -1 1 1 -1 1))))))
+			corners (gpu-mesh (apply (const floats) (map (const n2f) '(-1 -1 1 -1 1 1 -1 -1 1 1 -1 1))))))
 	(when (and (nql pair :none) corners)
 		(defq frame (gpu-draw-frame (list (list pair corners "" block))) y 0 out :t)
 		(while (and (eql out :t) (< y height))

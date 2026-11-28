@@ -18,7 +18,7 @@
 (defun make-route (key mbox id cave data)
 	(unless funcs (setq funcs (route-funcs)))
 	(defq pts (partition (push (doubles) data) 3)
-		line (shader-verts-str (route-line funcs pts (/= cave 0)))
+		line (doubles-str (route-line funcs pts (/= cave 0)))
 		reply (setf-> (str-alloc +chunk_reply_size)
 			(+job_reply_key key)
 			(+chunk_reply_id id)))
@@ -31,7 +31,7 @@
 			(+job_reply_key key)
 			(+chunk_reply_id id)
 			(+chunk_reply_stones (/ (length stones) +stone_size))))
-	(mail-send mbox (cat (slice reply 0 +chunk_reply_size) (shader-verts-str stones) (shader-verts-str mesh))))
+	(mail-send mbox (cat (slice reply 0 +chunk_reply_size) (doubles-str stones) (shader-verts-str mesh))))
 
 (defun make-stone (key mbox id kind fine)
 	(defq reply (setf-> (str-alloc +chunk_reply_size)

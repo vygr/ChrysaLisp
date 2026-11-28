@@ -83,38 +83,44 @@
 	;the double of a float register, the one register
 	(elem-get +sv_dregs (find r +sv_fregs)))
 
-(defun sv-ldf (base at r)
-	;a float to a register, of the frame the single it is, of a doubles the
-	;nearest single to its double
+(defun sv-ldf (where r)
+	;a float to a register, where it is, (sv-at): of the frame or a floats
+	;the single it is, of a doubles the nearest single to its double
+	(bind '(base at &optional single) where)
 	(cond
-		((eql base :r13) (sv-emit 'vp-load-rcf base at r))
+		((or single (eql base :r13)) (sv-emit 'vp-load-rcf base at r))
 		(:t (sv-emit 'vp-load-rcd base at (defq d (sv-d r)))
 			(sv-emit 'vp-cvt-df d r))))
 
-(defun sv-stf (r base at)
-	;a float register to the frame as the single, to a doubles as the double
-	;of it. Then the register is the double, every store is of a register
-	;that is given up after, or loaded again before it is used
+(defun sv-stf (r where)
+	;a float register to the frame or a floats as the single, to a doubles
+	;as the double of it. Then the register is the double, every store is
+	;of a register that is given up after, or loaded again before it is
+	;used
+	(bind '(base at &optional single) where)
 	(cond
-		((eql base :r13) (sv-emit 'vp-store-frc r base at))
+		((or single (eql base :r13)) (sv-emit 'vp-store-frc r base at))
 		(:t (sv-emit 'vp-cvt-fd r (defq d (sv-d r)))
 			(sv-emit 'vp-store-drc d base at))))
 
 (defun sv-at (offset)
-	; -> (register offset)
-	;where a slot of the frame is
-	(if (defq m (some (# (if (<= (first %0) offset (dec (second %0))) %0)) *sv_maps*))
-		(list (third m) (+ (- offset (first m)) (elem-get m 3)))
-		(list :r13 offset)))
+	; -> (register offset [:t])
+	;where a slot of the frame is, and :t if it is a single there, 4 bytes
+	;a slot, the attrs of a vertex of a floats
+	(cond
+		((defq m (some (# (if (<= (first %0) offset (dec (second %0))) %0)) *sv_maps*))
+			(bind '(first_at & reg base &optional single) m)
+			(if single
+				(list reg (+ (/ (- offset first_at) 2) base) :t)
+				(list reg (+ (- offset first_at) base))))
+		((list :r13 offset))))
 
 (defun sv-ld (offset reg)
 	;a float from a slot of the frame, or from where that slot really is
-	(bind '(base at) (sv-at offset))
-	(sv-ldf base at reg))
+	(sv-ldf (sv-at offset) reg))
 
 (defun sv-st (reg offset)
-	(bind '(base at) (sv-at offset))
-	(sv-stf reg base at))
+	(sv-stf reg (sv-at offset)))
 
 (defun sv-sets? (tree name)
 	;does any statement of a block set this variable. The block is walked
@@ -162,14 +168,12 @@
 
 (defun sv-load (type offset)
 	(if (sh-float? type)
-		(map! (# (bind '(base at) (sv-at (+ offset (* (!) 8))))
-				(sv-ldf base at (defq r (sv-getf))) r) '() 0 (ifn (shader-dim type) 1))
+		(map! (# (sv-ldf (sv-at (+ offset (* (!) 8))) (defq r (sv-getf))) r) '() 0 (ifn (shader-dim type) 1))
 		(sv-emit 'vp-load-rcr :r13 offset (defq r (sv-getr))) (list r)))
 
 (defun sv-store (regs type offset)
 	(if (sh-float? type)
-		(each (# (bind '(base at) (sv-at (+ offset (* (!) 8))))
-				(sv-stf %0 base at)) regs)
+		(each (# (sv-stf %0 (sv-at (+ offset (* (!) 8))))) regs)
 		(sv-emit 'vp-store-rrc (first regs) :r13 offset)))
 
 (defun sv-mat-copy (from to)
@@ -448,8 +452,7 @@
 		(:buf (sv-emit 'vp-load-rcr :r13 (sv-var a) (defq r (sv-getr))) (list r))
 		(:t ;parts of a variable, only the parts asked for are loaded
 			(defq offset (sv-var (third b)))
-			(map (# (bind '(base at) (sv-at (+ offset (* %0 8))))
-					(sv-ldf base at (defq r (sv-getf))) r) a))))
+			(map (# (sv-ldf (sv-at (+ offset (* %0 8))) (defq r (sv-getf))) r) a))))
 
 (defun sv-apply (node a b c)
 	;a built in op whose args are all worked out before it, they are in a,
@@ -807,8 +810,7 @@
 								(sv-store regs (first b) (sv-var a))
 								(sv-puts regs))))
 					(:setsw (defq regs (sv-expr c) offset (sv-var a))
-						(each (# (bind '(base at) (sv-at (+ offset (* %1 8))))
-								(sv-stf %0 base at)) regs b)
+						(each (# (sv-stf %0 (sv-at (+ offset (* %1 8))))) regs b)
 						(sv-puts regs))
 					(:if (defq l_else (sv-new-label))
 						(sv-branch a l_else :nil)
@@ -915,7 +917,7 @@
 	(defq vary_at frame_size attr_slots (/ (- vary_at attr_at) 8))
 	(each (lambda ((name type)) (push vars (list name (sv-slots type)))) (shader-varyings program))
 	(defq vary_slots (/ (- frame_size vary_at) 8)
-		*sv_maps* (list (list attr_at vary_at :r11 0) (list vary_at frame_size :r10 32)))
+		*sv_maps* (list (list attr_at vary_at :r11 0 :t) (list vary_at frame_size :r10 32)))
 	(bind '(s_n) (map! (lambda () (sv-slots :int)) '() 0 1))
 	(bind '(& ret) (sv-program program "v"))
 	(defq lf "\n" text (cat
@@ -937,23 +939,19 @@
 	;trashes
 	;:r1-:r14, :d0-:d15
 	;info
-	;(place frame verts out count is_str) -> :nil
+	;(place frame verts out count) -> :nil
 
 	(entry '(:r0 :r1))
 
-	(gotoif-lisp-args-sig 'error :r1 5)
+	(gotoif-lisp-args-sig 'error :r1 4)
 
 	(vp-push :r0)
-	(list-bind-args :r1 '(:r13 :r6 :r7 :r8 :r9) '(:str :obj :obj :num :num))
+	(list-bind-args :r1 '(:r13 :r6 :r7 :r8) '(:str :obj :obj :num))
 	;a constant, so that there is a table of them, a shader may have none
 	(fn-const 0)
 	(vp-lea-pr 'fn_consts :r12)
-	;the vertices are a doubles, or the bytes of one in a str
-	(vpif '(:r9 = 0))
-		(vp-load-rcr :r6 +array_begin :r6)
-	(else)
-		(vp-add-cr +str_data :r6)
-	(endif)
+	;the vertices are a floats
+	(vp-load-rcr :r6 +array_begin :r6)
 	(vp-load-rcr :r7 +array_begin :r7)
 	;:r11 is the vertex being read, :r10 where it is being written
 	(vp-cpy-rr :r6 :r11)
@@ -980,7 +978,7 @@
 	(each! (lambda ()
 		(vp-store-rrc :r3 :r10 (+ 32 (* (!) 8)))) '() 0 } (str vary_slots) {)
 	(vp-call 'vf_main)
-	(vp-add-cr } (str (* attr_slots 8)) { :r11)
+	(vp-add-cr } (str (* attr_slots 4)) { :r11)
 	(vp-add-cr } (str (+ 32 (* vary_slots 8))) { :r10)
 	(vp-jmp 'sh_vloop)
 (vp-label 'sh_vdone)
@@ -994,8 +992,8 @@
 } (sv-code-text) {
 
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(place frame verts out count is_str)" +error_msg_wrong_types))
-	(signature '(:str :obj :obj :num :num))
+	(jump :lisp :repl_error '(:r1 "(place frame verts out count)" +error_msg_wrong_types))
+	(signature '(:str :obj :obj :num))
 
 (def-func-end)
 }))
@@ -1986,17 +1984,30 @@
 	(while (< (length out) n) (setq out (cat out out)))
 	(slice out 0 n))
 
+(defun shader-verts (verts)
+	; (shader-verts verts) -> floats
+	;the vertices of a mesh as the shaders take them, singles: a floats as
+	;it is, the bytes of one as a message has them pushed into one, a
+	;doubles made a floats
+	(cond
+		((floats?? verts) verts)
+		((str? verts) (push (floats) verts))
+		((nums-convert verts (floats)))))
+
+(defun sv-verts-count (verts attr_slots)
+	;how many vertices of a floats
+	(/ (length verts) (max attr_slots 1)))
+
 (defun shader-vp-place (native frame verts)
 	; (shader-vp-place native frame verts) -> doubles
-	;place the vertices of a doubles, the attrs of one after another, vertex
+	;place the vertices of a floats, the attrs of one after another, vertex
 	;after vertex. The result is a doubles, for each vertex where it is, 4
-	;numbers, then its varyings. The vertices can be a str, the bytes of
-	;such a doubles, 8 to a number, as (shader-verts-str) makes, which is
-	;how they are when they have come in a message.
+	;numbers, then its varyings. Vertices as the bytes of a message are
+	;pushed into a floats first, (shader-verts).
 	(bind '(place & attr_slots out_slots) native)
-	(defq count (/ (if (str? verts) (/ (length verts) 8) (length verts)) (max attr_slots 1))
+	(defq verts (shader-verts verts) count (sv-verts-count verts attr_slots)
 		out (sv-doubles (* count out_slots)))
-	(if (> count 0) (place frame verts out count (if (str? verts) 1 0)))
+	(if (> count 0) (place frame verts out count))
 	out)
 
 (defun sv-place-again (native frame verts)
@@ -2005,16 +2016,18 @@
 	;is used again, every number of it is written, so there is no new one
 	;to make and clear for each object of each frame
 	(bind '(place & attr_slots out_slots) native)
-	(defq count (/ (if (str? verts) (/ (length verts) 8) (length verts)) (max attr_slots 1))
+	(defq verts (shader-verts verts) count (sv-verts-count verts attr_slots)
 		out (memoize (* count out_slots) (sv-doubles (* count out_slots)) 31))
-	(if (> count 0) (place frame verts out count (if (str? verts) 1 0)))
+	(if (> count 0) (place frame verts out count))
 	out)
 
 (defun shader-verts-str (verts)
-	; (shader-verts-str doubles) -> str
-	;the bytes of a doubles of vertices, to send in a message
-	(defq out (str-alloc (* (length verts) 8)))
-	(each (# (set-double out (* (!) 8) %0)) verts)
+	; (shader-verts-str floats) -> str
+	;the bytes of a floats of vertices, to send in a message, a doubles
+	;made a floats first; none, an empty str, an (obj-set) of 0 bytes is
+	;of an object, not of bytes
+	(defq verts (shader-verts verts) n (* (length verts) +int_size) out (str-alloc n))
+	(if (> n 0) (obj-set out +str_data n verts))
 	out)
 
 (defun shader-vp-frame (program native &optional vals)
@@ -2049,9 +2062,8 @@
 
 (defun shader-vp-draw-tris (pipeline verts tris pixmap depth &optional vvals pvals cull tri_size x y x1 y1 depth_y)
 	; (shader-vp-draw-tris pipeline verts tris pixmap depth [vvals pvals cull tri_size x y x1 y1 depth_y]) -> pixmap
-	;draw triangles on a 32 bit pixmap. verts is a doubles, the attrs of a
-	;vertex one after another, vertex after vertex, or the bytes of one
-	;in a str. tris is a nums, three
+	;draw triangles on a 32 bit pixmap. verts is a floats, the attrs of a
+	;vertex one after another, vertex after vertex. tris is a nums, three
 	;numbers of vertices for each triangle, the first three of every
 	;tri_size, 3 if not given. vvals and pvals are the inputs of the two
 	;shaders. Where a vertex shader puts a vertex, x and y of -1 to 1 are

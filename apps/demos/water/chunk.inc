@@ -297,6 +297,8 @@
 	;corner x y z 1, its normal, and its sun and sky, in the chunk; and the
 	;stones on its floors, none if it has no surface
 	(bind '(grid_prog grid_native case_prog case_native light_prog light_native water noise cave) kernels)
+	;the edges of the triangles of the cases, to walk a span of them
+	(defq tri_seqs (list +tri_edges))
 	;the grid two places past each face, one for the cubes marched past it
 	;and one for their slopes; the cubes marched, one past each face
 	(defq side (+ cubes 5) s2 (* side side) n (* s2 side) marched (+ cubes 2) nc (* marched marched marched)
@@ -327,26 +329,28 @@
 				(defq i (!) z (/ i (* marched marched)) rest (- i (* z marched marched)) y (/ rest marched)
 					x (- rest (* y marched)) base (+ (inc x) (* side (inc y)) (* s2 (inc z)))
 					fx (n2d (dec x)) fy (n2d (dec y)) fz (n2d (dec z)) verts (list :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil))
-				(each (lambda (tri)
-						;the vertex of each edge, the once a cube
-						(each (lambda (e)
-								(unless (elem-get verts e)
-									(bind '(a b) (elem-get +edges e))
-									(defq ga (+ base (elem-get offs a)) gb (+ base (elem-get offs b))
-										va (n2d (elem-get grid ga)) vb (n2d (elem-get grid gb))
-										t (/ va (- va vb)))
-									(bind '((ax ay az) (bx by bz)) (list (elem-get at a) (elem-get at b)))
-									(defq na (slope grid ga side s2) nb (slope grid gb side s2)
-										nn (nums-add na (nums-scale (nums-sub nb na) t)) d (nums-dot nn nn))
-									(if (> d +double_0) (nums-scale nn (recip (sqrt d)) nn))
-									(defq px (* step (+ fx ax (* (- bx ax) t))) py (* step (+ fy ay (* (- by ay) t)))
-										pz (* step (+ fz az (* (- bz az) t))))
-									(elem-set verts e (cat (doubles px py pz +double_1) nn
-										(light-at light light_k px py pz)))))
-							tri)
-						(bind '(e0 e1 e2) tri)
-						(push out (elem-get verts e0) (elem-get verts e2) (elem-get verts e1)))
-					(elem-get +tri_table c))))
+				;the triangles of the case, three edges each of its span of them
+				(defq te (elem-get +tri_start c) te_end (elem-get +tri_start (inc c)))
+				(while (< te te_end)
+					;the vertex of each edge, the once a cube
+					(each! (lambda (e)
+							(unless (elem-get verts e)
+								(bind '(a b) (elem-get +edges e))
+								(defq ga (+ base (elem-get offs a)) gb (+ base (elem-get offs b))
+									va (n2d (elem-get grid ga)) vb (n2d (elem-get grid gb))
+									t (/ va (- va vb)))
+								(bind '((ax ay az) (bx by bz)) (list (elem-get at a) (elem-get at b)))
+								(defq na (slope grid ga side s2) nb (slope grid gb side s2)
+									nn (nums-add na (nums-scale (nums-sub nb na) t)) d (nums-dot nn nn))
+								(if (> d +double_0) (nums-scale nn (recip (sqrt d)) nn))
+								(defq px (* step (+ fx ax (* (- bx ax) t))) py (* step (+ fy ay (* (- by ay) t)))
+									pz (* step (+ fz az (* (- bz az) t))))
+								(elem-set verts e (cat (doubles px py pz +double_1) nn
+									(light-at light light_k px py pz)))))
+						tri_seqs te (+ te 3))
+					(push out (elem-get verts (elem-get +tri_edges te)) (elem-get verts (elem-get +tri_edges (+ te 2)))
+						(elem-get verts (elem-get +tri_edges (inc te))))
+					(setq te (+ te 3)))))
 		'() 0 nc)
 	(list (if lit (chunk-stones water noise cave light light_k cx cy cz) (doubles)) (apply (const cat) out)))
 

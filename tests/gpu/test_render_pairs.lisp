@@ -8,7 +8,7 @@
 (defun rp-corners (mesh)
 	;a mesh as the mesh shaders want it, a vertex of its own for each
 	;corner of each face, with the normal of the face, 7 numbers
-	(defq verts (. mesh :get_verts) norms (. mesh :get_norms) out (list (doubles)))
+	(defq verts (. mesh :get_verts) norms (. mesh :get_norms) out (list (slice verts 0 0)))
 	(each (lambda ((i0 i1 i2 in))
 			(defq n (slice norms (* in 3) (* (inc in) 3)))
 			(each (# (push out (slice verts (* %0 4) (* (inc %0) 4)) n)) (list i0 i1 i2)))

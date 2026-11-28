@@ -59,7 +59,7 @@
 		(mail-send ask (setf-> (str-alloc +strip_ask_size)
 				(+strip_ask_reply mbox) (+strip_ask_mesh id)))
 		(if (= (mail-select (list mbox main)) 0)
-			(. meshes :insert id (setq verts (mail-read mbox)))
+			(. meshes :insert id (setq verts (push (floats) (mail-read mbox))))
 			(setq verts :gone)))
 	(unless (eql verts :gone) (. drawn_at :insert id (pii-time)))
 	verts)
@@ -105,7 +105,7 @@
 		(when (and depth verts (not gone))
 			(bind '(vertex pixel pipeline) (if (= slen 0) usual
 					(apply (const pipeline-of) (split (slice msg sfiles (+ sfiles slen)) "\n"))))
-			(shader-vp-draw-tris pipeline verts (order (/ (length verts) 8 (elem-get (third pipeline) 2))) pixmap depth
+			(shader-vp-draw-tris pipeline verts (order (/ (length verts) (elem-get (third pipeline) 2))) pixmap depth
 				(shader-unpack vertex (slice msg blocks (+ blocks vlen)))
 				;the inputs of the pixel shader, and each of its textures
 				;under its name, the picture it was named as. One that is

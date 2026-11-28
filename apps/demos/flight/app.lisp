@@ -834,7 +834,7 @@
 				;and what its children send after that is for no one
 				(when (and jobs (defq out (. jobs :answered msg)))
 					(defq part (getf msg +part_reply_num))
-					(. render :mesh (+ +mesh_craft part) (push (doubles) (slice msg +part_reply_data -1))
+					(. render :mesh (+ +mesh_craft part) (push (floats) (slice msg +part_reply_data -1))
 						(first craft_files))
 					(elem-set parts_had part :t)
 					(when (= out 0) (. jobs :close) (setq jobs :nil))))

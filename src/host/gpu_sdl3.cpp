@@ -676,7 +676,7 @@ struct Mesh
 
 void *host_gpu_mesh_create(const void *verts, uint64_t size)
 {
-	Uint32 floats = (Uint32)(size / 8);
+	Uint32 floats = (Uint32)(size / 4);
 	if (!host_gpu_device() || !floats) return nullptr;
 	SDL_GPUBufferCreateInfo bi = {};
 	bi.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
@@ -694,12 +694,7 @@ void *host_gpu_mesh_create(const void *verts, uint64_t size)
 		return nullptr;
 	}
 	auto out = (float*)SDL_MapGPUTransferBuffer(device, transfer, false);
-	for (Uint32 i = 0; i < floats; ++i)
-	{
-		double v;
-		SDL_memcpy(&v, (const Uint8*)verts + (size_t)i * 8, 8);
-		out[i] = (float)v;
-	}
+	SDL_memcpy(out, verts, (size_t)floats * sizeof(float));
 	SDL_UnmapGPUTransferBuffer(device, transfer);
 	auto copy = SDL_BeginGPUCopyPass(cmd);
 	SDL_GPUTransferBufferLocation from = {transfer, 0};

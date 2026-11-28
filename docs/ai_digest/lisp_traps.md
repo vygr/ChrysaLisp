@@ -491,3 +491,18 @@ them again in a test that imports it. That was tried, to keep a test off
 the files of a demo that was running, and it removed them. Have the app
 read what is to differ from a name, a `(defq)` the test sets first, or run
 the test on a copy of the source with the line changed.
+
+### obj-set of no bytes sets an object
+
+`(obj-set obj offset n val)` copies n bytes of val, but an n of 0 is not no
+bytes: it sets an object reference there, the one there let go of. Made of
+a vector that may be empty, an empty mesh, so a count of 0, it writes the
+vector into the bytes of a str and frees what the bytes were taken to be,
+and the node goes down later, nothing said. Copy only when there is
+something to copy.
+
+```vdu
+(defq n (* (length v) +int_size) out (str-alloc n))
+(if (> n 0) (obj-set out +str_data n v))
+```
+
