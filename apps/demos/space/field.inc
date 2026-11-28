@@ -34,11 +34,10 @@
 	;it a second, so most of it in the frames before the pair meets again
 	+shove_rate (n2d 10)
 	;a buoy at a swarm moved to another when its own has gone: under what
-	;hazard it is calm, for how many looks running, and how far round a big
-	;rock its cluster's rocks count as there; one brought to a cluster in
-	;sight with none, how far past where buoys are drawn it starts, and how
-	;fast it comes, a second
-	+buoy_calm +double_1/20 +calm_looks 50 +crowd_round (n2d 120)
+	;hazard it is calm, and for how many looks running; one brought to a
+	;cluster in sight with none, how far past where buoys are drawn it
+	;starts, and how fast it comes, a second
+	+buoy_calm +double_1/20 +calm_looks 50
 	+bring_beyond (n2d 10) +bring_speed (n2d 45)
 	;a buoy goes nuclear in a heap too crowded to draw: how many rocks round
 	;it, within +buoy_round, are too many, for how many looks running, and
@@ -313,7 +312,8 @@
 	;the buoy of a cluster, if it has one, put back on station, if it is
 	;out of sight, further from the eye than far
 	(each (lambda (buoy)
-			(when (and (eql (elem-get buoy 4) cluster) (out-of-sight? (first buoy) eye far))
+			(when (and (eql (elem-get buoy 4) cluster) (nempty? (elem-get clusters cluster))
+					(out-of-sight? (first buoy) eye far))
 				(bind '(at drift) (buoy-station (elem-get clusters cluster)))
 				(each! (lambda (v) (elem-set (first buoy) (!) v)) (list at))
 				(each! (lambda (v) (elem-set (second buoy) (!) v)) (list drift))
@@ -324,15 +324,13 @@
 (defun clusters-refresh (eye far)
 	;a cluster at random put in orbit again, cluster-again, if it is out of
 	;sight, its big rock further from the eye than far, so it is never seen
-	;to happen; a few tries for one that is
+	;to happen; a few tries for one that is. One a nuke has shattered all
+	;the rocks of is empty, and passed over
 	(defq tries 5)
 	(while (> tries 0)
-		(defq cluster (random (length clusters)) members (elem-get clusters cluster)
-			at (first (elem-get rocks (first members)))
-			rx (near-way (- (first at) (first eye))) ry (near-way (- (second at) (second eye)))
-			rz (near-way (- (third at) (third eye))))
+		(defq cluster (random (length clusters)) members (elem-get clusters cluster))
 		(cond
-			((> (+ (* rx rx) (* ry ry) (* rz rz)) (* far far))
+			((and (nempty? members) (out-of-sight? (first (elem-get rocks (first members))) eye far))
 				(cluster-again members eye far) (buoy-again cluster eye far) (setq tries 0))
 			((-- tries)))))
 
@@ -616,19 +614,6 @@
 	(setq clusters (map (lambda (members) (filter (# (not (find %0 gone))) members)) clusters))
 	out)
 
-(defun cluster-crowd (members)
-	; (cluster-crowd members) -> num
-	;how many of a cluster's rocks are still round its big one, few when it
-	;has been blown apart or its rocks have gone
-	(bind '((at & big kind &ignore)) (list (elem-get rocks (first members))))
-	(defq round (+ (* big (elem-get kind_reach kind)) +crowd_round))
-	(reduce! (lambda (n i)
-			(bind '(rock_at &ignore) (elem-get rocks i))
-			(defq dx (near-way (- (first rock_at) (first at))) dy (near-way (- (second rock_at) (second at)))
-				dz (near-way (- (third rock_at) (third at))))
-			(if (< (+ (* dx dx) (* dy dy) (* dz dz)) (* round round)) (inc n) n))
-		(list members) 0 1 -1))
-
 (defun buoys-bring (eye far)
 	; (buoys-bring eye far)
 	;the nearest cluster in sight with no buoy given one, from out of sight,
@@ -639,8 +624,9 @@
 	(unless (some (# (/= (elem-get %0 8) 0)) buoys)
 		(defq taken (map (# (elem-get %0 4)) buoys) best :nil best_far +rock_far)
 		(each (lambda (members)
-				(defq to (way-from-eye (first (elem-get rocks (first members))) eye) by (sqrt (nums-dot to to)))
-				(and (not (find (!) taken)) (< by best_far) (setq best (!) best_far by)))
+				(when (nempty? members)
+					(defq to (way-from-eye (first (elem-get rocks (first members))) eye) by (sqrt (nums-dot to to)))
+					(and (not (find (!) taken)) (< by best_far) (setq best (!) best_far by))))
 			clusters)
 		(defq gone (some (lambda (buoy)
 				(and (elem-get buoy 4) (>= (elem-get buoy 5) +calm_looks) (out-of-sight? (first buoy) eye far) buoy))
@@ -666,19 +652,20 @@
 
 (defun buoys-restation (eye far)
 	;a buoy at a swarm that has read calm for +calm_looks looks running,
-	;its swarm gone, put on station at the busiest cluster with no buoy,
+	;its swarm gone, put on station at the cluster of the most rocks with no
+	;buoy, as the auto pilot chooses its runs,
 	;both out of sight, further from the eye than far, so it is never seen
 	;to go or come; one at a time. Those in open space stay, the safe way
 	(defq calm (some (lambda (buoy)
 			(and (elem-get buoy 4) (>= (elem-get buoy 5) +calm_looks) (out-of-sight? (first buoy) eye far) buoy))
 		buoys))
 	(when calm
-		(defq taken (map (# (elem-get %0 4)) buoys) best :nil best_crowd -1)
+		(defq taken (map (# (elem-get %0 4)) buoys) best :nil most -1)
 		(each (lambda (members)
-				(and (not (find (!) taken))
+				(and (not (find (!) taken)) (nempty? members)
 					(out-of-sight? (first (elem-get rocks (first members))) eye far)
-					(> (defq crowd (cluster-crowd members)) best_crowd)
-					(setq best (!) best_crowd crowd)))
+					(> (length members) most)
+					(setq best (!) most (length members))))
 			clusters)
 		(when best
 			(bind '(at drift) (buoy-station (elem-get clusters best)))

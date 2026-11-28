@@ -218,3 +218,20 @@
 	(some (lambda (r) (and (< (sf_near (first r) sf_eye) sf_beside) (< (third r) sf_was))) rocks))
 (times 12 (rocks-hit (elem-get rocks 4) sf_world sf_eye sf_far))
 (assert-true "a cluster's big rock no smaller than its least" (>= (third (elem-get rocks 4)) (n2d 20)))
+
+;a nuke at a cluster whose big rock missiles have broken below what pulls,
+;+core_least to +pull_least: all of it shattered, the cluster left empty,
+;and every reader of the clusters passes over it, a cluster refreshed, a
+;buoy brought, one put on station again; all out of sight of an eye no
+;distance off
+(setq rocks (list (sf-rock 500 500 500 0 0 0 22) (sf-rock 540 500 500 0 0 0 6)
+		(sf-rock 100 100 100 0 0 0 30) (sf-rock 140 100 100 0 0 0 5))
+	clusters (list (list 0 1) (list 2 3)) rock_hits (fill (nums) 4 0) rock_parting (fill (nums) 4 0)
+	buoys (list (list (doubles (n2d 560) (n2d 500) (n2d 500)) (doubles +double_0 +double_0 +double_0) +double_0
+		(cat +buoy_green) 0 +calm_looks 0 0 0 (doubles +double_0 +double_0 +double_0))))
+(defq sf_eye (doubles (n2d 500) (n2d 500) (n2d 400)))
+(rocks-nuke (n2d 500) (n2d 500) (n2d 500) sf_eye (n2d 300))
+(assert-true "a nuke can leave a cluster empty" (empty? (first clusters)))
+(assert-true "and the clusters are read past it"
+	(progn (times 20 (clusters-refresh sf_eye +double_0)) (buoys-bring sf_eye +double_0)
+		(buoys-restation sf_eye +double_0) :t))

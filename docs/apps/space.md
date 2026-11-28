@@ -29,6 +29,9 @@ behind it.
   two meet they crunch, not bounce: little comes back, the smaller is thrown
   the more, their faces grip as they grind past and spin each other, and
   grains of rock spray from the place they hit. A crunch is heard by how far off it is and from the side it is.
+  The ship that hits a rock is stopped and shoved out of it with a clunk,
+  Water's bump, as loud as it was closing on the rock and from its side,
+  heard again only once the ship has been clear of every rock.
   A cluster out of sight is now and then sent off again, so the field stays
   alive.
 
@@ -73,10 +76,12 @@ behind it.
 
 * Two ways of flying. Auto pilot is a tour guide: of the headings round the
   way it wants that are safe it takes the one through the tightest gap,
-  and it seeks out the big rocks ahead, one after another, not coming back
-  to one it has been to for a while, and now and then turns round for the
-  biggest cluster near. It burns as it needs, coasting between, turns
-  before it goes, and bumped head on, turns away and goes for another.
+  and it makes runs through the clusters of the most rocks near, one after
+  another, wherever they are, not coming back to one it has been to for a
+  while. It goes fast between
+  them and slow in a swarm, to weave through it, and on past it before it
+  chooses the next. It burns as it needs, turns before it goes, and bumped
+  head on, turns away and goes for another.
   Mouse is steered by the pointer, straight where it points.
 
 ## Using it

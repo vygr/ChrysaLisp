@@ -44,8 +44,11 @@
 ;the crunches of rocks hitting, data/crunch_1.wav to crunch_7.wav and
 ;crunch_far.wav, from "Impacts 01" by aglinder (Freesound), via
 ;freesound_community on Pixabay,
-;pixabay.com/sound-effects/film-special-effects-impacts-01-73737/; all
-;under the Pixabay Content License.
+;pixabay.com/sound-effects/film-special-effects-impacts-01-73737/; and
+;the clunk of the ship hitting a rock, Water's bump, its data/thud.wav,
+;from "Dramatic Thud Stinger" by DRAGON-STUDIO,
+;pixabay.com/sound-effects/film-special-effects-dramatic-thud-stinger-631487/;
+;all under the Pixabay Content License.
 
 (enums +event +event_user
 	(enum mode prev music next))
@@ -77,9 +80,9 @@
 	;enough not to go past its heading
 	+auto_settle (n2d 1.0)
 	+visit_far (n2d 480) +visit_long 40000000
-	;of how many choices of a rock to visit one is wide, a tour guide's turn
-	;round to the biggest cluster near, wherever it is
-	+visit_wide_one 3
+	;how far past a cluster a run through it goes on before the next is
+	;chosen, and how much of a count the way to two as big may weigh
+	+run_past (n2d 60) +tie_most (n2d 0.9)
 	;and with none to visit, how long it wanders before it looks again
 	+visit_retry 4000000
 	;how long before a big rock visited may be again, and how often a
@@ -174,7 +177,8 @@
 	;faces, a share a second, and how fast it is shoved out of a rock; the
 	;ship's body and its speed now, the farm that makes the rocks and which
 	;kinds have come; the field is field.inc
-	+cruise (n2d 24) +watch_speed (n2d 3) +burn_from (n2d 0.4) +thread_least (n2d 12)
+	+cruise (n2d 34) +swarm_speed (n2d 14) +swarm_near (n2d 150) +watch_speed (n2d 3)
+	+burn_from (n2d 0.85) +thread_least (n2d 12)
 	+ship_reach (n2d 4) +bump_head_on +double_1/2 +bump_long 2000000 +bump_back (n2d 1.5)
 	+ship_mass +double_1 +ship_align (n2d 8) +ship_shove (n2d 30)
 	ship :nil ship_speed +cruise jobs :nil kinds_had (map! (lambda () :nil) '() 0 +rock_kinds)
@@ -222,7 +226,11 @@
 	;the pilot that turns it, a Nav, lib/nav; the big rock it is visiting,
 	;and since when; when the ship last bumped a rock head on,
 	;and the way to it
-	pilot :nil visit :nil visit_since 0 visit_wide :nil bumped 0 bump_way :nil
+	pilot :nil visit :nil visit_since 0 bumped 0 bump_way :nil
+	;the ship's clunk on a rock, Water's bump: heard as it first touches one,
+	;and not again till it has been clear of them all; as loud as it was
+	;closing on it, from the softest to the hardest, the softest as loud as
+	clunk :nil clunked :nil +clunk_least +double_2 +clunk_most (n2d 30) +clunk_soft (n2d 0.3)
 	;the big rocks visited, by number, and when, so the tour moves on
 	visited (Fmap 31)
 	;the ship's ping, a short sharp flash of white light now and then: where
@@ -265,7 +273,7 @@
 ;least throw of a shattered rock, how far ahead of the eye a missile is
 ;fired from, how bright a missile's glow is, and how much of a buoy's own
 ;lamp lights it
-(defq +second (n2d 1000000) +visit_bulk (n2d 30) +visit_ahead (n2d 80) +visit_side (n2d 12)
+(defq +second (n2d 1000000) +visit_side (n2d 12)
 	+bob +double_1/20 +bob_long (n2d 9000000) +dt_most +double_1/10 +spray_throw_least (n2d 1.5)
 	+pan_most (n2d 255) +grain_least +double_1/5 +grain_spread (n2d 0.8)
 	+beat_apart (n2d 0.37) +thrust_quiet (n2d 0.01) +out_of_sight (n2d 60) +shatter_throw (n2d 14)
@@ -320,38 +328,27 @@
 
 (defun visit-want (right)
 	; (visit-want right) -> doubles
-	;the way the auto pilot wants to go: toward a big rock it visits, to go
-	;just past it, through its swarm, the nearest that is ahead, within 60
-	;degrees of its way, near enough, and not visited lately, so the tour
-	;moves on and does not go round the one swarm; now and then, a wide one,
-	;the biggest cluster near enough wherever it is, a tour guide's turn
-	;round to go through it. A new one now and then, or when one not wide
-	;is behind; with none, a slow wander, a while before it looks again, so
-	;a choice is made the once, not each frame
+	;the way the auto pilot wants to go: a run through the cluster of the
+	;most rocks near enough and not visited lately, wherever it is, of two as
+	;many the one more ahead and nearer; toward a place just beside
+	;its big rock, so the ship goes through the swarm, till it is well past
+	;it, then the next. With none, a slow wander, a while before it looks
+	;again, so a choice is made the once, not each frame
 	(defq now (pii-time))
 	(bind '(ex ey ez) eye)
 	(when (or (> (- now visit_since) (if visit +visit_long +visit_retry))
-			(and visit (not visit_wide) (<= (rock-ahead (elem-get rocks visit)) +double_0)))
-		(setq visit :nil visit_since now visit_wide (= (random +visit_wide_one) 0))
-		(cond
-			(visit_wide
-				;the biggest cluster near enough, the most rocks round its big one,
-				;wherever it is, behind too, the nearer of two as big
-				(defq most 0)
-				(each (lambda (members)
-						(defq i (first members) far (rock-distance (elem-get rocks i)) been (. visited :find i)
-							n (length members))
-						(and (< far +visit_far) (or (not been) (> (- now been) +revisit))
-							(or (> n most) (and (= n most) visit (< far (rock-distance (elem-get rocks visit)))))
-							(setq visit i most n)))
-					clusters))
-			(:t (each (lambda (rock)
-					(defq far (rock-distance rock) been (. visited :find (!)))
-					(and (> (third rock) +visit_bulk) (> (rock-ahead rock) (max +visit_ahead (* far +double_1/2)))
-						(< far +visit_far) (or (not been) (> (- now been) +revisit))
-						(or (not visit) (< far (rock-distance (elem-get rocks visit))))
-						(setq visit (!))))
-				rocks)))
+			(and visit (< (rock-ahead (elem-get rocks visit)) (neg +run_past))))
+		(setq visit :nil visit_since now)
+		(defq best +double_0)
+		(each (lambda (members)
+				(when (nempty? members)
+					(defq i (first members) rock (elem-get rocks i) far (rock-distance rock) been (. visited :find i))
+					(when (and (< far +visit_far) (or (not been) (> (- now been) +revisit)))
+						(defq facing (/ (rock-ahead rock) (max far +double_1))
+							score (+ (n2d (length members)) (/ (* +tie_most (+ +double_1 facing))
+								(* +double_2 (+ +double_1 (/ far +visit_far))))))
+						(when (> score best) (setq visit i best score)))))
+			clusters)
 		(if visit (. visited :insert visit now)))
 	(cond
 		((< (- now bumped) +bump_long)
@@ -388,11 +385,13 @@
 	; (ship-burn dt)
 	;the auto pilot's thrust: a burn up to the speed it wants, then coasting
 	;as drag slows the ship, until it is down to a share of it and it burns
-	;again. It wants its speed the more the ship faces its heading, so it
+	;again. Its speed a run's, fast on the way to a cluster and slow in its
+	;swarm, to weave through it; the more the ship faces its heading, so it
 	;turns first and goes after, and hardly any as it watches a visitor, the
 	;time it keeps to the rock it visits held as it does
 	(defq watching (find visit_phase '(:come :pace :probe :startled))
-		want (if watching +watch_speed (* +cruise (max +double_0 (nums-dot forward heading)))))
+		run (if (and visit (< (rock-distance (elem-get rocks visit)) +swarm_near)) +swarm_speed +cruise)
+		want (if watching +watch_speed (* run (max +double_0 (nums-dot forward heading)))))
 	(if watching (setq visit_since (+ visit_since (n2i (* dt +second)))))
 	(setq burning (and (eql mode :auto)
 		(if burning (< ship_speed want) (< ship_speed (* want +burn_from))))))
@@ -689,6 +688,22 @@
 					(elem-set buoy 6 0)
 					(elem-set buoy 7 0))))
 		buoys))
+
+(defun ship-clunk (touching)
+	; (ship-clunk touching)
+	;the clunk of the ship's first touch of a rock, (id depth way all) each
+	;of those it touches now: heard from the side of the first, as loud as
+	;the ship was closing on it, before it is stopped; and not again till
+	;it touches none
+	(cond
+		((empty? touching) (setq clunked :nil))
+		((not clunked)
+			(setq clunked :t)
+			(when (num? clunk)
+				(bind '(id & way &ignore) (first touching))
+				(defq closing (nums-dot (. mover :velocity ship) way)
+					loud (max +double_0 (min +double_1 (/ (- closing +clunk_least) (- +clunk_most +clunk_least)))))
+				(audio-play-rpc clunk (side-of (. world :centre id)) (+ +clunk_soft (* (- +double_1 +clunk_soft) loud)))))))
 
 (defun bomb-fire (sx sy)
 	;a bomb fired from the ship, through where the picture was clicked, sx
@@ -997,12 +1012,13 @@
 	;never into a rock: each it meets a hit of the mover, the ship the
 	;lighter by far, stopped and shoved out. The auto pilot, bumped head
 	;on, turns away, and gives up the rock it visits for another
-	(defq owners (get :owners world))
+	(defq owners (get :owners world) touching (. world :near eye +ship_reach))
+	(ship-clunk touching)
 	(each (lambda ((id depth way &ignore))
 			(. mover :hit ship (elem-get owners id) way depth +ship_reach (second (. world :bound id)))
 			(and (eql mode :auto) (> (nums-dot forward way) +bump_head_on)
 				(setq bumped (pii-time) bump_way way visit :nil visit_since 0 thread :nil)))
-		(. world :near eye +ship_reach))
+		touching)
 	(setq ship_speed (sqrt (nums-dot (defq v (. mover :velocity ship)) v)))
 	(defq right (sky-cross forward up)
 		;the frame's width at a distance of 1, of the shape of the canvas
@@ -1161,7 +1177,8 @@
 		klaxon (if crunch_far (audio-add-rpc (cat *app_root* "data/klaxon.wav")))
 		boom (if crunch_far (audio-add-rpc (cat *app_root* "data/boom.wav")))
 		launch (if crunch_far (audio-add-rpc (cat *app_root* "data/launch.wav")))
-		blast (if crunch_far (audio-add-rpc (cat *app_root* "data/blast.wav"))))
+		blast (if crunch_far (audio-add-rpc (cat *app_root* "data/blast.wav")))
+		clunk (if crunch_far (audio-add-rpc "apps/demos/water/data/thud.wav")))
 	;the rocks' kinds, made by a farm of children on this machine's nodes,
 	;off this one, and each slotted in as it comes
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
@@ -1297,6 +1314,7 @@
 	(if (num? boom) (audio-remove-rpc boom))
 	(if (num? launch) (audio-remove-rpc launch))
 	(if (num? blast) (audio-remove-rpc blast))
+	(if (num? clunk) (audio-remove-rpc clunk))
 	(if crunch_far (each (const audio-remove-rpc) (push (cat crunches) crunch_far)))
 	(. render :close)
 	(. *window* :close))
