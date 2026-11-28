@@ -496,7 +496,8 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	another, aligning to where it faces, hits between two by their masses,
 	a step of all of them, `docs/lisp/move.md`. A Nav or an app steers, a
 	Mover moves; no app moves a thing its own way, nor jumps it out of
-	another. Their heavy parts are natives of `lib/physics/lisp.vp`: the
+	another. The sound of a bump is by `Touches`, `lib/physics/touch.inc`:
+	only as a new thing comes in to what a body touches, never as one goes. Their heavy parts are natives of `lib/physics/lisp.vp`: the
 	step, `move-step`, the pairs of a world, `collide-pairs`, sweep,
 	leaders and bounds in one call, the meeting of two bounds,
 	`collide-meet`, and the box a bound is in, `collide-extent`. What VP

@@ -11,6 +11,7 @@
 (import "./sky.inc")
 (import "./rock.inc")
 (import "./field.inc")
+(import "lib/physics/touch.inc")
 (import "./visitor.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
@@ -227,10 +228,10 @@
 	;and since when; when the ship last bumped a rock head on,
 	;and the way to it
 	pilot :nil visit :nil visit_since 0 bumped 0 bump_way :nil
-	;the ship's clunk on a rock, Water's bump: heard as it first touches one,
-	;and not again till it has been clear of them all; as loud as it was
-	;closing on it, from the softest to the hardest, the softest as loud as
-	clunk :nil clunked :nil +clunk_least +double_2 +clunk_most (n2d 30) +clunk_soft (n2d 0.3)
+	;the ship's clunk on a rock, Water's bump, and the rocks it touches, a
+	;Touches of lib/physics; as loud as it was closing on it, from the
+	;softest to the hardest, the softest as loud as
+	clunk :nil ship_touches (Touches) +clunk_least +double_2 +clunk_most (n2d 30) +clunk_soft (n2d 0.3)
 	;the big rocks visited, by number, and when, so the tour moves on
 	visited (Fmap 31)
 	;the ship's ping, a short sharp flash of white light now and then: where
@@ -691,19 +692,16 @@
 
 (defun ship-clunk (touching)
 	; (ship-clunk touching)
-	;the clunk of the ship's first touch of a rock, (id depth way all) each
-	;of those it touches now: heard from the side of the first, as loud as
-	;the ship was closing on it, before it is stopped; and not again till
-	;it touches none
-	(cond
-		((empty? touching) (setq clunked :nil))
-		((not clunked)
-			(setq clunked :t)
-			(when (num? clunk)
-				(bind '(id & way &ignore) (first touching))
-				(defq closing (nums-dot (. mover :velocity ship) way)
-					loud (max +double_0 (min +double_1 (/ (- closing +clunk_least) (- +clunk_most +clunk_least)))))
-				(audio-play-rpc clunk (side-of (. world :centre id)) (+ +clunk_soft (* (- +double_1 +clunk_soft) loud)))))))
+	;the clunk of the ship on a rock, (id depth way all) each of those it
+	;touches now: heard as a rock comes in to those it touches, never as
+	;one goes, from the side of the one come, as loud as the ship was
+	;closing on it, before it is stopped
+	(defq come (. ship_touches :update (pii-time) (map (const first) touching)))
+	(when (and (num? clunk) (nempty? come))
+		(bind '(id & way &ignore) (some (# (if (= (first %0) (first come)) %0)) touching))
+		(defq closing (nums-dot (. mover :velocity ship) way)
+			loud (max +double_0 (min +double_1 (/ (- closing +clunk_least) (- +clunk_most +clunk_least)))))
+		(audio-play-rpc clunk (side-of (. world :centre id)) (+ +clunk_soft (* (- +double_1 +clunk_soft) loud)))))
 
 (defun bomb-fire (sx sy)
 	;a bomb fired from the ship, through where the picture was clicked, sx

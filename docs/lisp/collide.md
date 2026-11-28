@@ -117,6 +117,26 @@ in, `(collide-extent bound q [frame])`, made again only as a body moves,
 turns or changes. Each does the sums of the Lisp it took over in their
 order, and a test holds it to what that Lisp gave, exactly.
 
+## Touches
+
+`lib/physics/touch.inc` has what a body is touching, for the sound of a
+bump, the one rule of the demos: a sound is made only as a new thing comes
+in to what it touches, never as one goes, nor as it comes to touch nothing.
+
+	(defq touches (Touches [hold turn]))
+	(. touches :update now keys [ways]) -> (key ...)
+
+Each thing is a key of the app's own, a body's number or a symbol, and
+`:update` is given those touched now and gives back those come in. A thing
+is let go of once it has gone untouched for its hold, 0.3 seconds if not
+said, so a graze, touching and shoved out frame by frame, is one touch;
+one let go of and touched again comes in again. A surface that is one thing
+all over, as Water's sand and rock, may be given the way it faces, `ways`
+beside `keys`, `:nil` for one with none: it comes in again as it faces
+round from where it did when it last came in, by more than `turn`, a
+cosine, 0.7 if not said, so a slide along the sand into a rock is heard.
+`physics/test_touch` holds it to the rule.
+
 ## Exact Shapes
 
 A body's bound holds all of its shape. Where the bound is not near enough,

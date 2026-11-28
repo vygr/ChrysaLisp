@@ -553,6 +553,10 @@ states from ever occurring, rather than catching errors after the fact.
 	(bind '(sx sy buffer) (gather meta :sx :sy :buffer))
 	```
 	This eliminates repetitive individual `(. map :find :key)` calls when populating local variables.
+	It asks the map `:find`, so it is for an `Fmap`, `Emap` or tree, not an
+	object of a `defclass`, whose vtable has no `:find`: there it stops with
+	`(. env sym [...]) symbol_not_bound` of `:find`. Read an object's fields
+	by `(get :key this)`.
 
 ## Object Syntax & Sensible Wrapping
 

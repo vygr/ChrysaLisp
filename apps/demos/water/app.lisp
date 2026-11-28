@@ -15,6 +15,7 @@
 (import "lib/debug/frame_log.inc")
 (import "lib/physics/move.inc")
 (import "lib/physics/collide.inc")
+(import "lib/physics/touch.inc")
 
 ;Water, a dive through a reef that goes on every way, drawn by a
 ;(Render-tris), lib/gpu/render_farm.inc, which has the GPU draw it. The
@@ -136,14 +137,14 @@
 	prop_pcm :nil prop_stream :nil prop_at 0 +prop_rate 22050 +prop_ahead 1100
 	+prop_loud (n2d 0.7) prop_gain +double_0 +prop_up +double_4 +prop_down (n2d 1.5) +prop_quiet (n2d 0.01)
 	+prop_peak (n2d 21000) +prop_scale (n2d 14000)
-	;a bump into the rock: its thud's samples, loaded at the start,
-	;data/thud.wav, the stream it is played on, how hard a bump is softest,
-	;its speed into what it hit, and loudest; what it touched lately, the
-	;rock and the stones, each when last and the way it faced, how long off
-	;a thing it is touching it anew, and how far round the rock must face
-	;to be anew, the cosine
-	thud_pcm :nil thud_stream :nil +thud_least (n2d 0.2) +thud_most +double_4
-	touches (list) +thud_again 300000 +thud_turn (n2d 0.7)
+	;a bump into the rock: its thud, data/thud.wav, played by the audio
+	;service, which mixes it, so two bumps are heard together, how loud it
+	;is played at the most, its peak 14000 of the 26124 of the recording,
+	;how hard a bump is softest, its speed into what it hit, and loudest;
+	;what it touches, the rock and each stone by its number, a Touches of
+	;lib/physics, which says what comes in, the rock with the way it faces
+	thud :nil +thud_level (n2d 0.54) +thud_least (n2d 0.2) +thud_most +double_4
+	touches (Touches)
 	;how loud the softest bump is, of the loudest, and the least step of time
 	+thud_soft (n2d 0.3) +dt_least (n2d 0.001)
 	;the sub's sonar, in stereo: its ping's samples, its echo's in the left
@@ -646,7 +647,7 @@
 	;steers round or over it
 	(defq to (nums-sub aim eye))
 	(ifn (some (lambda (along)
-			(bind '(q moved) (clear-of-stones (nums-add eye (nums-scale to (n2d along))) +aim_clear))
+			(bind '(q moved &ignore) (clear-of-stones (nums-add eye (nums-scale to (n2d along))) +aim_clear))
 			(if (> moved +double_0) q))
 		'(0.35 0.7 1)) aim))
 
@@ -701,13 +702,13 @@
 	dt)
 
 (defun clear-of-stones (p clear)
-	; (clear-of-stones p clear) -> (p moved)
+	; (clear-of-stones p clear) -> (p moved ids)
 	;p moved out of the stones near it, and as far clear of them as asked,
-	;each a rounded box of its kind, as it lies, turned and sized, and how
-	;far it was moved: those near it as the world of them, lib/physics, has
+	;each a rounded box of its kind, as it lies, turned and sized, how far
+	;it was moved, and the numbers of those it was moved out of: those near it as the world of them, lib/physics, has
 	;them, a ball as far as each reaches; weed it swims through, it is not
 	;in the world
-	(defq moved +double_0)
+	(defq moved +double_0 ids (list))
 	(each (lambda ((id &ignore))
 			(bind '(& & & at bulk & kind (a up b)) (. stone_world :shape id))
 			(defq d (nums-sub p at))
@@ -724,9 +725,10 @@
 							(nums-scale up (+ cy (if (< qy +double_0) (neg ry) ry)))) (nums-scale b qz)) bulk))
 						(nums-add at (nums-scale (nums-add (nums-add (nums-scale a (/ qx (max across +dt_least)))
 							(nums-scale up (+ cy qy))) (nums-scale b (/ qz (max across +dt_least)))) bulk))))
+				(push ids id)
 				(setq moved (+ moved (sqrt (nums-dot (defq m (nums-sub to p)) m))) p to)))
 		(. stone_world :near p clear))
-	(list p moved))
+	(list p moved ids))
 
 (defun clear-of-rock (p)
 	; (clear-of-rock p) -> doubles
@@ -753,30 +755,12 @@
 			(- (field_water (nums-add p (doubles +double_0 +double_0 e))) h)))
 		(recip (max (sqrt (nums-dot g g)) +dt_least))))
 
-(defun touch-new? (key way now)
-	; (touch-new? key way now) -> :t | :nil
-	;is a touch of a thing, the rock :rock or the stones :stones, anew: not
-	;touched lately, or the rock facing well round from the way it did, way
-	;:nil for the stones, which push every way as they lie together; it is
-	;remembered as touched now, facing this way
-	(cond
-		((defq t (some (# (if (eql (first %0) key) %0)) touches))
-			(defq fresh (or (> (- now (second t)) +thud_again) (and way (< (nums-dot way (third t)) +thud_turn))))
-			(elem-set t 1 now)
-			(elem-set t 2 way)
-			fresh)
-		((push touches (list key now way)) :t)))
-
 (defun thud-play (hard)
 	; (thud-play hard)
 	;a thud as loud as the bump was hard, the softest the least loud
-	(when thud_pcm
-		(unless thud_stream (setq thud_stream (audio-stream-open-rpc +prop_rate 1)))
-		(when thud_stream
-			(defq loud (max +double_0 (min +double_1 (/ (- hard +thud_least) (- +thud_most +thud_least))))
-				pcm (nums-convert (nums-scale thud_pcm (+ +thud_soft (* (- +double_1 +thud_soft) loud))) (shorts)) bytes (* (length pcm) 2))
-			(ifn (audio-stream-left-rpc thud_stream) (setq thud_stream :nil)
-				(audio-stream-write-rpc thud_stream (obj-set (str-alloc bytes) +str_data bytes pcm))))))
+	(when (num? thud)
+		(defq loud (max +double_0 (min +double_1 (/ (- hard +thud_least) (- +thud_most +thud_least)))))
+		(audio-play-rpc thud 0 (* +thud_level (+ +thud_soft (* (- +double_1 +thud_soft) loud))))))
 
 (defun sound-load (file peak)
 	; (sound-load file peak) -> :nil | doubles
@@ -902,24 +886,24 @@
 	(. mover :face sub forward)
 	(. mover :set sub :flow (nums-scale forward want) :drag (if sprinting +sprint_up +sprint_down))
 	(setq speed (sqrt (nums-dot (defq v (. mover :velocity sub)) v)))
-	;touching the rock, shoved off it, and out of the stones: a thud as it
-	;touches the rock or the stones anew, as loud as it hit, its speed into
-	;what it hit; none for what it goes on touching, a while after, or
-	;facing much the same
-	(defq hard +double_0 fresh :nil touch_at (pii-time))
+	;touching the rock, shoved off it, and out of the stones: a thud as a
+	;new thing comes in to what it touches, the rock, or the rock facing well
+	;round, or a stone, by its number, never as one goes; as loud as it hit,
+	;its speed into what it touches
+	(defq hard +double_0 keys (list) ways (list))
 	(when (< (field_water eye) +clear)
 		(if frame_log (. frame_log :add :touches))
-		(setq hard (max +double_0 (neg (nums-dot v (defq way (rock-way eye)))))
-			fresh (touch-new? :rock way touch_at)))
-	(bind '(p moved) (clear-of-stones (defq q (clear-of-rock eye)) +stone_clear))
+		(setq hard (max +double_0 (neg (nums-dot v (defq way (rock-way eye))))))
+		(push keys :rock)
+		(push ways way))
+	(bind '(p moved ids) (clear-of-stones (defq q (clear-of-rock eye)) +stone_clear))
 	(. mover :shove sub (nums-sub p eye) :t)
 	(when (> moved +double_0)
 		(if frame_log (. frame_log :add :touches))
 		(defq way (nums-scale (defq d (nums-sub p q)) (recip (max (sqrt (nums-dot d d)) +dt_least))))
 		(setq hard (max hard (neg (nums-dot v way))))
-		(if (touch-new? :stones :nil touch_at) (setq fresh :t)))
-	(setq touches (filter (# (<= (- touch_at (second %0)) +thud_again)) touches))
-	(when fresh
+		(each (lambda (id) (push keys id) (push ways :nil)) ids))
+	(when (nempty? (. touches :update (pii-time) keys ways))
 		(if frame_log (. frame_log :add :thuds))
 		(thud-play hard))
 	(defq now (pii-time))
@@ -1309,7 +1293,7 @@
 		(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t))
 	(stones-ask)
 	(fishes-ask)
-	(setq prop_pcm (sound-load "prop.wav" +prop_peak) thud_pcm (sound-load "thud.wav" +prop_scale) ping_at (- (pii-time) (- +ping_every +ping_first)))
+	(setq prop_pcm (sound-load "prop.wav" +prop_peak) thud (audio-add-rpc (cat *app_root* "data/thud.wav")) ping_at (- (pii-time) (- +ping_every +ping_first)))
 	(when (defq sonar (ping-make))
 		(bind '(ping echo_l echo_r quiet) sonar)
 		(setq ping_pcm ping echo_left echo_l echo_right echo_r ping_quiet quiet))
@@ -1400,6 +1384,7 @@
 					(and +frame_log (frame-log rate now) (setq id :nil))
 					(setq frames 0 since now)))))
 	(config-save)
+	(if (num? thud) (audio-remove-rpc thud))
 	(. music :stop)
 	(. jobs :close)
 	(. render :close)

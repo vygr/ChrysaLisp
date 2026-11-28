@@ -31,7 +31,8 @@ behind it.
   grains of rock spray from the place they hit. A crunch is heard by how far off it is and from the side it is.
   The ship that hits a rock is stopped and shoved out of it with a clunk,
   Water's bump, as loud as it was closing on the rock and from its side,
-  heard again only once the ship has been clear of every rock.
+  heard as a rock comes in to those it touches, never as one goes, by the
+  `Touches` of `lib/physics/touch.inc`, as Water's bump is.
   A cluster out of sight is now and then sent off again, so the field stays
   alive.
 
