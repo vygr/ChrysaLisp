@@ -280,6 +280,13 @@
 		kids)
 	forms)
 
+(defun node-text (node)
+	; (node-text node) -> str
+	;a node as it would be written on one line, as tree-text has it, and a
+	;quoted one, (:quoted line node), check's own, which the tree does not
+	;write, after its '
+	(if (eql (first node) :quoted) (cat "'" (tree-text (third node))) (tree-text node)))
+
 (defun check-progn (file forms head)
 	(cond
 		;(if tst form else ...), the first of the else forms
@@ -789,7 +796,7 @@
 	;of it, and whether an empty one was not an error, as the ! form is
 	(cond
 		((and (defq kids (tree-form? node "slice")) (= (length (defq forms (forms-of kids))) 4))
-			(list (second forms) (cat (tree-text (third forms)) " " (tree-text (elem-get forms 3))) :nil))
+			(list (second forms) (cat (node-text (third forms)) " " (node-text (elem-get forms 3))) :nil))
 		((and (defq kids (tree-form? node "rest")) (= (length (defq forms (forms-of kids))) 2))
 			(list (second forms) "1 -1" :t))
 		((and (defq kids (tree-form? node "most")) (= (length (defq forms (forms-of kids))) 2))
@@ -805,13 +812,13 @@
 		(bind '(seq range empty) part)
 		(defq ends (split range " "))
 		(found file (second forms) "reverse" "(reverse) of a part is one copy more, (slice "
-			(tree-text seq) " " (second ends) " " (first ends) ")"
+			(node-text seq) " " (second ends) " " (first ends) ")"
 			(if empty ", and if it can be empty it is an error" ""))))
 
 (defun check-width (file forms head)
 	;(char) of a width written there that it does not make
 	(and (eql head "char") (= (length forms) 3)
-		(nempty? (defq text (tree-text (third forms))))
+		(nempty? (defq text (node-text (third forms))))
 		(every (# (find %0 "0123456789")) text)
 		(not (<= 1 (str-as-num text) 8))
 		(found file (third forms) "width" "(char x " text
@@ -830,11 +837,11 @@
 			(every (const identity) parts)
 			(every (# (eql (second %0) (second (first parts)))) parts))
 		(bind '(before name after) bang)
-		(if (eql head "reduce") (setq after (cat " " (tree-text (elem-get forms 3)))))
-		(defq range (second (first parts)) names (join (map (# (tree-text (first %0))) parts) " "))
+		(if (eql head "reduce") (setq after (cat " " (node-text (elem-get forms 3)))))
+		(defq range (second (first parts)) names (join (map (# (node-text (first %0))) parts) " "))
 		(found file (first seqs) "copy" "(" head ") of copies of the part " range ", "
 			(if (and (eql range "-1 0") (defq back (. *back_of* :find head)))
-				(cat "(" back " f " names (if (eql head "reduce") (cat " " (tree-text (elem-get forms 3))) "") ")")
+				(cat "(" back " f " names (if (eql head "reduce") (cat " " (node-text (elem-get forms 3))) "") ")")
 				(cat "(" before name " f " (if (eql head "filter") names (cat "(list " names ")")) after " " range
 					(if (eql before "") ")" "))")))
 			", (!) is then the index in the whole"
@@ -903,12 +910,9 @@
 	;(each (lambda (a) (f (elem-get b (!)))) as): b walked beside as, if
 	;b is not made in the function each time round
 	(when (and (find head +iterators) (> (length forms) 2) (defq body (iter-body (second forms))))
-		(defq bound (bound-in (second forms)) text (tree-text (second forms)))
+		(defq bound (bound-in (second forms)) text (node-text (second forms)))
 		(each (lambda (node)
-				;a quoted list, a table, is (:quoted line node), which the
-				;tree does not write, its node is written after its '
-				(defq what (second (forms-of (third node)))
-					x (if (eql (first what) :quoted) (cat "'" (tree-text (third what))) (tree-text what)))
+				(defq what (second (forms-of (third node))) x (node-text what))
 				;one it may be shorter than, a (length) of it looked at, is not
 				(unless (or (and (eql (first what) :symbol) (. bound :find x)) (found? text (cat "(length " x ")")))
 					(found file node "index" "(elem-get " x " (!)) in the function of (" head
@@ -935,7 +939,7 @@
 				(= (length (defq pushed (forms-of pkids))) 3)
 				(eql (first (second pushed)) :symbol) (eql (third (second pushed)) (first given))
 				(found file b "collect" "(defq " (first given) " (list)) then (each) to (push " (first given)
-					" x), it is (defq " (first given) " (map ... " (tree-text (third eforms)) "))")))
+					" x), it is (defq " (first given) " (map ... " (node-text (third eforms)) "))")))
 		(list forms (slice forms 1 -1))))
 
 (defun check-style (file node forms head)
@@ -1567,116 +1571,122 @@
 	(with-read-lock (file 60000000)
 		(setq locked :t)
 		(when (defq in (file-stream file))
-			(defq whole (tree-read in) top (first whole) todo (list top) *found* (list) off (Fset 11)
-				;a shader is asked only what holds of its language
-				is_shader (ends-with ".shader" file)
-				checks (if is_shader (apply (const pset) (filter (# (pfind checks %0)) +check_shader)) checks)
-				;the functions of this file, and what each takes
-				*defuns* (Fmap 31) *inner_defuns* (Fset 11) inner_scan (list top))
-			;the functions made inside another, (defun) not at the top of the file
-			(while (defq nodes (pop inner_scan))
-				(each (lambda (node)
-						(when (defq kids (tree-form? node))
-							(push inner_scan kids)
-							(defq forms (forms-of kids))
-							(and (not (eql nodes top)) (> (length forms) 1) (eql (first (first forms)) :symbol)
-								(eql (third (first forms)) "defun") (eql (first (second forms)) :symbol)
-								(. *inner_defuns* :insert (third (second forms))))))
-					nodes))
-			(if (or (pfind checks "unquote") (pfind checks "global")) (check-unquote file top))
-			;a file that stands by itself: a program, or a module
-			(and (pfind checks "unbound") (not (ends-with ".vp" file))
-				(or (ends-with ".lisp" file) (some (# (tree-form? %0 "env-push")) (forms-of top)))
-				(check-unbound file top))
-			(and (pfind checks "self") (ends-with ".vp" file) (check-self file top))
-			(if (pfind checks "scan") (check-scan file top))
-			(and (pfind checks "conv") (not (ends-with ".vp" file)) (check-conv file top))
-			(if (pfind checks "override") (check-override file top))
-			(and (pfind checks "vpname") (ends-with ".vp" file) (check-vpname file top))
-			;brackets that do not pair: the file does not load at all, and
-			;if it is one a task is started from, nothing says so
-			(when (pfind checks "bracket")
-				(if (> (second whole) 0)
-					(push *found* (list 0 (cat file " (1) bracket: " (str (second whole)) " not closed by the end of the file"))))
-				(if (> (third whole) 0)
-					(push *found* (list 0 (cat file " (1) bracket: " (str (third whole)) " that close nothing")))))
-			;what the file can see of structures and constants, its own, what it
-			;imports at any depth, and what every task has from root.inc
-			(defq prov (when (and (pfind checks "struct") (not (ends-with ".vp" file))
-						;a module stands by itself, a part of a file, as an app's
-						;actions.inc, has what the file it is put in has
-						(some (# (tree-form? %0 "env-push")) (forms-of top)))
-					(bind '(p n &ignore) (provides-from (list file)))
-					(list (cat p (first (root-provides))) (cat n (second (root-provides))))))
-			(when (pfind checks "capture")
-				;the functions of the files it imports, and its own after, which
-				;are the ones a name is had of if both have it
-				(each (lambda (path) (. (import-defuns path) :each (# (. *defuns* :insert %0 %1))))
-					(imports-of file top))
-				(defuns-of top))
-			(while (defq nodes (pop todo))
-				(task-slice)
-				(defq quoted :nil)
-				(each (lambda (node)
-						(defq at (!) was quoted)
-						;a thing with a quote before it is a list, or code that is
-						;being made: it is not looked at, nor what is in it
-						(setq quoted (and (eql (first node) :symbol)
-								(= (bskip +char_class_quote (third node) 0) (length (third node)))))
-						(if was (setq node (list :quoted (second node))))
-						;a comment that begins ;check off, nothing is said of its
-						;line or of the next: a test of the very thing, say
-						(when (and (eql (first node) :comment) (starts-with ";check off" (third node)))
-							(. off :insert (second node))
-							(. off :insert (inc (second node))))
-						;a name by itself, not in any form, at the top of a file: a
-						;bracket closed a form before its end, and what was to be
-						;the rest of it is now run by itself
-						(and (pfind checks "stray") (eql nodes top) (eql (first node) :symbol) (not quoted) (not was)
-							(= 0 (bskip +char_class_quote (third node) 0))
-							(found file node "stray" "a name by itself at the top of the file, " (third node)
-								", was a form closed before its end ?"))
-						(if (pfind checks "zero") (check-zero file node))
-						(and is_shader (pfind checks "places") (check-places file node))
-						(when (defq kids (tree-form? node))
-							(push todo kids)
-							(defq forms (forms-of kids)
-								head (and (nempty? forms) (eql (first (first forms)) :symbol) (third (first forms))))
-							(when head
-								(if (pfind checks "progn") (check-progn file forms head))
-								(if (pfind checks "class") (check-class file forms head))
-								(if (pfind checks "shadow") (check-shadow file forms head))
-								(and (pfind checks "const") (eql head "defq") (check-const file kids))
-								(and (pfind checks "early") (eql head "defq") (check-early file kids))
-								(and (pfind checks "made") (eql head "defq") (check-made file kids))
-								(if (pfind checks "inner") (check-inner file forms head))
-								(if (pfind checks "eqlist") (check-eqlist file forms head))
-								(if (pfind checks "ignore") (check-ignore file forms head))
-								(if (pfind checks "param") (check-param file forms head))
-								(if (pfind checks "called") (check-called file forms head))
-								(if (pfind checks "empty") (check-empty file forms head))
-								(if (pfind checks "past") (check-past file forms head))
-								(if (pfind checks "shift") (check-shift file forms head))
-								(if (pfind checks "def") (check-def file forms head))
-								(if (pfind checks "char") (check-char file forms head))
-								(if (pfind checks "glyph") (check-glyph file forms head))
-								(if (pfind checks "again") (check-again file forms head))
-								(if (pfind checks "cut") (check-cut file forms head))
-								(if (pfind checks "copy") (check-copy file forms head))
-								(if (pfind checks "index") (check-index file forms head))
-								(if (pfind checks "collect") (check-collect file forms))
-								(if (pfind checks "reverse") (check-reverse file forms head))
-								(if (pfind checks "width") (check-width file forms head))
-								(if (pfind checks "style") (check-style file node forms head))
-								(if (pfind checks "doc") (check-doc file node forms head nodes at))
-								(and (pfind checks "enum") (eql head "enums") (check-enum file node forms))
-								(if (pfind checks "capture") (check-capture file forms head))
-								(if (pfind checks "held") (check-held file forms head))
-								(if (pfind checks "args") (check-args file forms head))
-								(and (pfind checks "args") (eql head "#") (check-gap file node))
-								(and prov (find head '("getf" "setf" "setf->")) (check-struct file forms head prov))
-								(and (pfind checks "struct") (eql head "structure") (check-root-struct file forms)))))
-					nodes))
+			;what is found, and the lines it is not to be said of. A fault of a
+			;check of its own is said of the file as one more, so check never
+			;stops, and the test of the tree finds it
+			(defq *found* (list) off (Fset 11))
+			(catch (progn
+				(defq whole (tree-read in) top (first whole) todo (list top)
+					;a shader is asked only what holds of its language
+					is_shader (ends-with ".shader" file)
+					checks (if is_shader (apply (const pset) (filter (# (pfind checks %0)) +check_shader)) checks)
+					;the functions of this file, and what each takes
+					*defuns* (Fmap 31) *inner_defuns* (Fset 11) inner_scan (list top))
+				;the functions made inside another, (defun) not at the top of the file
+				(while (defq nodes (pop inner_scan))
+					(each (lambda (node)
+							(when (defq kids (tree-form? node))
+								(push inner_scan kids)
+								(defq forms (forms-of kids))
+								(and (not (eql nodes top)) (> (length forms) 1) (eql (first (first forms)) :symbol)
+									(eql (third (first forms)) "defun") (eql (first (second forms)) :symbol)
+									(. *inner_defuns* :insert (third (second forms))))))
+						nodes))
+				(if (or (pfind checks "unquote") (pfind checks "global")) (check-unquote file top))
+				;a file that stands by itself: a program, or a module
+				(and (pfind checks "unbound") (not (ends-with ".vp" file))
+					(or (ends-with ".lisp" file) (some (# (tree-form? %0 "env-push")) (forms-of top)))
+					(check-unbound file top))
+				(and (pfind checks "self") (ends-with ".vp" file) (check-self file top))
+				(if (pfind checks "scan") (check-scan file top))
+				(and (pfind checks "conv") (not (ends-with ".vp" file)) (check-conv file top))
+				(if (pfind checks "override") (check-override file top))
+				(and (pfind checks "vpname") (ends-with ".vp" file) (check-vpname file top))
+				;brackets that do not pair: the file does not load at all, and
+				;if it is one a task is started from, nothing says so
+				(when (pfind checks "bracket")
+					(if (> (second whole) 0)
+						(push *found* (list 0 (cat file " (1) bracket: " (str (second whole)) " not closed by the end of the file"))))
+					(if (> (third whole) 0)
+						(push *found* (list 0 (cat file " (1) bracket: " (str (third whole)) " that close nothing")))))
+				;what the file can see of structures and constants, its own, what it
+				;imports at any depth, and what every task has from root.inc
+				(defq prov (when (and (pfind checks "struct") (not (ends-with ".vp" file))
+							;a module stands by itself, a part of a file, as an app's
+							;actions.inc, has what the file it is put in has
+							(some (# (tree-form? %0 "env-push")) (forms-of top)))
+						(bind '(p n &ignore) (provides-from (list file)))
+						(list (cat p (first (root-provides))) (cat n (second (root-provides))))))
+				(when (pfind checks "capture")
+					;the functions of the files it imports, and its own after, which
+					;are the ones a name is had of if both have it
+					(each (lambda (path) (. (import-defuns path) :each (# (. *defuns* :insert %0 %1))))
+						(imports-of file top))
+					(defuns-of top))
+				(while (defq nodes (pop todo))
+					(task-slice)
+					(defq quoted :nil)
+					(each (lambda (node)
+							(defq at (!) was quoted)
+							;a thing with a quote before it is a list, or code that is
+							;being made: it is not looked at, nor what is in it
+							(setq quoted (and (eql (first node) :symbol)
+									(= (bskip +char_class_quote (third node) 0) (length (third node)))))
+							(if was (setq node (list :quoted (second node))))
+							;a comment that begins ;check off, nothing is said of its
+							;line or of the next: a test of the very thing, say
+							(when (and (eql (first node) :comment) (starts-with ";check off" (third node)))
+								(. off :insert (second node))
+								(. off :insert (inc (second node))))
+							;a name by itself, not in any form, at the top of a file: a
+							;bracket closed a form before its end, and what was to be
+							;the rest of it is now run by itself
+							(and (pfind checks "stray") (eql nodes top) (eql (first node) :symbol) (not quoted) (not was)
+								(= 0 (bskip +char_class_quote (third node) 0))
+								(found file node "stray" "a name by itself at the top of the file, " (third node)
+									", was a form closed before its end ?"))
+							(if (pfind checks "zero") (check-zero file node))
+							(and is_shader (pfind checks "places") (check-places file node))
+							(when (defq kids (tree-form? node))
+								(push todo kids)
+								(defq forms (forms-of kids)
+									head (and (nempty? forms) (eql (first (first forms)) :symbol) (third (first forms))))
+								(when head
+									(if (pfind checks "progn") (check-progn file forms head))
+									(if (pfind checks "class") (check-class file forms head))
+									(if (pfind checks "shadow") (check-shadow file forms head))
+									(and (pfind checks "const") (eql head "defq") (check-const file kids))
+									(and (pfind checks "early") (eql head "defq") (check-early file kids))
+									(and (pfind checks "made") (eql head "defq") (check-made file kids))
+									(if (pfind checks "inner") (check-inner file forms head))
+									(if (pfind checks "eqlist") (check-eqlist file forms head))
+									(if (pfind checks "ignore") (check-ignore file forms head))
+									(if (pfind checks "param") (check-param file forms head))
+									(if (pfind checks "called") (check-called file forms head))
+									(if (pfind checks "empty") (check-empty file forms head))
+									(if (pfind checks "past") (check-past file forms head))
+									(if (pfind checks "shift") (check-shift file forms head))
+									(if (pfind checks "def") (check-def file forms head))
+									(if (pfind checks "char") (check-char file forms head))
+									(if (pfind checks "glyph") (check-glyph file forms head))
+									(if (pfind checks "again") (check-again file forms head))
+									(if (pfind checks "cut") (check-cut file forms head))
+									(if (pfind checks "copy") (check-copy file forms head))
+									(if (pfind checks "index") (check-index file forms head))
+									(if (pfind checks "collect") (check-collect file forms))
+									(if (pfind checks "reverse") (check-reverse file forms head))
+									(if (pfind checks "width") (check-width file forms head))
+									(if (pfind checks "style") (check-style file node forms head))
+									(if (pfind checks "doc") (check-doc file node forms head nodes at))
+									(and (pfind checks "enum") (eql head "enums") (check-enum file node forms))
+									(if (pfind checks "capture") (check-capture file forms head))
+									(if (pfind checks "held") (check-held file forms head))
+									(if (pfind checks "args") (check-args file forms head))
+									(and (pfind checks "args") (eql head "#") (check-gap file node))
+									(and prov (find head '("getf" "setf" "setf->")) (check-struct file forms head prov))
+									(and (pfind checks "struct") (eql head "structure") (check-root-struct file forms)))))
+						nodes)))
+				(progn (push *found* (list 0 (cat file " (0) fault: check stopped in this file, " (str _)))) :t))
 			;in the order of the lines they are on
 			(each (lambda ((line text)) (unless (. off :find line) (print text)))
 				(sort *found* (# (- (first %0) (first %1)))))))

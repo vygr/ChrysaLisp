@@ -110,6 +110,39 @@
 	(defq said (list))
 	(pipe-run (cat "check -c " checks " " tt_file) (# (push said %0)))
 	(map (# (slice %0 (inc (length tt_file)) -1)) (filter (const nempty?) (split (join said "") tt_lf))))
+;check never stops: a quoted thing, which forms-of makes a node of its own,
+;in each place of each form a rule looks at, given to every check at once,
+;at the top of a function and in the function of an iterator; what it
+;finds may be anything, but never a fault of its own
+(defq tt_heads '("each" "map" "some" "every" "notany" "filter" "reduce" "each!" "map!" "some!" "reduce!"
+		"slice" "rest" "most" "reverse" "elem-get" "char" "cat" "defq" "setq" "bind" "and" "or" "cond"
+		"if" "ifn" "when" "unless" "length" "list" "str" "find" "push" "getf" "setf" "lambda" "#" "const"
+		"eql" "nql" "split" "join" "apply" "times" "while" "progn" "max" "min")
+	tt_quoted '("'(1 2)" "'x" "`(a ,b ~c)" "'(:d7 :d8 :d9)" "'((1 2) 3)"))
+(defq tt_lines (list "(defun tt-f (x xs)")
+	;and each of those inside a part or a form of one, as what a head is given
+	tt_parts '("slice" "rest" "most" "reverse" "elem-get" "length" "cat" "list"))
+(each (lambda (head)
+		(each (lambda (q)
+				(push tt_lines (cat "	(" head " " q " " q " " q ")")
+					(cat "	(each (lambda ((a b)) (" head " " q " (elem-get " q " (!)) a)) xs)"))
+				(each (lambda (part)
+						(defq p (cat "(" part " " q " 0 1)"))
+						(push tt_lines (cat "	(" head " f " p " " p ")")))
+					tt_parts))
+			tt_quoted))
+	tt_heads)
+;and last a line it always finds something wrong with, so it is seen to
+;have gone to the end of the file: a check that stopped says nothing more
+(push tt_lines "	x)" "(if tt_a tt_b (progn tt_c tt_d))")
+(save (apply (const cat) (map (# (cat %0 tt_lf)) tt_lines)) tt_file)
+(defq tt_said (list))
+(pipe-run (cat "check " tt_file) (# (push tt_said %0)))
+(setq tt_said (split (join tt_said "") tt_lf))
+(assert-list-eq "check never stops: quoted things in every place, every check, no fault"
+	'() (filter (# (starts-with (cat tt_file " (0) fault:") %0)) tt_said))
+(assert-true "and it goes to the end of the file"
+	(find (cat tt_file " (" (str (length tt_lines)) ") progn: a (progn) round the else of an (if)") tt_said))
 (assert-list-eq "progn: round the else of an if and of an ifn, and all of the body of a when; not the first form of an if, nor one in a string or a comment"
 	'("(1) progn: a (progn) round the else of an (if)" "(4) progn: a (progn) round the else of an (ifn)"
 		"(5) progn: a (progn) is all the body of a (when)")
