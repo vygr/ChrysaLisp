@@ -16,6 +16,7 @@
 (import "lib/physics/move.inc")
 (import "lib/physics/collide.inc")
 (import "lib/physics/touch.inc")
+(import "lib/physics/bake.inc")
 
 ;Water, a dive through a reef that goes on every way, drawn by a
 ;(Render-tris), lib/gpu/render_farm.inc, which has the GPU draw it. The
@@ -76,6 +77,10 @@
 	;which stones' meshes the render has
 	+mesh_water 1 +mesh_stone 10 +mesh_chunk 100 mesh_next +mesh_chunk
 	stones_had (map! (lambda () :nil) '() 0 (* +lying_kinds +stone_fines))
+	;the bound of each kind of stone, baked of its finest mesh as it comes,
+	;lib/physics/bake.inc, and the stones of chunks come before the last of
+	;them, each (key stone), put in the world of them as it comes
+	stone_bakes (map! (lambda () :nil) '() 0 +stone_kinds) stones_waiting (list)
 	;how far off the stones are drawn, of how far the frame sees, where
 	;the water hides them all, whatever their size, so none is seen to come;
 	;and how near the finest mesh of one is drawn, and the next, for size 1
@@ -163,15 +168,8 @@
 	+ping_every 4000000 +ping_first 2000000 +ping_loud (n2d 0.3)
 	+ping_reach (n2d 80) +ping_unit (n2d 300) +echo_most +double_1/2 +sonar_most (n2d 30000)
 	+ping_ways ''(-1 -0.5 0 0.5 1) +ping_wide (n2d 0.6) +ping_near +double_1/2 +ping_step +double_1/2
-	;the stones as the diver bumps into them: each kind a rounded box, how
-	;far each way, of its size, how far up its middle, and how square across,
-	;2 round to more square; how far round a stone to look, of its size, and
-	;how clear of one the eye keeps
-	+stone_shapes ''((1.0 0.36 0.95 0 2.8) (1.0 0.36 0.95 0 2.8) (1.0 0.36 0.95 0 2.8)
-		(0.85 0.55 0.75 0 3) (0.85 0.55 0.75 0 3) (0.85 0.55 0.75 0 3)
-		(0.8 0.6 0.8 0 2) (0.8 0.6 0.8 0 2) (0.8 0.6 0.8 0 2) (0.8 0.6 0.8 0 2) (0.8 0.6 0.8 0 2)
-		(0.72 0.95 0.72 0 5) (0.72 0.95 0.72 0 5) (0.72 0.95 0.72 0 5))
-	+stone_reach (n2d 1.5) +stone_clear (n2d 0.5)
+	;how clear of a stone the eye keeps
+	+stone_clear (n2d 0.5)
 	;how clear of a stone the auto pilot aims
 	+aim_clear (n2d 3)
 	;how much of the water's light reaches the eye, eased, the least, and
@@ -704,31 +702,25 @@
 (defun clear-of-stones (p clear)
 	; (clear-of-stones p clear) -> (p moved ids)
 	;p moved out of the stones near it, and as far clear of them as asked,
-	;each a rounded box of its kind, as it lies, turned and sized, how far
-	;it was moved, and the numbers of those it was moved out of: those near it as the world of them, lib/physics, has
-	;them, a ball as far as each reaches; weed it swims through, it is not
-	;in the world
+	;each as its bound is in the world of them, a box or a ball baked of its
+	;mesh, turned and sized as it lies, met by lib/physics; how far it was
+	;moved, and the numbers of those it was moved out of. Weed it swims
+	;through, it is not in the world
 	(defq moved +double_0 ids (list))
-	(each (lambda ((id &ignore))
-			(bind '(& & & at bulk & kind (a up b)) (. stone_world :shape id))
-			(defq d (nums-sub p at))
-			(bind '(rx ry rz cy sq) (elem-get +stone_shapes kind))
-			(defq k (/ clear bulk) rx (+ (n2d rx) k) ry (+ (n2d ry) k) rz (+ (n2d rz) k) cy (n2d cy)
-				sq (n2d sq) qx (/ (nums-dot d a) bulk) qy (- (/ (nums-dot d up) bulk) cy) qz (/ (nums-dot d b) bulk)
-				;how far out across, as square as the stone is, and up
-				across (pow (+ (pow (abs (/ qx rx)) sq) (pow (abs (/ qz rz)) sq)) (recip sq))
-				high (abs (/ qy ry)))
-			(when (< (max across high) +double_1)
-				;out the nearer way, through its top or bottom, or its side
-				(defq to (if (> high across)
-						(nums-add at (nums-scale (nums-add (nums-add (nums-scale a qx)
-							(nums-scale up (+ cy (if (< qy +double_0) (neg ry) ry)))) (nums-scale b qz)) bulk))
-						(nums-add at (nums-scale (nums-add (nums-add (nums-scale a (/ qx (max across +dt_least)))
-							(nums-scale up (+ cy qy))) (nums-scale b (/ qz (max across +dt_least)))) bulk))))
-				(push ids id)
-				(setq moved (+ moved (sqrt (nums-dot (defq m (nums-sub to p)) m))) p to)))
+	(each (lambda ((id depth way &ignore))
+			(push ids id)
+			(setq p (nums-sub p (nums-scale way depth)) moved (+ moved depth)))
 		(. stone_world :near p clear))
 	(list p moved ids))
+
+(defun stone-attach (key stone)
+	; (stone-attach key stone)
+	;a stone of a chunk put in the world of them, its kind's bound baked
+	;placed as it lies: its middle and its turn its own three ways', sized
+	(bind '(& & & at bulk & kind (a up b)) stone)
+	(bind '(mid fit bound) (elem-get stone_bakes kind))
+	(. stone_world :attach key at (nums-scale mid bulk)
+		(cat (list (first bound)) (map! (# (* %0 bulk)) (list bound) 1 -1)) 1 :nil (quat-axes-turn a up b) fit))
 
 (defun clear-of-rock (p)
 	; (clear-of-rock p) -> doubles
@@ -981,7 +973,9 @@
 				(when (eql state :mesh)
 					(. render :unmesh mid)
 					(. stone_world :detach key)))))
-	(each (# (. chunks :erase %0)) gone))
+	(each (# (. chunks :erase %0)) gone)
+	(if (nempty? stones_waiting)
+		(setq stones_waiting (filter (# (not (find (first %0) gone))) stones_waiting))))
 
 (defun stones-ask ()
 	; (stones-ask)
@@ -1030,9 +1024,16 @@
 		(. render :mesh mid (push (doubles) data) (first fish_files))
 		(elem-set fish_had (- mid +mesh_fish) :t))
 	(when (< -1 (- mid +mesh_stone) (const (* +lying_kinds +stone_fines)))
-		(. render :mesh mid (push (doubles) data)
-			(first (if (< (/ (- mid +mesh_stone) +stone_fines) +stone_kinds) stone_files weed_files)))
-		(elem-set stones_had (- mid +mesh_stone) :t))
+		(defq kind (/ (- mid +mesh_stone) +stone_fines))
+		(. render :mesh mid (push (doubles) data) (first (if (< kind +stone_kinds) stone_files weed_files)))
+		(elem-set stones_had (- mid +mesh_stone) :t)
+		;the bound of a kind of stone, of its finest mesh, a corner seven
+		;numbers; and those of chunks waiting for the last put in the world
+		(when (and (< kind +stone_kinds) (= (% (- mid +mesh_stone) +stone_fines) 0))
+			(elem-set stone_bakes kind (bound-bake (push (doubles) data) 7))
+			(when (every (const identity) stone_bakes)
+				(each (lambda ((key stone)) (stone-attach key stone)) stones_waiting)
+				(setq stones_waiting (list)))))
 	(when (defq leg (. leg_outs :find mid))
 		(. leg_outs :erase mid)
 		(leg-came leg data))
@@ -1045,12 +1046,12 @@
 				(:t (. render :mesh mid (push (doubles) (slice data at -1)) (first reef_files))
 					(elem-set known 0 :mesh)
 					(elem-set known 7 (defq lying (stones-of (push (doubles) (slice data 0 at)) n)))
-					;its stones in the world of them, weed swum through
+					;its stones in the world of them, weed swum through, or kept
+					;till the bounds of all the kinds of stone have come
+					(defq baked (every (const identity) stone_bakes))
 					(each (lambda (stone)
-							(bind '(& & & at bulk weed &ignore) stone)
-							(unless weed
-								(. stone_world :narrow
-									(. stone_world :attach key at :nil (list :sphere (* bulk +stone_reach))) :nil stone)))
+							(unless (elem-get stone 5)
+								(if baked (stone-attach key stone) (push stones_waiting (list key stone)))))
 						lying))))))
 
 (defun view-sides (right up spread_x)
@@ -1157,7 +1158,7 @@
 		(if (in-caves?) (. frame_log :add :caves)))
 	(frame-mark 0)
 	(setq schools (schools-move schools field_water eye forward view dt +surface prop_gain mover
-		(lambda (p r) (map (lambda ((id &ignore)) (list (. stone_world :centre id) (second (. stone_world :bound id))))
+		(lambda (p r) (map (lambda ((id &ignore)) (list (. stone_world :centre id) (collide-reach (. stone_world :bound id))))
 			(. stone_world :near p r)))))
 	(. mover :step dt)
 	;the eye under the surface

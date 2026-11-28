@@ -33,6 +33,17 @@ behind it.
   Water's bump, as loud as it was closing on the rock and from its side,
   heard as a rock comes in to those it touches, never as one goes, by the
   `Touches` of `lib/physics/touch.inc`, as Water's bump is.
+  Each rock meets as its own shape: its mesh's bound baked as it comes, a
+  box or a ball, `lib/physics/bake.inc`, the mesh put about the bound's
+  middle, a box turned as the rock tumbles, the world following it. The
+  buoys are baked boxes in the world too, hung from their lamps, as heavy
+  as a big rock, so a rock that meets one is bounced off it and the buoy
+  hardly moved from its cluster, and the ship clunks on them. Each has a
+  gravity of its own, pulling the rocks round it as a big rock does, as
+  hard as one 35 across whatever the buoy's size, so its cluster heaps
+  up. A buoy takes a missile that hits it without a blast, jostled along
+  the missile's way with sparks and a clunk, never broken, its lamp
+  rocked over; it keeps its station again in time.
   A cluster out of sight is now and then sent off again, so the field stays
   alive.
 
@@ -42,9 +53,12 @@ behind it.
   when a rock passes close; one in the open is ice blue when calm; its flash lights the rocks round it in its
   colour; and its glow round its lamp. Polished metal that mirrors the sky
   round it as it is drawn, the nebula, the Pillars and the stars, and the
-  sun. A buoy turns, slowly, when it must, to keep its lamp toward
-  the ship's side of it. A cluster in sight with no buoy has one flown in
-  to it from out of sight.
+  sun. A buoy turns, slowly, when it must, to keep its lamp in the half
+  of space round it the ship is in, so it is seen, each pointing its own
+  way; one knocked out of it turns back as its rocking dies. A cluster in
+  sight with no buoy has one flown in to it from out of sight, if it has
+  rocks enough to hold a buoy's interest, three at least: a big rock left
+  alone gets none.
 
 * The field keeps itself in hand: a buoy in a heap too crowded, 18 rocks
   or more round it look after look, and in view, arms, sounds a klaxon,

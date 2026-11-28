@@ -137,6 +137,15 @@
 	;the lights of both this frame, which light a rock before any buoy's,
 	;and their glows; and the mouse buttons as they were
 	bombs (list) +bomb_speed (n2d 160) +bomb_fuse (n2i (* (n2d 1000000) (/ +rock_far +bomb_speed))) +bombs_most 5
+	;how near a buoy's body a missile goes off, and how hard it jostles the
+	;buoy along its way, whatever its mass, which keeps its station again
+	;in time
+	+bomb_buoy_reach (n2d 1.5) +buoy_knock (n2d 12)
+	;how fast a knock tips a buoy's lamp over, a second, and how fast that
+	;dies away, a share a second: tipped about +buoy_tip / +buoy_tip_fade
+	+buoy_tip (n2d 6) +buoy_tip_fade (n2d 3) +buoy_tip_least (n2d 0.01)
+	;how slow its rocking must be before it turns back to the ship
+	+buoy_tip_calm (n2d 0.5)
 	+bomb_light (doubles (n2d 0.6) (n2d 0.5) (n2d 0.35))
 	;a bomb's glow, as much bigger as it is further, and its trail: how many
 	;glows behind it, seconds of its way apart, each the fainter
@@ -246,7 +255,7 @@
 	;side: how far toward the ship it starts to turn, the dot of the two, and
 	;the least it may be, where it turns its fastest, and how fast that is, a
 	;share a second
-	buoy_axes (list) +face_from (n2d 0.6) +face_least (n2d 0.3) +face_rate (n2d 1.2)
+	buoy_axes (list) buoy_wobbles (list) +face_from (n2d 0.2) +face_least (n2d -0.1) +face_rate (n2d 1.2)
 	;the heading chosen through the rocks, and the choice of the next one
 	;being made, a few headings a frame, field.inc
 	heading :nil thread :nil
@@ -690,6 +699,26 @@
 					(elem-set buoy 7 0))))
 		buoys))
 
+(defun rock-mesh-shaped (kind verts)
+	; (rock-mesh-shaped kind verts) -> verts
+	;a kind of rock's mesh come, a corner seven numbers: its bound baked,
+	;lib/physics/bake.inc, the mesh put about the bound's middle, so the
+	;rock tumbles about it, and how far it reaches from there; its rocks
+	;given the shape in the world, rocks-shaped
+	(bind '(mid fit bound) (bound-bake verts 7))
+	(bind '(mx my mz) mid)
+	(defq far +double_0)
+	(each! (lambda ()
+			(defq i (* (!) 7) x (- (elem-get verts i) mx) y (- (elem-get verts (inc i)) my)
+				z (- (elem-get verts (+ i 2)) mz))
+			(elem-set verts i x)
+			(elem-set verts (inc i) y)
+			(elem-set verts (+ i 2) z)
+			(setq far (max far (+ (* x x) (* y y) (* z z)))))
+		'() 0 (/ (length verts) 7))
+	(rocks-shaped world kind (list (doubles +double_0 +double_0 +double_0) fit bound) (sqrt far))
+	verts)
+
 (defun ship-clunk (touching)
 	; (ship-clunk touching)
 	;the clunk of the ship on a rock, (id depth way all) each of those it
@@ -717,10 +746,30 @@
 		;its launch, from the ship
 		(if (num? launch) (audio-play-rpc launch 0 +launch_loud))))
 
+(defun buoy-tip (i way)
+	; (buoy-tip i way)
+	;buoy i knocked going way: its lamp tipped over along the way, a spin
+	;of its way up across the way, dying away, buoys-face; hit along its
+	;way up, not tipped
+	(defq axis (elem-get buoy_axes i) across (sky-cross axis (sky-unit way)))
+	(when (> (sqrt (nums-dot across across)) +buoy_tip_least)
+		(defq wobble (elem-get buoy_wobbles i))
+		(each! (lambda (v) (elem-set wobble (!) v))
+			(list (nums-add wobble (nums-scale (sky-unit across) +buoy_tip))))))
+
+(defun bomb-buoy (at)
+	; (bomb-buoy at) -> :nil | num
+	;the buoy a missile at a place has hit, its body of the mover, if any:
+	;the world's bodies a buoy's mask meets there, of the buoys, after the
+	;rocks
+	(defq owners (get :owners world) n (length rocks))
+	(some (lambda ((id &ignore)) (if (>= (defq owner (elem-get owners id)) n) owner))
+		(. world :near at +bomb_buoy_reach +buoy_mask)))
+
 (defun bombs-move (dt)
 	;each bomb, on by the field's mover, gone at the end of its fuse, as far
-	;as a rock is seen, unseen and unheard, or gone off in the reach of a
-	;rock or the visitor: a blast, and hits at its middle, so it is heard
+	;as a rock is seen, unseen and unheard, taken by a buoy it hits, or gone
+	;off in the reach of a rock or the visitor: a blast, and hits at its middle, so it is heard
 	;and throws out grains as a hit does, its body let go of. Each blast's
 	;front on, the rocks it goes over thrown out, rocks-blast, till its light
 	;is gone
@@ -728,6 +777,20 @@
 	(setq bombs (filter (lambda ((at way born id))
 			(cond
 				((> (- now born) +bomb_fuse)
+					(. mover :remove id)
+					:nil)
+				((defq knocked (bomb-buoy at))
+					;a buoy hit: it takes the missile, no blast, knocked along the
+					;missile's way, its lamp rocked over, sparks and a clunk heard
+					;as a crunch is, the less the further off, none past +hear_far
+					(. mover :push knocked (nums-scale (sky-unit way) +buoy_knock))
+					(buoy-tip (- knocked (length rocks)) way)
+					(push sprays (list (cat at) now (+ +shatter_throw_least (* +shatter_throw (rnd))) (random +spray_kinds)
+						+debris_least))
+					(defq rx (near-way (- (first at) (first eye))) ry (near-way (- (second at) (second eye)))
+						rz (near-way (- (third at) (third eye)))
+						near (max +double_0 (- +double_1 (/ (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) +hear_far))))
+					(and (num? clunk) (> near +double_0) (audio-play-rpc clunk (side-of at) (* near near)))
 					(. mover :remove id)
 					:nil)
 				((or
@@ -850,19 +913,33 @@
 			+double_0 +double_0 +double_0 +double_1)))
 
 (defun buoys-face (dt)
-	;each buoy's lamp kept toward the ship's side of it: a buoy whose way up
-	;is turned from the ship past +face_from starts to turn to it, eased in,
+	;each buoy's lamp kept in the half of space round it the ship is in, and
+	;no more, so each points its own way: a buoy whose way up comes near the
+	;edge of that half, +face_from, starts to turn to the ship, eased in,
 	;at its fastest past +face_least, and eased out again as it comes round,
 	;never starting nor stopping with a jerk, so each turns when it must and
-	;not all as one
-	(each (lambda ((at &ignore) axis)
+	;not all as one; its turn, what its body in the world follows, the least
+	;that takes up to its way up. A buoy knocked, buoy-tip, rocks over by its
+	;wobble first, and only as that has nearly died turns back, if it is
+	;turned out of the ship's half
+	(defq fade (max +double_0 (- +double_1 (* dt +buoy_tip_fade))))
+	(each (lambda ((at &ignore) axis turn wobble)
+			(defq moved :nil spin (sqrt (nums-dot wobble wobble)))
+			(when (> spin +buoy_tip_least)
+				(defq tipped (sky-unit (quat-vec3-rot (quat-axis-angle (nums-scale wobble (/ +double_1 spin)) (* spin dt)) axis)))
+				(each! (lambda (v) (elem-set axis (!) v)) (list tipped))
+				(nums-scale wobble (if (> (* spin fade) +buoy_tip_least) fade +double_0) wobble)
+				(setq moved :t))
 			(defq to (sky-unit (nums-sub eye at))
 				t (max +double_0 (min +double_1 (/ (- +face_from (nums-dot axis to)) (const (- +face_from +face_least))))))
-			(when (> t +double_0)
+			(when (and (< spin +buoy_tip_calm) (> t +double_0))
 				(defq turned (sky-unit (nums-add axis (nums-scale to
 					(min +double_1 (* dt +face_rate t t (- +double_3 (* +double_2 t))))))))
-				(each! (lambda (v) (elem-set axis (!) v)) (list turned))))
-		lamps buoy_axes))
+				(each! (lambda (v) (elem-set axis (!) v)) (list turned))
+				(setq moved :t))
+			(if moved (each! (lambda (v) (elem-set turn (!) v))
+				(list (quat-between (const (doubles +double_0 +double_1 +double_0)) axis)))))
+		lamps buoy_axes buoy_turns buoy_wobbles))
 
 (defun missile-draws (view sides)
 	; (missile-draws view sides) -> draws
@@ -1013,7 +1090,7 @@
 	(defq owners (get :owners world) touching (. world :near eye +ship_reach))
 	(ship-clunk touching)
 	(each (lambda ((id depth way &ignore))
-			(. mover :hit ship (elem-get owners id) way depth +ship_reach (second (. world :bound id)))
+			(. mover :hit ship (elem-get owners id) way depth +ship_reach (collide-reach (. world :bound id)))
 			(and (eql mode :auto) (> (nums-dot forward way) +bump_head_on)
 				(setq bumped (pii-time) bump_way way visit :nil visit_since 0 thread :nil)))
 		touching)
@@ -1191,7 +1268,9 @@
 		;and the visitor's parts, Flight's, by their forms
 		(map (lambda (part) (cat (setf-> (str-alloc +rock_size) (+rock_num (+ +visitor_ask part))) (first (elem-get craft_parts part))))
 			visitor_parts)))
-	(setq buoys (make-buoys) buoy_axes (map (lambda (&ignore) (doubles +double_0 +double_1 +double_0)) buoys))
+	(setq buoys (make-buoys) buoy_axes (map (lambda (&ignore) (doubles +double_0 +double_1 +double_0)) buoys)
+		buoy_wobbles (map (lambda (&ignore) (doubles +double_0 +double_0 +double_0)) buoys)
+		buoy_turns (map (lambda (&ignore) (doubles +double_1 +double_0 +double_0 +double_0)) buoys))
 	(config-load)
 	(setq detail (min 4 (. *config* :find :detail)) draw_share (elem-get +view_of detail) mode (. *config* :find :mode)
 		;the Pillars ahead, level, at first
@@ -1234,20 +1313,21 @@
 				;a kind of rock made, its mesh given to the render and its rocks
 				;drawn from the next frame; when all have come the farm goes
 				(when (and jobs (defq out (. jobs :answered msg)))
-					(defq kind (getf msg +rock_reply_num))
+					(defq kind (getf msg +rock_reply_num) verts (push (doubles) (slice msg +rock_reply_data -1)))
 					(if (>= kind +visitor_ask)
-						(. render :mesh (+ +mesh_visitor (- kind +visitor_ask)) (push (doubles) (slice msg +rock_reply_data -1))
-							(first visitor_files))
-						(. render :mesh (+ +mesh_rock kind) (push (doubles) (slice msg +rock_reply_data -1))
+						(. render :mesh (+ +mesh_visitor (- kind +visitor_ask)) verts (first visitor_files))
+						(. render :mesh (+ +mesh_rock kind) (if (< kind +rock_kinds) (rock-mesh-shaped kind verts) verts)
 							(first rock_files)))
 					(cond
-						((>= kind +visitor_ask) (elem-set visitor_had (find (- kind +visitor_ask) visitor_parts) :t))
-						((= kind +rock_kinds) (setq buoy_had :t))
+						;a part of the visitor's, and its shape baked of it
+						((>= kind +visitor_ask)
+							(elem-set visitor_had (defq part (find (- kind +visitor_ask) visitor_parts)) :t)
+							(elem-set visitor_shapes part (bound-bake verts 7)))
+						;the buoy's, its shape baked of it, each buoy then in the world
+						((= kind +rock_kinds) (setq buoy_had :t)
+							(buoys-shaped world (bound-bake verts 7) +buoy_size (* +buoy_size +buoy_body)))
 						((> kind +rock_kinds) (setq missile_had :t))
-						(:t (elem-set kinds_had kind :t)
-							;its bound, as far as it reaches from its middle as it turns
-							(bind '(middle radius) (vector-bounds-sphere (push (doubles) (slice msg +rock_reply_data -1)) 7))
-							(elem-set kind_reach kind (+ radius (vector-length middle)))))
+						(:t (elem-set kinds_had kind :t)))
 					(when (= out 0) (. jobs :close) (setq jobs :nil))))
 			;a tip of a button the pointer has stopped over
 			((= idx +select_tip) (. *window* :tip msg))

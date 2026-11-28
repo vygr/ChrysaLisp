@@ -25,7 +25,7 @@
 	;round one it counts
 	;rocks, how soon its light follows its hazard, and its colours, safe,
 	;crowded and dangerous, and safe in open space
-	buoys (list)
+	buoys (list) buoy_turns (list)
 	;how they all move, lib/physics: each rock a body, its number its own,
 	;each buoy one after them, and what the mover was made of
 	mover :nil mover_of :nil
@@ -38,6 +38,9 @@
 	;cluster in sight with none, how far past where buoys are drawn it
 	;starts, and how fast it comes, a second
 	+buoy_calm +double_1/20 +calm_looks 50
+	;the least rocks a cluster must have for a buoy to go to it: one of
+	;fewer, a big rock left alone, would read calm the moment it came
+	+interest_least 3
 	+bring_beyond (n2d 10) +bring_speed (n2d 45)
 	;a buoy goes nuclear in a heap too crowded to draw: how many rocks round
 	;it, within +buoy_round, are too many, for how many looks running, and
@@ -46,8 +49,9 @@
 	+buoy_green (doubles (n2d 0.2) (n2d 1.0) (n2d 0.35)) +buoy_yellow (doubles (n2d 1.0) (n2d 0.82) (n2d 0.15))
 	+buoy_red (doubles (n2d 1.0) (n2d 0.15) (n2d 0.1)) +buoy_blue (doubles (n2d 0.25) (n2d 0.6) (n2d 1.0))
 	;how far out each kind of rock reaches from its middle, as it turns, of
-	;its size, its bound, near 1 till its mesh has come
-	kind_reach (fill (doubles) +rock_kinds (n2d 0.9))
+	;its size, near 1 till its mesh has come; and its shape, its bound baked
+	;of its mesh, lib/physics/bake.inc, a box or a ball, :nil till it has come
+	kind_reach (fill (doubles) +rock_kinds (n2d 0.9)) kind_shapes (map! (lambda () :nil) '() 0 +rock_kinds)
 	;how fast at most they drift at first, a second; how many clusters of
 	;them; in how many parts, a part a frame, they are moved by each other;
 	;cells each way of the box of their world, lib/physics, for its regions
@@ -57,6 +61,14 @@
 	;a hit keeps, little, rock on rock is a crunch, and how much of the
 	;sideways part of it is ground down
 	+drift_most +double_3 +clusters 45 +meet_parts 12 +fine_side 16 +pull (n2d 0.025)
+	;what a rock's body and a buoy's meet in the world, their masks: a rock
+	;the rocks, their pulls, 1, and the buoys, 2; a buoy only the rocks
+	+rock_mask 3 +buoy_mask 2
+	;how big a rock a buoy pulls as, its gravity, whatever its size
+	+buoy_pull (n2d 35)
+	;how fast a buoy on station comes to its big rock's velocity again, a
+	;share a second, so a knock carries it off a while
+	+buoy_settle (n2d 0.8)
 	+pull_least (n2d 25) +pull_every 3 +pull_reach (n2d 250) +pull_soft (n2d 400) +bounce (n2d 0.15) +grind (n2d 0.4)
 	;a blast: how far it reaches, how hard it throws, a rock of size 1 at
 	;its middle thrown so fast, one of size b a b'th of it, the fastest a
@@ -249,9 +261,10 @@
 (defun buoy-follow (i)
 	; (buoy-follow i)
 	;buoy i's body kept by its cluster's big rock, the big rock's velocity
-	;its own, if it is on station and not coming to it; else its own
+	;its own, if it is on station and not coming to it, come to over a
+	;while, so a knock carries it off before it settles; else its own
 	(bind '(& & & & station & & & coming &ignore) (elem-get buoys i))
-	(. mover :set (+ (length rocks) i) :rate +shove_rate
+	(. mover :set (+ (length rocks) i) :rate +shove_rate :follow_rate +buoy_settle
 		:follows (if (and station (= coming 0) (nempty? (defq members (elem-get clusters station))))
 			(first members) -1)))
 
@@ -261,14 +274,15 @@
 	;new: each rock a body sharing its place, drift, tumble and shove, as
 	;heavy as its size cubed, its spin held by its size, bouncing,
 	;grinding and gripping as rocks do; each buoy one after them, kept by
-	;its cluster's big rock
+	;its cluster's big rock, as heavy as the least big rock, so what meets
+	;it is bounced off it, not it off its station
 	(unless (and mover (eql (first mover_of) rocks) (eql (second mover_of) buoys))
 		(setq mover (Mover (doubles +field +field +field)) mover_of (list rocks buoys))
 		(each (lambda ((at drift bulk & spin & shove))
 				(rock-body (. mover :add at drift spin shove) bulk))
 			rocks)
 		(each (lambda ((at drift &ignore) buoy)
-				(. mover :add at drift :nil (elem-get buoy 9))
+				(. mover :set (. mover :add at drift :nil (elem-get buoy 9)) :mass (* +big_least +big_least +big_least))
 				(buoy-follow (!)))
 			buoys buoys))
 	mover)
@@ -362,11 +376,13 @@
 		(push hits (list (+ (elem-get at 0) (* (first way) ri)) (+ (elem-get at 1) (* (second way) ri))
 			(+ (elem-get at 2) (* (third way) ri)) (neg closing)))))
 
-(defun rocks-pull (i j d d2 pull_dt)
-	; (rocks-pull i j d d2 pull_dt)
+(defun rocks-pull (i j d d2 pull_dt &optional bulk)
+	; (rocks-pull i j d d2 pull_dt [bulk])
 	;two rocks, j d from i, d2 that squared, pulled each toward the other
-	;as much as the other is big, pull_dt the pull's strength by how long
-	(defq bulk (third (elem-get rocks i)) bulk_j (third (elem-get rocks j))
+	;as much as the other is big, pull_dt the pull's strength by how long;
+	;i a buoy, it pulls as a rock so big
+	(unless bulk (setq bulk (third (elem-get rocks i))))
+	(defq bulk_j (third (elem-get rocks j))
 		by (/ pull_dt (* (+ d2 +pull_soft) (sqrt (+ d2 (const (/ +double_1 (n2d 1000000))))))))
 	(. (field-mover) :push i d (* by bulk_j bulk_j bulk_j))
 	(. mover :push j d (neg (* by bulk bulk bulk))))
@@ -564,11 +580,10 @@
 
 (defun buoy-look (i)
 	;a buoy's hazard, 0 to 1, of the rocks round it, how many within
-	;+buoy_round and how near the nearest, green to red; and if it is in a
-	;rock, the way out of it, its shove, eased in by buoys-move
-	(bind '(at & & & & & & & & shove) (elem-get buoys i))
+	;+buoy_round and how near the nearest, green to red. A rock it is in
+	;the world shoves it out of, buoys-shaped and rocks-collide
+	(bind '(at &ignore) (elem-get buoys i))
 	(defq count 0 nearest +buoy_round)
-	(each! (lambda () (elem-set shove (!) +double_0)) '() 0 3)
 	(each (lambda ((rock_at & bulk kind &ignore))
 			(defq rx (near-way (- (first rock_at) (first at))) ry (near-way (- (second rock_at) (second at)))
 				rz (near-way (- (third rock_at) (third at))))
@@ -576,9 +591,7 @@
 				(defq d (sqrt (+ (* rx rx) (* ry ry) (* rz rz) +double_1)) reach (* bulk (elem-get kind_reach kind)))
 				(when (< d +buoy_round)
 					(++ count)
-					(setq nearest (min nearest (- d reach)))
-					(if (< d (+ reach +buoy_near))
-						(rock-push shove (/ rx d) (/ ry d) (/ rz d) (- d (+ reach +buoy_near)))))))
+					(setq nearest (min nearest (- d reach))))))
 		rocks)
 	;crowded, from one rock round it, at most yellow orange; red for a rock
 	;within +buoy_close, the redder the closer; and how many looks running
@@ -616,7 +629,8 @@
 
 (defun buoys-bring (eye far)
 	; (buoys-bring eye far)
-	;the nearest cluster in sight with no buoy given one, from out of sight,
+	;the nearest cluster in sight with no buoy given one, if it has rocks
+	;enough to hold a buoy's interest, +interest_least, from out of sight,
 	;further from the eye than far: one at a swarm gone calm, else one in
 	;open space; put out past where buoys are drawn, beyond the cluster from
 	;the eye, and flown in to its station, as fast as +bring_speed, so it is
@@ -624,7 +638,7 @@
 	(unless (some (# (/= (elem-get %0 8) 0)) buoys)
 		(defq taken (map (# (elem-get %0 4)) buoys) best :nil best_far +rock_far)
 		(each (lambda (members)
-				(when (nempty? members)
+				(when (>= (length members) +interest_least)
 					(defq to (way-from-eye (first (elem-get rocks (first members))) eye) by (sqrt (nums-dot to to)))
 					(and (not (find (!) taken)) (< by best_far) (setq best (!) best_far by))))
 			clusters)
@@ -653,7 +667,8 @@
 (defun buoys-restation (eye far)
 	;a buoy at a swarm that has read calm for +calm_looks looks running,
 	;its swarm gone, put on station at the cluster of the most rocks with no
-	;buoy, as the auto pilot chooses its runs,
+	;buoy, as the auto pilot chooses its runs, and no fewer than
+	;+interest_least, else it stays,
 	;both out of sight, further from the eye than far, so it is never seen
 	;to go or come; one at a time. Those in open space stay, the safe way
 	(defq calm (some (lambda (buoy)
@@ -662,7 +677,7 @@
 	(when calm
 		(defq taken (map (# (elem-get %0 4)) buoys) best :nil most -1)
 		(each (lambda (members)
-				(and (not (find (!) taken)) (nempty? members)
+				(and (not (find (!) taken)) (>= (length members) +interest_least)
 					(out-of-sight? (first (elem-get rocks (first members))) eye far)
 					(> (length members) most)
 					(setq best (!) most (length members))))
@@ -683,6 +698,54 @@
 ; as many as it has; the smallest shattered and sent out of sight
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(defun buoys-shaped (world shape size drop)
+	; (buoys-shaped world shape size drop)
+	;the buoy's mesh come, its shape baked of it: each buoy a body in the
+	;world of it, so big, its owner its body of the mover, after the rocks';
+	;hung from its lamp, drop below it along its way up and on to the middle
+	;of its shape, turned as it is, buoy_turns; met by the rocks, not their
+	;pulls, and by the ship. And its gravity, a pull as a big rock's, a
+	;sensor round it as far as a pull reaches, met as theirs are
+	(bind '(mid fit bound) shape)
+	(defq bound (cat (list (first bound)) (map! (# (* %0 size)) (list bound) 1 -1))
+		off (nums-sub (nums-scale mid size) (doubles +double_0 drop +double_0)) n (length rocks))
+	(each (lambda ((at &ignore) turn)
+			(. world :hold (. world :attach (+ n (!)) at :nil bound +buoy_mask) turn fit off)
+			(. world :every (. world :attach (+ n (!)) at :nil (list :sphere +pull_reach) 1 :t)
+				(* +meet_parts +pull_every)))
+		buoys buoy_turns))
+
+(defun rock-bound (kind bulk)
+	; (rock-bound kind bulk) -> bound
+	;a rock's bound in the world, its kind's shape so big, or till its mesh
+	;has come a ball as far as it reaches
+	(defq bound (if (defq shape (elem-get kind_shapes kind)) (third shape) (list :sphere (elem-get kind_reach kind))))
+	(cat (list (first bound)) (map! (# (* %0 bulk)) (list bound) 1 -1)))
+
+(defun rock-hold (world id rock)
+	; (rock-hold world id rock)
+	;a rock's body, of a box, turned as the rock tumbles, the world
+	;following its spin from then on, its shape's fit after it
+	(bind '(& & & kind spin &ignore) rock)
+	(and (defq shape (elem-get kind_shapes kind)) (eql (first (third shape)) :box)
+		(. world :hold id spin (second shape))))
+
+(defun rocks-shaped (world kind shape reach)
+	; (rocks-shaped world kind shape reach)
+	;a kind of rock's mesh come, its shape baked of it and how far it
+	;reaches: each rock of it its bound so, and held turned if a box
+	(elem-set kind_shapes kind shape)
+	(elem-set kind_reach kind reach)
+	(each (lambda (rock)
+			(when (= (elem-get rock 3) kind)
+				(defq i (!))
+				(each (lambda (id)
+						(unless (. world :sensor? id)
+							(. world :reshape id (rock-bound kind (elem-get rock 2)))
+							(rock-hold world id rock)))
+					(. world :bodies i))))
+		rocks))
+
 (defun rock-resize (world i bulk)
 	; (rock-resize world i bulk)
 	;rock i made so big, its ball in the world as big, its pull let go of
@@ -694,7 +757,7 @@
 	(each (lambda (id)
 			(if (. world :sensor? id)
 				(. world :mask id (if (< bulk +pull_least) 0 1))
-				(. world :reshape id (list :sphere (* bulk (elem-get kind_reach (elem-get rock 3)))))))
+				(. world :reshape id (rock-bound (elem-get rock 3) bulk))))
 		(cat (. world :bodies i))))
 
 (defun rock-cluster (i)
@@ -806,7 +869,7 @@
 	(. world :every_new +meet_parts)
 	(each (lambda ((at & bulk kind &ignore))
 			(defq i (!))
-			(. world :attach i at :nil (list :sphere (* bulk (elem-get kind_reach kind))))
+			(rock-hold world (. world :attach i at :nil (rock-bound kind bulk) +rock_mask) (elem-get rocks i))
 			(if (>= bulk +pull_least)
 				(. world :every (. world :attach i at :nil (list :sphere +pull_reach) 1 :t)
 					(* +meet_parts +pull_every))))
@@ -815,10 +878,17 @@
 
 (defun rocks-pulled (i j way far stands dt)
 	; (rocks-pulled i j way far stands dt)
-	;rock j in the pull of big rock i, far from it along way: pulled, once
-	;a pair of two big ones, and only as far as a pull reaches
-	(and (or (> j i) (< (third (elem-get rocks j)) +pull_least)) (< far +pull_reach)
-		(rocks-pull i j (nums-scale way far) (* far far) (* +pull dt (n2d stands)))))
+	;rock j in the pull of big rock i, or of a buoy, far from it along way:
+	;pulled, once a pair of two big ones, and only as far as a pull
+	;reaches; a buoy pulls as a rock +buoy_pull big, whatever its size
+	(defq n (length rocks))
+	(and (< j n) (< far +pull_reach) (or (>= i n) (> j i) (< (third (elem-get rocks j)) +pull_least))
+		(rocks-pull i j (nums-scale way far) (* far far) (* +pull dt (n2d stands)) (if (>= i n) +buoy_pull))))
+
+(defun rocks-apart (centres a b wrap)
+	; (rocks-apart centres a b wrap) -> double
+	;how far apart two bodies' centres are, round the field
+	(sqrt (nums-dot (defq d (collide-near-of (nums-sub (elem-get centres b) (elem-get centres a)) wrap)) d)))
 
 (defun rocks-collide (dt world)
 	; (rocks-collide dt world)
@@ -827,13 +897,19 @@
 	;seconds and each pair's for as many frames as its test stands for; a
 	;pull of two big ones the once
 	(defq now (pii-time))
-	(defq owners (get :owners world) bounds (get :bounds world) sensors (get :sensors world))
+	(defq owners (get :owners world) bounds (get :bounds world) sensors (get :sensors world)
+		centres (get :centres world) wrap (get :wrap world) n (length rocks))
 	(each (lambda ((a b depth way stands))
-			(defq ia (elem-get owners a) ib (elem-get owners b) ra (second (elem-get bounds a))
-				rb (second (elem-get bounds b)) far (- (+ ra rb) depth))
+			(defq ia (elem-get owners a) ib (elem-get owners b) ra (collide-reach (elem-get bounds a))
+				rb (collide-reach (elem-get bounds b)))
 			(cond
-				((elem-get sensors a) (rocks-pulled ia ib way far stands dt))
-				((elem-get sensors b) (rocks-pulled ib ia (nums-scale way +double_-1) far stands dt))
+				;a pull, as far as the two are apart, their centres
+				((elem-get sensors a)
+					(rocks-pulled ia ib way (rocks-apart centres a b wrap) stands dt))
+				((elem-get sensors b)
+					(rocks-pulled ib ia (nums-scale way +double_-1) (rocks-apart centres a b wrap) stands dt))
+				;a rock and a buoy, the buoy the lighter shoved off it
+				((or (>= ia n) (>= ib n)) (. (field-mover) :hit ia ib way depth ra rb))
 				;the pieces of a rock just broken parting, slowly, shoved apart but a
 				;little each time
 				(:t (rocks-touch ia ra ib rb way depth
@@ -843,11 +919,11 @@
 ;module, what the app and the tests use: its own numbers, prebound into
 ;its functions as they are made, go with it
 (export-symbols
-	'(rocks clusters buoys mover mover_of hits bumps kind_reach rock_hits rock_parting thread_offsets
+	'(rocks clusters buoys buoy_turns mover mover_of hits bumps kind_reach kind_shapes rock_hits rock_parting thread_offsets
 	+rock_kinds +rock_count +field +clusters +meet_parts +rock_far +fade_near +fade_far
-	+buoys +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +rim_most +spin_most
+	+buoys +buoy_mask +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +rim_most +spin_most
 	+blast_front +blast_reach +blast_strength +blast_kick_most
 	field-mover rnd rnd-way near-way way-from-eye out-of-sight? make-rocks make-buoys rock-at rock-spin rock-strike
-	rock-turned rocks-blast rocks-hit rocks-world rocks-collide rocks-move rocks-nuke clusters-refresh
+	rock-turned rocks-blast rocks-hit rocks-world rocks-shaped buoys-shaped rocks-collide rocks-move rocks-nuke clusters-refresh
 	cluster-again buoy-look buoys-move buoys-bring buoys-restation thread-start thread-step))
 (env-pop)

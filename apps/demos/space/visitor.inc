@@ -47,6 +47,9 @@
 	;the parts it is made of, of Flight's: the saucer, the ring, the lamp
 	;ball and the triangle; and the scout's and the triangle's numbers
 	visitor_parts (list +craft_saucer +craft_ring +craft_ball +craft_delta)
+	;each part's shape, its bound baked of its mesh as it comes, :nil till
+	;then, lib/physics/bake.inc
+	visitor_shapes (list :nil :nil :nil :nil)
 	+scout_spin (n2d 0.6) +scout_film +double_1/2 +scout_panels +double_4 +scout_ring_film (n2d 0.9)
 	+scout_ring_panels +double_6 +scout_ring_spin (n2d 1.5) +scout_ring_scale (n2d 1.25)
 	+scout_lamp_scale (n2d 0.09) +scout_lamp_drop (n2d -0.12) +scout_lamp_out (n2d 0.6)
@@ -65,6 +68,9 @@
 	;how far out it reaches, of its size, kept out of the rocks, how heavy
 	;it is, and how fast it is shoved off one
 	+visitor_reach (n2d 0.6) +visitor_mass (n2d 50) +visitor_shove (n2d 20)
+	;how far out its mass is, of its size, so how hard a hit off its middle
+	;sets it wobbling, and how fast a wobble dies away, a share a second
+	+visitor_gyre (n2d 0.4) +wobble_calm (n2d 1.5)
 	;how fast its up turns to what it wants, a second, and how far down its
 	;beam starts, of its size
 	+up_ease +double_2 +belly (n2d 0.15)
@@ -156,9 +162,11 @@
 		visit_way (sky-unit (nums-sub eye visit_at)) visit_phase :come visit_beam +double_0 visit_alarm 0 visit_goal :nil
 		visit_until (+ (pii-time) +come_long)
 		visit_up (cat up)
-		;its body of the field's mover, moved as it steers
-		visit_body (. (field-mover) :add (cat visit_at)))
-	(. mover :set visit_body :mass +visitor_mass :rate +visitor_shove))
+		;its body of the field's mover, moved as it steers, set wobbling by a
+		;hit off its middle
+		visit_body (. (field-mover) :add (cat visit_at) :nil
+			(doubles +double_0 +double_0 +double_0 +double_1 +double_0 +double_0 +double_0)))
+	(. mover :set visit_body :mass +visitor_mass :rate +visitor_shove :gyre (* (get :size visitor) +visitor_gyre)))
 
 (defun visit-goal (eye forward right up spread_x spread_y)
 	; (visit-goal eye forward right up spread_x spread_y) -> doubles
@@ -193,7 +201,7 @@
 	;small one, till rock i or a big one
 	(defq d (nums-sub (visit-rock-at eye i) visit_at) far (sqrt (nums-dot d d)) at (get :size visitor)
 		way (nums-scale d (/ +double_1 far)) owners (get :owners world) rock i)
-	(while (and (< at far) (defq hit (. world :cast (nums-add visit_at (nums-scale way at)) way (- far at) +beam_ray))
+	(while (and (< at far) (defq hit (. world :cast (nums-add visit_at (nums-scale way at)) way (- far at) +beam_ray 1))
 			(/= (setq rock (elem-get owners (first hit))) i)
 			(< (defq bulk (third (elem-get rocks rock))) +block_least))
 		;past the small one, its width on
@@ -232,6 +240,61 @@
 	;from, so it is seen to go and not just to shrink down the line of sight
 	(sky-unit (nums-add (sky-unit (nums-sub visit_at eye))
 		(nums-scale (if visit_across right up) (* visit_side +leave_aside)))))
+
+(defun visitor-matrix ()
+	; (visitor-matrix) -> mat4x4
+	;the visitor where it is, its y its up, visitor-step, its z the way it
+	;goes made square to that, its size
+	(defq y visit_up x (sky-cross y visit_way))
+	(if (< (nums-dot x x) +turn_least) (setq x (sky-cross y (doubles +double_1 +double_0 +double_0))))
+	(defq x (sky-unit x) z (sky-cross x y) s (get :size visitor))
+	(bind '(xx xy xz) (nums-scale x s))
+	(bind '(yx yy yz) (nums-scale y s))
+	(bind '(zx zy zz) (nums-scale z s))
+	(bind '(px py pz) visit_at)
+	(doubles xx yx zx px xy yy zy py xz yz zz pz +double_0 +double_0 +double_0 +double_1))
+
+(defun visitor-placed ()
+	; (visitor-placed) -> mat4x4
+	;the visitor where it is and as it wobbles, visitor-matrix turned by the
+	;spin of its body
+	(defq spin (elem-get (get :spins mover) visit_body))
+	(if spin (mat4x4-mul (visitor-matrix) (quat-mat4x4 (slice spin 3 7))) (visitor-matrix)))
+
+(defun visitor-calm (dt)
+	; (visitor-calm dt)
+	;its wobble dying away, its spin slowed and its turn eased back
+	(when (defq spin (elem-get (get :spins mover) visit_body))
+		(defq k (min +double_1 (* dt +wobble_calm))
+			q (quat-slerp (slice spin 3 7) (const (doubles +double_1 +double_0 +double_0 +double_0)) k))
+		(each! (lambda (v) (elem-set spin (!) (* v (- +double_1 k)))) (list (slice spin 0 3)))
+		(each! (lambda (v) (elem-set spin (+ 3 (!)) v)) (list q))))
+
+(defun visit-part (m shape)
+	; (visit-part m shape) -> (centre turn bound)
+	;a part where its matrix has it, its shape's bound there: its middle, its
+	;turn, its fit after its matrix's, and its bound as big as the matrix has
+	;it, the matrix square, its size the same each way
+	(bind '(mid fit bound) shape)
+	(defq x (doubles (elem-get m 0) (elem-get m 4) (elem-get m 8)) y (doubles (elem-get m 1) (elem-get m 5) (elem-get m 9))
+		z (doubles (elem-get m 2) (elem-get m 6) (elem-get m 10)) s (sqrt (nums-dot x x)) k (recip s))
+	(list (slice (mat4x4-vec4-mul m (cat mid (doubles +double_1))) 0 3)
+		(collide-after (quat-axes-turn (nums-scale x k) (nums-scale y k) (nums-scale z k)) fit)
+		(cat (list (first bound)) (map! (# (* %0 s)) (list bound) 1 -1))))
+
+(defun visit-parts ()
+	; (visit-parts) -> ((centre turn bound) ...)
+	;each part whose shape has come, where it is now, by the matrices of it
+	;and of the parts it is in, as it is drawn
+	(defq out (list) mats (list (visitor-placed)))
+	(. visitor :walk_nodes
+		(lambda (node &)
+			(push mats (defq m (mat4x4-mul (last mats) (. node :get_matrix))))
+			(and (def? :part node) (defq shape (elem-get visitor_shapes (find (get :part node) visitor_parts)))
+				(push out (visit-part m shape)))
+			:nil)
+		(lambda (&ignore) (pop mats)))
+	out)
 
 (defun visitor-step (dt eye forward right up world spread_x spread_y)
 	; (visitor-step dt eye forward right up world spread_x spread_y)
@@ -278,10 +341,22 @@
 			;off the rocks it meets, a hit of the mover each, the lighter by far,
 			;so it slides round them
 			(if (> dt +double_0) (nums-scale (nums-sub visit_at from) (recip dt) (. mover :velocity visit_body)))
-			(defq owners (get :owners world) reach (* (get :size visitor) +visitor_reach))
-			(each (lambda ((id depth way &ignore))
-					(. mover :hit visit_body (elem-get owners id) way depth reach (second (. world :bound id))))
-				(. world :near visit_at reach))
+			;each of its parts off what it meets, by its own bound, of the one
+			;body, a hit off its middle setting it wobbling; a ball round it till
+			;its parts' meshes have come
+			(defq owners (get :owners world) reach (* (get :size visitor) +visitor_reach) parts (visit-parts))
+			(if (nempty? parts)
+				(each (lambda ((centre turn bound))
+						(defq arm (nums-sub centre visit_at) part_reach (collide-reach bound))
+						(each (lambda ((id depth way &ignore))
+								(. mover :hit visit_body (elem-get owners id) way depth part_reach
+									(collide-reach (. world :bound id)) :nil arm))
+							(. world :within bound centre :nil :nil turn)))
+					parts)
+				(each (lambda ((id depth way &ignore))
+						(. mover :hit visit_body (elem-get owners id) way depth reach (collide-reach (. world :bound id))))
+					(. world :near visit_at reach)))
+			(visitor-calm dt)
 			;its up eased toward what it wants: away from the rock it looks at, its
 			;underside to it, else the ship's tipped toward the eye, its top seen
 			(defq want_up (if (and visit_rock (eql visit_phase :probe))
@@ -329,19 +404,6 @@
 			(setq visit_phase :startled visit_until (+ now +startle_long)))
 		:t))
 
-(defun visitor-matrix ()
-	; (visitor-matrix) -> mat4x4
-	;the visitor where it is, its y its up, visitor-step, its z the way it
-	;goes made square to that, its size
-	(defq y visit_up x (sky-cross y visit_way))
-	(if (< (nums-dot x x) +turn_least) (setq x (sky-cross y (doubles +double_1 +double_0 +double_0))))
-	(defq x (sky-unit x) z (sky-cross x y) s (get :size visitor))
-	(bind '(xx xy xz) (nums-scale x s))
-	(bind '(yx yy yz) (nums-scale y s))
-	(bind '(zx zy zz) (nums-scale z s))
-	(bind '(px py pz) visit_at)
-	(doubles xx yx zx px xy yy zy py xz yz zz pz +double_0 +double_0 +double_0 +double_1))
-
 (defun visitor-draws (mesh_base had files pictures view eye up vvals pvals seconds)
 	; (visitor-draws mesh_base had files pictures view eye up vvals pvals seconds) -> draws
 	;a draw for each part of the visitor whose mesh has come, by the matrix
@@ -349,7 +411,7 @@
 	;lights, while it is hit
 	(defq out (list))
 	(when visitor
-		(defq mats (list (visitor-matrix)) red (> visit_alarm (pii-time)))
+		(defq mats (list (visitor-placed)) red (> visit_alarm (pii-time)))
 		(. visitor :walk_nodes
 			(lambda (node &)
 				(if (def? :spin node) (. node :set_rotation +double_0 (* seconds (get :spin node)) +double_0))
@@ -398,5 +460,5 @@
 ;module
 (export-symbols
 	'(visitor visit_phase visit_next visit_at visit_way visit_until visit_rock visit_beam visit_alarm visit_side visit_goal visit_up visit_across visit_bulk visit_body
-	visitor_parts tube-verts visitor-step visitor-hit? visitor-draws visitor-beam))
+	visitor_parts visitor_shapes tube-verts visit-parts visitor-step visitor-hit? visitor-draws visitor-beam))
 (env-pop)

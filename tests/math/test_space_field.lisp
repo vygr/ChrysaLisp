@@ -83,9 +83,26 @@
 (buoy-look 1)
 (assert-true "a buoy by a rock reads danger" (> (third (first buoys)) (n2d 0.8)))
 (assert-true "not jumped out of it" (= (third (first (first buoys))) (n2d 108)))
-(times 30 (rocks-move (n2d 0.0166)))
-(assert-true "but eased out of it over the frames, by the field's mover" (> (third (first (first buoys))) (n2d 112)))
+(setq buoy_turns (list (doubles +double_1 +double_0 +double_0 +double_0) (doubles +double_1 +double_0 +double_0 +double_0)))
+(defq sf_bw (rocks-world))
+(buoys-shaped sf_bw (list (doubles +double_0 +double_0 +double_0) :nil (list :box +double_1/2 +double_1 +double_1/2)) +double_1 +double_0)
+(assert-true "a buoy a body in the world, a box, after the rocks" (eql (first (. sf_bw :bound (first (. sf_bw :bodies 1)))) :box))
+(times 30 (rocks-move (n2d 0.0166)) (. sf_bw :refile) (rocks-collide (n2d 0.0166) sf_bw))
+(defq sf_buoy_off (- (third (first (first buoys))) (n2d 108)) sf_rock_off (- (n2d 100) (third (first (first rocks)))))
+(assert-true "but they part over the frames, by the world and the field's mover" (> (+ sf_buoy_off sf_rock_off) (n2d 1.4)))
+(assert-true "the rock the more, the buoy as heavy as a big rock" (> sf_rock_off (* (n2d 10) (abs sf_buoy_off))))
 (assert-true "one in open space reads none" (= (third (second buoys)) +double_0))
+
+;a buoy's gravity: a small rock off in its reach, too small to pull, drawn
+;in toward it
+(setq rocks (list (sf-rock 100 100 200 0 0 0 10)))
+(setq buoys (list (list (doubles (n2d 100) (n2d 100) (n2d 108)) (doubles +double_0 +double_0 +double_0)
+		+double_0 (cat +buoy_green) :nil 0 0 0 0 (doubles +double_0 +double_0 +double_0)))
+	buoy_turns (list (doubles +double_1 +double_0 +double_0 +double_0)))
+(defq sf_gw (rocks-world))
+(buoys-shaped sf_gw (list (doubles +double_0 +double_0 +double_0) :nil (list :box +double_1/2 +double_1 +double_1/2)) +double_1 +double_0)
+(times 80 (rocks-move (n2d 0.0166)) (. sf_gw :refile) (rocks-collide (n2d 0.0166) sf_gw))
+(assert-true "a rock in a buoy's reach drawn toward it" (< (third (. (field-mover) :velocity 0)) +double_0))
 
 ;a blast: its front throws the rocks it goes over out from it, a small
 ;one faster than a big one, and leaves one out of its reach as it was
@@ -154,12 +171,18 @@
 (defun sf-near (a b) (every (# (< (abs (- %0 %1)) +near_enough)) a b))
 (assert-true "calm at a swarm, green" (sf-near (elem-get (first buoys) 3) +buoy_green))
 (assert-true "calm in open space, ice blue" (sf-near (elem-get (second buoys) 3) +buoy_blue))
-;a cluster in sight with no buoy brought one, from a swarm gone calm out of
-;sight: put out past where buoys are drawn, and on its way in to it
+;a cluster in sight with no buoy, a big rock left alone: too few rocks
+;to hold a buoy's interest, none brought to it
 (setq rocks (list (sf-rock 500 500 200 0 0 0 30)) clusters (list (list 0))
 	buoys (list (list (doubles (n2d 100) (n2d 100) (n2d 900)) (doubles +double_0 +double_0 +double_0)
 		+double_0 (cat +buoy_green) 7 +calm_looks 0 0 0 (doubles +double_0 +double_0 +double_0))))
 (defq sf_eye (doubles (n2d 500) (n2d 500) (n2d 500)))
+(buoys-bring sf_eye (n2d 540))
+(assert-eq "a big rock alone brought no buoy" 7 (elem-get (first buoys) 4))
+;one with rocks enough brought one, from a swarm gone calm out of sight:
+;put out past where buoys are drawn, and on its way in to it
+(setq rocks (list (sf-rock 500 500 200 0 0 0 30) (sf-rock 540 500 200 0 0 0 5) (sf-rock 460 500 200 0 0 0 5))
+	clusters (list (list 0 1 2)))
 (buoys-bring sf_eye (n2d 540))
 (bind '((sf_at sf_drift & & sf_station & & & sf_coming &ignore)) buoys)
 (assert-eq "it is the cluster's" 0 sf_station)
@@ -235,3 +258,18 @@
 (assert-true "and the clusters are read past it"
 	(progn (times 20 (clusters-refresh sf_eye +double_0)) (buoys-bring sf_eye +double_0)
 		(buoys-restation sf_eye +double_0) :t))
+
+;a kind of rock's mesh come, its shape a box: each rock of it a box in the
+;world, held turned as it tumbles, and the field goes on with them
+(setq rocks (make-rocks))
+(defq sf_world (rocks-world) sf_fit (quat-axis-angle (doubles +double_0 +double_1 +double_0) (n2d 0.3))
+	sf_kind (elem-get (first rocks) 3)
+	sf_shape (list (doubles +double_0 +double_0 +double_0) sf_fit (list :box +double_1 (n2d 0.6) (n2d 0.8))))
+(rocks-shaped sf_world sf_kind sf_shape +double_1)
+(defq sf_bodies (filter (# (not (. sf_world :sensor? %0))) (. sf_world :bodies 0)))
+(assert-true "a rock of the kind a box, its size" (eql (str (. sf_world :bound (first sf_bodies)))
+	(str (list :box (* +double_1 (third (first rocks))) (* (n2d 0.6) (third (first rocks))) (* (n2d 0.8) (third (first rocks)))))))
+(assert-eq "each of the kind held" (length (filter (# (= (elem-get %0 3) sf_kind)) rocks)) (length (get :held sf_world)))
+(times 30 (rocks-move +frame_dt) (. sf_world :refile) (rocks-collide +frame_dt sf_world))
+(assert-true "the field goes on, the boxes turned as their rocks tumble"
+	(eql (str (. sf_world :turned (first sf_bodies))) (str (quat-mul (slice (elem-get (first rocks) 4) 3 7) sf_fit))))
