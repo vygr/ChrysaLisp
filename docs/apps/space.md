@@ -24,8 +24,15 @@ behind it.
   nebula a quarter as bright and of its colour, and by the far nebula, and
   fading into the dark far off.
 
-* The field: the rocks in clusters, a big one with smaller ones orbiting it,
-  all drifting and tumbling, pulled to one another by their weight. Where
+* The field: the rocks in clusters, each begun a big one with smaller ones
+  orbiting it, all drifting and tumbling, pulled to one another by their
+  weight. A cluster is its rocks, none of them special: its middle is the
+  middle of their mass, going as their mass goes, and any rock of it breaks
+  as any other. Two clusters whose middles come together, the heaps run
+  into one another, are made one, never by how far a heap reaches, and
+  one left empty, merged or nuked away, is by chance sent out again out of
+  sight, rocks borrowed from out of sight round a new middle, one of them
+  made big, so the field never runs down when left alone. Where
   two meet they crunch, not bounce: little comes back, the smaller is thrown
   the more, their faces grip as they grind past and spin each other, and
   grains of rock spray from the place they hit. A crunch is heard by how far off it is and from the side it is.
@@ -58,17 +65,38 @@ behind it.
   round it as it is drawn, the nebula, the Pillars and the stars, and the
   sun. A buoy turns, slowly, when it must, to keep its lamp in the half
   of space round it the ship is in, so it is seen, each pointing its own
-  way; one knocked out of it turns back as its rocking dies. A cluster in
-  sight with no buoy has one flown in to it from out of sight, if it has
-  rocks enough to hold a buoy's interest, three at least: a big rock left
-  alone gets none.
+  way; one knocked out of it turns back as its rocking dies. A buoy keeps
+  station by the middle of its cluster's mass. A cluster in sight with no
+  buoy has one flown in to it from out of sight, if it has rocks enough to
+  hold a buoy's interest, three at least; a buoy whose cluster falls below
+  that loses interest and flies off to another, seen to go. Buoys never
+  seek out a cluster with one, but two clusters made one keep the buoys of
+  both, up to three, so they fall in together and go off together; more
+  would only knock the rocks about between them.
 
-* The field keeps itself in hand: a buoy in a heap too crowded, 18 rocks
-  or more round it look after look, and in view, arms, sounds a klaxon,
-  flashes white fast for three seconds, and goes nuclear with a boom. Each small rock near it is shattered, grains
-  thrown out, and sent off out of sight to drift back in alone, no more of
-  its cluster; and its blast, far bigger than a missile's, throws the big
-  ones out from it. So a heap that would slow the frames is broken up.
+* The field keeps itself in hand: a buoy whose cluster is too hazardous look
+  after look, its mass, as big as one rock of all of it, by the root of its
+  count of rocks, 490 or more, and it or its cluster's middle in view, arms,
+  sounds a klaxon, flashes white fast for three seconds as it dives into its
+  cluster's middle, and goes nuclear there with a boom, if its cluster is
+  hazardous still and in view as its fuse ends, else it stands down; a buoy of
+  no cluster never goes. A heap shot to pieces keeps its mass and is the more
+  hazardous for its count, so missiles bring a nuke on, and one nuked, its mass
+  shattered away, the less. A cluster is kept the heap round its middle: a rock
+  flung or drifted far from it leaves it, and a loose rock come near joins it.
+  Each cluster keeps an account of itself, its middle, its going, its reach, its
+  mass and its hazard, and its buoy, the auto pilot and the field read it, never
+  working it out for themselves. A nuke strikes as a missile does, with more
+  force: a missile hits the one rock it meets once, a nuke each rock near it,
+  the more times the nearer, twelve at its middle. A rock breaks into pieces of
+  the next size down when it has taken a hit for each 12 of its size, the hits
+  it had over carried into its pieces, so near a nuke a rock is broken down and
+  down; one whose pieces would be too small is shattered, grains thrown out, and
+  sent off out of sight. Its blast, far bigger than a missile's, throws the
+  pieces out of the heap, and the hits it left on the rocks it did not break
+  stay with them. So a heap that would slow the frames is worn down and pushed
+  apart, and a buoy going off again at what is left wears it down further, till
+  there is nothing left to set one off.
 
 * The ship: a short sharp ping of white light every second or so, that
   lights the rocks close to.
@@ -85,8 +113,9 @@ behind it.
   pieces half in each other as they start and parting slowly, a spray of
   grains between them; the smallest shatter at the first hit. The pieces
   are rocks borrowed from out of sight, and the rock broken is sent off out
-  of sight as a small one, so the field keeps its count and its sizes, and
-  its frames. The blast flashes, lights the rocks round it before any
+  of sight and made again a size of the range it began in, a cluster's big
+  rock big, so the field keeps its count, its sizes and its mass, and its
+  frames. The blast flashes, lights the rocks round it before any
   buoy's light, throws out grains and is heard.
 
 * The ship goes by thrust: thrust pushes it on, and drag slows it to a stop

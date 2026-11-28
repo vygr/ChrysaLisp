@@ -213,15 +213,15 @@
 	;the rock it looks at: the one that looks biggest to the ship, its size
 	;over how far off it is, the more the nearer the middle of the view it
 	;is, the ship's line of sight, of those in the frame, ahead and well
-	;inside its sides, that its beam reaches, not so near it its beam would
-	;hardly show, and with no rock between; where each is seen, nearest the
-	;eye
+	;inside its sides, drawn, nearer the eye than the rocks are drawn now,
+	;that its beam reaches, not so near it its beam would hardly show, and
+	;with no rock between; where each is seen, nearest the eye
 	(defq ins (list))
 	(bind '(ex ey ez) eye)
 	(each (lambda (((x y z) & bulk kind &ignore))
 			(defq seen (doubles (near-way (- x ex)) (near-way (- y ey)) (near-way (- z ez)))
 				ahead (nums-dot seen forward) by (sqrt (nums-dot seen seen)))
-			(and (> ahead +double_0)
+			(and (> ahead +double_0) (< by rock_far)
 				(< (abs (nums-dot seen right)) (* ahead +probe_wide))
 				(< (abs (nums-dot seen up)) (* ahead +probe_high))
 				(< (+ (* bulk (elem-get kind_reach kind)) +beam_least)
@@ -380,12 +380,14 @@
 				(:startled (when (> now visit_until)
 					(setq visit_phase :leave visit_way (visit-away eye right up))))
 				;a big rock come between, it looks at that one instead; done, or its
-				;rock broken or gone, its size not as it was or it far off, its beam
-				;off at once, and it leaves
+				;rock broken or gone, its size not as it was, it far off, or no
+				;longer drawn, past where rocks are drawn now, its beam off at
+				;once, and it leaves
 				(:probe (when (defq rock (visit-blocker visit_rock eye world))
 						(setq visit_rock rock visit_bulk (third (elem-get rocks rock))))
 					(when (or (> now visit_until) (/= (third (elem-get rocks visit_rock)) visit_bulk)
-						(> (sqrt (nums-dot (defq d (nums-sub (visit-rock-at eye) visit_at)) d)) +probe_reach))
+						(> (sqrt (nums-dot (defq d (nums-sub (visit-rock-at eye) visit_at)) d)) +probe_reach)
+						(> (sqrt (nums-dot (defq d (nums-sub (visit-rock-at eye) eye)) d)) rock_far))
 					(setq visit_phase :leave visit_beam +double_0 visit_way (visit-away eye right up))))
 				(:leave (when (> (sqrt (nums-dot (defq d (nums-sub visit_at eye)) d)) +visit_gone)
 					(. mover :remove visit_body)

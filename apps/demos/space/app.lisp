@@ -159,7 +159,7 @@
 	;at its brightest and its glow's size at its most; how many of the rocks
 	;it shatters in view throw out debris, and how big its pieces are at
 	;least, and for how far off
-	klaxon :nil boom :nil +nuke_fuse 3000000 +armed_beat 125000 +armed_flash (doubles (n2d 1.6) (n2d 1.6) (n2d 1.6))
+	klaxon :nil boom :nil +nuke_fuse 3000000 +dive_drag (n2d 6) +dive_least (n2d 0.25) +armed_beat 125000 +armed_flash (doubles (n2d 1.6) (n2d 1.6) (n2d 1.6))
 	+nuke_reach (n2d 360) +nuke_strength (n2d 1200) +nuke_life 2500000
 	+nuke_light (doubles (n2d 7) (n2d 5.5) (n2d 4)) +nuke_glow (n2d 500) +nuke_sprays 14
 	+debris_least +double_1/2 +debris_far (n2d 0.005) blast_lamps (list) blast_glows (list) pressed 0
@@ -341,52 +341,53 @@
 	;the way the auto pilot wants to go: a run through the cluster of the
 	;most rocks near enough and not visited lately, wherever it is, of two as
 	;many the one more ahead and nearer; toward a place just beside
-	;its big rock, so the ship goes through the swarm, till it is well past
-	;it, then the next. With none, a slow wander, a while before it looks
-	;again, so a choice is made the once, not each frame
+	;the middle of its mass, so the ship goes through the swarm, till it is
+	;well past it, then the next. With none, a slow wander, a while before
+	;it looks again, so a choice is made the once, not each frame. A
+	;cluster by its number, its middle where its mass is now
 	(defq now (pii-time))
 	(bind '(ex ey ez) eye)
+	(and visit (empty? (elem-get clusters visit)) (setq visit :nil))
 	(when (or (> (- now visit_since) (if visit +visit_long +visit_retry))
-			(and visit (< (rock-ahead (elem-get rocks visit)) (neg +run_past))))
+			(and visit (cluster-of visit) (< (place-ahead (first (cluster-of visit))) (neg +run_past))))
 		(setq visit :nil visit_since now)
 		(defq best +double_0)
 		(each (lambda (members)
-				(when (nempty? members)
-					(defq i (first members) rock (elem-get rocks i) far (rock-distance rock) been (. visited :find i))
+				(when (and (nempty? members) (defq info (cluster-of (!))))
+					(defq mid (first info) far (place-distance mid) been (. visited :find (!)))
 					(when (and (< far +visit_far) (or (not been) (> (- now been) +revisit)))
-						(defq facing (/ (rock-ahead rock) (max far +double_1))
+						(defq facing (/ (place-ahead mid) (max far +double_1))
 							score (+ (n2d (length members)) (/ (* +tie_most (+ +double_1 facing))
 								(* +double_2 (+ +double_1 (/ far +visit_far))))))
-						(when (> score best) (setq visit i best score)))))
+						(when (> score best) (setq visit (!) best score)))))
 			clusters)
 		(if visit (. visited :insert visit now)))
 	(cond
 		((< (- now bumped) +bump_long)
 			;bumped a rock head on: away from it, back and aside, a while
 			(sky-unit (nums-sub forward (nums-scale bump_way +bump_back))))
-		(visit
+		((and visit (cluster-of visit))
 			;toward a place just beside it, out from it across the ship's way,
 			;so the ship goes through the swarm round it
-			(bind '(at & bulk kind &ignore) (elem-get rocks visit))
+			(bind '(at & bulk &ignore) (cluster-of visit))
 			(defq rx (near-way (- (first at) ex)) ry (near-way (- (second at) ey)) rz (near-way (- (third at) ez))
 				side (if (>= (+ (* rx (first right)) (* ry (second right)) (* rz (third right))) +double_0) +double_-1 +double_1)
 				aim (sky-unit (nums-add (doubles rx ry rz)
-					(nums-scale right (* side (+ (* bulk (elem-get kind_reach kind)) +visit_side))))))
+					(nums-scale right (* side (+ (* bulk +station_reach) +visit_side))))))
 			aim)
 		((sky-unit (nums-add forward (nums-add (nums-scale right +drift)
 			(nums-scale up (* +bob (sin (/ (n2d now) +bob_long))))))))))
 
-(defun rock-ahead (rock)
-	; (rock-ahead rock) -> double
-	;how far ahead of the eye a rock is, along its way, where it is nearest
-	(bind '(at &ignore) rock)
+(defun place-ahead (at)
+	; (place-ahead at) -> double
+	;how far ahead of the eye a place is, along its way, where it is nearest
 	(+ (* (near-way (- (first at) (first eye))) (first forward))
 		(* (near-way (- (second at) (second eye))) (second forward))
 		(* (near-way (- (third at) (third eye))) (third forward))))
 
-(defun rock-distance (rock)
-	; (rock-distance rock) -> double
-	(bind '(at &ignore) rock)
+(defun place-distance (at)
+	; (place-distance at) -> double
+	;how far from the eye a place is, where it is nearest
 	(defq rx (near-way (- (first at) (first eye))) ry (near-way (- (second at) (second eye)))
 		rz (near-way (- (third at) (third eye))))
 	(sqrt (+ (* rx rx) (* ry ry) (* rz rz))))
@@ -400,7 +401,7 @@
 	;turns first and goes after, and hardly any as it watches a visitor, the
 	;time it keeps to the rock it visits held as it does
 	(defq watching (find visit_phase '(:come :pace :probe :startled))
-		run (if (and visit (< (rock-distance (elem-get rocks visit)) +swarm_near)) +swarm_speed +cruise)
+		run (if (and visit (defq info (cluster-of visit)) (< (place-distance (first info)) +swarm_near)) +swarm_speed +cruise)
 		want (if watching +watch_speed (* run (max +double_0 (nums-dot forward heading)))))
 	(if watching (setq visit_since (+ visit_since (n2i (* dt +second)))))
 	(setq burning (and (eql mode :auto)
@@ -656,26 +657,55 @@
 		rz (near-way (- (third at) (third eye))) d (sqrt (+ (* rx rx) (* ry ry) (* rz rz) +double_1)))
 	(n2i (* +pan_most (/ (+ (* rx (first right)) (* ry (second right)) (* rz (third right))) d))))
 
+(defun buoy-dive (i buoy now)
+	; (buoy-dive i buoy now)
+	;an armed buoy flown into its cluster's middle, there as its fuse ends:
+	;its body drawn hard to the velocity that takes it there in the time it
+	;has left, as well as its cluster's own, so it goes off in the heart of
+	;the heap
+	(bind '(at & & & station & & armed &ignore) buoy)
+	(when (defq info (cluster-of station))
+		(bind '(mid vel &ignore) info)
+		(defq left (max +dive_least (/ (n2d (- (+ armed +nuke_fuse) now)) +second)))
+		(. (field-mover) :set (+ (length rocks) i) :drag +dive_drag
+			:flow (doubles (+ (first vel) (/ (near-way (- (first mid) (first at))) left))
+				(+ (second vel) (/ (near-way (- (second mid) (second at))) left))
+				(+ (third vel) (/ (near-way (- (third mid) (third at))) left))))))
+
 (defun buoys-nuke (sides)
-	;a buoy too crowded for +nuke_looks looks running armed, if it is in
-	;view, near enough to be drawn and in what the frame sees, sides, as
-	;only a heap drawn slows the frames and it is a sight to see, the
+	;a buoy of a cluster too crowded for +nuke_looks looks running, and not
+	;resting after going nuclear, armed,
+	;if it or the middle of its cluster's mass is in view, near enough to
+	;be drawn and in what the frame sees, sides; never one of no cluster,
+	;as only a heap drawn slows the frames and it is a sight to see, the
 	;klaxon sounding; and three seconds after, flashing white, gone
-	;nuclear: the small rocks round it
-	;shattered and sent off out of sight, rocks-nuke, grains thrown out
-	;where those near the eye were, and a blast far bigger than a
-	;missile's, its light, glow and front, throwing the rest out, heard
+	;nuclear: each rock in its core struck as a missile strikes, the
+	;more the nearer, rocks-in-core, broken down and down or shattered,
+	;rocks-damage, grains thrown out where those near the eye broke, and a
+	;blast far bigger than a missile's, its light, glow and front,
+	;throwing them all out, heard
 	(defq now (pii-time))
 	(each (lambda (buoy)
 			(bind '(at & & & & & over armed &ignore) buoy)
 			(cond
-				((and (= armed 0) (>= over +nuke_looks) (in-view? at sides))
+				((and (= armed 0) (>= over +nuke_looks)
+						(defq station (elem-get buoy 4)) (defq info (cluster-of station))
+						(or (in-view? at sides) (in-view? (first info) sides)))
 					(elem-set buoy 7 now)
 					;the klaxon, once, from the side it is on, as loud wherever
 					(if (num? klaxon) (audio-play-rpc klaxon (side-of at))))
-				((and (> armed 0) (> (- now armed) +nuke_fuse))
+				((and (> armed 0) (<= (- now armed) +nuke_fuse)) (buoy-dive (!) buoy now))
+				;its fuse run, its cluster's account looked at again, fresh: no
+				;more too hazardous, its pieces flown, or it and its middle out
+				;of view, it stands down, no boom, back to its station
+				((and (> armed 0) (not (and (defq station (elem-get buoy 4)) (defq info (cluster-of station))
+						(>= (elem-get info 4) +nuke_hazard) (or (in-view? at sides) (in-view? (first info) sides)))))
+					(elem-set buoy 6 0)
+					(elem-set buoy 7 0)
+					(buoy-follow (!)))
+				((> armed 0)
 					(bind '(x y z) at)
-					(defq shattered (rocks-nuke x y z eye (+ +rock_far +out_of_sight))
+					(defq shattered (map (const first) (rocks-damage (rocks-in-core x y z) world eye (+ +rock_far +out_of_sight)))
 						ahead (filter (# (in-view? %0 sides)) shattered))
 					;each shattered in view a shower of debris, its pieces as big
 					;as a few pixels however far off
@@ -695,8 +725,14 @@
 					(each! (lambda (p)
 							(push cracks (list (+ now (random +crack_spread)) (first p) (second p) (third p))))
 						(list shattered) 0 (min (length shattered) (+ +cracks_least (random (inc +cracks_more)))))
+					;its looks counted again from none, its cluster's account as it
+					;is now, its shattered gone, while the blast throws the pieces
+					;out of it; if a heap is there still when it has looked again,
+					;it goes off again, wearing it down
 					(elem-set buoy 6 0)
-					(elem-set buoy 7 0))))
+					(elem-set buoy 7 0)
+					(buoy-follow (!))
+					(clusters-summarise))))
 		buoys))
 
 (defun rock-mesh-shaped (kind verts)
@@ -802,14 +838,14 @@
 						(when (defq struck (apply (const rock-at) at))
 							;the rock it hits spun by where it is struck, debris thrown
 							;off it there, and after enough hits broken, or the
-							;smallest shattered, rocks-hit
+							;smallest shattered, its one hit, rocks-damage
 							(bind '(x y z) at)
 							(rock-strike struck x y z (sky-unit way))
 							(defq rx (near-way (- x (first eye))) ry (near-way (- y (second eye))) rz (near-way (- z (third eye))))
 							(push sprays (list (cat at) now (+ +shatter_throw_least (* +shatter_throw (rnd))) (random +spray_kinds)
 								(max +debris_least (* (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) +debris_far))))
 							(defq middle (cat (first struck))
-								broke (rocks-hit struck world eye (+ +rock_far +out_of_sight)))
+								broke (nempty? (rocks-damage (list (list (find struck rocks) 1)) world eye (+ +rock_far +out_of_sight))))
 							;broken or shattered, heard, and a shower of debris born where
 							;it broke, between its pieces
 							(when broke
@@ -1077,6 +1113,10 @@
 	(when (>= (- (pii-time) refreshed) +refresh_every)
 		(setq refreshed (pii-time))
 		(clusters-refresh eye (+ +rock_far +out_of_sight))
+		(clusters-tend)
+		(clusters-merge)
+		(clusters-reseed world eye (+ +rock_far +out_of_sight))
+		(clusters-summarise)
 		(buoys-restation eye (+ +rock_far +out_of_sight))
 		(buoys-bring eye (+ +rock_far +out_of_sight)))
 	;the bombs on and the blasts, heard with the hits

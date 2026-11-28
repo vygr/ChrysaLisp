@@ -20,7 +20,7 @@
 (defq +rock_kinds 8 +rock_count 450 +field (n2d 1000)
 	;the rocks, each (at drift bulk kind spin patch shove), make-rocks, and the
 	;clusters, each the numbers of its rocks, its big one first
-	rocks (list) clusters (list)
+	rocks (list) clusters (list) cluster_info (list)
 	;the marker buoys, make-buoys, how many, how many at swarms, how far
 	;round one it counts
 	;rocks, how soon its light follows its hazard, and its colours, safe,
@@ -42,10 +42,11 @@
 	;fewer, a big rock left alone, would read calm the moment it came
 	+interest_least 3
 	+bring_beyond (n2d 10) +bring_speed (n2d 45)
-	;a buoy goes nuclear in a heap too crowded to draw: how many rocks round
-	;it, within +buoy_round, are too many, for how many looks running, and
-	;how far round it the small rocks are shattered
-	+nuke_crowd 18 +nuke_looks 3 +nuke_core (n2d 130)
+	;a buoy goes nuclear in a heap too crowded to draw: how big its cluster
+	;must be, the sizes of its rocks added, so small rocks count for little
+	;and many gather to be shattered, for how many looks running, and how
+	;far round it the small rocks are shattered
+	+nuke_hazard (n2d 490) +nuke_count_bias +double_1/2 +nuke_looks 3 +nuke_core (n2d 130) +nuke_hits (n2d 12)
 	+buoy_green (doubles (n2d 0.2) (n2d 1.0) (n2d 0.35)) +buoy_yellow (doubles (n2d 1.0) (n2d 0.82) (n2d 0.15))
 	+buoy_red (doubles (n2d 1.0) (n2d 0.15) (n2d 0.1)) +buoy_blue (doubles (n2d 0.25) (n2d 0.6) (n2d 1.0))
 	;how far out each kind of rock reaches from its middle, as it turns, of
@@ -69,6 +70,21 @@
 	+rock_cruise (n2d 12) +rock_drag (n2d 0.33)
 	;how big a rock a buoy pulls as, its gravity, whatever its size
 	+buoy_pull (n2d 35)
+	;how far out a cluster's rocks go from its middle for its mass, as a
+	;rock's reach is of its size, a buoy keeping station past it; and how
+	;near two clusters' middles come, of their reaches, to be one
+	+station_reach (n2d 0.9) +merge_near (n2d 80)
+	;the most buoys that may share a cluster, met as clusters merge, never
+	;sent to one with a buoy
+	+gather_most 3
+	;the chance a cluster left empty is sent out again, each look, the more
+	;of them empty the sooner one is
+	+reseed_chance (n2d 0.04)
+	;a rock of a cluster further than +member_far from its middle no more of
+	;it, a loose rock nearer than +member_near to one's middle of it, so a
+	;cluster is the heap round its middle; how many rocks looked at, by
+	;chance, each look
+	+member_far (n2d 260) +member_near (n2d 160) +tend_sample 40
 	;how fast a buoy on station comes to its big rock's velocity again, a
 	;share a second, so a knock carries it off a while
 	+buoy_settle (n2d 0.8)
@@ -116,7 +132,7 @@
 	;cluster keeps its middle; how hard the pieces drift apart, a second,
 	;and how far out from where it broke they start, of their reach, half
 	;in each other, the shove of their meeting easing them apart
-	rock_hits :nil +hit_bulk (n2d 12) +piece_least +double_8 +core_least (n2d 20) +split_kick +double_2 +split_off (n2d 0.3)
+	rock_hits :nil rock_start :nil +start_big 0 +start_small 1 +start_loner 2 +hit_bulk (n2d 12) +piece_least +double_8 +piece_gone (* +double_8 (pow +double_2 (/ +double_1 +double_3))) +split_kick +double_2 +split_off (n2d 0.3)
 	+third (/ +double_1 +double_3)
 	;when each rock's pieces stop parting, and for how long after a break
 	;they part, shoved apart but so little of the way each time
@@ -213,25 +229,40 @@
 	;numbers of its rocks, to put them in orbit again; and the rest loose,
 	;anywhere, each its own way. Sizes most of them middling and a few big,
 	;as asteroids are
-	(defq out (list))
-	(setq clusters (list))
+	(defq out (list) starts (nums))
+	(setq clusters (list) cluster_info (list))
 	(times +clusters
 		(defq middle (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field))
 			drift (nums-scale (rnd-way) (* +drift_most (rnd)))
 			big (+ +big_least (* +big_spread (rnd))) members (list (length out)))
 		(push out (make-rock middle (cat drift) big))
+		(push starts +start_big)
 		(times (+ 5 (random 7))
 			(defq small (+ +small_least (* +small_spread (rnd) (rnd))))
 			(bind '(at go) (orbit-at middle drift big small))
 			(push members (length out))
-			(push out (make-rock at go small)))
+			(push out (make-rock at go small))
+			(push starts +start_small))
 		(push clusters members))
 	(setq rock_hits (fill (nums) +rock_count 0) rock_parting (fill (nums) +rock_count 0))
 	(while (< (length out) +rock_count)
+		(push starts +start_loner)
 		(push out (make-rock (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field))
 			(nums-scale (rnd-way) (* +drift_most (+ +loner_drift_least (* +loner_drift_spread (rnd)))))
 			(+ +loner_least (* +loner_spread (rnd) (rnd))))))
+	(setq rock_start starts)
 	out)
+
+(defun rock-start-size (i)
+	; (rock-start-size i) -> bulk
+	;a size of the range rock i began in, a cluster's big rock, a small one
+	;of a cluster or a loner, make-rocks, so a rock sent away and made again
+	;keeps the field's sizes as it began, and its mass
+	(defq start (elem-get rock_start i))
+	(cond
+		((= start +start_big) (+ +big_least (* +big_spread (rnd))))
+		((= start +start_small) (+ +small_least (* +small_spread (rnd) (rnd))))
+		((+ +loner_least (* +loner_spread (rnd) (rnd))))))
 
 (defun near-way (v)
 	; (near-way v) -> double
@@ -255,6 +286,74 @@
 		rz (near-way (- (third at) (third eye))))
 	(> (+ (* rx rx) (* ry ry) (* rz rz)) (* far far)))
 
+(defun field-wrap (v)
+	; (field-wrap v) -> double
+	;a place's number back in the box, as the box goes on every way
+	(cond ((< v +double_0) (+ v +field)) ((>= v +field) (- v +field)) (v)))
+
+(defun field-apart (a b)
+	; (field-apart a b) -> double
+	;how far apart two places are, round the field
+	(defq dx (near-way (- (first a) (first b))) dy (near-way (- (second a) (second b)))
+		dz (near-way (- (third a) (third b))))
+	(sqrt (+ (* dx dx) (* dy dy) (* dz dz))))
+
+(defun cluster-mass (members)
+	; (cluster-mass members) -> (middle velocity bulk reach)
+	;a cluster as it is, no rock of it special: the middle of its mass, a
+	;place round the field from the place of the first, the velocity of
+	;its mass, as big as one rock of all of it, and how far it reaches
+	;from its middle, its furthest rock's far side
+	(bind '(ox oy oz) (first (elem-get rocks (first members))))
+	(defq m +double_0 sx +double_0 sy +double_0 sz +double_0 vx +double_0 vy +double_0 vz +double_0)
+	(each (lambda (i)
+			(bind '(at drift bulk &ignore) (elem-get rocks i))
+			(defq w (* bulk bulk bulk))
+			(setq m (+ m w) sx (+ sx (* w (near-way (- (first at) ox))))
+				sy (+ sy (* w (near-way (- (second at) oy)))) sz (+ sz (* w (near-way (- (third at) oz))))
+				vx (+ vx (* w (first drift))) vy (+ vy (* w (second drift))) vz (+ vz (* w (third drift)))))
+		members)
+	(defq mid (doubles (field-wrap (+ ox (/ sx m))) (field-wrap (+ oy (/ sy m))) (field-wrap (+ oz (/ sz m))))
+		reach +double_0)
+	(each (lambda (i)
+			(bind '(at & bulk kind &ignore) (elem-get rocks i))
+			(defq dx (near-way (- (first at) (first mid))) dy (near-way (- (second at) (second mid)))
+				dz (near-way (- (third at) (third mid))))
+			(setq reach (max reach (+ (sqrt (+ (* dx dx) (* dy dy) (* dz dz))) (* bulk (elem-get kind_reach kind))))))
+		members)
+	(list mid (doubles (/ vx m) (/ vy m) (/ vz m)) (pow m +third) reach))
+
+
+(defun cluster-of (c)
+	; (cluster-of c) -> :nil | (middle velocity bulk reach hazard)
+	;cluster c's account of itself, as it was last kept, clusters-summarise:
+	;the middle of its mass, its velocity, as big as one rock of all of it,
+	;how far it reaches, and its hazard, its mass by its count; :nil if
+	;empty
+	(if (< c (length cluster_info)) (elem-get cluster_info c)))
+
+(defun clusters-summarise ()
+	; (clusters-summarise)
+	;each cluster's account of itself kept as it is now, so what looks at a
+	;cluster reads it, never works it out: the middle of its mass, its
+	;velocity, its bulk and reach, cluster-mass, and its hazard, its bulk by
+	;its count of rocks to the +nuke_count_bias, so a heap broken up is the
+	;more hazardous, its mass the same; :nil for an empty one. Kept in place, the same doubles, so a
+	;buoy drawn to its cluster's velocity follows it as it changes
+	(while (< (length cluster_info) (length clusters)) (push cluster_info :nil))
+	(each (lambda (members)
+			(defq c (!) info (elem-get cluster_info c))
+			(if (empty? members)
+				(elem-set cluster_info c :nil)
+				(bind '(mid vel bulk reach) (cluster-mass members))
+				(defq hazard (* bulk (pow (n2d (length members)) +nuke_count_bias)))
+				(cond
+					(info
+						(each! (lambda (v) (elem-set (first info) (!) v)) (list mid))
+						(each! (lambda (v) (elem-set (second info) (!) v)) (list vel))
+						(elem-set info 2 bulk) (elem-set info 3 reach) (elem-set info 4 hazard))
+					((elem-set cluster_info c (list mid vel bulk reach hazard))))))
+		clusters))
 (defun rock-body (i bulk)
 	; (rock-body i bulk)
 	;rock i's body's numbers, of its size; the dust of space slowing it
@@ -266,13 +365,16 @@
 
 (defun buoy-follow (i)
 	; (buoy-follow i)
-	;buoy i's body kept by its cluster's big rock, the big rock's velocity
-	;its own, if it is on station and not coming to it, come to over a
-	;while, so a knock carries it off before it settles; else its own
+	;buoy i's body kept by its cluster, its velocity drawn to the velocity
+	;of the cluster's mass, its account's, kept as the cluster changes, if
+	;it is on station and not coming to it, over a while, so a knock
+	;carries it off before it settles; coming to a station, its own; and of
+	;no cluster, or one gone empty, drawn to rest, so it never coasts on
+	;with the way it had
 	(bind '(& & & & station & & & coming &ignore) (elem-get buoys i))
-	(. mover :set (+ (length rocks) i) :rate +shove_rate :follow_rate +buoy_settle
-		:follows (if (and station (= coming 0) (nempty? (defq members (elem-get clusters station))))
-			(first members) -1)))
+	(defq info (and station (cluster-of station)))
+	(. mover :set (+ (length rocks) i) :rate +shove_rate :drag (if (= coming 0) +buoy_settle +double_0)
+		:flow (if (= coming 0) (and info (second info)))))
 
 (defun field-mover ()
 	; (field-mover) -> mover
@@ -300,33 +402,33 @@
 	;the heavier, spins the slower, and none faster than +spin_most in all
 	(. (field-mover) :spin i (doubles ax ay az)))
 
-(defun cluster-again (members eye far)
-	;a cluster's small rocks put in orbit round its big one again, where
-	;the big one is now and going as it goes, their tumbles calmed: a
-	;cluster settled into a heap made lively again. Only those out of
-	;sight, further from the eye than far, and to a place out of sight: one
-	;blown near the eye stays, not to be seen to go, nor one seen to come
-	(bind '((at drift big &ignore)) (list (elem-get rocks (first members))))
-	(each! (lambda (i)
+(defun cluster-again (c eye far)
+	;a cluster's rocks put in orbit round the middle of its mass again,
+	;going as its mass goes, their tumbles calmed: a cluster settled into a
+	;heap made lively again; its heaviest left where it is, near its
+	;middle. Only those out of sight, further from the eye than far, and to
+	;a place out of sight: one blown near the eye stays, not to be seen to
+	;go, nor one seen to come
+	(bind '(at drift big &ignore) (cluster-of c))
+	(defq members (elem-get clusters c) heavy (reduce (lambda (h i) (if (> (third (elem-get rocks i)) (third (elem-get rocks h))) i h))
+		members (first members)))
+	(each (lambda (i)
 			(bind '(rock_at rock_drift small & spin &ignore) (elem-get rocks i))
 			(bind '(new_at new_drift) (orbit-at at drift big small))
-			(when (and (out-of-sight? rock_at eye far) (out-of-sight? new_at eye far))
+			(when (and (/= i heavy) (out-of-sight? rock_at eye far) (out-of-sight? new_at eye far))
 				(each! (lambda (v) (elem-set rock_at (!) v)) (list new_at))
 				(each! (lambda (v) (elem-set rock_drift (!) v)) (list new_drift))
 				(each! (lambda (v) (elem-set spin (!) v)) (list (nums-scale (rnd-way) (* (rnd) +tumble_most))))))
-		(list members) 1))
+		members))
 
-(defun buoy-station (members)
-	; (buoy-station members) -> (at drift)
-	;where a buoy keeps station at a cluster, just outside its big rock and
-	;the swarm round it, and its drift, the big one's, so it goes along with
-	;the cluster
-	(bind '((at drift big kind &ignore)) (list (elem-get rocks (first members))))
-	(defq way (rnd-way) out_by (+ (* big (elem-get kind_reach kind)) +station_gap (* +station_spread (rnd))))
-	(list (apply (const doubles) (map (lambda (m w)
-				(defq v (+ m (* w out_by)))
-				(cond ((< v +double_0) (+ v +field)) ((>= v +field) (- v +field)) (v))) at way))
-		(cat drift)))
+(defun buoy-station (c)
+	; (buoy-station c) -> (at drift)
+	;where a buoy keeps station at a cluster, just outside the middle of
+	;its mass and the swarm round it, and its drift, its mass's, so it goes
+	;along with the cluster, of its account
+	(bind '(at drift big &ignore) (cluster-of c))
+	(defq way (rnd-way) out_by (+ (* big +station_reach) +station_gap (* +station_spread (rnd))))
+	(list (apply (const doubles) (map (lambda (m w) (field-wrap (+ m (* w out_by)))) at way)) (cat drift)))
 
 (defun buoy-again (cluster eye far)
 	;the buoy of a cluster, if it has one, put back on station, if it is
@@ -334,7 +436,7 @@
 	(each (lambda (buoy)
 			(when (and (eql (elem-get buoy 4) cluster) (nempty? (elem-get clusters cluster))
 					(out-of-sight? (first buoy) eye far))
-				(bind '(at drift) (buoy-station (elem-get clusters cluster)))
+				(bind '(at drift) (buoy-station cluster))
 				(each! (lambda (v) (elem-set (first buoy) (!) v)) (list at))
 				(each! (lambda (v) (elem-set (second buoy) (!) v)) (list drift))
 				(field-mover)
@@ -343,16 +445,52 @@
 
 (defun clusters-refresh (eye far)
 	;a cluster at random put in orbit again, cluster-again, if it is out of
-	;sight, its big rock further from the eye than far, so it is never seen
+	;sight, its middle further from the eye than far, so it is never seen
 	;to happen; a few tries for one that is. One a nuke has shattered all
 	;the rocks of is empty, and passed over
 	(defq tries 5)
 	(while (> tries 0)
 		(defq cluster (random (length clusters)) members (elem-get clusters cluster))
 		(cond
-			((and (nempty? members) (out-of-sight? (first (elem-get rocks (first members))) eye far))
-				(cluster-again members eye far) (buoy-again cluster eye far) (setq tries 0))
+			((and (defq info (cluster-of cluster)) (out-of-sight? (first info) eye far))
+				(cluster-again cluster eye far) (buoy-again cluster eye far) (setq tries 0))
 			((-- tries)))))
+
+(defun clusters-merge ()
+	; (clusters-merge)
+	;two clusters whose middles have come together, nearer than +merge_near,
+	;the heaps run into one another, made one, never by how far a heap
+	;reaches, so the few rocks a nuke leaves flung wide do not make one of
+	;a cluster far off, the one with a buoy keeping it, so a heap
+	;has one middle; the other left empty, and its buoys of the one made,
+	;as many as +gather_most of them there, so buoys fall in together but
+	;never seek one another out, any more losing interest. One pair at a
+	;time
+	(defq taken (map (# (elem-get %0 4)) buoys) masses (map (lambda (&ignore) (cluster-of (!))) clusters) pair :nil)
+	(each (lambda (a)
+			(when (and (not pair) a)
+				(defq ia (!))
+				(each! (lambda (b)
+						(when (and (not pair) b)
+							(defq d (way-from-eye (first b) (first a)))
+							(if (< (nums-dot d d) (const (* +merge_near +merge_near)))
+								(setq pair (list ia (!))))))
+					(list masses) (inc ia))))
+		masses)
+	(when pair
+		(bind '(ia ib) pair)
+		(and (find ib taken) (not (find ia taken)) (setq pair (list ib ia)))
+		(bind '(keep gone) pair)
+		(elem-set clusters keep (cat (elem-get clusters keep) (elem-get clusters gone)))
+		(elem-set clusters gone (list))
+		(defq there (reduce (lambda (n buoy) (if (eql (elem-get buoy 4) keep) (inc n) n)) buoys 0))
+		(each (lambda (buoy)
+				(when (and (eql (elem-get buoy 4) gone) (< there +gather_most))
+					(elem-set buoy 4 keep)
+					(++ there)
+					(field-mover)
+					(buoy-follow (!))))
+			buoys)))
 
 (defun rocks-move (dt)
 	; (rocks-move dt)
@@ -411,13 +549,14 @@
 	;many it moved. Nothing is broken, the rocks only go. Of +blast_reach and
 	;+blast_strength if not said, a missile's. A calm blast, a nuke's, first takes each rock's
 	;spin down to +blast_calm of it, so a heap it breaks settles. The pieces
-	;of a rock just broken, parting, it passes over
+	;of a rock just broken, parting, a missile's passes over, left to be hit
+	;again; a nuke's throws them out with the rest
 	(defq moved 0 reach (ifn reach +blast_reach) strength (ifn strength +blast_strength) now (pii-time))
 	(each (lambda ((at drift bulk & spin &ignore))
 			(defq dx (near-way (- (first at) x)) dy (near-way (- (second at) y)) dz (near-way (- (third at) z))
 				d (sqrt (+ (* dx dx) (* dy dy) (* dz dz) +double_1)))
-			;the pieces of a rock just broken left where they are, to be hit again
-			(when (and (>= d from) (< d to) (< d reach) (not (rock-parting? (!) now)))
+			;the pieces of a rock just broken left by a missile's, to be hit again
+			(when (and (>= d from) (< d to) (< d reach) (or calm (not (rock-parting? (!) now))))
 				;a missile's pressure falling off as the square of how far out, and
 				;no faster a kick than +blast_kick_most, so a small rock by a big
 				;one struck is knocked about, not out of its cluster; a nuke's
@@ -545,16 +684,18 @@
 	;the marker buoys of the field, each (at drift hazard colour station
 	;calm over armed coming shove), calm how many looks running it has read
 	;calm, over how many it has read too crowded, buoy-look, armed when it
-	;was armed to go nuclear, 0 if not, the app's, coming when it comes to
+	;was armed to go nuclear, 0 if not, minus when it rests till after
+	;going nuclear, the app's, coming when it comes to
 	;its station, buoys-bring, 0 if it is not coming, and shove the way out
 	;of a rock it is in still to go, buoy-look:
 	;most at the swarms, a buoy keeping station at each of the first
 	;clusters, station its number, buoy-station, and a few in open space
 	;between, marking the safe way, drifting slowly. Their hazard is 0 till
 	;looked at, buoy-look
+	(clusters-summarise)
 	(defq out (list))
-	(each! (lambda (members)
-			(bind '(at drift) (buoy-station members))
+	(each! (lambda (&ignore)
+			(bind '(at drift) (buoy-station (!)))
 			(push out (list at drift +double_0 (cat +buoy_green) (!) 0 0 0 0 (doubles +double_0 +double_0 +double_0))))
 		(list clusters) 0 (min +buoys_at_swarms (length clusters)))
 	(while (< (length out) +buoys)
@@ -601,37 +742,18 @@
 		rocks)
 	;crowded, from one rock round it, at most yellow orange; red for a rock
 	;within +buoy_close, the redder the closer; and how many looks running
-	;it has been calm
+	;it has been calm; and how many its cluster has been too big to leave,
+	;its account's hazard +nuke_hazard or more, its mass by its count, so a
+	;heap shot to pieces is the nearer going, and one nuked, its mass gone,
+	;the further
 	(defq buoy (elem-get buoys i)
 		hazard (max (* +crowd_hazard (max +double_0 (min +double_1 (/ (n2d (- count 1)) +crowd_full))))
 			(if (< nearest +buoy_close) (- +double_1 (/ nearest +close_hazard)) +double_0)))
 	(elem-set buoy 2 hazard)
 	(elem-set buoy 5 (if (< hazard +buoy_calm) (inc (elem-get buoy 5)) 0))
-	(elem-set buoy 6 (if (>= count +nuke_crowd) (inc (elem-get buoy 6)) 0)))
-
-(defun rocks-nuke (x y z eye far)
-	; (rocks-nuke x y z eye far) -> ((x y z) ...)
-	;a buoy gone nuclear at x y z: each small rock in its core shattered,
-	;where it was kept to be seen, and sent off out of sight, further from
-	;the eye than far, drifting a way of its own and no more of its
-	;cluster, so a cluster put in orbit again does not gather it back. The
-	;big ones are left to its blast. Where those shattered were
-	(defq out (list) gone (list))
-	(each (lambda (rock)
-			(bind '(at drift bulk & spin &ignore) rock)
-			(defq dx (near-way (- (first at) x)) dy (near-way (- (second at) y)) dz (near-way (- (third at) z)))
-			(when (and (< bulk +pull_least) (< (+ (* dx dx) (* dy dy) (* dz dz)) (const (* +nuke_core +nuke_core))))
-				(push out (cat at))
-				(push gone (!))
-				(defq to (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field)) tries 10)
-				(while (and (> (-- tries) 0) (not (out-of-sight? to eye far)))
-					(setq to (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field))))
-				(each! (lambda (v) (elem-set at (!) v)) (list to))
-				(each! (lambda (v) (elem-set drift (!) v)) (list (nums-scale (rnd-way) (* +drift_most (rnd)))))
-				(each! (lambda (v) (elem-set spin (!) v)) (list (nums-scale (rnd-way) (* (rnd) +tumble_most))))))
-		rocks)
-	(setq clusters (map (lambda (members) (filter (# (not (find %0 gone))) members)) clusters))
-	out)
+	(elem-set buoy 6 (if (and (defq station (elem-get buoy 4)) (defq info (cluster-of station))
+			(>= (elem-get info 4) +nuke_hazard))
+		(inc (elem-get buoy 6)) 0)))
 
 (defun buoys-bring (eye far)
 	; (buoys-bring eye far)
@@ -644,8 +766,8 @@
 	(unless (some (# (/= (elem-get %0 8) 0)) buoys)
 		(defq taken (map (# (elem-get %0 4)) buoys) best :nil best_far +rock_far)
 		(each (lambda (members)
-				(when (>= (length members) +interest_least)
-					(defq to (way-from-eye (first (elem-get rocks (first members))) eye) by (sqrt (nums-dot to to)))
+				(when (and (>= (length members) +interest_least) (defq info (cluster-of (!))))
+					(defq to (way-from-eye (first info) eye) by (sqrt (nums-dot to to)))
 					(and (not (find (!) taken)) (< by best_far) (setq best (!) best_far by))))
 			clusters)
 		(defq gone (some (lambda (buoy)
@@ -655,7 +777,7 @@
 			(setq gone (some (lambda (buoy) (and (not (elem-get buoy 4)) (out-of-sight? (first buoy) eye far) buoy))
 				buoys)))
 		(when (and best gone)
-			(bind '(at drift) (buoy-station (elem-get clusters best)))
+			(bind '(at drift) (buoy-station best))
 			(defq to (way-from-eye at eye) by (sqrt (nums-dot to to))
 				from (nums-add eye (nums-scale to (/ (+ +rock_far +bring_beyond) (max by +double_1))))
 				long (/ (- (+ +rock_far +bring_beyond) by) +bring_speed))
@@ -671,30 +793,45 @@
 			(buoy-follow (find gone buoys)))))
 
 (defun buoys-restation (eye far)
-	;a buoy at a swarm that has read calm for +calm_looks looks running,
-	;its swarm gone, put on station at the cluster of the most rocks with no
+	;a buoy whose cluster has fewer rocks than +interest_least, lost
+	;interest in it, or at a swarm that has read calm for +calm_looks looks
+	;running, put on station at the cluster of the most rocks with no
 	;buoy, as the auto pilot chooses its runs, and no fewer than
-	;+interest_least, else it stays,
+	;+interest_least, else it stays: one that lost interest in sight flown
+	;off to it, seen to go,
 	;both out of sight, further from the eye than far, so it is never seen
 	;to go or come; one at a time. Those in open space stay, the safe way
-	(defq calm (some (lambda (buoy)
-			(and (elem-get buoy 4) (>= (elem-get buoy 5) +calm_looks) (out-of-sight? (first buoy) eye far) buoy))
-		buoys))
+	(defq lost (some (lambda (buoy)
+			(and (elem-get buoy 4) (= (elem-get buoy 8) 0)
+				(< (length (elem-get clusters (elem-get buoy 4))) +interest_least) buoy))
+		buoys)
+		calm (or lost (some (lambda (buoy)
+			(and (elem-get buoy 4) (= (elem-get buoy 8) 0) (>= (elem-get buoy 5) +calm_looks)
+				(out-of-sight? (first buoy) eye far) buoy))
+		buoys)) unseen (and calm (out-of-sight? (first calm) eye far)))
 	(when calm
 		(defq taken (map (# (elem-get %0 4)) buoys) best :nil most -1)
 		(each (lambda (members)
-				(and (not (find (!) taken)) (>= (length members) +interest_least)
-					(out-of-sight? (first (elem-get rocks (first members))) eye far)
+				(and (not (find (!) taken)) (>= (length members) +interest_least) (defq info (cluster-of (!)))
+					(or (not unseen) (out-of-sight? (first info) eye far))
 					(> (length members) most)
 					(setq best (!) most (length members))))
 			clusters)
 		(when best
-			(bind '(at drift) (buoy-station (elem-get clusters best)))
-			(each! (lambda (v) (elem-set (first calm) (!) v)) (list at))
-			(each! (lambda (v) (elem-set (second calm) (!) v)) (list drift))
+			(bind '(at drift) (buoy-station best))
 			(elem-set calm 2 +double_0)
 			(elem-set calm 4 best)
 			(elem-set calm 5 0)
+			(if unseen
+				(progn
+					(each! (lambda (v) (elem-set (first calm) (!) v)) (list at))
+					(each! (lambda (v) (elem-set (second calm) (!) v)) (list drift)))
+				;seen to lose interest, it flies off to its new station, as one
+				;brought flies in
+				(defq to (way-from-eye at (first calm)) by (sqrt (nums-dot to to)) long (/ by +bring_speed))
+				(each! (lambda (v) (elem-set (second calm) (!) v))
+					(list (nums-add drift (nums-scale to (recip (max long +double_1/2))))))
+				(elem-set calm 8 (+ (pii-time) (n2i (* long +micro)))))
 			(field-mover)
 			(buoy-follow (find calm buoys)))))
 
@@ -760,11 +897,16 @@
 	(elem-set rock 2 bulk)
 	(field-mover)
 	(rock-body i bulk)
+	(defq bodies (cat (. world :bodies i)))
 	(each (lambda (id)
 			(if (. world :sensor? id)
 				(. world :mask id (if (< bulk +pull_least) 0 1))
 				(. world :reshape id (rock-bound (elem-get rock 3) bulk))))
-		(cat (. world :bodies i))))
+		bodies)
+	;made big enough to pull with no pull yet, one given it
+	(and (>= bulk +pull_least) (notany (# (. world :sensor? %0)) bodies)
+		(. world :every (. world :attach i (first rock) :nil (list :sphere +pull_reach) 1 :t)
+			(* +meet_parts +pull_every))))
 
 (defun rock-cluster (i)
 	; (rock-cluster i) -> :nil | members
@@ -793,71 +935,162 @@
 (defun rock-donors (n eye far)
 	; (rock-donors n eye far) -> (i ...)
 	;up to n rocks to borrow, all out of sight, none near: loners, of no
-	;cluster, first, then those of a swarm, never a cluster's big rock;
-	;from a place in the field by chance
+	;cluster, first, then those of a swarm; from a place in the field by
+	;chance
 	(defq of (fill (nums) (length rocks) 0) loners (list) swarm (list) from (random (length rocks)))
-	(each (lambda (members)
-			(each (lambda (m) (elem-set of m 1)) members)
-			(if (nempty? members) (elem-set of (first members) 2)))
-		clusters)
+	(each (lambda (members) (each (lambda (m) (elem-set of m 1)) members)) clusters)
 	(each! (lambda ()
 			(defq i (% (+ from (!)) (length rocks)))
-			(and (< (elem-get of i) 2) (out-of-sight? (first (elem-get rocks i)) eye far)
+			(and (out-of-sight? (first (elem-get rocks i)) eye far)
 				(push (if (= (elem-get of i) 0) loners swarm) i)))
 		'() 0 (length rocks))
 	(slice (cat loners swarm) 0 (min n (+ (length loners) (length swarm)))))
 
-(defun rocks-hit (rock world eye far)
-	; (rocks-hit rock world eye far) -> :nil | :split | :shatter
-	;a rock a missile has hit straight on: one hit more, and if it has
-	;taken as many as one for each +hit_bulk of its size, broken: into two
-	;or three of the next size down, rocks borrowed from out of sight,
-	;loners of no cluster first, (rock-donors), of its kind, flying apart
-	;from where it was and of its cluster, it sent away out of sight and
-	;made a small rock, so the field keeps its sizes, its big rock's bulk
-	;in the pieces and a small rock for those borrowed; but a cluster's
-	;big rock one of the pieces itself, no smaller than its least, so its
-	;cluster keeps its middle, only knocked about after; with none to
-	;borrow, it only made smaller. One whose pieces would be smaller than
-	;the least shattered, sent out of sight and made a small rock again
-	(defq i (find rock rocks) hits (inc (elem-get rock_hits i)) bulk (third rock)
-		need (max 1 (n2i (ceil (/ bulk +hit_bulk)))) k (+ 2 (random 2))
-		piece (* bulk (pow (recip (n2d k)) +third)) members (rock-cluster i))
-	(cond
-		((< hits need) (elem-set rock_hits i hits) :nil)
-		((and members (= (first members) i) (< piece +core_least)) (elem-set rock_hits i 0) :nil)
-		((< piece +piece_least)
-			(rock-leave i)
-			(rock-away i eye far)
-			(rock-resize world i (+ +small_least (* +small_spread (rnd) (rnd))))
-			:shatter)
-		(:t (elem-set rock_hits i 0)
-			;where it was and how it went, kept, as it may be sent away
-			(bind '(at drift & kind &ignore) rock)
-			(defq at (cat at) drift (cat drift) core (and members (= (first members) i))
-				donors (rock-donors (if core (dec k) k) eye far))
-			(cond
-				((empty? donors) (rock-resize world i piece))
-				(core (rock-resize world i piece) (elem-set rock_parting i (+ (pii-time) +part_long)))
-				(:t (rock-leave i) (rock-away i eye far)
-					(rock-resize world i (+ +small_least (* +small_spread (rnd) (rnd))))))
+(defun rock-split (i k world eye far of pool)
+	; (rock-split i k world eye far of pool) -> (i ...)
+	;rock i broken into k of the next size down, rocks borrowed from out of
+	;sight, taken from the pool of them, (rock-donors), loners last so
+	;taken first, flying apart from where it was, of cluster of, or
+	;of none if :nil; it sent away out of sight and made again a size of
+	;the range it began in, rock-start-size, or with none to borrow only
+	;made smaller. The pieces, those borrowed, or
+	;it alone
+	(defq rock (elem-get rocks i) piece (* (third rock) (pow (recip (n2d k)) +third)))
+	(elem-set rock_hits i 0)
+	;where it was and how it went, kept, as it may be sent away
+	(bind '(at drift & kind &ignore) rock)
+	(defq at (cat at) drift (cat drift) donors (list))
+	(while (and (< (length donors) k) (defq j (pop pool))) (push donors j))
+	(if (empty? donors)
+		(rock-resize world i piece)
+		(rock-leave i) (rock-away i eye far)
+		(rock-resize world i (rock-start-size i)))
+	(each (lambda (j)
+			(bind '(at_j drift_j & & spin_j & shove_j) (elem-get rocks j))
+			(defq way (rnd-way) off (* piece (elem-get kind_reach kind) +split_off))
+			(rock-leave j)
+			(elem-set (elem-get rocks j) 3 kind)
+			(rock-resize world j piece)
+			(each! (lambda (c w) (elem-set at_j (!) (+ c (* w off)))) (list at way))
+			(each! (lambda (d w) (elem-set drift_j (!) (+ d (* w +split_kick)))) (list drift way))
+			(each! (lambda (v) (elem-set spin_j (!) v)) (list (nums-scale (rnd-way) (* (rnd) +tumble_most))))
+			(each! (lambda () (elem-set shove_j (!) +double_0)) '() 0 3)
+			(elem-set rock_hits j 0)
+			(elem-set rock_parting j (+ (pii-time) +part_long))
+			;of the cluster it broke in, as the clusters are now
+			(if of (push (elem-get clusters of) j)))
+		donors)
+	(if (empty? donors) (list i) donors))
+
+(defun rocks-damage (struck world eye far)
+	; (rocks-damage struck world eye far) -> ((place how) ...)
+	;rocks struck, ((i hits) ...): a missile's one hit on the rock it meets,
+	;or a nuke's on each in its core, rocks-in-core. Each takes its hits,
+	;and when it has as many as one for each +hit_bulk of its size, it is
+	;broken into two or three of the next size down, rock-split, of its
+	;cluster, the hits it has over carried into each piece, so a nuke
+	;breaks a rock near it down and down; one whose pieces would be smaller
+	;than +piece_least shattered, sent out of sight and made again a size
+	;of the range it began in, so the field keeps its sizes and its mass. No rock of a cluster special. Where each
+	;broke and how, :split or :shatter
+	;the rocks to borrow found the once, as a rock is first split, a rock
+	;shattered given back to them, out of sight
+	(defq out (list) todo (cat struck) pool :nil)
+	(while (defq next (pop todo))
+		(bind '(i hits) next)
+		(defq rock (elem-get rocks i) bulk (third rock) hits (+ hits (elem-get rock_hits i))
+			need (max 1 (n2i (ceil (/ bulk +hit_bulk)))) k (+ 2 (random 2))
+			piece (* bulk (pow (recip (n2d k)) +third)))
+		(cond
+			((< hits need) (elem-set rock_hits i hits))
+			;too small to break, or its pieces as small and to be struck
+			;again, shattered the same, none borrowed to be sent back
+			((or (< piece +piece_least) (and (> hits need) (< piece +piece_gone)))
+				(push out (list (cat (first rock)) :shatter))
+				(rock-leave i)
+				(rock-away i eye far)
+				(rock-resize world i (rock-start-size i))
+				(if pool (push pool i)))
+			(:t (push out (list (cat (first rock)) :split))
+				(defq over (- hits need) of (some (# (if (find i %0) (!))) clusters))
+				(unless pool (setq pool (reverse (rock-donors (length rocks) eye far))))
+				(each (lambda (j) (if (> over 0) (push todo (list j over))))
+					(rock-split i k world eye far of pool)))))
+	out)
+
+(defun rocks-in-core (x y z)
+	; (rocks-in-core x y z) -> ((i hits) ...)
+	;the rocks a nuke at x y z strikes, each nearer than +nuke_core, +nuke_hits
+	;at its middle, the fewer the further, one at its edge
+	(defq out (list))
+	(each (lambda ((at &ignore))
+			(defq dx (near-way (- (first at) x)) dy (near-way (- (second at) y)) dz (near-way (- (third at) z))
+				d (sqrt (+ (* dx dx) (* dy dy) (* dz dz))))
+			(if (< d +nuke_core)
+				(push out (list (!) (max 1 (n2i (* +nuke_hits (- +double_1 (/ d +nuke_core)))))))))
+		rocks)
+	out)
+
+(defun clusters-reseed (world eye far)
+	; (clusters-reseed world eye far)
+	;a cluster left empty, merged or nuked away, sent out again, by chance,
+	;+reseed_chance for each empty, so a field run down fills the sooner: a
+	;middle at a place out of sight, drifting a way of its own, and rocks
+	;borrowed from out of sight, loners first, rock-donors, as many as it
+	;happens, one made big there and the rest put in orbit round it,
+	;orbit-at, as the field began; so it keeps its clusters and its sizes
+	;and never peters out. None if too few rocks are out of sight
+	(defq empty (filter (const empty?) clusters))
+	(when (and (nempty? empty) (< (rnd) (* (n2d (length empty)) +reseed_chance)))
+		(defq c (some (# (if (empty? %0) (!))) clusters) tries 10
+			middle (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field)))
+		;out of sight by as far as its rocks may orbit, so none is seen to come
+		(defq far (+ far (const (+ +big_least +big_spread +small_least +small_spread +orbit_gap +orbit_spread))))
+		(while (and (> (-- tries) 0) (not (out-of-sight? middle eye far)))
+			(setq middle (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field))))
+		(when (and (out-of-sight? middle eye far)
+				(>= (length (defq donors (rock-donors (+ 6 (random 7)) eye far))) +interest_least))
+			(defq drift (nums-scale (rnd-way) (* +drift_most (rnd))) big (+ +big_least (* +big_spread (rnd))))
 			(each (lambda (j)
-					(bind '(at_j drift_j & & spin_j & shove_j) (elem-get rocks j))
-					(defq way (rnd-way) off (* piece (elem-get kind_reach kind) +split_off))
+					(defq n (!))
+					(bind '(at_j drift_j small & spin_j & shove_j) (elem-get rocks j))
 					(rock-leave j)
-					(elem-set (elem-get rocks j) 3 kind)
-					(rock-resize world j piece)
-					(each! (lambda (c w) (elem-set at_j (!) (+ c (* w off)))) (list at way))
-					(each! (lambda (d w) (elem-set drift_j (!) (+ d (* w +split_kick)))) (list drift way))
+					(if (= n 0) (rock-resize world j big))
+					(bind '(new_at new_drift) (if (= n 0) (list middle drift) (orbit-at middle drift big small)))
+					(each! (lambda (v) (elem-set at_j (!) v)) (list new_at))
+					(each! (lambda (v) (elem-set drift_j (!) v)) (list new_drift))
 					(each! (lambda (v) (elem-set spin_j (!) v)) (list (nums-scale (rnd-way) (* (rnd) +tumble_most))))
 					(each! (lambda () (elem-set shove_j (!) +double_0)) '() 0 3)
-					(elem-set rock_hits j 0)
-					(elem-set rock_parting j (+ (pii-time) +part_long))
-					;of the cluster it broke in, as the clusters are now
-					(and members (defq mine (some (# (if (find (first members) %0) %0)) clusters))
-						(push mine j)))
+					(elem-set rock_hits j 0))
 				donors)
-			:split)))
+			(elem-set clusters c (cat donors)))))
+
+(defun clusters-tend ()
+	; (clusters-tend)
+	;the clusters kept the heaps round their middles: each rock of one
+	;further than +member_far from its middle no more of it, flung or
+	;drifted off, every one each time; and of +tend_sample rocks by chance,
+	;a loose one nearer than +member_near to a cluster's middle of the
+	;nearest such, come in
+	(defq masses (map (lambda (&ignore) (if (defq info (cluster-of (!))) (first info))) clusters)
+		of (fill (nums) (length rocks) -1))
+	(each (lambda (members)
+			(defq c (!) mid (elem-get masses c))
+			(elem-set clusters c (filter (lambda (i)
+					(cond
+						((and mid (> (field-apart (first (elem-get rocks i)) mid) +member_far)) :nil)
+						((elem-set of i c))))
+				members)))
+		clusters)
+	(times +tend_sample
+		(defq i (random (length rocks)) at (first (elem-get rocks i)) best :nil near +member_near)
+		(when (< (elem-get of i) 0)
+			(each (lambda (mid)
+					(and mid (< (defq d (field-apart at mid)) near) (setq best (!) near d)))
+				masses)
+			(when best
+				(push (elem-get clusters best) i)
+				(elem-set of i best)))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; the rocks meeting by lib/physics: what touches and what pulls is the
@@ -925,11 +1158,11 @@
 ;module, what the app and the tests use: its own numbers, prebound into
 ;its functions as they are made, go with it
 (export-symbols
-	'(rocks clusters buoys buoy_turns mover mover_of hits bumps kind_reach kind_shapes rock_hits rock_parting thread_offsets
+	'(rocks clusters cluster_info buoys buoy_turns mover mover_of hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start thread_offsets
 	+rock_kinds +rock_count +field +clusters +meet_parts +rock_far +fade_near +fade_far
-	+buoys +buoy_mask +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +rim_most +spin_most
+	+buoys +buoy_mask +station_reach +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +nuke_hazard +rim_most +spin_most
 	+blast_front +blast_reach +blast_strength +blast_kick_most
-	field-mover rnd rnd-way near-way way-from-eye out-of-sight? make-rocks make-buoys rock-at rock-spin rock-strike
-	rock-turned rocks-blast rocks-hit rocks-world rocks-shaped buoys-shaped rocks-collide rocks-move rocks-nuke clusters-refresh
-	cluster-again buoy-look buoys-move buoys-bring buoys-restation thread-start thread-step))
+	field-mover rnd rnd-way near-way way-from-eye out-of-sight? cluster-mass cluster-of clusters-summarise clusters-merge clusters-reseed clusters-tend make-rocks make-buoys rock-at rock-spin rock-strike
+	rock-turned rocks-blast rocks-damage rocks-in-core rocks-world rocks-shaped buoys-shaped rocks-collide rocks-move clusters-refresh
+	cluster-again buoy-follow buoy-look buoys-move buoys-bring buoys-restation thread-start thread-step))
 (env-pop)
