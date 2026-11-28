@@ -720,6 +720,14 @@ sessions, developers and LLMs have direct access to the standard ChrysaLisp
 
 *	`make vp` — the VP64 emulator image alone.
 
+*	`make` and `make all` build the host's platform only. The VP of a
+	file is made on the way to any platform's code, but VP64, the
+	emulator's, is a platform of its own, `obj/vp64/VP64/`: a node run
+	`-e` wants `make vp`, or `make platforms` for every one. A node
+	running from before a build keeps a function it has loaded: a
+	`wrong_types` listing a function's old arguments is that, or a
+	platform not built, and a restart or the build mends it.
+
 *	`trace` (`cmd/trace.lisp`) lints the VP of a normal build, `files
 	obj/vp/ | trace -i -l`, the apps' too once `make apps` has built
 	them. `lint` does the builds and the trace and `relies` in one go.
