@@ -12,8 +12,8 @@ and is kept out of what it meets is the library's.
 
 It is one of the physics utilities of `lib/physics/`, each of use on its
 own: `lib/physics/collide.inc`, `docs/lisp/collide.md`, finds what touches,
-and this answers it. An engine made of them may come one day; none of them
-needs it.
+and this answers it. A world of things made of the two is `Physics`,
+`docs/lisp/physics.md`.
 
 ## Bodies
 
@@ -59,6 +59,7 @@ needs it.
 | `:align` | how fast its velocity turns to the way it faces, `:face`, its speed kept | 0 |
 | `:follows` `:follow_rate` | a body whose velocity it has, and how fast it comes to it, 0 at once | -1 0 |
 | `:kinematic` | moved by the app alone: kicks and hits do not move it, but it moves what it meets as if too heavy to move | `:nil` |
+| `:pull` `:pulls_back` | how hard it pulls another, `:attract`, and is it pulled by those it pulls, so the two are pulled the once | 0 `:nil` |
 
 So drag with a flow is a river that carries what is in it along, a strong
 drag swept with it, a weak one drifting slowly into it; and a body's own
@@ -101,6 +102,14 @@ there, or `:nil`, a current that changes from place to place.
 	A collide world's touches, `lib/physics`, go straight to it, a body's
 	owner its body here.
 
+*	`(. mover :attract pairs reach soft k)`, the pulls of a step in one go:
+	`pairs` a nums, three numbers a pair, two bodies and how many steps the
+	pair stands for, as a world gathers them, `(. world :gather)`. Each two
+	no further apart than `reach` are pulled toward each other, by `k`
+	times the steps and the other's `:pull`, over the square of how far and
+	`soft` more: the pull of a mass, softened so two close to do not fly
+	apart.
+
 *	`(. mover :step dt)`, every body on: its kick taken up, its velocity come
 	to its leader's, turned to where it faces, its acceleration, damped
 	toward what it is in, no faster than its top; its place on by it and by
@@ -130,3 +139,12 @@ beside it. The velocities of a flow function, the one part that is
 Lisp, are found first for the bodies that want them. Space's 450 rocks are
 stepped in 6 microseconds a frame on an M4, and in 0.12ms on a Pi 4, where
 in Lisp they took 0.65ms and 7.5ms.
+
+A hit is a native too, `(move-hit ...)`, all of `:hit`, and the pulls of a
+step, `(move-attract ...)`: each the sums of the Lisp it took over in their
+order, held to it to the bit. A world's sweep bounces what meets with no
+handler by the same hit, `(. mover :block)` what it reads and changes, so
+a bounce is never a call from Lisp. A heap of Space's rocks with 86 of
+them touching in a frame is met in 117 microseconds on an M4, its touches
+a handler of the app's that calls `:hit`, where with the hit in Lisp it
+took 225.

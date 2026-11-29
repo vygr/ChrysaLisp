@@ -431,6 +431,31 @@ with `:nil`. A playlist reader of the Jukebox kept one song of 29 so.
 `(sort (list 3 1 2))` is an error. `(sort lst (const -))` for numbers. It
 sorts the list it is given, it does not make another.
 
+### `find` of a vector of numbers is by what it holds
+
+`find` asks with `eql`, and a nums, a doubles and their kin are the same
+to `eql` if they hold the same numbers. Two of them made empty to be
+filled later are the same, so `find` gives the first for either. A world
+of `lib/physics` kept its gathers so, and every pair went to the first of
+them. Keep the number each was put at, not the vector to look for.
+
+```vdu
+(defq a (nums) b (nums) all (list a b))
+(find b all) ; -> 0
+(dec (length (push all (nums)))) ; its place, kept
+```
+
+### `elem-set` gives back the sequence, not what was put in it
+
+`(elem-set seq i val)` is `seq`. A slot made on demand and given back in
+one form gives the whole list.
+
+```vdu
+(ifn (elem-get kept i) (elem-set kept i (nums))) ; the list, the first time
+(unless (defq held (elem-get kept i)) (elem-set kept i (setq held (nums))))
+held
+```
+
 ## Errors
 
 ### What the build checks, and what it does not

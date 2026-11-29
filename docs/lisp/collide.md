@@ -7,8 +7,9 @@ stopped.
 
 It is one of the physics utilities of `lib/physics/`, each of use on its
 own: this finds what touches, and `lib/physics/move.inc`,
-`docs/lisp/move.md`, answers it, moving each thing. An engine made of them
-may come one day; none of them needs it.
+`docs/lisp/move.md`, answers it, moving each thing. A world of things made
+of the two is `Physics`, `docs/lisp/physics.md`, what an app with things
+in it uses.
 
 It holds only what that takes. A body is an id, a centre, a bound and a turn,
 and a mask of what it may meet. What a body is, how it moves and what a touch
@@ -69,11 +70,20 @@ range of a sound.
 ## Asking
 
 *	`(. world :within region centre [mask sensors turn])`, the bodies a
-	region meets, a bound at a place, each `(id depth way all)`: how deep,
-	the way from the place to it, and is it all in the region. Sensors only
-	if asked. What a buoy has near it, what a blast reaches.
+	region meets, a bound at a place, each `(id depth way)`: how deep, and
+	the way from the place to it. Sensors only if asked. What a buoy has
+	near it, what a blast reaches. `(. world :holds? region centre id
+	[turn])` says if a body is all in the region.
 
 *	`(. world :near centre r [mask])`, `:within` a ball.
+
+*	`(. world :view eye sides far [mask sensors])`, the bodies an eye sees
+	any of, each as far as it reaches, a ball its reach, a box to its
+	corner: no further than `far`, if over 0, and not out past any of
+	`sides`, a doubles, three numbers a side, the way in of a plane through
+	the eye, of length 1. A nums of their ids, the same one each time; `(.
+	world :ways)` is the way to each and how far, four numbers each. What
+	a frame draws.
 
 *	`(. world :cast from way far [r mask])`, what a ray, or a ball of r swept
 	along it, meets first, `(id t)`, or `:nil`. The way is of length 1. The
@@ -87,26 +97,50 @@ range of a sound.
 	do, and those that stopped, each `(a b)`. A thud the once as a thing
 	hits, a buoy turning colour as a thing comes near.
 
+*	`(. world :keep id) -> nums`, what a sensor has in it kept: the nums
+	holds the bodies in it as of the last `:pairs` it was due, filled by
+	the sweep itself.
+
+Bodies moved in place, their centres the app's own doubles, are told to
+the world before it is asked of them: `(. world :refile)`, which turns the
+held bodies too, or `(. world :stale)`. `:pairs` needs neither.
+
 ## How It Is Fast
 
-A body small for a cell, reaching no more than half of one, is in the cell
-of its centre, and meets only those in the cells round it. A bigger one is
-on a list of its own and is met with all. The grid is a map of cells by
-their place, so it has no edge, and only cells with bodies in them exist.
+No work is done in the narrow phase that the broad phase can save. There
+are three stages, and all of the first two are VP, `lib/physics/lisp.vp`.
 
-The pairs are found by a native, `(collide-pairs ...)`,
-`lib/physics/lisp.vp`, in one call: each body due, the boxes square to the
-world of all the bodies that meet its, one after another, round the world
-where it wraps, by `:doubles :box_near`; of those the ones it leads, by its
-rank, one number that is less for the body that leads, as `(:leads?)`
-says; their masks, owners and sensors as `(:may?)` has them; and their
-bounds met. In VP that is quicker than looking in the cells of a grid, for
-a world of hundreds of bodies. The library keeps what it needs flat for
-it, each body's half sizes, reach, rank, mask, owner, box and turn, made
-again only as a body moves, turns or changes, and takes the centres as
-they are each call, so a body moved in place is seen at once. A region and
-a ray still look in the grid, so after moving bodies in place an app calls
-`(. world :refile)`. Only an app's narrow tests are Lisp, asked after, of
+The broad phase is a grid of cells. A body is filed in every cell its box
+square to the world covers, so two whose boxes meet share a cell. The grid
+is made in one go by a counting sort, `(collide-file ...)`: how many in
+each cell, where each cell's run begins, then each body to its place. A
+world that wraps every way, of no more cells than twice its bodies, has a
+slot of the table a cell; any other has its cells hashed to as many slots
+as twice the bodies, so the grid has no edge and its size is the bodies',
+not the world's. A body that would cover more than 125 cells is not
+filed: it is with the wide ones, which every look takes. Making the grid
+of 500 bodies takes 8 microseconds on an M4, and it is made before every
+sweep, so nothing in it is ever old.
+
+The sweep, `(collide-pairs ...)`, takes each body due and looks only in
+its own cells and at the wide ones, at the bodies it leads, by its rank,
+one number that is less for the body that leads, as `(:leads?)` says, each
+once though it shares several cells. Their boxes are tested with no
+branch, then the mid phase: two further apart than both bounds reach round
+their middles go no further. Their masks, owners and sensors are as
+`(:may?)` has them, and then their bounds are met. A wide body is tested
+against every body, by `:doubles :box_near`.
+
+A look, `:within`, `:near`, `:cast` and `:view`, takes those in the cells
+a box round it covers, `(collide-look ...)`, the wide ones, and the bodies
+made or moved one by one since the grid was made, as they are; then the
+rest of a `:within` is one call, `(collide-within ...)`, and of a `:view`
+one, `(collide-view ...)`. A look that covers more cells than there are
+bodies takes them all.
+
+The library keeps what the natives need flat, each body's half sizes,
+reach, rank, mask, owner, box and turn, made again only as a body moves,
+turns or changes. Only an app's narrow tests are Lisp, asked after, of
 the pairs the native found.
 
 A pair whose boxes meet is tested by its bounds: balls by their distance, a
@@ -162,21 +196,16 @@ owner's turn. `(collide-after turn fit)` is the one after the other.
 ## Physics
 
 `lib/physics/world.inc`, `Physics`, is an author's world of things over a
-Mover and a Collide: each thing of a kind, from its shape, its place and
-tumble held, its bounds kept by the world; and a handler of each two kinds
-told as two meet, answering with kicks and shoves. Not a solver: two kinds
-with no handler are bounced and shoved apart by the Mover's hit.
+Mover and a Collide: kinds, handlers of two kinds, senses, a static world
+in groups, and a step whose sweep gathers, keeps and bounces by itself.
+`docs/lisp/physics.md`.
 
-```vdu
-(defq world (Physics (doubles 1000.0 1000.0 1000.0) 16.0))
-(defq rock (. world :add :rock place (. world :bake verts 7) :scale 3.0 :tumble :t :mass 27.0))
-(. world :on :rock :ship (lambda (rock ship way depth) ...))
-(. world :step dt)
-```
-
-`(:near)`, `(:within)` and `(:cast)` give the things met, `(:kind)`,
-`(:bound)` and `(:aabb)` of each, `(:mover)` and `(:collide)` all else.
-`physics/test_world` checks it.
+For it the sweep takes more than the bodies. `(. world :routes ...)` gives
+it each body's kind and where a pair of two kinds goes: listed, gathered
+straight into a nums with no list made of it, or, a pair of a sensor that
+nothing is told of, let go of. `(. world :bounces block movers)` gives it a
+Mover's own, and two that meet with nowhere else to go are bounced there,
+by the Mover's hit.
 
 ## Touches
 
@@ -210,7 +239,12 @@ and how fast is the app's choice for its own shapes.
 ## Tasks and Speed
 
 The library knows nothing of tasks, and its bodies are data. The work that
-is heavy is in a few places here, so it can be made VP natives without an
-app changing: the sweep, its thinning, the meeting of two bounds and the box
-a bound is in are; the regions and the rays are Lisp. Space's 450 rocks are met in 0.3ms a frame
-on an M4, and in 3.6ms on a Pi 4.
+is heavy is in a few places, and they are VP natives: the grid, the sweep,
+the meeting of two bounds, the box a bound is in, and a look's candidates
+and its tests. A ray's own test is Lisp, of the few the grid gives it.
+
+On an M4, a sweep of 500 bodies drifting in a world of their size takes 20
+microseconds, of 2,000 90, of 8,000 433 and of 32,000 2.2ms: it grows as
+the bodies do. Tested each against every other, as it was before the
+grid, 8,000 took 277ms. A look of a ball of 40 takes under a microsecond
+at any of those sizes.

@@ -178,4 +178,14 @@
 (assert-eq "the last element is at -2" 3 (elem-get (list 1 2 3) -2))
 (assert-eq "and a slice to -1 is to the end" "(2 3)" (str (slice (list 1 2 3) 1 -1)))
 
-(undef (env) 'tr_a 'tr_b 'tr_sort 'tr_mbox 'tr_sent 'tr_shown)
+;two vectors of numbers that hold the same are the same to find
+(defq tr_nums_a (nums) tr_nums_b (nums) tr_all (list tr_nums_a tr_nums_b))
+(assert-eq "find of the second of two empty nums gives the first" 0 (find tr_nums_b tr_all))
+(push tr_nums_b 7)
+(assert-eq "holding other numbers, its own place" 1 (find tr_nums_b tr_all))
+
+;elem-set gives back the sequence
+(defq tr_slots (list :nil :nil))
+(assert-true "elem-set gives the sequence it set, not what it put there" (list? (elem-set tr_slots 0 (nums))))
+
+(undef (env) 'tr_a 'tr_b 'tr_sort 'tr_mbox 'tr_sent 'tr_shown 'tr_nums_a 'tr_nums_b 'tr_all 'tr_slots)

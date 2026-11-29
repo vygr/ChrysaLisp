@@ -488,9 +488,11 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	parts plugins, `docs/lisp/nav.md`. A pilot, a fish, a craft is a Nav,
 	not its own steering code.
 
-*	**Physics utilities,** `lib/physics/`, each of use on its own, an
-	engine of them one day. `collide.inc` finds what touches,
-	`docs/lisp/collide.md`. `move.inc`, `Mover`, is the one way a thing
+*	**Physics utilities,** `lib/physics/`, each of use on its own, and
+	`Physics` over them, `world.inc`, `docs/lisp/physics.md`, the one
+	world an app with things in it stands on: Flight, Space and Water do,
+	with no Mover or Collide glue of their own. `collide.inc` finds what
+	touches, `docs/lisp/collide.md`. `move.inc`, `Mover`, is the one way a thing
 	moves: its velocity, kicks taken up at a rate, shoves eased in, drag
 	toward still or a flow, a steady acceleration, a top speed, following
 	another, aligning to where it faces, hits between two by their masses,
@@ -498,16 +500,40 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	Mover moves; no app moves a thing its own way, nor jumps it out of
 	another. A thing's bound is baked of its mesh, `lib/physics/bake.inc`,
 	never given by hand; the world holds a thing's tumble, `(:hold)`, and
-	keeps its bounds and boxes itself as it refiles, natively; an author's
-	world of things is `Physics`, `lib/physics/world.inc`, handlers of two
-	kinds answering contacts, no solver. The sound of a bump is by `Touches`, `lib/physics/touch.inc`:
-	only as a new thing comes in to what a body touches, never as one goes. Their heavy parts are natives of `lib/physics/lisp.vp`: the
-	step, `move-step`, the pairs of a world, `collide-pairs`, sweep,
-	leaders and bounds in one call, the meeting of two bounds,
-	`collide-meet`, and the box a bound is in, `collide-extent`. What VP
-	does has no Lisp of it beside: each is held by a test to what the Lisp
-	it took over gave, those answers written in the test exactly, and the
-	pairs to every pair asked by hand.
+	keeps its bounds and boxes itself as it refiles, natively. `Physics`
+	is things of kinds, `(:add)`; a handler of two kinds, `(:on)`, told
+	`(a b way depth stands)`, no solver; senses, a ball round a thing,
+	`(:sense)`, whose pairs are told, gathered flat into one nums,
+	`(:gather)`, or kept, a nums of what is in it, `(:keep)`; fixed things
+	in groups, `(:fix)` `(:unfix)`, a chunk of a static world; `(:info)`,
+	what a thing carries, a thing of no shape a place; and looks,
+	`(:near)` `(:within)` `(:cast)` and `(:view)`, what an eye sees. An
+	app asks the world what is near, in a blast or in the frame, and never
+	scans its own things for it. The broad phase is a grid, all in VP,
+	made by a counting sort before each sweep; the sweep walks each due
+	body's own cells, tests boxes then how far both reach then bounds,
+	and gathers, keeps and bounces what it finds itself: only a pair with
+	a handler comes back to Lisp. A world's cell is about twice the size
+	of most of its things. A mesh made by a child of a farm is baked
+	there, `(bake-mesh)`, the shape sent with it. The sound of a bump is
+	by `Touches`, `lib/physics/touch.inc`: only as a new thing comes in to
+	what a body touches, never as one goes. The heavy parts are natives
+	of `lib/physics/lisp.vp`: `move-step`, `move-hit`, all of the Mover's
+	`:hit`, `move-attract`, the pulls of a step; `collide-file`, the grid,
+	`collide-pairs`, the sweep, `collide-look`, `collide-within` and
+	`collide-view`, the looks, `collide-meet`, `collide-extent`,
+	`collide-turns`. Its macros share one frame, each structure on the
+	one before, `meet`, `pairs`, `grid`, `hit`; a new native that needs
+	the grid binds it by `(grid-bind)` `(grid-read)`, a Mover by
+	`(hit-bind)`. `lib/physics/lisp.vp` is one of the boot id's files:
+	after a change to it, `make all boot` and the members started again.
+	What VP does has no Lisp of it beside: each is held by a test to what
+	the Lisp it took over gave, those answers written in the test
+	exactly, the pairs to every pair asked by hand, and a native that
+	took over Lisp is run beside it on random input, every number the
+	same, before the Lisp is deleted. A branch a candidate takes half the
+	time costs more than the sums it saves: in a loop over candidates,
+	work out all of a test and branch once.
 
 *	**`float`, `floats`:** 32 bit IEEE singles, a double's protocol at the
 	width of a GPU, worked in 32 bits. A `floats` element is 4 bytes.

@@ -10,8 +10,17 @@
 ;	(defq world (Physics (doubles 1000.0 1000.0 1000.0) 16.0))
 ;	(defq rock_shape (. world :bake verts 7))
 ;	(defq rock (. world :add :rock place rock_shape :scale 3.0 :drift vel :tumble :t :mass 27.0))
-;	(. world :on :rock :ship (lambda (rock ship way depth) ...))
+;	(. world :on :rock :ship (lambda (rock ship way depth stands) ...))
 ;	(. world :step dt)
+;
+; A sense is a ball round a thing that says what is in it, told to a
+; handler, gathered, all the pairs of two kinds in one nums, or kept, a
+; nums of what is in it now; a thing of no shape with one, and what the
+; author has it carry, is a place that knows what is near it:
+;
+;	(defq pull (. world :sense rock :pull reach) pulled (. world :gather :pull :rock))
+;	(defq held (. world :keep (. world :sense middle :heap reach)))
+;	(. world :info middle heap)
 ;
 ; A static environment is fixed things, in groups, a chunk of it made as
 ; it is wanted and let go of together:
@@ -20,8 +29,9 @@
 ;	(. world :unfix chunk)
 ;
 ; and looks when it wants, by the things' numbers: (:near) (:within)
-; (:cast) give the things met, (:aabb) (:bound) (:kind) of each, and the
-; Mover and the Collide themselves, (:mover) (:collide), for all else
+; (:cast) give the things met, (:view) those an eye sees, (:aabb) (:bound)
+; (:kind) of each, and the Mover and the Collide themselves, (:mover)
+; (:collide), for all else. docs/lisp/physics.md
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./move.inc")
