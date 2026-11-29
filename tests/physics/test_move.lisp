@@ -186,3 +186,58 @@
 (assert-true "and they went somewhere" (not (eql (. m_v :place 0) (. (m-world) :place 0))))
 (assert-error "a part of a body not a doubles" (progn (. m_v :set 2 :accel (list 1 2 3)) (. m_v :step +m_dt))
 	{(move-step dt wrap})
+
+;the pulls of a step, all in one go, in VP: each pair pulled as the same
+;sums in Lisp have it, to the bit; no further than the reach; round the
+;box; a pair of two that both pull the once; a kick if a body takes one
+;up; one the app moves not pulled
+(defq +tm_tiny (/ +double_1 (n2d 1000000)) +tm_box (n2d 100))
+(defun tm-pull (m a b stands reach soft k)
+	;the pull of one pair, as (. mover :attract) is to do it
+	(defq wrap (get :wrap m) d (nums-sub (. m :place b) (. m :place a)))
+	(if wrap (each! (lambda (w v) (if (> w +double_0)
+		(elem-set d (!) (- v (* w (floor (+ (/ v w) +double_1/2))))))) (list wrap d)))
+	(defq d2 (nums-dot d d))
+	(when (and (< d2 (* reach reach))
+			(not (and (= (elem-get (get :pulls_back m) a) 1) (= (elem-get (get :pulls_back m) b) 1) (< b a))))
+		(defq by (/ (* k (n2d stands)) (* (+ d2 soft) (sqrt (+ d2 +tm_tiny)))))
+		(. m :push a d (* by (elem-get (get :pull m) b)))
+		(. m :push b d (neg (* by (elem-get (get :pull m) a))))))
+(defun tm-world ()
+	(defq m (Mover (doubles +tm_box +tm_box +tm_box)))
+	(each (lambda ((x y z pull both))
+			(. m :set (. m :add (doubles (n2d x) (n2d y) (n2d z))) :pull (n2d pull) :pulls_back both))
+		'((10 10 10 27 :t) (14.5 11 9 8 :nil) (97 10 12 64 :t) (40 40 40 1 :nil) (12 13 10 3.5 :nil) (11 10 10 5 :nil)))
+	(. m :set 4 :take +double_2)
+	(. m :set 5 :kinematic :t)
+	m)
+(defq tm_a (tm-world) tm_b (tm-world) tm_pairs (nums 0 1 1  0 2 3  2 0 3  0 3 1  0 4 2  0 5 1  2 1 12)
+	tm_reach (n2d 20) tm_soft (n2d 4) tm_k (n2d 0.05))
+(. tm_a :attract tm_pairs tm_reach tm_soft tm_k)
+(each (lambda ((a b stands)) (tm-pull tm_b a b stands tm_reach tm_soft tm_k)) (partition tm_pairs 3))
+(assert-true "each pulled as the sums in Lisp have it, to the bit"
+	(and (eql (str (get :vels tm_a)) (str (get :vels tm_b))) (eql (str (get :kicks tm_a)) (str (get :kicks tm_b)))))
+(assert-true "two near pulled toward each other" (and (> (first (. tm_a :velocity 0)) +double_0) (< (first (. tm_a :velocity 1)) +double_0)))
+(assert-true "round the box, the nearer way" (> (first (. tm_a :velocity 2)) +double_0))
+(assert-true "one past the reach not pulled" (eql (str (. tm_a :velocity 3)) (str (doubles +double_0 +double_0 +double_0))))
+(assert-true "one that takes a kick up kicked, its velocity as it was"
+	(and (eql (str (. tm_a :velocity 4)) (str (doubles +double_0 +double_0 +double_0)))
+		(< (first (elem-get (get :kicks tm_a) 4)) +double_0)))
+(assert-true "one the app moves not pulled" (eql (str (. tm_a :velocity 5)) (str (doubles +double_0 +double_0 +double_0))))
+(assert-error "pairs not in threes" (. tm_a :attract (nums 0 1) tm_reach tm_soft tm_k)
+	{(move-attract pairs places vels kicks takes kin pulls both wrap reach soft k)})
+(assert-error "a body there is not" (. tm_a :attract (nums 0 99 1) tm_reach tm_soft tm_k)
+	{(move-attract pairs places vels kicks takes kin pulls both wrap reach soft k)})
+
+;a hit is all in VP, move-hit: what it is given checked
+(defq m_h (Mover) m_ha (. m_h :add (m_at 0 0 0) (m_at 1 0 0)) m_hb (. m_h :add (m_at 2 0 0) (m_at -1 0 0))
+	m_hit_sig {(move-hit block a b way depth ra rb ease arm_a arm_b)})
+(assert-true "two coming together, how fast they were closing" (= (. m_h :hit m_ha m_hb (m_at 1 0 0) +double_0 +double_1 +double_1) +double_-2))
+(assert-error "a body there is not" (. m_h :hit m_ha 99 (m_at 1 0 0) +double_0 +double_1 +double_1) m_hit_sig)
+(assert-error "nor one under 0" (. m_h :hit -1 m_hb (m_at 1 0 0) +double_0 +double_1 +double_1) m_hit_sig)
+(assert-error "a way of two numbers" (. m_h :hit m_ha m_hb (doubles +double_1 +double_0) +double_0 +double_1 +double_1) m_hit_sig)
+(assert-error "an ease that is no double" (. m_h :hit m_ha m_hb (m_at 1 0 0) +double_0 +double_1 +double_1 1) m_hit_sig)
+(assert-error "an arm of two numbers"
+	(. m_h :hit m_ha m_hb (m_at 1 0 0) +double_0 +double_1 +double_1 :nil (doubles +double_1 +double_0)) m_hit_sig)
+(assert-error "a Mover's own of nine"
+	(move-hit (slice (. m_h :block) 0 9) m_ha m_hb (m_at 1 0 0) +double_0 +double_1 +double_1 :nil :nil :nil) m_hit_sig)

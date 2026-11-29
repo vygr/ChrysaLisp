@@ -28,6 +28,12 @@
 
 ;the step, in VP, lib/physics/lisp.vp
 (ffi (path-to-absolute "./step") move-step)
+;the pulls of a step, all in one go, in VP, lib/physics/lisp.vp
+(ffi (path-to-absolute "./attract") move-attract)
+; (move-attract pairs places vels kicks takes kin pulls both wrap reach soft k) -> :nil
+;two bodies meeting, the bounce, grind, grip and shove of it, in VP
+(ffi (path-to-absolute "./hit") move-hit)
+; (move-hit block a b way depth ra rb ease arm_a arm_b) -> closing
 
 ;module
 (env-push)
@@ -45,17 +51,6 @@
 	(elem-set v 1 (+ (elem-get v 1) (* (elem-get dv 1) k)))
 	(elem-set v 2 (+ (elem-get v 2) (* (elem-get dv 2) k))))
 
-(defun move-spin-arm (mover id arm way k)
-	; (move-spin-arm mover id arm way k)
-	;a body kicked by k along way at arm from its middle spun by it, the
-	;arm across the kick over the square of its :gyre, as a ball's turns
-	(defq g (elem-get (get :gyre mover) id))
-	(when (> g +double_0)
-		(bind '(ax ay az) arm)
-		(bind '(nx ny nz) way)
-		(defq s (/ k (* g g)))
-		(. mover :spin id (doubles (* s (- (* ay nz) (* az ny))) (* s (- (* az nx) (* ax nz))) (* s (- (* ax ny) (* ay nx)))))))
-
 (defclass Mover (&optional wrap) :nil
 	; (Mover [wrap]) -> mover
 	;bodies in a box that goes on every way, wrap its size each way, a place
@@ -66,7 +61,11 @@
 		:faces (list) :accels (list) :flows (list)
 		:inv_mass (doubles) :drag (doubles) :top (doubles) :cruise (doubles) :rate (doubles) :take (doubles) :bounce (doubles)
 		:grind (doubles) :grip (doubles) :spin_top (doubles) :gyre (doubles) :align (doubles) :follows (nums)
-		:follow_rate (doubles) :kinematic (nums) :live (nums) :free (list))
+		:follow_rate (doubles) :kinematic (nums) :live (nums) :pull (doubles) :pulls_back (nums) :free (list))
+	;what a hit reads and changes, as the native of it takes them, move-hit,
+	;and a world's sweep, to bounce what meets with no handler, (:block)
+	(def this :block (list (get :vels this) (get :shoves this) (get :spins this) (get :inv_mass this) (get :kinematic this)
+		(get :bounce this) (get :grind this) (get :grip this) (get :spin_top this) (get :gyre this)))
 
 	(defmethod :add (place &optional vel spin shove)
 		; (. mover :add place [vel spin shove]) -> id
@@ -78,9 +77,9 @@
 				(defq vs (get key this))
 				(if (< id (length vs)) (elem-set vs id v) (push vs v)))
 			'(:places :vels :shoves :kicks :spins :faces :accels :flows :inv_mass :drag :top :cruise :rate :take :bounce
-				:grind :grip :spin_top :gyre :align :follows :follow_rate :kinematic :live)
+				:grind :grip :spin_top :gyre :align :follows :follow_rate :kinematic :live :pull :pulls_back)
 			(list place vel shove (cat +move_none) spin :nil :nil :nil +double_1 +double_0 +double_0 +double_0 +move_rate +double_0
-				+move_bounce +double_0 +double_0 +double_0 +double_0 +double_0 -1 +double_0 0 1))
+				+move_bounce +double_0 +double_0 +double_0 +double_0 +double_0 -1 +double_0 0 1 +double_0 0))
 		id)
 
 	(defmethod :remove (id)
@@ -108,11 +107,15 @@
 		;average, so how hard a hit off its middle spins it, 0 not at all; :align how fast its velocity
 		;turns to the way it faces, a share a second; :follows the body whose
 		;velocity it has, -1 none, and :follow_rate how fast it comes to it, a
-		;share a second, 0 at once; :kinematic :t or :nil
+		;share a second, 0 at once; :kinematic :t or :nil; :pull how hard it
+		;pulls what is near it, (:attract), its pull's mass, 0 not at all, and
+		;:pulls_back :t if what it pulls will be told of the same pair the
+		;other way, so of two such the pair is pulled the once
 		(each (lambda ((key val))
 				(case key
 					(:mass (elem-set (get :inv_mass this) id (if (> val +double_0) (recip val) +double_0)))
 					(:kinematic (elem-set (get :kinematic this) id (if val 1 0)))
+					(:pulls_back (elem-set (get :pulls_back this) id (if val 1 0)))
 					(:accel (elem-set (get :accels this) id val))
 					(:flow (elem-set (get :flows this) id val))
 					(:t (elem-set (get key this) id val))))
@@ -176,6 +179,11 @@
 			(elem-set spin 2 (* wz k)))
 		this)
 
+	(defmethod :block ()
+		; (. mover :block) -> list
+		;what a hit reads and changes of the bodies, for the native of it
+		(get :block this))
+
 	(defmethod :hit (a b way depth ra rb &optional ease arm_a arm_b)
 		; (. mover :hit a b way depth ra rb [ease arm_a arm_b]) -> closing
 		;two bodies meeting, way of length 1 from a to b, depth how far one is
@@ -187,39 +195,23 @@
 		;ease of the shove if not all, eased in by their steps; and if arm_a
 		;or arm_b, the way from the middle of a or b to where they meet, a hit
 		;off its middle spins it, by its :gyre. How fast they were closing,
-		;under 0, or 0
-		(defq vels (get :vels this) inv (get :inv_mass this) kin (get :kinematic this)
-			ia (if (= (elem-get kin a) 1) +double_0 (elem-get inv a))
-			ib (if (= (elem-get kin b) 1) +double_0 (elem-get inv b)) both (+ ia ib) closing +double_0)
-		(when (> both +double_0)
-			(defq va (elem-get vels a) vb (elem-get vels b) wa (/ ia both) wb (/ ib both))
-			(bind '(nx ny nz) way)
-			(setq closing (+ (* (- (elem-get vb 0) (elem-get va 0)) nx) (* (- (elem-get vb 1) (elem-get va 1)) ny)
-				(* (- (elem-get vb 2) (elem-get va 2)) nz)))
-			(cond
-				((< closing +double_0)
-					(defq bounce (min (elem-get (get :bounce this) a) (elem-get (get :bounce this) b))
-						grind (max (elem-get (get :grind this) a) (elem-get (get :grind this) b))
-						grip (max (elem-get (get :grip this) a) (elem-get (get :grip this) b))
-						kick (* (+ +double_1 bounce) closing)
-						slide (doubles (- (elem-get vb 0) (elem-get va 0) (* closing nx))
-							(- (elem-get vb 1) (elem-get va 1) (* closing ny)) (- (elem-get vb 2) (elem-get va 2) (* closing nz))))
-					(move-add-to va way (* kick wa))
-					(move-add-to vb way (neg (* kick wb)))
-					(if arm_a (move-spin-arm this a arm_a way (* kick wa)))
-					(if arm_b (move-spin-arm this b arm_b way (neg (* kick wb))))
-					(move-add-to va slide (* grind wa))
-					(move-add-to vb slide (neg (* grind wb)))
-					(when (> grip +double_0)
-						(bind '(tx ty tz) slide)
-						(defq across (doubles (- (* ny tz) (* nz ty)) (- (* nz tx) (* nx tz)) (- (* nx ty) (* ny tx))))
-						(if (> ra +double_0) (. this :spin a (nums-scale across (/ (* grip wa) ra))))
-						(if (> rb +double_0) (. this :spin b (nums-scale across (/ (* grip wb) rb))))))
-				((setq closing +double_0)))
-			(defq over (* depth (ifn ease +double_1)))
-			(move-add-to (elem-get (get :shoves this) a) way (neg (* over wa)))
-			(move-add-to (elem-get (get :shoves this) b) way (* over wb)))
-		closing)
+		;under 0, or 0. All of it in VP, move-hit, lib/physics/lisp.vp, as a
+		;world's sweep has it of what meets with no handler
+		(move-hit (get :block this) a b way depth ra rb ease arm_a arm_b))
+
+	(defmethod :attract (pairs reach soft k)
+		; (. mover :attract pairs reach soft k) -> mover
+		;the pulls of a step, all in one go: pairs a nums, three numbers a
+		;pair, two bodies and how many steps the pair stands for, as a world
+		;gathers them, (. physics :gather). Each two no further apart than
+		;reach, round the box, are pulled each toward the other: its velocity,
+		;or its kick if it takes one up, made more along the way between them
+		;by k times the steps, times the other's :pull, over the square of how
+		;far and soft more, and over how far. A softened pull of mass, a
+		;gravity, the further the less. Done in VP, move-attract
+		(move-attract pairs (get :places this) (get :vels this) (get :kicks this) (get :take this) (get :kinematic this)
+			(get :pull this) (get :pulls_back this) (ifn (get :wrap this) (const (doubles))) reach soft k)
+		this)
 
 	(defmethod :step (dt)
 		; (. mover :step dt) -> mover

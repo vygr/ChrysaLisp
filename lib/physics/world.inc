@@ -31,7 +31,7 @@
 (env-push)
 
 (defun physics-things (physics met)
-	; (physics-things physics met) -> ((thing depth way all) ...)
+	; (physics-things physics met) -> ((thing depth way) ...)
 	;what the Collide met, by the things it is of
 	(defq owners (get :owners (get :collide physics)))
 	(map (lambda ((id &rest more)) (cat (list (elem-get owners id)) more)) met))
@@ -40,15 +40,27 @@
 	; (physics-table physics)
 	;the handlers by the numbers of their two kinds, each way round, (fnc
 	;swap), swap if its kinds are the other way about
-	(defq names (get :names physics) nk (length names) table (list))
+	(defq names (get :names physics) nk (length names) table (list) routes (fill (nums) (* nk nk) 0)
+		gathers (get :gathers physics))
 	(times (* nk nk) (push table :nil))
-	(each (lambda ((ka kb fnc))
+	(each (lambda ((ka kb fnc &optional gathered))
 			(defq a (find ka names) b (find kb names))
-			(when (and a b)
-				(elem-set table (+ (* b nk) a) (if fnc (list fnc :t)))
-				(elem-set table (+ (* a nk) b) (if fnc (list fnc :nil)))))
+			(and a b
+				(cond
+					;a gather, the sweep's own to fill, fnc which of them: twice
+					;one more than that, and 1 if the pair's two go the other
+					;way round
+					(gathered (defq route (* 2 (inc fnc)))
+						(elem-set routes (+ (* b nk) a) (inc route))
+						(elem-set routes (+ (* a nk) b) route))
+					;a handler, 1: its pairs listed, a sense's too, to be told
+					(:t (elem-set table (+ (* b nk) a) (if fnc (list fnc :t)))
+						(elem-set table (+ (* a nk) b) (if fnc (list fnc :nil)))
+						(elem-set routes (+ (* b nk) a) (if fnc 1 0))
+						(elem-set routes (+ (* a nk) b) (if fnc 1 0))))))
 		(get :handlers physics))
-	(def physics :table table))
+	(def physics :table table)
+	(. (get :collide physics) :routes (get :body_kinds physics) nk routes gathers (get :things physics)))
 
 (defun physics-kind (physics kind)
 	; (physics-kind physics kind) -> num
@@ -62,13 +74,17 @@
 		(physics-table physics))
 	k)
 
-(defun physics-body-kind (physics body k)
-	; (physics-body-kind physics body k)
+(defun physics-body-kind (physics body k thing &optional mover_body)
+	; (physics-body-kind physics body k thing [mover_body])
 	;what kind a body of the Collide is of, by its number, a thing's, a
-	;sense's or a fixed thing's
-	(defq body_kinds (get :body_kinds physics))
-	(while (<= (length body_kinds) body) (push body_kinds 0))
-	(elem-set body_kinds body k))
+	;sense's or a fixed thing's, and the thing it is of, a fixed thing its
+	;own body's number; and its body of the Mover, the thing if not said,
+	;a fixed thing's the ground
+	(defq body_kinds (get :body_kinds physics) things (get :things physics) movers (get :movers physics))
+	(while (<= (length body_kinds) body) (push body_kinds 0) (push things 0) (push movers 0))
+	(elem-set body_kinds body k)
+	(elem-set things body thing)
+	(elem-set movers body (ifn mover_body thing)))
 
 (defun physics-body (physics thing)
 	; (physics-body physics thing) -> id
@@ -80,7 +96,7 @@
 			(. (get :collide physics) :add_shape thing (. mover :place thing) shape :scale scale :spin spin :mask mask)
 			(. (get :collide physics) :add_shape thing (. mover :place thing) shape :scale scale :turn turn :mask mask))
 		)
-	(physics-body-kind physics body (elem-get (get :kinds physics) thing))
+	(physics-body-kind physics body (elem-get (get :kinds physics) thing) thing)
 	(unless (elem-get (get :bodies physics) thing) (def physics :bodied (inc (get :bodied physics))))
 	(elem-set (get :bodies physics) thing body)
 	body)
@@ -105,9 +121,12 @@
 	;not brought back into it, only met round it, an endless world whose
 	;chunks come round again
 	(def this :mover (Mover (if roam :nil wrap)) :collide (Collide cell wrap) :kinds (list) :bodies (list) :bodied 0
-		:forms (list) :handlers (list) :names (list) :table (list) :body_kinds (list)
-		:fixed (Fmap 31) :ground :nil :every (ifn every 1) :steps 0)
-	(. (get :collide this) :every_new (get :every this))
+		:forms (list) :handlers (list) :names (list) :table (list) :body_kinds (nums) :things (nums)
+		:fixed (Fmap 31) :ground :nil :gathers (list) :every (ifn every 1) :steps 0
+		;what the author has a thing carry, (:info); each body's body of the
+		;Mover, for the sweep to bounce what meets with no handler
+		:infos (list) :movers (nums))
+	(.-> (get :collide this) (:every_new (get :every this)) (:bounces (. (get :mover this) :block) (get :movers this)))
 
 	(defmethod :mover () (get :mover this))
 	(defmethod :collide () (get :collide this))
@@ -119,7 +138,7 @@
 		(bound-bake verts stride))
 
 	(defmethod :add (kind place shape &rest props)
-		; (. physics :add kind place shape [:scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :mask n ...]) -> thing
+		; (. physics :add kind place shape [:scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :mask n :info x ...]) -> thing
 		;a thing of a kind, the author's, at its place, held, of a shape,
 		;(:bake), or a bound alone, (:sphere r) or (:box hx hy hz), or of
 		;none, :nil, one that only moves, and meets nothing:
@@ -128,13 +147,14 @@
 		;author's own to share, as :drift and :shove may be; or :follow a
 		;quaternion of the author's it is turned as, held, turned in place by
 		;the author; else :turn still, or not turned; :mask what it meets, 1
-		;if not said; and any of the
+		;if not said; :info what the author has it carry, (:info); and any of the
 		;Mover's numbers, :mass :drag :bounce :grind :grip :gyre and the rest,
 		;(. mover :set). Its number, the Mover's body's
-		(defq scale +double_1 drift :nil spin :nil shove :nil turn :nil follow :nil mask 1 sets (list))
+		(defq scale +double_1 drift :nil spin :nil shove :nil turn :nil follow :nil mask 1 info :nil sets (list))
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
+					(:info (setq info val))
 					(:drift (setq drift val))
 					(:tumble (if val (setq spin (doubles +double_0 +double_0 +double_0
 						+double_1 +double_0 +double_0 +double_0))))
@@ -151,7 +171,7 @@
 				(defq l (get key this))
 				(while (<= (length l) thing) (push l :nil))
 				(elem-set l thing v))
-			'(:kinds :bodies :forms) (list (physics-kind this kind) :nil (list shape scale mask turn follow)))
+			'(:kinds :bodies :forms :infos) (list (physics-kind this kind) :nil (list shape scale mask turn follow) info))
 		(if shape (physics-body this thing))
 		thing)
 
@@ -163,7 +183,17 @@
 		(elem-set (get :kinds this) thing :nil)
 		(elem-set (get :bodies this) thing :nil)
 		(elem-set (get :forms this) thing :nil)
+		(elem-set (get :infos this) thing :nil)
 		this)
+
+	(defmethod :info (thing &optional info)
+		; (. physics :info thing [info]) -> info
+		;what the author has a thing carry, anything, :nil if nothing: given
+		;as it is made, (:add) :info, or here, from now. A thing need not be
+		;an object: one of no shape with a sense round it is a place that
+		;knows what is near it, (:sense) (:keep), a cluster's middle, a
+		;station, and this what it is to the author
+		(if info (elem-set (get :infos this) thing info) (elem-get (get :infos this) thing)))
 
 	(defmethod :shape (thing shape &optional scale)
 		; (. physics :shape thing shape [scale]) -> physics
@@ -208,8 +238,18 @@
 		(defq world (get :collide this)
 			id (. world :attach thing (. (get :mover this) :place thing) :nil (list :sphere reach) (ifn mask 1) :t))
 		(if every (. world :every id every))
-		(physics-body-kind this id (physics-kind this kind))
+		(physics-body-kind this id (physics-kind this kind) thing)
 		id)
+
+	(defmethod :keep (sense)
+		; (. physics :keep sense) -> nums
+		;what a sense has in it kept from now, a volume whose contents are
+		;always to hand: the nums given holds the things in it, a fixed thing
+		;its own number, as of the last step the sense looked, its every;
+		;the sweep itself empties and fills it, in VP, no handler run, though
+		;its pairs are told or gathered too if their kinds have one. The
+		;same nums if asked again
+		(. (get :collide this) :keep sense))
 
 	(defmethod :fix (group kind place shape &rest props)
 		; (. physics :fix group kind place shape [:scale s :turn q :mask m]) -> id
@@ -230,7 +270,7 @@
 					(:mask (setq mask val))))
 			(partition props 2))
 		(defq id (. (get :collide this) :add_shape :fixed place shape :scale scale :turn turn :mask mask))
-		(physics-body-kind this id (physics-kind this kind))
+		(physics-body-kind this id (physics-kind this kind) id (physics-ground this))
 		(push (. (get :fixed this) :memoize group (const list)) id)
 		id)
 
@@ -261,42 +301,54 @@
 		(physics-table this)
 		this)
 
+	(defmethod :gather (kind_a kind_b)
+		; (. physics :gather kind_a kind_b) -> nums
+		;the pairs of two kinds that meet not told one at a time, (:on), but
+		;gathered: each (:meet) the nums given here holds them, three numbers
+		;a pair, a of kind_a, b of kind_b, and how many steps the test stands
+		;for, for the author to act on together after it, by a native of the
+		;library's, (. mover :attract), or its own. Nothing bounced. The sweep
+		;itself puts them there, in VP, no list made of a pair nor any Lisp
+		;run for it, (. collide :routes)
+		(defq pairs (nums))
+		(push (get :gathers this) pairs)
+		(push (get :handlers this) (list kind_a kind_b (dec (length (get :gathers this))) :t))
+		(physics-kind this kind_a)
+		(physics-kind this kind_b)
+		(physics-table this)
+		pairs)
+
 	(defmethod :move (dt)
 		; (. physics :move dt) -> physics
 		;all moved on by dt, and the world's bounds kept as they move and
-		;turn, filed again every so many steps as the world was made, if any
+		;turn, turned again every so many steps as the world was made, if any
 		;thing that moves has a body
 		(. (get :mover this) :step dt)
-		(and (> (get :bodied this) 0) (= (% (get :steps this) (get :every this)) 0) (. (get :collide this) :refile))
+		(when (> (get :bodied this) 0)
+			(if (= (% (get :steps this) (get :every this)) 0) (. (get :collide this) :refile)
+				(. (get :collide this) :stale)))
 		(def this :steps (inc (get :steps this)))
 		this)
 
 	(defmethod :meet ()
 		; (. physics :meet) -> physics
 		;each two that meet this step handed to the handler of their kinds,
-		;or bounced and shoved apart, the Mover's hit, if none; what a sense
-		;has in it only told. Nothing to meet, with no thing that moves of a
-		;body: the fixed never meet each other
-		(defq mover (get :mover this) world (get :collide this) owners (get :owners world)
-			table (get :table this) body_kinds (get :body_kinds this) nk (length (get :names this))
-			bounds (get :bounds world) sensors (get :sensors world))
+		;or gathered, (:gather), or bounced and shoved apart, the Mover's hit,
+		;if neither, off a fixed thing all of the way, the ground a body of
+		;the Mover's nothing moves; what a sense has in it only told, or
+		;gathered, or kept, (:keep). The sweep itself gathers, keeps and
+		;bounces, in VP, (. collide :routes) (:keep) (:bounces): only what a
+		;handler is to be told comes back to be told here. Nothing to meet,
+		;with no thing that moves of a body: the fixed never meet each other
+		(defq table (get :table this) body_kinds (get :body_kinds this) things (get :things this)
+			nk (length (get :names this)))
+		(each (const clear) (get :gathers this))
 		(each (lambda ((a b depth way stands))
-				;a fixed thing by its own number, its body's
-				(defq ta (elem-get owners a) tb (elem-get owners b) fa (eql ta :fixed) fb (eql tb :fixed))
-				(cond
-					((defq handler (elem-get table (+ (* (elem-get body_kinds a) nk) (elem-get body_kinds b))))
-						(bind '(fnc swap) handler)
-						(if swap (fnc (if fb b tb) (if fa a ta) (nums-scale way +double_-1) depth stands)
-							(fnc (if fa a ta) (if fb b tb) way depth stands)))
-					((or (elem-get sensors a) (elem-get sensors b)))
-					;off a fixed thing, all of the way: the ground a body of the
-					;mover's nothing moves
-					((or fa fb)
-						(. mover :hit (if fa (physics-ground this) ta) (if fb (physics-ground this) tb) way depth
-							(collide-reach (elem-get bounds a)) (collide-reach (elem-get bounds b))))
-					((. mover :hit ta tb way depth
-						(collide-reach (elem-get bounds a)) (collide-reach (elem-get bounds b))))))
-			(if (> (get :bodied this) 0) (. world :pairs) '()))
+				;each by its thing, a fixed thing its own number, its body's
+				(bind '(fnc other) (elem-get table (+ (* (elem-get body_kinds a) nk) (elem-get body_kinds b))))
+				(if other (fnc (elem-get things b) (elem-get things a) (nums-scale way +double_-1) depth stands)
+					(fnc (elem-get things a) (elem-get things b) way depth stands)))
+			(if (> (get :bodied this) 0) (. (get :collide this) :pairs) '()))
 		this)
 
 	(defmethod :step (dt)
@@ -331,12 +383,26 @@
 		(. (get :collide this) :aabb (elem-get (get :bodies this) thing)))
 
 	(defmethod :near (p r &optional mask)
-		; (. physics :near p r [mask]) -> ((thing depth way all) ...)
+		; (. physics :near p r [mask]) -> ((thing depth way) ...)
 		(physics-things this (. (get :collide this) :near p r mask)))
 
 	(defmethod :within (region p &optional mask sensors turn)
-		; (. physics :within region p [mask sensors turn]) -> ((thing depth way all) ...)
+		; (. physics :within region p [mask sensors turn]) -> ((thing depth way) ...)
 		(physics-things this (. (get :collide this) :within region p mask sensors turn)))
+
+	(defmethod :view (eye sides far &optional mask sensors p half)
+		; (. physics :view eye sides far [mask sensors p half]) -> nums
+		;the things an eye sees any of, no further than far and not out past
+		;any of the sides, (. collide :view): each thing's number, a fixed
+		;thing its own, a thing of several bodies once for each seen; the
+		;same nums each time, and the way to each and how far, (:ways)
+		(. (get :collide this) :view eye sides far mask sensors (get :things this) p half))
+
+	(defmethod :ways ()
+		; (. physics :ways) -> doubles
+		;of the last (:view), the way from the eye to each thing it saw and
+		;how far, four numbers each, in their order
+		(. (get :collide this) :ways))
 
 	(defmethod :cast (from way far &optional r mask)
 		; (. physics :cast from way far [r mask]) -> :nil | (thing t)

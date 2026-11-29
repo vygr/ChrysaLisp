@@ -28,7 +28,7 @@
 	;how they all move and meet, lib/physics: the world of them, each rock
 	;a thing of it, its number its own, each buoy one after them, what the
 	;world was made of, its mover, and a frame's seconds for its pulls
-	physics :nil physics_of :nil mover :nil pull_dt +double_0 meet_bounds :nil meet_bodies :nil meet_now 0
+	physics :nil physics_of :nil mover :nil pull_pairs :nil meet_bounds :nil meet_bodies :nil meet_now 0
 	+buoys 32 +buoys_at_swarms 20 +buoy_round (n2d 100) +buoy_close (n2d 24) +buoy_ease (n2d 1.5)
 	;how fast a rock's shove out of another is eased in, of what is left of
 	;it a second, so most of it in the frames before the pair meets again
@@ -376,7 +376,10 @@
 	;coming down to it in a few seconds, so it may be caught in a cluster
 	;again, the drift and orbits below it as they are
 	(. mover :set i :mass (* bulk bulk bulk) :spin_top (min +spin_most (/ +rim_most bulk))
-		:bounce +bounce :grind +grind :grip +grip :rate +shove_rate :drag +rock_drag :cruise +rock_cruise))
+		:bounce +bounce :grind +grind :grip +grip :rate +shove_rate :drag +rock_drag :cruise +rock_cruise
+		;how hard it pulls, as its mass, and a big one, pulled by other big
+		;ones' pulls as it pulls them, the pair pulled the once
+		:pull (* bulk bulk bulk) :pulls_back (>= bulk +pull_least)))
 
 (defun buoy-follow (i)
 	; (buoy-follow i)
@@ -418,27 +421,6 @@
 		(push hits (list (+ (elem-get at 0) (* (first way) ri)) (+ (elem-get at 1) (* (second way) ri))
 			(+ (elem-get at 2) (* (third way) ri)) (neg closing)))))
 
-(defun rocks-pull (i j d d2 pull_dt &optional bulk)
-	; (rocks-pull i j d d2 pull_dt [bulk])
-	;two rocks, j d from i, d2 that squared, pulled each toward the other
-	;as much as the other is big, pull_dt the pull's strength by how long;
-	;i a buoy, it pulls as a rock so big
-	(unless bulk (setq bulk (third (elem-get rocks i))))
-	(defq bulk_j (third (elem-get rocks j))
-		by (/ pull_dt (* (+ d2 +pull_soft) (sqrt (+ d2 (const (/ +double_1 (n2d 1000000))))))))
-	(. mover :push i d (* by bulk_j bulk_j bulk_j))
-	(. mover :push j d (neg (* by bulk bulk bulk))))
-
-(defun rocks-pulled (i j way stands)
-	; (rocks-pulled i j way stands)
-	;rock j in the pull of big rock i, or of a buoy, the way to it: pulled,
-	;once a pair of two big ones, as far as the two are apart, their
-	;places, and only as far as a pull reaches; a buoy pulls as a rock
-	;+buoy_pull big, whatever its size
-	(defq n (length rocks) d (way-from-eye (. mover :place j) (. mover :place i)) far (sqrt (nums-dot d d)))
-	(and (< j n) (< far +pull_reach) (or (>= i n) (> j i) (< (third (elem-get rocks j)) +pull_least))
-		(rocks-pull i j (nums-scale way far) (* far far) (* +pull pull_dt (n2d stands)) (if (>= i n) +buoy_pull))))
-
 (defun rocks-met (i j way depth stands)
 	; (rocks-met i j way depth stands)
 	;two rocks the world says touch, rocks-touch, each as far as its bound
@@ -460,14 +442,14 @@
 	;by its cluster, as heavy as the least big rock, so what meets it is
 	;bounced off it, not it off its station, meeting nothing till its mesh
 	;has come, buoys-shaped. Two rocks that touch are the field's,
-	;rocks-met, and what is in a pull, rocks-pulled; a rock and a buoy the
+	;rocks-met, and what is in a pull gathered, rocks-collide; a rock and a buoy the
 	;world's own bounce and shove
 	(unless (and physics (not again) (eql (first physics_of) rocks) (eql (second physics_of) buoys))
 		(setq physics (Physics +field_round (/ +field (n2d +fine_side)) +meet_parts)
 			physics_of (list rocks buoys) mover (. physics :mover))
-		(.-> physics
-			(:on :rock :rock (lambda (i j way depth stands) (rocks-met i j way depth stands)))
-			(:on :pull :rock (lambda (i j way depth stands) (rocks-pulled i j way stands))))
+		(. physics :on :rock :rock (lambda (i j way depth stands) (rocks-met i j way depth stands)))
+		;the rocks in each pull gathered a step, pulled together, rocks-collide
+		(setq pull_pairs (. physics :gather :pull :rock))
 		(each (lambda ((at drift bulk kind spin & shove))
 				(defq i (. physics :add :rock at (rock-shape kind) :scale bulk :drift drift :spin spin :shove shove
 					:mask +rock_mask))
@@ -476,7 +458,8 @@
 			rocks)
 		(each (lambda ((at drift &ignore) buoy)
 				(. physics :add :buoy at (list :sphere +double_1) :drift drift :shove (elem-get buoy 9)
-					:mass (* +big_least +big_least +big_least) :mask 0)
+					:mass (* +big_least +big_least +big_least) :mask 0
+					:pull (* +buoy_pull +buoy_pull +buoy_pull))
 				(buoy-follow (!)))
 			buoys buoys))
 	physics)
@@ -1176,17 +1159,21 @@
 (defun rocks-collide (dt)
 	; (rocks-collide dt)
 	;the rocks the world says touch this frame bounced, rocks-met, and
-	;those a big one's pull has in it pulled, rocks-pulled, dt the frame's
-	;seconds and each pair's for as many frames as its test stands for; a
-	;rock and a buoy, the buoy the lighter shoved off it, the world's own
+	;those in a big one's pull, or a buoy's, pulled, all of the frame's
+	;together, the mover's, (:attract): each two toward the other as much
+	;as the other is big, a buoy as a rock +buoy_pull big, no further than
+	;a pull reaches, the pair of two big ones the once; dt the frame's
+	;seconds, a pair's for as many frames as its test stands for. A rock
+	;and a buoy, the buoy the lighter shoved off it, the world's own
 	(field-physics)
-	(setq pull_dt dt meet_now (pii-time) meet_bounds (get :bounds (. physics :collide)) meet_bodies (get :bodies physics))
-	(. physics :meet))
+	(setq meet_now (pii-time) meet_bounds (get :bounds (. physics :collide)) meet_bodies (get :bodies physics))
+	(. physics :meet)
+	(. mover :attract pull_pairs +pull_reach +pull_soft (* +pull dt)))
 
 ;module, what the app and the tests use: its own numbers, prebound into
 ;its functions as they are made, go with it
 (export-symbols
-	'(rocks clusters cluster_info buoys buoy_turns physics physics_of mover pull_dt meet_bounds meet_bodies meet_now hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start rock_pool rock_pool_of rock_place thread_offsets
+	'(rocks clusters cluster_info buoys buoy_turns physics physics_of mover pull_pairs meet_bounds meet_bodies meet_now hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start rock_pool rock_pool_of rock_place thread_offsets
 	+rock_kinds +rock_count +field +clusters +meet_parts +rock_far +fade_near +fade_far
 	+buoys +buoy_mask +station_reach +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +nuke_hazard +rim_most +spin_most
 	+blast_front +blast_reach +blast_strength +blast_kick_most +nuke_kick_most

@@ -134,3 +134,79 @@
 (assert-true "a group gone, its things gone" (not (. (. tw :collide) :centre tw_s1)))
 (assert-true "the other group there" (. (. tw :collide) :centre tw_s3))
 (assert-true "what looks finds only what is there" (eql (str (map (const first) (. (. tw :collide) :near (tw-at 40 10 10) +double_1))) (str (list tw_s3))))
+
+;pairs of two kinds gathered, not told one at a time: each (:meet) the
+;nums holds them, three numbers a pair, the thing of the first kind, of
+;the second, and how many steps, put there by the sweep itself; the same
+;nums each time, emptied first
+(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_told (list)
+	tw_sun (. tw :add :star (tw-at 50 50 50) tw_ball)
+	tw_r1 (. tw :add :rock (tw-at 53 50 50) tw_ball)
+	tw_r2 (. tw :add :rock (tw-at 50 54 50) tw_ball)
+	tw_far (. tw :add :rock (tw-at 80 80 80) tw_ball)
+	tw_stone (. tw :fix :here :stone (tw-at 46 50 50) tw_ball))
+(. tw :sense tw_sun :pull +double_8)
+(defq tw_pulled (. tw :gather :pull :rock) tw_stoned (. tw :gather :stone :pull))
+(. tw :on :rock :star (lambda (a b way depth stands) (push tw_told (list a b))))
+(. tw :step +tw_dt)
+(assert-true "those in the sense gathered, the sense's thing first, a step each"
+	(eql (str (sort (partition tw_pulled 3) (# (- (second %0) (second %1)))))
+		(str (list (nums tw_sun tw_r1 1) (nums tw_sun tw_r2 1)))))
+(assert-true "kinds given the other way about, as given: a fixed thing by its own number, then the sense's thing"
+	(eql (str tw_stoned) (str (nums tw_stone tw_sun 1))))
+(assert-true "nothing told of them, nor bounced by them" (and (empty? tw_told)
+	(eql (str (. (. tw :mover) :place tw_r1)) (str (tw-at 53 50 50)))))
+(. tw :step +tw_dt)
+(assert-eq "the same nums each step, emptied first, two pairs again" 6 (length tw_pulled))
+
+;a kept volume: a thing need not be an object, one of no shape is a
+;place, that carries what the author gives it, and with a sense round it
+;knows what is near it: what is in the sense kept by the sweep itself,
+;the things, as of its last look, no handler run; its pairs let go of,
+;none listed, unless their kinds have a handler, then told as well
+(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_told (list) tw_far (tw-at 80 80 80)
+	tw_mid (. tw :add :middle (tw-at 50 50 50) :nil :info (list :heap 7))
+	tw_r1 (. tw :add :rock (tw-at 53 50 50) tw_ball)
+	tw_r2 (. tw :add :rock (tw-at 50 46 50) tw_ball)
+	tw_r3 (. tw :add :rock tw_far tw_ball)
+	tw_stone (. tw :fix :here :stone (tw-at 50 50 54) tw_ball)
+	tw_sense (. tw :sense tw_mid :reach +double_8)
+	tw_held (. tw :keep tw_sense))
+(defun tw-held () (sort (map (const identity) tw_held) (const -)))
+(assert-true "a thing carries what the author gave it" (eql (str (. tw :info tw_mid)) (str (list :heap 7))))
+(. tw :info tw_r1 :mine)
+(assert-eq "or is given later" :mine (. tw :info tw_r1))
+(assert-true "one given nothing, nothing" (not (. tw :info tw_r2)))
+(. tw :step +tw_dt)
+(assert-true "what is in the sense kept, the things, a fixed one its own number"
+	(eql (str (tw-held)) (str (sort (list tw_r1 tw_r2 tw_stone) (const -)))))
+(assert-true "none of its pairs listed, there is nothing to tell them to"
+	(notany (lambda ((a b &ignore)) (or (= a tw_sense) (= b tw_sense))) (. (. tw :collide) :pairs)))
+(assert-true "kept by that sweep too" (eql (str (tw-held)) (str (sort (list tw_r1 tw_r2 tw_stone) (const -)))))
+;one comes in, moved in place, and one goes
+(each! (lambda (v) (elem-set tw_far (!) v)) (list (tw-at 50 53 50)))
+(. tw :remove tw_r1)
+(. tw :step +tw_dt)
+(assert-true "one come into it and one gone, as it is now" (eql (str (tw-held)) (str (sort (list tw_r2 tw_r3 tw_stone) (const -)))))
+(assert-true "asked again, the same nums" (eql (str (. tw :keep tw_sense)) (str tw_held)))
+(. tw :on :reach :rock (lambda (a b way depth stands) (push tw_told (list a b))))
+(. tw :step +tw_dt)
+(assert-true "kinds with a handler, told as well as kept"
+	(and (eql (str (sort (map (const second) tw_told) (const -))) (str (sort (list tw_r2 tw_r3) (const -))))
+		(every (# (= (first %0) tw_mid)) tw_told)
+		(eql (str (tw-held)) (str (sort (list tw_r2 tw_r3 tw_stone) (const -))))))
+(. tw :remove tw_r2)
+(assert-true "a thing gone carries nothing" (not (. tw :info tw_r2)))
+
+;two that meet with no handler are bounced by the sweep itself, in VP,
+;the Mover's hit: no pair of them comes back to be told, off a fixed
+;thing too, the ground
+(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_va (tw-at 1 0 0) tw_vb (tw-at -1 0 0) tw_vc (tw-at 0 -1 0)
+	tw_a (. tw :add :ball (tw-at 50 50 50) tw_ball :drift tw_va)
+	tw_b (. tw :add :ball (tw-at 51.5 50 50) tw_ball :drift tw_vb)
+	tw_c (. tw :add :ball (tw-at 20 21.5 20) tw_ball :drift tw_vc)
+	tw_floor (. tw :fix :here :stone (tw-at 20 20 20) tw_ball))
+(. (. tw :collide) :refile)
+(assert-true "no pair of them listed" (empty? (. (. tw :collide) :pairs)))
+(assert-true "and they are bounced apart, each its share" (and (< (first tw_va) +double_0) (> (first tw_vb) +double_0)))
+(assert-true "one off a fixed thing, all of the way" (> (second tw_vc) +double_0))

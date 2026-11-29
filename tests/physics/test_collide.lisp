@@ -133,10 +133,11 @@
 	c_out (. c_w :add (c_at 9 0 0) (c_ball 1)) c_s (. c_w :add (c_at 1 0 0) (c_ball 1) 1 :t))
 (defq c_found (. c_w :within (c_ball 5) (c_at 0 0 0)))
 (assert-list-eq "a ball's, sensors not" (list c_in c_edge) (c_ids c_found))
-(assert-list-eq "which are all in it" (list c_in) (c_ids (filter (# (elem-get %0 3)) c_found)))
+(assert-list-eq "which are all in it" (list c_in) (filter (# (. c_w :holds? (c_ball 5) (c_at 0 0 0) %0)) (c_ids c_found)))
 (assert-list-eq "with sensors" (list c_in c_edge c_s) (c_ids (. c_w :within (c_ball 5) (c_at 0 0 0) :nil :t)))
 (assert-list-eq "a box's" (list c_edge c_out) (c_ids (. c_w :within (c_box 3 1 1) (c_at 7 0 0))))
-(assert-list-eq "all in a box" (list c_out) (c_ids (filter (# (elem-get %0 3)) (. c_w :within (c_box 3 2 2) (c_at 8 0 0)))))
+(assert-list-eq "all in a box" (list c_out)
+	(filter (# (. c_w :holds? (c_box 3 2 2) (c_at 8 0 0) %0)) (c_ids (. c_w :within (c_box 3 2 2) (c_at 8 0 0)))))
 (. c_w :remove c_s)
 (assert-list-eq "a sensor gone" (list c_in c_edge) (c_ids (. c_w :within (c_ball 5) (c_at 0 0 0) :nil :t)))
 (. c_w :detach :none)
@@ -327,26 +328,43 @@
 	(def w :call (inc call))
 	out)
 
-(defq c_w (Collide +c_cell (doubles +c_side +c_side +c_side)) r (lambda (k) (abs (sin (n2d (* k 7919))))))
-(each! (lambda ()
-		(defq i (!) at (doubles (* +c_side (r i)) (* +c_side (r (+ i 1000))) (* +c_side (r (+ i 2000))))
-			size (+ +c_least (* (- +c_most +c_least) (r (+ i 3000)))))
-		(defq id (. c_w :add at
-			(cond
-				((= (% i 17) 0) (list :sphere +c_big))
-				((= (% i 5) 0) (list :box size (* size (r (+ i 4000))) size))
-				((list :sphere size)))
-			(if (= (% i 11) 0) 2 1) (= (% i 13) 0) (if (= (% i 7) 0) c_eighth)))
-		(if (= (% i 3) 0) (. c_w :every id 2))
-		(if (= (% i 19) 0) (. c_w :every id 3)))
-	'() 0 +c_bodies)
-(defq c_sorted (lambda (ps) (sort (map (# (str (slice %0 0 3) (elem-get %0 4))) ps) (const cmp))))
-(assert-true "the pairs of six calls, every pair asked"
+(defq r (lambda (k) (abs (sin (n2d (* k 7919))))))
+(defun c-fill (w)
+	; (c-fill w) -> w
+	(each! (lambda ()
+			(defq i (!) at (doubles (* +c_side (r i)) (* +c_side (r (+ i 1000))) (* +c_side (r (+ i 2000))))
+				size (+ +c_least (* (- +c_most +c_least) (r (+ i 3000)))))
+			(defq id (. w :add at
+				(cond
+					((= (% i 17) 0) (list :sphere +c_big))
+					((= (% i 5) 0) (list :box size (* size (r (+ i 4000))) size))
+					((list :sphere size)))
+				(if (= (% i 11) 0) 2 1) (= (% i 13) 0) (if (= (% i 7) 0) c_eighth)))
+			(if (= (% i 3) 0) (. w :every id 2))
+			(if (= (% i 19) 0) (. w :every id 3)))
+		'() 0 +c_bodies)
+	w)
+(defun c-pairs-same (w calls)
+	; (c-pairs-same w calls) -> :t | :nil
+	;the pairs of so many calls, each the same as every pair asked
 	(every (lambda (_)
-			(defq mine (c_sorted (. c_w :pairs)))
-			(def c_w :call (dec (get :call c_w)))
-			(and (nempty? mine) (eql (str mine) (str (c_sorted (c-pairs-by-hand c_w))))))
-		(list 0 1 2 3 4 5)))
+			(defq mine (c_sorted (. w :pairs)))
+			(def w :call (dec (get :call w)))
+			(and (nempty? mine) (eql (str mine) (str (c_sorted (c-pairs-by-hand w))))))
+		calls))
+(defq c_w (c-fill (Collide +c_cell (doubles +c_side +c_side +c_side)))
+	c_sorted (lambda (ps) (sort (map (# (str (slice %0 0 3) (elem-get %0 4))) ps) (const cmp))))
+(assert-true "the pairs of six calls, every pair asked" (c-pairs-same c_w (list 0 1 2 3 4 5)))
+;the sweep is by the grid of the broad phase: a world that wraps every
+;way has a slot of its table a cell, one that does not has its cells
+;hashed to the slots, and one of cells so big that every body is wide
+;sweeps as with no grid
+(assert-true "a world that wraps no way, its cells hashed"
+	(c-pairs-same (c-fill (Collide +c_cell (doubles +double_0 +double_0 +double_0))) (list 0 1 2)))
+(assert-true "one that wraps one way" (c-pairs-same (c-fill (Collide +c_cell (doubles +c_side +double_0 +double_0))) (list 0 1 2)))
+(assert-true "one of cells a tenth of a body, all its bodies wide"
+	(c-pairs-same (c-fill (Collide (/ +c_least +double_10) (doubles +c_side +c_side +c_side))) (list 0 1 2)))
+(assert-true "one of a single cell" (c-pairs-same (c-fill (Collide +c_side (doubles +c_side +c_side +c_side))) (list 0 1 2)))
 (defq c_ranks (get :flat_ranks c_w))
 (assert-true "the ranks lead as :leads? does, every pair"
 	(every (lambda (_)
@@ -356,3 +374,189 @@
 					(or (= a b) (eql (. c_w :leads? a b) (< (elem-get c_ranks a) (elem-get c_ranks b)))))
 				c_ranks))
 		c_ranks))
+
+;the broad phase, a grid of cells, all in VP: a body is filed in every
+;cell its box covers, so a look finds it from any of them, once; one that
+;covers too many is with the wide ones, found by every look; one made or
+;moved since the grid was made is fresh, found as it is, till there are
+;too many, then the grid is made again; one gone is not found
+(defq c_h (Collide (n2d 10) (c_at 200 200 200))
+	c_long (. c_h :add (c_at 50 50 50) (list :box (n2d 22) +double_1 +double_1))
+	c_dot (. c_h :add (c_at 120 120 120) (list :sphere +double_1))
+	c_vast (. c_h :add (c_at 100 100 100) (list :sphere (n2d 80)))
+	c_pull (. c_h :add (c_at 100 100 100) (list :sphere (n2d 80)) 1 :t)
+	+c_items 4 +c_wide 7 +c_fresh_many 100)
+(defun c-cands (p r)
+	; (c-cands p r) -> nums
+	;what the broad phase gives of a box round a place, as the grid is
+	(collide-look (get :broad c_h) p (doubles r r r) (get :flat_ranks c_h) (get :fresh c_h) (nums)))
+(defun c-near (p r)
+	; (c-near p r) -> (id ...)
+	(map (const first) (. c_h :near p r)))
+(assert-true "found by a look at its far end, a cell from its middle" (find c_long (c-near (c_at 71 50 50) +double_1)))
+(assert-true "a body in every cell it covers, more than one"
+	(> (length (filter (# (= %0 c_long)) (elem-get (get :broad c_h) +c_items))) 1))
+(assert-eq "and given once, though it is in many of the cells looked in" 1
+	(length (filter (# (= %0 c_long)) (c-cands (c_at 50 50 50) (n2d 30)))))
+(assert-true "one that covers too many cells with the wide ones, a sense too, in no cell"
+	(and (find c_vast (elem-get (get :broad c_h) +c_wide)) (find c_pull (elem-get (get :broad c_h) +c_wide))
+		(not (find c_vast (elem-get (get :broad c_h) +c_items)))))
+(assert-true "the wide one found by a look anywhere in it" (find c_vast (c-near (c_at 150 100 100) +double_1)))
+(assert-true "a sense passed over by a look"
+	(not (find c_pull (map (const first) (. c_h :within (c_ball 1) (c_at 150 100 100))))))
+(assert-true "unless senses are asked for"
+	(find c_pull (map (const first) (. c_h :within (c_ball 1) (c_at 150 100 100) :nil :t))))
+(assert-true "a look that covers more cells than there are bodies, all of them"
+	(eql (str (c-cands (c_at 100 100 100) (n2d 90))) (str (nums c_long c_dot c_vast c_pull))))
+;one moved is fresh: found where it is now, the grid as it was
+(defq c_was (cat (elem-get (get :broad c_h) +c_items)))
+(. c_h :move c_dot (c_at 150 120 120))
+(assert-true "one moved, fresh" (find c_dot (get :fresh c_h)))
+(assert-true "found where it is" (find c_dot (c-near (c_at 150 120 120) +double_1/2)))
+(assert-true "not where it was" (not (find c_dot (c-near (c_at 120 120 120) +double_1/2))))
+(assert-true "the grid not made again for it" (eql (elem-get (get :broad c_h) +c_items) c_was))
+(defq c_new (. c_h :add (c_at 20 20 180) (c_ball 1)))
+(assert-true "one made, found" (find c_new (c-near (c_at 20 20 180) +double_1/2)))
+;bodies moved in place, (:refile): the grid made again by the next look
+(. c_h :refile)
+(assert-true "after a refile the next look makes the grid again, none fresh"
+	(and (find c_dot (c-near (c_at 150 120 120) +double_1/2)) (empty? (get :fresh c_h))
+		(not (eql (elem-get (get :broad c_h) +c_items) c_was))))
+(. c_h :remove c_new)
+(assert-true "one gone, not found, though the grid has it yet" (not (find c_new (c-near (c_at 20 20 180) +double_1/2))))
+(assert-true "nor given by the broad phase" (not (find c_new (c-cands (c_at 20 20 180) +double_1))))
+;too many fresh and the grid is old
+(defq c_many (map (lambda (_) (. c_h :add (c_at 20 20 180) (c_ball 1))) (str-alloc +c_fresh_many)))
+(assert-true "more made than a look takes as fresh, the grid old" (get :dirty c_h))
+(assert-eq "all found, each once" +c_fresh_many (length (c-near (c_at 20 20 180) +double_1/2)))
+(assert-true "the grid made again" (and (not (get :dirty c_h)) (empty? (get :fresh c_h))))
+(each (# (. c_h :remove %0)) c_many)
+;the natives of the grid check what they are given
+(defq c_grid (get :broad c_h) c_look_sig {(collide-look grid p half ranks fresh cands)} c_file_sig {(collide-file grid centres sizes ranks)}
+	c_three (doubles +double_1 +double_1 +double_1))
+(defun c-grid (i v)
+	; (c-grid i v) -> grid
+	;the grid with one of its nine another
+	(defq g (cat c_grid))
+	(elem-set g i v)
+	g)
+(assert-error "a grid of eight" (collide-look (slice c_grid 0 8) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+(assert-error "a cell of 0" (collide-look (c-grid 0 (doubles +double_0)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+(assert-error "dims of five" (collide-look (c-grid 1 (nums 20 20 20 8000 125)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+(assert-error "slots that are neither the cells nor a power of two"
+	(collide-look (c-grid 1 (nums 20 20 20 7999 125 0)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+(assert-error "a grid not made, its starts not one more than the slots"
+	(collide-look (c-grid 2 (nums)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+(assert-error "a place of two numbers" (collide-look c_grid (doubles +double_1 +double_1) c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+(assert-true "a fresh body there is not, passed over: the wide ones alone"
+	(eql (str (collide-look c_grid (c_at 20 20 180) c_three (get :flat_ranks c_h) (nums -1 99999) (nums)))
+		(str (nums c_vast c_pull))))
+(assert-error "centres not three a body" (collide-file (cat c_grid) (doubles +double_1) (get :flat_sizes c_h) (get :flat_ranks c_h)) c_file_sig)
+(assert-error "a grid whose flags are a list"
+	(collide-file (c-grid 6 (list)) (apply (const cat) (get :flat_centres c_h)) (get :flat_sizes c_h) (get :flat_ranks c_h)) c_file_sig)
+
+;what an eye sees, a view, one call in VP after the broad phase,
+;collide-view: of the world of the pairs above, round as it is, those
+;any of which is no further than far and not out past any side, each as
+;far as it reaches, the same as every body asked; the way to each the
+;world's own; a far of 0 no limit; a mask, senses, and a box given
+(defun c_unit (v) (nums-scale v (recip (sqrt (nums-dot v v)))))
+(defq +c_view_far (n2d 40) c_eye (c_at 13 77 41) c_fwd (c_unit (c_at 1 2 -1)) c_up (c_unit (c_at 2 -1 0))
+	c_right (doubles (- (* (second c_fwd) (third c_up)) (* (third c_fwd) (second c_up)))
+		(- (* (third c_fwd) (first c_up)) (* (first c_fwd) (third c_up)))
+		(- (* (first c_fwd) (second c_up)) (* (second c_fwd) (first c_up))))
+	c_sides (map (# (c_unit (nums-add c_fwd %0)))
+		(list c_right (nums-scale c_right +double_-1) c_up (nums-scale c_up +double_-1)))
+	c_sides_flat (apply (const cat) c_sides))
+(defun c-sorted (ids)
+	; (c-sorted ids) -> (id ...)
+	(sort (map (const identity) ids) (const -)))
+(defun c-reach (w id)
+	; (c-reach w id) -> double
+	(defq bound (elem-get (get :bounds w) id))
+	(if (eql (first bound) :sphere) (second bound) (sqrt (nums-dot (defq h (apply (const doubles) (rest bound))) h))))
+(defun c-view-by-hand (w far mask senses)
+	; (c-view-by-hand w far mask senses) -> ((id way) ...)
+	(defq out (list))
+	(each (lambda (c)
+			(defq id (!))
+			(and c (or senses (not (elem-get (get :sensors w) id)))
+				(or (= mask 0) (/= 0 (logand mask (elem-get (get :masks w) id))))
+				(defq r (collide-near-of (nums-sub c c_eye) (get :wrap w)) reach (c-reach w id) d (sqrt (nums-dot r r)))
+				(or (<= far +double_0) (< (- d reach) far))
+				(every (# (> (nums-dot r %0) (neg reach))) c_sides)
+				(push out (list id r))))
+		(get :centres w))
+	out)
+(defun c-view-same (w far mask senses)
+	; (c-view-same w far mask senses) -> :t | :nil
+	(defq mine (. w :view c_eye c_sides_flat far mask senses) ways (. w :ways) hand (c-view-by-hand w far mask senses))
+	(and (nempty? hand) (eql (str (c-sorted mine)) (str (map (const first) hand)))
+		(= (length ways) (* 4 (length mine)))
+		(every (lambda ((id r))
+				(defq at (* 4 (find id mine)) way (slice ways at (+ at 3)))
+				(and (< (nums-dot (defq e (nums-sub way r)) e) +c_eps)
+					(< (abs (- (elem-get ways (+ at 3)) (sqrt (nums-dot r r)))) +c_eps)))
+			hand)))
+(assert-true "a view, every body asked" (c-view-same c_w +c_view_far 0 :nil))
+(assert-true "of a mask" (c-view-same c_w +c_view_far 1 :nil))
+(assert-true "of another, as far as the world goes" (c-view-same c_w +double_0 2 :nil))
+(assert-true "with the senses" (c-view-same c_w +c_view_far 0 :t))
+(assert-true "a far of 0, as far as the world goes" (c-view-same c_w +double_0 0 :nil))
+(assert-true "more seen with the senses than without"
+	(> (length (cat (. c_w :view c_eye c_sides_flat +c_view_far 0 :t))) (length (cat (. c_w :view c_eye c_sides_flat +c_view_far)))))
+(assert-true "no sides, all within far, as a look of a ball of it has them"
+	(eql (str (c-sorted (. c_w :view c_eye (doubles) +c_view_far)))
+		(str (c_ids (. c_w :near c_eye +c_view_far)))))
+(assert-true "a box given that all it sees is in, the same"
+	(eql (str (c-sorted (. c_w :view c_eye c_sides_flat +c_view_far 0 :nil :nil c_eye (doubles +c_side +c_side +c_side))))
+		(str (c-sorted (. c_w :view c_eye c_sides_flat +c_view_far)))))
+(assert-true "the things of the bodies, if given their numbers"
+	(eql (str (map (const identity) (. c_w :view c_eye c_sides_flat +c_view_far 0 :nil (get :flat_ranks c_w))))
+		(str (map (# (elem-get (get :flat_ranks c_w) %0)) (. c_w :view c_eye c_sides_flat +c_view_far)))))
+(defq c_view_sig {(collide-view cands eye sides far mask senses centres reaches halfs ranks masks wrap things out ways)})
+(defun c-view (cands eye sides)
+	(collide-view cands eye sides +c_view_far 0 :nil (get :flat_centres c_w) (get :flat_reaches c_w) (get :flat_halfs c_w)
+		(get :flat_ranks c_w) (get :flat_masks c_w) (get :wrap c_w) :nil (nums) (doubles)))
+(assert-error "sides of four numbers" (c-view (nums 0) c_eye (doubles +double_1 +double_0 +double_0 +double_0)) c_view_sig)
+(assert-error "an eye of two" (c-view (nums 0) (doubles +double_1 +double_1) c_sides_flat) c_view_sig)
+(assert-error "a body there is not" (c-view (nums 99999) c_eye c_sides_flat) c_view_sig)
+(assert-error "nor one under 0" (c-view (nums -1) c_eye c_sides_flat) c_view_sig)
+
+;what a sense has in it kept, (:keep): the sweep empties and fills its
+;nums as it is due, the bodies it meets; its pairs listed all the same,
+;in a world of no kinds
+(defq c_k (Collide (n2d 4)) c_ka (. c_k :add (c_at 0 0 0) (c_ball 1)) c_kb (. c_k :add (c_at 30 0 0) (c_ball 1))
+	c_ks (. c_k :add (c_at 1 0 0) (c_ball 5) 1 :t) c_kept (. c_k :keep c_ks) c_kp (. c_k :pairs))
+(assert-true "the body in a sense kept by the sweep" (eql (str c_kept) (str (nums c_ka))))
+(assert-eq "its pair listed all the same" 1 (length c_kp))
+(. c_k :move c_kb (c_at 3 0 0))
+(. c_k :pairs)
+(assert-true "another come into it, both" (eql (str (c-sorted c_kept)) (str (list c_ka c_kb))))
+(. c_k :remove c_ka)
+(. c_k :pairs)
+(assert-true "one gone, the other" (eql (str c_kept) (str (nums c_kb))))
+(assert-true "asked again, the same nums" (eql (str (. c_k :keep c_ks)) (str c_kept)))
+;looked at every second call, kept as of its last look
+(. c_k :every c_ks 2)
+(. c_k :move c_kb (c_at 30 0 0))
+(defq c_kept_calls (map (lambda (_) (. c_k :pairs) (length c_kept)) (list 0 1)))
+(assert-true "one that looks every second call: as it was till it is due, then as it is"
+	(and (find 1 c_kept_calls) (= (length c_kept) 0)))
+(assert-error "kept that is no list"
+	(collide-pairs (get :flat c_k) (get :flat_sizes c_k) (get :flat_reaches c_k) (get :flat_ranks c_k) (get :wrap c_k) 0
+		(get :flat_masks c_k) (get :flat_owners c_k) (get :flat_halfs c_k) (get :flat_turns c_k) (get :flat_turned c_k)
+		(get :hits c_k) (nums) 0 (nums) (list) (nums) :nil (nums) :nil :nil)
+	{(collide-pairs centres sizes reaches ranks wrap call masks owners halfs turns turned hits kinds nk routes gathers things grid kept block movers)})
+
+;a look is one call in VP, collide-within: what Lisp gives it checked
+(defun c-look (cands p)
+	(collide-within cands (c_ball 5) :nil (doubles +double_5 +double_5 +double_5) p 0 :nil
+		(get :flat_centres c_h) (get :flat_sizes c_h) (get :flat_reaches c_h) (get :flat_ranks c_h)
+		(get :flat_masks c_h) (get :flat_halfs c_h) (get :flat_turns c_h) (get :flat_turned c_h) (get :wrap c_h)))
+(defq c_sig {(collide-within cands region turn extent p mask senses centres sizes reaches ranks masks halfs turns turned wrap)})
+(assert-true "the bodies given it, those the region meets" (eql (str (map (const first) (c-look (nums c_long c_dot) (c_at 50 50 50)))) (str (list c_long))))
+(assert-error "a place of two numbers" (c-look (nums c_long) (doubles +double_1 +double_1)) c_sig)
+(assert-error "a body there is not" (c-look (nums c_long 99999) (c_at 50 50 50)) c_sig)
+(assert-error "nor one under 0" (c-look (nums -1) (c_at 50 50 50)) c_sig)
+(assert-true "a look of no bodies at all, nothing" (empty? (. (Collide (n2d 10)) :near (c_at 0 0 0) (n2d 5))))

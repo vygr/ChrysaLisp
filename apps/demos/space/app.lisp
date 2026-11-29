@@ -233,6 +233,10 @@
 	detail 4 slow 0 fast 0 +rate_least 50 +rate_most 58 detail_down 0
 	+view_of (doubles (n2d 1) (n2d 0.85) (n2d 0.85) (n2d 0.7) (n2d 0.55)) +bump_most 1
 	+view_ease (n2d 1.5) draw_share (n2d 0.55) rock_far +rock_far +bulk_full (n2d 40)
+	;how far the world is asked for the rocks the frame may see, rock-draws:
+	;a rock is drawn to +rock_far and its size more, none so big as the
+	;rest of this
+	+rock_seen (* +rock_far (n2d 1.25))
 	;the music, the user's Jukebox favourites, apps/media/jukebox/music.inc,
 	;and whether the user wants it, kept whether or not there is any to play
 	music :nil music_on :t
@@ -494,7 +498,9 @@
 	; (rock-draws view sides) -> draws
 	;the rocks near enough and in what the frame sees, any of them, each
 	;where it is nearest the eye of all the places it is as the box goes on,
-	;turned as far as it has tumbled, as big as it is
+	;turned as far as it has tumbled, as big as it is. The world says which
+	;may be, its view, lib/physics, by its grid and in VP, so only those
+	;are looked at here, in the rocks' own order
 	;the pixel shader's inputs the one list for all of them, so packed the
 	;once; what is each rock's own goes to the vertex shader, and on
 	(defq out (list) pictures (list moon_map nebula_map) pvals (list (list 'sun sun_at) (list 'eye eye) (list 'rough (if (<= detail +bump_most) +double_1 +double_0))
@@ -503,7 +509,9 @@
 			(list 'fade_near +fade_near) (list 'fade_far +fade_far) (list 'draw_share draw_share)
 			(list 'ping_at ping_at) (list 'ping ping)
 			(list 'surface_pixels moon_pixels) (list 'nebula_pixels nebula_pixels)))
-	(each (lambda ((at drift bulk kind spin patch &ignore))
+	(defq count (length rocks))
+	(each (lambda (i)
+			(bind '(at drift bulk kind spin patch &ignore) (elem-get rocks i))
 			(when (elem-get kinds_had kind)
 				(defq r (way-from-eye at eye))
 				(when (and (< (- (sqrt (nums-dot r r)) bulk) (* +rock_far (rock-view bulk)))
@@ -514,7 +522,9 @@
 							(list 'lens view) (list 'eye eye) (list 'rock_patch patch) (list 'rock_bulk bulk))
 							(rock-buoy nx ny nz))
 						pvals pictures rock_files)))))
-		rocks)
+		;the rocks are the world's first things, the buoys after them
+		(sort (reduce (lambda (seen i) (if (< i count) (push seen i) seen))
+			(. (field-physics) :view eye (apply (const cat) sides) +rock_seen) (list)) (const -)))
 	out)
 
 (defun crunch-load (name)
@@ -782,7 +792,7 @@
 
 (defun ship-clunk (touching)
 	; (ship-clunk touching)
-	;the clunk of the ship on a rock, (id depth way all) each of those it
+	;the clunk of the ship on a rock, (id depth way) each of those it
 	;touches now: heard as a rock comes in to those it touches, never as
 	;one goes, from the side of the one come, as loud as the ship was
 	;closing on it, before it is stopped
