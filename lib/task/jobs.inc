@@ -176,6 +176,18 @@
 		(idle)
 		this)
 
+	(defmethod :order (fnc)
+		; (. jobs :order fnc) -> jobs
+		;the jobs not yet given to a child put in order, (fnc job) -> num of
+		;each, the least the first to go: for work whose worth changes as it
+		;waits, the chunks of a world nearest where the eye is now. However
+		;many are asked for at once, a child that comes free takes the one
+		;most wanted then
+		(when (> (length (defq queue (get :queue this))) 1)
+			(def this :queue (map (const second)
+				(sort (map (# (list (fnc %0) %0)) queue) (# (if (> (first %0) (first %1)) -1 1))))))
+		this)
+
 	(defmethod :out ()
 		; (. jobs :out) -> num
 		;how many jobs are not yet answered

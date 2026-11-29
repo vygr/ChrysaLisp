@@ -67,6 +67,9 @@
 
 (defq +collide_none (doubles +double_0 +double_0 +double_0) +collide_bits 0x1fffff
 	+collide_tiny (/ +double_1 (n2d 1000000000))
+	;the least a world's width is taken as, of a way it does not wrap
+	+collide_width_least (doubles (/ +double_1 (* (n2d 1000000000) (n2d 1000000000)))
+		(/ +double_1 (* (n2d 1000000000) (n2d 1000000000))) (/ +double_1 (* (n2d 1000000000) (n2d 1000000000))))
 	;the half sizes of a body gone, so no box meets it
 	+collide_gone (neg (n2d 1000000000)))
 
@@ -79,12 +82,10 @@
 
 (defun collide-near-of (d wrap)
 	; (collide-near-of d wrap) -> doubles
-	;a way from one place to another, the shortest round a world that wraps
-	(each (lambda (round_by v)
-			(if (> round_by +double_0)
-				(elem-set d (!) (- v (* round_by (floor (+ (/ v round_by) +double_1/2)))))))
-		wrap d)
-	d)
+	;a way from one place to another, the shortest round a world that
+	;wraps, in place: each number less the nearest whole of the world's
+	;widths, a way it does not wrap, a width of 0, as it is
+	(nums-sub d (nums-mul (doubles-quant (nums-div d (nums-max wrap +collide_width_least)) +double_1) wrap) d))
 
 (defun collide-local (q v)
 	; (collide-local q v) -> doubles
@@ -397,10 +398,13 @@
 		; (. collide :add_shape owner place shape [:scale s :spin spin :turn q :mask m :sensor :t]) -> id
 		;a thing of a shape, (:bake), its body an owner's, at its place,
 		;held: its bound the shape's, scaled by :scale, 1 if not said; turned
-		;as :spin is, a Mover's spin held, (:hold), or by :turn, still, or not
-		;at all; its :mask, 1 if not said, and is it a :sensor. The world
-		;keeps its bound and its box square to the world from then on
+		;as :spin is, a Mover's spin held, (:hold), a box or a bound off the
+		;thing's middle, or by :turn, still, or not at all; its :mask, 1 if not said, and is it a :sensor. The world
+		;keeps its bound and its box square to the world from then on. A
+		;shape may be a bound alone, (:sphere r) or (:box hx hy hz), about
+		;the thing's place, not turned in it
 		(defq scale +double_1 spin :nil turn :nil mask 1 sensor :nil)
+		(if (sym? (first shape)) (setq shape (list (const (doubles +double_0 +double_0 +double_0)) :nil shape)))
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
@@ -413,7 +417,9 @@
 		(defq off (nums-scale mid scale) bound (cat (list (first bound)) (map! (# (* %0 scale)) (list bound) 1 -1))
 			off (if (> (nums-dot off off) +double_0) off))
 		(cond
-			(spin
+			;a ball about the thing's middle is the same however it is turned,
+			;and is not held
+			((and spin (or off (eql (first bound) :box)))
 				(defq id (. this :attach owner place :nil bound mask sensor))
 				(. this :hold id spin fit off)
 				id)

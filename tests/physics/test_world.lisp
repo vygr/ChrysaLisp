@@ -21,7 +21,7 @@
 (defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_met (list)
 	tw_ship (. tw :add :ship (tw-at 13 10 10) tw_ball :drift (tw-at -5 0 0))
 	tw_rock (. tw :add :rock (tw-at 10 10 10) tw_ball :drift (tw-at 5 0 0)))
-(. tw :on :rock :ship (lambda (a b way depth) (push tw_met (list a b (first way)))))
+(. tw :on :rock :ship (lambda (a b way depth stands) (push tw_met (list a b (first way)))))
 (times 30 (. tw :step +tw_dt))
 (assert-true "the handler told" (nempty? tw_met))
 (assert-true "the rock first, the ship second, each time"
@@ -46,3 +46,91 @@
 (assert-true "near a place, the things there" (find tw_n (map (const first) (. tw :near (tw-at 52 50 50) +double_1))))
 (. tw :remove tw_n)
 (assert-true "one gone, not near" (not (find tw_n (map (const first) (. tw :near (tw-at 52 50 50) +double_1)))))
+
+;a shape that is a bound alone; a thing the app moves, kinematic, not
+;moved by what meets it, the other shoved all of the way; one of mask 0
+;meets nothing till it is given a mask
+(defq tw (Physics :nil (n2d 8))
+	tw_k (. tw :add :flight (tw-at 10 10 10) (list :sphere +double_2) :kinematic :t)
+	tw_c (. tw :add :craft (tw-at 12 10 10) (list :sphere +double_1) :drift (tw-at -3 0 0))
+	tw_away (. tw :add :craft (tw-at 10 11 10) (list :sphere +double_1) :mask 0))
+(assert-true "a bound alone its shape" (eql (str (. tw :bound tw_k)) (str (list :sphere +double_2))))
+(times 30 (. tw :step +tw_dt))
+(assert-true "the one the app moves where it was" (eql (str (. (. tw :mover) :place tw_k)) (str (tw-at 10 10 10))))
+(assert-true "the other bounced and shoved off it" (> (first (. (. tw :mover) :place tw_c)) (n2d 12.9)))
+(assert-true "one of no mask met nothing" (eql (str (. (. tw :mover) :place tw_away)) (str (tw-at 10 11 10))))
+(. tw :mask tw_away 1)
+(times 30 (. tw :step +tw_dt))
+(assert-true "given a mask it is shoved off too" (> (second (. (. tw :mover) :place tw_away)) (n2d 12.9)))
+
+;a sense round a thing, of a kind of its own: what is in it told to its
+;handler, the thing first, with how many steps the test stands for, and
+;nothing bounced
+(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_felt (list)
+	tw_sun (. tw :add :rock (tw-at 50 50 50) tw_ball)
+	tw_pull (. tw :sense tw_sun :pull +double_8)
+	tw_moon (. tw :add :rock (tw-at 55 50 50) tw_ball))
+(. tw :on :pull :rock (lambda (a b way depth stands) (push tw_felt (list a b (first way) stands))))
+(times 3 (. tw :step +tw_dt))
+(assert-true "what is in the sense told" (nempty? tw_felt))
+(assert-true "the thing of the sense first, the way to the other, one step a test"
+	(every (lambda ((a b wx stands)) (and (= a tw_sun) (= b tw_moon) (> wx +double_0) (= stands 1))) tw_felt))
+(assert-true "nothing bounced by it" (eql (str (. (. tw :mover) :place tw_moon)) (str (tw-at 55 50 50))))
+(assert-true "its senses, the one" (eql (str (. tw :senses tw_sun)) (str (list tw_pull))))
+
+;a thing's drift, tumble and shove the author's own, shared: the world
+;moves them in place
+(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_at (tw-at 20 20 20) tw_drift (tw-at 6 0 0)
+	tw_spin (doubles +double_0 +double_0 +double_1 +double_1 +double_0 +double_0 +double_0)
+	tw_own (. tw :add :crate tw_at tw_box :drift tw_drift :spin tw_spin))
+(times 30 (. tw :step +tw_dt))
+(assert-true "its own place moved" (> (first tw_at) (n2d 22.9)))
+(assert-true "its own tumble turned" (< (elem-get tw_spin 3) (n2d 0.99)))
+(assert-true "and its box with it"
+	(eql (str (. (. tw :collide) :turned (. tw :body tw_own))) (str (quat-mul (slice tw_spin 3 7) (second tw_box)))))
+
+;a thing of another shape, its mesh come, or made another size: its body
+;made again, what it senses kept
+(defq tw_sense (. tw :sense tw_own :near +double_4))
+(. tw :shape tw_own tw_ball)
+(assert-true "of another shape" (eql (str (. tw :bound tw_own)) (str (list :sphere +double_1))))
+(. tw :scale tw_own +double_3)
+(assert-true "as big as said" (eql (str (. tw :bound tw_own)) (str (list :sphere +double_3))))
+(assert-true "its sense kept" (eql (str (. tw :senses tw_own)) (str (list tw_sense))))
+(assert-eq "of its kind still" :crate (. tw :kind tw_own))
+
+;a world of things met every so many steps, a part a step: two that touch
+;are told of once in as many, the test standing for them all
+(defq tw (Physics (tw-at 100 100 100) (n2d 8) 4) tw_met (list)
+	tw_a (. tw :add :rock (tw-at 10 10 10) tw_ball) tw_b (. tw :add :rock (tw-at 11 10 10) tw_ball))
+(. tw :on :rock :rock (lambda (a b way depth stands) (push tw_met stands)))
+(times 8 (. tw :step +tw_dt))
+(assert-true "met every fourth step, each test standing for four" (eql (str tw_met) "(4 4)"))
+
+;a static environment: fixed things, in groups, a chunk of it made as it
+;is wanted and let go of together. A thing that meets one is bounced and
+;shoved off it, all of the way; fixed things never meet each other
+(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_told (list)
+	tw_s1 (. tw :fix :chunk_a :stone (tw-at 20 10 10) (list :box +double_2 +double_2 +double_2))
+	tw_s2 (. tw :fix :chunk_a :stone (tw-at 21 10 10) (list :sphere +double_2))
+	tw_s3 (. tw :fix :chunk_b :stone (tw-at 40 10 10) tw_ball :scale +double_3)
+	tw_fish (. tw :add :fish (tw-at 16 10 10) (list :sphere +double_1) :drift (tw-at 4 0 0)))
+(. tw :on :stone :stone (lambda (a b way depth stands) (push tw_told :stones)))
+(assert-true "a fixed thing its bound, so big" (eql (str (. (. tw :collide) :bound tw_s3)) (str (list :sphere +double_3))))
+(times 90 (. tw :step +tw_dt))
+(assert-true "a thing bounced off a fixed one" (< (first (. (. tw :mover) :velocity tw_fish)) +double_0))
+(assert-true "never in it" (< (first (. (. tw :mover) :place tw_fish)) (n2d 17.01)))
+(assert-true "the fixed where it was" (eql (str (. (. tw :collide) :centre tw_s1)) (str (tw-at 20 10 10))))
+(assert-true "two fixed that touch never told of" (empty? tw_told))
+;a handler of a thing's kind and a fixed one's, the fixed by its own number
+(. tw :on :fish :stone (lambda (fish stone way depth stands) (push tw_told (list fish stone (first way)))))
+(. (. tw :mover) :impulse tw_fish (tw-at 12 0 0))
+(times 60 (. tw :step +tw_dt))
+(assert-true "told of the thing and the fixed one it met, each time"
+	(and (nempty? tw_told) (every (lambda ((f s wx)) (and (= f tw_fish) (find s (list tw_s1 tw_s2)))) tw_told)))
+(assert-true "and as they first met, the way from the thing to it" (> (third (first tw_told)) +double_0))
+;a group let go of, all of it
+(. tw :unfix :chunk_a)
+(assert-true "a group gone, its things gone" (not (. (. tw :collide) :centre tw_s1)))
+(assert-true "the other group there" (. (. tw :collide) :centre tw_s3))
+(assert-true "what looks finds only what is there" (eql (str (map (const first) (. (. tw :collide) :near (tw-at 40 10 10) +double_1))) (str (list tw_s3))))

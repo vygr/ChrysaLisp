@@ -92,3 +92,23 @@
 (defq tb_singles (nums-convert tb_verts (floats)) tb (bound-bake tb_singles))
 (assert-true "of singles, a bound of doubles" (doubles?? (first tb)))
 (assert-true "the same fit as of the doubles of them" (eql (str (bound-bake (nums-convert tb_singles (doubles)))) (str tb)))
+
+;a shape as bytes, sent with its mesh from the child that made both, and
+;the shape again: a turned box, a ball, and how far the mesh reaches
+(defq tb_shape (bound-bake tb_verts) tb_back (bake-of (bake-str tb_shape (n2d 2.5))))
+(assert-eq "a shape's bytes, so many" +bake_bytes (length (bake-str tb_shape)))
+(assert-true "a turned box the same there and back" (eql (str (first tb_back)) (str tb_shape)))
+(assert-true "and how far its mesh reaches" (= (second tb_back) (n2d 2.5)))
+(defq tb_ball (list (tb-at 1 2 3) :nil (list :sphere (n2d 4))))
+(assert-true "a ball the same, not turned" (eql (str (first (bake-of (bake-str tb_ball)))) (str tb_ball)))
+
+;a mesh baked where it is made: as (bound-bake) has it, the mesh as it
+;was; centred, the mesh about the middle of its bound, the shape's 0
+(defq tb_mesh (nums-convert (tb-verts (tb-box (n2d 3) +double_1 +double_1/2) (tb-at 10 0 0)) (floats))
+	tb_was (cat tb_mesh) tb_made (bake-of (bake-mesh tb_mesh 3)))
+(assert-true "baked as the mesh is" (eql (str (first tb_made)) (str (bound-bake tb_mesh))))
+(assert-true "the mesh as it was" (eql tb_mesh tb_was))
+(assert-true "how far it reaches from its middle, a corner" (tb-near? (second tb_made) (sqrt (n2d 10.25)) +tb_close))
+(defq tb_made (bake-of (bake-mesh tb_mesh 3 :t)))
+(assert-true "centred, the shape's middle 0" (eql (str (first (first tb_made))) (str (tb-at 0 0 0))))
+(assert-true "and the mesh about it" (tb-near? (first (first (bound-bake tb_mesh))) +double_0 +tb_close))

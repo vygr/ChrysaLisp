@@ -17,6 +17,11 @@
 ; changes shape: a turn of the thing turns its bound, the box square to
 ; the world of it Collide's (collide-extent). (bake-place) is where the
 ; body of a thing is and its turn, the thing's place and turn given.
+;
+; A mesh is baked where it is made, a child of a farm, not in the app's
+; task: (bake-mesh verts stride [centred]) is the shape as bytes, to send
+; before the mesh's own, and (bake-of data) the shape again, as the reply
+; comes in, to add the thing to the world with.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/consts/numbers.inc")
@@ -150,6 +155,53 @@
 	(list (nums-add at (if turn (quat-vec3-rot turn mid) mid))
 		(cond ((not fit) turn) ((not turn) fit) ((quat-mul turn fit)))))
 
+;a shape as bytes: its middle, is it turned and its turn, is it a box and
+;its sizes, and how far the mesh reaches from the middle, 13 doubles
+(defq +bake_bytes (* 13 +long_size))
+
+(defun bake-str (shape &optional reach)
+	; (bake-str shape [reach]) -> str
+	;a shape, (bound-bake), as bytes to send, and how far its mesh reaches
+	;from its middle, 0 if not said, (bake-of)
+	(bind '(mid turn bound) shape)
+	(defq v (cat mid
+		(if turn (cat (const (doubles +double_1)) turn)
+			(const (doubles +double_0 +double_1 +double_0 +double_0 +double_0)))
+		(if (eql (first bound) :sphere) (doubles +double_0 (second bound) +double_0 +double_0)
+			(doubles +double_1 (second bound) (third bound) (elem-get bound 3)))
+		(doubles (ifn reach +double_0))))
+	(obj-set (str-alloc +bake_bytes) +str_data +bake_bytes v))
+
+(defun bake-of (data)
+	; (bake-of data) -> (shape reach)
+	;the shape of the bytes of (bake-str), and how far its mesh reaches
+	(defq v (push (doubles) data))
+	(list (list (slice v 0 3) (if (/= (elem-get v 3) +double_0) (slice v 4 8))
+			(if (= (elem-get v 8) +double_0) (list :sphere (elem-get v 9))
+				(list :box (elem-get v 9) (elem-get v 10) (elem-get v 11))))
+		(elem-get v 12)))
+
+(defun bake-mesh (verts stride &optional centred)
+	; (bake-mesh verts stride [centred]) -> str
+	;a mesh's shape baked where the mesh is made, its bytes, (bake-str),
+	;to send with the mesh: verts a floats, stride the numbers of a vertex,
+	;its x y z first, and how far the mesh reaches from the middle of its
+	;bound. centred, the mesh is moved, in place, so the middle of its
+	;bound is its own, a thing of it then tumbling about its middle, the
+	;shape's middle 0
+	(bind '(mid turn bound) (defq shape (bound-bake verts stride)))
+	(bind '(mx my mz) mid)
+	(defq d (nums-convert verts (doubles)) far +double_0)
+	(each! (lambda ()
+			(defq i (* (!) stride) x (- (elem-get d i) mx) y (- (elem-get d (inc i)) my) z (- (elem-get d (+ i 2)) mz))
+			(setq far (max far (+ (* x x) (* y y) (* z z))))
+			(when centred
+				(elem-set verts i (n2f x))
+				(elem-set verts (inc i) (n2f y))
+				(elem-set verts (+ i 2) (n2f z))))
+		'() 0 (/ (length verts) stride))
+	(bake-str (if centred (list (doubles +double_0 +double_0 +double_0) turn bound) shape) (sqrt far)))
+
 ;module
-(export-symbols '(bound-bake bake-place))
+(export-symbols '(bound-bake bake-place bake-str bake-of bake-mesh +bake_bytes))
 (env-pop)
