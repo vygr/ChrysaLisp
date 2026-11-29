@@ -176,9 +176,7 @@
 	; (visit-rock-at eye [i]) -> doubles
 	;where the rock it looks at, or rock i, is seen, as it is drawn: its
 	;place nearest the eye, as the box goes on every way
-	(bind '((x y z) &ignore) (elem-get rocks (ifn i visit_rock)))
-	(bind '(ex ey ez) eye)
-	(doubles (+ ex (near-way (- x ex))) (+ ey (near-way (- y ey))) (+ ez (near-way (- z ez)))))
+	(nums-add (way-from-eye (first (elem-get rocks (ifn i visit_rock))) eye) eye))
 
 (defun visit-blocker (i eye world)
 	; (visit-blocker i eye world) -> :nil | num
@@ -204,9 +202,8 @@
 	;that its beam reaches, not so near it its beam would hardly show, and
 	;with no rock between; where each is seen, nearest the eye
 	(defq ins (list))
-	(bind '(ex ey ez) eye)
-	(each (lambda (((x y z) & bulk kind &ignore))
-			(defq seen (doubles (near-way (- x ex)) (near-way (- y ey)) (near-way (- z ez)))
+	(each (lambda ((at & bulk kind &ignore))
+			(defq seen (way-from-eye at eye)
 				ahead (nums-dot seen forward) by (sqrt (nums-dot seen seen)))
 			(and (> ahead +double_0) (< by rock_far)
 				(< (abs (nums-dot seen right)) (* ahead +probe_wide))

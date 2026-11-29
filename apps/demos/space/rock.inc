@@ -25,7 +25,8 @@
 	(uint num)
 	(offset command))
 
-;its answer, the mesh as the shaders want it
+;its answer, its shape in the world, (bake-of), +bake_bytes of it, then
+;the mesh as the shaders want it
 (structure +rock_reply +job_reply_size
 	(uint num)
 	(offset data))

@@ -198,9 +198,9 @@
 	+ship_reach (n2d 4) +bump_head_on +double_1/2 +bump_long 2000000 +bump_back (n2d 1.5)
 	+ship_mass +double_1 +ship_align (n2d 8) +ship_shove (n2d 30)
 	ship :nil ship_speed +cruise jobs :nil kinds_had (map! (lambda () :nil) '() 0 +rock_kinds)
-	;the part of the rocks met this frame, and their world of collide,
-	;lib/physics, refiled each round
-	part 0 world :nil
+	;the Collide of the field's world, lib/physics, for what looks: what is
+	;near a place, what a ray meets
+	world :nil
 	;the crunches of rocks hitting, the near ones and the far one, played as
 	;loud as each hit is heard, how quiet a near one and a far one may be
 	;and still be played, and how loud a far one is at most; the hits that
@@ -377,27 +377,37 @@
 			;toward a place just beside it, out from it across the ship's way,
 			;so the ship goes through the swarm round it
 			(bind '(at & bulk &ignore) (cluster-of visit))
-			(defq rx (near-way (- (first at) ex)) ry (near-way (- (second at) ey)) rz (near-way (- (third at) ez))
-				side (if (>= (+ (* rx (first right)) (* ry (second right)) (* rz (third right))) +double_0) +double_-1 +double_1)
-				aim (sky-unit (nums-add (doubles rx ry rz)
-					(nums-scale right (* side (+ (* bulk +station_reach) +visit_side))))))
-			aim)
+			(defq r (way-from-eye at eye) side (if (>= (nums-dot r right) +double_0) +double_-1 +double_1))
+			(sky-unit (nums-add r (nums-scale right (* side (+ (* bulk +station_reach) +visit_side))))))
 		((sky-unit (nums-add forward (nums-add (nums-scale right +drift)
 			(nums-scale up (* +bob (sin (/ (n2d now) +bob_long))))))))))
 
 (defun place-ahead (at)
 	; (place-ahead at) -> double
 	;how far ahead of the eye a place is, along its way, where it is nearest
-	(+ (* (near-way (- (first at) (first eye))) (first forward))
-		(* (near-way (- (second at) (second eye))) (second forward))
-		(* (near-way (- (third at) (third eye))) (third forward))))
+	(nums-dot (way-from-eye at eye) forward))
 
 (defun place-distance (at)
 	; (place-distance at) -> double
 	;how far from the eye a place is, where it is nearest
-	(defq rx (near-way (- (first at) (first eye))) ry (near-way (- (second at) (second eye)))
-		rz (near-way (- (third at) (third eye))))
-	(sqrt (+ (* rx rx) (* ry ry) (* rz rz))))
+	(sqrt (nums-dot (defq r (way-from-eye at eye)) r)))
+
+(defun place-near (at)
+	; (place-near at) -> doubles
+	;a place where it is nearest the eye, of all it is as the box goes on
+	(nums-add (way-from-eye at eye) eye))
+
+(defun hear-near (at far)
+	; (hear-near at far) -> double
+	;how near a sound at a place is, 1 at the eye to 0 as far as far or more
+	(max +double_0 (- +double_1 (/ (place-distance at) far))))
+
+(defun debris (at &optional small)
+	; (debris at [small])
+	;a shower of debris born at a place, thrown out as hard as by chance,
+	;its pieces as big as a few pixels however far off, or the least, small
+	(push sprays (list at (pii-time) (+ +shatter_throw_least (* +shatter_throw (rnd))) (random +spray_kinds)
+		(if small +debris_least (max +debris_least (* (place-distance at) +debris_far))))))
 
 (defun ship-burn (dt)
 	; (ship-burn dt)
@@ -461,11 +471,17 @@
 		(list (list spread_x (nums-scale right +double_-1)) (list spread_x right)
 			(list +spread_y (nums-scale up +double_-1)) (list +spread_y up))))
 
-(defun seen? (rx ry rz reach sides)
-	; (seen? rx ry rz reach sides) -> :t | :nil
-	;a ball so far from the eye, of so much reach, is it in what the frame
-	;sees, any of it
-	(every (lambda ((sx sy sz)) (> (+ (* rx sx) (* ry sy) (* rz sz)) (neg reach))) sides))
+(defun seen? (r reach sides)
+	; (seen? r reach sides) -> :t | :nil
+	;a ball so far from the eye, r the way to it, of so much reach, is it
+	;in what the frame sees, any of it
+	(every (# (> (nums-dot r %0) (neg reach))) sides))
+
+(defun drawn? (r reach sides)
+	; (drawn? r reach sides) -> :t | :nil
+	;is a ball so far from the eye, r the way to it, near enough to be
+	;drawn, and any of it in what the frame sees
+	(and (< (nums-dot r r) (* rock_far rock_far)) (seen? r reach sides)))
 
 (defun rock-view (bulk)
 	; (rock-view bulk) -> double
@@ -487,17 +503,16 @@
 			(list 'fade_near +fade_near) (list 'fade_far +fade_far) (list 'draw_share draw_share)
 			(list 'ping_at ping_at) (list 'ping ping)
 			(list 'surface_pixels moon_pixels) (list 'nebula_pixels nebula_pixels)))
-	(bind '(ex ey ez) eye)
 	(each (lambda ((at drift bulk kind spin patch &ignore))
 			(when (elem-get kinds_had kind)
-				(bind '(px py pz) at)
-				(defq rx (near-way (- px ex)) ry (near-way (- py ey)) rz (near-way (- pz ez)))
-				(and (< (- (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) bulk) (* +rock_far (rock-view bulk)))
-					(seen? rx ry rz (* bulk (elem-get kind_reach kind)) sides)
+				(defq r (way-from-eye at eye))
+				(when (and (< (- (sqrt (nums-dot r r)) bulk) (* +rock_far (rock-view bulk)))
+						(seen? r (* bulk (elem-get kind_reach kind)) sides))
+					(bind '(nx ny nz) (nums-add r eye r))
 					(push out (list (+ +mesh_rock kind)
-						(cat (list (list 'model (rock-model spin bulk (+ ex rx) (+ ey ry) (+ ez rz)))
+						(cat (list (list 'model (rock-model spin bulk nx ny nz))
 							(list 'lens view) (list 'eye eye) (list 'rock_patch patch) (list 'rock_bulk bulk))
-							(rock-buoy (+ ex rx) (+ ey ry) (+ ez rz)))
+							(rock-buoy nx ny nz))
 						pvals pictures rock_files)))))
 		rocks)
 	out)
@@ -522,22 +537,19 @@
 	;further off, as loud as the hit was hard and the less the further, from
 	;the side of the eye it is on. Those not heard are let go of
 	(defq right (sky-cross forward up) heard (list))
-	(bind '(ex ey ez) eye)
 	(each (lambda ((x y z speed))
 			(when (> speed +hit_least)
-				(defq rx (near-way (- x ex)) ry (near-way (- y ey)) rz (near-way (- z ez))
-					d (sqrt (+ (* rx rx) (* ry ry) (* rz rz) +double_1)))
+				(defq r (way-from-eye (doubles x y z) eye) d (sqrt (+ (nums-dot r r) +double_1)))
 				;near enough to see and ahead of the eye, and hard enough, a spray
 				;of grains thrown out, as fast as it was hard
-				(when (and (< d +fx_far) (> speed +fx_least)
-						(> (+ (* rx (first forward)) (* ry (second forward)) (* rz (third forward))) +behind_most))
+				(when (and (< d +fx_far) (> speed +fx_least) (> (nums-dot r forward) +behind_most))
 					(push sprays (list (doubles x y z) (pii-time) (+ +spray_throw_least (* +double_2 speed))
 						(random +spray_kinds) +grain_size))
 					(if (> (length sprays) +spray_most) (setq sprays (slice sprays 1 -1))))
 				(when (< d +hear_far)
 					(defq near (- +double_1 (/ d +hear_far))
 						loud (* (min +double_1 (/ speed +loud_speed)) near near))
-					(push heard (list loud d (/ (+ (* rx (first right)) (* ry (second right)) (* rz (third right))) d))))))
+					(push heard (list loud d (/ (nums-dot r right) d))))))
 		hits)
 	(setq hits (list))
 	;none with no audio service on this node, its sounds have no handles
@@ -574,13 +586,11 @@
 	;those gone let go of
 	(defq now (pii-time) out (list))
 	(setq sprays (filter (lambda ((& born &ignore)) (< (- now born) +spray_life)) sprays))
-	(bind '(ex ey ez) eye)
 	(each (lambda ((at born throw kind grain))
-			(defq since (/ (n2d (- now born)) +second)
-				rx (near-way (- (first at) ex)) ry (near-way (- (second at) ey)) rz (near-way (- (third at) ez)))
-			(if (seen? rx ry rz (+ (* throw since) +double_1) sides)
+			(defq since (/ (n2d (- now born)) +second) r (way-from-eye at eye))
+			(if (seen? r (+ (* throw since) +double_1) sides)
 				(push out (list (+ +mesh_spray kind)
-					(list (list 'middle (doubles (+ ex rx) (+ ey ry) (+ ez rz)))
+					(list (list 'middle (nums-add r eye))
 						(list 'seconds since) (list 'throw throw) (list 'grain grain)
 						(list 'right right) (list 'up up) (list 'lens view))
 					(list (list 'age (/ (* since +second) (n2d +spray_life)))
@@ -594,13 +604,11 @@
 	;and as bright as it is, a flash of its colour or the dim glow between,
 	;flashing the faster the greater its hazard, each in its own time
 	(defq now (/ (n2d (pii-time)) +second))
-	(bind '(ex ey ez) eye)
 	(setq lamps (map (lambda ((at & hazard colour & & & armed &ignore))
 			(defq rate (+ +flash_least (* hazard (- +flash_most +flash_least)))
 				beat (+ (* now rate) (* (n2d (!)) +beat_apart))
 				on (< (- beat (floor beat)) (* rate +flash_long)))
-			(list (doubles (+ ex (near-way (- (first at) ex))) (+ ey (near-way (- (second at) ey)))
-					(+ ez (near-way (- (third at) ez))))
+			(list (place-near at)
 				;one armed to go nuclear flashes white, fast
 				(if (> armed 0)
 					(if (< (% (- (pii-time) armed) +armed_beat) (/ +armed_beat 2)) +armed_flash (nums-scale +armed_flash +flash_dim))
@@ -608,8 +616,7 @@
 		buoys)
 		;and those near enough to the eye to light a rock it sees
 		lamps_near (filter (lambda ((at &ignore))
-				(defq dx (- (first at) ex) dy (- (second at) ey) dz (- (third at) ez))
-				(< (+ (* dx dx) (* dy dy) (* dz dz)) (* (+ rock_far +buoy_light_far) (+ rock_far +buoy_light_far))))
+				(< (nums-dot (defq d (nums-sub at eye)) d) (* (+ rock_far +buoy_light_far) (+ rock_far +buoy_light_far))))
 			lamps)
 		lamp_cells (lamp-cells lamps_near +buoy_light_far)
 		;the one lamp of the frame of a rock no lamp lights, at the eye, dark
@@ -687,17 +694,14 @@
 (defun in-view? (at sides)
 	; (in-view? at sides) -> :t | :nil
 	;is a place near enough to be drawn, and in what the frame sees
-	(defq rx (near-way (- (first at) (first eye))) ry (near-way (- (second at) (second eye)))
-		rz (near-way (- (third at) (third eye))))
-	(and (< (+ (* rx rx) (* ry ry) (* rz rz)) (* rock_far rock_far)) (seen? rx ry rz +buoy_size sides)))
+	(drawn? (way-from-eye at eye) +buoy_size sides))
 
 (defun side-of (at)
 	; (side-of at) -> num
 	;the pan of a sound at a place, -255 full left to 255 full right, by
 	;the side of the eye it is on
-	(defq right (sky-cross forward up) rx (near-way (- (first at) (first eye))) ry (near-way (- (second at) (second eye)))
-		rz (near-way (- (third at) (third eye))) d (sqrt (+ (* rx rx) (* ry ry) (* rz rz) +double_1)))
-	(n2i (* +pan_most (/ (+ (* rx (first right)) (* ry (second right)) (* rz (third right))) d))))
+	(defq r (way-from-eye at eye))
+	(n2i (* +pan_most (/ (nums-dot r (sky-cross forward up)) (sqrt (+ (nums-dot r r) +double_1))))))
 
 (defun buoy-dive (i buoy now)
 	; (buoy-dive i buoy now)
@@ -710,9 +714,7 @@
 		(bind '(mid vel &ignore) info)
 		(defq left (max +dive_least (/ (n2d (- (+ armed +nuke_fuse) now)) +second)))
 		(. (field-mover) :set (+ (length rocks) i) :drag +dive_drag
-			:flow (doubles (+ (first vel) (/ (near-way (- (first mid) (first at))) left))
-				(+ (second vel) (/ (near-way (- (second mid) (second at))) left))
-				(+ (third vel) (/ (near-way (- (third mid) (third at))) left))))))
+			:flow (nums-add vel (nums-scale (way-from-eye mid at) (recip left))))))
 
 (defun buoys-nuke (sides)
 	;a buoy of a cluster too crowded for +nuke_looks looks running, and not
@@ -752,19 +754,12 @@
 				((and boomed (/= armed 0)) (elem-set buoy 7 -1))
 				((/= armed 0)
 					(setq boomed :t)
-					(bind '(x y z) at)
-					(defq nuke_t0 (pii-time) shattered (map (const first) (rocks-damage (rocks-in-core x y z) world eye (+ +rock_far +out_of_sight))))
+					(defq nuke_t0 (pii-time) shattered (map (const first) (rocks-damage (rocks-in-core at) eye (+ +rock_far +out_of_sight))))
 					(if frame_log (. frame_log :add :nuke (- (pii-time) nuke_t0)))
 					;each it broke, split or shattered, a shower of debris, its pieces
 					;as big as a few pixels however far off; those out of view would
 					;not be seen
-					(each (lambda (p)
-							(when (in-view? p sides)
-								(defq rx (near-way (- (first p) (first eye))) ry (near-way (- (second p) (second eye)))
-									rz (near-way (- (third p) (third eye))))
-								(push sprays (list p now (+ +shatter_throw_least (* +shatter_throw (rnd))) (random +spray_kinds)
-									(max +debris_least (* (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) +debris_far))))))
-						shattered)
+					(each (# (if (in-view? %0 sides) (debris %0))) shattered)
 					(if (> (length sprays) +spray_most) (setq sprays (slice sprays (- (length sprays) +spray_most) -1)))
 					(push blasts (list (cat at) now +double_0 +nuke_reach +nuke_strength +nuke_life +nuke_light +nuke_glow :t))
 					;its boom, from the side it is on, as loud wherever, and the rocks
@@ -784,26 +779,6 @@
 					(buoy-follow (!))
 					(clusters-summarise))))
 		buoys))
-
-(defun rock-mesh-shaped (kind verts)
-	; (rock-mesh-shaped kind verts) -> verts
-	;a kind of rock's mesh come, a corner seven numbers: its bound baked,
-	;lib/physics/bake.inc, the mesh put about the bound's middle, so the
-	;rock tumbles about it, and how far it reaches from there; its rocks
-	;given the shape in the world, rocks-shaped
-	(bind '(mid fit bound) (bound-bake verts 7))
-	(bind '(mx my mz) mid)
-	(defq far +double_0)
-	(each! (lambda ()
-			(defq i (* (!) 7) x (- (elem-get verts i) mx) y (- (elem-get verts (inc i)) my)
-				z (- (elem-get verts (+ i 2)) mz))
-			(elem-set verts i x)
-			(elem-set verts (inc i) y)
-			(elem-set verts (+ i 2) z)
-			(setq far (max far (+ (* x x) (* y y) (* z z)))))
-		'() 0 (/ (length verts) 7))
-	(rocks-shaped world kind (list (doubles +double_0 +double_0 +double_0) fit bound) (sqrt far))
-	(nums-convert verts (floats)))
 
 (defun ship-clunk (touching)
 	; (ship-clunk touching)
@@ -871,57 +846,44 @@
 					;as a crunch is, the less the further off, none past +hear_far
 					(. mover :push knocked (nums-scale (sky-unit way) +buoy_knock))
 					(buoy-tip (- knocked (length rocks)) way)
-					(push sprays (list (cat at) now (+ +shatter_throw_least (* +shatter_throw (rnd))) (random +spray_kinds)
-						+debris_least))
-					(defq rx (near-way (- (first at) (first eye))) ry (near-way (- (second at) (second eye)))
-						rz (near-way (- (third at) (third eye)))
-						near (max +double_0 (- +double_1 (/ (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) +hear_far))))
+					(debris (cat at) :t)
+					(defq near (hear-near at +hear_far))
 					(and (num? clunk) (> near +double_0) (audio-play-rpc clunk (side-of at) (* near near)))
 					(. mover :remove id)
 					:nil)
 				((or
 						;the visitor hit: debris thrown off it, and it bolts
 						(when (visitor-hit? at)
-							(push sprays (list (cat at) now (+ +shatter_throw_least (* +shatter_throw (rnd))) (random +spray_kinds)
-								+debris_least))
+							(debris (cat at) :t)
 							:t)
-						(when (defq struck (apply (const rock-at) at))
+						(when (defq struck (rock-at at))
 							;the rock it hits spun by where it is struck, debris thrown
 							;off it there, and after enough hits broken, or the
 							;smallest shattered, its one hit, rocks-damage
-							(bind '(x y z) at)
-							(rock-strike struck x y z (sky-unit way))
-							(defq rx (near-way (- x (first eye))) ry (near-way (- y (second eye))) rz (near-way (- z (third eye))))
-							(push sprays (list (cat at) now (+ +shatter_throw_least (* +shatter_throw (rnd))) (random +spray_kinds)
-								(max +debris_least (* (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) +debris_far))))
+							(rock-strike struck at (sky-unit way))
+							(debris (cat at))
 							(defq middle (cat (first struck))
-								broke (nempty? (rocks-damage (list (list (find struck rocks) 1)) world eye (+ +rock_far +out_of_sight))))
+								broke (nempty? (rocks-damage (list (list (find struck rocks) 1)) eye (+ +rock_far +out_of_sight))))
 							;broken or shattered, heard, and a shower of debris born where
 							;it broke, between its pieces
 							(when broke
+								(bind '(x y z) at)
 								(times 4 (push hits (list x y z +blast_crunch)))
-								(defq rx (near-way (- (first middle) (first eye))) ry (near-way (- (second middle) (second eye)))
-									rz (near-way (- (third middle) (third eye))))
-								(push sprays (list middle now (+ +shatter_throw_least (* +shatter_throw (rnd))) (random +spray_kinds)
-									(max +debris_least (* (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) +debris_far)))))
+								(debris middle))
 							:t))
 					(push blasts (list (cat at) now +double_0 +blast_reach +blast_strength +blast_life +blast_light +blast_glow_most :nil))
 					;its blast heard from its side, the less the further off; a crunch
 					;only if it broke a rock, above, and as the rocks it throws meet
-					(bind '(x y z) at)
-					(when (num? blast)
-						(defq rx (near-way (- x (first eye))) ry (near-way (- y (second eye))) rz (near-way (- z (third eye)))
-							near (max +double_0 (- +double_1 (/ (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) +blast_heard))))
-						(if (> near +double_0) (audio-play-rpc blast (side-of at) (* near near))))
+					(and (num? blast) (> (defq near (hear-near at +blast_heard)) +double_0)
+						(audio-play-rpc blast (side-of at) (* near near)))
 					(. mover :remove id)
 					:nil)
 				(:t)))
 		bombs)
 		blasts (filter (lambda (blast)
 			(bind '(at born from reach strength life & & calm) blast)
-			(bind '(x y z) at)
 			(defq to (* +blast_front (/ (n2d (- now born)) +second)))
-			(if (< from reach) (rocks-blast x y z from to reach strength calm))
+			(if (< from reach) (rocks-blast at from to reach strength calm))
 			(elem-set blast 2 to)
 			(< (- now born) life))
 		blasts)))
@@ -932,11 +894,9 @@
 	;fading; and the glows of both, each (at colour size), a blast's the
 	;bigger as its front goes out
 	(defq now (pii-time) glows (list))
-	(bind '(ex ey ez) eye)
 	(setq blast_lamps (cat
 			(map (lambda ((at way &ignore))
-					(defq near (doubles (+ ex (near-way (- (first at) ex))) (+ ey (near-way (- (second at) ey)))
-							(+ ez (near-way (- (third at) ez))))
+					(defq near (place-near at)
 						;its nozzle's glow, as big as a few pixels however far,
 						;and a trail behind along its way, fading
 						nozzle (nums-sub near (nums-scale (sky-unit way) (* +missile_size +nozzle_back)))
@@ -951,8 +911,7 @@
 					(list near +bomb_light))
 				bombs)
 			(map (lambda ((at born & & & life light glow_most &ignore))
-					(defq near (doubles (+ ex (near-way (- (first at) ex))) (+ ey (near-way (- (second at) ey)))
-							(+ ez (near-way (- (third at) ez))))
+					(defq near (place-near at)
 						left (max +double_0 (- +double_1 (/ (n2d (- now born)) (n2d life)))) colour (nums-scale light (* left left)))
 					(push glows (list near (nums-scale colour +blast_glow_bright)
 						(+ +blast_glow_least (* (- glow_most +blast_glow_least) (- +double_1 left)))))
@@ -1035,13 +994,10 @@
 	;each bomb in flight in what the frame sees, a missile pointed the way
 	;it goes, its middle ahead of its nozzle's glow
 	(defq out (list))
-	(bind '(ex ey ez) eye)
 	(when missile_had
 		(each (lambda ((at way &ignore))
-				(defq near (doubles (+ ex (near-way (- (first at) ex))) (+ ey (near-way (- (second at) ey)))
-						(+ ez (near-way (- (third at) ez))))
-					rx (- (first near) ex) ry (- (second near) ey) rz (- (third near) ez))
-				(and (< (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) rock_far) (seen? rx ry rz +missile_size sides)
+				(defq r (way-from-eye at eye) near (nums-add r eye))
+				(and (drawn? r +missile_size sides)
 					(push out (list +mesh_missile
 						(list (list 'model (mat4x4-mul (apply (const mat4x4-translate) (map (# %0) near))
 								(mat4x4-mul (buoy-tilt (sky-unit way)) (mat4x4-scale +missile_size +missile_size +missile_size))))
@@ -1063,9 +1019,8 @@
 	(when buoy_had
 		(each (lambda ((at colour) axis)
 				;its body's middle, along its way up from its lamp
-				(defq body_at (nums-sub at (nums-scale axis (* +buoy_size +buoy_body)))
-					rx (- (first body_at) (first eye)) ry (- (second body_at) (second eye)) rz (- (third body_at) (third eye)))
-				(and (< (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) rock_far) (seen? rx ry rz +buoy_size sides)
+				(defq body_at (nums-sub at (nums-scale axis (* +buoy_size +buoy_body))))
+				(and (drawn? (nums-sub body_at eye) +buoy_size sides)
 					(push out (list +mesh_buoy
 						(cat (list (list 'model (mat4x4-mul (apply (const mat4x4-translate) (map (# %0) body_at))
 								(mat4x4-mul (buoy-tilt axis)
@@ -1089,8 +1044,7 @@
 	;is behind
 	(defq out (list))
 	(each (lambda ((at colour size))
-			(defq rx (- (first at) (first eye)) ry (- (second at) (second eye)) rz (- (third at) (third eye)))
-			(and (< (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) rock_far) (seen? rx ry rz size sides)
+			(and (drawn? (nums-sub at eye) size sides)
 				(push out (list +mesh_glow
 					(list (list 'middle at) (list 'size size) (list 'right right) (list 'up up) (list 'lens view))
 					(list (list 'lamp colour)) '() glow_files))))
@@ -1103,9 +1057,8 @@
 	;brighter as it flashes, added to what is behind
 	(defq out (list))
 	(each (lambda ((at colour))
-			(defq rx (- (first at) (first eye)) ry (- (second at) (second eye)) rz (- (third at) (third eye))
-				size (* +buoy_size (+ +glow_least (* +glow_grow (reduce (const max) colour +double_0)))))
-			(and (< (sqrt (+ (* rx rx) (* ry ry) (* rz rz))) rock_far) (seen? rx ry rz size sides)
+			(defq size (* +buoy_size (+ +glow_least (* +glow_grow (reduce (const max) colour +double_0)))))
+			(and (drawn? (nums-sub at eye) size sides)
 				(push out (list +mesh_glow
 					(list (list 'middle at) (list 'size size) (list 'right right) (list 'up up) (list 'lens view))
 					(list (list 'lamp colour)) '() glow_files))))
@@ -1157,20 +1110,20 @@
 		rock_far (* +rock_far draw_share))
 	(frame-mark 0)
 	;the rocks on, and a part of them moved by each other, a round of all
-	;the parts as many frames, the grid made at the start of each round
+	;the parts as many frames, their world filed again each round
+	;the field's world as it is now, its Collide for what looks
+	(setq world (. (field-physics) :collide))
 	(rocks-move dt)
 	(frame-mark 1)
-	(if (= part 0) (. world :refile))
-	(rocks-collide (min dt +meet_dt_most) world)
+	(rocks-collide (min dt +meet_dt_most))
 	(frame-mark 2)
-	(setq part (% (inc part) +meet_parts))
 	;now and then a cluster out of sight made lively again
 	(when (>= (- (pii-time) refreshed) +refresh_every)
 		(setq refreshed (pii-time))
 		(clusters-refresh eye (+ +rock_far +out_of_sight))
 		(clusters-tend)
 		(clusters-merge)
-		(clusters-reseed world eye (+ +rock_far +out_of_sight))
+		(clusters-reseed eye (+ +rock_far +out_of_sight))
 		(clusters-summarise)
 		(rocks-pool eye (+ +rock_far +out_of_sight))
 		(buoys-restation eye (+ +rock_far +out_of_sight))
@@ -1353,7 +1306,7 @@
 		;the moon's map, Flight's, for the rocks' faces
 		moon_map (. (shader-strip-picture (canvas-load "apps/demos/flight/data/moon.cpm" +load_flag_noswap)) :swap +swap_write)
 		moon_pixels (apply (const doubles) (map (const n2d) (. moon_map :pref_size)))
-		rocks (make-rocks) world (rocks-world) eye (doubles +double_0 +double_0 +double_0)
+		rocks (make-rocks) eye (doubles +double_0 +double_0 +double_0)
 		;the crunches, the near ones and the far one, each at its loudnesses
 		crunches (map (lambda (n) (crunch-load (cat "crunch_" (str n)))) '(1 2 3 4 5 6 7))
 		crunch_far (if (every (const num?) crunches) (crunch-load "crunch_far")) thrust_pcm (thrust-load)
@@ -1420,24 +1373,29 @@
 				(if jobs (. jobs :launched msg)))
 			((= idx +select_reply)
 				;a kind of rock made, its mesh given to the render and its rocks
-				;drawn from the next frame; when all have come the farm goes
+				;drawn from the next frame, and its shape, baked by the child that
+				;made it, given the things of it in the world; when all have come
+				;the farm goes
 				(when (and jobs (defq out (. jobs :answered msg)))
-					(defq kind (getf msg +rock_reply_num) verts (push (floats) (slice msg +rock_reply_data -1)))
+					(defq kind (getf msg +rock_reply_num) mesh_at (+ +rock_reply_data +bake_bytes)
+						verts (push (floats) (slice msg mesh_at -1)))
+					(bind '(shape reach) (bake-of (slice msg +rock_reply_data mesh_at)))
 					(if (>= kind +visitor_ask)
 						(. render :mesh (+ +mesh_visitor (- kind +visitor_ask)) verts (first visitor_files))
-						;a rock shaped about its bound as doubles, made singles again
-						(. render :mesh (+ +mesh_rock kind) (if (< kind +rock_kinds) (rock-mesh-shaped kind (nums-convert verts (doubles))) verts)
-							(first rock_files)))
+						(. render :mesh (+ +mesh_rock kind) verts (first rock_files)))
 					(cond
-						;a part of the visitor's, and its shape baked of it
+						;a part of the visitor's, and its shape
 						((>= kind +visitor_ask)
 							(elem-set visitor_had (defq part (find (- kind +visitor_ask) visitor_parts)) :t)
-							(elem-set visitor_shapes part (bound-bake verts 7)))
-						;the buoy's, its shape baked of it, each buoy then in the world
+							(elem-set visitor_shapes part shape))
+						;the buoy's, each buoy then in the world of its shape
 						((= kind +rock_kinds) (setq buoy_had :t)
-							(buoys-shaped world (bound-bake verts 7) +buoy_size (* +buoy_size +buoy_body)))
+							(buoys-shaped shape +buoy_size (* +buoy_size +buoy_body)))
 						((> kind +rock_kinds) (setq missile_had :t))
-						(:t (elem-set kinds_had kind :t)))
+						;a kind of rock's: its rocks of the shape in the world, and how
+						;far it reaches from its middle
+						(:t (rocks-shaped kind shape reach)
+							(elem-set kinds_had kind :t)))
 					(when (= out 0) (. jobs :close) (setq jobs :nil))))
 			;a tip of a button the pointer has stopped over
 			((= idx +select_tip) (. *window* :tip msg))

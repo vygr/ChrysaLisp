@@ -13,8 +13,7 @@
 (import "./fish.inc")
 (import "lib/nav/nav.inc")
 (import "lib/debug/frame_log.inc")
-(import "lib/physics/move.inc")
-(import "lib/physics/collide.inc")
+(import "lib/physics/world.inc")
 (import "lib/physics/touch.inc")
 (import "lib/physics/bake.inc")
 
@@ -70,8 +69,11 @@
 	;render has, and the schools swimming round
 	fish_files (list (cat *app_root* "fish_vertex.shader") (cat *app_root* "fish_lit.shader"))
 	+mesh_fish 80 fish_had (map! (lambda () :nil) '() 0 +fish_kinds) schools (list) fish_drawn 0
-	;how the fish move, lib/physics: each a body
-	mover (Mover)
+	;the world of all that moves and all it meets, lib/physics, made in
+	;(main): the sub and each fish things of it that only move, its mover
+	;moving them, and the stones of the seabed fixed things, its Collide
+	;what looks at them
+	physics :nil mover :nil
 	;the meshes, the water round and over, the stones from +mesh_stone on,
 	;each kind near to and further off, and the chunks from +mesh_chunk on;
 	;which stones' meshes the render has
@@ -94,14 +96,19 @@
 	+world (n2d 18496) +chunk (n2d +chunk_side) +chunks_round 1088 +chunk_low -6 +chunk_high 2
 	+cell (n2d 68) +level (n2d 36) +surface (n2d 30) +under_surface (n2d 5)
 	;the chunks known, by their place, each (state id cx cy cz cubes asked
-	;stones):
+	;stones mesh):
 	;:out as a child makes it, :none when it has no surface, :mesh when its
 	;mesh is the render's, how many cubes it was made of, and when it was
-	;asked for, and the stones on its floors; the places of those out, by their mesh's number; how many
-	;may be out at once, as many as the farm has
-	;children: the farm gives the last job it was given first, so a queue
-	;of them would leave the first, the nearest, till last
-	chunks (Fmap 101) outs (Fmap 31) outs_most 8
+	;asked for, the stones on its floors and its mesh; and the places of
+	;those out, by their mesh's number
+	chunks (Fmap 101) outs (Fmap 31)
+	;the chunks let go of, kept, by their place, each (cubes mesh stones
+	;middle bytes): a chunk is all of its place in the grid, the same made
+	;again, so one kept is put back with no work, (chunk-reload), and one
+	;not kept is only made again. The bytes kept, the most, past which the
+	;one furthest from the eye is let go of for good, as the nearest are
+	;the likeliest wanted again, and what one with no mesh counts as
+	chunk_cache (Fmap 101) cache_bytes 0 +cache_most (* 96 1024 1024) +cache_least 256
 	;how much less detail it draws, 0 all of it to 4 least: how far it
 	;sees at each, all of it is made that far and the water hides it all by
 	;then; and how many cubes a chunk is each way, all of them alike, so
@@ -117,9 +124,9 @@
 	;the auto pilot, a Nav, lib/nav: the stiffness of its turn over the
 	;reef and in the caves, a spring, and how much it is damped, more than
 	;just never past it, as water damps a turn
-	;the stones lying on the seabed, each a ball as far as it reaches, of
-	;lib/physics, its chunk's, round the world as it wraps across, its
-	;cells so big
+	;the stones lying on the seabed, fixed things of the world, each of its
+	;kind's shape, its chunk's, let go of with it, round the world as it
+	;wraps across, the cells of the world so big
 	stone_world :nil +stone_cell (n2d 16)
 	pilot :nil +auto_settle (n2d 1.2) +cave_settle (n2d 2.5) +pilot_zeta (n2d 1.2)
 	;how far from straight up or down, across, the auto pilot's up is still
@@ -718,9 +725,7 @@
 	;a stone of a chunk put in the world of them, its kind's bound baked
 	;placed as it lies: its middle and its turn its own three ways', sized
 	(bind '(& & & at bulk & kind (a up b)) stone)
-	(bind '(mid fit bound) (elem-get stone_bakes kind))
-	(. stone_world :attach key at (nums-scale mid bulk)
-		(cat (list (first bound)) (map! (# (* %0 bulk)) (list bound) 1 -1)) 1 :nil (quat-axes-turn a up b) fit))
+	(. physics :fix key :stone at (elem-get stone_bakes kind) :scale bulk :turn (quat-axes-turn a up b)))
 
 (defun clear-of-rock (p)
 	; (clear-of-rock p) -> doubles
@@ -919,60 +924,132 @@
 	; (chunk-centre cx cy cz) -> doubles
 	(doubles (+ (* (n2d cx) +chunk) +half_chunk) (+ (* (n2d cy) +chunk) +half_chunk) (+ (* (n2d cz) +chunk) +half_chunk)))
 
-(defun chunk-ask (key cx cy cz cubes)
-	; (chunk-ask key cx cy cz cubes) -> num
-	;a chunk asked of the farm, a new mesh number for it
+(defun chunk-job (key cx cy cz cubes)
+	; (chunk-job key cx cy cz cubes) -> (num job)
+	;a chunk to ask of the farm, a new mesh number for it, and its job, to
+	;be given with the rest of a sweep's
 	(defq mid mesh_next)
 	(setq mesh_next (inc mesh_next))
 	(. outs :insert mid key)
-	(. jobs :add (list (setf-> (str-alloc +chunk_size)
+	(list mid (setf-> (str-alloc +chunk_size)
 		(+chunk_id mid) (+chunk_cubes cubes) (+chunk_x cx) (+chunk_y cy) (+chunk_z cz))))
-	mid)
+
+(defun chunk-forget (key)
+	; (chunk-forget key)
+	;a chunk kept let go of for good, or to be put back
+	(when (defq kept (. chunk_cache :find key))
+		(setq cache_bytes (- cache_bytes (elem-get kept 4)))
+		(. chunk_cache :erase key)))
+
+(defun chunk-keep (key cubes verts lying middle)
+	; (chunk-keep key cubes verts lying middle)
+	;a chunk let go of kept, its mesh and its stones, or that it had none,
+	;to be put back with no work if it is wanted again, (chunk-reload).
+	;Past +cache_most bytes kept, the one furthest from the eye is let go
+	;of for good, till it is under
+	(chunk-forget key)
+	(defq bytes (+ +cache_least (if verts (* (length verts) +int_size) 0)))
+	(. chunk_cache :insert key (list cubes verts lying middle bytes))
+	(setq cache_bytes (+ cache_bytes bytes))
+	(while (> cache_bytes +cache_most)
+		(defq far +double_-1 furthest :nil)
+		(. chunk_cache :each (lambda (kept_key (& & & at &ignore))
+			(when (> (defq d2 (nums-dot (defq d (nums-sub at eye)) d)) far) (setq far d2 furthest kept_key))))
+		(chunk-forget furthest)))
+
+(defun chunk-stones (key lying)
+	; (chunk-stones key lying)
+	;a chunk's stones in the world of them, weed swum through, or kept till
+	;the shapes of all the kinds of stone have come
+	(defq baked (every (const identity) stone_bakes))
+	(each (lambda (stone)
+			(unless (elem-get stone 5)
+				(if baked (stone-attach key stone) (push stones_waiting (list key stone)))))
+		lying))
+
+(defun chunk-reload (key cx cy cz cubes)
+	; (chunk-reload key cx cy cz cubes) -> :nil | :t
+	;a chunk made before, of as many cubes, and kept since it was let go
+	;of, put back: its mesh the render's again, a new number, its stones in
+	;the world again, with no job of the farm
+	(when (and (defq kept (. chunk_cache :find key)) (= (first kept) cubes))
+		(bind '(& verts lying &ignore) kept)
+		(chunk-forget key)
+		(cond
+			(verts
+				(defq mid mesh_next)
+				(setq mesh_next (inc mesh_next))
+				(. render :mesh mid verts (first reef_files))
+				(. chunks :insert key (list :mesh mid cx cy cz cubes (pii-time) lying verts))
+				(chunk-stones key lying))
+			((. chunks :insert key (list :none 0 cx cy cz cubes 0 '() :nil))))
+		(if frame_log (. frame_log :add :reloads))
+		:t))
+
+(defun job-far (job)
+	; (job-far job) -> double
+	;how soon a job of the farm's is wanted, the less the sooner: the mesh
+	;of a kind and a line of the auto pilot before any chunk, then the
+	;chunks by how far they are from the eye now, what is behind it counting
+	;as further
+	(cond
+		((< (getf job +chunk_cubes) 3) +double_-1)
+		(:t (defq d (nums-sub (chunk-centre (getf job +chunk_x) (getf job +chunk_y) (getf job +chunk_z)) eye))
+			(- (sqrt (nums-dot d d)) (* +double_1/2 (nums-dot d forward))))))
 
 (defun chunks-want ()
 	; (chunks-want)
-	;the chunks round the eye that are not known asked of the farm, the
-	;nearest first, as many as may be out; and those gone far behind let go
-	;of
+	;one sweep of the chunks round the eye, all of it worked out, then
+	;done: those not known that are kept put back, (chunk-reload), with no
+	;work, and all the rest asked of the farm in one go, a job each, to be
+	;made by its children together; what waits at the farm put in order
+	;again each sweep, the nearest to the eye now the next a child takes,
+	;(job-far), however many wait; and those gone far behind let go of, the render's mesh and the world's stones with them,
+	;and kept, to put back
 	(bind '(ex ey ez) eye)
-	(setq outs_most (max 2 (. jobs :size)))
 	(defq reach (+ view +chunk_reach) r (inc (n2i (/ reach +chunk))) ecx (n2i (floor (/ ex +chunk)))
 		ecy (n2i (floor (/ ey +chunk))) ecz (n2i (floor (/ ez +chunk))) wanted (list)
-		cubes (elem-get +cubes_of detail))
-	(when (< (. jobs :out) outs_most)
-		(each! (lambda ()
-				(defq cy (!))
-				(each! (lambda ()
-						(defq cz (!))
-						(each! (lambda ()
-								(defq cx (!) d (nums-sub (chunk-centre cx cy cz) eye) far (sqrt (nums-dot d d))
-									known (. chunks :find (chunk-key cx cy cz)))
-								;ahead first: what is behind counts as further
-								(cond
-									((>= far reach))
-									((and (not known) (> (abs (field_water (chunk-centre cx cy cz))) +no_surface))
-										;surely all rock or all water, none of the farm's time
-										(. chunks :insert (chunk-key cx cy cz) (list :none 0 cx cy cz cubes 0 '())))
-									((not known)
-										(push wanted (list (- far (* +double_1/2 (nums-dot d forward))) cx cy cz)))))
-							'() (- ecx r) (+ ecx r 1)))
-					'() (- ecz r) (+ ecz r 1)))
-			'() (max +chunk_low (- ecy r)) (inc (min +chunk_high (+ ecy r))))
-		(sort wanted (lambda ((a &ignore) (b &ignore)) (if (< a b) -1 (if (> a b) 1 0))))
-		(each (lambda ((& cx cy cz))
-				(when (< (. jobs :out) outs_most)
-					(defq key (chunk-key cx cy cz))
-					(. chunks :insert key (list :out (chunk-ask key cx cy cz cubes) cx cy cz cubes (pii-time) '()))))
-			wanted))
-	;those far behind let go of, the render's mesh with them
+		cubes (elem-get +cubes_of detail) asks (list))
+	(each! (lambda ()
+			(defq cy (!))
+			(each! (lambda ()
+					(defq cz (!))
+					(each! (lambda ()
+							(defq cx (!) d (nums-sub (chunk-centre cx cy cz) eye) far (sqrt (nums-dot d d))
+								known (. chunks :find (chunk-key cx cy cz)))
+							;ahead first: what is behind counts as further
+							(cond
+								((>= far reach))
+								((and (not known) (> (abs (field_water (chunk-centre cx cy cz))) +no_surface))
+									;surely all rock or all water, none of the farm's time
+									(. chunks :insert (chunk-key cx cy cz) (list :none 0 cx cy cz cubes 0 '() :nil)))
+								((not known)
+									(push wanted (list (- far (* +double_1/2 (nums-dot d forward))) cx cy cz)))))
+						'() (- ecx r) (+ ecx r 1)))
+				'() (- ecz r) (+ ecz r 1)))
+		'() (max +chunk_low (- ecy r)) (inc (min +chunk_high (+ ecy r))))
+	(each (lambda ((& cx cy cz))
+			(defq key (chunk-key cx cy cz))
+			(unless (chunk-reload key cx cy cz cubes)
+				(bind '(mid job) (chunk-job key cx cy cz cubes))
+				(. chunks :insert key (list :out mid cx cy cz cubes (pii-time) '() :nil))
+				(push asks job)))
+		wanted)
+	(if (nempty? asks) (. jobs :add asks))
+	(. jobs :order (const job-far))
 	(defq gone (list) out_of (+ view +let_go))
-	(. chunks :each (lambda (key (state mid cx cy cz &ignore))
+	;one a child is still making stays known till it comes, then goes the
+	;next sweep, kept: never asked of the farm twice, its making not lost
+	(. chunks :each (lambda (key (state mid cx cy cz cubes & lying verts))
 			(defq d (nums-sub (chunk-centre cx cy cz) eye))
-			(when (> (nums-dot d d) (* out_of out_of))
+			(when (and (nql state :out) (> (nums-dot d d) (* out_of out_of)))
 				(push gone key)
-				(when (eql state :mesh)
-					(. render :unmesh mid)
-					(. stone_world :detach key)))))
+				(case state
+					(:mesh
+						(. render :unmesh mid)
+						(. physics :unfix key)
+						(chunk-keep key cubes verts lying (chunk-centre cx cy cz)))
+					(:none (chunk-keep key cubes :nil '() (chunk-centre cx cy cz)))))))
 	(each (# (. chunks :erase %0)) gone)
 	(if (nempty? stones_waiting)
 		(setq stones_waiting (filter (# (not (find (first %0) gone))) stones_waiting))))
@@ -1024,16 +1101,19 @@
 		(. render :mesh mid (push (floats) data) (first fish_files))
 		(elem-set fish_had (- mid +mesh_fish) :t))
 	(when (< -1 (- mid +mesh_stone) (const (* +lying_kinds +stone_fines)))
-		(defq kind (/ (- mid +mesh_stone) +stone_fines))
-		(. render :mesh mid (push (floats) data) (first (if (< kind +stone_kinds) stone_files weed_files)))
-		(elem-set stones_had (- mid +mesh_stone) :t)
-		;the bound of a kind of stone, of its finest mesh, a corner seven
-		;numbers; and those of chunks waiting for the last put in the world
-		(when (and (< kind +stone_kinds) (= (% (- mid +mesh_stone) +stone_fines) 0))
-			(elem-set stone_bakes kind (bound-bake (push (floats) data) 7))
+		(defq kind (/ (- mid +mesh_stone) +stone_fines)
+			baked (and (< kind +stone_kinds) (= (% (- mid +mesh_stone) +stone_fines) 0)))
+		;the shape of a kind of stone, baked by the child that made its
+		;finest mesh, before it; and the stones of chunks waiting for the
+		;last put in the world
+		(when baked
+			(elem-set stone_bakes kind (first (bake-of (slice data 0 +bake_bytes))))
+			(setq data (slice data +bake_bytes -1))
 			(when (every (const identity) stone_bakes)
 				(each (lambda ((key stone)) (stone-attach key stone)) stones_waiting)
-				(setq stones_waiting (list)))))
+				(setq stones_waiting (list))))
+		(. render :mesh mid (push (floats) data) (first (if (< kind +stone_kinds) stone_files weed_files)))
+		(elem-set stones_had (- mid +mesh_stone) :t))
 	(when (defq leg (. leg_outs :find mid))
 		(. leg_outs :erase mid)
 		(leg-came leg data))
@@ -1043,16 +1123,11 @@
 			(defq n (getf msg +chunk_reply_stones) at (* n +stone_size 8))
 			(cond
 				((= (length data) at) (elem-set known 0 :none))
-				(:t (. render :mesh mid (push (floats) (slice data at -1)) (first reef_files))
+				(:t (. render :mesh mid (defq verts (push (floats) (slice data at -1))) (first reef_files))
 					(elem-set known 0 :mesh)
 					(elem-set known 7 (defq lying (stones-of (push (doubles) (slice data 0 at)) n)))
-					;its stones in the world of them, weed swum through, or kept
-					;till the bounds of all the kinds of stone have come
-					(defq baked (every (const identity) stone_bakes))
-					(each (lambda (stone)
-							(unless (elem-get stone 5)
-								(if baked (stone-attach key stone) (push stones_waiting (list key stone)))))
-						lying))))))
+					(elem-set known 8 verts)
+					(chunk-stones key lying))))))
 
 (defun view-sides (right up spread_x)
 	; (view-sides right up spread_x) -> (side ...)
@@ -1085,7 +1160,7 @@
 	;finer mesh near to; what hides most first. The pixel shader's inputs
 	;the one list for all, packed the once
 	(defq out (list) stones (list) vvals_eye (list 'eye eye) lens (list 'lens view_mat))
-	(. chunks :each (lambda (key (state mid cx cy cz & & lying))
+	(. chunks :each (lambda (key (state mid cx cy cz & & lying &ignore))
 			(when (eql state :mesh)
 				(bind '(rx ry rz) (nums-sub (chunk-centre cx cy cz) eye))
 				;its own surface if it is in view, its stones if it is near
@@ -1157,10 +1232,10 @@
 		(. frame_log :turn forward up)
 		(if (in-caves?) (. frame_log :add :caves)))
 	(frame-mark 0)
-	(setq schools (schools-move schools field_water eye forward view dt +surface prop_gain mover
+	(setq schools (schools-move schools field_water eye forward view dt +surface prop_gain physics
 		(lambda (p r) (map (lambda ((id &ignore)) (list (. stone_world :centre id) (collide-reach (. stone_world :bound id))))
 			(. stone_world :near p r)))))
-	(. mover :step dt)
+	(. physics :step dt)
 	;the eye under the surface
 	(if (> (second eye) (const (- +surface +under_surface))) (elem-set eye 1 (const (- +surface +under_surface))))
 	(frame-mark 1)
@@ -1289,11 +1364,10 @@
 		field_bed (shader-vp-func field 'bed))
 	;the chunks, made by a farm of children on this machine's nodes, off
 	;this one, each slotted in as it comes
-	(setq stone_world (Collide +stone_cell (doubles +world +double_0 +world)))
+	(setq physics (Physics (doubles +world +double_0 +world) +stone_cell 1 :t)
+		mover (. physics :mover) stone_world (. physics :collide))
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 		(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t))
-	(stones-ask)
-	(fishes-ask)
 	(setq prop_pcm (sound-load "prop.wav" +prop_peak) thud (audio-add-rpc (cat *app_root* "data/thud.wav")) ping_at (- (pii-time) (- +ping_every +ping_first)))
 	(when (defq sonar (ping-make))
 		(bind '(ping echo_l echo_r quiet) sonar)
@@ -1306,10 +1380,14 @@
 		forward (launch-way eye) up (doubles +double_0 +double_1 +double_0)
 		turned (pii-time) cave_left (pii-time))
 	;the sub a body of the mover, the eye its place, going where it faces
-	(setq sub (. mover :add eye (nums-scale forward speed)))
-	(. mover :set sub :align +sub_align :rate +sub_shove)
+	(setq sub (. physics :add :sub eye :nil :drift (nums-scale forward speed) :align +sub_align :rate +sub_shove))
 	(. *mode* :set_selected (find mode '(:auto :mouse)))
 	(head-out)
+	;the meshes of the kinds, and the first sweep's chunks: the kinds are
+	;made first, then the chunks nearest the eye, (job-far)
+	(stones-ask)
+	(fishes-ask)
+	(chunks-want)
 	(if (. *config* :find :large) (set-size +large))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))

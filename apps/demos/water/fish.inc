@@ -21,7 +21,7 @@
 
 (import "lib/consts/numbers.inc")
 (import "lib/gpu/vp.inc")
-(import "lib/physics/move.inc")
+(import "lib/physics/world.inc")
 
 ;the kinds of fish: silver schooling fish, striped reef fish, and now and
 ;then a shark or a ray, and each kind's schools at most, how many fish in each at
@@ -250,11 +250,12 @@
 			(if (> (water p) +spot_clear) (setq at p))))
 	at)
 
-(defun school-new (water eye forward far kind mover)
-	; (school-new water eye forward far kind mover) -> :nil | school
+(defun school-new (water eye forward far kind world)
+	; (school-new water eye forward far kind world) -> :nil | school
 	;a school of a kind far off ahead of the eye: (kind goal goal_at fish
-	;stones stones_at), each fish (at way speed phase body), its body of
-	;the mover, lib/physics, the stones near it and when they were looked for
+	;stones stones_at), each fish (at way speed phase body), a thing of the
+	;world, lib/physics, that only moves, the stones near it and when they
+	;were looked for
 	(when (defq at (fish-spot water eye forward far))
 		(bind '(& n more & slow fast &ignore) (elem-get +kinds kind))
 		(defq heading (fish-unit (doubles (- (fish-rnd) +double_1/2) +double_0 (- (fish-rnd) +double_1/2))))
@@ -262,8 +263,7 @@
 			(map! (lambda ()
 					(defq p (nums-add at (doubles (* (- (fish-rnd) +double_1/2) +double_4) (* (- (fish-rnd) +double_1/2) +double_2)
 							(* (- (fish-rnd) +double_1/2) +double_4)))
-						speed (+ (n2d slow) (* (fish-rnd) (- (n2d fast) (n2d slow)))) body (. mover :add p (nums-scale heading speed)))
-					(. mover :set body :rate +stone_rate)
+						speed (+ (n2d slow) (* (fish-rnd) (- (n2d fast) (n2d slow)))) body (. world :add :fish p :nil :drift (nums-scale heading speed) :rate +stone_rate))
 					(list p heading speed (* (fish-rnd) +double_2pi) body))
 				'() 0 (+ n (random (inc more))))
 			'() 0)))
@@ -336,9 +336,9 @@
 	(nums-scale way speed (. mover :velocity body))
 	(. mover :shove body out_of :t))
 
-(defun schools-move (schools water eye forward view dt surface noise mover &optional stones)
-	; (schools-move schools water eye forward view dt surface noise mover [stones]) -> schools
-	;each fish a body of the mover, lib/physics, its steering its velocity; a
+(defun schools-move (schools water eye forward view dt surface noise world &optional stones)
+	; (schools-move schools water eye forward view dt surface noise world [stones]) -> schools
+	;each fish a thing of the world, lib/physics, moved by its mover, its steering its velocity; a
 	;school let go of, its bodies with it
 	;(stones at r) -> ((centre reach) ...), the stones a ball of r there
 	;meets, asked the once a school a step, round its middle
@@ -377,7 +377,7 @@
 						(fish-steer water eye f fish long dt (if (= kind +shark) '() sharks) (= kind +ray)
 							(if (or (= kind +shark) (= kind +ray)) +double_0 shy)
 							(if (= kind +shark) (* +shark_curious (+ +double_1 (* noise +noise_curious)))) near_stones
-							goal surface mover)
+							goal surface (. world :mover))
 						(defq at (first f))
 						(if (> (second at) (- surface +surface_near)) (elem-set at 1 (- surface +surface_near))))
 					fish)
@@ -385,7 +385,7 @@
 		schools)
 	;the schools let go of, their fish's bodies let go of
 	(each (lambda (school)
-			(unless (find school out) (each (lambda ((& & & & body)) (. mover :remove body)) (elem-get school 3))))
+			(unless (find school out) (each (lambda ((& & & & body)) (. world :remove body)) (elem-get school 3))))
 		schools)
 	;as many schools of each kind as there should be
 	(each! (lambda ()
@@ -394,7 +394,7 @@
 				(and (or (< kind +shark) (= (random +shark_seldom) 0))
 					;at first round the diver, after out where the water hides them
 					(defq s (school-new water eye forward
-						(* view (if (empty? schools) (+ +first_least (* (fish-rnd) +first_more)) +comes)) kind mover))
+						(* view (if (empty? schools) (+ +first_least (* (fish-rnd) +first_more)) +comes)) kind world))
 					(push out s))))
 		'() 0 +fish_kinds)
 	out)

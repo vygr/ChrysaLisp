@@ -2,11 +2,13 @@
 (import "./chunk.inc")
 (import "./route.inc")
 (import "./fish.inc")
+(import "lib/physics/bake.inc")
 
 ;a child of Water's farm: it makes a chunk of the reef, chunk.inc, and
 ;sends back the stones on its floors and its mesh as the shaders want it;
 ;or a job of one cube, the mesh of a kind of stone, stones.inc, or of
-;weed, weeds.inc, the kind; or of two cubes, the mesh of a kind of fish,
+;weed, weeds.inc, the kind, before a stone's finest mesh its shape in
+;the world, baked here of it, lib/physics/bake.inc; or of two cubes, the mesh of a kind of fish,
 ;fish.inc,
 ;and how fine after the job; or a job of no cubes, the line
 ;of the auto pilot along a tunnel or over the reef, route.inc, the curve
@@ -37,8 +39,9 @@
 	(defq reply (setf-> (str-alloc +chunk_reply_size)
 			(+job_reply_key key)
 			(+chunk_reply_id id)))
+	(defq mesh (if (< kind +stone_kinds) (stone-mesh kind fine) (weed-mesh (- kind +stone_kinds) fine)))
 	(mail-send mbox (cat (slice reply 0 +chunk_reply_size)
-		(if (< kind +stone_kinds) (stone-mesh kind fine) (weed-mesh (- kind +stone_kinds) fine)))))
+		(if (and (< kind +stone_kinds) (= fine 0)) (bake-mesh (push (floats) mesh) 7) "") mesh)))
 
 (defun make-fish (key mbox id kind)
 	(defq reply (setf-> (str-alloc +chunk_reply_size)

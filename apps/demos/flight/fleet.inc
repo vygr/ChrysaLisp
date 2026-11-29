@@ -110,13 +110,12 @@
 	+climb_least (n2d -15) +climb_most (n2d 30) +climb_pull (n2d 0.9) +climb_ease (n2d 1.5)
 	;a craft's turn a Nav's, lib/nav: how stiff, level about the world's up
 	+craft_k (n2d 1.6) +craft_up (doubles +double_0 +double_1 +double_0)
-	;the craft kept apart, lib/physics: the world of them and of the flight,
-	;its cells so big, the flight's body, how big it is, and a craft's, of
-	;its size
-	fleet_world :nil +fleet_cell (n2d 64) flight_body :nil +flight_room +double_4 +craft_room (n2d 0.7)
-	;how they move, lib/physics: each craft a body, the flight one the app
-	;moves, and how fast a craft is shoved off another
-	fleet_mover :nil flight_move :nil +craft_shove (n2d 20)
+	;the craft moved and kept apart, lib/physics: the world of them and of
+	;the flight, its cells so big, the flight's thing in it, how big it
+	;is, and a craft's, of its size, and how fast a craft is shoved off
+	;another
+	fleet_world :nil +fleet_cell (n2d 64) flight_thing :nil +flight_room +double_4 +craft_room (n2d 0.7)
+	+craft_shove (n2d 20)
 	;where cows have just been lifted off the ground, to be heard
 	moos (list)
 	+show_rate (n2d 0.7) +near_enough (n2d 3600) +last_wait (n2d 1200000) +dart_ahead_least (n2d 50)
@@ -317,13 +316,17 @@
 	(unless (get :nav craft)
 		(def craft :nav (defq nav (Nav (get :at craft) (doubles (neg fx) +double_0 (neg fz)))))
 		(def nav :k +craft_k :zeta +double_1))
-	(def (get :nav craft) :spin (doubles +double_0 +double_0 +double_0)))
+	(def (get :nav craft) :spin (doubles +double_0 +double_0 +double_0))
+	;about, it meets the others and the flight
+	(if (defq thing (get :thing craft)) (. fleet_world :mask thing 1)))
 
 (defun craft-gone (craft)
 	; (craft-gone craft)
-	;gone into the haze, and back after a while, sooner after a snatch
+	;gone into the haze, meeting nothing, and back after a while, sooner
+	;after a snatch
 	(def craft :live :nil :wait (+ (pii-time) (n2i (if (get :beam craft)
-		(rand-d +gone_snatch_least +gone_snatch_most) (rand-d +gone_least +gone_most))))))
+		(rand-d +gone_snatch_least +gone_snatch_most) (rand-d +gone_least +gone_most)))))
+	(if (defq thing (get :thing craft)) (. fleet_world :mask thing 0)))
 
 (defun near-flight (ahead aside up)
 	; (near-flight ahead aside up) -> (x y z)
@@ -417,30 +420,35 @@
 			(list +sight_near +double_1/2 +sight_mid +sight_far +sight_end))
 		(list x (min y (+ low +stop_high_most)) z water)))
 
-(defun fleet-moved ()
-	; (fleet-moved) -> mover
-	;the fleet's mover, lib/physics, made the once: each craft a body as heavy
-	;as its size cubed, and the flight a body the app moves, kinematic
-	(unless fleet_mover
-		(setq fleet_mover (Mover) flight_move (. fleet_mover :add (doubles +double_0 +double_0 +double_0)))
-		(. fleet_mover :set flight_move :kinematic :t)
+(defun fleet-world ()
+	; (fleet-world) -> physics
+	;the fleet's world, lib/physics, made the once: each craft a thing of
+	;it, a ball of most of its size, as heavy as its size cubed, meeting
+	;nothing till it is about; and the flight a thing the app moves,
+	;kinematic. Two that touch are bounced and shoved apart by their sizes,
+	;the world's own way of two kinds with no handler, a craft all of it
+	;from the flight, so none passes through another nor through the eye
+	(unless fleet_world
+		(setq fleet_world (Physics :nil +fleet_cell)
+			flight_thing (. fleet_world :add :flight (doubles +double_0 +double_0 +double_0)
+				(list :sphere +flight_room) :kinematic :t))
 		(each (lambda (craft)
 				(defq size (get :size craft))
-				(def craft :move (. fleet_mover :add (cat (get :at craft))))
-				(. fleet_mover :set (get :move craft) :mass (* size size size) :rate +craft_shove))
+				(def craft :thing (. fleet_world :add :craft (cat (get :at craft)) (list :sphere (* size +craft_room))
+					:mass (* size size size) :rate +craft_shove :mask (if (get :live craft) 1 0))))
 			crafts))
-	fleet_mover)
+	fleet_world)
 
 (defun craft-go (craft x y z dt)
 	; (craft-go craft x y z dt)
-	;a craft to be at x y z after dt, its body's velocity, the fleet's
-	;mover's to move it; its place its body's, put there first if it was
-	;started afresh somewhere
-	(defq id (get :move craft) place (. (fleet-moved) :place id))
+	;a craft to be at x y z after dt, its thing's velocity, the world's to
+	;move it; its place its thing's, put there first if it was started
+	;afresh somewhere
+	(defq mover (. (fleet-world) :mover) id (get :thing craft) place (. mover :place id))
 	(unless (eql (get :at craft) place)
 		(nums-scale (get :at craft) +double_1 place)
 		(def craft :at place))
-	(if (> dt +double_0) (nums-scale (nums-sub (doubles x y z) place) (recip dt) (. fleet_mover :velocity id))))
+	(if (> dt +double_0) (nums-scale (nums-sub (doubles x y z) place) (recip dt) (. mover :velocity id))))
 
 (defun hover-fly (craft dt)
 	; (hover-fly craft dt)
@@ -643,28 +651,6 @@
 	(def craft :beam_power (+ power (* (- (if (beaming? craft) +double_1 +double_0) power)
 		(min +double_1 (* dt +beam_snap))))))
 
-(defun fleet-apart (eye)
-	; (fleet-apart eye)
-	;the craft about, and the flight at the eye, each a ball of a world of
-	;lib/physics, a craft as big as most of its size: two that touch a hit
-	;of the fleet's mover, shoved apart by their sizes, a craft all of it
-	;from the flight, which the app moves, so none passes through another
-	;nor through the eye. A craft not about meets nothing
-	(unless fleet_world
-		(setq fleet_world (Collide +fleet_cell) flight_body (. fleet_world :add (cat eye) (list :sphere +flight_room)))
-		(each (lambda (craft)
-				(def craft :body (. fleet_world :add (get :at craft) (list :sphere (* (get :size craft) +craft_room)) 0)))
-			crafts))
-	(. fleet_world :move flight_body (cat eye))
-	(each (lambda (craft)
-			(. (. fleet_world :move (get :body craft) (get :at craft)) :mask (get :body craft) (if (get :live craft) 1 0)))
-		crafts)
-	(each (lambda ((a b depth way &ignore))
-			(defq ca (some (# (if (= (get :body %0) a) %0)) crafts) cb (some (# (if (= (get :body %0) b) %0)) crafts))
-			(. fleet_mover :hit (if ca (get :move ca) flight_move) (if cb (get :move cb) flight_move) way depth
-				+double_0 +double_0))
-		(. fleet_world :pairs)))
-
 (defun fleet-fly (dt)
 	; (fleet-fly dt)
 	;each craft that is about flies by its kind; one gone comes again when
@@ -679,11 +665,10 @@
 					(craft-start craft)
 					(++ about))))
 		crafts)
-	;all moved on, the flight where the app has it
-	(defq eye (doubles (first place) height (second place)))
-	(nums-scale eye +double_1 (. (fleet-moved) :place flight_move))
-	(. fleet_mover :step dt)
-	(fleet-apart eye))
+	;all moved on and kept apart, the flight where the app has it
+	(defq world (fleet-world))
+	(nums-scale (doubles (first place) height (second place)) +double_1 (. (. world :mover) :place flight_thing))
+	(. world :step dt))
 
 (defun craft-light (craft seconds)
 	; (craft-light craft seconds) -> doubles
@@ -795,6 +780,6 @@
 
 ;module, the crafts and how they fly and are drawn: their numbers,
 ;prebound, go with it
-(export-symbols '(fleet_world flight_body fleet_mover flight_move moos make-scout make-orb make-blob make-triangle make-jelly make-top
-	fleet-apart fleet-fly fleet-lights fleet-beams fleet-draws))
+(export-symbols '(fleet_world flight_thing moos make-scout make-orb make-blob make-triangle make-jelly make-top
+	fleet-fly fleet-lights fleet-beams fleet-draws))
 (env-pop)
