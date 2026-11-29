@@ -635,7 +635,22 @@ run too far without a good known milestone."
 	the overnight set. A Wine build for macOS is at
 	`github.com/Gcenx/macOS_Wine_builds`, untarred anywhere, `xattr -dr
 	com.apple.quarantine` on it, a scratch `WINEPREFIX`, `WINEDEBUG=-all`.
-	There is no PowerShell in it: start `chrysalisp.exe` directly, the
+	Wine has `cmd`, and the Windows launch is batch files alone,
+	`launch.bat`, `run.bat`, `run_tui.bat`, `rack.bat`, `install.bat`, so
+	they are run there, `wine cmd /c "run_tui.bat -n 4 -a -f -s
+	file.lisp"`, the script ending `((ffi "sys/pii/lisp_exit" pii-exit)
+	0)`. Traps of it: a node under Wine writes `/tmp/...` to the Mac's
+	own `/tmp`, whatever drive it is on, so run the tree by its `Z:` path,
+	try a copy of `launch.bat` with its `call :sweep` taken out, which
+	would clear the notes of the Mac's own sessions, and a copy of
+	`rack.bat` and `lib/rack/` with `chrysalisp_rack` renamed and the
+	member alone, or it shares the Mac's member's files and takes its
+	jobs. Wine's `findstr` has no `/V`, its `for` does not expand a
+	quoted wildcard, use `dir /b`, one batch file does not see a file
+	another holds open, and `start /min` is a full window on the Mac's
+	screen. It has no `tar`, `curl` or `git`: unpack the snapshot from
+	the Mac, and a stand in `git.bat` and `tar.bat`, called by `call`,
+	run the member's follow mode. Or start `chrysalisp.exe` directly, the
 	install as `chrysalisp.exe obj/vp64/VP64/sys/boot_image -e -run
 	"(progn (node-net :full 0) (import {apps/tui/install.lisp}))"`, a run
 	as a `-run` file that `pipe-run`s the command and `(pii-exit 0)`s.

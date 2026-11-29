@@ -1,4 +1,5 @@
 @echo off
-rem the launch is done by the PowerShell script, it keeps the session
-rem to itself, and stops only the nodes it started
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0run_tui.ps1" %*
+rem a terminal, launch.bat has the launch: it keeps the session to itself,
+rem and stops only the nodes it started
+call "%~dp0launch.bat" tui %*
+exit /b %ERRORLEVEL%

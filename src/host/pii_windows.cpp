@@ -32,10 +32,19 @@ static char pii_win_buf[4096];
 int64_t pii_dirlist(const char *path, char *buf, size_t buf_len)
 {
 	size_t path_len = strlen(path);
-	size_t cwd_len = GetCurrentDirectoryA(sizeof(pii_win_buf), pii_win_buf);
-	if (cwd_len == 0 || cwd_len + path_len + 3 >= sizeof(pii_win_buf)) return 0;
-
-	pii_win_buf[cwd_len++] = '\\';
+	//a path from the root, of this drive or of one it names, is as it is,
+	///tmp is where a file written to /tmp/... went; any other is from the
+	//folder this node was started in. The folder was put before every
+	//path, so /tmp was listed as a folder of the tree, which is not there,
+	//and the machine's member never saw a job left for it
+	size_t cwd_len = 0;
+	if (!(path[0] == '/' || path[0] == '\\' || (path[0] && path[1] == ':')))
+	{
+		cwd_len = GetCurrentDirectoryA(sizeof(pii_win_buf), pii_win_buf);
+		if (cwd_len == 0 || cwd_len + 1 >= sizeof(pii_win_buf)) return 0;
+		pii_win_buf[cwd_len++] = '\\';
+	}
+	if (cwd_len + path_len + 3 >= sizeof(pii_win_buf)) return 0;
 	memcpy(pii_win_buf + cwd_len, path, path_len);
 	cwd_len += path_len;
 	pii_win_buf[cwd_len++] = '\\';

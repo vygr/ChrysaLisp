@@ -109,8 +109,13 @@ Windows builds no host programs, they come in `snapshot.zip`, so a change to
 the snapshot was made from. `tests/system/test_snapshot.lisp` fails while
 `src/host` is other than that.
 
-`rack.bat` runs `rack.ps1`, the member and its loop as `rack.sh` has them,
-`up`, `up -f`, `down`, `status` and `run`. Followed, an update is the commit
+`rack.bat` is the member and its loop as `rack.sh` has them, in batch,
+`up`, `up -f`, `down`, `status` and `run`. The loop is the same file again
+in a window of its own, minimised, so it outlives the shell it was asked
+from; it runs as a copy in `\tmp`, as a batch file is read while it runs
+and git may change it. It says what it is at in `\tmp\chrysalisp_rack_loop`,
+and `down` asks it to end by `\tmp\chrysalisp_rack_down`. The nodes the
+member started are found by the notes they leave, `launch.bat`. Followed, an update is the commit
 from git, its `snapshot.zip` unpacked and the system built by the emulator,
 as `install.bat` does, with the same putting back of a commit that fails.
 Windows will not let a host program that is running be written, so while a

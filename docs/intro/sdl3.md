@@ -113,8 +113,8 @@ no `SDL3.dll` it runs as a terminal's node, with no GUI and no audio. The SDL2 D
 `SDL2_mixer.dll` and the rest, are not used any more and can be deleted.
 
 The Windows programs are built on a Mac. Martyn Blyss ran them on Windows,
-the install and its fetch of `SDL3.dll`, the GUI from `run.bat` and from
-`run.ps1`, and the Surface demo on the GPU. For shaders the driver asks SDL
+the install and its fetch of `SDL3.dll`, the GUI from `run.bat`, and the
+Surface demo on the GPU. For shaders the driver asks SDL
 for Vulkan, which needs a graphics driver that has it, most do.
 
 To build them, `make -f Makefile.mingw windows_all`, and for SDL2,

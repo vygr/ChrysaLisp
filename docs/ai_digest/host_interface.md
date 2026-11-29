@@ -457,7 +457,7 @@ bytecode interpreter.
 
 * Let's break down the `run_tui.sh -i -e -f` command:
 
-    * `run_tui.sh`: This script (and its PowerShell equivalent `run_tui.ps1`)
+    * `run_tui.sh`: This script (and on Windows `run_tui.bat`)
       launches the first node of a network, which starts the rest, fully
       connected and sized to the machine unless told otherwise.
 
@@ -500,8 +500,21 @@ bytecode interpreter.
 ## Run Scripts and Network Topologies
 
 There are two launch scripts, `run.sh` for a desktop and `run_tui.sh` for a
-terminal, and `run.ps1`, `run_tui.ps1` and the `.bat` files that call them
-on Windows. They share `funcs.sh` or `funcs.ps1`.
+terminal, and `run.bat` and `run_tui.bat` on Windows. They share `funcs.sh`,
+and on Windows `launch.bat`.
+
+The Windows launch is batch files alone. A node that starts more nodes
+leaves their process numbers in a note, `/tmp/chrysalisp_<pid>.session`, on
+every system, and the first node of a Windows launch says its own number in
+a note the script names, so `launch.bat` finds the nodes of its session by
+reading files, sees if one is up with `tasklist` and stops it with
+`taskkill`, as `funcs.sh` does with `kill`. There were PowerShell scripts
+for this, which found a node's children by asking Windows for each one's
+parent. A script typed at a PowerShell prompt is refused by the execution
+policy of a Windows desktop as it comes, where the same script run from a
+batch file is not, so they worked only from the `.bat` files; they are gone.
+All of the launch, the member and the install has been run under Wine's
+`cmd`.
 
 **A launch script starts one node.** It starts the first node, with no
 links, and gives it a line of Lisp to run:
@@ -604,8 +617,6 @@ machine, the largest with no more than a node for each processor.
   all ChrysaLisp node processes, whoever started
   them. It also removes link and session files from `/tmp/`. It is for when
   a session has not stopped itself.
-
-* **`stop.ps1`:** Uses `Stop-Process -Name chrysalisp -Force`.
 
 * **`stop.bat`:** Uses `taskkill /IM chrysalisp.exe /F`.
 

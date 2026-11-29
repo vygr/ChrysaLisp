@@ -206,17 +206,14 @@ make GUI=fb install
 
   * macOS/Linux: `./run_tui.sh`
 
-  * Windows Batch: `run_tui.bat`
-
-  * Windows PowerShell: `.\run_tui.ps1`
+  * Windows: `run_tui.bat`, from a command prompt, or `.\run_tui.bat`
+    from PowerShell
 
 * **Graphical User Interface (GUI)**:
 
   * macOS/Linux: `./run.sh`
 
-  * Windows Batch: `run.bat`
-
-  * Windows PowerShell: `.\run.ps1`
+  * Windows: `run.bat`
 
   * Raspberry Pi (Framebuffer): `./run.sh -f`
 
@@ -256,9 +253,7 @@ To stop every node on the machine, whoever started it:
 
 * macOS/Linux: `./stop.sh`
 
-* Windows Batch: `stop.bat`
-
-* Windows PowerShell: `.\stop.ps1`
+* Windows: `stop.bat`
 
 ## Advanced Features & Networking
 

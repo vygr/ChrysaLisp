@@ -15,4 +15,4 @@
 )
 @rem the install is run by the emulator, on a network sized to the machine,
 @rem as make install is on the other systems
-@powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0run_tui.ps1" -n 0 -i -e -f
+@call "%~dp0run_tui.bat" -n 0 -i -e -f

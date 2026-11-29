@@ -301,33 +301,17 @@ install.bat
 
 4. **Run Text User Interface (TUI)**:
 
-    * Using Batch:
+    * From a command prompt, or from PowerShell as `.\run_tui.bat`. The
+      launch is batch files alone, nothing has to be allowed first:
 
 ```code
 run_tui.bat
 ```
 
-    * Using PowerShell:
-
-        (First time, run PowerShell as Administrator and execute: 
-        `Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope CurrentUser`)
-
-```code
-.\run_tui.ps1
-```
-
 5. **Run Graphical User Interface (GUI)**:
-
-    * Using Batch:
 
 ```code
 run.bat
-```
-
-    * Using PowerShell:
-
-```code
-.\run.ps1
 ```
 
 ### Raspberry Pi (Framebuffer Mode)
@@ -381,22 +365,14 @@ To shut down every ChrysaLisp process on the machine, whoever started it:
 
 * **Windows**:
 
-    * Using Batch:
-
 ```code
 stop.bat
-```
-
-    * Using PowerShell:
-
-```code
-.\stop.ps1
 ```
 
 ## Exploring Network Topologies (Advanced)
 
 ChrysaLisp is designed for distributed computing. `run.sh` and `run_tui.sh`
-(and their `.bat`/`.ps1` counterparts) start a fully connected network sized
+(and their `.bat` counterparts) start a fully connected network sized
 to the machine, a node for each core it has. The same two scripts make the
 other shapes:
 
