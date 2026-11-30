@@ -69,8 +69,8 @@ and an autopilot that takes the bends come next.
 * The slider under it: the time of day.
 * The window's max and min buttons: 1024 by 768 and 640 by 480.
 
-The circuit, the name in the field, the size, the music and the time of
-day are kept in the user's `drive.tre`.
+The circuit, the name in the field, where round it the car is, the size,
+the music and the time of day are kept in the user's `drive.tre`.
 
 ## How it is made
 

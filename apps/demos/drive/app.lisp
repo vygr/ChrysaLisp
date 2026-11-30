@@ -57,7 +57,7 @@
 	;how it leans and how fast it turns, a second, its map, and the sky's
 	;brightness it is seen through
 	+moon_far (n2d 4000) +moon_size (n2d 306) +moon_lean (n2d 0.12) +moon_turn (n2d 0.02) moon_map :nil
-	+sky_bright (n2d 1.5)
+	+sky_bright (n2d 0.7)
 	;the land's tree: the level of its roots, the four of them round the
 	;middle; how near a chunk is split, its nearest edge across the land,
 	;of its size; the level from which a chunk with children still to come
@@ -1040,7 +1040,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :circuit (first (circuit-names)) :name "" :large :nil :music :t :day 60))
+	(scatter (Emap) :version +config_version :circuit (first (circuit-names)) :name "" :large :nil :music :t :day 60 :ride -1))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -1053,7 +1053,8 @@
 			(unless (eql key :version) (. *config* :insert key val))))))
 
 (defun config-save ()
-	(scatter *config* :large (eql want +large) :music music_on :day (n2i day_at) :name (get :clear_text *name*))
+	(scatter *config* :large (eql want +large) :music music_on :day (n2i day_at) :name (get :clear_text *name*)
+		:ride (if circuit (n2i (- ride (* (. circuit :find :length) (floor (/ ride (. circuit :find :length)))))) -1))
 	(with-write-lock +config_file
 		(tree-save (file-stream +config_file +file_open_write) *config*)))
 
@@ -1097,7 +1098,11 @@
 	;in it, the one time the app puts anything there
 	(circuit-set (. *config* :find :circuit))
 	(. *name* :set_text (ifn (. *config* :find :name) ""))
-	(unless circuit (circuit-set (first (circuit-names))))
+	(if circuit
+		;where round it the car was, still there, on its line
+		(when (>= (defq at (ifn (. *config* :find :ride) -1)) 0)
+			(setq ride (n2d at) ridden +line_merge))
+		(circuit-set (first (circuit-names))))
 	(setq due (+ (pii-time) +timer_rate))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id
