@@ -67,6 +67,8 @@
 	;how far apart the samples are at most; how many steps of the spline to
 	;a segment; how many seeds are tried
 	+circuit_step (n2d 2) +circuit_fine 40 +circuit_tries 40
+	;how many picks a knot is tried with before it steps down a lobe
+	+lobe_tries 6
 	;how far either way the sharpness is smoothed, in samples; how far a
 	;control point's angle may wander, of the step between them; the least
 	;step of a knot; the least height and slope a profile is scaled by;
@@ -444,6 +446,11 @@
 	;the seed of a name, the CRC-32 of its key
 	(crc32 (circuit-key name)))
 
+(defun circuit-size (lobes)
+	; (circuit-size lobes) -> double
+	;how big a circuit of so many lobes is, of a loop's size
+	(case lobes (0 +double_1) (2 +eight_size) (:t +knot_size)))
+
 (defun circuit-spec (seed)
 	; (circuit-spec seed) -> (seed shape lobes points radius spread skew hills grade width least)
 	;what kind of circuit a seed makes: a loop, a figure of eight, two
@@ -451,7 +458,7 @@
 	(defq picks (iso-picks seed 5)
 		kind (elem-get picks 0) tight (elem-get picks 1) hilly (elem-get picks 2)
 		lobes (cond ((< kind +knots) (if (< (elem-get picks 3) +double_1/2) 3 4)) ((< kind +eights) 2) (0))
-		size (case lobes (0 +double_1) (2 +eight_size) (:t +knot_size)))
+		size (circuit-size lobes))
 	(list seed (if (= lobes 0) :loop :knot) lobes
 		(max (* +knot_points lobes) (n2i (circuit-pick +tight_points tight)))
 		(* size (circuit-pick +tight_radius tight)) (circuit-pick +tight_spread tight)
@@ -464,8 +471,11 @@
 	; (circuit-make seed) -> :nil | circuit
 	;the circuit of a seed, a name's, (circuit-seed), of its picks or of
 	;the next picks that make one as it should be; :nil if none of
-	;+circuit_tries does. All of it is of the seed, so it is the same
-	;circuit made anywhere, by the app or a child of its farm
+	;+circuit_tries does. A knot that +lobe_tries picks have not made
+	;steps down a lobe, to a figure of eight, then to a loop, which is
+	;soon made: every name has a circuit, and quickly, the app waiting on
+	;it. All of it is of the seed, so it is the same circuit made
+	;anywhere, by the app or a child of its farm
 	(progn
 		(bind '(seed shape lobes points radius spread skew hills grade width least) (circuit-spec seed))
 		(defq tries 0 out :nil)
@@ -509,7 +519,12 @@
 					:n n :step step :length (* step (n2d n)) :width width :start start
 					:xs xs :zs zs :txs txs :tzs tzs :ks ks :hs hs :banks (circuit-banks ks seed)
 					:land land :crosses crosses :kerbs kerbs :chevrons chevrons :gravel gravel :straights straights)))
-			(setq tries (inc tries)))
+			(setq tries (inc tries))
+			;a knot that will not be made a lobe fewer, its size of that
+			(when (and (not out) (> lobes 0) (= 0 (% tries +lobe_tries)))
+				(defq fewer (if (> lobes 2) (dec lobes) 0))
+				(setq radius (* radius (/ (circuit-size fewer) (circuit-size lobes)))
+					lobes fewer shape (if (= fewer 0) :loop :knot))))
 		out))
 
 (defun circuit-names ()
