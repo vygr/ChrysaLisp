@@ -44,10 +44,17 @@
 		places)
 	out)
 
+;how long a child waits for its next job before it goes of itself: an
+;hour, as long as the app, which tells it to go when it closes. A child
+;that went of itself would say so to the mailbox of its last job, which
+;a change of circuit has let go of, (:reply_to), and the farm would not
+;hear it had gone, its next jobs lost
+(defq +child_waits 3600000000)
+
 (defun main ()
-	;a child waits a while for its next chunk, they are wanted as the eye
-	;goes on, not all at once
-	(job-child 30000000 (lambda (msg mbox)
+	;a child waits for its next chunk, kept for the app's life, so what it
+	;has made, the circuits and the trees' meshes, it keeps
+	(job-child +child_waits (lambda (msg mbox)
 			(bind '(key reply id kind level seed x z) (getf-> msg +job_key +job_reply +chunk_id
 				+chunk_kind +chunk_level +chunk_seed +chunk_x +chunk_z))
 			(bind '(box mesh places) (if (= kind +chunk_road)
