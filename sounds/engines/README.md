@@ -25,3 +25,30 @@
 	under the Pixabay Content License, up to the gap after it, faded in over
 	20ms and out over 30ms. `../explosions/blast.wav` is the same
 	recording's bang.
+
+*	A race car, five sounds of the one recording, "Race Car" by
+	u_xg7ssi08yr, published on Pixabay on 20 June 2025,
+	pixabay.com/sound-effects/race-car-362035/, under the Pixabay Content
+	License: 37 seconds of a car pulling through its gears. Two loops of
+	where it holds a steady note, to be played on and on at a speed of the
+	revs, and three moments of it as they happen:
+
+	*	`race_mid.wav`: the mid revs, 2.3 seconds from 26.0s, its pitch
+		within a hundredth all through, its next quarter second faded into
+		its start at equal power, so its end runs on into its start. The
+		engine of a car as it goes, from 0.7 to 1.6 times its speed.
+
+	*	`race_low.wav`: the low revs, a second from 19.9s, about 0.7 of the
+		mid, its next 150ms faded into its start the same way.
+
+	*	`race_rev_up.wav`: the revs climbing from low, 6.5 seconds from
+		0.5s, a standing start.
+
+	*	`race_upshift.wav`: a change up, the note falling, 0.7 seconds from
+		31.4s.
+
+	*	`race_lift.wav`: the throttle let go, the note falling away, 2.7
+		seconds from 34.2s.
+
+	The three moments faded in over 30ms and out over 200ms.
+

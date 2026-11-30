@@ -9,7 +9,7 @@ clicks. An app makes one as loud as it wants it as it loads or plays it.
 |---|---|
 | `impacts/` | things hitting things: rock on rock, a thud, a bounce |
 | `explosions/` | a blast, a boom |
-| `engines/` | what drives a thing: thrusters, a propeller, a launch |
+| `engines/` | what drives a thing: thrusters, a propeller, a launch, a race car |
 | `alarms/` | warnings |
 | `sonar/` | a ping and its echo |
 | `animals/` | a cow |
