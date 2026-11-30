@@ -13,6 +13,7 @@ clicks. An app makes one as loud as it wants it as it loads or plays it.
 | `alarms/` | warnings |
 | `sonar/` | a ping and its echo |
 | `animals/` | a cow |
+| `crowds/` | a stadium crowd cheering |
 
 Each folder's `README.md` says where each sound came from, under what
 licence, and how it was cut. Most are recordings published on Pixabay under
