@@ -61,6 +61,8 @@
 	;how far a job behind the eye counts, past any ahead; and how many
 	;bytes of meshes are kept at most, the furthest not drawn let go of
 	+behind (n2d 100000) +cache_most 160000000
+	;how far ahead of any land the pieces of the road are
+	+road_first (n2d 1000000)
 	;the ride: how fast, how high the eye is over the road, and how far
 	;ahead it looks
 	+ride_speed (n2d 38) +eye_over (n2d 1.6) +look_ahead (n2d 30) +look_over (n2d 0.6)
@@ -195,7 +197,7 @@
 		;in the field, none of the bar lit
 		(defq named (find name (circuit-names)))
 		(. *circuits* :set_selected (ifn named -1))
-		(def (. *name* :dirty) :clear_text (if named "" name))
+		(. *name* :set_text (if named "" name))
 		;kept, to start on it next time, drive.tre
 		(scatter *config* :circuit name)
 		(defq asks (list))
@@ -277,8 +279,10 @@
 
 (defun job-far (job)
 	; (job-far job) -> double
-	;how soon a job is wanted, the less the sooner: all those whose middle
-	;is ahead of the eye, nearest first, before all those behind it
+	;how soon a job is wanted, the less the sooner: the pieces of the road
+	;before any land, as they are few and the land is asked for afresh as
+	;the eye goes on; and of each, all those whose middle is ahead of the
+	;eye, nearest first, before all those behind it
 	(defq kind (getf job +chunk_kind) x (getf job +chunk_x))
 	(defq at (if (= kind +chunk_road)
 			(first (road-at (* (n2d (+ (* x +road_piece) (/ +road_piece 2)))
@@ -286,7 +290,8 @@
 			(defq size (land-size (getf job +chunk_level))
 				at (doubles (* (+ (n2d x) +double_1/2) size) (second eye) (* (+ (n2d (getf job +chunk_z)) +double_1/2) size))))
 		d (nums-sub at eye) far (sqrt (nums-dot d d)))
-	(if (< (nums-dot d forward) +double_0) (+ far +behind) far))
+	(if (< (nums-dot d forward) +double_0) (setq far (+ far +behind)))
+	(if (= kind +chunk_road) (- far +road_first) far))
 
 (defun chunk-came (msg)
 	; (chunk-came msg)
@@ -505,8 +510,6 @@
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" +load_flag_noswap)) :swap +swap_write))
 	(config-load)
 	(setq day_start (n2d (. *config* :find :day)))
-	(circuit-set (. *config* :find :circuit))
-	(unless circuit (circuit-set (first (circuit-names))))
 	(if (. *config* :find :large) (set-size +large))
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
@@ -514,6 +517,10 @@
 	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(. *window* :open)
+	;the circuit it was on, once the window is open, as the name's field is
+	;laid out again when it is set
+	(circuit-set (. *config* :find :circuit))
+	(unless circuit (circuit-set (first (circuit-names))))
 	(setq due (+ (pii-time) +timer_rate))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id
