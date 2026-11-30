@@ -205,6 +205,13 @@ ChrysaLisp folder:
 	`(node-auto)`, runs, stops its own nodes and goes. So a machine showing
 	"1 nodes" between runs is right.
 
+*	One node, `-n 1`, is run on the M4 alone, beside its `-n 0`; the x64
+	and the Pi run many, as `rack` sizes them, never one (the user,
+	2026-11-30, "excessive and pointless"). What one node shows, a test
+	that leans on all being on one node, is of the Lisp, the same on
+	every machine; what another machine shows, its CPU, its translator,
+	alignment, its speed, many nodes show as well.
+
 *	A member runs the boot image and the Lisp it was started on. After a
 	change to the Net service, the mesh, sync, `lib/rack/`, or a boot image
 	they stand on, `./rack.sh down` and `up` on every machine.
