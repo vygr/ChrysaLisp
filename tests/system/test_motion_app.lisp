@@ -58,11 +58,11 @@
 		" (setq lengths (list 1 2 3)) (config-save) (setq *config* :nil lengths :nil) (config-load)"
 		" (print lengths)"
 		" (pii-remove *config_file*)")) "\n"))
-(assert-eq "no length kept yet, about what each scene was" "(6824 0 10566 6213)" (first mp_len))
-(assert-eq "a length found is kept" "(6824 0 777 6213)" (second mp_len))
+(assert-eq "no length kept yet, about what each scene was" "(6824 0 10566 7965)" (first mp_len))
+(assert-eq "a length found is kept" "(6824 0 777 7965)" (second mp_len))
 (assert-eq "the scan's bar, the steps run of the length last found" "(300 777)" (third mp_len))
 (assert-eq "and no more than all of it" "(777 777)" (elem-get mp_len 3))
-(assert-eq "one kept before a scene was added has its guess for it" "(1 2 3 6213)" (elem-get mp_len 4))
+(assert-eq "one kept before a scene was added has its guess for it" "(1 2 3 7965)" (elem-get mp_len 4))
 
 ;a scout's I-frames, sent to the child that draws: the scene written at
 ;two steps, mailed the later first. Mail comes in any order, and the later

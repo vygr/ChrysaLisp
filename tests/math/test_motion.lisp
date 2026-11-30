@@ -726,7 +726,7 @@
 	(unless (find (get :beat stage) mo_beats) (push mo_beats (get :beat stage)))
 	(task-slice))
 (assert-true "the Physics film comes to its end" restart)
-(assert-list-eq "through each of its beats" '(:drift :grid :hit :shapes :narrow :kinds :pull :fixed :demos) mo_beats)
+(assert-list-eq "through each of its beats" '(:drift :grid :hit :shapes :narrow :kinds :pull :radar :cast :view :fixed :demos) mo_beats)
 (mo-phys-to 4000)
 (defq mo_phys (mo-phys-print))
 (mo-phys-to 2000)

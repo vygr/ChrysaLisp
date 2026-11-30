@@ -30,7 +30,13 @@
 	+phys_fall (doubles +double_0 (n2d 220) +double_0) +phys_fall_bounce (n2d 0.5) +phys_deep (n2d 40)
 	;the points round a rock, and the colours of a bound, and one asked of
 	;its narrow test, and for how many steps after
-	+phys_rock_points 9 +phys_dashes 0xe0ffffff +phys_amber 0xffffa020 +phys_lit 6)
+	+phys_rock_points 9 +phys_dashes 0xe0ffffff +phys_amber 0xffffa020 +phys_lit 6
+	;a thing out of what is asked of, dimmed; how far the radar's sense
+	;reaches, the beam goes and the eye sees, as the world has them and as
+	;the picture, each less than half the world, which wraps; the eye's
+	;half angle, and how fast each turns
+	+phys_dim 0xff3a424a +phys_radar (n2d 150) +phys_radar_px 150.0 +phys_far (n2d 300) +phys_far_px 300.0
+	+phys_sight (n2d 230) +phys_sight_px 230.0 +phys_half 0.5 +phys_turn 0.5)
 
 ;;;;;;;;;;;;;;;;
 ; things to make
@@ -493,7 +499,140 @@
 		(phys-ball :dust (+ 320.0 (* d ux)) (+ 240.0 (* d uy)) (random-fixed 3.0 6.0)
 			(elem-get +phys_colours (. stage :random (length +phys_colours))) (* v (neg uy)) (* v ux)))
 	(scene-say '("A sense says what is in it: the star's, its pairs gathered and"
-		"all pulled in one call, (. mover :attract)") 9.0 phys-fixed))
+		"all pulled in one call, (. mover :attract)") 9.0 phys-radar))
+
+;;;;;;;;;;;;;;;;
+; asking the world: what a sense keeps, what a ray meets, what an eye sees
+;;;;;;;;;;;;;;;;
+
+(defun phys-light (seen &optional skip white)
+	; (phys-light seen [skip white]) -> count
+	;the things in seen, a nums, lit in their colours, or white, the rest
+	;dimmed, but skip; how many of them there are
+	(defq figs (get :figs stage) n 0)
+	(each (lambda (thing)
+			(unless (eql thing skip)
+				(defq fig (elem-get figs thing))
+				(cond
+					((find thing seen) (++ n) (def fig :fig_fill (if white 0xffffffff (get :colour fig))))
+					((def fig :fig_fill (if white (get :colour fig) +phys_dim))))))
+		(get :alive stage))
+	n)
+
+(defun phys-held (fig dt)
+	;what the radar's sense holds as of the world's last step lit, the rest
+	;dimmed, and how many said when it changes
+	(when (eql (get :beat stage) :radar)
+		(defq n (phys-light (get :held stage) (get :radar stage)))
+		(unless (= n (get :shown stage))
+			(def stage :shown n)
+			(. (get :count stage) :set_outline
+				(outline-centred (scene-text (cat (str n) " held") 22 +font))))
+		:t))
+
+(defun phys-radar (f c)
+	;a radar that does not move, its sense keeping what is in it: things
+	;drifting through lit while they are, and how many said
+	(def stage :beat :radar :shown -1)
+	(scene-go (get :ring stage) 0.4)
+	(phys-clear)
+	(scene-title "Keep" +phys_gold 40)
+	(defq world (get :ros_world stage) radar (phys-ball :radar 320.0 240.0 12.0 +phys_gold 0.0 0.0)
+		over (Figure "radar") ring (Figure "sense") sweep (Figure "sweep") count (Figure "count"))
+	(. (phys-mover) :set radar :kinematic :t)
+	(def stage :radar radar :held (. world :keep (. world :sense radar :radar +phys_radar)) :count count)
+	(. (elem-get (get :figs stage) radar) :add (Custom (const phys-held)))
+	;its reach, a sweep going round it, and the count
+	(. ring :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 +phys_radar_px +phys_radar_px (path)))))
+	(def ring :fig_stroke 0x80e0a040 :fig_width 1.5 :fig_dash '(6.0 6.0) :fig_x 320.0 :fig_y 240.0)
+	(. sweep :set_outline (list (list :nil (path 0.0 0.0 +phys_radar_px 0.0))))
+	(def sweep :fig_stroke 0xc0e0a040 :fig_width 2.0)
+	(. sweep :add (Rate :fig_rz 2.0))
+	(. ring :add_node sweep)
+	(. over :add_node ring)
+	(def count :fig_fill +phys_gold :fig_x 560.0 :fig_y 100.0)
+	(. over :add_node count)
+	(def over :fig_alpha 0.0)
+	(scene-show over 0.8)
+	(def stage :overlay (scene-add over (get :things stage)))
+	(phys-scatter 24 (list (list :ball +phys_blue) (list :ball +phys_green) (list :ball +phys_pink)
+		(list :ball +phys_violet)) 6.0 12.0 80.0)
+	(scene-say '("A sense may keep what is in it, always to hand: the sweep fills"
+		"it each step, in VP, no handler run, (. world :keep sense)") 9.0 phys-beam))
+
+(defun phys-beam-step (fig dt)
+	;the beam turned on, asked of the world, and drawn to what it meets
+	;first, that one lit white
+	(when (eql (get :beat stage) :cast)
+		(def stage :beam_a (+ (get :beam_a stage) (* +phys_turn dt)))
+		(defq a (get :beam_a stage) ux (cos a) uy (sin a)
+			hit (. (get :ros_world stage) :cast (doubles (n2d 320) (n2d 240) +double_0)
+				(doubles (n2d ux) (n2d uy) +double_0) +phys_far)
+			d (if hit (n2q (second hit)) +phys_far_px))
+		(. fig :set_outline (list (list :nil (path 0.0 0.0 (* d ux) (* d uy)))))
+		(def (get :spot stage) :fig_x (* d ux) :fig_y (* d uy) :fig_alpha (if hit 1.0 0.0))
+		(phys-light (if hit (nums (first hit)) (nums)) :nil :t)
+		:t))
+
+(defun phys-beam (f c)
+	;a beam from the middle turning round, what it meets first lit, its end
+	;where it meets it
+	(def stage :beat :cast :beam_a 0.0)
+	(phys-clear)
+	(scene-title "Cast" +phys_gold 40)
+	(defq over (Figure "beam") beam (Figure "ray") spot (Figure "spot") hub (Figure "hub"))
+	(def beam :fig_stroke 0xe0ffe8a8 :fig_width 2.0)
+	(. beam :add (Custom (const phys-beam-step)))
+	(. spot :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 5.0 5.0 (path)))))
+	(def spot :fig_fill 0xffffffff)
+	(. beam :add_node spot)
+	(. hub :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 8.0 8.0 (path)))))
+	(def hub :fig_fill +phys_gold)
+	(def stage :spot spot)
+	(each (# (. over :add_node %0)) (list beam hub))
+	(def over :fig_x 320.0 :fig_y 240.0 :fig_alpha 0.0)
+	(scene-show over 0.6)
+	(def stage :overlay (scene-add over (get :things stage)))
+	(phys-scatter 30 (list (list :ball +phys_blue) (list :ball +phys_green) (list :ball +phys_pink)
+		(list :ball +phys_violet)) 9.0 18.0 50.0)
+	(scene-say '("A ray asked of the world: what it meets first, and how far along,"
+		"(. world :cast from way far), a sight line, a laser, a shot") 9.0 phys-eye))
+
+(defun phys-eye-step (fig dt)
+	;the eye turned on, the world asked what is inside its two sides and no
+	;further than it sees, those lit, and its field drawn
+	(when (eql (get :beat stage) :view)
+		(def stage :eye_a (+ (get :eye_a stage) (* +phys_turn dt)))
+		(defq a (get :eye_a stage) l (- (+ a +phys_half) +fp_hpi) r (+ (- a +phys_half) +fp_hpi)
+			;each side a plane through the eye, its way in
+			sides (doubles (n2d (cos l)) (n2d (sin l)) +double_0 (n2d (cos r)) (n2d (sin r)) +double_0)
+			seen (. (get :ros_world stage) :view (doubles (n2d 320) (n2d 240) +double_0) sides +phys_sight)
+			field (path 0.0 0.0))
+		(times 13
+			(defq b (+ (- a +phys_half) (* (n2q (!)) (/ +phys_half 6.0))))
+			(push field (* +phys_sight_px (cos b)) (* +phys_sight_px (sin b))))
+		(. fig :set_outline (list (list :t field)))
+		(phys-light seen)
+		:t))
+
+(defun phys-eye (f c)
+	;an eye in the middle turning round, the things in its field lit
+	(def stage :beat :view :eye_a 0.0)
+	(phys-clear)
+	(scene-title "View" +phys_gold 40)
+	(defq over (Figure "eye") field (Figure "field") pupil (Figure "pupil"))
+	(def field :fig_fill 0x30e0a040 :fig_stroke 0x80e0a040 :fig_width 1.5)
+	(. field :add (Custom (const phys-eye-step)))
+	(. pupil :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 9.0 9.0 (path)))))
+	(def pupil :fig_fill +phys_gold)
+	(each (# (. over :add_node %0)) (list field pupil))
+	(def over :fig_x 320.0 :fig_y 240.0 :fig_alpha 0.0)
+	(scene-show over 0.6)
+	(def stage :overlay (scene-add over (get :things stage)))
+	(phys-scatter 26 (list (list :ball +phys_blue) (list :ball +phys_green) (list :ball +phys_pink)
+		(list :ball +phys_violet)) 7.0 14.0 45.0)
+	(scene-say '("An eye asked what it sees: the things inside its sides and no"
+		"further than far, (. world :view eye sides far), what a camera draws") 9.0 phys-fixed))
 
 ;;;;;;;;;;;;;;;;
 ; a static world
@@ -508,7 +647,6 @@
 (defun phys-fixed (f c)
 	;shelves and a floor that never move, of a group, balls falling on them
 	(def stage :beat :fixed)
-	(scene-go (get :ring stage) 0.4)
 	(phys-clear)
 	(scene-title "A Static World" +phys_gold 40)
 	(defq world (get :ros_world stage) walls (scene-add (Figure "walls") (get :things stage)))

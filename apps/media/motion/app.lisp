@@ -35,7 +35,7 @@
 	+scout_patience 60000000
 	;about how many steps each scene is, what the bar of its first scan is
 	;of: after that it is of the length last found, kept with the config
-	+scene_steps ''(6824 0 10566 6213) lengths :nil
+	+scene_steps ''(6824 0 10566 7965) lengths :nil
 	id :t select :nil render :nil scout :nil answer :nil playing :t
 	;the size of the canvas on show; and the canvas of a new size the child
 	;is to draw on, not on show till a frame on it is whole, its size, and
