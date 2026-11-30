@@ -98,6 +98,28 @@
 	(map (# (- (length %0) (find "\q" %0))) te_lines))
 (assert-true "and come back the same" (equal? (te-round te_long) te_long))
 
+;a double or a float alone is its bits, (:double "hex") (:float "hex"), as
+;the reader has no text for them; a symbol that does not print as itself is
+;its name's hex, (:sym "hex"); one that does is as it was
+(defq te_d (te-value +te_third) te_f (te-value +te_tenth))
+(assert-true "a double value, a double back to the bit" (and (double? te_d) (not (float? te_d)) (= te_d +te_third)))
+(assert-true "a float value, a float back" (and (float? te_f) (= te_f +te_tenth)))
+(assert-eq "a symbol with a space" (sym "a b") (te-value (sym "a b")))
+(assert-eq "a symbol with a bracket" (sym "a(b") (te-value (sym "a(b")))
+(assert-eq "a symbol that looks a number" (sym "12") (te-value (sym "12")))
+(assert-eq "a symbol of a minus and a digit" (sym "-5") (te-value (sym "-5")))
+(assert-eq "a minus alone, a symbol" (sym "-") (te-value (sym "-")))
+(defq te_ss (string-stream (cat "")))
+(tree-save te_ss (scatter (Fmap) :k 'plain))
+(assert-true "a plain symbol is written as itself" (found? (str te_ss) "plain"))
+
+;the root may be an atom of any kind, and comes back as it was
+(assert-eq "a number root" 42 (te-round 42))
+(assert-eq "a str root" "x y" (te-round "x y"))
+(assert-eq "a keyword root" :k (te-round :k))
+(assert-true "a double root, to the bit" (= (te-round +te_third) +te_third))
+(assert-list-eq "a list that begins :double is a list" '(:double "x") (te-round (list :double "x")))
+
 ;a tree of before, its numbers written as numbers, is read as it was
 (defq te_old (tree-load (string-stream "((:Fmap 1)\n\t:k\n\t((:fixeds 2)\n\t\t1.5 -2.25))")))
 (assert-true "an array written as numbers, read" (equal? (. te_old :find :k) (fixeds 1.5 -2.25)))

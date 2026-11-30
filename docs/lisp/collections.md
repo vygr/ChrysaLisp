@@ -136,14 +136,49 @@ apps/tools/edit/state.inc "state-load" ""
 ### Saving
 
 Saving a tree can be performed by use of the `(tree-save stream form)` function.
-An array of numbers of any kind, doubles and floats too, is saved as the hex of
-its bytes, a line of it each 16 elements, and loaded back to the bit.
 
 Here again is the `Editor` save state routine.
 
 ```file
 apps/tools/edit/state.inc "state-save" ""
 ```
+
+### The format
+
+A `.tre` is text the Lisp reader reads and the printer writes, and nothing
+else is used to read it, so it stays fast and as it is. It is a tree: what is
+in it is held once, and nothing in it holds anything above it.
+
+What it holds:
+
+| Kind | Written as |
+|---|---|
+| an integer | as it prints, `42` |
+| a fixed | as it prints, the nearest five places, read back to the bit |
+| a double | `(:double "hex")`, its 8 bytes |
+| a float | `(:float "hex")`, its 4 bytes |
+| a symbol or keyword | as it prints, `abc` `:k`; one that would not read back as itself, a space or a bracket in it, or the look of a number, `(:sym "hex")` |
+| `:nil` `:t` | as they print |
+| a str | `"[escaped]"` if all of it is printable, else `"hex"`; a long one `(:cat "..." "...")`, its chunks |
+| a collection | a list, its first item `(type size)`, then what it holds |
+
+The collections are `list`, `pset`, `pmap`, `Emap`, `Fmap`, `Lmap`, `Fset`
+and `Lset`, a map's items a key then its value; and the arrays of numbers,
+`nums`, `fixeds`, `path`, `doubles`, `floats`, `bytes`, `shorts` and `ints`,
+each the hex of its bytes as they are in memory, little ended, a line of it
+16 elements and never part of one. The size is a hint, the buckets of a hash
+map or the room of a list or an array.
+
+So a list whose first item is a list is a collection, and one whose first
+item is a keyword is an atom with no text of its own. The root may be any of
+them, an atom too, and `(tree-load)` of nothing is `:nil`.
+
+Not in a tree: a function, an `Xmap` or an `Xset`, whose hash and compare are
+functions, an env or an object of any other class, and a weak link: saving
+one says so. A map's key is an atom.
+
+What was written before is read as it was: an array as its numbers, a line
+of them each 16.
 
 ## Tree nodes
 
