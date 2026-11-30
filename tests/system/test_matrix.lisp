@@ -68,4 +68,6 @@
 ;angles
 (assert-true "three half turns is one the other way" (mx-near? (list (vector-angle-wrap (* 3.0 +fp_hpi))) (list (neg +fp_hpi))))
 (assert-eq "pi stays" (str +fp_pi) (str (vector-angle-wrap +fp_pi)))
-(assert-eq "minus pi is pi" (str +fp_pi) (str (vector-angle-wrap (neg +fp_pi))))
+;minus pi wraps by a whole turn, +fp_2pi, each the fixed nearest its own
+;value, so the two are not one twice the other and it lands within a step
+(assert-true "minus pi is pi" (mx-near? (list (vector-angle-wrap (neg +fp_pi))) (list +fp_pi)))
