@@ -1,0 +1,88 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; A day that goes round: by day the sun high, then dusk, its colours and
+; the sun going down, night, the moon's light, and dawn. (day-state at)
+; is the day so many seconds into it, the ways to the sun and the moon,
+; the haze and the sky above, the light the land is lit by and how it
+; shines off water, and how much it is night, what the shaders of a land
+; under a sky are given, lib/gpu/shaders/day_sky.shader the sky's. The
+; light the land is lit by and casts shadows from goes from the sun to
+; the moon and back across dusk and dawn, so shadows are of the moon by
+; night, and its colour is warm by day, red at the ends and cool white
+; by night; the sky's sun and the moon's phase are the sun's.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/consts/numbers.inc")
+(import "lib/math/vector.inc")
+
+;how long the day, dusk, night and dawn are, seconds, and all of them;
+;and the steps of a slider of the day
+(defq +day_long (n2d 300) +dusk_long (n2d 60) +night_long (n2d 240) +dawn_long (n2d 60)
+	+day_total (n2d 660) +day_steps (n2d 1000))
+
+;module
+(env-push)
+
+;the sun's height at the day's ends and how high its arc, how far it falls
+;at dusk and rises at dawn, where round it starts, how much of the dusk's
+;glow is its own, and the least height of the moon by day
+(defq +sun_low (n2d 0.12) +sun_arc (n2d 0.38) +sun_dusk (n2d 0.37) +sun_az_start (n2d 0.9)
+	+dusk_glow (n2d 0.85) +moon_least (n2d 0.24)
+	;the colours of the day, each by day, by night, and at dusk and dawn:
+	;the haze, the sky above, the light on the land, and how it shines
+	+haze_day ''(0.74 0.80 0.86) +haze_night ''(0.05 0.07 0.13) +haze_dusk ''(0.95 0.60 0.38)
+	+above_day ''(0.28 0.46 0.78) +above_night ''(0.01 0.02 0.07) +above_dusk ''(0.30 0.30 0.55)
+	+light_day ''(1.0 1.0 1.0) +light_night ''(0.24 0.29 0.44) +light_dusk ''(1.0 0.68 0.48)
+	+shine_day ''(1.0 0.94 0.80) +shine_night ''(0.80 0.90 1.15) +shine_dusk ''(1.25 0.60 0.30))
+
+(defun day-colour (rgb)
+	; (day-colour rgb) -> doubles
+	(apply (const doubles) (map (const n2d) rgb)))
+
+(defun day-blend (a b ka kb)
+	; (day-blend a b ka kb) -> doubles
+	;a times ka and b times kb, two ways or colours added
+	(nums-add-scaled (nums-scale a ka) b kb))
+
+(defun day-mix (day night dusk d k)
+	; (day-mix day night dusk d k) -> doubles
+	;a colour of the day, from day to night by d, and to dusk's by k
+	(defq a (day-blend (day-colour day) (day-colour night) (- +double_1 d) d))
+	(day-blend a (day-colour dusk) (- +double_1 k) k))
+
+(defun day-state (at)
+	; (day-state at) -> (sun_at moon_way sun haze above daylight shine night)
+	;the day at so many seconds into it, round and round: the way to the
+	;sun, the way to the moon, the way the light comes from, the sun's or
+	;the moon's, the colours of the haze, the sky above, the light on the
+	;land and how it shines, and how much it is night, 0 to 1
+	(setq at (- at (* +day_total (n2d (n2i (/ at +day_total))))))
+	(if (< at +double_0) (setq at (+ at +day_total)))
+	(defq d +double_0 g +double_0 e +double_0)
+	(cond
+		((< at +day_long)
+			(setq e (+ +sun_low (* +sun_arc (sin (/ (* +double_pi at) +day_long))))))
+		((< at (+ +day_long +dusk_long))
+			(defq r (/ (- at +day_long) +dusk_long))
+			(setq d (* r r (- +double_3 (* +double_2 r))) g (* +double_4 r (- +double_1 r)) e (- +sun_low (* +sun_dusk r))))
+		((< at (+ +day_long +dusk_long +night_long))
+			(setq d +double_1 e +double_-1/4))
+		(:t (defq r (/ (- at +day_long +dusk_long +night_long) +dawn_long))
+			(setq d (- +double_1 (* r r (- +double_3 (* +double_2 r)))) g (* +double_4 r (- +double_1 r))
+				e (+ +double_-1/4 (* +sun_dusk r)))))
+	(defq az (+ +sun_az_start (/ (* +double_2pi at) +day_total)) ce (cos e)
+		k (* g +dusk_glow)
+		;the moon opposite the sun, full, up by night as the sun is down; by
+		;day low in the sky, not set, the moon by day
+		me (max (neg e) +moon_least) mce (cos me)
+		moon_way (doubles (* mce (cos (+ az +double_pi))) (sin me) (* mce (sin (+ az +double_pi))))
+		sun_at (doubles (* ce (cos az)) (sin e) (* ce (sin az))))
+	(list sun_at moon_way (vector-norm (day-blend sun_at moon_way (- +double_1 d) d))
+		(day-mix +haze_day +haze_night +haze_dusk d k)
+		(day-mix +above_day +above_night +above_dusk d k)
+		(day-mix +light_day +light_night +light_dusk d k)
+		(day-mix +shine_day +shine_night +shine_dusk d k)
+		d))
+
+;module
+(export-symbols '(day-state))
+(env-pop)

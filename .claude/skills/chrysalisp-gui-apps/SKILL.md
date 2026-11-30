@@ -420,6 +420,22 @@ Key points:
 	tick of its own to send, and the player goes a few seconds after the
 	app does. Flight has it.
 
+*	**A world of chunks made by a farm, Water's and Drive's.** Each chunk
+	of its place and a seed alone, so any child makes it the same. The farm
+	is a herd on this machine, `(Jobs path task reply (list n) :t)`, its
+	children kept off the app's node, and they `(task-slice)` a row or a
+	sample at a time: a node's tasks take turns, and a music player on
+	the node goes dry under a child that does not. A new world, another
+	circuit, is new answers, not new children: `(. jobs :reply_to mbox)`
+	with a fresh `(mail-mbox)` in its slot of the select list, so nothing
+	of the old comes in and the children keep what they made, meshes and
+	kernels; `jobs-end` when they are not wanted at all,
+	`docs/ai_digest/render_farm.md`. A cache of the meshes trimmed past a
+	budget never lets go of one the view still wants, a cover as well as
+	what is drawn: let go of, it is asked for again at once, over and
+	over, the farm never done and a hole where it is. Drive's
+	`chunks-trim` keeps every chunk of its land's tree.
+
 *	**Work on the CPU or the GPU, a CPU/GPU button.** Read
 	`docs/ai_digest/render_farm.md` first, it has the model and an app
 	to start from: a `Jobs` farm of many children for the CPU and of

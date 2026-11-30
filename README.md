@@ -80,6 +80,8 @@ Featured videos include:
 
 * **Flight**: A demo of the shaders on the GPU: a flight over a land made as it goes, a day and a night with a full moon, stars and clouds, and craft not of this world that come out of the haze, light the land in their colours, and now and then snatch a cow with a beam. Its detail goes to what the GPU keeps up with. See `docs/apps/flight.md`.
 * **Space**: A flight through a field of rocks in deep space, the Pillars of Creation behind it: rocks that drift, pull on one another and crunch together throwing out grains, marker buoys that flash the hazard round them and light the rocks, and an auto pilot that threads the tightest gaps. See `docs/apps/space.md`.
+* **Drive**: Race circuits in a land made as it is seen: any name makes a circuit, a loop, a figure of eight or a knot that crosses itself on bridges, with kerbs, gravel traps and woods, under a day and a night with headlights and a full moon. Its chunks of land and trees are made by a farm of children as they come into view. See `docs/apps/drive.md`.
+
 * **Water**: A dive through a reef that goes on every way, made a chunk at a time by marching cubes as the diver goes: caves with stalactites and stalagmites, stones and weed, schools of fish, a shark now and then, sunlight and caustics from above, and sonar. Flight, Space and Water all stand on the one physics world of `lib/physics`, `docs/lisp/physics.md`. See `docs/apps/water.md`.
 
 * **Parallel Rendering**: With no GPU, a shader compiled to native code is drawn by the nodes of the network, a tile each. A canvas can keep its pixels in shared memory, and the Whiteboard has the nodes of a machine each draw a stripe of the same picture.

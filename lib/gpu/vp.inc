@@ -2030,6 +2030,15 @@
 	(if (> n 0) (obj-set out +str_data n verts))
 	out)
 
+(defun doubles-str (v)
+	; (doubles-str doubles) -> str
+	;the bytes of a doubles, to send in a message, every bit kept, for
+	;places in the world that stay doubles, not a mesh's singles,
+	;(shader-verts-str); (push (doubles) str) is the doubles again
+	(defq n (* (length v) +long_size) out (str-alloc n))
+	(if (> n 0) (obj-set out +str_data n v))
+	out)
+
 (defun shader-vp-frame (program native &optional vals)
 	; (shader-vp-frame program native [((name val) ...)]) -> frame
 	;the frame the native function works in, with the inputs set

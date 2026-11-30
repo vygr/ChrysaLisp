@@ -544,7 +544,7 @@ its GPU button.
 
 A pixel shader that draws triangles can read pictures.
 
-This is `apps/demos/flight/moon_lit.shader`, less its comments.
+This is `lib/gpu/shaders/moon_lit.shader`, less its comments.
 
 ```vdu
 (deftexture surface)
@@ -607,7 +607,7 @@ can have 8.
 ### The moon of the Flight demo
 
 `apps/demos/flight` has a moon by day in its sky, a globe that turns with
-the Moon's map on it, NASA's, made 512 by 256, `apps/demos/flight/data/README.md`
+the Moon's map on it, NASA's, made 512 by 256, `lib/gpu/data/README.md`
 says where it came from. The ball is a mesh with a `uv` at each vertex, the
 vertex shader turns it and the pixel shader above lights it, seen through the
 sky: the sky's colour where it is and the map's light where the sun is on it

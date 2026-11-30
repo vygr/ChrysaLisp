@@ -1,0 +1,81 @@
+# Drive
+
+`Drive`, in the demos, is a ride round race circuits in a land made as it is
+seen. Any name makes a circuit, the same one every time and on every
+machine, and the land round it, its woods and the horizon are chunks made by
+a farm of children as they come into view. It plays the user's Jukebox
+favourites behind it.
+
+This is its first stage: the circuits, the land, the woods, the day and the
+night. The eye rides round over the middle of the road. A car, its springs
+and an autopilot that takes the bends come next.
+
+## What is in it
+
+* The circuits: a closed road, one smooth line, a loop, a figure of eight or
+  a knot that crosses itself two or three times, flat or hilly, flowing or
+  tight, all of it of the name's seed. Its height rides the land, smoothed
+  to its grade, and it leans into its bends, a few of them the other way.
+* The road: white lines along its edges, red and white kerbs where it bends,
+  a chequered start line, gravel traps outside its sharp bends, deepest
+  where a car that runs wide would go.
+* Bridges where the road crosses itself or stands high over the land: a
+  concrete girder on columns, red and white parapets that slope down into
+  the bank at each end. Lower, the road is on a bank of earth.
+* The land: rolling hills cut and banked to the road, hills rising far off
+  to the horizon, grass with a grain near the eye.
+* The woods: conifers, broadleaves, poplars and bushes, thick where the
+  woods are and few in the open, kept off the road, each with a soft shadow
+  on the land cast away from the sun. Past the nearer woods the land is the
+  colour of the woods where they are thick.
+* The day: the sun, dusk, a night of stars and a full moon opposite the sun,
+  and dawn, eight times slower than Flight's, so a lap is in much the same
+  light. By night two headlight beams light the road ahead.
+
+## Using it
+
+* The toolbar: three circuits by name; a field to type any other name, Enter
+  to make it; the song before, play or pause and the song after, of the
+  user's Jukebox favourites. The play button's tip is the song's name.
+* The slider under it: the time of day.
+* The window's max and min buttons: 1024 by 768 and 640 by 480.
+
+The circuit, the size, the music and the time of day are kept in the user's
+`drive.tre`.
+
+## How it is made
+
+`apps/demos/drive/`:
+
+* `circuit.inc`: a circuit of a seed, `(circuit-make seed)`, and the seed of
+  a name, `(circuit-seed name)`: the plan, the height, the bank, the kerbs,
+  chevron places, gravel traps and straights.
+* `chunk.inc` and `child.lisp`: a chunk of land at a level of detail, carved
+  to the road, and its trees, or a piece of the road with its bridges, and
+  the child of a `Jobs` farm that makes one.
+* `trees.inc` and `trees.shader`: the kinds of tree, fields made meshes by
+  `(Mesh-iso)`, and a kernel that puts a chunk's trees in place, all of them
+  one mesh.
+* `land.shader`: the land's height and its woods, shared by the shaders and
+  called from Lisp, `(shader-vp-func)`.
+* `look.shader`: how a face is lit, by the day and by the headlights, and
+  the haze, for the shaders of the land, the road and the trees.
+* The shaders, a pair for each kind of thing drawn: `land_`, `road_` and
+  `tree_`, each a `_vertex` and a `_lit`.
+
+The land is a tree of chunks, each 32 cells across, 128 m at the finest,
+each level up twice as big and as coarse, to the horizon. A chunk near
+enough the eye is drawn as its four finer ones once all of them have come,
+else as itself, else by the finer ones made already: there is never a hole.
+Each chunk is of the circuit's seed and its place alone, so any child makes
+it the same. The farm makes what the view wants, those ahead first and the
+nearest first, `docs/ai_digest/render_farm.md`, and the meshes are kept,
+the furthest that the view no longer wants let go of past a budget. A new
+circuit is new answers from the same children, `(. jobs :reply_to)`, who keep
+what they have made that is not of a circuit. Only the chunks and the road
+whose bounds are in view are drawn, `lib/math/view.inc`.
+
+The day, the sky and the moon are the library's, as Flight's are:
+`lib/gpu/day.inc`, `lib/gpu/shaders/day_sky.shader`, and the moon's
+`lib/gpu/shaders/moon_vertex.shader`, `moon_lit.shader` and its map,
+`lib/gpu/data/moon.cpm`.

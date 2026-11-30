@@ -1,15 +1,17 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; The sky, a pixel shader. It goes with sky_vertex.shader.
+; The sky of a day, a pixel shader. It goes with sky_vertex.shader,
+; and is given the day as lib/gpu/day.inc has it.
 ;
 ; The way a pixel looks is made from the eye's forward, right and up
 ; and where on the frame it is, as the Surface demo's pixel_ray. The
 ; sky is the haze at the horizon going up to the blue above, with the
-; sun's disc and the glow round it.
+; sun's disc and the glow round it, and by night the moon's glow and the
+; stars.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;the eye's ways, how wide and high the frame is at a distance of 1, the
 ;way to the sun, the haze and the sky above
-(import "apps/demos/flight/land.shader")
+(import "lib/gpu/shaders/noise.shader")
 
 (definput forward :vec3)
 (definput right :vec3)

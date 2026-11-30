@@ -1314,8 +1314,8 @@
 		nebula_pixels (apply (const doubles) (map (const n2d) (. nebula_map :pref_size)))
 		stars_map (picture "stars.cpm")
 		stars_pixels (apply (const doubles) (map (const n2d) (. stars_map :pref_size)))
-		;the moon's map, Flight's, for the rocks' faces
-		moon_map (. (shader-strip-picture (canvas-load "apps/demos/flight/data/moon.cpm" +load_flag_noswap)) :swap +swap_write)
+		;the moon's map, the library's, lib/gpu/data, for the rocks' faces
+		moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" +load_flag_noswap)) :swap +swap_write)
 		moon_pixels (apply (const doubles) (map (const n2d) (. moon_map :pref_size)))
 		rocks (make-rocks) eye (doubles +double_0 +double_0 +double_0)
 		;the crunches, the near ones and the far one, each at its loudnesses

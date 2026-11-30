@@ -10,6 +10,7 @@
 (import "lib/debug/frame_log.inc")
 (import "lib/physics/world.inc")
 (import "lib/gpu/shapes.inc")
+(import "lib/gpu/day.inc")
 (import "./craft.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
@@ -26,7 +27,7 @@
 ;turn, left and then right; or it finds its own way along the valleys and
 ;over the lakes, low, by the height of the land the shaders have,
 ;land.shader, which Lisp asks too, (shader-vp-func); or is flown by the
-;pointer. The day goes round, (day-state), and the detail drawn is what
+;pointer. The day goes round, (day-now) of lib/gpu/day.inc, and the detail drawn is what
 ;the GPU keeps up with
 ;
 ;A cow's moos, sounds/animals/moo1.wav to moo4.wav, are cut from "Cow Moo" by
@@ -78,8 +79,8 @@
 	;how near and far it sees
 	+spread_y +double_1/2 +near +double_1 +far (n2d 700)
 	+land_vertex (cat *app_root* "land_vertex.shader") +land_lit (cat *app_root* "land_lit.shader")
-	sky_files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "sky_lit.shader"))
-	moon_files (list (cat *app_root* "moon_vertex.shader") (cat *app_root* "moon_lit.shader"))
+	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
+	moon_files (list "lib/gpu/shaders/moon_vertex.shader" "lib/gpu/shaders/moon_lit.shader")
 	craft_files (list (cat *app_root* "craft_vertex.shader") (cat *app_root* "craft_lit.shader"))
 	beam_files (list (cat *app_root* "beam_vertex.shader") (cat *app_root* "beam_lit.shader"))
 	cloud_files (list (cat *app_root* "cloud_vertex.shader") (cat *app_root* "cloud_lit.shader"))
@@ -89,7 +90,7 @@
 	;the farm that makes the craft's parts, which of them have come, and
 	;the craft, fleet.inc
 	jobs :nil parts_had (map (const (lambda (&ignore) :nil)) craft_parts) crafts (list)
-	;the moon: the way to it, opposite the sun, (day-state), how far, in
+	;the moon: the way to it, opposite the sun, (day-now), how far, in
 	;front of the sky and behind the land near by, how big, how it leans and
 	;how fast it turns, a second
 	moon_way (doubles (n2d -0.646) (n2d 0.188) (n2d 0.74)) +moon_far (n2d 680) +moon_size (n2d 52)
@@ -99,21 +100,9 @@
 	above (doubles (n2d 0.28) (n2d 0.46) (n2d 0.78))
 	;the day: where the sun is, the light that lights the land, the sun's by
 	;day and the moon's by night, its colour, and how it shines off water;
-	;and where in the day it starts, where it was last, (day-state)
+	;and where in the day it starts, where it was last, (day-now)
 	sun_at sun daylight (doubles +double_1 +double_1 +double_1) shine (doubles +double_1 +double_1 +double_1)
 	day_start +double_0 day_at +double_0 day_dragged 0 night +double_0
-	;how long the day, dusk, night and dawn are, seconds, and all of them
-	+day_long (n2d 300) +dusk_long (n2d 60) +night_long (n2d 240) +dawn_long (n2d 60)
-	;the colours of the day, each by day, by night, and at dusk and dawn:
-	;the haze, the sky above, the light on the land, and how it shines
-	haze_day (doubles (n2d 0.74) (n2d 0.80) (n2d 0.86)) haze_night (doubles (n2d 0.05) (n2d 0.07) (n2d 0.13))
-	haze_dusk (doubles (n2d 0.95) (n2d 0.60) (n2d 0.38))
-	above_day (doubles (n2d 0.28) (n2d 0.46) (n2d 0.78)) above_night (doubles (n2d 0.01) (n2d 0.02) (n2d 0.07))
-	above_dusk (doubles (n2d 0.30) (n2d 0.30) (n2d 0.55))
-	light_day (doubles +double_1 +double_1 +double_1) light_night (doubles (n2d 0.24) (n2d 0.29) (n2d 0.44))
-	light_dusk (doubles +double_1 (n2d 0.68) (n2d 0.48))
-	shine_day (doubles +double_1 (n2d 0.94) (n2d 0.80)) shine_night (doubles (n2d 0.80) (n2d 0.90) (n2d 1.15))
-	shine_dusk (doubles (n2d 1.25) (n2d 0.60) (n2d 0.30))
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time)
 	;when the last frame was given, how long this task took over it, and
 	;when the next tick of the timer is due
@@ -172,7 +161,6 @@
 ;day, and each tile's place in the grid, across and along, with a one for
 ;each, as vectors, for all of them to be asked at once, (land-seen)
 (defq +land_tile (* (n2d (/ +cells +tiles)) +cell) +land_half (* (n2d (/ +cells 2)) +cell)
-	+day_total (+ +day_long +dusk_long +night_long +dawn_long)
 	tiles_x (apply (const doubles) (map! (lambda () (n2d (% (!) +tiles))) '() 0 (* +tiles +tiles)))
 	tiles_z (apply (const doubles) (map! (lambda () (n2d (/ (!) +tiles))) '() 0 (* +tiles +tiles)))
 	tiles_one (fill (doubles) (* +tiles +tiles) +double_1))
@@ -185,9 +173,8 @@
 ;quickly the height eases; how far ahead the land is looked at, along the
 ;valleys and by the mouse; how far over it the flight is kept and how
 ;hard it climbs to it; and the sky's brightness by day
-(defq +second (n2d 1000000) +tube_flare (n2d 1.2) +channel_most (n2d 255) +day_steps (n2d 1000)
-	+sun_low (n2d 0.12) +sun_arc (n2d 0.38) +sun_dusk (n2d 0.37) +sun_az_start (n2d 0.9)
-	+dusk_glow (n2d 0.85) +moon_least (n2d 0.24) +height_ease (n2d 0.6) +valley_look_near (n2d 60)
+(defq +second (n2d 1000000) +tube_flare (n2d 1.2) +channel_most (n2d 255)
+	+height_ease (n2d 0.6) +valley_look_near (n2d 60)
 	+valley_look_mid (n2d 120) +valley_look_far (n2d 240) +mouse_look_near (n2d 40)
 	+mouse_look_mid (n2d 90) +mouse_look_far (n2d 180) +floor_margin (n2d 12) +floor_climb (n2d 0.9)
 	+sky_bright (n2d 1.5))
@@ -253,50 +240,18 @@
 	;where on the eight, across and along, for its middle at 0 0
 	(apply (const doubles) (eight-lie (* +reach_x (sin at)) (* +reach_z (sin (* +double_2 at))))))
 
-(defun mix3 (a b k)
-	; (mix3 a b k) -> doubles
-	;a colour or a way, from a at 0 to b at 1
-	(blend a b (- +double_1 k) k))
-
-(defun day-state (seconds)
-	; (day-state seconds)
-	;the day as it is: by day the sun high, then dusk, its colours and the
-	;sun going down, night, the moon's light, and dawn. The light the land
-	;and the craft are lit by and cast shadows from goes from the sun to
-	;the moon and back across dusk and dawn, so the craft's shadows are of
-	;the moon by night, and its colour is warm by day, red at the ends and
-	;cool white by night; the sky's sun and the moon's phase are the sun's
-	(defq at (+ seconds day_start) at (- at (* +day_total (n2d (n2i (/ at +day_total)))))
-		d +double_0 g +double_0 e +double_0)
+(defun day-now (seconds)
+	; (day-now seconds)
+	;the day as it is, lib/gpu/day.inc, so many seconds on from where it
+	;started; the slider where it is, unless a hand has had it in the last
+	;second
+	(defq at (+ seconds day_start) at (- at (* +day_total (n2d (n2i (/ at +day_total))))))
 	(setq day_at at)
-	;the slider where the day is, unless a hand has had it in the last second
 	(and (> (- (pii-time) day_dragged) 1000000)
 		(/= (get :value *day*) (defq v (n2i (/ (* at +day_steps) +day_total))))
 		(def (. *day* :dirty) :value v))
-	(cond
-		((< at +day_long)
-			(setq e (+ +sun_low (* +sun_arc (sin (/ (* +double_pi at) +day_long))))))
-		((< at (+ +day_long +dusk_long))
-			(defq r (/ (- at +day_long) +dusk_long))
-			(setq d (* r r (- +double_3 (* +double_2 r))) g (* +double_4 r (- +double_1 r)) e (- +sun_low (* +sun_dusk r))))
-		((< at (+ +day_long +dusk_long +night_long))
-			(setq d +double_1 e +double_-1/4))
-		(:t (defq r (/ (- at +day_long +dusk_long +night_long) +dawn_long))
-			(setq d (- +double_1 (* r r (- +double_3 (* +double_2 r)))) g (* +double_4 r (- +double_1 r))
-				e (+ +double_-1/4 (* +sun_dusk r)))))
-	(defq az (+ +sun_az_start (/ (* +double_2pi at) +day_total)) ce (cos e)
-		k (* g +dusk_glow))
-	;the moon opposite the sun, full, up by night as the sun is down; by
-	;day low in the sky, not set, the moon by day
-	(defq me (max (neg e) +moon_least) mce (cos me))
-	(setq moon_way (doubles (* mce (cos (+ az +double_pi))) (sin me) (* mce (sin (+ az +double_pi))))
-		sun_at (doubles (* ce (cos az)) (sin e) (* ce (sin az)))
-		sun (vector-norm (blend sun_at moon_way (- +double_1 d) d))
-		haze (mix3 (mix3 haze_day haze_night d) haze_dusk k)
-		above (mix3 (mix3 above_day above_night d) above_dusk k)
-		daylight (mix3 (mix3 light_day light_night d) light_dusk k)
-		shine (mix3 (mix3 shine_day shine_night d) shine_dusk k)
-		night d))
+	(bind '(s m l h a d sh n) (day-state at))
+	(setq sun_at s moon_way m sun l haze h above a daylight d shine sh night n))
 
 (defun spring (x v to dt)
 	; (spring x v to dt) -> (x v)
@@ -613,7 +568,7 @@
 		gpu (eql (. render :mode) :gpu) fine (and gpu (= detail 0)) cell (if fine +cell +cell_cpu)
 		shift (doubles (* (n2d (n2i (/ (first eye) cell))) cell) (* (n2d (n2i (/ (third eye) cell))) cell)))
 	;the day as it is now, the sun, the sky and the light
-	(day-state seconds)
+	(day-now seconds)
 	(moos-play eye right)
 	;what the land's shaders are given, the one list of each for every tile
 	;of it, which the render then packs the once. The GPU's land is its
@@ -758,7 +713,7 @@
 	(. render :mesh +mesh_moon (globe-verts 48 24) (first moon_files))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
-	(setq moon_map (. (shader-strip-picture (canvas-load (cat *app_root* "data/moon.cpm") +load_flag_noswap)) :swap +swap_write))
+	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" +load_flag_noswap)) :swap +swap_write))
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
 	(. render :mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
 	(. render :mesh +mesh_cloud (sky-verts) (first cloud_files))

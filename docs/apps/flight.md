@@ -78,8 +78,11 @@ less than all of it.
   child of a `Jobs` farm that makes each a mesh.
 * `land.shader`: the land's height and the noise, shared by the shaders and
   called from Lisp, `(shader-vp-func)`, so a craft knows where the land is.
-* The shaders, a pair for each kind of thing drawn: `land_`, `sky_`,
-  `moon_`, `craft_`, `beam_` and `cloud_`, each a `_vertex` and a `_lit`.
+* The shaders, a pair for each kind of thing drawn: `land_`, `craft_`,
+  `beam_` and `cloud_`, each a `_vertex` and a `_lit`. The day, the sky
+  and the moon are the library's, which Drive shares: `lib/gpu/day.inc`,
+  `lib/gpu/shaders/day_sky.shader`, `moon_vertex.shader` and
+  `moon_lit.shader`, and the moon's map, `lib/gpu/data/moon.cpm`.
 
 The craft move and keep apart on a `Physics` world of `lib/physics`,
 `docs/lisp/physics.md`, the simplest of the three demos'. Each craft is a

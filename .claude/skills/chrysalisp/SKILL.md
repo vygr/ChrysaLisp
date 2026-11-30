@@ -317,7 +317,13 @@ each rule and worked examples of the right and wrong way. In short:
 *	**Manual Scope Control (`env-push` / `env-pop`):**
 	`(env-push [env])` and `(env-pop)`, which takes no arguments and returns
 	the popped environment. Pair every push with a pop, and note `defq` defines
-	into the pushed environment.
+	into the pushed environment. A module file is `;module (env-push)` at its
+	head and `;module (export-symbols '(...))` then `(env-pop)` at its foot.
+	A module left without its `(env-pop)` works, so nothing says so, `check`
+	neither: but the app that imports it runs on inside the module's
+	environment, which then outlives the app, and its node holds more each
+	time the app is opened and closed. `release/test_app_leaks` finds it, the
+	only test that does.
 
 *	**Destructuring & Tuple Unpacking (`bind`):**
 	Unpack sequences with `bind`, not ladders of `elem-get`. `&` skips one
