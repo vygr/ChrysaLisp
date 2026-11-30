@@ -20008,10 +20008,54 @@ the function that translates VP to the code of that CPU and ABI
 transfer a list of [key val]
 ```
 
+### tree-bin-atom
+
+```code
+(tree-bin-atom stream atom)
+
+an atom, its tag and itself. A float is a double and a double a
+fixed, as their types have it
+```
+
+### tree-bin-get
+
+```code
+(tree-bin-get stream) -> forms
+
+the typed lists, or an atom, the binary form after its magic is, as
+the text's are once read and decoded: a map's items its keys and
+values one after another, an array's its bytes
+```
+
+### tree-bin-put
+
+```code
+(tree-bin-put stream forms)
+
+the typed lists of a collection, or an atom, in the binary form, each
+value in the order the reader takes them
+```
+
+### tree-bits
+
+```code
+(tree-bits array) -> str
+
+the hex of the one number of an array, its bits
+```
+
 ### tree-buckets
 
 ```code
 (tree-buckets collection type) -> num
+```
+
+### tree-bytes
+
+```code
+(tree-bytes array) -> str
+
+an array's elements as they are in memory
 ```
 
 ### tree-collection?
@@ -20030,6 +20074,9 @@ transfer a list of [key val]
 
 ```code
 (tree-encode atom) -> atom
+
+an atom as text the reader takes back the same: a float is a double
+and a double a fixed, as their types have it
 ```
 
 ### tree-form?
@@ -20039,6 +20086,17 @@ transfer a list of [key val]
 
 what is in a form, if it is one, and, given a head, if the first
 thing in it is that symbol, "defun" say
+```
+
+### tree-forms
+
+```code
+(tree-forms tree key_filters) -> forms
+
+the typed lists of a collection and all it holds, what the text and the
+binary forms both write: a collection a list, its first item (type
+size), a map's items each (key value), an array's its array, an atom
+as it is
 ```
 
 ### tree-hex
@@ -20054,13 +20112,34 @@ the hex of an array's bytes, a line of it each +tree_line elements
 ```code
 (tree-load stream) -> tree | :nil
 
-:nil if there is no stream, or nothing in it to read
+the text form or the binary, told by its first byte. :nil if there is
+no stream, or nothing in it to read. A root that is not a collection,
+a list whose first item is a list, is an atom
+```
+
+### tree-load-tree
+
+```code
+(tree-load-tree items decode to_bytes) -> tree
+
+the collection the typed lists are, and all it holds: an atom made by
+decode, (tree-decode) of the text, as it is of the binary, a line of an
+array's by to_bytes, (hex-decode) of the text
 ```
 
 ### tree-make
 
 ```code
 (tree-make ((type [buckets])) -> collection
+```
+
+### tree-print
+
+```code
+(tree-print stream forms)
+
+the typed lists of a collection written as text, indented, each atom
+as the reader takes it back, (tree-encode), an array as its hex
 ```
 
 ### tree-read
@@ -20093,7 +20172,17 @@ not on its first line, a note on the end of that is not of it
 ### tree-save
 
 ```code
-(tree-save stream tree [key_filters]) -> tree | :nil
+(tree-save stream tree [key_filters binary]) -> tree | :nil
+
+the tree as text, or with binary in the binary form; an atom alone
+```
+
+### tree-sym-plain?
+
+```code
+(tree-sym-plain? sym) -> :t | :nil
+
+does a symbol print as itself, the reader taking it back the same
 ```
 
 ### tree-text

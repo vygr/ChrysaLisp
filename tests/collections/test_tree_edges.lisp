@@ -123,3 +123,30 @@
 ;a tree of before, its numbers written as numbers, is read as it was
 (defq te_old (tree-load (string-stream "((:Fmap 1)\n\t:k\n\t((:fixeds 2)\n\t\t1.5 -2.25))")))
 (assert-true "an array written as numbers, read" (equal? (. te_old :find :k) (fixeds 1.5 -2.25)))
+
+; --- the binary form: the same tree, (tree-save stream tree key_filters :t),
+;read by (tree-load) as the text is, told by its first byte. Each of these
+;through the binary and back writes the same text as it did, so is the same
+;tree, every kind of atom, collection and array ---
+(defun te-text (v)
+	(defq ss (string-stream (cat "")))
+	(tree-save ss v)
+	(str ss))
+(defun te-bin (v)
+	(defq ss (string-stream (cat "")))
+	(tree-save ss v '() :t)
+	(str ss))
+(defun te-bin-round (v) (tree-load (string-stream (te-bin v))))
+(defq te_samples (list 42 -1 0x7fffffffffffffff (/ 1.0 3.0) +te_third +te_tenth :k 'plain (sym "a b") (sym "12")
+	:nil :t "" "hello" (cat "a" (char 0) "b") "caf\xc3\xa9" (pad "" 2000 "ab")
+	(list 1 (list 2 (list)) "s" :k) (scatter (Emap) :a 1 :b (list 1 2)) (scatter (Fmap) "k" +te_third)
+	(scatter (Lmap) :z 1 :a 2) (. (Fset) :insert "x") (. (Lset) :insert :y) (pset "p" "q") (pmap "k1" "v1")
+	(nums 1 -2) (fixeds 1.5) (path 1.0 2.0) te_long (floats +te_tenth) (bytes 0 255) (shorts -1 2) (ints -1 7)
+	(doubles) (list (scatter (Fmap) :deep (list (doubles +te_third)))))
+	te_bad (filter (# (nql (te-text %0) (te-text (te-bin-round %0)))) te_samples))
+(assert-eq "every sample through the binary writes the same text" 0 (length te_bad))
+(assert-eq "the binary begins with a 0 byte, the text never" 0 (code (first (te-bin (list 1)))))
+(assert-true "a double through the binary is a double" (double? (. (te-bin-round (scatter (Fmap) :k +te_third)) :find :k)))
+(assert-true "an array's binary is its bytes, not its hex: smaller" (< (length (te-bin te_long)) (length (te-text te_long))))
+(assert-error "a binary tree of a later version is not read"
+	(tree-load (string-stream (cat (char 0) "TRE" (char 99)))) {Not a tree of this version !})

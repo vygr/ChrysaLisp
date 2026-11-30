@@ -180,6 +180,29 @@ one says so. A map's key is an atom.
 What was written before is read as it was: an array as its numbers, a line
 of them each 16.
 
+### The binary form
+
+`(tree-save stream tree key_filters :t)` writes the same tree in binary, and
+`(tree-load)` reads either, told by its first byte: a binary tree begins with
+a 0 byte, then `TRE` and its version, which a text tree never does. Each value
+is a tag byte and then:
+
+| Tag | What follows |
+|---|---|
+| nil, t | nothing |
+| int, fixed | 8 bytes, its value |
+| double | 8 bytes, its bits |
+| float | 4 bytes, its bits |
+| sym, str | 8 bytes its length, then its bytes |
+| list | a byte, its type's number, 8 bytes its size, 8 bytes how many values, then the values, a map's each key then its value |
+| array | a byte, its type's number, 8 bytes how many elements, then its bytes as they are in memory |
+
+all little ended. It holds exactly what the text does, so one is made of the
+other with nothing lost, `tre` in the terminal: `tre config.tre` prints a
+tree of either form as text, `tre -b config.tre config.trb` writes it in
+binary, `tre config.trb config.tre` back. An array is its bytes, not their
+hex, and nothing is parsed, so the binary is the smaller and the quicker.
+
 ## Tree nodes
 
 `Tree-node`, `lib/collections/tree_node.inc`, is a node of a tree of objects,

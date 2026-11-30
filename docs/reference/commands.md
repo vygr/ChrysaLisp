@@ -1838,6 +1838,24 @@ Usage: trace [options] [function_name] ...
 
     Shaders assembled as they ran, lib/gpu/jit/, are left out.
 ```
+## tre
+```code
+Usage: tre [options] in [out]
+
+    options:
+        -h --help: this help info.
+        -b --binary: write the binary form, not the text.
+
+    A tree, a .tre in its text form or its binary, told
+    by its first byte, read and written again: to the
+    file out in the text form, or with -b the binary, or
+    with no out to stdout. So a binary tree is read by
+    eye, and either form made of the other.
+
+    tre config.tre
+    tre -b config.tre config.trb
+    tre config.trb config.tre
+```
 ## unhuff
 ```code
 Usage: unhuff [options] [file]
