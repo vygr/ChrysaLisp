@@ -255,10 +255,12 @@ docs/diagrams/host_layers.cwb
           and returns a handle.
 
         * `host_audio_play_sfx`: Plays a loaded sound effect by its handle,
-          with a stereo pan from -255 (left) to 255 (right).
+          with a stereo pan from -255 (left) to 255 (right) and a volume
+          from 0 to 255, and returns the voice it plays on.
 
-        * `host_audio_change_sfx`: Pauses, resumes, or stops a playing sound
-          effect.
+        * `host_audio_change_sfx`: Pauses, plays on, or stops a voice that
+          is playing, and with a volume of 0 or more sets its pan and
+          volume as it plays; -2 once it has ended.
 
         * `host_audio_remove_sfx`: Frees a loaded sound effect.
 

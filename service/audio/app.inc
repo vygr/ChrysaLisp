@@ -24,10 +24,15 @@
 	(int pan)
 	(uint volume))
 
-; audio_change - params
+; audio_change - params, a voice as play's reply gave it, its state, 1
+; paused, 0 playing, -1 stopped, and its pan and volume as play's, a volume
+; of -1 leaving them as they are; the pan and volume at the end, so a
+; message of before, without them, is still read
 (structure +audio_change +audio_rpc_size
-	(uint handle)
-	(int state))
+	(uint voice)
+	(int state)
+	(int pan)
+	(int volume))
 
 ; audio_remove - params
 (structure +audio_remove +audio_rpc_size
@@ -84,11 +89,17 @@
 			(setq handle (getf reply +audio_ret_retval))))
 	handle)
 
+(defun audio-volume (volume)
+	; (audio-volume volume) -> num
+	;a volume of 0 none to 1 all of it, as a message has it, all if not said
+	(if volume (max 0 (min +audio_loudest (n2i (* volume (const (n2d +audio_loudest)))))) +audio_loudest))
+
 (defun audio-play-rpc (handle &optional pan volume)
-	; (audio-play-rpc handle [pan volume])
+	; (audio-play-rpc handle [pan volume]) -> :nil | voice
 	;a sound played, from a side, pan -255 full left to 255 full right, 0
 	;the middle if not said, and as loud as volume, 0 none to 1 all of it,
-	;all if not said
+	;all if not said: the voice it plays on, for (audio-change-rpc), above
+	;0, or 0 or less if none
 	(when (defq service (audio-service))
 		(defq mbox (mail-mbox))
 		(mail-send service (setf-> (str-alloc +audio_play_size)
@@ -96,20 +107,25 @@
 				(+audio_rpc_type +audio_type_play)
 				(+audio_play_handle handle)
 				(+audio_play_pan (ifn pan 0))
-				(+audio_play_volume (if volume (max 0 (min +audio_loudest (n2i (* volume (const (n2d +audio_loudest))))))
-					+audio_loudest))))
-		(mail-read-timeout mbox)))
+				(+audio_play_volume (audio-volume volume))))
+		(if (defq reply (mail-read-timeout mbox)) (getf reply +audio_ret_retval))))
 
-(defun audio-change-rpc (handle state)
-	; (audio-change-rpc handle state)
+(defun audio-change-rpc (voice state &optional pan volume)
+	; (audio-change-rpc voice state [pan volume]) -> :nil | 0 | -2
+	;a voice that is playing, as (audio-play-rpc) gave it: state 1 pauses
+	;it, 0 plays it on, -1 stops it; and given a volume, 0 none to 1 all of
+	;it, its pan and volume made those as it plays, so a sound fades and
+	;moves from side to side. -2 if it has ended
 	(when (defq service (audio-service))
 		(defq mbox (mail-mbox))
 		(mail-send service (setf-> (str-alloc +audio_change_size)
 				(+audio_rpc_reply_id mbox)
 				(+audio_rpc_type +audio_type_change)
-				(+audio_change_handle handle)
-				(+audio_change_state state)))
-		(mail-read-timeout mbox)))
+				(+audio_change_voice voice)
+				(+audio_change_state state)
+				(+audio_change_pan (ifn pan 0))
+				(+audio_change_volume (if volume (audio-volume volume) -1))))
+		(if (defq reply (mail-read-timeout mbox)) (getf reply +audio_ret_retval))))
 
 (defun audio-remove-rpc (handle)
 	; (audio-remove-rpc handle)

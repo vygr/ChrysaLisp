@@ -199,21 +199,21 @@
 
 	(structure slot 0
 		(ptr this)
-		(long c_handle c_state c_ret))
+		(long c_voice c_state c_pan c_volume c_ret))
 
 	(entry :host_audio :lisp_change '(:r0 :r1))
 
-	;check 2 args with given types
-	(gotoif-lisp-args-sig 'error :r1 2)
+	;check 4 args with given types
+	(gotoif-lisp-args-sig 'error :r1 4)
 
 	;allocate stack for locals
 	(vp-alloc slot_size)
 	;save lisp `this`
 	(assign '(:r0) '((:rsp slot_this)))
 	;cast input numeric args
-	(list-bind-args :r1 '(:r1 :r2) '(:num :num))
+	(list-bind-args :r1 '(:r1 :r2 :r3 :r4) '(:num :num :num :num))
 	;save them so kernel callback can see them
-	(save-fields :rsp '(slot_c_handle slot_c_state) '(:r1 :r2))
+	(save-fields :rsp '(slot_c_voice slot_c_state slot_c_pan slot_c_volume) '(:r1 :r2 :r3 :r4))
 	;callback in kernel thread/stack
 	(call :sys_task :callback '(:rsp ($ callback)))
 	;convert C return value to number
@@ -232,15 +232,15 @@
 	;kernel callback
 	(entry :sys_task :task_callback '(:r0))
 	(vp-push :r0)
-	(host-audio-call :host_audio :change '((:r0 slot_c_handle) (:r0 slot_c_state)) '(:r0))
+	(host-audio-call :host_audio :change '((:r0 slot_c_voice) (:r0 slot_c_state) (:r0 slot_c_pan) (:r0 slot_c_volume)) '(:r0))
 	(vp-pop :r1)
 	(assign '(:r0) '((:r1 slot_c_ret)))
 	(exit :sys_task :task_callback '())
 	(vp-ret)
 
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(audio-change handle state)" +error_msg_wrong_types))
-	(signature '(:NUM :NUM))
+	(jump :lisp :repl_error '(:r1 "(audio-change voice state pan volume)" +error_msg_wrong_types))
+	(signature '(:NUM :NUM :NUM :NUM))
 
 (def-func-end)
 

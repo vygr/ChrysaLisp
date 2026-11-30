@@ -1235,7 +1235,12 @@ times libxmp's, 13696 at C-0
 ### audio-change-rpc
 
 ```code
-(audio-change-rpc handle state)
+(audio-change-rpc voice state [pan volume]) -> :nil | 0 | -2
+
+a voice that is playing, as (audio-play-rpc) gave it: state 1 pauses
+it, 0 plays it on, -1 stops it; and given a volume, 0 none to 1 all of
+it, its pan and volume made those as it plays, so a sound fades and
+moves from side to side. -2 if it has ended
 ```
 
 ### audio-hush-rpc
@@ -1256,11 +1261,12 @@ out to go on being. :nil if there is no microphone
 ### audio-play-rpc
 
 ```code
-(audio-play-rpc handle [pan volume])
+(audio-play-rpc handle [pan volume]) -> :nil | voice
 
 a sound played, from a side, pan -255 full left to 255 full right, 0
 the middle if not said, and as loud as volume, 0 none to 1 all of it,
-all if not said
+all if not said: the voice it plays on, for (audio-change-rpc), above
+0, or 0 or less if none
 ```
 
 ### audio-remove-rpc
@@ -1313,6 +1319,14 @@ a stream to play as it comes, :nil if there is no room or no sound. Of
 
 the next of a stream, 16 bit samples, a frame each of its channels,
 no answer
+```
+
+### audio-volume
+
+```code
+(audio-volume volume) -> num
+
+a volume of 0 none to 1 all of it, as a message has it, all if not said
 ```
 
 ### avi-avc
@@ -3745,10 +3759,43 @@ a (date) as MS-DOS keeps it, as zips and exFAT do: two seconds at a
 time, months from 1, years from 1980, none before
 ```
 
+### day-blend
+
+```code
+(day-blend a b ka kb) -> doubles
+
+a times ka and b times kb, two ways or colours added
+```
+
+### day-colour
+
+```code
+(day-colour rgb) -> doubles
+```
+
+### day-mix
+
+```code
+(day-mix day night dusk d k) -> doubles
+
+a colour of the day, from day to night by d, and to dusk's by k
+```
+
 ### day-of-the-week
 
 ```code
 (day-of-the-week dotw) -> str
+```
+
+### day-state
+
+```code
+(day-state at) -> (sun_at moon_way sun haze above daylight shine night)
+
+the day at so many seconds into it, round and round: the way to the
+sun, the way to the moon, the way the light comes from, the sun's or
+the moon's, the colours of the haze, the sky above, the light on the
+land and how it shines, and how much it is night, 0 to 1
 ```
 
 ### days-from-civil
@@ -4091,6 +4138,16 @@ that is not there
 
 ```code
 (double?? form) -> :t | :nil
+```
+
+### doubles-str
+
+```code
+(doubles-str doubles) -> str
+
+the bytes of a doubles, to send in a message, every bit kept, for
+places in the world that stay doubles, not a mesh's singles,
+(shader-verts-str); (push (doubles) str) is the doubles again
 ```
 
 ### doubles?
@@ -20558,6 +20615,24 @@ the point of a line nearest a point, and how far along it that is, 0 to 1
 (vertex-interp isolevel p1 p2 valp1 valp2) -> p
 ```
 
+### view-ball?
+
+```code
+(view-ball? sides eye centre radius) -> :t | :nil
+
+is any of a ball seen, no further outside any side than its radius
+```
+
+### view-box?
+
+```code
+(view-box? sides eye lo hi) -> :t | :nil
+
+is any of a box seen, its least and most corners, lo and hi: for each
+side its corner furthest into the view, inside that side, else none of
+it is
+```
+
 ### view-fit
 
 ```code
@@ -20594,6 +20669,16 @@ kept, :variants, with the value it gave, so a new theme or user can be
 found again by it. A value given by hand since, not the one it gave,
 is the view's own, the variant is let go. Those above first, a
 composite says what a role is for those in it
+```
+
+### view-sides
+
+```code
+(view-sides forward right up spread_x spread_y) -> (side side side side)
+
+the four sides of a frame that is spread_x wide either way and spread_y
+high at a distance of 1 along forward, each side the way into the view
+across it, of length 1: left, right, bottom, top
 ```
 
 ### view-variant

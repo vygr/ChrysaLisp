@@ -20,6 +20,21 @@ static SoundEffect soundEffects[MAX_SFX];
 static int sfxCount = 0;
 static uint32_t nextHandle = 0x1000;
 
+// a voice is a channel and how many times it has been played on, so a
+// voice that has ended and whose channel plays another is not that one
+#define MAX_CHANNELS 256
+static uint32_t channelPlays[MAX_CHANNELS];
+
+static void setGains(int channel, int pan, int volume) {
+    if (pan < -255) pan = -255;
+    if (pan > 255) pan = 255;
+    // 255, 255 also clears any pan left on a reused channel
+    Mix_SetPanning(channel, pan > 0 ? 255 - pan : 255, pan < 0 ? 255 + pan : 255);
+    if (volume < 0) volume = 0;
+    if (volume > 255) volume = 255;
+    Mix_Volume(channel, volume * MIX_MAX_VOLUME / 255);
+}
+
 void logSDLError(const char* msg) {
     fprintf(stderr, "%s error: %s\n", msg, Mix_GetError());
 }
@@ -51,6 +66,7 @@ int host_audio_init()
 
     sfxCount = 0;
     nextHandle = 0x1000;
+    memset(channelPlays, 0, sizeof(channelPlays));
     return 0;
 }
 
@@ -93,20 +109,17 @@ uint32_t host_audio_add_sfx(const char* filePath) {
 
 int host_audio_play_sfx(uint32_t handle, int pan, int volume) {
     // pan is -255 (full left) to 255 (full right), 0 is centre, volume 0
-    // (none) to 255 (all of it)
+    // (none) to 255 (all of it); returns the voice it plays on, its plays
+    // and its channel, or 0 if none was free
     for (int i = 0; i < sfxCount; ++i) {
         if (soundEffects[i].handle == handle) {
             int channel = Mix_PlayChannel(-1, soundEffects[i].chunk, 0); // Play on any available channel
-            if (channel >= 0) {
-                if (pan < -255) pan = -255;
-                if (pan > 255) pan = 255;
-                // 255, 255 also clears any pan left on a reused channel
-                Mix_SetPanning(channel, pan > 0 ? 255 - pan : 255, pan < 0 ? 255 + pan : 255);
-                if (volume < 0) volume = 0;
-                if (volume > 255) volume = 255;
-                Mix_Volume(channel, volume * MIX_MAX_VOLUME / 255);
-            }
-            return 0;
+            if (channel < 0 || channel >= MAX_CHANNELS) return 0;
+            setGains(channel, pan, volume);
+            uint32_t plays = (channelPlays[channel] + 1) & 0x7fffff;
+            if (!plays) plays = 1;
+            channelPlays[channel] = plays;
+            return (int)((plays << 8) | channel);
         }
     }
     
@@ -114,40 +127,28 @@ int host_audio_play_sfx(uint32_t handle, int pan, int volume) {
     return -1;
 }
 
-int host_audio_change_sfx(uint32_t handle, int state) {
-    bool found = false;
-    for (int i = 0; i < sfxCount; ++i) {
-        if (soundEffects[i].handle == handle) {
-            found = true;
-            break;
-        }
-    }
-
-    if (!found) {
-        logSDLError("Invalid handle");
-        return -1;
-    }
-
-    int channel = Mix_Playing(-1);
-    if (channel == -1) {
-        logSDLError("No channel is currently playing");
-        return -2;
-    }
+int host_audio_change_sfx(uint32_t voice, int state, int pan, int volume) {
+    // a voice that is playing, as play gave it, 1 pause, 0 play on, -1
+    // stop, and with a volume of 0 or more, its pan and volume made those;
+    // -2 if it is not playing, it has ended
+    int channel = voice & 0xff;
+    if (!voice || channelPlays[channel] != (voice >> 8) || !Mix_Playing(channel)) return -2;
 
     switch (state) {
     case 1: // Pause
         Mix_Pause(channel);
         break;
-    case 0: // Resume
+    case 0: // Play on
         Mix_Resume(channel);
         break;
     case -1: // Stop
         Mix_HaltChannel(channel);
-        break;
+        return 0;
     default:
         logSDLError("Invalid state");
+        return 0;
     }
-
+    if (volume >= 0) setGains(channel, pan, volume);
     return 0;
 }
 

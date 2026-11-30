@@ -10,6 +10,12 @@
 (import "lib/gpu/day.inc")
 (import "./chunk.inc")
 (import "apps/media/jukebox/music.inc")
+(import "service/audio/app.inc")
+(import "lib/audio/wav.inc")
+
+;The race car's sounds, sounds/engines/race_*.wav, are of "Race Car" by
+;u_xg7ssi08yr, and the crowd's, sounds/crowds/, of "Crowd Cheering" by
+;VoiceBosch, both on Pixabay under the Pixabay Content License.
 
 ;Race circuits in a land made as it is seen. A circuit is made of a name,
 ;circuit.inc, any name the user types or one of those the app names, and
@@ -65,14 +71,76 @@
 	+behind (n2d 100000) +cache_most 160000000
 	;how far ahead of any land the pieces of the road are
 	+road_first (n2d 1000000)
-	;the ride: how fast, how high the eye is over the road, and how far
-	;ahead it looks
-	+ride_speed (n2d 38) +eye_over (n2d 1.6) +look_ahead (n2d 30) +look_over (n2d 0.6)
+	;the ride: how high the eye is over the road, how far ahead it looks
+	;and how much higher, along the way of its line where it is, taken
+	;over so far either side, and how fast the view eases to it
+	+eye_over (n2d 1.6) +look_ahead (n2d 30) +look_over (n2d 0.6) +look_span (n2d 10) +look_ease (n2d 10)
 	;how far before the start line the ride starts
 	+start_before (n2d 60)
 	;how far below the eye the headlights are, how much of night it is when
 	;they come on, and how quickly they come on full
 	+lamp_under (n2d 0.9) +lamps_from (n2d 0.15) +lamps_rise (n2d 3)
+	;the car: its top speed; how fast it takes a bend, its grip across, 1
+	;over the radius times the square of its speed; how hard it brakes, and
+	;pulls away, less as the square of its speed nears its top's, m/s each
+	;second; and how
+	;long its clutch is out as it changes up
+	+car_top (n2d 95) +car_grip (n2d 26) +car_brake (n2d 12) +car_pull (n2d 9) +clutch_time (n2d 0.1)
+	;its line, the one the road holds that bends the most evenly, so the
+	;whole of it is as smooth as can be, line.shader: how near the road's
+	;edge it goes at most; how much of the way to an even bend each place is
+	;moved a pass; and its passes, how far apart the places each is evened
+	;of are, in samples, and how many times, the long bends settled first
+	;and then the short. From a start in the middle of the road, it is
+	;taken up over +line_merge
+	+line_edge (n2d 1.8) +line_merge (n2d 300) +line_pull (n2d 0.9)
+	+line_passes ''((64 30) (32 30) (16 30) (8 30) (4 30) (2 30) (1 30))
+	;how far either way the line is smoothed after, so no flicker of its
+	;bending from sample to sample sways the view
+	+line_ease 6
+	;how far either way the line's own sharpness is smoothed, its speed
+	;planned of it
+	+line_sharp 6
+	;slow in, fast out: how many samples before a bend's tightest it is
+	;down to the speed of it, all the braking on the straight before it
+	;turns in, and on from there it pulls through the bend and out
+	+bend_early 40
+	;the engine's pitch, of its loop's own, under which it changes down,
+	;and at its idle; how fast the pitch follows the revs, and with the
+	;clutch out, quicker, a swift change
+	+pitch_down (n2d 0.9) +pitch_idle (n2d 0.62) +pitch_follow (n2d 14) +pitch_shift (n2d 40)
+	;braking for a bend it changes down to the gear of the slowest of the
+	;bend ahead, how far ahead it looks, in samples: the highest gear with
+	;the revs there no more than this much of where it changes up, room to
+	;pull out; a change down at a time, this long apart, once it has slowed
+	;to this much of the top of the gear below, so it never screams, its
+	;clutch out as briefly, and the engine on the overrun this much as loud
+	+bend_ahead 100 +bend_room (n2d 0.85) +down_gap (n2d 0.25) +down_room (n2d 0.95)
+	+down_clutch (n2d 0.06) +engine_overrun (n2d 0.75)
+	;how sharp the line bends, 1 over its radius, that no gear is changed
+	;in, the car held in its gear round the bend
+	+shift_k (n2d 0.005)
+	;km/h in a m/s, for the line of status; the least sharpness a bend is
+	;taken as, so a straight has none to divide by
+	+kmh (n2d 3.6) +k_least (n2d 0.00001)
+	;the sounds, sounds/engines/race_*.wav and sounds/crowds/: their rate,
+	;how far ahead of what is heard their stream is written, how loud the
+	;engine's loop is made as it loads; the engine going, how much quieter
+	;with the clutch out, how much louder in a tunnel, its echo off the
+	;walls there, how much and how many samples late; how fast its loudness
+	;follows; its wobble, how much and how fast, and how fast its two heads
+	;in the loop fade from one to the other; the crowds, at the start line,
+	;on each bridge over the road and at each tunnel's mouth, a cheer as the
+	;car comes near: how loud, how far from it it is half as loud, how far
+	;ahead of the car it starts, how high a bridge's crowd stands over the
+	;road under it, how much as loud it is heard from in a tunnel, how often each cheer's loudness and side are made those
+	;of where the car is, and the pan of a side all of it
+	+sfx_rate 22050 +sfx_ahead 1100 +sfx_peak (n2d 14000)
+	+engine_loud (n2d 0.45) +engine_clutch (n2d 0.55) +engine_tunnel (n2d 1.6)
+	+echo_loud (n2d 0.45) +echo_late (n2d 1300) +sfx_follow (n2d 6)
+	+wobble (n2d 0.012) +wobble_rate (n2d 4.4) +heads_rate (n2d 1.4)
+	+cheer_loud (n2d 0.8) +cheer_half (n2d 120) +cheer_ahead (n2d 100) +cheer_over (n2d 8) +cheer_tunnel (n2d 0.3)
+	+cheer_every 100000 +pan_most (n2d 255)
 	;a second, of (pii-time)
 	+second (n2d 1000000) +channel_most (n2d 255)
 	;the map: how big, how far in from the corner, the margin round the
@@ -115,6 +183,27 @@
 	music :nil music_on :t
 	;is the ride held still
 	riding :t
+	;the car's gears, eight, as an F1 car's: the top speed in each, a long
+	;first and the rest close, and the engine's pitch there, where it
+	;changes up, low in the low gears and higher in each, the top end held
+	;longer the faster it goes
+	*gear_tops* (map (const n2d) '(27.8 36.1 44.4 52.8 61.1 69.4 79.2 95))
+	*gear_pitches* (map (const n2d) '(1.55 1.6 1.63 1.66 1.68 1.7 1.72 1.75))
+	;the car: its speed plan round the circuit, its line across the road,
+	;how sharp the line bends and how much road a metre of it goes round,
+	;at each sample, how far it has gone since the grid, the way the view looks, its speed,
+	;its gear, how long its clutch is still out, its engine's pitch now,
+	;whether it is braking, and how long since it last changed down
+	plan :nil line :nil line_ks :nil line_rates :nil ridden +double_0 heading :nil speed +double_0 gear 0 clutch +double_0 pitch +pitch_idle braking :nil shifted +double_0
+	;the sounds: the stream the engine is written to, its loop and the
+	;kernel that plays it at a pitch, where its heads are up to and how
+	;loud it is now, the phases of its wobble and of its heads' fade; the
+	;cheers, played by the audio service; the crowds, each a place round
+	;the circuit and where its crowd is; the cheers going, each its voice
+	;and its crowd's place, and when they were last changed
+	sound_stream :nil engine_pcm :nil resampler :nil engine_at +double_0 engine_gain +double_0
+	wobble_at +double_0 heads_at +double_0
+	cheers (list) crowds (list) cheering (list) cheer_changed 0
 	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "drive.tre"))
 
 (defun map-canvas (px)
@@ -350,12 +439,153 @@
 		((setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 			(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t)))))
 
+(defun speed-plan (c ks)
+	; (speed-plan c ks) -> doubles
+	;how fast the car goes at each sample of a circuit: as fast as its
+	;grip takes each bend, no faster than its top, and slow in, fast out:
+	;the speed of each place +bend_early on, so it is down to a bend's
+	;slowest as it turns in and picks up speed through it and out; slowed
+	;in time for each by how hard it brakes, back round the circuit; and
+	;no faster than it pulls away, on round it. Twice round each way, so
+	;the end of the loop is right
+	(defq n (length ks) step (. c :find :step) out (fill (doubles) n +double_0))
+	(times n
+		(elem-set out (!) (min +car_top (sqrt (/ +car_grip (max (abs (elem-get ks (% (+ (!) +bend_early) n))) +k_least))))))
+	(times 2 (defq i n)
+		(while (>= (setq i (dec i)) 0)
+			(elem-set out i (min (elem-get out i) (sqrt (+ (* (defq v (elem-get out (% (inc i) n))) v) (* +double_2 +car_brake step)))))))
+	(task-slice)
+	(times 2 (defq i -1)
+		(while (< (setq i (inc i)) n)
+			(defq v (elem-get out (% (+ i n -1) n)))
+			(elem-set out i (min (elem-get out i)
+				(sqrt (+ (* v v) (* +double_2 step +car_pull (max +double_1/20 (- +double_1 (* (defq f (/ v +car_top)) f))))))))))
+	out)
+
+(defun line-plan (c)
+	; (line-plan c) -> doubles
+	;how far across the road the car is at each sample, plus to the left:
+	;the line that bends the most evenly within the road less +line_edge,
+	;as K1999 finds it, line.shader, so out wide into a bend, in at its
+	;tightest and out wide again, a hairpin as wide as it goes, and in the
+	;middle where nothing bends. Each pass of a span a run of its kernel,
+	;and the line smoothed after
+	(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
+	(defq n (length xs) reach (- (* (. c :find :width) +double_1/2) +line_edge)
+		prog (shader-load (cat *app_root* "line.shader")) native (shader-vp-kernel prog)
+		bufs (list (nums-convert xs (floats)) (nums-convert zs (floats))
+			(nums-convert (nums-scale tzs +double_-1) (floats)) (nums-convert txs (floats))
+			(defq across (fill (floats) n +float_0))))
+	(each (lambda ((apart passes))
+			(defq frame (shader-vp-frame prog native
+				(list (list 'apart apart) (list 'places n) (list 'reach (n2f reach)) (list 'pull (n2f +line_pull)))))
+			(times passes
+				(shader-vp-run prog native frame 0 1 bufs)
+				(task-slice)))
+		+line_passes)
+	;smoothed, the flicker of its bending from sample to sample taken out
+	(defq raw (nums-convert across (doubles)) out (doubles) span (n2d (inc (* 2 +line_ease))))
+	(times n (defq i (!) sum +double_0)
+		(each! (lambda () (setq sum (+ sum (elem-get raw (% (+ (!) n n) n))))) '() (- i +line_ease) (inc (+ i +line_ease)))
+		(push out (/ sum span)))
+	out)
+
+(defun line-sharpness (c line)
+	; (line-sharpness c line) -> doubles
+	;how sharp the line bends at each sample, 1 over its radius, plus to
+	;the left: the widest curve the road allows a bend, its radius the
+	;bigger, so the car takes it the faster for the same grip
+	(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
+	(defq n (length xs) out (doubles) at (lambda (i)
+			(defq i (% (+ i n) n) d (elem-get line i))
+			(doubles (- (elem-get xs i) (* (elem-get tzs i) d)) +double_0 (+ (elem-get zs i) (* (elem-get txs i) d)))))
+	(times n (defq i (!) a (nums-sub (at i) (at (dec i))) b (nums-sub (at (inc i)) (at i))
+			la (sqrt (nums-dot a a)) lb (sqrt (nums-dot b b)))
+		(push out (/ (- (* (first a) (third b)) (* (third a) (first b))) (max +k_least (* la lb (* +double_1/2 (+ la lb))))))
+		(if (= (logand i 255) 0) (task-slice)))
+	;smoothed a little, the line's places a step apart
+	(defq ks (doubles) span (n2d (inc (* 2 +line_sharp))))
+	(times n (defq i (!) sum +double_0)
+		(each! (lambda () (setq sum (+ sum (elem-get out (% (+ (!) n n) n))))) '() (- i +line_sharp) (inc (+ i +line_sharp)))
+		(push ks (/ sum span)))
+	ks)
+
+(defun line-rates (c line)
+	; (line-rates c line) -> doubles
+	;how far round the road a metre along the line goes at each sample: the
+	;road's step over the line's there, less on the outside of a bend and
+	;more on the inside, so the car goes round at its speed along its line
+	(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
+	(defq n (length xs) step (. c :find :step) out (doubles)
+		at (lambda (i) (defq i (% i n) d (elem-get line i))
+			(doubles (- (elem-get xs i) (* (elem-get tzs i) d)) +double_0 (+ (elem-get zs i) (* (elem-get txs i) d)))))
+	(times n (defq v (nums-sub (at (inc (!))) (at (!))))
+		(push out (/ step (max +k_least (sqrt (nums-dot v v))))))
+	out)
+
+(defun line-at (s)
+	; (line-at s) -> doubles
+	;where the car is so far round, metres, across the road by its line,
+	;on the road's bank there
+	(bind '(xs zs hs txs tzs banks) (map (# (. circuit :find %0)) '(:xs :zs :hs :txs :tzs :banks)))
+	(defq n (. circuit :find :n) at (/ s (. circuit :find :step)) i (n2i (floor at)) f (- at (n2d i))
+		i (% (+ (% i n) n) n) j (% (inc i) n) g (- +double_1 f)
+		mix (lambda (vs) (+ (* g (elem-get vs i)) (* f (elem-get vs j))))
+		d (* (mix line) (min +double_1 (/ ridden +line_merge))) tx (mix txs) tz (mix tzs) hw (* (. circuit :find :width) +double_1/2))
+	(doubles (- (mix xs) (* tz d)) (+ (mix hs) (* (mix banks) (max (neg hw) (min hw d)))) (+ (mix zs) (* tx d))))
+
 (defun ride-start (c)
 	; (ride-start c) -> double
 	;where round a circuit the ride starts, +start_before short of its
 	;start line, so the line is seen coming
 	(defq round (. c :find :length) at (- (* (n2d (. c :find :start)) (. c :find :step)) +start_before))
 	(if (< at +double_0) (+ at round) at))
+
+(defun crowds-of (c)
+	; (crowds-of c) -> ((sample place start) ...)
+	;where the crowds are round a circuit: at the start line, by its side;
+	;on each bridge over the road, over the road under it; at each tunnel's
+	;mouth, by its side. The start line's cheers the longest
+	(bind '(xs zs hs) (map (# (. c :find %0)) '(:xs :zs :hs)))
+	(defq at (lambda (i over start) (list i (doubles (elem-get xs i) (+ (elem-get hs i) over) (elem-get zs i)) start)))
+	(cat (list (at (. c :find :start) +double_0 :t))
+		(map (lambda ((i j)) (if (< (elem-get hs i) (elem-get hs j)) (at i +cheer_over :nil) (at j +cheer_over :nil))) (. c :find :crosses))
+		(map (lambda ((p &ignore)) (at p +double_0 :nil)) (second (chunk-tunnels c)))))
+
+(defun crowds-cheer (was)
+	; (crowds-cheer was)
+	;a cheer for each crowd the car has just come near, +cheer_ahead of it,
+	;from so far round, was, to where it is now: the start line's the last
+	;and longest of the cheers, any other's one of the rest
+	(defq step (. circuit :find :step) round (. circuit :find :length))
+	(each (lambda ((i place start))
+			(defq mark (- (* (n2d i) step) +cheer_ahead) many (length cheers))
+			(and (> many 0) (/= (n2i (floor (/ (- was mark) round))) (n2i (floor (/ (- ride mark) round))))
+				(> (ifn (defq voice (audio-play-rpc (elem-get cheers (if start (dec many) (random (max 1 (dec many))))) 0 +double_0)) 0) 0)
+				(push cheering (list voice place start))
+				;its loudness and side made at once, not a while silent
+				(setq cheer_changed 0)))
+		crowds))
+
+(defun crowds-move ()
+	; (crowds-move)
+	;each cheer going, now and then, as loud as the car is near its crowd,
+	;the fainter the further, muffled in a tunnel, and from the side its
+	;crowd is on of the way the eye looks; let go of once it has ended
+	(and (nempty? cheering) (> (- (defq now (pii-time)) cheer_changed) +cheer_every)
+		(defq n (. circuit :find :n) i (% (+ (% (n2i (floor (/ ride (. circuit :find :step)))) n) n) n)
+			muffle (if (> (elem-get (first (chunk-tunnels circuit)) i) +double_0) +cheer_tunnel +double_1))
+		(setq cheer_changed now cheering (filter (lambda ((voice place &ignore))
+				(defq to (nums-sub place eye) far (/ (sqrt (nums-dot to to)) +cheer_half)
+					side (/ (nums-dot to right) (max +double_1 (sqrt (nums-dot to to)))))
+				(/= (audio-change-rpc voice 0 (n2i (* side +pan_most)) (/ (* +cheer_loud muffle) (+ +double_1 (* far far)))) -2))
+			cheering))))
+
+(defun grid ()
+	; (grid)
+	;the car on the grid: still, in first, the engine at its idle, in the
+	;middle of the road, the view along it at once
+	(setq speed +double_0 gear 0 clutch +double_0 braking :nil pitch +pitch_idle ridden +double_0 heading :nil))
 
 (defun circuit-set (name)
 	; (circuit-set name)
@@ -365,9 +595,12 @@
 	;the circuit it is on again only back to its start, all of it kept
 	(cond
 		((= (circuit-seed name) seed)
-			(setq ride (ride-start circuit)))
+			(setq ride (ride-start circuit))
+			(grid))
 		((defq c (circuit-make (circuit-seed name)))
-		(setq circuit c seed (circuit-seed name) ride (ride-start c))
+		(setq circuit c seed (circuit-seed name) ride (ride-start c) crowds (crowds-of c) line (line-plan c)
+			line_ks (line-sharpness c line) line_rates (line-rates c line) plan (speed-plan c line_ks))
+		(grid)
 		(chunks-forget)
 		(map-draw)
 		(farm-new)
@@ -540,13 +773,137 @@
 	(bind '(s m l h a d sh n) (day-state at))
 	(setq sun_at s moon_way m sun l haze h above a daylight d shine sh night n))
 
+(defun sound-load (file)
+	; (sound-load file) -> :nil | doubles
+	;a sound of sounds/, 16 bit mono at +sfx_rate, its samples as numbers
+	;as loud as +sfx_peak at the most; :nil if it is not there or not that
+	(when (defq in (file-stream file))
+		(bind '(rate channels bits bytes) (WAV-info in))
+		(when (and (= rate +sfx_rate) (= channels 1) (= bits 16) (defq data (read-blk in bytes)))
+			(defq pcm (nums-convert (push (shorts) data) (doubles) :t)
+				most (reduce (lambda (m v) (max m (abs v))) pcm +double_1))
+			(nums-scale pcm (/ +sfx_peak most)))))
+
+(defun sounds-open ()
+	; (sounds-open)
+	;the engine's loop loaded and its kernel made, and the moments given to
+	;the audio service
+	(defq prog (shader-load (cat *app_root* "resample.shader")))
+	(setq engine_pcm (if (defq pcm (sound-load "sounds/engines/race_mid.wav")) (nums-convert pcm (floats)))
+		resampler (list prog (shader-vp-kernel prog))
+		cheers (filter (const num?) (map (# (audio-add-rpc (cat "sounds/crowds/cheer_" (str %0) ".wav"))) '(1 2 3)))))
+
+(defun sounds-close ()
+	; (sounds-close)
+	(if sound_stream (audio-stream-close-rpc sound_stream))
+	(each (const audio-remove-rpc) cheers))
+
+(defun engine-part (at step gain count)
+	; (engine-part at step gain count) -> floats
+	;count samples of the engine's loop played from at, step on each, as
+	;loud as gain, by its kernel
+	(bind '(prog native) resampler)
+	(defq out (fill (floats) count +float_0))
+	(shader-vp-run prog native (shader-vp-frame prog native
+			(list (list 'at (n2f at)) (list 'step (n2f step)) (list 'gain (n2f gain)) (list 'long (length engine_pcm))))
+		0 count (list engine_pcm out))
+	out)
+
+(defun sound-feed (dt)
+	; (sound-feed dt)
+	;the engine, written to its stream ahead of what is heard, at the
+	;pitch of its revs, quieter with the clutch out, at its idle as the ride
+	;is held, louder in a tunnel with its echo off the walls. Read by two
+	;heads half the loop apart, fading from one to the other, and its revs
+	;wobbling a little, so the loop is never heard come round
+	(when (and engine_pcm circuit)
+		(defq n (. circuit :find :n) i (% (+ (% (n2i (floor (/ ride (. circuit :find :step)))) n) n) n)
+			inside (> (elem-get (first (chunk-tunnels circuit)) i) +double_0)
+			loud (* (cond ((not riding) +double_0) ((> clutch +double_0) (* +engine_loud +engine_clutch))
+					(braking (* +engine_loud +engine_overrun)) (:t +engine_loud))
+				(if inside +engine_tunnel +double_1)))
+		(setq engine_gain (+ engine_gain (* (min +double_1 (* dt +sfx_follow)) (- loud engine_gain)))
+			wobble_at (+ wobble_at (* dt +wobble_rate)) heads_at (+ heads_at (* dt +heads_rate)))
+		(crowds-move)
+		(unless sound_stream (setq sound_stream (audio-stream-open-rpc +sfx_rate 1)))
+		(when sound_stream
+			(cond
+				((not (defq left (audio-stream-left-rpc sound_stream))) (setq sound_stream :nil))
+				((< left +sfx_ahead)
+					(defq count (- (* 2 +sfx_ahead) left) long (n2d (length engine_pcm))
+						step (* pitch (+ +double_1 (* +wobble (sin wobble_at))))
+						fade (* +double_1/2 (+ +double_1 (sin heads_at)))
+						mix (nums-add (engine-part engine_at step (* engine_gain (sqrt fade)) count)
+							(engine-part (+ engine_at (* long +double_1/2)) step (* engine_gain (sqrt (- +double_1 fade))) count)))
+					;in a tunnel the engine heard again off its walls, a little late
+					(if inside (setq mix (nums-add mix (engine-part (- engine_at (* +echo_late step)) step (* engine_gain +echo_loud) count))))
+					(setq engine_at (+ engine_at (* (n2d count) step)) engine_at (- engine_at (* long (floor (/ engine_at long)))))
+					(defq pcm (nums-convert mix (shorts)) bytes (* (length pcm) 2))
+					(audio-stream-write-rpc sound_stream (obj-set (str-alloc bytes) +str_data bytes pcm)))))))
+
+(defun gear-pitch (v g)
+	; (gear-pitch v g) -> double
+	;the engine's pitch at a speed in a gear
+	(max +pitch_idle (/ (* (elem-get *gear_pitches* g) v) (elem-get *gear_tops* g))))
+
+(defun bend-gear (i)
+	; (bend-gear i) -> num
+	;the gear for the slowest of the road ahead of sample i: the highest
+	;with the revs there no more than +bend_room of where it changes up
+	(defq n (length plan) slowest (elem-get plan i) g 0)
+	(each! (lambda () (setq slowest (min slowest (elem-get plan (% (!) n))))) '() i (+ i +bend_ahead))
+	(while (and (< g (dec (length *gear_tops*))) (> slowest (* +bend_room (elem-get *gear_tops* g)))) (setq g (inc g)))
+	g)
+
+(defun car-on (dt)
+	; (car-on dt)
+	;the car's speed after so long: up to its plan as fast as it pulls,
+	;held with its clutch out, down to it as hard as it brakes. Its gear:
+	;braking for a bend, down to the gear of the bend, a change at a time
+	;as it slows to where the gear below takes it, each blipped; none in a bend, held in its gear
+	;round it; up as it gains speed out of it, the clutch out a moment; and
+	;down if the revs fall too low. Its pitch following the revs. Held, it
+	;stops
+	(cond
+		(riding
+			(defq i (% (+ (% (n2i (floor (/ ride (. circuit :find :step)))) (length plan)) (length plan)) (length plan))
+				target (elem-get plan i) bending (> (abs (elem-get line_ks i)) +shift_k))
+			(setq braking (< target speed) shifted (+ shifted dt))
+			(cond
+				((> clutch +double_0) (setq clutch (- clutch dt)))
+				((> target speed) (setq speed (min target (+ speed (* dt +car_pull (max +double_1/20 (- +double_1 (* (defq f (/ speed +car_top)) f))))))))
+				(:t (setq speed (max target (- speed (* dt +car_brake))))))
+			(cond
+				((or bending (> clutch +double_0)))
+				((and braking (> gear (bend-gear i)) (> shifted +down_gap)
+						(<= speed (* +down_room (elem-get *gear_tops* (dec gear)))))
+					(setq gear (dec gear) clutch +down_clutch shifted +double_0))
+				((and (not braking) (< gear (dec (length *gear_tops*))) (>= speed (elem-get *gear_tops* gear)))
+					(setq gear (inc gear) clutch +clutch_time shifted +double_0))
+				((and (> gear 0) (< (gear-pitch speed gear) +pitch_down))
+					(setq gear (dec gear) clutch +down_clutch shifted +double_0))))
+		(:t (setq speed +double_0 gear 0 clutch +double_0 braking :nil)))
+	(setq pitch (+ pitch (* (min +double_1 (* dt (if (> clutch +double_0) +pitch_shift +pitch_follow))) (- (gear-pitch speed gear) pitch)))))
+
 (defun ride-on (dt)
 	; (ride-on dt)
 	;the eye on round the circuit, over the middle of the road, looking at
 	;the road ahead
-	(if riding (setq ride (+ ride (* +ride_speed dt))))
-	(bind '(at &ignore) (road-at ride))
-	(bind '(ahead &ignore) (road-at (+ ride +look_ahead)))
+	(when riding
+		;on, and a cheer for each crowd it has just come near
+		(defq was ride)
+		(defq n (length line_rates) gone (* speed dt))
+		(setq ride (+ ride (* gone (elem-get line_rates (% (+ (% (n2i (floor (/ ride (. circuit :find :step)))) n) n) n))))
+			ridden (+ ridden gone))
+		(crowds-cheer was))
+	;looking the way the car goes, along its line where it is, as a driver
+	;does, not at a place far round a bend, which would turn the view in
+	;before the car and look as if it slid
+	;and eased to it, as a driver's head is, so the steps of the line from
+	;one sample to the next never sway the view from frame to frame
+	(defq at (line-at ride) way (vector-norm (nums-sub (line-at (+ ride +look_span)) (line-at (- ride +look_span)))))
+	(setq heading (if heading (vector-norm (nums-add heading (nums-scale (nums-sub way heading) (min +double_1 (* dt +look_ease))))) way))
+	(defq ahead (nums-add at (nums-scale heading +look_ahead)))
 	(setq eye (nums-add at (doubles +double_0 +eye_over +double_0))
 		forward (vector-norm (nums-sub (nums-add ahead (doubles +double_0 +look_over +double_0)) eye))
 		right (vector-norm (doubles (neg (third forward)) +double_0 (first forward)))
@@ -558,7 +915,9 @@
 	;them in view, and the sky behind them
 	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now moved)) +second)))
 	(setq moved now)
+	(car-on dt)
 	(ride-on dt)
+	(sound-feed dt)
 	(defq seconds (/ (n2d (- now began)) +second))
 	(day-now seconds)
 	;the land's tree, its four roots
@@ -718,11 +1077,18 @@
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" +load_flag_noswap)) :swap +swap_write))
 	(config-load)
 	(setq day_start (n2d (. *config* :find :day)))
-	(if (. *config* :find :large) (set-size +large))
+	;the size it was, its canvas made that size and on show at once, black,
+	;before the window opens: a canvas the size before, under a view made
+	;bigger, would leave what is past it to be seen through till a frame
+	(when (. *config* :find :large)
+		(set-size +large)
+		(new-canvas)
+		(show-canvas))
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(music-show)
 	(ride-show)
+	(sounds-open)
 	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(map-place)
@@ -766,6 +1132,8 @@
 								(/ (n2d (- (pii-time) began)) (* +second +day_slow)))))
 					((= id +event_ride)
 						(setq riding (not riding))
+						;held, the engine halts at once; let go, it pulls away
+						(unless riding (setq engine_gain +double_0 pitch +pitch_idle))
 						(ride-show))
 					((= id +event_music)
 						(setq music_on (not (. music :title)))
@@ -783,11 +1151,13 @@
 					(defq rate (/ (* frames 1000000) (- now since)) out 0)
 					(. chunks :each (lambda (key (state &ignore)) (if (eql state :out) (++ out))))
 					(. *status* :set_text (cat (str rate) " fps, " (str (/ (defq metres (n2i (. circuit :find :length))) 1000))
-							"." (str (/ (% metres 1000) 100)) " km" (if (> out 0) (cat ", making " (str out)) "")))
+							"." (str (/ (% metres 1000) 100)) " km, " (str (n2i (* speed +kmh))) " km/h in "
+							(str (inc gear)) (if (> out 0) (cat ", making " (str out)) "")))
 					(music-show)
 					(setq frames 0 since now)
 					(. jobs :refresh 20000000)))))
 	(config-save)
+	(sounds-close)
 	(. music :stop)
 	(setq jobs (jobs-end jobs select +select_task +select_reply))
 	(. render :close)

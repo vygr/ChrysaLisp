@@ -186,7 +186,7 @@ uint32_t host_audio_add_sfx(const char *filePath)
 int host_audio_play_sfx(uint32_t handle, int pan, int volume)
 {
 	// pan is -255 (full left) to 255 (full right), 0 is centre, volume 0
-	// (none) to 255 (all of it)
+	// (none) to 255 (all of it); returns the voice it plays on
 	if (!pcm) return -1;
 	pthread_mutex_lock(&feed_lock);
 	int result = mixer_play(handle, pan, volume);
@@ -195,9 +195,10 @@ int host_audio_play_sfx(uint32_t handle, int pan, int volume)
 	return result;
 }
 
-int host_audio_change_sfx(uint32_t handle, int state)
+int host_audio_change_sfx(uint32_t voice, int state, int pan, int volume)
 {
-	// every voice that is playing this sound, 1 pause, 0 resume, -1 stop
+	// a voice that is playing, as play gave it, 1 pause, 0 play on, -1
+	// stop, and with a volume of 0 or more, its pan and volume made those
 	if (!pcm) return -1;
 	if (state < -1 || state > 1)
 	{
@@ -205,9 +206,8 @@ int host_audio_change_sfx(uint32_t handle, int state)
 		return 0;
 	}
 	pthread_mutex_lock(&feed_lock);
-	int result = mixer_change(handle, state);
+	int result = mixer_change((int)voice, state, pan, volume);
 	pthread_mutex_unlock(&feed_lock);
-	if (result == -1) fprintf(stderr, "Invalid handle\n");
 	return result;
 }
 

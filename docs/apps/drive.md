@@ -7,7 +7,8 @@ a farm of children as they come into view. It plays the user's Jukebox
 favourites behind it.
 
 This is its first stage: the circuits, the land, the woods, the day and the
-night. The eye rides round over the middle of the road. A car, its springs
+night. The eye rides round over the middle of the road, at the speed and
+in the gear a car would be, heard but not yet seen. A car, its springs
 and an autopilot that takes the bends come next.
 
 ## What is in it
@@ -34,6 +35,24 @@ and an autopilot that takes the bends come next.
 * The woods: conifers, broadleaves, poplars and bushes, thick where the
   woods are and few in the open, kept off the road. Past the nearer woods
   the land is the colour of the woods where they are thick.
+* The car's line: the one the road holds that bends the most evenly, as
+  K1999 finds it, out wide into a bend, in at its tightest and out wide
+  again, a hairpin as wide as the road goes, the middle where nothing
+  bends; from a start in the middle of the road, taken up over its first
+  300 m. The view looks the way the car goes along it.
+* The car's sound: it goes by a speed plan, as fast as its line takes each
+  bend and
+  all its braking before it turns in, through eight gears as an F1 car's, a
+  long first and the rest close, changing up with the clutch out a moment,
+  the revs rising to a higher top in each higher gear; it changes down for
+  a bend as it brakes, one gear at a time, to the gear of the bend, holds it
+  round the bend, and pulls through and out, changing up as the road
+  straightens. The engine is the recording of a race
+  car played at the pitch of its revs, what is too high to play at that
+  pitch filtered out, louder and echoing in a tunnel. Crowds at the start
+  line, the longest cheer, on each bridge over the road and at each tunnel's
+  mouth, each cheering as the car comes near, fading and moving from side
+  to side as it goes by, muffled while it is in a tunnel.
 * The day: the sun, dusk, a night of stars and a full moon opposite the sun,
   and dawn, eight times slower than Flight's, so a lap is in much the same
   light. By night two headlight beams light the road ahead.
@@ -60,6 +79,12 @@ day are kept in the user's `drive.tre`.
 * `circuit.inc`: a circuit of a seed, `(circuit-make seed)`, and the seed of
   a name, `(circuit-seed name)`: the plan, the height, the bank, the kerbs,
   chevron places, gravel traps and straights.
+* `resample.shader`: the engine's loop read at a step, a kernel run on
+  the CPU, so its pitch is the revs', each sample the mean of four across
+  the step.
+* `line.shader`: a pass of the car's line round the circuit, each place
+  moved across the road till the line bends there as the mean of the bends
+  either side, K1999 of Remi Coulom, a kernel run on the CPU.
 * `chunk.inc` and `child.lisp`: a chunk of land at a level of detail, carved
   to the road, and its trees, or a piece of the road with its bridges, and
   the child of a `Jobs` farm that makes one.

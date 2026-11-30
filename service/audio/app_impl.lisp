@@ -70,9 +70,11 @@
 						(audio-call play (getf msg +audio_play_handle) (getf msg +audio_play_pan)
 							(if (>= (length msg) +audio_play_size) (getf msg +audio_play_volume) +audio_loudest)))
 					(+audio_type_change
-						; Change playing state
-						(audio-call change (getf msg +audio_change_handle)
-							(getf msg +audio_change_state)))
+						; Change a playing voice, its state and, if the message
+						; has them, its pan and volume
+						(audio-call change (getf msg +audio_change_voice) (getf msg +audio_change_state)
+							(if (>= (length msg) +audio_change_size) (getf msg +audio_change_pan) 0)
+							(if (>= (length msg) +audio_change_size) (getf msg +audio_change_volume) -1)))
 					(+audio_type_remove
 						; Remove sound effect
 						(defq handle (getf msg +audio_remove_handle))

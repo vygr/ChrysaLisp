@@ -332,8 +332,24 @@ static uint32_t mixer_add(float *samples, int frames)
 
 // play a sound, pan is -255 (full left) to 255 (full right), 0 is centre,
 // volume 0 (none) to 255 (all of it): the gains of its two sides, the pan
-// the share of each, the volume of both. Returns 0, or -1 for a handle that
-// is not a sound.
+// the share of each, the volume of both. Returns the voice it plays on, a
+// number never 0 nor less, for mixer_change, or -1 for a handle that is not
+// a sound.
+
+static void mixer_gains(MixerVoice *voice, int pan, int volume)
+{
+	if (pan < -255) pan = -255;
+	if (pan > 255) pan = 255;
+	if (volume < 0) volume = 0;
+	if (volume > 255) volume = 255;
+	float gain = volume / (255.0f * 255.0f);
+	voice->left = (pan > 0 ? 255 - pan : 255) * gain;
+	voice->right = (pan < 0 ? 255 + pan : 255) * gain;
+}
+
+// a voice's number, of the count of plays when it began, so a voice that
+// has ended and been played again is another number
+#define MIXER_VOICE_ID(started) ((int)((started) & 0x7fffffff))
 
 static int mixer_play(uint32_t handle, int pan, int volume)
 {
@@ -350,36 +366,34 @@ static int mixer_play(uint32_t handle, int pan, int volume)
 		}
 		if (mixer_voices[v].started < voice->started) voice = &mixer_voices[v];
 	}
-	if (pan < -255) pan = -255;
-	if (pan > 255) pan = 255;
-	if (volume < 0) volume = 0;
-	if (volume > 255) volume = 255;
-	float gain = volume / (255.0f * 255.0f);
+	mixer_gains(voice, pan, volume);
 	voice->sfx = sfx;
 	voice->position = 0;
-	voice->left = (pan > 0 ? 255 - pan : 255) * gain;
-	voice->right = (pan < 0 ? 255 + pan : 255) * gain;
 	voice->paused = false;
 	voice->started = ++mixer_play_count;
-	return 0;
+	if (!MIXER_VOICE_ID(voice->started)) voice->started = ++mixer_play_count;
+	return MIXER_VOICE_ID(voice->started);
 }
 
-// every voice that is playing this sound, 1 pause, 0 resume, -1 stop.
-// Returns 0, -1 for a handle that is not a sound, -2 if it is not playing.
+// a voice that is playing, as mixer_play gave it: 1 paused, 0 played on,
+// -1 stopped, and with a volume of 0 or more, its pan and volume made
+// those, as it plays. Returns 0, or -2 if it is not playing, it has ended.
 
-static int mixer_change(uint32_t handle, int state)
+static int mixer_change(int id, int state, int pan, int volume)
 {
-	const MixerSound *sfx = mixer_find(handle);
-	if (!sfx) return -1;
-	int result = -2;
 	for (int v = 0; v < MIXER_MAX_VOICES; ++v)
 	{
-		if (mixer_voices[v].sfx != sfx) continue;
-		result = 0;
-		if (state == -1) mixer_voices[v].sfx = nullptr;
-		else mixer_voices[v].paused = state == 1;
+		MixerVoice *voice = &mixer_voices[v];
+		if (!voice->sfx || MIXER_VOICE_ID(voice->started) != id) continue;
+		if (state == -1) voice->sfx = nullptr;
+		else
+		{
+			voice->paused = state == 1;
+			if (volume >= 0) mixer_gains(voice, pan, volume);
+		}
+		return 0;
 	}
-	return result;
+	return -2;
 }
 
 // stop a sound and forget it. Returns its samples, for the driver to free,

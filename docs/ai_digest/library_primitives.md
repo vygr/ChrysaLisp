@@ -1181,13 +1181,18 @@ Audio playback daemon interface (`service/audio/app.inc`).
 	*	`(audio-add-rpc file_path) -> handle`
 
 *	**`audio-play-rpc`**: Starts audio sample playback, with an optional
-	stereo pan from -255, full left, to 255, full right. Default 0, centre.
+	stereo pan from -255, full left, to 255, full right, default 0, centre,
+	and a volume from 0, none, to 1, all of it, the default. Returns the
+	voice it plays on, above 0, or 0 or less if none.
 
-	*	`(audio-play-rpc handle [pan])`
+	*	`(audio-play-rpc handle [pan volume]) -> :nil | voice`
 
-*	**`audio-change-rpc`**: Modifies playback state of an audio sample.
+*	**`audio-change-rpc`**: Changes a voice as it plays: state 1 pauses
+	it, 0 plays it on, -1 stops it; given a volume, its pan and volume are
+	made those, so a sound fades and moves from side to side. -2 once the
+	voice has ended.
 
-	*	`(audio-change-rpc handle state)`
+	*	`(audio-change-rpc voice state [pan volume]) -> :nil | 0 | -2`
 
 *	**`audio-remove-rpc`**: Unloads and releases an audio sample handle.
 

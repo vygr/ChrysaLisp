@@ -88,9 +88,9 @@
 	;end, stand whole for a stretch, not two stubs
 	+bridge_least (n2d 6) +bridge_shortest 30
 	;how far either way of a crossing the road over is a bridge, and has no
-	;column, in samples; how far into the ground a column goes, under the
-	;land of any chunk, however coarse
-	+cross_span 25 +cross_open 9 +column_sink (n2d 12)
+	;column, in samples; how far under the lower of the ground and the road
+	;a column goes, under the land of any chunk, however coarse or carved
+	+cross_span 25 +cross_open 9 +column_sink (n2d 25)
 	;how far from a bridge's end its parapet and girder take to rise to
 	;their full height, in samples, and the least depth of its girder
 	+ramp_samples 10 +deck_least (n2d 0.05)
@@ -105,13 +105,16 @@
 	;the arch's steps; a road vertex's kind in a tunnel, its own more this;
 	;a portal: its band of blocks round the arch, how far out to its sides
 	;from the middle, how far over the arch at most, the least of its face
-	;over the band, how far under the ground over it its top is, and how
-	;far down into the land; how many samples of the road either way of a
+	;over the band, and how far over the land its top is, and how far down
+	;into the land; how many samples of the road either way of a
 	;portal its cutting is kept from cutting behind its face, and its tunnel
 	;from keeping the land up in front of it
 	+portal_guard 20
+	;how far behind a portal's face the land its top comes up to is taken,
+	;the row cut out at its line, a cell of the finest land, the land seen
+	;near it
+	+portal_behind (n2d 4)
 	+tube_segs 8 +inside (n2d 4) +portal_band (n2d 0.8) +portal_wide (n2d 22) +portal_over (n2d 12) +portal_lip (n2d 0.3)
-	+portal_under (n2d 1)
 	+portal_deep (n2d 4)
 	;the trees: how far apart their spots are, how far into its spot a tree
 	;may be and how far it wanders, the range of a hash, how thick the woods
@@ -622,21 +625,25 @@
 	(defq portal-face (lambda (p way)
 		;a portal at sample p, the tunnel on along the road's way way: the
 		;arch's edge, a band of blocks round it, and concrete out to a big
-		;rectangle, its top brought down to the land across it, so none
-		;of it stands square against the sky where the land falls away, all
-		;facing out of the tunnel; and under the walls' feet out to its
-		;sides, down into the land
+		;rectangle, its top brought to the land across it, so none of it
+		;stands square against the sky where the land falls away, and as
+		;high as the land just behind it, so the row of the land cut out at
+		;the portal's line is never seen over it; all facing out of the
+		;tunnel; and under the walls' feet out to its sides, down into the
+		;land
 		(defq out_n (nums-scale (doubles (elem-get txs p) +double_0 (elem-get tzs p)) (n2d (neg way)))
 			band (map (lambda ((d y &ignore)) (portal-out d y +portal_band)) profile)
 			edge (map (lambda ((d y &ignore)) (portal-out d y +double_0)) profile)
-			top (max (+ +tube_wall +tube_arch +portal_band)
-				(min (+ +tube_wall +tube_arch +portal_over) (- (elem-get grounds p) (elem-get hs p) +portal_under)))
+			top (+ +tube_wall +tube_arch +portal_over)
 			px (elem-get xs p) pz (elem-get zs p) ptx (elem-get txs p) ptz (elem-get tzs p) ph (elem-get hs p)
+			ix (* (n2d way) ptx +portal_behind) iz (* (n2d way) ptz +portal_behind)
 			rim (map (lambda ((d y &ignore) (bd by))
 					(bind '(rd ry) (portal-rim d y top))
 					(if (> ry +tube_wall)
 						(list rd (max +tube_wall (+ by +portal_lip)
-							(min ry (- (circuit-ground (- px (* ptz rd)) (+ pz (* ptx rd)) land) ph +portal_under))))
+							(min ry (- (max (circuit-ground (- px (* ptz rd)) (+ pz (* ptx rd)) land)
+									(circuit-ground (- (+ px ix) (* ptz rd)) (+ pz iz (* ptx rd)) land))
+								ph (neg +portal_lip)))))
 						(list rd ry)))
 				profile band)
 			arc +double_0)
@@ -718,10 +725,12 @@
 					'(1 -1))
 				(face (at i wo deep0) (at i (neg wo) deep0) (at i1 (neg wo) deep1) (at i1 wo deep1) down down
 					a0 a1 +concrete)
-				;a column down to the ground, a square one, under the middle
+				;a column down to the ground, a square one, under the middle, its
+				;foot under the lower of the ground and the road, a cutting of the
+				;road under a crossing carving the land deep
 				(when (and (= 0 (% i +column_apart)) (< (elem-get bridges (% i n)) +double_2))
 					(defq m (% i n) tx (elem-get txs m) tz (elem-get tzs m) cx (elem-get xs m) cz (elem-get zs m)
-						top (- (elem-get hs m) +deck_deep) foot (- (elem-get grounds m) +column_sink)
+						top (- (elem-get hs m) +deck_deep) foot (- (min (elem-get grounds m) (elem-get hs m)) +column_sink)
 						corners (map (lambda ((u w))
 								(list (+ cx (* tx u) (neg (* tz w))) (+ cz (* tz u) (* tx w))))
 							(list (list (neg +column_half) (neg +column_half)) (list +column_half (neg +column_half))
