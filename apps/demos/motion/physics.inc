@@ -21,6 +21,8 @@
 	;world has it and as the picture, and each step's seconds
 	+phys_reach (n2d 220) +phys_reach_px 220.0 +phys_soft (n2d 400) +phys_pull (n2d 360000) +phys_pull_px 360000.0
 	+phys_dt (n2d (/ 1.0 60.0))
+	;where the grid's ball is put, and how it goes, slowly across the middle
+	+phys_focus_x (n2d 170) +phys_focus_y (n2d 210) +phys_focus_vx (n2d 38) +phys_focus_vy (n2d 6)
 	;the fall: what pulls down, how lively a fall's bounce, and how thick
 	;a wall is through the picture
 	+phys_fall (doubles +double_0 (n2d 220) +double_0) +phys_fall_bounce (n2d 0.5) +phys_deep (n2d 40))
@@ -153,6 +155,13 @@
 			(if (> (elem-get radii thing) (elem-get radii best)) thing best))
 		(get :alive stage) (first (get :alive stage))))
 	(def (elem-get (get :figs stage) (get :focus stage)) :fig_fill +phys_gold :fig_width 2.0)
+	;put left of the middle and sent slowly across it, so its cells stay
+	;in the picture
+	(defq mover (phys-mover) at (. mover :place (get :focus stage)) going (. mover :velocity (get :focus stage)))
+	(elem-set at 0 +phys_focus_x)
+	(elem-set at 1 +phys_focus_y)
+	(elem-set going 0 +phys_focus_vx)
+	(elem-set going 1 +phys_focus_vy)
 	(defq grid (Figure "grid") lines (list))
 	(each! (lambda () (defq x (* (n2q (!)) +phys_cell_px)) (push lines (list :nil (path x 0.0 x 480.0)))) '() 1 10)
 	(each! (lambda () (defq y (* (n2q (!)) +phys_cell_px)) (push lines (list :nil (path 0.0 y 640.0 y)))) '() 1 8)
