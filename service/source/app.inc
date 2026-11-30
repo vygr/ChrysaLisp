@@ -35,7 +35,7 @@
 	;folder, usr/env.inc is the system's. Nothing else of the tree is given,
 	;its keys are in it
 	(defq parts (split path "/"))
-	(and (or (ends-with ".lisp" path) (ends-with ".inc" path) (ends-with ".shader" path))
+	(and (or (ends-with ".lisp" path) (ends-with ".inc" path) (ends-with ".mtn" path) (ends-with ".shader" path))
 		(not (or (starts-with "/" path) (find ".." parts)
 				(and (eql (first parts) "usr") (> (length parts) 2))))))
 

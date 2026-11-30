@@ -2,9 +2,9 @@
 
 `lib/motion/` is a 2D scene graph of vector figures that look after themselves.
 It is for motion graphics, vector games and interactive lessons. The Motion
-demo, `apps/media/motion/`, is a story, a playground, the build of one
-function from its source to a call of it, and a film of `lib/physics` told
-by a world of its own, made with it, and
+app, `apps/media/motion/`, plays films made with it, a story, a playground,
+the build of one function from its source to a call of it, and a film of
+`lib/physics` told by a world of its own, and
 `tests/math/test_motion.lisp` runs them with no screen.
 
 There is no timeline and no script of the whole. Each figure has its own small
@@ -19,6 +19,25 @@ A presentation is that with a story in it, a game is that with a player in it.
 * `lib/motion/comps.inc`, the components that change a figure.
 * `lib/motion/rostrum.inc`, the top of the tree and the camera, `Rostrum`: the
   tick, what meets what, and the drawing.
+
+## Films
+
+A film is a file, its code: `name.mtn`, of `apps/media/motion/films/`, each
+a button of the app by its name, or of the user's `films/` folder, opened
+by the picker, which lists `.mtn` files alone. Its entry is named by its
+file, `story.mtn` has `(story-new)`, and sets up the rostrum, `stage`; so
+the films' names never meet, and `test_motion` reads all four into one
+task. One that has no end, played with and never sought, says so on its
+stage, `:endless`, as Balls does. The tools take a `.mtn` as Lisp:
+`check`, `forward`, `brackets`, `imports`, the Editor, and `@Source`.
+
+The app's child reads the film its first job names, `(film-load)` of
+`child.lisp`, into its task, and has that film only. An I-frame writes each
+function a scene holds as its number among the functions of its task, so
+the child that draws and its scout must each have read the one film,
+before the first: the app starts a child afresh for another film. A film is
+a program, run with the app's rights, as an app is: the picker keeps to
+the films folders.
 
 ## A figure
 
@@ -266,12 +285,14 @@ world is the same each time from its seed, and a seek into it from a copy
 or an I-frame is the scene its steps make, to the bit. Its handlers, like
 any function a scene holds, take their random numbers from the rostrum.
 
-The demo's Physics film, `apps/media/motion/physics.inc`, is one: balls
+The Physics film, `apps/media/motion/films/physics.mtn`, is one: balls
 that drift and bounce, the grid's cells of one lit, a hit, rocks and
 crates with their baked bounds and the boxes the grid files them by,
 stars in balls met only as their outlines touch, a narrow test of the
-scene's own, `(poly-hit?)`, a handler of two kinds, a star whose sense pulls dust round it, and a static world of
-walls fixed and let go of.
+scene's own, `(poly-hit?)`, a handler of two kinds, a star whose sense
+pulls dust round it, a radar whose sense keeps what is in it, a beam cast
+to the first thing it meets, an eye's field and the things in it, and a
+static world of walls fixed and let go of.
 
 ## With the Whiteboard
 

@@ -4,6 +4,15 @@
 ; only its window. ./job.inc has what it is told and what it says. The app
 ; has two of them, each given one kind of job.
 ;
+; A film is a file, ./films/name.mtn or one of the user's, its code read
+; into the child the first job of it asks for, (film-load): its entry,
+; (name-new), of the file's name, sets up the stage, and a film that has
+; no end, played with and never sought, says so on it, :endless. A child
+; has one film only. An I-frame writes each function a scene holds as its
+; number among the functions of its task, (iframe-functions), so the child
+; that draws and its scout must each have read the same film, and only
+; it, before the first: the app starts a child again for another film.
+;
 ; A frame job, the child that draws: the scene, from its seed, brought to
 ; the step the app last had, sought to a step or gone on by the time since
 ; the last frame, and drawn on the app's canvas, whose pixels are shared,
@@ -27,10 +36,6 @@
 (import "lib/motion/iframe.inc")
 (import "./job.inc")
 (import "./scene.inc")
-(import "./balls.inc")
-(import "./story.inc")
-(import "./build.inc")
-(import "./physics.inc")
 
 (defq +width 640 +height 480
 	;how many steps apart the I-frames are, and how long a seek or a
@@ -42,8 +47,12 @@
 	;the scene's code knows only stage and restart: the Rostrum of the
 	;moment, and the word that it is over and to begin again
 	stage :nil restart :nil
-	;the canvas of the app, (canvas-attach); the scene this child has, (scene
-	;seed), is it a film, its own I-frames, (step copy), and which every
+	;the film this child has read, its path, and its entry; and the env of
+	;this task, the film read into it, where its functions are numbered, a
+	;weak link: an env that holds itself is never let go of
+	film_path :nil film_entry :nil film_env (weak-ref (env))
+	;the canvas of the app, (canvas-attach); the seed of the scene this
+	;child has, is it sought, its own I-frames, (step copy), and which every
 	;+iframe_steps steps have one
 	held (list) have :nil film :nil iframes (list) kept (Fset 11)
 	;where a scout's I-frames come, told to the app in each answer; those
@@ -53,18 +62,32 @@
 	;when the node's other tasks last had a turn
 	sliced 0)
 
-(defun scene-make (scene seed)
-	;the scene from its start, by its seed: the same scene every time
-	(setq stage (Rostrum +width +height :nil seed) restart :nil)
-	((elem-get (list (const story-new) (const balls-new) (const build-new) (const phys-new)) scene)))
+(defun film-load (path)
+	; (film-load path) -> :t | :nil
+	;the film of the path read into this child, the first time, and its
+	;entry, (name-new), found by its file's name. :t if this child has it,
+	;:nil if it has another, or there is no such film
+	(cond
+		((eql path film_path) :t)
+		(film_path :nil)
+		((and (ends-with ".mtn" path) (/= (age path) 0))
+			(import path (obj-ref film_env))
+			(when (defq entry (get (sym (cat (slice (last (split path "/")) 0 -5) "-new")) (obj-ref film_env)))
+				(setq film_path path film_entry entry)))))
 
-(defun scene-have (scene seed is_film)
+(defun scene-make (seed)
+	;the film's scene from its start, by its seed: the same scene every time
+	(setq stage (Rostrum +width +height :nil seed) restart :nil)
+	(film_entry))
+
+(defun scene-have (seed)
 	;the scene asked for: the one this child has, or made from its start,
-	;with no I-frames yet, its own or a scout's
-	(unless (and have (= scene (first have)) (= seed (second have)))
-		(setq have (list scene seed) film is_film iframes (list) kept (Fset 11)
-			sent_frames (Fmap 31) sent_whole 0 outlines (list))
-		(scene-make scene seed)))
+	;with no I-frames yet, its own or a scout's. A film is sought unless it
+	;says it has no end
+	(unless (eql seed have)
+		(setq have seed iframes (list) kept (Fset 11) sent_frames (Fmap 31) sent_whole 0 outlines (list))
+		(scene-make seed)
+		(setq film (not (get :endless stage)))))
 
 (defun iframe-keep ()
 	;a copy of a film the first time each +iframe_steps steps of it is
@@ -90,8 +113,8 @@
 	;sought from, sent_whole of them
 	(while (mail-waiting? ibox)
 		(defq msg (mail-read ibox) rs (string-stream msg)
-			scene (read-long rs) seed (read-long rs) which (read-long rs) step (read-long rs))
-		(when (and have (= scene (first have)) (= seed (second have)))
+			seed (read-long rs) which (read-long rs) step (read-long rs))
+		(when (eql seed have)
 			(iframe-outlines rs outlines)
 			(. sent_frames :insert which (list step msg (- (length msg) (stream-avail rs))))
 			(while (. sent_frames :find sent_whole) (setq sent_whole (inc sent_whole))))))
@@ -119,7 +142,7 @@
 			(stream-seek rs at 0)
 			(setq stage (iframe-read rs outlines) restart :nil))
 		(from (setq stage (. (second from) :copy) restart :nil))
-		((apply (const scene-make) have))))
+		((scene-make have))))
 
 (defun seek-to (target mbox)
 	; (seek-to target mbox) -> :t | :nil
@@ -134,16 +157,16 @@
 
 (defun frame (msg mbox)
 	;the scene brought on to where the app wants it, and drawn
-	(bind '(scene seed step target shared px py dt width height playing is_film)
-		(getf-> msg +motion_job_scene +motion_job_seed +motion_job_step +motion_job_target
+	(bind '(seed step target shared px py dt width height playing)
+		(getf-> msg +motion_job_seed +motion_job_step +motion_job_target
 			+motion_job_shared +motion_job_px +motion_job_py +motion_job_dt
-			+motion_job_width +motion_job_height +motion_job_playing +motion_job_film))
-	(scene-have scene seed (/= is_film 0))
+			+motion_job_width +motion_job_height +motion_job_playing))
+	(scene-have seed)
 	(sent-take)
 	(defq start (pii-time) wanted :t)
 	(cond
 		;at its end a scene begins again, the same
-		(restart (scene-make scene seed))
+		(restart (scene-make seed))
 		;a film not where the app last had it is a child started again
 		((and film (/= (get :ros_ticks stage) step))
 			(setq wanted (seek-to step mbox))))
@@ -169,6 +192,7 @@
 			(+motion_reply_tick (- drawn start))
 			(+motion_reply_draw (- (pii-time) drawn))
 			(+motion_reply_more 0)
+			(+motion_reply_endless (if film 0 1))
 			(+motion_reply_iframes ibox))))
 
 (defun scout-say (msg more)
@@ -179,11 +203,11 @@
 			(+motion_reply_step (get :ros_ticks stage))
 			(+motion_reply_more (if more 1 0)))))
 
-(defun scout-send (to scene seed which sent)
-	;the scene as it is now, an I-frame, to the child that draws: which
-	;scene it is of, which of this scout's it is, and the step it is at
+(defun scout-send (to seed which sent)
+	;the scene as it is now, an I-frame, to the child that draws: the seed
+	;of the scene it is of, which of this scout's it is, and the step it is
+	;at. The film is the one both have
 	(defq ss (string-stream (cat "")))
-	(write-long ss scene)
 	(write-long ss seed)
 	(write-long ss which)
 	(write-long ss (get :ros_ticks stage))
@@ -196,14 +220,14 @@
 	;and at the end how many steps the scene is. Left if another job
 	;comes, or the word to go. The scene of this child is then that one
 	;at its end, made again for a frame
-	(bind '(scene seed to) (getf-> msg +motion_job_scene +motion_job_seed +motion_job_iframes))
-	(scene-make scene seed)
+	(bind '(seed to) (getf-> msg +motion_job_seed +motion_job_iframes))
+	(scene-make seed)
 	(setq have :nil)
 	(defq said (pii-time) sent (iframe-sent) which 0)
 	(while (and (not restart) (not (mail-waiting? mbox)))
 		(. stage :tick +ros_step)
 		(when (= 0 (% (get :ros_ticks stage) +iframe_steps))
-			(scout-send to scene seed which sent)
+			(scout-send to seed which sent)
 			(setq which (inc which)))
 		(when (and (defq now (slice-due)) (> (- now said) +said_us))
 			(setq said now)
@@ -214,6 +238,9 @@
 	;one with nothing to do for a while goes, the app has gone or its
 	;frames have stopped
 	(job-child 5000000 (lambda (msg mbox)
-			(if (= (getf msg +motion_job_kind) +motion_kind_scout)
-				(scout msg mbox)
-				(frame msg mbox)))))
+			;the film the job is of, after the job's fields; a child that
+			;has another, or can not read it, says nothing, and is let go
+			(when (film-load (slice msg +motion_job_size -1))
+				(if (= (getf msg +motion_job_kind) +motion_kind_scout)
+					(scout msg mbox)
+					(frame msg mbox))))))

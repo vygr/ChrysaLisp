@@ -44,7 +44,7 @@
 (("-q" "--quiet") ,(opt-flag 'opt_q))
 ))
 
-(defq +file_types ''(".vp" ".inc" ".lisp"))
+(defq +file_types ''(".vp" ".inc" ".lisp" ".mtn"))
 
 (defun work (file opt_v opt_q)
 	(with-read-lock file

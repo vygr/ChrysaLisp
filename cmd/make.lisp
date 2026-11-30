@@ -426,7 +426,7 @@
 			(if (defq i (find "/" file)) (setq folder (slice file 0 i)))
 			(. folders :update folder (# (if %0 (push %0 file) (list file)))))
 		(filter (lambda (file) (notany (# (starts-with %0 file)) +ai_excluded_files))
-			(files-all "." '("Makefile" "Makefile.mingw" ".vp" ".inc" ".lisp" ".c" ".cpp" ".h" ".sh" ".bat") 2)))
+			(files-all "." '("Makefile" "Makefile.mingw" ".vp" ".inc" ".lisp" ".mtn" ".c" ".cpp" ".h" ".sh" ".bat") 2)))
 	(. folders :each (# (push cmds (cat "cat -f " (join %1 " ") " | save ai/" %0 ".txt"))))
 	(pipe-farm cmds)
 	(defq folders (Lmap) cmds (list))

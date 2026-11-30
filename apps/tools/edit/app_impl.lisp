@@ -22,7 +22,7 @@
 (defq +min_word_size 3 +max_matches 20 +margin 2
 	+state_filename "editor.tre"
 	+text_types ''(".md" ".txt")
-	+file_types ''(".lisp" ".inc" ".vp" ".md" ".txt" ".tre" ".cwb")
+	+file_types ''(".lisp" ".inc" ".mtn" ".vp" ".md" ".txt" ".tre" ".cwb")
 	+dictionaries ''("lib/text/english.txt"))
 
 (import "./display.inc")

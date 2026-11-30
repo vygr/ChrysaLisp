@@ -120,7 +120,7 @@
 (("-l" "--limit") ,(opt-num 'opt_l))
 ))
 
-(defq +file_types ''(".lisp" ".inc" ".vp"))
+(defq +file_types ''(".lisp" ".inc" ".mtn" ".vp"))
 
 ;;;;;;;;;;;;;
 ; file worker

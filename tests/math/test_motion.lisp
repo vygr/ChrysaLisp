@@ -390,7 +390,7 @@
 (import "gui/canvas/lisp.inc")
 (defq stage (Rostrum 640 480 700.0) restart :nil mo_time 0.0 mo_most 0 mo_ticks 0)
 (import "apps/media/motion/scene.inc")
-(import "apps/media/motion/story.inc")
+(import "apps/media/motion/films/story.mtn")
 (defq mo_canvas (. (Canvas 320 240 1) :set_canvas_flags +canvas_flag_antialias) mo_view (fixeds 0.5 0.0 0.0 0.0 0.5 0.0)
 	mo_letters 0 mo_buried 0)
 (defun mo-mail-check ()
@@ -484,7 +484,7 @@
 (assert-true "an emit makes so many a second" (and (>= mo_made 19) (<= mo_made 21)))
 
 ;the build, all of it, in simulated time, on a canvas no one sees
-(import "apps/media/motion/build.inc")
+(import "apps/media/motion/films/build.mtn")
 (setq stage (Rostrum 640 480 700.0) restart :nil mo_time 0.0 mo_most 0 mo_ticks 0)
 (setq mo_canvas (. (Canvas 320 240 1) :set_canvas_flags +canvas_flag_antialias))
 (build-new)
@@ -556,7 +556,7 @@
 	(every (lambda (n) (or (eql n mo_copy) (eql (. (. n :get_parent) :root) mo_copy))) (get :ros_order mo_copy)))
 
 ;the demo's balls, in simulated time, and a wall changes a ball's rate
-(import "apps/media/motion/balls.inc")
+(import "apps/media/motion/films/balls.mtn")
 (setq stage (Rostrum 640 480 700.0) restart :nil)
 (balls-new)
 (times 600
@@ -701,12 +701,12 @@
 (times 300 (. stage :tick +ros_step))
 (assert-eq "an I-frame with a world goes on as the scene did" mo_straight (mo-world-print))
 
-; --- the demo's Physics film, apps/media/motion/physics.inc, all of it, its
+; --- the demo's Physics film, apps/media/motion/films/physics.mtn, all of it, its
 ;balls things of the stage's world: it comes to its end through each of its
 ;beats, and a copy made in the shapes' beat, its baked shapes tumbling, and
 ;an I-frame in the narrow tests', each body's test and outline with it, go
 ;on to the kinds' beat as a straight run does, to the bit ---
-(import "apps/media/motion/physics.inc")
+(import "apps/media/motion/films/physics.mtn")
 (defun mo-phys-print ()
 	; (mo-phys-print) -> str
 	(str (map (lambda (n) (list (. n :get_name) (get :fig_x n) (get :fig_y n) (get :fig_alpha n))) (get :ros_order stage))
@@ -715,10 +715,10 @@
 	; (mo-phys-to steps)
 	;the film from its seed, so many steps on
 	(setq stage (Rostrum 640 480 :nil 4321) restart :nil)
-	(phys-new)
+	(physics-new)
 	(times steps (. stage :tick +ros_step)))
 (setq stage (Rostrum 640 480 :nil 4321) restart :nil)
-(phys-new)
+(physics-new)
 (defq mo_beats (list))
 (while (and (not restart) (< (get :ros_ticks stage) 20000))
 	(. stage :tick +ros_step)

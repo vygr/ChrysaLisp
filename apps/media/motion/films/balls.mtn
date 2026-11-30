@@ -146,7 +146,8 @@
 (defun balls-new ()
 	;all there is to start with. The rest comes of what these do
 	(setq word_at 0)
-	(def stage :ros_by_depth :t)
+	;it has no end: played with, never sought, so no scout runs it ahead
+	(def stage :ros_by_depth :t :endless :t)
 	(unless words
 		(setq words (map (# (outline-centred (outline-text %0 +font 96))) +words)))
 	(wall-new -40.0 -40.0 680.0 0.0 0.0 1.0)

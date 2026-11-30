@@ -248,7 +248,7 @@
 	+char_class_quote (char-class "'`,~") +char_class_nonzero (char-class "123456789")
 	+char_class_decimal (char-class "0123456789.")
 	;the source files, and what is asked of a shader, a language of its own
-	+check_exts ''(".vp" ".inc" ".lisp" ".shader") +check_shader ''("places" "bracket")
+	+check_exts ''(".vp" ".inc" ".lisp" ".mtn" ".shader") +check_shader ''("places" "bracket")
 	+char_class_opens (char-class "\q;{")
 	;the heads (tree-read) is given, by (files-scan), includes and make docs
 	+tree_heads (list quote (cat +scan_kinds '("defq" "defcvar" "defun" "defmacro" "enums" "bits"

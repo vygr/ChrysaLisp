@@ -105,7 +105,7 @@
 ; a world of things
 ;;;;;;;;;;;;;;;;
 
-(defun phys-new ()
+(defun physics-new ()
 	;the world on the stage, gone on by each tick, and things drifting in it
 	(def stage :paper_is +phys_paper :ros_world (Physics (doubles +phys_w +phys_h +double_0) +phys_cell)
 		:figs (list) :radii (list) :alive (list) :beat :drift)
