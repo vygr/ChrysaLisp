@@ -93,7 +93,7 @@
 	+cross_span 25 +cross_open 9 +column_sink (n2d 25)
 	;how far from a bridge's end its parapet and girder take to rise to
 	;their full height, in samples, and the least depth of its girder
-	+ramp_samples 10 +deck_least (n2d 0.05)
+	+ramp_samples 10 +deck_least (n2d 0.4)
 	;the tunnels: how deep the ground over the road is for one, how near two
 	;are joined and how long one is at least, in samples; the tube, how far
 	;its walls are past the kerbs' place, how high its walls, how high its
@@ -725,12 +725,13 @@
 					'(1 -1))
 				(face (at i wo deep0) (at i (neg wo) deep0) (at i1 (neg wo) deep1) (at i1 wo deep1) down down
 					a0 a1 +concrete)
-				;a column down to the ground, a square one, under the middle, its
-				;foot under the lower of the ground and the road, a cutting of the
-				;road under a crossing carving the land deep
+				;a column down to the ground, a square one, under the middle, up to
+				;the girder's underside, less deep near a bridge's ends, its foot
+				;under the lower of the ground and the road, a cutting of the road
+				;under a crossing carving the land deep
 				(when (and (= 0 (% i +column_apart)) (< (elem-get bridges (% i n)) +double_2))
 					(defq m (% i n) tx (elem-get txs m) tz (elem-get tzs m) cx (elem-get xs m) cz (elem-get zs m)
-						top (- (elem-get hs m) +deck_deep) foot (- (min (elem-get grounds m) (elem-get hs m)) +column_sink)
+						top (- (elem-get hs m) (max +deck_least (* (elem-get ramps m) +deck_deep))) foot (- (min (elem-get grounds m) (elem-get hs m)) +column_sink)
 						corners (map (lambda ((u w))
 								(list (+ cx (* tx u) (neg (* tz w))) (+ cz (* tz u) (* tx w))))
 							(list (list (neg +column_half) (neg +column_half)) (list +column_half (neg +column_half))
