@@ -2,7 +2,7 @@
 
 `lib/motion/` is a 2D scene graph of vector figures that look after themselves.
 It is for motion graphics, vector games and interactive lessons. The Motion
-demo, `apps/demos/motion/`, is a story, a playground, the build of one
+demo, `apps/media/motion/`, is a story, a playground, the build of one
 function from its source to a call of it, and a film of `lib/physics` told
 by a world of its own, made with it, and
 `tests/math/test_motion.lisp` runs them with no screen.
@@ -196,7 +196,7 @@ two things hold one array in the copy. A
 weak link a component keeps, Tie's, is still to what it was. The Build
 scene, 307 figures at its most, copies in 17 ms on an M4.
 
-The Motion app seeks so, in a child, `apps/demos/motion/child.lisp`, a farm
+The Motion app seeks so, in a child, `apps/media/motion/child.lisp`, a farm
 of one on another node of the machine that holds the scene and draws each
 frame on the app's canvas, whose pixels are shared, as
 `docs/ai_digest/render_farm.md` has it. The child keeps a copy of the scene
@@ -266,7 +266,7 @@ world is the same each time from its seed, and a seek into it from a copy
 or an I-frame is the scene its steps make, to the bit. Its handlers, like
 any function a scene holds, take their random numbers from the rostrum.
 
-The demo's Physics film, `apps/demos/motion/physics.inc`, is one: balls
+The demo's Physics film, `apps/media/motion/physics.inc`, is one: balls
 that drift and bounce, the grid's cells of one lit, a hit, a handler of
 two kinds, a star whose sense pulls dust round it, and a static world of
 walls fixed and let go of.

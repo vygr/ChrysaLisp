@@ -208,7 +208,7 @@ The three demos are worked examples of a world:
 	buoys that follow a turn, and every look asked of the world.
 *	Water, `docs/apps/water.md`: things of no shape, and a static world of
 	stones in chunks, fixed and let go of together.
-*	Motion's Physics film, `apps/demos/motion/physics.inc`: a world on a
+*	Motion's Physics film, `apps/media/motion/physics.inc`: a world on a
 	scene's stage, its things followed by figures, `docs/ai_digest/motion.md`,
 	each beat a part of this page, a hit, a handler, a sense and its pull,
 	and walls fixed and let go of.

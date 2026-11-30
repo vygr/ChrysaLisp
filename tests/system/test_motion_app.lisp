@@ -5,7 +5,7 @@
 ;is what the screen has room for, the least 640 by 480. A size between steps,
 ;as a window sized by hand is, goes to the next step that way
 (defq mp_out (split (test-output (cat
-		"(catch (import {apps/demos/motion/app.lisp}) :t)"
+		"(catch (import {apps/media/motion/app.lisp}) :t)"
 		" (print (list (picture-next 160 400 1) (picture-next 200 400 1) (picture-next 210 400 1) (picture-next 320 400 1) (picture-next 400 400 1)))"
 		" (print (list (picture-next 400 400 -1) (picture-next 210 400 -1) (picture-next 200 400 -1) (picture-next 160 400 -1) (picture-next 100 400 -1)))"
 		" (print (list (picture-next 160 300 1) (picture-next 256 300 1) (picture-next 300 300 1) (picture-next 400 300 -1)))")) "\n"))
@@ -17,7 +17,7 @@
 ;step it was at, playing or not, where the window was and the picture's size.
 ;Into a file of the test's own, not the user's
 (defq mp_cfg (split (test-output (cat
-		"(catch (import {apps/demos/motion/app.lisp}) :t)"
+		"(catch (import {apps/media/motion/app.lisp}) :t)"
 		" (setq *config_file* {tests/scratch/test_motion_app.tre}) (config-load)"
 		" (. *scene_toolbar* :set_selected 2) (scene-new 12345) (setq playing :nil target 300)"
 		" (. *window* :change 40 50 700 600) (. *picture* :change 0 0 800 600)"
@@ -30,7 +30,7 @@
 ;forward from where it is, and one back from an I-frame, give the scene that
 ;plain steps from its seed give, every figure where it is
 (defq mc_out (split (test-output (cat
-		"(catch (import {apps/demos/motion/child.lisp}) :t)"
+		"(catch (import {apps/media/motion/child.lisp}) :t)"
 		" (defun mc-sum () (defq s 0) (. stage :each_node (lambda (n)"
 		" (setq s (+ s (n2i (* 100.0 (ifn (get :fig_x n) 0.0))) (n2i (* 100.0 (ifn (get :fig_y n) 0.0)))))))"
 		" (list (get :ros_ticks stage) s (length (. stage :children))))"
@@ -48,7 +48,7 @@
 ;bar of the next scan of it is of: a config kept before there was one has
 ;about what each was, and the bar shows the steps run of that, no more than all
 (defq mp_len (split (test-output (cat
-		"(catch (import {apps/demos/motion/app.lisp}) :t)"
+		"(catch (import {apps/media/motion/app.lisp}) :t)"
 		" (setq *config_file* {tests/scratch/test_motion_len.tre}) (config-load)"
 		" (print lengths)"
 		" (elem-set lengths 2 777) (config-save) (setq *config* :nil lengths :nil) (config-load)"
@@ -69,7 +69,7 @@
 ;may speak of outlines the earlier brought, so it is sought from only when
 ;the earlier is here. A seek from it is the scene plain steps give
 (defq ms_out (split (test-output (cat
-		"(catch (import {apps/demos/motion/child.lisp}) :t)"
+		"(catch (import {apps/media/motion/child.lisp}) :t)"
 		" (defun mc-sum () (defq s 0) (. stage :each_node (lambda (n)"
 		" (setq s (+ s (n2i (* 100.0 (ifn (get :fig_x n) 0.0))) (n2i (* 100.0 (ifn (get :fig_y n) 0.0)))))))"
 		" (list (get :ros_ticks stage) s (length (. stage :children))))"
@@ -95,7 +95,7 @@
 ;I-frame of it, sent in the pull's beat, carries the world, and a seek from
 ;it into the walls' beat is the film plain steps make
 (defq mw_out (split (test-output (cat
-		"(catch (import {apps/demos/motion/child.lisp}) :t)"
+		"(catch (import {apps/media/motion/child.lisp}) :t)"
 		" (defun mw-print () (str (map (lambda (n) (list (get :fig_x n) (get :fig_y n))) (get :ros_order stage))"
 		" (get :places (. (get :ros_world stage) :mover))))"
 		" (defq mbox (mail-mbox) got (mail-mbox) sent (iframe-sent))"
