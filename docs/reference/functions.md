@@ -20041,6 +20041,14 @@ what is in a form, if it is one, and, given a head, if the first
 thing in it is that symbol, "defun" say
 ```
 
+### tree-hex
+
+```code
+(tree-hex array) -> (str ...)
+
+the hex of an array's bytes, a line of it each +tree_line elements
+```
+
 ### tree-load
 
 ```code
@@ -20101,6 +20109,14 @@ left out. A list of what is left to write, it does not call itself
 
 ```code
 (tree-type collection) -> type
+```
+
+### tree-width
+
+```code
+(tree-width array) -> bytes
+
+how many bytes an element of an array of numbers is
 ```
 
 ### trim

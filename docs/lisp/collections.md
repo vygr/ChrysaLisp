@@ -136,6 +136,8 @@ apps/tools/edit/state.inc "state-load" ""
 ### Saving
 
 Saving a tree can be performed by use of the `(tree-save stream form)` function.
+An array of numbers of any kind, doubles and floats too, is saved as the hex of
+its bytes, a line of it each 16 elements, and loaded back to the bit.
 
 Here again is the `Editor` save state routine.
 

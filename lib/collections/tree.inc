@@ -1,6 +1,14 @@
-;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; collection tree load/save
-;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;
+; A tree is text: each collection its type and size, then what it holds.
+; An array of numbers, a nums, fixeds, path, doubles or floats, or a raw
+; bytes, shorts or ints, is the hex of its bytes as they are in memory,
+; every number to the bit, a double or a float too, which the reader has
+; no text for. A line of it is +tree_line elements, never part of one, so
+; each is decoded and pushed onto the array as its elements, with no
+; number parsed. One written as numbers, a tree of before, is read too.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;module
 (env-push)
@@ -15,10 +23,32 @@
 	(if (eql (defq type (last (type-of collection))) :hmap)
 		(setq type (last (. collection :type_of)))) type)
 
+;the arrays of numbers, written as the hex of their bytes, and how many
+;elements a line of one is
+(defq +tree_arrays ''(:nums :fixeds :path :doubles :floats :bytes :shorts :ints) +tree_line 16
+	+tree_collections ''(:list :pset :pmap :Emap :Lmap :Fmap :Lset :Fset
+		:nums :fixeds :path :doubles :floats :bytes :shorts :ints))
+
 (defun tree-collection? (type)
 	; (tree-collection? type) -> :nil | type
-	(some (# (if (eql %0 type) %0))
-		'(:list :pset :pmap :nums :fixeds :path :Emap :Lmap :Fmap :Lset :Fset)))
+	(some (# (if (eql %0 type) %0)) +tree_collections))
+
+(defun tree-width (array)
+	; (tree-width array) -> bytes
+	;how many bytes an element of an array of numbers is
+	(cond
+		((or (floats? array) (ints? array)) +int_size)
+		((shorts? array) +short_size)
+		((bytes? array) +byte_size)
+		(+long_size)))
+
+(defun tree-hex (array)
+	; (tree-hex array) -> (str ...)
+	;the hex of an array's bytes, a line of it each +tree_line elements
+	(defq n (* (length array) (tree-width array)) line (* 2 +tree_line (tree-width array))
+		hex (if (> n 0) (hex-encode (obj-set (str-alloc n) +str_data n array)) ""))
+	(map! (# (slice hex (* (!) line) (min (length hex) (* (inc (!)) line))))
+		'() 0 (/ (+ (length hex) (dec line)) line)))
 
 (defq +tree_chunk_size 512)
 
@@ -60,7 +90,7 @@
 
 (defun tree-buckets (collection type)
 	; (tree-buckets collection type) -> num
-	(if (find type '(:list :pset :pmap :nums :fixeds :path))
+	(if (or (find type '(:list :pset :pmap)) (find type +tree_arrays))
 		(length collection)
 		(if (find type '(:Lmap :Lset)) 1
 			(get :num_buckets collection))))
@@ -74,10 +104,14 @@
 		(:Emap (Emap buckets))
 		(:Fmap (Fmap buckets))
 		(:Fset (Fset buckets))
-		;numbers the reader reads back: no doubles or floats
 		(:nums (cap buckets (nums)))
 		(:fixeds (cap buckets (fixeds)))
 		(:path (cap buckets (path)))
+		(:doubles (cap buckets (doubles)))
+		(:floats (cap buckets (floats)))
+		(:bytes (cap buckets (bytes)))
+		(:shorts (cap buckets (shorts)))
+		(:ints (cap buckets (ints)))
 		(:pset (cap buckets (pset)))
 		(:pmap (cap buckets (pmap)))
 		(:t (cap buckets (list)))))
@@ -91,7 +125,9 @@
 		;convert to typed list tree
 		(while (defq l (pop stack) c (pop stack))
 			(push l (list (defq type (tree-type c)) (tree-buckets c type)))
+			(if (find type +tree_arrays) (setq type :array))
 			(case type
+				(:array (each (# (push l %0)) (tree-hex c)))
 				((:Emap :Lmap :Fmap)
 					(. c :each (lambda (k v)
 							(when (notany (# (eql k %0)) key_filters)
@@ -129,18 +165,10 @@
 									(write-line stream (str p k))
 									(write-line stream (str p "(" (first v))))
 								(:t (write-line stream (str p k " " (tree-encode v))))))
-						((:nums :fixeds :path)
-							(defq k (elem-get l i))
-							(cond
-								((list?? k)
-									;indent
-									(push stack l (inc i))
-									(++ wc)
-									(push stack k 1)
-									(write-line stream (str p "(" (first k))))
-								(:t (push stack l (length l))
-									(each (# (write-line stream (cat p (slice (str %0) 1 -2))))
-										(partition (slice l 1 -1) 16)))))
+						((:nums :fixeds :path :doubles :floats :bytes :shorts :ints)
+							;its hex, a line of it each so many elements
+							(push stack l (length l))
+							(each! (# (write-line stream (cat p "\q" %0 "\q"))) (list l) 1 -1))
 						(:t (defq k (elem-get l i))
 							(push stack l (inc i))
 							(cond
@@ -175,6 +203,10 @@
 								(push stack (rest k) (setq k (tree-make (first k))))
 								(setq k (tree-decode k)))
 							(. node :insert k)) items))
+				((:nums :fixeds :path :doubles :floats :bytes :shorts :ints)
+					;each line of its hex its elements' bytes, pushed on as
+					;they are; a number, of a tree of before, as it is
+					(each (# (push node (if (str? %0) (hex-decode %0) %0))) items))
 				(:t (each (lambda (k)
 							(if (and (list?? k) (nql (first k) :cat))
 								(push stack (rest k) (setq k (tree-make (first k))))

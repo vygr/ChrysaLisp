@@ -75,9 +75,29 @@
 	(tree-load (string-stream "  \n")) :nil
 	(tree-load (string-stream "; just a comment")) :nil)
 
-;a nums and a fixeds are tree values, as a path is, their numbers what the
-;reader reads back; a doubles is not, the reader reading no double
-(defq te_nums (te-value (nums 1 -2 3)) te_fixeds (te-value (fixeds 1.5 -2.25)))
+;an array of numbers is a tree value, of any kind, the hex of its bytes, so
+;each number comes back to the bit, a double and a float too
+(defq +te_third (n2d (/ 1.0 3.0)) +te_tenth (n2f 0.1))
+(defq te_nums (te-value (nums 1 -2 3)) te_fixeds (te-value (fixeds 1.5 -2.25))
+	te_doubles (te-value (doubles +te_third (neg +te_third))) te_floats (te-value (floats +te_tenth))
+	te_bytes (te-value (bytes 0 127 255)) te_ints (te-value (ints -1 2147483647)))
 (assert-true "a nums value, a nums back" (and (nums?? te_nums) (equal? te_nums (nums 1 -2 3))))
 (assert-true "a fixeds value, a fixeds back" (and (fixeds?? te_fixeds) (equal? te_fixeds (fixeds 1.5 -2.25))))
-(assert-error "a doubles value" (tree-save (memory-stream) (te-value (doubles (n2d 1) (n2d 2)))) {Invalid tree encode !})
+(assert-true "a doubles value, a doubles back to the bit"
+	(and (doubles? te_doubles) (equal? te_doubles (doubles +te_third (neg +te_third)))))
+(assert-true "a floats value, a floats back" (and (floats? te_floats) (equal? te_floats (floats +te_tenth))))
+(assert-true "a raw bytes and ints back" (and (equal? te_bytes (bytes 0 127 255)) (equal? te_ints (ints -1 2147483647))))
+(assert-eq "an empty doubles, an empty doubles back" 0 (length (te-value (doubles))))
+
+;a long one is a line of its hex each 16 elements, never part of one
+(defq te_long (doubles) te_ss (string-stream (cat "")))
+(times 40 (push te_long (* +te_third (n2d (!)))))
+(tree-save te_ss te_long)
+(defq te_lines (filter (# (find "\q" %0)) (split (str te_ss) "\n")))
+(assert-list-eq "40 doubles are three lines, 16, 16 and 8" '(258 258 130)
+	(map (# (- (length %0) (find "\q" %0))) te_lines))
+(assert-true "and come back the same" (equal? (te-round te_long) te_long))
+
+;a tree of before, its numbers written as numbers, is read as it was
+(defq te_old (tree-load (string-stream "((:Fmap 1)\n\t:k\n\t((:fixeds 2)\n\t\t1.5 -2.25))")))
+(assert-true "an array written as numbers, read" (equal? (. te_old :find :k) (fixeds 1.5 -2.25)))
