@@ -43,7 +43,7 @@
 		(bind '(box mesh places) (chunk-land c 0 (n2i (floor (/ x size))) (n2i (floor (/ z size)))))
 		(bind '(x0 y0 z0 x1 y1 z1) box)
 		(assert-true (cat name "'s chunk at the start holds it")
-			(and (<= x0 x x1) (<= z0 z z1) (< y0 h) (< (- h (n2d 3)) y1)))
+			(and (<= x0 x x1) (<= z0 z z1) (< y0 h) (< (- h +double_3) y1)))
 		(assert-eq (cat name "'s land is a whole number of vertices") 0 (% (length mesh) +land_floats))
 		(assert-eq (cat name "'s trees, a list of each kind") +tree_kinds (length places)))
 	dr_names dr_circuits)
