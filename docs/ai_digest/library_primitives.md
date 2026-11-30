@@ -694,7 +694,25 @@ Macros for assembling declarative widget hierarchies.
 	*	`(gen-norms verts tris) -> (norms new_tris)`
 
 *	**`Iso` / `Iso-sphere` / `Iso-cube` / `Iso-tetra` / `Iso-capsule`**: Volumetric
-	implicit field definitions.
+	implicit field definitions, `lib/math/surface.inc`.
+
+*	**`Iso-field`**: The base of a shape's field: size cubed samples, each at its
+	place in the cube -1 to 1, the shape a method `(:field x y z)`, a near
+	distance to its surface, less than 0 inside, made a mesh by `(Mesh-iso iso
+	+double_0)`. The craft of Flight, Space's buoy and missile, and Water's
+	sandstone and basalt columns are each one.
+
+	*	`(iso-smooth-min a b k)`: the least of two distances blended over `k`,
+		so parts run together; `(iso-len2 a b)`, `(iso-len3 a b c)`,
+		`(iso-segment x y z ax ay az bx by bz)`, how far a place is from a line.
+	*	`(iso-picks seed n)`, n numbers from 0 to 1 of a seed, the same on every
+		node, of `(iso-rnd state) -> (number state)`; `(iso-way a b [r])`, a way
+		out of two of them, of length 1 or r.
+
+*	**`Iso-rock`**: A rock, `lib/math/rock.inc`, `(Iso-rock size seed squash cuts
+	bites [mid])`: a ball squashed along its axes, lumped and ridged by the
+	shaders' own noise, cut by planes and bitten by balls. Space's rocks and
+	Water's boulders.
 
 ## XML and Markup Parsing
 

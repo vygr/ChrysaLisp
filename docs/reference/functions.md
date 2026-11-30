@@ -7156,6 +7156,51 @@ sum and length at its end are not read, what was written is not to hand
 (ints? form) -> :t | :nil
 ```
 
+### iso-len2
+
+```code
+(iso-len2 a b) -> double
+```
+
+### iso-len3
+
+```code
+(iso-len3 a b c) -> double
+```
+
+### iso-picks
+
+```code
+(iso-picks seed n) -> (number ...)
+
+n numbers from 0 to 1 of a seed, (iso-rnd)
+```
+
+### iso-rnd
+
+```code
+(iso-rnd state) -> (number state)
+
+a number from 0 to 1 of a state, and the next state: the same numbers
+of the same seed, every time and on every node
+```
+
+### iso-segment
+
+```code
+(iso-segment x y z ax ay az bx by bz) -> double
+
+how far a place is from the line from a to b
+```
+
+### iso-smooth-min
+
+```code
+(iso-smooth-min a b k) -> double
+
+the least of two distances, a and b, blended over k where they meet
+```
+
 ### iso-surface
 
 ```code
@@ -7163,6 +7208,14 @@ sum and length at its end are not read, what was written is not to hand
 
 determine the index into the edge table which
 tells us which vertices are inside the surface
+```
+
+### iso-way
+
+```code
+(iso-way a b [r]) -> (x y z)
+
+a way out of two numbers from 0 to 1, of length 1, or r
 ```
 
 ### it-bend

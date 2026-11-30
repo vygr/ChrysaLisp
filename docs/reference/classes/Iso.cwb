@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
-	:width 329
+	:width 397
 	:height 315
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 38
+	:next_id 42
 	:items
 	((:list 1)
 		((:list 7)
@@ -323,7 +323,7 @@
 					:stroke
 					0
 					:text
-					"[4 classes come of it]"
+					"[5 classes come of it]"
 					:font
 					"[fonts/OpenSans-Bold.ctf]"
 					:font_size
@@ -345,7 +345,7 @@
 							:id
 							6
 							:items
-							((:list 4)
+							((:list 5)
 								((:list 5)
 									:group
 									:id
@@ -355,13 +355,13 @@
 										((:list 5)
 											:group
 											:id
-											26
+											27
 											:items
 											((:list 2)
 												((:list 11)
 													:shape
 													:id
-													30
+													32
 													:d
 													"[M 6 0 L 71.76171 0 A 6 6 0 0 1 77.76171 6 L 77.76171 18 A 6 6 0 0 1 71.76171 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
 													:fill
@@ -374,7 +374,7 @@
 												((:list 15)
 													:shape
 													:id
-													31
+													33
 													:kind
 													:text
 													:fill
@@ -404,13 +404,13 @@
 										((:list 5)
 											:group
 											:id
-											27
+											28
 											:items
 											((:list 2)
 												((:list 11)
 													:shape
 													:id
-													32
+													34
 													:d
 													"[M 6 0 L 57.58789 0 A 6 6 0 0 1 63.58789 6 L 63.58789 18 A 6 6 0 0 1 57.58789 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
 													:fill
@@ -423,7 +423,7 @@
 												((:list 15)
 													:shape
 													:id
-													33
+													35
 													:kind
 													:text
 													:fill
@@ -458,15 +458,15 @@
 										((:list 5)
 											:group
 											:id
-											28
+											29
 											:items
 											((:list 2)
 												((:list 11)
 													:shape
 													:id
-													34
+													36
 													:d
-													"[M 6 0 L 68.03955 0 A 6 6 0 0 1 74.03955 6 L 74.03955 18 A 6 6 0 0 1 68.03955 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"[M 6 0 L 54.37109 0 A 6 6 0 0 1 60.37109 6 L 60.37109 18 A 6 6 0 0 1 54.37109 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
 													:fill
 													4294112502
 													:stroke
@@ -477,7 +477,7 @@
 												((:list 15)
 													:shape
 													:id
-													35
+													37
 													:kind
 													:text
 													:fill
@@ -485,7 +485,7 @@
 													:stroke
 													0
 													:text
-													Iso-sphere
+													Iso-field
 													:font_size
 													12
 													:pos
@@ -512,13 +512,67 @@
 										((:list 5)
 											:group
 											:id
-											29
+											30
 											:items
 											((:list 2)
 												((:list 11)
 													:shape
 													:id
-													36
+													38
+													:d
+													"[M 6 0 L 68.03955 0 A 6 6 0 0 1 74.03955 6 L 74.03955 18 A 6 6 0 0 1 68.03955 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													:fill
+													4294112502
+													:stroke
+													4282140240
+													:width
+													1.19999
+												)
+												((:list 15)
+													:shape
+													:id
+													39
+													:kind
+													:text
+													:fill
+													4280296488
+													:stroke
+													0
+													:text
+													Iso-sphere
+													:font_size
+													12
+													:pos
+													((:list 2)
+														10.00000
+														16.00000
+													)
+												)
+											)
+										)
+									)
+									:pos
+									((:list 2)
+										225.72070
+										0.00000
+									)
+								)
+								((:list 7)
+									:group
+									:id
+									26
+									:items
+									((:list 1)
+										((:list 5)
+											:group
+											:id
+											31
+											:items
+											((:list 2)
+												((:list 11)
+													:shape
+													:id
+													40
 													:d
 													"[M 6 0 L 57.17919 0 A 6 6 0 0 1 63.17919 6 L 63.17919 18 A 6 6 0 0 1 57.17919 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
 													:fill
@@ -531,7 +585,7 @@
 												((:list 15)
 													:shape
 													:id
-													37
+													41
 													:kind
 													:text
 													:fill
@@ -553,7 +607,7 @@
 									)
 									:pos
 									((:list 2)
-										239.38916
+										307.76025
 										0.00000
 									)
 								)

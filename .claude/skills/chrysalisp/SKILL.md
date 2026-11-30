@@ -482,6 +482,14 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	`d_sin` and `d_cos` are fdlibm's, brought to an eighth of a turn,
 	within an ulp or two, `cos 0` exactly 1.
 
+*	**Shapes of fields:** a mesh made of a field is an `Iso-field` of
+	`lib/math/surface.inc`, its shape a method `(:field x y z)` in the cube
+	-1 to 1, made by `(Mesh-iso iso +double_0)`; its parts run together by
+	`(iso-smooth-min)`, a shape at random of `(iso-picks seed n)` so it is
+	the same on every node, ways out by `(iso-way)`; a rock is `Iso-rock`
+	of `lib/math/rock.inc`. An app keeps its own shapes, never its own
+	copy of these. `math/test_iso`.
+
 *	**Turns and going places:** `lib/math/quaternion.inc`, quaternions,
 	their product and turn of vec3s natives; `lib/nav/`, a graph and its
 	routes by A*, paths, and `Nav`, a thing that routes and follows, its

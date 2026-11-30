@@ -280,7 +280,75 @@
 			(const (Vec3-d (n2d -0.5) (n2d 0.0) (n2d 0.0)))
 			(const (Vec3-d (n2d 0.5) (n2d 0.0) (n2d 0.0))))))
 
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Fields of shapes. A shape is a field in the cube -1 to 1, a near distance
+; to its surface, less than 0 inside, made a mesh by (Mesh-iso) at 0. Its
+; parts are run together by (iso-smooth-min), so a dome grows out of a hull
+; and does not sit on it; a shape made at random is of (iso-picks) of a
+; seed, the same on every node; lib/math/rock.inc is a rock.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;the range of (iso-rnd)
+(defq +iso_rnd_range (n2d 8388608))
+
+(defclass Iso-field (size) (Iso size size size)
+	; (Iso-field size) -> iso
+	;a field of size cubed samples, each the place it is at in the cube -1
+	;to 1, which the field of a shape is had of, (:field x y z)
+	(defq k (/ +double_2 (n2d size)) c (* (n2d (dec size)) +double_1/2))
+	(def this :points (map! (# (* (- (n2d (!)) c) k)) '() 0 size))
+
+	(defabstractmethod :field (this x y z))
+	; (. iso :field x y z) -> double
+
+	(defmethod :get_scalar (x y z)
+		; (. iso :get_scalar x y z) -> scalar
+		(raise :points)
+		(. this :field (elem-get points x) (elem-get points y) (elem-get points z))))
+
+(defun iso-len2 (a b)
+	; (iso-len2 a b) -> double
+	(sqrt (+ (* a a) (* b b))))
+
+(defun iso-len3 (a b c)
+	; (iso-len3 a b c) -> double
+	(sqrt (+ (* a a) (* b b) (* c c))))
+
+(defun iso-smooth-min (a b k)
+	; (iso-smooth-min a b k) -> double
+	;the least of two distances, a and b, blended over k where they meet
+	(defq h (max +double_0 (min +double_1 (+ +double_1/2 (/ (* +double_1/2 (- b a)) k)))))
+	(- (+ b (* (- a b) h)) (* k h (- +double_1 h))))
+
+(defun iso-segment (x y z ax ay az bx by bz)
+	; (iso-segment x y z ax ay az bx by bz) -> double
+	;how far a place is from the line from a to b
+	(defq ux (- bx ax) uy (- by ay) uz (- bz az) px (- x ax) py (- y ay) pz (- z az)
+		t (max +double_0 (min +double_1 (/ (+ (* px ux) (* py uy) (* pz uz)) (+ (* ux ux) (* uy uy) (* uz uz))))))
+	(iso-len3 (- px (* ux t)) (- py (* uy t)) (- pz (* uz t))))
+
+(defun iso-rnd (state)
+	; (iso-rnd state) -> (number state)
+	;a number from 0 to 1 of a state, and the next state: the same numbers
+	;of the same seed, every time and on every node
+	(setq state (logand (+ (* state 1103515245) 12345) 0x7fffffff))
+	(list (/ (n2d (>> state 8)) +iso_rnd_range) state))
+
+(defun iso-picks (seed n)
+	; (iso-picks seed n) -> (number ...)
+	;n numbers from 0 to 1 of a seed, (iso-rnd)
+	(defq state seed)
+	(map! (lambda () (bind '(r s) (iso-rnd state)) (setq state s) r) '() 0 n))
+
+(defun iso-way (a b &optional r)
+	; (iso-way a b [r]) -> (x y z)
+	;a way out of two numbers from 0 to 1, of length 1, or r
+	(defq a (* a +double_2pi) b (- (* b +double_2) +double_1) c (sqrt (- +double_1 (* b b))))
+	(if r (list (* r c (cos a)) (* r b) (* r c (sin a)))
+		(list (* c (cos a)) b (* c (sin a)))))
+
 ;module
-(export-symbols '(iso-surface +edge_table +tri_edges +tri_start))
-(export-classes '(Iso Iso-sphere Iso-tetra Iso-capsule Iso-cube))
+(export-symbols '(iso-surface +edge_table +tri_edges +tri_start
+	iso-len2 iso-len3 iso-smooth-min iso-segment iso-rnd iso-picks iso-way))
+(export-classes '(Iso Iso-sphere Iso-tetra Iso-capsule Iso-cube Iso-field))
 (env-pop)
