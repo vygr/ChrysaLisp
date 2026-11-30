@@ -94,6 +94,14 @@ shape only moves, and meets nothing.
 	b and how many steps. A pull is done to them all in one call, `(.
 	mover :attract)`.
 
+*	A thing's exact shape is a narrow test on its body, `(. (. world
+	:collide) :narrow (. world :body thing) fnc shape)`, `(fnc collide a b)
+	-> :t | :nil`, the shape kept for it, `(. collide :shape body)`. It is
+	asked only of a pair whose bounds meet and whose kinds have a handler:
+	a pair the sweep bounces itself is never asked. Its depth and way are
+	still the bounds', so a handler of shapes much smaller than their
+	bounds bounces by the way and shoves by little or nothing.
+
 ## Senses
 
 A sense is a ball round a thing that says what is in it and pushes
@@ -210,7 +218,8 @@ The three demos are worked examples of a world:
 	stones in chunks, fixed and let go of together.
 *	Motion's Physics film, `apps/media/motion/physics.inc`: a world on a
 	scene's stage, its things followed by figures, `docs/ai_digest/motion.md`,
-	each beat a part of this page, a hit, a handler, a sense and its pull,
-	and walls fixed and let go of.
+	each beat a part of this page, a hit, shapes with their baked bounds
+	and boxes, a narrow test of outlines, polygon to polygon, a handler, a
+	sense and its pull, and walls fixed and let go of.
 
 `physics/test_world` checks the class.

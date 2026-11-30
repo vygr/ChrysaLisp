@@ -58,11 +58,11 @@
 		" (setq lengths (list 1 2 3)) (config-save) (setq *config* :nil lengths :nil) (config-load)"
 		" (print lengths)"
 		" (pii-remove *config_file*)")) "\n"))
-(assert-eq "no length kept yet, about what each scene was" "(6824 0 10566 4177)" (first mp_len))
-(assert-eq "a length found is kept" "(6824 0 777 4177)" (second mp_len))
+(assert-eq "no length kept yet, about what each scene was" "(6824 0 10566 6213)" (first mp_len))
+(assert-eq "a length found is kept" "(6824 0 777 6213)" (second mp_len))
 (assert-eq "the scan's bar, the steps run of the length last found" "(300 777)" (third mp_len))
 (assert-eq "and no more than all of it" "(777 777)" (elem-get mp_len 3))
-(assert-eq "one kept before a scene was added has its guess for it" "(1 2 3 4177)" (elem-get mp_len 4))
+(assert-eq "one kept before a scene was added has its guess for it" "(1 2 3 6213)" (elem-get mp_len 4))
 
 ;a scout's I-frames, sent to the child that draws: the scene written at
 ;two steps, mailed the later first. Mail comes in any order, and the later
@@ -92,8 +92,8 @@
 (assert-eq "and was from it, not from the scene's start" "(1 601)" (elem-get ms_out 5))
 
 ;the Physics film, scene 3, its balls things of the stage's world: a scout's
-;I-frame of it, sent in the pull's beat, carries the world, and a seek from
-;it into the walls' beat is the film plain steps make
+;I-frame of it, sent in the shapes' beat, carries the world, and a seek
+;from it into the narrow tests' beat is the film plain steps make
 (defq mw_out (split (test-output (cat
 		"(catch (import {apps/media/motion/child.lisp}) :t)"
 		" (defun mw-print () (str (map (lambda (n) (list (get :fig_x n) (get :fig_y n))) (get :ros_order stage))"

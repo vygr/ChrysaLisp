@@ -267,8 +267,10 @@ or an I-frame is the scene its steps make, to the bit. Its handlers, like
 any function a scene holds, take their random numbers from the rostrum.
 
 The demo's Physics film, `apps/media/motion/physics.inc`, is one: balls
-that drift and bounce, the grid's cells of one lit, a hit, a handler of
-two kinds, a star whose sense pulls dust round it, and a static world of
+that drift and bounce, the grid's cells of one lit, a hit, rocks and
+crates with their baked bounds and the boxes the grid files them by,
+stars in balls met only as their outlines touch, a narrow test of the
+scene's own, `(poly-hit?)`, a handler of two kinds, a star whose sense pulls dust round it, and a static world of
 walls fixed and let go of.
 
 ## With the Whiteboard

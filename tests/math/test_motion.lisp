@@ -703,8 +703,9 @@
 
 ; --- the demo's Physics film, apps/media/motion/physics.inc, all of it, its
 ;balls things of the stage's world: it comes to its end through each of its
-;beats, and a copy made in the handler's beat and an I-frame in the pull's
-;go on to the walls' beat as a straight run does, to the bit ---
+;beats, and a copy made in the shapes' beat, its baked shapes tumbling, and
+;an I-frame in the narrow tests', each body's test and outline with it, go
+;on to the kinds' beat as a straight run does, to the bit ---
 (import "apps/media/motion/physics.inc")
 (defun mo-phys-print ()
 	; (mo-phys-print) -> str
@@ -725,19 +726,19 @@
 	(unless (find (get :beat stage) mo_beats) (push mo_beats (get :beat stage)))
 	(task-slice))
 (assert-true "the Physics film comes to its end" restart)
-(assert-list-eq "through each of its beats" '(:drift :grid :hit :kinds :pull :fixed :demos) mo_beats)
-(mo-phys-to 3200)
+(assert-list-eq "through each of its beats" '(:drift :grid :hit :shapes :narrow :kinds :pull :fixed :demos) mo_beats)
+(mo-phys-to 4000)
 (defq mo_phys (mo-phys-print))
-(mo-phys-to 1900)
+(mo-phys-to 2000)
 (setq stage (. stage :copy))
-(times 1300 (. stage :tick +ros_step))
-(assert-eq "a copy in the handler's beat goes on as the film does" mo_phys (mo-phys-print))
-(mo-phys-to 2400)
+(times 2000 (. stage :tick +ros_step))
+(assert-eq "a copy in the shapes' beat goes on as the film does" mo_phys (mo-phys-print))
+(mo-phys-to 3400)
 (setq *iframe_funcs* :nil)
 (defq mo_ss (string-stream (cat "")) mo_outlines (list))
 (iframe-write mo_ss stage (iframe-sent))
 (defq mo_rs (string-stream (str mo_ss)))
 (iframe-outlines mo_rs mo_outlines)
 (setq stage (iframe-read mo_rs mo_outlines))
-(times 800 (. stage :tick +ros_step))
-(assert-eq "an I-frame in the pull's beat goes on as the film does" mo_phys (mo-phys-print))
+(times 600 (. stage :tick +ros_step))
+(assert-eq "an I-frame in the narrow tests' beat goes on as the film does" mo_phys (mo-phys-print))
