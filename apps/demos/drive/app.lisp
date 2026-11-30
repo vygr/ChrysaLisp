@@ -53,11 +53,13 @@
 	+moon_far (n2d 4000) +moon_size (n2d 306) +moon_lean (n2d 0.12) +moon_turn (n2d 0.02) moon_map :nil
 	+sky_bright (n2d 1.5)
 	;the land's tree: the level of its roots, the four of them round the
-	;middle; how near a chunk is split, of its size; and the level from
-	;which a chunk with children still to come is asked for too, to cover
-	;them
+	;middle; how near a chunk is split, its nearest edge across the land,
+	;of its size; the level from which a chunk with children still to come
+	;is asked for too, to cover them; and from how far a chunk is brought
+	;to the level up, and is all of it, of how near that one is split: so
+	;its four are its own shape by when they are let go of for it
 	+root_level (dec +chunk_levels) +roots ''((-1 -1) (0 -1) (-1 0) (0 0)) +quads ''((0 0) (1 0) (0 1) (1 1))
-	+split (n2d 1.6) +cover_level 1
+	+split (n2d 1.3) +cover_level 1 +morph_from (n2d 0.6) +morph_to (n2d 0.95) +morph_never (n2d 1000000000)
 	;how far a job behind the eye counts, past any ahead; and how many
 	;bytes of meshes are kept at most, the furthest not drawn let go of
 	+behind (n2d 100000) +cache_most 160000000
@@ -78,12 +80,15 @@
 	;and the start, how wide the road is drawn at least, and of the eye
 	;and the cone of its look, how big, how long and how wide; how many
 	;frames between redrawing the eye; how far either way of a crossing
-	;the road over is drawn again on top; and how far across the road the
-	;start's bar reaches, of its width
+	;the road over is drawn again on top; how far across the road the
+	;start's bar reaches, of its width; a bridge's edge, red as its
+	;parapets; a tunnel's road, dim, and the dashes along it, how long and
+	;how far apart in samples, and how wide of the road
 	+map_part 3 +map_in 10 +map_margin (n2d 10) +map_back 0x60000000 +map_edge 0xc0202020
 	+map_road 0xe0d8d8d8 +map_gravel 0xc0c8b48a +map_start 0xffe03030 +map_road_least (n2d 1.2)
 	+map_dot 3.0 +map_cone 20.0 +map_cone_wide 0.45 +map_eye 0xffff5030 +map_look 0x70ffd040
 	+map_every 6 +map_over 40 +map_start_wide (n2d 0.9)
+	+map_bridge 0xffd03030 +map_tunnel 0xf0383838 +map_dash 6 +map_dash_apart 12 +map_dash_wide 0.45
 	;the map's scale and where the plan's corner is, of the circuit, and
 	;how big it is, of the picture's height
 	map_scale +double_1 map_at (doubles +double_0 +double_0) map_px (/ (second +small) +map_part)
@@ -194,11 +199,24 @@
 		(:fpoly 0.0 0.0 +winding_none_zero (list (path-gen-arc x y 0.0 +fp_2pi +map_dot (path))))
 		(:swap +swap_write)))
 
+(defun map-runs (flags)
+	; (map-runs flags) -> ((i0 i1) ...)
+	;the runs of samples whose flag is on, one at the loop's start in two
+	(defq out (list) at :nil)
+	(each (lambda (f)
+			(cond
+				((and (> f +double_0) (not at)) (setq at (!)))
+				((and (<= f +double_0) at) (push out (list at (dec (!)))) (setq at :nil))))
+		flags)
+	(if at (push out (list at (dec (length flags)))))
+	out)
+
 (defun map-draw ()
 	; (map-draw)
 	;the plan of the circuit on the map, fitted to it: a dark back, the
-	;gravel, the road with a dark edge, the road over at each crossing again
-	;on top, and the start; drawn the once for a circuit
+	;gravel, the road with a dark edge, its bridges with a red one, its
+	;tunnels dim and dashed, the road over at each crossing again on top,
+	;and the start; drawn the once for a circuit
 	(defq xs (. circuit :find :xs) zs (. circuit :find :zs) n (. circuit :find :n)
 		lox (reduce (const min) xs) hix (reduce (const max) xs) loz (reduce (const min) zs) hiz (reduce (const max) zs)
 		span (max (- hix lox) (- hiz loz)) room (- (n2d map_px) (* +double_2 +map_margin)))
@@ -219,15 +237,30 @@
 			(.-> *map* (:set_color +map_gravel)
 				(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline out (* k 1.5) +join_round +cap_round +cap_round)))))
 		(. circuit :find :gravel))
-	(defq road (lambda (line)
-		(.-> *map* (:set_color +map_edge)
-			(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline line (+ k 1.0) +join_round +cap_round +cap_round)))
+	(defq road (lambda (line edge)
+		(.-> *map* (:set_color edge)
+			(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline line (+ k (if (= edge +map_edge) 1.0 2.0)) +join_round +cap_round +cap_round)))
 			(:set_color +map_road)
-			(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline line k +join_round +cap_round +cap_round))))))
-	(road whole)
+			(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline line k +join_round +cap_round +cap_round)))))
+		bridges (chunk-bridges circuit) tunnels (first (chunk-tunnels circuit)))
+	(road whole +map_edge)
+	;the bridges, a red edge
+	(each (lambda ((i0 i1)) (road (map-line i0 i1 1) +map_bridge)) (map-runs bridges))
+	;the tunnels, the road dim, dashes along its middle
+	(each (lambda ((i0 i1))
+			(.-> *map* (:set_color +map_tunnel)
+				(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline (map-line i0 i1 1) k +join_round +cap_butt +cap_butt))))
+			(defq i i0)
+			(while (<= i i1)
+				(.-> *map* (:set_color +map_road)
+					(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline (map-line i (min i1 (+ i +map_dash)) 1)
+						(* k +map_dash_wide) +join_round +cap_butt +cap_butt))))
+				(setq i (+ i +map_dash_apart))))
+		(map-runs tunnels))
 	(each (lambda ((i j))
 			(defq hs (. circuit :find :hs) over (if (>= (elem-get hs i) (elem-get hs j)) i j))
-			(road (map-line (- over +map_over) (+ over +map_over) 1)))
+			(road (map-line (- over +map_over) (+ over +map_over) 1)
+				(if (> (elem-get bridges (% (+ over n) n)) +double_0) +map_bridge +map_edge)))
 		(. circuit :find :crosses))
 	;the start, a bar across the road
 	(defq s (. circuit :find :start) hw (* (. circuit :find :width) +map_start_wide))
@@ -351,11 +384,25 @@
 
 (defun land-split? (level cx cz)
 	; (land-split? level cx cz) -> :t | :nil
-	;is a chunk near enough the eye to be drawn as its four finer ones
+	;is a chunk near enough the eye to be drawn as its four finer ones: its
+	;nearest edge across the land, so every place of its four is at least
+	;as far, (land-morphs)
 	(when (> level 0)
-		(bind '(ex ey ez) eye)
-		(defq size (land-size level) dx (- (* (+ (n2d cx) +double_1/2) size) ex) dz (- (* (+ (n2d cz) +double_1/2) size) ez))
-		(< (sqrt (+ (* dx dx) (* dz dz) (* ey ey))) (* +split size))))
+		(bind '(ex & ez) eye)
+		(defq size (land-size level) x0 (* (n2d cx) size) z0 (* (n2d cz) size)
+			dx (max +double_0 (- x0 ex) (- ex (+ x0 size))) dz (max +double_0 (- z0 ez) (- ez (+ z0 size))))
+		(< (sqrt (+ (* dx dx) (* dz dz))) (* +split size))))
+
+(defun land-morphs ()
+	; (land-morphs) -> (doubles ...)
+	;for each level, from how far across the land a chunk of it is brought
+	;to the level up, and is all of it: of how near that one is split, so
+	;by when it is drawn in their place they have its shape. The top level
+	;never
+	(map! (lambda ()
+			(defq near (if (< (!) +root_level) (* +split (land-size (inc (!)))) +morph_never))
+			(doubles (* +morph_from near) (* +morph_to near)))
+		'() 0 +chunk_levels))
 
 (defun land-made (level cx cz)
 	; (land-made level cx cz) -> :nil | (key ...)
@@ -524,6 +571,8 @@
 		view (mat4x4-mul lens (mat4x4-mul look (mat4x4-translate (neg (first eye)) (neg (second eye)) (neg (third eye)))))
 		sides (view-sides forward right up spread_x +spread_y)
 		vvals (list (list 'lens view) (list 'eye eye))
+		;the land's, of each level, how far off it is brought to the level up
+		land_vals (map (# (list (list 'lens view) (list 'eye eye) (list 'morph %0))) (land-morphs))
 		;the headlights, below the eye, on through dusk as the light goes
 		lit (list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'haze haze) (list 'eye eye)
 			(list 'lamp (nums-sub eye (nums-scale up +lamp_under))) (list 'lamp_way forward) (list 'lamp_side right)
@@ -535,9 +584,9 @@
 		draws (list))
 	(defq trees (list))
 	(each (lambda (key)
-			(bind '(& mid & & & & box & has) (. chunks :find key))
+			(bind '(& mid & level & & box & has) (. chunks :find key))
 			(when (view-box? sides eye (slice box 0 3) (slice box 3 6))
-				(push draws (list mid vvals lit))
+				(push draws (list mid (elem-get land_vals level) lit))
 				(if has (push trees (list (inc mid) vvals lit '() tree_files)))))
 		drawn)
 	;the trees after the land, so the land hides those behind it first

@@ -12,7 +12,10 @@
 ; or a bank's up to it, no steeper than +cut_slope and +fill_slope; under
 ; a bridge the land is left as it is, only kept under the deck. A skirt
 ; hangs from its edges, so where it meets a coarser chunk there is no
-; crack to see through.
+; crack to see through. Each of its places has too the height and the
+; normal its coarser chunk, the level up, has there, for the land's
+; vertex shader to bring it to as it goes off towards where the two
+; change places, so it never changes shape at once.
 ;
 ; A piece of the road is +road_piece samples of it, the road and its
 ; kerbs, and where it stands high over the land a bridge: the deck's
@@ -55,7 +58,7 @@
 	;a vertex of the land: x y z 1, its normal, and how much it is gravel
 	;and verge; of the road: x y z 1, its normal, how far along and across
 	;the road, and 1 for concrete
-	+land_floats 9 +road_floats 10)
+	+land_floats 13 +road_floats 10)
 
 ;module
 (env-push)
@@ -101,9 +104,12 @@
 	+mouth_levels 2
 	;the arch's steps; a road vertex's kind in a tunnel, its own more this;
 	;a portal: its band of blocks round the arch, how far out to its sides
-	;from the middle, how far over the arch at most, how far under the
-	;ground over it its top is, and how far down into the land
-	+tube_segs 8 +inside (n2d 4) +portal_band (n2d 0.8) +portal_wide (n2d 22) +portal_over (n2d 12)
+	;from the middle, how far over the arch at most, the least of its face
+	;over the band, how far under the ground over it its top is, and how
+	;far down into the land; how many samples of the road either way of a
+	;portal its cutting is kept from cutting behind its face
+	+portal_guard 20
+	+tube_segs 8 +inside (n2d 4) +portal_band (n2d 0.8) +portal_wide (n2d 22) +portal_over (n2d 12) +portal_lip (n2d 0.3)
 	+portal_under (n2d 1)
 	+portal_deep (n2d 4)
 	;the trees: how far apart their spots are, how far into its spot a tree
@@ -155,6 +161,42 @@
 			(push out (circuit-ground (elem-get xs (!)) (elem-get zs (!)) land))
 			(if (= (logand (!) 255) 0) (task-slice)))
 		(. c :insert :grounds out))
+	out)
+
+(defun chunk-tunnels (c)
+	; (chunk-tunnels c) -> (flags portals)
+	;the road's tunnels, kept in the circuit: each sample 1 in one or 0,
+	;and each tunnel's two portals, (i way), the sample at its end and the
+	;way into it along the road, 1 or -1. A tunnel where the ground stands
+	;over the road by +tunnel_deep or more, two that are nearly one joined,
+	;one too short a cutting
+	(unless (defq out (. c :find :tunnels))
+		(defq hs (. c :find :hs) grounds (chunk-grounds c) n (length hs) runs (list) at :nil
+			deep (map (# (> (- %0 %1) +tunnel_deep)) grounds hs)
+			from (some (# (unless %0 (!))) deep))
+		(when from
+			;the runs of the loop, from a sample that is not in one, so none
+			;is cut in two by the loop's start
+			(each! (lambda ()
+					(defq on (elem-get deep (% (!) n)))
+					(cond
+						((and on (not at)) (setq at (!)))
+						((and (not on) at) (push runs (list at (dec (!)))) (setq at :nil))))
+				'() (inc from) (+ from n 1))
+			;those nearly one joined, then those too short dropped
+			(defq joined (list))
+			(each (lambda ((s e))
+					(if (and (nempty? joined) (< (- s (second (last joined))) +tunnel_gap))
+						(elem-set (last joined) 1 e)
+						(push joined (list s e))))
+				runs)
+			(setq runs (filter (lambda ((s e)) (>= (- e s) +tunnel_least)) joined)))
+		(defq flags (fill (doubles) n +double_0) portals (list))
+		(each (lambda ((s e))
+				(each! (lambda () (elem-set flags (% (!) n) +double_1)) '() s (inc e))
+				(push portals (list (% s n) 1) (list (% e n) -1)))
+			runs)
+		(. c :insert :tunnels (setq out (list flags portals))))
 	out)
 
 (defun chunk-bridges (c)
@@ -222,42 +264,6 @@
 		(. c :insert :ramps out))
 	out)
 
-(defun chunk-tunnels (c)
-	; (chunk-tunnels c) -> (flags portals)
-	;the road's tunnels, kept in the circuit: each sample 1 in one or 0,
-	;and each tunnel's two portals, (i way), the sample at its end and the
-	;way into it along the road, 1 or -1. A tunnel where the ground stands
-	;over the road by +tunnel_deep or more, two that are nearly one joined,
-	;one too short a cutting
-	(unless (defq out (. c :find :tunnels))
-		(defq hs (. c :find :hs) grounds (chunk-grounds c) n (length hs) runs (list) at :nil
-			deep (map (# (> (- %0 %1) +tunnel_deep)) grounds hs)
-			from (some (# (unless %0 (!))) deep))
-		(when from
-			;the runs of the loop, from a sample that is not in one, so none
-			;is cut in two by the loop's start
-			(each! (lambda ()
-					(defq on (elem-get deep (% (!) n)))
-					(cond
-						((and on (not at)) (setq at (!)))
-						((and (not on) at) (push runs (list at (dec (!)))) (setq at :nil))))
-				'() (inc from) (+ from n 1))
-			;those nearly one joined, then those too short dropped
-			(defq joined (list))
-			(each (lambda ((s e))
-					(if (and (nempty? joined) (< (- s (second (last joined))) +tunnel_gap))
-						(elem-set (last joined) 1 e)
-						(push joined (list s e))))
-				runs)
-			(setq runs (filter (lambda ((s e)) (>= (- e s) +tunnel_least)) joined)))
-		(defq flags (fill (doubles) n +double_0) portals (list))
-		(each (lambda ((s e))
-				(each! (lambda () (elem-set flags (% (!) n) +double_1)) '() s (inc e))
-				(push portals (list (% s n) 1) (list (% e n) -1)))
-			runs)
-		(. c :insert :tunnels (setq out (list flags portals))))
-	out)
-
 (defun chunk-carve (c x0 z0 cell v los his gravels verges holes)
 	; (chunk-carve c x0 z0 cell v los his gravels verges holes)
 	;the bounds of the heights of a grid of v by v places, the first at x0
@@ -299,6 +305,14 @@
 				bridge (>= (elem-get ramps i) +double_1)
 				tunnel (> (elem-get tunnels i) +double_0)
 				over (+ h +tube_crown +tube_cover)
+				;a portal near it, the cutting's: no place behind its face, over
+				;the tunnel, is cut or banked by it, so the land stands whole over
+				;the face's top
+				guards (if tunnel (list) (reduce (lambda (out (p way))
+						(if (< (circuit-apart i p n) +portal_guard)
+							(push out (list (elem-get xs p) (elem-get zs p) (* (n2d way) (elem-get txs p)) (* (n2d way) (elem-get tzs p))))
+							out))
+					portals (list)))
 				;the places of the grid its slab may hold
 				rx (+ (* (abs nx) reach) step) rz (+ (* (abs nz) reach) step)
 				i0 (max 0 (n2i (floor (/ (- x rx x0) cell)))) i1 (min last (n2i (ceil (/ (+ (- x x0) rx) cell))))
@@ -308,9 +322,13 @@
 					(each! (lambda ()
 							(defq dx (- (+ x0 (* (n2d (!)) cell)) x)
 								a (+ (* dx tx) (* dz tz)) d (+ (* dx nx) (* dz nz)) ad (abs d))
-							;in this sample's slab, not past the middle of its bend
+							;in this sample's slab, not past the middle of its bend, nor
+							;behind a portal's face
 							(when (and (<= ad reach) (<= (abs a) (* step (+ +slab_spread (* ak ad))))
-									(or (<= (* d k) +double_0) (< (* ad ak) +bend_inside)))
+									(or (<= (* d k) +double_0) (< (* ad ak) +bend_inside))
+									(notany (lambda ((gx gz gtx gtz))
+											(> (+ (* (- (+ x dx) gx) gtx) (* (- (+ z dz) gz) gtz)) +double_0))
+										guards))
 								(defq q (+ (* j v) (!)) hr (+ h (* bank (max (neg hw) (min hw d))))
 									g (if (> d +double_0) (elem-get gl i) (elem-get gr i)))
 								(cond
@@ -424,52 +442,93 @@
 		'() j0 j1)
 	(list places top))
 
-(defun chunk-land (c level cx cz)
-	; (chunk-land c level cx cz) -> (box verts places)
-	;a chunk of land, its box and its mesh, and its trees if it is one of
-	;the nearer levels, (chunk-trees), else none
-	(defq size (* +chunk_base (n2d (<< 1 level))) cells +chunk_cells cell (/ size (n2d cells))
-		x0 (* (n2d cx) size) z0 (* (n2d cz) size) v (+ cells 3) vv (* v v) land (. c :find :land)
-		;one place more all round, for the slopes at the edges
-		gx (- x0 cell) gz (- z0 cell) hs (doubles)
+(defun land-grid (c gx gz cell v holes)
+	; (land-grid c gx gz cell v holes) -> (hs los his gravels verges)
+	;the heights of a grid of v by v places, the first at gx gz, cell
+	;apart: the ground's, carved to the road, (chunk-carve)
+	(defq vv (* v v) land (. c :find :land) hs (doubles)
 		los (fill (doubles) vv +no_lo) his (fill (doubles) vv +no_hi)
-		gravels (fill (doubles) vv +double_0) verges (fill (doubles) vv +double_0)
-		holes (if (< level +mouth_levels) (fill (doubles) vv +double_0)))
+		gravels (fill (doubles) vv +double_0) verges (fill (doubles) vv +double_0))
 	(times v (defq z (+ gz (* (n2d (!)) cell)))
 		(times v (push hs (circuit-ground (+ gx (* (n2d (!)) cell)) z land)))
 		(task-slice))
 	(chunk-carve c gx gz cell v los his gravels verges holes)
 	(times vv (elem-set hs (!) (min (max (elem-get hs (!)) (elem-get los (!))) (elem-get his (!)))))
-	;the mesh: two triangles a cell, then the skirts, each place its height,
-	;its normal of the slope across it, its gravel and verge
-	(defq out (cap (* (+ (* cells cells) (* 4 cells)) 6 +land_floats) (doubles)) lo +no_hi hi +no_lo
-		two (* +double_2 cell) skirt (* cell +skirt_cells))
-	(defq put (lambda (i j drop)
-		(defq q (+ (* (inc j) v) (inc i)) y (elem-get hs q)
-			sx (- (elem-get hs (dec q)) (elem-get hs (inc q))) sz (- (elem-get hs (- q v)) (elem-get hs (+ q v)))
-			s (recip (sqrt (+ (* sx sx) (* two two) (* sz sz)))))
-		(push out (+ x0 (* (n2d i) cell)) (- y drop) (+ z0 (* (n2d j) cell)) +double_1
-			(* sx s) (* two s) (* sz s) (elem-get gravels q) (elem-get verges q))))
+	(list hs los his gravels verges))
+
+(defun land-normals (hs v cell)
+	; (land-normals hs v cell) -> doubles
+	;of a grid with a place more all round, each inner place's height and
+	;its normal of the slope across it, four doubles each, row by row
+	(defq out (doubles) two (* +double_2 cell))
+	(each! (lambda ()
+			(defq j (!))
+			(each! (lambda ()
+					(defq q (+ (* j v) (!)) sx (- (elem-get hs (dec q)) (elem-get hs (inc q)))
+						sz (- (elem-get hs (- q v)) (elem-get hs (+ q v))) s (recip (sqrt (+ (* sx sx) (* two two) (* sz sz)))))
+					(push out (elem-get hs q) (* sx s) (* two s) (* sz s)))
+				'() 1 (dec v)))
+		'() 1 (dec v))
+	out)
+
+(defun chunk-land (c level cx cz)
+	; (chunk-land c level cx cz) -> (box verts places)
+	;a chunk of land, its box and its mesh, and its trees if it is one of
+	;the nearer levels, (chunk-trees), else none. Each place has too what
+	;the chunk a level up has there: on one of its places, its height and
+	;normal; between two, along a row, a column or the diagonal its cells
+	;are cut on, their mean, as its triangles have it. The top level has
+	;none up, its own
+	(defq size (* +chunk_base (n2d (<< 1 level))) cells +chunk_cells cell (/ size (n2d cells))
+		x0 (* (n2d cx) size) z0 (* (n2d cz) size) v (+ cells 3)
+		holes (if (< level +mouth_levels) (fill (doubles) (* v v) +double_0)))
+	;one place more all round, for the slopes at the edges
+	(bind '(hs los his gravels verges) (land-grid c (- x0 cell) (- z0 cell) cell v holes))
+	(defq fine (land-normals hs v cell) up (< level (dec +chunk_levels)) half (/ cells 2) cw (inc half)
+		coarse (if up (land-normals (first (land-grid c (- x0 (* +double_2 cell)) (- z0 (* +double_2 cell))
+			(* +double_2 cell) (+ half 3) :nil)) (+ half 3) (* +double_2 cell))))
+	;the mesh: two triangles a cell, then the skirts. Each place's vertex
+	;made the once, its height, its normal, its gravel and verge, and the
+	;height and normal up, and one under it for a skirt at the edges; then
+	;the triangles' corners joined in one, (cat)
+	(defq skirt (* cell +skirt_cells) w (inc cells) last cells lo +no_hi hi +no_lo
+		verts (list) skirts (list))
+	(times w (defq j (!))
+		(times w (defq i (!) q (* 4 (+ (* j w) i)) g (+ (* (inc j) v) (inc i)))
+			(bind '(cy cnx cny cnz) (if up
+				(progn (defq a (* 4 (+ (* (>> j 1) cw) (>> i 1))) b (* 4 (+ (* (+ (>> j 1) (logand j 1)) cw) (+ (>> i 1) (logand i 1)))))
+					(map (# (* +double_1/2 (+ (elem-get coarse (+ a %0)) (elem-get coarse (+ b %0))))) '(0 1 2 3)))
+				(map (# (elem-get fine (+ q %0))) '(0 1 2 3))))
+			(defq x (+ x0 (* (n2d i) cell)) z (+ z0 (* (n2d j) cell)) y (elem-get fine q)
+				nx (elem-get fine (inc q)) ny (elem-get fine (+ q 2)) nz (elem-get fine (+ q 3)) gr (elem-get gravels g) ve (elem-get verges g))
+			(push verts (doubles x y z +double_1 nx ny nz gr ve cy cnx cny cnz))
+			(push skirts (if (or (= i 0) (= j 0) (= i last) (= j last))
+				(doubles x (- y skirt) z +double_1 nx ny nz gr ve (- cy skirt) cnx cny cnz)))))
+	(defq corners (list) put (lambda (i j) (push corners (elem-get verts (+ (* j w) i))))
+		hang (lambda (i j) (push corners (elem-get skirts (+ (* j w) i)))))
 	(times cells (defq j (!))
 		(times cells (defq i (!))
 			;a cell of a portal's mouth left out, the portal's face over it
 			(unless (and holes (defq q (+ (* (inc j) v) (inc i)))
 					(or (> (elem-get holes q) +double_0) (> (elem-get holes (inc q)) +double_0)
 						(> (elem-get holes (+ q v)) +double_0) (> (elem-get holes (+ q v 1)) +double_0)))
-				(put i j +double_0) (put (inc i) j +double_0) (put (inc i) (inc j) +double_0)
-				(put i j +double_0) (put (inc i) (inc j) +double_0) (put i (inc j) +double_0)))
-		(task-slice))
+				(put i j) (put (inc i) j) (put (inc i) (inc j))
+				(put i j) (put (inc i) (inc j)) (put i (inc j)))))
 	(times cells (defq k (!))
 		(each (lambda ((ai aj bi bj))
 				;none from the edge of a portal's mouth, it would hang across it
 				(unless (and holes (or (> (elem-get holes (+ (* (inc aj) v) (inc ai))) +double_0)
 							(> (elem-get holes (+ (* (inc bj) v) (inc bi))) +double_0)))
-					(put ai aj +double_0) (put bi bj +double_0) (put bi bj skirt)
-					(put ai aj +double_0) (put bi bj skirt) (put ai aj skirt)))
+					(put ai aj) (put bi bj) (hang bi bj)
+					(put ai aj) (hang bi bj) (hang ai aj)))
 			(list (list k 0 (inc k) 0) (list k cells (inc k) cells) (list 0 k 0 (inc k)) (list cells k cells (inc k)))))
-	(times (inc cells) (defq j (!))
-		(times (inc cells) (defq y (elem-get hs (+ (* (inc j) v) (inc (!)))))
-			(setq lo (min lo y) hi (max hi y))))
+	(task-slice)
+	(defq out (apply (const cat) corners))
+	;its box holds the land, fine and as it is brought to the level up
+	(each! (lambda () (defq y (elem-get fine (* 4 (!)))) (setq lo (min lo y) hi (max hi y)))
+		'() 0 (* (inc cells) (inc cells)))
+	(if up (each! (lambda () (defq y (elem-get coarse (* 4 (!)))) (setq lo (min lo y) hi (max hi y)))
+		'() 0 (* cw cw)))
 	(bind '(places top) (if (< level +tree_levels)
 		(chunk-trees c x0 z0 size cell v hs los his)
 		(list (list) +no_lo)))
@@ -521,7 +580,7 @@
 	(bind '(xs zs txs tzs hs banks) (map (# (. c :find %0)) '(:xs :zs :txs :tzs :hs :banks)))
 	(bind '(kl kr) (chunk-side-runs c :kerb_sides (. c :find :kerbs)))
 	(defq n (length xs) step (. c :find :step) hw (* (. c :find :width) +double_1/2) grounds (chunk-grounds c)
-		bridges (chunk-bridges c) ramps (chunk-ramps c)
+		land (. c :find :land) bridges (chunk-bridges c) ramps (chunk-ramps c)
 		tunnels (first (chunk-tunnels c)) portals (second (chunk-tunnels c))
 		tw (+ hw +kerb_wide +tube_side) profile (tube-profile tw)
 		s0 (* piece +road_piece) s1 (min n (+ s0 +road_piece)) out (doubles) lo (doubles) hi (doubles)
@@ -553,14 +612,23 @@
 	(defq portal-face (lambda (p way)
 		;a portal at sample p, the tunnel on along the road's way way: the
 		;arch's edge, a band of blocks round it, and concrete out to a big
-		;rectangle, all facing out of the tunnel; and under the walls' feet
-		;out to its sides, down into the land
+		;rectangle, its top brought down to the land across it, so none
+		;of it stands square against the sky where the land falls away, all
+		;facing out of the tunnel; and under the walls' feet out to its
+		;sides, down into the land
 		(defq out_n (nums-scale (doubles (elem-get txs p) +double_0 (elem-get tzs p)) (n2d (neg way)))
 			band (map (lambda ((d y &ignore)) (portal-out d y +portal_band)) profile)
 			edge (map (lambda ((d y &ignore)) (portal-out d y +double_0)) profile)
 			top (max (+ +tube_wall +tube_arch +portal_band)
 				(min (+ +tube_wall +tube_arch +portal_over) (- (elem-get grounds p) (elem-get hs p) +portal_under)))
-			rim (map (lambda ((d y &ignore)) (portal-rim d y top)) profile)
+			px (elem-get xs p) pz (elem-get zs p) ptx (elem-get txs p) ptz (elem-get tzs p) ph (elem-get hs p)
+			rim (map (lambda ((d y &ignore) (bd by))
+					(bind '(rd ry) (portal-rim d y top))
+					(if (> ry +tube_wall)
+						(list rd (max +tube_wall (+ by +portal_lip)
+							(min ry (- (circuit-ground (- px (* ptz rd)) (+ pz (* ptx rd)) land) ph +portal_under))))
+						(list rd ry)))
+				profile band)
 			arc +double_0)
 		(each (lambda (ea eb ba bb ra rb)
 				(bind '(ead eay) ea) (bind '(ebd eby) eb) (bind '(bad bay) ba) (bind '(bbd bby) bb)
@@ -663,5 +731,5 @@
 	(list (cat box_lo box_hi) out))
 
 ;module
-(export-symbols '(chunk-land chunk-road chunk-tunnels))
+(export-symbols '(chunk-land chunk-road chunk-tunnels chunk-bridges))
 (env-pop)

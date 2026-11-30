@@ -25,8 +25,8 @@ and an autopilot that takes the bends come next.
   slope down into the bank at each end. Lower or shorter, the road is on a
   bank of earth. A road over another in a tunnel is on the ground.
 * Tunnels where the land stands well over the road: a concrete portal in its
-  cutting, a red and white band round the arch, a walkway each side, lit
-  warm by lamps along the roof.
+  cutting, its top following the land across it, a red and white band round
+  the arch, a walkway each side, lit warm by lamps along the roof.
 * The land: rolling hills cut and banked to the road, ridges in the hilly
   ones, hills rising far off to the horizon, grass with a grain near the
   eye.
@@ -73,9 +73,13 @@ day are kept in the user's `drive.tre`.
   `tree_`, each a `_vertex` and a `_lit`.
 
 The land is a tree of chunks, each 32 cells across, 128 m at the finest,
-each level up twice as big and as coarse, to the horizon. A chunk near
-enough the eye is drawn as its four finer ones once all of them have come,
-else as itself, else by the finer ones made already: there is never a hole.
+each level up twice as big and as coarse, to the horizon. A chunk whose
+nearest edge is near enough the eye is drawn as its four finer ones once
+all of them have come, else as itself, else by the finer ones made already:
+there is never a hole. Each place of a chunk has too the height and normal
+the chunk a level up has there, and the land's vertex shader brings it to
+them over the last stretch before the two change places, so a chunk is
+already the shape of the one that takes its place and nothing pops.
 Each chunk is of the circuit's seed and its place alone, so any child makes
 it the same. The farm makes what the view wants, those ahead first and the
 nearest first, `docs/ai_digest/render_farm.md`, and the meshes are kept,
