@@ -312,11 +312,9 @@
 		(chunks-forget)
 		(map-draw)
 		(farm-new)
-		;one the app names lit on its bar, the field cleared; any other
-		;in the field, none of the bar lit
-		(defq named (find name (circuit-names)))
-		(. *circuits* :set_selected (ifn named -1))
-		(. *name* :set_text (if named "" name))
+		;one the app names lit on its bar, any other none of it; the name's
+		;field is the user's, never written by the app
+		(. *circuits* :set_selected (ifn (find name (circuit-names)) -1))
 		;kept, to start on it next time, drive.tre
 		(scatter *config* :circuit name)
 		(defq asks (list))
@@ -639,8 +637,7 @@
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(map-place)
 	(. *window* :open)
-	;the circuit it was on, once the window is open, as the name's field is
-	;laid out again when it is set
+	;the circuit it was on
 	(circuit-set (. *config* :find :circuit))
 	(unless circuit (circuit-set (first (circuit-names))))
 	(setq due (+ (pii-time) +timer_rate))
