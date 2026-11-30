@@ -7,7 +7,11 @@
 ; red and white blocks; and in a tunnel the road and its tube lit by its
 ; lamps, warm, brighter under each, and by the headlights, not the day.
 ; Its marks are made of how far along and across the road a place is,
-; so they need no picture.
+; so they need no picture. Near the eye the tarmac is grained, its
+; stones a speckle and its face tilted by their slope, stones on patches
+; of them, each gone as a pixel there grows as wide as it, of how far
+; off and how slant it is seen, so none shimmers; and the day shines off
+; it a little, a sheen towards the sun.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/drive/look.shader")
@@ -67,13 +71,51 @@
 (defconst tunnel_colour (vec3 1.0 0.86 0.62))
 (defconst start_far 400.0)
 
+;the tarmac's grain: how wide a pixel is seen square on at a metre, how
+;big a stone is and a patch of them, how far a slope is measured, how
+;much it tilts the face and speckles it; and the sheen, how tight and
+;how bright
+(defconst pixel 0.0012)
+(defconst stone 23.0)
+(defconst patch 6.0)
+(defconst grain_eps 0.01)
+(defconst grain_tilt 0.012)
+(defconst speckle 0.35)
+(defconst sheen_tight 10.0)
+(defconst sheen 0.18)
+
+;how much of a grain of a size is left where a pixel is foot wide, gone
+;as a pixel is near as wide as it
+(defun keep :float ((size :float) (foot :float))
+	(- 1.0 (ease (* 0.4 size) (* 0.8 size) foot)))
+
+;the tarmac's grain at a place, stones on patches, as much of each as is
+;kept
+(defun grain :float ((p :vec2) (s :float) (w :float))
+	(+ (* s (noise2 (* p stone))) (* w 0.7 (noise2 (* p patch)))))
+
+;the face tilted by the slope of the grain across it
+(defun grained :vec3 ((p :vec2) (n :vec3) (s :float) (w :float))
+	(defq gx (- (grain (+ p (vec2 grain_eps 0.0)) s w) (grain (- p (vec2 grain_eps 0.0)) s w))
+		gz (- (grain (+ p (vec2 0.0 grain_eps)) s w) (grain (- p (vec2 0.0 grain_eps)) s w)))
+	(normalize (- n (* (/ grain_tilt (* 2.0 grain_eps)) (vec3 gx 0.0 gz)))))
+
 (defun main :vec4 ((frag :vec2))
 	;in a tunnel a vertex's kind is its own and +inside more
 	(defq kind (:z marks) inside (> kind 3.5))
 	(if inside (setq kind (- kind 4.0)))
 	(defq n (normalize facing) along (:x marks) across (abs (:y marks))
 		colour (* tarmac (+ 0.9 (* 0.2 (noise2 (* (:xz place) 1.7)))))
-		fine (ease mark_near mark_far (length (- place eye))))
+		fine (ease mark_near mark_far (length (- place eye)))
+		;how wide a pixel is here along the road, of how far off and how
+		;slant, and how much of the stones and their patches is kept
+		dist (length (- place eye))
+		foot (/ (* dist pixel) (max 0.02 (abs (dot (/ (- place eye) dist) n))))
+		s (keep (/ 1.0 stone) foot) w (keep (/ 1.0 patch) foot))
+	;the grain near the eye, its stones lighter and darker
+	(when (> w 0.0)
+		(setq n (grained (:xz place) n s w)
+			colour (* colour (+ 1.0 (* s speckle (- (noise2 (* (:xz place) stone)) 0.5))))))
 	(if (> kind 0.5)
 		(progn
 			(setq colour (* concrete (+ 0.9 (* 0.15 (noise2 (* (:xz place) 0.9))))))
@@ -116,4 +158,7 @@
 		(if (and (> kind 0.5) (< across tunnel_strip) (< gap tunnel_lamp_long))
 			(return (vec4 tunnel_lamp 1.0)))
 		(return (vec4 (+ (* colour (* tunnel_colour glow)) (* colour more)) 1.0)))
-	(vec4 (lit colour n sun light above haze fade more) 1.0))
+	;a sheen of the day off it, towards the sun
+	(defq off (reflect (normalize (- place eye)) n)
+		shine (* sheen (pow (max (dot off sun) 0.0) sheen_tight) (- 1.0 fade)))
+	(vec4 (+ (lit colour n sun light above haze fade more) (* light shine)) 1.0))

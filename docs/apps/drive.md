@@ -32,6 +32,9 @@ and an autopilot that takes the bends come next.
 * The land: rolling hills cut and banked to the road, ridges in the hilly
   ones, hills rising far off to the horizon, grass with a grain near the
   eye.
+* The tarmac: a grain of stones near the eye, gone as a pixel grows as
+  wide as a stone, of how far off and how slant it is seen, so none
+  shimmers, and a sheen towards the sun.
 * The woods: conifers, broadleaves, poplars and bushes, thick where the
   woods are and few in the open, kept off the road. Past the nearer woods
   the land is the colour of the woods where they are thick.
