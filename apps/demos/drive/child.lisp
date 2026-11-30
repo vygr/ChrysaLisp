@@ -55,11 +55,13 @@
 	;a child waits for its next chunk, kept for the app's life, so what it
 	;has made, the circuits and the trees' meshes, it keeps
 	(job-child +child_waits (lambda (msg mbox)
-			(bind '(key reply id kind level seed x z) (getf-> msg +job_key +job_reply +chunk_id
-				+chunk_kind +chunk_level +chunk_seed +chunk_x +chunk_z))
-			(bind '(box mesh places) (if (= kind +chunk_road)
-				(cat (chunk-road (circuit-of seed) x) (list (list)))
-				(chunk-land (circuit-of seed) level x z)))
+			(bind '(key reply id kind level seed x z sx sy sz) (getf-> msg +job_key +job_reply +chunk_id
+				+chunk_kind +chunk_level +chunk_seed +chunk_x +chunk_z +chunk_sun_x +chunk_sun_y +chunk_sun_z))
+			(bind '(box mesh places) (cond
+				((= kind +chunk_road) (cat (chunk-road (circuit-of seed) x) (list (list))))
+				((= kind +chunk_shade) (cat (chunk-shade (circuit-of seed) level x z
+					(doubles (/ (n2d sx) +sun_scale) (/ (n2d sy) +sun_scale) (/ (n2d sz) +sun_scale))) (list (list))))
+				((chunk-land (circuit-of seed) level x z))))
 			(defq mesh (shader-verts-str (nums-convert mesh (floats)))
 				trees (if (nempty? places) (shader-verts-str (trees-of places level)) ""))
 			(mail-send reply (cat (slice (setf-> (str-alloc +chunk_reply_size)

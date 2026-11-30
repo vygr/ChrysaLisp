@@ -35,6 +35,13 @@ and an autopilot that takes the bends come next.
 * The woods: conifers, broadleaves, poplars and bushes, thick where the
   woods are and few in the open, kept off the road. Past the nearer woods
   the land is the colour of the woods where they are thick.
+* Shade from the sun: each near tree's cast from its trunk's foot away
+  from the sun, longer as the sun goes down, down a bank onto the road; a
+  bridge's deck's onto what is under it; a tunnel portal's face's forward
+  over its cutting with the sun over the hill behind. Each a few soft
+  strips, laid on the land, the road or a deck, drawn over them darkening
+  what is there, remade by the farm as the sun moves on and at once as
+  the time of day is moved; gone a little way off.
 * The car's line: the one the road holds that bends the most evenly, as
   K1999 finds it, out wide into a bend, in at its tightest and out wide
   again, a hairpin as wide as the road goes, the middle where nothing
@@ -69,8 +76,9 @@ and an autopilot that takes the bends come next.
 * The slider under it: the time of day.
 * The window's max and min buttons: 1024 by 768 and 640 by 480.
 
-The circuit, the name in the field, where round it the car is, the size,
-the music and the time of day are kept in the user's `drive.tre`.
+The circuit, the name in the field, where round it the car is and whether
+it is held there, the size, the music and the time of day are kept in the
+user's `drive.tre`: so a place held is there again to look at.
 
 ## How it is made
 
@@ -82,6 +90,9 @@ the music and the time of day are kept in the user's `drive.tre`.
 * `resample.shader`: the engine's loop read at a step, a kernel run on
   the CPU, so its pitch is the revs', each sample the mean of four across
   the step.
+* `shade_vertex.shader` and `shade_lit.shader`: the shade, a strip's
+  point laid on what is under it, and a soft dark film drawn over it,
+  round in its strip, as dark as the sun is strong.
 * `line.shader`: a pass of the car's line round the circuit, each place
   moved across the road till the line bends there as the mean of the bends
   either side, K1999 of Remi Coulom, a kernel run on the CPU.

@@ -1,0 +1,19 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; The trees' shade on the land, a pixel shader. It goes with
+; shade_vertex.shader.
+;
+; A dark film over what is drawn under it, drawn after it and blended:
+; round in its strip, as dark as the sun is strong in its middle, fading
+; to none at its edge, none past it, gone further off, and none seen from
+; under what it lies on.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;how dark a shade is in its middle, the sun's light it keeps from the land
+(definput strength :float)
+
+(defvarying on :vec2)
+(defvarying fade :float)
+(defvarying seen :float)
+
+(defun main :vec4 ((frag :vec2))
+	(vec4 0.0 0.0 0.0 (* strength (max 0.0 (- 1.0 (dot on on))) (- 1.0 fade) seen)))

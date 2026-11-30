@@ -32,12 +32,14 @@
 (import "./circuit.inc")
 (import "./trees.inc")
 
-;a chunk for a child to make: the app's number of it, a land or a road
-;piece, the level of a land, the circuit's seed, and where: a land's
-;place in its level's grid, or the number of a road piece
+;a chunk for a child to make: the app's number of it, a land, a road
+;piece or a land's shade, the level of a land, the circuit's seed, and
+;where: a land's place in its level's grid, or the number of a road
+;piece; and for a shade, the way to the sun, each of it times
+;+sun_scale
 (structure +chunk +job_size
 	(uint id kind level seed)
-	(int x z))
+	(int x z sun_x sun_y sun_z))
 
 ;its answer: how many bytes its mesh is; then the box it is in, six
 ;doubles, least x y z then most, its mesh as the shaders want it, and a
@@ -46,7 +48,7 @@
 	(uint id mesh)
 	(offset data))
 
-(defq +chunk_land 0 +chunk_road 1
+(defq +chunk_land 0 +chunk_road 1 +chunk_shade 2 +sun_scale (n2d 1000000)
 	;the cells of a chunk each way, how big one is at level 0, and how many
 	;levels, the last a few chunks to the horizon
 	+chunk_cells 32 +chunk_base (n2d 128) +chunk_levels 7
@@ -131,6 +133,26 @@
 	;how far a bush, a broadleaf's crown with no trunk, is sat down, of its
 	;height, the foot of its crown on the land
 	+bush_sit (n2d 0.35)
+	;the trees' shade on the land, a strip each: a vertex's floats, x y z 1,
+	;where on its strip it is, -1 to 1 along and across, the shader making
+	;it round and soft at its edge, and the normal of what it lies on, so
+	;none is seen from under it; how high up a kind's crown its middle is and how
+	;wide it is, of its height; how far over the land it is laid; how many
+	;pieces along a strip is cut into at most, each about a cell long, so
+	;it lies on the slope of the land; how low the sun is that
+	;casts none, its height of the way to it; and how much longer its shade
+	;is at most, as the sun goes down
+	+shade_floats 9 +shade_crowns ''((0.45 0.22) (0.6 0.32) (0.62 0.16) (0.5 0.5))
+	+shade_lift (n2d 0.12) +shade_pieces 8
+	;how many cells past a chunk's edge its land is carved for its shade, so
+	;a strip that runs off it lies on the land as it is there; a bridge's
+	;shade, across it how far out from its middle its edge is, and the most
+	;its corners may differ in height, a piece of it that would stand on end
+	;over the foot of a bank left out
+	;of the soft edge the shader makes; a portal's, how many pieces across
+	;and how far out at its far edge, so it is darkest at the face; and how
+	;far under what casts a shade a road must be to take it
+	+shade_border 8 +shade_deck_edge (n2d 0.8) +shade_steep (n2d 1.5) +shade_face_pieces 4 +shade_face_edge (n2d 0.95) +shade_under (n2d 0.5) +shade_low (n2d 0.08) +shade_long (n2d 4)
 	;how far along a sample's slab reaches, of its step, more by how far out
 	;it is in its bend; how far into the bend's inside, of its radius
 	+slab_spread (n2d 0.55) +bend_inside (n2d 0.9)
@@ -547,6 +569,198 @@
 		(list (list) +no_lo)))
 	(list (doubles x0 (- lo skirt) z0 (+ x0 size) (max hi top) (+ z0 size)) out places))
 
+(defun chunk-shade (c level cx cz sun)
+	; (chunk-shade c level cx cz sun) -> (box verts)
+	;the shade on a chunk's land and road, the sun the way sun, a unit
+	;doubles to it, none with the sun low. Each tree's from its trunk's
+	;foot away from the sun, to the far end of its crown's shadow, its
+	;middle cast down along the sun onto what it lands on, a strip as wide
+	;as its crown, longer the lower the sun, cut along into pieces a cell
+	;or so long; each piece of a bridge's deck, cast down along the sun; and
+	;a portal's face, with the sun over the hill behind it, cast forward
+	;over its cutting. Each point on what is under what casts it, a little
+	;over it, so a strip lies on its slope: the land, carved, or a road, or
+	;a bridge's deck, the road laid on the chunk's grid first, its lowest
+	;and highest over each place; and where on its strip it is, for the
+	;shader to make it round and soft
+	(defq size (* +chunk_base (n2d (<< 1 level))) cells +chunk_cells cell (/ size (n2d cells))
+		x0 (* (n2d cx) size) z0 (* (n2d cz) size) v (+ cells 3) vv (* v v) out (doubles)
+		lo (doubles +no_hi +no_hi +no_hi) hi (doubles +no_lo +no_lo +no_lo))
+	(bind '(sx sy sz) sun)
+	(when (> sy +shade_low)
+		(bind '(hs los his &ignore) (land-grid c (- x0 cell) (- z0 cell) cell v :nil))
+		(bind '(places &ignore) (chunk-trees c x0 z0 size cell v hs los his))
+		(bind '(xs zs rhs txs tzs banks) (map (# (. c :find %0)) '(:xs :zs :hs :txs :tzs :banks)))
+		;the land, carved, +shade_border cells past the chunk's edges
+		(defq v (+ cells 1 (* 2 +shade_border)) vv (* v v) gx (- x0 (* (n2d +shade_border) cell)) gz (- z0 (* (n2d +shade_border) cell)))
+		(bind '(hs &ignore) (land-grid c gx gz cell v :nil))
+		(defq land (. c :find :land) n (length xs) step (. c :find :step)
+			hw (* (. c :find :width) +double_1/2) wr (+ hw +kerb_wide) wo (+ hw +kerb_wide +wall_gap +wall_thick)
+			bridges (chunk-bridges c) grounds (chunk-grounds c) margin (+ wo step cell)
+			rlo (fill (doubles) vv +no_hi) rhi (fill (doubles) vv +no_lo) ilo (fill (list) vv -1) ihi (fill (list) vv -1)
+			in (lambda (x z m) (and (> x (- x0 m)) (< x (+ x0 size m)) (> z (- z0 m)) (< z (+ z0 size m)))))
+		;the road laid on the grid: the lowest and highest road over each place,
+		;and the sample of each
+		(times n
+			(defq i (!) x (elem-get xs i) z (elem-get zs i))
+			(when (in x z margin)
+				(defq tx (elem-get txs i) tz (elem-get tzs i) h (elem-get rhs i) bank (elem-get banks i)
+					wide (if (> (elem-get bridges i) +double_0) wo wr) r (+ wide step)
+					i0 (max 0 (n2i (floor (/ (- x r gx) cell)))) i1 (min (dec v) (n2i (ceil (/ (+ (- x gx) r) cell))))
+					j0 (max 0 (n2i (floor (/ (- z r gz) cell)))) j1 (min (dec v) (n2i (ceil (/ (+ (- z gz) r) cell)))))
+				(each! (lambda ()
+						(defq j (!) dz (- (+ gz (* (n2d j) cell)) z))
+						(each! (lambda ()
+								(defq dx (- (+ gx (* (n2d (!)) cell)) x) a (+ (* dx tx) (* dz tz)) d (- (* dz tx) (* dx tz)))
+								(when (and (<= (abs a) step) (<= (abs d) wide))
+									(defq q (+ (* j v) (!)) y (+ h (* bank (max (neg hw) (min hw d)))))
+									(when (< y (elem-get rlo q)) (elem-set rlo q y) (elem-set ilo q i))
+									(when (> y (elem-get rhi q)) (elem-set rhi q y) (elem-set ihi q i))))
+							'() i0 (inc i1)))
+					'() j0 (inc j1))))
+		(task-slice)
+		(defq
+			;the land there, carved, of the chunk's grid where it is in it
+			ground (lambda (x z)
+				(defq fi (/ (- x gx) cell) fj (/ (- z gz) cell) i (n2i (floor fi)) j (n2i (floor fj)))
+				(if (and (>= i 0) (>= j 0) (< i (dec v)) (< j (dec v)))
+					(progn (defq u (- fi (n2d i)) w (- fj (n2d j)) q (+ (* j v) i)
+							a (+ (elem-get hs q) (* u (- (elem-get hs (inc q)) (elem-get hs q))))
+							b (+ (elem-get hs (+ q v)) (* u (- (elem-get hs (+ q v 1)) (elem-get hs (+ q v))))))
+						(+ a (* w (- b a))))
+					(circuit-ground x z land)))
+			;the road of sample i at a place, its height there of its slope along
+			;and its lean across, if it is over it
+			road (lambda (i x z)
+				(defq dx (- x (elem-get xs i)) dz (- z (elem-get zs i)) tx (elem-get txs i) tz (elem-get tzs i)
+					d (- (* dz tx) (* dx tz)) a (+ (* dx tx) (* dz tz))
+					grade (/ (- (elem-get rhs (% (inc i) n)) (elem-get rhs (% (+ i n -1) n))) (* +double_2 step)))
+				(if (<= (abs d) (if (> (elem-get bridges i) +double_0) wo wr))
+					(+ (elem-get rhs i) (* grade a) (* (elem-get banks i) (max (neg hw) (min hw d))))
+					+no_lo))
+			;what is under a shade there, cast from no lower than below: the
+			;land, or the highest road under below over the nearest place, of its
+			;own height just there
+			surface (lambda (x z below)
+				(defq best (ground x z) i (n2i (floor (+ (/ (- x gx) cell) +double_1/2)))
+					j (n2i (floor (+ (/ (- z gz) cell) +double_1/2))))
+				(when (and (>= i 0) (>= j 0) (< i v) (< j v))
+					(defq q (+ (* j v) i))
+					(cond
+						((and (>= (elem-get ihi q) 0) (< (elem-get rhi q) below))
+							(setq best (max best (road (elem-get ihi q) x z))))
+						((and (>= (elem-get ilo q) 0) (< (elem-get rlo q) below))
+							(setq best (max best (road (elem-get ilo q) x z))))))
+				best)
+			;the normal of the land at the nearest place, its slope across it
+			slope (lambda (x z)
+				(defq i (max 1 (min (- v 2) (n2i (floor (+ (/ (- x gx) cell) +double_1/2)))))
+					j (max 1 (min (- v 2) (n2i (floor (+ (/ (- z gz) cell) +double_1/2))))) q (+ (* j v) i))
+				(vector-norm (doubles (- (elem-get hs (dec q)) (elem-get hs (inc q))) (* +double_2 cell)
+					(- (elem-get hs (- q v)) (elem-get hs (+ q v))))))
+			put (lambda (x z below u w) (lay x (surface x z below) z u w))
+			;a point of a strip laid on what is there at a height, its normal
+			;up on a road, the land's slope on the land
+			lay (lambda (x y z u w)
+				(defq p (doubles x (+ y +shade_lift) z)
+					n (if (> y (+ (ground x z) +shade_lift)) (doubles +double_0 +double_1 +double_0) (slope x z)))
+				(setq lo (nums-min lo p) hi (nums-max hi p))
+				(push out x (second p) z +double_1 u w (first n) (second n) (third n)))
+			hl (sqrt (+ (* sx sx) (* sz sz))) ax (if (> hl +double_0) (/ (neg sx) hl) +double_0)
+			az (if (> hl +double_0) (/ (neg sz) hl) +double_0) reach (/ hl sy) stretch (min +shade_long (/ +double_1 sy))
+			;the plane of the road of sample j, its height at a place of its slope
+			;along and its lean across, out past its edges
+			plane (lambda (j x z)
+				(defq dx (- x (elem-get xs j)) dz (- z (elem-get zs j)) tx (elem-get txs j) tz (elem-get tzs j)
+					grade (/ (- (elem-get rhs (% (inc j) n)) (elem-get rhs (% (+ j n -1) n))) (* +double_2 step)))
+				(+ (elem-get rhs j) (* grade (+ (* dx tx) (* dz tz)))
+					(* (elem-get banks j) (max (neg hw) (min hw (- (* dz tx) (* dx tz)))))))
+			;a point cast down along the sun from a height, where it lands, and
+			;how high what is there is: onto the plane of the road of sample
+			;under, if any, the road a crossing's bridge is over, out past its
+			;edges, or what is there; where it lands found twice, the second of
+			;where the first landed
+			cast (lambda (x y z under)
+				(defq below (- y +shade_under)
+					onto (lambda (x z) (if under (max (ground x z) (plane under x z)) (surface x z below)))
+					off (* (- y (onto x z)) reach) qx (+ x (* ax off)) qz (+ z (* az off))
+					off (* (- y (onto qx qz)) reach) qx (+ x (* ax off)) qz (+ z (* az off)))
+				(list qx qz below (onto qx qz)))
+			;the road under each piece of a crossing's bridge, its sample, by
+			;the bridge's sample
+			unders (Fmap 11))
+		(each (lambda ((i j))
+				(defq over (if (>= (elem-get rhs i) (elem-get rhs j)) i j) under (if (= over i) j i))
+				(each! (lambda () (. unders :insert (% (+ (!) n n) n) under)) '() (- over +cross_span) (+ over +cross_span 1)))
+			(. c :find :crosses))
+		;the trees'
+		(each (lambda (trees (up wide))
+				(defq k 0 up (n2d up) wide (n2d wide))
+				(while (< k (length trees))
+					;from its trunk's foot to the far end of its crown's shadow, as
+					;wide as its crown, cut along into pieces: its crown's middle cast
+					;down along the sun onto what is where it lands, so a tree up a
+					;bank throws its shade down onto the road below
+					(defq tx (n2d (elem-get trees k)) tz (n2d (elem-get trees (+ k 2))) high (* +double_2 (n2d (elem-get trees (+ k 3))))
+						foot (n2d (elem-get trees (+ k 1))) top (+ foot high) mid (+ foot (* up high))
+						drop (* (- mid (surface tx tz top)) reach)
+						drop (* (- mid (surface (+ tx (* ax drop)) (+ tz (* az drop)) top)) reach)
+						r (* wide high) far (+ (max +double_0 drop) (* r stretch)) half (* +double_1/2 far)
+						cx (+ tx (* ax half)) cz (+ tz (* az half)) rl (max r half)
+						pieces (max 1 (min +shade_pieces (n2i (ceil (/ (* +double_2 rl) cell)))))
+						at (lambda (u w) (put (+ cx (* ax u rl) (neg (* az w r))) (+ cz (* az u rl) (* ax w r)) top u w)))
+					(times pieces
+						(defq u0 (- (/ (* +double_2 (n2d (!))) (n2d pieces)) +double_1)
+							u1 (- (/ (* +double_2 (n2d (inc (!)))) (n2d pieces)) +double_1))
+						(at u0 +double_-1) (at u1 +double_-1) (at u1 +double_1)
+						(at u0 +double_-1) (at u1 +double_1) (at u0 +double_1))
+					(setq k (+ k 8))
+					(if (= (logand k 255) 0) (task-slice))))
+			places +shade_crowns)
+		;the bridges', each piece of a deck in the chunk cast down along the sun
+		(times n
+			(defq i (!) i1 (% (inc i) n))
+			(when (and (in (elem-get xs i) (elem-get zs i) +double_0)
+					(> (elem-get bridges i) +double_0) (> (elem-get bridges i1) +double_0))
+				(defq edge (lambda (k d)
+					(list (- (elem-get xs k) (* (elem-get tzs k) d))
+						(+ (elem-get rhs k) (* (elem-get banks k) (max (neg hw) (min hw d))))
+						(+ (elem-get zs k) (* (elem-get txs k) d)))))
+				(defq under (. unders :find i)
+					a0 (apply cast (push (edge i (neg wo)) under)) b0 (apply cast (push (edge i wo) under))
+					a1 (apply cast (push (edge i1 (neg wo)) under)) b1 (apply cast (push (edge i1 wo) under))
+					ys (map (const last) (list a0 b0 a1 b1)))
+				;none of a piece whose shade would stand on end
+				(when (<= (- (reduce (const max) ys) (reduce (const min) ys)) +shade_steep)
+					(defq at (lambda ((x z below y) w) (lay x y z +double_0 w)))
+					(at a0 (neg +shade_deck_edge)) (at a1 (neg +shade_deck_edge)) (at b1 +shade_deck_edge)
+					(at a0 (neg +shade_deck_edge)) (at b1 +shade_deck_edge) (at b0 +shade_deck_edge))))
+		;the portals', a face in the chunk with the sun over the hill behind
+		;it cast forward, darkest at its face
+		(each (lambda ((p way))
+				(defq px (elem-get xs p) pz (elem-get zs p) tx (elem-get txs p) tz (elem-get tzs p) ph (elem-get rhs p)
+					ox (* (n2d (neg way)) tx) oz (* (n2d (neg way)) tz)
+					face (max (+ +tube_wall +tube_arch) (min (+ +tube_wall +tube_arch +portal_over) (- (elem-get grounds p) ph))))
+				(when (and (in px pz +double_0) (> (+ (* ax ox) (* az oz)) +double_0))
+					(defq foot (lambda (d) (list (- px (* tz d)) (+ pz (* tx d))))
+						rim (lambda (d)
+							(bind '(x z) (foot d))
+							(defq off (* (- (+ ph face) (surface x z (+ ph face))) reach))
+							(list (+ x (* ax off)) (+ z (* az off)))))
+					(times +shade_face_pieces
+						(defq d0 (- (* (/ (n2d (!)) (n2d +shade_face_pieces)) +double_2 +portal_wide) +portal_wide)
+							d1 (- (* (/ (n2d (inc (!))) (n2d +shade_face_pieces)) +double_2 +portal_wide) +portal_wide)
+							below (+ ph face))
+						(bind '(fx0 fz0) (foot d0)) (bind '(fx1 fz1) (foot d1))
+						(bind '(rx0 rz0) (rim d0)) (bind '(rx1 rz1) (rim d1))
+						(put fx0 fz0 below +double_0 +double_0) (put fx1 fz1 below +double_0 +double_0)
+						(put rx1 rz1 below +double_0 +shade_face_edge)
+						(put fx0 fz0 below +double_0 +double_0) (put rx1 rz1 below +double_0 +shade_face_edge)
+						(put rx0 rz0 below +double_0 +shade_face_edge))))
+			(second (chunk-tunnels c))))
+	(if (empty? out) (setq lo (doubles x0 +double_0 z0) hi (doubles (+ x0 size) +double_0 (+ z0 size))))
+	(list (cat lo hi) out))
+
 (defun tube-profile (tw)
 	; (tube-profile tw) -> ((d y nd ny) ...)
 	;the tube across, from its right foot up its wall, over its arch and
@@ -752,5 +966,5 @@
 	(list (cat box_lo box_hi) out))
 
 ;module
-(export-symbols '(chunk-land chunk-road chunk-tunnels chunk-bridges))
+(export-symbols '(chunk-land chunk-road chunk-shade chunk-tunnels chunk-bridges))
 (env-pop)
