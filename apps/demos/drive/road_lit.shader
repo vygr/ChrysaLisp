@@ -3,10 +3,11 @@
 ;
 ; Tarmac, a little rough, a white line along each edge, the kerbs past
 ; them red and white in turn, and the start across it a chequer between
-; two white lines;
-; a bridge's deck and columns concrete, its parapets red and white
-; blocks. Its marks are made of how far along and across the road a
-; place is, so they need no picture.
+; two white lines; a bridge's deck and columns concrete, its parapets
+; red and white blocks; and in a tunnel the road and its tube lit by its
+; lamps, warm, brighter under each, and by the headlights, not the day.
+; Its marks are made of how far along and across the road a place is,
+; so they need no picture.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/drive/look.shader")
@@ -53,17 +54,32 @@
 (defconst start_line 0.3)
 (defconst chequer_black (vec3 0.04 0.04 0.05))
 (defconst start_near 150.0)
+;a tunnel: its lamps' colour, how far apart they are, how long a lamp is,
+;of that, and how far from the arch's top across it reaches; the pool of
+;light under one, of how far apart they are; the glow everywhere and the
+;more under a lamp, and its colour
+(defconst tunnel_lamp (vec3 1.0 0.92 0.7))
+(defconst tunnel_apart 12.0)
+(defconst tunnel_lamp_long 0.08)
+(defconst tunnel_strip 0.6)
+(defconst tunnel_pool_wide 0.35)
+(defconst tunnel_glow 0.35)
+(defconst tunnel_pool 0.5)
+(defconst tunnel_colour (vec3 1.0 0.86 0.62))
 (defconst start_far 400.0)
 
 (defun main :vec4 ((frag :vec2))
+	;in a tunnel a vertex's kind is its own and +inside more
+	(defq kind (:z marks) inside (> kind 3.5))
+	(if inside (setq kind (- kind 4.0)))
 	(defq n (normalize facing) along (:x marks) across (abs (:y marks))
 		colour (* tarmac (+ 0.9 (* 0.2 (noise2 (* (:xz place) 1.7)))))
 		fine (ease mark_near mark_far (length (- place eye))))
-	(if (> (:z marks) 0.5)
+	(if (> kind 0.5)
 		(progn
 			(setq colour (* concrete (+ 0.9 (* 0.15 (noise2 (* (:xz place) 0.9))))))
 			;a parapet, red and white blocks along it, their mean far off
-			(if (> (:z marks) 1.5)
+			(if (> kind 1.5)
 				(progn
 					(if (< (fract (/ along (* 2.0 wall_block))) 0.5) (setq colour kerb_red) (setq colour paint))
 					(setq colour (mix colour (* 0.5 (+ kerb_red paint)) fine)))))
@@ -89,4 +105,13 @@
 						(setq colour paint) (setq colour chequer_black)))
 				(setq colour (mix colour (* 0.5 (+ paint tarmac)) far)))))
 	(defq more (lamp-light place n lamp lamp_way lamp_side lamp_up lamps) light daylight)
+	;in a tunnel lit by its lamps, and the headlights, not the day: a warm
+	;glow everywhere, brighter under each lamp, and the lamps themselves
+	;along the top of the arch
+	(when inside
+		(defq gap (abs (- (fract (/ along tunnel_apart)) 0.5)) under (- 1.0 (ease 0.0 tunnel_pool_wide gap))
+			glow (+ tunnel_glow (* tunnel_pool under)))
+		(if (and (> kind 0.5) (< across tunnel_strip) (< gap tunnel_lamp_long))
+			(return (vec4 tunnel_lamp 1.0)))
+		(return (vec4 (+ (* colour (* tunnel_colour glow)) (* colour more)) 1.0)))
 	(vec4 (lit colour n sun light above haze fade more) 1.0))

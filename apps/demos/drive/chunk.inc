@@ -79,9 +79,11 @@
 	;girder's concrete; and a vertex's kind past the road, concrete or the
 	;parapet's blocks
 	+wall_band (n2d 0.3) +concrete +double_1 +painted +double_2
-	;how high over the land the road is a bridge at least, lower it is on a
-	;bank of earth, as a circuit's would be
-	+bridge_least (n2d 6)
+	;how high over the land the road is a bridge at least, and for how many
+	;samples, lower or shorter it is on a bank of earth, as a circuit's
+	;would be: long enough that its parapets, rising +ramp_samples at each
+	;end, stand whole for a stretch, not two stubs
+	+bridge_least (n2d 6) +bridge_shortest 30
 	;how far either way of a crossing the road over is a bridge, and has no
 	;column, in samples; how far into the ground a column goes, under the
 	;land of any chunk, however coarse
@@ -89,6 +91,21 @@
 	;how far from a bridge's end its parapet and girder take to rise to
 	;their full height, in samples, and the least depth of its girder
 	+ramp_samples 10 +deck_least (n2d 0.05)
+	;the tunnels: how deep the ground over the road is for one, how near two
+	;are joined and how long one is at least, in samples; the tube, how far
+	;its walls are past the kerbs' place, how high its walls, how high its
+	;arch over them, and how much land is kept over it; the levels of land
+	;a portal's mouth is a hole in
+	+tunnel_deep (n2d 12) +tunnel_gap 15 +tunnel_least 12
+	+tube_side (n2d 1) +tube_wall (n2d 4.5) +tube_arch (n2d 2.5) +tube_crown (n2d 7) +tube_cover (n2d 1.5)
+	+mouth_levels 2
+	;the arch's steps; a road vertex's kind in a tunnel, its own more this;
+	;a portal: its band of blocks round the arch, how far out to its sides
+	;from the middle, how far over the arch at most, how far under the
+	;ground over it its top is, and how far down into the land
+	+tube_segs 8 +inside (n2d 4) +portal_band (n2d 0.8) +portal_wide (n2d 22) +portal_over (n2d 12)
+	+portal_under (n2d 1)
+	+portal_deep (n2d 4)
 	;the trees: how far apart their spots are, how far into its spot a tree
 	;may be and how far it wanders, the range of a hash, how thick the woods
 	;are from and how quickly, how likely a tree where they are thickest and
@@ -144,21 +161,37 @@
 	; (chunk-bridges c) -> doubles
 	;each sample of the road a bridge or not, kept in the circuit: 0 not, 1
 	;a bridge, 2 a bridge with no column under it. A bridge where the road
-	;is +bridge_least or more over the land, lower it is on a bank, and the
-	;road over at a crossing
+	;is +bridge_least or more over the land for +bridge_shortest samples or
+	;more, lower or shorter it is on a bank, and the road over at a
+	;crossing
 	;+cross_span samples either way of it whatever its height, no column
-	;in the middle +cross_open of them, where the road under goes. Under a
-	;bridge the land is never banked up to the road, only kept under its
-	;deck, so nothing dams the road under
+	;in the middle +cross_open of them, where the road under goes, unless
+	;the road under is in a tunnel there, the road over on the ground.
+	;Under a bridge the land is never banked up to the road, only kept
+	;under its deck, so nothing dams the road under
 	(unless (defq out (. c :find :bridges))
-		(defq hs (. c :find :hs) grounds (chunk-grounds c) n (length hs) out (doubles))
-		(times n (push out (if (> (- (elem-get hs (!)) (elem-get grounds (!))) +bridge_least) +double_1 +double_0)))
+		(defq hs (. c :find :hs) grounds (chunk-grounds c) n (length hs) out (fill (doubles) n +double_0)
+			tunnels (first (chunk-tunnels c))
+			high (map (# (> (- %0 %1) +bridge_least)) hs grounds)
+			from (some (# (unless %0 (!))) high) at :nil)
+		;the runs high enough, from a sample that is not in one, so none is
+		;cut in two by the loop's start, those long enough bridges
+		(when from
+			(each! (lambda ()
+					(defq on (elem-get high (% (!) n)))
+					(cond
+						((and on (not at)) (setq at (!)))
+						((and (not on) at)
+							(if (>= (- (!) at) +bridge_shortest)
+								(each! (lambda () (elem-set out (% (!) n) +double_1)) '() at (!)))
+							(setq at :nil))))
+				'() (inc from) (+ from n 1)))
 		(each (lambda ((i j))
-				(defq over (if (>= (elem-get hs i) (elem-get hs j)) i j))
-				(each! (lambda ()
+				(defq over (if (>= (elem-get hs i) (elem-get hs j)) i j) under (if (= over i) j i))
+				(if (= (elem-get tunnels under) +double_0) (each! (lambda ()
 						(defq k (% (+ (!) n n) n))
 						(elem-set out k (if (<= (abs (- (!) over)) +cross_open) +double_2 (max (elem-get out k) +double_1))))
-					'() (- over +cross_span) (+ over +cross_span 1)))
+					'() (- over +cross_span) (+ over +cross_span 1))))
 			(. c :find :crosses))
 		(. c :insert :bridges out))
 	out)
@@ -189,15 +222,56 @@
 		(. c :insert :ramps out))
 	out)
 
-(defun chunk-carve (c x0 z0 cell v los his gravels verges)
-	; (chunk-carve c x0 z0 cell v los his gravels verges)
+(defun chunk-tunnels (c)
+	; (chunk-tunnels c) -> (flags portals)
+	;the road's tunnels, kept in the circuit: each sample 1 in one or 0,
+	;and each tunnel's two portals, (i way), the sample at its end and the
+	;way into it along the road, 1 or -1. A tunnel where the ground stands
+	;over the road by +tunnel_deep or more, two that are nearly one joined,
+	;one too short a cutting
+	(unless (defq out (. c :find :tunnels))
+		(defq hs (. c :find :hs) grounds (chunk-grounds c) n (length hs) runs (list) at :nil
+			deep (map (# (> (- %0 %1) +tunnel_deep)) grounds hs)
+			from (some (# (unless %0 (!))) deep))
+		(when from
+			;the runs of the loop, from a sample that is not in one, so none
+			;is cut in two by the loop's start
+			(each! (lambda ()
+					(defq on (elem-get deep (% (!) n)))
+					(cond
+						((and on (not at)) (setq at (!)))
+						((and (not on) at) (push runs (list at (dec (!)))) (setq at :nil))))
+				'() (inc from) (+ from n 1))
+			;those nearly one joined, then those too short dropped
+			(defq joined (list))
+			(each (lambda ((s e))
+					(if (and (nempty? joined) (< (- s (second (last joined))) +tunnel_gap))
+						(elem-set (last joined) 1 e)
+						(push joined (list s e))))
+				runs)
+			(setq runs (filter (lambda ((s e)) (>= (- e s) +tunnel_least)) joined)))
+		(defq flags (fill (doubles) n +double_0) portals (list))
+		(each (lambda ((s e))
+				(each! (lambda () (elem-set flags (% (!) n) +double_1)) '() s (inc e))
+				(push portals (list (% s n) 1) (list (% e n) -1)))
+			runs)
+		(. c :insert :tunnels (setq out (list flags portals))))
+	out)
+
+(defun chunk-carve (c x0 z0 cell v los his gravels verges holes)
+	; (chunk-carve c x0 z0 cell v los his gravels verges holes)
 	;the bounds of the heights of a grid of v by v places, the first at x0
 	;z0, cell apart, that the road wants: each sample of the road that may
-	;reach it, and of its slab across the road, the places in it
+	;reach it, and of its slab across the road, the places in it. Over a
+	;tunnel the land is kept over its roof and not cut; round each portal
+	;the places of its mouth are holes, 1, a cell of the land with one of
+	;them not drawn, so it slopes not across the mouth, which the portal's
+	;face covers, if holes is given
 	(bind '(xs zs txs tzs ks hs banks) (map (# (. c :find %0)) '(:xs :zs :txs :tzs :ks :hs :banks)))
 	(bind '(gl gr) (chunk-side-runs c :gravel_sides (. c :find :gravel)))
 	(defq n (length xs) step (. c :find :step) hw (* (. c :find :width) +double_1/2) e (+ hw +shoulder)
 		ramps (chunk-ramps c) far (* cell (n2d (dec v))) last (dec v)
+		tunnels (first (chunk-tunnels c)) portals (second (chunk-tunnels c))
 		;the coarser the chunk the further under the road its land, so far
 		;off neither its slopes between its places nor the depth's grain
 		;bring it up through the road
@@ -209,12 +283,22 @@
 		(when (and (> x (- x0 reach)) (< x (+ x0 far reach)) (> z (- z0 reach)) (< z (+ z0 far reach)))
 			;a node's tasks take turns: the music's player may be on this one
 			(task-slice)
-			(defq tx (elem-get txs i) tz (elem-get tzs i) nx (neg tz) nz tx k (elem-get ks i) ak (abs k)
+			(defq tx (elem-get txs i) tz (elem-get tzs i) nx (neg tz) nz tx k (elem-get ks i)
+				ia (% (+ i n -1) n) ib (% (inc i) n)
+				;how sharp it bends here, the smoothed sharpness or the turn
+				;from the way before to the way after, whichever is sharper: a
+				;tight bend's slabs, fanned by the smoothed alone, fall short
+				;of each other on its outside, and leave places of the land
+				;standing uncut there
+				ak (max (abs k) (abs (/ (- (* (elem-get txs ia) (elem-get tzs ib)) (* (elem-get tzs ia) (elem-get txs ib)))
+					(* +double_2 step))))
 				h (elem-get hs i) bank (elem-get banks i)
 				;a bridge's ends sit on the bank: the land is banked up under them
 				;as under the road, and left alone only where its parapet and
 				;girder are whole, (chunk-ramps)
 				bridge (>= (elem-get ramps i) +double_1)
+				tunnel (> (elem-get tunnels i) +double_0)
+				over (+ h +tube_crown +tube_cover)
 				;the places of the grid its slab may hold
 				rx (+ (* (abs nx) reach) step) rz (+ (* (abs nz) reach) step)
 				i0 (max 0 (n2i (floor (/ (- x rx x0) cell)))) i1 (min last (n2i (ceil (/ (+ (- x x0) rx) cell))))
@@ -230,6 +314,9 @@
 								(defq q (+ (* j v) (!)) hr (+ h (* bank (max (neg hw) (min hw d))))
 									g (if (> d +double_0) (elem-get gl i) (elem-get gr i)))
 								(cond
+									;over a tunnel, the land kept over its roof, not cut
+									(tunnel
+										(if (<= ad (+ e cell)) (elem-set los q (max (elem-get los q) over))))
 									((<= ad e)
 										(elem-set verges q +double_1)
 										(cond
@@ -252,7 +339,28 @@
 										(elem-set his q (min (elem-get his q) (+ to (* off +cut_slope))))
 										(unless bridge (elem-set los q (max (elem-get los q) (- to (* off +fill_slope)))))))))
 						'() i0 (inc i1)))
-				'() j0 (inc j1)))))
+				'() j0 (inc j1))))
+	;the mouth of each portal, the places of the grid near it across the
+	;tube and a cell more, in front of the portal, holes: so a cell that
+	;slopes across the mouth from the cutting goes, it has one there, and
+	;none wholly behind it, whose land is kept over the tube's roof and
+	;would leave the sky showing over the portal's face
+	(when holes
+		(defq wide (+ hw +kerb_wide +tube_side cell) long (+ cell step) r (+ wide long))
+		(each (lambda ((i way))
+				(defq x (elem-get xs i) z (elem-get zs i) tx (elem-get txs i) tz (elem-get tzs i)
+					i0 (max 0 (n2i (floor (/ (- x r x0) cell)))) i1 (min last (n2i (ceil (/ (+ (- x x0) r) cell))))
+					j0 (max 0 (n2i (floor (/ (- z r z0) cell)))) j1 (min last (n2i (ceil (/ (+ (- z z0) r) cell)))))
+				(and (<= i0 i1) (<= j0 j1) (each! (lambda ()
+						(defq j (!) dz (- (+ z0 (* (n2d j) cell)) z))
+						(each! (lambda ()
+								(defq dx (- (+ x0 (* (n2d (!)) cell)) x))
+								(defq a (* (n2d way) (+ (* dx tx) (* dz tz))))
+								(and (<= a +double_0) (>= a (neg long)) (<= (abs (- (* dz tx) (* dx tz))) wide)
+									(elem-set holes (+ (* j v) (!)) +double_1)))
+							'() i0 (inc i1)))
+					'() j0 (inc j1))))
+			portals)))
 
 (defun chunk-hash (h)
 	; (chunk-hash h) -> num
@@ -325,11 +433,12 @@
 		;one place more all round, for the slopes at the edges
 		gx (- x0 cell) gz (- z0 cell) hs (doubles)
 		los (fill (doubles) vv +no_lo) his (fill (doubles) vv +no_hi)
-		gravels (fill (doubles) vv +double_0) verges (fill (doubles) vv +double_0))
+		gravels (fill (doubles) vv +double_0) verges (fill (doubles) vv +double_0)
+		holes (if (< level +mouth_levels) (fill (doubles) vv +double_0)))
 	(times v (defq z (+ gz (* (n2d (!)) cell)))
 		(times v (push hs (circuit-ground (+ gx (* (n2d (!)) cell)) z land)))
 		(task-slice))
-	(chunk-carve c gx gz cell v los his gravels verges)
+	(chunk-carve c gx gz cell v los his gravels verges holes)
 	(times vv (elem-set hs (!) (min (max (elem-get hs (!)) (elem-get los (!))) (elem-get his (!)))))
 	;the mesh: two triangles a cell, then the skirts, each place its height,
 	;its normal of the slope across it, its gravel and verge
@@ -343,13 +452,20 @@
 			(* sx s) (* two s) (* sz s) (elem-get gravels q) (elem-get verges q))))
 	(times cells (defq j (!))
 		(times cells (defq i (!))
-			(put i j +double_0) (put (inc i) j +double_0) (put (inc i) (inc j) +double_0)
-			(put i j +double_0) (put (inc i) (inc j) +double_0) (put i (inc j) +double_0))
+			;a cell of a portal's mouth left out, the portal's face over it
+			(unless (and holes (defq q (+ (* (inc j) v) (inc i)))
+					(or (> (elem-get holes q) +double_0) (> (elem-get holes (inc q)) +double_0)
+						(> (elem-get holes (+ q v)) +double_0) (> (elem-get holes (+ q v 1)) +double_0)))
+				(put i j +double_0) (put (inc i) j +double_0) (put (inc i) (inc j) +double_0)
+				(put i j +double_0) (put (inc i) (inc j) +double_0) (put i (inc j) +double_0)))
 		(task-slice))
 	(times cells (defq k (!))
 		(each (lambda ((ai aj bi bj))
-				(put ai aj +double_0) (put bi bj +double_0) (put bi bj skirt)
-				(put ai aj +double_0) (put bi bj skirt) (put ai aj skirt))
+				;none from the edge of a portal's mouth, it would hang across it
+				(unless (and holes (or (> (elem-get holes (+ (* (inc aj) v) (inc ai))) +double_0)
+							(> (elem-get holes (+ (* (inc bj) v) (inc bi))) +double_0)))
+					(put ai aj +double_0) (put bi bj +double_0) (put bi bj skirt)
+					(put ai aj +double_0) (put bi bj skirt) (put ai aj skirt)))
 			(list (list k 0 (inc k) 0) (list k cells (inc k) cells) (list 0 k 0 (inc k)) (list cells k cells (inc k)))))
 	(times (inc cells) (defq j (!))
 		(times (inc cells) (defq y (elem-get hs (+ (* (inc j) v) (inc (!)))))
@@ -359,6 +475,45 @@
 		(list (list) +no_lo)))
 	(list (doubles x0 (- lo skirt) z0 (+ x0 size) (max hi top) (+ z0 size)) out places))
 
+(defun tube-profile (tw)
+	; (tube-profile tw) -> ((d y nd ny) ...)
+	;the tube across, from its right foot up its wall, over its arch and
+	;down its left wall: each point across and up of the road's middle, and
+	;the way in there, across and up
+	(defq out (list (list (neg tw) +double_0 +double_1 +double_0) (list (neg tw) +tube_wall +double_1 +double_0)))
+	(each! (lambda ()
+			(defq a (* +double_pi (- +double_1 (/ (n2d (!)) (n2d +tube_segs)))) c (cos a) s (sin a))
+			(push out (list (* tw c) (+ +tube_wall (* +tube_arch s)) (neg c) (neg s))))
+		'() 1 +tube_segs)
+	(push out (list tw +tube_wall +double_-1 +double_0) (list tw +double_0 +double_-1 +double_0)))
+
+(defun tube-way (txs tzs i nd ny)
+	; (tube-way txs tzs i nd ny) -> doubles
+	;a way in the tube at sample i, across and up, in the world
+	(defq i (% i (length txs)))
+	(vector-norm (doubles (* nd (neg (elem-get tzs i))) ny (* nd (elem-get txs i)))))
+
+(defun portal-out (d y by)
+	; (portal-out d y by) -> (d y)
+	;a point of the tube's edge pushed out by so far, from the middle of its
+	;arch, for the band round it
+	(defq my (- y +tube_wall) l (sqrt (+ (* d d) (* my my))))
+	(if (> l +double_0) (list (+ d (* by (/ d l))) (+ y (* by (/ (max my +double_0) l)))) (list d y)))
+
+(defun portal-rim (d y top)
+	; (portal-rim d y top) -> (d y)
+	;where a point of the tube's edge goes out to on the portal's rectangle,
+	;as high as top, from the middle of the arch, its feet straight out to
+	;the sides
+	(cond
+		((<= y +double_0) (list (if (< d +double_0) (neg +portal_wide) +portal_wide) y))
+		(:t (defq my (- y +tube_wall)
+				s (min (if (/= d +double_0) (/ +portal_wide (abs d)) +no_hi)
+					(if (> my +double_0) (/ (- top +tube_wall) my) +no_hi)))
+			(if (< y +tube_wall)
+				(list (if (< d +double_0) (neg +portal_wide) +portal_wide) y)
+				(list (* d s) (+ +tube_wall (* my s)))))))
+
 (defun chunk-road (c piece)
 	; (chunk-road c piece) -> (box verts)
 	;a piece of the road: the road and its kerbs, a strip across it at each
@@ -367,6 +522,8 @@
 	(bind '(kl kr) (chunk-side-runs c :kerb_sides (. c :find :kerbs)))
 	(defq n (length xs) step (. c :find :step) hw (* (. c :find :width) +double_1/2) grounds (chunk-grounds c)
 		bridges (chunk-bridges c) ramps (chunk-ramps c)
+		tunnels (first (chunk-tunnels c)) portals (second (chunk-tunnels c))
+		tw (+ hw +kerb_wide +tube_side) profile (tube-profile tw)
 		s0 (* piece +road_piece) s1 (min n (+ s0 +road_piece)) out (doubles) lo (doubles) hi (doubles)
 		box_lo (doubles +no_hi +no_hi +no_hi) box_hi (doubles +no_lo +no_lo +no_lo))
 	(defq at (lambda (i d drop)
@@ -393,6 +550,37 @@
 	(defq quad (lambda (a b c2 d2 along0 along1 across0 across1 concrete)
 		(put a along0 across0 concrete) (put b along0 across1 concrete) (put c2 along1 across1 concrete)
 		(put a along0 across0 concrete) (put c2 along1 across1 concrete) (put d2 along1 across0 concrete)))
+	(defq portal-face (lambda (p way)
+		;a portal at sample p, the tunnel on along the road's way way: the
+		;arch's edge, a band of blocks round it, and concrete out to a big
+		;rectangle, all facing out of the tunnel; and under the walls' feet
+		;out to its sides, down into the land
+		(defq out_n (nums-scale (doubles (elem-get txs p) +double_0 (elem-get tzs p)) (n2d (neg way)))
+			band (map (lambda ((d y &ignore)) (portal-out d y +portal_band)) profile)
+			edge (map (lambda ((d y &ignore)) (portal-out d y +double_0)) profile)
+			top (max (+ +tube_wall +tube_arch +portal_band)
+				(min (+ +tube_wall +tube_arch +portal_over) (- (elem-get grounds p) (elem-get hs p) +portal_under)))
+			rim (map (lambda ((d y &ignore)) (portal-rim d y top)) profile)
+			arc +double_0)
+		(each (lambda (ea eb ba bb ra rb)
+				(bind '(ead eay) ea) (bind '(ebd eby) eb) (bind '(bad bay) ba) (bind '(bbd bby) bb)
+				(bind '(rad ray) ra) (bind '(rbd rby) rb)
+				(defq next (+ arc (sqrt (+ (* (- ebd ead) (- ebd ead)) (* (- eby eay) (- eby eay))))))
+				(portal-quad p out_n ead eay ebd eby bbd bby bad bay arc next +painted)
+				(portal-quad p out_n bad bay bbd bby rbd rby rad ray arc next +concrete)
+				(setq arc next))
+			edge (rest edge) band (rest band) rim (rest rim))
+		;under each wall's foot, out to the face's side and down
+		(each (lambda (side)
+				(defq sd (n2d side) d0 (* sd tw) d1 (* sd +portal_wide))
+				(portal-quad p out_n d0 +double_0 d1 +double_0 d1 (neg +portal_deep) d0 (neg +portal_deep)
+					+double_0 +double_0 +concrete))
+			'(1 -1))))
+	(defq portal-quad (lambda (p out_n d0 y0 d1 y1 d2 y2 d3 y3 a0 a1 kind)
+		;a quad of a portal's face, corners across and up of its sample p
+		(defq c0 (at p d0 (neg y0)) c1 (at p d1 (neg y1)) c2 (at p d2 (neg y2)) c3 (at p d3 (neg y3)))
+		(put (list (first c0) out_n) a0 d0 kind) (put (list (first c1) out_n) a1 d1 kind) (put (list (first c2) out_n) a1 d2 kind)
+		(put (list (first c0) out_n) a0 d0 kind) (put (list (first c2) out_n) a1 d2 kind) (put (list (first c3) out_n) a0 d3 kind)))
 	(each! (lambda ()
 			(task-slice)
 			(defq i (!) i1 (inc i) a0 (* (n2d i) step) a1 (* (n2d i1) step)
@@ -400,11 +588,30 @@
 				;kerbs, else on the road's edges
 				cols0 (list (neg (+ hw (* +kerb_wide (elem-get kr (% i n))))) (neg hw) hw (+ hw (* +kerb_wide (elem-get kl (% i n)))))
 				cols1 (list (neg (+ hw (* +kerb_wide (elem-get kr (% i1 n))))) (neg hw) hw (+ hw (* +kerb_wide (elem-get kl (% i1 n))))))
+			;in a tunnel the road is lit by its lamps, not the day, +inside more
+			(defq inside (and (> (elem-get tunnels (% i n)) +double_0) (> (elem-get tunnels (% i1 n)) +double_0))
+				road_kind (if inside +inside +double_0))
 			(each! (lambda ()
 					(defq k (!) d0 (elem-get cols0 k) e0 (elem-get cols0 (inc k)) d1 (elem-get cols1 k) e1 (elem-get cols1 (inc k)))
 					(quad (at i d0 +double_0) (at i e0 +double_0) (at i1 e1 +double_0) (at i1 d1 +double_0)
-						a0 a1 d0 e0 +double_0))
+						a0 a1 d0 e0 road_kind))
 				'() 0 3)
+			;the tube, its walls and arch round the road, facing in, and a
+			;walkway each side from the kerbs' place to its walls
+			(when inside
+				(quad (at i (last cols0) +double_0) (at i tw +double_0) (at i1 tw +double_0) (at i1 (last cols1) +double_0)
+					a0 a1 (last cols0) tw (+ +inside +concrete))
+				(quad (at i (neg tw) +double_0) (at i (first cols0) +double_0) (at i1 (first cols1) +double_0) (at i1 (neg tw) +double_0)
+					a0 a1 (neg tw) (first cols0) (+ +inside +concrete))
+				(each (lambda ((da ya na ma) (db yb nb mb))
+						(defq pa0 (at i da (neg ya)) pb0 (at i db (neg yb)) pa1 (at i1 da (neg ya)) pb1 (at i1 db (neg yb)))
+						(put (list (first pa0) (tube-way txs tzs i na ma)) a0 da (+ +inside +concrete))
+						(put (list (first pb0) (tube-way txs tzs i nb mb)) a0 db (+ +inside +concrete))
+						(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db (+ +inside +concrete))
+						(put (list (first pa0) (tube-way txs tzs i na ma)) a0 da (+ +inside +concrete))
+						(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db (+ +inside +concrete))
+						(put (list (first pa1) (tube-way txs tzs i1 na ma)) a1 da (+ +inside +concrete)))
+					profile (rest profile)))
 			;a deck where the road is high over the land: past each kerb a strip
 			;of concrete to a parapet wall, its face to the road, its top, and
 			;its outer face down the girder's depth, and the girder's underside
@@ -448,8 +655,13 @@
 							(setq box_lo (nums-min box_lo (doubles ax foot az))))
 						corners (cat (rest corners) (list (first corners)))))))
 		'() s0 s1)
+	;the portals of this piece's samples, a face across the cutting with the
+	;tube's arch through it
+	(each (lambda ((p way))
+			(and (>= p s0) (< p s1) (portal-face p way)))
+		portals)
 	(list (cat box_lo box_hi) out))
 
 ;module
-(export-symbols '(chunk-land chunk-road))
+(export-symbols '(chunk-land chunk-road chunk-tunnels))
 (env-pop)

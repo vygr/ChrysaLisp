@@ -16,18 +16,23 @@ and an autopilot that takes the bends come next.
   a knot that crosses itself two or three times, flat or hilly, flowing or
   tight, all of it of the name's seed. Its height rides the land, smoothed
   to its grade, and it leans into its bends, a few of them the other way.
+  A pick of the seed that turns back on itself, a kink, is never taken.
 * The road: white lines along its edges, red and white kerbs where it bends,
   a chequered start line, gravel traps outside its sharp bends, deepest
   where a car that runs wide would go.
-* Bridges where the road crosses itself or stands high over the land: a
-  concrete girder on columns, red and white parapets that slope down into
-  the bank at each end. Lower, the road is on a bank of earth.
-* The land: rolling hills cut and banked to the road, hills rising far off
-  to the horizon, grass with a grain near the eye.
+* Bridges where the road crosses itself or stands high over the land for
+  60 m or more: a concrete girder on columns, red and white parapets that
+  slope down into the bank at each end. Lower or shorter, the road is on a
+  bank of earth. A road over another in a tunnel is on the ground.
+* Tunnels where the land stands well over the road: a concrete portal in its
+  cutting, a red and white band round the arch, a walkway each side, lit
+  warm by lamps along the roof.
+* The land: rolling hills cut and banked to the road, ridges in the hilly
+  ones, hills rising far off to the horizon, grass with a grain near the
+  eye.
 * The woods: conifers, broadleaves, poplars and bushes, thick where the
-  woods are and few in the open, kept off the road, each with a soft shadow
-  on the land cast away from the sun. Past the nearer woods the land is the
-  colour of the woods where they are thick.
+  woods are and few in the open, kept off the road. Past the nearer woods
+  the land is the colour of the woods where they are thick.
 * The day: the sun, dusk, a night of stars and a full moon opposite the sun,
   and dawn, eight times slower than Flight's, so a lap is in much the same
   light. By night two headlight beams light the road ahead.
@@ -37,11 +42,15 @@ and an autopilot that takes the bends come next.
 * The toolbar: three circuits by name; a field to type any other name, Enter
   to make it; the song before, play or pause and the song after, of the
   user's Jukebox favourites. The play button's tip is the song's name.
+  Picking the circuit it is on again goes back to the start, 60 m before
+  the line.
+* The map in the top right: the plan of the circuit, the start in red, and
+  the eye with the way it looks; a third of the picture's height.
 * The slider under it: the time of day.
 * The window's max and min buttons: 1024 by 768 and 640 by 480.
 
-The circuit, the size, the music and the time of day are kept in the user's
-`drive.tre`.
+The circuit, the name in the field, the size, the music and the time of
+day are kept in the user's `drive.tre`.
 
 ## How it is made
 

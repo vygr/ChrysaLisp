@@ -77,6 +77,9 @@
 	+circuit_smooth 12 +control_wander (n2d 0.35) +knot_least (n2d 0.0001)
 	+height_least (n2d 0.001) +slope_least (/ +double_1 (n2d 1000000)) +bump_slope (n2d 0.86)
 	+grid_cell (n2d 50)
+	;the most a step may turn from the one before, its cos: past it a kink,
+	;the line doubling back on itself, that the smoothed sharpness misses
+	+kink_cos (n2d 0.7)
 	;how far either way the ground under the road is first smoothed, in
 	;samples, how much more each time it is still too steep, how many
 	;times, and how many passes of the box make one smoothing; how far the
@@ -210,6 +213,19 @@
 ; where it crosses, and where it comes too near
 ;;;;;;;;;;;;;;;;
 
+(defun circuit-smooth? (xs zs)
+	; (circuit-smooth? xs zs) -> :t | :nil
+	;no step turns more than +kink_cos from the one before
+	(defq n (length xs) i -1 good :t)
+	(while (and good (< (setq i (inc i)) n))
+		(defq a (% (+ i n -1) n) b (% (inc i) n)
+			ax (- (elem-get xs i) (elem-get xs a)) az (- (elem-get zs i) (elem-get zs a))
+			bx (- (elem-get xs b) (elem-get xs i)) bz (- (elem-get zs b) (elem-get zs i)))
+		(if (< (+ (* ax bx) (* az bz)) (* +kink_cos (sqrt (* (+ (* ax ax) (* az az)) (+ (* bx bx) (* bz bz))))))
+			(setq good :nil))
+		(if (= (logand i 255) 0) (task-slice)))
+	good)
+
 (defun circuit-apart (i j n)
 	;how many samples apart two are, round the loop
 	(defq d (abs (- i j)))
@@ -251,6 +267,8 @@
 	;the less, of parts at least far samples apart
 	(defq n (length xs) out (list))
 	(times n
+		;the node's other tasks a turn, the music's player may be one
+		(if (= (logand (!) 63) 0) (task-slice))
 		(defq i (!) i1 (% (inc i) n) ax (elem-get xs i) az (elem-get zs i)
 			bx (elem-get xs i1) bz (elem-get zs i1))
 		(each (lambda (j)
@@ -274,6 +292,7 @@
 	;but within near samples of where it crosses
 	(defq n (length xs) gap2 (* gap gap) ok :t)
 	(times n
+		(if (= (logand (!) 63) 0) (task-slice))
 		(when ok
 			(defq i (!) x (elem-get xs i) z (elem-get zs i))
 			(unless (some (lambda ((a b)) (or (< (circuit-apart a i n) near) (< (circuit-apart b i n) near))) crosses)
@@ -494,6 +513,7 @@
 				sharpest (reduce (# (max %0 (abs %1))) ks +double_0))
 			(task-slice)
 			(when (and (<= sharpest (/ +double_1 least))
+					(circuit-smooth? xs zs)
 					(= (length crosses) (max 0 (dec lobes)))
 					(circuit-steep? txs tzs crosses)
 					(circuit-clear? xs zs grid cell (* +clear_widths width) far crosses (n2i (/ +cross_near step))))
@@ -533,5 +553,5 @@
 	(copy +circuit_names))
 
 ;module
-(export-symbols '(circuit-make circuit-names circuit-key circuit-seed circuit-spec circuit-apart circuit-gravel-depth circuit-ground circuit-woods))
+(export-symbols '(circuit-make circuit-names circuit-key circuit-seed circuit-spec circuit-apart circuit-smooth? circuit-gravel-depth circuit-ground circuit-woods))
 (env-pop)

@@ -1,8 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Drive's trees: a few kinds, each a field, made a mesh by (Mesh-iso) at
 ; a few levels of detail, its crown green and its trunk a six sided post,
-; in the cube -1 to 1, its foot at -1, and its shadow, a disc at its foot
-; that its shaders cast away from the light. A chunk's trees are of the kinds,
+; in the cube -1 to 1, its foot at -1. A chunk's trees are of the kinds,
 ; each put in place by a kernel, trees.shader: moved, turned, sized and
 ; tinted, all of them one mesh, as the world is still.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -16,8 +15,8 @@
 (enums +tree 0
 	(enum conifer broadleaf poplar bush))
 (defq +tree_kinds 4
-	;a vertex of a kind's mesh: x y z, its normal, 0 for the crown, 1 for
-	;the trunk or -1 for the shadow, and one more to make eight; a tree to place: x y z, its
+	;a vertex of a kind's mesh: x y z, its normal, 0 for the crown or 1 for
+	;the trunk, and one more to make eight; a tree to place: x y z, its
 	;size, the cosine and sine of its turn, its tint, and one more; a
 	;placed vertex as the shaders want it, x y z 1, its normal, its paint
 	+tree_unit 8 +tree_place 8 +tree_floats 8)
@@ -44,9 +43,7 @@
 	+conifer_slant (n2d 0.85) +trunk_foot (n2f -1.4)
 	;how high any crown reaches, well inside the cube, whose field is sampled
 	;a step short of its faces, and would cut off a top that reached them
-	+crown_top (n2d 0.82)
-	;the shadow's disc, how many sides and how wide, of the cube
-	+shadow_sides 10 +shadow_wide (n2d 0.45))
+	+crown_top (n2d 0.82))
 
 (defclass Iso-conifer (size) (Iso-field size)
 	; (Iso-conifer size) -> iso
@@ -112,18 +109,6 @@
 					(list (list ca sa foot) (list cb sb foot) (list cb sb top)
 						(list ca sa foot) (list cb sb top) (list ca sa top))))
 			sides (cat (rest sides) (list (first sides)))))
-	;the shadow, a disc at the foot, flat, its normal where across it a
-	;vertex is, its middle 0 0 and its rim 1 away, for the pixel shader to
-	;soften it out to its rim
-	(defq rim (map! (lambda ()
-			(defq a (/ (* +double_2pi (n2d (!))) (n2d +shadow_sides)))
-			(list (n2f (cos a)) (n2f (sin a)))) '() 0 +shadow_sides)
-		w (n2f +shadow_wide) foot +float_-1)
-	(each (lambda ((ca sa) (cb sb))
-			(push out +float_0 foot +float_0 +float_0 +float_0 +float_0 +float_-1 +float_0
-				(* ca w) foot (* sa w) ca +float_0 sa +float_-1 +float_0
-				(* cb w) foot (* sb w) cb +float_0 sb +float_-1 +float_0))
-		rim (cat (rest rim) (list (first rim))))
 	out)
 
 (defun tree-kernel ()

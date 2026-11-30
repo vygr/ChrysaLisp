@@ -3,7 +3,8 @@
 (import "apps/demos/drive/chunk.inc")
 
 ;names that have taught something: the three the app names; boring, a
-;knot of four lobes whose every pick failed, now a knot of three; albert,
+;knot of four lobes whose every pick failed, then a knot of three with a
+;kink, a cusp where its line doubled back, now one without; albert,
 ;a figure of eight crossing low; albert1, starting on a bank by a
 ;bridge; speedway, a loop
 (defq dr_names (cat (circuit-names) '("boring" "albert" "albert1" "speedway"))
@@ -31,6 +32,8 @@
 			(dr-near (sqrt (+ (* dx dx) (* dz dz))) step (* step +double_1/2)))
 		(assert-eq (cat name " crosses itself once fewer than its lobes")
 			(max 0 (dec (. c :find :lobes))) (length (. c :find :crosses)))
+		(assert-true (cat name " never turns back on itself, boring once did")
+			(circuit-smooth? xs zs))
 		(assert-true (cat name " is a loop with no lobes or a knot with some")
 			(eql (= (. c :find :lobes) 0) (eql (. c :find :shape) :loop))))
 	dr_names dr_circuits)

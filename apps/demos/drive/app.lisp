@@ -66,6 +66,8 @@
 	;the ride: how fast, how high the eye is over the road, and how far
 	;ahead it looks
 	+ride_speed (n2d 38) +eye_over (n2d 1.6) +look_ahead (n2d 30) +look_over (n2d 0.6)
+	;how far before the start line the ride starts
+	+start_before (n2d 60)
 	;how far below the eye the headlights are, how much of night it is when
 	;they come on, and how quickly they come on full
 	+lamp_under (n2d 0.9) +lamps_from (n2d 0.15) +lamps_rise (n2d 3)
@@ -78,12 +80,13 @@
 	;frames between redrawing the eye; how far either way of a crossing
 	;the road over is drawn again on top; and how far across the road the
 	;start's bar reaches, of its width
-	+map_size 160 +map_in 10 +map_margin (n2d 10) +map_back 0x60000000 +map_edge 0xc0202020
+	+map_part 3 +map_in 10 +map_margin (n2d 10) +map_back 0x60000000 +map_edge 0xc0202020
 	+map_road 0xe0d8d8d8 +map_gravel 0xc0c8b48a +map_start 0xffe03030 +map_road_least (n2d 1.2)
 	+map_dot 3.0 +map_cone 20.0 +map_cone_wide 0.45 +map_eye 0xffff5030 +map_look 0x70ffd040
 	+map_every 6 +map_over 40 +map_start_wide (n2d 0.9)
-	;the map's scale and where the plan's corner is, of the circuit
-	map_scale +double_1 map_at (doubles +double_0 +double_0)
+	;the map's scale and where the plan's corner is, of the circuit, and
+	;how big it is, of the picture's height
+	map_scale +double_1 map_at (doubles +double_0 +double_0) map_px (/ (second +small) +map_part)
 	;the circuit, its seed, and how far round it the ride is
 	circuit :nil seed 0 ride +double_0
 	;the chunks known, by key: (state mid kind level x z box bytes trees),
@@ -107,10 +110,10 @@
 	music :nil music_on :t
 	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "drive.tre"))
 
-(defun map-canvas ()
-	; (map-canvas) -> canvas
-	;a canvas of the map's size, clear, its edges smooth
-	(.-> (Canvas +map_size +map_size 1) (:fill 0) (:set_canvas_flags +canvas_flag_antialias) (:swap +swap_write)))
+(defun map-canvas (px)
+	; (map-canvas px) -> canvas
+	;a canvas for the map, px each way, clear, its edges smooth
+	(.-> (Canvas px px 1) (:fill 0) (:set_canvas_flags +canvas_flag_antialias) (:swap +swap_write)))
 
 (defun make-canvas (size)
 	; (make-canvas size) -> canvas
@@ -140,8 +143,8 @@
 		(ui-element *canvas* (make-canvas +small))
 		;the map in the top right over the picture, see through: the plan
 		;of the circuit, and over it where the eye is and the way it looks
-		(ui-element *map* (map-canvas))
-		(ui-element *marker* (map-canvas))))
+		(ui-element *map* (map-canvas (/ (second +small) +map_part)))
+		(ui-element *marker* (map-canvas (/ (second +small) +map_part)))))
 
 (ui-tool-tips *music* '("prev" "play" "next"))
 
@@ -152,16 +155,6 @@
 ;;;;;;;;;;;;;;;;
 ; the map
 ;;;;;;;;;;;;;;;;
-
-(defun map-place ()
-	; (map-place)
-	;the map's two canvases in the top right of the picture, in front of
-	;it, (:add_front): a child added is put at the back, behind the rest
-	(bind '(w &ignore) size)
-	(each (lambda (view)
-			(. *backdrop* :add_front view)
-			(. view :change (- w +map_size +map_in) +map_in +map_size +map_size))
-		(list *map* *marker*)))
 
 (defun map-point (x z)
 	; (map-point x z) -> (x y)
@@ -208,12 +201,12 @@
 	;on top, and the start; drawn the once for a circuit
 	(defq xs (. circuit :find :xs) zs (. circuit :find :zs) n (. circuit :find :n)
 		lox (reduce (const min) xs) hix (reduce (const max) xs) loz (reduce (const min) zs) hiz (reduce (const max) zs)
-		span (max (- hix lox) (- hiz loz)) room (- (n2d +map_size) (* +double_2 +map_margin)))
+		span (max (- hix lox) (- hiz loz)) room (- (n2d map_px) (* +double_2 +map_margin)))
 	(setq map_scale (/ room span)
 		map_at (doubles (- (+ +map_margin (* +double_1/2 (- room (* map_scale (- hix lox))))) (* map_scale lox))
 			(- (+ +map_margin (* +double_1/2 (- room (* map_scale (- hiz loz))))) (* map_scale loz))))
 	(defq wide (max +map_road_least (* map_scale (. circuit :find :width))) k (n2q wide)
-		step (max 1 (/ n 400)) whole (map-line 0 n step) size (n2q (n2d +map_size)))
+		step (max 1 (/ n 400)) whole (map-line 0 n step) size (n2q (n2d map_px)))
 	(.-> *map* (:fill 0)
 		(:set_color +map_back) (:fpoly 0.0 0.0 +winding_odd_even (list (path 0.0 0.0 size 0.0 size size 0.0 size))))
 	;gravel, a wide stroke out the side of each trap
@@ -244,6 +237,23 @@
 		(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline (path ax ay bx by) 1.2 +join_miter +cap_square +cap_square)))
 		(:swap +swap_write))
 	(marker-draw))
+
+(defun map-place ()
+	; (map-place)
+	;the map's two canvases in the top right of the picture, in front of
+	;it, (:add_front): a child added is put at the back, behind the rest.
+	;A part of the picture's height: made again of that size when the
+	;picture is another size, and the plan drawn again on it
+	(bind '(w h) size)
+	(defq px (/ h +map_part))
+	(when (/= px map_px)
+		(. *map* :sub) (. *marker* :sub)
+		(setq *map* (map-canvas px) *marker* (map-canvas px) map_px px)
+		(if circuit (map-draw)))
+	(each (lambda (view)
+			(. *backdrop* :add_front view)
+			(. view :change (- w px +map_in) +map_in px px))
+		(list *map* *marker*)))
 
 ;;;;;;;;;;;;;;;;
 ; the circuit
@@ -302,13 +312,24 @@
 		((setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 			(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t)))))
 
+(defun ride-start (c)
+	; (ride-start c) -> double
+	;where round a circuit the ride starts, +start_before short of its
+	;start line, so the line is seen coming
+	(defq round (. c :find :length) at (- (* (n2d (. c :find :start)) (. c :find :step)) +start_before))
+	(if (< at +double_0) (+ at round) at))
+
 (defun circuit-set (name)
 	; (circuit-set name)
 	;the circuit of a name, from its start; every chunk of the last let
 	;go of, and its farm's jobs, its answers new, (farm-new), and the pieces
 	;of the road asked for
-	(when (defq c (circuit-make (circuit-seed name)))
-		(setq circuit c seed (circuit-seed name) ride (* (n2d (. c :find :start)) (. c :find :step)))
+	;the circuit it is on again only back to its start, all of it kept
+	(cond
+		((= (circuit-seed name) seed)
+			(setq ride (ride-start circuit)))
+		((defq c (circuit-make (circuit-seed name)))
+		(setq circuit c seed (circuit-seed name) ride (ride-start c))
 		(chunks-forget)
 		(map-draw)
 		(farm-new)
@@ -320,7 +341,7 @@
 		(defq asks (list))
 		(times (/ (+ (. c :find :n) (dec +road_piece)) +road_piece)
 			(push asks (chunk-ask (cat "r" (str (!))) +chunk_road 0 (!) 0)))
-		(. jobs :add asks)))
+		(. jobs :add asks))))
 
 (defun land-size (level)
 	(* +chunk_base (n2d (<< 1 level))))
@@ -512,13 +533,12 @@
 		road_p (cat lit (list (list 'half (* (. circuit :find :width) +double_1/2))
 			(list 'start (* (n2d (. circuit :find :start)) (. circuit :find :step))) (list 'round (. circuit :find :length))))
 		draws (list))
-	;the trees' vertex shader casts their shadows from the light
-	(defq trees (list) tree_v (cat vvals (list (list 'sun sun))))
+	(defq trees (list))
 	(each (lambda (key)
 			(bind '(& mid & & & & box & has) (. chunks :find key))
 			(when (view-box? sides eye (slice box 0 3) (slice box 3 6))
 				(push draws (list mid vvals lit))
-				(if has (push trees (list (inc mid) tree_v lit '() tree_files)))))
+				(if has (push trees (list (inc mid) vvals lit '() tree_files)))))
 		drawn)
 	;the trees after the land, so the land hides those behind it first
 	(setq draws (cat draws trees))
@@ -592,7 +612,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :circuit (first (circuit-names)) :large :nil :music :t :day 60))
+	(scatter (Emap) :version +config_version :circuit (first (circuit-names)) :name "" :large :nil :music :t :day 60))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -605,7 +625,7 @@
 			(unless (eql key :version) (. *config* :insert key val))))))
 
 (defun config-save ()
-	(scatter *config* :large (eql want +large) :music music_on :day (n2i day_at))
+	(scatter *config* :large (eql want +large) :music music_on :day (n2i day_at) :name (get :clear_text *name*))
 	(with-write-lock +config_file
 		(tree-save (file-stream +config_file +file_open_write) *config*)))
 
@@ -637,8 +657,10 @@
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(map-place)
 	(. *window* :open)
-	;the circuit it was on
+	;the circuit it was on, and what the user had in the name's field back
+	;in it, the one time the app puts anything there
 	(circuit-set (. *config* :find :circuit))
+	(. *name* :set_text (ifn (. *config* :find :name) ""))
 	(unless circuit (circuit-set (first (circuit-names))))
 	(setq due (+ (pii-time) +timer_rate))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
