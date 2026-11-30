@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 46
+	:next_id 47
 	:items
 	((:list 1)
 		((:list 7)
@@ -25,7 +25,7 @@
 							:id
 							5
 							:items
-							((:list 35)
+							((:list 36)
 								((:list 11)
 									:shape
 									:id
@@ -599,7 +599,7 @@
 									:stroke
 									0
 									:text
-									:out
+									:order
 									:font_size
 									12
 									:pos
@@ -619,7 +619,7 @@
 									:stroke
 									0
 									:text
-									:refresh
+									:out
 									:font_size
 									12
 									:pos
@@ -639,7 +639,7 @@
 									:stroke
 									0
 									:text
-									:reply_to
+									:refresh
 									:font_size
 									12
 									:pos
@@ -659,7 +659,7 @@
 									:stroke
 									0
 									:text
-									:restart
+									:reply_to
 									:font_size
 									12
 									:pos
@@ -679,7 +679,7 @@
 									:stroke
 									0
 									:text
-									:size
+									:restart
 									:font_size
 									12
 									:pos
@@ -699,13 +699,33 @@
 									:stroke
 									0
 									:text
-									:tries
+									:size
 									:font_size
 									12
 									:pos
 									((:list 2)
 										87.90039
 										321.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									42
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:tries
+									:font_size
+									12
+									:pos
+									((:list 2)
+										87.90039
+										338.00000
 									)
 								)
 							)
@@ -749,19 +769,19 @@
 								((:list 5)
 									:group
 									:id
-									42
+									43
 									:items
 									((:list 1)
 										((:list 5)
 											:group
 											:id
-											43
+											44
 											:items
 											((:list 2)
 												((:list 11)
 													:shape
 													:id
-													44
+													45
 													:d
 													"[M 6 0 L 67.51513 0 A 6 6 0 0 1 73.51513 6 L 73.51513 18 A 6 6 0 0 1 67.51513 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
 													:fill
@@ -774,7 +794,7 @@
 												((:list 15)
 													:shape
 													:id
-													45
+													46
 													:kind
 													:text
 													:fill

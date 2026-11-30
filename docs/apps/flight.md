@@ -81,6 +81,15 @@ less than all of it.
 * The shaders, a pair for each kind of thing drawn: `land_`, `sky_`,
   `moon_`, `craft_`, `beam_` and `cloud_`, each a `_vertex` and a `_lit`.
 
+The craft move and keep apart on a `Physics` world of `lib/physics`,
+`docs/lisp/physics.md`, the simplest of the three demos'. Each craft is a
+thing, a ball of most of its size as heavy as its size cubed, its velocity
+set each frame to where its Nav, `docs/lisp/nav.md`, would have it go; one
+not about meets nothing, its `:mask` 0. The flight is a thing too,
+`:kinematic`, moved by the app. There is no handler: two that touch are
+bounced and shoved apart by the world's own hit, so no craft passes
+through another or through the eye.
+
 A frame is a list of draws given to a `(Render-tris)`,
 `lib/gpu/render_farm.inc`, each draw with its own pair of shaders, see
 `docs/ai_digest/render_farm.md`: the land, the moon, the craft, the sky
@@ -90,5 +99,5 @@ only those the eye sees any of are drawn, `(land-seen)`; all of them have
 the one list of inputs, which the render packs the once. A frame is given
 when the last comes back, if that took a tick of the timer or more, and by
 the tick if not. On a machine with no GPU the frame is drawn
-by the nodes, a strip each. The music is a `Music` of `apps/media/jukebox/music.inc`,
+by the nodes, a strip each. The moos are `sounds/animals/`. The music is a `Music` of `apps/media/jukebox/music.inc`,
 the Jukebox's own player driven with no window.

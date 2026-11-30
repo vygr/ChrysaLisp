@@ -41,7 +41,9 @@ the original template args are renamed for safety !
 ### Normal
 
 ```code
-a triangle with no area adds nothing to a smooth normal
+a triangle with no area adds nothing to a smooth normal; of the class
+
+of its corners, doubles or floats
 ```
 
 ### and
@@ -981,6 +983,12 @@ screen, which draws itself by its own
 
 ```code
 (unless tst body ...) -> :nil | 'form
+```
+
+### vector-reflect
+
+```code
+twice the dot, added to itself, of the class of the vectors
 ```
 
 ### when

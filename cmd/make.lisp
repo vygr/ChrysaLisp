@@ -42,7 +42,7 @@
 
 (defq +LF "\n"
 	+ai_excluded_files
-		''(ai/ deps/ docs/ fonts/ usr/ obj/ apps/demos/boing/ apps/demos/bubbles/
+		''(ai/ deps/ docs/ fonts/ sounds/ usr/ obj/ apps/demos/boing/ apps/demos/bubbles/
 			apps/demos/canvas/ apps/demos/freeball/ apps/desktop/calculator/
 			apps/desktop/chat/ apps/desktop/clock/ apps/desktop/eyes/ app/games/
 			apps/media/films/ apps/media/images/ apps/science/molecule/ apps/system/files/

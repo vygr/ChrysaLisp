@@ -55,6 +55,20 @@ trashes
 :r0-:r2, :d0-:d3
 ```
 
+### :d_cos -> sys/math/d_cos
+
+```code
+inputs
+:d0 = double (double)
+outputs
+:d0 = cos of the double (double)
+trashes
+:r0-:r1, :d0-:d3
+info
+its own series, not the sine of a quarter turn on, so cos 0 is 1
+exactly and near its zeros it keeps its bits
+```
+
 ### :d_exp -> sys/math/d_exp
 
 ```code
@@ -114,9 +128,11 @@ roots is kept in :d3 while they are taken, so none of it is memory
 inputs
 :d0 = double (double)
 outputs
-:d0 = double (double)
+:d0 = sin of the double (double)
 trashes
 :r0-:r1, :d0-:d3
+info
+within 2 ulps, sin 0 0 and sin pi/2 1 exactly, to about 2^20 turns
 ```
 
 ### :d_tanh -> sys/math/d_tanh
@@ -193,8 +209,7 @@ outputs
 trashes
 :r0-:r1, :d0-:d3
 info
-the sine of a quarter turn on, the quarter turn added in doubles, so
-near where it is 0 it has all the bits a single can
+the single made a double, d_cos's way, rounded once to a single
 ```
 
 ### :f_exp -> sys/math/f_exp
@@ -241,8 +256,7 @@ outputs
 trashes
 :r0-:r1, :d0-:d3
 info
-the single made a double and brought to the turn, and the series, in
-doubles, as d_sin does, to the nearest single
+the single made a double, d_sin's way, rounded once to a single
 ```
 
 ### :f_tanh -> sys/math/f_tanh

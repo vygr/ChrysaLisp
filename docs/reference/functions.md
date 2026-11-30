@@ -1243,7 +1243,11 @@ out to go on being. :nil if there is no microphone
 ### audio-play-rpc
 
 ```code
-(audio-play-rpc handle [pan])
+(audio-play-rpc handle [pan volume])
+
+a sound played, from a side, pan -255 full left to 255 full right, 0
+the middle if not said, and as loud as volume, 0 none to 1 all of it,
+all if not said
 ```
 
 ### audio-remove-rpc
@@ -1624,6 +1628,100 @@ where the lines of a ruling fall across an extent of pixels, 0 up to
 it: one is at origin, and the rest are gap apart each way from it.
 origin and gap can be whole numbers or have parts, a line is on the
 pixel nearest where it falls. None if they are too close to tell apart
+```
+
+### bake-across
+
+```code
+(bake-across a) -> mat3
+```
+
+### bake-axes
+
+```code
+(bake-axes m) -> (x y z)
+
+the axes a symmetric 3x3 matrix holds, its eigenvectors, by Jacobi's
+turns: each turn takes a part off the diagonal to nothing, and the
+turns made one are the axes, its columns; z made x across y so the
+three turn as the world's do
+```
+
+### bake-ball
+
+```code
+(bake-ball points verts stride) -> (centre radius volume)
+
+the less of two balls the points are in: round the middle of their
+box out to the furthest, and Ritter's, (vector-bounds-sphere)
+```
+
+### bake-box
+
+```code
+(bake-box points axes) -> (centre half volume)
+
+the box square to three axes the points are in: its middle, its half
+sizes, none less than +bake_thin of the most, and its volume
+```
+
+### bake-mesh
+
+```code
+(bake-mesh verts stride [centred]) -> str
+
+a mesh's shape baked where the mesh is made, its bytes, (bake-str),
+to send with the mesh: verts a floats, stride the numbers of a vertex,
+its x y z first, and how far the mesh reaches from the middle of its
+bound. centred, the mesh is moved, in place, so the middle of its
+bound is its own, a thing of it then tumbling about its middle, the
+shape's middle 0
+```
+
+### bake-mul
+
+```code
+(bake-mul a b) -> mat3
+
+two 3x3 matrices, rows first, multiplied
+```
+
+### bake-of
+
+```code
+(bake-of data) -> (shape reach)
+
+the shape of the bytes of (bake-str), and how far its mesh reaches
+```
+
+### bake-one
+
+```code
+(bake-one) -> mat3
+```
+
+### bake-place
+
+```code
+(bake-place baked at turn) -> (centre turn)
+
+where a thing's bound is in the world, and its turn, the thing at at,
+turned by turn, :nil if not
+```
+
+### bake-points
+
+```code
+(bake-points verts stride) -> (vec3 ...)
+```
+
+### bake-str
+
+```code
+(bake-str shape [reach]) -> str
+
+a shape, (bound-bake), as bytes to send, and how far its mesh reaches
+from its middle, 0 if not said, (bake-of)
 ```
 
 ### ball-rows
@@ -2241,6 +2339,17 @@ and one that comes to it in that time rests to its end
 and only if an app of the node is ready, there is nobody to rest for
 ```
 
+### bound-bake
+
+```code
+(bound-bake verts [stride]) -> (centre turn bound)
+
+the least of the three fits, in the mesh's own space, stride how many
+numbers a vertex is, its x y z first, 3 if not said. The vertices
+singles, as a mesh holds them, or doubles; the bound doubles, as the
+world is
+```
+
 ### bracket-cursors
 
 ```code
@@ -2806,6 +2915,79 @@ A task on a node with no desktop has any one there is on the machine
 a number of width bytes from idx, the high byte first, as a file or a
 protocol of the net has them; (code) has the low first, and reads them,
 of 1 to 8
+```
+
+### collide-after
+
+```code
+(collide-after turn fit) -> :nil | quaternion
+
+a turn of its own, fit, after another, either :nil for none
+```
+
+### collide-broad
+
+```code
+(collide-broad collide all) -> grid
+
+the grid of the broad phase, made again if it is old, in VP,
+collide-file: the bodies were moved in place, (:refile) (:stale), or
+more were made or moved one by one than a look takes as fresh; or, the
+sweep's, all, every time, as every body must be in it where it is
+```
+
+### collide-holds
+
+```code
+(collide-holds region qr b qb d) -> :t | :nil
+
+is a bound b turned by qb, d from the middle of a region turned by qr,
+a bound too, all in it
+```
+
+### collide-local
+
+```code
+(collide-local q v) -> doubles
+
+a way of the world as it is to a thing turned by q
+```
+
+### collide-near-of
+
+```code
+(collide-near-of d wrap) -> doubles
+
+a way from one place to another, the shortest round a world that
+wraps, in place: each number less the nearest whole of the world's
+widths, a way it does not wrap, a width of 0, as it is
+```
+
+### collide-ray
+
+```code
+(collide-ray bound q c from way far r) -> :nil | t
+
+how far along a way, of length 1, from a place a ball of r first meets
+a bound turned by q at c, no further than far; 0 if it starts in it. A
+box is met as one grown by r each way, in its own frame, near enough a
+box with round edges
+```
+
+### collide-reach
+
+```code
+(collide-reach bound) -> double
+
+how far from its centre a bound reaches at most, however turned
+```
+
+### collide-world
+
+```code
+(collide-world q v) -> doubles
+
+a way of a thing turned by q as it is to the world
 ```
 
 ### comp-over
@@ -5884,7 +6066,7 @@ the data taken into the hash, the last block made up with zeros
 ### globe-verts
 
 ```code
-(globe-verts segs rings) -> doubles
+(globe-verts segs rings) -> floats
 
 a ball of radius 1 as triangles, three vertices each, a vertex its
 place, 3 numbers, and where on the map that is, 2. North is up, and
@@ -6004,8 +6186,8 @@ in groups of tx ty tz threads. It is built on a thread of the host,
 ```code
 (gpu-mesh verts) -> :nil | mesh
 
-the vertices of a mesh, kept on the GPU as floats. verts is their
-bytes, a double a number, the attrs of a vertex one after another
+the vertices of a mesh, kept on the GPU as floats. verts is a floats
+or its bytes, the attrs of a vertex one after another
 ```
 
 ### gpu-mesh-free
@@ -6144,6 +6326,92 @@ once the work of the ticket is over, giving way to other tasks till then
 
 the bytes of data into the buffer at offset, a str's or a vector's
 elements, in order after what was given before, not waited for
+```
+
+### graph
+
+```code
+(graph) -> graph
+
+a graph with no places
+```
+
+### graph-distance
+
+```code
+(graph-distance a b) -> double
+
+how far apart two places are
+```
+
+### graph-link
+
+```code
+(graph-link g a b [one_way]) -> g
+
+a linked to b, and b to a unless one way
+```
+
+### graph-links
+
+```code
+(graph-links g node) -> nums
+```
+
+### graph-nearest
+
+```code
+(graph-nearest g at [ok_fn]) -> :nil | node
+
+the node nearest a place, of those (ok_fn g node) says will do
+```
+
+### graph-node
+
+```code
+(graph-node g at) -> node
+
+a place added, a vec3, and its node
+```
+
+### graph-place
+
+```code
+(graph-place g node) -> doubles
+```
+
+### graph-places
+
+```code
+(graph-places g nodes) -> (doubles ...)
+
+the places of a route
+```
+
+### graph-route
+
+```code
+(graph-route g from to [cost_fn]) -> :nil | (node ...)
+
+the route of least cost from node from to node to, its nodes, from
+first; :nil if there is none. (cost_fn g a b) -> :nil | double, what
+the link from a to b costs now, :nil shut; the distance if none given.
+The cost on to the end is guessed by the distance, so a cost never
+less than the distance finds the least; less, a route still, near it
+```
+
+### graph-size
+
+```code
+(graph-size g) -> num
+```
+
+### graph-unlink
+
+```code
+(graph-unlink g a b [one_way]) -> g
+
+a no longer linked to b, nor b to a unless one way
 ```
 
 ### gui-at-rpc
@@ -6316,6 +6584,20 @@ how wide the form is up to the end of its first argument
 what a function says of itself in the comments after its first line:
 
 inputs, outputs, each a line for a register, and trashes
+```
+
+### heap-pop
+
+```code
+(heap-pop heap) -> (f node)
+
+the least, the heap not empty
+```
+
+### heap-push
+
+```code
+(heap-push heap f node) -> heap
 ```
 
 ### held-mouse-id
@@ -8436,10 +8718,19 @@ port is where it is said, +mesh_take_port if not given
 ```code
 (mesh-of id) -> :nil | (verts tris packed)
 
-a mesh by its number: its vertices, a doubles or the bytes of one,
+a mesh by its number: its vertices, a floats,
 the triangles of them taken three at a time, how many vertices there
 are till they are wanted, (mesh-tris), and its bytes if they have
 been made. One the app has not told of is asked of its :mesh_fn
+```
+
+### mesh-singles
+
+```code
+(mesh-singles v) -> floats
+
+what a mesh holds, its vertices and normals, singles, as the shaders
+take them: worked out as doubles, made floats the once as it is made
 ```
 
 ### mesh-tris
@@ -9061,6 +9352,14 @@ an attribute set, and what is kept of what it was made from let go. A
 colour has no part in the shape but for being there or not
 ```
 
+### move-add-to
+
+```code
+(move-add-to v dv k)
+
+v made more by k of dv, in place
+```
+
 ### mp3-alias
 
 ```code
@@ -9672,6 +9971,310 @@ a file, an object, or a folder of either, of that name
 
 the thing named as a stream any task of this node can read: a file's
 own, or all of an object, read now, as a string stream
+```
+
+### nav-aim-follow
+
+```code
+(nav-aim-follow nav dt) -> :nil | place
+
+along its path, from where it is on it, or will be in :predict times
+the time its turn takes, the nearest of the next :look places and how
+far past it, a place as far on as it goes in :lead
+seconds, no nearer than :lead_least, sliding on as it goes, never
+jumping a place at a time; with no path yet, its goal; with none, on
+as it is
+```
+
+### nav-aim-pointer
+
+```code
+(nav-aim-pointer nav dt) -> place
+
+a player's: ahead, and across and up by its :stick, (x y) -1 to 1, as
+far as :stick_reach, past its :stick_dead middle and bent by
+:stick_bend, nav-stick; :nil the stick let go
+```
+
+### nav-aim-seek
+
+```code
+(nav-aim-seek nav dt) -> :nil | place
+
+straight at its goal, no path
+```
+
+### nav-avoid-cone
+
+```code
+(nav-avoid-cone nav aim) -> place
+
+the way to the aim, or of ways round it, as far as :cone radians, in
+:cone_rings rings of :cone_count, the one that (:clear_fn nav way) says
+clears what is in the way by :clear, turning the least from the aim
+and the most to the side it went round last time, :cone_keep of that,
+so it keeps to one side, not sliding round nor flipping from side to
+side; with none that do, the one that clears it the most, less as
+much again for its side
+```
+
+### nav-avoid-field
+
+```code
+(nav-avoid-field nav aim) -> place
+
+on the way to the aim, the first of a few places along it not :clear of
+what is in the way, :field_fn of a place how clear it is, moved clear,
+the aim, so it steers round or over it
+```
+
+### nav-cross
+
+```code
+(nav-cross a b) -> doubles
+```
+
+### nav-far
+
+```code
+(nav-far a b) -> double
+```
+
+### nav-field-clear
+
+```code
+(nav-field-clear field p clear e) -> (p moved)
+
+a place moved up the slope of a field, (field p) how clear of what is in
+the way it is, till it is clear, a few steps; and was it moved
+```
+
+### nav-field-slope
+
+```code
+(nav-field-slope field p e) -> doubles
+
+the way a field grows at a place, of length 1
+```
+
+### nav-move-field
+
+```code
+(nav-move-field nav to dt) -> place
+
+kept out of what is in the way, :field_fn, by its :body
+```
+
+### nav-next-tour
+
+```code
+(nav-next-tour nav) -> place
+
+the next of the places of its :tour, round and round
+```
+
+### nav-next-wander
+
+```code
+(nav-next-wander nav) -> :nil | place
+
+somewhere within :wander of its :home, level with it, one that
+(:wander_ok nav place) says will do, of a few tried
+```
+
+### nav-path-ahead
+
+```code
+(nav-path-ahead pts cursor far) -> doubles
+
+the place so far on along a path from its place cursor, the last if it
+is not that long
+```
+
+### nav-path-length
+
+```code
+(nav-path-length pts) -> double
+```
+
+### nav-path-on
+
+```code
+(nav-path-on pts at cursor look) -> cursor
+
+how far along a path a thing at a place is: of the places from the
+cursor on, no more than look of them, the nearest, or the one before
+it if it is not there yet, so the place it is past; the cursor never
+goes back
+```
+
+### nav-path-past
+
+```code
+(nav-path-past pts cursor at) -> double
+
+how far past its place cursor, along the way to the next, a place is,
+0 to that length: with nav-path-ahead an aim that slides on as the place
+does, not one that jumps as the cursor does
+```
+
+### nav-path-resample
+
+```code
+(nav-path-resample pts step) -> (doubles ...)
+
+places along the path through pts, no further apart than step, its
+first and its last kept
+```
+
+### nav-path-smooth
+
+```code
+(nav-path-smooth pts [times_of]) -> (doubles ...)
+
+each place the mean of itself twice and its neighbours, the ends kept,
+so many times, once if not said
+```
+
+### nav-path-unit
+
+```code
+(nav-path-unit v) -> doubles
+
+a way of length 1; up, of none
+```
+
+### nav-path-way-at
+
+```code
+(nav-path-way-at pts i) -> doubles
+
+the way along a path at its place i, of length 1
+```
+
+### nav-rnd
+
+```code
+(nav-rnd) -> double
+
+0 to 1
+```
+
+### nav-route-graph
+
+```code
+(nav-route-graph nav from to via) -> path
+
+by the links of the Nav's :graph, the route of least cost, :cost_fn as
+graph-route has it, from the node nearest here to the one nearest
+there through those nearest the places by the way, its places :step
+apart and smoothed :smooth times; just here, if there is none, so it
+is there at once and goes on, :next_fn
+```
+
+### nav-route-line
+
+```code
+(nav-route-line nav from to via) -> path
+
+straight, through the places by the way, its places :step apart
+```
+
+### nav-settle
+
+```code
+(nav-settle nav) -> double
+
+the seconds it looks ahead to where it will be, :predict times how long
+its turn takes to catch up, 1/:k of a spring, 1/:rate of a lerp
+```
+
+### nav-side
+
+```code
+(nav-side want way) -> way
+
+which side of want a way is, across it, of length 1
+```
+
+### nav-speed-cruise
+
+```code
+(nav-speed-cruise nav dt) -> double
+
+its :cruise; with :stop and nothing next, slower as it nears its goal
+within :slow_from, and stopped there
+```
+
+### nav-spring
+
+```code
+(nav-spring x v to dt k zeta) -> (x v)
+
+x moved toward to by a spring of stiffness k, damped by zeta: 1 just
+enough never to go past it, more slower to it, less swinging past; v
+how fast it moves. A step of no more than a tenth of a second
+```
+
+### nav-stick
+
+```code
+(nav-stick v dead bend) -> double
+
+how hard a stick, -1 to 1, pushes: nothing in its dead middle, and past
+it to the power bend, its sign kept, 1 straight, 2 gentle near the
+middle and full at the edge
+```
+
+### nav-turn-pointer
+
+```code
+(nav-turn-pointer nav dt)
+
+a player's turn, toward its pointer's aim, nav-aim-pointer: a share of
+the way there a step, :point_rate a second, no faster than :point_most,
+so it stops as the stick is let go and never swings past; its up level
+and leant into the turn, nav-up-lean. Its spring's spin let go, so the
+auto pilot's turn starts from rest
+```
+
+### nav-turn-to
+
+```code
+(nav-turn-to nav want dt)
+
+the Nav's turn, its way and up, turned toward the turn want, as its
+:steer says: :spring, how fast it turns sprung toward the turn still to
+go, stiffness :k, damping :zeta; :lerp, a share of the way there each
+step, the more the longer, :rate a second. No faster than :turn_most
+```
+
+### nav-up-free
+
+```code
+(nav-up-free nav way dt) -> way
+
+its own up, kept, no roll of its own: in space
+```
+
+### nav-up-lean
+
+```code
+(nav-up-lean nav way dt) -> way
+
+level, nav-up-level, and leant into a turn, as a plane, a bird or a
+ship does: by :lean times how far across it is turning, no more than
+:lean_most
+```
+
+### nav-up-level
+
+```code
+(nav-up-level nav way dt) -> way
+
+the world's up, :world_up, its up; but going near straight up or down,
+where that gives no roll, its own up kept, the more the nearer: from
+:upright_from across, of 1 level, fully over :upright_over more
 ```
 
 ### neg?
@@ -10583,6 +11186,8 @@ one, text== is ("text" "="). With no sep in it, (key)
 
 ```code
 (opt-vector vector part) -> (new_vector new_indices)
+
+of the class of vector, a vector rounded as a doubles, quant is of them
 ```
 
 ### options
@@ -11004,6 +11609,63 @@ top byte first
 
 ```code
 the frames since the last IDR, each its place by its count
+```
+
+### physics-body
+
+```code
+(physics-body physics thing) -> id
+
+a thing's body in the Collide made, of its shape, so big, as it is
+turned, its number kept and what kind it is
+```
+
+### physics-body-kind
+
+```code
+(physics-body-kind physics body k thing [mover_body])
+
+what kind a body of the Collide is of, by its number, a thing's, a
+sense's or a fixed thing's, and the thing it is of, a fixed thing its
+own body's number; and its body of the Mover, the thing if not said,
+a fixed thing's the ground
+```
+
+### physics-ground
+
+```code
+(physics-ground physics) -> id
+
+the body of the mover that stands for every fixed thing, kinematic,
+so what meets one is bounced and shoved off it all of the way; made
+the first time it is wanted
+```
+
+### physics-kind
+
+```code
+(physics-kind physics kind) -> num
+
+a kind's number, the next if it is new, the table of the handlers
+made again for one more kind: a pair's handler is then one look up,
+by the numbers of what its two bodies are
+```
+
+### physics-table
+
+```code
+(physics-table physics)
+
+the handlers by the numbers of their two kinds, each way round, (fnc
+swap), swap if its kinds are the other way about
+```
+
+### physics-things
+
+```code
+(physics-things physics met) -> ((thing depth way) ...)
+
+what the Collide met, by the things it is of
 ```
 
 ### pii-kill
@@ -11849,6 +12511,17 @@ how far apart two turns are, radians, the shortest way
 the three axes of the turn, the turned x, y and z, each a vec3
 ```
 
+### quat-axes-turn
+
+```code
+(quat-axes-turn x y z) -> doubles
+
+the turn that takes the axes to x y and z, three vec3s square to one
+another and of length 1, the columns of its matrix: of the largest of
+the matrix's trace and its diagonal, so there is no way it is near
+nothing and no point where it jumps, Shepperd's way
+```
+
 ### quat-axis-angle
 
 ```code
@@ -11881,8 +12554,8 @@ the turn back, of a quaternion of length 1
 (quat-frame forward up) -> doubles
 
 the turn whose -z is forward and whose y is up, near enough, as a
-view is held: the turn of -z to forward, then about forward to bring
-its y round to up across it
+view is held: up made square to forward, and any way across it if up
+is along forward; the turn of the three axes, back, up and right
 ```
 
 ### quat-mat4x4
@@ -13229,6 +13902,14 @@ a new name must be a plain symbol, and must not hide anything
 result type of a built in op, or :nil if the types are wrong
 ```
 
+### sh-pack-input
+
+```code
+an input given into a block, by its name, if the program has it; a
+
+vector given as no sequence is none, not its default
+```
+
 ### sh-pack-plan
 
 ```code
@@ -13751,6 +14432,20 @@ the range of a kernel's run, its first index and the one past its last
 (shader-read stream) -> forms
 ```
 
+### shader-repack
+
+```code
+(shader-repack program block had vals) -> block
+
+vals packed as (shader-pack) packs them, from the block had was packed
+to: of the same names in the same order, only those not eql to had's
+in the same place packed, over a copy of the block, else packed
+whole. Draws one after another, as many rocks, most of whose inputs
+are the very same, the view, the eye, are packed the quicker. An
+input whose name is given again before it packed, the one before is
+packed again, so the first still wins
+```
+
 ### shader-size
 
 ```code
@@ -13836,7 +14531,9 @@ vfile and pfile: they have the inputs those have. target is of (canvas-target), 
 child: it draws there if it is on the node the ask mailbox is of.
 fill_argb is the color a child of the CPU fills the rows with first, the
 color the frame is cleared to: a translucent thing drawn twice over a
-strip not filled first is laid over itself
+strip not filled first is laid over itself. The names of a draw's
+textures and files are joined the once for draws one after another
+with the very same lists
 ```
 
 ### shader-strip-picture
@@ -13936,12 +14633,22 @@ a float comes back as a double, a vector as a doubles
 what a vertex shader sets for the pixel shader, or a pixel shader reads
 ```
 
+### shader-verts
+
+```code
+(shader-verts verts) -> floats
+
+the vertices of a mesh as the shaders take them, singles: a floats as
+it is, the bytes of one as a message has them pushed into one
+```
+
 ### shader-verts-str
 
 ```code
-(shader-verts-str doubles) -> str
+(shader-verts-str floats) -> str
 
-the bytes of a doubles of vertices, to send in a message
+the bytes of a floats of vertices, to send in a message; none, an
+empty str, an (obj-set) of 0 bytes is of an object, not of bytes
 ```
 
 ### shader-vp
@@ -14006,9 +14713,8 @@ the mouse held as long
 ```code
 (shader-vp-draw-tris pipeline verts tris pixmap depth [vvals pvals cull tri_size x y x1 y1 depth_y]) -> pixmap
 
-draw triangles on a 32 bit pixmap. verts is a doubles, the attrs of a
-vertex one after another, vertex after vertex, or the bytes of one
-in a str. tris is a nums, three
+draw triangles on a 32 bit pixmap. verts is a floats, the attrs of a
+vertex one after another, vertex after vertex. tris is a nums, three
 numbers of vertices for each triangle, the first three of every
 tri_size, 3 if not given. vvals and pvals are the inputs of the two
 shaders. Where a vertex shader puts a vertex, x and y of -1 to 1 are
@@ -14092,11 +14798,10 @@ the pixels of a tile, row by row, each a doubles of 4
 ```code
 (shader-vp-place native frame verts) -> doubles
 
-place the vertices of a doubles, the attrs of one after another, vertex
+place the vertices of a floats, the attrs of one after another, vertex
 after vertex. The result is a doubles, for each vertex where it is, 4
-numbers, then its varyings. The vertices can be a str, the bytes of
-such a doubles, 8 to a number, as (shader-verts-str) makes, which is
-how they are when they have come in a message.
+numbers, then its varyings. Vertices as the bytes of a message are
+pushed into a floats first, (shader-verts).
 ```
 
 ### shader-vp-run
@@ -14285,7 +14990,7 @@ v, the low bits of a number of two's complement, as that number
 ### sky-verts
 
 ```code
-(sky-verts) -> doubles
+(sky-verts) -> floats
 
 two triangles over all of the frame, by its corners
 ```
@@ -17630,9 +18335,10 @@ one step of + - * /, by the types of the two sides
 ### sv-at
 
 ```code
--> (register offset)
+-> (register offset [:t])
 
-where a slot of the frame is
+where a slot of the frame is, and :t if it is a single there, 4 bytes
+a slot, the attrs of a vertex of a floats
 ```
 
 ### sv-atan2
@@ -17788,9 +18494,9 @@ a float from a slot of the frame, or from where that slot really is
 ### sv-ldf
 
 ```code
-a float to a register, of the frame the single it is, of a doubles the
+a float to a register, where it is, (sv-at): of the frame or a floats
 
-nearest single to its double
+the single it is, of a doubles the nearest single to its double
 ```
 
 ### sv-leaf
@@ -17955,10 +18661,11 @@ a float goes with every component of a vector
 ### sv-stf
 
 ```code
-a float register to the frame as the single, to a doubles as the double
+a float register to the frame or a floats as the single, to a doubles
 
-of it. Then the register is the double, every store is of a register
-that is given up after, or loaded again before it is used
+as the double of it. Then the register is the double, every store is
+of a register that is given up after, or loaded again before it is
+used
 ```
 
 ### sv-tex-coord
@@ -18001,6 +18708,12 @@ the frame offset of a variable, the last one of that name declared
 -> (text frame_size attr_slots out_slots)
 
 the VP source of the native function that places vertices
+```
+
+### sv-verts-count
+
+```code
+how many vertices of a floats
 ```
 
 ### svg-alpha
@@ -19015,6 +19728,15 @@ every tenth longer still
 each button of a toolbar lit, or not, by its state in a list
 ```
 
+### touch-one
+
+```code
+(touch-one key way)
+
+a thing touched now, of :update, in its frame: come in if new, or a
+surface facing well round from where it did when it last came in
+```
+
 ### tracker-at
 
 ```code
@@ -19314,6 +20036,16 @@ when it is all cls the end is before the start, and slice would reverse
 iterative topological sort using a heap-allocated DFS stack
 ```
 
+### tube-verts
+
+```code
+(tube-verts segs flare) -> floats
+
+an open tube of segs sides, a column, its top of radius 1 at 0 and its
+foot flare wide at -1, a vertex its place, 3 numbers, three to a
+triangle
+```
+
 ### type-to-size
 
 ```code
@@ -19506,6 +20238,8 @@ an angle as one of more than -pi and no more than pi
 
 ```code
 (vector-bounds-sphere verts [stride]) -> (center_v3 radius)
+
+of the class of verts, doubles or floats, a half of that class
 ```
 
 ### vector-box-join-2d
@@ -19535,10 +20269,11 @@ touches if anything of it is left
 ### vector-face-normal
 
 ```code
-(vector-face-normal p0 p1 p2 none) -> doubles
+(vector-face-normal p0 p1 p2 none) -> vec3
 
-the normal of a triangle of doubles, the way it faces when its corners go
-round counter clockwise, none if it has no area and faces no way
+the normal of a triangle, the way it faces when its corners go round
+counter clockwise, none if it has no area and faces no way. Of the
+class of none, its corners of that class too, doubles or floats
 ```
 
 ### vector-nearest-on-line-2d

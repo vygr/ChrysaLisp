@@ -1,0 +1,801 @@
+((:Emap 1)
+	:version 1
+	:width 744
+	:height 353
+	:background 0
+	:style :plain
+	:grid 32
+	:next_id 57
+	:items
+	((:list 1)
+		((:list 7)
+			:group
+			:id
+			1
+			:items
+			((:list 53)
+				((:list 11)
+					:shape
+					:id
+					2
+					:d
+					"[M 100 80 L 150 80 150 130 100 130 Z]"
+					:fill
+					4294964438
+					:stroke
+					0
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					3
+					:d
+					"[M 150 80 L 200 80 200 130 150 130 Z]"
+					:fill
+					4294964438
+					:stroke
+					0
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					4
+					:d
+					"[M 100 130 L 150 130 150 180 100 180 Z]"
+					:fill
+					4294964438
+					:stroke
+					0
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					5
+					:d
+					"[M 150 130 L 200 130 200 180 150 180 Z]"
+					:fill
+					4294964438
+					:stroke
+					0
+					:width
+					1.19999
+				)
+				((:list 9)
+					:shape
+					:id
+					6
+					:d
+					"[M 0 30 L 0 280]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					7
+					:d
+					"[M 50 30 L 50 280]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					8
+					:d
+					"[M 100 30 L 100 280]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					9
+					:d
+					"[M 150 30 L 150 280]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					10
+					:d
+					"[M 200 30 L 200 280]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					11
+					:d
+					"[M 250 30 L 250 280]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					12
+					:d
+					"[M 300 30 L 300 280]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					13
+					:d
+					"[M 350 30 L 350 280]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					14
+					:d
+					"[M 0 30 L 350 30]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					15
+					:d
+					"[M 0 80 L 350 80]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					16
+					:d
+					"[M 0 130 L 350 130]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					17
+					:d
+					"[M 0 180 L 350 180]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					18
+					:d
+					"[M 0 230 L 350 230]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					19
+					:d
+					"[M 0 280 L 350 280]"
+					:stroke
+					4288324782
+					:width
+					0.79998
+				)
+				((:list 9)
+					:shape
+					:id
+					20
+					:d
+					"[M 115 95 L 185 95 185 150 115 150 Z]"
+					:stroke
+					4292911152
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					21
+					:d
+					"[M 115 112.5 L 162 95 185 132.5 138 150 Z]"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					22
+					:d
+					"[M 233 105 A 18 18 0 1 1 197 105 A 18 18 0 1 1 233 105 Z]"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					23
+					:d
+					"[M 182 168 A 10 10 0 1 1 162 168 A 10 10 0 1 1 182 168 Z]"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					24
+					:d
+					"[M 154 215 A 14 14 0 1 1 126 215 A 14 14 0 1 1 154 215 Z]"
+					:fill
+					4294112502
+					:stroke
+					4288324782
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					25
+					:d
+					"[M 312 245 A 22 22 0 1 1 268 245 A 22 22 0 1 1 312 245 Z]"
+					:fill
+					4294112502
+					:stroke
+					4288324782
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					26
+					:d
+					"[M 332 70 A 14 14 0 1 1 304 70 A 14 14 0 1 1 332 70 Z]"
+					:fill
+					4294112502
+					:stroke
+					4288324782
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					27
+					:d
+					"[M 57 245 A 12 12 0 1 1 33 245 A 12 12 0 1 1 57 245 Z]"
+					:fill
+					4294112502
+					:stroke
+					4288324782
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					28
+					:d
+					"[M 309 160 A 9 9 0 1 1 291 160 A 9 9 0 1 1 309 160 Z]"
+					:fill
+					4294112502
+					:stroke
+					4288324782
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					29
+					:d
+					"[M 45 50 L 82 50 82 68 45 68 Z]"
+					:fill
+					4294112502
+					:stroke
+					4288324782
+					:width
+					1.19999
+				)
+				((:list 17)
+					:shape
+					:id
+					30
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[the grid]"
+					:font
+					"[fonts/OpenSans-Bold.ctf]"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						18.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					31
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"[A body is filed in every cell its box covers, so two whose boxes]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						302.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					32
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"[meet share a cell. The sweep looks for the gold body only in its]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						318.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					33
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"[own four cells: at the two blue, never at the grey.]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						334.00000
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					34
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[a pair, three tests]"
+					:font
+					"[fonts/OpenSans-Bold.ctf]"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						420.00000
+						18.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					35
+					:d
+					"[M 416.5 42 L 483.5 42 483.5 98 416.5 98 Z]"
+					:fill
+					4294964438
+					:stroke
+					4292911152
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					36
+					:d
+					"[M 470 50 L 510 50 510 90 470 90 Z]"
+					:fill
+					4293587707
+					:stroke
+					4284190663
+					:width
+					1.19999
+				)
+				((:list 9)
+					:shape
+					:id
+					37
+					:d
+					"[M 468.5 98 L 483.5 72 431.5 42 416.5 68 Z]"
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 9)
+					:shape
+					:id
+					38
+					:d
+					"[M 470 50 L 510 50 510 90 470 90 Z]"
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					39
+					:d
+					"[M 483.5 170 A 33.5 33.5 0 1 1 416.5 170 A 33.5 33.5 0 1 1 483.5 170 Z]"
+					:fill
+					4294964438
+					:stroke
+					4292911152
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					40
+					:d
+					"[M 518.29998 170 A 28.29998 28.29998 0 1 1 461.70001 170 A 28.29998 28.29998 0 1 1 518.29998 170 Z]"
+					:fill
+					4293587707
+					:stroke
+					4284190663
+					:width
+					1.19999
+				)
+				((:list 9)
+					:shape
+					:id
+					41
+					:d
+					"[M 468.5 198 L 483.5 172 431.5 142 416.5 168 Z]"
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 9)
+					:shape
+					:id
+					42
+					:d
+					"[M 470 150 L 510 150 510 190 470 190 Z]"
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					43
+					:d
+					"[M 468.5 298 L 483.5 272 431.5 242 416.5 268 Z]"
+					:fill
+					3237994634
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					44
+					:d
+					"[M 470 250 L 510 250 510 290 470 290 Z]"
+					:fill
+					2696467696
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 5)
+					:group
+					:id
+					45
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							55
+							:d
+							"[M 450 315 L 490 315]"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							56
+							:d
+							"[M 490 315 L 481 319 481 311 Z]"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					46
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[way]"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						458.00000
+						310.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					47
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[1. Their boxes square to the]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						550.00000
+						50.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					48
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[world meet, tested with no branch.]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						550.00000
+						66.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					49
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[2. They are no further apart than]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						550.00000
+						150.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					50
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[both reach round their middles.]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						550.00000
+						166.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					51
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[3. Their bounds meet: two balls,]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						550.00000
+						250.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					52
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[a ball and a box, or two boxes by]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						550.00000
+						266.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					53
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[the fifteen ways that could part]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						550.00000
+						282.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					54
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[them. The depth and the way.]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						550.00000
+						298.00000
+					)
+				)
+			)
+			:pos
+			((:list 2)
+				13.00000
+				4.00000
+			)
+		)
+	)
+	:props :nil
+	:view :nil
+)

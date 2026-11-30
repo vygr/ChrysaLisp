@@ -1,0 +1,592 @@
+((:Emap 1)
+	:version 1
+	:width 636
+	:height 305
+	:background 0
+	:style :plain
+	:grid 32
+	:next_id 37
+	:items
+	((:list 1)
+		((:list 7)
+			:group
+			:id
+			1
+			:items
+			((:list 33)
+				((:list 17)
+					:shape
+					:id
+					2
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[as they meet]"
+					:font
+					"[fonts/OpenSans-Bold.ctf]"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						18.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					3
+					:d
+					"[M 150 130 A 60 60 0 1 1 30 130 A 60 60 0 1 1 150 130 Z]"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					4
+					:d
+					"[M 220 130 A 40 40 0 1 1 140 130 A 40 40 0 1 1 220 130 Z]"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					5
+					:d
+					"[M 93 130 A 3 3 0 1 1 87 130 A 3 3 0 1 1 93 130 Z]"
+					:fill
+					4282140240
+					:stroke
+					0
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					6
+					:d
+					"[M 183 130 A 3 3 0 1 1 177 130 A 3 3 0 1 1 183 130 Z]"
+					:fill
+					4282140240
+					:stroke
+					0
+					:width
+					1.19999
+				)
+				((:list 17)
+					:shape
+					:id
+					7
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[a]"
+					:font
+					"[fonts/OpenSans-Bold.ctf]"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						84.00000
+						160.00000
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					8
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[b]"
+					:font
+					"[fonts/OpenSans-Bold.ctf]"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						176.00000
+						160.00000
+					)
+				)
+				((:list 9)
+					:shape
+					:id
+					9
+					:d
+					"[M 90 130 L 150 130]"
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 9)
+					:shape
+					:id
+					10
+					:d
+					"[M 180 130 L 140 130]"
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 15)
+					:shape
+					:id
+					11
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[ra]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						112.00000
+						124.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					12
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[rb]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						160.00000
+						146.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					13
+					:d
+					"[M 140 126 L 150 126 150 134 140 134 Z]"
+					:fill
+					4292911152
+					:stroke
+					4292911152
+					:width
+					1.19999
+				)
+				((:list 15)
+					:shape
+					:id
+					14
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[depth]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						128.00000
+						222.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					15
+					:d
+					"[M 145 210 L 145 140]"
+					:stroke
+					4292911152
+					:width
+					1.00000
+					:cap2
+					:arrow
+				)
+				((:list 5)
+					:group
+					:id
+					16
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							35
+							:d
+							"[M 90 50 L 180 50]"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							36
+							:d
+							"[M 180 50 L 171 54 171 46 Z]"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					17
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[way, of length 1]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						92.00000
+						42.00000
+					)
+				)
+				((:list 13)
+					:shape
+					:id
+					18
+					:d
+					"[M 40 130 L 70 130]"
+					:stroke
+					4288324782
+					:width
+					2.50000
+					:cap1
+					:butt
+					:cap2
+					:arrow
+				)
+				((:list 13)
+					:shape
+					:id
+					19
+					:d
+					"[M 230 130 L 205 130]"
+					:stroke
+					4288324782
+					:width
+					2.50000
+					:cap1
+					:butt
+					:cap2
+					:arrow
+				)
+				((:list 15)
+					:shape
+					:id
+					20
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"[closing]"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						18.00000
+						108.00000
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					21
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[after (:hit)]"
+					:font
+					"[fonts/OpenSans-Bold.ctf]"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						330.00000
+						18.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					22
+					:d
+					"[M 470 130 A 60 60 0 1 1 350 130 A 60 60 0 1 1 470 130 Z]"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 9)
+					:shape
+					:id
+					23
+					:d
+					"[M 543 130 A 40 40 0 1 1 463 130 A 40 40 0 1 1 543 130 Z]"
+					:stroke
+					4288324782
+					:width
+					1.00000
+				)
+				((:list 11)
+					:shape
+					:id
+					24
+					:d
+					"[M 552 130 A 40 40 0 1 1 472 130 A 40 40 0 1 1 552 130 Z]"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					25
+					:d
+					"[M 413 130 A 3 3 0 1 1 407 130 A 3 3 0 1 1 413 130 Z]"
+					:fill
+					4282140240
+					:stroke
+					0
+					:width
+					1.19999
+				)
+				((:list 11)
+					:shape
+					:id
+					26
+					:d
+					"[M 515 130 A 3 3 0 1 1 509 130 A 3 3 0 1 1 515 130 Z]"
+					:fill
+					4282140240
+					:stroke
+					0
+					:width
+					1.19999
+				)
+				((:list 13)
+					:shape
+					:id
+					27
+					:d
+					"[M 345 130 L 322 130]"
+					:stroke
+					4284190663
+					:width
+					2.50000
+					:cap1
+					:butt
+					:cap2
+					:arrow
+				)
+				((:list 13)
+					:shape
+					:id
+					28
+					:d
+					"[M 555 130 L 610 130]"
+					:stroke
+					4284190663
+					:width
+					2.50000
+					:cap1
+					:butt
+					:cap2
+					:arrow
+				)
+				((:list 15)
+					:shape
+					:id
+					29
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[a, heavy, little]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						340.00000
+						205.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					30
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[b, light, more]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						490.00000
+						205.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					31
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[shoved out, eased in]"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						470.00000
+						72.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					32
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[(. mover :hit a b way depth ra rb): if closing, bounced apart by the less of their :bounce, the slide]"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						250.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					33
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[across taken down by their :grind and spinning each by their :grip; shoved apart by the depth,]"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						268.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					34
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"[the lighter the more. It gives how fast they were closing.]"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						286.00000
+					)
+				)
+			)
+			:pos
+			((:list 2)
+				11.00000
+				4.00000
+			)
+		)
+	)
+	:props :nil
+	:view :nil
+)

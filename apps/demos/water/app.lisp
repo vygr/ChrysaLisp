@@ -29,18 +29,19 @@
 ;the tunnels and out over the reef; or the pointer steers. The diver is
 ;always under the water. The user's Jukebox favourites play behind it
 ;
-;The sub's sonar: its ping, data/ping.wav, from "Submarine Sonar" by
+;The sounds are of sounds/, each credited in its folder's README.md. The
+;sub's sonar: its ping, sounds/sonar/ping.wav, from "Submarine Sonar" by
 ;DRAGON-STUDIO,
 ;pixabay.com/sound-effects/film-special-effects-submarine-sonar-386154/;
-;its echo, data/echo.wav, from "Sonar" by VoiceBosch,
+;its echo, sounds/sonar/echo.wav, from "Sonar" by VoiceBosch,
 ;pixabay.com/sound-effects/film-special-effects-sonar-183436/.
-;The scooter's whine, data/prop.wav, from "submarine prop whooshing" by
-;rexen_devar (Freesound), via freesound_community on Pixabay,
+;The scooter's whine, sounds/engines/prop.wav, from "submarine prop
+;whooshing" by rexen_devar (Freesound), via freesound_community on Pixabay,
 ;pixabay.com/sound-effects/film-special-effects-submarine-prop-whooshing-45861/.
-;A bump into the rock, data/thud.wav, from "Dramatic Thud Stinger" by
-;DRAGON-STUDIO,
+;A bump into the rock, sounds/impacts/thud.wav, from "Dramatic Thud
+;Stinger" by DRAGON-STUDIO,
 ;pixabay.com/sound-effects/film-special-effects-dramatic-thud-stinger-631487/.
-;All under the Pixabay Content License, data/README.md.
+;All under the Pixabay Content License, sounds/README.md.
 
 (enums +event +event_user
 	(enum mode prev music next))
@@ -140,8 +141,9 @@
 	sub :nil +sub_align (n2d 8) +sub_shove (n2d 30)
 	sprinting :nil pressed 0 +right_button 4 +lamp (n2d 2.4)
 	;the scooter's whine as the right button is held: its loop's samples,
-	;loaded at the start, data/prop.wav, the stream it is played on, where
-	;in the loop it is, its rate, how far ahead of what is heard it is kept,
+	;loaded at the start, sounds/engines/prop.wav, the stream it is played
+	;on, where in the loop it is, its rate, how far ahead of what is heard
+	;it is kept,
 	;how loud at most and now, eased up as the button is held and dying
 	;away after, how fast up, a second, and how fast it dies, a share a
 	;second; how loud the loop is made as it loads, and the loudness of the
@@ -149,8 +151,8 @@
 	prop_pcm :nil prop_stream :nil prop_at 0 +prop_rate 22050 +prop_ahead 1100
 	+prop_loud (n2d 0.7) prop_gain +double_0 +prop_up +double_4 +prop_down (n2d 1.5) +prop_quiet (n2d 0.01)
 	+prop_peak (n2d 21000) +prop_scale (n2d 14000)
-	;a bump into the rock: its thud, data/thud.wav, played by the audio
-	;service, which mixes it, so two bumps are heard together, how loud it
+	;a bump into the rock: its thud, sounds/impacts/thud.wav, played by the
+	;audio service, which mixes it, so two bumps are heard together, how loud it
 	;is played at the most, its peak 14000 of the 26124 of the recording,
 	;how hard a bump is softest, its speed into what it hit, and loudest;
 	;what it touches, the rock and each stone by its number, a Touches of
@@ -161,7 +163,7 @@
 	+thud_soft (n2d 0.3) +dt_least (n2d 0.001)
 	;the sub's sonar, in stereo: its ping's samples, its echo's in the left
 	;and in the right, silence to place the echoes in, loaded at the start,
-	;data/README.md, the stream it is played on, when the last went out,
+	;sounds/sonar/, the stream it is played on, when the last went out,
 	;how often, the first how soon; how loud the ping is, of the scooter's;
 	;how far it hears the rock, how many samples later an echo is for a
 	;unit further, how loud the nearest is, the ways across the front it
@@ -761,10 +763,10 @@
 
 (defun sound-load (file peak)
 	; (sound-load file peak) -> :nil | doubles
-	;a sound of the app's data, 16 bit mono at +prop_rate, its samples as
+	;a sound of sounds/, 16 bit mono at +prop_rate, its samples as
 	;numbers made as loud as peak at the most; :nil if it is not there or
 	;not that
-	(when (defq in (file-stream (cat *app_root* "data/" file)))
+	(when (defq in (file-stream file))
 		(bind '(rate channels bits bytes) (WAV-info in))
 		(when (and (= rate +prop_rate) (= channels 1) (= bits 16) (defq data (read-blk in bytes)))
 			(defq pcm (nums-convert (push (shorts) data) (doubles) :t)
@@ -778,12 +780,12 @@
 
 (defun ping-make ()
 	; (ping-make) -> :nil | (ping echo_left echo_right quiet)
-	;the sonar's ping, data/ping.wav, both sides alike, as loud as
-	;+ping_loud of the scooter; its echo, data/echo.wav, higher and short,
-	;on the left and on the right, so an echo is placed between by how much
+	;the sonar's ping, sounds/sonar/ping.wav, both sides alike, as loud as
+	;+ping_loud of the scooter; its echo, sounds/sonar/echo.wav, higher and
+	;short, on the left and on the right, so an echo is placed between by how much
 	;of each; and silence as long as all of them. :nil with none of them
-	(when (and (defq ping (sound-load "ping.wav" (* +prop_scale +ping_loud)))
-			(defq echo (sound-load "echo.wav" +prop_scale)))
+	(when (and (defq ping (sound-load "sounds/sonar/ping.wav" (* +prop_scale +ping_loud)))
+			(defq echo (sound-load "sounds/sonar/echo.wav" +prop_scale)))
 		(defq none (nums-scale echo +double_0)
 			frames (+ (length ping) (length echo) (n2i (* +ping_reach +ping_unit))))
 		(list (stereo ping ping) (stereo echo none) (stereo none echo)
@@ -1368,7 +1370,7 @@
 		mover (. physics :mover) stone_world (. physics :collide))
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 		(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t))
-	(setq prop_pcm (sound-load "prop.wav" +prop_peak) thud (audio-add-rpc (cat *app_root* "data/thud.wav")) ping_at (- (pii-time) (- +ping_every +ping_first)))
+	(setq prop_pcm (sound-load "sounds/engines/prop.wav" +prop_peak) thud (audio-add-rpc "sounds/impacts/thud.wav") ping_at (- (pii-time) (- +ping_every +ping_first)))
 	(when (defq sonar (ping-make))
 		(bind '(ping echo_l echo_r quiet) sonar)
 		(setq ping_pcm ping echo_left echo_l echo_right echo_r ping_quiet quiet))

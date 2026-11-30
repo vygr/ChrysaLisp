@@ -20,7 +20,7 @@ docs/reference/vp_classes/host_audio.cwb
 
 ### (audio-mic-read buf)
 
-### (audio-play handle pan)
+### (audio-play handle pan volume)
 
 ### (audio-remove handle)
 

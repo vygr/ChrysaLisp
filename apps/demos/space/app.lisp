@@ -30,23 +30,24 @@
 ;on ahead, turned by the pointer, or for now of itself, slowly. The
 ;user's Jukebox favourites play behind it
 ;
-;The klaxon of a buoy armed to go nuclear, data/klaxon.wav, is cut from
+;The sounds are of sounds/, each credited in its folder's README.md: the
+;klaxon of a buoy armed to go nuclear, sounds/alarms/klaxon.wav, cut from
 ;"jsyd_klaxon2" by jbum (Freesound), via freesound_community on Pixabay,
 ;pixabay.com/sound-effects/film-special-effects-jsyd-klaxon2-108145/; the
-;roar of thrust, data/thrust.wav, from "thrusters_loop.wav" by DJT4NN3R
-;(Freesound), via freesound_community on Pixabay,
+;roar of thrust, sounds/engines/thrust.wav, from "thrusters_loop.wav" by
+;DJT4NN3R (Freesound), via freesound_community on Pixabay,
 ;pixabay.com/sound-effects/film-special-effects-thrusters-loopwav-14699/;
-;a nuke's boom, data/boom.wav, from "Explosion SFX" by DRAGON-STUDIO,
+;a nuke's boom, sounds/explosions/boom.wav, from "Explosion SFX" by
+;DRAGON-STUDIO,
 ;pixabay.com/sound-effects/film-special-effects-explosion-sfx-405455/; a
-;missile's launch and blast, data/launch.wav and blast.wav, from "Missile
-;Explosion" by VoiceBosch,
+;missile's launch and blast, sounds/engines/launch.wav and
+;sounds/explosions/blast.wav, from "Missile Explosion" by VoiceBosch,
 ;pixabay.com/sound-effects/film-special-effects-missile-explosion-168600/;
-;and
-;the crunches of rocks hitting, data/crunch_1.wav to crunch_7.wav and
-;crunch_far.wav, from "Impacts 01" by aglinder (Freesound), via
-;freesound_community on Pixabay,
-;pixabay.com/sound-effects/film-special-effects-impacts-01-73737/; and
-;the clunk of the ship hitting a rock, Water's bump, its data/thud.wav,
+;the crunches of rocks hitting, sounds/impacts/crunch_1.wav to
+;crunch_7.wav and crunch_far.wav, from "Impacts 01" by aglinder
+;(Freesound), via freesound_community on Pixabay,
+;pixabay.com/sound-effects/film-special-effects-impacts-01-73737/; and the
+;clunk of the ship hitting a rock, Water's bump, sounds/impacts/thud.wav,
 ;from "Dramatic Thud Stinger" by DRAGON-STUDIO,
 ;pixabay.com/sound-effects/film-special-effects-dramatic-thud-stinger-631487/;
 ;all under the Pixabay Content License.
@@ -174,9 +175,9 @@
 	;how much of its speed drag takes, a second, so it slows by itself, its
 	;speed under thrust held at most the push over the drag; and the
 	;buttons' bits
-	;the thrust's roar: its loop's samples, data/thrust.wav, the stream it
-	;is played on, where in the loop it is, its rate, how far ahead of what
-	;is heard it is kept, how loud at most, how loud now, eased up as the
+	;the thrust's roar: its loop's samples, sounds/engines/thrust.wav, the
+	;stream it is played on, where in the loop it is, its rate, how far
+	;ahead of what is heard it is kept, how loud at most, how loud now, eased up as the
 	;ship thrusts and dying away as it stops, how fast up, a second, and how
 	;fast it dies, a share a second, as a sound does
 	thrust_pcm :nil thrust_stream :nil thrust_at 0 +thrust_rate 22050 +thrust_ahead 1100
@@ -530,7 +531,7 @@
 (defun crunch-load (name)
 	; (crunch-load name) -> :nil | handle
 	;a crunch loaded into the audio service; :nil with no audio service
-	(if (num? (defq handle (audio-add-rpc (cat *app_root* "data/" name ".wav")))) handle))
+	(if (num? (defq handle (audio-add-rpc (cat "sounds/impacts/" name ".wav")))) handle))
 
 (defun cracks-due ()
 	; (cracks-due)
@@ -668,7 +669,7 @@
 (defun thrust-load ()
 	; (thrust-load) -> :nil | doubles
 	;the boost's roar, its loop's samples read as numbers, :nil if not
-	(when (defq in (file-stream (cat *app_root* "data/thrust.wav")))
+	(when (defq in (file-stream "sounds/engines/thrust.wav"))
 		(bind '(rate channels bits bytes) (WAV-info in))
 		(and (= rate +thrust_rate) (= channels 1) (= bits 16) (defq data (read-blk in bytes))
 			(nums-convert (push (shorts) data) (doubles) :t))))
@@ -1320,11 +1321,11 @@
 		;the crunches, the near ones and the far one, each at its loudnesses
 		crunches (map (lambda (n) (crunch-load (cat "crunch_" (str n)))) '(1 2 3 4 5 6 7))
 		crunch_far (if (every (const num?) crunches) (crunch-load "crunch_far")) thrust_pcm (thrust-load)
-		klaxon (if crunch_far (audio-add-rpc (cat *app_root* "data/klaxon.wav")))
-		boom (if crunch_far (audio-add-rpc (cat *app_root* "data/boom.wav")))
-		launch (if crunch_far (audio-add-rpc (cat *app_root* "data/launch.wav")))
-		blast (if crunch_far (audio-add-rpc (cat *app_root* "data/blast.wav")))
-		clunk (if crunch_far (audio-add-rpc "apps/demos/water/data/thud.wav")))
+		klaxon (if crunch_far (audio-add-rpc "sounds/alarms/klaxon.wav"))
+		boom (if crunch_far (audio-add-rpc "sounds/explosions/boom.wav"))
+		launch (if crunch_far (audio-add-rpc "sounds/engines/launch.wav"))
+		blast (if crunch_far (audio-add-rpc "sounds/explosions/blast.wav"))
+		clunk (if crunch_far (audio-add-rpc "sounds/impacts/thud.wav")))
 	;the rocks' kinds, made by a farm of children on this machine's nodes,
 	;off this one, and each slotted in as it comes
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)

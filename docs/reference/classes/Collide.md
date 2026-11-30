@@ -1,0 +1,447 @@
+# Collide
+
+```image
+docs/reference/classes/Collide.cwb
+```
+
+```code
+(Collide cell [wrap]) -> collide
+
+a world with a grid of cells so big, round so far each way if it wraps
+```
+
+### :aabb
+
+```code
+(. collide :aabb id) -> (lo hi)
+
+the box square to the world a body is in, its least and most corners
+```
+
+### :aabb_owner
+
+```code
+(. collide :aabb_owner owner) -> :nil | (lo hi)
+
+the box square to the world all an owner's bodies are in
+```
+
+### :add
+
+```code
+(. collide :add centre bound [mask sensor turn]) -> id
+
+a body, its centre, its bound, (:sphere r) or (:box hx hy hz), its
+mask, 1 if not said: two bodies meet if their masks share a bit; is
+it a sensor, and a box's turn, a quaternion, square to the world if
+not said. The centre is held, not copied: an app may move it in
+place, then (:refile)
+```
+
+### :add_shape
+
+```code
+(. collide :add_shape owner place shape [:scale s :spin spin :turn q :mask m :sensor :t]) -> id
+
+a thing of a shape, (:bake), its body an owner's, at its place,
+held: its bound the shape's, scaled by :scale, 1 if not said; turned
+as :spin is, a Mover's spin held, (:hold), a box or a bound off the
+thing's middle, or by :turn, still, or not at all; its :mask, 1 if not said, and is it a :sensor. The world
+keeps its bound and its box square to the world from then on. A
+shape may be a bound alone, (:sphere r) or (:box hx hy hz), about
+the thing's place, not turned in it
+```
+
+### :apart
+
+```code
+(. collide :apart a b) -> doubles
+
+the way from one place to another, the shortest round the world
+```
+
+### :attach
+
+```code
+(. collide :attach owner centre offset bound [mask sensor turn fit]) -> id
+
+a body of an owner, the app's, whose centre is centre and turn turn,
+so far from it, turned with it; moved with it, (:move_owner), never
+meeting its others; a box of a turn of its own in the owner, fit, as
+(bound-bake) gives, after the owner's. Of no offset, :nil, its centre
+is the owner's, held as it is
+```
+
+### :bake
+
+```code
+(. collide :bake verts [stride]) -> shape
+
+the shape of a mesh, its bound baked the once, (bound-bake), to give
+each thing of it, (:add_shape); stride the numbers of a vertex, its
+x y z first, 3 if not said
+```
+
+### :big?
+
+```code
+(. collide :big? id) -> :t | :nil
+
+does a body reach more than half a cell: a big one leads a pair
+with a small one tested as often, (:leads?)
+```
+
+### :bodies
+
+```code
+(. collide :bodies owner) -> (id ...)
+```
+
+### :bounces
+
+```code
+(. collide :bounces block movers) -> collide
+
+a world of kinds with a Mover, lib/physics/world.inc, has the sweep
+itself bounce and shove apart each two that meet of a route of 0,
+no handler nor gather of their kinds, neither a sense: the Mover's
+hit, (. mover :hit), in VP, no list made of them nor any Lisp run.
+block the Mover's own, (. mover :block), movers a nums, each body's
+body of the Mover, as many as the bodies at the least. A narrow test
+is not asked of them
+```
+
+### :bound
+
+```code
+(. collide :bound id) -> :nil | bound
+```
+
+### :cast
+
+```code
+(. collide :cast from way far [r mask]) -> :nil | (id t)
+
+what a ball of r, 0 if not said, going a way of length 1 from a place
+meets first, no further than far, and how far along: a ray, or a
+thing of a size swept along it. Sensors it passes through
+```
+
+### :centre
+
+```code
+(. collide :centre id) -> :nil | doubles
+```
+
+### :detach
+
+```code
+(. collide :detach owner) -> collide
+
+all the bodies of an owner gone
+```
+
+### :due?
+
+```code
+(. collide :due? id) -> :t | :nil
+
+is a body tested this call, staggered by its id
+```
+
+### :every
+
+```code
+(. collide :every id n) -> collide
+
+a body tested every n calls of :pairs or :touches, 1 each call
+```
+
+### :every_new
+
+```code
+(. collide :every_new n) -> collide
+
+bodies added from now tested every n calls
+```
+
+### :exact?
+
+```code
+(. collide :exact? a b) -> :t | :nil
+
+do two bodies whose bounds meet really touch: the first's narrow test
+says, else the second's, else yes
+```
+
+### :hold
+
+```code
+(. collide :hold id src [fit offset]) -> collide
+
+a body turned as the thing it follows is, src a doubles whose last
+four are its quaternion, held as it is, as a Mover's spin is: what
+turns it turns the body, the world keeping its box square to the
+world as it refiles; fit a turn of its own after it, as
+(bound-bake) gives; and offset, of a bound whose middle is not the
+thing's, where it is in the thing, its centre then the thing's place,
+held, and that turned as the thing is
+```
+
+### :holds?
+
+```code
+(. collide :holds? region p id [turn]) -> :t | :nil
+
+is a body all in a region, a bound at a place turned by turn, not
+only met by it
+```
+
+### :keep
+
+```code
+(. collide :keep id) -> nums
+
+what a sense has in it kept from now, a volume whose contents are
+always to hand: the nums given holds the bodies in it, their things
+in a world of kinds, lib/physics/world.inc, as of the last call of
+(:pairs) it was due, (:every); the sweep itself empties and fills
+it, in VP, whatever else is done with its pairs. The same nums if
+asked again; a sense gone, its nums is left as it was
+```
+
+### :leader
+
+```code
+(. collide :leader a b) -> id
+
+of a pair, the one whose being due tests it, (:leads?)
+```
+
+### :leads?
+
+```code
+(. collide :leads? a b) -> :t | :nil
+
+does a lead a pair with b, its being due testing it: a sensor, as
+often as it asks; else the one tested more often; else a big one,
+so a small one need not look at the big ones it is tested as often
+as; else the less
+```
+
+### :mask
+
+```code
+(. collide :mask id mask) -> collide
+
+what a body may meet now, 0 nothing, a body put by for a while
+```
+
+### :may?
+
+```code
+(. collide :may? a b) -> :t | :nil
+
+may two bodies meet: their masks share a bit, they are not of the
+one owner, and not both sensors
+```
+
+### :move
+
+```code
+(. collide :move id centre) -> collide
+
+a body moved, its centre now that one, held
+```
+
+### :move_owner
+
+```code
+(. collide :move_owner owner centre [turn]) -> collide
+
+an owner moved, and turned if said, all its bodies with it, each at
+its offset turned as the owner is, and each its fit after the owner's
+```
+
+### :narrow
+
+```code
+(. collide :narrow id fnc [shape]) -> collide
+
+a body's narrow test, (fnc collide a b) -> :t | :nil, the app's own,
+and what it keeps for it, its shape; :nil, the bound is the answer
+```
+
+### :near
+
+```code
+(. collide :near p r [mask]) -> ((id depth way) ...)
+
+the bodies a ball of r at a place meets, :within
+```
+
+### :owner
+
+```code
+(. collide :owner id) -> :nil | owner
+```
+
+### :pairs
+
+```code
+(. collide :pairs [narrow_fn]) -> ((a b depth way stands) ...)
+
+the bodies that touch, of the pairs whose leader is due this call,
+(:leads?), each pair once, a the less, how deep, the way from a to b,
+and how many calls its test stands for, its leader's :every; of
+those that may meet, (:may?). The grid of the broad phase made of
+the bodies as they are, collide-file; then each body due, the bodies
+in its own cells of the grid and the wide ones, those it leads whose
+boxes square to the world meet its, then their bounds, all in VP,
+collide-pairs; then their narrow tests, (:exact?), and (narrow_fn
+collide a b depth way) -> :nil | (depth way), of all pairs, if
+given. The next call after
+```
+
+### :refile
+
+```code
+(. collide :refile) -> collide
+
+after bodies were moved in place: each body held turned as what it
+follows is now, (:hold), and the grid old, (:stale)
+```
+
+### :reflat
+
+```code
+(. collide :reflat id) -> collide
+
+a body's centre and half sizes for the native sweep as they are now,
+one gone no box meets
+```
+
+### :remove
+
+```code
+(. collide :remove id) -> collide
+```
+
+### :reshape
+
+```code
+(. collide :reshape id bound) -> collide
+```
+
+### :routes
+
+```code
+(. collide :routes kinds nk routes gathers things) -> collide
+
+a world of kinds, lib/physics/world.inc, has some pairs gathered,
+not listed, by the sweep itself: kinds a nums, each body's kind, of
+nk kinds, 0 for none; routes nk by nk, by the kinds of a pair's
+lesser and greater body, 0 one that (:pairs) lists, or lets go of
+if it is of a sense, 1 one it lists that has a handler, else twice
+one more than which nums of gathers, and 1 if its two go the other
+way round; to that nums go three numbers a pair, the things of the two,
+of things, each body's, and how many calls the pair stands for. No
+list is made of one gathered, nor is its narrow test asked. The
+kinds and things at the least as many as the bodies
+```
+
+### :sensor?
+
+```code
+(. collide :sensor? id) -> :t | :nil
+```
+
+### :shape
+
+```code
+(. collide :shape id) -> :nil | shape
+```
+
+### :stale
+
+```code
+(. collide :stale) -> collide
+
+bodies were moved in place: the grid of the broad phase is old, and
+is made again before the next look. The sweep makes it every time
+```
+
+### :touches
+
+```code
+(. collide :touches [narrow_fn]) -> (began held ended)
+
+the pairs touching now, as :pairs, split into those that began
+touching since last asked, those that still do, and the ones that
+ended, each of those (a b): a pair not tested this call, its leader
+not due, as it was
+```
+
+### :turn
+
+```code
+(. collide :turn id turn) -> collide
+
+a body turned, a quaternion, or square to the world, :nil
+```
+
+### :turn_held
+
+```code
+(. collide :turn_held ids) -> collide
+
+the bodies held of those numbers turned as what they follow is now
+```
+
+### :turned
+
+```code
+(. collide :turned id) -> :nil | quaternion
+```
+
+### :view
+
+```code
+(. collide :view eye sides far [mask sensors things p half]) -> nums
+
+the bodies an eye sees any of, each as far as it reaches, a ball its
+reach, a box to its corner: no further than far, if over 0, and not
+out past any of the sides, a doubles, three numbers each, the way in
+of a plane through the eye, of length 1; of those whose mask shares
+a bit with mask, all if not said, and not sensors unless asked. Each
+body's number, or its thing's, of things, a nums, if given; the same
+nums each time, and the way to each and how far, four numbers,
+(:ways). All in VP: the broad phase gives those in the cells of the
+grid a box round all that is no further than far covers, or the box
+given, p its middle and half its half sizes, of a view that is less
+of it, collide-look; then each against the view, collide-view
+```
+
+### :ways
+
+```code
+(. collide :ways) -> doubles
+
+of the last (:view), the way from the eye to each body it saw, round
+the world, and how far, four numbers each, in their order
+```
+
+### :within
+
+```code
+(. collide :within region p [mask sensors turn]) -> ((id depth way) ...)
+
+the bodies a region meets, a bound at a place turned by turn, of
+those whose mask shares a bit with mask, all if not said, and not
+sensors unless asked: each how deep, and the way from the place to
+it. What a buoy has near it, what a blast reaches. All in VP: the
+broad phase gives the few that may, collide-look, those in the cells
+of the grid the region's box covers; then the boxes square to the
+world and the bounds, collide-within
+```
+

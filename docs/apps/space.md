@@ -35,27 +35,22 @@ behind it.
   made big, so the field never runs down when left alone. Where
   two meet they crunch, not bounce: little comes back, the smaller is thrown
   the more, their faces grip as they grind past and spin each other, and
-  grains of rock spray from the place they hit. A crunch is heard by how far off it is and from the side it is.
+  grains of rock spray from the place they hit. A crunch is heard by how
+  far off it is and from the side it is. Each rock meets as its own shape,
+  a box or a ball, turned as it tumbles.
   The ship that hits a rock is stopped and shoved out of it with a clunk,
-  Water's bump, as loud as it was closing on the rock and from its side,
-  heard as a rock comes in to those it touches, never as one goes, by the
-  `Touches` of `lib/physics/touch.inc`, as Water's bump is.
-  Each rock meets as its own shape: its mesh's bound baked as it comes, a
-  box or a ball, `lib/physics/bake.inc`, the mesh put about the bound's
-  middle, a box turned as the rock tumbles, the world following it. The
-  buoys are baked boxes in the world too, hung from their lamps, as heavy
-  as a big rock, so a rock that meets one is bounced off it and the buoy
-  hardly moved from its cluster, and the ship clunks on them. Each has a
-  gravity of its own, pulling the rocks round it as a big rock does, as
-  hard as one 35 across whatever the buoy's size, so its cluster heaps
-  up. A buoy takes a missile that hits it without a blast, jostled along
-  the missile's way with sparks and a clunk, never broken, its lamp
-  rocked over; it keeps its station again in time. The dust of space
-  slows a rock going faster than 12, a rock a blast throws coming down to
-  it in a few seconds, so it may be caught in a heap again; slower drift
-  and orbits it leaves as they are.
-  A cluster out of sight is now and then sent off again, so the field stays
-  alive.
+  as loud as it was closing on the rock and from its side, heard as a rock
+  comes to touch it, never as one goes.
+  The buoys are as heavy as a big rock, so a rock that meets one is
+  bounced off it and the buoy hardly moved from its cluster, and the ship
+  clunks on them. Each has a gravity of its own, pulling the rocks round
+  it as a big rock does, as hard as one 35 across whatever the buoy's
+  size, so its cluster heaps up. A buoy takes a missile that hits it
+  without a blast, jostled along the missile's way with sparks and a
+  clunk, never broken, its lamp rocked over; it keeps its station again
+  in time. The dust of space slows a rock going faster than 12, a rock a
+  blast throws coming down to it in a few seconds, so it may be caught in
+  a heap again; slower drift and orbits it leaves as they are.
 
 * The buoys: markers in the field, most keeping station beside a cluster
   and a few in the open between. A buoy reads the rocks round it and
@@ -185,25 +180,48 @@ least, so the app has a third of its node and what is beside it the rest.
 * The shaders: `sky_lit`, with the library's `sky_vertex`; `rock_` and
   `grain_`, each a `_vertex` and a `_lit`; `buoy_lit` with `rock_vertex`;
   and `glow_`, the light round a buoy's lamp.
-* `data/`: the pictures and sounds, and how each is made, its `README.md`.
-  The pictures are each made by a bake of its own, `bake_nebula.lisp` and
-  `bake_stars.lisp`; the sounds are recordings, credited there. A crunch is played as loud as its hit is
-  heard. The roar
-  of thrust is written to a stream of the audio service as the ship thrusts,
-  a stretch of its loop each frame as loud as the thrust is.
+* `data/`: the pictures, and how each is made, its `README.md`, each but
+  the Pillars made by a bake of its own, `bake_nebula.lisp` and
+  `bake_stars.lisp`.
+* The sounds are recordings of the tree's `sounds/`, credited there: the
+  crunches of `sounds/impacts/`, the clunk its `thud.wav`, the boom and
+  the blast of `sounds/explosions/`, the thrust and the launch of
+  `sounds/engines/`, the klaxon of `sounds/alarms/`. A crunch is played as
+  loud as its hit is heard. The roar of thrust is written to a stream of
+  the audio service as the ship thrusts, a stretch of its loop each frame
+  as loud as the thrust is.
 
-The rocks meet in twelve parts, a part a frame, so each pair is met once in
-twelve frames. A rock that has sunk into another by then is not jumped out
-of it: its shove out is eased in over the frames till the pair meets again,
-so a small rock resting on a big one does not judder. Touches are found through a fine grid, a sixteenth of the
-field each way: a small rock looks in the cells round its own for the small
-rocks it may touch, a big rock in the cells as far as its reach for the
-small ones, and the big rocks, a few, each other. Pulls are through a
-coarse grid, an eighth of the field each way, only of the rocks big enough
-for their pull to be seen, and in one round of three, three times as much,
-as a pull changes slowly. The rocks' pixel shader has one list of inputs for
-all of them, so it is packed the once a frame; what is a rock's own goes in
-its vertex shader's, and on to the pixel shader.
+The rocks and buoys are things of a `Physics` world of `lib/physics`,
+`docs/lisp/physics.md`, 1000 round every way, in cells of 62.5, and all
+the field's looks are asked of it:
+
+* A rock is a thing of kind `:rock`, sharing the field's own doubles of
+  its place, drift, spin and shove, as heavy as its size cubed, tumbling.
+  Its shape is a ball as far as it reaches till its mesh comes, then the
+  bound the child that made the mesh baked of it, `lib/physics/bake.inc`,
+  the mesh put about the bound's middle. A rock resized is resized in
+  place, `(:scale)`.
+* The world meets the rocks in twelve parts, a part a frame. Two rocks
+  that touch are the handler of `:rock` and `:rock`, which crunches them
+  by the Mover's hit; a pair is met once in twelve frames, so a shove out
+  is eased in over the frames till it meets again, and a small rock
+  resting on a big one does not judder.
+* A big rock's pull is a sense of kind `:pull` round it, looking once in
+  three rounds, as a pull changes slowly. The pairs of `:pull` and
+  `:rock` are gathered, and all of a frame's pulled in one call, `(.
+  mover :attract)`.
+* A buoy is a thing of kind `:buoy`, as heavy as a big rock, with a pull
+  of its own. It meets nothing till its mesh comes, then it is its baked
+  shape hung from its lamp, turned as the buoy is, `(:follow)`. A rock
+  and a buoy have no handler: the world bounces them itself.
+* What is at a place, in a nuke's core and round a buoy is `(:near)`,
+  and the rocks the frame may see are `(:view)`, so no rock is scanned for
+  any of them.
+* The ship's clunk is the `Touches` of `lib/physics/touch.inc`.
+
+The rocks' pixel shader has one list of inputs for all of them, so it is
+packed the once a frame; what is a rock's own goes in its vertex shader's,
+and on to the pixel shader.
 
 A frame is a list of draws given to a `(Render-tris)`,
 `lib/gpu/render_farm.inc`, see `docs/ai_digest/render_farm.md`: the rocks

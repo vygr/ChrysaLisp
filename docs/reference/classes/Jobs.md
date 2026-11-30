@@ -134,6 +134,18 @@ one that was not started has no id to send a job to. The farm
 leaves the node that could not, and asks for the child of another
 ```
 
+### :order
+
+```code
+(. jobs :order fnc) -> jobs
+
+the jobs not yet given to a child put in order, (fnc job) -> num of
+each, the least the first to go: for work whose worth changes as it
+waits, the chunks of a world nearest where the eye is now. However
+many are asked for at once, a child that comes free takes the one
+most wanted then
+```
+
 ### :out
 
 ```code

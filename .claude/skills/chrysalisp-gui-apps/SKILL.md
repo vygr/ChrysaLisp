@@ -590,6 +590,14 @@ Key points:
 	and Lisp is at home in it. An app with its own grid, steering or ray
 	cast has a library missing, or one it is not using.
 
+*	**Sounds are shared.** A sound effect goes in the tree's `sounds/`, in
+	the folder of its kind, `impacts/`, `explosions/`, `engines/`,
+	`alarms/`, `sonar/`, `animals/` or a new one, with its credit and how
+	it was cut in that folder's `README.md`, and is loaded by its path from
+	the root, `(audio-add-rpc "sounds/impacts/thud.wav")`, so any app may
+	use it. An app's `data/` keeps its pictures. Onslaught's `sfx/` is the
+	game's own and stays with it.
+
 *	**The real thing first.** Before a design, say what it is in the world,
 	who holds what, what they do with it, what it remembers, the pens and
 	inks of a whiteboard, people with notepads, and check that model with

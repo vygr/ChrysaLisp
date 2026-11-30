@@ -534,6 +534,8 @@ Usage: files [options] [prefix] [postfix]
         -d --dirs: directories.
 
     Find all paths that match the prefix and postfix.
+    A prefix that names a file is that file, if it ends
+    with the postfix.
 
         prefix default 
 ```

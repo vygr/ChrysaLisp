@@ -68,7 +68,7 @@ is now whole and shown, the app may give the next
 
 a mesh frames are drawn of, by a number of the app's, never given
 to another while this render lasts, even after (:unmesh): verts a
-doubles, the numbers of a vertex one after another as the vertex
+floats, the numbers of a vertex one after another as the vertex
 shader has its attrs, the render's, or that of vfile for a mesh
 drawn with a pair of its own
 ```

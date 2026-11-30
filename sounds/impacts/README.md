@@ -1,0 +1,25 @@
+# Impacts
+
+*	`crunch_1.wav` to `crunch_7.wav` and `crunch_far.wav`: rock hitting
+	rock, Space's rocks, a near one picked at random and the far one further
+	off, each played as loud as a hit is heard. Cut from "Impacts 01" by
+	aglinder (Freesound), via freesound_community on Pixabay, published there
+	on 27 July 2022,
+	pixabay.com/sound-effects/film-special-effects-impacts-01-73737/, under
+	the Pixabay Content License: seven of its hits near, each from just
+	before it to the end of its own ring, and its longest, heaviest one far
+	off, low passed twice at 900Hz so it is dulled by the distance. Faded in
+	over 5ms and out over 10ms.
+
+*	`thud.wav`: a bump into something solid, Water's diver into the rock or
+	a stone and Space's ship into a rock, from "Dramatic Thud Stinger" by
+	DRAGON-STUDIO, published on Pixabay on 5 November 2026,
+	pixabay.com/sound-effects/film-special-effects-dramatic-thud-stinger-631487/,
+	under the Pixabay Content License. Its first 1.2 seconds, the thud and
+	the start of its ring, faded in over 5ms and its ring faded away over its
+	last half second, so it dies sooner than it would. The apps play it as
+	loud as the bump was hard.
+
+*	`boing.wav`: a ball bouncing, the crunch of the Boing demo's ball on the
+	floor and the walls, the demo's own since the audio service's sound
+	effects came in, in December 2024. Stereo, 16 bits at 22050 a second.

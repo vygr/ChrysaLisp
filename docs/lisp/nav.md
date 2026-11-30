@@ -156,8 +156,9 @@ straight, 2 gentle near the middle and full at the edge.
 the way to the pointer's aim each step, `:point_rate` a second, no faster
 than `:point_most`. With no spring it stops as the stick is let go and never
 swings past. Its up is level and leant into the turn, `nav-up-lean`, so
-`:lean 0` keeps it level. Space and Water steer by it, their auto pilots by
-`nav-turn-to`, the one Nav for both.
+`:lean 0` keeps it level. A pilot steered by a pointer and by an auto pilot
+is the one Nav, `nav-turn-pointer` for the one and `nav-turn-to` for the
+other.
 
 ## Uses
 

@@ -65,6 +65,26 @@ each of the first plus each of the second times the scale, in one
 pass, a multiply then an add, so rounded twice as by scale then add
 ```
 
+### :box_near -> class/doubles/box_near
+
+```code
+inputs
+:r0 = output nums object (ptr), its capacity at least the bodies
+:r1 = centres doubles object (ptr), x y z a body
+:r2 = half sizes doubles object (ptr), x y z a body
+:r3 = wrap doubles object (ptr), x y z, 0 a way that does not wrap
+:r4 = the body (uint)
+outputs
+:r0 = output nums object (ptr)
+trashes
+:r1-:r9, :d0-:d13
+info
+the bodies whose boxes square to the world meet the box of the body,
+each its number, round the world where it wraps, the body itself not.
+Every body, one after another: so many, so few tests a body, that it
+is quicker than to look in the cells of a grid
+```
+
 ### :ceil -> class/doubles/ceil
 
 ```code

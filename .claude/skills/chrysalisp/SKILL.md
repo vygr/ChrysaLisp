@@ -491,7 +491,10 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 *	**Physics utilities,** `lib/physics/`, each of use on its own, and
 	`Physics` over them, `world.inc`, `docs/lisp/physics.md`, the one
 	world an app with things in it stands on: Flight, Space and Water do,
-	with no Mover or Collide glue of their own. `collide.inc` finds what
+	with no Mover or Collide glue of their own, each told in its app doc,
+	`docs/apps/flight.md` `space.md` `water.md`; the library's pages keep
+	no app's detail, and their diagrams are `docs/diagrams/physics_*`,
+	`collide_grid` and `move_hit`. `collide.inc` finds what
 	touches, `docs/lisp/collide.md`. `move.inc`, `Mover`, is the one way a thing
 	moves: its velocity, kicks taken up at a rate, shoves eased in, drag
 	toward still or a flow, a steady acceleration, a top speed, following
