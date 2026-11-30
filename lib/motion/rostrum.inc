@@ -5,9 +5,16 @@
 ; size for its picture and a camera. Each tick, by how long it has been since
 ; the last and never by how many frames there have been:
 ;
+;	its world, if it has one, goes on a step, :ros_world
 ;	every figure's components have their turn, a parent before its children
 ;	those that meet one another are found, and what they fire is fired
 ;	those told to go are taken out, and what they fire is fired
+;
+; A world is a Physics of lib/physics/world.inc, or anything that goes on
+; by (. world :step dt), dt a double: a scene whose figures follow its
+; things, (Body), or are told what they meet by its handlers, goes on by
+; the world's steps, one a tick, so it is the same each time it is run and
+; a copy goes on as it would have.
 ;
 ; A tick does work for what has a component to run, not for every figure. The
 ; order the figures are come to in is kept while the tree is as it was, and
@@ -211,11 +218,12 @@
 	+ros_shared ''(:vtable :fig_outline :fig_flat :fig_glow_flat))
 
 (defun rostrum-kind (x)
-	; (rostrum-kind x) -> :env | :fmap | :list | :nil
+	; (rostrum-kind x) -> :env | :fmap | :list | :array | :nil
 	;what a copy of a scene makes anew: figures, components and the like,
-	;maps, and lists that are not code. The rest it shares
+	;maps, lists that are not code, and arrays of numbers, which a world
+	;changes in place. The rest it shares
 	(cond
-		((not (list? x)) :nil)
+		((not (list? x)) (and (array? x) (not (str? x)) :array))
 		((Fmap? x) :fmap)
 		((find :hmap (type-of x)) :env)
 		((and (nempty? x) (func? (first x))) :nil)
@@ -229,7 +237,7 @@
 	;with the same seed and gone on by the same steps is the same scene
 	(def this :ros_width (n2q width) :ros_height (n2q height) :ros_focus (if focus (n2q focus))
 		:ros_speed 1.0 :ros_by_depth :nil :ros_time 0.0 :ros_touching (Fmap 31) :ros_order (list) :ros_ticks 0
-		:ros_owed 0.0 :ros_turns 0 :ros_seed (logand (ifn seed 1) 0x7fffffffffffffff)
+		:ros_owed 0.0 :ros_turns 0 :ros_seed (logand (ifn seed 1) 0x7fffffffffffffff) :ros_world :nil
 		;the order its figures are come to in, how far down each is, kept
 		;till the tree changes; is there one no tick has come to; and one
 		;told to go
@@ -262,7 +270,9 @@
 					(:fmap (Fmap 31))
 					(:t (cat x))))
 				(push olds x)
+				;an array holds only numbers
 				(case kind
+					(:array :nil)
 					(:env (each (lambda ((k v))
 							(and (not (find k +ros_shared)) (rostrum-kind v) (push todo v)))
 						(tolist x)))
@@ -275,6 +285,7 @@
 		(each (lambda (x)
 				(defq new (. made :find (weak-ref x)))
 				(case (rostrum-kind x)
+					(:array :nil)
 					(:env (each (lambda ((k v))
 							(and (not (find k +ros_shared)) (rostrum-kind v)
 								(def new k (. made :find (weak-ref v)))))
@@ -319,6 +330,8 @@
 		;dt seconds have gone, one step
 		(setq dt (n2q dt))
 		(def this :ros_time (+ (get :ros_time this) dt))
+		;its world first, so its figures follow where its things are now
+		(if (defq world (get :ros_world this)) (. world :step (n2d dt)))
 		;the order the figures are come to in, as the tree is before any
 		;has its turn: a parent before its children. It is kept from tick to
 		;tick, and one with no component to run is passed over

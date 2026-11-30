@@ -502,7 +502,10 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	with no Mover or Collide glue of their own, each told in its app doc,
 	`docs/apps/flight.md` `space.md` `water.md`; the library's pages keep
 	no app's detail, and their diagrams are `docs/diagrams/physics_*`,
-	`collide_grid` and `move_hit`. `collide.inc` finds what
+	`collide_grid` and `move_hit`. A Motion scene may have a world, the
+	rostrum's `:ros_world`, stepped each tick, its figures following its
+	things by `(Body world thing)`; a copy and an I-frame carry it whole,
+	so a seek into it is exact, `docs/ai_digest/motion.md`. `collide.inc` finds what
 	touches, `docs/lisp/collide.md`. `move.inc`, `Mover`, is the one way a thing
 	moves: its velocity, kicks taken up at a rate, shoves eased in, drag
 	toward still or a flow, a steady acceleration, a top speed, following

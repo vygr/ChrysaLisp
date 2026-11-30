@@ -55,11 +55,14 @@
 		" (print lengths)"
 		" (setq scene 2) (scan-show 300) (print (list (get :value *scan*) (get :maximum *scan*)))"
 		" (scan-show 5000) (print (list (get :value *scan*) (get :maximum *scan*)))"
+		" (setq lengths (list 1 2 3)) (config-save) (setq *config* :nil lengths :nil) (config-load)"
+		" (print lengths)"
 		" (pii-remove *config_file*)")) "\n"))
-(assert-eq "no length kept yet, about what each scene was" "(6824 0 10566)" (first mp_len))
-(assert-eq "a length found is kept" "(6824 0 777)" (second mp_len))
+(assert-eq "no length kept yet, about what each scene was" "(6824 0 10566 4177)" (first mp_len))
+(assert-eq "a length found is kept" "(6824 0 777 4177)" (second mp_len))
 (assert-eq "the scan's bar, the steps run of the length last found" "(300 777)" (third mp_len))
 (assert-eq "and no more than all of it" "(777 777)" (elem-get mp_len 3))
+(assert-eq "one kept before a scene was added has its guess for it" "(1 2 3 4177)" (elem-get mp_len 4))
 
 ;a scout's I-frames, sent to the child that draws: the scene written at
 ;two steps, mailed the later first. Mail comes in any order, and the later
@@ -87,3 +90,20 @@
 (assert-eq "a seek from a scout's I-frame is the scene its steps make" (elem-get ms_out 4) (elem-get ms_out 3))
 ;it went on from step 600: the one copy of its own it kept on the way is of 601
 (assert-eq "and was from it, not from the scene's start" "(1 601)" (elem-get ms_out 5))
+
+;the Physics film, scene 3, its balls things of the stage's world: a scout's
+;I-frame of it, sent in the pull's beat, carries the world, and a seek from
+;it into the walls' beat is the film plain steps make
+(defq mw_out (split (test-output (cat
+		"(catch (import {apps/demos/motion/child.lisp}) :t)"
+		" (defun mw-print () (str (map (lambda (n) (list (get :fig_x n) (get :fig_y n))) (get :ros_order stage))"
+		" (get :places (. (get :ros_world stage) :mover))))"
+		" (defq mbox (mail-mbox) got (mail-mbox) sent (iframe-sent))"
+		" (scene-make 3 12345) (times 2400 (. stage :tick +ros_step))"
+		" (scout-send got 3 12345 0 sent) (defq msg (mail-read got))"
+		" (times 800 (. stage :tick +ros_step)) (defq plain (mw-print))"
+		" (setq have :nil) (scene-have 3 12345 :t)"
+		" (mail-send ibox msg) (sent-take)"
+		" (seek-to 3200 mbox) (print (eql (mw-print) plain)) (print (get :ros_ticks stage))")) "\n"))
+(assert-eq "a seek from a scout's I-frame of the Physics film is the film its steps make" ":t" (first mw_out))
+(assert-eq "at the step sought" "3200" (second mw_out))

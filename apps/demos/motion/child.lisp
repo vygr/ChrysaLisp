@@ -30,6 +30,7 @@
 (import "./balls.inc")
 (import "./story.inc")
 (import "./build.inc")
+(import "./physics.inc")
 
 (defq +width 640 +height 480
 	;how many steps apart the I-frames are, and how long a seek or a
@@ -55,7 +56,7 @@
 (defun scene-make (scene seed)
 	;the scene from its start, by its seed: the same scene every time
 	(setq stage (Rostrum +width +height :nil seed) restart :nil)
-	((elem-get (list (const story-new) (const balls-new) (const build-new)) scene)))
+	((elem-get (list (const story-new) (const balls-new) (const build-new) (const phys-new)) scene)))
 
 (defun scene-have (scene seed is_film)
 	;the scene asked for: the one this child has, or made from its start,

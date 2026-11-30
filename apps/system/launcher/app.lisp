@@ -12,7 +12,7 @@
 	(enum main tip))
 
 ; Configuration state
-(defq *config* :nil +config_version 22 +config_file (cat (get :home *env*) "launcher.tre"))
+(defq *config* :nil +config_version 23 +config_file (cat (get :home *env*) "launcher.tre"))
 
 ; Default configuration if `launcher.tre`
 ; is missing, or version mismatch
@@ -29,11 +29,11 @@
 			'Tools (scatter (Emap) :collapsed :nil
 				:apps '("edit" "viewer" "hexview" "fonts" "benchmark"))
 			'Media (scatter (Emap) :collapsed :nil
-				:apps '("images" "films" "jukebox" "whiteboard" "voice"))
+				:apps '("images" "films" "jukebox" "whiteboard" "voice" "motion"))
 			'Games (scatter (Emap) :collapsed :nil
 				:apps '("chess" "minefield" "slider" "pairs" "solitaire" "onslaught" "spectrum"))
 			'Demos (scatter (Emap) :collapsed :nil
-				:apps '("boing" "freeball" "bubbles" "opcodes" "canvas" "motion" "raymarch" "surface" "flight" "space" "water"))
+				:apps '("boing" "freeball" "bubbles" "opcodes" "canvas" "raymarch" "surface" "flight" "space" "water"))
 			'Science (scatter (Emap) :collapsed :nil
 				:apps '("molecule" "pcb" "mandelbrot" "mesh" "digits")))))
 

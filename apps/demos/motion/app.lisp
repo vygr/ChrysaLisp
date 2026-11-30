@@ -6,8 +6,9 @@
 (import "./job.inc")
 
 ;Scenes of vector figures that look after themselves, lib/motion/. The story
-;of where this system came from, a playground, and the build of a function
-;from its source to a call of it. The window keeps the shape of the picture,
+;of where this system came from, a playground, the build of a function
+;from its source to a call of it, and a film of lib/physics told by a
+;world of its own. The window keeps the shape of the picture,
 ;which is 640 by 480 whatever size it is drawn.
 ;
 ;The scene is not here: it goes on in a child, ./child.lisp, a farm of one
@@ -34,7 +35,7 @@
 	+scout_patience 60000000
 	;about how many steps each scene is, what the bar of its first scan is
 	;of: after that it is of the length last found, kept with the config
-	+scene_steps ''(6824 0 10566) lengths :nil
+	+scene_steps ''(6824 0 10566 4177) lengths :nil
 	id :t select :nil render :nil scout :nil answer :nil playing :t
 	;the size of the canvas on show; and the canvas of a new size the child
 	;is to draw on, not on show till a frame on it is whole, its size, and
@@ -62,7 +63,7 @@
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(ui-tool-bar *main_toolbar* ()
 			(ui-buttons (+sym_media_play +sym_media_pause +sym_media_start) +event_play))
-		(. (ui-radio-bar *scene_toolbar* ("Story" "Balls" "Build") (:font :font_body)) :connect +event_scene)
+		(. (ui-radio-bar *scene_toolbar* ("Story" "Balls" "Build" "Physics") (:font :font_body)) :connect +event_scene)
 		(ui-label *status* (:text " 400 figures  100.0 tick  100.0 draw " :font :font_body
 				:flow_flags +flow_flag_align_vcenter))
 		(ui-backdrop _ (:paper :paper_toolbar)))
@@ -289,7 +290,11 @@
 		(<= (ifn (. old :find :version) 0) +config_version)
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. *config* :insert key val)))))
-	(setq lengths (. *config* :find :lengths)))
+	;one kept before a scene was added has a length for each it had, the
+	;new ones their guess
+	(setq lengths (. *config* :find :lengths))
+	(if (< (length lengths) (length +scene_steps))
+		(. *config* :insert :lengths (setq lengths (cat lengths (slice +scene_steps (length lengths) -1))))))
 
 (defun config-save ()
 	;the scene, its seed and the step it is at, or is being sought to,

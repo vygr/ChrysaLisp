@@ -13,9 +13,12 @@
 ; task can run a scene ahead, to find its length and to keep the places
 ; a seek starts from, and give them to the task that shows it.
 ;
-; What is written is what a copy makes anew, each figure, component, map
-; and list once, by a number, and what they hold: numbers, symbols,
-; strs, arrays of numbers, each other. A function is written as its
+; What is written is what a copy makes anew, each figure, component, map,
+; list and array of numbers once, by a number, and what they hold:
+; numbers, symbols, strs, each other. So an array two things hold is one
+; array after, as a world's are, a body's place both its mover's and its
+; collide's. An object of a class, a world and what it is made of, is
+; made again by its class, found by its name in the task. A function is written as its
 ; number among the functions of the task, (iframe-functions): the writer
 ; and the reader are tasks of the same code, so the numbers are the
 ; same. What a figure works out and keeps, its flattening, is not
@@ -31,8 +34,9 @@
 ;
 ; On the stream an I-frame is a few arrays of numbers and a str: the
 ; outlines new with it, then the scene, its shape as a nums of tags and
-; counts, its fixed numbers as one fixeds, and its arrays joined, each
-; kind in one. So it is written and read in a few calls, by
+; counts, its fixed, double and float numbers each as one array, and its
+; arrays joined, each kind in one. Every number goes as its bits, a
+; double or a float with no text form needed. So it is written and read in a few calls, by
 ; lib/streams/nums.inc, and no number is boxed to cross.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -40,13 +44,14 @@
 (import "././streams/nums.inc")
 
 (enums +iframe_kind 0
-	(enum rostrum figure comp fmap list))
+	(enum rostrum figure comp object fmap list array))
 
 (enums +iframe_tag 0
-	(enum nil t int fixed str sym symref obj func array outline weak))
+	(enum nil t int fixed double float str sym symref obj func outline weak))
 
+;the kinds of array, each written joined to the others of its kind
 (enums +iframe_array 0
-	(enum path fixeds nums))
+	(enum path fixeds nums doubles floats))
 
 ;the env this is imported into, the task's: its functions are those a
 ;scene can hold. A weak link to it: an env that holds itself is never let
@@ -159,9 +164,27 @@
 		(:env (cond
 			((def? :ros_ticks x) +iframe_kind_rostrum)
 			((def? :fig_comps x) +iframe_kind_figure)
+			((def? :vtable x) +iframe_kind_object)
 			(+iframe_kind_comp)))
 		(:fmap +iframe_kind_fmap)
+		(:array +iframe_kind_array)
 		(:t +iframe_kind_list)))
+
+(defun iframe-array-kind (x)
+	; (iframe-array-kind array) -> +iframe_array
+	;which kind of array, the most made of first: a floats is a doubles,
+	;and a doubles and a path are fixeds, as their types have it
+	(cond
+		((floats? x) +iframe_array_floats)
+		((doubles? x) +iframe_array_doubles)
+		((find :path (type-of x)) +iframe_array_path)
+		((fixeds? x) +iframe_array_fixeds)
+		(+iframe_array_nums)))
+
+(defun iframe-class (kind)
+	; (iframe-class kind) -> class
+	;the class of an object, by its kind, :Physics, as the task has it
+	(get (sym (cat "*class_" (slice (str kind) 1 -1) "*")) (obj-ref *iframe_env*)))
 
 (defun iframe-morphs? (x)
 	; (iframe-morphs? env) -> :t | :nil
@@ -173,8 +196,9 @@
 ; the writer
 ;;;;;;;;;;;;;;;
 
-;these write into what (iframe-write) has: ints, fixs, text, the arrays
-;of each kind, syms, ids, funcs, and the outlines new with this I-frame
+;these write into what (iframe-write) has: ints, fixs, dbls, flts, text,
+;the arrays of each kind, syms, ids, funcs, and the outlines new with this
+;I-frame
 
 (defun iframe-put-sym (k)
 	;a symbol, its name the first time, its number after
@@ -205,8 +229,9 @@
 	(push int_vals +iframe_tag_outline id))
 
 (defun iframe-put (v)
-	;a value: nothing, a number, a symbol, a str, an array of numbers, a
-	;function, or one of the things of the scene by its number
+	;a value: nothing, a number, a symbol, a str, a function, or one of the
+	;things of the scene by its number, an array of numbers one of them.
+	;A float is a double and a double a fixed, as their types have it
 	(cond
 		((not v) (push int_vals +iframe_tag_nil))
 		((eql v :t) (push int_vals +iframe_tag_t))
@@ -217,20 +242,17 @@
 			(push int_vals +iframe_tag_func n))
 		((sym? v) (iframe-put-sym v))
 		((str? v) (push int_vals +iframe_tag_str (length v)) (push text v))
-		((array? v)
-			(cond
-				((or (doubles? v) (floats? v)) (throw "iframe-write: an array it has no kind for !" v))
-				((find :path (type-of v)) (push int_vals +iframe_tag_array +iframe_array_path (length v)) (push paths v))
-				((fixeds? v) (push int_vals +iframe_tag_array +iframe_array_fixeds (length v)) (push fixeds_all v))
-				(:t (push int_vals +iframe_tag_array +iframe_array_nums (length v)) (push nums_all v))))
-		((or (double? v) (float? v)) (throw "iframe-write: a number it has no kind for !" v))
+		((float? v) (push int_vals +iframe_tag_float) (push flts v))
+		((double? v) (push int_vals +iframe_tag_double) (push dbls v))
 		((fixed? v) (push int_vals +iframe_tag_fixed) (push fixs v))
 		((num? v) (push int_vals +iframe_tag_int v))
 		((throw "iframe-write: a thing it can not write !" v))))
 
 (defun iframe-put-env (x kind)
-	;a figure's or a component's keys and what each is. An outline by its
-	;number, a component's weak link to a figure by the figure's
+	;a figure's, a component's or an object's keys and what each is, an
+	;object's class first, by its kind. An outline by its number, a
+	;component's weak link to a figure by the figure's
+	(if (= kind +iframe_kind_object) (iframe-put-sym (last (. x :type_of))))
 	(defq pairs (iframe-kept x) morphs (iframe-morphs? x))
 	(push int_vals (length pairs))
 	(each (lambda ((k v))
@@ -276,19 +298,28 @@
 				(:t (each (# (if (rostrum-kind %0) (push todo %0))) x)))
 			;a scene of many figures is long to go through
 			(task-slice)))
-	(defq int_vals (nums) fixs (fixeds) text (list) paths (list) fixeds_all (list) nums_all (list)
+	(defq int_vals (nums) fixs (fixeds) dbls (doubles) flts (floats) text (list)
+		arrays (map (lambda (_) (list)) '(0 0 0 0 0))
 		syms (Fmap 101) defs (nums) def_paths (list))
-	;how many things, what each is made as, a map with how many buckets
+	;how many things, what each is made as, a map with how many buckets,
+	;an array its kind and length, and its numbers joined to those of
+	;its kind
 	(push int_vals (length olds))
 	(each (lambda (x)
 			(defq kind (iframe-kind x))
-			(push int_vals kind (if (= kind +iframe_kind_fmap) (get :num_buckets x) 0)))
+			(cond
+				((= kind +iframe_kind_fmap) (push int_vals kind (get :num_buckets x)))
+				((= kind +iframe_kind_array)
+					(push int_vals kind (defq array_kind (iframe-array-kind x)) (length x))
+					(push (elem-get arrays array_kind) x))
+				((push int_vals kind 0))))
 		olds)
 	;then what each holds
 	(each (lambda (x)
 			(defq kind (iframe-kind x))
 			(cond
-				((<= kind +iframe_kind_comp) (iframe-put-env x kind))
+				((<= kind +iframe_kind_object) (iframe-put-env x kind))
+				((= kind +iframe_kind_array))
 				((= kind +iframe_kind_fmap)
 					(defq pairs (list))
 					(. x :each (lambda (k v) (push pairs k v)))
@@ -303,9 +334,10 @@
 	(iframe-out stream (iframe-join def_paths (path)))
 	(iframe-out stream int_vals)
 	(iframe-out stream fixs)
-	(iframe-out stream (iframe-join paths (path)))
-	(iframe-out stream (iframe-join fixeds_all (fixeds)))
-	(iframe-out stream (iframe-join nums_all (nums)))
+	(iframe-out stream dbls)
+	(iframe-out stream flts)
+	(each (lambda (parts empty) (iframe-out stream (iframe-join parts empty)))
+		arrays (list (path) (fixeds) (nums) (doubles) (floats)))
 	(write-long stream (length all_text))
 	(write-blk stream all_text)
 	stream)
@@ -336,8 +368,8 @@
 	outlines)
 
 ;these read from what (iframe-read) has: ints and where it is in them, i,
-;fixs and f, the arrays of each kind and how far each is read, text and
-;tp, syms, objs, funcs and outlines
+;fixs and f, dbls and d, flts and fl, text and tp, syms, objs, funcs and
+;outlines
 
 (defun iframe-int ()
 	; (iframe-int) -> num
@@ -353,6 +385,8 @@
 		((= tag +iframe_tag_t) :t)
 		((= tag +iframe_tag_int) (iframe-int))
 		((= tag +iframe_tag_fixed) (setq f (inc f)) (elem-get fixs (dec f)))
+		((= tag +iframe_tag_double) (setq d (inc d)) (elem-get dbls (dec d)))
+		((= tag +iframe_tag_float) (setq fl (inc fl)) (elem-get flts (dec fl)))
 		((= tag +iframe_tag_str) (defq n (iframe-int))
 			(setq tp (+ tp n))
 			(slice text (- tp n) tp))
@@ -363,11 +397,6 @@
 		((= tag +iframe_tag_symref) (elem-get syms (iframe-int)))
 		((= tag +iframe_tag_obj) (elem-get objs (iframe-int)))
 		((= tag +iframe_tag_func) (elem-get funcs (iframe-int)))
-		((= tag +iframe_tag_array) (defq kind (iframe-int) n (iframe-int))
-			(cond
-				((= kind +iframe_array_path) (setq pp (+ pp n)) (slice paths (- pp n) pp))
-				((= kind +iframe_array_fixeds) (setq fp (+ fp n)) (slice fixeds_all (- fp n) fp))
-				(:t (setq np (+ np n)) (slice nums_all (- np n) np))))
 		((= tag +iframe_tag_outline) (elem-get outlines (iframe-int)))
 		((= tag +iframe_tag_weak)
 			(if (>= (defq id (iframe-int)) 0) (weak-ref (elem-get objs id)) 0))
@@ -379,23 +408,31 @@
 	;(iframe-outlines), and those of every I-frame before it
 	(bind '(& funcs) (iframe-functions))
 	(defq int_vals (iframe-in stream (nums)) fixs (iframe-in stream (fixeds))
-		paths (iframe-in stream (path)) fixeds_all (iframe-in stream (fixeds))
-		nums_all (iframe-in stream (nums))
+		dbls (iframe-in stream (doubles)) flts (iframe-in stream (floats))
+		arrays (map (# (iframe-in stream %0)) (list (path) (fixeds) (nums) (doubles) (floats)))
+		ats (list 0 0 0 0 0)
 		text (if (> (defq n (read-long stream)) 0) (read-blk stream n) "")
-		i 0 f 0 tp 0 pp 0 fp 0 np 0 syms (list) objs (list) kinds (list))
-	;each thing made, as what it is, then what each holds
+		i 0 f 0 d 0 fl 0 tp 0 syms (list) objs (list) kinds (list))
+	;each thing made, as what it is, an array of its numbers, then what
+	;each holds
 	(times (iframe-int)
 		(defq kind (iframe-int) buckets (iframe-int))
 		(push kinds kind)
 		(push objs (cond
 			((= kind +iframe_kind_rostrum) (Rostrum 1 1))
 			((= kind +iframe_kind_figure) (Figure))
-			((= kind +iframe_kind_comp) (env 1))
+			((<= kind +iframe_kind_object) (env 1))
 			((= kind +iframe_kind_fmap) (Fmap buckets))
+			((= kind +iframe_kind_array)
+				(defq n (iframe-int) at (elem-get ats buckets))
+				(elem-set ats buckets (+ at n))
+				(slice (elem-get arrays buckets) at (+ at n)))
 			((list)))))
 	(each (lambda (x kind)
 			(cond
-				((<= kind +iframe_kind_comp)
+				((= kind +iframe_kind_array))
+				((<= kind +iframe_kind_object)
+					(if (= kind +iframe_kind_object) (def x :vtable (iframe-class (iframe-take))))
 					(times (iframe-int)
 						(defq k (iframe-take))
 						(def x k (iframe-take))))

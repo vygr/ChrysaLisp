@@ -2,8 +2,9 @@
 
 `lib/motion/` is a 2D scene graph of vector figures that look after themselves.
 It is for motion graphics, vector games and interactive lessons. The Motion
-demo, `apps/demos/motion/`, is a story, a playground, and the build of one
-function from its source to a call of it, made with it, and
+demo, `apps/demos/motion/`, is a story, a playground, the build of one
+function from its source to a call of it, and a film of `lib/physics` told
+by a world of its own, made with it, and
 `tests/math/test_motion.lisp` runs them with no screen.
 
 There is no timeline and no script of the whole. Each figure has its own small
@@ -103,6 +104,7 @@ From outside, `(def comp 'rate 4.0)`, which is how a wall turns a ball.
 | `(Wave key size period [phase secs then])` | Swings about what it was |
 | `(Follow line secs [ease then wait])` | `:fig_x :fig_y` along a path |
 | `(Tie other keys [offset scale])` | Attributes taken from another figure, while it is there |
+| `(Body world thing [scale ox oy])` | Where a thing of a world is, and turned as it tumbles, see A world |
 | `(Cues comp ...)` | Each in turn, the cue list of the one figure |
 | `(Custom fnc [then])` | `(fnc figure dt)` says `:t` to go on |
 | `(Shake key size secs [then])` | Jolted about what it was, dying away, then back. On a group of all there is, a camera shake |
@@ -188,7 +190,9 @@ two fast waves of its own time, not at random.
 `(:copy)` makes all of a rostrum anew, each figure, its components and what
 the scene keeps on them, referring to each other as they did: the copy
 goes on as the rostrum would have, and the rostrum is not changed by it.
-It shares what is never changed in place, code, paths and outlines. A
+It shares what is never changed in place, code and outlines, and makes
+anew every array of numbers, which a world changes in place, one array
+two things hold one array in the copy. A
 weak link a component keeps, Tie's, is still to what it was. The Build
 scene, 307 figures at its most, copies in 17 ms on an M4.
 
@@ -233,6 +237,39 @@ draws comes only from its attributes.
 
 As the window is dragged the view stays that shape, `(window-aspect)` in
 `gui/window/lisp.inc`. The app remakes its canvas on `+event_layout`.
+
+## A world
+
+A scene can have a world, a `Physics` of `lib/physics/world.inc`,
+`docs/lisp/physics.md`, kept on the rostrum as `:ros_world`. It goes on a
+step at the start of each tick, by the tick's own time, before any figure
+has its turn, so a figure reads where its thing is now:
+
+```vdu
+(def stage :ros_world (Physics (doubles (n2d 640) (n2d 480) +double_0) (n2d 64)))
+(defq ball (. (get :ros_world stage) :add :ball place (list :sphere (n2d 12)) :drift vel))
+(. figure :add (Body (get :ros_world stage) ball))
+```
+
+`(Body world thing [scale ox oy])` puts a figure where its thing is, times
+scale and plus ox and oy, and turns it about z as the thing tumbles. It
+is over when the thing goes. A thing's number is used again for the next
+made, so a figure left to fade where its thing went is told first, `(def
+body 'thing :nil)`. What two things do as they meet is the world's
+handlers, a sense's pull is the world's, its fixed walls are the world's:
+nothing of the scene moves a thing itself.
+
+The world is part of the scene: a copy copies it, and an I-frame writes
+it, its Mover and Collide made again by their classes, every array one
+object however many hold it and every number its bits. So a scene with a
+world is the same each time from its seed, and a seek into it from a copy
+or an I-frame is the scene its steps make, to the bit. Its handlers, like
+any function a scene holds, take their random numbers from the rostrum.
+
+The demo's Physics film, `apps/demos/motion/physics.inc`, is one: balls
+that drift and bounce, the grid's cells of one lit, a hit, a handler of
+two kinds, a star whose sense pulls dust round it, and a static world of
+walls fixed and let go of.
 
 ## With the Whiteboard
 

@@ -637,3 +637,107 @@
 (assert-eq "what a tween fires is fired, once by each" 2 mo_fired)
 (assert-eq "the figure tied is tied to the one read, 5 on from it" (+ 5.0 (get :fig_x mo_a))
 	(get :fig_x (second (. mo_read :children))))
+
+; --- a scene with a world, lib/physics/world.inc, its figures following its
+;things, (Body): run straight, from a copy and from an I-frame, the same to
+;the bit, places, turns and what was met ---
+(import "lib/physics/world.inc")
+(defq +mo_world_r (n2d 12) +mo_world_w (n2d 640) +mo_world_h (n2d 480) +mo_world_cell (n2d 40))
+(defun mo-world-scene ()
+	; (mo-world-scene) -> rostrum
+	;balls in a world that wraps across and down, at random of the
+	;scene's own, some spinning, those that meet bounced by a handler that
+	;counts them on the scene
+	(setq stage (Rostrum 640 480 :nil 11) restart :nil)
+	(defq world (Physics (doubles +mo_world_w +mo_world_h +double_0) +mo_world_cell))
+	(def stage :ros_world world :met 0)
+	(. world :on :ball :ball (lambda (a b way depth stands)
+		(def stage :met (inc (get :met stage)))
+		(. (. (get :ros_world stage) :mover) :hit a b way depth +mo_world_r +mo_world_r)))
+	(times 24
+		(defq rnd (lambda (n) (n2d (- (. stage :random (* 2 n)) n)))
+			thing (. world :add :ball (doubles (n2d (. stage :random 640)) (n2d (. stage :random 480)) +double_0)
+				(list :sphere +mo_world_r) :drift (doubles (rnd 120) (rnd 120) +double_0)
+				:spin (doubles +double_0 +double_0 (rnd 3) +double_1 +double_0 +double_0 +double_0))
+			fig (Figure "ball"))
+		(. fig :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 12.0 12.0 (path)))))
+		(. fig :add (Body world thing))
+		(. stage :add_node fig))
+	stage)
+(defun mo-world-print ()
+	; (mo-world-print) -> str
+	;every figure's place and turn, every thing's place, to the bit, and
+	;how many met
+	(str (get :met stage) (map (# (list (get :fig_x %0) (get :fig_y %0) (get :fig_rz %0))) (. stage :children))
+		(get :places (. (get :ros_world stage) :mover))))
+(mo-world-scene)
+(times 600 (. stage :tick +ros_step))
+(defq mo_straight (mo-world-print) mo_fig (first (. stage :children)))
+(assert-true "the balls met" (> (get :met stage) 0))
+(assert-true "a figure is where its thing is"
+	(= (get :fig_x mo_fig) (n2q (first (. (. (get :ros_world stage) :mover) :place 0)))))
+(assert-true "and turned as it spins" (/= (get :fig_rz mo_fig) 0.0))
+(mo-world-scene)
+(times 300 (. stage :tick +ros_step))
+(defq mo_orig stage mo_half (mo-world-print) mo_copy (. stage :copy))
+(setq stage mo_copy)
+(times 300 (. stage :tick +ros_step))
+(assert-eq "a copy with a world goes on as the scene did" mo_straight (mo-world-print))
+(setq stage mo_orig)
+(assert-eq "and leaves the scene as it was" mo_half (mo-world-print))
+(times 300 (. stage :tick +ros_step))
+(assert-eq "which goes on the same" mo_straight (mo-world-print))
+(mo-world-scene)
+(times 300 (. stage :tick +ros_step))
+;the functions a scene may hold are numbered the once, and these came
+;after the I-frames above: as in a task, all of them before the first
+(setq *iframe_funcs* :nil)
+(defq mo_ss (string-stream (cat "")) mo_outlines (list))
+(iframe-write mo_ss stage (iframe-sent))
+(defq mo_rs (string-stream (str mo_ss)))
+(iframe-outlines mo_rs mo_outlines)
+(setq stage (iframe-read mo_rs mo_outlines))
+(assert-true "read back, its world is a world" (Physics? (get :ros_world stage)))
+(times 300 (. stage :tick +ros_step))
+(assert-eq "an I-frame with a world goes on as the scene did" mo_straight (mo-world-print))
+
+; --- the demo's Physics film, apps/demos/motion/physics.inc, all of it, its
+;balls things of the stage's world: it comes to its end through each of its
+;beats, and a copy made in the handler's beat and an I-frame in the pull's
+;go on to the walls' beat as a straight run does, to the bit ---
+(import "apps/demos/motion/physics.inc")
+(defun mo-phys-print ()
+	; (mo-phys-print) -> str
+	(str (map (lambda (n) (list (. n :get_name) (get :fig_x n) (get :fig_y n) (get :fig_alpha n))) (get :ros_order stage))
+		(get :places (. (get :ros_world stage) :mover))))
+(defun mo-phys-to (steps)
+	; (mo-phys-to steps)
+	;the film from its seed, so many steps on
+	(setq stage (Rostrum 640 480 :nil 4321) restart :nil)
+	(phys-new)
+	(times steps (. stage :tick +ros_step)))
+(setq stage (Rostrum 640 480 :nil 4321) restart :nil)
+(phys-new)
+(defq mo_beats (list))
+(while (and (not restart) (< (get :ros_ticks stage) 20000))
+	(. stage :tick +ros_step)
+	(if (= 0 (% (get :ros_ticks stage) 10)) (. stage :draw mo_canvas mo_view))
+	(unless (find (get :beat stage) mo_beats) (push mo_beats (get :beat stage)))
+	(task-slice))
+(assert-true "the Physics film comes to its end" restart)
+(assert-list-eq "through each of its beats" '(:drift :grid :hit :kinds :pull :fixed :demos) mo_beats)
+(mo-phys-to 3200)
+(defq mo_phys (mo-phys-print))
+(mo-phys-to 1900)
+(setq stage (. stage :copy))
+(times 1300 (. stage :tick +ros_step))
+(assert-eq "a copy in the handler's beat goes on as the film does" mo_phys (mo-phys-print))
+(mo-phys-to 2400)
+(setq *iframe_funcs* :nil)
+(defq mo_ss (string-stream (cat "")) mo_outlines (list))
+(iframe-write mo_ss stage (iframe-sent))
+(defq mo_rs (string-stream (str mo_ss)))
+(iframe-outlines mo_rs mo_outlines)
+(setq stage (iframe-read mo_rs mo_outlines))
+(times 800 (. stage :tick +ros_step))
+(assert-eq "an I-frame in the pull's beat goes on as the film does" mo_phys (mo-phys-print))

@@ -1,5 +1,18 @@
 # Functions
 
+### Body
+
+```code
+(Body world thing [scale ox oy]) -> comp
+
+the figure is where a thing of a world is, lib/physics/world.inc: its
+x and y times scale, 1 if not said, plus ox and oy, and turned about z
+as it tumbles. The rostrum's world goes on first each tick,
+:ros_world, so this has where it is now. Over when the thing goes; a
+thing's number is used again for the next made, so one that goes as
+the figure stays is told, (def body 'thing :nil)
+```
+
 ### CPM-info
 
 ```code
@@ -2277,6 +2290,15 @@ take
 what a pointer is bound to do: its tool, :hand :eraser :pan, or a pen
 of what its mode draws, the board's if it has none, and select mode the
 hand, so a mouse alone can do everything
+```
+
+### body-update
+
+```code
+where the thing is now, its world gone on this tick, and its turn
+
+about z if it tumbles; over when the thing has gone from the world,
+or it is told to be, 'thing :nil
 ```
 
 ### boot-files-file
@@ -6865,6 +6887,15 @@ the order of their codes
 every child that is up and has no job is given one
 ```
 
+### iframe-array-kind
+
+```code
+(iframe-array-kind array) -> +iframe_array
+
+which kind of array, the most made of first: a floats is a doubles,
+and a doubles and a path are fixeds, as their types have it
+```
+
 ### iframe-as-made?
 
 ```code
@@ -6872,6 +6903,14 @@ every child that is up and has no job is given one
 
 is what a figure has for a key what a new one has: nothing, the same
 number or symbol, or a list with nothing in it, the new one's own
+```
+
+### iframe-class
+
+```code
+(iframe-class kind) -> class
+
+the class of an object, by its kind, :Physics, as the task has it
 ```
 
 ### iframe-functions
@@ -6979,17 +7018,19 @@ list at its number. The stream is left at its scene, (iframe-read)
 ### iframe-put
 
 ```code
-a value: nothing, a number, a symbol, a str, an array of numbers, a
+a value: nothing, a number, a symbol, a str, a function, or one of the
 
-function, or one of the things of the scene by its number
+things of the scene by its number, an array of numbers one of them.
+A float is a double and a double a fixed, as their types have it
 ```
 
 ### iframe-put-env
 
 ```code
-a figure's or a component's keys and what each is. An outline by its
+a figure's, a component's or an object's keys and what each is, an
 
-number, a component's weak link to a figure by the figure's
+object's class first, by its kind. An outline by its number, a
+component's weak link to a figure by the figure's
 ```
 
 ### iframe-put-outline
@@ -13060,10 +13101,11 @@ what a figure is to do, if it looks out for the other and is not going
 ### rostrum-kind
 
 ```code
-(rostrum-kind x) -> :env | :fmap | :list | :nil
+(rostrum-kind x) -> :env | :fmap | :list | :array | :nil
 
 what a copy of a scene makes anew: figures, components and the like,
-maps, and lists that are not code. The rest it shares
+maps, lists that are not code, and arrays of numbers, which a world
+changes in place. The rest it shares
 ```
 
 ### rostrum-mover

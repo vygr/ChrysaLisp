@@ -1,0 +1,309 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Physics: a film of lib/physics/world.inc, told by a world of its own. The
+; stage has a Physics, :ros_world, which goes on a step each tick, and every
+; ball is a thing of it that a figure follows, (Body). Nothing here moves a
+; ball: what drifts, bounces, sparks, orbits and falls does so by the world,
+; its handlers, its senses and its fixed things, as an app's do. The film is
+; the same each time from its seed, so it is sought as the others are.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/physics/world.inc")
+
+(defq +phys_paper 0xff101418 +phys_gold 0xffe0a040 +phys_blue 0xff40a0e0 +phys_green 0xff60c060
+	+phys_pink 0xffe06080 +phys_violet 0xffa070e0 +phys_grey 0xff59616a +phys_line 0xff3a424a
+	+phys_colours ''(0xffe0a040 0xff40a0e0 0xff60c060 0xffe06080 0xffa070e0)
+	;the world, the picture's size, wrapping across and down, and its cells,
+	;as the world has them and as the picture
+	+phys_w (n2d 640) +phys_h (n2d 480) +phys_cell (n2d 64) +phys_cell_px 64.0
+	;a thing's mass, of its size cubed, and how lively a bounce is
+	+phys_mass (n2d 0.001) +phys_bounce (n2d 0.9)
+	;the pull: how far the star's sense reaches, softened, how hard, as the
+	;world has it and as the picture, and each step's seconds
+	+phys_reach (n2d 220) +phys_reach_px 220.0 +phys_soft (n2d 400) +phys_pull (n2d 360000) +phys_pull_px 360000.0
+	+phys_dt (n2d (/ 1.0 60.0))
+	;the fall: what pulls down, how lively a fall's bounce, and how thick
+	;a wall is through the picture
+	+phys_fall (doubles +double_0 (n2d 220) +double_0) +phys_fall_bounce (n2d 0.5) +phys_deep (n2d 40))
+
+;;;;;;;;;;;;;;;;
+; things to make
+;;;;;;;;;;;;;;;;
+
+(defun phys-mover ()
+	(. (get :ros_world stage) :mover))
+
+(defun phys-ball (kind x y r colour vx vy)
+	; (phys-ball kind x y r colour vx vy) -> thing
+	;a ball of the picture's numbers, a thing of the world of a kind, its
+	;doubles, and the figure that follows it, in the group of the things
+	(defq rd (n2d r) thing (. (get :ros_world stage) :add kind (doubles (n2d x) (n2d y) +double_0) (list :sphere rd)
+			:drift (doubles (n2d vx) (n2d vy) +double_0) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce)
+		fig (Figure "ball") body (Body (get :ros_world stage) thing))
+	(. fig :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 r r (path)))))
+	(def fig :fig_fill colour :colour colour :fig_stroke 0xc0ffffff :fig_width 1.0 :fig_x x :fig_y y :body body)
+	(. fig :add body)
+	(scene-add fig (get :things stage))
+	(defq figs (get :figs stage) radii (get :radii stage))
+	(while (<= (length figs) thing) (push figs :nil) (push radii +double_0))
+	(elem-set figs thing fig)
+	(elem-set radii thing rd)
+	(push (get :alive stage) thing)
+	thing)
+
+(defun phys-clear ()
+	;every ball gone from the world, its figure fading where it stopped,
+	;no longer following its number, which the next made takes
+	(defq world (get :ros_world stage))
+	(each (lambda (thing)
+			(. world :remove thing)
+			(defq fig (elem-get (get :figs stage) thing))
+			(def (get :body fig) 'thing :nil)
+			(scene-go fig 0.4))
+		(get :alive stage))
+	(def stage :alive (list)))
+
+(defun phys-scatter (n kinds lo hi speed)
+	;so many balls at random, each of one of the kinds, (kind colour)
+	(times n
+		(bind '(kind colour) (elem-get kinds (. stage :random (length kinds))))
+		(phys-ball kind (random-fixed 0.0 640.0) (random-fixed 0.0 480.0) (random-fixed lo hi) colour
+			(random-fixed (neg speed) speed) (random-fixed (neg speed) speed))))
+
+(defun phys-box (x y hx hy colour &optional parent)
+	;a box drawn, its middle at x y, its half sizes hx hy
+	(defq fig (Figure "box"))
+	(. fig :set_outline (list (list :t (path (neg hx) (neg hy) hx (neg hy) hx hy (neg hx) hy))))
+	(def fig :fig_fill colour :fig_x x :fig_y y :fig_alpha 0.0)
+	(scene-show fig 0.5)
+	(scene-add fig parent))
+
+;;;;;;;;;;;;;;;;
+; a world of things
+;;;;;;;;;;;;;;;;
+
+(defun phys-new ()
+	;the world on the stage, gone on by each tick, and things drifting in it
+	(def stage :paper_is +phys_paper :ros_world (Physics (doubles +phys_w +phys_h +double_0) +phys_cell)
+		:figs (list) :radii (list) :alive (list) :beat :drift)
+	(def stage :things (scene-add (Figure "things")))
+	(defq title (Figure "title"))
+	(. title :set_outline (outline-centred (scene-text "Physics" 48 +font)))
+	(def title :fig_fill +phys_gold :fig_x 320.0 :fig_y 52.0 :fig_alpha 0.0)
+	(. title :add (Wave :fig_ry 0.2 8.0))
+	(scene-show title 0.8)
+	(def stage :title (scene-add title))
+	(phys-scatter 26 (list (list :ball +phys_blue) (list :ball +phys_green) (list :ball +phys_pink)
+		(list :ball +phys_violet)) 7.0 18.0 70.0)
+	(scene-say '("A world of things: each moves on by itself," "and is bounced off what it meets") 5.0 phys-layers))
+
+;;;;;;;;;;;;;;;;
+; the layers
+;;;;;;;;;;;;;;;;
+
+(defun phys-layers (f c)
+	;the things fade back, and what the world is made of comes up over them
+	(. (get :things stage) :add (Tween :fig_alpha 0.2 0.6))
+	(scene-title "Layers" +phys_gold 40)
+	(defq layers (scene-add (Figure "layers")))
+	(def stage :layers layers)
+	(scene-chip "the app: its kinds and handlers" 320.0 118.0 250 34 +phys_gold layers 13)
+	(scene-chip "Physics, world.inc" 320.0 190.0 200 34 +phys_blue layers 13)
+	(scene-chip "Mover" 200.0 262.0 150 34 +phys_blue layers 13)
+	(scene-chip "Collide" 440.0 262.0 150 34 +phys_blue layers 13)
+	(scene-chip "VP natives: step, hit, sweep" 320.0 336.0 300 34 +phys_green layers 13)
+	(each (lambda ((x y x1 y1)) (scene-arrow x y x1 y1 +phys_grey 0.6 layers))
+		'((320.0 136.0 320.0 172.0) (290.0 208.0 220.0 244.0) (350.0 208.0 420.0 244.0)
+			(200.0 280.0 280.0 318.0) (440.0 280.0 360.0 318.0)))
+	(scene-say '("The app says what its things are and what two kinds do as they meet;"
+		"the world does the rest, and what is heavy in it is VP") 7.0 phys-grid))
+
+;;;;;;;;;;;;;;;;
+; the grid
+;;;;;;;;;;;;;;;;
+
+(defun phys-cells (fig dt)
+	;the cells the gold ball's box covers lit, those that share one blue
+	;and the rest grey, as the sweep has it: a ball is met only with those
+	;in its own cells
+	(when (eql (get :beat stage) :grid)
+		(defq world (get :ros_world stage) focus (get :focus stage) figs (get :figs stage))
+		(bind '(lo hi) (. world :aabb focus))
+		(defq x0 (n2i (floor (/ (n2q (first lo)) +phys_cell_px))) y0 (n2i (floor (/ (n2q (second lo)) +phys_cell_px)))
+			x1 (n2i (floor (/ (n2q (first hi)) +phys_cell_px))) y1 (n2i (floor (/ (n2q (second hi)) +phys_cell_px)))
+			ax (* (n2q x0) +phys_cell_px) ay (* (n2q y0) +phys_cell_px)
+			bx (* (n2q (inc x1)) +phys_cell_px) by (* (n2q (inc y1)) +phys_cell_px))
+		(. fig :set_outline (list (list :t (path ax ay bx ay bx by ax by))))
+		(each (lambda (thing)
+				(unless (= thing focus)
+					(bind '(l h) (. world :aabb thing))
+					(def (elem-get figs thing) :fig_fill
+						(if (and (< (n2q (first l)) bx) (> (n2q (first h)) ax) (< (n2q (second l)) by) (> (n2q (second h)) ay))
+							+phys_blue +phys_grey))))
+			(get :alive stage))
+		:t))
+
+(defun phys-grid (f c)
+	;the grid over the world, and one ball's cells as it goes
+	(scene-go (get :layers stage) 0.5)
+	(. (get :things stage) :add (Tween :fig_alpha 1.0 0.6))
+	(scene-title "The Grid" +phys_gold 40)
+	;the biggest ball, its box over the most cells
+	(defq radii (get :radii stage))
+	(def stage :beat :grid :focus (reduce (lambda (best thing)
+			(if (> (elem-get radii thing) (elem-get radii best)) thing best))
+		(get :alive stage) (first (get :alive stage))))
+	(def (elem-get (get :figs stage) (get :focus stage)) :fig_fill +phys_gold :fig_width 2.0)
+	(defq grid (Figure "grid") lines (list))
+	(each! (lambda () (defq x (* (n2q (!)) +phys_cell_px)) (push lines (list :nil (path x 0.0 x 480.0)))) '() 1 10)
+	(each! (lambda () (defq y (* (n2q (!)) +phys_cell_px)) (push lines (list :nil (path 0.0 y 640.0 y)))) '() 1 8)
+	(. grid :set_outline lines)
+	(def grid :fig_stroke +phys_line :fig_width 1.0 :fig_alpha 0.0)
+	(scene-show grid 0.6)
+	(defq cells (Figure "cells"))
+	(def cells :fig_fill 0x40ffe8a8 :fig_stroke +phys_gold :fig_width 1.5)
+	(. cells :add (Custom (const phys-cells)))
+	(scene-add cells grid)
+	(def stage :grid (scene-add grid (get :things stage)))
+	(scene-say '("Each thing is filed in every cell its box covers, and met only"
+		"with those in its own cells: the blue, never the grey") 8.0 phys-hit))
+
+;;;;;;;;;;;;;;;;
+; a hit
+;;;;;;;;;;;;;;;;
+
+(defun phys-hit (f c)
+	;the room cleared, and two of no handler meet: bounced apart, the
+	;lighter the more
+	(def stage :beat :hit)
+	(scene-go (get :grid stage) 0.4)
+	(phys-clear)
+	(scene-title "A Hit" +phys_gold 40)
+	(defq heavy (phys-ball :heavy 150.0 240.0 46.0 +phys_gold 45.0 0.0)
+		light (phys-ball :light 520.0 258.0 16.0 +phys_blue -170.0 0.0))
+	(each (# (def (elem-get (get :figs stage) %0) :fig_trail 14)) (list heavy light))
+	(scene-say '("Two that meet with no handler are bounced apart by the world,"
+		"the lighter the more, and shoved out of each other") 6.0 phys-kinds))
+
+;;;;;;;;;;;;;;;;
+; kinds and a handler
+;;;;;;;;;;;;;;;;
+
+(defun phys-met (a b way depth stands)
+	;a red and a blue that meet: bounced by the mover's hit, and as they
+	;close, sparks where they touch and both flash
+	(defq mover (phys-mover) ra (elem-get (get :radii stage) a) rb (elem-get (get :radii stage) b))
+	(when (< (. mover :hit a b way depth ra rb) +double_0)
+		(bind '(x y &ignore) (. mover :place a))
+		(defq sx (n2q (+ x (* (first way) ra))) sy (n2q (+ y (* (second way) ra))))
+		(times 4 (spark-at sx sy 0xffffffff))
+		(each (lambda (thing)
+				(defq fig (elem-get (get :figs stage) thing))
+				(. fig :add (Cues (Tween :fig_fill 0xffffffff 0.06 (const ease-out))
+					(Tween :fig_fill (get :colour fig) 0.4 (const ease-in)))))
+			(list a b))))
+
+(defun phys-kinds (f c)
+	;reds and blues, those of a kind bounced as before, a red and a blue
+	;told to the scene's handler
+	(def stage :beat :kinds)
+	(phys-clear)
+	(scene-title "Kinds" +phys_gold 40)
+	(. (get :ros_world stage) :on :red :blue (const phys-met))
+	(phys-scatter 22 (list (list :red +phys_pink) (list :blue +phys_blue)) 9.0 15.0 110.0)
+	(scene-say '("What two kinds do as they meet is the app's own:"
+		"a handler of the two, (. world :on :red :blue fnc)") 7.0 phys-pull))
+
+;;;;;;;;;;;;;;;;
+; a sense, and its pull
+;;;;;;;;;;;;;;;;
+
+(defun phys-pulling (fig dt)
+	;the pairs the star's sense gathered this step, all pulled in one call
+	(when (eql (get :beat stage) :pull)
+		(. (phys-mover) :attract (get :pulls stage) +phys_reach +phys_soft +phys_dt)
+		:t))
+
+(defun phys-pull (f c)
+	;a star that does not move, and dust round it, each going as fast as an
+	;orbit there wants, pulled by its sense
+	(def stage :beat :pull)
+	(phys-clear)
+	(scene-title "Senses" +phys_gold 40)
+	(defq world (get :ros_world stage) mover (phys-mover)
+		star (phys-ball :star 320.0 240.0 26.0 +phys_violet 0.0 0.0))
+	(. mover :set star :kinematic :t :pull +phys_pull)
+	(. world :sense star :pull +phys_reach)
+	(def stage :pulls (. world :gather :pull :dust))
+	(. (elem-get (get :figs stage) star) :add (Custom (const phys-pulling)))
+	;how far its sense reaches, drawn round it
+	(defq ring (Figure "sense"))
+	(. ring :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 +phys_reach_px +phys_reach_px (path)))))
+	(def ring :fig_stroke 0x80a070e0 :fig_width 1.5 :fig_dash '(6.0 6.0) :fig_x 320.0 :fig_y 240.0 :fig_alpha 0.0)
+	(. ring :add (Rate :fig_dash_phase 8.0))
+	(scene-show ring 0.8)
+	(def stage :ring (scene-add ring (get :things stage)))
+	(times 34
+		(defq a (random-fixed 0.0 +fp_2pi) d (random-fixed 60.0 190.0)
+			v (sqrt (/ +phys_pull_px d)) ux (cos a) uy (sin a))
+		(phys-ball :dust (+ 320.0 (* d ux)) (+ 240.0 (* d uy)) (random-fixed 3.0 6.0)
+			(elem-get +phys_colours (. stage :random (length +phys_colours))) (* v (neg uy)) (* v ux)))
+	(scene-say '("A sense says what is in it: the star's, its pairs gathered and"
+		"all pulled in one call, (. mover :attract)") 9.0 phys-fixed))
+
+;;;;;;;;;;;;;;;;
+; a static world
+;;;;;;;;;;;;;;;;
+
+(defun phys-drop (fig)
+	;a ball dropped in from the top, falling
+	(defq thing (phys-ball :ball (random-fixed 90.0 550.0) 20.0 (random-fixed 6.0 12.0)
+		(elem-get +phys_colours (. stage :random (length +phys_colours))) (random-fixed -30.0 30.0) 0.0))
+	(. (phys-mover) :set thing :accel +phys_fall :bounce +phys_fall_bounce))
+
+(defun phys-fixed (f c)
+	;shelves and a floor that never move, of a group, balls falling on them
+	(def stage :beat :fixed)
+	(scene-go (get :ring stage) 0.4)
+	(phys-clear)
+	(scene-title "A Static World" +phys_gold 40)
+	(defq world (get :ros_world stage) walls (scene-add (Figure "walls") (get :things stage)))
+	(def stage :walls walls)
+	(each (lambda ((x y hx hy))
+			(. world :fix :walls :wall (doubles (n2d x) (n2d y) +double_0) (list :box (n2d hx) (n2d hy) +phys_deep))
+			(phys-box x y hx hy +phys_grey walls))
+		'((200.0 210.0 120.0 7.0) (440.0 300.0 120.0 7.0) (320.0 405.0 300.0 8.0)))
+	(defq spout (scene-add (Figure "spout")))
+	(. spout :add (Emit 3.0 (const phys-drop) 7.0))
+	(scene-say '("A static world is fixed things in groups, a shelf, a stone, a wall:"
+		"made as they are wanted, (. world :fix :walls ...)") 8.0 phys-unfix))
+
+(defun phys-unfix (f c)
+	;the group let go of, and what was on it falls
+	(. (get :ros_world stage) :unfix :walls)
+	(scene-go (get :walls stage) 0.3)
+	(scene-say '("and let go of together, (. world :unfix :walls)") 4.0 phys-demos))
+
+;;;;;;;;;;;;;;;;
+; the demos, and the end
+;;;;;;;;;;;;;;;;
+
+(defun phys-demos (f c)
+	;the three demos that stand on the one world
+	(def stage :beat :demos)
+	(phys-clear)
+	(scene-title "One World" +phys_gold 40)
+	(each (lambda (name colour y)
+			(defq word (scene-word name 30 320.0 y colour))
+			(scene-show word 0.5 (* 0.6 (n2q (!)))))
+		'("Flight" "Space" "Water") (list +phys_green +phys_violet +phys_blue) '(160.0 240.0 320.0))
+	(scene-say '("Flight, Space and Water each stand on one such world,"
+		"and so does this film: every move in it is the world's") 7.0 phys-end))
+
+(defun phys-end (f c)
+	;all goes, and a moment later it all begins again
+	(each (# (scene-go %0 1.0)) (. stage :find_nodes "word"))
+	(scene-go (get :title stage) 1.0)
+	(scene-go (get :caption stage) 1.0)
+	(defq clock (Figure "clock"))
+	(. clock :add (Wait 2.0 (lambda (f c) (setq restart :t))))
+	(scene-add clock))

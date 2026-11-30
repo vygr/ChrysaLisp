@@ -150,6 +150,32 @@
 		'scale (n2q (ifn scale 1.0)))
 	that)
 
+(defun body-update (figure dt)
+	;where the thing is now, its world gone on this tick, and its turn
+	;about z if it tumbles; over when the thing has gone from the world,
+	;or it is told to be, 'thing :nil
+	(defq mover (. world :mover))
+	(when (and thing (/= 0 (elem-get (get :live mover) thing)))
+		(defq at (. mover :place thing))
+		(def figure :fig_x (+ ox (* scale (n2q (first at))))
+			:fig_y (+ oy (* scale (n2q (second at)))) :fig_local :nil)
+		(if (defq spin (elem-get (get :spins mover) thing))
+			(def figure :fig_rz (n2q (* +double_2 (atan2 (elem-get spin 6) (elem-get spin 3))))))
+		:t))
+
+(defun Body (world thing &optional scale ox oy)
+	; (Body world thing [scale ox oy]) -> comp
+	;the figure is where a thing of a world is, lib/physics/world.inc: its
+	;x and y times scale, 1 if not said, plus ox and oy, and turned about z
+	;as it tumbles. The rostrum's world goes on first each tick,
+	;:ros_world, so this has where it is now. Over when the thing goes; a
+	;thing's number is used again for the next made, so one that goes as
+	;the figure stays is told, (def body 'thing :nil)
+	(def (defq that (env 1)) :update (const body-update)
+		'world world 'thing thing 'scale (n2q (ifn scale 1.0))
+		'ox (n2q (ifn ox 0.0)) 'oy (n2q (ifn oy 0.0)))
+	that)
+
 (defun cues-update (figure dt)
 	(when (< at (length cues))
 		(defq comp (elem-get cues at))
