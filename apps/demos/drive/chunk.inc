@@ -137,22 +137,25 @@
 	;where on its strip it is, -1 to 1 along and across, the shader making
 	;it round and soft at its edge, and the normal of what it lies on, so
 	;none is seen from under it; how high up a kind's crown its middle is and how
-	;wide it is, of its height; how far over the land it is laid; how many
-	;pieces along a strip is cut into at most, each about a cell long, so
-	;it lies on the slope of the land; how low the sun is that
+	;wide it is, of its height; how far over the land it is laid; how low
+	;the sun is that
 	;casts none, its height of the way to it; and how much longer its shade
 	;is at most, as the sun goes down
 	+shade_floats 9 +shade_crowns ''((0.45 0.22) (0.6 0.32) (0.62 0.16) (0.5 0.5))
-	+shade_lift (n2d 0.12) +shade_pieces 8
+	+shade_lift (n2d 0.12)
 	;how many cells past a chunk's edge its land is carved for its shade, so
 	;a strip that runs off it lies on the land as it is there; a bridge's
-	;shade, across it how far out from its middle its edge is, and the most
-	;its corners may differ in height, a piece of it that would stand on end
-	;over the foot of a bank left out
-	;of the soft edge the shader makes; a portal's, how many pieces across
-	;and how far out at its far edge, so it is darkest at the face; and how
-	;far under what casts a shade a road must be to take it
-	+shade_border 8 +shade_deck_edge (n2d 0.8) +shade_steep (n2d 1.5) +shade_face_pieces 4 +shade_face_edge (n2d 0.95) +shade_under (n2d 0.5) +shade_low (n2d 0.08) +shade_long (n2d 4)
+	;shade, across it how far out from its middle its edge is of the soft
+	;edge the shader makes, and how many pieces it is cut into across, so
+	;it follows what it falls on across as well as along; a portal's, how
+	;many pieces across and how far out at its far edge, so it is darkest at
+	;the face; how far under what casts a shade a road must be to take it;
+	;the most a triangle of a shade may be over what is under it, and how
+	;many times one hung over a hollow, its points either side of a drop,
+	;is split in four, its new points laid on what is under them, before
+	;what is still hung is left out; how many steps down a ray along the
+	;sun at most, each a cell across, and how many times the last is halved
+	+shade_border 8 +shade_deck_edge (n2d 0.8) +shade_deck_cuts 4 +shade_hung (n2d 0.5) +shade_splits 2 +shade_falls 64 +shade_halves 5 +shade_face_pieces 4 +shade_face_edge (n2d 0.95) +shade_under (n2d 0.5) +shade_low (n2d 0.08) +shade_long (n2d 4)
 	;how far along a sample's slab reaches, of its step, more by how far out
 	;it is in its bend; how far into the bend's inside, of its radius
 	+slab_spread (n2d 0.55) +bend_inside (n2d 0.9)
@@ -574,15 +577,15 @@
 	;the shade on a chunk's land and road, the sun the way sun, a unit
 	;doubles to it, none with the sun low. Each tree's from its trunk's
 	;foot away from the sun, to the far end of its crown's shadow, its
-	;middle cast down along the sun onto what it lands on, a strip as wide
-	;as its crown, longer the lower the sun, cut along into pieces a cell
-	;or so long; each piece of a bridge's deck, cast down along the sun; and
-	;a portal's face, with the sun over the hill behind it, cast forward
-	;over its cutting. Each point on what is under what casts it, a little
-	;over it, so a strip lies on its slope: the land, carved, or a road, or
-	;a bridge's deck, the road laid on the chunk's grid first, its lowest
-	;and highest over each place; and where on its strip it is, for the
-	;shader to make it round and soft
+	;middle cast down along the sun onto what it lands on, a quad as wide
+	;as its crown, longer the lower the sun; each piece of a bridge's deck,
+	;cast down along the sun, cut across; and a portal's face, with the sun
+	;over the hill behind it, cast forward over its cutting. Each point on
+	;what is under what casts it, a little over it: the land, carved, or a
+	;road, or a bridge's deck, the road laid on the chunk's grid first, its
+	;lowest and highest over each place; and where on its strip it is, for
+	;the shader to make it round and soft. A triangle hung over a drop is
+	;split till it lies on what is under it, or left out
 	(defq size (* +chunk_base (n2d (<< 1 level))) cells +chunk_cells cell (/ size (n2d cells))
 		x0 (* (n2d cx) size) z0 (* (n2d cz) size) v (+ cells 3) vv (* v v) out (doubles)
 		lo (doubles +no_hi +no_hi +no_hi) hi (doubles +no_lo +no_lo +no_lo))
@@ -624,10 +627,13 @@
 			ground (lambda (x z)
 				(defq fi (/ (- x gx) cell) fj (/ (- z gz) cell) i (n2i (floor fi)) j (n2i (floor fj)))
 				(if (and (>= i 0) (>= j 0) (< i (dec v)) (< j (dec v)))
+					;on the triangle of the cell the land draws there, its cells cut
+					;on the diagonal from a place to the next along and across
 					(progn (defq u (- fi (n2d i)) w (- fj (n2d j)) q (+ (* j v) i)
-							a (+ (elem-get hs q) (* u (- (elem-get hs (inc q)) (elem-get hs q))))
-							b (+ (elem-get hs (+ q v)) (* u (- (elem-get hs (+ q v 1)) (elem-get hs (+ q v))))))
-						(+ a (* w (- b a))))
+							h (elem-get hs q) h11 (elem-get hs (+ q v 1)))
+						(if (>= u w)
+							(+ h (* u (- (elem-get hs (inc q)) h)) (* w (- h11 (elem-get hs (inc q)))))
+							(+ h (* w (- (elem-get hs (+ q v)) h)) (* u (- h11 (elem-get hs (+ q v)))))))
 					(circuit-ground x z land)))
 			;the road of sample i at a place, its height there of its slope along
 			;and its lean across, if it is over it
@@ -661,11 +667,12 @@
 			put (lambda (x z below u w) (lay x (surface x z below) z u w))
 			;a point of a strip laid on what is there at a height, its normal
 			;up on a road, the land's slope on the land
-			lay (lambda (x y z u w)
+			lay (lambda (x y z u w) (push out (vert x y z u w)))
+			vert (lambda (x y z u w)
 				(defq p (doubles x (+ y +shade_lift) z)
 					n (if (> y (+ (ground x z) +shade_lift)) (doubles +double_0 +double_1 +double_0) (slope x z)))
 				(setq lo (nums-min lo p) hi (nums-max hi p))
-				(push out x (second p) z +double_1 u w (first n) (second n) (third n)))
+				(doubles x (second p) z +double_1 u w (first n) (second n) (third n)))
 			hl (sqrt (+ (* sx sx) (* sz sz))) ax (if (> hl +double_0) (/ (neg sx) hl) +double_0)
 			az (if (> hl +double_0) (/ (neg sz) hl) +double_0) reach (/ hl sy) stretch (min +shade_long (/ +double_1 sy))
 			;the plane of the road of sample j, its height at a place of its slope
@@ -675,17 +682,40 @@
 					grade (/ (- (elem-get rhs (% (inc j) n)) (elem-get rhs (% (+ j n -1) n))) (* +double_2 step)))
 				(+ (elem-get rhs j) (* grade (+ (* dx tx) (* dz tz)))
 					(* (elem-get banks j) (max (neg hw) (min hw (- (* dz tx) (* dx tz)))))))
+			;the plane of the road under a crossing's bridge at a place, of its
+			;sample nearest it, within +cross_span of the crossing's, j, so it
+			;follows the road round a bend under it
+			under-plane (lambda (j x z)
+				(defq best j far +no_hi)
+				(each! (lambda ()
+						(defq k (% (+ (!) n n) n) dx (- x (elem-get xs k)) dz (- z (elem-get zs k)) d (+ (* dx dx) (* dz dz)))
+						(if (< d far) (setq far d best k)))
+					'() (- j +cross_span) (+ j +cross_span 1))
+				(plane best x z))
 			;a point cast down along the sun from a height, where it lands, and
-			;how high what is there is: onto the plane of the road of sample
-			;under, if any, the road a crossing's bridge is over, out past its
-			;edges, or what is there; where it lands found twice, the second of
-			;where the first landed
+			;how high what is there is: onto the plane of the road under it, if
+			;under, the road a crossing's bridge is over, out past its edges, or
+			;what is there; where it lands found twice, the second of where the
+			;first landed
 			cast (lambda (x y z under)
 				(defq below (- y +shade_under)
-					onto (lambda (x z) (if under (max (ground x z) (plane under x z)) (surface x z below)))
-					off (* (- y (onto x z)) reach) qx (+ x (* ax off)) qz (+ z (* az off))
-					off (* (- y (onto qx qz)) reach) qx (+ x (* ax off)) qz (+ z (* az off)))
+					onto (lambda (x z) (if under (max (ground x z) (under-plane under x z)) (surface x z below))))
+				(bind '(qx qz) (fall x y z onto))
 				(list qx qz below (onto qx qz)))
+			;where a ray down along the sun from a place meets what is there, of
+			;onto, its height at a place: stepped down it a cell across at a
+			;time till under it, then the last step halved, so it is found on
+			;any slope
+			fall (lambda (x y z onto)
+				(defq dh (/ cell (max reach +double_1/10)) h +double_0 far (* dh (n2d +shade_falls))
+					under? (lambda (h) (<= (- y h) (onto (+ x (* ax h reach)) (+ z (* az h reach))))))
+				(until (or (under? h) (>= h far)) (setq h (+ h dh)))
+				(when (> h +double_0)
+					(defq lo (max +double_0 (- h dh)))
+					(times +shade_halves
+						(defq m (* +double_1/2 (+ lo h)))
+						(if (under? m) (setq h m) (setq lo m))))
+				(list (+ x (* ax h reach)) (+ z (* az h reach))))
 			;the road under each piece of a crossing's bridge, its sample, by
 			;the bridge's sample
 			unders (Fmap 11))
@@ -698,22 +728,18 @@
 				(defq k 0 up (n2d up) wide (n2d wide))
 				(while (< k (length trees))
 					;from its trunk's foot to the far end of its crown's shadow, as
-					;wide as its crown, cut along into pieces: its crown's middle cast
+					;wide as its crown, a quad: its crown's middle cast
 					;down along the sun onto what is where it lands, so a tree up a
 					;bank throws its shade down onto the road below
 					(defq tx (n2d (elem-get trees k)) tz (n2d (elem-get trees (+ k 2))) high (* +double_2 (n2d (elem-get trees (+ k 3))))
 						foot (n2d (elem-get trees (+ k 1))) top (+ foot high) mid (+ foot (* up high))
-						drop (* (- mid (surface tx tz top)) reach)
-						drop (* (- mid (surface (+ tx (* ax drop)) (+ tz (* az drop)) top)) reach)
+						drop (bind '(qx qz) (fall tx mid tz (lambda (x z) (surface x z top))))
+						drop (+ (* (- qx tx) ax) (* (- qz tz) az))
 						r (* wide high) far (+ (max +double_0 drop) (* r stretch)) half (* +double_1/2 far)
 						cx (+ tx (* ax half)) cz (+ tz (* az half)) rl (max r half)
-						pieces (max 1 (min +shade_pieces (n2i (ceil (/ (* +double_2 rl) cell)))))
 						at (lambda (u w) (put (+ cx (* ax u rl) (neg (* az w r))) (+ cz (* az u rl) (* ax w r)) top u w)))
-					(times pieces
-						(defq u0 (- (/ (* +double_2 (n2d (!))) (n2d pieces)) +double_1)
-							u1 (- (/ (* +double_2 (n2d (inc (!)))) (n2d pieces)) +double_1))
-						(at u0 +double_-1) (at u1 +double_-1) (at u1 +double_1)
-						(at u0 +double_-1) (at u1 +double_1) (at u0 +double_1))
+					(at +double_-1 +double_-1) (at +double_1 +double_-1) (at +double_1 +double_1)
+					(at +double_-1 +double_-1) (at +double_1 +double_1) (at +double_-1 +double_1)
 					(setq k (+ k 8))
 					(if (= (logand k 255) 0) (task-slice))))
 			places +shade_crowns)
@@ -726,15 +752,16 @@
 					(list (- (elem-get xs k) (* (elem-get tzs k) d))
 						(+ (elem-get rhs k) (* (elem-get banks k) (max (neg hw) (min hw d))))
 						(+ (elem-get zs k) (* (elem-get txs k) d)))))
-				(defq under (. unders :find i)
-					a0 (apply cast (push (edge i (neg wo)) under)) b0 (apply cast (push (edge i wo) under))
-					a1 (apply cast (push (edge i1 (neg wo)) under)) b1 (apply cast (push (edge i1 wo) under))
-					ys (map (const last) (list a0 b0 a1 b1)))
-				;none of a piece whose shade would stand on end
-				(when (<= (- (reduce (const max) ys) (reduce (const min) ys)) +shade_steep)
-					(defq at (lambda ((x z below y) w) (lay x y z +double_0 w)))
-					(at a0 (neg +shade_deck_edge)) (at a1 (neg +shade_deck_edge)) (at b1 +shade_deck_edge)
-					(at a0 (neg +shade_deck_edge)) (at b1 +shade_deck_edge) (at b0 +shade_deck_edge))))
+				;its two ends cast across in pieces, and where across each is
+				(defq under (. unders :find i) across (list)
+					at (lambda ((x z below y) w) (lay x y z +double_0 w)))
+				(times (inc +shade_deck_cuts) (push across (- (* +double_2 (/ (n2d (!)) (n2d +shade_deck_cuts))) +double_1)))
+				(defq row0 (map (lambda (f) (apply cast (push (edge i (* f wo)) under))) across)
+					row1 (map (lambda (f) (apply cast (push (edge i1 (* f wo)) under))) across))
+				(times +shade_deck_cuts
+					(defq c (!) a0 (elem-get row0 c) b0 (elem-get row0 (inc c)) a1 (elem-get row1 c) b1 (elem-get row1 (inc c))
+						wa (* (elem-get across c) +shade_deck_edge) wb (* (elem-get across (inc c)) +shade_deck_edge))
+					(at a0 wa) (at a1 wa) (at b1 wb) (at a0 wa) (at b1 wb) (at b0 wb))))
 		;the portals', a face in the chunk with the sun over the hill behind
 		;it cast forward, darkest at its face
 		(each (lambda ((p way))
@@ -745,8 +772,7 @@
 					(defq foot (lambda (d) (list (- px (* tz d)) (+ pz (* tx d))))
 						rim (lambda (d)
 							(bind '(x z) (foot d))
-							(defq off (* (- (+ ph face) (surface x z (+ ph face))) reach))
-							(list (+ x (* ax off)) (+ z (* az off)))))
+							(fall x (+ ph face) z (lambda (x z) (surface x z (+ ph face))))))
 					(times +shade_face_pieces
 						(defq d0 (- (* (/ (n2d (!)) (n2d +shade_face_pieces)) +double_2 +portal_wide) +portal_wide)
 							d1 (- (* (/ (n2d (inc (!))) (n2d +shade_face_pieces)) +double_2 +portal_wide) +portal_wide)
@@ -757,7 +783,34 @@
 						(put rx1 rz1 below +double_0 +shade_face_edge)
 						(put fx0 fz0 below +double_0 +double_0) (put rx1 rz1 below +double_0 +shade_face_edge)
 						(put rx0 rz0 below +double_0 +shade_face_edge))))
-			(second (chunk-tunnels c))))
+			(second (chunk-tunnels c)))
+		;none of a triangle hung over a hollow, its points either side of a
+		;drop, the foot of a bank, a cutting's edge, a deck's end: its middle
+		;and its sides' middles each no more than +shade_hung over what is
+		;under it, or it split in four, the middles of its sides laid on what
+		;is under them, each tried again; and one sunk under a crease of the
+		;land split too, to follow it, kept as it is at the last
+		(defq kept (list)
+			over (lambda ((x y z &ignore)) (- y (surface x z (+ y +shade_hung))))
+			low (lambda (p) (<= (over p) (+ +shade_lift +shade_hung)))
+			on (lambda (p) (<= +double_0 (over p) (+ +shade_lift +shade_hung)))
+			half (lambda (a b) (nums-scale (nums-add a b) +double_1/2))
+			mid (lambda (a b)
+				(bind '(x y z & u w &ignore) (half a b))
+				(vert x (surface x z (+ (- y +shade_lift) +shade_hung)) z u w))
+			try (lambda (a b c splits)
+				(defq ps (list (nums-scale (nums-add (half a b) c) +double_1/2) (half a b) (half b c) (half c a)))
+				(cond
+					((every on ps) (push kept a b c))
+					((> splits 0)
+						(defq ab (mid a b) bc (mid b c) ca (mid c a) splits (dec splits))
+						(try a ab ca splits) (try ab b bc splits) (try ca bc c splits) (try ab bc ca splits))
+					((every low ps) (push kept a b c)))))
+		(times (/ (length out) +shade_floats 3)
+			(defq at (* (!) +shade_floats 3))
+			(try (slice out at (+ at +shade_floats)) (slice out (+ at +shade_floats) (+ at +shade_floats +shade_floats))
+				(slice out (+ at +shade_floats +shade_floats) (+ at +shade_floats +shade_floats +shade_floats)) +shade_splits))
+		(setq out (if (empty? kept) (doubles) (apply (const cat) kept))))
 	(if (empty? out) (setq lo (doubles x0 +double_0 z0) hi (doubles (+ x0 size) +double_0 (+ z0 size))))
 	(list (cat lo hi) out))
 
