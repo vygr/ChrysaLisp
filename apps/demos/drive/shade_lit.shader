@@ -3,8 +3,8 @@
 ; shade_vertex.shader.
 ;
 ; A dark film over what is drawn under it, drawn after it and blended:
-; round in its strip, as dark as the sun is strong in its middle, fading
-; to none at its edge, none past it, gone further off, and none seen from
+; round in its strip, as dark as the sun is strong in its middle,
+; feathering out to none at its edge, none past it, gone further off, and none seen from
 ; under what it lies on.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -16,4 +16,6 @@
 (defvarying seen :float)
 
 (defun main :vec4 ((frag :vec2))
-	(vec4 0.0 0.0 0.0 (* strength (max 0.0 (- 1.0 (dot on on))) (- 1.0 fade) seen)))
+	;how much of the way to its edge it is in, squared, so it feathers out
+	(defq r (max 0.0 (- 1.0 (dot on on))))
+	(vec4 0.0 0.0 0.0 (* strength r r (- 1.0 fade) seen)))

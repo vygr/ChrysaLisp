@@ -66,7 +66,7 @@
 	;to the level up, and is all of it, of how near that one is split: so
 	;its four are its own shape by when they are let go of for it
 	+root_level (dec +chunk_levels) +roots ''((-1 -1) (0 -1) (-1 0) (0 0)) +quads ''((0 0) (1 0) (0 1) (1 1))
-	+split (n2d 1.3) +cover_level 1 +morph_from (n2d 0.6) +morph_to (n2d 0.95) +morph_never (n2d 1000000000)
+	+split (n2d 1.7) +cover_level 1 +morph_from (n2d 0.6) +morph_to (n2d 0.95) +morph_never (n2d 1000000000)
 	;how far a job behind the eye counts, past any ahead; and how many
 	;bytes of meshes are kept at most, the furthest not drawn let go of
 	+behind (n2d 100000) +cache_most 160000000
@@ -1027,7 +1027,7 @@
 			(bind '(& mid & level & & box & has) (. chunks :find key))
 			(when (view-box? sides eye (slice box 0 3) (slice box 3 6))
 				(push draws (list mid (elem-get land_vals level) lit))
-				(if has (push trees (list (inc mid) vvals lit '() tree_files)))))
+				(if has (push trees (list (inc mid) (elem-get land_vals level) lit '() tree_files)))))
 		drawn)
 	;the trees after the land, so the land hides those behind it first
 	(setq draws (cat draws trees))

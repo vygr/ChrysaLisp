@@ -30,8 +30,9 @@ and an autopilot that takes the bends come next.
   it and the hill whole over it, a red and white band round the arch, a
   walkway each side, lit warm by lamps along the roof.
 * The land: rolling hills cut and banked to the road, ridges in the hilly
-  ones, hills rising far off to the horizon, grass with a grain near the
-  eye.
+  ones, hills rising far off to the horizon, the grass wandering from a
+  dark green to a meadow's and dappled near the eye, rock where it is
+  steep.
 * The tarmac: a grain of stones near the eye, gone as a pixel grows as
   wide as a stone, of how far off and how slant it is seen, so none
   shimmers, and a sheen towards the sun.
@@ -39,12 +40,16 @@ and an autopilot that takes the bends come next.
   woods are and few in the open, kept off the road. Past the nearer woods
   the land is the colour of the woods where they are thick.
 * Shade from the sun: each near tree's cast from its trunk's foot away
-  from the sun, longer as the sun goes down, down a bank onto the road; a
-  bridge's deck's onto what is under it; a tunnel portal's face's forward
-  over its cutting with the sun over the hill behind. Each a few soft
-  strips, laid on the land, the road or a deck, drawn over them darkening
-  what is there, remade by the farm as the sun moves on and at once as
-  the time of day is moved; gone a little way off.
+  from the sun, longer as the sun goes down, down a bank onto the road;
+  a bridge's deck's onto the road under it, held to that road; a tunnel
+  portal's face's along the road before it, with the sun over the hill
+  behind, the width of the road and on it. Each a soft quad, or a few,
+  drawn over what it lies on, darkening it; a tree's that would not lie
+  whole on the land, over a drop or over a tunnel, not drawn. Remade by the farm as the sun moves
+  on and at once as the time of day is moved; gone a little way off.
+* The trees morph between their three levels of detail, as the land
+  does, each crown brought to the coarser one's shape before they change
+  places, out to some 1.7 km.
 * The car's line: the one the road holds that bends the most evenly, as
   K1999 finds it, out wide into a bend, in at its tightest and out wide
   again, a hairpin as wide as the road goes, the middle where nothing
