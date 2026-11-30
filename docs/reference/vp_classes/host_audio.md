@@ -8,7 +8,7 @@ docs/reference/vp_classes/host_audio.cwb
 
 ### (audio-add path)
 
-### (audio-change handle state)
+### (audio-change voice state pan volume)
 
 ### (audio-deinit)
 

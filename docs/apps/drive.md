@@ -44,8 +44,11 @@ and an autopilot that takes the bends come next.
   a bridge's deck's onto the road under it, held to that road; a tunnel
   portal's face's along the road before it, with the sun over the hill
   behind, the width of the road and on it. Each a soft quad, or a few,
-  drawn over what it lies on, darkening it; a tree's that would not lie
-  whole on the land, over a drop or over a tunnel, not drawn. Remade by the farm as the sun moves
+  drawn over what it lies on, darkening it, all of them one shade where
+  they overlap, as dark as the darkest, (defblend :shade); drawn pulled
+  towards the eye by depth alone, so land that rises under a quad does
+  not cut it. A tree's that would not lie whole on the land, over a drop
+  or over a tunnel, not drawn. Remade by the farm as the sun moves
   on and at once as the time of day is moved; gone a little way off.
 * The trees morph between their three levels of detail, as the land
   does, each crown brought to the coarser one's shape before they change

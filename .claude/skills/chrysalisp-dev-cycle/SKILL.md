@@ -487,6 +487,17 @@ is done:
 ./rack.sh run 'rack -g -v -u Test -l arm64/Darwin,x86_64/Darwin "launch desktop/calculator ; widgets -w 10 -t Calculator -d 3 -k text"'
 ```
 
+*	**A hidden desktop of a clone.** `./rack.sh run` always runs the
+	member's tree, the live one, whatever tree it is called from, so its
+	desktop has the live host and libraries. For a clone's own, with a host
+	or library change not yet in the live tree, a session of the clone calls
+	`(rack-fresh (list (list cmd ...)) "Test" :t)`, `lib/rack/rack.inc`, from
+	a file, `echo "lisp tests/scratch/run.lisp" | ./run_tui.sh -n 1 -u Test
+	-a -f`: it spawns the clone's host, hidden, runs the command lines and
+	gives back what they said, `grab` writing into the clone. An app's own
+	`print` does not reach that; it can `save` a line to a file of
+	`tests/scratch` for a moment. Nothing is synced to other machines.
+
 *	**The slow machine test.** `rack -e -n 4 -g ...` is the same hidden
 	desktop run by the emulator, on the VP64 boot image, with 4 nodes: a
 	fast machine about as slow as a Raspberry Pi 4, a plain loop some 19

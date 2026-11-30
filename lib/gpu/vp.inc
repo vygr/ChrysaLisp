@@ -1214,7 +1214,8 @@
 	(E 'vp-blt-dd :d3 :d1 (Q 'sr_next))
 	(E 'vp-blt-dd :d3 :d2 (Q 'sr_next))
 	;its depth, -1 to 1 is in view, as a number of 32 bits. It is drawn
-	;if that is less than what the depth buffer has
+	;if that is less than what the depth buffer has, but by a :darken pixel
+	;shader, (defblend), which is drawn whatever is there
 	(L f_z0 :d4) (E 'vp-mul-dd :d0 :d4)
 	(L f_z1 :d5) (E 'vp-mul-dd :d1 :d5) (E 'vp-add-dd :d5 :d4)
 	(L f_z2 :d5) (E 'vp-mul-dd :d2 :d5) (E 'vp-add-dd :d5 :d4)
@@ -1227,7 +1228,7 @@
 	(E 'vp-mul-rr :r6 :r5) (E 'vp-add-rr :r2 :r5) (E 'vp-shl-cr 2 :r5)
 	(LI s_depth :r6) (E 'vp-add-rr :r6 :r5)
 	(E 'vp-load-rcr-ui :r5 0 :r6)
-	(E 'vp-bge-rr :r6 :r4 (Q 'sr_next))
+	(unless (eql (shader-blend program) :darken) (E 'vp-bge-rr :r6 :r4 (Q 'sr_next)))
 	(SI :r4 s_zi) (SI :r5 s_dptr)
 	;the shares, each over the w of its vertex, and made to add up to 1
 	;again, are how much of each vertex a varying has here, with the
@@ -1269,6 +1270,27 @@
 	(LI s_y :r5) (LI s_pstride :r6) (E 'vp-mul-rr :r6 :r5)
 	(LI s_x :r2) (E 'vp-cpy-rr :r2 :r6) (E 'vp-shl-cr 2 :r6) (E 'vp-add-rr :r6 :r5)
 	(LI s_pix :r6) (E 'vp-add-rr :r6 :r5)
+	(case (shader-blend program)
+		(:shade
+			;a shade: into the alpha there alone, the least of it and 255
+			;less how dark this is, so where shades overlap the darkest is
+			;kept, and the depth buffer left alone
+			(E 'vp-load-rcr-ui :r5 0 :r6) (E 'vp-cpy-rr :r6 :r7) (E 'vp-shr-cr 24 :r7)
+			(E 'vp-cpy-cr 255 :r8) (E 'vp-sub-rr :r4 :r8)
+			(E 'vp-bge-rr :r7 :r8 (Q 'sr_next))
+			(E 'vp-cpy-cr 0xffffff :r9) (E 'vp-and-rr :r9 :r6)
+			(E 'vp-shl-cr 24 :r8) (E 'vp-add-rr :r8 :r6)
+			(E 'vp-store-rrc-i :r6 :r5 0)
+			(E 'vp-jmp (Q 'sr_next)))
+		(:darken
+			;the colour there times the alpha there, the shade all the shades
+			;made, and the alpha made whole; the depth buffer left alone
+			(E 'vp-load-rcr-ui :r5 0 :r1)
+			(E 'call :pixmap :to_premul (Q '(:r1)) (Q '(:r1)))
+			(E 'vp-cpy-cr 0xffffff :r9) (E 'vp-and-rr :r9 :r1)
+			(E 'vp-cpy-cr 0xff000000 :r9) (E 'vp-add-rr :r9 :r1)
+			(E 'vp-store-rrc-i :r1 :r5 0)
+			(E 'vp-jmp (Q 'sr_next))))
 	;full on is the other quick way, it is just written
 	(E 'vp-beq-cr 255 :r4 (Q 'sr_solid))
 	;see through. It goes over what is there as a pixel a canvas plots

@@ -334,7 +334,11 @@ docs/diagrams/host_layers.cwb
           pixel shader reads. Built on a thread, as a kernel is. With 4
           added to the cull the pair is flat: no depth buffer, a sample a
           pixel, and what it draws is put where it goes, not over what is
-          there. A frame that is all a pixel shader is drawn with one.
+          there. A frame that is all a pixel shader is drawn with one. With
+          8 added it is a shade: its alpha alone written, the least of it
+          and what is there, tested by depth but not written to it; with 16
+          a darken: the colour there times the alpha there, the alpha made
+          whole, depth not looked at, see the shader language's Shades.
 
         * `host_gpu_mesh_create`, `host_gpu_mesh_destroy`: the vertices of a
           mesh, kept on the GPU as floats, given as doubles.

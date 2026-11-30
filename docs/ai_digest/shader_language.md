@@ -120,6 +120,9 @@ Each begins with `def`, as `defun` and `defq` do in ChrysaLisp.
   of the pixel shader that goes with it, see Vertex Shaders below.
 * `(deftexture name)`. A picture a pixel shader reads from, see Textures
   below. A vertex shader has none.
+* `(defblend :shade)` or `(defblend :darken)`. How a pixel shader's pixels
+  go into the target, a pixel shader's alone, see Shades below. With none a
+  pixel goes over what is there, its alpha multiplied in.
 
 All of them share one set of names, the shader's and its imports': a
 function can not be called what an input, a constant or a varying is, nor
@@ -505,8 +508,9 @@ be a level out.
 The host has the calls for it in its GPU table,
 [`docs/ai_digest/host_interface.md`](host_interface.md). A pair is made from the code of the two
 stages and a layout, a byte for how many attrs a vertex has, a byte for the
-cull, a byte for the floats of each attr, and a byte for how many pictures
-the pixel shader reads, and the driver makes a pipeline with a depth test. A
+cull, and the pixel shader's blend, a byte for the floats of each attr, and a
+byte for how many pictures the pixel shader reads, and the driver makes a
+pipeline with a depth test, see Shades for the blends. A
 frame is given to it as the one block, a count, then for each thing drawn
 its pair, its mesh, the lengths of the two blocks, the blocks, and its
 pictures. `src/host/gpu_sdl3.cpp`.
@@ -603,6 +607,41 @@ frame has a handle for each, 8 bytes, after the two blocks of a draw. A pair
 can have 8.
 
 `tests/gpu/test_texture.lisp` holds the back ends to each other.
+
+## Shades
+
+Shades, shadows laid as soft see through shapes over what is drawn, are
+drawn after it. Drawn as anything else is, over what is there, two that
+overlap darken it twice, and the edges of each show through the other: a
+patchwork, not one shade. A pixel shader of `(defblend :shade)` is drawn
+another way. Its alpha is how dark a shade it is, and it goes into the
+target's alpha alone, the least of 1 less it and what is there, so where
+shades overlap the darkest of them is kept. It is tested by the depth there,
+so a shade behind a hill is not drawn, and does not write to it, so one
+shade never hides another. Everything else drawn writes an alpha of 1, no
+shade. After the shades, and after anything at the far end of the depth, a
+sky, one draw over all of the frame, `lib/gpu/shaders/darken.shader` with
+`lib/gpu/shaders/frame_vertex.shader`, is of `(defblend :darken)`: the colour
+there times the alpha there, and the alpha made whole again. So the shades
+of a frame are one shade, as dark as the darkest over each pixel.
+
+```vdu
+(defblend :shade)
+(definput dark :float 0.5)
+(defun main :vec4 ((frag :vec2))
+	(vec4 0.0 0.0 0.0 dark))
+```
+
+The GPU does it with its blends: a shade writes the alpha alone with a
+blend of the least, a darken multiplies by the alpha there. The CPU does the
+same in the native code that fills the triangles. MSL and SPIR-V hand on 1
+less a shade's alpha, so the shader is written as its darkness.
+`tests/gpu/test_shade_blend.lisp` holds the CPU and the GPU to it, with two
+shades that overlap, one in front of the other: drawn over what is there
+the middle is darker than either, and at one depth the one in front would
+hide the other there.
+
+Drive's shades of trees and bridges are drawn so, `apps/demos/drive/`.
 
 ### The moon of the Flight demo
 

@@ -503,6 +503,19 @@ Key points:
 		CPU drew the chequer; the same vec3 written in place drew it,
 		cause not found (2026-11-30). See it on the hidden desktop, its
 		`grab`; to hold a moving app still for one, a temporary change.
+	*	Shades, see through shapes laid over what is drawn, are drawn of
+		a pixel shader of `(defblend :shade)` and then
+		`lib/gpu/shaders/darken.shader` over the frame, so those that
+		overlap are one shade, not a patchwork; see the shader language's
+		Shades. Drawn as anything else is they double up where they
+		overlap and cut each other by depth on hard lines.
+	*	A flat quad laid by its corners on land sinks under the land
+		where it rises between them, and is hidden there: its vertex
+		shader pulls each vertex towards the eye, along the way it is
+		seen, which moves it by depth alone, not on the screen, Drive's
+		`shade_vertex.shader`. A lift of a few cm over the land is not
+		enough, and the shades were all but hidden for a day before it
+		was seen (2026-11-30).
 
 *	**Overloading.** Import another app's `ui.inc` and `redefun` the
 	actions you need to change (see `apps/desktop/docs/ui.inc`).

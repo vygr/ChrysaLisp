@@ -350,7 +350,9 @@
 				rx (+ (* (abs nx) reach) step) rz (+ (* (abs nz) reach) step)
 				i0 (max 0 (n2i (floor (/ (- x rx x0) cell)))) i1 (min last (n2i (ceil (/ (+ (- x x0) rx) cell))))
 				j0 (max 0 (n2i (floor (/ (- z rz z0) cell)))) j1 (min last (n2i (ceil (/ (+ (- z z0) rz) cell)))))
-			(each! (lambda ()
+			;none if its slab is all off the grid, (each!) would go back from
+			;past its edge
+			(and (<= i0 i1) (<= j0 j1) (each! (lambda ()
 					(defq j (!) dz (- (+ z0 (* (n2d j) cell)) z))
 					(each! (lambda ()
 							(defq dx (- (+ x0 (* (n2d (!)) cell)) x)
@@ -393,7 +395,7 @@
 										(elem-set his q (min (elem-get his q) (+ to (* off +cut_slope))))
 										(unless bridge (elem-set los q (max (elem-get los q) (- to (* off +fill_slope)))))))))
 						'() i0 (inc i1)))
-				'() j0 (inc j1))))
+				'() j0 (inc j1)))))
 	;the mouth of each portal, the places of the grid near it across the
 	;tube and a cell more, marked 1 in front of the portal and 2 behind it:
 	;a cell with both, that slopes across the mouth from the cutting up to

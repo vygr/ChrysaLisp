@@ -194,7 +194,11 @@
 	;[[buffer(0)]], and the size of the target at [[buffer(1)]], from
 	;which, and where the pixel is, comes the frag coord, y up. A pixel
 	;whose alpha is under 1 in 255 is not drawn. The color leaves with its
-	;alpha multiplied in, for a target that is blended that way.
+	;alpha multiplied in, for a target that is blended that way. Of a
+	;:shade pixel shader, (defblend), its alpha is how dark a shade it
+	;is, and leaves as 1 less it, for the target's alpha to keep the least
+	;of; of a :darken one, it leaves black and whole, its blend doing the
+	;rest.
 	(shader-pair vertex pixel)
 	(defq lines (cat *msl_pair_head*) varyings (shader-varyings vertex))
 	(msl-inputs vertex lines)
@@ -238,8 +242,12 @@
 			(push lines (cat "\ts." (msl-name name) " = in." (msl-name name) ";"))) (shader-varyings pixel))
 	(push lines "\ts.shader_init();"
 		"\tfloat4 c = clamp(s.shader_main(float2(in.position.x, float2(target.size).y - in.position.y)), 0.0, 1.0);")
-	(unless flat (push lines "\tif (c.w < 0.003921568627) discard_fragment();"))
-	(push lines "\treturn float4(c.xyz * c.w, c.w);" "}" "")
+	(case (shader-blend pixel)
+		(:shade (push lines "\tif (c.w < 0.003921568627) discard_fragment();" "\treturn float4(0.0, 0.0, 0.0, 1.0 - c.w);"))
+		(:darken (push lines "\treturn float4(0.0, 0.0, 0.0, 1.0);"))
+		(:t (unless flat (push lines "\tif (c.w < 0.003921568627) discard_fragment();"))
+			(push lines "\treturn float4(c.xyz * c.w, c.w);")))
+	(push lines "}" "")
 	(list vertex_text (join lines "\n")))
 
 (defun shader-msl-vertex ()

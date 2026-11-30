@@ -49,9 +49,11 @@
 	tree_files (list (cat *app_root* "tree_vertex.shader") (cat *app_root* "tree_lit.shader"))
 	shade_files (list (cat *app_root* "shade_vertex.shader") (cat *app_root* "shade_lit.shader"))
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
+	darken_files (list "lib/gpu/shaders/frame_vertex.shader" "lib/gpu/shaders/darken.shader")
 	moon_files (list "lib/gpu/shaders/moon_vertex.shader" "lib/gpu/shaders/moon_lit.shader")
-	;the sky's mesh, the moon's, and the chunks' from the next on
-	+mesh_sky 1 +mesh_moon 2 +mesh_chunks 100 mesh_next +mesh_chunks
+	;the sky's mesh, the moon's, the frame's the shades are laid on it by,
+	;and the chunks' from the next on
+	+mesh_sky 1 +mesh_moon 2 +mesh_darken 3 +mesh_chunks 100 mesh_next +mesh_chunks
 	;the moon, opposite the sun, lib/gpu/day.inc: how far, in front of the
 	;sky, whose depth is a step short of the far plane's, which a moon much
 	;further than this is behind, and behind the land near by, how big,
@@ -1034,7 +1036,8 @@
 	(. chunks :each (lambda (key (state mid kind & & & box &ignore))
 		(and (eql state :mesh) (= kind +chunk_road) (view-box? sides eye (slice box 0 3) (slice box 3 6))
 			(push draws (list mid vvals road_p '() road_files)))))
-	;the trees' shade last, over what is drawn under it, blended
+	;the shades last, into the frame's alpha, the darkest over a pixel kept,
+	;and laid on the frame after the sky, so those that overlap are one
 	(defq strength (list (list 'strength (* +shade_dark (min +double_1 (max +double_0
 		(* (- (second sun_at) +shade_low_sun) +shade_dusk)))))))
 	(each (# (push draws (list %0 vvals strength '() shade_files))) shades)
@@ -1056,7 +1059,8 @@
 			(list (list 'forward forward) (list 'right right) (list 'up up)
 				(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_at) (list 'haze haze) (list 'above above)
 				(list 'moon moon_way) (list 'night night) (list 'time seconds) (list 'starry +double_1))
-			'() sky_files))))
+			'() sky_files))
+		(if (nempty? shades) (list (list +mesh_darken '() '() '() darken_files)) '())))
 	(++ frames))
 
 ;;;;;;;;;;;;;;;;
@@ -1154,6 +1158,7 @@
 		render (Render-tris *canvas* (first land_files) (second land_files)))
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
 	(. render :mesh +mesh_moon (globe-verts 48 24) (first moon_files))
+	(. render :mesh +mesh_darken (sky-verts) (first darken_files))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" +load_flag_noswap)) :swap +swap_write))

@@ -40,10 +40,13 @@
 	;that faces away is left out, :front those that face us. A flat pair
 	;has no depth buffer and puts what it draws where it goes, not over
 	;what is there: for a frame that is all a pixel shader, which can then
-	;be drawn some rows at a time. The host builds it on a thread of its
-	;own. It is let go of with (gpu-pair-free)
+	;be drawn some rows at a time. The pixel shader's blend, (defblend),
+	;says how its pixels go into the target, 8 for :shade, 16 for :darken,
+	;in the byte with the cull. The host builds it on a thread of its own.
+	;It is let go of with (gpu-pair-free)
 	(defq layout (cat (char (length (shader-attrs vertex)) 1)
-			(char (+ (cond ((not cull) 0) ((eql cull :front) 2) (1)) (if flat 4 0)) 1)
+			(char (+ (cond ((not cull) 0) ((eql cull :front) 2) (1)) (if flat 4 0)
+				(case (shader-blend pixel) (:shade 8) (:darken 16) (:t 0))) 1)
 			(apply (const cat) (map (# (char (shader-size (second %0)) 1)) (shader-attrs vertex)))
 			(char (length (shader-textures pixel)) 1)))
 	(case (gpu-format)
