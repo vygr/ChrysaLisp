@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 202.79932 0 A 8 8 0 0 1 210.79932 8 L 210.79932 293 A 8 8 0 0 1 202.79932 301 L 8 301 A 8 8 0 0 1 0 293 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 202.79932 0 A 8 8 0 0 1 210.79932 8 L 210.79932 293 A 8 8 0 0 1 202.79932 301 L 8 301 A 8 8 0 0 1 0 293 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 202.79932 0 Q 210.79932 0 210.79932 8 L 210.79932 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 202.79932 0 Q 210.79932 0 210.79932 8 L 210.79932 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -57,9 +57,9 @@
 							:stroke
 							0
 							:text
-							"[:host_gpu]"
+							":host_gpu"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[sys/gpu/class.inc]"
+							"sys/gpu/class.inc"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 210.79932 50]"
+							"M 0 50 L 210.79932 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[virtual methods]"
+							"virtual methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:buffer_create]"
+							":buffer_create"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:buffer_destroy]"
+							":buffer_destroy"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:buffer_read]"
+							":buffer_read"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:buffer_write]"
+							":buffer_write"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:dispatch]"
+							":dispatch"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:done]"
+							":done"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:draw]"
+							":draw"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							"[:format]"
+							":format"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							"[:kernel_create]"
+							":kernel_create"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							"[:kernel_destroy]"
+							":kernel_destroy"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							"[:mesh_create]"
+							":mesh_create"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							"[:mesh_destroy]"
+							":mesh_destroy"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							"[:pair_create]"
+							":pair_create"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							"[:pair_destroy]"
+							":pair_destroy"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							"[:picture_create]"
+							":picture_create"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							"[:picture_destroy]"
+							":picture_destroy"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							"[:take]"
+							":take"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							"[:target_create]"
+							":target_create"
 							:font_size
 							12
 							:pos
@@ -496,7 +496,7 @@
 							:stroke
 							0
 							:text
-							"[:target_destroy]"
+							":target_destroy"
 							:font_size
 							12
 							:pos
@@ -510,7 +510,7 @@
 							:id
 							28
 							:d
-							"[M 0 252 L 210.79932 252]"
+							"M 0 252 L 210.79932 252"
 							:stroke
 							4282140240
 							:width
@@ -531,9 +531,9 @@
 							:stroke
 							0
 							:text
-							"[Lisp bindings]"
+							"Lisp bindings"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -553,7 +553,7 @@
 							:stroke
 							0
 							:text
-							"[gpu-call]"
+							"gpu-call"
 							:font_size
 							12
 							:pos

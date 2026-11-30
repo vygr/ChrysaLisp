@@ -31,7 +31,7 @@
 									:id
 									17
 									:d
-									"[M 6 0 L 634 0 A 6 6 0 0 1 640 6 L 640 38 A 6 6 0 0 1 634 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 634 0 A 6 6 0 0 1 640 6 L 640 38 A 6 6 0 0 1 634 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -50,9 +50,9 @@
 									:stroke
 									0
 									:text
-									"[ChrysaLisp]"
+									"ChrysaLisp"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -72,7 +72,7 @@
 									:stroke
 									0
 									:text
-									"[tasks, the kernel, Lisp, the GUI: all in the boot_image, the same on every host]"
+									"tasks, the kernel, Lisp, the GUI: all in the boot_image, the same on every host"
 									:font_size
 									11
 									:pos
@@ -102,7 +102,7 @@
 									:id
 									20
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -121,9 +121,9 @@
 									:stroke
 									0
 									:text
-									"[:host_os]"
+									":host_os"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -143,7 +143,7 @@
 									:stroke
 									0
 									:text
-									"[files, memory, time]"
+									"files, memory, time"
 									:font_size
 									11
 									:pos
@@ -178,7 +178,7 @@
 									:id
 									23
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -197,9 +197,9 @@
 									:stroke
 									0
 									:text
-									"[:host_gui]"
+									":host_gui"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -219,7 +219,7 @@
 									:stroke
 									0
 									:text
-									"[a window, events, textures]"
+									"a window, events, textures"
 									:font_size
 									11
 									:pos
@@ -254,7 +254,7 @@
 									:id
 									26
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -273,9 +273,9 @@
 									:stroke
 									0
 									:text
-									"[:host_audio]"
+									":host_audio"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -295,7 +295,7 @@
 									:stroke
 									0
 									:text
-									"[sound]"
+									"sound"
 									:font_size
 									11
 									:pos
@@ -330,7 +330,7 @@
 									:id
 									29
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -349,9 +349,9 @@
 									:stroke
 									0
 									:text
-									"[:host_net, clipboard]"
+									":host_net, clipboard"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -371,7 +371,7 @@
 									:stroke
 									0
 									:text
-									"[sockets]"
+									"sockets"
 									:font_size
 									11
 									:pos
@@ -406,7 +406,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 634 0 A 6 6 0 0 1 640 6 L 640 38 A 6 6 0 0 1 634 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 634 0 A 6 6 0 0 1 640 6 L 640 38 A 6 6 0 0 1 634 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -425,9 +425,9 @@
 									:stroke
 									0
 									:text
-									"[the host program, src/host/]"
+									"the host program, src/host/"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -447,7 +447,7 @@
 									:stroke
 									0
 									:text
-									"[chrysalisp: loads the boot_image and hands it tables of functions]"
+									"chrysalisp: loads the boot_image and hands it tables of functions"
 									:font_size
 									11
 									:pos
@@ -482,7 +482,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 634 0 A 6 6 0 0 1 640 6 L 640 38 A 6 6 0 0 1 634 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 634 0 A 6 6 0 0 1 640 6 L 640 38 A 6 6 0 0 1 634 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -501,9 +501,9 @@
 									:stroke
 									0
 									:text
-									"[macOS, Linux, Windows, or a bare display]"
+									"macOS, Linux, Windows, or a bare display"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -523,7 +523,7 @@
 									:stroke
 									0
 									:text
-									"[SDL, a framebuffer, or raw; or the VP64 emulator running a boot_image for no real processor]"
+									"SDL, a framebuffer, or raw; or the VP64 emulator running a boot_image for no real processor"
 									:font_size
 									11
 									:pos
@@ -552,7 +552,7 @@
 					:stroke
 					0
 					:text
-					"[Everything the system asks of a host goes through those few tables. A port is the host program and an emit file.]"
+					"Everything the system asks of a host goes through those few tables. A port is the host program and an emit file."
 					:font_size
 					12
 					:pos

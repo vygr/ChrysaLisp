@@ -67,9 +67,9 @@
 		(config-save)
 		(assert-eq (cat why ", not saved over") text (load hs_key)))
 	(list
-		(list "a quote left out" (cat "((:Emap 1)\n\t:history\n\t((:list 3)\n\t\t\q[ls]\q\n\t\t\q[make]\n"
-			"\t\t\q[echo hi]\q\n\t)\n)\n"))
-		(list "a bracket left out" "((:Emap 1)\n\t:history\n\t((:list 2)\n\t\t\q[ls]\q\n\t\t\q[make]\q\n")
+		(list "a quote left out" (cat "((:Emap 1)\n\t:history\n\t((:list 3)\n\t\t\qls\q\n\t\t\qmake]\n"
+			"\t\t\qecho hi\q\n\t)\n)\n"))
+		(list "a bracket left out" "((:Emap 1)\n\t:history\n\t((:list 2)\n\t\t\qls\q\n\t\t\qmake\q\n")
 		(list "not a map" "42\n")
 		(list "its history not a list" (hs-tree (scatter (Emap) :history 42)))))
 

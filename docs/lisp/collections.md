@@ -125,7 +125,14 @@ Editor and Terminal applications.
 ### Loading
 
 Loading a tree can be performed by use of the `(tree-load stream) -> form`
-function.
+function. It reads the one tree on the stream, and nothing may follow it but
+space and comments: a file edited by hand and broken, a bracket too many, is
+an error, not read as a part of itself.
+
+Several trees may be on one stream, each saved after the one before, a log
+that is added to, a stream of messages: `(tree-load-all stream) -> (form ...)`
+reads them all, in order, an empty list if there are none, and
+`(tree-save-all stream forms [key_filters binary])` writes them so.
 
 For example, here is the `Editor` load state routine.
 
@@ -157,9 +164,9 @@ What it holds:
 | a fixed | as it prints, the nearest five places, read back to the bit |
 | a double | `(:double "hex")`, its 8 bytes |
 | a float | `(:float "hex")`, its 4 bytes |
-| a symbol or keyword | as it prints, `abc` `:k`; one that would not read back as itself, a space or a bracket in it, or the look of a number, `(:sym "hex")` |
+| a symbol or keyword | as it prints, `abc` `:k`; one that would not read back as itself, a space or a bracket in it, or the look of a number, `(:sym "name")` |
 | `:nil` `:t` | as they print |
-| a str | `"[escaped]"` if all of it is printable, else `"hex"`; a long one `(:cat "..." "...")`, its chunks |
+| a str | its text in quotes, `"ls -l"`; a long one `(:cat "..." "...")`, its chunks |
 | a collection | a list, its first item `(type size)`, then what it holds |
 
 The collections are `list`, `pset`, `pmap`, `Emap`, `Fmap`, `Lmap`, `Fset`
@@ -177,8 +184,21 @@ Not in a tree: a function, an `Xmap` or an `Xset`, whose hash and compare are
 functions, an env or an object of any other class, and a weak link: saving
 one says so. A map's key is an atom.
 
-What was written before is read as it was: an array as its numbers, a line
-of them each 16.
+A str, and the name of a symbol in `(:sym "name")`, is text, written so it
+can be read and edited: printable ASCII and UTF-8 as they are, the reader's
+escapes `\q` (a quote) `\\` `\n` `\t` `\r` `\f` `\v` `\b`, and any
+other byte, one not of UTF-8 or a control, as `\xHH`. The reader takes the
+escapes back, and nothing more is decoded. So, by hand:
+
+*	a quote in a str is `\q`: a bare `"` ends it there.
+
+*	`\x` is two hex digits, which the reader does not check: `\xZZ` is a
+	wrong byte, not an error.
+
+*	an array may be written as its numbers, `((:nums 3) 1 2 3)`, read as
+	they are.
+
+A long str is split at 512 bytes, never inside a UTF-8 character.
 
 ### The binary form
 
@@ -197,10 +217,11 @@ is a tag byte and then:
 | list | a byte, its type's number, 8 bytes its size, 8 bytes how many values, then the values, a map's each key then its value |
 | array | a byte, its type's number, 8 bytes how many elements, then its bytes as they are in memory |
 
-all little ended. It holds exactly what the text does, so one is made of the
+all little ended. Trees one after another on a stream may be of either
+form, each told by its first byte. It holds exactly what the text does, so one is made of the
 other with nothing lost, `tre` in the terminal: `tre config.tre` prints a
 tree of either form as text, `tre -b config.tre config.trb` writes it in
-binary, `tre config.trb config.tre` back. An array is its bytes, not their
+binary, `tre config.trb config.tre` back, every tree of the file. An array is its bytes, not their
 hex, and nothing is parsed, so the binary is the smaller and the quicker.
 
 ## Tree nodes

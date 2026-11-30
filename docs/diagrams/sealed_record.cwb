@@ -25,7 +25,7 @@
 							:id
 							13
 							:d
-							"[M 500 142 L 460 142]"
+							"M 500 142 L 460 142"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							14
 							:d
-							"[M 460 142 L 469 138 469 146 Z]"
+							"M 460 142 L 469 138 469 146 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,9 +59,9 @@
 					:stroke
 					0
 					:text
-					"[plain, on the LAN]"
+					"plain, on the LAN"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -87,7 +87,7 @@
 									:id
 									21
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -106,7 +106,7 @@
 									:stroke
 									0
 									:text
-									"[wire header]"
+									"wire header"
 									:font_size
 									11
 									:pos
@@ -126,7 +126,7 @@
 									:stroke
 									0
 									:text
-									"[8 bytes]"
+									"8 bytes"
 									:font_size
 									11
 									:pos
@@ -161,7 +161,7 @@
 									:id
 									24
 									:d
-									"[M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 38 A 6 6 0 0 1 254 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 38 A 6 6 0 0 1 254 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -180,7 +180,7 @@
 									:stroke
 									0
 									:text
-									"[ping or fragment, and its data]"
+									"ping or fragment, and its data"
 									:font_size
 									11
 									:pos
@@ -200,7 +200,7 @@
 									:stroke
 									0
 									:text
-									"[as the wire header says]"
+									"as the wire header says"
 									:font_size
 									11
 									:pos
@@ -229,9 +229,9 @@
 					:stroke
 					0
 					:text
-					"[sealed, over the internet]"
+					"sealed, over the internet"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -257,7 +257,7 @@
 									:id
 									27
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -276,7 +276,7 @@
 									:stroke
 									0
 									:text
-									"[length]"
+									"length"
 									:font_size
 									11
 									:pos
@@ -296,7 +296,7 @@
 									:stroke
 									0
 									:text
-									"[8 bytes, clear]"
+									"8 bytes, clear"
 									:font_size
 									11
 									:pos
@@ -331,7 +331,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 274 0 A 6 6 0 0 1 280 6 L 280 38 A 6 6 0 0 1 274 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 274 0 A 6 6 0 0 1 280 6 L 280 38 A 6 6 0 0 1 274 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -350,7 +350,7 @@
 									:stroke
 									0
 									:text
-									"[the same packet, wire header and all,]"
+									"the same packet, wire header and all,"
 									:font_size
 									11
 									:pos
@@ -370,7 +370,7 @@
 									:stroke
 									0
 									:text
-									"[encrypted, ChaCha20]"
+									"encrypted, ChaCha20"
 									:font_size
 									11
 									:pos
@@ -405,7 +405,7 @@
 									:id
 									33
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -424,7 +424,7 @@
 									:stroke
 									0
 									:text
-									"[tag]"
+									"tag"
 									:font_size
 									11
 									:pos
@@ -444,7 +444,7 @@
 									:stroke
 									0
 									:text
-									"[16 bytes]"
+									"16 bytes"
 									:font_size
 									11
 									:pos
@@ -479,7 +479,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -498,7 +498,7 @@
 									:stroke
 									0
 									:text
-									"[nonce: the count of records]"
+									"nonce: the count of records"
 									:font_size
 									11
 									:pos
@@ -518,7 +518,7 @@
 									:stroke
 									0
 									:text
-									"[this way, from 0]"
+									"this way, from 0"
 									:font_size
 									11
 									:pos
@@ -547,7 +547,7 @@
 					:stroke
 					0
 					:text
-					"[Poly1305 over what is encrypted gives the tag, RFC 8439 with no aad, a key each way. A record that does not open,]"
+					"Poly1305 over what is encrypted gives the tag, RFC 8439 with no aad, a key each way. A record that does not open,"
 					:font_size
 					11
 					:pos
@@ -567,7 +567,7 @@
 					:stroke
 					0
 					:text
-					"[changed, sent again or out of its order, drops the link, and the mesh dials again.]"
+					"changed, sent again or out of its order, drops the link, and the mesh dials again."
 					:font_size
 					11
 					:pos

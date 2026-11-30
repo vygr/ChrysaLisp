@@ -25,7 +25,7 @@
 							:id
 							19
 							:d
-							"[M 190 22 L 250 -18]"
+							"M 190 22 L 250 -18"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							20
 							:d
-							"[M 250 -18 L 244.73033 -9.67963 240.29283 -16.336 Z]"
+							"M 250 -18 L 244.73033 -9.67963 240.29283 -16.336 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							21
 							:d
-							"[M 190 22 L 250 62]"
+							"M 190 22 L 250 62"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							22
 							:d
-							"[M 250 62 L 240.29283 60.336 244.73033 53.67963 Z]"
+							"M 250 62 L 240.29283 60.336 244.73033 53.67963 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							23
 							:d
-							"[M 460 62 L 520 62]"
+							"M 460 62 L 520 62"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							24
 							:d
-							"[M 520 62 L 511 66 511 58 Z]"
+							"M 520 62 L 511 66 511 58 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							25
 							:d
-							"[M 645 84 L 625 130]"
+							"M 645 84 L 625 130"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							26
 							:d
-							"[M 625 130 L 624.92014 120.15154 632.25668 123.34123 Z]"
+							"M 625 130 L 624.92014 120.15154 632.25668 123.34123 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							27
 							:d
-							"[M 460 232 L 520 232]"
+							"M 460 232 L 520 232"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							28
 							:d
-							"[M 520 232 L 511 236 511 228 Z]"
+							"M 520 232 L 511 236 511 228 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							29
 							:d
-							"[M 625 254 L 625 290]"
+							"M 625 254 L 625 290"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							30
 							:d
-							"[M 625 290 L 621 281 629 281 Z]"
+							"M 625 290 L 621 281 629 281 Z"
 							:fill
 							4282140240
 							:stroke
@@ -235,7 +235,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -254,9 +254,9 @@
 									:stroke
 									0
 									:text
-									"[two start at once]"
+									"two start at once"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -276,7 +276,7 @@
 									:stroke
 									0
 									:text
-									"[each found none listed]"
+									"each found none listed"
 									:font_size
 									11
 									:pos
@@ -306,7 +306,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -325,9 +325,9 @@
 									:stroke
 									0
 									:text
-									"[copy A declares @Source]"
+									"copy A declares @Source"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -347,7 +347,7 @@
 									:stroke
 									0
 									:text
-									"[the lower mailbox]"
+									"the lower mailbox"
 									:font_size
 									11
 									:pos
@@ -382,7 +382,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -401,9 +401,9 @@
 									:stroke
 									0
 									:text
-									"[copy B declares @Source]"
+									"copy B declares @Source"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -423,7 +423,7 @@
 									:stroke
 									0
 									:text
-									"[the higher mailbox]"
+									"the higher mailbox"
 									:font_size
 									11
 									:pos
@@ -458,7 +458,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -477,9 +477,9 @@
 									:stroke
 									0
 									:text
-									"[B wakes, a task asks or a second]"
+									"B wakes, a task asks or a second"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -499,7 +499,7 @@
 									:stroke
 									0
 									:text
-									"[goes by: (mail-single) says A]"
+									"goes by: (mail-single) says A"
 									:font_size
 									11
 									:pos
@@ -534,7 +534,7 @@
 									:id
 									52
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -553,9 +553,9 @@
 									:stroke
 									0
 									:text
-									"[B forgets its name]"
+									"B forgets its name"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -575,7 +575,7 @@
 									:stroke
 									0
 									:text
-									"[the list shows A alone]"
+									"the list shows A alone"
 									:font_size
 									11
 									:pos
@@ -610,7 +610,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -629,9 +629,9 @@
 									:stroke
 									0
 									:text
-									"[a task sent to B before]"
+									"a task sent to B before"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -651,7 +651,7 @@
 									:stroke
 									0
 									:text
-									"[the names had come to it]"
+									"the names had come to it"
 									:font_size
 									11
 									:pos
@@ -686,7 +686,7 @@
 									:id
 									58
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -705,9 +705,9 @@
 									:stroke
 									0
 									:text
-									"[B sends it on to A,]"
+									"B sends it on to A,"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -727,7 +727,7 @@
 									:stroke
 									0
 									:text
-									"[the reply goes to the task]"
+									"the reply goes to the task"
 									:font_size
 									11
 									:pos
@@ -762,7 +762,7 @@
 									:id
 									61
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -781,9 +781,9 @@
 									:stroke
 									0
 									:text
-									"[B goes when nothing]"
+									"B goes when nothing"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -803,7 +803,7 @@
 									:stroke
 									0
 									:text
-									"[has come for 10 seconds]"
+									"has come for 10 seconds"
 									:font_size
 									11
 									:pos
@@ -838,7 +838,7 @@
 									:id
 									64
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -857,9 +857,9 @@
 									:stroke
 									0
 									:text
-									"[every task that sees both]"
+									"every task that sees both"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -879,7 +879,7 @@
 									:stroke
 									0
 									:text
-									"[picks A, (mail-lowest)]"
+									"picks A, (mail-lowest)"
 									:font_size
 									11
 									:pos
@@ -908,7 +908,7 @@
 					:stroke
 					0
 					:text
-					"[Each copy works out which stays from the list alone, so they agree with no word between them.]"
+					"Each copy works out which stays from the list alone, so they agree with no word between them."
 					:font_size
 					11
 					:pos
@@ -928,7 +928,7 @@
 					:stroke
 					0
 					:text
-					"[A request is answered once, by A, whichever copy it was sent to.]"
+					"A request is answered once, by A, whichever copy it was sent to."
 					:font_size
 					11
 					:pos

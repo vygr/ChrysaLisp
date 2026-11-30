@@ -25,13 +25,13 @@
 							:id
 							3
 							:d
-							"[M 6 0 L 48.86621 0 A 6 6 0 0 1 54.86621 6 L 54.86621 18 A 6 6 0 0 1 48.86621 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+							"M 6 0 L 48.86621 0 A 6 6 0 0 1 54.86621 6 L 54.86621 18 A 6 6 0 0 1 48.86621 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 							:fill
 							4294967295
 							:stroke
 							4282140240
 							:width
-							1.19999
+							1.20000
 						)
 						((:list 15)
 							:shape
@@ -73,7 +73,7 @@
 					:id
 					6
 					:d
-					"[M 57.86621 12 L 79.86621 12]"
+					"M 57.86621 12 L 79.86621 12"
 					:stroke
 					4282140240
 					:width
@@ -88,7 +88,7 @@
 					:id
 					7
 					:d
-					"[M 79.86621 12 L 70.86621 16 70.86621 8 Z]"
+					"M 79.86621 12 L 70.86621 16 70.86621 8 Z"
 					:fill
 					4282140240
 					:stroke
@@ -118,13 +118,13 @@
 							:id
 							10
 							:d
-							"[M 6 0 L 55.6748 0 A 6 6 0 0 1 61.6748 6 L 61.6748 18 A 6 6 0 0 1 55.6748 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+							"M 6 0 L 55.6748 0 A 6 6 0 0 1 61.6748 6 L 61.6748 18 A 6 6 0 0 1 55.6748 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 							:fill
 							4294961320
 							:stroke
 							4282140240
 							:width
-							1.19999
+							1.20000
 						)
 						((:list 17)
 							:shape
@@ -139,7 +139,7 @@
 							:text
 							Kmplps
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							12
 							:pos
@@ -174,7 +174,7 @@
 							:id
 							14
 							:d
-							"[M 8 0 L 179.30004 0 A 8 8 0 0 1 187.30004 8 L 187.30004 174 A 8 8 0 0 1 179.30004 182 L 8 182 A 8 8 0 0 1 0 174 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 179.30004 0 A 8 8 0 0 1 187.30004 8 L 187.30004 174 A 8 8 0 0 1 179.30004 182 L 8 182 A 8 8 0 0 1 0 174 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -187,7 +187,7 @@
 							:id
 							15
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 179.30004 0 Q 187.30004 0 187.30004 8 L 187.30004 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 179.30004 0 Q 187.30004 0 187.30004 8 L 187.30004 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -208,7 +208,7 @@
 							:text
 							Kmplps
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -228,7 +228,7 @@
 							:stroke
 							0
 							:text
-							"[(Kmplps [num_buckets]) -> kmplps]"
+							"(Kmplps [num_buckets]) -> kmplps"
 							:font_size
 							11
 							:pos
@@ -242,7 +242,7 @@
 							:id
 							18
 							:d
-							"[M 0 50 L 187.30004 50]"
+							"M 0 50 L 187.30004 50"
 							:stroke
 							4282140240
 							:width
@@ -263,9 +263,9 @@
 							:stroke
 							0
 							:text
-							"[properties it gives itself]"
+							"properties it gives itself"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -285,7 +285,7 @@
 							:stroke
 							0
 							:text
-							"[:meta_cache]"
+							":meta_cache"
 							:font_size
 							12
 							:pos
@@ -299,7 +299,7 @@
 							:id
 							21
 							:d
-							"[M 0 99 L 187.30004 99]"
+							"M 0 99 L 187.30004 99"
 							:stroke
 							4282140240
 							:width
@@ -320,9 +320,9 @@
 							:stroke
 							0
 							:text
-							"[methods]"
+							"methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos

@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 255.03955 0 A 8 8 0 0 1 263.03955 8 L 263.03955 633 A 8 8 0 0 1 255.03955 641 L 8 641 A 8 8 0 0 1 0 633 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 255.03955 0 A 8 8 0 0 1 263.03955 8 L 263.03955 633 A 8 8 0 0 1 255.03955 641 L 8 641 A 8 8 0 0 1 0 633 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 255.03955 0 Q 263.03955 0 263.03955 8 L 263.03955 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 255.03955 0 Q 263.03955 0 263.03955 8 L 263.03955 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -59,7 +59,7 @@
 							:text
 							Nav
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[(Nav at way [up]) -> nav]"
+							"(Nav at way [up]) -> nav"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 263.03955 50]"
+							"M 0 50 L 263.03955 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[properties it gives itself]"
+							"properties it gives itself"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:aim_fn]"
+							":aim_fn"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:arrive_fn]"
+							":arrive_fn"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:arrived]"
+							":arrived"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:at]"
+							":at"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:avoid_fn]"
+							":avoid_fn"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:body]"
+							":body"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:clear]"
+							":clear"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							"[:clear_fn]"
+							":clear_fn"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							"[:cone]"
+							":cone"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							"[:cone_count]"
+							":cone_count"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							"[:cone_keep]"
+							":cone_keep"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							"[:cone_rings]"
+							":cone_rings"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							"[:cone_side]"
+							":cone_side"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							"[:cruise]"
+							":cruise"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							"[:cursor]"
+							":cursor"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							"[:field_fn]"
+							":field_fn"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							"[:field_step]"
+							":field_step"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							"[:goal]"
+							":goal"
 							:font_size
 							12
 							:pos
@@ -496,7 +496,7 @@
 							:stroke
 							0
 							:text
-							"[:home]"
+							":home"
 							:font_size
 							12
 							:pos
@@ -516,7 +516,7 @@
 							:stroke
 							0
 							:text
-							"[:k]"
+							":k"
 							:font_size
 							12
 							:pos
@@ -536,7 +536,7 @@
 							:stroke
 							0
 							:text
-							"[:lead]"
+							":lead"
 							:font_size
 							12
 							:pos
@@ -556,7 +556,7 @@
 							:stroke
 							0
 							:text
-							"[:lead_least]"
+							":lead_least"
 							:font_size
 							12
 							:pos
@@ -576,7 +576,7 @@
 							:stroke
 							0
 							:text
-							"[:lean]"
+							":lean"
 							:font_size
 							12
 							:pos
@@ -596,7 +596,7 @@
 							:stroke
 							0
 							:text
-							"[:lean_most]"
+							":lean_most"
 							:font_size
 							12
 							:pos
@@ -616,7 +616,7 @@
 							:stroke
 							0
 							:text
-							"[:look]"
+							":look"
 							:font_size
 							12
 							:pos
@@ -636,7 +636,7 @@
 							:stroke
 							0
 							:text
-							"[:move_fn]"
+							":move_fn"
 							:font_size
 							12
 							:pos
@@ -656,7 +656,7 @@
 							:stroke
 							0
 							:text
-							"[:near]"
+							":near"
 							:font_size
 							12
 							:pos
@@ -676,7 +676,7 @@
 							:stroke
 							0
 							:text
-							"[:next_fn]"
+							":next_fn"
 							:font_size
 							12
 							:pos
@@ -696,7 +696,7 @@
 							:stroke
 							0
 							:text
-							"[:path]"
+							":path"
 							:font_size
 							12
 							:pos
@@ -716,7 +716,7 @@
 							:stroke
 							0
 							:text
-							"[:pending]"
+							":pending"
 							:font_size
 							12
 							:pos
@@ -736,7 +736,7 @@
 							:stroke
 							0
 							:text
-							"[:point_most]"
+							":point_most"
 							:font_size
 							12
 							:pos
@@ -756,7 +756,7 @@
 							:stroke
 							0
 							:text
-							"[:point_rate]"
+							":point_rate"
 							:font_size
 							12
 							:pos
@@ -776,7 +776,7 @@
 							:stroke
 							0
 							:text
-							"[:predict]"
+							":predict"
 							:font_size
 							12
 							:pos
@@ -796,7 +796,7 @@
 							:stroke
 							0
 							:text
-							"[:rate]"
+							":rate"
 							:font_size
 							12
 							:pos
@@ -816,7 +816,7 @@
 							:stroke
 							0
 							:text
-							"[:refine_fn]"
+							":refine_fn"
 							:font_size
 							12
 							:pos
@@ -836,7 +836,7 @@
 							:stroke
 							0
 							:text
-							"[:route_fn]"
+							":route_fn"
 							:font_size
 							12
 							:pos
@@ -856,7 +856,7 @@
 							:stroke
 							0
 							:text
-							"[:slow_from]"
+							":slow_from"
 							:font_size
 							12
 							:pos
@@ -876,7 +876,7 @@
 							:stroke
 							0
 							:text
-							"[:smooth]"
+							":smooth"
 							:font_size
 							12
 							:pos
@@ -896,7 +896,7 @@
 							:stroke
 							0
 							:text
-							"[:speed]"
+							":speed"
 							:font_size
 							12
 							:pos
@@ -916,7 +916,7 @@
 							:stroke
 							0
 							:text
-							"[:speed_fn]"
+							":speed_fn"
 							:font_size
 							12
 							:pos
@@ -936,7 +936,7 @@
 							:stroke
 							0
 							:text
-							"[:speed_k]"
+							":speed_k"
 							:font_size
 							12
 							:pos
@@ -956,7 +956,7 @@
 							:stroke
 							0
 							:text
-							"[:speed_v]"
+							":speed_v"
 							:font_size
 							12
 							:pos
@@ -976,7 +976,7 @@
 							:stroke
 							0
 							:text
-							"[:spin]"
+							":spin"
 							:font_size
 							12
 							:pos
@@ -996,7 +996,7 @@
 							:stroke
 							0
 							:text
-							"[:steer]"
+							":steer"
 							:font_size
 							12
 							:pos
@@ -1016,7 +1016,7 @@
 							:stroke
 							0
 							:text
-							"[:step]"
+							":step"
 							:font_size
 							12
 							:pos
@@ -1036,7 +1036,7 @@
 							:stroke
 							0
 							:text
-							"[:stick]"
+							":stick"
 							:font_size
 							12
 							:pos
@@ -1056,7 +1056,7 @@
 							:stroke
 							0
 							:text
-							"[:stick_bend]"
+							":stick_bend"
 							:font_size
 							12
 							:pos
@@ -1076,7 +1076,7 @@
 							:stroke
 							0
 							:text
-							"[:stick_dead]"
+							":stick_dead"
 							:font_size
 							12
 							:pos
@@ -1096,7 +1096,7 @@
 							:stroke
 							0
 							:text
-							"[:stick_reach]"
+							":stick_reach"
 							:font_size
 							12
 							:pos
@@ -1116,7 +1116,7 @@
 							:stroke
 							0
 							:text
-							"[:stop]"
+							":stop"
 							:font_size
 							12
 							:pos
@@ -1136,7 +1136,7 @@
 							:stroke
 							0
 							:text
-							"[:stuck_at]"
+							":stuck_at"
 							:font_size
 							12
 							:pos
@@ -1156,7 +1156,7 @@
 							:stroke
 							0
 							:text
-							"[:stuck_fn]"
+							":stuck_fn"
 							:font_size
 							12
 							:pos
@@ -1176,7 +1176,7 @@
 							:stroke
 							0
 							:text
-							"[:stuck_for]"
+							":stuck_for"
 							:font_size
 							12
 							:pos
@@ -1196,7 +1196,7 @@
 							:stroke
 							0
 							:text
-							"[:stuck_least]"
+							":stuck_least"
 							:font_size
 							12
 							:pos
@@ -1216,7 +1216,7 @@
 							:stroke
 							0
 							:text
-							"[:stuck_secs]"
+							":stuck_secs"
 							:font_size
 							12
 							:pos
@@ -1236,7 +1236,7 @@
 							:stroke
 							0
 							:text
-							"[:tour]"
+							":tour"
 							:font_size
 							12
 							:pos
@@ -1256,7 +1256,7 @@
 							:stroke
 							0
 							:text
-							"[:tour_at]"
+							":tour_at"
 							:font_size
 							12
 							:pos
@@ -1276,7 +1276,7 @@
 							:stroke
 							0
 							:text
-							"[:turn]"
+							":turn"
 							:font_size
 							12
 							:pos
@@ -1296,7 +1296,7 @@
 							:stroke
 							0
 							:text
-							"[:turn_most]"
+							":turn_most"
 							:font_size
 							12
 							:pos
@@ -1316,7 +1316,7 @@
 							:stroke
 							0
 							:text
-							"[:up]"
+							":up"
 							:font_size
 							12
 							:pos
@@ -1336,7 +1336,7 @@
 							:stroke
 							0
 							:text
-							"[:up_fn]"
+							":up_fn"
 							:font_size
 							12
 							:pos
@@ -1356,7 +1356,7 @@
 							:stroke
 							0
 							:text
-							"[:upright_from]"
+							":upright_from"
 							:font_size
 							12
 							:pos
@@ -1376,7 +1376,7 @@
 							:stroke
 							0
 							:text
-							"[:upright_over]"
+							":upright_over"
 							:font_size
 							12
 							:pos
@@ -1396,7 +1396,7 @@
 							:stroke
 							0
 							:text
-							"[:via]"
+							":via"
 							:font_size
 							12
 							:pos
@@ -1416,7 +1416,7 @@
 							:stroke
 							0
 							:text
-							"[:wander]"
+							":wander"
 							:font_size
 							12
 							:pos
@@ -1436,7 +1436,7 @@
 							:stroke
 							0
 							:text
-							"[:wander_ok]"
+							":wander_ok"
 							:font_size
 							12
 							:pos
@@ -1456,7 +1456,7 @@
 							:stroke
 							0
 							:text
-							"[:way]"
+							":way"
 							:font_size
 							12
 							:pos
@@ -1476,7 +1476,7 @@
 							:stroke
 							0
 							:text
-							"[:world_up]"
+							":world_up"
 							:font_size
 							12
 							:pos
@@ -1496,7 +1496,7 @@
 							:stroke
 							0
 							:text
-							"[:zeta]"
+							":zeta"
 							:font_size
 							12
 							:pos
@@ -1510,7 +1510,7 @@
 							:id
 							78
 							:d
-							"[M 0 473 L 263.03955 473]"
+							"M 0 473 L 263.03955 473"
 							:stroke
 							4282140240
 							:width
@@ -1531,9 +1531,9 @@
 							:stroke
 							0
 							:text
-							"[methods]"
+							"methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos

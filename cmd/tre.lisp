@@ -9,11 +9,12 @@
         -h --help: this help info.
         -b --binary: write the binary form, not the text.
 
-    A tree, a .tre in its text form or its binary, told
-    by its first byte, read and written again: to the
-    file out in the text form, or with -b the binary, or
-    with no out to stdout. So a binary tree is read by
-    eye, and either form made of the other.
+    The trees of a .tre, in its text form or its binary,
+    told by the first byte of each, read and written
+    again, each after the one before: to the file out
+    in the text form, or with -b the binary, or with no
+    out to stdout. So a binary tree is read by eye, and
+    either form made of the other.
 
     tre config.tre
     tre -b config.tre config.trb
@@ -30,8 +31,8 @@
 		(defq in (second args) out (third args))
 		(cond
 			((not in) (print "tre: no tree named to read"))
-			((not (defq tree (with-read-lock in (tree-load (file-stream in)))))
+			((empty? (defq trees (ifn (with-read-lock in (tree-load-all (file-stream in))) '())))
 				(print "tre: no tree in " in))
-			((not out) (tree-save (io-stream 'stdout) tree '() opt_b))
+			((not out) (tree-save-all (io-stream 'stdout) trees '() opt_b))
 			((with-write-lock out
-				(tree-save (file-stream out +file_open_write) tree '() opt_b))))))
+				(tree-save-all (file-stream out +file_open_write) trees '() opt_b))))))

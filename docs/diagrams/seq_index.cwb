@@ -19,7 +19,7 @@
 					:id
 					2
 					:d
-					"[M 110 28 L 110 100]"
+					"M 110 28 L 110 100"
 					:stroke
 					4288324782
 					:width
@@ -34,7 +34,7 @@
 					:id
 					3
 					:d
-					"[M 180 28 L 180 100]"
+					"M 180 28 L 180 100"
 					:stroke
 					4288324782
 					:width
@@ -49,7 +49,7 @@
 					:id
 					4
 					:d
-					"[M 250 28 L 250 100]"
+					"M 250 28 L 250 100"
 					:stroke
 					4288324782
 					:width
@@ -64,7 +64,7 @@
 					:id
 					5
 					:d
-					"[M 320 28 L 320 100]"
+					"M 320 28 L 320 100"
 					:stroke
 					4288324782
 					:width
@@ -79,7 +79,7 @@
 					:id
 					6
 					:d
-					"[M 390 28 L 390 100]"
+					"M 390 28 L 390 100"
 					:stroke
 					4288324782
 					:width
@@ -94,7 +94,7 @@
 					:id
 					7
 					:d
-					"[M 460 28 L 460 100]"
+					"M 460 28 L 460 100"
 					:stroke
 					4288324782
 					:width
@@ -115,7 +115,7 @@
 					:stroke
 					0
 					:text
-					"[from the front]"
+					"from the front"
 					:font_size
 					11
 					:pos
@@ -135,7 +135,7 @@
 					:stroke
 					0
 					:text
-					"[from the back]"
+					"from the back"
 					:font_size
 					11
 					:pos
@@ -161,7 +161,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 34 A 6 6 0 0 1 64 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 34 A 6 6 0 0 1 64 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -180,9 +180,9 @@
 									:stroke
 									0
 									:text
-									"[H]"
+									"H"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									14
 									:pos
@@ -211,9 +211,9 @@
 					:stroke
 					0
 					:text
-					"[0]"
+					"0"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -233,9 +233,9 @@
 					:stroke
 					0
 					:text
-					"[-6]"
+					"-6"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -261,7 +261,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 34 A 6 6 0 0 1 64 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 34 A 6 6 0 0 1 64 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -280,9 +280,9 @@
 									:stroke
 									0
 									:text
-									"[E]"
+									"E"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									14
 									:pos
@@ -311,9 +311,9 @@
 					:stroke
 					0
 					:text
-					"[1]"
+					"1"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -333,9 +333,9 @@
 					:stroke
 					0
 					:text
-					"[-5]"
+					"-5"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -361,7 +361,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 34 A 6 6 0 0 1 64 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 34 A 6 6 0 0 1 64 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -380,9 +380,9 @@
 									:stroke
 									0
 									:text
-									"[L]"
+									"L"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									14
 									:pos
@@ -411,9 +411,9 @@
 					:stroke
 					0
 					:text
-					"[2]"
+					"2"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -433,9 +433,9 @@
 					:stroke
 					0
 					:text
-					"[-4]"
+					"-4"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -461,7 +461,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 34 A 6 6 0 0 1 64 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 34 A 6 6 0 0 1 64 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -480,9 +480,9 @@
 									:stroke
 									0
 									:text
-									"[L]"
+									"L"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									14
 									:pos
@@ -511,9 +511,9 @@
 					:stroke
 					0
 					:text
-					"[3]"
+					"3"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -533,9 +533,9 @@
 					:stroke
 					0
 					:text
-					"[-3]"
+					"-3"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -561,7 +561,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 34 A 6 6 0 0 1 64 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 34 A 6 6 0 0 1 64 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -580,9 +580,9 @@
 									:stroke
 									0
 									:text
-									"[O]"
+									"O"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									14
 									:pos
@@ -611,9 +611,9 @@
 					:stroke
 					0
 					:text
-					"[4]"
+					"4"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -633,9 +633,9 @@
 					:stroke
 					0
 					:text
-					"[-2]"
+					"-2"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -655,9 +655,9 @@
 					:stroke
 					0
 					:text
-					"[5]"
+					"5"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -677,9 +677,9 @@
 					:stroke
 					0
 					:text
-					"[-1]"
+					"-1"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -699,7 +699,7 @@
 					:stroke
 					0
 					:text
-					"[the end, the length]"
+					"the end, the length"
 					:font_size
 					11
 					:pos
@@ -719,7 +719,7 @@
 					:stroke
 					0
 					:text
-					"[-1 is here, after the last]"
+					"-1 is here, after the last"
 					:font_size
 					11
 					:pos
@@ -739,7 +739,7 @@
 					:stroke
 					0
 					:text
-					"[(slice seq 1 -2) is from post 1 to post -2: all but the first and the last, with no length worked out.]"
+					"(slice seq 1 -2) is from post 1 to post -2: all but the first and the last, with no length worked out."
 					:font_size
 					12
 					:pos
@@ -759,7 +759,7 @@
 					:stroke
 					0
 					:text
-					"[A negative index is the length, add the index, add 1. The last item is (elem-get seq -2).]"
+					"A negative index is the length, add the index, add 1. The last item is (elem-get seq -2)."
 					:font_size
 					11
 					:pos

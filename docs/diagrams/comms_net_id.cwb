@@ -31,7 +31,7 @@
 									:id
 									9
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 42 A 6 6 0 0 1 154 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 42 A 6 6 0 0 1 154 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -50,9 +50,9 @@
 									:stroke
 									0
 									:text
-									"[mailbox_id]"
+									"mailbox_id"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -72,7 +72,7 @@
 									:stroke
 									0
 									:text
-									"[64 bits]"
+									"64 bits"
 									:font_size
 									12
 									:pos
@@ -107,7 +107,7 @@
 									:id
 									12
 									:d
-									"[M 6 0 L 314 0 A 6 6 0 0 1 320 6 L 320 42 A 6 6 0 0 1 314 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 314 0 A 6 6 0 0 1 320 6 L 320 42 A 6 6 0 0 1 314 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -126,9 +126,9 @@
 									:stroke
 									0
 									:text
-									"[node_id]"
+									"node_id"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -148,7 +148,7 @@
 									:stroke
 									0
 									:text
-									"[128 bits]"
+									"128 bits"
 									:font_size
 									12
 									:pos
@@ -177,9 +177,9 @@
 					:stroke
 					0
 					:text
-					"[net_id]"
+					"net_id"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -199,7 +199,7 @@
 					:stroke
 					0
 					:text
-					"[which mailbox, on that node]"
+					"which mailbox, on that node"
 					:font_size
 					11
 					:pos
@@ -219,7 +219,7 @@
 					:stroke
 					0
 					:text
-					"[which node, anywhere in the network: routed to first]"
+					"which node, anywhere in the network: routed to first"
 					:font_size
 					11
 					:pos

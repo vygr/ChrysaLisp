@@ -130,7 +130,7 @@
 ;a file written by hand, with no ids and only what matters said
 (defq wb_hand (cwb-load (string-stream (cat
 				"((:Emap 1) :version 1 :width 64 :height 48"
-				" :items ((:list 2) ((:list 3) :shape :d \q[M 0 0 L 10 10]\q) ((:list 5) :shape :d \q[M 5 5 L 9 9]\q :width 1.0)))"))))
+				" :items ((:list 2) ((:list 3) :shape :d \qM 0 0 L 10 10\q) ((:list 5) :shape :d \qM 5 5 L 9 9\q :width 1.0)))"))))
 (assert-true "a file written by hand loads" wb_hand)
 (when wb_hand
 	(assert-list-eq "its items are given ids" '(1 2) (wb-ids wb_hand))
@@ -142,8 +142,8 @@
 ;of a thing and of a thing in a group, is kept and saved back as it was
 (defq wb_new (cwb-load (string-stream (cat
 				"((:Emap 1) :version 1 :width 64 :height 48 :future 42"
-				" :items ((:list 2) ((:list 5) :shape :d \q[M 0 0 L 10 10]\q :glow 3)"
-				" ((:list 3) :group :items ((:list 1) ((:list 5) :shape :d \q[M 5 5 L 9 9]\q :sparkle \q[x]\q)))))"))))
+				" :items ((:list 2) ((:list 5) :shape :d \qM 0 0 L 10 10\q :glow 3)"
+				" ((:list 3) :group :items ((:list 1) ((:list 5) :shape :d \qM 5 5 L 9 9\q :sparkle \qx\q)))))"))))
 (assert-true "a file with keys not known here loads" wb_new)
 (when wb_new
 	(defq wb_new_s (string-stream (cat "")))
@@ -159,8 +159,8 @@
 ;each is to run, nothing runs it yet: kept as any key is, not as one
 ;not known
 (defq wb_scr (cwb-load (string-stream (cat
-				"((:Emap 1) :version 1 :width 64 :height 48 :script \q[(doc)]\q"
-				" :items ((:list 1) ((:list 5) :shape :d \q[M 0 0 L 10 10]\q :script \q[(item)]\q)))"))))
+				"((:Emap 1) :version 1 :width 64 :height 48 :script \q(doc)\q"
+				" :items ((:list 1) ((:list 5) :shape :d \qM 0 0 L 10 10\q :script \q(item)\q)))"))))
 (when wb_scr
 	(defq wb_scr_s (string-stream (cat "")))
 	(cwb-save wb_scr wb_scr_s)

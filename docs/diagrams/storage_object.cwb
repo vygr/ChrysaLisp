@@ -25,7 +25,7 @@
 							:id
 							15
 							:d
-							"[M 150 92 L 270 92]"
+							"M 150 92 L 270 92"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							16
 							:d
-							"[M 270 92 L 261 96 261 88 Z]"
+							"M 270 92 L 261 96 261 88 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[the path map]"
+					"the path map"
 					:font_size
 					11
 					:pos
@@ -79,7 +79,7 @@
 							:id
 							17
 							:d
-							"[M 540 92 L 580 22]"
+							"M 540 92 L 580 22"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							18
 							:d
-							"[M 580 22 L 579.00784 31.79866 572.06192 27.82967 Z]"
+							"M 580 22 L 579.00784 31.79866 572.06192 27.82967 Z"
 							:fill
 							4282140240
 							:stroke
@@ -113,7 +113,7 @@
 							:id
 							19
 							:d
-							"[M 540 92 L 580 78]"
+							"M 540 92 L 580 78"
 							:stroke
 							4282140240
 							:width
@@ -128,7 +128,7 @@
 							:id
 							20
 							:d
-							"[M 580 78 L 572.82672 84.74843 570.18402 77.19765 Z]"
+							"M 580 78 L 572.82672 84.74843 570.18402 77.19765 Z"
 							:fill
 							4282140240
 							:stroke
@@ -147,7 +147,7 @@
 							:id
 							21
 							:d
-							"[M 540 92 L 580 134]"
+							"M 540 92 L 580 134"
 							:stroke
 							4282140240
 							:width
@@ -162,7 +162,7 @@
 							:id
 							22
 							:d
-							"[M 580 134 L 570.89659 130.24138 576.68968 124.72417 Z]"
+							"M 580 134 L 570.89659 130.24138 576.68968 124.72417 Z"
 							:fill
 							4282140240
 							:stroke
@@ -187,7 +187,7 @@
 									:id
 									29
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -206,9 +206,9 @@
 									:stroke
 									0
 									:text
-									"[path]"
+									"path"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -228,7 +228,7 @@
 									:stroke
 									0
 									:text
-									"[docs/film.mp4]"
+									"docs/film.mp4"
 									:font_size
 									12
 									:pos
@@ -263,7 +263,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 264 0 A 6 6 0 0 1 270 6 L 270 38 A 6 6 0 0 1 264 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 264 0 A 6 6 0 0 1 270 6 L 270 38 A 6 6 0 0 1 264 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -282,9 +282,9 @@
 									:stroke
 									0
 									:text
-									"[manifest, a block too]"
+									"manifest, a block too"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -304,7 +304,7 @@
 									:stroke
 									0
 									:text
-									"[its length, and its blocks' names in order]"
+									"its length, and its blocks' names in order"
 									:font_size
 									11
 									:pos
@@ -339,7 +339,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -358,9 +358,9 @@
 									:stroke
 									0
 									:text
-									"[block 1]"
+									"block 1"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -380,7 +380,7 @@
 									:stroke
 									0
 									:text
-									"[64KB, named by its SHA-256]"
+									"64KB, named by its SHA-256"
 									:font_size
 									11
 									:pos
@@ -415,7 +415,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -434,9 +434,9 @@
 									:stroke
 									0
 									:text
-									"[block 2]"
+									"block 2"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -456,7 +456,7 @@
 									:stroke
 									0
 									:text
-									"[64KB, named by its SHA-256]"
+									"64KB, named by its SHA-256"
 									:font_size
 									11
 									:pos
@@ -491,7 +491,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -510,9 +510,9 @@
 									:stroke
 									0
 									:text
-									"[block 3]"
+									"block 3"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -532,7 +532,7 @@
 									:stroke
 									0
 									:text
-									"[64KB, named by its SHA-256]"
+									"64KB, named by its SHA-256"
 									:font_size
 									11
 									:pos
@@ -567,7 +567,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -586,7 +586,7 @@
 									:stroke
 									0
 									:text
-									"[... the last shorter]"
+									"... the last shorter"
 									:font_size
 									11
 									:pos
@@ -615,7 +615,7 @@
 					:stroke
 					0
 					:text
-					"[A block never changes: a write makes new blocks and a new manifest, and the path is pointed at it.]"
+					"A block never changes: a write makes new blocks and a new manifest, and the path is pointed at it."
 					:font_size
 					12
 					:pos
@@ -635,7 +635,7 @@
 					:stroke
 					0
 					:text
-					"[Two blocks that are the same are kept once, and one gone bad does not match its name.]"
+					"Two blocks that are the same are kept once, and one gone bad does not match its name."
 					:font_size
 					12
 					:pos

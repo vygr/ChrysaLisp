@@ -25,7 +25,7 @@
 							:id
 							17
 							:d
-							"[M 110 34 L 110 70]"
+							"M 110 34 L 110 70"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							18
 							:d
-							"[M 110 70 L 106 61 114 61 Z]"
+							"M 110 70 L 106 61 114 61 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							19
 							:d
-							"[M 110 132 L 110 180]"
+							"M 110 132 L 110 180"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							20
 							:d
-							"[M 110 180 L 106 171 114 171 Z]"
+							"M 110 180 L 106 171 114 171 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							21
 							:d
-							"[M 220 211 L 330 132]"
+							"M 220 211 L 330 132"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							22
 							:d
-							"[M 330 132 L 325.02328 140.49886 320.35666 134.00105 Z]"
+							"M 330 132 L 325.02328 140.49886 320.35666 134.00105 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 					:stroke
 					0
 					:text
-					"[back to Lisp]"
+					"back to Lisp"
 					:font_size
 					11
 					:pos
@@ -147,7 +147,7 @@
 							:id
 							23
 							:d
-							"[M 220 211 L 330 192]"
+							"M 220 211 L 330 192"
 							:stroke
 							4282140240
 							:width
@@ -162,7 +162,7 @@
 							:id
 							24
 							:d
-							"[M 330 192 L 321.81221 197.47336 320.45064 189.59018 Z]"
+							"M 330 192 L 321.81221 197.47336 320.45064 189.59018 Z"
 							:fill
 							4282140240
 							:stroke
@@ -181,7 +181,7 @@
 							:id
 							25
 							:d
-							"[M 220 211 L 330 252]"
+							"M 220 211 L 330 252"
 							:stroke
 							4282140240
 							:width
@@ -196,7 +196,7 @@
 							:id
 							26
 							:d
-							"[M 330 252 L 320.16978 252.60492 322.96373 245.1087 Z]"
+							"M 330 252 L 320.16978 252.60492 322.96373 245.1087 Z"
 							:fill
 							4282140240
 							:stroke
@@ -215,7 +215,7 @@
 							:id
 							27
 							:d
-							"[M 220 211 L 330 312]"
+							"M 220 211 L 330 312"
 							:stroke
 							4282140240
 							:width
@@ -230,7 +230,7 @@
 							:id
 							28
 							:d
-							"[M 330 312 L 320.66539 308.85938 326.07603 302.96667 Z]"
+							"M 330 312 L 320.66539 308.85938 326.07603 302.96667 Z"
 							:fill
 							4282140240
 							:stroke
@@ -255,7 +255,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 28 A 6 6 0 0 1 194 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 28 A 6 6 0 0 1 194 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -274,9 +274,9 @@
 									:stroke
 									0
 									:text
-									"[(. world :step dt)]"
+									"(. world :step dt)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -311,7 +311,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -330,9 +330,9 @@
 									:stroke
 									0
 									:text
-									"[(:move)]"
+									"(:move)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -352,7 +352,7 @@
 									:stroke
 									0
 									:text
-									"[each thing moved on,]"
+									"each thing moved on,"
 									:font_size
 									12
 									:pos
@@ -372,7 +372,7 @@
 									:stroke
 									0
 									:text
-									"[its bound turned with it]"
+									"its bound turned with it"
 									:font_size
 									12
 									:pos
@@ -407,7 +407,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -426,9 +426,9 @@
 									:stroke
 									0
 									:text
-									"[(:meet), the sweep]"
+									"(:meet), the sweep"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -448,7 +448,7 @@
 									:stroke
 									0
 									:text
-									"[the grid made, then each thing]"
+									"the grid made, then each thing"
 									:font_size
 									12
 									:pos
@@ -468,7 +468,7 @@
 									:stroke
 									0
 									:text
-									"[due met with those in its cells]"
+									"due met with those in its cells"
 									:font_size
 									12
 									:pos
@@ -503,7 +503,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -522,9 +522,9 @@
 									:stroke
 									0
 									:text
-									"[a pair of kinds with a handler]"
+									"a pair of kinds with a handler"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -544,7 +544,7 @@
 									:stroke
 									0
 									:text
-									"[(fnc a b way depth stands)]"
+									"(fnc a b way depth stands)"
 									:font_size
 									11
 									:pos
@@ -579,7 +579,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -598,9 +598,9 @@
 									:stroke
 									0
 									:text
-									"[a pair of kinds gathered]"
+									"a pair of kinds gathered"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -620,7 +620,7 @@
 									:stroke
 									0
 									:text
-									"[into its nums, for (:attract)]"
+									"into its nums, for (:attract)"
 									:font_size
 									11
 									:pos
@@ -655,7 +655,7 @@
 									:id
 									52
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -674,9 +674,9 @@
 									:stroke
 									0
 									:text
-									"[what a sense keeps]"
+									"what a sense keeps"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -696,7 +696,7 @@
 									:stroke
 									0
 									:text
-									"[into its nums, (:keep)]"
+									"into its nums, (:keep)"
 									:font_size
 									11
 									:pos
@@ -731,7 +731,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -750,9 +750,9 @@
 									:stroke
 									0
 									:text
-									"[a pair with neither]"
+									"a pair with neither"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -772,7 +772,7 @@
 									:stroke
 									0
 									:text
-									"[bounced, the Mover's hit]"
+									"bounced, the Mover's hit"
 									:font_size
 									11
 									:pos
@@ -801,7 +801,7 @@
 					:stroke
 					0
 					:text
-					"[green is VP, gold is the app's Lisp: only a pair with a handler comes back to be told.]"
+					"green is VP, gold is the app's Lisp: only a pair with a handler comes back to be told."
 					:font_size
 					12
 					:pos

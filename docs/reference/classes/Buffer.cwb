@@ -31,7 +31,7 @@
 									:id
 									7
 									:d
-									"[M 8 0 L 422.96777 0 A 8 8 0 0 1 430.96777 8 L 430.96777 769 A 8 8 0 0 1 422.96777 777 L 8 777 A 8 8 0 0 1 0 769 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 422.96777 0 A 8 8 0 0 1 430.96777 8 L 430.96777 769 A 8 8 0 0 1 422.96777 777 L 8 777 A 8 8 0 0 1 0 769 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -44,7 +44,7 @@
 									:id
 									8
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 422.96777 0 Q 430.96777 0 430.96777 8 L 430.96777 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 422.96777 0 Q 430.96777 0 430.96777 8 L 430.96777 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -65,7 +65,7 @@
 									:text
 									Buffer
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -85,7 +85,7 @@
 									:stroke
 									0
 									:text
-									"[(Buffer [flags syntax]) -> buffer]"
+									"(Buffer [flags syntax]) -> buffer"
 									:font_size
 									11
 									:pos
@@ -99,7 +99,7 @@
 									:id
 									11
 									:d
-									"[M 0 50 L 430.96777 50]"
+									"M 0 50 L 430.96777 50"
 									:stroke
 									4282140240
 									:width
@@ -120,9 +120,9 @@
 									:stroke
 									0
 									:text
-									"[properties it gives itself]"
+									"properties it gives itself"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -142,7 +142,7 @@
 									:stroke
 									0
 									:text
-									"[:buffer_brackets]"
+									":buffer_brackets"
 									:font_size
 									12
 									:pos
@@ -162,7 +162,7 @@
 									:stroke
 									0
 									:text
-									"[:buffer_buckets]"
+									":buffer_buckets"
 									:font_size
 									12
 									:pos
@@ -182,7 +182,7 @@
 									:stroke
 									0
 									:text
-									"[:buffer_found]"
+									":buffer_found"
 									:font_size
 									12
 									:pos
@@ -202,7 +202,7 @@
 									:stroke
 									0
 									:text
-									"[:buffer_lines]"
+									":buffer_lines"
 									:font_size
 									12
 									:pos
@@ -222,7 +222,7 @@
 									:stroke
 									0
 									:text
-									"[:buffer_states]"
+									":buffer_states"
 									:font_size
 									12
 									:pos
@@ -242,7 +242,7 @@
 									:stroke
 									0
 									:text
-									"[:buffer_syntax]"
+									":buffer_syntax"
 									:font_size
 									12
 									:pos
@@ -262,7 +262,7 @@
 									:stroke
 									0
 									:text
-									"[:cursors]"
+									":cursors"
 									:font_size
 									12
 									:pos
@@ -282,7 +282,7 @@
 									:stroke
 									0
 									:text
-									"[:dirty_flags]"
+									":dirty_flags"
 									:font_size
 									12
 									:pos
@@ -302,7 +302,7 @@
 									:stroke
 									0
 									:text
-									"[:flags]"
+									":flags"
 									:font_size
 									12
 									:pos
@@ -322,7 +322,7 @@
 									:stroke
 									0
 									:text
-									"[:focus]"
+									":focus"
 									:font_size
 									12
 									:pos
@@ -342,7 +342,7 @@
 									:stroke
 									0
 									:text
-									"[:last_find]"
+									":last_find"
 									:font_size
 									12
 									:pos
@@ -362,7 +362,7 @@
 									:stroke
 									0
 									:text
-									"[:last_key]"
+									":last_key"
 									:font_size
 									12
 									:pos
@@ -382,7 +382,7 @@
 									:stroke
 									0
 									:text
-									"[:mark]"
+									":mark"
 									:font_size
 									12
 									:pos
@@ -402,7 +402,7 @@
 									:stroke
 									0
 									:text
-									"[:max_width]"
+									":max_width"
 									:font_size
 									12
 									:pos
@@ -422,7 +422,7 @@
 									:stroke
 									0
 									:text
-									"[:modified]"
+									":modified"
 									:font_size
 									12
 									:pos
@@ -442,7 +442,7 @@
 									:stroke
 									0
 									:text
-									"[:redo_stack]"
+									":redo_stack"
 									:font_size
 									12
 									:pos
@@ -462,7 +462,7 @@
 									:stroke
 									0
 									:text
-									"[:syntax_engine]"
+									":syntax_engine"
 									:font_size
 									12
 									:pos
@@ -482,7 +482,7 @@
 									:stroke
 									0
 									:text
-									"[:tab_width]"
+									":tab_width"
 									:font_size
 									12
 									:pos
@@ -502,7 +502,7 @@
 									:stroke
 									0
 									:text
-									"[:undo_stack]"
+									":undo_stack"
 									:font_size
 									12
 									:pos
@@ -522,7 +522,7 @@
 									:stroke
 									0
 									:text
-									"[:wrap_width]"
+									":wrap_width"
 									:font_size
 									12
 									:pos
@@ -536,7 +536,7 @@
 									:id
 									33
 									:d
-									"[M 0 252 L 430.96777 252]"
+									"M 0 252 L 430.96777 252"
 									:stroke
 									4282140240
 									:width
@@ -557,9 +557,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -2283,9 +2283,9 @@
 					:stroke
 					0
 					:text
-					"[1 class comes of it]"
+					"1 class comes of it"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -2323,7 +2323,7 @@
 													:id
 													122
 													:d
-													"[M 6 0 L 68.46582 0 A 6 6 0 0 1 74.46582 6 L 74.46582 18 A 6 6 0 0 1 68.46582 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 68.46582 0 A 6 6 0 0 1 74.46582 6 L 74.46582 18 A 6 6 0 0 1 68.46582 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke

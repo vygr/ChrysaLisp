@@ -137,8 +137,8 @@ it is not the teacher, 0:
 	:next_id 3
 	:items
 	((:list 2)
-		((:list 11) :shape :id 1 :d "[M 40 360 L 220 360]" :width 4.0 :pos ((:list 2) 20.0 0.0) :angle 0.5)
-		((:list 13) :shape :id 2 :user 2 :kind :text :text "[Start]"
+		((:list 11) :shape :id 1 :d "M 40 360 L 220 360" :width 4.0 :pos ((:list 2) 20.0 0.0) :angle 0.5)
+		((:list 13) :shape :id 2 :user 2 :kind :text :text "Start"
 			:fill 4278190080 :stroke 0))
 	:props :nil)
 ```

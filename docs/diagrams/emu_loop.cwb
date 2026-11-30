@@ -25,7 +25,7 @@
 							:id
 							14
 							:d
-							"[M 190 31 L 250 31]"
+							"M 190 31 L 250 31"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							15
 							:d
-							"[M 250 31 L 241 35 241 27 Z]"
+							"M 250 31 L 241 35 241 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							16
 							:d
-							"[M 470 31 L 530 31]"
+							"M 470 31 L 530 31"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							17
 							:d
-							"[M 530 31 L 521 35 521 27 Z]"
+							"M 530 31 L 521 35 521 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							18
 							:d
-							"[M 650 62 L 650 130]"
+							"M 650 62 L 650 130"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							19
 							:d
-							"[M 650 130 L 646 121 654 121 Z]"
+							"M 650 130 L 646 121 654 121 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 					:stroke
 					0
 					:text
-					"[reads and writes]"
+					"reads and writes"
 					:font_size
 					11
 					:pos
@@ -153,7 +153,7 @@
 									:id
 									26
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -172,9 +172,9 @@
 									:stroke
 									0
 									:text
-									"[fetch]"
+									"fetch"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -194,7 +194,7 @@
 									:stroke
 									0
 									:text
-									"[a 16 bit instruction, ir,]"
+									"a 16 bit instruction, ir,"
 									:font_size
 									11
 									:pos
@@ -214,7 +214,7 @@
 									:stroke
 									0
 									:text
-									"[from where pc points]"
+									"from where pc points"
 									:font_size
 									11
 									:pos
@@ -244,7 +244,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -263,9 +263,9 @@
 									:stroke
 									0
 									:text
-									"[decode]"
+									"decode"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -285,7 +285,7 @@
 									:stroke
 									0
 									:text
-									"[ir & 0xff is the opcode,]"
+									"ir & 0xff is the opcode,"
 									:font_size
 									11
 									:pos
@@ -305,7 +305,7 @@
 									:stroke
 									0
 									:text
-									"[the rest is registers and constants]"
+									"the rest is registers and constants"
 									:font_size
 									11
 									:pos
@@ -340,7 +340,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 56 A 6 6 0 0 1 234 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 56 A 6 6 0 0 1 234 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -359,9 +359,9 @@
 									:stroke
 									0
 									:text
-									"[execute]"
+									"execute"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -381,7 +381,7 @@
 									:stroke
 									0
 									:text
-									"[the op's label, by a table;]"
+									"the op's label, by a table;"
 									:font_size
 									11
 									:pos
@@ -401,7 +401,7 @@
 									:stroke
 									0
 									:text
-									"[it ends with the next fetch]"
+									"it ends with the next fetch"
 									:font_size
 									11
 									:pos
@@ -436,7 +436,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -455,9 +455,9 @@
 									:stroke
 									0
 									:text
-									"[regs[16]]"
+									"regs[16]"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -477,7 +477,7 @@
 									:stroke
 									0
 									:text
-									"[64 bit integers]"
+									"64 bit integers"
 									:font_size
 									11
 									:pos
@@ -497,7 +497,7 @@
 									:stroke
 									0
 									:text
-									"[regs[15] is the stack pointer]"
+									"regs[15] is the stack pointer"
 									:font_size
 									11
 									:pos
@@ -532,7 +532,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -551,9 +551,9 @@
 									:stroke
 									0
 									:text
-									"[fregs[16]]"
+									"fregs[16]"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -573,7 +573,7 @@
 									:stroke
 									0
 									:text
-									"[64 bit IEEE doubles]"
+									"64 bit IEEE doubles"
 									:font_size
 									11
 									:pos
@@ -608,7 +608,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 56 A 6 6 0 0 1 234 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 56 A 6 6 0 0 1 234 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -627,9 +627,9 @@
 									:stroke
 									0
 									:text
-									"[pc, and what was compared]"
+									"pc, and what was compared"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -649,7 +649,7 @@
 									:stroke
 									0
 									:text
-									"[compare1, compare2,]"
+									"compare1, compare2,"
 									:font_size
 									11
 									:pos
@@ -669,7 +669,7 @@
 									:stroke
 									0
 									:text
-									"[compare_f1, compare_f2]"
+									"compare_f1, compare_f2"
 									:font_size
 									11
 									:pos
@@ -698,7 +698,7 @@
 					:stroke
 					0
 					:text
-					"[each op jumps on to the next, till the program ends]"
+					"each op jumps on to the next, till the program ends"
 					:font_size
 					11
 					:pos
@@ -718,7 +718,7 @@
 					:stroke
 					0
 					:text
-					"[The whole state of the machine. The stack is a block of memory regs[15] starts at the top of, and it grows down.]"
+					"The whole state of the machine. The stack is a block of memory regs[15] starts at the top of, and it grows down."
 					:font_size
 					11
 					:pos

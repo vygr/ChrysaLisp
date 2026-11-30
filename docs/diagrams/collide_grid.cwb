@@ -19,7 +19,7 @@
 					:id
 					2
 					:d
-					"[M 100 80 L 150 80 150 130 100 130 Z]"
+					"M 100 80 L 150 80 150 130 100 130 Z"
 					:fill
 					4294964438
 					:stroke
@@ -32,7 +32,7 @@
 					:id
 					3
 					:d
-					"[M 150 80 L 200 80 200 130 150 130 Z]"
+					"M 150 80 L 200 80 200 130 150 130 Z"
 					:fill
 					4294964438
 					:stroke
@@ -45,7 +45,7 @@
 					:id
 					4
 					:d
-					"[M 100 130 L 150 130 150 180 100 180 Z]"
+					"M 100 130 L 150 130 150 180 100 180 Z"
 					:fill
 					4294964438
 					:stroke
@@ -58,7 +58,7 @@
 					:id
 					5
 					:d
-					"[M 150 130 L 200 130 200 180 150 180 Z]"
+					"M 150 130 L 200 130 200 180 150 180 Z"
 					:fill
 					4294964438
 					:stroke
@@ -71,7 +71,7 @@
 					:id
 					6
 					:d
-					"[M 0 30 L 0 280]"
+					"M 0 30 L 0 280"
 					:stroke
 					4288324782
 					:width
@@ -82,7 +82,7 @@
 					:id
 					7
 					:d
-					"[M 50 30 L 50 280]"
+					"M 50 30 L 50 280"
 					:stroke
 					4288324782
 					:width
@@ -93,7 +93,7 @@
 					:id
 					8
 					:d
-					"[M 100 30 L 100 280]"
+					"M 100 30 L 100 280"
 					:stroke
 					4288324782
 					:width
@@ -104,7 +104,7 @@
 					:id
 					9
 					:d
-					"[M 150 30 L 150 280]"
+					"M 150 30 L 150 280"
 					:stroke
 					4288324782
 					:width
@@ -115,7 +115,7 @@
 					:id
 					10
 					:d
-					"[M 200 30 L 200 280]"
+					"M 200 30 L 200 280"
 					:stroke
 					4288324782
 					:width
@@ -126,7 +126,7 @@
 					:id
 					11
 					:d
-					"[M 250 30 L 250 280]"
+					"M 250 30 L 250 280"
 					:stroke
 					4288324782
 					:width
@@ -137,7 +137,7 @@
 					:id
 					12
 					:d
-					"[M 300 30 L 300 280]"
+					"M 300 30 L 300 280"
 					:stroke
 					4288324782
 					:width
@@ -148,7 +148,7 @@
 					:id
 					13
 					:d
-					"[M 350 30 L 350 280]"
+					"M 350 30 L 350 280"
 					:stroke
 					4288324782
 					:width
@@ -159,7 +159,7 @@
 					:id
 					14
 					:d
-					"[M 0 30 L 350 30]"
+					"M 0 30 L 350 30"
 					:stroke
 					4288324782
 					:width
@@ -170,7 +170,7 @@
 					:id
 					15
 					:d
-					"[M 0 80 L 350 80]"
+					"M 0 80 L 350 80"
 					:stroke
 					4288324782
 					:width
@@ -181,7 +181,7 @@
 					:id
 					16
 					:d
-					"[M 0 130 L 350 130]"
+					"M 0 130 L 350 130"
 					:stroke
 					4288324782
 					:width
@@ -192,7 +192,7 @@
 					:id
 					17
 					:d
-					"[M 0 180 L 350 180]"
+					"M 0 180 L 350 180"
 					:stroke
 					4288324782
 					:width
@@ -203,7 +203,7 @@
 					:id
 					18
 					:d
-					"[M 0 230 L 350 230]"
+					"M 0 230 L 350 230"
 					:stroke
 					4288324782
 					:width
@@ -214,7 +214,7 @@
 					:id
 					19
 					:d
-					"[M 0 280 L 350 280]"
+					"M 0 280 L 350 280"
 					:stroke
 					4288324782
 					:width
@@ -225,7 +225,7 @@
 					:id
 					20
 					:d
-					"[M 115 95 L 185 95 185 150 115 150 Z]"
+					"M 115 95 L 185 95 185 150 115 150 Z"
 					:stroke
 					4292911152
 					:width
@@ -236,7 +236,7 @@
 					:id
 					21
 					:d
-					"[M 115 112.5 L 162 95 185 132.5 138 150 Z]"
+					"M 115 112.5 L 162 95 185 132.5 138 150 Z"
 					:fill
 					4294961320
 					:stroke
@@ -249,7 +249,7 @@
 					:id
 					22
 					:d
-					"[M 233 105 A 18 18 0 1 1 197 105 A 18 18 0 1 1 233 105 Z]"
+					"M 233 105 A 18 18 0 1 1 197 105 A 18 18 0 1 1 233 105 Z"
 					:fill
 					4292339447
 					:stroke
@@ -262,7 +262,7 @@
 					:id
 					23
 					:d
-					"[M 182 168 A 10 10 0 1 1 162 168 A 10 10 0 1 1 182 168 Z]"
+					"M 182 168 A 10 10 0 1 1 162 168 A 10 10 0 1 1 182 168 Z"
 					:fill
 					4292339447
 					:stroke
@@ -275,7 +275,7 @@
 					:id
 					24
 					:d
-					"[M 154 215 A 14 14 0 1 1 126 215 A 14 14 0 1 1 154 215 Z]"
+					"M 154 215 A 14 14 0 1 1 126 215 A 14 14 0 1 1 154 215 Z"
 					:fill
 					4294112502
 					:stroke
@@ -288,7 +288,7 @@
 					:id
 					25
 					:d
-					"[M 312 245 A 22 22 0 1 1 268 245 A 22 22 0 1 1 312 245 Z]"
+					"M 312 245 A 22 22 0 1 1 268 245 A 22 22 0 1 1 312 245 Z"
 					:fill
 					4294112502
 					:stroke
@@ -301,7 +301,7 @@
 					:id
 					26
 					:d
-					"[M 332 70 A 14 14 0 1 1 304 70 A 14 14 0 1 1 332 70 Z]"
+					"M 332 70 A 14 14 0 1 1 304 70 A 14 14 0 1 1 332 70 Z"
 					:fill
 					4294112502
 					:stroke
@@ -314,7 +314,7 @@
 					:id
 					27
 					:d
-					"[M 57 245 A 12 12 0 1 1 33 245 A 12 12 0 1 1 57 245 Z]"
+					"M 57 245 A 12 12 0 1 1 33 245 A 12 12 0 1 1 57 245 Z"
 					:fill
 					4294112502
 					:stroke
@@ -327,7 +327,7 @@
 					:id
 					28
 					:d
-					"[M 309 160 A 9 9 0 1 1 291 160 A 9 9 0 1 1 309 160 Z]"
+					"M 309 160 A 9 9 0 1 1 291 160 A 9 9 0 1 1 309 160 Z"
 					:fill
 					4294112502
 					:stroke
@@ -340,7 +340,7 @@
 					:id
 					29
 					:d
-					"[M 45 50 L 82 50 82 68 45 68 Z]"
+					"M 45 50 L 82 50 82 68 45 68 Z"
 					:fill
 					4294112502
 					:stroke
@@ -359,9 +359,9 @@
 					:stroke
 					0
 					:text
-					"[the grid]"
+					"the grid"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -381,7 +381,7 @@
 					:stroke
 					0
 					:text
-					"[A body is filed in every cell its box covers, so two whose boxes]"
+					"A body is filed in every cell its box covers, so two whose boxes"
 					:font_size
 					11
 					:pos
@@ -401,7 +401,7 @@
 					:stroke
 					0
 					:text
-					"[meet share a cell. The sweep looks for the gold body only in its]"
+					"meet share a cell. The sweep looks for the gold body only in its"
 					:font_size
 					11
 					:pos
@@ -421,7 +421,7 @@
 					:stroke
 					0
 					:text
-					"[own four cells: at the two blue, never at the grey.]"
+					"own four cells: at the two blue, never at the grey."
 					:font_size
 					11
 					:pos
@@ -441,9 +441,9 @@
 					:stroke
 					0
 					:text
-					"[a pair, three tests]"
+					"a pair, three tests"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -457,7 +457,7 @@
 					:id
 					35
 					:d
-					"[M 416.5 42 L 483.5 42 483.5 98 416.5 98 Z]"
+					"M 416.5 42 L 483.5 42 483.5 98 416.5 98 Z"
 					:fill
 					4294964438
 					:stroke
@@ -470,7 +470,7 @@
 					:id
 					36
 					:d
-					"[M 470 50 L 510 50 510 90 470 90 Z]"
+					"M 470 50 L 510 50 510 90 470 90 Z"
 					:fill
 					4293587707
 					:stroke
@@ -483,7 +483,7 @@
 					:id
 					37
 					:d
-					"[M 468.5 98 L 483.5 72 431.5 42 416.5 68 Z]"
+					"M 468.5 98 L 483.5 72 431.5 42 416.5 68 Z"
 					:stroke
 					4282140240
 					:width
@@ -494,7 +494,7 @@
 					:id
 					38
 					:d
-					"[M 470 50 L 510 50 510 90 470 90 Z]"
+					"M 470 50 L 510 50 510 90 470 90 Z"
 					:stroke
 					4282140240
 					:width
@@ -505,7 +505,7 @@
 					:id
 					39
 					:d
-					"[M 483.5 170 A 33.5 33.5 0 1 1 416.5 170 A 33.5 33.5 0 1 1 483.5 170 Z]"
+					"M 483.5 170 A 33.5 33.5 0 1 1 416.5 170 A 33.5 33.5 0 1 1 483.5 170 Z"
 					:fill
 					4294964438
 					:stroke
@@ -518,7 +518,7 @@
 					:id
 					40
 					:d
-					"[M 518.3 170 A 28.3 28.3 0 1 1 461.7 170 A 28.3 28.3 0 1 1 518.3 170 Z]"
+					"M 518.3 170 A 28.3 28.3 0 1 1 461.7 170 A 28.3 28.3 0 1 1 518.3 170 Z"
 					:fill
 					4293587707
 					:stroke
@@ -531,7 +531,7 @@
 					:id
 					41
 					:d
-					"[M 468.5 198 L 483.5 172 431.5 142 416.5 168 Z]"
+					"M 468.5 198 L 483.5 172 431.5 142 416.5 168 Z"
 					:stroke
 					4282140240
 					:width
@@ -542,7 +542,7 @@
 					:id
 					42
 					:d
-					"[M 470 150 L 510 150 510 190 470 190 Z]"
+					"M 470 150 L 510 150 510 190 470 190 Z"
 					:stroke
 					4282140240
 					:width
@@ -553,7 +553,7 @@
 					:id
 					43
 					:d
-					"[M 468.5 298 L 483.5 272 431.5 242 416.5 268 Z]"
+					"M 468.5 298 L 483.5 272 431.5 242 416.5 268 Z"
 					:fill
 					3237994634
 					:stroke
@@ -566,7 +566,7 @@
 					:id
 					44
 					:d
-					"[M 470 250 L 510 250 510 290 470 290 Z]"
+					"M 470 250 L 510 250 510 290 470 290 Z"
 					:fill
 					2696467696
 					:stroke
@@ -585,7 +585,7 @@
 							:id
 							55
 							:d
-							"[M 450 315 L 490 315]"
+							"M 450 315 L 490 315"
 							:stroke
 							4282140240
 							:width
@@ -600,7 +600,7 @@
 							:id
 							56
 							:d
-							"[M 490 315 L 481 319 481 311 Z]"
+							"M 490 315 L 481 319 481 311 Z"
 							:fill
 							4282140240
 							:stroke
@@ -619,7 +619,7 @@
 					:stroke
 					0
 					:text
-					"[way]"
+					"way"
 					:font_size
 					10
 					:pos
@@ -639,7 +639,7 @@
 					:stroke
 					0
 					:text
-					"[1. Their boxes square to the]"
+					"1. Their boxes square to the"
 					:font_size
 					11
 					:pos
@@ -659,7 +659,7 @@
 					:stroke
 					0
 					:text
-					"[world meet, tested with no branch.]"
+					"world meet, tested with no branch."
 					:font_size
 					11
 					:pos
@@ -679,7 +679,7 @@
 					:stroke
 					0
 					:text
-					"[2. They are no further apart than]"
+					"2. They are no further apart than"
 					:font_size
 					11
 					:pos
@@ -699,7 +699,7 @@
 					:stroke
 					0
 					:text
-					"[both reach round their middles.]"
+					"both reach round their middles."
 					:font_size
 					11
 					:pos
@@ -719,7 +719,7 @@
 					:stroke
 					0
 					:text
-					"[3. Their bounds meet: two balls,]"
+					"3. Their bounds meet: two balls,"
 					:font_size
 					11
 					:pos
@@ -739,7 +739,7 @@
 					:stroke
 					0
 					:text
-					"[a ball and a box, or two boxes by]"
+					"a ball and a box, or two boxes by"
 					:font_size
 					11
 					:pos
@@ -759,7 +759,7 @@
 					:stroke
 					0
 					:text
-					"[the fifteen ways that could part]"
+					"the fifteen ways that could part"
 					:font_size
 					11
 					:pos
@@ -779,7 +779,7 @@
 					:stroke
 					0
 					:text
-					"[them. The depth and the way.]"
+					"them. The depth and the way."
 					:font_size
 					11
 					:pos

@@ -20058,6 +20058,15 @@ the hex of the one number of an array, its bits
 an array's elements as they are in memory
 ```
 
+### tree-chunks
+
+```code
+(tree-chunks str) -> (str ...)
+
+a str in chunks of +tree_chunk_size bytes or less, none ending inside a
+UTF-8 character
+```
+
 ### tree-collection?
 
 ```code
@@ -20068,6 +20077,8 @@ an array's elements as they are in memory
 
 ```code
 (tree-decode atom) -> atom
+
+an atom as (tree-encode) wrote it, the reader having taken its escapes
 ```
 
 ### tree-encode
@@ -20112,9 +20123,19 @@ the hex of an array's bytes, a line of it each +tree_line elements
 ```code
 (tree-load stream) -> tree | :nil
 
-the text form or the binary, told by its first byte. :nil if there is
-no stream, or nothing in it to read. A root that is not a collection,
-a list whose first item is a list, is an atom
+the tree on a stream, the text form or the binary, and nothing after
+it but space and comments, so a file edited by hand and broken, a
+bracket too many, is not read as a part of itself. :nil if there is no
+stream, or nothing in it to read. A stream of several, (tree-load-all)
+```
+
+### tree-load-all
+
+```code
+(tree-load-all stream) -> (tree ...)
+
+the trees on a stream, one after another to its end, each in the text
+form or the binary, as (tree-save) wrote each, an empty list if none
 ```
 
 ### tree-load-tree
@@ -20131,6 +20152,17 @@ array's by to_bytes, (hex-decode) of the text
 
 ```code
 (tree-make ((type [buckets])) -> collection
+```
+
+### tree-next
+
+```code
+(tree-next stream c) -> :nil | (root c)
+
+the tree on a stream that starts with the char c, read already, the
+text form or the binary, told by its first byte past any space, and
+the char after it; :nil if there is none. A root that is not a
+collection, a list whose first item is a list, is an atom
 ```
 
 ### tree-print
@@ -20177,6 +20209,15 @@ not on its first line, a note on the end of that is not of it
 the tree as text, or with binary in the binary form; an atom alone
 ```
 
+### tree-save-all
+
+```code
+(tree-save-all stream trees [key_filters binary]) -> trees | :nil
+
+each tree after the one before, as (tree-save) writes one, for
+(tree-load-all) to read them all
+```
+
 ### tree-sym-plain?
 
 ```code
@@ -20194,10 +20235,31 @@ a node as it would be written on one line, comments and empty lines
 left out. A list of what is left to write, it does not call itself
 ```
 
+### tree-text
+
+```code
+(tree-text str) -> str
+
+a str as the text inside its quotes, the reader's unescape taking it
+back to the byte: printable ASCII and UTF-8 as they are, the reader's
+escapes, (escape), and any other byte \xHH
+```
+
 ### tree-type
 
 ```code
 (tree-type collection) -> type
+```
+
+### tree-utf8
+
+```code
+(tree-utf8 str i n) -> 0 | bytes
+
+how many bytes the UTF-8 character at i of a str of n is, 0 if none
+starts there: its lead, then those after it, the first in a range of
+its lead's, no overlong form, surrogate or past 0x10FFFF, the rest
+0x80 to 0xBF
 ```
 
 ### tree-width

@@ -25,7 +25,7 @@
 							:id
 							12
 							:d
-							"[M 170 141 L 250 31]"
+							"M 170 141 L 250 31"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							13
 							:d
-							"[M 250 31 L 247.94144 40.63124 241.47159 35.92592 Z]"
+							"M 250 31 L 247.94144 40.63124 241.47159 35.92592 Z"
 							:fill
 							4282140240
 							:stroke
@@ -51,7 +51,7 @@
 							:id
 							14
 							:d
-							"[M 170 141 L 172.05856 131.36876 178.52841 136.07408 Z]"
+							"M 170 141 L 172.05856 131.36876 178.52841 136.07408 Z"
 							:fill
 							4282140240
 							:stroke
@@ -70,7 +70,7 @@
 							:id
 							15
 							:d
-							"[M 420 31 L 500 141]"
+							"M 420 31 L 500 141"
 							:stroke
 							4282140240
 							:width
@@ -85,7 +85,7 @@
 							:id
 							16
 							:d
-							"[M 500 141 L 491.47159 136.07408 497.94144 131.36876 Z]"
+							"M 500 141 L 491.47159 136.07408 497.94144 131.36876 Z"
 							:fill
 							4282140240
 							:stroke
@@ -96,7 +96,7 @@
 							:id
 							17
 							:d
-							"[M 420 31 L 428.52841 35.92592 422.05856 40.63124 Z]"
+							"M 420 31 L 428.52841 35.92592 422.05856 40.63124 Z"
 							:fill
 							4282140240
 							:stroke
@@ -115,7 +115,7 @@
 							:id
 							18
 							:d
-							"[M 170 141 L 500 141]"
+							"M 170 141 L 500 141"
 							:stroke
 							4282140240
 							:width
@@ -130,7 +130,7 @@
 							:id
 							19
 							:d
-							"[M 500 141 L 491 145 491 137 Z]"
+							"M 500 141 L 491 145 491 137 Z"
 							:fill
 							4282140240
 							:stroke
@@ -141,7 +141,7 @@
 							:id
 							20
 							:d
-							"[M 170 141 L 179 137 179 145 Z]"
+							"M 170 141 L 179 137 179 145 Z"
 							:fill
 							4282140240
 							:stroke
@@ -160,7 +160,7 @@
 					:stroke
 					0
 					:text
-					"[a link each way they can reach]"
+					"a link each way they can reach"
 					:font_size
 					11
 					:pos
@@ -186,7 +186,7 @@
 									:id
 									24
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -205,9 +205,9 @@
 									:stroke
 									0
 									:text
-									"[a Mac]"
+									"a Mac"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -227,7 +227,7 @@
 									:stroke
 									0
 									:text
-									"[joins by itself]"
+									"joins by itself"
 									:font_size
 									11
 									:pos
@@ -247,7 +247,7 @@
 									:stroke
 									0
 									:text
-									"[the same mesh_key]"
+									"the same mesh_key"
 									:font_size
 									11
 									:pos
@@ -282,7 +282,7 @@
 									:id
 									28
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -301,9 +301,9 @@
 									:stroke
 									0
 									:text
-									"[another Mac]"
+									"another Mac"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -323,7 +323,7 @@
 									:stroke
 									0
 									:text
-									"[joins by itself]"
+									"joins by itself"
 									:font_size
 									11
 									:pos
@@ -343,7 +343,7 @@
 									:stroke
 									0
 									:text
-									"[the same mesh_key]"
+									"the same mesh_key"
 									:font_size
 									11
 									:pos
@@ -378,7 +378,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -397,9 +397,9 @@
 									:stroke
 									0
 									:text
-									"[a Raspberry Pi]"
+									"a Raspberry Pi"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -419,7 +419,7 @@
 									:stroke
 									0
 									:text
-									"[joins by itself]"
+									"joins by itself"
 									:font_size
 									11
 									:pos
@@ -439,7 +439,7 @@
 									:stroke
 									0
 									:text
-									"[the same mesh_key]"
+									"the same mesh_key"
 									:font_size
 									11
 									:pos
@@ -468,7 +468,7 @@
 					:stroke
 					0
 					:text
-					"[mesh -j listens, link -l 3333 -a, says it is there, and looks for the others, link -a.]"
+					"mesh -j listens, link -l 3333 -a, says it is there, and looks for the others, link -a."
 					:font_size
 					11
 					:pos
@@ -488,7 +488,7 @@
 					:stroke
 					0
 					:text
-					"[A machine with a mesh_key links only to one that proves it has the same key.]"
+					"A machine with a mesh_key links only to one that proves it has the same key."
 					:font_size
 					11
 					:pos
@@ -508,7 +508,7 @@
 					:stroke
 					0
 					:text
-					"[Once joined, every node of every machine is one network: mail goes between them, and a task can be sent to a node of another.]"
+					"Once joined, every node of every machine is one network: mail goes between them, and a task can be sent to a node of another."
 					:font_size
 					12
 					:pos

@@ -25,7 +25,7 @@
 							:id
 							29
 							:d
-							"[M 40 10 L 230 60 90 190 Z]"
+							"M 40 10 L 230 60 90 190 Z"
 							:fill
 							4292339447
 							:stroke
@@ -46,7 +46,7 @@
 							:id
 							30
 							:d
-							"[M 150 0 L 280 150 20 120 Z]"
+							"M 150 0 L 280 150 20 120 Z"
 							:fill
 							4294961320
 							:stroke
@@ -67,7 +67,7 @@
 							:id
 							31
 							:d
-							"[M 117.16725 30.30716 L 60.2381 82.85715 72.22957 126.02647 149.31577 134.92105 149.3158 134.92105 214.4855 74.40633 214.48547 74.40633 193.72726 50.45454 Z]"
+							"M 117.16725 30.30716 L 60.2381 82.85715 72.22957 126.02647 149.31577 134.92105 149.3158 134.92105 214.4855 74.40633 214.48547 74.40633 193.72726 50.45454 Z"
 							:fill
 							4290765748
 							:stroke
@@ -88,7 +88,7 @@
 							:id
 							32
 							:d
-							"[M 0 0 L 300 0]"
+							"M 0 0 L 300 0"
 							:stroke
 							4288324782
 							:width
@@ -107,7 +107,7 @@
 							:id
 							33
 							:d
-							"[M 0 10 L 300 10]"
+							"M 0 10 L 300 10"
 							:stroke
 							4288324782
 							:width
@@ -126,7 +126,7 @@
 							:id
 							34
 							:d
-							"[M 0 30.30716 L 300 30.30716]"
+							"M 0 30.30716 L 300 30.30716"
 							:stroke
 							4288324782
 							:width
@@ -145,7 +145,7 @@
 							:id
 							35
 							:d
-							"[M 0 50.45454 L 300 50.45454]"
+							"M 0 50.45454 L 300 50.45454"
 							:stroke
 							4288324782
 							:width
@@ -164,7 +164,7 @@
 							:id
 							36
 							:d
-							"[M 0 60 L 300 60]"
+							"M 0 60 L 300 60"
 							:stroke
 							4288324782
 							:width
@@ -183,7 +183,7 @@
 							:id
 							37
 							:d
-							"[M 0 74.40633 L 300 74.40633]"
+							"M 0 74.40633 L 300 74.40633"
 							:stroke
 							4288324782
 							:width
@@ -202,7 +202,7 @@
 							:id
 							38
 							:d
-							"[M 0 82.85715 L 300 82.85715]"
+							"M 0 82.85715 L 300 82.85715"
 							:stroke
 							4288324782
 							:width
@@ -221,7 +221,7 @@
 							:id
 							39
 							:d
-							"[M 0 120 L 300 120]"
+							"M 0 120 L 300 120"
 							:stroke
 							4288324782
 							:width
@@ -240,7 +240,7 @@
 							:id
 							40
 							:d
-							"[M 0 126.02647 L 300 126.02647]"
+							"M 0 126.02647 L 300 126.02647"
 							:stroke
 							4288324782
 							:width
@@ -259,7 +259,7 @@
 							:id
 							41
 							:d
-							"[M 0 134.92105 L 300 134.92105]"
+							"M 0 134.92105 L 300 134.92105"
 							:stroke
 							4288324782
 							:width
@@ -278,7 +278,7 @@
 							:id
 							42
 							:d
-							"[M 0 150 L 300 150]"
+							"M 0 150 L 300 150"
 							:stroke
 							4288324782
 							:width
@@ -297,7 +297,7 @@
 							:id
 							43
 							:d
-							"[M 0 190 L 300 190]"
+							"M 0 190 L 300 190"
 							:stroke
 							4288324782
 							:width
@@ -316,9 +316,9 @@
 					:stroke
 					0
 					:text
-					"[a]"
+					"a"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -338,9 +338,9 @@
 					:stroke
 					0
 					:text
-					"[b]"
+					"b"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -360,7 +360,7 @@
 					:stroke
 					0
 					:text
-					"[11 bands. A line is at each y a point of a or b is at,]"
+					"11 bands. A line is at each y a point of a or b is at,"
 					:font_size
 					11
 					:pos
@@ -380,7 +380,7 @@
 					:stroke
 					0
 					:text
-					"[and at each y two edges cross. So in a band no]"
+					"and at each y two edges cross. So in a band no"
 					:font_size
 					11
 					:pos
@@ -400,7 +400,7 @@
 					:stroke
 					0
 					:text
-					"[edges cross, and each goes from its top to its bottom.]"
+					"edges cross, and each goes from its top to its bottom."
 					:font_size
 					11
 					:pos
@@ -420,7 +420,7 @@
 					:stroke
 					0
 					:text
-					"[In a band the edges are gone along from the left,]"
+					"In a band the edges are gone along from the left,"
 					:font_size
 					11
 					:pos
@@ -440,7 +440,7 @@
 					:stroke
 					0
 					:text
-					"[counting how each of a and b is wound round. Where]"
+					"counting how each of a and b is wound round. Where"
 					:font_size
 					11
 					:pos
@@ -460,7 +460,7 @@
 					:stroke
 					0
 					:text
-					"[what is asked for begins and where it ends, here in]"
+					"what is asked for begins and where it ends, here in"
 					:font_size
 					11
 					:pos
@@ -480,7 +480,7 @@
 					:stroke
 					0
 					:text
-					"[both, are the two sides of a piece of the answer.]"
+					"both, are the two sides of a piece of the answer."
 					:font_size
 					11
 					:pos
@@ -500,7 +500,7 @@
 					:stroke
 					0
 					:text
-					"[The sides of the pieces, and the lines across where a]"
+					"The sides of the pieces, and the lines across where a"
 					:font_size
 					11
 					:pos
@@ -520,7 +520,7 @@
 					:stroke
 					0
 					:text
-					"[band has a piece and the next has none, join up]"
+					"band has a piece and the next has none, join up"
 					:font_size
 					11
 					:pos
@@ -540,7 +540,7 @@
 					:stroke
 					0
 					:text
-					"[into rings: the answer, green.]"
+					"into rings: the answer, green."
 					:font_size
 					11
 					:pos

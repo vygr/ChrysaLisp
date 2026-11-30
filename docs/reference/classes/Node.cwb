@@ -31,7 +31,7 @@
 									:id
 									16
 									:d
-									"[M 6 0 L 39.86475 0 A 6 6 0 0 1 45.86475 6 L 45.86475 18 A 6 6 0 0 1 39.86475 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 39.86475 0 A 6 6 0 0 1 45.86475 6 L 45.86475 18 A 6 6 0 0 1 39.86475 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							9
 							:d
-							"[M 48.86475 12 L 70.86475 12]"
+							"M 48.86475 12 L 70.86475 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							10
 							:d
-							"[M 70.86475 12 L 61.86475 16 61.86475 8 Z]"
+							"M 70.86475 12 L 61.86475 16 61.86475 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									18
 									:d
-									"[M 6 0 L 37.12695 0 A 6 6 0 0 1 43.12695 6 L 43.12695 18 A 6 6 0 0 1 37.12695 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 37.12695 0 A 6 6 0 0 1 43.12695 6 L 43.12695 18 A 6 6 0 0 1 37.12695 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -162,7 +162,7 @@
 							:id
 							12
 							:d
-							"[M 119.9917 12 L 141.9917 12]"
+							"M 119.9917 12 L 141.9917 12"
 							:stroke
 							4282140240
 							:width
@@ -177,7 +177,7 @@
 							:id
 							13
 							:d
-							"[M 141.9917 12 L 132.9917 16 132.9917 8 Z]"
+							"M 141.9917 12 L 132.9917 16 132.9917 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -202,7 +202,7 @@
 									:id
 									20
 									:d
-									"[M 6 0 L 43.61621 0 A 6 6 0 0 1 49.61621 6 L 49.61621 18 A 6 6 0 0 1 43.61621 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 43.61621 0 A 6 6 0 0 1 49.61621 6 L 49.61621 18 A 6 6 0 0 1 43.61621 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -223,7 +223,7 @@
 									:text
 									Node
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -258,7 +258,7 @@
 									:id
 									22
 									:d
-									"[M 8 0 L 143.42114 0 A 8 8 0 0 1 151.42114 8 L 151.42114 340 A 8 8 0 0 1 143.42114 348 L 8 348 A 8 8 0 0 1 0 340 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 143.42114 0 A 8 8 0 0 1 151.42114 8 L 151.42114 340 A 8 8 0 0 1 143.42114 348 L 8 348 A 8 8 0 0 1 0 340 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -271,7 +271,7 @@
 									:id
 									23
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 143.42114 0 Q 151.42114 0 151.42114 8 L 151.42114 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 143.42114 0 Q 151.42114 0 151.42114 8 L 151.42114 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -292,7 +292,7 @@
 									:text
 									Node
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -312,7 +312,7 @@
 									:stroke
 									0
 									:text
-									"[(Node) -> node]"
+									"(Node) -> node"
 									:font_size
 									11
 									:pos
@@ -326,7 +326,7 @@
 									:id
 									26
 									:d
-									"[M 0 50 L 151.42114 50]"
+									"M 0 50 L 151.42114 50"
 									:stroke
 									4282140240
 									:width
@@ -347,9 +347,9 @@
 									:stroke
 									0
 									:text
-									"[properties of View]"
+									"properties of View"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -369,7 +369,7 @@
 									:stroke
 									0
 									:text
-									"[:targets]"
+									":targets"
 									:font_size
 									12
 									:pos
@@ -383,7 +383,7 @@
 									:id
 									29
 									:d
-									"[M 0 99 L 151.42114 99]"
+									"M 0 99 L 151.42114 99"
 									:stroke
 									4282140240
 									:width
@@ -404,9 +404,9 @@
 									:stroke
 									0
 									:text
-									"[properties of Text]"
+									"properties of Text"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -426,7 +426,7 @@
 									:stroke
 									0
 									:text
-									"[:offset]"
+									":offset"
 									:font_size
 									12
 									:pos
@@ -446,7 +446,7 @@
 									:stroke
 									0
 									:text
-									"[:paper]"
+									":paper"
 									:font_size
 									12
 									:pos
@@ -466,7 +466,7 @@
 									:stroke
 									0
 									:text
-									"[:state]"
+									":state"
 									:font_size
 									12
 									:pos
@@ -486,7 +486,7 @@
 									:stroke
 									0
 									:text
-									"[:sym_cache]"
+									":sym_cache"
 									:font_size
 									12
 									:pos
@@ -506,7 +506,7 @@
 									:stroke
 									0
 									:text
-									"[:text_cache]"
+									":text_cache"
 									:font_size
 									12
 									:pos
@@ -520,7 +520,7 @@
 									:id
 									36
 									:d
-									"[M 0 216 L 151.42114 216]"
+									"M 0 216 L 151.42114 216"
 									:stroke
 									4282140240
 									:width
@@ -541,9 +541,9 @@
 									:stroke
 									0
 									:text
-									"[properties it gives itself]"
+									"properties it gives itself"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -563,7 +563,7 @@
 									:stroke
 									0
 									:text
-									"[:state]"
+									":state"
 									:font_size
 									12
 									:pos
@@ -577,7 +577,7 @@
 									:id
 									39
 									:d
-									"[M 0 265 L 151.42114 265]"
+									"M 0 265 L 151.42114 265"
 									:stroke
 									4282140240
 									:width
@@ -598,9 +598,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos

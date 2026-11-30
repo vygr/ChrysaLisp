@@ -31,7 +31,7 @@
 									:id
 									16
 									:d
-									"[M 6 0 L 39.86475 0 A 6 6 0 0 1 45.86475 6 L 45.86475 18 A 6 6 0 0 1 39.86475 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 39.86475 0 A 6 6 0 0 1 45.86475 6 L 45.86475 18 A 6 6 0 0 1 39.86475 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							9
 							:d
-							"[M 48.86475 12 L 70.86475 12]"
+							"M 48.86475 12 L 70.86475 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							10
 							:d
-							"[M 70.86475 12 L 61.86475 16 61.86475 8 Z]"
+							"M 70.86475 12 L 61.86475 16 61.86475 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									18
 									:d
-									"[M 6 0 L 80.60352 0 A 6 6 0 0 1 86.60352 6 L 86.60352 18 A 6 6 0 0 1 80.60352 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 80.60352 0 A 6 6 0 0 1 86.60352 6 L 86.60352 18 A 6 6 0 0 1 80.60352 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -162,7 +162,7 @@
 							:id
 							12
 							:d
-							"[M 163.46826 12 L 185.46826 12]"
+							"M 163.46826 12 L 185.46826 12"
 							:stroke
 							4282140240
 							:width
@@ -177,7 +177,7 @@
 							:id
 							13
 							:d
-							"[M 185.46826 12 L 176.46826 16 176.46826 8 Z]"
+							"M 185.46826 12 L 176.46826 16 176.46826 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -202,7 +202,7 @@
 									:id
 									20
 									:d
-									"[M 6 0 L 102.90869 0 A 6 6 0 0 1 108.90869 6 L 108.90869 18 A 6 6 0 0 1 102.90869 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 102.90869 0 A 6 6 0 0 1 108.90869 6 L 108.90869 18 A 6 6 0 0 1 102.90869 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -223,7 +223,7 @@
 									:text
 									Canvas-pixmap
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -258,7 +258,7 @@
 									:id
 									22
 									:d
-									"[M 8 0 L 180.43066 0 A 8 8 0 0 1 188.43066 8 L 188.43066 140 A 8 8 0 0 1 180.43066 148 L 8 148 A 8 8 0 0 1 0 140 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 180.43066 0 A 8 8 0 0 1 188.43066 8 L 188.43066 140 A 8 8 0 0 1 180.43066 148 L 8 148 A 8 8 0 0 1 0 140 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -271,7 +271,7 @@
 									:id
 									23
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 180.43066 0 Q 188.43066 0 188.43066 8 L 188.43066 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 180.43066 0 Q 188.43066 0 188.43066 8 L 188.43066 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -292,7 +292,7 @@
 									:text
 									Canvas-pixmap
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -312,7 +312,7 @@
 									:stroke
 									0
 									:text
-									"[(Canvas-pixmap pixmap) -> canvas]"
+									"(Canvas-pixmap pixmap) -> canvas"
 									:font_size
 									11
 									:pos
@@ -326,7 +326,7 @@
 									:id
 									26
 									:d
-									"[M 0 50 L 188.43066 50]"
+									"M 0 50 L 188.43066 50"
 									:stroke
 									4282140240
 									:width
@@ -347,9 +347,9 @@
 									:stroke
 									0
 									:text
-									"[properties of View]"
+									"properties of View"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -369,7 +369,7 @@
 									:stroke
 									0
 									:text
-									"[:targets]"
+									":targets"
 									:font_size
 									12
 									:pos
@@ -383,7 +383,7 @@
 									:id
 									29
 									:d
-									"[M 0 99 L 188.43066 99]"
+									"M 0 99 L 188.43066 99"
 									:stroke
 									4282140240
 									:width
@@ -404,9 +404,9 @@
 									:stroke
 									0
 									:text
-									"[properties of Canvas-base]"
+									"properties of Canvas-base"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -426,7 +426,7 @@
 									:stroke
 									0
 									:text
-									"[:paper]"
+									":paper"
 									:font_size
 									12
 									:pos

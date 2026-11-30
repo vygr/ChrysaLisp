@@ -25,7 +25,7 @@
 							:id
 							14
 							:d
-							"[M 125 62 L 125 120]"
+							"M 125 62 L 125 120"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							15
 							:d
-							"[M 125 120 L 121 111 129 111 Z]"
+							"M 125 120 L 121 111 129 111 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[Enter: action-break takes the line]"
+					"Enter: action-break takes the line"
 					:font_size
 					11
 					:pos
@@ -79,7 +79,7 @@
 							:id
 							16
 							:d
-							"[M 250 151 L 320 151]"
+							"M 250 151 L 320 151"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							17
 							:d
-							"[M 320 151 L 311 155 311 147 Z]"
+							"M 320 151 L 311 155 311 147 Z"
 							:fill
 							4282140240
 							:stroke
@@ -113,7 +113,7 @@
 					:stroke
 					0
 					:text
-					"[makes]"
+					"makes"
 					:font_size
 					11
 					:pos
@@ -133,7 +133,7 @@
 							:id
 							18
 							:d
-							"[M 540 151 L 600 151]"
+							"M 540 151 L 600 151"
 							:stroke
 							4282140240
 							:width
@@ -148,7 +148,7 @@
 							:id
 							19
 							:d
-							"[M 600 151 L 591 155 591 147 Z]"
+							"M 600 151 L 591 155 591 147 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 					:stroke
 					0
 					:text
-					"[(open-pipe)]"
+					"(open-pipe)"
 					:font_size
 					11
 					:pos
@@ -193,7 +193,7 @@
 									:id
 									24
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -212,9 +212,9 @@
 									:stroke
 									0
 									:text
-									"[*edit*, a Terminal-edit]"
+									"*edit*, a Terminal-edit"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -234,7 +234,7 @@
 									:stroke
 									0
 									:text
-									"[shows the Buffer: the whole session,]"
+									"shows the Buffer: the whole session,"
 									:font_size
 									11
 									:pos
@@ -254,7 +254,7 @@
 									:stroke
 									0
 									:text
-									"[only the last line can be changed]"
+									"only the last line can be changed"
 									:font_size
 									11
 									:pos
@@ -284,7 +284,7 @@
 									:id
 									28
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -303,9 +303,9 @@
 									:stroke
 									0
 									:text
-									"[the loop of app.lisp]"
+									"the loop of app.lisp"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -325,7 +325,7 @@
 									:stroke
 									0
 									:text
-									"[waits on *select*: the GUI,]"
+									"waits on *select*: the GUI,"
 									:font_size
 									11
 									:pos
@@ -345,7 +345,7 @@
 									:stroke
 									0
 									:text
-									"[and the pipe while there is one]"
+									"and the pipe while there is one"
 									:font_size
 									11
 									:pos
@@ -380,7 +380,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -399,9 +399,9 @@
 									:stroke
 									0
 									:text
-									"[*pipe*, a Pipe]"
+									"*pipe*, a Pipe"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -421,7 +421,7 @@
 									:stroke
 									0
 									:text
-									"[(Pipe cmdline *select*)]"
+									"(Pipe cmdline *select*)"
 									:font_size
 									11
 									:pos
@@ -441,7 +441,7 @@
 									:stroke
 									0
 									:text
-									"[its mailbox is put in *select*]"
+									"its mailbox is put in *select*"
 									:font_size
 									11
 									:pos
@@ -476,7 +476,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -495,9 +495,9 @@
 									:stroke
 									0
 									:text
-									"[the command]"
+									"the command"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -517,7 +517,7 @@
 									:stroke
 									0
 									:text
-									"[a task of its own,]"
+									"a task of its own,"
 									:font_size
 									11
 									:pos
@@ -537,7 +537,7 @@
 									:stroke
 									0
 									:text
-									"[cmd/ls.lisp say]"
+									"cmd/ls.lisp say"
 									:font_size
 									11
 									:pos
@@ -566,7 +566,7 @@
 					:stroke
 					0
 					:text
-					"[stdout and stderr come back as mail. (. *pipe* :read) gives text, which action-insert puts on the end of the Buffer,]"
+					"stdout and stderr come back as mail. (. *pipe* :read) gives text, which action-insert puts on the end of the Buffer,"
 					:font_size
 					11
 					:pos
@@ -586,7 +586,7 @@
 					:stroke
 					0
 					:text
-					"[or :nil when the command has ended: the Pipe is closed, *pipe* is :nil again, and a new prompt is printed.]"
+					"or :nil when the command has ended: the Pipe is closed, *pipe* is :nil again, and a new prompt is printed."
 					:font_size
 					11
 					:pos

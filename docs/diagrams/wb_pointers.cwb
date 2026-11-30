@@ -25,7 +25,7 @@
 							:id
 							24
 							:d
-							"[M 550 191 L 565 120]"
+							"M 550 191 L 565 120"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							25
 							:d
-							"[M 565 120 L 567.05331 129.63232 559.22617 127.97876 Z]"
+							"M 565 120 L 567.05331 129.63232 559.22617 127.97876 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							26
 							:d
-							"[M 550 191 L 565 168]"
+							"M 550 191 L 565 168"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							27
 							:d
-							"[M 565 168 L 563.43402 177.72346 556.73322 173.35335 Z]"
+							"M 565 168 L 563.43402 177.72346 556.73322 173.35335 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							28
 							:d
-							"[M 550 191 L 565 216]"
+							"M 550 191 L 565 216"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							29
 							:d
-							"[M 565 216 L 556.93974 210.34058 563.79961 206.22473 Z]"
+							"M 565 216 L 556.93974 210.34058 563.79961 206.22473 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							30
 							:d
-							"[M 550 191 L 565 264]"
+							"M 550 191 L 565 264"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							31
 							:d
-							"[M 565 264 L 559.27054 255.98935 567.10672 254.37924 Z]"
+							"M 565 264 L 559.27054 255.98935 567.10672 254.37924 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							32
 							:d
-							"[M 170 91 L 190 91]"
+							"M 170 91 L 190 91"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							33
 							:d
-							"[M 190 91 L 181 95 181 87 Z]"
+							"M 190 91 L 181 95 181 87 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							34
 							:d
-							"[M 350 91 L 370 91]"
+							"M 350 91 L 370 91"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							35
 							:d
-							"[M 370 91 L 361 95 361 87 Z]"
+							"M 370 91 L 361 95 361 87 Z"
 							:fill
 							4282140240
 							:stroke
@@ -229,7 +229,7 @@
 							:id
 							36
 							:d
-							"[M 450 113 L 455 160]"
+							"M 450 113 L 455 160"
 							:stroke
 							4282140240
 							:width
@@ -244,7 +244,7 @@
 							:id
 							37
 							:d
-							"[M 455 160 L 450.0705 151.47363 458.02557 150.62744 Z]"
+							"M 455 160 L 450.0705 151.47363 458.02557 150.62744 Z"
 							:fill
 							4282140240
 							:stroke
@@ -263,7 +263,7 @@
 							:id
 							38
 							:d
-							"[M 450 262 L 455 222]"
+							"M 450 262 L 455 222"
 							:stroke
 							4282140240
 							:width
@@ -286,7 +286,7 @@
 					:stroke
 					0
 					:text
-					"[what it is to be]"
+					"what it is to be"
 					:font_size
 					11
 					:pos
@@ -312,7 +312,7 @@
 									:id
 									48
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -331,9 +331,9 @@
 									:stroke
 									0
 									:text
-									"[the host's driver]"
+									"the host's driver"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -353,7 +353,7 @@
 									:stroke
 									0
 									:text
-									"[a device and a contact:]"
+									"a device and a contact:"
 									:font_size
 									11
 									:pos
@@ -373,7 +373,7 @@
 									:stroke
 									0
 									:text
-									"[id = device << 24 | contact]"
+									"id = device << 24 | contact"
 									:font_size
 									11
 									:pos
@@ -408,7 +408,7 @@
 									:id
 									52
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 56 A 6 6 0 0 1 154 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 56 A 6 6 0 0 1 154 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -427,9 +427,9 @@
 									:stroke
 									0
 									:text
-									"[GUI service]"
+									"GUI service"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -449,7 +449,7 @@
 									:stroke
 									0
 									:text
-									"[to the view it is on, or]"
+									"to the view it is on, or"
 									:font_size
 									11
 									:pos
@@ -469,7 +469,7 @@
 									:stroke
 									0
 									:text
-									"[went down on]"
+									"went down on"
 									:font_size
 									11
 									:pos
@@ -504,7 +504,7 @@
 									:id
 									56
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -523,9 +523,9 @@
 									:stroke
 									0
 									:text
-									"[Board-view]"
+									"Board-view"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -545,7 +545,7 @@
 									:stroke
 									0
 									:text
-									"[to the document's space]"
+									"to the document's space"
 									:font_size
 									11
 									:pos
@@ -580,7 +580,7 @@
 									:id
 									59
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -599,9 +599,9 @@
 									:stroke
 									0
 									:text
-									"[Stage]"
+									"Stage"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -621,7 +621,7 @@
 									:stroke
 									0
 									:text
-									"[a pointer belongs to the actor]"
+									"a pointer belongs to the actor"
 									:font_size
 									11
 									:pos
@@ -641,7 +641,7 @@
 									:stroke
 									0
 									:text
-									"[it went down on, till it lifts]"
+									"it went down on, till it lifts"
 									:font_size
 									11
 									:pos
@@ -676,7 +676,7 @@
 									:id
 									63
 									:d
-									"[M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 34 A 6 6 0 0 1 159 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 34 A 6 6 0 0 1 159 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -695,9 +695,9 @@
 									:stroke
 									0
 									:text
-									"[Palette]"
+									"Palette"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -717,7 +717,7 @@
 									:stroke
 									0
 									:text
-									"[a wedge is picked]"
+									"a wedge is picked"
 									:font_size
 									11
 									:pos
@@ -752,7 +752,7 @@
 									:id
 									66
 									:d
-									"[M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 34 A 6 6 0 0 1 159 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 34 A 6 6 0 0 1 159 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -771,9 +771,9 @@
 									:stroke
 									0
 									:text
-									"[Instrument]"
+									"Instrument"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -793,7 +793,7 @@
 									:stroke
 									0
 									:text
-									"[first two contacts hold it]"
+									"first two contacts hold it"
 									:font_size
 									11
 									:pos
@@ -828,7 +828,7 @@
 									:id
 									69
 									:d
-									"[M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 34 A 6 6 0 0 1 159 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 34 A 6 6 0 0 1 159 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -847,9 +847,9 @@
 									:stroke
 									0
 									:text
-									"[Handles]"
+									"Handles"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -869,7 +869,7 @@
 									:stroke
 									0
 									:text
-									"[size, turn, an end]"
+									"size, turn, an end"
 									:font_size
 									11
 									:pos
@@ -904,7 +904,7 @@
 									:id
 									72
 									:d
-									"[M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 34 A 6 6 0 0 1 159 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 34 A 6 6 0 0 1 159 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -923,9 +923,9 @@
 									:stroke
 									0
 									:text
-									"[Surface]"
+									"Surface"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -945,7 +945,7 @@
 									:stroke
 									0
 									:text
-									"[each hand its own thing]"
+									"each hand its own thing"
 									:font_size
 									11
 									:pos
@@ -974,7 +974,7 @@
 					:stroke
 					0
 					:text
-					"[front]"
+					"front"
 					:font_size
 					11
 					:pos
@@ -994,7 +994,7 @@
 					:stroke
 					0
 					:text
-					"[back]"
+					"back"
 					:font_size
 					11
 					:pos
@@ -1020,7 +1020,7 @@
 									:id
 									75
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 56 A 6 6 0 0 1 154 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 56 A 6 6 0 0 1 154 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -1039,9 +1039,9 @@
 									:stroke
 									0
 									:text
-									"[Bindings]"
+									"Bindings"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1061,7 +1061,7 @@
 									:stroke
 									0
 									:text
-									"[kind, device, buttons:]"
+									"kind, device, buttons:"
 									:font_size
 									11
 									:pos
@@ -1081,7 +1081,7 @@
 									:stroke
 									0
 									:text
-									"[tool, colour, width]"
+									"tool, colour, width"
 									:font_size
 									11
 									:pos
@@ -1110,7 +1110,7 @@
 					:stroke
 					0
 					:text
-					"[The stage only hands each contact to what it landed on.]"
+					"The stage only hands each contact to what it landed on."
 					:font_size
 					12
 					:pos
@@ -1130,7 +1130,7 @@
 					:stroke
 					0
 					:text
-					"[What the contacts mean is the actor's to say.]"
+					"What the contacts mean is the actor's to say."
 					:font_size
 					12
 					:pos

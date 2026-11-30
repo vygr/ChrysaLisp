@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 325.16162 0 A 8 8 0 0 1 333.16162 8 L 333.16162 495 A 8 8 0 0 1 325.16162 503 L 8 503 A 8 8 0 0 1 0 495 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 325.16162 0 A 8 8 0 0 1 333.16162 8 L 333.16162 495 A 8 8 0 0 1 325.16162 503 L 8 503 A 8 8 0 0 1 0 495 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 325.16162 0 Q 333.16162 0 333.16162 8 L 333.16162 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 325.16162 0 Q 333.16162 0 333.16162 8 L 333.16162 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -57,9 +57,9 @@
 							:stroke
 							0
 							:text
-							"[:host_gui]"
+							":host_gui"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[service/gui/class.inc]"
+							"service/gui/class.inc"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 333.16162 50]"
+							"M 0 50 L 333.16162 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[virtual methods]"
+							"virtual methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:begin_composite]"
+							":begin_composite"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:blit]"
+							":blit"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:box]"
+							":box"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:clip_free]"
+							":clip_free"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:clip_get]"
+							":clip_get"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:clip_put]"
+							":clip_put"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:create_texture]"
+							":create_texture"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							"[:deinit]"
+							":deinit"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							"[:destroy_texture]"
+							":destroy_texture"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							"[:end_composite]"
+							":end_composite"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							"[:filled_box]"
+							":filled_box"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							"[:flush]"
+							":flush"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							"[:init]"
+							":init"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							"[:poll_event]"
+							":poll_event"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							"[:read_screen]"
+							":read_screen"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							"[:read_texture]"
+							":read_texture"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							"[:resize]"
+							":resize"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							"[:set_clip]"
+							":set_clip"
 							:font_size
 							12
 							:pos
@@ -496,7 +496,7 @@
 							:stroke
 							0
 							:text
-							"[:set_color]"
+							":set_color"
 							:font_size
 							12
 							:pos
@@ -516,7 +516,7 @@
 							:stroke
 							0
 							:text
-							"[:set_texture_color]"
+							":set_texture_color"
 							:font_size
 							12
 							:pos
@@ -536,7 +536,7 @@
 							:stroke
 							0
 							:text
-							"[:target_texture]"
+							":target_texture"
 							:font_size
 							12
 							:pos
@@ -556,7 +556,7 @@
 							:stroke
 							0
 							:text
-							"[:video_close]"
+							":video_close"
 							:font_size
 							12
 							:pos
@@ -576,7 +576,7 @@
 							:stroke
 							0
 							:text
-							"[:video_decode]"
+							":video_decode"
 							:font_size
 							12
 							:pos
@@ -596,7 +596,7 @@
 							:stroke
 							0
 							:text
-							"[:video_frame]"
+							":video_frame"
 							:font_size
 							12
 							:pos
@@ -616,7 +616,7 @@
 							:stroke
 							0
 							:text
-							"[:video_open]"
+							":video_open"
 							:font_size
 							12
 							:pos
@@ -630,7 +630,7 @@
 							:id
 							34
 							:d
-							"[M 0 235 L 333.16162 235]"
+							"M 0 235 L 333.16162 235"
 							:stroke
 							4282140240
 							:width
@@ -651,9 +651,9 @@
 							:stroke
 							0
 							:text
-							"[static methods]"
+							"static methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -673,7 +673,7 @@
 							:stroke
 							0
 							:text
-							"[:composite]"
+							":composite"
 							:font_size
 							12
 							:pos
@@ -693,7 +693,7 @@
 							:stroke
 							0
 							:text
-							"[:frame_free]"
+							":frame_free"
 							:font_size
 							12
 							:pos
@@ -713,7 +713,7 @@
 							:stroke
 							0
 							:text
-							"[:frame_view]"
+							":frame_view"
 							:font_size
 							12
 							:pos
@@ -733,7 +733,7 @@
 							:stroke
 							0
 							:text
-							"[:replay]"
+							":replay"
 							:font_size
 							12
 							:pos
@@ -753,7 +753,7 @@
 							:stroke
 							0
 							:text
-							"[:update]"
+							":update"
 							:font_size
 							12
 							:pos
@@ -767,7 +767,7 @@
 							:id
 							41
 							:d
-							"[M 0 352 L 333.16162 352]"
+							"M 0 352 L 333.16162 352"
 							:stroke
 							4282140240
 							:width
@@ -788,9 +788,9 @@
 							:stroke
 							0
 							:text
-							"[Lisp bindings]"
+							"Lisp bindings"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -810,7 +810,7 @@
 							:stroke
 							0
 							:text
-							"[gui-deinit]"
+							"gui-deinit"
 							:font_size
 							12
 							:pos
@@ -830,7 +830,7 @@
 							:stroke
 							0
 							:text
-							"[gui-event]"
+							"gui-event"
 							:font_size
 							12
 							:pos
@@ -850,7 +850,7 @@
 							:stroke
 							0
 							:text
-							"[gui-info]"
+							"gui-info"
 							:font_size
 							12
 							:pos
@@ -870,7 +870,7 @@
 							:stroke
 							0
 							:text
-							"[gui-init]"
+							"gui-init"
 							:font_size
 							12
 							:pos
@@ -890,7 +890,7 @@
 							:stroke
 							0
 							:text
-							"[gui-read-screen]"
+							"gui-read-screen"
 							:font_size
 							12
 							:pos
@@ -910,7 +910,7 @@
 							:stroke
 							0
 							:text
-							"[gui-update]"
+							"gui-update"
 							:font_size
 							12
 							:pos
@@ -930,7 +930,7 @@
 							:stroke
 							0
 							:text
-							"[gui-video]"
+							"gui-video"
 							:font_size
 							12
 							:pos

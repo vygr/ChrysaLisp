@@ -25,7 +25,7 @@
 							:id
 							16
 							:d
-							"[M 310 44 L 150 90]"
+							"M 310 44 L 150 90"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							17
 							:d
-							"[M 150 90 L 157.54431 83.66901 159.75476 91.35748 Z]"
+							"M 150 90 L 157.54431 83.66901 159.75476 91.35748 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							18
 							:d
-							"[M 310 44 L 470 90]"
+							"M 310 44 L 470 90"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							19
 							:d
-							"[M 470 90 L 460.24524 91.35748 462.45569 83.66901 Z]"
+							"M 470 90 L 460.24524 91.35748 462.45569 83.66901 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							20
 							:d
-							"[M 150 152 L 310 196]"
+							"M 150 152 L 310 196"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							21
 							:d
-							"[M 310 196 L 300.26157 197.47044 302.38278 189.75682 Z]"
+							"M 310 196 L 300.26157 197.47044 302.38278 189.75682 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							22
 							:d
-							"[M 470 152 L 310 196]"
+							"M 470 152 L 310 196"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							23
 							:d
-							"[M 310 196 L 317.61722 189.75682 319.73843 197.47044 Z]"
+							"M 310 196 L 317.61722 189.75682 319.73843 197.47044 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							24
 							:d
-							"[M 310 240 L 310 262]"
+							"M 310 240 L 310 262"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							25
 							:d
-							"[M 310 262 L 306 253 314 253 Z]"
+							"M 310 262 L 306 253 314 253 Z"
 							:fill
 							4282140240
 							:stroke
@@ -201,7 +201,7 @@
 									:id
 									31
 									:d
-									"[M 6 0 L 614 0 A 6 6 0 0 1 620 6 L 620 38 A 6 6 0 0 1 614 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 614 0 A 6 6 0 0 1 620 6 L 620 38 A 6 6 0 0 1 614 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -220,9 +220,9 @@
 									:stroke
 									0
 									:text
-									"[ChrysaLisp]"
+									"ChrysaLisp"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -242,7 +242,7 @@
 									:stroke
 									0
 									:text
-									"[VP assembly, and Lisp compiled to VP: not changed by a port]"
+									"VP assembly, and Lisp compiled to VP: not changed by a port"
 									:font_size
 									11
 									:pos
@@ -272,7 +272,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 56 A 6 6 0 0 1 294 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 56 A 6 6 0 0 1 294 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -291,9 +291,9 @@
 									:stroke
 									0
 									:text
-									"[VP64 emulator]"
+									"VP64 emulator"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -313,7 +313,7 @@
 									:stroke
 									0
 									:text
-									"[src/host/vp64.cpp]"
+									"src/host/vp64.cpp"
 									:font_size
 									11
 									:pos
@@ -333,7 +333,7 @@
 									:stroke
 									0
 									:text
-									"[runs the VP64 boot image as it is]"
+									"runs the VP64 boot image as it is"
 									:font_size
 									11
 									:pos
@@ -368,7 +368,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 56 A 6 6 0 0 1 294 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 56 A 6 6 0 0 1 294 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -387,9 +387,9 @@
 									:stroke
 									0
 									:text
-									"[a translator]"
+									"a translator"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -409,7 +409,7 @@
 									:stroke
 									0
 									:text
-									"[lib/trans/mycpu.vp]"
+									"lib/trans/mycpu.vp"
 									:font_size
 									11
 									:pos
@@ -429,7 +429,7 @@
 									:stroke
 									0
 									:text
-									"[VP to the native code of the CPU]"
+									"VP to the native code of the CPU"
 									:font_size
 									11
 									:pos
@@ -464,7 +464,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 614 0 A 6 6 0 0 1 620 6 L 620 38 A 6 6 0 0 1 614 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 614 0 A 6 6 0 0 1 620 6 L 620 38 A 6 6 0 0 1 614 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -483,9 +483,9 @@
 									:stroke
 									0
 									:text
-									"[the host bootstrap and PII]"
+									"the host bootstrap and PII"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -505,7 +505,7 @@
 									:stroke
 									0
 									:text
-									"[src/host/main.cpp and the pii functions: files, memory, time, and GUI and audio if wanted]"
+									"src/host/main.cpp and the pii functions: files, memory, time, and GUI and audio if wanted"
 									:font_size
 									11
 									:pos
@@ -540,7 +540,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 614 0 A 6 6 0 0 1 620 6 L 620 24 A 6 6 0 0 1 614 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 614 0 A 6 6 0 0 1 620 6 L 620 24 A 6 6 0 0 1 614 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -559,7 +559,7 @@
 									:stroke
 									0
 									:text
-									"[the host OS, its C/C++ compiler and ABI]"
+									"the host OS, its C/C++ compiler and ABI"
 									:font_size
 									11
 									:pos
@@ -588,9 +588,9 @@
 					:stroke
 					0
 					:text
-					"[phase 1, a new host: the blue parts.]"
+					"phase 1, a new host: the blue parts."
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -610,7 +610,7 @@
 					:stroke
 					0
 					:text
-					"[The emulator needs no translator, so the PII is tested first.]"
+					"The emulator needs no translator, so the PII is tested first."
 					:font_size
 					11
 					:pos
@@ -630,9 +630,9 @@
 					:stroke
 					0
 					:text
-					"[phase 2, a new CPU: the gold part,]"
+					"phase 2, a new CPU: the gold part,"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -652,7 +652,7 @@
 					:stroke
 					0
 					:text
-					"[and a native boot image made with it.]"
+					"and a native boot image made with it."
 					:font_size
 					11
 					:pos

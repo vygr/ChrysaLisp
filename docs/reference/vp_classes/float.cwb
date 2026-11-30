@@ -31,7 +31,7 @@
 									:id
 									26
 									:d
-									"[M 6 0 L 31.63965 0 A 6 6 0 0 1 37.63965 6 L 37.63965 18 A 6 6 0 0 1 31.63965 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 31.63965 0 A 6 6 0 0 1 37.63965 6 L 37.63965 18 A 6 6 0 0 1 31.63965 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -50,7 +50,7 @@
 									:stroke
 									0
 									:text
-									"[:obj]"
+									":obj"
 									:font_size
 									12
 									:pos
@@ -74,7 +74,7 @@
 							:id
 							13
 							:d
-							"[M 40.63965 12 L 62.63965 12]"
+							"M 40.63965 12 L 62.63965 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							14
 							:d
-							"[M 62.63965 12 L 53.63965 16 53.63965 8 Z]"
+							"M 62.63965 12 L 53.63965 16 53.63965 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									28
 									:d
-									"[M 6 0 L 38.80859 0 A 6 6 0 0 1 44.80859 6 L 44.80859 18 A 6 6 0 0 1 38.80859 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 38.80859 0 A 6 6 0 0 1 44.80859 6 L 44.80859 18 A 6 6 0 0 1 38.80859 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -133,7 +133,7 @@
 									:stroke
 									0
 									:text
-									"[:num]"
+									":num"
 									:font_size
 									12
 									:pos
@@ -162,7 +162,7 @@
 							:id
 							16
 							:d
-							"[M 113.44824 12 L 135.44824 12]"
+							"M 113.44824 12 L 135.44824 12"
 							:stroke
 							4282140240
 							:width
@@ -177,7 +177,7 @@
 							:id
 							17
 							:d
-							"[M 135.44824 12 L 126.44824 16 126.44824 8 Z]"
+							"M 135.44824 12 L 126.44824 16 126.44824 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -202,7 +202,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 42.77393 0 A 6 6 0 0 1 48.77393 6 L 48.77393 18 A 6 6 0 0 1 42.77393 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 42.77393 0 A 6 6 0 0 1 48.77393 6 L 48.77393 18 A 6 6 0 0 1 42.77393 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -221,7 +221,7 @@
 									:stroke
 									0
 									:text
-									"[:fixed]"
+									":fixed"
 									:font_size
 									12
 									:pos
@@ -250,7 +250,7 @@
 							:id
 							19
 							:d
-							"[M 190.22217 12 L 212.22217 12]"
+							"M 190.22217 12 L 212.22217 12"
 							:stroke
 							4282140240
 							:width
@@ -265,7 +265,7 @@
 							:id
 							20
 							:d
-							"[M 212.22217 12 L 203.22217 16 203.22217 8 Z]"
+							"M 212.22217 12 L 203.22217 16 203.22217 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -290,7 +290,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 50.93896 0 A 6 6 0 0 1 56.93896 6 L 56.93896 18 A 6 6 0 0 1 50.93896 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 50.93896 0 A 6 6 0 0 1 56.93896 6 L 56.93896 18 A 6 6 0 0 1 50.93896 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -309,7 +309,7 @@
 									:stroke
 									0
 									:text
-									"[:double]"
+									":double"
 									:font_size
 									12
 									:pos
@@ -338,7 +338,7 @@
 							:id
 							22
 							:d
-							"[M 275.16113 12 L 297.16113 12]"
+							"M 275.16113 12 L 297.16113 12"
 							:stroke
 							4282140240
 							:width
@@ -353,7 +353,7 @@
 							:id
 							23
 							:d
-							"[M 297.16113 12 L 288.16113 16 288.16113 8 Z]"
+							"M 297.16113 12 L 288.16113 16 288.16113 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -378,7 +378,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 45.36816 0 A 6 6 0 0 1 51.36816 6 L 51.36816 18 A 6 6 0 0 1 45.36816 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 45.36816 0 A 6 6 0 0 1 51.36816 6 L 51.36816 18 A 6 6 0 0 1 45.36816 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -397,9 +397,9 @@
 									:stroke
 									0
 									:text
-									"[:float]"
+									":float"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -434,7 +434,7 @@
 									:id
 									36
 									:d
-									"[M 8 0 L 160.63916 0 A 8 8 0 0 1 168.63916 8 L 168.63916 491 A 8 8 0 0 1 160.63916 499 L 8 499 A 8 8 0 0 1 0 491 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 160.63916 0 A 8 8 0 0 1 168.63916 8 L 168.63916 491 A 8 8 0 0 1 160.63916 499 L 8 499 A 8 8 0 0 1 0 491 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -447,7 +447,7 @@
 									:id
 									37
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 160.63916 0 Q 168.63916 0 168.63916 8 L 168.63916 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 160.63916 0 Q 168.63916 0 168.63916 8 L 168.63916 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -466,9 +466,9 @@
 									:stroke
 									0
 									:text
-									"[:float]"
+									":float"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -488,7 +488,7 @@
 									:stroke
 									0
 									:text
-									"[class/float/class.inc]"
+									"class/float/class.inc"
 									:font_size
 									11
 									:pos
@@ -502,7 +502,7 @@
 									:id
 									40
 									:d
-									"[M 0 50 L 168.63916 50]"
+									"M 0 50 L 168.63916 50"
 									:stroke
 									4282140240
 									:width
@@ -523,9 +523,9 @@
 									:stroke
 									0
 									:text
-									"[fields of :obj]"
+									"fields of :obj"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -545,7 +545,7 @@
 									:stroke
 									0
 									:text
-									"[pptr vtable]"
+									"pptr vtable"
 									:font_size
 									12
 									:pos
@@ -565,7 +565,7 @@
 									:stroke
 									0
 									:text
-									"[uint count]"
+									"uint count"
 									:font_size
 									12
 									:pos
@@ -579,7 +579,7 @@
 									:id
 									44
 									:d
-									"[M 0 116 L 168.63916 116]"
+									"M 0 116 L 168.63916 116"
 									:stroke
 									4282140240
 									:width
@@ -600,9 +600,9 @@
 									:stroke
 									0
 									:text
-									"[fields of :num]"
+									"fields of :num"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -622,7 +622,7 @@
 									:stroke
 									0
 									:text
-									"[long value]"
+									"long value"
 									:font_size
 									12
 									:pos
@@ -636,7 +636,7 @@
 									:id
 									47
 									:d
-									"[M 0 165 L 168.63916 165]"
+									"M 0 165 L 168.63916 165"
 									:stroke
 									4282140240
 									:width
@@ -657,9 +657,9 @@
 									:stroke
 									0
 									:text
-									"[virtual methods]"
+									"virtual methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -679,7 +679,7 @@
 									:stroke
 									0
 									:text
-									"[:abs]"
+									":abs"
 									:font_size
 									12
 									:pos
@@ -699,7 +699,7 @@
 									:stroke
 									0
 									:text
-									"[:acos]"
+									":acos"
 									:font_size
 									12
 									:pos
@@ -719,7 +719,7 @@
 									:stroke
 									0
 									:text
-									"[:add]"
+									":add"
 									:font_size
 									12
 									:pos
@@ -739,7 +739,7 @@
 									:stroke
 									0
 									:text
-									"[:asin]"
+									":asin"
 									:font_size
 									12
 									:pos
@@ -759,7 +759,7 @@
 									:stroke
 									0
 									:text
-									"[:atan]"
+									":atan"
 									:font_size
 									12
 									:pos
@@ -779,7 +779,7 @@
 									:stroke
 									0
 									:text
-									"[:atan2]"
+									":atan2"
 									:font_size
 									12
 									:pos
@@ -799,7 +799,7 @@
 									:stroke
 									0
 									:text
-									"[:ceil]"
+									":ceil"
 									:font_size
 									12
 									:pos
@@ -819,7 +819,7 @@
 									:stroke
 									0
 									:text
-									"[:cos]"
+									":cos"
 									:font_size
 									12
 									:pos
@@ -839,7 +839,7 @@
 									:stroke
 									0
 									:text
-									"[:div]"
+									":div"
 									:font_size
 									12
 									:pos
@@ -859,7 +859,7 @@
 									:stroke
 									0
 									:text
-									"[:eq]"
+									":eq"
 									:font_size
 									12
 									:pos
@@ -879,7 +879,7 @@
 									:stroke
 									0
 									:text
-									"[:exp]"
+									":exp"
 									:font_size
 									12
 									:pos
@@ -899,7 +899,7 @@
 									:stroke
 									0
 									:text
-									"[:floor]"
+									":floor"
 									:font_size
 									12
 									:pos
@@ -919,7 +919,7 @@
 									:stroke
 									0
 									:text
-									"[:frac]"
+									":frac"
 									:font_size
 									12
 									:pos
@@ -939,7 +939,7 @@
 									:stroke
 									0
 									:text
-									"[:ge]"
+									":ge"
 									:font_size
 									12
 									:pos
@@ -959,7 +959,7 @@
 									:stroke
 									0
 									:text
-									"[:gt]"
+									":gt"
 									:font_size
 									12
 									:pos
@@ -979,7 +979,7 @@
 									:stroke
 									0
 									:text
-									"[:le]"
+									":le"
 									:font_size
 									12
 									:pos
@@ -999,7 +999,7 @@
 									:stroke
 									0
 									:text
-									"[:log]"
+									":log"
 									:font_size
 									12
 									:pos
@@ -1019,7 +1019,7 @@
 									:stroke
 									0
 									:text
-									"[:lt]"
+									":lt"
 									:font_size
 									12
 									:pos
@@ -1039,7 +1039,7 @@
 									:stroke
 									0
 									:text
-									"[:max]"
+									":max"
 									:font_size
 									12
 									:pos
@@ -1059,7 +1059,7 @@
 									:stroke
 									0
 									:text
-									"[:min]"
+									":min"
 									:font_size
 									12
 									:pos
@@ -1079,7 +1079,7 @@
 									:stroke
 									0
 									:text
-									"[:mod]"
+									":mod"
 									:font_size
 									12
 									:pos
@@ -1099,7 +1099,7 @@
 									:stroke
 									0
 									:text
-									"[:mul]"
+									":mul"
 									:font_size
 									12
 									:pos
@@ -1119,7 +1119,7 @@
 									:stroke
 									0
 									:text
-									"[:ne]"
+									":ne"
 									:font_size
 									12
 									:pos
@@ -1139,7 +1139,7 @@
 									:stroke
 									0
 									:text
-									"[:neg]"
+									":neg"
 									:font_size
 									12
 									:pos
@@ -1159,7 +1159,7 @@
 									:stroke
 									0
 									:text
-									"[:pow]"
+									":pow"
 									:font_size
 									12
 									:pos
@@ -1179,7 +1179,7 @@
 									:stroke
 									0
 									:text
-									"[:print]"
+									":print"
 									:font_size
 									12
 									:pos
@@ -1199,7 +1199,7 @@
 									:stroke
 									0
 									:text
-									"[:random]"
+									":random"
 									:font_size
 									12
 									:pos
@@ -1219,7 +1219,7 @@
 									:stroke
 									0
 									:text
-									"[:recip]"
+									":recip"
 									:font_size
 									12
 									:pos
@@ -1239,7 +1239,7 @@
 									:stroke
 									0
 									:text
-									"[:sign]"
+									":sign"
 									:font_size
 									12
 									:pos
@@ -1259,7 +1259,7 @@
 									:stroke
 									0
 									:text
-									"[:sin]"
+									":sin"
 									:font_size
 									12
 									:pos
@@ -1279,7 +1279,7 @@
 									:stroke
 									0
 									:text
-									"[:sqrt]"
+									":sqrt"
 									:font_size
 									12
 									:pos
@@ -1299,7 +1299,7 @@
 									:stroke
 									0
 									:text
-									"[:sub]"
+									":sub"
 									:font_size
 									12
 									:pos
@@ -1319,7 +1319,7 @@
 									:stroke
 									0
 									:text
-									"[:tanh]"
+									":tanh"
 									:font_size
 									12
 									:pos
@@ -1339,7 +1339,7 @@
 									:stroke
 									0
 									:text
-									"[:vcreate]"
+									":vcreate"
 									:font_size
 									12
 									:pos
@@ -1353,7 +1353,7 @@
 									:id
 									83
 									:d
-									"[M 0 401 L 168.63916 401]"
+									"M 0 401 L 168.63916 401"
 									:stroke
 									4282140240
 									:width
@@ -1374,9 +1374,9 @@
 									:stroke
 									0
 									:text
-									"[overrides]"
+									"overrides"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1396,7 +1396,7 @@
 									:stroke
 									0
 									:text
-									"[:type]"
+									":type"
 									:font_size
 									12
 									:pos
@@ -1410,7 +1410,7 @@
 									:id
 									86
 									:d
-									"[M 0 450 L 168.63916 450]"
+									"M 0 450 L 168.63916 450"
 									:stroke
 									4282140240
 									:width
@@ -1431,9 +1431,9 @@
 									:stroke
 									0
 									:text
-									"[static methods]"
+									"static methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1453,7 +1453,7 @@
 									:stroke
 									0
 									:text
-									"[:create]"
+									":create"
 									:font_size
 									12
 									:pos

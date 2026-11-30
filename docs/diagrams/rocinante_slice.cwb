@@ -31,7 +31,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 80 0 A 6 6 0 0 1 86 6 L 86 116 A 6 6 0 0 1 80 122 L 6 122 A 6 6 0 0 1 0 116 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 80 0 A 6 6 0 0 1 86 6 L 86 116 A 6 6 0 0 1 80 122 L 6 122 A 6 6 0 0 1 0 116 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -77,7 +77,7 @@
 							:id
 							23
 							:d
-							"[M 285 110 L 285 160]"
+							"M 285 110 L 285 160"
 							:stroke
 							4282140240
 							:width
@@ -92,7 +92,7 @@
 							:id
 							24
 							:d
-							"[M 285 160 L 281 151 289 151 Z]"
+							"M 285 160 L 281 151 289 151 Z"
 							:fill
 							4282140240
 							:stroke
@@ -111,7 +111,7 @@
 							:id
 							25
 							:d
-							"[M 380 182 L 440 182]"
+							"M 380 182 L 440 182"
 							:stroke
 							4282140240
 							:width
@@ -126,7 +126,7 @@
 							:id
 							26
 							:d
-							"[M 440 182 L 431 186 431 178 Z]"
+							"M 440 182 L 431 186 431 178 Z"
 							:fill
 							4282140240
 							:stroke
@@ -151,7 +151,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 24 A 6 6 0 0 1 144 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 24 A 6 6 0 0 1 144 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -170,9 +170,9 @@
 									:stroke
 									0
 									:text
-									"[{ABC}, a str]"
+									"{ABC}, a str"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -202,7 +202,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -221,7 +221,7 @@
 									:stroke
 									0
 									:text
-									"[A]"
+									"A"
 									:font_size
 									11
 									:pos
@@ -256,7 +256,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -275,7 +275,7 @@
 									:stroke
 									0
 									:text
-									"[B]"
+									"B"
 									:font_size
 									11
 									:pos
@@ -310,7 +310,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -329,7 +329,7 @@
 									:stroke
 									0
 									:text
-									"[C]"
+									"C"
 									:font_size
 									11
 									:pos
@@ -364,7 +364,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 24 A 6 6 0 0 1 144 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 24 A 6 6 0 0 1 144 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -383,9 +383,9 @@
 									:stroke
 									0
 									:text
-									"[(nums 10 20 30)]"
+									"(nums 10 20 30)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -420,7 +420,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -439,7 +439,7 @@
 									:stroke
 									0
 									:text
-									"[10]"
+									"10"
 									:font_size
 									11
 									:pos
@@ -474,7 +474,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -493,7 +493,7 @@
 									:stroke
 									0
 									:text
-									"[20]"
+									"20"
 									:font_size
 									11
 									:pos
@@ -528,7 +528,7 @@
 									:id
 									57
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -547,7 +547,7 @@
 									:stroke
 									0
 									:text
-									"[30]"
+									"30"
 									:font_size
 									11
 									:pos
@@ -582,7 +582,7 @@
 									:id
 									59
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 24 A 6 6 0 0 1 144 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 24 A 6 6 0 0 1 144 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -601,9 +601,9 @@
 									:stroke
 									0
 									:text
-									"[(list :red :green :blue)]"
+									"(list :red :green :blue)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -638,7 +638,7 @@
 									:id
 									61
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -657,7 +657,7 @@
 									:stroke
 									0
 									:text
-									"[:red]"
+									":red"
 									:font_size
 									11
 									:pos
@@ -692,7 +692,7 @@
 									:id
 									63
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -711,7 +711,7 @@
 									:stroke
 									0
 									:text
-									"[:green]"
+									":green"
 									:font_size
 									11
 									:pos
@@ -746,7 +746,7 @@
 									:id
 									65
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -765,7 +765,7 @@
 									:stroke
 									0
 									:text
-									"[:blue]"
+									":blue"
 									:font_size
 									11
 									:pos
@@ -794,9 +794,9 @@
 					:stroke
 					0
 					:text
-					"[(!) is 1]"
+					"(!) is 1"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -822,7 +822,7 @@
 									:id
 									67
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -841,9 +841,9 @@
 									:stroke
 									0
 									:text
-									"[the lambda, called with]"
+									"the lambda, called with"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -863,7 +863,7 @@
 									:stroke
 									0
 									:text
-									"[B  20  :green]"
+									"B  20  :green"
 									:font_size
 									11
 									:pos
@@ -898,7 +898,7 @@
 									:id
 									70
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -917,9 +917,9 @@
 									:stroke
 									0
 									:text
-									"[the result so far]"
+									"the result so far"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -939,7 +939,7 @@
 									:stroke
 									0
 									:text
-									"[((A 10 :red) (B 20 :green)]"
+									"((A 10 :red) (B 20 :green)"
 									:font_size
 									11
 									:pos
@@ -968,9 +968,9 @@
 					:stroke
 					0
 					:text
-					"[(map! (lambda (name weight color) (list name weight color)) (list names weights colors))]"
+					"(map! (lambda (name weight color) (list name weight color)) (list names weights colors))"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -990,7 +990,7 @@
 					:stroke
 					0
 					:text
-					"[The sequences are of three kinds and none is made into another. Each call gets the element of each at the index, as its arguments.]"
+					"The sequences are of three kinds and none is made into another. Each call gets the element of each at the index, as its arguments."
 					:font_size
 					11
 					:pos

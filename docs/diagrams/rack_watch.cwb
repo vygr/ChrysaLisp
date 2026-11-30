@@ -25,7 +25,7 @@
 							:id
 							17
 							:d
-							"[M 105 90 L 105 44]"
+							"M 105 90 L 105 44"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							18
 							:d
-							"[M 105 44 L 109 53 101 53 Z]"
+							"M 105 44 L 109 53 101 53 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[LINE ... as they come]"
+					"LINE ... as they come"
 					:font_size
 					11
 					:pos
@@ -79,7 +79,7 @@
 							:id
 							19
 							:d
-							"[M 210 112 L 330 112]"
+							"M 210 112 L 330 112"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							20
 							:d
-							"[M 330 112 L 321 116 321 108 Z]"
+							"M 330 112 L 321 116 321 108 Z"
 							:fill
 							4282140240
 							:stroke
@@ -113,7 +113,7 @@
 					:stroke
 					0
 					:text
-					"[starts]"
+					"starts"
 					:font_size
 					11
 					:pos
@@ -133,7 +133,7 @@
 							:id
 							21
 							:d
-							"[M 105 134 L 115 180]"
+							"M 105 134 L 115 180"
 							:stroke
 							4282140240
 							:width
@@ -148,7 +148,7 @@
 							:id
 							22
 							:d
-							"[M 115 180 L 109.17955 172.05511 116.99693 170.35577 Z]"
+							"M 115 180 L 109.17955 172.05511 116.99693 170.35577 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 					:stroke
 					0
 					:text
-					"[writes]"
+					"writes"
 					:font_size
 					11
 					:pos
@@ -187,7 +187,7 @@
 							:id
 							23
 							:d
-							"[M 330 202 L 230 202]"
+							"M 330 202 L 230 202"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 					:stroke
 					0
 					:text
-					"[reads]"
+					"reads"
 					:font_size
 					11
 					:pos
@@ -236,7 +236,7 @@
 									:id
 									29
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -255,7 +255,7 @@
 									:stroke
 									0
 									:text
-									"[rack -v, where it was asked]"
+									"rack -v, where it was asked"
 									:font_size
 									11
 									:pos
@@ -275,7 +275,7 @@
 									:stroke
 									0
 									:text
-									"[prints the lines as they come]"
+									"prints the lines as they come"
 									:font_size
 									11
 									:pos
@@ -305,7 +305,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -324,7 +324,7 @@
 									:stroke
 									0
 									:text
-									"[rack-fresh, on that machine]"
+									"rack-fresh, on that machine"
 									:font_size
 									11
 									:pos
@@ -344,7 +344,7 @@
 									:stroke
 									0
 									:text
-									"[waits for the session]"
+									"waits for the session"
 									:font_size
 									11
 									:pos
@@ -379,7 +379,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -398,7 +398,7 @@
 									:stroke
 									0
 									:text
-									"[the session, a process of its own]"
+									"the session, a process of its own"
 									:font_size
 									11
 									:pos
@@ -418,7 +418,7 @@
 									:stroke
 									0
 									:text
-									"[runs the commands, writes as it goes]"
+									"runs the commands, writes as it goes"
 									:font_size
 									11
 									:pos
@@ -453,7 +453,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -472,7 +472,7 @@
 									:stroke
 									0
 									:text
-									"[the time, each second]"
+									"the time, each second"
 									:font_size
 									11
 									:pos
@@ -492,7 +492,7 @@
 									:stroke
 									0
 									:text
-									"[/tmp/chrysalisp_rack_alive_<run>]"
+									"/tmp/chrysalisp_rack_alive_<run>"
 									:font_size
 									11
 									:pos
@@ -527,7 +527,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -546,7 +546,7 @@
 									:stroke
 									0
 									:text
-									"[its watch: the time 15s old,]"
+									"its watch: the time 15s old,"
 									:font_size
 									11
 									:pos
@@ -566,7 +566,7 @@
 									:stroke
 									0
 									:text
-									"[the session, its nodes and files, gone]"
+									"the session, its nodes and files, gone"
 									:font_size
 									11
 									:pos
@@ -595,7 +595,7 @@
 					:stroke
 					0
 					:text
-					"[rack-fresh stops writing when the asker's node has left the mesh, or it is stopped itself, so a session no one waits for]"
+					"rack-fresh stops writing when the asker's node has left the mesh, or it is stopped itself, so a session no one waits for"
 					:font_size
 					11
 					:pos
@@ -615,7 +615,7 @@
 					:stroke
 					0
 					:text
-					"[stops itself, a hidden desktop too.]"
+					"stops itself, a hidden desktop too."
 					:font_size
 					11
 					:pos

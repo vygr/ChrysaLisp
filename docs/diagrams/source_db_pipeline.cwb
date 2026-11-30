@@ -25,7 +25,7 @@
 							:id
 							17
 							:d
-							"[M 255 44 L 255 84]"
+							"M 255 44 L 255 84"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							18
 							:d
-							"[M 255 84 L 251 75 259 75 Z]"
+							"M 255 84 L 251 75 259 75 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[if they are]"
+					"if they are"
 					:font_size
 					11
 					:pos
@@ -79,7 +79,7 @@
 							:id
 							19
 							:d
-							"[M 255 118 L 95 160]"
+							"M 255 118 L 95 160"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							20
 							:d
-							"[M 95 160 L 102.68945 153.84608 104.72058 161.58388 Z]"
+							"M 95 160 L 102.68945 153.84608 104.72058 161.58388 Z"
 							:fill
 							4282140240
 							:stroke
@@ -113,7 +113,7 @@
 							:id
 							21
 							:d
-							"[M 255 118 L 405 160]"
+							"M 255 118 L 405 160"
 							:stroke
 							4282140240
 							:width
@@ -128,7 +128,7 @@
 							:id
 							22
 							:d
-							"[M 405 160 L 395.25494 161.4252 397.41193 153.72159 Z]"
+							"M 405 160 L 395.25494 161.4252 397.41193 153.72159 Z"
 							:fill
 							4282140240
 							:stroke
@@ -147,7 +147,7 @@
 							:id
 							23
 							:d
-							"[M 95 194 L 95 226]"
+							"M 95 194 L 95 226"
 							:stroke
 							4282140240
 							:width
@@ -162,7 +162,7 @@
 							:id
 							24
 							:d
-							"[M 95 226 L 91 217 99 217 Z]"
+							"M 95 226 L 91 217 99 217 Z"
 							:fill
 							4282140240
 							:stroke
@@ -181,7 +181,7 @@
 							:id
 							25
 							:d
-							"[M 405 194 L 405 226]"
+							"M 405 194 L 405 226"
 							:stroke
 							4282140240
 							:width
@@ -196,7 +196,7 @@
 							:id
 							26
 							:d
-							"[M 405 226 L 401 217 409 217 Z]"
+							"M 405 226 L 401 217 409 217 Z"
 							:fill
 							4282140240
 							:stroke
@@ -215,7 +215,7 @@
 							:id
 							27
 							:d
-							"[M 95 260 L 255 300]"
+							"M 95 260 L 255 300"
 							:stroke
 							4282140240
 							:width
@@ -230,7 +230,7 @@
 							:id
 							28
 							:d
-							"[M 255 300 L 245.29866 301.69785 247.23885 293.93674 Z]"
+							"M 255 300 L 245.29866 301.69785 247.23885 293.93674 Z"
 							:fill
 							4282140240
 							:stroke
@@ -249,7 +249,7 @@
 							:id
 							29
 							:d
-							"[M 405 260 L 255 300]"
+							"M 405 260 L 255 300"
 							:stroke
 							4282140240
 							:width
@@ -264,7 +264,7 @@
 							:id
 							30
 							:d
-							"[M 255 300 L 262.66545 293.81613 264.72673 301.54599 Z]"
+							"M 255 300 L 262.66545 293.81613 264.72673 301.54599 Z"
 							:fill
 							4282140240
 							:stroke
@@ -289,7 +289,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -308,9 +308,9 @@
 									:stroke
 									0
 									:text
-									"[files-classes-info]"
+									"files-classes-info"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -330,7 +330,7 @@
 									:stroke
 									0
 									:text
-									"[are the databases on disk stale ?]"
+									"are the databases on disk stale ?"
 									:font_size
 									11
 									:pos
@@ -365,7 +365,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 28 A 6 6 0 0 1 244 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 28 A 6 6 0 0 1 244 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -384,9 +384,9 @@
 									:stroke
 									0
 									:text
-									"[build-and-save-databases]"
+									"build-and-save-databases"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -421,7 +421,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 28 A 6 6 0 0 1 184 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 28 A 6 6 0 0 1 184 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -440,7 +440,7 @@
 									:stroke
 									0
 									:text
-									"[unified-pass]"
+									"unified-pass"
 									:font_size
 									11
 									:pos
@@ -475,7 +475,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 28 A 6 6 0 0 1 184 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 28 A 6 6 0 0 1 184 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -494,7 +494,7 @@
 									:stroke
 									0
 									:text
-									"[link-databases]"
+									"link-databases"
 									:font_size
 									11
 									:pos
@@ -529,7 +529,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 28 A 6 6 0 0 1 204 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 28 A 6 6 0 0 1 204 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -548,7 +548,7 @@
 									:stroke
 									0
 									:text
-									"[inherit-signatures]"
+									"inherit-signatures"
 									:font_size
 									11
 									:pos
@@ -583,7 +583,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 28 A 6 6 0 0 1 204 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 28 A 6 6 0 0 1 204 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -602,7 +602,7 @@
 									:stroke
 									0
 									:text
-									"[build-method-overrides]"
+									"build-method-overrides"
 									:font_size
 									11
 									:pos
@@ -637,7 +637,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 28 A 6 6 0 0 1 244 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 28 A 6 6 0 0 1 244 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -656,9 +656,9 @@
 									:stroke
 									0
 									:text
-									"[tree-save]"
+									"tree-save"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos

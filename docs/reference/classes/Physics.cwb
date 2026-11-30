@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 215.50256 0 A 8 8 0 0 1 223.50256 8 L 223.50256 429 A 8 8 0 0 1 215.50256 437 L 8 437 A 8 8 0 0 1 0 429 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 215.50256 0 A 8 8 0 0 1 223.50256 8 L 223.50256 429 A 8 8 0 0 1 215.50256 437 L 8 437 A 8 8 0 0 1 0 429 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 215.50256 0 Q 223.50256 0 223.50256 8 L 223.50256 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 215.50256 0 Q 223.50256 0 223.50256 8 L 223.50256 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -59,7 +59,7 @@
 							:text
 							Physics
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[(Physics wrap cell [every roam]) -> physics]"
+							"(Physics wrap cell [every roam]) -> physics"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 223.50256 50]"
+							"M 0 50 L 223.50256 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[properties it gives itself]"
+							"properties it gives itself"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:bodied]"
+							":bodied"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:bodies]"
+							":bodies"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:body_kinds]"
+							":body_kinds"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:collide]"
+							":collide"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:every]"
+							":every"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:fixed]"
+							":fixed"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:forms]"
+							":forms"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							"[:gathers]"
+							":gathers"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							"[:ground]"
+							":ground"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							"[:handlers]"
+							":handlers"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							"[:infos]"
+							":infos"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							"[:kinds]"
+							":kinds"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							"[:mover]"
+							":mover"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							"[:movers]"
+							":movers"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							"[:names]"
+							":names"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							"[:steps]"
+							":steps"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							"[:table]"
+							":table"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							"[:things]"
+							":things"
 							:font_size
 							12
 							:pos
@@ -490,7 +490,7 @@
 							:id
 							27
 							:d
-							"[M 0 235 L 223.50256 235]"
+							"M 0 235 L 223.50256 235"
 							:stroke
 							4282140240
 							:width
@@ -511,9 +511,9 @@
 							:stroke
 							0
 							:text
-							"[methods]"
+							"methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos

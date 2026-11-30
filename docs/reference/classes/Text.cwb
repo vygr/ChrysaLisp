@@ -31,7 +31,7 @@
 									:id
 									14
 									:d
-									"[M 6 0 L 39.86475 0 A 6 6 0 0 1 45.86475 6 L 45.86475 18 A 6 6 0 0 1 39.86475 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 39.86475 0 A 6 6 0 0 1 45.86475 6 L 45.86475 18 A 6 6 0 0 1 39.86475 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							9
 							:d
-							"[M 48.86475 12 L 70.86475 12]"
+							"M 48.86475 12 L 70.86475 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							10
 							:d
-							"[M 70.86475 12 L 61.86475 16 61.86475 8 Z]"
+							"M 70.86475 12 L 61.86475 16 61.86475 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									16
 									:d
-									"[M 6 0 L 39.50439 0 A 6 6 0 0 1 45.50439 6 L 45.50439 18 A 6 6 0 0 1 39.50439 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 39.50439 0 A 6 6 0 0 1 45.50439 6 L 45.50439 18 A 6 6 0 0 1 39.50439 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -135,7 +135,7 @@
 									:text
 									Text
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -170,7 +170,7 @@
 									:id
 									18
 									:d
-									"[M 8 0 L 143.42114 0 A 8 8 0 0 1 151.42114 8 L 151.42114 408 A 8 8 0 0 1 143.42114 416 L 8 416 A 8 8 0 0 1 0 408 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 143.42114 0 A 8 8 0 0 1 151.42114 8 L 151.42114 408 A 8 8 0 0 1 143.42114 416 L 8 416 A 8 8 0 0 1 0 408 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -183,7 +183,7 @@
 									:id
 									19
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 143.42114 0 Q 151.42114 0 151.42114 8 L 151.42114 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 143.42114 0 Q 151.42114 0 151.42114 8 L 151.42114 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -204,7 +204,7 @@
 									:text
 									Text
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -224,7 +224,7 @@
 									:stroke
 									0
 									:text
-									"[(Text) -> text]"
+									"(Text) -> text"
 									:font_size
 									11
 									:pos
@@ -238,7 +238,7 @@
 									:id
 									22
 									:d
-									"[M 0 50 L 151.42114 50]"
+									"M 0 50 L 151.42114 50"
 									:stroke
 									4282140240
 									:width
@@ -259,9 +259,9 @@
 									:stroke
 									0
 									:text
-									"[properties of View]"
+									"properties of View"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									"[:targets]"
+									":targets"
 									:font_size
 									12
 									:pos
@@ -295,7 +295,7 @@
 									:id
 									25
 									:d
-									"[M 0 99 L 151.42114 99]"
+									"M 0 99 L 151.42114 99"
 									:stroke
 									4282140240
 									:width
@@ -316,9 +316,9 @@
 									:stroke
 									0
 									:text
-									"[properties it gives itself]"
+									"properties it gives itself"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -338,7 +338,7 @@
 									:stroke
 									0
 									:text
-									"[:offset]"
+									":offset"
 									:font_size
 									12
 									:pos
@@ -358,7 +358,7 @@
 									:stroke
 									0
 									:text
-									"[:paper]"
+									":paper"
 									:font_size
 									12
 									:pos
@@ -378,7 +378,7 @@
 									:stroke
 									0
 									:text
-									"[:state]"
+									":state"
 									:font_size
 									12
 									:pos
@@ -398,7 +398,7 @@
 									:stroke
 									0
 									:text
-									"[:sym_cache]"
+									":sym_cache"
 									:font_size
 									12
 									:pos
@@ -418,7 +418,7 @@
 									:stroke
 									0
 									:text
-									"[:text_cache]"
+									":text_cache"
 									:font_size
 									12
 									:pos
@@ -432,7 +432,7 @@
 									:id
 									32
 									:d
-									"[M 0 216 L 151.42114 216]"
+									"M 0 216 L 151.42114 216"
 									:stroke
 									4282140240
 									:width
@@ -453,9 +453,9 @@
 									:stroke
 									0
 									:text
-									"[properties it looks for]"
+									"properties it looks for"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -475,7 +475,7 @@
 									:stroke
 									0
 									:text
-									"[:font]"
+									":font"
 									:font_size
 									12
 									:pos
@@ -495,7 +495,7 @@
 									:stroke
 									0
 									:text
-									"[:ink]"
+									":ink"
 									:font_size
 									12
 									:pos
@@ -515,7 +515,7 @@
 									:stroke
 									0
 									:text
-									"[:min_height]"
+									":min_height"
 									:font_size
 									12
 									:pos
@@ -535,7 +535,7 @@
 									:stroke
 									0
 									:text
-									"[:min_width]"
+									":min_width"
 									:font_size
 									12
 									:pos
@@ -555,7 +555,7 @@
 									:stroke
 									0
 									:text
-									"[:paper_highlight]"
+									":paper_highlight"
 									:font_size
 									12
 									:pos
@@ -575,7 +575,7 @@
 									:stroke
 									0
 									:text
-									"[:text]"
+									":text"
 									:font_size
 									12
 									:pos
@@ -589,7 +589,7 @@
 									:id
 									40
 									:d
-									"[M 0 350 L 151.42114 350]"
+									"M 0 350 L 151.42114 350"
 									:stroke
 									4282140240
 									:width
@@ -610,9 +610,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -681,9 +681,9 @@
 					:stroke
 					0
 					:text
-					"[2 classes come of it]"
+					"2 classes come of it"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -721,7 +721,7 @@
 													:id
 													48
 													:d
-													"[M 6 0 L 33.92773 0 A 6 6 0 0 1 39.92773 6 L 39.92773 18 A 6 6 0 0 1 33.92773 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 33.92773 0 A 6 6 0 0 1 39.92773 6 L 39.92773 18 A 6 6 0 0 1 33.92773 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke
@@ -770,7 +770,7 @@
 													:id
 													50
 													:d
-													"[M 6 0 L 41.16992 0 A 6 6 0 0 1 47.16992 6 L 47.16992 18 A 6 6 0 0 1 41.16992 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 41.16992 0 A 6 6 0 0 1 47.16992 6 L 47.16992 18 A 6 6 0 0 1 41.16992 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke

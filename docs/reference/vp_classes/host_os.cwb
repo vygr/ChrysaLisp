@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 306.13477 0 A 8 8 0 0 1 314.13477 8 L 314.13477 665 A 8 8 0 0 1 306.13477 673 L 8 673 A 8 8 0 0 1 0 665 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 306.13477 0 A 8 8 0 0 1 314.13477 8 L 314.13477 665 A 8 8 0 0 1 306.13477 673 L 8 673 A 8 8 0 0 1 0 665 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 306.13477 0 Q 314.13477 0 314.13477 8 L 314.13477 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 306.13477 0 Q 314.13477 0 314.13477 8 L 314.13477 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -57,9 +57,9 @@
 							:stroke
 							0
 							:text
-							"[:host_os]"
+							":host_os"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[sys/pii/class.inc]"
+							"sys/pii/class.inc"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 314.13477 50]"
+							"M 0 50 L 314.13477 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[virtual methods]"
+							"virtual methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:alive]"
+							":alive"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:chmod]"
+							":chmod"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:clear_icache]"
+							":clear_icache"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:close]"
+							":close"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:close_shared]"
+							":close_shared"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:cpus]"
+							":cpus"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:dirlist]"
+							":dirlist"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							"[:exit]"
+							":exit"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							"[:gettime]"
+							":gettime"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							"[:host]"
+							":host"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							"[:kill]"
+							":kill"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							"[:memory]"
+							":memory"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							"[:mmap]"
+							":mmap"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							"[:mprotect]"
+							":mprotect"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							"[:munmap]"
+							":munmap"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							"[:open]"
+							":open"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							"[:open_shared]"
+							":open_shared"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							"[:pid]"
+							":pid"
 							:font_size
 							12
 							:pos
@@ -496,7 +496,7 @@
 							:stroke
 							0
 							:text
-							"[:rand]"
+							":rand"
 							:font_size
 							12
 							:pos
@@ -516,7 +516,7 @@
 							:stroke
 							0
 							:text
-							"[:read]"
+							":read"
 							:font_size
 							12
 							:pos
@@ -536,7 +536,7 @@
 							:stroke
 							0
 							:text
-							"[:remove]"
+							":remove"
 							:font_size
 							12
 							:pos
@@ -556,7 +556,7 @@
 							:stroke
 							0
 							:text
-							"[:save]"
+							":save"
 							:font_size
 							12
 							:pos
@@ -576,7 +576,7 @@
 							:stroke
 							0
 							:text
-							"[:seek]"
+							":seek"
 							:font_size
 							12
 							:pos
@@ -596,7 +596,7 @@
 							:stroke
 							0
 							:text
-							"[:shm_close]"
+							":shm_close"
 							:font_size
 							12
 							:pos
@@ -616,7 +616,7 @@
 							:stroke
 							0
 							:text
-							"[:shm_open]"
+							":shm_open"
 							:font_size
 							12
 							:pos
@@ -636,7 +636,7 @@
 							:stroke
 							0
 							:text
-							"[:sleep]"
+							":sleep"
 							:font_size
 							12
 							:pos
@@ -656,7 +656,7 @@
 							:stroke
 							0
 							:text
-							"[:spawn]"
+							":spawn"
 							:font_size
 							12
 							:pos
@@ -676,7 +676,7 @@
 							:stroke
 							0
 							:text
-							"[:stat]"
+							":stat"
 							:font_size
 							12
 							:pos
@@ -696,7 +696,7 @@
 							:stroke
 							0
 							:text
-							"[:sysid]"
+							":sysid"
 							:font_size
 							12
 							:pos
@@ -716,7 +716,7 @@
 							:stroke
 							0
 							:text
-							"[:tick]"
+							":tick"
 							:font_size
 							12
 							:pos
@@ -736,7 +736,7 @@
 							:stroke
 							0
 							:text
-							"[:unlink]"
+							":unlink"
 							:font_size
 							12
 							:pos
@@ -756,7 +756,7 @@
 							:stroke
 							0
 							:text
-							"[:write]"
+							":write"
 							:font_size
 							12
 							:pos
@@ -770,7 +770,7 @@
 							:id
 							41
 							:d
-							"[M 0 269 L 314.13477 269]"
+							"M 0 269 L 314.13477 269"
 							:stroke
 							4282140240
 							:width
@@ -791,9 +791,9 @@
 							:stroke
 							0
 							:text
-							"[static methods]"
+							"static methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -813,7 +813,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_alive]"
+							":pii_alive"
 							:font_size
 							12
 							:pos
@@ -833,7 +833,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_chmod]"
+							":pii_chmod"
 							:font_size
 							12
 							:pos
@@ -853,7 +853,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_clear_icache]"
+							":pii_clear_icache"
 							:font_size
 							12
 							:pos
@@ -873,7 +873,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_close]"
+							":pii_close"
 							:font_size
 							12
 							:pos
@@ -893,7 +893,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_close_shared]"
+							":pii_close_shared"
 							:font_size
 							12
 							:pos
@@ -913,7 +913,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_cpus]"
+							":pii_cpus"
 							:font_size
 							12
 							:pos
@@ -933,7 +933,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_dirlist]"
+							":pii_dirlist"
 							:font_size
 							12
 							:pos
@@ -953,7 +953,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_exit]"
+							":pii_exit"
 							:font_size
 							12
 							:pos
@@ -973,7 +973,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_host]"
+							":pii_host"
 							:font_size
 							12
 							:pos
@@ -993,7 +993,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_kill]"
+							":pii_kill"
 							:font_size
 							12
 							:pos
@@ -1013,7 +1013,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_memory]"
+							":pii_memory"
 							:font_size
 							12
 							:pos
@@ -1033,7 +1033,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_mmap]"
+							":pii_mmap"
 							:font_size
 							12
 							:pos
@@ -1053,7 +1053,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_mprotect]"
+							":pii_mprotect"
 							:font_size
 							12
 							:pos
@@ -1073,7 +1073,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_munmap]"
+							":pii_munmap"
 							:font_size
 							12
 							:pos
@@ -1093,7 +1093,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_open]"
+							":pii_open"
 							:font_size
 							12
 							:pos
@@ -1113,7 +1113,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_open_shared]"
+							":pii_open_shared"
 							:font_size
 							12
 							:pos
@@ -1133,7 +1133,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_pid]"
+							":pii_pid"
 							:font_size
 							12
 							:pos
@@ -1153,7 +1153,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_rand]"
+							":pii_rand"
 							:font_size
 							12
 							:pos
@@ -1173,7 +1173,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_read]"
+							":pii_read"
 							:font_size
 							12
 							:pos
@@ -1193,7 +1193,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_read_char]"
+							":pii_read_char"
 							:font_size
 							12
 							:pos
@@ -1213,7 +1213,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_remove]"
+							":pii_remove"
 							:font_size
 							12
 							:pos
@@ -1233,7 +1233,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_save]"
+							":pii_save"
 							:font_size
 							12
 							:pos
@@ -1253,7 +1253,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_seek]"
+							":pii_seek"
 							:font_size
 							12
 							:pos
@@ -1273,7 +1273,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_shm_close]"
+							":pii_shm_close"
 							:font_size
 							12
 							:pos
@@ -1293,7 +1293,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_shm_open]"
+							":pii_shm_open"
 							:font_size
 							12
 							:pos
@@ -1313,7 +1313,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_spawn]"
+							":pii_spawn"
 							:font_size
 							12
 							:pos
@@ -1333,7 +1333,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_stat]"
+							":pii_stat"
 							:font_size
 							12
 							:pos
@@ -1353,7 +1353,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_sysid]"
+							":pii_sysid"
 							:font_size
 							12
 							:pos
@@ -1373,7 +1373,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_tick]"
+							":pii_tick"
 							:font_size
 							12
 							:pos
@@ -1393,7 +1393,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_time]"
+							":pii_time"
 							:font_size
 							12
 							:pos
@@ -1413,7 +1413,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_unlink]"
+							":pii_unlink"
 							:font_size
 							12
 							:pos
@@ -1433,7 +1433,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_write]"
+							":pii_write"
 							:font_size
 							12
 							:pos
@@ -1453,7 +1453,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_write_char]"
+							":pii_write_char"
 							:font_size
 							12
 							:pos
@@ -1473,7 +1473,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_write_num]"
+							":pii_write_num"
 							:font_size
 							12
 							:pos
@@ -1493,7 +1493,7 @@
 							:stroke
 							0
 							:text
-							"[:pii_write_str]"
+							":pii_write_str"
 							:font_size
 							12
 							:pos
@@ -1507,7 +1507,7 @@
 							:id
 							78
 							:d
-							"[M 0 505 L 314.13477 505]"
+							"M 0 505 L 314.13477 505"
 							:stroke
 							4282140240
 							:width
@@ -1528,9 +1528,9 @@
 							:stroke
 							0
 							:text
-							"[Lisp bindings]"
+							"Lisp bindings"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -1550,7 +1550,7 @@
 							:stroke
 							0
 							:text
-							"[lisp_age]"
+							"lisp_age"
 							:font_size
 							12
 							:pos
@@ -1570,7 +1570,7 @@
 							:stroke
 							0
 							:text
-							"[pii-alive]"
+							"pii-alive"
 							:font_size
 							12
 							:pos
@@ -1590,7 +1590,7 @@
 							:stroke
 							0
 							:text
-							"[pii-chmod]"
+							"pii-chmod"
 							:font_size
 							12
 							:pos
@@ -1610,7 +1610,7 @@
 							:stroke
 							0
 							:text
-							"[pii-cpus]"
+							"pii-cpus"
 							:font_size
 							12
 							:pos
@@ -1630,7 +1630,7 @@
 							:stroke
 							0
 							:text
-							"[pii-dirlist]"
+							"pii-dirlist"
 							:font_size
 							12
 							:pos
@@ -1650,7 +1650,7 @@
 							:stroke
 							0
 							:text
-							"[pii-exit]"
+							"pii-exit"
 							:font_size
 							12
 							:pos
@@ -1670,7 +1670,7 @@
 							:stroke
 							0
 							:text
-							"[pii-fstat]"
+							"pii-fstat"
 							:font_size
 							12
 							:pos
@@ -1690,7 +1690,7 @@
 							:stroke
 							0
 							:text
-							"[pii-host]"
+							"pii-host"
 							:font_size
 							12
 							:pos
@@ -1710,7 +1710,7 @@
 							:stroke
 							0
 							:text
-							"[pii-kill]"
+							"pii-kill"
 							:font_size
 							12
 							:pos
@@ -1730,7 +1730,7 @@
 							:stroke
 							0
 							:text
-							"[pii-memory]"
+							"pii-memory"
 							:font_size
 							12
 							:pos
@@ -1750,7 +1750,7 @@
 							:stroke
 							0
 							:text
-							"[pii-pid]"
+							"pii-pid"
 							:font_size
 							12
 							:pos
@@ -1770,7 +1770,7 @@
 							:stroke
 							0
 							:text
-							"[pii-read-char]"
+							"pii-read-char"
 							:font_size
 							12
 							:pos
@@ -1790,7 +1790,7 @@
 							:stroke
 							0
 							:text
-							"[pii-remove]"
+							"pii-remove"
 							:font_size
 							12
 							:pos
@@ -1810,7 +1810,7 @@
 							:stroke
 							0
 							:text
-							"[pii-spawn]"
+							"pii-spawn"
 							:font_size
 							12
 							:pos
@@ -1830,7 +1830,7 @@
 							:stroke
 							0
 							:text
-							"[pii-time]"
+							"pii-time"
 							:font_size
 							12
 							:pos
@@ -1850,7 +1850,7 @@
 							:stroke
 							0
 							:text
-							"[pii-write-char]"
+							"pii-write-char"
 							:font_size
 							12
 							:pos

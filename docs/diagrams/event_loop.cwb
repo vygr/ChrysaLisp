@@ -25,7 +25,7 @@
 							:id
 							23
 							:d
-							"[M 150 22 L 220 22]"
+							"M 150 22 L 220 22"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							24
 							:d
-							"[M 220 22 L 211 26 211 18 Z]"
+							"M 220 22 L 211 26 211 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							25
 							:d
-							"[M 150 86 L 220 86]"
+							"M 150 86 L 220 86"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							26
 							:d
-							"[M 220 86 L 211 90 211 82 Z]"
+							"M 220 86 L 211 90 211 82 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							27
 							:d
-							"[M 150 150 L 220 150]"
+							"M 150 150 L 220 150"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							28
 							:d
-							"[M 220 150 L 211 154 211 146 Z]"
+							"M 220 150 L 211 154 211 146 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							29
 							:d
-							"[M 350 22 L 420 86]"
+							"M 350 22 L 420 86"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							30
 							:d
-							"[M 420 86 L 410.65877 82.87926 416.05684 76.97508 Z]"
+							"M 420 86 L 410.65877 82.87926 416.05684 76.97508 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							31
 							:d
-							"[M 350 86 L 420 86]"
+							"M 350 86 L 420 86"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							32
 							:d
-							"[M 420 86 L 411 90 411 82 Z]"
+							"M 420 86 L 411 90 411 82 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							33
 							:d
-							"[M 350 150 L 420 86]"
+							"M 350 150 L 420 86"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							34
 							:d
-							"[M 420 86 L 416.05684 95.02492 410.65877 89.12074 Z]"
+							"M 420 86 L 416.05684 95.02492 410.65877 89.12074 Z"
 							:fill
 							4282140240
 							:stroke
@@ -229,7 +229,7 @@
 							:id
 							35
 							:d
-							"[M 590 86 L 620 86]"
+							"M 590 86 L 620 86"
 							:stroke
 							4282140240
 							:width
@@ -244,7 +244,7 @@
 							:id
 							36
 							:d
-							"[M 620 86 L 611 90 611 82 Z]"
+							"M 620 86 L 611 90 611 82 Z"
 							:fill
 							4282140240
 							:stroke
@@ -263,7 +263,7 @@
 					:stroke
 					0
 					:text
-					"[idx]"
+					"idx"
 					:font_size
 					11
 					:pos
@@ -283,7 +283,7 @@
 							:id
 							37
 							:d
-							"[M 685 108 L 675 150]"
+							"M 685 108 L 675 150"
 							:stroke
 							4282140240
 							:width
@@ -298,7 +298,7 @@
 							:id
 							38
 							:d
-							"[M 675 150 L 673.19334 140.31841 680.97569 142.17131 Z]"
+							"M 675 150 L 673.19334 140.31841 680.97569 142.17131 Z"
 							:fill
 							4282140240
 							:stroke
@@ -323,7 +323,7 @@
 									:id
 									48
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -342,9 +342,9 @@
 									:stroke
 									0
 									:text
-									"[GUI task]"
+									"GUI task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -364,7 +364,7 @@
 									:stroke
 									0
 									:text
-									"[mouse, keys, widgets]"
+									"mouse, keys, widgets"
 									:font_size
 									11
 									:pos
@@ -394,7 +394,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -413,9 +413,9 @@
 									:stroke
 									0
 									:text
-									"[(mail-timeout)]"
+									"(mail-timeout)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -435,7 +435,7 @@
 									:stroke
 									0
 									:text
-									"[a time that has come]"
+									"a time that has come"
 									:font_size
 									11
 									:pos
@@ -470,7 +470,7 @@
 									:id
 									54
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -489,9 +489,9 @@
 									:stroke
 									0
 									:text
-									"[a child task]"
+									"a child task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -511,7 +511,7 @@
 									:stroke
 									0
 									:text
-									"[its answer]"
+									"its answer"
 									:font_size
 									11
 									:pos
@@ -546,7 +546,7 @@
 									:id
 									57
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -565,9 +565,9 @@
 									:stroke
 									0
 									:text
-									"[main]"
+									"main"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -587,7 +587,7 @@
 									:stroke
 									0
 									:text
-									"[+select_main 0]"
+									"+select_main 0"
 									:font_size
 									11
 									:pos
@@ -622,7 +622,7 @@
 									:id
 									60
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -641,9 +641,9 @@
 									:stroke
 									0
 									:text
-									"[timer]"
+									"timer"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -663,7 +663,7 @@
 									:stroke
 									0
 									:text
-									"[+select_timer 1]"
+									"+select_timer 1"
 									:font_size
 									11
 									:pos
@@ -698,7 +698,7 @@
 									:id
 									63
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -717,9 +717,9 @@
 									:stroke
 									0
 									:text
-									"[reply]"
+									"reply"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -739,7 +739,7 @@
 									:stroke
 									0
 									:text
-									"[+select_reply 2]"
+									"+select_reply 2"
 									:font_size
 									11
 									:pos
@@ -768,7 +768,7 @@
 					:stroke
 					0
 					:text
-					"[the select list, a mailbox each]"
+					"the select list, a mailbox each"
 					:font_size
 					11
 					:pos
@@ -794,7 +794,7 @@
 									:id
 									66
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 58 A 6 6 0 0 1 164 64 L 6 64 A 6 6 0 0 1 0 58 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 58 A 6 6 0 0 1 164 64 L 6 64 A 6 6 0 0 1 0 58 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -813,9 +813,9 @@
 									:stroke
 									0
 									:text
-									"[(mail-select select)]"
+									"(mail-select select)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -835,7 +835,7 @@
 									:stroke
 									0
 									:text
-									"[waits, gives the index]"
+									"waits, gives the index"
 									:font_size
 									11
 									:pos
@@ -855,7 +855,7 @@
 									:stroke
 									0
 									:text
-									"[of one that has mail]"
+									"of one that has mail"
 									:font_size
 									11
 									:pos
@@ -890,7 +890,7 @@
 									:id
 									70
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -909,9 +909,9 @@
 									:stroke
 									0
 									:text
-									"[(mail-read ...)]"
+									"(mail-read ...)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -931,7 +931,7 @@
 									:stroke
 									0
 									:text
-									"[the message]"
+									"the message"
 									:font_size
 									11
 									:pos
@@ -966,7 +966,7 @@
 									:id
 									73
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 58 A 6 6 0 0 1 164 64 L 6 64 A 6 6 0 0 1 0 58 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 58 A 6 6 0 0 1 164 64 L 6 64 A 6 6 0 0 1 0 58 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -985,9 +985,9 @@
 									:stroke
 									0
 									:text
-									"[(cond ((= idx ...)]"
+									"(cond ((= idx ...)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1007,7 +1007,7 @@
 									:stroke
 									0
 									:text
-									"[what came, by which]"
+									"what came, by which"
 									:font_size
 									11
 									:pos
@@ -1027,7 +1027,7 @@
 									:stroke
 									0
 									:text
-									"[mailbox it came to]"
+									"mailbox it came to"
 									:font_size
 									11
 									:pos
@@ -1056,7 +1056,7 @@
 					:stroke
 					0
 					:text
-					"[The earlier a mailbox is in the list, the sooner its mail is taken.]"
+					"The earlier a mailbox is in the list, the sooner its mail is taken."
 					:font_size
 					12
 					:pos
@@ -1076,7 +1076,7 @@
 					:stroke
 					0
 					:text
-					"[No message needs to say what kind it is.]"
+					"No message needs to say what kind it is."
 					:font_size
 					12
 					:pos

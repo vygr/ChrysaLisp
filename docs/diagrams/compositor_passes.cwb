@@ -25,7 +25,7 @@
 							:id
 							12
 							:d
-							"[M 190 31 L 240 31]"
+							"M 190 31 L 240 31"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							13
 							:d
-							"[M 240 31 L 231 35 231 27 Z]"
+							"M 240 31 L 231 35 231 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							14
 							:d
-							"[M 460 31 L 510 31]"
+							"M 460 31 L 510 31"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							15
 							:d
-							"[M 510 31 L 501 35 501 27 Z]"
+							"M 510 31 L 501 35 501 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							16
 							:d
-							"[M 620 62 L 620 100]"
+							"M 620 62 L 620 100"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							17
 							:d
-							"[M 620 100 L 616 91 624 91 Z]"
+							"M 620 100 L 616 91 624 91 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							18
 							:d
-							"[M 510 131 L 460 131]"
+							"M 510 131 L 460 131"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							19
 							:d
-							"[M 460 131 L 469 127 469 135 Z]"
+							"M 460 131 L 469 127 469 135 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 									:id
 									25
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -186,9 +186,9 @@
 									:stroke
 									0
 									:text
-									"[a view is marked dirty]"
+									"a view is marked dirty"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -208,7 +208,7 @@
 									:stroke
 									0
 									:text
-									"[(. view :dirty), :add_dirty]"
+									"(. view :dirty), :add_dirty"
 									:font_size
 									11
 									:pos
@@ -228,7 +228,7 @@
 									:stroke
 									0
 									:text
-									"[its view_dirty_region]"
+									"its view_dirty_region"
 									:font_size
 									11
 									:pos
@@ -258,7 +258,7 @@
 									:id
 									29
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -277,9 +277,9 @@
 									:stroke
 									0
 									:text
-									"[pass 1, from the back up]"
+									"pass 1, from the back up"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -299,7 +299,7 @@
 									:stroke
 									0
 									:text
-									"[dirty areas gather to the root,]"
+									"dirty areas gather to the root,"
 									:font_size
 									11
 									:pos
@@ -319,7 +319,7 @@
 									:stroke
 									0
 									:text
-									"[less what opaque views cover]"
+									"less what opaque views cover"
 									:font_size
 									11
 									:pos
@@ -354,7 +354,7 @@
 									:id
 									33
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -373,9 +373,9 @@
 									:stroke
 									0
 									:text
-									"[pass 2, from the root down]"
+									"pass 2, from the root down"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -395,7 +395,7 @@
 									:stroke
 									0
 									:text
-									"[each view is given the part]"
+									"each view is given the part"
 									:font_size
 									11
 									:pos
@@ -415,7 +415,7 @@
 									:stroke
 									0
 									:text
-									"[of it that it must draw]"
+									"of it that it must draw"
 									:font_size
 									11
 									:pos
@@ -450,7 +450,7 @@
 									:id
 									37
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -469,9 +469,9 @@
 									:stroke
 									0
 									:text
-									"[pass 3, the draw list]"
+									"pass 3, the draw list"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -491,7 +491,7 @@
 									:stroke
 									0
 									:text
-									"[each view's :draw, clipped]"
+									"each view's :draw, clipped"
 									:font_size
 									11
 									:pos
@@ -511,7 +511,7 @@
 									:stroke
 									0
 									:text
-									"[to its region]"
+									"to its region"
 									:font_size
 									11
 									:pos
@@ -546,7 +546,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -565,9 +565,9 @@
 									:stroke
 									0
 									:text
-									"[flush]"
+									"flush"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -587,7 +587,7 @@
 									:stroke
 									0
 									:text
-									"[that part of the back buffer]"
+									"that part of the back buffer"
 									:font_size
 									11
 									:pos
@@ -607,7 +607,7 @@
 									:stroke
 									0
 									:text
-									"[to the screen]"
+									"to the screen"
 									:font_size
 									11
 									:pos
@@ -636,7 +636,7 @@
 					:stroke
 					0
 					:text
-					"[Nothing under an opaque view is drawn, and nothing that has not changed.]"
+					"Nothing under an opaque view is drawn, and nothing that has not changed."
 					:font_size
 					12
 					:pos

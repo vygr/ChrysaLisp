@@ -25,7 +25,7 @@
 							:id
 							15
 							:d
-							"[M 200 22 L 225 22]"
+							"M 200 22 L 225 22"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							16
 							:d
-							"[M 225 22 L 216 26 216 18 Z]"
+							"M 225 22 L 216 26 216 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							17
 							:d
-							"[M 490 22 L 515 22]"
+							"M 490 22 L 515 22"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							18
 							:d
-							"[M 515 22 L 506 26 506 18 Z]"
+							"M 515 22 L 506 26 506 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							19
 							:d
-							"[M 622.5 53 L 437.5 110]"
+							"M 622.5 53 L 437.5 110"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							20
 							:d
-							"[M 437.5 110 L 444.92319 103.52747 447.27866 111.17273 Z]"
+							"M 437.5 110 L 444.92319 103.52747 447.27866 111.17273 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							21
 							:d
-							"[M 300 141 L 330 141]"
+							"M 300 141 L 330 141"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							22
 							:d
-							"[M 330 141 L 321 145 321 137 Z]"
+							"M 330 141 L 321 145 321 137 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							23
 							:d
-							"[M 545 141 L 570 141]"
+							"M 545 141 L 570 141"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							24
 							:d
-							"[M 570 141 L 561 145 561 137 Z]"
+							"M 570 141 L 561 145 561 137 Z"
 							:fill
 							4282140240
 							:stroke
@@ -201,7 +201,7 @@
 									:id
 									31
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -220,9 +220,9 @@
 									:stroke
 									0
 									:text
-									"[obj/vp/]"
+									"obj/vp/"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -242,7 +242,7 @@
 									:stroke
 									0
 									:text
-									"[every function's VP, as it was built]"
+									"every function's VP, as it was built"
 									:font_size
 									11
 									:pos
@@ -272,7 +272,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 259 0 A 6 6 0 0 1 265 6 L 265 56 A 6 6 0 0 1 259 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 259 0 A 6 6 0 0 1 265 6 L 265 56 A 6 6 0 0 1 259 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -291,9 +291,9 @@
 									:stroke
 									0
 									:text
-									"[get-dependencies]"
+									"get-dependencies"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -313,7 +313,7 @@
 									:stroke
 									0
 									:text
-									"[what each calls: a static call by name,]"
+									"what each calls: a static call by name,"
 									:font_size
 									11
 									:pos
@@ -333,7 +333,7 @@
 									:stroke
 									0
 									:text
-									"[a virtual call by every class that has it]"
+									"a virtual call by every class that has it"
 									:font_size
 									11
 									:pos
@@ -368,7 +368,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 56 A 6 6 0 0 1 209 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 56 A 6 6 0 0 1 209 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -387,9 +387,9 @@
 									:stroke
 									0
 									:text
-									"[tsort]"
+									"tsort"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -409,7 +409,7 @@
 									:stroke
 									0
 									:text
-									"[leaves first, so what a function]"
+									"leaves first, so what a function"
 									:font_size
 									11
 									:pos
@@ -429,7 +429,7 @@
 									:stroke
 									0
 									:text
-									"[calls is known before it is]"
+									"calls is known before it is"
 									:font_size
 									11
 									:pos
@@ -464,7 +464,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 56 A 6 6 0 0 1 294 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 56 A 6 6 0 0 1 294 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -483,9 +483,9 @@
 									:stroke
 									0
 									:text
-									"[analyze-function]"
+									"analyze-function"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -505,7 +505,7 @@
 									:stroke
 									0
 									:text
-									"[runs the instructions with names for values:]"
+									"runs the instructions with names for values:"
 									:font_size
 									11
 									:pos
@@ -525,7 +525,7 @@
 									:stroke
 									0
 									:text
-									"[copied, spilled to the stack and put back, changed]"
+									"copied, spilled to the stack and put back, changed"
 									:font_size
 									11
 									:pos
@@ -560,7 +560,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 56 A 6 6 0 0 1 209 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 56 A 6 6 0 0 1 209 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -579,9 +579,9 @@
 									:stroke
 									0
 									:text
-									"[propagate-trashes]"
+									"propagate-trashes"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -601,7 +601,7 @@
 									:stroke
 									0
 									:text
-									"[what it trashes, and what]"
+									"what it trashes, and what"
 									:font_size
 									11
 									:pos
@@ -621,7 +621,7 @@
 									:stroke
 									0
 									:text
-									"[all it calls trash]"
+									"all it calls trash"
 									:font_size
 									11
 									:pos
@@ -656,7 +656,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 189 0 A 6 6 0 0 1 195 6 L 195 56 A 6 6 0 0 1 189 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 189 0 A 6 6 0 0 1 195 6 L 195 56 A 6 6 0 0 1 189 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -675,9 +675,9 @@
 									:stroke
 									0
 									:text
-									"[the lint, -l]"
+									"the lint, -l"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -697,7 +697,7 @@
 									:stroke
 									0
 									:text
-									"[is that what its header says ?]"
+									"is that what its header says ?"
 									:font_size
 									11
 									:pos
@@ -717,7 +717,7 @@
 									:stroke
 									0
 									:text
-									"[-w writes it there]"
+									"-w writes it there"
 									:font_size
 									11
 									:pos
@@ -746,7 +746,7 @@
 					:stroke
 					0
 					:text
-					"[A branch is two paths, each run to its end. Where paths meet at a label what each]"
+					"A branch is two paths, each run to its end. Where paths meet at a label what each"
 					:font_size
 					11
 					:pos
@@ -766,7 +766,7 @@
 					:stroke
 					0
 					:text
-					"[trashed is put together. A register saved and put back as it was is not trashed.]"
+					"trashed is put together. A register saved and put back as it was is not trashed."
 					:font_size
 					11
 					:pos

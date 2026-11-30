@@ -25,7 +25,7 @@
 							:id
 							12
 							:d
-							"[M 190 84 L 290 31]"
+							"M 190 84 L 290 31"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							13
 							:d
-							"[M 290 31 L 283.92113 38.74887 280.17479 31.68039 Z]"
+							"M 290 31 L 283.92113 38.74887 280.17479 31.68039 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							14
 							:d
-							"[M 190 84 L 290 103]"
+							"M 190 84 L 290 103"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							15
 							:d
-							"[M 290 103 L 280.41162 105.24988 281.90479 97.3905 Z]"
+							"M 290 103 L 280.41162 105.24988 281.90479 97.3905 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							16
 							:d
-							"[M 190 84 L 290 175]"
+							"M 190 84 L 290 175"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							17
 							:d
-							"[M 290 175 L 280.65152 171.90106 286.0358 165.98431 Z]"
+							"M 290 175 L 280.65152 171.90106 286.0358 165.98431 Z"
 							:fill
 							4282140240
 							:stroke
@@ -133,7 +133,7 @@
 									:id
 									22
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -152,9 +152,9 @@
 									:stroke
 									0
 									:text
-									"[the symbol add-rr]"
+									"the symbol add-rr"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -174,7 +174,7 @@
 									:stroke
 									0
 									:text
-									"[str_hashslot: 42]"
+									"str_hashslot: 42"
 									:font_size
 									11
 									:pos
@@ -209,7 +209,7 @@
 									:id
 									25
 									:d
-									"[M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -228,9 +228,9 @@
 									:stroke
 									0
 									:text
-									"[+emit_jmps]"
+									"+emit_jmps"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -250,7 +250,7 @@
 									:stroke
 									0
 									:text
-									"[(env 1): one bucket, a flat array]"
+									"(env 1): one bucket, a flat array"
 									:font_size
 									11
 									:pos
@@ -270,7 +270,7 @@
 									:stroke
 									0
 									:text
-									"[... 41   [42 add-rr: :nil, not a jump]   43 ...]"
+									"... 41   [42 add-rr: :nil, not a jump]   43 ..."
 									:font_size
 									11
 									:pos
@@ -305,7 +305,7 @@
 									:id
 									29
 									:d
-									"[M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -324,9 +324,9 @@
 									:stroke
 									0
 									:text
-									"[+emit_funcs]"
+									"+emit_funcs"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -346,7 +346,7 @@
 									:stroke
 									0
 									:text
-									"[(env 1): one bucket, a flat array]"
+									"(env 1): one bucket, a flat array"
 									:font_size
 									11
 									:pos
@@ -366,7 +366,7 @@
 									:stroke
 									0
 									:text
-									"[... 41   [42 add-rr: its function]   43 ...]"
+									"... 41   [42 add-rr: its function]   43 ..."
 									:font_size
 									11
 									:pos
@@ -401,7 +401,7 @@
 									:id
 									33
 									:d
-									"[M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -420,9 +420,9 @@
 									:stroke
 									0
 									:text
-									"[+arm64_fuse_map]"
+									"+arm64_fuse_map"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -442,7 +442,7 @@
 									:stroke
 									0
 									:text
-									"[(env 1): one bucket, a flat array]"
+									"(env 1): one bucket, a flat array"
 									:font_size
 									11
 									:pos
@@ -462,7 +462,7 @@
 									:stroke
 									0
 									:text
-									"[... 41   [42 add-rr: :nil, not fused]   43 ...]"
+									"... 41   [42 add-rr: :nil, not fused]   43 ..."
 									:font_size
 									11
 									:pos
@@ -491,7 +491,7 @@
 					:stroke
 					0
 					:text
-					"[Each map is filled from the one master list, so a symbol is at the same place in all of them. The place a symbol]"
+					"Each map is filled from the one master list, so a symbol is at the same place in all of them. The place a symbol"
 					:font_size
 					11
 					:pos
@@ -511,7 +511,7 @@
 					:stroke
 					0
 					:text
-					"[remembers, from the last map it was found in, is right for the next. And every instruction is in every map, with]"
+					"remembers, from the last map it was found in, is right for the next. And every instruction is in every map, with"
 					:font_size
 					11
 					:pos
@@ -531,7 +531,7 @@
 					:stroke
 					0
 					:text
-					"[:nil where it has nothing to say, so none is ever not found: that would be a search of the whole bucket, each time.]"
+					":nil where it has nothing to say, so none is ever not found: that would be a search of the whole bucket, each time."
 					:font_size
 					11
 					:pos

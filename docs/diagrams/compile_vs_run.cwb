@@ -25,7 +25,7 @@
 							:id
 							15
 							:d
-							"[M 240 31 L 280 31]"
+							"M 240 31 L 280 31"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							16
 							:d
-							"[M 280 31 L 271 35 271 27 Z]"
+							"M 280 31 L 271 35 271 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							17
 							:d
-							"[M 500 31 L 530 31]"
+							"M 500 31 L 530 31"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							18
 							:d
-							"[M 530 31 L 521 35 521 27 Z]"
+							"M 530 31 L 521 35 521 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							19
 							:d
-							"[M 240 162 L 280 162]"
+							"M 240 162 L 280 162"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							20
 							:d
-							"[M 280 162 L 271 166 271 158 Z]"
+							"M 280 162 L 271 166 271 158 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							21
 							:d
-							"[M 645 62 L 520 140]"
+							"M 645 62 L 520 140"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							22
 							:d
-							"[M 520 140 L 525.51781 131.84201 529.75291 138.629 Z]"
+							"M 520 140 L 525.51781 131.84201 529.75291 138.629 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 					:stroke
 					0
 					:text
-					"[written into]"
+					"written into"
 					:font_size
 					11
 					:pos
@@ -181,9 +181,9 @@
 					:stroke
 					0
 					:text
-					"[as it is assembled]"
+					"as it is assembled"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -209,7 +209,7 @@
 									:id
 									28
 									:d
-									"[M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 56 A 6 6 0 0 1 234 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 56 A 6 6 0 0 1 234 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -228,9 +228,9 @@
 									:stroke
 									0
 									:text
-									"[gui/pixmap/class.vp]"
+									"gui/pixmap/class.vp"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -250,7 +250,7 @@
 									:stroke
 									0
 									:text
-									"[(def-method :pixmap :to_argb32)]"
+									"(def-method :pixmap :to_argb32)"
 									:font_size
 									11
 									:pos
@@ -270,7 +270,7 @@
 									:stroke
 									0
 									:text
-									"[calls (to-argb32 ...), plain Lisp]"
+									"calls (to-argb32 ...), plain Lisp"
 									:font_size
 									11
 									:pos
@@ -300,7 +300,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -319,9 +319,9 @@
 									:stroke
 									0
 									:text
-									"[conv, for each channel]"
+									"conv, for each channel"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -341,7 +341,7 @@
 									:stroke
 									0
 									:text
-									"[makes a list of instructions]"
+									"makes a list of instructions"
 									:font_size
 									11
 									:pos
@@ -361,7 +361,7 @@
 									:stroke
 									0
 									:text
-									"[for this pixel format]"
+									"for this pixel format"
 									:font_size
 									11
 									:pos
@@ -396,7 +396,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 56 A 6 6 0 0 1 224 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 56 A 6 6 0 0 1 224 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -415,9 +415,9 @@
 									:stroke
 									0
 									:text
-									"[pipeline]"
+									"pipeline"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -437,7 +437,7 @@
 									:stroke
 									0
 									:text
-									"[zips the lists together,]"
+									"zips the lists together,"
 									:font_size
 									11
 									:pos
@@ -457,7 +457,7 @@
 									:stroke
 									0
 									:text
-									"[(eval) of each instruction emits it]"
+									"(eval) of each instruction emits it"
 									:font_size
 									11
 									:pos
@@ -486,9 +486,9 @@
 					:stroke
 					0
 					:text
-					"[as it runs]"
+					"as it runs"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -514,7 +514,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 38 A 6 6 0 0 1 234 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 38 A 6 6 0 0 1 234 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -533,9 +533,9 @@
 									:stroke
 									0
 									:text
-									"[(. pixmap :to_argb32 pixel 16)]"
+									"(. pixmap :to_argb32 pixel 16)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -570,7 +570,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 474 0 A 6 6 0 0 1 480 6 L 480 38 A 6 6 0 0 1 474 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 474 0 A 6 6 0 0 1 480 6 L 480 38 A 6 6 0 0 1 474 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -589,9 +589,9 @@
 									:stroke
 									0
 									:text
-									"[the method's body]"
+									"the method's body"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -611,7 +611,7 @@
 									:stroke
 									0
 									:text
-									"[a flat run of shifts, ands and adds: no test of the format, no branch, no call]"
+									"a flat run of shifts, ands and adds: no test of the format, no branch, no call"
 									:font_size
 									11
 									:pos
@@ -640,7 +640,7 @@
 					:stroke
 					0
 					:text
-					"[None of the Lisp above is there when it runs. It ran once, and what it wrote is what runs.]"
+					"None of the Lisp above is there when it runs. It ran once, and what it wrote is what runs."
 					:font_size
 					11
 					:pos

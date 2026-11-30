@@ -31,7 +31,7 @@
 									:id
 									10
 									:d
-									"[M 6 0 L 654 0 A 6 6 0 0 1 660 6 L 660 80 A 6 6 0 0 1 654 86 L 6 86 A 6 6 0 0 1 0 80 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 654 0 A 6 6 0 0 1 660 6 L 660 80 A 6 6 0 0 1 654 86 L 6 86 A 6 6 0 0 1 0 80 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -72,9 +72,9 @@
 					:stroke
 					0
 					:text
-					"[a single heap cell]"
+					"a single heap cell"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -100,7 +100,7 @@
 									:id
 									12
 									:d
-									"[M 6 0 L 284 0 A 6 6 0 0 1 290 6 L 290 40 A 6 6 0 0 1 284 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 284 0 A 6 6 0 0 1 290 6 L 290 40 A 6 6 0 0 1 284 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -119,9 +119,9 @@
 									:stroke
 									0
 									:text
-									"[the :hmap, its header]"
+									"the :hmap, its header"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -141,7 +141,7 @@
 									:stroke
 									0
 									:text
-									"[vtable, count, parent, capacity, length]"
+									"vtable, count, parent, capacity, length"
 									:font_size
 									11
 									:pos
@@ -176,7 +176,7 @@
 									:id
 									15
 									:d
-									"[M 6 0 L 340 0 A 6 6 0 0 1 346 6 L 346 40 A 6 6 0 0 1 340 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 340 0 A 6 6 0 0 1 346 6 L 346 40 A 6 6 0 0 1 340 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -195,9 +195,9 @@
 									:stroke
 									0
 									:text
-									"[its storage, in line]"
+									"its storage, in line"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -217,7 +217,7 @@
 									:stroke
 									0
 									:text
-									"[key 0, value 0, key 1, value 1 ...]"
+									"key 0, value 0, key 1, value 1 ..."
 									:font_size
 									11
 									:pos
@@ -246,7 +246,7 @@
 					:stroke
 					0
 					:text
-					"[No second piece of memory for the bindings, and no pointer to follow to reach them.]"
+					"No second piece of memory for the bindings, and no pointer to follow to reach them."
 					:font_size
 					12
 					:pos

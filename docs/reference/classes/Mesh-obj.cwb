@@ -31,7 +31,7 @@
 									:id
 									11
 									:d
-									"[M 6 0 L 41.33398 0 A 6 6 0 0 1 47.33398 6 L 47.33398 18 A 6 6 0 0 1 41.33398 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 41.33398 0 A 6 6 0 0 1 47.33398 6 L 47.33398 18 A 6 6 0 0 1 41.33398 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							7
 							:d
-							"[M 50.33398 12 L 72.33398 12]"
+							"M 50.33398 12 L 72.33398 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							8
 							:d
-							"[M 72.33398 12 L 63.33398 16 63.33398 8 Z]"
+							"M 72.33398 12 L 63.33398 16 63.33398 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									13
 									:d
-									"[M 6 0 L 66.3418 0 A 6 6 0 0 1 72.3418 6 L 72.3418 18 A 6 6 0 0 1 66.3418 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 66.3418 0 A 6 6 0 0 1 72.3418 6 L 72.3418 18 A 6 6 0 0 1 66.3418 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -135,7 +135,7 @@
 									:text
 									Mesh-obj
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -170,7 +170,7 @@
 									:id
 									15
 									:d
-									"[M 8 0 L 144.07239 0 A 8 8 0 0 1 152.07239 8 L 152.07239 208 A 8 8 0 0 1 144.07239 216 L 8 216 A 8 8 0 0 1 0 208 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 144.07239 0 A 8 8 0 0 1 152.07239 8 L 152.07239 208 A 8 8 0 0 1 144.07239 216 L 8 216 A 8 8 0 0 1 0 208 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -183,7 +183,7 @@
 									:id
 									16
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 144.07239 0 Q 152.07239 0 152.07239 8 L 152.07239 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 144.07239 0 Q 152.07239 0 152.07239 8 L 152.07239 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -204,7 +204,7 @@
 									:text
 									Mesh-obj
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -224,7 +224,7 @@
 									:stroke
 									0
 									:text
-									"[(Mesh-obj stream) -> mesh]"
+									"(Mesh-obj stream) -> mesh"
 									:font_size
 									11
 									:pos
@@ -238,7 +238,7 @@
 									:id
 									19
 									:d
-									"[M 0 50 L 152.07239 50]"
+									"M 0 50 L 152.07239 50"
 									:stroke
 									4282140240
 									:width
@@ -259,9 +259,9 @@
 									:stroke
 									0
 									:text
-									"[properties of Mesh]"
+									"properties of Mesh"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									"[:norms]"
+									":norms"
 									:font_size
 									12
 									:pos
@@ -301,7 +301,7 @@
 									:stroke
 									0
 									:text
-									"[:tris]"
+									":tris"
 									:font_size
 									12
 									:pos
@@ -321,7 +321,7 @@
 									:stroke
 									0
 									:text
-									"[:verts]"
+									":verts"
 									:font_size
 									12
 									:pos
@@ -335,7 +335,7 @@
 									:id
 									24
 									:d
-									"[M 0 133 L 152.07239 133]"
+									"M 0 133 L 152.07239 133"
 									:stroke
 									4282140240
 									:width
@@ -356,9 +356,9 @@
 									:stroke
 									0
 									:text
-									"[properties it gives itself]"
+									"properties it gives itself"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -378,7 +378,7 @@
 									:stroke
 									0
 									:text
-									"[:norms]"
+									":norms"
 									:font_size
 									12
 									:pos
@@ -398,7 +398,7 @@
 									:stroke
 									0
 									:text
-									"[:tris]"
+									":tris"
 									:font_size
 									12
 									:pos
@@ -418,7 +418,7 @@
 									:stroke
 									0
 									:text
-									"[:verts]"
+									":verts"
 									:font_size
 									12
 									:pos

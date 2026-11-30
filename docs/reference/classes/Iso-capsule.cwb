@@ -31,7 +31,7 @@
 									:id
 									11
 									:d
-									"[M 6 0 L 27.78125 0 A 6 6 0 0 1 33.78125 6 L 33.78125 18 A 6 6 0 0 1 27.78125 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 27.78125 0 A 6 6 0 0 1 33.78125 6 L 33.78125 18 A 6 6 0 0 1 27.78125 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							7
 							:d
-							"[M 36.78125 12 L 58.78125 12]"
+							"M 36.78125 12 L 58.78125 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							8
 							:d
-							"[M 58.78125 12 L 49.78125 16 49.78125 8 Z]"
+							"M 58.78125 12 L 49.78125 16 49.78125 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									13
 									:d
-									"[M 6 0 L 78.02539 0 A 6 6 0 0 1 84.02539 6 L 84.02539 18 A 6 6 0 0 1 78.02539 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 78.02539 0 A 6 6 0 0 1 84.02539 6 L 84.02539 18 A 6 6 0 0 1 78.02539 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -135,7 +135,7 @@
 									:text
 									Iso-capsule
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -170,7 +170,7 @@
 									:id
 									15
 									:d
-									"[M 8 0 L 196.82996 0 A 8 8 0 0 1 204.82996 8 L 204.82996 208 A 8 8 0 0 1 196.82996 216 L 8 216 A 8 8 0 0 1 0 208 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 196.82996 0 A 8 8 0 0 1 204.82996 8 L 204.82996 208 A 8 8 0 0 1 196.82996 216 L 8 216 A 8 8 0 0 1 0 208 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -183,7 +183,7 @@
 									:id
 									16
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 196.82996 0 Q 204.82996 0 204.82996 8 L 204.82996 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 196.82996 0 Q 204.82996 0 204.82996 8 L 204.82996 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -204,7 +204,7 @@
 									:text
 									Iso-capsule
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -224,7 +224,7 @@
 									:stroke
 									0
 									:text
-									"[(Iso-capsule width height depth) -> iso]"
+									"(Iso-capsule width height depth) -> iso"
 									:font_size
 									11
 									:pos
@@ -238,7 +238,7 @@
 									:id
 									19
 									:d
-									"[M 0 50 L 204.82996 50]"
+									"M 0 50 L 204.82996 50"
 									:stroke
 									4282140240
 									:width
@@ -259,9 +259,9 @@
 									:stroke
 									0
 									:text
-									"[properties of Iso]"
+									"properties of Iso"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									"[:center]"
+									":center"
 									:font_size
 									12
 									:pos
@@ -301,7 +301,7 @@
 									:stroke
 									0
 									:text
-									"[:depth]"
+									":depth"
 									:font_size
 									12
 									:pos
@@ -321,7 +321,7 @@
 									:stroke
 									0
 									:text
-									"[:height]"
+									":height"
 									:font_size
 									12
 									:pos
@@ -341,7 +341,7 @@
 									:stroke
 									0
 									:text
-									"[:scale]"
+									":scale"
 									:font_size
 									12
 									:pos
@@ -361,7 +361,7 @@
 									:stroke
 									0
 									:text
-									"[:width]"
+									":width"
 									:font_size
 									12
 									:pos
@@ -375,7 +375,7 @@
 									:id
 									26
 									:d
-									"[M 0 167 L 204.82996 167]"
+									"M 0 167 L 204.82996 167"
 									:stroke
 									4282140240
 									:width
@@ -396,9 +396,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos

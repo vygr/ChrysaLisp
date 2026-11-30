@@ -25,7 +25,7 @@
 							:id
 							20
 							:d
-							"[M 490 42 L 540 20]"
+							"M 490 42 L 540 20"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							21
 							:d
-							"[M 540 20 L 533.37308 27.28578 530.15128 19.96327 Z]"
+							"M 540 20 L 533.37308 27.28578 530.15128 19.96327 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							22
 							:d
-							"[M 490 42 L 540 68]"
+							"M 490 42 L 540 68"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							23
 							:d
-							"[M 540 68 L 530.16974 67.39668 533.86053 60.29903 Z]"
+							"M 540 68 L 530.16974 67.39668 533.86053 60.29903 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							24
 							:d
-							"[M 490 42 L 540 116]"
+							"M 490 42 L 540 116"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							25
 							:d
-							"[M 540 116 L 531.64706 110.78214 538.27573 106.30338 Z]"
+							"M 540 116 L 531.64706 110.78214 538.27573 106.30338 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							26
 							:d
-							"[M 200 42 L 250 42]"
+							"M 200 42 L 250 42"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							27
 							:d
-							"[M 250 42 L 241 46 241 38 Z]"
+							"M 250 42 L 241 46 241 38 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -186,9 +186,9 @@
 									:stroke
 									0
 									:text
-									"[a path]"
+									"a path"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -208,7 +208,7 @@
 									:stroke
 									0
 									:text
-									"[the map that needs agreement]"
+									"the map that needs agreement"
 									:font_size
 									11
 									:pos
@@ -243,7 +243,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 38 A 6 6 0 0 1 234 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 38 A 6 6 0 0 1 234 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -262,9 +262,9 @@
 									:stroke
 									0
 									:text
-									"[an object]"
+									"an object"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -284,7 +284,7 @@
 									:stroke
 									0
 									:text
-									"[the list of the names of its blocks]"
+									"the list of the names of its blocks"
 									:font_size
 									11
 									:pos
@@ -319,7 +319,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 34 A 6 6 0 0 1 214 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 34 A 6 6 0 0 1 214 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -338,9 +338,9 @@
 									:stroke
 									0
 									:text
-									"[a block]"
+									"a block"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -360,7 +360,7 @@
 									:stroke
 									0
 									:text
-									"[named by a hash of what is in it]"
+									"named by a hash of what is in it"
 									:font_size
 									11
 									:pos
@@ -395,7 +395,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 34 A 6 6 0 0 1 214 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 34 A 6 6 0 0 1 214 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -414,9 +414,9 @@
 									:stroke
 									0
 									:text
-									"[a block]"
+									"a block"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -436,7 +436,7 @@
 									:stroke
 									0
 									:text
-									"[named by a hash of what is in it]"
+									"named by a hash of what is in it"
 									:font_size
 									11
 									:pos
@@ -471,7 +471,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 34 A 6 6 0 0 1 214 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 34 A 6 6 0 0 1 214 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -490,9 +490,9 @@
 									:stroke
 									0
 									:text
-									"[a block]"
+									"a block"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -512,7 +512,7 @@
 									:stroke
 									0
 									:text
-									"[named by a hash of what is in it]"
+									"named by a hash of what is in it"
 									:font_size
 									11
 									:pos
@@ -541,9 +541,9 @@
 					:stroke
 					0
 					:text
-					"[where a block is kept: by a rule, no table]"
+					"where a block is kept: by a rule, no table"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -569,7 +569,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -588,9 +588,9 @@
 									:stroke
 									0
 									:text
-									"[service C]"
+									"service C"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -610,7 +610,7 @@
 									:stroke
 									0
 									:text
-									"[rank 1]"
+									"rank 1"
 									:font_size
 									11
 									:pos
@@ -645,7 +645,7 @@
 									:id
 									56
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -664,9 +664,9 @@
 									:stroke
 									0
 									:text
-									"[service A]"
+									"service A"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -686,7 +686,7 @@
 									:stroke
 									0
 									:text
-									"[rank 2]"
+									"rank 2"
 									:font_size
 									11
 									:pos
@@ -721,7 +721,7 @@
 									:id
 									59
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -740,9 +740,9 @@
 									:stroke
 									0
 									:text
-									"[service E]"
+									"service E"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -762,7 +762,7 @@
 									:stroke
 									0
 									:text
-									"[rank 3]"
+									"rank 3"
 									:font_size
 									11
 									:pos
@@ -797,7 +797,7 @@
 									:id
 									62
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -816,9 +816,9 @@
 									:stroke
 									0
 									:text
-									"[service B]"
+									"service B"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -838,7 +838,7 @@
 									:stroke
 									0
 									:text
-									"[rank 4]"
+									"rank 4"
 									:font_size
 									11
 									:pos
@@ -873,7 +873,7 @@
 									:id
 									65
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -892,9 +892,9 @@
 									:stroke
 									0
 									:text
-									"[service D]"
+									"service D"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -914,7 +914,7 @@
 									:stroke
 									0
 									:text
-									"[rank 5]"
+									"rank 5"
 									:font_size
 									11
 									:pos
@@ -943,7 +943,7 @@
 					:stroke
 					0
 					:text
-					"[Each service ranks all that are up by a hash of the block's name and the service's id. The first three hold it.]"
+					"Each service ranks all that are up by a hash of the block's name and the service's id. The first three hold it."
 					:font_size
 					11
 					:pos
@@ -963,7 +963,7 @@
 					:stroke
 					0
 					:text
-					"[All work out the same answer. One goes, the fourth is now one of the three and fetches a copy.]"
+					"All work out the same answer. One goes, the fourth is now one of the three and fetches a copy."
 					:font_size
 					11
 					:pos
@@ -983,7 +983,7 @@
 					:stroke
 					0
 					:text
-					"[A write changes nothing where it is: new blocks, a new object, and the path is pointed at it.]"
+					"A write changes nothing where it is: new blocks, a new object, and the path is pointed at it."
 					:font_size
 					12
 					:pos

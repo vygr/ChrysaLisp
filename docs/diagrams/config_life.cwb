@@ -25,7 +25,7 @@
 							:id
 							14
 							:d
-							"[M 250 22 L 170 102]"
+							"M 250 22 L 170 102"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							15
 							:d
-							"[M 170 102 L 173.53546 92.8078 179.1922 98.46454 Z]"
+							"M 170 102 L 173.53546 92.8078 179.1922 98.46454 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							16
 							:d
-							"[M 170 102 L 255 102]"
+							"M 170 102 L 255 102"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							17
 							:d
-							"[M 255 102 L 246 106 246 98 Z]"
+							"M 255 102 L 246 106 246 98 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							18
 							:d
-							"[M 85 124 L 90 170]"
+							"M 85 124 L 90 170"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							19
 							:d
-							"[M 90 170 L 85.05101 161.48492 93.00414 160.62054 Z]"
+							"M 90 170 L 85.05101 161.48492 93.00414 160.62054 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							20
 							:d
-							"[M 180 201 L 255 102]"
+							"M 180 201 L 255 102"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							21
 							:d
-							"[M 255 102 L 252.75369 111.5892 246.37698 106.75839 Z]"
+							"M 255 102 L 252.75369 111.5892 246.37698 106.75839 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							22
 							:d
-							"[M 475 102 L 540 102]"
+							"M 475 102 L 540 102"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							23
 							:d
-							"[M 540 102 L 531 106 531 98 Z]"
+							"M 540 102 L 531 106 531 98 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							24
 							:d
-							"[M 540 102 L 480 22]"
+							"M 540 102 L 480 22"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							25
 							:d
-							"[M 480 22 L 488.59987 26.79993 482.19997 31.59985 Z]"
+							"M 480 22 L 488.59987 26.79993 482.19997 31.59985 Z"
 							:fill
 							4282140240
 							:stroke
@@ -235,7 +235,7 @@
 									:id
 									31
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -254,9 +254,9 @@
 									:stroke
 									0
 									:text
-									"[usr/<user>/app.tre]"
+									"usr/<user>/app.tre"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -276,7 +276,7 @@
 									:stroke
 									0
 									:text
-									"[an Emap as text, with a :version]"
+									"an Emap as text, with a :version"
 									:font_size
 									11
 									:pos
@@ -311,7 +311,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -330,9 +330,9 @@
 									:stroke
 									0
 									:text
-									"[(config-load)]"
+									"(config-load)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -352,7 +352,7 @@
 									:stroke
 									0
 									:text
-									"[as main starts]"
+									"as main starts"
 									:font_size
 									11
 									:pos
@@ -387,7 +387,7 @@
 									:id
 									37
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 56 A 6 6 0 0 1 174 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 56 A 6 6 0 0 1 174 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -406,9 +406,9 @@
 									:stroke
 									0
 									:text
-									"[(config-default)]"
+									"(config-default)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -428,7 +428,7 @@
 									:stroke
 									0
 									:text
-									"[no file, a bad one, or]"
+									"no file, a bad one, or"
 									:font_size
 									11
 									:pos
@@ -448,7 +448,7 @@
 									:stroke
 									0
 									:text
-									"[another version]"
+									"another version"
 									:font_size
 									11
 									:pos
@@ -483,7 +483,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -502,9 +502,9 @@
 									:stroke
 									0
 									:text
-									"[*config*, while it runs]"
+									"*config*, while it runs"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -524,7 +524,7 @@
 									:stroke
 									0
 									:text
-									"[the app reads and sets it]"
+									"the app reads and sets it"
 									:font_size
 									11
 									:pos
@@ -559,7 +559,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -578,9 +578,9 @@
 									:stroke
 									0
 									:text
-									"[(config-save)]"
+									"(config-save)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -600,7 +600,7 @@
 									:stroke
 									0
 									:text
-									"[as it closes: (config-update),]"
+									"as it closes: (config-update),"
 									:font_size
 									11
 									:pos
@@ -620,7 +620,7 @@
 									:stroke
 									0
 									:text
-									"[then written]"
+									"then written"
 									:font_size
 									11
 									:pos
@@ -649,7 +649,7 @@
 					:stroke
 					0
 					:text
-					"[Read under a read lock and written under a write lock, so two apps do not meet in the file.]"
+					"Read under a read lock and written under a write lock, so two apps do not meet in the file."
 					:font_size
 					11
 					:pos

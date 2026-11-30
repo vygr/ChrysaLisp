@@ -25,7 +25,7 @@
 							:id
 							13
 							:d
-							"[M 170 42 L 210 42]"
+							"M 170 42 L 210 42"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							14
 							:d
-							"[M 210 42 L 201 46 201 38 Z]"
+							"M 210 42 L 201 46 201 38 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							15
 							:d
-							"[M 340 42 L 380 42]"
+							"M 340 42 L 380 42"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							16
 							:d
-							"[M 380 42 L 371 46 371 38 Z]"
+							"M 380 42 L 371 46 371 38 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							17
 							:d
-							"[M 505 73 L 505 110]"
+							"M 505 73 L 505 110"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							18
 							:d
-							"[M 505 110 L 501 101 509 101 Z]"
+							"M 505 110 L 501 101 509 101 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							19
 							:d
-							"[M 420 132 L 370 132]"
+							"M 420 132 L 370 132"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							20
 							:d
-							"[M 370 132 L 379 128 379 136 Z]"
+							"M 370 132 L 379 128 379 136 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 									:id
 									26
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -186,9 +186,9 @@
 									:stroke
 									0
 									:text
-									"[source text]"
+									"source text"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -208,7 +208,7 @@
 									:stroke
 									0
 									:text
-									"[(ascii-code \qM\q)]"
+									"(ascii-code \qM\q)"
 									:font_size
 									11
 									:pos
@@ -243,7 +243,7 @@
 									:id
 									29
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -262,9 +262,9 @@
 									:stroke
 									0
 									:text
-									"[(read)]"
+									"(read)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -284,7 +284,7 @@
 									:stroke
 									0
 									:text
-									"[a tree of lists]"
+									"a tree of lists"
 									:font_size
 									11
 									:pos
@@ -319,7 +319,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -338,9 +338,9 @@
 									:stroke
 									0
 									:text
-									"[(macroexpand)]"
+									"(macroexpand)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -360,7 +360,7 @@
 									:stroke
 									0
 									:text
-									"[a list that begins with a macro is]"
+									"a list that begins with a macro is"
 									:font_size
 									11
 									:pos
@@ -380,7 +380,7 @@
 									:stroke
 									0
 									:text
-									"[put in place of by what the macro gives]"
+									"put in place of by what the macro gives"
 									:font_size
 									11
 									:pos
@@ -415,7 +415,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -434,9 +434,9 @@
 									:stroke
 									0
 									:text
-									"[the tree that is left]"
+									"the tree that is left"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -456,7 +456,7 @@
 									:stroke
 									0
 									:text
-									"[77]"
+									"77"
 									:font_size
 									11
 									:pos
@@ -491,7 +491,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -510,9 +510,9 @@
 									:stroke
 									0
 									:text
-									"[(eval)]"
+									"(eval)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -532,7 +532,7 @@
 									:stroke
 									0
 									:text
-									"[runs it, as often as it is run]"
+									"runs it, as often as it is run"
 									:font_size
 									11
 									:pos
@@ -561,7 +561,7 @@
 					:stroke
 					0
 					:text
-					"[once, as it is read]"
+					"once, as it is read"
 					:font_size
 					11
 					:pos
@@ -581,7 +581,7 @@
 					:stroke
 					0
 					:text
-					"[The macro's work is done once, before the code runs. What runs is only what it left behind.]"
+					"The macro's work is done once, before the code runs. What runs is only what it left behind."
 					:font_size
 					12
 					:pos

@@ -25,7 +25,7 @@
 							:id
 							23
 							:d
-							"[M 210 52 L 470 52]"
+							"M 210 52 L 470 52"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							24
 							:d
-							"[M 470 52 L 461 56 461 48 Z]"
+							"M 470 52 L 461 56 461 48 Z"
 							:fill
 							4282140240
 							:stroke
@@ -51,7 +51,7 @@
 							:id
 							25
 							:d
-							"[M 210 52 L 219 48 219 56 Z]"
+							"M 210 52 L 219 48 219 56 Z"
 							:fill
 							4282140240
 							:stroke
@@ -70,7 +70,7 @@
 					:stroke
 					0
 					:text
-					"[60 bytes each way]"
+					"60 bytes each way"
 					:font_size
 					11
 					:pos
@@ -90,7 +90,7 @@
 							:id
 							26
 							:d
-							"[M 210 122 L 470 122]"
+							"M 210 122 L 470 122"
 							:stroke
 							4282140240
 							:width
@@ -105,7 +105,7 @@
 							:id
 							27
 							:d
-							"[M 470 122 L 461 126 461 118 Z]"
+							"M 470 122 L 461 126 461 118 Z"
 							:fill
 							4282140240
 							:stroke
@@ -116,7 +116,7 @@
 							:id
 							28
 							:d
-							"[M 210 122 L 219 118 219 126 Z]"
+							"M 210 122 L 219 118 219 126 Z"
 							:fill
 							4282140240
 							:stroke
@@ -135,7 +135,7 @@
 					:stroke
 					0
 					:text
-					"[32 bytes each way, each checks the other's]"
+					"32 bytes each way, each checks the other's"
 					:font_size
 					11
 					:pos
@@ -155,7 +155,7 @@
 							:id
 							29
 							:d
-							"[M 210 192 L 230 262]"
+							"M 210 192 L 230 262"
 							:stroke
 							4282140240
 							:width
@@ -170,7 +170,7 @@
 							:id
 							30
 							:d
-							"[M 230 262 L 223.68146 254.44522 231.3736 252.24747 Z]"
+							"M 230 262 L 223.68146 254.44522 231.3736 252.24747 Z"
 							:fill
 							4282140240
 							:stroke
@@ -189,7 +189,7 @@
 							:id
 							31
 							:d
-							"[M 470 192 L 460 262]"
+							"M 470 192 L 460 262"
 							:stroke
 							4282140240
 							:width
@@ -204,7 +204,7 @@
 							:id
 							32
 							:d
-							"[M 460 262 L 457.31299 252.52483 465.23254 253.65617 Z]"
+							"M 460 262 L 457.31299 252.52483 465.23254 253.65617 Z"
 							:fill
 							4282140240
 							:stroke
@@ -223,7 +223,7 @@
 							:id
 							33
 							:d
-							"[M 230 262 L 210 325]"
+							"M 230 262 L 210 325"
 							:stroke
 							4282140240
 							:width
@@ -238,7 +238,7 @@
 							:id
 							34
 							:d
-							"[M 210 325 L 208.91066 315.21175 216.53554 317.63228 Z]"
+							"M 210 325 L 208.91066 315.21175 216.53554 317.63228 Z"
 							:fill
 							4282140240
 							:stroke
@@ -257,7 +257,7 @@
 							:id
 							35
 							:d
-							"[M 460 262 L 470 325]"
+							"M 460 262 L 470 325"
 							:stroke
 							4282140240
 							:width
@@ -272,7 +272,7 @@
 							:id
 							36
 							:d
-							"[M 470 325 L 464.63872 316.73839 472.53972 315.48436 Z]"
+							"M 470 325 L 464.63872 316.73839 472.53972 315.48436 Z"
 							:fill
 							4282140240
 							:stroke
@@ -291,9 +291,9 @@
 					:stroke
 					0
 					:text
-					"[the end that dialled]"
+					"the end that dialled"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -313,9 +313,9 @@
 					:stroke
 					0
 					:text
-					"[the end that listened]"
+					"the end that listened"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -341,7 +341,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -360,7 +360,7 @@
 									:stroke
 									0
 									:text
-									"[CLDOOR3, the version, a nonce, a new]"
+									"CLDOOR3, the version, a nonce, a new"
 									:font_size
 									11
 									:pos
@@ -380,7 +380,7 @@
 									:stroke
 									0
 									:text
-									"[X25519 share, and the seal byte: 1]"
+									"X25519 share, and the seal byte: 1"
 									:font_size
 									11
 									:pos
@@ -415,7 +415,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -434,7 +434,7 @@
 									:stroke
 									0
 									:text
-									"[CLDOOR3, the version, a nonce, a new]"
+									"CLDOOR3, the version, a nonce, a new"
 									:font_size
 									11
 									:pos
@@ -454,7 +454,7 @@
 									:stroke
 									0
 									:text
-									"[X25519 share, and the seal byte: 0]"
+									"X25519 share, and the seal byte: 0"
 									:font_size
 									11
 									:pos
@@ -489,7 +489,7 @@
 									:id
 									52
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -508,7 +508,7 @@
 									:stroke
 									0
 									:text
-									"[HMAC under the mesh key of the version,]"
+									"HMAC under the mesh key of the version,"
 									:font_size
 									11
 									:pos
@@ -528,7 +528,7 @@
 									:stroke
 									0
 									:text
-									"[D, both nonces, both shares, seal]"
+									"D, both nonces, both shares, seal"
 									:font_size
 									11
 									:pos
@@ -563,7 +563,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -582,7 +582,7 @@
 									:stroke
 									0
 									:text
-									"[HMAC under the mesh key of the version,]"
+									"HMAC under the mesh key of the version,"
 									:font_size
 									11
 									:pos
@@ -602,7 +602,7 @@
 									:stroke
 									0
 									:text
-									"[L, both nonces, both shares, seal]"
+									"L, both nonces, both shares, seal"
 									:font_size
 									11
 									:pos
@@ -637,7 +637,7 @@
 									:id
 									58
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -656,7 +656,7 @@
 									:stroke
 									0
 									:text
-									"[shared secret: its secret]"
+									"shared secret: its secret"
 									:font_size
 									11
 									:pos
@@ -676,7 +676,7 @@
 									:stroke
 									0
 									:text
-									"[with their share, X25519]"
+									"with their share, X25519"
 									:font_size
 									11
 									:pos
@@ -711,7 +711,7 @@
 									:id
 									61
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 38 A 6 6 0 0 1 204 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -730,7 +730,7 @@
 									:stroke
 									0
 									:text
-									"[shared secret: its secret]"
+									"shared secret: its secret"
 									:font_size
 									11
 									:pos
@@ -750,7 +750,7 @@
 									:stroke
 									0
 									:text
-									"[with their share, X25519]"
+									"with their share, X25519"
 									:font_size
 									11
 									:pos
@@ -785,7 +785,7 @@
 									:id
 									64
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -804,7 +804,7 @@
 									:stroke
 									0
 									:text
-									"[HKDF, salted with the two nonces,]"
+									"HKDF, salted with the two nonces,"
 									:font_size
 									11
 									:pos
@@ -824,7 +824,7 @@
 									:stroke
 									0
 									:text
-									"[of the secret and the mesh key]"
+									"of the secret and the mesh key"
 									:font_size
 									11
 									:pos
@@ -859,7 +859,7 @@
 									:id
 									67
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 24 A 6 6 0 0 1 204 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 24 A 6 6 0 0 1 204 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -878,7 +878,7 @@
 									:stroke
 									0
 									:text
-									"[a key, dialler to listener]"
+									"a key, dialler to listener"
 									:font_size
 									11
 									:pos
@@ -913,7 +913,7 @@
 									:id
 									69
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 24 A 6 6 0 0 1 204 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 24 A 6 6 0 0 1 204 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -932,7 +932,7 @@
 									:stroke
 									0
 									:text
-									"[a key, listener to dialler]"
+									"a key, listener to dialler"
 									:font_size
 									11
 									:pos
@@ -961,7 +961,7 @@
 					:stroke
 					0
 					:text
-					"[The seal byte is the dialler's: 1 for a host outside the private addresses, or link -s. It is in the proof, so it can not be changed.]"
+					"The seal byte is the dialler's: 1 for a host outside the private addresses, or link -s. It is in the proof, so it can not be changed."
 					:font_size
 					11
 					:pos
@@ -981,7 +981,7 @@
 					:stroke
 					0
 					:text
-					"[The secrets are new each link and forgotten after: a mesh key found later does not open what went before.]"
+					"The secrets are new each link and forgotten after: a mesh key found later does not open what went before."
 					:font_size
 					11
 					:pos

@@ -25,7 +25,7 @@
 							:id
 							28
 							:d
-							"[M 150 57 L 190 50]"
+							"M 150 57 L 190 50"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							29
 							:d
-							"[M 190 50 L 181.82437 55.49147 180.44534 47.61134 Z]"
+							"M 190 50 L 181.82437 55.49147 180.44534 47.61134 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[sends]"
+					"sends"
 					:font_size
 					11
 					:pos
@@ -79,7 +79,7 @@
 							:id
 							30
 							:d
-							"[M 490 201 L 450 208]"
+							"M 490 201 L 450 208"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							31
 							:d
-							"[M 450 208 L 458.17563 202.50853 459.55466 210.38866 Z]"
+							"M 450 208 L 458.17563 202.50853 459.55466 210.38866 Z"
 							:fill
 							4282140240
 							:stroke
@@ -113,7 +113,7 @@
 					:stroke
 					0
 					:text
-					"[sends]"
+					"sends"
 					:font_size
 					11
 					:pos
@@ -127,7 +127,7 @@
 					:id
 					6
 					:d
-					"[M 190 208 L 75 208 L 75 90]"
+					"M 190 208 L 75 208 L 75 90"
 					:stroke
 					4282140240
 					:width
@@ -144,7 +144,7 @@
 					:id
 					7
 					:d
-					"[M 75 90 L 79 99 71 99 Z]"
+					"M 75 90 L 79 99 71 99 Z"
 					:fill
 					4282140240
 					:stroke
@@ -155,7 +155,7 @@
 					:id
 					8
 					:d
-					"[M 450 50 L 565 50 L 565 168]"
+					"M 450 50 L 565 50 L 565 168"
 					:stroke
 					4282140240
 					:width
@@ -172,7 +172,7 @@
 					:id
 					9
 					:d
-					"[M 565 168 L 561 159 569 159 Z]"
+					"M 565 168 L 561 159 569 159 Z"
 					:fill
 					4282140240
 					:stroke
@@ -189,9 +189,9 @@
 					:stroke
 					0
 					:text
-					"[/tmp/<name>, 63648 bytes]"
+					"/tmp/<name>, 63648 bytes"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -217,7 +217,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 46 A 6 6 0 0 1 254 52 L 6 52 A 6 6 0 0 1 0 46 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 46 A 6 6 0 0 1 254 52 L 6 52 A 6 6 0 0 1 0 46 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -236,9 +236,9 @@
 									:stroke
 									0
 									:text
-									"[chan_1, 0]"
+									"chan_1, 0"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -258,7 +258,7 @@
 									:stroke
 									0
 									:text
-									"[30880 bytes, the owner sends on it]"
+									"30880 bytes, the owner sends on it"
 									:font_size
 									11
 									:pos
@@ -293,7 +293,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 34 A 6 6 0 0 1 254 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 34 A 6 6 0 0 1 254 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -312,9 +312,9 @@
 									:stroke
 									0
 									:text
-									"[host_a, 30880]"
+									"host_a, 30880"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -334,7 +334,7 @@
 									:stroke
 									0
 									:text
-									"[16 bytes, the owner's node id]"
+									"16 bytes, the owner's node id"
 									:font_size
 									11
 									:pos
@@ -369,7 +369,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 34 A 6 6 0 0 1 254 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 34 A 6 6 0 0 1 254 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -388,9 +388,9 @@
 									:stroke
 									0
 									:text
-									"[host_b, 30896]"
+									"host_b, 30896"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -410,7 +410,7 @@
 									:stroke
 									0
 									:text
-									"[16 bytes, the guest's node id]"
+									"16 bytes, the guest's node id"
 									:font_size
 									11
 									:pos
@@ -445,7 +445,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 20 A 6 6 0 0 1 254 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 20 A 6 6 0 0 1 254 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -464,7 +464,7 @@
 									:stroke
 									0
 									:text
-									"[to the next 4096]"
+									"to the next 4096"
 									:font_size
 									11
 									:pos
@@ -499,7 +499,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 46 A 6 6 0 0 1 254 52 L 6 52 A 6 6 0 0 1 0 46 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 46 A 6 6 0 0 1 254 52 L 6 52 A 6 6 0 0 1 0 46 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -518,9 +518,9 @@
 									:stroke
 									0
 									:text
-									"[chan_2, 32768]"
+									"chan_2, 32768"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -540,7 +540,7 @@
 									:stroke
 									0
 									:text
-									"[30880 bytes, the guest sends on it]"
+									"30880 bytes, the guest sends on it"
 									:font_size
 									11
 									:pos
@@ -575,7 +575,7 @@
 									:id
 									58
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 60 A 6 6 0 0 1 144 66 L 6 66 A 6 6 0 0 1 0 60 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 60 A 6 6 0 0 1 144 66 L 6 66 A 6 6 0 0 1 0 60 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -594,9 +594,9 @@
 									:stroke
 									0
 									:text
-									"[owner]"
+									"owner"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -616,7 +616,7 @@
 									:stroke
 									0
 									:text
-									"[first to find host_a 0]"
+									"first to find host_a 0"
 									:font_size
 									11
 									:pos
@@ -636,7 +636,7 @@
 									:stroke
 									0
 									:text
-									"[and write its id there]"
+									"and write its id there"
 									:font_size
 									11
 									:pos
@@ -671,7 +671,7 @@
 									:id
 									62
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 60 A 6 6 0 0 1 144 66 L 6 66 A 6 6 0 0 1 0 60 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 60 A 6 6 0 0 1 144 66 L 6 66 A 6 6 0 0 1 0 60 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -690,9 +690,9 @@
 									:stroke
 									0
 									:text
-									"[guest]"
+									"guest"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -712,7 +712,7 @@
 									:stroke
 									0
 									:text
-									"[finds another's id there,]"
+									"finds another's id there,"
 									:font_size
 									11
 									:pos
@@ -732,7 +732,7 @@
 									:stroke
 									0
 									:text
-									"[writes its own in host_b]"
+									"writes its own in host_b"
 									:font_size
 									11
 									:pos
@@ -761,7 +761,7 @@
 					:stroke
 					0
 					:text
-					"[reads]"
+					"reads"
 					:font_size
 					11
 					:pos
@@ -781,7 +781,7 @@
 					:stroke
 					0
 					:text
-					"[reads]"
+					"reads"
 					:font_size
 					11
 					:pos
@@ -801,9 +801,9 @@
 					:stroke
 					0
 					:text
-					"[A channel, a ring of records, each an 8 byte header, status then length, and its body:]"
+					"A channel, a ring of records, each an 8 byte header, status then length, and its body:"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -829,7 +829,7 @@
 									:id
 									66
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -848,9 +848,9 @@
 									:stroke
 									0
 									:text
-									"[ping]"
+									"ping"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -870,7 +870,7 @@
 									:stroke
 									0
 									:text
-									"[64: header, lk_node]"
+									"64: header, lk_node"
 									:font_size
 									11
 									:pos
@@ -905,7 +905,7 @@
 									:id
 									69
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -924,9 +924,9 @@
 									:stroke
 									0
 									:text
-									"[frag]"
+									"frag"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -946,7 +946,7 @@
 									:stroke
 									0
 									:text
-									"[8 + 64 lk_frag + data, to 8]"
+									"8 + 64 lk_frag + data, to 8"
 									:font_size
 									11
 									:pos
@@ -981,7 +981,7 @@
 									:id
 									72
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -1000,9 +1000,9 @@
 									:stroke
 									0
 									:text
-									"[frag]"
+									"frag"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1022,7 +1022,7 @@
 									:stroke
 									0
 									:text
-									"[its data may run round]"
+									"its data may run round"
 									:font_size
 									11
 									:pos
@@ -1057,7 +1057,7 @@
 									:id
 									75
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -1076,9 +1076,9 @@
 									:stroke
 									0
 									:text
-									"[skip]"
+									"skip"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1098,7 +1098,7 @@
 									:stroke
 									0
 									:text
-									"[to the end]"
+									"to the end"
 									:font_size
 									11
 									:pos
@@ -1133,7 +1133,7 @@
 									:id
 									78
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -1152,7 +1152,7 @@
 									:stroke
 									0
 									:text
-									"[0, ready]"
+									"0, ready"
 									:font_size
 									11
 									:pos
@@ -1181,7 +1181,7 @@
 					:stroke
 					0
 					:text
-					"[status: 0 ready, 1 ping, 2 frag, 3 skip. The writer writes the record, a status of 0 after it, then the record's own]"
+					"status: 0 ready, 1 ping, 2 frag, 3 skip. The writer writes the record, a status of 0 after it, then the record's own"
 					:font_size
 					11
 					:pos
@@ -1201,7 +1201,7 @@
 					:stroke
 					0
 					:text
-					"[status, which makes it the reader's; the reader sets it back to 0 when it has it, which gives the writer the room.]"
+					"status, which makes it the reader's; the reader sets it back to 0 when it has it, which gives the writer the room."
 					:font_size
 					11
 					:pos

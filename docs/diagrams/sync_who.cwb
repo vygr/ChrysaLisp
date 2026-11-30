@@ -25,7 +25,7 @@
 							:id
 							13
 							:d
-							"[M 250 22 L 160 112]"
+							"M 250 22 L 160 112"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							14
 							:d
-							"[M 160 112 L 163.53546 102.8078 169.1922 108.46454 Z]"
+							"M 160 112 L 163.53546 102.8078 169.1922 108.46454 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							15
 							:d
-							"[M 350 44 L 265 90]"
+							"M 350 44 L 265 90"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							16
 							:d
-							"[M 265 90 L 271.01149 82.19868 274.81898 89.23445 Z]"
+							"M 265 90 L 271.01149 82.19868 274.81898 89.23445 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							17
 							:d
-							"[M 350 44 L 485 90]"
+							"M 350 44 L 485 90"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							18
 							:d
-							"[M 485 90 L 475.19096 90.88347 477.77116 83.31108 Z]"
+							"M 485 90 L 475.19096 90.88347 477.77116 83.31108 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							19
 							:d
-							"[M 450 22 L 620 112]"
+							"M 450 22 L 620 112"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							20
 							:d
-							"[M 620 112 L 610.17451 111.32417 613.91756 104.25398 Z]"
+							"M 620 112 L 610.17451 111.32417 613.91756 104.25398 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 									:id
 									27
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -186,7 +186,7 @@
 									:stroke
 									0
 									:text
-									"[a push comes]"
+									"a push comes"
 									:font_size
 									11
 									:pos
@@ -206,7 +206,7 @@
 									:stroke
 									0
 									:text
-									"[it says who it is from first]"
+									"it says who it is from first"
 									:font_size
 									11
 									:pos
@@ -241,7 +241,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -260,7 +260,7 @@
 									:stroke
 									0
 									:text
-									"[this machine itself]"
+									"this machine itself"
 									:font_size
 									11
 									:pos
@@ -280,7 +280,7 @@
 									:stroke
 									0
 									:text
-									"[yes]"
+									"yes"
 									:font_size
 									11
 									:pos
@@ -315,7 +315,7 @@
 									:id
 									33
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -334,7 +334,7 @@
 									:stroke
 									0
 									:text
-									"[a machine in sync_from]"
+									"a machine in sync_from"
 									:font_size
 									11
 									:pos
@@ -354,7 +354,7 @@
 									:stroke
 									0
 									:text
-									"[yes]"
+									"yes"
 									:font_size
 									11
 									:pos
@@ -389,7 +389,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -408,7 +408,7 @@
 									:stroke
 									0
 									:text
-									"[the herd: this tree has no .git,]"
+									"the herd: this tree has no .git,"
 									:font_size
 									11
 									:pos
@@ -428,7 +428,7 @@
 									:stroke
 									0
 									:text
-									"[is at a waypoint, theirs is newer]"
+									"is at a waypoint, theirs is newer"
 									:font_size
 									11
 									:pos
@@ -463,7 +463,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 38 A 6 6 0 0 1 114 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 38 A 6 6 0 0 1 114 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -482,7 +482,7 @@
 									:stroke
 									0
 									:text
-									"[anyone else]"
+									"anyone else"
 									:font_size
 									11
 									:pos
@@ -502,7 +502,7 @@
 									:stroke
 									0
 									:text
-									"[no, -6]"
+									"no, -6"
 									:font_size
 									11
 									:pos
@@ -537,7 +537,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 324 0 A 6 6 0 0 1 330 6 L 330 38 A 6 6 0 0 1 324 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 324 0 A 6 6 0 0 1 330 6 L 330 38 A 6 6 0 0 1 324 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -556,7 +556,7 @@
 									:stroke
 									0
 									:text
-									"[and never, from any of them: mesh_key, keys/,]"
+									"and never, from any of them: mesh_key, keys/,"
 									:font_size
 									11
 									:pos
@@ -576,7 +576,7 @@
 									:stroke
 									0
 									:text
-									"[sync_from, waypoint, .git, or out of the tree]"
+									"sync_from, waypoint, .git, or out of the tree"
 									:font_size
 									11
 									:pos
@@ -605,7 +605,7 @@
 					:stroke
 					0
 					:text
-					"[Decided once for each machine as it says who it is. A yes is kept, a no is not: a machine just linked is asked again.]"
+					"Decided once for each machine as it says who it is. A yes is kept, a no is not: a machine just linked is asked again."
 					:font_size
 					11
 					:pos

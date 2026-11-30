@@ -25,7 +25,7 @@
 							:id
 							15
 							:d
-							"[M 160 31 L 205 31]"
+							"M 160 31 L 205 31"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							16
 							:d
-							"[M 205 31 L 196 35 196 27 Z]"
+							"M 205 31 L 196 35 196 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							17
 							:d
-							"[M 355 31 L 400 31]"
+							"M 355 31 L 400 31"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							18
 							:d
-							"[M 400 31 L 391 35 391 27 Z]"
+							"M 400 31 L 391 35 391 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							19
 							:d
-							"[M 550 31 L 595 31]"
+							"M 550 31 L 595 31"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							20
 							:d
-							"[M 595 31 L 586 35 586 27 Z]"
+							"M 595 31 L 586 35 586 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							21
 							:d
-							"[M 670 62 L 670 100]"
+							"M 670 62 L 670 100"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							22
 							:d
-							"[M 670 100 L 666 91 674 91 Z]"
+							"M 670 100 L 666 91 674 91 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 									:id
 									28
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 56 A 6 6 0 0 1 154 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 56 A 6 6 0 0 1 154 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -186,9 +186,9 @@
 									:stroke
 									0
 									:text
-									"[an object, a :double]"
+									"an object, a :double"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -208,7 +208,7 @@
 									:stroke
 									0
 									:text
-									"[slot 0: its vtable]"
+									"slot 0: its vtable"
 									:font_size
 									11
 									:pos
@@ -228,7 +228,7 @@
 									:stroke
 									0
 									:text
-									"[num_value ...]"
+									"num_value ..."
 									:font_size
 									11
 									:pos
@@ -258,7 +258,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -277,9 +277,9 @@
 									:stroke
 									0
 									:text
-									"[vtable of :double]"
+									"vtable of :double"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -299,7 +299,7 @@
 									:stroke
 									0
 									:text
-									"[slot 0: its parent]"
+									"slot 0: its parent"
 									:font_size
 									11
 									:pos
@@ -319,7 +319,7 @@
 									:stroke
 									0
 									:text
-									"[methods ...]"
+									"methods ..."
 									:font_size
 									11
 									:pos
@@ -354,7 +354,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -373,9 +373,9 @@
 									:stroke
 									0
 									:text
-									"[vtable of :fixed]"
+									"vtable of :fixed"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -395,7 +395,7 @@
 									:stroke
 									0
 									:text
-									"[slot 0: its parent]"
+									"slot 0: its parent"
 									:font_size
 									11
 									:pos
@@ -415,7 +415,7 @@
 									:stroke
 									0
 									:text
-									"[methods ...]"
+									"methods ..."
 									:font_size
 									11
 									:pos
@@ -450,7 +450,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -469,9 +469,9 @@
 									:stroke
 									0
 									:text
-									"[vtable of :num]"
+									"vtable of :num"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -491,7 +491,7 @@
 									:stroke
 									0
 									:text
-									"[slot 0: its parent]"
+									"slot 0: its parent"
 									:font_size
 									11
 									:pos
@@ -511,7 +511,7 @@
 									:stroke
 									0
 									:text
-									"[methods ...]"
+									"methods ..."
 									:font_size
 									11
 									:pos
@@ -546,7 +546,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -565,9 +565,9 @@
 									:stroke
 									0
 									:text
-									"[vtable of :obj]"
+									"vtable of :obj"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -587,7 +587,7 @@
 									:stroke
 									0
 									:text
-									"[slot 0: 0]"
+									"slot 0: 0"
 									:font_size
 									11
 									:pos
@@ -607,7 +607,7 @@
 									:stroke
 									0
 									:text
-									"[methods ...]"
+									"methods ..."
 									:font_size
 									11
 									:pos
@@ -636,7 +636,7 @@
 					:stroke
 					0
 					:text
-					"[Is it a :num ? class/obj/inst_of walks this list and compares each]"
+					"Is it a :num ? class/obj/inst_of walks this list and compares each"
 					:font_size
 					11
 					:pos
@@ -656,7 +656,7 @@
 					:stroke
 					0
 					:text
-					"[pointer with the vtable of :num. As many steps as the class is deep.]"
+					"pointer with the vtable of :num. As many steps as the class is deep."
 					:font_size
 					11
 					:pos
@@ -676,7 +676,7 @@
 					:stroke
 					0
 					:text
-					"[A vtable has the header of a function and no code, so the boot linker]"
+					"A vtable has the header of a function and no code, so the boot linker"
 					:font_size
 					11
 					:pos
@@ -696,7 +696,7 @@
 					:stroke
 					0
 					:text
-					"[binds its entries as it binds the calls of a function.]"
+					"binds its entries as it binds the calls of a function."
 					:font_size
 					11
 					:pos

@@ -31,7 +31,7 @@
 									:id
 									16
 									:d
-									"[M 6 0 L 68.4248 0 A 6 6 0 0 1 74.4248 6 L 74.4248 18 A 6 6 0 0 1 68.4248 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 68.4248 0 A 6 6 0 0 1 74.4248 6 L 74.4248 18 A 6 6 0 0 1 68.4248 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							9
 							:d
-							"[M 77.4248 12 L 99.4248 12]"
+							"M 77.4248 12 L 99.4248 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							10
 							:d
-							"[M 99.4248 12 L 90.4248 16 90.4248 8 Z]"
+							"M 99.4248 12 L 90.4248 16 90.4248 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									18
 									:d
-									"[M 6 0 L 45.33301 0 A 6 6 0 0 1 51.33301 6 L 51.33301 18 A 6 6 0 0 1 45.33301 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 45.33301 0 A 6 6 0 0 1 51.33301 6 L 51.33301 18 A 6 6 0 0 1 45.33301 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -162,7 +162,7 @@
 							:id
 							12
 							:d
-							"[M 156.75781 12 L 178.75781 12]"
+							"M 156.75781 12 L 178.75781 12"
 							:stroke
 							4282140240
 							:width
@@ -177,7 +177,7 @@
 							:id
 							13
 							:d
-							"[M 178.75781 12 L 169.75781 16 169.75781 8 Z]"
+							"M 178.75781 12 L 169.75781 16 169.75781 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -202,7 +202,7 @@
 									:id
 									20
 									:d
-									"[M 6 0 L 63.01953 0 A 6 6 0 0 1 69.01953 6 L 69.01953 18 A 6 6 0 0 1 63.01953 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 63.01953 0 A 6 6 0 0 1 69.01953 6 L 69.01953 18 A 6 6 0 0 1 63.01953 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -223,7 +223,7 @@
 									:text
 									Rostrum
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -258,7 +258,7 @@
 									:id
 									22
 									:d
-									"[M 8 0 L 300.15527 0 A 8 8 0 0 1 308.15527 8 L 308.15527 731 A 8 8 0 0 1 300.15527 739 L 8 739 A 8 8 0 0 1 0 731 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 300.15527 0 A 8 8 0 0 1 308.15527 8 L 308.15527 731 A 8 8 0 0 1 300.15527 739 L 8 739 A 8 8 0 0 1 0 731 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -271,7 +271,7 @@
 									:id
 									23
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 300.15527 0 Q 308.15527 0 308.15527 8 L 308.15527 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 300.15527 0 Q 308.15527 0 308.15527 8 L 308.15527 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -292,7 +292,7 @@
 									:text
 									Rostrum
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -312,7 +312,7 @@
 									:stroke
 									0
 									:text
-									"[(Rostrum width height [focus seed]) -> rostrum]"
+									"(Rostrum width height [focus seed]) -> rostrum"
 									:font_size
 									11
 									:pos
@@ -326,7 +326,7 @@
 									:id
 									26
 									:d
-									"[M 0 50 L 308.15527 50]"
+									"M 0 50 L 308.15527 50"
 									:stroke
 									4282140240
 									:width
@@ -347,9 +347,9 @@
 									:stroke
 									0
 									:text
-									"[properties of Tree-node]"
+									"properties of Tree-node"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -369,7 +369,7 @@
 									:stroke
 									0
 									:text
-									"[:node_children]"
+									":node_children"
 									:font_size
 									12
 									:pos
@@ -389,7 +389,7 @@
 									:stroke
 									0
 									:text
-									"[:node_name]"
+									":node_name"
 									:font_size
 									12
 									:pos
@@ -409,7 +409,7 @@
 									:stroke
 									0
 									:text
-									"[:node_parent]"
+									":node_parent"
 									:font_size
 									12
 									:pos
@@ -423,7 +423,7 @@
 									:id
 									31
 									:d
-									"[M 0 133 L 308.15527 133]"
+									"M 0 133 L 308.15527 133"
 									:stroke
 									4282140240
 									:width
@@ -444,9 +444,9 @@
 									:stroke
 									0
 									:text
-									"[properties of Figure]"
+									"properties of Figure"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -466,7 +466,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_alpha]"
+									":fig_alpha"
 									:font_size
 									12
 									:pos
@@ -486,7 +486,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_cap1]"
+									":fig_cap1"
 									:font_size
 									12
 									:pos
@@ -506,7 +506,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_cap2]"
+									":fig_cap2"
 									:font_size
 									12
 									:pos
@@ -526,7 +526,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_comps]"
+									":fig_comps"
 									:font_size
 									12
 									:pos
@@ -546,7 +546,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_dash]"
+									":fig_dash"
 									:font_size
 									12
 									:pos
@@ -566,7 +566,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_dash_phase]"
+									":fig_dash_phase"
 									:font_size
 									12
 									:pos
@@ -586,7 +586,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_dead]"
+									":fig_dead"
 									:font_size
 									12
 									:pos
@@ -606,7 +606,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_fill]"
+									":fig_fill"
 									:font_size
 									12
 									:pos
@@ -626,7 +626,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_fill2]"
+									":fig_fill2"
 									:font_size
 									12
 									:pos
@@ -646,7 +646,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_flat]"
+									":fig_flat"
 									:font_size
 									12
 									:pos
@@ -666,7 +666,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_glow]"
+									":fig_glow"
 									:font_size
 									12
 									:pos
@@ -686,7 +686,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_glow_flat]"
+									":fig_glow_flat"
 									:font_size
 									12
 									:pos
@@ -706,7 +706,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_glow_size]"
+									":fig_glow_size"
 									:font_size
 									12
 									:pos
@@ -726,7 +726,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_join]"
+									":fig_join"
 									:font_size
 									12
 									:pos
@@ -746,7 +746,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_kinds]"
+									":fig_kinds"
 									:font_size
 									12
 									:pos
@@ -766,7 +766,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_local]"
+									":fig_local"
 									:font_size
 									12
 									:pos
@@ -786,7 +786,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_meets]"
+									":fig_meets"
 									:font_size
 									12
 									:pos
@@ -806,7 +806,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_on_death]"
+									":fig_on_death"
 									:font_size
 									12
 									:pos
@@ -826,7 +826,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_on_enter]"
+									":fig_on_enter"
 									:font_size
 									12
 									:pos
@@ -846,7 +846,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_on_leave]"
+									":fig_on_leave"
 									:font_size
 									12
 									:pos
@@ -866,7 +866,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_on_stay]"
+									":fig_on_stay"
 									:font_size
 									12
 									:pos
@@ -886,7 +886,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_outline]"
+									":fig_outline"
 									:font_size
 									12
 									:pos
@@ -906,7 +906,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_px]"
+									":fig_px"
 									:font_size
 									12
 									:pos
@@ -926,7 +926,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_py]"
+									":fig_py"
 									:font_size
 									12
 									:pos
@@ -946,7 +946,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_reveal]"
+									":fig_reveal"
 									:font_size
 									12
 									:pos
@@ -966,7 +966,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_rule]"
+									":fig_rule"
 									:font_size
 									12
 									:pos
@@ -986,7 +986,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_rx]"
+									":fig_rx"
 									:font_size
 									12
 									:pos
@@ -1006,7 +1006,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_ry]"
+									":fig_ry"
 									:font_size
 									12
 									:pos
@@ -1026,7 +1026,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_rz]"
+									":fig_rz"
 									:font_size
 									12
 									:pos
@@ -1046,7 +1046,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_stroke]"
+									":fig_stroke"
 									:font_size
 									12
 									:pos
@@ -1066,7 +1066,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_sx]"
+									":fig_sx"
 									:font_size
 									12
 									:pos
@@ -1086,7 +1086,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_sy]"
+									":fig_sy"
 									:font_size
 									12
 									:pos
@@ -1106,7 +1106,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_trail]"
+									":fig_trail"
 									:font_size
 									12
 									:pos
@@ -1126,7 +1126,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_trail_was]"
+									":fig_trail_was"
 									:font_size
 									12
 									:pos
@@ -1146,7 +1146,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_trim]"
+									":fig_trim"
 									:font_size
 									12
 									:pos
@@ -1166,7 +1166,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_turn]"
+									":fig_turn"
 									:font_size
 									12
 									:pos
@@ -1186,7 +1186,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_width]"
+									":fig_width"
 									:font_size
 									12
 									:pos
@@ -1206,7 +1206,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_world]"
+									":fig_world"
 									:font_size
 									12
 									:pos
@@ -1226,7 +1226,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_world_alpha]"
+									":fig_world_alpha"
 									:font_size
 									12
 									:pos
@@ -1246,7 +1246,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_world_by]"
+									":fig_world_by"
 									:font_size
 									12
 									:pos
@@ -1266,7 +1266,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_x]"
+									":fig_x"
 									:font_size
 									12
 									:pos
@@ -1286,7 +1286,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_y]"
+									":fig_y"
 									:font_size
 									12
 									:pos
@@ -1306,7 +1306,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_z]"
+									":fig_z"
 									:font_size
 									12
 									:pos
@@ -1320,7 +1320,7 @@
 									:id
 									76
 									:d
-									"[M 0 420 L 308.15527 420]"
+									"M 0 420 L 308.15527 420"
 									:stroke
 									4282140240
 									:width
@@ -1341,9 +1341,9 @@
 									:stroke
 									0
 									:text
-									"[properties it gives itself]"
+									"properties it gives itself"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1363,7 +1363,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_world]"
+									":fig_world"
 									:font_size
 									12
 									:pos
@@ -1383,7 +1383,7 @@
 									:stroke
 									0
 									:text
-									"[:fig_world_alpha]"
+									":fig_world_alpha"
 									:font_size
 									12
 									:pos
@@ -1403,7 +1403,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_by_depth]"
+									":ros_by_depth"
 									:font_size
 									12
 									:pos
@@ -1423,7 +1423,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_deaths]"
+									":ros_deaths"
 									:font_size
 									12
 									:pos
@@ -1443,7 +1443,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_depths]"
+									":ros_depths"
 									:font_size
 									12
 									:pos
@@ -1463,7 +1463,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_focus]"
+									":ros_focus"
 									:font_size
 									12
 									:pos
@@ -1483,7 +1483,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_fresh]"
+									":ros_fresh"
 									:font_size
 									12
 									:pos
@@ -1503,7 +1503,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_height]"
+									":ros_height"
 									:font_size
 									12
 									:pos
@@ -1523,7 +1523,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_order]"
+									":ros_order"
 									:font_size
 									12
 									:pos
@@ -1543,7 +1543,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_owed]"
+									":ros_owed"
 									:font_size
 									12
 									:pos
@@ -1563,7 +1563,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_seed]"
+									":ros_seed"
 									:font_size
 									12
 									:pos
@@ -1583,7 +1583,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_speed]"
+									":ros_speed"
 									:font_size
 									12
 									:pos
@@ -1603,7 +1603,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_ticks]"
+									":ros_ticks"
 									:font_size
 									12
 									:pos
@@ -1623,7 +1623,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_time]"
+									":ros_time"
 									:font_size
 									12
 									:pos
@@ -1643,7 +1643,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_touching]"
+									":ros_touching"
 									:font_size
 									12
 									:pos
@@ -1663,7 +1663,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_turns]"
+									":ros_turns"
 									:font_size
 									12
 									:pos
@@ -1683,7 +1683,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_walk]"
+									":ros_walk"
 									:font_size
 									12
 									:pos
@@ -1703,7 +1703,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_width]"
+									":ros_width"
 									:font_size
 									12
 									:pos
@@ -1723,7 +1723,7 @@
 									:stroke
 									0
 									:text
-									"[:ros_world]"
+									":ros_world"
 									:font_size
 									12
 									:pos
@@ -1737,7 +1737,7 @@
 									:id
 									97
 									:d
-									"[M 0 622 L 308.15527 622]"
+									"M 0 622 L 308.15527 622"
 									:stroke
 									4282140240
 									:width
@@ -1758,9 +1758,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos

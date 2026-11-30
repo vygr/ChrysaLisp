@@ -25,7 +25,7 @@
 							:id
 							18
 							:d
-							"[M 150 64 L 380 64]"
+							"M 150 64 L 380 64"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							19
 							:d
-							"[M 380 64 L 371 68 371 60 Z]"
+							"M 380 64 L 371 68 371 60 Z"
 							:fill
 							4282140240
 							:stroke
@@ -51,7 +51,7 @@
 							:id
 							20
 							:d
-							"[M 150 64 L 159 60 159 68 Z]"
+							"M 150 64 L 159 60 159 68 Z"
 							:fill
 							4282140240
 							:stroke
@@ -70,7 +70,7 @@
 					:stroke
 					0
 					:text
-					"[each hears the other's beacon]"
+					"each hears the other's beacon"
 					:font_size
 					11
 					:pos
@@ -90,7 +90,7 @@
 							:id
 							21
 							:d
-							"[M 455 88 L 455 190]"
+							"M 455 88 L 455 190"
 							:stroke
 							4282140240
 							:width
@@ -105,7 +105,7 @@
 							:id
 							22
 							:d
-							"[M 455 190 L 451 181 459 181 Z]"
+							"M 455 190 L 451 181 459 181 Z"
 							:fill
 							4282140240
 							:stroke
@@ -116,7 +116,7 @@
 							:id
 							23
 							:d
-							"[M 455 88 L 459 97 451 97 Z]"
+							"M 455 88 L 459 97 451 97 Z"
 							:fill
 							4282140240
 							:stroke
@@ -135,7 +135,7 @@
 					:stroke
 					0
 					:text
-					"[a link made by name, mesh -t]"
+					"a link made by name, mesh -t"
 					:font_size
 					11
 					:pos
@@ -155,7 +155,7 @@
 							:id
 							24
 							:d
-							"[M 200 214 L 380 221]"
+							"M 200 214 L 380 221"
 							:stroke
 							4282140240
 							:width
@@ -170,7 +170,7 @@
 							:id
 							25
 							:d
-							"[M 380 221 L 370.85147 224.64731 371.16226 216.65341 Z]"
+							"M 380 221 L 370.85147 224.64731 371.16226 216.65341 Z"
 							:fill
 							4282140240
 							:stroke
@@ -189,7 +189,7 @@
 					:stroke
 					0
 					:text
-					"[B tells C of A]"
+					"B tells C of A"
 					:font_size
 					11
 					:pos
@@ -215,7 +215,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 42 A 6 6 0 0 1 144 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 42 A 6 6 0 0 1 144 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -234,9 +234,9 @@
 									:stroke
 									0
 									:text
-									"[machine A]"
+									"machine A"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -256,7 +256,7 @@
 									:stroke
 									0
 									:text
-									"[system id 3F..]"
+									"system id 3F.."
 									:font_size
 									11
 									:pos
@@ -291,7 +291,7 @@
 									:id
 									33
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 42 A 6 6 0 0 1 144 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 42 A 6 6 0 0 1 144 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -310,9 +310,9 @@
 									:stroke
 									0
 									:text
-									"[machine B]"
+									"machine B"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -332,7 +332,7 @@
 									:stroke
 									0
 									:text
-									"[system id 9C..]"
+									"system id 9C.."
 									:font_size
 									11
 									:pos
@@ -367,7 +367,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -386,9 +386,9 @@
 									:stroke
 									0
 									:text
-									"[machine C]"
+									"machine C"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -408,7 +408,7 @@
 									:stroke
 									0
 									:text
-									"[on another network]"
+									"on another network"
 									:font_size
 									11
 									:pos
@@ -428,7 +428,7 @@
 									:stroke
 									0
 									:text
-									"[hears no beacon]"
+									"hears no beacon"
 									:font_size
 									11
 									:pos
@@ -463,7 +463,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -482,9 +482,9 @@
 									:stroke
 									0
 									:text
-									"[a hello, every 2 seconds]"
+									"a hello, every 2 seconds"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -504,7 +504,7 @@
 									:stroke
 									0
 									:text
-									"[who I have heard from, myself,]"
+									"who I have heard from, myself,"
 									:font_size
 									11
 									:pos
@@ -524,7 +524,7 @@
 									:stroke
 									0
 									:text
-									"[and where each listens]"
+									"and where each listens"
 									:font_size
 									11
 									:pos
@@ -553,7 +553,7 @@
 					:stroke
 					0
 					:text
-					"[1  A and B both know where the other is, so the lower system id dials, A. B waits, 15 seconds, then dials itself.]"
+					"1  A and B both know where the other is, so the lower system id dials, A. B waits, 15 seconds, then dials itself."
 					:font_size
 					11
 					:pos
@@ -573,7 +573,7 @@
 					:stroke
 					0
 					:text
-					"[2  Only one of a pair knows where the other is: it dials.]"
+					"2  Only one of a pair knows where the other is: it dials."
 					:font_size
 					11
 					:pos
@@ -593,7 +593,7 @@
 					:stroke
 					0
 					:text
-					"[3  Every service tells every other who it has heard, a hello. So C, that hears no beacon, learns of A from B, and links to it.]"
+					"3  Every service tells every other who it has heard, a hello. So C, that hears no beacon, learns of A from B, and links to it."
 					:font_size
 					11
 					:pos
@@ -613,7 +613,7 @@
 					:stroke
 					0
 					:text
-					"[4  A dial that brings no link is tried again after twice as long, 10 seconds, 20, 40, 80.]"
+					"4  A dial that brings no link is tried again after twice as long, 10 seconds, 20, 40, 80."
 					:font_size
 					11
 					:pos
@@ -633,7 +633,7 @@
 					:stroke
 					0
 					:text
-					"[5  A peer not heard of for 30 seconds, by its beacon or in anyone's hello, is forgotten.]"
+					"5  A peer not heard of for 30 seconds, by its beacon or in anyone's hello, is forgotten."
 					:font_size
 					11
 					:pos
@@ -653,7 +653,7 @@
 					:stroke
 					0
 					:text
-					"[So each machine has one link to each other, and none is on the way between two.]"
+					"So each machine has one link to each other, and none is on the way between two."
 					:font_size
 					12
 					:pos

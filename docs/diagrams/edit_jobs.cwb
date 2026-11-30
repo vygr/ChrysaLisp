@@ -31,7 +31,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -83,7 +83,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -135,7 +135,7 @@
 									:id
 									48
 									:d
-									"[M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 56 A 6 6 0 0 1 374 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -181,7 +181,7 @@
 							:id
 							25
 							:d
-							"[M 440 38 L 500 38]"
+							"M 440 38 L 500 38"
 							:stroke
 							4282140240
 							:width
@@ -196,7 +196,7 @@
 							:id
 							26
 							:d
-							"[M 500 38 L 491 42 491 34 Z]"
+							"M 500 38 L 491 42 491 34 Z"
 							:fill
 							4282140240
 							:stroke
@@ -215,7 +215,7 @@
 							:id
 							27
 							:d
-							"[M 230 98 L 310 38]"
+							"M 230 98 L 310 38"
 							:stroke
 							4282140240
 							:width
@@ -230,7 +230,7 @@
 							:id
 							28
 							:d
-							"[M 310 38 L 305.20007 46.59987 300.40015 40.19997 Z]"
+							"M 310 38 L 305.20007 46.59987 300.40015 40.19997 Z"
 							:fill
 							4282140240
 							:stroke
@@ -249,7 +249,7 @@
 							:id
 							29
 							:d
-							"[M 440 110 L 500 110]"
+							"M 440 110 L 500 110"
 							:stroke
 							4282140240
 							:width
@@ -264,7 +264,7 @@
 							:id
 							30
 							:d
-							"[M 500 110 L 491 114 491 106 Z]"
+							"M 500 110 L 491 114 491 106 Z"
 							:fill
 							4282140240
 							:stroke
@@ -283,7 +283,7 @@
 							:id
 							31
 							:d
-							"[M 230 98 L 310 110]"
+							"M 230 98 L 310 110"
 							:stroke
 							4282140240
 							:width
@@ -298,7 +298,7 @@
 							:id
 							32
 							:d
-							"[M 310 110 L 300.50638 112.62071 301.69302 104.70934 Z]"
+							"M 310 110 L 300.50638 112.62071 301.69302 104.70934 Z"
 							:fill
 							4282140240
 							:stroke
@@ -317,7 +317,7 @@
 							:id
 							33
 							:d
-							"[M 440 182 L 500 182]"
+							"M 440 182 L 500 182"
 							:stroke
 							4282140240
 							:width
@@ -332,7 +332,7 @@
 							:id
 							34
 							:d
-							"[M 500 182 L 491 186 491 178 Z]"
+							"M 500 182 L 491 186 491 178 Z"
 							:fill
 							4282140240
 							:stroke
@@ -351,7 +351,7 @@
 							:id
 							35
 							:d
-							"[M 230 98 L 310 182]"
+							"M 230 98 L 310 182"
 							:stroke
 							4282140240
 							:width
@@ -366,7 +366,7 @@
 							:id
 							36
 							:d
-							"[M 310 182 L 300.89659 178.24138 306.68968 172.72417 Z]"
+							"M 310 182 L 300.89659 178.24138 306.68968 172.72417 Z"
 							:fill
 							4282140240
 							:stroke
@@ -391,7 +391,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -410,9 +410,9 @@
 									:stroke
 									0
 									:text
-									"[edit -j 4 -c \q...\q]"
+									"edit -j 4 -c \q...\q"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -432,7 +432,7 @@
 									:stroke
 									0
 									:text
-									"[a script in ChrysaLisp, and paths]"
+									"a script in ChrysaLisp, and paths"
 									:font_size
 									11
 									:pos
@@ -461,9 +461,9 @@
 					:stroke
 					0
 					:text
-					"[node 1]"
+					"node 1"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -489,7 +489,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 34 A 6 6 0 0 1 124 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 34 A 6 6 0 0 1 124 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -508,9 +508,9 @@
 									:stroke
 									0
 									:text
-									"[the script]"
+									"the script"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -530,7 +530,7 @@
 									:stroke
 									0
 									:text
-									"[made native, once]"
+									"made native, once"
 									:font_size
 									11
 									:pos
@@ -565,7 +565,7 @@
 									:id
 									56
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 34 A 6 6 0 0 1 144 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 34 A 6 6 0 0 1 144 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -584,9 +584,9 @@
 									:stroke
 									0
 									:text
-									"[a file at a time]"
+									"a file at a time"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -606,7 +606,7 @@
 									:stroke
 									0
 									:text
-									"[a Document, *edit*]"
+									"a Document, *edit*"
 									:font_size
 									11
 									:pos
@@ -635,9 +635,9 @@
 					:stroke
 					0
 					:text
-					"[node 2]"
+					"node 2"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -663,7 +663,7 @@
 									:id
 									59
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 34 A 6 6 0 0 1 124 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 34 A 6 6 0 0 1 124 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -682,9 +682,9 @@
 									:stroke
 									0
 									:text
-									"[the script]"
+									"the script"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -704,7 +704,7 @@
 									:stroke
 									0
 									:text
-									"[made native, once]"
+									"made native, once"
 									:font_size
 									11
 									:pos
@@ -739,7 +739,7 @@
 									:id
 									62
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 34 A 6 6 0 0 1 144 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 34 A 6 6 0 0 1 144 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -758,9 +758,9 @@
 									:stroke
 									0
 									:text
-									"[a file at a time]"
+									"a file at a time"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -780,7 +780,7 @@
 									:stroke
 									0
 									:text
-									"[a Document, *edit*]"
+									"a Document, *edit*"
 									:font_size
 									11
 									:pos
@@ -809,9 +809,9 @@
 					:stroke
 					0
 					:text
-					"[node 3]"
+					"node 3"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -837,7 +837,7 @@
 									:id
 									65
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 34 A 6 6 0 0 1 124 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 34 A 6 6 0 0 1 124 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -856,9 +856,9 @@
 									:stroke
 									0
 									:text
-									"[the script]"
+									"the script"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -878,7 +878,7 @@
 									:stroke
 									0
 									:text
-									"[made native, once]"
+									"made native, once"
 									:font_size
 									11
 									:pos
@@ -913,7 +913,7 @@
 									:id
 									68
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 34 A 6 6 0 0 1 144 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 34 A 6 6 0 0 1 144 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -932,9 +932,9 @@
 									:stroke
 									0
 									:text
-									"[a file at a time]"
+									"a file at a time"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -954,7 +954,7 @@
 									:stroke
 									0
 									:text
-									"[a Document, *edit*]"
+									"a Document, *edit*"
 									:font_size
 									11
 									:pos
@@ -983,7 +983,7 @@
 					:stroke
 					0
 					:text
-					"[Each file is read into a Document with no screen, the script is run on it, and if it changed it is written back.]"
+					"Each file is read into a Document with no screen, the script is run on it, and if it changed it is written back."
 					:font_size
 					12
 					:pos

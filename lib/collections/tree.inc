@@ -10,14 +10,19 @@
 ;	(:cat "..." ...)	a long str, its chunks
 ;	(:double "hex")	a double, its bits
 ;	(:float "hex")	a float, its bits
-;	(:sym "hex")	a symbol that does not print as itself
+;	(:sym "...")	a symbol that does not print as itself, its name
+;
+; A str is its text in quotes, the reader's escapes taking back what is
+; not printable, (tree-text): printable ASCII and UTF-8 as they are, \q \\
+; \n \t \r \f \v \b, and any other byte \xHH. Nothing more is decoded.
 ;
 ; An array of numbers, a nums, fixeds, path, doubles or floats, or a raw
 ; bytes, shorts or ints, is the hex of its bytes as they are in memory,
 ; every number to the bit. A line of it is +tree_line elements, never part
 ; of one, so each is decoded and pushed onto the array as its elements,
-; with no number parsed. One written as numbers, a tree of before, is read
-; too. The root may be any of them, an atom too.
+; with no number parsed. One written by hand as its numbers is read too.
+; The root may be any of them, an atom too, and a stream may hold several,
+; one after another, (tree-load-all).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;module
@@ -87,10 +92,55 @@
 	;the hex of the one number of an array, its bits
 	(first (tree-hex array)))
 
-(defun tree-encode-chunk (atom)
-	(if (/= (rbskip +char_class_ascii (defq esc (escape atom)) -1) 0)
-		(hex-encode atom)
-		(cat "[" esc "]")))
+(defun tree-utf8 (s i n)
+	; (tree-utf8 str i n) -> 0 | bytes
+	;how many bytes the UTF-8 character at i of a str of n is, 0 if none
+	;starts there: its lead, then those after it, the first in a range of
+	;its lead's, no overlong form, surrogate or past 0x10FFFF, the rest
+	;0x80 to 0xBF
+	(defq c (code s 1 i) k 0 lo 0x80 hi 0xbf)
+	(cond
+		((<= 0xc2 c 0xdf) (setq k 1))
+		((<= 0xe0 c 0xef) (setq k 2)
+			(cond ((= c 0xe0) (setq lo 0xa0)) ((= c 0xed) (setq hi 0x9f))))
+		((<= 0xf0 c 0xf4) (setq k 3)
+			(cond ((= c 0xf0) (setq lo 0x90)) ((= c 0xf4) (setq hi 0x8f)))))
+	(cond
+		((or (= k 0) (>= (+ i k) n)) 0)
+		((not (<= lo (code s 1 (inc i)) hi)) 0)
+		(:t (defq j 2)
+			(while (and (<= j k) (<= 0x80 (code s 1 (+ i j)) 0xbf)) (++ j))
+			(if (> j k) (inc k) 0))))
+
+(defun tree-text (s)
+	; (tree-text str) -> str
+	;a str as the text inside its quotes, the reader's unescape taking it
+	;back to the byte: printable ASCII and UTF-8 as they are, the reader's
+	;escapes, (escape), and any other byte \xHH
+	(cond
+		((= (rbskip +char_class_ascii (defq esc (escape s)) -1) 0) esc)
+		(:t (defq out (list) i 0 n (length esc))
+			(while (< i n)
+				(defq c (code esc 1 i))
+				(cond
+					((<= 32 c 126) (push out (elem-get esc i)) (++ i))
+					((> (defq u (if (> c 127) (tree-utf8 esc i n) 0)) 0)
+						(push out (slice esc i (+ i u))) (setq i (+ i u)))
+					(:t (push out (cat "\\x" (byte-to-hex-str c))) (++ i))))
+			(apply (const cat) out))))
+
+(defun tree-chunks (s)
+	; (tree-chunks str) -> (str ...)
+	;a str in chunks of +tree_chunk_size bytes or less, none ending inside a
+	;UTF-8 character
+	(defq out (list) at 0 n (length s))
+	(while (< at n)
+		(defq end (min n (+ at +tree_chunk_size)))
+		(if (< end n)
+			(while (and (> end (inc at)) (<= 0x80 (code s 1 end) 0xbf)) (-- end)))
+		(push out (slice s at end))
+		(setq at end))
+	out)
 
 (defun tree-encode (atom)
 	; (tree-encode atom) -> atom
@@ -98,39 +148,30 @@
 	;and a double a fixed, as their types have it
 	(cond
 		((sym? atom) (if (tree-sym-plain? atom) atom
-			(cat "(:sym \q" (hex-encode (str atom)) "\q)")))
+			(cat "(:sym \q" (tree-text (str atom)) "\q)")))
 		((float? atom) (cat "(:float \q" (tree-bits (floats atom)) "\q)"))
 		((double? atom) (cat "(:double \q" (tree-bits (doubles atom)) "\q)"))
 		((num? atom) atom)
 		((str? atom)
-			(defq enc (tree-encode-chunk atom))
-			(if (<= (length enc) +tree_chunk_size)
-				(cat "\q" enc "\q")
-				(defq chunks (map! (lambda ()
-							(defq off (* (!) +tree_chunk_size))
-							(cat "\q" (slice enc off (min (length enc) (+ off +tree_chunk_size))) "\q"))
-						'() 0 (/ (+ (length enc) (dec +tree_chunk_size)) +tree_chunk_size)))
-				(cat "(:cat\n\t\t" (join chunks "\n\t\t") ")")))
+			(if (<= (length atom) +tree_chunk_size)
+				(cat "\q" (tree-text atom) "\q")
+				(cat "(:cat\n\t\t"
+					(join (map (# (cat "\q" (tree-text %0) "\q")) (tree-chunks atom)) "\n\t\t")
+					")")))
 		((throw "Invalid tree encode !" atom))))
-
-(defun tree-decode-chunk (chunk)
-	(if (eql (first chunk) "[")
-		(slice chunk 1 -2)
-		(hex-decode chunk)))
 
 (defun tree-decode (atom)
 	; (tree-decode atom) -> atom
+	;an atom as (tree-encode) wrote it, the reader having taken its escapes
 	(cond
 		((list?? atom)
 			(case (first atom)
-				(:cat (tree-decode-chunk (apply (const cat) (rest atom))))
+				(:cat (apply (const cat) (rest atom)))
 				(:double (first (push (doubles) (hex-decode (second atom)))))
 				(:float (first (push (floats) (hex-decode (second atom)))))
-				(:sym (sym (hex-decode (second atom))))
+				(:sym (sym (second atom)))
 				(:t (throw "Invalid tree decode !" atom))))
-		((sym? atom) atom)
-		((num? atom) atom)
-		((str? atom) (tree-decode-chunk atom))
+		((or (sym? atom) (num? atom) (str? atom)) atom)
 		((throw "Invalid tree decode !" atom))))
 
 (defun tree-buckets (collection type)
@@ -374,6 +415,14 @@
 		(:t (tree-print stream out)
 			root)))
 
+(defun tree-save-all (stream trees &optional key_filters binary)
+	; (tree-save-all stream trees [key_filters binary]) -> trees | :nil
+	;each tree after the one before, as (tree-save) writes one, for
+	;(tree-load-all) to read them all
+	(when stream
+		(each (# (tree-save stream %0 key_filters binary)) trees)
+		trees))
+
 (defun tree-load-tree (items decode to_bytes)
 	; (tree-load-tree items decode to_bytes) -> tree
 	;the collection the typed lists are, and all it holds: an atom made by
@@ -406,25 +455,49 @@
 						(push node k)) items))))
 	root)
 
-(defun tree-load (stream)
-	; (tree-load stream) -> tree | :nil
-	;the text form or the binary, told by its first byte. :nil if there is
-	;no stream, or nothing in it to read. A root that is not a collection,
-	;a list whose first item is a list, is an atom
+(defun tree-next (stream c)
+	; (tree-next stream c) -> :nil | (root c)
+	;the tree on a stream that starts with the char c, read already, the
+	;text form or the binary, told by its first byte past any space, and
+	;the char after it; :nil if there is none. A root that is not a
+	;collection, a list whose first item is a list, is an atom
+	(while (and c (> c 0) (<= c 32)) (setq c (read-char stream)))
 	(cond
-		((not (and stream (defq c (read-char stream)))) :nil)
+		((or (not c) (< c 0)) :nil)
 		((= c 0)
 			(unless (and (eql (read-blk stream (length +tree_magic)) +tree_magic)
 					(= (read-char stream) +tree_version))
 				(throw "Not a tree of this version !" stream))
 			(defq items (tree-bin-get stream))
-			(if (and (list?? items) (list?? (first items)))
-				(tree-load-tree items (const identity) (const identity))
-				items))
-		((not (defq items (first (read stream c)))) :nil)
-		((not (and (list?? items) (list?? (first items)))) (tree-decode items))
-		(:t (tree-load-tree items (const tree-decode) (const hex-decode)))))
+			(list (if (and (list?? items) (list?? (first items)))
+					(tree-load-tree items (const identity) (const identity))
+					items)
+				(read-char stream)))
+		((not (and (defq got (read stream c)) (defq items (first got)))) :nil)
+		((list (if (and (list?? items) (list?? (first items)))
+				(tree-load-tree items (const tree-decode) (const hex-decode))
+				(tree-decode items))
+			(second got)))))
+
+(defun tree-load (stream)
+	; (tree-load stream) -> tree | :nil
+	;the tree on a stream, the text form or the binary, and nothing after
+	;it but space and comments, so a file edited by hand and broken, a
+	;bracket too many, is not read as a part of itself. :nil if there is no
+	;stream, or nothing in it to read. A stream of several, (tree-load-all)
+	(when (and stream (defq got (tree-next stream (read-char stream))))
+		(if (tree-next stream (second got)) (throw "More after the tree !" stream))
+		(first got)))
+
+(defun tree-load-all (stream)
+	; (tree-load-all stream) -> (tree ...)
+	;the trees on a stream, one after another to its end, each in the text
+	;form or the binary, as (tree-save) wrote each, an empty list if none
+	(defq out (list) got (if stream (list :nil (read-char stream))))
+	(while (and got (setq got (tree-next stream (second got))))
+		(push out (first got)))
+	out)
 
 ;module
-(export-symbols '(tree-load tree-save tree-encode tree-decode tree-decode-chunk))
+(export-symbols '(tree-load tree-load-all tree-save tree-save-all tree-encode tree-decode))
 (env-pop)

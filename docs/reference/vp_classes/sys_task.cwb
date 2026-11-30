@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 173.75 0 A 8 8 0 0 1 181.75 8 L 181.75 395 A 8 8 0 0 1 173.75 403 L 8 403 A 8 8 0 0 1 0 395 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 173.75 0 A 8 8 0 0 1 181.75 8 L 181.75 395 A 8 8 0 0 1 173.75 403 L 8 403 A 8 8 0 0 1 0 395 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 173.75 0 Q 181.75 0 181.75 8 L 181.75 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 173.75 0 Q 181.75 0 181.75 8 L 181.75 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -57,9 +57,9 @@
 							:stroke
 							0
 							:text
-							"[:sys_task]"
+							":sys_task"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[sys/task/class.inc]"
+							"sys/task/class.inc"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 181.75 50]"
+							"M 0 50 L 181.75 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[static methods]"
+							"static methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:callback]"
+							":callback"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:count]"
+							":count"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:defer]"
+							":defer"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:dump]"
+							":dump"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:mailbox]"
+							":mailbox"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:restore]"
+							":restore"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:resume]"
+							":resume"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							"[:set_priority]"
+							":set_priority"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							"[:sleep]"
+							":sleep"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							"[:slice]"
+							":slice"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							"[:stack]"
+							":stack"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							"[:stacks]"
+							":stacks"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							"[:start]"
+							":start"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							"[:statics_init]"
+							":statics_init"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							"[:stop]"
+							":stop"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							"[:suspend]"
+							":suspend"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							"[:task_callback]"
+							":task_callback"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							"[:timer]"
+							":timer"
 							:font_size
 							12
 							:pos
@@ -496,7 +496,7 @@
 							:stroke
 							0
 							:text
-							"[:wake_links]"
+							":wake_links"
 							:font_size
 							12
 							:pos
@@ -510,7 +510,7 @@
 							:id
 							28
 							:d
-							"[M 0 252 L 181.75 252]"
+							"M 0 252 L 181.75 252"
 							:stroke
 							4282140240
 							:width
@@ -531,9 +531,9 @@
 							:stroke
 							0
 							:text
-							"[Lisp bindings]"
+							"Lisp bindings"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -553,7 +553,7 @@
 							:stroke
 							0
 							:text
-							"[task-apps?]"
+							"task-apps?"
 							:font_size
 							12
 							:pos
@@ -573,7 +573,7 @@
 							:stroke
 							0
 							:text
-							"[task-band]"
+							"task-band"
 							:font_size
 							12
 							:pos
@@ -593,7 +593,7 @@
 							:stroke
 							0
 							:text
-							"[task-count]"
+							"task-count"
 							:font_size
 							12
 							:pos
@@ -613,7 +613,7 @@
 							:stroke
 							0
 							:text
-							"[task-flags]"
+							"task-flags"
 							:font_size
 							12
 							:pos
@@ -633,7 +633,7 @@
 							:stroke
 							0
 							:text
-							"[task-mbox]"
+							"task-mbox"
 							:font_size
 							12
 							:pos
@@ -653,7 +653,7 @@
 							:stroke
 							0
 							:text
-							"[task-sleep]"
+							"task-sleep"
 							:font_size
 							12
 							:pos
@@ -673,7 +673,7 @@
 							:stroke
 							0
 							:text
-							"[task-slice]"
+							"task-slice"
 							:font_size
 							12
 							:pos

@@ -25,7 +25,7 @@
 							:id
 							15
 							:d
-							"[M 110 34 L 110 70]"
+							"M 110 34 L 110 70"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							16
 							:d
-							"[M 110 70 L 106 61 114 61 Z]"
+							"M 110 70 L 106 61 114 61 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							17
 							:d
-							"[M 110 114 L 240 160]"
+							"M 110 114 L 240 160"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							18
 							:d
-							"[M 240 160 L 230.18124 160.76872 232.84982 153.22697 Z]"
+							"M 240 160 L 230.18124 160.76872 232.84982 153.22697 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 					:stroke
 					0
 					:text
-					"[(bind)]"
+					"(bind)"
 					:font_size
 					11
 					:pos
@@ -113,7 +113,7 @@
 							:id
 							19
 							:d
-							"[M 370 114 L 240 160]"
+							"M 370 114 L 240 160"
 							:stroke
 							4282140240
 							:width
@@ -128,7 +128,7 @@
 							:id
 							20
 							:d
-							"[M 240 160 L 247.15018 153.22697 249.81876 160.76872 Z]"
+							"M 240 160 L 247.15018 153.22697 249.81876 160.76872 Z"
 							:fill
 							4282140240
 							:stroke
@@ -147,7 +147,7 @@
 							:id
 							21
 							:d
-							"[M 365 191 L 420 191]"
+							"M 365 191 L 420 191"
 							:stroke
 							4282140240
 							:width
@@ -162,7 +162,7 @@
 							:id
 							22
 							:d
-							"[M 420 191 L 411 195 411 187 Z]"
+							"M 420 191 L 411 195 411 187 Z"
 							:fill
 							4282140240
 							:stroke
@@ -181,7 +181,7 @@
 							:id
 							23
 							:d
-							"[M 530 213 L 530 250]"
+							"M 530 213 L 530 250"
 							:stroke
 							4282140240
 							:width
@@ -196,7 +196,7 @@
 							:id
 							24
 							:d
-							"[M 530 250 L 526 241 534 241 Z]"
+							"M 530 250 L 526 241 534 241 Z"
 							:fill
 							4282140240
 							:stroke
@@ -221,7 +221,7 @@
 									:id
 									31
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 28 A 6 6 0 0 1 214 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 28 A 6 6 0 0 1 214 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -240,9 +240,9 @@
 									:stroke
 									0
 									:text
-									"[(test \qFred\q \qBlogs\q)]"
+									"(test \qFred\q \qBlogs\q)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -272,7 +272,7 @@
 									:id
 									33
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -291,9 +291,9 @@
 									:stroke
 									0
 									:text
-									"[the arguments, a list]"
+									"the arguments, a list"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -313,7 +313,7 @@
 									:stroke
 									0
 									:text
-									"[(\qFred\q \qBlogs\q)]"
+									"(\qFred\q \qBlogs\q)"
 									:font_size
 									11
 									:pos
@@ -348,7 +348,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -367,9 +367,9 @@
 									:stroke
 									0
 									:text
-									"[the parameters of test]"
+									"the parameters of test"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -389,7 +389,7 @@
 									:stroke
 									0
 									:text
-									"[(a b)]"
+									"(a b)"
 									:font_size
 									11
 									:pos
@@ -424,7 +424,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -443,9 +443,9 @@
 									:stroke
 									0
 									:text
-									"[a new environment, (env-push)]"
+									"a new environment, (env-push)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -465,7 +465,7 @@
 									:stroke
 									0
 									:text
-									"[a  is  \qFred\q]"
+									"a  is  \qFred\q"
 									:font_size
 									11
 									:pos
@@ -485,7 +485,7 @@
 									:stroke
 									0
 									:text
-									"[b  is  \qBlogs\q]"
+									"b  is  \qBlogs\q"
 									:font_size
 									11
 									:pos
@@ -520,7 +520,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -539,9 +539,9 @@
 									:stroke
 									0
 									:text
-									"[the body runs in it]"
+									"the body runs in it"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -561,7 +561,7 @@
 									:stroke
 									0
 									:text
-									"[its last value is the result]"
+									"its last value is the result"
 									:font_size
 									11
 									:pos
@@ -596,7 +596,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -615,9 +615,9 @@
 									:stroke
 									0
 									:text
-									"[(env-pop)]"
+									"(env-pop)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -637,7 +637,7 @@
 									:stroke
 									0
 									:text
-									"[a and b are gone]"
+									"a and b are gone"
 									:font_size
 									11
 									:pos
@@ -666,7 +666,7 @@
 					:stroke
 					0
 					:text
-					"[(apply) does all of it. (bind) by itself does the middle of it, for a list of your own.]"
+					"(apply) does all of it. (bind) by itself does the middle of it, for a list of your own."
 					:font_size
 					12
 					:pos

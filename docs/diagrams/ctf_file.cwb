@@ -25,7 +25,7 @@
 							:id
 							10
 							:d
-							"[M 340 103 L 430 133]"
+							"M 340 103 L 430 133"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							11
 							:d
-							"[M 430 133 L 420.19708 133.94867 422.72687 126.35931 Z]"
+							"M 430 133 L 420.19708 133.94867 422.72687 126.35931 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[an offset]"
+					"an offset"
 					:font_size
 					11
 					:pos
@@ -85,7 +85,7 @@
 									:id
 									17
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -104,9 +104,9 @@
 									:stroke
 									0
 									:text
-									"[header, 8 bytes]"
+									"header, 8 bytes"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -126,7 +126,7 @@
 									:stroke
 									0
 									:text
-									"[ascent, descent, xkern: shorts, 3.13]"
+									"ascent, descent, xkern: shorts, 3.13"
 									:font_size
 									11
 									:pos
@@ -146,7 +146,7 @@
 									:stroke
 									0
 									:text
-									"[2 bytes of 0]"
+									"2 bytes of 0"
 									:font_size
 									11
 									:pos
@@ -176,7 +176,7 @@
 									:id
 									21
 									:d
-									"[M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 56 A 6 6 0 0 1 334 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 56 A 6 6 0 0 1 334 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -195,9 +195,9 @@
 									:stroke
 									0
 									:text
-									"[a page, for a run of character codes]"
+									"a page, for a run of character codes"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -217,7 +217,7 @@
 									:stroke
 									0
 									:text
-									"[end, start: ushorts]"
+									"end, start: ushorts"
 									:font_size
 									11
 									:pos
@@ -237,7 +237,7 @@
 									:stroke
 									0
 									:text
-									"[an offset for each code: uints, from the start of the file]"
+									"an offset for each code: uints, from the start of the file"
 									:font_size
 									11
 									:pos
@@ -272,7 +272,7 @@
 									:id
 									25
 									:d
-									"[M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -291,9 +291,9 @@
 									:stroke
 									0
 									:text
-									"[more pages ...]"
+									"more pages ..."
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -313,7 +313,7 @@
 									:stroke
 									0
 									:text
-									"[then a uint of 0 to end them]"
+									"then a uint of 0 to end them"
 									:font_size
 									11
 									:pos
@@ -348,7 +348,7 @@
 									:id
 									28
 									:d
-									"[M 6 0 L 274 0 A 6 6 0 0 1 280 6 L 280 116 A 6 6 0 0 1 274 122 L 6 122 A 6 6 0 0 1 0 116 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 274 0 A 6 6 0 0 1 280 6 L 280 116 A 6 6 0 0 1 274 122 L 6 122 A 6 6 0 0 1 0 116 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -367,9 +367,9 @@
 									:stroke
 									0
 									:text
-									"[a glyph, 12 bytes and its data]"
+									"a glyph, 12 bytes and its data"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -389,7 +389,7 @@
 									:stroke
 									0
 									:text
-									"[char_code ushort, advance short 3.13]"
+									"char_code ushort, advance short 3.13"
 									:font_size
 									11
 									:pos
@@ -409,7 +409,7 @@
 									:stroke
 									0
 									:text
-									"[plen uint, klen uint]"
+									"plen uint, klen uint"
 									:font_size
 									11
 									:pos
@@ -429,7 +429,7 @@
 									:stroke
 									0
 									:text
-									"[path elements, plen bytes]"
+									"path elements, plen bytes"
 									:font_size
 									11
 									:pos
@@ -449,7 +449,7 @@
 									:stroke
 									0
 									:text
-									"[kerning pairs, klen of 4 bytes]"
+									"kerning pairs, klen of 4 bytes"
 									:font_size
 									11
 									:pos
@@ -469,7 +469,7 @@
 									:stroke
 									0
 									:text
-									"[0s to the next 4 bytes]"
+									"0s to the next 4 bytes"
 									:font_size
 									11
 									:pos
@@ -504,7 +504,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 274 0 A 6 6 0 0 1 280 6 L 280 24 A 6 6 0 0 1 274 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 274 0 A 6 6 0 0 1 280 6 L 280 24 A 6 6 0 0 1 274 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -523,7 +523,7 @@
 									:stroke
 									0
 									:text
-									"[more glyphs ...]"
+									"more glyphs ..."
 									:font_size
 									11
 									:pos
@@ -552,7 +552,7 @@
 					:stroke
 					0
 					:text
-					"[A code is looked for in the pages by its start and end, its offset is taken, and that is where its glyph is.]"
+					"A code is looked for in the pages by its start and end, its offset is taken, and that is where its glyph is."
 					:font_size
 					11
 					:pos

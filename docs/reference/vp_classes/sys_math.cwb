@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 206.03174 0 A 8 8 0 0 1 214.03174 8 L 214.03174 227 A 8 8 0 0 1 206.03174 235 L 8 235 A 8 8 0 0 1 0 227 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 206.03174 0 A 8 8 0 0 1 214.03174 8 L 214.03174 227 A 8 8 0 0 1 206.03174 235 L 8 235 A 8 8 0 0 1 0 227 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 206.03174 0 Q 214.03174 0 214.03174 8 L 214.03174 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 206.03174 0 Q 214.03174 0 214.03174 8 L 214.03174 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -57,9 +57,9 @@
 							:stroke
 							0
 							:text
-							"[:sys_math]"
+							":sys_math"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[sys/math/class.inc]"
+							"sys/math/class.inc"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 214.03174 50]"
+							"M 0 50 L 214.03174 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[static methods]"
+							"static methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:d_acos]"
+							":d_acos"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:d_asin]"
+							":d_asin"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:d_atan]"
+							":d_atan"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:d_atan2]"
+							":d_atan2"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:d_cos]"
+							":d_cos"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:d_exp]"
+							":d_exp"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:d_log]"
+							":d_log"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							"[:d_pow]"
+							":d_pow"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							"[:d_sin]"
+							":d_sin"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							"[:d_tanh]"
+							":d_tanh"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							"[:f_acos]"
+							":f_acos"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							"[:f_asin]"
+							":f_asin"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							"[:f_atan]"
+							":f_atan"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							"[:f_atan2]"
+							":f_atan2"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							"[:f_cos]"
+							":f_cos"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							"[:f_exp]"
+							":f_exp"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							"[:f_log]"
+							":f_log"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							"[:f_sin]"
+							":f_sin"
 							:font_size
 							12
 							:pos
@@ -496,7 +496,7 @@
 							:stroke
 							0
 							:text
-							"[:f_tanh]"
+							":f_tanh"
 							:font_size
 							12
 							:pos
@@ -516,7 +516,7 @@
 							:stroke
 							0
 							:text
-							"[:i_rand]"
+							":i_rand"
 							:font_size
 							12
 							:pos
@@ -536,7 +536,7 @@
 							:stroke
 							0
 							:text
-							"[:q_cos]"
+							":q_cos"
 							:font_size
 							12
 							:pos
@@ -556,7 +556,7 @@
 							:stroke
 							0
 							:text
-							"[:q_dist_sqd]"
+							":q_dist_sqd"
 							:font_size
 							12
 							:pos
@@ -576,7 +576,7 @@
 							:stroke
 							0
 							:text
-							"[:q_intersect]"
+							":q_intersect"
 							:font_size
 							12
 							:pos
@@ -596,7 +596,7 @@
 							:stroke
 							0
 							:text
-							"[:q_sin]"
+							":q_sin"
 							:font_size
 							12
 							:pos
@@ -616,7 +616,7 @@
 							:stroke
 							0
 							:text
-							"[:q_sqrt]"
+							":q_sqrt"
 							:font_size
 							12
 							:pos

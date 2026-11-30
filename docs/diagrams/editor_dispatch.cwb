@@ -25,7 +25,7 @@
 							:id
 							15
 							:d
-							"[M 275 44 L 275 84]"
+							"M 275 44 L 275 84"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							16
 							:d
-							"[M 275 84 L 271 75 279 75 Z]"
+							"M 275 84 L 271 75 279 75 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							17
 							:d
-							"[M 275 128 L 85 170]"
+							"M 275 128 L 85 170"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							18
 							:d
-							"[M 85 170 L 92.92448 164.15178 94.65117 171.96318 Z]"
+							"M 85 170 L 92.92448 164.15178 94.65117 171.96318 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							19
 							:d
-							"[M 275 128 L 275 170]"
+							"M 275 128 L 275 170"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							20
 							:d
-							"[M 275 170 L 271 161 279 161 Z]"
+							"M 275 170 L 271 161 279 161 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							21
 							:d
-							"[M 275 128 L 465 170]"
+							"M 275 128 L 465 170"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							22
 							:d
-							"[M 465 170 L 455.34883 171.96318 457.07552 164.15178 Z]"
+							"M 465 170 L 455.34883 171.96318 457.07552 164.15178 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							23
 							:d
-							"[M 85 232 L 275 276]"
+							"M 85 232 L 275 276"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							24
 							:d
-							"[M 275 276 L 265.32968 277.86644 267.13449 270.07274 Z]"
+							"M 275 276 L 265.32968 277.86644 267.13449 270.07274 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							25
 							:d
-							"[M 275 232 L 275 276]"
+							"M 275 232 L 275 276"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							26
 							:d
-							"[M 275 276 L 271 267 279 267 Z]"
+							"M 275 276 L 271 267 279 267 Z"
 							:fill
 							4282140240
 							:stroke
@@ -229,7 +229,7 @@
 							:id
 							27
 							:d
-							"[M 465 232 L 275 276]"
+							"M 465 232 L 275 276"
 							:stroke
 							4282140240
 							:width
@@ -244,7 +244,7 @@
 							:id
 							28
 							:d
-							"[M 275 276 L 282.86551 270.07274 284.67032 277.86644 Z]"
+							"M 275 276 L 282.86551 270.07274 284.67032 277.86644 Z"
 							:fill
 							4282140240
 							:stroke
@@ -269,7 +269,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 424 0 A 6 6 0 0 1 430 6 L 430 38 A 6 6 0 0 1 424 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 424 0 A 6 6 0 0 1 430 6 L 430 38 A 6 6 0 0 1 424 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -288,9 +288,9 @@
 									:stroke
 									0
 									:text
-									"[a key, a click, a toolbar button]"
+									"a key, a click, a toolbar button"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -310,7 +310,7 @@
 									:stroke
 									0
 									:text
-									"[*key_map*, *key_map_shift*, *key_map_control*, *event_map*]"
+									"*key_map*, *key_map_shift*, *key_map_control*, *event_map*"
 									:font_size
 									11
 									:pos
@@ -345,7 +345,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -364,9 +364,9 @@
 									:stroke
 									0
 									:text
-									"[(dispatch-action)]"
+									"(dispatch-action)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -386,7 +386,7 @@
 									:stroke
 									0
 									:text
-									"[app_impl.lisp]"
+									"app_impl.lisp"
 									:font_size
 									11
 									:pos
@@ -421,7 +421,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -440,9 +440,9 @@
 									:stroke
 									0
 									:text
-									"[the macro recorder]"
+									"the macro recorder"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -462,7 +462,7 @@
 									:stroke
 									0
 									:text
-									"[notes the action,]"
+									"notes the action,"
 									:font_size
 									11
 									:pos
@@ -482,7 +482,7 @@
 									:stroke
 									0
 									:text
-									"[if one is being recorded]"
+									"if one is being recorded"
 									:font_size
 									11
 									:pos
@@ -517,7 +517,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -536,9 +536,9 @@
 									:stroke
 									0
 									:text
-									"[the undo tracker]"
+									"the undo tracker"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -558,7 +558,7 @@
 									:stroke
 									0
 									:text
-									"[marks where this]"
+									"marks where this"
 									:font_size
 									11
 									:pos
@@ -578,7 +578,7 @@
 									:stroke
 									0
 									:text
-									"[step begins]"
+									"step begins"
 									:font_size
 									11
 									:pos
@@ -613,7 +613,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -632,9 +632,9 @@
 									:stroke
 									0
 									:text
-									"[the cursor stack]"
+									"the cursor stack"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -654,7 +654,7 @@
 									:stroke
 									0
 									:text
-									"[where the cursor was,]"
+									"where the cursor was,"
 									:font_size
 									11
 									:pos
@@ -674,7 +674,7 @@
 									:stroke
 									0
 									:text
-									"[to go back to]"
+									"to go back to"
 									:font_size
 									11
 									:pos
@@ -709,7 +709,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 38 A 6 6 0 0 1 254 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 38 A 6 6 0 0 1 254 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -728,9 +728,9 @@
 									:stroke
 									0
 									:text
-									"[the action runs]"
+									"the action runs"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -750,7 +750,7 @@
 									:stroke
 									0
 									:text
-									"[(action-insert), (action-save) ...]"
+									"(action-insert), (action-save) ..."
 									:font_size
 									11
 									:pos

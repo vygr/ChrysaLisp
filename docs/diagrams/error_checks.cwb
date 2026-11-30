@@ -25,7 +25,7 @@
 							:id
 							13
 							:d
-							"[M 120 44 L 120 76]"
+							"M 120 44 L 120 76"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							14
 							:d
-							"[M 120 76 L 116 67 124 67 Z]"
+							"M 120 76 L 116 67 124 67 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							15
 							:d
-							"[M 120 138 L 120 170]"
+							"M 120 138 L 120 170"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							16
 							:d
-							"[M 120 170 L 116 161 124 161 Z]"
+							"M 120 170 L 116 161 124 161 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							17
 							:d
-							"[M 240 107 L 320 107]"
+							"M 240 107 L 320 107"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							18
 							:d
-							"[M 320 107 L 311 111 311 103 Z]"
+							"M 320 107 L 311 111 311 103 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 					:stroke
 					0
 					:text
-					"[wrong]"
+					"wrong"
 					:font_size
 					11
 					:pos
@@ -153,7 +153,7 @@
 									:id
 									23
 									:d
-									"[M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 38 A 6 6 0 0 1 234 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 38 A 6 6 0 0 1 234 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -172,9 +172,9 @@
 									:stroke
 									0
 									:text
-									"[the app, in Lisp]"
+									"the app, in Lisp"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -194,7 +194,7 @@
 									:stroke
 									0
 									:text
-									"[checks what the user gives it]"
+									"checks what the user gives it"
 									:font_size
 									11
 									:pos
@@ -224,7 +224,7 @@
 									:id
 									26
 									:d
-									"[M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 56 A 6 6 0 0 1 234 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 56 A 6 6 0 0 1 234 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -243,9 +243,9 @@
 									:stroke
 									0
 									:text
-									"[the Lisp bindings, lisp_ functions]"
+									"the Lisp bindings, lisp_ functions"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -265,7 +265,7 @@
 									:stroke
 									0
 									:text
-									"[how many arguments, their types,]"
+									"how many arguments, their types,"
 									:font_size
 									11
 									:pos
@@ -285,7 +285,7 @@
 									:stroke
 									0
 									:text
-									"[that an index is in its sequence]"
+									"that an index is in its sequence"
 									:font_size
 									11
 									:pos
@@ -320,7 +320,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 56 A 6 6 0 0 1 234 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 56 A 6 6 0 0 1 234 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -339,9 +339,9 @@
 									:stroke
 									0
 									:text
-									"[the inner core, VP]"
+									"the inner core, VP"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -361,7 +361,7 @@
 									:stroke
 									0
 									:text
-									"[checks nothing, takes what it is]"
+									"checks nothing, takes what it is"
 									:font_size
 									11
 									:pos
@@ -381,7 +381,7 @@
 									:stroke
 									0
 									:text
-									"[given as right]"
+									"given as right"
 									:font_size
 									11
 									:pos
@@ -416,7 +416,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -435,9 +435,9 @@
 									:stroke
 									0
 									:text
-									"[an error is thrown]"
+									"an error is thrown"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -457,7 +457,7 @@
 									:stroke
 									0
 									:text
-									"[(catch) can take it]"
+									"(catch) can take it"
 									:font_size
 									11
 									:pos
@@ -486,7 +486,7 @@
 					:stroke
 					0
 					:text
-					"[The checks are in every build, normal or validate.]"
+					"The checks are in every build, normal or validate."
 					:font_size
 					11
 					:pos
@@ -506,7 +506,7 @@
 					:stroke
 					0
 					:text
-					"[A validate build adds checks of the heap as it runs.]"
+					"A validate build adds checks of the heap as it runs."
 					:font_size
 					11
 					:pos
@@ -526,7 +526,7 @@
 					:stroke
 					0
 					:text
-					"[Check once at the boundary, and the code below can trust what it is given.]"
+					"Check once at the boundary, and the code below can trust what it is given."
 					:font_size
 					12
 					:pos

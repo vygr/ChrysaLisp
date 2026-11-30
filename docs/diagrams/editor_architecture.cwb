@@ -25,7 +25,7 @@
 							:id
 							16
 							:d
-							"[M 380 31 L 330 31]"
+							"M 380 31 L 330 31"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							17
 							:d
-							"[M 330 31 L 339 27 339 35 Z]"
+							"M 330 31 L 339 27 339 35 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[RPC]"
+					"RPC"
 					:font_size
 					11
 					:pos
@@ -79,7 +79,7 @@
 							:id
 							18
 							:d
-							"[M 220 62 L 95 110]"
+							"M 220 62 L 95 110"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							19
 							:d
-							"[M 95 110 L 101.9679 103.0396 104.83569 110.50786 Z]"
+							"M 95 110 L 101.9679 103.0396 104.83569 110.50786 Z"
 							:fill
 							4282140240
 							:stroke
@@ -113,7 +113,7 @@
 							:id
 							20
 							:d
-							"[M 220 62 L 330 110]"
+							"M 220 62 L 330 110"
 							:stroke
 							4282140240
 							:width
@@ -128,7 +128,7 @@
 							:id
 							21
 							:d
-							"[M 330 110 L 320.15146 110.06674 323.35092 102.73447 Z]"
+							"M 330 110 L 320.15146 110.06674 323.35092 102.73447 Z"
 							:fill
 							4282140240
 							:stroke
@@ -147,7 +147,7 @@
 							:id
 							22
 							:d
-							"[M 330 172 L 330 212]"
+							"M 330 172 L 330 212"
 							:stroke
 							4282140240
 							:width
@@ -162,7 +162,7 @@
 							:id
 							23
 							:d
-							"[M 330 212 L 326 203 334 203 Z]"
+							"M 330 212 L 326 203 334 203 Z"
 							:fill
 							4282140240
 							:stroke
@@ -181,7 +181,7 @@
 							:id
 							24
 							:d
-							"[M 330 274 L 330 314]"
+							"M 330 274 L 330 314"
 							:stroke
 							4282140240
 							:width
@@ -196,7 +196,7 @@
 							:id
 							25
 							:d
-							"[M 330 314 L 326 305 334 305 Z]"
+							"M 330 314 L 326 305 334 305 Z"
 							:fill
 							4282140240
 							:stroke
@@ -215,7 +215,7 @@
 					:stroke
 					0
 					:text
-					"[its :buffer]"
+					"its :buffer"
 					:font_size
 					11
 					:pos
@@ -241,7 +241,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -260,9 +260,9 @@
 									:stroke
 									0
 									:text
-									"[the @Edit service]"
+									"the @Edit service"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -282,7 +282,7 @@
 									:stroke
 									0
 									:text
-									"[other apps ask it to open a file]"
+									"other apps ask it to open a file"
 									:font_size
 									11
 									:pos
@@ -302,7 +302,7 @@
 									:stroke
 									0
 									:text
-									"[and go to a line]"
+									"and go to a line"
 									:font_size
 									11
 									:pos
@@ -337,7 +337,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -356,9 +356,9 @@
 									:stroke
 									0
 									:text
-									"[app_impl.lisp]"
+									"app_impl.lisp"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -378,7 +378,7 @@
 									:stroke
 									0
 									:text
-									"[the controller: the event loop,]"
+									"the controller: the event loop,"
 									:font_size
 									11
 									:pos
@@ -398,7 +398,7 @@
 									:stroke
 									0
 									:text
-									"[(dispatch-action)]"
+									"(dispatch-action)"
 									:font_size
 									11
 									:pos
@@ -433,7 +433,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -452,9 +452,9 @@
 									:stroke
 									0
 									:text
-									"[widgets.inc]"
+									"widgets.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -474,7 +474,7 @@
 									:stroke
 									0
 									:text
-									"[the view: the window,]"
+									"the view: the window,"
 									:font_size
 									11
 									:pos
@@ -494,7 +494,7 @@
 									:stroke
 									0
 									:text
-									"[its toolbars and trees]"
+									"its toolbars and trees"
 									:font_size
 									11
 									:pos
@@ -529,7 +529,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -548,9 +548,9 @@
 									:stroke
 									0
 									:text
-									"[ui.inc]"
+									"ui.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -570,7 +570,7 @@
 									:stroke
 									0
 									:text
-									"[Editor-edit, an Edit widget]"
+									"Editor-edit, an Edit widget"
 									:font_size
 									11
 									:pos
@@ -590,7 +590,7 @@
 									:stroke
 									0
 									:text
-									"[for this app]"
+									"for this app"
 									:font_size
 									11
 									:pos
@@ -625,7 +625,7 @@
 									:id
 									48
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -644,9 +644,9 @@
 									:stroke
 									0
 									:text
-									"[the Edit widget's layers]"
+									"the Edit widget's layers"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -666,7 +666,7 @@
 									:stroke
 									0
 									:text
-									"[Vdu: glyphs, and masks for]"
+									"Vdu: glyphs, and masks for"
 									:font_size
 									11
 									:pos
@@ -686,7 +686,7 @@
 									:stroke
 									0
 									:text
-									"[the selection and brackets]"
+									"the selection and brackets"
 									:font_size
 									11
 									:pos
@@ -721,7 +721,7 @@
 									:id
 									52
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -740,9 +740,9 @@
 									:stroke
 									0
 									:text
-									"[Document]"
+									"Document"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -762,7 +762,7 @@
 									:stroke
 									0
 									:text
-									"[the model: the text, the cursors,]"
+									"the model: the text, the cursors,"
 									:font_size
 									11
 									:pos
@@ -782,7 +782,7 @@
 									:stroke
 									0
 									:text
-									"[the undo and redo stacks]"
+									"the undo and redo stacks"
 									:font_size
 									11
 									:pos
@@ -811,7 +811,7 @@
 					:stroke
 					0
 					:text
-					"[An action changes the Document, each change a step of its undo; the controller then has the widget draw what the Document now is.]"
+					"An action changes the Document, each change a step of its undo; the controller then has the widget draw what the Document now is."
 					:font_size
 					11
 					:pos

@@ -25,7 +25,7 @@
 							:id
 							20
 							:d
-							"[M 550 93 L 580 15]"
+							"M 550 93 L 580 15"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							21
 							:d
-							"[M 580 15 L 580.50253 24.83592 573.03586 21.9641 Z]"
+							"M 580 15 L 580.50253 24.83592 573.03586 21.9641 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							22
 							:d
-							"[M 550 93 L 580 53]"
+							"M 550 93 L 580 53"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							23
 							:d
-							"[M 580 53 L 577.80003 62.59985 571.40013 57.79993 Z]"
+							"M 580 53 L 577.80003 62.59985 571.40013 57.79993 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							24
 							:d
-							"[M 550 93 L 580 91]"
+							"M 550 93 L 580 91"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							25
 							:d
-							"[M 580 91 L 571.2861 95.58971 570.754 87.60753 Z]"
+							"M 580 91 L 571.2861 95.58971 570.754 87.60753 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							26
 							:d
-							"[M 550 93 L 580 129]"
+							"M 550 93 L 580 129"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							27
 							:d
-							"[M 580 129 L 571.16548 124.64676 577.31123 119.5253 Z]"
+							"M 580 129 L 571.16548 124.64676 577.31123 119.5253 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							28
 							:d
-							"[M 550 93 L 580 167]"
+							"M 550 93 L 580 167"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							29
 							:d
-							"[M 580 167 L 572.91177 160.16226 580.32559 157.15665 Z]"
+							"M 580 167 L 572.91177 160.16226 580.32559 157.15665 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							30
 							:d
-							"[M 140 93 L 170 93]"
+							"M 140 93 L 170 93"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							31
 							:d
-							"[M 170 93 L 161 97 161 89 Z]"
+							"M 170 93 L 161 97 161 89 Z"
 							:fill
 							4282140240
 							:stroke
@@ -229,7 +229,7 @@
 							:id
 							32
 							:d
-							"[M 370 93 L 400 93]"
+							"M 370 93 L 400 93"
 							:stroke
 							4282140240
 							:width
@@ -244,7 +244,7 @@
 							:id
 							33
 							:d
-							"[M 400 93 L 391 97 391 89 Z]"
+							"M 400 93 L 391 97 391 89 Z"
 							:fill
 							4282140240
 							:stroke
@@ -269,7 +269,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 134 0 A 6 6 0 0 1 140 6 L 140 56 A 6 6 0 0 1 134 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 134 0 A 6 6 0 0 1 140 6 L 140 56 A 6 6 0 0 1 134 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -288,9 +288,9 @@
 									:stroke
 									0
 									:text
-									"[source]"
+									"source"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -310,7 +310,7 @@
 									:stroke
 									0
 									:text
-									"[.vp files, and Lisp]"
+									".vp files, and Lisp"
 									:font_size
 									11
 									:pos
@@ -330,7 +330,7 @@
 									:stroke
 									0
 									:text
-									"[that writes VP]"
+									"that writes VP"
 									:font_size
 									11
 									:pos
@@ -365,7 +365,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -384,9 +384,9 @@
 									:stroke
 									0
 									:text
-									"[the assembler]"
+									"the assembler"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -406,7 +406,7 @@
 									:stroke
 									0
 									:text
-									"[is Lisp, lib/asm/]"
+									"is Lisp, lib/asm/"
 									:font_size
 									11
 									:pos
@@ -426,7 +426,7 @@
 									:stroke
 									0
 									:text
-									"[(assign) orders the moves]"
+									"(assign) orders the moves"
 									:font_size
 									11
 									:pos
@@ -461,7 +461,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -480,9 +480,9 @@
 									:stroke
 									0
 									:text
-									"[VP instructions]"
+									"VP instructions"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -502,7 +502,7 @@
 									:stroke
 									0
 									:text
-									"[16 + 16 registers,]"
+									"16 + 16 registers,"
 									:font_size
 									11
 									:pos
@@ -522,7 +522,7 @@
 									:stroke
 									0
 									:text
-									"[load and store]"
+									"load and store"
 									:font_size
 									11
 									:pos
@@ -557,7 +557,7 @@
 									:id
 									54
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -576,7 +576,7 @@
 									:stroke
 									0
 									:text
-									"[x86_64.vp]"
+									"x86_64.vp"
 									:font_size
 									11
 									:pos
@@ -611,7 +611,7 @@
 									:id
 									56
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -630,7 +630,7 @@
 									:stroke
 									0
 									:text
-									"[arm64.vp]"
+									"arm64.vp"
 									:font_size
 									11
 									:pos
@@ -665,7 +665,7 @@
 									:id
 									58
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -684,7 +684,7 @@
 									:stroke
 									0
 									:text
-									"[riscv64.vp]"
+									"riscv64.vp"
 									:font_size
 									11
 									:pos
@@ -719,7 +719,7 @@
 									:id
 									60
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -738,7 +738,7 @@
 									:stroke
 									0
 									:text
-									"[la64.vp]"
+									"la64.vp"
 									:font_size
 									11
 									:pos
@@ -773,7 +773,7 @@
 									:id
 									62
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 24 A 6 6 0 0 1 184 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -792,7 +792,7 @@
 									:stroke
 									0
 									:text
-									"[vp64.vp, for the emulator]"
+									"vp64.vp, for the emulator"
 									:font_size
 									11
 									:pos
@@ -821,7 +821,7 @@
 					:stroke
 					0
 					:text
-					"[lib/trans/, a VP translator of each]"
+					"lib/trans/, a VP translator of each"
 					:font_size
 					11
 					:pos
@@ -841,7 +841,7 @@
 					:stroke
 					0
 					:text
-					"[The same source makes obj/<cpu>/<abi>/ for each, and a boot_image of them:]"
+					"The same source makes obj/<cpu>/<abi>/ for each, and a boot_image of them:"
 					:font_size
 					12
 					:pos
@@ -861,7 +861,7 @@
 					:stroke
 					0
 					:text
-					"[the whole system, for that processor.]"
+					"the whole system, for that processor."
 					:font_size
 					12
 					:pos

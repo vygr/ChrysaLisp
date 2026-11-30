@@ -25,7 +25,7 @@
 							:id
 							15
 							:d
-							"[M 210 51 L 270 51]"
+							"M 210 51 L 270 51"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							16
 							:d
-							"[M 270 51 L 261 55 261 47 Z]"
+							"M 270 51 L 261 55 261 47 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							17
 							:d
-							"[M 360 51 L 420 51]"
+							"M 360 51 L 420 51"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							18
 							:d
-							"[M 420 51 L 411 55 411 47 Z]"
+							"M 420 51 L 411 55 411 47 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 					:stroke
 					0
 					:text
-					"[fewer]"
+					"fewer"
 					:font_size
 					11
 					:pos
@@ -113,7 +113,7 @@
 							:id
 							19
 							:d
-							"[M 510 51 L 570 51]"
+							"M 510 51 L 570 51"
 							:stroke
 							4282140240
 							:width
@@ -128,7 +128,7 @@
 							:id
 							20
 							:d
-							"[M 570 51 L 561 55 561 47 Z]"
+							"M 570 51 L 561 55 561 47 Z"
 							:fill
 							4282140240
 							:stroke
@@ -147,7 +147,7 @@
 					:stroke
 					0
 					:text
-					"[fewer]"
+					"fewer"
 					:font_size
 					11
 					:pos
@@ -167,7 +167,7 @@
 							:id
 							21
 							:d
-							"[M 615 73 L 615 110]"
+							"M 615 73 L 615 110"
 							:stroke
 							4282140240
 							:width
@@ -196,7 +196,7 @@
 									:id
 									27
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 56 A 6 6 0 0 1 204 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 56 A 6 6 0 0 1 204 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -215,9 +215,9 @@
 									:stroke
 									0
 									:text
-									"[the app]"
+									"the app"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -237,7 +237,7 @@
 									:stroke
 									0
 									:text
-									"[(open-child ... +kn_call_run)]"
+									"(open-child ... +kn_call_run)"
 									:font_size
 									11
 									:pos
@@ -257,7 +257,7 @@
 									:stroke
 									0
 									:text
-									"[to any node, picked at random]"
+									"to any node, picked at random"
 									:font_size
 									11
 									:pos
@@ -292,7 +292,7 @@
 									:id
 									31
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -311,9 +311,9 @@
 									:stroke
 									0
 									:text
-									"[kernel]"
+									"kernel"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -333,7 +333,7 @@
 									:stroke
 									0
 									:text
-									"[9 tasks]"
+									"9 tasks"
 									:font_size
 									11
 									:pos
@@ -368,7 +368,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -387,9 +387,9 @@
 									:stroke
 									0
 									:text
-									"[kernel]"
+									"kernel"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -409,7 +409,7 @@
 									:stroke
 									0
 									:text
-									"[6 tasks]"
+									"6 tasks"
 									:font_size
 									11
 									:pos
@@ -444,7 +444,7 @@
 									:id
 									37
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -463,9 +463,9 @@
 									:stroke
 									0
 									:text
-									"[kernel]"
+									"kernel"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -485,7 +485,7 @@
 									:stroke
 									0
 									:text
-									"[2 tasks]"
+									"2 tasks"
 									:font_size
 									11
 									:pos
@@ -520,7 +520,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 38 A 6 6 0 0 1 84 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -539,9 +539,9 @@
 									:stroke
 									0
 									:text
-									"[kernel]"
+									"kernel"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -561,7 +561,7 @@
 									:stroke
 									0
 									:text
-									"[5 tasks]"
+									"5 tasks"
 									:font_size
 									11
 									:pos
@@ -590,7 +590,7 @@
 					:stroke
 					0
 					:text
-					"[started here: no neighbour has fewer]"
+					"started here: no neighbour has fewer"
 					:font_size
 					11
 					:pos
@@ -610,7 +610,7 @@
 					:stroke
 					0
 					:text
-					"[Each kernel passes the request to a neighbour with fewer tasks, till none has. The load spreads itself.]"
+					"Each kernel passes the request to a neighbour with fewer tasks, till none has. The load spreads itself."
 					:font_size
 					12
 					:pos

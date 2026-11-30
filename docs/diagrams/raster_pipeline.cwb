@@ -25,7 +25,7 @@
 							:id
 							16
 							:d
-							"[M 170 22 L 220 22]"
+							"M 170 22 L 220 22"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							17
 							:d
-							"[M 220 22 L 211 26 211 18 Z]"
+							"M 220 22 L 211 26 211 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							18
 							:d
-							"[M 410 22 L 460 22]"
+							"M 410 22 L 460 22"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							19
 							:d
-							"[M 460 22 L 451 26 451 18 Z]"
+							"M 460 22 L 451 26 451 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							20
 							:d
-							"[M 555 44 L 555 90]"
+							"M 555 44 L 555 90"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							21
 							:d
-							"[M 555 90 L 551 81 559 81 Z]"
+							"M 555 90 L 551 81 559 81 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							22
 							:d
-							"[M 470 121 L 420 121]"
+							"M 470 121 L 420 121"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							23
 							:d
-							"[M 420 121 L 429 117 429 125 Z]"
+							"M 420 121 L 429 117 429 125 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							24
 							:d
-							"[M 230 121 L 190 121]"
+							"M 230 121 L 190 121"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							25
 							:d
-							"[M 190 121 L 199 117 199 125 Z]"
+							"M 190 121 L 199 117 199 125 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							26
 							:d
-							"[M 95 152 L 95 190]"
+							"M 95 152 L 95 190"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							27
 							:d
-							"[M 95 190 L 91 181 99 181 Z]"
+							"M 95 190 L 91 181 99 181 Z"
 							:fill
 							4282140240
 							:stroke
@@ -235,7 +235,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -254,9 +254,9 @@
 									:stroke
 									0
 									:text
-									"[a path]"
+									"a path"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -276,7 +276,7 @@
 									:stroke
 									0
 									:text
-									"[points, a line of no width]"
+									"points, a line of no width"
 									:font_size
 									11
 									:pos
@@ -306,7 +306,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -325,9 +325,9 @@
 									:stroke
 									0
 									:text
-									"[stroke, gui/path]"
+									"stroke, gui/path"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -347,7 +347,7 @@
 									:stroke
 									0
 									:text
-									"[widen it: joins at the corners,]"
+									"widen it: joins at the corners,"
 									:font_size
 									11
 									:pos
@@ -367,7 +367,7 @@
 									:stroke
 									0
 									:text
-									"[caps at the ends]"
+									"caps at the ends"
 									:font_size
 									11
 									:pos
@@ -402,7 +402,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -421,9 +421,9 @@
 									:stroke
 									0
 									:text
-									"[polygons]"
+									"polygons"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -443,7 +443,7 @@
 									:stroke
 									0
 									:text
-									"[also what a fill or a glyph is]"
+									"also what a fill or a glyph is"
 									:font_size
 									11
 									:pos
@@ -478,7 +478,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -497,9 +497,9 @@
 									:stroke
 									0
 									:text
-									"[:set_edges]"
+									":set_edges"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -519,7 +519,7 @@
 									:stroke
 									0
 									:text
-									"[an edge for each side,]"
+									"an edge for each side,"
 									:font_size
 									11
 									:pos
@@ -539,7 +539,7 @@
 									:stroke
 									0
 									:text
-									"[cut to the clip]"
+									"cut to the clip"
 									:font_size
 									11
 									:pos
@@ -574,7 +574,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -593,9 +593,9 @@
 									:stroke
 									0
 									:text
-									"[the scanline loop]"
+									"the scanline loop"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -615,7 +615,7 @@
 									:stroke
 									0
 									:text
-									"[8 lines to a row of pixels,]"
+									"8 lines to a row of pixels,"
 									:font_size
 									11
 									:pos
@@ -635,7 +635,7 @@
 									:stroke
 									0
 									:text
-									"[the edges crossed, in order]"
+									"the edges crossed, in order"
 									:font_size
 									11
 									:pos
@@ -670,7 +670,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -689,9 +689,9 @@
 									:stroke
 									0
 									:text
-									"[the coverage mask]"
+									"the coverage mask"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -711,7 +711,7 @@
 									:stroke
 									0
 									:text
-									"[one row: how much of each]"
+									"one row: how much of each"
 									:font_size
 									11
 									:pos
@@ -731,7 +731,7 @@
 									:stroke
 									0
 									:text
-									"[pixel is inside]"
+									"pixel is inside"
 									:font_size
 									11
 									:pos
@@ -766,7 +766,7 @@
 									:id
 									57
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -785,9 +785,9 @@
 									:stroke
 									0
 									:text
-									"[:span]"
+									":span"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -807,7 +807,7 @@
 									:stroke
 									0
 									:text
-									"[blends the colour into the]"
+									"blends the colour into the"
 									:font_size
 									11
 									:pos
@@ -827,7 +827,7 @@
 									:stroke
 									0
 									:text
-									"[pixmap by its cover]"
+									"pixmap by its cover"
 									:font_size
 									11
 									:pos
@@ -856,7 +856,7 @@
 					:stroke
 					0
 					:text
-					"[One row of mask is all the memory it needs, whatever the height of the picture.]"
+					"One row of mask is all the memory it needs, whatever the height of the picture."
 					:font_size
 					12
 					:pos

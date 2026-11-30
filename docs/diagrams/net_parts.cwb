@@ -31,7 +31,7 @@
 									:id
 									63
 									:d
-									"[M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 384 A 6 6 0 0 1 494 390 L 6 390 A 6 6 0 0 1 0 384 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 384 A 6 6 0 0 1 494 390 L 6 390 A 6 6 0 0 1 0 384 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -78,7 +78,7 @@
 									:id
 									65
 									:d
-									"[M 6 0 L 179 0 A 6 6 0 0 1 185 6 L 185 384 A 6 6 0 0 1 179 390 L 6 390 A 6 6 0 0 1 0 384 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 179 0 A 6 6 0 0 1 185 6 L 185 384 A 6 6 0 0 1 179 390 L 6 390 A 6 6 0 0 1 0 384 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -124,7 +124,7 @@
 							:id
 							35
 							:d
-							"[M 115 84 L 115 150]"
+							"M 115 84 L 115 150"
 							:stroke
 							4282140240
 							:width
@@ -139,7 +139,7 @@
 							:id
 							36
 							:d
-							"[M 115 150 L 111 141 119 141 Z]"
+							"M 115 150 L 111 141 119 141 Z"
 							:fill
 							4282140240
 							:stroke
@@ -158,7 +158,7 @@
 					:stroke
 					0
 					:text
-					"[the key, or none]"
+					"the key, or none"
 					:font_size
 					11
 					:pos
@@ -178,7 +178,7 @@
 							:id
 							37
 							:d
-							"[M 215 181 L 320 91]"
+							"M 215 181 L 320 91"
 							:stroke
 							4282140240
 							:width
@@ -193,7 +193,7 @@
 							:id
 							38
 							:d
-							"[M 320 91 L 315.76993 99.89407 310.56363 93.8201 Z]"
+							"M 320 91 L 315.76993 99.89407 310.56363 93.8201 Z"
 							:fill
 							4282140240
 							:stroke
@@ -212,7 +212,7 @@
 							:id
 							39
 							:d
-							"[M 215 181 L 320 181]"
+							"M 215 181 L 320 181"
 							:stroke
 							4282140240
 							:width
@@ -227,7 +227,7 @@
 							:id
 							40
 							:d
-							"[M 320 181 L 311 185 311 177 Z]"
+							"M 320 181 L 311 185 311 177 Z"
 							:fill
 							4282140240
 							:stroke
@@ -246,7 +246,7 @@
 							:id
 							41
 							:d
-							"[M 215 181 L 320 271]"
+							"M 215 181 L 320 271"
 							:stroke
 							4282140240
 							:width
@@ -261,7 +261,7 @@
 							:id
 							42
 							:d
-							"[M 320 271 L 310.56363 268.1799 315.76993 262.10593 Z]"
+							"M 320 271 L 310.56363 268.1799 315.76993 262.10593 Z"
 							:fill
 							4282140240
 							:stroke
@@ -280,7 +280,7 @@
 							:id
 							43
 							:d
-							"[M 402.5 300 L 402.5 322]"
+							"M 402.5 300 L 402.5 322"
 							:stroke
 							4282140240
 							:width
@@ -295,7 +295,7 @@
 							:id
 							44
 							:d
-							"[M 402.5 322 L 398.5 313 406.5 313 Z]"
+							"M 402.5 322 L 398.5 313 406.5 313 Z"
 							:fill
 							4282140240
 							:stroke
@@ -314,7 +314,7 @@
 							:id
 							45
 							:d
-							"[M 320 351 L 215 351]"
+							"M 320 351 L 215 351"
 							:stroke
 							4282140240
 							:width
@@ -329,7 +329,7 @@
 							:id
 							46
 							:d
-							"[M 215 351 L 224 347 224 355 Z]"
+							"M 215 351 L 224 347 224 355 Z"
 							:fill
 							4282140240
 							:stroke
@@ -348,7 +348,7 @@
 					:stroke
 					0
 					:text
-					"[proved]"
+					"proved"
 					:font_size
 					11
 					:pos
@@ -368,7 +368,7 @@
 							:id
 							47
 							:d
-							"[M 485 91 L 582 91]"
+							"M 485 91 L 582 91"
 							:stroke
 							4282140240
 							:width
@@ -383,7 +383,7 @@
 							:id
 							48
 							:d
-							"[M 582 91 L 573 95 573 87 Z]"
+							"M 582 91 L 573 95 573 87 Z"
 							:fill
 							4282140240
 							:stroke
@@ -402,7 +402,7 @@
 					:stroke
 					0
 					:text
-					"[UDP 3334]"
+					"UDP 3334"
 					:font_size
 					11
 					:pos
@@ -422,7 +422,7 @@
 							:id
 							49
 							:d
-							"[M 582 181 L 485 181]"
+							"M 582 181 L 485 181"
 							:stroke
 							4282140240
 							:width
@@ -437,7 +437,7 @@
 							:id
 							50
 							:d
-							"[M 485 181 L 494 177 494 185 Z]"
+							"M 485 181 L 494 177 494 185 Z"
 							:fill
 							4282140240
 							:stroke
@@ -456,7 +456,7 @@
 					:stroke
 					0
 					:text
-					"[UDP 3334]"
+					"UDP 3334"
 					:font_size
 					11
 					:pos
@@ -476,7 +476,7 @@
 							:id
 							51
 							:d
-							"[M 582 271 L 485 271]"
+							"M 582 271 L 485 271"
 							:stroke
 							4282140240
 							:width
@@ -491,7 +491,7 @@
 							:id
 							52
 							:d
-							"[M 485 271 L 494 267 494 275 Z]"
+							"M 485 271 L 494 267 494 275 Z"
 							:fill
 							4282140240
 							:stroke
@@ -510,7 +510,7 @@
 					:stroke
 					0
 					:text
-					"[TCP 3333]"
+					"TCP 3333"
 					:font_size
 					11
 					:pos
@@ -530,9 +530,9 @@
 					:stroke
 					0
 					:text
-					"[one machine: the session that is its member of the mesh]"
+					"one machine: the session that is its member of the mesh"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -552,9 +552,9 @@
 					:stroke
 					0
 					:text
-					"[another machine]"
+					"another machine"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -580,7 +580,7 @@
 									:id
 									67
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -599,9 +599,9 @@
 									:stroke
 									0
 									:text
-									"[mesh_key]"
+									"mesh_key"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -621,7 +621,7 @@
 									:stroke
 									0
 									:text
-									"[a file, at the root of the tree]"
+									"a file, at the root of the tree"
 									:font_size
 									11
 									:pos
@@ -656,7 +656,7 @@
 									:id
 									70
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -675,9 +675,9 @@
 									:stroke
 									0
 									:text
-									"[the Net service, @Net]"
+									"the Net service, @Net"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -697,7 +697,7 @@
 									:stroke
 									0
 									:text
-									"[every session starts one]"
+									"every session starts one"
 									:font_size
 									11
 									:pos
@@ -717,7 +717,7 @@
 									:stroke
 									0
 									:text
-									"[looks at the key every 2 seconds]"
+									"looks at the key every 2 seconds"
 									:font_size
 									11
 									:pos
@@ -752,7 +752,7 @@
 									:id
 									74
 									:d
-									"[M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 52 A 6 6 0 0 1 159 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 52 A 6 6 0 0 1 159 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -771,9 +771,9 @@
 									:stroke
 									0
 									:text
-									"[the beacon]"
+									"the beacon"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -793,7 +793,7 @@
 									:stroke
 									0
 									:text
-									"[who I am, where I listen]"
+									"who I am, where I listen"
 									:font_size
 									11
 									:pos
@@ -813,7 +813,7 @@
 									:stroke
 									0
 									:text
-									"[every 2 seconds]"
+									"every 2 seconds"
 									:font_size
 									11
 									:pos
@@ -848,7 +848,7 @@
 									:id
 									78
 									:d
-									"[M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 52 A 6 6 0 0 1 159 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 52 A 6 6 0 0 1 159 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -867,9 +867,9 @@
 									:stroke
 									0
 									:text
-									"[discovery]"
+									"discovery"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -889,7 +889,7 @@
 									:stroke
 									0
 									:text
-									"[hears the others]"
+									"hears the others"
 									:font_size
 									11
 									:pos
@@ -909,7 +909,7 @@
 									:stroke
 									0
 									:text
-									"[and dials those it must]"
+									"and dials those it must"
 									:font_size
 									11
 									:pos
@@ -944,7 +944,7 @@
 									:id
 									82
 									:d
-									"[M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 52 A 6 6 0 0 1 159 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 52 A 6 6 0 0 1 159 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -963,9 +963,9 @@
 									:stroke
 									0
 									:text
-									"[the gate]"
+									"the gate"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -985,7 +985,7 @@
 									:stroke
 									0
 									:text
-									"[listens for connections]"
+									"listens for connections"
 									:font_size
 									11
 									:pos
@@ -1005,7 +1005,7 @@
 									:stroke
 									0
 									:text
-									"[first come has the port]"
+									"first come has the port"
 									:font_size
 									11
 									:pos
@@ -1040,7 +1040,7 @@
 									:id
 									86
 									:d
-									"[M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 52 A 6 6 0 0 1 159 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 52 A 6 6 0 0 1 159 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -1059,9 +1059,9 @@
 									:stroke
 									0
 									:text
-									"[a door]"
+									"a door"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1081,7 +1081,7 @@
 									:stroke
 									0
 									:text
-									"[one for each connection]"
+									"one for each connection"
 									:font_size
 									11
 									:pos
@@ -1101,7 +1101,7 @@
 									:stroke
 									0
 									:text
-									"[each end proves it has the key]"
+									"each end proves it has the key"
 									:font_size
 									11
 									:pos
@@ -1136,7 +1136,7 @@
 									:id
 									90
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 52 A 6 6 0 0 1 194 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 52 A 6 6 0 0 1 194 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -1155,9 +1155,9 @@
 									:stroke
 									0
 									:text
-									"[a link]"
+									"a link"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1177,7 +1177,7 @@
 									:stroke
 									0
 									:text
-									"[an in task and an out task]"
+									"an in task and an out task"
 									:font_size
 									11
 									:pos
@@ -1197,7 +1197,7 @@
 									:stroke
 									0
 									:text
-									"[mail both ways, a ping each 5s]"
+									"mail both ways, a ping each 5s"
 									:font_size
 									11
 									:pos
@@ -1232,7 +1232,7 @@
 									:id
 									94
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -1251,9 +1251,9 @@
 									:stroke
 									0
 									:text
-									"[its discovery]"
+									"its discovery"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1288,7 +1288,7 @@
 									:id
 									96
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -1307,9 +1307,9 @@
 									:stroke
 									0
 									:text
-									"[its beacon]"
+									"its beacon"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1344,7 +1344,7 @@
 									:id
 									98
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -1363,9 +1363,9 @@
 									:stroke
 									0
 									:text
-									"[a door]"
+									"a door"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1385,7 +1385,7 @@
 									:stroke
 									0
 									:text
-									"[that dials]"
+									"that dials"
 									:font_size
 									11
 									:pos
@@ -1414,7 +1414,7 @@
 					:stroke
 					0
 					:text
-					"[A machine with no key has none of the green and blue parts: no beacon, no listener, no link.]"
+					"A machine with no key has none of the green and blue parts: no beacon, no listener, no link."
 					:font_size
 					11
 					:pos
@@ -1434,7 +1434,7 @@
 					:stroke
 					0
 					:text
-					"[When the key file changes the service tells the gate to go, closes the two sockets, drops every link,]"
+					"When the key file changes the service tells the gate to go, closes the two sockets, drops every link,"
 					:font_size
 					11
 					:pos
@@ -1454,7 +1454,7 @@
 					:stroke
 					0
 					:text
-					"[and starts again with the new key.]"
+					"and starts again with the new key."
 					:font_size
 					11
 					:pos

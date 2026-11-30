@@ -25,7 +25,7 @@
 							:id
 							15
 							:d
-							"[M 190 77 L 340 162]"
+							"M 190 77 L 340 162"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							16
 							:d
-							"[M 340 162 L 330.19786 161.04294 334.14195 154.08286 Z]"
+							"M 340 162 L 330.19786 161.04294 334.14195 154.08286 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							17
 							:d
-							"[M 230 167 L 340 62]"
+							"M 230 167 L 340 62"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							18
 							:d
-							"[M 340 62 L 336.25182 71.10765 330.72801 65.32091 Z]"
+							"M 340 62 L 336.25182 71.10765 330.72801 65.32091 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							19
 							:d
-							"[M 230 227 L 340 162]"
+							"M 230 227 L 340 162"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							20
 							:d
-							"[M 340 162 L 334.28667 170.02222 330.21684 163.13489 Z]"
+							"M 340 162 L 334.28667 170.02222 330.21684 163.13489 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							21
 							:d
-							"[M 190 17 L 340 -28]"
+							"M 190 17 L 340 -28"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							22
 							:d
-							"[M 340 -28 L 332.52893 -21.58266 330.23022 -29.24525 Z]"
+							"M 340 -28 L 332.52893 -21.58266 330.23022 -29.24525 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 28 A 6 6 0 0 1 184 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 28 A 6 6 0 0 1 184 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -186,7 +186,7 @@
 									:stroke
 									0
 									:text
-									"[docs/a.md]"
+									"docs/a.md"
 									:font_size
 									11
 									:pos
@@ -216,7 +216,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 28 A 6 6 0 0 1 184 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 28 A 6 6 0 0 1 184 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -235,7 +235,7 @@
 									:stroke
 									0
 									:text
-									"[docs/b.md]"
+									"docs/b.md"
 									:font_size
 									11
 									:pos
@@ -270,7 +270,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 28 A 6 6 0 0 1 224 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 28 A 6 6 0 0 1 224 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -289,7 +289,7 @@
 									:stroke
 									0
 									:text
-									"[snapshots/monday/docs/a.md]"
+									"snapshots/monday/docs/a.md"
 									:font_size
 									11
 									:pos
@@ -324,7 +324,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 28 A 6 6 0 0 1 224 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 28 A 6 6 0 0 1 224 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -343,7 +343,7 @@
 									:stroke
 									0
 									:text
-									"[snapshots/monday/docs/b.md]"
+									"snapshots/monday/docs/b.md"
 									:font_size
 									11
 									:pos
@@ -378,7 +378,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -397,9 +397,9 @@
 									:stroke
 									0
 									:text
-									"[manifest]"
+									"manifest"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -419,7 +419,7 @@
 									:stroke
 									0
 									:text
-									"[of a.md as it was on Monday]"
+									"of a.md as it was on Monday"
 									:font_size
 									11
 									:pos
@@ -454,7 +454,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -473,9 +473,9 @@
 									:stroke
 									0
 									:text
-									"[manifest]"
+									"manifest"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -495,7 +495,7 @@
 									:stroke
 									0
 									:text
-									"[of b.md]"
+									"of b.md"
 									:font_size
 									11
 									:pos
@@ -530,7 +530,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -549,9 +549,9 @@
 									:stroke
 									0
 									:text
-									"[manifest]"
+									"manifest"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -571,7 +571,7 @@
 									:stroke
 									0
 									:text
-									"[of a.md, written since]"
+									"of a.md, written since"
 									:font_size
 									11
 									:pos
@@ -600,7 +600,7 @@
 					:stroke
 					0
 					:text
-					"[No block is copied: the snapshot's paths are set to the same manifests, so every member keeps, shares]"
+					"No block is copied: the snapshot's paths are set to the same manifests, so every member keeps, shares"
 					:font_size
 					12
 					:pos
@@ -620,7 +620,7 @@
 					:stroke
 					0
 					:text
-					"[and sweeps round them as round any path. Restore sets the paths back to what the snapshot's are.]"
+					"and sweeps round them as round any path. Restore sets the paths back to what the snapshot's are."
 					:font_size
 					12
 					:pos

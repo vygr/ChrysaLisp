@@ -31,7 +31,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 64 A 6 6 0 0 1 144 70 L 6 70 A 6 6 0 0 1 0 64 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 64 A 6 6 0 0 1 144 70 L 6 70 A 6 6 0 0 1 0 64 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -83,7 +83,7 @@
 									:id
 									37
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 64 A 6 6 0 0 1 144 70 L 6 70 A 6 6 0 0 1 0 64 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 64 A 6 6 0 0 1 144 70 L 6 70 A 6 6 0 0 1 0 64 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -135,7 +135,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 64 A 6 6 0 0 1 144 70 L 6 70 A 6 6 0 0 1 0 64 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 64 A 6 6 0 0 1 144 70 L 6 70 A 6 6 0 0 1 0 64 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -181,7 +181,7 @@
 							:id
 							22
 							:d
-							"[M 190 101 L 302 42]"
+							"M 190 101 L 302 42"
 							:stroke
 							4282140240
 							:width
@@ -196,7 +196,7 @@
 							:id
 							23
 							:d
-							"[M 302 42 L 295.90164 49.73352 292.17313 42.65564 Z]"
+							"M 302 42 L 295.90164 49.73352 292.17313 42.65564 Z"
 							:fill
 							4282140240
 							:stroke
@@ -215,7 +215,7 @@
 							:id
 							24
 							:d
-							"[M 190 101 L 302 126]"
+							"M 190 101 L 302 126"
 							:stroke
 							4282140240
 							:width
@@ -230,7 +230,7 @@
 							:id
 							25
 							:d
-							"[M 302 126 L 292.34489 127.94322 294.08769 120.13548 Z]"
+							"M 302 126 L 292.34489 127.94322 294.08769 120.13548 Z"
 							:fill
 							4282140240
 							:stroke
@@ -249,7 +249,7 @@
 							:id
 							26
 							:d
-							"[M 190 101 L 302 210]"
+							"M 190 101 L 302 210"
 							:stroke
 							4282140240
 							:width
@@ -264,7 +264,7 @@
 							:id
 							27
 							:d
-							"[M 302 210 L 292.7606 206.58961 298.34007 200.85658 Z]"
+							"M 302 210 L 292.7606 206.58961 298.34007 200.85658 Z"
 							:fill
 							4282140240
 							:stroke
@@ -283,7 +283,7 @@
 							:id
 							28
 							:d
-							"[M 428 126 L 500 126]"
+							"M 428 126 L 500 126"
 							:stroke
 							4282140240
 							:width
@@ -298,7 +298,7 @@
 							:id
 							29
 							:d
-							"[M 500 126 L 491 130 491 122 Z]"
+							"M 500 126 L 491 130 491 122 Z"
 							:fill
 							4282140240
 							:stroke
@@ -323,7 +323,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -342,9 +342,9 @@
 									:stroke
 									0
 									:text
-									"[the app]"
+									"the app"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -364,7 +364,7 @@
 									:stroke
 									0
 									:text
-									"[(Farm create destroy size)]"
+									"(Farm create destroy size)"
 									:font_size
 									11
 									:pos
@@ -384,7 +384,7 @@
 									:stroke
 									0
 									:text
-									"[(. farm :refresh timeout)]"
+									"(. farm :refresh timeout)"
 									:font_size
 									11
 									:pos
@@ -413,9 +413,9 @@
 					:stroke
 					0
 					:text
-					"[node 1]"
+					"node 1"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -441,7 +441,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 34 A 6 6 0 0 1 120 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 34 A 6 6 0 0 1 120 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -460,9 +460,9 @@
 									:stroke
 									0
 									:text
-									"[worker]"
+									"worker"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -482,7 +482,7 @@
 									:stroke
 									0
 									:text
-									"[a child task]"
+									"a child task"
 									:font_size
 									11
 									:pos
@@ -511,9 +511,9 @@
 					:stroke
 					0
 					:text
-					"[node 2]"
+					"node 2"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -539,7 +539,7 @@
 									:id
 									48
 									:d
-									"[M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 34 A 6 6 0 0 1 120 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 34 A 6 6 0 0 1 120 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -558,9 +558,9 @@
 									:stroke
 									0
 									:text
-									"[worker]"
+									"worker"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -580,7 +580,7 @@
 									:stroke
 									0
 									:text
-									"[gone, or too slow]"
+									"gone, or too slow"
 									:font_size
 									11
 									:pos
@@ -609,9 +609,9 @@
 					:stroke
 					0
 					:text
-					"[node 3]"
+					"node 3"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -637,7 +637,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 34 A 6 6 0 0 1 120 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 34 A 6 6 0 0 1 120 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -656,9 +656,9 @@
 									:stroke
 									0
 									:text
-									"[worker]"
+									"worker"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -678,7 +678,7 @@
 									:stroke
 									0
 									:text
-									"[a child task]"
+									"a child task"
 									:font_size
 									11
 									:pos
@@ -713,7 +713,7 @@
 									:id
 									54
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -732,9 +732,9 @@
 									:stroke
 									0
 									:text
-									"[destroy, then create]"
+									"destroy, then create"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -754,7 +754,7 @@
 									:stroke
 									0
 									:text
-									"[a new worker, on any node]"
+									"a new worker, on any node"
 									:font_size
 									11
 									:pos
@@ -783,7 +783,7 @@
 					:stroke
 					0
 					:text
-					"[Each refresh the farm looks at when each worker last answered and whether its node is still there.]"
+					"Each refresh the farm looks at when each worker last answered and whether its node is still there."
 					:font_size
 					12
 					:pos
@@ -803,7 +803,7 @@
 					:stroke
 					0
 					:text
-					"[One that has gone is made again, so the number asked for is always at work.]"
+					"One that has gone is made again, so the number asked for is always at work."
 					:font_size
 					12
 					:pos

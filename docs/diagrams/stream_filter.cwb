@@ -25,7 +25,7 @@
 							:id
 							7
 							:d
-							"[M 250 22 L 290 22]"
+							"M 250 22 L 290 22"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							8
 							:d
-							"[M 290 22 L 281 26 281 18 Z]"
+							"M 290 22 L 281 26 281 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							9
 							:d
-							"[M 450 22 L 490 22]"
+							"M 450 22 L 490 22"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							10
 							:d
-							"[M 490 22 L 481 26 481 18 Z]"
+							"M 490 22 L 481 26 481 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -99,7 +99,7 @@
 									:id
 									14
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -118,9 +118,9 @@
 									:stroke
 									0
 									:text
-									"[a stream in]"
+									"a stream in"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -140,7 +140,7 @@
 									:stroke
 									0
 									:text
-									"[a file, a string, an :in from another task]"
+									"a file, a string, an :in from another task"
 									:font_size
 									11
 									:pos
@@ -170,7 +170,7 @@
 									:id
 									17
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -189,9 +189,9 @@
 									:stroke
 									0
 									:text
-									"[a filter]"
+									"a filter"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -211,7 +211,7 @@
 									:stroke
 									0
 									:text
-									"[lz4, rle, huffman ...]"
+									"lz4, rle, huffman ..."
 									:font_size
 									11
 									:pos
@@ -246,7 +246,7 @@
 									:id
 									20
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -265,9 +265,9 @@
 									:stroke
 									0
 									:text
-									"[a stream out]"
+									"a stream out"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -287,7 +287,7 @@
 									:stroke
 									0
 									:text
-									"[a file, a string, an :out to another task]"
+									"a file, a string, an :out to another task"
 									:font_size
 									11
 									:pos

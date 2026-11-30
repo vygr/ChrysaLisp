@@ -31,7 +31,7 @@
 									:id
 									11
 									:d
-									"[M 6 0 L 50.52588 0 A 6 6 0 0 1 56.52588 6 L 56.52588 18 A 6 6 0 0 1 50.52588 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 50.52588 0 A 6 6 0 0 1 56.52588 6 L 56.52588 18 A 6 6 0 0 1 50.52588 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							7
 							:d
-							"[M 59.52588 12 L 81.52588 12]"
+							"M 59.52588 12 L 81.52588 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							8
 							:d
-							"[M 81.52588 12 L 72.52588 16 72.52588 8 Z]"
+							"M 81.52588 12 L 72.52588 16 72.52588 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									13
 									:d
-									"[M 6 0 L 77.90674 0 A 6 6 0 0 1 83.90674 6 L 83.90674 18 A 6 6 0 0 1 77.90674 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 77.90674 0 A 6 6 0 0 1 83.90674 6 L 83.90674 18 A 6 6 0 0 1 77.90674 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -135,7 +135,7 @@
 									:text
 									Render-tris
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -170,7 +170,7 @@
 									:id
 									15
 									:d
-									"[M 8 0 L 243.61816 0 A 8 8 0 0 1 251.61816 8 L 251.61816 580 A 8 8 0 0 1 243.61816 588 L 8 588 A 8 8 0 0 1 0 580 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 243.61816 0 A 8 8 0 0 1 251.61816 8 L 251.61816 580 A 8 8 0 0 1 243.61816 588 L 8 588 A 8 8 0 0 1 0 580 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -183,7 +183,7 @@
 									:id
 									16
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 243.61816 0 Q 251.61816 0 251.61816 8 L 251.61816 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 243.61816 0 Q 251.61816 0 251.61816 8 L 251.61816 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -204,7 +204,7 @@
 									:text
 									Render-tris
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -224,7 +224,7 @@
 									:stroke
 									0
 									:text
-									"[(Render-tris canvas vfile pfile [cull]) -> render]"
+									"(Render-tris canvas vfile pfile [cull]) -> render"
 									:font_size
 									11
 									:pos
@@ -238,7 +238,7 @@
 									:id
 									19
 									:d
-									"[M 0 50 L 251.61816 50]"
+									"M 0 50 L 251.61816 50"
 									:stroke
 									4282140240
 									:width
@@ -259,9 +259,9 @@
 									:stroke
 									0
 									:text
-									"[properties of Render]"
+									"properties of Render"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									"[:back]"
+									":back"
 									:font_size
 									12
 									:pos
@@ -301,7 +301,7 @@
 									:stroke
 									0
 									:text
-									"[:back_size]"
+									":back_size"
 									:font_size
 									12
 									:pos
@@ -321,7 +321,7 @@
 									:stroke
 									0
 									:text
-									"[:began]"
+									":began"
 									:font_size
 									12
 									:pos
@@ -341,7 +341,7 @@
 									:stroke
 									0
 									:text
-									"[:canvas]"
+									":canvas"
 									:font_size
 									12
 									:pos
@@ -361,7 +361,7 @@
 									:stroke
 									0
 									:text
-									"[:clear]"
+									":clear"
 									:font_size
 									12
 									:pos
@@ -381,7 +381,7 @@
 									:stroke
 									0
 									:text
-									"[:gpu_patience]"
+									":gpu_patience"
 									:font_size
 									12
 									:pos
@@ -401,7 +401,7 @@
 									:stroke
 									0
 									:text
-									"[:gpu_ready]"
+									":gpu_ready"
 									:font_size
 									12
 									:pos
@@ -421,7 +421,7 @@
 									:stroke
 									0
 									:text
-									"[:gpu_warm]"
+									":gpu_warm"
 									:font_size
 									12
 									:pos
@@ -441,7 +441,7 @@
 									:stroke
 									0
 									:text
-									"[:how]"
+									":how"
 									:font_size
 									12
 									:pos
@@ -461,7 +461,7 @@
 									:stroke
 									0
 									:text
-									"[:idle]"
+									":idle"
 									:font_size
 									12
 									:pos
@@ -481,7 +481,7 @@
 									:stroke
 									0
 									:text
-									"[:jobs]"
+									":jobs"
 									:font_size
 									12
 									:pos
@@ -501,7 +501,7 @@
 									:stroke
 									0
 									:text
-									"[:kind]"
+									":kind"
 									:font_size
 									12
 									:pos
@@ -521,7 +521,7 @@
 									:stroke
 									0
 									:text
-									"[:last]"
+									":last"
 									:font_size
 									12
 									:pos
@@ -541,7 +541,7 @@
 									:stroke
 									0
 									:text
-									"[:mboxes]"
+									":mboxes"
 									:font_size
 									12
 									:pos
@@ -561,7 +561,7 @@
 									:stroke
 									0
 									:text
-									"[:mode]"
+									":mode"
 									:font_size
 									12
 									:pos
@@ -581,7 +581,7 @@
 									:stroke
 									0
 									:text
-									"[:no_farm]"
+									":no_farm"
 									:font_size
 									12
 									:pos
@@ -601,7 +601,7 @@
 									:stroke
 									0
 									:text
-									"[:no_gpu]"
+									":no_gpu"
 									:font_size
 									12
 									:pos
@@ -621,7 +621,7 @@
 									:stroke
 									0
 									:text
-									"[:out]"
+									":out"
 									:font_size
 									12
 									:pos
@@ -641,7 +641,7 @@
 									:stroke
 									0
 									:text
-									"[:parked]"
+									":parked"
 									:font_size
 									12
 									:pos
@@ -661,7 +661,7 @@
 									:stroke
 									0
 									:text
-									"[:parks]"
+									":parks"
 									:font_size
 									12
 									:pos
@@ -681,7 +681,7 @@
 									:stroke
 									0
 									:text
-									"[:part]"
+									":part"
 									:font_size
 									12
 									:pos
@@ -701,7 +701,7 @@
 									:stroke
 									0
 									:text
-									"[:partial]"
+									":partial"
 									:font_size
 									12
 									:pos
@@ -721,7 +721,7 @@
 									:stroke
 									0
 									:text
-									"[:patience]"
+									":patience"
 									:font_size
 									12
 									:pos
@@ -741,7 +741,7 @@
 									:stroke
 									0
 									:text
-									"[:ready]"
+									":ready"
 									:font_size
 									12
 									:pos
@@ -761,7 +761,7 @@
 									:stroke
 									0
 									:text
-									"[:standby]"
+									":standby"
 									:font_size
 									12
 									:pos
@@ -781,7 +781,7 @@
 									:stroke
 									0
 									:text
-									"[:standby_out]"
+									":standby_out"
 									:font_size
 									12
 									:pos
@@ -801,7 +801,7 @@
 									:stroke
 									0
 									:text
-									"[:standbys]"
+									":standbys"
 									:font_size
 									12
 									:pos
@@ -821,7 +821,7 @@
 									:stroke
 									0
 									:text
-									"[:ticks]"
+									":ticks"
 									:font_size
 									12
 									:pos
@@ -841,7 +841,7 @@
 									:stroke
 									0
 									:text
-									"[:took]"
+									":took"
 									:font_size
 									12
 									:pos
@@ -855,7 +855,7 @@
 									:id
 									50
 									:d
-									"[M 0 252 L 251.61816 252]"
+									"M 0 252 L 251.61816 252"
 									:stroke
 									4282140240
 									:width
@@ -876,9 +876,9 @@
 									:stroke
 									0
 									:text
-									"[properties it gives itself]"
+									"properties it gives itself"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -898,7 +898,7 @@
 									:stroke
 									0
 									:text
-									"[:began]"
+									":began"
 									:font_size
 									12
 									:pos
@@ -918,7 +918,7 @@
 									:stroke
 									0
 									:text
-									"[:canvas]"
+									":canvas"
 									:font_size
 									12
 									:pos
@@ -938,7 +938,7 @@
 									:stroke
 									0
 									:text
-									"[:cull]"
+									":cull"
 									:font_size
 									12
 									:pos
@@ -958,7 +958,7 @@
 									:stroke
 									0
 									:text
-									"[:draws]"
+									":draws"
 									:font_size
 									12
 									:pos
@@ -978,7 +978,7 @@
 									:stroke
 									0
 									:text
-									"[:here_fn]"
+									":here_fn"
 									:font_size
 									12
 									:pos
@@ -998,7 +998,7 @@
 									:stroke
 									0
 									:text
-									"[:how]"
+									":how"
 									:font_size
 									12
 									:pos
@@ -1018,7 +1018,7 @@
 									:stroke
 									0
 									:text
-									"[:jobs]"
+									":jobs"
 									:font_size
 									12
 									:pos
@@ -1038,7 +1038,7 @@
 									:stroke
 									0
 									:text
-									"[:kind]"
+									":kind"
 									:font_size
 									12
 									:pos
@@ -1058,7 +1058,7 @@
 									:stroke
 									0
 									:text
-									"[:last]"
+									":last"
 									:font_size
 									12
 									:pos
@@ -1078,7 +1078,7 @@
 									:stroke
 									0
 									:text
-									"[:mesh_fn]"
+									":mesh_fn"
 									:font_size
 									12
 									:pos
@@ -1098,7 +1098,7 @@
 									:stroke
 									0
 									:text
-									"[:meshes]"
+									":meshes"
 									:font_size
 									12
 									:pos
@@ -1118,7 +1118,7 @@
 									:stroke
 									0
 									:text
-									"[:mode]"
+									":mode"
 									:font_size
 									12
 									:pos
@@ -1138,7 +1138,7 @@
 									:stroke
 									0
 									:text
-									"[:no_farm]"
+									":no_farm"
 									:font_size
 									12
 									:pos
@@ -1158,7 +1158,7 @@
 									:stroke
 									0
 									:text
-									"[:no_gpu]"
+									":no_gpu"
 									:font_size
 									12
 									:pos
@@ -1178,7 +1178,7 @@
 									:stroke
 									0
 									:text
-									"[:out]"
+									":out"
 									:font_size
 									12
 									:pos
@@ -1198,7 +1198,7 @@
 									:stroke
 									0
 									:text
-									"[:pairs]"
+									":pairs"
 									:font_size
 									12
 									:pos
@@ -1218,7 +1218,7 @@
 									:stroke
 									0
 									:text
-									"[:parks]"
+									":parks"
 									:font_size
 									12
 									:pos
@@ -1238,7 +1238,7 @@
 									:stroke
 									0
 									:text
-									"[:pfile]"
+									":pfile"
 									:font_size
 									12
 									:pos
@@ -1258,7 +1258,7 @@
 									:stroke
 									0
 									:text
-									"[:pipeline]"
+									":pipeline"
 									:font_size
 									12
 									:pos
@@ -1278,7 +1278,7 @@
 									:stroke
 									0
 									:text
-									"[:pixel]"
+									":pixel"
 									:font_size
 									12
 									:pos
@@ -1298,7 +1298,7 @@
 									:stroke
 									0
 									:text
-									"[:ready]"
+									":ready"
 									:font_size
 									12
 									:pos
@@ -1318,7 +1318,7 @@
 									:stroke
 									0
 									:text
-									"[:standby_out]"
+									":standby_out"
 									:font_size
 									12
 									:pos
@@ -1338,7 +1338,7 @@
 									:stroke
 									0
 									:text
-									"[:standbys]"
+									":standbys"
 									:font_size
 									12
 									:pos
@@ -1358,7 +1358,7 @@
 									:stroke
 									0
 									:text
-									"[:stride]"
+									":stride"
 									:font_size
 									12
 									:pos
@@ -1378,7 +1378,7 @@
 									:stroke
 									0
 									:text
-									"[:took]"
+									":took"
 									:font_size
 									12
 									:pos
@@ -1398,7 +1398,7 @@
 									:stroke
 									0
 									:text
-									"[:vertex]"
+									":vertex"
 									:font_size
 									12
 									:pos
@@ -1418,7 +1418,7 @@
 									:stroke
 									0
 									:text
-									"[:vfile]"
+									":vfile"
 									:font_size
 									12
 									:pos
@@ -1432,7 +1432,7 @@
 									:id
 									79
 									:d
-									"[M 0 437 L 251.61816 437]"
+									"M 0 437 L 251.61816 437"
 									:stroke
 									4282140240
 									:width
@@ -1453,9 +1453,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos

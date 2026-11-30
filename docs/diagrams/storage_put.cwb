@@ -25,7 +25,7 @@
 							:id
 							19
 							:d
-							"[M 115 44 L 115 74]"
+							"M 115 44 L 115 74"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							20
 							:d
-							"[M 115 74 L 111 65 119 65 Z]"
+							"M 115 74 L 111 65 119 65 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							21
 							:d
-							"[M 115 118 L 115 148]"
+							"M 115 118 L 115 148"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							22
 							:d
-							"[M 115 148 L 111 139 119 139 Z]"
+							"M 115 148 L 111 139 119 139 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							23
 							:d
-							"[M 115 192 L 115 222]"
+							"M 115 192 L 115 222"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							24
 							:d
-							"[M 115 222 L 111 213 119 213 Z]"
+							"M 115 222 L 111 213 119 213 Z"
 							:fill
 							4282140240
 							:stroke
@@ -121,7 +121,7 @@
 					:id
 					5
 					:d
-					"[M 230 244 L 280 244 280 96 330 96]"
+					"M 230 244 L 280 244 280 96 330 96"
 					:stroke
 					4282140240
 					:width
@@ -138,7 +138,7 @@
 					:id
 					6
 					:d
-					"[M 330 96 L 321 100 321 92 Z]"
+					"M 330 96 L 321 100 321 92 Z"
 					:fill
 					4282140240
 					:stroke
@@ -155,7 +155,7 @@
 					:stroke
 					0
 					:text
-					"[the tender is kicked]"
+					"the tender is kicked"
 					:font_size
 					11
 					:pos
@@ -175,7 +175,7 @@
 							:id
 							25
 							:d
-							"[M 460 118 L 460 148]"
+							"M 460 118 L 460 148"
 							:stroke
 							4282140240
 							:width
@@ -190,7 +190,7 @@
 							:id
 							26
 							:d
-							"[M 460 148 L 456 139 464 139 Z]"
+							"M 460 148 L 456 139 464 139 Z"
 							:fill
 							4282140240
 							:stroke
@@ -209,7 +209,7 @@
 							:id
 							27
 							:d
-							"[M 460 192 L 460 222]"
+							"M 460 192 L 460 222"
 							:stroke
 							4282140240
 							:width
@@ -224,7 +224,7 @@
 							:id
 							28
 							:d
-							"[M 460 222 L 456 213 464 213 Z]"
+							"M 460 222 L 456 213 464 213 Z"
 							:fill
 							4282140240
 							:stroke
@@ -249,7 +249,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -268,9 +268,9 @@
 									:stroke
 									0
 									:text
-									"[1. cut]"
+									"1. cut"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -290,7 +290,7 @@
 									:stroke
 									0
 									:text
-									"[the object into blocks of 64KB]"
+									"the object into blocks of 64KB"
 									:font_size
 									11
 									:pos
@@ -320,7 +320,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -339,9 +339,9 @@
 									:stroke
 									0
 									:text
-									"[2. the blocks]"
+									"2. the blocks"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -361,7 +361,7 @@
 									:stroke
 									0
 									:text
-									"[to one member, those it has not]"
+									"to one member, those it has not"
 									:font_size
 									11
 									:pos
@@ -396,7 +396,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -415,9 +415,9 @@
 									:stroke
 									0
 									:text
-									"[3. the manifest]"
+									"3. the manifest"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -437,7 +437,7 @@
 									:stroke
 									0
 									:text
-									"[the blocks' names, a block too]"
+									"the blocks' names, a block too"
 									:font_size
 									11
 									:pos
@@ -472,7 +472,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -491,9 +491,9 @@
 									:stroke
 									0
 									:text
-									"[4. the path set]"
+									"4. the path set"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -513,7 +513,7 @@
 									:stroke
 									0
 									:text
-									"[if it is what the writer says it was]"
+									"if it is what the writer says it was"
 									:font_size
 									11
 									:pos
@@ -548,7 +548,7 @@
 									:id
 									48
 									:d
-									"[M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 38 A 6 6 0 0 1 254 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 38 A 6 6 0 0 1 254 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -567,9 +567,9 @@
 									:stroke
 									0
 									:text
-									"[5. notes compared]"
+									"5. notes compared"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -589,7 +589,7 @@
 									:stroke
 									0
 									:text
-									"[the other members learn the path]"
+									"the other members learn the path"
 									:font_size
 									11
 									:pos
@@ -624,7 +624,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 38 A 6 6 0 0 1 254 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 38 A 6 6 0 0 1 254 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -643,9 +643,9 @@
 									:stroke
 									0
 									:text
-									"[6. each fetches its share]"
+									"6. each fetches its share"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -665,7 +665,7 @@
 									:stroke
 									0
 									:text
-									"[the blocks it is to keep]"
+									"the blocks it is to keep"
 									:font_size
 									11
 									:pos
@@ -700,7 +700,7 @@
 									:id
 									54
 									:d
-									"[M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 38 A 6 6 0 0 1 254 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 254 0 A 6 6 0 0 1 260 6 L 260 38 A 6 6 0 0 1 254 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -719,9 +719,9 @@
 									:stroke
 									0
 									:text
-									"[7. what is others' let go of]"
+									"7. what is others' let go of"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -741,7 +741,7 @@
 									:stroke
 									0
 									:text
-									"[once each of those has it]"
+									"once each of those has it"
 									:font_size
 									11
 									:pos
@@ -770,7 +770,7 @@
 					:stroke
 					0
 					:text
-					"[The put is done at 4, at the one member. 5 to 7 are the tenders', by themselves:]"
+					"The put is done at 4, at the one member. 5 to 7 are the tenders', by themselves:"
 					:font_size
 					12
 					:pos
@@ -790,7 +790,7 @@
 					:stroke
 					0
 					:text
-					"[the tree, 2,014 files of 162MB, put in 3 s, every member has its copies 13 s after.]"
+					"the tree, 2,014 files of 162MB, put in 3 s, every member has its copies 13 s after."
 					:font_size
 					12
 					:pos

@@ -25,7 +25,7 @@
 							:id
 							17
 							:d
-							"[M 90 84 L 90 110]"
+							"M 90 84 L 90 110"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							18
 							:d
-							"[M 90 110 L 86 101 94 101 Z]"
+							"M 90 110 L 86 101 94 101 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							19
 							:d
-							"[M 180 149 L 250 143]"
+							"M 180 149 L 250 143"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							20
 							:d
-							"[M 250 143 L 241.37451 147.75385 240.69141 139.78314 Z]"
+							"M 250 143 L 241.37451 147.75385 240.69141 139.78314 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							21
 							:d
-							"[M 340 143 L 410 149]"
+							"M 340 143 L 410 149"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							22
 							:d
-							"[M 410 149 L 400.69141 152.21686 401.37451 144.24615 Z]"
+							"M 410 149 L 400.69141 152.21686 401.37451 144.24615 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							23
 							:d
-							"[M 505 110 L 505 84]"
+							"M 505 110 L 505 84"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							24
 							:d
-							"[M 505 84 L 509 93 501 93 Z]"
+							"M 505 84 L 509 93 501 93 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -186,9 +186,9 @@
 									:stroke
 									0
 									:text
-									"[the task that writes]"
+									"the task that writes"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -208,7 +208,7 @@
 									:stroke
 									0
 									:text
-									"[(write-blk) (stream-flush)]"
+									"(write-blk) (stream-flush)"
 									:font_size
 									11
 									:pos
@@ -243,7 +243,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 72 A 6 6 0 0 1 174 78 L 6 78 A 6 6 0 0 1 0 72 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 72 A 6 6 0 0 1 174 78 L 6 78 A 6 6 0 0 1 0 72 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -262,9 +262,9 @@
 									:stroke
 									0
 									:text
-									"[:out stream]"
+									":out stream"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -284,7 +284,7 @@
 									:stroke
 									0
 									:text
-									"[(out-stream mbox)]"
+									"(out-stream mbox)"
 									:font_size
 									11
 									:pos
@@ -304,7 +304,7 @@
 									:stroke
 									0
 									:text
-									"[buffers, cuts into packets,]"
+									"buffers, cuts into packets,"
 									:font_size
 									11
 									:pos
@@ -324,7 +324,7 @@
 									:stroke
 									0
 									:text
-									"[numbers each, seqnum]"
+									"numbers each, seqnum"
 									:font_size
 									11
 									:pos
@@ -359,7 +359,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 20 A 6 6 0 0 1 84 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 20 A 6 6 0 0 1 84 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -378,7 +378,7 @@
 									:stroke
 									0
 									:text
-									"[seqnum 2]"
+									"seqnum 2"
 									:font_size
 									11
 									:pos
@@ -413,7 +413,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 20 A 6 6 0 0 1 84 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 20 A 6 6 0 0 1 84 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -432,7 +432,7 @@
 									:stroke
 									0
 									:text
-									"[seqnum 0]"
+									"seqnum 0"
 									:font_size
 									11
 									:pos
@@ -467,7 +467,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 20 A 6 6 0 0 1 84 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 20 A 6 6 0 0 1 84 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -486,7 +486,7 @@
 									:stroke
 									0
 									:text
-									"[seqnum 1]"
+									"seqnum 1"
 									:font_size
 									11
 									:pos
@@ -515,7 +515,7 @@
 					:stroke
 					0
 					:text
-					"[messages, which may]"
+					"messages, which may"
 					:font_size
 					11
 					:pos
@@ -535,7 +535,7 @@
 					:stroke
 					0
 					:text
-					"[arrive in any order]"
+					"arrive in any order"
 					:font_size
 					11
 					:pos
@@ -561,7 +561,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 72 A 6 6 0 0 1 184 78 L 6 78 A 6 6 0 0 1 0 72 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 72 A 6 6 0 0 1 184 78 L 6 78 A 6 6 0 0 1 0 72 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -580,9 +580,9 @@
 									:stroke
 									0
 									:text
-									"[:in stream]"
+									":in stream"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -602,7 +602,7 @@
 									:stroke
 									0
 									:text
-									"[(in-stream), its own mailbox]"
+									"(in-stream), its own mailbox"
 									:font_size
 									11
 									:pos
@@ -622,7 +622,7 @@
 									:stroke
 									0
 									:text
-									"[puts them back in order,]"
+									"puts them back in order,"
 									:font_size
 									11
 									:pos
@@ -642,7 +642,7 @@
 									:stroke
 									0
 									:text
-									"[sends acks]"
+									"sends acks"
 									:font_size
 									11
 									:pos
@@ -677,7 +677,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -696,9 +696,9 @@
 									:stroke
 									0
 									:text
-									"[the task that reads]"
+									"the task that reads"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -718,7 +718,7 @@
 									:stroke
 									0
 									:text
-									"[(read-line) (read-char)]"
+									"(read-line) (read-char)"
 									:font_size
 									11
 									:pos
@@ -747,7 +747,7 @@
 					:stroke
 					0
 					:text
-					"[Closing the :out stream sends stopping, then stopped: the reader sees the end of the stream.]"
+					"Closing the :out stream sends stopping, then stopped: the reader sees the end of the stream."
 					:font_size
 					12
 					:pos
@@ -767,7 +767,7 @@
 					:stroke
 					0
 					:text
-					"[Neither task knows which node the other is on.]"
+					"Neither task knows which node the other is on."
 					:font_size
 					12
 					:pos

@@ -25,7 +25,7 @@
 							:id
 							17
 							:d
-							"[M 420 142 L 350 22]"
+							"M 420 142 L 350 22"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							18
 							:d
-							"[M 350 22 L 357.98982 27.75848 351.07967 31.78937 Z]"
+							"M 350 22 L 357.98982 27.75848 351.07967 31.78937 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[sent]"
+					"sent"
 					:font_size
 					11
 					:pos
@@ -79,7 +79,7 @@
 							:id
 							19
 							:d
-							"[M 350 22 L 430 22]"
+							"M 350 22 L 430 22"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							20
 							:d
-							"[M 430 22 L 421 26 421 18 Z]"
+							"M 430 22 L 421 26 421 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -113,7 +113,7 @@
 					:stroke
 					0
 					:text
-					"[goes on]"
+					"goes on"
 					:font_size
 					11
 					:pos
@@ -133,7 +133,7 @@
 							:id
 							21
 							:d
-							"[M 580 22 L 620 22]"
+							"M 580 22 L 620 22"
 							:stroke
 							4282140240
 							:width
@@ -148,7 +148,7 @@
 							:id
 							22
 							:d
-							"[M 620 22 L 611 26 611 18 Z]"
+							"M 620 22 L 611 26 611 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 					:stroke
 					0
 					:text
-					"[goes on]"
+					"goes on"
 					:font_size
 					11
 					:pos
@@ -187,7 +187,7 @@
 							:id
 							23
 							:d
-							"[M 620 22 L 610 142]"
+							"M 620 22 L 610 142"
 							:stroke
 							4282140240
 							:width
@@ -202,7 +202,7 @@
 							:id
 							24
 							:d
-							"[M 610 142 L 606.7612 132.69902 614.73349 133.36333 Z]"
+							"M 610 142 L 606.7612 132.69902 614.73349 133.36333 Z"
 							:fill
 							4282140240
 							:stroke
@@ -221,7 +221,7 @@
 					:stroke
 					0
 					:text
-					"[the answer]"
+					"the answer"
 					:font_size
 					11
 					:pos
@@ -247,7 +247,7 @@
 									:id
 									29
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -266,9 +266,9 @@
 									:stroke
 									0
 									:text
-									"[who asks]"
+									"who asks"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -288,7 +288,7 @@
 									:stroke
 									0
 									:text
-									"[a function and where to start]"
+									"a function and where to start"
 									:font_size
 									11
 									:pos
@@ -323,7 +323,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -342,9 +342,9 @@
 									:stroke
 									0
 									:text
-									"[member m-a]"
+									"member m-a"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -364,7 +364,7 @@
 									:stroke
 									0
 									:text
-									"[blocks 1, 2, 3]"
+									"blocks 1, 2, 3"
 									:font_size
 									11
 									:pos
@@ -399,7 +399,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -418,9 +418,9 @@
 									:stroke
 									0
 									:text
-									"[member m-c]"
+									"member m-c"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -440,7 +440,7 @@
 									:stroke
 									0
 									:text
-									"[blocks 4, 5]"
+									"blocks 4, 5"
 									:font_size
 									11
 									:pos
@@ -475,7 +475,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -494,9 +494,9 @@
 									:stroke
 									0
 									:text
-									"[member m-d]"
+									"member m-d"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -516,7 +516,7 @@
 									:stroke
 									0
 									:text
-									"[block 6, the last]"
+									"block 6, the last"
 									:font_size
 									11
 									:pos
@@ -545,7 +545,7 @@
 					:stroke
 					0
 					:text
-					"[At each member the function is given each block it keeps there, and what it has worked out so far,]"
+					"At each member the function is given each block it keeps there, and what it has worked out so far,"
 					:font_size
 					12
 					:pos
@@ -565,7 +565,7 @@
 					:stroke
 					0
 					:text
-					"[and is sent on, with that, to a member that keeps the next. The blocks never move, the function does.]"
+					"and is sent on, with that, to a member that keeps the next. The blocks never move, the function does."
 					:font_size
 					12
 					:pos
@@ -585,7 +585,7 @@
 					:stroke
 					0
 					:text
-					"[A step has 50ms, then the slow lane and a second, then it is done with, and who asked is told.]"
+					"A step has 50ms, then the slow lane and a second, then it is done with, and who asked is told."
 					:font_size
 					12
 					:pos

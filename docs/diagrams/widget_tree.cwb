@@ -25,7 +25,7 @@
 							:id
 							20
 							:d
-							"[M 270 46 L 270 86]"
+							"M 270 46 L 270 86"
 							:stroke
 							4282140240
 							:width
@@ -48,7 +48,7 @@
 							:id
 							21
 							:d
-							"[M 270 132 L 150 172]"
+							"M 270 132 L 150 172"
 							:stroke
 							4282140240
 							:width
@@ -71,7 +71,7 @@
 							:id
 							22
 							:d
-							"[M 270 132 L 310 172]"
+							"M 270 132 L 310 172"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							23
 							:d
-							"[M 310 218 L 235 258]"
+							"M 310 218 L 235 258"
 							:stroke
 							4282140240
 							:width
@@ -117,7 +117,7 @@
 							:id
 							24
 							:d
-							"[M 310 218 L 375 258]"
+							"M 310 218 L 375 258"
 							:stroke
 							4282140240
 							:width
@@ -146,7 +146,7 @@
 									:id
 									31
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 40 A 6 6 0 0 1 194 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 40 A 6 6 0 0 1 194 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -165,9 +165,9 @@
 									:stroke
 									0
 									:text
-									"[Window]"
+									"Window"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -187,7 +187,7 @@
 									:stroke
 									0
 									:text
-									"[:paper  :font  :ink]"
+									":paper  :font  :ink"
 									:font_size
 									11
 									:pos
@@ -222,7 +222,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 40 A 6 6 0 0 1 144 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 40 A 6 6 0 0 1 144 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -241,9 +241,9 @@
 									:stroke
 									0
 									:text
-									"[Flow]"
+									"Flow"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -263,7 +263,7 @@
 									:stroke
 									0
 									:text
-									"[:flow_flags]"
+									":flow_flags"
 									:font_size
 									11
 									:pos
@@ -298,7 +298,7 @@
 									:id
 									37
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 40 A 6 6 0 0 1 114 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 40 A 6 6 0 0 1 114 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -317,9 +317,9 @@
 									:stroke
 									0
 									:text
-									"[Title]"
+									"Title"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -339,7 +339,7 @@
 									:stroke
 									0
 									:text
-									"[:text]"
+									":text"
 									:font_size
 									11
 									:pos
@@ -374,7 +374,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 40 A 6 6 0 0 1 114 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 40 A 6 6 0 0 1 114 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -393,9 +393,9 @@
 									:stroke
 									0
 									:text
-									"[Grid]"
+									"Grid"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -415,7 +415,7 @@
 									:stroke
 									0
 									:text
-									"[:grid_width]"
+									":grid_width"
 									:font_size
 									11
 									:pos
@@ -450,7 +450,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 40 A 6 6 0 0 1 104 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 40 A 6 6 0 0 1 104 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -469,9 +469,9 @@
 									:stroke
 									0
 									:text
-									"[Button]"
+									"Button"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -491,7 +491,7 @@
 									:stroke
 									0
 									:text
-									"[:text]"
+									":text"
 									:font_size
 									11
 									:pos
@@ -526,7 +526,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 40 A 6 6 0 0 1 124 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 40 A 6 6 0 0 1 124 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -545,9 +545,9 @@
 									:stroke
 									0
 									:text
-									"[Button]"
+									"Button"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -567,7 +567,7 @@
 									:stroke
 									0
 									:text
-									"[:text  :paper]"
+									":text  :paper"
 									:font_size
 									11
 									:pos
@@ -596,9 +596,9 @@
 					:stroke
 					0
 					:text
-					"[(get :paper this) in the first Button:]"
+					"(get :paper this) in the first Button:"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -618,7 +618,7 @@
 					:stroke
 					0
 					:text
-					"[not on the Button, not on the Grid, not on the Flow,]"
+					"not on the Button, not on the Grid, not on the Flow,"
 					:font_size
 					11
 					:pos
@@ -638,7 +638,7 @@
 					:stroke
 					0
 					:text
-					"[found on the Window. One :paper at the root]"
+					"found on the Window. One :paper at the root"
 					:font_size
 					11
 					:pos
@@ -658,7 +658,7 @@
 					:stroke
 					0
 					:text
-					"[colours the whole tree.]"
+					"colours the whole tree."
 					:font_size
 					11
 					:pos
@@ -678,7 +678,7 @@
 					:stroke
 					0
 					:text
-					"[The second Button has its own, found at once.]"
+					"The second Button has its own, found at once."
 					:font_size
 					11
 					:pos
@@ -698,7 +698,7 @@
 					:stroke
 					0
 					:text
-					"[(def? :min_width this) asks this widget only.]"
+					"(def? :min_width this) asks this widget only."
 					:font_size
 					11
 					:pos
@@ -718,7 +718,7 @@
 					:stroke
 					0
 					:text
-					"[A widget is a Lisp environment, its parent in the tree is its parent environment.]"
+					"A widget is a Lisp environment, its parent in the tree is its parent environment."
 					:font_size
 					12
 					:pos

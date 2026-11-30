@@ -31,7 +31,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 184 A 6 6 0 0 1 204 190 L 6 190 A 6 6 0 0 1 0 184 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 184 A 6 6 0 0 1 204 190 L 6 190 A 6 6 0 0 1 0 184 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -78,7 +78,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 184 A 6 6 0 0 1 204 190 L 6 190 A 6 6 0 0 1 0 184 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 184 A 6 6 0 0 1 204 190 L 6 190 A 6 6 0 0 1 0 184 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -130,7 +130,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 184 A 6 6 0 0 1 204 190 L 6 190 A 6 6 0 0 1 0 184 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 184 A 6 6 0 0 1 204 190 L 6 190 A 6 6 0 0 1 0 184 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -176,7 +176,7 @@
 							:id
 							31
 							:d
-							"[M 105 90 L 105 118]"
+							"M 105 90 L 105 118"
 							:stroke
 							4282140240
 							:width
@@ -191,7 +191,7 @@
 							:id
 							32
 							:d
-							"[M 105 118 L 101 109 109 109 Z]"
+							"M 105 118 L 101 109 109 109 Z"
 							:fill
 							4282140240
 							:stroke
@@ -210,7 +210,7 @@
 					:stroke
 					0
 					:text
-					"[starts]"
+					"starts"
 					:font_size
 					11
 					:pos
@@ -230,7 +230,7 @@
 							:id
 							33
 							:d
-							"[M 380 90 L 380 118]"
+							"M 380 90 L 380 118"
 							:stroke
 							4282140240
 							:width
@@ -245,7 +245,7 @@
 							:id
 							34
 							:d
-							"[M 380 118 L 376 109 384 109 Z]"
+							"M 380 118 L 376 109 384 109 Z"
 							:fill
 							4282140240
 							:stroke
@@ -264,7 +264,7 @@
 					:stroke
 					0
 					:text
-					"[starts]"
+					"starts"
 					:font_size
 					11
 					:pos
@@ -284,7 +284,7 @@
 							:id
 							35
 							:d
-							"[M 655 90 L 655 118]"
+							"M 655 90 L 655 118"
 							:stroke
 							4282140240
 							:width
@@ -299,7 +299,7 @@
 							:id
 							36
 							:d
-							"[M 655 118 L 651 109 659 109 Z]"
+							"M 655 118 L 651 109 659 109 Z"
 							:fill
 							4282140240
 							:stroke
@@ -318,7 +318,7 @@
 					:stroke
 					0
 					:text
-					"[starts]"
+					"starts"
 					:font_size
 					11
 					:pos
@@ -338,7 +338,7 @@
 							:id
 							37
 							:d
-							"[M 195 61 L 290 61]"
+							"M 195 61 L 290 61"
 							:stroke
 							4282140240
 							:width
@@ -361,7 +361,7 @@
 					:stroke
 					0
 					:text
-					"[sync]"
+					"sync"
 					:font_size
 					11
 					:pos
@@ -381,7 +381,7 @@
 							:id
 							38
 							:d
-							"[M 470 61 L 565 61]"
+							"M 470 61 L 565 61"
 							:stroke
 							4282140240
 							:width
@@ -404,7 +404,7 @@
 					:stroke
 					0
 					:text
-					"[sync]"
+					"sync"
 					:font_size
 					11
 					:pos
@@ -424,9 +424,9 @@
 					:stroke
 					0
 					:text
-					"[this machine]"
+					"this machine"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -452,7 +452,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -471,9 +471,9 @@
 									:stroke
 									0
 									:text
-									"[member]"
+									"member"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -493,7 +493,7 @@
 									:stroke
 									0
 									:text
-									"[./rack.sh up]"
+									"./rack.sh up"
 									:font_size
 									11
 									:pos
@@ -513,7 +513,7 @@
 									:stroke
 									0
 									:text
-									"[in the mesh, takes a sync]"
+									"in the mesh, takes a sync"
 									:font_size
 									11
 									:pos
@@ -548,7 +548,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -567,9 +567,9 @@
 									:stroke
 									0
 									:text
-									"[a fresh session]"
+									"a fresh session"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -589,7 +589,7 @@
 									:stroke
 									0
 									:text
-									"[on the boot image as it is now]"
+									"on the boot image as it is now"
 									:font_size
 									11
 									:pos
@@ -609,7 +609,7 @@
 									:stroke
 									0
 									:text
-									"[runs the tests, and goes]"
+									"runs the tests, and goes"
 									:font_size
 									11
 									:pos
@@ -638,9 +638,9 @@
 					:stroke
 					0
 					:text
-					"[another]"
+					"another"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -666,7 +666,7 @@
 									:id
 									59
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -685,9 +685,9 @@
 									:stroke
 									0
 									:text
-									"[member]"
+									"member"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -707,7 +707,7 @@
 									:stroke
 									0
 									:text
-									"[./rack.sh up]"
+									"./rack.sh up"
 									:font_size
 									11
 									:pos
@@ -727,7 +727,7 @@
 									:stroke
 									0
 									:text
-									"[in the mesh, takes a sync]"
+									"in the mesh, takes a sync"
 									:font_size
 									11
 									:pos
@@ -762,7 +762,7 @@
 									:id
 									63
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -781,9 +781,9 @@
 									:stroke
 									0
 									:text
-									"[a fresh session]"
+									"a fresh session"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -803,7 +803,7 @@
 									:stroke
 									0
 									:text
-									"[on the boot image as it is now]"
+									"on the boot image as it is now"
 									:font_size
 									11
 									:pos
@@ -823,7 +823,7 @@
 									:stroke
 									0
 									:text
-									"[runs the tests, and goes]"
+									"runs the tests, and goes"
 									:font_size
 									11
 									:pos
@@ -852,9 +852,9 @@
 					:stroke
 					0
 					:text
-					"[and another]"
+					"and another"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -880,7 +880,7 @@
 									:id
 									67
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -899,9 +899,9 @@
 									:stroke
 									0
 									:text
-									"[member]"
+									"member"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -921,7 +921,7 @@
 									:stroke
 									0
 									:text
-									"[./rack.sh up]"
+									"./rack.sh up"
 									:font_size
 									11
 									:pos
@@ -941,7 +941,7 @@
 									:stroke
 									0
 									:text
-									"[in the mesh, takes a sync]"
+									"in the mesh, takes a sync"
 									:font_size
 									11
 									:pos
@@ -976,7 +976,7 @@
 									:id
 									71
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 52 A 6 6 0 0 1 174 58 L 6 58 A 6 6 0 0 1 0 52 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -995,9 +995,9 @@
 									:stroke
 									0
 									:text
-									"[a fresh session]"
+									"a fresh session"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1017,7 +1017,7 @@
 									:stroke
 									0
 									:text
-									"[on the boot image as it is now]"
+									"on the boot image as it is now"
 									:font_size
 									11
 									:pos
@@ -1037,7 +1037,7 @@
 									:stroke
 									0
 									:text
-									"[runs the tests, and goes]"
+									"runs the tests, and goes"
 									:font_size
 									11
 									:pos
@@ -1066,7 +1066,7 @@
 					:stroke
 					0
 					:text
-					"[1  the trees of the others are made the same as this one's, sync]"
+					"1  the trees of the others are made the same as this one's, sync"
 					:font_size
 					11
 					:pos
@@ -1086,7 +1086,7 @@
 					:stroke
 					0
 					:text
-					"[2  with -b, a session on each makes the system first]"
+					"2  with -b, a session on each makes the system first"
 					:font_size
 					11
 					:pos
@@ -1106,7 +1106,7 @@
 					:stroke
 					0
 					:text
-					"[3  each machine starts a session of its own, that runs the command and says how it went]"
+					"3  each machine starts a session of its own, that runs the command and says how it went"
 					:font_size
 					11
 					:pos
@@ -1126,7 +1126,7 @@
 					:stroke
 					0
 					:text
-					"[4  a line a machine comes back to where it was asked]"
+					"4  a line a machine comes back to where it was asked"
 					:font_size
 					11
 					:pos

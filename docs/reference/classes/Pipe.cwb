@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 196.24048 0 A 8 8 0 0 1 204.24048 8 L 204.24048 327 A 8 8 0 0 1 196.24048 335 L 8 335 A 8 8 0 0 1 0 327 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 196.24048 0 A 8 8 0 0 1 204.24048 8 L 204.24048 327 A 8 8 0 0 1 196.24048 335 L 8 335 A 8 8 0 0 1 0 327 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 196.24048 0 Q 204.24048 0 204.24048 8 L 204.24048 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 196.24048 0 Q 204.24048 0 204.24048 8 L 204.24048 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -59,7 +59,7 @@
 							:text
 							Pipe
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[(Pipe cmdline [user_select]) -> pipe | :nil]"
+							"(Pipe cmdline [user_select]) -> pipe | :nil"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 204.24048 50]"
+							"M 0 50 L 204.24048 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[properties it gives itself]"
+							"properties it gives itself"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:eof]"
+							":eof"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:ids]"
+							":ids"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:select]"
+							":select"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:state]"
+							":state"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:stdout]"
+							":stdout"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:streams]"
+							":streams"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:user_select]"
+							":user_select"
 							:font_size
 							12
 							:pos
@@ -270,7 +270,7 @@
 							:id
 							16
 							:d
-							"[M 0 201 L 204.24048 201]"
+							"M 0 201 L 204.24048 201"
 							:stroke
 							4282140240
 							:width
@@ -291,9 +291,9 @@
 							:stroke
 							0
 							:text
-							"[methods]"
+							"methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos

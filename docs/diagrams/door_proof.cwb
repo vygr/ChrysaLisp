@@ -25,7 +25,7 @@
 							:id
 							24
 							:d
-							"[M 190 48 L 470 48]"
+							"M 190 48 L 470 48"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							25
 							:d
-							"[M 470 48 L 461 52 461 44 Z]"
+							"M 470 48 L 461 52 461 44 Z"
 							:fill
 							4282140240
 							:stroke
@@ -51,7 +51,7 @@
 							:id
 							26
 							:d
-							"[M 190 48 L 199 44 199 52 Z]"
+							"M 190 48 L 199 44 199 52 Z"
 							:fill
 							4282140240
 							:stroke
@@ -70,7 +70,7 @@
 					:stroke
 					0
 					:text
-					"[CLDOOR3, version, nonce, share, seal?]"
+					"CLDOOR3, version, nonce, share, seal?"
 					:font_size
 					11
 					:pos
@@ -90,7 +90,7 @@
 							:id
 							27
 							:d
-							"[M 190 114 L 470 114]"
+							"M 190 114 L 470 114"
 							:stroke
 							4282140240
 							:width
@@ -105,7 +105,7 @@
 							:id
 							28
 							:d
-							"[M 470 114 L 461 118 461 110 Z]"
+							"M 470 114 L 461 118 461 110 Z"
 							:fill
 							4282140240
 							:stroke
@@ -124,7 +124,7 @@
 					:stroke
 					0
 					:text
-					"[32 bytes]"
+					"32 bytes"
 					:font_size
 					11
 					:pos
@@ -144,7 +144,7 @@
 							:id
 							29
 							:d
-							"[M 470 180 L 190 180]"
+							"M 470 180 L 190 180"
 							:stroke
 							4282140240
 							:width
@@ -159,7 +159,7 @@
 							:id
 							30
 							:d
-							"[M 190 180 L 199 176 199 184 Z]"
+							"M 190 180 L 199 176 199 184 Z"
 							:fill
 							4282140240
 							:stroke
@@ -178,7 +178,7 @@
 					:stroke
 					0
 					:text
-					"[32 bytes]"
+					"32 bytes"
 					:font_size
 					11
 					:pos
@@ -198,7 +198,7 @@
 							:id
 							31
 							:d
-							"[M 190 246 L 470 246]"
+							"M 190 246 L 470 246"
 							:stroke
 							4282140240
 							:width
@@ -221,7 +221,7 @@
 					:stroke
 					0
 					:text
-					"[5 seconds for all of it]"
+					"5 seconds for all of it"
 					:font_size
 					11
 					:pos
@@ -241,9 +241,9 @@
 					:stroke
 					0
 					:text
-					"[the end that dialled]"
+					"the end that dialled"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -263,9 +263,9 @@
 					:stroke
 					0
 					:text
-					"[the end that listened]"
+					"the end that listened"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -291,7 +291,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -310,7 +310,7 @@
 									:stroke
 									0
 									:text
-									"[makes up a nonce and an]"
+									"makes up a nonce and an"
 									:font_size
 									11
 									:pos
@@ -330,7 +330,7 @@
 									:stroke
 									0
 									:text
-									"[X25519 share, new each time]"
+									"X25519 share, new each time"
 									:font_size
 									11
 									:pos
@@ -365,7 +365,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -384,7 +384,7 @@
 									:stroke
 									0
 									:text
-									"[makes up a nonce and an]"
+									"makes up a nonce and an"
 									:font_size
 									11
 									:pos
@@ -404,7 +404,7 @@
 									:stroke
 									0
 									:text
-									"[X25519 share, new each time]"
+									"X25519 share, new each time"
 									:font_size
 									11
 									:pos
@@ -439,7 +439,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -458,7 +458,7 @@
 									:stroke
 									0
 									:text
-									"[HMAC-SHA256 under the key of]"
+									"HMAC-SHA256 under the key of"
 									:font_size
 									11
 									:pos
@@ -478,7 +478,7 @@
 									:stroke
 									0
 									:text
-									"[D and all that was said]"
+									"D and all that was said"
 									:font_size
 									11
 									:pos
@@ -513,7 +513,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -532,7 +532,7 @@
 									:stroke
 									0
 									:text
-									"[checks it]"
+									"checks it"
 									:font_size
 									11
 									:pos
@@ -552,7 +552,7 @@
 									:stroke
 									0
 									:text
-									"[with its own copy of the key]"
+									"with its own copy of the key"
 									:font_size
 									11
 									:pos
@@ -587,7 +587,7 @@
 									:id
 									52
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -606,7 +606,7 @@
 									:stroke
 									0
 									:text
-									"[checks it]"
+									"checks it"
 									:font_size
 									11
 									:pos
@@ -626,7 +626,7 @@
 									:stroke
 									0
 									:text
-									"[with its own copy of the key]"
+									"with its own copy of the key"
 									:font_size
 									11
 									:pos
@@ -661,7 +661,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -680,7 +680,7 @@
 									:stroke
 									0
 									:text
-									"[HMAC-SHA256 under the key of]"
+									"HMAC-SHA256 under the key of"
 									:font_size
 									11
 									:pos
@@ -700,7 +700,7 @@
 									:stroke
 									0
 									:text
-									"[L and all that was said]"
+									"L and all that was said"
 									:font_size
 									11
 									:pos
@@ -735,7 +735,7 @@
 									:id
 									58
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -754,7 +754,7 @@
 									:stroke
 									0
 									:text
-									"[both right: a link]"
+									"both right: a link"
 									:font_size
 									11
 									:pos
@@ -774,7 +774,7 @@
 									:stroke
 									0
 									:text
-									"[wrong, or too slow: closed]"
+									"wrong, or too slow: closed"
 									:font_size
 									11
 									:pos
@@ -809,7 +809,7 @@
 									:id
 									61
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -828,7 +828,7 @@
 									:stroke
 									0
 									:text
-									"[both right: a link]"
+									"both right: a link"
 									:font_size
 									11
 									:pos
@@ -848,7 +848,7 @@
 									:stroke
 									0
 									:text
-									"[wrong, or too slow: closed]"
+									"wrong, or too slow: closed"
 									:font_size
 									11
 									:pos
@@ -877,7 +877,7 @@
 					:stroke
 					0
 					:text
-					"[The key is never sent. The nonces are new every time, so an answer heard once is no use again.]"
+					"The key is never sent. The nonces are new every time, so an answer heard once is no use again."
 					:font_size
 					11
 					:pos
@@ -897,7 +897,7 @@
 					:stroke
 					0
 					:text
-					"[The two ends say different things, D and L, so one's answer is no use sent back to it.]"
+					"The two ends say different things, D and L, so one's answer is no use sent back to it."
 					:font_size
 					11
 					:pos
@@ -917,7 +917,7 @@
 					:stroke
 					0
 					:text
-					"[Dialled outside the private addresses, the link is sealed: keys each way from the shares and the key.]"
+					"Dialled outside the private addresses, the link is sealed: keys each way from the shares and the key."
 					:font_size
 					11
 					:pos
@@ -937,7 +937,7 @@
 					:stroke
 					0
 					:text
-					"[On the LAN it is not, and costs nothing more. The seal byte is the dialler's, and in the proof.]"
+					"On the LAN it is not, and costs nothing more. The seal byte is the dialler's, and in the proof."
 					:font_size
 					11
 					:pos

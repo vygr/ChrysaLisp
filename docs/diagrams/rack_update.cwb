@@ -25,7 +25,7 @@
 							:id
 							21
 							:d
-							"[M 190 22 L 310 22]"
+							"M 190 22 L 310 22"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							22
 							:d
-							"[M 310 22 L 301 26 301 18 Z]"
+							"M 310 22 L 301 26 301 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[-f: each 10 min]"
+					"-f: each 10 min"
 					:font_size
 					11
 					:pos
@@ -79,7 +79,7 @@
 							:id
 							23
 							:d
-							"[M 430 44 L 430 80]"
+							"M 430 44 L 430 80"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							24
 							:d
-							"[M 430 80 L 426 71 434 71 Z]"
+							"M 430 80 L 426 71 434 71 Z"
 							:fill
 							4282140240
 							:stroke
@@ -113,7 +113,7 @@
 							:id
 							25
 							:d
-							"[M 430 124 L 430 160]"
+							"M 430 124 L 430 160"
 							:stroke
 							4282140240
 							:width
@@ -128,7 +128,7 @@
 							:id
 							26
 							:d
-							"[M 430 160 L 426 151 434 151 Z]"
+							"M 430 160 L 426 151 434 151 Z"
 							:fill
 							4282140240
 							:stroke
@@ -147,7 +147,7 @@
 							:id
 							27
 							:d
-							"[M 330 182 L 200 182]"
+							"M 330 182 L 200 182"
 							:stroke
 							4282140240
 							:width
@@ -162,7 +162,7 @@
 							:id
 							28
 							:d
-							"[M 200 182 L 209 178 209 186 Z]"
+							"M 200 182 L 209 178 209 186 Z"
 							:fill
 							4282140240
 							:stroke
@@ -181,7 +181,7 @@
 					:stroke
 					0
 					:text
-					"[built]"
+					"built"
 					:font_size
 					11
 					:pos
@@ -201,7 +201,7 @@
 							:id
 							29
 							:d
-							"[M 430 204 L 435 240]"
+							"M 430 204 L 435 240"
 							:stroke
 							4282140240
 							:width
@@ -216,7 +216,7 @@
 							:id
 							30
 							:d
-							"[M 435 240 L 429.80006 231.63593 437.72389 230.53546 Z]"
+							"M 435 240 L 429.80006 231.63593 437.72389 230.53546 Z"
 							:fill
 							4282140240
 							:stroke
@@ -235,7 +235,7 @@
 					:stroke
 					0
 					:text
-					"[failed]"
+					"failed"
 					:font_size
 					11
 					:pos
@@ -255,7 +255,7 @@
 							:id
 							31
 							:d
-							"[M 100 160 L 95 44]"
+							"M 100 160 L 95 44"
 							:stroke
 							4282140240
 							:width
@@ -270,7 +270,7 @@
 							:id
 							32
 							:d
-							"[M 95 44 L 99.38382 52.81938 91.39127 53.16386 Z]"
+							"M 95 44 L 99.38382 52.81938 91.39127 53.16386 Z"
 							:fill
 							4282140240
 							:stroke
@@ -289,7 +289,7 @@
 							:id
 							33
 							:d
-							"[M 300 262 L 200 182]"
+							"M 300 262 L 200 182"
 							:stroke
 							4282140240
 							:width
@@ -304,7 +304,7 @@
 							:id
 							34
 							:d
-							"[M 200 182 L 209.5266 184.49878 204.52904 190.74573 Z]"
+							"M 200 182 L 209.5266 184.49878 204.52904 190.74573 Z"
 							:fill
 							4282140240
 							:stroke
@@ -323,7 +323,7 @@
 					:stroke
 					0
 					:text
-					"[started again on it]"
+					"started again on it"
 					:font_size
 					11
 					:pos
@@ -349,7 +349,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -368,7 +368,7 @@
 									:stroke
 									0
 									:text
-									"[the member runs]"
+									"the member runs"
 									:font_size
 									11
 									:pos
@@ -388,7 +388,7 @@
 									:stroke
 									0
 									:text
-									"[rack.sh's loop waits on it]"
+									"rack.sh's loop waits on it"
 									:font_size
 									11
 									:pos
@@ -418,7 +418,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 38 A 6 6 0 0 1 234 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 234 0 A 6 6 0 0 1 240 6 L 240 38 A 6 6 0 0 1 234 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -437,7 +437,7 @@
 									:stroke
 									0
 									:text
-									"[the herd gave a newer waypoint, or,]"
+									"the herd gave a newer waypoint, or,"
 									:font_size
 									11
 									:pos
@@ -457,7 +457,7 @@
 									:stroke
 									0
 									:text
-									"[followed, -f, the branch moved on]"
+									"followed, -f, the branch moved on"
 									:font_size
 									11
 									:pos
@@ -492,7 +492,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -511,7 +511,7 @@
 									:stroke
 									0
 									:text
-									"[the member stopped, and]"
+									"the member stopped, and"
 									:font_size
 									11
 									:pos
@@ -531,7 +531,7 @@
 									:stroke
 									0
 									:text
-									"[-f, the tree fast forwarded]"
+									"-f, the tree fast forwarded"
 									:font_size
 									11
 									:pos
@@ -566,7 +566,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -585,7 +585,7 @@
 									:stroke
 									0
 									:text
-									"[make install]"
+									"make install"
 									:font_size
 									11
 									:pos
@@ -605,7 +605,7 @@
 									:stroke
 									0
 									:text
-									"[Windows: rack.bat, the snapshot]"
+									"Windows: rack.bat, the snapshot"
 									:font_size
 									11
 									:pos
@@ -640,7 +640,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -659,7 +659,7 @@
 									:stroke
 									0
 									:text
-									"[built: started again on it,]"
+									"built: started again on it,"
 									:font_size
 									11
 									:pos
@@ -679,7 +679,7 @@
 									:stroke
 									0
 									:text
-									"[notes the waypoint]"
+									"notes the waypoint"
 									:font_size
 									11
 									:pos
@@ -714,7 +714,7 @@
 									:id
 									56
 									:d
-									"[M 6 0 L 264 0 A 6 6 0 0 1 270 6 L 270 38 A 6 6 0 0 1 264 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 264 0 A 6 6 0 0 1 270 6 L 270 38 A 6 6 0 0 1 264 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -733,7 +733,7 @@
 									:stroke
 									0
 									:text
-									"[failed: back to the commit it was at,]"
+									"failed: back to the commit it was at,"
 									:font_size
 									11
 									:pos
@@ -753,7 +753,7 @@
 									:stroke
 									0
 									:text
-									"[built again, that commit not tried again]"
+									"built again, that commit not tried again"
 									:font_size
 									11
 									:pos
@@ -782,7 +782,7 @@
 					:stroke
 					0
 					:text
-					"[A tree with a change of its own is not taken on. Each machine followed updates from git itself, not by the mesh,]"
+					"A tree with a change of its own is not taken on. Each machine followed updates from git itself, not by the mesh,"
 					:font_size
 					11
 					:pos
@@ -802,7 +802,7 @@
 					:stroke
 					0
 					:text
-					"[so a change that old and new machines can not link over still reaches them all.]"
+					"so a change that old and new machines can not link over still reaches them all."
 					:font_size
 					11
 					:pos

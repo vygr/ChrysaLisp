@@ -31,7 +31,7 @@
 									:id
 									14
 									:d
-									"[M 6 0 L 39.86475 0 A 6 6 0 0 1 45.86475 6 L 45.86475 18 A 6 6 0 0 1 39.86475 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 39.86475 0 A 6 6 0 0 1 45.86475 6 L 45.86475 18 A 6 6 0 0 1 39.86475 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							9
 							:d
-							"[M 48.86475 12 L 70.86475 12]"
+							"M 48.86475 12 L 70.86475 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							10
 							:d
-							"[M 70.86475 12 L 61.86475 16 61.86475 8 Z]"
+							"M 70.86475 12 L 61.86475 16 61.86475 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									16
 									:d
-									"[M 6 0 L 40.02881 0 A 6 6 0 0 1 46.02881 6 L 46.02881 18 A 6 6 0 0 1 40.02881 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 40.02881 0 A 6 6 0 0 1 46.02881 6 L 46.02881 18 A 6 6 0 0 1 40.02881 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -135,7 +135,7 @@
 									:text
 									Flow
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -170,7 +170,7 @@
 									:id
 									18
 									:d
-									"[M 8 0 L 142 0 A 8 8 0 0 1 150 8 L 150 240 A 8 8 0 0 1 142 248 L 8 248 A 8 8 0 0 1 0 240 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 142 0 A 8 8 0 0 1 150 8 L 150 240 A 8 8 0 0 1 142 248 L 8 248 A 8 8 0 0 1 0 240 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -183,7 +183,7 @@
 									:id
 									19
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 142 0 Q 150 0 150 8 L 150 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 142 0 Q 150 0 150 8 L 150 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -204,7 +204,7 @@
 									:text
 									Flow
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -224,7 +224,7 @@
 									:stroke
 									0
 									:text
-									"[(Flow) -> flow]"
+									"(Flow) -> flow"
 									:font_size
 									11
 									:pos
@@ -238,7 +238,7 @@
 									:id
 									22
 									:d
-									"[M 0 50 L 150 50]"
+									"M 0 50 L 150 50"
 									:stroke
 									4282140240
 									:width
@@ -259,9 +259,9 @@
 									:stroke
 									0
 									:text
-									"[properties of View]"
+									"properties of View"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									"[:targets]"
+									":targets"
 									:font_size
 									12
 									:pos
@@ -295,7 +295,7 @@
 									:id
 									25
 									:d
-									"[M 0 99 L 150 99]"
+									"M 0 99 L 150 99"
 									:stroke
 									4282140240
 									:width
@@ -316,9 +316,9 @@
 									:stroke
 									0
 									:text
-									"[properties it looks for]"
+									"properties it looks for"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -338,7 +338,7 @@
 									:stroke
 									0
 									:text
-									"[:flow_flags]"
+									":flow_flags"
 									:font_size
 									12
 									:pos
@@ -358,7 +358,7 @@
 									:stroke
 									0
 									:text
-									"[:min_height]"
+									":min_height"
 									:font_size
 									12
 									:pos
@@ -378,7 +378,7 @@
 									:stroke
 									0
 									:text
-									"[:min_width]"
+									":min_width"
 									:font_size
 									12
 									:pos
@@ -392,7 +392,7 @@
 									:id
 									30
 									:d
-									"[M 0 182 L 150 182]"
+									"M 0 182 L 150 182"
 									:stroke
 									4282140240
 									:width
@@ -413,9 +413,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -484,9 +484,9 @@
 					:stroke
 					0
 					:text
-					"[6 classes come of it]"
+					"6 classes come of it"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -524,7 +524,7 @@
 													:id
 													46
 													:d
-													"[M 6 0 L 35.54492 0 A 6 6 0 0 1 41.54492 6 L 41.54492 18 A 6 6 0 0 1 35.54492 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 35.54492 0 A 6 6 0 0 1 41.54492 6 L 41.54492 18 A 6 6 0 0 1 35.54492 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke
@@ -573,7 +573,7 @@
 													:id
 													48
 													:d
-													"[M 6 0 L 48.99219 0 A 6 6 0 0 1 54.99219 6 L 54.99219 18 A 6 6 0 0 1 48.99219 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 48.99219 0 A 6 6 0 0 1 54.99219 6 L 54.99219 18 A 6 6 0 0 1 48.99219 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke
@@ -627,7 +627,7 @@
 													:id
 													50
 													:d
-													"[M 6 0 L 29.29883 0 A 6 6 0 0 1 35.29883 6 L 35.29883 18 A 6 6 0 0 1 29.29883 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 29.29883 0 A 6 6 0 0 1 35.29883 6 L 35.29883 18 A 6 6 0 0 1 29.29883 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke
@@ -681,7 +681,7 @@
 													:id
 													52
 													:d
-													"[M 6 0 L 60.09863 0 A 6 6 0 0 1 66.09863 6 L 66.09863 18 A 6 6 0 0 1 60.09863 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 60.09863 0 A 6 6 0 0 1 66.09863 6 L 66.09863 18 A 6 6 0 0 1 60.09863 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke
@@ -735,7 +735,7 @@
 													:id
 													54
 													:d
-													"[M 6 0 L 53.05273 0 A 6 6 0 0 1 59.05273 6 L 59.05273 18 A 6 6 0 0 1 53.05273 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 53.05273 0 A 6 6 0 0 1 59.05273 6 L 59.05273 18 A 6 6 0 0 1 53.05273 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke
@@ -789,7 +789,7 @@
 													:id
 													56
 													:d
-													"[M 6 0 L 42.06055 0 A 6 6 0 0 1 48.06055 6 L 48.06055 18 A 6 6 0 0 1 42.06055 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 42.06055 0 A 6 6 0 0 1 48.06055 6 L 48.06055 18 A 6 6 0 0 1 42.06055 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke

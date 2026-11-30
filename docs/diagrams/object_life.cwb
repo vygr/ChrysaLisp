@@ -25,7 +25,7 @@
 							:id
 							16
 							:d
-							"[M 180 22 L 220 22]"
+							"M 180 22 L 220 22"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							17
 							:d
-							"[M 220 22 L 211 26 211 18 Z]"
+							"M 220 22 L 211 26 211 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							18
 							:d
-							"[M 380 22 L 420 22]"
+							"M 380 22 L 420 22"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							19
 							:d
-							"[M 420 22 L 411 26 411 18 Z]"
+							"M 420 22 L 411 26 411 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							20
 							:d
-							"[M 510 44 L 510 90]"
+							"M 510 44 L 510 90"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							21
 							:d
-							"[M 510 90 L 506 81 514 81 Z]"
+							"M 510 90 L 506 81 514 81 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							22
 							:d
-							"[M 400 121 L 360 121]"
+							"M 400 121 L 360 121"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							23
 							:d
-							"[M 360 121 L 369 117 369 125 Z]"
+							"M 360 121 L 369 117 369 125 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							24
 							:d
-							"[M 280 143 L 280 190]"
+							"M 280 143 L 280 190"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							25
 							:d
-							"[M 280 190 L 276 181 284 181 Z]"
+							"M 280 190 L 276 181 284 181 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							26
 							:d
-							"[M 370 212 L 410 212]"
+							"M 370 212 L 410 212"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							27
 							:d
-							"[M 410 212 L 401 216 401 208 Z]"
+							"M 410 212 L 401 216 401 208 Z"
 							:fill
 							4282140240
 							:stroke
@@ -235,7 +235,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -254,9 +254,9 @@
 									:stroke
 									0
 									:text
-									"[:create]"
+									":create"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -276,7 +276,7 @@
 									:stroke
 									0
 									:text
-									"[with what it is made from]"
+									"with what it is made from"
 									:font_size
 									11
 									:pos
@@ -306,7 +306,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -325,9 +325,9 @@
 									:stroke
 									0
 									:text
-									"[:sys_mem :alloc]"
+									":sys_mem :alloc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -347,7 +347,7 @@
 									:stroke
 									0
 									:text
-									"[a cell of memory]"
+									"a cell of memory"
 									:font_size
 									11
 									:pos
@@ -382,7 +382,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -401,9 +401,9 @@
 									:stroke
 									0
 									:text
-									"[:init]"
+									":init"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -423,7 +423,7 @@
 									:stroke
 									0
 									:text
-									"[its fields set, the count 1]"
+									"its fields set, the count 1"
 									:font_size
 									11
 									:pos
@@ -458,7 +458,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 56 A 6 6 0 0 1 214 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -477,9 +477,9 @@
 									:stroke
 									0
 									:text
-									"[in use]"
+									"in use"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -499,7 +499,7 @@
 									:stroke
 									0
 									:text
-									"[:ref adds one to the count,]"
+									":ref adds one to the count,"
 									:font_size
 									11
 									:pos
@@ -519,7 +519,7 @@
 									:stroke
 									0
 									:text
-									"[:deref takes one off]"
+									":deref takes one off"
 									:font_size
 									11
 									:pos
@@ -554,7 +554,7 @@
 									:id
 									48
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -573,9 +573,9 @@
 									:stroke
 									0
 									:text
-									"[:destroy]"
+									":destroy"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -595,7 +595,7 @@
 									:stroke
 									0
 									:text
-									"[when the count is 0]"
+									"when the count is 0"
 									:font_size
 									11
 									:pos
@@ -630,7 +630,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -649,9 +649,9 @@
 									:stroke
 									0
 									:text
-									"[:deinit]"
+									":deinit"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -671,7 +671,7 @@
 									:stroke
 									0
 									:text
-									"[lets go of what it holds]"
+									"lets go of what it holds"
 									:font_size
 									11
 									:pos
@@ -706,7 +706,7 @@
 									:id
 									54
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -725,9 +725,9 @@
 									:stroke
 									0
 									:text
-									"[:sys_mem :free]"
+									":sys_mem :free"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -747,7 +747,7 @@
 									:stroke
 									0
 									:text
-									"[the cell, back to its heap]"
+									"the cell, back to its heap"
 									:font_size
 									11
 									:pos
@@ -776,7 +776,7 @@
 					:stroke
 					0
 					:text
-					"[Whoever keeps a pointer to an object takes a :ref, and gives it up with a :deref. Nothing is collected later.]"
+					"Whoever keeps a pointer to an object takes a :ref, and gives it up with a :deref. Nothing is collected later."
 					:font_size
 					12
 					:pos

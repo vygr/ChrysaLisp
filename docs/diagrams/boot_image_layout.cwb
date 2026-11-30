@@ -31,7 +31,7 @@
 									:id
 									14
 									:d
-									"[M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -50,9 +50,9 @@
 									:stroke
 									0
 									:text
-									"[function A]"
+									"function A"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -72,7 +72,7 @@
 									:stroke
 									0
 									:text
-									"[header, code, links: each an offset to the header of the function it is to]"
+									"header, code, links: each an offset to the header of the function it is to"
 									:font_size
 									11
 									:pos
@@ -102,7 +102,7 @@
 									:id
 									17
 									:d
-									"[M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -121,9 +121,9 @@
 									:stroke
 									0
 									:text
-									"[vtable B]"
+									"vtable B"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -143,7 +143,7 @@
 									:stroke
 									0
 									:text
-									"[header, links: a class's vtable is a function with no code]"
+									"header, links: a class's vtable is a function with no code"
 									:font_size
 									11
 									:pos
@@ -178,7 +178,7 @@
 									:id
 									20
 									:d
-									"[M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -197,9 +197,9 @@
 									:stroke
 									0
 									:text
-									"[function C]"
+									"function C"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -219,7 +219,7 @@
 									:stroke
 									0
 									:text
-									"[header, code, links]"
+									"header, code, links"
 									:font_size
 									11
 									:pos
@@ -254,7 +254,7 @@
 									:id
 									23
 									:d
-									"[M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 28 A 6 6 0 0 1 494 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 28 A 6 6 0 0 1 494 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -273,7 +273,7 @@
 									:stroke
 									0
 									:text
-									"[... every function of the system]"
+									"... every function of the system"
 									:font_size
 									11
 									:pos
@@ -302,7 +302,7 @@
 					:stroke
 					0
 					:text
-					"[the path tables are gone:]"
+					"the path tables are gone:"
 					:font_size
 					11
 					:pos
@@ -322,7 +322,7 @@
 					:stroke
 					0
 					:text
-					"[a link no longer names a]"
+					"a link no longer names a"
 					:font_size
 					11
 					:pos
@@ -342,7 +342,7 @@
 					:stroke
 					0
 					:text
-					"[function, it points at it]"
+					"function, it points at it"
 					:font_size
 					11
 					:pos
@@ -362,7 +362,7 @@
 					:stroke
 					0
 					:text
-					"[When it is loaded each link is made the address of the code it is to.]"
+					"When it is loaded each link is made the address of the code it is to."
 					:font_size
 					12
 					:pos

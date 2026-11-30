@@ -25,7 +25,7 @@
 							:id
 							11
 							:d
-							"[M 170 44 L 170 76]"
+							"M 170 44 L 170 76"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							12
 							:d
-							"[M 170 76 L 166 67 174 67 Z]"
+							"M 170 76 L 166 67 174 67 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							13
 							:d
-							"[M 170 120 L 170 152]"
+							"M 170 120 L 170 152"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							14
 							:d
-							"[M 170 152 L 166 143 174 143 Z]"
+							"M 170 152 L 166 143 174 143 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							15
 							:d
-							"[M 170 196 L 170 228]"
+							"M 170 196 L 170 228"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							16
 							:d
-							"[M 170 228 L 166 219 174 219 Z]"
+							"M 170 228 L 166 219 174 219 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							17
 							:d
-							"[M 170 272 L 170 304]"
+							"M 170 272 L 170 304"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							18
 							:d
-							"[M 170 304 L 166 295 174 295 Z]"
+							"M 170 304 L 166 295 174 295 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 									:id
 									24
 									:d
-									"[M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -186,9 +186,9 @@
 									:stroke
 									0
 									:text
-									"[nothing]"
+									"nothing"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -208,7 +208,7 @@
 									:stroke
 									0
 									:text
-									"[no compiler and no build tools in memory]"
+									"no compiler and no build tools in memory"
 									:font_size
 									11
 									:pos
@@ -238,7 +238,7 @@
 									:id
 									27
 									:d
-									"[M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -257,9 +257,9 @@
 									:stroke
 									0
 									:text
-									"[phase 1, in milliseconds]"
+									"phase 1, in milliseconds"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -279,7 +279,7 @@
 									:stroke
 									0
 									:text
-									"[16 toolchains made, each its own, one on each node]"
+									"16 toolchains made, each its own, one on each node"
 									:font_size
 									11
 									:pos
@@ -314,7 +314,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -333,9 +333,9 @@
 									:stroke
 									0
 									:text
-									"[phase 2, in parallel]"
+									"phase 2, in parallel"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -355,7 +355,7 @@
 									:stroke
 									0
 									:text
-									"[the system assembled and linked: mail routed, locks taken]"
+									"the system assembled and linked: mail routed, locks taken"
 									:font_size
 									11
 									:pos
@@ -390,7 +390,7 @@
 									:id
 									33
 									:d
-									"[M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -409,9 +409,9 @@
 									:stroke
 									0
 									:text
-									"[phase 3, all of it taken down]"
+									"phase 3, all of it taken down"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -431,7 +431,7 @@
 									:stroke
 									0
 									:text
-									"[the toolchains gone, every cell back on its heap]"
+									"the toolchains gone, every cell back on its heap"
 									:font_size
 									11
 									:pos
@@ -466,7 +466,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 334 0 A 6 6 0 0 1 340 6 L 340 38 A 6 6 0 0 1 334 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -485,9 +485,9 @@
 									:stroke
 									0
 									:text
-									"[nothing again]"
+									"nothing again"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -507,7 +507,7 @@
 									:stroke
 									0
 									:text
-									"[memory as it was]"
+									"memory as it was"
 									:font_size
 									11
 									:pos

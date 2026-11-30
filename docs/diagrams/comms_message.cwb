@@ -25,7 +25,7 @@
 							:id
 							27
 							:d
-							"[M 130 95 L 190 97]"
+							"M 130 95 L 190 97"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							28
 							:d
-							"[M 190 97 L 180.87184 100.69795 181.13832 92.70247 Z]"
+							"M 190 97 L 180.87184 100.69795 181.13832 92.70247 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							29
 							:d
-							"[M 266 63 L 330 43]"
+							"M 266 63 L 330 43"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							30
 							:d
-							"[M 330 43 L 322.60284 49.50224 320.21674 41.8665 Z]"
+							"M 330 43 L 322.60284 49.50224 320.21674 41.8665 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							31
 							:d
-							"[M 266 97 L 330 97]"
+							"M 266 97 L 330 97"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							32
 							:d
-							"[M 330 97 L 321 101 321 93 Z]"
+							"M 330 97 L 321 101 321 93 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							33
 							:d
-							"[M 266 131 L 330 151]"
+							"M 266 131 L 330 151"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							34
 							:d
-							"[M 330 151 L 320.21674 152.1335 322.60284 144.49776 Z]"
+							"M 330 151 L 320.21674 152.1335 322.60284 144.49776 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							35
 							:d
-							"[M 390 43 L 450 89]"
+							"M 390 43 L 450 89"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							36
 							:d
-							"[M 450 89 L 440.42393 86.69852 445.29137 80.34976 Z]"
+							"M 450 89 L 440.42393 86.69852 445.29137 80.34976 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							37
 							:d
-							"[M 390 97 L 450 89]"
+							"M 390 97 L 450 89"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							38
 							:d
-							"[M 450 89 L 441.60759 94.15431 440.55034 86.2245 Z]"
+							"M 450 89 L 441.60759 94.15431 440.55034 86.2245 Z"
 							:fill
 							4282140240
 							:stroke
@@ -229,7 +229,7 @@
 							:id
 							39
 							:d
-							"[M 390 151 L 450 89]"
+							"M 390 151 L 450 89"
 							:stroke
 							4282140240
 							:width
@@ -244,7 +244,7 @@
 							:id
 							40
 							:d
-							"[M 450 89 L 446.61562 98.24905 440.86684 92.6857 Z]"
+							"M 450 89 L 446.61562 98.24905 440.86684 92.6857 Z"
 							:fill
 							4282140240
 							:stroke
@@ -263,7 +263,7 @@
 							:id
 							41
 							:d
-							"[M 590 89 L 640 89]"
+							"M 590 89 L 640 89"
 							:stroke
 							4282140240
 							:width
@@ -278,7 +278,7 @@
 							:id
 							42
 							:d
-							"[M 640 89 L 631 93 631 85 Z]"
+							"M 640 89 L 631 93 631 85 Z"
 							:fill
 							4282140240
 							:stroke
@@ -297,7 +297,7 @@
 					:stroke
 					0
 					:text
-					"[whole]"
+					"whole"
 					:font_size
 					11
 					:pos
@@ -317,7 +317,7 @@
 							:id
 							43
 							:d
-							"[M 695 114 L 695 150]"
+							"M 695 114 L 695 150"
 							:stroke
 							4282140240
 							:width
@@ -332,7 +332,7 @@
 							:id
 							44
 							:d
-							"[M 695 150 L 691 141 699 141 Z]"
+							"M 695 150 L 691 141 699 141 Z"
 							:fill
 							4282140240
 							:stroke
@@ -357,7 +357,7 @@
 									:id
 									56
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 44 A 6 6 0 0 1 124 50 L 6 50 A 6 6 0 0 1 0 44 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 44 A 6 6 0 0 1 124 50 L 6 50 A 6 6 0 0 1 0 44 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -376,9 +376,9 @@
 									:stroke
 									0
 									:text
-									"[sending task]"
+									"sending task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -398,7 +398,7 @@
 									:stroke
 									0
 									:text
-									"[:sys_mail :send]"
+									":sys_mail :send"
 									:font_size
 									12
 									:pos
@@ -433,7 +433,7 @@
 									:id
 									59
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 44 A 6 6 0 0 1 144 50 L 6 50 A 6 6 0 0 1 0 44 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 44 A 6 6 0 0 1 144 50 L 6 50 A 6 6 0 0 1 0 44 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -452,9 +452,9 @@
 									:stroke
 									0
 									:text
-									"[message]"
+									"message"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -474,7 +474,7 @@
 									:stroke
 									0
 									:text
-									"[header + body, a String]"
+									"header + body, a String"
 									:font_size
 									11
 									:pos
@@ -498,7 +498,7 @@
 					:stroke
 					0
 					:text
-					"[a big one is cut into packets]"
+					"a big one is cut into packets"
 					:font_size
 					11
 					:pos
@@ -524,7 +524,7 @@
 									:id
 									62
 									:d
-									"[M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 20 A 6 6 0 0 1 70 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 20 A 6 6 0 0 1 70 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -543,7 +543,7 @@
 									:stroke
 									0
 									:text
-									"[packet 1]"
+									"packet 1"
 									:font_size
 									11
 									:pos
@@ -578,7 +578,7 @@
 									:id
 									64
 									:d
-									"[M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 20 A 6 6 0 0 1 70 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 20 A 6 6 0 0 1 70 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -597,7 +597,7 @@
 									:stroke
 									0
 									:text
-									"[packet 2]"
+									"packet 2"
 									:font_size
 									11
 									:pos
@@ -632,7 +632,7 @@
 									:id
 									66
 									:d
-									"[M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 20 A 6 6 0 0 1 70 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 20 A 6 6 0 0 1 70 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -651,7 +651,7 @@
 									:stroke
 									0
 									:text
-									"[packet 3]"
+									"packet 3"
 									:font_size
 									11
 									:pos
@@ -686,7 +686,7 @@
 									:id
 									68
 									:d
-									"[M 6 0 L 54 0 A 6 6 0 0 1 60 6 L 60 20 A 6 6 0 0 1 54 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 54 0 A 6 6 0 0 1 60 6 L 60 20 A 6 6 0 0 1 54 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -705,7 +705,7 @@
 									:stroke
 									0
 									:text
-									"[node]"
+									"node"
 									:font_size
 									11
 									:pos
@@ -740,7 +740,7 @@
 									:id
 									70
 									:d
-									"[M 6 0 L 54 0 A 6 6 0 0 1 60 6 L 60 20 A 6 6 0 0 1 54 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 54 0 A 6 6 0 0 1 60 6 L 60 20 A 6 6 0 0 1 54 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -759,7 +759,7 @@
 									:stroke
 									0
 									:text
-									"[node]"
+									"node"
 									:font_size
 									11
 									:pos
@@ -794,7 +794,7 @@
 									:id
 									72
 									:d
-									"[M 6 0 L 54 0 A 6 6 0 0 1 60 6 L 60 20 A 6 6 0 0 1 54 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 54 0 A 6 6 0 0 1 60 6 L 60 20 A 6 6 0 0 1 54 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -813,7 +813,7 @@
 									:stroke
 									0
 									:text
-									"[node]"
+									"node"
 									:font_size
 									11
 									:pos
@@ -842,7 +842,7 @@
 					:stroke
 					0
 					:text
-					"[routes in parallel,]"
+					"routes in parallel,"
 					:font_size
 					11
 					:pos
@@ -862,7 +862,7 @@
 					:stroke
 					0
 					:text
-					"[in no promised order]"
+					"in no promised order"
 					:font_size
 					11
 					:pos
@@ -888,7 +888,7 @@
 									:id
 									74
 									:d
-									"[M 6 0 L 134 0 A 6 6 0 0 1 140 6 L 140 44 A 6 6 0 0 1 134 50 L 6 50 A 6 6 0 0 1 0 44 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 134 0 A 6 6 0 0 1 140 6 L 140 44 A 6 6 0 0 1 134 50 L 6 50 A 6 6 0 0 1 0 44 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -907,9 +907,9 @@
 									:stroke
 									0
 									:text
-									"[put together]"
+									"put together"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -929,7 +929,7 @@
 									:stroke
 									0
 									:text
-									"[at the node it is for]"
+									"at the node it is for"
 									:font_size
 									11
 									:pos
@@ -964,7 +964,7 @@
 									:id
 									77
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 44 A 6 6 0 0 1 104 50 L 6 50 A 6 6 0 0 1 0 44 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 44 A 6 6 0 0 1 104 50 L 6 50 A 6 6 0 0 1 0 44 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -983,9 +983,9 @@
 									:stroke
 									0
 									:text
-									"[mailbox]"
+									"mailbox"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -1005,7 +1005,7 @@
 									:stroke
 									0
 									:text
-									"[mailbox_id]"
+									"mailbox_id"
 									:font_size
 									12
 									:pos
@@ -1040,7 +1040,7 @@
 									:id
 									80
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 44 A 6 6 0 0 1 124 50 L 6 50 A 6 6 0 0 1 0 44 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 44 A 6 6 0 0 1 124 50 L 6 50 A 6 6 0 0 1 0 44 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -1059,9 +1059,9 @@
 									:stroke
 									0
 									:text
-									"[receiving task]"
+									"receiving task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -1081,7 +1081,7 @@
 									:stroke
 									0
 									:text
-									"[:sys_mail :read]"
+									":sys_mail :read"
 									:font_size
 									12
 									:pos
@@ -1110,7 +1110,7 @@
 					:stroke
 					0
 					:text
-					"[The receiver sees the whole message or nothing, never a part of one.]"
+					"The receiver sees the whole message or nothing, never a part of one."
 					:font_size
 					12
 					:pos

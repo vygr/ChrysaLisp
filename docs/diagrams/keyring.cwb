@@ -31,7 +31,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 144 A 6 6 0 0 1 164 150 L 6 150 A 6 6 0 0 1 0 144 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 144 A 6 6 0 0 1 164 150 L 6 150 A 6 6 0 0 1 0 144 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -72,7 +72,7 @@
 							:id
 							19
 							:d
-							"[M 160 90 L 270 94]"
+							"M 160 90 L 270 94"
 							:stroke
 							4282140240
 							:width
@@ -87,7 +87,7 @@
 							:id
 							20
 							:d
-							"[M 270 94 L 260.86072 97.67033 261.15137 89.6757 Z]"
+							"M 270 94 L 260.86072 97.67033 261.15137 89.6757 Z"
 							:fill
 							4282140240
 							:stroke
@@ -106,7 +106,7 @@
 					:stroke
 					0
 					:text
-					"[key -u rig]"
+					"key -u rig"
 					:font_size
 					11
 					:pos
@@ -126,7 +126,7 @@
 							:id
 							21
 							:d
-							"[M 420 94 L 500 94]"
+							"M 420 94 L 500 94"
 							:stroke
 							4282140240
 							:width
@@ -141,7 +141,7 @@
 							:id
 							22
 							:d
-							"[M 500 94 L 491 98 491 90 Z]"
+							"M 500 94 L 491 98 491 90 Z"
 							:fill
 							4282140240
 							:stroke
@@ -160,7 +160,7 @@
 					:stroke
 					0
 					:text
-					"[changed]"
+					"changed"
 					:font_size
 					11
 					:pos
@@ -180,7 +180,7 @@
 							:id
 							23
 							:d
-							"[M 585 116 L 585 150]"
+							"M 585 116 L 585 150"
 							:stroke
 							4282140240
 							:width
@@ -195,7 +195,7 @@
 							:id
 							24
 							:d
-							"[M 585 150 L 581 141 589 141 Z]"
+							"M 585 150 L 581 141 589 141 Z"
 							:fill
 							4282140240
 							:stroke
@@ -214,9 +214,9 @@
 					:stroke
 					0
 					:text
-					"[keys/, the keyring]"
+					"keys/, the keyring"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -242,7 +242,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 30 A 6 6 0 0 1 144 36 L 6 36 A 6 6 0 0 1 0 30 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 30 A 6 6 0 0 1 144 36 L 6 36 A 6 6 0 0 1 0 30 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -261,7 +261,7 @@
 									:stroke
 									0
 									:text
-									"[own]"
+									"own"
 									:font_size
 									11
 									:pos
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									"[made by the install]"
+									"made by the install"
 									:font_size
 									11
 									:pos
@@ -316,7 +316,7 @@
 									:id
 									37
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 30 A 6 6 0 0 1 144 36 L 6 36 A 6 6 0 0 1 0 30 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 30 A 6 6 0 0 1 144 36 L 6 36 A 6 6 0 0 1 0 30 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -335,7 +335,7 @@
 									:stroke
 									0
 									:text
-									"[rig]"
+									"rig"
 									:font_size
 									11
 									:pos
@@ -355,7 +355,7 @@
 									:stroke
 									0
 									:text
-									"[4F7D-E9D5-CA7D-FC34]"
+									"4F7D-E9D5-CA7D-FC34"
 									:font_size
 									11
 									:pos
@@ -390,7 +390,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 30 A 6 6 0 0 1 144 36 L 6 36 A 6 6 0 0 1 0 30 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 30 A 6 6 0 0 1 144 36 L 6 36 A 6 6 0 0 1 0 30 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -409,7 +409,7 @@
 									:stroke
 									0
 									:text
-									"[wan]"
+									"wan"
 									:font_size
 									11
 									:pos
@@ -429,7 +429,7 @@
 									:stroke
 									0
 									:text
-									"[7339-EED1-C603-6817]"
+									"7339-EED1-C603-6817"
 									:font_size
 									11
 									:pos
@@ -464,7 +464,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -483,7 +483,7 @@
 									:stroke
 									0
 									:text
-									"[mesh_key]"
+									"mesh_key"
 									:font_size
 									11
 									:pos
@@ -503,7 +503,7 @@
 									:stroke
 									0
 									:text
-									"[the key in use]"
+									"the key in use"
 									:font_size
 									11
 									:pos
@@ -538,7 +538,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -557,7 +557,7 @@
 									:stroke
 									0
 									:text
-									"[the Net service]"
+									"the Net service"
 									:font_size
 									11
 									:pos
@@ -577,7 +577,7 @@
 									:stroke
 									0
 									:text
-									"[looks each 2 seconds]"
+									"looks each 2 seconds"
 									:font_size
 									11
 									:pos
@@ -612,7 +612,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -631,7 +631,7 @@
 									:stroke
 									0
 									:text
-									"[its links ended, and those]"
+									"its links ended, and those"
 									:font_size
 									11
 									:pos
@@ -651,7 +651,7 @@
 									:stroke
 									0
 									:text
-									"[with the new key made]"
+									"with the new key made"
 									:font_size
 									11
 									:pos
@@ -686,7 +686,7 @@
 									:id
 									52
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -705,7 +705,7 @@
 									:stroke
 									0
 									:text
-									"[a sync, from whoever]"
+									"a sync, from whoever"
 									:font_size
 									11
 									:pos
@@ -725,7 +725,7 @@
 									:stroke
 									0
 									:text
-									"[never writes either]"
+									"never writes either"
 									:font_size
 									11
 									:pos
@@ -754,7 +754,7 @@
 					:stroke
 					0
 					:text
-					"[key lists the keyring with fingerprints; -i takes in a key given, -x says one to give, -k keeps one put in mesh_key by hand.]"
+					"key lists the keyring with fingerprints; -i takes in a key given, -x says one to give, -k keeps one put in mesh_key by hand."
 					:font_size
 					11
 					:pos
@@ -774,7 +774,7 @@
 					:stroke
 					0
 					:text
-					"[Two machines with the same fingerprint have the same key. Say the fingerprint, never the key.]"
+					"Two machines with the same fingerprint have the same key. Say the fingerprint, never the key."
 					:font_size
 					11
 					:pos

@@ -31,7 +31,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 234 A 6 6 0 0 1 294 240 L 6 240 A 6 6 0 0 1 0 234 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 234 A 6 6 0 0 1 294 240 L 6 240 A 6 6 0 0 1 0 234 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -78,7 +78,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 234 A 6 6 0 0 1 294 240 L 6 240 A 6 6 0 0 1 0 234 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 234 A 6 6 0 0 1 294 240 L 6 240 A 6 6 0 0 1 0 234 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -124,7 +124,7 @@
 							:id
 							30
 							:d
-							"[M 318 144 L 402 144]"
+							"M 318 144 L 402 144"
 							:stroke
 							4282140240
 							:width
@@ -139,7 +139,7 @@
 							:id
 							31
 							:d
-							"[M 402 144 L 393 148 393 140 Z]"
+							"M 402 144 L 393 148 393 140 Z"
 							:fill
 							4282140240
 							:stroke
@@ -150,7 +150,7 @@
 							:id
 							32
 							:d
-							"[M 318 144 L 327 140 327 148 Z]"
+							"M 318 144 L 327 140 327 148 Z"
 							:fill
 							4282140240
 							:stroke
@@ -169,9 +169,9 @@
 					:stroke
 					0
 					:text
-					"[VP node]"
+					"VP node"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					13
 					:pos
@@ -191,7 +191,7 @@
 					:stroke
 					0
 					:text
-					"[node_id, 128 bits]"
+					"node_id, 128 bits"
 					:font_size
 					11
 					:pos
@@ -217,7 +217,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 40 A 6 6 0 0 1 120 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 40 A 6 6 0 0 1 120 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -236,9 +236,9 @@
 									:stroke
 									0
 									:text
-									"[Kernel task]"
+									"Kernel task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -258,7 +258,7 @@
 									:stroke
 									0
 									:text
-									"[mailbox 0]"
+									"mailbox 0"
 									:font_size
 									12
 									:pos
@@ -293,7 +293,7 @@
 									:id
 									52
 									:d
-									"[M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 40 A 6 6 0 0 1 120 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 40 A 6 6 0 0 1 120 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -312,7 +312,7 @@
 									:stroke
 									0
 									:text
-									"[ping task]"
+									"ping task"
 									:font_size
 									11
 									:pos
@@ -332,7 +332,7 @@
 									:stroke
 									0
 									:text
-									"[service directory]"
+									"service directory"
 									:font_size
 									11
 									:pos
@@ -367,7 +367,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -386,9 +386,9 @@
 									:stroke
 									0
 									:text
-									"[task]"
+									"task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -408,7 +408,7 @@
 									:stroke
 									0
 									:text
-									"[mailbox_id]"
+									"mailbox_id"
 									:font_size
 									11
 									:pos
@@ -443,7 +443,7 @@
 									:id
 									58
 									:d
-									"[M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -462,9 +462,9 @@
 									:stroke
 									0
 									:text
-									"[task]"
+									"task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -484,7 +484,7 @@
 									:stroke
 									0
 									:text
-									"[mailbox_id]"
+									"mailbox_id"
 									:font_size
 									11
 									:pos
@@ -519,7 +519,7 @@
 									:id
 									61
 									:d
-									"[M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -538,9 +538,9 @@
 									:stroke
 									0
 									:text
-									"[task]"
+									"task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -560,7 +560,7 @@
 									:stroke
 									0
 									:text
-									"[mailbox_id]"
+									"mailbox_id"
 									:font_size
 									11
 									:pos
@@ -589,7 +589,7 @@
 					:stroke
 					0
 					:text
-					"[tasks, scheduled by priority,]"
+					"tasks, scheduled by priority,"
 					:font_size
 					11
 					:pos
@@ -609,7 +609,7 @@
 					:stroke
 					0
 					:text
-					"[each with a TCB and a stack]"
+					"each with a TCB and a stack"
 					:font_size
 					11
 					:pos
@@ -629,9 +629,9 @@
 					:stroke
 					0
 					:text
-					"[VP node]"
+					"VP node"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					13
 					:pos
@@ -651,7 +651,7 @@
 					:stroke
 					0
 					:text
-					"[node_id, 128 bits]"
+					"node_id, 128 bits"
 					:font_size
 					11
 					:pos
@@ -677,7 +677,7 @@
 									:id
 									64
 									:d
-									"[M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 40 A 6 6 0 0 1 120 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 40 A 6 6 0 0 1 120 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -696,9 +696,9 @@
 									:stroke
 									0
 									:text
-									"[Kernel task]"
+									"Kernel task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -718,7 +718,7 @@
 									:stroke
 									0
 									:text
-									"[mailbox 0]"
+									"mailbox 0"
 									:font_size
 									12
 									:pos
@@ -753,7 +753,7 @@
 									:id
 									67
 									:d
-									"[M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 40 A 6 6 0 0 1 120 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 120 0 A 6 6 0 0 1 126 6 L 126 40 A 6 6 0 0 1 120 46 L 6 46 A 6 6 0 0 1 0 40 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -772,7 +772,7 @@
 									:stroke
 									0
 									:text
-									"[ping task]"
+									"ping task"
 									:font_size
 									11
 									:pos
@@ -792,7 +792,7 @@
 									:stroke
 									0
 									:text
-									"[service directory]"
+									"service directory"
 									:font_size
 									11
 									:pos
@@ -827,7 +827,7 @@
 									:id
 									70
 									:d
-									"[M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -846,9 +846,9 @@
 									:stroke
 									0
 									:text
-									"[task]"
+									"task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -868,7 +868,7 @@
 									:stroke
 									0
 									:text
-									"[mailbox_id]"
+									"mailbox_id"
 									:font_size
 									11
 									:pos
@@ -903,7 +903,7 @@
 									:id
 									73
 									:d
-									"[M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -922,9 +922,9 @@
 									:stroke
 									0
 									:text
-									"[task]"
+									"task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -944,7 +944,7 @@
 									:stroke
 									0
 									:text
-									"[mailbox_id]"
+									"mailbox_id"
 									:font_size
 									11
 									:pos
@@ -979,7 +979,7 @@
 									:id
 									76
 									:d
-									"[M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 70 0 A 6 6 0 0 1 76 6 L 76 38 A 6 6 0 0 1 70 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -998,9 +998,9 @@
 									:stroke
 									0
 									:text
-									"[task]"
+									"task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1020,7 +1020,7 @@
 									:stroke
 									0
 									:text
-									"[mailbox_id]"
+									"mailbox_id"
 									:font_size
 									11
 									:pos
@@ -1049,7 +1049,7 @@
 					:stroke
 					0
 					:text
-					"[tasks, scheduled by priority,]"
+					"tasks, scheduled by priority,"
 					:font_size
 					11
 					:pos
@@ -1069,7 +1069,7 @@
 					:stroke
 					0
 					:text
-					"[each with a TCB and a stack]"
+					"each with a TCB and a stack"
 					:font_size
 					11
 					:pos
@@ -1095,7 +1095,7 @@
 									:id
 									79
 									:d
-									"[M 6 0 L 50 0 A 6 6 0 0 1 56 6 L 56 38 A 6 6 0 0 1 50 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 50 0 A 6 6 0 0 1 56 6 L 56 38 A 6 6 0 0 1 50 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -1114,9 +1114,9 @@
 									:stroke
 									0
 									:text
-									"[link]"
+									"link"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1136,7 +1136,7 @@
 									:stroke
 									0
 									:text
-									"[task]"
+									"task"
 									:font_size
 									11
 									:pos
@@ -1171,7 +1171,7 @@
 									:id
 									82
 									:d
-									"[M 6 0 L 50 0 A 6 6 0 0 1 56 6 L 56 38 A 6 6 0 0 1 50 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 50 0 A 6 6 0 0 1 56 6 L 56 38 A 6 6 0 0 1 50 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -1190,9 +1190,9 @@
 									:stroke
 									0
 									:text
-									"[link]"
+									"link"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1212,7 +1212,7 @@
 									:stroke
 									0
 									:text
-									"[task]"
+									"task"
 									:font_size
 									11
 									:pos
@@ -1241,7 +1241,7 @@
 					:stroke
 					0
 					:text
-					"[a link,]"
+					"a link,"
 					:font_size
 					11
 					:pos
@@ -1261,7 +1261,7 @@
 					:stroke
 					0
 					:text
-					"[point to point]"
+					"point to point"
 					:font_size
 					11
 					:pos
@@ -1281,7 +1281,7 @@
 					:stroke
 					0
 					:text
-					"[A message goes by its net_id, node_id + mailbox_id: to the node first, then into the mailbox of the task]"
+					"A message goes by its net_id, node_id + mailbox_id: to the node first, then into the mailbox of the task"
 					:font_size
 					12
 					:pos

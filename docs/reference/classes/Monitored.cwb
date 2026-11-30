@@ -31,7 +31,7 @@
 									:id
 									11
 									:d
-									"[M 6 0 L 36.65234 0 A 6 6 0 0 1 42.65234 6 L 42.65234 18 A 6 6 0 0 1 36.65234 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 36.65234 0 A 6 6 0 0 1 42.65234 6 L 42.65234 18 A 6 6 0 0 1 36.65234 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							7
 							:d
-							"[M 45.65234 12 L 67.65234 12]"
+							"M 45.65234 12 L 67.65234 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							8
 							:d
-							"[M 67.65234 12 L 58.65234 16 58.65234 8 Z]"
+							"M 67.65234 12 L 58.65234 16 58.65234 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									13
 									:d
-									"[M 6 0 L 73.625 0 A 6 6 0 0 1 79.625 6 L 79.625 18 A 6 6 0 0 1 73.625 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 73.625 0 A 6 6 0 0 1 79.625 6 L 79.625 18 A 6 6 0 0 1 73.625 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -135,7 +135,7 @@
 									:text
 									Monitored
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -170,7 +170,7 @@
 									:id
 									15
 									:d
-									"[M 8 0 L 321.50513 0 A 8 8 0 0 1 329.50513 8 L 329.50513 274 A 8 8 0 0 1 321.50513 282 L 8 282 A 8 8 0 0 1 0 274 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 321.50513 0 A 8 8 0 0 1 329.50513 8 L 329.50513 274 A 8 8 0 0 1 321.50513 282 L 8 282 A 8 8 0 0 1 0 274 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -183,7 +183,7 @@
 									:id
 									16
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 321.50513 0 Q 329.50513 0 329.50513 8 L 329.50513 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 321.50513 0 Q 329.50513 0 329.50513 8 L 329.50513 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -204,7 +204,7 @@
 									:text
 									Monitored
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -224,7 +224,7 @@
 									:stroke
 									0
 									:text
-									"[(Monitored path task_mbox reply_mbox told [size away]) -> jobs]"
+									"(Monitored path task_mbox reply_mbox told [size away]) -> jobs"
 									:font_size
 									11
 									:pos
@@ -238,7 +238,7 @@
 									:id
 									19
 									:d
-									"[M 0 50 L 329.50513 50]"
+									"M 0 50 L 329.50513 50"
 									:stroke
 									4282140240
 									:width
@@ -259,9 +259,9 @@
 									:stroke
 									0
 									:text
-									"[properties of Jobs]"
+									"properties of Jobs"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									"[:away]"
+									":away"
 									:font_size
 									12
 									:pos
@@ -301,7 +301,7 @@
 									:stroke
 									0
 									:text
-									"[:farm]"
+									":farm"
 									:font_size
 									12
 									:pos
@@ -321,7 +321,7 @@
 									:stroke
 									0
 									:text
-									"[:given_again]"
+									":given_again"
 									:font_size
 									12
 									:pos
@@ -341,7 +341,7 @@
 									:stroke
 									0
 									:text
-									"[:out]"
+									":out"
 									:font_size
 									12
 									:pos
@@ -361,7 +361,7 @@
 									:stroke
 									0
 									:text
-									"[:path]"
+									":path"
 									:font_size
 									12
 									:pos
@@ -381,7 +381,7 @@
 									:stroke
 									0
 									:text
-									"[:queue]"
+									":queue"
 									:font_size
 									12
 									:pos
@@ -401,7 +401,7 @@
 									:stroke
 									0
 									:text
-									"[:reply_mbox]"
+									":reply_mbox"
 									:font_size
 									12
 									:pos
@@ -421,7 +421,7 @@
 									:stroke
 									0
 									:text
-									"[:task_mbox]"
+									":task_mbox"
 									:font_size
 									12
 									:pos
@@ -441,7 +441,7 @@
 									:stroke
 									0
 									:text
-									"[:tried]"
+									":tried"
 									:font_size
 									12
 									:pos
@@ -461,7 +461,7 @@
 									:stroke
 									0
 									:text
-									"[:tries]"
+									":tries"
 									:font_size
 									12
 									:pos
@@ -475,7 +475,7 @@
 									:id
 									31
 									:d
-									"[M 0 167 L 329.50513 167]"
+									"M 0 167 L 329.50513 167"
 									:stroke
 									4282140240
 									:width
@@ -496,9 +496,9 @@
 									:stroke
 									0
 									:text
-									"[properties it gives itself]"
+									"properties it gives itself"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -518,7 +518,7 @@
 									:stroke
 									0
 									:text
-									"[:told]"
+									":told"
 									:font_size
 									12
 									:pos
@@ -532,7 +532,7 @@
 									:id
 									34
 									:d
-									"[M 0 216 L 329.50513 216]"
+									"M 0 216 L 329.50513 216"
 									:stroke
 									4282140240
 									:width
@@ -553,9 +553,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos

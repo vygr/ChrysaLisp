@@ -31,7 +31,7 @@
 									:id
 									14
 									:d
-									"[M 6 0 L 27.78125 0 A 6 6 0 0 1 33.78125 6 L 33.78125 18 A 6 6 0 0 1 27.78125 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 27.78125 0 A 6 6 0 0 1 33.78125 6 L 33.78125 18 A 6 6 0 0 1 27.78125 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							9
 							:d
-							"[M 36.78125 12 L 58.78125 12]"
+							"M 36.78125 12 L 58.78125 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							10
 							:d
-							"[M 58.78125 12 L 49.78125 16 49.78125 8 Z]"
+							"M 58.78125 12 L 49.78125 16 49.78125 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									16
 									:d
-									"[M 6 0 L 59.95654 0 A 6 6 0 0 1 65.95654 6 L 65.95654 18 A 6 6 0 0 1 59.95654 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 59.95654 0 A 6 6 0 0 1 65.95654 6 L 65.95654 18 A 6 6 0 0 1 59.95654 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -135,7 +135,7 @@
 									:text
 									Iso-field
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -170,7 +170,7 @@
 									:id
 									18
 									:d
-									"[M 8 0 L 143.42114 0 A 8 8 0 0 1 151.42114 8 L 151.42114 274 A 8 8 0 0 1 143.42114 282 L 8 282 A 8 8 0 0 1 0 274 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 143.42114 0 A 8 8 0 0 1 151.42114 8 L 151.42114 274 A 8 8 0 0 1 143.42114 282 L 8 282 A 8 8 0 0 1 0 274 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -183,7 +183,7 @@
 									:id
 									19
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 143.42114 0 Q 151.42114 0 151.42114 8 L 151.42114 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 143.42114 0 Q 151.42114 0 151.42114 8 L 151.42114 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -204,7 +204,7 @@
 									:text
 									Iso-field
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -224,7 +224,7 @@
 									:stroke
 									0
 									:text
-									"[(Iso-field size) -> iso]"
+									"(Iso-field size) -> iso"
 									:font_size
 									11
 									:pos
@@ -238,7 +238,7 @@
 									:id
 									22
 									:d
-									"[M 0 50 L 151.42114 50]"
+									"M 0 50 L 151.42114 50"
 									:stroke
 									4282140240
 									:width
@@ -259,9 +259,9 @@
 									:stroke
 									0
 									:text
-									"[properties of Iso]"
+									"properties of Iso"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									"[:center]"
+									":center"
 									:font_size
 									12
 									:pos
@@ -301,7 +301,7 @@
 									:stroke
 									0
 									:text
-									"[:depth]"
+									":depth"
 									:font_size
 									12
 									:pos
@@ -321,7 +321,7 @@
 									:stroke
 									0
 									:text
-									"[:height]"
+									":height"
 									:font_size
 									12
 									:pos
@@ -341,7 +341,7 @@
 									:stroke
 									0
 									:text
-									"[:scale]"
+									":scale"
 									:font_size
 									12
 									:pos
@@ -361,7 +361,7 @@
 									:stroke
 									0
 									:text
-									"[:width]"
+									":width"
 									:font_size
 									12
 									:pos
@@ -375,7 +375,7 @@
 									:id
 									29
 									:d
-									"[M 0 167 L 151.42114 167]"
+									"M 0 167 L 151.42114 167"
 									:stroke
 									4282140240
 									:width
@@ -396,9 +396,9 @@
 									:stroke
 									0
 									:text
-									"[properties it gives itself]"
+									"properties it gives itself"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -418,7 +418,7 @@
 									:stroke
 									0
 									:text
-									"[:points]"
+									":points"
 									:font_size
 									12
 									:pos
@@ -432,7 +432,7 @@
 									:id
 									32
 									:d
-									"[M 0 216 L 151.42114 216]"
+									"M 0 216 L 151.42114 216"
 									:stroke
 									4282140240
 									:width
@@ -453,9 +453,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -524,9 +524,9 @@
 					:stroke
 					0
 					:text
-					"[1 class comes of it]"
+					"1 class comes of it"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -564,7 +564,7 @@
 													:id
 													38
 													:d
-													"[M 6 0 L 55.2251 0 A 6 6 0 0 1 61.2251 6 L 61.2251 18 A 6 6 0 0 1 55.2251 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 55.2251 0 A 6 6 0 0 1 61.2251 6 L 61.2251 18 A 6 6 0 0 1 55.2251 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke

@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 169.83154 0 A 8 8 0 0 1 177.83154 8 L 177.83154 461 A 8 8 0 0 1 169.83154 469 L 8 469 A 8 8 0 0 1 0 461 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 169.83154 0 A 8 8 0 0 1 177.83154 8 L 177.83154 461 A 8 8 0 0 1 169.83154 469 L 8 469 A 8 8 0 0 1 0 461 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 169.83154 0 Q 177.83154 0 177.83154 8 L 177.83154 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 169.83154 0 Q 177.83154 0 177.83154 8 L 177.83154 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -57,9 +57,9 @@
 							:stroke
 							0
 							:text
-							"[:host_net]"
+							":host_net"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[service/net/class.inc]"
+							"service/net/class.inc"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 177.83154 50]"
+							"M 0 50 L 177.83154 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[virtual methods]"
+							"virtual methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:accept]"
+							":accept"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:close]"
+							":close"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:connect]"
+							":connect"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:deinit]"
+							":deinit"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:init]"
+							":init"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:listen]"
+							":listen"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:poll]"
+							":poll"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							"[:recv]"
+							":recv"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							"[:send]"
+							":send"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							"[:udp_bind]"
+							":udp_bind"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							"[:udp_recv]"
+							":udp_recv"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							"[:udp_send]"
+							":udp_send"
 							:font_size
 							12
 							:pos
@@ -370,7 +370,7 @@
 							:id
 							21
 							:d
-							"[M 0 184 L 177.83154 184]"
+							"M 0 184 L 177.83154 184"
 							:stroke
 							4282140240
 							:width
@@ -391,9 +391,9 @@
 							:stroke
 							0
 							:text
-							"[static methods]"
+							"static methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -413,7 +413,7 @@
 							:stroke
 							0
 							:text
-							"[:conn]"
+							":conn"
 							:font_size
 							12
 							:pos
@@ -433,7 +433,7 @@
 							:stroke
 							0
 							:text
-							"[:in]"
+							":in"
 							:font_size
 							12
 							:pos
@@ -453,7 +453,7 @@
 							:stroke
 							0
 							:text
-							"[:link]"
+							":link"
 							:font_size
 							12
 							:pos
@@ -473,7 +473,7 @@
 							:stroke
 							0
 							:text
-							"[:out]"
+							":out"
 							:font_size
 							12
 							:pos
@@ -493,7 +493,7 @@
 							:stroke
 							0
 							:text
-							"[:recv_all]"
+							":recv_all"
 							:font_size
 							12
 							:pos
@@ -513,7 +513,7 @@
 							:stroke
 							0
 							:text
-							"[:send_all]"
+							":send_all"
 							:font_size
 							12
 							:pos
@@ -527,7 +527,7 @@
 							:id
 							29
 							:d
-							"[M 0 318 L 177.83154 318]"
+							"M 0 318 L 177.83154 318"
 							:stroke
 							4282140240
 							:width
@@ -548,9 +548,9 @@
 							:stroke
 							0
 							:text
-							"[Lisp bindings]"
+							"Lisp bindings"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -570,7 +570,7 @@
 							:stroke
 							0
 							:text
-							"[net-accept]"
+							"net-accept"
 							:font_size
 							12
 							:pos
@@ -590,7 +590,7 @@
 							:stroke
 							0
 							:text
-							"[net-close]"
+							"net-close"
 							:font_size
 							12
 							:pos
@@ -610,7 +610,7 @@
 							:stroke
 							0
 							:text
-							"[net-connect]"
+							"net-connect"
 							:font_size
 							12
 							:pos
@@ -630,7 +630,7 @@
 							:stroke
 							0
 							:text
-							"[net-deinit]"
+							"net-deinit"
 							:font_size
 							12
 							:pos
@@ -650,7 +650,7 @@
 							:stroke
 							0
 							:text
-							"[net-drop]"
+							"net-drop"
 							:font_size
 							12
 							:pos
@@ -670,7 +670,7 @@
 							:stroke
 							0
 							:text
-							"[net-init]"
+							"net-init"
 							:font_size
 							12
 							:pos
@@ -690,7 +690,7 @@
 							:stroke
 							0
 							:text
-							"[net-links]"
+							"net-links"
 							:font_size
 							12
 							:pos
@@ -710,7 +710,7 @@
 							:stroke
 							0
 							:text
-							"[net-listen]"
+							"net-listen"
 							:font_size
 							12
 							:pos
@@ -730,7 +730,7 @@
 							:stroke
 							0
 							:text
-							"[net-poll]"
+							"net-poll"
 							:font_size
 							12
 							:pos
@@ -750,7 +750,7 @@
 							:stroke
 							0
 							:text
-							"[net-recv]"
+							"net-recv"
 							:font_size
 							12
 							:pos
@@ -770,7 +770,7 @@
 							:stroke
 							0
 							:text
-							"[net-send]"
+							"net-send"
 							:font_size
 							12
 							:pos
@@ -790,7 +790,7 @@
 							:stroke
 							0
 							:text
-							"[net-udp-bind]"
+							"net-udp-bind"
 							:font_size
 							12
 							:pos
@@ -810,7 +810,7 @@
 							:stroke
 							0
 							:text
-							"[net-udp-recv]"
+							"net-udp-recv"
 							:font_size
 							12
 							:pos
@@ -830,7 +830,7 @@
 							:stroke
 							0
 							:text
-							"[net-udp-send]"
+							"net-udp-send"
 							:font_size
 							12
 							:pos

@@ -25,7 +25,7 @@
 							:id
 							28
 							:d
-							"[M 110 16 L 200 16]"
+							"M 110 16 L 200 16"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							29
 							:d
-							"[M 200 16 L 191 20 191 12 Z]"
+							"M 200 16 L 191 20 191 12 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							30
 							:d
-							"[M 280 16 L 370 16]"
+							"M 280 16 L 370 16"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							31
 							:d
-							"[M 370 16 L 361 20 361 12 Z]"
+							"M 370 16 L 361 20 361 12 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							32
 							:d
-							"[M 110 62 L 200 62]"
+							"M 110 62 L 200 62"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							33
 							:d
-							"[M 200 62 L 191 66 191 58 Z]"
+							"M 200 62 L 191 66 191 58 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							34
 							:d
-							"[M 280 62 L 370 62]"
+							"M 280 62 L 370 62"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							35
 							:d
-							"[M 370 62 L 361 66 361 58 Z]"
+							"M 370 62 L 361 66 361 58 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							36
 							:d
-							"[M 110 108 L 200 108]"
+							"M 110 108 L 200 108"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							37
 							:d
-							"[M 200 108 L 191 112 191 104 Z]"
+							"M 200 108 L 191 112 191 104 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							38
 							:d
-							"[M 280 108 L 370 108]"
+							"M 280 108 L 370 108"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							39
 							:d
-							"[M 370 108 L 361 112 361 104 Z]"
+							"M 370 108 L 361 112 361 104 Z"
 							:fill
 							4282140240
 							:stroke
@@ -229,9 +229,9 @@
 					:stroke
 					0
 					:text
-					"[(vp-simd vp-add-rr '(:r0 :r1 :r2) '(:r3 :r4 :r5))]"
+					"(vp-simd vp-add-rr '(:r0 :r1 :r2) '(:r3 :r4 :r5))"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -257,7 +257,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 26 A 6 6 0 0 1 104 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 26 A 6 6 0 0 1 104 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -276,7 +276,7 @@
 									:stroke
 									0
 									:text
-									"[:r0  :r3]"
+									":r0  :r3"
 									:font_size
 									11
 									:pos
@@ -306,7 +306,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -325,9 +325,9 @@
 									:stroke
 									0
 									:text
-									"[add]"
+									"add"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -362,7 +362,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -381,7 +381,7 @@
 									:stroke
 									0
 									:text
-									"[:r3]"
+									":r3"
 									:font_size
 									11
 									:pos
@@ -416,7 +416,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 26 A 6 6 0 0 1 104 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 26 A 6 6 0 0 1 104 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -435,7 +435,7 @@
 									:stroke
 									0
 									:text
-									"[:r1  :r4]"
+									":r1  :r4"
 									:font_size
 									11
 									:pos
@@ -470,7 +470,7 @@
 									:id
 									57
 									:d
-									"[M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -489,9 +489,9 @@
 									:stroke
 									0
 									:text
-									"[add]"
+									"add"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -526,7 +526,7 @@
 									:id
 									59
 									:d
-									"[M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -545,7 +545,7 @@
 									:stroke
 									0
 									:text
-									"[:r4]"
+									":r4"
 									:font_size
 									11
 									:pos
@@ -580,7 +580,7 @@
 									:id
 									61
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 26 A 6 6 0 0 1 104 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 26 A 6 6 0 0 1 104 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -599,7 +599,7 @@
 									:stroke
 									0
 									:text
-									"[:r2  :r5]"
+									":r2  :r5"
 									:font_size
 									11
 									:pos
@@ -634,7 +634,7 @@
 									:id
 									63
 									:d
-									"[M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -653,9 +653,9 @@
 									:stroke
 									0
 									:text
-									"[add]"
+									"add"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -690,7 +690,7 @@
 									:id
 									65
 									:d
-									"[M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 26 A 6 6 0 0 1 74 32 L 6 32 A 6 6 0 0 1 0 26 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -709,7 +709,7 @@
 									:stroke
 									0
 									:text
-									"[:r5]"
+									":r5"
 									:font_size
 									11
 									:pos
@@ -738,9 +738,9 @@
 					:stroke
 					0
 					:text
-					"[1 read]"
+					"1 read"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -760,7 +760,7 @@
 					:stroke
 					0
 					:text
-					"[every source, as it was]"
+					"every source, as it was"
 					:font_size
 					11
 					:pos
@@ -780,7 +780,7 @@
 					:stroke
 					0
 					:text
-					"[before any of it began]"
+					"before any of it began"
 					:font_size
 					11
 					:pos
@@ -800,9 +800,9 @@
 					:stroke
 					0
 					:text
-					"[2 execute]"
+					"2 execute"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -822,7 +822,7 @@
 					:stroke
 					0
 					:text
-					"[each lane by itself, none]"
+					"each lane by itself, none"
 					:font_size
 					11
 					:pos
@@ -842,7 +842,7 @@
 					:stroke
 					0
 					:text
-					"[sees another's result]"
+					"sees another's result"
 					:font_size
 					11
 					:pos
@@ -862,9 +862,9 @@
 					:stroke
 					0
 					:text
-					"[3 write]"
+					"3 write"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -884,7 +884,7 @@
 					:stroke
 					0
 					:text
-					"[every result]"
+					"every result"
 					:font_size
 					11
 					:pos
@@ -904,7 +904,7 @@
 					:stroke
 					0
 					:text
-					"[at once]"
+					"at once"
 					:font_size
 					11
 					:pos
@@ -924,7 +924,7 @@
 					:stroke
 					0
 					:text
-					"[So a register is a destination in one lane only, and a destination of one lane is not a source of another.]"
+					"So a register is a destination in one lane only, and a destination of one lane is not a source of another."
 					:font_size
 					11
 					:pos

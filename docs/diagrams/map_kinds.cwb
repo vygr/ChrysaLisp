@@ -31,7 +31,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 24 A 6 6 0 0 1 164 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 24 A 6 6 0 0 1 164 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -50,9 +50,9 @@
 									:stroke
 									0
 									:text
-									"[Emap]"
+									"Emap"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									13
 									:pos
@@ -82,7 +82,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -101,7 +101,7 @@
 									:stroke
 									0
 									:text
-									"[bucket]"
+									"bucket"
 									:font_size
 									11
 									:pos
@@ -136,7 +136,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -155,7 +155,7 @@
 									:stroke
 									0
 									:text
-									"[bucket]"
+									"bucket"
 									:font_size
 									11
 									:pos
@@ -190,7 +190,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -209,7 +209,7 @@
 									:stroke
 									0
 									:text
-									"[bucket]"
+									"bucket"
 									:font_size
 									11
 									:pos
@@ -238,7 +238,7 @@
 					:stroke
 					0
 					:text
-					"[a VP :hmap, in machine code]"
+					"a VP :hmap, in machine code"
 					:font_size
 					11
 					:pos
@@ -258,7 +258,7 @@
 					:stroke
 					0
 					:text
-					"[keys are symbols only]"
+					"keys are symbols only"
 					:font_size
 					11
 					:pos
@@ -284,7 +284,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 24 A 6 6 0 0 1 164 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 24 A 6 6 0 0 1 164 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -303,9 +303,9 @@
 									:stroke
 									0
 									:text
-									"[Lmap]"
+									"Lmap"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									13
 									:pos
@@ -340,7 +340,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -359,7 +359,7 @@
 									:stroke
 									0
 									:text
-									"[key value key value ...]"
+									"key value key value ..."
 									:font_size
 									11
 									:pos
@@ -388,7 +388,7 @@
 					:stroke
 					0
 					:text
-					"[one flat (pmap), (pfind)]"
+					"one flat (pmap), (pfind)"
 					:font_size
 					11
 					:pos
@@ -408,7 +408,7 @@
 					:stroke
 					0
 					:text
-					"[few keys: all in a cache line or two]"
+					"few keys: all in a cache line or two"
 					:font_size
 					11
 					:pos
@@ -434,7 +434,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 24 A 6 6 0 0 1 164 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 24 A 6 6 0 0 1 164 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -453,9 +453,9 @@
 									:stroke
 									0
 									:text
-									"[Fmap]"
+									"Fmap"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									13
 									:pos
@@ -490,7 +490,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -509,7 +509,7 @@
 									:stroke
 									0
 									:text
-									"[(pmap) bucket]"
+									"(pmap) bucket"
 									:font_size
 									11
 									:pos
@@ -544,7 +544,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -563,7 +563,7 @@
 									:stroke
 									0
 									:text
-									"[(pmap) bucket]"
+									"(pmap) bucket"
 									:font_size
 									11
 									:pos
@@ -598,7 +598,7 @@
 									:id
 									57
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -617,7 +617,7 @@
 									:stroke
 									0
 									:text
-									"[(pmap) bucket]"
+									"(pmap) bucket"
 									:font_size
 									11
 									:pos
@@ -646,7 +646,7 @@
 					:stroke
 					0
 					:text
-					"[(hash key) picks a bucket,]"
+					"(hash key) picks a bucket,"
 					:font_size
 					11
 					:pos
@@ -666,7 +666,7 @@
 					:stroke
 					0
 					:text
-					"[(pfind) searches it: many keys]"
+					"(pfind) searches it: many keys"
 					:font_size
 					11
 					:pos
@@ -692,7 +692,7 @@
 									:id
 									59
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 24 A 6 6 0 0 1 164 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 24 A 6 6 0 0 1 164 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -711,9 +711,9 @@
 									:stroke
 									0
 									:text
-									"[Xmap]"
+									"Xmap"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									13
 									:pos
@@ -748,7 +748,7 @@
 									:id
 									61
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -767,7 +767,7 @@
 									:stroke
 									0
 									:text
-									"[keys list, values list]"
+									"keys list, values list"
 									:font_size
 									11
 									:pos
@@ -802,7 +802,7 @@
 									:id
 									63
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -821,7 +821,7 @@
 									:stroke
 									0
 									:text
-									"[keys list, values list]"
+									"keys list, values list"
 									:font_size
 									11
 									:pos
@@ -856,7 +856,7 @@
 									:id
 									65
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 20 A 6 6 0 0 1 164 26 L 6 26 A 6 6 0 0 1 0 20 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -875,7 +875,7 @@
 									:stroke
 									0
 									:text
-									"[keys list, values list]"
+									"keys list, values list"
 									:font_size
 									11
 									:pos
@@ -904,7 +904,7 @@
 					:stroke
 					0
 					:text
-					"[your own hash and equal:]"
+					"your own hash and equal:"
 					:font_size
 					11
 					:pos
@@ -924,7 +924,7 @@
 					:stroke
 					0
 					:text
-					"[a key can be anything]"
+					"a key can be anything"
 					:font_size
 					11
 					:pos
@@ -944,7 +944,7 @@
 					:stroke
 					0
 					:text
-					"[All are a Map, lib/collections/map.inc: :find :insert :erase :each, so one can be put in place of another.]"
+					"All are a Map, lib/collections/map.inc: :find :insert :erase :each, so one can be put in place of another."
 					:font_size
 					12
 					:pos

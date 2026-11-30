@@ -31,7 +31,7 @@
 									:id
 									7
 									:d
-									"[M 8 0 L 142 0 A 8 8 0 0 1 150 8 L 150 125 A 8 8 0 0 1 142 133 L 8 133 A 8 8 0 0 1 0 125 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 142 0 A 8 8 0 0 1 150 8 L 150 125 A 8 8 0 0 1 142 133 L 8 133 A 8 8 0 0 1 0 125 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -44,7 +44,7 @@
 									:id
 									8
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 142 0 Q 150 0 150 8 L 150 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 142 0 Q 150 0 150 8 L 150 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -65,7 +65,7 @@
 									:text
 									Search
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -85,7 +85,7 @@
 									:stroke
 									0
 									:text
-									"[(Search) -> search]"
+									"(Search) -> search"
 									:font_size
 									11
 									:pos
@@ -99,7 +99,7 @@
 									:id
 									11
 									:d
-									"[M 0 50 L 150 50]"
+									"M 0 50 L 150 50"
 									:stroke
 									4282140240
 									:width
@@ -120,9 +120,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -206,9 +206,9 @@
 					:stroke
 					0
 					:text
-					"[2 classes come of it]"
+					"2 classes come of it"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -246,7 +246,7 @@
 													:id
 													20
 													:d
-													"[M 6 0 L 51.99365 0 A 6 6 0 0 1 57.99365 6 L 57.99365 18 A 6 6 0 0 1 51.99365 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 51.99365 0 A 6 6 0 0 1 57.99365 6 L 57.99365 18 A 6 6 0 0 1 51.99365 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke
@@ -295,7 +295,7 @@
 													:id
 													22
 													:d
-													"[M 6 0 L 48.30078 0 A 6 6 0 0 1 54.30078 6 L 54.30078 18 A 6 6 0 0 1 48.30078 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 48.30078 0 A 6 6 0 0 1 54.30078 6 L 54.30078 18 A 6 6 0 0 1 48.30078 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke

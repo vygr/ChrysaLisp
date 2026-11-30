@@ -31,7 +31,7 @@
 									:id
 									16
 									:d
-									"[M 6 0 L 39.86475 0 A 6 6 0 0 1 45.86475 6 L 45.86475 18 A 6 6 0 0 1 39.86475 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 39.86475 0 A 6 6 0 0 1 45.86475 6 L 45.86475 18 A 6 6 0 0 1 39.86475 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							9
 							:d
-							"[M 48.86475 12 L 70.86475 12]"
+							"M 48.86475 12 L 70.86475 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							10
 							:d
-							"[M 70.86475 12 L 61.86475 16 61.86475 8 Z]"
+							"M 70.86475 12 L 61.86475 16 61.86475 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									18
 									:d
-									"[M 6 0 L 37.7085 0 A 6 6 0 0 1 43.7085 6 L 43.7085 18 A 6 6 0 0 1 37.7085 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 37.7085 0 A 6 6 0 0 1 43.7085 6 L 43.7085 18 A 6 6 0 0 1 37.7085 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -162,7 +162,7 @@
 							:id
 							12
 							:d
-							"[M 120.57324 12 L 142.57324 12]"
+							"M 120.57324 12 L 142.57324 12"
 							:stroke
 							4282140240
 							:width
@@ -177,7 +177,7 @@
 							:id
 							13
 							:d
-							"[M 142.57324 12 L 133.57324 16 133.57324 8 Z]"
+							"M 142.57324 12 L 133.57324 16 133.57324 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -202,7 +202,7 @@
 									:id
 									20
 									:d
-									"[M 6 0 L 30.4502 0 A 6 6 0 0 1 36.4502 6 L 36.4502 18 A 6 6 0 0 1 30.4502 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 30.4502 0 A 6 6 0 0 1 36.4502 6 L 36.4502 18 A 6 6 0 0 1 30.4502 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -223,7 +223,7 @@
 									:text
 									Md
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -258,7 +258,7 @@
 									:id
 									22
 									:d
-									"[M 8 0 L 235.39063 0 A 8 8 0 0 1 243.39063 8 L 243.39063 442 A 8 8 0 0 1 235.39063 450 L 8 450 A 8 8 0 0 1 0 442 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 235.39063 0 A 8 8 0 0 1 243.39063 8 L 243.39063 442 A 8 8 0 0 1 235.39063 450 L 8 450 A 8 8 0 0 1 0 442 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -271,7 +271,7 @@
 									:id
 									23
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 235.39063 0 Q 243.39063 0 243.39063 8 L 243.39063 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 235.39063 0 Q 243.39063 0 243.39063 8 L 243.39063 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -292,7 +292,7 @@
 									:text
 									Md
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -312,7 +312,7 @@
 									:stroke
 									0
 									:text
-									"[(Md [text_lines]) -> md]"
+									"(Md [text_lines]) -> md"
 									:font_size
 									11
 									:pos
@@ -326,7 +326,7 @@
 									:id
 									26
 									:d
-									"[M 0 50 L 243.39063 50]"
+									"M 0 50 L 243.39063 50"
 									:stroke
 									4282140240
 									:width
@@ -347,9 +347,9 @@
 									:stroke
 									0
 									:text
-									"[properties of View]"
+									"properties of View"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -369,7 +369,7 @@
 									:stroke
 									0
 									:text
-									"[:targets]"
+									":targets"
 									:font_size
 									12
 									:pos
@@ -383,7 +383,7 @@
 									:id
 									29
 									:d
-									"[M 0 99 L 243.39063 99]"
+									"M 0 99 L 243.39063 99"
 									:stroke
 									4282140240
 									:width
@@ -404,9 +404,9 @@
 									:stroke
 									0
 									:text
-									"[properties it gives itself]"
+									"properties it gives itself"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -426,7 +426,7 @@
 									:stroke
 									0
 									:text
-									"[:anchors]"
+									":anchors"
 									:font_size
 									12
 									:pos
@@ -446,7 +446,7 @@
 									:stroke
 									0
 									:text
-									"[:base_font_size]"
+									":base_font_size"
 									:font_size
 									12
 									:pos
@@ -466,7 +466,7 @@
 									:stroke
 									0
 									:text
-									"[:flow_flags]"
+									":flow_flags"
 									:font_size
 									12
 									:pos
@@ -486,7 +486,7 @@
 									:stroke
 									0
 									:text
-									"[:font]"
+									":font"
 									:font_size
 									12
 									:pos
@@ -506,7 +506,7 @@
 									:stroke
 									0
 									:text
-									"[:font_bold]"
+									":font_bold"
 									:font_size
 									12
 									:pos
@@ -526,7 +526,7 @@
 									:stroke
 									0
 									:text
-									"[:font_bold_italic]"
+									":font_bold_italic"
 									:font_size
 									12
 									:pos
@@ -546,7 +546,7 @@
 									:stroke
 									0
 									:text
-									"[:font_doc]"
+									":font_doc"
 									:font_size
 									12
 									:pos
@@ -566,7 +566,7 @@
 									:stroke
 									0
 									:text
-									"[:font_italic]"
+									":font_italic"
 									:font_size
 									12
 									:pos
@@ -586,7 +586,7 @@
 									:stroke
 									0
 									:text
-									"[:font_symbol]"
+									":font_symbol"
 									:font_size
 									12
 									:pos
@@ -606,7 +606,7 @@
 									:stroke
 									0
 									:text
-									"[:font_terminal]"
+									":font_terminal"
 									:font_size
 									12
 									:pos
@@ -626,7 +626,7 @@
 									:stroke
 									0
 									:text
-									"[:min_width]"
+									":min_width"
 									:font_size
 									12
 									:pos
@@ -646,7 +646,7 @@
 									:stroke
 									0
 									:text
-									"[:page_width]"
+									":page_width"
 									:font_size
 									12
 									:pos
@@ -666,7 +666,7 @@
 									:stroke
 									0
 									:text
-									"[:search_widgets]"
+									":search_widgets"
 									:font_size
 									12
 									:pos
@@ -686,7 +686,7 @@
 									:stroke
 									0
 									:text
-									"[:text_lines]"
+									":text_lines"
 									:font_size
 									12
 									:pos
@@ -706,7 +706,7 @@
 									:stroke
 									0
 									:text
-									"[:zoom]"
+									":zoom"
 									:font_size
 									12
 									:pos
@@ -720,7 +720,7 @@
 									:id
 									46
 									:d
-									"[M 0 267 L 243.39063 267]"
+									"M 0 267 L 243.39063 267"
 									:stroke
 									4282140240
 									:width
@@ -741,9 +741,9 @@
 									:stroke
 									0
 									:text
-									"[properties it looks for]"
+									"properties it looks for"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -763,7 +763,7 @@
 									:stroke
 									0
 									:text
-									"[:link_event]"
+									":link_event"
 									:font_size
 									12
 									:pos
@@ -777,7 +777,7 @@
 									:id
 									49
 									:d
-									"[M 0 316 L 243.39063 316]"
+									"M 0 316 L 243.39063 316"
 									:stroke
 									4282140240
 									:width
@@ -798,9 +798,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos

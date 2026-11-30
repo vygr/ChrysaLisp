@@ -25,7 +25,7 @@
 							:id
 							15
 							:d
-							"[M 80 92 L 150 32]"
+							"M 80 92 L 150 32"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							16
 							:d
-							"[M 150 32 L 145.76993 40.89407 140.56363 34.8201 Z]"
+							"M 150 32 L 145.76993 40.89407 140.56363 34.8201 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							17
 							:d
-							"[M 80 92 L 150 152]"
+							"M 80 92 L 150 152"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							18
 							:d
-							"[M 150 152 L 140.56363 149.1799 145.76993 143.10593 Z]"
+							"M 150 152 L 140.56363 149.1799 145.76993 143.10593 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							19
 							:d
-							"[M 220 32 L 300 92]"
+							"M 220 32 L 300 92"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							20
 							:d
-							"[M 300 92 L 290.40015 89.80003 295.20007 83.40013 Z]"
+							"M 300 92 L 290.40015 89.80003 295.20007 83.40013 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							21
 							:d
-							"[M 220 152 L 300 92]"
+							"M 220 152 L 300 92"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							22
 							:d
-							"[M 300 92 L 295.20007 100.59987 290.40015 94.19997 Z]"
+							"M 300 92 L 295.20007 100.59987 290.40015 94.19997 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							23
 							:d
-							"[M 470 92 L 550 92]"
+							"M 470 92 L 550 92"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							24
 							:d
-							"[M 550 92 L 541 96 541 88 Z]"
+							"M 550 92 L 541 96 541 88 Z"
 							:fill
 							4282140240
 							:stroke
@@ -201,7 +201,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 38 A 6 6 0 0 1 74 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 38 A 6 6 0 0 1 74 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -220,9 +220,9 @@
 									:stroke
 									0
 									:text
-									"[origin]"
+									"origin"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -242,7 +242,7 @@
 									:stroke
 									0
 									:text
-									"[pings]"
+									"pings"
 									:font_size
 									11
 									:pos
@@ -277,7 +277,7 @@
 									:id
 									33
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -296,9 +296,9 @@
 									:stroke
 									0
 									:text
-									"[A]"
+									"A"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -318,7 +318,7 @@
 									:stroke
 									0
 									:text
-									"[1 hop]"
+									"1 hop"
 									:font_size
 									11
 									:pos
@@ -353,7 +353,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -372,9 +372,9 @@
 									:stroke
 									0
 									:text
-									"[B]"
+									"B"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -394,7 +394,7 @@
 									:stroke
 									0
 									:text
-									"[1 hop]"
+									"1 hop"
 									:font_size
 									11
 									:pos
@@ -429,7 +429,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -448,9 +448,9 @@
 									:stroke
 									0
 									:text
-									"[C]"
+									"C"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -470,7 +470,7 @@
 									:stroke
 									0
 									:text
-									"[2 hops, by A and by B]"
+									"2 hops, by A and by B"
 									:font_size
 									11
 									:pos
@@ -505,7 +505,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -524,9 +524,9 @@
 									:stroke
 									0
 									:text
-									"[D]"
+									"D"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -546,7 +546,7 @@
 									:stroke
 									0
 									:text
-									"[3 hops]"
+									"3 hops"
 									:font_size
 									11
 									:pos
@@ -575,7 +575,7 @@
 					:stroke
 					0
 					:text
-					"[a newer session, or fewer hops: take that link as the way, and pass the ping on]"
+					"a newer session, or fewer hops: take that link as the way, and pass the ping on"
 					:font_size
 					11
 					:pos
@@ -595,7 +595,7 @@
 					:stroke
 					0
 					:text
-					"[the same hops by another link: keep that link as a way too, and pass nothing on]"
+					"the same hops by another link: keep that link as a way too, and pass nothing on"
 					:font_size
 					11
 					:pos
@@ -615,7 +615,7 @@
 					:stroke
 					0
 					:text
-					"[So C has two ways to the origin, and mail for it is shared between them.]"
+					"So C has two ways to the origin, and mail for it is shared between them."
 					:font_size
 					12
 					:pos

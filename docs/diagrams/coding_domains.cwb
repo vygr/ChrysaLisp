@@ -31,7 +31,7 @@
 									:id
 									12
 									:d
-									"[M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 56 A 6 6 0 0 1 514 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 56 A 6 6 0 0 1 514 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -50,9 +50,9 @@
 									:stroke
 									0
 									:text
-									"[Lisp]"
+									"Lisp"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -72,7 +72,7 @@
 									:stroke
 									0
 									:text
-									"[.lisp and .inc: apps, commands, libraries]"
+									".lisp and .inc: apps, commands, libraries"
 									:font_size
 									11
 									:pos
@@ -92,7 +92,7 @@
 									:stroke
 									0
 									:text
-									"[objects, no registers, no pointers; reaches the system by FFI calls]"
+									"objects, no registers, no pointers; reaches the system by FFI calls"
 									:font_size
 									11
 									:pos
@@ -122,7 +122,7 @@
 									:id
 									16
 									:d
-									"[M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 56 A 6 6 0 0 1 514 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 56 A 6 6 0 0 1 514 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -141,9 +141,9 @@
 									:stroke
 									0
 									:text
-									"[VP with a frame]"
+									"VP with a frame"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -163,7 +163,7 @@
 									:stroke
 									0
 									:text
-									"[.vp: the class library, (structure slot ...) and (assign)]"
+									".vp: the class library, (structure slot ...) and (assign)"
 									:font_size
 									11
 									:pos
@@ -183,7 +183,7 @@
 									:stroke
 									0
 									:text
-									"[typed slots on the stack, kept in registers where they can be]"
+									"typed slots on the stack, kept in registers where they can be"
 									:font_size
 									11
 									:pos
@@ -218,7 +218,7 @@
 									:id
 									20
 									:d
-									"[M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 56 A 6 6 0 0 1 514 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 56 A 6 6 0 0 1 514 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -237,9 +237,9 @@
 									:stroke
 									0
 									:text
-									"[VP assembler]"
+									"VP assembler"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -259,7 +259,7 @@
 									:stroke
 									0
 									:text
-									"[.vp: the kernel, the inner loops]"
+									".vp: the kernel, the inner loops"
 									:font_size
 									11
 									:pos
@@ -279,7 +279,7 @@
 									:stroke
 									0
 									:text
-									"[(vp-add-rr :r0 :r1): every register and every instruction said]"
+									"(vp-add-rr :r0 :r1): every register and every instruction said"
 									:font_size
 									11
 									:pos
@@ -308,7 +308,7 @@
 					:stroke
 					0
 					:text
-					"[run by the interpreter]"
+					"run by the interpreter"
 					:font_size
 					11
 					:pos
@@ -328,7 +328,7 @@
 					:stroke
 					0
 					:text
-					"[made into native code]"
+					"made into native code"
 					:font_size
 					11
 					:pos
@@ -348,7 +348,7 @@
 					:stroke
 					0
 					:text
-					"[made into native code]"
+					"made into native code"
 					:font_size
 					11
 					:pos
@@ -368,7 +368,7 @@
 					:stroke
 					0
 					:text
-					"[All three are s-expressions, and what is right in one may mean nothing in another. Know which you are in.]"
+					"All three are s-expressions, and what is right in one may mean nothing in another. Know which you are in."
 					:font_size
 					12
 					:pos

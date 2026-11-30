@@ -25,7 +25,7 @@
 							:id
 							18
 							:d
-							"[M 100 22 L 140 22]"
+							"M 100 22 L 140 22"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							19
 							:d
-							"[M 140 22 L 131 26 131 18 Z]"
+							"M 140 22 L 131 26 131 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							20
 							:d
-							"[M 310 22 L 350 22]"
+							"M 310 22 L 350 22"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							21
 							:d
-							"[M 350 22 L 341 26 341 18 Z]"
+							"M 350 22 L 341 26 341 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							22
 							:d
-							"[M 445 44 L 445 80]"
+							"M 445 44 L 445 80"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							23
 							:d
-							"[M 445 80 L 441 71 449 71 Z]"
+							"M 445 80 L 441 71 449 71 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							24
 							:d
-							"[M 350 102 L 310 102]"
+							"M 350 102 L 310 102"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							25
 							:d
-							"[M 310 102 L 319 98 319 106 Z]"
+							"M 310 102 L 319 98 319 106 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							26
 							:d
-							"[M 225 132 L 225 160]"
+							"M 225 132 L 225 160"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							27
 							:d
-							"[M 225 160 L 221 151 229 151 Z]"
+							"M 225 160 L 221 151 229 151 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							28
 							:d
-							"[M 310 190 L 430 190]"
+							"M 310 190 L 430 190"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							29
 							:d
-							"[M 430 190 L 421 194 421 186 Z]"
+							"M 430 190 L 421 194 421 186 Z"
 							:fill
 							4282140240
 							:stroke
@@ -229,7 +229,7 @@
 					:stroke
 					0
 					:text
-					"[through main again]"
+					"through main again"
 					:font_size
 					11
 					:pos
@@ -249,7 +249,7 @@
 							:id
 							30
 							:d
-							"[M 600 190 L 630 190]"
+							"M 600 190 L 630 190"
 							:stroke
 							4282140240
 							:width
@@ -264,7 +264,7 @@
 							:id
 							31
 							:d
-							"[M 630 190 L 621 194 621 186 Z]"
+							"M 630 190 L 621 194 621 186 Z"
 							:fill
 							4282140240
 							:stroke
@@ -289,7 +289,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 94 0 A 6 6 0 0 1 100 6 L 100 38 A 6 6 0 0 1 94 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 94 0 A 6 6 0 0 1 100 6 L 100 38 A 6 6 0 0 1 94 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -308,9 +308,9 @@
 									:stroke
 									0
 									:text
-									"[host]"
+									"host"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -330,7 +330,7 @@
 									:stroke
 									0
 									:text
-									"[mouse, keys]"
+									"mouse, keys"
 									:font_size
 									11
 									:pos
@@ -360,7 +360,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 54 A 6 6 0 0 1 164 60 L 6 60 A 6 6 0 0 1 0 54 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 54 A 6 6 0 0 1 164 60 L 6 60 A 6 6 0 0 1 0 54 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -379,9 +379,9 @@
 									:stroke
 									0
 									:text
-									"[GUI task]"
+									"GUI task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -401,7 +401,7 @@
 									:stroke
 									0
 									:text
-									"[finds the view under it,]"
+									"finds the view under it,"
 									:font_size
 									11
 									:pos
@@ -421,7 +421,7 @@
 									:stroke
 									0
 									:text
-									"[and who owns that view]"
+									"and who owns that view"
 									:font_size
 									11
 									:pos
@@ -456,7 +456,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -475,9 +475,9 @@
 									:stroke
 									0
 									:text
-									"[the app's main mailbox]"
+									"the app's main mailbox"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -497,7 +497,7 @@
 									:stroke
 									0
 									:text
-									"[an event, +ev_msg_target_id]"
+									"an event, +ev_msg_target_id"
 									:font_size
 									11
 									:pos
@@ -532,7 +532,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -551,9 +551,9 @@
 									:stroke
 									0
 									:text
-									"[(. window :event msg)]"
+									"(. window :event msg)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -573,7 +573,7 @@
 									:stroke
 									0
 									:text
-									"[id below 0: a widget's own]"
+									"id below 0: a widget's own"
 									:font_size
 									11
 									:pos
@@ -608,7 +608,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 54 A 6 6 0 0 1 164 60 L 6 60 A 6 6 0 0 1 0 54 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 54 A 6 6 0 0 1 164 60 L 6 60 A 6 6 0 0 1 0 54 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -627,9 +627,9 @@
 									:stroke
 									0
 									:text
-									"[the widget]"
+									"the widget"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -649,7 +649,7 @@
 									:stroke
 									0
 									:text
-									"[:mouse_down, :mouse_up ...]"
+									":mouse_down, :mouse_up ..."
 									:font_size
 									11
 									:pos
@@ -669,7 +669,7 @@
 									:stroke
 									0
 									:text
-									"[then (. this :emit)]"
+									"then (. this :emit)"
 									:font_size
 									11
 									:pos
@@ -704,7 +704,7 @@
 									:id
 									57
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 54 A 6 6 0 0 1 164 60 L 6 60 A 6 6 0 0 1 0 54 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 54 A 6 6 0 0 1 164 60 L 6 60 A 6 6 0 0 1 0 54 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -723,9 +723,9 @@
 									:stroke
 									0
 									:text
-									"[an action event]"
+									"an action event"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -745,7 +745,7 @@
 									:stroke
 									0
 									:text
-									"[the id the app gave with]"
+									"the id the app gave with"
 									:font_size
 									11
 									:pos
@@ -765,7 +765,7 @@
 									:stroke
 									0
 									:text
-									"[(. view :connect id)]"
+									"(. view :connect id)"
 									:font_size
 									11
 									:pos
@@ -800,7 +800,7 @@
 									:id
 									61
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 54 A 6 6 0 0 1 164 60 L 6 60 A 6 6 0 0 1 0 54 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 54 A 6 6 0 0 1 164 60 L 6 60 A 6 6 0 0 1 0 54 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -819,9 +819,9 @@
 									:stroke
 									0
 									:text
-									"[*event_map*]"
+									"*event_map*"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -841,7 +841,7 @@
 									:stroke
 									0
 									:text
-									"[id to function]"
+									"id to function"
 									:font_size
 									11
 									:pos
@@ -861,7 +861,7 @@
 									:stroke
 									0
 									:text
-									"[(dispatch-action)]"
+									"(dispatch-action)"
 									:font_size
 									11
 									:pos
@@ -896,7 +896,7 @@
 									:id
 									65
 									:d
-									"[M 6 0 L 134 0 A 6 6 0 0 1 140 6 L 140 38 A 6 6 0 0 1 134 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 134 0 A 6 6 0 0 1 140 6 L 140 38 A 6 6 0 0 1 134 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -915,9 +915,9 @@
 									:stroke
 									0
 									:text
-									"[(action-...)]"
+									"(action-...)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -937,7 +937,7 @@
 									:stroke
 									0
 									:text
-									"[the app's function]"
+									"the app's function"
 									:font_size
 									11
 									:pos

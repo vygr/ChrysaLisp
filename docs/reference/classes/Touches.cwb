@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 168.06104 0 A 8 8 0 0 1 176.06104 8 L 176.06104 208 A 8 8 0 0 1 168.06104 216 L 8 216 A 8 8 0 0 1 0 208 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 168.06104 0 A 8 8 0 0 1 176.06104 8 L 176.06104 208 A 8 8 0 0 1 168.06104 216 L 8 216 A 8 8 0 0 1 0 208 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 168.06104 0 Q 176.06104 0 176.06104 8 L 176.06104 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 168.06104 0 Q 176.06104 0 176.06104 8 L 176.06104 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -59,7 +59,7 @@
 							:text
 							Touches
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[(Touches [hold turn]) -> touches]"
+							"(Touches [hold turn]) -> touches"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 176.06104 50]"
+							"M 0 50 L 176.06104 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[properties it gives itself]"
+							"properties it gives itself"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:hold]"
+							":hold"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:keys]"
+							":keys"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:turn]"
+							":turn"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:ways]"
+							":ways"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:whens]"
+							":whens"
 							:font_size
 							12
 							:pos
@@ -230,7 +230,7 @@
 							:id
 							14
 							:d
-							"[M 0 167 L 176.06104 167]"
+							"M 0 167 L 176.06104 167"
 							:stroke
 							4282140240
 							:width
@@ -251,9 +251,9 @@
 							:stroke
 							0
 							:text
-							"[methods]"
+							"methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos

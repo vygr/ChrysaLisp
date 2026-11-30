@@ -25,7 +25,7 @@
 							:id
 							19
 							:d
-							"[M 245 40 L 135 80]"
+							"M 245 40 L 135 80"
 							:stroke
 							4282140240
 							:width
@@ -48,7 +48,7 @@
 							:id
 							20
 							:d
-							"[M 300 20 L 320 100]"
+							"M 300 20 L 320 100"
 							:stroke
 							4282140240
 							:width
@@ -71,7 +71,7 @@
 							:id
 							21
 							:d
-							"[M 135 120 L 65 160]"
+							"M 135 120 L 65 160"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							22
 							:d
-							"[M 135 120 L 205 160]"
+							"M 135 120 L 205 160"
 							:stroke
 							4282140240
 							:width
@@ -117,7 +117,7 @@
 							:id
 							23
 							:d
-							"[M 65 200 L 75 240]"
+							"M 65 200 L 75 240"
 							:stroke
 							4282140240
 							:width
@@ -146,7 +146,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 34 A 6 6 0 0 1 104 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -165,9 +165,9 @@
 									:stroke
 									0
 									:text
-									"[\q\q or /]"
+									"\q\q or /"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -187,7 +187,7 @@
 									:stroke
 									0
 									:text
-									"[everything]"
+									"everything"
 									:font_size
 									11
 									:pos
@@ -222,7 +222,7 @@
 									:id
 									33
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 34 A 6 6 0 0 1 144 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 34 A 6 6 0 0 1 144 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -241,9 +241,9 @@
 									:stroke
 									0
 									:text
-									"[a]"
+									"a"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -263,7 +263,7 @@
 									:stroke
 									0
 									:text
-									"[over it: in the way]"
+									"over it: in the way"
 									:font_size
 									11
 									:pos
@@ -298,7 +298,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 34 A 6 6 0 0 1 84 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 34 A 6 6 0 0 1 84 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -317,9 +317,9 @@
 									:stroke
 									0
 									:text
-									"[x]"
+									"x"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -339,7 +339,7 @@
 									:stroke
 									0
 									:text
-									"[free]"
+									"free"
 									:font_size
 									11
 									:pos
@@ -374,7 +374,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 34 A 6 6 0 0 1 124 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 34 A 6 6 0 0 1 124 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -393,9 +393,9 @@
 									:stroke
 									0
 									:text
-									"[a/b]"
+									"a/b"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -415,7 +415,7 @@
 									:stroke
 									0
 									:text
-									"[write locked]"
+									"write locked"
 									:font_size
 									11
 									:pos
@@ -450,7 +450,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 34 A 6 6 0 0 1 84 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 34 A 6 6 0 0 1 84 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -469,9 +469,9 @@
 									:stroke
 									0
 									:text
-									"[a/c]"
+									"a/c"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -491,7 +491,7 @@
 									:stroke
 									0
 									:text
-									"[free]"
+									"free"
 									:font_size
 									11
 									:pos
@@ -526,7 +526,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 34 A 6 6 0 0 1 144 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 34 A 6 6 0 0 1 144 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -545,9 +545,9 @@
 									:stroke
 									0
 									:text
-									"[a/b/d]"
+									"a/b/d"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -567,7 +567,7 @@
 									:stroke
 									0
 									:text
-									"[under it: in the way]"
+									"under it: in the way"
 									:font_size
 									11
 									:pos
@@ -596,7 +596,7 @@
 					:stroke
 					0
 					:text
-					"[A lock on a/b is in the way of a/b, of all above it and all below it,]"
+					"A lock on a/b is in the way of a/b, of all above it and all below it,"
 					:font_size
 					11
 					:pos
@@ -616,7 +616,7 @@
 					:stroke
 					0
 					:text
-					"[and of nothing beside it: a/c and x go on at once.]"
+					"and of nothing beside it: a/c and x go on at once."
 					:font_size
 					11
 					:pos
@@ -636,7 +636,7 @@
 					:stroke
 					0
 					:text
-					"[Two paths clash if one is the start of the other:]"
+					"Two paths clash if one is the start of the other:"
 					:font_size
 					11
 					:pos
@@ -656,9 +656,9 @@
 					:stroke
 					0
 					:text
-					"[(every (const eql) path_a path_b)]"
+					"(every (const eql) path_a path_b)"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -678,7 +678,7 @@
 					:stroke
 					0
 					:text
-					"[Readers share a path. A writer has it alone.]"
+					"Readers share a path. A writer has it alone."
 					:font_size
 					11
 					:pos
@@ -698,7 +698,7 @@
 					:stroke
 					0
 					:text
-					"[Who waits is served in the order they asked, path by path.]"
+					"Who waits is served in the order they asked, path by path."
 					:font_size
 					11
 					:pos

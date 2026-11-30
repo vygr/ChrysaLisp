@@ -1846,11 +1846,12 @@ Usage: tre [options] in [out]
         -h --help: this help info.
         -b --binary: write the binary form, not the text.
 
-    A tree, a .tre in its text form or its binary, told
-    by its first byte, read and written again: to the
-    file out in the text form, or with -b the binary, or
-    with no out to stdout. So a binary tree is read by
-    eye, and either form made of the other.
+    The trees of a .tre, in its text form or its binary,
+    told by the first byte of each, read and written
+    again, each after the one before: to the file out
+    in the text form, or with -b the binary, or with no
+    out to stdout. So a binary tree is read by eye, and
+    either form made of the other.
 
     tre config.tre
     tre -b config.tre config.trb

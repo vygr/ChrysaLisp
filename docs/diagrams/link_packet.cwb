@@ -25,9 +25,9 @@
 					:stroke
 					0
 					:text
-					"[a ping, each second each way, 48 bytes]"
+					"a ping, each second each way, 48 bytes"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -53,7 +53,7 @@
 									:id
 									31
 									:d
-									"[M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 38 A 6 6 0 0 1 74 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 38 A 6 6 0 0 1 74 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -72,7 +72,7 @@
 									:stroke
 									0
 									:text
-									"[length 40]"
+									"length 40"
 									:font_size
 									11
 									:pos
@@ -92,7 +92,7 @@
 									:stroke
 									0
 									:text
-									"[uint]"
+									"uint"
 									:font_size
 									11
 									:pos
@@ -127,7 +127,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 38 A 6 6 0 0 1 74 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 74 0 A 6 6 0 0 1 80 6 L 80 38 A 6 6 0 0 1 74 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -146,7 +146,7 @@
 									:stroke
 									0
 									:text
-									"[type 1]"
+									"type 1"
 									:font_size
 									11
 									:pos
@@ -166,7 +166,7 @@
 									:stroke
 									0
 									:text
-									"[uint]"
+									"uint"
 									:font_size
 									11
 									:pos
@@ -201,7 +201,7 @@
 									:id
 									37
 									:d
-									"[M 6 0 L 94 0 A 6 6 0 0 1 100 6 L 100 38 A 6 6 0 0 1 94 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 94 0 A 6 6 0 0 1 100 6 L 100 38 A 6 6 0 0 1 94 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -220,7 +220,7 @@
 									:stroke
 									0
 									:text
-									"[node id]"
+									"node id"
 									:font_size
 									11
 									:pos
@@ -240,7 +240,7 @@
 									:stroke
 									0
 									:text
-									"[16 bytes]"
+									"16 bytes"
 									:font_size
 									11
 									:pos
@@ -275,7 +275,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 94 0 A 6 6 0 0 1 100 6 L 100 38 A 6 6 0 0 1 94 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 94 0 A 6 6 0 0 1 100 6 L 100 38 A 6 6 0 0 1 94 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -294,7 +294,7 @@
 									:stroke
 									0
 									:text
-									"[system id]"
+									"system id"
 									:font_size
 									11
 									:pos
@@ -314,7 +314,7 @@
 									:stroke
 									0
 									:text
-									"[16 bytes]"
+									"16 bytes"
 									:font_size
 									11
 									:pos
@@ -349,7 +349,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -368,7 +368,7 @@
 									:stroke
 									0
 									:text
-									"[task count]"
+									"task count"
 									:font_size
 									11
 									:pos
@@ -388,7 +388,7 @@
 									:stroke
 									0
 									:text
-									"[uint, its load]"
+									"uint, its load"
 									:font_size
 									11
 									:pos
@@ -423,7 +423,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 54 0 A 6 6 0 0 1 60 6 L 60 38 A 6 6 0 0 1 54 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 54 0 A 6 6 0 0 1 60 6 L 60 38 A 6 6 0 0 1 54 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -442,7 +442,7 @@
 									:stroke
 									0
 									:text
-									"[to 8]"
+									"to 8"
 									:font_size
 									11
 									:pos
@@ -462,7 +462,7 @@
 									:stroke
 									0
 									:text
-									"[pad]"
+									"pad"
 									:font_size
 									11
 									:pos
@@ -491,9 +491,9 @@
 					:stroke
 					0
 					:text
-					"[a fragment of a message, 72 bytes and its data]"
+					"a fragment of a message, 72 bytes and its data"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -519,7 +519,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -538,7 +538,7 @@
 									:stroke
 									0
 									:text
-									"[length]"
+									"length"
 									:font_size
 									11
 									:pos
@@ -558,7 +558,7 @@
 									:stroke
 									0
 									:text
-									"[uint]"
+									"uint"
 									:font_size
 									11
 									:pos
@@ -593,7 +593,7 @@
 									:id
 									52
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -612,7 +612,7 @@
 									:stroke
 									0
 									:text
-									"[type 2]"
+									"type 2"
 									:font_size
 									11
 									:pos
@@ -632,7 +632,7 @@
 									:stroke
 									0
 									:text
-									"[uint]"
+									"uint"
 									:font_size
 									11
 									:pos
@@ -667,7 +667,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -686,7 +686,7 @@
 									:stroke
 									0
 									:text
-									"[dest]"
+									"dest"
 									:font_size
 									11
 									:pos
@@ -706,7 +706,7 @@
 									:stroke
 									0
 									:text
-									"[24 bytes, net id]"
+									"24 bytes, net id"
 									:font_size
 									11
 									:pos
@@ -741,7 +741,7 @@
 									:id
 									58
 									:d
-									"[M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 104 0 A 6 6 0 0 1 110 6 L 110 38 A 6 6 0 0 1 104 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -760,7 +760,7 @@
 									:stroke
 									0
 									:text
-									"[src]"
+									"src"
 									:font_size
 									11
 									:pos
@@ -780,7 +780,7 @@
 									:stroke
 									0
 									:text
-									"[24 bytes, net id]"
+									"24 bytes, net id"
 									:font_size
 									11
 									:pos
@@ -815,7 +815,7 @@
 									:id
 									61
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 38 A 6 6 0 0 1 114 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 38 A 6 6 0 0 1 114 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -834,7 +834,7 @@
 									:stroke
 									0
 									:text
-									"[length, offset,]"
+									"length, offset,"
 									:font_size
 									11
 									:pos
@@ -854,7 +854,7 @@
 									:stroke
 									0
 									:text
-									"[total, uints]"
+									"total, uints"
 									:font_size
 									11
 									:pos
@@ -889,7 +889,7 @@
 									:id
 									64
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 38 A 6 6 0 0 1 114 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 38 A 6 6 0 0 1 114 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -908,7 +908,7 @@
 									:stroke
 									0
 									:text
-									"[data, up to]"
+									"data, up to"
 									:font_size
 									11
 									:pos
@@ -928,7 +928,7 @@
 									:stroke
 									0
 									:text
-									"[6104 bytes]"
+									"6104 bytes"
 									:font_size
 									11
 									:pos
@@ -957,7 +957,7 @@
 					:stroke
 					0
 					:text
-					"[The first two uints are the wire header, the length of what follows it and its type. A net id is a mailbox id, 8 bytes,]"
+					"The first two uints are the wire header, the length of what follows it and its type. A net id is a mailbox id, 8 bytes,"
 					:font_size
 					11
 					:pos
@@ -977,7 +977,7 @@
 					:stroke
 					0
 					:text
-					"[and a node id, 16. A message bigger than one fragment goes as several, its offset and total say where each goes.]"
+					"and a node id, 16. A message bigger than one fragment goes as several, its offset and total say where each goes."
 					:font_size
 					11
 					:pos
@@ -997,7 +997,7 @@
 					:stroke
 					0
 					:text
-					"[On a sealed link each packet goes inside a record, mesh_net.md.]"
+					"On a sealed link each packet goes inside a record, mesh_net.md."
 					:font_size
 					11
 					:pos

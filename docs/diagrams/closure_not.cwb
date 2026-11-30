@@ -25,7 +25,7 @@
 							:id
 							15
 							:d
-							"[M 180 22 L 240 22]"
+							"M 180 22 L 240 22"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							16
 							:d
-							"[M 240 22 L 231 26 231 18 Z]"
+							"M 240 22 L 231 26 231 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							17
 							:d
-							"[M 290 136 L 230 136]"
+							"M 290 136 L 230 136"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							18
 							:d
-							"[M 230 136 L 239 132 239 140 Z]"
+							"M 230 136 L 239 132 239 140 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 					:stroke
 					0
 					:text
-					"[runs]"
+					"runs"
 					:font_size
 					11
 					:pos
@@ -113,7 +113,7 @@
 							:id
 							19
 							:d
-							"[M 250 226 L 320 226]"
+							"M 250 226 L 320 226"
 							:stroke
 							4282140240
 							:width
@@ -128,7 +128,7 @@
 							:id
 							20
 							:d
-							"[M 320 226 L 311 230 311 222 Z]"
+							"M 320 226 L 311 230 311 222 Z"
 							:fill
 							4282140240
 							:stroke
@@ -147,9 +147,9 @@
 					:stroke
 					0
 					:text
-					"[a closure, as other Lisps have]"
+					"a closure, as other Lisps have"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -175,7 +175,7 @@
 									:id
 									27
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -194,9 +194,9 @@
 									:stroke
 									0
 									:text
-									"[a function]"
+									"a function"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -216,7 +216,7 @@
 									:stroke
 									0
 									:text
-									"[code, and a pointer to]"
+									"code, and a pointer to"
 									:font_size
 									11
 									:pos
@@ -246,7 +246,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -265,9 +265,9 @@
 									:stroke
 									0
 									:text
-									"[the environment it was made in]"
+									"the environment it was made in"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -287,7 +287,7 @@
 									:stroke
 									0
 									:text
-									"[x: 5, and all else that was there,]"
+									"x: 5, and all else that was there,"
 									:font_size
 									11
 									:pos
@@ -307,7 +307,7 @@
 									:stroke
 									0
 									:text
-									"[kept for as long as the function is]"
+									"kept for as long as the function is"
 									:font_size
 									11
 									:pos
@@ -336,9 +336,9 @@
 					:stroke
 					0
 					:text
-					"[ChrysaLisp]"
+					"ChrysaLisp"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -364,7 +364,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 38 A 6 6 0 0 1 224 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -383,9 +383,9 @@
 									:stroke
 									0
 									:text
-									"[a lambda]"
+									"a lambda"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -405,7 +405,7 @@
 									:stroke
 									0
 									:text
-									"[a list: its arguments and its body]"
+									"a list: its arguments and its body"
 									:font_size
 									11
 									:pos
@@ -440,7 +440,7 @@
 									:id
 									37
 									:d
-									"[M 6 0 L 274 0 A 6 6 0 0 1 280 6 L 280 56 A 6 6 0 0 1 274 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 274 0 A 6 6 0 0 1 280 6 L 280 56 A 6 6 0 0 1 274 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -459,9 +459,9 @@
 									:stroke
 									0
 									:text
-									"[the interpreter]"
+									"the interpreter"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -481,7 +481,7 @@
 									:stroke
 									0
 									:text
-									"[has the environment that is current,]"
+									"has the environment that is current,"
 									:font_size
 									11
 									:pos
@@ -501,7 +501,7 @@
 									:stroke
 									0
 									:text
-									"[when the lambda is called, not when made]"
+									"when the lambda is called, not when made"
 									:font_size
 									11
 									:pos
@@ -536,7 +536,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -555,9 +555,9 @@
 									:stroke
 									0
 									:text
-									"[(Adder 5), an object]"
+									"(Adder 5), an object"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -577,7 +577,7 @@
 									:stroke
 									0
 									:text
-									"[:x 5, what it was given and no more]"
+									":x 5, what it was given and no more"
 									:font_size
 									11
 									:pos
@@ -612,7 +612,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -631,9 +631,9 @@
 									:stroke
 									0
 									:text
-									"[the class Adder]"
+									"the class Adder"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -653,7 +653,7 @@
 									:stroke
 									0
 									:text
-									"[its methods, each given the object]"
+									"its methods, each given the object"
 									:font_size
 									11
 									:pos
@@ -682,7 +682,7 @@
 					:stroke
 					0
 					:text
-					"[State that has to last is put in an object, by name. The environment it was made in goes when the call that made it returns.]"
+					"State that has to last is put in an object, by name. The environment it was made in goes when the call that made it returns."
 					:font_size
 					11
 					:pos

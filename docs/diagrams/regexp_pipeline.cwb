@@ -25,7 +25,7 @@
 							:id
 							14
 							:d
-							"[M 130 22 L 170 22]"
+							"M 130 22 L 170 22"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							15
 							:d
-							"[M 170 22 L 161 26 161 18 Z]"
+							"M 170 22 L 161 26 161 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							16
 							:d
-							"[M 320 22 L 360 22]"
+							"M 320 22 L 360 22"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							17
 							:d
-							"[M 360 22 L 351 26 351 18 Z]"
+							"M 360 22 L 351 26 351 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							18
 							:d
-							"[M 510 22 L 550 22]"
+							"M 510 22 L 550 22"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							19
 							:d
-							"[M 550 22 L 541 26 541 18 Z]"
+							"M 550 22 L 541 26 541 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							20
 							:d
-							"[M 650 53 L 650 100]"
+							"M 650 53 L 650 100"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							21
 							:d
-							"[M 650 100 L 646 91 654 91 Z]"
+							"M 650 100 L 646 91 654 91 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							22
 							:d
-							"[M 550 131 L 510 131]"
+							"M 550 131 L 510 131"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							23
 							:d
-							"[M 510 131 L 519 127 519 135 Z]"
+							"M 510 131 L 519 127 519 135 Z"
 							:fill
 							4282140240
 							:stroke
@@ -201,7 +201,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -220,9 +220,9 @@
 									:stroke
 									0
 									:text
-									"[a pattern]"
+									"a pattern"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -242,7 +242,7 @@
 									:stroke
 									0
 									:text
-									"[a(b|c)*d]"
+									"a(b|c)*d"
 									:font_size
 									11
 									:pos
@@ -272,7 +272,7 @@
 									:id
 									33
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -291,9 +291,9 @@
 									:stroke
 									0
 									:text
-									"[tokens]"
+									"tokens"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -313,7 +313,7 @@
 									:stroke
 									0
 									:text
-									"[literals, operators,]"
+									"literals, operators,"
 									:font_size
 									11
 									:pos
@@ -333,7 +333,7 @@
 									:stroke
 									0
 									:text
-									"[character classes]"
+									"character classes"
 									:font_size
 									11
 									:pos
@@ -368,7 +368,7 @@
 									:id
 									37
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -387,9 +387,9 @@
 									:stroke
 									0
 									:text
-									"[postfix]"
+									"postfix"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -409,7 +409,7 @@
 									:stroke
 									0
 									:text
-									"[operators after what]"
+									"operators after what"
 									:font_size
 									11
 									:pos
@@ -429,7 +429,7 @@
 									:stroke
 									0
 									:text
-									"[they act on]"
+									"they act on"
 									:font_size
 									11
 									:pos
@@ -464,7 +464,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -483,9 +483,9 @@
 									:stroke
 									0
 									:text
-									"[NFA instructions]"
+									"NFA instructions"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -505,7 +505,7 @@
 									:stroke
 									0
 									:text
-									"[(:lit c) (:class s) (:wild)]"
+									"(:lit c) (:class s) (:wild)"
 									:font_size
 									11
 									:pos
@@ -525,7 +525,7 @@
 									:stroke
 									0
 									:text
-									"[(:nil offset ...) (:assert)]"
+									"(:nil offset ...) (:assert)"
 									:font_size
 									11
 									:pos
@@ -560,7 +560,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -579,9 +579,9 @@
 									:stroke
 									0
 									:text
-									"[the search]"
+									"the search"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -601,7 +601,7 @@
 									:stroke
 									0
 									:text
-									"[every state it could be in,]"
+									"every state it could be in,"
 									:font_size
 									11
 									:pos
@@ -621,7 +621,7 @@
 									:stroke
 									0
 									:text
-									"[stepped a character at a time]"
+									"stepped a character at a time"
 									:font_size
 									11
 									:pos
@@ -656,7 +656,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -675,9 +675,9 @@
 									:stroke
 									0
 									:text
-									"[matches]"
+									"matches"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -697,7 +697,7 @@
 									:stroke
 									0
 									:text
-									"[where each is, and each]"
+									"where each is, and each"
 									:font_size
 									11
 									:pos
@@ -717,7 +717,7 @@
 									:stroke
 									0
 									:text
-									"[group within it]"
+									"group within it"
 									:font_size
 									11
 									:pos
@@ -746,7 +746,7 @@
 					:stroke
 					0
 					:text
-					"[No going back over the text: the time it takes does not blow up on a hard pattern.]"
+					"No going back over the text: the time it takes does not blow up on a hard pattern."
 					:font_size
 					12
 					:pos

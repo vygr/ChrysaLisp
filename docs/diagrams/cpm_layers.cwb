@@ -25,7 +25,7 @@
 							:id
 							11
 							:d
-							"[M 150 34 L 150 64]"
+							"M 150 34 L 150 64"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							12
 							:d
-							"[M 150 64 L 146 55 154 55 Z]"
+							"M 150 64 L 146 55 154 55 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							13
 							:d
-							"[M 150 108 L 150 138]"
+							"M 150 108 L 150 138"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							14
 							:d
-							"[M 150 138 L 146 129 154 129 Z]"
+							"M 150 138 L 146 129 154 129 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							15
 							:d
-							"[M 150 182 L 150 212]"
+							"M 150 182 L 150 212"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							16
 							:d
-							"[M 150 212 L 146 203 154 203 Z]"
+							"M 150 212 L 146 203 154 203 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							17
 							:d
-							"[M 150 256 L 150 286]"
+							"M 150 256 L 150 286"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							18
 							:d
-							"[M 150 286 L 146 277 154 277 Z]"
+							"M 150 286 L 146 277 154 277 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 									:id
 									24
 									:d
-									"[M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 28 A 6 6 0 0 1 294 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 28 A 6 6 0 0 1 294 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -186,7 +186,7 @@
 									:stroke
 									0
 									:text
-									"[a file, or a stream from the network]"
+									"a file, or a stream from the network"
 									:font_size
 									11
 									:pos
@@ -216,7 +216,7 @@
 									:id
 									26
 									:d
-									"[M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 38 A 6 6 0 0 1 294 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 38 A 6 6 0 0 1 294 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -235,9 +235,9 @@
 									:stroke
 									0
 									:text
-									"[layer 1]"
+									"layer 1"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -257,7 +257,7 @@
 									:stroke
 									0
 									:text
-									"[LZ4]"
+									"LZ4"
 									:font_size
 									11
 									:pos
@@ -292,7 +292,7 @@
 									:id
 									29
 									:d
-									"[M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 38 A 6 6 0 0 1 294 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 38 A 6 6 0 0 1 294 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -311,9 +311,9 @@
 									:stroke
 									0
 									:text
-									"[layer 2]"
+									"layer 2"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -333,7 +333,7 @@
 									:stroke
 									0
 									:text
-									"[run lengths, bounded by tokens]"
+									"run lengths, bounded by tokens"
 									:font_size
 									11
 									:pos
@@ -368,7 +368,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 38 A 6 6 0 0 1 294 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 38 A 6 6 0 0 1 294 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -387,9 +387,9 @@
 									:stroke
 									0
 									:text
-									"[layer 3]"
+									"layer 3"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -409,7 +409,7 @@
 									:stroke
 									0
 									:text
-									"[pixels: 12, 15, 16, 24 or 32 bits]"
+									"pixels: 12, 15, 16, 24 or 32 bits"
 									:font_size
 									11
 									:pos
@@ -444,7 +444,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 28 A 6 6 0 0 1 294 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 28 A 6 6 0 0 1 294 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -463,7 +463,7 @@
 									:stroke
 									0
 									:text
-									"[the canvas]"
+									"the canvas"
 									:font_size
 									11
 									:pos

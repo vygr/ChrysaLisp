@@ -25,7 +25,7 @@
 							:id
 							18
 							:d
-							"[M 160 62 L 250 22]"
+							"M 160 62 L 250 22"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							19
 							:d
-							"[M 250 22 L 243.40028 29.31036 240.15126 21.99994 Z]"
+							"M 250 22 L 243.40028 29.31036 240.15126 21.99994 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[offers]"
+					"offers"
 					:font_size
 					11
 					:pos
@@ -79,7 +79,7 @@
 							:id
 							20
 							:d
-							"[M 160 62 L 250 112]"
+							"M 160 62 L 250 112"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							21
 							:d
-							"[M 250 112 L 240.19012 111.12581 244.07526 104.13264 Z]"
+							"M 250 112 L 240.19012 111.12581 244.07526 104.13264 Z"
 							:fill
 							4282140240
 							:stroke
@@ -113,7 +113,7 @@
 					:stroke
 					0
 					:text
-					"[offers]"
+					"offers"
 					:font_size
 					11
 					:pos
@@ -133,7 +133,7 @@
 							:id
 							22
 							:d
-							"[M 400 22 L 500 22]"
+							"M 400 22 L 500 22"
 							:stroke
 							4282140240
 							:width
@@ -148,7 +148,7 @@
 							:id
 							23
 							:d
-							"[M 500 22 L 491 26 491 18 Z]"
+							"M 500 22 L 491 26 491 18 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 					:stroke
 					0
 					:text
-					"[offers]"
+					"offers"
 					:font_size
 					11
 					:pos
@@ -187,7 +187,7 @@
 							:id
 							24
 							:d
-							"[M 400 112 L 500 112]"
+							"M 400 112 L 500 112"
 							:stroke
 							4282140240
 							:width
@@ -202,7 +202,7 @@
 							:id
 							25
 							:d
-							"[M 500 112 L 491 116 491 108 Z]"
+							"M 500 112 L 491 116 491 108 Z"
 							:fill
 							4282140240
 							:stroke
@@ -221,7 +221,7 @@
 					:stroke
 					0
 					:text
-					"[offers]"
+					"offers"
 					:font_size
 					11
 					:pos
@@ -247,7 +247,7 @@
 									:id
 									31
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -266,7 +266,7 @@
 									:stroke
 									0
 									:text
-									"[a clean clone]"
+									"a clean clone"
 									:font_size
 									11
 									:pos
@@ -286,7 +286,7 @@
 									:stroke
 									0
 									:text
-									"[git pull, waypoint]"
+									"git pull, waypoint"
 									:font_size
 									11
 									:pos
@@ -321,7 +321,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -340,7 +340,7 @@
 									:stroke
 									0
 									:text
-									"[no .git, at an]"
+									"no .git, at an"
 									:font_size
 									11
 									:pos
@@ -360,7 +360,7 @@
 									:stroke
 									0
 									:text
-									"[older waypoint]"
+									"older waypoint"
 									:font_size
 									11
 									:pos
@@ -395,7 +395,7 @@
 									:id
 									37
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -414,7 +414,7 @@
 									:stroke
 									0
 									:text
-									"[no .git, at an]"
+									"no .git, at an"
 									:font_size
 									11
 									:pos
@@ -434,7 +434,7 @@
 									:stroke
 									0
 									:text
-									"[older waypoint]"
+									"older waypoint"
 									:font_size
 									11
 									:pos
@@ -469,7 +469,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -488,7 +488,7 @@
 									:stroke
 									0
 									:text
-									"[takes it from b,]"
+									"takes it from b,"
 									:font_size
 									11
 									:pos
@@ -508,7 +508,7 @@
 									:stroke
 									0
 									:text
-									"[offers it on]"
+									"offers it on"
 									:font_size
 									11
 									:pos
@@ -543,7 +543,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -562,7 +562,7 @@
 									:stroke
 									0
 									:text
-									"[a .git, or a change]"
+									"a .git, or a change"
 									:font_size
 									11
 									:pos
@@ -582,7 +582,7 @@
 									:stroke
 									0
 									:text
-									"[of its own: refuses]"
+									"of its own: refuses"
 									:font_size
 									11
 									:pos
@@ -611,7 +611,7 @@
 					:stroke
 					0
 					:text
-					"[Each sync service offers its tree's waypoint, if it is exactly at it, as it starts, when it takes one, and when a machine]"
+					"Each sync service offers its tree's waypoint, if it is exactly at it, as it starts, when it takes one, and when a machine"
 					:font_size
 					11
 					:pos
@@ -631,7 +631,7 @@
 					:stroke
 					0
 					:text
-					"[that takes a sync is new to it. A machine at an older one takes it, made exactly the same, and offers it on. No one is in charge.]"
+					"that takes a sync is new to it. A machine at an older one takes it, made exactly the same, and offers it on. No one is in charge."
 					:font_size
 					11
 					:pos
@@ -651,7 +651,7 @@
 					:stroke
 					0
 					:text
-					"[A member run by rack.sh up that has taken a newer waypoint is built and started again on it, rack.md.]"
+					"A member run by rack.sh up that has taken a newer waypoint is built and started again on it, rack.md."
 					:font_size
 					11
 					:pos

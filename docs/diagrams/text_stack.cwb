@@ -25,7 +25,7 @@
 							:id
 							18
 							:d
-							"[M 100 44 L 250 84]"
+							"M 100 44 L 250 84"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							19
 							:d
-							"[M 250 84 L 240.27327 85.54599 242.33455 77.81613 Z]"
+							"M 250 84 L 240.27327 85.54599 242.33455 77.81613 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							20
 							:d
-							"[M 400 44 L 250 84]"
+							"M 400 44 L 250 84"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							21
 							:d
-							"[M 250 84 L 257.66545 77.81613 259.72673 85.54599 Z]"
+							"M 250 84 L 257.66545 77.81613 259.72673 85.54599 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							22
 							:d
-							"[M 250 128 L 100 168]"
+							"M 250 128 L 100 168"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							23
 							:d
-							"[M 100 168 L 107.66545 161.81613 109.72673 169.54599 Z]"
+							"M 100 168 L 107.66545 161.81613 109.72673 169.54599 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 					:stroke
 					0
 					:text
-					"[*edit* is a widget]"
+					"*edit* is a widget"
 					:font_size
 					11
 					:pos
@@ -147,7 +147,7 @@
 							:id
 							24
 							:d
-							"[M 250 128 L 400 168]"
+							"M 250 128 L 400 168"
 							:stroke
 							4282140240
 							:width
@@ -162,7 +162,7 @@
 							:id
 							25
 							:d
-							"[M 400 168 L 390.27327 169.54599 392.33455 161.81613 Z]"
+							"M 400 168 L 390.27327 169.54599 392.33455 161.81613 Z"
 							:fill
 							4282140240
 							:stroke
@@ -181,7 +181,7 @@
 					:stroke
 					0
 					:text
-					"[*edit* is a Document]"
+					"*edit* is a Document"
 					:font_size
 					11
 					:pos
@@ -201,7 +201,7 @@
 							:id
 							26
 							:d
-							"[M 100 230 L 250 270]"
+							"M 100 230 L 250 270"
 							:stroke
 							4282140240
 							:width
@@ -216,7 +216,7 @@
 							:id
 							27
 							:d
-							"[M 250 270 L 240.27327 271.54599 242.33455 263.81613 Z]"
+							"M 250 270 L 240.27327 271.54599 242.33455 263.81613 Z"
 							:fill
 							4282140240
 							:stroke
@@ -235,7 +235,7 @@
 					:stroke
 					0
 					:text
-					"[its :buffer]"
+					"its :buffer"
 					:font_size
 					11
 					:pos
@@ -255,7 +255,7 @@
 							:id
 							28
 							:d
-							"[M 400 230 L 250 270]"
+							"M 400 230 L 250 270"
 							:stroke
 							4282140240
 							:width
@@ -270,7 +270,7 @@
 							:id
 							29
 							:d
-							"[M 250 270 L 257.66545 263.81613 259.72673 271.54599 Z]"
+							"M 250 270 L 257.66545 263.81613 259.72673 271.54599 Z"
 							:fill
 							4282140240
 							:stroke
@@ -289,7 +289,7 @@
 					:stroke
 					0
 					:text
-					"[is one]"
+					"is one"
 					:font_size
 					11
 					:pos
@@ -315,7 +315,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -334,9 +334,9 @@
 									:stroke
 									0
 									:text
-									"[GUI Editor, Viewer]"
+									"GUI Editor, Viewer"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -356,7 +356,7 @@
 									:stroke
 									0
 									:text
-									"[apps/tools/edit, viewer]"
+									"apps/tools/edit, viewer"
 									:font_size
 									11
 									:pos
@@ -386,7 +386,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -405,9 +405,9 @@
 									:stroke
 									0
 									:text
-									"[edit, the command]"
+									"edit, the command"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -427,7 +427,7 @@
 									:stroke
 									0
 									:text
-									"[cmd/edit.lisp]"
+									"cmd/edit.lisp"
 									:font_size
 									11
 									:pos
@@ -462,7 +462,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -481,9 +481,9 @@
 									:stroke
 									0
 									:text
-									"[lib/text/edit.inc]"
+									"lib/text/edit.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -503,7 +503,7 @@
 									:stroke
 									0
 									:text
-									"[(edit-insert) (edit-find) ..., on *edit*]"
+									"(edit-insert) (edit-find) ..., on *edit*"
 									:font_size
 									11
 									:pos
@@ -538,7 +538,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -557,9 +557,9 @@
 									:stroke
 									0
 									:text
-									"[Edit, the widget]"
+									"Edit, the widget"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -579,7 +579,7 @@
 									:stroke
 									0
 									:text
-									"[gui/edit/lisp.inc]"
+									"gui/edit/lisp.inc"
 									:font_size
 									11
 									:pos
@@ -599,7 +599,7 @@
 									:stroke
 									0
 									:text
-									"[draws glyphs and masks]"
+									"draws glyphs and masks"
 									:font_size
 									11
 									:pos
@@ -634,7 +634,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -653,9 +653,9 @@
 									:stroke
 									0
 									:text
-									"[Document]"
+									"Document"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -675,7 +675,7 @@
 									:stroke
 									0
 									:text
-									"[lib/text/document.inc]"
+									"lib/text/document.inc"
 									:font_size
 									11
 									:pos
@@ -695,7 +695,7 @@
 									:stroke
 									0
 									:text
-									"[no screen]"
+									"no screen"
 									:font_size
 									11
 									:pos
@@ -730,7 +730,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -749,9 +749,9 @@
 									:stroke
 									0
 									:text
-									"[Buffer]"
+									"Buffer"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -771,7 +771,7 @@
 									:stroke
 									0
 									:text
-									"[lib/text/buffer.inc: the text, the cursors, undo]"
+									"lib/text/buffer.inc: the text, the cursors, undo"
 									:font_size
 									11
 									:pos

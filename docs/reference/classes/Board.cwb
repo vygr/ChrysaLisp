@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 305.53711 0 A 8 8 0 0 1 313.53711 8 L 313.53711 1107 A 8 8 0 0 1 305.53711 1115 L 8 1115 A 8 8 0 0 1 0 1107 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 305.53711 0 A 8 8 0 0 1 313.53711 8 L 313.53711 1107 A 8 8 0 0 1 305.53711 1115 L 8 1115 A 8 8 0 0 1 0 1107 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 305.53711 0 Q 313.53711 0 313.53711 8 L 313.53711 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 305.53711 0 Q 313.53711 0 313.53711 8 L 313.53711 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -59,7 +59,7 @@
 							:text
 							Board
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[(Board [doc]) -> board]"
+							"(Board [doc]) -> board"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 313.53711 50]"
+							"M 0 50 L 313.53711 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[properties it gives itself]"
+							"properties it gives itself"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:appended]"
+							":appended"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:auto_group]"
+							":auto_group"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:back_ids]"
+							":back_ids"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:bands]"
+							":bands"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:bindings]"
+							":bindings"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:bounds_kept]"
+							":bounds_kept"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:changes]"
+							":changes"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							"[:color]"
+							":color"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							"[:contacts]"
+							":contacts"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							"[:damage]"
+							":damage"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							"[:damage_full]"
+							":damage_full"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							"[:dirty]"
+							":dirty"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							"[:doc]"
+							":doc"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							"[:float_back]"
+							":float_back"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							"[:floating]"
+							":floating"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							"[:font]"
+							":font"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							"[:font_size]"
+							":font_size"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							"[:handles]"
+							":handles"
 							:font_size
 							12
 							:pos
@@ -496,7 +496,7 @@
 							:stroke
 							0
 							:text
-							"[:hover_edges]"
+							":hover_edges"
 							:font_size
 							12
 							:pos
@@ -516,7 +516,7 @@
 							:stroke
 							0
 							:text
-							"[:hover_shown]"
+							":hover_shown"
 							:font_size
 							12
 							:pos
@@ -536,7 +536,7 @@
 							:stroke
 							0
 							:text
-							"[:hovers]"
+							":hovers"
 							:font_size
 							12
 							:pos
@@ -556,7 +556,7 @@
 							:stroke
 							0
 							:text
-							"[:keep_shape]"
+							":keep_shape"
 							:font_size
 							12
 							:pos
@@ -576,7 +576,7 @@
 							:stroke
 							0
 							:text
-							"[:last_stroke]"
+							":last_stroke"
 							:font_size
 							12
 							:pos
@@ -596,7 +596,7 @@
 							:stroke
 							0
 							:text
-							"[:layer]"
+							":layer"
 							:font_size
 							12
 							:pos
@@ -616,7 +616,7 @@
 							:stroke
 							0
 							:text
-							"[:menu]"
+							":menu"
 							:font_size
 							12
 							:pos
@@ -636,7 +636,7 @@
 							:stroke
 							0
 							:text
-							"[:menu_colors]"
+							":menu_colors"
 							:font_size
 							12
 							:pos
@@ -656,7 +656,7 @@
 							:stroke
 							0
 							:text
-							"[:menu_widths]"
+							":menu_widths"
 							:font_size
 							12
 							:pos
@@ -676,7 +676,7 @@
 							:stroke
 							0
 							:text
-							"[:mode]"
+							":mode"
 							:font_size
 							12
 							:pos
@@ -696,7 +696,7 @@
 							:stroke
 							0
 							:text
-							"[:next_user]"
+							":next_user"
 							:font_size
 							12
 							:pos
@@ -716,7 +716,7 @@
 							:stroke
 							0
 							:text
-							"[:pan]"
+							":pan"
 							:font_size
 							12
 							:pos
@@ -736,7 +736,7 @@
 							:stroke
 							0
 							:text
-							"[:pen]"
+							":pen"
 							:font_size
 							12
 							:pos
@@ -756,7 +756,7 @@
 							:stroke
 							0
 							:text
-							"[:pens]"
+							":pens"
 							:font_size
 							12
 							:pos
@@ -776,7 +776,7 @@
 							:stroke
 							0
 							:text
-							"[:pointer_at]"
+							":pointer_at"
 							:font_size
 							12
 							:pos
@@ -796,7 +796,7 @@
 							:stroke
 							0
 							:text
-							"[:redo_stack]"
+							":redo_stack"
 							:font_size
 							12
 							:pos
@@ -816,7 +816,7 @@
 							:stroke
 							0
 							:text
-							"[:remote_pointers]"
+							":remote_pointers"
 							:font_size
 							12
 							:pos
@@ -836,7 +836,7 @@
 							:stroke
 							0
 							:text
-							"[:rub_mode]"
+							":rub_mode"
 							:font_size
 							12
 							:pos
@@ -856,7 +856,7 @@
 							:stroke
 							0
 							:text
-							"[:rub_reach]"
+							":rub_reach"
 							:font_size
 							12
 							:pos
@@ -876,7 +876,7 @@
 							:stroke
 							0
 							:text
-							"[:rub_todo]"
+							":rub_todo"
 							:font_size
 							12
 							:pos
@@ -896,7 +896,7 @@
 							:stroke
 							0
 							:text
-							"[:rubber]"
+							":rubber"
 							:font_size
 							12
 							:pos
@@ -916,7 +916,7 @@
 							:stroke
 							0
 							:text
-							"[:seen]"
+							":seen"
 							:font_size
 							12
 							:pos
@@ -936,7 +936,7 @@
 							:stroke
 							0
 							:text
-							"[:selected]"
+							":selected"
 							:font_size
 							12
 							:pos
@@ -956,7 +956,7 @@
 							:stroke
 							0
 							:text
-							"[:selectors]"
+							":selectors"
 							:font_size
 							12
 							:pos
@@ -976,7 +976,7 @@
 							:stroke
 							0
 							:text
-							"[:settings]"
+							":settings"
 							:font_size
 							12
 							:pos
@@ -996,7 +996,7 @@
 							:stroke
 							0
 							:text
-							"[:show_contacts]"
+							":show_contacts"
 							:font_size
 							12
 							:pos
@@ -1016,7 +1016,7 @@
 							:stroke
 							0
 							:text
-							"[:snap]"
+							":snap"
 							:font_size
 							12
 							:pos
@@ -1036,7 +1036,7 @@
 							:stroke
 							0
 							:text
-							"[:snap_angle]"
+							":snap_angle"
 							:font_size
 							12
 							:pos
@@ -1056,7 +1056,7 @@
 							:stroke
 							0
 							:text
-							"[:snap_gap]"
+							":snap_gap"
 							:font_size
 							12
 							:pos
@@ -1076,7 +1076,7 @@
 							:stroke
 							0
 							:text
-							"[:stage]"
+							":stage"
 							:font_size
 							12
 							:pos
@@ -1096,7 +1096,7 @@
 							:stroke
 							0
 							:text
-							"[:surface]"
+							":surface"
 							:font_size
 							12
 							:pos
@@ -1116,7 +1116,7 @@
 							:stroke
 							0
 							:text
-							"[:temp]"
+							":temp"
 							:font_size
 							12
 							:pos
@@ -1136,7 +1136,7 @@
 							:stroke
 							0
 							:text
-							"[:text]"
+							":text"
 							:font_size
 							12
 							:pos
@@ -1156,7 +1156,7 @@
 							:stroke
 							0
 							:text
-							"[:things]"
+							":things"
 							:font_size
 							12
 							:pos
@@ -1176,7 +1176,7 @@
 							:stroke
 							0
 							:text
-							"[:time]"
+							":time"
 							:font_size
 							12
 							:pos
@@ -1196,7 +1196,7 @@
 							:stroke
 							0
 							:text
-							"[:undo_stack]"
+							":undo_stack"
 							:font_size
 							12
 							:pos
@@ -1216,7 +1216,7 @@
 							:stroke
 							0
 							:text
-							"[:users]"
+							":users"
 							:font_size
 							12
 							:pos
@@ -1236,7 +1236,7 @@
 							:stroke
 							0
 							:text
-							"[:was_back]"
+							":was_back"
 							:font_size
 							12
 							:pos
@@ -1256,7 +1256,7 @@
 							:stroke
 							0
 							:text
-							"[:width]"
+							":width"
 							:font_size
 							12
 							:pos
@@ -1276,7 +1276,7 @@
 							:stroke
 							0
 							:text
-							"[:zoom]"
+							":zoom"
 							:font_size
 							12
 							:pos
@@ -1290,7 +1290,7 @@
 							:id
 							67
 							:d
-							"[M 0 422 L 313.53711 422]"
+							"M 0 422 L 313.53711 422"
 							:stroke
 							4282140240
 							:width
@@ -1311,9 +1311,9 @@
 							:stroke
 							0
 							:text
-							"[properties it looks for]"
+							"properties it looks for"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -1333,7 +1333,7 @@
 							:stroke
 							0
 							:text
-							"[:on_capture]"
+							":on_capture"
 							:font_size
 							12
 							:pos
@@ -1353,7 +1353,7 @@
 							:stroke
 							0
 							:text
-							"[:on_pens]"
+							":on_pens"
 							:font_size
 							12
 							:pos
@@ -1373,7 +1373,7 @@
 							:stroke
 							0
 							:text
-							"[:on_restore]"
+							":on_restore"
 							:font_size
 							12
 							:pos
@@ -1393,7 +1393,7 @@
 							:stroke
 							0
 							:text
-							"[:remote_temp]"
+							":remote_temp"
 							:font_size
 							12
 							:pos
@@ -1413,7 +1413,7 @@
 							:stroke
 							0
 							:text
-							"[:share_hold_who]"
+							":share_hold_who"
 							:font_size
 							12
 							:pos
@@ -1433,7 +1433,7 @@
 							:stroke
 							0
 							:text
-							"[:share_holds]"
+							":share_holds"
 							:font_size
 							12
 							:pos
@@ -1453,7 +1453,7 @@
 							:stroke
 							0
 							:text
-							"[:share_log]"
+							":share_log"
 							:font_size
 							12
 							:pos
@@ -1473,7 +1473,7 @@
 							:stroke
 							0
 							:text
-							"[:trusted]"
+							":trusted"
 							:font_size
 							12
 							:pos
@@ -1493,7 +1493,7 @@
 							:stroke
 							0
 							:text
-							"[:user_base]"
+							":user_base"
 							:font_size
 							12
 							:pos
@@ -1513,7 +1513,7 @@
 							:stroke
 							0
 							:text
-							"[:view_box]"
+							":view_box"
 							:font_size
 							12
 							:pos
@@ -1527,7 +1527,7 @@
 							:id
 							79
 							:d
-							"[M 0 539 L 313.53711 539]"
+							"M 0 539 L 313.53711 539"
 							:stroke
 							4282140240
 							:width
@@ -1548,9 +1548,9 @@
 							:stroke
 							0
 							:text
-							"[methods]"
+							"methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos

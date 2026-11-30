@@ -25,7 +25,7 @@
 							:id
 							20
 							:d
-							"[M 200 91 L 285 91]"
+							"M 200 91 L 285 91"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							21
 							:d
-							"[M 285 91 L 276 95 276 87 Z]"
+							"M 285 91 L 276 95 276 87 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[a key is put in]"
+					"a key is put in"
 					:font_size
 					11
 					:pos
@@ -79,7 +79,7 @@
 							:id
 							22
 							:d
-							"[M 495 91 L 570 91]"
+							"M 495 91 L 570 91"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							23
 							:d
-							"[M 570 91 L 561 95 561 87 Z]"
+							"M 570 91 L 561 95 561 87 Z"
 							:fill
 							4282140240
 							:stroke
@@ -113,7 +113,7 @@
 					:stroke
 					0
 					:text
-					"[the port is free]"
+					"the port is free"
 					:font_size
 					11
 					:pos
@@ -133,7 +133,7 @@
 							:id
 							24
 							:d
-							"[M 570 91 L 515 221]"
+							"M 570 91 L 515 221"
 							:stroke
 							4282140240
 							:width
@@ -148,7 +148,7 @@
 							:id
 							25
 							:d
-							"[M 515 221 L 514.82286 211.15283 522.19054 214.2699 Z]"
+							"M 515 221 L 514.82286 211.15283 522.19054 214.2699 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 					:stroke
 					0
 					:text
-					"[seen within 2 seconds]"
+					"seen within 2 seconds"
 					:font_size
 					11
 					:pos
@@ -187,7 +187,7 @@
 							:id
 							26
 							:d
-							"[M 265 221 L 200 91]"
+							"M 265 221 L 200 91"
 							:stroke
 							4282140240
 							:width
@@ -202,7 +202,7 @@
 							:id
 							27
 							:d
-							"[M 200 91 L 207.60254 97.261 200.44714 100.83864 Z]"
+							"M 200 91 L 207.60254 97.261 200.44714 100.83864 Z"
 							:fill
 							4282140240
 							:stroke
@@ -221,7 +221,7 @@
 					:stroke
 					0
 					:text
-					"[gone]"
+					"gone"
 					:font_size
 					11
 					:pos
@@ -241,7 +241,7 @@
 							:id
 							28
 							:d
-							"[M 390 190 L 390 122]"
+							"M 390 190 L 390 122"
 							:stroke
 							4282140240
 							:width
@@ -256,7 +256,7 @@
 							:id
 							29
 							:d
-							"[M 390 122 L 394 131 386 131 Z]"
+							"M 390 122 L 394 131 386 131 Z"
 							:fill
 							4282140240
 							:stroke
@@ -275,7 +275,7 @@
 					:stroke
 					0
 					:text
-					"[another]"
+					"another"
 					:font_size
 					11
 					:pos
@@ -301,7 +301,7 @@
 									:id
 									34
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -320,9 +320,9 @@
 									:stroke
 									0
 									:text
-									"[off the network]"
+									"off the network"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -342,7 +342,7 @@
 									:stroke
 									0
 									:text
-									"[no key]"
+									"no key"
 									:font_size
 									11
 									:pos
@@ -362,7 +362,7 @@
 									:stroke
 									0
 									:text
-									"[no listener, no beacon, no link]"
+									"no listener, no beacon, no link"
 									:font_size
 									11
 									:pos
@@ -397,7 +397,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 56 A 6 6 0 0 1 204 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 56 A 6 6 0 0 1 204 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -416,9 +416,9 @@
 									:stroke
 									0
 									:text
-									"[has a key, not the member]"
+									"has a key, not the member"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -438,7 +438,7 @@
 									:stroke
 									0
 									:text
-									"[another session has port 3333]"
+									"another session has port 3333"
 									:font_size
 									11
 									:pos
@@ -458,7 +458,7 @@
 									:stroke
 									0
 									:text
-									"[asks again every 10 seconds]"
+									"asks again every 10 seconds"
 									:font_size
 									11
 									:pos
@@ -493,7 +493,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -512,9 +512,9 @@
 									:stroke
 									0
 									:text
-									"[the member]"
+									"the member"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -534,7 +534,7 @@
 									:stroke
 									0
 									:text
-									"[listens, beacons, hears]"
+									"listens, beacons, hears"
 									:font_size
 									11
 									:pos
@@ -554,7 +554,7 @@
 									:stroke
 									0
 									:text
-									"[has a link to each machine]"
+									"has a link to each machine"
 									:font_size
 									11
 									:pos
@@ -589,7 +589,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 56 A 6 6 0 0 1 244 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -608,9 +608,9 @@
 									:stroke
 									0
 									:text
-									"[the key is another, or has gone]"
+									"the key is another, or has gone"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -630,7 +630,7 @@
 									:stroke
 									0
 									:text
-									"[the listener is told to go]"
+									"the listener is told to go"
 									:font_size
 									11
 									:pos
@@ -650,7 +650,7 @@
 									:stroke
 									0
 									:text
-									"[the sockets are closed, the links dropped]"
+									"the sockets are closed, the links dropped"
 									:font_size
 									11
 									:pos
@@ -679,7 +679,7 @@
 					:stroke
 					0
 					:text
-					"[A session starts at the left with no key, in the middle with one.]"
+					"A session starts at the left with no key, in the middle with one."
 					:font_size
 					12
 					:pos
@@ -699,7 +699,7 @@
 					:stroke
 					0
 					:text
-					"[First come, first served: of the sessions of one machine the first to ask has the port,]"
+					"First come, first served: of the sessions of one machine the first to ask has the port,"
 					:font_size
 					11
 					:pos
@@ -719,7 +719,7 @@
 					:stroke
 					0
 					:text
-					"[and when it goes the next to ask has it. A session started alone, -a, stays in the middle and does not ask.]"
+					"and when it goes the next to ask has it. A session started alone, -a, stays in the middle and does not ask."
 					:font_size
 					11
 					:pos
@@ -739,7 +739,7 @@
 					:stroke
 					0
 					:text
-					"[A subnet with a system id of its own has no key: it stays at the left.]"
+					"A subnet with a system id of its own has no key: it stays at the left."
 					:font_size
 					11
 					:pos

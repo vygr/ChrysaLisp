@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 191.89941 0 A 8 8 0 0 1 199.89941 8 L 199.89941 361 A 8 8 0 0 1 191.89941 369 L 8 369 A 8 8 0 0 1 0 361 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 191.89941 0 A 8 8 0 0 1 199.89941 8 L 199.89941 361 A 8 8 0 0 1 191.89941 369 L 8 369 A 8 8 0 0 1 0 361 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 191.89941 0 Q 199.89941 0 199.89941 8 L 199.89941 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 191.89941 0 Q 199.89941 0 199.89941 8 L 199.89941 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -59,7 +59,7 @@
 							:text
 							Syntax
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[(Syntax) -> syntax]"
+							"(Syntax) -> syntax"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 199.89941 50]"
+							"M 0 50 L 199.89941 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[properties it gives itself]"
+							"properties it gives itself"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:ink_comments]"
+							":ink_comments"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:ink_constants]"
+							":ink_constants"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:ink_globals]"
+							":ink_globals"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:ink_keysyms]"
+							":ink_keysyms"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:ink_keyword1]"
+							":ink_keyword1"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:ink_keyword2]"
+							":ink_keyword2"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:ink_keyword3]"
+							":ink_keyword3"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							"[:ink_keyword4]"
+							":ink_keyword4"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							"[:ink_numbers]"
+							":ink_numbers"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							"[:ink_strings]"
+							":ink_strings"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							"[:ink_text]"
+							":ink_text"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							"[:keywords]"
+							":keywords"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							"[:state]"
+							":state"
 							:font_size
 							12
 							:pos
@@ -390,7 +390,7 @@
 							:id
 							22
 							:d
-							"[M 0 201 L 199.89941 201]"
+							"M 0 201 L 199.89941 201"
 							:stroke
 							4282140240
 							:width
@@ -411,9 +411,9 @@
 							:stroke
 							0
 							:text
-							"[methods]"
+							"methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos

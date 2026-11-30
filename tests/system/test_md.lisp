@@ -170,7 +170,7 @@
 (defq md_read :t)
 (catch (tree-load (string-stream (str md_out))) (setq md_read :nil))
 (assert-true "a page saved is read back" md_read)
-(assert-true "with its words as text" (nempty? (substr (str md_out) "[(file-stream) ]")))
+(assert-true "with its words as text" (nempty? (substr (str md_out) "\q(file-stream) \q")))
 (def (defq md_scroll (Scroll +scroll_flag_vertical)) :min_width 640 :min_height 100)
 (. md_scroll :add_child md_md)
 (setq md_out (string-stream (cat "")))

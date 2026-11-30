@@ -25,7 +25,7 @@
 							:id
 							21
 							:d
-							"[M 120 94 L 170 94]"
+							"M 120 94 L 170 94"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							22
 							:d
-							"[M 170 94 L 161 98 161 90 Z]"
+							"M 170 94 L 161 98 161 90 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 					:stroke
 					0
 					:text
-					"[an event]"
+					"an event"
 					:font_size
 					11
 					:pos
@@ -79,7 +79,7 @@
 							:id
 							23
 							:d
-							"[M 350 94 L 400 94]"
+							"M 350 94 L 400 94"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							24
 							:d
-							"[M 400 94 L 391 98 391 90 Z]"
+							"M 400 94 L 391 98 391 90 Z"
 							:fill
 							4282140240
 							:stroke
@@ -113,7 +113,7 @@
 					:stroke
 					0
 					:text
-					"[its id]"
+					"its id"
 					:font_size
 					11
 					:pos
@@ -133,7 +133,7 @@
 							:id
 							25
 							:d
-							"[M 490 118 L 490 180]"
+							"M 490 118 L 490 180"
 							:stroke
 							4282140240
 							:width
@@ -148,7 +148,7 @@
 							:id
 							26
 							:d
-							"[M 490 180 L 486 171 494 171 Z]"
+							"M 490 180 L 486 171 494 171 Z"
 							:fill
 							4282140240
 							:stroke
@@ -167,7 +167,7 @@
 					:stroke
 					0
 					:text
-					"[calls]"
+					"calls"
 					:font_size
 					11
 					:pos
@@ -187,7 +187,7 @@
 							:id
 							27
 							:d
-							"[M 400 204 L 350 204]"
+							"M 400 204 L 350 204"
 							:stroke
 							4282140240
 							:width
@@ -202,7 +202,7 @@
 							:id
 							28
 							:d
-							"[M 350 204 L 359 200 359 208 Z]"
+							"M 350 204 L 359 200 359 208 Z"
 							:fill
 							4282140240
 							:stroke
@@ -221,7 +221,7 @@
 					:stroke
 					0
 					:text
-					"[changes]"
+					"changes"
 					:font_size
 					11
 					:pos
@@ -241,7 +241,7 @@
 							:id
 							29
 							:d
-							"[M 170 204 L 120 94]"
+							"M 170 204 L 120 94"
 							:stroke
 							4282140240
 							:width
@@ -256,7 +256,7 @@
 							:id
 							30
 							:d
-							"[M 120 94 L 127.36551 100.53804 120.08267 103.84834 Z]"
+							"M 120 94 L 127.36551 100.53804 120.08267 103.84834 Z"
 							:fill
 							4282140240
 							:stroke
@@ -275,7 +275,7 @@
 					:stroke
 					0
 					:text
-					"[drawn]"
+					"drawn"
 					:font_size
 					11
 					:pos
@@ -295,7 +295,7 @@
 							:id
 							31
 							:d
-							"[M 580 94 L 630 94]"
+							"M 580 94 L 630 94"
 							:stroke
 							4282140240
 							:width
@@ -310,7 +310,7 @@
 							:id
 							32
 							:d
-							"[M 630 94 L 621 98 621 90 Z]"
+							"M 630 94 L 621 98 621 90 Z"
 							:fill
 							4282140240
 							:stroke
@@ -329,7 +329,7 @@
 					:stroke
 					0
 					:text
-					"[imports]"
+					"imports"
 					:font_size
 					11
 					:pos
@@ -355,7 +355,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 42 A 6 6 0 0 1 114 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 42 A 6 6 0 0 1 114 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -374,9 +374,9 @@
 									:stroke
 									0
 									:text
-									"[the GUI]"
+									"the GUI"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -396,7 +396,7 @@
 									:stroke
 									0
 									:text
-									"[mouse, keys, draws]"
+									"mouse, keys, draws"
 									:font_size
 									11
 									:pos
@@ -431,7 +431,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 42 A 6 6 0 0 1 174 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 42 A 6 6 0 0 1 174 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -450,9 +450,9 @@
 									:stroke
 									0
 									:text
-									"[app.lisp]"
+									"app.lisp"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -472,7 +472,7 @@
 									:stroke
 									0
 									:text
-									"[main: the loop, *running*]"
+									"main: the loop, *running*"
 									:font_size
 									11
 									:pos
@@ -507,7 +507,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 42 A 6 6 0 0 1 174 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 42 A 6 6 0 0 1 174 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -526,9 +526,9 @@
 									:stroke
 									0
 									:text
-									"[actions.inc]"
+									"actions.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -548,7 +548,7 @@
 									:stroke
 									0
 									:text
-									"[*event_map*, the *key_map*s]"
+									"*event_map*, the *key_map*s"
 									:font_size
 									11
 									:pos
@@ -583,7 +583,7 @@
 									:id
 									48
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 42 A 6 6 0 0 1 174 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 42 A 6 6 0 0 1 174 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -602,9 +602,9 @@
 									:stroke
 									0
 									:text
-									"[ui.inc]"
+									"ui.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -624,7 +624,7 @@
 									:stroke
 									0
 									:text
-									"[the action- functions]"
+									"the action- functions"
 									:font_size
 									11
 									:pos
@@ -659,7 +659,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 42 A 6 6 0 0 1 174 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 42 A 6 6 0 0 1 174 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -678,9 +678,9 @@
 									:stroke
 									0
 									:text
-									"[widgets.inc]"
+									"widgets.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -700,7 +700,7 @@
 									:stroke
 									0
 									:text
-									"[*window*, its bars, its views]"
+									"*window*, its bars, its views"
 									:font_size
 									11
 									:pos
@@ -735,7 +735,7 @@
 									:id
 									54
 									:d
-									"[M 6 0 L 134 0 A 6 6 0 0 1 140 6 L 140 42 A 6 6 0 0 1 134 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 134 0 A 6 6 0 0 1 140 6 L 140 42 A 6 6 0 0 1 134 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -754,9 +754,9 @@
 									:stroke
 									0
 									:text
-									"[utils.inc, undo.inc]"
+									"utils.inc, undo.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -776,7 +776,7 @@
 									:stroke
 									0
 									:text
-									"[clipboard.inc]"
+									"clipboard.inc"
 									:font_size
 									11
 									:pos
@@ -805,7 +805,7 @@
 					:stroke
 					0
 					:text
-					"[The model is what app.lisp keeps; the view is widgets.inc; the controller is actions.inc and ui.inc.]"
+					"The model is what app.lisp keeps; the view is widgets.inc; the controller is actions.inc and ui.inc."
 					:font_size
 					11
 					:pos

@@ -25,7 +25,7 @@
 							:id
 							21
 							:d
-							"[M 165 92 L 195 15]"
+							"M 165 92 L 195 15"
 							:stroke
 							4282140240
 							:width
@@ -48,7 +48,7 @@
 							:id
 							22
 							:d
-							"[M 165 92 L 195 55]"
+							"M 165 92 L 195 55"
 							:stroke
 							4282140240
 							:width
@@ -71,7 +71,7 @@
 							:id
 							23
 							:d
-							"[M 165 92 L 195 95]"
+							"M 165 92 L 195 95"
 							:stroke
 							4282140240
 							:width
@@ -94,7 +94,7 @@
 							:id
 							24
 							:d
-							"[M 165 92 L 195 135]"
+							"M 165 92 L 195 135"
 							:stroke
 							4282140240
 							:width
@@ -117,7 +117,7 @@
 							:id
 							25
 							:d
-							"[M 410 55 L 440 48]"
+							"M 410 55 L 440 48"
 							:stroke
 							4282140240
 							:width
@@ -132,7 +132,7 @@
 							:id
 							26
 							:d
-							"[M 440 48 L 432.14439 53.94029 430.32664 46.14964 Z]"
+							"M 440 48 L 432.14439 53.94029 430.32664 46.14964 Z"
 							:fill
 							4282140240
 							:stroke
@@ -151,7 +151,7 @@
 							:id
 							27
 							:d
-							"[M 515 70 L 515 100]"
+							"M 515 70 L 515 100"
 							:stroke
 							4282140240
 							:width
@@ -166,7 +166,7 @@
 							:id
 							28
 							:d
-							"[M 515 100 L 511 91 519 91 Z]"
+							"M 515 100 L 511 91 519 91 Z"
 							:fill
 							4282140240
 							:stroke
@@ -177,7 +177,7 @@
 							:id
 							29
 							:d
-							"[M 515 70 L 519 79 511 79 Z]"
+							"M 515 70 L 519 79 511 79 Z"
 							:fill
 							4282140240
 							:stroke
@@ -196,7 +196,7 @@
 							:id
 							30
 							:d
-							"[M 590 48 L 607 42]"
+							"M 590 48 L 607 42"
 							:stroke
 							4282140240
 							:width
@@ -211,7 +211,7 @@
 							:id
 							31
 							:d
-							"[M 607 42 L 599.84444 48.7672 597.18196 41.22337 Z]"
+							"M 607 42 L 599.84444 48.7672 597.18196 41.22337 Z"
 							:fill
 							4282140240
 							:stroke
@@ -230,7 +230,7 @@
 							:id
 							32
 							:d
-							"[M 600 131 L 607 130]"
+							"M 600 131 L 607 130"
 							:stroke
 							4282140240
 							:width
@@ -245,7 +245,7 @@
 							:id
 							33
 							:d
-							"[M 607 130 L 598.65617 135.23254 597.52483 127.31299 Z]"
+							"M 607 130 L 598.65617 135.23254 597.52483 127.31299 Z"
 							:fill
 							4282140240
 							:stroke
@@ -270,7 +270,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 38 A 6 6 0 0 1 159 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 38 A 6 6 0 0 1 159 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -289,9 +289,9 @@
 									:stroke
 									0
 									:text
-									"[a test module]"
+									"a test module"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -311,7 +311,7 @@
 									:stroke
 									0
 									:text
-									"[tests/system/test_x.lisp]"
+									"tests/system/test_x.lisp"
 									:font_size
 									11
 									:pos
@@ -346,7 +346,7 @@
 									:id
 									46
 									:d
-									"[M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 24 A 6 6 0 0 1 209 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 24 A 6 6 0 0 1 209 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -365,7 +365,7 @@
 									:stroke
 									0
 									:text
-									"[what it imports, and they do]"
+									"what it imports, and they do"
 									:font_size
 									11
 									:pos
@@ -400,7 +400,7 @@
 									:id
 									48
 									:d
-									"[M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 24 A 6 6 0 0 1 209 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 24 A 6 6 0 0 1 209 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -419,7 +419,7 @@
 									:stroke
 									0
 									:text
-									"[files and commands it names]"
+									"files and commands it names"
 									:font_size
 									11
 									:pos
@@ -454,7 +454,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 24 A 6 6 0 0 1 209 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 24 A 6 6 0 0 1 209 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -473,7 +473,7 @@
 									:stroke
 									0
 									:text
-									"[the boot image, the host, root.inc]"
+									"the boot image, the host, root.inc"
 									:font_size
 									11
 									:pos
@@ -508,7 +508,7 @@
 									:id
 									52
 									:d
-									"[M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 24 A 6 6 0 0 1 209 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 209 0 A 6 6 0 0 1 215 6 L 215 24 A 6 6 0 0 1 209 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -527,7 +527,7 @@
 									:stroke
 									0
 									:text
-									"[the suite itself]"
+									"the suite itself"
 									:font_size
 									11
 									:pos
@@ -562,7 +562,7 @@
 									:id
 									54
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -581,9 +581,9 @@
 									:stroke
 									0
 									:text
-									"[one hash]"
+									"one hash"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -603,7 +603,7 @@
 									:stroke
 									0
 									:text
-									"[of the hashes of them all]"
+									"of the hashes of them all"
 									:font_size
 									11
 									:pos
@@ -638,7 +638,7 @@
 									:id
 									57
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -657,9 +657,9 @@
 									:stroke
 									0
 									:text
-									"[the cache]"
+									"the cache"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -679,7 +679,7 @@
 									:stroke
 									0
 									:text
-									"[obj/<cpu>/<abi>/tests/cache]"
+									"obj/<cpu>/<abi>/tests/cache"
 									:font_size
 									11
 									:pos
@@ -699,7 +699,7 @@
 									:stroke
 									0
 									:text
-									"[the hash it had, its counts]"
+									"the hash it had, its counts"
 									:font_size
 									11
 									:pos
@@ -734,7 +734,7 @@
 									:id
 									61
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -753,9 +753,9 @@
 									:stroke
 									0
 									:text
-									"[the same]"
+									"the same"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -775,7 +775,7 @@
 									:stroke
 									0
 									:text
-									"[not run, counts as they were]"
+									"not run, counts as they were"
 									:font_size
 									11
 									:pos
@@ -810,7 +810,7 @@
 									:id
 									64
 									:d
-									"[M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 154 0 A 6 6 0 0 1 160 6 L 160 38 A 6 6 0 0 1 154 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -829,9 +829,9 @@
 									:stroke
 									0
 									:text
-									"[differs, or it failed]"
+									"differs, or it failed"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -851,7 +851,7 @@
 									:stroke
 									0
 									:text
-									"[run again]"
+									"run again"
 									:font_size
 									11
 									:pos
@@ -880,7 +880,7 @@
 					:stroke
 					0
 					:text
-					"[It is what is in a file that is hashed, not when it was written.]"
+					"It is what is in a file that is hashed, not when it was written."
 					:font_size
 					12
 					:pos
@@ -900,7 +900,7 @@
 					:stroke
 					0
 					:text
-					"[A doc changed runs nothing, the boot image changed runs everything.]"
+					"A doc changed runs nothing, the boot image changed runs everything."
 					:font_size
 					12
 					:pos

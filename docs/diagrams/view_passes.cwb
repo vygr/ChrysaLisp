@@ -25,7 +25,7 @@
 							:id
 							29
 							:d
-							"[M 70 155 L 75 85]"
+							"M 70 155 L 75 85"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							30
 							:d
-							"[M 75 85 L 78.34862 94.26204 70.369 93.69209 Z]"
+							"M 75 85 L 78.34862 94.26204 70.369 93.69209 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							31
 							:d
-							"[M 120 140 L 120 100]"
+							"M 120 140 L 120 100"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							32
 							:d
-							"[M 120 100 L 124 109 116 109 Z]"
+							"M 120 100 L 124 109 116 109 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							33
 							:d
-							"[M 170 155 L 165 85]"
+							"M 170 155 L 165 85"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							34
 							:d
-							"[M 165 85 L 169.631 93.69209 161.65138 94.26204 Z]"
+							"M 165 85 L 169.631 93.69209 161.65138 94.26204 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							35
 							:d
-							"[M 120 70 L 120 30]"
+							"M 120 70 L 120 30"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							36
 							:d
-							"[M 120 30 L 124 39 116 39 Z]"
+							"M 120 30 L 124 39 116 39 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							37
 							:d
-							"[M 450 30 L 450 70]"
+							"M 450 30 L 450 70"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							38
 							:d
-							"[M 450 70 L 446 61 454 61 Z]"
+							"M 450 70 L 446 61 454 61 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							39
 							:d
-							"[M 405 85 L 400 155]"
+							"M 405 85 L 400 155"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							40
 							:d
-							"[M 400 155 L 396.65138 145.73796 404.631 146.30791 Z]"
+							"M 400 155 L 396.65138 145.73796 404.631 146.30791 Z"
 							:fill
 							4282140240
 							:stroke
@@ -229,7 +229,7 @@
 							:id
 							41
 							:d
-							"[M 450 100 L 450 140]"
+							"M 450 100 L 450 140"
 							:stroke
 							4282140240
 							:width
@@ -244,7 +244,7 @@
 							:id
 							42
 							:d
-							"[M 450 140 L 446 131 454 131 Z]"
+							"M 450 140 L 446 131 454 131 Z"
 							:fill
 							4282140240
 							:stroke
@@ -263,7 +263,7 @@
 							:id
 							43
 							:d
-							"[M 495 85 L 500 155]"
+							"M 495 85 L 500 155"
 							:stroke
 							4282140240
 							:width
@@ -278,7 +278,7 @@
 							:id
 							44
 							:d
-							"[M 500 155 L 495.369 146.30791 503.34862 145.73796 Z]"
+							"M 500 155 L 495.369 146.30791 503.34862 145.73796 Z"
 							:fill
 							4282140240
 							:stroke
@@ -297,9 +297,9 @@
 					:stroke
 					0
 					:text
-					"[sizing: :pref_size, :constraints]"
+					"sizing: :pref_size, :constraints"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -325,7 +325,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 24 A 6 6 0 0 1 84 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 24 A 6 6 0 0 1 84 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -344,9 +344,9 @@
 									:stroke
 									0
 									:text
-									"[Window]"
+									"Window"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -381,7 +381,7 @@
 									:id
 									57
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 24 A 6 6 0 0 1 84 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 24 A 6 6 0 0 1 84 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -400,9 +400,9 @@
 									:stroke
 									0
 									:text
-									"[Flow]"
+									"Flow"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -437,7 +437,7 @@
 									:id
 									59
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -456,7 +456,7 @@
 									:stroke
 									0
 									:text
-									"[Label]"
+									"Label"
 									:font_size
 									11
 									:pos
@@ -491,7 +491,7 @@
 									:id
 									61
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -510,7 +510,7 @@
 									:stroke
 									0
 									:text
-									"[Button]"
+									"Button"
 									:font_size
 									11
 									:pos
@@ -545,7 +545,7 @@
 									:id
 									63
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -564,7 +564,7 @@
 									:stroke
 									0
 									:text
-									"[Button]"
+									"Button"
 									:font_size
 									11
 									:pos
@@ -593,9 +593,9 @@
 					:stroke
 					0
 					:text
-					"[layout: :change, :constrain]"
+					"layout: :change, :constrain"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -621,7 +621,7 @@
 									:id
 									65
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 24 A 6 6 0 0 1 84 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 24 A 6 6 0 0 1 84 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -640,9 +640,9 @@
 									:stroke
 									0
 									:text
-									"[Window]"
+									"Window"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -677,7 +677,7 @@
 									:id
 									67
 									:d
-									"[M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 24 A 6 6 0 0 1 84 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 84 0 A 6 6 0 0 1 90 6 L 90 24 A 6 6 0 0 1 84 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -696,9 +696,9 @@
 									:stroke
 									0
 									:text
-									"[Flow]"
+									"Flow"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -733,7 +733,7 @@
 									:id
 									69
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -752,7 +752,7 @@
 									:stroke
 									0
 									:text
-									"[Label]"
+									"Label"
 									:font_size
 									11
 									:pos
@@ -787,7 +787,7 @@
 									:id
 									71
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -806,7 +806,7 @@
 									:stroke
 									0
 									:text
-									"[Button]"
+									"Button"
 									:font_size
 									11
 									:pos
@@ -841,7 +841,7 @@
 									:id
 									73
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 24 A 6 6 0 0 1 64 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -860,7 +860,7 @@
 									:stroke
 									0
 									:text
-									"[Button]"
+									"Button"
 									:font_size
 									11
 									:pos
@@ -889,7 +889,7 @@
 					:stroke
 					0
 					:text
-					"[children before parents: each :constraint works]"
+					"children before parents: each :constraint works"
 					:font_size
 					11
 					:pos
@@ -909,7 +909,7 @@
 					:stroke
 					0
 					:text
-					"[out the size it would like from its children's,]"
+					"out the size it would like from its children's,"
 					:font_size
 					11
 					:pos
@@ -929,7 +929,7 @@
 					:stroke
 					0
 					:text
-					"[and :set_constraint keeps it. Sizes go up.]"
+					"and :set_constraint keeps it. Sizes go up."
 					:font_size
 					11
 					:pos
@@ -949,7 +949,7 @@
 					:stroke
 					0
 					:text
-					"[parents before children: each :layout shares its]"
+					"parents before children: each :layout shares its"
 					:font_size
 					11
 					:pos
@@ -969,7 +969,7 @@
 					:stroke
 					0
 					:text
-					"[space among its children and calls :set_bounds]"
+					"space among its children and calls :set_bounds"
 					:font_size
 					11
 					:pos
@@ -989,7 +989,7 @@
 					:stroke
 					0
 					:text
-					"[on each. Space comes down.]"
+					"on each. Space comes down."
 					:font_size
 					11
 					:pos
@@ -1009,7 +1009,7 @@
 					:stroke
 					0
 					:text
-					"[Both go over one list, the tree flattened by :flatten: forward for sizing, backward for layout. :constrain does the first, then the second.]"
+					"Both go over one list, the tree flattened by :flatten: forward for sizing, backward for layout. :constrain does the first, then the second."
 					:font_size
 					11
 					:pos

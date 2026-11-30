@@ -25,7 +25,7 @@
 							:id
 							3
 							:d
-							"[M 8 0 L 291.4585 0 A 8 8 0 0 1 299.4585 8 L 299.4585 667 A 8 8 0 0 1 291.4585 675 L 8 675 A 8 8 0 0 1 0 667 L 0 8 A 8 8 0 0 1 8 0 Z]"
+							"M 8 0 L 291.4585 0 A 8 8 0 0 1 299.4585 8 L 299.4585 667 A 8 8 0 0 1 291.4585 675 L 8 675 A 8 8 0 0 1 0 667 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -38,7 +38,7 @@
 							:id
 							4
 							:d
-							"[M 0 50 L 0 8 Q 0 0 8 0 L 291.4585 0 Q 299.4585 0 299.4585 8 L 299.4585 50 Z]"
+							"M 0 50 L 0 8 Q 0 0 8 0 L 291.4585 0 Q 299.4585 0 299.4585 8 L 299.4585 50 Z"
 							:fill
 							4292339447
 							:stroke
@@ -59,7 +59,7 @@
 							:text
 							Collide
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							18
 							:pos
@@ -79,7 +79,7 @@
 							:stroke
 							0
 							:text
-							"[(Collide cell [wrap]) -> collide]"
+							"(Collide cell [wrap]) -> collide"
 							:font_size
 							11
 							:pos
@@ -93,7 +93,7 @@
 							:id
 							7
 							:d
-							"[M 0 50 L 299.4585 50]"
+							"M 0 50 L 299.4585 50"
 							:stroke
 							4282140240
 							:width
@@ -114,9 +114,9 @@
 							:stroke
 							0
 							:text
-							"[properties it gives itself]"
+							"properties it gives itself"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos
@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							"[:bases]"
+							":bases"
 							:font_size
 							12
 							:pos
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							"[:bounce_block]"
+							":bounce_block"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							"[:bounce_movers]"
+							":bounce_movers"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							"[:bounds]"
+							":bounds"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							"[:broad]"
+							":broad"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							"[:call]"
+							":call"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							"[:cands]"
+							":cands"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							"[:cell]"
+							":cell"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							"[:centres]"
+							":centres"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							"[:direct]"
+							":direct"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							"[:dirty]"
+							":dirty"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							"[:every]"
+							":every"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							"[:everys]"
+							":everys"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							"[:extents]"
+							":extents"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							"[:fits]"
+							":fits"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							"[:flat]"
+							":flat"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							"[:flat_centres]"
+							":flat_centres"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							"[:flat_halfs]"
+							":flat_halfs"
 							:font_size
 							12
 							:pos
@@ -496,7 +496,7 @@
 							:stroke
 							0
 							:text
-							"[:flat_masks]"
+							":flat_masks"
 							:font_size
 							12
 							:pos
@@ -516,7 +516,7 @@
 							:stroke
 							0
 							:text
-							"[:flat_owners]"
+							":flat_owners"
 							:font_size
 							12
 							:pos
@@ -536,7 +536,7 @@
 							:stroke
 							0
 							:text
-							"[:flat_ranks]"
+							":flat_ranks"
 							:font_size
 							12
 							:pos
@@ -556,7 +556,7 @@
 							:stroke
 							0
 							:text
-							"[:flat_reaches]"
+							":flat_reaches"
 							:font_size
 							12
 							:pos
@@ -576,7 +576,7 @@
 							:stroke
 							0
 							:text
-							"[:flat_sizes]"
+							":flat_sizes"
 							:font_size
 							12
 							:pos
@@ -596,7 +596,7 @@
 							:stroke
 							0
 							:text
-							"[:flat_turned]"
+							":flat_turned"
 							:font_size
 							12
 							:pos
@@ -616,7 +616,7 @@
 							:stroke
 							0
 							:text
-							"[:flat_turns]"
+							":flat_turns"
 							:font_size
 							12
 							:pos
@@ -636,7 +636,7 @@
 							:stroke
 							0
 							:text
-							"[:free]"
+							":free"
 							:font_size
 							12
 							:pos
@@ -656,7 +656,7 @@
 							:stroke
 							0
 							:text
-							"[:fresh]"
+							":fresh"
 							:font_size
 							12
 							:pos
@@ -676,7 +676,7 @@
 							:stroke
 							0
 							:text
-							"[:held]"
+							":held"
 							:font_size
 							12
 							:pos
@@ -696,7 +696,7 @@
 							:stroke
 							0
 							:text
-							"[:hits]"
+							":hits"
 							:font_size
 							12
 							:pos
@@ -716,7 +716,7 @@
 							:stroke
 							0
 							:text
-							"[:kept]"
+							":kept"
 							:font_size
 							12
 							:pos
@@ -736,7 +736,7 @@
 							:stroke
 							0
 							:text
-							"[:masks]"
+							":masks"
 							:font_size
 							12
 							:pos
@@ -756,7 +756,7 @@
 							:stroke
 							0
 							:text
-							"[:narrows]"
+							":narrows"
 							:font_size
 							12
 							:pos
@@ -776,7 +776,7 @@
 							:stroke
 							0
 							:text
-							"[:offsets]"
+							":offsets"
 							:font_size
 							12
 							:pos
@@ -796,7 +796,7 @@
 							:stroke
 							0
 							:text
-							"[:owned]"
+							":owned"
 							:font_size
 							12
 							:pos
@@ -816,7 +816,7 @@
 							:stroke
 							0
 							:text
-							"[:owner_ids]"
+							":owner_ids"
 							:font_size
 							12
 							:pos
@@ -836,7 +836,7 @@
 							:stroke
 							0
 							:text
-							"[:owner_next]"
+							":owner_next"
 							:font_size
 							12
 							:pos
@@ -856,7 +856,7 @@
 							:stroke
 							0
 							:text
-							"[:owner_turns]"
+							":owner_turns"
 							:font_size
 							12
 							:pos
@@ -876,7 +876,7 @@
 							:stroke
 							0
 							:text
-							"[:owners]"
+							":owners"
 							:font_size
 							12
 							:pos
@@ -896,7 +896,7 @@
 							:stroke
 							0
 							:text
-							"[:route_gathers]"
+							":route_gathers"
 							:font_size
 							12
 							:pos
@@ -916,7 +916,7 @@
 							:stroke
 							0
 							:text
-							"[:route_kinds]"
+							":route_kinds"
 							:font_size
 							12
 							:pos
@@ -936,7 +936,7 @@
 							:stroke
 							0
 							:text
-							"[:route_nk]"
+							":route_nk"
 							:font_size
 							12
 							:pos
@@ -956,7 +956,7 @@
 							:stroke
 							0
 							:text
-							"[:route_things]"
+							":route_things"
 							:font_size
 							12
 							:pos
@@ -976,7 +976,7 @@
 							:stroke
 							0
 							:text
-							"[:routes]"
+							":routes"
 							:font_size
 							12
 							:pos
@@ -996,7 +996,7 @@
 							:stroke
 							0
 							:text
-							"[:seen]"
+							":seen"
 							:font_size
 							12
 							:pos
@@ -1016,7 +1016,7 @@
 							:stroke
 							0
 							:text
-							"[:seen_ways]"
+							":seen_ways"
 							:font_size
 							12
 							:pos
@@ -1036,7 +1036,7 @@
 							:stroke
 							0
 							:text
-							"[:sensors]"
+							":sensors"
 							:font_size
 							12
 							:pos
@@ -1056,7 +1056,7 @@
 							:stroke
 							0
 							:text
-							"[:shapes]"
+							":shapes"
 							:font_size
 							12
 							:pos
@@ -1076,7 +1076,7 @@
 							:stroke
 							0
 							:text
-							"[:srcs]"
+							":srcs"
 							:font_size
 							12
 							:pos
@@ -1096,7 +1096,7 @@
 							:stroke
 							0
 							:text
-							"[:touching]"
+							":touching"
 							:font_size
 							12
 							:pos
@@ -1116,7 +1116,7 @@
 							:stroke
 							0
 							:text
-							"[:turns]"
+							":turns"
 							:font_size
 							12
 							:pos
@@ -1136,7 +1136,7 @@
 							:stroke
 							0
 							:text
-							"[:wrap]"
+							":wrap"
 							:font_size
 							12
 							:pos
@@ -1150,7 +1150,7 @@
 							:id
 							60
 							:d
-							"[M 0 371 L 299.4585 371]"
+							"M 0 371 L 299.4585 371"
 							:stroke
 							4282140240
 							:width
@@ -1171,9 +1171,9 @@
 							:stroke
 							0
 							:text
-							"[methods]"
+							"methods"
 							:font
-							"[fonts/OpenSans-Bold.ctf]"
+							"fonts/OpenSans-Bold.ctf"
 							:font_size
 							11
 							:pos

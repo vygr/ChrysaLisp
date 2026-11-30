@@ -25,7 +25,7 @@
 							:id
 							12
 							:d
-							"[M 110 66 L 110 140]"
+							"M 110 66 L 110 140"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							13
 							:d
-							"[M 110 140 L 106 131 114 131 Z]"
+							"M 110 140 L 106 131 114 131 Z"
 							:fill
 							4282140240
 							:stroke
@@ -51,7 +51,7 @@
 							:id
 							14
 							:d
-							"[M 110 66 L 114 75 106 75 Z]"
+							"M 110 66 L 114 75 106 75 Z"
 							:fill
 							4282140240
 							:stroke
@@ -70,7 +70,7 @@
 					:stroke
 					0
 					:text
-					"[(env-push) takes it, (env-pop) gives it back]"
+					"(env-push) takes it, (env-pop) gives it back"
 					:font_size
 					11
 					:pos
@@ -90,9 +90,9 @@
 					:stroke
 					0
 					:text
-					"[the heap's free list, last in first out]"
+					"the heap's free list, last in first out"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -118,7 +118,7 @@
 									:id
 									20
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -137,9 +137,9 @@
 									:stroke
 									0
 									:text
-									"[the cell on top]"
+									"the cell on top"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -159,7 +159,7 @@
 									:stroke
 									0
 									:text
-									"[the one last given back]"
+									"the one last given back"
 									:font_size
 									11
 									:pos
@@ -194,7 +194,7 @@
 									:id
 									23
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -213,7 +213,7 @@
 									:stroke
 									0
 									:text
-									"[cell]"
+									"cell"
 									:font_size
 									11
 									:pos
@@ -248,7 +248,7 @@
 									:id
 									25
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -267,7 +267,7 @@
 									:stroke
 									0
 									:text
-									"[cell]"
+									"cell"
 									:font_size
 									11
 									:pos
@@ -302,7 +302,7 @@
 									:id
 									27
 									:d
-									"[M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 64 0 A 6 6 0 0 1 70 6 L 70 38 A 6 6 0 0 1 64 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -321,7 +321,7 @@
 									:stroke
 									0
 									:text
-									"[cell]"
+									"cell"
 									:font_size
 									11
 									:pos
@@ -350,7 +350,7 @@
 					:stroke
 					0
 					:text
-					"[...]"
+					"..."
 					:font_size
 					12
 					:pos
@@ -376,7 +376,7 @@
 									:id
 									29
 									:d
-									"[M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 214 0 A 6 6 0 0 1 220 6 L 220 38 A 6 6 0 0 1 214 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -395,9 +395,9 @@
 									:stroke
 									0
 									:text
-									"[the environment of the call]"
+									"the environment of the call"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -417,7 +417,7 @@
 									:stroke
 									0
 									:text
-									"[still in the L1 data cache]"
+									"still in the L1 data cache"
 									:font_size
 									11
 									:pos
@@ -446,7 +446,7 @@
 					:stroke
 					0
 					:text
-					"[No call of a function asks the host, or a general heap, for memory.]"
+					"No call of a function asks the host, or a general heap, for memory."
 					:font_size
 					12
 					:pos

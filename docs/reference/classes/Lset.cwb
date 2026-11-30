@@ -31,7 +31,7 @@
 									:id
 									11
 									:d
-									"[M 6 0 L 30.50732 0 A 6 6 0 0 1 36.50732 6 L 36.50732 18 A 6 6 0 0 1 30.50732 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 30.50732 0 A 6 6 0 0 1 36.50732 6 L 36.50732 18 A 6 6 0 0 1 30.50732 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -74,7 +74,7 @@
 							:id
 							7
 							:d
-							"[M 39.50732 12 L 61.50732 12]"
+							"M 39.50732 12 L 61.50732 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							8
 							:d
-							"[M 61.50732 12 L 52.50732 16 52.50732 8 Z]"
+							"M 61.50732 12 L 52.50732 16 52.50732 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									13
 									:d
-									"[M 6 0 L 38.34863 0 A 6 6 0 0 1 44.34863 6 L 44.34863 18 A 6 6 0 0 1 38.34863 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 38.34863 0 A 6 6 0 0 1 44.34863 6 L 44.34863 18 A 6 6 0 0 1 38.34863 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -135,7 +135,7 @@
 									:text
 									Lset
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -170,7 +170,7 @@
 									:id
 									15
 									:d
-									"[M 8 0 L 144.14404 0 A 8 8 0 0 1 152.14404 8 L 152.14404 259 A 8 8 0 0 1 144.14404 267 L 8 267 A 8 8 0 0 1 0 259 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 144.14404 0 A 8 8 0 0 1 152.14404 8 L 152.14404 259 A 8 8 0 0 1 144.14404 267 L 8 267 A 8 8 0 0 1 0 259 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -183,7 +183,7 @@
 									:id
 									16
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 144.14404 0 Q 152.14404 0 152.14404 8 L 152.14404 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 144.14404 0 Q 152.14404 0 152.14404 8 L 152.14404 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -204,7 +204,7 @@
 									:text
 									Lset
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -224,7 +224,7 @@
 									:stroke
 									0
 									:text
-									"[(Lset) -> lset]"
+									"(Lset) -> lset"
 									:font_size
 									11
 									:pos
@@ -238,7 +238,7 @@
 									:id
 									19
 									:d
-									"[M 0 50 L 152.14404 50]"
+									"M 0 50 L 152.14404 50"
 									:stroke
 									4282140240
 									:width
@@ -259,9 +259,9 @@
 									:stroke
 									0
 									:text
-									"[properties it gives itself]"
+									"properties it gives itself"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									"[:bucket]"
+									":bucket"
 									:font_size
 									12
 									:pos
@@ -295,7 +295,7 @@
 									:id
 									22
 									:d
-									"[M 0 99 L 152.14404 99]"
+									"M 0 99 L 152.14404 99"
 									:stroke
 									4282140240
 									:width
@@ -316,9 +316,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos

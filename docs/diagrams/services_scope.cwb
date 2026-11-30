@@ -31,7 +31,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 304 0 A 6 6 0 0 1 310 6 L 310 244 A 6 6 0 0 1 304 250 L 6 250 A 6 6 0 0 1 0 244 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 304 0 A 6 6 0 0 1 310 6 L 310 244 A 6 6 0 0 1 304 250 L 6 250 A 6 6 0 0 1 0 244 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -78,7 +78,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 304 0 A 6 6 0 0 1 310 6 L 310 244 A 6 6 0 0 1 304 250 L 6 250 A 6 6 0 0 1 0 244 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 304 0 A 6 6 0 0 1 310 6 L 310 244 A 6 6 0 0 1 304 250 L 6 250 A 6 6 0 0 1 0 244 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -124,7 +124,7 @@
 							:id
 							25
 							:d
-							"[M 298 177 L 462 177]"
+							"M 298 177 L 462 177"
 							:stroke
 							4282140240
 							:width
@@ -139,7 +139,7 @@
 							:id
 							26
 							:d
-							"[M 462 177 L 453 181 453 173 Z]"
+							"M 462 177 L 453 181 453 173 Z"
 							:fill
 							4282140240
 							:stroke
@@ -150,7 +150,7 @@
 							:id
 							27
 							:d
-							"[M 298 177 L 307 173 307 181 Z]"
+							"M 298 177 L 307 173 307 181 Z"
 							:fill
 							4282140240
 							:stroke
@@ -169,7 +169,7 @@
 					:stroke
 					0
 					:text
-					"[seen from each other]"
+					"seen from each other"
 					:font_size
 					11
 					:pos
@@ -189,9 +189,9 @@
 					:stroke
 					0
 					:text
-					"[one machine]"
+					"one machine"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -217,7 +217,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -236,9 +236,9 @@
 									:stroke
 									0
 									:text
-									"[@Net]"
+									"@Net"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -258,7 +258,7 @@
 									:stroke
 									0
 									:text
-									"[links, the key, the mesh]"
+									"links, the key, the mesh"
 									:font_size
 									11
 									:pos
@@ -293,7 +293,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -312,9 +312,9 @@
 									:stroke
 									0
 									:text
-									"[@Lock]"
+									"@Lock"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -334,7 +334,7 @@
 									:stroke
 									0
 									:text
-									"[who may write a file]"
+									"who may write a file"
 									:font_size
 									11
 									:pos
@@ -369,7 +369,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -388,9 +388,9 @@
 									:stroke
 									0
 									:text
-									"[@Clipboard]"
+									"@Clipboard"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -410,7 +410,7 @@
 									:stroke
 									0
 									:text
-									"[what was copied]"
+									"what was copied"
 									:font_size
 									11
 									:pos
@@ -445,7 +445,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -464,9 +464,9 @@
 									:stroke
 									0
 									:text
-									"[@Audio]"
+									"@Audio"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -486,7 +486,7 @@
 									:stroke
 									0
 									:text
-									"[sounds]"
+									"sounds"
 									:font_size
 									11
 									:pos
@@ -521,7 +521,7 @@
 									:id
 									56
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 48 A 6 6 0 0 1 132 54 L 6 54 A 6 6 0 0 1 0 48 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 48 A 6 6 0 0 1 132 54 L 6 54 A 6 6 0 0 1 0 48 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -540,9 +540,9 @@
 									:stroke
 									0
 									:text
-									"[*Mesh]"
+									"*Mesh"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -562,7 +562,7 @@
 									:stroke
 									0
 									:text
-									"[a Net service]"
+									"a Net service"
 									:font_size
 									11
 									:pos
@@ -582,7 +582,7 @@
 									:stroke
 									0
 									:text
-									"[that makes the mesh]"
+									"that makes the mesh"
 									:font_size
 									11
 									:pos
@@ -617,7 +617,7 @@
 									:id
 									60
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 48 A 6 6 0 0 1 132 54 L 6 54 A 6 6 0 0 1 0 48 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 48 A 6 6 0 0 1 132 54 L 6 54 A 6 6 0 0 1 0 48 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -636,9 +636,9 @@
 									:stroke
 									0
 									:text
-									"[*Sync]"
+									"*Sync"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -658,7 +658,7 @@
 									:stroke
 									0
 									:text
-									"[takes a tree, if asked,]"
+									"takes a tree, if asked,"
 									:font_size
 									11
 									:pos
@@ -678,7 +678,7 @@
 									:stroke
 									0
 									:text
-									"[sync -a]"
+									"sync -a"
 									:font_size
 									11
 									:pos
@@ -707,9 +707,9 @@
 					:stroke
 					0
 					:text
-					"[another machine]"
+					"another machine"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					12
 					:pos
@@ -735,7 +735,7 @@
 									:id
 									64
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -754,9 +754,9 @@
 									:stroke
 									0
 									:text
-									"[@Net]"
+									"@Net"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -776,7 +776,7 @@
 									:stroke
 									0
 									:text
-									"[links, the key, the mesh]"
+									"links, the key, the mesh"
 									:font_size
 									11
 									:pos
@@ -811,7 +811,7 @@
 									:id
 									67
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -830,9 +830,9 @@
 									:stroke
 									0
 									:text
-									"[@Lock]"
+									"@Lock"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -852,7 +852,7 @@
 									:stroke
 									0
 									:text
-									"[who may write a file]"
+									"who may write a file"
 									:font_size
 									11
 									:pos
@@ -887,7 +887,7 @@
 									:id
 									70
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -906,9 +906,9 @@
 									:stroke
 									0
 									:text
-									"[@Clipboard]"
+									"@Clipboard"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -928,7 +928,7 @@
 									:stroke
 									0
 									:text
-									"[what was copied]"
+									"what was copied"
 									:font_size
 									11
 									:pos
@@ -963,7 +963,7 @@
 									:id
 									73
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 34 A 6 6 0 0 1 132 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -982,9 +982,9 @@
 									:stroke
 									0
 									:text
-									"[@Audio]"
+									"@Audio"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1004,7 +1004,7 @@
 									:stroke
 									0
 									:text
-									"[sounds]"
+									"sounds"
 									:font_size
 									11
 									:pos
@@ -1039,7 +1039,7 @@
 									:id
 									76
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 48 A 6 6 0 0 1 132 54 L 6 54 A 6 6 0 0 1 0 48 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 48 A 6 6 0 0 1 132 54 L 6 54 A 6 6 0 0 1 0 48 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -1058,9 +1058,9 @@
 									:stroke
 									0
 									:text
-									"[*Mesh]"
+									"*Mesh"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1080,7 +1080,7 @@
 									:stroke
 									0
 									:text
-									"[a Net service]"
+									"a Net service"
 									:font_size
 									11
 									:pos
@@ -1100,7 +1100,7 @@
 									:stroke
 									0
 									:text
-									"[that makes the mesh]"
+									"that makes the mesh"
 									:font_size
 									11
 									:pos
@@ -1135,7 +1135,7 @@
 									:id
 									80
 									:d
-									"[M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 48 A 6 6 0 0 1 132 54 L 6 54 A 6 6 0 0 1 0 48 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 132 0 A 6 6 0 0 1 138 6 L 138 48 A 6 6 0 0 1 132 54 L 6 54 A 6 6 0 0 1 0 48 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -1154,9 +1154,9 @@
 									:stroke
 									0
 									:text
-									"[*Sync]"
+									"*Sync"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -1176,7 +1176,7 @@
 									:stroke
 									0
 									:text
-									"[takes a tree, if asked,]"
+									"takes a tree, if asked,"
 									:font_size
 									11
 									:pos
@@ -1196,7 +1196,7 @@
 									:stroke
 									0
 									:text
-									"[sync -a]"
+									"sync -a"
 									:font_size
 									11
 									:pos
@@ -1225,7 +1225,7 @@
 					:stroke
 					0
 					:text
-					"[An @ name is found only by tasks of the machine it is on: each machine has its own, and they do not meet.]"
+					"An @ name is found only by tasks of the machine it is on: each machine has its own, and they do not meet."
 					:font_size
 					11
 					:pos
@@ -1245,7 +1245,7 @@
 					:stroke
 					0
 					:text
-					"[A * name is told to every machine that is linked: (mail-enquire) on any of them finds them all.]"
+					"A * name is told to every machine that is linked: (mail-enquire) on any of them finds them all."
 					:font_size
 					11
 					:pos
@@ -1265,7 +1265,7 @@
 					:stroke
 					0
 					:text
-					"[The Net services use *Mesh to find each other for the hello. A sync finds every *Sync and sends each the tree.]"
+					"The Net services use *Mesh to find each other for the hello. A sync finds every *Sync and sends each the tree."
 					:font_size
 					11
 					:pos

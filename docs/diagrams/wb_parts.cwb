@@ -31,7 +31,7 @@
 									:id
 									23
 									:d
-									"[M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 38 A 6 6 0 0 1 294 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 294 0 A 6 6 0 0 1 300 6 L 300 38 A 6 6 0 0 1 294 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -50,9 +50,9 @@
 									:stroke
 									0
 									:text
-									"[apps/media/whiteboard/]"
+									"apps/media/whiteboard/"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -72,7 +72,7 @@
 									:stroke
 									0
 									:text
-									"[the app: a window, toolbars, canvases]"
+									"the app: a window, toolbars, canvases"
 									:font_size
 									11
 									:pos
@@ -102,7 +102,7 @@
 									:id
 									26
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -121,9 +121,9 @@
 									:stroke
 									0
 									:text
-									"[cmd/cwb.lisp]"
+									"cmd/cwb.lisp"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -143,7 +143,7 @@
 									:stroke
 									0
 									:text
-									"[the command: no screen]"
+									"the command: no screen"
 									:font_size
 									11
 									:pos
@@ -178,7 +178,7 @@
 									:id
 									29
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -197,9 +197,9 @@
 									:stroke
 									0
 									:text
-									"[lib/image/cwb.inc]"
+									"lib/image/cwb.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -219,7 +219,7 @@
 									:stroke
 									0
 									:text
-									"[a .cwb as a picture]"
+									"a .cwb as a picture"
 									:font_size
 									11
 									:pos
@@ -254,7 +254,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -273,9 +273,9 @@
 									:stroke
 									0
 									:text
-									"[stripes.inc]"
+									"stripes.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -295,7 +295,7 @@
 									:stroke
 									0
 									:text
-									"[drawn by the nodes]"
+									"drawn by the nodes"
 									:font_size
 									11
 									:pos
@@ -330,7 +330,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 38 A 6 6 0 0 1 144 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -349,9 +349,9 @@
 									:stroke
 									0
 									:text
-									"[palette.inc]"
+									"palette.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -371,7 +371,7 @@
 									:stroke
 									0
 									:text
-									"[the ring that opens]"
+									"the ring that opens"
 									:font_size
 									11
 									:pos
@@ -406,7 +406,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -425,9 +425,9 @@
 									:stroke
 									0
 									:text
-									"[tools.inc]"
+									"tools.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -447,7 +447,7 @@
 									:stroke
 									0
 									:text
-									"[ruler, protractor, set square]"
+									"ruler, protractor, set square"
 									:font_size
 									11
 									:pos
@@ -482,7 +482,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -501,9 +501,9 @@
 									:stroke
 									0
 									:text
-									"[diagram.inc]"
+									"diagram.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -523,7 +523,7 @@
 									:stroke
 									0
 									:text
-									"[laid out by a program]"
+									"laid out by a program"
 									:font_size
 									11
 									:pos
@@ -558,7 +558,7 @@
 									:id
 									44
 									:d
-									"[M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -577,9 +577,9 @@
 									:stroke
 									0
 									:text
-									"[board.inc]"
+									"board.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -599,7 +599,7 @@
 									:stroke
 									0
 									:text
-									"[a document that is worked on: what is selected, undo, the surface and the handles]"
+									"a document that is worked on: what is selected, undo, the surface and the handles"
 									:font_size
 									11
 									:pos
@@ -634,7 +634,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 494 0 A 6 6 0 0 1 500 6 L 500 38 A 6 6 0 0 1 494 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -653,9 +653,9 @@
 									:stroke
 									0
 									:text
-									"[pointer.inc]"
+									"pointer.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -675,7 +675,7 @@
 									:stroke
 									0
 									:text
-									"[pointers, devices and contacts, a stage of actors, bindings]"
+									"pointers, devices and contacts, a stage of actors, bindings"
 									:font_size
 									11
 									:pos
@@ -710,7 +710,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 674 0 A 6 6 0 0 1 680 6 L 680 38 A 6 6 0 0 1 674 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 674 0 A 6 6 0 0 1 680 6 L 680 38 A 6 6 0 0 1 674 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -729,9 +729,9 @@
 									:stroke
 									0
 									:text
-									"[doc.inc]"
+									"doc.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -751,7 +751,7 @@
 									:stroke
 									0
 									:text
-									"[the document: layers, shapes on SVG paths, groups, matrices, the .cwb file]"
+									"the document: layers, shapes on SVG paths, groups, matrices, the .cwb file"
 									:font_size
 									11
 									:pos
@@ -780,7 +780,7 @@
 					:stroke
 					0
 					:text
-					"[Only the app needs a screen.]"
+					"Only the app needs a screen."
 					:font_size
 					11
 					:pos

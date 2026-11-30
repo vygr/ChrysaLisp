@@ -25,7 +25,7 @@
 							:id
 							11
 							:d
-							"[M 170 42 L 280 42]"
+							"M 170 42 L 280 42"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							12
 							:d
-							"[M 280 42 L 271 46 271 38 Z]"
+							"M 280 42 L 271 46 271 38 Z"
 							:fill
 							4282140240
 							:stroke
@@ -51,7 +51,7 @@
 							:id
 							13
 							:d
-							"[M 170 42 L 179 38 179 46 Z]"
+							"M 170 42 L 179 38 179 46 Z"
 							:fill
 							4282140240
 							:stroke
@@ -70,7 +70,7 @@
 					:stroke
 					0
 					:text
-					"[RPC: connect]"
+					"RPC: connect"
 					:font_size
 					11
 					:pos
@@ -90,7 +90,7 @@
 							:id
 							14
 							:d
-							"[M 460 42 L 570 42]"
+							"M 460 42 L 570 42"
 							:stroke
 							4282140240
 							:width
@@ -105,7 +105,7 @@
 							:id
 							15
 							:d
-							"[M 570 42 L 561 46 561 38 Z]"
+							"M 570 42 L 561 46 561 38 Z"
 							:fill
 							4282140240
 							:stroke
@@ -116,7 +116,7 @@
 							:id
 							16
 							:d
-							"[M 460 42 L 469 38 469 46 Z]"
+							"M 460 42 L 469 38 469 46 Z"
 							:fill
 							4282140240
 							:stroke
@@ -135,7 +135,7 @@
 					:stroke
 					0
 					:text
-					"[TCP]"
+					"TCP"
 					:font_size
 					11
 					:pos
@@ -161,7 +161,7 @@
 									:id
 									20
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -180,9 +180,9 @@
 									:stroke
 									0
 									:text
-									"[the HTTP client]"
+									"the HTTP client"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -202,7 +202,7 @@
 									:stroke
 									0
 									:text
-									"[lib/net/http.inc]"
+									"lib/net/http.inc"
 									:font_size
 									11
 									:pos
@@ -237,7 +237,7 @@
 									:id
 									23
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 56 A 6 6 0 0 1 174 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 56 A 6 6 0 0 1 174 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -256,9 +256,9 @@
 									:stroke
 									0
 									:text
-									"[the Net service]"
+									"the Net service"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -278,7 +278,7 @@
 									:stroke
 									0
 									:text
-									"[@Net: the only thing]"
+									"@Net: the only thing"
 									:font_size
 									11
 									:pos
@@ -298,7 +298,7 @@
 									:stroke
 									0
 									:text
-									"[that has sockets]"
+									"that has sockets"
 									:font_size
 									11
 									:pos
@@ -333,7 +333,7 @@
 									:id
 									27
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -352,9 +352,9 @@
 									:stroke
 									0
 									:text
-									"[a server]"
+									"a server"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -374,7 +374,7 @@
 									:stroke
 									0
 									:text
-									"[somewhere]"
+									"somewhere"
 									:font_size
 									11
 									:pos
@@ -403,7 +403,7 @@
 					:stroke
 					0
 					:text
-					"[The service gives back an :in and an :out stream for the connection.]"
+					"The service gives back an :in and an :out stream for the connection."
 					:font_size
 					11
 					:pos
@@ -423,7 +423,7 @@
 					:stroke
 					0
 					:text
-					"[The request is written to one and the response read from the other, as to any pipe.]"
+					"The request is written to one and the response read from the other, as to any pipe."
 					:font_size
 					11
 					:pos

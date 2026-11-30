@@ -31,7 +31,7 @@
 									:id
 									7
 									:d
-									"[M 8 0 L 272.4563 0 A 8 8 0 0 1 280.4563 8 L 280.4563 344 A 8 8 0 0 1 272.4563 352 L 8 352 A 8 8 0 0 1 0 344 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 272.4563 0 A 8 8 0 0 1 280.4563 8 L 280.4563 344 A 8 8 0 0 1 272.4563 352 L 8 352 A 8 8 0 0 1 0 344 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -44,7 +44,7 @@
 									:id
 									8
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 272.4563 0 Q 280.4563 0 280.4563 8 L 280.4563 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 272.4563 0 Q 280.4563 0 280.4563 8 L 280.4563 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -65,7 +65,7 @@
 									:text
 									Jobs
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -85,7 +85,7 @@
 									:stroke
 									0
 									:text
-									"[(Jobs path task_mbox reply_mbox [size away]) -> jobs]"
+									"(Jobs path task_mbox reply_mbox [size away]) -> jobs"
 									:font_size
 									11
 									:pos
@@ -99,7 +99,7 @@
 									:id
 									11
 									:d
-									"[M 0 50 L 280.4563 50]"
+									"M 0 50 L 280.4563 50"
 									:stroke
 									4282140240
 									:width
@@ -120,9 +120,9 @@
 									:stroke
 									0
 									:text
-									"[properties it gives itself]"
+									"properties it gives itself"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -142,7 +142,7 @@
 									:stroke
 									0
 									:text
-									"[:away]"
+									":away"
 									:font_size
 									12
 									:pos
@@ -162,7 +162,7 @@
 									:stroke
 									0
 									:text
-									"[:farm]"
+									":farm"
 									:font_size
 									12
 									:pos
@@ -182,7 +182,7 @@
 									:stroke
 									0
 									:text
-									"[:given_again]"
+									":given_again"
 									:font_size
 									12
 									:pos
@@ -202,7 +202,7 @@
 									:stroke
 									0
 									:text
-									"[:out]"
+									":out"
 									:font_size
 									12
 									:pos
@@ -222,7 +222,7 @@
 									:stroke
 									0
 									:text
-									"[:path]"
+									":path"
 									:font_size
 									12
 									:pos
@@ -242,7 +242,7 @@
 									:stroke
 									0
 									:text
-									"[:queue]"
+									":queue"
 									:font_size
 									12
 									:pos
@@ -262,7 +262,7 @@
 									:stroke
 									0
 									:text
-									"[:reply_mbox]"
+									":reply_mbox"
 									:font_size
 									12
 									:pos
@@ -282,7 +282,7 @@
 									:stroke
 									0
 									:text
-									"[:task_mbox]"
+									":task_mbox"
 									:font_size
 									12
 									:pos
@@ -302,7 +302,7 @@
 									:stroke
 									0
 									:text
-									"[:tried]"
+									":tried"
 									:font_size
 									12
 									:pos
@@ -322,7 +322,7 @@
 									:stroke
 									0
 									:text
-									"[:tries]"
+									":tries"
 									:font_size
 									12
 									:pos
@@ -336,7 +336,7 @@
 									:id
 									23
 									:d
-									"[M 0 167 L 280.4563 167]"
+									"M 0 167 L 280.4563 167"
 									:stroke
 									4282140240
 									:width
@@ -357,9 +357,9 @@
 									:stroke
 									0
 									:text
-									"[methods]"
+									"methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -743,9 +743,9 @@
 					:stroke
 					0
 					:text
-					"[1 class comes of it]"
+					"1 class comes of it"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -783,7 +783,7 @@
 													:id
 													45
 													:d
-													"[M 6 0 L 67.51514 0 A 6 6 0 0 1 73.51514 6 L 73.51514 18 A 6 6 0 0 1 67.51514 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+													"M 6 0 L 67.51514 0 A 6 6 0 0 1 73.51514 6 L 73.51514 18 A 6 6 0 0 1 67.51514 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke

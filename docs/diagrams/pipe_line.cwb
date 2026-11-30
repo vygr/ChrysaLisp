@@ -31,7 +31,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 90 A 6 6 0 0 1 184 96 L 6 96 A 6 6 0 0 1 0 90 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 90 A 6 6 0 0 1 184 96 L 6 96 A 6 6 0 0 1 0 90 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -83,7 +83,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 90 A 6 6 0 0 1 184 96 L 6 96 A 6 6 0 0 1 0 90 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 90 A 6 6 0 0 1 184 96 L 6 96 A 6 6 0 0 1 0 90 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -135,7 +135,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 90 A 6 6 0 0 1 184 96 L 6 96 A 6 6 0 0 1 0 90 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 90 A 6 6 0 0 1 184 96 L 6 96 A 6 6 0 0 1 0 90 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -181,7 +181,7 @@
 							:id
 							25
 							:d
-							"[M 180 136 L 240 136]"
+							"M 180 136 L 240 136"
 							:stroke
 							4282140240
 							:width
@@ -196,7 +196,7 @@
 							:id
 							26
 							:d
-							"[M 240 136 L 231 140 231 132 Z]"
+							"M 240 136 L 231 140 231 132 Z"
 							:fill
 							4282140240
 							:stroke
@@ -215,7 +215,7 @@
 					:stroke
 					0
 					:text
-					"[stdout]"
+					"stdout"
 					:font_size
 					11
 					:pos
@@ -235,7 +235,7 @@
 							:id
 							27
 							:d
-							"[M 410 136 L 470 136]"
+							"M 410 136 L 470 136"
 							:stroke
 							4282140240
 							:width
@@ -250,7 +250,7 @@
 							:id
 							28
 							:d
-							"[M 470 136 L 461 140 461 132 Z]"
+							"M 470 136 L 461 140 461 132 Z"
 							:fill
 							4282140240
 							:stroke
@@ -269,7 +269,7 @@
 					:stroke
 					0
 					:text
-					"[stdout]"
+					"stdout"
 					:font_size
 					11
 					:pos
@@ -289,7 +289,7 @@
 							:id
 							29
 							:d
-							"[M 200 22 L 180 136]"
+							"M 200 22 L 180 136"
 							:stroke
 							4282140240
 							:width
@@ -312,7 +312,7 @@
 					:stroke
 					0
 					:text
-					"[starts each]"
+					"starts each"
 					:font_size
 					11
 					:pos
@@ -332,7 +332,7 @@
 							:id
 							30
 							:d
-							"[M 470 136 L 450 22]"
+							"M 470 136 L 450 22"
 							:stroke
 							4282140240
 							:width
@@ -347,7 +347,7 @@
 							:id
 							31
 							:d
-							"[M 450 22 L 455.49493 30.17343 447.6153 31.55576 Z]"
+							"M 450 22 L 455.49493 30.17343 447.6153 31.55576 Z"
 							:fill
 							4282140240
 							:stroke
@@ -366,7 +366,7 @@
 					:stroke
 					0
 					:text
-					"[the last stdout, and every stderr]"
+					"the last stdout, and every stderr"
 					:font_size
 					11
 					:pos
@@ -392,7 +392,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 38 A 6 6 0 0 1 244 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -411,9 +411,9 @@
 									:stroke
 									0
 									:text
-									"[Terminal, or (pipe-run)]"
+									"Terminal, or (pipe-run)"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -433,7 +433,7 @@
 									:stroke
 									0
 									:text
-									"[files . .lisp | grep defun | sort]"
+									"files . .lisp | grep defun | sort"
 									:font_size
 									11
 									:pos
@@ -462,7 +462,7 @@
 					:stroke
 					0
 					:text
-					"[a node]"
+					"a node"
 					:font_size
 					11
 					:pos
@@ -488,7 +488,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -507,9 +507,9 @@
 									:stroke
 									0
 									:text
-									"[files]"
+									"files"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -529,7 +529,7 @@
 									:stroke
 									0
 									:text
-									"[a task: stdin, stdout, stderr]"
+									"a task: stdin, stdout, stderr"
 									:font_size
 									11
 									:pos
@@ -558,7 +558,7 @@
 					:stroke
 					0
 					:text
-					"[a node]"
+					"a node"
 					:font_size
 					11
 					:pos
@@ -584,7 +584,7 @@
 									:id
 									48
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -603,9 +603,9 @@
 									:stroke
 									0
 									:text
-									"[grep]"
+									"grep"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -625,7 +625,7 @@
 									:stroke
 									0
 									:text
-									"[a task: stdin, stdout, stderr]"
+									"a task: stdin, stdout, stderr"
 									:font_size
 									11
 									:pos
@@ -654,7 +654,7 @@
 					:stroke
 					0
 					:text
-					"[a node]"
+					"a node"
 					:font_size
 					11
 					:pos
@@ -680,7 +680,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -699,9 +699,9 @@
 									:stroke
 									0
 									:text
-									"[sort]"
+									"sort"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -721,7 +721,7 @@
 									:stroke
 									0
 									:text
-									"[a task: stdin, stdout, stderr]"
+									"a task: stdin, stdout, stderr"
 									:font_size
 									11
 									:pos
@@ -750,7 +750,7 @@
 					:stroke
 					0
 					:text
-					"[Each | is an :out stream to an :in stream, in order whatever route the mail takes.]"
+					"Each | is an :out stream to an :in stream, in order whatever route the mail takes."
 					:font_size
 					11
 					:pos
@@ -770,7 +770,7 @@
 					:stroke
 					0
 					:text
-					"[With | a command may be started on any node, with ! it is kept on this one.]"
+					"With | a command may be started on any node, with ! it is kept on this one."
 					:font_size
 					11
 					:pos

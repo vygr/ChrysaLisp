@@ -25,7 +25,7 @@
 							:id
 							9
 							:d
-							"[M 190 40 L 300 80]"
+							"M 190 40 L 300 80"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							10
 							:d
-							"[M 300 80 L 290.17496 80.68353 292.90884 73.16522 Z]"
+							"M 300 80 L 290.17496 80.68353 292.90884 73.16522 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							11
 							:d
-							"[M 190 141 L 300 80]"
+							"M 190 141 L 300 80"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							12
 							:d
-							"[M 300 80 L 294.06908 87.8627 290.18944 80.86649 Z]"
+							"M 300 80 L 294.06908 87.8627 290.18944 80.86649 Z"
 							:fill
 							4282140240
 							:stroke
@@ -99,7 +99,7 @@
 									:id
 									16
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 74 A 6 6 0 0 1 184 80 L 6 80 A 6 6 0 0 1 0 74 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 74 A 6 6 0 0 1 184 80 L 6 80 A 6 6 0 0 1 0 74 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -118,9 +118,9 @@
 									:stroke
 									0
 									:text
-									"[an object, an :hmap]"
+									"an object, an :hmap"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -140,7 +140,7 @@
 									:stroke
 									0
 									:text
-									"[:text \qOK\q]"
+									":text \qOK\q"
 									:font_size
 									11
 									:pos
@@ -160,7 +160,7 @@
 									:stroke
 									0
 									:text
-									"[:paper ...]"
+									":paper ..."
 									:font_size
 									11
 									:pos
@@ -180,7 +180,7 @@
 									:stroke
 									0
 									:text
-									"[:vtable]"
+									":vtable"
 									:font_size
 									11
 									:pos
@@ -210,7 +210,7 @@
 									:id
 									21
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 56 A 6 6 0 0 1 184 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -229,9 +229,9 @@
 									:stroke
 									0
 									:text
-									"[another, an :hmap]"
+									"another, an :hmap"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -251,7 +251,7 @@
 									:stroke
 									0
 									:text
-									"[:text \qCancel\q]"
+									":text \qCancel\q"
 									:font_size
 									11
 									:pos
@@ -271,7 +271,7 @@
 									:stroke
 									0
 									:text
-									"[:vtable]"
+									":vtable"
 									:font_size
 									11
 									:pos
@@ -306,7 +306,7 @@
 									:id
 									25
 									:d
-									"[M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 94 A 6 6 0 0 1 244 100 L 6 100 A 6 6 0 0 1 0 94 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 244 0 A 6 6 0 0 1 250 6 L 250 94 A 6 6 0 0 1 244 100 L 6 100 A 6 6 0 0 1 0 94 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -325,9 +325,9 @@
 									:stroke
 									0
 									:text
-									"[the class's vtable, an :hmap]"
+									"the class's vtable, an :hmap"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -347,7 +347,7 @@
 									:stroke
 									0
 									:text
-									"[:draw    a lambda]"
+									":draw    a lambda"
 									:font_size
 									11
 									:pos
@@ -367,7 +367,7 @@
 									:stroke
 									0
 									:text
-									"[:layout  a lambda]"
+									":layout  a lambda"
 									:font_size
 									11
 									:pos
@@ -387,7 +387,7 @@
 									:stroke
 									0
 									:text
-									"[:mouse_down  a lambda]"
+									":mouse_down  a lambda"
 									:font_size
 									11
 									:pos
@@ -407,7 +407,7 @@
 									:stroke
 									0
 									:text
-									"[and all its parent's, copied in]"
+									"and all its parent's, copied in"
 									:font_size
 									11
 									:pos
@@ -436,7 +436,7 @@
 					:stroke
 					0
 					:text
-					"[(. this :draw) looks :draw up in the object's :vtable and calls it with the object.]"
+					"(. this :draw) looks :draw up in the object's :vtable and calls it with the object."
 					:font_size
 					12
 					:pos
@@ -456,7 +456,7 @@
 					:stroke
 					0
 					:text
-					"[The vtable is not fixed: a method can be put into a class, or changed, while it runs.]"
+					"The vtable is not fixed: a method can be put into a class, or changed, while it runs."
 					:font_size
 					11
 					:pos

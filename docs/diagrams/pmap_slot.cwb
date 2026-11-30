@@ -25,7 +25,7 @@
 							:id
 							25
 							:d
-							"[M 511 90 L 493 30]"
+							"M 511 90 L 493 30"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							26
 							:d
-							"[M 493 30 L 499.41734 37.47107 491.75475 39.76978 Z]"
+							"M 493 30 L 499.41734 37.47107 491.75475 39.76978 Z"
 							:fill
 							4282140240
 							:stroke
@@ -65,7 +65,7 @@
 									:id
 									36
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -84,9 +84,9 @@
 									:stroke
 									0
 									:text
-									"[the symbol :paper]"
+									"the symbol :paper"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -106,7 +106,7 @@
 									:stroke
 									0
 									:text
-									"[str_hashslot: 4]"
+									"str_hashslot: 4"
 									:font_size
 									11
 									:pos
@@ -141,7 +141,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -160,7 +160,7 @@
 									:stroke
 									0
 									:text
-									"[:font]"
+									":font"
 									:font_size
 									11
 									:pos
@@ -189,7 +189,7 @@
 					:stroke
 					0
 					:text
-					"[0]"
+					"0"
 					:font_size
 					10
 					:pos
@@ -215,7 +215,7 @@
 									:id
 									41
 									:d
-									"[M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -234,7 +234,7 @@
 									:stroke
 									0
 									:text
-									"[a font]"
+									"a font"
 									:font_size
 									11
 									:pos
@@ -263,7 +263,7 @@
 					:stroke
 					0
 					:text
-					"[1]"
+					"1"
 					:font_size
 					10
 					:pos
@@ -289,7 +289,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -308,7 +308,7 @@
 									:stroke
 									0
 									:text
-									"[:border]"
+									":border"
 									:font_size
 									11
 									:pos
@@ -337,7 +337,7 @@
 					:stroke
 					0
 					:text
-					"[2]"
+					"2"
 					:font_size
 					10
 					:pos
@@ -363,7 +363,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -382,7 +382,7 @@
 									:stroke
 									0
 									:text
-									"[1]"
+									"1"
 									:font_size
 									11
 									:pos
@@ -411,7 +411,7 @@
 					:stroke
 					0
 					:text
-					"[3]"
+					"3"
 					:font_size
 					10
 					:pos
@@ -437,7 +437,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -456,7 +456,7 @@
 									:stroke
 									0
 									:text
-									"[:paper]"
+									":paper"
 									:font_size
 									11
 									:pos
@@ -485,7 +485,7 @@
 					:stroke
 					0
 					:text
-					"[4]"
+					"4"
 					:font_size
 					10
 					:pos
@@ -511,7 +511,7 @@
 									:id
 									49
 									:d
-									"[M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -530,7 +530,7 @@
 									:stroke
 									0
 									:text
-									"[0xff...]"
+									"0xff..."
 									:font_size
 									11
 									:pos
@@ -559,7 +559,7 @@
 					:stroke
 					0
 					:text
-					"[5]"
+					"5"
 					:font_size
 					10
 					:pos
@@ -585,7 +585,7 @@
 									:id
 									51
 									:d
-									"[M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -604,7 +604,7 @@
 									:stroke
 									0
 									:text
-									"[:min_width]"
+									":min_width"
 									:font_size
 									11
 									:pos
@@ -633,7 +633,7 @@
 					:stroke
 					0
 					:text
-					"[6]"
+					"6"
 					:font_size
 					10
 					:pos
@@ -659,7 +659,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 68 0 A 6 6 0 0 1 74 6 L 74 24 A 6 6 0 0 1 68 30 L 6 30 A 6 6 0 0 1 0 24 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -678,7 +678,7 @@
 									:stroke
 									0
 									:text
-									"[32]"
+									"32"
 									:font_size
 									11
 									:pos
@@ -707,7 +707,7 @@
 					:stroke
 					0
 					:text
-					"[7]"
+					"7"
 					:font_size
 					10
 					:pos
@@ -727,9 +727,9 @@
 					:stroke
 					0
 					:text
-					"[a :pmap, one flat list: key, value, key, value]"
+					"a :pmap, one flat list: key, value, key, value"
 					:font
-					"[fonts/OpenSans-Bold.ctf]"
+					"fonts/OpenSans-Bold.ctf"
 					:font_size
 					11
 					:pos
@@ -749,7 +749,7 @@
 					:stroke
 					0
 					:text
-					"[1  go to place 4. Is the key there this symbol ? Yes: its value is the next. No search.]"
+					"1  go to place 4. Is the key there this symbol ? Yes: its value is the next. No search."
 					:font_size
 					11
 					:pos
@@ -769,7 +769,7 @@
 					:stroke
 					0
 					:text
-					"[2  No, it was last found in some other map: search this one from the start, and]"
+					"2  No, it was last found in some other map: search this one from the start, and"
 					:font_size
 					11
 					:pos
@@ -789,7 +789,7 @@
 					:stroke
 					0
 					:text
-					"[    write where it was found into the symbol. The next time it is step 1.]"
+					"    write where it was found into the symbol. The next time it is step 1."
 					:font_size
 					11
 					:pos
@@ -809,7 +809,7 @@
 					:stroke
 					0
 					:text
-					"[3  A key that is not a symbol or a string is held to each key by :eql.]"
+					"3  A key that is not a symbol or a string is held to each key by :eql."
 					:font_size
 					11
 					:pos

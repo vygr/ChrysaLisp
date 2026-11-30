@@ -25,7 +25,7 @@
 							:id
 							18
 							:d
-							"[M 360 122 L 395 20]"
+							"M 360 122 L 395 20"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							19
 							:d
-							"[M 395 20 L 395.86246 29.81097 388.29556 27.21454 Z]"
+							"M 395 20 L 395.86246 29.81097 388.29556 27.21454 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							20
 							:d
-							"[M 360 122 L 395 70]"
+							"M 360 122 L 395 70"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							21
 							:d
-							"[M 395 70 L 393.29301 79.69963 386.65642 75.23271 Z]"
+							"M 395 70 L 393.29301 79.69963 386.65642 75.23271 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							22
 							:d
-							"[M 360 122 L 395 120]"
+							"M 360 122 L 395 120"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							23
 							:d
-							"[M 395 120 L 386.24284 124.50681 385.78654 116.51987 Z]"
+							"M 395 120 L 386.24284 124.50681 385.78654 116.51987 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							24
 							:d
-							"[M 360 122 L 395 170]"
+							"M 360 122 L 395 170"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							25
 							:d
-							"[M 395 170 L 386.46559 165.08464 392.92958 160.37138 Z]"
+							"M 395 170 L 386.46559 165.08464 392.92958 160.37138 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							26
 							:d
-							"[M 570 70 L 588 70]"
+							"M 570 70 L 588 70"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							27
 							:d
-							"[M 588 70 L 579 74 579 66 Z]"
+							"M 588 70 L 579 74 579 66 Z"
 							:fill
 							4282140240
 							:stroke
@@ -195,7 +195,7 @@
 							:id
 							28
 							:d
-							"[M 570 170 L 588 170]"
+							"M 570 170 L 588 170"
 							:stroke
 							4282140240
 							:width
@@ -210,7 +210,7 @@
 							:id
 							29
 							:d
-							"[M 588 170 L 579 174 579 166 Z]"
+							"M 588 170 L 579 174 579 166 Z"
 							:fill
 							4282140240
 							:stroke
@@ -229,7 +229,7 @@
 							:id
 							30
 							:d
-							"[M 165 122 L 190 122]"
+							"M 165 122 L 190 122"
 							:stroke
 							4282140240
 							:width
@@ -244,7 +244,7 @@
 							:id
 							31
 							:d
-							"[M 190 122 L 181 126 181 118 Z]"
+							"M 190 122 L 181 126 181 118 Z"
 							:fill
 							4282140240
 							:stroke
@@ -269,7 +269,7 @@
 									:id
 									40
 									:d
-									"[M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 38 A 6 6 0 0 1 159 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 159 0 A 6 6 0 0 1 165 6 L 165 38 A 6 6 0 0 1 159 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -288,9 +288,9 @@
 									:stroke
 									0
 									:text
-									"[a shader]"
+									"a shader"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -310,7 +310,7 @@
 									:stroke
 									0
 									:text
-									"[s-expressions, a .shader file]"
+									"s-expressions, a .shader file"
 									:font_size
 									11
 									:pos
@@ -345,7 +345,7 @@
 									:id
 									43
 									:d
-									"[M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -364,9 +364,9 @@
 									:stroke
 									0
 									:text
-									"[lib/gpu/shader.inc]"
+									"lib/gpu/shader.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -386,7 +386,7 @@
 									:stroke
 									0
 									:text
-									"[read by the Lisp reader,]"
+									"read by the Lisp reader,"
 									:font_size
 									11
 									:pos
@@ -406,7 +406,7 @@
 									:stroke
 									0
 									:text
-									"[type checked in Lisp]"
+									"type checked in Lisp"
 									:font_size
 									11
 									:pos
@@ -441,7 +441,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 169 0 A 6 6 0 0 1 175 6 L 175 34 A 6 6 0 0 1 169 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 169 0 A 6 6 0 0 1 175 6 L 175 34 A 6 6 0 0 1 169 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -460,9 +460,9 @@
 									:stroke
 									0
 									:text
-									"[glsl.inc]"
+									"glsl.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -482,7 +482,7 @@
 									:stroke
 									0
 									:text
-									"[GLSL text]"
+									"GLSL text"
 									:font_size
 									11
 									:pos
@@ -517,7 +517,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 169 0 A 6 6 0 0 1 175 6 L 175 34 A 6 6 0 0 1 169 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 169 0 A 6 6 0 0 1 175 6 L 175 34 A 6 6 0 0 1 169 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -536,9 +536,9 @@
 									:stroke
 									0
 									:text
-									"[msl.inc]"
+									"msl.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -558,7 +558,7 @@
 									:stroke
 									0
 									:text
-									"[Metal text]"
+									"Metal text"
 									:font_size
 									11
 									:pos
@@ -593,7 +593,7 @@
 									:id
 									53
 									:d
-									"[M 6 0 L 169 0 A 6 6 0 0 1 175 6 L 175 34 A 6 6 0 0 1 169 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 169 0 A 6 6 0 0 1 175 6 L 175 34 A 6 6 0 0 1 169 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -612,9 +612,9 @@
 									:stroke
 									0
 									:text
-									"[spirv.inc]"
+									"spirv.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -634,7 +634,7 @@
 									:stroke
 									0
 									:text
-									"[SPIR-V, for Vulkan]"
+									"SPIR-V, for Vulkan"
 									:font_size
 									11
 									:pos
@@ -669,7 +669,7 @@
 									:id
 									56
 									:d
-									"[M 6 0 L 169 0 A 6 6 0 0 1 175 6 L 175 34 A 6 6 0 0 1 169 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 169 0 A 6 6 0 0 1 175 6 L 175 34 A 6 6 0 0 1 169 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -688,9 +688,9 @@
 									:stroke
 									0
 									:text
-									"[vp.inc]"
+									"vp.inc"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -710,7 +710,7 @@
 									:stroke
 									0
 									:text
-									"[VP code, 32 bit floats]"
+									"VP code, 32 bit floats"
 									:font_size
 									11
 									:pos
@@ -745,7 +745,7 @@
 									:id
 									59
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -764,9 +764,9 @@
 									:stroke
 									0
 									:text
-									"[the GPU of the host]"
+									"the GPU of the host"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -786,7 +786,7 @@
 									:stroke
 									0
 									:text
-									"[through the SDL3 GUI driver]"
+									"through the SDL3 GUI driver"
 									:font_size
 									11
 									:pos
@@ -821,7 +821,7 @@
 									:id
 									62
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -840,9 +840,9 @@
 									:stroke
 									0
 									:text
-									"[any CPU, no GPU]"
+									"any CPU, no GPU"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -862,7 +862,7 @@
 									:stroke
 									0
 									:text
-									"[farmed over the nodes]"
+									"farmed over the nodes"
 									:font_size
 									11
 									:pos
@@ -891,7 +891,7 @@
 					:stroke
 					0
 					:text
-					"[The same source, the same inputs, the same picture.]"
+					"The same source, the same inputs, the same picture."
 					:font_size
 					12
 					:pos

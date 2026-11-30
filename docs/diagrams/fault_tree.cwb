@@ -25,7 +25,7 @@
 							:id
 							14
 							:d
-							"[M 320 44 L 125 100]"
+							"M 320 44 L 125 100"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							15
 							:d
-							"[M 125 100 L 132.54616 93.67131 134.75429 101.3604 Z]"
+							"M 125 100 L 132.54616 93.67131 134.75429 101.3604 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							16
 							:d
-							"[M 320 44 L 290 100]"
+							"M 320 44 L 290 100"
 							:stroke
 							4282140240
 							:width
@@ -82,7 +82,7 @@
 							:id
 							17
 							:d
-							"[M 320 44 L 490 100]"
+							"M 320 44 L 490 100"
 							:stroke
 							4282140240
 							:width
@@ -97,7 +97,7 @@
 							:id
 							18
 							:d
-							"[M 490 100 L 480.20049 100.98334 482.70341 93.38507 Z]"
+							"M 490 100 L 480.20049 100.98334 482.70341 93.38507 Z"
 							:fill
 							4282140240
 							:stroke
@@ -116,7 +116,7 @@
 							:id
 							19
 							:d
-							"[M 290 144 L 290 196]"
+							"M 290 144 L 290 196"
 							:stroke
 							4282140240
 							:width
@@ -131,7 +131,7 @@
 							:id
 							20
 							:d
-							"[M 290 196 L 286 187 294 187 Z]"
+							"M 290 196 L 286 187 294 187 Z"
 							:fill
 							4282140240
 							:stroke
@@ -150,7 +150,7 @@
 					:stroke
 					0
 					:text
-					"[anything it still says]"
+					"anything it still says"
 					:font_size
 					11
 					:pos
@@ -176,7 +176,7 @@
 									:id
 									26
 									:d
-									"[M 6 0 L 414 0 A 6 6 0 0 1 420 6 L 420 38 A 6 6 0 0 1 414 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 414 0 A 6 6 0 0 1 420 6 L 420 38 A 6 6 0 0 1 414 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -195,9 +195,9 @@
 									:stroke
 									0
 									:text
-									"[the root task]"
+									"the root task"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -217,7 +217,7 @@
 									:stroke
 									0
 									:text
-									"[a mailbox for each branch]"
+									"a mailbox for each branch"
 									:font_size
 									11
 									:pos
@@ -252,7 +252,7 @@
 									:id
 									29
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -271,9 +271,9 @@
 									:stroke
 									0
 									:text
-									"[a child]"
+									"a child"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -293,7 +293,7 @@
 									:stroke
 									0
 									:text
-									"[works, answers]"
+									"works, answers"
 									:font_size
 									11
 									:pos
@@ -328,7 +328,7 @@
 									:id
 									32
 									:d
-									"[M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 174 0 A 6 6 0 0 1 180 6 L 180 38 A 6 6 0 0 1 174 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294432727
 									:stroke
@@ -347,9 +347,9 @@
 									:stroke
 									0
 									:text
-									"[a child, its node gone]"
+									"a child, its node gone"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -369,7 +369,7 @@
 									:stroke
 									0
 									:text
-									"[no answer in time]"
+									"no answer in time"
 									:font_size
 									11
 									:pos
@@ -404,7 +404,7 @@
 									:id
 									35
 									:d
-									"[M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 38 A 6 6 0 0 1 194 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -423,9 +423,9 @@
 									:stroke
 									0
 									:text
-									"[made again, elsewhere]"
+									"made again, elsewhere"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -445,7 +445,7 @@
 									:stroke
 									0
 									:text
-									"[answers to a new mailbox]"
+									"answers to a new mailbox"
 									:font_size
 									11
 									:pos
@@ -480,7 +480,7 @@
 									:id
 									38
 									:d
-									"[M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -499,9 +499,9 @@
 									:stroke
 									0
 									:text
-									"[the old mailbox]"
+									"the old mailbox"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -521,7 +521,7 @@
 									:stroke
 									0
 									:text
-									"[let go of]"
+									"let go of"
 									:font_size
 									11
 									:pos
@@ -550,7 +550,7 @@
 					:stroke
 					0
 					:text
-					"[Nothing keeps track of what was lost. What a lost branch says late]"
+					"Nothing keeps track of what was lost. What a lost branch says late"
 					:font_size
 					11
 					:pos
@@ -570,7 +570,7 @@
 					:stroke
 					0
 					:text
-					"[goes to a mailbox nobody reads, and the new one starts clean.]"
+					"goes to a mailbox nobody reads, and the new one starts clean."
 					:font_size
 					11
 					:pos

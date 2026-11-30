@@ -25,7 +25,7 @@
 							:id
 							19
 							:d
-							"[M 60 170 L 60 230]"
+							"M 60 170 L 60 230"
 							:stroke
 							4282140240
 							:width
@@ -40,7 +40,7 @@
 							:id
 							20
 							:d
-							"[M 60 230 L 56 221 64 221 Z]"
+							"M 60 230 L 56 221 64 221 Z"
 							:fill
 							4282140240
 							:stroke
@@ -59,7 +59,7 @@
 							:id
 							21
 							:d
-							"[M 190 170 L 190 230]"
+							"M 190 170 L 190 230"
 							:stroke
 							4282140240
 							:width
@@ -74,7 +74,7 @@
 							:id
 							22
 							:d
-							"[M 190 230 L 186 221 194 221 Z]"
+							"M 190 230 L 186 221 194 221 Z"
 							:fill
 							4282140240
 							:stroke
@@ -93,7 +93,7 @@
 							:id
 							23
 							:d
-							"[M 320 170 L 320 230]"
+							"M 320 170 L 320 230"
 							:stroke
 							4282140240
 							:width
@@ -108,7 +108,7 @@
 							:id
 							24
 							:d
-							"[M 320 230 L 316 221 324 221 Z]"
+							"M 320 230 L 316 221 324 221 Z"
 							:fill
 							4282140240
 							:stroke
@@ -127,7 +127,7 @@
 							:id
 							25
 							:d
-							"[M 190 34 L 190 60]"
+							"M 190 34 L 190 60"
 							:stroke
 							4282140240
 							:width
@@ -142,7 +142,7 @@
 							:id
 							26
 							:d
-							"[M 190 60 L 186 51 194 51 Z]"
+							"M 190 60 L 186 51 194 51 Z"
 							:fill
 							4282140240
 							:stroke
@@ -161,7 +161,7 @@
 							:id
 							27
 							:d
-							"[M 190 104 L 190 130]"
+							"M 190 104 L 190 130"
 							:stroke
 							4282140240
 							:width
@@ -176,7 +176,7 @@
 							:id
 							28
 							:d
-							"[M 190 130 L 186 121 194 121 Z]"
+							"M 190 130 L 186 121 194 121 Z"
 							:fill
 							4282140240
 							:stroke
@@ -201,7 +201,7 @@
 									:id
 									37
 									:d
-									"[M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 28 A 6 6 0 0 1 374 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 374 0 A 6 6 0 0 1 380 6 L 380 28 A 6 6 0 0 1 374 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -220,7 +220,7 @@
 									:stroke
 									0
 									:text
-									"[a message bigger than lk_data_size]"
+									"a message bigger than lk_data_size"
 									:font_size
 									11
 									:pos
@@ -250,7 +250,7 @@
 									:id
 									39
 									:d
-									"[M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 184 0 A 6 6 0 0 1 190 6 L 190 38 A 6 6 0 0 1 184 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -269,9 +269,9 @@
 									:stroke
 									0
 									:text
-									"[Postman, :sys_mail :out]"
+									"Postman, :sys_mail :out"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -291,7 +291,7 @@
 									:stroke
 									0
 									:text
-									"[a session id, then slices]"
+									"a session id, then slices"
 									:font_size
 									11
 									:pos
@@ -326,7 +326,7 @@
 									:id
 									42
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 34 A 6 6 0 0 1 114 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 34 A 6 6 0 0 1 114 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -345,9 +345,9 @@
 									:stroke
 									0
 									:text
-									"[fragment]"
+									"fragment"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -367,7 +367,7 @@
 									:stroke
 									0
 									:text
-									"[offset 0, total]"
+									"offset 0, total"
 									:font_size
 									11
 									:pos
@@ -402,7 +402,7 @@
 									:id
 									45
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 28 A 6 6 0 0 1 114 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 28 A 6 6 0 0 1 114 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -421,7 +421,7 @@
 									:stroke
 									0
 									:text
-									"[at 0]"
+									"at 0"
 									:font_size
 									11
 									:pos
@@ -456,7 +456,7 @@
 									:id
 									47
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 34 A 6 6 0 0 1 114 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 34 A 6 6 0 0 1 114 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -475,9 +475,9 @@
 									:stroke
 									0
 									:text
-									"[fragment]"
+									"fragment"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -497,7 +497,7 @@
 									:stroke
 									0
 									:text
-									"[offset L, total]"
+									"offset L, total"
 									:font_size
 									11
 									:pos
@@ -532,7 +532,7 @@
 									:id
 									50
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 28 A 6 6 0 0 1 114 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 28 A 6 6 0 0 1 114 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -551,7 +551,7 @@
 									:stroke
 									0
 									:text
-									"[at L]"
+									"at L"
 									:font_size
 									11
 									:pos
@@ -586,7 +586,7 @@
 									:id
 									52
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 34 A 6 6 0 0 1 114 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 34 A 6 6 0 0 1 114 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -605,9 +605,9 @@
 									:stroke
 									0
 									:text
-									"[fragment]"
+									"fragment"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -627,7 +627,7 @@
 									:stroke
 									0
 									:text
-									"[offset 2L, total]"
+									"offset 2L, total"
 									:font_size
 									11
 									:pos
@@ -662,7 +662,7 @@
 									:id
 									55
 									:d
-									"[M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 28 A 6 6 0 0 1 114 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 114 0 A 6 6 0 0 1 120 6 L 120 28 A 6 6 0 0 1 114 34 L 6 34 A 6 6 0 0 1 0 28 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -681,7 +681,7 @@
 									:stroke
 									0
 									:text
-									"[at 2L]"
+									"at 2L"
 									:font_size
 									11
 									:pos
@@ -710,7 +710,7 @@
 					:stroke
 					0
 					:text
-					"[by the links, any route, any order]"
+					"by the links, any route, any order"
 					:font_size
 					11
 					:pos
@@ -730,7 +730,7 @@
 					:stroke
 					0
 					:text
-					"[the parcel, :sys_mail :in: one buffer of the total length.]"
+					"the parcel, :sys_mail :in: one buffer of the total length."
 					:font_size
 					11
 					:pos
@@ -750,7 +750,7 @@
 					:stroke
 					0
 					:text
-					"[Each fragment is copied straight to its place by its offset,]"
+					"Each fragment is copied straight to its place by its offset,"
 					:font_size
 					11
 					:pos
@@ -770,7 +770,7 @@
 					:stroke
 					0
 					:text
-					"[and when the total has come the message is delivered.]"
+					"and when the total has come the message is delivered."
 					:font_size
 					11
 					:pos

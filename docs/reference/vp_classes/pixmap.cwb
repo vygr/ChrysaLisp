@@ -31,7 +31,7 @@
 									:id
 									11
 									:d
-									"[M 6 0 L 31.63965 0 A 6 6 0 0 1 37.63965 6 L 37.63965 18 A 6 6 0 0 1 31.63965 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 31.63965 0 A 6 6 0 0 1 37.63965 6 L 37.63965 18 A 6 6 0 0 1 31.63965 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -50,7 +50,7 @@
 									:stroke
 									0
 									:text
-									"[:obj]"
+									":obj"
 									:font_size
 									12
 									:pos
@@ -74,7 +74,7 @@
 							:id
 							7
 							:d
-							"[M 40.63965 12 L 62.63965 12]"
+							"M 40.63965 12 L 62.63965 12"
 							:stroke
 							4282140240
 							:width
@@ -89,7 +89,7 @@
 							:id
 							8
 							:d
-							"[M 62.63965 12 L 53.63965 16 53.63965 8 Z]"
+							"M 62.63965 12 L 53.63965 16 53.63965 8 Z"
 							:fill
 							4282140240
 							:stroke
@@ -114,7 +114,7 @@
 									:id
 									13
 									:d
-									"[M 6 0 L 59.85547 0 A 6 6 0 0 1 65.85547 6 L 65.85547 18 A 6 6 0 0 1 59.85547 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 59.85547 0 A 6 6 0 0 1 65.85547 6 L 65.85547 18 A 6 6 0 0 1 59.85547 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -133,9 +133,9 @@
 									:stroke
 									0
 									:text
-									"[:pixmap]"
+									":pixmap"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									12
 									:pos
@@ -170,7 +170,7 @@
 									:id
 									15
 									:d
-									"[M 8 0 L 163.3335 0 A 8 8 0 0 1 171.3335 8 L 171.3335 644 A 8 8 0 0 1 163.3335 652 L 8 652 A 8 8 0 0 1 0 644 L 0 8 A 8 8 0 0 1 8 0 Z]"
+									"M 8 0 L 163.3335 0 A 8 8 0 0 1 171.3335 8 L 171.3335 644 A 8 8 0 0 1 163.3335 652 L 8 652 A 8 8 0 0 1 0 644 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -183,7 +183,7 @@
 									:id
 									16
 									:d
-									"[M 0 50 L 0 8 Q 0 0 8 0 L 163.3335 0 Q 171.3335 0 171.3335 8 L 171.3335 50 Z]"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 163.3335 0 Q 171.3335 0 171.3335 8 L 171.3335 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -202,9 +202,9 @@
 									:stroke
 									0
 									:text
-									"[:pixmap]"
+									":pixmap"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									18
 									:pos
@@ -224,7 +224,7 @@
 									:stroke
 									0
 									:text
-									"[gui/pixmap/class.inc]"
+									"gui/pixmap/class.inc"
 									:font_size
 									11
 									:pos
@@ -238,7 +238,7 @@
 									:id
 									19
 									:d
-									"[M 0 50 L 171.3335 50]"
+									"M 0 50 L 171.3335 50"
 									:stroke
 									4282140240
 									:width
@@ -259,9 +259,9 @@
 									:stroke
 									0
 									:text
-									"[fields of :obj]"
+									"fields of :obj"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									"[pptr vtable]"
+									"pptr vtable"
 									:font_size
 									12
 									:pos
@@ -301,7 +301,7 @@
 									:stroke
 									0
 									:text
-									"[uint count]"
+									"uint count"
 									:font_size
 									12
 									:pos
@@ -315,7 +315,7 @@
 									:id
 									23
 									:d
-									"[M 0 116 L 171.3335 116]"
+									"M 0 116 L 171.3335 116"
 									:stroke
 									4282140240
 									:width
@@ -336,9 +336,9 @@
 									:stroke
 									0
 									:text
-									"[fields]"
+									"fields"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -358,7 +358,7 @@
 									:stroke
 									0
 									:text
-									"[int type]"
+									"int type"
 									:font_size
 									12
 									:pos
@@ -378,7 +378,7 @@
 									:stroke
 									0
 									:text
-									"[ptr texture]"
+									"ptr texture"
 									:font_size
 									12
 									:pos
@@ -398,7 +398,7 @@
 									:stroke
 									0
 									:text
-									"[uint width]"
+									"uint width"
 									:font_size
 									12
 									:pos
@@ -418,7 +418,7 @@
 									:stroke
 									0
 									:text
-									"[uint height]"
+									"uint height"
 									:font_size
 									12
 									:pos
@@ -438,7 +438,7 @@
 									:stroke
 									0
 									:text
-									"[uint stride]"
+									"uint stride"
 									:font_size
 									12
 									:pos
@@ -458,7 +458,7 @@
 									:stroke
 									0
 									:text
-									"[pubyte data]"
+									"pubyte data"
 									:font_size
 									12
 									:pos
@@ -478,7 +478,7 @@
 									:stroke
 									0
 									:text
-									"[ptr buf]"
+									"ptr buf"
 									:font_size
 									12
 									:pos
@@ -492,7 +492,7 @@
 									:id
 									32
 									:d
-									"[M 0 267 L 171.3335 267]"
+									"M 0 267 L 171.3335 267"
 									:stroke
 									4282140240
 									:width
@@ -513,9 +513,9 @@
 									:stroke
 									0
 									:text
-									"[overrides]"
+									"overrides"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -535,7 +535,7 @@
 									:stroke
 									0
 									:text
-									"[:deinit]"
+									":deinit"
 									:font_size
 									12
 									:pos
@@ -549,7 +549,7 @@
 									:id
 									35
 									:d
-									"[M 0 316 L 171.3335 316]"
+									"M 0 316 L 171.3335 316"
 									:stroke
 									4282140240
 									:width
@@ -570,9 +570,9 @@
 									:stroke
 									0
 									:text
-									"[static methods]"
+									"static methods"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -592,7 +592,7 @@
 									:stroke
 									0
 									:text
-									"[:as_argb]"
+									":as_argb"
 									:font_size
 									12
 									:pos
@@ -612,7 +612,7 @@
 									:stroke
 									0
 									:text
-									"[:as_premul]"
+									":as_premul"
 									:font_size
 									12
 									:pos
@@ -632,7 +632,7 @@
 									:stroke
 									0
 									:text
-									"[:clear]"
+									":clear"
 									:font_size
 									12
 									:pos
@@ -652,7 +652,7 @@
 									:stroke
 									0
 									:text
-									"[:create]"
+									":create"
 									:font_size
 									12
 									:pos
@@ -672,7 +672,7 @@
 									:stroke
 									0
 									:text
-									"[:fill]"
+									":fill"
 									:font_size
 									12
 									:pos
@@ -692,7 +692,7 @@
 									:stroke
 									0
 									:text
-									"[:flip_x]"
+									":flip_x"
 									:font_size
 									12
 									:pos
@@ -712,7 +712,7 @@
 									:stroke
 									0
 									:text
-									"[:flm_delta]"
+									":flm_delta"
 									:font_size
 									12
 									:pos
@@ -732,7 +732,7 @@
 									:stroke
 									0
 									:text
-									"[:from_argb32]"
+									":from_argb32"
 									:font_size
 									12
 									:pos
@@ -752,7 +752,7 @@
 									:stroke
 									0
 									:text
-									"[:init]"
+									":init"
 									:font_size
 									12
 									:pos
@@ -772,7 +772,7 @@
 									:stroke
 									0
 									:text
-									"[:resize]"
+									":resize"
 									:font_size
 									12
 									:pos
@@ -792,7 +792,7 @@
 									:stroke
 									0
 									:text
-									"[:resize_2]"
+									":resize_2"
 									:font_size
 									12
 									:pos
@@ -812,7 +812,7 @@
 									:stroke
 									0
 									:text
-									"[:resize_3]"
+									":resize_3"
 									:font_size
 									12
 									:pos
@@ -832,7 +832,7 @@
 									:stroke
 									0
 									:text
-									"[:to_argb]"
+									":to_argb"
 									:font_size
 									12
 									:pos
@@ -852,7 +852,7 @@
 									:stroke
 									0
 									:text
-									"[:to_argb32]"
+									":to_argb32"
 									:font_size
 									12
 									:pos
@@ -872,7 +872,7 @@
 									:stroke
 									0
 									:text
-									"[:to_premul]"
+									":to_premul"
 									:font_size
 									12
 									:pos
@@ -892,7 +892,7 @@
 									:stroke
 									0
 									:text
-									"[:upload]"
+									":upload"
 									:font_size
 									12
 									:pos
@@ -906,7 +906,7 @@
 									:id
 									53
 									:d
-									"[M 0 484 L 171.3335 484]"
+									"M 0 484 L 171.3335 484"
 									:stroke
 									4282140240
 									:width
@@ -927,9 +927,9 @@
 									:stroke
 									0
 									:text
-									"[Lisp bindings]"
+									"Lisp bindings"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -949,7 +949,7 @@
 									:stroke
 									0
 									:text
-									"[pixmap-as-argb]"
+									"pixmap-as-argb"
 									:font_size
 									12
 									:pos
@@ -969,7 +969,7 @@
 									:stroke
 									0
 									:text
-									"[pixmap-clear]"
+									"pixmap-clear"
 									:font_size
 									12
 									:pos
@@ -989,7 +989,7 @@
 									:stroke
 									0
 									:text
-									"[pixmap-flm-delta]"
+									"pixmap-flm-delta"
 									:font_size
 									12
 									:pos
@@ -1009,7 +1009,7 @@
 									:stroke
 									0
 									:text
-									"[pixmap-from-argb32]"
+									"pixmap-from-argb32"
 									:font_size
 									12
 									:pos
@@ -1029,7 +1029,7 @@
 									:stroke
 									0
 									:text
-									"[pixmap-read]"
+									"pixmap-read"
 									:font_size
 									12
 									:pos
@@ -1049,7 +1049,7 @@
 									:stroke
 									0
 									:text
-									"[pixmap-shared]"
+									"pixmap-shared"
 									:font_size
 									12
 									:pos
@@ -1069,7 +1069,7 @@
 									:stroke
 									0
 									:text
-									"[pixmap-to-argb32]"
+									"pixmap-to-argb32"
 									:font_size
 									12
 									:pos
@@ -1089,7 +1089,7 @@
 									:stroke
 									0
 									:text
-									"[pixmap-write]"
+									"pixmap-write"
 									:font_size
 									12
 									:pos

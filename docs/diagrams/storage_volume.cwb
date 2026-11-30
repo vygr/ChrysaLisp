@@ -31,7 +31,7 @@
 									:id
 									15
 									:d
-									"[M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -50,9 +50,9 @@
 									:stroke
 									0
 									:text
-									"[store]"
+									"store"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -72,7 +72,7 @@
 									:stroke
 									0
 									:text
-									"[what it is: magic, the store's id, the member's, the block size, copies]"
+									"what it is: magic, the store's id, the member's, the block size, copies"
 									:font_size
 									11
 									:pos
@@ -102,7 +102,7 @@
 									:id
 									18
 									:d
-									"[M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -121,9 +121,9 @@
 									:stroke
 									0
 									:text
-									"[members, retired]"
+									"members, retired"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -143,7 +143,7 @@
 									:stroke
 									0
 									:text
-									"[who the members are, and were]"
+									"who the members are, and were"
 									:font_size
 									11
 									:pos
@@ -178,7 +178,7 @@
 									:id
 									21
 									:d
-									"[M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292339447
 									:stroke
@@ -197,9 +197,9 @@
 									:stroke
 									0
 									:text
-									"[pins, pinned]"
+									"pins, pinned"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -219,7 +219,7 @@
 									:stroke
 									0
 									:text
-									"[what this member holds all of, and what each does]"
+									"what this member holds all of, and what each does"
 									:font_size
 									11
 									:pos
@@ -254,7 +254,7 @@
 									:id
 									24
 									:d
-									"[M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -273,9 +273,9 @@
 									:stroke
 									0
 									:text
-									"[paths]"
+									"paths"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -295,7 +295,7 @@
 									:stroke
 									0
 									:text
-									"[the path map, a line an entry, written whole]"
+									"the path map, a line an entry, written whole"
 									:font_size
 									11
 									:pos
@@ -330,7 +330,7 @@
 									:id
 									27
 									:d
-									"[M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4292866264
 									:stroke
@@ -349,9 +349,9 @@
 									:stroke
 									0
 									:text
-									"[journal]"
+									"journal"
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -371,7 +371,7 @@
 									:stroke
 									0
 									:text
-									"[the entries set since, a 64th of the volume, written where it is]"
+									"the entries set since, a 64th of the volume, written where it is"
 									:font_size
 									11
 									:pos
@@ -406,7 +406,7 @@
 									:id
 									30
 									:d
-									"[M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z]"
+									"M 6 0 L 514 0 A 6 6 0 0 1 520 6 L 520 34 A 6 6 0 0 1 514 40 L 6 40 A 6 6 0 0 1 0 34 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294961320
 									:stroke
@@ -425,9 +425,9 @@
 									:stroke
 									0
 									:text
-									"[blocks/xx/yyyy...]"
+									"blocks/xx/yyyy..."
 									:font
-									"[fonts/OpenSans-Bold.ctf]"
+									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
@@ -447,7 +447,7 @@
 									:stroke
 									0
 									:text
-									"[each block, its name in hex, xx the first two of it]"
+									"each block, its name in hex, xx the first two of it"
 									:font_size
 									11
 									:pos
@@ -476,7 +476,7 @@
 					:stroke
 					0
 					:text
-					"[A real exFAT volume: the Mac mounts it, lists these files, and checks it clean.]"
+					"A real exFAT volume: the Mac mounts it, lists these files, and checks it clean."
 					:font_size
 					12
 					:pos
