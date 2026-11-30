@@ -215,6 +215,12 @@ ChrysaLisp folder:
 *	A member runs the boot image and the Lisp it was started on. After a
 	change to the Net service, the mesh, sync, `lib/rack/`, or a boot image
 	they stand on, `./rack.sh down` and `up` on every machine.
+	`~/.ssh/cl_test.sh -b` does it after its build; `rack -b` does not, so
+	after one the members are restarted by hand. Left on the old image, a
+	member is still a node of the user's desktop, on the same mesh: the
+	desktop sends it tasks, the Jukebox's player, the Network Monitor's
+	probe, `cluster`'s, and they fail there, a row of the monitor empty, a
+	`cluster` timeout, music that skips (2026-11-30).
 
 *	`./rack.sh down` stops the member and what it started. Never
 	`./stop.sh`, that is every node of the machine, the user's desktop too.
