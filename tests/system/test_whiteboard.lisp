@@ -606,7 +606,7 @@
 			"(defq going (wa-view)) (while (zoom-tick)) (defq rested (wa-view))"
 			"(print (list was moved (third zoomed) (elem-get going 3) (third rested) (eql (str ids) (str (wa-ids))) (. *board* :get_selected) (length (palettes *board*)) (. (get :bands *board*) :size)))")))
 (assert-eq "what is seen goes the way the two fingers went; twice as far apart it is zoomed, not quite twice as the first twelfth is let go by; let go it is on its way to twice and gets there; and nothing of the board was done: no box, no palette, nothing selected"
-	"((0 0 1.00000 :nil) (-60 -40 1.00000 :nil) 1.85186 2.00000 2.00000 :t () 0 0)" (last wa_out))
+	"((0 0 1.00000 :nil) (-60 -40 1.00000 :nil) 1.85184 2.00000 2.00000 :t () 0 0)" (last wa_out))
 
 ;max is the board and nothing else, all of the screen: no title, no toolbars, no bars, the paper the size of the screen. The palette has one more thing to do then, the window back
 (defq wa_out (wa-run (cat

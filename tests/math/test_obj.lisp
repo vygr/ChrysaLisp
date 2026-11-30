@@ -60,5 +60,5 @@ Tr 0.25
 
 ;the Mesh demo's teapot, made by Mesh-obj on this, as it was before
 (defq to_tea (Mesh-obj (file-stream "apps/science/mesh/data/teapot.obj")))
-(assert-eq "the teapot, so many vertices, normals and triangles" "2116 2199 4096"
+(assert-eq "the teapot, so many vertices, normals and triangles" "2116 2217 4096"
 	(str (length (. to_tea :get_verts)) " " (length (. to_tea :get_norms)) " " (length (. to_tea :get_tris))))

@@ -305,6 +305,15 @@ From the machine the work is on:
 
 1.	`echo "make all boot" | ./run_tui.sh -n 19 -f`, it must build.
 
+	A change to how the reader or printer takes a number is built by the
+	image it changes: the assembler of the first make runs on the old
+	image and reads every constant of the VP the old way, and make keys
+	VP by its source's text, so no later make assembles it again. The VP
+	constant and the Lisp one then differ, a turn of 2pi was 411774 in
+	`gen_arc.vp` and 411775 in Lisp, and every circle was a point,
+	2026-11-30. So write every fraction a .vp or `root.inc` uses as one
+	both readers take alike, and prove it by `/bin/rm -f obj/make_vp` and
+	a second `make all boot`: `make -v 1` then says all were assembled.
 2.	`echo "lint" | ./run_tui.sh -n 0 -f`, it must say `lint: clean`. A
 	mismatch in a function you changed on purpose is written back with
 	`files obj/vp/ | trace -i -l -w`, and `lint` again.

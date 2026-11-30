@@ -109,6 +109,15 @@ kind asked for, otherwise they convert the input into the requested output.
 Conversion to a fixed or an integer will lose fractional bits, they will be
 discarded and not rounded. A double made a float is the float nearest it.
 
+A fixed has 16 bits of fraction. Printed, its fraction is the nearest five
+places, `(str (/ 1.0 3.0))` is `0.33333`, and read, a number written with a
+point is the nearest fixed, `0.1` is 6554 sixty five thousand five hundred
+and thirty sixths. Five places are within a third of a step of the value,
+so every fixed printed and read again is the same fixed to the bit, however
+often: in a `.tre`, a printed message or a form `(read)` again. A double or
+a float has no text the reader takes; written as text it is the hex of its
+bits.
+
 ## Numeric functions
 
 ### Basic arithmetic

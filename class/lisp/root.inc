@@ -1148,7 +1148,7 @@
 ;;;;;;;;;;;;;;;;;;
 
 (defq +fp_shift 16 +fp_int_mask (<< -1 +fp_shift) +fp_frac_mask (lognot +fp_int_mask)
-	+fp_2pi 6.283185 +fp_pi 3.141592 +fp_hpi 1.570796 +fp_rpi 0.318309)
+	+fp_2pi 6.2831879 +fp_pi 3.141592 +fp_hpi 1.5708008 +fp_rpi 0.3183136)
 
 ;;;;;;;;;;;
 ; Utilities

@@ -35,5 +35,5 @@
 		(list (push (iso-way (elem-get picks 2) (elem-get picks 3) (n2d 0.85)) (n2d 0.2)))) +double_0))
 (assert-eq "a rock, so many vertices and triangles" "3440 6864"
 	(str (length (. rock :get_verts)) " " (length (. rock :get_tris))))
-(assert-eq "a rock, its mesh to the bit" "d4458f73055b77094867a18c38a3ed24ff279a843db797da77e915721e4bb29b"
+(assert-eq "a rock, its mesh to the bit" "ed5dc49659f148e18a054213d45c987743471b4cf1ce13fc7eab5f598ed5abca"
 	(iso-test-hex (sha256 (mesh-corners-smooth rock))))

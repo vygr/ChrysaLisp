@@ -78,6 +78,9 @@ Options:
 	One `-m` only: of several the last is kept, so `-m tests/media/ -m
 	tests/system/` ran system alone, and a last one that matches nothing
 	ran no module and said SUCCESS, 2026-11-23. Read the `Modules:` count.
+	With paths given, `-m` is not used at all: `tests -m math a.lisp`
+	runs a.lisp alone. For a set of folders and modules, give every path,
+	`$(ls tests/math/test_*.lisp)` from the shell, 2026-11-30.
 	For several folders give the files, `tests -a $(ls tests/media/*.lisp
 	tests/core/*.lisp)` from the shell, the `test_` ones: a helper file
 	named there is run as a module and fails.

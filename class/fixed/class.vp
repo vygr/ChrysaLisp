@@ -45,9 +45,18 @@
 		(vp-mul-cr -1 :r4)
 		(call :stream :write_char '(:r1 +char_minus))
 	(endif)
-	(assign '(:r4) '((:rsp slot_value)))
 
+	;the fraction to five places, the nearest: within a third of a step of
+	;the value, so the reader, which takes the nearest, has it back to the
+	;bit. Of 16 bits it comes to 99999 at most, so never carries
+	(vp-cpy-rr :r4 :r0)
+	(vp-and-cr +fp_frac_mask :r0)
+	(vp-mul-cr 100000 :r0)
+	(vp-add-cr (<< 1 (dec +fp_shift)) :r0)
+	(vp-shr-cr +fp_shift :r0)
 	(vp-shr-cr +fp_shift :r4)
+	(assign '(:r0) '((:rsp slot_value)))
+
 	(call :str :create_from_long '(:r4 10) '(:r0))
 	(assign '(:r0) '((:rsp slot_tmp)))
 	(call :stream :write '((:rsp slot_stream) (& :r0 +str_data) (:r0 +str_length)) '(:r0))
@@ -55,9 +64,6 @@
 	(call :obj :deref '((:rsp slot_tmp)))
 
 	(assign '((:rsp slot_value)) '(:r0))
-	(vp-and-cr +fp_frac_mask :r0)
-	(vp-mul-cr 100000 :r0)
-	(vp-shr-cr +fp_shift :r0)
 	(call :str :create_from_long '(:r0 10) '(:r0))
 	(assign '(:r0 (:r0 +str_length) 5) '((:rsp slot_tmp) :r0 :r2))
 	(vp-sub-rr :r0 :r2)
