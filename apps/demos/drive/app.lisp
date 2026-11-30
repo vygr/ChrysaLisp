@@ -71,6 +71,19 @@
 	+lamp_under (n2d 0.9) +lamps_from (n2d 0.15) +lamps_rise (n2d 3)
 	;a second, of (pii-time)
 	+second (n2d 1000000) +channel_most (n2d 255)
+	;the map: how big, how far in from the corner, the margin round the
+	;plan, the colours of its back, the road's edge, the road, the gravel
+	;and the start, how wide the road is drawn at least, and of the eye
+	;and the cone of its look, how big, how long and how wide; how many
+	;frames between redrawing the eye; how far either way of a crossing
+	;the road over is drawn again on top; and how far across the road the
+	;start's bar reaches, of its width
+	+map_size 160 +map_in 10 +map_margin (n2d 10) +map_back 0x60000000 +map_edge 0xc0202020
+	+map_road 0xe0d8d8d8 +map_gravel 0xc0c8b48a +map_start 0xffe03030 +map_road_least (n2d 1.2)
+	+map_dot 3.0 +map_cone 20.0 +map_cone_wide 0.45 +map_eye 0xffff5030 +map_look 0x70ffd040
+	+map_every 6 +map_over 40 +map_start_wide (n2d 0.9)
+	;the map's scale and where the plan's corner is, of the circuit
+	map_scale +double_1 map_at (doubles +double_0 +double_0)
 	;the circuit, its seed, and how far round it the ride is
 	circuit :nil seed 0 ride +double_0
 	;the chunks known, by key: (state mid kind level x z box bytes trees),
@@ -93,6 +106,11 @@
 	want +small size +small shown :nil
 	music :nil music_on :t
 	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "drive.tre"))
+
+(defun map-canvas ()
+	; (map-canvas) -> canvas
+	;a canvas of the map's size, clear, its edges smooth
+	(.-> (Canvas +map_size +map_size 1) (:fill 0) (:set_canvas_flags +canvas_flag_antialias) (:swap +swap_write)))
 
 (defun make-canvas (size)
 	; (make-canvas size) -> canvas
@@ -119,13 +137,113 @@
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (make-canvas +small))))
+		(ui-element *canvas* (make-canvas +small))
+		;the map in the top right over the picture, see through: the plan
+		;of the circuit, and over it where the eye is and the way it looks
+		(ui-element *map* (map-canvas))
+		(ui-element *marker* (map-canvas))))
 
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun argb (rgb)
 	; (argb rgb) -> argb
 	(+ 0xff000000 (reduce (lambda (a c) (+ (<< a 8) (n2i (* c +channel_most)))) rgb 0)))
+
+;;;;;;;;;;;;;;;;
+; the map
+;;;;;;;;;;;;;;;;
+
+(defun map-place ()
+	; (map-place)
+	;the map's two canvases in the top right of the picture, in front of
+	;it, (:add_front): a child added is put at the back, behind the rest
+	(bind '(w &ignore) size)
+	(each (lambda (view)
+			(. *backdrop* :add_front view)
+			(. view :change (- w +map_size +map_in) +map_in +map_size +map_size))
+		(list *map* *marker*)))
+
+(defun map-point (x z)
+	; (map-point x z) -> (x y)
+	;a place of the world on the map, fixeds
+	(list (n2q (+ (first map_at) (* map_scale x))) (n2q (+ (second map_at) (* map_scale z)))))
+
+(defun map-edge (i off)
+	; (map-edge i off) -> (x y)
+	;the place off the middle of the road at sample i, plus to the left, on
+	;the map
+	(defq n (. circuit :find :n) i (% (+ i n) n) tx (elem-get (. circuit :find :txs) i) tz (elem-get (. circuit :find :tzs) i))
+	(map-point (- (elem-get (. circuit :find :xs) i) (* tz off)) (+ (elem-get (. circuit :find :zs) i) (* tx off))))
+
+(defun map-line (i0 i1 step)
+	; (map-line i0 i1 step) -> path
+	;the middle of the road from sample i0 to i1, every step, on the map
+	(defq out (path) i i0)
+	(while (<= i i1)
+		(bind '(x y) (map-edge i +double_0))
+		(push out x y)
+		(setq i (+ i step)))
+	out)
+
+(defun marker-draw ()
+	; (marker-draw)
+	;where the eye is on the map, a dot, and the way it looks, a cone, seen
+	;through, cleared and drawn again
+	(bind '(x y) (map-point (first eye) (third eye)))
+	(defq fx (n2q (first forward)) fy (n2q (third forward)) l (sqrt (+ (* fx fx) (* fy fy))))
+	(if (> l 0.0) (setq fx (/ fx l) fy (/ fy l)))
+	(defq tip_x (+ x (* fx +map_cone)) tip_y (+ y (* fy +map_cone))
+		sx (* (neg fy) (* +map_cone +map_cone_wide)) sy (* fx (* +map_cone +map_cone_wide)))
+	(.-> *marker* (:fill 0)
+		(:set_color +map_look)
+		(:fpoly 0.0 0.0 +winding_none_zero (list (path x y (+ tip_x sx) (+ tip_y sy) (- tip_x sx) (- tip_y sy))))
+		(:set_color +map_eye)
+		(:fpoly 0.0 0.0 +winding_none_zero (list (path-gen-arc x y 0.0 +fp_2pi +map_dot (path))))
+		(:swap +swap_write)))
+
+(defun map-draw ()
+	; (map-draw)
+	;the plan of the circuit on the map, fitted to it: a dark back, the
+	;gravel, the road with a dark edge, the road over at each crossing again
+	;on top, and the start; drawn the once for a circuit
+	(defq xs (. circuit :find :xs) zs (. circuit :find :zs) n (. circuit :find :n)
+		lox (reduce (const min) xs) hix (reduce (const max) xs) loz (reduce (const min) zs) hiz (reduce (const max) zs)
+		span (max (- hix lox) (- hiz loz)) room (- (n2d +map_size) (* +double_2 +map_margin)))
+	(setq map_scale (/ room span)
+		map_at (doubles (- (+ +map_margin (* +double_1/2 (- room (* map_scale (- hix lox))))) (* map_scale lox))
+			(- (+ +map_margin (* +double_1/2 (- room (* map_scale (- hiz loz))))) (* map_scale loz))))
+	(defq wide (max +map_road_least (* map_scale (. circuit :find :width))) k (n2q wide)
+		step (max 1 (/ n 400)) whole (map-line 0 n step) size (n2q (n2d +map_size)))
+	(.-> *map* (:fill 0)
+		(:set_color +map_back) (:fpoly 0.0 0.0 +winding_odd_even (list (path 0.0 0.0 size 0.0 size size 0.0 size))))
+	;gravel, a wide stroke out the side of each trap
+	(each (lambda ((i0 i1 side deep))
+			(defq out (path) i i0 off (* (n2d side) (* +double_1/2 (. circuit :find :width))))
+			(while (<= i i1)
+				(bind '(x y) (map-edge i off))
+				(push out x y)
+				(setq i (+ i step)))
+			(.-> *map* (:set_color +map_gravel)
+				(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline out (* k 1.5) +join_round +cap_round +cap_round)))))
+		(. circuit :find :gravel))
+	(defq road (lambda (line)
+		(.-> *map* (:set_color +map_edge)
+			(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline line (+ k 1.0) +join_round +cap_round +cap_round)))
+			(:set_color +map_road)
+			(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline line k +join_round +cap_round +cap_round))))))
+	(road whole)
+	(each (lambda ((i j))
+			(defq hs (. circuit :find :hs) over (if (>= (elem-get hs i) (elem-get hs j)) i j))
+			(road (map-line (- over +map_over) (+ over +map_over) 1)))
+		(. circuit :find :crosses))
+	;the start, a bar across the road
+	(defq s (. circuit :find :start) hw (* (. circuit :find :width) +map_start_wide))
+	(bind '(ax ay) (map-edge s hw))
+	(bind '(bx by) (map-edge s (neg hw)))
+	(.-> *map* (:set_color +map_start)
+		(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline (path ax ay bx by) 1.2 +join_miter +cap_square +cap_square)))
+		(:swap +swap_write))
+	(marker-draw))
 
 ;;;;;;;;;;;;;;;;
 ; the circuit
@@ -192,6 +310,7 @@
 	(when (defq c (circuit-make (circuit-seed name)))
 		(setq circuit c seed (circuit-seed name) ride (* (n2d (. c :find :start)) (. c :find :step)))
 		(chunks-forget)
+		(map-draw)
 		(farm-new)
 		;one the app names lit on its bar, the field cleared; any other
 		;in the field, none of the bar lit
@@ -409,6 +528,7 @@
 		(and (eql state :mesh) (= kind +chunk_road) (view-box? sides eye (slice box 0 3) (slice box 3 6))
 			(push draws (list mid vvals road_p '() road_files)))))
 	(def render :clear (argb haze))
+	(if (= (% frames +map_every) 0) (marker-draw))
 	(. render :frame (cat draws
 		;the moon, the eye's way to it the same however far the eye goes, as
 		;anything in the sky, turning slowly on its leaning axis
@@ -456,11 +576,12 @@
 (defun show-canvas ()
 	; (show-canvas)
 	;a frame of the new canvas is whole: it goes on show, and the old one
-	;is let go of
+	;is let go of; the map over it again
 	(.-> shown :sub :free)
 	(. *backdrop* :add_child *canvas*)
 	(bind '(w h) size)
 	(. *canvas* :change 0 0 w h)
+	(map-place)
 	(. *window* :layout)
 	(setq shown :nil))
 
@@ -516,6 +637,7 @@
 	(music-show)
 	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	(def *window* :tip_mbox (elem-get select +select_tip))
+	(map-place)
 	(. *window* :open)
 	;the circuit it was on, once the window is open, as the name's field is
 	;laid out again when it is set
