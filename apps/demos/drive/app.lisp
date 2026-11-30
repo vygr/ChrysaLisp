@@ -24,7 +24,7 @@
 ;opposite the sun.
 
 (enums +event +event_user
-	(enum circuit name prev music next day))
+	(enum circuit name prev music next day ride))
 
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
@@ -113,6 +113,8 @@
 	given 0 frame_took 0 due 0
 	want +small size +small shown :nil
 	music :nil music_on :t
+	;is the ride held still
+	riding :t
 	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "drive.tre"))
 
 (defun map-canvas (px)
@@ -139,6 +141,9 @@
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(. (ui-radio-bar *circuits* ("Round the Bend" "Hairpin Hill" "Ridge") (:font :font_body)) :connect +event_circuit)
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
+		;the ride, held and let go, the music's buttons after
+		(ui-tool-bar *ride* ()
+			(ui-buttons (+sym_filled_circle) +event_ride))
 		(ui-tool-bar *music* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
@@ -539,7 +544,7 @@
 	; (ride-on dt)
 	;the eye on round the circuit, over the middle of the road, looking at
 	;the road ahead
-	(setq ride (+ ride (* +ride_speed dt)))
+	(if riding (setq ride (+ ride (* +ride_speed dt))))
 	(bind '(at &ignore) (road-at ride))
 	(bind '(ahead &ignore) (road-at (+ ride +look_ahead)))
 	(setq eye (nums-add at (doubles +double_0 +eye_over +double_0))
@@ -652,12 +657,27 @@
 	(. *window* :layout)
 	(setq shown :nil))
 
+(defun bar-show ()
+	; (bar-show)
+	;the toolbar's row laid out again, a button's symbol and so its width
+	;changed
+	(.-> *window* :layout :dirty_all))
+
+(defun ride-show ()
+	;the ride's button a filled circle while it goes, to hold it, a circle
+	;while it is held: not the music's play and pause
+	(defq button (first (. *ride* :children)))
+	(. button :set_text (num-to-utf8 (if riding +sym_filled_circle +sym_circle)))
+	(def button :tip_text (if riding "hold the ride" "ride on"))
+	(bar-show))
+
 (defun music-show ()
 	;the play button a pause while the music is on, to stop it, its tip the
 	;song's name
 	(defq play (second (. *music* :children)) song (. music :title))
 	(. play :set_text (num-to-utf8 (if song +sym_media_pause +sym_media_play)))
-	(def play :tip_text (ifn song "play")))
+	(def play :tip_text (ifn song "play"))
+	(bar-show))
 
 (defun config-default ()
 	;the first time
@@ -702,6 +722,7 @@
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(music-show)
+	(ride-show)
 	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(map-place)
@@ -743,6 +764,9 @@
 						(setq day_dragged (pii-time)
 							day_start (- (/ (* (n2d (get :value *day*)) +day_total) +day_steps)
 								(/ (n2d (- (pii-time) began)) (* +second +day_slow)))))
+					((= id +event_ride)
+						(setq riding (not riding))
+						(ride-show))
 					((= id +event_music)
 						(setq music_on (not (. music :title)))
 						(if music_on (. music :start) (. music :stop))

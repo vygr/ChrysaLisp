@@ -40,9 +40,9 @@
 ;the edge line, how far in from the edge and how wide; how long a kerb's
 ;block is; from how far to how far the marks fade to their mean, smaller
 ;than a pixel there, as they would sparkle; the start: how many rows of
-;its chequer, how big a square, how wide the white line either side, the
-;squares' black, and from how far to how far it fades, further than the
-;other marks, to be seen coming
+;its chequer, how big a square, how wide the white line either side, and
+;from how far to how far it fades, further than the other marks, to be
+;seen coming
 (defconst mark_near 60.0)
 (defconst mark_far 220.0)
 (defconst line_in 0.3)
@@ -52,7 +52,6 @@
 (defconst start_rows 3.0)
 (defconst square 1.0)
 (defconst start_line 0.3)
-(defconst chequer_black (vec3 0.04 0.04 0.05))
 (defconst start_near 150.0)
 ;a tunnel: its lamps' colour, how far apart they are, how long a lamp is,
 ;of that, and how far from the arch's top across it reaches; the pool of
@@ -93,16 +92,19 @@
 				(progn
 					(if (< (fract (/ along (* 2.0 kerb_block))) 0.5) (setq colour kerb_red) (setq colour paint))
 					(setq colour (mix colour (* 0.5 (+ kerb_red paint)) fine))))
-			;the start, a chequer across the road, its rows from its own edge,
-			;and a white line along each side of it
+			;the start, a chequer across the road between its edge lines, which
+			;run on through it, its rows from its own edge, and a white line
+			;along each side of it
 			(defq d (- along start) band (* 0.5 start_rows square))
 			(setq d (- d (* round (floor (+ (/ d round) 0.5)))))
-			(when (and (< (abs d) (+ band start_line)) (< across half))
+			(when (and (< (abs d) (+ band start_line)) (< across (- half line_in (* line_wide 0.5))))
 				(defq far (ease start_near start_far (length (- place eye))))
 				(if (> (abs d) band)
 					(setq colour paint)
 					(if (< (fract (* 0.5 (+ (floor (/ (+ d band) square)) (floor (/ (+ (:y marks) half) square))))) 0.25)
-						(setq colour paint) (setq colour chequer_black)))
+						;its black written here: as a defconst, on Metal, the whole
+						;band came out black, the white squares too; cause not found
+						(setq colour paint) (setq colour (vec3 0.04 0.04 0.05))))
 				(setq colour (mix colour (* 0.5 (+ paint tarmac)) far)))))
 	(defq more (lamp-light place n lamp lamp_way lamp_side lamp_up lamps) light daylight)
 	;in a tunnel lit by its lamps, and the headlights, not the day: a warm

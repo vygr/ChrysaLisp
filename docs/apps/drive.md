@@ -25,8 +25,9 @@ and an autopilot that takes the bends come next.
   slope down into the bank at each end. Lower or shorter, the road is on a
   bank of earth. A road over another in a tunnel is on the ground.
 * Tunnels where the land stands well over the road: a concrete portal in its
-  cutting, its top following the land across it, a red and white band round
-  the arch, a walkway each side, lit warm by lamps along the roof.
+  cutting, its top following the land across it, the cutting's floor before
+  it and the hill whole over it, a red and white band round the arch, a
+  walkway each side, lit warm by lamps along the roof.
 * The land: rolling hills cut and banked to the road, ridges in the hilly
   ones, hills rising far off to the horizon, grass with a grain near the
   eye.
@@ -40,8 +41,8 @@ and an autopilot that takes the bends come next.
 ## Using it
 
 * The toolbar: three circuits by name; a field to type any other name, Enter
-  to make it; the song before, play or pause and the song after, of the
-  user's Jukebox favourites. The play button's tip is the song's name.
+  to make it; the ride held still or let go on; the song before, play or
+  pause and the song after, of the user's Jukebox favourites. The play button's tip is the song's name.
   Picking the circuit it is on again goes back to the start, 60 m before
   the line.
 * The map in the top right: the plan of the circuit, the start in red, and

@@ -495,6 +495,14 @@ Key points:
 	*	The GPU never draws into a canvas that is on show. It draws into
 		one that is not, `(canvas-target)`, and they `:exchange` when the
 		frame is whole. The render does this.
+	*	The CPU's frames are no proof of the GPU's. A drawing right on
+		the CPU, a headless render, can be wrong on the GPU: Drive's
+		start line, in `road_lit.shader`, had its squares' black as a
+		`(defconst chequer_black (vec3 ...))`, and on Metal the whole band
+		came out black, its white squares too, every circuit, while the
+		CPU drew the chequer; the same vec3 written in place drew it,
+		cause not found (2026-11-30). See it on the hidden desktop, its
+		`grab`; to hold a moving app still for one, a temporary change.
 
 *	**Overloading.** Import another app's `ui.inc` and `redefun` the
 	actions you need to change (see `apps/desktop/docs/ui.inc`).

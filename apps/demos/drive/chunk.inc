@@ -107,7 +107,8 @@
 	;from the middle, how far over the arch at most, the least of its face
 	;over the band, how far under the ground over it its top is, and how
 	;far down into the land; how many samples of the road either way of a
-	;portal its cutting is kept from cutting behind its face
+	;portal its cutting is kept from cutting behind its face, and its tunnel
+	;from keeping the land up in front of it
 	+portal_guard 20
 	+tube_segs 8 +inside (n2d 4) +portal_band (n2d 0.8) +portal_wide (n2d 22) +portal_over (n2d 12) +portal_lip (n2d 0.3)
 	+portal_under (n2d 1)
@@ -305,14 +306,19 @@
 				bridge (>= (elem-get ramps i) +double_1)
 				tunnel (> (elem-get tunnels i) +double_0)
 				over (+ h +tube_crown +tube_cover)
-				;a portal near it, the cutting's: no place behind its face, over
-				;the tunnel, is cut or banked by it, so the land stands whole over
-				;the face's top
-				guards (if tunnel (list) (reduce (lambda (out (p way))
-						(if (< (circuit-apart i p n) +portal_guard)
-							(push out (list (elem-get xs p) (elem-get zs p) (* (n2d way) (elem-get txs p)) (* (n2d way) (elem-get tzs p))))
-							out))
-					portals (list)))
+				;the portal nearest it, if near, its place and the way into the
+				;tunnel: the cutting's samples cut and bank no place behind its
+				;face, so the land stands whole over the face's top, and the
+				;tunnel's cut those in front of it as the cutting's, keeping none
+				;up in the mouth. The nearest only, as past the far end of a short
+				;tunnel is behind its other portal too
+				near +portal_guard guard :nil)
+			(each (lambda ((p way))
+					(when (< (defq apart (circuit-apart i p n)) near)
+						(setq near apart guard (list (elem-get xs p) (elem-get zs p)
+							(* (n2d way) (elem-get txs p)) (* (n2d way) (elem-get tzs p))))))
+				portals)
+			(defq
 				;the places of the grid its slab may hold
 				rx (+ (* (abs nx) reach) step) rz (+ (* (abs nz) reach) step)
 				i0 (max 0 (n2i (floor (/ (- x rx x0) cell)))) i1 (min last (n2i (ceil (/ (+ (- x x0) rx) cell))))
@@ -322,18 +328,21 @@
 					(each! (lambda ()
 							(defq dx (- (+ x0 (* (n2d (!)) cell)) x)
 								a (+ (* dx tx) (* dz tz)) d (+ (* dx nx) (* dz nz)) ad (abs d))
+							;how far past the portal's face into its tunnel, if near one
+							(defq inward (if guard
+								(progn (bind '(gx gz gtx gtz) guard)
+									(+ (* (- (+ x dx) gx) gtx) (* (- (+ z dz) gz) gtz)))
+								+double_0))
 							;in this sample's slab, not past the middle of its bend, nor
-							;behind a portal's face
+							;the cutting's behind a portal's face
 							(when (and (<= ad reach) (<= (abs a) (* step (+ +slab_spread (* ak ad))))
 									(or (<= (* d k) +double_0) (< (* ad ak) +bend_inside))
-									(notany (lambda ((gx gz gtx gtz))
-											(> (+ (* (- (+ x dx) gx) gtx) (* (- (+ z dz) gz) gtz)) +double_0))
-										guards))
+									(or tunnel (<= inward +double_0)))
 								(defq q (+ (* j v) (!)) hr (+ h (* bank (max (neg hw) (min hw d))))
 									g (if (> d +double_0) (elem-get gl i) (elem-get gr i)))
 								(cond
 									;over a tunnel, the land kept over its roof, not cut
-									(tunnel
+									((and tunnel (>= inward +double_0))
 										(if (<= ad (+ e cell)) (elem-set los q (max (elem-get los q) over))))
 									((<= ad e)
 										(elem-set verges q +double_1)
@@ -359,10 +368,11 @@
 						'() i0 (inc i1)))
 				'() j0 (inc j1))))
 	;the mouth of each portal, the places of the grid near it across the
-	;tube and a cell more, in front of the portal, holes: so a cell that
-	;slopes across the mouth from the cutting goes, it has one there, and
-	;none wholly behind it, whose land is kept over the tube's roof and
-	;would leave the sky showing over the portal's face
+	;tube and a cell more, marked 1 in front of the portal and 2 behind it:
+	;a cell with both, that slopes across the mouth from the cutting up to
+	;the land kept over the tube's roof, is a hole, (chunk-land); none
+	;wholly in front, the cutting's floor beside the road, nor wholly
+	;behind, the land over the tunnel
 	(when holes
 		(defq wide (+ hw +kerb_wide +tube_side cell) long (+ cell step) r (+ wide long))
 		(each (lambda ((i way))
@@ -374,8 +384,8 @@
 						(each! (lambda ()
 								(defq dx (- (+ x0 (* (n2d (!)) cell)) x))
 								(defq a (* (n2d way) (+ (* dx tx) (* dz tz))))
-								(and (<= a +double_0) (>= a (neg long)) (<= (abs (- (* dz tx) (* dx tz))) wide)
-									(elem-set holes (+ (* j v) (!)) +double_1)))
+								(and (>= a (neg long)) (<= a cell) (<= (abs (- (* dz tx) (* dx tz))) wide)
+									(elem-set holes (+ (* j v) (!)) (if (> a +double_0) +double_2 +double_1))))
 							'() i0 (inc i1)))
 					'() j0 (inc j1))))
 			portals)))
@@ -508,10 +518,10 @@
 		hang (lambda (i j) (push corners (elem-get skirts (+ (* j w) i)))))
 	(times cells (defq j (!))
 		(times cells (defq i (!))
-			;a cell of a portal's mouth left out, the portal's face over it
-			(unless (and holes (defq q (+ (* (inc j) v) (inc i)))
-					(or (> (elem-get holes q) +double_0) (> (elem-get holes (inc q)) +double_0)
-						(> (elem-get holes (+ q v)) +double_0) (> (elem-get holes (+ q v 1)) +double_0)))
+			;a cell across a portal's line left out, the portal's face over it
+			(unless (and holes (defq q (+ (* (inc j) v) (inc i))
+						marks (map (# (elem-get holes %0)) (list q (inc q) (+ q v) (+ q v 1))))
+					(find +double_1 marks) (find +double_2 marks))
 				(put i j) (put (inc i) j) (put (inc i) (inc j))
 				(put i j) (put (inc i) (inc j)) (put i (inc j)))))
 	(times cells (defq k (!))
@@ -638,9 +648,10 @@
 				(portal-quad p out_n bad bay bbd bby rbd rby rad ray arc next +concrete)
 				(setq arc next))
 			edge (rest edge) band (rest band) rim (rest rim))
-		;under each wall's foot, out to the face's side and down
+		;under the face, from the road's edge, under the walkway and the
+		;wall's foot, out to the face's side, and down
 		(each (lambda (side)
-				(defq sd (n2d side) d0 (* sd tw) d1 (* sd +portal_wide))
+				(defq sd (n2d side) d0 (* sd hw) d1 (* sd +portal_wide))
 				(portal-quad p out_n d0 +double_0 d1 +double_0 d1 (neg +portal_deep) d0 (neg +portal_deep)
 					+double_0 +double_0 +concrete))
 			'(1 -1))))
