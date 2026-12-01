@@ -14295,17 +14295,6 @@ what a vertex shader reads of each vertex, and then of each instance,
 (definstance)
 ```
 
-### shader-blend
-
-```code
-(shader-blend program) -> :nil | :shade | :darken
-
-how a pixel shader's pixels go into the target, (defblend): :nil over
-what is there, :shade a shade into the target's alpha, the darkest of
-all the shades there kept, :darken the colour there darkened by that
-alpha and the alpha made whole again
-```
-
 ### shader-buffers
 
 ```code
@@ -14443,10 +14432,8 @@ triangles with, (gpu-draw). :nil if it has none. With cull a triangle
 that faces away is left out, :front those that face us. A flat pair
 has no depth buffer and puts what it draws where it goes, not over
 what is there: for a frame that is all a pixel shader, which can then
-be drawn some rows at a time. The pixel shader's blend, (defblend),
-says how its pixels go into the target, 8 for :shade, 16 for :darken,
-in the byte with the cull. The host builds it on a thread of its own.
-It is let go of with (gpu-pair-free)
+be drawn some rows at a time. The host builds it on a thread of its
+own. It is let go of with (gpu-pair-free)
 ```
 
 ### shader-gpu-run
@@ -14592,11 +14579,7 @@ the place each has in the vertex shader's list, its inputs at
 [[buffer(0)]], and the size of the target at [[buffer(1)]], from
 which, and where the pixel is, comes the frag coord, y up. A pixel
 whose alpha is under 1 in 255 is not drawn. The color leaves with its
-alpha multiplied in, for a target that is blended that way. Of a
-:shade pixel shader, (defblend), its alpha is how dark a shade it
-is, and leaves as 1 less it, for the target's alpha to keep the least
-of; of a :darken one, it leaves black and whole, its blend doing the
-rest.
+alpha multiplied in, for a target that is blended that way.
 ```
 
 ### shader-msl-vertex

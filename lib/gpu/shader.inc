@@ -15,12 +15,11 @@
 ;	input, (name type default min max)
 ;	const and global, (name type expr)
 ;	func, (name type ((name type) ...) block)
-;	stage, (kind attrs varyings textures buffers blend instances), kind is
+;	stage, (kind attrs varyings textures buffers instances), kind is
 ;	:pixel, :vertex, :func or :kernel, an attr and a varying are (name
 ;	type), a texture is (name), a buffer is (name type access), access
-;	:read or :write, blend a pixel shader's, :nil, :shade or :darken, and
-;	instances how many of the attrs, the last, are each instance's, not
-;	each vertex's, (definstance)
+;	:read or :write, and instances how many of the attrs, the last, are
+;	each instance's, not each vertex's, (definstance)
 ;
 ;a file with no main is not a shader, it is functions, kind :func. Each
 ;can be made into a native function that Lisp calls, with numbers,
@@ -79,7 +78,7 @@
 	*sh_others* '(not float int pow atan2 clamp mix dot cross length normalize reflect texture elem-get)
 	;of ints, and >> keeps the sign, as a GPU's does
 	*sh_bits* '(logand logior logxor << >>)
-	*sh_words* '(definput defconst defglobal defattr definstance defvarying deftexture defbuffer defblend defun
+	*sh_words* '(definput defconst defglobal defattr definstance defvarying deftexture defbuffer defun
 		defq setq if when cond progn for break return elem-set))
 
 (defun sh-err (msg form)
@@ -123,14 +122,14 @@
 	;of its attrs, (definstance): a draw of it is of a mesh and a mesh of
 	;its instances, each drawn as all of the mesh, (gpu-draw-frame)
 	(defq attrs (shader-attrs program))
-	(slice attrs (- (length attrs) (ifn (elem-get (elem-get program 4) 6) 0)) -1))
+	(slice attrs (- (length attrs) (ifn (elem-get (elem-get program 4) 5) 0)) -1))
 
 (defun shader-vertex-attrs (program)
 	; (shader-vertex-attrs program) -> ((name type) ...)
 	;what a vertex shader reads of each vertex, its attrs that are not its
 	;instances', (definstance)
 	(defq attrs (shader-attrs program))
-	(slice attrs 0 (- (length attrs) (ifn (elem-get (elem-get program 4) 6) 0))))
+	(slice attrs 0 (- (length attrs) (ifn (elem-get (elem-get program 4) 5) 0))))
 
 (defun shader-varyings (program)
 	; (shader-varyings program) -> ((name type) ...)
@@ -141,14 +140,6 @@
 	; (shader-textures program) -> ((name) ...)
 	;the pictures a pixel shader reads from, in the order it has them
 	(elem-get (elem-get program 4) 3))
-
-(defun shader-blend (program)
-	; (shader-blend program) -> :nil | :shade | :darken
-	;how a pixel shader's pixels go into the target, (defblend): :nil over
-	;what is there, :shade a shade into the target's alpha, the darkest of
-	;all the shades there kept, :darken the colour there darkened by that
-	;alpha and the alpha made whole again
-	(elem-get (elem-get program 4) 5))
 
 (defun shader-buffers (program)
 	; (shader-buffers program) -> ((name type access) ...)
@@ -676,7 +667,7 @@
 	;function gives and takes. No body is read or checked, and the consts
 	;and globals are :lazy. (shader-full) reads the rest when it is wanted.
 	(defq syms (list) funcs (list) inputs (list) consts (list) globals (list)
-		attrs (list) instances (list) varyings (list) textures (list) buffers (list) blend :nil sets_varying :nil
+		attrs (list) instances (list) varyings (list) textures (list) buffers (list) sets_varying :nil
 		const_only :nil ret_type :nil loop_depth 0)
 	(each (lambda (form)
 			(unless (and (list? form) (nempty? form)) (sh-err "not a declaration" form))
@@ -724,13 +715,6 @@
 					(sh-name name form)
 					(push syms (list name :texture :texture (length textures)))
 					(push textures (list name)))
-				((eql op 'defblend)
-					;how its pixels go into the target, :shade or :darken, a pixel
-					;shader's alone
-					(unless (= n 1) (sh-err "wrong number of args" form))
-					(unless (find name '(:shade :darken)) (sh-err "a blend is :shade or :darken" form))
-					(if blend (sh-err "a blend is given once" form))
-					(setq blend name))
 				((eql op 'defbuffer)
 					;an array of a kernel, of 32 bit floats or ints, that it reads,
 					;or reads and writes, given beside the inputs
@@ -804,13 +788,12 @@
 	(defq kind (cond ((nempty? buffers) :kernel) ((not f) :func) ((empty? (third f)) :vertex) (:pixel)))
 	(and (nempty? textures) (nql kind :pixel)
 		(sh-err "only a pixel shader has textures" (first (first textures))))
-	(and blend (nql kind :pixel) (sh-err "only a pixel shader has a blend" blend))
 	(when (eql kind :pixel)
 		(if (nempty? attrs) (sh-err "a pixel shader has no attrs" (first (first attrs))))
 		(if sets_varying (sh-err "a pixel shader can not set a varying" 'main)))
 	(if head_only
-		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers blend instance_count) :nil :nil :nil)
-		(list inputs consts globals funcs (list kind attrs varyings textures buffers blend instance_count) (shader-key (str forms)) :nil :nil)))
+		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers instance_count) :nil :nil :nil)
+		(list inputs consts globals funcs (list kind attrs varyings textures buffers instance_count) (shader-key (str forms)) :nil :nil)))
 
 (defun shader-read (stream)
 	; (shader-read stream) -> forms

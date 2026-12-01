@@ -557,11 +557,7 @@
 			(defq f0 (spv-const :float 0) f1 (spv-const :float 0x3f800000)
 				parts (map (# (spv-ext :float 43 (spv-emit :float 81 c %0) f0 f1)) '(0 1 2 3))
 				alpha (elem-get parts 3))
-			;of a :shade pixel shader, (defblend), the alpha is how dark a
-			;shade it is, and leaves as 1 less it, for the target's alpha to
-			;keep the least of; of a :darken one, it leaves black and whole
-			(defq blend (shader-blend pixel))
-			(unless (or flat (eql blend :darken))
+			(unless flat
 				(defq lk (spv-id) lm (spv-id)
 					thin (spv-emit :bool 184 alpha (spv-const :float 0x3b808081)))
 				(spv-op spv_body 247 lm 0)
@@ -569,12 +565,9 @@
 				(spv-op spv_body 248 lk)
 				(spv-op spv_body 252)
 				(spv-op spv_body 248 lm))
-			(spv-op spv_body 62 colour_out (case blend
-				(:shade (spv-emit :vec4 80 f0 f0 f0 (spv-emit :float 131 f1 alpha)))
-				(:darken (spv-emit :vec4 80 f0 f0 f0 f1))
-				(:t (spv-emit :vec4 80
+			(spv-op spv_body 62 colour_out (spv-emit :vec4 80
 					(spv-emit :float 133 (first parts) alpha) (spv-emit :float 133 (second parts) alpha)
-					(spv-emit :float 133 (third parts) alpha) alpha))))
+					(spv-emit :float 133 (third parts) alpha) alpha))
 			(spv-op spv_body 253)))
 	(list vertex_module (spv-module 4 entry "fragment_main" (cat (list coord_in colour_out) ports))))
 

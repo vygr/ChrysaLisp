@@ -500,11 +500,6 @@ struct Pair
 	// goes, not over what is there. What a frame that is all a pixel shader
 	// is drawn with, and it can be drawn some rows at a time
 	Uint8 flat;
-	// how its pixels go into the target: 0 over what is there, 1 a shade,
-	// into the alpha alone, the least kept, tested by depth but not
-	// written to it, 2 the colour there darkened by its alpha, which is
-	// made whole again, depth not looked at
-	Uint8 blend;
 };
 
 static SDL_GPUShader *pair_stage(const Uint8 *code, size_t size, SDL_GPUShaderFormat format,
@@ -585,30 +580,10 @@ static int SDLCALL build_pair(void *data)
 		target.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
 		target.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
 		target.blend_state.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
-		if (pair->blend == 1)
-		{
-			// a shade: its alpha, 1 less how dark it is, into the target's
-			// alpha alone, the least of it and what is there, so where shades
-			// overlap the darkest is kept, not the two of them
-			target.blend_state.enable_color_write_mask = true;
-			target.blend_state.color_write_mask = SDL_GPU_COLORCOMPONENT_A;
-			target.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-			target.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-			target.blend_state.alpha_blend_op = SDL_GPU_BLENDOP_MIN;
-		}
-		else if (pair->blend == 2)
-		{
-			// the colour there times the alpha there, the shade all the
-			// shades made, and the alpha made whole
-			target.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
-			target.blend_state.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_DST_ALPHA;
-			target.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-			target.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
-		}
 		if (!pair->flat)
 		{
-			info.depth_stencil_state.enable_depth_test = pair->blend != 2;
-			info.depth_stencil_state.enable_depth_write = pair->blend == 0;
+			info.depth_stencil_state.enable_depth_test = true;
+			info.depth_stencil_state.enable_depth_write = true;
 			info.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;
 			info.target_info.has_depth_stencil_target = true;
 			info.target_info.depth_stencil_format = tris_depth;
@@ -644,8 +619,7 @@ static Uint8 *pair_code(const char *code, uint64_t size)
 // a vertex shader and a pixel shader, MSL text or SPIR-V modules, their
 // functions vertex_main and fragment_main. The layout is how many attrs a
 // vertex has, the cull, 0 none, 1 those that face away, 2 those that face
-// us, 4 more for a flat pair, 8 more for a shade and 16 more for a
-// darken, see Pair, then how many floats each attr is, a byte
+// us, and 4 more for a flat pair, then how many floats each attr is, a byte
 // each, then how many pictures the pixel shader reads from, a byte, and
 // how many of the attrs, the last, are an instance's, a byte.
 // Given at once, it may not be built yet, and may not build at all, a draw
@@ -665,7 +639,6 @@ void *host_gpu_pair_create(const char *vertex, uint64_t vertex_size, const char 
 	pair->num_attrs = layout[0] > max_pair_attrs ? max_pair_attrs : layout[0];
 	pair->cull = layout[1] & 3;
 	pair->flat = (layout[1] & 4) ? 1 : 0;
-	pair->blend = (layout[1] & 8) ? 1 : (layout[1] & 16) ? 2 : 0;
 	auto textures = layout[2 + layout[0]];
 	pair->num_textures = textures > max_pair_textures ? max_pair_textures : textures;
 	auto instance = layout[3 + layout[0]];

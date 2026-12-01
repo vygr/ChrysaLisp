@@ -503,19 +503,25 @@ Key points:
 		CPU drew the chequer; the same vec3 written in place drew it,
 		cause not found (2026-11-30). See it on the hidden desktop, its
 		`grab`; to hold a moving app still for one, a temporary change.
-	*	Shades, see through shapes laid over what is drawn, are drawn of
-		a pixel shader of `(defblend :shade)` and then
-		`lib/gpu/shaders/darken.shader` over the frame, so those that
-		overlap are one shade, not a patchwork; see the shader language's
-		Shades. Drawn as anything else is they double up where they
-		overlap and cut each other by depth on hard lines.
+	*	Shade of things that move is a sun map of their own, small and
+		near the eye, drawn each frame as a pass, read beside the sun's:
+		Drive's cars, `near.shader` and `car_sun.shader`, the four pixels
+		blended by `(sun-blend)` of `lib/gpu/shaders/sun.shader`. A
+		see through dark quad under each was tried and dropped, faint and
+		hidden under the car it was of.
 	*	A flat quad laid by its corners on land sinks under the land
-		where it rises between them, and is hidden there: its vertex
-		shader pulls each vertex towards the eye, along the way it is
-		seen, which moves it by depth alone, not on the screen, Drive's
-		`shade_vertex.shader`. A lift of a few cm over the land is not
-		enough, and the shades were all but hidden for a day before it
-		was seen (2026-11-30).
+		where it rises between them, and is hidden there: pull each
+		vertex towards the eye along the way it is seen, which moves it by
+		depth alone, not on the screen. A lift of a few cm over the land
+		is not enough (2026-11-30).
+	*	A path things follow must be smooth where it is read. Drive's
+		circuit spline was cut into 40 steps a segment whatever its
+		length and its 2 m samples taken along the straights between
+		them, a zigzag of centimetres in a hairpin; the eye rode it unseen,
+		the car ahead shook in the view (2026-12-01). A shake of a near
+		thing only, the view steady, is the two riding a ripple out of
+		step: log both in the world on the user's desktop, as it happens,
+		before guessing.
 
 *	**Overloading.** Import another app's `ui.inc` and `redefun` the
 	actions you need to change (see `apps/desktop/docs/ui.inc`).
