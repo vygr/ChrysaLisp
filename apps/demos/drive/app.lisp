@@ -95,23 +95,23 @@
 	+chase_back (n2d 6.5) +chase_over (n2d 2.1) +chase_ahead (n2d 20) +chase_look (n2d 0.9) +look_ease (n2d 10)
 	;driven by hand: the pointer across the picture is the steering wheel,
 	;its middle straight, a little either side of it still, gentle near the
-	;middle and more towards the edges, of the cube of how far out, its
-	;edges as far as the front wheels turn, less the faster the car goes,
+	;middle and more towards the edges, of the cube of how far out, as far
+	;as the front wheels turn so far out from the middle, of the way to the
+	;picture's edge, so a small hand steers, less the faster the car goes,
 	;so the hand that takes a hairpin only eases it round a fast bend, and
 	;as fast as they turn; the left button the throttle and the right the brake,
-	;each all the way down or up in a fifth of a second; how long after the
+	;each all the way down or up in a fifth of a second, and neither the speed
+	;it had held, so much more throttle a m/s under it; how long after the
 	;pointer leaves the picture it is let go of; the short steps the car
 	;moves on in, handling.inc; how far its middle keeps from the road's
 	;edge, half its width, and scraping along it, how much of its speed it
 	;loses a second and how fast it turns to run with the road; how near
-	;across another car it is not passing it; with the hand steering, how
-	;hard the auto pilot's pedals push for a m/s off what it wants; and,
-	;the auto pilot taking the car again, how far round it takes it back
+	;across another car it is not passing it; and, the auto pilot taking the car again, how far round it takes it back
 	;to its line
-	+dead (n2d 0.06) +steer_expo (n2d 0.8) +steer_lock (n2d 0.25) +steer_least (n2d 0.04) +steer_fade (n2d 18)
+	+dead (n2d 0.06) +wheel_reach (n2d 0.3) +steer_expo (n2d 0.8) +steer_lock (n2d 0.25) +steer_least (n2d 0.04) +steer_fade (n2d 18)
 	+steer_rate (n2d 0.7)
-	+left_button 1 +right_button 4 +pedal_rate +double_5 +pointer_gone 150000 +handle_step (n2d 0.004)
-	+car_half (n2d 1.05) +wall_scrub (n2d 0.8) +wall_turn +double_4 +car_wide (n2d 1.9) +pedal_gain +double_1/2
+	+left_button 1 +right_button 4 +pedal_rate +double_5 +hold_gain (n2d 0.3) +pointer_gone 150000 +handle_step (n2d 0.004)
+	+car_half (n2d 1.05) +wall_scrub (n2d 0.8) +wall_turn +double_4 +car_wide (n2d 1.9)
 	+drift_ease (n2d 80)
 	;the auto pilot with the hand on it, which plans a path and drives it,
 	;never sliding, never at the road's edge. Its path is a curve from where
@@ -806,7 +806,7 @@
 	(and (eql to :auto) (not (eql mode :auto)) circuit
 		(setq drift (- across (car-across ride ridden (grid-side +cars))) drift_from ride
 			slide +double_0 yaw +double_0 steer +double_0))
-	(setq mode to lane +double_0 route :nil slope (if circuit (max +double_-1 (min +double_1
+	(setq mode to held speed lane +double_0 route :nil slope (if circuit (max +double_-1 (min +double_1
 		(sin (- angle (road-angle ride))))) +double_0)))
 
 (defun circuit-set (name)
@@ -1443,10 +1443,29 @@
 	;a pedal on its way down or up to where it is wanted
 	(+ at (max (neg (* dt +pedal_rate)) (min (* dt +pedal_rate) (- want at)))))
 
+(defun hand-wheel ()
+	; (hand-wheel) -> double
+	;where the hand has the steering wheel, -1 to 1, all the way to the
+	;right at 1: the pointer across the picture, all of it within
+	;+wheel_reach of the middle, still a little either side of it, (+dead),
+	;and gentle near it, (+steer_expo); straight with the pointer off the
+	;picture
+	(defq sx (if stick (max +double_-1 (min +double_1 (/ (first stick) +wheel_reach))) +double_0)
+		out (if (> (abs sx) +dead) (/ (- sx (if (> sx +double_0) +dead (neg +dead))) (- +double_1 +dead)) +double_0))
+	(+ (* out (- +double_1 +steer_expo)) (* +steer_expo out out out)))
+
 (defun hand-pedals ()
 	; (hand-pedals) -> (throttle brake)
-	;the pedals wanted, driven by hand: the buttons held
-	(list (if (bits? pressed +left_button) +double_1 +double_0) (if (bits? pressed +right_button) +double_1 +double_0)))
+	;the pedals wanted, driven by hand: the left button held the throttle,
+	;the right the brake; neither, the speed it had as the last was let go
+	;held, the throttle the air's drag and the engine's take there, and
+	;more or less for how far under or over it is, (+hold_gain)
+	(cond
+		((bits? pressed +left_button) (setq held speed) (list +double_1 +double_0))
+		((bits? pressed +right_button) (setq held speed) (list +double_0 +double_1))
+		(:t (defq pull (min +car_traction (/ +car_power (max speed +double_1)))
+				off (+ (/ (+ (* +car_drag speed speed) +coast_least) (+ pull +coast_least)) (* (- held speed) +hold_gain)))
+			(list (max +double_0 (min +double_1 off)) (max +double_0 (min +double_1 (/ (* (neg off) pull) +car_brake)))))))
 
 (defun hand-on (dt)
 	; (hand-on dt)
@@ -1459,9 +1478,7 @@
 	;car in front that it is not passing than the auto pilot would, and is
 	;held off one alongside
 	(defq q (/ speed +steer_fade) lock (+ +steer_least (/ (- +steer_lock +steer_least) (+ +double_1 (* q q))))
-		sx (if stick (first stick) +double_0) out (if (> (abs sx) +dead) (/ (- sx (if (> sx +double_0) +dead (neg +dead))) (- +double_1 +dead)) +double_0)
-		want (* lock (+ (* out (- +double_1 +steer_expo)) (* +steer_expo out out out)))
-		turn (* dt +steer_rate))
+		want (* lock (hand-wheel)) turn (* dt +steer_rate))
 	(setq steer (+ steer (max (neg turn) (min turn (- want steer)))))
 	(bind '(gas stop) (hand-pedals))
 	(setq throttle (pedal-to throttle gas dt) brake (pedal-to brake stop dt) braking (< throttle +double_1/10))

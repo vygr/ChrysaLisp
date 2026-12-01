@@ -168,9 +168,11 @@ Its springs come next.
   to keep the speed it has. Off the picture, the autopilot's own line and
   pace.
 * In drive, the pointer across the picture is the steering wheel, its
-  middle straight, gentle near the middle and firmer to the edges, less
+  middle straight, gentle near the middle and firmer out from it, full
+  lock three tenths of the way to an edge, so a small hand steers, less
   lock the faster the car goes; the left button the throttle and the right
-  the brake. Off the picture, straight, and off the pedals.
+  the brake, and neither keeps the speed it had as the last was let go.
+  Off the picture, straight, at that speed.
 * The map in the top right: the plan of the circuit, the start in red, this
   car a black dot with the way it looks, and each other car a dot of its
   paint; a third of the picture's height.
