@@ -1881,7 +1881,7 @@
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more, else the timer gives it
-				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took 4)))
+				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took (pace))))
 					(next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))

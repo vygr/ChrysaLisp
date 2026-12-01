@@ -768,7 +768,7 @@
 				;tick or more, its answer drives the next, and four times what
 				;this task took over it, as the timer has it. A faster one is
 				;given its next by the timer, a frame a tick
-				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took 4)))
+				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took (pace))))
 					(next-frame))
 				(if log_quit (setq id :nil)))
 			;the music's
