@@ -39,8 +39,10 @@ always under the water, and the user's Jukebox favourites play behind it.
 
 * The sound: the scooter's whine rising and falling as it is used, a thud
   as the diver hits the rock or a stone, as loud as it was hard, and the
-  sonar, a ping every few seconds and its echoes off the rock across the
-  front, each the later and fainter the further its rock, in stereo.
+  sonar, a ping every few seconds and its echoes off the stones in view,
+  each the later and fainter the further its stone and the more to the
+  side, from its side, in stereo; none out of view, and the seabed, the
+  caves and the weed make none.
 
 * Two ways of swimming. The auto pilot is a tour: along the middle of the
   tunnels, down shafts to the caves and always out again, along the side
@@ -128,8 +130,9 @@ into its box:
   group, `(:fix)`, of their kind's shape baked by the child that made the
   mesh, put in as the chunk comes and let go of with it, `(:unfix)`.
 * The sub is kept out of the stones by `(:near)`, a fish school steers
-  round those near it, and the sonar's echoes are `(:cast)`. The rock
-  itself is the field, asked of directly.
+  round those near it, and the sonar hears the nearest of those in view
+  by `(:view)`, of the frame's own sides, and `(:ways)`. The rock itself is the
+  field, asked of directly.
 * The thud is the `Touches` of `lib/physics/touch.inc`, the rock given the
   way it faces, so a slide along the sand into a wall is heard.
 

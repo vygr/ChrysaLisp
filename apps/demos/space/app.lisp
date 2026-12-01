@@ -578,7 +578,7 @@
 				(if (> loud (if near +near_least +far_least))
 					(audio-play-rpc (if near (elem-get crunches (% (+ first_crunch (!)) (length crunches))) crunch_far)
 						(n2i (* side +pan_most)) (if near loud (min loud +far_most)))))
-			(list (sort heard (lambda (a b) (> (first a) (first b))))) 0 (min +hear_most (length heard)))))
+			(list (sort heard (lambda (a b) (if (> (first a) (first b)) -1 1)))) 0 (min +hear_most (length heard)))))
 
 (defun spray-verts ()
 	; (spray-verts) -> floats

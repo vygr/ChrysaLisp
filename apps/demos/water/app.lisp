@@ -173,22 +173,20 @@
 	;and in the right, silence to place the echoes in, loaded at the start,
 	;sounds/sonar/, the stream it is played on, when the last went out,
 	;how often, the first how soon; how loud the ping is, of the scooter's;
-	;how far it hears the rock, how many samples later an echo is for a
-	;unit further, how loud the nearest is, the ways across the front it
-	;looks, how far round the widest is, how near the rock the search must
-	;come and its least step; and the loudest a sample of it may be; the
-	;ping going out with its echoes, still to be written to its stream, and
-	;how far it is written, a little ahead of what is heard, as a stream
-	;holds less than all of it
+	;how far it hears a stone, how many samples later an echo is for a
+	;unit further, how loud the nearest is, how near a stone's side is at
+	;least; and the loudest a sample of it may be; the ping going out with
+	;its echoes, still to be written to its stream, and how far it is
+	;written, a little ahead of what is heard, as a stream holds less than
+	;all of it
 	ping_pcm :nil echo_left :nil echo_right :nil ping_quiet :nil sonar_stream :nil ping_at 0 echoes 0
 	sonar_pcm :nil sonar_at 0 +sonar_ahead 4410
 	+ping_every 4000000 +ping_first 2000000 +ping_loud (n2d 0.3)
 	+ping_reach (n2d 80) +ping_unit (n2d 300) +echo_most +double_1/2 +sonar_most (n2d 30000)
-	+ping_ways ''(-1 -0.5 0 0.5 1) +ping_wide (n2d 0.6) +ping_near +double_1/2 +ping_step +double_1/2
-	;the stones it hears, those the view of its cone sees, (. stone_world
-	;:view): how much wider than its ways across the cone is, how high,
-	;and how many of the nearest are heard
-	+ping_margin (n2d 0.15) +ping_high (n2d 0.5) +ping_stones 6
+	+ping_near +double_1/2
+	;the stones it hears, those in front, (. stone_world :view): how many
+	;of the nearest are heard
+	+ping_stones 6
 	;how clear of a stone the eye keeps
 	+stone_clear (n2d 0.5)
 	;how clear of a stone the auto pilot aims
@@ -804,37 +802,36 @@
 		(list (stereo ping ping) (stereo echo none) (stereo none echo)
 			(nums-scale (stereo (defq all (apply (const doubles) (map! (# +double_0) '() 0 frames))) all) +double_0))))
 
-(defun ping-range (way)
-	; (ping-range way) -> :nil | double
-	;how far the rock is from the sub the way given, if it is in reach:
-	;stepped along by how far the water says the rock is at least. The
-	;stones are heard of the view, (ping-stones)
-	(defq d +double_1 hit :nil)
-	(while (and (not hit) (< d +ping_reach))
-		(if (< (defq h (field_water (nums-add eye (nums-scale way d)))) +ping_near)
-			(setq hit d)
-			(setq d (+ d (max +ping_step h)))))
-	hit)
+(defun view-spread ()
+	; (view-spread) -> double
+	;how far across the frame sees at a distance of 1, of its size
+	(/ (* +spread_y (n2d (first size))) (n2d (second size))))
+
+(defun view-sides (right up spread_x)
+	; (view-sides right up spread_x) -> (side ...)
+	;the four sides of what the frame sees, each the way in
+	(map (lambda ((s across)) (unit (nums-add (nums-scale forward s) across)))
+		(list (list spread_x (nums-scale right +double_-1)) (list spread_x right)
+			(list +spread_y (nums-scale up +double_-1)) (list +spread_y up))))
 
 (defun ping-stones (right)
-	; (ping-stones right) -> ((d side ahead) ...)
-	;the stones the ping's cone sees, the view of the world of them, their
-	;bit only, not the fish's, all in VP, (. stone_world :view), and how far each is, (:ways): the nearest
-	;+ping_stones, each how far to its near side, how far to the side it is,
-	;-1 left to 1 right of the ways across, and how much ahead
-	(defq a (+ +ping_wide +ping_margin) sa (sin a) ca (cos a) sb (sin +ping_high) cb (cos +ping_high)
-		sides (cat (nums-add (nums-scale forward sa) (nums-scale right ca))
-			(nums-sub (nums-scale forward sa) (nums-scale right ca))
-			(nums-add (nums-scale forward sb) (nums-scale up cb))
-			(nums-sub (nums-scale forward sb) (nums-scale up cb)))
-		seen (. stone_world :view eye sides +ping_reach 1) ways (. stone_world :ways) heard (list) wide (sin +ping_wide))
+	; (ping-stones right) -> ((d side loud) ...)
+	;the stones the frame sees within the ping's reach, the view of the
+	;world of them in its sides, (view-sides), their bit only, not the
+	;fish's, all in VP, (. stone_world :view), and where each is from the
+	;eye and how far, (:ways): the nearest +ping_stones, each how far to its
+	;near side, where across the frame it is, -1 its left edge to 1 its
+	;right, and how loud, as much as it is ahead
+	(defq spread (view-spread) seen (. stone_world :view eye (apply (const cat) (view-sides right up spread)) +ping_reach 1)
+		ways (. stone_world :ways) heard (list))
 	(each (lambda (id)
-			(defq i (* (!) 4) way (slice ways i (+ i 3))
-				d (max +ping_near (- (elem-get ways (+ i 3)) (collide-reach (. stone_world :bound id)))))
-			(if (< d +ping_reach)
-				(push heard (list d (max +double_-1 (min +double_1 (/ (nums-dot way right) wide))) (nums-dot way forward)))))
+			(defq i (* (!) 4) far (elem-get ways (+ i 3))
+				way (nums-scale (slice ways i (+ i 3)) (recip (max far +ping_near)))
+				d (max +ping_near (- far (collide-reach (. stone_world :bound id)))))
+			(and (< d +ping_reach) (> (defq ahead (nums-dot way forward)) +double_0)
+				(push heard (list d (max +double_-1 (min +double_1 (/ (nums-dot way right) (* ahead spread)))) ahead))))
 		seen)
-	(slice (sort heard (lambda (a b) (< (first a) (first b)))) 0 (min +ping_stones (length heard))))
+	(slice (sort heard (lambda (a b) (if (< (first a) (first b)) -1 1))) 0 (min +ping_stones (length heard))))
 
 (defun sonar-peak (pcm)
 	; (sonar-peak pcm) -> double
@@ -849,11 +846,12 @@
 
 (defun sonar-feed ()
 	; (sonar-feed)
-	;the sonar's ping now and then, and the echoes off the rock across the
-	;front of the sub, each later and fainter the further its rock is, and
-	;from the side its rock is on; none where no rock is in reach, the ping
-	;ringing away into the open water. Written to its stream a little ahead of what is
-	;heard, as all of it is more than a stream holds
+	;the sonar's ping now and then, and its echoes off the stones all round
+	;the sub, (ping-stones), each later and fainter the further its stone
+	;is, and from the side it is on; the seabed and the caves make none, nor
+	;the weed, the ping ringing away into the open water where no stone is
+	;in reach. Written to its stream a little ahead of what is heard, as all
+	;of it is more than a stream holds
 	(defq now (pii-time))
 	(when (and ping_pcm (> (- now ping_at) +ping_every))
 		(setq ping_at now)
@@ -862,7 +860,8 @@
 			(setq echoes 0)
 			(defq all (length ping_quiet) echo_n (length echo_left) right (cross forward up)
 				out (cat ping_pcm (slice ping_quiet 0 (- all (length ping_pcm)))))
-			;an echo d away, of side -1 left to 1 right, ahead as much as it is
+			;an echo d away, of side -1 left to 1 right, loud as much of the
+			;nearest as it is
 			(defq echo (lambda (d side ahead)
 					(++ echoes)
 					(defq at (* 2 (n2i (* d +ping_unit))) near (- +double_1 (/ d +ping_reach))
@@ -871,13 +870,6 @@
 					(setq out (nums-add out (cat (slice ping_quiet 0 at)
 						(nums-add (nums-scale echo_left (* loud (cos pan))) (nums-scale echo_right (* loud (sin pan))))
 						(slice ping_quiet 0 (- all at echo_n)))))))
-			;the rock's, a ray each way across the front, and the stones' the
-			;view sees
-			(each (lambda (side)
-					(defq a (* (n2d side) +ping_wide)
-						way (nums-add (nums-scale forward (cos a)) (nums-scale right (sin a))))
-					(if (defq d (ping-range way)) (echo d (n2d side) (cos a))))
-				+ping_ways)
 			(each (lambda ((d side ahead)) (echo d side ahead)) (ping-stones right))
 			;never past what a sample holds, all of it made quieter if the
 			;echoes together would be, not wrapped round to a crackle
@@ -1192,13 +1184,6 @@
 					(elem-set known 8 verts)
 					(chunk-stones key lying))))))
 
-(defun view-sides (right up spread_x)
-	; (view-sides right up spread_x) -> (side ...)
-	;the four sides of what the frame sees, each the way in
-	(map (lambda ((s across)) (unit (nums-add (nums-scale forward s) across)))
-		(list (list spread_x (nums-scale right +double_-1)) (list spread_x right)
-			(list +spread_y (nums-scale up +double_-1)) (list +spread_y up))))
-
 (defun chunk-draws (view_mat sides pvals)
 	; (chunk-draws view_mat sides pvals) -> draws
 	;the chunks with a surface in what the frame sees, each where it is,
@@ -1308,7 +1293,7 @@
 	(if (= (% frames +want_every) 0) (chunks-want))
 	(frame-mark 2)
 	(defq right (cross forward up) seconds (/ (n2d (- (pii-time) began)) +second)
-		spread_x (/ (* +spread_y (n2d (first size))) (n2d (second size)))
+		spread_x (view-spread)
 		look (cat right (const (doubles +double_0)) up (const (doubles +double_0))
 			(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1)))
 		;the frustum's sides are at the near plane, the frame's at a distance of 1
