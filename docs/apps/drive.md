@@ -26,10 +26,16 @@ and an autopilot that takes the bends come next.
   car that runs wide would go.
 * The other cars: seven of them in front on the grid, this one last, a
   side of the road a row. Each drives the line, quick as it is, a little
-  under the plan, kept off the one in front by a gap and a time's worth
-  of its speed; none overtakes, and this one follows the last the same
-  way. Each points along its own path across the road, so it does not
-  slide round a bend, banked with the road, on it. A driverless F1 car,
+  under the plan, kept off the one in front by a gap of its own and a
+  time's worth of its speed, the gap breathing in and out at its own
+  pace, so the field bunches and strings out; never nearer than a floor,
+  and closing no faster than it could brake from. None overtakes. This
+  one keeps close behind the last, as near as it can be without touching,
+  a little over its plan to catch up. Each points along its own path
+  across the road, so it does not slide round a bend, banked with the
+  road, on it. The road, the line, the plan and how much road a metre of
+  the line goes round are all read off a curve through their samples,
+  Catmull-Rom, so nothing turns or speeds up in a step at each. A driverless F1 car,
   car.inc: a lofted body and sidepods, a floor, wings and their
   endplates, the wishbones; its paint a metallic under a clear coat, the
   sky and the sun's glint in it and flakes near the eye, its second
@@ -37,7 +43,7 @@ and an autopilot that takes the bends come next.
   wheels' ten spokes polished alloy. The body and each wheel are a mesh
   at three levels of detail, each car an instance of them, (definstance);
   the wheels turn as far as the car rolls, the front ones steer with the
-  line's bend.
+  line's bend, shown three times the true angle, too small to see.
 * Bridges where the road crosses itself or stands high over the land for
   60 m or more: a concrete girder on columns, red and white parapets that
   slope down into the bank at each end. Lower or shorter, the road is on a
