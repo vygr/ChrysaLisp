@@ -21,8 +21,23 @@ and an autopilot that takes the bends come next.
   to its grade, and it leans into its bends, a few of them the other way.
   A pick of the seed that turns back on itself, a kink, is never taken.
 * The road: white lines along its edges, red and white kerbs where it bends,
-  a chequered start line, gravel traps outside its sharp bends, deepest
-  where a car that runs wide would go.
+  a chequered start line, behind it the grid, a chequered bar ahead of
+  each car's slot, gravel traps outside its sharp bends, deepest where a
+  car that runs wide would go.
+* The other cars: seven of them in front on the grid, this one last, a
+  side of the road a row. Each drives the line, quick as it is, a little
+  under the plan, kept off the one in front by a gap and a time's worth
+  of its speed; none overtakes, and this one follows the last the same
+  way. Each points along its own path across the road, so it does not
+  slide round a bend, banked with the road, on it. A driverless F1 car,
+  car.inc: a lofted body and sidepods, a floor, wings and their
+  endplates, the wishbones; its paint a metallic under a clear coat, the
+  sky and the sun's glint in it and flakes near the eye, its second
+  colour so, the carbon dark, the tyres a matt black rubber and the
+  wheels' ten spokes polished alloy. The body and each wheel are a mesh
+  at three levels of detail, each car an instance of them, (definstance);
+  the wheels turn as far as the car rolls, the front ones steer with the
+  line's bend.
 * Bridges where the road crosses itself or stands high over the land for
   60 m or more: a concrete girder on columns, red and white parapets that
   slope down into the bank at each end. Lower or shorter, the road is on a
@@ -60,7 +75,10 @@ and an autopilot that takes the bends come next.
   nodes do, it is drawn by them. Drawn again as the eye goes 90 m, or the
   sun turns. A face looks the map up where it was drawn, not brought to
   the level up, and a little out from itself, so it is not in its own
-  shade.
+  shade. The cars are in a map of their own, near.shader, 48 m across
+  ahead of the eye, 5 cm a pixel, drawn each frame as they move, when the
+  GPU draws the frames: each shades the road, the others and itself, as
+  sharp as it is, and the hills and the trees shade it by the first.
 * How much is drawn fits the machine: a ladder of rungs, (Detail) of
   lib/gpu/detail.inc, steps down as the frames go slow and up as they go
   fast: the grain and sheen of the road, the clumps of the grass, the
@@ -95,10 +113,10 @@ and an autopilot that takes the bends come next.
 * The toolbar: the circuit's name, any name, Enter to make it, "boring" the
   first time; the ride held still or let go on; the song before, play or
   pause and the song after, of the user's Jukebox favourites. The play button's tip is the song's name.
-  Entering the name of the circuit it is on again goes back to the start,
-  60 m before the line.
-* The map in the top right: the plan of the circuit, the start in red, and
-  the eye with the way it looks; a third of the picture's height.
+  Entering the name of the circuit it is on again goes back to the grid.
+* The map in the top right: the plan of the circuit, the start in red, the
+  eye a black dot with the way it looks, and each other car a dot of its
+  paint; a third of the picture's height.
 * The slider under it: the time of day.
 * The window's max and min buttons: 1024 by 768 and 640 by 480.
 
@@ -129,9 +147,14 @@ user's `drive.tre`: so a place held is there again to look at.
   called from Lisp, `(shader-vp-func)`.
 * `look.shader`: how a face is lit, by the day and by the headlights, and
   the haze, for the shaders of the land, the road and the trees.
-* The shaders, a pair for each kind of thing drawn: `land_`, `road_` and
-  `tree_`, each a `_vertex` and a `_lit`, and a `_sun` vertex shader of each
-  for the sun's map, with `lib/gpu/shaders/sun_depth.shader`.
+* The shaders, a pair for each kind of thing drawn: `land_`, `road_`,
+  `tree_` and `car_`, each a `_vertex` and a `_lit`, and a `_sun` vertex
+  shader of each for the sun's map, the cars' for theirs, with
+  `lib/gpu/shaders/sun_depth.shader`.
+* `near.shader`: the cars' sun map read, as `lib/gpu/shaders/sun.shader`
+  reads the sun's, sharing its `(sun-blend)` and `(sun-slant)`.
+* `car.inc`: the car's meshes, its body and its wheels, made of tables of
+  its shape.
 
 The land is a tree of chunks, each 32 cells across, 128 m at the finest,
 each level up twice as big and as coarse, to the horizon. A chunk whose

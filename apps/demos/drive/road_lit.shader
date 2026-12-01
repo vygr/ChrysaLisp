@@ -16,6 +16,7 @@
 
 (import "apps/demos/drive/look.shader")
 (import "lib/gpu/shaders/sun.shader")
+(import "apps/demos/drive/near.shader")
 
 (definput :vec3 sun daylight above haze eye)
 ;the headlights, where, which way, their right and up, and how much on
@@ -23,6 +24,9 @@
 (definput :float lamps)
 ;half the road's width, how far along it the start is, and how long it is
 (definput :float half start round)
+;the grid behind the start: how many slots, how far back the first is,
+;how far apart they are, and how far across the first is
+(definput :float grid_slots grid_front grid_gap grid_side)
 ;how much detail, (Detail) in app.lisp: how far the grain reaches, 1 all
 ;the way, less nearer, 0 none; and how much sheen, 1 all of it, 0 none
 (definput :float grain_reach 1.0)
@@ -32,10 +36,11 @@
 (definput :float sun_on 0.0)
 (definput :float sun_texels 1024.0)
 (definput :float sun_bias 0.0002)
+;the cars' map, near.shader, on or not, how many pixels across, its bias
+(definput :float near_on near_texels near_bias)
 
-(defvarying :vec3 place facing marks)
+(defvarying :vec3 place facing marks sun_at near_at)
 (defvarying :float fade)
-(defvarying :vec3 sun_at)
 
 (defconst tarmac (vec3 0.22 0.23 0.25))
 (defconst paint (vec3 0.92 0.92 0.90))
@@ -57,6 +62,13 @@
 (defconst square 1.0)
 (defconst start_line 0.3)
 (defconst start_near 150.0)
+;a slot of the grid: how far ahead of its middle its bar is, just ahead
+;of its car's nose, how many rows of its chequer, how big a square, and
+;how far either side of the slot it reaches
+(defconst grid_nose 3.4)
+(defconst grid_rows 2.0)
+(defconst grid_square 0.5)
+(defconst grid_wide 1.25)
 ;a tunnel: its lamps' colour, how far apart they are, how long a lamp is,
 ;of that, and how far from the arch's top across it reaches; the pool of
 ;light under one, of how far apart they are; the glow everywhere and the
@@ -147,7 +159,21 @@
 						;its black written here: as a defconst, on Metal, the whole
 						;band came out black, the white squares too; cause not found
 						(setq colour paint) (setq colour (vec3 0.04 0.04 0.05))))
-				(setq colour (mix colour (* 0.5 (+ paint tarmac)) far)))))
+				(setq colour (mix colour (* 0.5 (+ paint tarmac)) far)))
+			;the grid behind it, a chequered bar across each slot just ahead
+			;of where its car's nose is, the first a side of the road, the
+			;next the other: across as the app has it, the other way to the
+			;marks
+			(defq g (- along start) gy (- 0.0 (:y marks)))
+			(setq g (- g (* round (floor (+ (/ g round) 0.5)))))
+			(defq at_slot (/ (- grid_nose grid_front g) grid_gap) slot (floor (+ at_slot 0.5))
+				off (* (- at_slot slot) grid_gap) side grid_side gband (* 0.5 grid_rows grid_square))
+			(if (> (fract (* slot 0.5)) 0.25) (setq side (- 0.0 grid_side)))
+			(when (and (> slot -0.5) (< slot grid_slots) (< (abs off) gband) (< (abs (- gy side)) grid_wide))
+				(defq gfar (ease start_near start_far (length (- place eye))))
+				(if (< (fract (* 0.5 (+ (floor (/ (+ off gband) grid_square)) (floor (/ (- gy side) grid_square))))) 0.25)
+					(setq colour paint) (setq colour (vec3 0.04 0.04 0.05)))
+				(setq colour (mix colour (* 0.5 (+ paint tarmac)) gfar)))))
 	(defq more (lamp-light place n lamp lamp_way lamp_side lamp_up lamps) light daylight)
 	;in a tunnel lit by its lamps, and the headlights, not the day: a warm
 	;glow everywhere, brighter under each lamp, and the lamps themselves
@@ -159,7 +185,8 @@
 			(return (vec4 tunnel_lamp 1.0)))
 		(return (vec4 (+ (* colour (* tunnel_colour glow)) (* colour more)) 1.0)))
 	;a sheen of the day off it, towards the sun
-	(defq shine 0.0 seen (sun-reach sun_at n sun sun_on sun_texels sun_bias))
+	(defq shine 0.0 seen (* (sun-reach sun_at n sun sun_on sun_texels sun_bias)
+		(near-reach near_at n sun near_on near_texels near_bias)))
 	(when (and (> sheen_on 0.0) (> seen 0.0))
 		(defq off (reflect (normalize (- place eye)) n))
 		(setq shine (* sheen sheen_on seen (pow (max (dot off sun) 0.0) sheen_tight) (- 1.0 fade))))

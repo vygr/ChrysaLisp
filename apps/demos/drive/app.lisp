@@ -12,6 +12,7 @@
 (import "lib/gpu/sun.inc")
 (import "./chunk.inc")
 (import "./line.inc")
+(import "./car.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
 (import "lib/audio/wav.inc")
@@ -56,14 +57,17 @@
 	land_files (list (cat *app_root* "land_vertex.shader") (cat *app_root* "land_lit.shader"))
 	road_files (list (cat *app_root* "road_vertex.shader") (cat *app_root* "road_lit.shader"))
 	tree_files (list (cat *app_root* "tree_vertex.shader") (cat *app_root* "tree_lit.shader"))
+	car_files (list (cat *app_root* "car_vertex.shader") (cat *app_root* "car_lit.shader"))
+	car_sun_files (list (cat *app_root* "car_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	;each kind of thing in the sun's map, lib/gpu/sun.inc
 	land_sun_files (list (cat *app_root* "land_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	road_sun_files (list (cat *app_root* "road_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	tree_sun_files (list (cat *app_root* "tree_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
 	moon_files (list "lib/gpu/shaders/moon_vertex.shader" "lib/gpu/shaders/moon_lit.shader")
-	;the sky's mesh, the moon's, and the chunks' from the next on
-	+mesh_sky 1 +mesh_moon 2 +mesh_chunks 100 mesh_next +mesh_chunks
+	;the sky's mesh, the moon's, a car's body and its front and rear wheels,
+	;each three levels, car.inc, and the chunks' from the next on
+	+mesh_sky 1 +mesh_moon 2 +mesh_body 10 +mesh_front 13 +mesh_rear 16 +mesh_chunks 100 mesh_next +mesh_chunks
 	;the moon, opposite the sun, lib/gpu/day.inc: how far, in front of the
 	;sky, whose depth is a step short of the far plane's, which a moon much
 	;further than this is behind, and behind the land near by, how big,
@@ -100,8 +104,6 @@
 	+gpu_rungs ''((1.0 1.0 1.0 1) (0.5 1.0 0.5 1) (0.5 0.0 0.5 0) (0.0 0.0 0.0 0))
 	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t
 	trees_to 2 split_at (n2d 1.7)
-	;how far before the start line the ride starts
-	+start_before (n2d 60)
 	;how far below the eye the headlights are, how much of night it is when
 	;they come on, and how quickly they come on full
 	+lamp_under (n2d 0.9) +lamps_from (n2d 0.15) +lamps_rise (n2d 3)
@@ -117,6 +119,11 @@
 	+sun_push (n2d 1.5)
 	+sun_low (n2d 0.08) +sun_texels 3072 +sun_size (n2d 720) +sun_deep (n2d 1500) +sun_ahead (n2d 0.32)
 	+sun_moved (n2d 90) +sun_turned (n2d 0.99996) +sun_every 3000000
+	;the cars' sun map, near.shader, the cars alone, drawn each frame as they
+	;move by the GPU as a pass when it draws the sun's: how many pixels
+	;across, how far across and deep, and how far ahead of the eye of its
+	;size its middle is; and a picture of nothing for frames not drawn so
+	+near_texels 1024 +near_size (n2d 48) +near_deep (n2d 120) +near_ahead (n2d 0.3) near_blank :nil
 	sun_map :nil sun_drawn_at (doubles +double_0 +double_0 +double_0)
 	sun_drawn_way (doubles +double_0 +double_0 +double_0) sun_drawn_time 0
 	;when the GPU draws the frames, the sun's map is a pass of the frame
@@ -143,6 +150,28 @@
 	;how sharp the line bends, 1 over its radius, that no gear is changed
 	;in, the car held in its gear round the bend
 	+shift_k (n2d 0.005)
+	;the other cars: how many on the grid in front, how far behind the start
+	;line the first is, how far apart along the road the rest and how far
+	;either side of the middle, a side a row, the line taken up as each
+	;goes, this car the last; how quick each is of the plan, the least and
+	;the most; how long a car is, the least gap kept to the one in front,
+	;more by a time's worth of speed, and how hard a car closes up to it;
+	;the least this car's eye keeps from the middle of the one in front, and
+	;its time's worth; how far
+	;off one is drawn at all, how far past a side of the view, and how near
+	;for its finest mesh and its next; how far apart its axles are, and how
+	;far along its path either side of a car its way along it is taken
+	+cars 7 +grid_front (n2d 6.5) +grid_gap (n2d 5.5) +grid_side (n2d 1.4)
+	+skill_least (n2d 0.95) +skill_most (n2d 0.99)
+	+car_long (n2d 5.4) +gap_least (n2d 0.8) +gap_time (n2d 0.1) +gap_pull +double_1
+	+eye_gap (n2d 6.5) +eye_time (n2d 0.1)
+	+cars_reach (n2d 1500) +car_seen (n2d -3.5) +car_fine (n2d 40) +car_coarse (n2d 160)
+	+wheelbase (n2d 3.6) +car_path +double_3
+	;the colours of the cars, each its paint and its second colour
+	+liveries ''(((0.72 0.02 0.02) (0.95 0.95 0.95)) ((0.02 0.07 0.40) (0.95 0.75 0.05))
+		((1.0 0.42 0.02) (0.03 0.35 0.85)) ((0.0 0.52 0.48) (0.04 0.04 0.05))
+		((0.74 0.75 0.78) (0.0 0.55 0.55)) ((0.95 0.78 0.02) (0.05 0.05 0.06))
+		((0.0 0.28 0.14) (0.85 0.85 0.85)))
 	;km/h in a m/s, for the line of status
 	+kmh (n2d 3.6)
 	;the sounds, sounds/engines/race_*.wav and sounds/crowds/: their rate,
@@ -180,7 +209,8 @@
 	+map_part 3 +map_in 10 +map_margin (n2d 10) +map_back 0x60000000 +map_edge 0xc0202020
 	+map_road 0xe0d8d8d8 +map_gravel 0xf0d8b878 +map_start 0xffe03030 +map_road_least (n2d 1.2)
 	+map_kerb_red 0xffe03030 +map_kerb_white 0xfff4f4f4 +map_kerb_dash (n2d 3) +map_kerb_wide 0.4
-	+map_dot 3.0 +map_cone 20.0 +map_cone_wide 0.45 +map_eye 0xffff5030 +map_look 0x70ffd040
+	+map_dot 3.0 +map_cone 20.0 +map_cone_wide 0.45 +map_eye 0xff101010 +map_look 0x70ffd040
+	+map_rim 1.0 +map_eye_rim 0xfff4f4f4 +map_car_rim 0xff202020
 	+map_every 6 +map_over 40 +map_start_wide (n2d 0.9)
 	+map_bridge 0xffd03030 +map_tunnel 0xf0383838 +map_dash 6 +map_dash_apart 12 +map_dash_wide 0.45
 	;the map's scale and where the plan's corner is, of the circuit, and
@@ -223,6 +253,12 @@
 	;its gear, how long its clutch is still out, its engine's pitch now,
 	;whether it is braking, and how long since it last changed down
 	plan :nil line :nil line_ks :nil line_rates :nil ridden +double_0 heading :nil speed +double_0 gear 0 clutch +double_0 pitch +pitch_idle braking :nil shifted +double_0
+	;the other cars, in front of this one, the nearest first: each (round
+	;speed gone spin skill side colours), how far round it is, its speed,
+	;how far it has gone since the grid, how far its wheels have turned,
+	;how quick it is of the plan, how far it was across the line on the
+	;grid, and its paint and second colour, floats
+	cars (list)
 	;the sounds: the stream the engine is written to, its loop and the
 	;kernel that plays it at a pitch, where its heads are up to and how
 	;loud it is now, the phases of its wobble and of its heads' fade; the
@@ -306,22 +342,6 @@
 		(setq i (+ i step)))
 	out)
 
-(defun marker-draw ()
-	; (marker-draw)
-	;where the eye is on the map, a dot, and the way it looks, a cone, seen
-	;through, cleared and drawn again
-	(bind '(x y) (map-point (first eye) (third eye)))
-	(defq fx (n2q (first forward)) fy (n2q (third forward)) l (sqrt (+ (* fx fx) (* fy fy))))
-	(if (> l 0.0) (setq fx (/ fx l) fy (/ fy l)))
-	(defq tip_x (+ x (* fx +map_cone)) tip_y (+ y (* fy +map_cone))
-		sx (* (neg fy) (* +map_cone +map_cone_wide)) sy (* fx (* +map_cone +map_cone_wide)))
-	(.-> *marker* (:fill 0)
-		(:set_color +map_look)
-		(:fpoly 0.0 0.0 +winding_none_zero (list (path x y (+ tip_x sx) (+ tip_y sy) (- tip_x sx) (- tip_y sy))))
-		(:set_color +map_eye)
-		(:fpoly 0.0 0.0 +winding_none_zero (list (path-gen-arc x y 0.0 +fp_2pi +map_dot (path))))
-		(:swap +swap_write)))
-
 (defun map-runs (flags)
 	; (map-runs flags) -> ((i0 i1) ...)
 	;the runs of samples whose flag is on, one at the loop's start in two
@@ -333,6 +353,142 @@
 		flags)
 	(if at (push out (list at (dec (length flags)))))
 	out)
+
+(defun chunk-unmesh (mid trees)
+	; (chunk-unmesh mid trees)
+	;a chunk's meshes let go of, its own and each kind of its trees', in
+	;the render and the sun's map's
+	(each (lambda (id)
+			(. render :unmesh id)
+			(. (. sun_map :render) :unmesh id))
+		(cat (list mid) (map (# (+ mid 1 %0)) (ifn trees '())))))
+
+(defun chunks-forget ()
+	; (chunks-forget)
+	;every chunk let go of, the render's meshes with them; one a child is
+	;making is for no one when it comes
+	(. chunks :each (lambda (key (state mid & & & & & & trees))
+		(if (eql state :mesh) (chunk-unmesh mid trees))))
+	(setq chunks (Fmap 101) outs (Fmap 101) mesh_bytes 0))
+
+
+
+;;;;;;;;;;;;;;;;
+; the chunks
+;;;;;;;;;;;;;;;;
+
+(defun chunk-ask (key kind level x z)
+	; (chunk-ask key kind level x z) -> job
+	;a chunk known now, its job for the farm, and five numbers of meshes,
+	;its own and each kind of its trees', their instances
+	(defq mid mesh_next)
+	(setq mesh_next (+ mesh_next 5))
+	(. outs :insert mid key)
+	(. chunks :insert key (list :out mid kind level x z :nil 0 :nil))
+	(setf-> (str-alloc +chunk_size)
+		(+chunk_id mid) (+chunk_kind kind) (+chunk_level level) (+chunk_seed seed) (+chunk_x x) (+chunk_z z)))
+
+(defun unit-key (kind level)
+	(cat "u" (str kind) " " (str level)))
+
+(defun units-ask (asks)
+	; (units-ask asks)
+	;each kind of tree's mesh at each level of land that has trees asked
+	;for, trees.inc, each drawn as every tree of that kind of a chunk
+	(times +tree_kinds
+		(defq kind (!))
+		(times +tree_levels (push asks (chunk-ask (unit-key kind (!)) +chunk_unit (!) kind 0)))))
+
+(defun unit-of (kind level)
+	; (unit-of kind level) -> :nil | mid
+	;the mesh of a kind of tree at a level, once it has come
+	(and (defq known (. chunks :find (unit-key kind level))) (eql (first known) :mesh) (second known)))
+
+(defun farm-new ()
+	; (farm-new)
+	;the farm of children on this machine's nodes, off this one, that make
+	;a circuit's chunks, made the first time; after it the same farm, its
+	;jobs dropped and its answers sent to a new mailbox, (:reply_to), so
+	;nothing it was making for the last circuit comes in,
+	;docs/ai_digest/render_farm.md. Its children keep what they have made
+	;that is not of a circuit, each kind of tree's mesh and the kernel that
+	;places them, and make the circuit of a new seed as it comes
+	(cond
+		(jobs
+			(elem-set select +select_reply (mail-mbox))
+			(. jobs :reply_to (elem-get select +select_reply)))
+		((setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
+			(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t)))))
+
+(defun road-mix (vs s)
+	; (road-mix vs s) -> double
+	;of a circuit's samples vs, its value so far round, metres, between the
+	;two either side
+	(defq n (. circuit :find :n) at (/ s (. circuit :find :step)) i (n2i (floor at)) f (- at (n2d i))
+		i (% (+ (% i n) n) n))
+	(+ (* (- +double_1 f) (elem-get vs i)) (* f (elem-get vs (% (inc i) n)))))
+
+(defun road-at (s across)
+	; (road-at s across) -> doubles
+	;where on the road so far round, metres, so far across from its middle,
+	;on the road's bank there, no further out than its edge
+	(bind '(xs zs hs txs tzs banks) (map (# (. circuit :find %0)) '(:xs :zs :hs :txs :tzs :banks)))
+	(defq tx (road-mix txs s) tz (road-mix tzs s) hw (* (. circuit :find :width) +double_1/2))
+	(doubles (- (road-mix xs s) (* tz across)) (+ (road-mix hs s) (* (road-mix banks s) (max (neg hw) (min hw across))))
+		(+ (road-mix zs s) (* tx across))))
+
+(defun line-across (s gone)
+	; (line-across s gone) -> double
+	;how far across the road from its middle the line is so far round,
+	;taken up from the middle over +line_merge as a car goes from the grid,
+	;gone
+	(* (road-mix line s) (min +double_1 (/ gone +line_merge))))
+
+(defun car-across (s gone side)
+	; (car-across s gone side) -> double
+	;how far across the road from its middle a car is so far round: on its
+	;line as it has taken it up since the grid, gone, and still that much
+	;to the side it stood on the grid
+	(+ (line-across s gone) (* side (max +double_0 (- +double_1 (/ gone +line_merge))))))
+
+(defun grid-side (slot)
+	; (grid-side slot) -> double
+	;how far across from the road's middle the slot of the grid is, so far
+	;back from the first, a side a row
+	(if (= (logand slot 1) 0) +grid_side (neg +grid_side)))
+
+(defun line-at (s)
+	; (line-at s) -> doubles
+	;where the car is so far round, metres, across the road by its line,
+	;on the road's bank there, from its slot on the grid
+	(road-at s (car-across s ridden (grid-side +cars))))
+
+(defun marker-draw ()
+	; (marker-draw)
+	;where the eye is on the map, a black dot, and the way it looks, a cone,
+	;seen through, and each other car a dot of its paint, each ringed so it
+	;stands out on the road, cleared and drawn again
+	(bind '(x y) (map-point (first eye) (third eye)))
+	(defq dot (lambda (x y colour rim)
+		(.-> *marker* (:set_color rim)
+			(:fpoly 0.0 0.0 +winding_none_zero (list (path-gen-arc x y 0.0 +fp_2pi (+ +map_dot +map_rim) (path))))
+			(:set_color colour)
+			(:fpoly 0.0 0.0 +winding_none_zero (list (path-gen-arc x y 0.0 +fp_2pi +map_dot (path)))))))
+	(defq fx (n2q (first forward)) fy (n2q (third forward)) l (sqrt (+ (* fx fx) (* fy fy))))
+	(if (> l 0.0) (setq fx (/ fx l) fy (/ fy l)))
+	(defq tip_x (+ x (* fx +map_cone)) tip_y (+ y (* fy +map_cone))
+		sx (* (neg fy) (* +map_cone +map_cone_wide)) sy (* fx (* +map_cone +map_cone_wide)))
+	(.-> *marker* (:fill 0)
+		(:set_color +map_look)
+		(:fpoly 0.0 0.0 +winding_none_zero (list (path x y (+ tip_x sx) (+ tip_y sy) (- tip_x sx) (- tip_y sy)))))
+	(when circuit
+		(each (lambda ((s & gone & & side colours))
+				(defq at (road-at s (car-across s gone side)))
+				(bind '(cx cy) (map-point (first at) (third at)))
+				(dot cx cy (argb (nums-convert (slice colours 0 3) (doubles))) +map_car_rim))
+			cars))
+	(dot x y +map_eye +map_eye_rim)
+	(. *marker* :swap +swap_write))
 
 (defun map-draw ()
 	; (map-draw)
@@ -433,100 +589,12 @@
 ; the circuit
 ;;;;;;;;;;;;;;;;
 
-(defun road-at (s)
-	; (road-at s) -> (place way)
-	;the middle of the road so far round, metres, and the way along it,
-	;between its samples
-	(bind '(xs zs hs txs tzs) (map (# (. circuit :find %0)) '(:xs :zs :hs :txs :tzs)))
-	(defq n (. circuit :find :n) at (/ s (. circuit :find :step)) i (n2i (floor at)) f (- at (n2d i))
-		i (% (+ (% i n) n) n) j (% (inc i) n) g (- +double_1 f))
-	(list (doubles (+ (* g (elem-get xs i)) (* f (elem-get xs j))) (+ (* g (elem-get hs i)) (* f (elem-get hs j)))
-			(+ (* g (elem-get zs i)) (* f (elem-get zs j))))
-		(vector-norm (doubles (+ (* g (elem-get txs i)) (* f (elem-get txs j))) +double_0
-			(+ (* g (elem-get tzs i)) (* f (elem-get tzs j)))))))
-
-(defun chunk-unmesh (mid trees)
-	; (chunk-unmesh mid trees)
-	;a chunk's meshes let go of, its own and each kind of its trees', in
-	;the render and the sun's map's
-	(each (lambda (id)
-			(. render :unmesh id)
-			(. (. sun_map :render) :unmesh id))
-		(cat (list mid) (map (# (+ mid 1 %0)) (ifn trees '())))))
-
-(defun chunks-forget ()
-	; (chunks-forget)
-	;every chunk let go of, the render's meshes with them; one a child is
-	;making is for no one when it comes
-	(. chunks :each (lambda (key (state mid & & & & & & trees))
-		(if (eql state :mesh) (chunk-unmesh mid trees))))
-	(setq chunks (Fmap 101) outs (Fmap 101) mesh_bytes 0))
-
-
-
-;;;;;;;;;;;;;;;;
-; the chunks
-;;;;;;;;;;;;;;;;
-
-(defun chunk-ask (key kind level x z)
-	; (chunk-ask key kind level x z) -> job
-	;a chunk known now, its job for the farm, and five numbers of meshes,
-	;its own and each kind of its trees', their instances
-	(defq mid mesh_next)
-	(setq mesh_next (+ mesh_next 5))
-	(. outs :insert mid key)
-	(. chunks :insert key (list :out mid kind level x z :nil 0 :nil))
-	(setf-> (str-alloc +chunk_size)
-		(+chunk_id mid) (+chunk_kind kind) (+chunk_level level) (+chunk_seed seed) (+chunk_x x) (+chunk_z z)))
-
-(defun unit-key (kind level)
-	(cat "u" (str kind) " " (str level)))
-
-(defun units-ask (asks)
-	; (units-ask asks)
-	;each kind of tree's mesh at each level of land that has trees asked
-	;for, trees.inc, each drawn as every tree of that kind of a chunk
-	(times +tree_kinds
-		(defq kind (!))
-		(times +tree_levels (push asks (chunk-ask (unit-key kind (!)) +chunk_unit (!) kind 0)))))
-
-(defun unit-of (kind level)
-	; (unit-of kind level) -> :nil | mid
-	;the mesh of a kind of tree at a level, once it has come
-	(and (defq known (. chunks :find (unit-key kind level))) (eql (first known) :mesh) (second known)))
-
-(defun farm-new ()
-	; (farm-new)
-	;the farm of children on this machine's nodes, off this one, that make
-	;a circuit's chunks, made the first time; after it the same farm, its
-	;jobs dropped and its answers sent to a new mailbox, (:reply_to), so
-	;nothing it was making for the last circuit comes in,
-	;docs/ai_digest/render_farm.md. Its children keep what they have made
-	;that is not of a circuit, each kind of tree's mesh and the kernel that
-	;places them, and make the circuit of a new seed as it comes
-	(cond
-		(jobs
-			(elem-set select +select_reply (mail-mbox))
-			(. jobs :reply_to (elem-get select +select_reply)))
-		((setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
-			(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t)))))
-
-(defun line-at (s)
-	; (line-at s) -> doubles
-	;where the car is so far round, metres, across the road by its line,
-	;on the road's bank there
-	(bind '(xs zs hs txs tzs banks) (map (# (. circuit :find %0)) '(:xs :zs :hs :txs :tzs :banks)))
-	(defq n (. circuit :find :n) at (/ s (. circuit :find :step)) i (n2i (floor at)) f (- at (n2d i))
-		i (% (+ (% i n) n) n) j (% (inc i) n) g (- +double_1 f)
-		mix (lambda (vs) (+ (* g (elem-get vs i)) (* f (elem-get vs j))))
-		d (* (mix line) (min +double_1 (/ ridden +line_merge))) tx (mix txs) tz (mix tzs) hw (* (. circuit :find :width) +double_1/2))
-	(doubles (- (mix xs) (* tz d)) (+ (mix hs) (* (mix banks) (max (neg hw) (min hw d)))) (+ (mix zs) (* tx d))))
-
 (defun ride-start (c)
 	; (ride-start c) -> double
-	;where round a circuit the ride starts, +start_before short of its
-	;start line, so the line is seen coming
-	(defq round (. c :find :length) at (- (* (n2d (. c :find :start)) (. c :find :step)) +start_before))
+	;where round a circuit the ride starts, the last slot of the grid, the
+	;start line seen ahead past the other cars
+	(defq round (. c :find :length)
+		at (- (* (n2d (. c :find :start)) (. c :find :step)) +grid_front (* (n2d +cars) +grid_gap)))
 	(if (< at +double_0) (+ at round) at))
 
 (defun crowds-of (c)
@@ -570,11 +638,27 @@
 				(/= (ifn (audio-change-rpc voice 0 (n2i (* side +pan_most)) (/ (* +cheer_loud muffle) (+ +double_1 (* far far)))) 0) -2))
 			cheering))))
 
+(defun cars-grid ()
+	; (cars-grid)
+	;the other cars on the grid in front of this one, each in its slot,
+	;+grid_gap ahead of the one behind it, a side of the road a row, still,
+	;each of a quickness of its own and its colours
+	(setq cars (map! (lambda ()
+			(defq k (inc (!)))
+			(bind '(paint second) (elem-get +liveries (% (!) (length +liveries))))
+			(list (+ ride (* (n2d k) +grid_gap)) +double_0 +double_0 +double_0
+				(+ +skill_least (* (- +skill_most +skill_least) (/ (n2d (% (* k 3) 5)) +double_4)))
+				(grid-side (- +cars k))
+				(apply (const floats) (map (const n2f) (cat paint second)))))
+		'() 0 +cars)))
+
 (defun grid ()
 	; (grid)
 	;the car on the grid: still, in first, the engine at its idle, in the
-	;middle of the road, the view along it at once
-	(setq speed +double_0 gear 0 clutch +double_0 braking :nil pitch +pitch_idle ridden +double_0 heading :nil))
+	;middle of the road, the view along it at once; and the others in
+	;front of it
+	(setq speed +double_0 gear 0 clutch +double_0 braking :nil pitch +pitch_idle ridden +double_0 heading :nil)
+	(cars-grid))
 
 (defun circuit-set (name)
 	; (circuit-set name)
@@ -618,6 +702,7 @@
 			(map-draw)
 			(when (>= ride_was 0)
 				(setq ride (n2d ride_was) ridden +line_merge riding riding_was ride_was -1)
+				(cars-grid)
 				(ride-show))
 			(defq asks (list))
 			(units-ask asks)
@@ -723,8 +808,8 @@
 		;the circuit itself first of all, the rest is of it
 		((= kind +chunk_circuit) (- +double_0 +road_first +road_first +road_first))
 		(:t (defq at (if (= kind +chunk_road)
-					(first (road-at (* (n2d (+ (* x +road_piece) (/ +road_piece 2)))
-						(. circuit :find :step))))
+					(road-at (* (n2d (+ (* x +road_piece) (/ +road_piece 2)))
+						(. circuit :find :step)) +double_0)
 					(defq size (land-size (getf job +chunk_level))
 						at (doubles (* (+ (n2d x) +double_1/2) size) (second eye) (* (+ (n2d (getf job +chunk_z)) +double_1/2) size))))
 				d (nums-sub at eye) far (sqrt (nums-dot d d)))
@@ -938,6 +1023,102 @@
 	(while (and (< g (dec (length *gear_tops*))) (> slowest (* +bend_room (elem-get *gear_tops* g)))) (setq g (inc g)))
 	g)
 
+(defun car-follow (s target ahead least time)
+	; (car-follow s target ahead least time) -> double
+	;the speed a car so far round wants of its plan's target, held back by
+	;the car ahead, if any: no nearer than least and time of its speed,
+	;closing up to that as hard as +gap_pull
+	(cond
+		(ahead
+			(bind '(sa va &ignore) ahead)
+			(min target (max +double_0 (+ va (* (- sa s least (* va time)) +gap_pull)))))
+		(target)))
+
+(defun cars-on (dt)
+	; (cars-on dt)
+	;each other car on round, the front one first: up to its plan, slower
+	;by its quickness, held back by the one in front, as fast as it pulls
+	;and as hard as it brakes, so none passes another; its wheels turned as
+	;far as it has gone. Held, they stop
+	(cond
+		((and riding (nempty? cars))
+			(defq ahead :nil n (length plan) step (. circuit :find :step))
+			(reach (lambda (car)
+					(bind '(s v gone spin skill &ignore) car)
+					(defq i (% (+ (% (n2i (floor (/ s step))) n) n) n)
+						target (car-follow s (* skill (elem-get plan i)) ahead (+ +car_long +gap_least) +gap_time)
+						v (if (> target v) (min target (+ v (* dt +car_pull (max +double_1/20 (- +double_1 (* (defq f (/ v +car_top)) f))))))
+							(max target (- v (* dt +car_brake))))
+						moved (* v dt))
+					(elem-set car 0 (+ s (* moved (elem-get line_rates i))))
+					(elem-set car 1 v)
+					(elem-set car 2 (+ gone moved))
+					(elem-set car 3 (+ spin (/ moved +wheel_r)))
+					(setq ahead car))
+				cars))
+		((each (lambda (car) (elem-set car 1 +double_0)) cars))))
+
+(defun car-frame (s gone side)
+	; (car-frame s gone side) -> (at forward up right)
+	;a car so far round, (car-across): where it stands on the road, and its
+	;three ways, along its own path, the line as it crosses the road, not
+	;the road, or it would slide round a bend; up from the road, banked with
+	;it; and to its right
+	(defq across (car-across s gone side) at (road-at s across)
+		forward (vector-norm (nums-sub (road-at (+ s +car_path) (car-across (+ s +car_path) gone side))
+			(road-at (- s +car_path) (car-across (- s +car_path) gone side))))
+		up (vector-norm (apply (const doubles) (vector-cross-3d
+			(nums-sub (road-at s (+ across +double_1/2)) (road-at s (- across +double_1/2))) forward))))
+	(if (< (second up) +double_0) (setq up (nums-scale up +double_-1)))
+	(list at forward up (vector-norm (apply (const doubles) (vector-cross-3d forward up)))))
+
+(defun car-piece (groups id a u b spot colours)
+	; (car-piece groups id a u b spot colours)
+	;an instance of a mesh of a car, its three ways, where it is from the
+	;eye and its colours, onto the group of its mesh
+	(unless (defq group (. groups :find id)) (. groups :insert id (setq group (list))))
+	(push group (nums-convert (cat a u b spot) (floats)) colours))
+
+(defun car-wheels (groups level spot forward up right spin steer colours)
+	; (car-wheels groups level spot forward up right spin steer colours)
+	;a car's four wheels, each where its axle is either side, turned by how
+	;far it has rolled about its axle, the front ones steered, each with
+	;its outer face out, the left ones turned round
+	(defq c (cos spin) s (sin spin) cs (cos steer) ss (sin steer))
+	(each (lambda ((ax track id steered))
+			(defq f forward r right)
+			(if steered (setq f (nums-add (nums-scale forward cs) (nums-scale right ss))
+				r (nums-sub (nums-scale right cs) (nums-scale forward ss))))
+			(defq wa (nums-sub (nums-scale f c) (nums-scale up s)) wu (nums-add (nums-scale f s) (nums-scale up c))
+				mid (nums-add spot (nums-add (nums-scale forward ax) (nums-scale up +wheel_r))))
+			(car-piece groups (+ id level) wa wu r (nums-add mid (nums-scale right track)) colours)
+			(car-piece groups (+ id level) (nums-scale wa +double_-1) wu (nums-scale r +double_-1)
+				(nums-sub mid (nums-scale right track)) colours))
+		(list (list +axle_front +track_front +mesh_front :t) (list +axle_rear +track_rear +mesh_rear :nil))))
+
+(defun cars-draws (sides vvals pvals pics near_lens)
+	; (cars-draws sides vvals pvals pics near_lens) -> (draws near_draws)
+	;the other cars the frame sees, near enough: each its body and its
+	;wheels, of the level for how far off it is, all of a mesh one draw;
+	;and each mesh's draw into the cars' sun map, of its view
+	(defq groups (Fmap 11) out (list) near (list) near_vals (list (list 'sun_lens near_lens) (list 'eye eye)))
+	(when (and circuit (nempty? cars))
+		(defq n (length plan) step (. circuit :find :step))
+		(each (lambda ((s v gone spin skill side colours))
+				(bind '(at forward up right) (car-frame s gone side))
+				(defq spot (nums-sub at eye) far (sqrt (nums-dot spot spot)))
+				(when (and (< far +cars_reach) (every (# (> (nums-dot spot %0) +car_seen)) sides))
+					(defq level (cond ((< far +car_fine) 0) ((< far +car_coarse) 1) (2))
+						steer (* +wheelbase (elem-get line_ks (% (+ (% (n2i (floor (/ s step))) n) n) n))))
+					(car-piece groups (+ +mesh_body level) forward up right spot colours)
+					(car-wheels groups level spot forward up right spin steer colours)))
+			cars)
+		(. groups :each (lambda (id group)
+			(defq mesh (list id (apply (const cat) group)))
+			(push out (list mesh vvals pvals pics car_files))
+			(push near (list mesh near_vals '() '() car_sun_files)))))
+	(list out near))
+
 (defun car-on (dt)
 	; (car-on dt)
 	;the car's speed after so long: up to its plan as fast as it pulls,
@@ -950,7 +1131,7 @@
 	(cond
 		(riding
 			(defq i (% (+ (% (n2i (floor (/ ride (. circuit :find :step)))) (length plan)) (length plan)) (length plan))
-				target (elem-get plan i) bending (> (abs (elem-get line_ks i)) +shift_k))
+				target (car-follow ride (elem-get plan i) (first cars) +eye_gap +eye_time) bending (> (abs (elem-get line_ks i)) +shift_k))
 			(setq braking (< target speed) shifted (+ shifted dt))
 			(cond
 				((> clutch +double_0) (setq clutch (- clutch dt)))
@@ -999,6 +1180,7 @@
 	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now moved)) +second)))
 	(setq moved now)
 	(car-on dt)
+	(cars-on dt)
 	(ride-on dt)
 	(sound-feed dt)
 	(defq seconds (/ (n2d (- now began)) +second))
@@ -1017,8 +1199,16 @@
 		map_lens (cond (pass_now (first pass_now)) (sun_gpu_was sun_gpu_lens) ((. sun_map :lens)))
 		sun_lens (ifn map_lens (mat4x4-unity))
 		sun_pics (list (if sun_gpu_was "p sun" (. sun_map :picture)))
+		;the cars' map, if the GPU draws the sun's and it is on: its view, ahead
+		;of the eye, and the pictures of the road and the cars, the two maps
+		near_on (and sun_gpu_was sun_on (> (second sun_at) +sun_low))
+		near_lens (if near_on (sun-lens (nums-add eye (nums-scale forward (* +near_size +near_ahead)))
+			sun_at +near_size +near_deep +near_texels) (mat4x4-unity))
+		near_pics (list (first sun_pics) (if near_on "p cars" near_blank))
 		sun_vals (list (list 'sun_on (if (and sun_on map_lens (> (second sun_at) +sun_low)) +double_1 +double_0))
-			(list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep)))))
+			(list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep)))
+			(list 'near_on (if near_on +double_1 +double_0)) (list 'near_texels (n2d +near_texels))
+			(list 'near_bias (/ +near_size (* (n2d +near_texels) +near_deep)))))
 	(defq spread_x (/ (* +spread_y (n2d (first size))) (n2d (second size)))
 		look (cat right (const (doubles +double_0)) up (const (doubles +double_0))
 			(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1)))
@@ -1028,7 +1218,8 @@
 		view (mat4x4-mul lens (mat4x4-mul look (mat4x4-translate (neg (first eye)) (neg (second eye)) (neg (third eye)))))
 		sides (view-sides forward right up spread_x +spread_y)
 		sun_push (/ (* +sun_push +sun_size) (n2d +sun_texels))
-		vvals (list (list 'lens view) (list 'eye eye) (list 'sun_lens sun_lens) (list 'sun_push sun_push))
+		vvals (list (list 'lens view) (list 'eye eye) (list 'sun_lens sun_lens) (list 'sun_push sun_push)
+			(list 'near_lens near_lens) (list 'near_push (/ (* +sun_push +near_size) (n2d +near_texels))))
 		;the land's, of each level, how far off it is brought to the level up
 		land_vals (map (# (list (list 'lens view) (list 'eye eye) (list 'morph %0) (list 'sun_lens sun_lens) (list 'sun_push sun_push))) (land-morphs))
 		;the headlights, below the eye, on through dusk as the light goes
@@ -1041,7 +1232,11 @@
 			(list 'grain_reach grain_reach) (list 'sheen_on sheen_on) (list 'dapple_reach dapple_reach))
 		lit (cat lit sun_vals)
 		road_p (cat lit (list (list 'half (* (. circuit :find :width) +double_1/2))
-			(list 'start (* (n2d (. circuit :find :start)) (. circuit :find :step))) (list 'round (. circuit :find :length))))
+			(list 'start (* (n2d (. circuit :find :start)) (. circuit :find :step))) (list 'round (. circuit :find :length))
+			;the grid behind the start, its slots, how far back the first, how
+			;far apart, and how far across the first is
+			(list 'grid_slots (n2d (inc +cars))) (list 'grid_front +grid_front) (list 'grid_gap +grid_gap)
+			(list 'grid_side +grid_side)))
 		draws (list))
 	(defq trees (list))
 	(each (lambda (key)
@@ -1054,11 +1249,13 @@
 							(push trees (list (list unit (+ mid 1 k)) (elem-get land_vals level) lit sun_pics tree_files))))
 						(ifn has '())))))
 		drawn)
-	;the trees after the land, so the land hides those behind it first
-	(setq draws (cat draws trees))
+	;the trees after the land, so the land hides those behind it first, and
+	;the other cars
+	(bind '(cars_seen near_draws) (cars-draws sides vvals lit near_pics near_lens))
+	(setq draws (cat draws trees cars_seen))
 	(. chunks :each (lambda (key (state mid kind & & & box &ignore))
 		(and (eql state :mesh) (= kind +chunk_road) (view-box? sides eye (slice box 0 3) (slice box 3 6))
-			(push draws (list mid vvals road_p sun_pics road_files)))))
+			(push draws (list mid vvals road_p near_pics road_files)))))
 	(def render :clear (argb haze))
 	(if (= (% frames +map_every) 0) (marker-draw))
 	(. render :frame (cat draws
@@ -1078,8 +1275,10 @@
 				(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_at) (list 'haze haze) (list 'above above)
 				(list 'moon moon_way) (list 'night night) (list 'time seconds) (list 'starry +double_1))
 			'() sky_files)))
-		;the sun's map, if it is to be drawn again, a pass before the frame
-		(if pass_now (list (second pass_now))))
+		;the sun's map, if it is to be drawn again, and the cars', passes
+		;before the frame
+		(cat (if pass_now (list (second pass_now)) '())
+			(if near_on (list (list "cars" +near_texels +near_texels :nil near_draws)) '())))
 	(when pass_now (setq sun_gpu_lens (first pass_now) sun_pass :nil))
 	(++ frames))
 
@@ -1195,7 +1394,13 @@
 		render (Render-tris *canvas* (first land_files) (second land_files)))
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
 	(. render :mesh +mesh_moon (globe-verts 48 24) (first moon_files))
-	(setq sun_map (Sun-map +sun_texels (first land_sun_files)))
+	;a car's body and its wheels, each level
+	(each (lambda (level)
+			(. render :mesh (+ +mesh_body level) (car-body-verts level) (first car_files))
+			(. render :mesh (+ +mesh_front level) (car-wheel-verts level +tyre_front) (first car_files))
+			(. render :mesh (+ +mesh_rear level) (car-wheel-verts level +tyre_rear) (first car_files)))
+		'(0 1 2))
+	(setq sun_map (Sun-map +sun_texels (first land_sun_files)) near_blank (sun-picture 1))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
