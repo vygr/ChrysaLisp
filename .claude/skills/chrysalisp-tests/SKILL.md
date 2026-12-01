@@ -530,7 +530,11 @@ Assertions, each takes a short name first:
 	not expected never passes. So never `(assert-true name (catch (progn
 	form :nil) :t))` by hand, nor a helper that catches for several cases
 	in one `every` or `and`: one `assert-error` a case, each with its
-	error. What a module surfaces that it did not catch is a fault: the
+	error. Nor the other way round: a form that must not throw is called
+	as it is, `(progn form :t)`, never wrapped in a `catch` that turns its
+	error into a quiet `:nil` or `:threw`, which hides the error the
+	module would stop and show. Eight such were found and mended,
+	2026-12-01. What a module surfaces that it did not catch is a fault: the
 	whole suite surfaces no `Error:` line. A behaviour that tells of an
 	error, a window's `action-failed`, is given one of the test's own
 	(`redefun`, local to the module) that keeps what it is told.

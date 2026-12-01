@@ -51,7 +51,7 @@
 	(list (n2i (first (get :origin sw))) (n2i (second (get :origin sw))) (first sw_pens)))
 (defq sw_c (Canvas 800 600 1))
 (. sw_c :fill 0)
-(assert-true "it draws" (catch (progn (. sw :draw sw_c (mat3x2-translate 0 0)) :t) :nil))
+(assert-true "it draws" (progn (. sw :draw sw_c (mat3x2-translate 0 0)) :t))
 (sw-tap sw_board 0 :mouse +pev_left (. sw :where :close))
 (assert-eq "its cross puts it away" 0 (length (swatches-on sw_board)))
 (assert-list-eq "the opacity cells say how much, the tip says what"

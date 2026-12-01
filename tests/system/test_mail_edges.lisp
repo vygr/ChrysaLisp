@@ -80,7 +80,7 @@
 (defun me-throws ()
 	(defq key (mail-declare (task-mbox) "MailEdgeThrow" "info"))
 	(throw "me-throws, a test" 0))
-(catch (me-throws) :t)
+(assert-error "an error goes up past a name said" (me-throws) {me-throws, a test})
 (assert-eq "and when an error goes up past it" 0 (length (mail-enquire "MailEdgeThrow")))
 
 ;a message is a string, not a list

@@ -685,7 +685,7 @@
 (defq er_was (er-d) er_during (list (eql (er-d) er_was) (. er_ruler :drawing?)))
 (defq er_c (Canvas 800 600 1))
 (. er_c :fill 0)
-(assert-true "an eraser along a ruler's edge is shown, as it goes" (catch (progn (. er_ruler :draw er_c (mat3x2)) :t) :nil))
+(assert-true "an eraser along a ruler's edge is shown, as it goes" (progn (. er_ruler :draw er_c (mat3x2)) :t))
 (er-go (list 0x4000000 :eraser 0 (+ er_x 60.0) (- er_y 3.0)))
 (defq er_after (er-d))
 (assert-eq "nothing is rubbed out while it goes, the line along the edge is bitten as it lets go"

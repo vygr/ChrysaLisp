@@ -63,14 +63,13 @@
 
 ;what is neither a num nor a list of them is an error that is told, not a
 ;crash: the check of the arguments had lost them (2026-11-21)
-(defun se-bad (arg)
-	(catch (progn (write-char (string-stream (cat "")) arg 1) :wrote) :error))
-(test-cases
-	(se-bad "ab") :error
-	(se-bad (nums 65 66)) :error
-	(se-bad (list)) :error
-	(se-bad (list 65 "b")) :error
-	(se-bad (list 65 66)) :wrote)
+(defun se-write-char (arg)
+	; (se-write-char arg) -> :t
+	(write-char (string-stream (cat "")) arg 1) :t)
+(each (lambda (arg)
+		(assert-error (cat "write-char of " (str arg)) (se-write-char arg) {(write-char stream list|num [width]) wrong_types}))
+	(list "ab" (nums 65 66) (list) (list 65 "b")))
+(assert-true "write-char of a list of nums writes" (se-write-char (list 65 66)))
 
 ; --- binary values round trip, signed and unsigned ---
 (defq se_m (memory-stream))

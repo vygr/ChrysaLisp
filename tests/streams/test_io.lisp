@@ -86,8 +86,7 @@
 
 ; lines! error propagation
 (stream-seek ms_lines 0 0)
-(defq err_ret (catch (lines! (# (if (eql %0 "Line 1") (throw "test error"))) ms_lines) 'caught))
-(assert-eq "lines! error propagation" 'caught err_ret)
+(assert-error "lines! error propagation" (lines! (# (if (eql %0 "Line 1") (throw "test error"))) ms_lines) {test error})
 
 ; --- File and String Save/Load ---
 (defq test_file_io "tests/scratch/tmp_test_file_io.txt")
