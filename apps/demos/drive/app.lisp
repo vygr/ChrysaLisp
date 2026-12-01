@@ -173,9 +173,12 @@
 	;the road over is drawn again on top; how far across the road the
 	;start's bar reaches, of its width; a bridge's edge, red as its
 	;parapets; a tunnel's road, dim, and the dashes along it, how long and
-	;how far apart in samples, and how wide of the road
+	;how far apart in samples, and how wide of the road; a kerb's red and
+	;white, how long a dash of it is on the map, pixels, and how wide of
+	;the road
 	+map_part 3 +map_in 10 +map_margin (n2d 10) +map_back 0x60000000 +map_edge 0xc0202020
-	+map_road 0xe0d8d8d8 +map_gravel 0xc0c8b48a +map_start 0xffe03030 +map_road_least (n2d 1.2)
+	+map_road 0xe0d8d8d8 +map_gravel 0xf0d8b878 +map_start 0xffe03030 +map_road_least (n2d 1.2)
+	+map_kerb_red 0xffe03030 +map_kerb_white 0xfff4f4f4 +map_kerb_dash (n2d 3) +map_kerb_wide 0.4
 	+map_dot 3.0 +map_cone 20.0 +map_cone_wide 0.45 +map_eye 0xffff5030 +map_look 0x70ffd040
 	+map_every 6 +map_over 40 +map_start_wide (n2d 0.9)
 	+map_bridge 0xffd03030 +map_tunnel 0xf0383838 +map_dash 6 +map_dash_apart 12 +map_dash_wide 0.45
@@ -333,8 +336,9 @@
 (defun map-draw ()
 	; (map-draw)
 	;the plan of the circuit on the map, fitted to it: a dark back, the
-	;gravel, the road with a dark edge, its bridges with a red one, its
-	;tunnels dim and dashed, the road over at each crossing again on top,
+	;gravel traps as deep as they are, the road with a dark edge, its
+	;bridges with a red one, its tunnels dim and dashed, the kerbs red and
+	;white along its edges, the road over at each crossing again on top,
 	;and the start; drawn the once for a circuit
 	(defq xs (. circuit :find :xs) zs (. circuit :find :zs) n (. circuit :find :n)
 		lox (reduce (const min) xs) hix (reduce (const max) xs) loz (reduce (const min) zs) hiz (reduce (const max) zs)
@@ -346,15 +350,19 @@
 		step (max 1 (/ n 400)) whole (map-line 0 n step) size (n2q (n2d map_px)))
 	(.-> *map* (:fill 0)
 		(:set_color +map_back) (:fpoly 0.0 0.0 +winding_odd_even (list (path 0.0 0.0 size 0.0 size size 0.0 size))))
-	;gravel, a wide stroke out the side of each trap
-	(each (lambda ((i0 i1 side deep))
-			(defq out (path) i i0 off (* (n2d side) (* +double_1/2 (. circuit :find :width))))
+	;gravel, each trap from the road's edge out as deep as it is there,
+	;(circuit-gravel-depth), deepest at the turn in
+	(defq hw (* +double_1/2 (. circuit :find :width)))
+	(each (lambda (trap)
+			(bind '(i0 i1 side &ignore) trap)
+			(defq out (path) back (list) i i0 way (n2d side))
 			(while (<= i i1)
-				(bind '(x y) (map-edge i off))
+				(bind '(x y) (map-edge i (* way hw)))
 				(push out x y)
+				(push back (map-edge i (* way (+ hw (circuit-gravel-depth trap i n)))))
 				(setq i (+ i step)))
-			(.-> *map* (:set_color +map_gravel)
-				(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline out (* k 1.5) +join_round +cap_round +cap_round)))))
+			(reach (lambda ((x y)) (push out x y)) back)
+			(.-> *map* (:set_color +map_gravel) (:fpoly 0.0 0.0 +winding_none_zero (list out))))
 		(. circuit :find :gravel))
 	(defq road (lambda (line edge)
 		(.-> *map* (:set_color edge)
@@ -376,6 +384,19 @@
 						(* k +map_dash_wide) +join_round +cap_butt +cap_butt))))
 				(setq i (+ i +map_dash_apart))))
 		(map-runs tunnels))
+	;the kerbs, red and white dashes along the road's edge through each
+	;bend, so many samples a dash as make it +map_kerb_dash pixels
+	(defq dash (max 1 (n2i (/ +map_kerb_dash (* map_scale (. circuit :find :step)))))
+		kerb_wide (max 1.0 (* k +map_kerb_wide)))
+	(each (lambda ((i0 i1 side))
+			(defq off (* (n2d side) hw) i i0 red :t)
+			(while (< i i1)
+				(defq j (min i1 (+ i dash)) line (path))
+				(each! (lambda () (bind '(x y) (map-edge (!) off)) (push line x y)) '() i (inc j))
+				(.-> *map* (:set_color (if red +map_kerb_red +map_kerb_white))
+					(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline line kerb_wide +join_round +cap_butt +cap_butt))))
+				(setq i j red (not red))))
+		(. circuit :find :kerbs))
 	(each (lambda ((i j))
 			(defq hs (. circuit :find :hs) over (if (>= (elem-get hs i) (elem-get hs j)) i j))
 			(road (map-line (- over +map_over) (+ over +map_over) 1)

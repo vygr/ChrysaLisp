@@ -13,9 +13,11 @@ and an autopilot that takes the bends come next.
 
 ## What is in it
 
-* The circuits: a closed road, one smooth line, a loop, a figure of eight or
-  a knot that crosses itself two or three times, flat or hilly, flowing or
-  tight, all of it of the name's seed. Its height rides the land, smoothed
+* The circuits: a closed road, one smooth line, a loop, a figure of eight,
+  a knot that crosses itself two or three times in a line across its
+  middle, or a ring, twice round a middle, crossing itself three or five
+  times round it, over and under; flat or hilly, flowing or tight, all of
+  it of the name's seed. Its height rides the land, smoothed
   to its grade, and it leans into its bends, a few of them the other way.
   A pick of the seed that turns back on itself, a kink, is never taken.
 * The road: white lines along its edges, red and white kerbs where it bends,

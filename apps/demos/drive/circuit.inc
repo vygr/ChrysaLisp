@@ -4,8 +4,11 @@
 ; The road is one closed smooth line, a centripetal Catmull-Rom spline
 ; through control points round a loop, or round a knot that crosses
 ; itself, a Lissajous figure of so many lobes, one crossing fewer: two a
-; figure of eight, three or four a knot of two or three crossings, each
-; crossing at a steep enough angle to bridge. All of it a smooth function of how far
+; figure of eight, three or four a knot of two or three crossings, all in
+; a line across its middle; or a ring, twice round a middle as far out as
+; it swells and shrinks 3 or 5 times, crossing itself as often, the
+; crossings round the ring, each crossing at a steep enough angle to
+; bridge. All of it a smooth function of how far
 ; along it is: its plan, its height, its bank. So there is no step in it
 ; anywhere, onto a crest or over a bridge. It is sampled every
 ; +circuit_step metres or a little less, a whole number of them round,
@@ -50,8 +53,9 @@
 ;module
 (env-push)
 
-;the share of circuits that are knots of
-;three or four lobes, and with them those that are figures of eight; of
+;the share of circuits that are rings of three or five crossings, and
+;with them those that are knots of three or four lobes, and with them
+;those that are figures of eight; of
 ;how tight a circuit is, from flowing to tight, how many control points,
 ;how far out, how much that varies, how wide the road and its least
 ;radius of bend; of how hilly, from flat to hilly, its hills at most and
@@ -59,8 +63,12 @@
 ;a loop, and a knot's; how far a knot's lobes may be out of step, as a
 ;turn of their sideways wave, either way of the most open; how much wider
 ;than high a knot is; how many control points it has a lobe at least,
-;and its least radius of bend, a knot's lobes turning at their tips
-(defq +knots (n2d 0.2) +eights (n2d 0.45)
+;and its least radius of bend, a knot's lobes turning at their tips; how
+;big a ring is of a loop, as it goes round twice, the share of rings of
+;three crossings, how much one of three and of five swells and shrinks
+;of its radius, and how many control points it has a crossing at least
+(defq +rings (n2d 0.15) +knots (n2d 0.3) +eights (n2d 0.5)
+	+ring_size (n2d 0.62) +ring_threes (n2d 0.7) +ring_swell_3 (n2d 0.42) +ring_swell_5 (n2d 0.28) +ring_points 6
 	+tight_points ''(9 17) +tight_radius ''(620 320) +tight_spread ''(0.2 0.42) +tight_width ''(14 11) +tight_least ''(75 20)
 	+hilly_hills ''(3 28) +hilly_grade ''(0.04 0.12) +eight_size (n2d 0.58) +knot_size (n2d 0.62) +knot_skew (n2d 0.15)
 	+knot_wide (n2d 2.4) +knot_points 4 +lobe_least (n2d 22)
@@ -98,8 +106,11 @@
 	;over the road is for a tunnel, chunk.inc, and how far the road over
 	;clears one in a tunnel, its tube's crown and the land kept over it, the
 	;land cut under the road over, and a metre for the grade of the road
-	;over across the tube's width
+	;over across the tube's width; and how near a tunnel a crossing is
+	;along the road under, in samples, for it to be over the tunnel,
+	;chunk.inc making the tunnel reach past it
 	+cross_clear (n2d 7.5) +cross_grade (n2d 0.3) +tunnel_deep (n2d 12) +cross_tube (n2d 10)
+	+cross_tunnel_near 25
 	;how steep a crossing must be, the sine of its angle at least
 	+cross_steep (n2d 0.57)
 	;how near two parts may come that are not where it crosses, in road
@@ -128,14 +139,21 @@
 	;Lissajous figure, x across twice radius by its turn, z of lobes times
 	;the turn, so many lobes up and down, one crossing fewer; skew moves the
 	;two out of step, a quarter turn the most open. A knot's points are
-	;moved the less near its middle, where it crosses, so it still does
-	(defq out (list) lobes (n2d lobes))
+	;moved the less near its middle, where it crosses, so it still does.
+	;Or round a ring, twice round as far out as radius, swelling and
+	;shrinking so many times, lobes, crossing itself as often; skew turns
+	;it, its points moved half as much out and in
+	(defq out (list) lobes (n2d lobes) turns (if (eql shape :ring) +double_2 +double_1))
 	(times n
-		(defq i (!) t (* +double_2pi (/ (+ (n2d i) (* (- (elem-get picks (* 2 i)) +double_1/2) +control_wander)) (n2d n)))
+		(defq i (!) t (* turns +double_2pi (/ (+ (n2d i) (* (- (elem-get picks (* 2 i)) +double_1/2) +control_wander)) (n2d n)))
 			k (+ +double_1 (* spread (- (* +double_2 (elem-get picks (inc (* 2 i)))) +double_1))))
 		(cond
 			((eql shape :loop)
 				(push out (list (* radius k (cos t)) (* radius k (sin t)))))
+			((eql shape :ring)
+				(defq r (* radius (+ +double_1 (* (- k +double_1) +double_1/2))
+						(+ +double_1 (* (if (= lobes +double_3) +ring_swell_3 +ring_swell_5) (cos (* lobes t +double_1/2))))))
+				(push out (list (* r (cos (+ t skew))) (* r (sin (+ t skew))))))
 			(:t (defq x (* +knot_wide radius (sin (+ t skew))) z (* radius (sin (* lobes t)))
 					w (min +double_1 (/ (abs x) radius)) k (+ +double_1 (* (- k +double_1) w)))
 				(push out (list (* x k) (* z k))))))
@@ -346,6 +364,16 @@
 		(setq most (max most (abs (/ (- (elem-get hs (% (inc (!)) n)) (elem-get hs (% (+ (!) n -1) n))) (* +double_2 step))))))
 	most)
 
+(defun circuit-deep-near (ground hs i)
+	; (circuit-deep-near ground hs i) -> :t | :nil
+	;the ground over the road by +tunnel_deep or more within
+	;+cross_tunnel_near samples of sample i, a tunnel there or near
+	(defq n (length hs) k (- i +cross_tunnel_near) deep :nil)
+	(while (and (not deep) (<= k (+ i +cross_tunnel_near)))
+		(defq m (% (+ k n n) n))
+		(setq deep (> (- (elem-get ground m) (elem-get hs m)) +tunnel_deep) k (inc k)))
+	deep)
+
 (defun circuit-heights (xs zs step grade land crosses)
 	; (circuit-heights xs zs step grade land crosses) -> doubles
 	;the ground under the road, smoothed along it, more each time it is
@@ -371,7 +399,7 @@
 				(bind '(over under) (if (>= (elem-get hs i) (elem-get hs j)) (list i j) (list j i)))
 				(defq lack (- clear (- (elem-get hs over) (elem-get hs under))))
 				(when (and (> lack +double_0)
-						(or (not deep_only) (> (- (elem-get ground under) (elem-get hs under)) +tunnel_deep)))
+						(or (not deep_only) (circuit-deep-near ground hs under)))
 					(defq a (* lack +double_1/2) w (/ (* +bump_slope a) (* grade +cross_grade)))
 					(times n
 						(defq k (!) da (/ (* step (n2d (circuit-apart k over n))) w)
@@ -379,9 +407,9 @@
 						(elem-set hs k (+ (elem-get hs k) (* a (exp (neg (* da da)))) (neg (* a (exp (neg (* db db))))))))))
 			crosses)))
 	(bump +cross_clear :nil)
-	;then over a road that is in a tunnel there, now the road under is as
-	;low as it is, clear of its tube, so no land cut under the road over
-	;hangs into it
+	;then over a road that is in a tunnel there or near, now the road under
+	;is as low as it is, clear of its tube, so no land cut under the road
+	;over hangs into it; one near is made to reach under it, chunk.inc
 	(bump +cross_tube :t)
 	hs)
 
@@ -476,21 +504,34 @@
 	;the seed of a name, the CRC-32 of its key
 	(crc32 (circuit-key name)))
 
-(defun circuit-size (lobes)
-	; (circuit-size lobes) -> double
-	;how big a circuit of so many lobes is, of a loop's size
-	(case lobes (0 +double_1) (2 +eight_size) (:t +knot_size)))
+(defun circuit-size (shape lobes)
+	; (circuit-size shape lobes) -> double
+	;how big a circuit of a shape of so many lobes is, of a loop's size
+	(cond ((eql shape :ring) +ring_size) ((= lobes 0) +double_1) ((= lobes 2) +eight_size) (+knot_size)))
+
+(defun circuit-crossings (shape lobes)
+	; (circuit-crossings shape lobes) -> num
+	;how many times a circuit of a shape of so many lobes crosses itself: a
+	;ring as many, a knot one fewer
+	(if (eql shape :ring) lobes (max 0 (dec lobes))))
 
 (defun circuit-spec (seed)
 	; (circuit-spec seed) -> (seed shape lobes points radius spread skew hills grade width least)
 	;what kind of circuit a seed makes: a loop, a figure of eight, two
-	;lobes, or a knot of three or four, how tight and how hilly
+	;lobes, a knot of three or four, or a ring of three or five crossings,
+	;how tight and how hilly
 	(defq picks (iso-picks seed 5)
 		kind (elem-get picks 0) tight (elem-get picks 1) hilly (elem-get picks 2)
-		lobes (cond ((< kind +knots) (if (< (elem-get picks 3) +double_1/2) 3 4)) ((< kind +eights) 2) (0))
-		size (circuit-size lobes))
-	(list seed (if (= lobes 0) :loop :knot) lobes
-		(max (* +knot_points lobes) (n2i (circuit-pick +tight_points tight)))
+		shape (cond ((< kind +rings) :ring) ((< kind +eights) :knot) (:loop))
+		lobes (cond
+			((eql shape :ring) (if (< (elem-get picks 3) +ring_threes) 3 5))
+			((< kind +knots) (if (< (elem-get picks 3) +double_1/2) 3 4))
+			((eql shape :knot) 2) (0))
+		size (circuit-size shape lobes))
+	(list seed shape lobes
+		(if (eql shape :ring)
+			(max (* +ring_points lobes) (* 2 (n2i (circuit-pick +tight_points tight))))
+			(max (* +knot_points lobes) (n2i (circuit-pick +tight_points tight))))
 		(* size (circuit-pick +tight_radius tight)) (circuit-pick +tight_spread tight)
 		(* +double_hpi (+ +double_1 (* +knot_skew (- (* +double_2 (elem-get picks 4)) +double_1))))
 		(circuit-pick +hilly_hills hilly) (circuit-pick +hilly_grade hilly)
@@ -512,7 +553,7 @@
 	;the next picks that make one as it should be; :nil if none of
 	;+circuit_tries does. A knot that +lobe_tries picks have not made
 	;steps down a lobe, to a figure of eight, then to a loop, which is
-	;soon made: every name has a circuit, and quickly, the app waiting on
+	;soon made, and a ring down to one of three, then to a knot of three: every name has a circuit, and quickly, the app waiting on
 	;it. All of it is of the seed, so it is the same circuit made
 	;anywhere, by the app or a child of its farm
 	(progn
@@ -534,7 +575,7 @@
 			(task-slice)
 			(when (and (<= sharpest (/ +double_1 least))
 					(circuit-smooth? xs zs)
-					(= (length crosses) (max 0 (dec lobes)))
+					(= (length crosses) (circuit-crossings shape lobes))
 					(circuit-steep? txs tzs crosses)
 					(circuit-clear? xs zs grid cell (* +clear_widths width) far crosses (n2i (/ +cross_near step))))
 				(defq land (circuit-land (doubles (* +land_shift (elem-get picks 0)) (* +land_shift (elem-get picks 1))) hills)
@@ -558,13 +599,17 @@
 					:xs xs :zs zs :txs txs :tzs tzs :ks ks :hs hs :banks (circuit-banks ks seed)
 					:land land :crosses crosses :kerbs kerbs :chevrons chevrons :gravel gravel :straights straights)))
 			(setq tries (inc tries))
-			;a knot that will not be made a lobe fewer, its size of that
+			;a knot that will not be made a lobe fewer, a ring a step less, its
+			;size of that
 			(when (and (not out) (> lobes 0) (= 0 (% tries +lobe_tries)))
-				(defq fewer (if (> lobes 2) (dec lobes) 0))
-				(setq radius (* radius (/ (circuit-size fewer) (circuit-size lobes)))
-					lobes fewer shape (if (= fewer 0) :loop :knot))))
+				(bind '(to fewer) (cond
+					((eql shape :ring) (list (if (> lobes 3) :ring :knot) 3))
+					((> lobes 2) (list :knot (dec lobes)))
+					((list :loop 0))))
+				(setq radius (* radius (/ (circuit-size to fewer) (circuit-size shape lobes)))
+					lobes fewer shape to)))
 		out))
 
 ;module
-(export-symbols '(+tunnel_deep circuit-make circuit-land circuit-key circuit-seed circuit-spec circuit-apart circuit-smooth? circuit-gravel-depth circuit-ground circuit-woods))
+(export-symbols '(+tunnel_deep +cross_tunnel_near circuit-crossings circuit-make circuit-land circuit-key circuit-seed circuit-spec circuit-apart circuit-smooth? circuit-gravel-depth circuit-ground circuit-woods))
 (env-pop)

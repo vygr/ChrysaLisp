@@ -103,7 +103,7 @@
 	;its walls are past the kerbs' place, how high its walls, how high its
 	;arch over them, and how much land is kept over it; the levels of land
 	;a portal's mouth is a hole in
-	+tunnel_gap 15 +tunnel_least 12
+	+tunnel_gap 15 +tunnel_least 12 +cross_past 25
 	+tube_side (n2d 1) +tube_wall (n2d 4.5) +tube_arch (n2d 2.5) +tube_crown (n2d 7) +tube_cover (n2d 1.5)
 	+mouth_levels 2
 	;the arch's steps; a road vertex's kind in a tunnel, its own more this;
@@ -185,7 +185,12 @@
 	;and each tunnel's two portals, (i way), the sample at its end and the
 	;way into it along the road, 1 or -1. A tunnel where the ground stands
 	;over the road by +tunnel_deep or more, two that are nearly one joined,
-	;one too short a cutting
+	;one too short a cutting. A crossing within circuit.inc's
+	;+cross_tunnel_near of a tunnel along the road under is over it, the
+	;tunnel reaching +cross_past past it, so no portal stands by the road
+	;over and it needs no bridge: as far as the road over, slanting across
+	;with its banks, keeps off the cutting before the portal, or it is left
+	;over a cut with nothing under it
 	(unless (defq out (. c :find :tunnels))
 		(defq hs (. c :find :hs) grounds (chunk-grounds c) n (length hs) runs (list) at :nil
 			deep (map (# (> (- %0 %1) +tunnel_deep)) grounds hs)
@@ -200,17 +205,36 @@
 						((and (not on) at) (push runs (list at (dec (!)))) (setq at :nil))))
 				'() (inc from) (+ from n 1))
 			;those nearly one joined, then those too short dropped
-			(defq joined (list))
-			(each (lambda ((s e))
-					(if (and (nempty? joined) (< (- s (second (last joined))) +tunnel_gap))
-						(elem-set (last joined) 1 e)
-						(push joined (list s e))))
-				runs)
-			(setq runs (filter (lambda ((s e)) (>= (- e s) +tunnel_least)) joined)))
+			(defq join_runs (lambda (runs)
+				(defq joined (list))
+				(each (lambda ((s e))
+						(if (and (nempty? joined) (< (- s (second (last joined))) +tunnel_gap))
+							(elem-set (last joined) 1 (max e (second (last joined))))
+							(push joined (list s e))))
+					(sort runs (# (- (first %0) (first %1)))))
+				joined))
+			(setq runs (filter (lambda ((s e)) (>= (- e s) +tunnel_least)) (join_runs runs)))
+			;each tunnel to reach past the crossings near it, and joined again
+			(each (lambda ((i j))
+					(defq under (if (< (elem-get hs i) (elem-get hs j)) i j))
+					(each (lambda (run)
+							(bind '(s e) run)
+							(defq at (% (+ (- under s) n n) n) long (- e s))
+							(cond
+								((<= at long)
+									(elem-set run 0 (min s (- (+ s at) +cross_past)))
+									(elem-set run 1 (max e (+ s at +cross_past))))
+								((<= (- at long) +cross_tunnel_near)
+									(elem-set run 1 (+ s at +cross_past)))
+								((<= (- n at) +cross_tunnel_near)
+									(elem-set run 0 (- s (- n at) +cross_past)))))
+						runs))
+				(. c :find :crosses))
+			(setq runs (join_runs runs)))
 		(defq flags (fill (doubles) n +double_0) portals (list))
 		(each (lambda ((s e))
-				(each! (lambda () (elem-set flags (% (!) n) +double_1)) '() s (inc e))
-				(push portals (list (% s n) 1) (list (% e n) -1)))
+				(each! (lambda () (elem-set flags (% (+ (!) n n) n) +double_1)) '() s (inc e))
+				(push portals (list (% (+ s n n) n) 1) (list (% (+ e n n) n) -1)))
 			runs)
 		(. c :insert :tunnels (setq out (list flags portals))))
 	out)
@@ -585,6 +609,13 @@
 		'() 1 +tube_segs)
 	(push out (list tw +tube_wall +double_-1 +double_0) (list tw +double_0 +double_-1 +double_0)))
 
+(defun tube-top (c d)
+	; (tube-top c d) -> :nil | metres
+	;how high over the road a tunnel's tube is d metres off its middle, its
+	;arch over its walls, :nil out past them
+	(defq tw (+ (* (. c :find :width) +double_1/2) +kerb_wide +tube_side) f (/ d tw))
+	(if (< f +double_1) (+ +tube_wall (* +tube_arch (sqrt (- +double_1 (* f f)))))))
+
 (defun tube-way (txs tzs i nd ny)
 	; (tube-way txs tzs i nd ny) -> doubles
 	;a way in the tube at sample i, across and up, in the world
@@ -778,5 +809,5 @@
 	(list (cat box_lo box_hi) out))
 
 ;module
-(export-symbols '(+tube_side +tube_crown chunk-land chunk-road chunk-tunnels chunk-bridges))
+(export-symbols '(tube-top chunk-land chunk-road chunk-tunnels chunk-bridges))
 (env-pop)

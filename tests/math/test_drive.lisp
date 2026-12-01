@@ -2,12 +2,12 @@
 
 (import "apps/demos/drive/chunk.inc")
 
-;names that have taught something: the three the app names; boring, a
-;knot of four lobes whose every pick failed, then a knot of three with a
-;kink, a cusp where its line doubled back, now one without; albert,
-;a figure of eight crossing low; albert1, starting on a bank by a
-;bridge; speedway, a loop
-(defq dr_names '("Round the Bend" "Hairpin Hill" "Ridge" "boring" "albert" "albert1" "speedway")
+;names that have taught something: three the app once named; boring,
+;a knot of four lobes whose every pick failed, then a knot of three with a
+;kink, a cusp where its line doubled back, now a ring of five crossings,
+;one over a tunnel; albert, a figure of eight crossing low; albert1,
+;starting on a bank by a bridge; speedway, a loop; blue, a ring of three
+(defq dr_names '("Round the Bend" "Hairpin Hill" "Ridge" "boring" "albert" "albert1" "speedway" "blue")
 	dr_circuits (map (# (circuit-make (circuit-seed %0))) dr_names))
 
 (defun dr-near (a b tol)
@@ -30,8 +30,8 @@
 			dx (- (first xs) (last xs)) dz (- (first zs) (last zs)))
 		(assert-true (cat name " closes on itself, its last sample a step from its first")
 			(dr-near (sqrt (+ (* dx dx) (* dz dz))) step (* step +double_1/2)))
-		(assert-eq (cat name " crosses itself once fewer than its lobes")
-			(max 0 (dec (. c :find :lobes))) (length (. c :find :crosses)))
+		(assert-eq (cat name " crosses itself as its shape says, a knot once fewer than its lobes, a ring as many")
+			(circuit-crossings (. c :find :shape) (. c :find :lobes)) (length (. c :find :crosses)))
 		(assert-true (cat name " never turns back on itself, boring once did")
 			(circuit-smooth? xs zs))
 		(assert-true (cat name " is a loop with no lobes or a knot with some")
@@ -64,13 +64,14 @@
 		(assert-true (cat name "'s road, every piece whole and in its box") good))
 	dr_names dr_circuits)
 
-;nothing of the land in a tunnel's tube, at any level: over it the land
+;nothing of the land in a tunnel's tube, (tube-top), at any level of
+;near: over it the land
 ;stands clear of its arch, the road over at a crossing high enough, and a
 ;skirt at a chunk's edge stops at the arch, boring's once hung into it
 (each (lambda (name c)
 		(defq xs (. c :find :xs) zs (. c :find :zs) hs (. c :find :hs) n (. c :find :n)
 			tunnels (first (chunk-tunnels c)) mouths (map (const first) (second (chunk-tunnels c))) ks (list) good :t
-			side (+ (* (. c :find :width) +double_1/2) +tube_side) side2 (* side side))
+			side (+ (* (. c :find :width) +double_1/2) +double_3) side2 (* side side))
 		(times n (if (> (elem-get tunnels (!)) +double_0) (push ks (!))))
 		(each (lambda (level)
 				(defq size (* +chunk_base (n2d (<< 1 level))) keys (Fmap 31))
@@ -88,10 +89,24 @@
 									(defq dx (- x (elem-get xs k)) dz (- z (elem-get zs k)) d (+ (* dx dx) (* dz dz)))
 									(if (< d near) (setq near d at k)))
 								ks)
-							;not at its mouths, where the land comes down to the road
+							;not at its mouths, where the land comes down to the road, and
+							;under its arch there, the plan's way off its nearest sample
 							(and at (notany (# (< (abs (- %0 at)) 4)) mouths)
-								(< (- y (elem-get hs at)) (- +tube_crown +double_1/2)) (setq good :nil)))
+								(defq top (tube-top c (sqrt near)))
+								(< (- y (elem-get hs at)) (- top +double_1/4)) (setq good :nil)))
 						'() 0 (/ (length mesh) +land_floats)))))
 			'(0 1 2 3))
 		(assert-true (cat name "'s land is clear of its tunnels' tubes") good))
+	dr_names dr_circuits)
+
+;no portal of a tunnel by a crossing, on either road: a crossing near a
+;tunnel along the road under is over it, the tunnel reaching past it, and
+;the road over then needs no bridge; boring's once had a bridge's deck and
+;a portal's face a few metres apart
+(each (lambda (name c)
+		(defq n (. c :find :n) portals (map (const first) (second (chunk-tunnels c))))
+		(assert-true (cat name "'s portals stand clear of its crossings")
+			(every (lambda ((i j))
+					(notany (lambda (p) (or (< (circuit-apart p i n) 10) (< (circuit-apart p j n) 10))) portals))
+				(. c :find :crosses))))
 	dr_names dr_circuits)
