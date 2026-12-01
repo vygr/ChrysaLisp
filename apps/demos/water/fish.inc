@@ -269,7 +269,7 @@
 	; (fish-type kind) -> num
 	;the type of a kind of fish, what its body is and what it meets, and
 	;what its sense finds, its own kind
-	(case kind (0 +type_silver) (1 +type_striped) (2 +type_shark) (+type_ray)))
+	(case kind (0 +type_silver) (1 +type_striped) (2 +type_shark) (3 +type_ray)))
 
 (defun school-new (water eye forward far kind world)
 	; (school-new water eye forward far kind world) -> :nil | school

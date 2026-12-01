@@ -454,6 +454,13 @@ each rule and worked examples of the right and wrong way. In short:
 	put its first fish, which then took fronds for mates and stopped the
 	app, 2026-12-01.
 
+*	**`case` Is Not `cond`:** its default clause is `(:t body)`. A last
+	clause of one form, `(+type_ray)`, as `cond`'s default, is a clause
+	whose key is that form, evaluated if a `+` name, and no body: what
+	matches no key gives `:nil`, with no error. Water's rays had no type
+	so, found when the physics refused it, 2026-12-01. Write `(:t ...)`,
+	or the key, `(3 +type_ray)`.
+
 *	**A Body of `lib/physics` Has a Type and a Mask:** its type what it
 	is, always said, never 0, and its mask the types it meets, -1 all if
 	not said, never 0, as a look's mask is the types it finds. Two bodies
