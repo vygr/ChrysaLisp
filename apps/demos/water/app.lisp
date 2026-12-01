@@ -1369,7 +1369,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 2))
+	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,

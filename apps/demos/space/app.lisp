@@ -1244,7 +1244,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4 :detail_gpu 0))
+	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4 :detail_gpu 1))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,

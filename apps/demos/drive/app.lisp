@@ -88,7 +88,8 @@
 	;and how much higher, along the way of its line where it is, taken
 	;over so far either side, and how fast the view eases to it
 	+eye_over (n2d 1.6) +look_ahead (n2d 30) +look_over (n2d 0.6) +look_span (n2d 10) +look_ease (n2d 10)
-	;the rungs of detail, lib/gpu/detail.inc, (Details), all of it first.
+	;the rungs of detail, lib/gpu/detail.inc, (Details), the least of it
+	;first, till a config saved says where it was.
 	;The CPU's, what building a frame takes: the coarsest level of land,
 	;(land-size), whose chunks draw their trees, and how near a chunk is
 	;split, of its size. The GPU's, what a pixel takes: how far the road's
@@ -1151,7 +1152,8 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :circuit +circuit_first :large :nil :music :t :day 60 :ride -1 :riding :t :detail_cpu 0 :detail_gpu 0))
+	(scatter (Emap) :version +config_version :circuit +circuit_first :large :nil :music :t :day 60 :ride -1 :riding :t
+		:detail_cpu (dec (length +cpu_rungs)) :detail_gpu (dec (length +gpu_rungs))))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
