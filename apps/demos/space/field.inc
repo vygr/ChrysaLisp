@@ -414,7 +414,8 @@
 	;two rocks touching, reaching ri and rj, way from i to j, depth how far
 	;one is in the other: if coming together, bounced apart by their
 	;mover's hit, the bigger moved the less, losing some of their speed,
-	;grinding and gripping so each is set turning, heard, a crunch; and
+	;grinding and gripping so each is set turning, heard, a crunch as big
+	;as the smaller of the two; and
 	;shoved apart so they do not sink into each other: a pair is met once
 	;in +meet_parts frames, so the shove is eased in over the frames till
 	;the next, not a jump, ease of it if not all
@@ -422,7 +423,7 @@
 		(++ bumps)
 		(defq at (first (elem-get rocks i)))
 		(push hits (list (+ (elem-get at 0) (* (first way) ri)) (+ (elem-get at 1) (* (second way) ri))
-			(+ (elem-get at 2) (* (third way) ri)) (neg closing)))))
+			(+ (elem-get at 2) (* (third way) ri)) (neg closing) (min ri rj)))))
 
 (defun rocks-met (i j way depth stands)
 	; (rocks-met i j way depth stands)

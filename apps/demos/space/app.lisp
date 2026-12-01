@@ -213,6 +213,9 @@
 	;one, and at most how many a frame
 	crunches :nil crunch_far :nil +near_least (n2d 0.26) +far_least (n2d 0.075) +far_most +double_1/2
 	+hit_least (n2d 0.8) +hear_far (n2d 300) +hear_near (n2d 110) +hear_most 2
+	;the reach of the rock whose crunch is half as loud as the biggest, and
+	;how big a blast's crack is heard
+	+crunch_size (n2d 12) +blast_size (n2d 100)
 	moon_map :nil moon_pixels :nil
 	;where the eye is in the box of the field
 	eye :nil
@@ -542,16 +545,17 @@
 	;as hits, as hard as a blast's
 	(defq now (pii-time))
 	(setq cracks (filter (lambda ((due x y z))
-			(cond ((> due now)) ((push hits (list x y z +blast_crunch)) :nil)))
+			(cond ((> due now)) ((push hits (list x y z +blast_crunch +blast_size)) :nil)))
 		cracks)))
 
 (defun hear-hits ()
 	;the hits of the rocks since last time that are hard enough heard, the
 	;loudest few of those near enough: a near crunch close by, the far one
-	;further off, as loud as the hit was hard and the less the further, from
-	;the side of the eye it is on. Those not heard are let go of
+	;further off, as loud as the hit was hard and the rock that hit big, the
+	;less the further, from the side of the eye it is on, behind as well as
+	;ahead. Those not heard are let go of
 	(defq right (sky-cross forward up) heard (list))
-	(each (lambda ((x y z speed))
+	(each (lambda ((x y z speed size))
 			(when (> speed +hit_least)
 				(defq r (way-from-eye (doubles x y z) eye) d (sqrt (+ (nums-dot r r) +double_1)))
 				;near enough to see and ahead of the eye, and hard enough, a spray
@@ -562,7 +566,7 @@
 					(if (> (length sprays) +spray_most) (setq sprays (slice sprays 1 -1))))
 				(when (< d +hear_far)
 					(defq near (- +double_1 (/ d +hear_far))
-						loud (* (min +double_1 (/ speed +loud_speed)) near near))
+						loud (* (min +double_1 (/ speed +loud_speed)) (/ size (+ size +crunch_size)) near near))
 					(push heard (list loud d (/ (nums-dot r right) d))))))
 		hits)
 	(setq hits (list))
@@ -885,7 +889,7 @@
 							;it broke, between its pieces
 							(when broke
 								(bind '(x y z) at)
-								(times 4 (push hits (list x y z +blast_crunch)))
+								(times 4 (push hits (list x y z +blast_crunch +blast_size)))
 								(debris middle))
 							:t))
 					(push blasts (list (cat at) now +double_0 +blast_reach +blast_strength +blast_life +blast_light +blast_glow_most :nil))
