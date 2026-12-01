@@ -158,7 +158,8 @@ Its springs come next.
 * The toolbar: the circuit's name, any name, Enter to make it, "boring" the
   first time; the ride held still or let go on; who drives: the
   autopilot, point, or drive; the song before, play or
-  pause and the song after, of the user's Jukebox favourites. The play button's tip is the song's name.
+  pause and the song after, of the user's Jukebox favourites, the song's
+  name at the end of the line of status.
   Entering the name of the circuit it is on again goes back to the grid.
 * In point, the pointer over the picture: across it, the side of the road
   to pull the line to, the middle the line itself and its edges four fifths

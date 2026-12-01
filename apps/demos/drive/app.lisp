@@ -370,9 +370,9 @@
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Drive" (+sym_close +sym_max +sym_min) +event_close)
-	;the circuit, by its name, any name, the music, and how it goes, short,
-	;so the row is never wider than the frame: the song's name is the play
-	;button's tip
+	;the circuit, by its name, any name, the music, and how it goes, the
+	;song last, cut off where the row ends, so the row is never wider than
+	;the frame
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
 		;the ride, held and let go, the music's buttons after
@@ -1750,11 +1750,11 @@
 	(bar-show))
 
 (defun music-show ()
-	;the play button a pause while the music is on, to stop it, its tip the
-	;song's name
-	(defq play (second (. *music* :children)) song (. music :title))
-	(. play :set_text (num-to-utf8 (if song +sym_media_pause +sym_media_play)))
-	(def play :tip_text (ifn song "play"))
+	;the play button a pause while the music is on, to stop it, its tip
+	;what it does
+	(defq play (second (. *music* :children)) on (. music :title))
+	(. play :set_text (num-to-utf8 (if on +sym_media_pause +sym_media_play)))
+	(def play :tip_text (if on "pause" "play"))
 	(bar-show))
 
 (defun detail-set ()
@@ -1945,7 +1945,8 @@
 							"." (str (/ (% metres 1000) 100)) " km, " (str (n2i (* speed +kmh))) " km/h in "
 							(str (inc gear))
 							(if (> (+ (defq less_cpu (. (. detail :cpu) :rung)) (defq less_gpu (. (. detail :gpu) :rung))) 0)
-								(cat ", less " (str less_cpu) "/" (str less_gpu)) ""))))
+								(cat ", less " (str less_cpu) "/" (str less_gpu)) "")
+							(if (defq song (. music :title)) (cat ", " song) ""))))
 					(music-show)
 					(setq frames 0 since now)
 					(. jobs :refresh 20000000)))))

@@ -654,9 +654,11 @@
 	(setq shown :nil))
 
 (defun music-show ()
-	;the play button a pause while the music is on, to stop it
-	(. (second (. *music* :children)) :set_text
-		(num-to-utf8 (if (. music :title) +sym_media_pause +sym_media_play))))
+	;the play button a pause while the music is on, to stop it, its tip
+	;what it does
+	(defq play (second (. *music* :children)) on (. music :title))
+	(. play :set_text (num-to-utf8 (if on +sym_media_pause +sym_media_play)))
+	(def play :tip_text (if on "pause" "play")))
 
 (defun config-default ()
 	;the first time
