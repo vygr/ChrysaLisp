@@ -47,9 +47,10 @@
 (bits +swap_flag 8
 	(bit free keep))
 
-;load flags, free is for an image that is only ever shown
+;load flags, free is for an image that is only ever shown, nodes for one
+;the nodes of the machine draw with, its pixels in shared memory
 (bits +load_flag 0
-	(bit shared noswap free))
+	(bit shared noswap free nodes))
 
 ;flags
 (bits +canvas_flag 0

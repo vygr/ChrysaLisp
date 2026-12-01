@@ -210,3 +210,26 @@
 (assert-true "no pair of them listed" (empty? (. (. tw :collide) :pairs)))
 (assert-true "and they are bounced apart, each its share" (and (< (first tw_va) +double_0) (> (first tw_vb) +double_0)))
 (assert-true "one off a fixed thing, all of the way" (> (second tw_vc) +double_0))
+
+;a flock, of what a sense keeps of the things that move, its mask theirs
+;and not the stones': how many, their middle, their mean velocity, and
+;the push from those nearer than near, the nearer the more
+(defq tw (Physics (tw-at 100 100 100) (n2d 8))
+	tw_f1 (. tw :add :fish (tw-at 50 50 50) tw_ball :drift (tw-at 1 0 0) :mask 2)
+	tw_f2 (. tw :add :fish (tw-at 52.5 50 50) tw_ball :drift (tw-at 0 1 0) :mask 2)
+	tw_f3 (. tw :add :fish (tw-at 50 54 50) tw_ball :drift (tw-at 0 0 1) :mask 2)
+	tw_f4 (. tw :add :fish (tw-at 80 80 80) tw_ball :mask 2)
+	tw_stone (. tw :fix :here :stone (tw-at 50 50 47) tw_ball)
+	tw_kept (. tw :keep (. tw :sense tw_f1 :mates +double_8 2)))
+(assert-true "nothing kept yet, no flock" (not (. tw :flock tw_f1 tw_kept +double_3)))
+(. tw :step +tw_dt)
+(defq tw_mover (. tw :mover) tw_flock (. tw :flock tw_f1 tw_kept +double_3)
+	tw_p2 (. tw_mover :place tw_f2) tw_p3 (. tw_mover :place tw_f3))
+(defq +tw_close (n2d 0.0001))
+(defun tw-near? (a b) (< (reduce (lambda (m x) (max m (abs x))) (nums-sub a b) +double_0) +tw_close))
+(assert-eq "the two near it, not itself, the far one nor the stone" 2 (first tw_flock))
+(assert-true "their middle" (tw-near? (second tw_flock) (nums-scale (nums-add tw_p2 tw_p3) +double_1/2)))
+(assert-true "their mean velocity" (tw-near? (third tw_flock) (tw-at 0 0.5 0.5)))
+(defq tw_away (nums-sub (. tw_mover :place tw_f1) tw_p2))
+(assert-true "pushed from the one nearer than near, near over how near, not from the other"
+	(tw-near? (elem-get tw_flock 3) (nums-scale tw_away (/ +double_3 (nums-dot tw_away tw_away)))))

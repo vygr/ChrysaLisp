@@ -261,6 +261,29 @@
 		;same nums if asked again
 		(. (get :collide this) :keep sense))
 
+	(defmethod :flock (thing kept near)
+		; (. physics :flock thing kept near) -> :nil | (n middle velocity push)
+		;what a flock steers by, of the things kept, (:keep), of a sense of
+		;thing's whose mask senses only things that move: how many, thing
+		;itself not one of them, the middle of them, their mean velocity,
+		;and the push away from those nearer than near, each the more the
+		;nearer, near at a touch. :nil with none. A boid turns to the mean
+		;velocity, toward the middle, and along the push, by weights its own
+		(defq mover (get :mover this) at (. mover :place thing) n 0 nn (* near near)
+			middle (doubles +double_0 +double_0 +double_0) velocity (doubles +double_0 +double_0 +double_0)
+			push (doubles +double_0 +double_0 +double_0))
+		(each (lambda (other)
+				(unless (= other thing)
+					(++ n)
+					(defq p (. mover :place other) d (nums-sub at p) dd (nums-dot d d))
+					(nums-add middle p middle)
+					(nums-add velocity (. mover :velocity other) velocity)
+					(and (> dd +double_0) (< dd nn) (nums-add push (nums-scale d (/ near dd)) push))))
+			kept)
+		(when (> n 0)
+			(defq k (recip (n2d n)))
+			(list n (nums-scale middle k middle) (nums-scale velocity k velocity) push)))
+
 	(defmethod :fix (group kind place shape &rest props)
 		; (. physics :fix group kind place shape [:scale s :turn q :mask m]) -> id
 		;a thing that never moves, of the world's static environment, a

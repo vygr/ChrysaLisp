@@ -197,6 +197,15 @@
 					(+audio_rpc_type +audio_type_stream_write)
 					(+audio_stream_handle handle)) data))))
 
+(defun audio-stream-lead (rate least gap)
+	; (audio-stream-lead rate least gap) -> frames
+	;how far ahead of what is heard a stream fed once a frame is kept: two
+	;of the gaps between its feeds, gap microseconds the last, so a slow
+	;frame, the emulator's, never lets it run dry and click; least at the
+	;least, a fast frame's lead as it was, and half a second at the most. A
+	;gap of more than a second, the first feed, says nothing, least
+	(if (> gap 1000000) least (max least (min (/ rate 2) (/ (* rate gap) 500000)))))
+
 (defun audio-stream-close-rpc (handle)
 	; (audio-stream-close-rpc handle)
 	(when (defq service (audio-service))

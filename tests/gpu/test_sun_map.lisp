@@ -120,6 +120,9 @@
 
 (cond
 	((not (canvas-shared 4 4 1)) (test-skip "the sun's map" "this host has no shared memory"))
+	((= (gpu-format) 0)
+		(sm-run :t "the CPU")
+		(test-skip "the GPU's sun map" "this host has no GPU"))
 	(:t (sm-run :t "the CPU")
-		(if (= (gpu-format) 0) (test-skip "the GPU's sun map" "this host has no GPU")
-			(progn (sm-run :nil "the GPU") (sm-run-pass "the GPU, the map a pass")))))
+		(sm-run :nil "the GPU")
+		(sm-run-pass "the GPU, the map a pass")))

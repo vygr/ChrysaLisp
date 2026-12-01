@@ -712,11 +712,11 @@
 					(unless (>= n 2) (sh-err "wrong number of args, a type then its names" form))
 					(unless (find (defq type name) *sh_vertex_types*)
 						(sh-err "wrong type, a float or a vector" form))
-					(each (lambda (name)
+					(each! (lambda (name)
 							(sh-name name form)
 							(push (case op (defattr attrs) (definstance instances) (:t varyings)) (list name type))
 							(push syms (list name type (if (eql op 'defvarying) :varying :attr))))
-						(slice form 2 -1)))
+						(list form) 2 -1))
 				((eql op 'deftexture)
 					;a picture the shader reads from, with (texture name uv). It
 					;is given beside the inputs, and is not one: it is no number

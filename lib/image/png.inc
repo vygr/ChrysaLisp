@@ -134,7 +134,7 @@
 				((eql (first chunk) "tRNS") (setq clear data))
 				((eql (first chunk) "IEND") (setq chunk :nil))))
 		(when (and chunk (= interlace 0) (> (png-channels colour) 0) (find depth '(1 2 4 8 16)))
-			(defq canvas (Canvas w h 1) pixmap (getf canvas +canvas_pixmap 0))
+			(defq canvas (canvas-new w h) pixmap (getf canvas +canvas_pixmap 0))
 			(setf pixmap +pixmap_type 32 0)
 			;stream, idat, inflate, unfilter, pixmap. The palette and what is
 			;clear are bytes, given as hex, a reader takes no byte as it is in

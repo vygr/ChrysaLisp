@@ -150,6 +150,14 @@ sees. It never scans its own list of things.
 	The same nums each time. `(. world :ways)` is the way to each and how
 	far, four numbers each.
 
+*	`(. world :flock thing kept near) -> (n middle velocity push) | :nil`,
+	what a flock steers by, of the things kept by a sense of `thing`'s,
+	`(:keep)`, its mask sensing only things that move: how many, the middle
+	of them, their mean velocity, and the push away from those nearer than
+	`near`, each the more the nearer. A boid turns to the mean velocity,
+	toward the middle and along the push, by weights of its own; flocks
+	that come within a sense's reach of each other become one.
+
 ## The Step
 
 `(. world :step dt)` is `(. world :move dt)`, every thing moved on and its

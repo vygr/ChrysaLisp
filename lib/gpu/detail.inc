@@ -9,7 +9,9 @@
 ; back and forth between two. For the first few seconds, and a few seconds
 ; after (:hold), as when a new world is being made, it is left where it
 ; is. The app keeps the rung it ended on and starts from it next time.
-; Drive, Water, Space and Flight each have one, each its own rungs.
+; Drive, Water, Space and Flight each have one, each its own rungs; or
+; two, (Details), one of the CPU's work and one of the GPU's, and only the
+; side that holds the frames back moves.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;module
@@ -64,6 +66,62 @@
 		(/= to rung))
 	)
 
+(defclass Details (cpu_least gpu_least &optional cpu_rung gpu_rung slow_under fast_over) :nil
+	; (Details cpu_least gpu_least [cpu_rung gpu_rung slow_under fast_over]) -> details
+	;two ladders, (Detail), one of what the CPU does for a frame, building
+	;it, how many draws and how far, and one of what the GPU does, how much
+	;to a pixel: a machine may have a fast CPU and a slow GPU, or the other
+	;way, or both slow or fast. Each frame the app says how long each side
+	;took, (:frame), and each second, (:fit), only the side that holds the
+	;frames back moves: down, the one that takes the longer; up, the one
+	;that takes the shorter, the most room to spare; or the other, if that
+	;side has no ladder at all, as an app with knobs of one side only
+	;has, or going up, is all of it already. After one moves the other is held a few seconds, so the times
+	;settle first
+	(def this :cpu (Detail cpu_least cpu_rung slow_under fast_over)
+		:gpu (Detail gpu_least gpu_rung slow_under fast_over) :cpu_sum 0 :gpu_sum 0)
+
+	(defmethod :cpu ()
+		; (. details :cpu) -> detail
+		(get :cpu this))
+
+	(defmethod :gpu ()
+		; (. details :gpu) -> detail
+		(get :gpu this))
+
+	(defmethod :hold ()
+		; (. details :hold) -> details
+		(. (get :cpu this) :hold) (. (get :gpu this) :hold)
+		this)
+
+	(defmethod :frame (cpu gpu)
+		; (. details :frame cpu gpu) -> details
+		;how long a frame took of each side, the same units each
+		(def this :cpu_sum (+ (get :cpu_sum this) cpu) :gpu_sum (+ (get :gpu_sum this) gpu))
+		this)
+
+	(defmethod :fit (rate)
+		; (. details :fit rate) -> :nil | :cpu | :gpu
+		;the side that holds the frames back fitted to the last second's
+		;rate, :cpu or :gpu if its rung moved
+		(defq cpu_side (>= (get :cpu_sum this) (get :gpu_sum this)) slow (< rate (get :under (get :cpu this)))
+			side (if slow cpu_side (not cpu_side)) ladder (get (if side :cpu :gpu) this))
+		;a side with no ladder at all, the other's: an app with knobs of one
+		;side only has them do for both, less of what one side does is less
+		;of the other's too. Fast, a side already all of it, the other's, so
+		;what was let go of comes back whichever side seems to take longer:
+		;the GPU's time is to the frame shown, its wait for the display in
+		;it. Slow, a ladder that has run out stays, the other side is not
+		;what holds the frames back
+		(if (or (= (get :least ladder) 0) (and (not slow) (<= (. ladder :rung) 0)))
+			(setq side (not side) ladder (get (if side :cpu :gpu) this)))
+		(defq other (get (if side :gpu :cpu) this))
+		(def this :cpu_sum 0 :gpu_sum 0)
+		(when (. ladder :fit rate)
+			(. other :hold)
+			(if side :cpu :gpu)))
+	)
+
 ;module
-(export-classes '(Detail))
+(export-classes '(Detail Details))
 (env-pop)

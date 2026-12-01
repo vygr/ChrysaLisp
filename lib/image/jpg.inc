@@ -374,7 +374,7 @@
 			(or (= (length comps) 1) (= (length comps) 3))
 			(every (# (elem-get (. head :find :quant) (elem-get %0 3))) comps))
 		(defq w (. head :find :width) h (. head :find :height)
-			canvas (Canvas w h 1) pixmap (getf canvas +canvas_pixmap 0)
+			canvas (canvas-new w h) pixmap (getf canvas +canvas_pixmap 0)
 			;what the decode needs, numbers and lists of them, that go in its form
 			info (list w h comps (. head :find :scan) (map (# (if %0 (apply (const list) %0))) (. head :find :quant))
 				(. head :find :dc) (. head :find :ac) (. head :find :restart) (. head :find :spectral)))

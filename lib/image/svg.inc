@@ -1276,7 +1276,7 @@
 	(cond
 		((or most_w (<= scale 1.0)) canvas)
 		(:t (bind '(w h) (. canvas :pref_size))
-			(. (Canvas w h 1) :resize canvas))))
+			(. (canvas-new w h) :resize canvas))))
 
 (defun SVG-info (stream)
 	; (SVG-info stream) -> (width height type) | (-1 -1 -1)

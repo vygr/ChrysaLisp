@@ -31,7 +31,7 @@
 		(if (= scale 1) canvas
 			;drawn big, and made the size it is to be
 			(bind '(w h) (. canvas :pref_size))
-			(. (Canvas w h 1) :resize canvas))))
+			(. (canvas-new w h) :resize canvas))))
 
 ;the canvas is told what this reads
 (canvas-loader ".cwb" CWB-info CWB-load)

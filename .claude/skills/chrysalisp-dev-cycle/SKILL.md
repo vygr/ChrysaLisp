@@ -344,6 +344,12 @@ From the machine the work is on:
 	launch path of a command, is tried on the emulator as well, after a
 	`make it`: `echo "echo hi" | ./run_tui.sh -e -n 1 -f`.
 
+	`-e` and `-V` run `obj/vp64/`, which `make` and `make all boot` do not
+	touch: after any VP change, a `lisp.vp` of a service say, `make vp` too,
+	or the emulator runs the old natives. The audio service's
+	`(audio-change)` took two args under `-e` a day after it took four,
+	2026-12-01, `wrong_types` the only sign.
+
 	A change to a translator or to `lib/trans/vp_parse.vp` changes the
 	id every native is noted by, so after it: `make all boot`, then `make
 	apps`, on each machine, and `obj/<cpu>/<abi>/sys/natives_trans` is

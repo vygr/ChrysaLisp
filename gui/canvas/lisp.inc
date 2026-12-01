@@ -328,6 +328,14 @@
 		(. canvas :set_size width height)
 		canvas))
 
+(defun canvas-new (width height)
+	; (canvas-new width height) -> canvas
+	;the canvas a loader reads a picture into: its pixels in shared memory,
+	;(canvas-shared), if (canvas-load) was asked for that, +load_flag_nodes,
+	;and the host has it, so the nodes all read the one copy and it is
+	;never copied there after; its own pixels if not
+	(or (and (get 'load_nodes) (canvas-shared width height 1)) (Canvas width height 1)))
+
 (defun canvas-key (canvas)
 	; (canvas-key canvas) -> 0 | key
 	;the key of the shared memory the pixels of a canvas are in, 0 if
@@ -370,7 +378,9 @@
 			(defq this (Canvas-pixmap this))))
 	(when (and (not this) (setq stream (ifn stream (file-stream file))))
 		;load and maybe add to cache
-		(defq this (if (defq kind (canvas-loader-of file)) ((third kind) stream)))
+		;the loader runs here, and (canvas-new) finds what was asked of it
+		(defq load_nodes (bits? flags +load_flag_nodes)
+			this (if (defq kind (canvas-loader-of file)) ((third kind) stream)))
 		(when this
 			(defq pixmap (getf this +canvas_pixmap 0))
 			(if (bits? flags +load_flag_shared)

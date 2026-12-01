@@ -47,6 +47,12 @@
 (defq +small ''(640 480) +large ''(1024 768))
 
 (defq +timer_rate (/ 1000000 60)
+	;how many times what this task took over a frame till the next, so it
+	;has a quarter of its node at most, the apps beside it the rest; half its
+	;node when the GPU draws the frames, what it takes is then all its own,
+	;building them, and under an emulator, all of it slower, the rate is not
+	;held down by it
+	+pace 4 +pace_gpu 2
 	;the grid, cells each way and how big a cell is, the GPU's, and the
 	;CPU's of cells twice as big over the same ground, for a host with no
 	;GPU: a quarter of the vertices, each of which is five samples of the
@@ -139,9 +145,9 @@
 	;the lean the way of flying wanted last, what turn it was in
 	lean_want +double_0
 	;how much less detail it draws, 0 all of it to 4 least, for a GPU too
-	;slow for all of it, and the ladder that moves it by the rate, (Detail)
-	;of lib/gpu/detail.inc, slow under +rate_least and fast over +rate_most,
-	;frames a second
+	;slow for all of it, and the ladders that move it by the rate,
+	;(Details) of lib/gpu/detail.inc, the GPU's, this, and the CPU's, none
+	;yet, slow under +rate_least and fast over +rate_most, frames a second
 	detail 4 ladder :nil +rate_least 28 +rate_most 50
 	;how the eight lies, the cosine and sine of its turn on the land
 	eight_lie (doubles +double_1 +double_0)
@@ -685,9 +691,15 @@
 		(setq given start frame_took (- (pii-time) start))))
 
 (defun detail-fit (rate)
-	;the detail to what the GPU keeps up with, by the rate of the second
-	;gone, (Detail) of lib/gpu/detail.inc
-	(if (. ladder :fit rate) (setq detail (. ladder :rung))))
+	;the detail to what the CPU and the GPU keep up with, by the rate of the
+	;second gone, (Details) of lib/gpu/detail.inc
+	(if (. ladder :fit rate) (setq detail (. (. ladder :gpu) :rung))))
+
+(defun pace ()
+	; (pace) -> num
+	;how many times what this task took over a frame till the next, +pace,
+	;or +pace_gpu when the GPU draws the frames
+	(if (eql (get :kind render) :gpu) +pace_gpu +pace))
 
 (defun main ()
 	(setq select (task-mboxes +select_size)
@@ -701,7 +713,7 @@
 	(. render :mesh +mesh_moon (globe-verts 48 24) (first moon_files))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
-	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" +load_flag_noswap)) :swap +swap_write))
+	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
 	(. render :mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
 	(. render :mesh +mesh_cloud (sky-verts) (first cloud_files))
@@ -716,7 +728,7 @@
 	;the day goes on from where it was when last closed, seconds into it
 	(setq day_start (n2d (. *config* :find :day))
 		;the detail it had, the least the first time, to go up from
-		detail (. *config* :find :detail) ladder (Detail 4 detail +rate_least +rate_most))
+		detail (. *config* :find :detail) ladder (Details 0 4 0 detail +rate_least +rate_most))
 	;somewhere over the land by chance, any way, the eight taken up there
 	(setq land_height (shader-vp-func (shader-load (cat *app_root* "land.shader")) 'ground)
 		place (launch-place) way (launch-way))
@@ -809,14 +821,19 @@
 				;long as this one took here if that is more: never more than a
 				;quarter of this node, the apps beside it have the rest
 				(defq took (- (pii-time) start))
-				(setq due (max (+ due (max +timer_rate (* took 4))) (pii-time)))
+				;what each side took, the CPU's building it, paced, and the
+				;GPU's, from given to shown, (Details)
+				(. ladder :frame (* took (pace)) (get :took render))
+				(setq due (max (+ due (max +timer_rate (* took (pace)))) (pii-time)))
 				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
 				(. render :tick)
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
-							(. render :how) (if (> detail 0) (cat ", detail less " (str detail)) "")
+							(. render :how)
+							(if (> (+ (defq less_cpu (. (. ladder :cpu) :rung)) (defq less_gpu (. (. ladder :gpu) :rung))) 0)
+								(cat ", detail less " (str less_cpu) "/" (str less_gpu)) "")
 							(if (defq song (. music :title)) (cat ", " song) "")))
 					(setq frames 0 since now)
 					;a child of the farm that has died or is too slow is
