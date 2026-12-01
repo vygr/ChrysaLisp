@@ -6,10 +6,10 @@ machine, and the land round it, its woods and the horizon are chunks made by
 a farm of children as they come into view. It plays the user's Jukebox
 favourites behind it.
 
-This is its first stage: the circuits, the land, the woods, the day and the
-night. The eye rides round over the middle of the road, at the speed and
-in the gear a car would be, heard but not yet seen. A car, its springs
-and an autopilot that takes the bends come next.
+The circuits, the land, the woods, the day and the night, a field of cars
+on each circuit, and this car, driven by an autopilot, by the autopilot
+with a hand on it, or by hand. The eye rides behind this car and over it.
+Its springs come next.
 
 ## What is in it
 
@@ -29,9 +29,12 @@ and an autopilot that takes the bends come next.
   under the plan, kept off the one in front by a gap of its own and a
   time's worth of its speed, the gap breathing in and out at its own
   pace, so the field bunches and strings out; never nearer than a floor,
-  and closing no faster than it could brake from. None overtakes. This
-  one keeps close behind the last, as near as it can be without touching,
-  a little over its plan to catch up. Each points along its own path
+  and closing no faster than it could brake from. None overtakes another.
+  They race this car: one it is in front of, in its way, follows it as it
+  follows any car, and one it draws alongside moves over off its line to
+  leave it a car's width, on the side it is, kept on the road, and back
+  once it is clear, so a car dived up the inside gives it the bend. Each
+  points along its own path
   across the road, so it does not slide round a bend, banked with the
   road, on it. The road, the line and the plan are read off a curve
   through their samples, Catmull-Rom, so nothing turns in a step at each,
@@ -45,6 +48,41 @@ and an autopilot that takes the bends come next.
   at three levels of detail, each car an instance of them, (definstance);
   the wheels turn as far as the car rolls, the front ones steer with the
   line's bend, shown three times the true angle, too small to see.
+* This car, black, a red light at its back, driven three ways:
+  * By the autopilot, as the others are, as close behind the car in its
+    lane as it can be without touching, a little over its plan to catch
+    up.
+  * Point: the autopilot with a hand on it, which plans a path and
+    drives it exactly, never sliding, never at the road's edge. Each
+    frame its path is a curve from where the car is, the way it points,
+    to where it is committed to be half a second ahead, the path it
+    planned before; and from there a curve to its line, two seconds
+    ahead, pulled towards the side of the road the pointer is, all the
+    way to that edge; and on along that line. The faster it goes the
+    more of the path ahead is committed, so the hand places it closely
+    at a hairpin and only shapes the line far ahead at full speed. Its
+    speed is the pace the hand asks, never faster than it can take each
+    bend of its path and slow in time, a few hundred metres ahead, so a
+    poor line costs time and never runs it off. It comes up close behind
+    a car in its lane, and may go a little faster than the field, to
+    pass.
+  * Drive: by hand, all of it, its handling `handling.inc`'s: a car seen
+    from above as a wheel at each axle, its tyres gripping more as they
+    slip to a peak and less past it, its weight going back as it pulls
+    away and forward as it brakes, what an axle gives to pulling or
+    braking taken from its grip across. So it runs wide turned in too
+    fast, steps its back out given too much throttle out of a slow bend,
+    and tightens its line if lifted in one. An aid keeps it from spinning:
+    it turns no faster than its grip holds at its speed, and slides no
+    more than 20 degrees across the way it points. The road's edge is a
+    wall: at it the car goes no further out, loses speed scraping along
+    it and turns to run with the road. It is held a car's width off one
+    alongside and never nearer the back of one in its lane than the
+    autopilot would come.
+
+  Every car pulls away as hard as its tyres let, then as its power, and
+  the air's drag holds it at its top speed, 342 km/h, lifting off at it
+  about 1 g.
 * Bridges where the road crosses itself or stands high over the land for
   60 m or more: a concrete girder on columns, red and white parapets that
   slope down into the bank at each end. Lower or shorter, the road is on a
@@ -118,17 +156,30 @@ and an autopilot that takes the bends come next.
 ## Using it
 
 * The toolbar: the circuit's name, any name, Enter to make it, "boring" the
-  first time; the ride held still or let go on; the song before, play or
+  first time; the ride held still or let go on; who drives: the
+  autopilot, point, or drive; the song before, play or
   pause and the song after, of the user's Jukebox favourites. The play button's tip is the song's name.
   Entering the name of the circuit it is on again goes back to the grid.
-* The map in the top right: the plan of the circuit, the start in red, the
-  eye a black dot with the way it looks, and each other car a dot of its
+* In point, the pointer over the picture: across it, the side of the road
+  to pull the line to, the middle the line itself and its edges four fifths
+  of the way out from the middle; up and down, the pace, all of it in the
+  lower half, faster from the middle up, the harder the higher, braking
+  from a little above the bottom, the harder the lower, and a band between
+  to keep the speed it has. Off the picture, the autopilot's own line and
+  pace.
+* In drive, the pointer across the picture is the steering wheel, its
+  middle straight, gentle near the middle and firmer to the edges, less
+  lock the faster the car goes; the left button the throttle and the right
+  the brake. Off the picture, straight, and off the pedals.
+* The map in the top right: the plan of the circuit, the start in red, this
+  car a black dot with the way it looks, and each other car a dot of its
   paint; a third of the picture's height.
 * The slider under it: the time of day.
 * The window's max and min buttons: 1024 by 768 and 640 by 480.
 
 The circuit by its name, where round it the car is and whether
-it is held there, the size, the music and the time of day are kept in the
+it is held there, who drives, the size, the music and the time of day are
+kept in the
 user's `drive.tre`: so a place held is there again to look at.
 
 ## How it is made
@@ -162,6 +213,10 @@ user's `drive.tre`: so a place held is there again to look at.
   reads the sun's, sharing its `(sun-blend)` and `(sun-slant)`.
 * `car.inc`: the car's meshes, its body and its wheels, made of tables of
   its shape.
+* `handling.inc`: how a car driven by hand handles, a short step at a time,
+  `(car-step)`.
+* `line.inc`: the line round a circuit, the speed plan of it, and how hard a
+  car pulls away at a speed, `(car-pull)`, the same for every car.
 
 The land is a tree of chunks, each 32 cells across, 128 m at the finest,
 each level up twice as big and as coarse, to the horizon. A chunk whose

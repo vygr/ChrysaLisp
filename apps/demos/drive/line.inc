@@ -12,10 +12,12 @@
 
 (defq +line_file (cat (path-to-file) "line.shader")
 	;the car: its top speed; how fast it takes a bend, its grip across, 1
-	;over the radius times the square of its speed; how hard it brakes, and
-	;pulls away, less as the square of its speed nears its top's, m/s each
-	;second
-	+car_top (n2d 95) +car_grip (n2d 26) +car_brake (n2d 12) +car_pull (n2d 9)
+	;over the radius times the square of its speed; how hard it brakes, m/s
+	;each second; how hard its tyres can pull away, and its engine's power,
+	;watts a kilogram, the air's drag on it as the square of its speed, as
+	;much as the power pushes at its top
+	+car_top (n2d 95) +car_grip (n2d 26) +car_brake (n2d 12) +car_traction (n2d 12) +car_power (n2d 950)
+	+car_drag (/ +car_power (* +car_top +car_top +car_top))
 	;its line, the one the road holds that bends the most evenly, so the
 	;whole of it is as smooth as can be, line.shader: how near the road's
 	;edge it goes at most; how much of the way to an even bend each place is
@@ -38,6 +40,13 @@
 	;divide by
 	+k_least (n2d 0.00001))
 
+(defun car-pull (v)
+	; (car-pull v) -> double
+	;how hard the car speeds up at a speed, its throttle down, m/s each
+	;second: as hard as its tyres can at first, then as its power gives,
+	;less the air's drag, nothing at its top
+	(- (min +car_traction (/ +car_power (max v +double_1))) (* +car_drag v v)))
+
 (defun speed-plan (c ks)
 	; (speed-plan c ks) -> doubles
 	;how fast the car goes at each sample of a circuit: as fast as its
@@ -58,7 +67,7 @@
 		(while (< (setq i (inc i)) n)
 			(defq v (elem-get out (% (+ i n -1) n)))
 			(elem-set out i (min (elem-get out i)
-				(sqrt (+ (* v v) (* +double_2 step +car_pull (max +double_1/20 (- +double_1 (* (defq f (/ v +car_top)) f))))))))))
+				(sqrt (+ (* v v) (* +double_2 step (max +double_1/2 (car-pull v)))))))))
 	out)
 
 (defun line-plan (c)

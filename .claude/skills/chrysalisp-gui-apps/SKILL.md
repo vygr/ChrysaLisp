@@ -522,6 +522,17 @@ Key points:
 		thing only, the view steady, is the two riding a ripple out of
 		step: log both in the world on the user's desktop, as it happens,
 		before guessing.
+	*	A pointer that drives a thing in the world reads on a fixed scale of
+		the picture, never against what the view shows: the view turns after
+		the thing, what is under the pointer slides, and the thing chases it.
+		Drive's pointer pulled into every corner so (2026-12-01).
+	*	Help for a hand that is not the controls themselves, Drive's point,
+		is a plan the app drives exactly: the hand says where to be and how
+		fast, the app plans a path there from where the thing is, the near
+		part committed, more of it the faster it goes, and its speed so it
+		can take all of the path; never a hand on the wheel of a model that
+		can slide. A model of the real thing, its handling, is for the hand
+		that wants all of it.
 
 *	**Overloading.** Import another app's `ui.inc` and `redefun` the
 	actions you need to change (see `apps/desktop/docs/ui.inc`).
