@@ -51,7 +51,7 @@
 	(setq *state_unread* :nil)
 	(config-load))
 
-(hs-write (hs-tree (scatter (Emap) :history (list "ls" "make") :zoom 1.5)))
+(hs-write (hs-tree (scatter (Emap) :version +config_since :history (list "ls" "make") :zoom 1.5)))
 (assert-eq "one kept, read" 2 (hs-load))
 (assert-eq "and not said to be broken" "" (config-note))
 (push (first (gather *meta_map* :history)) "echo hi")
@@ -72,6 +72,16 @@
 		(list "a bracket left out" "((:Emap 1)\n\t:history\n\t((:list 2)\n\t\t\qls\q\n\t\t\qmake\q\n")
 		(list "not a map" "42\n")
 		(list "its history not a list" (hs-tree (scatter (Emap) :history 42)))))
+
+;one kept before the encoding of a .tre changed, older than +config_since,
+;its lines bracketed: a new history, and saved over, nothing to say
+(hs-write (hs-tree (scatter (Emap) :history (list "[ls]" "[make]"))))
+(assert-eq "one of the encoding before, a new history" 0 (hs-load))
+(assert-eq "and nothing to say of it" "" (config-note))
+(scatter *meta_map* :history (list "typed since"))
+(config-save)
+(assert-eq "and saved over, with what was typed since" (str (list "typed since"))
+	(str (first (gather (config-read hs_key) :history))))
 
 (pii-remove hs_key)
 (assert-eq "none kept, no history" 0 (hs-load))
