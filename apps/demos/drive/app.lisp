@@ -348,7 +348,7 @@
 	sound_stream :nil sound_fed 0 engine_pcm :nil resampler :nil engine_at +double_0 engine_gain +double_0
 	wobble_at +double_0 heads_at +double_0
 	cheers (list) crowds (list) cheering (list) cheer_changed 0
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "drive.tre")
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "drive.tre")
 	;the circuit of a drive.tre with none, and of a name of none, a good one
 	+circuit_first "boring")
 
@@ -1782,7 +1782,7 @@
 	(setq *config* (config-default))
 	(and (defq old (with-read-lock +config_file
 				(tree-load (file-stream +config_file))))
-		(<= (ifn (. old :find :version) 0) +config_version)
+		(<= +config_since (ifn (. old :find :version) 0) +config_version)
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. *config* :insert key val))))))
 

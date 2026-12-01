@@ -17,7 +17,7 @@
 (enums +select 0
 	(enum main tip timer worker trash))
 
-(defq *config* :nil +config_version 1
+(defq *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "weather.tre")
 	*city* "London" *unit_c* :t *weather_data* :nil *canvas_size* 120
 	*quick_cities* '("London" "Tokyo" "New York" "Paris" "Sydney" "Cairo")

@@ -131,7 +131,7 @@ each of its four buttons.
 
 (import "service/lock/app.inc")
 
-(defq *config* :nil +config_version 1 +config_file (cat (get :home *env*) "template.tre"))
+(defq *config* :nil +config_version 100 +config_file (cat (get :home *env*) "template.tre"))
 
 (defun config-default ()
 	;the first time: the main view, and each button its theme's colour, :nil
@@ -144,7 +144,7 @@ each of its four buttons.
 	(setq *config* (config-default))
 	(and (defq old (with-read-lock +config_file
 				(tree-load (file-stream +config_file))))
-		(<= (ifn (. old :find :version) 0) +config_version)
+		(<= +config_since (ifn (. old :find :version) 0) +config_version)
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. *config* :insert key val))))))
 
@@ -242,6 +242,11 @@ them.
 
 * **Refuses the Future:** A file of a later version than the app, from a
   newer copy, gives the defaults, as its keys may mean something else.
+
+* **Refuses the Old Encoding:** A file older than `+config_since`, 100,
+  `lib/collections/tree.inc`, was written in the encoding of a `.tre`
+  before, a str in it `[text]`: it reads as something else, so it too
+  gives the defaults. Every app's `+config_version` is 100 or more since.
 
 ## 6. Conclusion
 

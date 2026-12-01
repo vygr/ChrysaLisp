@@ -7,7 +7,7 @@
 
 ;what the picker keeps for each user, of every app: the last file taken
 ;and the folders taken from, newest first
-(defq +places_version 1)
+(defq +places_version 100)
 
 (defun file-pick (reply title &optional root kinds save app names places)
 	; (file-pick reply title [root kinds save app names places]) -> picker

@@ -47,11 +47,13 @@
 (defun music-favourites ()
 	; (music-favourites) -> ((title url) ...)
 	;the user's Jukebox favourites, those kept, which the Jukebox does when
-	;one is pinned, so they play offline, shuffled
+	;one is pinned, so they play offline, shuffled; none of a Jukebox's
+	;settings older than +config_since, of the .tre encoding before
 	(defq file (cat (get :home *env*) +music_favourites)
 		config (with-read-lock file (and (defq stream (file-stream file)) (tree-load stream))))
 	(shuffle (filter (# (> (age (music-path (second %0))) 0))
-		(if config (ifn (. config :find :favourites) (list)) (list)))))
+		(if (and config (>= (ifn (. config :find :version) 0) +config_since))
+			(ifn (. config :find :favourites) (list)) (list)))))
 
 (defclass Music (select slot) :nil
 	; (Music select slot) -> music

@@ -12,7 +12,7 @@
 	(enum main tip))
 
 ; Configuration state
-(defq *config* :nil +config_version 24 +config_file (cat (get :home *env*) "launcher.tre"))
+(defq *config* :nil +config_version 100 +config_file (cat (get :home *env*) "launcher.tre"))
 
 ; Default configuration if `launcher.tre`
 ; is missing, or version mismatch

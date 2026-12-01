@@ -30,7 +30,7 @@
 	light_x -0.2357 light_y -0.2357
 	;the style, One task or All nodes, and how many bubbles, as they were
 	;when last closed, (config-save)
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "bubbles.tre"))
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "bubbles.tre"))
 
 (ui-window *window* ()
 	(ui-title-bar _ "Bubbles" (+sym_close +sym_max +sym_min) +event_close)

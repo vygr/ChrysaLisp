@@ -281,7 +281,7 @@
 	mode :auto
 	;the size, the music and the detail, as they were when last closed,
 	;(config-save)
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "space.tre"))
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "space.tre"))
 
 ;the numbers of the functions below: a second, of (pii-time); the least
 ;size of a rock the tour seeks out, the least it is ahead, and how far to
@@ -1264,7 +1264,7 @@
 	(setq *config* (config-default))
 	(and (defq old (with-read-lock +config_file
 				(tree-load (file-stream +config_file))))
-		(<= (ifn (. old :find :version) 0) +config_version)
+		(<= +config_since (ifn (. old :find :version) 0) +config_version)
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. *config* :insert key val))))))
 

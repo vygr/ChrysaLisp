@@ -17,7 +17,7 @@
 
 (defq
 	*config* :nil
-	+config_version 2
+	+config_version 100
 	+config_file (cat (get :home *env*) "calculator.tre")
 
 	; App State

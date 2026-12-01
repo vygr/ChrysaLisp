@@ -12,10 +12,12 @@
 	;the state kept, a new one if there is none. One kept that does not
 	;read as it should, a history edited by hand and broken, is the user's
 	;to mend: it is not saved over from then on, *state_unread*, and
-	;(config-note) says so
+	;(config-note) says so. One older than +config_since, of the .tre
+	;encoding before, is a new one
 	(defq data (catch (tree-load (file-stream key)) :unread) history :nil)
 	(cond
-		((not data) (scatter (Emap) :history (list)))
+		((or (not data) (and (find :hmap (type-of data)) (< (ifn (. data :find :version) 0) +config_since)))
+			(scatter (Emap) :version +config_since :history (list)))
 		;a map, its history a list of strs, or none: strs alone, a quote
 		;left out reads as syms
 		((and (find :hmap (type-of data))
@@ -46,7 +48,7 @@
 							;old entry so pull to front
 							(setq old (erase old i (inc i))))
 						(push old %0)) current)
-				(scatter meta_map :history old
+				(scatter meta_map :version +config_since :history old
 					:zoom (if (get '*window*) (get :zoom *window*) 1.0))
 				(tree-save (file-stream key +file_open_write) meta_map)))))
 

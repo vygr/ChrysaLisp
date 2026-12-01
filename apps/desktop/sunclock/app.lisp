@@ -18,7 +18,7 @@
 		btn_city_0 btn_city_1 btn_city_2 btn_city_3 btn_city_4 btn_city_5))
 
 (defq *canvas_width* 480 *canvas_height* 240 +config_file (cat (get :home *env*) "sunclock.tre")
-	*sim_offset_sec* 0 *animating* :nil *selected_city_id* 0 *config* :nil +config_version 1)
+	*sim_offset_sec* 0 *animating* :nil *selected_city_id* 0 *config* :nil +config_version 100)
 
 ; Cities directory: (name country lat lon utc_offset_hours)
 (defq *cities* (list

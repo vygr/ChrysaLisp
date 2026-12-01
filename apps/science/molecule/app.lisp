@@ -36,7 +36,7 @@
 	sdf_files (sort (files-all (cat *app_root* "data") '(".sdf")))
 	*mol_index* 0 *auto_mode* :nil *dirty* :t
 	;the toolbar as it was when it was last closed, (config-save)
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "molecule.tre")
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "molecule.tre")
 	+radius_quant +double_1
 	;an atom is a shader, a polished ball of the atom's color, as native
 	;code. An image of it is made for each color and size that is drawn,

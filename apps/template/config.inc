@@ -8,7 +8,7 @@
 
 (import "service/lock/app.inc")
 
-(defq *config* :nil +config_version 1 +config_file (cat (get :home *env*) "template.tre"))
+(defq *config* :nil +config_version 100 +config_file (cat (get :home *env*) "template.tre"))
 
 (defun config-default ()
 	;the first time: the main view, and each button its theme's colour, :nil
@@ -21,7 +21,7 @@
 	(setq *config* (config-default))
 	(and (defq old (with-read-lock +config_file
 				(tree-load (file-stream +config_file))))
-		(<= (ifn (. old :find :version) 0) +config_version)
+		(<= +config_since (ifn (. old :find :version) 0) +config_version)
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. *config* :insert key val))))))
 

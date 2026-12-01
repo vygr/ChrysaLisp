@@ -60,7 +60,7 @@
 	;how long the last whole picture took, and when the farm's was started
 	took 0 farm_t 0
 	;CPU or GPU, and the palette, as they were when last closed, (config-save)
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "mandelbrot.tre"))
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "mandelbrot.tre"))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Mandelbrot" (+sym_close) +event_close)

@@ -21,7 +21,7 @@
 ;taken from, and kept as the one to show next time
 (defq *file* (cat *app_root* "data/test1.pcb") *picker* :nil
 	canvas_scale 1 *mode* 0 *show* -1
-	+max_zoom 15.0 +min_zoom 5.0 *config* :nil +config_version 1
+	+max_zoom 15.0 +min_zoom 5.0 *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "pcb.tre")
 	*running* :t pcb :nil pcb_data :nil child :nil +tag_min_size 104)
 

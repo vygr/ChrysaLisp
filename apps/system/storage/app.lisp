@@ -58,7 +58,7 @@
 ;being recorded, which it opens on
 ;Record is off till it is turned on: a store of a million blocks seeds a
 ;million lines, and a recording keeps every one of them
-(defq +config_file (cat (get :home *env*) "storage.tre") +config_version 3)
+(defq +config_file (cat (get :home *env*) "storage.tre") +config_version 100)
 
 (defun config-of ()
 	;what is to be kept, as it is now

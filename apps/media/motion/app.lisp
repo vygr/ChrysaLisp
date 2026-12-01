@@ -64,7 +64,7 @@
 	;child took, and when that was last shown
 	given 0 tick_us 0 draw_us 0 frames 0 last_show 0 last_t 0
 	;what it was showing when it was last closed, and where, (config-save)
-	*config* :nil +config_version 2 *config_file* (cat (get :home *env*) "motion.tre"))
+	*config* :nil +config_version 100 *config_file* (cat (get :home *env*) "motion.tre"))
 
 (defun make-canvas (w h)
 	;the child draws on it, so its pixels are shared

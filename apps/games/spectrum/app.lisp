@@ -26,7 +26,7 @@
 	*zoom* 2 *running* :t *paused* :nil *frame* 0 *file* :nil *tape* :nil *picker* :nil
 	*canvas* :nil *sound* :nil *quiet* :nil *held* (list) *script* (list) *key_map* (zx-key-map) *joy_map* (zx-joy-map)
 	*machine* (zx-machine (load (cat *app_root* "data/48.rom")))
-	+config_version 1 +config_file (cat (get :home *env*) "spectrum.tre"))
+	+config_version 100 +config_file (cat (get :home *env*) "spectrum.tre"))
 
 (defun say ()
 	;what is shown, in the line at the foot, and the sound button lit while

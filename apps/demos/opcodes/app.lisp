@@ -23,7 +23,7 @@
 	frame_time 0 frame_drawn 0 frames 0 frames_us 0
 	;One task or All nodes, and how many opcodes, as they were when last
 	;closed, (config-save)
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "opcodes.tre"))
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "opcodes.tre"))
 
 ; Bouncer Particle: (model pos_v vel_v angle omega scale scale_phase squash_x squash_y)
 ; the model is the number of its opcode, see (opcode-model)

@@ -9,7 +9,7 @@
 ;;;;;;;;;;;;;;;
 
 (defq +min_width 256 +min_height 128 +max_width 512 +max_height 256
-	*canvas* :nil *config* :nil +config_version 2
+	*canvas* :nil *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "eyes.tre")
 	;the eyes are a shader, both of them in one go, drawn by a
 	;(Render-shade), lib/gpu/render_farm.inc: by the GPU, straight into the

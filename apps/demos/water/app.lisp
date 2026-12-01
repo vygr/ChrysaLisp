@@ -228,7 +228,7 @@
 	music :nil music_on :t
 	;the way of flying, :auto or :mouse
 	mode :auto
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "water.tre"))
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "water.tre"))
 
 ;the numbers of the functions below: a second, of (pii-time); the longest
 ;step of time a frame; the ways of the lattice from a junction, across,
@@ -1374,7 +1374,7 @@
 	(setq *config* (config-default))
 	(and (defq old (with-read-lock +config_file
 				(tree-load (file-stream +config_file))))
-		(<= (ifn (. old :find :version) 0) +config_version)
+		(<= +config_since (ifn (. old :find :version) 0) +config_version)
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. *config* :insert key val))))))
 

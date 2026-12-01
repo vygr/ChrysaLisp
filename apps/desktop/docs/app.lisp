@@ -25,7 +25,7 @@
 	+doc_font_italic (cat (first (split (first (font-info (get :font_window *env*))) "-")) "-Italic.ctf")
 	+doc_font_bold_italic (cat (first (split (first (font-info (get :font_window *env*))) "-")) "-BoldItalic.ctf")
 	+terminal_font (first (font-info (get :font_terminal *env*))) +symbol_font (first (font-info (get :font_symbol *env*)))
-	+config_version 1 +config_file (cat (get :home *env*) "docs.tre"))
+	+config_version 100 +config_file (cat (get :home *env*) "docs.tre"))
 
 (defun config-default ()
 	(scatter (Emap) :version +config_version :zoom 1.0))

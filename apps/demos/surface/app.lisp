@@ -30,7 +30,7 @@
 	;a notice on the status line stays for a while
 	+notice_time 4000000 notice_until 0
 	;the sliders and CPU or GPU as they were when last closed, (config-save)
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "surface.tre"))
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "surface.tre"))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Surface" (+sym_close) +event_close)

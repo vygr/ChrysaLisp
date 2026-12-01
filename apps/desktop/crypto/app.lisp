@@ -13,7 +13,7 @@
 (enums +select 0
 	(enum main tip timer worker trash))
 
-(defq *config* :nil +config_version 1
+(defq *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "crypto.tre")
 	*selected_symbol* "BTC" *coins_data* (list) *site* :nil
 	*canvas_width* 360 *canvas_height* 110

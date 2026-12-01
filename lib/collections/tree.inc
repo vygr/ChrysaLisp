@@ -296,6 +296,12 @@
 (enums +tree_tag 0
 	(enum nil t int fixed double float sym str list array))
 
+;the least version of an app's settings, its +config_version, kept in a
+;.tre of this encoding: one older was written in the encoding before,
+;which reads as something else, its strs in brackets say, so the app has
+;its defaults in its place. Every app's settings are this version or more
+(defq +config_since 100)
+
 (defq +tree_magic "TRE" +tree_version 1
 	+tree_kinds ''(:list :pset :pmap :Emap :Fmap :Lmap :Fset :Lset
 		:nums :fixeds :path :doubles :floats :bytes :shorts :ints)
@@ -499,5 +505,5 @@
 	out)
 
 ;module
-(export-symbols '(tree-load tree-load-all tree-save tree-save-all tree-encode tree-decode))
+(export-symbols '(tree-load tree-load-all tree-save tree-save-all tree-encode tree-decode +config_since))
 (env-pop)

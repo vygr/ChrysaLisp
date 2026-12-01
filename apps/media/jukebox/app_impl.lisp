@@ -52,7 +52,7 @@
 	;the favourites, Player or Jukebox, shuffle, which list and the folder
 	;of Modland and of the charts, as they were when last closed,
 	;(config-save)
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "jukebox.tre")
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "jukebox.tre")
 	*favourites* (list) *jukebox* :nil *shuffled* :nil *list_at* +tab_all *browse* (list) *charts* (list)
 	;the song shown, the mailbox that is its name to the player, when the
 	;seek bar was last dragged, its bytes, how long it is, and what the
@@ -519,7 +519,7 @@
 	(setq *config* (config-default))
 	(and (defq old (with-read-lock +config_file
 				(tree-load (file-stream +config_file))))
-		(<= (ifn (. old :find :version) 0) +config_version)
+		(<= +config_since (ifn (. old :find :version) 0) +config_version)
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. *config* :insert key val)))))
 	(setq *favourites* (. *config* :find :favourites) *jukebox* (. *config* :find :jukebox)

@@ -162,7 +162,7 @@
 	moo_sounds :nil +pan_most (n2d 255) +moo_near (n2d 60)
 	;the flight, the size, the music, the time of day and the detail, as
 	;they were when last closed, (config-save)
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "flight.tre"))
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "flight.tre"))
 
 ;of those: how big a tile of the land is and half the grid, all of the
 ;day, and each tile's place in the grid, across and along, with a one for
@@ -676,7 +676,7 @@
 	(setq *config* (config-default))
 	(and (defq old (with-read-lock +config_file
 				(tree-load (file-stream +config_file))))
-		(<= (ifn (. old :find :version) 0) +config_version)
+		(<= +config_since (ifn (. old :find :version) 0) +config_version)
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. *config* :insert key val))))))
 

@@ -33,7 +33,7 @@
 	;one that is still on show
 	*want_size* canvas_size *shown* :nil
 	;the toolbar as it was when it was last closed, (config-save)
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "mesh.tre"))
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "mesh.tre"))
 
 ;the pixels of the canvas are in shared memory if the host has it, and
 ;the faces can then be drawn on them by a child on each node, a strip each

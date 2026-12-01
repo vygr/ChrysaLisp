@@ -8,7 +8,7 @@
 	(with-write-lock key
 		(bind '(x y width height) (. *window* :get_bounds))
 		(scatter *meta_map*
-			:version 1
+			:version +config_since
 			:x x :y y :width width :height height
 			:zoom (get :zoom *window*)
 			:find (. *find_text* :get_text)
@@ -25,7 +25,9 @@
 		default (scatter (Emap) :files (Fmap 101)))
 	(setq *meta_map* default *open_files* (list))
 	(with-read-lock key
-		(catch (when (defq data (tree-load (file-stream key)))
+		;none older than +config_since, of the .tre encoding before
+		(catch (and (defq data (tree-load (file-stream key)))
+				(>= (ifn (. data :find :version) 0) +config_since)
 				(setq *meta_map* data))
 			(setq *meta_map* default))
 		(bind '(x y width height version file

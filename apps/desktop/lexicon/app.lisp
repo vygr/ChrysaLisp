@@ -15,7 +15,7 @@
 
 (defq +event_hist_0 100 +event_syn_0 200 +event_ant_0 300
 	+max_history_items 20 +max_syns 20 +max_ants 20
-	+color_accent 0xff4361ee *config* :nil +config_version 1
+	+color_accent 0xff4361ee *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "lexicon.tre") *current_word* "lisp"
 	*history* '("lisp" "computer" "algorithm") *current_phonetic* "" *current_defs* (list)
 	*current_syns* (list) *current_ants* (list) *word_cache* (Fmap 63)

@@ -10,7 +10,7 @@
 
 ;;;; ── constants & globals ────────────────────────────────────────────────────
 
-(defq +config_version 3 +heartbeat_us (* 10 1000000) +presence_timeout_us (* 15 1000000)
+(defq +config_version 100 +heartbeat_us (* 10 1000000) +presence_timeout_us (* 15 1000000)
 	+max_display 100 +max_history 500 +max_channels 128)
 
 (enums +event +event_user

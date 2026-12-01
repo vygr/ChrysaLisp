@@ -18,7 +18,7 @@
 
 (defq +width 360 +height 240 +tick 100000 +zooms ''(2 3 4 6 8)
 	;the zoom as it was when last closed, (config-save)
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "magnifier.tre"))
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "magnifier.tre"))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar *title* "Magnifier" (+sym_close) +event_close)

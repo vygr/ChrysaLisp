@@ -14,7 +14,7 @@
 	(enum refresh category))
 
 (defq +event_story_0 100 +max_stories 50
-	*config* :nil +config_version 2
+	*config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "news.tre") *selected_category* "top" *selected_id* 0
 	*current_stories* (list) *selected_story* :nil *comments_cache* (Fmap 31)
 	*post_content_cache* (Fmap 31) *cat_bar* :nil *btn_refresh* :nil *status_label* :nil

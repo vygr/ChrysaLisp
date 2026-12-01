@@ -23,7 +23,7 @@
 	start_time (pii-time) frame_time 0 frame_shapes 0 frames 0 frames_us 0
 	;One task or All nodes, and how many shapes, as they were when last
 	;closed, (config-save)
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "canvas.tre"))
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "canvas.tre"))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Canvas" (+sym_close) +event_close)
