@@ -100,11 +100,11 @@
 	; (physics-body physics thing) -> id
 	;a thing's body in the Collide made, of its shape, so big, as it is
 	;turned, its number kept and what kind it is
-	(bind '(shape scale mask turn follow) (elem-get (get :forms physics) thing))
+	(bind '(shape scale mask turn follow type) (elem-get (get :forms physics) thing))
 	(defq mover (get :mover physics) spin (ifn follow (elem-get (get :spins mover) thing))
 		body (if spin
-			(. (get :collide physics) :add_shape thing (. mover :place thing) shape :scale scale :spin spin :mask mask)
-			(. (get :collide physics) :add_shape thing (. mover :place thing) shape :scale scale :turn turn :mask mask))
+			(. (get :collide physics) :add_shape thing (. mover :place thing) shape :scale scale :spin spin :type type :mask mask)
+			(. (get :collide physics) :add_shape thing (. mover :place thing) shape :scale scale :turn turn :type type :mask mask))
 		)
 	(physics-body-kind physics body (elem-get (get :kinds physics) thing) thing)
 	(unless (elem-get (get :bodies physics) thing) (def physics :bodied (inc (get :bodied physics))))
@@ -148,7 +148,7 @@
 		(bound-bake verts stride))
 
 	(defmethod :add (kind place shape &rest props)
-		; (. physics :add kind place shape [:scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :mask n :info x ...]) -> thing
+		; (. physics :add kind place shape :type t [:mask m :scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...]) -> thing
 		;a thing of a kind, the author's, at its place, held, of a shape,
 		;(:bake), or a bound alone, (:sphere r) or (:box hx hy hz), or of
 		;none, :nil, one that only moves, and meets nothing:
@@ -156,11 +156,13 @@
 		;turn as it spins, the world following it, or :spin its tumble, the
 		;author's own to share, as :drift and :shove may be; or :follow a
 		;quaternion of the author's it is turned as, held, turned in place by
-		;the author; else :turn still, or not turned; :mask what it meets, 1
-		;if not said; :info what the author has it carry, (:info); and any of the
+		;the author; else :turn still, or not turned; :type what it is, the
+		;author's bits, always said, and :mask the types it meets, all if not
+		;said, -1, never 0, as the Collide has them; :info what the author
+		;has it carry, (:info); and any of the
 		;Mover's numbers, :mass :drag :bounce :grind :grip :gyre and the rest,
 		;(. mover :set). Its number, the Mover's body's
-		(defq scale +double_1 drift :nil spin :nil shove :nil turn :nil follow :nil mask 1 info :nil sets (list))
+		(defq scale +double_1 drift :nil spin :nil shove :nil turn :nil follow :nil type :nil mask -1 info :nil sets (list))
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
@@ -172,16 +174,19 @@
 					(:shove (setq shove val))
 					(:turn (setq turn val))
 					(:follow (setq follow val))
+					(:type (setq type val))
 					(:mask (setq mask val))
 					(:t (push sets key val))))
 			(partition props 2))
+		(collide-bits type)
+		(collide-bits mask)
 		(defq mover (get :mover this) thing (. mover :add place drift spin shove))
 		(each (lambda ((key val)) (. mover :set thing key val)) (partition sets 2))
 		(each (lambda (key v)
 				(defq l (get key this))
 				(while (<= (length l) thing) (push l :nil))
 				(elem-set l thing v))
-			'(:kinds :bodies :forms :infos) (list (physics-kind this kind) :nil (list shape scale mask turn follow) info))
+			'(:kinds :bodies :forms :infos) (list (physics-kind this kind) :nil (list shape scale mask turn follow type) info))
 		(if shape (physics-body this thing))
 		thing)
 
@@ -242,11 +247,12 @@
 		;a sense round a thing, a ball as far as reach, of a kind of its own:
 		;what is in it is told to the handler of its kind and the other's,
 		;(:on), the thing first, nothing bounced; a pull, a field, a beam's
-		;reach. :mask what it senses, 1 if not said; every, how many steps
-		;between its looks, the world's if not said. Its body's number, to
-		;(:mask) it by
+		;reach. Of the thing's type; mask the types it senses, all if not
+		;said, -1; every, how many steps between its looks, the world's if
+		;not said. Its body's number, to (:unsense) it by
 		(defq world (get :collide this)
-			id (. world :attach thing (. (get :mover this) :place thing) :nil (list :sphere reach) (ifn mask 1) :t))
+			id (. world :attach thing (. (get :mover this) :place thing) :nil (list :sphere reach)
+				(elem-get (elem-get (get :forms this) thing) 5) :t :nil :nil mask))
 		(if every (. world :every id every))
 		(physics-body-kind this id (physics-kind this kind) thing)
 		id)
@@ -285,24 +291,26 @@
 			(list n (nums-scale middle k middle) (nums-scale velocity k velocity) push)))
 
 	(defmethod :fix (group kind place shape &rest props)
-		; (. physics :fix group kind place shape [:scale s :turn q :mask m]) -> id
+		; (. physics :fix group kind place shape :type t [:mask m :scale s :turn q]) -> id
 		;a thing that never moves, of the world's static environment, a
 		;stone, a wall: a body, no more, of a kind, at its place, of a shape
-		;as (:add) takes, :scale so big, :turn turned, of a :mask; and of a
+		;as (:add) takes, :scale so big, :turn turned, of a :type and a :mask
+		;as (:add) has them; and of a
 		;group, the author's key, a chunk of an environment made as it is
 		;wanted and let go of together, (:unfix). Fixed things never meet
 		;each other. A thing that meets one, with no handler of their kinds,
 		;is bounced and shoved off it, all of the way. Its number, its body's
 		;in the Collide, what a handler is given for it, and what (. collide
 		;:near) and :cast say of it
-		(defq scale +double_1 turn :nil mask 1)
+		(defq scale +double_1 turn :nil type :nil mask :nil)
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
 					(:turn (setq turn val))
+					(:type (setq type val))
 					(:mask (setq mask val))))
 			(partition props 2))
-		(defq id (. (get :collide this) :add_shape :fixed place shape :scale scale :turn turn :mask mask))
+		(defq id (. (get :collide this) :add_shape :fixed place shape :scale scale :turn turn :type type :mask mask))
 		(physics-body-kind this id (physics-kind this kind) id (physics-ground this))
 		(push (. (get :fixed this) :memoize group (const list)) id)
 		id)
@@ -314,6 +322,12 @@
 			(defq world (get :collide this))
 			(each (# (. world :remove %0)) ids)
 			(. (get :fixed this) :erase group))
+		this)
+
+	(defmethod :unsense (sense)
+		; (. physics :unsense sense) -> physics
+		;a sense let go of, its body's number as (:sense) gave it
+		(. (get :collide this) :remove sense)
 		this)
 
 	(defmethod :senses (thing)
@@ -394,13 +408,6 @@
 		; (. physics :kind thing) -> kind
 		(elem-get (get :names this) (elem-get (get :kinds this) thing)))
 
-	(defmethod :mask (thing mask)
-		; (. physics :mask thing mask) -> physics
-		;what a thing meets from now: those whose mask shares a bit with it,
-		;0 nothing, so one that is away for a while
-		(elem-set (elem-get (get :forms this) thing) 2 mask)
-		(. (get :collide this) :mask (elem-get (get :bodies this) thing) mask)
-		this)
 
 	(defmethod :body (thing)
 		; (. physics :body thing) -> id

@@ -4,6 +4,10 @@
 (import "lib/physics/move.inc")
 (import "lib/physics/bake.inc")
 
+;the one type of the bodies here
+(bits +type 0
+	(bit a))
+
 (defq +tc_close (n2d 0.0001))
 (defun tc-at (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 (defun tc-near? (a b) (< (reduce max (map (# (abs (- %0 %1))) a b) +double_0) +tc_close))
@@ -12,8 +16,8 @@
 ;the other way, each its bound baked, the owner the thing
 (defq tc_fit (quat-axis-angle (tc-at 1 0 0) (n2d 0.4)) tc_quarter (quat-axis-angle (tc-at 0 0 1) (* +double_pi +double_1/2))
 	tc_world (Collide (n2d 4)) tc_centre (tc-at 50 50 50)
-	tc_box (. tc_world :attach :thing tc_centre (tc-at 2 0 0) (list :box +double_1 +double_1/2 +double_1/4) 1 :nil :nil tc_fit)
-	tc_ball (. tc_world :attach :thing tc_centre (tc-at -2 0 0) (list :sphere +double_1)))
+	tc_box (. tc_world :attach :thing tc_centre (tc-at 2 0 0) (list :box +double_1 +double_1/2 +double_1/4) +type_a :nil :nil tc_fit)
+	tc_ball (. tc_world :attach :thing tc_centre (tc-at -2 0 0) (list :sphere +double_1) +type_a))
 (assert-true "a part of a turn of its own, turned so" (eql (str (. tc_world :turned tc_box)) (str tc_fit)))
 (assert-true "a part of none, not turned" (not (. tc_world :turned tc_ball)))
 (. tc_world :move_owner :thing (tc-at 50 50 50) tc_quarter)

@@ -186,7 +186,7 @@
 	;small one, till rock i or a big one
 	(defq d (nums-sub (visit-rock-at eye i) visit_at) far (sqrt (nums-dot d d)) at (get :size visitor)
 		way (nums-scale d (/ +double_1 far)) owners (get :owners world) rock i)
-	(while (and (< at far) (defq hit (. world :cast (nums-add visit_at (nums-scale way at)) way (- far at) +beam_ray 1))
+	(while (and (< at far) (defq hit (. world :cast (nums-add visit_at (nums-scale way at)) way (- far at) +beam_ray +type_rock))
 			(/= (setq rock (elem-get owners (first hit))) i)
 			(< (defq bulk (third (elem-get rocks rock))) +block_least))
 		;past the small one, its width on

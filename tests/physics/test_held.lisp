@@ -2,6 +2,10 @@
 
 (import "lib/physics/collide.inc")
 
+;the one type of the bodies here
+(bits +type 0
+	(bit a))
+
 ;the same bodies in two worlds: one follows each thing's tumble held, the
 ;native pass as it refiles; the other turned by hand, (:turn), of
 ;(quat-mul) in Lisp. They must agree to the bit
@@ -18,9 +22,9 @@
 	th_centres (list (th-at 10 10 10) (th-at 14 10 10) (th-at 10 15 10) (th-at 30 30 30))
 	th_held (Collide (n2d 8) (th-at 100 100 100)) th_hand (Collide (n2d 8) (th-at 100 100 100)))
 (each (lambda (c b f s)
-		(defq id (. th_held :add c b))
+		(defq id (. th_held :add c b +type_a))
 		(. th_held :hold id s f)
-		(. th_hand :add (cat c) b)
+		(. th_hand :add (cat c) b +type_a)
 		(. th_hand :turn id (collide-after (slice s 3 7) f)))
 	th_centres th_bounds th_fits th_spins)
 (defun th-same? ()
@@ -57,7 +61,7 @@
 		'((-1 -1 -0.5) (3 -1 -0.5) (-1 1 -0.5) (3 1 -0.5) (-1 -1 0.5) (3 -1 0.5) (-1 1 0.5) (3 1 0.5))))
 	th_world (Collide (n2d 8) (th-at 100 100 100)) th_shape (. th_world :bake th_verts)
 	th_place (th-at 50 50 50) th_spin (th-spin (th-at 0 0 1) (n2d 0.6))
-	th_id (. th_world :add_shape :rock th_place th_shape :scale +double_2 :spin th_spin))
+	th_id (. th_world :add_shape :rock th_place th_shape :scale +double_2 :spin th_spin :type +type_a))
 (assert-true "of its mesh, baked a box" (eql (first (. th_world :bound th_id)) :box))
 (assert-true "scaled" (eql (str (. th_world :bound th_id)) (str (list :box (n2d 4) +double_2 +double_1))))
 (assert-true "tumbling, its centre its middle turned with it, to the bit"
@@ -71,10 +75,10 @@
 	(and (eql (str (. th_world :centre th_id)) (str (nums-add th_place (quat-vec3-rot th_q (th-at 2 0 0)))))
 		(eql (str (. th_world :turned th_id)) (str th_q))))
 (defq th_still (quat-axis-angle (th-at 0 1 0) (n2d 0.9))
-	th_lies (. th_world :add_shape :stone (th-at 20 20 20) th_shape :turn th_still))
+	th_lies (. th_world :add_shape :stone (th-at 20 20 20) th_shape :turn th_still :type +type_a))
 (assert-true "lying still, its middle turned as it lies"
 	(and (eql (str (. th_world :centre th_lies)) (str (nums-add (th-at 20 20 20) (quat-vec3-rot th_still (th-at 1 0 0)))))
 		(eql (str (. th_world :turned th_lies)) (str th_still))))
-(defq th_flat (. th_world :add_shape :stone (th-at 30 30 30) th_shape))
+(defq th_flat (. th_world :add_shape :stone (th-at 30 30 30) th_shape :type +type_a))
 (assert-true "not turned, its middle where it is" (eql (str (. th_world :centre th_flat)) (str (th-at 31 30 30))))
 (assert-true "the world's box of it about its middle" (eql (str (. th_world :aabb th_flat)) (str (list (th-at 29 29 29.5) (th-at 33 31 30.5)))))

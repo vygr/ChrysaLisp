@@ -3,9 +3,12 @@
 ; what a way meets first, and which touch, and which have begun or ended
 ; touching. A body is only an id, a centre, a bound and a turn: a ball,
 ; (:sphere r), or a box, (:box hx hy hz) its half sizes, turned by a
-; quaternion, lib/math/quaternion.inc, or square to the world; and a mask
-; of what it may meet. What it is, how it moves and what a touch does are
-; the app's. A touch can be made exact by a function of the app's, its
+; quaternion, lib/math/quaternion.inc, or square to the world; and its
+; type, the app's bits of what it is, and its mask, the types it meets.
+; Two bodies meet if each is of a type the other's mask has; a sense meets
+; what its mask has and is met by nothing. A scan finds the bodies of the
+; types its mask has, all if not said, -1. A type or a mask is never 0.
+; How it moves and what a touch does are the app's. A touch can be made exact by a function of the app's, its
 ; true shape.
 ;
 ; Each body's box square to the world is kept, made again only as it moves,
@@ -64,18 +67,23 @@
 ; (collide-look grid p half ranks fresh cands) -> cands
 ;what an eye sees, all of the broad phase's candidates in one go, in VP
 (ffi (path-to-absolute "./view") collide-view)
-; (collide-view cands eye sides far mask senses centres reaches halfs ranks masks wrap things out ways) -> out
+; (collide-view cands eye sides far mask senses centres reaches halfs ranks types wrap things out ways) -> out
 ;the bodies held turned as what they follow is now, in VP, lib/physics/lisp.vp
 (ffi (path-to-absolute "./turns") collide-turns)
 ;the look of a world, all of its candidates in one go, in VP
 (ffi (path-to-absolute "./within") collide-within)
-; (collide-within cands region turn extent p mask senses centres sizes reaches ranks masks halfs turns turned wrap)
+; (collide-within cands region turn extent p mask senses centres sizes reaches ranks types halfs turns turned wrap)
 ;	-> ((id depth way) ...)
-; (collide-pairs centres sizes reaches ranks wrap call masks owners halfs turns turned hits
-;	kinds nk routes gathers things grid kept block movers) -> ((a b depth way stands) ...)
+; (collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits
+;	kinds nk routes gathers things grid kept block movers masks) -> ((a b depth way stands) ...)
 
 ;module
 (env-push)
+
+(defun collide-bits (given)
+	; (collide-bits given) -> given
+	;a type or a mask as given, of a bit at least, never none or 0
+	(if (and (num? given) (/= given 0)) given (throw "Collide, a type or a mask, not none or 0 !" given)))
 
 (defq +collide_none (doubles +double_0 +double_0 +double_0)
 	+collide_tiny (/ +double_1 (n2d 1000000000))
@@ -204,8 +212,8 @@
 		;bounces what meets with no handler, (:bounces), :nil none
 		:bounce_block :nil :bounce_movers :nil
 		;each body's centre, bound, turn, the half sizes of its box square to
-		;the world, mask, owner, offset from it, and is it a sensor
-		:centres (list) :bounds (list) :turns (list) :extents (list) :masks (list)
+		;the world, type, mask, owner, offset from it, and is it a sensor
+		:centres (list) :bounds (list) :turns (list) :extents (list) :types (list) :masks (list)
 		:owners (list) :offsets (list) :sensors (list) :narrows (list) :shapes (list) :everys (list)
 		;each part's own turn in its owner, its fit, :nil none, and each
 		;owner's turn; each body's held turn, what it follows, :nil none, and
@@ -216,10 +224,11 @@
 		;for the native pairs, collide-pairs: each body's centre, held, and
 		;the half sizes of its box square to the world, flat, three a body;
 		;its reach if it is a ball, -1 if not; its rank, which leads; its
-		;mask; its owner's number, 0 none; a box's half sizes, three; its
-		;turn, four, and is it turned; and what the sweep finds, reused
+		;type and mask, 0 one gone; its owner's number, 0 none; a box's half
+		;sizes, three; its turn, four, and is it turned; and what the sweep
+		;finds, reused
 		:flat_centres (list) :flat_sizes (doubles) :flat_reaches (doubles) :flat_ranks (nums)
-		:flat_masks (nums) :flat_owners (nums) :flat_halfs (doubles) :flat_turns (doubles) :flat_turned (nums)
+		:flat_types (nums) :flat_masks (nums) :flat_owners (nums) :flat_halfs (doubles) :flat_turns (doubles) :flat_turned (nums)
 		:hits (nums) :owner_ids (Fmap 31) :owner_next 0
 		;the routes of a world of kinds, (:routes): each body's kind, how
 		;many kinds, 0 none, where a pair of two kinds goes, the nums of
@@ -239,7 +248,7 @@
 		;a body's centre and half sizes for the native sweep as they are now,
 		;one gone no box meets
 		(defq src (get :flat_centres this) sizes (get :flat_sizes this) reaches (get :flat_reaches this)
-			ranks (get :flat_ranks this) masks (get :flat_masks this) owners (get :flat_owners this)
+			ranks (get :flat_ranks this) types (get :flat_types this) masks (get :flat_masks this) owners (get :flat_owners this)
 			halfs (get :flat_halfs this) turns (get :flat_turns this) turned (get :flat_turned this)
 			c (elem-get (get :centres this) id) e (elem-get (get :extents this) id)
 			bound (elem-get (get :bounds this) id) turn (elem-get (get :turns this) id)
@@ -249,11 +258,13 @@
 			(push sizes +collide_gone +collide_gone +collide_gone)
 			(push reaches +double_-1)
 			(push ranks 0)
+			(push types 0)
 			(push masks 0)
 			(push owners 0)
 			(push halfs +double_0 +double_0 +double_0)
 			(push turns +double_1 +double_0 +double_0 +double_0)
 			(push turned 0))
+		(elem-set types id (if c (elem-get (get :types this) id) 0))
 		(elem-set masks id (if c (elem-get (get :masks this) id) 0))
 		(elem-set owners id (if (and c owner) (. (get :owner_ids this) :find owner) 0))
 		(each! (lambda (v) (elem-set halfs (+ (* id 3) (!)) v))
@@ -282,22 +293,23 @@
 		;with a small one tested as often, (:leads?)
 		(> (collide-reach (elem-get (get :bounds this) id)) (* (get :cell this) +double_1/2)))
 
-	(defmethod :add (centre bound &optional mask sensor turn)
-		; (. collide :add centre bound [mask sensor turn]) -> id
+	(defmethod :add (centre bound type &optional sensor turn mask)
+		; (. collide :add centre bound type [sensor turn mask]) -> id
 		;a body, its centre, its bound, (:sphere r) or (:box hx hy hz), its
-		;mask, 1 if not said: two bodies meet if their masks share a bit; is
-		;it a sensor, and a box's turn, a quaternion, square to the world if
-		;not said. The centre is held, not copied: an app may move it in
+		;type; is it a sensor, a box's turn, a quaternion, square to the
+		;world if not said, and its mask, the types it meets, all if not
+		;said, -1. The centre is held, not copied: an app may move it in
 		;place, then (:refile)
 		(defq id (if (nempty? (get :free this)) (pop (get :free this))
 				(each (# (push (get %0 this) :nil))
-					'(:centres :bounds :turns :extents :masks :owners :offsets :sensors :narrows :shapes :everys :fits :srcs :bases :kept))
+					'(:centres :bounds :turns :extents :types :masks :owners :offsets :sensors :narrows :shapes :everys :fits :srcs :bases :kept))
 				(dec (length (get :centres this)))))
 		(elem-set (get :centres this) id centre)
 		(elem-set (get :bounds this) id bound)
 		(elem-set (get :turns this) id turn)
 		(elem-set (get :extents this) id (collide-extent bound turn))
-		(elem-set (get :masks this) id (ifn mask 1))
+		(elem-set (get :types this) id (collide-bits type))
+		(elem-set (get :masks this) id (collide-bits (ifn mask -1)))
 		(elem-set (get :sensors this) id sensor)
 		(elem-set (get :narrows this) id :nil)
 		(elem-set (get :shapes this) id :nil)
@@ -305,15 +317,15 @@
 		(. this :reflat id)
 		id)
 
-	(defmethod :attach (owner centre offset bound &optional mask sensor turn fit)
-		; (. collide :attach owner centre offset bound [mask sensor turn fit]) -> id
+	(defmethod :attach (owner centre offset bound type &optional sensor turn fit mask)
+		; (. collide :attach owner centre offset bound type [sensor turn fit mask]) -> id
 		;a body of an owner, the app's, whose centre is centre and turn turn,
 		;so far from it, turned with it; moved with it, (:move_owner), never
 		;meeting its others; a box of a turn of its own in the owner, fit, as
 		;(bound-bake) gives, after the owner's. Of no offset, :nil, its centre
 		;is the owner's, held as it is
-		(defq id (. this :add (if offset (nums-add centre (collide-world turn offset)) centre) bound mask sensor
-			(collide-after turn fit)))
+		(defq id (. this :add (if offset (nums-add centre (collide-world turn offset)) centre) bound type sensor
+			(collide-after turn fit) mask))
 		(elem-set (get :owners this) id owner)
 		(elem-set (get :offsets this) id (if offset (cat offset)))
 		(elem-set (get :fits this) id fit)
@@ -416,21 +428,23 @@
 		(bound-bake verts stride))
 
 	(defmethod :add_shape (owner place shape &rest props)
-		; (. collide :add_shape owner place shape [:scale s :spin spin :turn q :mask m :sensor :t]) -> id
+		; (. collide :add_shape owner place shape :type t [:scale s :spin spin :turn q :mask m :sensor :t]) -> id
 		;a thing of a shape, (:bake), its body an owner's, at its place,
 		;held: its bound the shape's, scaled by :scale, 1 if not said; turned
 		;as :spin is, a Mover's spin held, (:hold), a box or a bound off the
-		;thing's middle, or by :turn, still, or not at all; its :mask, 1 if not said, and is it a :sensor. The world
+		;thing's middle, or by :turn, still, or not at all; its :type, its
+		;:mask, all if not said, and is it a :sensor, as (:add). The world
 		;keeps its bound and its box square to the world from then on. A
 		;shape may be a bound alone, (:sphere r) or (:box hx hy hz), about
 		;the thing's place, not turned in it
-		(defq scale +double_1 spin :nil turn :nil mask 1 sensor :nil)
+		(defq scale +double_1 spin :nil turn :nil type :nil mask :nil sensor :nil)
 		(if (sym? (first shape)) (setq shape (list (const (doubles +double_0 +double_0 +double_0)) :nil shape)))
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
 					(:spin (setq spin val))
 					(:turn (setq turn val))
+					(:type (setq type val))
 					(:mask (setq mask val))
 					(:sensor (setq sensor val))))
 			(partition props 2))
@@ -441,10 +455,10 @@
 			;a ball about the thing's middle is the same however it is turned,
 			;and is not held
 			((and spin (or off (eql (first bound) :box)))
-				(defq id (. this :attach owner place :nil bound mask sensor))
+				(defq id (. this :attach owner place :nil bound type sensor :nil :nil mask))
 				(. this :hold id spin fit off)
 				id)
-			((. this :attach owner place off bound mask sensor turn fit))))
+			((. this :attach owner place off bound type sensor turn fit mask))))
 
 	(defmethod :turn (id turn)
 		; (. collide :turn id turn) -> collide
@@ -473,12 +487,6 @@
 		(elem-set (get :narrows this) id fnc)
 		(elem-set (get :shapes this) id shape)
 		this)
-
-	(defmethod :mask (id mask)
-		; (. collide :mask id mask) -> collide
-		;what a body may meet now, 0 nothing, a body put by for a while
-		(elem-set (get :masks this) id mask)
-		(. this :reflat id))
 
 	(defmethod :every (id n)
 		; (. collide :every id n) -> collide
@@ -568,19 +576,10 @@
 		;the way from one place to another, the shortest round the world
 		(collide-near-of (nums-sub b a) (get :wrap this)))
 
-	(defmethod :may? (a b)
-		; (. collide :may? a b) -> :t | :nil
-		;may two bodies meet: their masks share a bit, they are not of the
-		;one owner, and not both sensors
-		(defq owners (get :owners this) sensors (get :sensors this))
-		(and (/= 0 (logand (elem-get (get :masks this) a) (elem-get (get :masks this) b)))
-			(not (and (elem-get owners a) (eql (elem-get owners a) (elem-get owners b))))
-			(not (and (elem-get sensors a) (elem-get sensors b)))))
-
 	(defmethod :within (region p &optional mask sensors turn)
 		; (. collide :within region p [mask sensors turn]) -> ((id depth way) ...)
 		;the bodies a region meets, a bound at a place turned by turn, of
-		;those whose mask shares a bit with mask, all if not said, and not
+		;those of a type mask has, all if not said, -1, and not
 		;sensors unless asked: each how deep, and the way from the place to
 		;it. What a buoy has near it, what a blast reaches. All in VP: the
 		;broad phase gives the few that may, collide-look, those in the cells
@@ -589,9 +588,9 @@
 		(defq extent (collide-extent region turn))
 		(collide-within (collide-look (collide-broad this :nil) p extent (get :flat_ranks this) (get :fresh this)
 				(get :cands this))
-			region turn extent p (ifn mask 0) sensors
+			region turn extent p (collide-bits (ifn mask -1)) sensors
 			(get :flat_centres this) (get :flat_sizes this) (get :flat_reaches this) (get :flat_ranks this)
-			(get :flat_masks this) (get :flat_halfs this) (get :flat_turns this) (get :flat_turned this)
+			(get :flat_types this) (get :flat_halfs this) (get :flat_turns this) (get :flat_turned this)
 			(get :wrap this)))
 
 	(defmethod :view (eye sides far &optional mask sensors things p half)
@@ -599,8 +598,8 @@
 		;the bodies an eye sees any of, each as far as it reaches, a ball its
 		;reach, a box to its corner: no further than far, if over 0, and not
 		;out past any of the sides, a doubles, three numbers each, the way in
-		;of a plane through the eye, of length 1; of those whose mask shares
-		;a bit with mask, all if not said, and not sensors unless asked. Each
+		;of a plane through the eye, of length 1; of those of a type mask
+		;has, all if not said, -1, and not sensors unless asked. Each
 		;body's number, or its thing's, of things, a nums, if given; the same
 		;nums each time, and where each is from the eye and how far, four
 		;numbers, (:ways). All in VP: the broad phase gives those in the cells of the
@@ -610,8 +609,8 @@
 		(defq far_out (if (> far +double_0) far (neg +collide_gone)))
 		(collide-view (collide-look (collide-broad this :nil) (ifn p eye) (ifn half (doubles far_out far_out far_out))
 				(get :flat_ranks this) (get :fresh this) (get :cands this))
-			eye sides far (ifn mask 0) sensors (get :flat_centres this) (get :flat_reaches this) (get :flat_halfs this)
-			(get :flat_ranks this) (get :flat_masks this) (get :wrap this) things (get :seen this) (get :seen_ways this)))
+			eye sides far (collide-bits (ifn mask -1)) sensors (get :flat_centres this) (get :flat_reaches this) (get :flat_halfs this)
+			(get :flat_ranks this) (get :flat_types this) (get :wrap this) things (get :seen this) (get :seen_ways this)))
 
 	(defmethod :ways ()
 		; (. collide :ways) -> doubles
@@ -647,13 +646,14 @@
 		; (. collide :cast from way far [r mask]) -> :nil | (id t)
 		;what a ball of r, 0 if not said, going a way of length 1 from a place
 		;meets first, no further than far, and how far along: a ray, or a
-		;thing of a size swept along it. Sensors it passes through
-		(defq r (ifn r +double_0) half (* far +double_1/2) mid (nums-add from (nums-scale way half))
+		;thing of a size swept along it, of those of a type mask has, all if
+		;not said, -1. Sensors it passes through
+		(defq r (ifn r +double_0) mask (collide-bits (ifn mask -1)) half (* far +double_1/2) mid (nums-add from (nums-scale way half))
 			best :nil best_t far centres (get :centres this) bounds (get :bounds this) turns (get :turns this)
-			masks (get :masks this) sensor_of (get :sensors this) wrap (get :wrap this) reach (+ half r))
+			types (get :types this) sensor_of (get :sensors this) wrap (get :wrap this) reach (+ half r))
 		;those in the cells of the grid a box round all of its way covers
 		(each (lambda (id)
-				(when (and (or (not mask) (/= 0 (logand mask (elem-get masks id)))) (not (elem-get sensor_of id)))
+				(when (and (bits? mask (elem-get types id)) (not (elem-get sensor_of id)))
 					;the body where it is nearest from, round the world
 					(defq c (nums-add from (collide-near-of (nums-sub (elem-get centres id) from) wrap)))
 					(and (defq t (collide-ray (elem-get bounds id) (elem-get turns id) c from way best_t r))
@@ -667,7 +667,8 @@
 		;the bodies that touch, of the pairs whose leader is due this call,
 		;(:leads?), each pair once, a the less, how deep, the way from a to b,
 		;and how many calls its test stands for, its leader's :every; of
-		;those that may meet, (:may?). The grid of the broad phase made of
+		;those that may meet: each of a type the other's mask has, a sense's
+		;alone, not of one owner, not both sensors. The grid of the broad phase made of
 		;the bodies as they are, collide-file; then each body due, the bodies
 		;in its own cells of the grid and the wide ones, those it leads whose
 		;boxes square to the world meet its, then their bounds, all in VP,
@@ -677,10 +678,11 @@
 		(defq grid (collide-broad this :t)
 			out (collide-pairs (get :flat this) (get :flat_sizes this)
 				(get :flat_reaches this) (get :flat_ranks this) (get :wrap this) (get :call this)
-				(get :flat_masks this) (get :flat_owners this) (get :flat_halfs this) (get :flat_turns this)
+				(get :flat_types this) (get :flat_owners this) (get :flat_halfs this) (get :flat_turns this)
 				(get :flat_turned this) (get :hits this)
 				(get :route_kinds this) (get :route_nk this) (get :routes this) (get :route_gathers this)
-				(get :route_things this) grid (get :kept this) (get :bounce_block this) (get :bounce_movers this))
+				(get :route_things this) grid (get :kept this) (get :bounce_block this) (get :bounce_movers this)
+				(get :flat_masks this))
 			narrows (get :narrows this))
 		(def this :call (inc (get :call this)))
 		(if (or narrow_fn (some (const identity) narrows))
@@ -746,5 +748,5 @@
 ;module
 (export-classes '(Collide))
 (export-symbols
-	'(collide-after collide-reach collide-near-of collide-local collide-world collide-ray collide-holds))
+	'(collide-bits collide-after collide-reach collide-near-of collide-local collide-world collide-ray collide-holds))
 (env-pop)

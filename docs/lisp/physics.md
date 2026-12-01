@@ -14,9 +14,10 @@ heavy and the same in every app, in VP, and the app scripts what happens.
 
 ```vdu
 (import "lib/physics/world.inc")
+(bits +type 0 (bit rock ship))
 (defq world (Physics (doubles (n2d 1000) (n2d 1000) (n2d 1000)) (n2d 62.5)))
 (defq rock_shape (. world :bake verts 7))
-(defq rock (. world :add :rock place rock_shape :scale +double_3 :drift vel :tumble :t :mass (n2d 27)))
+(defq rock (. world :add :rock place rock_shape :type +type_rock :scale +double_3 :drift vel :tumble :t :mass (n2d 27)))
 (. world :on :rock :ship (lambda (rock ship way depth stands) ...))
 (. world :step dt)
 ```
@@ -50,6 +51,17 @@ docs/diagrams/physics_layers.cwb
 A cell is best about twice the size of most things: a thing is filed in
 every cell its box covers, and is met only with those in its own cells.
 
+## Types and Masks
+
+Every body has a type, the app's bits of what it is, named once by
+`(bits +type 0 (bit rock buoy ...))` so no two share a bit, and a mask,
+the types it meets, their `(bit-mask)`, all of them if not said, -1. Two
+things meet if each is of a type the other's mask has. A sense meets what
+its mask has and is met by nothing. A look, `:near` `:within` `:view`
+`:cast`, finds the things of the types its mask has, all if not said. A
+type or a mask is never none or 0: it is refused, named. A thing nothing
+should meet still has a type, one no mask has: it is seen, not bumped.
+
 ## Things
 
 *	`(. world :add kind place shape [key val ...]) -> thing`, a thing of a
@@ -71,15 +83,14 @@ shape only moves, and meets nothing.
 | `:shove` | what it still has to be moved by, a doubles the author may share |
 | `:turn` | turned so and still |
 | `:follow` | a quaternion of the author's it is turned as |
-| `:mask` | what it meets, those whose mask shares a bit, 1 if not said |
+| `:type` | what it is, its bits, always said |
+| `:mask` | the types it meets, -1 all if not said |
 | `:info` | anything the author has it carry |
 | the rest | the Mover's numbers, `:mass` `:drag` `:bounce` and so on |
 
 *	`(. world :shape thing shape [scale])`, a new shape, as its mesh comes.
 *	`(. world :scale thing scale)`, a new size, made in place.
 *	`(. world :follow thing q)`, turned as `q` is from now.
-*	`(. world :mask thing mask)`, what it meets from now, 0 nothing: a thing
-	that is away for a while.
 *	`(. world :info thing [info])`, what it carries, set or read.
 *	`(. world :kind thing)` `(. world :body thing)` `(. world :bound thing)`
 	`(. world :aabb thing)`.
@@ -112,7 +123,10 @@ nothing: a pull, a field, a beam's reach, a zone.
 
 *	`(. world :sense thing kind reach [mask every]) -> sense`, a sense of a
 	kind of its own, so a handler or a gather of that kind and another is
-	told what is in it. `every`, how many steps between its looks.
+	told what is in it, of the types `mask` has, all if not said. `every`,
+	how many steps between its looks.
+
+*	`(. world :unsense sense)`, a sense let go of.
 
 *	`(. world :keep sense) -> nums`, what is in it kept: after each look the
 	nums holds the things in it, with no handler run.
@@ -124,8 +138,8 @@ knows what is near it: the middle of a cluster, a station, a trigger.
 
 ## A Static World
 
-*	`(. world :fix group kind place shape [:scale s :turn q :mask m]) ->
-	id`, a thing that never moves, a stone, a wall, of a group, a key of the
+*	`(. world :fix group kind place shape :type t [:mask m :scale s :turn
+	q]) -> id`, a thing that never moves, a stone, a wall, of a group, a key of the
 	author's.
 
 *	`(. world :unfix group)`, all of a group gone.
@@ -156,7 +170,7 @@ sees. It never scans its own list of things.
 
 *	`(. world :flock thing kept near) -> (n middle velocity push) | :nil`,
 	what a flock steers by, of the things kept by a sense of `thing`'s,
-	`(:keep)`, its mask sensing only things that move: how many, the middle
+	`(:keep)`, its mask the types of things that move: how many, the middle
 	of them, their mean velocity, and the push away from those nearer than
 	`near`, each the more the nearer. A boid turns to the mean velocity,
 	toward the middle and along the push, by weights of its own; flocks

@@ -25,6 +25,12 @@
 (import "lib/gpu/vp.inc")
 (import "lib/physics/world.inc")
 
+;the types of the things of the world, each its own bit, so no two share
+;one, and a mask the types a thing meets or a look finds, their (bit-mask):
+;the stones, the weed, the sub, and each kind of fish, (fish-type)
+(bits +type 0
+	(bit stone weed sub silver striped shark ray))
+
 ;the kinds of fish: silver schooling fish, striped reef fish, and now and
 ;then a shark or a ray, and each kind's schools at most, how many fish in each at
 ;least and more, how long a fish is, how fast it swims at least and most,
@@ -83,7 +89,7 @@
 	+sees (n2d 6) +too_near (n2d 1.6) +apart +double_2 +same (n2d 0.6) +middle (n2d 0.4) +goal (n2d 0.5)
 	+from_rock (n2d 4) +from_diver (n2d 6)
 	;the ball a fish's body is, of its length, which a sense of its kind's
-	;finds, (fish-mask), its own bit, never a stone's
+	;finds, (fish-type), its own bit, never a stone's
 	+body_part (n2d 0.15)
 	;how near the rock it turns, how near the surface and the diver, how
 	;fast it turns, a second, how far a school wanders to next and how long
@@ -259,10 +265,11 @@
 			(if (> (water p) +spot_clear) (setq at p))))
 	at)
 
-(defun fish-mask (kind)
-	; (fish-mask kind) -> num
-	;the bit of a kind of fish, its body's and its sense's: the stones' is 1
-	(<< 2 kind))
+(defun fish-type (kind)
+	; (fish-type kind) -> num
+	;the type of a kind of fish, what its body is and what it meets, and
+	;what its sense finds, its own kind
+	(case kind (0 +type_silver) (1 +type_striped) (2 +type_shark) (+type_ray)))
 
 (defun school-new (water eye forward far kind world)
 	; (school-new water eye forward far kind world) -> :nil | school
@@ -274,7 +281,7 @@
 	;were looked for
 	(when (defq at (fish-spot water eye forward far))
 		(bind '(& n more long slow fast &ignore) (elem-get +kinds kind))
-		(defq long (n2d long) mask (fish-mask kind)
+		(defq long (n2d long) type (fish-type kind)
 			ball (list (doubles +double_0 +double_0 +double_0) :nil (list :sphere (* long +body_part))))
 		(defq heading (fish-unit (doubles (- (fish-rnd) +double_1/2) +double_0 (- (fish-rnd) +double_1/2))))
 		(list kind at (pii-time)
@@ -282,9 +289,9 @@
 					(defq p (nums-add at (doubles (* (- (fish-rnd) +double_1/2) +double_4) (* (- (fish-rnd) +double_1/2) +double_2)
 							(* (- (fish-rnd) +double_1/2) +double_4)))
 						speed (+ (n2d slow) (* (fish-rnd) (- (n2d fast) (n2d slow))))
-						body (. world :add :fish p ball :drift (nums-scale heading speed) :rate +stone_rate :mask mask))
+						body (. world :add :fish p ball :drift (nums-scale heading speed) :rate +stone_rate :type type :mask type))
 					(list p heading speed (* (fish-rnd) +double_2pi) body
-						(. world :keep (. world :sense body :mates (* +sees long) mask))))
+						(. world :keep (. world :sense body :mates (* +sees long) type))))
 				'() 0 (+ n (random (inc more))))
 			'() 0 0)))
 

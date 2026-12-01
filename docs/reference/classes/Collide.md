@@ -29,24 +29,25 @@ the box square to the world all an owner's bodies are in
 ### :add
 
 ```code
-(. collide :add centre bound [mask sensor turn]) -> id
+(. collide :add centre bound type [sensor turn mask]) -> id
 
 a body, its centre, its bound, (:sphere r) or (:box hx hy hz), its
-mask, 1 if not said: two bodies meet if their masks share a bit; is
-it a sensor, and a box's turn, a quaternion, square to the world if
-not said. The centre is held, not copied: an app may move it in
+type; is it a sensor, a box's turn, a quaternion, square to the
+world if not said, and its mask, the types it meets, all if not
+said, -1. The centre is held, not copied: an app may move it in
 place, then (:refile)
 ```
 
 ### :add_shape
 
 ```code
-(. collide :add_shape owner place shape [:scale s :spin spin :turn q :mask m :sensor :t]) -> id
+(. collide :add_shape owner place shape :type t [:scale s :spin spin :turn q :mask m :sensor :t]) -> id
 
 a thing of a shape, (:bake), its body an owner's, at its place,
 held: its bound the shape's, scaled by :scale, 1 if not said; turned
 as :spin is, a Mover's spin held, (:hold), a box or a bound off the
-thing's middle, or by :turn, still, or not at all; its :mask, 1 if not said, and is it a :sensor. The world
+thing's middle, or by :turn, still, or not at all; its :type, its
+:mask, all if not said, and is it a :sensor, as (:add). The world
 keeps its bound and its box square to the world from then on. A
 shape may be a bound alone, (:sphere r) or (:box hx hy hz), about
 the thing's place, not turned in it
@@ -63,7 +64,7 @@ the way from one place to another, the shortest round the world
 ### :attach
 
 ```code
-(. collide :attach owner centre offset bound [mask sensor turn fit]) -> id
+(. collide :attach owner centre offset bound type [sensor turn fit mask]) -> id
 
 a body of an owner, the app's, whose centre is centre and turn turn,
 so far from it, turned with it; moved with it, (:move_owner), never
@@ -124,7 +125,8 @@ is not asked of them
 
 what a ball of r, 0 if not said, going a way of length 1 from a place
 meets first, no further than far, and how far along: a ray, or a
-thing of a size swept along it. Sensors it passes through
+thing of a size swept along it, of those of a type mask has, all if
+not said, -1. Sensors it passes through
 ```
 
 ### :centre
@@ -229,23 +231,6 @@ so a small one need not look at the big ones it is tested as often
 as; else the less
 ```
 
-### :mask
-
-```code
-(. collide :mask id mask) -> collide
-
-what a body may meet now, 0 nothing, a body put by for a while
-```
-
-### :may?
-
-```code
-(. collide :may? a b) -> :t | :nil
-
-may two bodies meet: their masks share a bit, they are not of the
-one owner, and not both sensors
-```
-
 ### :move
 
 ```code
@@ -294,7 +279,8 @@ the bodies a ball of r at a place meets, :within
 the bodies that touch, of the pairs whose leader is due this call,
 (:leads?), each pair once, a the less, how deep, the way from a to b,
 and how many calls its test stands for, its leader's :every; of
-those that may meet, (:may?). The grid of the broad phase made of
+those that may meet: each of a type the other's mask has, a sense's
+alone, not of one owner, not both sensors. The grid of the broad phase made of
 the bodies as they are, collide-file; then each body due, the bodies
 in its own cells of the grid and the wide ones, those it leads whose
 boxes square to the world meet its, then their bounds, all in VP,
@@ -412,11 +398,11 @@ the bodies held of those numbers turned as what they follow is now
 the bodies an eye sees any of, each as far as it reaches, a ball its
 reach, a box to its corner: no further than far, if over 0, and not
 out past any of the sides, a doubles, three numbers each, the way in
-of a plane through the eye, of length 1; of those whose mask shares
-a bit with mask, all if not said, and not sensors unless asked. Each
+of a plane through the eye, of length 1; of those of a type mask
+has, all if not said, -1, and not sensors unless asked. Each
 body's number, or its thing's, of things, a nums, if given; the same
-nums each time, and the way to each and how far, four numbers,
-(:ways). All in VP: the broad phase gives those in the cells of the
+nums each time, and where each is from the eye and how far, four
+numbers, (:ways). All in VP: the broad phase gives those in the cells of the
 grid a box round all that is no further than far covers, or the box
 given, p its middle and half its half sizes, of a view that is less
 of it, collide-look; then each against the view, collide-view
@@ -427,8 +413,9 @@ of it, collide-look; then each against the view, collide-view
 ```code
 (. collide :ways) -> doubles
 
-of the last (:view), the way from the eye to each body it saw, round
-the world, and how far, four numbers each, in their order
+of the last (:view), where each body it saw is from the eye, round
+the world, and how far, four numbers each, in their order: the
+offset, x y z, not of length 1, then its length
 ```
 
 ### :within
@@ -437,7 +424,7 @@ the world, and how far, four numbers each, in their order
 (. collide :within region p [mask sensors turn]) -> ((id depth way) ...)
 
 the bodies a region meets, a bound at a place turned by turn, of
-those whose mask shares a bit with mask, all if not said, and not
+those of a type mask has, all if not said, -1, and not
 sensors unless asked: each how deep, and the way from the place to
 it. What a buoy has near it, what a blast reaches. All in VP: the
 broad phase gives the few that may, collide-look, those in the cells

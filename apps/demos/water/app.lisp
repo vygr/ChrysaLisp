@@ -92,9 +92,6 @@
 	;the water hides them all, whatever their size, so none is seen to come;
 	;and how near the finest mesh of one is drawn, and the next, for size 1
 	+stone_hidden (n2d 0.8) +stone_fine (n2d 20) +stone_coarse (n2d 45) stones_drawn 0
-	;how far the biggest stone reaches out of its chunk, its bulk 7 and its
-	;mesh 1.2 of that
-	+stone_over (n2d 9)
 	;the world: how far round it goes, how big a chunk is, how many go
 	;round, the levels of chunks there are, and how big a cell of the
 	;lattice is and how far apart its levels are, field.shader
@@ -134,8 +131,11 @@
 	;the stones lying on the seabed, fixed things of the world, each of its
 	;kind's shape, its chunk's, let go of with it, round the world as it
 	;wraps across, the cells of the world so big; and each one's stone by
-	;its body's number, for those the view sees to be drawn
-	stone_world :nil +stone_cell (n2d 16) stone_of (Fmap 101)
+	;its body's number, for those the view sees to be drawn. The weed is
+	;fixed too, a ball about its root so many times its bulk, of its own
+	;type, +type_weed, in no mask: swum through, not heard, not kept clear
+	;of, but seen
+	stone_world :nil +stone_cell (n2d 16) stone_of (Fmap 101) +weed_bound +double_2
 	pilot :nil +auto_settle (n2d 1.2) +cave_settle (n2d 2.5) +pilot_zeta (n2d 1.2)
 	;how far from straight up or down, across, the auto pilot's up is still
 	;all its own, and over how much more it comes to be the world's
@@ -730,7 +730,7 @@
 	(each (lambda ((id depth way &ignore))
 			(push ids id)
 			(setq p (nums-sub p (nums-scale way depth)) moved (+ moved depth)))
-		(. stone_world :near p clear 1))
+		(. stone_world :near p clear +type_stone))
 	(list p moved ids))
 
 (defun stone-attach (key stone)
@@ -738,8 +738,16 @@
 	;a stone of a chunk put in the world of them, its kind's bound baked
 	;placed as it lies: its middle and its turn its own three ways', sized
 	(bind '(& & at bulk & kind (a up b)) stone)
-	(. stone_of :insert (. physics :fix key :stone at (elem-get stone_bakes kind) :scale bulk :turn (quat-axes-turn a up b))
+	(. stone_of :insert (. physics :fix key :stone at (elem-get stone_bakes kind) :scale bulk :turn (quat-axes-turn a up b) :type +type_stone)
 		stone))
+
+(defun weed-attach (key weed)
+	; (weed-attach key weed)
+	;a clump of weed of a chunk put in the world, a ball about its root, of
+	;the weed's type, in no mask, so met by nothing
+	(bind '(& & at bulk &ignore) weed)
+	(. stone_of :insert (. physics :fix key :weed at (list :sphere (* bulk +weed_bound)) :type +type_weed)
+		weed))
 
 (defun clear-of-rock (p)
 	; (clear-of-rock p) -> doubles
@@ -824,7 +832,7 @@
 	;it, near, ahead and big, so small stones near drown no big one; each
 	;how far to its near side, where across the frame it is, -1 its left
 	;edge to 1 its right, and how loud, as much as it is ahead and big
-	(defq spread (view-spread) seen (. stone_world :view eye (apply (const cat) (view-sides right up spread)) +ping_reach 1)
+	(defq spread (view-spread) seen (. stone_world :view eye (apply (const cat) (view-sides right up spread)) +ping_reach +type_stone)
 		ways (. stone_world :ways) heard (list))
 	(each (lambda (id)
 			(defq i (* (!) 4) far (elem-get ways (+ i 3)) reach (collide-reach (. stone_world :bound id))
@@ -1007,12 +1015,14 @@
 
 (defun chunk-stones (key lying)
 	; (chunk-stones key lying)
-	;a chunk's stones in the world of them, weed swum through, or kept till
-	;the shapes of all the kinds of stone have come
+	;a chunk's stones and weed in the world of them, a stone kept till the
+	;shapes of all the kinds of stone have come
 	(defq baked (every (const identity) stone_bakes))
 	(each (lambda (stone)
-			(unless (elem-get stone 4)
-				(if baked (stone-attach key stone) (push stones_waiting (list key stone)))))
+			(cond
+				((elem-get stone 4) (weed-attach key stone))
+				(baked (stone-attach key stone))
+				((push stones_waiting (list key stone)))))
 		lying))
 
 (defun chunk-reload (key cx cy cz cubes)
@@ -1191,10 +1201,10 @@
 (defun chunk-draws (view_mat sides pvals)
 	; (chunk-draws view_mat sides pvals) -> draws
 	;the chunks with a surface in what the frame sees, each where it is,
-	;and then the stones near enough, the bigger the further, the finer
-	;mesh near to, those the view of the world of them sees, all in VP,
-	;(. stone_world :view), and the weed on the chunks near enough; what
-	;hides most first. The stones of a kind and fineness are one draw, each
+	;and then the stones and weed near enough, the bigger the further, the
+	;finer mesh near to, those the view of the world of them sees, of
+	;both their masks, all in VP, (. stone_world :view); what hides most
+	;first. The stones of a kind and fineness are one draw, each
 	;an instance carried by the draw, its own and where it is from the eye.
 	;The pixel shader's inputs the one list for all, packed the once
 	(defq out (list) stones (list) groups (Fmap 31) vvals_eye (list 'eye eye) lens (list 'lens view_mat)
@@ -1211,25 +1221,15 @@
 				(push group own (floats (n2f sx) (n2f sy) (n2f sz)))
 				(++ shown))))
 	(each (lambda (id) (if (defq stone (. stone_of :find id)) (lay stone)))
-		(. stone_world :view eye (apply (const cat) sides) reach 1))
-	(. chunks :each (lambda (key (state mid cx cy cz & & lying &ignore))
+		(. stone_world :view eye (apply (const cat) sides) reach (const (bit-mask +type_stone +type_weed))))
+	(. chunks :each (lambda (key (state mid cx cy cz &ignore))
 			(when (eql state :mesh)
 				(bind '(rx ry rz) (nums-sub (chunk-centre cx cy cz) eye))
-				;its own surface if it is in view, its stones if it is near
-				;enough that one of them, reaching out over the next, may be
-				(defq inside (reduce (lambda (most (sx sy sz)) (min most (+ (* rx sx) (* ry sy) (* rz sz)))) sides +far_clear))
-				(if (> inside (neg +chunk_reach))
+				;its own surface if it is in view
+				(if (> (reduce (lambda (most (sx sy sz)) (min most (+ (* rx sx) (* ry sy) (* rz sz)))) sides +far_clear)
+						(neg +chunk_reach))
 					(push out (list mid (list (list 'model (mat4x4-translate (- (* (n2d cx) +chunk) (first eye))
-							(- (* (n2d cy) +chunk) (second eye)) (- (* (n2d cz) +chunk) (third eye)))) lens vvals_eye) pvals)))
-				;its weed, not a thing of the world, by its own test of the view
-				(when (> inside (neg (+ +chunk_reach +stone_over)))
-					(each (lambda (weed)
-							(when (elem-get weed 4)
-								(bind '(& & at bulk &ignore) weed)
-								(bind '(sx sy sz) (defq d (nums-sub at eye)))
-								(if (every (lambda ((wx wy wz)) (> (+ (* sx wx) (* sy wy) (* sz wz)) (neg (* bulk +double_2)))) sides)
-									(lay weed))))
-						lying)))))
+							(- (* (n2d cy) +chunk) (second eye)) (- (* (n2d cz) +chunk) (third eye)))) lens vvals_eye) pvals))))))
 	;each kind and fineness one draw of all its instances
 	(defq stone_v (list lens vvals_eye (list 'stone_reach reach))
 		weed_v (list lens vvals_eye (list 'stone_reach reach) (list 'time seconds)))
@@ -1283,7 +1283,7 @@
 	(frame-mark 0)
 	(setq schools (schools-move schools field_water eye forward view dt +surface prop_gain physics
 		(lambda (p r) (map (lambda ((id &ignore)) (list (. stone_world :centre id) (collide-reach (. stone_world :bound id))))
-			(. stone_world :near p r 1)))))
+			(. stone_world :near p r +type_stone)))))
 	(. physics :step dt)
 	;the eye under the surface
 	(if (> (second eye) (const (- +surface +under_surface))) (elem-set eye 1 (const (- +surface +under_surface))))
@@ -1424,7 +1424,7 @@
 		forward (launch-way eye) up (doubles +double_0 +double_1 +double_0)
 		turned (pii-time) cave_left (pii-time))
 	;the sub a body of the mover, the eye its place, going where it faces
-	(setq sub (. physics :add :sub eye :nil :drift (nums-scale forward speed) :align +sub_align :rate +sub_shove))
+	(setq sub (. physics :add :sub eye :nil :type +type_sub :drift (nums-scale forward speed) :align +sub_align :rate +sub_shove))
 	(. *mode* :set_selected (find mode '(:auto :mouse)))
 	(head-out)
 	;the meshes of the kinds, and the first sweep's chunks: the kinds are

@@ -842,7 +842,7 @@
 	;rocks
 	(defq owners (get :owners world) n (length rocks))
 	(some (lambda ((id &ignore)) (if (>= (defq owner (elem-get owners id)) n) owner))
-		(. world :near at +bomb_buoy_reach +buoy_mask)))
+		(. world :near at +bomb_buoy_reach +type_buoy)))
 
 (defun bombs-move (dt)
 	;each bomb, on by the field's mover, gone at the end of its fuse, as far

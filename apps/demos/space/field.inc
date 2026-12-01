@@ -12,6 +12,12 @@
 (import "lib/physics/world.inc")
 (import "apps/demos/space/sky.inc")
 
+;the types of the things of the world, each its own bit: the rocks and
+;the buoys. A rock meets both, a buoy only the rocks, a rock's pull finds
+;the rocks
+(bits +type 0
+	(bit rock buoy))
+
 ;module
 (env-push)
 
@@ -62,9 +68,6 @@
 	;a hit keeps, little, rock on rock is a crunch, and how much of the
 	;sideways part of it is ground down
 	+drift_most +double_3 +clusters 45 +meet_parts 12 +fine_side 16 +pull (n2d 0.025)
-	;what a rock's body and a buoy's meet in the world, their masks: a rock
-	;the rocks, their pulls, 1, and the buoys, 2; a buoy only the rocks
-	+rock_mask 3 +buoy_mask 2
 	;the speed a rock is slowed to by the dust of space, faster than any
 	;drift or orbit, and how fast, a share a second of what is over it
 	+rock_cruise (n2d 12) +rock_drag (n2d 0.33)
@@ -404,7 +407,7 @@
 	; (rock-pull i)
 	;rock or buoy i's pull, a sense round it as far as a pull reaches, of
 	;the rocks, looked at every +pull_every rounds
-	(. physics :sense i :pull +pull_reach 1 (* +meet_parts +pull_every)))
+	(. physics :sense i :pull +pull_reach +type_rock (* +meet_parts +pull_every)))
 
 (defun rocks-touch (i ri j rj way depth &optional ease)
 	; (rocks-touch i ri j rj way depth [ease])
@@ -440,8 +443,8 @@
 	;gripping as rocks do, met with those near it every +meet_parts steps;
 	;one big enough to pull, its pull; each buoy a thing after them, kept
 	;by its cluster, as heavy as the least big rock, so what meets it is
-	;bounced off it, not it off its station, meeting nothing till its mesh
-	;has come, buoys-shaped. Two rocks that touch are the field's,
+	;bounced off it, not it off its station, a ball till its mesh has come,
+	;buoys-shaped. Two rocks that touch are the field's,
 	;rocks-met, and what is in a pull gathered, rocks-collide; a rock and a buoy the
 	;world's own bounce and shove
 	(unless (and physics (not again) (eql (first physics_of) rocks) (eql (second physics_of) buoys))
@@ -452,13 +455,13 @@
 		(setq pull_pairs (. physics :gather :pull :rock))
 		(each (lambda ((at drift bulk kind spin & shove))
 				(defq i (. physics :add :rock at (rock-shape kind) :scale bulk :drift drift :spin spin :shove shove
-					:mask +rock_mask))
+					:type +type_rock :mask (const (bit-mask +type_rock +type_buoy))))
 				(rock-body i bulk)
 				(if (>= bulk +pull_least) (rock-pull i)))
 			rocks)
 		(each (lambda ((at drift &ignore) buoy)
 				(. physics :add :buoy at (list :sphere +double_1) :drift drift :shove (elem-get buoy 9)
-					:mass (* +big_least +big_least +big_least) :mask 0
+					:mass (* +big_least +big_least +big_least) :type +type_buoy :mask +type_rock
 					:pull (* +buoy_pull +buoy_pull +buoy_pull))
 				(buoy-follow (!)))
 			buoys buoys))
@@ -626,7 +629,7 @@
 	;the rock a place is in, if any, as its bound is in the world, the
 	;world's to say
 	(defq n (length rocks))
-	(some (lambda ((i &ignore)) (if (< i n) (elem-get rocks i))) (. (field-physics) :near place +double_0 1)))
+	(some (lambda ((i &ignore)) (if (< i n) (elem-get rocks i))) (. (field-physics) :near place +double_0 +type_rock)))
 
 (defun rock-strike (rock place way)
 	;a rock struck at a place by something going way, of length 1: spun
@@ -776,7 +779,7 @@
 				(when (< d +buoy_round)
 					(++ count)
 					(setq nearest (min nearest (- d (* bulk (elem-get kind_reach kind))))))))
-		(. (field-physics) :near at +buoy_round 1))
+		(. (field-physics) :near at +buoy_round +type_rock))
 	;crowded, from one rock round it, at most yellow orange; red for a rock
 	;within +buoy_close, the redder the closer; and how many looks running
 	;it has been calm; and how many its cluster has been too big to leave,
@@ -890,7 +893,7 @@
 	(field-physics)
 	(each (lambda (buoy turn)
 			(defq i (+ n (!)))
-			(.-> physics (:follow i turn) (:shape i hung size) (:mask i +buoy_mask))
+			(.-> physics (:follow i turn) (:shape i hung size))
 			(if (empty? (. physics :senses i)) (rock-pull i)))
 		buoys buoy_turns))
 
@@ -912,10 +915,11 @@
 	(field-physics)
 	(rock-body i bulk)
 	(. physics :scale i bulk)
-	(defq pulls (. physics :senses i) world (. physics :collide))
-	(each (# (. world :mask %0 (if (< bulk +pull_least) 0 1))) pulls)
-	;made big enough to pull with no pull yet, one given it
-	(and (>= bulk +pull_least) (empty? pulls) (rock-pull i)))
+	(defq pulls (. physics :senses i))
+	;too small, its pull let go of, big enough with none, one given it
+	(cond
+		((< bulk +pull_least) (each (# (. physics :unsense %0)) pulls))
+		((empty? pulls) (rock-pull i))))
 
 (defun rock-cluster (i)
 	; (rock-cluster i) -> :nil | members
@@ -1079,7 +1083,7 @@
 				(bind '(at & bulk &ignore) (elem-get rocks i))
 				(if (< (nums-dot (defq d (way-from-eye at place)) d) (const (* +nuke_core +nuke_core)))
 					(push out (list i (max 1 (n2i (ceil (/ bulk +hit_bulk)))))))))
-		(. (field-physics) :near place +nuke_core 1))
+		(. (field-physics) :near place +nuke_core +type_rock))
 	(sort out (# (if (< (third (elem-get rocks (first %0))) (third (elem-get rocks (first %1)))) -1 1)))
 	out)
 
@@ -1175,7 +1179,7 @@
 (export-symbols
 	'(rocks clusters cluster_info buoys buoy_turns physics physics_of mover pull_pairs meet_bounds meet_bodies meet_now hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start rock_pool rock_pool_of rock_place thread_offsets
 	+rock_kinds +rock_count +field +clusters +meet_parts +rock_far +fade_near +fade_far
-	+buoys +buoy_mask +station_reach +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +nuke_hazard +rim_most +spin_most
+	+buoys +station_reach +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +nuke_hazard +rim_most +spin_most
 	+blast_front +blast_reach +blast_strength +blast_kick_most +nuke_kick_most
 	field-physics field-mover rnd rnd-way way-from-eye field-apart out-of-sight? cluster-mass cluster-of clusters-summarise clusters-merge clusters-reseed clusters-tend make-rocks make-buoys rock-at rock-spin rock-strike
 	rock-turned rock-model rocks-blast rocks-damage rocks-in-core rocks-pool rocks-world rocks-shaped buoys-shaped rocks-collide rocks-move clusters-refresh

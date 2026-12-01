@@ -1293,6 +1293,18 @@ no desktop has any one there is on the machine
 (audio-stream-close-rpc handle)
 ```
 
+### audio-stream-lead
+
+```code
+(audio-stream-lead rate least gap) -> frames
+
+how far ahead of what is heard a stream fed once a frame is kept: two
+of the gaps between its feeds, gap microseconds the last, so a slow
+frame, the emulator's, never lets it run dry and click; least at the
+least, a fast frame's lead as it was, and half a second at the most. A
+gap of more than a second, the first feed, says nothing, least
+```
+
 ### audio-stream-left-rpc
 
 ```code
@@ -2712,6 +2724,17 @@ files whose names end ext are read by these, (info stream) and
 (canvas-loader-of file) -> :nil | (ext info load save)
 ```
 
+### canvas-new
+
+```code
+(canvas-new width height) -> canvas
+
+the canvas a loader reads a picture into: its pixels in shared memory,
+(canvas-shared), if (canvas-load) was asked for that, +load_flag_nodes,
+and the host has it, so the nodes all read the one copy and it is
+never copied there after; its own pixels if not
+```
+
 ### canvas-paint
 
 ```code
@@ -2959,6 +2982,14 @@ of 1 to 8
 (collide-after turn fit) -> :nil | quaternion
 
 a turn of its own, fit, after another, either :nil for none
+```
+
+### collide-bits
+
+```code
+(collide-bits given) -> given
+
+a type or a mask as given, of a bit at least, never none or 0
 ```
 
 ### collide-broad
@@ -6213,7 +6244,10 @@ first, what is nearest is what is seen. The target is one of
 drawn. With gui the target is the handle of a texture of the GUI, on
 the node that has it, the frame is drawn into it where it is, and its
 ticket has no pixels: (gpu-wait) says when the GPU is done with it,
-(gpu-take) lets it go. 0 is nothing drawn, a pair is still
+(gpu-take) lets it go. With gui :keep the target is one of
+(gpu-target) and what is drawn is kept in it, on the GPU, for the draws
+after to name as a picture, the target itself: nothing is read back,
+(gpu-wait) says when it is over, (gpu-take) lets it go. 0 is nothing drawn, a pair is still
 being built, or the GUI's texture is not to be drawn into yet: try
 again. :nil is a frame that can not be drawn, a pair that did not
 build, a target that is not one, a node with no GPU. A frame of flat
@@ -6229,9 +6263,11 @@ turn between
 (gpu-draw-frame draws) -> str
 
 a frame of triangles as (gpu-draw) takes it. draws is a list of (pair
-mesh vblock pblock [pictures]): a pair, a mesh, the blocks of the
-inputs of the pair's two shaders, and a list of the pictures its
-pixel shader reads from, in the order it has them, as many as it has
+mesh vblock pblock [pictures inst]): a pair, a mesh, the blocks of the
+inputs of the pair's two shaders, a list of the pictures its pixel
+shader reads from, in the order it has them, as many as it has, and
+for a pair with instance attrs, (definstance), the mesh of the
+instances, each drawn as all of the mesh
 ```
 
 ### gpu-format
@@ -14083,6 +14119,15 @@ as a literal of the language is. A matrix is a row at a time, the block
 has it a column at a time
 ```
 
+### sh-params
+
+```code
+(sh-params params form) -> ((name type) ...)
+
+a function's params, each type then the names of that type,
+(:vec3 p n :float by)
+```
+
 ### sh-pixel-only
 
 ```code
@@ -14246,7 +14291,8 @@ do not yet make a block, and how many bytes there have been.
 ```code
 (shader-attrs program) -> ((name type) ...)
 
-what a vertex shader reads of each vertex
+what a vertex shader reads of each vertex, and then of each instance,
+(definstance)
 ```
 
 ### shader-blend
@@ -14426,6 +14472,28 @@ the one number, how many indices a piece is, which the caller keeps
 from run to run: each piece is timed, and the next sized to what the
 GPU does in about a tick of the GUI. A fast GPU is soon given all of
 them as the one piece
+```
+
+### shader-instance-expand
+
+```code
+(shader-instance-expand vertex verts inst) -> floats
+
+a mesh of a vertex shader with instance attrs, (definstance), and the
+mesh of its instances, as one mesh, every vertex of it for each
+instance in turn with that instance's after it: what the nodes draw,
+the native code reading a vertex's attrs and an instance's as one,
+where a GPU draws the mesh once for each instance
+```
+
+### shader-instances
+
+```code
+(shader-instances program) -> ((name type) ...)
+
+what a vertex shader reads of each instance it is drawn as, the last
+of its attrs, (definstance): a draw of it is of a mesh and a mesh of
+its instances, each drawn as all of the mesh, (gpu-draw-frame)
 ```
 
 ### shader-kept-text
@@ -14685,24 +14753,29 @@ entry point is vertex_main.
 ### shader-strip
 
 ```code
-(shader-strip vfile pfile ask shared width height y y1 cull draws [target fill_argb]) -> job
+(shader-strip vfile pfile ask shared width height y y1 cull draws [target fill_argb passes]) -> job
 
 the job for rows y to y1 of a frame of that width and height. ask
 is the mailbox a child asks for a mesh at, shared the key of the
 pixels, (canvas-key). draws is a list of (mesh vblock pblock [y y1
-tfiles sfiles]), the number of a mesh, the blocks of (shader-pack) for
+tfiles sfiles]), the number of a mesh, or (mesh inst), that and the
+number of the mesh of its instances, (definstance), the blocks of (shader-pack) for
 the two shaders, the rows of the frame the mesh may be on, if the app
 knows, all of them if not, a list of the textures of the pixel
 shader, if it has any, in the order it has them, each of
 (shader-strip-texture), and the files of a vertex and a pixel shader
 of its own, a list of the two, for a thing that is not drawn with
-vfile and pfile: they have the inputs those have. target is of (canvas-target), for the GPU's
+vfile and pfile: they have the inputs those have. A draw's instances
+may be carried by the draw itself, (mesh floats), each frame, a thing
+that moves, in place of the number of a mesh of them. target is of (canvas-target), for the GPU's
 child: it draws there if it is on the node the ask mailbox is of.
 fill_argb is the color a child of the CPU fills the rows with first, the
 color the frame is cleared to: a translucent thing drawn twice over a
-strip not filled first is laid over itself. The names of a draw's
-textures and files are joined the once for draws one after another
-with the very same lists
+strip not filled first is laid over itself. passes, for the GPU's
+child, is a list of (name width height cull draws), each drawn before
+the frame into a target the child keeps by name, its draws as draws
+are, each with files of its own; a draw of the frame names it as a
+picture "p " and the name
 ```
 
 ### shader-strip-picture
@@ -14723,7 +14796,9 @@ the host has no shared memory
 
 a picture as a strip names it, for a canvas whose pixels are in
 shared memory, (canvas-shared). :nil if they are not, the children
-of a farm can not reach them
+of a farm can not reach them. A picture drawn again, the sun's map,
+lib/gpu/sun.inc, has the generation of it, its :picture_gen, after,
+one more each time, and the GPU's child copies it to the GPU afresh
 ```
 
 ### shader-sweep
@@ -14800,6 +14875,15 @@ a float comes back as a double, a vector as a doubles
 (shader-varyings program) -> ((name type) ...)
 
 what a vertex shader sets for the pixel shader, or a pixel shader reads
+```
+
+### shader-vertex-attrs
+
+```code
+(shader-vertex-attrs program) -> ((name type) ...)
+
+what a vertex shader reads of each vertex, its attrs that are not its
+instances', (definstance)
 ```
 
 ### shader-verts
@@ -18441,6 +18525,15 @@ patch stream a with stream b, write to stream c
 accepts standard "Normal diff" format
 ```
 
+### strip-draws
+
+```code
+the draws of a strip, or of a pass, each as +strip_draw and its blocks
+
+and names. The names of a draw's textures and files are joined the
+once for draws one after another with the very same lists
+```
+
 ### stripes-apply
 
 ```code
@@ -18485,6 +18578,29 @@ picture and say it is ready
 
 ```code
 (substr text substr) -> matches
+```
+
+### sun-lens
+
+```code
+(sun-lens centre way size deep texels) -> mat4
+
+the sun's view, all one way, the way of the light, 1 less way, the
+unit way to the sun: of a square size across with centre in the
+middle of it, from deep/2 nearer the sun than centre to deep/2 further,
+-1 to 1 across and up and 0 to 1 deep. Its middle moves a pixel of
+the map at a time, texels of them across, so the map of a world that
+is still is the same wherever the square is, and its shade does not
+crawl as it moves
+```
+
+### sun-picture
+
+```code
+(sun-picture texels) -> canvas
+
+a map, texels square, its pixels in shared memory where the host has
+it, black, as far as can be
 ```
 
 ### sv-apply
@@ -18641,7 +18757,10 @@ keep the numbers that go with a native function just made
 the native function of that name if it is there from before, and
 the numbers that were kept with it. Nothing of the program is read
 to find out. The numbers are written last, after the function is
-whole, so if they are there it is
+whole, so if they are there it is. Many nodes meet a program at once,
+the children of a farm: one may find the function there and its
+numbers not yet, or half written, by another node making it. It waits
+a while for them whole, ending ")", before it makes it itself
 ```
 
 ### sv-kernel-source

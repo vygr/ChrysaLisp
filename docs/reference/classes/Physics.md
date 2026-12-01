@@ -24,7 +24,7 @@ chunks come round again
 ### :add
 
 ```code
-(. physics :add kind place shape [:scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :mask n :info x ...]) -> thing
+(. physics :add kind place shape :type t [:mask m :scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...]) -> thing
 
 a thing of a kind, the author's, at its place, held, of a shape,
 (:bake), or a bound alone, (:sphere r) or (:box hx hy hz), or of
@@ -33,8 +33,10 @@ none, :nil, one that only moves, and meets nothing:
 turn as it spins, the world following it, or :spin its tumble, the
 author's own to share, as :drift and :shove may be; or :follow a
 quaternion of the author's it is turned as, held, turned in place by
-the author; else :turn still, or not turned; :mask what it meets, 1
-if not said; :info what the author has it carry, (:info); and any of the
+the author; else :turn still, or not turned; :type what it is, the
+author's bits, always said, and :mask the types it meets, all if not
+said, -1, never 0, as the Collide has them; :info what the author
+has it carry, (:info); and any of the
 Mover's numbers, :mass :drag :bounce :grind :grip :gyre and the rest,
 (. mover :set). Its number, the Mover's body's
 ```
@@ -73,17 +75,31 @@ its body in the Collide
 ### :fix
 
 ```code
-(. physics :fix group kind place shape [:scale s :turn q :mask m]) -> id
+(. physics :fix group kind place shape :type t [:mask m :scale s :turn q]) -> id
 
 a thing that never moves, of the world's static environment, a
 stone, a wall: a body, no more, of a kind, at its place, of a shape
-as (:add) takes, :scale so big, :turn turned, of a :mask; and of a
+as (:add) takes, :scale so big, :turn turned, of a :type and a :mask
+as (:add) has them; and of a
 group, the author's key, a chunk of an environment made as it is
 wanted and let go of together, (:unfix). Fixed things never meet
 each other. A thing that meets one, with no handler of their kinds,
 is bounced and shoved off it, all of the way. Its number, its body's
 in the Collide, what a handler is given for it, and what (. collide
 :near) and :cast say of it
+```
+
+### :flock
+
+```code
+(. physics :flock thing kept near) -> :nil | (n middle velocity push)
+
+what a flock steers by, of the things kept, (:keep), of a sense of
+thing's whose mask senses only things that move: how many, thing
+itself not one of them, the middle of them, their mean velocity,
+and the push away from those nearer than near, each the more the
+nearer, near at a touch. :nil with none. A boid turns to the mean
+velocity, toward the middle, and along the push, by weights its own
 ```
 
 ### :follow
@@ -137,15 +153,6 @@ same nums if asked again
 
 ```code
 (. physics :kind thing) -> kind
-```
-
-### :mask
-
-```code
-(. physics :mask thing mask) -> physics
-
-what a thing meets from now: those whose mask shares a bit with it,
-0 nothing, so one that is away for a while
 ```
 
 ### :meet
@@ -216,9 +223,9 @@ place, a shape about the thing's middle, else its body made again
 a sense round a thing, a ball as far as reach, of a kind of its own:
 what is in it is told to the handler of its kind and the other's,
 (:on), the thing first, nothing bounced; a pull, a field, a beam's
-reach. :mask what it senses, 1 if not said; every, how many steps
-between its looks, the world's if not said. Its body's number, to
-(:mask) it by
+reach. Of the thing's type; mask the types it senses, all if not
+said, -1; every, how many steps between its looks, the world's if
+not said. Its body's number, to (:unsense) it by
 ```
 
 ### :senses
@@ -255,6 +262,14 @@ the handler of their kinds, (:meet)
 all the fixed things of a group gone, a chunk let go of
 ```
 
+### :unsense
+
+```code
+(. physics :unsense sense) -> physics
+
+a sense let go of, its body's number as (:sense) gave it
+```
+
 ### :view
 
 ```code
@@ -263,7 +278,7 @@ all the fixed things of a group gone, a chunk let go of
 the things an eye sees any of, no further than far and not out past
 any of the sides, (. collide :view): each thing's number, a fixed
 thing its own, a thing of several bodies once for each seen; the
-same nums each time, and the way to each and how far, (:ways)
+same nums each time, and where each is from the eye, (:ways)
 ```
 
 ### :ways
@@ -271,8 +286,9 @@ same nums each time, and the way to each and how far, (:ways)
 ```code
 (. physics :ways) -> doubles
 
-of the last (:view), the way from the eye to each thing it saw and
-how far, four numbers each, in their order
+of the last (:view), where each thing it saw is from the eye and how
+far, four numbers each, in their order: the offset, x y z in the
+world's units, not of length 1, then its length
 ```
 
 ### :within

@@ -642,6 +642,9 @@
 ;things, (Body): run straight, from a copy and from an I-frame, the same to
 ;the bit, places, turns and what was met ---
 (import "lib/physics/world.inc")
+;the one type of the things here
+(bits +mo_type 0
+	(bit ball))
 (defq +mo_world_r (n2d 12) +mo_world_w (n2d 640) +mo_world_h (n2d 480) +mo_world_cell (n2d 40))
 (defun mo-world-scene ()
 	; (mo-world-scene) -> rostrum
@@ -657,7 +660,7 @@
 	(times 24
 		(defq rnd (lambda (n) (n2d (- (. stage :random (* 2 n)) n)))
 			thing (. world :add :ball (doubles (n2d (. stage :random 640)) (n2d (. stage :random 480)) +double_0)
-				(list :sphere +mo_world_r) :drift (doubles (rnd 120) (rnd 120) +double_0)
+				(list :sphere +mo_world_r) :type +mo_type_ball :drift (doubles (rnd 120) (rnd 120) +double_0)
 				:spin (doubles +double_0 +double_0 (rnd 3) +double_1 +double_0 +double_0 +double_0))
 			fig (Figure "ball"))
 		(. fig :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 12.0 12.0 (path)))))

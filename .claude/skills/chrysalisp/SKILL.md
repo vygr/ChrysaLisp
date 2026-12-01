@@ -442,6 +442,27 @@ each rule and worked examples of the right and wrong way. In short:
 	Water's sonar heard any six stones, not the nearest, and Space's
 	crunches not the loudest, so, till 2026-12-01.
 
+*	**Bits Are Named by `bits`, Tested by `bits?`:** `(bits +type 0 (bit
+	stone weed silver ...))`, `lib/class/struct.inc`, gives each name its
+	own bit, a constant, and throws "Bit redefined !" on a name given
+	another, a second `(bits +type ...)` of other names in one environment
+	among them, so no two things share one. Never write the numbers,
+	shift for them, or keep a list of them: a bit is its name,
+	`+type_weed`. `(bits? val mask ...)` builds the `(/= 0 (logand ...))`,
+	folding constant masks into one; `(bit-mask a b)` joins them for a
+	value passed on. Water gave its weed 2 by hand where `(<< 2 kind)` had
+	put its first fish, which then took fronds for mates and stopped the
+	app, 2026-12-01.
+
+*	**A Body of `lib/physics` Has a Type and a Mask:** its type what it
+	is, always said, never 0, and its mask the types it meets, -1 all if
+	not said, never 0, as a look's mask is the types it finds. Two bodies
+	meet if each is of a type the other's mask has; a sense meets what its
+	mask has and is met by nothing. One a type or mask of none or 0 is
+	refused, named, at once: a forgotten one is a fault seen, never a
+	thing that silently meets nothing. A thing nothing bumps still has a
+	type, in no mask, and is seen by a look. `docs/lisp/physics.md`.
+
 ## Virtual Processor (VP) Assembler Guide
 
 Before you write or change a `.vp` file, read

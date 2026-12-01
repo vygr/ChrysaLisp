@@ -1429,7 +1429,7 @@
 ;gathered, and each body's thing
 (structure pairs +meet_frame
 	(ptr this args out hits centres_obj sizes_obj wrap_obj)
-	(ptr centres ranks reaches masks owners halfs turns turned)
+	(ptr centres ranks reaches types masks owners halfs turns turned)
 	(long n call a rank_a every_a hit_at hit_end lo hi)
 	(ptr kinds routes gathers things)
 	(long nk))
@@ -2287,22 +2287,24 @@
 	;trashes
 	;:r1-:r14, :d0-:d15
 	;info
-	;(collide-pairs centres sizes reaches ranks wrap call masks owners halfs
+	;(collide-pairs centres sizes reaches ranks wrap call types owners halfs
 	;	turns turned hits kinds nk routes gathers things grid kept block
-	;	movers) -> ((a b depth way stands) ...)
+	;	movers masks) -> ((a b depth way stands) ...)
 	;the bodies whose bounds meet, of the pairs whose leader is due this
 	;call: each body due, as its rank's every says, with each body whose
 	;box square to the world meets its, that it leads, its rank the
 	;greater: of those in its own cells of the grid and the wide ones, the
 	;grid as (collide-file) made it of these bodies, or, one that is wide
 	;itself, and all with no grid, :nil, of every body, by :doubles
-	;:box_near; their masks sharing a bit, not of one
-	;owner, not both sensors; the way between them round the world where it
+	;:box_near; each of a type the other's mask has, a sense's
+	;alone, as a sense is met by nothing, not of one owner, not both
+	;sensors; the way between them round the world where it
 	;wraps; their bounds met by meet-core, a the less, b the greater, how
 	;deep, the way from a to b, and how many calls it stands for, the
 	;leader's every. Each body three centres and three half sizes of its
 	;box, three of a box's, four of a turn, and its reach, -1 if not a ball,
-	;its rank, mask, owner, 0 none, and is it turned; hits as many as the
+	;its rank, type, owner, 0 none, and is it turned, and its mask, the
+	;types it meets; hits as many as the
 	;bodies at the least. A world of kinds routes some pairs: nk kinds, 0
 	;for none, kinds each body's, routes nk by nk, by the kinds of a and b,
 	;0 or 1 a pair that is listed as above, else one gathered, twice one
@@ -2322,7 +2324,7 @@
 
 	(entry '(:r0 :r1))
 
-	(gotoif-lisp-args-sig 'error :r1 21)
+	(gotoif-lisp-args-sig 'error :r1 22)
 
 	(vp-alloc hit_size)
 	(assign '(:r0 :r1) '((:rsp pairs_this) (:rsp pairs_args)))
@@ -2346,7 +2348,15 @@
 			(assign `((,arr +array_begin)) '(:r1))
 			(assign '(:r1) `((:rsp ,field))))
 		'(:r2 :r5 :r4 :r8 :r9 :r10 :r11 :r12)
-		'(pairs_centres pairs_ranks pairs_reaches pairs_masks pairs_owners pairs_halfs pairs_turns pairs_turned))
+		'(pairs_centres pairs_ranks pairs_reaches pairs_types pairs_owners pairs_halfs pairs_turns pairs_turned))
+	;the masks, the types each meets, a nums as many as the ranks
+	(assign '((:rsp pairs_args)) '(:r1))
+	(assign '((:r1 +array_begin)) '(:r1))
+	(vp-load-rcr :r1 (* 21 +long_size) :r2)
+	(assign '((:r2 +array_length) (:rsp pairs_n)) '(:r3 :r4))
+	(gotoif '(:r3 /= :r4) 'error_frame)
+	(assign '((:r2 +array_begin)) '(:r2))
+	(assign '(:r2) '((:rsp pairs_masks)))
 	;the routes: a kind and a thing a body, nk by nk routes
 	(assign '((:rsp pairs_args)) '(:r1))
 	(assign '((:r1 +array_begin)) '(:r1))
@@ -2522,13 +2532,8 @@
 			(vp-shl-cr (log2 +long_size) :r6)
 			(vp-load-rrr :r4 :r6 :r7)
 			(continueif '(:r7 <= :r5) 'hit_loop)
-			;masks that share a bit
-			(assign '((:rsp pairs_a) (:rsp pairs_masks)) '(:r8 :r9))
+			(assign '((:rsp pairs_a)) '(:r8))
 			(vp-shl-cr (log2 +long_size) :r8)
-			(vp-load-rrr :r9 :r8 :r10)
-			(vp-load-rrr :r9 :r6 :r11)
-			(vp-and-rr :r10 :r11)
-			(continueif '(:r11 = 0) 'hit_loop)
 			;not of one owner
 			(assign '((:rsp pairs_owners)) '(:r9))
 			(vp-load-rrr :r9 :r8 :r10)
@@ -2542,6 +2547,28 @@
 			(vp-shr-cr (+ +collide_id_bits 1 +collide_every_bits) :r10)
 			(vp-and-cr 1 :r10)
 			(continueif '(:r10 = 0) 'hit_loop)
+			;each of a type the other's mask has, but a sense is met by
+			;nothing, it meets: b not a sense, a meets b's type
+			(assign '((:rsp pairs_types) (:rsp pairs_masks)) '(:r9 :r10))
+			(vp-cpy-rr :r7 :r11)
+			(vp-shr-cr (+ +collide_id_bits 1 +collide_every_bits) :r11)
+			(vp-and-cr 1 :r11)
+			(vpif '(:r11 /= 0))
+				(vp-load-rrr :r10 :r8 :r11)
+				(vp-load-rrr :r9 :r6 :r12)
+				(vp-and-rr :r12 :r11)
+				(continueif '(:r11 = 0) 'hit_loop)
+			(endif)
+			;a not a sense, b meets a's type
+			(vp-cpy-rr :r5 :r11)
+			(vp-shr-cr (+ +collide_id_bits 1 +collide_every_bits) :r11)
+			(vp-and-cr 1 :r11)
+			(vpif '(:r11 /= 0))
+				(vp-load-rrr :r10 :r6 :r11)
+				(vp-load-rrr :r9 :r8 :r12)
+				(vp-and-rr :r12 :r11)
+				(continueif '(:r11 = 0) 'hit_loop)
+			(endif)
 			;the pair, the less first, its bounds and the way between them
 			(assign '((:rsp pairs_a)) '(:r8))
 			(vp-cpy-rr :r8 :r9)
@@ -2721,9 +2748,9 @@
 	(assign '((:rsp pairs_this) (:rsp pairs_args)) '(:r0 :r1))
 	(vp-free hit_size)
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(collide-pairs centres sizes reaches ranks wrap call masks owners halfs turns turned hits kinds nk routes gathers things grid kept block movers)" +error_msg_wrong_types))
+	(jump :lisp :repl_error '(:r1 "(collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits kinds nk routes gathers things grid kept block movers masks)" +error_msg_wrong_types))
 	(signature '(:DOUBLES :DOUBLES :DOUBLES :NUMS :DOUBLES :NUM :NUMS :NUMS :DOUBLES :DOUBLES :NUMS :NUMS
-		:NUMS :NUM :NUMS :obj :NUMS :obj :obj :obj :obj))
+		:NUMS :NUM :NUMS :obj :NUMS :obj :obj :obj :obj :NUMS))
 
 (def-func-end)
 
@@ -3117,13 +3144,13 @@
 	;:r1-:r14, :d0-:d15
 	;info
 	;(collide-within cands region turn extent p mask senses centres sizes
-	;	reaches ranks masks halfs turns turned wrap) -> ((id depth way) ...)
+	;	reaches ranks types halfs turns turned wrap) -> ((id depth way) ...)
 	;the look of a Collide, lib/physics/collide.inc, all of its candidates
 	;in one go: of the bodies of cands, in their order, those a region
 	;meets, a bound, (:sphere r) or (:box hx hy hz), at a place p, turned
 	;by turn or :nil, extent the half sizes of its box square to the
 	;world. One gone is passed over, a sense unless senses is not :nil, and
-	;one whose mask shares no bit with mask, 0 for all; then the way to it
+	;one of no type mask has, -1 for all; then the way to it
 	;round the world where it wraps, its box square to the world against
 	;the region's, and its bound against the region's by meet-core: how
 	;deep, and the way from the place to it. The bodies as the pairs have
@@ -3204,7 +3231,7 @@
 			(assign '((:r2 +array_begin)) '(:r2))
 			(assign '(:r2) `((:rsp ,field))))
 		'(8 9 10 11 12 13 14)
-		'(within_sizes pairs_reaches pairs_ranks pairs_masks pairs_halfs pairs_turns pairs_turned))
+		'(within_sizes pairs_reaches pairs_ranks pairs_types pairs_halfs pairs_turns pairs_turned))
 	(call :list :create :nil '(:r0))
 	(assign '(:r0) '((:rsp pairs_out)))
 
@@ -3230,13 +3257,11 @@
 		(assign '((:rsp within_senses)) '(:r4))
 		(vp-or-rr :r4 :r3)
 		(continueif '(:r3 = 0) 'cand)
-		;of the mask, if there is one
-		(assign '((:rsp within_mask) (:rsp pairs_masks)) '(:r4 :r5))
-		(vpif '(:r4 /= 0))
-			(vp-load-rrr :r5 :r2 :r6)
-			(vp-and-rr :r4 :r6)
-			(continueif '(:r6 = 0) 'cand)
-		(endif)
+		;of the mask
+		(assign '((:rsp within_mask) (:rsp pairs_types)) '(:r4 :r5))
+		(vp-load-rrr :r5 :r2 :r6)
+		(vp-and-rr :r4 :r6)
+		(continueif '(:r6 = 0) 'cand)
 		;its centre, a doubles of three
 		(assign '((:rsp within_centres_list)) '(:r1))
 		(vp-load-rrr :r1 :r2 :r3)
@@ -3326,7 +3351,7 @@
 	(assign '((:rsp pairs_this) (:rsp pairs_args)) '(:r0 :r1))
 	(vp-free within_size)
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(collide-within cands region turn extent p mask senses centres sizes reaches ranks masks halfs turns turned wrap)" +error_msg_wrong_types))
+	(jump :lisp :repl_error '(:r1 "(collide-within cands region turn extent p mask senses centres sizes reaches ranks types halfs turns turned wrap)" +error_msg_wrong_types))
 	(signature '(:NUMS :list :obj :DOUBLES :DOUBLES :NUM :obj :list :DOUBLES :DOUBLES :NUMS :NUMS :DOUBLES :DOUBLES :NUMS :DOUBLES))
 
 (def-func-end)
@@ -3347,7 +3372,7 @@
 	;:r1-:r14, :d0-:d15
 	;info
 	;(collide-view cands eye sides far mask senses centres reaches halfs
-	;	ranks masks wrap things out ways) -> out
+	;	ranks types wrap things out ways) -> out
 	;what an eye sees of a Collide, lib/physics/collide.inc, all of its
 	;candidates in one go: of the bodies of cands, in their order, those
 	;any of which is in a view, each the way to it from the eye round the
@@ -3355,8 +3380,7 @@
 	;to its corner: no further than far, if far is over 0, and not out
 	;past any of the sides, three numbers each, the way in, of length 1,
 	;square to a plane through the eye. One gone is passed over, a sense
-	;unless senses is not :nil, and one whose mask shares no bit with mask,
-	;0 for all. To out, a nums, each body's number, or its thing's, of
+	;unless senses is not :nil, and one of no type mask has, -1 for all. To out, a nums, each body's number, or its thing's, of
 	;things if not :nil; and to ways four numbers each, the way to it and
 	;how far. The bodies as the pairs have them, flat, the centres each
 	;body's own doubles
@@ -3481,13 +3505,11 @@
 		(assign '((:rsp view_senses)) '(:r14))
 		(vp-or-rr :r14 :r13)
 		(continueif '(:r13 = 0) 'cand)
-		;of the mask, if there is one
+		;of the mask
 		(assign '((:rsp view_mask)) '(:r14))
-		(vpif '(:r14 /= 0))
-			(vp-load-rrr :r4 :r12 :r13)
-			(vp-and-rr :r14 :r13)
-			(continueif '(:r13 = 0) 'cand)
-		(endif)
+		(vp-load-rrr :r4 :r12 :r13)
+		(vp-and-rr :r14 :r13)
+		(continueif '(:r13 = 0) 'cand)
 		;its centre, a doubles of three
 		(vp-load-rrr :r2 :r12 :r13)
 		(assign '((:r13 +obj_vtable) (:rsp view_vt)) '(:r14 :r12))
@@ -3597,7 +3619,7 @@
 	(assign '((:rsp view_this) (:rsp view_args)) '(:r0 :r1))
 	(vp-free view_size)
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(collide-view cands eye sides far mask senses centres reaches halfs ranks masks wrap things out ways)" +error_msg_wrong_types))
+	(jump :lisp :repl_error '(:r1 "(collide-view cands eye sides far mask senses centres reaches halfs ranks types wrap things out ways)" +error_msg_wrong_types))
 	(signature '(:NUMS :DOUBLES :DOUBLES :DOUBLE :NUM :obj :list :DOUBLES :DOUBLES :NUMS :NUMS :DOUBLES :obj :NUMS :DOUBLES))
 
 (def-func-end)

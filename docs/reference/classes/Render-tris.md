@@ -30,7 +30,7 @@ them, is let go of: for a new scene
 ### :frame
 
 ```code
-(. render :frame draws) -> :nil | :t
+(. render :frame draws [passes]) -> :nil | :t
 
 a frame, a list of (id vvals pvals [pictures files]): the number of
 a mesh, the inputs of the vertex shader and of the pixel shader for
@@ -40,7 +40,13 @@ of a pair of its own, (vfile pfile), if it is not drawn with the
 render's. Or each as (shader-strip) takes it, (id vblock pblock [y
 y1 pictures files]), the blocks made, by an app with a :here_fn. :t if it is whole and
 shown, it was drawn here. :nil if it is out with a farm, and
-(:busy) says when it no longer is; no more is given till then
+(:busy) says when it no longer is; no more is given till then.
+passes, for the GPU only, is a list of (name width height cull
+draws), each drawn first into a target the GPU's child keeps by
+name, its draws as these are, each with its files; a draw names
+what it drew as a picture "p " and the name, (shader-strip). A
+frame not drawn by the GPU has no passes, and its draws that name
+one are left out
 ```
 
 ### :here

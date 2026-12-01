@@ -8,14 +8,16 @@ It is the layer under `Physics`, `docs/lisp/physics.md`, which is what an
 app with things in it uses: kinds, handlers, senses and a static world are
 there. This is for what the world does not cover, and for how it works.
 
-A body is an id, a centre, a bound, a turn and a mask of what it may meet.
-What a body is, how it moves and what a touch does are the app's.
+A body is an id, a centre, a bound, a turn, its type, the app's bits of
+what it is, and its mask, the types it meets. How it moves and what a
+touch does are the app's.
 
 ```lisp
 (import "lib/physics/collide.inc")
+(bits +type 0 (bit rock crate))
 (defq world (Collide +double_4)
-	rock (. world :add (doubles +double_0 +double_0 +double_0) (list :sphere +double_1))
-	crate (. world :add (doubles +double_3 +double_0 +double_0) (list :box +double_1 +double_1 +double_1)))
+	rock (. world :add (doubles +double_0 +double_0 +double_0) (list :sphere +double_1) +type_rock)
+	crate (. world :add (doubles +double_3 +double_0 +double_0) (list :box +double_1 +double_1 +double_1) +type_crate))
 (. world :move crate (doubles +double_2 +double_0 +double_0))
 (length (. world :pairs))
 ```
@@ -26,9 +28,13 @@ What a body is, how it moves and what a touch does are the app's.
 	that goes round, how far round it is each way, a vec3, 0 a way it does
 	not wrap.
 
-*	`(. world :add centre bound [mask sensor turn]) -> id`. A bound is a
-	ball, `(:sphere r)`, or a box, `(:box hx hy hz)` its half sizes. Two
-	bodies may meet if their masks share a bit, 1 if not said.
+*	`(. world :add centre bound type [sensor turn mask]) -> id`. A bound
+	is a ball, `(:sphere r)`, or a box, `(:box hx hy hz)` its half sizes.
+	Its type is always said; its mask, the types it meets, -1 all if not
+	said; neither is 0. Two bodies may meet if each is of a type the
+	other's mask has; a sensor meets what its mask has and is met by
+	nothing. A look, `:near` `:within` `:view` `:cast`, finds the bodies
+	of the types its mask has, -1 all if not said.
 
 *	`(. world :move id centre)`, `(. world :turn id turn)`, a quaternion,
 	`lib/math/quaternion.inc`, or `:nil` square to the world, and `(. world
@@ -47,7 +53,8 @@ held bodies too, or `(. world :stale)`. `:pairs` needs neither.
 
 A thing of the app's can have many bodies, an owner's:
 
-*	`(. world :attach owner centre offset bound [mask sensor turn])`, one at
+*	`(. world :attach owner centre offset bound type [sensor turn fit
+	mask])`, one at
 	an offset from its owner's centre.
 *	`(. world :move_owner owner centre [turn])`, all of them moved and
 	turned together, each offset turned with the owner.
@@ -93,8 +100,8 @@ sound.
 	the least in volume of a box square to the mesh, a box square to the
 	axes its vertices spread along most, and a ball.
 
-*	`(. world :add_shape owner place shape [:scale :spin :turn :mask
-	:sensor])`, a body of a shape: turned as a Mover's spin is, `:spin`,
+*	`(. world :add_shape owner place shape :type [:mask :scale :spin
+	:turn :sensor])`, a body of a shape: turned as a Mover's spin is, `:spin`,
 	still, `:turn`, or not at all. A shape's middle off the mesh's origin is
 	carried as an offset, turned with it.
 
@@ -129,7 +136,7 @@ The sweep, `(collide-pairs)`, takes each body due and looks only in its
 own cells and at the wide ones, at the bodies it leads by its rank, each
 once though they share several cells. Their boxes are tested with no
 branch; two further apart than both bounds reach go no further; then their
-masks, owners and sensors, then their bounds, `(collide-meet)`: balls by
+types and masks, owners and sensors, then their bounds, `(collide-meet)`: balls by
 their distance, a ball and a box in the box's frame, two boxes by the
 fifteen ways that could part them.
 

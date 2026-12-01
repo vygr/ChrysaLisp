@@ -14,6 +14,11 @@
 ; and its lean, no angles, as the flight's own view is.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+;the types of the things of the fleet's world, each its own bit: the
+;fleet, the flight and its crafts about, which all meet
+(bits +type 0
+	(bit fleet))
+
 ;module
 (env-push)
 
@@ -292,6 +297,28 @@
 		chance (max +double_1/4 (min +skim_most (- +skim_low (/ over +skim_fall)))))
 	(< (rand-d +double_0 +double_1) chance))
 
+(defun fleet-world ()
+	; (fleet-world) -> physics
+	;the fleet's world, lib/physics, made the once: the flight a thing the
+	;app moves, kinematic, and each craft about a thing of it as it comes,
+	;(craft-thing). Two that touch are bounced and shoved apart by their sizes,
+	;the world's own way of two kinds with no handler, a craft all of it
+	;from the flight, so none passes through another nor through the eye
+	(unless fleet_world
+		(setq fleet_world (Physics :nil +fleet_cell)
+			flight_thing (. fleet_world :add :flight (doubles +double_0 +double_0 +double_0)
+				(list :sphere +flight_room) :kinematic :t :type +type_fleet)))
+	fleet_world)
+
+(defun craft-thing (craft)
+	; (craft-thing craft)
+	;a craft about a thing of the fleet's world, a ball of most of its
+	;size, as heavy as its size cubed, where it is, its place the thing's
+	(defq size (get :size craft) world (fleet-world))
+	(def craft :thing (defq thing (. world :add :craft (cat (get :at craft)) (list :sphere (* size +craft_room))
+		:mass (* size size size) :rate +craft_shove :type +type_fleet)))
+	(def craft :at (. (. world :mover) :place thing)))
+
 (defun craft-start (craft)
 	; (craft-start craft)
 	;a craft comes: far ahead in the haze, off to a side, coming this way
@@ -317,16 +344,18 @@
 		(def craft :nav (defq nav (Nav (get :at craft) (doubles (neg fx) +double_0 (neg fz)))))
 		(def nav :k +craft_k :zeta +double_1))
 	(def (get :nav craft) :spin (doubles +double_0 +double_0 +double_0))
-	;about, it meets the others and the flight
-	(if (defq thing (get :thing craft)) (. fleet_world :mask thing 1)))
+	;about, a thing of the fleet's world, meeting the others and the flight
+	(craft-thing craft))
 
 (defun craft-gone (craft)
 	; (craft-gone craft)
-	;gone into the haze, meeting nothing, and back after a while, sooner
-	;after a snatch
+	;gone into the haze, out of the fleet's world, and back after a while,
+	;sooner after a snatch
 	(def craft :live :nil :wait (+ (pii-time) (n2i (if (get :beam craft)
 		(rand-d +gone_snatch_least +gone_snatch_most) (rand-d +gone_least +gone_most)))))
-	(if (defq thing (get :thing craft)) (. fleet_world :mask thing 0)))
+	(when (defq thing (get :thing craft))
+		(. fleet_world :remove thing)
+		(def craft :thing :nil)))
 
 (defun near-flight (ahead aside up)
 	; (near-flight ahead aside up) -> (x y z)
@@ -419,25 +448,6 @@
 				(setq y (max y (+ height (/ (- over height) f)))))
 			(list +sight_near +double_1/2 +sight_mid +sight_far +sight_end))
 		(list x (min y (+ low +stop_high_most)) z water)))
-
-(defun fleet-world ()
-	; (fleet-world) -> physics
-	;the fleet's world, lib/physics, made the once: each craft a thing of
-	;it, a ball of most of its size, as heavy as its size cubed, meeting
-	;nothing till it is about; and the flight a thing the app moves,
-	;kinematic. Two that touch are bounced and shoved apart by their sizes,
-	;the world's own way of two kinds with no handler, a craft all of it
-	;from the flight, so none passes through another nor through the eye
-	(unless fleet_world
-		(setq fleet_world (Physics :nil +fleet_cell)
-			flight_thing (. fleet_world :add :flight (doubles +double_0 +double_0 +double_0)
-				(list :sphere +flight_room) :kinematic :t))
-		(each (lambda (craft)
-				(defq size (get :size craft))
-				(def craft :thing (. fleet_world :add :craft (cat (get :at craft)) (list :sphere (* size +craft_room))
-					:mass (* size size size) :rate +craft_shove :mask (if (get :live craft) 1 0))))
-			crafts))
-	fleet_world)
 
 (defun craft-go (craft x y z dt)
 	; (craft-go craft x y z dt)

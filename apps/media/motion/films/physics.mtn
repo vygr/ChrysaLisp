@@ -11,6 +11,11 @@
 (import "lib/math/quaternion.inc")
 (import "lib/math/polygon.inc")
 
+;the types of the things of the world, each its own bit, every thing of a
+;type; none says a mask, so each meets all of them
+(bits +type 0
+	(bit ball rock crate spiky wall))
+
 (defq +phys_paper 0xff101418 +phys_gold 0xffe0a040 +phys_blue 0xff40a0e0 +phys_green 0xff60c060
 	+phys_pink 0xffe06080 +phys_violet 0xffa070e0 +phys_grey 0xff59616a +phys_line 0xff3a424a
 	+phys_colours ''(0xffe0a040 0xff40a0e0 0xff60c060 0xffe06080 0xffa070e0)
@@ -64,7 +69,7 @@
 	;a ball of the picture's numbers, a thing of the world of a kind, its
 	;doubles, and the figure that follows it
 	(defq rd (n2d r) thing (. (get :ros_world stage) :add kind (doubles (n2d x) (n2d y) +double_0) (list :sphere rd)
-			:drift (doubles (n2d vx) (n2d vy) +double_0) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce)
+			:type +type_ball :drift (doubles (n2d vx) (n2d vy) +double_0) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce)
 		fig (Figure "ball"))
 	(. fig :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 r r (path)))))
 	(def fig :fig_fill colour :colour colour :fig_stroke 0xc0ffffff :fig_width 1.0 :fig_x x :fig_y y)
@@ -271,7 +276,7 @@
 		verts (doubles +double_0 +double_0 d +double_0 +double_0 (neg d)))
 	(each (lambda ((px py)) (push verts (n2d px) (n2d py) +double_0)) (partition outline 2))
 	(defq shape (. world :bake verts 3) r (n2d (max rx ry))
-		thing (. world :add :rock (doubles (n2d x) (n2d y) +double_0) shape
+		thing (. world :add :rock (doubles (n2d x) (n2d y) +double_0) shape :type +type_rock
 			:drift (doubles (n2d vx) (n2d vy) +double_0) :spin (doubles +double_0 +double_0 (n2d wz) +double_1 +double_0 +double_0 +double_0)
 			:mass (* r r r +phys_mass) :bounce +phys_bounce)
 		fig (Figure "rock"))
@@ -288,9 +293,9 @@
 	(defq dx (n2d hx) dy (n2d hy) r (max dx dy) world (get :ros_world stage)
 		at (doubles (n2d x) (n2d y) +double_0) drift (doubles (n2d vx) (n2d vy) +double_0)
 		thing (if (/= wz 0.0)
-			(. world :add :crate at (list :box dx dy dy) :drift drift :mass (* r r r +phys_mass) :bounce +phys_bounce
+			(. world :add :crate at (list :box dx dy dy) :type +type_crate :drift drift :mass (* r r r +phys_mass) :bounce +phys_bounce
 				:spin (doubles +double_0 +double_0 (n2d wz) +double_1 +double_0 +double_0 +double_0))
-			(. world :add :crate at (list :box dx dy dy) :drift drift :mass (* r r r +phys_mass) :bounce +phys_bounce))
+			(. world :add :crate at (list :box dx dy dy) :type +type_crate :drift drift :mass (* r r r +phys_mass) :bounce +phys_bounce))
 		fig (Figure "crate"))
 	(. fig :set_outline (list (list :t (path (neg hx) (neg hy) hx (neg hy) hx hy (neg hx) hy))))
 	(def fig :fig_fill colour :colour colour :fig_x x :fig_y y)
@@ -399,7 +404,7 @@
 	;a thing of a ball's bound round an outline with points and hollows, its
 	;narrow test the app's, and the outline kept for it
 	(defq world (get :ros_world stage) rd (n2d r)
-		thing (. world :add :spiky (doubles (n2d x) (n2d y) +double_0) (list :sphere rd)
+		thing (. world :add :spiky (doubles (n2d x) (n2d y) +double_0) (list :sphere rd) :type +type_spiky
 			:drift (doubles (n2d vx) (n2d vy) +double_0) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce
 			:spin (doubles +double_0 +double_0 (n2d wz) +double_1 +double_0 +double_0 +double_0))
 		fig (Figure "spiky") bound (Figure "bound"))
@@ -652,7 +657,7 @@
 	(defq world (get :ros_world stage) walls (scene-add (Figure "walls") (get :things stage)))
 	(def stage :walls walls)
 	(each (lambda ((x y hx hy))
-			(. world :fix :walls :wall (doubles (n2d x) (n2d y) +double_0) (list :box (n2d hx) (n2d hy) +phys_deep))
+			(. world :fix :walls :wall (doubles (n2d x) (n2d y) +double_0) (list :box (n2d hx) (n2d hy) +phys_deep) :type +type_wall)
 			(phys-box x y hx hy +phys_grey walls))
 		'((200.0 210.0 120.0 7.0) (440.0 300.0 120.0 7.0) (320.0 405.0 300.0 8.0)))
 	(defq spout (scene-add (Figure "spout")))
