@@ -434,6 +434,14 @@ each rule and worked examples of the right and wrong way. In short:
 
 *	**A Matrix Is Made from Its Raw Variables,** never updated in place.
 
+*	**`sort` Takes a Comparison, not a Test:** `(sort list fcmp)` goes by
+	the sign of what `fcmp` gives, as `cmp` does for strings: negative,
+	zero or positive. A test that gives `:t` or `:nil`, `(< (first a)
+	(first b))`, leaves the list as it came, with no error. Write `(if (<
+	(first a) (first b)) -1 1)`, or `(- a b)` for numbers of one kind.
+	Water's sonar heard any six stones, not the nearest, and Space's
+	crunches not the loudest, so, till 2026-12-01.
+
 ## Virtual Processor (VP) Assembler Guide
 
 Before you write or change a `.vp` file, read

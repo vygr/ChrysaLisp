@@ -195,7 +195,7 @@
 		;one by one since, :fresh, that a look takes as they are; what a look
 		;finds, reused; and the centres as one doubles, as it was made of
 		:dirty :t :fresh (nums) :cands (nums) :flat (doubles)
-		;what the last view saw, (:view), and the way to each, reused
+		;what the last view saw, (:view), and where each is, reused
 		:seen (nums) :seen_ways (doubles)
 		;each body's nums of what it meets, kept by the sweep, (:keep), :nil
 		;one that is not kept
@@ -602,8 +602,8 @@
 		;of a plane through the eye, of length 1; of those whose mask shares
 		;a bit with mask, all if not said, and not sensors unless asked. Each
 		;body's number, or its thing's, of things, a nums, if given; the same
-		;nums each time, and the way to each and how far, four numbers,
-		;(:ways). All in VP: the broad phase gives those in the cells of the
+		;nums each time, and where each is from the eye and how far, four
+		;numbers, (:ways). All in VP: the broad phase gives those in the cells of the
 		;grid a box round all that is no further than far covers, or the box
 		;given, p its middle and half its half sizes, of a view that is less
 		;of it, collide-look; then each against the view, collide-view
@@ -615,8 +615,9 @@
 
 	(defmethod :ways ()
 		; (. collide :ways) -> doubles
-		;of the last (:view), the way from the eye to each body it saw, round
-		;the world, and how far, four numbers each, in their order
+		;of the last (:view), where each body it saw is from the eye, round
+		;the world, and how far, four numbers each, in their order: the
+		;offset, x y z, not of length 1, then its length
 		(get :seen_ways this))
 
 	(defmethod :keep (id)

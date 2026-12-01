@@ -4,6 +4,9 @@
 author. An app with things in it, that move and meet, uses this, and needs
 no glue of its own.
 
+It has no units of its own: places, sizes, speeds and what it gives back
+are in whatever units the app puts its world in.
+
 It is not a solver. What two things do as they meet is the author's: a
 handler of their two kinds, which answers with kicks and shoves. Two kinds
 with no handler are bounced and shoved apart. The library does what is
@@ -147,8 +150,9 @@ sees. It never scans its own list of things.
 *	`(. world :view eye sides far [mask sensors]) -> nums`, the things an
 	eye sees any of: no further than `far`, and not out past any of
 	`sides`, three numbers a side, the way in of a plane through the eye.
-	The same nums each time. `(. world :ways)` is the way to each and how
-	far, four numbers each.
+	The same nums each time. `(. world :ways)` is where each is from the
+	eye and how far, four numbers each: the offset, x y z in the world's
+	units, not of length 1, then its length; divide by it for the way.
 
 *	`(. world :flock thing kept near) -> (n middle velocity push) | :nil`,
 	what a flock steers by, of the things kept by a sense of `thing`'s,

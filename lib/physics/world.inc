@@ -428,13 +428,14 @@
 		;the things an eye sees any of, no further than far and not out past
 		;any of the sides, (. collide :view): each thing's number, a fixed
 		;thing its own, a thing of several bodies once for each seen; the
-		;same nums each time, and the way to each and how far, (:ways)
+		;same nums each time, and where each is from the eye, (:ways)
 		(. (get :collide this) :view eye sides far mask sensors (get :things this) p half))
 
 	(defmethod :ways ()
 		; (. physics :ways) -> doubles
-		;of the last (:view), the way from the eye to each thing it saw and
-		;how far, four numbers each, in their order
+		;of the last (:view), where each thing it saw is from the eye and how
+		;far, four numbers each, in their order: the offset, x y z in the
+		;world's units, not of length 1, then its length
 		(. (get :collide this) :ways))
 
 	(defmethod :cast (from way far &optional r mask)
