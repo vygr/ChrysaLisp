@@ -6,9 +6,13 @@
 ;a knot of four lobes whose every pick failed, then a knot of three with a
 ;kink, a cusp where its line doubled back, now a ring of five crossings,
 ;one over a tunnel; albert, a figure of eight crossing low; albert1,
-;starting on a bank by a bridge; speedway, a loop; blue, a ring of three
-(defq dr_names '("Round the Bend" "Hairpin Hill" "Ridge" "boring" "albert" "albert1" "speedway" "blue")
+;starting on a bank by a bridge; speedway, a loop; blue, a ring of three;
+;gamma, a knot whose tree stood through a portal's face
+(defq dr_names '("Round the Bend" "Hairpin Hill" "Ridge" "boring" "albert" "albert1" "speedway" "blue" "gamma")
 	dr_circuits (map (# (circuit-make (circuit-seed %0))) dr_names))
+
+;how far from a portal's face, along the road and across it, no tree is
+(defq +dr_face_along (n2d 7) +dr_face_across (n2d 29))
 
 (defun dr-near (a b tol)
 	(<= (abs (- a b)) tol))
@@ -109,4 +113,22 @@
 			(every (lambda ((i j))
 					(notany (lambda (p) (or (< (circuit-apart p i n) 10) (< (circuit-apart p j n) 10))) portals))
 				(. c :find :crosses))))
+	dr_names dr_circuits)
+
+;no tree by a portal's face, in front of it, behind it or past its sides,
+;its crown through the face, gamma's once
+(each (lambda (name c)
+		(defq xs (. c :find :xs) zs (. c :find :zs) txs (. c :find :txs) tzs (. c :find :tzs) good :t)
+		(each (lambda ((p &ignore))
+				(defq places (third (chunk-land c 0 (n2i (floor (/ (elem-get xs p) +chunk_base))) (n2i (floor (/ (elem-get zs p) +chunk_base))))))
+				(each (lambda (kind)
+						(each! (lambda ()
+								(defq o (* 11 (!)) dx (- (n2d (elem-get kind o)) (elem-get xs p)) dz (- (n2d (elem-get kind (+ o 2))) (elem-get zs p)))
+								(and (< (abs (+ (* dx (elem-get txs p)) (* dz (elem-get tzs p)))) +dr_face_along)
+									(< (abs (- (* dx (elem-get tzs p)) (* dz (elem-get txs p)))) +dr_face_across)
+									(setq good :nil)))
+							'() 0 (/ (length kind) 11)))
+					places))
+			(second (chunk-tunnels c)))
+		(assert-true (cat name "'s trees stand clear of its portals' faces") good))
 	dr_names dr_circuits)

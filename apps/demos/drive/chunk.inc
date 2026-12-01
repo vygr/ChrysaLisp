@@ -120,6 +120,9 @@
 	+portal_behind (n2d 4)
 	+tube_segs 8 +inside (n2d 4) +portal_band (n2d 0.8) +portal_wide (n2d 22) +portal_over (n2d 12) +portal_lip (n2d 0.3)
 	+portal_deep (n2d 4)
+	;how far from a portal's face no tree stands, in front, behind and past
+	;its sides, so no crown comes through it
+	+portal_trees (n2d 8)
 	;the trees: how far apart their spots are, how far into its spot a tree
 	;may be and how far it wanders, the range of a hash, how thick the woods
 	;are from and how quickly, how likely a tree where they are thickest and
@@ -449,8 +452,17 @@
 	;thicker the woods, land.shader, its place in its spot, kind, size,
 	;turn and tint of chance too. None on what the road carved, nor where
 	;the land is steep, as the chunk's heights hs of v by v places cell
-	;apart from a cell before x0 z0 have it. Its foot on the ground, a
-	;little sunk
+	;apart from a cell before x0 z0 have it, nor by a portal's face. Its
+	;foot on the ground, a little sunk
+	(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
+	(defq portals (second (chunk-tunnels c)) wide (+ +portal_wide +portal_trees)
+		by_portal (lambda (px pz)
+			(some (lambda ((p &ignore))
+					(defq dx (- px (elem-get xs p)) dz (- pz (elem-get zs p))
+						tx (elem-get txs p) tz (elem-get tzs p))
+					(and (< (abs (+ (* dx tx) (* dz tz))) +portal_trees)
+						(< (abs (- (* dx tz) (* dz tx))) wide)))
+				portals)))
 	(defq land (. c :find :land) seed (. c :find :seed) gx (- x0 cell) gz (- z0 cell) last (- v 2)
 		places (map! (lambda () (floats)) '() 0 +tree_kinds) top +no_lo
 		i0 (n2i (ceil (/ x0 +tree_cell))) i1 (n2i (ceil (/ (+ x0 size) +tree_cell)))
@@ -464,7 +476,7 @@
 					(defq px (* (+ (n2d (!)) +tree_jitter (* rx +tree_spread)) +tree_cell)
 						pz (* (+ (n2d j) +tree_jitter (* rz +tree_spread)) +tree_cell)
 						w (circuit-woods px pz land) thick (max +double_0 (min +double_1 (* (- w +woods_from) +woods_gain))))
-					(when (< rt (+ +lone_trees (* thick +woods_most)))
+					(when (and (< rt (+ +lone_trees (* thick +woods_most))) (not (by_portal px pz)))
 						(defq fx (/ (- px gx) cell) fz (/ (- pz gz) cell)
 							ix (max 1 (min last (n2i (floor fx)))) iz (max 1 (min last (n2i (floor fz))))
 							q (+ (* iz v) ix) ax (- fx (n2d ix)) az (- fz (n2d iz))
