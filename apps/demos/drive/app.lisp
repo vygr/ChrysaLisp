@@ -11,6 +11,7 @@
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sun.inc")
 (import "./chunk.inc")
+(import "./line.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
 (import "lib/audio/wav.inc")
@@ -32,7 +33,7 @@
 ;opposite the sun.
 
 (enums +event +event_user
-	(enum circuit name prev music next day ride))
+	(enum name prev music next day ride))
 
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
@@ -43,6 +44,12 @@
 (defq +small ''(640 480) +large ''(1024 768))
 
 (defq +timer_rate (/ 1000000 60)
+	;how many times what this task took over a frame till the next, so it
+	;has a quarter of its node at most, the apps beside it the rest; half its
+	;node when the GPU draws the frames, what it takes is then all its own,
+	;building them, and under an emulator, all of it slower, the rate is not
+	;held down by it
+	+pace 4 +pace_gpu 2
 	;how high the frame is at a distance of 1, its width of its shape, and
 	;how near and far it sees
 	+spread_y (n2d 0.42) +near +double_1 +far (n2d 9000)
@@ -81,14 +88,15 @@
 	;and how much higher, along the way of its line where it is, taken
 	;over so far either side, and how fast the view eases to it
 	+eye_over (n2d 1.6) +look_ahead (n2d 30) +look_over (n2d 0.6) +look_span (n2d 10) +look_ease (n2d 10)
-	;the rungs of detail, lib/gpu/detail.inc, all of it first: how far the
-	;road's grain reaches, how much sheen, how far the grass's dapple
-	;reaches, of all the way, whether the sun's map shades it, the finest
-	;level of land, (land-size), whose chunks draw their trees, and how near
-	;a chunk is split, of its size; how much less each rung is is shown, and
-	;the rung it ended on kept, drive.tre
-	+detail_rungs ''((1.0 1.0 1.0 1 2 1.7) (0.5 1.0 0.5 1 2 1.7) (0.5 0.0 0.5 0 2 1.7)
-		(0.0 0.0 0.0 0 1 1.7) (0.0 0.0 0.0 0 1 1.4) (0.0 0.0 0.0 0 0 1.15))
+	;the rungs of detail, lib/gpu/detail.inc, (Details), all of it first.
+	;The CPU's, what building a frame takes: the coarsest level of land,
+	;(land-size), whose chunks draw their trees, and how near a chunk is
+	;split, of its size. The GPU's, what a pixel takes: how far the road's
+	;grain reaches, how much sheen, how far the grass's dapple reaches, of
+	;all the way, and whether the sun's map shades it. How much less each
+	;is is shown, and the rungs it ended on kept, drive.tre
+	+cpu_rungs ''((2 1.7) (2 1.4) (1 1.4) (1 1.15) (0 1.15))
+	+gpu_rungs ''((1.0 1.0 1.0 1) (0.5 1.0 0.5 1) (0.5 0.0 0.5 0) (0.0 0.0 0.0 0))
 	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t
 	trees_to 2 split_at (n2d 1.7)
 	;how far before the start line the ride starts
@@ -115,31 +123,10 @@
 	;(:frame): the pass to give, (lens pass), the view the one drawn was
 	;drawn with, and was the GPU drawing them when it was
 	sun_pass :nil sun_gpu_lens :nil sun_gpu_was :nil
-	;the car: its top speed; how fast it takes a bend, its grip across, 1
-	;over the radius times the square of its speed; how hard it brakes, and
-	;pulls away, less as the square of its speed nears its top's, m/s each
-	;second; and how
-	;long its clutch is out as it changes up
-	+car_top (n2d 95) +car_grip (n2d 26) +car_brake (n2d 12) +car_pull (n2d 9) +clutch_time (n2d 0.1)
-	;its line, the one the road holds that bends the most evenly, so the
-	;whole of it is as smooth as can be, line.shader: how near the road's
-	;edge it goes at most; how much of the way to an even bend each place is
-	;moved a pass; and its passes, how far apart the places each is evened
-	;of are, in samples, and how many times, the long bends settled first
-	;and then the short. From a start in the middle of the road, it is
-	;taken up over +line_merge
-	+line_edge (n2d 1.8) +line_merge (n2d 300) +line_pull (n2d 0.9)
-	+line_passes ''((64 30) (32 30) (16 30) (8 30) (4 30) (2 30) (1 30))
-	;how far either way the line is smoothed after, so no flicker of its
-	;bending from sample to sample sways the view
-	+line_ease 6
-	;how far either way the line's own sharpness is smoothed, its speed
-	;planned of it
-	+line_sharp 6
-	;slow in, fast out: how many samples before a bend's tightest it is
-	;down to the speed of it, all the braking on the straight before it
-	;turns in, and on from there it pulls through the bend and out
-	+bend_early 40
+	;how long the car's clutch is out as it changes up; its top speed, grip,
+	;braking and pulling away, and its line, are line.inc's. From a start in
+	;the middle of the road, its line is taken up over +line_merge
+	+clutch_time (n2d 0.1) +line_merge (n2d 300)
 	;the engine's pitch, of its loop's own, under which it changes down,
 	;and at its idle; how fast the pitch follows the revs, and with the
 	;clutch out, quicker, a swift change
@@ -155,11 +142,11 @@
 	;how sharp the line bends, 1 over its radius, that no gear is changed
 	;in, the car held in its gear round the bend
 	+shift_k (n2d 0.005)
-	;km/h in a m/s, for the line of status; the least sharpness a bend is
-	;taken as, so a straight has none to divide by
-	+kmh (n2d 3.6) +k_least (n2d 0.00001)
+	;km/h in a m/s, for the line of status
+	+kmh (n2d 3.6)
 	;the sounds, sounds/engines/race_*.wav and sounds/crowds/: their rate,
-	;how far ahead of what is heard their stream is written, how loud the
+	;the least ahead of what is heard their stream is written, more as the
+	;frames are slower, (audio-stream-lead), how loud the
 	;engine's loop is made as it loads; the engine going, how much quieter
 	;with the clutch out, how much louder in a tunnel, its echo off the
 	;walls there, how much and how many samples late; how fast its loudness
@@ -195,8 +182,10 @@
 	;the map's scale and where the plan's corner is, of the circuit, and
 	;how big it is, of the picture's height
 	map_scale +double_1 map_at (doubles +double_0 +double_0) map_px (/ (second +small) +map_part)
-	;the circuit, its seed, and how far round it the ride is
-	circuit :nil seed 0 ride +double_0
+	;the circuit, :nil while a child makes it, its seed, and how far round
+	;it the ride is; and where round the first the ride was when the app
+	;closed, and was it held, to be there again as it comes
+	circuit :nil seed 0 ride +double_0 ride_was -1 riding_was :t
 	;the chunks known, by key: (state mid kind level x z box bytes trees),
 	;its trees' mesh the number after its own, :t if it has trees; state
 	;:out while a child makes it, :mesh once it is the render's; the
@@ -236,10 +225,12 @@
 	;cheers, played by the audio service; the crowds, each a place round
 	;the circuit and where its crowd is; the cheers going, each its voice
 	;and its crowd's place, and when they were last changed
-	sound_stream :nil engine_pcm :nil resampler :nil engine_at +double_0 engine_gain +double_0
+	sound_stream :nil sound_fed 0 engine_pcm :nil resampler :nil engine_at +double_0 engine_gain +double_0
 	wobble_at +double_0 heads_at +double_0
 	cheers (list) crowds (list) cheering (list) cheer_changed 0
-	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "drive.tre"))
+	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "drive.tre")
+	;the circuit of a drive.tre with none, and of a name of none, a good one
+	+circuit_first "boring")
 
 (defun map-canvas (px)
 	; (map-canvas px) -> canvas
@@ -259,11 +250,10 @@
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Drive" (+sym_close +sym_max +sym_min) +event_close)
-	;the circuits the app names, any other by its name, the music, and how
-	;it goes, short, so the row is never wider than the frame: the song's
-	;name is the play button's tip
+	;the circuit, by its name, any name, the music, and how it goes, short,
+	;so the row is never wider than the frame: the song's name is the play
+	;button's tip
 	(ui-flow _ (:flow_flags +flow_right_fill)
-		(. (ui-radio-bar *circuits* ("Round the Bend" "Hairpin Hill" "Ridge") (:font :font_body)) :connect +event_circuit)
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
 		;the ride, held and let go, the music's buttons after
 		(ui-tool-bar *ride* ()
@@ -499,90 +489,6 @@
 		((setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 			(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t)))))
 
-(defun speed-plan (c ks)
-	; (speed-plan c ks) -> doubles
-	;how fast the car goes at each sample of a circuit: as fast as its
-	;grip takes each bend, no faster than its top, and slow in, fast out:
-	;the speed of each place +bend_early on, so it is down to a bend's
-	;slowest as it turns in and picks up speed through it and out; slowed
-	;in time for each by how hard it brakes, back round the circuit; and
-	;no faster than it pulls away, on round it. Twice round each way, so
-	;the end of the loop is right
-	(defq n (length ks) step (. c :find :step) out (fill (doubles) n +double_0))
-	(times n
-		(elem-set out (!) (min +car_top (sqrt (/ +car_grip (max (abs (elem-get ks (% (+ (!) +bend_early) n))) +k_least))))))
-	(times 2 (defq i n)
-		(while (>= (setq i (dec i)) 0)
-			(elem-set out i (min (elem-get out i) (sqrt (+ (* (defq v (elem-get out (% (inc i) n))) v) (* +double_2 +car_brake step)))))))
-	(task-slice)
-	(times 2 (defq i -1)
-		(while (< (setq i (inc i)) n)
-			(defq v (elem-get out (% (+ i n -1) n)))
-			(elem-set out i (min (elem-get out i)
-				(sqrt (+ (* v v) (* +double_2 step +car_pull (max +double_1/20 (- +double_1 (* (defq f (/ v +car_top)) f))))))))))
-	out)
-
-(defun line-plan (c)
-	; (line-plan c) -> doubles
-	;how far across the road the car is at each sample, plus to the left:
-	;the line that bends the most evenly within the road less +line_edge,
-	;as K1999 finds it, line.shader, so out wide into a bend, in at its
-	;tightest and out wide again, a hairpin as wide as it goes, and in the
-	;middle where nothing bends. Each pass of a span a run of its kernel,
-	;and the line smoothed after
-	(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
-	(defq n (length xs) reach (- (* (. c :find :width) +double_1/2) +line_edge)
-		prog (shader-load (cat *app_root* "line.shader")) native (shader-vp-kernel prog)
-		bufs (list (nums-convert xs (floats)) (nums-convert zs (floats))
-			(nums-convert (nums-scale tzs +double_-1) (floats)) (nums-convert txs (floats))
-			(defq across (fill (floats) n +float_0))))
-	(each (lambda ((apart passes))
-			(defq frame (shader-vp-frame prog native
-				(list (list 'apart apart) (list 'places n) (list 'reach (n2f reach)) (list 'pull (n2f +line_pull)))))
-			(times passes
-				(shader-vp-run prog native frame 0 1 bufs)
-				(task-slice)))
-		+line_passes)
-	;smoothed, the flicker of its bending from sample to sample taken out
-	(defq raw (nums-convert across (doubles)) out (doubles) span (n2d (inc (* 2 +line_ease))))
-	(times n (defq i (!) sum +double_0)
-		(each! (lambda () (setq sum (+ sum (elem-get raw (% (+ (!) n n) n))))) '() (- i +line_ease) (inc (+ i +line_ease)))
-		(push out (/ sum span)))
-	out)
-
-(defun line-sharpness (c line)
-	; (line-sharpness c line) -> doubles
-	;how sharp the line bends at each sample, 1 over its radius, plus to
-	;the left: the widest curve the road allows a bend, its radius the
-	;bigger, so the car takes it the faster for the same grip
-	(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
-	(defq n (length xs) out (doubles) at (lambda (i)
-			(defq i (% (+ i n) n) d (elem-get line i))
-			(doubles (- (elem-get xs i) (* (elem-get tzs i) d)) +double_0 (+ (elem-get zs i) (* (elem-get txs i) d)))))
-	(times n (defq i (!) a (nums-sub (at i) (at (dec i))) b (nums-sub (at (inc i)) (at i))
-			la (sqrt (nums-dot a a)) lb (sqrt (nums-dot b b)))
-		(push out (/ (- (* (first a) (third b)) (* (third a) (first b))) (max +k_least (* la lb (* +double_1/2 (+ la lb))))))
-		(if (= (logand i 255) 0) (task-slice)))
-	;smoothed a little, the line's places a step apart
-	(defq ks (doubles) span (n2d (inc (* 2 +line_sharp))))
-	(times n (defq i (!) sum +double_0)
-		(each! (lambda () (setq sum (+ sum (elem-get out (% (+ (!) n n) n))))) '() (- i +line_sharp) (inc (+ i +line_sharp)))
-		(push ks (/ sum span)))
-	ks)
-
-(defun line-rates (c line)
-	; (line-rates c line) -> doubles
-	;how far round the road a metre along the line goes at each sample: the
-	;road's step over the line's there, less on the outside of a bend and
-	;more on the inside, so the car goes round at its speed along its line
-	(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
-	(defq n (length xs) step (. c :find :step) out (doubles)
-		at (lambda (i) (defq i (% i n) d (elem-get line i))
-			(doubles (- (elem-get xs i) (* (elem-get tzs i) d)) +double_0 (+ (elem-get zs i) (* (elem-get txs i) d)))))
-	(times n (defq v (nums-sub (at (inc (!))) (at (!))))
-		(push out (/ step (max +k_least (sqrt (nums-dot v v))))))
-	out)
-
 (defun line-at (s)
 	; (line-at s) -> doubles
 	;where the car is so far round, metres, across the road by its line,
@@ -638,7 +544,8 @@
 		(setq cheer_changed now cheering (filter (lambda ((voice place &ignore))
 				(defq to (nums-sub place eye) far (/ (sqrt (nums-dot to to)) +cheer_half)
 					side (/ (nums-dot to right) (max +double_1 (sqrt (nums-dot to to)))))
-				(/= (audio-change-rpc voice 0 (n2i (* side +pan_most)) (/ (* +cheer_loud muffle) (+ +double_1 (* far far)))) -2))
+				;kept unless it has ended, a reply too slow to come is :nil
+				(/= (ifn (audio-change-rpc voice 0 (n2i (* side +pan_most)) (/ (* +cheer_loud muffle) (+ +double_1 (* far far)))) 0) -2))
 			cheering))))
 
 (defun grid ()
@@ -650,32 +557,51 @@
 (defun circuit-set (name)
 	; (circuit-set name)
 	;the circuit of a name, from its start; every chunk of the last let
-	;go of, and its farm's jobs, its answers new, (farm-new), and the pieces
-	;of the road asked for
-	;the circuit it is on again only back to its start, all of it kept
+	;go of, and its farm's jobs, its answers new, (farm-new), and the
+	;circuit asked of a child, made there with its line, as the app goes on,
+	;(circuit-came). The circuit it is on again, or is being made, only
+	;back to its start, all of it kept
 	(cond
 		((= (circuit-seed name) seed)
-			(setq ride (ride-start circuit))
-			(grid))
-		((defq c (circuit-make (circuit-seed name)))
-		(setq circuit c seed (circuit-seed name) ride (ride-start c) crowds (crowds-of c) line (line-plan c)
-			line_ks (line-sharpness c line) line_rates (line-rates c line) plan (speed-plan c line_ks))
-		(grid)
-		(if detail (. detail :hold))
-		(chunks-forget)
-		(map-draw)
-		(farm-new)
-		;one the app names lit on its bar, any other none of it; the name's
-		;field is the user's, never written by the app
-		(. *circuits* :set_selected (ifn (find name (circuit-names)) -1))
-		;kept, to start on it next time, drive.tre
-		(scatter *config* :circuit name)
-		;each kind of tree's meshes, then the pieces of the road
-		(defq asks (list))
-		(units-ask asks)
-		(times (/ (+ (. c :find :n) (dec +road_piece)) +road_piece)
-			(push asks (chunk-ask (cat "r" (str (!))) +chunk_road 0 (!) 0)))
-		(. jobs :add asks))))
+			(when circuit
+				(setq ride (ride-start circuit))
+				(grid)))
+		(:t (setq circuit :nil seed (circuit-seed name))
+			(chunks-forget)
+			(farm-new)
+			;its name in the field, and kept, to start on it next time,
+			;drive.tre
+			(. *name* :set_text name)
+			(scatter *config* :circuit name)
+			(. jobs :add (list (chunk-ask "c" +chunk_circuit 0 0 0))))))
+
+(defun circuit-came (sent)
+	; (circuit-came sent)
+	;the circuit a child made, with its line, as a tree, child.lisp: its
+	;land's functions made again here, its map drawn, the ride on it, where
+	;it was when the app closed if it is the first, then each kind of
+	;tree's meshes and the pieces of the road asked for. A name of no
+	;circuit, the first of the app's in its place
+	(cond
+		((empty? sent)
+			(unless (= seed (circuit-seed +circuit_first))
+				(circuit-set +circuit_first)))
+		(:t (defq c (tree-load (string-stream sent)))
+			(bind '(shift hills) (. c :find :land_of))
+			(. c :insert :land (circuit-land shift hills))
+			(setq circuit c ride (ride-start c) crowds (crowds-of c) line (. c :find :line)
+				line_ks (. c :find :line_ks) line_rates (. c :find :line_rates) plan (. c :find :plan))
+			(grid)
+			(if detail (. detail :hold))
+			(map-draw)
+			(when (>= ride_was 0)
+				(setq ride (n2d ride_was) ridden +line_merge riding riding_was ride_was -1)
+				(ride-show))
+			(defq asks (list))
+			(units-ask asks)
+			(times (/ (+ (. c :find :n) (dec +road_piece)) +road_piece)
+				(push asks (chunk-ask (cat "r" (str (!))) +chunk_road 0 (!) 0)))
+			(. jobs :add asks))))
 
 (defun land-size (level)
 	(* +chunk_base (n2d (<< 1 level))))
@@ -771,14 +697,17 @@
 	;eye, nearest first, before all those behind it; the trees' meshes
 	;before all
 	(defq kind (getf job +chunk_kind) x (getf job +chunk_x))
-	(defq at (if (= kind +chunk_road)
-			(first (road-at (* (n2d (+ (* x +road_piece) (/ +road_piece 2)))
-				(. circuit :find :step))))
-			(defq size (land-size (getf job +chunk_level))
-				at (doubles (* (+ (n2d x) +double_1/2) size) (second eye) (* (+ (n2d (getf job +chunk_z)) +double_1/2) size))))
-		d (nums-sub at eye) far (sqrt (nums-dot d d)))
-	(if (< (nums-dot d forward) +double_0) (setq far (+ far +behind)))
-	(cond ((= kind +chunk_unit) (- +double_0 +road_first +road_first)) ((= kind +chunk_road) (- far +road_first)) (far)))
+	(cond
+		;the circuit itself first of all, the rest is of it
+		((= kind +chunk_circuit) (- +double_0 +road_first +road_first +road_first))
+		(:t (defq at (if (= kind +chunk_road)
+					(first (road-at (* (n2d (+ (* x +road_piece) (/ +road_piece 2)))
+						(. circuit :find :step))))
+					(defq size (land-size (getf job +chunk_level))
+						at (doubles (* (+ (n2d x) +double_1/2) size) (second eye) (* (+ (n2d (getf job +chunk_z)) +double_1/2) size))))
+				d (nums-sub at eye) far (sqrt (nums-dot d d)))
+			(if (< (nums-dot d forward) +double_0) (setq far (+ far +behind)))
+			(cond ((= kind +chunk_unit) (- +double_0 +road_first +road_first)) ((= kind +chunk_road) (- far +road_first)) (far)))))
 
 (defun chunk-came (msg)
 	; (chunk-came msg)
@@ -789,7 +718,11 @@
 		at (+ 48 (getf msg +chunk_reply_mesh)))
 	(when (defq key (. outs :find mid))
 		(. outs :erase mid)
-		(when (defq known (. chunks :find key))
+		(when (and (defq known (. chunks :find key)) (= (elem-get known 2) +chunk_circuit))
+			(. chunks :erase key)
+			(circuit-came (slice data 48 at))
+			(setq known :nil))
+		(when known
 			(defq kind (elem-get known 2) verts (push (floats) (slice data 48 at))
 				files (cond ((= kind +chunk_road) (list road_files road_sun_files))
 					((= kind +chunk_unit) (list tree_files tree_sun_files))
@@ -940,7 +873,10 @@
 	;pitch of its revs, quieter with the clutch out, at its idle as the ride
 	;is held, louder in a tunnel with its echo off the walls. Read by two
 	;heads half the loop apart, fading from one to the other, and its revs
-	;wobbling a little, so the loop is never heard come round
+	;wobbling a little, so the loop is never heard come round; kept two
+	;frames ahead, of the gap since the last feed, (audio-stream-lead)
+	(defq now (pii-time) gap (- now sound_fed))
+	(setq sound_fed now)
 	(when (and engine_pcm circuit)
 		(defq n (. circuit :find :n) i (% (+ (% (n2i (floor (/ ride (. circuit :find :step)))) n) n) n)
 			inside (> (elem-get (first (chunk-tunnels circuit)) i) +double_0)
@@ -954,8 +890,8 @@
 		(when sound_stream
 			(cond
 				((not (defq left (audio-stream-left-rpc sound_stream))) (setq sound_stream :nil))
-				((< left +sfx_ahead)
-					(defq count (- (* 2 +sfx_ahead) left) long (n2d (length engine_pcm))
+				((< left (defq ahead (audio-stream-lead +sfx_rate +sfx_ahead gap)))
+					(defq count (- (* 2 ahead) left) long (n2d (length engine_pcm))
 						step (* pitch (+ +double_1 (* +wobble (sin wobble_at))))
 						fade (* +double_1/2 (+ +double_1 (sin heads_at)))
 						mix (nums-add (engine-part engine_at step (* engine_gain (sqrt fade)) count)
@@ -1184,16 +1120,17 @@
 	(def play :tip_text (ifn song "play"))
 	(bar-show))
 
-(defun detail-set (rung)
-	; (detail-set rung)
-	;the knobs of a rung of detail, +detail_rungs
-	(bind '(grain sheen dapple shades trees near) (elem-get +detail_rungs rung))
+(defun detail-set ()
+	; (detail-set)
+	;the knobs of the rungs of detail, +cpu_rungs and +gpu_rungs
+	(bind '(trees near) (elem-get +cpu_rungs (. (. detail :cpu) :rung)))
+	(bind '(grain sheen dapple shades) (elem-get +gpu_rungs (. (. detail :gpu) :rung)))
 	(setq grain_reach (n2d grain) sheen_on (n2d sheen) dapple_reach (n2d dapple) sun_on (= shades 1)
 		trees_to trees split_at (n2d near)))
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :circuit (first (circuit-names)) :name "" :large :nil :music :t :day 60 :ride -1 :riding :t :detail 0))
+	(scatter (Emap) :version +config_version :circuit +circuit_first :large :nil :music :t :day 60 :ride -1 :riding :t :detail_cpu 0 :detail_gpu 0))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -1206,21 +1143,29 @@
 			(unless (eql key :version) (. *config* :insert key val))))))
 
 (defun config-save ()
-	(scatter *config* :large (eql want +large) :music music_on :day (n2i day_at) :name (get :clear_text *name*)
+	;the name in the field is the circuit's, :circuit, an old :name let go of
+	(. *config* :erase :name)
+	(scatter *config* :large (eql want +large) :music music_on :day (n2i day_at)
 		:ride (if circuit (n2i (- ride (* (. circuit :find :length) (floor (/ ride (. circuit :find :length)))))) -1)
-		:riding riding :detail (. detail :rung))
+		:riding riding :detail_cpu (. (. detail :cpu) :rung) :detail_gpu (. (. detail :gpu) :rung))
 	(with-write-lock +config_file
 		(tree-save (file-stream +config_file +file_open_write) *config*)))
 
 (defun next-frame ()
 	;the next frame, if the last is whole; a new canvas goes on show once
 	;a frame of it is whole
-	(unless (. render :busy)
+	(unless (or (. render :busy) (not circuit))
 		(defq start (pii-time))
 		(if shown (show-canvas))
 		(new-canvas)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))))
+
+(defun pace ()
+	; (pace) -> num
+	;how many times what this task took over a frame till the next, +pace,
+	;or +pace_gpu when the GPU draws the frames
+	(if (eql (get :kind render) :gpu) +pace_gpu +pace))
 
 (defun main ()
 	(setq select (task-mboxes +select_size)
@@ -1230,11 +1175,12 @@
 	(setq sun_map (Sun-map +sun_texels (first land_sun_files)))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
-	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" +load_flag_noswap)) :swap +swap_write))
+	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
 	(config-load)
 	(setq day_start (n2d (. *config* :find :day))
-		detail (Detail (dec (length +detail_rungs)) (. *config* :find :detail)))
-	(detail-set (. detail :rung))
+		detail (Details (dec (length +cpu_rungs)) (dec (length +gpu_rungs))
+			(. *config* :find :detail_cpu) (. *config* :find :detail_gpu)))
+	(detail-set)
 	;the size it was, its canvas made that size and on show at once, black,
 	;before the window opens: a canvas the size before, under a view made
 	;bigger, would leave what is past it to be seen through till a frame
@@ -1253,15 +1199,10 @@
 	(. *window* :open)
 	;the circuit it was on, and what the user had in the name's field back
 	;in it, the one time the app puts anything there
+	;where round it the car was, still there as it comes, on its line, and
+	;held still there if it was, to look at again
+	(setq ride_was (ifn (. *config* :find :ride) -1) riding_was (. *config* :find :riding))
 	(circuit-set (. *config* :find :circuit))
-	(. *name* :set_text (ifn (. *config* :find :name) ""))
-	(if circuit
-		;where round it the car was, still there, on its line, and held still
-		;there if it was, to look at again
-		(when (>= (defq at (ifn (. *config* :find :ride) -1)) 0)
-			(setq ride (n2d at) ridden +line_merge riding (. *config* :find :riding))
-			(ride-show))
-		(circuit-set (first (circuit-names))))
 	(setq due (+ (pii-time) +timer_rate))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id
@@ -1289,8 +1230,6 @@
 						(setq id :nil))
 					((= id +event_max) (set-size +large))
 					((= id +event_min) (set-size +small))
-					((= id +event_circuit)
-						(circuit-set (elem-get (circuit-names) (. *circuits* :get_selected))))
 					((= id +event_name)
 						(defq name (get :clear_text *name*))
 						(if (nempty? (circuit-key name)) (circuit-set name)))
@@ -1314,18 +1253,23 @@
 				(defq start (pii-time))
 				(next-frame)
 				(defq took (- (pii-time) start))
-				(setq due (max (+ due (max +timer_rate (* took 4))) (pii-time)))
+				;what each side took, the CPU's building it, paced, and the
+				;GPU's, from given to shown, (Details)
+				(. detail :frame (* took (pace)) (get :took render))
+				(setq due (max (+ due (max +timer_rate (* took (pace)))) (pii-time)))
 				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
 				(. render :tick)
 				(. (. sun_map :render) :tick)
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
-					(if (. detail :fit rate) (detail-set (. detail :rung)))
+					(and circuit (. detail :fit rate) (detail-set))
 					;short, so the row is never wider than the small frame, and
 					;the window never wider than the picture
-					(. *status* :set_text (cat (str rate) " fps, " (str (/ (defq metres (n2i (. circuit :find :length))) 1000))
+					(. *status* :set_text (ifn circuit "making the circuit" (cat (str rate) " fps, " (str (/ (defq metres (n2i (. circuit :find :length))) 1000))
 							"." (str (/ (% metres 1000) 100)) " km, " (str (n2i (* speed +kmh))) " km/h in "
-							(str (inc gear)) (if (> (. detail :rung) 0) (cat ", less " (str (. detail :rung))) "")))
+							(str (inc gear))
+							(if (> (+ (defq less_cpu (. (. detail :cpu) :rung)) (defq less_gpu (. (. detail :gpu) :rung))) 0)
+								(cat ", less " (str less_cpu) "/" (str less_gpu)) ""))))
 					(music-show)
 					(setq frames 0 since now)
 					(. jobs :refresh 20000000)))))

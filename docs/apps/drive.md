@@ -90,17 +90,17 @@ and an autopilot that takes the bends come next.
 
 ## Using it
 
-* The toolbar: three circuits by name; a field to type any other name, Enter
-  to make it; the ride held still or let go on; the song before, play or
+* The toolbar: the circuit's name, any name, Enter to make it, "boring" the
+  first time; the ride held still or let go on; the song before, play or
   pause and the song after, of the user's Jukebox favourites. The play button's tip is the song's name.
-  Picking the circuit it is on again goes back to the start, 60 m before
-  the line.
+  Entering the name of the circuit it is on again goes back to the start,
+  60 m before the line.
 * The map in the top right: the plan of the circuit, the start in red, and
   the eye with the way it looks; a third of the picture's height.
 * The slider under it: the time of day.
 * The window's max and min buttons: 1024 by 768 and 640 by 480.
 
-The circuit, the name in the field, where round it the car is and whether
+The circuit by its name, where round it the car is and whether
 it is held there, the size, the music and the time of day are kept in the
 user's `drive.tre`: so a place held is there again to look at.
 

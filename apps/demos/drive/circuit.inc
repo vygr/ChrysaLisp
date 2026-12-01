@@ -50,7 +50,7 @@
 ;module
 (env-push)
 
-;the circuits the app names; the share of circuits that are knots of
+;the share of circuits that are knots of
 ;three or four lobes, and with them those that are figures of eight; of
 ;how tight a circuit is, from flowing to tight, how many control points,
 ;how far out, how much that varies, how wide the road and its least
@@ -60,7 +60,7 @@
 ;turn of their sideways wave, either way of the most open; how much wider
 ;than high a knot is; how many control points it has a lobe at least,
 ;and its least radius of bend, a knot's lobes turning at their tips
-(defq +circuit_names ''("Round the Bend" "Hairpin Hill" "Ridge") +knots (n2d 0.2) +eights (n2d 0.45)
+(defq +knots (n2d 0.2) +eights (n2d 0.45)
 	+tight_points ''(9 17) +tight_radius ''(620 320) +tight_spread ''(0.2 0.42) +tight_width ''(14 11) +tight_least ''(75 20)
 	+hilly_hills ''(3 28) +hilly_grade ''(0.04 0.12) +eight_size (n2d 0.58) +knot_size (n2d 0.62) +knot_skew (n2d 0.15)
 	+knot_wide (n2d 2.4) +knot_points 4 +lobe_least (n2d 22)
@@ -94,8 +94,12 @@
 	+reverse_share (n2d 0.2) +reverse_most 2 +reverse_lean (n2d -0.6) +reverse_ease 12 +reverse_passes 2
 	+reverse_seed 104729
 	;how far one road clears another where it crosses over it, and how
-	;much of the grade the bumps that make it may take
-	+cross_clear (n2d 7.5) +cross_grade (n2d 0.3)
+	;much of the grade the bumps that make it may take; how deep the ground
+	;over the road is for a tunnel, chunk.inc, and how far the road over
+	;clears one in a tunnel, its tube's crown and the land kept over it, the
+	;land cut under the road over, and a metre for the grade of the road
+	;over across the tube's width
+	+cross_clear (n2d 7.5) +cross_grade (n2d 0.3) +tunnel_deep (n2d 12) +cross_tube (n2d 10)
 	;how steep a crossing must be, the sine of its angle at least
 	+cross_steep (n2d 0.57)
 	;how near two parts may come that are not where it crosses, in road
@@ -361,17 +365,24 @@
 		(defq mean (/ (reduce (const +) hs +double_0) (n2d n)) f (/ base_grade steep))
 		(times n (elem-set hs (!) (+ mean (* f (- (elem-get hs (!)) mean))))))
 	;each crossing: the higher of the two over, the bump each way half of
-	;what it lacks, as wide as the grade that is left lets
-	(each (lambda ((i j))
-			(bind '(over under) (if (>= (elem-get hs i) (elem-get hs j)) (list i j) (list j i)))
-			(defq lack (- +cross_clear (- (elem-get hs over) (elem-get hs under))))
-			(when (> lack +double_0)
-				(defq a (* lack +double_1/2) w (/ (* +bump_slope a) (* grade +cross_grade)))
-				(times n
-					(defq k (!) da (/ (* step (n2d (circuit-apart k over n))) w)
-						db (/ (* step (n2d (circuit-apart k under n))) w))
-					(elem-set hs k (+ (elem-get hs k) (* a (exp (neg (* da da)))) (neg (* a (exp (neg (* db db))))))))))
-		crosses)
+	;what it lacks of clear, as wide as the grade that is left lets
+	(defq bump (lambda (clear deep_only)
+		(each (lambda ((i j))
+				(bind '(over under) (if (>= (elem-get hs i) (elem-get hs j)) (list i j) (list j i)))
+				(defq lack (- clear (- (elem-get hs over) (elem-get hs under))))
+				(when (and (> lack +double_0)
+						(or (not deep_only) (> (- (elem-get ground under) (elem-get hs under)) +tunnel_deep)))
+					(defq a (* lack +double_1/2) w (/ (* +bump_slope a) (* grade +cross_grade)))
+					(times n
+						(defq k (!) da (/ (* step (n2d (circuit-apart k over n))) w)
+							db (/ (* step (n2d (circuit-apart k under n))) w))
+						(elem-set hs k (+ (elem-get hs k) (* a (exp (neg (* da da)))) (neg (* a (exp (neg (* db db))))))))))
+			crosses)))
+	(bump +cross_clear :nil)
+	;then over a road that is in a tunnel there, now the road under is as
+	;low as it is, clear of its tube, so no land cut under the road over
+	;hangs into it
+	(bump +cross_tube :t)
 	hs)
 
 ;;;;;;;;;;;;;;;;
@@ -486,6 +497,15 @@
 		(circuit-pick +tight_width tight)
 		(if (> lobes 2) (min +lobe_least (circuit-pick +tight_least tight)) (circuit-pick +tight_least tight))))
 
+(defun circuit-land (shift hills)
+	; (circuit-land shift hills) -> land
+	;the land of a circuit, its noise moved by shift and as high as its
+	;hills, and the native functions of its ground and its woods,
+	;land.shader. A circuit sent from a child has its shift and hills,
+	;:land_of, and the functions are made again where it comes
+	(defq prog (shader-load +land_file))
+	(list shift hills (shader-vp-func prog 'ground) (shader-vp-func prog 'woods)))
+
 (defun circuit-make (seed)
 	; (circuit-make seed) -> :nil | circuit
 	;the circuit of a seed, a name's, (circuit-seed), of its picks or of
@@ -517,9 +537,7 @@
 					(= (length crosses) (max 0 (dec lobes)))
 					(circuit-steep? txs tzs crosses)
 					(circuit-clear? xs zs grid cell (* +clear_widths width) far crosses (n2i (/ +cross_near step))))
-				(defq prog (shader-load +land_file)
-					land (list (doubles (* +land_shift (elem-get picks 0)) (* +land_shift (elem-get picks 1))) hills
-						(shader-vp-func prog 'ground) (shader-vp-func prog 'woods))
+				(defq land (circuit-land (doubles (* +land_shift (elem-get picks 0)) (* +land_shift (elem-get picks 1))) hills)
 					hs (circuit-heights xs zs step grade land crosses))
 				(bind '(kerbs chevrons gravel straights) (circuit-dress ks step width))
 				;it starts in the middle of its longest straight, or with none
@@ -547,11 +565,6 @@
 					lobes fewer shape (if (= fewer 0) :loop :knot))))
 		out))
 
-(defun circuit-names ()
-	; (circuit-names) -> (name ...)
-	;the circuits the app names
-	(copy +circuit_names))
-
 ;module
-(export-symbols '(circuit-make circuit-names circuit-key circuit-seed circuit-spec circuit-apart circuit-smooth? circuit-gravel-depth circuit-ground circuit-woods))
+(export-symbols '(+tunnel_deep circuit-make circuit-land circuit-key circuit-seed circuit-spec circuit-apart circuit-smooth? circuit-gravel-depth circuit-ground circuit-woods))
 (env-pop)
