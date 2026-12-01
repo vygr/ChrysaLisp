@@ -522,6 +522,13 @@ Key points:
 		thing only, the view steady, is the two riding a ripple out of
 		step: log both in the world on the user's desktop, as it happens,
 		before guessing.
+	*	A change to the shader compiler, `lib/gpu/shader.inc` or a back end,
+		changes the names of what it keeps in `lib/gpu/jit/`, so each app
+		compiles its CPU shaders again as it next starts. A desktop started
+		before the change still holds the old compiler: its apps fail so,
+		`(slice seq start end) not_valid_index ... lib/gpu/jit/....vp(23)`
+		with `(lambda ...) not_a_function` inside it. Start the desktop again
+		(2026-12-01, Water and Flight).
 	*	A pointer that drives a thing in the world reads on a fixed scale of
 		the picture, never against what the view shows: the view turns after
 		the thing, what is under the pointer slides, and the thing chases it.
