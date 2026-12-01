@@ -73,8 +73,11 @@
 	+hilly_hills ''(3 28) +hilly_grade ''(0.04 0.12) +eight_size (n2d 0.58) +knot_size (n2d 0.62) +knot_skew (n2d 0.15)
 	+knot_wide (n2d 2.4) +knot_points 4 +lobe_least (n2d 22)
 	;how far apart the samples are at most; how many steps of the spline to
-	;a segment; how many seeds are tried
-	+circuit_step (n2d 2) +circuit_fine 40 +circuit_tries 40
+	;a segment at least, and how far apart at most, as the samples are taken
+	;along the straights between them and a long segment's few steps put a
+	;zigzag of centimetres into a tight bend, which a car following the road
+	;shook to; how many seeds are tried
+	+circuit_step (n2d 2) +circuit_fine 40 +circuit_fine_most +double_1/4 +circuit_tries 40
 	;how many picks a knot is tried with before it steps down a lobe
 	+lobe_tries 6
 	;how far either way the sharpness is smoothed, in samples; how far a
@@ -176,14 +179,16 @@
 (defun circuit-dense (controls)
 	; (circuit-dense controls) -> (xs zs)
 	;the closed spline through the control points, +circuit_fine points of
-	;each segment, centripetal so it neither loops nor cusps
+	;each segment at least, none more than +circuit_fine_most apart along
+	;it, centripetal so it neither loops nor cusps
 	(defq n (length controls) xs (doubles) zs (doubles))
 	(times n
 		(defq i (!) p0 (elem-get controls (% (+ i n -1) n)) p1 (elem-get controls i)
 			p2 (elem-get controls (% (inc i) n)) p3 (elem-get controls (% (+ i 2) n))
-			t0 +double_0 t1 (+ t0 (circuit-knot p0 p1)) t2 (+ t1 (circuit-knot p1 p2)) t3 (+ t2 (circuit-knot p2 p3)))
-		(times +circuit_fine
-			(defq t (+ t1 (* (- t2 t1) (/ (n2d (!)) (n2d +circuit_fine))))
+			t0 +double_0 t1 (+ t0 (circuit-knot p0 p1)) t2 (+ t1 (circuit-knot p1 p2)) t3 (+ t2 (circuit-knot p2 p3))
+			fine (max +circuit_fine (inc (n2i (/ (* (- t2 t1) (- t2 t1)) +circuit_fine_most)))))
+		(times fine
+			(defq t (+ t1 (* (- t2 t1) (/ (n2d (!)) (n2d fine))))
 				a1 (circuit-lerp p0 p1 t0 t1 t) a2 (circuit-lerp p1 p2 t1 t2 t) a3 (circuit-lerp p2 p3 t2 t3 t)
 				b1 (circuit-lerp a1 a2 t0 t2 t) b2 (circuit-lerp a2 a3 t1 t3 t))
 			(bind '(x z) (circuit-lerp b1 b2 t1 t2 t))

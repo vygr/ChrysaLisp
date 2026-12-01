@@ -1,8 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Drive's line round a circuit, and the speed it is driven at: the line
 ; that bends the most evenly within the road, as K1999 finds it,
-; line.shader, how sharp it bends and how far round the road a metre of
-; it goes, and the speed at each sample, as fast as the car's grip takes
+; line.shader, how sharp it bends, and the speed at each sample, as fast as the car's grip takes
 ; each bend. Made of the circuit alone, by a child of the farm with the
 ; circuit, child.lisp, as the app waits on neither.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -110,25 +109,11 @@
 		(push ks (/ sum span)))
 	ks)
 
-(defun line-rates (c line)
-	; (line-rates c line) -> doubles
-	;how far round the road a metre along the line goes at each sample: the
-	;road's step over the line's there, less on the outside of a bend and
-	;more on the inside, so the car goes round at its speed along its line
-	(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
-	(defq n (length xs) step (. c :find :step) out (doubles)
-		at (lambda (i) (defq i (% i n) d (elem-get line i))
-			(doubles (- (elem-get xs i) (* (elem-get tzs i) d)) +double_0 (+ (elem-get zs i) (* (elem-get txs i) d)))))
-	(times n (defq v (nums-sub (at (inc (!))) (at (!))))
-		(push out (/ step (max +k_least (sqrt (nums-dot v v))))))
-	out)
-
 (defun line-of (c)
 	; (line-of c) -> c
 	;the circuit with its line, :line, how sharp the line bends, :line_ks,
-	;how far round a metre of it goes, :line_rates, and the speed driven,
-	;:plan, made the once
+	;and the speed driven, :plan, made the once
 	(unless (. c :find :plan)
 		(defq line (line-plan c) ks (line-sharpness c line))
-		(scatter c :line line :line_ks ks :line_rates (line-rates c line) :plan (speed-plan c ks)))
+		(scatter c :line line :line_ks ks :plan (speed-plan c ks)))
 	c)

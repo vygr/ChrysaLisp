@@ -33,9 +33,10 @@ and an autopilot that takes the bends come next.
   one keeps close behind the last, as near as it can be without touching,
   a little over its plan to catch up. Each points along its own path
   across the road, so it does not slide round a bend, banked with the
-  road, on it. The road, the line, the plan and how much road a metre of
-  the line goes round are all read off a curve through their samples,
-  Catmull-Rom, so nothing turns or speeds up in a step at each. A driverless F1 car,
+  road, on it. The road, the line and the plan are read off a curve
+  through their samples, Catmull-Rom, so nothing turns in a step at each,
+  and a car goes round as far as its speed takes it along the path it is
+  drawn on, measured on that path, so it does not surge to and fro. A driverless F1 car,
   car.inc: a lofted body and sidepods, a floor, wings and their
   endplates, the wishbones; its paint a metallic under a clear coat, the
   sky and the sun's glint in it and flakes near the eye, its second

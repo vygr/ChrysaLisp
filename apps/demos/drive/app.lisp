@@ -165,16 +165,18 @@
 	;the others do not; how far
 	;off one is drawn at all, how far past a side of the view, and how near
 	;for its finest mesh and its next; how far apart its axles are, and how
-	;far along its path either side of a car its way along it is taken, and
+	;far along its path either side of a car its way along it is taken,
 	;how many times the angle its front wheels steer to is shown, as the
-	;true one is too small to see
+	;true one is too small to see, and the most a wheel is shown to turn
+	;in a frame, under half a spoke's turn, so its ten spokes are seen to
+	;turn on and not jump about at speed as they would
 	+cars 7 +grid_front (n2d 6.5) +grid_gap (n2d 5.5) +grid_side (n2d 1.4)
 	+skill_least (n2d 0.95) +skill_most (n2d 0.99)
 	+car_long (n2d 5.4) +gap_least (n2d 0.5) +gap_most (n2d 3.5) +gap_time (n2d 0.1)
 	+gap_breath (n2d 0.6) +breath_slow (n2d 0.25) +breath_fast (n2d 0.7) +gap_floor (n2d 0.3) +gap_pull +double_1
 	+eye_gap (n2d 1.5) +eye_time (n2d 0.05) +eye_breath (n2d 0.6) +eye_rate (n2d 0.2) +eye_floor (n2d 4.8) +eye_catch (n2d 1.08)
 	+cars_reach (n2d 1500) +car_seen (n2d -3.5) +car_fine (n2d 40) +car_coarse (n2d 160)
-	+wheelbase (n2d 3.6) +car_path +double_8 +steer_show +double_3
+	+wheelbase (n2d 3.6) +car_path +double_8 +steer_show +double_3 +spin_step (n2d 0.28)
 	;the colours of the cars, each its paint and its second colour
 	+liveries ''(((0.72 0.02 0.02) (0.95 0.95 0.95)) ((0.02 0.07 0.40) (0.95 0.75 0.05))
 		((1.0 0.42 0.02) (0.03 0.35 0.85)) ((0.0 0.52 0.48) (0.04 0.04 0.05))
@@ -255,12 +257,11 @@
 	;longer the faster it goes
 	*gear_tops* (map (const n2d) '(27.8 36.1 44.4 52.8 61.1 69.4 79.2 95))
 	*gear_pitches* (map (const n2d) '(1.55 1.6 1.63 1.66 1.68 1.7 1.72 1.75))
-	;the car: its speed plan round the circuit, its line across the road,
-	;how sharp the line bends and how much road a metre of it goes round,
-	;at each sample, how far it has gone since the grid, the way the view looks, its speed,
+	;the car: its speed plan round the circuit, its line across the road
+	;and how sharp the line bends, at each sample, how far it has gone since the grid, the way the view looks, its speed,
 	;its gear, how long its clutch is still out, its engine's pitch now,
 	;whether it is braking, and how long since it last changed down
-	plan :nil line :nil line_ks :nil line_rates :nil ridden +double_0 heading :nil speed +double_0 gear 0 clutch +double_0 pitch +pitch_idle braking :nil shifted +double_0
+	plan :nil line :nil line_ks :nil ridden +double_0 heading :nil speed +double_0 gear 0 clutch +double_0 pitch +pitch_idle braking :nil shifted +double_0
 	;the other cars, in front of this one, the nearest first: each (round
 	;speed gone spin skill side colours gap rate breath), how far round it
 	;is, its speed, how far it has gone since the grid, how far its wheels
@@ -471,6 +472,16 @@
 	;how far across from the road's middle the slot of the grid is, so far
 	;back from the first, a side a row
 	(if (= (logand slot 1) 0) +grid_side (neg +grid_side)))
+
+(defun path-rate (s gone side)
+	; (path-rate s gone side) -> double
+	;how far round the road a metre along a car's path goes so far round,
+	;(car-across), measured on the path it is drawn on, so at a steady
+	;speed it moves steadily, not by a table of the line's samples that the
+	;drawn curve is not quite, which surged it to and fro
+	(defq d (nums-sub (road-at (+ s +double_1) (car-across (+ s +double_1) gone side))
+		(road-at (- s +double_1) (car-across (- s +double_1) gone side))))
+	(/ +double_2 (max +double_1/10 (sqrt (nums-dot d d)))))
 
 (defun line-at (s)
 	; (line-at s) -> doubles
@@ -714,7 +725,7 @@
 			(bind '(shift hills) (. c :find :land_of))
 			(. c :insert :land (circuit-land shift hills))
 			(setq circuit c ride (ride-start c) crowds (crowds-of c) line (. c :find :line)
-				line_ks (. c :find :line_ks) line_rates (. c :find :line_rates) plan (. c :find :plan))
+				line_ks (. c :find :line_ks) plan (. c :find :plan))
 			(grid)
 			(if detail (. detail :hold))
 			(map-draw)
@@ -1062,7 +1073,8 @@
 	;by its quickness, held back by the one in front by its gap, breathing
 	;in and out, as fast as it pulls and as hard as it brakes, and never
 	;inside +gap_floor of it, so none passes another; its wheels turned as
-	;far as it has gone. Held, they stop
+	;far as it has gone, but no more than +spin_step a frame. Held, they
+	;stop
 	(cond
 		((and riding (nempty? cars))
 			(defq ahead :nil)
@@ -1072,14 +1084,14 @@
 							(+ +car_long +gap_floor (* gap (+ +double_1 (* +gap_breath (sin breath))))) +gap_time)
 						v (if (> target v) (min target (+ v (* dt +car_pull (max +double_1/20 (- +double_1 (* (defq f (/ v +car_top)) f))))))
 							(max target (- v (* dt +car_brake))))
-						moved (* v dt) s (+ s (* moved (road-mix line_rates s))))
+						moved (* v dt) s (+ s (* moved (path-rate s gone (elem-get car 5)))))
 					(and ahead (> s (defq most (- (first ahead) +car_long +gap_floor)))
 						(setq s most v (min v (second ahead))))
 					(elem-set car 0 s)
 					(elem-set car 1 v)
 					(elem-set car 9 (+ breath (* dt rate)))
 					(elem-set car 2 (+ gone moved))
-					(elem-set car 3 (+ spin (/ moved +wheel_r)))
+					(elem-set car 3 (+ spin (min (/ moved +wheel_r) +spin_step)))
 					(setq ahead car))
 				cars))
 		((each (lambda (car) (elem-set car 1 +double_0)) cars))))
@@ -1183,7 +1195,7 @@
 		;on, and a cheer for each crowd it has just come near
 		(defq was ride)
 		(defq gone (* speed dt))
-		(setq ride (+ ride (* gone (road-mix line_rates ride)))
+		(setq ride (+ ride (* gone (path-rate ride ridden (grid-side +cars))))
 			ridden (+ ridden gone) eye_breathing (+ eye_breathing (* dt +eye_rate)))
 		;never nearer the last car than +eye_floor, as close as can be to it
 		(and (nempty? cars) (> ride (defq most (- (first (first cars)) +eye_floor)))
