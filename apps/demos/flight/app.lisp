@@ -628,12 +628,13 @@
 	;the size till then
 	(bind '(w h) wanted)
 	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
-	;the line of status left out of the size, so a long song's name in it
-	;never makes the window wider than the frame, cut off where the row ends
-	(defq text (def? :text *status*))
-	(. *status* :set_text "")
-	(. *window* :fit)
-	(. *status* :set_text text)
+	;the window the frame's width and its edges, known, not asked of its
+	;views, so the line of status in it, a long song's name, is cut off
+	;where the row ends; its height theirs, where it is, on the screen
+	(bind '(x y) (. *window* :get_pos))
+	(bind '(& wh) (. *window* :want_size))
+	(bind '(x y ww wh) (view-fit x y (+ w (* 2 (+ (abs (get :border *window*)) (get :shadow *window*)))) wh))
+	(. *window* :change_dirty x y ww wh)
 	(. (ifn shown *canvas*) :change 0 0 w h)
 	(. *window* :layout)
 	(setq want wanted))
