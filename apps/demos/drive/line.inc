@@ -34,7 +34,7 @@
 	;slow in, fast out: how many samples before a bend's tightest it is
 	;down to the speed of it, all the braking on the straight before it
 	;turns in, and on from there it pulls through the bend and out
-	+bend_early 40
+	+bend_early 12
 	;the least sharpness a bend is taken as, so a straight has none to
 	;divide by
 	+k_least (n2d 0.00001))
