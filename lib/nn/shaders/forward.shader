@@ -7,13 +7,13 @@
 (defbuffer w :float :read)
 (defbuffer b :float :read)
 (defbuffer a :float :write)
-(definput ins :int 784)
-(definput outs :int 128)
+(definput :int ins 784)
+(definput :int outs 128)
 ;0 none, 1 ReLU, 2 sigmoid, 3 tanh
-(definput act :int 1)
+(definput :int act 1)
 (defconst max_ins 8192)
 
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	(defq s (/ i outs) j (- i (* s outs)) xr (* s ins) wr (* j ins) acc (elem-get b j))
 	(for (k 0 max_ins)
 		(when (>= k ins) (break))

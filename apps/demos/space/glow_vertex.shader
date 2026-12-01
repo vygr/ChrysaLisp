@@ -7,15 +7,14 @@
 ; handed on.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(definput middle :vec3)
-(definput size :float)
-(definput right :vec3)
-(definput up :vec3)
-(definput lens :mat4)
+(definput :vec3 middle)
+(definput :float size)
+(definput :vec3 right up)
+(definput :mat4 lens)
 
-(defattr corner :vec2)
+(defattr :vec2 corner)
 
-(defvarying square :vec2)
+(defvarying :vec2 square)
 
 (defun main :vec4 ()
 	(setq square corner)

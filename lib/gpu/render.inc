@@ -48,7 +48,9 @@
 			(char (+ (cond ((not cull) 0) ((eql cull :front) 2) (1)) (if flat 4 0)
 				(case (shader-blend pixel) (:shade 8) (:darken 16) (:t 0))) 1)
 			(apply (const cat) (map (# (char (shader-size (second %0)) 1)) (shader-attrs vertex)))
-			(char (length (shader-textures pixel)) 1)))
+			(char (length (shader-textures pixel)) 1)
+			;how many of the attrs, the last, are an instance's
+			(char (length (shader-instances vertex)) 1)))
 	(case (gpu-format)
 		(1 (bind '(vertex_text fragment_text) (shader-pair-text vertex pixel +render_msl_by ".msl"
 					;check off, the two it is called with are the two this was

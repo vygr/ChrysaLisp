@@ -11,17 +11,15 @@
 
 (import "lib/gpu/shaders/noise.shader")
 
-(definput model :mat4)
-(definput lens :mat4)
-(definput eye :vec3)
+(definput :mat4 model lens)
+(definput :vec3 eye)
 
-(defattr position :vec3)
+(defattr :vec3 position)
 
-(defvarying along :float)
-(defvarying facing :vec3)
-(defvarying place :vec3)
-(defvarying fade :float)
-(defvarying axis :vec3)
+(defvarying :float along)
+(defvarying :vec3 facing place)
+(defvarying :float fade)
+(defvarying :vec3 axis)
 
 (defconst haze_near 200.0)
 (defconst haze_far 560.0)

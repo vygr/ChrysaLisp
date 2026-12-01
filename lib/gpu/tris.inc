@@ -30,6 +30,12 @@
 ; of the app's canvas, which the job names, (canvas-target), nothing is
 ; copied. Anywhere else it draws to a target of its own, and reads that
 ; back onto the app's pixels in shared memory. Its answer says which.
+;
+; A frame for the GPU's child may have passes before it: draws into a
+; target of the child's own that it keeps, on the GPU, by a name, read by
+; the frame's draws as a picture named "p " and that name. The sun's map
+; is drawn so, nothing read back, lib/gpu/sun.inc. The CPU's children
+; have no passes, a frame with them is the GPU's only.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././task/jobs.inc")
@@ -52,19 +58,28 @@
 (structure +strip +job_size
 	(netid ask)
 	(long shared target fill)
-	(uint width height y y1 cull vfile_length pfile_length draws)
+	(uint width height y y1 cull vfile_length pfile_length draws passes)
 	(offset files))
 
-;a draw, the number of the mesh, the rows of the frame it may be on, then
-;the inputs blocks of the two shaders, then the textures of the pixel
+;a pass, after the draws: the name of the target it is drawn into, its
+;size, the cull, and how many draws, then the name, then its draws, as
+;a strip's, each with the files of its own pair
+(structure +strip_pass 0
+	(uint name_length width height cull draws)
+	(offset name))
+
+;a draw, the number of the mesh, and of the mesh of its instances, -1 for
+;none, (definstance), the rows of the frame it may be on, then
+;the inputs blocks of the two shaders, then its instances, if the draw
+;carries them itself, ilength bytes of them, then the textures of the pixel
 ;shader, in the order it has them, a line each, its key, its width and
 ;its height, then the files of a vertex and a pixel shader of its own, a
 ;line each, if it is not drawn with the strip's. A child whose strip is
 ;none of those rows does nothing for it, it does not even place its
 ;vertices
 (structure +strip_draw 0
-	(long mesh)
-	(uint vblock_length pblock_length y y1 tfiles_length sfiles_length)
+	(long mesh inst)
+	(uint vblock_length pblock_length y y1 tfiles_length sfiles_length ilength)
 	(offset blocks))
 
 ;its answer, the first row, and 1 if it was drawn on the app's pixels, to
@@ -81,51 +96,79 @@
 	(netid reply)
 	(long mesh))
 
-(defun shader-strip (vfile pfile ask shared width height y y1 cull draws &optional target fill_argb)
-	; (shader-strip vfile pfile ask shared width height y y1 cull draws [target fill_argb]) -> job
+(defun strip-cull (cull)
+	(cond ((not cull) 0) ((eql cull :front) 2) (1)))
+
+(defun strip-draws (draws height)
+	;the draws of a strip, or of a pass, each as +strip_draw and its blocks
+	;and names. The names of a draw's textures and files are joined the
+	;once for draws one after another with the very same lists
+	(defq had_t :nil had_ts "" had_s :nil had_ss "")
+	(map (lambda ((mesh vblock pblock &optional dy dy1 tlist slist))
+			(unless (eql tlist had_t) (setq had_t tlist had_ts (join (ifn tlist '()) "\n")))
+			(unless (eql slist had_s) (setq had_s slist had_ss (join (ifn slist '()) "\n")))
+			(defq tfiles had_ts sfiles had_ss inst -1 istr "")
+			(if (list? mesh) (bind '(mesh inst) mesh))
+			;instances the draw carries itself, a floats of them or its bytes,
+			;not a mesh of them by its number
+			(unless (num? inst) (setq istr (if (str? inst) inst (shader-verts-str inst)) inst -1))
+			(cat (setf-> (str-alloc +strip_draw_size)
+					(+strip_draw_mesh mesh) (+strip_draw_inst inst)
+					(+strip_draw_vblock_length (length vblock))
+					(+strip_draw_pblock_length (length pblock))
+					(+strip_draw_y (max 0 (ifn dy 0)))
+					(+strip_draw_y1 (max 0 (ifn dy1 height)))
+					(+strip_draw_tfiles_length (length tfiles))
+					(+strip_draw_sfiles_length (length sfiles)) (+strip_draw_ilength (length istr)))
+				vblock pblock istr tfiles sfiles)) draws))
+
+(defun shader-strip (vfile pfile ask shared width height y y1 cull draws &optional target fill_argb passes)
+	; (shader-strip vfile pfile ask shared width height y y1 cull draws [target fill_argb passes]) -> job
 	;the job for rows y to y1 of a frame of that width and height. ask
 	;is the mailbox a child asks for a mesh at, shared the key of the
 	;pixels, (canvas-key). draws is a list of (mesh vblock pblock [y y1
-	;tfiles sfiles]), the number of a mesh, the blocks of (shader-pack) for
+	;tfiles sfiles]), the number of a mesh, or (mesh inst), that and the
+	;number of the mesh of its instances, (definstance), the blocks of (shader-pack) for
 	;the two shaders, the rows of the frame the mesh may be on, if the app
 	;knows, all of them if not, a list of the textures of the pixel
 	;shader, if it has any, in the order it has them, each of
 	;(shader-strip-texture), and the files of a vertex and a pixel shader
 	;of its own, a list of the two, for a thing that is not drawn with
-	;vfile and pfile: they have the inputs those have. target is of (canvas-target), for the GPU's
+	;vfile and pfile: they have the inputs those have. A draw's instances
+	;may be carried by the draw itself, (mesh floats), each frame, a thing
+	;that moves, in place of the number of a mesh of them. target is of (canvas-target), for the GPU's
 	;child: it draws there if it is on the node the ask mailbox is of.
 	;fill_argb is the color a child of the CPU fills the rows with first, the
 	;color the frame is cleared to: a translucent thing drawn twice over a
-	;strip not filled first is laid over itself. The names of a draw's
-	;textures and files are joined the once for draws one after another
-	;with the very same lists
-	(defq had_t :nil had_ts "" had_s :nil had_ss "")
+	;strip not filled first is laid over itself. passes, for the GPU's
+	;child, is a list of (name width height cull draws), each drawn before
+	;the frame into a target the child keeps by name, its draws as draws
+	;are, each with files of its own; a draw of the frame names it as a
+	;picture "p " and the name
 	(apply (const cat) (cat (list (setf-> (str-alloc +strip_size)
 					(+strip_ask ask) (+strip_shared shared) (+strip_target (ifn target 0)) (+strip_fill (ifn fill_argb -1))
 					(+strip_width width) (+strip_height height) (+strip_y y) (+strip_y1 y1)
-					(+strip_cull (cond ((not cull) 0) ((eql cull :front) 2) (1)))
+					(+strip_cull (strip-cull cull))
 					(+strip_vfile_length (length vfile)) (+strip_pfile_length (length pfile))
-					(+strip_draws (length draws))) vfile pfile)
-			(map (lambda ((mesh vblock pblock &optional dy dy1 tlist slist))
-					(unless (eql tlist had_t) (setq had_t tlist had_ts (join (ifn tlist '()) "\n")))
-					(unless (eql slist had_s) (setq had_s slist had_ss (join (ifn slist '()) "\n")))
-					(defq tfiles had_ts sfiles had_ss)
-					(cat (setf-> (str-alloc +strip_draw_size)
-							(+strip_draw_mesh mesh)
-							(+strip_draw_vblock_length (length vblock))
-							(+strip_draw_pblock_length (length pblock))
-							(+strip_draw_y (max 0 (ifn dy 0)))
-							(+strip_draw_y1 (max 0 (ifn dy1 height)))
-							(+strip_draw_tfiles_length (length tfiles))
-							(+strip_draw_sfiles_length (length sfiles))) vblock pblock tfiles sfiles)) draws))))
+					(+strip_draws (length draws)) (+strip_passes (length (ifn passes '())))) vfile pfile)
+			(strip-draws draws height)
+			(map (lambda ((name pw ph pcull pdraws))
+					(apply (const cat) (cat (list (setf-> (str-alloc +strip_pass_size)
+							(+strip_pass_name_length (length name)) (+strip_pass_width pw) (+strip_pass_height ph)
+							(+strip_pass_cull (strip-cull pcull)) (+strip_pass_draws (length pdraws))) name)
+						(strip-draws pdraws ph))))
+				(ifn passes '())))))
 
 (defun shader-strip-texture (canvas)
 	; (shader-strip-texture canvas) -> :nil | str
 	;a picture as a strip names it, for a canvas whose pixels are in
 	;shared memory, (canvas-shared). :nil if they are not, the children
-	;of a farm can not reach them
+	;of a farm can not reach them. A picture drawn again, the sun's map,
+	;lib/gpu/sun.inc, has the generation of it, its :picture_gen, after,
+	;one more each time, and the GPU's child copies it to the GPU afresh
 	(and (defq pixmap (getf canvas +canvas_pixmap 0)) (/= (defq key (pixmap-key pixmap)) 0)
-		(str key " " (getf pixmap +pixmap_width 0) " " (getf pixmap +pixmap_height 0))))
+		(str key " " (getf pixmap +pixmap_width 0) " " (getf pixmap +pixmap_height 0)
+			(if (defq gen (get :picture_gen canvas)) (cat " " (str gen)) ""))))
 
 (defun shader-strip-picture (canvas)
 	; (shader-strip-picture canvas) -> canvas
@@ -143,6 +186,28 @@
 			(pixmap-read (getf shared +canvas_pixmap 0) stream 32)
 			shared)
 		(canvas)))
+
+;how many floats a vertex of a vertex shader is, of its vertex attrs, and
+;an instance, of its instance attrs, (definstance)
+(defun shader-vertex-floats (vertex)
+	(reduce (# (+ %0 (shader-size (second %1)))) (shader-vertex-attrs vertex) 0))
+
+(defun shader-instance-floats (vertex)
+	(reduce (# (+ %0 (shader-size (second %1)))) (shader-instances vertex) 0))
+
+(defun shader-instance-expand (vertex verts inst)
+	; (shader-instance-expand vertex verts inst) -> floats
+	;a mesh of a vertex shader with instance attrs, (definstance), and the
+	;mesh of its instances, as one mesh, every vertex of it for each
+	;instance in turn with that instance's after it: what the nodes draw,
+	;the native code reading a vertex's attrs and an instance's as one,
+	;where a GPU draws the mesh once for each instance
+	(defq vs (shader-vertex-floats vertex) is (shader-instance-floats vertex)
+		nv (if (> vs 0) (/ (length verts) vs) 0) ni (if (> is 0) (/ (length inst) is) 0) parts (list))
+	(times ni
+		(defq one (slice inst (* (!) is) (* (inc (!)) is)))
+		(times nv (push parts (slice verts (* (!) vs) (* (inc (!)) vs)) one)))
+	(if (empty? parts) (floats) (apply (const cat) parts)))
 
 (defun shader-mesh-send (msg verts)
 	; (shader-mesh-send msg verts)

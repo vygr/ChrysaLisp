@@ -12,26 +12,37 @@
 (import "apps/demos/drive/look.shader")
 
 ;how the world is seen, and where from
-(definput lens :mat4)
-(definput eye :vec3)
+(definput :mat4 lens)
+(definput :vec3 eye)
 ;how far off, across the land, a vertex begins to be brought to the
 ;level up, and is all of it
-(definput morph :vec2)
+(definput :vec2 morph)
+;the sun's view, lib/gpu/sun.inc
+(definput :mat4 sun_lens)
+;how far out from a face, along its normal, the sun's map is looked up,
+;a pixel and a half of it, so a face slanted along the light does not
+;fall into its own place in the map, stripes of shade that ripple as the
+;sun moves
+(definput :float sun_push 0.0)
 
-(defattr position :vec4)
-(defattr normal :vec3)
-(defattr paint :vec2)
-(defattr coarse :vec4)
+(defattr :vec4 position)
+(defattr :vec3 normal)
+(defattr :vec2 paint)
+(defattr :vec4 coarse)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying marks :vec2)
-(defvarying fade :float)
+(defvarying :vec3 place facing)
+(defvarying :vec2 marks)
+(defvarying :float fade)
+(defvarying :vec3 sun_at)
 
 (defun main :vec4 ()
 	(defq off (length (- (:xz position) (:xz eye)))
 		blend (min 1.0 (max 0.0 (/ (- off (:x morph)) (- (:y morph) (:x morph)))))
 		at (vec4 (:x position) (mix (:y position) (:x coarse) blend) (:z position) 1.0))
 	(setq place (:xyz at) facing (normalize (mix normal (:yzw coarse) blend)) marks paint
+		;the sun's map is of the chunk as it is, not brought to the level
+		;up: looked up where it was drawn, or a face brought lower than
+		;it is would be in its own shade, a hill dark till near
+		sun_at (:xyz (* sun_lens (vec4 (+ (:xyz position) (* normal sun_push)) 1.0)))
 		fade (ease haze_near haze_far (length (- place eye))))
 	(* lens at))

@@ -10,10 +10,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;the color of the object, and how much of it there is, 1 is solid
-(definput color :vec4)
+(definput :vec4 color)
 
-(defvarying facing :vec3)
-(defvarying eye :vec3)
+(defvarying :vec3 facing eye)
 
 ;the way to the light, it is up, to the left, and on our side of the scene
 (defconst light (vec3 -0.5774 0.5774 0.5774))
@@ -24,7 +23,7 @@
 (defconst gleam 0.9)
 (defconst tight 40.0)
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq tint (:xyz color)
 		n (normalize facing)
 		lit (max (dot n light) 0.0)

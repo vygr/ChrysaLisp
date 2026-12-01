@@ -9,18 +9,16 @@
 ; turned, so its normals are the world's.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(definput model :mat4)
-(definput lens :mat4)
-(definput eye :vec3)
+(definput :mat4 model lens)
+(definput :vec3 eye)
 
-(defattr position :vec4)
-(defattr normal :vec3)
-(defattr light :vec2)
+(defattr :vec4 position)
+(defattr :vec3 normal)
+(defattr :vec2 light)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying far :float)
-(defvarying lit :vec2)
+(defvarying :vec3 place facing)
+(defvarying :float far)
+(defvarying :vec2 lit)
 
 (defun main :vec4 ()
 	(defq at (* model position))

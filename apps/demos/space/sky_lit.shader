@@ -27,23 +27,17 @@
 
 ;the eye's ways, how wide and high the frame is at a distance of 1, and
 ;the way to the sun
-(definput forward :vec3)
-(definput right :vec3)
-(definput up :vec3)
-(definput spread :vec2)
-(definput sun :vec3)
+(definput :vec3 forward right up)
+(definput :vec2 spread)
+(definput :vec3 sun)
 ;the way to the middle of the picture, its across and up, and how far it
 ;reaches across and up, at a distance of 1
-(definput pillars_at :vec3)
-(definput pillars_across :vec3)
-(definput pillars_up :vec3)
-(definput pillars_size :vec2)
+(definput :vec3 pillars_at pillars_across pillars_up)
+(definput :vec2 pillars_size)
 ;the sizes of the three pictures, pixels
-(definput pillars_pixels :vec2)
-(definput nebula_pixels :vec2)
-(definput stars_pixels :vec2)
+(definput :vec2 pillars_pixels nebula_pixels stars_pixels)
 
-(defvarying screen :vec2)
+(defvarying :vec2 screen)
 
 (defconst sun_colour (vec3 1.0 0.94 0.84))
 (defconst deep (vec3 0.004 0.005 0.010))
@@ -52,7 +46,7 @@
 ;a place is in, so the four round it are read and mixed by how near it is
 ;to each, as a GPU's linear filter. Down it stops at the edge; across too
 ;for the Pillars, but the nebula goes round, as the sky does
-(defun smooth :vec3 ((which :int) (uv :vec2) (pixels :vec2))
+(defun smooth :vec3 (:int which :vec2 uv pixels)
 	(defq p (- (* uv pixels) (vec2 0.5)) f (fract p) step (/ (vec2 1.0) pixels)
 		a (* (+ (floor p) (vec2 0.5)) step)
 		u0 (fract (:x a)) u1 (fract (+ (:x a) (:x step))))
@@ -74,7 +68,7 @@
 				c01 (:xyz (texture stars (vec2 u0 v1))) c11 (:xyz (texture stars (vec2 u1 v1))))))
 	(mix (mix c00 c10 (:x f)) (mix c01 c11 (:x f)) (:y f)))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq d (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up)))
 		at (sphere_uv d) colour deep seen 0.0)
 	;the nebula, and the picture over it, where the way is toward it:

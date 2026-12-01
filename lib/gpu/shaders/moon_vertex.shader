@@ -9,17 +9,15 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;how the moon is turned and where it is, and how the world is seen
-(definput model :mat4)
-(definput spin :mat4)
-(definput lens :mat4)
+(definput :mat4 model spin lens)
 
-(defattr position :vec3)
-(defattr coord :vec2)
+(defattr :vec3 position)
+(defattr :vec2 coord)
 
 ;where on the map, across and down, 0 to 1
-(defvarying uv :vec2)
+(defvarying :vec2 uv)
 ;the normal, turned as the moon is
-(defvarying facing :vec3)
+(defvarying :vec3 facing)
 
 (defglobal both (* lens model))
 

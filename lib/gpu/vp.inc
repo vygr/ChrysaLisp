@@ -1667,10 +1667,16 @@
 	;the native function of that name if it is there from before, and
 	;the numbers that were kept with it. Nothing of the program is read
 	;to find out. The numbers are written last, after the function is
-	;whole, so if they are there it is
-	(defq obj (cat (load-path) name))
-	(and (/= (age obj) 0) (defq info (load (cat obj ".info")))
-		(list (ffi name) (first (read (string-stream info))))))
+	;whole, so if they are there it is. Many nodes meet a program at once,
+	;the children of a farm: one may find the function there and its
+	;numbers not yet, or half written, by another node making it. It waits
+	;a while for them whole, ending ")", before it makes it itself
+	(defq obj (cat (load-path) name) got :nil tries 20)
+	(while (and (not got) (/= (age obj) 0) (> tries 0))
+		(if (and (defq info (load (cat obj ".info"))) (ends-with ")" info))
+			(setq got (list (ffi name) (first (read (string-stream info)))))
+			(setq tries (dec tries)) (task-sleep 100000)))
+	got)
 
 (defun sv-keep (name func info)
 	; (sv-keep name func info) -> (func ~info)

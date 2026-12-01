@@ -50,7 +50,7 @@
 ;string and put there a pixel at a time
 (import "lib/gpu/vp.inc")
 (defq program (shader-compile (shader-read (string-stream
-				"(defun main :vec4 ((frag :vec2)) (vec4 (/ (:x frag) 64.0) (/ (:y frag) 32.0) 0.25 1.0))")))
+				"(defun main :vec4 (:vec2 frag) (vec4 (/ (:x frag) 64.0) (/ (:y frag) 32.0) 0.25 1.0))")))
 	native (shader-vp program) frame (shader-vp-frame program native (list))
 	direct (pixmap-shared 64 32 0) other (Canvas 64 32 1))
 (each (lambda ((x y x1 y1))
@@ -70,7 +70,7 @@
 ;the pixel is main's own, for a shader that is to be seen through. A byte
 ;is the nearest to 255 of the float, as a GPU writes one
 (defq program (shader-compile (shader-read (string-stream
-				"(defun main :vec4 ((frag :vec2)) (vec4 0.5 0.25 0.0 0.5))")))
+				"(defun main :vec4 (:vec2 frag) (vec4 0.5 0.25 0.0 0.5))")))
 	native (shader-vp program) frame (shader-vp-frame program native (list))
 	seen (Canvas 4 4 1))
 (shader-vp-draw native frame (getf seen +canvas_pixmap 0) 0 0 4 4 4)

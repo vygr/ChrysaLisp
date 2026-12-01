@@ -12,14 +12,14 @@
 (defbuffer x :float :read)
 (defbuffer w1 :float :write)
 (defbuffer b1 :float :write)
-(definput ins :int 784)
-(definput outs :int 128)
-(definput batch :int 512)
+(definput :int ins 784)
+(definput :int outs 128)
+(definput :int batch 512)
 ;the rate over the batch
-(definput step :float 0.0002)
+(definput :float step 0.0002)
 (defconst max_batch 65536)
 
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	(defq nw (* outs ins) g 0.0)
 	(if (< i nw)
 		(progn

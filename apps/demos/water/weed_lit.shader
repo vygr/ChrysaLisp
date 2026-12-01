@@ -15,26 +15,20 @@
 ;where the eye is and the way it looks, the time, seconds, the ripples
 ;move by, how bright the lamp is, how fast the water hides things, and
 ;how much of the water's light reaches the eye
-(definput eye :vec3)
-(definput forward :vec3)
-(definput time :float)
-(definput lamp :float)
-(definput murk :float)
-(definput open :float)
+(definput :vec3 eye forward)
+(definput :float time lamp murk open)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying far :float)
-(defvarying lit :vec2)
-(defvarying grain :vec2)
-(defvarying shown :float)
+(defvarying :vec3 place facing)
+(defvarying :float far)
+(defvarying :vec2 lit grain)
+(defvarying :float shown)
 
 (defconst kelp_foot (vec3 0.22 0.18 0.06))
 (defconst kelp_tip (vec3 0.55 0.5 0.18))
 (defconst grass_foot (vec3 0.08 0.2 0.07))
 (defconst grass_tip (vec3 0.32 0.55 0.2))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq to (- eye place) d (length to) l (/ to d) n (normalize facing)
 		sun (:x lit) sky (:y lit) grass (:x grain) up_blade (:y grain)
 		depth (clamp (/ (- surface (:y place)) 100.0) 0.0 1.0)

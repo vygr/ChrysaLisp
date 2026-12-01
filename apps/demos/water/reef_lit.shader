@@ -15,23 +15,18 @@
 ;where the eye is and the way it looks, the time, seconds, the ripples
 ;move by, how bright the lamp is, how fast the water hides things, and
 ;how much of the water's light reaches the eye, little in the caves
-(definput eye :vec3)
-(definput forward :vec3)
-(definput time :float)
-(definput lamp :float)
-(definput murk :float)
-(definput open :float)
+(definput :vec3 eye forward)
+(definput :float time lamp murk open)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying far :float)
-(defvarying lit :vec2)
+(defvarying :vec3 place facing)
+(defvarying :float far)
+(defvarying :vec2 lit)
 
 (defconst rock_dark (vec3 0.3 0.25 0.21))
 (defconst rock_pale (vec3 0.52 0.44 0.35))
 (defconst sand_colour (vec3 0.78 0.7 0.52))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq to (- eye place) d (length to) l (/ to d) n (normalize facing))
 	;what is over the surface is hidden by it, a mirror from under it, but
 	;in the window of the sky straight up, where it is dark against it

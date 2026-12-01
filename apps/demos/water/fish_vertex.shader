@@ -10,25 +10,22 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;the fish in the world, how the world is seen, and where from
-(definput model :mat4)
-(definput lens :mat4)
-(definput eye :vec3)
+(definput :mat4 model lens)
+(definput :vec3 eye)
 ;its kind, its own time in the beat, how fast it beats, and how far its
 ;tail swings, of its length; and the time, seconds
-(definput fish :vec4)
-(definput time :float)
+(definput :vec4 fish)
+(definput :float time)
 
-(defattr position :vec4)
-(defattr normal :vec3)
+(defattr :vec4 position)
+(defattr :vec3 normal)
 ;1 for an eye
-(defattr paint :float)
+(defattr :float paint)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying far :float)
-(defvarying local :vec3)
-(defvarying kind :float)
-(defvarying eyeball :float)
+(defvarying :vec3 place facing)
+(defvarying :float far)
+(defvarying :vec3 local)
+(defvarying :float kind eyeball)
 
 (defun main :vec4 ()
 	(defq back (clamp (/ (- 0.3 (:x position)) 0.8) 0.0 1.0) ray (clamp (- (:x fish) 2.0) 0.0 1.0)

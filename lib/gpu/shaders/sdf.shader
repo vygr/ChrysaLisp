@@ -6,16 +6,16 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;a number from 0 to 1 that looks random, of a number
-(defun hash :float ((n :float))
+(defun hash :float (:float n)
 	(fract (* (sin n) 43758.5453)))
 
 ;three of them, of a point
-(defun hash33 :vec3 ((p :vec3))
+(defun hash33 :vec3 (:vec3 p)
 	(defq n (sin (dot p (vec3 7 157 113))))
 	(fract (* (vec3 2097152 262144 32768) n)))
 
 ;value noise, smooth from 0 to 1 across space
-(defun noise :float ((x :vec3))
+(defun noise :float (:vec3 x)
 	(defq p (floor x) f (fract x))
 	(setq f (* f f (- 3.0 (* 2.0 f))))
 	(defq n (+ (* (:x p) 7.0) (* (:y p) 57.0) (* 111.0 (:z p))))
@@ -27,19 +27,19 @@
 		(:z f)))
 
 ;field equation for a sphere
-(defun sphere :float ((p :vec3) (center :vec3) (radius :float))
+(defun sphere :float (:vec3 p center :float radius)
 	(- (length (- p center)) radius))
 
 ;field equation for a cube
-(defun box :float ((p :vec3) (b :vec3))
+(defun box :float (:vec3 p b)
 	(defq d (- (abs p) b))
 	(+ (min (max (:x d) (max (:y d) (:z d))) 0.0) (length (max d 0.0))))
 
 ;field equation for a rounded cube
-(defun rounded_cube :float ((p :vec3) (xt :vec3) (r :float))
+(defun rounded_cube :float (:vec3 p xt :float r)
 	(- (length (max (+ (- (abs p) xt) (vec3 r)) 0.0)) r))
 
 ;smooth min between two values
-(defun smin :float ((a :float) (b :float) (k :float))
+(defun smin :float (:float a b k)
 	(defq h (clamp (+ 0.5 (/ (* 0.5 (- b a)) k)) 0.0 1.0))
 	(- (mix b a h) (* k h (- 1.0 h))))

@@ -6,7 +6,7 @@
 
 (defblend :shade)
 
-(definput dark :float 0.5)
+(definput :float dark 0.5)
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(vec4 0.0 0.0 0.0 dark))

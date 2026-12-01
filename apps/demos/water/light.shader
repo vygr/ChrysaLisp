@@ -13,11 +13,11 @@
 
 ;the first place of the grid, how far apart its places are, and how
 ;many there are each way
-(definput origin :vec3)
-(definput step :float 2.125)
-(definput side :int 9)
+(definput :vec3 origin)
+(definput :float step 2.125)
+(definput :int side 9)
 
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	(defq z (/ i (* side side)) rest (- i (* z side side)) y (/ rest side) x (- rest (* y side))
 		p (+ origin (* (vec3 (float x) (float y) (float z)) step)))
 	(elem-set light (* i 2) (lit_by p sun_way 6.0))

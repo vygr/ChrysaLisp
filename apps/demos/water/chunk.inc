@@ -79,8 +79,10 @@
 	+weed_scale (n2d 0.035) +weed_from (n2d 0.5) +weed_edge (n2d 0.15) +weed_sky (n2d 0.3) +weed_sink (n2d 0.03)
 	;how much thicker a patch of weed grows than one of stones, more of 1
 	+weed_thicker +double_1/2
-	;how far from a stone's middle a clump of weed keeps, of its bulk
-	+weed_off_stone (n2d 1.5))
+	;how far from a stone's middle a clump of weed keeps, of its bulk; and
+	;from a slab's, of the slab's bulk, its whole reach, and of the clump's
+	;bulk, the spread of its blades
+	+weed_off_stone (n2d 1.5) +weed_off_slab (n2d 1.3) +weed_spread (n2d 0.6))
 
 (defun chunk-kernels ()
 	; (chunk-kernels) -> kernels
@@ -157,16 +159,18 @@
 			(bind '(kind bulk) (stone-slab h r))
 			(list x z kind bulk h))))
 
-(defun under-slab? (noise x z)
-	; (under-slab? noise x z) -> :t | :nil
-	;would a smaller stone here be in a slab, more than at its edge
-	(defq ci (n2i (floor (/ x +slab_d))) cj (n2i (floor (/ z +slab_d))) under :nil)
+(defun under-slab? (noise x z &optional reach more)
+	; (under-slab? noise x z [reach more]) -> :t | :nil
+	;would a smaller stone here be in a slab, more than at its edge: nearer
+	;its middle than reach of its bulk, +slab_clear, and more
+	(defq ci (n2i (floor (/ x +slab_d))) cj (n2i (floor (/ z +slab_d))) under :nil
+		reach (ifn reach +slab_clear) more (ifn more +double_0))
 	(each! (lambda ()
 			(defq j (!))
 			(each! (lambda ()
 					(when (defq slab (slab-at noise (!) j))
 						(bind '(sx sz & bulk &ignore) slab)
-						(defq dx (- x sx) dz (- z sz) clear (* bulk +slab_clear))
+						(defq dx (- x sx) dz (- z sz) clear (+ (* bulk reach) more))
 						(if (< (+ (* dx dx) (* dz dz)) (* clear clear)) (setq under :t))))
 				'() (- ci +slab_near) (+ ci +slab_near 1)))
 		'() (- cj +slab_near) (+ cj +slab_near 1))
@@ -281,12 +285,15 @@
 						(floors-in water px pz oy top)))
 				'() -1 (inc +stone_grid)))
 		'() -1 (inc +stone_grid))
-	;no weed in a stone: a clump as far from each as the stone reaches
+	;no weed in a stone: a clump as far from each as the stone reaches, and
+	;from a slab as far as all of it reaches and the clump's blades spread
 	(each (lambda (w)
+			(bind '(wx & wz & & & & wbulk &ignore) w)
 			(defq at (slice w 0 3))
-			(if (every (lambda ((sp bulk))
+			(and (every (lambda ((sp bulk))
 						(> (nums-dot (defq d (nums-sub at sp)) d) (* bulk bulk +weed_off_stone +weed_off_stone)))
 					stones)
+				(not (under-slab? noise wx wz +weed_off_slab (* wbulk +weed_spread)))
 				(push out w)))
 		weeds)
 	(apply (const cat) out))

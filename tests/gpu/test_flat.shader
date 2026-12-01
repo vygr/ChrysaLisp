@@ -4,7 +4,7 @@
 ; the render it is drawn by.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(definput tint :vec3)
+(definput :vec3 tint)
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(vec4 tint 1.0))

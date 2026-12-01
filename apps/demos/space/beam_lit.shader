@@ -15,17 +15,15 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;the colour of the beam, where the eye is, and the time, seconds
-(definput colour :vec3)
-(definput eye :vec3)
-(definput time :float)
+(definput :vec3 colour eye)
+(definput :float time)
 
-(defvarying along :float)
-(defvarying facing :vec3)
-(defvarying place :vec3)
-(defvarying fade :float)
-(defvarying axis :vec3)
+(defvarying :float along)
+(defvarying :vec3 facing place)
+(defvarying :float fade)
+(defvarying :vec3 axis)
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq to_eye (normalize (- eye place)) along_way (normalize axis)
 		;the way to the eye across the axis, and how long it is, the less
 		;the more the eye looks along the beam

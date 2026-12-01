@@ -4,6 +4,7 @@
 (import "service/lock/app.inc")
 (import "lib/math/matrix.inc")
 (import "lib/gpu/render_farm.inc")
+(import "lib/gpu/detail.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/math/scene.inc")
 (import "lib/nav/nav.inc")
@@ -138,10 +139,10 @@
 	;the lean the way of flying wanted last, what turn it was in
 	lean_want +double_0
 	;how much less detail it draws, 0 all of it to 4 least, for a GPU too
-	;slow for all of it: how many seconds running it has been slow, or fast,
-	;what is slow and fast, and when it last went down, not to go up again
-	;for a while after
-	detail 4 slow 0 fast 0 +rate_least 28 +rate_most 50 detail_down 0
+	;slow for all of it, and the ladder that moves it by the rate, (Detail)
+	;of lib/gpu/detail.inc, slow under +rate_least and fast over +rate_most,
+	;frames a second
+	detail 4 ladder :nil +rate_least 28 +rate_most 50
 	;how the eight lies, the cosine and sine of its turn on the land
 	eight_lie (doubles +double_1 +double_0)
 	;the height of the land at a place, of land.shader, the shaders' own
@@ -683,23 +684,10 @@
 		(if (flight-log (pii-time)) (setq log_quit :t))
 		(setq given start frame_took (- (pii-time) start))))
 
-(defun detail-fit (rate now)
+(defun detail-fit (rate)
 	;the detail to what the GPU keeps up with, by the rate of the second
-	;gone: less, two seconds running slow, a coarser land, fewer steps to
-	;the sun, no bump, no clouds, plain water and land and no stars; more,
-	;three seconds running fast, not for half a minute after it was less; a
-	;step at a time, after the first few seconds
-	(cond
-		((< (- now began) 3000000) (setq slow 0 fast 0))
-		((< rate +rate_least)
-			(setq fast 0)
-			(and (< detail 4) (>= (++ slow) 2)
-				(setq detail (inc detail) slow 0 detail_down now)))
-		((>= rate +rate_most)
-			(setq slow 0)
-			(and (> detail 0) (> (- now detail_down) 30000000) (>= (++ fast) 3)
-				(setq detail (dec detail) fast 0)))
-		((setq slow 0 fast 0))))
+	;gone, (Detail) of lib/gpu/detail.inc
+	(if (. ladder :fit rate) (setq detail (. ladder :rung))))
 
 (defun main ()
 	(setq select (task-mboxes +select_size)
@@ -728,7 +716,7 @@
 	;the day goes on from where it was when last closed, seconds into it
 	(setq day_start (n2d (. *config* :find :day))
 		;the detail it had, the least the first time, to go up from
-		detail (. *config* :find :detail))
+		detail (. *config* :find :detail) ladder (Detail 4 detail +rate_least +rate_most))
 	;somewhere over the land by chance, any way, the eight taken up there
 	(setq land_height (shader-vp-func (shader-load (cat *app_root* "land.shader")) 'ground)
 		place (launch-place) way (launch-way))
@@ -826,7 +814,7 @@
 				(. render :tick)
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
-					(detail-fit rate now)
+					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how) (if (> detail 0) (cat ", detail less " (str detail)) "")
 							(if (defq song (. music :title)) (cat ", " song) "")))

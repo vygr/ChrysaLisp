@@ -14,20 +14,14 @@
 ;the nebula of all of the sky, what is seen in it
 (deftexture nebula)
 
-(definput sun :vec3)
-(definput eye :vec3)
-(definput sun_light :vec3)
-(definput pillars_at :vec3)
-(definput pillars_light :vec3)
-(definput nebula_pixels :vec2)
+(definput :vec3 sun eye sun_light pillars_at pillars_light)
+(definput :vec2 nebula_pixels)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying local :vec3)
-(defvarying far :float)
+(defvarying :vec3 place facing local)
+(defvarying :float far)
 
 ;the sky in a way, smooth: the four pixels of the map round it mixed
-(defun sky_in :vec3 ((d :vec3))
+(defun sky_in :vec3 (:vec3 d)
 	(defq uv (sphere_uv d) p (- (* uv nebula_pixels) (vec2 0.5)) f (fract p) step (/ (vec2 1.0) nebula_pixels)
 		a (* (+ (floor p) (vec2 0.5)) step)
 		u0 (fract (:x a)) u1 (fract (+ (:x a) (:x step)))
@@ -36,7 +30,7 @@
 	(mix (mix (:xyz (texture nebula (vec2 u0 v0))) (:xyz (texture nebula (vec2 u1 v0))) (:x f))
 		(mix (:xyz (texture nebula (vec2 u0 v1))) (:xyz (texture nebula (vec2 u1 v1))) (:x f)) (:y f)))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq n (normalize facing) to_eye (normalize (- eye place)) face (max (dot n to_eye) 0.0)
 		y (:y local) r (length (:xz local)))
 	;the nozzle, hot

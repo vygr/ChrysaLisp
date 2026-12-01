@@ -9,16 +9,15 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;where the object is in the scene, and how the scene is seen
-(definput model :mat4)
-(definput lens :mat4)
+(definput :mat4 model lens)
 
-(defattr position :vec4)
-(defattr normal :vec3)
+(defattr :vec4 position)
+(defattr :vec3 normal)
 
 ;the normal, turned as the object is
-(defvarying facing :vec3)
+(defvarying :vec3 facing)
 ;from the surface to the eye. The eye is where the scene is seen from, 0
-(defvarying eye :vec3)
+(defvarying :vec3 eye)
 
 (defglobal both (* lens model))
 

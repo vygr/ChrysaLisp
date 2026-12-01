@@ -10,26 +10,21 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;the rock in the world, how the world is seen, and where from
-(definput model :mat4)
-(definput lens :mat4)
-(definput eye :vec3)
+(definput :mat4 model lens)
+(definput :vec3 eye)
 ;where on the moon's map the rock is, how big, and the lamp lighting it
-(definput rock_patch :vec3)
-(definput rock_bulk :float)
-(definput rock_lamp_at :vec3)
-(definput rock_lamp :vec3)
+(definput :vec3 rock_patch)
+(definput :float rock_bulk)
+(definput :vec3 rock_lamp_at rock_lamp)
 
-(defattr position :vec4)
-(defattr normal :vec3)
+(defattr :vec4 position)
+(defattr :vec3 normal)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying local :vec3)
-(defvarying far :float)
-(defvarying patch :vec3)
-(defvarying bulk :float)
-(defvarying buoy_at :vec3)
-(defvarying buoy_light :vec3)
+(defvarying :vec3 place facing local)
+(defvarying :float far)
+(defvarying :vec3 patch)
+(defvarying :float bulk)
+(defvarying :vec3 buoy_at buoy_light)
 
 (defun main :vec4 ()
 	(defq at (* model position))

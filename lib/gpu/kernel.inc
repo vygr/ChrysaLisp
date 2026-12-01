@@ -91,10 +91,10 @@
 ;inputs is the start of the kernel's
 (defq +sh_pixel_main "(defun main " +sh_pixel_func "(defun tile_pixel "
 	+sh_pixel_kernel (cat "\n"
-		"(definput tile_x :int 0)\n(definput tile_y :int 0)\n"
-		"(definput tile_w :int 1)\n(definput tile_top :int 1)\n"
+		"(definput :int tile_x 0)\n(definput :int tile_y 0)\n"
+		"(definput :int tile_w 1)\n(definput :int tile_top 1)\n"
 		"(defbuffer tile_out :int :write)\n"
-		"(defun main :void ((i :int))\n"
+		"(defun main :void (:int i)\n"
 		"	(defq row (/ i tile_w)\n"
 		"		c (tile_pixel (vec2 (+ (float (+ tile_x (- i (* row tile_w)))) 0.5)\n"
 		"			(- (float (- tile_top (+ tile_y row))) 0.5))))\n"

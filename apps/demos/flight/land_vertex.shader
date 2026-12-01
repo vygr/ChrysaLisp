@@ -14,18 +14,17 @@
 (import "apps/demos/flight/land.shader")
 
 ;how the world is seen, the grid's place, and the eye
-(definput lens :mat4)
-(definput shift :vec2)
-(definput eye :vec3)
+(definput :mat4 lens)
+(definput :vec2 shift)
+(definput :vec3 eye)
 ;1 for a slope of three samples of the height, not five, for a GPU that
 ;can not keep up
-(definput quick :float)
+(definput :float quick)
 
-(defattr position :vec2)
+(defattr :vec2 position)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying fade :float)
+(defvarying :vec3 place facing)
+(defvarying :float fade)
 
 ;how far the slope is measured, and where the haze begins and is whole
 (defconst slope 1.5)

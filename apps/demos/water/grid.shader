@@ -11,10 +11,10 @@
 
 ;the first place of the grid, how far apart its places are, and how
 ;many there are each way
-(definput origin :vec3)
-(definput step :float 0.5)
-(definput side :int 37)
+(definput :vec3 origin)
+(definput :float step 0.5)
+(definput :int side 37)
 
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	(defq z (/ i (* side side)) rest (- i (* z side side)) y (/ rest side) x (- rest (* y side)))
 	(elem-set grid i (water (+ origin (* (vec3 (float x) (float y) (float z)) step)))))

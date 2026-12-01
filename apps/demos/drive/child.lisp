@@ -3,15 +3,16 @@
 
 ;a child of Drive's farm: it makes a chunk of the land or a piece of the
 ;road, chunk.inc, and sends back its box and its mesh as the shaders want
-;it, and a land's trees, every one of them put in place by a kernel,
-;trees.inc. A chunk is of the circuit's seed and its place alone: the
+;it, and a land's trees, each kind's a list of its instances, trees.inc;
+;or a kind of tree's mesh at a level of detail, which the app draws as
+;each of them. A chunk is of the circuit's seed and its place alone: the
 ;circuit of a seed is made the first time it is wanted and kept, the last
 ;+circuits_kept of them, so going back to one costs nothing; the farm
 ;and its children last as long as the app, whatever circuit it is on.
-;The kernel and each kind of tree's mesh at each level of detail are made
-;the first time they are wanted, and kept
+;Each kind of tree's mesh at each level of detail is made the first time
+;it is wanted, and kept
 
-(defq +circuits_kept 8 circuits (list) kernel :nil units (Fmap 11))
+(defq +circuits_kept 8 circuits (list) units (Fmap 11))
 
 (defun circuit-of (seed)
 	; (circuit-of seed) -> circuit
@@ -31,19 +32,6 @@
 		(. units :insert key (setq unit (tree-unit kind fine))))
 	unit)
 
-(defun trees-of (places level)
-	; (trees-of places level) -> floats
-	;each kind's trees placed, a mesh of the kind as fine as the level is
-	;near, all of them one mesh
-	(unless kernel (setq kernel (tree-kernel)))
-	(defq out (floats))
-	(each (lambda (trees)
-			(when (nempty? trees)
-				(setq out (cat out (tree-place kernel (unit-of (!) level) trees))))
-			(task-slice))
-		places)
-	out)
-
 ;how long a child waits for its next job before it goes of itself: an
 ;hour, as long as the app, which tells it to go when it closes. A child
 ;that went of itself would say so to the mailbox of its last job, which
@@ -55,15 +43,20 @@
 	;a child waits for its next chunk, kept for the app's life, so what it
 	;has made, the circuits and the trees' meshes, it keeps
 	(job-child +child_waits (lambda (msg mbox)
-			(bind '(key reply id kind level seed x z sx sy sz) (getf-> msg +job_key +job_reply +chunk_id
-				+chunk_kind +chunk_level +chunk_seed +chunk_x +chunk_z +chunk_sun_x +chunk_sun_y +chunk_sun_z))
+			(bind '(key reply id kind level seed x z) (getf-> msg +job_key +job_reply +chunk_id
+				+chunk_kind +chunk_level +chunk_seed +chunk_x +chunk_z))
 			(bind '(box mesh places) (cond
 				((= kind +chunk_road) (cat (chunk-road (circuit-of seed) x) (list (list))))
-				((= kind +chunk_shade) (cat (chunk-shade (circuit-of seed) level x z
-					(doubles (/ (n2d sx) +sun_scale) (/ (n2d sy) +sun_scale) (/ (n2d sz) +sun_scale))) (list (list))))
+				;a kind of tree's mesh, x the kind, at a level of detail
+				((= kind +chunk_unit) (list (doubles 0.0 0.0 0.0 0.0 0.0 0.0) (unit-of x level) (list)))
 				((chunk-land (circuit-of seed) level x z))))
+			;each kind's trees, its instances, as the shaders want them
 			(defq mesh (shader-verts-str (nums-convert mesh (floats)))
-				trees (if (nempty? places) (shader-verts-str (trees-of places level)) ""))
+				trees (map (lambda (k) (if (and (< k (length places)) (nempty? (elem-get places k)))
+						(shader-verts-str (elem-get places k)) "")) '(0 1 2 3)))
 			(mail-send reply (cat (slice (setf-> (str-alloc +chunk_reply_size)
-					(+job_reply_key key) (+chunk_reply_id id) (+chunk_reply_mesh (length mesh))) 0 +chunk_reply_size)
-				(doubles-str box) mesh trees)))))
+					(+job_reply_key key) (+chunk_reply_id id) (+chunk_reply_mesh (length mesh))
+					(+chunk_reply_trees_0 (length (first trees))) (+chunk_reply_trees_1 (length (second trees)))
+					(+chunk_reply_trees_2 (length (third trees))) (+chunk_reply_trees_3 (length (elem-get trees 3))))
+					0 +chunk_reply_size)
+				(doubles-str box) mesh (apply (const cat) trees))))))

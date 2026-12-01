@@ -62,12 +62,12 @@ A shader file is a list of declarations. This one fades from black to a colour
 across the frame.
 
 ```vdu
-(definput resolution :vec2)
-(definput level :float 0.5 0.0 1.0)
+(definput :vec2 resolution)
+(definput :float level 0.5 0.0 1.0)
 
 (defconst tint (vec3 1.0 0.5 0.25))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq uv (/ frag resolution))
 	(vec4 (* tint (:x uv) level) 1.0))
 ```
@@ -102,22 +102,29 @@ stays in 32.
 
 ## Declarations
 
-Each begins with `def`, as `defun` and `defq` do in ChrysaLisp.
+Each begins with `def`, as `defun` and `defq` do in ChrysaLisp. Where a
+declaration has a type it comes first, then the names of that type, as many
+as there are: `(definput :vec3 sun daylight)`, a function's `(:vec3 p n
+:float k)`.
 
-* `(definput name type [default min max])`. A value the app gives for each
-  frame. The type is `:float`, `:int` or a vector. A float or int can have a
-  default, and a range, which is there for the app to build a control from. In
-  GLSL an input is a uniform.
+* `(definput type name ...)`, or `(definput type name default [min max])`. A
+  value the app gives for each frame. The type is `:float`, `:int` or a
+  vector. A float or int can have a default, and a range, which is there for
+  the app to build a control from, one name to a declaration then. In GLSL an
+  input is a uniform.
 * `(defconst name expr)`. A constant, from literals and other constants.
 * `(defglobal name expr)`. A value worked out once a frame from the inputs,
   before any pixel is shaded. It can not be set by a function.
-* `(defun name type ((param type) ...) body ...)`. A function. It must be
+* `(defun name type (type param ... type param ...) body ...)`. A function,
+  its params each type then the params of that type. It must be
   declared before it is called, so there is no recursion. Its value is its
   last form, as in Lisp, see below. Every path through it must end at a
   value.
 
-* `(defattr name type)` and `(defvarying name type)`, of a vertex shader and
-  of the pixel shader that goes with it, see Vertex Shaders below.
+* `(defattr type name ...)`, `(definstance type name ...)` and
+  `(defvarying type name ...)`, of a vertex shader and of the pixel shader
+  that goes with it, the type first and then each name of that type, see
+  Vertex Shaders below.
 * `(deftexture name)`. A picture a pixel shader reads from, see Textures
   below. A vertex shader has none.
 * `(defblend :shade)` or `(defblend :darken)`. How a pixel shader's pixels
@@ -132,7 +139,7 @@ error in the log of the node it runs on.
 
 ## Imports
 
-`(import path)` reads the functions, consts and globals of another file in
+`(import path)` reads the functions, consts, globals and textures of another file in
 its place, as if they were written there. The imports of a file come first,
 before any other declaration, so what a file imports is declared before it
 is used. A path is from the root, `"lib/gpu/shaders/sdf.shader"`, or from the
@@ -141,14 +148,16 @@ folder of the file with `./`.
 ```vdu
 (import "lib/gpu/shaders/sdf.shader")
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq p (vec3 (/ frag 64.0) 0.0))
 	(vec4 (vec3 (noise p)) 1.0))
 ```
 
-A file that is imported is a library: it has only `defun`, `defconst` and
-`defglobal`, no inputs, attrs, varyings or textures, and no `main`, those are
-the shader's own. It can import others. A file imported twice, by the shader
+A file that is imported is a library: it has only `defun`, `defconst`,
+`defglobal` and `deftexture`, no inputs, attrs or varyings, and no `main`,
+those are the shader's own. A texture is there for its functions to read,
+the sun's map of `lib/gpu/shaders/sun.shader`, and is the shader's as if it
+were written there. It can import others. A file imported twice, by the shader
 and by a library it imports, is read once; a file that imports itself, by
 way of others or not, is refused. A name still means one thing, a library's
 names are the shader's.
@@ -184,10 +193,10 @@ raymarch, `sphere`, `box`, `rounded_cube` and `smin`, and noise, `hash`,
 The value of a function is its last form. It need not say `return`.
 
 ```vdu
-(defun hash :float ((n :float))
+(defun hash :float (:float n)
 	(fract (* (sin n) 43758.5453)))
 
-(defun bigger :float ((a :float) (b :float))
+(defun bigger :float (:float a b)
 	(if (> a b) a b))
 ```
 
@@ -236,13 +245,13 @@ shader goes with any pixel shader whose varyings it has, so one vertex shader
 serves many pixel shaders.
 
 ```vdu
-(definput model :mat4)
-(definput view :mat4)
+(definput :mat4 model)
+(definput :mat4 view)
 
-(defattr position :vec3)
-(defattr normal :vec3)
+(defattr :vec3 position)
+(defattr :vec3 normal)
 
-(defvarying shade :float)
+(defvarying :float shade)
 
 (defun main :vec4 ()
 	(defq n (* model normal))
@@ -252,9 +261,18 @@ serves many pixel shaders.
 
 * The `main` of a vertex shader takes nothing, and that is what says it is
   one. Its value is where the vertex is, a `:vec4`, before the divide by w.
-* `(defattr name type)` is a value each vertex has, its position, its normal.
-  A float or a vector. It is read and not set.
-* `(defvarying name type)` is a value the vertex shader hands on. A float or
+* `(defattr type name ...)` is a value each vertex has, its position, its
+  normal: `(defattr :vec3 position normal)`. A float or a vector. It is read
+  and not set.
+* `(definstance type name ...)` is a value each instance has, read as an
+  attr is. A vertex shader with them draws its mesh once for each instance
+  of a second mesh, of the instances, each instance's values after the
+  vertex's: a tree's place, turn and size, one mesh for a wood of them. A
+  draw names the two meshes, `(mesh inst)`, or the mesh and the instances
+  themselves, a floats, carried in the frame for things that move. The GPU
+  draws them as instances; the nodes, with no GPU, draw every vertex for
+  each instance, the same.
+* `(defvarying type name ...)` is a value the vertex shader hands on. A float or
   a vector. A vertex shader sets it, with `setq`, in any of its functions,
   and one it does not set is 0. A pixel shader that declares a varying of
   the same name and type reads it, as a value spread over the triangle from
@@ -267,9 +285,9 @@ serves many pixel shaders.
   has it. A matrix is an input, there is no way to make one in a shader.
 
 ```vdu
-(defvarying shade :float)
+(defvarying :float shade)
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(vec4 (vec3 shade) 1.0))
 ```
 
@@ -552,14 +570,14 @@ This is `lib/gpu/shaders/moon_lit.shader`, less its comments.
 
 ```vdu
 (deftexture surface)
-(definput sun :vec3)
-(definput haze :vec3)
-(definput above :vec3)
-(definput rise :float)
-(defvarying uv :vec2)
-(defvarying facing :vec3)
+(definput :vec3 sun)
+(definput :vec3 haze)
+(definput :vec3 above)
+(definput :float rise)
+(defvarying :vec2 uv)
+(defvarying :vec3 facing)
 (defconst bright 1.5)
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq sky (mix haze above (pow rise 0.6))
 		tint (:xyz (texture surface uv))
 		lit (max (dot (normalize facing) sun) 0.0)
@@ -627,8 +645,8 @@ of a frame are one shade, as dark as the darkest over each pixel.
 
 ```vdu
 (defblend :shade)
-(definput dark :float 0.5)
-(defun main :vec4 ((frag :vec2))
+(definput :float dark 0.5)
+(defun main :vec4 (:vec2 frag)
 	(vec4 0.0 0.0 0.0 dark))
 ```
 
@@ -661,8 +679,8 @@ made into a native function that Lisp calls as it calls any other.
 
 ```vdu
 (defq program (shader-compile (shader-read (string-stream (cat
-	"(defun place :vec4 ((m :mat4) (p :vec4)) (* m p))"
-	"(defun mix3 :vec3 ((a :vec3) (b :vec3) (t :float)) (+ (* a (- 1.0 t)) (* b t)))")))))
+	"(defun place :vec4 (:mat4 m :vec4 p) (* m p))"
+	"(defun mix3 :vec3 (:vec3 a b :float t) (+ (* a (- 1.0 t)) (* b t)))")))))
 (defq place (shader-vp-func program 'place))
 (place matrix point)
 ```
@@ -729,9 +747,9 @@ a loop, and on the nodes of a farm each child runs a part of it.
 ```vdu
 (defbuffer src :float :read)
 (defbuffer dst :float :write)
-(definput scale :float 2.0)
+(definput :float scale 2.0)
 
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	(elem-set dst i (* (elem-get src i) scale)))
 ```
 
@@ -740,7 +758,7 @@ a loop, and on the nodes of a farm each child runs a part of it.
   `:write`. A buffer is not a value, it is only read and written by these.
 * `(elem-get buf i)` is the element at i, `(elem-set buf i v)` sets it, a
   statement.
-* `main` is `(defun main :void ((i :int)) ...)`. It gives nothing, and a
+* `main` is `(defun main :void (:int i) ...)`. It gives nothing, and a
   bare `(return)` leaves it early. `:void` is for a kernel's main only.
 * `logand`, `logior`, `logxor`, `<<` and `>>` are of ints. `>>` keeps the
   sign. `logand`, `logior` and `logxor` take two or more.

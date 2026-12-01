@@ -7,9 +7,9 @@
 ; looks from it. (sky-verts), lib/gpu/shapes.inc, is the mesh.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defattr corner :vec2)
+(defattr :vec2 corner)
 
-(defvarying screen :vec2)
+(defvarying :vec2 screen)
 
 (defun main :vec4 ()
 	(setq screen corner)

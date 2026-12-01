@@ -175,16 +175,18 @@
 (defun gpu-draw-frame (draws)
 	; (gpu-draw-frame draws) -> str
 	;a frame of triangles as (gpu-draw) takes it. draws is a list of (pair
-	;mesh vblock pblock [pictures]): a pair, a mesh, the blocks of the
-	;inputs of the pair's two shaders, and a list of the pictures its
-	;pixel shader reads from, in the order it has them, as many as it has
+	;mesh vblock pblock [pictures inst]): a pair, a mesh, the blocks of the
+	;inputs of the pair's two shaders, a list of the pictures its pixel
+	;shader reads from, in the order it has them, as many as it has, and
+	;for a pair with instance attrs, (definstance), the mesh of the
+	;instances, each drawn as all of the mesh
 	(apply (const cat) (cat (list (char (length draws) 8))
-			(map (lambda ((pair mesh vblock pblock &optional pictures))
+			(map (lambda ((pair mesh vblock pblock &optional pictures inst))
 					;a shader with no inputs still has a block, of nothing
 					(if (empty? vblock) (setq vblock (const (char 0 8))))
 					(if (empty? pblock) (setq pblock (const (char 0 8))))
 					(apply (const cat) (cat (list (char pair 8) (char mesh 8) (char (length vblock) 8) (char (length pblock) 8)
-								(gpu-pad8 vblock) (gpu-pad8 pblock)) (map (# (char %0 8)) (ifn pictures '()))))) draws))))
+								(char (ifn inst 0) 8) (gpu-pad8 vblock) (gpu-pad8 pblock)) (map (# (char %0 8)) (ifn pictures '()))))) draws))))
 
 (defun gpu-draw (target frame &optional gui y y1)
 	; (gpu-draw target frame [gui y y1]) -> 0 | :nil | ticket
@@ -194,7 +196,10 @@
 	;drawn. With gui the target is the handle of a texture of the GUI, on
 	;the node that has it, the frame is drawn into it where it is, and its
 	;ticket has no pixels: (gpu-wait) says when the GPU is done with it,
-	;(gpu-take) lets it go. 0 is nothing drawn, a pair is still
+	;(gpu-take) lets it go. With gui :keep the target is one of
+	;(gpu-target) and what is drawn is kept in it, on the GPU, for the draws
+	;after to name as a picture, the target itself: nothing is read back,
+	;(gpu-wait) says when it is over, (gpu-take) lets it go. 0 is nothing drawn, a pair is still
 	;being built, or the GUI's texture is not to be drawn into yet: try
 	;again. :nil is a frame that can not be drawn, a pair that did not
 	;build, a target that is not one, a node with no GPU. A frame of flat
@@ -202,7 +207,7 @@
 	;the rest of the target left as it was: a slow GPU is given a long
 	;frame some rows at a time, and the GUI, drawn by the same GPU, has its
 	;turn between
-	(defq out (gpu-call +gpu_draw target frame (length frame) (if gui 1 0) (ifn y 0) (ifn y1 0) 0))
+	(defq out (gpu-call +gpu_draw target frame (length frame) (cond ((eql gui :keep) 2) (gui 1) (0)) (ifn y 0) (ifn y1 0) 0))
 	(cond
 		((= out 0) 0)
 		((< out 0) :nil)

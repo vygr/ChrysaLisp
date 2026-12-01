@@ -11,19 +11,14 @@
 
 (import "apps/demos/water/look.shader")
 
-(definput forward :vec3)
-(definput right :vec3)
-(definput up :vec3)
-(definput spread :vec2)
-(definput eye :vec3)
-(definput time :float)
-(definput murk :float)
-(definput open :float)
-(definput lamp :float)
+(definput :vec3 forward right up)
+(definput :vec2 spread)
+(definput :vec3 eye)
+(definput :float time murk open lamp)
 
-(defvarying screen :vec2)
+(defvarying :vec2 screen)
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq d (normalize (+ forward (* right (* (:x screen) (:x spread))) (* up (* (:y screen) (:y spread))))))
 	;as lit as the eye is, little in the caves, and the lamp's glow down
 	;its beam

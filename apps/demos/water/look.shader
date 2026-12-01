@@ -20,13 +20,13 @@
 ;shallows of the tropics, and murky across, a way up or down counted a
 ;third as far as a way across
 (defconst clear_up 0.12)
-(defun seen_through :float ((to :vec3) (murk :float))
+(defun seen_through :float (:vec3 to :float murk)
 	(exp (* (- 0.0 murk) (sqrt (+ (dot (:xz to) (:xz to)) (* clear_up (:y to) (:y to)))))))
 
 ;the colour of the water seen from a height y, looking the way of dy up:
 ;bright near the surface and looking up, dark deep down and looking down.
 ;A shader makes it darker still where the eye is shut in, in the caves
-(defun water_colour :vec3 ((y :float) (dy :float))
+(defun water_colour :vec3 (:float y dy)
 	(defq depth (clamp (/ (- surface y) 160.0) 0.0 1.0)
 		k (+ (* 0.65 (- 1.0 depth)) (* 0.35 (clamp (+ (* dy 0.5) 0.5) 0.0 1.0))))
 	(mix water_deep water_shallow (* k k)))
@@ -38,7 +38,7 @@
 ;the size of the caustics' noise, too fine to write in 4 places
 (defconst caustic_size "0.34375")
 
-(defun caustic :float ((p :vec2) (t :float) (soft :float))
+(defun caustic :float (:vec2 p :float t soft)
 	(defq q (* p caustic_size)
 		a (noise2 (+ q (vec2 (* t 0.21) (* t 0.13))))
 		b (noise2 (+ (* q 1.5) (vec2 (* t -0.17) (* t 0.19)) 3.0))
@@ -52,7 +52,7 @@
 ;much of it is sand. Close up, close 1, the roughness is finer: the big
 ;lumps fade back and fine pits and grit take over, finer the closer, so a
 ;wall right before the eye is finely rough, its broad shape seen further
-(defun bumps :float ((p :vec3) (sand :float) (close :float))
+(defun bumps :float (:vec3 p :float sand close)
 	(defq wave (sin (+ (* (:x p) 1.9) (* (:z p) 0.7) (* 6.0 (noise2 (* (:xz p) 0.0625)))))
 		grain (noise3 (* p 6.0))
 		lumps (+ (* 0.7 (noise3 (* p 1.25))) (* 0.3 (noise3 (* p 3.5))))
@@ -61,7 +61,7 @@
 
 ;the normal n tilted by the slope of the bumps at p, by k, the slope
 ;looked for nearer close up, for the fine bumps
-(defun bumped :vec3 ((p :vec3) (n :vec3) (sand :float) (k :float) (close :float))
+(defun bumped :vec3 (:vec3 p n :float sand k close)
 	(defq e (mix 0.08 0.01 close) h (bumps p sand close)
 		g (/ (vec3 (- (bumps (+ p (vec3 e 0.0 0.0)) sand close) h) (- (bumps (+ p (vec3 0.0 e 0.0)) sand close) h)
 			(- (bumps (+ p (vec3 0.0 0.0 e)) sand close) h)) e))
@@ -70,7 +70,7 @@
 ;the surface seen from under it, the way of d from the eye: the sky in
 ;its window straight up, rippled, the sun in it, and beyond the window
 ;the light of the water, all as dim as the water is deep between
-(defun seen_surface :vec3 ((eye :vec3) (d :vec3) (t :float) (murk :float))
+(defun seen_surface :vec3 (:vec3 eye d :float t murk)
 	(defq to (/ (- surface (:y eye)) (max (:y d) 0.02)) hit (+ (:xz eye) (* (:xz d) to))
 		rip (noise2 (+ (* hit 0.25) (vec2 (* t 0.3) (* t 0.2))))
 		window (ease 0.62 0.78 (:y d))
@@ -82,13 +82,13 @@
 
 ;the lamp's light the water throws back toward the eye, looking the way of
 ;d, a glow down the beam, k how much water there is between, 0 to 1
-(defun lamp_glow :vec3 ((d :vec3) (forward :vec3) (lamp :float) (k :float))
+(defun lamp_glow :vec3 (:vec3 d forward :float lamp k)
 	(* (vec3 1.0 0.95 0.85) (* lamp 0.025 k (ease 0.5 1.0 (dot d forward)))))
 
 ;the water seen the way of d from the eye, as far as it goes: the surface
 ;looking up, the water's colour any other way, as lit as the eye is, open.
 ;What is far away fades into just this, so the reef has no edge
-(defun water_seen :vec3 ((eye :vec3) (d :vec3) (t :float) (murk :float) (open :float))
+(defun water_seen :vec3 (:vec3 eye d :float t murk open)
 	(if (> (:y d) 0.02)
 		(* (seen_surface eye d t murk) open)
 		(* (water_colour (:y eye) (:y d)) open)))

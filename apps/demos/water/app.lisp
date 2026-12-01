@@ -4,6 +4,7 @@
 (import "service/lock/app.inc")
 (import "lib/math/matrix.inc")
 (import "lib/gpu/render_farm.inc")
+(import "lib/gpu/detail.inc")
 (import "lib/gpu/shapes.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
@@ -110,12 +111,13 @@
 	;one furthest from the eye is let go of for good, as the nearest are
 	;the likeliest wanted again, and what one with no mesh counts as
 	chunk_cache (Fmap 101) cache_bytes 0 +cache_most (* 96 1024 1024) +cache_least 256
-	;how much less detail it draws, 0 all of it to 4 least: how far it
+	;how much less detail it draws, 0 all of it to 4 least, and the ladder
+	;that moves it by the rate, (Detail) of lib/gpu/detail.inc: how far it
 	;sees at each, all of it is made that far and the water hides it all by
 	;then; and how many cubes a chunk is each way, all of them alike, so
 	;two side by side are worked out at the very same places of their face
 	;and meet with no gap
-	detail 0 slow 0 fast 0 +rate_least 50 +rate_most 58 detail_down 0
+	detail 0 ladder :nil
 	+view_of (doubles (n2d 90) (n2d 80) (n2d 70) (n2d 60) (n2d 50)) +cubes_of ''(26 26 22 17 13)
 	view (n2d 90) murk (n2d 0.05) +murk_gone (n2d 4.6)
 	;the diver: where the eye is, the way it looks and its up, the pointer,
@@ -726,7 +728,7 @@
 	; (stone-attach key stone)
 	;a stone of a chunk put in the world of them, its kind's bound baked
 	;placed as it lies: its middle and its turn its own three ways', sized
-	(bind '(& & & at bulk & kind (a up b)) stone)
+	(bind '(& & at bulk & kind (a up b)) stone)
 	(. physics :fix key :stone at (elem-get stone_bakes kind) :scale bulk :turn (quat-axes-turn a up b)))
 
 (defun clear-of-rock (p)
@@ -965,7 +967,7 @@
 	;the shapes of all the kinds of stone have come
 	(defq baked (every (const identity) stone_bakes))
 	(each (lambda (stone)
-			(unless (elem-get stone 5)
+			(unless (elem-get stone 4)
 				(if baked (stone-attach key stone) (push stones_waiting (list key stone)))))
 		lying))
 
@@ -1074,11 +1076,21 @@
 				(+chunk_id (+ +mesh_fish (!))) (+chunk_cubes 2) (+chunk_x (!)) (+chunk_y 0) (+chunk_z 0)))))
 		'() 0 +fish_kinds))
 
+(defun stone-seed (at)
+	; (stone-seed at) -> double
+	;a stone's own number, 0 to 1, of where it is, in doubles, so the same
+	;each frame wherever it is round the world
+	(bind '(x y z) at)
+	(defq s (* (sin (+ (* x +seed_x) (* y +seed_y) (* z +seed_z))) +seed_k))
+	(- s (floor s)))
+
 (defun stones-of (data n)
-	; (stones-of data n) -> ((mesh model stone at bulk weed kind axes) ...)
-	;the stones of a chunk, each its mesh's first number, its matrix, laid
-	;on its floor, turned and sized, what of it the shaders want, and for
-	;the diver to bump into it, its kind and its own three ways
+	; (stones-of data n) -> ((mesh own at bulk weed kind axes) ...)
+	;the stones of a chunk, each its mesh's first number, its own of an
+	;instance of the mesh, stone_vertex.shader, its three ways, laid on its
+	;floor, turned and sized, the light where it lies, its rock and floor,
+	;and its number, all but where it is from the eye; where it is, and
+	;for the diver to bump into it, its kind and its own three ways
 	(map! (lambda ()
 			(defq i (!))
 			(bind '(x y z ux uy uz yaw bulk kind sun sky basalt floor)
@@ -1089,8 +1101,9 @@
 			(bind '(vx vy vz) (nums-scale up bulk))
 			(bind '(bx by bz) (nums-scale b bulk))
 			(list (+ +mesh_stone (* (n2i kind) +stone_fines))
-				(doubles ax vx bx x ay vy by y az vz bz z +double_0 +double_0 +double_0 +double_1)
-				(doubles sun sky basalt floor) (doubles x y z) bulk (>= (n2i kind) +stone_kinds) (n2i kind) (list a up b)))
+				(apply (const floats) (map (const n2f) (list ax ay az vx vy vz bx by bz sun sky basalt floor
+					(stone-seed (doubles x y z)))))
+				(doubles x y z) bulk (>= (n2i kind) +stone_kinds) (n2i kind) (list a up b)))
 		'() 0 n))
 
 (defun chunk-came (msg)
@@ -1138,30 +1151,16 @@
 		(list (list spread_x (nums-scale right +double_-1)) (list spread_x right)
 			(list +spread_y (nums-scale up +double_-1)) (list +spread_y up))))
 
-(defun stone-seed (at)
-	; (stone-seed at) -> double
-	;a stone's own number, 0 to 1, of where it is, in doubles, so the same
-	;each frame wherever it is round the world
-	(bind '(x y z) at)
-	(defq s (* (sin (+ (* x +seed_x) (* y +seed_y) (* z +seed_z))) +seed_k))
-	(- s (floor s)))
-
-(defun eye-model (m)
-	; (eye-model m) -> mat4x4
-	;a model's matrix moved from the world's middle to the eye's
-	(defq m (cat m))
-	(elem-set m 3 (- (elem-get m 3) (first eye)))
-	(elem-set m 7 (- (elem-get m 7) (second eye)))
-	(elem-set m 11 (- (elem-get m 11) (third eye)))
-	m)
-
 (defun chunk-draws (view_mat sides pvals)
 	; (chunk-draws view_mat sides pvals) -> draws
 	;the chunks with a surface in what the frame sees, each where it is,
 	;and then the stones on them near enough, the bigger the further, the
-	;finer mesh near to; what hides most first. The pixel shader's inputs
-	;the one list for all, packed the once
-	(defq out (list) stones (list) vvals_eye (list 'eye eye) lens (list 'lens view_mat))
+	;finer mesh near to; what hides most first. The stones of a kind and
+	;fineness are one draw, each an instance carried by the draw, its own
+	;and where it is from the eye. The pixel shader's inputs the one list
+	;for all, packed the once
+	(defq out (list) stones (list) groups (Fmap 31) vvals_eye (list 'eye eye) lens (list 'lens view_mat)
+		reach (* view +stone_hidden) shown 0)
 	(. chunks :each (lambda (key (state mid cx cy cz & & lying &ignore))
 			(when (eql state :mesh)
 				(bind '(rx ry rz) (nums-sub (chunk-centre cx cy cz) eye))
@@ -1172,25 +1171,27 @@
 					(push out (list mid (list (list 'model (mat4x4-translate (- (* (n2d cx) +chunk) (first eye))
 							(- (* (n2d cy) +chunk) (second eye)) (- (* (n2d cz) +chunk) (third eye)))) lens vvals_eye) pvals)))
 				(when (> inside (neg (+ +chunk_reach +stone_over)))
-					(each (lambda ((mesh model stone at bulk weed &ignore))
+					(each (lambda ((mesh own at bulk &ignore))
 							(bind '(sx sy sz) (defq d (nums-sub at eye)))
 							(defq far (sqrt (nums-dot d d)) near_by (* far (recip (+ +double_1 bulk)))
-								fine (cond ((< near_by +stone_fine) 0) ((< near_by +stone_coarse) 1) (2))
-								reach (* view +stone_hidden))
-							(and (< far reach)
-								(elem-get stones_had (+ (- mesh +mesh_stone) fine))
-								(every (lambda ((wx wy wz)) (> (+ (* sx wx) (* sy wy) (* sz wz)) (neg (* bulk +double_2)))) sides)
-								;its matrix from the eye, (eye-model)
-								(defq model (eye-model model))
-								(push stones (if weed
-									(list (+ mesh fine) (list (list 'model model) lens vvals_eye (list 'stone stone)
-											(list 'stone_reach reach) (list 'time seconds))
-										pvals '() weed_files)
-									(list (+ mesh fine) (list (list 'model model) lens vvals_eye (list 'stone stone)
-											(list 'stone_reach reach) (list 'seed (stone-seed at)))
-										pvals '() stone_files)))))
+								fine (cond ((< near_by +stone_fine) 0) ((< near_by +stone_coarse) 1) (2)))
+							(when (and (< far reach)
+									(elem-get stones_had (+ (- mesh +mesh_stone) fine))
+									(every (lambda ((wx wy wz)) (> (+ (* sx wx) (* sy wy) (* sz wz)) (neg (* bulk +double_2)))) sides))
+								;its own, and where it is from the eye, small numbers
+								(unless (defq group (. groups :find (defq id (+ mesh fine))))
+									(. groups :insert id (setq group (list))))
+								(push group own (floats (n2f sx) (n2f sy) (n2f sz)))
+								(++ shown)))
 						lying)))))
-	(setq stones_drawn (length stones))
+	;each kind and fineness one draw of all its instances
+	(defq stone_v (list lens vvals_eye (list 'stone_reach reach))
+		weed_v (list lens vvals_eye (list 'stone_reach reach) (list 'time seconds)))
+	(. groups :each (lambda (id group)
+		(push stones (if (< (/ (- id +mesh_stone) +stone_fines) +stone_kinds)
+			(list (list id (apply (const cat) group)) stone_v pvals '() stone_files)
+			(list (list id (apply (const cat) group)) weed_v pvals '() weed_files)))))
+	(setq stones_drawn shown)
 	(cat out stones))
 
 ;the frame log, for tuning, on with +frame_log, lib/debug/frame_log.inc:
@@ -1337,21 +1338,10 @@
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))))
 
-(defun detail-fit (rate now)
+(defun detail-fit (rate)
 	;the detail to what the GPU keeps up with, by the rate of the second
-	;gone: less, two seconds running slow; more, three seconds running fast,
-	;not for half a minute after it was less; a step at a time
-	(cond
-		((< (- now began) 3000000) (setq slow 0 fast 0))
-		((< rate +rate_least)
-			(setq fast 0)
-			(and (< detail 4) (>= (++ slow) 2)
-				(setq detail (inc detail) slow 0 detail_down now)))
-		((>= rate +rate_most)
-			(setq slow 0)
-			(and (> detail 0) (> (- now detail_down) 30000000) (>= (++ fast) 3)
-				(setq detail (dec detail) fast 0)))
-		((setq slow 0 fast 0))))
+	;gone, (Detail) of lib/gpu/detail.inc
+	(if (. ladder :fit rate) (setq detail (. ladder :rung))))
 
 (defun main ()
 	(setq select (task-mboxes +select_size)
@@ -1375,7 +1365,7 @@
 		(bind '(ping echo_l echo_r quiet) sonar)
 		(setq ping_pcm ping echo_left echo_l echo_right echo_r ping_quiet quiet))
 	(config-load)
-	(setq detail (min 4 (. *config* :find :detail)) view (elem-get +view_of detail) mode (. *config* :find :mode)
+	(setq detail (min 4 (. *config* :find :detail)) ladder (Detail 4 detail) view (elem-get +view_of detail) mode (. *config* :find :mode)
 		;at a junction over the reef somewhere by chance, to go on from,
 		;facing any way
 		going (launch-cell) eye (clear-of-rock (junction-of going))
@@ -1456,7 +1446,7 @@
 				(. jobs :refresh 20000000)
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
-					(detail-fit rate now)
+					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how) (if (> detail 0) (cat ", detail less " (str detail)) "")
 							", depth " (str (n2i (- +surface (second eye))))

@@ -13,17 +13,15 @@
 (import "apps/demos/flight/land.shader")
 
 ;the part in the world, how the world is seen, and where from
-(definput model :mat4)
-(definput lens :mat4)
-(definput eye :vec3)
+(definput :mat4 model lens)
+(definput :vec3 eye)
 
-(defattr position :vec4)
-(defattr normal :vec3)
+(defattr :vec4 position)
+(defattr :vec3 normal)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying fade :float)
-(defvarying local :vec3)
+(defvarying :vec3 place facing)
+(defvarying :float fade)
+(defvarying :vec3 local)
 
 (defconst haze_near 200.0)
 (defconst haze_far 560.0)

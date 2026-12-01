@@ -12,12 +12,12 @@
 (defbuffer out :float :write)
 ;where in the loop the first is, how far on each next is, how loud, and
 ;how long the loop is
-(definput at :float 0.0)
-(definput step :float 1.0)
-(definput gain :float 1.0)
-(definput long :int 1)
+(definput :float at 0.0)
+(definput :float step 1.0)
+(definput :float gain 1.0)
+(definput :int long 1)
 
-(defun tap :float ((p :float))
+(defun tap :float (:float p)
 	;the loop at p, round its end, between its two samples there
 	(defq whole (floor p) f (- p whole)
 		a (int (- whole (* (float long) (floor (/ whole (float long))))))
@@ -25,6 +25,6 @@
 	(if (>= b long) (setq b 0))
 	(+ (elem-get loop a) (* f (- (elem-get loop b) (elem-get loop a)))))
 
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	(defq p (+ at (* step (float i))) spread (* 0.25 (max 0.0 (- step 1.0))))
 	(elem-set out i (* gain 0.25 (+ (tap p) (tap (+ p spread)) (tap (+ p (* 2.0 spread))) (tap (+ p (* 3.0 spread)))))))

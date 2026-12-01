@@ -13,23 +13,23 @@
 ;Gustavson's noise, (34 x + 1) x mod 289, on whole numbers no bigger than a
 ;float holds exactly, so every step is exact everywhere. It repeats every
 ;289 of the lattice, 32000 across at the size of the hills
-(defun permute :float ((x :float))
+(defun permute :float (:float x)
 	(mod (* (+ (* 34.0 x) 1.0) x) 289.0))
 
-(defun lattice2 :float ((i :vec2))
+(defun lattice2 :float (:vec2 i)
 	(/ (permute (+ (permute (mod (:x i) 289.0)) (mod (:y i) 289.0))) 289.0))
 
-(defun lattice3 :float ((i :vec3))
+(defun lattice3 :float (:vec3 i)
 	(/ (permute (+ (permute (+ (permute (mod (:x i) 289.0)) (mod (:y i) 289.0))) (mod (:z i) 289.0))) 289.0))
 
 ;value noise, smooth from 0 to 1, across the land and through space
-(defun noise2 :float ((p :vec2))
+(defun noise2 :float (:vec2 p)
 	(defq i (floor p) f (fract p))
 	(setq f (* f f (- 3.0 (* 2.0 f))))
 	(mix (mix (lattice2 i) (lattice2 (+ i (vec2 1.0 0.0))) (:x f))
 		(mix (lattice2 (+ i (vec2 0.0 1.0))) (lattice2 (+ i (vec2 1.0 1.0))) (:x f)) (:y f)))
 
-(defun noise3 :float ((p :vec3))
+(defun noise3 :float (:vec3 p)
 	(defq i (floor p) f (fract p))
 	(setq f (* f f (- 3.0 (* 2.0 f))))
 	(mix
@@ -40,6 +40,6 @@
 		(:z f)))
 
 ;0 below lo, 1 above hi, and smooth between
-(defun ease :float ((lo :float) (hi :float) (x :float))
+(defun ease :float (:float lo hi x)
 	(defq t (clamp (/ (- x lo) (- hi lo)) 0.0 1.0))
 	(* t t (- 3.0 (* 2.0 t))))

@@ -40,9 +40,12 @@
 (defun picture (named)
 	;the pixmap of a picture, found the first time it is named. It is in
 	;shared memory, named by its key, its width and its height, and it
-	;is the app's, there is the one copy of it on the machine
+	;is the app's, there is the one copy of it on the machine. A picture
+	;drawn again, its generation after them, is the same pixels, read as
+	;they are now, (shader-strip-texture)
+	(defq parts (slice (split named " ") 0 3) named (join parts " "))
 	(unless (defq pixmap (. pictures :find named))
-		(bind '(key w h) (map (const str-as-num) (split named " ")))
+		(bind '(key w h) (map (const str-as-num) parts))
 		(. pictures :insert named (setq pixmap (ifn (and (/= key 0) (pixmap-shared w h key)) :none))))
 	(if (nql pixmap :none) pixmap))
 
@@ -94,27 +97,41 @@
 	(and depth (not gone) (>= fill_argb 0) (pixmap-clear pixmap fill_argb 0 y width (- y1 y)))
 	(times draws
 		(setq gone (or gone (mail-poll (list main))))
-		(bind '(id vlen plen dy dy1 tlen slen) (getf-> (slice msg at (+ at +strip_draw_size))
-				+strip_draw_mesh +strip_draw_vblock_length +strip_draw_pblock_length
-				+strip_draw_y +strip_draw_y1 +strip_draw_tfiles_length +strip_draw_sfiles_length))
+		(bind '(id inst vlen plen dy dy1 tlen slen ilen) (getf-> (slice msg at (+ at +strip_draw_size))
+				+strip_draw_mesh +strip_draw_inst +strip_draw_vblock_length +strip_draw_pblock_length
+				+strip_draw_y +strip_draw_y1 +strip_draw_tfiles_length +strip_draw_sfiles_length +strip_draw_ilength))
 		;a mesh that is on none of the rows of this strip is not drawn,
 		;and not asked for till it is. A strip of no rows asks for them all
-		(defq blocks (+ at +strip_draw_blocks) tfiles (+ blocks vlen plen) sfiles (+ tfiles tlen)
+		(defq blocks (+ at +strip_draw_blocks) insts (+ blocks vlen plen) tfiles (+ insts ilen) sfiles (+ tfiles tlen)
 			verts (and (not gone) (or (= y1 y) (and (< dy y1) (> dy1 y))) (mesh id ask main)))
 		(if (eql verts :gone) (setq gone :t verts :nil))
 		(when (and depth verts (not gone))
 			(bind '(vertex pixel pipeline) (if (= slen 0) usual
 					(apply (const pipeline-of) (split (slice msg sfiles (+ sfiles slen)) "\n"))))
-			(shader-vp-draw-tris pipeline verts (order (/ (length verts) (elem-get (third pipeline) 2))) pixmap depth
+			;a mesh of instances, (definstance), drawn as the one mesh of them
+			;all, made the once and kept as a mesh is
+			;or the instances the draw carries itself, this frame's
+			(cond
+				((> ilen 0) (setq verts (shader-instance-expand vertex verts (push (floats) (slice msg insts tfiles)))))
+				((>= inst 0)
+				(defq key (cat (str id) " " (str inst)))
+				(unless (defq all (. meshes :find key))
+					(defq of (mesh inst ask main))
+					(setq all (if (eql of :gone) :gone (shader-instance-expand vertex verts of)))
+					(unless (eql all :gone) (. meshes :insert key all)))
+				(cond
+					((eql all :gone) (setq gone :t verts :nil))
+					(:t (. drawn_at :insert key (pii-time)) (setq verts all)))))
+			(and verts (not gone) (shader-vp-draw-tris pipeline verts (order (/ (length verts) (elem-get (third pipeline) 2))) pixmap depth
 				(shader-unpack vertex (slice msg blocks (+ blocks vlen)))
 				;the inputs of the pixel shader, and each of its textures
 				;under its name, the picture it was named as. One that is
 				;not named, or can not be found, is no picture
-				(cat (shader-unpack pixel (slice msg (+ blocks vlen) tfiles))
+				(cat (shader-unpack pixel (slice msg (+ blocks vlen) insts))
 					(map (lambda ((name) named) (list name (picture named)))
 						(shader-textures pixel)
 						(split (slice msg tfiles sfiles) "\n")))
-				(elem-get '(:nil :t :front) cull) 3 0 y width y1 y))
+				(elem-get '(:nil :t :front) cull) 3 0 y width y1 y)))
 		(setq at (+ sfiles slen)))
 	(sweep)
 	(unless gone

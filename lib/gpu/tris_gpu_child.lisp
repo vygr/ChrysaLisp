@@ -36,14 +36,26 @@
 			old)))
 
 ;the pictures it has been named, each by what it was named as, a copy on
-;the GPU, kept for as long as the child is. One that could not be found
-;is kept as that
-(defq pictures (Fmap 11))
+;the GPU, kept for as long as the child is, or till it is named with a
+;generation after, drawn again; and by its pixels, its key and size, the
+;name it was last named by. One that could not be found is kept as that
+(defq pictures (Fmap 11) picture_names (Fmap 11))
 
 ;for a frame that is read back: a target of this node's GPU, the size of
 ;the last frame, and the pixels of the app's canvas, in shared memory,
 ;(pixmap-attach)
 (defq target :nil target_size :nil held (list))
+
+;the targets of the passes, each by its name, (target width height), kept
+;on the GPU for as long as the child is, what was last drawn in it read
+;by the frames after as a picture "p " and its name, (shader-strip); and
+;a picture of one pixel of nothing, as far as can be, for one named
+;before its pass is drawn
+(defq kept (Fmap 3) kept_none :nil)
+
+;the meshes of the instances the draws of a job carry themselves, on the
+;GPU for that job alone, let go of once it is drawn
+(defq temps (list))
 
 (defun mesh (id ask main)
 	;a mesh, on the GPU, its vertices asked for of the app if this is the
@@ -60,15 +72,47 @@
 	(unless (eql m :gone) (. drawn_at :insert id (pii-time)))
 	(if (nql m :none) m))
 
-(defun picture (named)
+(defun kept-picture (name)
+	; (kept-picture name) -> :nil | target
+	(cond
+		((defq k (. kept :find name)) (first k))
+		(:t (unless kept_none (setq kept_none (ifn (gpu-picture (char 0 4) 1 1) :none)))
+			(if (nql kept_none :none) kept_none))))
+
+(defun kept-target (name w h)
+	; (kept-target name w h) -> :nil | target
+	;the target of a pass by its name, made again if it is not of that size
+	(defq k (. kept :find name))
+	(unless (and k (= (second k) w) (= (third k) h))
+		(if k (gpu-target-free (first k)))
+		(. kept :erase name)
+		(setq k (if (defq pt (gpu-target w h)) (list pt w h)))
+		(if k (. kept :insert name k)))
+	(if k (first k)))
+
+(defun shared-picture (named)
 	;a picture, on the GPU, found the first time it is named: it is in
-	;shared memory, named by its key, its width and its height, the app's.
-	;:nil if it could not be found there, or the GPU could not have it
+	;shared memory, named by its key, its width and its height, the app's,
+	;and the generation of it if it is drawn again, (shader-strip-texture):
+	;a new one is copied to the GPU afresh, and the copy of the one before
+	;let go of. :nil if it could not be found there, or the GPU could not
+	;have it
 	(unless (defq p (. pictures :find named))
-		(bind '(key w h) (map (const str-as-num) (split named " ")))
+		(defq parts (slice (split named " ") 0 3) pixels (join parts " "))
+		(when (defq old (. picture_names :find pixels))
+			(if (nql (defq q (. pictures :find old)) :none) (gpu-picture-free q))
+			(. pictures :erase old))
+		(. picture_names :insert pixels named)
+		(bind '(key w h) (map (const str-as-num) parts))
 		(. pictures :insert named (setq p (ifn (and (/= key 0) (defq pixmap (pixmap-shared w h key))
 				(gpu-picture (pixmap-buf pixmap) w h)) :none))))
 	(if (nql p :none) p))
+
+(defun picture (named)
+	; (picture named) -> :nil | picture
+	;a pass's target, named "p " and its name, as it is, not copied, or a
+	;picture in shared memory
+	(if (starts-with "p " named) (kept-picture (slice named 2 -1)) (shared-picture named)))
 
 (defun drawn (handle frame gui main)
 	; (drawn handle frame gui main) -> :nil | :gone | ticket
@@ -80,38 +124,83 @@
 		(if (mail-poll (list main)) (setq out :gone) (task-sleep 500)))
 	out)
 
+;n draws of a job from at, each its pair, its mesh and its pictures on
+;the GPU, (frame at gone): one whose pair or mesh is not there is left
+;out, and so is one with a picture that is not; at after them; gone if
+;the child is told to go meanwhile
+(defun draw-list (msg at n ask main cull pair)
+	(defq frame (list) gone :nil)
+	(times n
+		(bind '(id inst vlen plen tlen slen ilen) (getf-> (slice msg at (+ at +strip_draw_size))
+				+strip_draw_mesh +strip_draw_inst +strip_draw_vblock_length +strip_draw_pblock_length
+				+strip_draw_tfiles_length +strip_draw_sfiles_length +strip_draw_ilength))
+		(defq blocks (+ at +strip_draw_blocks) insts (+ blocks vlen plen) tfiles (+ insts ilen) sfiles (+ tfiles tlen)
+			m (unless gone (mesh id ask main)) named (slice msg tfiles sfiles)
+			;the mesh of its instances, if it has them, (definstance): one it
+			;carries itself, this job's, or one kept by its number
+			im (cond
+				((not (and m (nql m :gone))) :nil)
+				((> ilen 0) (if (defq tm (gpu-mesh (slice msg insts tfiles))) (push temps tm)) tm)
+				((< inst 0) :none)
+				((mesh inst ask main)))
+			had (if (empty? named) (list) (map (const picture) (split named "\n")))
+			with (if (= slen 0) pair
+				(apply (const pair-of) (push (split (slice msg sfiles (+ sfiles slen)) "\n") cull))))
+		(if (or (eql m :gone) (eql im :gone)) (setq gone :t m :nil))
+		(and with m im (not (some (# (not %0)) had))
+			(push frame (list with m (slice msg blocks (+ blocks vlen))
+					(slice msg (+ blocks vlen) insts) had (if (eql im :none) 0 im))))
+		(setq at (+ sfiles slen)))
+	(list frame at gone))
+
+(defun draws-end (msg at n)
+	;where n draws of a job from at end
+	(times n
+		(bind '(vlen plen tlen slen ilen) (getf-> (slice msg at (+ at +strip_draw_size))
+				+strip_draw_vblock_length +strip_draw_pblock_length +strip_draw_tfiles_length +strip_draw_sfiles_length
+				+strip_draw_ilength))
+		(setq at (+ at +strip_draw_blocks vlen plen tlen slen ilen)))
+	at)
+
+(defun passes-draw (msg at n ask main)
+	; (passes-draw msg at n ask main) -> :nil | :t
+	;n passes of a job from at, each drawn into its target, kept there, and
+	;waited for, so the frame after reads what they drew. :t if the child
+	;is told to go meanwhile
+	(defq gone :nil)
+	(times n
+		(bind '(nlen w h cull pn) (getf-> (slice msg at (+ at +strip_pass_size))
+				+strip_pass_name_length +strip_pass_width +strip_pass_height +strip_pass_cull +strip_pass_draws))
+		(defq name (slice msg (+ at +strip_pass_name) (+ at +strip_pass_name nlen))
+			got (draw-list msg (+ at +strip_pass_name nlen) pn ask main cull :nil))
+		(setq at (second got))
+		(cond
+			((or gone (third got)) (setq gone :t))
+			((defq pt (kept-target name w h))
+				(defq ticket (drawn pt (gpu-draw-frame (first got)) :keep main))
+				(cond
+					((eql ticket :gone) (setq gone :t))
+					(ticket (gpu-take (gpu-wait ticket)))))))
+	gone)
+
 (defun strip (msg main)
 	;the frame drawn, and how it was said. A strip is all of the frame to
 	;this child, whatever rows it names, but one of no rows: an app asks
 	;for that to have its child ready, the pair made and every mesh and
-	;picture on the GPU, before the first frame. If the child is told to go
-	;while it waits for the GPU, or for a mesh of the app, it says nothing,
-	;the frame is no longer its own
-	(bind '(key reply ask pixels_key handle width height y y1 cull vfile_length pfile_length draws)
+	;picture on the GPU, before the first frame. Its passes are drawn
+	;first. If the child is told to go while it waits for the GPU, or for
+	;a mesh of the app, it says nothing, the frame is no longer its own
+	(bind '(key reply ask pixels_key handle width height y y1 cull vfile_length pfile_length draws passes)
 		(getf-> msg +job_key +job_reply +strip_ask +strip_shared +strip_target +strip_width +strip_height
-			+strip_y +strip_y1 +strip_cull +strip_vfile_length +strip_pfile_length +strip_draws))
-	(defq at (+ +strip_files vfile_length pfile_length) how +strip_none gone :nil
+			+strip_y +strip_y1 +strip_cull +strip_vfile_length +strip_pfile_length +strip_draws +strip_passes))
+	(defq at (+ +strip_files vfile_length pfile_length) how +strip_none
 		;the pair of the strip, what a draw with none of its own is drawn with
 		pair (pair-of (slice msg +strip_files (+ +strip_files vfile_length))
-			(slice msg (+ +strip_files vfile_length) at) cull))
-	;each draw, its pair, its mesh and its pictures on the GPU. One whose
-	;pair or mesh is not there is left out, and so is one with a picture
-	;that is not
-	(defq frame (list))
-	(times draws
-		(bind '(id vlen plen tlen slen) (getf-> (slice msg at (+ at +strip_draw_size))
-				+strip_draw_mesh +strip_draw_vblock_length +strip_draw_pblock_length
-				+strip_draw_tfiles_length +strip_draw_sfiles_length))
-		(defq blocks (+ at +strip_draw_blocks) tfiles (+ blocks vlen plen) sfiles (+ tfiles tlen)
-			m (unless gone (mesh id ask main)) named (slice msg tfiles sfiles)
-			had (if (empty? named) (list) (map (const picture) (split named "\n")))
-			with (if (= slen 0) pair
-				(apply (const pair-of) (push (split (slice msg sfiles (+ sfiles slen)) "\n") cull))))
-		(if (eql m :gone) (setq gone :t m :nil))
-		(and with m (not (some (# (not %0)) had))
-			(push frame (list with m (slice msg blocks (+ blocks vlen))
-					(slice msg (+ blocks vlen) tfiles) had)))
-		(setq at (+ sfiles slen)))
+			(slice msg (+ +strip_files vfile_length) at) cull)
+		gone (if (> passes 0) (passes-draw msg (draws-end msg at draws) passes ask main))
+		got (if gone (list (list) at :t) (draw-list msg at draws ask main cull pair))
+		frame (first got))
+	(if (third got) (setq gone :t))
 	(when (and pair (> y1 y) (not gone))
 		(setq frame (gpu-draw-frame frame))
 		;straight into the texture of the app's canvas, if this is the node
@@ -136,6 +225,9 @@
 					((eql ticket :gone) (setq gone :t))
 					(ticket (gpu-take-pixels ticket (* width height +int_size) (pixmap-buf pixmap) 0)
 						(setq how +strip_pixels))))))
+	;the instances this job carried, drawn and waited for, let go of
+	(each (const gpu-mesh-free) temps)
+	(setq temps (list))
 	(sweep)
 	;a strip of no rows is answered as drawn if there is a GPU to draw the
 	;next with
@@ -149,4 +241,6 @@
 	(. meshes :each (lambda (k m) (if (nql m :none) (gpu-mesh-free m))))
 	(. pictures :each (lambda (k p) (if (nql p :none) (gpu-picture-free p))))
 	(if target (gpu-target-free target))
+	(. kept :each (lambda (k v) (gpu-target-free (first v))))
+	(and kept_none (nql kept_none :none) (gpu-picture-free kept_none))
 	(. pairs :each (lambda (k p) (if (nql p :none) (gpu-pair-free p)))))

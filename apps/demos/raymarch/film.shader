@@ -11,9 +11,9 @@
 (import "lib/gpu/shaders/sdf.shader")
 
 ;inputs, name type default min max
-(definput resolution :vec2)
-(definput cam_z :float -3.0 -3.0 -1.0)
-(definput light_x :float -0.1 -0.25 0.05)
+(definput :vec2 resolution)
+(definput :float cam_z -3.0 -3.0 -1.0)
+(definput :float light_x -0.1 -0.25 0.05)
 
 (defconst ref_depth 2)
 (defconst eps 0.1)
@@ -27,11 +27,11 @@
 (defglobal cam_pos (vec3 0.0 0.0 cam_z))
 (defglobal light_pos (vec3 light_x -0.1 cam_z))
 
-(defun scene :float ((p :vec3))
+(defun scene :float (:vec3 p)
 	;a ball in every unit cube
 	(sphere (fract p) (vec3 0.5) 0.35))
 
-(defun march :float ((origin :vec3) (dir :vec3) (start :float))
+(defun march :float (:vec3 origin dir :float start)
 	;how far along the ray the scene is, clip_far if it is not met
 	(defq l start d 1.0)
 	(for (i 0 1000)
@@ -40,14 +40,14 @@
 		(setq l (+ l d)))
 	(if (> d min_distance) clip_far l))
 
-(defun normal :vec3 ((p :vec3))
+(defun normal :vec3 (:vec3 p)
 	(defq d (scene p))
 	(normalize (vec3
 		(- d (scene (+ p (vec3 (- eps) 0.0 0.0))))
 		(- d (scene (+ p (vec3 0.0 (- eps) 0.0))))
 		(- d (scene (+ p (vec3 0.0 0.0 (- eps))))))))
 
-(defun shadow :float ((origin :vec3) (dir :vec3) (start :float) (max_l :float))
+(defun shadow :float (:vec3 origin dir :float start max_l)
 	;how much of the light gets to a point, soft at the edge of a shadow
 	(defq s 1.0 l start)
 	(for (i 0 999)
@@ -57,7 +57,7 @@
 		(setq l (+ l h)))
 	(max s 0.1))
 
-(defun lighting :vec3 ((pos :vec3) (norm :vec3) (eye :vec3))
+(defun lighting :vec3 (:vec3 pos norm eye)
 	;the colour of a point of a ball, as seen from the eye. The balls are
 	;coloured by which cube they are in
 	(defq obj_color (floor (mod (+ pos (vec3 1000.0)) 2.0))
@@ -73,7 +73,7 @@
 	(* (+ (* obj_color (+ (* diffuse (- 1.0 ambient)) ambient)) (vec3 spec4))
 		(* light_atten lit)))
 
-(defun scene_ray :vec3 ((origin :vec3) (dir :vec3))
+(defun scene_ray :vec3 (:vec3 origin dir)
 	;the colour a ray sees, the ball it meets and what that reflects
 	(defq l (march origin dir 0.0))
 	(when (>= l clip_far) (return (vec3 0.0)))
@@ -92,7 +92,7 @@
 		(setq r (* r ref_coef)))
 	(min (max color 0.0) 1.0))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	;the frag coord has y going up, the film has row 0 at the top, and a
 	;ray goes through the corner of its pixel, as the Lisp had it
 	(defq half (* resolution 0.5)

@@ -15,27 +15,27 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/drive/look.shader")
+(import "lib/gpu/shaders/sun.shader")
 
-(definput sun :vec3)
-(definput daylight :vec3)
-(definput above :vec3)
-(definput haze :vec3)
-(definput eye :vec3)
+(definput :vec3 sun daylight above haze eye)
 ;the headlights, where, which way, their right and up, and how much on
-(definput lamp :vec3)
-(definput lamp_way :vec3)
-(definput lamp_side :vec3)
-(definput lamp_up :vec3)
-(definput lamps :float)
+(definput :vec3 lamp lamp_way lamp_side lamp_up)
+(definput :float lamps)
 ;half the road's width, how far along it the start is, and how long it is
-(definput half :float)
-(definput start :float)
-(definput round :float)
+(definput :float half start round)
+;how much detail, (Detail) in app.lisp: how far the grain reaches, 1 all
+;the way, less nearer, 0 none; and how much sheen, 1 all of it, 0 none
+(definput :float grain_reach 1.0)
+(definput :float sheen_on 1.0)
+;the sun's map, lib/gpu/sun.inc: is it on, how many pixels across, and
+;how much nearer the sun a face may be found than it is
+(definput :float sun_on 0.0)
+(definput :float sun_texels 1024.0)
+(definput :float sun_bias 0.0002)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying marks :vec3)
-(defvarying fade :float)
+(defvarying :vec3 place facing marks)
+(defvarying :float fade)
+(defvarying :vec3 sun_at)
 
 (defconst tarmac (vec3 0.22 0.23 0.25))
 (defconst paint (vec3 0.92 0.92 0.90))
@@ -82,25 +82,25 @@
 (defconst grain_tilt 0.012)
 (defconst speckle 0.35)
 (defconst sheen_tight 10.0)
-(defconst sheen 0.18)
+(defconst sheen 0.10)
 
 ;how much of a grain of a size is left where a pixel is foot wide, gone
 ;as a pixel is near as wide as it
-(defun keep :float ((size :float) (foot :float))
+(defun keep :float (:float size foot)
 	(- 1.0 (ease (* 0.4 size) (* 0.8 size) foot)))
 
 ;the tarmac's grain at a place, stones on patches, as much of each as is
 ;kept
-(defun grain :float ((p :vec2) (s :float) (w :float))
+(defun grain :float (:vec2 p :float s w)
 	(+ (* s (noise2 (* p stone))) (* w 0.7 (noise2 (* p patch)))))
 
 ;the face tilted by the slope of the grain across it
-(defun grained :vec3 ((p :vec2) (n :vec3) (s :float) (w :float))
+(defun grained :vec3 (:vec2 p :vec3 n :float s w)
 	(defq gx (- (grain (+ p (vec2 grain_eps 0.0)) s w) (grain (- p (vec2 grain_eps 0.0)) s w))
 		gz (- (grain (+ p (vec2 0.0 grain_eps)) s w) (grain (- p (vec2 0.0 grain_eps)) s w)))
 	(normalize (- n (* (/ grain_tilt (* 2.0 grain_eps)) (vec3 gx 0.0 gz)))))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	;in a tunnel a vertex's kind is its own and +inside more
 	(defq kind (:z marks) inside (> kind 3.5))
 	(if inside (setq kind (- kind 4.0)))
@@ -110,10 +110,10 @@
 		;how wide a pixel is here along the road, of how far off and how
 		;slant, and how much of the stones and their patches is kept
 		dist (length (- place eye))
-		foot (/ (* dist pixel) (max 0.02 (abs (dot (/ (- place eye) dist) n))))
+		foot (/ (/ (* dist pixel) (max 0.02 (abs (dot (/ (- place eye) dist) n)))) (max grain_reach 0.0001))
 		s (keep (/ 1.0 stone) foot) w (keep (/ 1.0 patch) foot))
 	;the grain near the eye, its stones lighter and darker
-	(when (> w 0.0)
+	(when (and (> grain_reach 0.0) (> w 0.0))
 		(setq n (grained (:xz place) n s w)
 			colour (* colour (+ 1.0 (* s speckle (- (noise2 (* (:xz place) stone)) 0.5))))))
 	(if (> kind 0.5)
@@ -159,6 +159,8 @@
 			(return (vec4 tunnel_lamp 1.0)))
 		(return (vec4 (+ (* colour (* tunnel_colour glow)) (* colour more)) 1.0)))
 	;a sheen of the day off it, towards the sun
-	(defq off (reflect (normalize (- place eye)) n)
-		shine (* sheen (pow (max (dot off sun) 0.0) sheen_tight) (- 1.0 fade)))
-	(vec4 (+ (lit colour n sun light above haze fade more) (* light shine)) 1.0))
+	(defq shine 0.0 seen (sun-reach sun_at n sun sun_on sun_texels sun_bias))
+	(when (and (> sheen_on 0.0) (> seen 0.0))
+		(defq off (reflect (normalize (- place eye)) n))
+		(setq shine (* sheen sheen_on seen (pow (max (dot off sun) 0.0) sheen_tight) (- 1.0 fade))))
+	(vec4 (+ (lit-seen colour n sun light above haze fade more seen) (* light shine)) 1.0))

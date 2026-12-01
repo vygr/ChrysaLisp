@@ -12,19 +12,16 @@
 
 ;where the hit was, how long ago, seconds, how hard it threw them, how
 ;big a grain is, the eye's across and up, how the world is seen
-(definput middle :vec3)
-(definput seconds :float)
-(definput throw :float)
-(definput grain :float)
-(definput right :vec3)
-(definput up :vec3)
-(definput lens :mat4)
+(definput :vec3 middle)
+(definput :float seconds throw grain)
+(definput :vec3 right up)
+(definput :mat4 lens)
 
-(defattr corner :vec2)
-(defattr way :vec3)
+(defattr :vec2 corner)
+(defattr :vec3 way)
 
-(defvarying square :vec2)
-(defvarying shade :float)
+(defvarying :vec2 square)
+(defvarying :float shade)
 
 (defun main :vec4 ()
 	(setq square corner

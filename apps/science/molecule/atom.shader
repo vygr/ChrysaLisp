@@ -9,11 +9,11 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;inputs, name type default min max
-(definput resolution :vec2)
+(definput :vec2 resolution)
 ;what the atom is the color of, and how much light gets to it, less the
 ;further off it is, 1 is all of it
-(definput color :vec3)
-(definput light_level :float 1.0 0.0 1.0)
+(definput :vec3 color)
+(definput :float light_level 1.0 0.0 1.0)
 
 (defconst ambient 0.3)
 (defconst diffuse 0.7)
@@ -27,7 +27,7 @@
 (defglobal light (normalize (vec3 -1.0 -1.0 -2.0)))
 (defglobal half_way (normalize (+ light (vec3 0.0 0.0 -1.0))))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	;the frag coord has y going up, the light is in rows going down
 	(defq r (* (:x resolution) 0.5)
 		nx (/ (- (:x frag) r) r)

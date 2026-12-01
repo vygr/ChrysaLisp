@@ -347,15 +347,19 @@
 	(defq vertex (shader-load vfile))
 	(def this :canvas canvas :vfile vfile :pfile pfile :cull cull
 		:vertex vertex :pixel (shader-load pfile) :pipeline :nil
-		;how many numbers a vertex is, of the attrs of the vertex shader
-		:stride (reduce (# (+ %0 (shader-size (second %1)))) (shader-attrs vertex) 0)
+		;how many numbers a vertex is, of the vertex attrs of the vertex shader
+		:stride (shader-vertex-floats vertex)
 		;the pairs of the draws that have their own, by their two files
 		:pairs (Fmap 7)
 		;the frame that is out, and the meshes, by their numbers
 		:draws :nil :meshes (Fmap 31) :mesh_fn :nil :here_fn :nil
 		;the CPU has the frames while the GPU gets its pair ready, and the GPU
 		;while the CPU's children get ready
-		:parks :t :standbys :t)
+		:parks :t :standbys :t
+		;is every frame of the GPU read back onto the canvas's pixels, in
+		;shared memory, never drawn straight into its texture: a picture
+		;other draws read, the sun's map, lib/gpu/sun.inc
+		:readback :nil)
 
 	(defmethod :pair (files)
 		; (. render :pair files) -> (vertex pixel [pipeline])
@@ -376,8 +380,7 @@
 		;floats, the numbers of a vertex one after another as the vertex
 		;shader has its attrs, the render's, or that of vfile for a mesh
 		;drawn with a pair of its own
-		(defq stride (if vfile (reduce (# (+ %0 (shader-size (second %1)))) (shader-attrs (shader-load vfile)) 0)
-				(get :stride this)))
+		(defq stride (if vfile (shader-vertex-floats (shader-load vfile)) (get :stride this)))
 		(defq verts (shader-verts verts))
 		(. (get :meshes this) :insert id (list verts (sv-verts-count verts stride) :nil))
 		this)
@@ -411,13 +414,23 @@
 					(def this :pipeline (shader-vp-pipeline (get :vertex this) (get :pixel this))))
 				(. canvas :fill (get :clear this))
 				(each (lambda ((id vvals pvals &optional pictures files))
-						(when (and (list? vvals) (defq m (mesh-of id)))
+						;a draw of instances names its mesh and theirs, (definstance),
+						;or carries them itself, a floats of them
+						(defq inst (if (list? id) (second id)) id (if (list? id) (first id) id))
+						(when (and (list? vvals) (defq m (mesh-of id))
+								(or (not inst) (defq im (if (num? inst) (mesh-of inst) (list inst)))))
 							;the pipeline of the draw's pair, the render's own if it
 							;names none, each made the once
 							(defq pair (. this :pair files) pipeline (if files (third pair) (get :pipeline this)))
 							(unless pipeline
 								(elem-set pair 2 (setq pipeline (shader-vp-pipeline (first pair) (second pair)))))
-							(shader-vp-draw-tris pipeline (first m) (mesh-tris m) pixmap depth vvals
+							;a mesh of instances drawn as the one mesh of them all
+							(defq verts (first m) tris (mesh-tris m))
+							(when inst
+								(setq verts (shader-instance-expand (first pair) verts (first im))
+									tris (reduce! (# (push %0 (!))) '() (nums) 0
+										(/ (length verts) (+ (shader-vertex-floats (first pair)) (shader-instance-floats (first pair)))))))
+							(shader-vp-draw-tris pipeline verts tris pixmap depth vvals
 								;each picture under the name the pixel shader has it by
 								(cat pvals (map (lambda ((name) picture) (list name (getf picture +canvas_pixmap 0)))
 										(shader-textures (second pair)) (ifn pictures '())))
@@ -427,8 +440,8 @@
 		(def this :took (- (pii-time) (get :began this)) :how :here :last (pii-time))
 		:t)
 
-	(defmethod :frame (draws)
-		; (. render :frame draws) -> :nil | :t
+	(defmethod :frame (draws &optional passes)
+		; (. render :frame draws [passes]) -> :nil | :t
 		;a frame, a list of (id vvals pvals [pictures files]): the number of
 		;a mesh, the inputs of the vertex shader and of the pixel shader for
 		;it, each a list of (name value), the pictures the pixel shader
@@ -437,12 +450,21 @@
 		;render's. Or each as (shader-strip) takes it, (id vblock pblock [y
 		;y1 pictures files]), the blocks made, by an app with a :here_fn. :t if it is whole and
 		;shown, it was drawn here. :nil if it is out with a farm, and
-		;(:busy) says when it no longer is; no more is given till then
+		;(:busy) says when it no longer is; no more is given till then.
+		;passes, for the GPU only, is a list of (name width height cull
+		;draws), each drawn first into a target the GPU's child keeps by
+		;name, its draws as these are, each with its files; a draw names
+		;what it drew as a picture "p " and the name, (shader-strip). A
+		;frame not drawn by the GPU has no passes, and its draws that name
+		;one are left out
 		(defq canvas (get :canvas this) pixmap (getf canvas +canvas_pixmap 0)
 			key (canvas-key canvas)
 			gpu (and (eql (get :mode this) :gpu) (not (get :no_gpu this)) (not (get :parked this)))
 			;can the nodes draw it: the pixels and every picture shared,
 			;and a node besides this one
+			;a draw that names a pass's picture is the GPU's only
+			draws (if gpu draws (filter (lambda ((id vvals pvals &optional pictures &rest _))
+					(not (and (list? vvals) (some (const str?) (ifn pictures '()))))) draws))
 			farm (and (not gpu) (not (get :no_farm this)) (/= key 0) (> (length (lisp-nodes :t)) 1)
 				(not (some (lambda ((id vvals pvals &optional pictures &rest _))
 						(and (list? vvals) (some (# (= (canvas-key %0) 0)) (ifn pictures '())))) draws))))
@@ -457,8 +479,7 @@
 		;once; a list of inputs not the very same is packed from the one
 		;before, only what is not the same of it, (shader-repack)
 		(defq had_v :nil had_p :nil had_files :nil pair :nil vblock :nil pblock :nil had_pics :nil named '()
-			packed (if (or gpu farm)
-				(map (lambda (draw)
+			pack (lambda (draw)
 						(bind '(id vvals pvals &optional pictures files &rest _) draw)
 						(if (str? vvals) draw
 							;the pair of the draw before, if it names the very same
@@ -470,9 +491,11 @@
 							(unless (and pblock (eql pvals had_p))
 								(setq had_p pvals pblock (shader-pack (second pair) pvals)))
 							(unless (eql pictures had_pics)
-								(setq had_pics pictures named (map (# (ifn (shader-strip-texture %0) "")) (ifn pictures '()))))
+								(setq had_pics pictures named (map (# (if (str? %0) %0 (ifn (shader-strip-texture %0) "")))
+									(ifn pictures '()))))
 							(cat (list id vblock pblock 0 (getf pixmap +pixmap_height 0) named)
-								(if files (list files) '())))) draws)))
+								(if files (list files) '()))))
+			packed (if (or gpu farm) (map pack draws)))
 		(cond
 			(gpu ;the one job, all of the frame, to a child on this node
 				(unless (get :jobs this)
@@ -482,7 +505,9 @@
 				(defq w (getf pixmap +pixmap_width 0) h (getf pixmap +pixmap_height 0))
 				(. (get :jobs this) :add (list (shader-strip (get :vfile this) (get :pfile this)
 						(elem-get (get :mboxes this) +rt_mbox_ask) key w h 0 h (get :cull this) packed
-						(canvas-target (back)))))
+						(if (get :readback this) 0 (canvas-target (back))) :nil
+						(map (lambda ((name pw ph pcull pdraws)) (list name pw ph pcull (map pack pdraws)))
+							(ifn passes '())))))
 				(def this :out :t)
 				:nil)
 			(farm
@@ -506,7 +531,7 @@
 						(. (get :parked this) :add (list (shader-strip (get :vfile this) (get :pfile this)
 								(elem-get (get :mboxes this) +rt_mbox_ask) key
 								(getf pixmap +pixmap_width 0) (getf pixmap +pixmap_height 0) 0 (getf pixmap +pixmap_height 0)
-								(get :cull this) packed (canvas-target (back)))))
+								(get :cull this) packed (if (get :readback this) 0 (canvas-target (back))))))
 						(def this :standby_out :t)
 						:nil)
 					((. this :here draws))))

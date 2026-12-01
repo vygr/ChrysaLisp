@@ -19,32 +19,23 @@
 ;the way to the sun, the colour of the haze and of the sky above, the
 ;time, how rough the land is, and how many steps to the sun a shadow
 ;looks, 0 for none: the app gives less of them to the CPU than the GPU
-(definput sun :vec3)
+(definput :vec3 sun)
 ;the ways to the sun and the moon themselves, of the glow round each in
 ;the sky, which the haze far off is too
-(definput sun_way :vec3)
-(definput moon_way :vec3)
-(definput haze :vec3)
-(definput above :vec3)
-(definput eye :vec3)
-(definput time :float)
-(definput rough :float 0.0 0.0 1.0)
-(definput shadows :int 0 0 24)
+(definput :vec3 sun_way moon_way haze above eye)
+(definput :float time)
+(definput :float rough 0.0 0.0 1.0)
+(definput :int shadows 0 0 24)
 ;the craft about, each where it is and how big, a radius of 0 for none,
 ;and the colour of its light
-(definput craft_a :vec4)
-(definput craft_b :vec4)
-(definput craft_c :vec4)
-(definput light_a :vec3)
-(definput light_b :vec3)
-(definput light_c :vec3)
+(definput :vec4 craft_a craft_b craft_c)
+(definput :vec3 light_a light_b light_c)
 ;a craft's beam where it meets the land, across and along, its radius,
 ;and how far it is on, a radius of 0 for none
-(definput beam :vec4)
+(definput :vec4 beam)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying fade :float)
+(defvarying :vec3 place facing)
+(defvarying :float fade)
 
 (defconst sand (vec3 0.76 0.70 0.50))
 (defconst grass (vec3 0.24 0.42 0.16))
@@ -54,24 +45,23 @@
 (defconst deep (vec3 0.05 0.16 0.24))
 ;the colour of the light of the sun or the moon, as the day is, on the
 ;land, and off the water
-(definput daylight :vec3)
-(definput shine :vec3)
+(definput :vec3 daylight shine)
 ;how much it is night: the moon's glitter on the water wider and brighter
-(definput night :float)
+(definput :float night)
 ;1 for plain, for a GPU that can not keep up: water with no ripples, the
 ;land's colour with no noise in it
-(definput plain :float)
+(definput :float plain)
 (defconst eps 0.15)
 ;how far off the land's bump is whole, and how far it is gone
 (defconst bump_near 90.0)
 (defconst bump_far 320.0)
 
 ;the fine noise the face is made rough by
-(defun grain :float ((p :vec3))
+(defun grain :float (:vec3 p)
 	(+ (* (noise3 (* p 0.9)) 0.6) (* (noise3 (* p 2.3)) 0.4)))
 
 ;the face tilted by the slope of the grain across it, Surface's bumpmap
-(defun bumped :vec3 ((p :vec3) (n :vec3) (by :float))
+(defun bumped :vec3 (:vec3 p n :float by)
 	(defq grad (/ (vec3
 		(- (grain (+ p (vec3 eps 0.0 0.0))) (grain (- p (vec3 eps 0.0 0.0))))
 		(- (grain (+ p (vec3 0.0 eps 0.0))) (grain (- p (vec3 0.0 eps 0.0))))
@@ -82,7 +72,7 @@
 ;how much of the sun gets here, 1 none in the way: steps toward the sun,
 ;and the least of how far over the land each is for how far it has gone,
 ;Surface's soft shadow over a land in place of a field
-(defun sunlit :float ((p :vec3))
+(defun sunlit :float (:vec3 p)
 	;from the land's own height here, a little over it: the grid between its
 	;corners is under the top of a rise, and would be in its own shadow
 	(setq p (vec3 (:x p) (+ (max (:y p) (ground (:xz p))) 0.5) (:z p)))
@@ -97,21 +87,21 @@
 
 ;how much of the sun a craft leaves here: the way to the sun passes the
 ;ball by so far, inside it none, softly at its edge
-(defun craft_shade :float ((p :vec3) (c :vec4))
+(defun craft_shade :float (:vec3 p :vec4 c)
 	(defq v (- (:xyz c) p) t (dot v sun) r (:w c))
 	(if (or (<= r 0.0) (<= t 0.0)) (return 1.0))
 	(ease (* r 0.45) (* r 1.05) (length (- v (* sun t)))))
 
 ;the light a craft gives here, the nearer it the more, on a face turned
 ;to it, nothing past a few times its size
-(defun craft_glow :vec3 ((p :vec3) (n :vec3) (c :vec4) (col :vec3))
+(defun craft_glow :vec3 (:vec3 p n :vec4 c :vec3 col)
 	(defq v (- (:xyz c) p) d (length v) r (:w c))
 	(if (<= r 0.0) (return (vec3 0.0)))
 	(* col (/ (* 1.5 (max (dot n (/ v d)) 0.0)) (+ 1.0 (* (/ d (* r 1.6)) (/ d (* r 1.6)))))))
 
 ;one train of waves, its slope across and along: which way it goes, how
 ;fine, how fast and how high
-(defun wave :vec2 ((p :vec2) (way :vec2) (fine :float) (fast :float) (high :float))
+(defun wave :vec2 (:vec2 p way :float fine fast high)
 	(* way (* high fine (cos (+ (* fine (dot way p)) (* fast time))))))
 
 ;ripples, four trains of waves that move with time, as the Surface demo's
@@ -120,7 +110,7 @@
 ;up into a lattice, and as high as a drifting noise says, patches calm and
 ;patches choppy, as the wind lies on water. Less of them the further off,
 ;where they would be finer than a pixel
-(defun ripple :vec3 ((p :vec3) (far :float))
+(defun ripple :vec3 (:vec3 p :float far)
 	(defq q (:xz p)
 		w (+ q (* 7.0 (vec2 (noise2 (* q 0.06)) (noise2 (+ (* q 0.06) (vec2 31.0 17.0))))))
 		patch (+ 0.35 (* 1.3 (noise2 (+ (* q 0.025) (vec2 (* time 0.04) (* time 0.03))))))
@@ -130,7 +120,7 @@
 
 ;the sky in a way, as sky_lit.shader has it, the haze at the horizon to
 ;the blue above
-(defun sky_in :vec3 ((d :vec3))
+(defun sky_in :vec3 (:vec3 d)
 	(mix haze above (pow (max (:y d) 0.0) 0.6)))
 
 ;the sky in a way with the glow round the sun and the moon, as sky_lit.shader
@@ -138,12 +128,12 @@
 ;so the edge of it is the sky behind it whichever way it is looked at
 (defconst far_sun (vec3 1.0 0.92 0.75))
 (defconst far_moon (vec3 0.75 0.82 1.0))
-(defun far_sky :vec3 ((d :vec3))
+(defun far_sky :vec3 (:vec3 d)
 	(defq to_sun (max (dot d sun_way) 0.0) to_moon (max (dot d moon_way) 0.0))
 	(min (+ (sky_in d) (* far_sun (* 0.35 (pow to_sun 12.0)))
 		(* far_moon night (+ (* 0.12 (pow to_moon 40.0)) (* 0.08 (pow to_moon 6.0))))) (vec3 1.0)))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	;how high the land is here: near the water the land's own height at this
 	;pixel, not the grid's between its corners, so the shore follows the
 	;land and not the grid's triangles

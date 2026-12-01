@@ -7,6 +7,7 @@
 (import "lib/nav/nav.inc")
 (import "lib/debug/frame_log.inc")
 (import "lib/gpu/render_farm.inc")
+(import "lib/gpu/detail.inc")
 (import "lib/gpu/shapes.inc")
 (import "./sky.inc")
 (import "./rock.inc")
@@ -223,15 +224,14 @@
 	;on show till a frame of a new one is whole
 	want +small size +small shown :nil
 	;how much less detail it draws, 0 all of it to 4 least, for a machine
-	;too slow for all of it: how many seconds running it has been slow, or
-	;fast, what is slow and fast, and when it last went down, not to go up
-	;again for a while after. Each rock drawn is work of this task's, so
+	;too slow for all of it, and the ladder that moves it by the rate,
+	;(Detail) of lib/gpu/detail.inc. Each rock drawn is work of this task's, so
 	;the less detail draws them less far: how far of all the way at each,
 	;and whether the bump; and how far it draws now, eased to the level's
 	;over seconds, its fade with it, so rocks go into the dark sooner, not
 	;at once, and the furthest now. A big rock is drawn further, as it is
 	;more of the frame, rock-view, all the way from +bulk_full across
-	detail 4 slow 0 fast 0 +rate_least 50 +rate_most 58 detail_down 0
+	detail 4 ladder :nil
 	+view_of (doubles (n2d 1) (n2d 0.85) (n2d 0.85) (n2d 0.7) (n2d 0.55)) +bump_most 1
 	+view_ease (n2d 1.5) draw_share (n2d 0.55) rock_far +rock_far +bulk_full (n2d 40)
 	;how far the world is asked for the rocks the frame may see, rock-draws:
@@ -1274,22 +1274,10 @@
 		(setq given start frame_took (- (pii-time) start)
 			took_avg (+ took_avg (/ (- frame_took took_avg) +pace_ease)))))
 
-(defun detail-fit (rate now)
+(defun detail-fit (rate)
 	;the detail to what the GPU keeps up with, by the rate of the second
-	;gone: less, two seconds running slow; more, three seconds running fast,
-	;not for half a minute after it was less; a step at a time, after the
-	;first few seconds
-	(cond
-		((< (- now began) 3000000) (setq slow 0 fast 0))
-		((< rate +rate_least)
-			(setq fast 0)
-			(and (< detail 4) (>= (++ slow) 2)
-				(setq detail (inc detail) slow 0 detail_down now)))
-		((>= rate +rate_most)
-			(setq slow 0)
-			(and (> detail 0) (> (- now detail_down) 30000000) (>= (++ fast) 3)
-				(setq detail (dec detail) fast 0)))
-		((setq slow 0 fast 0))))
+	;gone, (Detail) of lib/gpu/detail.inc
+	(if (. ladder :fit rate) (setq detail (. ladder :rung))))
 
 (defun bench-place ()
 	; (bench-place) -> (eye forward right up near far spread)
@@ -1344,7 +1332,7 @@
 		buoy_wobbles (map (lambda (&ignore) (doubles +double_0 +double_0 +double_0)) buoys)
 		buoy_turns (map (lambda (&ignore) (doubles +double_1 +double_0 +double_0 +double_0)) buoys))
 	(config-load)
-	(setq detail (min 4 (. *config* :find :detail)) draw_share (elem-get +view_of detail)
+	(setq detail (min 4 (. *config* :find :detail)) ladder (Detail 4 detail) draw_share (elem-get +view_of detail)
 		mode (if +bench :mouse (. *config* :find :mode))
 		;the Pillars ahead, level, at first
 		forward (sky-unit (doubles (first pillars_at) +double_0 (third pillars_at)))
@@ -1455,7 +1443,7 @@
 				(. render :tick)
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
-					(unless +bench (detail-fit rate now))
+					(unless +bench (detail-fit rate))
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how) (if (> detail 0) (cat ", detail less " (str detail)) "")
 							(if (defq song (. music :title)) (cat ", " song) "")))

@@ -5,7 +5,7 @@
 ; pixel shader is run for every pixel between.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defattr corner :vec2)
+(defattr :vec2 corner)
 
 (defun main :vec4 ()
 	(vec4 (:x corner) (:y corner) 0.0 1.0))

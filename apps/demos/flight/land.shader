@@ -16,7 +16,7 @@
 ;noise at a few sizes, each half the one before and half as high, from
 ;0 to near 1. Each is turned and made twice as fine by the one step, so
 ;the sizes do not line up
-(defun fbm :float ((p :vec2))
+(defun fbm :float (:vec2 p)
 	(defq v 0.0 a 0.5 q p)
 	(for (i 0 5)
 		(setq v (+ v (* a (noise2 q)))
@@ -26,5 +26,5 @@
 
 ;how high the ground is at a place, across and along: the noise to a
 ;power, so the low land stays low and the high is lifted into peaks
-(defun ground :float ((p :vec2))
+(defun ground :float (:vec2 p)
 	(+ hill_floor (* hill_height (pow (fbm (* p hill_size)) 1.6))))

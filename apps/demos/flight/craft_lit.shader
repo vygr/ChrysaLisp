@@ -16,46 +16,39 @@
 
 ;the world: the way to the sun, the haze at the horizon and the blue
 ;above, where the eye is, and the time, in seconds
-(definput sun :vec3)
-(definput haze :vec3)
-(definput above :vec3)
-(definput eye :vec3)
-(definput time :float)
+(definput :vec3 sun haze above eye)
+(definput :float time)
 ;the colour of the light of the sun or the moon, as the day is, on it and
 ;off it
-(definput daylight :vec3)
-(definput shine :vec3)
+(definput :vec3 daylight shine)
 ;the part: the colour of its metal, the light it gives, how much of
 ;the film it has, how many panels across it, 0 for none, and the colour
 ;of the lamps round its rim, black for none
-(definput tint :vec3)
-(definput glow :vec3)
-(definput film :float)
-(definput panels :float)
-(definput lamps :vec3)
+(definput :vec3 tint glow)
+(definput :float film panels)
+(definput :vec3 lamps)
 ;a cow's black patches, 1 for them, 0 for none
-(definput patches :float)
+(definput :float patches)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying fade :float)
-(defvarying local :vec3)
+(defvarying :vec3 place facing)
+(defvarying :float fade)
+(defvarying :vec3 local)
 
 ;the land as a mirror sees it, far off and in the haze
 (defconst far_land (vec3 0.30 0.36 0.26))
 
 ;what a way sees: the sky above the horizon, the land below it
-(defun seen :vec3 ((d :vec3))
+(defun seen :vec3 (:vec3 d)
 	(defq y (:y d))
 	(mix (mix haze far_land (clamp (* y -3.0) 0.0 1.0))
 		(mix haze above (pow (max y 0.0) 0.6))
 		(clamp (* y 40.0) 0.0 1.0)))
 
 ;how near a line of a grid of n across a value is, 1 on it
-(defun seam :float ((v :float) (n :float))
+(defun seam :float (:float v n)
 	(- 1.0 (ease 0.0 0.06 (abs (- (fract (+ (* v n) 0.5)) 0.5)))))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	;a cow's patches, black on white, about half of it: of a noise, read
 	;well away from where the lattice starts, where it is low, and worked
 	;out only for a cow

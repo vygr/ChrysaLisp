@@ -10,16 +10,16 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;the color of the object, and how much of it there is, 1 is solid
-(definput color :vec4)
+(definput :vec4 color)
 
-(defvarying facing :vec3)
-(defvarying fade :float)
+(defvarying :vec3 facing)
+(defvarying :float fade)
 
 ;the way to the light, it is up, to the left, and on our side of the scene
 (defconst light (vec3 -0.55 0.55 0.55))
 (defconst ambient 0.25)
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq tint (:xyz color)
 		turn (max (dot (normalize facing) light) 0.0)
 		lit (+ ambient (* fade (+ 0.5 (* turn 0.5)))))

@@ -9,13 +9,13 @@
 (import "apps/demos/flight/land.shader")
 
 ;how the world is seen and where from
-(definput lens :mat4)
-(definput eye :vec3)
+(definput :mat4 lens)
+(definput :vec3 eye)
 
-(defattr corner :vec2)
+(defattr :vec2 corner)
 
-(defvarying place :vec3)
-(defvarying fade :float)
+(defvarying :vec3 place)
+(defvarying :float fade)
 
 ;how high the clouds are, how far the sheet reaches, and the haze on them
 (defconst cloud_base 150.0)

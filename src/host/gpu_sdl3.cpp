@@ -473,6 +473,7 @@ enum
 
 // the most pictures the pixel shader of a pair can read from
 static const Uint8 max_pair_textures = 8;
+static const Uint8 max_pair_attrs = 16;
 
 struct Pair
 {
@@ -485,11 +486,15 @@ struct Pair
 	size_t fragment_size;
 	// how many attrs a vertex has, how many floats each is, and all of them,
 	// whether a triangle that faces away is left out, and how many pictures
-	// the pixel shader reads from
+	// the pixel shader reads from. The last num_instance of the attrs are an
+	// instance's, read from a mesh of instances, each drawn as all of the
+	// mesh, inst_stride floats each
 	Uint8 num_attrs;
-	Uint8 attrs[8];
+	Uint8 attrs[max_pair_attrs];
 	Uint8 cull;
 	Uint32 stride;
+	Uint8 num_instance;
+	Uint32 inst_stride;
 	Uint8 num_textures;
 	// flat: no depth, a sample a pixel, and what it draws is put where it
 	// goes, not over what is there. What a frame that is all a pixel shader
@@ -540,26 +545,31 @@ static int SDLCALL build_pair(void *data)
 		info.rasterizer_state.enable_depth_clip = true;
 		info.target_info.color_target_descriptions = &target;
 		info.target_info.num_color_targets = 1;
-		// the attrs of a vertex, floats, one after another in the one buffer
+		// the attrs of a vertex, floats, one after another in the one buffer,
+		// and those of an instance after them in a second, a step an instance
 		const SDL_GPUVertexElementFormat formats[] = {SDL_GPU_VERTEXELEMENTFORMAT_FLOAT,
 			SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
 			SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4};
-		SDL_GPUVertexBufferDescription buffer = {};
-		SDL_GPUVertexAttribute attrs[8] = {};
-		Uint32 offset = 0;
+		SDL_GPUVertexBufferDescription buffers[2] = {};
+		SDL_GPUVertexAttribute attrs[max_pair_attrs] = {};
+		Uint32 offset = 0, first_inst = pair->num_attrs - pair->num_instance;
 		for (int i = 0; i < pair->num_attrs; ++i)
 		{
+			if (i == (int)first_inst) offset = 0;
 			attrs[i].location = i;
-			attrs[i].buffer_slot = 0;
+			attrs[i].buffer_slot = i < (int)first_inst ? 0 : 1;
 			attrs[i].format = formats[pair->attrs[i] - 1];
 			attrs[i].offset = offset;
 			offset += pair->attrs[i] * sizeof(float);
 		}
-		buffer.slot = 0;
-		buffer.pitch = offset;
-		buffer.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
-		info.vertex_input_state.vertex_buffer_descriptions = &buffer;
-		info.vertex_input_state.num_vertex_buffers = 1;
+		buffers[0].slot = 0;
+		buffers[0].pitch = pair->stride * sizeof(float);
+		buffers[0].input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
+		buffers[1].slot = 1;
+		buffers[1].pitch = pair->inst_stride * sizeof(float);
+		buffers[1].input_rate = SDL_GPU_VERTEXINPUTRATE_INSTANCE;
+		info.vertex_input_state.vertex_buffer_descriptions = buffers;
+		info.vertex_input_state.num_vertex_buffers = pair->num_instance ? 2 : 1;
 		info.vertex_input_state.vertex_attributes = attrs;
 		info.vertex_input_state.num_vertex_attributes = pair->num_attrs;
 		// the front of a triangle is the side it goes round counter
@@ -636,7 +646,8 @@ static Uint8 *pair_code(const char *code, uint64_t size)
 // vertex has, the cull, 0 none, 1 those that face away, 2 those that face
 // us, 4 more for a flat pair, 8 more for a shade and 16 more for a
 // darken, see Pair, then how many floats each attr is, a byte
-// each, and then how many pictures the pixel shader reads from, a byte.
+// each, then how many pictures the pixel shader reads from, a byte, and
+// how many of the attrs, the last, are an instance's, a byte.
 // Given at once, it may not be built yet, and may not build at all, a draw
 // says which
 
@@ -651,19 +662,23 @@ void *host_gpu_pair_create(const char *vertex, uint64_t vertex_size, const char 
 	auto pair = (Pair*)SDL_malloc(sizeof(Pair));
 	pair->pipeline = nullptr;
 	pair->format = format == 1 ? SDL_GPU_SHADERFORMAT_MSL : SDL_GPU_SHADERFORMAT_SPIRV;
-	pair->num_attrs = layout[0] > 8 ? 8 : layout[0];
+	pair->num_attrs = layout[0] > max_pair_attrs ? max_pair_attrs : layout[0];
 	pair->cull = layout[1] & 3;
 	pair->flat = (layout[1] & 4) ? 1 : 0;
 	pair->blend = (layout[1] & 8) ? 1 : (layout[1] & 16) ? 2 : 0;
+	auto textures = layout[2 + layout[0]];
+	pair->num_textures = textures > max_pair_textures ? max_pair_textures : textures;
+	auto instance = layout[3 + layout[0]];
+	pair->num_instance = instance > pair->num_attrs ? pair->num_attrs : instance;
 	pair->stride = 0;
+	pair->inst_stride = 0;
 	for (int i = 0; i < pair->num_attrs; ++i)
 	{
 		auto n = layout[2 + i];
 		pair->attrs[i] = n < 1 ? 1 : n > 4 ? 4 : n;
-		pair->stride += pair->attrs[i];
+		if (i < pair->num_attrs - pair->num_instance) pair->stride += pair->attrs[i];
+		else pair->inst_stride += pair->attrs[i];
 	}
-	auto textures = layout[2 + layout[0]];
-	pair->num_textures = textures > max_pair_textures ? max_pair_textures : textures;
 	pair->vertex = pair_code(vertex, vertex_size);
 	pair->fragment = pair_code(fragment, fragment_size);
 	pair->vertex_size = vertex_size;
@@ -806,7 +821,10 @@ void host_gpu_picture_destroy(void *handle)
 }
 
 // a target of this driver's own, w by h, with its depth buffer, and the
-// samples it is drawn with if the device has more than one a pixel
+// samples it is drawn with if the device has more than one a pixel. A
+// draw may keep what it drew in it, on the GPU, to be read by the draws
+// after as a picture: its colour is first, as a Picture's texture is, so
+// a target is named in a draw's pictures as one
 
 struct Target
 {
@@ -837,12 +855,13 @@ void *host_gpu_target_create(uint64_t w, uint64_t h)
 	SDL_GPUTextureCreateInfo info = {};
 	info.type = SDL_GPU_TEXTURETYPE_2D;
 	info.format = tris_format;
-	info.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+	info.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
 	info.width = target->w;
 	info.height = target->h;
 	info.layer_count_or_depth = 1;
 	info.num_levels = 1;
 	target->color = SDL_CreateGPUTexture(device, &info);
+	info.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
 	info.sample_count = host_gpu_sample_count();
 	if (info.sample_count != SDL_GPU_SAMPLECOUNT_1) target->samples = SDL_CreateGPUTexture(device, &info);
 	info.format = tris_depth;
@@ -891,7 +910,9 @@ static void order_draw(SDL_GPUCommandBuffer *cmd)
 
 // A frame of triangles drawn into a target. The frame is a count, 8 bytes,
 // then for each thing drawn, 8 bytes each, the pair, the mesh, the length
-// of the vertex shader's block and of the pixel shader's block, then the
+// of the vertex shader's block and of the pixel shader's block, and the
+// mesh of its instances, 0 for none, each drawn as all of the mesh, for a
+// pair that has instance attrs, then the
 // two blocks, each made up to a whole 8 bytes, then the pictures the pair's
 // pixel shader reads from, a handle of 8 bytes each, as many as the pair
 // was made to have.
@@ -900,7 +921,10 @@ static void order_draw(SDL_GPUCommandBuffer *cmd)
 // ticket: take copies the pixels drawn, w by h of 32 bits, blue green red
 // alpha, the top row first, and lets it go. With gui 1 the target is a
 // texture of the GUI driver's, drawn into where it is, nothing is read
-// back, and its ticket says only when the GPU is done. Either way 0 is nothing
+// back, and its ticket says only when the GPU is done. With gui 2 the
+// target is one of this driver's, and what is drawn is kept in it, on the
+// GPU, for the draws after to read as a picture: nothing is read back, and
+// its ticket says only when the GPU is done. Any way 0 is nothing
 // drawn, a pair is still being built, or the GUI's texture is not to be
 // drawn into yet, try again; and -1 is a frame that can not be drawn, a pair
 // that did not build, or a target that is not one
@@ -915,24 +939,24 @@ static void order_draw(SDL_GPUCommandBuffer *cmd)
 void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui, uint64_t y, uint64_t y1)
 {
 	auto failed = (void*)-1;
-	if (!host_gpu_device() || !handle || size < 8 || (gui && !gui_hooks)
+	if (!host_gpu_device() || !handle || size < 8 || gui > 2 || (gui == 1 && !gui_hooks)
 		|| host_gpu_depth_format() == SDL_GPU_TEXTUREFORMAT_INVALID) return failed;
-	struct Draw { Pair *pair; Mesh *mesh; uint64_t vlen, plen; const Uint8 *vblock, *pblock, *textures; };
+	struct Draw { Pair *pair; Mesh *mesh; uint64_t vlen, plen; Mesh *inst; const Uint8 *vblock, *pblock, *textures; };
 	auto data = (const Uint8*)frame;
 	uint64_t count;
 	SDL_memcpy(&count, data, 8);
-	if (count > (size - 8) / 32) return failed;
+	if (count > (size - 8) / 40) return failed;
 	auto draws = (Draw*)SDL_malloc(sizeof(Draw) * (count ? count : 1));
 	const Uint8 *at = data + 8, *end = data + size;
 	uint64_t good = 0;
 	void *result = nullptr;
 	bool building = false;
 	uint64_t flats = 0;
-	for (; good < count && at + 32 <= end; ++good)
+	for (; good < count && at + 40 <= end; ++good)
 	{
 		auto d = &draws[good];
-		SDL_memcpy(d, at, 32);
-		at += 32;
+		SDL_memcpy(d, at, 40);
+		at += 40;
 		auto vpad = (d->vlen + 7) & ~(uint64_t)7, ppad = (d->plen + 7) & ~(uint64_t)7;
 		if (vpad > (uint64_t)(end - at) || ppad > (uint64_t)(end - at) - vpad) { result = failed; break; }
 		d->vblock = at;
@@ -955,7 +979,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 	SDL_GPUTexture *color = nullptr, *depth = nullptr, *samples = nullptr;
 	Uint32 w = 0, h = 0;
 	bool ready = result != failed && !building;
-	if (ready && gui)
+	if (ready && gui == 1)
 	{
 		auto can = gui_hooks->target(handle, &color, flat ? nullptr : &depth, &samples, &w, &h);
 		if (can < 0) result = failed;
@@ -991,7 +1015,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 	}
 	// what is read back of a target of this driver's
 	SDL_GPUTransferBuffer *transfer = nullptr;
-	if (ready && !gui)
+	if (ready && gui == 0)
 	{
 		SDL_GPUTransferBufferCreateInfo ti = {};
 		ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
@@ -1038,6 +1062,10 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 		{
 			auto d = &draws[i];
 			if (!d->mesh || !d->pair->stride) continue;
+			// a pair of instances is drawn with them, as many as there are
+			if (d->pair->num_instance && (!d->inst || !d->pair->inst_stride)) continue;
+			Uint32 instances = d->pair->num_instance ? (Uint32)(d->inst->floats / d->pair->inst_stride) : 1;
+			if (!instances) continue;
 			SDL_GPUTextureSamplerBinding bindings[max_pair_textures];
 			bool have = true;
 			for (int j = 0; have && j < d->pair->num_textures; ++j)
@@ -1051,16 +1079,23 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 			}
 			if (!have) continue;
 			SDL_BindGPUGraphicsPipeline(pass, d->pair->pipeline);
-			SDL_GPUBufferBinding binding = {d->mesh->buffer, 0};
-			SDL_BindGPUVertexBuffers(pass, 0, &binding, 1);
+			SDL_GPUBufferBinding binding[2] = {{d->mesh->buffer, 0}, {d->pair->num_instance ? d->inst->buffer : nullptr, 0}};
+			SDL_BindGPUVertexBuffers(pass, 0, binding, d->pair->num_instance ? 2 : 1);
 			SDL_PushGPUVertexUniformData(cmd, 0, d->vblock, (Uint32)d->vlen);
 			SDL_PushGPUFragmentUniformData(cmd, 0, d->pblock, (Uint32)d->plen);
 			SDL_PushGPUFragmentUniformData(cmd, 1, target_size, sizeof(target_size));
 			if (d->pair->num_textures) SDL_BindGPUFragmentSamplers(pass, 0, bindings, d->pair->num_textures);
-			SDL_DrawGPUPrimitives(pass, d->mesh->floats / d->pair->stride, 1, 0, 0);
+			SDL_DrawGPUPrimitives(pass, d->mesh->floats / d->pair->stride, instances, 0, 0);
 		}
 		SDL_EndGPURenderPass(pass);
-		if (gui)
+		if (gui == 2)
+		{
+			// kept on the GPU, for the draws after to read: nothing is read
+			// back, the ticket says when it is over
+			auto t = ticket_of(cmd, nullptr, 0);
+			result = t ? t : failed;
+		}
+		else if (gui == 1)
 		{
 			gui_hooks->drawn(handle, SDL_SubmitGPUCommandBufferAndAcquireFence(cmd));
 			// a ticket of it too, done says when the GPU is over it

@@ -15,10 +15,12 @@
 ;	input, (name type default min max)
 ;	const and global, (name type expr)
 ;	func, (name type ((name type) ...) block)
-;	stage, (kind attrs varyings textures buffers blend), kind is :pixel,
-;	:vertex, :func or :kernel, an attr and a varying are (name type), a
-;	texture is (name), a buffer is (name type access), access :read or
-;	:write, blend a pixel shader's, :nil, :shade or :darken
+;	stage, (kind attrs varyings textures buffers blend instances), kind is
+;	:pixel, :vertex, :func or :kernel, an attr and a varying are (name
+;	type), a texture is (name), a buffer is (name type access), access
+;	:read or :write, blend a pixel shader's, :nil, :shade or :darken, and
+;	instances how many of the attrs, the last, are each instance's, not
+;	each vertex's, (definstance)
 ;
 ;a file with no main is not a shader, it is functions, kind :func. Each
 ;can be made into a native function that Lisp calls, with numbers,
@@ -37,7 +39,7 @@
 ;Any vertex shader goes with any pixel shader whose varyings it has.
 ;
 ;a file with a buffer is a kernel, compute. Its main takes an index,
-;(defun main :void ((i :int)) ...), and is run once for each of a range of
+;(defun main :void (:int i) ...), and is run once for each of a range of
 ;them, reading and writing its buffers, (elem-get buf i) and (elem-set buf
 ;i val), arrays of 32 bit floats or ints. Its inputs are a block of
 ;uniforms. It gives nothing back, :void is the type of no value, and is
@@ -77,7 +79,7 @@
 	*sh_others* '(not float int pow atan2 clamp mix dot cross length normalize reflect texture elem-get)
 	;of ints, and >> keeps the sign, as a GPU's does
 	*sh_bits* '(logand logior logxor << >>)
-	*sh_words* '(definput defconst defglobal defattr defvarying deftexture defbuffer defblend defun
+	*sh_words* '(definput defconst defglobal defattr definstance defvarying deftexture defbuffer defblend defun
 		defq setq if when cond progn for break return elem-set))
 
 (defun sh-err (msg form)
@@ -111,8 +113,24 @@
 
 (defun shader-attrs (program)
 	; (shader-attrs program) -> ((name type) ...)
-	;what a vertex shader reads of each vertex
+	;what a vertex shader reads of each vertex, and then of each instance,
+	;(definstance)
 	(second (elem-get program 4)))
+
+(defun shader-instances (program)
+	; (shader-instances program) -> ((name type) ...)
+	;what a vertex shader reads of each instance it is drawn as, the last
+	;of its attrs, (definstance): a draw of it is of a mesh and a mesh of
+	;its instances, each drawn as all of the mesh, (gpu-draw-frame)
+	(defq attrs (shader-attrs program))
+	(slice attrs (- (length attrs) (ifn (elem-get (elem-get program 4) 6) 0)) -1))
+
+(defun shader-vertex-attrs (program)
+	; (shader-vertex-attrs program) -> ((name type) ...)
+	;what a vertex shader reads of each vertex, its attrs that are not its
+	;instances', (definstance)
+	(defq attrs (shader-attrs program))
+	(slice attrs 0 (- (length attrs) (ifn (elem-get (elem-get program 4) 6) 0))))
 
 (defun shader-varyings (program)
 	; (shader-varyings program) -> ((name type) ...)
@@ -176,6 +194,19 @@
 (defun sh-type (type form)
 	(unless (find type *sh_types*) (sh-err "unknown type" form))
 	type)
+
+(defun sh-params (params form)
+	; (sh-params params form) -> ((name type) ...)
+	;a function's params, each type then the names of that type,
+	;(:vec3 p n :float by)
+	(defq out (list) type :nil)
+	(each (lambda (p)
+			(cond
+				((find p *sh_types*) (setq type p))
+				((not type) (sh-err "a parameter's type comes before it" form))
+				((push out (list p type)))))
+		params)
+	out)
 
 (defun sh-op-type (op types)
 	;result type of a built in op, or :nil if the types are wrong
@@ -645,7 +676,7 @@
 	;function gives and takes. No body is read or checked, and the consts
 	;and globals are :lazy. (shader-full) reads the rest when it is wanted.
 	(defq syms (list) funcs (list) inputs (list) consts (list) globals (list)
-		attrs (list) varyings (list) textures (list) buffers (list) blend :nil sets_varying :nil
+		attrs (list) instances (list) varyings (list) textures (list) buffers (list) blend :nil sets_varying :nil
 		const_only :nil ret_type :nil loop_depth 0)
 	(each (lambda (form)
 			(unless (and (list? form) (nempty? form)) (sh-err "not a declaration" form))
@@ -654,23 +685,38 @@
 				;an import is read in its place before this, (shader-text)
 				((eql op 'import))
 				((eql op 'definput)
-					(unless (<= 2 n 5) (sh-err "wrong number of args" form))
-					(sh-name name form)
-					(unless (find (defq type (third form)) *sh_input_types*)
+					;the type, then the names of that type, or one name and its
+					;default, and the least and most it may be
+					(unless (>= n 2) (sh-err "wrong number of args" form))
+					(unless (find (defq type name) *sh_input_types*)
 						(sh-err "wrong input type" form))
-					(and (> (shader-size type) 1) (> n 2)
-						(sh-err "a vector or matrix input has no default" form))
-					(bind '(& & & &optional val lo hi) form)
-					(push inputs (list name type (sh-literal type val form)
-							(if lo (sh-literal type lo form)) (if hi (sh-literal type hi form))))
-					(push syms (list name type :input)))
-				((find op '(defattr defvarying))
-					(unless (= n 2) (sh-err "wrong number of args" form))
-					(sh-name name form)
-					(unless (find (defq type (third form)) *sh_vertex_types*)
+					(defq rest (slice form 2 -1))
+					(cond
+						((every (# (and (sym? %0) (not (starts-with ":" %0)))) rest)
+							(each (lambda (name)
+									(sh-name name form)
+									(push inputs (list name type (sh-literal type :nil form) :nil :nil))
+									(push syms (list name type :input)))
+								rest))
+						(:t (unless (<= (length rest) 4) (sh-err "wrong number of args" form))
+							(bind '(name &optional val lo hi) rest)
+							(sh-name name form)
+							(and (> (shader-size type) 1) val
+								(sh-err "a vector or matrix input has no default" form))
+							(push inputs (list name type (sh-literal type val form)
+									(if lo (sh-literal type lo form)) (if hi (sh-literal type hi form))))
+							(push syms (list name type :input)))))
+				((find op '(defattr definstance defvarying))
+					;the type, then the names of that type, each in turn: an
+					;instance's is read as an attr is, and comes after them all
+					(unless (>= n 2) (sh-err "wrong number of args, a type then its names" form))
+					(unless (find (defq type name) *sh_vertex_types*)
 						(sh-err "wrong type, a float or a vector" form))
-					(push (if (eql op 'defattr) attrs varyings) (list name type))
-					(push syms (list name type (if (eql op 'defattr) :attr :varying))))
+					(each (lambda (name)
+							(sh-name name form)
+							(push (case op (defattr attrs) (definstance instances) (:t varyings)) (list name type))
+							(push syms (list name type (if (eql op 'defvarying) :varying :attr))))
+						(slice form 2 -1)))
 				((eql op 'deftexture)
 					;a picture the shader reads from, with (texture name uv). It
 					;is given beside the inputs, and is not one: it is no number
@@ -697,7 +743,7 @@
 				((and head_only (find op '(defconst defglobal))))
 				((and head_only (eql op 'defun))
 					(unless (and (>= n 3) (list? (elem-get form 3))) (sh-err "wrong function header" form))
-					(push funcs (list name (third form) (elem-get form 3))))
+					(push funcs (list name (third form) (sh-params (elem-get form 3) form))))
 				((find op '(defconst defglobal))
 					(unless (= n 2) (sh-err "wrong number of args" form))
 					(sh-name name form)
@@ -709,6 +755,7 @@
 				((eql op 'defun)
 					(unless (and (>= n 3) (list? (defq params (elem-get form 3))))
 						(sh-err "wrong function header" form))
+					(setq params (sh-params params form))
 					(sh-name name form)
 					;:void is the main of a kernel's, and no other function's
 					(setq ret_type (if (and (eql name 'main) (eql (third form) :void)) :void (sh-type (third form) form)))
@@ -729,12 +776,14 @@
 	;main says which kind it is, a pixel shader's takes the frag coord, a
 	;vertex shader's takes nothing. With no main it is functions for Lisp
 	;to call
+	;an instance's attrs after the vertex's
+	(defq instance_count (length instances) attrs (cat attrs instances))
 	(defq f (sh-func 'main))
 	(cond
 		((nempty? buffers)
 			;a kernel, its main takes the index and gives nothing
 			(unless (and f (eql (second f) :void) (lmatch? (map (const second) (third f)) '(:int)))
-				(sh-err "no (defun main :void ((i :int)) ...) of a kernel" 'main))
+				(sh-err "no (defun main :void (:int i) ...) of a kernel" 'main))
 			(if (or (nempty? attrs) (nempty? varyings) (nempty? textures))
 				(sh-err "a kernel has no attrs, varyings or textures" 'main)))
 		((and f (eql (second f) :void))
@@ -745,7 +794,7 @@
 				(sh-err "functions for Lisp have no inputs, attrs or varyings, they have args" 'main)))
 		(:t (unless (and (eql (second f) :vec4)
 					(or (empty? (third f)) (lmatch? (map (const second) (third f)) '(:vec2))))
-				(sh-err "no (defun main :vec4 ((frag :vec2)) ...), or (defun main :vec4 () ...) for a vertex shader" 'main))
+				(sh-err "no (defun main :vec4 (:vec2 frag) ...), or (defun main :vec4 () ...) for a vertex shader" 'main))
 			;a matrix is an input, a global or a local of a shader, it
 			;is not handed to a function or back from one
 			(each (lambda ((name type params &ignore))
@@ -760,8 +809,8 @@
 		(if (nempty? attrs) (sh-err "a pixel shader has no attrs" (first (first attrs))))
 		(if sets_varying (sh-err "a pixel shader can not set a varying" 'main)))
 	(if head_only
-		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers blend) :nil :nil :nil)
-		(list inputs consts globals funcs (list kind attrs varyings textures buffers blend) (shader-key (str forms)) :nil :nil)))
+		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers blend instance_count) :nil :nil :nil)
+		(list inputs consts globals funcs (list kind attrs varyings textures buffers blend instance_count) (shader-key (str forms)) :nil :nil)))
 
 (defun shader-read (stream)
 	; (shader-read stream) -> forms
@@ -847,8 +896,10 @@
 							(push todo (sh-gather-open path :t))))
 					(:t (elem-set (last todo) +sh_gather_heading :nil)
 						(when lib
-							(unless (and (list? form) (find (first form) '(defconst defglobal defun)))
-								(sh-err "an imported file has only functions, consts and globals" form))
+							;a texture too, so a library of functions that read one, the
+							;sun's map, lib/gpu/shaders/sun.shader, has it with them
+							(unless (and (list? form) (find (first form) '(defconst defglobal deftexture defun)))
+								(sh-err "an imported file has only functions, consts, globals and textures" form))
 							(if (eql (second form) 'main) (sh-err "an imported file has no main" form)))))))))
 
 (defun shader-text (file)

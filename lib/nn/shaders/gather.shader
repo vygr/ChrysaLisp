@@ -12,11 +12,11 @@
 (defbuffer y :int :write)
 ;how many inputs a sample has, and where the inputs and labels start in
 ;the data, in bytes
-(definput ins :int 784)
-(definput inputs :int 0)
-(definput labels :int 0)
+(definput :int ins 784)
+(definput :int inputs 0)
+(definput :int labels 0)
 
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	(defq s (/ i ins) k (- i (* s ins)) n (elem-get idx s) at (+ inputs (* n ins) k))
 	(elem-set x i (/ (float (logand (>> (elem-get data (>> at 2)) (* (logand at 3) 8)) 255)) 255.0))
 	(when (= k 0)

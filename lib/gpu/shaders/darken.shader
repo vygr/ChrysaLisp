@@ -11,5 +11,5 @@
 
 (defblend :darken)
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(vec4 0.0 0.0 0.0 1.0))

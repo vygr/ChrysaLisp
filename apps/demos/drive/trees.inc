@@ -5,9 +5,10 @@
 ; with its place and normal on the crown a level coarser, the nearest of
 ; its surface, for the vertex shader to bring it to that shape as the
 ; chunk nears the one a level up, so none pops as they change places. A
-; chunk's trees are of the kinds, each put in place by a kernel,
-; trees.shader: moved, turned, sized and tinted, all of them one mesh,
-; as the world is still.
+; chunk's trees are of the kinds, each a list of where each tree is, its
+; size, turn, tint and kind, its instances, and its kind's mesh at the
+; chunk's level is drawn as each of them, tree_vertex.shader, moved,
+; turned and sized there.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/surface.inc")
@@ -20,11 +21,11 @@
 	(enum conifer broadleaf poplar bush))
 (defq +tree_kinds 4
 	;a vertex of a kind's mesh: x y z, its normal, 0 for the crown or 1 for
-	;the trunk, one more, and its place and normal a level coarser; a tree
-	;to place: x y z, its size, the cosine and sine of its turn, its tint,
-	;and one more; a placed vertex as the shaders want it, x y z 1, its
-	;normal, its paint, and its place and normal a level coarser
-	+tree_unit 14 +tree_place 8 +tree_floats 14)
+	;the trunk, one more, and its place and normal a level coarser; a tree,
+	;an instance of its kind's mesh: x y z, its size, the cosine and sine
+	;of its turn, its tint, its kind, how wide it is of its height, and how
+	;far it leans across of up, x and z
+	+tree_unit 14 +tree_place 11)
 
 ;module
 (env-push)
@@ -166,24 +167,7 @@
 			sides (cat (rest sides) (list (first sides)))))
 	out)
 
-(defun tree-kernel ()
-	; (tree-kernel) -> (program native)
-	;the kernel that places the trees, for a child to make the once and keep
-	(defq prog (shader-load "apps/demos/drive/trees.shader"))
-	(list prog (shader-vp-kernel prog)))
-
-(defun tree-place (kernel unit trees)
-	; (tree-place kernel unit trees) -> floats
-	;every tree of a kind, (x y z size cos sin tint 0) each, its mesh
-	;moved, turned, sized and tinted, one mesh of them all
-	(bind '(prog native) kernel)
-	(defq count (/ (length unit) +tree_unit) n (* count (/ (length trees) +tree_place))
-		out (fill (floats) (* n +tree_floats) +float_0))
-	(if (> n 0)
-		(shader-vp-run prog native (shader-vp-frame prog native (list (list 'count count))) 0 n (list unit trees out)))
-	out)
-
 ;module
-(export-symbols '(tree-unit tree-kernel tree-place))
+(export-symbols '(tree-unit))
 (export-classes '(Iso-conifer Iso-crown Iso-poplar))
 (env-pop)

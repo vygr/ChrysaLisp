@@ -19,7 +19,7 @@
 
 (defun sh-main (&rest lines)
 	;a program that is a main with this body
-	(sh-src (cat "(defun main :vec4 ((frag :vec2)) " (join lines " ") ")")))
+	(sh-src (cat "(defun main :vec4 (:vec2 frag) " (join lines " ") ")")))
 
 (defun sh-pixel (program &optional vals x y)
 	;the vec4 the native code gives for one pixel, as fixeds
@@ -44,13 +44,13 @@
 
 ;the tree for a small program
 (defq prog (sh-src
-		"(definput k :float 1.5 0.0 4.0)"
-		"(definput n :int 3)"
-		"(definput size :vec2)"
+		"(definput :float k 1.5 0.0 4.0)"
+		"(definput :int n 3)"
+		"(definput :vec2 size)"
 		"(defconst two 2.0)"
 		"(defglobal g (* k two))"
-		"(defun half :float ((a :float)) (return (* a 0.5)))"
-		"(defun main :vec4 ((frag :vec2)) (return (vec4 (half g) frag 1.0)))"))
+		"(defun half :float (:float a) (return (* a 0.5)))"
+		"(defun main :vec4 (:vec2 frag) (return (vec4 (half g) frag 1.0)))"))
 (bind '(inputs consts globals funcs &ignore) prog)
 (assert-list-eq "inputs" '((k :float 1.5 0.0 4.0) (n :int 3 :nil :nil) (size :vec2 0 :nil :nil)) inputs)
 (assert-list-eq "const" '((two :float (:float :lit "2.0000"))) consts)
@@ -62,7 +62,7 @@
 
 ;float literals are decimals, to 4 places from the reader, or as given in a str
 (defq prog (sh-src "(defconst a 0.001)" "(defconst b -43758.5453)" {(defconst c "3.1415926535898")} {(defconst d "7")}
-		"(defun main :vec4 ((frag :vec2)) (return (vec4 a b c d)))"))
+		"(defun main :vec4 (:vec2 frag) (return (vec4 a b c d)))"))
 (assert-list-eq "decimal literals" '("0.0010" "-43758.5453" "3.1415926535898" "7.0")
 	(map (# (third (third %0))) (second prog)))
 
@@ -97,24 +97,24 @@
 (assert-error "local is a reserved word" (sh-main "(defq sin 1.0)" "(return (vec4 1.0))") {Shader, name is a reserved word !})
 (assert-error "setq changes the type" (sh-main "(defq a 1.0)" "(setq a 1)" "(return (vec4 a))") {Shader, wrong types !})
 (assert-error "setq of a loop counter" (sh-main "(for (i 0 4) (setq i 2))" "(return (vec4 1.0))") {Shader, can only set a local, a parameter or a varying !})
-(assert-error "setq of a const" (sh-src "(defconst c 1.0)" "(defun main :vec4 ((frag :vec2)) (setq c 2.0) (return (vec4 c)))") {Shader, can only set a local, a parameter or a varying !})
-(assert-error "setq of an input" (sh-src "(definput k :float)" "(defun main :vec4 ((frag :vec2)) (setq k 2.0) (return (vec4 k)))") {Shader, can only set a local, a parameter or a varying !})
+(assert-error "setq of a const" (sh-src "(defconst c 1.0)" "(defun main :vec4 (:vec2 frag) (setq c 2.0) (return (vec4 c)))") {Shader, can only set a local, a parameter or a varying !})
+(assert-error "setq of an input" (sh-src "(definput :float k)" "(defun main :vec4 (:vec2 frag) (setq k 2.0) (return (vec4 k)))") {Shader, can only set a local, a parameter or a varying !})
 (assert-error "component out of range" (sh-main "(return (vec4 (:z frag)))") {Shader, component out of range !})
 (assert-error "component set twice" (sh-main "(defq a (vec2 1.0))" "(setq (:xx a) (vec2 1.0))" "(return (vec4 a a))") {Shader, wrong types !})
 (assert-error "break outside a loop" (sh-main "(break)" "(return (vec4 1.0))") {Shader, break outside a loop !})
-(assert-error "loop bound is not a constant" (sh-src "(definput n :int)" "(defun main :vec4 ((frag :vec2)) (for (i 0 n)) (return (vec4 1.0)))") {Shader, loop bound is not a constant int !})
-(assert-error "const from an input" (sh-src "(definput k :float)" "(defconst c (* k 2.0))" "(defun main :vec4 ((frag :vec2)) (return (vec4 c)))") {Shader, not a constant !})
-(assert-error "wrong args to function" (sh-src "(defun f :float ((a :float)) (return a))" "(defun main :vec4 ((frag :vec2)) (return (vec4 (f 1))))") {Shader, wrong args to function !})
-(assert-error "recursion" (sh-src "(defun f :float ((a :float)) (return (f a)))" "(defun main :vec4 ((frag :vec2)) (return (vec4 (f 1.0))))") {Shader, unknown function !})
-(assert-error "a main that is neither kind" (sh-src "(defun main :float ((a :float)) (return a))") {Shader, no (defun main :vec4 ((frag :vec2)) ...), or (defun main :vec4 () ...) for a vertex shader !})
-(assert-error "wrong main" (sh-src "(defun main :vec3 ((frag :vec2)) (return (vec3 1.0)))") {Shader, no (defun main :vec4 ((frag :vec2)) ...), or (defun main :vec4 () ...) for a vertex shader !})
-(assert-error "vector input with a default" (sh-src "(definput v :vec2 1.0)" "(defun main :vec4 ((frag :vec2)) (return (vec4 1.0)))") {Shader, a vector or matrix input has no default !})
-(assert-error "float input with an int default" (sh-src "(definput k :float 1)" "(defun main :vec4 ((frag :vec2)) (return (vec4 1.0)))") {Shader, wrong input value !})
+(assert-error "loop bound is not a constant" (sh-src "(definput :int n)" "(defun main :vec4 (:vec2 frag) (for (i 0 n)) (return (vec4 1.0)))") {Shader, loop bound is not a constant int !})
+(assert-error "const from an input" (sh-src "(definput :float k)" "(defconst c (* k 2.0))" "(defun main :vec4 (:vec2 frag) (return (vec4 c)))") {Shader, not a constant !})
+(assert-error "wrong args to function" (sh-src "(defun f :float (:float a) (return a))" "(defun main :vec4 (:vec2 frag) (return (vec4 (f 1))))") {Shader, wrong args to function !})
+(assert-error "recursion" (sh-src "(defun f :float (:float a) (return (f a)))" "(defun main :vec4 (:vec2 frag) (return (vec4 (f 1.0))))") {Shader, unknown function !})
+(assert-error "a main that is neither kind" (sh-src "(defun main :float (:float a) (return a))") {Shader, no (defun main :vec4 (:vec2 frag) ...), or (defun main :vec4 () ...) for a vertex shader !})
+(assert-error "wrong main" (sh-src "(defun main :vec3 (:vec2 frag) (return (vec3 1.0)))") {Shader, no (defun main :vec4 (:vec2 frag) ...), or (defun main :vec4 () ...) for a vertex shader !})
+(assert-error "vector input with a default" (sh-src "(definput :vec2 v 1.0)" "(defun main :vec4 (:vec2 frag) (return (vec4 1.0)))") {Shader, a vector or matrix input has no default !})
+(assert-error "float input with an int default" (sh-src "(definput :float k 1)" "(defun main :vec4 (:vec2 frag) (return (vec4 1.0)))") {Shader, wrong input value !})
 (assert-error "not a number" (sh-main {(return (vec4 "1.0e3"))}) {Shader, not a number !})
 ;the declarations were once input, const and global
-(assert-error "input is not a declaration" (sh-src "(input k :float)" "(defun main :vec4 ((frag :vec2)) (return (vec4 k)))") {Shader, unknown declaration !})
-(assert-error "const is not a declaration" (sh-src "(const c 1.0)" "(defun main :vec4 ((frag :vec2)) (return (vec4 c)))") {Shader, unknown declaration !})
-(assert-error "global is not a declaration" (sh-src "(global g 1.0)" "(defun main :vec4 ((frag :vec2)) (return (vec4 g)))") {Shader, unknown declaration !})
+(assert-error "input is not a declaration" (sh-src "(input k :float)" "(defun main :vec4 (:vec2 frag) (return (vec4 k)))") {Shader, unknown declaration !})
+(assert-error "const is not a declaration" (sh-src "(const c 1.0)" "(defun main :vec4 (:vec2 frag) (return (vec4 c)))") {Shader, unknown declaration !})
+(assert-error "global is not a declaration" (sh-src "(global g 1.0)" "(defun main :vec4 (:vec2 frag) (return (vec4 g)))") {Shader, unknown declaration !})
 
 ;a cond is the ifs it is, as the value of a function and as a statement
 (assert-list-eq "a cond as the value is its ifs"
@@ -130,8 +130,8 @@
 
 ;the last form of a function is its value
 (assert-list-eq "last form is the value"
-	(last (sh-src "(defun f :float ((a :float)) (return (* a 2.0)))" "(defun main :vec4 ((frag :vec2)) (return (vec4 (f 1.0))))"))
-	(last (sh-src "(defun f :float ((a :float)) (* a 2.0))" "(defun main :vec4 ((frag :vec2)) (vec4 (f 1.0)))")))
+	(last (sh-src "(defun f :float (:float a) (return (* a 2.0)))" "(defun main :vec4 (:vec2 frag) (return (vec4 (f 1.0))))"))
+	(last (sh-src "(defun f :float (:float a) (* a 2.0))" "(defun main :vec4 (:vec2 frag) (vec4 (f 1.0)))")))
 (assert-list-eq "last form of each arm of a last if"
 	(last (sh-main "(if (> (:x frag) 1.0) (return (vec4 1.0)) (return (vec4 0.0)))"))
 	(last (sh-main "(if (> (:x frag) 1.0) (vec4 1.0) (vec4 0.0))")))
@@ -272,18 +272,18 @@
 
 ;functions, a parameter is a copy, and locals do not leak between calls
 (assert-pixel "function calls" '(4.0 1.0 6.0 2.0)
-	(sh-src "(defun twice :float ((a :float)) (setq a (* a 2.0)) (return a))"
-		"(defun both :vec2 ((v :vec2)) (defq a 1.0) (setq (:x v) (twice (:x v))) (return (+ v a)))"
-		"(defun main :vec4 ((frag :vec2))"
+	(sh-src "(defun twice :float (:float a) (setq a (* a 2.0)) (return a))"
+		"(defun both :vec2 (:vec2 v) (defq a 1.0) (setq (:x v) (twice (:x v))) (return (+ v a)))"
+		"(defun main :vec4 (:vec2 frag)"
 		"(defq a 1.0 v (vec2 1.0 1.0) b (twice (twice a)) w (both v))"
 		"(return (vec4 b a (+ (:x w) (:x v) (:y w)) (:y w))))"))
 
 ;inputs, constants, globals and the frag coord
 (defq prog (sh-src
-		"(definput k :float 1.5)" "(definput n :int 3)" "(definput size :vec2)"
+		"(definput :float k 1.5)" "(definput :int n 3)" "(definput :vec2 size)"
 		"(defconst two 2.0)" "(defconst four (* two two))"
 		"(defglobal g (* k two))" "(defglobal h (+ g (float n)))"
-		"(defun main :vec4 ((frag :vec2)) (return (vec4 (+ g four) h (/ frag size))))"))
+		"(defun main :vec4 (:vec2 frag) (return (vec4 (+ g four) h (/ frag size))))"))
 (assert-pixel "defaults" '(7.0 6.0 0.25 0.25) prog '((size (2.0 2.0))))
 (assert-pixel "values given" '(5.0 6.0 0.625 0.875) prog '((size (4.0 4.0)) (n 5) (k 0.5)) 2 3)
 (defq native (shader-vp prog)
@@ -425,11 +425,11 @@
 			"}"
 			"") sh_lf)
 	(shader-msl (sh-src
-			"(definput k :float 1.5)" "(definput b :vec3)" "(definput n :int 3)" "(definput size :vec2)"
+			"(definput :float k 1.5)" "(definput :vec3 b)" "(definput :int n 3)" "(definput :vec2 size)"
 			"(defconst two 2.0)"
 			"(defglobal g (* k two))"
-			"(defun half :vec3 ((a :vec3)) (return (mod (max a 0.5) two)))"
-			"(defun main :vec4 ((frag :vec2))"
+			"(defun half :vec3 (:vec3 a) (return (mod (max a 0.5) two)))"
+			"(defun main :vec4 (:vec2 frag)"
 			"(defq c (half b))"
 			"(for (i 0 4) (if (> (float i) g) (break) (setq c (+ c 0.25))))"
 			"(setq (:zx c) (- (:xy c)))"
@@ -483,14 +483,14 @@
 (assert-true "SPIR-V vertex block set" (spvt-has? insts 71 :nil 34 1))
 
 (defq module (shader-spirv (sh-src
-			"(definput k :float 1.5 0.0 4.0)"
-			"(definput n :int 3)"
-			"(definput tint :vec3)"
+			"(definput :float k 1.5 0.0 4.0)"
+			"(definput :int n 3)"
+			"(definput :vec3 tint)"
 			"(defconst two 2.0)"
 			"(defglobal scale (* k two))"
-			"(defun wave :float ((a :float))"
+			"(defun wave :float (:float a)"
 			"	(return (sin (* a scale))))"
-			"(defun main :vec4 ((frag :vec2))"
+			"(defun main :vec4 (:vec2 frag)"
 			"	(defq c (vec3 0.0) total 0.0)"
 			"	(for (i 0 8)"
 			"		(if (> total 3.0) (break))"
@@ -524,9 +524,9 @@
 (report-header "GPU: shader language, the inputs block")
 
 (defq prog (sh-src
-		"(definput a :float 1.5)" "(definput b :vec3)" "(definput c :int -3)" "(definput d :vec2)"
-		"(definput e :float 0.2)" "(definput f :vec4)" "(definput g :int 7)"
-		"(defun main :vec4 ((frag :vec2)) (return (vec4 a e (:x d) (:z b))))"))
+		"(definput :float a 1.5)" "(definput :vec3 b)" "(definput :int c -3)" "(definput :vec2 d)"
+		"(definput :float e 0.2)" "(definput :vec4 f)" "(definput :int g 7)"
+		"(defun main :vec4 (:vec2 frag) (return (vec4 a e (:x d) (:z b))))"))
 (assert-list-eq "layout" '(80 (a :float 0) (b :vec3 16) (c :int 28) (d :vec2 32)
 		(e :float 40) (f :vec4 48) (g :int 64)) (shader-layout prog))
 (defq blk (shader-pack prog))
@@ -563,8 +563,8 @@
 
 ;a tile as 32 bit argb pixels, clamped, and with the top row first. A
 ;byte is the nearest to 255 of the float, as a GPU writes one
-(defq prog (sh-src "(definput k :float 4.0)" "(definput n :int 2)"
-		"(defun main :vec4 ((frag :vec2)) (return (vec4 (/ frag k) (float n) -1.0)))")
+(defq prog (sh-src "(definput :float k 4.0)" "(definput :int n 2)"
+		"(defun main :vec4 (:vec2 frag) (return (vec4 (/ frag k) (float n) -1.0)))")
 	native (shader-vp prog) frame (shader-vp-frame prog native))
 (assert-true "native function" (func? (first native)))
 (assert-eq "frame holds the inputs, a float as the 32 bit float it is" (n2d 4.0) (sh-float-to-double (get-uint frame 0)))
@@ -584,13 +584,13 @@
 
 ;every float register is in use at once here, and a call saves them all
 (assert-pixel "registers saved over calls" '(13.0 26.0 39.0 52.0)
-	(sh-src "(defun f :vec4 ((a :vec4)) (return (* a 2.0)))"
-		"(defun main :vec4 ((frag :vec2))"
+	(sh-src "(defun f :vec4 (:vec4 a) (return (* a 2.0)))"
+		"(defun main :vec4 (:vec2 frag)"
 		"(defq a (vec4 1.0 2.0 3.0 4.0))"
 		"(return (+ a (+ (f a) (f (+ a (f (f a))))))))"))
 ;one more value held and there is no register for it
-(defq prog (sh-src "(defun f :vec4 ((a :vec4)) (return (* a 2.0)))"
-		"(defun main :vec4 ((frag :vec2))"
+(defq prog (sh-src "(defun f :vec4 (:vec4 a) (return (* a 2.0)))"
+		"(defun main :vec4 (:vec2 frag)"
 		"(defq a (vec4 1.0 2.0 3.0 4.0))"
 		"(return (+ a (+ (f a) (+ (f (f a)) (+ a (f (+ a (f (f a))))))))))"))
 (assert-error "deep expression, VP back end" (shader-vp prog) {Shader, expression needs too many registers !})
@@ -649,15 +649,15 @@
 ;a vertex shader, its main takes nothing. It reads the attrs of a vertex
 ;and its inputs, gives where the vertex is, and sets its varyings
 (defq vert (sh-src
-		"(definput model :mat4)"
-		"(definput view :mat4)"
-		"(definput tint :vec3)"
-		"(defattr position :vec3)"
-		"(defattr normal :vec3)"
-		"(defvarying shade :float)"
-		"(defvarying color :vec3)"
-		"(defvarying unset :vec2)"
-		"(defun lit :float ((n :vec3)) (max (dot n (vec3 0.0 0.0 1.0)) 0.0))"
+		"(definput :mat4 model)"
+		"(definput :mat4 view)"
+		"(definput :vec3 tint)"
+		"(defattr :vec3 position)"
+		"(defattr :vec3 normal)"
+		"(defvarying :float shade)"
+		"(defvarying :vec3 color)"
+		"(defvarying :vec2 unset)"
+		"(defun lit :float (:vec3 n) (max (dot n (vec3 0.0 0.0 1.0)) 0.0))"
 		"(defun main :vec4 ()"
 		"	(defq n (* model normal))"
 		"	(setq shade (lit n) color (* tint shade))"
@@ -671,7 +671,7 @@
 ;the types of a matrix
 (defun sh-vert-type (&rest lines)
 	;the type of the first local of the main of a vertex shader
-	(first (third (first (last (first (elem-get (sh-src "(definput m :mat4)" "(definput v :vec4)"
+	(first (third (first (last (first (elem-get (sh-src "(definput :mat4 m)" "(definput :vec4 v)"
 								(cat "(defun main :vec4 () " (join lines " ") ")")) 3)))))))
 (test-cases
 	(sh-vert-type "(defq a (* m v))" "a") :vec4
@@ -684,25 +684,25 @@
 (assert-error "a matrix times a float" (sh-vert-type "(defq a (* m 2.0))" "v") {Shader, wrong types !})
 (assert-error "a matrix added" (sh-vert-type "(defq a (+ m m))" "v") {Shader, wrong types !})
 (assert-error "a matrix has no components" (sh-vert-type "(defq a (:x m))" "v") {Shader, components of a value that is not a vector !})
-(assert-error "a matrix input has no default" (sh-src "(definput m :mat4 1.0)" "(defun main :vec4 () (vec4 0.0))") {Shader, a vector or matrix input has no default !})
+(assert-error "a matrix input has no default" (sh-src "(definput :mat4 m 1.0)" "(defun main :vec4 () (vec4 0.0))") {Shader, a vector or matrix input has no default !})
 
 ;what is not allowed
 (assert-error "an attr can not be set"
-	(sh-src "(defattr p :vec3)" "(defun main :vec4 () (setq p (vec3 0.0)) (vec4 p 1.0))") {Shader, can only set a local, a parameter or a varying !})
+	(sh-src "(defattr :vec3 p)" "(defun main :vec4 () (setq p (vec3 0.0)) (vec4 p 1.0))") {Shader, can only set a local, a parameter or a varying !})
 (assert-error "an attr of a matrix"
-	(sh-src "(defattr p :mat4)" "(defun main :vec4 () (vec4 0.0))") {Shader, wrong type, a float or a vector !})
+	(sh-src "(defattr :mat4 p)" "(defun main :vec4 () (vec4 0.0))") {Shader, wrong type, a float or a vector !})
 (assert-error "a varying of an int"
-	(sh-src "(defvarying p :int)" "(defun main :vec4 () (vec4 0.0))") {Shader, wrong type, a float or a vector !})
+	(sh-src "(defvarying :int p)" "(defun main :vec4 () (vec4 0.0))") {Shader, wrong type, a float or a vector !})
 (assert-error "a pixel shader with an attr"
-	(sh-src "(defattr p :vec3)" "(defun main :vec4 ((frag :vec2)) (vec4 p 1.0))") {Shader, a pixel shader has no attrs !})
+	(sh-src "(defattr :vec3 p)" "(defun main :vec4 (:vec2 frag) (vec4 p 1.0))") {Shader, a pixel shader has no attrs !})
 (assert-error "a pixel shader that sets a varying"
-	(sh-src "(defvarying c :vec3)" "(defun main :vec4 ((frag :vec2)) (setq c (vec3 0.0)) (vec4 c 1.0))") {Shader, a pixel shader can not set a varying !})
+	(sh-src "(defvarying :vec3 c)" "(defun main :vec4 (:vec2 frag) (setq c (vec3 0.0)) (vec4 c 1.0))") {Shader, a pixel shader can not set a varying !})
 (assert-error "a varying set to the wrong type"
-	(sh-src "(defvarying c :vec3)" "(defun main :vec4 () (setq c 1.0) (vec4 0.0))") {Shader, wrong types !})
+	(sh-src "(defvarying :vec3 c)" "(defun main :vec4 () (setq c 1.0) (vec4 0.0))") {Shader, wrong types !})
 (assert-error "a varying can not be a constant"
-	(sh-src "(defvarying c :float)" "(defconst k (* c 2.0))" "(defun main :vec4 () (vec4 0.0))") {Shader, not a constant !})
+	(sh-src "(defvarying :float c)" "(defconst k (* c 2.0))" "(defun main :vec4 () (vec4 0.0))") {Shader, not a constant !})
 (assert-error "main with the wrong parameters"
-	(sh-src "(defun main :vec4 ((a :float)) (vec4 a))") {Shader, no (defun main :vec4 ((frag :vec2)) ...), or (defun main :vec4 () ...) for a vertex shader !})
+	(sh-src "(defun main :vec4 (:float a) (vec4 a))") {Shader, no (defun main :vec4 (:vec2 frag) ...), or (defun main :vec4 () ...) for a vertex shader !})
 
 ;the inputs block, a matrix is its 4 columns, on a 16 byte boundary, and
 ;is given a row at a time
@@ -755,26 +755,26 @@
 ;a pixel shader reads varyings, by name, and goes with a vertex shader
 ;that has them
 (defq pix (sh-src
-		"(defvarying color :vec3)"
-		"(defvarying shade :float)"
-		"(defun main :vec4 ((frag :vec2)) (vec4 (* color shade) 1.0))"))
+		"(defvarying :vec3 color)"
+		"(defvarying :float shade)"
+		"(defun main :vec4 (:vec2 frag) (vec4 (* color shade) 1.0))"))
 (assert-list-eq "the varyings of a pixel shader" '((color :vec3) (shade :float)) (shader-varyings pix))
 (assert-true "a pair" (lmatch? (shader-pair vert pix) (list vert pix)))
 (assert-true "a pixel shader with no varyings goes with any vertex shader"
 	(shader-pair vert film))
 (assert-error "a varying the vertex shader has not got"
-	(shader-pair vert (sh-src "(defvarying glow :float)" "(defun main :vec4 ((frag :vec2)) (vec4 glow))")) {Shader, the vertex shader has no such varying !})
+	(shader-pair vert (sh-src "(defvarying :float glow)" "(defun main :vec4 (:vec2 frag) (vec4 glow))")) {Shader, the vertex shader has no such varying !})
 (assert-error "a varying of another type"
-	(shader-pair vert (sh-src "(defvarying shade :vec2)" "(defun main :vec4 ((frag :vec2)) (vec4 shade shade))")) {Shader, the vertex shader has no such varying !})
+	(shader-pair vert (sh-src "(defvarying :vec2 shade)" "(defun main :vec4 (:vec2 frag) (vec4 shade shade))")) {Shader, the vertex shader has no such varying !})
 (assert-error "two pixel shaders are not a pair" (shader-pair pix pix) {Shader, not a vertex shader !})
 (assert-error "two vertex shaders are not a pair" (shader-pair vert vert) {Shader, not a pixel shader !})
 
 ;matrices kept in locals and globals, set, and multiplied together
 (defq vert2 (sh-src
-		"(definput a :mat4)"
-		"(definput b :mat4)"
-		"(defattr p :vec4)"
-		"(defvarying turned :vec3)"
+		"(definput :mat4 a)"
+		"(definput :mat4 b)"
+		"(defattr :vec4 p)"
+		"(defvarying :vec3 turned)"
 		"(defglobal ab (* a b))"
 		"(defun main :vec4 ()"
 		"	(defq m ab n b)"
@@ -799,12 +799,12 @@
 ;by two registers. A call of the system must not lose them, nor a function
 ;of the shader's own that reads an attr, and a varying can be read back
 (defq vert3 (sh-src
-		"(definput a :mat4)"
-		"(defattr p :vec4)"
-		"(defattr k :float)"
-		"(defvarying wave :vec2)"
-		"(defvarying far :float)"
-		"(defun bend :float ((x :float)) (+ (sin (* x k)) (pow (abs (:y p)) 1.5)))"
+		"(definput :mat4 a)"
+		"(defattr :vec4 p)"
+		"(defattr :float k)"
+		"(defvarying :vec2 wave)"
+		"(defvarying :float far)"
+		"(defun bend :float (:float x) (+ (sin (* x k)) (pow (abs (:y p)) 1.5)))"
 		"(defun main :vec4 ()"
 		"	(setq wave (vec2 (bend (:x p)) (cos k)))"
 		"	(setq far (+ (:x wave) (:y wave) (:z p)))"
@@ -831,9 +831,9 @@
 				(map! (const n2q) (list out3) (* (!) 7) (* (inc (!)) 7)))))
 	pts3)
 (assert-error "a function can not take a matrix"
-	(sh-src "(defun f :vec4 ((m :mat4)) (vec4 0.0))" "(defun main :vec4 () (vec4 0.0))") {Shader, a function can not take a matrix !})
+	(sh-src "(defun f :vec4 (:mat4 m) (vec4 0.0))" "(defun main :vec4 () (vec4 0.0))") {Shader, a function can not take a matrix !})
 (assert-error "a function can not give a matrix"
-	(sh-src "(definput m :mat4)" "(defun f :mat4 () m)" "(defun main :vec4 () (vec4 0.0))") {Shader, a function can not give a matrix !})
+	(sh-src "(definput :mat4 m)" "(defun f :mat4 () m)" "(defun main :vec4 () (vec4 0.0))") {Shader, a function can not give a matrix !})
 
 (report-header "GPU: shader language, triangles drawn by a pair of shaders")
 
@@ -846,11 +846,11 @@
 ;more varyings than the pixel shader reads, and in another order. The
 ;matrix gives a w that changes with depth, so a varying has perspective
 ;to get right
-(defq tvert (sh-src "(definput m :mat4)" "(defattr p :vec4)" "(defattr c :vec3)" "(defattr k :float)"
-		"(defvarying unused :vec2)" "(defvarying glow :float)" "(defvarying col :vec3)"
+(defq tvert (sh-src "(definput :mat4 m)" "(defattr :vec4 p)" "(defattr :vec3 c)" "(defattr :float k)"
+		"(defvarying :vec2 unused)" "(defvarying :float glow)" "(defvarying :vec3 col)"
 		"(defun main :vec4 () (setq col c glow k) (* m p))")
-	tpix (sh-src "(definput gain :float 1.0)" "(defvarying col :vec3)" "(defvarying glow :float)"
-		"(defun main :vec4 ((frag :vec2)) (vec4 (* col glow gain) (/ (:y frag) 20.0)))")
+	tpix (sh-src "(definput :float gain 1.0)" "(defvarying :vec3 col)" "(defvarying :float glow)"
+		"(defun main :vec4 (:vec2 frag) (vec4 (* col glow gain) (/ (:y frag) 20.0)))")
 	pipe (shader-vp-pipeline tvert tpix)
 	tm (apply (const doubles) (map (const n2d) '(1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.7 1.2)))
 	;two that cross in depth, one that faces away, and one behind the eye
@@ -911,8 +911,8 @@
 	'(("in the middle" 3 5 17 14) ("partly off the screen" -5 -5 40 8)))
 
 ;the nearer triangle is the one seen, whichever is drawn first
-(defq tsolid (sh-src "(definput gain :float 1.0)" "(defvarying col :vec3)" "(defvarying glow :float)"
-		"(defun main :vec4 ((frag :vec2)) (vec4 (* col glow gain) 1.0))")
+(defq tsolid (sh-src "(definput :float gain 1.0)" "(defvarying :vec3 col)" "(defvarying :float glow)"
+		"(defun main :vec4 (:vec2 frag) (vec4 (* col glow gain) 1.0))")
 	pipe_solid (shader-vp-pipeline tvert tsolid)
 	solid (tri-draw pipe_solid ttris))
 (defq canvas (Canvas 20 20 1) pixmap (getf canvas +canvas_pixmap 0) depth (shader-vp-depth 20 20))
@@ -925,8 +925,8 @@
 ;they are all tests of a pixel going over what is there. Here, the two
 ;quick ways, and what is under a see through pixel
 (defun tri-alpha (alpha)
-	(sh-src "(definput gain :float 1.0)" "(defvarying col :vec3)" "(defvarying glow :float)"
-		(cat "(defun main :vec4 ((frag :vec2)) (vec4 (* col glow gain) " alpha "))")))
+	(sh-src "(definput :float gain 1.0)" "(defvarying :vec3 col)" "(defvarying :float glow)"
+		(cat "(defun main :vec4 (:vec2 frag) (vec4 (* col glow gain) " alpha "))")))
 (defq tnone (tri-alpha "0.0") thalf (tri-alpha "0.5") tover (tri-alpha "7.0"))
 (defq canvas (Canvas 20 20 1) pixmap (getf canvas +canvas_pixmap 0) depth (shader-vp-depth 20 20))
 (shader-vp-draw-tris (shader-vp-pipeline tvert tnone) tverts ttris pixmap depth tvv tpv)
@@ -1004,7 +1004,7 @@
 			(if (= (get-uint solid (* (!) 4)) 0) (/= p 0) (/= p 0xff4080bf))) '() :nil 0 400)))
 (assert-list-eq "the one vertex function for both pairs" (first (third pipe)) (first (third pipe2)))
 (assert-error "a pair that does not go together" (shader-vp-pipeline tvert
-		(sh-src "(defvarying nope :float)" "(defun main :vec4 ((frag :vec2)) (vec4 nope))")) {Shader, the vertex shader has no such varying !})
+		(sh-src "(defvarying :float nope)" "(defun main :vec4 (:vec2 frag) (vec4 nope))")) {Shader, the vertex shader has no such varying !})
 
 ;the Metal text for a pair, a vertex function and a fragment function
 (bind '(mv mf) (shader-msl-pair vert pix))
@@ -1023,7 +1023,7 @@
 				"\treturn float4(c.xyz * c.w, c.w);"))))
 (assert-true "MSL pair, a matrix times a vec3" (found? mv "sh_mul3(model_, normal_)"))
 (assert-error "MSL pair, two that do not go together" (shader-msl-pair vert
-		(sh-src "(defvarying nope :float)" "(defun main :vec4 ((frag :vec2)) (vec4 nope))")) {Shader, the vertex shader has no such varying !})
+		(sh-src "(defvarying :float nope)" "(defun main :vec4 (:vec2 frag) (vec4 nope))")) {Shader, the vertex shader has no such varying !})
 
 ;the GLSL text for a pair, a vertex shader and a fragment shader
 (bind '(gv gf) (shader-glsl-pair vert pix))
@@ -1044,7 +1044,7 @@
 (assert-true "GLSL pair, the fragment shader has no attribute" (not (found? gf "attribute")))
 (assert-true "GLSL pair, a varying the pixel shader does not read is not in it" (not (found? gf "unset")))
 (assert-error "GLSL pair, two that do not go together" (shader-glsl-pair vert
-		(sh-src "(defvarying nope :float)" "(defun main :vec4 ((frag :vec2)) (vec4 nope))")) {Shader, the vertex shader has no such varying !})
+		(sh-src "(defvarying :float nope)" "(defun main :vec4 (:vec2 frag) (vec4 nope))")) {Shader, the vertex shader has no such varying !})
 (assert-error "GLSL pair, the wrong way round" (shader-glsl-pair pix vert) {Shader, not a vertex shader !})
 ;the two of the Mesh demo, which a GLSL compiler has taken and linked
 (bind '(gv gf) (shader-glsl-pair (shader-load "lib/gpu/shaders/mesh_vertex.shader")
@@ -1081,7 +1081,7 @@
 				("its blocks in set 3" 71 :nil 34 3)
 				("the size of the target at binding 1" 71 :nil 33 1)))))
 (assert-error "SPIR-V pair, two that do not go together" (shader-spirv-pair vert
-		(sh-src "(defvarying nope :float)" "(defun main :vec4 ((frag :vec2)) (vec4 nope))")) {Shader, the vertex shader has no such varying !})
+		(sh-src "(defvarying :float nope)" "(defun main :vec4 (:vec2 frag) (vec4 nope))")) {Shader, the vertex shader has no such varying !})
 
 ;a vertex shader, or a pixel shader with varyings, is half of a pair
 (assert-error "GLSL, a vertex shader is half of a pair" (shader-glsl vert) {Shader, the GLSL back end has no vertex stage, varyings or matrix yet !})
@@ -1098,14 +1098,14 @@
 (defq fn_prog (sh-src
 		"(defconst half 0.5)"
 		"(defglobal twice (* half 4.0))"
-		"(defun mul :mat4 ((a :mat4) (b :mat4)) (* a b))"
-		"(defun place :vec4 ((m :mat4) (p :vec4)) (* m p))"
-		"(defun turn :vec3 ((m :mat4) (n :vec3)) (* m n))"
-		"(defun same :mat4 ((m :mat4)) m)"
-		"(defun wave :float ((x :float) (k :float)) (+ (sin (* x k)) (pow (abs x) 1.5) half))"
-		"(defun mix3 :vec3 ((a :vec3) (b :vec3) (t :float)) (+ (* a (- 1.0 t)) (* b t)))"
-		"(defun bend :float ((x :float)) (wave x twice))"
-		"(defun count :int ((n :int) (x :float)) (defq c n) (for (i 0 5) (if (> x 0.5) (setq c (+ c i)))) c)"
+		"(defun mul :mat4 (:mat4 a b) (* a b))"
+		"(defun place :vec4 (:mat4 m :vec4 p) (* m p))"
+		"(defun turn :vec3 (:mat4 m :vec3 n) (* m n))"
+		"(defun same :mat4 (:mat4 m) m)"
+		"(defun wave :float (:float x k) (+ (sin (* x k)) (pow (abs x) 1.5) half))"
+		"(defun mix3 :vec3 (:vec3 a b :float t) (+ (* a (- 1.0 t)) (* b t)))"
+		"(defun bend :float (:float x) (wave x twice))"
+		"(defun count :int (:int n :float x) (defq c n) (for (i 0 5) (if (> x 0.5) (setq c (+ c i)))) c)"
 		"(defun none :float () (* half twice))")
 	fn_a (mat4x4-rotx (n2d 0.5))
 	fn_b (mat4x4-frustum (n2d -1) (n2d 1) (n2d 1) (n2d -1) (n2d 2) (n2d 6))
@@ -1137,8 +1137,8 @@
 (defq fn_mul (shader-vp-func fn_prog 'mul) fn_place (shader-vp-func fn_prog 'place)
 	fn_turn (shader-vp-func fn_prog 'turn))
 ;a float is a 32 bit float, as a GPU has it, each sum the nearest one
-(defq fn_single (sh-src "(defun add :float ((a :float) (b :float)) (+ a b))"
-		"(defun over :float ((a :float)) (/ 1.0 a))" "(defun tenth :float () 0.1)"))
+(defq fn_single (sh-src "(defun add :float (:float a b) (+ a b))"
+		"(defun over :float (:float a) (/ 1.0 a))" "(defun tenth :float () 0.1)"))
 (defun fn-single (r)
 	;the double that is the nearest 32 bit float to r
 	(sh-float-to-double (sh-double-to-float r)))
@@ -1151,7 +1151,7 @@
 (assert-eq "an arg is made the nearest 32 bit float to it" (fn-single (str-to-double "0.1"))
 	((shader-vp-func fn_single 'add) (str-to-double "0.1") (n2d 0)))
 ;a cond, run, each clause in turn
-(defq fn_pick (shader-vp-func (sh-src "(defun pick :float ((x :float)) (cond ((> x 1.0) 2.0) ((> x 0.0) 1.0) (:t 0.0)))") 'pick))
+(defq fn_pick (shader-vp-func (sh-src "(defun pick :float (:float x) (cond ((> x 1.0) 2.0) ((> x 0.0) 1.0) (:t 0.0)))") 'pick))
 (assert-list-eq "a cond picks its clause" (list (n2d 2) (n2d 1) (n2d 0))
 	(map (# (fn_pick (n2d %0))) '(3 0.5 -1)))
 ;what comes back is new each time, and the args are as they were
@@ -1168,11 +1168,11 @@
 ;given is written where it goes. A function that sets an arg has a copy
 ;of it, and so has a fourth doubles arg, so no arg is ever changed
 (defq fn_more (sh-src
-		"(defun sets :vec3 ((a :vec3) (k :float)) (setq a (* a k)) (+ a (vec3 (sin k))))"
-		"(defun part :vec3 ((a :vec3)) (setq (:y a) 9.0) a)"
-		"(defun four :vec4 ((a :vec4) (b :vec4) (c :vec4) (d :vec4) (k :float)) (+ (* a k) b (* c d)))"
-		"(defun chain :mat4 ((a :mat4) (b :mat4) (c :mat4)) (* a b c))"
-		"(defun keeps :mat4 ((a :mat4) (b :mat4)) (defq m (* a b)) (setq m (* m a)) m)")
+		"(defun sets :vec3 (:vec3 a :float k) (setq a (* a k)) (+ a (vec3 (sin k))))"
+		"(defun part :vec3 (:vec3 a) (setq (:y a) 9.0) a)"
+		"(defun four :vec4 (:vec4 a b c d :float k) (+ (* a k) b (* c d)))"
+		"(defun chain :mat4 (:mat4 a b c) (* a b c))"
+		"(defun keeps :mat4 (:mat4 a b) (defq m (* a b)) (setq m (* m a)) m)")
 	fn_v (doubles (n2d 1) (n2d 2) (n2d 3) (n2d 4)) fn_w (doubles (n2d 0.5) (n2d -1) (n2d 2) (n2d 0.25))
 	fn_n3 (doubles (n2d 0) (n2d 0.6) (n2d 0.8)))
 (defq fn_s (sin (n2d 2)))
@@ -1193,11 +1193,11 @@
 ;what is refused, by the language
 (assert-error "no functions at all" (sh-src "(defconst a 1.0)") {Shader, no functions !})
 (assert-error "functions have args, not inputs"
-	(sh-src "(definput a :float 1.0)" "(defun f :float () a)") {Shader, functions for Lisp have no inputs, attrs or varyings, they have args !})
-(assert-error "functions have no attrs" (sh-src "(defattr p :vec3)" "(defun f :float () 1.0)") {Shader, functions for Lisp have no inputs, attrs or varyings, they have args !})
+	(sh-src "(definput :float a 1.0)" "(defun f :float () a)") {Shader, functions for Lisp have no inputs, attrs or varyings, they have args !})
+(assert-error "functions have no attrs" (sh-src "(defattr :vec3 p)" "(defun f :float () 1.0)") {Shader, functions for Lisp have no inputs, attrs or varyings, they have args !})
 (assert-error "a function with a matrix is not called by another"
-	(sh-src "(defun f :vec4 ((m :mat4) (p :vec4)) (* m p))"
-		"(defun g :vec4 ((m :mat4) (p :vec4)) (f m p))") {Shader, a function with a matrix is for Lisp to call !})
+	(sh-src "(defun f :vec4 (:mat4 m :vec4 p) (* m p))"
+		"(defun g :vec4 (:mat4 m :vec4 p) (f m p))") {Shader, a function with a matrix is for Lisp to call !})
 (assert-error "no such function" (shader-vp-func fn_prog 'nope) {Shader, no such function !})
 (assert-error "a shader is not functions" (shader-vp-func (sh-main "(vec4 1.0)") 'main) {Shader, not functions for Lisp, it has a main !})
 (assert-error "functions are not a pixel shader" (shader-vp fn_prog) {Shader, the VP back end has no functions for Lisp yet !})
@@ -1293,11 +1293,11 @@
 	si_a (cat "tests/scratch/tmp_si_" si_tag "_a.shader") si_b (cat "tests/scratch/tmp_si_" si_tag "_b.shader")
 	si_bad (cat "tests/scratch/tmp_si_" si_tag "_bad.shader") si_late (cat "tests/scratch/tmp_si_" si_tag "_late.shader")
 	si_use_bad (cat "tests/scratch/tmp_si_" si_tag "_use_bad.shader")
-	si_twice "(defun twice :float ((x :float)) (* x 2.0))"
-	si_body "(defun main :vec4 ((frag :vec2)) (vec4 (twice 0.25)))")
+	si_twice "(defun twice :float (:float x) (* x 2.0))"
+	si_body "(defun main :vec4 (:vec2 frag) (vec4 (twice 0.25)))")
 (defun si-imp (file) (cat "(import " (str "\q") file (str "\q") ")" sh_lf))
 (save si_twice si_lib)
-(defq si_thrice "(defun thrice :float ((x :float)) (+ x (twice x)))")
+(defq si_thrice "(defun thrice :float (:float x) (+ x (twice x)))")
 (save (cat (si-imp si_lib) si_thrice) si_lib2)
 ;the first library twice, as itself and by the second, read once
 (save (cat (si-imp si_lib) (si-imp si_lib2) si_body) si_main)
@@ -1305,16 +1305,16 @@
 (assert-eq "an imported function is the GLSL of one written in" (shader-glsl si_pasted) (shader-glsl si_loaded))
 (assert-list-eq "and draws the same" '(0.5 0.5 0.5 0.5) (sh-pixel si_loaded))
 (defq si_key (elem-get (shader-load si_main) 5))
-(save "(defun twice :float ((x :float)) (+ x x))" si_lib)
+(save "(defun twice :float (:float x) (+ x x))" si_lib)
 (assert-true "a change to a file it imports is a change of key" (not (eql si_key (elem-get (shader-load si_main) 5))))
 (save (cat "(import " (str "\q") "./" (slice si_lib (length "tests/scratch/") -1) (str "\q") ")" sh_lf si_body) si_dot)
 (assert-true "a path with ./ is from the folder of the file" (shader-load si_dot))
-(save (cat (si-imp si_b) "(defun fa :float ((x :float)) x)") si_a)
-(save (cat (si-imp si_a) "(defun fb :float ((x :float)) x)") si_b)
+(save (cat (si-imp si_b) "(defun fa :float (:float x) x)") si_a)
+(save (cat (si-imp si_a) "(defun fb :float (:float x) x)") si_b)
 (assert-error "a loop of imports" (shader-load si_a) {Shader, a loop of imports !})
-(save "(definput level :float)" si_bad)
+(save "(definput :float level)" si_bad)
 (save (cat (si-imp si_bad) si_body) si_use_bad)
-(assert-error "an imported file has no inputs" (shader-load si_use_bad) {Shader, an imported file has only functions, consts and globals !})
+(assert-error "an imported file has no inputs" (shader-load si_use_bad) {Shader, an imported file has only functions, consts, globals and textures !})
 (save (cat si_twice sh_lf (si-imp si_lib2) si_body) si_late)
 (assert-error "an import comes first" (shader-load si_late) {Shader, an import comes before any other declaration !})
 (each (const pii-remove) (list si_lib si_lib2 si_main si_dot si_a si_b si_bad si_late si_use_bad))

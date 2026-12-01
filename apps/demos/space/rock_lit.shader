@@ -24,35 +24,25 @@
 
 ;the way to the sun, where the eye is, where on the moon's map this rock
 ;is and how much of it, and how rough it is, 0 for none
-(definput sun :vec3)
+(definput :vec3 sun)
 ;the lights, the sun's colour and the nebulas', and the ways to them
-(definput sun_light :vec3)
-(definput pillars_at :vec3)
-(definput pillars_light :vec3)
-(definput far_at :vec3)
-(definput far_light :vec3)
+(definput :vec3 sun_light pillars_at pillars_light far_at far_light)
 ;the ship's ping, where and as bright, black between pings
-(definput ping_at :vec3)
-(definput ping :vec3)
-(definput eye :vec3)
-(definput rough :float 0.0 0.0 1.0)
+(definput :vec3 ping_at ping eye)
+(definput :float rough 0.0 0.0 1.0)
 ;the sizes of the two maps, pixels
-(definput surface_pixels :vec2)
-(definput nebula_pixels :vec2)
+(definput :vec2 surface_pixels nebula_pixels)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying local :vec3)
-(defvarying far :float)
+(defvarying :vec3 place facing local)
+(defvarying :float far)
 ;what is the rock's own, from rock_vertex.shader, the same over all of it,
 ;so all rocks have the one list of inputs here: where on the moon's map it
 ;is, how big it is, across, so its fine detail is of a size in the world,
 ;not of the rock, and the lamp of the buoy nearest, where it is and its
 ;colour as bright as it is now, black for none near
-(defvarying patch :vec3)
-(defvarying bulk :float)
-(defvarying buoy_at :vec3)
-(defvarying buoy_light :vec3)
+(defvarying :vec3 patch)
+(defvarying :float bulk)
+(defvarying :vec3 buoy_at buoy_light)
 
 ;how far off the bump is whole and gone, and the moon's map's fine
 ;detail, a second reading of it five times finer
@@ -71,9 +61,8 @@
 ;later and quicker, as it is still much of the frame far off, and seen
 ;through as it fades it would look a ghost: from bulk_full across it
 ;starts big_fade of the way from fade_near to fade_far
-(definput fade_near :float)
-(definput fade_far :float)
-(definput draw_share :float 1.0 0.0 1.0)
+(definput :float fade_near fade_far)
+(definput :float draw_share 1.0 0.0 1.0)
 (defconst bulk_full 40.0)
 (defconst big_fade 0.7)
 (defconst eps 0.06)
@@ -81,7 +70,7 @@
 ;a map's colour at a place, smooth: a texture is read the one pixel a
 ;place is in, so the four round it are read and mixed by how near it is
 ;to each. Both maps go round across, as the moon and the sky do
-(defun smooth :vec3 ((which :int) (uv :vec2) (pixels :vec2))
+(defun smooth :vec3 (:int which :vec2 uv pixels)
 	(defq p (- (* uv pixels) (vec2 0.5)) f (fract p) step (/ (vec2 1.0) pixels)
 		a (* (+ (floor p) (vec2 0.5)) step)
 		u0 (fract (:x a)) u1 (fract (+ (:x a) (:x step)))
@@ -98,7 +87,7 @@
 ;the moon on the rock, from its three ways, each as much as the face is
 ;turned to it, the side ways at places of their own on the map, so much
 ;of the map to the rock and from a place moved by shift
-(defun moon_on :float ((p :vec3) (n :vec3) (scale :float) (shift :vec2))
+(defun moon_on :float (:vec3 p n :float scale :vec2 shift)
 	(defq w (abs n))
 	(setq w (* w w w w))
 	(setq w (/ w (+ (:x w) (:y w) (:z w))))
@@ -109,11 +98,11 @@
 
 ;the fine noise the face is made rough by, at three sizes, of a place in
 ;the world's units
-(defun grain :float ((p :vec3))
+(defun grain :float (:vec3 p)
 	(+ (* (noise3 (* p 0.35)) 0.5) (* (noise3 (* p 0.9)) 0.3) (* (noise3 (* p 2.3)) 0.2)))
 
 ;the face tilted by the slope of the grain across it, Flight's bumpmap
-(defun bumped :vec3 ((p :vec3) (n :vec3) (by :float))
+(defun bumped :vec3 (:vec3 p n :float by)
 	;the slope of the grain one sided, four readings of it not six
 	(defq g (grain p) grad (/ (vec3
 		(- (grain (+ p (vec3 eps 0.0 0.0))) g)
@@ -125,17 +114,17 @@
 ;the light of a lamp at a place on a face, as much as the face is turned
 ;to it and a glow that wraps round past its side, and less the further
 ;off
-(defun lamp :vec3 ((p :vec3) (n :vec3) (at :vec3) (colour :vec3))
+(defun lamp :vec3 (:vec3 p n at colour)
 	(defq v (- at p) d (length v) turned (dot n (/ v d)))
 	(* colour (/ (+ (max turned 0.0) (* 0.35 (max (/ (+ turned 0.6) 1.6) 0.0)))
 		(+ 1.0 (* (/ d nav_reach) (/ d nav_reach))))))
 
 ;how much of a great glow of sky a face takes from its way, wrapped round
 ;past its side as far as a third of the way back
-(defun wrapped :float ((n :vec3) (way :vec3))
+(defun wrapped :float (:vec3 n way)
 	(max (/ (+ (dot n way) 0.35) 1.35) 0.0))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq to_eye (- place eye) way (normalize to_eye)
 		reach (min 1.0 (+ draw_share (* (- 1.0 draw_share) (/ bulk bulk_full))))
 		big (min 1.0 (/ bulk bulk_full))

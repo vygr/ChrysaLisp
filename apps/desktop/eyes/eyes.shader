@@ -13,15 +13,13 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;inputs, name type default min max
-(definput resolution :vec2)
+(definput :vec2 resolution)
 ;the way each eye looks, a unit vector, x to the right, y down, and z,
 ;which is less than 0, out of the screen
-(definput look_left :vec3)
-(definput look_right :vec3)
-(definput iris_color :vec3)
+(definput :vec3 look_left look_right iris_color)
 ;how big the iris is, of the ball, and the pupil, of the iris
-(definput iris_size :float 0.5 0.2 0.8)
-(definput pupil_size :float 0.4 0.1 0.9)
+(definput :float iris_size 0.5 0.2 0.8)
+(definput :float pupil_size 0.4 0.1 0.9)
 
 (defconst ambient 0.38)
 (defconst diffuse 0.54)
@@ -36,7 +34,7 @@
 (defglobal light (normalize (vec3 -1.0 -1.0 -2.0)))
 (defglobal half_way (normalize (+ light (vec3 0.0 0.0 -1.0))))
 
-(defun eye :vec4 ((p :vec2) (gaze :vec3) (r :float))
+(defun eye :vec4 (:vec2 p :vec3 gaze :float r)
 	;p is where on the eye, its middle 0 0 and its edge 1 from that, r how
 	;many pixels that 1 is
 	(defq d2 (dot p p)
@@ -73,7 +71,7 @@
 		lit (min (+ color2 (vec3 wet)) (vec3 1.0)))
 	(vec4 (* lit cover) cover))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	;the frag coord has y going up, an eye is in rows going down
 	(defq r (* (:y resolution) 0.48)
 		quarter (* (:x resolution) 0.25)

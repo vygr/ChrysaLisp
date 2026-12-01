@@ -13,19 +13,15 @@
 
 ;the way to the light, the haze, the light of the day and how it shines,
 ;where the eye is, and the time, seconds
-(definput sun :vec3)
-(definput haze :vec3)
-(definput daylight :vec3)
-(definput shine :vec3)
-(definput eye :vec3)
-(definput time :float)
+(definput :vec3 sun haze daylight shine eye)
+(definput :float time)
 
-(defvarying place :vec3)
-(defvarying fade :float)
+(defvarying :vec3 place)
+(defvarying :float fade)
 
 (defconst cloud_base 150.0)
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq p (+ (* (:xz place) 0.0035) (vec2 (* time 0.004) (* time 0.002)))
 		n (+ (* (noise2 p) 0.55) (* (noise2 (+ (* p 2.03) (vec2 5.2 1.3))) 0.28)
 			(* (noise2 (+ (* p 4.1) (vec2 1.7 9.2))) 0.17))

@@ -25,49 +25,37 @@
 (deftexture nebula)
 (deftexture stars)
 
-(definput sun :vec3)
-(definput eye :vec3)
-(definput sun_light :vec3)
-(definput pillars_light :vec3)
+(definput :vec3 sun eye sun_light pillars_light)
 ;the way to the middle of the Pillars, its across and up, and how far it
 ;reaches across and up, at a distance of 1, as the sky shader has them
-(definput pillars_at :vec3)
-(definput pillars_across :vec3)
-(definput pillars_up :vec3)
-(definput pillars_size :vec2)
+(definput :vec3 pillars_at pillars_across pillars_up)
+(definput :vec2 pillars_size)
 ;the sizes of the three pictures, pixels
-(definput pillars_pixels :vec2)
-(definput nebula_pixels :vec2)
-(definput stars_pixels :vec2)
+(definput :vec2 pillars_pixels nebula_pixels stars_pixels)
 ;the lamp's colour, as bright as it is now
-(definput lamp :vec3)
+(definput :vec3 lamp)
 ;the ship's ping, where and as bright as it is now
-(definput ping_at :vec3)
-(definput ping :vec3)
+(definput :vec3 ping_at ping)
 ;its own lamp, where it is and the light of it on the buoy
-(definput own_at :vec3)
-(definput own_light :vec3)
+(definput :vec3 own_at own_light)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying local :vec3)
-(defvarying far :float)
+(defvarying :vec3 place facing local)
+(defvarying :float far)
 ;the light near it, a blast's or another buoy's, rock-buoy
-(defvarying buoy_at :vec3)
-(defvarying buoy_light :vec3)
+(defvarying :vec3 buoy_at buoy_light)
 
 ;how far a near light reaches, as the rocks have it
 (defconst nav_reach 80.0)
 
 ;a near light on a face, as the rocks have it, wrapping a little round
-(defun near_light :vec3 ((p :vec3) (n :vec3) (at :vec3) (colour :vec3))
+(defun near_light :vec3 (:vec3 p n at colour)
 	(defq v (- at p) d (length v) turned (dot n (/ v d)))
 	(* colour (/ (+ (max turned 0.0) (* 0.35 (max (/ (+ turned 0.6) 1.6) 0.0)))
 		(+ 1.0 (* (/ d nav_reach) (/ d nav_reach))))))
 
 ;a near light seen in polished metal, a hot glint where the bounce goes
 ;toward it, fading as it is further
-(defun glint :vec3 ((p :vec3) (bounce :vec3) (at :vec3) (colour :vec3))
+(defun glint :vec3 (:vec3 p bounce at colour)
 	(defq v (- at p) d (length v))
 	(/ (* colour (* 3.0 (pow (max (dot bounce (/ v d)) 0.0) 60.0)))
 		(+ 1.0 (* (/ d nav_reach) (/ d nav_reach)))))
@@ -75,7 +63,7 @@
 ;a picture's colour at a place, smooth, the four pixels round it mixed,
 ;as the sky shader reads them: down it stops at the edge, across too for
 ;the Pillars, but the nebula and the stars go round, as the sky does
-(defun smooth :vec3 ((which :int) (uv :vec2) (pixels :vec2))
+(defun smooth :vec3 (:int which :vec2 uv pixels)
 	(defq p (- (* uv pixels) (vec2 0.5)) f (fract p) step (/ (vec2 1.0) pixels)
 		a (* (+ (floor p) (vec2 0.5)) step)
 		u0 (fract (:x a)) u1 (fract (+ (:x a) (:x step))))
@@ -100,7 +88,7 @@
 ;the sky a way, as the sky shader makes it: the nebula, the Pillars over
 ;it where the way is toward them, their edge uneven, and the stars, few
 ;in the picture, which has its own
-(defun sky_in :vec3 ((d :vec3))
+(defun sky_in :vec3 (:vec3 d)
 	(defq at (sphere_uv d) colour (smooth 1 at nebula_pixels) seen 0.0 toward (dot d pillars_at))
 	(when (> toward 0.5)
 		(defq x (/ (dot d pillars_across) (* toward (:x pillars_size)))
@@ -111,7 +99,7 @@
 			(setq colour (mix colour (smooth 0 (vec2 (+ 0.5 (* 0.5 x)) (- 0.5 (* 0.5 y))) pillars_pixels) seen))))
 	(+ colour (* (smooth 2 at stars_pixels) (- 1.0 (* 0.85 seen)))))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq n (normalize facing) to_eye (normalize (- eye place)) face (max (dot n to_eye) 0.0))
 	;the lamp, hot at its middle, its colour deeper to its edge
 	(if (> (:y local) 0.56)

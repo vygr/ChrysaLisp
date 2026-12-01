@@ -54,12 +54,12 @@
 (defconst spike_root 6.0)
 
 ;the hash of a cell, a number from 0 to 1, and k another of the same cell
-(defun cell_hash :float ((c :vec3) (k :float))
+(defun cell_hash :float (:vec3 c :float k)
 	(lattice3 (+ (vec3 (mod (:x c) cells) (+ (:y c) 8.0) (mod (:z c) cells)) (* k 17.0))))
 
 ;how much a big part of the world is lifted, 0 to 1, smooth across
 ;squares of four cells, of the hash of their corners: the shallows
-(defun region :float ((p :vec2))
+(defun region :float (:vec2 p)
 	(defq g (/ p (* 4.0 cell)) i (floor g) f (fract g) n (* 0.25 cells))
 	(setq f (* f f (- 3.0 (* 2.0 f))))
 	(defq a (lattice3 (vec3 (mod (:x i) n) 5.0 (mod (:y i) n)))
@@ -70,14 +70,14 @@
 
 ;how high the seabed is: rolling, and dunes on it, lifted in the shallows
 ;up to the surface and through it
-(defun bed :float ((p :vec2))
+(defun bed :float (:vec2 p)
 	(defq q (* p bed_size))
 	(+ -6.0 (* 10.0 (noise2 q)) (* 4.0 (noise2 (* q 2.0))) (* 1.5 (noise2 (* q 4.0)))
 		(* 34.0 (ease 0.5 0.95 (region p)))))
 
 ;where the junction of a cell is: anywhere in the middle of the cell, and
 ;over the bed on the level of the open water
-(defun junction :vec3 ((c :vec3))
+(defun junction :vec3 (:vec3 c)
 	(defq x (* (+ (:x c) 0.3 (* 0.4 (cell_hash c 0.0))) cell)
 		z (* (+ (:z c) 0.3 (* 0.4 (cell_hash c 1.0))) cell)
 		y (* (:y c) level))
@@ -89,7 +89,7 @@
 ;is there a tunnel from cell c the way of k, 3 to 6: across, along, and
 ;the two diagonals, and 7 up. It is of the pair, the cell it starts from
 ;and the way, so both ends agree. All are there over the bed
-(defun linked :bool ((c :vec3) (k :float))
+(defun linked :bool (:vec3 c :float k)
 	(defq h (cell_hash c k) chance cave_link)
 	(if (> k 6.5) (setq chance shaft_link))
 	(if (> (:y c) -0.5) (setq chance 1.1))
@@ -97,7 +97,7 @@
 
 ;how far a place is from the curve of a tunnel from a to b, bent through
 ;a point the hash of the pair moves it to, a curve of two halves
-(defun along :float ((p :vec3) (a :vec3) (b :vec3) (bend :vec3))
+(defun along :float (:vec3 p a b bend)
 	(defq m (+ (* 0.5 (+ a b)) bend)
 		ab (- m a) bm (- b m)
 		t (clamp (/ (dot (- p a) ab) (dot ab ab)) 0.0 1.0)
@@ -106,18 +106,18 @@
 
 ;how far the middle of the tunnel of the pair, c the way of k, is moved
 ;off the straight, so it bends
-(defun bend :vec3 ((c :vec3) (k :float))
+(defun bend :vec3 (:vec3 c :float k)
 	(* (- (vec3 (cell_hash c (+ k 5.0)) (cell_hash c (+ k 9.0)) (cell_hash c (+ k 13.0))) 0.5)
 		(vec3 22.0 6.0 22.0)))
 
 ;1 if the pair has a tunnel, 0 if not, for Lisp
-(defun link_open :float ((c :vec3) (k :float))
+(defun link_open :float (:vec3 c :float k)
 	(if (linked c k) 1.0 0.0))
 
 ;how far into the open the tunnel of the pair is at p, c the way of k
 ;from junction a to b, its radius less how far p is from it, less than 0
 ;outside it, or far below 0 if the pair has none
-(defun tunnel :float ((p :vec3) (c :vec3) (k :float) (a :vec3) (b :vec3) (r :float))
+(defun tunnel :float (:vec3 p c :float k :vec3 a b :float r)
 	(defq o -100.0)
 	(when (linked c k)
 		(setq o (- r (along p a b (bend c k)))))
@@ -125,7 +125,7 @@
 
 ;a chamber at a junction of the caves, its size of the hash, none at some:
 ;how far into it p is, less than 0 outside it, near enough a distance
-(defun chamber :float ((p :vec3) (c :vec3) (j :vec3))
+(defun chamber :float (:vec3 p c j)
 	(defq o -100.0)
 	(when (and (< (:y c) -0.5) (< (cell_hash c 20.0) 0.6))
 		(defq size (vec3 (+ 9.0 (* 5.0 (cell_hash c 21.0))) (+ 5.0 (* 3.0 (cell_hash c 22.0)))
@@ -140,7 +140,7 @@
 ;up to the junctions of the open water, which are their mouths. The ways
 ;of the open water carve nothing, through an outcrop they would leave a
 ;shell of it floating: they are only the auto pilot's
-(defun caves :float ((p :vec3) (r :float))
+(defun caves :float (:vec3 p :float r)
 	(defq cx (floor (/ (:x p) cell)) cz (floor (/ (:z p) cell)) o -100.0)
 	(for (l 0 2)
 		(defq c (vec3 cx (- (float l) 2.0) cz) j11 (junction c))
@@ -171,31 +171,31 @@
 ;the reef's rock over the bed: outcrops, arches and overhangs of noise,
 ;fewer the higher, quickly enough that none floats free of the bed, and
 ;the seabed under them
-(defun rock :float ((p :vec3))
+(defun rock :float (:vec3 p)
 	(defq q (* p rock_size)
 		n (+ (* 0.6 (noise3 q)) (* 0.3 (noise3 (* q 2.0))) (* 0.1 (noise3 (* q 4.0))))
 		h (- (:y p) (bed (:xz p))))
 	(min h (* 18.0 (- (+ 0.6 (* h 0.032)) n))))
 
 ;how wide the caves are at p, of noise
-(defun cave_width :float ((p :vec3))
+(defun cave_width :float (:vec3 p)
 	(+ 2.8 (* 2.4 (noise3 (* p 0.0625)))))
 
 ;how far a point is moved before the caves are worked out, so they wind:
 ;a tunnel is open where a point moved so is near its curve, so the middle
 ;of it near a point of the curve is near that point less this
-(defun warp :vec3 ((p :vec3))
+(defun warp :vec3 (:vec3 p)
 	(defq q (* p warp_size))
 	(* (- (vec3 (noise3 q) (noise3 (+ q 31.0)) (noise3 (+ q 63.0))) 0.5) 7.0))
 
 ;how far across at is from a line from a to b
-(defun from_line :float ((at :vec2) (a :vec2) (b :vec2))
+(defun from_line :float (:vec2 at a b)
 	(defq d (- b a) t (clamp (/ (dot (- at a) d) (max (dot d d) 0.0001)) 0.0 1.0))
 	(length (- at (+ a (* d t)))))
 
 ;how far across at is from a tunnel, the tunnel of the pair, pc the way of
 ;k, from a to b, bent through its middle; far if the pair has none
-(defun from_way :float ((at :vec2) (pc :vec3) (k :float) (a :vec3) (b :vec3))
+(defun from_way :float (:vec2 at :vec3 pc :float k :vec3 a b)
 	(defq o 100.0)
 	(when (linked pc k)
 		(defq m (:xz (+ (* 0.5 (+ a b)) (bend pc k))))
@@ -205,7 +205,7 @@
 ;how far across at is from the tunnels through the cell c of a chamber,
 ;its junction j: the eight ways out of it, the shafts up and down, and the
 ;diagonals of the cells beside it that cross its corners
-(defun from_ways :float ((at :vec2) (c :vec3) (j :vec3))
+(defun from_ways :float (:vec2 at :vec3 c j)
 	(defq cup (+ c (vec3 0.0 1.0 0.0)) cdn (+ c (vec3 0.0 -1.0 0.0))
 		cxm (+ c (vec3 -1.0 0.0 0.0)) czm (+ c (vec3 0.0 0.0 -1.0))
 		cxp (+ c (vec3 1.0 0.0 0.0)) czp (+ c (vec3 0.0 0.0 1.0))
@@ -228,7 +228,7 @@
 ;None stands in the middle of a chamber, where its tunnels meet, nor in a
 ;tunnel out of it, so the way through is open, and few are long enough to
 ;meet as a column
-(defun spikes_of :float ((place :vec3) (ly :float))
+(defun spikes_of :float (:vec3 place :float ly)
 	(defq c (vec3 (floor (/ (:x place) cell)) ly (floor (/ (:z place) cell))) o 100.0)
 	(when (< (cell_hash c 20.0) 0.6)
 		;the place moved as the warp moves the middle of the chamber, the
@@ -265,28 +265,28 @@
 
 ;the spikes of both levels of the caves, as those of one may reach past
 ;halfway to the other
-(defun spikes :float ((place :vec3))
+(defun spikes :float (:vec3 place)
 	(min (spikes_of place -1.0) (spikes_of place -2.0)))
 
 ;the more of a and b, rounded where they are near the same over k, so
 ;where a tunnel opens out of the rock its lip is worn round, not sharp
-(defun soft_max :float ((a :float) (b :float) (k :float))
+(defun soft_max :float (:float a b k)
 	(defq h (/ (max (- k (abs (- a b))) 0.0) k))
 	(+ (max a b) (* h h k 0.25)))
 
 ;how much open water there is at p: the rock, and the caves taken out of
 ;it, of the point moved, the lips where they open out of it rounded
-(defun open_water :float ((p :vec3))
+(defun open_water :float (:vec3 p)
 	(soft_max (rock p) (caves (+ p (warp p)) (cave_width p)) lip_round))
 
 ;how much water there is at p: the open water, and the spikes of the
 ;chambers put back, each chamber's moved as the warp moves its middle
-(defun water :float ((p :vec3))
+(defun water :float (:vec3 p)
 	(min (open_water p) (spikes p)))
 
 ;how near the caves are, more than 0 in them, for nothing to block their
 ;ways in and out
-(defun cave_near :float ((p :vec3))
+(defun cave_near :float (:vec3 p)
 	(caves (+ p (warp p)) (cave_width p)))
 
 ;the way to the sun, high and a little to one side
@@ -297,7 +297,7 @@
 ;has the light of the face; then a march toward the light to over the
 ;surface of the water, as far as rock that breaks it, a soft shadow of
 ;how near the rock comes to the way, k the softness
-(defun lit_by :float ((p :vec3) (way :vec3) (k :float))
+(defun lit_by :float (:vec3 p way :float k)
 	(defq t 0.0 lit 1.0)
 	(for (i 0 12)
 		(when (> (water (+ p (* way t))) 0.0) (break))

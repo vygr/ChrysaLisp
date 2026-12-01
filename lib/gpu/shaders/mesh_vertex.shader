@@ -8,16 +8,15 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;where the object is in the scene, and how the scene is seen
-(definput model :mat4)
-(definput lens :mat4)
+(definput :mat4 model lens)
 
-(defattr position :vec4)
-(defattr normal :vec3)
+(defattr :vec4 position)
+(defattr :vec3 normal)
 
 ;the normal, turned as the object is
-(defvarying facing :vec3)
+(defvarying :vec3 facing)
 ;less light the further away
-(defvarying fade :float)
+(defvarying :float fade)
 
 ;the two as one, worked out once for all the vertices of the object
 (defglobal both (* lens model))

@@ -9,21 +9,19 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;how the molecule is turned, moved back, and seen
-(definput spin :mat4)
-(definput move :mat4)
-(definput lens :mat4)
+(definput :mat4 spin move lens)
 ;the middle of the widget, and half the size of the view on it
-(definput centre :vec2)
-(definput half :float)
+(definput :vec2 centre)
+(definput :float half)
 
 ;an atom, where it is in the molecule, and its radius
-(defattr atom :vec4)
-(defattr radius :float)
+(defattr :vec4 atom)
+(defattr :float radius)
 
 ;on the widget, x and y, and its radius in pixels
-(defvarying spot :vec3)
+(defvarying :vec3 spot)
 ;how deep it is, -1 to 1 is in view, and how much light gets to it
-(defvarying depth :vec2)
+(defvarying :vec2 depth)
 
 ;the three as one, worked out once for all the atoms
 (defglobal matrix (* lens move spin))

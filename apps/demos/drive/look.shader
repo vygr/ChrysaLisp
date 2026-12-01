@@ -31,7 +31,7 @@
 
 ;how much of one lamp's round beam lights a place, d from the lamp, the
 ;lamp turned out by toe
-(defun lamp-beam :float ((d :vec3) (way :vec3) (side :vec3) (up :vec3) (toe :float))
+(defun lamp-beam :float (:vec3 d way side up :float toe)
 	(defq f (dot d way))
 	(if (< f 0.5) (return 0.0))
 	(defq x (- (/ (dot d side) f) toe) y (+ (/ (dot d up) f) lamp_dip)
@@ -44,7 +44,7 @@
 ;they are on. The road down the beams is met nearly flat, so how square
 ;on a face is counts for less than it would, or the light would end a few
 ;metres out
-(defun lamp-light :vec3 ((place :vec3) (facing :vec3) (lamp :vec3) (way :vec3) (side :vec3) (up :vec3) (on :float))
+(defun lamp-light :vec3 (:vec3 place facing lamp way side up :float on)
 	(if (< on 0.01) (return (vec3 0.0)))
 	(defq d (- place lamp) apart (* side lamp_apart)
 		both (+ (lamp-beam (+ d apart) way side up (- lamp_toe)) (lamp-beam (- d apart) way side up lamp_toe)))
@@ -53,12 +53,13 @@
 		face (pow (max (/ (dot facing d) (- far)) 0.0) 0.35))
 	(* lamp_colour (* on both face fall)))
 
-;a colour on a face lit by the light from the way to it, the sky's from
-;above, greyed a little, more on a face that looks up, the land's thrown
-;back onto a face that does not, and any more, the headlights', and into
-;the haze by fade
-(defun lit :vec3 ((colour :vec3) (facing :vec3) (way :vec3) (light :vec3) (sky :vec3) (haze :vec3) (fade :float) (more :vec3))
-	(defq sun (max (dot facing way) 0.0) up (+ 0.55 (* 0.45 (:y facing)))
+;a colour on a face lit by the light from the way to it, as much of it
+;as reaches it, seen, of the sun's map, lib/gpu/shaders/sun.shader, the
+;sky's from above, greyed a little, more on a face that looks up, the
+;land's thrown back onto a face that does not, and any more, the
+;headlights', and into the haze by fade
+(defun lit-seen :vec3 (:vec3 colour facing way light sky haze :float fade :vec3 more :float seen)
+	(defq sun (* seen (max (dot facing way) 0.0)) up (+ 0.55 (* 0.45 (:y facing)))
 		grey (mix (vec3 (dot sky (vec3 0.3 0.59 0.11))) sky 0.4))
 	(defq all (+ (* light (* 0.9 sun)) (* grey (* 0.7 up)))
 		;the light thrown back off the land onto a face that does not look up
@@ -66,3 +67,8 @@
 	(setq all (+ all bounce))
 	(setq all (+ all (vec3 0.05) more))
 	(mix (* colour all) haze fade))
+
+;as (lit-seen), all of the light reaching it
+(defun lit :vec3 (:vec3 colour facing way light sky haze :float fade :vec3 more)
+	(lit-seen colour facing way light sky haze fade more 1.0))
+

@@ -13,26 +13,26 @@
 
 ;a kernel is a file with buffers, its main takes an index and gives nothing
 (assert-error "a kernel writes no buffer it reads"
-	(kt-src "(defbuffer b :float :read) (defun main :void ((i :int)) (elem-set b i 1.0))") {Shader, a buffer the kernel only reads !})
+	(kt-src "(defbuffer b :float :read) (defun main :void (:int i) (elem-set b i 1.0))") {Shader, a buffer the kernel only reads !})
 (assert-error "its main gives nothing"
-	(kt-src "(defbuffer b :float :write) (defun main :float ((i :int)) 1.0)") {Shader, no (defun main :void ((i :int)) ...) of a kernel !})
+	(kt-src "(defbuffer b :float :write) (defun main :float (:int i) 1.0)") {Shader, no (defun main :void (:int i) ...) of a kernel !})
 (assert-error "a main that gives nothing has buffers"
-	(kt-src "(defun main :void ((i :int)) (defq x 1))") {Shader, only a kernel's main is :void, it has buffers !})
+	(kt-src "(defun main :void (:int i) (defq x 1))") {Shader, only a kernel's main is :void, it has buffers !})
 (assert-error "an element is of the buffer's type"
-	(kt-src "(defbuffer b :float :write) (defun main :void ((i :int)) (elem-set b i 1))") {Shader, wrong types !})
+	(kt-src "(defbuffer b :float :write) (defun main :void (:int i) (elem-set b i 1))") {Shader, wrong types !})
 (assert-error "a buffer is not a value"
-	(kt-src "(defbuffer b :float :read) (defbuffer c :float :write) (defun main :void ((i :int)) (defq x b))") {Shader, a buffer is only for (elem-get buf i) !})
+	(kt-src "(defbuffer b :float :read) (defbuffer c :float :write) (defun main :void (:int i) (defq x b))") {Shader, a buffer is only for (elem-get buf i) !})
 (assert-error "a shift takes two"
-	(kt-src "(defbuffer b :int :write) (defun main :void ((i :int)) (elem-set b i (<< i 1 2)))") {Shader, wrong types !})
+	(kt-src "(defbuffer b :int :write) (defun main :void (:int i) (elem-set b i (<< i 1 2)))") {Shader, wrong types !})
 
 ;the buffers are given in an order that is not reads then writes, a GPU
 ;binds them that way round, and it is sorted out
 (defq kt_prog (kt-src
 		"(defbuffer dst :float :write) (defbuffer src :float :read)"
 		"(defbuffer packed :int :write) (defbuffer cols :int :read)"
-		"(definput scale :float 2.0) (definput n :int 8)"
-		"(defun sq :float ((x :float)) (* x x))"
-		"(defun main :void ((i :int))"
+		"(definput :float scale 2.0) (definput :int n 8)"
+		"(defun sq :float (:float x) (* x x))"
+		"(defun main :void (:int i)"
 		"	(when (>= i n) (return))"
 		"	(elem-set dst i (+ (* (elem-get src i) scale) (sq (float (logxor i 3)))))"
 		"	(defq c (elem-get cols i))"
@@ -97,7 +97,7 @@
 ;a number near 0
 (defun kt-math (op from step)
 	(defq prog (kt-src "(defbuffer dst :float :write) (defbuffer src :float :read)"
-			(cat "(defun main :void ((i :int)) (elem-set dst i (" op " (elem-get src i))))"))
+			(cat "(defun main :void (:int i) (elem-set dst i (" op " (elem-get src i))))"))
 		n 64 src (apply (const floats) (map! (# (n2f (+ (n2d from) (* (n2d (!)) (n2d step))))) '() 0 n))
 		want (apply (const floats) (map (eval (sym op)) src))
 		native (shader-vp-kernel prog) got (fill (floats) n +float_0))
@@ -128,8 +128,8 @@
 ;and on the GPU if there is one. The alpha main gives is not the pixel's
 (defq kt_pfile "tests/scratch/tmp_pixel_kernel.shader")
 (save (join (list
-		"(definput k :float 0.25)"
-		"(defun main :vec4 ((frag :vec2))"
+		"(definput :float k 0.25)"
+		"(defun main :vec4 (:vec2 frag)"
 		"	(vec4 (/ (:x frag) 16.0) (/ (:y frag) 8.0) k 0.5))") "\n") kt_pfile)
 (defq kt_pixel (shader-load kt_pfile) kt_pk (shader-pixel-kernel kt_pfile)
 	kt_h 8 kt_x 3 kt_y 2 kt_x1 11 kt_y1 7 kt_pn (* (- kt_x1 kt_x) (- kt_y1 kt_y))

@@ -9,10 +9,10 @@
 (defbuffer dz :float :write)
 (defbuffer loss :float :write)
 (defbuffer guess :int :write)
-(definput outs :int 10)
+(definput :int outs 10)
 (defconst max_outs 4096)
 
-(defun main :void ((s :int))
+(defun main :void (:int s)
 	(defq r (* s outs) label (elem-get y s) top (elem-get z r) best 0 sum 0.0)
 	;the biggest score taken from all first, so none overflows
 	(for (j 1 max_outs)

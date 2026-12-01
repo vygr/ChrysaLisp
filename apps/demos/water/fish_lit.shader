@@ -13,19 +13,13 @@
 
 (import "apps/demos/water/look.shader")
 
-(definput eye :vec3)
-(definput forward :vec3)
-(definput time :float)
-(definput lamp :float)
-(definput murk :float)
-(definput open :float)
+(definput :vec3 eye forward)
+(definput :float time lamp murk open)
 
-(defvarying place :vec3)
-(defvarying facing :vec3)
-(defvarying far :float)
-(defvarying local :vec3)
-(defvarying kind :float)
-(defvarying eyeball :float)
+(defvarying :vec3 place facing)
+(defvarying :float far)
+(defvarying :vec3 local)
+(defvarying :float kind eyeball)
 
 (defconst silver_back (vec3 0.18 0.28 0.36))
 (defconst silver_belly (vec3 0.7 0.74 0.78))
@@ -37,7 +31,7 @@
 (defconst ray_spot (vec3 0.62 0.58 0.5))
 (defconst ray_belly (vec3 0.86 0.86 0.83))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq to (- eye place) d (length to) l (/ to d) n (normalize facing)
 		depth (clamp (/ (- surface (:y place)) 100.0) 0.0 1.0)
 		;the back to the belly, by how high on the fish

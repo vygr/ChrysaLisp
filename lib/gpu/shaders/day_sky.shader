@@ -13,22 +13,18 @@
 ;way to the sun, the haze and the sky above
 (import "lib/gpu/shaders/noise.shader")
 
-(definput forward :vec3)
-(definput right :vec3)
-(definput up :vec3)
-(definput spread :vec2)
-(definput sun :vec3)
-(definput haze :vec3)
-(definput above :vec3)
+(definput :vec3 forward right up)
+(definput :vec2 spread)
+(definput :vec3 sun haze above)
 ;the way to the moon, and how much it is night, its glow round it
-(definput moon :vec3)
-(definput night :float)
+(definput :vec3 moon)
+(definput :float night)
 ;1 for stars, 0 for none, for a GPU that can not keep up
-(definput starry :float)
+(definput :float starry)
 ;the time, seconds, the stars twinkle by
-(definput time :float)
+(definput :float time)
 
-(defvarying screen :vec2)
+(defvarying :vec2 screen)
 
 (defconst sun_colour (vec3 1.0 0.92 0.75))
 (defconst moon_colour (vec3 0.75 0.82 1.0))
@@ -37,7 +33,7 @@
 ;of each cell whether it has a star, where in it, how bright and of what
 ;colour, blue-white to warm, each twinkling at its own rate; fixed in the
 ;sky as the eye turns, the same each night
-(defun stars :vec3 ((d :vec3) (cells :float) (chance :float) (size :float) (bright :float))
+(defun stars :vec3 (:vec3 d :float cells chance size bright)
 	(defq p (* d cells) c (floor p) f (- (fract p) (vec3 0.5)) h (lattice3 c))
 	(if (< h chance) (return (vec3 0.0)))
 	(defq j (- (vec3 (lattice3 (+ c (vec3 17.0 0.0 0.0))) (lattice3 (+ c (vec3 0.0 31.0 0.0)))
@@ -47,7 +43,7 @@
 		colour (mix (vec3 0.72 0.82 1.0) (vec3 1.0 0.88 0.72) (fract (* h 37.0))))
 	(* colour (* bright (+ 0.35 (* 0.65 k)) twinkle (- 1.0 (ease 0.0 size (length (- f (* j 0.6))))))))
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq d (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up)))
 		high (max (:y d) 0.0) s (max (dot d sun) 0.0) m (max (dot d moon) 0.0))
 ;the stars by night, many faint and a few bright, fading to the haze at

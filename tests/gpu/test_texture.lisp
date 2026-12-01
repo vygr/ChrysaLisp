@@ -24,8 +24,8 @@
 (defq tx_canvas (Canvas 8 4 1))
 (each! (lambda () (.-> tx_canvas (:set_color (tx-color (!))) (:plot (% (!) 8) (/ (!) 8)))) '() 0 32)
 (defq tx_pixmap (getf tx_canvas +canvas_pixmap 0)
-	tx_prog (tx-src "(definput resolution :vec2)" "(definput turn :float 1.5)" "(deftexture pic)"
-		"(defun main :vec4 ((frag :vec2))"
+	tx_prog (tx-src "(definput :vec2 resolution)" "(definput :float turn 1.5)" "(deftexture pic)"
+		"(defun main :vec4 (:vec2 frag)"
 		"	(defq uv (/ frag resolution))"
 		"	(texture pic (- (* uv turn) (vec2 0.25 0.0))))")
 	tx_vals (list (list 'resolution '(16.0 8.0)) (list 'pic tx_pixmap)))
@@ -33,22 +33,22 @@
 ;the language
 (assert-list-eq "a pixel shader says what textures it has, in order" '((pic) (more))
 	(shader-textures (tx-src "(deftexture pic)" "(deftexture more)"
-			"(defun main :vec4 ((frag :vec2)) (+ (texture pic frag) (texture more frag)))")))
+			"(defun main :vec4 (:vec2 frag) (+ (texture pic frag) (texture more frag)))")))
 (assert-list-eq "and one with none has none" '()
-	(shader-textures (tx-src "(defun main :vec4 ((frag :vec2)) (vec4 1.0))")))
+	(shader-textures (tx-src "(defun main :vec4 (:vec2 frag) (vec4 1.0))")))
 (assert-list-eq "they are known from the head of a file alone" '((pic))
 	(shader-textures (shader-compile (shader-read (string-stream
-					"(deftexture pic) (defun main :vec4 ((frag :vec2)) (texture pic frag))")) :t)))
-(assert-error "a texture is read at a vec2" (tx-src "(deftexture pic)" "(defun main :vec4 ((frag :vec2)) (texture pic 1.0))") {Shader, wrong types !})
-(assert-error "what is read is a texture" (tx-src "(defun main :vec4 ((frag :vec2)) (texture frag frag))") {Shader, wrong types !})
-(assert-error "a texture is no value for a local" (tx-src "(deftexture pic)" "(defun main :vec4 ((frag :vec2)) (defq a pic) (vec4 1.0))") {Shader, a texture is only for (texture name uv) !})
-(assert-error "nor for sums" (tx-src "(deftexture pic)" "(defun main :vec4 ((frag :vec2)) (vec4 (+ pic 1.0)))") {Shader, wrong types !})
-(assert-error "nor to hand to a function" (tx-src "(deftexture pic)" "(defun f :float ((a :float)) a)"
-		"(defun main :vec4 ((frag :vec2)) (vec4 (f pic)))") {Shader, wrong args to function !})
-(assert-error "its name is its own" (tx-src "(deftexture pic)" "(definput pic :float)" "(defun main :vec4 ((frag :vec2)) (vec4 1.0))") {Shader, name is already in use !})
-(assert-error "texture is a word of the language" (tx-src "(defun main :vec4 ((frag :vec2)) (defq texture 1.0) (vec4 1.0))") {Shader, name is a reserved word !})
+					"(deftexture pic) (defun main :vec4 (:vec2 frag) (texture pic frag))")) :t)))
+(assert-error "a texture is read at a vec2" (tx-src "(deftexture pic)" "(defun main :vec4 (:vec2 frag) (texture pic 1.0))") {Shader, wrong types !})
+(assert-error "what is read is a texture" (tx-src "(defun main :vec4 (:vec2 frag) (texture frag frag))") {Shader, wrong types !})
+(assert-error "a texture is no value for a local" (tx-src "(deftexture pic)" "(defun main :vec4 (:vec2 frag) (defq a pic) (vec4 1.0))") {Shader, a texture is only for (texture name uv) !})
+(assert-error "nor for sums" (tx-src "(deftexture pic)" "(defun main :vec4 (:vec2 frag) (vec4 (+ pic 1.0)))") {Shader, wrong types !})
+(assert-error "nor to hand to a function" (tx-src "(deftexture pic)" "(defun f :float (:float a) a)"
+		"(defun main :vec4 (:vec2 frag) (vec4 (f pic)))") {Shader, wrong args to function !})
+(assert-error "its name is its own" (tx-src "(deftexture pic)" "(definput :float pic)" "(defun main :vec4 (:vec2 frag) (vec4 1.0))") {Shader, name is already in use !})
+(assert-error "texture is a word of the language" (tx-src "(defun main :vec4 (:vec2 frag) (defq texture 1.0) (vec4 1.0))") {Shader, name is a reserved word !})
 (assert-error "a vertex shader has none" (tx-src "(deftexture pic)" "(defun main :vec4 () (vec4 1.0))") {Shader, only a pixel shader has textures !})
-(assert-error "nor do functions for Lisp" (tx-src "(deftexture pic)" "(defun f :float ((a :float)) a)") {Shader, only a pixel shader has textures !})
+(assert-error "nor do functions for Lisp" (tx-src "(deftexture pic)" "(defun f :float (:float a) a)") {Shader, only a pixel shader has textures !})
 
 ;native code shades a tile. Each pixel is the one pixel of the picture its
 ;place is in, every place is a sum of halves and quarters, so which it is
@@ -74,10 +74,10 @@
 				(shader-vp-frame tx_prog tx_native (list (list 'resolution '(16.0 8.0)))) 0 0 1 1))))
 
 ;triangles: a quad with the picture on it, by the pair as native code
-(defq tx_vert (tx-src "(defattr position :vec3)" "(defattr coord :vec2)" "(defvarying uv :vec2)"
+(defq tx_vert (tx-src "(defattr :vec3 position)" "(defattr :vec2 coord)" "(defvarying :vec2 uv)"
 		"(defun main :vec4 () (setq uv coord) (vec4 position 1.0))")
-	tx_pix (tx-src "(deftexture pic)" "(defvarying uv :vec2)"
-		"(defun main :vec4 ((frag :vec2)) (texture pic uv))")
+	tx_pix (tx-src "(deftexture pic)" "(defvarying :vec2 uv)"
+		"(defun main :vec4 (:vec2 frag) (texture pic uv))")
 	tx_verts (apply (const floats) (map (const n2f) '(
 				-0.75 -0.75 0.0 0.0 1.0   0.75 -0.75 0.0 1.0 1.0   0.75 0.75 0.0 1.0 0.0
 				-0.75 -0.75 0.0 0.0 1.0   0.75 0.75 0.0 1.0 0.0   -0.75 0.75 0.0 0.0 0.0)))

@@ -12,32 +12,32 @@
 
 ;the middle of the picture, the step from one pixel to the next, and
 ;the size of it
-(definput cx :float -0.5)
-(definput cy :float 0.0)
-(definput step :float 0.0025)
-(definput w :int 800)
-(definput h :int 800)
+(definput :float cx -0.5)
+(definput :float cy 0.0)
+(definput :float step 0.0025)
+(definput :int w 800)
+(definput :int h 800)
 ;the square, where it is in the picture, and how wide
-(definput ox :int 0)
-(definput oy :int 0)
-(definput ow :int 800)
+(definput :int ox 0)
+(definput :int oy 0)
+(definput :int ow 800)
 ;how many turns a point has to get out of the set, and the palette, so
 ;far round it as the base and the root of the depth times the rate
-(definput top :int 256)
-(definput base :int 1560)
-(definput rate :float 260.0)
+(definput :int top 256)
+(definput :int base 1560)
+(definput :float rate 260.0)
 ;the light, the base and the gain as a slope faces it or away, 256 is
 ;the colour as it is
-(definput lbase :float 232.0)
-(definput lgain :float 96.0)
+(definput :float lbase 232.0)
+(definput :float lgain 96.0)
 ;points across a pixel each way, the mean of them
-(definput ss :int 2 1 4)
+(definput :int ss 2 1 4)
 
 ;no more turns than this, top is less
 (defconst max_top 2048)
 (defconst black 0xff000000)
 
-(defun lg2 :float ((v :float))
+(defun lg2 :float (:float v)
 	;log2 of v, 1 or more. The power of two under it, then log2 of 1 to 2
 	;near enough m * (1.3465 - 0.3465 * m), m from 0 to 1, right at both
 	;ends
@@ -48,7 +48,7 @@
 	(defq m (- v 1.0))
 	(+ e (* m (- 1.3465 (* 0.3465 m)))))
 
-(defun shade :int ((x0 :float) (y0 :float))
+(defun shade :int (:float x0 y0)
 	;the colour of a point, black if it does not get out of the set. A
 	;point of the heart, or of the disc to its left, is in it
 	(defq xq (- x0 0.25) q (+ (* xq xq) (* y0 y0)))
@@ -93,7 +93,7 @@
 	(if (> b 255) (setq b 255))
 	(logior black (<< r 16) (<< g 8) b))
 
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	;a pixel, the mean of ss by ss points across it, so detail finer than a
 	;pixel does not shimmer as the picture moves
 	(defq row (/ i ow)

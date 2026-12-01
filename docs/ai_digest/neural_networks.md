@@ -196,7 +196,7 @@ already far the fastest way to do these sums.
 ### gather
 
 ```vdu
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	(defq s (/ i ins) k (- i (* s ins)) n (elem-get idx s) at (+ inputs (* n ins) k))
 	(elem-set x i (/ (float (logand (>> (elem-get data (>> at 2)) (* (logand at 3) 8)) 255)) 255.0))
 	...
@@ -210,7 +210,7 @@ not the 1.6MB of its pictures as floats.
 ### forward
 
 ```vdu
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	(defq s (/ i outs) j (- i (* s outs)) xr (* s ins) wr (* j ins) acc (elem-get b j))
 	(for (k 0 max_ins)
 		(when (>= k ins) (break))
@@ -239,7 +239,7 @@ from all first, its loss, its error at the outputs, `p - 1` at its label and
 ### back
 
 ```vdu
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	(defq s (/ i ins) k (- i (* s ins)) zr (* s outs) acc 0.0 v (elem-get a i))
 	(for (j 0 max_outs)
 		(when (>= j outs) (break))
@@ -259,7 +259,7 @@ error back, its inputs are the picture.
 ### update
 
 ```vdu
-(defun main :void ((i :int))
+(defun main :void (:int i)
 	(defq nw (* outs ins) g 0.0)
 	(if (< i nw)
 		(progn

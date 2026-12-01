@@ -762,6 +762,14 @@ install` there stops no nodes of the machine.
 	`check`, `forward`, reads the lines after it as names and they never
 	run. Give it its own session, or its paths.
 
+*	The static pass of a change, the fast loop's in place of the suite:
+	`check` and `forward` with the changed Lisp files' paths; `lint` when
+	VP changed, which is `make`, `make apps`, `trace` of all of
+	`obj/vp/`, the validate build's and `relies`, so `trace` is never run
+	alone. `trace` of a Lisp file says nothing, it reads VP. Neither looks
+	in a `.shader`: compile a changed pair with `shader-vp-pipeline`,
+	`shader-msl-pair` and `shader-spirv-pair` from a `lisp -r` script.
+
 *	One suite on a machine at a time, they share `tests/scratch/` and
 	services. Test output can hold raw bytes, `grep` then prints nothing:
 	`LC_ALL=C grep -a`.

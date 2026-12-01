@@ -10,7 +10,7 @@
 ;the angle of y over x, as C's atan2, -pi to pi: there is no arc
 ;tangent among the shader's own, so a polynomial of the slope from 0 to
 ;1, its error under 1e-5 of a radian, then turned to the octant
-(defun angle2 :float ((y :float) (x :float))
+(defun angle2 :float (:float y x)
 	(defq ax (abs x) ay (abs y) big (max ax ay))
 	(if (<= big 0.0) (return 0.0))
 	(defq t (/ (min ax ay) big) t2 (* t t)
@@ -23,6 +23,6 @@
 
 ;where on the map a way is, across and down, 0 to 1. The way need not be
 ;of length 1
-(defun sphere_uv :vec2 ((d :vec3))
+(defun sphere_uv :vec2 (:vec3 d)
 	(vec2 (+ 0.5 (* "0.15915494" (angle2 (:x d) (- (:z d)))))
 		(- 0.5 (* "0.31830989" (angle2 (:y d) (length (:xz d)))))))

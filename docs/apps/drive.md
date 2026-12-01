@@ -30,29 +30,42 @@ and an autopilot that takes the bends come next.
   it and the hill whole over it, a red and white band round the arch, a
   walkway each side, lit warm by lamps along the roof.
 * The land: rolling hills cut and banked to the road, ridges in the hilly
-  ones, hills rising far off to the horizon, the grass wandering from a
-  dark green to a meadow's and dappled near the eye, rock where it is
-  steep.
+  ones, hills rising far off to the horizon. The grass is colour alone: a
+  green wandering to a meadow's over tens of metres, patches a few metres
+  across a little yellower or bluer, lighter or darker, their edges
+  wandering, and soft clumps near the eye, each gone while it is still a
+  pixel or two across, as seen low it would streak. Rock where it is
+  steep, its edge ragged, grey to warm, in bands up its face and blocks
+  near the eye that turn it. The gravel traps light and dry to grey and
+  packed, in mounds, rippled near, stones and grit filtered along the way
+  they are seen, earth at their edge.
 * The tarmac: a grain of stones near the eye, gone as a pixel grows as
   wide as a stone, of how far off and how slant it is seen, so none
   shimmers, and a sheen towards the sun.
 * The woods: conifers, broadleaves, poplars and bushes, thick where the
-  woods are and few in the open, kept off the road. Past the nearer woods
-  the land is the colour of the woods where they are thick.
-* Shade from the sun: each near tree's cast from its trunk's foot away
-  from the sun, longer as the sun goes down, down a bank onto the road;
-  a bridge's deck's onto the road under it, held to that road; a tunnel
-  portal's face's along the road before it, with the sun over the hill
-  behind, the width of the road and on it. Each a soft quad, or a few,
-  drawn over what it lies on, darkening it, all of them one shade where
-  they overlap, as dark as the darkest, (defblend :shade); drawn pulled
-  towards the eye by depth alone, so land that rises under a quad does
-  not cut it. A tree's that would not lie whole on the land, over a drop
-  or over a tunnel, not drawn. Remade by the farm as the sun moves
-  on and at once as the time of day is moved; gone a little way off.
+  woods are and few in the open, kept off the road. Each kind its own
+  green, each tree a little off it, a bush more; each its own height and
+  width, its own turn, and a lean, more downhill on a slope. Every tree of
+  a kind and level of a chunk is an instance of the one mesh, drawn
+  together, (definstance). Past the nearer woods the land is the colour
+  of the woods where they are thick.
+* Shade from the sun: one map of the world near the eye, 720 m across,
+  drawn from the sun all one way, how far what is nearest it is, of the
+  land, the road and the trees, lib/gpu/sun.inc. Each face is lit by as
+  much of the sun as reaches it there: a tree's shade, a bridge's, a
+  hill's, a crown's own. When the GPU draws the frames the map is a pass
+  of the frame, drawn and kept on the GPU, nothing read back; when the
+  nodes do, it is drawn by them. Drawn again as the eye goes 90 m, or the
+  sun turns. A face looks the map up where it was drawn, not brought to
+  the level up, and a little out from itself, so it is not in its own
+  shade.
+* How much is drawn fits the machine: a ladder of rungs, (Detail) of
+  lib/gpu/detail.inc, steps down as the frames go slow and up as they go
+  fast: the grain and sheen of the road, the clumps of the grass, the
+  sun's map, how far the trees are drawn and how soon a chunk splits.
 * The trees morph between their three levels of detail, as the land
   does, each crown brought to the coarser one's shape before they change
-  places, out to some 1.7 km.
+  places, each by its own distance, out to some 1.7 km.
 * The car's line: the one the road holds that bends the most evenly, as
   K1999 finds it, out wide into a bend, in at its tightest and out wide
   again, a hairpin as wide as the road goes, the middle where nothing
@@ -101,24 +114,22 @@ user's `drive.tre`: so a place held is there again to look at.
 * `resample.shader`: the engine's loop read at a step, a kernel run on
   the CPU, so its pitch is the revs', each sample the mean of four across
   the step.
-* `shade_vertex.shader` and `shade_lit.shader`: the shade, a strip's
-  point laid on what is under it, and a soft dark film drawn over it,
-  round in its strip, as dark as the sun is strong.
 * `line.shader`: a pass of the car's line round the circuit, each place
   moved across the road till the line bends there as the mean of the bends
   either side, K1999 of Remi Coulom, a kernel run on the CPU.
 * `chunk.inc` and `child.lisp`: a chunk of land at a level of detail, carved
   to the road, and its trees, or a piece of the road with its bridges, and
   the child of a `Jobs` farm that makes one.
-* `trees.inc` and `trees.shader`: the kinds of tree, fields made meshes by
-  `(Mesh-iso)`, and a kernel that puts a chunk's trees in place, all of them
-  one mesh.
+* `trees.inc`: the kinds of tree, fields made meshes by `(Mesh-iso)`, each
+  kind's at each level once; a chunk gives the places of its trees, each an
+  instance.
 * `land.shader`: the land's height and its woods, shared by the shaders and
   called from Lisp, `(shader-vp-func)`.
 * `look.shader`: how a face is lit, by the day and by the headlights, and
   the haze, for the shaders of the land, the road and the trees.
 * The shaders, a pair for each kind of thing drawn: `land_`, `road_` and
-  `tree_`, each a `_vertex` and a `_lit`.
+  `tree_`, each a `_vertex` and a `_lit`, and a `_sun` vertex shader of each
+  for the sun's map, with `lib/gpu/shaders/sun_depth.shader`.
 
 The land is a tree of chunks, each 32 cells across, 128 m at the finest,
 each level up twice as big and as coarse, to the horizon. A chunk whose

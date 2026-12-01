@@ -20,37 +20,37 @@
 ;how far apart the places are, in samples, how many there are round the
 ;circuit, how far across the line may go either way, and how much of the
 ;way it is moved each pass
-(definput apart :int 1)
-(definput places :int 1)
-(definput reach :float 1.0)
-(definput pull :float 0.5)
+(definput :int apart 1)
+(definput :int places 1)
+(definput :float reach 1.0)
+(definput :float pull 0.5)
 
 ;how far it is tried across, to see how the bending changes, and the
 ;least a length or a change of bending is taken as, none to divide by
 (defconst nudge 0.01)
 (defconst tiny "0.000001")
 
-(defun wrap :int ((j :int))
+(defun wrap :int (:int j)
 	(- j (* places (int (floor (/ (float j) (float places)))))))
 
-(defun place :vec2 ((j :int) (d :float))
+(defun place :vec2 (:int j :float d)
 	;a place across the road at sample j, d to the left
 	(defq k (wrap j))
 	(vec2 (+ (elem-get xs k) (* d (elem-get nxs k))) (+ (elem-get zs k) (* d (elem-get nzs k)))))
 
-(defun bending :float ((a :vec2) (b :vec2) (c :vec2))
+(defun bending :float (:vec2 a b c)
 	;how much a line through three places bends, 1 over its radius, plus
 	;to the left
 	(defq u (- b a) v (- c b) w (- c a))
 	(/ (* 2.0 (- (* (:x u) (:y v)) (* (:y u) (:x v)))) (max tiny (sqrt (* (dot u u) (dot v v) (dot w w))))))
 
-(defun bend-at :float ((j :int) (d :float))
+(defun bend-at :float (:int j :float d)
 	;how much the line bends at sample j, it at d there, its places span
 	;either side where they are
 	(bending (place (- j apart) (elem-get across (wrap (- j apart)))) (place j d)
 		(place (+ j apart) (elem-get across (wrap (+ j apart))))))
 
-(defun main :void ((pass :int))
+(defun main :void (:int pass)
 	(for (i 0 16384)
 		(if (>= i places) (break))
 		(defq d (elem-get across i)

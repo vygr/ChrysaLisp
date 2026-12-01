@@ -13,18 +13,16 @@
 
 ;the way to the sun, the sky the moon is seen through, the haze at the
 ;horizon and the blue above, and how high the moon is, 0 to 1 up
-(definput sun :vec3)
-(definput haze :vec3)
-(definput above :vec3)
-(definput rise :float)
+(definput :vec3 sun haze above)
+(definput :float rise)
 ;how bright its light is, more by night
-(definput bright :float)
+(definput :float bright)
 
-(defvarying uv :vec2)
-(defvarying facing :vec3)
+(defvarying :vec2 uv)
+(defvarying :vec3 facing)
 
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq sky (mix haze above (pow rise 0.6))
 		tint (:xyz (texture surface uv))
 		lit (max (dot (normalize facing) sun) 0.0)

@@ -7,11 +7,11 @@
 ; least a pixel may have and be drawn, 1 in 255, as Flight's beam.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(definput lamp :vec3)
+(definput :vec3 lamp)
 
-(defvarying square :vec2)
+(defvarying :vec2 square)
 
-(defun main :vec4 ((frag :vec2))
+(defun main :vec4 (:vec2 frag)
 	(defq r (length square))
 	(if (>= r 1.0) (return (vec4 0.0)))
 	(defq k (- 1.0 r))

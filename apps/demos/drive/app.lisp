@@ -8,6 +8,8 @@
 (import "lib/gpu/vp.inc")
 (import "lib/gpu/shapes.inc")
 (import "lib/gpu/day.inc")
+(import "lib/gpu/detail.inc")
+(import "lib/gpu/sun.inc")
 (import "./chunk.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
@@ -47,13 +49,14 @@
 	land_files (list (cat *app_root* "land_vertex.shader") (cat *app_root* "land_lit.shader"))
 	road_files (list (cat *app_root* "road_vertex.shader") (cat *app_root* "road_lit.shader"))
 	tree_files (list (cat *app_root* "tree_vertex.shader") (cat *app_root* "tree_lit.shader"))
-	shade_files (list (cat *app_root* "shade_vertex.shader") (cat *app_root* "shade_lit.shader"))
+	;each kind of thing in the sun's map, lib/gpu/sun.inc
+	land_sun_files (list (cat *app_root* "land_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	road_sun_files (list (cat *app_root* "road_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	tree_sun_files (list (cat *app_root* "tree_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
-	darken_files (list "lib/gpu/shaders/frame_vertex.shader" "lib/gpu/shaders/darken.shader")
 	moon_files (list "lib/gpu/shaders/moon_vertex.shader" "lib/gpu/shaders/moon_lit.shader")
-	;the sky's mesh, the moon's, the frame's the shades are laid on it by,
-	;and the chunks' from the next on
-	+mesh_sky 1 +mesh_moon 2 +mesh_darken 3 +mesh_chunks 100 mesh_next +mesh_chunks
+	;the sky's mesh, the moon's, and the chunks' from the next on
+	+mesh_sky 1 +mesh_moon 2 +mesh_chunks 100 mesh_next +mesh_chunks
 	;the moon, opposite the sun, lib/gpu/day.inc: how far, in front of the
 	;sky, whose depth is a step short of the far plane's, which a moon much
 	;further than this is behind, and behind the land near by, how big,
@@ -68,7 +71,7 @@
 	;to the level up, and is all of it, of how near that one is split: so
 	;its four are its own shape by when they are let go of for it
 	+root_level (dec +chunk_levels) +roots ''((-1 -1) (0 -1) (-1 0) (0 0)) +quads ''((0 0) (1 0) (0 1) (1 1))
-	+split (n2d 1.7) +cover_level 1 +morph_from (n2d 0.6) +morph_to (n2d 0.95) +morph_never (n2d 1000000000)
+	+cover_level 1 +morph_from (n2d 0.6) +morph_to (n2d 0.95) +morph_never (n2d 1000000000)
 	;how far a job behind the eye counts, past any ahead; and how many
 	;bytes of meshes are kept at most, the furthest not drawn let go of
 	+behind (n2d 100000) +cache_most 160000000
@@ -78,20 +81,40 @@
 	;and how much higher, along the way of its line where it is, taken
 	;over so far either side, and how fast the view eases to it
 	+eye_over (n2d 1.6) +look_ahead (n2d 30) +look_over (n2d 0.6) +look_span (n2d 10) +look_ease (n2d 10)
+	;the rungs of detail, lib/gpu/detail.inc, all of it first: how far the
+	;road's grain reaches, how much sheen, how far the grass's dapple
+	;reaches, of all the way, whether the sun's map shades it, the finest
+	;level of land, (land-size), whose chunks draw their trees, and how near
+	;a chunk is split, of its size; how much less each rung is is shown, and
+	;the rung it ended on kept, drive.tre
+	+detail_rungs ''((1.0 1.0 1.0 1 2 1.7) (0.5 1.0 0.5 1 2 1.7) (0.5 0.0 0.5 0 2 1.7)
+		(0.0 0.0 0.0 0 1 1.7) (0.0 0.0 0.0 0 1 1.4) (0.0 0.0 0.0 0 0 1.15))
+	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t
+	trees_to 2 split_at (n2d 1.7)
 	;how far before the start line the ride starts
 	+start_before (n2d 60)
 	;how far below the eye the headlights are, how much of night it is when
 	;they come on, and how quickly they come on full
 	+lamp_under (n2d 0.9) +lamps_from (n2d 0.15) +lamps_rise (n2d 3)
-	;the trees' shade on the land, chunk.inc: the levels of land it is of,
-	;how far the sun has turned, the cos of it, before a chunk's is made
-	;again, how dark it is in the sun at its height, how quickly it goes as
-	;the sun goes down, and how often, in frames, the shade no longer near is
-	;let go of
-	+shade_levels 1 +shade_turn (n2d 0.9994) +shade_dark (n2d 0.55) +shade_dusk (n2d 6) +shade_sweep 30
-	;how high the sun is, of the way to it, under which it casts no shade,
-	;and how far after any land a shade's job is
-	+shade_low_sun (n2d 0.08) +shade_after (n2d 100000)
+	;the sun's map, lib/gpu/sun.inc: how high the sun is, of the way to it,
+	;under which it casts no shade; how many pixels across, how far across
+	;the land, how deep along the sun's way, and how far ahead of the eye
+	;its middle is, of its size; it is drawn again once its middle has
+	;moved so far, the sun has turned, the cos of it, or so long has gone;
+	;the map, and where its middle was, the sun's way, and when, as it was
+	;last drawn
+	;how far out from a face the map is looked up, in its pixels, so a face
+	;slanted along the light is not in its own shade, (sun_push)
+	+sun_push (n2d 1.5)
+	+sun_low (n2d 0.08) +sun_texels 3072 +sun_size (n2d 720) +sun_deep (n2d 1500) +sun_ahead (n2d 0.32)
+	+sun_moved (n2d 90) +sun_turned (n2d 0.99996) +sun_every 3000000
+	sun_map :nil sun_drawn_at (doubles +double_0 +double_0 +double_0)
+	sun_drawn_way (doubles +double_0 +double_0 +double_0) sun_drawn_time 0
+	;when the GPU draws the frames, the sun's map is a pass of the frame
+	;that wants it, drawn on the GPU and kept there, nothing read back,
+	;(:frame): the pass to give, (lens pass), the view the one drawn was
+	;drawn with, and was the GPU drawing them when it was
+	sun_pass :nil sun_gpu_lens :nil sun_gpu_was :nil
 	;the car: its top speed; how fast it takes a bend, its grip across, 1
 	;over the radius times the square of its speed; how hard it brakes, and
 	;pulls away, less as the square of its speed nears its top's, m/s each
@@ -216,9 +239,6 @@
 	sound_stream :nil engine_pcm :nil resampler :nil engine_at +double_0 engine_gain +double_0
 	wobble_at +double_0 heads_at +double_0
 	cheers (list) crowds (list) cheering (list) cheer_changed 0
-	;the shade of each chunk, the way to the sun it was made for, by its
-	;key, and the one drawn till its new one comes, by its key
-	shade_suns (Fmap 101) shade_old (Fmap 101)
 	*config* :nil +config_version 1 +config_file (cat (get :home *env*) "drive.tre"))
 
 (defun map-canvas (px)
@@ -413,16 +433,24 @@
 		(vector-norm (doubles (+ (* g (elem-get txs i)) (* f (elem-get txs j))) +double_0
 			(+ (* g (elem-get tzs i)) (* f (elem-get tzs j)))))))
 
+(defun chunk-unmesh (mid trees)
+	; (chunk-unmesh mid trees)
+	;a chunk's meshes let go of, its own and each kind of its trees', in
+	;the render and the sun's map's
+	(each (lambda (id)
+			(. render :unmesh id)
+			(. (. sun_map :render) :unmesh id))
+		(cat (list mid) (map (# (+ mid 1 %0)) (ifn trees '())))))
+
 (defun chunks-forget ()
 	; (chunks-forget)
 	;every chunk let go of, the render's meshes with them; one a child is
 	;making is for no one when it comes
 	(. chunks :each (lambda (key (state mid & & & & & & trees))
-		(when (eql state :mesh)
-			(unless (eql trees :empty) (. render :unmesh mid))
-			(if (eql trees :t) (. render :unmesh (inc mid))))))
-	(. shade_old :each (lambda (key (mid &ignore)) (. render :unmesh mid)))
-	(setq chunks (Fmap 101) outs (Fmap 101) mesh_bytes 0 shade_suns (Fmap 101) shade_old (Fmap 101)))
+		(if (eql state :mesh) (chunk-unmesh mid trees))))
+	(setq chunks (Fmap 101) outs (Fmap 101) mesh_bytes 0))
+
+
 
 ;;;;;;;;;;;;;;;;
 ; the chunks
@@ -430,14 +458,30 @@
 
 (defun chunk-ask (key kind level x z)
 	; (chunk-ask key kind level x z) -> job
-	;a chunk known now, its job for the farm
-	;two numbers, its own and its trees'
+	;a chunk known now, its job for the farm, and five numbers of meshes,
+	;its own and each kind of its trees', their instances
 	(defq mid mesh_next)
-	(setq mesh_next (+ mesh_next 2))
+	(setq mesh_next (+ mesh_next 5))
 	(. outs :insert mid key)
 	(. chunks :insert key (list :out mid kind level x z :nil 0 :nil))
 	(setf-> (str-alloc +chunk_size)
 		(+chunk_id mid) (+chunk_kind kind) (+chunk_level level) (+chunk_seed seed) (+chunk_x x) (+chunk_z z)))
+
+(defun unit-key (kind level)
+	(cat "u" (str kind) " " (str level)))
+
+(defun units-ask (asks)
+	; (units-ask asks)
+	;each kind of tree's mesh at each level of land that has trees asked
+	;for, trees.inc, each drawn as every tree of that kind of a chunk
+	(times +tree_kinds
+		(defq kind (!))
+		(times +tree_levels (push asks (chunk-ask (unit-key kind (!)) +chunk_unit (!) kind 0)))))
+
+(defun unit-of (kind level)
+	; (unit-of kind level) -> :nil | mid
+	;the mesh of a kind of tree at a level, once it has come
+	(and (defq known (. chunks :find (unit-key kind level))) (eql (first known) :mesh) (second known)))
 
 (defun farm-new ()
 	; (farm-new)
@@ -617,6 +661,7 @@
 		(setq circuit c seed (circuit-seed name) ride (ride-start c) crowds (crowds-of c) line (line-plan c)
 			line_ks (line-sharpness c line) line_rates (line-rates c line) plan (speed-plan c line_ks))
 		(grid)
+		(if detail (. detail :hold))
 		(chunks-forget)
 		(map-draw)
 		(farm-new)
@@ -625,7 +670,9 @@
 		(. *circuits* :set_selected (ifn (find name (circuit-names)) -1))
 		;kept, to start on it next time, drive.tre
 		(scatter *config* :circuit name)
+		;each kind of tree's meshes, then the pieces of the road
 		(defq asks (list))
+		(units-ask asks)
 		(times (/ (+ (. c :find :n) (dec +road_piece)) +road_piece)
 			(push asks (chunk-ask (cat "r" (str (!))) +chunk_road 0 (!) 0)))
 		(. jobs :add asks))))
@@ -645,7 +692,7 @@
 		(bind '(ex & ez) eye)
 		(defq size (land-size level) x0 (* (n2d cx) size) z0 (* (n2d cz) size)
 			dx (max +double_0 (- x0 ex) (- ex (+ x0 size))) dz (max +double_0 (- z0 ez) (- ez (+ z0 size))))
-		(< (sqrt (+ (* dx dx) (* dz dz))) (* +split size))))
+		(< (sqrt (+ (* dx dx) (* dz dz))) (* split_at size))))
 
 (defun land-morphs ()
 	; (land-morphs) -> (doubles ...)
@@ -654,7 +701,7 @@
 	;by when it is drawn in their place they have its shape. The top level
 	;never
 	(map! (lambda ()
-			(defq near (if (< (!) +root_level) (* +split (land-size (inc (!)))) +morph_never))
+			(defq near (if (< (!) +root_level) (* split_at (land-size (inc (!)))) +morph_never))
 			(doubles (* +morph_from near) (* +morph_to near)))
 		'() 0 +chunk_levels))
 
@@ -721,7 +768,8 @@
 	;how soon a job is wanted, the less the sooner: the pieces of the road
 	;before any land, as they are few and the land is asked for afresh as
 	;the eye goes on; and of each, all those whose middle is ahead of the
-	;eye, nearest first, before all those behind it; a shade after any land
+	;eye, nearest first, before all those behind it; the trees' meshes
+	;before all
 	(defq kind (getf job +chunk_kind) x (getf job +chunk_x))
 	(defq at (if (= kind +chunk_road)
 			(first (road-at (* (n2d (+ (* x +road_piece) (/ +road_piece 2)))
@@ -730,87 +778,40 @@
 				at (doubles (* (+ (n2d x) +double_1/2) size) (second eye) (* (+ (n2d (getf job +chunk_z)) +double_1/2) size))))
 		d (nums-sub at eye) far (sqrt (nums-dot d d)))
 	(if (< (nums-dot d forward) +double_0) (setq far (+ far +behind)))
-	(cond ((= kind +chunk_road) (- far +road_first)) ((= kind +chunk_shade) (+ far +shade_after)) (far)))
+	(cond ((= kind +chunk_unit) (- +double_0 +road_first +road_first)) ((= kind +chunk_road) (- far +road_first)) (far)))
 
 (defun chunk-came (msg)
 	; (chunk-came msg)
 	;a chunk made: its box kept, its mesh given to the render, and its
 	;trees', drawn from the next frame, unless it has been let go of
-	;meanwhile; a shade with nothing in it no mesh, and the one it is made
-	;again of let go of
+	;meanwhile; the land and the road in the sun's map too
 	(defq mid (getf msg +chunk_reply_id) data (slice msg +chunk_reply_data -1)
 		at (+ 48 (getf msg +chunk_reply_mesh)))
 	(when (defq key (. outs :find mid))
 		(. outs :erase mid)
 		(when (defq known (. chunks :find key))
-			(defq kind (elem-get known 2))
-			(cond
-				((and (= kind +chunk_shade) (= at 48)) (elem-set known 8 :empty))
-				((. render :mesh mid (push (floats) (slice data 48 at))
-					(first (cond ((= kind +chunk_road) road_files) ((= kind +chunk_shade) shade_files) (land_files))))))
-			(when (> (length data) at)
-				(. render :mesh (inc mid) (push (floats) (slice data at -1)) (first tree_files))
-				(elem-set known 8 :t))
-			(when (defq old (. shade_old :find key))
-				(bind '(old_mid old_bytes) old)
-				(. render :unmesh old_mid)
-				(. shade_old :erase key)
-				(setq mesh_bytes (- mesh_bytes old_bytes)))
+			(defq kind (elem-get known 2) verts (push (floats) (slice data 48 at))
+				files (cond ((= kind +chunk_road) (list road_files road_sun_files))
+					((= kind +chunk_unit) (list tree_files tree_sun_files))
+					((list land_files land_sun_files))))
+			(. render :mesh mid verts (first (first files)))
+			(. (. sun_map :render) :mesh mid verts (first (second files)))
+			;each kind of its trees, their instances, as many as it has
+			(defq kinds (list))
+			(each (lambda (len)
+					(when (> len 0)
+						(defq verts (push (floats) (slice data at (+ at len))) tid (+ mid 1 (!)))
+						(. render :mesh tid verts (first tree_files))
+						(. (. sun_map :render) :mesh tid verts (first tree_sun_files))
+						(push kinds (!)))
+					(setq at (+ at len)))
+				(list (getf msg +chunk_reply_trees_0) (getf msg +chunk_reply_trees_1)
+					(getf msg +chunk_reply_trees_2) (getf msg +chunk_reply_trees_3)))
+			(if (nempty? kinds) (elem-set known 8 kinds))
 			(elem-set known 0 :mesh)
 			(elem-set known 6 (push (doubles) (slice data 0 48)))
 			(elem-set known 7 (defq bytes (- (length data) 48)))
 			(setq mesh_bytes (+ mesh_bytes bytes)))))
-
-(defun shade-ask (skey level x z asks)
-	; (shade-ask skey level x z asks)
-	;a chunk's shade asked for, the sun the way it is now
-	(. shade_suns :insert skey sun_at)
-	(push asks (setf-> (chunk-ask skey +chunk_shade level x z)
-		(+chunk_sun_x (n2i (* (first sun_at) +sun_scale))) (+chunk_sun_y (n2i (* (second sun_at) +sun_scale)))
-		(+chunk_sun_z (n2i (* (third sun_at) +sun_scale))))))
-
-(defun shades-ask (drawn asks)
-	; (shades-ask drawn asks) -> ((mid) ...)
-	;the shade of each chunk of land drawn near, asked for, and again once
-	;the sun has turned +shade_turn since it was made, the one there drawn
-	;till its new one comes; and what of them to draw, none with the sun
-	;low
-	(defq out (list))
-	(when (> (second sun_at) +shade_low_sun)
-		(each (lambda (key)
-				(bind '(& & kind level x z &ignore) (. chunks :find key))
-				(when (and (= kind +chunk_land) (< level +shade_levels))
-					(defq skey (cat "s" key) known (. chunks :find skey))
-					(cond
-						((not known) (shade-ask skey level x z asks))
-						((and (eql (first known) :mesh) (< (nums-dot sun_at (. shade_suns :find skey)) +shade_turn))
-							(unless (eql (elem-get known 8) :empty)
-								(. shade_old :insert skey (list (second known) (elem-get known 7))))
-							(shade-ask skey level x z asks)))
-					(cond
-						((and (setq known (. chunks :find skey)) (eql (first known) :mesh) (not (eql (elem-get known 8) :empty)))
-							(push out (second known)))
-						((defq old (. shade_old :find skey)) (push out (first old))))))
-			drawn))
-	out)
-
-(defun shades-sweep (drawn)
-	; (shades-sweep drawn)
-	;the shade of chunks no longer drawn near let go of
-	(defq near (Fmap 101) gone (list))
-	(each (# (. near :insert (cat "s" %0) :t)) drawn)
-	(. chunks :each (lambda (key (state mid kind & & & & bytes trees))
-		(when (and (= kind +chunk_shade) (eql state :mesh) (not (. near :find key)))
-			(unless (eql trees :empty) (. render :unmesh mid))
-			(setq mesh_bytes (- mesh_bytes bytes))
-			(push gone key))))
-	(each (lambda (key)
-			(. chunks :erase key) (. shade_suns :erase key)
-			(when (defq old (. shade_old :find key))
-				(. render :unmesh (first old))
-				(setq mesh_bytes (- mesh_bytes (second old)))
-				(. shade_old :erase key)))
-		gone))
 
 (defun chunks-trim (drawn wanted)
 	; (chunks-trim drawn wanted)
@@ -828,10 +829,58 @@
 		(unless furthest (setq mesh_bytes 0))
 		(when furthest
 			(bind '(& mid & & & & & bytes trees) (. chunks :find furthest))
-			(. render :unmesh mid)
-			(if trees (. render :unmesh (inc mid)))
+			(chunk-unmesh mid trees)
 			(. chunks :erase furthest)
 			(setq mesh_bytes (- mesh_bytes bytes)))))
+
+;;;;;;;;;;;;;;;;
+; the sun's map
+;;;;;;;;;;;;;;;;
+
+(defun sun-near? (box at reach)
+	; (sun-near? box at reach) -> :t | :nil
+	;is a chunk's box within reach of at, across the land
+	(and (< (- (elem-get box 0) reach) (first at) (+ (elem-get box 3) reach))
+		(< (- (elem-get box 2) reach) (third at) (+ (elem-get box 5) reach))))
+
+(defun sun-on-gpu? ()
+	; (sun-on-gpu?) -> :nil | :t
+	;are the frames drawn by the GPU, so the sun's map can be a pass of one
+	(and (eql (. render :mode) :gpu) (eql (get :kind render) :gpu)
+		(not (get :parked render)) (not (get :no_gpu render)) :t))
+
+(defun sun-update (drawn)
+	; (sun-update drawn)
+	;the sun's map drawn again, if it is on, the sun is up and the map is
+	;not being drawn, once its middle, ahead of the eye, has moved
+	;+sun_moved, the sun has turned, or +sun_every has gone: the land drawn
+	;near it, its trees, and the road there, all that can cast a shade on it
+	(defq now (pii-time) ahead (* +sun_size +sun_ahead)
+		at (doubles (+ (first eye) (* (first forward) ahead)) (second eye) (+ (third eye) (* (third forward) ahead)))
+		moved (nums-sub at sun_drawn_at) gpu (sun-on-gpu?))
+	;a change of who draws the frames, the map drawn again the other way
+	(unless (eql gpu sun_gpu_was)
+		(setq sun_gpu_was gpu sun_gpu_lens :nil sun_pass :nil sun_drawn_time 0))
+	(when (and sun_on (> (second sun_at) +sun_low) (or gpu (not (. sun_map :busy))) (not sun_pass)
+			(or (not (if gpu sun_gpu_lens (. sun_map :lens))) (> (nums-dot moved moved) (* +sun_moved +sun_moved))
+				(< (nums-dot sun_at sun_drawn_way) +sun_turned) (> (- now sun_drawn_time) +sun_every)))
+		(defq lens (sun-lens at sun_at +sun_size +sun_deep +sun_texels) vals (list (list 'sun_lens lens))
+			draws (list))
+		(each (lambda (key)
+				(bind '(& mid & level & & box & has) (. chunks :find key))
+				(when (sun-near? box at +sun_size)
+					(push draws (list mid vals '() '() land_sun_files))
+					;each kind of its trees, its mesh drawn as each of them
+					(each (lambda (k) (if (defq unit (unit-of k level))
+							(push draws (list (list unit (+ mid 1 k)) vals '() '() tree_sun_files))))
+						(ifn has '()))))
+			drawn)
+		(. chunks :each (lambda (key (state mid kind & & & box &ignore))
+			(and (eql state :mesh) (= kind +chunk_road) (sun-near? box at +sun_size)
+				(push draws (list mid vals '() '() road_sun_files)))))
+		(if gpu (setq sun_pass (list lens (list "sun" +sun_texels +sun_texels :nil draws)))
+			(. sun_map :draw lens draws))
+		(setq sun_drawn_at at sun_drawn_way sun_at sun_drawn_time now)))
 
 ;;;;;;;;;;;;;;;;
 ; the frame
@@ -999,11 +1048,19 @@
 	;the land's tree, its four roots
 	(defq asks (list))
 	(bind '(drawn wanted) (land-cover asks))
-	(defq shades (shades-ask drawn asks))
-	(if (= (% frames +shade_sweep) 0) (shades-sweep drawn))
 	(when (nempty? asks) (. jobs :add asks))
 	(. jobs :order (const job-far))
 	(chunks-trim drawn wanted)
+	(sun-update drawn)
+	;the sun's map read by the land, the road and the trees, if it is on and
+	;one is whole: its view, the picture of it and the bias, a pixel of it
+	;across, of its depth
+	(defq pass_now sun_pass
+		map_lens (cond (pass_now (first pass_now)) (sun_gpu_was sun_gpu_lens) ((. sun_map :lens)))
+		sun_lens (ifn map_lens (mat4x4-unity))
+		sun_pics (list (if sun_gpu_was "p sun" (. sun_map :picture)))
+		sun_vals (list (list 'sun_on (if (and sun_on map_lens (> (second sun_at) +sun_low)) +double_1 +double_0))
+			(list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep)))))
 	(defq spread_x (/ (* +spread_y (n2d (first size))) (n2d (second size)))
 		look (cat right (const (doubles +double_0)) up (const (doubles +double_0))
 			(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1)))
@@ -1012,15 +1069,19 @@
 		lens (mat4x4-frustum (neg edge_x) edge_x edge_y (neg edge_y) +near +far)
 		view (mat4x4-mul lens (mat4x4-mul look (mat4x4-translate (neg (first eye)) (neg (second eye)) (neg (third eye)))))
 		sides (view-sides forward right up spread_x +spread_y)
-		vvals (list (list 'lens view) (list 'eye eye))
+		sun_push (/ (* +sun_push +sun_size) (n2d +sun_texels))
+		vvals (list (list 'lens view) (list 'eye eye) (list 'sun_lens sun_lens) (list 'sun_push sun_push))
 		;the land's, of each level, how far off it is brought to the level up
-		land_vals (map (# (list (list 'lens view) (list 'eye eye) (list 'morph %0))) (land-morphs))
+		land_vals (map (# (list (list 'lens view) (list 'eye eye) (list 'morph %0) (list 'sun_lens sun_lens) (list 'sun_push sun_push))) (land-morphs))
 		;the headlights, below the eye, on through dusk as the light goes
 		lit (list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'haze haze) (list 'eye eye)
 			(list 'lamp (nums-sub eye (nums-scale up +lamp_under))) (list 'lamp_way forward) (list 'lamp_side right)
 			(list 'lamp_up up) (list 'lamps (max +double_0 (min +double_1 (* (- night +lamps_from) +lamps_rise))))
 			;the land's noise, for the woods far off
-			(list 'land_shift (first (. circuit :find :land))))
+			(list 'land_shift (first (. circuit :find :land)))
+			;the detail, (detail-set)
+			(list 'grain_reach grain_reach) (list 'sheen_on sheen_on) (list 'dapple_reach dapple_reach))
+		lit (cat lit sun_vals)
 		road_p (cat lit (list (list 'half (* (. circuit :find :width) +double_1/2))
 			(list 'start (* (n2d (. circuit :find :start)) (. circuit :find :step))) (list 'round (. circuit :find :length))))
 		draws (list))
@@ -1028,19 +1089,18 @@
 	(each (lambda (key)
 			(bind '(& mid & level & & box & has) (. chunks :find key))
 			(when (view-box? sides eye (slice box 0 3) (slice box 3 6))
-				(push draws (list mid (elem-get land_vals level) lit))
-				(if has (push trees (list (inc mid) (elem-get land_vals level) lit '() tree_files)))))
+				(push draws (list mid (elem-get land_vals level) lit sun_pics))
+				;each kind of its trees, its mesh at its level drawn as each of them
+				(if (<= level trees_to)
+					(each (lambda (k) (if (defq unit (unit-of k level))
+							(push trees (list (list unit (+ mid 1 k)) (elem-get land_vals level) lit sun_pics tree_files))))
+						(ifn has '())))))
 		drawn)
 	;the trees after the land, so the land hides those behind it first
 	(setq draws (cat draws trees))
 	(. chunks :each (lambda (key (state mid kind & & & box &ignore))
 		(and (eql state :mesh) (= kind +chunk_road) (view-box? sides eye (slice box 0 3) (slice box 3 6))
-			(push draws (list mid vvals road_p '() road_files)))))
-	;the shades last, into the frame's alpha, the darkest over a pixel kept,
-	;and laid on the frame after the sky, so those that overlap are one
-	(defq strength (list (list 'strength (* +shade_dark (min +double_1 (max +double_0
-		(* (- (second sun_at) +shade_low_sun) +shade_dusk)))))))
-	(each (# (push draws (list %0 vvals strength '() shade_files))) shades)
+			(push draws (list mid vvals road_p sun_pics road_files)))))
 	(def render :clear (argb haze))
 	(if (= (% frames +map_every) 0) (marker-draw))
 	(. render :frame (cat draws
@@ -1059,8 +1119,10 @@
 			(list (list 'forward forward) (list 'right right) (list 'up up)
 				(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_at) (list 'haze haze) (list 'above above)
 				(list 'moon moon_way) (list 'night night) (list 'time seconds) (list 'starry +double_1))
-			'() sky_files))
-		(if (nempty? shades) (list (list +mesh_darken '() '() '() darken_files)) '())))
+			'() sky_files)))
+		;the sun's map, if it is to be drawn again, a pass before the frame
+		(if pass_now (list (second pass_now))))
+	(when pass_now (setq sun_gpu_lens (first pass_now) sun_pass :nil))
 	(++ frames))
 
 ;;;;;;;;;;;;;;;;
@@ -1122,9 +1184,16 @@
 	(def play :tip_text (ifn song "play"))
 	(bar-show))
 
+(defun detail-set (rung)
+	; (detail-set rung)
+	;the knobs of a rung of detail, +detail_rungs
+	(bind '(grain sheen dapple shades trees near) (elem-get +detail_rungs rung))
+	(setq grain_reach (n2d grain) sheen_on (n2d sheen) dapple_reach (n2d dapple) sun_on (= shades 1)
+		trees_to trees split_at (n2d near)))
+
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :circuit (first (circuit-names)) :name "" :large :nil :music :t :day 60 :ride -1 :riding :t))
+	(scatter (Emap) :version +config_version :circuit (first (circuit-names)) :name "" :large :nil :music :t :day 60 :ride -1 :riding :t :detail 0))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -1139,7 +1208,7 @@
 (defun config-save ()
 	(scatter *config* :large (eql want +large) :music music_on :day (n2i day_at) :name (get :clear_text *name*)
 		:ride (if circuit (n2i (- ride (* (. circuit :find :length) (floor (/ ride (. circuit :find :length)))))) -1)
-		:riding riding)
+		:riding riding :detail (. detail :rung))
 	(with-write-lock +config_file
 		(tree-save (file-stream +config_file +file_open_write) *config*)))
 
@@ -1158,12 +1227,14 @@
 		render (Render-tris *canvas* (first land_files) (second land_files)))
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
 	(. render :mesh +mesh_moon (globe-verts 48 24) (first moon_files))
-	(. render :mesh +mesh_darken (sky-verts) (first darken_files))
+	(setq sun_map (Sun-map +sun_texels (first land_sun_files)))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" +load_flag_noswap)) :swap +swap_write))
 	(config-load)
-	(setq day_start (n2d (. *config* :find :day)))
+	(setq day_start (n2d (. *config* :find :day))
+		detail (Detail (dec (length +detail_rungs)) (. *config* :find :detail)))
+	(detail-set (. detail :rung))
 	;the size it was, its canvas made that size and on show at once, black,
 	;before the window opens: a canvas the size before, under a view made
 	;bigger, would leave what is past it to be seen through till a frame
@@ -1194,8 +1265,14 @@
 	(setq due (+ (pii-time) +timer_rate))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
 	(while id
-		(bind '(idx msg) (. render :read select +select_timer))
+		;the sun's map's render's mail first, then the app's, the timer last
+		(defq sun_boxes (get :mboxes (. sun_map :render)) suns (length sun_boxes))
+		(bind '(idx msg) (. render :read (cat sun_boxes select) (+ suns +select_timer)))
 		(cond
+			((and idx (< idx suns))
+				(. (. sun_map :render) :mail idx msg)
+				(. sun_map :poll))
+			((progn (if idx (setq idx (- idx suns))) :nil))
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more, else the timer gives it
@@ -1240,12 +1317,15 @@
 				(setq due (max (+ due (max +timer_rate (* took 4))) (pii-time)))
 				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
 				(. render :tick)
+				(. (. sun_map :render) :tick)
 				(when (>= (- (defq now (pii-time)) since) 1000000)
-					(defq rate (/ (* frames 1000000) (- now since)) out 0)
-					(. chunks :each (lambda (key (state &ignore)) (if (eql state :out) (++ out))))
+					(defq rate (/ (* frames 1000000) (- now since)))
+					(if (. detail :fit rate) (detail-set (. detail :rung)))
+					;short, so the row is never wider than the small frame, and
+					;the window never wider than the picture
 					(. *status* :set_text (cat (str rate) " fps, " (str (/ (defq metres (n2i (. circuit :find :length))) 1000))
 							"." (str (/ (% metres 1000) 100)) " km, " (str (n2i (* speed +kmh))) " km/h in "
-							(str (inc gear)) (if (> out 0) (cat ", making " (str out)) "")))
+							(str (inc gear)) (if (> (. detail :rung) 0) (cat ", less " (str (. detail :rung))) "")))
 					(music-show)
 					(setq frames 0 since now)
 					(. jobs :refresh 20000000)))))
@@ -1253,5 +1333,6 @@
 	(sounds-close)
 	(. music :stop)
 	(setq jobs (jobs-end jobs select +select_task +select_reply))
+	(. sun_map :close)
 	(. render :close)
 	(. *window* :close))
