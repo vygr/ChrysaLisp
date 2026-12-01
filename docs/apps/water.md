@@ -30,7 +30,9 @@ always under the water, and the user's Jukebox favourites play behind it.
 
 * The fish: schools of silver fish and of striped reef fish that keep
   together, wander, turn from the rock and the stones, and scatter from
-  the diver, from further off the louder the scooter. Now and then a
+  the diver, from further off the louder the scooter. Schools of a kind
+  that meet join, and stay one till the diver or a shark scares them
+  apart, when each group big enough is a school of its own. Now and then a
   shark, curious of the diver, which they scatter from too, and a ray
   gliding over the seabed, its wings flapping. They come in ahead where
   the water hides them and are let go of behind.
@@ -118,8 +120,10 @@ into its box:
   `:flow`, the speed it would go, which its drag takes it to, eased up as
   the scooter is held and down after, and it turns its going to the way
   it faces, `:align`.
-* Each fish is a thing of no shape too, its velocity set each frame by
-  the rules of its school.
+* Each fish is a small ball of its kind's mask, with a sense round it
+  kept, `(:keep)`, of the fish of its kind it sees, of any school. Its
+  velocity is set each frame from `(:flock)` of them, and the schools
+  join and split by what those senses hold.
 * The stones are a static world: each chunk's are fixed things of its
   group, `(:fix)`, of their kind's shape baked by the child that made the
   mesh, put in as the chunk comes and let go of with it, `(:unfix)`.

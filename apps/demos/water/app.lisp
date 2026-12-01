@@ -57,8 +57,11 @@
 
 (defq +timer_rate (/ 1000000 60)
 	;how many times what this task took over a frame till the next, so it
-	;has a third of its node at most, the apps beside it the rest
-	+pace 3
+	;has a third of its node at most, the apps beside it the rest; half its
+	;node when the GPU draws the frames, what it takes is then all its own,
+	;building them, and under an emulator, all of it slower, the rate is not
+	;held down by it
+	+pace 3 +pace_gpu 2
 	;how high the frame is at a distance of 1, and how near it sees
 	+spread_y +double_1/2 +near +double_1/4
 	reef_files (list (cat *app_root* "reef_vertex.shader") (cat *app_root* "reef_lit.shader"))
@@ -111,8 +114,9 @@
 	;one furthest from the eye is let go of for good, as the nearest are
 	;the likeliest wanted again, and what one with no mesh counts as
 	chunk_cache (Fmap 101) cache_bytes 0 +cache_most (* 96 1024 1024) +cache_least 256
-	;how much less detail it draws, 0 all of it to 4 least, and the ladder
-	;that moves it by the rate, (Detail) of lib/gpu/detail.inc: how far it
+	;how much less detail it draws, 0 all of it to 4 least, and the ladders
+	;that move it by the rate, (Details) of lib/gpu/detail.inc, the CPU's,
+	;these, and the GPU's, none yet: how far it
 	;sees at each, all of it is made that far and the water hides it all by
 	;then; and how many cubes a chunk is each way, all of them alike, so
 	;two side by side are worked out at the very same places of their face
@@ -129,8 +133,9 @@
 	;just never past it, as water damps a turn
 	;the stones lying on the seabed, fixed things of the world, each of its
 	;kind's shape, its chunk's, let go of with it, round the world as it
-	;wraps across, the cells of the world so big
-	stone_world :nil +stone_cell (n2d 16)
+	;wraps across, the cells of the world so big; and each one's stone by
+	;its body's number, for those the view sees to be drawn
+	stone_world :nil +stone_cell (n2d 16) stone_of (Fmap 101)
 	pilot :nil +auto_settle (n2d 1.2) +cave_settle (n2d 2.5) +pilot_zeta (n2d 1.2)
 	;how far from straight up or down, across, the auto pilot's up is still
 	;all its own, and over how much more it comes to be the world's
@@ -144,13 +149,14 @@
 	sprinting :nil pressed 0 +right_button 4 +lamp (n2d 2.4)
 	;the scooter's whine as the right button is held: its loop's samples,
 	;loaded at the start, sounds/engines/prop.wav, the stream it is played
-	;on, where in the loop it is, its rate, how far ahead of what is heard
-	;it is kept,
+	;on, where in the loop it is, when it was last fed, its rate, the least
+	;ahead of what is heard it is kept, more as the frames are slower,
+	;(audio-stream-lead),
 	;how loud at most and now, eased up as the button is held and dying
 	;away after, how fast up, a second, and how fast it dies, a share a
 	;second; how loud the loop is made as it loads, and the loudness of the
 	;sounds loaded, the thud's and the sonar's
-	prop_pcm :nil prop_stream :nil prop_at 0 +prop_rate 22050 +prop_ahead 1100
+	prop_pcm :nil prop_stream :nil prop_at 0 prop_fed 0 +prop_rate 22050 +prop_ahead 1100
 	+prop_loud (n2d 0.7) prop_gain +double_0 +prop_up +double_4 +prop_down (n2d 1.5) +prop_quiet (n2d 0.01)
 	+prop_peak (n2d 21000) +prop_scale (n2d 14000)
 	;a bump into the rock: its thud, sounds/impacts/thud.wav, played by the
@@ -179,6 +185,10 @@
 	+ping_every 4000000 +ping_first 2000000 +ping_loud (n2d 0.3)
 	+ping_reach (n2d 80) +ping_unit (n2d 300) +echo_most +double_1/2 +sonar_most (n2d 30000)
 	+ping_ways ''(-1 -0.5 0 0.5 1) +ping_wide (n2d 0.6) +ping_near +double_1/2 +ping_step +double_1/2
+	;the stones it hears, those the view of its cone sees, (. stone_world
+	;:view): how much wider than its ways across the cone is, how high,
+	;and how many of the nearest are heard
+	+ping_margin (n2d 0.15) +ping_high (n2d 0.5) +ping_stones 6
 	;how clear of a stone the eye keeps
 	+stone_clear (n2d 0.5)
 	;how clear of a stone the auto pilot aims
@@ -721,7 +731,7 @@
 	(each (lambda ((id depth way &ignore))
 			(push ids id)
 			(setq p (nums-sub p (nums-scale way depth)) moved (+ moved depth)))
-		(. stone_world :near p clear))
+		(. stone_world :near p clear 1))
 	(list p moved ids))
 
 (defun stone-attach (key stone)
@@ -729,7 +739,8 @@
 	;a stone of a chunk put in the world of them, its kind's bound baked
 	;placed as it lies: its middle and its turn its own three ways', sized
 	(bind '(& & at bulk & kind (a up b)) stone)
-	(. physics :fix key :stone at (elem-get stone_bakes kind) :scale bulk :turn (quat-axes-turn a up b)))
+	(. stone_of :insert (. physics :fix key :stone at (elem-get stone_bakes kind) :scale bulk :turn (quat-axes-turn a up b))
+		stone))
 
 (defun clear-of-rock (p)
 	; (clear-of-rock p) -> doubles
@@ -796,16 +807,45 @@
 (defun ping-range (way)
 	; (ping-range way) -> :nil | double
 	;how far the rock is from the sub the way given, if it is in reach:
-	;stepped along by how far the water says the rock is at least; or a
-	;stone, if one is nearer
+	;stepped along by how far the water says the rock is at least. The
+	;stones are heard of the view, (ping-stones)
 	(defq d +double_1 hit :nil)
 	(while (and (not hit) (< d +ping_reach))
 		(if (< (defq h (field_water (nums-add eye (nums-scale way d)))) +ping_near)
 			(setq hit d)
 			(setq d (+ d (max +ping_step h)))))
-	;and a stone in the way first, the world of them's ray
-	(if (defq stone (. stone_world :cast eye way (ifn hit +ping_reach)))
-		(second stone) hit))
+	hit)
+
+(defun ping-stones (right)
+	; (ping-stones right) -> ((d side ahead) ...)
+	;the stones the ping's cone sees, the view of the world of them, their
+	;bit only, not the fish's, all in VP, (. stone_world :view), and how far each is, (:ways): the nearest
+	;+ping_stones, each how far to its near side, how far to the side it is,
+	;-1 left to 1 right of the ways across, and how much ahead
+	(defq a (+ +ping_wide +ping_margin) sa (sin a) ca (cos a) sb (sin +ping_high) cb (cos +ping_high)
+		sides (cat (nums-add (nums-scale forward sa) (nums-scale right ca))
+			(nums-sub (nums-scale forward sa) (nums-scale right ca))
+			(nums-add (nums-scale forward sb) (nums-scale up cb))
+			(nums-sub (nums-scale forward sb) (nums-scale up cb)))
+		seen (. stone_world :view eye sides +ping_reach 1) ways (. stone_world :ways) heard (list) wide (sin +ping_wide))
+	(each (lambda (id)
+			(defq i (* (!) 4) way (slice ways i (+ i 3))
+				d (max +ping_near (- (elem-get ways (+ i 3)) (collide-reach (. stone_world :bound id)))))
+			(if (< d +ping_reach)
+				(push heard (list d (max +double_-1 (min +double_1 (/ (nums-dot way right) wide))) (nums-dot way forward)))))
+		seen)
+	(slice (sort heard (lambda (a b) (< (first a) (first b)))) 0 (min +ping_stones (length heard))))
+
+(defun sonar-peak (pcm)
+	; (sonar-peak pcm) -> double
+	;the loudest of a ping's samples, 1 at least: each half against the
+	;other till one is left, a few native passes, not a Lisp call a sample,
+	;which held the node a moment each ping
+	(defq v (nums-abs pcm (cat pcm)))
+	(while (> (length v) 1)
+		(defq half (/ (length v) 2))
+		(setq v (cat (nums-max (slice v 0 half) (slice v half (* 2 half))) (slice v (* 2 half) -1))))
+	(max +double_1 (if (empty? v) +double_0 (first v))))
 
 (defun sonar-feed ()
 	; (sonar-feed)
@@ -822,21 +862,26 @@
 			(setq echoes 0)
 			(defq all (length ping_quiet) echo_n (length echo_left) right (cross forward up)
 				out (cat ping_pcm (slice ping_quiet 0 (- all (length ping_pcm)))))
+			;an echo d away, of side -1 left to 1 right, ahead as much as it is
+			(defq echo (lambda (d side ahead)
+					(++ echoes)
+					(defq at (* 2 (n2i (* d +ping_unit))) near (- +double_1 (/ d +ping_reach))
+						loud (* +echo_most near near (max ahead +double_0))
+						pan (* (+ side +double_1) (const (/ +double_pi +double_4))))
+					(setq out (nums-add out (cat (slice ping_quiet 0 at)
+						(nums-add (nums-scale echo_left (* loud (cos pan))) (nums-scale echo_right (* loud (sin pan))))
+						(slice ping_quiet 0 (- all at echo_n)))))))
+			;the rock's, a ray each way across the front, and the stones' the
+			;view sees
 			(each (lambda (side)
 					(defq a (* (n2d side) +ping_wide)
 						way (nums-add (nums-scale forward (cos a)) (nums-scale right (sin a))))
-					(when (defq d (ping-range way))
-						(++ echoes)
-						(defq at (* 2 (n2i (* d +ping_unit))) near (- +double_1 (/ d +ping_reach))
-							loud (* +echo_most near near (cos a))
-							pan (* (+ (n2d side) +double_1) (const (/ +double_pi +double_4))))
-						(setq out (nums-add out (cat (slice ping_quiet 0 at)
-							(nums-add (nums-scale echo_left (* loud (cos pan))) (nums-scale echo_right (* loud (sin pan))))
-							(slice ping_quiet 0 (- all at echo_n)))))))
+					(if (defq d (ping-range way)) (echo d (n2d side) (cos a))))
 				+ping_ways)
+			(each (lambda ((d side ahead)) (echo d side ahead)) (ping-stones right))
 			;never past what a sample holds, all of it made quieter if the
 			;echoes together would be, not wrapped round to a crackle
-			(defq most (reduce (lambda (m v) (max m (abs v))) out +double_1))
+			(defq most (sonar-peak out))
 			(if (> most +sonar_most) (setq out (nums-scale out (/ +sonar_most most))))
 			(setq sonar_pcm (nums-convert out (shorts)) sonar_at 0)))
 	;what is made written on, ahead of what is heard, frames of two samples
@@ -855,6 +900,9 @@
 	;the scooter's whine as the right button is held, quickly up, and dying
 	;away as it is let go: written to its stream ahead of what is heard,
 	;none when it has died away, as Space's boost
+	;the lead kept, of the gap since the last frame's feed
+	(defq now (pii-time) ahead (audio-stream-lead +prop_rate +prop_ahead (- now prop_fed)))
+	(setq prop_fed now)
 	(setq prop_gain (if sprinting
 		(min +double_1 (+ prop_gain (* dt +prop_up)))
 		(* prop_gain (- +double_1 (min +double_1 (* dt +prop_down))))))
@@ -863,8 +911,8 @@
 		(when prop_stream
 			(cond
 				((not (defq left (audio-stream-left-rpc prop_stream))) (setq prop_stream :nil))
-				((< left +prop_ahead)
-					(defq count (- (* 2 +prop_ahead) left) long (length prop_pcm) end (+ prop_at count)
+				((< left ahead)
+					(defq count (- (* 2 ahead) left) long (length prop_pcm) end (+ prop_at count)
 						part (if (<= end long) (slice prop_pcm prop_at end)
 							(cat (slice prop_pcm prop_at -1) (slice prop_pcm 0 (- end long))))
 						pcm (nums-convert (nums-scale part (* +prop_loud prop_gain prop_gain)) (shorts))
@@ -1154,13 +1202,27 @@
 (defun chunk-draws (view_mat sides pvals)
 	; (chunk-draws view_mat sides pvals) -> draws
 	;the chunks with a surface in what the frame sees, each where it is,
-	;and then the stones on them near enough, the bigger the further, the
-	;finer mesh near to; what hides most first. The stones of a kind and
-	;fineness are one draw, each an instance carried by the draw, its own
-	;and where it is from the eye. The pixel shader's inputs the one list
-	;for all, packed the once
+	;and then the stones near enough, the bigger the further, the finer
+	;mesh near to, those the view of the world of them sees, all in VP,
+	;(. stone_world :view), and the weed on the chunks near enough; what
+	;hides most first. The stones of a kind and fineness are one draw, each
+	;an instance carried by the draw, its own and where it is from the eye.
+	;The pixel shader's inputs the one list for all, packed the once
 	(defq out (list) stones (list) groups (Fmap 31) vvals_eye (list 'eye eye) lens (list 'lens view_mat)
 		reach (* view +stone_hidden) shown 0)
+	;one of them drawn, if its mesh of the fineness it is seen at has come
+	(defq lay (lambda ((mesh own at bulk &ignore))
+			(bind '(sx sy sz) (defq d (nums-sub at eye)))
+			(defq far (sqrt (nums-dot d d)) near_by (* far (recip (+ +double_1 bulk)))
+				fine (cond ((< near_by +stone_fine) 0) ((< near_by +stone_coarse) 1) (2)))
+			(when (and (< far reach) (elem-get stones_had (+ (- mesh +mesh_stone) fine)))
+				;its own, and where it is from the eye, small numbers
+				(unless (defq group (. groups :find (defq id (+ mesh fine))))
+					(. groups :insert id (setq group (list))))
+				(push group own (floats (n2f sx) (n2f sy) (n2f sz)))
+				(++ shown))))
+	(each (lambda (id) (if (defq stone (. stone_of :find id)) (lay stone)))
+		(. stone_world :view eye (apply (const cat) sides) reach 1))
 	(. chunks :each (lambda (key (state mid cx cy cz & & lying &ignore))
 			(when (eql state :mesh)
 				(bind '(rx ry rz) (nums-sub (chunk-centre cx cy cz) eye))
@@ -1170,19 +1232,14 @@
 				(if (> inside (neg +chunk_reach))
 					(push out (list mid (list (list 'model (mat4x4-translate (- (* (n2d cx) +chunk) (first eye))
 							(- (* (n2d cy) +chunk) (second eye)) (- (* (n2d cz) +chunk) (third eye)))) lens vvals_eye) pvals)))
+				;its weed, not a thing of the world, by its own test of the view
 				(when (> inside (neg (+ +chunk_reach +stone_over)))
-					(each (lambda ((mesh own at bulk &ignore))
-							(bind '(sx sy sz) (defq d (nums-sub at eye)))
-							(defq far (sqrt (nums-dot d d)) near_by (* far (recip (+ +double_1 bulk)))
-								fine (cond ((< near_by +stone_fine) 0) ((< near_by +stone_coarse) 1) (2)))
-							(when (and (< far reach)
-									(elem-get stones_had (+ (- mesh +mesh_stone) fine))
-									(every (lambda ((wx wy wz)) (> (+ (* sx wx) (* sy wy) (* sz wz)) (neg (* bulk +double_2)))) sides))
-								;its own, and where it is from the eye, small numbers
-								(unless (defq group (. groups :find (defq id (+ mesh fine))))
-									(. groups :insert id (setq group (list))))
-								(push group own (floats (n2f sx) (n2f sy) (n2f sz)))
-								(++ shown)))
+					(each (lambda (weed)
+							(when (elem-get weed 4)
+								(bind '(& & at bulk &ignore) weed)
+								(bind '(sx sy sz) (defq d (nums-sub at eye)))
+								(if (every (lambda ((wx wy wz)) (> (+ (* sx wx) (* sy wy) (* sz wz)) (neg (* bulk +double_2)))) sides)
+									(lay weed))))
 						lying)))))
 	;each kind and fineness one draw of all its instances
 	(defq stone_v (list lens vvals_eye (list 'stone_reach reach))
@@ -1237,7 +1294,7 @@
 	(frame-mark 0)
 	(setq schools (schools-move schools field_water eye forward view dt +surface prop_gain physics
 		(lambda (p r) (map (lambda ((id &ignore)) (list (. stone_world :centre id) (collide-reach (. stone_world :bound id))))
-			(. stone_world :near p r)))))
+			(. stone_world :near p r 1)))))
 	(. physics :step dt)
 	;the eye under the surface
 	(if (> (second eye) (const (- +surface +under_surface))) (elem-set eye 1 (const (- +surface +under_surface))))
@@ -1339,9 +1396,15 @@
 		(setq given start frame_took (- (pii-time) start))))
 
 (defun detail-fit (rate)
-	;the detail to what the GPU keeps up with, by the rate of the second
-	;gone, (Detail) of lib/gpu/detail.inc
-	(if (. ladder :fit rate) (setq detail (. ladder :rung))))
+	;the detail to what the CPU and the GPU keep up with, by the rate of the
+	;second gone, (Details) of lib/gpu/detail.inc
+	(if (. ladder :fit rate) (setq detail (. (. ladder :cpu) :rung))))
+
+(defun pace ()
+	; (pace) -> num
+	;how many times what this task took over a frame till the next, +pace,
+	;or +pace_gpu when the GPU draws the frames
+	(if (eql (get :kind render) :gpu) +pace_gpu +pace))
 
 (defun main ()
 	(setq select (task-mboxes +select_size)
@@ -1365,7 +1428,7 @@
 		(bind '(ping echo_l echo_r quiet) sonar)
 		(setq ping_pcm ping echo_left echo_l echo_right echo_r ping_quiet quiet))
 	(config-load)
-	(setq detail (min 4 (. *config* :find :detail)) ladder (Detail 4 detail) view (elem-get +view_of detail) mode (. *config* :find :mode)
+	(setq detail (min 4 (. *config* :find :detail)) ladder (Details 4 0 detail 0) view (elem-get +view_of detail) mode (. *config* :find :mode)
 		;at a junction over the reef somewhere by chance, to go on from,
 		;facing any way
 		going (launch-cell) eye (clear-of-rock (junction-of going))
@@ -1394,7 +1457,7 @@
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
-				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took +pace)))
+				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took (pace))))
 					(next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
@@ -1440,7 +1503,10 @@
 				(defq start (pii-time))
 				(next-frame)
 				(defq took (- (pii-time) start))
-				(setq due (max (+ due (max +timer_rate (* took +pace))) (pii-time)))
+				;what each side took, the CPU's building it, paced, and the
+				;GPU's, from given to shown, (Details)
+				(. ladder :frame (* took (pace)) (get :took render))
+				(setq due (max (+ due (max +timer_rate (* took (pace)))) (pii-time)))
 				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
 				(. render :tick)
 				(. jobs :refresh 20000000)
@@ -1448,7 +1514,9 @@
 					(defq rate (/ (* frames 1000000) (- now since)))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
-							(. render :how) (if (> detail 0) (cat ", detail less " (str detail)) "")
+							(. render :how)
+							(if (> (+ (defq less_cpu (. (. ladder :cpu) :rung)) (defq less_gpu (. (. ladder :gpu) :rung))) 0)
+								(cat ", detail less " (str less_cpu) "/" (str less_gpu)) "")
 							", depth " (str (n2i (- +surface (second eye))))
 							(if (and (eql mode :auto) (nempty? escape)) ", heading out" "")
 							(if (defq song (. music :title)) (cat ", " song) "")))
