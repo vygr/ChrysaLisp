@@ -41,7 +41,7 @@ always under the water, and the user's Jukebox favourites play behind it.
   as the diver hits the rock or a stone, as loud as it was hard, and the
   sonar, a ping every few seconds and its echoes off the stones in view,
   each the later and fainter the further its stone and the more to the
-  side, from its side, in stereo; none out of view, and the seabed, the
+  side, the louder the bigger it is, from its side, in stereo; none out of view, and the seabed, the
   caves and the weed make none.
 
 * Two ways of swimming. The auto pilot is a tour: along the middle of the

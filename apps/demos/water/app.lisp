@@ -184,9 +184,10 @@
 	+ping_every 4000000 +ping_first 2000000 +ping_loud (n2d 0.3)
 	+ping_reach (n2d 80) +ping_unit (n2d 300) +echo_most +double_1/2 +sonar_most (n2d 30000)
 	+ping_near +double_1/2
-	;the stones it hears, those in front, (. stone_world :view): how many
-	;of the nearest are heard
-	+ping_stones 6
+	;the stones it hears, those in view, (. stone_world :view): how many
+	;of the loudest are heard, and the reach of one heard half as loud as
+	;the biggest
+	+ping_stones 6 +ping_size +double_2
 	;how clear of a stone the eye keeps
 	+stone_clear (n2d 0.5)
 	;how clear of a stone the auto pilot aims
@@ -819,19 +820,22 @@
 	;the stones the frame sees within the ping's reach, the view of the
 	;world of them in its sides, (view-sides), their bit only, not the
 	;fish's, all in VP, (. stone_world :view), and where each is from the
-	;eye and how far, (:ways): the nearest +ping_stones, each how far to its
-	;near side, where across the frame it is, -1 its left edge to 1 its
-	;right, and how loud, as much as it is ahead
+	;eye and how far, (:ways): the loudest +ping_stones, as the echo has
+	;it, near, ahead and big, so small stones near drown no big one; each
+	;how far to its near side, where across the frame it is, -1 its left
+	;edge to 1 its right, and how loud, as much as it is ahead and big
 	(defq spread (view-spread) seen (. stone_world :view eye (apply (const cat) (view-sides right up spread)) +ping_reach 1)
 		ways (. stone_world :ways) heard (list))
 	(each (lambda (id)
-			(defq i (* (!) 4) far (elem-get ways (+ i 3))
+			(defq i (* (!) 4) far (elem-get ways (+ i 3)) reach (collide-reach (. stone_world :bound id))
 				way (nums-scale (slice ways i (+ i 3)) (recip (max far +ping_near)))
-				d (max +ping_near (- far (collide-reach (. stone_world :bound id)))))
+				d (max +ping_near (- far reach)))
 			(and (< d +ping_reach) (> (defq ahead (nums-dot way forward)) +double_0)
-				(push heard (list d (max +double_-1 (min +double_1 (/ (nums-dot way right) (* ahead spread)))) ahead))))
+				(push heard (list d (max +double_-1 (min +double_1 (/ (nums-dot way right) (* ahead spread))))
+					(* ahead (/ reach (+ reach +ping_size)))))))
 		seen)
-	(slice (sort heard (lambda (a b) (if (< (first a) (first b)) -1 1))) 0 (min +ping_stones (length heard))))
+	(defq loudness (lambda ((d & loud)) (defq near (- +double_1 (/ d +ping_reach))) (* near near loud)))
+	(slice (sort heard (lambda (a b) (if (> (loudness a) (loudness b)) -1 1))) 0 (min +ping_stones (length heard))))
 
 (defun sonar-peak (pcm)
 	; (sonar-peak pcm) -> double
