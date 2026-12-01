@@ -70,8 +70,11 @@
 	;all the field seen, the same each time, to time a change by
 	+bench :nil +bench_secs 60 +bench_near (n2d 60) +bench_far (n2d 400) +bench_spread (n2d 0.4)
 	;how many times what this task took over a frame till the next, so it
-	;has a third of its node at most, the apps beside it the rest
-	+pace 3
+	;has a third of its node at most, the apps beside it the rest; half its
+	;node when the GPU draws the frames, what it takes is then all its own,
+	;building them, and under an emulator, all of it slower, the rate is not
+	;held down by it
+	+pace 3 +pace_gpu 2
 	;how many frames the time it paces by takes to come round to a change,
 	;so one heavy frame, a nuke's, does not hold back the next ones
 	+pace_ease 10
@@ -181,7 +184,7 @@
 	;ahead of what is heard it is kept, how loud at most, how loud now, eased up as the
 	;ship thrusts and dying away as it stops, how fast up, a second, and how
 	;fast it dies, a share a second, as a sound does
-	thrust_pcm :nil thrust_stream :nil thrust_at 0 +thrust_rate 22050 +thrust_ahead 1100
+	thrust_pcm :nil thrust_stream :nil thrust_at 0 thrust_fed 0 +thrust_rate 22050 +thrust_ahead 1100
 	+thrust_loud (n2d 0.8) thrust_gain +double_0 +thrust_up +double_6 +thrust_down (n2d 1.7)
 	boosting :nil burning :nil +thrust_push (n2d 24) +drag (n2d 0.4)
 	+left_button 1 +right_button 4
@@ -214,7 +217,7 @@
 	;where the eye is in the box of the field
 	eye :nil
 	;the pictures, the Pillars and the nebula of all of the sky
-	pillars_map :nil nebula_map :nil stars_map :nil pillars_pixels :nil nebula_pixels :nil stars_pixels :nil
+	nebula_map :nil sky_map :nil nebula_pixels :nil sky_pixels :nil
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time)
 	;when the last frame was given, how long this task took over it, that
 	;eased over frames, what it paces by, and when the next tick of the
@@ -224,15 +227,15 @@
 	;on show till a frame of a new one is whole
 	want +small size +small shown :nil
 	;how much less detail it draws, 0 all of it to 4 least, for a machine
-	;too slow for all of it, and the ladder that moves it by the rate,
-	;(Detail) of lib/gpu/detail.inc. Each rock drawn is work of this task's, so
-	;the less detail draws them less far: how far of all the way at each,
-	;and whether the bump; and how far it draws now, eased to the level's
+	;too slow for all of it, and the ladders that move it by the rate,
+	;(Details) of lib/gpu/detail.inc. Each rock drawn is work of this task's,
+	;the CPU's, so its less detail draws them less far: how far of all the
+	;way at each; the GPU's less, 1, no bump; and how far it draws now, eased to the level's
 	;over seconds, its fade with it, so rocks go into the dark sooner, not
 	;at once, and the furthest now. A big rock is drawn further, as it is
 	;more of the frame, rock-view, all the way from +bulk_full across
-	detail 4 ladder :nil
-	+view_of (doubles (n2d 1) (n2d 0.85) (n2d 0.85) (n2d 0.7) (n2d 0.55)) +bump_most 1
+	detail 4 bump_less 1 ladder :nil
+	+view_of (doubles (n2d 1) (n2d 0.85) (n2d 0.85) (n2d 0.7) (n2d 0.55))
 	+view_ease (n2d 1.5) draw_share (n2d 0.55) rock_far +rock_far +bulk_full (n2d 40)
 	;how far the world is asked for the rocks the frame may see, rock-draws:
 	;a rock is drawn to +rock_far and its size more, none so big as the
@@ -341,7 +344,7 @@
 	;has it, so the nodes that draw a strip each all read the one copy;
 	;rescaled to a square of side pixels if that is given, as a GPU likes
 	;a picture best
-	(defq canvas (canvas-load (cat *app_root* "data/" file) +load_flag_noswap))
+	(defq canvas (canvas-load (cat *app_root* "data/" file) (+ +load_flag_noswap +load_flag_nodes)))
 	(when side
 		(defq square (Canvas side side 1))
 		(. square :resize canvas)
@@ -504,7 +507,7 @@
 	;are looked at here, in the rocks' own order
 	;the pixel shader's inputs the one list for all of them, so packed the
 	;once; what is each rock's own goes to the vertex shader, and on
-	(defq out (list) pictures (list moon_map nebula_map) pvals (list (list 'sun sun_at) (list 'eye eye) (list 'rough (if (<= detail +bump_most) +double_1 +double_0))
+	(defq out (list) pictures (list moon_map nebula_map) pvals (list (list 'sun sun_at) (list 'eye eye) (list 'rough (if (= bump_less 0) +double_1 +double_0))
 			(list 'sun_light sun_light) (list 'pillars_at pillars_at) (list 'pillars_light pillars_light)
 			(list 'far_at far_at) (list 'far_light far_light)
 			(list 'fade_near +fade_near) (list 'fade_far +fade_far) (list 'draw_share draw_share)
@@ -678,9 +681,12 @@
 	;the roar as the right button is held, quickly up, and as it is let go
 	;dying away as a sound does, the less the quieter, a tail of a second
 	;or so, from a place at random in its loop each boost:
-	;written to its stream ahead of what is heard, between +thrust_ahead and
-	;twice that, none when it has died away. A stream not written to for a
+	;written to its stream ahead of what is heard, two frames at the least,
+	;(audio-stream-lead), none when it has died away. A stream not written to for a
 	;while is let go of by the audio service, and is opened again
+	;the lead kept, of the gap since the last frame's feed
+	(defq now (pii-time) ahead (audio-stream-lead +thrust_rate +thrust_ahead (- now thrust_fed)))
+	(setq thrust_fed now)
 	(defq thrusting (or boosting burning))
 	(and thrusting (< thrust_gain +thrust_quiet) thrust_pcm
 		(setq thrust_at (random (length thrust_pcm))))
@@ -693,8 +699,8 @@
 		(when thrust_stream
 			(cond
 				((not (defq left (audio-stream-left-rpc thrust_stream))) (setq thrust_stream :nil))
-				((< left +thrust_ahead)
-					(defq count (- (* 2 +thrust_ahead) left) long (length thrust_pcm) end (+ thrust_at count)
+				((< left ahead)
+					(defq count (- (* 2 ahead) left) long (length thrust_pcm) end (+ thrust_at count)
 						part (if (<= end long) (slice thrust_pcm thrust_at end)
 							(cat (slice thrust_pcm thrust_at -1) (slice thrust_pcm 0 (- end long))))
 						pcm (nums-convert (nums-scale part (* +thrust_loud loud loud)) (shorts))
@@ -1042,10 +1048,8 @@
 							(list 'ping_at ping_at) (list 'ping ping)
 							(list 'own_at at) (list 'own_light (nums-scale colour +buoy_self))
 							(list 'pillars_light pillars_light) (list 'pillars_at pillars_at)
-							(list 'pillars_across pillars_across) (list 'pillars_up pillars_up)
-							(list 'pillars_size pillars_size) (list 'pillars_pixels pillars_pixels)
-							(list 'nebula_pixels nebula_pixels) (list 'stars_pixels stars_pixels) (list 'lamp colour))
-						(list pillars_map nebula_map stars_map) buoy_files))))
+							(list 'sky_pixels sky_pixels) (list 'lamp colour))
+						(list sky_map) buoy_files))))
 			lamps buoy_axes))
 	out)
 
@@ -1180,13 +1184,12 @@
 	(frame-mark 4)
 	(defq rd (rock-draws view sides) bd (cat (buoy-draws view sides) (missile-draws view sides))
 		seconds (/ (n2d (- (pii-time) began)) +second)
-		vd (visitor-draws +mesh_visitor visitor_had visitor_files (list pillars_map nebula_map stars_map) view eye up
+		vd (visitor-draws +mesh_visitor visitor_had visitor_files (list sky_map) view eye up
 			(list (list 'eye eye))
 			(list (list 'sun sun_at) (list 'eye eye) (list 'sun_light sun_light) (list 'time seconds)
 				(list 'ping_at ping_at) (list 'ping ping) (list 'pillars_light pillars_light)
-				(list 'pillars_at pillars_at) (list 'pillars_across pillars_across) (list 'pillars_up pillars_up)
-				(list 'pillars_size pillars_size) (list 'pillars_pixels pillars_pixels)
-				(list 'nebula_pixels nebula_pixels) (list 'stars_pixels stars_pixels))
+				(list 'pillars_at pillars_at)
+				(list 'sky_pixels sky_pixels))
 			seconds))
 	(if frame_log (. frame_log :add :rocks (length rd)))
 	(frame-mark 5)
@@ -1194,11 +1197,8 @@
 		(list +mesh_sky '()
 			(list (list 'forward forward) (list 'right right) (list 'up up)
 				(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_at)
-				(list 'pillars_at pillars_at) (list 'pillars_across pillars_across)
-				(list 'pillars_up pillars_up) (list 'pillars_size pillars_size)
-				(list 'pillars_pixels pillars_pixels) (list 'nebula_pixels nebula_pixels)
-				(list 'stars_pixels stars_pixels))
-			(list pillars_map nebula_map stars_map) sky_files))
+				(list 'sky_pixels sky_pixels))
+			(list sky_map) sky_files))
 		;the buoys' lamps' glows and the grains hits throw out, over what is
 		;behind
 		(glow-draws view right up sides) (bomb-glow-draws view right up sides) (spray-draws view right up sides)
@@ -1244,7 +1244,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4))
+	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4 :detail_gpu 0))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -1257,7 +1257,7 @@
 			(unless (eql key :version) (. *config* :insert key val))))))
 
 (defun config-save ()
-	(scatter *config* :mode mode :large (eql want +large) :music music_on :detail detail)
+	(scatter *config* :mode mode :large (eql want +large) :music music_on :detail detail :detail_gpu bump_less)
 	(with-write-lock +config_file
 		(tree-save (file-stream +config_file +file_open_write) *config*)))
 
@@ -1275,9 +1275,10 @@
 			took_avg (+ took_avg (/ (- frame_took took_avg) +pace_ease)))))
 
 (defun detail-fit (rate)
-	;the detail to what the GPU keeps up with, by the rate of the second
-	;gone, (Detail) of lib/gpu/detail.inc
-	(if (. ladder :fit rate) (setq detail (. ladder :rung))))
+	;the detail to what the CPU and the GPU keep up with, by the rate of the
+	;second gone, (Details) of lib/gpu/detail.inc
+	(when (. ladder :fit rate)
+		(setq detail (. (. ladder :cpu) :rung) bump_less (. (. ladder :gpu) :rung))))
 
 (defun bench-place ()
 	; (bench-place) -> (eye forward right up near far spread)
@@ -1288,6 +1289,12 @@
 	(list (doubles +double_0 +double_0 +double_0) ahead (sky-cross ahead up) up
 		+bench_near +bench_far +bench_spread))
 
+(defun pace ()
+	; (pace) -> num
+	;how many times what this task took over a frame till the next, +pace,
+	;or +pace_gpu when the GPU draws the frames
+	(if (eql (get :kind render) :gpu) +pace_gpu +pace))
+
 (defun main ()
 	(if +bench (setq rock_place (bench-place)))
 	(setq select (task-mboxes +select_size)
@@ -1297,13 +1304,12 @@
 	(. render :mesh +mesh_glow (sky-verts) (first glow_files))
 	(. render :mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
 	(each! (lambda () (. render :mesh (+ +mesh_spray (!)) (spray-verts) (first grain_files))) '() 0 +spray_kinds)
-	(setq pillars_map (picture "pillars.cpm") nebula_map (picture "nebula.cpm")
-		pillars_pixels (apply (const doubles) (map (const n2d) (. pillars_map :pref_size)))
+	(setq nebula_map (picture "nebula.cpm")
 		nebula_pixels (apply (const doubles) (map (const n2d) (. nebula_map :pref_size)))
-		stars_map (picture "stars.cpm")
-		stars_pixels (apply (const doubles) (map (const n2d) (. stars_map :pref_size)))
+		sky_map (picture "sky.cpm")
+		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
 		;the moon's map, the library's, lib/gpu/data, for the rocks' faces
-		moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" +load_flag_noswap)) :swap +swap_write)
+		moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)
 		moon_pixels (apply (const doubles) (map (const n2d) (. moon_map :pref_size)))
 		rocks (make-rocks) eye (doubles +double_0 +double_0 +double_0)
 		;the crunches, the near ones and the far one, each at its loudnesses
@@ -1332,7 +1338,8 @@
 		buoy_wobbles (map (lambda (&ignore) (doubles +double_0 +double_0 +double_0)) buoys)
 		buoy_turns (map (lambda (&ignore) (doubles +double_1 +double_0 +double_0 +double_0)) buoys))
 	(config-load)
-	(setq detail (min 4 (. *config* :find :detail)) ladder (Detail 4 detail) draw_share (elem-get +view_of detail)
+	(setq detail (min 4 (. *config* :find :detail)) bump_less (min 1 (ifn (. *config* :find :detail_gpu) 1))
+		ladder (Details 4 1 detail bump_less) draw_share (elem-get +view_of detail)
 		mode (if +bench :mouse (. *config* :find :mode))
 		;the Pillars ahead, level, at first
 		forward (sky-unit (doubles (first pillars_at) +double_0 (third pillars_at)))
@@ -1363,7 +1370,7 @@
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more, and +pace times what this task takes over one
-				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* took_avg +pace)))
+				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* took_avg (pace))))
 					(next-frame)))
 			;the music's
 			((. music :mail idx msg))
@@ -1436,16 +1443,21 @@
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(next-frame)
+				;what each side took, the CPU's building it, paced, and the
+				;GPU's, from given to shown, (Details)
+				(. ladder :frame (* took_avg (pace)) (get :took render))
 				;the next tick is a tick on from when this one was due, or +pace
 				;times as long as a frame takes here if that is more
-				(setq due (max (+ due (max +timer_rate (* took_avg +pace))) (pii-time)))
+				(setq due (max (+ due (max +timer_rate (* took_avg (pace)))) (pii-time)))
 				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
 				(. render :tick)
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
 					(unless +bench (detail-fit rate))
 					(. *status* :set_text (cat (str rate) " frames a second, "
-							(. render :how) (if (> detail 0) (cat ", detail less " (str detail)) "")
+							(. render :how)
+							(if (> (+ (defq less_cpu (. (. ladder :cpu) :rung)) (defq less_gpu (. (. ladder :gpu) :rung))) 0)
+								(cat ", detail less " (str less_cpu) "/" (str less_gpu)) "")
 							(if (defq song (. music :title)) (cat ", " song) "")))
 					(and frame_log (frame-log rate now) (setq id :nil))
 					(setq frames 0 since now)))))

@@ -179,10 +179,14 @@ least, so the app has a third of its node and what is beside it the rest.
 * `sky.inc`: where the sun and the Pillars are in the sky, and their light.
 * The shaders: `sky_lit`, with the library's `sky_vertex`; `rock_` and
   `grain_`, each a `_vertex` and a `_lit`; `buoy_lit` with `rock_vertex`;
-  and `glow_`, the light round a buoy's lamp.
+  and `glow_`, the light round a buoy's lamp. `sky_map` is the sky a way,
+  imported by the sky, a buoy and a visitor alike: one map of all of the
+  sky, the nebula, the Pillars and the stars, read where the way meets it.
 * `data/`: the pictures, and how each is made, its `README.md`, each but
-  the Pillars made by a bake of its own, `bake_nebula.lisp` and
-  `bake_stars.lisp`.
+  the Pillars made by a bake of its own: the nebula by `bake_nebula.lisp`,
+  and the sky's one map of it and the stars by `bake_sky.lisp`, the shader
+  `sky_bake` drawn over it, the stars drawn by `stars.inc` and kept only
+  there.
 * The sounds are recordings of the tree's `sounds/`, credited there: the
   crunches of `sounds/impacts/`, the clunk its `thud.wav`, the boom and
   the blast of `sounds/explosions/`, the thrust and the launch of

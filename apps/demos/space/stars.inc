@@ -1,14 +1,11 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Space's stars, made once and kept: data/stars.cpm, a map of all of the
-; sky as the nebula's but of the size they are seen at, 11 pixels a degree,
-; black but for them, which the sky shader adds over the nebula. At random,
-; so a bake of it is new stars:
-;
-;	lisp -r (import "apps/demos/space/bake_stars.lisp")
+; Space's stars, drawn by the sky's bake, bake_sky.lisp, and kept only in
+; the sky's one map, data/sky.cpm: a map of all of the sky as the nebula's
+; but of the size they are seen at, 11 pixels a degree, black but for them,
+; added over the nebula there. At random, so a bake is new stars.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "gui/lisp.inc")
-(import "lib/image/cpm.inc")
 (import "apps/demos/space/sky.inc")
 
 
@@ -18,7 +15,7 @@
 ;area of sky anywhere, and stretched across as much as the map stretches
 ;the sky there, so it is round on the sky; one near the map's edge is
 ;drawn on the other edge too, where the sky goes on
-(defq +stars_w 4096 +stars_h 2048 +stars_out "apps/demos/space/data/stars.cpm"
+(defq +stars_w 4096 +stars_h 2048
 	+stars_faint 26000 +stars_middling 1600 +stars_bright 170)
 
 ;the steps of (rnd); the most of a colour's channel; how wide the
@@ -86,8 +83,8 @@
 	(list (* pu (+ lon +double_pi)) (* pv (- +double_hpi lat))
 		(/ +double_1 (max cl +double_1/20)) way lon lat))
 
-(defun bake-stars ()
-	; (bake-stars) -> :t
+(defun stars-draw ()
+	; (stars-draw) -> canvas
 	(defq canvas (Canvas +stars_w +stars_h 1)
 		pu (/ (n2d +stars_w) +double_2pi) pv (/ (n2d +stars_h) +double_pi)
 		diagonal (sky-unit (nums-add pillars_across pillars_up)))
@@ -142,9 +139,4 @@
 							(n2q tx) (n2q ty) (n2q (- x nx)) (n2q (- y ny))))))
 					spikes))
 			x (* long stretch)))
-	(defq stream (file-stream +stars_out +file_open_write))
-	(CPM-save canvas stream 24 :nil :t)
-	(stream-flush stream)
-	:t)
-
-(time-it "space stars baked" (bake-stars))
+	canvas)

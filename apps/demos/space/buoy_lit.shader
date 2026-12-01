@@ -16,22 +16,13 @@
 ; middle at the top of its mast, lighting it from there as it flashes.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/shaders/noise.shader")
-(import "lib/gpu/shaders/sphere.shader")
-
-;the sky's pictures, as the sky shader has them: the Pillars, the nebula
-;of all of the sky, and its stars
-(deftexture pillars)
-(deftexture nebula)
-(deftexture stars)
+(import "apps/demos/space/sky_map.shader")
 
 (definput :vec3 sun eye sun_light pillars_light)
-;the way to the middle of the Pillars, its across and up, and how far it
-;reaches across and up, at a distance of 1, as the sky shader has them
-(definput :vec3 pillars_at pillars_across pillars_up)
-(definput :vec2 pillars_size)
-;the sizes of the three pictures, pixels
-(definput :vec2 pillars_pixels nebula_pixels stars_pixels)
+;the way to the middle of the Pillars, and the size of the sky's map,
+;pixels
+(definput :vec3 pillars_at)
+(definput :vec2 sky_pixels)
 ;the lamp's colour, as bright as it is now
 (definput :vec3 lamp)
 ;the ship's ping, where and as bright as it is now
@@ -60,45 +51,6 @@
 	(/ (* colour (* 3.0 (pow (max (dot bounce (/ v d)) 0.0) 60.0)))
 		(+ 1.0 (* (/ d nav_reach) (/ d nav_reach)))))
 
-;a picture's colour at a place, smooth, the four pixels round it mixed,
-;as the sky shader reads them: down it stops at the edge, across too for
-;the Pillars, but the nebula and the stars go round, as the sky does
-(defun smooth :vec3 (:int which :vec2 uv pixels)
-	(defq p (- (* uv pixels) (vec2 0.5)) f (fract p) step (/ (vec2 1.0) pixels)
-		a (* (+ (floor p) (vec2 0.5)) step)
-		u0 (fract (:x a)) u1 (fract (+ (:x a) (:x step))))
-	(when (= which 0)
-		(setq u0 (clamp (:x a) (* 0.5 (:x step)) (- 1.0 (* 0.5 (:x step))))
-			u1 (clamp (+ (:x a) (:x step)) (* 0.5 (:x step)) (- 1.0 (* 0.5 (:x step))))))
-	(defq
-		v0 (clamp (:y a) (* 0.5 (:y step)) (- 1.0 (* 0.5 (:y step))))
-		v1 (clamp (+ (:y a) (:y step)) (* 0.5 (:y step)) (- 1.0 (* 0.5 (:y step))))
-		c00 (vec3 0.0) c10 (vec3 0.0) c01 (vec3 0.0) c11 (vec3 0.0))
-	(cond
-		((= which 0)
-			(setq c00 (:xyz (texture pillars (vec2 u0 v0))) c10 (:xyz (texture pillars (vec2 u1 v0)))
-				c01 (:xyz (texture pillars (vec2 u0 v1))) c11 (:xyz (texture pillars (vec2 u1 v1)))))
-		((= which 1)
-			(setq c00 (:xyz (texture nebula (vec2 u0 v0))) c10 (:xyz (texture nebula (vec2 u1 v0)))
-				c01 (:xyz (texture nebula (vec2 u0 v1))) c11 (:xyz (texture nebula (vec2 u1 v1)))))
-		(:t (setq c00 (:xyz (texture stars (vec2 u0 v0))) c10 (:xyz (texture stars (vec2 u1 v0)))
-				c01 (:xyz (texture stars (vec2 u0 v1))) c11 (:xyz (texture stars (vec2 u1 v1))))))
-	(mix (mix c00 c10 (:x f)) (mix c01 c11 (:x f)) (:y f)))
-
-;the sky a way, as the sky shader makes it: the nebula, the Pillars over
-;it where the way is toward them, their edge uneven, and the stars, few
-;in the picture, which has its own
-(defun sky_in :vec3 (:vec3 d)
-	(defq at (sphere_uv d) colour (smooth 1 at nebula_pixels) seen 0.0 toward (dot d pillars_at))
-	(when (> toward 0.5)
-		(defq x (/ (dot d pillars_across) (* toward (:x pillars_size)))
-			y (/ (dot d pillars_up) (* toward (:y pillars_size)))
-			out (+ (max (abs x) (abs y)) (* 0.16 (- (noise3 (* d 7.0)) 0.5))))
-		(setq seen (- 1.0 (ease 0.72 0.97 out)))
-		(if (> seen 0.0)
-			(setq colour (mix colour (smooth 0 (vec2 (+ 0.5 (* 0.5 x)) (- 0.5 (* 0.5 y))) pillars_pixels) seen))))
-	(+ colour (* (smooth 2 at stars_pixels) (- 1.0 (* 0.85 seen)))))
-
 (defun main :vec4 (:vec2 frag)
 	(defq n (normalize facing) to_eye (normalize (- eye place)) face (max (dot n to_eye) 0.0))
 	;the lamp, hot at its middle, its colour deeper to its edge
@@ -106,7 +58,7 @@
 		(return (vec4 (min (+ (* lamp (+ 0.7 (* 1.3 face face))) (* (vec3 0.25) face face (:x lamp))) (vec3 1.0)) 1.0)))
 	(defq bounce (reflect (- to_eye) n)
 		;the world seen in it, the sky and the sun's glint
-		seen (+ (* (sky_in bounce) 1.6) (* sun_light (* 5.0 (pow (max (dot bounce sun) 0.0) 120.0)))
+		seen (+ (* (sky-in bounce sky_pixels) 1.6) (* sun_light (* 5.0 (pow (max (dot bounce sun) 0.0) 120.0)))
 			(glint place bounce buoy_at buoy_light) (glint place bounce ping_at ping)
 			(glint place bounce own_at own_light))
 		;how much a glancing look sees, more at its edges

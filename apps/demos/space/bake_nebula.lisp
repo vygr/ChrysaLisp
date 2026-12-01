@@ -1,8 +1,10 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Space's nebula, made once and kept: data/nebula.cpm, the map of all of
-; the sky that the sky shader reads behind the Pillars and their stars. Run
-; it again after a change to where the Pillars are, sky.inc, or to the
-; picture; the stars and the sounds are bakes of their own:
+; the sky behind the Pillars and their stars, of the sky's one map,
+; bake_sky.lisp, and the light of the sky on the rocks. Run it again after a
+; change to where the Pillars are, sky.inc, or to the picture, then the
+; sky's bake, which draws the stars. Both read the Pillars' picture,
+; data/pillars.cpm, made first from Hubble's, data/README.md:
 ;
 ;	lisp -r (import "apps/demos/space/bake_nebula.lisp")
 ;

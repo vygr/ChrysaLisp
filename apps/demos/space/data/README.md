@@ -1,9 +1,10 @@
 # The pictures of Space
 
-`pillars.cpm` is the Pillars of Creation, in the Eagle Nebula, M16, as the
-Hubble Space Telescope saw them in visible light in 2014, the whole of the
-picture made 1024 by 1024, kept as a `.cpm` of 24 bits a pixel, packed: 16
-would leave the dark of the nebula in steps.
+The Pillars of Creation, in the Eagle Nebula, M16, as the Hubble Space
+Telescope saw them in visible light in 2014, are on the sky, `sky.cpm`.
+Their picture is not kept: a bake wants it as `pillars.cpm`, the whole of
+the picture made 1024 by 1024, a `.cpm` of 24 bits a pixel, packed, made
+from Hubble's as below, and it goes again after.
 
 Credit: NASA, ESA/Hubble and the Hubble Heritage Team. It is ESA/Hubble's
 image heic1501a, the large copy, 6780 by 7071, released under the Creative
@@ -22,13 +23,20 @@ leaves the others as they are, each run as
 	sky in one direction over it, so the picture has no frame. Made again
 	after a change to the picture or to where it is, `sky.inc`.
 
-*	`stars.cpm`, `bake_stars.lisp`: the stars, a map as the nebula's but of
-	the size they are seen at, 4096 by 2048, black but for them, the bright
-	ones with Hubble's spikes on the Pillars' diagonals. At random, so a bake
-	is new stars.
+*	`sky.cpm`, `bake_sky.lisp`: the one map of all of the sky the app reads,
+	4096 by 2048, the nebula, the Pillars and the stars, all of it, the
+	Pillars laid on it from their picture, their edge uneven. The stars are
+	drawn by the bake, `stars.inc`, of the size they are seen at, black but
+	for them, the bright ones with Hubble's spikes on the Pillars'
+	diagonals, and kept only in it: at random, so a bake is new stars. Each
+	pixel is kept as the root of half of what it is, so a star on the
+	galaxy's band, brighter than white, is not cut off, and the dark has
+	more steps. Made again after the nebula's bake. The app reads the
+	nebula too, small, for the light of the sky on the rocks.
 
-To make `pillars.cpm`, with the tree's own loader and resize, the picture
-being some 190 MB of pixels:
+To make `pillars.cpm` for a bake, from Hubble's heic1501a.jpg downloaded,
+with the tree's own loader and resize, the picture being some 190 MB of
+pixels:
 
 	(import "gui/lisp.inc")
 	(import "lib/image/cpm.inc")
