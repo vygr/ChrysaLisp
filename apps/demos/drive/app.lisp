@@ -66,6 +66,8 @@
 	tree_sun_files (list (cat *app_root* "tree_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
 	moon_files (list "lib/gpu/shaders/moon_vertex.shader" "lib/gpu/shaders/moon_lit.shader")
+	;the mean of the sub-frames, over all of the frame on the sky's square
+	mean_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/frames_mean.shader")
 	;the sky's mesh, the moon's, a car's body and its front and rear wheels,
 	;each three levels, car.inc, and the chunks' from the next on
 	+mesh_sky 1 +mesh_moon 2 +mesh_body 10 +mesh_front 13 +mesh_rear 16 +mesh_chunks 100 mesh_next +mesh_chunks
@@ -146,11 +148,17 @@
 	;(land-size), whose chunks draw their trees, and how near a chunk is
 	;split, of its size. The GPU's, what a pixel takes: how far the road's
 	;grain reaches, how much sheen, how far the grass's dapple reaches, of
-	;all the way, and whether the sun's map shades it. How much less each
-	;is is shown, and the rungs it ended on kept, drive.tre
+	;all the way, whether the sun's map shades it, and how many sub-frames
+	;a frame is the mean of, (sub-views): two of them kept till the last
+	;but one, the rest let go of first. How much less each is is shown,
+	;and the rungs it ended on kept, drive.tre
 	+cpu_rungs ''((2 1.7) (2 1.4) (1 1.4) (1 1.15) (0 1.15))
-	+gpu_rungs ''((1.0 1.0 1.0 1) (0.5 1.0 0.5 1) (0.5 0.0 0.5 0) (0.0 0.0 0.0 0))
-	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t
+	+gpu_rungs ''((1.0 1.0 1.0 1 3) (1.0 1.0 1.0 1 2) (0.5 1.0 0.5 1 2) (0.5 0.0 0.5 0 2) (0.5 0.0 0.5 0 1) (0.0 0.0 0.0 0 1))
+	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t sub_frames 1
+	;the sub-frames: their names, and how far from the pixel's middle,
+	;of a pixel, each one's view is moved, and the turn of the first from
+	;across, (sub-views)
+	+sub_names ''("f0" "f1" "f2") +sub_pictures ''("p f0" "p f1" "p f2") +sub_reach (n2d 0.35) +sub_tilt (n2d 0.4636)
 	trees_to 2 split_at (n2d 1.7)
 	;how far below the eye the headlights are, how much of night it is when
 	;they come on, and how quickly they come on full
@@ -1089,6 +1097,36 @@
 ; the frame
 ;;;;;;;;;;;;;;;;
 
+(defun sub-views (edge_x edge_y look)
+	; (sub-views edge_x edge_y look) -> (view ...)
+	;the views of the sub_frames sub-frames, edge_x and edge_y the
+	;frustum's half sizes at the near plane, look the eye's ways: each the
+	;frame's, its lens moved +sub_reach of a pixel from the pixel's middle,
+	;the sub-frames evenly round it, and all turned half the way between
+	;two of them each frame, so in two frames a pixel is caught at twice as
+	;many places as the sub-frames, evenly round, and the eye sees their
+	;mean
+	(defq px (/ (* +double_2 edge_x) (n2d (first size))) py (/ (* +double_2 edge_y) (n2d (second size)))
+		seen (mat4x4-mul look (mat4x4-translate (neg (first eye)) (neg (second eye)) (neg (third eye))))
+		step (/ +double_2pi (n2d sub_frames)) turn (+ +sub_tilt (* (n2d (% frames 2)) step +double_1/2)))
+	(map! (lambda ()
+			(defq a (+ turn (* (n2d (!)) step)) dx (* +sub_reach (cos a) px) dy (* +sub_reach (sin a) py))
+			(mat4x4-mul (mat4x4-frustum (+ (neg edge_x) dx) (+ edge_x dx) (+ edge_y dy) (+ (neg edge_y) dy) +near +far) seen))
+		'() 0 sub_frames))
+
+(defun sub-draws (draws view)
+	; (sub-draws draws view) -> draws
+	;the frame's draws as a sub-frame sees them, a pass: each whose vertex
+	;shader is given a lens given this view in its place, and each named
+	;its files, as a pass has no pair of its own, the land's those of the
+	;render
+	(map (lambda (d)
+			(bind '(id vv pv &optional pics files) d)
+			(and (list? vv) (some (lambda (p) (eql (first p) 'lens)) vv)
+				(setq vv (map (lambda (p) (if (eql (first p) 'lens) (list 'lens view) p)) vv)))
+			(list id vv pv (ifn pics '()) (ifn files land_files)))
+		draws))
+
 (defun day-now (seconds)
 	; (day-now seconds)
 	;the day as it is, so many seconds on from where it started, slowed; the
@@ -1629,10 +1667,14 @@
 		sun_lens (ifn map_lens (mat4x4-unity))
 		sun_pics (list (if sun_gpu_was "p sun" (. sun_map :picture)))
 		;the cars' map, if the GPU draws the sun's and it is on: its view, ahead
-		;of the eye, and the pictures of the road and the cars, the two maps
+		;of the eye, and the pictures of the road and the cars, the two maps.
+		;Its light the way the sun's map was drawn, not the sun's now, so it
+		;turns only when that is drawn again: turned a little each frame, its
+		;pixels across a car's shade were new each frame, and the shade's
+		;edge shimmered, the car still
 		near_on (and sun_gpu_was sun_on (> (second sun_at) +sun_low))
 		near_lens (if near_on (sun-lens (nums-add eye (nums-scale forward (* +near_size +near_ahead)))
-			sun_at +near_size +near_deep +near_texels) (mat4x4-unity))
+			(if map_lens sun_drawn_way sun_at) +near_size +near_deep +near_texels) (mat4x4-unity))
 		near_pics (list (first sun_pics) (if near_on "p cars" near_blank))
 		sun_vals (list (list 'sun_on (if (and sun_on map_lens (> (second sun_at) +sun_low)) +double_1 +double_0))
 			(list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep)))
@@ -1687,7 +1729,7 @@
 			(push draws (list mid vvals road_p near_pics road_files)))))
 	(def render :clear (argb haze))
 	(if (= (% frames +map_every) 0) (marker-draw))
-	(. render :frame (cat draws
+	(defq scene (cat draws
 		;the moon, the eye's way to it the same however far the eye goes, as
 		;anything in the sky, turning slowly on its leaning axis
 		(list (list +mesh_moon (list (list 'model (mat4x4-mul (mat4x4-translate
@@ -1706,8 +1748,20 @@
 			'() sky_files)))
 		;the sun's map, if it is to be drawn again, and the cars', passes
 		;before the frame
-		(cat (if pass_now (list (second pass_now)) '())
+		passes (cat (if pass_now (list (second pass_now)) '())
 			(if near_on (list (list "cars" +near_texels +near_texels :nil near_draws)) '())))
+	;as many sub-frames as the rung says, each a pass after those, the
+	;frame their mean, if the GPU draws it; else the frame as it is
+	(if (and sun_gpu_was (> sub_frames 1))
+		(. render :frame (list (list +mesh_sky '()
+				;two or three, the third not counted if two: what it last
+				;drew is read but not drawn again. A picture is named the
+				;once in a draw, one named twice and the GPU draws none of it
+				(list (list 'thirds (if (= sub_frames 3) +double_1 +double_0)))
+				+sub_pictures mean_files))
+			(cat passes (map! (lambda (view name) (list name (first size) (second size) :nil (sub-draws scene view)))
+				(list (sub-views edge_x edge_y look) +sub_names) 0 sub_frames)))
+		(. render :frame scene passes))
 	(when pass_now (setq sun_gpu_lens (first pass_now) sun_pass :nil))
 	(++ frames))
 
@@ -1780,8 +1834,8 @@
 	; (detail-set)
 	;the knobs of the rungs of detail, +cpu_rungs and +gpu_rungs
 	(bind '(trees near) (elem-get +cpu_rungs (. (. detail :cpu) :rung)))
-	(bind '(grain sheen dapple shades) (elem-get +gpu_rungs (. (. detail :gpu) :rung)))
-	(setq grain_reach (n2d grain) sheen_on (n2d sheen) dapple_reach (n2d dapple) sun_on (= shades 1)
+	(bind '(grain sheen dapple shades subs) (elem-get +gpu_rungs (. (. detail :gpu) :rung)))
+	(setq grain_reach (n2d grain) sheen_on (n2d sheen) dapple_reach (n2d dapple) sun_on (= shades 1) sub_frames subs
 		trees_to trees split_at (n2d near)))
 
 (defun config-default ()
@@ -1959,12 +2013,15 @@
 					(defq rate (/ (* frames 1000000) (- now since)))
 					(and circuit (. detail :fit rate) (detail-set))
 					;short, so the row is never wider than the small frame, and
-					;the window never wider than the picture
+					;the window never wider than the picture; the song's title
+					;last, the one part that may be cut short
 					(. *status* :set_text (ifn circuit "making the circuit" (cat (str rate) " fps, " (str (/ (defq metres (n2i (. circuit :find :length))) 1000))
 							"." (str (/ (% metres 1000) 100)) " km, " (str (n2i (* speed +kmh))) " km/h in "
 							(str (inc gear))
 							(if (> (+ (defq less_cpu (. (. detail :cpu) :rung)) (defq less_gpu (. (. detail :gpu) :rung))) 0)
 								(cat ", less " (str less_cpu) "/" (str less_gpu)) "")
+							;how many sub-frames a frame is the mean of, on the GPU
+							(if sun_gpu_was (cat ", AA " (if (> sub_frames 1) (str sub_frames) "off")) "")
 							(if (defq song (. music :title)) (cat ", " song) ""))))
 					(music-show)
 					(setq frames 0 since now)

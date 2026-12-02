@@ -123,11 +123,22 @@ Its springs come next.
   shade. The cars are in a map of their own, near.shader, 48 m across
   ahead of the eye, 5 cm a pixel, drawn each frame as they move, when the
   GPU draws the frames: each shades the road, the others and itself, as
-  sharp as it is, and the hills and the trees shade it by the first.
+  sharp as it is, and the hills and the trees shade it by the first. Its
+  light is the way the sun's map was drawn, so a car that is still has a
+  still shade: one turned with the sun each frame shimmered at its edge.
+* Its edges are smoothed when the GPU draws the frames: a frame is the
+  mean of two or three sub-frames, passes of it each moved a part of a
+  pixel its own way round the pixel's middle, and the lot turned half
+  the way between two of them each frame, so in two frames a pixel is
+  caught at four places, or six, and the eye sees their mean,
+  lib/gpu/shaders/frames_mean.shader. The line of status says how many,
+  AA 3, AA 2 or AA off.
 * How much is drawn fits the machine: a ladder of rungs, (Detail) of
   lib/gpu/detail.inc, steps down as the frames go slow and up as they go
-  fast: the grain and sheen of the road, the clumps of the grass, the
-  sun's map, how far the trees are drawn and how soon a chunk splits.
+  fast: the sub-frames, the grain and sheen of the road, the clumps of
+  the grass, the sun's map, how far the trees are drawn and how soon a
+  chunk splits. Three sub-frames go first, two are kept till all but the
+  last of the rest have gone.
 * The trees morph between their three levels of detail, as the land
   does, each crown brought to the coarser one's shape before they change
   places, each by its own distance, out to some 1.7 km.

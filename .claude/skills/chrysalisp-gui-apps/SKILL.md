@@ -498,6 +498,14 @@ Key points:
 		`(id vvals pvals [pictures [vfile pfile]])`, and a mesh of
 		another vertex shader is told with it, `(:mesh id verts vfile)`:
 		a sky behind and the land, as Flight.
+	*	A draw names a picture once. Drive's mean of two sub-frames named
+		`"p f1"` twice, its three textures from two passes: the GPU drew
+		none of that frame, the render took the GPU to be gone, `:no_gpu`,
+		and the CPU drew every frame after at 3 a second, its pass draws
+		left out, so the screen first went grey. The rung kept in
+		drive.tre had it start there again after a GUI restart
+		(2026-12-02). A texture not wanted reads another picture, its
+		weight 0, as `frames_mean.shader`'s `thirds`.
 	*	A line of status that says how the frames are drawn, by how many
 		nodes, and how long one took, as Flight and Mesh have: it is
 		how the user, and a hidden desktop's `widgets`, see which way it
