@@ -79,6 +79,8 @@
 						; Remove sound effect
 						(defq handle (getf msg +audio_remove_handle))
 						(audio-reply (cond
+								;one it does not have, none, not the service's end
+								((not (. refs_map :find handle)) 0)
 								((<= (. refs_map :update handle (# (dec %0))) 0)
 									;last ref has gone, and with it all that is kept of it
 									(. file_map :erase (. handle_map :find handle))

@@ -128,12 +128,12 @@
 ;the GPU, (frame at gone): one whose pair or mesh is not there is left
 ;out, and so is one with a picture that is not; at after them; gone if
 ;the child is told to go meanwhile
-(defun draw-list (msg at n ask main cull pair)
+(defun draw-list (msg at n ask main cull pair files)
 	(defq frame (list) gone :nil)
 	(times n
-		(bind '(id inst vlen plen tlen slen ilen) (getf-> (slice msg at (+ at +strip_draw_size))
+		(bind '(id inst vlen plen tlen slen ilen dcull) (getf-> (slice msg at (+ at +strip_draw_size))
 				+strip_draw_mesh +strip_draw_inst +strip_draw_vblock_length +strip_draw_pblock_length
-				+strip_draw_tfiles_length +strip_draw_sfiles_length +strip_draw_ilength))
+				+strip_draw_tfiles_length +strip_draw_sfiles_length +strip_draw_ilength +strip_draw_cull))
 		(defq blocks (+ at +strip_draw_blocks) insts (+ blocks vlen plen) tfiles (+ insts ilen) sfiles (+ tfiles tlen)
 			m (unless gone (mesh id ask main)) named (slice msg tfiles sfiles)
 			;the mesh of its instances, if it has them, (definstance): one it
@@ -144,8 +144,13 @@
 				((< inst 0) :none)
 				((mesh inst ask main)))
 			had (if (empty? named) (list) (map (const picture) (split named "\n")))
-			with (if (= slen 0) pair
-				(apply (const pair-of) (push (split (slice msg sfiles (+ sfiles slen)) "\n") cull))))
+			;its own cull, or the strip's or pass's, and the pair of that: its
+			;own files' or the strip's
+			dc (if (= dcull 255) cull dcull)
+			with (cond
+				((> slen 0) (apply (const pair-of) (push (split (slice msg sfiles (+ sfiles slen)) "\n") dc)))
+				((= dc cull) pair)
+				(files (apply (const pair-of) (push (copy files) dc)))))
 		(if (or (eql m :gone) (eql im :gone)) (setq gone :t m :nil))
 		(and with m im (not (some (# (not %0)) had))
 			(push frame (list with m (slice msg blocks (+ blocks vlen))
@@ -172,7 +177,7 @@
 		(bind '(nlen w h cull pn) (getf-> (slice msg at (+ at +strip_pass_size))
 				+strip_pass_name_length +strip_pass_width +strip_pass_height +strip_pass_cull +strip_pass_draws))
 		(defq name (slice msg (+ at +strip_pass_name) (+ at +strip_pass_name nlen))
-			got (draw-list msg (+ at +strip_pass_name nlen) pn ask main cull :nil))
+			got (draw-list msg (+ at +strip_pass_name nlen) pn ask main cull :nil :nil))
 		(setq at (second got))
 		(cond
 			((or gone (third got)) (setq gone :t))
@@ -195,10 +200,10 @@
 			+strip_y +strip_y1 +strip_cull +strip_vfile_length +strip_pfile_length +strip_draws +strip_passes))
 	(defq at (+ +strip_files vfile_length pfile_length) how +strip_none
 		;the pair of the strip, what a draw with none of its own is drawn with
-		pair (pair-of (slice msg +strip_files (+ +strip_files vfile_length))
-			(slice msg (+ +strip_files vfile_length) at) cull)
+		files (list (slice msg +strip_files (+ +strip_files vfile_length)) (slice msg (+ +strip_files vfile_length) at))
+		pair (apply (const pair-of) (push (copy files) cull))
 		gone (if (> passes 0) (passes-draw msg (draws-end msg at draws) passes ask main))
-		got (if gone (list (list) at :t) (draw-list msg at draws ask main cull pair))
+		got (if gone (list (list) at :t) (draw-list msg at draws ask main cull pair files))
 		frame (first got))
 	(if (third got) (setq gone :t))
 	(when (and pair (> y1 y) (not gone))

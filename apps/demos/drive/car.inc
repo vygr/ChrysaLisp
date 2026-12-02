@@ -82,7 +82,7 @@
 		(((-2.12 0.30) (-2.12 0.92) (-2.30 1.00) (-2.66 1.00) (-2.72 0.92) (-2.72 0.40) (-2.50 0.30)) 0.52 0.02 :paint)
 		(((-2.12 0.30) (-2.12 0.92) (-2.30 1.00) (-2.66 1.00) (-2.72 0.92) (-2.72 0.40) (-2.50 0.30)) -0.52 0.02 :paint)
 		(((-2.22 0.42) (-2.30 0.80) (-2.42 0.80) (-2.34 0.42)) 0.0 0.03 :carbon)
-		(((-0.35 0.84) (-2.12 0.99) (-2.16 0.60) (-1.30 0.72)) 0.0 0.015 :accent)))
+		(((-0.35 0.84) (-2.12 0.99) (-2.16 0.60) (-1.30 0.70)) 0.0 0.015 :accent)))
 
 ;the boxes, square to the car: their middle, how far they reach each way,
 ;and of what part. The diffuser's strakes and the light at the back
@@ -140,12 +140,10 @@
 
 (defun car-tri (out a b c na nb nc part)
 	; (car-tri out a b c na nb nc part)
-	;a triangle, its corners in the order that has its face look the way
-	;its normals do
-	(cond
-		((< (nums-dot (car-cross (nums-sub b a) (nums-sub c a)) (nums-add na (nums-add nb nc))) +double_0)
-			(car-put out a na part) (car-put out c nc part) (car-put out b nb part))
-		(:t (car-put out a na part) (car-put out b nb part) (car-put out c nc part))))
+	;a triangle, its corners given counter clockwise as seen from the side
+	;its normals are out of, as every maker here gives them, so the car can
+	;be drawn culled
+	(car-put out a na part) (car-put out b nb part) (car-put out c nc part))
 
 (defun car-quad (out a b c d na nb nc nd part)
 	; (car-quad out a b c d na nb nc nd part)
@@ -154,7 +152,8 @@
 
 (defun car-flat (out ps n part)
 	; (car-flat out ps n part)
-	;a flat face, convex, a fan of its corners, all of the normal n
+	;a flat face, convex, a fan of its corners, all of the normal n, its
+	;corners round it counter clockwise seen from n
 	(defq a (first ps))
 	(each! (lambda (b c) (car-tri out a b c n n n part)) (list (slice ps 1 -2) (slice ps 2 -1))))
 
@@ -163,10 +162,12 @@
 	;a box, its middle, its three ways and how far it reaches along each
 	(defq us (nums-scale u hu) vs (nums-scale v hv) ws (nums-scale w hw)
 		at (lambda (i j k) (nums-add c (nums-add (nums-scale us (n2d i)) (nums-add (nums-scale vs (n2d j)) (nums-scale ws (n2d k)))))))
+	;u v and w right handed, each face's corners round it counter clockwise
+	;seen from outside, whichever side s it is on
 	(each (lambda (s)
-			(car-flat out (list (at s -1 -1) (at s 1 -1) (at s 1 1) (at s -1 1)) (nums-scale u (n2d s)) part)
-			(car-flat out (list (at -1 s -1) (at 1 s -1) (at 1 s 1) (at -1 s 1)) (nums-scale v (n2d s)) part)
-			(car-flat out (list (at -1 -1 s) (at 1 -1 s) (at 1 1 s) (at -1 1 s)) (nums-scale w (n2d s)) part))
+			(car-flat out (list (at s -1 -1) (at s s (neg s)) (at s 1 1) (at s (neg s) s)) (nums-scale u (n2d s)) part)
+			(car-flat out (list (at -1 s -1) (at (neg s) s s) (at 1 s 1) (at s s (neg s))) (nums-scale v (n2d s)) part)
+			(car-flat out (list (at -1 -1 s) (at s (neg s) s) (at 1 1 s) (at (neg s) s s)) (nums-scale w (n2d s)) part))
 		'(-1 1)))
 
 (defun car-plate (out x0 y0 x1 y1 half thick part)
@@ -189,26 +190,28 @@
 
 (defun car-sheet (out outline z thick part)
 	; (car-sheet out outline z thick part)
-	;a sheet of an outline in x and y, convex, at z, so thick
+	;a sheet of an outline in x and y, convex, at z, so thick, the outline
+	;round counter clockwise seen from +z
 	(defq h (* thick +double_1/2)
 		near (map (lambda ((x y)) (doubles (n2d x) (n2d y) (+ z h))) outline)
 		far (map (lambda ((x y)) (doubles (n2d x) (n2d y) (- z h))) outline)
 		mid (nums-scale (reduce (const nums-add) near (doubles +double_0 +double_0 +double_0)) (recip (n2d (length near)))))
 	(car-flat out near (const (doubles +double_0 +double_0 +double_1)) part)
-	(car-flat out far (const (doubles +double_0 +double_0 +double_-1)) part)
+	(car-flat out (reverse far) (const (doubles +double_0 +double_0 +double_-1)) part)
 	(each! (lambda (a b c d)
 			(defq e (nums-sub b a) n (car-unit (doubles (second e) (neg (first e)) +double_0)))
 			(if (< (nums-dot n (nums-sub a mid)) +double_0) (setq n (nums-scale n +double_-1)))
-			(car-flat out (list a b c d) n part))
+			(car-flat out (list a d c b) n part))
 		(list near (cat (slice near 1 -1) (list (first near))) (cat (slice far 1 -1) (list (first far))) far)))
 
 (defun car-slab (out outline y0 y1 part)
 	; (car-slab out outline y0 y1 part)
-	;a slab of an outline in x and z, convex, from y0 up to y1
+	;a slab of an outline in x and z, convex, from y0 up to y1, the outline
+	;round counter clockwise seen from under it
 	(defq top (map (lambda ((x z)) (doubles (n2d x) y1 (n2d z))) outline)
 		bottom (map (lambda ((x z)) (doubles (n2d x) y0 (n2d z))) outline)
 		mid (nums-scale (reduce (const nums-add) top (doubles +double_0 +double_0 +double_0)) (recip (n2d (length top)))))
-	(car-flat out top (const (doubles +double_0 +double_1 +double_0)) part)
+	(car-flat out (reverse top) (const (doubles +double_0 +double_1 +double_0)) part)
 	(car-flat out bottom (const (doubles +double_0 +double_-1 +double_0)) part)
 	(each! (lambda (a b c d)
 			(defq e (nums-sub b a) n (car-unit (doubles (third e) +double_0 (neg (first e)))))
@@ -255,7 +258,8 @@
 	;a loft through rings of as many corners, each smooth, its normal of
 	;the rings either side and its neighbours round it, out from the ring's
 	;middle; each quad of the part (part_of normal x), and its ends closed,
-	;flat, of the parts front and back
+	;flat, of the parts front and back. Its rings from the nose back, each
+	;round counter clockwise seen from the nose, as (car-ring) makes them
 	(defq n (length rings) m (length (first rings))
 		mids (map (lambda (r) (nums-scale (reduce (const nums-add) r (doubles +double_0 +double_0 +double_0)) (recip (n2d m)))) rings)
 		norms (map! (lambda ()
@@ -272,12 +276,12 @@
 			(defq i (!) r0 (elem-get rings i) r1 (elem-get rings (inc i)) n0 (elem-get norms i) n1 (elem-get norms (inc i)))
 			(each! (lambda ()
 					(defq j (!) k (% (inc j) m) na (elem-get n0 j) nc (elem-get n1 k))
-					(car-quad out (elem-get r0 j) (elem-get r0 k) (elem-get r1 k) (elem-get r1 j)
-						na (elem-get n0 k) nc (elem-get n1 j) (part_of (nums-add na nc) (first (elem-get r0 j)))))
+					(car-quad out (elem-get r0 j) (elem-get r1 j) (elem-get r1 k) (elem-get r0 k)
+						na (elem-get n1 j) nc (elem-get n0 k) (part_of (nums-add na nc) (first (elem-get r0 j)))))
 				'() 0 m))
 		'() 0 (dec n))
 	(car-flat out (first rings) (car-unit (nums-sub (first mids) (second mids))) front)
-	(car-flat out (last rings) (car-unit (nums-sub (last mids) (elem-get mids (- n 2)))) back))
+	(car-flat out (reverse (last rings)) (car-unit (nums-sub (last mids) (elem-get mids (- n 2)))) back))
 
 (defun car-wishbones (out x track)
 	; (car-wishbones out x track)
@@ -337,9 +341,10 @@
 
 (defun car-disc (out r z n segs part)
 	; (car-disc out r z n segs part)
-	;a disc round the axle, so big, at z, facing n
+	;a disc round the axle, so big, at z, facing n, +z or -z, its corners
+	;round it counter clockwise seen from n
 	(car-flat out (map! (lambda ()
-			(defq a (* (n2d (!)) (/ +double_2pi (n2d segs))))
+			(defq a (* (n2d (!)) (/ +double_2pi (n2d segs)) (third n)))
 			(doubles (* r (cos a)) (* r (sin a)) z))
 		'() 0 segs) n part))
 

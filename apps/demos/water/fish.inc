@@ -54,7 +54,7 @@
 	;far back its broadest, how high its back, its tail, a thin blade, and
 	;how far its wings flap, of its length
 	+ray_along 8 +ray_across 8 +ray_span (n2d 0.62) +ray_chord (n2d 0.8) +ray_e (n2d 0.01) +ray_broadest (n2d 0.8) +ray_back (n2d 0.06)
-	+ray_tail ''((-0.3 0 0.01) (-0.95 0 0) (-0.3 0 -0.01)) +ray_flap (n2d 0.14)
+	+ray_tail ''((-0.3 0 -0.01) (-0.95 0 0) (-0.3 0 0.01)) +ray_flap (n2d 0.14)
 	;the mesh: rings along the body, sides round each, how long the body is
 	;to the root of the tail, where it is deepest, how much it narrows to
 	;the tail, how much its normals lean to the nose
@@ -62,12 +62,13 @@
 	;the fins, triangles of corners x, y of how deep, z of how wide: the
 	;tail, forked, and a shark's; the fin on the back, and a shark's, its
 	;foot just inside the back as the body narrows; a shark's fins out each
-	;side
+	;side. Each triangle counter clockwise seen from the side its normal
+	;faces, (fish-fins)
 	+tail ''((-0.36 0 0) (-0.5 0.75 0) (-0.44 0 0) (-0.36 0 0) (-0.44 0 0) (-0.5 -0.75 0))
 	+shark_tail ''((-0.36 0 0) (-0.5 1.3 0) (-0.44 0 0) (-0.36 0 0) (-0.44 0 0) (-0.5 -0.6 0))
 	+fin ''((0.15 0.36 0) (-0.1 0.75 0) (-0.2 0.14 0))
 	+shark_fin ''((0.15 0.36 0) (-0.1 1.25 0) (-0.2 0.14 0))
-	+pectorals ''((0.2 -0.25 0) (-0.06 -0.5 1.1) (0.06 -0.25 0) (0.2 -0.25 0) (-0.06 -0.5 -1.1) (0.06 -0.25 0))
+	+pectorals ''((0.2 -0.25 0) (0.06 -0.25 0) (-0.06 -0.5 1.1) (0.2 -0.25 0) (-0.06 -0.5 -1.1) (0.06 -0.25 0))
 	;the range of a random number, how far up or down a school comes, how
 	;clear the water must be there, and where it wanders to, how much it
 	;keeps level
@@ -155,13 +156,18 @@
 		(slice rows 0 -2) (slice rows 1 -1))
 	out)
 
-(defun fish-fins (out tris deep wide n)
-	; (fish-fins out tris deep wide n) -> out
+(defun fish-fins (out tris deep wide n &optional both)
+	; (fish-fins out tris deep wide n [both]) -> out
 	;the triangles of fins, each corner x, y of how deep and z of how wide,
-	;their normal n
-	(each (lambda ((x y z))
-			(push out (fish-corner (doubles (n2d x) (* (n2d y) deep) (* (n2d z) wide)) n)))
-		tris)
+	;their normal n, each counter clockwise seen from the side n faces;
+	;both, a fin of a closed body, seen from either side: each again,
+	;the other way round, its normal turned
+	(defq back (nums-scale n +double_-1))
+	(each (lambda (tri)
+			(bind '(a b c) (map (lambda ((x y z)) (doubles (n2d x) (* (n2d y) deep) (* (n2d z) wide))) tri))
+			(push out (fish-corner a n) (fish-corner b n) (fish-corner c n))
+			(if both (push out (fish-corner a back) (fish-corner c back) (fish-corner b back))))
+		(partition tris 3))
 	out)
 
 (defun ray-at (s t)
@@ -184,15 +190,15 @@
 (defun ray-mesh ()
 	; (ray-mesh) -> str
 	;a ray as the shaders want it: its body a sheet, its normals of its
-	;slope, and its tail
+	;slope, up, and its tail, each counter clockwise seen from above
 	(defq out (list) e +ray_e)
 	(each! (lambda ()
 			(defq i (!) s0 (/ (n2d i) (n2d +ray_along)) s1 (/ (n2d (inc i)) (n2d +ray_along)))
 			(each! (lambda ()
 					(defq j (!) t0 (- (/ (* +double_2 (n2d j)) (n2d +ray_across)) +double_1)
 						t1 (- (/ (* +double_2 (n2d (inc j))) (n2d +ray_across)) +double_1))
-					(push out (ray-corner s0 t0 e) (ray-corner s0 t1 e) (ray-corner s1 t1 e)
-						(ray-corner s0 t0 e) (ray-corner s1 t1 e) (ray-corner s1 t0 e)))
+					(push out (ray-corner s0 t0 e) (ray-corner s1 t1 e) (ray-corner s0 t1 e)
+						(ray-corner s0 t0 e) (ray-corner s1 t0 e) (ray-corner s1 t1 e)))
 				'() 0 +ray_across))
 		'() 0 +ray_along)
 	(fish-fins out +ray_tail +double_1 +double_1 (const (doubles +double_0 +double_1 +double_0)))
@@ -225,14 +231,21 @@
 					(bind '(b nb) (elem-get r0 j))
 					(bind '(c nc) (elem-get r1 j))
 					(bind '(d nd) (elem-get r1 i))
-					(push out (fish-corner a na) (fish-corner b nb) (fish-corner c nc)
-						(fish-corner a na) (fish-corner c nc) (fish-corner d nd)))
+					(push out (fish-corner a na) (fish-corner c nc) (fish-corner b nb)
+						(fish-corner a na) (fish-corner d nd) (fish-corner c nc)))
 				'() 0 +sides))
 		(slice rings 0 -2) (slice rings 1 -1))
+	;the body closed where the tail's root is, its last ring, facing back
+	(defq root (last rings) end (doubles (first (first (first root))) +double_0 +double_0)
+		aft (const (doubles +double_-1 +double_0 +double_0)))
+	(each (lambda ((p &ignore) (q &ignore))
+			(push out (fish-corner end aft) (fish-corner q aft) (fish-corner p aft)))
+		root (cat (rest root) (list (first root))))
+	;the fins, seen from either side of the body
 	(defq side (const (doubles +double_0 +double_0 +double_1)))
-	(fish-fins out (if shark +shark_tail +tail) deep wide side)
-	(fish-fins out (if shark +shark_fin +fin) deep wide side)
-	(if shark (fish-fins out +pectorals deep wide (const (doubles +double_0 +double_1 +double_0))))
+	(fish-fins out (if shark +shark_tail +tail) deep wide side :t)
+	(fish-fins out (if shark +shark_fin +fin) deep wide side :t)
+	(if shark (fish-fins out +pectorals deep wide (const (doubles +double_0 +double_1 +double_0)) :t))
 	;its eyes, each side of its head, set into it; a shark's small
 	(defq t (/ (- +double_1/2 +eye_x) +body_long) k (* (sin (* +deepest (sqrt t))) (- +double_1 (* +taper t t)))
 		r (* deep (if shark +shark_eye +eye_size)) y (* deep k +eye_up)
@@ -525,7 +538,9 @@
 							(push out (list (+ mesh_base kind)
 								(list (list 'model (fish-matrix (nums-sub at eye) way long)) lens eye_val
 									(list 'fish (doubles (n2d kind) phase (* +beat (/ speed long)) swing)) time_val)
-								pvals '() files))))
+								;a ray is one sheet, its belly seen as it flaps, every
+								;triangle drawn
+								pvals '() files (if (= kind +ray) :none)))))
 					fish)))
 		schools)
 	out)

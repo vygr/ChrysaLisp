@@ -891,7 +891,9 @@
 	;what is made written on, ahead of what is heard, frames of two samples
 	(and sonar_pcm sonar_stream
 		(cond
-			((not (defq left (audio-stream-left-rpc sonar_stream))) (setq sonar_stream :nil sonar_pcm :nil))
+			((not (defq left (audio-stream-left-rpc sonar_stream)))
+				;no answer, or none of it: let go of, so it is not kept for nothing
+				(audio-stream-close-rpc sonar_stream) (setq sonar_stream :nil sonar_pcm :nil))
 			((< left +sonar_ahead)
 				(defq end (min (length sonar_pcm) (+ sonar_at (* 2 (- (* 2 +sonar_ahead) left))))
 					pcm (slice sonar_pcm sonar_at end) bytes (* (length pcm) 2))
@@ -914,7 +916,8 @@
 		(unless prop_stream (setq prop_stream (audio-stream-open-rpc +prop_rate 1)))
 		(when prop_stream
 			(cond
-				((not (defq left (audio-stream-left-rpc prop_stream))) (setq prop_stream :nil))
+				((not (defq left (audio-stream-left-rpc prop_stream)))
+					(audio-stream-close-rpc prop_stream) (setq prop_stream :nil))
 				((< left ahead)
 					(defq count (- (* 2 ahead) left) long (length prop_pcm) end (+ prop_at count)
 						part (if (<= end long) (slice prop_pcm prop_at end)
@@ -1236,7 +1239,7 @@
 	(. groups :each (lambda (id group)
 		(push stones (if (< (/ (- id +mesh_stone) +stone_fines) +stone_kinds)
 			(list (list id (apply (const cat) group)) stone_v pvals '() stone_files)
-			(list (list id (apply (const cat) group)) weed_v pvals '() weed_files)))))
+			(list (list id (apply (const cat) group)) weed_v pvals '() weed_files :none)))))
 	(setq stones_drawn shown)
 	(cat out stones))
 

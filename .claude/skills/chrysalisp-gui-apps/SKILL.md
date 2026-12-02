@@ -498,6 +498,32 @@ Key points:
 		`(id vvals pvals [pictures [vfile pfile]])`, and a mesh of
 		another vertex shader is told with it, `(:mesh id verts vfile)`:
 		a sky behind and the land, as Flight.
+	*	**Every mesh is wound so it can be drawn culled** (the user's
+		standing rule, 2026-12-02): each triangle's corners go round
+		counter clockwise seen from the side its normal is out of, right
+		handed, cross(b - a, c - a) . n > 0, as the makers of
+		`lib/math/mesh.inc` and `lib/gpu/shapes.inc` give them, the GPU
+		and the VP rasteriser both leaving out a clockwise one when they
+		cull. Generate them the right way round: a maker's corners in the
+		order that is right, a mirrored loop told which way it is by a
+		flag of what it knows, its side's sign, a `back` as Drive's
+		`quad`; never a check and swap of each triangle after. A closed
+		mesh is only ever seen from outside and needs nothing more; a
+		lone open face in it that is truly seen from both sides is
+		emitted twice, each its own way round with its own normal; an
+		open mesh whose every triangle is seen from either side, a sheet
+		of water seen from over and under it, is drawn with culling off
+		rather than doubled. Culling is one flag for a whole frame or
+		pass, a draw's own only where it has a real need, as such an
+		open mesh in a frame of solids: `Render-tris` culls unless told
+		`:none`, a draw says `:none` for itself. A see through closed
+		mesh shows what is behind it, not its own inside; if ever its
+		inside is wanted, the technique is to draw it twice in its place,
+		`:front` for its far side, then the default for its near side. A
+		probe that counts each maker's triangles right and wrong against
+		their normals finds a fault, Drive's `tests/scratch/car_wind.lisp`
+		in the clone the pattern: a height field judged from above, a
+		skirt by the way out of its chunk, as their normals do not say.
 	*	A draw names a picture once. Drive's mean of two sub-frames named
 		`"p f1"` twice, its three textures from two passes: the GPU drew
 		none of that frame, the render took the GPU to be gone, `:no_gpu`,

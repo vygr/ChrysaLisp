@@ -218,11 +218,12 @@
 	;a tile of the grid of cells each way, each cell big, the grid's middle
 	;at 0 0: the tile so many across and along, of tiles each way, all of
 	;the grid if that is 1. A vertex a place across and along, two triangles
-	;a cell, straight into the doubles they are
+	;a cell, each counter clockwise seen from above, straight into the
+	;doubles they are
 	(defq side (/ cells tiles) half (* (n2d (/ cells 2)) cell) out (cap (* side side 12) (doubles)))
 	(each! (lambda () (defq z (- (* (n2d (!)) cell) half) z1 (+ z cell))
 			(each! (lambda () (defq x (- (* (n2d (!)) cell) half) x1 (+ x cell))
-					(push out x z x1 z x1 z1 x z x1 z1 x z1)) '() (* tx side) (* (inc tx) side)))
+					(push out x z x1 z1 x1 z x z x z1 x1 z1)) '() (* tx side) (* (inc tx) side)))
 		'() (* tz side) (* (inc tz) side))
 	(nums-convert out (floats)))
 

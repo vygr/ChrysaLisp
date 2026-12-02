@@ -253,18 +253,20 @@
 	;with the clutch out, how much louder in a tunnel, its echo off the
 	;walls there, how much and how many samples late; how fast its loudness
 	;follows; its wobble, how much and how fast, and how fast its two heads
-	;in the loop fade from one to the other; the crowds, at the start line,
-	;on each bridge over the road and at each tunnel's mouth, a cheer as the
-	;car comes near: how loud, how far from it it is half as loud, how far
-	;ahead of the car it starts, how high a bridge's crowd stands over the
-	;road under it, how much as loud it is heard from in a tunnel, how often each cheer's loudness and side are made those
-	;of where the car is, and the pan of a side all of it
+	;in the loop fade from one to the other; a sound at a place, a spot: how
+	;far from it it is half as loud, how much as loud while the eye is in a
+	;tunnel, how often its loudness and side are made those of where the eye
+	;is, and the pan of a side all of it; the crowds, one on each stand, a
+	;cheer loud as the car comes to it: how loud, how far out past the road's
+	;edge and how high up its steps its crowd is heard from, how many
+	;samples long a stand with the longest cheer is, as long as the start's,
+	;and how many seconds the quick cheers take to rise to half as loud
 	+sfx_rate 22050 +sfx_ahead 1100 +sfx_peak (n2d 14000)
 	+engine_loud (n2d 0.45) +engine_clutch (n2d 0.55) +engine_tunnel (n2d 1.6)
 	+echo_loud (n2d 0.45) +echo_late (n2d 1300) +sfx_follow (n2d 6)
 	+wobble (n2d 0.012) +wobble_rate (n2d 4.4) +heads_rate (n2d 1.4)
-	+cheer_loud (n2d 0.8) +cheer_half (n2d 120) +cheer_ahead (n2d 100) +cheer_over (n2d 8) +cheer_tunnel (n2d 0.3)
-	+cheer_every 100000 +pan_most (n2d 255)
+	+spot_half (n2d 120) +spot_tunnel (n2d 0.6) +spot_every 100000 +pan_most (n2d 255)
+	+cheer_loud (n2d 0.7) +cheer_aside (n2d 14) +cheer_up (n2d 2) +cheer_longest (n2d 80) +cheer_quick (n2d 0.7)
 	;a second, of (pii-time)
 	+second (n2d 1000000) +channel_most (n2d 255)
 	;the map: how big, how far in from the corner, the margin round the
@@ -354,11 +356,12 @@
 	;kernel that plays it at a pitch, where its heads are up to and how
 	;loud it is now, the phases of its wobble and of its heads' fade; the
 	;cheers, played by the audio service; the crowds, each a place round
-	;the circuit and where its crowd is; the cheers going, each its voice
-	;and its crowd's place, and when they were last changed
+	;the circuit and where its crowd is; the spots going, each its voice,
+	;its place, how loud it is there, how loud it was last made and its
+	;kind, and when they were last changed
 	sound_stream :nil sound_fed 0 engine_pcm :nil resampler :nil engine_at +double_0 engine_gain +double_0
 	wobble_at +double_0 heads_at +double_0
-	cheers (list) crowds (list) cheering (list) cheer_changed 0
+	cheers (list) crowds (list) spots (list) spots_changed 0
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "drive.tre")
 	;the circuit of a drive.tre with none, and of a name of none, a good one
 	+circuit_first "boring")
@@ -756,45 +759,94 @@
 	(if (< at +double_0) (+ at round) at))
 
 (defun crowds-of (c)
-	; (crowds-of c) -> ((sample place start) ...)
-	;where the crowds are round a circuit: at the start line, by its side;
-	;on each bridge over the road, over the road under it; at each tunnel's
-	;mouth, by its side. The start line's cheers the longest
-	(bind '(xs zs hs) (map (# (. c :find %0)) '(:xs :zs :hs)))
-	(defq at (lambda (i over start) (list i (doubles (elem-get xs i) (+ (elem-get hs i) over) (elem-get zs i)) start)))
-	(cat (list (at (. c :find :start) +double_0 :t))
-		(map (lambda ((i j)) (if (< (elem-get hs i) (elem-get hs j)) (at i +cheer_over :nil) (at j +cheer_over :nil))) (. c :find :crosses))
-		(map (lambda ((p &ignore)) (at p +double_0 :nil)) (second (chunk-tunnels c)))))
+	; (crowds-of c) -> ((sample place share armed) ...)
+	;a crowd on each stand, (chunk-stands), or one for the two of a place
+	;with a stand each side: the sample of its first end, the place of its
+	;middle it is heard from, +cheer_aside out past the road's edge on its
+	;side, or the road's middle for the two, and +cheer_up over it; how long
+	;it is, a share of +cheer_longest, the longer the longer its cheer; and
+	;whether it is to cheer as the car comes to it, (crowds-cheer)
+	(bind '(xs zs hs txs tzs) (map (# (. c :find %0)) '(:xs :zs :hs :txs :tzs)))
+	(defq n (length xs) runs (list)
+		reach (+ (* (. c :find :width) +double_1/2) +cheer_aside))
+	(each (lambda (flags side)
+			;each run of a stand's samples, from a sample of none, so one
+			;round the circuit's end is whole
+			(defq none -1 from :nil to :nil)
+			(times n (and (< none 0) (<= (elem-get flags (!)) +double_0) (setq none (!))))
+			(when (>= none 0)
+				(times (inc n)
+					(defq k (% (+ none (!)) n))
+					(cond
+						((> (elem-get flags k) +double_0) (setq to k) (or from (setq from k)))
+						(from
+							(if (defq twin (some (lambda (run) (and (= (first run) from) (= (second run) to) run)) runs))
+								(elem-set twin 2 0)
+								(push runs (list from to side)))
+							(setq from :nil))))))
+		(chunk-stands c) '(1 -1))
+	(map (lambda ((i0 i1 side))
+			(defq long (% (+ (- i1 i0) n) n) m (% (+ i0 (/ long 2)) n) d (* (n2d side) reach)
+				tx (elem-get txs m) tz (elem-get tzs m))
+			(list i0 (doubles (- (elem-get xs m) (* tz d)) (+ (elem-get hs m) +cheer_up) (+ (elem-get zs m) (* tx d)))
+				(min +double_1 (/ (n2d (inc long)) +cheer_longest)) :t))
+		runs))
 
-(defun crowds-cheer (was)
-	; (crowds-cheer was)
-	;a cheer for each crowd the car has just come near, +cheer_ahead of it,
-	;from so far round, was, to where it is now: the start line's the last
-	;and longest of the cheers, any other's one of the rest
-	(defq step (. circuit :find :step) round (. circuit :find :length))
-	(each (lambda ((i place start))
-			(defq mark (- (* (n2d i) step) +cheer_ahead) many (length cheers))
-			(and (> many 0) (/= (n2i (floor (/ (- was mark) round))) (n2i (floor (/ (- ride mark) round))))
-				(> (ifn (defq voice (audio-play-rpc (elem-get cheers (if start (dec many) (random (max 1 (dec many))))) 0 +double_0)) 0) 0)
-				(push cheering (list voice place start))
-				;its loudness and side made at once, not a while silent
-				(setq cheer_changed 0)))
-		crowds))
+(defun spot-play (sound place loud kind)
+	; (spot-play sound place loud kind)
+	;a sound of the audio service played from a place, as loud as loud
+	;there, of a kind, :cheer say; its loudness and side made those of
+	;where the eye is at once, (spots-move)
+	(when (> (ifn (defq voice (audio-play-rpc sound 0 +double_0)) 0) 0)
+		(push spots (list voice place loud +double_0 kind))
+		(setq spots_changed 0)))
 
-(defun crowds-move ()
-	; (crowds-move)
-	;each cheer going, now and then, as loud as the car is near its crowd,
-	;the fainter the further, muffled in a tunnel, and from the side its
-	;crowd is on of the way the eye looks; let go of once it has ended
-	(and (nempty? cheering) (> (- (defq now (pii-time)) cheer_changed) +cheer_every)
-		(defq n (. circuit :find :n) i (% (+ (% (n2i (floor (/ ride (. circuit :find :step)))) n) n) n)
-			muffle (if (> (elem-get (first (chunk-tunnels circuit)) i) +double_0) +cheer_tunnel +double_1))
-		(setq cheer_changed now cheering (filter (lambda ((voice place &ignore))
-				(defq to (nums-sub place eye) far (/ (sqrt (nums-dot to to)) +cheer_half)
-					side (/ (nums-dot to right) (max +double_1 (sqrt (nums-dot to to)))))
+(defun spot-loud? (kind)
+	; (spot-loud? kind) -> :nil | spot
+	;a spot of the kind going that was last made more than half as loud as
+	;it is at its place
+	(some (lambda (spot) (and (eql (elem-get spot 4) kind) (> (elem-get spot 3) (* (elem-get spot 2) +double_1/2)) spot))
+		spots))
+
+(defun spots-move (inside)
+	; (spots-move inside)
+	;each spot going, now and then, as loud as the eye is near its place, the
+	;fainter the further, every one quieter while the eye is in a tunnel,
+	;inside, and from the side of the way the eye looks its place is on; let
+	;go of once it has ended
+	(and (nempty? spots) (> (- (defq now (pii-time)) spots_changed) +spot_every)
+		(defq muffle (if inside +spot_tunnel +double_1))
+		(setq spots_changed now spots (filter (lambda (spot)
+				(bind '(voice place loud &ignore) spot)
+				(defq to (nums-sub place eye) far (/ (sqrt (nums-dot to to)) +spot_half)
+					side (/ (nums-dot to right) (max +double_1 (sqrt (nums-dot to to))))
+					heard (/ (* loud muffle) (+ +double_1 (* far far))))
+				(elem-set spot 3 heard)
 				;kept unless it has ended, a reply too slow to come is :nil
-				(/= (ifn (audio-change-rpc voice 0 (n2i (* side +pan_most)) (/ (* +cheer_loud muffle) (+ +double_1 (* far far)))) 0) -2))
-			cheering))))
+				(/= (ifn (audio-change-rpc voice 0 (n2i (* side +pan_most)) heard) 0) -2))
+			spots))))
+
+(defun crowds-cheer ()
+	; (crowds-cheer)
+	;a cheer from each crowd that is to cheer once its stand's first end is
+	;so close ahead that the cheer is loud as the car comes to it: of the
+	;cheers, shortest first, one as long as its stand is of +cheer_longest,
+	;started as long before as that cheer takes to rise at the car's speed;
+	;a spot at its crowd, but not while another cheer is still more than
+	;half as loud, it waits till that one is quieter. Each is to cheer
+	;again once the car is past it
+	(defq step (. circuit :find :step) round (. circuit :find :length) many (length cheers))
+	(each (lambda (crowd)
+			(bind '(i place share armed) crowd)
+			(defq ahead (- (* (n2d i) step) ride) ahead (- ahead (* round (floor (/ ahead round)))))
+			(cond
+				((> ahead (* round +double_1/2)) (elem-set crowd 3 :t))
+				((and armed (> many 0))
+					(bind '(sound rise) (elem-get cheers (n2i (floor (+ (* share (n2d (dec many))) +double_1/2)))))
+					(when (and (<= ahead (* speed rise)) (not (spot-loud? :cheer)))
+						(elem-set crowd 3 :nil)
+						(spot-play sound place +cheer_loud :cheer)))))
+		crowds))
 
 (defun cars-grid ()
 	; (cars-grid)
@@ -1093,7 +1145,7 @@
 		(. chunks :each (lambda (key (state mid kind & & & box &ignore))
 			(and (eql state :mesh) (= kind +chunk_road) (sun-near? box at +sun_size)
 				(push draws (list mid vals '() '() road_sun_files)))))
-		(if gpu (setq sun_pass (list lens (list "sun" +sun_texels +sun_texels :nil draws)))
+		(if gpu (setq sun_pass (list lens (list "sun" +sun_texels +sun_texels :t draws)))
 			(. sun_map :draw lens draws))
 		(setq sun_drawn_at at sun_drawn_way sun_at sun_drawn_time now)))
 
@@ -1161,16 +1213,19 @@
 (defun sounds-open ()
 	; (sounds-open)
 	;the engine's loop loaded and its kernel made, and the moments given to
-	;the audio service
+	;the audio service, the cheers shortest first, 8.7 s, 14.7 s, 16.8 s,
+	;each with how many seconds it takes to rise to half as loud as it gets,
+	;so it is started that long before the car comes to its stand
 	(defq prog (shader-load (cat *app_root* "resample.shader")))
 	(setq engine_pcm (if (defq pcm (sound-load "sounds/engines/race_mid.wav")) (nums-convert pcm (floats)))
 		resampler (list prog (shader-vp-kernel prog))
-		cheers (filter (const num?) (map (# (audio-add-rpc (cat "sounds/crowds/cheer_" (str %0) ".wav"))) '(1 2 3)))))
+		cheers (filter (# (num? (first %0)))
+			(map (# (list (audio-add-rpc (cat "sounds/crowds/cheer_" (str %0) ".wav")) %1)) '(2 1 3) (list +cheer_quick +double_3 +cheer_quick)))))
 
 (defun sounds-close ()
 	; (sounds-close)
 	(if sound_stream (audio-stream-close-rpc sound_stream))
-	(each (const audio-remove-rpc) cheers))
+	(each (# (audio-remove-rpc (first %0))) cheers))
 
 (defun engine-part (at step gain count)
 	; (engine-part at step gain count) -> floats
@@ -1201,11 +1256,13 @@
 				(if inside +engine_tunnel +double_1)))
 		(setq engine_gain (+ engine_gain (* (min +double_1 (* dt +sfx_follow)) (- loud engine_gain)))
 			wobble_at (+ wobble_at (* dt +wobble_rate)) heads_at (+ heads_at (* dt +heads_rate)))
-		(crowds-move)
+		(spots-move inside)
 		(unless sound_stream (setq sound_stream (audio-stream-open-rpc +sfx_rate 1)))
 		(when sound_stream
 			(cond
-				((not (defq left (audio-stream-left-rpc sound_stream))) (setq sound_stream :nil))
+				((not (defq left (audio-stream-left-rpc sound_stream)))
+					;no answer, or none of it: let go of, so it is not kept for nothing
+					(audio-stream-close-rpc sound_stream) (setq sound_stream :nil))
 				((< left (defq ahead (audio-stream-lead +sfx_rate +sfx_ahead gap)))
 					(defq count (- (* 2 ahead) left) long (n2d (length engine_pcm))
 						step (* pitch (+ +double_1 (* +wobble (sin wobble_at))))
@@ -1631,7 +1688,7 @@
 					(setq ride most speed (min speed (second block)))))
 			((setq ridden (+ ridden (* speed dt)))))
 		(setq eye_breathing (+ eye_breathing (* dt +eye_rate)) my_spin (+ my_spin (min (/ (* speed dt) +wheel_r) +spin_step)))
-		(crowds-cheer was))
+		(crowds-cheer))
 	;the auto pilot's car is on its line, pointing along its path
 	(when (eql mode :auto)
 		(bind '(& f &ignore) (car-frame ride ridden (grid-side +cars) (drift-at ride)))
@@ -1761,7 +1818,7 @@
 		;the sun's map, if it is to be drawn again, and the cars', passes
 		;before the frame
 		passes (cat (if pass_now (list (second pass_now)) '())
-			(if near_on (list (list "cars" +near_texels +near_texels :nil near_draws)) '())))
+			(if near_on (list (list "cars" +near_texels +near_texels :t near_draws)) '())))
 	;as many sub-frames as the rung says, each a pass after those, the
 	;frame their mean, if the GPU draws it; else the frame as it is
 	(if (and sun_gpu_was (> sub_frames 1))

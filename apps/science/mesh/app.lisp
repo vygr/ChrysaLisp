@@ -194,7 +194,7 @@
 		meshes (list) scene (create-scene meshes)
 		;what draws the faces, lib/gpu/render_farm.inc. The scene has the
 		;meshes, and draws a frame here when no farm can
-		render (Render-tris *main_widget* (first +scene_shiny_files) (second +scene_shiny_files) :t)
+		render (Render-tris *main_widget* (first +scene_shiny_files) (second +scene_shiny_files))
 		;the meshes are made by a herd of children on this machine's nodes
 		jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 			(elem-get select +select_reply) '(4 2)))

@@ -338,14 +338,16 @@
 (defclass Render-tris (canvas vfile pfile &optional cull) (Render canvas)
 	; (Render-tris canvas vfile pfile [cull]) -> render
 	;frames of triangles on a canvas, drawn with the vertex shader and
-	;the pixel shader of those two files. With cull a triangle that faces
-	;away is left out, :front those that face us. For the nodes to draw,
+	;the pixel shader of those two files. A triangle that faces away is
+	;left out, as every mesh is wound so it can be, :front those that face
+	;us instead, :none none: a draw of an open mesh says :none for itself,
+	;(:frame). For the nodes to draw,
 	;and for the GPU on a node with no GUI, the canvas is one whose pixels
 	;are shared, (canvas-shared). It starts on the GPU if this node has
 	;one. A draw may name a pair of shader files of its own, for a scene
 	;whose things are not all drawn alike, the sky and the land, (:frame)
 	(defq vertex (shader-load vfile))
-	(def this :canvas canvas :vfile vfile :pfile pfile :cull cull
+	(def this :canvas canvas :vfile vfile :pfile pfile :cull (if (eql cull :none) :nil (ifn cull :t))
 		:vertex vertex :pixel (shader-load pfile) :pipeline :nil
 		;how many numbers a vertex is, of the vertex attrs of the vertex shader
 		:stride (shader-vertex-floats vertex)
@@ -442,13 +444,15 @@
 
 	(defmethod :frame (draws &optional passes)
 		; (. render :frame draws [passes]) -> :nil | :t
-		;a frame, a list of (id vvals pvals [pictures files]): the number of
-		;a mesh, the inputs of the vertex shader and of the pixel shader for
-		;it, each a list of (name value), the pictures the pixel shader
-		;reads from, canvases, in the order it has them, and the two files
+		;a frame, a list of (id vvals pvals [pictures files cull]): the
+		;number of a mesh, the inputs of the vertex shader and of the pixel
+		;shader for it, each a list of (name value), the pictures the pixel
+		;shader reads from, canvases, in the order it has them, the two files
 		;of a pair of its own, (vfile pfile), if it is not drawn with the
-		;render's. Or each as (shader-strip) takes it, (id vblock pblock [y
-		;y1 pictures files]), the blocks made, by an app with a :here_fn. :t if it is whole and
+		;render's, and a cull of its own, :none for an open mesh whose every
+		;triangle is seen, if not the render's. Or each as (shader-strip)
+		;takes it, (id vblock pblock [y y1 pictures files cull]), the blocks
+		;made, by an app with a :here_fn. :t if it is whole and
 		;shown, it was drawn here. :nil if it is out with a farm, and
 		;(:busy) says when it no longer is; no more is given till then.
 		;passes, for the GPU only, is a list of (name width height cull
@@ -480,7 +484,7 @@
 		;before, only what is not the same of it, (shader-repack)
 		(defq had_v :nil had_p :nil had_files :nil pair :nil vblock :nil pblock :nil had_pics :nil named '()
 			pack (lambda (draw)
-						(bind '(id vvals pvals &optional pictures files &rest _) draw)
+						(bind '(id vvals pvals &optional pictures files dcull &rest _) draw)
 						(if (str? vvals) draw
 							;the pair of the draw before, if it names the very same
 							(unless (and pair (eql files had_files))
@@ -494,7 +498,7 @@
 								(setq had_pics pictures named (map (# (if (str? %0) %0 (ifn (shader-strip-texture %0) "")))
 									(ifn pictures '()))))
 							(cat (list id vblock pblock 0 (getf pixmap +pixmap_height 0) named)
-								(if files (list files) '()))))
+								(cond (dcull (list files dcull)) (files (list files)) ('())))))
 			packed (if (or gpu farm) (map pack draws)))
 		(cond
 			(gpu ;the one job, all of the frame, to a child on this node

@@ -240,7 +240,7 @@
 		;picture that is wanted, the last a window being sized said, and
 		;while a canvas of a new size has no whole frame yet, the one that
 		;is still on show
-		render (Render-tris *canvas* +scene_vertex_file +scene_pixel_file :t)
+		render (Render-tris *canvas* +scene_vertex_file +scene_pixel_file)
 		want_size +size shown :nil
 		ball_mesh (Mesh-sphere +double_1 16) bar_mesh (Mesh-cylinder +double_1 +double_1 8)
 		ball_proto (Scene-object ball_mesh (fixeds 1.0 1.0 1.0 1.0))

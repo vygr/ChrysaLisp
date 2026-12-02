@@ -97,9 +97,10 @@
 	(and depth (not gone) (>= fill_argb 0) (pixmap-clear pixmap fill_argb 0 y width (- y1 y)))
 	(times draws
 		(setq gone (or gone (mail-poll (list main))))
-		(bind '(id inst vlen plen dy dy1 tlen slen ilen) (getf-> (slice msg at (+ at +strip_draw_size))
+		(bind '(id inst vlen plen dy dy1 tlen slen ilen dcull) (getf-> (slice msg at (+ at +strip_draw_size))
 				+strip_draw_mesh +strip_draw_inst +strip_draw_vblock_length +strip_draw_pblock_length
-				+strip_draw_y +strip_draw_y1 +strip_draw_tfiles_length +strip_draw_sfiles_length +strip_draw_ilength))
+				+strip_draw_y +strip_draw_y1 +strip_draw_tfiles_length +strip_draw_sfiles_length +strip_draw_ilength
+				+strip_draw_cull))
 		;a mesh that is on none of the rows of this strip is not drawn,
 		;and not asked for till it is. A strip of no rows asks for them all
 		(defq blocks (+ at +strip_draw_blocks) insts (+ blocks vlen plen) tfiles (+ insts ilen) sfiles (+ tfiles tlen)
@@ -131,7 +132,8 @@
 					(map (lambda ((name) named) (list name (picture named)))
 						(shader-textures pixel)
 						(split (slice msg tfiles sfiles) "\n")))
-				(elem-get '(:nil :t :front) cull) 3 0 y width y1 y)))
+				;its own cull, or the strip's
+				(elem-get '(:nil :t :front) (if (= dcull 255) cull dcull)) 3 0 y width y1 y)))
 		(setq at (+ sfiles slen)))
 	(sweep)
 	(unless gone

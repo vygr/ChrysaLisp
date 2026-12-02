@@ -69,7 +69,8 @@
 	(offset name))
 
 ;a draw, the number of the mesh, and of the mesh of its instances, -1 for
-;none, (definstance), the rows of the frame it may be on, then
+;none, (definstance), the rows of the frame it may be on, its own cull,
+;0, 1 or 2, or 255 for the strip's or the pass's, then
 ;the inputs blocks of the two shaders, then its instances, if the draw
 ;carries them itself, ilength bytes of them, then the textures of the pixel
 ;shader, in the order it has them, a line each, its key, its width and
@@ -79,7 +80,7 @@
 ;vertices
 (structure +strip_draw 0
 	(long mesh inst)
-	(uint vblock_length pblock_length y y1 tfiles_length sfiles_length ilength)
+	(uint vblock_length pblock_length y y1 tfiles_length sfiles_length ilength cull)
 	(offset blocks))
 
 ;its answer, the first row, and 1 if it was drawn on the app's pixels, to
@@ -97,14 +98,18 @@
 	(long mesh))
 
 (defun strip-cull (cull)
-	(cond ((not cull) 0) ((eql cull :front) 2) (1)))
+	;:nil or :none none, :front those that face us, any other those that
+	;face away
+	(cond ((or (not cull) (eql cull :none)) 0) ((eql cull :front) 2) (1)))
 
 (defun strip-draws (draws height)
 	;the draws of a strip, or of a pass, each as +strip_draw and its blocks
-	;and names. The names of a draw's textures and files are joined the
-	;once for draws one after another with the very same lists
+	;and names, and its own cull if it says one, :none to draw every
+	;triangle of an open mesh in a frame that culls. The names of a draw's
+	;textures and files are joined the once for draws one after another
+	;with the very same lists
 	(defq had_t :nil had_ts "" had_s :nil had_ss "")
-	(map (lambda ((mesh vblock pblock &optional dy dy1 tlist slist))
+	(map (lambda ((mesh vblock pblock &optional dy dy1 tlist slist dcull))
 			(unless (eql tlist had_t) (setq had_t tlist had_ts (join (ifn tlist '()) "\n")))
 			(unless (eql slist had_s) (setq had_s slist had_ss (join (ifn slist '()) "\n")))
 			(defq tfiles had_ts sfiles had_ss inst -1 istr "")
@@ -119,7 +124,8 @@
 					(+strip_draw_y (max 0 (ifn dy 0)))
 					(+strip_draw_y1 (max 0 (ifn dy1 height)))
 					(+strip_draw_tfiles_length (length tfiles))
-					(+strip_draw_sfiles_length (length sfiles)) (+strip_draw_ilength (length istr)))
+					(+strip_draw_sfiles_length (length sfiles)) (+strip_draw_ilength (length istr))
+					(+strip_draw_cull (if dcull (strip-cull dcull) 255)))
 				vblock pblock istr tfiles sfiles)) draws))
 
 (defun shader-strip (vfile pfile ask shared width height y y1 cull draws &optional target fill_argb passes)

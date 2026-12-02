@@ -191,10 +191,12 @@ Its springs come next.
   round the bend, and pulls through and out, changing up as the road
   straightens. The engine is the recording of a race
   car played at the pitch of its revs, what is too high to play at that
-  pitch filtered out, louder and echoing in a tunnel. Crowds at the start
-  line, the longest cheer, on each bridge over the road and at each tunnel's
-  mouth, each cheering as the car comes near, fading and moving from side
-  to side as it goes by, muffled while it is in a tunnel.
+  pitch filtered out, louder and echoing in a tunnel. A sound at a place,
+  a spot, fades with the distance to it and moves from side to side as the
+  eye goes by, and every spot is quieter while the eye is in a tunnel. A
+  crowd on each stand, each side of the road its own, cheers as the car
+  comes to it, a spot at the stand's middle, the longer the stand the
+  longer its cheer, the long stands by the start line the longest.
 * The day: the sun, dusk, a night of stars and a full moon opposite the sun,
   and dawn, eight times slower than Flight's, so a lap is in much the same
   light. By night two headlight beams light the road ahead.

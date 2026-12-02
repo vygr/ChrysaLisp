@@ -566,10 +566,14 @@ small picture drawn now and then that is not worth a child a node: Eyes.
 
 `(Render-tris canvas vfile pfile [cull])`, section 4 has its use: the meshes
 told to it, a frame a list of draws. Flight is the whole of one, a draw a
-pair of its own, Mesh one whose scene is another library's.
+pair of its own, Mesh one whose scene is another library's. It culls, a
+triangle that faces away is left out, as every mesh is wound so it can be;
+`:front` culls those that face us, `:none` none. A pass's cull is its own.
 
-A draw is `(id vvals pvals [pictures [vfile pfile]])`, the last its own
-pair if it is not drawn with the render's, its inputs packed by that pair's
+A draw is `(id vvals pvals [pictures [(vfile pfile) [cull]]])`, its own
+pair if it is not drawn with the render's, and its own cull if not the
+render's: `:none` for an open mesh whose every triangle is seen, a beam's
+tube, Water's weeds and its ray, its inputs packed by that pair's
 shaders, by the GPU, the farm and here alike, each pair read the once,
 `(:pair)`. A mesh drawn by another vertex shader is told with it, `(. render
 :mesh id verts vfile)`, as its vertices are counted by that shader's attrs.

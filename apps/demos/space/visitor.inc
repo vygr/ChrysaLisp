@@ -440,7 +440,8 @@
 				(list (list 'model (doubles xx yx zx px xy yy zy py xz yz zz pz +double_0 +double_0 +double_0 +double_1))
 					(list 'lens view) (list 'eye eye))
 				(list (list 'colour (nums-scale (rgb 0.7 0.9 1.0) (* visit_beam +beam_bright))) (list 'eye eye) (list 'time seconds))
-				'() files)))
+				;open, both its walls glow, every triangle drawn
+				'() files :none)))
 		((list))))
 
 ;module

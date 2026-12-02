@@ -872,7 +872,7 @@
 		cut-cell (lambda (i j)
 			;the face that crosses cell i j near enough, if one does, its
 			;corners' places along it
-			(defq ps (map (lambda ((a b)) (elem-get verts (+ (* (+ j b) w) i a))) '((0 0) (1 0) (1 1) (0 1))) hit :nil)
+			(defq ps (map (lambda ((a b)) (elem-get verts (+ (* (+ j b) w) i a))) '((0 0) (0 1) (1 1) (1 0))) hit :nil)
 			(each (lambda ((fx fz wx wz))
 					(unless hit
 						(defq ss (map (# (+ (* (- (elem-get %0 0) fx) wx) (* (- (elem-get %0 2) fz) wz))) ps)
@@ -931,26 +931,37 @@
 					(when (< lb block_side)
 						(defq t (/ (- block_side lb) (- la lb))
 							fb (nums-add fb (nums-scale (nums-sub fa fb) t)) bb (nums-add bb (nums-scale (nums-sub ba bb) t))))
-					(defq out_n (doubles (neg wx) +double_0 (neg wz))
-						wall (lambda (v) (cat (slice v 0 4) out_n (doubles +double_0 +double_0) (slice v 1 2) out_n))
-						wfa (wall fa) wfb (wall fb) wba (wall ba) wbb (wall bb))
-					;both ways round, seen from either side
-					(push corners wfa wfb wbb wfa wbb wba wfa wbb wfb wfa wba wbb)))))
+					;fa fb bb ba goes round the way out of the face when the back
+					;is over the front and fb is to fa's left looking out of it
+					(defq out_n (doubles (neg wx) +double_0 (neg wz)) in_n (nums-scale out_n +double_-1)
+						way_n (if (> (* (- (elem-get ba 1) (elem-get fa 1))
+								(- (* (- (elem-get fb 2) (elem-get fa 2)) wx) (* (- (elem-get fb 0) (elem-get fa 0)) wz))) +double_0)
+							out_n in_n)
+						back_n (nums-scale way_n +double_-1)
+						wall (lambda (v n) (cat (slice v 0 4) n (doubles +double_0 +double_0) (slice v 1 2) n))
+						wfa (wall fa way_n) wfb (wall fb way_n) wba (wall ba way_n) wbb (wall bb way_n)
+						bfa (wall fa back_n) bfb (wall fb back_n) bba (wall ba back_n) bbb (wall bb back_n))
+					;both ways round, seen from either side, each side its own
+					;normal
+					(push corners wfa wfb wbb wfa wbb wba bfa bbb bfb bfa bba bbb)))))
 	(times cells (defq j (!))
 		(times cells (defq i (!))
 			(cond
 				((and (nempty? faces) (defq hit (cut-cell i j))) (cut hit))
-				(:t (put i j) (put (inc i) j) (put (inc i) (inc j))
-					(put i j) (put (inc i) (inc j)) (put i (inc j))))))
+				(:t (put i j) (put i (inc j)) (put (inc i) (inc j))
+					(put i j) (put (inc i) (inc j)) (put (inc i) j)))))
 	;the skirts, each edge of a cell at the chunk's edge hung down; one a
 	;face crosses hung in two, each side's part from its own height, the
 	;cell's cut, not across the step into the tunnel's mouth
 	(defq vert-at (lambda (i j) (elem-get verts (+ (* j w) i)))
 		skirt-at (lambda (i j) (elem-get skirts (+ (* j w) i)))
 		hung (lambda (p h) (cat (slice p 0 1) (slice h 1 2) (slice p 2 9) (slice h 9 10) (slice p 10 13)))
-		skirt-seg (lambda (p q hp hq) (push corners p q hq p hq hp)))
+		;from p to q and down, facing out of the chunk, back for an edge
+		;walked the other way round it
+		skirt-seg (lambda (p q hp hq back)
+			(if back (push corners p hq q p hp hq) (push corners p q hq p hq hp))))
 	(times cells (defq k (!))
-		(each (lambda ((ai aj bi bj ci cj))
+		(each (lambda ((ai aj bi bj ci cj back))
 				(defq a (vert-at ai aj) b (vert-at bi bj) ha (skirt-at ai aj) hb (skirt-at bi bj)
 					hit (if (nempty? faces) (cut-cell ci cj)) sa +double_0 sb +double_0)
 				(when hit
@@ -961,10 +972,10 @@
 					((< (* sa sb) +double_0)
 						(bind '(fv bv) (cut-at a b sa sb wx wz))
 						(defq pa (if (< sa +double_0) fv bv) pb (if (< sa +double_0) bv fv))
-						(skirt-seg a pa ha (hung pa ha)) (skirt-seg pb b (hung pb hb) hb))
-					((skirt-seg a b ha hb))))
-			(list (list k 0 (inc k) 0 k 0) (list k cells (inc k) cells k (dec cells))
-				(list 0 k 0 (inc k) 0 k) (list cells k cells (inc k) (dec cells) k))))
+						(skirt-seg a pa ha (hung pa ha) back) (skirt-seg pb b (hung pb hb) hb back))
+					((skirt-seg a b ha hb back))))
+			(list (list k 0 (inc k) 0 k 0 :nil) (list k cells (inc k) cells k (dec cells) :t)
+				(list 0 k 0 (inc k) 0 k :t) (list cells k cells (inc k) (dec cells) k :nil))))
 	(task-slice)
 	(defq out (apply (const cat) corners))
 	;its box holds the land, fine and as it is brought to the level up
@@ -1064,14 +1075,23 @@
 		;the way out of the road's side at sample i, level
 		(defq i (% i n))
 		(doubles (* (n2d side) (neg (elem-get tzs i))) +double_0 (* (n2d side) (elem-get txs i)))))
-	(defq face (lambda (a b c2 d2 n0 n1 along0 along1 kind)
+	(defq face (lambda (a b c2 d2 n0 n1 along0 along1 kind &optional back)
 		;a face of a bridge, its normal its own, n0 at sample i and n1 at i1,
-		;kind +concrete or +painted
+		;kind +concrete or +painted, back as (quad)
 		(quad (list (first a) n0) (list (first b) n0) (list (first c2) n1) (list (first d2) n1)
-			along0 along1 +double_0 +double_0 kind)))
-	(defq quad (lambda (a b c2 d2 along0 along1 across0 across1 concrete)
-		(put a along0 across0 concrete) (put b along0 across1 concrete) (put c2 along1 across1 concrete)
-		(put a along0 across0 concrete) (put c2 along1 across1 concrete) (put d2 along1 across0 concrete)))
+			along0 along1 +double_0 +double_0 kind back)))
+	(defq quad (lambda (a b c2 d2 along0 along1 across0 across1 concrete &optional back)
+		;two triangles, a b c2 and a c2 d2, each counter clockwise seen from
+		;the side its normal is out of, so a solid can be drawn culled; back
+		;for corners given the other way round, as a mirror of another's
+		;are, the same two the other way round
+		(cond
+			(back
+				(put a along0 across0 concrete) (put d2 along1 across0 concrete) (put c2 along1 across1 concrete)
+				(put a along0 across0 concrete) (put c2 along1 across1 concrete) (put b along0 across1 concrete))
+			(:t
+				(put a along0 across0 concrete) (put b along0 across1 concrete) (put c2 along1 across1 concrete)
+				(put a along0 across0 concrete) (put c2 along1 across1 concrete) (put d2 along1 across0 concrete)))))
 	(defq portal-block (lambda (p way)
 		;a portal at sample p, the tunnel on along the road's way way: a solid
 		;block of concrete round the bore, an upturned U as the tube is, level
@@ -1090,7 +1110,7 @@
 			band (map (lambda ((d y &ignore)) (portal-out d y +portal_band)) profile)
 			rim (map (lambda ((d y &ignore)) (portal-rim d y wide top)) profile)
 			up (doubles +double_0 +double_1 +double_0))
-		(each (lambda (i face_n ring kind)
+		(each (lambda (i face_n ring kind back)
 				;a face of the block at sample i: the ring round the arch, then
 				;out to the rectangle, its corners filled, and under the road
 				(defq arc +double_0)
@@ -1098,12 +1118,12 @@
 						(bind '(ead eay) ea) (bind '(ebd eby) eb) (bind '(bad bay) ba) (bind '(bbd bby) bb)
 						(bind '(rad ray) ra) (bind '(rbd rby) rb)
 						(defq next (+ arc (sqrt (+ (* (- ebd ead) (- ebd ead)) (* (- eby eay) (- eby eay))))))
-						(portal-quad i face_n ead eay ebd eby bbd bby bad bay arc next ring)
-						(portal-quad i face_n bad bay bbd bby rbd rby rad ray arc next kind)
+						(portal-quad i face_n ead eay ebd eby bbd bby bad bay arc next ring back)
+						(portal-quad i face_n bad bay bbd bby rbd rby rad ray arc next kind back)
 						;a corner of the rectangle between a side and the top
 						(when (nql (< ray (- top +portal_lip)) (< rby (- top +portal_lip)))
 							(defq cd (if (< (+ rad rbd) +double_0) (neg wide) wide))
-							(portal-quad i face_n rad ray rbd rby cd top cd top arc next kind))
+							(portal-quad i face_n rad ray rbd rby cd top cd top arc next kind back))
 						(setq arc next))
 					edge (rest edge) band (rest band) rim (rest rim))
 				;under the road, from its face down to the block's foot, so the
@@ -1114,12 +1134,13 @@
 				(each (lambda (da db)
 						(defq c0 (at ii da +double_0) c1 (at ii db +double_0)
 							c2 (level i db (neg +portal_deep)) c3 (level i da (neg +portal_deep)))
-						(each (lambda (p) (put (list (first p) face_n) +double_0 +double_0 kind)) (list c0 c1 c2 c0 c2 c3)))
+						(quad (list (first c0) face_n) (list (first c1) face_n) (list (first c2) face_n) (list (first c3) face_n)
+							+double_0 +double_0 +double_0 +double_0 kind back))
 					(list (neg tw) (neg hw) hw) (list (neg hw) hw tw)))
 			(list pf pb)
 			(list (nums-scale (doubles (elem-get txs (% (+ pf n) n)) +double_0 (elem-get tzs (% (+ pf n) n))) (n2d (neg way)))
 				(nums-scale (doubles (elem-get txs (% (+ pb n) n)) +double_0 (elem-get tzs (% (+ pb n) n))) (n2d way)))
-			(list +painted +concrete) (list +concrete +concrete))
+			(list +painted +concrete) (list +concrete +concrete) (list (> way 0) (< way 0)))
 		;its sides, top and bottom from end to end, and the bore through it
 		;from its end out of the tunnel to where the tube starts
 		(each! (lambda ()
@@ -1127,7 +1148,7 @@
 				(each (lambda (side)
 						(defq sd (* (n2d side) wide) out0 (side-way i side) out1 (side-way i1 side))
 						(face (level i sd top) (level i sd (neg +portal_deep)) (level i1 sd (neg +portal_deep)) (level i1 sd top)
-							out0 out1 a0 a1 +concrete))
+							out0 out1 a0 a1 +concrete (< side 0)))
 					'(1 -1))
 				(face (level i (neg wide) top) (level i wide top) (level i1 wide top) (level i1 (neg wide) top)
 					up up a0 a1 +concrete)
@@ -1139,18 +1160,25 @@
 					(each (lambda ((da ya na ma) (db yb nb mb))
 							(defq pa0 (level i da ya) pb0 (level i db yb) pa1 (level i1 da ya) pb1 (level i1 db yb))
 							(put (list (first pa0) (tube-way txs tzs i na ma)) a0 da kind)
+							(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db kind)
 							(put (list (first pb0) (tube-way txs tzs i nb mb)) a0 db kind)
-							(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db kind)
 							(put (list (first pa0) (tube-way txs tzs i na ma)) a0 da kind)
-							(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db kind)
-							(put (list (first pa1) (tube-way txs tzs i1 na ma)) a1 da kind))
+							(put (list (first pa1) (tube-way txs tzs i1 na ma)) a1 da kind)
+							(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db kind))
 						profile (rest profile))))
 			'() (min pf pb) (max pf pb))))
-	(defq portal-quad (lambda (i out_n d0 y0 d1 y1 d2 y2 d3 y3 a0 a1 kind)
-		;a quad of a portal's face, corners across and up of its sample i
-		(defq c0 (level i d0 y0) c1 (level i d1 y1) c2 (level i d2 y2) c3 (level i d3 y3))
-		(put (list (first c0) out_n) a0 d0 kind) (put (list (first c1) out_n) a1 d1 kind) (put (list (first c2) out_n) a1 d2 kind)
-		(put (list (first c0) out_n) a0 d0 kind) (put (list (first c2) out_n) a1 d2 kind) (put (list (first c3) out_n) a0 d3 kind)))
+	(defq portal-quad (lambda (i out_n d0 y0 d1 y1 d2 y2 d3 y3 a0 a1 kind back)
+		;a quad of a portal's face, corners across and up of its sample i,
+		;back as (quad)
+		(defq c0 (list (first (level i d0 y0)) out_n) c1 (list (first (level i d1 y1)) out_n)
+			c2 (list (first (level i d2 y2)) out_n) c3 (list (first (level i d3 y3)) out_n))
+		(cond
+			(back
+				(put c0 a0 d0 kind) (put c1 a1 d1 kind) (put c2 a1 d2 kind)
+				(put c0 a0 d0 kind) (put c2 a1 d2 kind) (put c3 a0 d3 kind))
+			(:t
+				(put c0 a0 d0 kind) (put c2 a1 d2 kind) (put c1 a1 d1 kind)
+				(put c0 a0 d0 kind) (put c3 a0 d3 kind) (put c2 a1 d2 kind)))))
 	(each! (lambda ()
 			(task-slice)
 			(defq i (!) i1 (inc i) a0 (* (n2d i) step) a1 (* (n2d i1) step)
@@ -1177,17 +1205,19 @@
 			(each! (lambda ()
 					(defq k (!) d0 (elem-get cols0 k) e0 (elem-get cols0 (inc k)) d1 (elem-get cols1 k) e1 (elem-get cols1 (inc k)))
 					(bind '(y0 y1) (elem-get lifts k))
-					(quad (at i d0 y0) (at i e0 y0) (at i1 e1 y1) (at i1 d1 y1)
-						a0 a1 d0 e0 road_kind))
+					;a kerb of no width at either end, none
+					(unless (and (= d0 e0) (= d1 e1))
+						(quad (at i d0 y0) (at i e0 y0) (at i1 e1 y1) (at i1 d1 y1)
+							a0 a1 d0 e0 road_kind)))
 				'() 0 3)
 			(each (lambda (side width k)
 					(bind '(y0 y1) (elem-get lifts k))
 					(when (and (> width +double_0) (or (< y0 +double_0) (< y1 +double_0)))
 						(defq sd (n2d side) di (* sd hw) dk (* sd (+ hw width)) out0 (side-way i side) out1 (side-way i1 side))
 						(face (at i di +double_0) (at i di y0) (at i1 di y1) (at i1 di +double_0)
-							(nums-scale out0 +double_-1) (nums-scale out1 +double_-1) a0 a1 (+ road_kind +painted))
+							(nums-scale out0 +double_-1) (nums-scale out1 +double_-1) a0 a1 (+ road_kind +painted) (< side 0))
 						(face (at i dk y0) (at i dk +double_0) (at i1 dk +double_0) (at i1 dk y1)
-							out0 out1 a0 a1 (+ road_kind +painted))))
+							out0 out1 a0 a1 (+ road_kind +painted) (< side 0))))
 				'(1 -1) (list kerb_l kerb_r) '(2 0))
 			;off a bridge and out of a tunnel, the track's bed: a flat edge each
 			;side past the kerbs, out to +bed_edge past the road's edge, level
@@ -1210,7 +1240,7 @@
 					(quad (at i or0 +double_0) (at i (neg we) +double_0) (at i1 (neg we) +double_0) (at i1 or1 +double_0) a0 a1 or0 (neg we) +gravel))
 				(face (at i ol0 +double_0) (at i ol0 +bed_deep) (at i1 ol1 +bed_deep) (at i1 ol1 +double_0)
 					(side-way i 1) (side-way i1 1) a0 a1 +concrete)
-				(face (at i or0 +double_0) (at i or0 +bed_deep) (at i1 or1 +bed_deep) (at i1 or1 +double_0)
+				(face (at i or0 +bed_deep) (at i or0 +double_0) (at i1 or1 +double_0) (at i1 or1 +bed_deep)
 					(side-way i -1) (side-way i1 -1) a0 a1 +concrete)
 				(face (at i ol0 +bed_deep) (at i or0 +bed_deep) (at i1 or1 +bed_deep) (at i1 ol1 +bed_deep) down down
 					a0 a1 +concrete)
@@ -1224,10 +1254,10 @@
 							(defq sd (n2d side) i0 (- o0 (* sd +wall_thick)) j1 (- o1 (* sd +wall_thick))
 								out0 (side-way i side) out1 (side-way i1 side))
 							(face (at i i0 +bed_deep) (at i i0 (neg h0)) (at i1 j1 (neg h1)) (at i1 j1 +bed_deep)
-								(nums-scale out0 +double_-1) (nums-scale out1 +double_-1) a0 a1 +painted)
-							(quad (at i i0 (neg h0)) (at i o0 (neg h0)) (at i1 o1 (neg h1)) (at i1 j1 (neg h1)) a0 a1 i0 o0 +painted)
+								(nums-scale out0 +double_-1) (nums-scale out1 +double_-1) a0 a1 +painted (< side 0))
+							(quad (at i i0 (neg h0)) (at i o0 (neg h0)) (at i1 o1 (neg h1)) (at i1 j1 (neg h1)) a0 a1 i0 o0 +painted (< side 0))
 							(face (at i o0 (neg h0)) (at i o0 +bed_deep) (at i1 o1 +bed_deep) (at i1 o1 (neg h1))
-								out0 out1 a0 a1 +painted)))
+								out0 out1 a0 a1 +painted (< side 0))))
 					'(1 -1) barriers (list bl0 br0) (list bl1 br1))
 				;a stand each side where there is one, past the barrier, its
 				;steps rising away from the road, the crowd on them, seen on their
@@ -1249,17 +1279,17 @@
 								;front to the road and its back
 								stand-end (lambda (j b way)
 									(defq k (% j n) along (nums-scale (doubles (elem-get txs k) +double_0 (elem-get tzs k)) way) a (* (n2d j) step)
-										back (nums-scale along +double_-1) up (second (at j b +double_0))
+										flip (nql (< way +double_0) (< sd +double_0)) back (nums-scale along +double_-1) up (second (at j b +double_0))
 										front_lo (at j b +bed_deep) front_hi (at j b (neg (+ +stand_rise +stand_rail)))
 										back_hi (at j (+ b deep) (neg (+ top +stand_rail))) back_lo (at j (+ b deep) +bed_deep)
 										shift (lambda ((p w)) (list (nums-add p (nums-scale along +wall_thick)) w))
 										out_front_lo (shift front_lo) out_front_hi (shift front_hi)
 										out_back_hi (shift back_hi) out_back_lo (shift back_lo))
-									(face out_front_lo out_back_lo out_back_hi out_front_hi along along a a +concrete)
-									(face front_lo back_lo back_hi front_hi back back a a +concrete)
-									(face front_hi back_hi out_back_hi out_front_hi up up a a +concrete)
-									(face front_lo front_hi out_front_hi out_front_lo in0 in0 a a +concrete)
-									(face back_lo back_hi out_back_hi out_back_lo out0 out0 a a +concrete)))
+									(face out_back_lo out_front_lo out_front_hi out_back_hi along along a a +concrete flip)
+									(face front_lo back_lo back_hi front_hi back back a a +concrete flip)
+									(face front_hi back_hi out_back_hi out_front_hi up up a a +concrete flip)
+									(face front_lo front_hi out_front_hi out_front_lo in0 in0 a a +concrete flip)
+									(face back_hi back_lo out_back_lo out_back_hi out0 out0 a a +concrete flip)))
 							(when (and g0 g1)
 								;the seats' steps, or at the aisle steps half as deep and
 								;high, for the crowd to walk up, black rubber treads on
@@ -1275,8 +1305,8 @@
 									;the crowd, road_lit.shader's (seated)
 									(quad (list (first (at i xa0 lo)) in0) (list (first (at i xa0 hi)) in0)
 										(list (first (at i1 xa1 hi)) in1) (list (first (at i1 xa1 lo)) in1)
-										a0 a1 +double_0 (- lo hi) (if (= t 0) +concrete seat))
-									(quad (at i xa0 hi) (at i xb0 hi) (at i1 xb1 hi) (at i1 xa1 hi) a0 a1 +double_0 tread foot))
+										a0 a1 +double_0 (- lo hi) (if (= t 0) +concrete seat) (< side 0))
+									(quad (at i xa0 hi) (at i xb0 hi) (at i1 xb1 hi) (at i1 xa1 hi) a0 a1 +double_0 tread foot (< side 0)))
 								;an aisle's cheeks: where it meets seats, at each seat's step
 								;the gap over the aisle's lower step to the seat's, closed, or
 								;the hollow under the seats is seen through it
@@ -1288,13 +1318,14 @@
 												(times +stand_steps
 													(defq t (n2d (!)) cheek_in (+ b (* sd +stand_tread t)) cheek_out (+ cheek_in (* sd +stand_tread +double_1/2))
 														lo (neg (+ (* +stand_rise t) (* +stand_rise +double_1/2))) hi (neg (* +stand_rise (+ t +double_1))))
-													(face (at j cheek_in lo) (at j cheek_out lo) (at j cheek_out hi) (at j cheek_in hi) along along a a +concrete))))
+													(face (at j cheek_out lo) (at j cheek_in lo) (at j cheek_in hi) (at j cheek_out hi) along along a a +concrete
+														(nql (< way +double_0) (< side 0))))))
 										(list (list i b0 (dec i) +double_-1) (list i1 b1 i1 +double_1))))
 								(face (at i (+ b0 deep) (neg (+ top +stand_rail))) (at i (+ b0 deep) +bed_deep)
 									(at i1 (+ b1 deep) +bed_deep) (at i1 (+ b1 deep) (neg (+ top +stand_rail)))
-									out0 out1 a0 a1 +concrete)
-								(face (at i b0 +bed_deep) (at i (+ b0 deep) +bed_deep) (at i1 (+ b1 deep) +bed_deep) (at i1 b1 +bed_deep)
-									down down a0 a1 +concrete))
+									out0 out1 a0 a1 +concrete (< side 0))
+								(face (at i (+ b0 deep) +bed_deep) (at i b0 +bed_deep) (at i1 b1 +bed_deep) (at i1 (+ b1 deep) +bed_deep)
+									down down a0 a1 +concrete (< side 0)))
 							(cond
 								((and g1 (not g0)) (stand-end i1 b1 +double_-1))
 								((and g0 (not g1)) (stand-end i b0 +double_1)))))
@@ -1322,16 +1353,16 @@
 								fi0 (cut si +double_0 +double_0 t0) fi1 (cut si +double_0 +double_0 t1)
 								fo0 (cut so (neg +bed_deep) (neg +bed_deep) t0) fo1 (cut so (neg +bed_deep) (neg +bed_deep) t1)
 								up (const (doubles +double_0 +double_1 +double_0)))
-							(face (list fi0) (list ri0) (list ri1) (list fi1) in0 in0 b0 b1 +concrete)
-							(face (list ri0) (list ro0) (list ro1) (list ri1) up up b0 b1 +concrete)
-							(face (list ro0) (list fo0) (list fo1) (list ro1) out0 out0 b0 b1 +concrete)
+							(face (list fi0) (list ri0) (list ri1) (list fi1) in0 in0 b0 b1 +concrete (< side 0))
+							(face (list ri0) (list ro0) (list ro1) (list ri1) up up b0 b1 +concrete (< side 0))
+							(face (list ro0) (list fo0) (list fo1) (list ro1) out0 out0 b0 b1 +concrete (< side 0))
 							;its ends, where it stops between samples or is cut
 							(defq way (vector-norm (nums-sub fi1 fi0)))
 							(if (> t0 +double_0)
 								(face (list (cut si +double_0 +double_0 t0)) (list (cut so (neg +bed_deep) (neg +bed_deep) t0)) (list ro0) (list ri0)
-									(nums-scale way +double_-1) (nums-scale way +double_-1) b0 b0 +concrete))
+									(nums-scale way +double_-1) (nums-scale way +double_-1) b0 b0 +concrete (< side 0)))
 							(if (< t1 +double_1)
-								(face (list fi1) (list ri1) (list ro1) (list fo1) way way b1 b1 +concrete))))
+								(face (list fi1) (list ri1) (list ro1) (list fo1) way way b1 b1 +concrete (< side 0)))))
 					'(1 -1) (slice unders 0 2) (slice unders 2 4)))
 			;the tube, its walls and arch round the road, facing in, and a
 			;walkway each side from the kerbs' place to its walls
@@ -1343,11 +1374,11 @@
 				(each (lambda ((da ya na ma) (db yb nb mb))
 						(defq pa0 (level i da ya) pb0 (level i db yb) pa1 (level i1 da ya) pb1 (level i1 db yb))
 						(put (list (first pa0) (tube-way txs tzs i na ma)) a0 da (+ +inside +concrete))
+						(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db (+ +inside +concrete))
 						(put (list (first pb0) (tube-way txs tzs i nb mb)) a0 db (+ +inside +concrete))
-						(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db (+ +inside +concrete))
 						(put (list (first pa0) (tube-way txs tzs i na ma)) a0 da (+ +inside +concrete))
-						(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db (+ +inside +concrete))
-						(put (list (first pa1) (tube-way txs tzs i1 na ma)) a1 da (+ +inside +concrete)))
+						(put (list (first pa1) (tube-way txs tzs i1 na ma)) a1 da (+ +inside +concrete))
+						(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db (+ +inside +concrete)))
 					profile (rest profile))
 				;its outside, a box round the tube, level across: its sides from
 				;over its crown to under the road, its top and its underside
@@ -1355,7 +1386,7 @@
 				(each (lambda (side)
 						(defq sd (* (n2d side) sw))
 						(face (level i sd st) (level i sd sb) (level i1 sd sb) (level i1 sd st)
-							(side-way i side) (side-way i1 side) a0 a1 +concrete))
+							(side-way i side) (side-way i1 side) a0 a1 +concrete (< side 0)))
 					'(1 -1))
 				(face (level i (neg sw) st) (level i sw st) (level i1 sw st) (level i1 (neg sw) st)
 					(const (doubles +double_0 +double_1 +double_0)) (const (doubles +double_0 +double_1 +double_0)) a0 a1 +concrete)
@@ -1391,12 +1422,12 @@
 							k0 (if (> side 0) (last cols0) (first cols0))
 							k1 (if (> side 0) (last cols1) (first cols1)))
 						(quad (at i k0 +double_0) (at i si +double_0) (at i1 si +double_0) (at i1 k1 +double_0)
-							a0 a1 k0 si +concrete)
-						(face (at i si +double_0) (at i si up0) (at i1 si up1) (at i1 si +double_0) in0 in1 a0 a1 +painted)
+							a0 a1 k0 si +concrete (< side 0))
+						(face (at i si +double_0) (at i si up0) (at i1 si up1) (at i1 si +double_0) in0 in1 a0 a1 +painted (< side 0))
 						(quad (at i si up0) (at i so up0) (at i1 so up1) (at i1 si up1)
-							a0 a1 si so +painted)
-						(face (at i so up0) (at i so band0) (at i1 so band1) (at i1 so up1) out0 out1 a0 a1 +painted)
-						(face (at i so band0) (at i so (girder i so f0)) (at i1 so (girder i1 so f1)) (at i1 so band1) out0 out1 a0 a1 +concrete))
+							a0 a1 si so +painted (< side 0))
+						(face (at i so up0) (at i so band0) (at i1 so band1) (at i1 so up1) out0 out1 a0 a1 +painted (< side 0))
+						(face (at i so band0) (at i so (girder i so f0)) (at i1 so (girder i1 so f1)) (at i1 so band1) out0 out1 a0 a1 +concrete (< side 0)))
 					'(1 -1))
 				(face (at i wo (girder i wo f0)) (at i (neg wo) (girder i (neg wo) f0))
 					(at i1 (neg wo) (girder i1 (neg wo) f1)) (at i1 wo (girder i1 wo f1)) down down
@@ -1414,8 +1445,8 @@
 								(list +column_half +column_half) (list (neg +column_half) +column_half))))
 					(each (lambda ((ax az) (bx bz))
 							(defq outward (vector-norm (doubles (- bz az) +double_0 (- ax bx))))
-							(quad (list (doubles ax top az) outward) (list (doubles ax foot az) outward)
-								(list (doubles bx foot bz) outward) (list (doubles bx top bz) outward)
+							(quad (list (doubles ax top az) outward) (list (doubles bx top bz) outward)
+								(list (doubles bx foot bz) outward) (list (doubles ax foot az) outward)
 								top foot +double_0 +column_half +concrete)
 							(setq box_lo (nums-min box_lo (doubles ax foot az))))
 						corners (cat (rest corners) (list (first corners)))))))
@@ -1427,5 +1458,5 @@
 	(list (cat box_lo box_hi) out))
 
 ;module
-(export-symbols '(tube-top land-at chunk-land chunk-road chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers chunk-traps))
+(export-symbols '(tube-top land-at chunk-land chunk-road chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers chunk-traps chunk-stands))
 (env-pop)

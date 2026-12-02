@@ -701,7 +701,9 @@
 		(unless thrust_stream (setq thrust_stream (audio-stream-open-rpc +thrust_rate 1)))
 		(when thrust_stream
 			(cond
-				((not (defq left (audio-stream-left-rpc thrust_stream))) (setq thrust_stream :nil))
+				((not (defq left (audio-stream-left-rpc thrust_stream)))
+					;no answer, or none of it: let go of, so it is not kept for nothing
+					(audio-stream-close-rpc thrust_stream) (setq thrust_stream :nil))
 				((< left ahead)
 					(defq count (- (* 2 ahead) left) long (length thrust_pcm) end (+ thrust_at count)
 						part (if (<= end long) (slice thrust_pcm thrust_at end)

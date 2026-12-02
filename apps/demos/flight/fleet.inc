@@ -591,17 +591,19 @@
 (defun craft-matrix (craft)
 	; (craft-matrix craft) -> mat4x4
 	;the craft in the world: where it is, its way, its lean into a turn, and
-	;its size. Its right and up are the level ones leant over, as the
-	;flight's own are
+	;its size. Its left and up are the level ones leant over, as the
+	;flight's right and up are: its x to the left, so its x, up and nose
+	;turn as a right hand does, never a mirror, which would turn its faces
+	;inside out
 	(bind '(x y z) (get :at craft))
 	(bind '(hx hz) (get :head craft))
 	(defq lean (get :lean craft) s (get :size craft)
 		c (recip (sqrt (+ +double_1 (* lean lean)))) sn (* lean c)
-		rx (* (neg hz) c) ry (neg sn) rz (* hx c)
+		lx (* hz c) ly sn lz (* (neg hx) c)
 		ux (* (neg hz) sn) uy c uz (* hx sn))
-	(doubles (* rx s) (* ux s) (* hx s) x
-		(* ry s) (* uy s) +double_0 y
-		(* rz s) (* uz s) (* hz s) z
+	(doubles (* lx s) (* ux s) (* hx s) x
+		(* ly s) (* uy s) +double_0 y
+		(* lz s) (* uz s) (* hz s) z
 		+double_0 +double_0 +double_0 +double_1))
 
 (defun hues (seconds rate)
@@ -731,7 +733,8 @@
 						(list (list 'model (mat4x4-mul (mat4x4-translate x top z) (mat4x4-scale wide long wide)))
 							(list 'lens view) (list 'eye eye))
 						(list (list 'colour (nums-scale (rgb 0.95 0.97 1.0) power)) (list 'eye eye) (list 'time seconds))
-						'() beam_files))))
+						;open, both its walls glow, every triangle drawn
+						'() beam_files :none))))
 			draws)
 		crafts (list)))
 

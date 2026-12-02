@@ -35,12 +35,12 @@
 	; (tube-verts segs flare) -> floats
 	;an open tube of segs sides, a column, its top of radius 1 at 0 and its
 	;foot flare wide at -1, a vertex its place, 3 numbers, three to a
-	;triangle
+	;triangle, counter clockwise as seen from outside
 	(defq out (list))
 	(each! (lambda ()
 			(defq a (/ (* +double_2pi (n2d (!))) (n2d segs)) b (/ (* +double_2pi (n2d (inc (!)))) (n2d segs))
 				ca (cos a) sa (sin a) cb (cos b) sb (sin b))
-			(push out ca +double_0 sa (* ca flare) +double_-1 (* sa flare) (* cb flare) +double_-1 (* sb flare)
-				ca +double_0 sa (* cb flare) +double_-1 (* sb flare) cb +double_0 sb))
+			(push out ca +double_0 sa (* cb flare) +double_-1 (* sb flare) (* ca flare) +double_-1 (* sa flare)
+				ca +double_0 sa cb +double_0 sb (* cb flare) +double_-1 (* sb flare)))
 		'() 0 segs)
 	(nums-convert (apply (const doubles) out) (floats)))
