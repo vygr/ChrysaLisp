@@ -577,6 +577,8 @@
 		tunnels (first (chunk-tunnels c)) portals (second (chunk-tunnels c))
 		tube (max we (+ hw +kerb_wide +tube_side +tube_shell))
 		hide (+ hw +kerb_wide +tube_side +portal_side)
+		;how deep a portal's block is, from its face into the tunnel
+		deep (* (n2d (* 2 +portal_k)) step)
 		grounds (chunk-grounds c) lift (chunk-lift c))
 	(times n
 		(defq i (!) x (elem-get xs i) z (elem-get zs i)
@@ -637,12 +639,12 @@
 							;and within its block's width, the face hiding the land's
 							;step there; past its sides none, the land the same each
 							;side of the face's line, so it slopes on there, no step
-							(defq inward (if guard
-								(progn (bind '(gx gz gtx gtz) guard)
-									(defq px (- (+ x dx) gx) pz (- (+ z dz) gz))
-									(if (<= (abs (- (* pz gtx) (* px gtz))) hide)
-										(+ (* px gtx) (* pz gtz)) +double_0))
-								+double_0))
+							(defq along +double_0 lat +double_0)
+							(when guard
+								(bind '(gx gz gtx gtz) guard)
+								(defq px (- (+ x dx) gx) pz (- (+ z dz) gz))
+								(setq along (+ (* px gtx) (* pz gtz)) lat (abs (- (* pz gtx) (* px gtz)))))
+							(defq inward (if (<= lat hide) along +double_0))
 							;in this sample's slab, not past the middle of its bend, nor
 							;the cutting's behind a portal's face, nor behind a wall by
 							;a road under a crossing: how far in under the deck the wall
@@ -667,6 +669,15 @@
 									;over a tunnel its earth, kept over its roof, not cut, and
 									;banked down from it each side as the road's fill is
 									((and (or tunnel block) (>= inward +double_0))
+										;behind a portal's face the land meets its block's
+										;top: held to the earth over the block, cut back
+										;from it past, so no step of a hill higher than the
+										;block stands open over the face
+										(when (and guard (>= along +double_0))
+											(defq past (max (- along deep) (- lat hide)))
+											(if (<= past +double_0)
+												(elem-set hhi q (min (elem-get hhi q) over))
+												(elem-set his q (min (elem-get his q) (+ over (* past +cut_slope))))))
 										(cond
 											((<= ad (+ tube +berm))
 												(elem-set hlo q (max (elem-get hlo q) over))
