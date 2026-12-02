@@ -24,6 +24,12 @@
 	(defq u (+ 0.5 (* 0.5 (:x at))) v (- 0.5 (* 0.5 (:y at))))
 	(if (or (< u 0.0) (> u 1.0)) (return 1.0))
 	(if (or (< v 0.0) (> v 1.0)) (return 1.0))
+	;past the far end of the map's depth, further from the sun than any car
+	;in it reaches its shade, is in the sun too: its depth past the empty
+	;map's would be found behind it, and the end of the map's box, moving
+	;with the eye, would slide as a shade across all there, a bridge, a
+	;stand
+	(if (> (:z at) 1.0) (return 1.0))
 	(defq d (- (:z at) (sun-slant facing way bias)) x (- (* u texels) 0.5) y (- (* v texels) 0.5)
 		i (floor x) j (floor y))
 	(sun-blend (near-open (vec2 i j) texels d) (near-open (vec2 (+ i 1.0) j) texels d)
