@@ -17,13 +17,27 @@ Its springs come next.
   a knot that crosses itself two or three times in a line across its
   middle, or a ring, twice round a middle, crossing itself three or five
   times round it, over and under; flat or hilly, flowing or tight, all of
-  it of the name's seed. Its height rides the land, smoothed
-  to its grade, and it leans into its bends, a few of them the other way.
-  A pick of the seed that turns back on itself, a kink, is never taken.
-* The road: white lines along its edges, red and white kerbs where it bends,
-  a chequered start line, behind it the grid, a chequered bar ahead of
-  each car's slot, gravel traps outside its sharp bends, deepest where a
-  car that runs wide would go.
+  it of the name's seed. The track is made first, the land fitted to it
+  after: its height is its own, waves of the seed, the longest the
+  highest, kept to its grade and no crest or dip sharper than 600 m
+  round, and where it crosses itself the two roads are pushed apart
+  together till each crossing is clear. It leans into its bends, a few of
+  them the other way. A pick of the seed that turns back on itself, a
+  kink, is never taken.
+* The road: white lines along its edges, red and white kerbs where it
+  bends, standing a little proud, rising at each end; a chequered start
+  line, behind it the grid, a chequered bar ahead of each car's slot;
+  gravel traps outside its sharp bends, easing in and out, deepest where a
+  car that runs wide would go. The track is always a solid: the road, a
+  flat concrete edge 3 m out each side, its sides and its underside.
+* Barriers of red and white concrete behind each gravel trap, outside the
+  kerbed bends and along both sides of the start, joined where two come
+  close, every run sloping down to the track at each end, never a square
+  end; on a bridge they run on into its parapets as one wall.
+* Stands either side of the start, of the road under each crossing, of
+  each bridge and outside each tunnel mouth: five steps rising away from
+  the road, the crowd on them, end walls sloping from front to back,
+  aisles of black rubber treads up the middle and at both ends.
 * The other cars: seven of them in front on the grid, this one last, a
   side of the road a row. Each drives the line, quick as it is, a little
   under the plan, kept off the one in front by a gap of its own and a
@@ -83,16 +97,29 @@ Its springs come next.
   Every car pulls away as hard as its tyres let, then as its power, and
   the air's drag holds it at its top speed, 342 km/h, lifting off at it
   about 1 g.
-* Bridges where the road crosses itself or stands high over the land for
-  60 m or more: a concrete girder on columns, red and white parapets that
-  slope down into the bank at each end. Lower or shorter, the road is on a
-  bank of earth. A road over another in a tunnel is on the ground.
-* Tunnels where the land stands well over the road: a concrete portal in its
-  cutting, its top following the land across it, the cutting's floor before
-  it and the hill whole over it, a red and white band round the arch, a
-  walkway each side, lit warm by lamps along the roof.
-* The land: rolling hills cut and banked to the road, ridges in the hilly
-  ones, hills rising far off to the horizon. The grass is colour alone: a
+* Crossings: a bridge over the road under, its girder on columns set
+  wider the more acute the crossing, walls by the road under meeting the
+  deck's underside exactly and ending under its sides; or, where the seed
+  picks it and the crossing is near square, the road under in a short
+  tunnel and the road over on a deck sitting on its tube.
+* Bridges and tunnels along the way as well, up to two of each, placed by
+  the seed clear of the crossings, the start, the traps and each other.
+  A bridge is a concrete girder on columns, its parapets on the barriers'
+  line. A tunnel is a tube, an upturned U level across, the road its floor,
+  a red and white band round its arch, a walkway each side, lit warm by
+  lamps along its roof; at each end a solid block of concrete round the
+  bore, the land cut along the block's face.
+* Every built thing is a solid, its own shape from any side, and every
+  meeting of two of them is a joint made for it, each taking its edges
+  from the track's own points, never a straight line across a banked road.
+* The land: fitted to the finished track, one height for each place
+  whatever the level of detail it is drawn at. Under the track and a 6 m
+  berm beside it, level with it, then a cutting's slope or a bank's out to
+  where it meets the natural land; under a bridge's deck room under its
+  girder; over a tunnel its earth, kept over the roof and banked down each
+  side; behind a wall by the road under a crossing the road over's bank.
+  Rolling hills, ridges in the hilly ones, hills rising far off to the
+  horizon. The grass is colour alone: a
   green wandering to a meadow's over tens of metres, patches a few metres
   across a little yellower or bluer, lighter or darker, their edges
   wandering, and soft clumps near the eye, each gone while it is still a
@@ -209,9 +236,13 @@ user's `drive.tre`: so a place held is there again to look at.
 * `line.shader`: a pass of the car's line round the circuit, each place
   moved across the road till the line bends there as the mean of the bends
   either side, K1999 of Remi Coulom, a kernel run on the CPU.
-* `chunk.inc` and `child.lisp`: a chunk of land at a level of detail, carved
-  to the road, and its trees, or a piece of the road with its bridges, and
-  the child of a `Jobs` farm that makes one.
+* `chunk.inc` and `child.lisp`: a chunk of land at a level of detail,
+  fitted to the track, and its trees, or a piece of the track with all its
+  furniture, and the child of a `Jobs` farm that makes one. The track and
+  its furniture come first, all of the seed: the tunnels and bridges, the
+  walls under crossings, the barriers, the stands. The land is then one
+  function of a place, the track's hard bounds, its berm, a bridge's room,
+  a tunnel's earth, given way to by the soft, the slopes.
 * `trees.inc`: the kinds of tree, fields made meshes by `(Mesh-iso)`, each
   kind's at each level once; a chunk gives the places of its trees, each an
   instance.

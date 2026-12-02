@@ -4,8 +4,9 @@
 ; Tarmac, a little rough, a white line along each edge, the kerbs past
 ; them red and white in turn, and the start across it a chequer between
 ; two white lines; a bridge's deck and columns concrete, its parapets
-; red and white blocks; and in a tunnel the road and its tube lit by its
-; lamps, warm, brighter under each, and by the headlights, not the day.
+; red and white blocks; a trap's gravel; a stand's crowd and its aisles'
+; black rubber; and in a tunnel the road and its tube lit by its lamps,
+; warm, brighter under each, and by the headlights, not the day.
 ; Its marks are made of how far along and across the road a place is,
 ; so they need no picture. Near the eye the tarmac is grained, its
 ; stones a speckle and its face tilted by their slope, stones on patches
@@ -44,6 +45,15 @@
 (defconst paint (vec3 0.92 0.92 0.90))
 (defconst kerb_red (vec3 0.78 0.10 0.08))
 (defconst concrete (vec3 0.60 0.58 0.54))
+(defconst gravel (vec3 0.76 0.70 0.56))
+;a crowd: how many people a metre, their darkest, how much brighter each
+;of red, green and blue may be, and their colours' mean far off
+(defconst crowd_size 1.8)
+(defconst crowd_dark (vec3 0.12 0.11 0.10))
+(defconst crowd_bright 0.7)
+(defconst crowd_mean (vec3 0.47 0.46 0.45))
+;the aisles' rubber, the tyres', car_lit.shader
+(defconst rubber (vec3 0.03 0.029 0.028))
 ;the edge line, how far in from the edge and how wide; how long a kerb's
 ;block is; from how far to how far the marks fade to their mean, smaller
 ;than a pixel there, as they would sparkle; the start: how many rows of
@@ -112,8 +122,8 @@
 
 (defun main :vec4 (:vec2 frag)
 	;in a tunnel a vertex's kind is its own and +inside more
-	(defq kind (:z marks) inside (> kind 3.5))
-	(if inside (setq kind (- kind 4.0)))
+	(defq kind (:z marks) inside (> kind 7.5))
+	(if inside (setq kind (- kind 8.0)))
 	(defq n (normalize facing) along (:x marks) across (abs (:y marks))
 		colour (* tarmac (+ 0.9 (* 0.2 (noise2 (* (:xz place) 1.7)))))
 		fine (ease mark_near mark_far (length (- place eye)))
@@ -129,11 +139,23 @@
 	(if (> kind 0.5)
 		(progn
 			(setq colour (* concrete (+ 0.9 (* 0.15 (noise2 (* (:xz place) 0.9))))))
-			;a parapet, red and white blocks along it, their mean far off
-			(if (> kind 1.5)
+			;a parapet, red and white blocks along it, their mean far off; a
+			;trap's gravel, in patches; a crowd on a stand's steps, people of
+			;every colour side by side, their mean far off; an aisle's rubber
+			(if (> kind 4.5) (setq colour rubber)
+			(if (> kind 3.5)
 				(progn
-					(if (< (fract (/ along (* 2.0 wall_block))) 0.5) (setq colour kerb_red) (setq colour paint))
-					(setq colour (mix colour (* 0.5 (+ kerb_red paint)) fine)))))
+					(defq who (vec2 (floor (* (:x place) crowd_size)) (floor (* (:z place) crowd_size))))
+					(setq colour (mix (+ crowd_dark (* crowd_bright (vec3
+							(floor (* 1.99 (noise2 (* who 1.13)))) (floor (* 1.99 (noise2 (+ (* who 2.71) 3.1))))
+							(floor (* 1.99 (noise2 (+ (* who 0.77) 7.3)))))))
+						crowd_mean (ease start_near start_far (length (- place eye))))))
+			(if (> kind 2.5)
+				(setq colour (* gravel (+ 0.85 (* 0.3 (noise2 (* (:xz place) 2.3))))))
+				(if (> kind 1.5)
+					(progn
+						(if (< (fract (/ along (* 2.0 wall_block))) 0.5) (setq colour kerb_red) (setq colour paint))
+						(setq colour (mix colour (* 0.5 (+ kerb_red paint)) fine))))))))
 		(progn
 			;the edge lines, wider and fainter as they go off, as much paint
 			(defq wide (+ line_wide (* fine 0.6)))

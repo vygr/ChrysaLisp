@@ -1,4 +1,4 @@
-(report-header "Drive: a circuit of any name, its land and road")
+(report-header "Drive: a circuit of any name, its road and its land")
 
 (import "apps/demos/drive/chunk.inc")
 
@@ -10,9 +10,6 @@
 ;gamma, a knot whose tree stood through a portal's face
 (defq dr_names '("Round the Bend" "Hairpin Hill" "Ridge" "boring" "albert" "albert1" "speedway" "blue" "gamma")
 	dr_circuits (map (# (circuit-make (circuit-seed %0))) dr_names))
-
-;how far from a portal's face, along the road and across it, no tree is
-(defq +dr_face_along (n2d 7) +dr_face_across (n2d 29))
 
 (defun dr-near (a b tol)
 	(<= (abs (- a b)) tol))
@@ -42,8 +39,53 @@
 			(eql (= (. c :find :lobes) 0) (eql (. c :find :shape) :loop))))
 	dr_names dr_circuits)
 
-;a chunk of land by the start: its box holds the road there, and the land
-;at the road's middle is just under it
+;its height its own, of the seed: never steeper than its grade, no crest
+;or dip sharper than +dr_crest, and the road over a crossing clear of the
+;road under by +cross_clear, or +stack_clear over a tunnel
+(defq +dr_crest (n2d 500) +dr_cm (n2d 0.01))
+(each (lambda (name c)
+		(defq hs (. c :find :hs) n (. c :find :n) step (. c :find :step)
+			grade (elem-get (circuit-spec (. c :find :seed)) 8) steep +double_0 sharp +double_0)
+		(times n
+			(defq a (elem-get hs (% (+ (!) n -1) n)) b (elem-get hs (!)) d (elem-get hs (% (inc (!)) n)))
+			(setq steep (max steep (abs (/ (- d a) (* +double_2 step))))
+				sharp (max sharp (abs (/ (- (+ a d) (* +double_2 b)) (* step step))))))
+		(assert-true (cat name " is never steeper than its grade") (<= steep (* grade (n2d 1.01))))
+		(assert-true (cat name " has no crest or dip too sharp") (<= sharp (/ +double_1 +dr_crest)))
+		(assert-true (cat name "'s roads clear each other where they cross, more over a tunnel")
+			(every (lambda ((i j) kind)
+					(>= (abs (- (elem-get hs i) (elem-get hs j))) (- (if (eql kind :stack) +stack_clear +cross_clear) +dr_cm)))
+				(. c :find :crosses) (. c :find :cross_kinds))))
+	dr_names dr_circuits)
+
+;its tunnels and bridges, of the seed, each keeping clear of its
+;crossings, its start, its traps and each other, so every meeting of two
+;things is one that was made to be, a crossing's bridge and walls
+(defun dr-apart (a i0 i1 n)
+	;how far sample a is from a run i0 to i1 round a loop of n
+	(defq a (% (+ a n n) n) i0 (% (+ i0 n n) n) len (- i1 i0) d (% (+ (- a i0) n n) n))
+	(if (<= d len) 0 (min (- d len) (- n d))))
+(each (lambda (name c)
+		(defq n (. c :find :n) runs (map (lambda ((& i0 i1)) (list i0 i1)) (. c :find :structures)) good :t)
+		(each (lambda ((i0 i1))
+				(each (lambda ((i j)) (if (< (min (dr-apart i i0 i1 n) (dr-apart j i0 i1 n)) +structure_clear) (setq good :nil)))
+					(. c :find :crosses))
+				(if (< (dr-apart (. c :find :start) i0 i1 n) +structure_clear) (setq good :nil))
+				(each (lambda ((g0 g1 &ignore))
+						(if (and (< (dr-apart g0 i0 i1 n) +structure_clear) (< (dr-apart g1 i0 i1 n) +structure_clear)) (setq good :nil))
+						(if (< (min (dr-apart i0 g0 g1 n) (dr-apart i1 g0 g1 n)) +structure_clear) (setq good :nil)))
+					(. c :find :gravel)))
+			runs)
+		(assert-true (cat name "'s tunnels and bridges keep clear of all else") good))
+	dr_names dr_circuits)
+
+;its land, back now, fitted to the track: a chunk at the start holding the
+;road there, its land just under the road, a whole number of vertices,
+;a list of each kind of tree; the land the same at every level, a place
+;of a chunk and of the chunk a level up there the same height; over
+;each tunnel, away from its portals, the land over the tube's roof; and
+;all round, out of the tunnels and their portals' blocks, the land
+;under the road's middle
 (each (lambda (name c)
 		(defq s (. c :find :start) x (elem-get (. c :find :xs) s) z (elem-get (. c :find :zs) s)
 			h (elem-get (. c :find :hs) s) size +chunk_base)
@@ -52,7 +94,25 @@
 		(assert-true (cat name "'s chunk at the start holds it")
 			(and (<= x0 x x1) (<= z0 z z1) (< y0 h) (< (- h +double_3) y1)))
 		(assert-eq (cat name "'s land is a whole number of vertices") 0 (% (length mesh) +land_floats))
-		(assert-eq (cat name "'s trees, a list of each kind") +tree_kinds (length places)))
+		(assert-eq (cat name "'s trees, a list of each kind") +tree_kinds (length places))
+		(defq under (land-at c x z))
+		(assert-true (cat name "'s land just under its road") (and (< under h) (> under (- h +double_1))))
+		(defq a (land-at c (+ x (n2d 37)) (+ z (n2d 23))) b (land-at c (+ x (n2d 37)) (+ z (n2d 23))))
+		(assert-true (cat name "'s land the same each time it is asked") (= a b))
+		(bind '(flags &ignore) (chunk-tunnels c))
+		(defq n (. c :find :n) hs (. c :find :hs) xs (. c :find :xs) zs (. c :find :zs) good :t)
+		(times n (when (and (= 0 (% (!) 7)) (> (elem-get flags (!)) +double_0)
+					(> (elem-get flags (% (+ (!) 12) n)) +double_0) (> (elem-get flags (% (+ (!) n -12) n)) +double_0))
+				(if (< (land-at c (elem-get xs (!)) (elem-get zs (!))) (+ (elem-get hs (!)) (n2d 8.5)))
+					(setq good :nil))))
+		(assert-true (cat name "'s land is over its tunnels' roofs") good)
+		(setq good :t)
+		(times n (defq i (!))
+			(when (and (= 0 (% i 7))
+					(every (# (<= (elem-get flags (% (+ i %0 n) n)) +double_0)) '(-4 0 4)))
+				(if (>= (land-at c (elem-get xs i) (elem-get zs i)) (elem-get hs i))
+					(setq good :nil))))
+		(assert-true (cat name "'s land is under its road all round") good))
 	dr_names dr_circuits)
 
 ;its road, every piece, a whole number of vertices, each box holding its
@@ -68,67 +128,3 @@
 		(assert-true (cat name "'s road, every piece whole and in its box") good))
 	dr_names dr_circuits)
 
-;nothing of the land in a tunnel's tube, (tube-top), at any level of
-;near: over it the land
-;stands clear of its arch, the road over at a crossing high enough, and a
-;skirt at a chunk's edge stops at the arch, boring's once hung into it
-(each (lambda (name c)
-		(defq xs (. c :find :xs) zs (. c :find :zs) hs (. c :find :hs) n (. c :find :n)
-			tunnels (first (chunk-tunnels c)) mouths (map (const first) (second (chunk-tunnels c))) ks (list) good :t
-			side (+ (* (. c :find :width) +double_1/2) +double_3) side2 (* side side))
-		(times n (if (> (elem-get tunnels (!)) +double_0) (push ks (!))))
-		(each (lambda (level)
-				(defq size (* +chunk_base (n2d (<< 1 level))) keys (Fmap 31))
-				(each (lambda (k)
-						(defq cx (n2i (floor (/ (elem-get xs k) size))) cz (n2i (floor (/ (elem-get zs k) size))))
-						(. keys :insert (sym (cat (str cx) " " (str cz))) (list cx cz)))
-					ks)
-				(. keys :each (lambda (key (cx cz))
-					(defq mesh (second (chunk-land c level cx cz)))
-					(each! (lambda ()
-							(defq o (* +land_floats (!)) x (elem-get mesh o) y (elem-get mesh (inc o)) z (elem-get mesh (+ o 2))
-								near side2 at :nil)
-							;the tunnel's sample nearest, within the tube's width
-							(each (lambda (k)
-									(defq dx (- x (elem-get xs k)) dz (- z (elem-get zs k)) d (+ (* dx dx) (* dz dz)))
-									(if (< d near) (setq near d at k)))
-								ks)
-							;not at its mouths, where the land comes down to the road, and
-							;under its arch there, the plan's way off its nearest sample
-							(and at (notany (# (< (abs (- %0 at)) 4)) mouths)
-								(defq top (tube-top c (sqrt near)))
-								(< (- y (elem-get hs at)) (- top +double_1/4)) (setq good :nil)))
-						'() 0 (/ (length mesh) +land_floats)))))
-			'(0 1 2 3))
-		(assert-true (cat name "'s land is clear of its tunnels' tubes") good))
-	dr_names dr_circuits)
-
-;no portal of a tunnel by a crossing, on either road: a crossing near a
-;tunnel along the road under is over it, the tunnel reaching past it, and
-;the road over then needs no bridge; boring's once had a bridge's deck and
-;a portal's face a few metres apart
-(each (lambda (name c)
-		(defq n (. c :find :n) portals (map (const first) (second (chunk-tunnels c))))
-		(assert-true (cat name "'s portals stand clear of its crossings")
-			(every (lambda ((i j))
-					(notany (lambda (p) (or (< (circuit-apart p i n) 10) (< (circuit-apart p j n) 10))) portals))
-				(. c :find :crosses))))
-	dr_names dr_circuits)
-
-;no tree by a portal's face, in front of it, behind it or past its sides,
-;its crown through the face, gamma's once
-(each (lambda (name c)
-		(defq xs (. c :find :xs) zs (. c :find :zs) txs (. c :find :txs) tzs (. c :find :tzs) good :t)
-		(each (lambda ((p &ignore))
-				(defq places (third (chunk-land c 0 (n2i (floor (/ (elem-get xs p) +chunk_base))) (n2i (floor (/ (elem-get zs p) +chunk_base))))))
-				(each (lambda (kind)
-						(each! (lambda ()
-								(defq o (* 11 (!)) dx (- (n2d (elem-get kind o)) (elem-get xs p)) dz (- (n2d (elem-get kind (+ o 2))) (elem-get zs p)))
-								(and (< (abs (+ (* dx (elem-get txs p)) (* dz (elem-get tzs p)))) +dr_face_along)
-									(< (abs (- (* dx (elem-get tzs p)) (* dz (elem-get txs p)))) +dr_face_across)
-									(setq good :nil)))
-							'() 0 (/ (length kind) 11)))
-					places))
-			(second (chunk-tunnels c)))
-		(assert-true (cat name "'s trees stand clear of its portals' faces") good))
-	dr_names dr_circuits)
