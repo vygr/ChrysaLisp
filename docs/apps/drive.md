@@ -40,7 +40,9 @@ Its springs come next.
   out to it and its stand behind it.
 * Stands either side of the start, of the road under each crossing, of
   each bridge and outside each tunnel mouth: five steps rising away from
-  the road, the crowd on them, end walls sloping from front to back,
+  the road, the crowd on them, solid end walls sloping from front to back,
+  each stand only where the road's edge is built, off any bridge and out of
+  any tunnel, the land level a berm past its ends,
   aisles of black rubber treads up the middle and at both ends, a thin
   white strip over each aisle step's edge against wear.
 * The other cars: seven of them in front on the grid, this one last, a

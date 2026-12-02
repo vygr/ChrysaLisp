@@ -464,14 +464,29 @@
 	;by its end walls, or 0, both
 	;sides of the road: by the start; by the road under each
 	;crossing before its walls; before each bridge; and by each tunnel's
-	;mouth, outside it, where the cheers are
+	;mouth, outside it, where the cheers are. Each only of its longest
+	;part off any bridge and out of any tunnel, where the road's edge is
+	;built, so both its end walls stand; one with less than half a stand's
+	;length left none
 	(unless (defq out (. c :find :stands))
 		(defq hs (. c :find :hs) n (length hs) left (fill (doubles) n +double_0) right (fill (doubles) n +double_0)
 			hw (* (. c :find :width) +double_1/2) start (. c :find :start)
+			bridges (chunk-bridges c) tunnels (first (chunk-tunnels c))
 			run (lambda (i0 i1 side)
-				(defq at (if (> side 0) left right) mid (% (+ (/ (+ i0 i1) 2) n n) n))
-				(each! (lambda () (defq k (% (+ (!) n n) n)) (elem-set at k (max (elem-get at k) +double_1))) '() i0 (inc i1))
-				(each (# (elem-set at (% (+ %0 n n) n) +double_2)) (list i0 mid (dec i1))))
+				(defq from :nil best_from :nil best_len -1)
+				(each! (lambda ()
+						(defq k (% (+ (!) n n) n))
+						(cond
+							((and (<= (elem-get bridges k) +double_0) (<= (elem-get tunnels k) +double_0))
+								(unless from (setq from (!)))
+								(when (> (- (!) from) best_len) (setq best_from from best_len (- (!) from))))
+							(:t (setq from :nil))))
+					'() i0 (inc i1))
+				(when (and best_from (>= best_len (/ +stand_long 2)))
+					(setq i0 best_from i1 (+ best_from best_len))
+					(defq at (if (> side 0) left right) mid (% (+ (/ (+ i0 i1) 2) n n) n))
+					(each! (lambda () (defq k (% (+ (!) n n) n)) (elem-set at k (max (elem-get at k) +double_1))) '() i0 (inc i1))
+					(each (# (elem-set at (% (+ %0 n n) n) +double_2)) (list i0 mid (dec i1)))))
 			before (lambda (i way)
 				(defq a (- i (* way +stand_before)) b (- i (* way (+ +stand_before +stand_long))))
 				(run (min a b) (max a b) 1) (run (min a b) (max a b) -1)))
@@ -485,6 +500,26 @@
 		(each (lambda ((kind i0 &ignore)) (if (eql kind :bridge) (before i0 1))) (. c :find :structures))
 		(each (lambda ((p way)) (before p way)) (second (chunk-tunnels c)))
 		(. c :insert :stands (setq out (list left right))))
+	out)
+
+(defun chunk-stands-held (c)
+	; (chunk-stands-held c) -> (left right)
+	;where the land is held level by the stands each side, kept in the
+	;circuit: 1 where a stand is or a berm along the road from its end, 0
+	;not, so no land rises into a stand's first or last steps between two
+	;samples, and it rises a berm back from an end wall as from any other
+	(unless (defq out (. c :find :stands_held))
+		(defq n (. c :find :n) pad (inc (n2i (/ +berm (. c :find :step)))))
+		(setq out (map (lambda (at)
+				(defq held (fill (doubles) n +double_0))
+				(each! (lambda ()
+						(when (> (elem-get at (!)) +double_0)
+							(defq i (!))
+							(each! (lambda () (elem-set held (% (+ i (!) n) n) +double_1)) '() (neg pad) (inc pad))))
+					'() 0 n)
+				held)
+			(chunk-stands c)))
+		(. c :insert :stands_held out))
 	out)
 
 (defun chunk-ramps (c)
@@ -532,7 +567,7 @@
 	(bind '(xs zs txs tzs ks hs banks) (map (# (. c :find %0)) '(:xs :zs :txs :tzs :ks :hs :banks)))
 	(bind '(gl gr) (chunk-side-runs c :gravel_sides (chunk-traps c)))
 	(bind '(rl rr) (chunk-barrier-reach c))
-	(bind '(sl sr) (chunk-stands c))
+	(bind '(sl sr) (chunk-stands-held c))
 	;where a wall by a road under a crossing stands each side, how far in
 	;under the deck of the road over it is, more than 0 where it stands
 	(defq unders (chunk-underpasses c) ul (third unders) ur (elem-get unders 3))
@@ -1207,14 +1242,24 @@
 								out0 (side-way i side) out1 (side-way i1 side)
 								in0 (nums-scale out0 +double_-1) in1 (nums-scale out1 +double_-1)
 								down (const (doubles +double_0 +double_-1 +double_0))
-								;its end at sample j, facing way along the road: a wall, its
-								;top sloping from the front up to the back, +stand_rail over
-								;the edges of the steps
+								;its end at sample j, facing way along the road: a wall
+								;+wall_thick thick out past the steps, its top sloping from
+								;the front up to the back, +stand_rail over the edges of the
+								;steps; its face out, its face to the steps, its top, its
+								;front to the road and its back
 								stand-end (lambda (j b way)
-									(defq k (% j n) along (nums-scale (doubles (elem-get txs k) +double_0 (elem-get tzs k)) way) a (* (n2d j) step))
-									(face (at j b +bed_deep) (at j (+ b deep) +bed_deep)
-										(at j (+ b deep) (neg (+ top +stand_rail))) (at j b (neg (+ +stand_rise +stand_rail)))
-										along along a a +concrete)))
+									(defq k (% j n) along (nums-scale (doubles (elem-get txs k) +double_0 (elem-get tzs k)) way) a (* (n2d j) step)
+										back (nums-scale along +double_-1) up (second (at j b +double_0))
+										front_lo (at j b +bed_deep) front_hi (at j b (neg (+ +stand_rise +stand_rail)))
+										back_hi (at j (+ b deep) (neg (+ top +stand_rail))) back_lo (at j (+ b deep) +bed_deep)
+										shift (lambda ((p w)) (list (nums-add p (nums-scale along +wall_thick)) w))
+										out_front_lo (shift front_lo) out_front_hi (shift front_hi)
+										out_back_hi (shift back_hi) out_back_lo (shift back_lo))
+									(face out_front_lo out_back_lo out_back_hi out_front_hi along along a a +concrete)
+									(face front_lo back_lo back_hi front_hi back back a a +concrete)
+									(face front_hi back_hi out_back_hi out_front_hi up up a a +concrete)
+									(face front_lo front_hi out_front_hi out_front_lo in0 in0 a a +concrete)
+									(face back_lo back_hi out_back_hi out_back_lo out0 out0 a a +concrete)))
 							(when (and g0 g1)
 								;the seats' steps, or at the aisle steps half as deep and
 								;high, for the crowd to walk up, black rubber treads on
