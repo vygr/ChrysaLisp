@@ -258,7 +258,8 @@
 	;a second, of (pii-time)
 	+second (n2d 1000000) +channel_most (n2d 255)
 	;the map: how big, how far in from the corner, the margin round the
-	;plan, the colours of its back, the road's edge, the road, the gravel
+	;plan, its back, as many faint layers as it is feathered over at its
+	;edge, the colour of each, the colours of the road's edge, the road, the gravel
 	;and the start, how wide the road is drawn at least, and of the eye
 	;and the cone of its look, how big, how long and how wide; how many
 	;frames between redrawing the eye; how far either way of a crossing
@@ -268,7 +269,7 @@
 	;how far apart in samples, and how wide of the road; a kerb's red and
 	;white, how long a dash of it is on the map, pixels, and how wide of
 	;the road
-	+map_part 3 +map_in 10 +map_margin (n2d 10) +map_back 0x60000000 +map_edge 0xc0202020
+	+map_part 3 +map_in 10 +map_margin (n2d 10) +map_feather 10 +map_back 0x0c000000 +map_edge 0xc0202020
 	+map_road 0xe0d8d8d8 +map_gravel 0xf0d8b878 +map_start 0xffe03030 +map_road_least (n2d 1.2)
 	+map_kerb_red 0xffe03030 +map_kerb_white 0xfff4f4f4 +map_kerb_dash (n2d 3) +map_kerb_wide 0.4
 	+map_dot 3.0 +map_cone 20.0 +map_cone_wide 0.45 +map_eye 0xff101010 +map_look 0x70ffd040
@@ -623,6 +624,18 @@
 	(dot x y +map_eye +map_eye_rim)
 	(. *marker* :swap +swap_write))
 
+(defun map-back (size)
+	; (map-back size)
+	;the map's dark back, its edge feathered into the frame behind it, not
+	;cut: +map_feather rounded squares, each a pixel inside the one before,
+	;and as faint, so it darkens from none at its edge to all of it inside
+	;the margin round the plan
+	(. *map* :set_color +map_back)
+	(each! (lambda ()
+			(defq in (n2q (n2d (!))) r (n2q (n2d (- (+ +map_feather 2) (!)))))
+			(. *map* :fpoly 0.0 0.0 +winding_none_zero (list (path-gen-rect in in (- size in) (- size in) r r (path)))))
+		'() 0 +map_feather))
+
 (defun map-draw ()
 	; (map-draw)
 	;the plan of the circuit on the map, fitted to it: a dark back, the
@@ -638,8 +651,8 @@
 			(- (+ +map_margin (* +double_1/2 (- room (* map_scale (- hiz loz))))) (* map_scale loz))))
 	(defq wide (max +map_road_least (* map_scale (. circuit :find :width))) k (n2q wide)
 		step (max 1 (/ n 400)) whole (map-line 0 n step) size (n2q (n2d map_px)))
-	(.-> *map* (:fill 0)
-		(:set_color +map_back) (:fpoly 0.0 0.0 +winding_odd_even (list (path 0.0 0.0 size 0.0 size size 0.0 size))))
+	(. *map* :fill 0)
+	(map-back size)
 	;gravel, each trap from the road's edge out as deep as it is there,
 	;(circuit-gravel-depth), deepest at the turn in
 	(defq hw (* +double_1/2 (. circuit :find :width)))
