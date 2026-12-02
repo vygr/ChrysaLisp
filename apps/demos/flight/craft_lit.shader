@@ -15,24 +15,18 @@
 (import "apps/demos/flight/land.shader")
 
 ;the world: the way to the sun, the haze at the horizon and the blue
-;above, where the eye is, and the time, in seconds
-(definput :vec3 sun haze above eye)
-(definput :float time)
-;the colour of the light of the sun or the moon, as the day is, on it and
-;off it
-(definput :vec3 daylight shine)
-;the part: the colour of its metal, the light it gives, how much of
-;the film it has, how many panels across it, 0 for none, and the colour
-;of the lamps round its rim, black for none
-(definput :vec3 tint glow)
-(definput :float film panels)
-(definput :vec3 lamps)
-;a cow's black patches, 1 for them, 0 for none
-(definput :float patches)
+;above, and where the eye is; the colour of the light of the sun or the
+;moon, as the day is, on it and off it; and the part: the colour of its
+;metal, the light it gives, and the colour of the lamps round its rim,
+;black for none
+(definput :vec3 sun haze above eye daylight shine tint glow lamps)
+;the time, in seconds; and of the part, how much of the film it has, how
+;many panels across it, 0 for none, and a cow's black patches, 1 for
+;them, 0 for none
+(definput :float time film panels patches)
 
-(defvarying :vec3 place facing)
+(defvarying :vec3 place facing local)
 (defvarying :float fade)
-(defvarying :vec3 local)
 
 ;the land as a mirror sees it, far off and in the haze
 (defconst far_land (vec3 0.30 0.36 0.26))

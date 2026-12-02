@@ -11,14 +11,13 @@
 
 (import "apps/demos/drive/look.shader")
 
-;how the world is seen, and where from
-(definput :mat4 lens)
+;how the world is seen, and the sun's view, lib/gpu/sun.inc; and where
+;it is seen from
+(definput :mat4 lens sun_lens)
 (definput :vec3 eye)
 ;how far off, across the land, a vertex begins to be brought to the
 ;level up, and is all of it
 (definput :vec2 morph)
-;the sun's view, lib/gpu/sun.inc
-(definput :mat4 sun_lens)
 ;how far out from a face, along its normal, the sun's map is looked up,
 ;a pixel and a half of it, so a face slanted along the light does not
 ;fall into its own place in the map, stripes of shade that ripple as the
@@ -30,10 +29,9 @@
 (defattr :vec2 paint)
 (defattr :vec4 coarse)
 
-(defvarying :vec3 place facing)
+(defvarying :vec3 place facing sun_at)
 (defvarying :vec2 marks)
 (defvarying :float fade)
-(defvarying :vec3 sun_at)
 
 (defun main :vec4 ()
 	(defq off (length (- (:xz position) (:xz eye)))

@@ -9,10 +9,10 @@
 
 (import "apps/demos/drive/look.shader")
 
-(definput :mat4 lens)
+;how the world is seen, the sun's view, lib/gpu/sun.inc, and the cars'
+;map's, near.shader; and where it is seen from
+(definput :mat4 lens sun_lens near_lens)
 (definput :vec3 eye)
-;the sun's view, lib/gpu/sun.inc, and the cars' map's, near.shader
-(definput :mat4 sun_lens near_lens)
 ;how far out from a face, along its normal, the sun's map is looked up,
 ;a pixel and a half of it, so a face slanted along the light does not
 ;fall into its own place in the map, stripes of shade that ripple as the

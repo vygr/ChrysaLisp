@@ -16,10 +16,8 @@
 (definput :vec3 eye forward)
 (definput :float time lamp murk open)
 
-(defvarying :vec3 place facing)
-(defvarying :float far)
-(defvarying :vec3 local)
-(defvarying :float kind eyeball)
+(defvarying :vec3 place facing local)
+(defvarying :float far kind eyeball)
 
 (defconst silver_back (vec3 0.18 0.28 0.36))
 (defconst silver_belly (vec3 0.7 0.74 0.78))

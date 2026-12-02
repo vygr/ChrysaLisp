@@ -22,10 +22,8 @@
 ;1 for an eye
 (defattr :float paint)
 
-(defvarying :vec3 place facing)
-(defvarying :float far)
-(defvarying :vec3 local)
-(defvarying :float kind eyeball)
+(defvarying :vec3 place facing local)
+(defvarying :float far kind eyeball)
 
 (defun main :vec4 ()
 	(defq back (clamp (/ (- 0.3 (:x position)) 0.8) 0.0 1.0) ray (clamp (- (:x fish) 2.0) 0.0 1.0)

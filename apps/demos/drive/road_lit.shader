@@ -18,15 +18,15 @@
 (import "lib/gpu/shaders/sun.shader")
 (import "apps/demos/drive/near.shader")
 
-(definput :vec3 sun daylight above haze eye)
-;the headlights, where, which way, their right and up, and how much on
-(definput :vec3 lamp lamp_way lamp_side lamp_up)
-(definput :float lamps)
-;half the road's width, how far along it the start is, and how long it is
-(definput :float half start round)
-;the grid behind the start: how many slots, how far back the first is,
-;how far apart they are, and how far across the first is
-(definput :float grid_slots grid_front grid_gap grid_side)
+;the day's light and where the eye is; and the headlights, where, which
+;way, their right and up
+(definput :vec3 sun daylight above haze eye lamp lamp_way lamp_side lamp_up)
+;how much the headlights are on; half the road's width, how far along it
+;the start is, and how long it is; the grid behind the start: how many
+;slots, how far back the first is, how far apart they are, and how far
+;across the first is; and the cars' map, near.shader, on or not, how many
+;pixels across, its bias
+(definput :float lamps half start round grid_slots grid_front grid_gap grid_side near_on near_texels near_bias)
 ;how much detail, (Detail) in app.lisp: how far the grain reaches, 1 all
 ;the way, less nearer, 0 none; and how much sheen, 1 all of it, 0 none
 (definput :float grain_reach 1.0)
@@ -36,8 +36,6 @@
 (definput :float sun_on 0.0)
 (definput :float sun_texels 1024.0)
 (definput :float sun_bias 0.0002)
-;the cars' map, near.shader, on or not, how many pixels across, its bias
-(definput :float near_on near_texels near_bias)
 
 (defvarying :vec3 place facing marks sun_at near_at)
 (defvarying :float fade)

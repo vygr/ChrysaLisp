@@ -12,11 +12,10 @@
 (deftexture surface)
 
 ;the way to the sun, the sky the moon is seen through, the haze at the
-;horizon and the blue above, and how high the moon is, 0 to 1 up
+;horizon and the blue above; how high the moon is, 0 to 1 up, and how
+;bright its light is, more by night
 (definput :vec3 sun haze above)
-(definput :float rise)
-;how bright its light is, more by night
-(definput :float bright)
+(definput :float rise bright)
 
 (defvarying :vec2 uv)
 (defvarying :vec3 facing)

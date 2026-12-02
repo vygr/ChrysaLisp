@@ -14,10 +14,9 @@
 (defattr :vec4 position)
 (defattr :vec3 normal)
 
-;the normal, turned as the object is
-(defvarying :vec3 facing)
-;from the surface to the eye. The eye is where the scene is seen from, 0
-(defvarying :vec3 eye)
+;the normal, turned as the object is, and from the surface to the eye.
+;The eye is where the scene is seen from, 0
+(defvarying :vec3 facing eye)
 
 (defglobal both (* lens model))
 

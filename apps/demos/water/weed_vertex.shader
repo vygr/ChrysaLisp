@@ -30,9 +30,8 @@
 (definstance :vec3 spot)
 
 (defvarying :vec3 place facing)
-(defvarying :float far)
+(defvarying :float far shown)
 (defvarying :vec2 lit grain)
-(defvarying :float shown)
 
 ;the way the swell goes, across the seabed
 (defconst swell_way (vec3 0.8 0.0 0.6))

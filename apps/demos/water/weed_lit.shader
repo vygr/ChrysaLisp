@@ -19,9 +19,8 @@
 (definput :float time lamp murk open)
 
 (defvarying :vec3 place facing)
-(defvarying :float far)
+(defvarying :float far shown)
 (defvarying :vec2 lit grain)
-(defvarying :float shown)
 
 (defconst kelp_foot (vec3 0.22 0.18 0.06))
 (defconst kelp_tip (vec3 0.55 0.5 0.18))

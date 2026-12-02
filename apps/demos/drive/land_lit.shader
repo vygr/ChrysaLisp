@@ -26,14 +26,13 @@
 (import "apps/demos/drive/look.shader")
 (import "lib/gpu/shaders/sun.shader")
 
-;the way the light comes from, its colour, the sky above and the haze
-(definput :vec3 sun daylight above haze)
-;the headlights, where, which way, their right and up, and how much on
-(definput :vec3 lamp lamp_way lamp_side lamp_up)
+;the way the light comes from, its colour, the sky above and the haze;
+;the headlights, where, which way, their right and up; and where the eye is
+(definput :vec3 sun daylight above haze lamp lamp_way lamp_side lamp_up eye)
+;how much the headlights are on
 (definput :float lamps)
 ;how far the land's noise is moved, land.shader, for the woods far off
 (definput :vec2 land_shift)
-(definput :vec3 eye)
 ;how far the dapple reaches, (Detail) in app.lisp: 1 all the way, less
 ;nearer, 0 none
 (definput :float dapple_reach 1.0)
@@ -43,10 +42,9 @@
 (definput :float sun_texels 1024.0)
 (definput :float sun_bias 0.0002)
 
-(defvarying :vec3 place facing)
+(defvarying :vec3 place facing sun_at)
 (defvarying :vec2 marks)
 (defvarying :float fade)
-(defvarying :vec3 sun_at)
 
 (defconst grass (vec3 0.25 0.43 0.16))
 (defconst meadow (vec3 0.42 0.50 0.20))

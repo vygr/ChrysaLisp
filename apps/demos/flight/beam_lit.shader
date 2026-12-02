@@ -13,9 +13,8 @@
 (definput :vec3 colour eye)
 (definput :float time)
 
-(defvarying :float along)
+(defvarying :float along fade)
 (defvarying :vec3 facing place)
-(defvarying :float fade)
 
 (defun main :vec4 (:vec2 frag)
 	(defq to_eye (normalize (- eye place))

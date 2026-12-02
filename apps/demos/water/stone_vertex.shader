@@ -33,9 +33,8 @@
 (definstance :vec3 spot)
 
 (defvarying :vec3 place facing)
-(defvarying :float far)
+(defvarying :float far bedding shown)
 (defvarying :vec2 lit grain)
-(defvarying :float bedding shown)
 
 (defun main :vec4 ()
 	;the stone from the eye, small numbers, the world's places from it

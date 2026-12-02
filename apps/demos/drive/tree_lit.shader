@@ -31,10 +31,8 @@
 (definput :float dapple_reach 1.0)
 (definput :float grain_reach 1.0)
 
-(defvarying :vec3 place facing)
-(defvarying :float tint fade)
-(defvarying :vec3 sun_at)
-(defvarying :float sky)
+(defvarying :vec3 place facing sun_at)
+(defvarying :float tint fade sky)
 
 ;how much light comes through a crown from behind
 (defconst through 0.25)

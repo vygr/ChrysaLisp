@@ -16,23 +16,24 @@
 
 (import "apps/demos/flight/land.shader")
 
-;the way to the sun, the colour of the haze and of the sky above, the
-;time, how rough the land is, and how many steps to the sun a shadow
-;looks, 0 for none: the app gives less of them to the CPU than the GPU
-(definput :vec3 sun)
-;the ways to the sun and the moon themselves, of the glow round each in
-;the sky, which the haze far off is too
-(definput :vec3 sun_way moon_way haze above eye)
-(definput :float time)
+;the way to the sun; the ways to the sun and the moon themselves, of the
+;glow round each in the sky, which the haze far off is too; the colour of
+;the haze and of the sky above; where the eye is; the colour of the light
+;of each craft about; and the colour of the light of the sun or the moon,
+;as the day is, on the land, and off the water
+(definput :vec3 sun sun_way moon_way haze above eye light_a light_b light_c daylight shine)
+;the time; how much it is night: the moon's glitter on the water wider
+;and brighter; and 1 for plain, for a GPU that can not keep up: water with
+;no ripples, the land's colour with no noise in it
+(definput :float time night plain)
+;how rough the land is, and how many steps to the sun a shadow looks, 0
+;for none: the app gives less of them to the CPU than the GPU
 (definput :float rough 0.0 0.0 1.0)
 (definput :int shadows 0 0 24)
-;the craft about, each where it is and how big, a radius of 0 for none,
-;and the colour of its light
-(definput :vec4 craft_a craft_b craft_c)
-(definput :vec3 light_a light_b light_c)
-;a craft's beam where it meets the land, across and along, its radius,
-;and how far it is on, a radius of 0 for none
-(definput :vec4 beam)
+;the craft about, each where it is and how big, a radius of 0 for none;
+;and a craft's beam where it meets the land, across and along, its
+;radius, and how far it is on, a radius of 0 for none
+(definput :vec4 craft_a craft_b craft_c beam)
 
 (defvarying :vec3 place facing)
 (defvarying :float fade)
@@ -43,14 +44,6 @@
 (defconst rock (vec3 0.42 0.38 0.34))
 (defconst snow (vec3 0.95 0.96 1.0))
 (defconst deep (vec3 0.05 0.16 0.24))
-;the colour of the light of the sun or the moon, as the day is, on the
-;land, and off the water
-(definput :vec3 daylight shine)
-;how much it is night: the moon's glitter on the water wider and brighter
-(definput :float night)
-;1 for plain, for a GPU that can not keep up: water with no ripples, the
-;land's colour with no noise in it
-(definput :float plain)
 (defconst eps 0.15)
 ;how far off the land's bump is whole, and how far it is gone
 (defconst bump_near 90.0)

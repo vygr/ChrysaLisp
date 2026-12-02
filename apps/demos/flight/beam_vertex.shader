@@ -16,9 +16,8 @@
 
 (defattr :vec3 position)
 
-(defvarying :float along)
+(defvarying :float along fade)
 (defvarying :vec3 facing place)
-(defvarying :float fade)
 
 (defconst haze_near 200.0)
 (defconst haze_far 560.0)

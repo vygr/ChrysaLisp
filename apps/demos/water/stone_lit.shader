@@ -20,9 +20,8 @@
 (definput :float time lamp murk open)
 
 (defvarying :vec3 place facing)
-(defvarying :float far)
+(defvarying :float far bedding shown)
 (defvarying :vec2 lit grain)
-(defvarying :float bedding shown)
 
 (defconst sand_pale (vec3 0.8 0.6 0.4))
 (defconst sand_rust (vec3 0.6 0.33 0.2))

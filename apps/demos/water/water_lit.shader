@@ -11,9 +11,8 @@
 
 (import "apps/demos/water/look.shader")
 
-(definput :vec3 forward right up)
+(definput :vec3 forward right up eye)
 (definput :vec2 spread)
-(definput :vec3 eye)
 (definput :float time murk open lamp)
 
 (defvarying :vec2 screen)

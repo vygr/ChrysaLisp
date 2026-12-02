@@ -9,20 +9,17 @@
 ; stars.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;the eye's ways, how wide and high the frame is at a distance of 1, the
-;way to the sun, the haze and the sky above
 (import "lib/gpu/shaders/noise.shader")
 
-(definput :vec3 forward right up)
+;the eye's ways, the way to the sun, the haze and the sky above, and the
+;way to the moon
+(definput :vec3 forward right up sun haze above moon)
+;how wide and high the frame is at a distance of 1
 (definput :vec2 spread)
-(definput :vec3 sun haze above)
-;the way to the moon, and how much it is night, its glow round it
-(definput :vec3 moon)
-(definput :float night)
-;1 for stars, 0 for none, for a GPU that can not keep up
-(definput :float starry)
-;the time, seconds, the stars twinkle by
-(definput :float time)
+;how much it is night, the moon's glow round it; 1 for stars, 0 for none,
+;for a GPU that can not keep up; and the time, seconds, the stars twinkle
+;by
+(definput :float night starry time)
 
 (defvarying :vec2 screen)
 

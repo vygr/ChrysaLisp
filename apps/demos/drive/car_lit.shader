@@ -19,12 +19,12 @@
 (import "apps/demos/drive/near.shader")
 
 (definput :vec3 sun daylight above haze eye lamp lamp_way lamp_side lamp_up)
-(definput :float lamps)
+;how much the headlights are on; and the cars' map, near.shader, on or
+;not, how many pixels across, its bias
+(definput :float lamps near_on near_texels near_bias)
 (definput :float sun_on 0.0)
 (definput :float sun_texels 1024.0)
 (definput :float sun_bias 0.0002)
-;the cars' map, near.shader, on or not, how many pixels across, its bias
-(definput :float near_on near_texels near_bias)
 
 
 (defvarying :vec3 place facing sun_at near_at colour trim)
