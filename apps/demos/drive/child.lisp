@@ -8,12 +8,13 @@
 ;it, and a land's trees, each kind's a list of its instances, trees.inc;
 ;or a kind of tree's mesh at a level of detail, which the app draws as
 ;each of them; or the circuit itself, with its line and the speed it is
-;driven at, line.inc, for the app, which waits on none of it. A chunk is of the circuit's seed and its place alone: the
-;circuit of a seed is made the first time it is wanted and kept, the last
-;+circuits_kept of them, so going back to one costs nothing; the farm
-;and its children last as long as the app, whatever circuit it is on.
-;Each kind of tree's mesh at each level of detail is made the first time
-;it is wanted, and kept
+;driven at, line.inc, for the app, which waits on none of it. A chunk
+;is of the circuit's seed and its place alone: the circuit of a seed is
+;made the first time it is wanted and kept, the last +circuits_kept of
+;them; each kind of tree's mesh at each level of detail is made the first
+;time it is wanted, and kept. A child goes when it has had nothing to do
+;for +child_waits, and the farm starts another; the app starts them all
+;again for a new circuit
 
 (defq +circuits_kept 8 circuits (list) units (Fmap 11))
 
@@ -51,16 +52,15 @@
 		(. units :insert key (setq unit (tree-unit kind fine))))
 	unit)
 
-;how long a child waits for its next job before it goes of itself: an
-;hour, as long as the app, which tells it to go when it closes. A child
-;that went of itself would say so to the mailbox of its last job, which
-;a change of circuit has let go of, (:reply_to), and the farm would not
-;hear it had gone, its next jobs lost
-(defq +child_waits 3600000000)
+;how long a child waits for its next job before it goes of itself, so a
+;ride held still does not keep a node's worth of children and what they
+;made: it says so to the mailbox of its last job, which is the farm's as
+;long as the circuit is, a new circuit starting every child again
+(defq +child_waits 30000000)
 
 (defun main ()
-	;a child waits for its next chunk, kept for the app's life, so what it
-	;has made, the circuits and the trees' meshes, it keeps
+	;a child waits for its next chunk, keeping what it has made, the
+	;circuits and the trees' meshes, while it has work
 	(job-child +child_waits (lambda (msg mbox)
 			(bind '(key reply id kind level seed x z) (getf-> msg +job_key +job_reply +chunk_id
 				+chunk_kind +chunk_level +chunk_seed +chunk_x +chunk_z))

@@ -276,8 +276,9 @@ Each chunk is of the circuit's seed and its place alone, so any child makes
 it the same. The farm makes what the view wants, those ahead first and the
 nearest first, `docs/ai_digest/render_farm.md`, and the meshes are kept,
 the furthest that the view no longer wants let go of past a budget. A new
-circuit is new answers from the same children, `(. jobs :reply_to)`, who keep
-what they have made that is not of a circuit. Only the chunks and the road
+circuit is new answers, `(. jobs :reply_to)`, from children started again,
+`(. jobs :restart)`. A child goes once it has had nothing to do for 30
+seconds, a ride held still keeping none, and the farm starts another. Only the chunks and the road
 whose bounds are in view are drawn, `lib/math/view.inc`.
 
 The day, the sky and the moon are the library's, as Flight's are:

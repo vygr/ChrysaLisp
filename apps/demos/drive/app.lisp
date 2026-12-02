@@ -504,13 +504,15 @@
 	;a circuit's chunks, made the first time; after it the same farm, its
 	;jobs dropped and its answers sent to a new mailbox, (:reply_to), so
 	;nothing it was making for the last circuit comes in,
-	;docs/ai_digest/render_farm.md. Its children keep what they have made
-	;that is not of a circuit, each kind of tree's mesh and the kernel that
-	;places them, and make the circuit of a new seed as it comes
+	;docs/ai_digest/render_farm.md, and its children started again: a child
+	;that went of itself, having had nothing to do, would say so to the
+	;mailbox of its last job, let go of, and the farm would not hear it,
+	;the jobs it was given lost till its patience ran out. Each child makes
+	;the circuit of the new seed as it comes
 	(cond
 		(jobs
 			(elem-set select +select_reply (mail-mbox))
-			(. jobs :reply_to (elem-get select +select_reply)))
+			(. (. jobs :reply_to (elem-get select +select_reply)) :restart))
 		((setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 			(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t)))))
 
