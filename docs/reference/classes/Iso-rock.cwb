@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
-	:width 281
-	:height 465
+	:width 307
+	:height 482
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 47
+	:next_id 48
 	:items
 	((:list 1)
 		((:list 7)
@@ -252,13 +252,13 @@
 							:id
 							15
 							:items
-							((:list 25)
+							((:list 26)
 								((:list 11)
 									:shape
 									:id
 									22
 									:d
-									"M 8 0 L 246.37964 0 A 8 8 0 0 1 254.37964 8 L 254.37964 391 A 8 8 0 0 1 246.37964 399 L 8 399 A 8 8 0 0 1 0 391 L 0 8 A 8 8 0 0 1 8 0 Z"
+									"M 8 0 L 272.52344 0 A 8 8 0 0 1 280.52344 8 L 280.52344 408 A 8 8 0 0 1 272.52344 416 L 8 416 A 8 8 0 0 1 0 408 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -271,7 +271,7 @@
 									:id
 									23
 									:d
-									"M 0 50 L 0 8 Q 0 0 8 0 L 246.37964 0 Q 254.37964 0 254.37964 8 L 254.37964 50 Z"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 272.52344 0 Q 280.52344 0 280.52344 8 L 280.52344 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -312,7 +312,7 @@
 									:stroke
 									0
 									:text
-									"(Iso-rock size seed squash cuts bites [mid]) -> iso"
+									"(Iso-rock size seed squash cuts bites [mid chips]) -> iso"
 									:font_size
 									11
 									:pos
@@ -326,7 +326,7 @@
 									:id
 									26
 									:d
-									"M 0 50 L 254.37964 50"
+									"M 0 50 L 280.52344 50"
 									:stroke
 									4282140240
 									:width
@@ -463,7 +463,7 @@
 									:id
 									33
 									:d
-									"M 0 167 L 254.37964 167"
+									"M 0 167 L 280.52344 167"
 									:stroke
 									4282140240
 									:width
@@ -520,7 +520,7 @@
 									:id
 									36
 									:d
-									"M 0 216 L 254.37964 216"
+									"M 0 216 L 280.52344 216"
 									:stroke
 									4282140240
 									:width
@@ -583,7 +583,7 @@
 									:stroke
 									0
 									:text
-									":cuts"
+									":chips"
 									:font_size
 									12
 									:pos
@@ -603,7 +603,7 @@
 									:stroke
 									0
 									:text
-									":mid"
+									":cuts"
 									:font_size
 									12
 									:pos
@@ -623,7 +623,7 @@
 									:stroke
 									0
 									:text
-									":noise"
+									":mid"
 									:font_size
 									12
 									:pos
@@ -643,7 +643,7 @@
 									:stroke
 									0
 									:text
-									":seed"
+									":noise"
 									:font_size
 									12
 									:pos
@@ -663,7 +663,7 @@
 									:stroke
 									0
 									:text
-									":squash"
+									":seed"
 									:font_size
 									12
 									:pos
@@ -672,12 +672,32 @@
 										336.00000
 									)
 								)
-								((:list 13)
+								((:list 15)
 									:shape
 									:id
 									44
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":squash"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										353.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									45
 									:d
-									"M 0 350 L 254.37964 350"
+									"M 0 367 L 280.52344 367"
 									:stroke
 									4282140240
 									:width
@@ -690,7 +710,7 @@
 								((:list 17)
 									:shape
 									:id
-									45
+									46
 									:kind
 									:text
 									:fill
@@ -706,13 +726,13 @@
 									:pos
 									((:list 2)
 										12.00000
-										366.00000
+										383.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									46
+									47
 									:kind
 									:text
 									:fill
@@ -726,7 +746,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										385.00000
+										402.00000
 									)
 								)
 							)

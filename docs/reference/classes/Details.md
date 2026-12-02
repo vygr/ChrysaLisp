@@ -15,8 +15,8 @@ took, (:frame), and each second, (:fit), only the side that holds the
 frames back moves: down, the one that takes the longer; up, the one
 that takes the shorter, the most room to spare; or the other, if that
 side has no ladder at all, as an app with knobs of one side only
-has, or going up, is all of it already. After one moves the other is held a few seconds, so the times
-settle first
+has, or going up, is all of it already. Slow under slow_under frames a
+second and fast over fast_over, else the usual
 ```
 
 ### :cpu
@@ -30,8 +30,9 @@ settle first
 ```code
 (. details :fit rate) -> :nil | :cpu | :gpu
 
-the side that holds the frames back fitted to the last second's
-rate, :cpu or :gpu if its rung moved
+the last second's rate gathered, and a step of the side that holds
+the frames back if the balance is far enough under or over: :cpu or
+:gpu if its rung moved
 ```
 
 ### :frame

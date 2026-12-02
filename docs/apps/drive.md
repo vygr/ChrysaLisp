@@ -164,8 +164,9 @@ Its springs come next.
   lib/gpu/detail.inc, steps down as the frames go slow and up as they go
   fast: the sub-frames, the grain and sheen of the road, the clumps of
   the grass, the sun's map, how far the trees are drawn and how soon a
-  chunk splits. Three sub-frames go first, two are kept till all but the
-  last of the rest have gone.
+  chunk splits. Three sub-frames go first, two are kept till the grain,
+  sheen and dapple have gone, and the sun's shade, the cars' with it,
+  is kept till the last.
 * The trees morph between their three levels of detail, as the land
   does, each crown brought to the coarser one's shape before they change
   places, each by its own distance, out to some 1.7 km.

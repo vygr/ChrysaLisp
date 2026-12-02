@@ -149,11 +149,13 @@
 	;split, of its size. The GPU's, what a pixel takes: how far the road's
 	;grain reaches, how much sheen, how far the grass's dapple reaches, of
 	;all the way, whether the sun's map shades it, and how many sub-frames
-	;a frame is the mean of, (sub-views): two of them kept till the last
-	;but one, the rest let go of first. How much less each is is shown,
-	;and the rungs it ended on kept, drive.tre
+	;a frame is the mean of, (sub-views): the sun's shade, the cars' too,
+	;kept till the last, the sub-frames before it, two of them kept after
+	;the road's grain and sheen and the grass's dapple go. How much less
+	;each is is shown, and the rungs it ended on kept, drive.tre
 	+cpu_rungs ''((2 1.7) (2 1.4) (1 1.4) (1 1.15) (0 1.15))
-	+gpu_rungs ''((1.0 1.0 1.0 1 3) (1.0 1.0 1.0 1 2) (0.5 1.0 0.5 1 2) (0.5 0.0 0.5 0 2) (0.5 0.0 0.5 0 1) (0.0 0.0 0.0 0 1))
+	+gpu_rungs ''((1.0 1.0 1.0 1 3) (1.0 1.0 1.0 1 2) (0.5 1.0 0.5 1 2) (0.5 0.0 0.5 1 2) (0.5 0.0 0.5 1 1)
+		(0.0 0.0 0.0 1 1) (0.0 0.0 0.0 0 1))
 	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t sub_frames 1
 	;the sub-frames: their names, and how far from the pixel's middle,
 	;of a pixel, each one's view is moved, and the turn of the first from
