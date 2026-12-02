@@ -1312,11 +1312,13 @@
 									(defq t (!) xa0 (+ b0 (* sd tread (n2d t))) xa1 (+ b1 (* sd tread (n2d t)))
 										xb0 (+ xa0 (* sd tread)) xb1 (+ xa1 (* sd tread))
 										lo (if (= t 0) +bed_deep (neg (* rise (n2d t)))) hi (neg (* rise (n2d (inc t)))))
-									;a riser, how far up it across, a tread how far back, for
-									;the crowd, road_lit.shader's (seated)
+									;a riser, how far up it across, its top a step's rise, a
+									;tread how far back, for the crowd, road_lit.shader's
+									;(seated), and an aisle's white strip along each step's
+									;edge, the first's too, though its riser goes into the bed
 									(quad (list (first (at i xa0 lo)) in0) (list (first (at i xa0 hi)) in0)
 										(list (first (at i1 xa1 hi)) in1) (list (first (at i1 xa1 lo)) in1)
-										a0 a1 +double_0 (- lo hi) (if (= t 0) +concrete seat) (< side 0))
+										a0 a1 (- rise (- lo hi)) rise (if (and (= t 0) (not aisle)) +concrete seat) (< side 0))
 									(quad (at i xa0 hi) (at i xb0 hi) (at i1 xb1 hi) (at i1 xa1 hi) a0 a1 +double_0 tread foot (< side 0)))
 								;an aisle's cheeks: where it meets seats, at each seat's step
 								;the gap over the aisle's lower step to the seat's, closed, or
