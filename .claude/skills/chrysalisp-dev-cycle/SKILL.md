@@ -181,6 +181,14 @@ user's folder, `usr/Guest/`, their app settings and the like.
 
 4.	Bring the members up, next section.
 
+5.	A machine kept for testing alone has its system's packages brought up
+	to date on a rota, once a week: the user, 2026-12-02. Ask its package
+	manager when it last upgraded; a week or more, and the user's nodes
+	not on it, upgrade all of it, restart it if a kernel came, see its
+	member come back, build the host and run `tests -a` there. A new GPU
+	driver or kernel is what most often moves a test, so say which came.
+	Machines the user works at are theirs to update.
+
 ## Bring The Network Up And Down
 
 A machine is in the mesh while it has a member. On each machine, in the
@@ -766,7 +774,11 @@ install` there stops no nodes of the machine.
 
 *	A command that takes file names from stdin when given none, `tests`,
 	`check`, `forward`, reads the lines after it as names and they never
-	run. Give it its own session, or its paths.
+	run. Give it its own session, or its paths. `forward` and `shader`
+	took the lines after them given their paths too (2026-12-02): one such
+	command a session, or a `lisp` file that does them all, the shader
+	pairs by `shader-load`, `shader-msl-pair`, `shader-spirv-pair` and
+	`shader-vp-pipeline`.
 
 *	The static pass of a change, the fast loop's in place of the suite:
 	`check` and `forward` with the changed Lisp files' paths; `lint` when

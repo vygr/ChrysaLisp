@@ -163,6 +163,14 @@ Key points:
 	number: a fixed 4 held Drive and Flight to 30 a second on the x64
 	when the GPU drew them, its pace half, whatever their detail.
 
+*	A demo looked at on a hidden desktop starts at the detail the Test
+	user's `usr/Test/<app>.tre` keeps, and a file older than
+	`+config_since` is not read, so it starts at its least: for a look at
+	all of it, write that file at the app's `+config_version` with
+	`:detail 0` first (`usr/*/*.tre` is not in git). Space's frame log,
+	`+frame_log :t` for the run and back after, then says per second the
+	detail held and the rocks drawn.
+
 ## widgets.inc — The Widget Tree
 
 	(enums +event 0

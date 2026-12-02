@@ -729,6 +729,7 @@ GUI rendering executes in two deterministic passes:
 	*	For numbers/atoms (e.g. `(defq +width 32)`), the atom `32` is substituted directly.
 	*	For data lists, if defined with a single quote `(defq +my_list '(1 2 3))` or unquoted `(defq +my_list (list 1 2 3))`, `+my_list` evaluates to the raw list `(1 2 3)`. When this raw list is directly substituted into the AST, it forms an unquoted list `(1 2 3)`. At runtime, the evaluator interprets the first element `1` as a function call, failing with `not_a_function ! Obj: 1`.
 	*	Therefore, constant lists must always evaluate to a quoted form: use double quotes `(defq +my_list ''(1 2 3))` for pure literals, or quasiquote `(defq +my_list `'(,+item1 ,+item2))` when referencing symbols. Prebind evaluates these to `'(1 2 3)` (i.e. `(quote (1 2 3))`), substituting the `(quote ...)` form into the AST, which evaluates at runtime to the literal data list.
+	*	The same substitution makes a new `+name` that is already a constant somewhere the app imports, a library's, its value in the `defq` that was to define it: the `defq` fails at load, `(defq sym val [sym val] ...) not_a_symbol !`, the whole `defq` shown and nothing of which name. Before a new `+name`, `grep -rn` it in `lib/`, `gui/`, `sys/` and the app's imports. A `+shade_none` tried in Space was `lib/gpu/shade.inc`'s (2026-12-02).
 
 ## Direct REPL Access (`lisp -r`)
 
