@@ -522,7 +522,7 @@
 		((> at span) +double_0)
 		(:t (defq u (/ (n2d at) (n2d span))
 				ease (min +double_1 (/ (n2d at) (n2d +gravel_in)) (/ (n2d (- span at)) (n2d +gravel_out))))
-			(* (* ease ease (- (n2d 3) (* +double_2 ease)))
+			(* (* ease ease (- +double_3 (* +double_2 ease)))
 				(+ +gravel_exit (* (- deep +gravel_exit) (- +double_1 (* u u))))))))
 
 ;;;;;;;;;;;;;;;;

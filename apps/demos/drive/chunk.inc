@@ -353,7 +353,7 @@
 								(when (> (- (!) from) best_len) (setq best_from from best_len (- (!) from))))
 							(:t (setq from :nil))))
 					'() i0 (inc i1))
-				(if (and best_from (>= best_len (* 2 +barrier_ease)))
+				(and best_from (>= best_len (* 2 +barrier_ease))
 					(push out (list best_from (+ best_from best_len) side deep))))
 			(. c :find :gravel))
 		(. c :insert :traps out))
@@ -396,7 +396,7 @@
 				(when (nempty? full)
 					(each (lambda (a b)
 							(defq gap (% (+ (- b a) n) n))
-							(when (and (> gap 1) (<= gap (+ +barrier_join (* 2 +barrier_ease))))
+							(and (> gap 1) (<= gap (+ +barrier_join (* 2 +barrier_ease)))
 								(each! (lambda () (elem-set at (% (!) n) +double_1)) '() a (+ a gap))))
 						full (cat (rest full) (list (first full))))
 					;then none shorter than +barrier_least, a stub that never
@@ -414,7 +414,7 @@
 							'() from (+ from n 1)))
 					;none in a tunnel, then every run, however it came to be,
 					;eased down to the track at each end, never a block's end
-					(each! (lambda () (if (> (elem-get tunnels (!)) +double_0) (elem-set at (!) +double_0))) '() 0 n)
+					(each! (lambda (in_tube) (if (> in_tube +double_0) (elem-set at (!) +double_0))) (list tunnels))
 					(when (defq from (some (# (if (= (elem-get at %0) +double_0) %0)) (map! (lambda () (!)) '() 0 n)))
 						(defq run_at :nil)
 						(each! (lambda ()
@@ -512,11 +512,11 @@
 		(defq n (. c :find :n) pad (inc (n2i (/ +berm (. c :find :step)))))
 		(setq out (map (lambda (at)
 				(defq held (fill (doubles) n +double_0))
-				(each! (lambda ()
-						(when (> (elem-get at (!)) +double_0)
+				(each! (lambda (stood)
+						(when (> stood +double_0)
 							(defq i (!))
 							(each! (lambda () (elem-set held (% (+ i (!) n) n) +double_1)) '() (neg pad) (inc pad))))
-					'() 0 n)
+					(list at))
 				held)
 			(chunk-stands c)))
 		(. c :insert :stands_held out))
@@ -877,8 +877,8 @@
 					(unless hit
 						(defq ss (map (# (+ (* (- (elem-get %0 0) fx) wx) (* (- (elem-get %0 2) fz) wz))) ps)
 							ls (map (# (abs (- (* (- (elem-get %0 2) fz) wx) (* (- (elem-get %0 0) fx) wz)))) ps))
-						(if (and (< (reduce (const min) ss (first ss)) +double_0) (> (reduce (const max) ss (first ss)) +double_0)
-								(< (reduce (const min) ls (first ls)) +face_reach))
+						(and (< (reduce (const min) ss (first ss)) +double_0) (> (reduce (const max) ss (first ss)) +double_0)
+							(< (reduce (const min) ls (first ls)) +face_reach)
 							(setq hit (list ps ss wx wz fx fz)))))
 				faces)
 			hit)
@@ -912,8 +912,8 @@
 						(push front fv) (push back bv)))
 				ps ss (cat (rest ps) (list (first ps))) (cat (rest ss) (list (first ss))))
 			(each (lambda (poly)
-					(each! (lambda () (push corners (first poly) (elem-get poly (!)) (elem-get poly (inc (!)))))
-						'() 1 (dec (length poly))))
+					(each! (lambda (corner) (push corners (first poly) corner (elem-get poly (inc (!)))))
+						(list poly) 1 (dec (length poly))))
 				(list front back))
 			;past the block's side the step closed, a wall of the land along
 			;the face from its front to its back: between a crossing in the
@@ -938,9 +938,9 @@
 					(push corners wfa wfb wbb wfa wbb wba wfa wbb wfb wfa wba wbb)))))
 	(times cells (defq j (!))
 		(times cells (defq i (!))
-			(if (and (nempty? faces) (defq hit (cut-cell i j)))
-				(cut hit)
-				(progn (put i j) (put (inc i) j) (put (inc i) (inc j))
+			(cond
+				((and (nempty? faces) (defq hit (cut-cell i j))) (cut hit))
+				(:t (put i j) (put (inc i) j) (put (inc i) (inc j))
 					(put i j) (put (inc i) (inc j)) (put i (inc j))))))
 	;the skirts, each edge of a cell at the chunk's edge hung down; one a
 	;face crosses hung in two, each side's part from its own height, the
