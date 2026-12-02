@@ -771,7 +771,8 @@
 	;face hides, none past the block's sides; the heights where the face
 	;crosses its sides each the land's just in front or just behind,
 	;(land-at), the same at every level
-	(defq faces (filter (lambda ((fx fz &ignore))
+	(defq block_side (+ (* (. c :find :width) +double_1/2) +kerb_wide +tube_side +portal_side)
+		faces (filter (lambda ((fx fz &ignore))
 				(and (< (- x0 +face_reach) fx (+ x0 size +face_reach)) (< (- z0 +face_reach) fz (+ z0 size +face_reach))))
 			(chunk-faces c))
 		at_side (Fmap 31)
@@ -802,7 +803,7 @@
 				fy (doubles (side-at x z wx wz +double_-1)) by (doubles (side-at x z wx wz +double_1)))
 			(list (cat (slice m 0 1) fy (slice m 2 9) fy (slice m 10 13))
 				(cat (slice m 0 1) by (slice m 2 9) by (slice m 10 13))))
-		cut (lambda ((ps ss wx wz &ignore &ignore))
+		cut (lambda ((ps ss wx wz fx fz))
 			;the cell's front and back, each a fan of its corners and where
 			;the face crosses its sides. Each of them brought to the level up
 			;as it is, its own height and normal: the level up has the same
@@ -813,17 +814,40 @@
 					(elem-set a 9 (elem-get a 1)) (elem-set a 10 (elem-get a 4))
 					(elem-set a 11 (elem-get a 5)) (elem-set a 12 (elem-get a 6)))
 				ps)
+			(defq crossed (list))
 			(each (lambda (a sa b sb)
 					(if (<= sa +double_0) (push front a))
 					(if (>= sa +double_0) (push back a))
 					(when (< (* sa sb) +double_0)
-						(bind '(fv bv) (cut-at a b sa sb wx wz))
+						(bind '(fv bv) (defq pair (cut-at a b sa sb wx wz)))
+						(push crossed pair)
 						(push front fv) (push back bv)))
 				ps ss (cat (rest ps) (list (first ps))) (cat (rest ss) (list (first ss))))
 			(each (lambda (poly)
 					(each! (lambda () (push corners (first poly) (elem-get poly (!)) (elem-get poly (inc (!)))))
 						'() 1 (dec (length poly))))
-				(list front back))))
+				(list front back))
+			;past the block's side the step closed, a wall of the land along
+			;the face from its front to its back: between a crossing in the
+			;block's width and one past it the front rises to the back, and
+			;the land would be open there. Cut at the block's side, none of it
+			;over the block's face
+			(when (= (length crossed) 2)
+				(bind '((fa ba) (fb bb)) crossed)
+				(defq lat (# (abs (- (* (- (elem-get %0 2) fz) wx) (* (- (elem-get %0 0) fx) wz))))
+					la (lat fa) lb (lat fb))
+				(unless (and (<= la block_side) (<= lb block_side))
+					(when (< la block_side)
+						(defq t (/ (- block_side la) (- lb la))
+							fa (nums-add fa (nums-scale (nums-sub fb fa) t)) ba (nums-add ba (nums-scale (nums-sub bb ba) t))))
+					(when (< lb block_side)
+						(defq t (/ (- block_side lb) (- la lb))
+							fb (nums-add fb (nums-scale (nums-sub fa fb) t)) bb (nums-add bb (nums-scale (nums-sub ba bb) t))))
+					(defq out_n (doubles (neg wx) +double_0 (neg wz))
+						wall (lambda (v) (cat (slice v 0 4) out_n (doubles +double_0 +double_0) (slice v 1 2) out_n))
+						wfa (wall fa) wfb (wall fb) wba (wall ba) wbb (wall bb))
+					;both ways round, seen from either side
+					(push corners wfa wfb wbb wfa wbb wba wfa wbb wfb wfa wba wbb)))))
 	(times cells (defq j (!))
 		(times cells (defq i (!))
 			(if (and (nempty? faces) (defq hit (cut-cell i j)))
@@ -964,14 +988,15 @@
 		;block of concrete round the bore, an upturned U as the tube is, level
 		;across, from +portal_reach out of the tunnel to as far into it,
 		;+portal_side past the tube's sides, from +portal_deep under the road
-		;to over the land kept over the tube's roof. Its faces each end, the
+		;to +portal_lip over the land kept over the tube's roof, so no step of
+		;it is seen over the block's top. Its faces each end, the
 		;end out of the tunnel with a band of blocks round the arch; its
 		;sides and its top; and the bore through it out to where the tube
 		;starts. None of it is under the road, so none comes up through it;
 		;it looks right from any side, and holds the land left out round the
 		;bore
 		(defq k +portal_k pf (- p (* way k)) pb (+ p (* way k))
-			wide (+ tw +portal_side) top (+ +tube_crown +tube_cover +portal_lip)
+			wide (+ tw +portal_side) top (+ +tube_crown +tube_cover +land_cover +portal_lip)
 			edge (map (lambda ((d y &ignore)) (portal-out d y +double_0)) profile)
 			band (map (lambda ((d y &ignore)) (portal-out d y +portal_band)) profile)
 			rim (map (lambda ((d y &ignore)) (portal-rim d y wide top)) profile)
