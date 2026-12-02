@@ -153,7 +153,15 @@ Key points:
 	frames, so an error says which function and line was running. To time
 	a part of an app, wrap it in `(time-it name ...)`, root.inc; for a part
 	that runs too often to print each time, an inner loop, `(time-add name
-	...)` adds up its time and `(time-report)` prints the totals.
+	...)` adds up its time and `(time-report)` prints the totals. On a hidden
+	desktop an app's prints reach no rack output: to time one there,
+	write the totals, `*time_sums*`, to a file in `tests/scratch/` every
+	so many frames, of a counter of its own, and read that.
+
+*	A demo that waits on its frames, as a frame comes back, gives the
+	next no sooner than `(* frame_took (pace))`, its pace, never a
+	number: a fixed 4 held Drive and Flight to 30 a second on the x64
+	when the GPU drew them, its pace half, whatever their detail.
 
 ## widgets.inc — The Widget Tree
 
