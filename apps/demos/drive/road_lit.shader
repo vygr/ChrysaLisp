@@ -46,12 +46,16 @@
 (defconst kerb_red (vec3 0.78 0.10 0.08))
 (defconst concrete (vec3 0.60 0.58 0.54))
 (defconst gravel (vec3 0.76 0.70 0.56))
-;a crowd: how many people a metre, their darkest, how much brighter each
-;of red, green and blue may be, and their colours' mean far off
-(defconst crowd_size 1.8)
+;a crowd: how wide a seat is, how many of them are empty; a shirt's
+;darkest, how much brighter each of red, green and blue may be; from how
+;far to how far the people fade to their mean, smaller than a pixel there
+(defconst crowd_seat 0.55)
+(defconst crowd_empty 0.12)
 (defconst crowd_dark (vec3 0.12 0.11 0.10))
 (defconst crowd_bright 0.7)
-(defconst crowd_mean (vec3 0.47 0.46 0.45))
+(defconst crowd_mean (vec3 0.36 0.34 0.32))
+(defconst crowd_near 40.0)
+(defconst crowd_far 140.0)
 ;the aisles' rubber, the tyres', car_lit.shader
 (defconst rubber (vec3 0.03 0.029 0.028))
 ;the edge line, how far in from the edge and how wide; how long a kerb's
@@ -114,6 +118,38 @@
 (defun grain :float (:vec2 p :float s w)
 	(+ (* s (noise2 (* p stone))) (* w 0.7 (noise2 (* p patch)))))
 
+;a crowd on a stand's steps at a place, along the road: each seat a
+;person or empty, of their seat and their row, sat on the tread below a
+;riser and seen before it, a shirt's body, rounder at the shoulders, a
+;head, its hair over its face; on a tread, seen from over it, their lap
+;and the back of their shirt. On a riser across is how far up it, on a
+;tread how far back from its front
+(defun seated :vec3 (:vec3 at way :float along across)
+	(defq ny (:y way) base (:y at))
+	(if (< ny 0.5) (setq base (- base across)))
+	(defq who (vec2 (floor (/ along crowd_seat)) (floor (+ (* base 1.25) 0.5)))
+		x (* (- (fract (/ along crowd_seat)) 0.5) crowd_seat)
+		r0 (lattice2 who) r1 (lattice2 (+ who (vec2 17.0 3.0)))
+		r2 (lattice2 (+ who (vec2 5.0 29.0))) r3 (lattice2 (+ who (vec2 41.0 11.0)))
+		seat (* concrete 0.45)
+		shirt (+ crowd_dark (* crowd_bright (vec3 (floor (* 1.99 r1)) (floor (* 1.99 r2)) (floor (* 1.99 r3)))))
+		skin (mix (vec3 0.93 0.74 0.60) (vec3 0.40 0.27 0.18) r3)
+		hair (mix (vec3 0.07 0.05 0.04) (vec3 0.55 0.40 0.22) (* r2 r2))
+		legs (mix (vec3 0.10 0.12 0.20) (vec3 0.32 0.30 0.28) r1)
+		wide (+ 0.18 (* 0.05 r2)) tall (+ 0.38 (* 0.10 r3)) head (+ 0.085 (* 0.02 r1))
+		mid (+ tall 0.05 head) q (/ (abs x) wide))
+	(if (< r0 crowd_empty) (return seat))
+	(when (> ny 0.5)
+		(if (and (< (abs x) (* 0.6 wide)) (> across 0.7) (< across 1.35)) (return legs))
+		(if (and (< (abs x) wide) (>= across 1.35)) (return shirt))
+		(return seat))
+	(if (and (< q 1.0) (< across (- tall (* 0.1 q q q q)))) (return shirt))
+	(defq up (- across mid))
+	(when (< (length (vec2 x up)) head)
+		(if (> up (* 0.2 head)) (return hair))
+		(return skin))
+	seat)
+
 ;the face tilted by the slope of the grain across it
 (defun grained :vec3 (:vec2 p :vec3 n :float s w)
 	(defq gx (- (grain (+ p (vec2 grain_eps 0.0)) s w) (grain (- p (vec2 grain_eps 0.0)) s w))
@@ -140,16 +176,12 @@
 		(progn
 			(setq colour (* concrete (+ 0.9 (* 0.15 (noise2 (* (:xz place) 0.9))))))
 			;a parapet, red and white blocks along it, their mean far off; a
-			;trap's gravel, in patches; a crowd on a stand's steps, people of
-			;every colour side by side, their mean far off; an aisle's rubber
+			;trap's gravel, in patches; a crowd on a stand's steps, (seated),
+			;their mean far off; an aisle's rubber
 			(if (> kind 4.5) (setq colour rubber)
 			(if (> kind 3.5)
-				(progn
-					(defq who (vec2 (floor (* (:x place) crowd_size)) (floor (* (:z place) crowd_size))))
-					(setq colour (mix (+ crowd_dark (* crowd_bright (vec3
-							(floor (* 1.99 (noise2 (* who 1.13)))) (floor (* 1.99 (noise2 (+ (* who 2.71) 3.1))))
-							(floor (* 1.99 (noise2 (+ (* who 0.77) 7.3)))))))
-						crowd_mean (ease start_near start_far (length (- place eye))))))
+				(setq colour (mix (seated place (normalize facing) along across)
+					crowd_mean (ease crowd_near crowd_far dist)))
 			(if (> kind 2.5)
 				(setq colour (* gravel (+ 0.85 (* 0.3 (noise2 (* (:xz place) 2.3))))))
 				(if (> kind 1.5)
