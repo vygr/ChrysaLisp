@@ -16,9 +16,11 @@ behind it.
   of it fixed in the sky as the eye turns.
 
 * The rocks: 450 of them of eight shapes, each a field made into a mesh by a
-  farm of children, lumps and ridges of noise, flat faces broken off and
-  craters bitten out, a few hundred triangles each. What makes them rough is
-  their shader: the moon's surface on them from three ways, finer as they
+  farm of children, lumps and ridges of noise, flat faces broken off,
+  craters bitten out and six small chunks cracked out of the surface, each
+  a flat broken face with a step round it, about two thousand triangles
+  each. The chips are of the mesh, so a small rock's are small. What makes
+  them rough is their shader: the moon's surface on them from three ways, finer as they
   come close, and a bump of a grain the size of the rock's own, there close
   to and fading out further off. Matt, lit by the two lights of the sky,
   the sun and the Pillars' nebula a quarter as bright and of its colour,

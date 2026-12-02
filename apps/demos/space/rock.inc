@@ -31,20 +31,25 @@
 ;module
 (env-push)
 
-;the numbers of the shapes: how far apart in the noise rocks' lumps are;
+;the numbers of the shapes: how many samples across a rock's field is,
+;fine enough for its chips; how far apart in the noise rocks' lumps are;
 ;how a rock is squashed, the least of its x and z and their spread and the
 ;spread of its y; how far out its bites are and
-;their least size, and how far out its cuts are and their spread. The
+;their least size, and how far out its cuts are and their spread; its
+;chips, how many, how far out, of its squashed size, their least size
+;and spread, how far their face is tilted off the way out, and how deep
+;they go at least and the spread. The
 ;buoy: how far down its float is and its size, its ring's thickness, its
 ;mast's thickness, middle and half height, where its lamp is and its size,
 ;and how they are run together. The missile: its radius and half length,
 ;where its nose starts and how long it is, the square of its radius over
 ;the nose's, where its tail is and its half length, the span of its fins
 ;and how they are run on
-(defq +lumps_spread (n2d 50)
+(defq +rock_samples 22 +lumps_spread (n2d 50)
 	+squash_x_least (n2d 0.75) +squash_z_least (n2d 0.7) +squash_spread (n2d 0.4)
 	+squash_y_spread (n2d 0.35) +bite_out (n2d 0.85) +bite_least (n2d 0.15) +cut_least (n2d 0.32)
-	+cut_spread (n2d 0.28) +buoy_drop (n2d 0.3) +buoy_float (n2d 0.42) +buoy_ring (n2d 0.08)
+	+cut_spread (n2d 0.28) +chips 6 +chip_out (n2d 0.62) +chip_least (n2d 0.1) +chip_spread (n2d 0.12)
+	+chip_tilt (n2d 0.6) +chip_deep_least (n2d 0.04) +chip_deep_spread (n2d 0.06) +buoy_drop (n2d 0.3) +buoy_float (n2d 0.42) +buoy_ring (n2d 0.08)
 	+buoy_mast (n2d 0.06) +buoy_mast_mid (n2d 0.35) +buoy_mast_half (n2d 0.3)
 	+buoy_lamp_at (n2d 0.72) +buoy_lamp (n2d 0.16) +buoy_ring_blend (n2d 0.06)
 	+buoy_mast_blend (n2d 0.08) +missile_radius (n2d 0.16) +missile_half (n2d 0.55)
@@ -54,9 +59,11 @@
 (defun rock-mesh (seed)
 	; (rock-mesh seed) -> mesh
 	;the mesh of a rock, all its numbers of its seed: where in the noise its
-	;lumps are, its three axes squashed, four planes it is broken by, and
-	;two bites out of it at its surface, each a ball of its own size
-	(defq picks (iso-picks seed 26)
+	;lumps are, its three axes squashed, four planes it is broken by, two
+	;bites out of it at its surface, each a ball of its own size, and its
+	;chips, each a ball at its squashed surface and a face across it,
+	;tilted off the way out, so much taken off it
+	(defq picks (iso-picks seed (+ 26 (* +chips 6)))
 		lumps_at (doubles (* (elem-get picks 0) +lumps_spread) (* (elem-get picks 1) +lumps_spread)
 			(* (elem-get picks 2) +lumps_spread))
 		squash (list (+ +squash_x_least (* (elem-get picks 3) +squash_spread))
@@ -69,8 +76,19 @@
 		cuts (map (lambda (at)
 				(push (iso-way (elem-get picks at) (elem-get picks (inc at)))
 					(+ +cut_least (* (elem-get picks (+ at 2)) +cut_spread))))
-			'(12 15 18 21)))
-	(Mesh-iso (Iso-rock 22 lumps_at squash cuts bites) +double_0))
+			'(12 15 18 21))
+		chips (map! (lambda ()
+				(defq at (+ 26 (* (!) 6))
+					way (apply (const doubles) (iso-way (elem-get picks at) (elem-get picks (inc at))))
+					face (nums-add way (apply (const doubles) (iso-way (elem-get picks (+ at 3)) (elem-get picks (+ at 4)) +chip_tilt)))
+					at_surface (nums-scale (nums-mul way (apply (const doubles) squash)) +chip_out))
+				(nums-scale face (/ +double_1 (sqrt (nums-dot face face))) face)
+				(bind '(cx cy cz) at_surface)
+				(bind '(nx ny nz) face)
+				(list cx cy cz (+ +chip_least (* (elem-get picks (+ at 2)) +chip_spread)) nx ny nz
+					(- (nums-dot face at_surface) (+ +chip_deep_least (* (elem-get picks (+ at 5)) +chip_deep_spread)))))
+			'() 0 +chips))
+	(Mesh-iso (Iso-rock +rock_samples lumps_at squash cuts bites :nil chips) +double_0))
 
 (defclass Iso-buoy (size) (Iso-field size)
 	; (Iso-buoy size) -> iso
