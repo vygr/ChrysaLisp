@@ -7,9 +7,8 @@
 ; handed on.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(definput :vec3 middle)
+(definput :vec3 middle right up)
 (definput :float size)
-(definput :vec3 right up)
 (definput :mat4 lens)
 
 (defattr :vec2 corner)

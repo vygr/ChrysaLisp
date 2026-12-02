@@ -6,10 +6,9 @@
 ; the map and a size the rock's own, so no two rocks are alike. It is
 ; made rough by a bump, a fine noise's slope across it tilting it, as
 ; Flight's land is, less of it the further off. It is matt, lit as much
-; as it is turned to each light: the sun's, warm, and the nebulas', the
-; Pillars' teal a quarter as bright from their way and the far one's
-; amber fainter from its, so its side away from the sun is not black but
-; the nebula's colour. Near to, the lamp of the nearest marker buoy
+; as it is turned to each of the two lights of the sky: the sun's, warm,
+; and the Pillars' nebula's, its teal a quarter as bright from their way,
+; so its side away from the sun is not black but the nebula's colour. Near to, the lamp of the nearest marker buoy
 ; lights it in its colour as it flashes, and the ship's white ping, each
 ; as a lamp does, the nearer the more. Far off it goes into the sky behind
 ; it, the nebula's colour that way, so it is not seen to come or go.
@@ -22,27 +21,23 @@
 (deftexture surface)
 (deftexture nebula)
 
-;the way to the sun, where the eye is, where on the moon's map this rock
-;is and how much of it, and how rough it is, 0 for none
-(definput :vec3 sun)
-;the lights, the sun's colour and the nebulas', and the ways to them
-(definput :vec3 sun_light pillars_at pillars_light far_at far_light)
-;the ship's ping, where and as bright, black between pings
-(definput :vec3 ping_at ping eye)
+;the way to the sun; the lights, the sun's colour and the Pillars'
+;nebula's, and the way to it; the ship's ping, where and as bright, black
+;between pings; and where the eye is
+(definput :vec3 sun sun_light pillars_at pillars_light ping_at ping eye)
+;how rough it is, 0 for none
 (definput :float rough 0.0 0.0 1.0)
 ;the sizes of the two maps, pixels
 (definput :vec2 surface_pixels nebula_pixels)
 
-(defvarying :vec3 place facing local)
-(defvarying :float far)
-;what is the rock's own, from rock_vertex.shader, the same over all of it,
-;so all rocks have the one list of inputs here: where on the moon's map it
-;is, how big it is, across, so its fine detail is of a size in the world,
-;not of the rock, and the lamp of the buoy nearest, where it is and its
-;colour as bright as it is now, black for none near
-(defvarying :vec3 patch)
-(defvarying :float bulk)
-(defvarying :vec3 buoy_at buoy_light)
+;where it is, its face and where on the rock; and what is the rock's own,
+;from rock_vertex.shader, the same over all of it, so all rocks have the
+;one list of inputs here: where on the moon's map it is, how big it is,
+;across, so its fine detail is of a size in the world, not of the rock,
+;and the lamp of the buoy nearest, where it is and its colour as bright as
+;it is now, black for none near
+(defvarying :vec3 place facing local patch buoy_at buoy_light)
+(defvarying :float far bulk)
 
 ;how far off the bump is whole and gone, and the moon's map's fine
 ;detail, a second reading of it five times finer
@@ -140,11 +135,11 @@
 	(if (> fine 0.0)
 		(setq grey (* grey (+ 1.0 (* fine 1.2 (- (moon_on local (normalize facing) 5.0 (vec2 0.43 0.29)) 0.45))))))
 	(defq
-		;matt: as much of each light as it is turned to it, the nebulas'
-		;wrapping round as far as a face turned a third of the way from them,
+		;matt: as much of each light as it is turned to it, the nebula's
+		;wrapping round as far as a face turned a third of the way from it,
 		;as the light of a great glow of sky does, and a little from all round
 		light (+ (* sun_light (* 1.25 (max (dot n sun) 0.0)))
-			(* pillars_light (wrapped n pillars_at)) (* far_light (wrapped n far_at))
+			(* pillars_light (wrapped n pillars_at))
 			(vec3 0.015 0.017 0.022))
 		colour (vec3 0.0))
 	;the buoy's lamp and the ship's ping, near to

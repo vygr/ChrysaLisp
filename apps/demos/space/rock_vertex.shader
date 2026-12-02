@@ -9,22 +9,18 @@
 ; the same for all rocks and are packed the once a frame.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;the rock in the world, how the world is seen, and where from
+;the rock in the world and how the world is seen; where it is seen
+;from, where on the moon's map the rock is, and the lamp lighting it; and
+;how big it is
 (definput :mat4 model lens)
-(definput :vec3 eye)
-;where on the moon's map the rock is, how big, and the lamp lighting it
-(definput :vec3 rock_patch)
+(definput :vec3 eye rock_patch rock_lamp_at rock_lamp)
 (definput :float rock_bulk)
-(definput :vec3 rock_lamp_at rock_lamp)
 
 (defattr :vec4 position)
 (defattr :vec3 normal)
 
-(defvarying :vec3 place facing local)
-(defvarying :float far)
-(defvarying :vec3 patch)
-(defvarying :float bulk)
-(defvarying :vec3 buoy_at buoy_light)
+(defvarying :vec3 place facing local patch buoy_at buoy_light)
+(defvarying :float far bulk)
 
 (defun main :vec4 ()
 	(defq at (* model position))

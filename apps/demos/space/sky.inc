@@ -47,10 +47,9 @@
 	;way to a nebula of the Pillars' colours on the far side of it from them
 	band_pole (sky-way 0.30 0.85 0.43)
 	far_at (sky-way -0.45 -0.22 0.86)
-	;the light on the rocks: the sun's, warm white; the Pillars' nebula's,
-	;from their way, its teal and blue, nearly half the sun's; and the far
-	;nebula's, its amber, a fifth. A nebula is a great glow of the sky, not a
+	;the light on the rocks, of the two lights of the sky: the sun's, warm
+	;white, and the Pillars' nebula's, from their way, its teal and blue,
+	;nearly half the sun's. A nebula is a great glow of the sky, not a
 	;point: its light wraps round a rock further than the sun's
 	sun_light (doubles (n2d 1.0) (n2d 0.94) (n2d 0.84))
-	pillars_light (nums-scale (doubles (n2d 0.55) (n2d 0.85) (n2d 1.0)) (n2d 0.45))
-	far_light (nums-scale (doubles (n2d 1.0) (n2d 0.75) (n2d 0.5)) (n2d 0.18)))
+	pillars_light (nums-scale (doubles (n2d 0.55) (n2d 0.85) (n2d 1.0)) (n2d 0.45)))

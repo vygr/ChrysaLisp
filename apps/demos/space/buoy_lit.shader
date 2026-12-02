@@ -18,22 +18,18 @@
 
 (import "apps/demos/space/sky_map.shader")
 
-(definput :vec3 sun eye sun_light pillars_light)
-;the way to the middle of the Pillars, and the size of the sky's map,
-;pixels
-(definput :vec3 pillars_at)
+;the way to the sun, where the eye is, the sun's light and the
+;Pillars', and the way to their middle; the lamp's colour, as bright as
+;it is now; the ship's ping, where and as bright as it is now; and its own
+;lamp, where it is and the light of it on the buoy
+(definput :vec3 sun eye sun_light pillars_light pillars_at lamp ping_at ping own_at own_light)
+;the size of the sky's map, pixels
 (definput :vec2 sky_pixels)
-;the lamp's colour, as bright as it is now
-(definput :vec3 lamp)
-;the ship's ping, where and as bright as it is now
-(definput :vec3 ping_at ping)
-;its own lamp, where it is and the light of it on the buoy
-(definput :vec3 own_at own_light)
 
-(defvarying :vec3 place facing local)
+;where it is, its face and where on the buoy; and the light near it, a
+;blast's or another buoy's, rock-buoy
+(defvarying :vec3 place facing local buoy_at buoy_light)
 (defvarying :float far)
-;the light near it, a blast's or another buoy's, rock-buoy
-(defvarying :vec3 buoy_at buoy_light)
 
 ;how far a near light reaches, as the rocks have it
 (defconst nav_reach 80.0)

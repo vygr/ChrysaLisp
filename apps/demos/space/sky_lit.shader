@@ -17,13 +17,11 @@
 
 (import "apps/demos/space/sky_map.shader")
 
-;the eye's ways, how wide and high the frame is at a distance of 1, and
-;the way to the sun
-(definput :vec3 forward right up)
-(definput :vec2 spread)
-(definput :vec3 sun)
-;the size of the sky's map, pixels
-(definput :vec2 sky_pixels)
+;the eye's ways, and the way to the sun
+(definput :vec3 forward right up sun)
+;how wide and high the frame is at a distance of 1, and the size of the
+;sky's map, pixels
+(definput :vec2 spread sky_pixels)
 
 (defvarying :vec2 screen)
 

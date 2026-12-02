@@ -20,9 +20,9 @@ behind it.
   craters bitten out, a few hundred triangles each. What makes them rough is
   their shader: the moon's surface on them from three ways, finer as they
   come close, and a bump of a grain the size of the rock's own, there close
-  to and fading out further off. Matt, lit by the sun, by the Pillars'
-  nebula a quarter as bright and of its colour, and by the far nebula, and
-  fading into the dark far off.
+  to and fading out further off. Matt, lit by the two lights of the sky,
+  the sun and the Pillars' nebula a quarter as bright and of its colour,
+  and fading into the dark far off.
 
 * The field: the rocks in clusters, each begun a big one with smaller ones
   orbiting it, all drifting and tumbling, pulled to one another by their

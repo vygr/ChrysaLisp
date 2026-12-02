@@ -17,24 +17,18 @@
 (import "apps/demos/space/sky_map.shader")
 
 ;the way to the sun and its light, the Pillars' light, where the eye is,
-;the time, seconds
-(definput :vec3 sun sun_light pillars_light eye)
-(definput :float time)
-;the way to the Pillars, and the size of the sky's map, pixels
-(definput :vec3 pillars_at)
+;the way to the Pillars; the ship's ping, where and as bright as it is;
+;and the part: the colour of its metal, the light it gives, and the
+;colour of the lamps round its rim, black for none
+(definput :vec3 sun sun_light pillars_light eye pillars_at ping_at ping tint glow lamps)
+;the time, seconds; and of the part, how much of the film it has, and how
+;many panels across it, 0 for none
+(definput :float time film panels)
+;the size of the sky's map, pixels
 (definput :vec2 sky_pixels)
-;the ship's ping, where and as bright as it is
-(definput :vec3 ping_at ping)
-;the part: the colour of its metal, the light it gives, how much of the
-;film it has, how many panels across it, 0 for none, and the colour of
-;the lamps round its rim, black for none
-(definput :vec3 tint glow)
-(definput :float film panels)
-(definput :vec3 lamps)
 
-(defvarying :vec3 place facing)
+(defvarying :vec3 place facing local)
 (defvarying :float fade)
-(defvarying :vec3 local)
 
 ;how far a near light reaches, as the rocks have it, and the dark
 (defconst nav_reach 80.0)

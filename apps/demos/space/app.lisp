@@ -512,7 +512,6 @@
 	;once; what is each rock's own goes to the vertex shader, and on
 	(defq out (list) pictures (list moon_map nebula_map) pvals (list (list 'sun sun_at) (list 'eye eye) (list 'rough (if (= bump_less 0) +double_1 +double_0))
 			(list 'sun_light sun_light) (list 'pillars_at pillars_at) (list 'pillars_light pillars_light)
-			(list 'far_at far_at) (list 'far_light far_light)
 			(list 'fade_near +fade_near) (list 'fade_far +fade_far) (list 'draw_share draw_share)
 			(list 'ping_at ping_at) (list 'ping ping)
 			(list 'surface_pixels moon_pixels) (list 'nebula_pixels nebula_pixels)))

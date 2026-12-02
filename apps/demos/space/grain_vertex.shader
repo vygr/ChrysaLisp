@@ -12,9 +12,8 @@
 
 ;where the hit was, how long ago, seconds, how hard it threw them, how
 ;big a grain is, the eye's across and up, how the world is seen
-(definput :vec3 middle)
+(definput :vec3 middle right up)
 (definput :float seconds throw grain)
-(definput :vec3 right up)
 (definput :mat4 lens)
 
 (defattr :vec2 corner)
