@@ -678,7 +678,7 @@
 				(setq i (+ i step)))
 			(reach (lambda ((x y)) (push out x y)) back)
 			(.-> *map* (:set_color +map_gravel) (:fpoly 0.0 0.0 +winding_none_zero (list out))))
-		(. circuit :find :gravel))
+		(chunk-traps circuit))
 	(defq road (lambda (line edge)
 		(.-> *map* (:set_color edge)
 			(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline line (+ k (if (= edge +map_edge) 1.0 2.0)) +join_round +cap_round +cap_round)))

@@ -56,6 +56,8 @@
 (defconst crowd_mean (vec3 0.36 0.34 0.32))
 (defconst crowd_near 40.0)
 (defconst crowd_far 140.0)
+(defconst aisle_rise 0.4) ;half of chunk.inc +stand_rise
+(defconst aisle_nose 0.05)
 ;the aisles' rubber, the tyres', car_lit.shader
 (defconst rubber (vec3 0.03 0.029 0.028))
 ;the edge line, how far in from the edge and how wide; how long a kerb's
@@ -177,8 +179,15 @@
 			(setq colour (* concrete (+ 0.9 (* 0.15 (noise2 (* (:xz place) 0.9))))))
 			;a parapet, red and white blocks along it, their mean far off; a
 			;trap's gravel, in patches; a crowd on a stand's steps, (seated),
-			;their mean far off; an aisle's rubber
-			(if (> kind 4.5) (setq colour rubber)
+			;their mean far off; an aisle's steps, rubber treads on concrete
+			;risers, a white strip along each step's edge against wear, over
+			;its riser's top and its tread's front
+			(if (> kind 4.5)
+				(progn
+					(defq aisle_up (:y (normalize facing)))
+					(if (> aisle_up 0.5) (setq colour rubber))
+					(if (or (and (> aisle_up 0.5) (< across aisle_nose)) (and (< aisle_up 0.5) (> across (- aisle_rise aisle_nose))))
+						(setq colour paint)))
 			(if (> kind 3.5)
 				(setq colour (mix (seated place (normalize facing) along across)
 					crowd_mean (ease crowd_near crowd_far dist)))

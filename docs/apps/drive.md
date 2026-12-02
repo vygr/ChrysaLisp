@@ -28,16 +28,21 @@ Its springs come next.
   bends, standing a little proud, rising at each end; a chequered start
   line, behind it the grid, a chequered bar ahead of each car's slot;
   gravel traps outside its sharp bends, easing in and out, deepest where a
-  car that runs wide would go. The track is always a solid: the road, a
+  car that runs wide would go, each ending short of any bridge, never on
+  a deck. The track is always a solid: the road, a
   flat concrete edge 3 m out each side, its sides and its underside.
 * Barriers of red and white concrete behind each gravel trap, outside the
   kerbed bends and along both sides of the start, joined where two come
   close, every run sloping down to the track at each end, never a square
-  end; on a bridge they run on into its parapets as one wall.
+  end; on a bridge they run on into its parapets as one wall. A trap's
+  barrier stands straight at the trap's full width, from before it rises
+  to after it is down, the gravel tapering in inside it, the land level
+  out to it and its stand behind it.
 * Stands either side of the start, of the road under each crossing, of
   each bridge and outside each tunnel mouth: five steps rising away from
   the road, the crowd on them, end walls sloping from front to back,
-  aisles of black rubber treads up the middle and at both ends.
+  aisles of black rubber treads up the middle and at both ends, a thin
+  white strip over each aisle step's edge against wear.
 * The other cars: seven of them in front on the grid, this one last, a
   side of the road a row. Each drives the line, quick as it is, a little
   under the plan, kept off the one in front by a gap of its own and a

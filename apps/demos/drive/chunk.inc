@@ -97,7 +97,7 @@
 	;rise at its ends, how far either way of the start it runs, how long a
 	;gap between two on a side is filled, joining them, and how long one
 	;is at least, in samples
-	+barrier_ease 6 +barrier_start 100 +barrier_join 80 +barrier_least 20
+	+barrier_ease 15 +barrier_start 100 +barrier_join 62 +barrier_least 20 +barrier_lead 20
 	;a stand of the crowds, past the barrier: how far past the track's
 	;outer edge, how many steps, how deep and how high each, how far its
 	;end and back walls stand over the steps' edges, how long one
@@ -115,7 +115,7 @@
 	+cross_open 9 +cross_room (n2d 2) +cross_past 16 +column_sink (n2d 25)
 	;how far from a bridge's end its parapet and girder take to rise to
 	;their full height, in samples, and the least depth of its girder
-	+ramp_samples 10 +deck_least (n2d 0.4)
+	+ramp_samples 15 +deck_least (n2d 0.4)
 	;a tunnel's tube: how far its walls are past the kerbs' place, how high
 	;its walls, how high its arch over them, how thick its roof, and how
 	;thick its sides; how thick the walls by a road under a crossing
@@ -330,6 +330,35 @@
 		(. c :insert :underpasses (setq out (list left right left_in right_in))))
 	out)
 
+(defun chunk-traps (c)
+	; (chunk-traps c) -> ((i0 i1 side deep) ...)
+	;the circuit's gravel traps, kept in the circuit, each cut to its
+	;longest part +barrier_lead samples or more from any bridge, so no
+	;gravel is on a deck and a trap's barrier, out at its full width, is
+	;down before a bridge's parapet starts at the deck's edge; one with less
+	;than two eases left of it none
+	(unless (defq out (. c :find :traps))
+		(defq bridges (chunk-bridges c) n (length bridges) out (list)
+			off-bridges (lambda (k)
+				(defq ok :t)
+				(each! (lambda () (if (> (elem-get bridges (% (+ (!) n n) n)) +double_0) (setq ok :nil)))
+					'() (- k +barrier_lead) (+ k +barrier_lead 1))
+				ok))
+		(each (lambda ((i0 i1 side deep))
+				(defq from :nil best_from :nil best_len -1)
+				(each! (lambda ()
+						(cond
+							((off-bridges (!))
+								(unless from (setq from (!)))
+								(when (> (- (!) from) best_len) (setq best_from from best_len (- (!) from))))
+							(:t (setq from :nil))))
+					'() i0 (inc i1))
+				(if (and best_from (>= best_len (* 2 +barrier_ease)))
+					(push out (list best_from (+ best_from best_len) side deep))))
+			(. c :find :gravel))
+		(. c :insert :traps out))
+	out)
+
 (defun chunk-barriers (c)
 	; (chunk-barriers c) -> (left right)
 	;how much of its full height a barrier at the outer edge of the track
@@ -341,7 +370,7 @@
 	(unless (defq out (. c :find :barriers))
 		(defq ks (. c :find :ks) n (length ks) left (fill (doubles) n +double_0) right (fill (doubles) n +double_0)
 			tunnels (first (chunk-tunnels c))
-			gravel (. c :find :gravel)
+			gravel (chunk-traps c)
 			run (lambda (i0 i1 side)
 				(defq at (if (> side 0) left right) len (- i1 i0))
 				(each! (lambda ()
@@ -403,6 +432,29 @@
 							'() from (+ from n 1)))))
 			(list left right))
 		(. c :insert :barriers (setq out (list left right))))
+	out)
+
+(defun chunk-barrier-reach (c)
+	; (chunk-barrier-reach c) -> (left right)
+	;how far past the track's flat edge a barrier stands at each sample, each
+	;side, kept in the circuit: the widest a trap's gravel is within
+	;+barrier_lead samples, so a trap's barrier stands straight at its full
+	;width from before it rises to after it is down, the gravel tapering in
+	;inside it, never swung in across the way as the gravel narrows. The
+	;stands stand past it and the land is level to it
+	(unless (defq out (. c :find :barrier_reach))
+		(bind '(gl gr) (chunk-side-runs c :gravel_sides (chunk-traps c)))
+		(defq n (length gl) span (inc (* 2 +barrier_lead))
+			out (map (lambda (g)
+					(defq r (fill (doubles) n +double_0))
+					(each! (lambda ()
+							(defq i (!) m +double_0)
+							(each! (lambda () (setq m (max m (elem-get g (% (+ i (!) (- n +barrier_lead)) n))))) '() 0 span)
+							(elem-set r i m))
+						'() 0 n)
+					r)
+				(list gl gr)))
+		(. c :insert :barrier_reach out))
 	out)
 
 (defun chunk-stands (c)
@@ -478,7 +530,8 @@
 	;earth; a bridge sitting on a tunnel's roof keeps no room, the land
 	;held just under its road, the tunnel's earth under that
 	(bind '(xs zs txs tzs ks hs banks) (map (# (. c :find %0)) '(:xs :zs :txs :tzs :ks :hs :banks)))
-	(bind '(gl gr) (chunk-side-runs c :gravel_sides (. c :find :gravel)))
+	(bind '(gl gr) (chunk-side-runs c :gravel_sides (chunk-traps c)))
+	(bind '(rl rr) (chunk-barrier-reach c))
 	(bind '(sl sr) (chunk-stands c))
 	;where a wall by a road under a crossing stands each side, how far in
 	;under the deck of the road over it is, more than 0 where it stands
@@ -493,8 +546,8 @@
 	(times n
 		(defq i (!) x (elem-get xs i) z (elem-get zs i)
 			;how far out the track is each side, its gravel and stand too
-			el (+ we (elem-get gl i) (if (> (elem-get sl i) +double_0) stand +double_0))
-			er (+ we (elem-get gr i) (if (> (elem-get sr i) +double_0) stand +double_0))
+			el (+ we (max (elem-get gl i) (elem-get rl i)) (if (> (elem-get sl i) +double_0) stand +double_0))
+			er (+ we (max (elem-get gr i) (elem-get rr i)) (if (> (elem-get sr i) +double_0) stand +double_0))
 			;far enough out for the cutting or bank to meet the land, of how
 			;far the ground here is over or under the road
 			reach (+ (max el er tube) +berm
@@ -944,7 +997,8 @@
 	;crossing. All of it of the track alone, the land made to fit it
 	(bind '(xs zs txs tzs hs banks) (map (# (. c :find %0)) '(:xs :zs :txs :tzs :hs :banks)))
 	(bind '(kl kr) (chunk-side-runs c :kerb_sides (. c :find :kerbs)))
-	(bind '(gl gr) (chunk-side-runs c :gravel_sides (. c :find :gravel)))
+	(bind '(gl gr) (chunk-side-runs c :gravel_sides (chunk-traps c)))
+	(bind '(rl rr) (chunk-barrier-reach c))
 	(defq n (length xs) step (. c :find :step) hw (* (. c :find :width) +double_1/2)
 		bridges (chunk-bridges c) ramps (chunk-ramps c) unders (chunk-underpasses c) seats (chunk-seats c)
 		barriers (chunk-barriers c) stands (chunk-stands c)
@@ -1107,7 +1161,10 @@
 			(unless (or inside (and (> (elem-get bridges (% i n)) +double_0) (> (elem-get bridges (% i1 n)) +double_0)))
 				(defq we (+ hw +bed_edge) down (doubles +double_0 +double_-1 +double_0)
 					ol0 (+ we (elem-get gl (% i n))) ol1 (+ we (elem-get gl (% i1 n)))
-					or0 (neg (+ we (elem-get gr (% i n)))) or1 (neg (+ we (elem-get gr (% i1 n)))))
+					or0 (neg (+ we (elem-get gr (% i n)))) or1 (neg (+ we (elem-get gr (% i1 n))))
+					;where a barrier and a stand stand, (chunk-barrier-reach)
+					bl0 (+ we (max (elem-get gl (% i n)) (elem-get rl (% i n)))) bl1 (+ we (max (elem-get gl (% i1 n)) (elem-get rl (% i1 n))))
+					br0 (neg (+ we (max (elem-get gr (% i n)) (elem-get rr (% i n))))) br1 (neg (+ we (max (elem-get gr (% i1 n)) (elem-get rr (% i1 n))))))
 				(quad (at i (last cols0) +double_0) (at i we +double_0) (at i1 we +double_0) (at i1 (last cols1) +double_0)
 					a0 a1 (last cols0) we +concrete)
 				(quad (at i (neg we) +double_0) (at i (first cols0) +double_0) (at i1 (first cols1) +double_0) (at i1 (neg we) +double_0)
@@ -1122,20 +1179,21 @@
 					(side-way i -1) (side-way i1 -1) a0 a1 +concrete)
 				(face (at i ol0 +bed_deep) (at i or0 +bed_deep) (at i1 or1 +bed_deep) (at i1 ol1 +bed_deep) down down
 					a0 a1 +concrete)
-				;a barrier each side where there is one, standing on the track's
-				;outer edge, past a trap's gravel, its face to the road, its top
-				;and its back flush with the bed's side, red and white blocks
+				;a barrier each side where there is one, at the track's outer edge
+				;or past a trap's gravel at its full width, (chunk-barrier-reach),
+				;its face to the road, its top and its back, down into the ground
+				;as deep as the bed, red and white blocks
 				(each (lambda (side heights o0 o1)
 						(defq h0 (* +wall_high (elem-get heights (% i n))) h1 (* +wall_high (elem-get heights (% i1 n))))
 						(when (or (> h0 +double_0) (> h1 +double_0))
 							(defq sd (n2d side) i0 (- o0 (* sd +wall_thick)) j1 (- o1 (* sd +wall_thick))
 								out0 (side-way i side) out1 (side-way i1 side))
-							(face (at i i0 +double_0) (at i i0 (neg h0)) (at i1 j1 (neg h1)) (at i1 j1 +double_0)
+							(face (at i i0 +bed_deep) (at i i0 (neg h0)) (at i1 j1 (neg h1)) (at i1 j1 +bed_deep)
 								(nums-scale out0 +double_-1) (nums-scale out1 +double_-1) a0 a1 +painted)
 							(quad (at i i0 (neg h0)) (at i o0 (neg h0)) (at i1 o1 (neg h1)) (at i1 j1 (neg h1)) a0 a1 i0 o0 +painted)
-							(face (at i o0 (neg h0)) (at i o0 +double_0) (at i1 o1 +double_0) (at i1 o1 (neg h1))
+							(face (at i o0 (neg h0)) (at i o0 +bed_deep) (at i1 o1 +bed_deep) (at i1 o1 (neg h1))
 								out0 out1 a0 a1 +painted)))
-					'(1 -1) barriers (list ol0 or0) (list ol1 or1))
+					'(1 -1) barriers (list bl0 br0) (list bl1 br1))
 				;a stand each side where there is one, past the barrier, its
 				;steps rising away from the road, the crowd on them, seen on their
 				;fronts from the road and their tops from over them, solid: each
@@ -1163,7 +1221,7 @@
 								;concrete risers
 								(defq aisle (> (elem-get flags (% i n)) +double_1) steps (if aisle (* 2 +stand_steps) +stand_steps)
 									tread (if aisle (* +stand_tread +double_1/2) +stand_tread) rise (if aisle (* +stand_rise +double_1/2) +stand_rise)
-									seat (if aisle +concrete +crowd) foot (if aisle +rubber +crowd))
+									seat (if aisle +rubber +crowd) foot (if aisle +rubber +crowd))
 								(times steps
 									(defq t (!) xa0 (+ b0 (* sd tread (n2d t))) xa1 (+ b1 (* sd tread (n2d t)))
 										xb0 (+ xa0 (* sd tread)) xb1 (+ xa1 (* sd tread))
@@ -1182,7 +1240,7 @@
 							(cond
 								((and g1 (not g0)) (stand-end i1 b1 +double_-1))
 								((and g0 (not g1)) (stand-end i b0 +double_1)))))
-					'(1 -1) stands (list ol0 or0) (list ol1 or1))
+					'(1 -1) stands (list bl0 br0) (list bl1 br1))
 				;under a crossing a wall each side at the edge's end, up to under
 				;the deck of the road over, solid: its face to the road, its top
 				;and its back down to the bed's underside, and an end where it
@@ -1311,5 +1369,5 @@
 	(list (cat box_lo box_hi) out))
 
 ;module
-(export-symbols '(tube-top land-at chunk-land chunk-road chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers))
+(export-symbols '(tube-top land-at chunk-land chunk-road chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers chunk-traps))
 (env-pop)
