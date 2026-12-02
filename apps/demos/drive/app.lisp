@@ -1123,11 +1123,15 @@
 	;the frame's draws as a sub-frame sees them, a pass: each whose vertex
 	;shader is given a lens given this view in its place, and each named
 	;its files, as a pass has no pair of its own, the land's those of the
-	;render
+	;render. Draws that share a list of inputs share its sub-frame's too,
+	;made the once, so the pass packs it the once, (:frame)
+	(defq was :nil now :nil)
 	(map (lambda (d)
 			(bind '(id vv pv &optional pics files) d)
-			(and (list? vv) (some (lambda (p) (eql (first p) 'lens)) vv)
-				(setq vv (map (lambda (p) (if (eql (first p) 'lens) (list 'lens view) p)) vv)))
+			(cond
+				((eql vv was) (setq vv now))
+				((and (list? vv) (some (lambda (p) (eql (first p) 'lens)) vv))
+					(setq was vv vv (map (lambda (p) (if (eql (first p) 'lens) (list 'lens view) p)) vv) now vv)))
 			(list id vv pv (ifn pics '()) (ifn files land_files)))
 		draws))
 
@@ -1713,17 +1717,21 @@
 			(list 'grid_slots (n2d (inc +cars))) (list 'grid_front +grid_front) (list 'grid_gap +grid_gap)
 			(list 'grid_side +grid_side)))
 		draws (list))
-	(defq trees (list))
+	;the land and its trees by level, each level's draws together, so its
+	;list of inputs is packed the once, (:frame)
+	(defq lands (map! (lambda () (list)) '() 0 +chunk_levels) groves (map! (lambda () (list)) '() 0 +chunk_levels))
 	(each (lambda (key)
 			(bind '(& mid & level & & box & has) (. chunks :find key))
 			(when (view-box? sides eye (slice box 0 3) (slice box 3 6))
-				(push draws (list mid (elem-get land_vals level) lit sun_pics))
+				(push (elem-get lands level) (list mid (elem-get land_vals level) lit sun_pics))
 				;each kind of its trees, its mesh at its level drawn as each of them
 				(if (<= level trees_to)
 					(each (lambda (k) (if (defq unit (unit-of k level))
-							(push trees (list (list unit (+ mid 1 k)) (elem-get land_vals level) lit sun_pics tree_files))))
+							(push (elem-get groves level) (list (list unit (+ mid 1 k)) (elem-get land_vals level) lit sun_pics tree_files))))
 						(ifn has '())))))
 		drawn)
+	(setq draws (reduce cat lands draws))
+	(defq trees (reduce cat groves (list)))
 	;the trees after the land, so the land hides those behind it first, and
 	;the other cars
 	(bind '(cars_seen near_draws) (cars-draws sides vvals lit near_pics near_lens))
