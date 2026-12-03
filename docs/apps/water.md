@@ -107,9 +107,9 @@ the detail if it is less than all of it.
 * The shaders: `reef_`, `stone_`, `weed_` and `fish_`, each a `_vertex` and
   a `_lit`; `water_lit`, the water round and over; `light` and `look`,
   shared, the light at a place and how the water hides it.
-* The sounds are recordings of the tree's `sounds/`, credited there: the
-  sonar's ping and echo of `sounds/sonar/`, the scooter's whine
-  `sounds/engines/prop.wav`, the thud `sounds/impacts/thud.wav`.
+* The sounds are recordings of the tree's `media/sounds/`, credited there: the
+  sonar's ping and echo of `media/sounds/sonar/`, the scooter's whine
+  `media/sounds/engines/prop.wav`, the thud `media/sounds/impacts/thud.wav`.
 
 The chunks are asked of the farm nearest first, no more out than it has
 children, and none twice. One let go of behind is kept, up to a cap of

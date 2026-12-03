@@ -1,7 +1,7 @@
 # Taos
 
 ```image
-apps/media/images/data/logo.cpm
+media/images/logo.cpm
 ```
 
 Because it existed and not many people know of it. What we deserve is a modern

@@ -25,8 +25,8 @@
 			;not start with every test passing
 			" (each (lambda (file) (print (if (> (first (canvas-info file)) 0) {info} {no info})"
 			" (if (canvas-load file +load_flag_noswap) {load} {no load})))"
-			" (list {apps/demos/boing/data/taoball_1.cpm} {apps/media/images/data/wallpaper.tga}"
-			" {apps/media/images/data/burger.svg} {apps/media/whiteboard/data/palette.cwb})))"
+			" (list {apps/demos/boing/data/taoball_1.cpm} {media/images/wallpaper.tga}"
+			" {media/images/burger.svg} {apps/media/whiteboard/data/palette.cwb})))"
 			" (progn (print _) :t))"
 			" (env-pop)")))
 (assert-eq "every file of the GUI loads by itself, in the order the service has them, and a picture of each kind is loaded by it"
@@ -42,17 +42,17 @@
 			(test-output (cat
 					"(import {" first_file "}) (import {gui/canvas/lisp.inc})"
 					" (print (map (lambda (file) (and (> (first (canvas-info file)) 0) (if (canvas-load file +load_flag_noswap) :t)))"
-					" (list {apps/demos/boing/data/taoball_1.cpm} {apps/media/films/data/captive.flm} {apps/media/images/data/wallpaper.tga}"
-					" {apps/media/images/data/burger.svg} {apps/media/whiteboard/data/palette.cwb} {tests/system/data/png_rgba8.png} {tests/system/data/jpg_420.jpg})))"))))
+					" (list {apps/demos/boing/data/taoball_1.cpm} {apps/media/films/data/captive.flm} {media/images/wallpaper.tga}"
+					" {media/images/burger.svg} {apps/media/whiteboard/data/palette.cwb} {tests/system/data/png_rgba8.png} {tests/system/data/jpg_420.jpg})))"))))
 	'("gui/canvas/lisp.inc" "lib/image/cpm.inc" "lib/image/tga.inc" "lib/image/svg.inc" "lib/image/cwb.inc" "lib/image/png.inc" "lib/image/jpg.inc"))
 
 ;an SVG drawn straight at the size that fits, as a preview wants it, its
 ;shape kept, no larger than its own: burger.svg is 332 by 263
 (defq gl_fit (test-output (cat
 	"(import {gui/lisp.inc}) (import {lib/image/svg.inc})"
-	" (print (. (SVG-load (file-stream {apps/media/images/data/burger.svg}) 1 220) :pref_size)"
-	" (. (SVG-load (file-stream {apps/media/images/data/burger.svg}) 1 220 100) :pref_size)"
-	" (. (SVG-load (file-stream {apps/media/images/data/burger.svg}) 1 2000) :pref_size)"
-	" (. (SVG-load (file-stream {apps/media/images/data/burger.svg})) :pref_size))")))
+	" (print (. (SVG-load (file-stream {media/images/burger.svg}) 1 220) :pref_size)"
+	" (. (SVG-load (file-stream {media/images/burger.svg}) 1 220 100) :pref_size)"
+	" (. (SVG-load (file-stream {media/images/burger.svg}) 1 2000) :pref_size)"
+	" (. (SVG-load (file-stream {media/images/burger.svg})) :pref_size))")))
 (assert-eq "SVG-load at a size that fits: its width, its height, no larger, at its own"
 	"(220 174)(126 100)(332 263)(332 263)\n" gl_fit)

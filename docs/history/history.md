@@ -285,7 +285,7 @@ head of the editorial, is the one that was on the cover of the IEE Review,
 two linked rings of open cubes with a coloured ball in each, over a chequered
 floor. The cover says what it is: "Tao Systems have developed their own
 high-speed raytracing system, shown above rendering their logo." It too is in
-the repo, `apps/media/images/data/rings.cpm`. Chris has the cover framed, and
+the repo, `media/images/rings.cpm`. Chris has the cover framed, and
 [a photograph of it](press/1994-06_edge_cover.jpg) is with the cuttings.
 
 In 1994 Taos 1.27 won the gold award for UK IT Innovation at the Computing
@@ -334,7 +334,7 @@ who were showing their new Iris workstation, ray tracing a single sphere in
 about a minute. Tao's scene was nine coloured, reflecting balls on a floor
 tiled with the Taos name, at full PAL television resolution and anti-aliased,
 and it rendered in about five seconds. The picture itself is in the repo,
-`apps/media/images/data/balls.cpm`, the Images app shows it. To prove it was
+`media/images/balls.cpm`, the Images app shows it. To prove it was
 not a recording, visitors were invited to edit the file of colours themselves
 and watch it render again. The PC ran so hot that Chris stood fanning it with
 a newspaper.

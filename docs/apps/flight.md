@@ -102,5 +102,5 @@ only those the eye sees any of are drawn, `(land-seen)`; all of them have
 the one list of inputs, which the render packs the once. A frame is given
 when the last comes back, if that took a tick of the timer or more, and by
 the tick if not. On a machine with no GPU the frame is drawn
-by the nodes, a strip each. The moos are `sounds/animals/`. The music is a `Music` of `apps/media/jukebox/music.inc`,
+by the nodes, a strip each. The moos are `media/sounds/animals/`. The music is a `Music` of `apps/media/jukebox/music.inc`,
 the Jukebox's own player driven with no window.

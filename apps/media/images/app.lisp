@@ -28,7 +28,7 @@
 (defun main ()
 	(defq select (task-mboxes +select_size) *running* :t)
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(win-refresh (cat *app_root* "data/background.cpm"))
+	(win-refresh "media/images/background.cpm")
 	(. *window* :open)
 	(while *running*
 		(defq *msg* (mail-read (elem-get select (defq idx (mail-select select)))))

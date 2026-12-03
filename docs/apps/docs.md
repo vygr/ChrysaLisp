@@ -94,7 +94,7 @@ For example:
 
 ```
 ;   ```image
-;   apps/media/images/data/logo.cpm
+;   media/images/logo.cpm
 ;   ```
 ```
 

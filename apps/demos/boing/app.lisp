@@ -19,7 +19,7 @@
 
 (defun main ()
 	(defq select (task-mboxes +select_size) id :t index 0 xv 4 yv 0
-		handle (audio-add-rpc "sounds/impacts/boing.wav"))
+		handle (audio-add-rpc "media/sounds/impacts/boing.wav"))
 	(. *window* :open)
 	(mail-timeout (elem-get select +select_timer) +rate 0)
 	(while id

@@ -186,7 +186,7 @@
 	(. (gui-init (. *screen* :change (get :window_x *env*) (get :window_y *env*) (get :window_width *env*) (get :window_height *env*))) :dirty_all)
 	(gui-update 0 0 0)
 	;init mouse widget
-	(defq *mouse* (canvas-load "apps/media/images/data/mice.cpm" 0))
+	(defq *mouse* (canvas-load "media/images/mice.cpm" 0))
 	(setf *mouse* +view_owner_id (elem-get select +select_mouse) 0)
 	(. *mouse* :set_flags +view_flag_at_front (const (+ +view_flag_solid +view_flag_at_front)))
 	(. *screen* :add_front *mouse*)

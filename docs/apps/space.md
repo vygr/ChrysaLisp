@@ -189,10 +189,10 @@ least, so the app has a third of its node and what is beside it the rest.
   and the sky's one map of it and the stars by `bake_sky.lisp`, the shader
   `sky_bake` drawn over it, the stars drawn by `stars.inc` and kept only
   there.
-* The sounds are recordings of the tree's `sounds/`, credited there: the
-  crunches of `sounds/impacts/`, the clunk its `thud.wav`, the boom and
-  the blast of `sounds/explosions/`, the thrust and the launch of
-  `sounds/engines/`, the klaxon of `sounds/alarms/`. A crunch is played as
+* The sounds are recordings of the tree's `media/sounds/`, credited there: the
+  crunches of `media/sounds/impacts/`, the clunk its `thud.wav`, the boom and
+  the blast of `media/sounds/explosions/`, the thrust and the launch of
+  `media/sounds/engines/`, the klaxon of `media/sounds/alarms/`. A crunch is played as
   loud as its hit is heard. The roar of thrust is written to a stream of
   the audio service as the ship thrusts, a stretch of its loop each frame
   as loud as the thrust is.

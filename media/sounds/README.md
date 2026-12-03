@@ -23,4 +23,4 @@ credits it in its source.
 
 A new sound goes in the folder of its kind, with its credit and how it was
 cut in that folder's `README.md`, so any app may use it. The apps load them
-by their path from the root of the tree, `sounds/impacts/thud.wav`.
+by their path from the root of the tree, `media/sounds/impacts/thud.wav`.

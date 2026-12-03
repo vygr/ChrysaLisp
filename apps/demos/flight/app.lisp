@@ -31,7 +31,7 @@
 ;pointer. The day goes round, (day-now) of lib/gpu/day.inc, and the detail drawn is what
 ;the GPU keeps up with
 ;
-;A cow's moos, sounds/animals/moo1.wav to moo4.wav, are cut from "Cow Moo" by
+;A cow's moos, media/sounds/animals/moo1.wav to moo4.wav, are cut from "Cow Moo" by
 ;DRAGON-STUDIO, pixabay.com/sound-effects/nature-cow-moo-339729/, under the
 ;Pixabay Content License.
 
@@ -156,7 +156,7 @@
 	;the music, the user's Jukebox favourites, apps/media/jukebox/music.inc,
 	;and whether the user wants it, kept whether or not there is any to play
 	music :nil music_on :t
-	;the moos of a cow, sounds/animals/moo1.wav to moo4.wav, their handles of the
+	;the moos of a cow, media/sounds/animals/moo1.wav to moo4.wav, their handles of the
 	;audio service, :nil with none; how far a sound pans either way; and how
 	;near a moo is heard all of it, fading further off
 	moo_sounds :nil +pan_most (n2d 255) +moo_near (n2d 60)
@@ -746,7 +746,7 @@
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music)
 		;the moos of a cow, handles of the audio service, none with no service
-		moo_sounds (map (# (audio-add-rpc (cat "sounds/animals/moo" (str %0) ".wav"))) '(1 2 3 4)))
+		moo_sounds (map (# (audio-add-rpc (cat "media/sounds/animals/moo" (str %0) ".wav"))) '(1 2 3 4)))
 	(unless (every (const num?) moo_sounds) (setq moo_sounds :nil))
 	(if music_on (. music :start))
 	(music-show)

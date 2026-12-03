@@ -18,8 +18,8 @@
 (import "service/audio/app.inc")
 (import "lib/audio/wav.inc")
 
-;The race car's sounds, sounds/engines/race_*.wav, are of "Race Car" by
-;u_xg7ssi08yr, and the crowd's, sounds/crowds/, of "Crowd Cheering" by
+;The race car's sounds, media/sounds/engines/race_*.wav, are of "Race Car" by
+;u_xg7ssi08yr, and the crowd's, media/sounds/crowds/, of "Crowd Cheering" by
 ;VoiceBosch, both on Pixabay under the Pixabay Content License.
 
 ;Race circuits in a land made as it is seen. A circuit is made of a name,
@@ -246,7 +246,7 @@
 		((0.0 0.28 0.14) (0.85 0.85 0.85)))
 	;km/h in a m/s, for the line of status
 	+kmh (n2d 3.6)
-	;the sounds, sounds/engines/race_*.wav and sounds/crowds/: their rate,
+	;the sounds, media/sounds/engines/race_*.wav and media/sounds/crowds/: their rate,
 	;the least ahead of what is heard their stream is written, more as the
 	;frames are slower, (audio-stream-lead), how loud the
 	;engine's loop is made as it loads; the engine going, how much quieter
@@ -1201,7 +1201,7 @@
 
 (defun sound-load (file)
 	; (sound-load file) -> :nil | doubles
-	;a sound of sounds/, 16 bit mono at +sfx_rate, its samples as numbers
+	;a sound of media/sounds/, 16 bit mono at +sfx_rate, its samples as numbers
 	;as loud as +sfx_peak at the most; :nil if it is not there or not that
 	(when (defq in (file-stream file))
 		(bind '(rate channels bits bytes) (WAV-info in))
@@ -1217,10 +1217,10 @@
 	;each with how many seconds it takes to rise to half as loud as it gets,
 	;so it is started that long before the car comes to its stand
 	(defq prog (shader-load (cat *app_root* "resample.shader")))
-	(setq engine_pcm (if (defq pcm (sound-load "sounds/engines/race_mid.wav")) (nums-convert pcm (floats)))
+	(setq engine_pcm (if (defq pcm (sound-load "media/sounds/engines/race_mid.wav")) (nums-convert pcm (floats)))
 		resampler (list prog (shader-vp-kernel prog))
 		cheers (filter (# (num? (first %0)))
-			(map (# (list (audio-add-rpc (cat "sounds/crowds/cheer_" (str %0) ".wav")) %1)) '(2 1 3) (list +cheer_quick +double_3 +cheer_quick)))))
+			(map (# (list (audio-add-rpc (cat "media/sounds/crowds/cheer_" (str %0) ".wav")) %1)) '(2 1 3) (list +cheer_quick +double_3 +cheer_quick)))))
 
 (defun sounds-close ()
 	; (sounds-close)

@@ -714,13 +714,21 @@ Key points:
 	and Lisp is at home in it. An app with its own grid, steering or ray
 	cast has a library missing, or one it is not using.
 
-*	**Sounds are shared.** A sound effect goes in the tree's `sounds/`, in
+*	**Sounds are shared.** A sound effect goes in the tree's `media/sounds/`, in
 	the folder of its kind, `impacts/`, `explosions/`, `engines/`,
 	`alarms/`, `sonar/`, `animals/` or a new one, with its credit and how
 	it was cut in that folder's `README.md`, and is loaded by its path from
-	the root, `(audio-add-rpc "sounds/impacts/thud.wav")`, so any app may
-	use it. An app's `data/` keeps its pictures. Onslaught's `sfx/` is the
-	game's own and stays with it.
+	the root, `(audio-add-rpc "media/sounds/impacts/thud.wav")`, so any app may
+	use it. Onslaught's `sfx/` is the game's own and stays with it.
+
+*	**Shared pictures are `media/images/`, an app's own its `data/`.**
+	(Chris, 2026-12-03.) A picture more than one thing uses, the gallery,
+	the test pictures, the mouse pointer the GUI service loads, is in
+	`media/images/`, loaded by its path from the root, the Images app's
+	pictures and background among them: that app has no `data/`. What is
+	an app's own, Boing's and Freeball's frames, Onslaught's images and
+	sounds, stays with the app in its own folder, loaded by `(cat
+	*app_root* "data/...")`.
 
 *	**The real thing first.** Before a design, say what it is in the world,
 	who holds what, what they do with it, what it remembers, the pens and

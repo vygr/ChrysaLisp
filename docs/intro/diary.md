@@ -1,7 +1,7 @@
 # Diary of a new feature
 
 ```image
-apps/media/images/data/molecule.cpm
+media/images/molecule.cpm
 ```
 
 This is an example of adding a new feature to ChrysaLisp. From the VP assembler

@@ -1,7 +1,7 @@
 # Lisp
 
 ```image
-apps/media/images/data/chrysalisp.svg
+media/images/chrysalisp.svg
 ```
 
 It's probably worth a few words specifically about the included Lisp and how it

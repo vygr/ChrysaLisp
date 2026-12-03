@@ -386,5 +386,5 @@
 ;the SVGs of the Images app, each drawn, nothing thrown
 (each (lambda (name)
 		(assert-true (cat name ".svg drawn")
-			(SVG-load (file-stream (cat "apps/media/images/data/" name ".svg")))))
+			(SVG-load (file-stream (cat "media/images/" name ".svg")))))
 	'("burger" "chrysalisp" "clock" "dial" "golfer" "gradients" "kennedy" "sticker" "text" "tiger"))
