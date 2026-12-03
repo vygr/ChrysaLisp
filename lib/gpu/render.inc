@@ -47,7 +47,9 @@
 			(apply (const cat) (map (# (char (shader-size (second %0)) 1)) (shader-attrs vertex)))
 			(char (length (shader-textures pixel)) 1)
 			;how many of the attrs, the last, are an instance's
-			(char (length (shader-instances vertex)) 1)))
+			(char (length (shader-instances vertex)) 1)
+			;a bit for each picture read filtered, (shader-texture-mips)
+			(char (shader-texture-mips pixel) 1)))
 	(case (gpu-format)
 		(1 (bind '(vertex_text fragment_text) (shader-pair-text vertex pixel +render_msl_by ".msl"
 					;check off, the two it is called with are the two this was

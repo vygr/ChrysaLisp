@@ -59,6 +59,7 @@
 	X(SDL_FlushRenderer) \
 	X(SDL_GPUTextureSupportsFormat) \
 	X(SDL_GPUTextureSupportsSampleCount) \
+	X(SDL_GenerateMipmapsForGPUTexture) \
 	X(SDL_GetAtomicInt) \
 	X(SDL_GetAudioStreamData) \
 	X(SDL_GetClipboardText) \
@@ -197,6 +198,7 @@ SDL3_CALLS(SDL3_DECLARE)
 #define SDL_FlushRenderer cl_SDL_FlushRenderer
 #define SDL_GPUTextureSupportsFormat cl_SDL_GPUTextureSupportsFormat
 #define SDL_GPUTextureSupportsSampleCount cl_SDL_GPUTextureSupportsSampleCount
+#define SDL_GenerateMipmapsForGPUTexture cl_SDL_GenerateMipmapsForGPUTexture
 #define SDL_GetAtomicInt cl_SDL_GetAtomicInt
 #define SDL_GetAudioStreamData cl_SDL_GetAudioStreamData
 #define SDL_GetClipboardText cl_SDL_GetClipboardText

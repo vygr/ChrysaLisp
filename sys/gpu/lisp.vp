@@ -126,7 +126,8 @@
 		(host-gpu-call :host_gpu :mesh_destroy '((:r0 slot_a)))
 		(vp-xor-rr :r0 :r0)
 	(elseif '(:r1 = 14))
-		(host-gpu-call :host_gpu :picture_create '((:r0 slot_a) (:r0 slot_b) (:r0 slot_c)) '(:r0))
+		(host-gpu-call :host_gpu :picture_create
+			'((:r0 slot_a) (:r0 slot_b) (:r0 slot_c) (:r0 slot_d)) '(:r0))
 	(elseif '(:r1 = 15))
 		(host-gpu-call :host_gpu :picture_destroy '((:r0 slot_a)))
 		(vp-xor-rr :r0 :r0)

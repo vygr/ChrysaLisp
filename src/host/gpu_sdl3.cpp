@@ -417,6 +417,7 @@ static SDL_GPUTextureFormat tris_depth = SDL_GPU_TEXTUREFORMAT_INVALID;
 static SDL_GPUSampleCount tris_samples = SDL_GPU_SAMPLECOUNT_1;
 static bool tris_samples_found = false;
 static SDL_GPUSampler *tris_sampler = nullptr;
+static SDL_GPUSampler *mip_sampler = nullptr;
 
 void host_gpu_gui(const HostGpuGui *hooks)
 {
@@ -496,6 +497,9 @@ struct Pair
 	Uint8 num_instance;
 	Uint32 inst_stride;
 	Uint8 num_textures;
+	// a bit for each picture read filtered, blended from the pixels round a
+	// place and from its copies each half the size, as many as it is far off
+	Uint8 mips;
 	// flat: no depth, a sample a pixel, and what it draws is put where it
 	// goes, not over what is there. What a frame that is all a pixel shader
 	// is drawn with, and it can be drawn some rows at a time
@@ -643,6 +647,7 @@ void *host_gpu_pair_create(const char *vertex, uint64_t vertex_size, const char 
 	pair->num_textures = textures > max_pair_textures ? max_pair_textures : textures;
 	auto instance = layout[3 + layout[0]];
 	pair->num_instance = instance > pair->num_attrs ? pair->num_attrs : instance;
+	pair->mips = layout[4 + layout[0]] & (Uint8)((1 << pair->num_textures) - 1);
 	pair->stride = 0;
 	pair->inst_stride = 0;
 	for (int i = 0; i < pair->num_attrs; ++i)
@@ -734,24 +739,30 @@ void host_gpu_mesh_destroy(void *handle)
 
 // a picture a pixel shader reads from, w by h pixels of 32 bits, blue green
 // red alpha, the alpha multiplied in, as a pixmap has them, the top row
-// first. It is a copy, what is done to the pixels after is not seen
+// first. It is a copy, what is done to the pixels after is not seen. With
+// mips the GPU makes its copies each half the size, down to a pixel, for a
+// pair that reads it filtered
 
 struct Picture
 {
 	SDL_GPUTexture *texture;
 };
 
-void *host_gpu_picture_create(const void *pixels, uint64_t w, uint64_t h)
+void *host_gpu_picture_create(const void *pixels, uint64_t w, uint64_t h, uint64_t mips)
 {
 	if (!host_gpu_device() || !pixels || !w || !h || w > 16384 || h > 16384) return nullptr;
+	Uint32 levels = 1;
+	if (mips) for (auto big = w > h ? w : h; big > 1; big >>= 1) ++levels;
 	SDL_GPUTextureCreateInfo info = {};
 	info.type = SDL_GPU_TEXTURETYPE_2D;
 	info.format = tris_format;
-	info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER;
+	// the copies are drawn by the GPU, so it is a target too
+	info.usage = levels > 1 ? SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET
+		: SDL_GPU_TEXTUREUSAGE_SAMPLER;
 	info.width = (Uint32)w;
 	info.height = (Uint32)h;
 	info.layer_count_or_depth = 1;
-	info.num_levels = 1;
+	info.num_levels = levels;
 	auto texture = SDL_CreateGPUTexture(device, &info);
 	SDL_GPUTransferBufferCreateInfo ti = {};
 	ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
@@ -778,6 +789,7 @@ void *host_gpu_picture_create(const void *pixels, uint64_t w, uint64_t h)
 	to.d = 1;
 	SDL_UploadToGPUTexture(copy, &from, &to, false);
 	SDL_EndGPUCopyPass(copy);
+	if (levels > 1) SDL_GenerateMipmapsForGPUTexture(cmd, texture);
 	SDL_SubmitGPUCommandBuffer(cmd);
 	SDL_ReleaseGPUTransferBuffer(device, transfer);
 	auto picture = (Picture*)SDL_malloc(sizeof(Picture));
@@ -986,6 +998,25 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 		tris_sampler = SDL_CreateGPUSampler(device, &info);
 		if (!tris_sampler) { result = failed; ready = false; }
 	}
+	if (ready && !mip_sampler)
+	{
+		// a picture read filtered: the four pixels round a place, of the two
+		// copies of it nearest its size there, blended, so it is as fine far
+		// off as near, and round again outside 0 to 1. No more along a slant:
+		// eight times the reads of a picture read many times a pixel cost
+		// more than the noise it stood for, 2026-12-03
+		SDL_GPUSamplerCreateInfo info = {};
+		info.min_filter = SDL_GPU_FILTER_LINEAR;
+		info.mag_filter = SDL_GPU_FILTER_LINEAR;
+		info.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR;
+		info.address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
+		info.address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
+		info.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
+		info.min_lod = 0.0f;
+		info.max_lod = 1000.0f;
+		mip_sampler = SDL_CreateGPUSampler(device, &info);
+		if (!mip_sampler) { result = failed; ready = false; }
+	}
 	// what is read back of a target of this driver's
 	SDL_GPUTransferBuffer *transfer = nullptr;
 	if (ready && gui == 0)
@@ -1048,7 +1079,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 				SDL_memcpy(&picture, d->textures + 8 * j, 8);
 				if (!picture) have = false;
 				else bindings[j].texture = picture->texture;
-				bindings[j].sampler = tris_sampler;
+				bindings[j].sampler = ((d->pair->mips >> j) & 1) ? mip_sampler : tris_sampler;
 			}
 			if (!have) continue;
 			SDL_BindGPUGraphicsPipeline(pass, d->pair->pipeline);

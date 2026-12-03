@@ -8,14 +8,17 @@
 
 ;each pair of shaders it has been asked for, on the GPU, by its two files
 ;and the cull, kept for as long as the child is. One the GPU could not
-;have is kept as that
-(defq pairs (Fmap 11))
+;have is kept as that. And of each, by its number, a bit for each picture
+;it reads filtered, (shader-texture-mips)
+(defq pairs (Fmap 11) pair_mips (Fmap 11))
 
 (defun pair-of (vfile pfile cull)
 	; (pair-of vfile pfile cull) -> :nil | pair
 	(unless (defq pair (. pairs :find (defq files (cat vfile "\n" pfile "\n" (str cull)))))
-		(. pairs :insert files (setq pair (ifn (shader-gpu-pair (shader-load vfile) (shader-load pfile)
-				(elem-get '(:nil :t :front) cull)) :none))))
+		(defq pixel (shader-load pfile))
+		(. pairs :insert files (setq pair (ifn (shader-gpu-pair (shader-load vfile) pixel
+				(elem-get '(:nil :t :front) cull)) :none)))
+		(if (nql pair :none) (. pair_mips :insert (str pair) (shader-texture-mips pixel))))
 	(if (nql pair :none) pair))
 
 ;the meshes it has been sent, by their numbers, each on the GPU, when
@@ -90,29 +93,32 @@
 		(if k (. kept :insert name k)))
 	(if k (first k)))
 
-(defun shared-picture (named)
+(defun shared-picture (named mips)
 	;a picture, on the GPU, found the first time it is named: it is in
 	;shared memory, named by its key, its width and its height, the app's,
 	;and the generation of it if it is drawn again, (shader-strip-texture):
 	;a new one is copied to the GPU afresh, and the copy of the one before
-	;let go of. :nil if it could not be found there, or the GPU could not
+	;let go of. With mips, for a pair that reads it filtered, it has its
+	;copies each half the size, (gpu-picture), and is kept apart from one
+	;without. :nil if it could not be found there, or the GPU could not
 	;have it
-	(unless (defq p (. pictures :find named))
-		(defq parts (slice (split named " ") 0 3) pixels (join parts " "))
+	(defq kept_as (if mips (cat named " m") named))
+	(unless (defq p (. pictures :find kept_as))
+		(defq parts (slice (split named " ") 0 3) pixels (cat (join parts " ") (if mips " m" "")))
 		(when (defq old (. picture_names :find pixels))
 			(if (nql (defq q (. pictures :find old)) :none) (gpu-picture-free q))
 			(. pictures :erase old))
-		(. picture_names :insert pixels named)
+		(. picture_names :insert pixels kept_as)
 		(bind '(key w h) (map (const str-as-num) parts))
-		(. pictures :insert named (setq p (ifn (and (/= key 0) (defq pixmap (pixmap-shared w h key))
-				(gpu-picture (pixmap-buf pixmap) w h)) :none))))
+		(. pictures :insert kept_as (setq p (ifn (and (/= key 0) (defq pixmap (pixmap-shared w h key))
+				(gpu-picture (pixmap-buf pixmap) w h mips)) :none))))
 	(if (nql p :none) p))
 
-(defun picture (named)
-	; (picture named) -> :nil | picture
+(defun picture (named mips)
+	; (picture named mips) -> :nil | picture
 	;a pass's target, named "p " and its name, as it is, not copied, or a
-	;picture in shared memory
-	(if (starts-with "p " named) (kept-picture (slice named 2 -1)) (shared-picture named)))
+	;picture in shared memory, with its copies each half the size if mips
+	(if (starts-with "p " named) (kept-picture (slice named 2 -1)) (shared-picture named mips)))
 
 (defun drawn (handle frame gui main)
 	; (drawn handle frame gui main) -> :nil | :gone | ticket
@@ -143,14 +149,16 @@
 				((> ilen 0) (if (defq tm (gpu-mesh (slice msg insts tfiles))) (push temps tm)) tm)
 				((< inst 0) :none)
 				((mesh inst ask main)))
-			had (if (empty? named) (list) (map (const picture) (split named "\n")))
 			;its own cull, or the strip's or pass's, and the pair of that: its
 			;own files' or the strip's
 			dc (if (= dcull 255) cull dcull)
 			with (cond
 				((> slen 0) (apply (const pair-of) (push (split (slice msg sfiles (+ sfiles slen)) "\n") dc)))
 				((= dc cull) pair)
-				(files (apply (const pair-of) (push (copy files) dc)))))
+				(files (apply (const pair-of) (push (copy files) dc))))
+			;its pictures, each with its copies if the pair reads it filtered
+			mips (if with (. pair_mips :find (str with)) 0)
+			had (if (empty? named) (list) (map (# (picture %0 (bits? mips (<< 1 (!))))) (split named "\n"))))
 		(if (or (eql m :gone) (eql im :gone)) (setq gone :t m :nil))
 		(and with m im (not (some (# (not %0)) had))
 			(push frame (list with m (slice msg blocks (+ blocks vlen))

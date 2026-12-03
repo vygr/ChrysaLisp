@@ -128,8 +128,10 @@
 	;SPIR-V modules, of the language (gpu-format) says, their functions
 	;vertex_main and fragment_main. layout is a str, a byte each: how many
 	;attrs a vertex has, the cull, 0 none, 1 those that face away, 2
-	;those that face us, how many floats each attr is, and how many
-	;pictures the pixel shader reads from. It is built on a thread of the
+	;those that face us, how many floats each attr is, how many pictures
+	;the pixel shader reads from, how many of the attrs are an instance's,
+	;and a bit for each picture it reads filtered, from its copies each
+	;half the size, (gpu-picture). It is built on a thread of the
 	;host, a (gpu-draw) with it gives 0 till it is
 	(if (> (defq p (gpu-call +gpu_pair_create vertex (length vertex) fragment (length fragment) layout 0 0)) 0) p))
 
@@ -147,12 +149,14 @@
 	; (gpu-mesh-free mesh) -> :nil
 	(gpu-call +gpu_mesh_destroy m 0 0 0 0 0 0) :nil)
 
-(defun gpu-picture (pixels width height)
-	; (gpu-picture pixels width height) -> :nil | picture
+(defun gpu-picture (pixels width height &optional mips)
+	; (gpu-picture pixels width height [mips]) -> :nil | picture
 	;a picture a pixel shader reads from, a copy on the GPU of width by
 	;height pixels of 32 bits, as a pixmap has them, the top row first.
-	;pixels is a str of them, or a buf they are the block of
-	(if (> (defq p (gpu-call +gpu_picture_create pixels width height 0 0 0 0)) 0) p))
+	;pixels is a str of them, or a buf they are the block of. With mips
+	;the GPU makes copies of it each half the size, down to a pixel, for a
+	;pair that reads it filtered, (gpu-pair)
+	(if (> (defq p (gpu-call +gpu_picture_create pixels width height (if mips 1 0) 0 0 0)) 0) p))
 
 (defun gpu-picture-free (p)
 	; (gpu-picture-free picture) -> :nil

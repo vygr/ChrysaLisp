@@ -161,6 +161,9 @@
 	;of a pixel, each one's view is moved, and the turn of the first from
 	;across, (sub-views)
 	+sub_names ''("f0" "f1" "f2") +sub_pictures ''("p f0" "p f1" "p f2") +sub_reach (n2d 0.35) +sub_tilt (n2d 0.4636)
+	;how far each sub-frame reads the sun's map from where the frame does,
+	;of a texel of it, (sub-suns)
+	+sub_sun (n2d 0.5)
 	trees_to 2 split_at (n2d 1.7)
 	;how far below the eye the headlights are, how much of night it is when
 	;they come on, and how quickly they come on full
@@ -175,13 +178,13 @@
 	;how far out from a face the map is looked up, in its pixels, so a face
 	;slanted along the light is not in its own shade, (sun_push)
 	+sun_push (n2d 1.5)
-	+sun_low (n2d 0.08) +sun_texels 3072 +sun_size (n2d 720) +sun_deep (n2d 1500) +sun_ahead (n2d 0.32)
+	+sun_low (n2d 0.08) +sun_texels 6144 +sun_size (n2d 720) +sun_deep (n2d 1500) +sun_ahead (n2d 0.32)
 	+sun_moved (n2d 90) +sun_turned (n2d 0.99996) +sun_every 3000000
 	;the cars' sun map, near.shader, the cars alone, drawn each frame as they
 	;move by the GPU as a pass when it draws the sun's: how many pixels
 	;across, how far across and deep, and how far ahead of the eye of its
 	;size its middle is; and a picture of nothing for frames not drawn so
-	+near_texels 1024 +near_size (n2d 48) +near_deep (n2d 120) +near_ahead (n2d 0.3) near_blank :nil
+	+near_texels 2048 +near_size (n2d 48) +near_deep (n2d 120) +near_ahead (n2d 0.3) near_blank :nil
 	sun_map :nil sun_drawn_at (doubles +double_0 +double_0 +double_0)
 	sun_drawn_way (doubles +double_0 +double_0 +double_0) sun_drawn_time 0
 	;when the GPU draws the frames, the sun's map is a pass of the frame
@@ -1169,10 +1172,25 @@
 			(mat4x4-mul (mat4x4-frustum (+ (neg edge_x) dx) (+ edge_x dx) (+ edge_y dy) (+ (neg edge_y) dy) +near +far) seen))
 		'() 0 sub_frames))
 
-(defun sub-draws (draws view)
-	; (sub-draws draws view) -> draws
+(defun sub-suns (sun_lens)
+	; (sub-suns sun_lens) -> (sun_lens ...)
+	;the sun's view each sub-frame reads its map by: the frame's, moved
+	;+sub_sun of a texel of the map, the sub-frames evenly round as their
+	;views are, (sub-views), so the steps of the map's texels along a
+	;shade's edge, each sub-frame's in another place, are smoothed in the
+	;frames' mean
+	(defq texel (/ +double_2 (n2d +sun_texels)) step (/ +double_2pi (n2d sub_frames))
+		turn (+ +sub_tilt (* (n2d (% frames 2)) step +double_1/2)))
+	(map! (lambda ()
+			(defq a (+ turn (* (n2d (!)) step)))
+			(mat4x4-mul (mat4x4-translate (* +sub_sun texel (cos a)) (* +sub_sun texel (sin a)) +double_0) sun_lens))
+		'() 0 sub_frames))
+
+(defun sub-draws (draws view sun_view)
+	; (sub-draws draws view sun_view) -> draws
 	;the frame's draws as a sub-frame sees them, a pass: each whose vertex
-	;shader is given a lens given this view in its place, and each named
+	;shader is given a lens given this view in its place, and a sun_lens
+	;this sun_view, (sub-suns), and each named
 	;its files, as a pass has no pair of its own, the land's those of the
 	;render. Draws that share a list of inputs share its sub-frame's too,
 	;made the once, so the pass packs it the once, (:frame)
@@ -1182,7 +1200,9 @@
 			(cond
 				((eql vv was) (setq vv now))
 				((and (list? vv) (some (lambda (p) (eql (first p) 'lens)) vv))
-					(setq was vv vv (map (lambda (p) (if (eql (first p) 'lens) (list 'lens view) p)) vv) now vv)))
+					(setq was vv vv (map (lambda (p)
+							(cond ((eql (first p) 'lens) (list 'lens view)) ((eql (first p) 'sun_lens) (list 'sun_lens sun_view)) (p))) vv)
+						now vv)))
 			(defq out (list id vv pv (ifn pics '()) (ifn files land_files)))
 			(if cull (push out cull) out))
 		draws))
@@ -1828,8 +1848,9 @@
 				;once in a draw, one named twice and the GPU draws none of it
 				(list (list 'thirds (if (= sub_frames 3) +double_1 +double_0)))
 				+sub_pictures mean_files))
-			(cat passes (map! (lambda (view name) (list name (first size) (second size) :nil (sub-draws scene view)))
-				(list (sub-views edge_x edge_y look) +sub_names) 0 sub_frames)))
+			(cat passes (map! (lambda (view sun_view name)
+					(list name (first size) (second size) :nil (sub-draws scene view sun_view)))
+				(list (sub-views edge_x edge_y look) (sub-suns sun_lens) +sub_names) 0 sub_frames)))
 		(. render :frame scene passes))
 	(when pass_now (setq sun_gpu_lens (first pass_now) sun_pass :nil))
 	(++ frames))

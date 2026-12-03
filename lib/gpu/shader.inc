@@ -15,11 +15,12 @@
 ;	input, (name type default min max)
 ;	const and global, (name type expr)
 ;	func, (name type ((name type) ...) block)
-;	stage, (kind attrs varyings textures buffers instances), kind is
+;	stage, (kind attrs varyings textures buffers instances mips), kind is
 ;	:pixel, :vertex, :func or :kernel, an attr and a varying are (name
 ;	type), a texture is (name), a buffer is (name type access), access
-;	:read or :write, and instances how many of the attrs, the last, are
-;	each instance's, not each vertex's, (definstance)
+;	:read or :write, instances how many of the attrs, the last, are
+;	each instance's, not each vertex's, (definstance), and mips a bit
+;	for each texture read filtered, (deftexture name :mip)
 ;
 ;a file with no main is not a shader, it is functions, kind :func. Each
 ;can be made into a native function that Lisp calls, with numbers,
@@ -65,6 +66,10 @@
 ;	(:elemset name expr expr), a buffer's element at an index given a value
 
 ; these lists are not + constants, a prebound list would be run as a form
+;the most pictures a pixel shader reads, as many as the host binds to a
+;pair, max_pair_textures of src/host/gpu_sdl3.cpp
+(defq +shader_textures_most 8)
+
 (defq *sh_types* '(:float :int :bool :vec2 :vec3 :vec4 :mat4)
 	*sh_input_types* '(:float :int :vec2 :vec3 :vec4 :mat4)
 	*sh_vertex_types* '(:float :vec2 :vec3 :vec4)
@@ -140,6 +145,17 @@
 	; (shader-textures program) -> ((name) ...)
 	;the pictures a pixel shader reads from, in the order it has them
 	(elem-get (elem-get program 4) 3))
+
+(defun shader-texture-mips (program)
+	; (shader-texture-mips program) -> mask
+	;a bit for each picture a pixel shader reads filtered, by where it is
+	;in its textures, (deftexture name :mip): the GPU reads it blended
+	;from its pixels round a place and from the copies of it each half
+	;the size before, as many as it is far off, so it is as fine far off
+	;as near and never shimmers; the nodes with no GPU blend its four
+	;pixels round a place. The rest are read the one pixel a place is in
+	(defq stage (elem-get program 4))
+	(if (> (length stage) 6) (elem-get stage 6) 0))
 
 (defun shader-buffers (program)
 	; (shader-buffers program) -> ((name type access) ...)
@@ -667,7 +683,7 @@
 	;function gives and takes. No body is read or checked, and the consts
 	;and globals are :lazy. (shader-full) reads the rest when it is wanted.
 	(defq syms (list) funcs (list) inputs (list) consts (list) globals (list)
-		attrs (list) instances (list) varyings (list) textures (list) buffers (list) sets_varying :nil
+		attrs (list) instances (list) varyings (list) textures (list) mips 0 buffers (list) sets_varying :nil
 		const_only :nil ret_type :nil loop_depth 0)
 	(each (lambda (form)
 			(unless (and (list? form) (nempty? form)) (sh-err "not a declaration" form))
@@ -710,9 +726,13 @@
 						(list form) 2 -1))
 				((eql op 'deftexture)
 					;a picture the shader reads from, with (texture name uv). It
-					;is given beside the inputs, and is not one: it is no number
-					(unless (= n 1) (sh-err "wrong number of args" form))
+					;is given beside the inputs, and is not one: it is no number.
+					;:mip after the name, it is read filtered, (shader-texture-mips).
+					;No more than the host binds to a pair
+					(unless (or (= n 1) (and (= n 2) (eql (third form) :mip))) (sh-err "wrong number of args" form))
 					(sh-name name form)
+					(if (>= (length textures) +shader_textures_most) (sh-err "too many textures" form))
+					(if (= n 2) (setq mips (logior mips (<< 1 (length textures)))))
 					(push syms (list name :texture :texture (length textures)))
 					(push textures (list name)))
 				((eql op 'defbuffer)
@@ -792,8 +812,8 @@
 		(if (nempty? attrs) (sh-err "a pixel shader has no attrs" (first (first attrs))))
 		(if sets_varying (sh-err "a pixel shader can not set a varying" 'main)))
 	(if head_only
-		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers instance_count) :nil :nil :nil)
-		(list inputs consts globals funcs (list kind attrs varyings textures buffers instance_count) (shader-key (str forms)) :nil :nil)))
+		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers instance_count mips) :nil :nil :nil)
+		(list inputs consts globals funcs (list kind attrs varyings textures buffers instance_count mips) (shader-key (str forms)) :nil :nil)))
 
 (defun shader-read (stream)
 	; (shader-read stream) -> forms

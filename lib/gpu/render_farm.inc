@@ -142,8 +142,10 @@
 	;app's is shown at: a frame is put on show when it is whole, the two
 	;exchange their textures, (whole), so what is shown is never a frame
 	;part drawn, nor a texture nothing has been drawn into yet. Only ever
-	;shown, +canvas_flag_free, it has no pixmap, the GPU never wants one;
-	;a new one each frame, (whole)
+	;shown, +canvas_flag_free, it has no pixmap, the GPU never wants one.
+	;Kept, and made again only when the size changes: two textures, the
+	;one on show and this, change places each frame, none made or let go
+	;of per frame
 	(defq size (. (get :canvas this) :constraint))
 	(unless (and (get :back this) (same-size? size (get :back_size this)))
 		(def this :back (Canvas (first size) (second size) 1 +canvas_flag_free) :back_size size))
@@ -190,10 +192,9 @@
 	(defq canvas (get :canvas this))
 	(cond
 		((not canvas))
-		;the texture put off show may be in a frame of the GUI's still, so
-		;the GPU is never given it again: the next frame has a new canvas
-		;to draw into, with no pixmap, (back)
-		((= how +strip_texture) (. canvas :exchange (get :back this)) (def this :back :nil)
+		;the texture put off show is the back's now, the next frame drawn
+		;into it, (back)
+		((= how +strip_texture) (. canvas :exchange (get :back this))
 			;the GPU has the frames: the render's pixels let go of, unless
 			;the GPU only stands in for the nodes
 			(unless (or (get :standby this) (get :parked this)) (def this :pixels :nil)))
@@ -339,10 +340,13 @@
 		(defq ticks (% (inc (get :ticks this)) +tick_rate) jobs (get :jobs this))
 		(def this :ticks ticks)
 		;the GPU's first frame out too long, its shader is not ready yet: the
-		;CPU has the frames till it is
-		(and jobs (get :parks this) (eql (get :kind this) :gpu) (get :out this) (not (get :gpu_ready this))
-			(> (- (pii-time) (get :began this)) (get :gpu_warm this))
-			(gpu-park))
+		;CPU has the frames till it is, that one too, drawn again now, not
+		;lost: an app that draws only now and then, the sun's map, waits on
+		;that one, and would take it as whole with nothing drawn
+		(when (and jobs (get :parks this) (eql (get :kind this) :gpu) (get :out this) (not (get :gpu_ready this))
+				(> (- (pii-time) (get :began this)) (get :gpu_warm this)))
+			(gpu-park)
+			(. this :frame (get :draws this)))
 		(if (defq parked (get :parked this)) (. parked :refresh (get :gpu_patience this)))
 		(setq jobs (get :jobs this))
 		(and jobs (= ticks 0)

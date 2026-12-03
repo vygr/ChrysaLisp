@@ -73,22 +73,9 @@
 (defun canvas-clip-runs (rec)
 	; (canvas-clip-runs rec) -> runs
 	;the run set, a +clip nums, of what one fill recorded, (canvas-clip)
-	;kind 2: its rows in order down, each row's runs in order along it
-	(defq n (/ (length rec) 4))
-	(ifn (> n 0) (nums 0 0 0)
-		(defq y0 (first rec) rows (- (elem-get rec (* (dec n) 4)) y0 -1) out (nums y0 rows) q 0)
-		;the place of each row's first run, counted in runs, and the end
-		(each! (lambda ()
-				(defq y (+ y0 (!)))
-				(while (and (< q n) (< (elem-get rec (* q 4)) y)) (++ q))
-				(push out q))
-			'() 0 (inc rows))
-		;each run's x x1 coverage
-		(each! (lambda ()
-				(defq i (* (!) 4))
-				(push out (elem-get rec (+ i 1)) (elem-get rec (+ i 2)) (elem-get rec (+ i 3))))
-			'() 0 n)
-		out))
+	;kind 2: its rows in order down, each row's runs in order along it,
+	;gui/canvas/lisp_clip.vp. Bound as it is first called
+	((ffi "gui/canvas/lisp_clip_runs") rec))
 
 (defun canvas-clip-bounds (runs)
 	; (canvas-clip-bounds runs) -> :nil | (x y x1 y1)

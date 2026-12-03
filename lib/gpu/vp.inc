@@ -37,6 +37,9 @@
 	;a byte of a pixel as a number of 0 to 1 is it over this, the nearest
 	;single to that, as a GPU has it, and the Lisp back end
 	+sv_255 (n2d 255)
+	;a picture read filtered: the place's pixel is half a pixel on from
+	;its corner, and how far it is between two is of 256, (sv-texture-mip)
+	+sv_half (n2d 0.5) +sv_256 (n2d 256)
 	;this much work, a pixel is 1, and a native function gives the other
 	;tasks of its node a turn
 	+sv_work 16384
@@ -388,6 +391,124 @@
 	(sv-put tmp) (sv-put rl)
 	ri)
 
+(defun sv-tex-wrap (r limit)
+	;a place of 0 to 1 that goes round again, in a float register, used
+	;up, as the two pixels of that many either side of it, round again,
+	;and how far it is from the first to the second, of 256: three new int
+	;registers. limit is where in the frame the many is
+	(defq rl (sv-getr) fl (sv-getf) tmp (sv-getf) i0 (sv-getr) i1 (sv-getr)
+		low (sv-new-label) ok (sv-new-label))
+	(sv-emit 'vp-cpy-ff r tmp)
+	(sv-floor tmp)
+	(sv-emit 'vp-sub-ff tmp r)
+	(sv-emit 'vp-load-rcr :r13 limit rl)
+	(sv-emit 'vp-cvt-rf rl fl)
+	(sv-emit 'vp-mul-ff fl r)
+	(sv-emit 'vp-sub-ff (defq k (sv-const +sv_half)) r)
+	(sv-put k)
+	(sv-emit 'vp-cpy-ff r tmp)
+	(sv-floor tmp)
+	(sv-emit 'vp-sub-ff tmp r)
+	(sv-emit 'vp-cvt-fr tmp i0)
+	(sv-emit 'vp-bge-cr 0 i0 (sv-q low))
+	(sv-emit 'vp-add-rr rl i0)
+	(sv-emit 'vp-label (sv-q low))
+	(sv-emit 'vp-cpy-rr i0 i1)
+	(sv-emit 'vp-add-cr 1 i1)
+	(sv-emit 'vp-blt-rr rl i1 (sv-q ok))
+	(sv-emit 'vp-xor-rr i1 i1)
+	(sv-emit 'vp-label (sv-q ok))
+	(sv-emit 'vp-mul-ff (setq k (sv-const +sv_256)) r)
+	(sv-emit 'vp-cvt-fr r rl)
+	(sv-puts (list k fl tmp r))
+	(list i0 i1 rl))
+
+(defun sv-tex-spread (r t)
+	;a pixel of 32 bits in r, each of its four bytes to 16 bits of its own,
+	;blue, red, green and alpha from the bottom, so all four are weighed
+	;and added at once with no carry from one to the next. t is used
+	(sv-emit 'vp-cpy-rr r t)
+	(sv-emit 'vp-shr-cr 8 t)
+	(sv-emit 'vp-and-cr 0x00ff00ff t)
+	(sv-emit 'vp-and-cr 0x00ff00ff r)
+	(sv-emit 'vp-shl-cr 32 t)
+	(sv-emit 'vp-or-rr t r))
+
+(defun sv-tex-mix (a b w t)
+	;two spread pixels, a and b, the second weighed w of 256, the first the
+	;rest, to a, spread. b and t are used
+	(sv-emit 'vp-cpy-cr 256 t)
+	(sv-emit 'vp-sub-rr w t)
+	(sv-emit 'vp-mul-rr t a)
+	(sv-emit 'vp-mul-rr w b)
+	(sv-emit 'vp-add-rr b a)
+	(sv-emit 'vp-shr-cr 8 a)
+	(sv-emit 'vp-cpy-cr 0x00ff00ff00ff00ff t)
+	(sv-emit 'vp-and-rr t a))
+
+(defun sv-tex-row (y x0 x1 w)
+	;the two pixels of a row, where it starts in y, at x0 and x1, mixed by
+	;w, to y, spread
+	(defq b (sv-getr) t (sv-getr))
+	(sv-emit 'vp-cpy-rr y b)
+	(sv-emit 'vp-add-rr x1 b)
+	(sv-emit 'vp-load-rcr-ui b 0 b)
+	(sv-emit 'vp-add-rr x0 y)
+	(sv-emit 'vp-load-rcr-ui y 0 y)
+	(sv-tex-spread y t)
+	(sv-tex-spread b t)
+	(sv-tex-mix y b w t)
+	(sv-puts (list b t)))
+
+(defun sv-texture-mip (at uv)
+	;the color of a picture at a place, read filtered, (deftexture name
+	;:mip), four new float registers: the four pixels round it blended, as
+	;much of each as it is near, round again at the edges, the bytes of
+	;all four at once in one register. The copies each half the size a GPU
+	;reads far off are not had, it is the picture as it is. A picture of
+	;no width is none, and is nothing
+	(defq out (map! (lambda () (sv-getf)) '() 0 4) k (sv-const +sv_255)
+		l_none (sv-new-label) l_end (sv-new-label) rw (sv-getr))
+	(sv-emit 'vp-load-rcr :r13 (+ at 8) rw)
+	(sv-emit 'vp-beq-cr 0 rw (sv-q l_none))
+	(sv-put rw)
+	(bind '(x0 x1 wx) (sv-tex-wrap (first uv) (+ at 8)))
+	(bind '(y0 y1 wy) (sv-tex-wrap (second uv) (+ at 16)))
+	;where the two rows start
+	(sv-emit 'vp-shl-cr 2 x0)
+	(sv-emit 'vp-shl-cr 2 x1)
+	(defq t (sv-getr))
+	(sv-emit 'vp-load-rcr :r13 (+ at 24) t)
+	(sv-emit 'vp-mul-rr t y0)
+	(sv-emit 'vp-mul-rr t y1)
+	(sv-emit 'vp-load-rcr :r13 at t)
+	(sv-emit 'vp-add-rr t y0)
+	(sv-emit 'vp-add-rr t y1)
+	(sv-put t)
+	(sv-tex-row y0 x0 x1 wx)
+	(sv-tex-row y1 x0 x1 wx)
+	(sv-puts (list x0 x1 wx))
+	(setq t (sv-getr))
+	(sv-tex-mix y0 y1 wy t)
+	;the four bytes back to 32 bits
+	(sv-emit 'vp-cpy-rr y0 y1)
+	(sv-emit 'vp-shr-cr 24 y1)
+	(sv-emit 'vp-and-cr 0x00ff00ff y0)
+	(sv-emit 'vp-or-rr y1 y0)
+	(each (lambda (r shift)
+			(sv-emit 'vp-cpy-rr y0 t)
+			(if (/= shift 0) (sv-emit 'vp-shr-cr shift t))
+			(sv-emit 'vp-and-cr 0xff t)
+			(sv-emit 'vp-cvt-rf t r)
+			(sv-emit 'vp-div-ff k r)) out '(16 8 0 24))
+	(sv-emit 'vp-jmp (sv-q l_end))
+	(sv-emit 'vp-label (sv-q l_none))
+	;nothing, a number less itself
+	(each (# (sv-emit 'vp-cpy-ff k %0) (sv-emit 'vp-sub-ff k %0)) out)
+	(sv-emit 'vp-label (sv-q l_end))
+	(sv-puts (list y0 y1 wy t k))
+	out)
+
 (defun sv-texture (at uv)
 	;the color of a picture at a place, four new float registers. at is
 	;where in the frame the picture is said, uv the two registers of the
@@ -461,7 +582,9 @@
 	(defq types (map (const first) args) ta (first types) va (shader-dim ta))
 	(cond
 		((eql op 'texture)
-			(sv-texture (elem-get tex_at (elem-get (first args) 3)) a))
+			;read filtered if it is said to be, (shader-texture-mips)
+			(defq ti (elem-get (first args) 3))
+			((if (bits? tex_mips (<< 1 ti)) sv-texture-mip sv-texture) (elem-get tex_at ti) a))
 		((eql op 'elem-get)
 			;an element of a buffer, 32 bits, a float a single as it is
 			(sv-emit 'vp-shl-cr 2 (first b))
@@ -1330,7 +1453,7 @@
 	;the frame starts with the inputs, then the varyings of the pixel
 	;being shaded, then what the walk of the triangles keeps
 	(each (lambda ((name type &ignore)) (push vars (list name (sv-slots type)))) (first program))
-	(defq tex_at (sv-tex-slots program))
+	(defq tex_at (sv-tex-slots program) tex_mips (shader-texture-mips program))
 	(defq vary_at frame_size)
 	(each (lambda ((name type)) (push vars (list name (sv-slots type)))) (shader-varyings program))
 	(defq vary_slots (/ (- frame_size vary_at) 8))
@@ -1421,7 +1544,7 @@
 	;the frame starts with the inputs, then the textures, then what the
 	;tile loop keeps
 	(each (lambda ((name type &ignore)) (push vars (list name (sv-slots type)))) inputs)
-	(defq tex_at (sv-tex-slots program))
+	(defq tex_at (sv-tex-slots program) tex_mips (shader-texture-mips program))
 	(bind '(s_x0 s_x1 s_x s_y s_y1 s_mode s_height s_out s_skip s_work)
 		(map! (lambda () (sv-slots :int)) '() 0 10))
 	(bind '((frag) ret) (sv-program program "s"))

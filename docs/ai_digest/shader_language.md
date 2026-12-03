@@ -125,8 +125,8 @@ as there are: `(definput :vec3 sun daylight)`, a function's `(:vec3 p n
   `(defvarying type name ...)`, of a vertex shader and of the pixel shader
   that goes with it, the type first and then each name of that type, see
   Vertex Shaders below.
-* `(deftexture name)`. A picture a pixel shader reads from, see Textures
-  below. A vertex shader has none.
+* `(deftexture name [:mip])`. A picture a pixel shader reads from, read
+  filtered with `:mip`, see Textures below. A vertex shader has none.
 
 All of them share one set of names, the shader's and its imports': a
 function can not be called what an input, a constant or a varying is, nor
@@ -590,6 +590,19 @@ expression can be, it can not be given a value, and a name declared a texture
 is nothing else. `(shader-textures program)` is the names, in the order they
 were declared, which is the order they are given in.
 
+`(deftexture name :mip)` reads the picture filtered: the four pixels round
+the place blended, as much of each as it is near, the edges going round as
+the picture repeats. On the GPU it is read from copies of the picture each
+half the size, down to a pixel, that the GPU makes when the picture is put
+there, two copies nearest the size a pixel of the frame covers blended, so a
+picture far off is the mean of as much of it as a pixel covers and never
+shimmers. Native code blends the four pixels of the picture as it is, with
+no smaller copies, the bytes of all four in one 64 bit register, each byte
+in 16 bits of its own, weighed of 256, so it is near the GPU's at the size
+the picture is drawn at, and the frames of a picture drawn smaller are not
+the same. `(shader-texture-mips program)` is a mask, a bit for each texture
+read filtered, by where it is in the textures.
+
 The same shader on each back end reads the same pixel. How the picture is
 given differs:
 
@@ -600,8 +613,9 @@ given differs:
   nothing, black and clear.
 * On the GPU, `(gpu-draw)`: a list of pictures as the fifth thing of
   a draw, `(pair mesh vblock pblock pictures)`, each from `(gpu-picture
-  pixels width height)`, a copy on the GPU of the pixels of a pixmap, a str
-  of them or the block of a buf they are in. It is a copy: what is done to
+  pixels width height [mips])`, a copy on the GPU of the pixels of a
+  pixmap, a str of them or the block of a buf they are in, with its copies
+  each half the size if mips. It is a copy: what is done to
   the pixels after is not seen, and it is let go of with
   `(gpu-picture-free)`.
 * By strips, `(shader-strip)`: a list of textures as the sixth thing of a
@@ -615,13 +629,20 @@ given differs:
 In MSL a texture is a `texture2d<float>` and a sampler, args of the
 fragment function at `[[texture(i)]]` and `[[sampler(i)]]`. In SPIR-V it is a
 sampled image at set 2, binding i, read with `OpImageSampleImplicitLod`. In
-GLSL it is a `sampler2D` uniform. The driver has the one sampler, nearest and
-repeat, for all of them. The layout a pair is made with has a byte for how
-many textures the pixel shader has, after the bytes of the attrs, and a
-frame has a handle for each, 8 bytes, after the two blocks of a draw. A pair
-can have 8.
+GLSL it is a `sampler2D` uniform. The driver has two samplers, nearest and
+repeat for a texture read as it is, and linear, between the copies too, and
+repeat for one read filtered, with no more reads along a slant: eight times
+the reads of a picture read many times a pixel cost more than what they
+stood for. The layout a pair is made with has a byte for how many textures
+the pixel shader has, after the bytes of the attrs, then the instances' and
+a byte of the mask, and a frame has a handle for each, 8 bytes, after the
+two blocks of a draw. A pair can have 8, `+shader_textures_most`, and a ninth
+`deftexture` is an error. A picture read filtered is made on the GPU with
+its copies, `(gpu-picture pixels width height mips)`, and a strip's child
+makes it so for a pair that reads it filtered.
 
-`tests/gpu/test_texture.lisp` holds the back ends to each other.
+`tests/gpu/test_texture.lisp` holds the back ends to each other, and
+`tests/gpu/test_mip.lisp` a picture read filtered by the CPU and the GPU.
 
 ### The moon of the Flight demo
 

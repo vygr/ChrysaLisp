@@ -22,7 +22,7 @@
 	(dec-method :pair_destroy :nil :virtual (:r0) (:r0))
 	(dec-method :mesh_create :nil :virtual (:r0 :r1) (:r0))
 	(dec-method :mesh_destroy :nil :virtual (:r0) (:r0))
-	(dec-method :picture_create :nil :virtual (:r0 :r1 :r2) (:r0))
+	(dec-method :picture_create :nil :virtual (:r0 :r1 :r2 :r3) (:r0))
 	(dec-method :picture_destroy :nil :virtual (:r0) (:r0))
 	(dec-method :target_create :nil :virtual (:r0 :r1) (:r0))
 	(dec-method :target_destroy :nil :virtual (:r0) (:r0))

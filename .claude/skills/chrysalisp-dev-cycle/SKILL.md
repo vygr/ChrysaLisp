@@ -87,7 +87,19 @@ marked mandatory apply to every session.
 *	`bench`, `cmd/bench.lisp`: the benchmarks, `tests/bench/bench_*.lisp`.
 	`bench -s file` before a change, `bench -c file` after. Not tests. On
 	a quiet machine, one node: a few percent of a few ns is as likely the
-	machine as the code, and one size of data is not enough.
+	machine as the code, and one size of data is not enough. `-s` takes
+	the file it saves to: `bench -s before.txt tests/bench/bench_x.lisp`,
+	never the module path after `-s`, which it writes over.
+
+*	**Counting VP instructions**, exact where a timer is noise (the SVG
+	blur, 2026-12-03): in the clone only, a debug host whose
+	`src/host/vp64.cpp` `NEXT` adds one to a global `vp64_icount`, and
+	whose `pii_gettime` in `pii_darwin.cpp` returns `vp64_icount / 1000`
+	when `run_emu`, so timers stay near real time. `make all boot vp`, then
+	run a probe with `-e`: `(pii-time)` differences times 1000 are the
+	instructions between, region by region, `time-it` and `time-add` too.
+	It sees only VP: what a host call does (an allocation's memory, a GPU
+	call) is not counted, and it sees no cache. Put the host back after.
 
 *	`mesh`, `cmd/mesh.lisp`: who is in the mesh, and why a machine is not.
 	`mesh -j` joins, `mesh -k` makes a key. `docs/intro/mesh.md`.

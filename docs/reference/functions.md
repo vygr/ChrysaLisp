@@ -1656,8 +1656,10 @@ the canvas the GPU draws a frame into, off the screen, the size the
 app's is shown at: a frame is put on show when it is whole, the two
 exchange their textures, (whole), so what is shown is never a frame
 part drawn, nor a texture nothing has been drawn into yet. Only ever
-shown, +canvas_flag_free, it has no pixmap, the GPU never wants one;
-a new one each frame, (whole)
+shown, +canvas_flag_free, it has no pixmap, the GPU never wants one.
+Kept, and made again only when the size changes: two textures, the
+one on show and this, change places each frame, none made or let go
+of per frame
 ```
 
 ### backdrop-lines
@@ -2709,7 +2711,8 @@ the runs of two rows as one on the end of out, by op, :and or :or
 (canvas-clip-runs rec) -> runs
 
 the run set, a +clip nums, of what one fill recorded, (canvas-clip)
-kind 2: its rows in order down, each row's runs in order along it
+kind 2: its rows in order down, each row's runs in order along it,
+gui/canvas/lisp_clip.vp. Bound as it is first called
 ```
 
 ### canvas-darker
@@ -6423,8 +6426,10 @@ a vertex shader and a pixel shader that draw triangles, MSL text or
 SPIR-V modules, of the language (gpu-format) says, their functions
 vertex_main and fragment_main. layout is a str, a byte each: how many
 attrs a vertex has, the cull, 0 none, 1 those that face away, 2
-those that face us, how many floats each attr is, and how many
-pictures the pixel shader reads from. It is built on a thread of the
+those that face us, how many floats each attr is, how many pictures
+the pixel shader reads from, how many of the attrs are an instance's,
+and a bit for each picture it reads filtered, from its copies each
+half the size, (gpu-picture). It is built on a thread of the
 host, a (gpu-draw) with it gives 0 till it is
 ```
 
@@ -6446,11 +6451,13 @@ with that; the frames are the CPU's meanwhile, from the next
 ### gpu-picture
 
 ```code
-(gpu-picture pixels width height) -> :nil | picture
+(gpu-picture pixels width height [mips]) -> :nil | picture
 
 a picture a pixel shader reads from, a copy on the GPU of width by
 height pixels of 32 bits, as a pixmap has them, the top row first.
-pixels is a str of them, or a buf they are the block of
+pixels is a str of them, or a buf they are the block of. With mips
+the GPU makes copies of it each half the size, down to a pixel, for a
+pair that reads it filtered, (gpu-pair)
 ```
 
 ### gpu-picture-free
@@ -14945,6 +14952,19 @@ a picture as the Lisp back end reads one, its pixels a str, row by
 row, the top row first, each a 32 bit argb as the pixmap has them
 ```
 
+### shader-texture-mips
+
+```code
+(shader-texture-mips program) -> mask
+
+a bit for each picture a pixel shader reads filtered, by where it is
+in its textures, (deftexture name :mip): the GPU reads it blended
+from its pixels round a place and from the copies of it each half
+the size before, as many as it is far off, so it is as fine far off
+as near and never shimmers; the nodes with no GPU blend its four
+pixels round a place. The rest are read the one pixel a place is in
+```
+
 ### shader-textures
 
 ```code
@@ -19095,6 +19115,22 @@ which pixel of that many it is, to a new int register. limit is
 where in the frame the many is. The float register is used up
 ```
 
+### sv-tex-mix
+
+```code
+two spread pixels, a and b, the second weighed w of 256, the first the
+
+rest, to a, spread. b and t are used
+```
+
+### sv-tex-row
+
+```code
+the two pixels of a row, where it starts in y, at x0 and x1, mixed by
+
+w, to y, spread
+```
+
 ### sv-tex-slots
 
 ```code
@@ -19102,6 +19138,25 @@ room in the frame for the textures of a pixel shader, after its
 
 inputs: for each where its pixels are, how wide and how high it is,
 and how many bytes a row of it is, 8 bytes each. -> where each begins
+```
+
+### sv-tex-spread
+
+```code
+a pixel of 32 bits in r, each of its four bytes to 16 bits of its own,
+
+blue, red, green and alpha from the bottom, so all four are weighed
+and added at once with no carry from one to the next. t is used
+```
+
+### sv-tex-wrap
+
+```code
+a place of 0 to 1 that goes round again, in a float register, used
+
+up, as the two pixels of that many either side of it, round again,
+and how far it is from the first to the second, of 256: three new int
+registers. limit is where in the frame the many is
 ```
 
 ### sv-texture
@@ -19112,6 +19167,18 @@ the color of a picture at a place, four new float registers. at is
 where in the frame the picture is said, uv the two registers of the
 place, which are used up. The one pixel the place is in. A picture
 of no width is none, and is nothing
+```
+
+### sv-texture-mip
+
+```code
+the color of a picture at a place, read filtered, (deftexture name
+
+:mip), four new float registers: the four pixels round it blended, as
+much of each as it is near, round again at the edges, the bytes of
+all four at once in one register. The copies each half the size a GPU
+reads far off are not had, it is the picture as it is. A picture of
+no width is none, and is nothing
 ```
 
 ### sv-var

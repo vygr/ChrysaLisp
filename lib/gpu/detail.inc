@@ -22,12 +22,12 @@
 
 ;the rate under which it is slow and over which it is fast, frames a
 ;second, unless the app says, the band's middle the balance gathers
-;from; how long it is left alone after a start, a step or a hold;
+;from: low enough that a machine a little short of 60 keeps its detail; how long it is left alone after a start, a step or a hold;
 ;how far under the middle, in half bands, a step down is, and how far
 ;over a step up; how soon a step down after a step up to there has the
 ;step up go further next time, the most times it does, and how long
 ;till each of those is forgiven. Times are in seconds, a (:fit) each
-(defq +detail_least 50 +detail_most 60 +detail_settle 3
+(defq +detail_least 45 +detail_most 60 +detail_settle 3
 	+detail_down 2 +detail_up 4 +detail_failed 20 +detail_fails 3 +detail_forgive 60)
 
 (defclass Detail (least &optional rung) :nil

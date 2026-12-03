@@ -14,6 +14,8 @@ docs/reference/vp_classes/canvas.cwb
 
 ### (canvas-clip-blur-runs runs x y w h boxes [clip])
 
+### (canvas-clip-runs rec)
+
 ### (create-canvas width height scale flags)
 
 ### (create-canvas-pixmap pixmap)
@@ -40,21 +42,36 @@ docs/reference/vp_classes/canvas.cwb
 
 ## VP methods
 
-### :blur_line -> gui/canvas/blur_line
+### :blur_line3 -> gui/canvas/blur_line3
 
 ```code
 inputs
 :r0 = the line's first int (ptr)
 :r1 = its length (ints)
 :r2 = from one to the next (bytes)
-:r3 = a work line of length + 2 * (box + 1) ints (ptr)
-:r4 = the box (ints)
-:r5 = how far it reaches back (ints)
+:r3 = two work lines, each length + 2 * (box + 1) ints, the widest (ptr)
+:r4 = its three boxes, each its width and how far it reaches back,
+longs (ptr)
 trashes
-:r0-:r1, :r5-:r12
+:r0-:r1, :r4-:r14
+```
+
+### :blur_pair3 -> gui/canvas/blur_pair3
+
+```code
+inputs
+:r0 = the line's first pair of ints, 8 byte aligned (ptr)
+:r1 = its length (pairs)
+:r2 = from one pair to the next (bytes)
+:r3 = two work lines, each length + 2 * (box + 1) longs, the widest (ptr)
+:r4 = its three boxes, each its width and how far it reaches back,
+longs (ptr)
+trashes
+:r0-:r1, :r3-:r14
 info
-each int the mean of the box of them from reach back, those off the
-line none; the line copied first, with box + 1 noughts each end
+as (:blur_line3), two lines side by side, two columns of the mask, a
+pair of ints a long, read and written the once, each line its own sums
+in a register of its own, so both are as one line alone has them
 ```
 
 ### :clip_valid -> gui/canvas/clip_valid
@@ -178,8 +195,9 @@ inputs
 :r3 = its width (pixels)
 :r4 = its height (pixels)
 :r5 = a +clip run set, nums object (ptr)
+:r6 = from one row to the next (ints)
 trashes
-:r0, :r2-:r13
+:r0, :r2-:r14
 info
 each int of the mask times the clip's coverage there, >> 7, none
 where the clip has none: a blur kept to a clip before it is made runs

@@ -159,9 +159,10 @@ in front never fades:
 3. The rocks drawn to 70% of the way.
 4. The rocks drawn to 55% of the way.
 
-Space starts at the least the first time and goes up a level while it holds
-58 frames a second or more, down a level while it is under 50, and keeps the
-level it was at. A change of level eases the distance over a second or two,
+Space starts at the least the first time. Each second how far its rate is
+over or under 52 frames a second, the middle of 45 to 60, is added up, and
+a level down is taken when that is far enough under, a level up when far
+enough over, lib/gpu/detail.inc. It keeps the level it was at. A change of level eases the distance over a second or two,
 so rocks go into the dark sooner, not at once. The status line says the
 rate, how frames are drawn, and the detail if it is less than all of it.
 

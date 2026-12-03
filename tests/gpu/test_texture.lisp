@@ -137,3 +137,45 @@
 		(some (# (eql (str (rest %0)) (str (list tx_var 33 0)))) (tx-has tx_spv 71))))
 (assert-eq "SPIR-V: it is read the once, at a place" 1 (length (tx-has tx_spv 87)))
 (assert-true "SPIR-V: the vertex module has none" (empty? (tx-has (tx-insts (first (shader-spirv-pair tx_vert tx_pix))) 25)))
+
+;a picture read filtered, (deftexture name :mip): the GPU blends it from
+;its copies each half the size, the nodes with no GPU the four pixels round
+;a place, all four bytes in one register, each weighed of 256
+(assert-eq "a texture read filtered is a bit of the mask, by where it is" 2
+	(shader-texture-mips (tx-src "(deftexture pic)" "(deftexture more :mip)"
+		"(defun main :vec4 (:vec2 frag) (+ (texture pic frag) (texture more frag)))")))
+(assert-eq "none read filtered, no bits" 0 (shader-texture-mips tx_prog))
+(assert-eq "known from the head of a file alone" 1
+	(shader-texture-mips (shader-compile (shader-read (string-stream
+		"(deftexture pic :mip) (defun main :vec4 (:vec2 frag) (texture pic frag))")) :t)))
+(assert-list-eq "the textures are as they were" '((pic))
+	(shader-textures (tx-src "(deftexture pic :mip)" "(defun main :vec4 (:vec2 frag) (texture pic frag))")))
+(assert-error "only :mip after the name" (tx-src "(deftexture pic :blur)" "(defun main :vec4 (:vec2 frag) (texture pic frag))") {Shader, wrong number of args !})
+(assert-error "no more textures than the host binds to a pair"
+	(apply (const tx-src) (cat (map! (# (cat "(deftexture t" (str (!)) ")")) '() 0 (inc +shader_textures_most))
+		(list "(defun main :vec4 (:vec2 frag) (vec4 1.0))"))) {Shader, too many textures !})
+
+;a picture of 2 by 2, its left column black and its right white, read at a
+;place across: half way between the two pixels' middles, at one's middle,
+;and at the left edge, which is half way round to the right column
+(defq tx_two (Canvas 2 2))
+(.-> tx_two (:set_color 0xff000000) (:plot 0 0) (:plot 0 1) (:set_color 0xffffffff) (:plot 1 0) (:plot 1 1))
+(defun tx-at (prog u)
+	; (tx-at prog u) -> doubles
+	;the color the program reads at u across, a third of the way down
+	(defq native (shader-vp prog))
+	(first (shader-vp-pixels native (shader-vp-frame prog native
+		(list (list 'at (list u 0.33)) (list 'pic (getf tx_two +canvas_pixmap 0)))) 0 0 1 1)))
+(defq tx_filtered (tx-src "(definput :vec2 at)" "(deftexture pic :mip)" "(defun main :vec4 (:vec2 frag) (texture pic at))")
+	tx_nearest (tx-src "(definput :vec2 at)" "(deftexture pic)" "(defun main :vec4 (:vec2 frag) (texture pic at))")
+	tx_grey (tx-byte 127) tx_black (tx-byte 0) tx_white (tx-byte 255))
+(assert-eq "filtered, half way between black and white is grey, its alpha all there"
+	(str (doubles tx_grey tx_grey tx_grey tx_white)) (str (tx-at tx_filtered 0.5)))
+(assert-eq "at the middle of a pixel, that pixel" (str (doubles tx_black tx_black tx_black tx_white)) (str (tx-at tx_filtered 0.25)))
+(assert-eq "and the other" (str (doubles tx_white tx_white tx_white tx_white)) (str (tx-at tx_filtered 0.75)))
+(assert-eq "at the edge it goes round, half the right column" (str (doubles tx_grey tx_grey tx_grey tx_white)) (str (tx-at tx_filtered 0.0)))
+(assert-eq "read the one pixel, half way is the pixel it is in" (str (doubles tx_white tx_white tx_white tx_white)) (str (tx-at tx_nearest 0.5)))
+(assert-true "MSL and SPIR-V read it as any texture, the GPU's sampler does the rest"
+	(and (found? (shader-msl tx_filtered) "pic_.sample(pic_s, ")
+		(= 1 (length (tx-has (tx-insts (second (shader-spirv-pair tx_vert (tx-src "(deftexture pic :mip)" "(defvarying :vec2 uv)"
+			"(defun main :vec4 (:vec2 frag) (texture pic uv))")))) 87)))))

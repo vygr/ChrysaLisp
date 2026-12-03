@@ -3,8 +3,8 @@
 (import "lib/gpu/detail.inc")
 
 ;the rates of a second each fitted, and the GPU's rung after each. One
-;ladder of the GPU's, none of the CPU's, its band 50 to 60, the middle 55:
-;a step down at 10 under, a step up at 20 over, or 40, 80 after a step up
+;ladder of the GPU's, none of the CPU's, its band 45 to 60, the middle 52:
+;a step down at 14 under, a step up at 28 over, or 56, 112 after a step up
 ;that was soon stepped down from
 (defun dt-fits (ladder rates)
 	(map (lambda (rate) (. ladder :fit rate) (. (. ladder :gpu) :rung)) rates))
@@ -20,26 +20,26 @@
 (assert-list-eq "the first two seconds are left alone, however slow"
 	'(2 2) (dt-fits dt_ladder '(10 10)))
 (assert-list-eq "then a second far under is a step down at once"
-	'(3) (dt-fits dt_ladder '(40)))
+	'(3) (dt-fits dt_ladder '(35)))
 (assert-list-eq "after a step two seconds are left alone"
 	'(3 3) (dt-fits dt_ladder '(10 10)))
 
 (setq dt_ladder (dt-ladder 2))
-(dt-fits dt_ladder '(55 55))
+(dt-fits dt_ladder '(52 52))
 (assert-list-eq "the middle of the band moves nothing"
-	(dt-same 30 2) (dt-fits dt_ladder (dt-same 30 55)))
+	(dt-same 30 2) (dt-fits dt_ladder (dt-same 30 52)))
 (assert-list-eq "a little under, a step down in time"
-	'(2 2 2 2 3) (dt-fits dt_ladder '(53 53 53 53 53)))
+	'(2 2 2 2 3) (dt-fits dt_ladder '(49 49 49 49 49)))
 
 (setq dt_ladder (dt-ladder 2))
 (dt-fits dt_ladder '(60 60))
 (assert-list-eq "four seconds at 60 a step up"
 	'(2 2 2 1) (dt-fits dt_ladder '(60 60 60 60)))
 (assert-list-eq "a step down soon after it, back to where it was"
-	'(1 1 2) (dt-fits dt_ladder '(40 40 40)))
+	'(1 1 2) (dt-fits dt_ladder '(35 35 35)))
 (dt-fits dt_ladder '(60 60))
 (assert-list-eq "and the step up again takes twice as long"
-	'(2 2 2 2 2 2 2 1) (dt-fits dt_ladder '(60 60 60 60 60 60 60 60)))
+	'(2 2 2 2 2 2 1) (dt-fits dt_ladder '(60 60 60 60 60 60 60)))
 
 ;two ladders, the CPU's taking the longer: slow, it is the CPU's that
 ;steps down; fast, the GPU's, the side with the most room, steps up
@@ -48,10 +48,17 @@
 	(. dt_ladder :frame cpu gpu)
 	(. dt_ladder :fit rate)
 	(list (. (. dt_ladder :cpu) :rung) (. (. dt_ladder :gpu) :rung)))
-(dt-both 55 10 1) (dt-both 55 10 1)
+(dt-both 52 10 1) (dt-both 52 10 1)
 (assert-list-eq "slow, the side that takes the longer steps down"
-	'(2 1) (dt-both 40 10 1))
-(dt-both 55 10 1) (dt-both 55 10 1)
+	'(2 1) (dt-both 35 10 1))
+(dt-both 52 10 1) (dt-both 52 10 1)
 (dt-both 60 10 1) (dt-both 60 10 1) (dt-both 60 10 1)
 (assert-list-eq "fast, the side with the most room steps up"
 	'(2 0) (dt-both 60 10 1))
+
+;a machine a little short of 60, as an M4 at full detail is, keeps it;
+;one at 50 steps down, but in time
+(assert-list-eq "52 a second keeps all of it"
+	(dt-same 60 0) (dt-fits (dt-ladder) (dt-same 60 52)))
+(assert-list-eq "50 a second, a step down after the first nine"
+	'(0 0 0 0 0 0 0 0 1 1) (dt-fits (dt-ladder) (dt-same 10 50)))

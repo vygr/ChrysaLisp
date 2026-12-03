@@ -482,10 +482,12 @@ Key points:
 		Drive, Flight, Space and Water make theirs so. A canvas the app
 		draws on or reads back (Mesh's own mode, Raymarch's film) keeps a
 		pixmap. Traps met making it: `eql` on two `:constraint` lists is
-		identity, so compare sizes by number; never let the GPU draw into
-		the texture just put off show, the GUI may still be drawing it
-		(Mesh drew half frames while resizing); a canvas with no pixmap
-		takes its size from its view, `(canvas-target)` and `:constraint`.
+		identity, so compare sizes by number, or the back canvas is made
+		again each frame (Mesh's half frames while resizing, Motion's
+		flicker); the frames are two textures, the one on show and the
+		back's, exchanged each frame and kept, a new texture each frame
+		cost Drive its 60 fps; a canvas with no pixmap takes its size
+		from its view, `(canvas-target)` and `:constraint`.
 	*	The app never calls the GPU. Its child does, on its own node's,
 		`lib/gpu/compute.inc`, and both kinds of farm are made with
 		`away`, off the app's node.
@@ -506,7 +508,24 @@ Key points:
 		does nothing for it; its line of status says how each was drawn.
 		The other way, a `Render-tris` that switches to the CPU has its
 		GPU go on drawing till the CPU's children are ready, so no frame
-		is drawn in the app's own task meanwhile, `:standbys`.
+		is drawn in the app's own task meanwhile, `:standbys`. The frame
+		that was out when the GPU is set aside is drawn again by the CPU
+		at once: an app that draws now and then, the sun's map, waits on
+		that one (2026-12-03, Pi `gpu/test_sun_map` drew an empty map).
+	*	**A draw names exactly the pictures its pixel shader declares,**
+		in order. One more than its `deftexture`s and it is not drawn at
+		all, with no error: the land vanished so in an A/B that gave old
+		shaders a new picture list (2026-12-03).
+	*	**Pictures for surface detail are `(deftexture name :mip)`,** read
+		filtered by the GPU's mip copies, the CPU blending four pixels.
+		Measured 2026-12-03 on Drive: a texture standing in for each noise
+		call one for one costs what the noise did (a `noise2` is about one
+		filtered read), and anisotropic filtering times a dozen reads a
+		pixel cost the x64 7 ms; noise everywhere was 13 ms faster as a
+		map without anisotropy. So a texture pays when it holds a finished
+		result, all layers baked, colour and slope, read once or twice a
+		pixel; per pixel noise as the demos use it, gated by distance,
+		stays computed. At most 8 textures a pair.
 	*	A draw of a `Render-tris` may name a shader pair of its own,
 		`(id vvals pvals [pictures [vfile pfile]])`, and a mesh of
 		another vertex shader is told with it, `(:mesh id verts vfile)`:

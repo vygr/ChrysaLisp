@@ -45,6 +45,11 @@
 (assert-eq "one run a row, x x1 coverage, after the rows' places"
 	(+ 2 21 (* 20 3)) (length cl_box))
 (assert-eq "nothing recorded, no rows" (nums 0 0 0) (canvas-clip-runs (nums)))
+(assert-eq "rows with none between them have their places" (nums 3 4 0 1 1 1 2 1 2 128 4 6 64)
+	(canvas-clip-runs (nums 3 1 2 128 6 4 6 64)))
+(assert-error "a record not of whole runs" (canvas-clip-runs (nums 0 1 2)) {(canvas-clip-runs rec) wrong_types})
+(assert-error "its rows going back up" (canvas-clip-runs (nums 5 0 1 128 4 0 1 128)) {(canvas-clip-runs rec) wrong_types})
+(assert-error "a record that is not a nums" (canvas-clip-runs '(0 1 2 3)) {(canvas-clip-runs rec) wrong_types})
 
 (defq cl_c (cl-fill cl_box))
 (assert-eq "a fill kept to it, drawn in it" 0xffffffff (cl-at cl_c 20 20))

@@ -69,9 +69,10 @@ user's `water.tre`.
 
 ## Detail
 
-Water draws as much as the GPU keeps up with: up a level while it holds 58
-frames a second or more, down a level while it is under 50, and keeps the
-level it was at. Less detail sees less far, the murk coming in with it, and
+Water draws as much as the GPU keeps up with: each second how far its rate
+is over or under 52 frames a second, the middle of 45 to 60, is added up,
+and a level down is taken when that is far enough under, a level up when
+far enough over, lib/gpu/detail.inc. It keeps the level it was at. Less detail sees less far, the murk coming in with it, and
 makes its chunks of fewer cubes:
 
 0. All of it, to 90.

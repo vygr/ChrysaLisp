@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 593
-	:height 1171
+	:height 1188
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 159
+	:next_id 161
 	:items
 	((:list 1)
 		((:list 7)
@@ -692,13 +692,13 @@
 							:id
 							40
 							:items
-							((:list 102)
+							((:list 104)
 								((:list 11)
 									:shape
 									:id
 									57
 									:d
-									"M 8 0 L 262.96191 0 A 8 8 0 0 1 270.96191 8 L 270.96191 1097 A 8 8 0 0 1 262.96191 1105 L 8 1105 A 8 8 0 0 1 0 1097 L 0 8 A 8 8 0 0 1 8 0 Z"
+									"M 8 0 L 262.96191 0 A 8 8 0 0 1 270.96191 8 L 270.96191 1114 A 8 8 0 0 1 262.96191 1122 L 8 1122 A 8 8 0 0 1 0 1114 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -1931,7 +1931,7 @@
 									:stroke
 									0
 									:text
-									":blur_line"
+									":blur_line3"
 									:font_size
 									12
 									:pos
@@ -1951,7 +1951,7 @@
 									:stroke
 									0
 									:text
-									":clip_valid"
+									":blur_pair3"
 									:font_size
 									12
 									:pos
@@ -1971,7 +1971,7 @@
 									:stroke
 									0
 									:text
-									":create"
+									":clip_valid"
 									:font_size
 									12
 									:pos
@@ -1991,7 +1991,7 @@
 									:stroke
 									0
 									:text
-									":create_pixmap"
+									":create"
 									:font_size
 									12
 									:pos
@@ -2011,7 +2011,7 @@
 									:stroke
 									0
 									:text
-									":fbox"
+									":create_pixmap"
 									:font_size
 									12
 									:pos
@@ -2031,7 +2031,7 @@
 									:stroke
 									0
 									:text
-									":fpoly"
+									":fbox"
 									:font_size
 									12
 									:pos
@@ -2051,7 +2051,7 @@
 									:stroke
 									0
 									:text
-									":init"
+									":fpoly"
 									:font_size
 									12
 									:pos
@@ -2071,7 +2071,7 @@
 									:stroke
 									0
 									:text
-									":init_pixmap"
+									":init"
 									:font_size
 									12
 									:pos
@@ -2091,7 +2091,7 @@
 									:stroke
 									0
 									:text
-									":mask_clip"
+									":init_pixmap"
 									:font_size
 									12
 									:pos
@@ -2111,7 +2111,7 @@
 									:stroke
 									0
 									:text
-									":pick"
+									":mask_clip"
 									:font_size
 									12
 									:pos
@@ -2131,7 +2131,7 @@
 									:stroke
 									0
 									:text
-									":plot"
+									":pick"
 									:font_size
 									12
 									:pos
@@ -2151,6 +2151,26 @@
 									:stroke
 									0
 									:text
+									":plot"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										940.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									132
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
 									":read"
 									:font_size
 									12
@@ -2163,7 +2183,7 @@
 								((:list 15)
 									:shape
 									:id
-									132
+									133
 									:kind
 									:text
 									:fill
@@ -2183,7 +2203,7 @@
 								((:list 15)
 									:shape
 									:id
-									133
+									134
 									:kind
 									:text
 									:fill
@@ -2203,7 +2223,7 @@
 								((:list 15)
 									:shape
 									:id
-									134
+									135
 									:kind
 									:text
 									:fill
@@ -2223,7 +2243,7 @@
 								((:list 15)
 									:shape
 									:id
-									135
+									136
 									:kind
 									:text
 									:fill
@@ -2243,7 +2263,7 @@
 								((:list 15)
 									:shape
 									:id
-									136
+									137
 									:kind
 									:text
 									:fill
@@ -2263,7 +2283,7 @@
 								((:list 15)
 									:shape
 									:id
-									137
+									138
 									:kind
 									:text
 									:fill
@@ -2283,7 +2303,7 @@
 								((:list 15)
 									:shape
 									:id
-									138
+									139
 									:kind
 									:text
 									:fill
@@ -2303,7 +2323,7 @@
 								((:list 15)
 									:shape
 									:id
-									139
+									140
 									:kind
 									:text
 									:fill
@@ -2323,7 +2343,7 @@
 								((:list 15)
 									:shape
 									:id
-									140
+									141
 									:kind
 									:text
 									:fill
@@ -2343,7 +2363,7 @@
 								((:list 15)
 									:shape
 									:id
-									141
+									142
 									:kind
 									:text
 									:fill
@@ -2363,9 +2383,9 @@
 								((:list 13)
 									:shape
 									:id
-									142
+									143
 									:d
-									"M 0 937 L 270.96191 937"
+									"M 0 954 L 270.96191 954"
 									:stroke
 									4282140240
 									:width
@@ -2378,7 +2398,7 @@
 								((:list 17)
 									:shape
 									:id
-									143
+									144
 									:kind
 									:text
 									:fill
@@ -2394,27 +2414,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										953.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									144
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									"canvas-clear"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										972.00000
+										970.00000
 									)
 								)
 								((:list 15)
@@ -2428,7 +2428,7 @@
 									:stroke
 									0
 									:text
-									"canvas-clip"
+									"canvas-clear"
 									:font_size
 									12
 									:pos
@@ -2448,7 +2448,7 @@
 									:stroke
 									0
 									:text
-									"canvas-clip-blur-runs"
+									"canvas-clip"
 									:font_size
 									12
 									:pos
@@ -2468,7 +2468,7 @@
 									:stroke
 									0
 									:text
-									"canvas-fbox"
+									"canvas-clip-blur-runs"
 									:font_size
 									12
 									:pos
@@ -2488,7 +2488,7 @@
 									:stroke
 									0
 									:text
-									"canvas-fill"
+									"canvas-clip-runs"
 									:font_size
 									12
 									:pos
@@ -2508,7 +2508,7 @@
 									:stroke
 									0
 									:text
-									"canvas-flip-x"
+									"canvas-fbox"
 									:font_size
 									12
 									:pos
@@ -2528,7 +2528,7 @@
 									:stroke
 									0
 									:text
-									"canvas-fpoly"
+									"canvas-fill"
 									:font_size
 									12
 									:pos
@@ -2548,7 +2548,7 @@
 									:stroke
 									0
 									:text
-									"canvas-paint"
+									"canvas-flip-x"
 									:font_size
 									12
 									:pos
@@ -2568,13 +2568,13 @@
 									:stroke
 									0
 									:text
-									"canvas-plot"
+									"canvas-fpoly"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										141.80371
-										972.00000
+										12.00000
+										1108.00000
 									)
 								)
 								((:list 15)
@@ -2588,7 +2588,7 @@
 									:stroke
 									0
 									:text
-									"canvas-resize"
+									"canvas-paint"
 									:font_size
 									12
 									:pos
@@ -2608,7 +2608,7 @@
 									:stroke
 									0
 									:text
-									"canvas-swap"
+									"canvas-plot"
 									:font_size
 									12
 									:pos
@@ -2628,7 +2628,7 @@
 									:stroke
 									0
 									:text
-									"canvas-target"
+									"canvas-resize"
 									:font_size
 									12
 									:pos
@@ -2648,7 +2648,7 @@
 									:stroke
 									0
 									:text
-									"canvas-tile"
+									"canvas-swap"
 									:font_size
 									12
 									:pos
@@ -2668,7 +2668,7 @@
 									:stroke
 									0
 									:text
-									"create-canvas"
+									"canvas-target"
 									:font_size
 									12
 									:pos
@@ -2688,13 +2688,53 @@
 									:stroke
 									0
 									:text
-									"create-canvas-pixmap"
+									"canvas-tile"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										141.80371
 										1074.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									159
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"create-canvas"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										141.80371
+										1091.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									160
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"create-canvas-pixmap"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										141.80371
+										1108.00000
 									)
 								)
 							)
