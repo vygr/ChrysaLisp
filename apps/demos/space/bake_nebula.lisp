@@ -68,7 +68,7 @@
 	; (blur-of canvas w h) -> (w h reds greens blues)
 	;the picture made w by h, in two steps so each pixel is the mean of all
 	;it covers, each colour a doubles of 0 to 1, a row at a time
-	(defq mid (Canvas (* w 6) (* h 6) 1) small (Canvas w h 1))
+	(defq mid (Canvas (* w 6) (* h 6)) small (Canvas w h))
 	(. mid :resize canvas)
 	(. small :resize mid)
 	(defq pixmap (getf small +canvas_pixmap 0) stride (getf pixmap +pixmap_stride 0)
@@ -119,7 +119,7 @@
 		teal (vivid (blur-at coarse +teal_u +teal_v))
 		;the mean of the picture's colours, the glow over all of the sky
 		mean (map! (# (/ (nums-sum %0) +coarse_pixels)) (list coarse) 2 -1)
-		out (Canvas +map_w +map_h 1) pixmap (getf out +canvas_pixmap 0) stride (getf pixmap +pixmap_stride 0))
+		out (Canvas +map_w +map_h) pixmap (getf out +canvas_pixmap 0) stride (getf pixmap +pixmap_stride 0))
 	(bind '(px py pz) pillars_at)
 	(bind '(ax ay az) pillars_across)
 	(bind '(ux uy uz) pillars_up)

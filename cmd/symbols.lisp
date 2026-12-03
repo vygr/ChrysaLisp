@@ -49,7 +49,7 @@
 		(defq lines (partition codes +pic_per) per (min +pic_per (length codes))
 			block (+ (* (length lines) (+ 6 +pic_small)) (* (length lines) (+ 8 +pic_big)) 16)
 			w (+ 20 (* per (+ 8 +pic_big))) h (* block (length *sym_themes*))
-			canvas (Canvas w h 1) at 0)
+			canvas (Canvas w h) at 0)
 		(.-> canvas (:set_canvas_flags +canvas_flag_antialias) (:fill +pic_paper))
 		(each (lambda ((font_file radius joint cap))
 				;a font made of the set as it is, under a name of its own, as

@@ -84,12 +84,12 @@
 			:flow_flags +flow_flag_align_vcenter))
 		(ui-backdrop _ (:paper :paper_toolbar)))
 	(ui-flow _ (:flow_flags +flow_right_fill)
-		(ui-element *net_canvas* (Canvas 560 504 1))
+		(ui-element *net_canvas* (Canvas 560 504))
 		(ui-flow _ (:flow_flags +flow_down_fill)
-			(ui-element *loss_canvas* (Canvas 480 236 1))
+			(ui-element *loss_canvas* (Canvas 480 236))
 			(ui-flow _ (:flow_flags +flow_right_fill)
-				(ui-element *feat_canvas* (Canvas 240 268 1))
-				(ui-element *conf_canvas* (Canvas 240 268 1))))))
+				(ui-element *feat_canvas* (Canvas 240 268))
+				(ui-element *conf_canvas* (Canvas 240 268))))))
 
 (import "./config.inc")
 

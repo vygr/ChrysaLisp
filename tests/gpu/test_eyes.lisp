@@ -14,7 +14,7 @@
 (defun ey-draw (left right)
 	; (ey-draw left right) -> pixels
 	;both eyes, as the app draws them, and the pixels as they are saved
-	(defq canvas (Canvas ey_w ey_h 1) pixmap (getf canvas +canvas_pixmap 0)
+	(defq canvas (Canvas ey_w ey_h) pixmap (getf canvas +canvas_pixmap 0)
 		stream (memory-stream))
 	(shader-vp-draw ey_native
 		(shader-vp-frame ey_program ey_native (list

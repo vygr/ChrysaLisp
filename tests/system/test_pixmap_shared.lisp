@@ -17,17 +17,17 @@
 (assert-eq "one that was never made is not found" :nil (pixmap-shared 64 32 (+ key 1)))
 (assert-eq "one that is smaller than asked for is not found" :nil (pixmap-shared 640 320 key))
 (assert-true "two keys differ" (/= key (pixmap-key (pixmap-shared 64 32 0))))
-(assert-eq "a plain pixmap has no key" 0 (pixmap-key (getf (Canvas 8 8 1) +canvas_pixmap 0)))
+(assert-eq "a plain pixmap has no key" 0 (pixmap-key (getf (Canvas 8 8) +canvas_pixmap 0)))
 ;its pixels are the block of a buf, and the buf is the one that has the key
 (import "class/buf/lisp.inc")
 (assert-true "its pixels are a buf's" (buf? (pixmap-buf made)))
 (assert-eq "the buf has the key" key (buf-key (pixmap-buf made)))
 (assert-eq "as big as its pixels" (* 64 32 4) (buf-size (pixmap-buf made)))
-(assert-eq "a plain pixmap has no buf" :nil (pixmap-buf (getf (Canvas 8 8 1) +canvas_pixmap 0)))
+(assert-eq "a plain pixmap has no buf" :nil (pixmap-buf (getf (Canvas 8 8) +canvas_pixmap 0)))
 
 ;drawn on through one, seen through the other, and the same as a canvas
 ;that has its pixels to itself
-(defq a (Canvas-pixmap made) b (Canvas-pixmap found) plain (Canvas 64 32 1) empty (px-bytes made))
+(defq a (Canvas-pixmap made) b (Canvas-pixmap found) plain (Canvas 64 32) empty (px-bytes made))
 (each (lambda (canvas)
 		(.-> canvas (:fill 0xff102030) (:set_color 0xffff8040) (:fbox 5 6 20 10)
 			(:set_color 0xff00ff00) (:plot 60 30))) (list b plain))
@@ -52,7 +52,7 @@
 (defq program (shader-compile (shader-read (string-stream
 				"(defun main :vec4 (:vec2 frag) (vec4 (/ (:x frag) 64.0) (/ (:y frag) 32.0) 0.25 1.0))")))
 	native (shader-vp program) frame (shader-vp-frame program native (list))
-	direct (pixmap-shared 64 32 0) other (Canvas 64 32 1))
+	direct (pixmap-shared 64 32 0) other (Canvas 64 32))
 (each (lambda ((x y x1 y1))
 		(shader-vp-draw native frame direct x y x1 y1 32)
 		(. other :tile (shader-vp-argb native frame x y x1 y1 32) x y x1 y1))
@@ -63,7 +63,7 @@
 ;and the same as a tile put there by :tile, which premultiplies on the way
 (assert-eq "the same as a tile put there"
 	(px-bytes direct) (px-bytes (getf other +canvas_pixmap 0)))
-(assert-true "and it is a picture" (nql (px-bytes direct) (px-bytes (getf (Canvas 64 32 1) +canvas_pixmap 0))))
+(assert-true "and it is a picture" (nql (px-bytes direct) (px-bytes (getf (Canvas 64 32) +canvas_pixmap 0))))
 (assert-eq "a tile that is not inside the pixmap is not drawn" :nil (shader-vp-draw native frame direct 0 0 65 8 32))
 
 ;the alpha is full on whatever main gave, unless it is asked for, and then
@@ -72,7 +72,7 @@
 (defq program (shader-compile (shader-read (string-stream
 				"(defun main :vec4 (:vec2 frag) (vec4 0.5 0.25 0.0 0.5))")))
 	native (shader-vp program) frame (shader-vp-frame program native (list))
-	seen (Canvas 4 4 1))
+	seen (Canvas 4 4))
 (shader-vp-draw native frame (getf seen +canvas_pixmap 0) 0 0 4 4 4)
 (assert-list-eq "alpha full on" '(0 64 128 255)
 	(map! (const code) (list (px-bytes (getf seen +canvas_pixmap 0))) 0 4))
@@ -81,7 +81,7 @@
 	(map! (const code) (list (px-bytes (getf seen +canvas_pixmap 0))) 0 4))
 
 ;the clip of a canvas, set from Lisp, keeps a draw to a slice of the rows
-(defq whole (Canvas 64 32 1) part (Canvas 64 32 1))
+(defq whole (Canvas 64 32) part (Canvas 64 32))
 (assert-list-eq "a clip is cut down to the pixmap" '(0 8 64 32) (. (. part :set_clip -5 8 100 100) :get_clip))
 (.-> part (:set_clip 0 8 64 16) (:set_color 0xff405060) (:fbox 0 0 64 32))
 (.-> whole (:set_color 0xff405060) (:fbox 0 8 64 8))

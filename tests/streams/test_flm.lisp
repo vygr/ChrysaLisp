@@ -5,7 +5,7 @@
 
 (defun flm-made (n)
 	;a small frame, a box that moves and changes colour with its number
-	(defq canvas (Canvas 48 32 1))
+	(defq canvas (Canvas 48 32))
 	(.-> canvas (:fill 0xff203040)
 		(:set_color (+ 0xff000000 (* n 0x101820))) (:fbox (* n 5) (+ 2 n) 12 9)
 		(:set_color 0xffffffff) (:plot (- 47 n) 30)))
@@ -13,7 +13,7 @@
 (defun flm-pixels (canvas)
 	;the pixels of a canvas, by way of a copy, premultiplied as a frame of
 	;a film is once it has been drawn on
-	(defq copy (Canvas 48 32 1) stream (memory-stream))
+	(defq copy (Canvas 48 32) stream (memory-stream))
 	(. copy :resize canvas)
 	(pixmap-write (getf copy +canvas_pixmap 0) stream 32)
 	(stream-seek stream 0 0)

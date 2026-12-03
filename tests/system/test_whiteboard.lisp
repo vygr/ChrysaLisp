@@ -480,7 +480,7 @@
 			" (until (or said (done)) (defq msg (mail-read (elem-get wa_select (defq idx (mail-select wa_select)))))"
 			" (setq said (. *stripes* :handle idx msg)) (catch (frame-done said) :t))"
 			" said)"
-			"(defun wa-same () (defq canvas (Canvas 1024 768 1)) (. canvas :set_canvas_flags +canvas_flag_antialias)"
+			"(defun wa-same () (defq canvas (Canvas 1024 768)) (. canvas :set_canvas_flags +canvas_flag_antialias)"
 			" (. canvas :fill 0) (. *board* :draw canvas :nil) (eql (wa-bytes canvas) (wa-bytes *committed*)))"
 			;no more than three children, other tests are running
 			"(def *stripes* :herd 3) (defq doc (. *board* :get_doc))"

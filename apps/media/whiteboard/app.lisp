@@ -452,7 +452,7 @@
 				h (logand (+ (- (n2i (floor (+ by1 fy))) y0) 4 31) -32)
 				px (neg x0) py (neg y0) spare (elem-get entry +tv_spare)
 				onto (if (and spare (eql (str (slice (. spare :get_bounds) 2 4)) (str (list w h)))) spare
-					(Canvas w h 1)))
+					(Canvas w h)))
 			(. onto :set_canvas_flags +canvas_flag_antialias)
 			(def onto :paper 0)
 			(. onto :fill 0)
@@ -553,12 +553,12 @@
 		(:t (when *committed* (. *committed* :sub) (. *committed* :free))
 			(each (# (if %0 (. %0 :sub))) was)))
 	;the pixels of the document's are shared, if the host has that, for the nodes
-	(setq *committed* (ifn (canvas-shared w h 1) (Canvas w h 1))
-		*overlay* (Canvas (+ w *margin* *margin*) (+ h *margin* *margin*) 1)
-		*top* (Canvas (+ w *margin* *margin*) (+ h *margin* *margin*) 1) *top_used* :t
-		*flight* (Canvas w h 1) *paper* (Backdrop) *paper_dirty* :t *flight_used* :nil
-		*flight_clip* (View) *flight_at* :nil *flight_spare* (Canvas w h 1)
-		*flight_b* (Canvas w h 1) *flight_b_used* :nil *committed_shown* :nil)
+	(setq *committed* (ifn (canvas-shared w h 1) (Canvas w h))
+		*overlay* (Canvas (+ w *margin* *margin*) (+ h *margin* *margin*))
+		*top* (Canvas (+ w *margin* *margin*) (+ h *margin* *margin*)) *top_used* :t
+		*flight* (Canvas w h) *paper* (Backdrop) *paper_dirty* :t *flight_used* :nil
+		*flight_clip* (View) *flight_at* :nil *flight_spare* (Canvas w h)
+		*flight_b* (Canvas w h) *flight_b_used* :nil *committed_shown* :nil)
 	(. *flight_spare* :set_canvas_flags +canvas_flag_antialias)
 	(def *flight_spare* :paper 0)
 	;a view with no colour of its own has its parent's, and covers what is under it

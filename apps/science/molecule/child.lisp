@@ -15,7 +15,7 @@
 
 (defun draw (msg)
 	(bind '(pixels kind level) (getf-> msg +atom_job_pixels +atom_job_kind +atom_job_level))
-	(defq canvas (Canvas pixels pixels 1) pixmap (getf canvas +canvas_pixmap 0)
+	(defq canvas (Canvas pixels pixels) pixmap (getf canvas +canvas_pixmap 0)
 		out (string-stream (str-alloc (+ +atom_reply_size (* 4 pixels pixels)))))
 	(shader-vp-draw atom_native
 		(shader-vp-frame atom_program atom_native (list

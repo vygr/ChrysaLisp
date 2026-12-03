@@ -41,6 +41,6 @@ pixels:
 	(import "gui/lisp.inc")
 	(import "lib/image/cpm.inc")
 	(defq big (canvas-load "heic1501a.jpg" +load_flag_noswap)
-		square (Canvas 1024 1024 1))
+		square (Canvas 1024 1024))
 	(. square :resize big)
 	(CPM-save square (file-stream "pillars.cpm" +file_open_write) 24 :nil :t)

@@ -24,7 +24,7 @@
 
 (defun sc-frame (smooth files)
 	;a red ball in the middle of a frame, drawn here
-	(defq size 128 canvas (Canvas size size 1) scene (Scene "root")
+	(defq size 128 canvas (Canvas size size) scene (Scene "root")
 		ball (Scene-object (Mesh-sphere +double_1 12) (fixeds 1.0 0.8 0.1 0.1)))
 	(if smooth (def ball :smooth :t))
 	(if files (def ball :shaders files))

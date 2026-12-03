@@ -136,7 +136,7 @@
 	(cond
 		((defq pixmap (. *pixmap_cache* :find name))
 			(defq canvas (Canvas-pixmap pixmap)))
-		(:t (defq canvas (Canvas size size 1))
+		(:t (defq canvas (Canvas size size))
 			(shader-vp-draw atom_native
 				(shader-vp-frame atom_program atom_native (list
 						(list 'resolution (list size size))
@@ -194,7 +194,7 @@
 	;kept in the node's cache. The farm let go of when none is out
 	(when (and jobs (. jobs :answered msg))
 		(bind '(size kind level) (getf-> msg +atom_reply_pixels +atom_reply_kind +atom_reply_level))
-		(defq key (atom-key size kind level) canvas (Canvas size size 1))
+		(defq key (atom-key size kind level) canvas (Canvas size size))
 		(. atom_waiting :erase key)
 		(pixmap-read (getf canvas +canvas_pixmap 0) (string-stream (slice msg +atom_reply_size -1)) 32)
 		(. canvas :swap +swap_write)

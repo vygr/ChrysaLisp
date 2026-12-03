@@ -426,7 +426,7 @@ are made available via `gui/lisp.inc`.
 
 * **Inherits:** `Canvas-base` (which inherits `View`)
 
-* **Lisp Class:** `(Canvas width height scale [flags])` or `(Canvas-pixmap pixmap)`
+* **Lisp Class:** `(Canvas width height [scale flags])`, scale 1 and flags 0 if not given, or `(Canvas-pixmap pixmap)`
   (from `gui/canvas/lisp.inc`)
 
 * **UI Macro:** `(ui-canvas name width height scale [props])`

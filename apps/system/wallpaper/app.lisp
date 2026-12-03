@@ -20,7 +20,7 @@
 			(when (< new_err err)
 				(setq err new_err index (!) flag (if (= it 32) 0 +view_flag_opaque)))) images_info)
 	(. wallpaper :sub)
-	(setq wallpaper (Canvas w h 1))
+	(setq wallpaper (Canvas w h))
 	(if (empty? images_info)
 		(. wallpaper :fill (get :wallpaper_paper *env*))
 		(. wallpaper :resize (canvas-load (elem-get (get :wallpaper_images *env*) index) +load_flag_noswap)))

@@ -30,7 +30,7 @@
 		stars (stars-draw))
 	;the map the stars' size, so a pixel of it is a pixel of them
 	(bind '(w h) (. stars :pref_size))
-	(defq out (Canvas w h 1)
+	(defq out (Canvas w h)
 		render (Render-tris out "lib/gpu/shaders/sky_vertex.shader" "apps/demos/space/sky_bake.shader"))
 	(def render :clear +argb_black :began (pii-time))
 	(. render :mesh 0 (sky-verts))

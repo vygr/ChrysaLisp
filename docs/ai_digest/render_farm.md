@@ -222,7 +222,7 @@ A child does not send its pixels back. It draws them where they are to be.
 ```vdu
 (defq shared_canvas (canvas-shared +width +height 1))
 ...
-(ui-element *canvas* (ifn shared_canvas (Canvas +width +height 1)))
+(ui-element *canvas* (ifn shared_canvas (Canvas +width +height)))
 ```
 
 `(canvas-shared width height scale)` is a canvas whose pixels are in memory
@@ -507,7 +507,7 @@ list of `(name value)`. All of an app:
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Mine" (+sym_close) +event_close)
 	(. (ui-radio-bar *mode* ("CPU" "GPU") (:font :font_body)) :connect +event_mode)
-	(ui-element *canvas* (ifn shared_canvas (Canvas +width +height 1))))
+	(ui-element *canvas* (ifn shared_canvas (Canvas +width +height))))
 
 (defun next-frame ()
 	(. render :frame (frame-values (setq given (pii-time)))))

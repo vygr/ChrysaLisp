@@ -391,7 +391,7 @@
 (defq stage (Rostrum 640 480 700.0) restart :nil mo_time 0.0 mo_most 0 mo_ticks 0)
 (import "apps/media/motion/scene.inc")
 (import "apps/media/motion/films/story.mtn")
-(defq mo_canvas (. (Canvas 320 240 1) :set_canvas_flags +canvas_flag_antialias) mo_view (fixeds 0.5 0.0 0.0 0.0 0.5 0.0)
+(defq mo_canvas (. (Canvas 320 240) :set_canvas_flags +canvas_flag_antialias) mo_view (fixeds 0.5 0.0 0.0 0.0 0.5 0.0)
 	mo_letters 0 mo_buried 0)
 (defun mo-mail-check ()
 	;in a group of chips, nothing that came later is drawn over the mail
@@ -459,7 +459,7 @@
 ;a fill that goes from one colour to another down it, drawn in bands, the
 ;clip of the canvas as it was after
 (import "gui/canvas/lisp.inc")
-(defq mo_canvas (Canvas 100 100 1) mo_stage (Rostrum 100 100) mo_f (Figure))
+(defq mo_canvas (Canvas 100 100) mo_stage (Rostrum 100 100) mo_f (Figure))
 (. mo_f :set_outline (list (list :t (path 0.0 0.0 100.0 0.0 100.0 100.0 0.0 100.0))))
 (def mo_f :fig_fill 0xffff0000 :fig_fill2 0xff0000ff)
 (. mo_stage :add_node mo_f)
@@ -486,7 +486,7 @@
 ;the build, all of it, in simulated time, on a canvas no one sees
 (import "apps/media/motion/films/build.mtn")
 (setq stage (Rostrum 640 480 700.0) restart :nil mo_time 0.0 mo_most 0 mo_ticks 0)
-(setq mo_canvas (. (Canvas 320 240 1) :set_canvas_flags +canvas_flag_antialias))
+(setq mo_canvas (. (Canvas 320 240) :set_canvas_flags +canvas_flag_antialias))
 (build-new)
 (while (and (not restart) (< mo_time 600.0))
 	(. stage :tick 0.033)

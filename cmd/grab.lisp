@@ -41,7 +41,7 @@
 				(print "grab: no GUI"))
 			((str?? grabbed) (print "grab: " grabbed))
 			(:t (bind '(w h pixels) grabbed)
-				(defq canvas (Canvas w h 1) pixmap (getf canvas +canvas_pixmap 0))
+				(defq canvas (Canvas w h) pixmap (getf canvas +canvas_pixmap 0))
 				(setf pixmap +pixmap_type 32 0)
 				(pixmap-read pixmap (string-stream pixels) 32)
 				(if (canvas-save canvas (second args) 32)

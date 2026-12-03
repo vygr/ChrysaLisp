@@ -47,7 +47,7 @@
 	(ui-scroll *image_scroll* +scroll_flag_both
 		(:min_width +min_width :min_height +min_height :want_width +width :want_height +height)
 		(ui-backdrop *backdrop* (:paper +argb_black :ink +argb_grey8)
-			(ui-element *canvas* (ifn shared_canvas (Canvas +width +height 1))))))
+			(ui-element *canvas* (ifn shared_canvas (Canvas +width +height))))))
 
 (defun bubble-count ()
 	(+ +min_bubbles (get :value *count*)))

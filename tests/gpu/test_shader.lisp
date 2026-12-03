@@ -882,7 +882,7 @@
 
 (defun tri-draw (pipeline tris &optional pvals cull tri_size x y x1 y1 verts)
 	;the pixels of triangles drawn on a frame of 20 by 20 of their own
-	(defq canvas (Canvas 20 20 1) pixmap (getf canvas +canvas_pixmap 0))
+	(defq canvas (Canvas 20 20) pixmap (getf canvas +canvas_pixmap 0))
 	(shader-vp-draw-tris pipeline (ifn verts tverts) tris pixmap (shader-vp-depth 20 20) tvv (ifn pvals tpv)
 		cull (ifn tri_size 3) (ifn x 0) (ifn y 0) (ifn x1 20) (ifn y1 20))
 	(slice (tri-pixels pixmap) 0 1600))
@@ -915,7 +915,7 @@
 		"(defun main :vec4 (:vec2 frag) (vec4 (* col glow gain) 1.0))")
 	pipe_solid (shader-vp-pipeline tvert tsolid)
 	solid (tri-draw pipe_solid ttris))
-(defq canvas (Canvas 20 20 1) pixmap (getf canvas +canvas_pixmap 0) depth (shader-vp-depth 20 20))
+(defq canvas (Canvas 20 20) pixmap (getf canvas +canvas_pixmap 0) depth (shader-vp-depth 20 20))
 (shader-vp-draw-tris pipe_solid tverts (nums 3 4 5 0 1 2) pixmap depth tvv tpv)
 (shader-vp-draw-tris pipe_solid tverts (nums 6 7 8 0 1 9) pixmap depth tvv tpv)
 (assert-eq "solid, the order they are drawn in does not matter, nor how many calls"
@@ -928,7 +928,7 @@
 	(sh-src "(definput :float gain 1.0)" "(defvarying :vec3 col)" "(defvarying :float glow)"
 		(cat "(defun main :vec4 (:vec2 frag) (vec4 (* col glow gain) " alpha "))")))
 (defq tnone (tri-alpha "0.0") thalf (tri-alpha "0.5") tover (tri-alpha "7.0"))
-(defq canvas (Canvas 20 20 1) pixmap (getf canvas +canvas_pixmap 0) depth (shader-vp-depth 20 20))
+(defq canvas (Canvas 20 20) pixmap (getf canvas +canvas_pixmap 0) depth (shader-vp-depth 20 20))
 (shader-vp-draw-tris (shader-vp-pipeline tvert tnone) tverts ttris pixmap depth tvv tpv)
 (assert-eq "alpha of 0, nothing drawn" 0 (tri-drawn (slice (tri-pixels pixmap) 0 1600)))
 (shader-vp-draw-tris pipe_solid tverts ttris pixmap depth tvv tpv)
@@ -943,7 +943,7 @@
 (assert-true "half there, over nothing, half the color and half the alpha"
 	(every (# (= %0 0x80808080)) half_seen))
 ;and over a solid one that is further off, it is not what either is alone
-(defq canvas (Canvas 20 20 1) pixmap (getf canvas +canvas_pixmap 0) depth (shader-vp-depth 20 20))
+(defq canvas (Canvas 20 20) pixmap (getf canvas +canvas_pixmap 0) depth (shader-vp-depth 20 20))
 (shader-vp-draw-tris pipe_solid tverts (nums 3 4 5) pixmap depth tvv tpv)
 (defq under_pixels (slice (tri-pixels pixmap) 0 1600))
 (shader-vp-draw-tris (shader-vp-pipeline tvert thalf) tverts (nums 6 7 8) pixmap depth tvv '((gain 1.0)))
@@ -954,14 +954,14 @@
 	(every (# (defq p (get-uint over_pixels %0))
 			(and (>= (>> p 24) 0xfe) (/= p (get-uint under_pixels %0)) (/= p (get-uint half_pixels %0)))) mixed))
 ;a frame drawn a part at a time is the frame
-(defq canvas (Canvas 20 20 1) pixmap (getf canvas +canvas_pixmap 0) depth (shader-vp-depth 20 20))
+(defq canvas (Canvas 20 20) pixmap (getf canvas +canvas_pixmap 0) depth (shader-vp-depth 20 20))
 (each (lambda ((x y x1 y1)) (shader-vp-draw-tris pipe tverts ttris pixmap depth tvv tpv :nil 3 x y x1 y1))
 	'((0 0 20 7) (0 7 9 20) (9 7 20 20)))
 (assert-eq "a frame drawn in three parts" (first drawn) (slice (tri-pixels pixmap) 0 1600))
 ;and by strips, each with a depth buffer of only its own rows, and the
 ;vertices as the bytes they are in a message, a single 4 bytes, pushed
 ;into a floats as a child has them
-(defq canvas (Canvas 20 20 1) pixmap (getf canvas +canvas_pixmap 0)
+(defq canvas (Canvas 20 20) pixmap (getf canvas +canvas_pixmap 0)
 	tbytes (shader-verts-str tverts))
 (assert-eq "vertices as bytes" (* (length tverts) 4) (length tbytes))
 (assert-true "and back, the singles of them" (eql (push (floats) tbytes) tverts))

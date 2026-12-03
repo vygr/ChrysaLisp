@@ -369,7 +369,7 @@
 (defun map-canvas (px)
 	; (map-canvas px) -> canvas
 	;a canvas for the map, px each way, clear, its edges smooth
-	(.-> (Canvas px px 1) (:fill 0) (:set_canvas_flags +canvas_flag_antialias) (:swap +swap_write)))
+	(.-> (Canvas px px) (:fill 0) (:set_canvas_flags +canvas_flag_antialias) (:swap +swap_write)))
 
 (defun make-canvas (size)
 	; (make-canvas size) -> canvas

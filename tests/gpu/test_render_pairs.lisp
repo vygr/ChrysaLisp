@@ -89,7 +89,7 @@
 		(. rp_here :close)
 		;the same draws by the render's pair alone: the ring is drawn as the
 		;ball is, and the square, of corners, is not a mesh it can draw
-		(defq rp_one (Canvas rp_size rp_size 1) rp_one_render (rp-render rp_one))
+		(defq rp_one (Canvas rp_size rp_size) rp_one_render (rp-render rp_one))
 		(def rp_one_render :no_farm :t)
 		(. rp_one_render :mode :cpu)
 		(. rp_one_render :frame (list (first rp_draws) (slice (second rp_draws) 0 3) (third rp_draws)))

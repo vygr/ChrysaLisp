@@ -24,7 +24,7 @@
 (bench "the bounds of 80 characters, each character" (* 20000 80)
 	(times 20000 (font-glyph-bounds bf_font (slice bf_text 0 80))))
 
-(defq bf_canvas (Canvas 512 512 1) bf_disc (list (path-gen-arc 256.0 256.0 0.0 +fp_2pi 200.0 (path)))
+(defq bf_canvas (Canvas 512 512) bf_disc (list (path-gen-arc 256.0 256.0 0.0 +fp_2pi 200.0 (path)))
 	bf_box (list (path 56.0 56.0 456.0 56.0 456.0 456.0 56.0 456.0)))
 (each (lambda (name flags)
 		(. bf_canvas :set_canvas_flags flags)

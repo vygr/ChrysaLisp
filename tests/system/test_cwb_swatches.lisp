@@ -49,7 +49,7 @@
 (. sw_board :pointers (list (ptr-event 0 :mouse 0 (+ sw_x 50.0) (- sw_y 13.0))))
 (assert-list-eq "dragged by its edge it moves, and nothing is picked" (list 450 300 0)
 	(list (n2i (first (get :origin sw))) (n2i (second (get :origin sw))) (first sw_pens)))
-(defq sw_c (Canvas 800 600 1))
+(defq sw_c (Canvas 800 600))
 (. sw_c :fill 0)
 (assert-true "it draws" (progn (. sw :draw sw_c (mat3x2-translate 0 0)) :t))
 (sw-tap sw_board 0 :mouse +pev_left (. sw :where :close))

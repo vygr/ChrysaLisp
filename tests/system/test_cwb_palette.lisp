@@ -46,7 +46,7 @@
 (assert-eq "nothing of it moves" :nil (. pl_board :tick 60000))
 
 ;drawing
-(defq pl_canvas (Canvas 800 600 1))
+(defq pl_canvas (Canvas 800 600))
 (. pl_canvas :set_canvas_flags +canvas_flag_antialias)
 (. pl_canvas :fill 0xffffffff)
 (. pl_board :draw_actors pl_canvas)
@@ -453,7 +453,7 @@
 (pl-drag pu_board 0 :mouse +pev_left 300 20 380 100)
 (. pu_board :undo)
 (assert-eq "an undo of a third rect puts the two down" "()" (str (get :selected pu_board)))
-(defq pf_canvas (Canvas 400 400 1))
+(defq pf_canvas (Canvas 400 400))
 (. pf_canvas :fill 0)
 (. pf :draw pf_canvas (mat3x2))
 (defq pf_stream (memory-stream))

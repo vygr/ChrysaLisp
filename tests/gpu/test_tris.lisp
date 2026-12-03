@@ -86,7 +86,7 @@
 		(assert-true "a child that drew asked for each mesh, the once"
 			(and (even? tf_asked) (<= 2 tf_asked (* 2 tf_launched))))
 		;the same frame by one task
-		(defq tf_alone (Canvas tf_size tf_size 1) tf_alone_pixmap (getf tf_alone +canvas_pixmap 0)
+		(defq tf_alone (Canvas tf_size tf_size) tf_alone_pixmap (getf tf_alone +canvas_pixmap 0)
 			tf_depth (shader-vp-depth tf_size tf_size)
 			tf_pipeline (shader-vp-pipeline tf_vertex tf_pixel))
 		;the inputs of a strip travel as the blocks a GPU takes, 32 bit
@@ -125,7 +125,7 @@
 			tf_shiny_vertex (shader-load (first tf_shiny)) tf_shiny_pixel (shader-load (second tf_shiny))
 			tf_withs (list (list tf_vertex tf_pixel tf_pipeline)
 				(list tf_shiny_vertex tf_shiny_pixel (shader-vp-pipeline tf_shiny_vertex tf_shiny_pixel)))
-			tf_two (Canvas tf_size tf_size 1) tf_two_pixmap (getf tf_two +canvas_pixmap 0)
+			tf_two (Canvas tf_size tf_size) tf_two_pixmap (getf tf_two +canvas_pixmap 0)
 			tf_two_depth (shader-vp-depth tf_size tf_size))
 		(setq tf_draws (list (first tf_whole) (cat (second tf_whole) (list 0 tf_size '() tf_shiny))))
 		(assert-true "a frame, the second thing with a pair of its own" (tf-frame 3))

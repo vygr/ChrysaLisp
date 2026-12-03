@@ -1116,7 +1116,7 @@ grey, and draws them in the colour of the atom. The ball is a shader,
 its edge the alpha is the share of the pixel the ball covers.
 
 ```vdu
-(defq canvas (Canvas size size 1))
+(defq canvas (Canvas size size))
 (shader-vp-draw native
 	(shader-vp-frame program native (list (list 'resolution (list size size))))
 	(getf canvas +canvas_pixmap 0) 0 0 size size size :t)

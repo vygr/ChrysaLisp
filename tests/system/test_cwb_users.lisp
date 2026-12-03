@@ -164,7 +164,7 @@
 	(str (list :t :nil)) (str (list (if (. us :back? 1) :t :nil) (if (. us :back? 2) :t :nil))))
 (us-go us (ptr-event 0 :mouse +pev_right 120 110) (ptr-event 0x1000001 :touch 1 320 110))
 (assert-eq "moved, each is where its hand took it still" (str (list :t :nil)) (str (list (if (. us :back? 1) :t :nil) (if (. us :back? 2) :t :nil))))
-(defq us_c (Canvas 400 300 1))
+(defq us_c (Canvas 400 300))
 (. us_c :fill 0) (. us :draw_flight us_c (mat3x2) :back)
 (defq us_s (memory-stream)) (pixmap-write (getf us_c +canvas_pixmap 0) us_s 32) (stream-seek us_s 0 0)
 (defq us_d (read-blk us_s 10000000) us_at (- (length us_d) (* 400 300 4)))

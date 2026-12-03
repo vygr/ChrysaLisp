@@ -347,7 +347,7 @@
 	;a picture best
 	(defq canvas (canvas-load (cat *app_root* "data/" file) (+ +load_flag_noswap +load_flag_nodes)))
 	(when side
-		(defq square (Canvas side side 1))
+		(defq square (Canvas side side))
 		(. square :resize canvas)
 		(setq canvas square))
 	(. (shader-strip-picture canvas) :swap +swap_write))

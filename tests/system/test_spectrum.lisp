@@ -37,7 +37,7 @@
 ;pixels, in the border's colour. A machine just reset has its border
 ;white and its screen all 0, black, so the edge between them shows
 (import "gui/lisp.inc")
-(defq sp_canvas (Canvas +zx_width +zx_height 1))
+(defq sp_canvas (Canvas +zx_width +zx_height))
 (zx-render sp_canvas (zx-machine sp_rom) 0 1)
 (defq sp_s (memory-stream))
 (pixmap-write (getf sp_canvas +canvas_pixmap 0) sp_s 32)

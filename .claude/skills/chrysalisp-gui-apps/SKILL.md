@@ -470,7 +470,7 @@ Key points:
 	a name the method has, `out` `jobs` `gpu` `fn` `mode` `farm`, so keep
 	the answer and look at it after `(:read)`, as Digits does. What the
 	library does, and what goes wrong when it is done by hand:
-	*	The canvas is `(ifn (canvas-shared w h 1) (Canvas w h 1))`, its
+	*	The canvas is `(ifn (canvas-shared w h 1) (Canvas w h))`, its
 		key in every job, and the children draw on it. Pixels sent back
 		are the way back for a host with no shared memory, not the plan.
 		A canvas that is only ever shown, every frame of it a render's,

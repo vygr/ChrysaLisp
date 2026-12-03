@@ -35,7 +35,7 @@
 	(when (list? got)
 		(bind '(w h pixels) got)
 		(unless (and *small* (= w *small_w*) (= h *small_h*))
-			(setq *small* (Canvas w h 1) *small_w* w *small_h* h))
+			(setq *small* (Canvas w h) *small_w* w *small_h* h))
 		(pixmap-read (getf *small* +canvas_pixmap 0) (string-stream pixels) 32)
 		(.-> *lens* (:resize *small*) (:swap 0))))
 

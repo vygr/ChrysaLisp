@@ -603,7 +603,7 @@
 	; (mp3-codec reel [scale]) -> codec
 	;what shows a frame: its samples, the left above the right, on a
 	;canvas of its own, by a decoder of its own; a scale is not taken
-	(scatter (Emap) :canvas (Canvas (. reel :find :width) (. reel :find :height) 1) :scale 1
+	(scatter (Emap) :canvas (Canvas (. reel :find :width) (. reel :find :height)) :scale 1
 		:reel reel :decoder (mp3-decoder) :at -1))
 
 (defun mp3-samples (codec n)

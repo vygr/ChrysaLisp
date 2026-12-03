@@ -132,7 +132,7 @@
 	;frame of pixels, till it ends
 	(defq width (read-int in) height (read-int in) frames 0)
 	(when (and width height (> width 0) (> height 0))
-		(defq canvas (Canvas width height 1) pixmap (getf canvas +canvas_pixmap 0)
+		(defq canvas (Canvas width height) pixmap (getf canvas +canvas_pixmap 0)
 			film (flm-encoder stream format rate))
 		(setf pixmap +pixmap_type 32 0)
 		(while (pixmap-read pixmap in format)

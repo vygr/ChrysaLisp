@@ -59,7 +59,7 @@
 	; (sun-picture texels) -> canvas
 	;a map, texels square, its pixels in shared memory where the host has
 	;it, black, as far as can be
-	(.-> (ifn (canvas-shared texels texels 1) (Canvas texels texels 1))
+	(.-> (ifn (canvas-shared texels texels 1) (Canvas texels texels))
 		(:fill +argb_black) (:swap +swap_write)))
 
 (defclass Sun-map (texels vfile) :nil

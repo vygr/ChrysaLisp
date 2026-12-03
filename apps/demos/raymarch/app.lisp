@@ -37,7 +37,7 @@
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Raymarch" (+sym_close) +event_close)
 	(ui-label *status* (:text "..." :font :font_body))
-	(ui-element *canvas* (ifn shared_canvas (Canvas +width +height 1))))
+	(ui-element *canvas* (ifn shared_canvas (Canvas +width +height))))
 
 ;how far the light swings across
 (defq +light_swing (n2d 0.15))
@@ -79,7 +79,7 @@
 	(cond
 		((>= frame_idx +num_frames)
 			;the film ends where it began, so that it loops, and is whole
-			(defq again (Canvas +width +height 1) pixmap (getf again +canvas_pixmap 0)
+			(defq again (Canvas +width +height) pixmap (getf again +canvas_pixmap 0)
 				by (if (eql (. render :mode) :gpu) "GPU" "nodes"))
 			(setf pixmap +pixmap_type 32 0)
 			(stream-seek first_frame 0 0)

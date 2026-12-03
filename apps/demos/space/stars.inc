@@ -85,7 +85,7 @@
 
 (defun stars-draw ()
 	; (stars-draw) -> canvas
-	(defq canvas (Canvas +stars_w +stars_h 1)
+	(defq canvas (Canvas +stars_w +stars_h)
 		pu (/ (n2d +stars_w) +double_2pi) pv (/ (n2d +stars_h) +double_pi)
 		diagonal (sky-unit (nums-add pillars_across pillars_up)))
 	(.-> canvas (:set_canvas_flags +canvas_flag_antialias) (:fill 0xff000000))

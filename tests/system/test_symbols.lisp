@@ -22,7 +22,7 @@
 ;a stroke is an outline, and two that cross are two outlines, filled the once
 (defq sy_cross (sym-paths (second (first *symbols*)) 1.15 +join_round +cap_round))
 (assert-eq "the cross of close is the outlines of two strokes" 2 (length sy_cross))
-(defq sy_canvas (Canvas 192 192 1))
+(defq sy_canvas (Canvas 192 192))
 (.-> sy_canvas (:set_color +argb_white) (:fpoly 0.0 0.0 +winding_none_zero sy_cross))
 (defun sy-pixel (x y)
 	(defq stream (memory-stream))
@@ -35,7 +35,7 @@
 (assert-eq "and between the arms is not" 0 (sy-pixel 96 50))
 
 ;a disc and a stroke that overlap go round the one way, so there is no hole
-(defq sy_canvas (Canvas 192 192 1))
+(defq sy_canvas (Canvas 192 192))
 (.-> sy_canvas (:set_color +argb_white) (:fpoly 0.0 0.0 +winding_none_zero
 		(sym-paths (second (elem-get *symbols* (find "comment" sy_names))) 1.15 +join_round +cap_round)))
 (assert-eq "where the tail of comment leaves its dot is filled" 255 (sy-pixel 104 126))

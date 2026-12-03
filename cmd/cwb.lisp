@@ -146,7 +146,7 @@
 				(when opt_o
 					(defq zoom (n2q (ifn opt_z 1)) w (max 1 (n2i (* (n2q (. doc :find :width)) zoom)))
 						h (max 1 (n2i (* (n2q (. doc :find :height)) zoom)))
-						canvas (Canvas w h 1) m (if (= zoom 1.0) :nil (mat3x2-scale zoom)))
+						canvas (Canvas w h) m (if (= zoom 1.0) :nil (mat3x2-scale zoom)))
 					(.-> canvas (:set_canvas_flags +canvas_flag_antialias)
 						(:fill (ifn opt_b (. doc :find :background))))
 					(. board :draw canvas m)

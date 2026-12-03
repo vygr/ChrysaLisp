@@ -84,7 +84,7 @@
 (defun screen-new ()
 	;a canvas the size of the zoom, the old one let go
 	(if *canvas* (. *canvas* :sub))
-	(setq *canvas* (Canvas (* *zoom* +zx_width) (* *zoom* +zx_height) 1))
+	(setq *canvas* (Canvas (* *zoom* +zx_width) (* *zoom* +zx_height)))
 	(. *screen* :add_child *canvas*)
 	(draw)
 	(say))

@@ -730,7 +730,7 @@
 					;the size that fits, the picture's shape kept
 					(defq k (min 1.0 (/ (n2q most_w) w)))
 					(if most_h (setq k (min k (/ (n2q most_h) h))))
-					(setq scale k canvas (Canvas (max 1 (n2i (+ (* w k) 0.5))) (max 1 (n2i (+ (* h k) 0.5))) 1)))
+					(setq scale k canvas (Canvas (max 1 (n2i (+ (* w k) 0.5))) (max 1 (n2i (+ (* h k) 0.5))))))
 				((setq canvas (Canvas (n2i w) (n2i h) (n2i scale)))))
 			(. canvas :set_canvas_flags +canvas_flag_antialias)
 			(. entry :insert "transform"

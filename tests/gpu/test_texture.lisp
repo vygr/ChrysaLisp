@@ -21,7 +21,7 @@
 (defun tx-color (i)
 	(+ 0xff000000 (* i 0x060504) (<< (logand i 3) 8)))
 
-(defq tx_canvas (Canvas 8 4 1))
+(defq tx_canvas (Canvas 8 4))
 (each! (lambda () (.-> tx_canvas (:set_color (tx-color (!))) (:plot (% (!) 8) (/ (!) 8)))) '() 0 32)
 (defq tx_pixmap (getf tx_canvas +canvas_pixmap 0)
 	tx_prog (tx-src "(definput :vec2 resolution)" "(definput :float turn 1.5)" "(deftexture pic)"
@@ -81,7 +81,7 @@
 	tx_verts (apply (const floats) (map (const n2f) '(
 				-0.75 -0.75 0.0 0.0 1.0   0.75 -0.75 0.0 1.0 1.0   0.75 0.75 0.0 1.0 0.0
 				-0.75 -0.75 0.0 0.0 1.0   0.75 0.75 0.0 1.0 0.0   -0.75 0.75 0.0 0.0 0.0)))
-	tx_tris (nums 0 1 2 3 4 5) tx_soft (Canvas 32 32 1))
+	tx_tris (nums 0 1 2 3 4 5) tx_soft (Canvas 32 32))
 (shader-vp-draw-tris (shader-vp-pipeline tx_vert tx_pix) tx_verts tx_tris (getf tx_soft +canvas_pixmap 0)
 	(shader-vp-depth 32 32) :nil (list (list 'pic tx_pixmap)) :t)
 (defq tx_want (third (shader-texture (getf tx_soft +canvas_pixmap 0))))

@@ -6,7 +6,7 @@
 	; (fp-draw flags x y x1 y1 [clip]) -> (row col)
 	;a box filled white on a canvas of 20 by 20, and the alpha of each
 	;pixel along row 10, and down column 10
-	(defq canvas (Canvas 20 20 1) stream (memory-stream))
+	(defq canvas (Canvas 20 20) stream (memory-stream))
 	(. canvas :set_canvas_flags flags)
 	(if clip (apply (const .) (cat (list canvas :set_clip) clip)))
 	(.-> canvas (:set_color +argb_white)
@@ -74,7 +74,7 @@
 (defun fp-count (flags width)
 	; (fp-count flags width) -> pixels
 	;how many pixels a stroke of this width round a box of 60 has
-	(defq canvas (Canvas 140 140 1) stream (memory-stream))
+	(defq canvas (Canvas 140 140) stream (memory-stream))
 	(. canvas :set_canvas_flags flags)
 	(.-> canvas (:set_color +argb_white) (:fpoly 0.0 0.0 +winding_none_zero
 			(path-stroke-polygons (list) (* width 0.5) +join_miter
@@ -111,7 +111,7 @@
 (defun fp-hash (w h flags mode y paths)
 	; (fp-hash w h flags mode y paths) -> str
 	;what the pixels are, of these paths filled
-	(defq canvas (Canvas w h 1) stream (memory-stream))
+	(defq canvas (Canvas w h) stream (memory-stream))
 	(. canvas :set_canvas_flags flags)
 	(.-> canvas (:set_color +argb_white) (:fpoly 0.0 y mode paths))
 	(pixmap-write (getf canvas +canvas_pixmap 0) stream 32)
@@ -168,12 +168,12 @@
 ;a path of an odd number of numbers is refused by the binding, as is a
 ;canvas of a size less than 0, each of which took the node down: the
 ;methods check nothing, as docs/ai_digest/exceptions.md has it
-(defq fp_c (Canvas 20 20 1))
+(defq fp_c (Canvas 20 20))
 (assert-error "a fill of a path of an odd number of numbers is refused" (. fp_c :fpoly 0.0 0.0 +winding_odd_even (list (path 5.0 5.0 15.0 5.0 15.0 15.0 99.0))) {(canvas-fpoly canvas x y mode list) wrong_types})
 (assert-error "of one among others" (. fp_c :fpoly 0.0 0.0 +winding_odd_even
 	(list (path 5.0 5.0 15.0 5.0 15.0 15.0) (path 1.0))) {(canvas-fpoly canvas x y mode list) wrong_types})
 (assert-true "a fill of whole points still fills" (. fp_c :fpoly 0.0 0.0 +winding_odd_even (list (path 5.0 5.0 15.0 5.0 15.0 15.0) (path))))
-(assert-error "a canvas of a width less than 0 is refused" (Canvas -50 10 1) {(create-canvas width height scale flags) wrong_types})
-(assert-error "of a height less than 0" (Canvas 10 -100 1) {(create-canvas width height scale flags) wrong_types})
+(assert-error "a canvas of a width less than 0 is refused" (Canvas -50 10) {(create-canvas width height scale flags) wrong_types})
+(assert-error "of a height less than 0" (Canvas 10 -100) {(create-canvas width height scale flags) wrong_types})
 (assert-error "of a scale less than 1" (Canvas 10 10 0) {(create-canvas width height scale flags) wrong_types})
-(assert-true "but of no size it is made" (Canvas 0 0 1))
+(assert-true "but of no size it is made" (Canvas 0 0))

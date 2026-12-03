@@ -13,7 +13,7 @@
 
 (defun st-local (board w h zoom style)
 	;the board drawn here, by one task, as the nodes are to draw it
-	(defq canvas (Canvas w h 1) doc (. board :get_doc))
+	(defq canvas (Canvas w h) doc (. board :get_doc))
 	(. canvas :set_canvas_flags +canvas_flag_antialias)
 	(cwb-paper canvas w h (. doc :find :background) style (max 2 (n2i (* (n2q (. doc :find :grid)) zoom))))
 	(. board :draw canvas (if (= zoom 1.0) :nil (mat3x2-scale zoom)))
@@ -61,7 +61,7 @@
 (assert-true "and one that is in step is sent no items" (not (found? (stripes-delta st_doc st_log 4 4) ":shape")))
 
 ;the paper, some of its rows, is those rows of all of it
-(defq st_a (Canvas 200 120 1) st_b (Canvas 200 120 1))
+(defq st_a (Canvas 200 120) st_b (Canvas 200 120))
 (. st_a :fill 0) (. st_b :fill 0)
 (cwb-paper st_a 200 120 0 :grid 32)
 (.-> st_b (:set_clip 0 0 200 50)) (cwb-paper st_b 200 120 0 :grid 32 0 50)
@@ -114,7 +114,7 @@
 			(progn (st-pump (lambda () (. st_stripes :ready?))) (if (. st_stripes :ready?) :ok :not)))
 		(assert-true "and are in step with the document as it was, so a frame is cheap" (. st_stripes :cheap?))
 		(assert-eq "a frame can not be asked for of a canvas whose pixels are its own" :nil
-			(. st_stripes :frame (Canvas 64 64 1) 1.0 :grid))
+			(. st_stripes :frame (Canvas 64 64) 1.0 :grid))
 		(. st_stripes :note)
 		(assert-eq "a frame is drawn by them" :done (st-frame 1.0 :grid))
 		(assert-true "every shape was drawn, some by more than one, where it is in two stripes"
@@ -162,7 +162,7 @@
 			(and (. st_stripes :frame st_shared 0.75 :nil st_m) (st-pump (lambda () :nil))))
 		(assert-true "it is what one task draws by that matrix"
 			(eql (st-bytes st_shared)
-				(progn (defq st_c (Canvas 320 240 1)) (. st_c :set_canvas_flags +canvas_flag_antialias)
+				(progn (defq st_c (Canvas 320 240)) (. st_c :set_canvas_flags +canvas_flag_antialias)
 					(. st_board :draw st_c st_m) (st-bytes st_c))))
 		;the draw by one task above can take more than the while on a busy
 		;node, so no time at all is from now

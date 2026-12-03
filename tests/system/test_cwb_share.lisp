@@ -223,7 +223,7 @@
 			(and (>= (logand c 0xff000000) 0x80000000) (not (find (setq c (logand c 0xffffff)) out)) (push out c))) '() x x1)
 	out)
 ;and each in the color of the board that has it, as its pointer is
-(defq sh_canvas (Canvas 400 300 1))
+(defq sh_canvas (Canvas 400 300))
 (. sh_t :add (cwb-shape (cwb-d-rect 100.0 100.0 200.0 200.0) :fill 0xff000000 :stroke 0))
 (sh-round)
 (. sh_b :select (list (elem-get (last (cwb-items (. sh_b :get_doc))) +cwb_id)))

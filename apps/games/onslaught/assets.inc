@@ -30,7 +30,7 @@
 	; the canvas it was made from
 	(when c
 		(defq pix (getf c +canvas_pixmap 0)
-			flipped (.-> (Canvas (getf pix +pixmap_width 0) (getf pix +pixmap_height 0) 1)
+			flipped (.-> (Canvas (getf pix +pixmap_width 0) (getf pix +pixmap_height 0))
 				(:flip_x c) (:swap +swap_flag_free)))
 		(. c :free)
 		flipped))
@@ -45,7 +45,7 @@
 		flags (+ (ifn mode +pixmap_mode_normal) (if keep 0 +swap_flag_free)))
 	(ifn (and c (/= zoom 1)) (. c :swap flags)
 		(defq pix (getf c +canvas_pixmap 0))
-		(.-> (Canvas (* (getf pix +pixmap_width 0) zoom) (* (getf pix +pixmap_height 0) zoom) 1)
+		(.-> (Canvas (* (getf pix +pixmap_width 0) zoom) (* (getf pix +pixmap_height 0) zoom))
 			(:resize c) (:swap flags))))
 
 (defun load-cpm-assets (zoom)

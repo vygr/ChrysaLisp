@@ -241,7 +241,7 @@
 (def wt_pro :mode :line)
 (wt-go '(1 :pen 1 586 300)) (wt-go '(1 :pen 1 586 299.99))
 (assert-true "a pen held to the round side that has moved a hair has its arc drawn over the board"
-	(Board? (. wt_board :draw_overlay (Canvas 64 64 1))))
+	(Board? (. wt_board :draw_overlay (Canvas 64 64))))
 (wt-go '(1 :pen 0 586 299.99))
 ;one pointer on it: its middle moves it, the band half way in turns it, the
 ;outer scale sizes it, and a pen close on the round side draws, as above
@@ -436,7 +436,7 @@
 (assert-eq "it is the palette" :t (eql wt_pal (last (. wt_s2 :get_actors))))
 
 ;they draw themselves
-(defq wt_canvas (Canvas 800 600 1))
+(defq wt_canvas (Canvas 800 600))
 (. wt_canvas :set_canvas_flags +canvas_flag_antialias)
 (. wt_canvas :fill 0)
 (. (Ruler wt_board 400 300) :draw wt_canvas)
@@ -545,7 +545,7 @@
 	(path-dash (path 0.0 0.0 100.0 0.0 100.0 0.0001) 4.0 4.0 :t))
 (assert-true "dots of 4 with gaps of 4 along 200 draw 100 of it" (< 99.0 hv_len 101.0))
 ;and it is drawn, over the instruments, where the catch is and not where it is not
-(defq hv_canvas (Canvas 800 600 1))
+(defq hv_canvas (Canvas 800 600))
 (. hv_canvas :fill 0)
 (def hv_board :show_contacts :nil)
 (. hv_board :draw_actors hv_canvas :nil (# (eql %0 :none)))
@@ -683,7 +683,7 @@
 (er-go (list 0x4000000 :eraser 1 (+ er_x 60.0) (- er_y 3.0)))
 (defun er-d () (str (map (# (cwb-get %0 :d)) (cwb-items (. er_board :get_doc)))))
 (defq er_was (er-d) er_during (list (eql (er-d) er_was) (. er_ruler :drawing?)))
-(defq er_c (Canvas 800 600 1))
+(defq er_c (Canvas 800 600))
 (. er_c :fill 0)
 (assert-true "an eraser along a ruler's edge is shown, as it goes" (progn (. er_ruler :draw er_c (mat3x2)) :t))
 (er-go (list 0x4000000 :eraser 0 (+ er_x 60.0) (- er_y 3.0)))

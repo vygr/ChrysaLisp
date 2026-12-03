@@ -32,7 +32,7 @@
 (defun pt-scene (flags paint)
 	; (pt-scene flags paint) -> pixels
 	;shapes, boxes and text, each drawn after (paint canvas argb)
-	(defq canvas (Canvas 128 128 1))
+	(defq canvas (Canvas 128 128))
 	(. canvas :set_canvas_flags flags)
 	(. canvas :fill 0)
 	(paint canvas 0xc0ff8040)
@@ -62,7 +62,7 @@
 	(list 0 +canvas_flag_antialias) '("hard" "soft"))
 
 ;a ramp of black to white across 256 pixels: pixel x is x, exactly
-(defq pt_ramp (Canvas 256 2 1))
+(defq pt_ramp (Canvas 256 2))
 (.-> pt_ramp (:fill 0) (:set_linear 0.0 0.0 256.0 0.0 '((0.0 0xff000000) (1.0 0xffffffff))) (:fbox 0 0 256 2))
 (defq pt_px (pt-pixels pt_ramp))
 (assert-eq "a ramp of 256, each pixel its own step" '()
@@ -110,14 +110,14 @@
 	(list (/ (- (* d px) (* b py)) det) (/ (- (* a py) (* c px)) det)))
 (defq pt_none (map (const n2d) '(1 0 0 0 1 0)))
 (each (lambda (spread name)
-		(defq c (Canvas 64 64 1))
+		(defq c (Canvas 64 64))
 		(.-> c (:fill 0) (:set_linear 10.0 50.0 40.0 20.0 pt_bw spread) (:fbox 0 0 64 64))
 		(assert-eq (cat "a linear gradient, every pixel, " name) :nil
 			(pt-off c (lambda (x y)
 				(bind '(ux uy) (pt-centre x y pt_none))
 				(pt-step (n2i (floor (n2q (* (/ (+ (* (- ux +double_10) +lin_dx) (* (- uy +lin_y) +lin_dy))
 					+lin_len2) +steps)))) spread)) 1 (= spread +spread_repeat)))
-		(defq c (Canvas 64 64 1))
+		(defq c (Canvas 64 64))
 		(.-> c (:fill 0) (:set_radial 30.0 34.0 13.0 pt_bw spread) (:fbox 0 0 64 64))
 		(assert-eq (cat "a radial gradient, every pixel, " name) :nil
 			(pt-off c (lambda (x y)
@@ -131,14 +131,14 @@
 ;turned, each against the same worked out here
 (each (lambda (m name)
 		(defq md (map (const n2d) m))
-		(defq c (Canvas 64 64 1))
+		(defq c (Canvas 64 64))
 		(.-> c (:fill 0) (:set_linear 0.0 0.0 20.0 10.0 pt_bw +spread_reflect m) (:fbox 0 0 64 64))
 		(assert-eq (cat "a linear gradient under " name) :nil
 			(pt-off c (lambda (x y)
 				(bind '(ux uy) (pt-centre x y md))
 				(pt-step (n2i (floor (n2q (* (/ (+ (* ux +shear_dx) (* uy +double_10)) +shear_len2) +steps))))
 					+spread_reflect)) 1))
-		(defq c (Canvas 64 64 1))
+		(defq c (Canvas 64 64))
 		(.-> c (:fill 0) (:set_radial 10.0 8.0 9.0 pt_bw +spread_repeat m) (:fbox 0 0 64 64))
 		(assert-eq (cat "a radial gradient under " name) :nil
 			(pt-off c (lambda (x y)
@@ -150,7 +150,7 @@
 
 ;a gradient far from the canvas's corner is as exact as one at it: the
 ;step of a pixel is worked out from the integers for every run
-(defq c (Canvas 4096 2 1))
+(defq c (Canvas 4096 2))
 (.-> c (:fill 0) (:set_linear 3000.0 0.0 3256.0 0.0 pt_bw) (:fbox 0 0 4096 2))
 (assert-eq "a ramp 3000 pixels along, each pixel its own step" :nil
 	(pt-off c (lambda (x y) (pt-step (- x 3000) 0)) 0))
@@ -159,7 +159,7 @@
 ;of the same pixels, and a gradient there draws what it does on any canvas
 (cond
 	((defq pt_shared (canvas-shared 64 64 1))
-		(defq pt_own (Canvas 64 64 1))
+		(defq pt_own (Canvas 64 64))
 		(each (# (.-> %0 (:fill 0) (:set_radial 30.0 34.0 13.0 pt_bw +spread_reflect)
 				(:fpoly 0.0 0.0 +winding_odd_even pt_disc)))
 			(list pt_shared pt_own))
@@ -174,7 +174,7 @@
 (defun pt-focal (&rest focus)
 	; (pt-focal [fx fy]) -> pixels
 	;a circle of radius 80 about 100 100, with that focus, or none
-	(defq canvas (Canvas 200 200 1))
+	(defq canvas (Canvas 200 200))
 	(. canvas :fill 0)
 	(apply (const .) (cat (list canvas :set_radial 100.0 100.0 80.0
 		(list (list 0.0 0xffff0000) (list 1.0 0xff0000ff)) +spread_pad :nil) focus))
@@ -195,5 +195,5 @@
 	(and (< (pt-blue (defq pt_fo (pt-focal 300.0 100.0)) 178 100) 8) (> (pt-blue pt_fo 22 100) 247)
 		(<= 120 (pt-blue pt_fo 100 100) 136)))
 
-(assert-error "a paint too short for the pixmap is refused" (pt-paint (Canvas 64 4 1) 1 (str-alloc 100)) {(canvas-paint canvas kind data) wrong_types})
-(assert-error "and a paint that is not a str" (pt-paint (Canvas 64 4 1) 1 '(1 2 3)) {(canvas-paint canvas kind data) wrong_types})
+(assert-error "a paint too short for the pixmap is refused" (pt-paint (Canvas 64 4) 1 (str-alloc 100)) {(canvas-paint canvas kind data) wrong_types})
+(assert-error "and a paint that is not a str" (pt-paint (Canvas 64 4) 1 '(1 2 3)) {(canvas-paint canvas kind data) wrong_types})

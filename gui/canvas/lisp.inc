@@ -308,12 +308,13 @@
 				(setf this +canvas_cy1 y1 0)))
 		this))
 
-(defclass Canvas (width height scale &optional flags) (Canvas-base)
-	; (Canvas width height scale [flags]) -> canvas
-	; override the default 'this' env with a Canvas component. flags, the
-	; canvas flags it starts with, as (:set_canvas_flags) sets them; with
-	; +canvas_flag_free it is only ever shown and has no pixmap at all
-	(defq super this this ((const (ffi "gui/canvas/lisp_create")) width height scale (ifn flags 0)))
+(defclass Canvas (width height &optional scale flags) (Canvas-base)
+	; (Canvas width height [scale flags]) -> canvas
+	; override the default 'this' env with a Canvas component. scale, 1 if
+	; not given; flags, the canvas flags it starts with, as
+	; (:set_canvas_flags) sets them, 0 if not given; with +canvas_flag_free
+	; it is only ever shown and has no pixmap at all
+	(defq super this this ((const (ffi "gui/canvas/lisp_create")) width height (ifn scale 1) (ifn flags 0)))
 	(each (lambda ((key val)) (def this key val)) (tolist super)))
 
 (defclass Canvas-pixmap (pixmap) (Canvas-base)
@@ -343,7 +344,7 @@
 	;(canvas-shared), if (canvas-load) was asked for that, +load_flag_nodes,
 	;and the host has it, so the nodes all read the one copy and it is
 	;never copied there after; its own pixels if not
-	(or (and (get 'load_nodes) (canvas-shared width height 1)) (Canvas width height 1)))
+	(or (and (get 'load_nodes) (canvas-shared width height 1)) (Canvas width height)))
 
 (defun canvas-key (canvas)
 	; (canvas-key canvas) -> 0 | key

@@ -94,7 +94,7 @@
 	;after are the render's
 	(def *backdrop* :min_width pw :min_height ph)
 	(defq old *canvas*)
-	(setq *canvas* (ifn (canvas-shared pw ph 1) (Canvas pw ph 1)))
+	(setq *canvas* (ifn (canvas-shared pw ph 1) (Canvas pw ph)))
 	(. render :canvas *canvas*)
 	(bind '(mx my &ignore) (gui-info))
 	(. render :here (eyes-values mx my))
@@ -119,7 +119,7 @@
 		(gather *config* :x :y :width :height :iris_color :iris_scale :pupil_scale))
 	;no farm of the nodes for so small a picture: what the GPU does not
 	;draw is drawn here
-	(setq render (Render-shade (Canvas 1 1 1) +eyes_file))
+	(setq render (Render-shade (Canvas 1 1) +eyes_file))
 	(def render :farm :nil)
 	; Position and display the window
 	(. *window* :set_pos x y)

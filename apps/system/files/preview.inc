@@ -36,7 +36,7 @@
 	(when (> nw most_w) (setq nh (max 1 (/ (* nh most_w) nw)) nw most_w))
 	(and most_h (> nh most_h) (setq nw (max 1 (/ (* nw most_h) nh)) nh most_h))
 	(if (or (/= nw w) (/= nh h))
-		(. (Canvas nw nh 1) :resize canvas)
+		(. (Canvas nw nh) :resize canvas)
 		canvas))
 
 (defun file-picture (path most_w &optional most_h)

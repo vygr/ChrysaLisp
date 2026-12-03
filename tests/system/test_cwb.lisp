@@ -654,7 +654,7 @@
 (assert-eq "and done again" 3 (length (wb-bids)))
 
 ;it draws
-(defq wb_canvas (Canvas 400 300 1))
+(defq wb_canvas (Canvas 400 300))
 (.-> wb_canvas (:set_canvas_flags +canvas_flag_antialias) (:fill 0))
 (assert-eq "the board draws its shapes on a canvas" 3 (. wb_board :draw wb_canvas))
 (assert-eq "and none of them in a clip that none is in" 0 (. wb_board :draw wb_canvas :nil '(390.0 0.0 400.0 4.0)))
@@ -735,7 +735,7 @@
 (. rb_board :pointers (list (ptr-event 2 :eraser 1 40 150)))
 (. rb_board :pointers (list (ptr-event 2 :eraser 1 260 150)))
 (assert-true "while it rubs, the eraser is to be drawn where it is, as big as it is: three times the width the board draws with" (wb-near? (get :rubber rb_board) '(260 150 9) 0.01))
-(defq rb_canvas (Canvas 400 300 1))
+(defq rb_canvas (Canvas 400 300))
 (.-> rb_canvas (:set_canvas_flags +canvas_flag_antialias) (:fill 0))
 (. rb_board :draw_overlay rb_canvas)
 (assert-list-eq "and is drawn: pale inside, a dash of grey at its edge where the dashes begin, nothing beyond"
@@ -958,7 +958,7 @@
 	'((40 40 100 40 100 80 40 80) :t)
 	(list (map (const n2i) (board-item-corners (first (cwb-items (. ug_board :get_doc)))))
 		(progn (defq ug_c (board-item-corners (second (cwb-items (. ug_board :get_doc))))) (/= (second ug_c) (elem-get ug_c 3)))))
-(defq ug_canvas (Canvas 400 300 1))
+(defq ug_canvas (Canvas 400 300))
 (. ug_canvas :set_canvas_flags +canvas_flag_antialias)
 (. ug_canvas :fill 0)
 (. ug_board :draw_overlay ug_canvas :nil :t)
@@ -1007,7 +1007,7 @@
 	(bind '(w h) (. canvas :pref_size))
 	(defq d (read-blk stream 10000000) at (+ (- (length d) (* w h 4)) (* 4 (* y w))))
 	(reduce! (# (if (/= (get-uint d (+ at (* 4 (!)))) 0) (inc %0) %0)) '() 0 x x1))
-(defq cm_canvas (Canvas 800 600 1))
+(defq cm_canvas (Canvas 800 600))
 (. cm_canvas :fill 0)
 (. cm_board :draw_overlay cm_canvas :nil :t)
 (defq cm_apart (cm-row cm_canvas 15 230 470))
@@ -1023,7 +1023,7 @@
 	(list (length (cwb-items cm_doc)) (length (. cm_board :get_selected)) (progn (. cm_board :undo) (length (cwb-items (. cm_board :get_doc))))))
 
 ;where each finger is on the board is kept while it is down, and shown
-(defq ct_board (Board (cwb-doc 400 300)) ct_canvas (Canvas 400 300 1))
+(defq ct_board (Board (cwb-doc 400 300)) ct_canvas (Canvas 400 300))
 (. ct_board :dirty? +board_dirty_overlay)
 (. ct_board :pointers (list (ptr-event 0x1010001 :touch 1 100 100) (ptr-event 0x1010002 :touch 1 300 200) (ptr-event 0 :mouse 0 50 50)))
 (assert-list-eq "two fingers down are two places kept, a mouse is not one, and what is over the board is to be drawn"
@@ -1115,7 +1115,7 @@
 ;out of select mode, one thing that has been turned has its own box round it, turned with it
 (defq tb_doc (cwb-doc 400 300) tb_board (Board tb_doc)
 	tb_id (elem-get (cwb-add tb_doc (cwb-shape (cwb-d-rect 150 130 250 170) :fill 0xff0000ff :stroke 0)) +cwb_id)
-	tb_canvas (Canvas 400 300 1))
+	tb_canvas (Canvas 400 300))
 (. tb_board :select (list tb_id))
 (. tb_board :transform (mat3x2-rot (/ +fp_pi 4.0) 200.0 150.0))
 (. tb_canvas :fill 0) (. tb_board :draw_overlay tb_canvas :nil :t)
@@ -1124,7 +1124,7 @@
 	'(:t :t) (list (= (cm-row tb_canvas 105 140 160) 0) (> (cm-row tb_canvas 150 140 260) 0)))
 
 ;two things held, each by its own finger, out of select mode: a line round each, and no box round the two
-(defq tw_doc (cwb-doc 400 300) tw_board (Board tw_doc) tw_canvas (Canvas 400 300 1))
+(defq tw_doc (cwb-doc 400 300) tw_board (Board tw_doc) tw_canvas (Canvas 400 300))
 (cwb-add tw_doc (cwb-shape (cwb-d-rect 40 40 100 100) :fill 0xff0000ff :stroke 0))
 (cwb-add tw_doc (cwb-shape (cwb-d-rect 300 200 360 260) :fill 0xffff0000 :stroke 0))
 ;with soft edges, as the app's canvases have: a line one pixel wide along whole numbers is not drawn without
