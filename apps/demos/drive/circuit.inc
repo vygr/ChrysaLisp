@@ -96,7 +96,11 @@
 	;high it rises and falls of the hills, the gentlest a crest or dip may
 	;be, its least radius, and what its picks are seeded from, past the
 	;seed; how far the land's noise is moved by a seed at most
-	+profile_waves 12 +profile_shortest (n2d 500) +profile_rise (n2d 2) +profile_radius (n2d 600)
+	+profile_waves 12 +profile_shortest (n2d 500) +profile_rise (n2d 8) +profile_radius (n2d 600)
+	;the sharpest a crest or dip may be with the crossings' bumps, its least
+	;radius, how much less high the waves are made a time it is not, and
+	;how many times at most
+	+profile_crest (n2d 500) +profile_less (n2d 0.8) +profile_tries 12
 	+profile_seed 15485863 +land_shift (n2d 20000)
 	;a bank's lean of a sharpness, radians to 1 over metres, and at most
 	+bank_gain (n2d 15) +bank_max (n2d 0.12)
@@ -108,8 +112,8 @@
 	+reverse_seed 104729
 	;how far one road clears another where it crosses over it, a bridge's
 	;deck and the room under it, and how much of the grade the bumps that
-	;make it may take, and how many times their heights are fitted
-	+cross_clear (n2d 7.5) +cross_grade (n2d 0.3) +cross_passes 100
+	;make it may take
+	+cross_clear (n2d 7.5) +cross_grade (n2d 0.3)
 	;a crossing that is a bridge over a tunnel: the share of those that may
 	;be, how far its roads are apart, the tube's crown and roof and the
 	;bridge's girder sitting on it, and how far its tunnel reaches either
@@ -391,21 +395,87 @@
 			(* +double_2 (elem-get hs (!)))) (* step step))))))
 	most)
 
+(defun circuit-solve (rows wants)
+	; (circuit-solve rows wants) -> doubles
+	;x with rows times x wants, a few of them, by elimination, the largest
+	;of a column the pivot; 0 for one that moves nothing
+	(defq n (length wants) c 0
+		m (map (lambda (row want) (cat (apply (const doubles) row) (doubles want))) rows wants))
+	(while (< c n)
+		(defq p c r (inc c))
+		(while (< r n)
+			(if (> (abs (elem-get (elem-get m r) c)) (abs (elem-get (elem-get m p) c))) (setq p r))
+			(setq r (inc r)))
+		(defq swap (elem-get m c))
+		(elem-set m c (elem-get m p))
+		(elem-set m p swap)
+		(defq pr (elem-get m c) pv (elem-get pr c) r (inc c))
+		(unless (< (abs pv) +slope_least)
+			(while (< r n)
+				(defq row (elem-get m r) f (/ (elem-get row c) pv) k c)
+				(while (<= k n)
+					(elem-set row k (- (elem-get row k) (* f (elem-get pr k))))
+					(setq k (inc k)))
+				(setq r (inc r))))
+		(setq c (inc c)))
+	(defq x (fill (doubles) n +double_0) r (dec n))
+	(while (>= r 0)
+		(defq row (elem-get m r) pv (elem-get row r) v (elem-get row n) k (inc r))
+		(while (< k n)
+			(setq v (- v (* (elem-get row k) (elem-get x k))) k (inc k)))
+		(elem-set x r (if (< (abs pv) +slope_least) +double_0 (/ v pv)))
+		(setq r (dec r)))
+	x)
+
+(defun circuit-bumped (hs step grade crosses kinds)
+	; (circuit-bumped hs step grade crosses kinds) -> doubles
+	;the road's heights hs, a doubles, with the bumps of its crossings
+	(defq n (length hs) hs (apply (const doubles) hs))
+	;each crossing: the higher of the two over, a bump up of it and one
+	;down of the road under, or the other way where the waves have them too
+	;far apart, all as wide as the grade left lets the most any must move.
+	;A bump reaches along to the crossings near, so how high each is found
+	;together, of their heights at the crossings alone: what each moves
+	;each gap, and what each gap is off, solved the once, (circuit-solve),
+	;then all of them laid along the road
+	(defq pairs (map (lambda ((i j)) (if (>= (elem-get hs i) (elem-get hs j)) (list i j) (list j i))) crosses)
+		clears (map (# (if (eql %0 :stack) +stack_clear +cross_clear)) kinds)
+		most +cross_clear)
+	(each (lambda ((over under) clear)
+			(setq most (max most clear (abs (- (elem-get hs over) (elem-get hs under) clear)))))
+		pairs clears)
+	(defq w (/ (* +bump_slope most +double_1/2) (* grade +cross_grade))
+		bump (lambda (k at) (defq d (/ (* step (n2d (circuit-apart k at n))) w)) (exp (neg (* d d))))
+		amps (fill (doubles) (length pairs) +double_0)
+		;how much the gap at crossing c grows of a bump pair of crossing d
+		reach (map (lambda ((over under))
+				(map (lambda ((o u)) (- (+ (bump over o) (bump under u)) (bump over u) (bump under o))) pairs))
+			pairs))
+	(setq amps (circuit-solve reach (map (lambda ((over under) clear)
+			(- clear (- (elem-get hs over) (elem-get hs under)))) pairs clears)))
+	(times n
+		(defq k (!) h (elem-get hs k))
+		(each (lambda ((over under) a) (setq h (+ h (* a (- (bump k over) (bump k under)))))) pairs amps)
+		(elem-set hs k h))
+	hs)
+
 (defun circuit-heights (n step hills grade crosses kinds seed)
 	; (circuit-heights n step hills grade crosses kinds seed) -> doubles
 	;the road's height, its own, of the seed: waves along it, each a whole
-	;number of times round so it closes, the longer the higher, rising and
+	;number of times round so it closes, the longer the higher, as the
+	;square of how much longer, so the long climbs are what is high and the
+	;short ones do not use up its grade, rising and
 	;falling +profile_rise its hills, less if that is too steep for what of
 	;the grade the crossings' bumps leave, or a crest or dip sharper than
 	;+profile_radius; then the bumps that make the road over clear the road
-	;under at each crossing by +cross_clear, a bridge's kinds, or by
-	;+stack_clear exactly, a bridge over a tunnel, its deck sitting on the
-	;tube's roof
+	;under at each crossing by just so much, whatever the waves had there:
+	;+cross_clear, a bridge's kinds, or +stack_clear, a bridge over a
+	;tunnel, its deck sitting on the tube's roof
 	(defq len (* step (n2d n)) waves (max 1 (min +profile_waves (n2i (/ len +profile_shortest))))
 		picks (iso-picks (+ seed +profile_seed) (* 2 waves)) hs (fill (doubles) n +double_0)
 		base_grade (* grade (- +double_1 (if (nempty? crosses) +cross_grade +double_0))))
 	(times waves
-		(defq k (inc (!)) a (/ (elem-get picks (* 2 (!))) (n2d k))
+		(defq k (inc (!)) a (/ (elem-get picks (* 2 (!))) (n2d (* k k)))
 			phase (* +double_2pi (elem-get picks (inc (* 2 (!))))) turn (/ (* +double_2pi (n2d k)) (n2d n)))
 		(times n (elem-set hs (!) (+ (elem-get hs (!)) (* a (sin (+ phase (* turn (n2d (!))))))))))
 	(task-slice)
@@ -415,40 +485,20 @@
 	(if (> (defq steep (* f (circuit-steepest hs step))) base_grade) (setq f (* f (/ base_grade steep))))
 	(if (> (defq sharp (* f (circuit-sharpest hs step))) (const (/ +double_1 +profile_radius)))
 		(setq f (* f (/ (const (/ +double_1 +profile_radius)) sharp))))
-	(times n (elem-set hs (!) (* f (- (elem-get hs (!)) lo))))
-	;each crossing: the higher of the two over, a bump up of it and one
-	;down of the road under, or the other way where a bridge over a tunnel
-	;has them too far apart, all as wide as the grade left lets the
-	;highest. A bump reaches along to the crossings near, so how high each
-	;is found together, of their heights at the crossings alone: each
-	;lacking clear, or not just so, raised by what it lacks, over and over,
-	;then all of them laid along the road
-	(defq pairs (map (lambda ((i j)) (if (>= (elem-get hs i) (elem-get hs j)) (list i j) (list j i))) crosses)
-		clears (map (# (if (eql %0 :stack) +stack_clear +cross_clear)) kinds)
-		most +cross_clear)
-	(each (lambda ((over under) clear kind)
-			(setq most (max most clear (if (eql kind :stack) (abs (- (elem-get hs over) (elem-get hs under) clear)) +double_0))))
-		pairs clears kinds)
-	(defq w (/ (* +bump_slope most +double_1/2) (* grade +cross_grade))
-		bump (lambda (k at) (defq d (/ (* step (n2d (circuit-apart k at n))) w)) (exp (neg (* d d))))
-		amps (fill (doubles) (length pairs) +double_0)
-		;how much the gap at crossing c grows of a bump pair of crossing d
-		reach (map (lambda ((over under))
-				(map (lambda ((o u)) (- (+ (bump over o) (bump under u)) (bump over u) (bump under o))) pairs))
-			pairs))
-	(times +cross_passes
-		(each (lambda ((over under) row)
-				(defq c (!) gap (- (elem-get hs over) (elem-get hs under)))
-				(each (lambda (m a) (setq gap (+ gap (* m a)))) row amps)
-				(defq lack (- (elem-get clears c) gap))
-				(if (or (> lack +double_0) (eql (elem-get kinds c) :stack))
-					(elem-set amps c (+ (elem-get amps c) (/ lack (elem-get row c))))))
-			pairs reach))
-	(times n
-		(defq k (!) h (elem-get hs k))
-		(each (lambda ((over under) a) (setq h (+ h (* a (- (bump k over) (bump k under)))))) pairs amps)
-		(elem-set hs k h))
-	hs)
+	(times n (elem-set hs (!) (- (elem-get hs (!)) lo)))
+	;with the bumps of its crossings, as high as that, and less, a fifth
+	;less a time, if the bumps make it steeper than its grade or a crest or
+	;dip sharper than +profile_crest: crossings close together each held
+	;just so far apart can need bumps that meet steep and sharp
+	(defq out :nil tries +profile_tries)
+	(while (> tries 0)
+		(setq out (circuit-bumped (map (# (* f %0)) hs) step grade crosses kinds) tries (dec tries))
+		;a thousandth over its grade the rounding of waves made just as steep
+		(if (and (<= (circuit-steepest out step) (* grade (n2d 1.001)))
+				(<= (circuit-sharpest out step) (const (/ +double_1 +profile_crest))))
+			(setq tries 0)
+			(setq f (* f +profile_less))))
+	out)
 
 ;;;;;;;;;;;;;;;;
 ; what lies along it

@@ -19,9 +19,13 @@ Its springs come next.
   times round it, over and under; flat or hilly, flowing or tight, all of
   it of the name's seed. The track is made first, the land fitted to it
   after: its height is its own, waves of the seed, the longest the
-  highest, kept to its grade and no crest or dip sharper than 600 m
-  round, and where it crosses itself the two roads are pushed apart
-  together till each crossing is clear. It leans into its bends, a few of
+  highest by the square of how long, so the long climbs carry it, four
+  times its hills, kept to its grade and no crest or dip sharper than
+  600 m round. Where it crosses itself the two roads are moved together
+  or apart till each crossing is just clear, 7.5 m, 10.5 m over a tunnel,
+  all of them found the once, and a circuit whose bumps would then be too
+  steep or sharp has its waves made a fifth less till they are not. Its
+  climbs reach some 20 to 60 m, the land fitted to them. It leans into its bends, a few of
   them the other way. A pick of the seed that turns back on itself, a
   kink, is never taken.
 * The road: white lines along its edges, red and white kerbs where it
