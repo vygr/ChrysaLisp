@@ -76,6 +76,12 @@
 	;how it leans and how fast it turns, a second, its map, and the sky's
 	;brightness it is seen through
 	+moon_far (n2d 4000) +moon_size (n2d 306) +moon_lean (n2d 0.12) +moon_turn (n2d 0.02) moon_map :nil
+	;the height the land is eased to past the trees, the track's mean,
+	;(land-flat); and past it the sky's far hills round the horizon, how
+	;high they reach, of up, and their green, and the line of far trees
+	;before them, how high, and its green, lib/gpu/shaders/day_sky.shader
+	flat_y +double_0 +sky_hills (n2d 0.035) +hill_green (doubles (n2d 0.16) (n2d 0.24) (n2d 0.10))
+	+sky_trees (n2d 0.008) +tree_line_green (doubles (n2d 0.09) (n2d 0.17) (n2d 0.08))
 	+sky_bright (n2d 0.7)
 	;the land's tree: the level of its roots, the four of them round the
 	;middle; how near a chunk is split, its nearest edge across the land,
@@ -151,7 +157,10 @@
 	;a frame is the mean of, lib/gpu/sub_frames.inc: the sun's shade, the cars' too,
 	;kept till the last, the sub-frames before it, two of them kept after
 	;the road's grain and sheen and the grass's dapple go. How much less
-	;each is is shown, and the rungs it ended on kept, drive.tre
+	;each is is shown, and the rungs it ended on kept, drive.tre. The frames
+	;a second it keeps to, nearer the 60 the GUI shows than the band of
+	;lib/gpu/detail.inc
+	+detail_under 55 +detail_over 60
 	+cpu_rungs ''((2 1.7) (2 1.4) (1 1.4) (1 1.15) (0 1.15))
 	+gpu_rungs ''((1.0 1.0 1.0 1 4) (1.0 1.0 1.0 1 3) (1.0 1.0 1.0 1 2) (0.5 1.0 0.5 1 2) (0.5 0.0 0.5 1 2) (0.5 0.0 0.5 1 1)
 		(0.0 0.0 0.0 1 1) (0.0 0.0 0.0 0 1))
@@ -916,6 +925,8 @@
 		(:t (defq c (tree-load (string-stream sent)))
 			(bind '(shift hills) (. c :find :land_of))
 			(. c :insert :land (circuit-land shift hills))
+			(defq hs (. c :find :hs))
+			(setq flat_y (/ (reduce (const +) hs +double_0) (n2d (length hs))))
 			(setq circuit c ride (ride-start c) crowds (crowds-of c) line (. c :find :line)
 				line_ks (. c :find :line_ks) plan (. c :find :plan))
 			(grid)
@@ -948,6 +959,16 @@
 		(defq size (land-size level) x0 (* (n2d cx) size) z0 (* (n2d cz) size)
 			dx (max +double_0 (- x0 ex) (- ex (+ x0 size))) dz (max +double_0 (- z0 ez) (- ez (+ z0 size))))
 		(< (sqrt (+ (* dx dx) (* dz dz))) (* split_at size))))
+
+(defun land-flat ()
+	; (land-flat) -> doubles
+	;how far across the land it is eased flat, land_vertex.shader: from where
+	;the level after the last with trees starts to be brought to the level up
+	;to half as far again past where it is, so the horizon is a flat land's,
+	;where the sky's line of trees stands, and the hills past it only the
+	;haze would see are the sky's
+	(defq m (elem-get (land-morphs) (min (inc trees_to) (dec +chunk_levels))))
+	(doubles (first m) (* (n2d 1.5) (second m))))
 
 (defun land-morphs ()
 	; (land-morphs) -> (doubles ...)
@@ -1718,7 +1739,10 @@
 		vvals (list (list 'lens view) (list 'eye eye) (list 'sun_lens sun_lens) (list 'sun_push sun_push)
 			(list 'near_lens near_lens) (list 'near_push (/ (* +sun_push +near_size) (n2d +near_texels))))
 		;the land's, of each level, how far off it is brought to the level up
-		land_vals (map (# (list (list 'lens view) (list 'eye eye) (list 'morph %0) (list 'sun_lens sun_lens) (list 'sun_push sun_push))) (land-morphs))
+		;past the trees, the land eased flat, (land-flat)
+		flat (land-flat)
+		land_vals (map (# (list (list 'lens view) (list 'eye eye) (list 'morph %0) (list 'sun_lens sun_lens) (list 'sun_push sun_push)
+				(list 'flat_from (first flat)) (list 'flat_to (second flat)) (list 'flat_y flat_y))) (land-morphs))
 		;the headlights, below the eye, on through dusk as the light goes
 		lit (list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'haze haze) (list 'eye eye)
 			(list 'lamp (nums-sub eye (nums-scale up +lamp_under))) (list 'lamp_way forward) (list 'lamp_side right)
@@ -1774,7 +1798,10 @@
 		(list (list +mesh_sky '()
 			(list (list 'forward forward) (list 'right right) (list 'up up)
 				(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_at) (list 'haze haze) (list 'above above)
-				(list 'moon moon_way) (list 'night night) (list 'time seconds) (list 'starry +double_1))
+				(list 'moon moon_way) (list 'night night) (list 'time seconds) (list 'starry +double_1)
+				;the far hills and the line of trees before them
+				(list 'hills +sky_hills) (list 'hill_green (apply (const doubles) (map (const *) +hill_green daylight)))
+				(list 'trees +sky_trees) (list 'tree_green (apply (const doubles) (map (const *) +tree_line_green daylight))))
 			'() sky_files)))
 		;the sun's map, if it is to be drawn again, and the cars', passes
 		;before the frame
@@ -1929,7 +1956,7 @@
 	(config-load)
 	(setq day_start (n2d (. *config* :find :day))
 		detail (Details (dec (length +cpu_rungs)) (dec (length +gpu_rungs))
-			(. *config* :find :detail_cpu) (. *config* :find :detail_gpu)))
+			(. *config* :find :detail_cpu) (. *config* :find :detail_gpu) +detail_under +detail_over))
 	(detail-set)
 	;the size it was, its canvas made that size and on show at once, black,
 	;before the window opens: a canvas the size before, under a view made

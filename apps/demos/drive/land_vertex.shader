@@ -23,6 +23,12 @@
 ;fall into its own place in the map, stripes of shade that ripple as the
 ;sun moves
 (definput :float sun_push 0.0)
+;past the trees, the land eased flat, from how far to how far across the
+;land, at the track's mean height, so the horizon is where a flat land's
+;is: none but the haze sees what it loses
+(definput :float flat_from 1000000000.0)
+(definput :float flat_to 2000000000.0)
+(definput :float flat_y 0.0)
 
 (defattr :vec4 position)
 (defattr :vec3 normal)
@@ -36,8 +42,9 @@
 (defun main :vec4 ()
 	(defq off (length (- (:xz position) (:xz eye)))
 		blend (min 1.0 (max 0.0 (/ (- off (:x morph)) (- (:y morph) (:x morph)))))
-		at (vec4 (:x position) (mix (:y position) (:x coarse) blend) (:z position) 1.0))
-	(setq place (:xyz at) facing (normalize (mix normal (:yzw coarse) blend)) marks paint
+		level (ease flat_from flat_to off)
+		at (vec4 (:x position) (mix (mix (:y position) (:x coarse) blend) flat_y level) (:z position) 1.0))
+	(setq place (:xyz at) facing (normalize (mix (mix normal (:yzw coarse) blend) (vec3 0.0 1.0 0.0) level)) marks paint
 		;the sun's map is of the chunk as it is, not brought to the level
 		;up: looked up where it was drawn, or a face brought lower than
 		;it is would be in its own shade, a hill dark till near

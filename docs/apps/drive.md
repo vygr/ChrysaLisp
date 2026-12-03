@@ -145,6 +145,11 @@ Its springs come next.
   a kind and level of a chunk is an instance of the one mesh, drawn
   together, (definstance). Past the nearer woods the land is the colour
   of the woods where they are thick.
+* Past the trees the land is eased flat, at the track's mean height, and
+  the sky has the rest: a line of far trees on the horizon, crowns of
+  rolling noise, and hills behind it, each its green into the haze,
+  lib/gpu/shaders/day_sky.shader, so the land seems to go on to the haze
+  for no more than a band of the sky.
 * Shade from the sun: one map of the world near the eye, 720 m across,
   drawn from the sun all one way, how far what is nearest it is, of the
   land, the road and the trees, lib/gpu/sun.inc. Each face is lit by as
@@ -172,9 +177,10 @@ Its springs come next.
   lib/gpu/detail.inc, steps down as the frames go slow and up as they go
   fast: the sub-frames, the grain and sheen of the road, the clumps of
   the grass, the sun's map, how far the trees are drawn and how soon a
-  chunk splits. Four sub-frames go first, then three, two are kept till the grain,
-  sheen and dapple have gone, and the sun's shade, the cars' with it,
-  is kept till the last.
+  chunk splits. Four sub-frames go first, then three, two are kept till
+  the grain, sheen and dapple have gone, and the sun's shade, the cars'
+  with it, is kept till the last. Drive keeps to 55 to 60 frames a
+  second, near the 60 the GUI shows, giving up detail for it.
 * The trees morph between their three levels of detail, as the land
   does, each crown brought to the coarser one's shape before they change
   places, each by its own distance, out to some 1.7 km.
