@@ -34,11 +34,13 @@ always under the water, and the user's Jukebox favourites play behind it.
   that meet join, and stay one till the diver or a shark scares them
   apart, when each group big enough is a school of its own. Now and then a
   shark, curious of the diver, which they scatter from too, and a ray
-  gliding over the seabed, its wings flapping. They come in ahead where
-  the water hides them and are let go of behind.
+  gliding over the seabed, its wings flapping. The shark and the ray are
+  solid, the diver bumps off them; the schools it swims through. They come
+  in ahead where the water hides them and are let go of behind.
 
 * The sound: the scooter's whine rising and falling as it is used, a thud
-  as the diver hits the rock or a stone, as loud as it was hard, and the
+  as the diver hits the rock, a stone, the shark or the ray, as loud as it
+  was hard, and the
   sonar, a ping every few seconds and its echoes off the stones in view,
   each the later and fainter the further its stone and the more to the
   side, the louder the bigger it is, from its side, in stereo; none out of view, and the seabed, the
@@ -122,14 +124,18 @@ into its box:
   `:flow`, the speed it would go, which its drag takes it to, eased up as
   the scooter is held and down after, and it turns its going to the way
   it faces, `:align`.
-* Each fish is a small ball of its kind's mask, with a sense round it
+* Each fish is a small ball of its kind's mask, the shark and the ray a
+  box about the body, of its length, `(fish-box)`, turned as it swims by a
+  quaternion it follows, `:follow`, set in place each frame, `(fish-turn)`.
+  Each has a sense round it
   kept, `(:keep)`, of the fish of its kind it sees, of any school. Its
   velocity is set each frame from `(:flock)` of them, and the schools
   join and split by what those senses hold.
 * The stones are a static world: each chunk's are fixed things of its
   group, `(:fix)`, of their kind's shape baked by the child that made the
   mesh, put in as the chunk comes and let go of with it, `(:unfix)`.
-* The sub is kept out of the stones by `(:near)`, a fish school steers
+* The sub is kept out of the stones, the shark and the ray by `(:near)` of
+  their types, so it bumps off them and swims through the schools; a fish school steers
   round those near it, and the sonar hears the nearest of those in view
   by `(:view)`, of the frame's own sides, and `(:ways)`. The rock itself is the
   field, asked of directly.

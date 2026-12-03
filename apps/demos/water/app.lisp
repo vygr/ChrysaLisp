@@ -723,14 +723,15 @@
 	; (clear-of-stones p clear) -> (p moved ids)
 	;p moved out of the stones near it, and as far clear of them as asked,
 	;each as its bound is in the world of them, a box or a ball baked of its
-	;mesh, turned and sized as it lies, met by lib/physics; how far it was
-	;moved, and the numbers of those it was moved out of. Weed it swims
-	;through, it is not in the world
+	;mesh, turned and sized as it lies, met by lib/physics, and out of a
+	;shark or a ray, each a box turned as it swims, fish.inc; how far it was
+	;moved, and the numbers of those it was moved out of. Weed and the
+	;schools it swims through
 	(defq moved +double_0 ids (list))
 	(each (lambda ((id depth way &ignore))
 			(push ids id)
 			(setq p (nums-sub p (nums-scale way depth)) moved (+ moved depth)))
-		(. stone_world :near p clear +type_stone))
+		(. stone_world :near p clear (const (bit-mask +type_stone +type_shark +type_ray))))
 	(list p moved ids))
 
 (defun stone-attach (key stone)
@@ -942,9 +943,10 @@
 	(. mover :face sub forward)
 	(. mover :set sub :flow (nums-scale forward want) :drag (if sprinting +sprint_up +sprint_down))
 	(setq speed (sqrt (nums-dot (defq v (. mover :velocity sub)) v)))
-	;touching the rock, shoved off it, and out of the stones: a thud as a
-	;new thing comes in to what it touches, the rock, or the rock facing well
-	;round, or a stone, by its number, never as one goes; as loud as it hit,
+	;touching the rock, shoved off it, and out of the stones, a shark and a
+	;ray: a thud as a new thing comes in to what it touches, the rock, or the
+	;rock facing well round, or a stone or a fish, by its number, never as
+	;one goes; as loud as it hit,
 	;its speed into what it touches
 	(defq hard +double_0 keys (list) ways (list))
 	(when (< (field_water eye) +clear)

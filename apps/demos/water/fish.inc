@@ -18,7 +18,8 @@
 ; of its own again. A school comes into being ahead of the diver, out
 ; where the water hides it, and is let go of when it is further off than
 ; that, so there are always about as many fish of each kind round, new
-; ones met as the diver swims.
+; ones met as the diver swims. A shark and a ray are solid to the diver,
+; each a box about its body turned as it swims; the schools are not.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/consts/numbers.inc")
@@ -92,6 +93,13 @@
 	;the ball a fish's body is, of its length, which a sense of its kind's
 	;finds, (fish-type), its own bit, never a stone's
 	+body_part (n2d 0.15)
+	;the box a shark's or a ray's body is, solid to the diver, of its length,
+	;(fish-box): a shark's half as deep and as wide as it is, nose to tail
+	;tip, half its length; a ray's middle along and up it, and half its
+	;length and depth, its body and wings without its tail's thin blade,
+	;as wide as its span
+	+shark_deep (n2d 0.1) +shark_wide (n2d 0.09) +ray_mid (n2d 0.1) +ray_mid_up (n2d 0.03)
+	+ray_half (n2d 0.4) +ray_deep (n2d 0.06)
 	;how near the rock it turns, how near the surface and the diver, how
 	;fast it turns, a second, how far a school wanders to next and how long
 	;it takes, and where it comes and goes, of how far the frame sees
@@ -128,6 +136,24 @@
 	; (fish-unit v) -> doubles
 	(defq vv (nums-dot v v))
 	(if (> vv +double_0) (nums-scale v (recip (sqrt vv))) (doubles +double_1 +double_0 +double_0)))
+
+(defun fish-axes (way)
+	; (fish-axes way) -> (up side)
+	;a fish's up and its side, swimming a way of length 1: level across,
+	;its up the world's side of it, so way, up and side are its x, y and z
+	(defq side (fish-unit (doubles (neg (third way)) +double_0 (first way)))
+		up (fish-unit (doubles (- (* (second side) (third way)) (* (third side) (second way)))
+			(- (* (third side) (first way)) (* (first side) (third way)))
+			(- (* (first side) (second way)) (* (second side) (first way))))))
+	(if (< (second up) +double_0) (list (nums-scale up +double_-1) (nums-scale side +double_-1)) (list up side)))
+
+(defun fish-turn (turn way)
+	; (fish-turn turn way) -> turn
+	;a quaternion, turn, set in place to the turn of a fish swimming a way,
+	;as (fish-matrix) turns it, for its body in the world to follow
+	(bind '(up side) (fish-axes way))
+	(each! (lambda (v) (elem-set turn (!) v)) (list (quat-axes-turn way up side)))
+	turn)
 
 (defun fish-corner (p n &optional paint)
 	; (fish-corner p n [paint]) -> doubles
@@ -284,17 +310,25 @@
 	;what its sense finds, its own kind
 	(case kind (0 +type_silver) (1 +type_striped) (2 +type_shark) (3 +type_ray)))
 
+(defun fish-box (kind)
+	; (fish-box kind) -> shape
+	;the box a shark's or a ray's body is in the world, of its length
+	(if (= kind +shark)
+		(list (doubles +double_0 +double_0 +double_0) :nil (list :box +double_1/2 +shark_deep +shark_wide))
+		(list (doubles +ray_mid +ray_mid_up +double_0) :nil (list :box +ray_half +ray_deep +ray_span))))
+
 (defun school-new (water eye forward far kind world)
 	; (school-new water eye forward far kind world) -> :nil | school
 	;a school of a kind far off ahead of the eye: (kind goal goal_at fish
-	;stones stones_at scared_at), each fish (at way speed phase body kept), a thing of
-	;the world, lib/physics, a small ball of its kind's bit, and what its
+	;stones stones_at scared_at), each fish (at way speed phase body kept turn), a thing of
+	;the world, lib/physics, a small ball of its kind's bit, a shark's or a
+	;ray's a box about it, turned as it swims by turn, :nil for the rest, and what its
 	;sense keeps, the fish of its kind it sees, of any school, so schools
 	;that meet are one, (. world :flock); the stones near it and when they
 	;were looked for
 	(when (defq at (fish-spot water eye forward far))
 		(bind '(& n more long slow fast &ignore) (elem-get +kinds kind))
-		(defq long (n2d long) type (fish-type kind)
+		(defq long (n2d long) type (fish-type kind) solid (find kind (list +shark +ray))
 			ball (list (doubles +double_0 +double_0 +double_0) :nil (list :sphere (* long +body_part))))
 		(defq heading (fish-unit (doubles (- (fish-rnd) +double_1/2) +double_0 (- (fish-rnd) +double_1/2))))
 		(list kind at (pii-time)
@@ -302,9 +336,13 @@
 					(defq p (nums-add at (doubles (* (- (fish-rnd) +double_1/2) +double_4) (* (- (fish-rnd) +double_1/2) +double_2)
 							(* (- (fish-rnd) +double_1/2) +double_4)))
 						speed (+ (n2d slow) (* (fish-rnd) (- (n2d fast) (n2d slow))))
-						body (. world :add :fish p ball :drift (nums-scale heading speed) :rate +stone_rate :type type :mask type))
+						turn (if solid (fish-turn (doubles +double_1 +double_0 +double_0 +double_0) heading))
+						body (if solid
+							(. world :add :fish p (fish-box kind) :scale long :follow turn
+								:drift (nums-scale heading speed) :rate +stone_rate :type type :mask type)
+							(. world :add :fish p ball :drift (nums-scale heading speed) :rate +stone_rate :type type :mask type)))
 					(list p heading speed (* (fish-rnd) +double_2pi) body
-						(. world :keep (. world :sense body :mates (* +sees long) type))))
+						(. world :keep (. world :sense body :mates (* +sees long) type)) turn))
 				'() 0 (+ n (random (inc more))))
 			'() 0 0)))
 
@@ -316,7 +354,7 @@
 	;shoved out of a stone it is in, eased; stones, those near its school,
 	;each (centre reach), goal where its school goes, surface how high the
 	;water is; :t if the diver or a shark scared it
-	(bind '(at way speed & body kept) fish)
+	(bind '(at way speed & body kept turn) fish)
 	(defq mover (. world :mover) want (nums-scale way +double_1) scared :nil)
 	(when (defq flock (. world :flock body kept (* +too_near long)))
 		(bind '(& middle velocity push) flock)
@@ -365,6 +403,7 @@
 	(if (> (second at) (- surface +surface_near +double_1)) (elem-set way 1 (min (second way) (neg +double_1/4))))
 	(setq way (fish-unit way))
 	(elem-set fish 1 way)
+	(if turn (fish-turn turn way))
 	(nums-scale way speed (. mover :velocity body))
 	(. mover :shove body out_of :t)
 	scared)
@@ -511,11 +550,7 @@
 (defun fish-matrix (at way long)
 	; (fish-matrix at way long) -> mat4x4
 	;a fish where it is, its x the way it swims, its y up, of its length
-	(defq side (fish-unit (doubles (neg (third way)) +double_0 (first way)))
-		up (fish-unit (doubles (- (* (second side) (third way)) (* (third side) (second way)))
-			(- (* (third side) (first way)) (* (first side) (third way)))
-			(- (* (first side) (second way)) (* (second side) (first way))))))
-	(if (< (second up) +double_0) (setq up (nums-scale up +double_-1) side (nums-scale side +double_-1)))
+	(bind '(up side) (fish-axes way))
 	(bind '(fx fy fz) (nums-scale way long))
 	(bind '(ux uy uz) (nums-scale up long))
 	(bind '(sx sy sz) (nums-scale side long))
