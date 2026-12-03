@@ -82,8 +82,11 @@ makes its chunks of fewer cubes:
 4. To 50, coarsest.
 
 All of a chunk's neighbours are made of as many cubes as it is, so they
-meet with no gap. The status line says the rate, how frames are drawn, and
-the detail if it is less than all of it.
+meet with no gap. The GPU has levels of its own, of how smooth the frame
+is, the mean of four sub-frames, three, two or one, lib/gpu/sub_frames.inc,
+and only the side that holds the frames back moves. The status line says
+the rate, how frames are drawn, the detail if it is less than all of it,
+and how many sub-frames, AA 4 to AA off, when the GPU draws them.
 
 ## How it is made
 

@@ -416,6 +416,23 @@
 		;other draws read, the sun's map, lib/gpu/sun.inc
 		:readback :nil)
 
+	(defmethod :gpu? ()
+		; (. render :gpu?) -> :nil | :t
+		;is the next frame the GPU's to draw: only then are passes drawn,
+		;(:frame), sub-frames say, lib/gpu/sub_frames.inc
+		(and (eql (get :mode this) :gpu) (not (get :no_gpu this)) (not (get :parked this))))
+
+	(defmethod :size ()
+		; (. render :size) -> (width height)
+		;a frame in pixels, the canvas's at its scale
+		(frame-size))
+
+	(defmethod :files ()
+		; (. render :files) -> (vfile pfile)
+		;the render's own two files, what a draw that names none is drawn
+		;with, and a pass's draw must name, a pass having no pair of its own
+		(list (get :vfile this) (get :pfile this)))
+
 	(defmethod :pair (files)
 		; (. render :pair files) -> (vertex pixel [pipeline])
 		;the shaders a draw is drawn with: the render's own if it names none,
@@ -515,7 +532,7 @@
 		;what it drew as a picture "p " and the name, (shader-strip). A
 		;frame not drawn by the GPU has no passes, and its draws that name
 		;one are left out
-		(defq gpu (and (eql (get :mode this) :gpu) (not (get :no_gpu this)) (not (get :parked this)))
+		(defq gpu (. this :gpu?)
 			size (frame-size) w (first size) h (second size)
 			;the pixels are wanted for a frame not drawn straight into a
 			;texture, and only then made
@@ -634,8 +651,17 @@
 					((/= out 0) :nil)
 					(was_out (whole how))
 					;the children of the CPU's farm are ready, and a GPU that stood
-					;in for them is let go of
-					(:t (def this :ready :t) (standby-end) :nil))))))
+					;in for them is let go of. What it drew is the GPU's, its
+					;edges smoothed by the samples of its targets, and a frame it
+					;had out is not waited for: the last frame is drawn again,
+					;now by the CPU, so what stays on show is the CPU's, though
+					;the app gives no more
+					(:t (def this :ready :t)
+						(defq stood (get :standby this))
+						(standby-end)
+						(when (and stood (not (get :out this)) (get :draws this))
+							(. this :frame (get :draws this)))
+						:nil))))))
 
 (defclass Render-shade (canvas file &optional lines) (Render canvas)
 	; (Render-shade canvas file [lines]) -> render

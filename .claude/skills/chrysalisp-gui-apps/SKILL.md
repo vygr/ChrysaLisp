@@ -563,7 +563,31 @@ Key points:
 		left out, so the screen first went grey. The rung kept in
 		drive.tre had it start there again after a GUI restart
 		(2026-12-02). A texture not wanted reads another picture, its
-		weight 0, as `frames_mean.shader`'s `thirds`.
+		weight 0, as `frames_mean.shader`'s `third` and `fourth`.
+	*	Sub-frames, the smoothing of all of a frame on the GPU, are
+		`lib/gpu/sub_frames.inc`, shared: `(sub-frames-frame)` in place
+		of `(. render :frame)`, a square mesh of `sky_vertex.shader` for
+		the mean, three AA rungs on top of the app's GPU ladder,
+		`(sub-frames-status)` in the line of status. It moves every
+		`lens` input in clip space, so an app's own projection is left
+		as it is. A pass is given the render's cull: one given `:nil`
+		drew the backs of Mesh's see-through meshes, bands and a dot
+		(2026-12-03). Every pixel shader's colour leaves multiplied by
+		its alpha, so a picture a pass drew holds colour times alpha, and
+		a shader that reads such pictures and writes what it read, the
+		mean, divides its colour by its alpha first, else see-through is
+		darker by its alpha; writing alpha 1 hides the app's backdrop.
+	*	The GPU's targets take 4 samples a pixel where the driver has
+		them, so any frame the GPU draws has smooth edges. A switch to
+		the CPU has the GPU stand in till the CPU's children are ready:
+		to see the CPU's frame in an app that is still, the render gives
+		the last frame again once they are. On a hidden desktop a farm
+		with no frame for 3 s is let go of, so to try the stand-in, keep
+		frames coming up to the switch. Frames drawn in the app's own
+		task, `scene :draw`, are what an app shows after a switch or a
+		new size while the strips get ready: a mesh's vertices are
+		singles, 4 bytes a number, and counting them as doubles drew half
+		the triangles, unseen while the strips drew over it.
 	*	A line of status that says how the frames are drawn, by how many
 		nodes, and how long one took, as Flight and Mesh have: it is
 		how the user, and a hidden desktop's `widgets`, see which way it

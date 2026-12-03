@@ -160,12 +160,13 @@ Its springs come next.
   sharp as it is, and the hills and the trees shade it by the first. Its
   light is the way the sun's map was drawn, so a car that is still has a
   still shade: one turned with the sun each frame shimmered at its edge.
-* Its edges are smoothed when the GPU draws the frames: a frame is the
+* All of it is smoothed when the GPU draws the frames, edges, grain,
+  glints and shade, not only the edges of things: a frame is the
   mean of two, three or four sub-frames, passes of it each moved a part
   of a pixel its own way round the pixel's middle, and the lot turned
   half the way between two of them each frame, so in two frames a pixel
   is caught at four places, six or eight, and the eye sees their mean,
-  lib/gpu/shaders/frames_mean.shader. The line of status says how many,
+  lib/gpu/sub_frames.inc, shared by Flight, Space and Water. The line of status says how many,
   AA 4, AA 3, AA 2 or AA off.
 * How much is drawn fits the machine: a ladder of rungs, (Detail) of
   lib/gpu/detail.inc, steps down as the frames go slow and up as they go

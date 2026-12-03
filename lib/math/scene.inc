@@ -21,6 +21,10 @@
 
 (defq +num_poly_buckets 256)
 
+;the bytes of a vertex of a mesh's corners, (mesh-corners): where it is
+;and its normal, 7 numbers, each a single
+(defq +scene_vertex_bytes (* 7 4))
+
 ;how big a vertex's dot is drawn
 (defq +scene_dot (n2d 0.02))
 
@@ -301,7 +305,7 @@
 		(task-slice)
 		(each (lambda ((id vblock pblock &optional y y1 pictures files))
 				(defq verts (elem-get meshes id) with (if files (scene-pipeline files) pipeline))
-				(shader-vp-draw-tris with verts (scene-order (/ (length verts) 56)) pixmap depth
+				(shader-vp-draw-tris with verts (scene-order (/ (length verts) +scene_vertex_bytes)) pixmap depth
 					(shader-unpack (first with) vblock) (shader-unpack (second with) pblock) :t)
 				(task-slice)) draws)
 		this)

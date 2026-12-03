@@ -8,6 +8,7 @@
 (import "lib/debug/frame_log.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/detail.inc")
+(import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shapes.inc")
 (import "./sky.inc")
 (import "./rock.inc")
@@ -233,11 +234,12 @@
 	;too slow for all of it, and the ladders that move it by the rate,
 	;(Details) of lib/gpu/detail.inc. Each rock drawn is work of this task's,
 	;the CPU's, so its less detail draws them less far: how far of all the
-	;way at each; the GPU's less, 1, no bump; and how far it draws now, eased to the level's
+	;way at each; the GPU's less, the sub-frames a frame is the mean of,
+	;lib/gpu/sub_frames.inc, four to one, then no bump; and how far it draws now, eased to the level's
 	;over seconds, its fade with it, so rocks go into the dark sooner, not
 	;at once, and the furthest now. A big rock is drawn further, as it is
 	;more of the frame, rock-view, all the way from +bulk_full across
-	detail 4 bump_less 1 ladder :nil
+	detail 4 bump_less 1 sub_frames 1 ladder :nil
 	+view_of (doubles (n2d 1) (n2d 0.85) (n2d 0.85) (n2d 0.7) (n2d 0.55))
 	+view_ease (n2d 1.5) draw_share (n2d 0.55) rock_far +rock_far +bulk_full (n2d 40)
 	;how far the world is asked for the rocks the frame may see, rock-draws:
@@ -1196,7 +1198,9 @@
 			seconds))
 	(if frame_log (. frame_log :add :rocks (length rd)))
 	(frame-mark 5)
-	(. render :frame (cat rd bd vd (list
+	;as many sub-frames as the rung says, the frame their mean, if the GPU
+	;draws it
+	(sub-frames-frame render (cat rd bd vd (list
 		(list +mesh_sky '()
 			(list (list 'forward forward) (list 'right right) (list 'up up)
 				(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_at)
@@ -1206,7 +1210,8 @@
 		;behind
 		(glow-draws view right up sides) (bomb-glow-draws view right up sides) (spray-draws view right up sides)
 		;the visitor's beam, added to all else, last
-		(visitor-beam +mesh_beam view eye beam_files seconds)))
+		(visitor-beam +mesh_beam view eye beam_files seconds))
+		'() sub_frames frames +mesh_sky)
 	(frame-mark 6)
 	(++ frames))
 
@@ -1255,7 +1260,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4 :detail_gpu 1))
+	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4 :gpu_rung (+ 1 +sub_frames_rungs)))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -1268,7 +1273,7 @@
 			(unless (eql key :version) (. *config* :insert key val))))))
 
 (defun config-save ()
-	(scatter *config* :mode mode :large (eql want +large) :music music_on :detail detail :detail_gpu bump_less)
+	(scatter *config* :mode mode :large (eql want +large) :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung))
 	(with-write-lock +config_file
 		(tree-save (file-stream +config_file +file_open_write) *config*)))
 
@@ -1288,8 +1293,13 @@
 (defun detail-fit (rate)
 	;the detail to what the CPU and the GPU keep up with, by the rate of the
 	;second gone, (Details) of lib/gpu/detail.inc
-	(when (. ladder :fit rate)
-		(setq detail (. (. ladder :cpu) :rung) bump_less (. (. ladder :gpu) :rung))))
+	(when (. ladder :fit rate) (detail-set)))
+
+(defun detail-set ()
+	;the detail of the CPU's rung, and the sub-frames and the bump of the
+	;GPU's
+	(defq rung (. (. ladder :gpu) :rung))
+	(setq detail (. (. ladder :cpu) :rung) bump_less (sub-frames-past rung) sub_frames (sub-frames-rung rung)))
 
 (defun bench-place ()
 	; (bench-place) -> (eye forward right up near far spread)
@@ -1349,8 +1359,10 @@
 		buoy_wobbles (map (lambda (&ignore) (doubles +double_0 +double_0 +double_0)) buoys)
 		buoy_turns (map (lambda (&ignore) (doubles +double_1 +double_0 +double_0 +double_0)) buoys))
 	(config-load)
-	(setq detail (min 4 (. *config* :find :detail)) bump_less (min 1 (ifn (. *config* :find :detail_gpu) 1))
-		ladder (Details 4 1 detail bump_less) draw_share (elem-get +view_of detail)
+	(setq detail (min 4 (. *config* :find :detail))
+		ladder (Details 4 (+ 1 +sub_frames_rungs) detail (. *config* :find :gpu_rung)))
+	(detail-set)
+	(setq draw_share (elem-get +view_of detail)
 		mode (if +bench :mouse (. *config* :find :mode))
 		;the Pillars ahead, level, at first
 		forward (sky-unit (doubles (first pillars_at) +double_0 (third pillars_at)))
@@ -1469,6 +1481,7 @@
 							(. render :how)
 							(if (> (+ (defq less_cpu (. (. ladder :cpu) :rung)) (defq less_gpu (. (. ladder :gpu) :rung))) 0)
 								(cat ", detail less " (str less_cpu) "/" (str less_gpu)) "")
+							(sub-frames-status render sub_frames)
 							(if (defq song (. music :title)) (cat ", " song) "")))
 					(and frame_log (frame-log rate now) (setq id :nil))
 					(setq frames 0 since now)))))

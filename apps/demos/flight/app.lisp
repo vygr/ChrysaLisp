@@ -5,6 +5,7 @@
 (import "lib/math/matrix.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/detail.inc")
+(import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/math/scene.inc")
 (import "lib/nav/nav.inc")
@@ -145,10 +146,12 @@
 	;the lean the way of flying wanted last, what turn it was in
 	lean_want +double_0
 	;how much less detail it draws, 0 all of it to 4 least, for a GPU too
-	;slow for all of it, and the ladders that move it by the rate,
-	;(Details) of lib/gpu/detail.inc, the GPU's, this, and the CPU's, none
-	;yet, slow under +rate_least and fast over +rate_most, frames a second
-	detail 4 ladder :nil +rate_least 28 +rate_most 50
+	;slow for all of it, and how many sub-frames a frame is the mean of,
+	;lib/gpu/sub_frames.inc, their rungs on top of these; and the ladders
+	;that move them by the rate, (Details) of lib/gpu/detail.inc, the
+	;GPU's, these, and the CPU's, none yet, slow under +rate_least and fast
+	;over +rate_most, frames a second
+	detail 4 sub_frames 1 ladder :nil +rate_least 28 +rate_most 50
 	;how the eight lies, the cosine and sine of its turn on the land
 	eight_lie (doubles +double_1 +double_0)
 	;the height of the land at a place, of land.shader, the shaders' own
@@ -589,7 +592,9 @@
 				(list 'plain (if (< detail 4) +double_0 +double_1)))
 			;the craft about, their shadows and their lights on the land
 			(fleet-lights seconds)))
-	(. render :frame (cat
+	;as many sub-frames as the rung says, the frame their mean, if the GPU
+	;draws it
+	(sub-frames-frame render (cat
 		(if fine (map (# (list (+ +mesh_tile %0) land_v land_p)) (land-seen eye forward right up spread_x shift))
 			(list (list +mesh_land_cpu land_v land_p)))
 		;the moon, the eye's way to it the same however far the eye goes, as
@@ -618,7 +623,8 @@
 			(list (list 'sun sun) (list 'haze haze) (list 'daylight daylight) (list 'shine shine)
 				(list 'eye eye) (list 'time seconds))
 			'() cloud_files)) '())
-		(fleet-beams view eye seconds)))
+		(fleet-beams view eye seconds))
+		'() sub_frames frames +mesh_sky)
 	(++ frames))
 
 (defun set-size (wanted)
@@ -667,7 +673,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :path :eight :large :nil :music :t :day 60 :detail 4))
+	(scatter (Emap) :version +config_version :path :eight :large :nil :music :t :day 60 :gpu_rung (+ 4 +sub_frames_rungs)))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -680,7 +686,7 @@
 			(unless (eql key :version) (. *config* :insert key val))))))
 
 (defun config-save ()
-	(scatter *config* :path path :large (eql want +large) :music music_on :day (n2i day_at) :detail detail)
+	(scatter *config* :path path :large (eql want +large) :music music_on :day (n2i day_at) :gpu_rung (. (. ladder :gpu) :rung))
 	(with-write-lock +config_file
 		(tree-save (file-stream +config_file +file_open_write) *config*)))
 
@@ -697,10 +703,15 @@
 		(if (flight-log (pii-time)) (setq log_quit :t))
 		(setq given start frame_took (- (pii-time) start))))
 
+(defun detail-set ()
+	;the detail and the sub-frames of the GPU's rung
+	(defq rung (. (. ladder :gpu) :rung))
+	(setq detail (sub-frames-past rung) sub_frames (sub-frames-rung rung)))
+
 (defun detail-fit (rate)
 	;the detail to what the CPU and the GPU keep up with, by the rate of the
 	;second gone, (Details) of lib/gpu/detail.inc
-	(if (. ladder :fit rate) (setq detail (. (. ladder :gpu) :rung))))
+	(if (. ladder :fit rate) (detail-set)))
 
 (defun pace ()
 	; (pace) -> num
@@ -735,7 +746,8 @@
 	;the day goes on from where it was when last closed, seconds into it
 	(setq day_start (n2d (. *config* :find :day))
 		;the detail it had, the least the first time, to go up from
-		detail (. *config* :find :detail) ladder (Details 0 4 0 detail +rate_least +rate_most))
+		ladder (Details 0 (+ 4 +sub_frames_rungs) 0 (. *config* :find :gpu_rung) +rate_least +rate_most))
+	(detail-set)
 	;somewhere over the land by chance, any way, the eight taken up there
 	(setq land_height (shader-vp-func (shader-load (cat *app_root* "land.shader")) 'ground)
 		place (launch-place) way (launch-way))
@@ -841,6 +853,7 @@
 							(. render :how)
 							(if (> (+ (defq less_cpu (. (. ladder :cpu) :rung)) (defq less_gpu (. (. ladder :gpu) :rung))) 0)
 								(cat ", detail less " (str less_cpu) "/" (str less_gpu)) "")
+							(sub-frames-status render sub_frames)
 							(if (defq song (. music :title)) (cat ", " song) "")))
 					(setq frames 0 since now)
 					;a child of the farm that has died or is too slow is

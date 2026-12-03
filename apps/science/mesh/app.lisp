@@ -5,6 +5,7 @@
 (import "lib/math/mesh.inc")
 (import "lib/math/scene.inc")
 (import "lib/gpu/render_farm.inc")
+(import "lib/gpu/sub_frames.inc")
 (import "./app.inc")
 
 (enums +event +event_user
@@ -18,10 +19,12 @@
 (enums +select 0
 	(enum main task reply tip frame_timer retry_timer))
 
-(defq anti_alias :nil frame_timer_rate (/ 1000000 30) retry_timer_rate 1000000
+(defq frame_timer_rate (/ 1000000 30) retry_timer_rate 1000000
 	retry_timeout 60000000 +min_size 450 +max_size 800
-	canvas_size +min_size canvas_scale (if anti_alias 1 2)
-	+canvas_mode (if anti_alias +canvas_flag_antialias 0)
+	;the canvas a pixel a pixel: a frame the GPU draws is smoothed, the mean
+	;of sub-frames, lib/gpu/sub_frames.inc, one the CPU draws is not; the
+	;mesh of the square their mean is drawn on, and the count of frames
+	canvas_size +min_size canvas_scale 1 +mesh_square 1000000 frames 0
 	+stage_depth +double_4 +focal_dist +double_2
 	*rotx* +double_0 *roty* +double_0 *rotz* +double_0
 	+near +focal_dist +far (+ +near +stage_depth)
@@ -137,7 +140,13 @@
 		(when *use_gpu*
 			(setq *use_gpu* :nil)
 			(. *gpu_toolbar* :set_selected 0)))
-	(. render :frame (. scene :draws +left +right +top +bottom +near +far (* canvas_size canvas_scale))))
+	;as the mean of four sub-frames if the GPU draws it, each the view moved
+	;a part of a pixel
+	(sub-frames-made render (lambda (dx dy)
+			(defq ox (* dx (/ (- +right +left) (n2d canvas_size))) oy (* dy (/ (- +top +bottom) (n2d canvas_size))))
+			(. scene :draws (+ +left ox) (+ +right ox) (+ +top oy) (+ +bottom oy) +near +far canvas_size))
+		'() +sub_frames_most frames +mesh_square)
+	(++ frames))
 
 (defun new-canvas ()
 	;a canvas of the size that is wanted, if that is not the size there
@@ -147,7 +156,6 @@
 	(unless (= *want_size* canvas_size)
 		(unless *shown* (setq *shown* *main_widget*))
 		(setq *main_widget* (make-canvas *want_size*) canvas_size *want_size*)
-		(. *main_widget* :set_canvas_flags +canvas_mode)
 		(. render :canvas *main_widget*)))
 
 (defun show-canvas ()
@@ -181,7 +189,7 @@
 
 (defun main ()
 	(. *window* :connect +event_layout)
-	(.-> *main_widget* (:set_canvas_flags +canvas_mode) (:fill +argb_black) (:swap +swap_write))
+	(.-> *main_widget* (:fill +argb_black) (:swap +swap_write))
 	;the toolbar as it was
 	(config-load)
 	(bind '(mode auto style gpu) (gather *config* :mode :auto :style :gpu))
@@ -194,7 +202,7 @@
 		meshes (list) scene (create-scene meshes)
 		;what draws the faces, lib/gpu/render_farm.inc. The scene has the
 		;meshes, and draws a frame here when no farm can
-		render (Render-tris *main_widget* (first +scene_shiny_files) (second +scene_shiny_files))
+		render (sub-frames-mesh (Render-tris *main_widget* (first +scene_shiny_files) (second +scene_shiny_files)) +mesh_square)
 		;the meshes are made by a herd of children on this machine's nodes
 		jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 			(elem-get select +select_reply) '(4 2)))

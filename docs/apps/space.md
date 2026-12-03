@@ -149,22 +149,33 @@ The way of flying, the size, the music and the detail are kept in the user's
 
 Each rock drawn is work for the app as well as the GPU, so less detail
 draws the rocks less far, their fade into the dark coming in with them, and
-the bump goes at the third level. A big rock is drawn the further, as it is
+the bump goes when the frames are no longer smoothed. A big rock is drawn the further, as it is
 the more of the frame, and one 40 across or more all the way, so a big rock
 in front never fades:
 
 0. All of it.
 1. The rocks drawn to 85% of the way.
-2. No bump.
+2. The same.
 3. The rocks drawn to 70% of the way.
 4. The rocks drawn to 55% of the way.
+
+The GPU has levels of its own, of how smooth the frame is, the mean of so
+many sub-frames, lib/gpu/sub_frames.inc, and only the side that holds the
+frames back moves:
+
+0. Four sub-frames.
+1. Three.
+2. Two.
+3. One.
+4. No bump.
 
 Space starts at the least the first time. Each second how far its rate is
 over or under 52 frames a second, the middle of 45 to 60, is added up, and
 a level down is taken when that is far enough under, a level up when far
 enough over, lib/gpu/detail.inc. It keeps the level it was at. A change of level eases the distance over a second or two,
 so rocks go into the dark sooner, not at once. The status line says the
-rate, how frames are drawn, and the detail if it is less than all of it.
+rate, how frames are drawn, the detail if it is less than all of it, and
+how many sub-frames, AA 4 to AA off, when the GPU draws them.
 
 A frame waits three times as long as the app took over the last one, at
 least, so the app has a third of its node and what is beside it the rest.

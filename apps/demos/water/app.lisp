@@ -5,6 +5,7 @@
 (import "lib/math/matrix.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/detail.inc")
+(import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shapes.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
@@ -111,14 +112,15 @@
 	;one furthest from the eye is let go of for good, as the nearest are
 	;the likeliest wanted again, and what one with no mesh counts as
 	chunk_cache (Fmap 101) cache_bytes 0 +cache_most (* 96 1024 1024) +cache_least 256
-	;how much less detail it draws, 0 all of it to 4 least, and the ladders
-	;that move it by the rate, (Details) of lib/gpu/detail.inc, the CPU's,
-	;these, and the GPU's, none yet: how far it
+	;how much less detail it draws, 0 all of it to 4 least, how many
+	;sub-frames a frame is the mean of, lib/gpu/sub_frames.inc, and the
+	;ladders that move them by the rate, (Details) of lib/gpu/detail.inc,
+	;the CPU's, the detail, and the GPU's, the sub-frames: how far it
 	;sees at each, all of it is made that far and the water hides it all by
 	;then; and how many cubes a chunk is each way, all of them alike, so
 	;two side by side are worked out at the very same places of their face
 	;and meet with no gap
-	detail 0 ladder :nil
+	detail 0 sub_frames 1 ladder :nil
 	+view_of (doubles (n2d 90) (n2d 80) (n2d 70) (n2d 60) (n2d 50)) +cubes_of ''(26 26 22 17 13)
 	view (n2d 90) murk (n2d 0.05) +murk_gone (n2d 4.6)
 	;the diver: where the eye is, the way it looks and its up, the pointer,
@@ -1325,7 +1327,9 @@
 				(list 'open open) (list 'lamp +lamp))
 			'() water_files))))
 	(frame-mark 3)
-	(. render :frame draws)
+	;as many sub-frames as the rung says, the frame their mean, if the GPU
+	;draws it
+	(sub-frames-frame render draws '() sub_frames frames +mesh_water)
 	(frame-mark 4)
 	(++ frames))
 
@@ -1371,7 +1375,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4))
+	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4 :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -1384,7 +1388,7 @@
 			(unless (eql key :version) (. *config* :insert key val))))))
 
 (defun config-save ()
-	(scatter *config* :mode mode :large (eql want +large) :music music_on :detail detail)
+	(scatter *config* :mode mode :large (eql want +large) :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung))
 	(with-write-lock +config_file
 		(tree-save (file-stream +config_file +file_open_write) *config*)))
 
@@ -1400,7 +1404,8 @@
 (defun detail-fit (rate)
 	;the detail to what the CPU and the GPU keep up with, by the rate of the
 	;second gone, (Details) of lib/gpu/detail.inc
-	(if (. ladder :fit rate) (setq detail (. (. ladder :cpu) :rung))))
+	(if (. ladder :fit rate)
+		(setq detail (. (. ladder :cpu) :rung) sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))))
 
 (defun pace ()
 	; (pace) -> num
@@ -1430,7 +1435,9 @@
 		(bind '(ping echo_l echo_r quiet) sonar)
 		(setq ping_pcm ping echo_left echo_l echo_right echo_r ping_quiet quiet))
 	(config-load)
-	(setq detail (min 4 (. *config* :find :detail)) ladder (Details 4 0 detail 0) view (elem-get +view_of detail) mode (. *config* :find :mode)
+	(setq detail (min 4 (. *config* :find :detail))
+		ladder (Details 4 +sub_frames_rungs detail (. *config* :find :gpu_rung))
+		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)) view (elem-get +view_of detail) mode (. *config* :find :mode)
 		;at a junction over the reef somewhere by chance, to go on from,
 		;facing any way
 		going (launch-cell) eye (clear-of-rock (junction-of going))
@@ -1519,6 +1526,7 @@
 							(. render :how)
 							(if (> (+ (defq less_cpu (. (. ladder :cpu) :rung)) (defq less_gpu (. (. ladder :gpu) :rung))) 0)
 								(cat ", detail less " (str less_cpu) "/" (str less_gpu)) "")
+							(sub-frames-status render sub_frames)
 							", depth " (str (n2i (- +surface (second eye))))
 							(if (and (eql mode :auto) (nempty? escape)) ", heading out" "")
 							(if (defq song (. music :title)) (cat ", " song) "")))

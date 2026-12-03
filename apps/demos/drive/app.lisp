@@ -10,6 +10,7 @@
 (import "lib/gpu/day.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sun.inc")
+(import "lib/gpu/sub_frames.inc")
 (import "./chunk.inc")
 (import "./line.inc")
 (import "./car.inc")
@@ -66,8 +67,6 @@
 	tree_sun_files (list (cat *app_root* "tree_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
 	moon_files (list "lib/gpu/shaders/moon_vertex.shader" "lib/gpu/shaders/moon_lit.shader")
-	;the mean of the sub-frames, over all of the frame on the sky's square
-	mean_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/frames_mean.shader")
 	;the sky's mesh, the moon's, a car's body and its front and rear wheels,
 	;each three levels, car.inc, and the chunks' from the next on
 	+mesh_sky 1 +mesh_moon 2 +mesh_body 10 +mesh_front 13 +mesh_rear 16 +mesh_chunks 100 mesh_next +mesh_chunks
@@ -149,7 +148,7 @@
 	;split, of its size. The GPU's, what a pixel takes: how far the road's
 	;grain reaches, how much sheen, how far the grass's dapple reaches, of
 	;all the way, whether the sun's map shades it, and how many sub-frames
-	;a frame is the mean of, (sub-views): the sun's shade, the cars' too,
+	;a frame is the mean of, lib/gpu/sub_frames.inc: the sun's shade, the cars' too,
 	;kept till the last, the sub-frames before it, two of them kept after
 	;the road's grain and sheen and the grass's dapple go. How much less
 	;each is is shown, and the rungs it ended on kept, drive.tre
@@ -157,10 +156,6 @@
 	+gpu_rungs ''((1.0 1.0 1.0 1 4) (1.0 1.0 1.0 1 3) (1.0 1.0 1.0 1 2) (0.5 1.0 0.5 1 2) (0.5 0.0 0.5 1 2) (0.5 0.0 0.5 1 1)
 		(0.0 0.0 0.0 1 1) (0.0 0.0 0.0 0 1))
 	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t sub_frames 1
-	;the sub-frames: their names, and how far from the pixel's middle,
-	;of a pixel, each one's view is moved, and the turn of the first from
-	;across, (sub-views)
-	+sub_names ''("f0" "f1" "f2" "f3") +sub_pictures ''("p f0" "p f1" "p f2" "p f3") +sub_reach (n2d 0.35) +sub_tilt (n2d 0.4636)
 	;how far each sub-frame reads the sun's map from where the frame does,
 	;of a texel of it, (sub-suns)
 	+sub_sun (n2d 0.5)
@@ -1156,57 +1151,14 @@
 ; the frame
 ;;;;;;;;;;;;;;;;
 
-(defun sub-views (edge_x edge_y look)
-	; (sub-views edge_x edge_y look) -> (view ...)
-	;the views of the sub_frames sub-frames, edge_x and edge_y the
-	;frustum's half sizes at the near plane, look the eye's ways: each the
-	;frame's, its lens moved +sub_reach of a pixel from the pixel's middle,
-	;the sub-frames evenly round it, and all turned half the way between
-	;two of them each frame, so in two frames a pixel is caught at twice as
-	;many places as the sub-frames, evenly round, and the eye sees their
-	;mean
-	(defq px (/ (* +double_2 edge_x) (n2d (first size))) py (/ (* +double_2 edge_y) (n2d (second size)))
-		seen (mat4x4-mul look (mat4x4-translate (neg (first eye)) (neg (second eye)) (neg (third eye))))
-		step (/ +double_2pi (n2d sub_frames)) turn (+ +sub_tilt (* (n2d (% frames 2)) step +double_1/2)))
-	(map! (lambda ()
-			(defq a (+ turn (* (n2d (!)) step)) dx (* +sub_reach (cos a) px) dy (* +sub_reach (sin a) py))
-			(mat4x4-mul (mat4x4-frustum (+ (neg edge_x) dx) (+ edge_x dx) (+ edge_y dy) (+ (neg edge_y) dy) +near +far) seen))
-		'() 0 sub_frames))
-
-(defun sub-suns (sun_lens)
-	; (sub-suns sun_lens) -> (sun_lens ...)
-	;the sun's view each sub-frame reads its map by: the frame's, moved
-	;+sub_sun of a texel of the map, the sub-frames evenly round as their
-	;views are, (sub-views), so the steps of the map's texels along a
-	;shade's edge, each sub-frame's in another place, are smoothed in the
-	;frames' mean
-	(defq texel (/ +double_2 (n2d +sun_texels)) step (/ +double_2pi (n2d sub_frames))
-		turn (+ +sub_tilt (* (n2d (% frames 2)) step +double_1/2)))
-	(map! (lambda ()
-			(defq a (+ turn (* (n2d (!)) step)))
-			(mat4x4-mul (mat4x4-translate (* +sub_sun texel (cos a)) (* +sub_sun texel (sin a)) +double_0) sun_lens))
-		'() 0 sub_frames))
-
-(defun sub-draws (draws view sun_view)
-	; (sub-draws draws view sun_view) -> draws
-	;the frame's draws as a sub-frame sees them, a pass: each whose vertex
-	;shader is given a lens given this view in its place, and a sun_lens
-	;this sun_view, (sub-suns), and each named
-	;its files, as a pass has no pair of its own, the land's those of the
-	;render. Draws that share a list of inputs share its sub-frame's too,
-	;made the once, so the pass packs it the once, (:frame)
-	(defq was :nil now :nil)
-	(map (lambda (d)
-			(bind '(id vv pv &optional pics files cull &rest _) d)
-			(cond
-				((eql vv was) (setq vv now))
-				((and (list? vv) (some (lambda (p) (eql (first p) 'lens)) vv))
-					(setq was vv vv (map (lambda (p)
-							(cond ((eql (first p) 'lens) (list 'lens view)) ((eql (first p) 'sun_lens) (list 'sun_lens sun_view)) (p))) vv)
-						now vv)))
-			(defq out (list id vv pv (ifn pics '()) (ifn files land_files)))
-			(if cull (push out cull) out))
-		draws))
+(defun sub-suns (a)
+	; (sub-suns a) -> ((sun_lens mat4))
+	;how a sub-frame the way a round the ring moves the lens its sun's map
+	;is read by, (sub-frames-frame): +sub_sun of a texel of the map that
+	;way, so the steps of the map's texels along a shade's edge, each
+	;sub-frame's in another place, are smoothed in the frames' mean
+	(defq texel (/ (* +double_2 +sub_sun) (n2d +sun_texels)))
+	(list (list 'sun_lens (mat4x4-translate (* texel (cos a)) (* texel (sin a)) +double_0))))
 
 (defun day-now (seconds)
 	; (day-now seconds)
@@ -1842,18 +1794,7 @@
 			(if near_on (list (list "cars" +near_texels +near_texels :t near_draws)) '())))
 	;as many sub-frames as the rung says, each a pass after those, the
 	;frame their mean, if the GPU draws it; else the frame as it is
-	(if (and sun_gpu_was (> sub_frames 1))
-		(. render :frame (list (list +mesh_sky '()
-				;two, three or four, those past sub_frames not counted: what
-				;each last drew is read but not drawn again. A picture is named
-				;the once in a draw, one named twice and the GPU draws none of it
-				(list (list 'third (if (>= sub_frames 3) +double_1 +double_0))
-					(list 'fourth (if (>= sub_frames 4) +double_1 +double_0)))
-				+sub_pictures mean_files))
-			(cat passes (map! (lambda (view sun_view name)
-					(list name (first size) (second size) :nil (sub-draws scene view sun_view)))
-				(list (sub-views edge_x edge_y look) (sub-suns sun_lens) +sub_names) 0 sub_frames)))
-		(. render :frame scene passes))
+	(sub-frames-frame render scene passes sub_frames frames +mesh_sky (const sub-suns))
 	(when pass_now (setq sun_gpu_lens (first pass_now) sun_pass :nil))
 	(++ frames))
 
@@ -2113,7 +2054,7 @@
 							(if (> (+ (defq less_cpu (. (. detail :cpu) :rung)) (defq less_gpu (. (. detail :gpu) :rung))) 0)
 								(cat ", less " (str less_cpu) "/" (str less_gpu)) "")
 							;how many sub-frames a frame is the mean of, on the GPU
-							(if sun_gpu_was (cat ", AA " (if (> sub_frames 1) (str sub_frames) "off")) "")
+							(sub-frames-status render sub_frames)
 							(if (defq song (. music :title)) (cat ", " song) ""))))
 					(music-show)
 					(setq frames 0 since now)

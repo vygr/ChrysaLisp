@@ -56,16 +56,22 @@ kept in the user's `flight.tre`.
 
 Flight draws as much as the GPU keeps up with. It starts at the least the
 first time and goes up a level while it holds 50 frames a second or more,
-down a level while it is under 28, and keeps the level it was at:
+down a level while it is under 28, and keeps the level it was at. The first
+three levels are of how smooth the frame is, the mean of so many sub-frames
+when the GPU draws it, lib/gpu/sub_frames.inc:
 
-0. All of it.
-1. A coarser land and fewer steps toward the sun.
-2. No shadow march and no bump.
-3. No clouds.
-4. Plain water and land, no stars.
+0. All of it, the mean of four sub-frames.
+1. Three.
+2. Two.
+3. One, and all the rest.
+4. A coarser land and fewer steps toward the sun.
+5. No shadow march and no bump.
+6. No clouds.
+7. Plain water and land, no stars.
 
-The status line says the rate, how frames are drawn, and the detail if it is
-less than all of it.
+The status line says the rate, how frames are drawn, the detail if it is
+less than all of it, and how many sub-frames, AA 4 to AA off, when the GPU
+draws them.
 
 ## How it is made
 

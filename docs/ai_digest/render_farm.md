@@ -142,8 +142,11 @@ same mailboxes as above and go on drawing them till the CPU's children say
 they are ready, then let go of, `:standbys`. Its frame is `:standby_out`,
 not `:out`, which is the CPU's farm's alone: their word that they are ready
 comes to the same mailbox as their answers, and is told from them by there
-being none of theirs out. Back to the GPU before then and it is the farm
-again at once, its child warm. Chris, 2026-11-24, of Flight: "That is much
+being none of theirs out. When they say they are ready the frame on show
+is the GPU's, its edges smoothed by the samples its targets take, so the
+last frame is given again, to them: what stays on show is the CPU's, though
+an app that is still gives no more. Back to the GPU before then and it is
+the farm again at once, its child warm. Chris, 2026-11-24, of Flight: "That is much
 better switching ! Seams allmost faster". A mailbox set aside is the same
 mailbox: the farm and its children are not touched, only the slot of the
 render's list it is read from.
@@ -492,6 +495,40 @@ kinds, and what they share is the class `Render`:
 
 * `(. render :how)` is a line of status: what drew the last frame, and how
   long it took.
+
+* `(. render :gpu?)` is `:t` when the next frame is the GPU's, the only one
+  that draws passes. `(. render :size)` is a frame's width and height in
+  pixels, and `(. render :files)` the render's own two shader files.
+
+### Sub-frames
+
+`lib/gpu/sub_frames.inc` smooths all of a frame the GPU draws, not only
+the edges of things: `(sub-frames-frame render draws passes n frame mesh
+[more])` gives the frame as `n` passes after `passes`, each with every
+`lens` input of the draws' vertex shaders moved a part of a pixel round
+the pixel's middle, the ring turned half a step on odd frames, and a draw
+of `frames_mean.shader` over the square `mesh`, `(sub-frames-mesh render
+mesh)`, their mean. `more`, `(more angle)`, gives inputs of the app's own
+to move as well, `((name mat4) ...)`, Drive's sun map's lens. With `n` of
+one, or a frame not the GPU's, it is `(. render :frame draws passes)`. A GPU
+ladder has three rungs of them on top, `(sub-frames-rung rung)` the count,
+`(sub-frames-past rung)` the app's own rung under them, and
+`(sub-frames-status render n)` says `, AA n` for a line of status. An app
+whose draws come with their blocks made, as a strip takes them, makes each
+sub-frame's itself, its view moved, `(sub-frames-made render draws_of passes
+n frame mesh)`, `(draws_of dx dy)` with the move in pixels: Mesh moves its
+frustum. A frame drawn by the CPU, the nodes or the app, is never smoothed.
+Drive, Flight, Space, Water and Mesh draw with it.
+
+A pass culls as the render's frame does, `(get :cull render)`: a pass
+given none draws the backs of what is see through, and they show. Each
+pass's picture is as the frame would be, the target clear at first and
+each draw laid over it, its colour times its alpha, so the mean is of all
+four of a pixel's numbers. It leaves its colour as it was before its alpha
+is multiplied in, as every pixel shader's colour leaves multiplied by its
+alpha: given the mean as it is, the alpha is in it twice and what is see
+through is darker. Where nothing was drawn the alpha is 0, no pixel is
+drawn, and the app's backdrop is seen.
 
 ### A pixel shader over a frame
 
