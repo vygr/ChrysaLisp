@@ -55,7 +55,8 @@
 		;each run of a fill to the solid color, :r0 and :r1 the pixmap's size
 		(fn-bind (f-path :canvas :span_noclip) :r4)
 		(vp-xor-rr :r5 :r5)
-		(assign '(:r4 :r5) '((:r3 +canvas_span) (:r3 +canvas_span_data)))
+		(assign '(:r4 :r5 :r5 :r5) '((:r3 +canvas_span) (:r3 +canvas_span_data)
+			(:r3 +canvas_clip_span) (:r3 +canvas_clip_data)))
 
 		;alloc pixmap, type premul 32bit ! None for a canvas that is only
 		;ever shown, +canvas_flag_free, its clip one that nothing is inside,
@@ -107,7 +108,8 @@
 				(:r0 +canvas_scale) (:r0 +canvas_color)))
 		;each run of a fill to the solid color, :r1 is 0
 		(fn-bind (f-path :canvas :span_noclip) :r2)
-		(assign '(:r2 :r1) '((:r0 +canvas_span) (:r0 +canvas_span_data)))
+		(assign '(:r2 :r1 :r1 :r1) '((:r0 +canvas_span) (:r0 +canvas_span_data)
+			(:r0 +canvas_clip_span) (:r0 +canvas_clip_data)))
 		(assign '((:r0 +canvas_pixmap)) '(:r1))
 		(assign '((:r1 +pixmap_width) (:r1 +pixmap_height) (:r1 +pixmap_texture)) '(:r1 :r2 :r3))
 		(assign '(:r1 :r2 :r1 :r2 :r3) '((:r0 +view_w) (:r0 +view_h) (:r0 +canvas_cx1) (:r0 +canvas_cy1)
@@ -156,6 +158,10 @@
 	;let go of any span's own
 	(assign '((:rsp 0)) '(:r0))
 	(call :obj :deref_if '((:r0 +canvas_span_data)))
+
+	;let go of any clip's runs
+	(assign '((:rsp 0)) '(:r0))
+	(call :obj :deref_if '((:r0 +canvas_clip_data)))
 
 	;free any canvas texture
 	(assign '((:rsp 0)) '(:r0))
@@ -455,7 +461,7 @@
 	;outputs
 	;:r0 = canvas object (ptr)
 	;trashes
-	;:r1-:r9, :r12, :d0-:d1
+	;:r1-:r9, :r12, :d0-:d15
 	;info
 	;coverage is 0x0 to 0x80
 
@@ -578,7 +584,7 @@
 	;outputs
 	;:r0 = canvas object (ptr)
 	;trashes
-	;:r1-:r9, :r12, :d0-:d1
+	;:r1-:r9, :r12, :d0-:d15
 
 	(structure slot 0
 		(int x y x1 y1))

@@ -1655,7 +1655,9 @@ four bytes, low first
 the canvas the GPU draws a frame into, off the screen, the size the
 app's is shown at: a frame is put on show when it is whole, the two
 exchange their textures, (whole), so what is shown is never a frame
-part drawn, nor a texture nothing has been drawn into yet
+part drawn, nor a texture nothing has been drawn into yet. Only ever
+shown, +canvas_flag_free, it has no pixmap, the GPU never wants one;
+a new one each frame, (whole)
 ```
 
 ### backdrop-lines
@@ -2621,6 +2623,93 @@ found by. :nil if the key is 0 or the pixels can not be reached
 
 ```code
 (canvas-brighter col) -> col
+```
+
+### canvas-clip
+
+```code
+(canvas-clip canvas kind data) -> canvas
+
+a clip put on the canvas over its span, its paint: kind 1 each run of
+a fill kept to a run set, data, (canvas-clip-runs), kind 2 the runs of
+a fill recorded on the end of data, a nums, kind 0 neither, the span
+as it was, gui/canvas/clip.vp. Put on after (canvas-paint), and off
+before another. Bound as it is first called, as (canvas-paint) is
+```
+
+### canvas-clip-blur
+
+```code
+(canvas-clip-blur runs sx sy [clip]) -> runs
+
+a run set blurred, as SVG's feGaussianBlur, sx and sy the deviations
+across and down in pixels, by three boxes each way, gui/canvas/blur.vp:
+the coverage of a fill made soft, its paint drawn through it, kind 1
+of (canvas-clip), never its colours. Each way out by as far as its
+boxes reach. Given a clip, a run set, kept to it as it is blurred, as
+(canvas-clip-merge) :and would after
+```
+
+### canvas-clip-bounds
+
+```code
+(canvas-clip-bounds runs) -> :nil | (x y x1 y1)
+
+the box of a run set's runs, :nil if it has none
+```
+
+### canvas-clip-boxes
+
+```code
+(canvas-clip-boxes s) -> nums
+
+the three boxes of a Gaussian of deviation s pixels, SVG's: each its
+width, d = s * 3 * sqrt(2 pi) / 4 nearest, and how far back it
+reaches; an odd d centred three times, an even two off centre each
+way and one of d + 1; none, 1 1 1, under a deviation of half a pixel
+```
+
+### canvas-clip-merge
+
+```code
+(canvas-clip-merge a b op) -> runs
+
+two run sets as one: op :and where both are, the coverage of each
+times the other's, a clip in a clip; :or where either is, their sum
+at most all, the shapes of one clip
+```
+
+### canvas-clip-reach
+
+```code
+(canvas-clip-reach boxes) -> num
+
+how far out three boxes spread a run, none for a box of 1
+```
+
+### canvas-clip-row
+
+```code
+(canvas-clip-row runs y) -> nums
+
+the runs of a row of a run set, x x1 coverage each, none if not in it
+```
+
+### canvas-clip-row-merge
+
+```code
+(canvas-clip-row-merge ra rb op out) -> out
+
+the runs of two rows as one on the end of out, by op, :and or :or
+```
+
+### canvas-clip-runs
+
+```code
+(canvas-clip-runs rec) -> runs
+
+the run set, a +clip nums, of what one fill recorded, (canvas-clip)
+kind 2: its rows in order down, each row's runs in order along it
 ```
 
 ### canvas-darker
@@ -5942,6 +6031,14 @@ a frame that is out is not waited for, and the farm is kept: what its
 children still answer goes to the mailbox it was asked for with, let
 go of. But a farm of the CPU that has not yet said it is ready is let
 go of, that word would be lost too
+```
+
+### frame-size
+
+```code
+(frame-size) -> (width height)
+
+a frame in pixels, the app's canvas at its scale
 ```
 
 ### fs-walk
@@ -11505,6 +11602,16 @@ the letters of some words, the left of them at 0 and the line they sit
 on at their foot. The outlines a font gives are twice its size
 ```
 
+### own-pixels?
+
+```code
+(own-pixels?) -> :nil | :t
+
+the render's own pixels, not the app's canvas's: a canvas made with
++canvas_flag_free, only ever shown, has no pixmap. Any other canvas
+has its own, and the app may read them or draw on them
+```
+
 ### pad
 
 ```code
@@ -11910,6 +12017,18 @@ to its end rather than waiting for ever on what will never come
 a command is started as a form that loads its file, not as the file,
 so that a load that throws can be caught there and the pipe told,
 (import-cmd) in class/lisp/root.inc
+```
+
+### pixels
+
+```code
+(pixels) -> canvas
+
+the canvas a frame not drawn straight into a texture by the GPU is
+drawn on: the app's own, or for a canvas that is only shown,
+(own-pixels?), the render's, made when such a frame is drawn and let
+go of when the GPU has the frames, its pixels shared for the nodes to
+draw on, so the app's canvas keeps no pixmap of its own, (whole)
 ```
 
 ### pixmap-attach
@@ -12907,7 +13026,8 @@ known
 ```code
 (read-num str) -> num
 
-a number as it is written, an exponent too, which (str-to-num) stops at
+a number as it is written, one with an exponent, which (str-to-num)
+stops at, by (str-to-double)
 ```
 
 ### read-nums
@@ -13524,6 +13644,15 @@ samples' bytes not had
 an instrument's header and its sample's bytes, signed or not: one not
 of a sample, an Adlib's, is of none, and one past the file's end has
 no name either
+```
+
+### same-size?
+
+```code
+(same-size? a b) -> :nil | :t
+
+two sizes, (width height), the same: lists of them, as a canvas's
+:constraint is, are not (eql) one another
 ```
 
 ### sbr-analysis
@@ -15207,6 +15336,14 @@ in them one of these
 
 ```code
 (shorts? form) -> :t | :nil
+```
+
+### show-pixels
+
+```code
+the pixels drawn shown: on the app's own canvas, or the render's given
+
+to it, the two exchanging their textures as a frame of the GPU's is
 ```
 
 ### shuffle
@@ -18508,13 +18645,23 @@ patch stream a with stream b, write to stream c
 accepts standard "Normal diff" format
 ```
 
+### strip-cull
+
+```code
+:nil or :none none, :front those that face us, any other those that
+
+face away
+```
+
 ### strip-draws
 
 ```code
 the draws of a strip, or of a pass, each as +strip_draw and its blocks
 
-and names. The names of a draw's textures and files are joined the
-once for draws one after another with the very same lists
+and names, and its own cull if it says one, :none to draw every
+triangle of an open mesh in a frame that culls. The names of a draw's
+textures and files are joined the once for draws one after another
+with the very same lists
 ```
 
 ### stripes-apply
@@ -19044,6 +19191,26 @@ the characters of a UTF-8 string, each cut from it where it is
 
 a coordinate of a gradient, a % of the size, 1 of a box, the
 viewport's of the user's space
+```
+
+### svg-fill
+
+```code
+(svg-fill canvas clip blur rule polys)
+
+a fill of the paint the canvas has, kept to the clip it is in, if it
+is in one, put on after the paint, (canvas-clip); blurred if it is,
+(sx sy): its coverage recorded, blurred, kept to the clip, and the
+paint drawn through it, (canvas-clip-blur), its colours never
+```
+
+### svg-filter-blur
+
+```code
+(svg-filter-blur id log ids) -> :nil | (sx sy)
+
+the deviations of the first feGaussianBlur of a filter kept in the
+log, (SVG-load), across and down in the user space of what it is on
 ```
 
 ### svg-fit
@@ -20481,7 +20648,7 @@ iterative topological sort using a heap-allocated DFS stack
 
 an open tube of segs sides, a column, its top of radius 1 at 0 and its
 foot flare wide at -1, a vertex its place, 3 numbers, three to a
-triangle
+triangle, counter clockwise as seen from outside
 ```
 
 ### type-to-size

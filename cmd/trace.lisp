@@ -53,7 +53,8 @@
 ;virtual method's is of its overrides. The span of a canvas, its field
 ;+canvas_span, gui/canvas/struct.inc, is any of its spans
 (defq +pointer_families ''(
-	("gui/canvas/span_noclip" ("gui/canvas/span_linear" "gui/canvas/span_radial"))))
+	("gui/canvas/span_noclip" ("gui/canvas/span_linear" "gui/canvas/span_radial"
+		"gui/canvas/span_clip" "gui/canvas/span_capture"))))
 
 (defun format-trashes (func_map)
 	(defq r_indices (list) f_indices (list))

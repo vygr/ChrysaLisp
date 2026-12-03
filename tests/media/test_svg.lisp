@@ -176,6 +176,74 @@
 	(sv-at (cat sv_box " fill=\qred\q/>") 20 20 "<svg width=\q40\q height=\q40\q viewBox=\q0 0 4e1 4e1\q>"))
 (assert-eq "a transform not known is no change, nothing thrown" 0xffff0000
 	(sv-at "<rect x=\q10\q y=\q10\q width=\q20\q height=\q20\q fill=\qred\q transform=\qwobble(3)\q/>" 20 20))
+;clip-path: a clipPath's shapes the only place what it clips is drawn,
+;in the user space of what it clips
+(defq sv_disc "<defs><clipPath id=\qc\q><circle cx=\q20\q cy=\q20\q r=\q10\q/></clipPath></defs>")
+(assert-eq "a rect kept to a circle, drawn in it" 0xffff0000
+	(sv-at (cat sv_disc sv_box " fill=\qred\q clip-path=\qurl(#c)\q/>") 20 20))
+(assert-eq "not in the box's corner, out of it" 0
+	(sv-at (cat sv_disc sv_box " fill=\qred\q clip-path=\qurl(#c)\q/>") 11 11))
+(assert-eq "a group's clip, of all in it" 0
+	(sv-at (cat sv_disc "<g clip-path=\qurl(#c)\q>" sv_box " fill=\qred\q/></g>") 11 11))
+(assert-eq "and what is after it not" 0xffff0000
+	(sv-at (cat sv_disc "<g clip-path=\qurl(#c)\q/>" sv_box " fill=\qred\q/>") 11 11))
+(assert-eq "the clip moved by the transform of what it clips" 0xffff0000
+	(sv-at (cat sv_disc sv_box " fill=\qred\q clip-path=\qurl(#c)\q transform=\qtranslate(5 5)\q/>") 30 30))
+(assert-eq "one clipPath for two, each in its own space" 0
+	(sv-at (cat sv_disc sv_box " fill=\qred\q clip-path=\qurl(#c)\q/>" "<rect x=\q0\q y=\q0\q width=\q10\q height=\q10\q fill=\qred\q clip-path=\qurl(#c)\q transform=\qtranslate(10 10)\q/>") 11 11))
+(defq sv_two "<defs><clipPath id=\qc\q><rect x=\q0\q y=\q0\q width=\q20\q height=\q40\q/></clipPath><clipPath id=\qd\q><rect x=\q0\q y=\q0\q width=\q40\q height=\q20\q/></clipPath></defs>")
+(assert-eq "a clip in a clip, where both are" 0xffff0000
+	(sv-at (cat sv_two "<g clip-path=\qurl(#c)\q>" sv_box " fill=\qred\q clip-path=\qurl(#d)\q/></g>") 15 15))
+(assert-eq "not where only the inner is" 0
+	(sv-at (cat sv_two "<g clip-path=\qurl(#c)\q>" sv_box " fill=\qred\q clip-path=\qurl(#d)\q/></g>") 25 15))
+(assert-eq "nor the outer" 0
+	(sv-at (cat sv_two "<g clip-path=\qurl(#c)\q>" sv_box " fill=\qred\q clip-path=\qurl(#d)\q/></g>") 15 25))
+(defq sv_ring "<defs><clipPath id=\qc\q><path clip-rule=\qevenodd\q d=\qM0 0H40V40H0z M15 15H25V25H15z\q/></clipPath></defs>")
+(assert-eq "clip-rule evenodd, a hole" 0
+	(sv-at (cat sv_ring sv_box " fill=\qred\q clip-path=\qurl(#c)\q/>") 20 20))
+(assert-eq "and round it drawn" 0xffff0000
+	(sv-at (cat sv_ring sv_box " fill=\qred\q clip-path=\qurl(#c)\q/>") 12 12))
+(assert-eq "a clipPath's shapes of two, either" 0xffff0000
+	(sv-at (cat sv_two "<defs><clipPath id=\qe\q><use href=\q#c\q/></clipPath></defs>"
+		sv_box " fill=\qred\q clip-path=\qurl(#e)\q/>") 15 25))
+(assert-eq "a clipPath's own fill and colour not drawn" 0
+	(sv-at "<defs><clipPath id=\qc\q><rect x=\q0\q y=\q0\q width=\q40\q height=\q40\q fill=\qred\q/></clipPath></defs>" 20 20))
+(assert-eq "a gradient kept to a clip, its paint in it" 0xff000000
+	(logand 0xff000000 (sv-at (cat "<defs><linearGradient id=\qg\q><stop offset=\q0\q stop-color=\qred\q/><stop offset=\q1\q stop-color=\qblue\q/></linearGradient></defs>"
+		sv_disc sv_box " fill=\qurl(#g)\q clip-path=\qurl(#c)\q/>") 20 20)))
+(assert-eq "and none out of it" 0
+	(sv-at (cat "<defs><linearGradient id=\qg\q><stop offset=\q0\q stop-color=\qred\q/><stop offset=\q1\q stop-color=\qblue\q/></linearGradient></defs>"
+		sv_disc sv_box " fill=\qurl(#g)\q clip-path=\qurl(#c)\q/>") 11 11))
+(assert-eq "a clip-path to nothing, no clip, nothing thrown" 0xffff0000
+	(sv-at (cat sv_box " fill=\qred\q clip-path=\qurl(#none)\q/>") 11 11))
+(assert-eq "a clipPath that clips itself, nothing thrown" 0xffff0000
+	(sv-at (cat "<defs><clipPath id=\qc\q clip-path=\qurl(#c)\q><rect x=\q0\q y=\q0\q width=\q40\q height=\q40\q/></clipPath></defs>"
+		sv_box " fill=\qred\q clip-path=\qurl(#c)\q/>") 20 20))
+;filter: a feGaussianBlur, its deviation in the user space of what it is on
+(defq sv_blur "<defs><filter id=\qf\q><feGaussianBlur stdDeviation=\q2\q/></filter></defs>")
+(defun sv-alpha-at (svg x y) (>> (sv-at svg x y) 24))
+(assert-eq "a blurred box, all there in its middle" 255
+	(sv-alpha-at (cat sv_blur sv_box " fill=\qred\q filter=\qurl(#f)\q/>") 20 20))
+(assert-true "about half at its edge"
+	(<= 96 (sv-alpha-at (cat sv_blur sv_box " fill=\qred\q filter=\qurl(#f)\q/>") 10 20) 160))
+(assert-true "and some outside it"
+	(< 0 (sv-alpha-at (cat sv_blur sv_box " fill=\qred\q filter=\qurl(#f)\q/>") 7 20) 64))
+(assert-true "its colour its own"
+	(= 0xff0000 (logand 0xffffff (sv-at (cat sv_blur sv_box " fill=\qred\q filter=\qurl(#f)\q/>") 20 20))))
+(assert-true "a deviation by the scale of what it is on, twice as wide"
+	(> (sv-alpha-at (cat sv_blur "<rect x=\q5\q y=\q5\q width=\q10\q height=\q10\q fill=\qred\q filter=\qurl(#f)\q transform=\qscale(2)\q/>") 6 20)
+		(sv-alpha-at (cat sv_blur sv_box " fill=\qred\q filter=\qurl(#f)\q/>") 6 20)))
+(assert-true "in a style"
+	(< 0 (sv-alpha-at (cat sv_blur sv_box " style=\qfill:red;filter:url(#f)\q/>") 7 20) 64))
+(assert-true "a group's on what is in it"
+	(< 0 (sv-alpha-at (cat sv_blur "<g filter=\qurl(#f)\q>" sv_box " fill=\qred\q/></g>") 7 20) 64))
+(assert-eq "a blurred box kept to a clip" 0
+	(sv-alpha-at (cat sv_blur "<defs><clipPath id=\qc\q><rect x=\q0\q y=\q0\q width=\q20\q height=\q40\q/></clipPath></defs>"
+		sv_box " fill=\qred\q filter=\qurl(#f)\q clip-path=\qurl(#c)\q/>") 25 20))
+(assert-eq "a filter to nothing, no blur, nothing thrown" 0
+	(sv-alpha-at (cat sv_box " fill=\qred\q filter=\qurl(#none)\q/>") 7 20))
+(assert-eq "a filter of no blur, none" 0
+	(sv-alpha-at (cat "<defs><filter id=\qf\q><feOffset dx=\q1\q/></filter></defs>" sv_box " fill=\qred\q filter=\qurl(#f)\q/>") 7 20))
 
 ;what took a node down, or threw, found by resvg's tests, 2026-11-23: each
 ;drawn, the rest of the picture with it

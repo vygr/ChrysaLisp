@@ -20,7 +20,9 @@
 (defq *canvas_loaders* (list))
 
 ;the scale of a 16.16, and the most of a radial's focus out to its edge
-(defq +canvas_q16 (n2d 65536) +canvas_radial_most (n2d 0.99))
+(defq +canvas_q16 (n2d 65536) +canvas_radial_most (n2d 0.99)
+	;a Gaussian's box of a deviation, SVG's: 3 * sqrt(2 pi) / 4
+	+canvas_blur_box (n2f 1.8799712))
 
 (defun canvas-loader (ext info load &optional save)
 	; (canvas-loader ext info load [save])
@@ -58,6 +60,138 @@
 	;first called, not as this is imported, as a (const (ffi)) would be: a
 	;program that never paints loads none of the paints
 	((ffi "gui/canvas/lisp_paint") canvas kind data))
+
+(defun canvas-clip (canvas kind data)
+	; (canvas-clip canvas kind data) -> canvas
+	;a clip put on the canvas over its span, its paint: kind 1 each run of
+	;a fill kept to a run set, data, (canvas-clip-runs), kind 2 the runs of
+	;a fill recorded on the end of data, a nums, kind 0 neither, the span
+	;as it was, gui/canvas/clip.vp. Put on after (canvas-paint), and off
+	;before another. Bound as it is first called, as (canvas-paint) is
+	((ffi "gui/canvas/lisp_clip") canvas kind data))
+
+(defun canvas-clip-runs (rec)
+	; (canvas-clip-runs rec) -> runs
+	;the run set, a +clip nums, of what one fill recorded, (canvas-clip)
+	;kind 2: its rows in order down, each row's runs in order along it
+	(defq n (/ (length rec) 4))
+	(ifn (> n 0) (nums 0 0 0)
+		(defq y0 (first rec) rows (- (elem-get rec (* (dec n) 4)) y0 -1) out (nums y0 rows) q 0)
+		;the place of each row's first run, counted in runs, and the end
+		(each! (lambda ()
+				(defq y (+ y0 (!)))
+				(while (and (< q n) (< (elem-get rec (* q 4)) y)) (++ q))
+				(push out q))
+			'() 0 (inc rows))
+		;each run's x x1 coverage
+		(each! (lambda ()
+				(defq i (* (!) 4))
+				(push out (elem-get rec (+ i 1)) (elem-get rec (+ i 2)) (elem-get rec (+ i 3))))
+			'() 0 n)
+		out))
+
+(defun canvas-clip-bounds (runs)
+	; (canvas-clip-bounds runs) -> :nil | (x y x1 y1)
+	;the box of a run set's runs, :nil if it has none
+	(bind '(y0 rows &ignore) runs)
+	(defq base (+ rows 3) x +max_int x1 +min_int)
+	(each! (lambda (k k1)
+			(when (< k k1)
+				(setq x (min x (elem-get runs (+ base (* k 3))))
+					x1 (max x1 (elem-get runs (+ base (* k1 3) -2))))))
+		(list (slice runs 2 (+ rows 2)) (slice runs 3 (+ rows 3))))
+	(if (< x x1) (list x y0 x1 (+ y0 rows))))
+
+(defun canvas-clip-boxes (s)
+	; (canvas-clip-boxes s) -> nums
+	;the three boxes of a Gaussian of deviation s pixels, SVG's: each its
+	;width, d = s * 3 * sqrt(2 pi) / 4 nearest, and how far back it
+	;reaches; an odd d centred three times, an even two off centre each
+	;way and one of d + 1; none, 1 1 1, under a deviation of half a pixel
+	(defq d (max 1 (n2i (+ (* (n2f s) +canvas_blur_box) +float_1/2))))
+	(if (odd? d)
+		(nums d (/ (dec d) 2) d (/ (dec d) 2) d (/ (dec d) 2))
+		(nums d (/ d 2) d (dec (/ d 2)) (inc d) (/ d 2))))
+
+(defun canvas-clip-reach (boxes)
+	; (canvas-clip-reach boxes) -> num
+	;how far out three boxes spread a run, none for a box of 1
+	(if (= (first boxes) 1) 0 (+ (* 3 (>> (first boxes) 1)) 2)))
+
+(defun canvas-clip-blur (runs sx sy &optional clip)
+	; (canvas-clip-blur runs sx sy [clip]) -> runs
+	;a run set blurred, as SVG's feGaussianBlur, sx and sy the deviations
+	;across and down in pixels, by three boxes each way, gui/canvas/blur.vp:
+	;the coverage of a fill made soft, its paint drawn through it, kind 1
+	;of (canvas-clip), never its colours. Each way out by as far as its
+	;boxes reach. Given a clip, a run set, kept to it as it is blurred, as
+	;(canvas-clip-merge) :and would after
+	(defq bx (canvas-clip-boxes sx) by (canvas-clip-boxes sy))
+	(cond
+		((not (defq box (canvas-clip-bounds runs))) runs)
+		((= (first bx) (first by) 1) (if clip (canvas-clip-merge runs clip :and) runs))
+		(:t (bind '(x y x1 y1) box)
+			(defq px (canvas-clip-reach bx) py (canvas-clip-reach by))
+			(defq w (+ (- x1 x) px px) h (+ (- y1 y) py py) x (- x px) y (- y py) boxes (cat bx by))
+			(if clip
+				((ffi "gui/canvas/lisp_clip_blur") runs x y w h boxes clip)
+				((ffi "gui/canvas/lisp_clip_blur") runs x y w h boxes)))))
+
+(defun canvas-clip-row (runs y)
+	; (canvas-clip-row runs y) -> nums
+	;the runs of a row of a run set, x x1 coverage each, none if not in it
+	(bind '(y0 rows &ignore) runs)
+	(defq r (- y y0) base (+ rows 3))
+	(if (< -1 r rows)
+		(slice runs (+ base (* 3 (elem-get runs (+ r 2)))) (+ base (* 3 (elem-get runs (+ r 3)))))
+		(nums)))
+
+(defun canvas-clip-row-merge (ra rb op out)
+	; (canvas-clip-row-merge ra rb op out) -> out
+	;the runs of two rows as one on the end of out, by op, :and or :or
+	(defq xs (list))
+	(each (lambda (r)
+			(each! (lambda () (push xs (elem-get r (* (!) 3)) (elem-get r (inc (* (!) 3)))))
+				'() 0 (/ (length r) 3)))
+		(list ra rb))
+	(sort xs (const -))
+	(defq ia 0 ib 0 na (/ (length ra) 3) nb (/ (length rb) 3) last_x1 -1 last_c -1)
+	(each! (lambda (p q)
+			(when (< p q)
+				(while (and (< ia na) (<= (elem-get ra (inc (* ia 3))) p)) (++ ia))
+				(while (and (< ib nb) (<= (elem-get rb (inc (* ib 3))) p)) (++ ib))
+				(defq ca (if (and (< ia na) (<= (elem-get ra (* ia 3)) p)) (elem-get ra (+ (* ia 3) 2)) 0)
+					cb (if (and (< ib nb) (<= (elem-get rb (* ib 3)) p)) (elem-get rb (+ (* ib 3) 2)) 0)
+					c (if (eql op :and) (>> (* ca cb) 7) (min 0x80 (+ ca cb))))
+				(when (> c 0)
+					(if (and (= last_x1 p) (= last_c c))
+						(elem-set out (- (length out) 2) q)
+						(push out p q c))
+					(setq last_x1 q last_c c))))
+		(list xs (slice xs 1 -1)) 0 (dec (length xs)))
+	out)
+
+(defun canvas-clip-merge (a b op)
+	; (canvas-clip-merge a b op) -> runs
+	;two run sets as one: op :and where both are, the coverage of each
+	;times the other's, a clip in a clip; :or where either is, their sum
+	;at most all, the shapes of one clip
+	(bind '(ay0 arows &ignore) a)
+	(bind '(by0 brows &ignore) b)
+	(cond
+		((= arows 0) (if (eql op :and) a b))
+		((= brows 0) (if (eql op :and) b a))
+		(:t (defq ay1 (+ ay0 arows) by1 (+ by0 brows)
+				y0 (if (eql op :and) (max ay0 by0) (min ay0 by0))
+				y1 (max y0 (if (eql op :and) (min ay1 by1) (max ay1 by1)))
+				rows (- y1 y0) places (nums) out (nums))
+			(each! (lambda ()
+					(defq y (+ y0 (!)))
+					(push places (/ (length out) 3))
+					(canvas-clip-row-merge (canvas-clip-row a y) (canvas-clip-row b y) op out))
+				'() 0 rows)
+			(push places (/ (length out) 3))
+			(cat (nums y0 rows) places out))))
 
 (defun canvas-floor (n d)
 	; (canvas-floor n d) -> (q r)

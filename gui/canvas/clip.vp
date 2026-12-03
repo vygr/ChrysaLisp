@@ -1,0 +1,114 @@
+(include "lib/asm/func.inc")
+(include "class/array/class.inc")
+(include "./class.inc")
+
+;A clip, a fill kept to a shape, as SVG's clip-path. A canvas's span field
+;is :span_clip while one is on, the span it was put aside in clip_span, and
+;each run of a fill is given to that one only where it is in the clip's
+;runs, its coverage times theirs. :fpoly and :fbox are as they are, they
+;call through the field as ever. A clip's runs are recorded by
+;:span_capture, the shape filled with it in the field, (canvas-clip), made
+;a +clip run set in Lisp, (canvas-clip-runs). Both are of the family of
+;:span_noclip in cmd/trace.lisp +pointer_families
+
+(def-method :canvas :span_clip)
+	;inputs
+	;:r0 = canvas object (ptr)
+	;:r1 = coverage (long)
+	;:r7 = x (pixels)
+	;:r8 = y (pixels)
+	;:r9 = x1 (pixels)
+	;outputs
+	;:r0 = canvas object (ptr)
+	;trashes
+	;:r2-:r6, :r12, :d0-:d15
+	;info
+	;coverage is 0x0 to 0x80. Of the runs of row y of the clip, those in
+	;order along it, each part of x to x1 in one is given to clip_span
+
+	(structure slot 0
+		(long c x y x1 run end))
+
+	(entry :canvas :span_clip '(:r0 :r1 :r7 :r8 :r9))
+
+	(assign '((:r0 +canvas_clip_data)) '(:r2))
+	(assign '((:r2 +array_begin)) '(:r2))
+	(assign '((:r2 +clip_y0) (:r2 +clip_rows)) '(:r3 :r4))
+	(vp-cpy-rr :r8 :r5)
+	(vp-sub-rr :r3 :r5)
+	(gotoif '(:r5 < 0) 'none)
+	(gotoif '(:r5 >= :r4) 'none)
+	;the row's runs, its place and the next row's, counted in runs
+	(vp-shl-cr (log2 +long_size) :r5)
+	(vp-add-rr :r2 :r5)
+	(vp-load-rcr :r5 +clip_size :r3)
+	(vp-load-rcr :r5 (+ +clip_size +long_size) :r5)
+	(gotoif '(:r3 = :r5) 'none)
+	;from where the runs start, after the places, rows + 1 of them
+	(vp-lea-rcr :r4 (+ (/ +clip_size +long_size) 1) :r4)
+	(vp-shl-cr (log2 +long_size) :r4)
+	(vp-add-rr :r4 :r2)
+	(vp-mul-cr (* 3 +long_size) :r3)
+	(vp-mul-cr (* 3 +long_size) :r5)
+	(vp-add-rr :r2 :r3)
+	(vp-add-rr :r2 :r5)
+	(vp-alloc slot_size)
+	(save-fields :rsp '(slot_c slot_x slot_y slot_x1 slot_run slot_end) '(:r1 :r7 :r8 :r9 :r3 :r5))
+	(loop-start)
+		(vp-load-rcr :r3 0 :r2)
+		(vp-load-rcr :r3 +long_size :r4)
+		(vp-load-rcr :r3 (* 2 +long_size) :r12)
+		(vp-add-cr (* 3 +long_size) :r3)
+		;in order along the row, so none after one past x1
+		(breakif '(:r2 >= :r9))
+		;one wholly before x is passed by, and one where the coverage of
+		;both comes to nothing
+		(gotoif '(:r4 <= :r7) 'next)
+		(vp-cpy-rr :r1 :r6)
+		(vp-mul-rr :r12 :r6)
+		(vp-shr-cr 7 :r6)
+		(gotoif '(:r6 = 0) 'next)
+		(vp-max-rr :r7 :r2)
+		(vp-min-rr :r9 :r4)
+		(assign '(:r3) '((:rsp slot_run)))
+		(r-call :canvas :span_noclip '(:r0 :r6 :r2 :r8 :r4 (:r0 +canvas_clip_span)) :nil :r3)
+		(load-fields :rsp '(slot_c slot_x slot_y slot_x1 slot_run slot_end) '(:r1 :r7 :r8 :r9 :r3 :r5))
+	(vp-label 'next)
+	(loop-until '(:r3 >= :r5))
+	(vp-free slot_size)
+
+(vp-label 'none)
+	(exit :canvas :span_clip '(:r0))
+	(vp-ret)
+
+(def-func-end)
+
+(def-method :canvas :span_capture)
+	;inputs
+	;:r0 = canvas object (ptr)
+	;:r1 = coverage (long)
+	;:r7 = x (pixels)
+	;:r8 = y (pixels)
+	;:r9 = x1 (pixels)
+	;outputs
+	;:r0 = canvas object (ptr)
+	;trashes
+	;:r1-:r4, :r6, :d0-:d15
+	;info
+	;coverage is 0x0 to 0x80. The run recorded, y x x1 coverage, on the
+	;end of clip_data, a nums
+
+	(entry :canvas :span_capture '(:r0 :r1 :r7 :r8 :r9))
+
+	(vpif '(:r1 /= 0))
+		(vp-push :r0)
+		(vp-cpy-rr :r1 :r6)
+		(call :array :push_back2 '((:r0 +canvas_clip_data) :r8 :r7) '(:r0 & & & &))
+		(call :array :push_back2 '(:r0 :r9 :r6) '(& & & & &))
+		(vp-pop :r0)
+	(endif)
+
+	(exit :canvas :span_capture '(:r0))
+	(vp-ret)
+
+(def-func-end)

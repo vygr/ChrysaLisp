@@ -644,6 +644,12 @@ method named; `+pointer_families` in `cmd/trace.lisp` says what else may
 be there, and it takes the union, as of a virtual method's overrides. A
 new span is a line there, or the lint says its callers' trashes are less
 than they are. The documented trashes of the callers are that union.
+A span that calls on through the field it saved, as `:span_clip` calls
+`clip_span`, is in its own family; the lint counts what it loads back
+from its frame after the call as kept, so a path that skips the call
+must leave those registers as they came (test, then clamp `:r7` and
+`:r9`). One span that grows a nums, `:span_capture`, puts `:d0`-`:d15`
+in the union, so `:span` and `:fbox` trash them.
 
 ## A Walk Back Along The Classes
 

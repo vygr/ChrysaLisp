@@ -1,0 +1,221 @@
+(include "lib/asm/func.inc")
+(include "sys/mem/class.inc")
+(include "class/array/class.inc")
+(include "./class.inc")
+
+;A blur of a clip's runs, as SVG's feGaussianBlur: the coverage of a fill,
+;recorded as a clip's runs are, gui/canvas/clip.vp, blurred, and made runs
+;again, so the fill's paint is drawn through them, kind 1 of
+;(canvas-clip), its colours never blurred, no canvas but the one drawn on.
+;The runs are spread into a mask of ints, each coverage << 16, of the
+;size given, blurred across and down by three boxes each, a running sum
+;each, so as fast for any width, and the mask made runs, those of one
+;coverage side by side one
+
+(def-method :canvas :clip_valid)
+	;inputs
+	;:r0 = nums object (ptr)
+	;outputs
+	;:r0 = 0 if not a +clip run set, else not (long)
+	;trashes
+	;:r0, :r3-:r9
+	;info
+	;its rows not less than 0, its places there and rising, and its last
+	;row's runs in it
+
+	(entry :canvas :clip_valid '(:r0))
+
+	(assign '((:r0 +array_length) (:r0 +array_begin)) '(:r3 :r4))
+	(gotoif `(:r3 < ,(+ (/ +clip_size +long_size) 1)) 'bad)
+	(assign '((:r4 +clip_rows)) '(:r5))
+	(gotoif '(:r5 < 0) 'bad)
+	(vp-lea-rcr :r5 (+ (/ +clip_size +long_size) 1) :r6)
+	(gotoif '(:r3 < :r6) 'bad)
+	(vp-xor-rr :r7 :r7)
+	(vp-lea-rcr :r4 +clip_size :r8)
+	(vp-shl-cr (log2 +long_size) :r6)
+	(vp-add-rr :r4 :r6)
+	(loop-start)
+		(vp-load-rcr :r8 0 :r9)
+		(gotoif '(:r9 < :r7) 'bad)
+		(vp-cpy-rr :r9 :r7)
+		(vp-add-cr +long_size :r8)
+	(loop-until '(:r8 = :r6))
+	(vp-mul-cr 3 :r7)
+	(vp-lea-rcr :r5 (+ (/ +clip_size +long_size) 1) :r6)
+	(vp-add-rr :r6 :r7)
+	(gotoif '(:r7 > :r3) 'bad)
+	(vp-cpy-cr 1 :r0)
+	(exit :canvas :clip_valid '(:r0))
+	(vp-ret)
+
+(vp-label 'bad)
+	(vp-xor-rr :r0 :r0)
+	(exit :canvas :clip_valid '(:r0))
+	(vp-ret)
+
+(def-func-end)
+
+(def-method :canvas :blur_line)
+	;inputs
+	;:r0 = the line's first int (ptr)
+	;:r1 = its length (ints)
+	;:r2 = from one to the next (bytes)
+	;:r3 = a work line of length + 2 * (box + 1) ints (ptr)
+	;:r4 = the box (ints)
+	;:r5 = how far it reaches back (ints)
+	;trashes
+	;:r0-:r1, :r5-:r12
+	;info
+	;each int the mean of the box of them from reach back, those off the
+	;line none; the line copied first, with box + 1 noughts each end
+
+	(entry :canvas :blur_line '(:r0 :r1 :r2 :r3 :r4 :r5))
+
+	;the noughts before, box + 1 of them
+	(vp-xor-rr :r12 :r12)
+	(vp-lea-rcr :r4 1 :r6)
+	(vp-shl-cr 2 :r6)
+	(vp-cpy-rr :r6 :r7)
+	(loop-start)
+		(vp-sub-cr +int_size :r7)
+		(vp-store-rrr-i :r12 :r3 :r7)
+	(loop-until '(:r7 = 0))
+	;the line
+	(vp-cpy-rr :r0 :r8)
+	(vp-cpy-rr :r1 :r9)
+	(vp-cpy-rr :r6 :r7)
+	(loop-start)
+		(vp-load-rcr-i :r8 0 :r10)
+		(vp-store-rrr-i :r10 :r3 :r7)
+		(vp-add-rr :r2 :r8)
+		(vp-add-cr +int_size :r7)
+		(vp-sub-cr 1 :r9)
+	(loop-until '(:r9 = 0))
+	;the noughts after
+	(vp-lea-rrr :r7 :r6 :r9)
+	(loop-start)
+		(vp-store-rrr-i :r12 :r3 :r7)
+		(vp-add-cr +int_size :r7)
+	(loop-until '(:r7 = :r9))
+	;the first box's sum, from the int leaving it, reach back of the first
+	(vp-shl-cr 2 :r5)
+	(vp-lea-rrr :r3 :r6 :r8)
+	(vp-sub-rr :r5 :r8)
+	(vp-cpy-rr :r8 :r9)
+	(vp-xor-rr :r10 :r10)
+	(vp-cpy-rr :r4 :r11)
+	(loop-start)
+		(vp-load-rcr-i :r9 0 :r7)
+		(vp-add-rr :r7 :r10)
+		(vp-add-cr +int_size :r9)
+		(vp-sub-cr 1 :r11)
+	(loop-until '(:r11 = 0))
+	;1 / box, 24 bits of fraction, nearest
+	(vp-cpy-rr :r4 :r11)
+	(vp-shr-cr 1 :r11)
+	(vp-add-cr (<< 1 24) :r11)
+	(vp-div-rr-u :r4 :r11)
+	;each the mean, then the box moved on
+	(loop-start)
+		(vp-cpy-rr :r10 :r7)
+		(vp-mul-rr :r11 :r7)
+		(vp-add-cr (<< 1 23) :r7)
+		(vp-shr-cr 24 :r7)
+		(vp-store-rrc-i :r7 :r0 0)
+		(vp-load-rcr-i :r9 0 :r7)
+		(vp-load-rcr-i :r8 0 :r12)
+		(vp-add-rr :r7 :r10)
+		(vp-sub-rr :r12 :r10)
+		(vp-add-cr +int_size :r8)
+		(vp-add-cr +int_size :r9)
+		(vp-add-rr :r2 :r0)
+		(vp-sub-cr 1 :r1)
+	(loop-until '(:r1 = 0))
+
+	(exit :canvas :blur_line '())
+	(vp-ret)
+
+(def-func-end)
+
+(def-method :canvas :mask_clip)
+	;inputs
+	;:r0 = the mask's first int (ptr)
+	;:r1 = its x (pixels)
+	;:r2 = its y (pixels)
+	;:r3 = its width (pixels)
+	;:r4 = its height (pixels)
+	;:r5 = a +clip run set, nums object (ptr)
+	;trashes
+	;:r0, :r2-:r13
+	;info
+	;each int of the mask times the clip's coverage there, >> 7, none
+	;where the clip has none: a blur kept to a clip before it is made runs
+
+	(entry :canvas :mask_clip '(:r0 :r1 :r2 :r3 :r4 :r5))
+
+	(assign '((:r5 +array_begin)) '(:r5))
+	(assign '((:r5 +clip_y0) (:r5 +clip_rows)) '(:r6 :r7))
+	;where the runs start, and the clip's row of the mask's first
+	(vp-lea-rcr :r7 (+ (/ +clip_size +long_size) 1) :r8)
+	(vp-shl-cr (log2 +long_size) :r8)
+	(vp-add-rr :r5 :r8)
+	(vp-sub-rr :r6 :r2)
+	(vp-shl-cr 2 :r3)
+	(loop-start)
+		(vp-xor-rr :r10 :r10)
+		(gotoif '(:r2 < 0) 'rest)
+		(gotoif '(:r2 >= :r7) 'rest)
+		(vp-cpy-rr :r2 :r11)
+		(vp-shl-cr (log2 +long_size) :r11)
+		(vp-add-rr :r5 :r11)
+		(vp-load-rcr :r11 +clip_size :r12)
+		(vp-load-rcr :r11 (+ +clip_size +long_size) :r13)
+		(vp-mul-cr (* 3 +long_size) :r12)
+		(vp-add-rr :r8 :r12)
+		(vp-mul-cr (* 3 +long_size) :r13)
+		(vp-add-rr :r8 :r13)
+		(loop-while '(:r12 /= :r13))
+			;none up to where the run starts
+			(vp-load-rcr :r12 0 :r9)
+			(vp-sub-rr :r1 :r9)
+			(vp-shl-cr 2 :r9)
+			(vp-max-cr 0 :r9)
+			(vp-min-rr :r3 :r9)
+			(vp-xor-rr :r6 :r6)
+			(loop-while '(:r10 < :r9))
+				(vp-store-rrr-i :r6 :r0 :r10)
+				(vp-add-cr +int_size :r10)
+			(loop-end)
+			;its coverage to where it ends
+			(vp-load-rcr :r12 +long_size :r9)
+			(vp-sub-rr :r1 :r9)
+			(vp-shl-cr 2 :r9)
+			(vp-max-cr 0 :r9)
+			(vp-min-rr :r3 :r9)
+			(vp-load-rcr :r12 (* 2 +long_size) :r11)
+			(loop-while '(:r10 < :r9))
+				(vp-load-rrr-i :r0 :r10 :r6)
+				(vp-mul-rr :r11 :r6)
+				(vp-asr-cr 7 :r6)
+				(vp-store-rrr-i :r6 :r0 :r10)
+				(vp-add-cr +int_size :r10)
+			(loop-end)
+			(vp-add-cr (* 3 +long_size) :r12)
+		(loop-end)
+	(vp-label 'rest)
+		;none after the last
+		(vp-xor-rr :r6 :r6)
+		(loop-while '(:r10 < :r3))
+			(vp-store-rrr-i :r6 :r0 :r10)
+			(vp-add-cr +int_size :r10)
+		(loop-end)
+		(vp-add-rr :r3 :r0)
+		(vp-add-cr 1 :r2)
+		(vp-sub-cr 1 :r4)
+	(loop-until '(:r4 = 0))
+
+	(exit :canvas :mask_clip '())
+	(vp-ret)
+
+(def-func-end)

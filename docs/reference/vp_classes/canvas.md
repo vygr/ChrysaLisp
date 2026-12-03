@@ -10,7 +10,11 @@ docs/reference/vp_classes/canvas.cwb
 
 ### (canvas-clear canvas argb x y w h)
 
-### (create-canvas width height scale)
+### (canvas-clip canvas kind data)
+
+### (canvas-clip-blur-runs runs x y w h boxes [clip])
+
+### (create-canvas width height scale flags)
 
 ### (create-canvas-pixmap pixmap)
 
@@ -36,6 +40,37 @@ docs/reference/vp_classes/canvas.cwb
 
 ## VP methods
 
+### :blur_line -> gui/canvas/blur_line
+
+```code
+inputs
+:r0 = the line's first int (ptr)
+:r1 = its length (ints)
+:r2 = from one to the next (bytes)
+:r3 = a work line of length + 2 * (box + 1) ints (ptr)
+:r4 = the box (ints)
+:r5 = how far it reaches back (ints)
+trashes
+:r0-:r1, :r5-:r12
+info
+each int the mean of the box of them from reach back, those off the
+line none; the line copied first, with box + 1 noughts each end
+```
+
+### :clip_valid -> gui/canvas/clip_valid
+
+```code
+inputs
+:r0 = nums object (ptr)
+outputs
+:r0 = 0 if not a +clip run set, else not (long)
+trashes
+:r0, :r3-:r9
+info
+its rows not less than 0, its places there and rising, and its last
+row's runs in it
+```
+
 ### :create -> gui/canvas/create
 
 ```code
@@ -43,6 +78,7 @@ inputs
 :r0 = width (pixels)
 :r1 = height (pixels)
 :r2 = aa scale (uint)
+:r3 = canvas flags (uint)
 outputs
 :r0 = 0 if error, else canvas object (ptr)
 trashes
@@ -83,7 +119,7 @@ inputs
 outputs
 :r0 = canvas object (ptr)
 trashes
-:r1-:r9, :r12, :d0-:d1
+:r1-:r9, :r12, :d0-:d15
 ```
 
 ### :fpoly -> gui/canvas/fpoly
@@ -110,6 +146,7 @@ inputs
 :r2 = width (pixels)
 :r3 = height (pixels)
 :r4 = aa scale (uint)
+:r5 = canvas flags (uint)
 outputs
 :r0 = canvas object (ptr)
 :r1 = 0 if error, else ok
@@ -129,6 +166,23 @@ outputs
 :r1 = 0 if error, else ok
 trashes
 :r1-:r5, :d0-:d15
+```
+
+### :mask_clip -> gui/canvas/mask_clip
+
+```code
+inputs
+:r0 = the mask's first int (ptr)
+:r1 = its x (pixels)
+:r2 = its y (pixels)
+:r3 = its width (pixels)
+:r4 = its height (pixels)
+:r5 = a +clip run set, nums object (ptr)
+trashes
+:r0, :r2-:r13
+info
+each int of the mask times the clip's coverage there, >> 7, none
+where the clip has none: a blur kept to a clip before it is made runs
 ```
 
 ### :pick -> gui/canvas/pick
@@ -219,9 +273,45 @@ inputs
 outputs
 :r0 = canvas object (ptr)
 trashes
-:r1-:r9, :r12, :d0-:d1
+:r1-:r9, :r12, :d0-:d15
 info
 coverage is 0x0 to 0x80
+```
+
+### :span_capture -> gui/canvas/span_capture
+
+```code
+inputs
+:r0 = canvas object (ptr)
+:r1 = coverage (long)
+:r7 = x (pixels)
+:r8 = y (pixels)
+:r9 = x1 (pixels)
+outputs
+:r0 = canvas object (ptr)
+trashes
+:r1-:r4, :r6, :d0-:d15
+info
+coverage is 0x0 to 0x80. The run recorded, y x x1 coverage, on the
+end of clip_data, a nums
+```
+
+### :span_clip -> gui/canvas/span_clip
+
+```code
+inputs
+:r0 = canvas object (ptr)
+:r1 = coverage (long)
+:r7 = x (pixels)
+:r8 = y (pixels)
+:r9 = x1 (pixels)
+outputs
+:r0 = canvas object (ptr)
+trashes
+:r2-:r6, :r12, :d0-:d15
+info
+coverage is 0x0 to 0x80. Of the runs of row y of the clip, those in
+order along it, each part of x to x1 in one is given to clip_span
 ```
 
 ### :span_linear -> gui/canvas/span_linear

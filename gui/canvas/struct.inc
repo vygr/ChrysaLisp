@@ -10,7 +10,11 @@
 	;something else is put there; span_data is its own, what it wants of the
 	;canvas's, which :fpoly and :fbox never look at. At the end, so no field
 	;before them moves
-	(ptr span span_data))
+	(ptr span span_data)
+	;a clip, gui/canvas/clip.vp: while one is on, span is :span_clip or
+	;:span_capture, clip_span the span it was, which the runs are given to,
+	;and clip_data its nums, the runs it keeps to or the one it records into
+	(ptr clip_span clip_data))
 
 ;a gradient paint, the str a canvas's span_data is when its span is
 ;:span_linear or :span_radial: two rows of a matrix from a pixel to the
@@ -60,3 +64,11 @@
 ;winding
 (enums +winding 0
 	(enum odd_even none_zero))
+
+;a clip's runs, a nums: the first row, how many rows, then for each row
+;where its runs start in the nums and, last, where the last row's end, then
+;the runs, x x1 and coverage each, along each row in order, coverage 0x0 to
+;0x80. A capture records (y x x1 coverage) for each run of each fill, in
+;the order :fpoly gives them
+(structure +clip 0
+	(long y0 rows))

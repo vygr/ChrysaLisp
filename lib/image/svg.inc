@@ -540,7 +540,7 @@
 				("miter-clip" +join_miter)
 				("arcs" +join_miter)
 				(:t :inherit)))
-		("fill-rule"
+		(("fill-rule" "clip-rule")
 			(case val
 				("nonzero" +winding_none_zero)
 				("evenodd" +winding_odd_even)
@@ -624,38 +624,87 @@
 		((list? val) (and defs (svg-paint canvas val alpha paths transform defs)))
 		(:t (. canvas :set_color (svg-alpha val alpha)) :t)))
 
+(defun svg-fill (canvas clip blur rule polys)
+	; (svg-fill canvas clip blur rule polys)
+	;a fill of the paint the canvas has, kept to the clip it is in, if it
+	;is in one, put on after the paint, (canvas-clip); blurred if it is,
+	;(sx sy): its coverage recorded, blurred, kept to the clip, and the
+	;paint drawn through it, (canvas-clip-blur), its colours never
+	(cond
+		(blur (defq rec (nums))
+			(canvas-clip canvas 2 rec)
+			(. canvas :fpoly 0.0 0.0 rule polys)
+			(canvas-clip canvas 0 :nil)
+			(bind '(sx sy) blur)
+			(defq runs (if clip
+				(canvas-clip-blur (canvas-clip-runs rec) sx sy clip)
+				(canvas-clip-blur (canvas-clip-runs rec) sx sy)))
+			(when (defq box (canvas-clip-bounds runs))
+				(bind '(x y x1 y1) box)
+				(canvas-clip canvas 1 runs)
+				(. canvas :fbox x y (- x1 x) (- y1 y))
+				(canvas-clip canvas 0 :nil)))
+		(clip (canvas-clip canvas 1 clip)
+			(. canvas :fpoly 0.0 0.0 rule polys)
+			(canvas-clip canvas 0 :nil))
+		((. canvas :fpoly 0.0 0.0 rule polys))))
+
+(defun svg-filter-blur (id log ids)
+	; (svg-filter-blur id log ids) -> :nil | (sx sy)
+	;the deviations of the first feGaussianBlur of a filter kept in the
+	;log, (SVG-load), across and down in the user space of what it is on
+	(when (and (defq at (. ids :find id)) (eql (second (elem-get log at)) "filter"))
+		(defq i (inc at) d 1 out :nil)
+		(while (and (< i (length log)) (> d 0) (not out))
+			(bind '(ek &optional ea eb ec) (elem-get log i))
+			(case ek
+				(:in (and (= d 1) (eql ea "feGaussianBlur")
+						(defq v (svg-attr eb ec "stdDeviation"))
+						(defq n (map (# (n2q (read-num %0))) (split v (const (char-class ", ")))))
+						(nempty? n)
+						(setq out (list (first n) (last n))))
+					(++ d))
+				(:out (-- d)))
+			(++ i))
+		out))
+
 (defun path-fill-and-stroke (canvas entry paths &optional defs)
 	(bind '(& stroke & fill & stroke_width & stroke_linecap & stroke_linejoin
 			& fill_rule & fill_opacity & stroke_opacity & transform & opacity & visibility
-			& dasharray & dashoffset &ignore)
+			& dasharray & dashoffset & clip & capture & blur &ignore)
 		(get :bucket entry))
 	;cheaky bind of the front of the Pmap :bucket !
-	(unless (eql visibility "visible") (setq fill 0 stroke 0))
-	(setq fill_opacity (* fill_opacity opacity) stroke_opacity (* stroke_opacity opacity))
-	(and (nql fill 0) (/= fill_opacity 0.0) (svg-painted canvas fill fill_opacity paths transform defs)
-		(.-> canvas
-			(:fpoly 0.0 0.0 fill_rule
-				(map (lambda ((f p)) (mat3x2-vec2-mul transform p (cat p))) paths))))
-	(and (nql stroke 0) (/= stroke_opacity 0.0) (svg-painted canvas stroke stroke_opacity paths transform defs)
-		(.-> canvas
-			(:fpoly 0.0 0.0 fill_rule
-				(map (lambda (p) (mat3x2-vec2-mul transform p p))
-					(reduce (lambda (l (f p))
-							(cond
-								(dasharray
-									;each dash a line of its own, with its caps
-									(each (# (push l (path-stroke-polyline %0 (* 0.5 stroke_width)
-											stroke_linejoin stroke_linecap stroke_linecap)))
-										(path-dashes p dasharray dashoffset f))
-									l)
-								(f	;closed
-									(bind '(p1 p2) (path-stroke-polygon p (* 0.5 stroke_width)
-											stroke_linejoin))
-									(push l p1 p2))
-								(:t ;open
-									(push l (path-stroke-polyline p (* 0.5 stroke_width)
-											stroke_linejoin stroke_linecap stroke_linecap)))))
-						paths (list)))))))
+	(cond
+		(capture
+			;a shape of a clipPath: its outline alone, by its clip-rule,
+			;(svg-capture)
+			(if (eql visibility "visible")
+				(push capture (list (. entry :find "clip-rule")
+					(map (lambda ((f p)) (mat3x2-vec2-mul transform p (cat p))) paths)))))
+		(:t (unless (eql visibility "visible") (setq fill 0 stroke 0))
+			(setq fill_opacity (* fill_opacity opacity) stroke_opacity (* stroke_opacity opacity))
+			(and (nql fill 0) (/= fill_opacity 0.0) (svg-painted canvas fill fill_opacity paths transform defs)
+				(svg-fill canvas clip blur fill_rule
+					(map (lambda ((f p)) (mat3x2-vec2-mul transform p (cat p))) paths)))
+			(and (nql stroke 0) (/= stroke_opacity 0.0) (svg-painted canvas stroke stroke_opacity paths transform defs)
+				(svg-fill canvas clip blur fill_rule
+						(map (lambda (p) (mat3x2-vec2-mul transform p p))
+							(reduce (lambda (l (f p))
+									(cond
+										(dasharray
+											;each dash a line of its own, with its caps
+											(each (# (push l (path-stroke-polyline %0 (* 0.5 stroke_width)
+													stroke_linejoin stroke_linecap stroke_linecap)))
+												(path-dashes p dasharray dashoffset f))
+											l)
+										(f	;closed
+											(bind '(p1 p2) (path-stroke-polygon p (* 0.5 stroke_width)
+													stroke_linejoin))
+											(push l p1 p2))
+										(:t ;open
+											(push l (path-stroke-polyline p (* 0.5 stroke_width)
+													stroke_linejoin stroke_linecap stroke_linecap)))))
+								paths (list))))))))
 
 (defun SVG-load (stream &optional scale most_w most_h)
 	; (SVG-load stream [scale most_w most_h]) -> :nil | canvas
@@ -687,6 +736,9 @@
 					"visibility" "visible"
 					"stroke-dasharray" :nil
 					"stroke-dashoffset" 0.0
+					;the clip of what it is in, its runs, and the shapes
+					;of a clipPath being captured, (svg-clip)
+					"-clip" :nil "-capture" :nil "-blur" :nil
 					;this block can be any order
 					"color" +argb_black
 					"d" (path) "points" (path)
@@ -694,12 +746,65 @@
 					"cx" 0.0 "cy" 0.0 "r" 0.0
 					"text-anchor" "start" "dominant-baseline" "auto"
 					"font-size" 16.0 "font-family" "OpenSans" "font-weight" "Regular"
-					"font-style" "Normal" "xml:space" "default"
+					"font-style" "Normal" "xml:space" "default" "clip-rule" +winding_none_zero
 					"letter-spacing" 0.0 "word-spacing" 0.0 "-shift" 0.0)))
+	;an element's attributes over its parent's, its filter's blur, and its
+	;clip-path, the
+	;shapes of a clipPath made runs in the user space of what it clips, and
+	;kept to the clip it is in; each made once for a clipPath and a space
+	(defq clips (Fmap 11)
+		svg-push (lambda (keys vals)
+			(defq entry (push-attributes stack keys vals))
+			(and (defq at (find "clip-path" keys))
+				(not (. entry :find "-capture"))
+				(svg-clip entry (elem-get vals at)))
+			(and (defq at (find "filter" keys))
+				(svg-blur entry (elem-get vals at)))
+			entry)
+		svg-blur (lambda (entry val)
+			;the deviations of its filter's blur in pixels, by its matrix,
+			;each a row's of it, or none, filter none or not a blur
+			(. entry :insert "-blur"
+				(when (and (starts-with "url(#" val) (defq end (find ")" val))
+						(defq s (svg-filter-blur (slice val 5 end) log ids)))
+					(bind '(sx sy) s)
+					(bind '(a b & c d &ignore) (. entry :find "transform"))
+					(list (sqrt (+ (* (setq a (* sx a)) a) (* (setq b (* sy b)) b)))
+						(sqrt (+ (* (setq c (* sx c)) c) (* (setq d (* sy d)) d)))))))
+		svg-clip (lambda (entry val)
+			(when (and (starts-with "url(#" val) (defq end (find ")" val))
+					(defq at (. ids :find (slice val 5 end)))
+					(eql (second (elem-get log at)) "clipPath")
+					(not (find at drawing)))
+				(defq key (cat (str at) " " (str (. entry :find "transform"))))
+				(unless (defq runs (. clips :find key))
+					(. clips :insert key (setq runs (svg-capture at entry))))
+				(if (defq outer (. entry :find "-clip")) (setq runs (canvas-clip-merge outer runs :and)))
+				(. entry :insert "-clip" runs)))
+		svg-capture (lambda (at entry)
+			;the clipPath drawn again, its shapes kept, not drawn, (path-fill-and-stroke),
+			;each recorded and made runs, and they made one
+			(defq shapes (list) top (. entry :copy))
+			(. top :insert "-capture" shapes)
+			(. top :insert "-clip" :nil)
+			(push stack top)
+			(++ replaying)
+			(push drawing at)
+			(replay at)
+			(pop drawing)
+			(-- replaying)
+			(pop stack)
+			(reduce (lambda (runs (rule polys))
+					(defq rec (nums))
+					(canvas-clip canvas 2 rec)
+					(. canvas :fpoly 0.0 0.0 rule polys)
+					(canvas-clip canvas 0 :nil)
+					(canvas-clip-merge runs (canvas-clip-runs rec) :or))
+				shapes (nums 0 0 0))))
 	;the outermost svg: the canvas, of its size, or of most_w and most_h, its
 	;viewBox fitted to it
 	(defq svg-root (lambda (keys vals)
-			(bind '(w h vb par) (gather (defq entry (push-attributes stack keys vals))
+			(bind '(w h vb par) (gather (defq entry (svg-push keys vals))
 					"width" "height" "viewBox" "preserveAspectRatio"))
 			;a size not more than 0 is none given, and a viewBox
 			;of no area none
@@ -759,7 +864,7 @@
 					(when at
 						(setq keys (cat keys) vals (cat vals))
 						(elem-set keys at "-transform"))
-					(defq entry (push-attributes stack keys vals) m (mat3x2-translate x y)
+					(defq entry (svg-push keys vals) m (mat3x2-translate x y)
 						p (. entry :find "transform") clip :nil)
 					(when vb
 						(bind '(vx vy vw vh) vb)
@@ -819,29 +924,29 @@
 							(if canvas (svg-nested keys vals)
 								(svg-root keys vals)))
 						("switch"
-							(push-attributes stack keys vals)
+							(svg-push keys vals)
 							(push switches (list (length stack) :nil)))
 						("circle"
-							(defq entry (push-attributes stack keys vals))
+							(defq entry (svg-push keys vals))
 							(bind '(cx cy r) (svg-geom keys vals '("cx" "cy" "r") viewport))
 							;a radius not more than 0 draws nothing
 							(and (num? r) (> r 0.0)
 								(path-fill-and-stroke canvas entry
 									(list (list :t (path-gen-arc cx cy 0.0 +fp_2pi r (path)))) defs)))
 						("ellipse"
-							(defq entry (push-attributes stack keys vals))
+							(defq entry (svg-push keys vals))
 							(bind '(cx cy rx ry) (svg-geom keys vals '("cx" "cy" "rx" "ry") viewport))
 							(setd rx ry ry rx)
 							(and (num? rx) (num? ry) (> rx 0.0) (> ry 0.0)
 								(path-fill-and-stroke canvas entry
 									(list (list :t (path-gen-ellipse cx cy rx ry (path)))) defs)))
 						("line"
-							(defq entry (push-attributes stack keys vals))
+							(defq entry (svg-push keys vals))
 							(bind '(x1 y1 x2 y2) (svg-geom keys vals '("x1" "y1" "x2" "y2") viewport))
 							(defq d (path x1 y1 x2 y2))
 							(path-fill-and-stroke canvas entry (list (list :nil d)) defs))
 						("rect"
-							(defq entry (push-attributes stack keys vals))
+							(defq entry (svg-push keys vals))
 							(bind '(x y rx ry x1 y1) (svg-geom keys vals '("x" "y" "rx" "ry" "width" "height") viewport))
 							;a size not more than 0 draws nothing, a corner less than 0
 							;is none, one more than half a side half of it
@@ -854,15 +959,15 @@
 								(path-fill-and-stroke canvas entry
 									(list (list :t (path-gen-rect x y x1 y1 rx ry (path)))) defs)))
 						("polygon"
-							(defq entry (push-attributes stack keys vals)
+							(defq entry (svg-push keys vals)
 								d (. entry :find "points"))
 							(path-fill-and-stroke canvas entry (list (list :t d)) defs))
 						("polyline"
-							(defq entry (push-attributes stack keys vals)
+							(defq entry (svg-push keys vals)
 								d (. entry :find "points"))
 							(path-fill-and-stroke canvas entry (list (list :nil d)) defs))
 						("path"
-							(defq entry (push-attributes stack keys vals)
+							(defq entry (svg-push keys vals)
 								d (. entry :find "d"))
 							(path-fill-and-stroke canvas entry d defs))
 						("use"
@@ -877,7 +982,7 @@
 							(push k "transform")
 							(push v (cat (ifn (svg-attr keys vals "transform") "")
 								" translate(" (ifn (svg-attr keys vals "x") "0") "," (ifn (svg-attr keys vals "y") "0") ")"))
-							(push-attributes stack k v)
+							(svg-push k v)
 							;not of itself, nor of what it is in, nor of a use
 							;being drawn: that is never done
 							(when (and href (starts-with "#" href) (< replaying 8)
@@ -894,7 +999,7 @@
 						("text"
 							;a new text, at 0 0 unless its x and y say; a
 							;baseline-shift is of its tspans and textPaths, not it
-							(push-attributes stack keys vals)
+							(svg-push keys vals)
 							(text-flush)
 							(++ texts)
 							(setq text_x 0.0 text_y 0.0 text_x0 0.0 text_start :t text_space :nil
@@ -909,7 +1014,7 @@
 						("textArea"
 							;SVG Tiny's text wrapped in an area: its words held,
 							;and laid out in lines at its end
-							(push-attributes stack keys vals)
+							(svg-push keys vals)
 							(text-flush)
 							(++ texts)
 							(bind '(x y w h) (svg-geom keys vals '("x" "y" "width" "height") viewport))
@@ -931,7 +1036,7 @@
 									(defq tr (svg-attr pkeys pvals "transform")
 										segs (svg-path-segs (catch (path-gen-paths (ifn (svg-attr pkeys pvals "d") "")) (list))
 											(if tr (read-transform (scatter (Lmap) "transform" +mat3x2_unity) tr))))
-									(push-attributes stack keys vals)
+									(svg-push keys vals)
 									(. (last stack) :insert "-shift" (svg-shift keys vals (last stack)))
 									(push text_pos (svg-text-lists keys vals))
 									(push text_decos (list))
@@ -946,13 +1051,13 @@
 										text_anchor (. (last stack) :find "text-anchor")))
 								((setq skip 1))))
 						("tspan"
-							(push-attributes stack keys vals)
+							(svg-push keys vals)
 							(. (last stack) :insert "-shift" (svg-shift keys vals (last stack)))
 							(push text_pos (svg-text-lists keys vals))
 							(push text_decos (filter (const second)
 								(list (list (last stack) (svg-text-decos (svg-attr keys vals "text-decoration")))))))
 						(("g" "a")
-							(push-attributes stack keys vals)))
+							(svg-push keys vals)))
 					;a shape is drawn, its attributes let go of, and what
 					;is in it passed over with its end, by skip
 					(when (find command +svg_shapes)

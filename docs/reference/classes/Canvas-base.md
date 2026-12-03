@@ -23,13 +23,17 @@ system from before it was written has none, and can still load this
 ```code
 (. canvas :constraint) -> (width height)
 
-with the pixmap freed the size is that of the texture
+with the pixmap freed the size is that of the texture, and with
+neither, a canvas made with no pixmap, +canvas_flag_free, its own
 ```
 
 ### :draw
 
 ```code
 (. canvas :draw) -> canvas
+
+its texture, or for a canvas that is only ever shown, with no
+pixmap to fill, black till the first is given it
 ```
 
 ### :exchange

@@ -10,8 +10,10 @@ docs/reference/classes/Render-tris.cwb
 (Render-tris canvas vfile pfile [cull]) -> render
 
 frames of triangles on a canvas, drawn with the vertex shader and
-the pixel shader of those two files. With cull a triangle that faces
-away is left out, :front those that face us. For the nodes to draw,
+the pixel shader of those two files. A triangle that faces away is
+left out, as every mesh is wound so it can be, :front those that face
+us instead, :none none: a draw of an open mesh says :none for itself,
+(:frame). For the nodes to draw,
 and for the GPU on a node with no GUI, the canvas is one whose pixels
 are shared, (canvas-shared). It starts on the GPU if this node has
 one. A draw may name a pair of shader files of its own, for a scene
@@ -32,13 +34,15 @@ them, is let go of: for a new scene
 ```code
 (. render :frame draws [passes]) -> :nil | :t
 
-a frame, a list of (id vvals pvals [pictures files]): the number of
-a mesh, the inputs of the vertex shader and of the pixel shader for
-it, each a list of (name value), the pictures the pixel shader
-reads from, canvases, in the order it has them, and the two files
+a frame, a list of (id vvals pvals [pictures files cull]): the
+number of a mesh, the inputs of the vertex shader and of the pixel
+shader for it, each a list of (name value), the pictures the pixel
+shader reads from, canvases, in the order it has them, the two files
 of a pair of its own, (vfile pfile), if it is not drawn with the
-render's. Or each as (shader-strip) takes it, (id vblock pblock [y
-y1 pictures files]), the blocks made, by an app with a :here_fn. :t if it is whole and
+render's, and a cull of its own, :none for an open mesh whose every
+triangle is seen, if not the render's. Or each as (shader-strip)
+takes it, (id vblock pblock [y y1 pictures files cull]), the blocks
+made, by an app with a :here_fn. :t if it is whole and
 shown, it was drawn here. :nil if it is out with a farm, and
 (:busy) says when it no longer is; no more is given till then.
 passes, for the GPU only, is a list of (name width height cull
