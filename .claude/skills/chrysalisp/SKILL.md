@@ -470,6 +470,17 @@ each rule and worked examples of the right and wrong way. In short:
 	thing that silently meets nothing. A thing nothing bumps still has a
 	type, in no mask, and is seen by a look. `docs/lisp/physics.md`.
 
+*	**Fields Of A Message, In A Hot Loop:** `getf->` is a `map!` of a
+	lambda over its fields, a call of Lisp a field. Where it runs for each
+	of thousands of draws, slice the head the once and read each field by
+	`getf` of its own, one native call each: the GPU child's draw went
+	from 5.2 µs to 2.3 with that and a memo of the draw before, 2026-12-03.
+	`obj-get`, `get-uint` and `get-long` are bounded by the heap cell the
+	object is in, so they refuse an index far into a big message: read a
+	field of one from a slice of it. And a symbol written in a
+	`static-qq` template, not spliced with `,`, is bound where the macro
+	is made: a macro's object is an argument, `,obj`, as `getf` has it.
+
 ## Virtual Processor (VP) Assembler Guide
 
 Before you write or change a `.vp` file, read
