@@ -89,14 +89,9 @@
 
 (defun read-num (val)
 	; (read-num str) -> num
-	;a number as it is written, an exponent too, which (str-to-num) stops at
-	(cond
-		((and (defq e (or (find "e" val) (find "E" val)))
-				(defq x (str-to-num (slice val (inc e) -1))) (/= x 0))
-			(defq m (n2d (str-to-num (slice val 0 e))))
-			(times (abs x) (setq m (if (> x 0) (* m +double_10) (/ m +double_10))))
-			m)
-		((str-to-num val))))
+	;a number as it is written, one with an exponent, which (str-to-num)
+	;stops at, by (str-to-double)
+	(if (or (find "e" val) (find "E" val)) (str-to-double val) (str-to-num val)))
 
 (defun read-length (val)
 	; (read-length str) -> :nil | :percent | fixed
@@ -347,11 +342,13 @@
 			key (first args)
 			;spaces after the last ) are a transform of no args, the (rest)
 			;check off: of which is (), where a (map!) from 1 is an error
-			vals (map (# (n2q (str-to-num %0))) (rest args))
+			vals (map (# (n2q (read-num %0))) (rest args))
 			mb (case key
 				("matrix"
-					(bind '(m00 m01 m10 m11 tx ty) vals)
-					(mat3x2 m00 m01 tx m10 m11 ty))
+					;svg's a b c d e f a column at a time, x' = a*x + c*y + e and
+					;y' = b*x + d*y + f, matrix.inc's a row at a time
+					(bind '(a b c d e f) vals)
+					(mat3x2 a c e b d f))
 				("translate"
 					(bind '(tx &optional ty) vals)
 					(mat3x2-translate tx (ifn ty 0.0)))
@@ -505,7 +502,7 @@
 		(("fill-opacity" "stroke-opacity" "opacity")
 			(read-opacity val))
 		("viewBox"
-			(map (# (n2q (str-to-num %0))) (split val (const (char-class ", ")))))
+			(map (# (n2q (read-num %0))) (split val (const (char-class ", ")))))
 		("points"
 			;pairs of numbers, a last one alone left out: a path of an odd
 			;length takes the fill and the stroke past its end

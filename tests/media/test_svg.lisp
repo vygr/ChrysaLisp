@@ -165,6 +165,15 @@
 	(sv-at "<rect x=\q10\q y=\q10\q width=\q20\q height=\q20\q fill=\qurl(#none)\q/>" 20 20))
 (assert-true "a stroke of a gradient"
 	(sv-near 128 (logand 0xff (sv-at (cat "<defs><linearGradient id=\qg\q gradientUnits=\quserSpaceOnUse\q x1=\q0\q x2=\q40\q>" sv_bw "</linearGradient></defs><line x1=\q0\q y1=\q20.5\q x2=\q40\q y2=\q20.5\q stroke=\qurl(#g)\q stroke-width=\q4\q/>") 20 20))))
+;a matrix a column at a time: x' = x + 2y, y' = y + 10, so the square's
+;bottom half leans right, never down by its x
+(defq sv_sheared "<rect x=\q0\q y=\q0\q width=\q10\q height=\q10\q fill=\qred\q transform=\qmatrix(1,0,2,1,0,10)\q/>")
+(assert-eq "a matrix, its c the lean of x along y" 0xffff0000 (sv-at sv_sheared 15 15))
+(assert-eq "and its b not of y along x" 0 (sv-at sv_sheared 5 25))
+(assert-eq "a transform's numbers with an exponent" 0xffff0000
+	(sv-at "<rect x=\q10\q y=\q10\q width=\q10\q height=\q10\q fill=\qred\q transform=\qtranslate(1e1 0)\q/>" 25 15))
+(assert-eq "and a viewBox's" 0xffff0000
+	(sv-at (cat sv_box " fill=\qred\q/>") 20 20 "<svg width=\q40\q height=\q40\q viewBox=\q0 0 4e1 4e1\q>"))
 (assert-eq "a transform not known is no change, nothing thrown" 0xffff0000
 	(sv-at "<rect x=\q10\q y=\q10\q width=\q20\q height=\q20\q fill=\qred\q transform=\qwobble(3)\q/>" 20 20))
 
