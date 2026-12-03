@@ -732,6 +732,11 @@
 				;place is worked out
 				((eql op 'texture)
 					(list (list :expr (second args)) (list :apply node 1)))
+				;the CPU draws no sub-frames, the frame is never moved
+				((eql op 'jitter)
+					(defq zero (list :float :lit (sh-decimal 0.0)))
+					(list (list :vec_begin) (list :expr zero) (list :vec_part :float)
+						(list :expr zero) (list :vec_part :float) (list :vec_end :vec2)))
 				((find op '(vec2 vec3 vec4))
 					(defq items (list (list :vec_begin)))
 					(each (# (push items (list :expr %0) (list :vec_part (first %0)))) args)

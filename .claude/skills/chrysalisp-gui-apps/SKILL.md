@@ -568,9 +568,12 @@ Key points:
 		`lib/gpu/sub_frames.inc`, shared: `(sub-frames-frame)` in place
 		of `(. render :frame)`, a square mesh of `sky_vertex.shader` for
 		the mean, three AA rungs on top of the app's GPU ladder,
-		`(sub-frames-status)` in the line of status. It moves every
-		`lens` input in clip space, so an app's own projection is left
-		as it is. A pass is given the render's cull: one given `:nil`
+		`(sub-frames-status)` in the line of status. The scene goes the
+		once, the passes after the first `:same`, and the GPU moves each
+		by its jitter, the viewport, so an app's own projection is left
+		as it is and nothing of it is moved by the app. A pixel shader
+		that reads a picture made for the frame, a sun's map, reads it
+		moved by `(jitter)`, as `sun-seen` does. A pass is given the render's cull: one given `:nil`
 		drew the backs of Mesh's see-through meshes, bands and a dot
 		(2026-12-03). Every pixel shader's colour leaves multiplied by
 		its alpha, so a picture a pass drew holds colour times alpha, and

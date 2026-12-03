@@ -140,11 +140,9 @@
 		(when *use_gpu*
 			(setq *use_gpu* :nil)
 			(. *gpu_toolbar* :set_selected 0)))
-	;as the mean of four sub-frames if the GPU draws it, each the view moved
-	;a part of a pixel
-	(sub-frames-made render (lambda (dx dy)
-			(defq ox (* dx (/ (- +right +left) (n2d canvas_size))) oy (* dy (/ (- +top +bottom) (n2d canvas_size))))
-			(. scene :draws (+ +left ox) (+ +right ox) (+ +top oy) (+ +bottom oy) +near +far canvas_size))
+	;as the mean of four sub-frames if the GPU draws it, each moved a part
+	;of a pixel
+	(sub-frames-frame render (. scene :draws +left +right +top +bottom +near +far canvas_size)
 		'() +sub_frames_most frames +mesh_square)
 	(++ frames))
 

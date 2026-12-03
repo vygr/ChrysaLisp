@@ -44,6 +44,13 @@
 ;i val), arrays of 32 bit floats or ints. Its inputs are a block of
 ;uniforms. It gives nothing back, :void is the type of no value, and is
 ;for the main of a kernel alone
+;
+;(jitter), a vec2, is how far the frame being drawn is moved, a part of
+;a pixel, x right and y up, a sub-frame of lib/gpu/sub_frames.inc: the
+;GPU moves all of it so, and a pixel shader that reads a picture made
+;for the frame, a sun's map, may read it moved the same, its edges
+;smoothed as the frame's are. 0 0 for a frame not moved, and always on
+;the CPU, which draws no sub-frames
 ;an expr is (type tag ...)
 ;	(type :lit value), a float value is a str of the decimal number
 ;	(type :var name kind), kind is :input :const :global :param :local :loop
@@ -80,7 +87,7 @@
 	*sh_ctors* '(vec2 vec3 vec4)
 	*sh_gen1* '(sin cos sqrt floor fract abs exp log tanh asin acos atan)
 	*sh_gen2* '(min max mod)
-	*sh_others* '(not float int pow atan2 clamp mix dot cross length normalize reflect texture elem-get)
+	*sh_others* '(not float int pow atan2 clamp mix dot cross length normalize reflect texture elem-get jitter)
 	;of ints, and >> keeps the sign, as a GPU's does
 	*sh_bits* '(logand logior logxor << >>)
 	*sh_words* '(definput defconst defglobal defattr definstance defvarying deftexture defbuffer defun
@@ -281,7 +288,10 @@
 			(and (= n 2) (shader-dim a) (eql a b) a))
 		;the color of a picture at a place, the place a vec2
 		((eql op 'texture)
-			(and (= n 2) (eql a :texture) (eql b :vec2) :vec4))))
+			(and (= n 2) (eql a :texture) (eql b :vec2) :vec4))
+		;how far the frame is moved, a part of a pixel
+		((eql op 'jitter)
+			(and (= n 0) :vec2))))
 
 (defun sh-swizzle (name type form)
 	;component indices of a swizzle like :xyz or :rgb

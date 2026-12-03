@@ -503,22 +503,31 @@ kinds, and what they share is the class `Render`:
 ### Sub-frames
 
 `lib/gpu/sub_frames.inc` smooths all of a frame the GPU draws, not only
-the edges of things: `(sub-frames-frame render draws passes n frame mesh
-[more])` gives the frame as `n` passes after `passes`, each with every
-`lens` input of the draws' vertex shaders moved a part of a pixel round
-the pixel's middle, the ring turned half a step on odd frames, and a draw
-of `frames_mean.shader` over the square `mesh`, `(sub-frames-mesh render
-mesh)`, their mean. `more`, `(more angle)`, gives inputs of the app's own
-to move as well, `((name mat4) ...)`, Drive's sun map's lens. With `n` of
-one, or a frame not the GPU's, it is `(. render :frame draws passes)`. A GPU
-ladder has three rungs of them on top, `(sub-frames-rung rung)` the count,
-`(sub-frames-past rung)` the app's own rung under them, and
-`(sub-frames-status render n)` says `, AA n` for a line of status. An app
-whose draws come with their blocks made, as a strip takes them, makes each
-sub-frame's itself, its view moved, `(sub-frames-made render draws_of passes
-n frame mesh)`, `(draws_of dx dy)` with the move in pixels: Mesh moves its
-frustum. A frame drawn by the CPU, the nodes or the app, is never smoothed.
-Drive, Flight, Space, Water and Mesh draw with it.
+the edges of things: `(sub-frames-frame render draws passes n frame mesh)`
+gives the frame as `n` passes after `passes`, each all of the scene moved a
+part of a pixel round the pixel's middle, the ring turned half a step on
+odd frames, and a draw of `frames_mean.shader` over the square `mesh`,
+`(sub-frames-mesh render mesh)`, their mean. The draws are those of the
+frame, their blocks made or not, each named the render's files. With `n`
+of one, or a frame not the GPU's, it is `(. render :frame draws passes)`.
+A GPU ladder has three rungs of them on top, `(sub-frames-rung rung)` the
+count, `(sub-frames-past rung)` the app's own rung under them, and
+`(sub-frames-status render n)` says `, AA n` for a line of status. A frame
+drawn by the CPU, the nodes or the app, is never smoothed. Drive, Flight,
+Space, Water and Mesh draw with it.
+
+The scene is sent the once. A pass is `(name width height cull draws
+[jitter])`: the first sub-frame has the draws, those after `:same`, the
+draws of the pass before, and each its jitter, `(dx dy)` in pixels, x right
+and y up. The child unpacks and packs the draws the once, and gives the one
+frame to the GPU for each sub-frame with its jitter in the frame's head,
+`(gpu-frame-jitter)`: the GPU moves its viewport so, all of the scene
+whatever the app's view, and a pixel shader is told it, `(jitter)`. Drive's
+shade reads the sun's map moved as much of a texel as the frame is of a
+pixel, `sun-seen` of `lib/gpu/shaders/sun.shader`, so the steps of the map
+along a shade's edge are smoothed too. On an M4, Drive at its top rungs,
+AA 4, with no cap: 86 frames a second to 110, the child unpacking a
+quarter of the draws.
 
 A pass culls as the render's frame does, `(get :cull render)`: a pass
 given none draws the backs of what is see through, and they show. Each

@@ -250,6 +250,7 @@
 						((eql a 'normalize) (spv-ext type 69 ia))
 						((eql a 'reflect) (spv-ext type 71 ia ib))
 						((eql a 'texture) (spv-emit :vec4 87 ia ib))
+						((eql a 'jitter) (spv-emit :vec2 61 (first (spv-var 'sh_jitter))))
 						((sh-err "no SPIR-V for" a))))))))
 
 (defun spv-block (block)
@@ -393,6 +394,10 @@
 			(setq block (spv-block-var (map (const second) layout) (map (const third) layout)
 					(if (eql stage :vertex) 1 3)))))
 	(each (lambda ((name type &ignore)) (spv-global name type)) (cat inputs consts globals))
+	;the jitter, (jitter), none till the entry says
+	(defq jid (spv-id))
+	(spv-op spv_types 59 (spv-ptr :vec2 (spv-type :vec2) 6) jid 6 (spv-null :vec2))
+	(. spv_gvars :insert 'sh_jitter (list jid :vec2))
 	(each (lambda ((name)) (spv-texture name (!))) (shader-textures program))
 	(if (eql stage :kernel) (spv-buffers program))
 	(each (lambda ((name &ignore)) (. spv_fmap :insert name (spv-id))) funcs)
@@ -511,7 +516,8 @@
 	;The fragment module takes the varyings the pixel shader reads, at
 	;the place each has in the vertex shader's list, its inputs as a
 	;block, set 3 binding 0, and the size of the target, set 3 binding 1,
-	;from which, and where the pixel is, comes the frag coord, y up. A
+	;from which, and where the pixel is, comes the frag coord, y up, and
+	;after it the jitter of the frame, (jitter). A
 	;pixel whose alpha is under 1 in 255 is not drawn. The color leaves
 	;with its alpha multiplied in, for a target that is blended that way.
 	(shader-pair vertex pixel)
@@ -544,8 +550,13 @@
 	(each (lambda ((name type))
 			(push ports (spv-port name type 1 30 (some (# (if (eql (first %0) name) (!))) varyings))))
 		(shader-varyings pixel))
-	(defq block (spv-program pixel) target (spv-block-var '(:vec2) '(0) 3 1))
+	(defq block (spv-program pixel) target (spv-block-var '(:vec2 :vec2) '(0 8) 3 1))
 	(spv-function entry :void (list) (lambda (pids)
+			;the jitter, after the size of the target, before the globals
+			;that may read it are set
+			(defq jp (spv-id))
+			(spv-op spv_body 65 (third target) jp (first target) (spv-const :int 1))
+			(spv-op spv_body 62 (first (spv-var 'sh_jitter)) (spv-emit :vec2 61 jp))
 			(spv-start pixel block)
 			(defq coord (spv-emit :vec4 61 coord_in) size (spv-id))
 			(spv-op spv_body 65 (second target) size (first target) (spv-const :int 0))

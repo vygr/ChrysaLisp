@@ -209,19 +209,26 @@
 (defun passes-draw (msg at n ask main)
 	; (passes-draw msg at n ask main) -> :nil | :t
 	;n passes of a job from at, each drawn into its target, kept there, and
-	;given once what was out is over, (settle). :t if the child is told to
-	;go meanwhile
-	(defq gone :nil)
+	;given once what was out is over, (settle). A pass that is the draws of
+	;the pass before is given the frame made of them, not made again, each
+	;moved by its own jitter, a sub-frame. :t if the child is told to go
+	;meanwhile
+	(defq gone :nil was :nil)
 	(times n
-		(bind '(nlen w h cull pn) (getf-> (slice msg at (+ at +strip_pass_size))
-				+strip_pass_name_length +strip_pass_width +strip_pass_height +strip_pass_cull +strip_pass_draws))
-		(defq name (slice msg (+ at +strip_pass_name) (+ at +strip_pass_name nlen))
-			got (draw-list msg (+ at +strip_pass_name nlen) pn ask main cull :nil :nil))
+		(defq head (slice msg at (+ at +strip_pass_size))
+			nlen (getf head +strip_pass_name_length) w (getf head +strip_pass_width) h (getf head +strip_pass_height)
+			cull (getf head +strip_pass_cull) pn (getf head +strip_pass_draws)
+			jx (getf head +strip_pass_jitter_x) jy (getf head +strip_pass_jitter_y) same (= (getf head +strip_pass_same) 1)
+			name (slice msg (+ at +strip_pass_name) (+ at +strip_pass_name nlen))
+			got (if same (list :nil (+ at +strip_pass_name nlen) :nil)
+				(draw-list msg (+ at +strip_pass_name nlen) pn ask main cull :nil :nil)))
 		(setq at (second got))
 		(cond
 			((or gone (third got)) (setq gone :t))
+			((and same (not was)))
 			((defq pt (kept-target name w h))
-				(defq frame (gpu-draw-frame (first got)))
+				(defq frame (if same was (setq was (gpu-draw-frame (first got)))))
+				(if (or (/= jx 0) (/= jy 0)) (setq frame (gpu-frame-jitter frame jx jy)))
 				(settle)
 				(defq ticket (drawn pt frame :keep main))
 				(cond

@@ -156,9 +156,6 @@
 	+gpu_rungs ''((1.0 1.0 1.0 1 4) (1.0 1.0 1.0 1 3) (1.0 1.0 1.0 1 2) (0.5 1.0 0.5 1 2) (0.5 0.0 0.5 1 2) (0.5 0.0 0.5 1 1)
 		(0.0 0.0 0.0 1 1) (0.0 0.0 0.0 0 1))
 	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t sub_frames 1
-	;how far each sub-frame reads the sun's map from where the frame does,
-	;of a texel of it, (sub-suns)
-	+sub_sun (n2d 0.5)
 	trees_to 2 split_at (n2d 1.7)
 	;how far below the eye the headlights are, how much of night it is when
 	;they come on, and how quickly they come on full
@@ -1151,15 +1148,6 @@
 ; the frame
 ;;;;;;;;;;;;;;;;
 
-(defun sub-suns (a)
-	; (sub-suns a) -> ((sun_lens mat4))
-	;how a sub-frame the way a round the ring moves the lens its sun's map
-	;is read by, (sub-frames-frame): +sub_sun of a texel of the map that
-	;way, so the steps of the map's texels along a shade's edge, each
-	;sub-frame's in another place, are smoothed in the frames' mean
-	(defq texel (/ (* +double_2 +sub_sun) (n2d +sun_texels)))
-	(list (list 'sun_lens (mat4x4-translate (* texel (cos a)) (* texel (sin a)) +double_0))))
-
 (defun day-now (seconds)
 	; (day-now seconds)
 	;the day as it is, so many seconds on from where it started, slowed; the
@@ -1794,7 +1782,7 @@
 			(if near_on (list (list "cars" +near_texels +near_texels :t near_draws)) '())))
 	;as many sub-frames as the rung says, each a pass after those, the
 	;frame their mean, if the GPU draws it; else the frame as it is
-	(sub-frames-frame render scene passes sub_frames frames +mesh_sky (const sub-suns))
+	(sub-frames-frame render scene passes sub_frames frames +mesh_sky)
 	(when pass_now (setq sun_gpu_lens (first pass_now) sun_pass :nil))
 	(++ frames))
 

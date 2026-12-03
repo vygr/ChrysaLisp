@@ -527,9 +527,11 @@
 		;shown, it was drawn here. :nil if it is out with a farm, and
 		;(:busy) says when it no longer is; no more is given till then.
 		;passes, for the GPU only, is a list of (name width height cull
-		;draws), each drawn first into a target the GPU's child keeps by
-		;name, its draws as these are, each with its files; a draw names
-		;what it drew as a picture "p " and the name, (shader-strip). A
+		;draws [jitter]), each drawn first into a target the GPU's child
+		;keeps by name, its draws as these are, each with its files; a draw
+		;names what it drew as a picture "p " and the name, (shader-strip).
+		;draws :same is those of the pass before, sent the once, and jitter,
+		;(dx dy), moves all of the pass a part of a pixel, a sub-frame. A
 		;frame not drawn by the GPU has no passes, and its draws that name
 		;one are left out
 		(defq gpu (. this :gpu?)
@@ -582,7 +584,8 @@
 				(. (get :jobs this) :add (list (shader-strip (get :vfile this) (get :pfile this)
 						(elem-get (get :mboxes this) +rt_mbox_ask) key w h 0 h (get :cull this) packed
 						(if (get :readback this) 0 (canvas-target (back))) :nil
-						(map (lambda ((name pw ph pcull pdraws)) (list name pw ph pcull (map pack pdraws)))
+						(map (lambda ((name pw ph pcull pdraws &optional jitter))
+								(list name pw ph pcull (if (eql pdraws :same) :same (map pack pdraws)) jitter))
 							(ifn passes '())))))
 				(def this :out :t)
 				:nil)

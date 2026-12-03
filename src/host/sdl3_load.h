@@ -118,6 +118,7 @@
 	X(SDL_SetBooleanProperty) \
 	X(SDL_SetClipboardText) \
 	X(SDL_SetGPUScissor) \
+	X(SDL_SetGPUViewport) \
 	X(SDL_SetHint) \
 	X(SDL_SetNumberProperty) \
 	X(SDL_SetPointerProperty) \
@@ -257,6 +258,7 @@ SDL3_CALLS(SDL3_DECLARE)
 #define SDL_SetBooleanProperty cl_SDL_SetBooleanProperty
 #define SDL_SetClipboardText cl_SDL_SetClipboardText
 #define SDL_SetGPUScissor cl_SDL_SetGPUScissor
+#define SDL_SetGPUViewport cl_SDL_SetGPUViewport
 #define SDL_SetHint cl_SDL_SetHint
 #define SDL_SetNumberProperty cl_SDL_SetNumberProperty
 #define SDL_SetPointerProperty cl_SDL_SetPointerProperty

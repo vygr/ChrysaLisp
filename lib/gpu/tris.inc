@@ -62,10 +62,14 @@
 	(offset files))
 
 ;a pass, after the draws: the name of the target it is drawn into, its
-;size, the cull, and how many draws, then the name, then its draws, as
-;a strip's, each with the files of its own pair
+;size, the cull, how many draws, how far all of it is moved, a part of a
+;pixel, x right and y up, 16.16, its jitter, and 1 if it is the draws of
+;the pass before, given again, moved, with none of its own; then the name,
+;then its draws, as a strip's, each with the files of its own pair
 (structure +strip_pass 0
 	(uint name_length width height cull draws)
+	(int jitter_x jitter_y)
+	(uint same)
 	(offset name))
 
 ;a draw, the number of the mesh, and of the mesh of its instances, -1 for
@@ -147,10 +151,12 @@
 	;fill_argb is the color a child of the CPU fills the rows with first, the
 	;color the frame is cleared to: a translucent thing drawn twice over a
 	;strip not filled first is laid over itself. passes, for the GPU's
-	;child, is a list of (name width height cull draws), each drawn before
-	;the frame into a target the child keeps by name, its draws as draws
-	;are, each with files of its own; a draw of the frame names it as a
-	;picture "p " and the name
+	;child, is a list of (name width height cull draws [jitter]), each
+	;drawn before the frame into a target the child keeps by name, its
+	;draws as draws are, each with files of its own; a draw of the frame
+	;names it as a picture "p " and the name. draws :same is those of the
+	;pass before, not sent again, and jitter, (dx dy) doubles, moves all
+	;of the pass a part of a pixel, (jitter), a sub-frame
 	(apply (const cat) (cat (list (setf-> (str-alloc +strip_size)
 					(+strip_ask ask) (+strip_shared shared) (+strip_target (ifn target 0)) (+strip_fill (ifn fill_argb -1))
 					(+strip_width width) (+strip_height height) (+strip_y y) (+strip_y1 y1)
@@ -158,10 +164,14 @@
 					(+strip_vfile_length (length vfile)) (+strip_pfile_length (length pfile))
 					(+strip_draws (length draws)) (+strip_passes (length (ifn passes '())))) vfile pfile)
 			(strip-draws draws height)
-			(map (lambda ((name pw ph pcull pdraws))
+			(map (lambda ((name pw ph pcull pdraws &optional jitter))
+					(defq same (eql pdraws :same) pdraws (if same '() pdraws))
 					(apply (const cat) (cat (list (setf-> (str-alloc +strip_pass_size)
 							(+strip_pass_name_length (length name)) (+strip_pass_width pw) (+strip_pass_height ph)
-							(+strip_pass_cull (strip-cull pcull)) (+strip_pass_draws (length pdraws))) name)
+							(+strip_pass_cull (strip-cull pcull)) (+strip_pass_draws (length pdraws))
+							(+strip_pass_jitter_x (if jitter (n2i (* (first jitter) (const (n2d 65536)))) 0))
+							(+strip_pass_jitter_y (if jitter (n2i (* (second jitter) (const (n2d 65536)))) 0))
+							(+strip_pass_same (if same 1 0))) name)
 						(strip-draws pdraws ph))))
 				(ifn passes '())))))
 

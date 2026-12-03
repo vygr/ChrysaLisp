@@ -183,14 +183,22 @@
 	;inputs of the pair's two shaders, a list of the pictures its pixel
 	;shader reads from, in the order it has them, as many as it has, and
 	;for a pair with instance attrs, (definstance), the mesh of the
-	;instances, each drawn as all of the mesh
-	(apply (const cat) (cat (list (char (length draws) 8))
+	;instances, each drawn as all of the mesh. It is not moved,
+	;(gpu-frame-jitter)
+	(apply (const cat) (cat (list (char (length draws) 8) (const (char 0 8)))
 			(map (lambda ((pair mesh vblock pblock &optional pictures inst))
 					;a shader with no inputs still has a block, of nothing
 					(if (empty? vblock) (setq vblock (const (char 0 8))))
 					(if (empty? pblock) (setq pblock (const (char 0 8))))
 					(apply (const cat) (cat (list (char pair 8) (char mesh 8) (char (length vblock) 8) (char (length pblock) 8)
 								(char (ifn inst 0) 8) (gpu-pad8 vblock) (gpu-pad8 pblock)) (map (# (char %0 8)) (ifn pictures '()))))) draws))))
+
+(defun gpu-frame-jitter (frame jx jy)
+	; (gpu-frame-jitter frame jx jy) -> str
+	;the frame moved jx and jy of a pixel, x right and y up, ints of 16.16:
+	;the viewport moved so, and a pixel shader told it, (jitter). The same
+	;frame given again, a sub-frame of it, without making it again
+	(cat (slice frame 0 8) (char jx 4) (char jy 4) (slice frame 16 -1)))
 
 (defun gpu-draw (target frame &optional gui y y1)
 	; (gpu-draw target frame [gui y y1]) -> 0 | :nil | ticket
@@ -235,5 +243,5 @@
 (export-symbols '(gpu-call gpu-format gpu-buffer gpu-buffer-free gpu-bytes gpu-write gpu-read gpu-wait gpu-take
 		gpu-kernel gpu-kernel-free gpu-dispatch gpu-run
 		gpu-pair gpu-pair-free gpu-mesh gpu-mesh-free gpu-picture gpu-picture-free
-		gpu-target gpu-target-free gpu-draw-frame gpu-draw gpu-take-pixels))
+		gpu-target gpu-target-free gpu-draw-frame gpu-frame-jitter gpu-draw gpu-take-pixels))
 (env-pop)

@@ -54,6 +54,7 @@
 							(cat "(" (join args (elem-get '(" & " " | " " ^ " " << " " >> ") i)) ")"))
 						;a picture is two members, the texture and how it is read
 						((eql a 'texture) (cat (first args) ".sample(" (first args) "s, " (second args) ")"))
+						((eql a 'jitter) "sh_jitter")
 						((find a '(vec2 vec3 vec4)) (cat (msl-type type) "(" (join args ", ") ")"))
 						((find a '(min max mod clamp mix))
 							;a float that goes with a vector is made a vector
@@ -89,7 +90,7 @@
 	;varyings are members, the constants are members with a value, and the
 	;functions are methods
 	(bind '(inputs consts globals funcs &ignore) (shader-full program))
-	(push lines "struct Shader" "{")
+	(push lines "struct Shader" "{" "\tfloat2 sh_jitter;")
 	(each (lambda ((name type &ignore))
 			(push lines (cat "\t" (msl-type type) " " (msl-name name) ";")))
 		(cat inputs globals (shader-attrs program) (shader-varyings program)))
@@ -113,7 +114,9 @@
 	(push lines "\t}" "};" ""))
 
 (defun msl-set-inputs (program lines)
-	;the members that are inputs, from the block
+	;the members that are inputs, from the block, and the jitter, none
+	;but where the target says, (jitter)
+	(push lines "\ts.sh_jitter = float2(0.0);")
 	(each (lambda ((name type &ignore))
 			(push lines (cat "\ts." (msl-name name) " = " (if (shader-dim type)
 						(cat (msl-type type) "(inputs." (msl-name name) ")")
@@ -192,7 +195,8 @@
 	;The fragment function takes the varyings the pixel shader reads, by
 	;the place each has in the vertex shader's list, its inputs at
 	;[[buffer(0)]], and the size of the target at [[buffer(1)]], from
-	;which, and where the pixel is, comes the frag coord, y up. A pixel
+	;which, and where the pixel is, comes the frag coord, y up, and after
+	;it the jitter of the frame, (jitter). A pixel
 	;whose alpha is under 1 in 255 is not drawn. The color leaves with its
 	;alpha multiplied in, for a target that is blended that way.
 	(shader-pair vertex pixel)
@@ -228,11 +232,12 @@
 			(push lines (cat "\t" (msl-type type) " " (msl-name name) " [[user(locn"
 					(str (some (# (if (eql (first %0) name) (!))) varyings)) ")]];")))
 		(shader-varyings pixel))
-	(push lines "};" "" "struct Target" "{" "\tpacked_float2 size;" "};" ""
+	(push lines "};" "" "struct Target" "{" "\tpacked_float2 size;" "\tpacked_float2 jitter;" "};" ""
 		(cat "fragment float4 fragment_main(FragmentIn in [[stage_in]], constant Inputs &inputs [[buffer(0)]],"
 			" constant Target &target [[buffer(1)]]" (msl-texture-params pixel) ")")
 		"{" "\tShader s;")
 	(msl-set-inputs pixel lines)
+	(push lines "\ts.sh_jitter = float2(target.jitter);")
 	(msl-set-textures pixel lines)
 	(each (lambda ((name type))
 			(push lines (cat "\ts." (msl-name name) " = in." (msl-name name) ";"))) (shader-varyings pixel))

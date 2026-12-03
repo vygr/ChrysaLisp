@@ -230,6 +230,14 @@ name.
 * `(dot a b)`, `(cross a b)`, `(length v)`, `(normalize v)`, `(reflect i n)`.
 
 * `(texture name uv)`, the pixel of a texture at a `:vec2`, as a `:vec4`.
+* `(jitter)`, a `:vec2`, how far the frame being drawn is moved, a part of a
+  pixel, x right and y up: a sub-frame of `lib/gpu/sub_frames.inc`, whose
+  GPU moves all of it so. A pixel shader that reads a picture made for the
+  frame, a sun's map, can read it moved the same, its edges smoothed with
+  the frame's. `0 0` for a frame not moved, and always on the CPU, which
+  draws no sub-frames. In MSL it is a member of the shader's struct, in
+  SPIR-V a variable of the module, each set from the target's block at the
+  start of the fragment function; GLSL has it `0 0`.
 
 They mean what they mean in GLSL. `fract` of -0.25 is 0.75, `mod` of -0.25 and
 2.0 is 1.75.
@@ -491,7 +499,10 @@ of `lib/gpu/compute.inc`.
 `:nil` if this node has none. `(gpu-mesh verts)` puts the vertices of a mesh
 on the GPU, the once, and a frame names the mesh and sends none of it.
 `(gpu-draw-frame draws)` is a frame, a list of `(pair mesh vblock pblock
-[pictures])`, and `(gpu-draw target frame)` draws it into a target of
+[pictures])`, and `(gpu-frame-jitter frame jx jy)` the same frame moved a
+part of a pixel, 16.16, x right and y up: the GPU moves its viewport so and
+tells the pixel shader, `(jitter)`, so one frame made is given as several,
+each moved its own way. `(gpu-draw target frame)` draws it into a target of
 `(gpu-target width height)`, cleared first, what is nearest is what is seen.
 It gives 0 while a pair is still being built, try again, `:nil` for a frame
 that can not be drawn, and a ticket, of which `(gpu-take-pixels ticket len

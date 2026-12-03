@@ -894,7 +894,10 @@ static void order_draw(SDL_GPUCommandBuffer *cmd)
 }
 
 // A frame of triangles drawn into a target. The frame is a count, 8 bytes,
-// then for each thing drawn, 8 bytes each, the pair, the mesh, the length
+// then how far all of it is moved, a part of a pixel, x right and y up, two
+// ints of 32 bits, 16.16, the jitter of a sub-frame: the viewport is moved
+// so, and a pixel shader is told it, (jitter). Then for each thing drawn,
+// 8 bytes each, the pair, the mesh, the length
 // of the vertex shader's block and of the pixel shader's block, and the
 // mesh of its instances, 0 for none, each drawn as all of the mesh, for a
 // pair that has instance attrs, then the
@@ -924,15 +927,17 @@ static void order_draw(SDL_GPUCommandBuffer *cmd)
 void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui, uint64_t y, uint64_t y1)
 {
 	auto failed = (void*)-1;
-	if (!host_gpu_device() || !handle || size < 8 || gui > 2 || (gui == 1 && !gui_hooks)
+	if (!host_gpu_device() || !handle || size < 16 || gui > 2 || (gui == 1 && !gui_hooks)
 		|| host_gpu_depth_format() == SDL_GPU_TEXTUREFORMAT_INVALID) return failed;
 	struct Draw { Pair *pair; Mesh *mesh; uint64_t vlen, plen; Mesh *inst; const Uint8 *vblock, *pblock, *textures; };
 	auto data = (const Uint8*)frame;
 	uint64_t count;
+	int32_t jitter[2];
 	SDL_memcpy(&count, data, 8);
-	if (count > (size - 8) / 40) return failed;
+	SDL_memcpy(jitter, data + 8, 8);
+	if (count > (size - 16) / 40) return failed;
 	auto draws = (Draw*)SDL_malloc(sizeof(Draw) * (count ? count : 1));
-	const Uint8 *at = data + 8, *end = data + size;
+	const Uint8 *at = data + 16, *end = data + size;
 	uint64_t good = 0;
 	void *result = nullptr;
 	bool building = false;
@@ -1055,8 +1060,16 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 		depth_info.store_op = SDL_GPU_STOREOP_DONT_CARE;
 		depth_info.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE;
 		depth_info.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
-		float target_size[4] = {(float)w, (float)h, 0.0f, 0.0f};
+		// the size of the target and the jitter, as a pixel shader has them
+		float jx = (float)jitter[0] / 65536.0f, jy = (float)jitter[1] / 65536.0f;
+		float target_size[4] = {(float)w, (float)h, jx, jy};
 		auto pass = SDL_BeginGPURenderPass(cmd, &color_info, 1, flat ? nullptr : &depth_info);
+		if (jitter[0] || jitter[1])
+		{
+			// all of it moved a part of a pixel, y up as the jitter is
+			SDL_GPUViewport view = {jx, -jy, (float)w, (float)h, 0.0f, 1.0f};
+			SDL_SetGPUViewport(pass, &view);
+		}
 		if (band)
 		{
 			SDL_Rect rows = {0, (int)y, (int)w, (int)(y1 - y)};
