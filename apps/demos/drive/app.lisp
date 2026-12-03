@@ -154,13 +154,13 @@
 	;the road's grain and sheen and the grass's dapple go. How much less
 	;each is is shown, and the rungs it ended on kept, drive.tre
 	+cpu_rungs ''((2 1.7) (2 1.4) (1 1.4) (1 1.15) (0 1.15))
-	+gpu_rungs ''((1.0 1.0 1.0 1 3) (1.0 1.0 1.0 1 2) (0.5 1.0 0.5 1 2) (0.5 0.0 0.5 1 2) (0.5 0.0 0.5 1 1)
+	+gpu_rungs ''((1.0 1.0 1.0 1 4) (1.0 1.0 1.0 1 3) (1.0 1.0 1.0 1 2) (0.5 1.0 0.5 1 2) (0.5 0.0 0.5 1 2) (0.5 0.0 0.5 1 1)
 		(0.0 0.0 0.0 1 1) (0.0 0.0 0.0 0 1))
 	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t sub_frames 1
 	;the sub-frames: their names, and how far from the pixel's middle,
 	;of a pixel, each one's view is moved, and the turn of the first from
 	;across, (sub-views)
-	+sub_names ''("f0" "f1" "f2") +sub_pictures ''("p f0" "p f1" "p f2") +sub_reach (n2d 0.35) +sub_tilt (n2d 0.4636)
+	+sub_names ''("f0" "f1" "f2" "f3") +sub_pictures ''("p f0" "p f1" "p f2" "p f3") +sub_reach (n2d 0.35) +sub_tilt (n2d 0.4636)
 	;how far each sub-frame reads the sun's map from where the frame does,
 	;of a texel of it, (sub-suns)
 	+sub_sun (n2d 0.5)
@@ -178,7 +178,8 @@
 	;how far out from a face the map is looked up, in its pixels, so a face
 	;slanted along the light is not in its own shade, (sun_push)
 	+sun_push (n2d 1.5)
-	+sun_low (n2d 0.08) +sun_texels 6144 +sun_size (n2d 720) +sun_deep (n2d 1500) +sun_ahead (n2d 0.32)
+	;its pixels across: 4096, the most a Raspberry Pi 4's GPU draws into
+	+sun_low (n2d 0.08) +sun_texels 4096 +sun_size (n2d 720) +sun_deep (n2d 1500) +sun_ahead (n2d 0.32)
 	+sun_moved (n2d 90) +sun_turned (n2d 0.99996) +sun_every 3000000
 	;the cars' sun map, near.shader, the cars alone, drawn each frame as they
 	;move by the GPU as a pass when it draws the sun's: how many pixels
@@ -1843,10 +1844,11 @@
 	;frame their mean, if the GPU draws it; else the frame as it is
 	(if (and sun_gpu_was (> sub_frames 1))
 		(. render :frame (list (list +mesh_sky '()
-				;two or three, the third not counted if two: what it last
-				;drew is read but not drawn again. A picture is named the
-				;once in a draw, one named twice and the GPU draws none of it
-				(list (list 'thirds (if (= sub_frames 3) +double_1 +double_0)))
+				;two, three or four, those past sub_frames not counted: what
+				;each last drew is read but not drawn again. A picture is named
+				;the once in a draw, one named twice and the GPU draws none of it
+				(list (list 'third (if (>= sub_frames 3) +double_1 +double_0))
+					(list 'fourth (if (>= sub_frames 4) +double_1 +double_0)))
 				+sub_pictures mean_files))
 			(cat passes (map! (lambda (view sun_view name)
 					(list name (first size) (second size) :nil (sub-draws scene view sun_view)))

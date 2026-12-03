@@ -394,6 +394,16 @@ The GPU's child is the same job to a farm of one on the app's node,
 and picture on the GPU, and draws where the frame is shown or reads it back,
 as above.
 
+The GPU and the child work at once. Each pass of a frame, and the frame, is
+given to the GPU once what was out before it is over, and while it draws the
+child unpacks and packs the next: what a pass drew is there for those after
+it whatever a driver orders between command buffers, the Pi's orders none.
+A frame drawn where it is shown is answered once given, not once drawn, so
+the app makes its next as the GPU draws this one, and that is given only
+once this is over: no more than one frame is out. A frame read back is
+answered once its pixels are. On the M4, Drive at its top rungs, 70 frames
+a second with no cap became 86.
+
 An app has none of this in it. It holds a `(Render-tris canvas vfile
 pfile)`, `lib/gpu/render_farm.inc`, tells it its meshes, and gives it a
 frame; Flight, Mesh and the Network Map do:

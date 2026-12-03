@@ -175,11 +175,26 @@
 		(setq at (+ at +strip_draw_blocks vlen plen tlen slen ilen)))
 	at)
 
+;what was last given to the GPU and is not yet over, a ticket, and the
+;meshes of instances that job carried, let go of once it is: a pass, or the
+;frame last answered. The GPU draws it as the child unpacks and packs the
+;next, and the app makes its next frame, and that is given only once it is
+;over, so what a pass drew is there for those after it, whatever a driver
+;orders between command buffers, and no more than one frame is out
+(defq in_flight :nil flight_temps (list))
+
+(defun settle ()
+	;what is out, if anything, waited for and let go of
+	(when in_flight
+		(gpu-take (gpu-wait in_flight))
+		(each (const gpu-mesh-free) flight_temps)
+		(setq in_flight :nil flight_temps (list))))
+
 (defun passes-draw (msg at n ask main)
 	; (passes-draw msg at n ask main) -> :nil | :t
 	;n passes of a job from at, each drawn into its target, kept there, and
-	;waited for, so the frame after reads what they drew. :t if the child
-	;is told to go meanwhile
+	;given once what was out is over, (settle). :t if the child is told to
+	;go meanwhile
 	(defq gone :nil)
 	(times n
 		(bind '(nlen w h cull pn) (getf-> (slice msg at (+ at +strip_pass_size))
@@ -190,10 +205,12 @@
 		(cond
 			((or gone (third got)) (setq gone :t))
 			((defq pt (kept-target name w h))
-				(defq ticket (drawn pt (gpu-draw-frame (first got)) :keep main))
+				(defq frame (gpu-draw-frame (first got)))
+				(settle)
+				(defq ticket (drawn pt frame :keep main))
 				(cond
 					((eql ticket :gone) (setq gone :t))
-					(ticket (gpu-take (gpu-wait ticket)))))))
+					(ticket (setq in_flight ticket))))))
 	gone)
 
 (defun strip (msg main)
@@ -216,16 +233,16 @@
 	(if (third got) (setq gone :t))
 	(when (and pair (> y1 y) (not gone))
 		(setq frame (gpu-draw-frame frame))
+		(settle)
 		;straight into the texture of the app's canvas, if this is the node
 		;that has it: the GPU of this node is then the GUI's own
 		(when (and (/= handle 0) (eql (slice ask +long_size -1) (task-nodeid)))
 			(defq out (drawn handle frame :t main))
 			(cond
 				((eql out :gone) (setq gone :t))
-				;said when the GPU is done with it, so an app that gives its
-				;next frame on this answer gives the GPU no more than it can do
-				(out (gpu-take (gpu-wait out))
-					(setq how +strip_texture))))
+				;said once given, the GPU drawing it as the app makes its
+				;next, which is given only once this is over, (settle)
+				(out (setq in_flight out how +strip_texture))))
 		;or to a target of this node's, read back onto the app's pixels
 		(when (and (= how +strip_none) (not gone)
 				(defq pixmap (pixmap-attach held width height pixels_key)))
@@ -238,8 +255,9 @@
 					((eql ticket :gone) (setq gone :t))
 					(ticket (gpu-take-pixels ticket (* width height +int_size) (pixmap-buf pixmap) 0)
 						(setq how +strip_pixels))))))
-	;the instances this job carried, drawn and waited for, let go of
-	(each (const gpu-mesh-free) temps)
+	;the instances this job carried let go of once it is drawn, at once if
+	;none of it is out
+	(if in_flight (setq flight_temps (cat flight_temps temps)) (each (const gpu-mesh-free) temps))
 	(setq temps (list))
 	(sweep)
 	;a strip of no rows is answered as drawn if there is a GPU to draw the
@@ -251,6 +269,7 @@
 
 (defun main ()
 	(job-child 5000000 (lambda (msg mbox) (strip msg mbox)))
+	(settle)
 	(. meshes :each (lambda (k m) (if (nql m :none) (gpu-mesh-free m))))
 	(. pictures :each (lambda (k p) (if (nql p :none) (gpu-picture-free p))))
 	(if target (gpu-target-free target))
