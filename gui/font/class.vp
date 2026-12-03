@@ -599,9 +599,9 @@
 	(assign '(:r1) '((:rsp slot_info)))
 	(call :font :glyph_paths '(:r0 :r1) '(& :r1 :r2 :r3))
 	(assign '(:r1) '((:rsp slot_paths)))
-	(call :canvas :create '(:r2 :r3 2) '(:r0))
-	(assign `(:r0 ,+argb_white 1) '((:rsp slot_sym_canvas) :r1 :r2))
-	(save-fields :r0 '(+canvas_color +canvas_flags) '(:r1 :r2))
+	(call :canvas :create `(:r2 :r3 2 ,+canvas_flag_antialias) '(:r0))
+	(assign `(:r0 ,+argb_white) '((:rsp slot_sym_canvas) :r1))
+	(save-fields :r0 '(+canvas_color) '(:r1))
 	(call :font :get_metrics '((:rsp slot_this)) '(& :r2 & &))
 	;by the non zero rule, as a TrueType outline is meant to be. Where
 	;two parts of a glyph overlap they are filled, they do not cut a

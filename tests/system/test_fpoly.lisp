@@ -173,7 +173,7 @@
 (assert-error "of one among others" (. fp_c :fpoly 0.0 0.0 +winding_odd_even
 	(list (path 5.0 5.0 15.0 5.0 15.0 15.0) (path 1.0))) {(canvas-fpoly canvas x y mode list) wrong_types})
 (assert-true "a fill of whole points still fills" (. fp_c :fpoly 0.0 0.0 +winding_odd_even (list (path 5.0 5.0 15.0 5.0 15.0 15.0) (path))))
-(assert-error "a canvas of a width less than 0 is refused" (Canvas -50 10 1) {(create-canvas width height scale) wrong_types})
-(assert-error "of a height less than 0" (Canvas 10 -100 1) {(create-canvas width height scale) wrong_types})
-(assert-error "of a scale less than 1" (Canvas 10 10 0) {(create-canvas width height scale) wrong_types})
+(assert-error "a canvas of a width less than 0 is refused" (Canvas -50 10 1) {(create-canvas width height scale flags) wrong_types})
+(assert-error "of a height less than 0" (Canvas 10 -100 1) {(create-canvas width height scale flags) wrong_types})
+(assert-error "of a scale less than 1" (Canvas 10 10 0) {(create-canvas width height scale flags) wrong_types})
 (assert-true "but of no size it is made" (Canvas 0 0 1))

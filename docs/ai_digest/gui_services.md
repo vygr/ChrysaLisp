@@ -426,7 +426,7 @@ are made available via `gui/lisp.inc`.
 
 * **Inherits:** `Canvas-base` (which inherits `View`)
 
-* **Lisp Class:** `(Canvas width height scale)` or `(Canvas-pixmap pixmap)`
+* **Lisp Class:** `(Canvas width height scale [flags])` or `(Canvas-pixmap pixmap)`
   (from `gui/canvas/lisp.inc`)
 
 * **UI Macro:** `(ui-canvas name width height scale [props])`
@@ -462,7 +462,11 @@ are made available via `gui/lisp.inc`.
 
     * `(:save file format)`: Saves canvas content.
 
-    * `:set_canvas_flags flags`: e.g., `+canvas_flag_antialias`.
+    * `:set_canvas_flags flags`: e.g., `+canvas_flag_antialias`. The same
+      flags can be given to `Canvas` as it is made. `+canvas_flag_free` is a
+      canvas that is only ever shown: made with it, it has no pixmap at all,
+      every draw on it clipped away, black till it is given a texture, by a
+      render's frames, `lib/gpu/render_farm.inc`, say.
 
 *Example:*
 

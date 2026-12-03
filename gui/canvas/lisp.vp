@@ -17,13 +17,13 @@
 
 	(entry :canvas :lisp_create '(:r0 :r1))
 
-	(gotoif-lisp-args-sig 'error :r1 3)
+	(gotoif-lisp-args-sig 'error :r1 4)
 
 	(vp-push :r0 :r1)
 	(defq in (method-input :canvas :create))
-	(list-bind-args :r1 in '(:num :num :num))
+	(list-bind-args :r1 in '(:num :num :num :num))
 	;no size less than 0, no scale less than 1
-	(bind '(w h s) in)
+	(bind '(w h s &ignore) in)
 	(gotoif `(,w < 0) 'error1)
 	(gotoif `(,h < 0) 'error1)
 	(gotoif `(,s < 1) 'error1)
@@ -36,8 +36,8 @@
 (vp-label 'error1)
 	(vp-pop :r0 :r1)
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(create-canvas width height scale)" +error_msg_wrong_types))
-	(signature '(:NUM :NUM :NUM))
+	(jump :lisp :repl_error '(:r1 "(create-canvas width height scale flags)" +error_msg_wrong_types))
+	(signature '(:NUM :NUM :NUM :NUM))
 
 (def-func-end)
 
@@ -257,6 +257,9 @@
 			(vp-div-rr-u :r6 :r5)
 		(elseif '(:r3 /= 0))
 			(load-fields :r3 '(+texture_width +texture_height) '(:r4 :r5))
+		(else)
+			;neither, a canvas made with no pixmap, +canvas_flag_free: its own size
+			(load-fields :r1 '(+view_w +view_h) '(:r4 :r5))
 		(endif)
 		(vp-xor-rr :r0 :r0)
 		(save-fields :rsp '(cb_texture cb_tex_id cb_w cb_h) '(:r3 :r0 :r4 :r5))

@@ -230,6 +230,16 @@ that every node of the machine can reach, `:nil` if the host has none.
 `(canvas-key canvas)` is the key of them, 0 if they are the canvas's own. The
 key goes in every job.
 
+An app whose canvas is only ever shown, every frame of it a render's, the
+app never drawing on its pixels nor reading them, makes it with no pixmap at
+all, `(Canvas width height scale +canvas_flag_free)`. A `Render-tris` or
+`Render-shade` given one draws the GPU's frames straight into a texture, as
+always, and the frames of the nodes, or of the app's own task, on pixels of
+its own, shared, made only while such frames are drawn, each swapped to a
+texture and given to the canvas when it is whole. Drive, Flight, Space and
+Water make theirs so. A canvas with a pixmap keeps it: the render draws the
+nodes' frames on it, and the app may read it or draw on it.
+
 ### A child attaches by the key
 
 ```vdu

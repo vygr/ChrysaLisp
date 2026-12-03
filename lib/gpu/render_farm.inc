@@ -130,18 +130,59 @@
 			(. jobs :reply_to (elem-get mboxes +rt_mbox_reply))))
 	(def this :out :nil :standby_out :nil))
 
+(defun same-size? (a b)
+	; (same-size? a b) -> :nil | :t
+	;two sizes, (width height), the same: lists of them, as a canvas's
+	;:constraint is, are not (eql) one another
+	(and a b (= (first a) (first b)) (= (second a) (second b))))
+
 (defun back ()
 	; (back) -> canvas
 	;the canvas the GPU draws a frame into, off the screen, the size the
 	;app's is shown at: a frame is put on show when it is whole, the two
 	;exchange their textures, (whole), so what is shown is never a frame
-	;part drawn, nor a texture nothing has been drawn into yet
-	(defq canvas (get :canvas this) pixmap (getf canvas +canvas_pixmap 0)
-		scale (getf canvas +canvas_scale 0)
-		size (list (/ (getf pixmap +pixmap_width 0) scale) (/ (getf pixmap +pixmap_height 0) scale)))
-	(unless (and (get :back this) (eql size (get :back_size this)))
-		(def this :back (Canvas (first size) (second size) 1) :back_size size))
+	;part drawn, nor a texture nothing has been drawn into yet. Only ever
+	;shown, +canvas_flag_free, it has no pixmap, the GPU never wants one;
+	;a new one each frame, (whole)
+	(defq size (. (get :canvas this) :constraint))
+	(unless (and (get :back this) (same-size? size (get :back_size this)))
+		(def this :back (Canvas (first size) (second size) 1 +canvas_flag_free) :back_size size))
 	(get :back this))
+
+(defun own-pixels? ()
+	; (own-pixels?) -> :nil | :t
+	;the render's own pixels, not the app's canvas's: a canvas made with
+	;+canvas_flag_free, only ever shown, has no pixmap. Any other canvas
+	;has its own, and the app may read them or draw on them
+	(not (getf (get :canvas this) +canvas_pixmap 0)))
+
+(defun frame-size ()
+	; (frame-size) -> (width height)
+	;a frame in pixels, the app's canvas at its scale
+	(defq canvas (get :canvas this) scale (getf canvas +canvas_scale 0))
+	(map (# (* %0 scale)) (. canvas :constraint)))
+
+(defun pixels ()
+	; (pixels) -> canvas
+	;the canvas a frame not drawn straight into a texture by the GPU is
+	;drawn on: the app's own, or for a canvas that is only shown,
+	;(own-pixels?), the render's, made when such a frame is drawn and let
+	;go of when the GPU has the frames, its pixels shared for the nodes to
+	;draw on, so the app's canvas keeps no pixmap of its own, (whole)
+	(cond
+		((not (own-pixels?)) (get :canvas this))
+		(:t (defq canvas (get :canvas this) scale (getf canvas +canvas_scale 0) size (. canvas :constraint))
+			(unless (and (get :pixels this) (same-size? size (get :pixels_size this)))
+				(def this :pixels (ifn (canvas-shared (first size) (second size) scale)
+						(Canvas (first size) (second size) scale))
+					:pixels_size size))
+			(get :pixels this))))
+
+(defun show-pixels ()
+	;the pixels drawn shown: on the app's own canvas, or the render's given
+	;to it, the two exchanging their textures as a frame of the GPU's is
+	(defq p (. (pixels) :swap +swap_write))
+	(unless (eql p (get :canvas this)) (. (get :canvas this) :exchange p)))
 
 (defun whole (how)
 	;a frame is whole, and is shown as it was made: one the GPU drew is on
@@ -149,8 +190,14 @@
 	(defq canvas (get :canvas this))
 	(cond
 		((not canvas))
-		((= how +strip_texture) (. canvas :exchange (get :back this)))
-		((. canvas :swap +swap_write)))
+		;the texture put off show may be in a frame of the GUI's still, so
+		;the GPU is never given it again: the next frame has a new canvas
+		;to draw into, with no pixmap, (back)
+		((= how +strip_texture) (. canvas :exchange (get :back this)) (def this :back :nil)
+			;the GPU has the frames: the render's pixels let go of, unless
+			;the GPU only stands in for the nodes
+			(unless (or (get :standby this) (get :parked this)) (def this :pixels :nil)))
+		((show-pixels)))
 	(def this :out :nil :took (- (pii-time) (get :began this))
 		:how (cond ((= how +strip_texture) :gpu) ((eql (get :kind this) :gpu) :gpu_copy) (:t :farm)))
 	(if (eql (get :kind this) :gpu) (def this :gpu_ready :t))
@@ -185,10 +232,10 @@
 	;a job for each child of the CPU's farm, a strip of the frame, or with
 	;no rows a job of nothing, which has a child fetch every mesh and
 	;picture and say it is ready
-	(defq jobs (get :jobs this) count (. jobs :size) pixmap (getf (get :canvas this) +canvas_pixmap 0)
+	(defq jobs (get :jobs this) count (. jobs :size) pixmap (getf (pixels) +canvas_pixmap 0)
 		w (getf pixmap +pixmap_width 0) h (getf pixmap +pixmap_height 0))
 	(. jobs :add (map! (lambda () (shader-strip (get :vfile this) (get :pfile this)
-					(elem-get (get :mboxes this) +rt_mbox_ask) (canvas-key (get :canvas this)) w h
+					(elem-get (get :mboxes this) +rt_mbox_ask) (canvas-key (pixels)) w h
 					(if rows (/ (* (!) h) count) 0) (if rows (/ (* (inc (!)) h) count) 0)
 					(get :cull this) draws :nil (get :clear this))) '() 0 count)))
 
@@ -205,6 +252,8 @@
 		;the farm there is, of which kind, :gpu or :cpu, its children have
 		;said they are ready, a frame is out with it
 		:jobs :nil :kind :nil :ready :nil :out :nil :back :nil :back_size :nil
+		;the render's own pixels, (pixels), for a canvas that is only shown
+		:pixels :nil :pixels_size :nil
 		;what a frame of the nodes is filled with first, how long they are
 		;waited for, what a part of a frame is called, and is a frame shown
 		;as it fills
@@ -265,7 +314,7 @@
 		;is not waited for. The farm is kept, its children find the pixels
 		;and the texture a frame is for from the frame itself
 		(frame-forget)
-		(def this :canvas canvas :no_farm :nil :back :nil)
+		(def this :canvas canvas :no_farm :nil :back :nil :pixels :nil)
 		this)
 
 	(defmethod :busy ()
@@ -300,7 +349,7 @@
 			(. jobs :refresh (if (eql (get :kind this) :gpu) (get :gpu_patience this) (get :patience this))))
 		;a frame the nodes are still drawing is shown as far as it has got
 		(and jobs (= ticks 0) (get :out this) (get :partial this) (eql (get :kind this) :cpu)
-			(. (get :canvas this) :swap +swap_write))
+			(show-pixels))
 		(and jobs (not (get :out this)) (defq idle (get :idle this))
 			(> (- (pii-time) (get :last this)) idle)
 			(farm-end))
@@ -408,14 +457,14 @@
 		; (. render :here draws) -> :t
 		;a frame by native code in this task, a thing after another into the
 		;one depth buffer, and shown
-		(defq canvas (get :canvas this) pixmap (getf canvas +canvas_pixmap 0))
+		(defq canvas (pixels) pixmap (getf canvas +canvas_pixmap 0))
 		(cond
 			((defq fn (get :here_fn this)) (fn canvas draws))
 			(:t (defq depth (shader-vp-depth (getf pixmap +pixmap_width 0) (getf pixmap +pixmap_height 0)))
 				(unless (get :pipeline this)
 					(def this :pipeline (shader-vp-pipeline (get :vertex this) (get :pixel this))))
 				(. canvas :fill (get :clear this))
-				(each (lambda ((id vvals pvals &optional pictures files))
+				(each (lambda ((id vvals pvals &optional pictures files dcull &rest _))
 						;a draw of instances names its mesh and theirs, (definstance),
 						;or carries them itself, a floats of them
 						(defq inst (if (list? id) (second id)) id (if (list? id) (first id) id))
@@ -436,9 +485,10 @@
 								;each picture under the name the pixel shader has it by
 								(cat pvals (map (lambda ((name) picture) (list name (getf picture +canvas_pixmap 0)))
 										(shader-textures (second pair)) (ifn pictures '())))
-								(get :cull this))))
+								;its own cull if it has one, :none every triangle
+								(cond ((eql dcull :none) :nil) (dcull) ((get :cull this))))))
 					draws)))
-		(. canvas :swap +swap_write)
+		(show-pixels)
 		(def this :took (- (pii-time) (get :began this)) :how :here :last (pii-time))
 		:t)
 
@@ -461,9 +511,11 @@
 		;what it drew as a picture "p " and the name, (shader-strip). A
 		;frame not drawn by the GPU has no passes, and its draws that name
 		;one are left out
-		(defq canvas (get :canvas this) pixmap (getf canvas +canvas_pixmap 0)
-			key (canvas-key canvas)
-			gpu (and (eql (get :mode this) :gpu) (not (get :no_gpu this)) (not (get :parked this)))
+		(defq gpu (and (eql (get :mode this) :gpu) (not (get :no_gpu this)) (not (get :parked this)))
+			size (frame-size) w (first size) h (second size)
+			;the pixels are wanted for a frame not drawn straight into a
+			;texture, and only then made
+			key (if (and gpu (own-pixels?)) 0 (canvas-key (pixels)))
 			;can the nodes draw it: the pixels and every picture shared,
 			;and a node besides this one
 			;a draw that names a pass's picture is the GPU's only
@@ -497,7 +549,7 @@
 							(unless (eql pictures had_pics)
 								(setq had_pics pictures named (map (# (if (str? %0) %0 (ifn (shader-strip-texture %0) "")))
 									(ifn pictures '()))))
-							(cat (list id vblock pblock 0 (getf pixmap +pixmap_height 0) named)
+							(cat (list id vblock pblock 0 h named)
 								(cond (dcull (list files dcull)) (files (list files)) ('())))))
 			packed (if (or gpu farm) (map pack draws)))
 		(cond
@@ -506,7 +558,6 @@
 					(def this :kind :gpu :jobs (Jobs +shader_tris_gpu_child
 							(elem-get (get :mboxes this) +rt_mbox_task) (elem-get (get :mboxes this) +rt_mbox_reply)
 							1 :here)))
-				(defq w (getf pixmap +pixmap_width 0) h (getf pixmap +pixmap_height 0))
 				(. (get :jobs this) :add (list (shader-strip (get :vfile this) (get :pfile this)
 						(elem-get (get :mboxes this) +rt_mbox_ask) key w h 0 h (get :cull this) packed
 						(if (get :readback this) 0 (canvas-target (back))) :nil
@@ -526,15 +577,14 @@
 					(strips packed :nil))
 				(cond
 					((get :ready this)
-						(. canvas :fill (get :clear this))
+						(. (pixels) :fill (get :clear this))
 						(strips packed :t)
 						(def this :out :t)
 						:nil)
 					;the GPU stands in till they are, (gpu-standby)
 					((get :standby this)
 						(. (get :parked this) :add (list (shader-strip (get :vfile this) (get :pfile this)
-								(elem-get (get :mboxes this) +rt_mbox_ask) key
-								(getf pixmap +pixmap_width 0) (getf pixmap +pixmap_height 0) 0 (getf pixmap +pixmap_height 0)
+								(elem-get (get :mboxes this) +rt_mbox_ask) key w h 0 h
 								(get :cull this) packed (if (get :readback this) 0 (canvas-target (back))))))
 						(def this :standby_out :t)
 						:nil)
@@ -611,13 +661,13 @@
 	(defmethod :here (vals)
 		; (. render :here vals) -> :t
 		;a frame by native code in this task, and shown
-		(defq canvas (get :canvas this) pixmap (getf canvas +canvas_pixmap 0) program (get :program this)
+		(defq pixmap (getf (pixels) +canvas_pixmap 0) program (get :program this)
 			w (getf pixmap +pixmap_width 0) h (getf pixmap +pixmap_height 0))
 		(unless (get :native this) (def this :native (shader-vp program)))
 		;a row at a time, this task is on the node the GUI is on
 		(shader-vp-draw-rows (get :native this) (shader-vp-frame program (get :native this) vals)
 			pixmap 0 0 w h h :t)
-		(. canvas :swap +swap_write)
+		(show-pixels)
 		(def this :took (- (pii-time) (get :began this)) :how :here :last (pii-time))
 		:t)
 
@@ -627,11 +677,13 @@
 		;:t if it is whole and shown, it was drawn here. :nil if it is out
 		;with a farm, (:busy) says when it no longer is; no more is given
 		;till then
-		(defq canvas (get :canvas this) pixmap (getf canvas +canvas_pixmap 0)
-			w (getf pixmap +pixmap_width 0) h (getf pixmap +pixmap_height 0)
-			key (canvas-key canvas) file (get :file this) mboxes (get :mboxes this)
-			inputs (shader-pack (get :program this) vals) lines (get :lines this)
-			gpu (and (eql (get :mode this) :gpu) (not (get :no_gpu this)) (not (get :parked this))))
+		(defq gpu (and (eql (get :mode this) :gpu) (not (get :no_gpu this)) (not (get :parked this)))
+			size (frame-size) w (first size) h (second size)
+			;the pixels are wanted for a frame not drawn straight into a
+			;texture, and only then made
+			key (if (and gpu (get :direct this) (own-pixels?)) 0 (canvas-key (pixels)))
+			file (get :file this) mboxes (get :mboxes this)
+			inputs (shader-pack (get :program this) vals) lines (get :lines this))
 		(def this :vals vals :began (pii-time) :last (pii-time))
 		;a farm of the other kind is let go of
 		(and (get :jobs this) (nql (get :kind this) (cond (gpu :gpu) ((get :farm this) :cpu))) (farm-end))
@@ -671,7 +723,7 @@
 				(cond
 					((nql (get :kind this) :gpu)
 						;a child that could not reach the canvas sends the pixels
-						(shader-tile-show (get :canvas this) msg)
+						(shader-tile-show (pixels) msg)
 						(and (= out 0) (whole +shade_pixels)))
 					((= (defq how (getf msg +shade_reply_drawn)) +shade_none)
 						;there is no GPU for it after all, the CPU has the frames

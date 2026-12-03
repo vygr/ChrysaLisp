@@ -277,13 +277,13 @@
 
 (defun make-canvas (size)
 	; (make-canvas size) -> canvas
-	;its pixels are in shared memory if the host has it. Every pixel of a
-	;frame is drawn, so it is opaque; black till the first
+	;only ever shown, every frame of it the render's, so it has no pixmap,
+	;+canvas_flag_free: the render draws the nodes' frames on its own
+	;pixels and gives the canvas the texture. Every pixel of a frame is
+	;drawn, so it is opaque; black till the first
 	(bind '(w h) size)
-	(.-> (ifn (canvas-shared w h 1) (Canvas w h 1))
-		(:fill +argb_black)
-		(:set_flags +view_flag_opaque +view_flag_opaque)
-		(:swap +swap_write)))
+	(.-> (Canvas w h 1 +canvas_flag_free)
+		(:set_flags +view_flag_opaque +view_flag_opaque)))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Water" (+sym_close +sym_max +sym_min) +event_close)

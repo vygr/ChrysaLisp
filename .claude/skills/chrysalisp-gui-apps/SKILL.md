@@ -473,6 +473,19 @@ Key points:
 	*	The canvas is `(ifn (canvas-shared w h 1) (Canvas w h 1))`, its
 		key in every job, and the children draw on it. Pixels sent back
 		are the way back for a host with no shared memory, not the plan.
+		A canvas that is only ever shown, every frame of it a render's,
+		the app never drawing on it nor reading its pixels, is made with no
+		pixmap at all: `(Canvas w h 1 +canvas_flag_free)`, the flags being
+		the ones `:set_canvas_flags` takes, 0 when not given. The render
+		then draws the nodes' frames on shared pixels of its own and gives
+		the canvas each texture; it never frees a canvas's pixmap itself.
+		Drive, Flight, Space and Water make theirs so. A canvas the app
+		draws on or reads back (Mesh's own mode, Raymarch's film) keeps a
+		pixmap. Traps met making it: `eql` on two `:constraint` lists is
+		identity, so compare sizes by number; never let the GPU draw into
+		the texture just put off show, the GUI may still be drawing it
+		(Mesh drew half frames while resizing); a canvas with no pixmap
+		takes its size from its view, `(canvas-target)` and `:constraint`.
 	*	The app never calls the GPU. Its child does, on its own node's,
 		`lib/gpu/compute.inc`, and both kinds of farm are made with
 		`away`, off the app's node.

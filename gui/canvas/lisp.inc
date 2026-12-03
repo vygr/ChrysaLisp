@@ -142,13 +142,19 @@
 
 	(defmethod :draw ()
 		; (. canvas :draw) -> canvas
-		(when (defq texture (getf this +canvas_texture 0))
-			(bind '(tid tw th) (texture-sized texture))
-			(bind '(w h) (. this :get_size))
-			(defq ox (def? :offset_x this) oy (def? :offset_y this))
-			(unless ox (setq ox (>>> (- w tw) 1)))
-			(unless oy (setq oy (>>> (- h th) 1)))
-			(. this :ctx_blit tid +argb_white ox oy tw th))
+		;its texture, or for a canvas that is only ever shown, with no
+		;pixmap to fill, black till the first is given it
+		(cond
+			((defq texture (getf this +canvas_texture 0))
+				(bind '(tid tw th) (texture-sized texture))
+				(bind '(w h) (. this :get_size))
+				(defq ox (def? :offset_x this) oy (def? :offset_y this))
+				(unless ox (setq ox (>>> (- w tw) 1)))
+				(unless oy (setq oy (>>> (- h th) 1)))
+				(. this :ctx_blit tid +argb_white ox oy tw th))
+			((/= (logand (getf this +canvas_flags 0) +canvas_flag_free) 0)
+				(bind '(w h) (. this :get_size))
+				(.-> this (:ctx_set_color +argb_black) (:ctx_filled_box 0 0 w h))))
 		this)
 
 	(defmethod :swap (flags)
@@ -271,7 +277,8 @@
 
 	(defmethod :constraint ()
 		; (. canvas :constraint) -> (width height)
-		;with the pixmap freed the size is that of the texture
+		;with the pixmap freed the size is that of the texture, and with
+		;neither, a canvas made with no pixmap, +canvas_flag_free, its own
 		(cond
 			((defq pixmap (getf this +canvas_pixmap 0))
 				(defq canvas_scale (getf this +canvas_scale 0))
@@ -279,7 +286,7 @@
 					(/ (getf pixmap +pixmap_height 0) canvas_scale)))
 			((defq texture (getf this +canvas_texture 0))
 				(rest (texture-metrics texture)))
-			((list 0 0))))
+			((. this :get_size))))
 
 	(defmethod :get_clip ()
 		; (. canvas :get_clip) -> (cx cy cx1 cy1)
@@ -301,10 +308,12 @@
 				(setf this +canvas_cy1 y1 0)))
 		this))
 
-(defclass Canvas (width height scale) (Canvas-base)
-	; (Canvas width height scale) -> canvas
-	; override the default 'this' env with a Canvas component
-	(defq super this this ((const (ffi "gui/canvas/lisp_create")) width height scale))
+(defclass Canvas (width height scale &optional flags) (Canvas-base)
+	; (Canvas width height scale [flags]) -> canvas
+	; override the default 'this' env with a Canvas component. flags, the
+	; canvas flags it starts with, as (:set_canvas_flags) sets them; with
+	; +canvas_flag_free it is only ever shown and has no pixmap at all
+	(defq super this this ((const (ffi "gui/canvas/lisp_create")) width height scale (ifn flags 0)))
 	(each (lambda ((key val)) (def this key val)) (tolist super)))
 
 (defclass Canvas-pixmap (pixmap) (Canvas-base)

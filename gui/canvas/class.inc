@@ -3,9 +3,9 @@
 
 (def-class :canvas :view
 	(dec-method :vtable gui/canvas/vtable)
-	(dec-method :create gui/canvas/create :static (:r0 :r1 :r2) (:r0))
+	(dec-method :create gui/canvas/create :static (:r0 :r1 :r2 :r3) (:r0))
 	(dec-method :create_pixmap gui/canvas/create_pixmap :static (:r0) (:r0))
-	(dec-method :init gui/canvas/init :static (:r0 :r1 :r2 :r3 :r4) (:r0 :r1))
+	(dec-method :init gui/canvas/init :static (:r0 :r1 :r2 :r3 :r4 :r5) (:r0 :r1))
 	(dec-method :init_pixmap gui/canvas/init_pixmap :static (:r0 :r1 :r2) (:r0 :r1))
 	(dec-method :swap gui/canvas/swap :static (:r0 :r1) (:r0))
 	(dec-method :read gui/canvas/read :static (:r0) (:r0))

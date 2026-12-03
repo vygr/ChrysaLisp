@@ -10,6 +10,7 @@
 	;:r0 = width (pixels)
 	;:r1 = height (pixels)
 	;:r2 = aa scale (uint)
+	;:r3 = canvas flags (uint)
 	;outputs
 	;:r0 = 0 if error, else canvas object (ptr)
 	;trashes
@@ -29,22 +30,23 @@
 	;:r2 = width (pixels)
 	;:r3 = height (pixels)
 	;:r4 = aa scale (uint)
+	;:r5 = canvas flags (uint)
 	;outputs
 	;:r0 = canvas object (ptr)
 	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r7, :d0-:d15
 
-	(entry :canvas :init '(:r0 :r1 :r2 :r3 :r4))
-	(save-fields :r0 '(+canvas_cx1 +canvas_cy1 +canvas_scale) '(:r2 :r3 :r4))
+	(entry :canvas :init '(:r0 :r1 :r2 :r3 :r4 :r5))
+	(save-fields :r0 '(+canvas_cx1 +canvas_cy1 +canvas_scale +canvas_flags) '(:r2 :r3 :r4 :r5))
 
 	;init parent
 	(s-call :canvas :init '(:r0 :r1) '(:r0 :r1))
 	(vpif '(:r1 /= 0))
 		(vp-push :r0)
 		(assign '(0 +argb_black) '(:r1 :r2))
-		(assign '(:r1 :r1 :r1 :r1 :r1 :r1 :r2)
-			'((:r0 +canvas_cx) (:r0 +canvas_cy) (:r0 +canvas_flags)
+		(assign '(:r1 :r1 :r1 :r1 :r1 :r2)
+			'((:r0 +canvas_cx) (:r0 +canvas_cy)
 				(:r0 +canvas_edges_start) (:r0 +canvas_coverage) (:r0 +canvas_texture) (:r0 +canvas_color)))
 		(assign '(:r0 (:r0 +canvas_cx1) (:r0 +canvas_cy1) (:r0 +canvas_scale)) '(:r3 :r0 :r1 :r2))
 		(save-fields :r3 '(+view_w +view_h) '(:r0 :r1))
@@ -55,10 +57,20 @@
 		(vp-xor-rr :r5 :r5)
 		(assign '(:r4 :r5) '((:r3 +canvas_span) (:r3 +canvas_span_data)))
 
-		;alloc pixmap, type premul 32bit !
-		(call :pixmap :create '(:r0 :r1 -32) '(:r0))
-		(assign '((:rsp 0)) '(:r1))
-		(assign '(:r0) '((:r1 +canvas_pixmap)))
+		;alloc pixmap, type premul 32bit ! None for a canvas that is only
+		;ever shown, +canvas_flag_free, its clip one that nothing is inside,
+		;as a swap that frees the pixmap leaves it
+		(assign '((:r3 +canvas_flags)) '(:r2))
+		(vp-and-cr +canvas_flag_free :r2)
+		(vpif '(:r2 = 0))
+			(call :pixmap :create '(:r0 :r1 -32) '(:r0))
+			(assign '((:rsp 0)) '(:r1))
+			(assign '(:r0) '((:r1 +canvas_pixmap)))
+		(else)
+			(vp-xor-rr :r1 :r1)
+			(assign '(0x7fffffff) '(:r2))
+			(save-fields :r3 '(+canvas_pixmap +canvas_cx +canvas_cy +canvas_cx1 +canvas_cy1) '(:r1 :r2 :r2 :r1 :r1))
+		(endif)
 
 		;edge array
 		(call :array :create :nil '(:r1))

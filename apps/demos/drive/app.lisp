@@ -373,14 +373,13 @@
 
 (defun make-canvas (size)
 	; (make-canvas size) -> canvas
-	;its pixels in shared memory if the host has it, the nodes of this
-	;machine then draw on them, a strip each; every pixel of a frame is
+	;only ever shown, every frame of it the render's, so it has no pixmap,
+	;+canvas_flag_free: the render draws the nodes' frames on its own
+	;pixels and gives the canvas the texture. Every pixel of a frame is
 	;drawn, so it is opaque; black till the first
 	(bind '(w h) size)
-	(.-> (ifn (canvas-shared w h 1) (Canvas w h 1))
-		(:fill +argb_black)
-		(:set_flags +view_flag_opaque +view_flag_opaque)
-		(:swap +swap_write)))
+	(.-> (Canvas w h 1 +canvas_flag_free)
+		(:set_flags +view_flag_opaque +view_flag_opaque)))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Drive" (+sym_close +sym_max +sym_min) +event_close)
@@ -1179,12 +1178,13 @@
 	;made the once, so the pass packs it the once, (:frame)
 	(defq was :nil now :nil)
 	(map (lambda (d)
-			(bind '(id vv pv &optional pics files) d)
+			(bind '(id vv pv &optional pics files cull &rest _) d)
 			(cond
 				((eql vv was) (setq vv now))
 				((and (list? vv) (some (lambda (p) (eql (first p) 'lens)) vv))
 					(setq was vv vv (map (lambda (p) (if (eql (first p) 'lens) (list 'lens view) p)) vv) now vv)))
-			(list id vv pv (ifn pics '()) (ifn files land_files)))
+			(defq out (list id vv pv (ifn pics '()) (ifn files land_files)))
+			(if cull (push out cull) out))
 		draws))
 
 (defun day-now (seconds)

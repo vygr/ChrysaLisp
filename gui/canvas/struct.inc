@@ -52,9 +52,10 @@
 (bits +load_flag 0
 	(bit shared noswap free nodes))
 
-;flags
+;flags, free is for a canvas that is only ever shown, every frame of it
+;drawn by a render, lib/gpu/render_farm.inc, which lets its pixmap go
 (bits +canvas_flag 0
-	(bit antialias shader))
+	(bit antialias shader free))
 
 ;winding
 (enums +winding 0
