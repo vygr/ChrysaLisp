@@ -781,8 +781,15 @@ Macros for assembling declarative widget hierarchies.
 		cutting's top eased, `(land-crease a b k)`, then hard;
 		`+land_no_lo` `+land_no_hi` none.
 	*	`(land-normals hs v cell)`, `(land-mesh fine coarse x0 z0 cell cells
-		extras floors faces face_near side_reach ground eps skirt) -> (verts
-		lo hi)`: the mesh, morphing to the level up, skirts, cut at faces.
+		extras floors faces face_near side_reach ground eps skirt flat) ->
+		(verts lo hi)`: the mesh, morphing to the level up, skirts, cut at
+		faces, its plain cells reduced to within flat.
+
+*	**Reduce**, `lib/mesh/reduce.inc`: `(mesh-reduce verts tris locked tol
+	plan held) -> tris`, a height field's triangles fewer. tris each (a b
+	c) of verts, going round the one way seen over the plane, plan the two
+	indices of a vertex's place in it, held those that stay within tol of
+	every place taken out, as first made; locked vertices stay.
 
 *	**`Iso-rock`**: A rock, `lib/mesh/rock.inc`, `(Iso-rock size seed squash cuts
 	bites [mid])`: a ball squashed along its axes, lumped and ridged by the

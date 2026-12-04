@@ -289,7 +289,10 @@ user's `drive.tre`: so a place held is there again to look at.
   a tunnel's earth, given way to by the soft, the slopes: each sample's
   slab, (land-slabs), the nearest stretch's level, (land-near), the
   bounds fitted, (land-fit), and the mesh, (land-mesh), of
-  `lib/mesh/land.inc`, Drive giving what is its own of each place.
+  `lib/mesh/land.inc`, Drive giving what is its own of each place. The
+  cells no cut crosses are then made of fewer triangles, (mesh-reduce),
+  each place within +land_flat, 5 cm, of its height and the coarser
+  level's, the chunk's border kept so chunks meet.
 * `trees.inc`: the kinds of tree, fields made meshes by `(Mesh-iso)`, each
   kind's at each level once; a chunk gives the places of its trees, each an
   instance.

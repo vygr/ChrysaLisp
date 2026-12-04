@@ -90,3 +90,28 @@
 (defq s (solid-make))
 (sweep-along s hilly 70 71 tk-road tk-attrs :nil +tk_t0 +tk_t1)
 (tk-closed "a road begun and ended within one segment" s)
+
+;a height field of fewer triangles, (mesh-reduce): a flat grid of 8 by 8
+;cells to the two triangles of its border's fan, no place moved; a bump
+;more than the tolerance high in its middle kept, the plane round it
+;reduced; its border kept, so it meets its neighbour
+(import "lib/mesh/reduce.inc")
+(defun tk-field (bump)
+	(defq verts (list) tris (list) locked (list) w 9)
+	(times (* w w)
+		(defq i (% (!) w) j (/ (!) w) y (if (and (= i 4) (= j 4)) bump +double_0))
+		(push verts (doubles (n2d i) y (n2d j)))
+		(push locked (or (= i 0) (= j 0) (= i 8) (= j 8))))
+	(times 8 (defq j (!))
+		(times 8 (defq i (!) q (+ (* j w) i))
+			(push tris (list q (+ q w) (+ q w 1)) (list q (+ q w 1) (inc q)))))
+	(list verts tris locked))
+(bind '(tk_v tk_t tk_l) (tk-field +double_0))
+(defq tk_r (mesh-reduce tk_v tk_t tk_l (/ +double_1 (n2d 100)) '(0 2) '(1)))
+(assert-true "a flat field reduced to a fan of its border, its 32 border vertices kept"
+	(and (< (length tk_r) 40)
+		(= 32 (length (reduce (lambda (s (a b c)) (each (# (unless (find %0 s) (push s %0))) (list a b c)) s) tk_r (list))))))
+(bind '(tk_v tk_t tk_l) (tk-field +double_1))
+(defq tk_r (mesh-reduce tk_v tk_t tk_l (/ +double_1 (n2d 100)) '(0 2) '(1)))
+(assert-true "a bump over the tolerance kept, the plane round it reduced"
+	(and (some (lambda ((a b c)) (or (= a 40) (= b 40) (= c 40))) tk_r) (< (length tk_r) (length tk_t))))

@@ -80,6 +80,9 @@
 ;deck's girder the land is kept, and how far over a tunnel's roof; a
 ;cutting's slope and a bank's, the rise of a metre across; how far past the berm
 ;they reach at least, and more past where they meet the ground
+;how far the land's mesh may leave its heights to be made of fewer
+;triangles, (mesh-reduce), well within +under, so never up through the road
+(defq +land_flat (n2d 0.05))
 (defq +under (n2d 0.3) +berm (n2d 6) +bridge_room (n2d 4) +land_cover (n2d 0.5)
 	+cut_slope (n2d 1.2) +fill_slope (n2d 0.7) +slope_reach (n2d 24) +slope_more (n2d 10)
 	;how deep a skirt hangs, in cells
@@ -874,7 +877,7 @@
 	;the heights where the cut crosses each the land's just in front or just
 	;behind, (land-at)
 	(bind '(out lo hi) (land-mesh fine coarse x0 z0 cell cells (list gravels verges) roofs (chunk-faces c) +face_reach
-		(chunk-mouth c) (lambda (x z) (land-at c x z)) +face_eps (defq skirt (* cell +skirt_cells))))
+		(chunk-mouth c) (lambda (x z) (land-at c x z)) +face_eps (defq skirt (* cell +skirt_cells)) +land_flat))
 	(bind '(places top) (if (< level +tree_levels)
 		(chunk-trees c x0 z0 size cell v hs los his)
 		(list (list) +no_lo)))

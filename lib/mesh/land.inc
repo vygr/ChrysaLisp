@@ -16,6 +16,7 @@
 
 (import "lib/math/vector.inc")
 (import "lib/math/curve.inc")
+(import "./reduce.inc")
 
 ;module
 (env-push)
@@ -155,8 +156,8 @@
 		'() 1 (dec v))
 	out)
 
-(defun land-mesh (fine coarse x0 z0 cell cells extras floors faces face_near side_reach ground eps skirt)
-	; (land-mesh fine coarse x0 z0 cell cells extras floors faces face_near side_reach ground eps skirt) -> (verts lo hi)
+(defun land-mesh (fine coarse x0 z0 cell cells extras floors faces face_near side_reach ground eps skirt flat)
+	; (land-mesh fine coarse x0 z0 cell cells extras floors faces face_near side_reach ground eps skirt flat) -> (verts lo hi)
 	;the mesh of a chunk of cells by cells, cell apart, its first place at
 	;x0 z0: fine its heights and normals with a place more all round,
 	;(land-normals), coarse those of the level up, a cell twice as big,
@@ -166,7 +167,9 @@
 	;face_near, eps behind it, a wall of the land closing its step but
 	;within side_reach of the face along it, its mouth, open, (ground x z)
 	;the land's height eps in front of the face and eps behind the cut;
-	;skirt how far a skirt hangs.
+	;skirt how far a skirt hangs; flat how far from its height, and the
+	;level coarser's, a place may be left by the cells not cut being made of
+	;fewer triangles, (mesh-reduce), 0 for none.
 	;Its
 	;vertices, and the least and most of its heights, fine and coarse
 	(defq up (if coarse :t :nil) half (/ cells 2) cw (inc half) size (* (n2d cells) cell)
@@ -339,12 +342,17 @@
 	(times cells (defq j (!))
 		(times cells (defq i (!))
 			(if (defq hit (cut-of i j)) (cut hit))))
-	;a cell not cut, two triangles; one a cut ended on, a fan of its corners
-	;and the points on its sides, from a corner of a side none is on
+	;a cell not cut, two triangles, then as few as flat lets them be, its
+	;vertices on the chunk's edge, a cut cell's corners and where what is
+	;drawn changes kept; one a cut ended on, a fan of its corners and the
+	;points on its sides, from a corner of a side none is on
+	(defq plain (list) locked (list) vi (lambda (i j) (+ (* j w) i)))
+	(times (* w w) (push locked (or (= (% (!) w) 0) (= (% (!) w) cells) (< (!) w) (>= (!) (* cells w)))))
 	(times cells (defq j (!))
 		(times cells (defq i (!))
 			(cond
-				((cut-of i j))
+				((cut-of i j)
+					(each (# (elem-set locked %0 :t)) (list (vi i j) (vi (inc i) j) (vi i (inc j)) (vi (inc i) (inc j)))))
 				((defq more (. sides :find (str i " " j)))
 					(defq ps (map (lambda ((a b)) (elem-get verts (+ (* (+ j b) w) i a))) '((0 0) (0 1) (1 1) (1 0)))
 						poly (list) from (% (+ (first (first more)) 2) 4))
@@ -359,9 +367,19 @@
 						ps)
 					(defq start (find (elem-get ps from) poly) poly (cat (slice poly start -1) (slice poly 0 start)))
 					(each! (lambda (corner) (push corners (first poly) corner (elem-get poly (inc (!)))))
-						(list poly) 1 (dec (length poly))))
-				(:t (put i j) (put i (inc j)) (put (inc i) (inc j))
-					(put i j) (put (inc i) (inc j)) (put (inc i) j)))))
+						(list poly) 1 (dec (length poly)))
+					(each (# (elem-set locked %0 :t)) (list (vi i j) (vi (inc i) j) (vi i (inc j)) (vi (inc i) (inc j)))))
+				(:t (push plain (list (vi i j) (vi i (inc j)) (vi (inc i) (inc j))) (list (vi i j) (vi (inc i) (inc j)) (vi (inc i) j)))))))
+	;where what is drawn changes, from a vertex to one of its cell's, both
+	(each (lambda ((a b c))
+			(each (lambda ((p q))
+					(defq vp (elem-get verts p) vq (elem-get verts q) same :t)
+					(each! (lambda (a b) (if (/= a b) (setq same :nil))) (list vp vq) 7 ce)
+					(unless same (elem-set locked p :t) (elem-set locked q :t)))
+				(list (list a b) (list b c) (list c a))))
+		plain)
+	(if (> flat +double_0) (setq plain (mesh-reduce verts plain locked flat '(0 2) (list 1 ce))))
+	(each (lambda ((a b c)) (push corners (elem-get verts a) (elem-get verts b) (elem-get verts c))) plain)
 	;the skirts, each edge of a cell at the chunk's edge hung down; one a
 	;face crosses hung in two, each side's part from its own height, the
 	;cell's cut, not across the step into the tunnel's mouth
