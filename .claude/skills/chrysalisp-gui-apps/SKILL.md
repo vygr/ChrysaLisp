@@ -853,8 +853,8 @@ desktop of the agent's own:
 	"input: 10 400 is on Terminal, not on Calculator". The Test user's
 	desktop starts no app of its own, `:launcher_auto_apps '()` in
 	`usr/Test/env.inc`, so what is launched is alone on the screen; a
-	desktop of another user opens its own apps, Terminal and Eyes, a moment
-	after it is up, in front of one launched early. A view scrolled out of sight is refused,
+	desktop of another user opens its own apps, the Eyes, a moment after
+	it is up, in front of one launched early. A view scrolled out of sight is refused,
 	"out of sight": turn the wheel over its Scroll first (a step is a line
 	or so, a long tree wants 100). `-f type=Scroll` finds the first Scroll
 	depth first, in Docs the Files tree. Drive with `input`, check with
@@ -865,9 +865,9 @@ desktop of the agent's own:
 	up`, `pen down x y [barrel]`, `pen to`, `pen up`, `eraser ...`.
 
 *	**Driving a desktop, what goes wrong.** A desktop of any user but Test
-	opens its own Terminal and Eyes a moment after it starts: an app launched
-	at once can end up behind them. There, wait for them first, `widgets -w
-	15 -t Terminal -d 0 ; widgets -w 15 -t Eyes -d 0`, then `launch`, so the
+	opens its own Eyes a moment after it starts: an app launched at once
+	can end up behind it. There, wait for it first, `widgets -w 15 -t Eyes
+	-d 0`, then `launch`, so the
 	app is the front window. `-t` finds a window to measure places from, but a click lands
 	on whatever is in front at that point of the screen, as a user's does:
 	with two windows of one title, or one window over another, act only

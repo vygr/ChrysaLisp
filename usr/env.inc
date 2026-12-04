@@ -29,7 +29,7 @@
 	(defq home (cat "usr/" user "/") symbols (theme-file (theme-current home)))
 	(def *env* :user user :home home :symbol_file symbols
 		;the apps the launcher starts, where it is, and the desktop
-		:launcher_auto_apps '("system/terminal" "desktop/eyes") :launcher_position :center
+		:launcher_auto_apps '("desktop/eyes") :launcher_position :center
 		:window_x 0 :window_y 0 :window_width 1280 :window_height 960
 		:wallpaper_images '("apps/system/wallpaper/data/wallpaper640x480.tga"
 			"apps/system/wallpaper/data/wallpaper1280x1024.tga"
