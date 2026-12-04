@@ -32,11 +32,17 @@
 	;taken out under it, as first made, so no taking out adds to another's
 	;error. Two sweeps, each vertex in turn
 	(bind '(u w) plan)
+	;each vertex's place in the plane and its held values, a doubles each
+	(defq us (doubles) ws (doubles) hs (map (lambda (k) (doubles)) held))
+	(each (lambda (v)
+			(push us (elem-get v u)) (push ws (elem-get v w))
+			(each (lambda (k h) (push h (elem-get v k))) held hs))
+		verts)
 	(defq tri_v (list) covers (list) around (list) s0 +double_0 tiny +reduce_tiny
 		area2 (lambda (a b c)
-			(defq pa (elem-get verts a) pb (elem-get verts b) pc (elem-get verts c))
-			(- (* (- (elem-get pb u) (elem-get pa u)) (- (elem-get pc w) (elem-get pa w)))
-				(* (- (elem-get pb w) (elem-get pa w)) (- (elem-get pc u) (elem-get pa u)))))
+			(defq ua (elem-get us a) wa (elem-get ws a))
+			(- (* (- (elem-get us b) ua) (- (elem-get ws c) wa))
+				(* (- (elem-get ws b) wa) (- (elem-get us c) ua))))
 		;the triangle of tris holding place p seen from above, and how much of
 		;each corner it is, or :nil
 		holding (lambda (p tris)
@@ -65,9 +71,9 @@
 				(if (> (length out) (length nexts)) (setq ok :nil)))
 			(and ok (= (length out) (length nexts)) out))
 		;a ring's triangles by its ears, each going round as s0 says, :nil if
-		;it will not cut
-		ears (lambda (poly)
-			(defq left (cat poly) out (list) guard (* 2 (length poly)))
+		;it will not cut; the ring, made for the one try, cut as it goes
+		ears (lambda (left)
+			(defq out (list) guard (* 2 (length left)))
 			(while (and (> (length left) 3) (> guard 0))
 				(setq guard (dec guard))
 				(defq m (length left) k 0 found :nil)
@@ -85,17 +91,19 @@
 				((and (= (length left) 3) (> (* s0 (apply area2 left)) tiny)) (push out left))
 				((setq out :nil)))
 			out)
-		;is each held value of each place under the triangles within tol of
-		;its own
+		;the triangle holding each place, if each held value of each under it
+		;is within tol of its own, else :nil
 		fits (lambda (places tris)
-			(every (lambda (p)
-					(when (defq h (holding p tris))
-						(bind '(a b c la lb lc) h)
-						(defq pp (elem-get verts p) pa (elem-get verts a) pb (elem-get verts b) pc (elem-get verts c))
-						(every (lambda (k)
-								(<= (abs (- (+ (* la (elem-get pa k)) (* lb (elem-get pb k)) (* lc (elem-get pc k))) (elem-get pp k))) tol))
-							held)))
-				places)))
+			(defq out (list))
+			(and (every (lambda (p)
+						(when (defq h (holding p tris))
+							(bind '(a b c la lb lc) h)
+							(push out (list a b c))
+							(every (lambda (vs)
+									(<= (abs (- (+ (* la (elem-get vs a)) (* lb (elem-get vs b)) (* lc (elem-get vs c))) (elem-get vs p))) tol))
+								hs)))
+					places)
+				out)))
 	(times (length verts) (push around (list)))
 	(each (lambda ((a b c))
 			(defq t (length tri_v))
@@ -107,11 +115,12 @@
 		(times (length verts)
 			(defq v (!))
 			(unless (elem-get locked v)
-				(defq ts (filter (# (elem-get tri_v %0)) (elem-get around v)))
+				;its triangles, those gone dropped from its list
+				(elem-set around v (defq ts (filter (# (elem-get tri_v %0)) (elem-get around v))))
 				(when (and (nempty? ts) (defq poly (ring v ts)) (defq made (ears poly)))
 					(defq places (list v))
 					(each (lambda (t) (each (# (push places %0)) (elem-get covers t))) ts)
-					(when (fits places made)
+					(when (defq holders (fits places made))
 						(each (# (elem-set tri_v %0 :nil)) ts)
 						(defq news (list))
 						(each (lambda ((a b c))
@@ -120,10 +129,9 @@
 								(push (elem-get around a) t) (push (elem-get around b) t) (push (elem-get around c) t))
 							made)
 						;each place taken out under the triangle holding it
-						(each (lambda (p)
-								(bind '(a b c &ignore) (holding p made))
+						(each (lambda (p (a b c))
 								(some (lambda (t) (if (eql (elem-get tri_v t) (list a b c)) (push (elem-get covers t) p))) news))
-							places)
+							places holders)
 						(elem-set locked v :t))))))
 	(filter (# %0) tri_v))
 
