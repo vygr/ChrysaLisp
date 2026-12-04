@@ -1,4 +1,4 @@
-(import "lib/math/mesh.inc")
+(import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
 (import "./craft.inc")
 

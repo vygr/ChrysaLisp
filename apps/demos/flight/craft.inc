@@ -7,11 +7,11 @@
 ; a child of its farm a part to make, its number and the form that
 ; makes it, and the child sends back the mesh. Fields are joined by a
 ; smooth least, so a dome grows out of a hull and does not sit on it,
-; (iso-smooth-min) of lib/math/surface.inc, whose Iso-field each is.
+; (iso-smooth-min) of lib/mesh/surface.inc, whose Iso-field each is.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/task/jobs.inc")
-(import "lib/math/surface.inc")
+(import "lib/mesh/surface.inc")
 
 ;a part for a child to make, its number, whether its faces are lit flat,
 ;and the form that makes it

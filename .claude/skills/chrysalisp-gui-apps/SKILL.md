@@ -534,7 +534,7 @@ Key points:
 		standing rule, 2026-12-02): each triangle's corners go round
 		counter clockwise seen from the side its normal is out of, right
 		handed, cross(b - a, c - a) . n > 0, as the makers of
-		`lib/math/mesh.inc` and `lib/gpu/shapes.inc` give them, the GPU
+		`lib/mesh/mesh.inc` and `lib/gpu/shapes.inc` give them, the GPU
 		and the VP rasteriser both leaving out a clockwise one when they
 		cull. Generate them the right way round: a maker's corners in the
 		order that is right, a mirrored loop told which way it is by a

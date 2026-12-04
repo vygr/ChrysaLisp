@@ -1,7 +1,7 @@
 (report-header "Links: what a node knows of each link it has, and a cylinder")
 
 (import "lib/net/links.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/mesh.inc")
 
 ;the tests run on a network of more than one node, or of one
 (defq lk_links (net-links) lk_nodes (lisp-nodes))

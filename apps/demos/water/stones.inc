@@ -13,8 +13,8 @@
 ; of six sided pillars, each its own height, their tops broken off askew.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/rock.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/rock.inc")
+(import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
 (import "lib/gpu/shader.inc")
 (import "lib/gpu/vp.inc")
@@ -47,7 +47,7 @@
 ;least and their spread, how far a bed is set in or out at most, how
 ;square it is, how far in its cuts are and their spread, and how steep
 ;they may be from upright, 1 any way; a boulder's lumps, how far out,
-;its cuts and its pits, Iso-rock's of lib/math/rock.inc; a cluster's
+;its cuts and its pits, Iso-rock's of lib/mesh/rock.inc; a cluster's
 ;columns, how far apart, how thick, how high at most and least, and how
 ;askew their tops, which of those at the rim are kept, how much the tops
 ;rise to the high side and how much each is its own, and how near a column
@@ -114,7 +114,7 @@
 (defun boulder-iso (size picks)
 	; (boulder-iso size picks) -> iso
 	;a ragged boulder of basalt of its picks, an Iso-rock of
-	;lib/math/rock.inc: squashed, lumped and ridged, cut by planes meeting
+	;lib/mesh/rock.inc: squashed, lumped and ridged, cut by planes meeting
 	;at sharp edges, and pitted with the holes of the gas it cooled round
 	(Iso-rock size
 		(doubles (* (elem-get picks 3) +lumps_spread) (* (elem-get picks 4) +lumps_spread) (* (elem-get picks 5) +lumps_spread))

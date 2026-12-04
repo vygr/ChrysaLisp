@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; A rock, a field of lib/math/surface.inc made a mesh by (Mesh-iso) at 0.
+; A rock, a field of lib/mesh/surface.inc made a mesh by (Mesh-iso) at 0.
 ; A ball squashed along its three axes, its radius each way of the noise
 ; of that way, at two sizes, and ridged noise over that, sharp crests and
 ; not lumps; cut by planes, flat faces broken off it meeting at edges, as

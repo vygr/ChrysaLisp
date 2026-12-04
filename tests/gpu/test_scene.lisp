@@ -1,7 +1,7 @@
 (report-header "GPU: a scene, an object with shaders of its own, lit smooth, that shines")
 
 (import "gui/lisp.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
 
 (defun sc-pixels (canvas size)

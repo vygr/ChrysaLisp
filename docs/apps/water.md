@@ -100,7 +100,7 @@ and how many sub-frames, AA 4 to AA off, when the GPU draws them.
 * `chunk.inc` and `child.lisp`: a chunk, the job a child of a `Jobs` farm
   does to make one. `grid.shader` works out its field, `cases.shader`
   which cubes the surface goes through, and only those are marched, by
-  the tables of `lib/math/surface.inc`. A chunk is marched a cube past each
+  the tables of `lib/mesh/surface.inc`. A chunk is marched a cube past each
   face, so it covers the seam with its neighbours.
 * `stones.inc` and `weeds.inc`: the shapes of the stones and weed, a few
   of each kind made once at three levels of detail; `chunk.inc` says where

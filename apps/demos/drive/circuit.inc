@@ -45,7 +45,7 @@
 ; side up.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/surface.inc")
+(import "lib/mesh/surface.inc")
 (import "lib/math/trig.inc")
 (import "lib/hash/sums.inc")
 (import "lib/gpu/shader.inc")

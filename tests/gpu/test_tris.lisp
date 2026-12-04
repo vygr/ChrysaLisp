@@ -4,7 +4,7 @@
 (import "lib/gpu/vp.inc")
 (import "lib/gpu/compute.inc")
 (import "lib/gpu/tris.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/mesh.inc")
 (import "lib/math/matrix.inc")
 
 (enums +tf 0 (enum task reply ask timer))

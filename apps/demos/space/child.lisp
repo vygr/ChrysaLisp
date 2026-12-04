@@ -1,5 +1,5 @@
 (import "lib/math/scene.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/mesh.inc")
 (import "./rock.inc")
 (import "apps/demos/flight/craft.inc")
 (import "lib/physics/bake.inc")

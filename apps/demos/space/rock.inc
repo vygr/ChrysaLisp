@@ -1,19 +1,19 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Space's rocks, the shapes they are and the farm that makes them.
 ;
-; A rock is an Iso-rock of lib/math/rock.inc made a mesh by (Mesh-iso) at
+; A rock is an Iso-rock of lib/mesh/rock.inc made a mesh by (Mesh-iso) at
 ; 0, its corners smooth, as the shaders want it, (mesh-corners-smooth),
 ; all its numbers of its seed: lumps, ridges, the planes it is broken by
 ; and its craters. The buoy and the missile are Iso-fields of
-; lib/math/surface.inc, their parts run together. The app gives a child of its farm a
+; lib/mesh/surface.inc, their parts run together. The app gives a child of its farm a
 ; rock to make, its number and the numbers it is made of, and the child
 ; sends back the mesh. Few samples each way, a rock is a few hundred
 ; triangles: what makes it rough close to is its shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/task/jobs.inc")
-(import "lib/math/rock.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/rock.inc")
+(import "lib/mesh/mesh.inc")
 (import "lib/gpu/shader.inc")
 (import "lib/gpu/vp.inc")
 

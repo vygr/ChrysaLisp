@@ -372,7 +372,7 @@ pixmap depth [vvals pvals cull tri_size x y x1 y1])` draws.
 
 * `verts` is a `floats`, the attrs of a vertex one after another. `tris` is a
   `nums`, three numbers of vertices for each triangle, the first three of
-  every `tri_size`, a mesh of `lib/math/mesh.inc` has 4.
+  every `tri_size`, a mesh of `lib/mesh/mesh.inc` has 4.
 * Where the vertex shader puts a vertex, x and y of -1 to 1 are the edges of
   the pixmap, y up, as the frag coord has it, and z of -1 to 1 is in view,
   the nearest seen. That is where `(mat4x4-frustum)` puts things.
@@ -411,7 +411,7 @@ matrices for, `(mat4x4-frustum)` is its `glFrustum`.
 * The front of a triangle is the side its vertices go round counter
   clockwise from, and a normal points out of the front.
 
-The meshes of `lib/math/mesh.inc` are made that way round, and the teapot
+The meshes of `lib/mesh/mesh.inc` are made that way round, and the teapot
 file is.
 
 The two shaders are a native function each, not one for the pair. The vertex

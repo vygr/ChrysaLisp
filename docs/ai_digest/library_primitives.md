@@ -694,7 +694,7 @@ Macros for assembling declarative widget hierarchies.
 	*	`(gen-norms verts tris) -> (norms new_tris)`
 
 *	**`Iso` / `Iso-sphere` / `Iso-cube` / `Iso-tetra` / `Iso-capsule`**: Volumetric
-	implicit field definitions, `lib/math/surface.inc`.
+	implicit field definitions, `lib/mesh/surface.inc`.
 
 *	**`Iso-field`**: The base of a shape's field: size cubed samples, each at its
 	place in the cube -1 to 1, the shape a method `(:field x y z)`, a near
@@ -709,7 +709,7 @@ Macros for assembling declarative widget hierarchies.
 		node, of `(iso-rnd state) -> (number state)`; `(iso-way a b [r])`, a way
 		out of two of them, of length 1 or r.
 
-*	**`Iso-rock`**: A rock, `lib/math/rock.inc`, `(Iso-rock size seed squash cuts
+*	**`Iso-rock`**: A rock, `lib/mesh/rock.inc`, `(Iso-rock size seed squash cuts
 	bites [mid])`: a ball squashed along its axes, lumped and ridged by the
 	shaders' own noise, cut by planes and bitten by balls. Space's rocks and
 	Water's boulders.

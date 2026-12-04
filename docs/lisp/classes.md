@@ -125,11 +125,11 @@ Another use of the `(.?)` function is that you can use it before a tight loop
 to lift the `lambda` for the method/s you are calling into local variable/s.
 Thus avoiding the `:vtable` and method lookup during that loop !
 
-This is the `lib/math/surface.inc` Iso class `:get_gridcell` method, it caches
+This is the `lib/mesh/surface.inc` Iso class `:get_gridcell` method, it caches
 the `:get_scalar` method.
 
 ```file
-lib/math/surface.inc ":get_gridcell" ""
+lib/mesh/surface.inc ":get_gridcell" ""
 ```
 
 ## (.super this :method [arg ...])

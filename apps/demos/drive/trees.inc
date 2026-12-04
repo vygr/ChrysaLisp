@@ -11,8 +11,8 @@
 ; turned and sized there.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/surface.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/surface.inc")
+(import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
 (import "lib/gpu/vp.inc")
 

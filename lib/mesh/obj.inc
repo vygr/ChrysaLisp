@@ -19,7 +19,7 @@
 ; map_Kd. Anything else is not looked at.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "./vector.inc")
+(import "lib/math/vector.inc")
 
 ;module
 (env-push)

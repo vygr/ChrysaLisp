@@ -4,7 +4,7 @@
 (import "lib/task/global.inc")
 (import "service/source/app.inc")
 (import "lib/net/links.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
 (import "lib/gpu/render_farm.inc")
 (import "./app.inc")

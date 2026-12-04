@@ -2,7 +2,7 @@
 
 (import "gui/lisp.inc")
 (import "lib/gpu/render_farm.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/mesh.inc")
 (import "lib/math/matrix.inc")
 
 (defun rp-corners (mesh)

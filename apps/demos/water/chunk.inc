@@ -15,7 +15,7 @@
 
 (import "lib/task/jobs.inc")
 (import "lib/consts/numbers.inc")
-(import "lib/math/surface.inc")
+(import "lib/mesh/surface.inc")
 (import "lib/gpu/vp.inc")
 (import "apps/demos/water/stones.inc")
 (import "apps/demos/water/weeds.inc")

@@ -2,7 +2,7 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "service/lock/app.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/sub_frames.inc")

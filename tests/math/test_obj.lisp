@@ -1,7 +1,7 @@
 (report-header "Math: Wavefront .obj and .mtl read, the corners of each material, and flat for a shader")
 
-(import "lib/math/obj.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/obj.inc")
+(import "lib/mesh/mesh.inc")
 
 ;a percent
 (defq +percent (n2d 100))

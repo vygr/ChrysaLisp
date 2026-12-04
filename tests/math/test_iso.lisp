@@ -1,7 +1,7 @@
 (report-header "Math: Iso fields of shapes, their helpers, and a rock")
 
-(import "lib/math/rock.inc")
-(import "lib/math/mesh.inc")
+(import "lib/mesh/rock.inc")
+(import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
 (import "lib/crypto/sha256.inc")
 

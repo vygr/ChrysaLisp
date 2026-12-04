@@ -1,7 +1,7 @@
 ;with gratitude to
 ;http://www.paulbourke.net/geometry/polygonise/
 
-(import "./matrix.inc")
+(import "lib/math/matrix.inc")
 
 ;module
 (env-push)
@@ -285,7 +285,7 @@
 ; to its surface, less than 0 inside, made a mesh by (Mesh-iso) at 0. Its
 ; parts are run together by (iso-smooth-min), so a dome grows out of a hull
 ; and does not sit on it; a shape made at random is of (iso-picks) of a
-; seed, the same on every node; lib/math/rock.inc is a rock.
+; seed, the same on every node; lib/mesh/rock.inc is a rock.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;the range of (iso-rnd)
