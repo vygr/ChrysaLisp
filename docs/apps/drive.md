@@ -286,7 +286,10 @@ user's `drive.tre`: so a place held is there again to look at.
   furniture come first, all of the seed: the tunnels and bridges, the
   walls under crossings, the barriers, the stands. The land is then one
   function of a place, the track's hard bounds, its berm, a bridge's room,
-  a tunnel's earth, given way to by the soft, the slopes.
+  a tunnel's earth, given way to by the soft, the slopes: each sample's
+  slab, (land-slabs), the nearest stretch's level, (land-near), the
+  bounds fitted, (land-fit), and the mesh, (land-mesh), of
+  `lib/mesh/land.inc`, Drive giving what is its own of each place.
 * `trees.inc`: the kinds of tree, fields made meshes by `(Mesh-iso)`, each
   kind's at each level once; a chunk gives the places of its trees, each an
   instance.

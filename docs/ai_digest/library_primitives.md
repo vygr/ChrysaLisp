@@ -768,6 +768,22 @@ Macros for assembling declarative widget hierarchies.
 	*	`check.inc`: `(mesh-edges verts stride) -> (open doubled)`,
 		`(mesh-misturned verts stride) -> count`.
 
+*	**Land**, `lib/mesh/land.inc`: one height a place, made a mesh a chunk
+	at a time.
+
+	*	`(land-slabs x0 z0 cell v xs zs txs tzs ks step spread inside reach_at
+		start visit)`: each sample of a line whose slab reaches the grid,
+		`(start i) -> ctx`, then `(visit ctx i q a d ad dx dz)` each place.
+	*	`(land-nears vv)`, `(land-near nears q i ad to zones n apart)`,
+		`(land-near-fit nears hlo hhi)`: the nearest stretch's level, the
+		lowest of a crossing's two roads.
+	*	`(land-fit hs los his hlo hhi floors soft share)`: soft bounds, a
+		cutting's top eased, `(land-crease a b k)`, then hard;
+		`+land_no_lo` `+land_no_hi` none.
+	*	`(land-normals hs v cell)`, `(land-mesh fine coarse x0 z0 cell cells
+		extras floors faces face_near side_reach ground eps skirt) -> (verts
+		lo hi)`: the mesh, morphing to the level up, skirts, cut at faces.
+
 *	**`Iso-rock`**: A rock, `lib/mesh/rock.inc`, `(Iso-rock size seed squash cuts
 	bites [mid])`: a ball squashed along its axes, lumped and ridged by the
 	shaders' own noise, cut by planes and bitten by balls. Space's rocks and

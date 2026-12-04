@@ -36,6 +36,7 @@
 (import "./circuit.inc")
 (import "./trees.inc")
 (import "lib/mesh/sweep.inc")
+(import "lib/mesh/land.inc")
 
 ;a chunk for a child to make: the app's number of it, a land or a road
 ;piece, the level of a land, the circuit's seed, and where: a land's
@@ -176,7 +177,7 @@
 	;it is in its bend; how far into the bend's inside, of its radius
 	+slab_spread (n2d 0.55) +bend_inside (n2d 0.9)
 	;the bounds of a height not carved
-	+no_lo (n2d -1000000) +no_hi (n2d 1000000))
+	+no_lo +land_no_lo +no_hi +land_no_hi)
 
 (defun chunk-side-runs (c key runs)
 	; (chunk-side-runs c key runs) -> (left right)
@@ -628,7 +629,7 @@
 	(defq unders (chunk-underpasses c) ul (third unders) ur (elem-get unders 3))
 	(defq n (length xs) step (. c :find :step) hw (* (. c :find :width) +double_1/2) we (+ hw +bed_edge)
 		stand (+ +stand_gap (* +stand_tread (n2d +stand_steps)))
-		ramps (chunk-ramps c) seats (chunk-seats c) far (* cell (n2d (dec v))) last (dec v)
+		ramps (chunk-ramps c) seats (chunk-seats c)
 		tunnels (first (chunk-tunnels c)) portals (second (chunk-tunnels c))
 		tube (max we (+ hw +kerb_wide +tube_side +tube_shell))
 		hide (+ hw +kerb_wide +tube_side +portal_side)
@@ -636,49 +637,30 @@
 		deep (* (n2d (* 2 +portal_k)) step)
 		grounds (chunk-grounds c) lift (chunk-lift c)
 		;the track's level at each place, of the sample of the road nearest
-		;it whose track or berm reaches it, and how far from that sample; the
-		;first sample that reaches it, and 1 if the other road of the same
-		;crossing does too, (chunk-cross-zones), more than +clear_far round
-		;from it; and the highest and lowest level of them
-		levels (fill (doubles) (* v v) +double_0) nears (fill (doubles) (* v v) +no_hi)
-		firsts (fill (doubles) (* v v) +double_-1) mixed (fill (doubles) (* v v) +double_0)
-		tops (fill (doubles) (* v v) +no_lo) bottoms (fill (doubles) (* v v) +no_hi)
-		zones (chunk-cross-zones c) parts_apart (n2i (/ +clear_far step)))
-	(times n
-		(defq i (!) x (elem-get xs i) z (elem-get zs i)
-			;how far out the track is each side, its gravel and stand too
-			el (+ we (max (elem-get gl i) (elem-get rl i)) (if (> (elem-get sl i) +double_0) stand +double_0))
-			er (+ we (max (elem-get gr i) (elem-get rr i)) (if (> (elem-get sr i) +double_0) stand +double_0))
-			;far enough out for the cutting or bank to meet the land, of how
-			;far the ground here is over or under the road
-			slab_reach (+ (max el er tube) +berm
+		;it whose track or berm reaches it, or the lowest of a crossing's two
+		;roads, (land-near), (chunk-cross-zones)
+		nears (land-nears (* v v)) zones (chunk-cross-zones c) parts_apart (n2i (/ +clear_far step))
+		;how far out the track is each side, its gravel and stand too
+		edges (lambda (i)
+			(list (+ we (max (elem-get gl i) (elem-get rl i)) (if (> (elem-get sl i) +double_0) stand +double_0))
+				(+ we (max (elem-get gr i) (elem-get rr i)) (if (> (elem-get sr i) +double_0) stand +double_0)))))
+	(land-slabs x0 z0 cell v xs zs txs tzs ks step +slab_spread +bend_inside
+		;far enough out for the cutting or bank to meet the land, of how far
+		;the ground here is over or under the road
+		(lambda (i)
+			(bind '(el er) (edges i))
+			(+ (max el er tube) +berm
 				(max +slope_reach (+ +slope_more (/ (abs (- (+ (elem-get grounds i) lift) (elem-get hs i))) +fill_slope)))))
-		(when (and (> x (- x0 slab_reach)) (< x (+ x0 far slab_reach)) (> z (- z0 slab_reach)) (< z (+ z0 far slab_reach)))
-			;a node's tasks take turns: the music's player may be on this one
-			(task-slice)
-			(defq tx (elem-get txs i) tz (elem-get tzs i) nx (neg tz) nz tx k (elem-get ks i)
-				ia (% (+ i n -1) n) ib (% (inc i) n)
-				;how sharp it bends here, the smoothed sharpness or the turn
-				;from the way before to the way after, whichever is sharper: a
-				;tight bend's slabs, fanned by the smoothed alone, fall short
-				;of each other on its outside, and leave places of the land
-				;standing uncut there
-				ak (max (abs k) (abs (/ (- (* (elem-get txs ia) (elem-get tzs ib)) (* (elem-get tzs ia) (elem-get txs ib)))
-					(* +double_2 step))))
-				h (elem-get hs i) bank (elem-get banks i)
-				;a bridge's ends sit on the bank, its middle over a valley, but
-				;one sitting on a tunnel over that tunnel's earth
-				bridge (>= (elem-get ramps i) +double_1)
-				seated (> (elem-get seats i) +no_lo)
-				tunnel (> (elem-get tunnels i) +double_0)
-				over (+ h +tube_crown +tube_cover +land_cover)
-				;the portal nearest it, if near, its block's face and the way into
-				;the tunnel: behind the face the tunnel's earth, its samples and
-				;those of the cutting through the block keeping it there; in front
-				;the cutting's, none of it behind. The nearest only, as past the
-				;far end of a short tunnel is behind its other portal too. The
-				;land is cut along the face, (chunk-faces), so it steps there
-				near +portal_guard guard :nil block :nil)
+		;the sample: its height and bank, a bridge's ends sitting on the bank,
+		;its middle over a valley, but one sitting on a tunnel over that
+		;tunnel's earth; and the portal nearest it, if near, its block's face
+		;and the way into the tunnel: behind the face the tunnel's earth, its
+		;samples and those of the cutting through the block keeping it there;
+		;in front the cutting's, none of it behind. The nearest only, as past
+		;the far end of a short tunnel is behind its other portal too. The
+		;land is cut along the face, (chunk-faces), so it steps there
+		(lambda (i)
+			(defq near +portal_guard guard :nil block :nil)
 			(each (lambda ((p way))
 					(when (< (defq apart (curve-apart i p n)) near)
 						(defq f (% (+ (- p (* way +portal_k)) n n) n))
@@ -686,101 +668,66 @@
 							guard (list (elem-get xs f) (elem-get zs f)
 								(* (n2d way) (elem-get txs p)) (* (n2d way) (elem-get tzs p))))))
 				portals)
-			(defq
-				;the places of the grid its slab may hold
-				rx (+ (* (abs nx) slab_reach) step) rz (+ (* (abs nz) slab_reach) step)
-				i0 (max 0 (n2i (floor (/ (- x rx x0) cell)))) i1 (min last (n2i (ceil (/ (+ (- x x0) rx) cell))))
-				j0 (max 0 (n2i (floor (/ (- z rz z0) cell)))) j1 (min last (n2i (ceil (/ (+ (- z z0) rz) cell)))))
-			;none if its slab is all off the grid, (each!) would go back from
-			;past its edge
-			(and (<= i0 i1) (<= j0 j1) (each! (lambda ()
-					(defq j (!) dz (- (+ z0 (* (n2d j) cell)) z))
-					(each! (lambda ()
-							(defq dx (- (+ x0 (* (n2d (!)) cell)) x)
-								a (+ (* dx tx) (* dz tz)) d (+ (* dx nx) (* dz nz)) ad (abs d)
-								left (> d +double_0) e (if left el er))
-							;how far past the portal's face into its tunnel, if near one
-							;and within its block's width, the face hiding the land's
-							;step there; past its sides none, the land the same each
-							;side of the face's line, so it slopes on there, no step
-							(defq along +double_0 lat +double_0)
-							(when guard
-								(bind '(gx gz gtx gtz) guard)
-								(defq px (- (+ x dx) gx) pz (- (+ z dz) gz))
-								(setq along (+ (* px gtx) (* pz gtz)) lat (abs (- (* pz gtx) (* px gtz)))))
-							(defq inward (if (<= lat hide) along +double_0))
-							;in this sample's slab, not past the middle of its bend, nor
-							;the cutting's behind a portal's face, nor behind a wall by
-							;a road under a crossing: how far in under the deck the wall
-							;is at this place along the road, between this sample and the
-							;next its way, as the wall ends between them, under the deck's
-							;side, and land past its end is the road's. The berm stays
-							;behind a wall too, the land rising past it only, so no
-							;triangle of it leans out in front of the wall's face
-							(when (and (<= ad slab_reach) (<= (abs a) (* step (+ +slab_spread (* ak ad))))
-									(or (<= (* d k) +double_0) (< (* ad ak) +bend_inside))
-									(or tunnel block (<= inward +double_0))
-									(not (and (> ad (+ e +berm))
-										(defq walls (if left ul ur) wall_in (elem-get walls i))
-										(> (+ wall_in (* (/ (abs a) step) (- (elem-get walls (if (> a +double_0) ib ia)) wall_in)))
-											+double_0))))
-								;a deck sitting on a tunnel's roof keeps no room under
-								;its girder, the land just under its road as on the
-								;ground, the tunnel's earth under that
-								(defq q (+ (* j v) (!)) hr (+ h (* bank (max (neg hw) (min hw d))))
-									to (- hr (if (and bridge (not seated)) (+ +deck_deep +bridge_room) +under)))
-								(cond
-									;over a tunnel its earth, kept over its roof, not cut, and
-									;banked down from it each side as the road's fill is
-									((and (or tunnel block) (>= inward +double_0))
-										;behind a portal's face the land meets its block's
-										;top: held to the earth over the block, cut back
-										;from it past, so no step of a hill higher than the
-										;block stands open over the face
-										(when (and guard (>= along +double_0))
-											(defq past (max (- along deep) (- lat hide)))
-											(if (<= past +double_0)
-												(elem-set hhi q (min (elem-get hhi q) over))
-												(elem-set his q (min (elem-get his q) (+ over (* past +cut_slope))))))
-										(cond
-											((<= ad (+ tube +berm))
-												(elem-set hlo q (max (elem-get hlo q) over))
-												(elem-set roofs q (max (elem-get roofs q) (+ h +tube_crown))))
-											((elem-set los q (max (elem-get los q) (- over (* (- ad tube +berm) +fill_slope)))))))
-									;under the track and a berm past it, level with it
-									((<= ad (+ e +berm))
-										(if (<= ad e) (elem-set verges q +double_1))
-										(cond
-											(bridge (elem-set hhi q (min (elem-get hhi q) to)))
-											(:t (defq led (elem-get firsts q))
-												(cond
-													((< led +double_0) (elem-set firsts q (n2d i)))
-													((and (> (elem-get zones i) +double_0) (= (elem-get zones i) (elem-get zones (n2i led)))
-															(> (curve-apart i (n2i led) n) parts_apart))
-														(elem-set mixed q +double_1)))
-												(elem-set tops q (max (elem-get tops q) to))
-												(elem-set bottoms q (min (elem-get bottoms q) to))
-												(when (< ad (elem-get nears q))
-													(elem-set nears q ad)
-													(elem-set levels q to)))))
-									(:t (defq off (- ad e +berm))
-										(elem-set his q (min (elem-get his q) (+ to (* off +cut_slope))))
-										(unless bridge (elem-set los q (max (elem-get los q) (- to (* off +fill_slope)))))))))
-						'() i0 (inc i1)))
-				'() j0 (inc j1)))))
-	;level with the nearest road: where the track or berm of one stretch
-	;reaches over another's, round a hairpin, by a stretch back the other
-	;way or a trap's reach, a road's own land is never held down to the
-	;other's; where the two roads of a crossing reach it, as high as the
-	;highest and no higher than the lowest, the lowest winning, so no
-	;place stands up to the road over among its neighbours
-	(times (* v v)
-		(when (< (elem-get nears (!)) +no_hi)
-			(defq lo (elem-get levels (!)) hi lo)
-			(when (> (elem-get mixed (!)) +double_0)
-				(setq lo (elem-get tops (!)) hi (elem-get bottoms (!))))
-			(elem-set hlo (!) (max (elem-get hlo (!)) lo))
-			(elem-set hhi (!) (min (elem-get hhi (!)) hi)))))
+			(defq h (elem-get hs i))
+			(cat (list h (elem-get banks i) (>= (elem-get ramps i) +double_1) (> (elem-get seats i) +no_lo)
+				(> (elem-get tunnels i) +double_0) (+ h +tube_crown +tube_cover +land_cover) guard block)
+				(edges i)))
+		;a place in the sample's slab, (land-slabs): how far past the portal's
+		;face into its tunnel, if near one and within its block's width, the
+		;face hiding the land's step there; past its sides none, the land the
+		;same each side of the face's line, so it slopes on there, no step;
+		;not the cutting's behind a portal's face, nor behind a wall by a
+		;road under a crossing: how far in under the deck the wall is at this
+		;place along the road, between this sample and the next its way, as
+		;the wall ends between them, under the deck's side, and land past its
+		;end is the road's. The berm stays behind a wall too, the land rising
+		;past it only, so no triangle of it leans out in front of the wall's
+		;face
+		(lambda ((h bank bridge seated tunnel over guard block el er) i q a d ad dx dz)
+			(defq left (> d +double_0) e (if left el er) along +double_0 lat +double_0 ia (% (+ i n -1) n) ib (% (inc i) n))
+			(when guard
+				(bind '(gx gz gtx gtz) guard)
+				(defq px (- (+ (elem-get xs i) dx) gx) pz (- (+ (elem-get zs i) dz) gz))
+				(setq along (+ (* px gtx) (* pz gtz)) lat (abs (- (* pz gtx) (* px gtz)))))
+			(defq inward (if (<= lat hide) along +double_0))
+			(when (and (or tunnel block (<= inward +double_0))
+					(not (and (> ad (+ e +berm))
+						(defq walls (if left ul ur) wall_in (elem-get walls i))
+						(> (+ wall_in (* (/ (abs a) step) (- (elem-get walls (if (> a +double_0) ib ia)) wall_in)))
+							+double_0))))
+				;a deck sitting on a tunnel's roof keeps no room under its girder,
+				;the land just under its road as on the ground, the tunnel's
+				;earth under that
+				(defq hr (+ h (* bank (max (neg hw) (min hw d))))
+					to (- hr (if (and bridge (not seated)) (+ +deck_deep +bridge_room) +under)))
+				(cond
+					;over a tunnel its earth, kept over its roof, not cut, and
+					;banked down from it each side as the road's fill is
+					((and (or tunnel block) (>= inward +double_0))
+						;behind a portal's face the land meets its block's top:
+						;held to the earth over the block, cut back from it past,
+						;so no step of a hill higher than the block stands open
+						;over the face
+						(when (and guard (>= along +double_0))
+							(defq past (max (- along deep) (- lat hide)))
+							(if (<= past +double_0)
+								(elem-set hhi q (min (elem-get hhi q) over))
+								(elem-set his q (min (elem-get his q) (+ over (* past +cut_slope))))))
+						(cond
+							((<= ad (+ tube +berm))
+								(elem-set hlo q (max (elem-get hlo q) over))
+								(elem-set roofs q (max (elem-get roofs q) (+ h +tube_crown))))
+							((elem-set los q (max (elem-get los q) (- over (* (- ad tube +berm) +fill_slope)))))))
+					;under the track and a berm past it, level with it
+					((<= ad (+ e +berm))
+						(if (<= ad e) (elem-set verges q +double_1))
+						(if bridge
+							(elem-set hhi q (min (elem-get hhi q) to))
+							(land-near nears q i ad to zones n parts_apart)))
+					(:t (defq off (- ad e +berm))
+						(elem-set his q (min (elem-get his q) (+ to (* off +cut_slope))))
+						(unless bridge (elem-set los q (max (elem-get los q) (- to (* off +fill_slope))))))))))
+	(land-near-fit nears hlo hhi))
 
 (defun chunk-hash (h)
 	; (chunk-hash h) -> num
@@ -861,13 +808,6 @@
 		'() j0 j1)
 	(list places top))
 
-(defun crease-min (a b k)
-	; (crease-min a b k) -> double
-	;the lower of two heights, eased from one to the other where they are
-	;within k, so never higher than either and no crease where they cross
-	(defq d (max +double_0 (- k (abs (- a b)))))
-	(if (> d +double_0) (- (min a b) (/ (* d d) (* +double_4 k))) (min a b)))
-
 (defun land-grid (c gx gz cell v)
 	; (land-grid c gx gz cell v) -> (hs los his gravels verges roofs)
 	;the heights of a grid of v by v places, the first at gx gz, cell
@@ -882,22 +822,9 @@
 		(times v (push hs (+ lift (circuit-ground (+ gx (* (n2d (!)) cell)) z land))))
 		(task-slice))
 	(chunk-carve c gx gz cell v los his hlo hhi verges roofs)
-	;the soft bounds, a cutting's top eased onto by as much as the slopes
-	;are apart allows, (crease-min), only ever lowering the land, and not
-	;where a hard bound or a tunnel's roof is; a bank's foot as it was,
-	;so no land is eased up beside a portal or into the track; then the
-	;hard,
-	;the track's high last so nothing buries it; los his then all of them,
-	;for the trees to keep off
-	(times vv
-		(defq q (!) lo (elem-get los q) hi (elem-get his q)
-			k (if (or (> (elem-get hlo q) +no_lo) (< (elem-get hhi q) +no_hi) (> (elem-get roofs q) +no_lo))
-				+double_0 (min +crease_soft (* (- hi lo) +crease_share)))
-			h (crease-min (max (elem-get hs q) lo) hi k)
-			h (min (max h (elem-get hlo q)) (elem-get hhi q)))
-		(elem-set hs q h)
-		(elem-set los q (max (elem-get los q) (elem-get hlo q)))
-		(elem-set his q (min (elem-get his q) (elem-get hhi q))))
+	;fitted to them, (land-fit), a cutting's top eased onto, not over a
+	;tunnel's roof; los his then all of them, for the trees to keep off
+	(land-fit hs los his hlo hhi roofs +crease_soft +crease_share)
 	(list hs los his gravels verges roofs))
 
 (defun land-at (c x z)
@@ -918,21 +845,6 @@
 		(. c :insert :faces out))
 	out)
 
-(defun land-normals (hs v cell)
-	; (land-normals hs v cell) -> doubles
-	;of a grid with a place more all round, each inner place's height and
-	;its normal of the slope across it, four doubles each, row by row
-	(defq out (doubles) two (* +double_2 cell))
-	(each! (lambda ()
-			(defq j (!))
-			(each! (lambda ()
-					(defq q (+ (* j v) (!)) sx (- (elem-get hs (dec q)) (elem-get hs (inc q)))
-						sz (- (elem-get hs (- q v)) (elem-get hs (+ q v))) s (recip (sqrt (+ (* sx sx) (* two two) (* sz sz)))))
-					(push out (elem-get hs q) (* sx s) (* two s) (* sz s)))
-				'() 1 (dec v)))
-		'() 1 (dec v))
-	out)
-
 (defun chunk-land (c level cx cz)
 	; (chunk-land c level cx cz) -> (box verts places)
 	;a chunk of land, its box and its mesh, and its trees if it is one of
@@ -945,158 +857,18 @@
 		x0 (* (n2d cx) size) z0 (* (n2d cz) size) v (+ cells 3))
 	;one place more all round, for the slopes at the edges
 	(bind '(hs los his gravels verges roofs) (land-grid c (- x0 cell) (- z0 cell) cell v))
-	(defq fine (land-normals hs v cell) up (< level (dec +chunk_levels)) half (/ cells 2) cw (inc half)
+	(defq fine (land-normals hs v cell) up (< level (dec +chunk_levels)) half (/ cells 2)
 		coarse (if up (land-normals (first (land-grid c (- x0 (* +double_2 cell)) (- z0 (* +double_2 cell))
 			(* +double_2 cell) (+ half 3))) (+ half 3) (* +double_2 cell))))
-	;the mesh: two triangles a cell, then the skirts. Each place's vertex
-	;made the once, its height, its normal, its gravel and verge, and the
-	;height and normal up, and one under it for a skirt at the edges, not
-	;under a tunnel's roof, nor hung into its tube; then the triangles'
-	;corners joined in one, (cat)
-	(defq skirt (* cell +skirt_cells) w (inc cells) last cells lo +no_hi hi +no_lo
-		verts (list) skirts (list))
-	(times w (defq j (!))
-		(times w (defq i (!) q (* 4 (+ (* j w) i)) g (+ (* (inc j) v) (inc i)))
-			(bind '(cy cnx cny cnz) (if up
-				(progn (defq a (* 4 (+ (* (>> j 1) cw) (>> i 1))) b (* 4 (+ (* (+ (>> j 1) (logand j 1)) cw) (+ (>> i 1) (logand i 1)))))
-					(map (# (* +double_1/2 (+ (elem-get coarse (+ a %0)) (elem-get coarse (+ b %0))))) '(0 1 2 3)))
-				(map (# (elem-get fine (+ q %0))) '(0 1 2 3))))
-			(defq x (+ x0 (* (n2d i) cell)) z (+ z0 (* (n2d j) cell)) y (elem-get fine q)
-				nx (elem-get fine (inc q)) ny (elem-get fine (+ q 2)) nz (elem-get fine (+ q 3)) gr (elem-get gravels g) ve (elem-get verges g))
-			(push verts (doubles x y z +double_1 nx ny nz gr ve cy cnx cny cnz))
-			(push skirts (if (or (= i 0) (= j 0) (= i last) (= j last))
-				(doubles x (max (- y skirt) (defq roof (elem-get roofs g))) z +double_1 nx ny nz gr ve
-					(max (- cy skirt) roof) cnx cny cnz)))))
-	(defq corners (list) put (lambda (i j) (push corners (elem-get verts (+ (* j w) i)))))
-	;a cell a portal block's face crosses is cut along the face, its front
-	;the cutting's land and its back the tunnel's earth, a step there the
-	;face hides, none past the block's sides; the heights where the face
-	;crosses its sides each the land's just in front or just behind,
-	;(land-at), the same at every level
-	(defq block_side (+ (* (. c :find :width) +double_1/2) +kerb_wide +tube_side +portal_side)
-		faces (filter (lambda ((fx fz &ignore))
-				(and (< (- x0 +face_reach) fx (+ x0 size +face_reach)) (< (- z0 +face_reach) fz (+ z0 size +face_reach))))
-			(chunk-faces c))
-		at_side (Fmap 31)
-		side-at (lambda (x z wx wz side)
-			(defq key (str x " " z " " side))
-			(unless (defq h (. at_side :find key))
-				(. at_side :insert key (setq h (land-at c (+ x (* side +face_eps wx)) (+ z (* side +face_eps wz))))))
-			h)
-		cut-cell (lambda (i j)
-			;the face that crosses cell i j near enough, if one does, its
-			;corners' places along it
-			(defq ps (map (lambda ((a b)) (elem-get verts (+ (* (+ j b) w) i a))) '((0 0) (0 1) (1 1) (1 0))) hit :nil)
-			(each (lambda ((fx fz wx wz))
-					(unless hit
-						(defq ss (map (# (+ (* (- (elem-get %0 0) fx) wx) (* (- (elem-get %0 2) fz) wz))) ps)
-							ls (map (# (abs (- (* (- (elem-get %0 2) fz) wx) (* (- (elem-get %0 0) fx) wz)))) ps))
-						(and (< (reduce (const min) ss (first ss)) +double_0) (> (reduce (const max) ss (first ss)) +double_0)
-							(< (reduce (const min) ls (first ls)) +face_reach)
-							(setq hit (list ps ss wx wz fx fz)))))
-				faces)
-			hit)
-		cut-at (lambda (a b sa sb wx wz)
-			;where the face crosses from a to b, the point in front and the
-			;point behind, each its side's height, (land-at), and brought to
-			;the level up as it is
-			(defq t (/ sa (- sa sb)) m (nums-add a (nums-scale (nums-sub b a) t))
-				x (elem-get m 0) z (elem-get m 2)
-				fy (doubles (side-at x z wx wz +double_-1)) by (doubles (side-at x z wx wz +double_1)))
-			(list (cat (slice m 0 1) fy (slice m 2 9) fy (slice m 10 13))
-				(cat (slice m 0 1) by (slice m 2 9) by (slice m 10 13))))
-		cut (lambda ((ps ss wx wz fx fz))
-			;the cell's front and back, each a fan of its corners and where
-			;the face crosses its sides. Each of them brought to the level up
-			;as it is, its own height and normal: the level up has the same
-			;step along the same face, and a mean across it would hang into
-			;the tunnel's mouth as the land is brought to it
-			(defq front (list) back (list))
-			(each (lambda (a)
-					(elem-set a 9 (elem-get a 1)) (elem-set a 10 (elem-get a 4))
-					(elem-set a 11 (elem-get a 5)) (elem-set a 12 (elem-get a 6)))
-				ps)
-			(defq crossed (list))
-			(each (lambda (a sa b sb)
-					(if (<= sa +double_0) (push front a))
-					(if (>= sa +double_0) (push back a))
-					(when (< (* sa sb) +double_0)
-						(bind '(fv bv) (defq pair (cut-at a b sa sb wx wz)))
-						(push crossed pair)
-						(push front fv) (push back bv)))
-				ps ss (cat (rest ps) (list (first ps))) (cat (rest ss) (list (first ss))))
-			(each (lambda (poly)
-					(each! (lambda (corner) (push corners (first poly) corner (elem-get poly (inc (!)))))
-						(list poly) 1 (dec (length poly))))
-				(list front back))
-			;past the block's side the step closed, a wall of the land along
-			;the face from its front to its back: between a crossing in the
-			;block's width and one past it the front rises to the back, and
-			;the land would be open there. Cut at the block's side, none of it
-			;over the block's face
-			(when (= (length crossed) 2)
-				(bind '((fa ba) (fb bb)) crossed)
-				(defq lat (# (abs (- (* (- (elem-get %0 2) fz) wx) (* (- (elem-get %0 0) fx) wz))))
-					la (lat fa) lb (lat fb))
-				(unless (and (<= la block_side) (<= lb block_side))
-					(when (< la block_side)
-						(defq t (/ (- block_side la) (- lb la))
-							fa (nums-add fa (nums-scale (nums-sub fb fa) t)) ba (nums-add ba (nums-scale (nums-sub bb ba) t))))
-					(when (< lb block_side)
-						(defq t (/ (- block_side lb) (- la lb))
-							fb (nums-add fb (nums-scale (nums-sub fa fb) t)) bb (nums-add bb (nums-scale (nums-sub ba bb) t))))
-					;fa fb bb ba goes round the way out of the face when the back
-					;is over the front and fb is to fa's left looking out of it
-					(defq out_n (doubles (neg wx) +double_0 (neg wz)) in_n (nums-scale out_n +double_-1)
-						way_n (if (> (* (- (elem-get ba 1) (elem-get fa 1))
-								(- (* (- (elem-get fb 2) (elem-get fa 2)) wx) (* (- (elem-get fb 0) (elem-get fa 0)) wz))) +double_0)
-							out_n in_n)
-						back_n (nums-scale way_n +double_-1)
-						wall (lambda (v n) (cat (slice v 0 4) n (doubles +double_0 +double_0) (slice v 1 2) n))
-						wfa (wall fa way_n) wfb (wall fb way_n) wba (wall ba way_n) wbb (wall bb way_n)
-						bfa (wall fa back_n) bfb (wall fb back_n) bba (wall ba back_n) bbb (wall bb back_n))
-					;both ways round, seen from either side, each side its own
-					;normal
-					(push corners wfa wfb wbb wfa wbb wba bfa bbb bfb bfa bba bbb)))))
-	(times cells (defq j (!))
-		(times cells (defq i (!))
-			(cond
-				((and (nempty? faces) (defq hit (cut-cell i j))) (cut hit))
-				(:t (put i j) (put i (inc j)) (put (inc i) (inc j))
-					(put i j) (put (inc i) (inc j)) (put (inc i) j)))))
-	;the skirts, each edge of a cell at the chunk's edge hung down; one a
-	;face crosses hung in two, each side's part from its own height, the
-	;cell's cut, not across the step into the tunnel's mouth
-	(defq vert-at (lambda (i j) (elem-get verts (+ (* j w) i)))
-		skirt-at (lambda (i j) (elem-get skirts (+ (* j w) i)))
-		hung (lambda (p h) (cat (slice p 0 1) (slice h 1 2) (slice p 2 9) (slice h 9 10) (slice p 10 13)))
-		;from p to q and down, facing out of the chunk, back for an edge
-		;walked the other way round it
-		skirt-seg (lambda (p q hp hq back)
-			(if back (push corners p hq q p hp hq) (push corners p q hq p hq hp))))
-	(times cells (defq k (!))
-		(each (lambda ((ai aj bi bj ci cj back))
-				(defq a (vert-at ai aj) b (vert-at bi bj) ha (skirt-at ai aj) hb (skirt-at bi bj)
-					hit (if (nempty? faces) (cut-cell ci cj)) sa +double_0 sb +double_0)
-				(when hit
-					(defq wx (elem-get hit 2) wz (elem-get hit 3) fx (elem-get hit 4) fz (elem-get hit 5)
-						sa (+ (* (- (elem-get a 0) fx) wx) (* (- (elem-get a 2) fz) wz))
-						sb (+ (* (- (elem-get b 0) fx) wx) (* (- (elem-get b 2) fz) wz))))
-				(cond
-					((< (* sa sb) +double_0)
-						(bind '(fv bv) (cut-at a b sa sb wx wz))
-						(defq pa (if (< sa +double_0) fv bv) pb (if (< sa +double_0) bv fv))
-						(skirt-seg a pa ha (hung pa ha) back) (skirt-seg pb b (hung pb hb) hb back))
-					((skirt-seg a b ha hb back))))
-			(list (list k 0 (inc k) 0 k 0 :nil) (list k cells (inc k) cells k (dec cells) :t)
-				(list 0 k 0 (inc k) 0 k :t) (list cells k cells (inc k) (dec cells) k :nil))))
-	(task-slice)
-	(defq out (apply (const cat) corners))
-	;its box holds the land, fine and as it is brought to the level up
-	(each! (lambda () (defq y (elem-get fine (* 4 (!)))) (setq lo (min lo y) hi (max hi y)))
-		'() 0 (* (inc cells) (inc cells)))
-	(if up (each! (lambda () (defq y (elem-get coarse (* 4 (!)))) (setq lo (min lo y) hi (max hi y)))
-		'() 0 (* cw cw)))
+	;the mesh, (land-mesh): each vertex its gravel and verge, its skirt not
+	;under a tunnel's roof, nor hung into its tube; a cell a portal block's
+	;face crosses cut along the face, its front the cutting's land and its
+	;back the tunnel's earth, none past the block's sides, the heights where
+	;the face crosses each the land's just in front or just behind,
+	;(land-at)
+	(bind '(out lo hi) (land-mesh fine coarse x0 z0 cell cells (list gravels verges) roofs (chunk-faces c) +face_reach
+		(+ (* (. c :find :width) +double_1/2) +kerb_wide +tube_side +portal_side) (lambda (x z) (land-at c x z))
+		+face_eps (defq skirt (* cell +skirt_cells))))
 	(bind '(places top) (if (< level +tree_levels)
 		(chunk-trees c x0 z0 size cell v hs los his)
 		(list (list) +no_lo)))
