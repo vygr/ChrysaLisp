@@ -195,6 +195,8 @@
 	;(:frame): the pass to give, (lens pass), the view the one drawn was
 	;drawn with, and was the GPU drawing them when it was
 	sun_pass :nil sun_gpu_lens :nil sun_gpu_was :nil
+	;each of the last few maps' views and the eye each was drawn from
+	sun_eyes (list)
 	;how long the car's clutch is out as it changes up; its top speed, grip,
 	;braking and pulling away, and its line, are line.inc's. From a start in
 	;the middle of the road, its line is taken up over +line_merge
@@ -1153,11 +1155,14 @@
 			(or (not (if gpu sun_gpu_lens (. sun_map :lens))) (> (nums-dot moved moved) (* +sun_moved +sun_moved))
 				(< (nums-dot sun_at sun_drawn_way) +sun_turned) (> (- now sun_drawn_time) +sun_every)))
 		(defq lens (sun-lens at sun_at +sun_size +sun_deep +sun_texels) vals (list (list 'sun_lens lens))
-			draws (list))
+			draws (list) flat (land-flat) morphs (land-morphs))
 		(each (lambda (key)
 				(bind '(& mid & level & & box & has) (. chunks :find key))
 				(when (sun-near? box at +sun_size)
-					(push draws (list mid vals '() '() land_sun_files))
+					;the land brought to the level up as the eye sees it now,
+					;land_morph.shader, the eye kept with the map's view
+					(push draws (list mid (cat vals (list (list 'eye eye) (list 'morph (elem-get morphs level))
+						(list 'flat_from (first flat)) (list 'flat_to (second flat)) (list 'flat_y flat_y))) '() '() land_sun_files))
 					;each kind of its trees, its mesh drawn as each of them
 					(each (lambda (k) (if (defq unit (unit-of k level))
 							(push draws (list (list unit (+ mid 1 k)) vals '() '() tree_sun_files))))
@@ -1168,7 +1173,8 @@
 				(push draws (list mid vals '() '() road_sun_files)))))
 		(if gpu (setq sun_pass (list lens (list "sun" +sun_texels +sun_texels :t draws)))
 			(. sun_map :draw lens draws))
-		(setq sun_drawn_at at sun_drawn_way sun_at sun_drawn_time now)))
+		(setq sun_drawn_at at sun_drawn_way sun_at sun_drawn_time now
+			sun_eyes (cat (list (list lens (cat eye))) (slice sun_eyes 0 (min 3 (length sun_eyes)))))))
 
 ;;;;;;;;;;;;;;;;
 ; the frame
@@ -1718,6 +1724,7 @@
 	(defq pass_now sun_pass
 		map_lens (cond (pass_now (first pass_now)) (sun_gpu_was sun_gpu_lens) ((. sun_map :lens)))
 		sun_lens (ifn map_lens (mat4x4-unity))
+		sun_eye (ifn (some (lambda ((l e)) (if (eql l map_lens) e)) sun_eyes) eye)
 		sun_pics (list (if sun_gpu_was "p sun" (. sun_map :picture)))
 		;the cars' map, if the GPU draws the sun's and it is on: its view, ahead
 		;of the eye, and the pictures of the road and the cars, the two maps.
@@ -1747,7 +1754,7 @@
 		;the land's, of each level, how far off it is brought to the level up
 		;past the trees, the land eased flat, (land-flat)
 		flat (land-flat)
-		land_vals (map (# (list (list 'lens view) (list 'eye eye) (list 'morph %0) (list 'sun_lens sun_lens) (list 'sun_push sun_push)
+		land_vals (map (# (list (list 'lens view) (list 'eye eye) (list 'morph %0) (list 'sun_lens sun_lens) (list 'sun_eye sun_eye) (list 'sun_push sun_push)
 				(list 'flat_from (first flat)) (list 'flat_to (second flat)) (list 'flat_y flat_y))) (land-morphs))
 		;the headlights, below the eye, on through dusk as the light goes
 		lit (list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'haze haze) (list 'eye eye)

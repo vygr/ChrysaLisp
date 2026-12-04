@@ -10,11 +10,15 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/drive/look.shader")
+(import "apps/demos/drive/land_morph.shader")
 
 ;how the world is seen, and the sun's view, lib/gpu/sun.inc; and where
 ;it is seen from
 (definput :mat4 lens sun_lens)
 (definput :vec3 eye)
+;the eye the sun's map was drawn from, the land in it brought to the
+;level up as seen from there, land_sun.shader
+(definput :vec3 sun_eye)
 ;how far off, across the land, a vertex begins to be brought to the
 ;level up, and is all of it
 (definput :vec2 morph)
@@ -40,14 +44,14 @@
 (defvarying :float fade)
 
 (defun main :vec4 ()
-	(defq off (length (- (:xz position) (:xz eye)))
-		blend (min 1.0 (max 0.0 (/ (- off (:x morph)) (- (:y morph) (:x morph)))))
-		level (ease flat_from flat_to off)
-		at (vec4 (:x position) (mix (mix (:y position) (:x coarse) blend) flat_y level) (:z position) 1.0))
-	(setq place (:xyz at) facing (normalize (mix (mix normal (:yzw coarse) blend) (vec3 0.0 1.0 0.0) level)) marks paint
-		;the sun's map is of the chunk as it is, not brought to the level
-		;up: looked up where it was drawn, or a face brought lower than
-		;it is would be in its own shade, a hill dark till near
-		sun_at (:xyz (* sun_lens (vec4 (+ (:xyz position) (* normal sun_push)) 1.0)))
+	(defq blend (morph-blend position eye morph) level (morph-flat position eye flat_from flat_to)
+		at (morph-place position coarse blend level flat_y)
+		;as the sun's map has it, brought to the level up as seen from the
+		;eye it was drawn from, so it is looked up where it was drawn and a
+		;chunk changing level changes no shade
+		sun_blend (morph-blend position sun_eye morph) sun_level (morph-flat position sun_eye flat_from flat_to)
+		sun_place (morph-place position coarse sun_blend sun_level flat_y))
+	(setq place (:xyz at) facing (morph-facing normal coarse blend level) marks paint
+		sun_at (:xyz (* sun_lens (vec4 (+ (:xyz sun_place) (* (morph-facing normal coarse sun_blend sun_level) sun_push)) 1.0)))
 		fade (ease haze_near haze_far (length (- place eye))))
 	(* lens at))

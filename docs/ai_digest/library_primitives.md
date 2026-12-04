@@ -793,11 +793,14 @@ Macros for assembling declarative widget hierarchies.
 	*	`(land-normals hs v cell)`, `(land-mesh fine coarse x0 z0 cell cells
 		extras floors faces face_near side_reach eps skirt flat) ->
 		(verts lo hi)`: the mesh, morphing to the level up, skirts, cut at
-		faces, each `(x z wx wz near)`, its plain cells reduced to within
-		flat. Every height of it is of the one grid: where a cut crosses a
-		cell's side each side's point is that side's corner's height, the
-		one point if less than `+land_weld` apart, and no triangle with a
-		corner twice is made.
+		faces, each `(x z wx wz near edges)`, its plain cells reduced to
+		within flat. Every height of it is of the one grid: where a cut
+		crosses a cell's side each side's point is that side's corner's
+		height, or behind it the height of what stands along the cut there,
+		`edges` each side `((across height) ...)`, `(land-edge edges
+		across)`, so the land meets a wall's top; the one point if less than
+		`+land_weld` apart; an end of a mouth within it of an end of the cut
+		that end; no triangle with a corner twice is made.
 
 *	**Reduce**, `lib/mesh/reduce.inc`: `(mesh-reduce verts tris locked tol
 	plan held) -> tris`, a height field's triangles fewer. tris each (a b

@@ -157,6 +157,10 @@
 	;how far in front and behind a portal's face the land's heights there
 	;are taken; the land is cut along it across its block, (chunk-mouth)
 	+wing_step +double_1 +wing_far (n2d 80) +wing_least (n2d 0.1) +wing_hair (n2d 0.01)
+	;how far a face may be moved along its way so its cut is clear of the
+	;grid's places by +face_clear, (chunk-faces), the first that is
+	+face_clear (n2d 0.02) +face_reach_shift (n2d 0.2)
+	+face_shifts ''(0 0.02 -0.02 0.04 -0.03 0.06 0.08 0.1 0.12)
 	+face_eps (n2d 0.05)
 	;how far from a portal no tree stands, past its block, so no crown
 	;comes through it
@@ -618,6 +622,48 @@
 		(. c :insert :stands_held out))
 	out)
 
+(defun face-shift (fx fz wx wz)
+	; (face-shift fx fz wx wz) -> metres
+	;how far along its way a face is moved so its cut is clear of the
+	;grid's places, (chunk-faces)
+	(defq reach (n2d (n2i (/ +wing_far +clay_cell))) lo_x (- fx +wing_far) lo_z (- fz +wing_far)
+		i0 (n2i (floor (/ lo_x +clay_cell))) j0 (n2i (floor (/ lo_z +clay_cell))) w (* 2 (inc (n2i reach)))
+		near (list))
+	;the places within a few cm of any of the cuts, their way past the face
+	(times w (defq i (+ i0 (!)) x (* (n2d i) +clay_cell))
+		(times w (defq z (* (n2d (+ j0 (!))) +clay_cell) dx (- x fx) dz (- z fz)
+				along (+ (* dx wx) (* dz wz)) across (abs (- (* dz wx) (* dx wz))))
+			(and (< across +wing_far) (< (abs (- along +face_eps)) +face_reach_shift) (push near along))))
+	(ifn (some (lambda (k) (defq k (n2d k)) (if (notany (# (< (abs (- %0 (+ +face_eps k))) +face_clear)) near) k)) +face_shifts)
+		+double_0))
+
+(defun chunk-faces (c)
+	; (chunk-faces c) -> ((x z wx wz) ...)
+	;each portal block's face, kept in the circuit: its middle and the way
+	;into the tunnel, square to the road at the face as the block is, the
+	;land cut along it, (chunk-land), +face_eps behind it; the face moved
+	;along its way by one of +face_shifts, the first that leaves no place of
+	;the grid of the finest land within +face_clear of the cut out to
+	;+wing_far across it, so no point of the cut is made a hair from one, a
+	;coarser level's places some of those
+	(unless (defq out (. c :find :faces))
+		(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
+		(defq n (length xs) out (map (lambda ((p way))
+				(defq f (% (+ (- p (* way +portal_k)) n n) n))
+				(defq fx (elem-get xs f) fz (elem-get zs f) wx (* (n2d way) (elem-get txs f)) wz (* (n2d way) (elem-get tzs f))
+					shift (face-shift fx fz wx wz))
+				(list (+ fx (* wx shift)) (+ fz (* wz shift)) wx wz))
+			(second (chunk-tunnels c))))
+		(. c :insert :faces out))
+	out)
+
+(defun wing-span (wing across hide)
+	; (wing-span wing across hide) -> lat
+	;how far out from the face's middle a portal's block and its wing reach
+	;on the side across is, the block's side if no wing, (chunk-wings)
+	(defq tops (elem-get wing (if (> across +double_0) 0 1)))
+	(if (nempty? tops) (first (last tops)) hide))
+
 (defun wing-top (tops lat)
 	; (wing-top tops lat) -> height
 	;a wing's top lat across from the face's middle, between its two tops
@@ -652,15 +698,19 @@
 		(bind '(xs zs txs tzs hs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs :hs)))
 		(bind '(gl gr) (chunk-side-runs c :gravel_sides (chunk-traps c)))
 		(bind '(rl rr) (chunk-barrier-reach c))
+		(bind '(sl sr) (chunk-stands-held c))
 		(defq n (length xs) hw (* (. c :find :width) +double_1/2) we (+ hw +bed_edge) hide (chunk-mouth c)
+			stand (+ +stand_gap (* +stand_tread (n2d +stand_steps)))
 			tube (max we (+ hw +kerb_wide +tube_side +tube_shell)) land (. c :find :land) lift (chunk-lift c))
 		(setq out (map (lambda ((p way))
 				(defq f (% (+ (- p (* way +portal_k)) n n) n) h (elem-get hs f) wx (* (n2d way) (elem-get txs f)) wz (* (n2d way) (elem-get tzs f))
 					over (+ h +tube_crown +tube_cover +land_cover) block_top (+ over +portal_lip))
 				(map (lambda (s)
-						;the road's edge this side: the left of the way in is the
-						;road's left going in, its right coming out
-						(defq left (= s way) e (+ we (if left (max (elem-get gl f) (elem-get rl f)) (max (elem-get gr f) (elem-get rr f))))
+						;the road's edge this side, its gravel and stand too, as
+						;(chunk-carve) has it: the left of the way in is the road's
+						;left going in, its right coming out
+						(defq left (= s way) e (+ we (if left (max (elem-get gl f) (elem-get rl f)) (max (elem-get gr f) (elem-get rr f)))
+								(if (> (elem-get (if left sl sr) f) +double_0) stand +double_0))
 							lat hide tops (list) going :t over_was +double_0)
 						(while (and going (<= lat +wing_far))
 							(defq x (+ (elem-get xs f) (* (n2d s) (neg wz) lat)) z (+ (elem-get zs f) (* (n2d s) wx lat))
@@ -722,7 +772,7 @@
 		hide (+ hw +kerb_wide +tube_side +portal_side)
 		;how deep a portal's block is, from its face into the tunnel
 		deep (* (n2d (* 2 +portal_k)) step)
-		grounds (chunk-grounds c) lift (chunk-lift c) wings (chunk-wings c)
+		grounds (chunk-grounds c) lift (chunk-lift c) wings (chunk-wings c) faces (chunk-faces c)
 		;how far behind the cut the land is held to a wing's top: a cell, so
 		;a place of the grid is, and the wall's thickness
 		wing_hold (+ cell +wall_thick)
@@ -750,13 +800,10 @@
 		;land is cut along the face, (chunk-faces), so it steps there
 		(lambda (i)
 			(defq near +portal_guard guard :nil block :nil wi 0)
-			(each (lambda ((p way))
+			(each (lambda ((p way) face)
 					(when (< (defq apart (curve-apart i p n)) near)
-						(defq f (% (+ (- p (* way +portal_k)) n n) n))
-						(setq near apart block (<= apart +portal_k) wi (!)
-							guard (list (elem-get xs f) (elem-get zs f)
-								(* (n2d way) (elem-get txs f)) (* (n2d way) (elem-get tzs f)) wi))))
-				portals)
+						(setq near apart block (<= apart +portal_k) wi (!) guard (cat face (list wi)))))
+				portals faces)
 			(defq h (elem-get hs i))
 			(cat (list h (elem-get banks i) (>= (elem-get ramps i) +double_1) (> (elem-get seats i) +no_lo)
 				(> (elem-get tunnels i) +double_0) (+ h +tube_crown +tube_cover +land_cover) guard block
@@ -824,14 +871,28 @@
 							(defq past (max (- along deep) (- lat hide)))
 							(if (<= past +double_0) (elem-set hhi q (min (elem-get hhi q) over)))
 							(elem-set ceils q (min (elem-get ceils q) (+ over (* (max +double_0 past) +cut_slope)))))
-						;past the block's side, just behind its wing, held to the
-						;wing's top, (chunk-wings), so the hill meets the wall
+						;past the block's side, behind its wing, the land cut back from
+						;the wing's top at +cut_slope, as from the block's, so no bank
+						;stands over it; just behind it held to it, (chunk-wings), so
+						;the hill meets the wall
+						(when (and guard (> lat hide) (>= along +double_0))
+							(defq tops (elem-get (elem-get wings gwi) (if (> across +double_0) 0 1)))
+							(and (nempty? tops) (<= lat (first (last tops)))
+								(elem-set ceils q (min (elem-get ceils q) (+ (wing-top tops lat) (* along +cut_slope))))))
 						(when (and guard (> lat hide) (>= along +double_0) (< along wing_hold))
 							(defq tops (elem-get (elem-get wings gwi) (if (> across +double_0) 0 1)))
 							(when (and (nempty? tops) (<= lat (first (last tops))))
 								(defq top (wing-top tops lat))
 								(elem-set hhi q (min (elem-get hhi q) top)) (elem-set hlo q (max (elem-get hlo q) top))
 								(elem-set ceils q (min (elem-get ceils q) top)) (elem-set floors q (max (elem-get floors q) top))))
+						;past the block and its wings, behind the face's line, the
+						;bank cut back from the cutting in front: its ceiling the
+						;cutting's there, rising at +cut_slope the further behind,
+						;so the bank's end is a slope from the cutting, no step
+						(and guard (>= along +double_0) (> lat (wing-span (elem-get wings gwi) across hide))
+							(elem-set ceils q (min (elem-get ceils q)
+								(+ (- (+ h (* bank (max (neg hw) (min hw d)))) +under) (* a grade)
+									(* (+ (max +double_0 (- beyond +berm)) along) +cut_slope)))))
 						;its bank a seed of the floor too, falling from it
 						(when (<= ad (+ tube +berm))
 							(elem-set hlo q (max (elem-get hlo q) over))
@@ -963,20 +1024,6 @@
 	;bigger each way
 	(elem-get (first (land-grid c x z +clay_cell 1 +at_reach)) 0))
 
-(defun chunk-faces (c)
-	; (chunk-faces c) -> ((x z wx wz) ...)
-	;each portal block's face, kept in the circuit: its middle and the way
-	;into the tunnel, square to the road at the face as the block is, the
-	;land cut along it, (chunk-land)
-	(unless (defq out (. c :find :faces))
-		(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
-		(defq n (length xs) out (map (lambda ((p way))
-				(defq f (% (+ (- p (* way +portal_k)) n n) n))
-				(list (elem-get xs f) (elem-get zs f) (* (n2d way) (elem-get txs f)) (* (n2d way) (elem-get tzs f))))
-			(second (chunk-tunnels c))))
-		(. c :insert :faces out))
-	out)
-
 (defun chunk-land (c level cx cz)
 	; (chunk-land c level cx cz) -> (box verts places)
 	;a chunk of land, its box and its mesh, and its trees if it is one of
@@ -998,7 +1045,7 @@
 	;cutting's land and its back the tunnel's earth, the step a wall of the
 	;land the block hides, open across the block's width, the tunnel's mouth,
 	;the heights where the cut crosses each its cell's corner's on its side
-	(defq faces (map (lambda (f w) (cat f (list (reduce (lambda (m tops) (if (nempty? tops) (max m (first (last tops))) m)) w (chunk-mouth c)))))
+	(defq faces (map (lambda (f w) (cat f (list (reduce (lambda (m tops) (if (nempty? tops) (max m (first (last tops))) m)) w (chunk-mouth c)) w)))
 			(chunk-faces c) (chunk-wings c)))
 	(bind '(out lo hi) (land-mesh fine coarse x0 z0 cell cells (list gravels verges) roofs faces
 		(reduce (lambda (m f) (max m (elem-get f 4))) faces (chunk-mouth c)) (chunk-mouth c) +face_eps (defq skirt (* cell +skirt_cells)) +land_flat))

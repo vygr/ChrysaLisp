@@ -104,6 +104,20 @@
 	(times (* w w) (push from (if (= (elem-get vals (!)) none) -1 (!))))
 	(land-spread-grid vals (cat vals) from w (* (if up (neg slope) slope) cell) up))
 
+(defun land-edge (edges across)
+	; (land-edge edges across) -> :nil | height
+	;the height of what stands along a face across from its middle, edges
+	;((across height) ...) each side, to the left first, :nil if nothing
+	;does there, (land-mesh)
+	(when edges
+		(defq tops (elem-get edges (if (> across +double_0) 0 1)) l (abs across))
+		(when (and (> (length tops) 1) (<= (first (first tops)) l (first (last tops))))
+			(defq k (some (lambda ((at &ignore)) (if (> at l) (!))) tops))
+			(cond ((not k) (second (last tops)))
+				((bind '(l0 t0) (elem-get tops (dec k)))
+					(bind '(l1 t1) (elem-get tops k))
+					(+ t0 (* (- t1 t0) (/ (- l l0) (- l1 l0)))))))))
+
 (defun land-crop (a w m v)
 	; (land-crop a w m v) -> doubles
 	;the v by v grid of the w by w grid a, m places in each way
@@ -134,9 +148,12 @@
 	;(land-normals), coarse those of the level up, a cell twice as big,
 	;or :nil for the top level, its own; extras the doubles of what else a
 	;vertex has at each place of fine's grid, floors how high a skirt may
-	;hang down to; faces each (x z wx wz near) a face it is cut along within
-	;near of its middle across it, face_near the most of them, eps behind
-	;it, a wall of the land closing its step but
+	;hang down to; faces each (x z wx wz near edges) a face it is cut along
+	;within near of its middle across it, face_near the most of them, eps
+	;behind it, edges :nil or the heights of what stands along it each side,
+	;((across height) ...) out from its middle, to the left of its way and to
+	;the right, the land behind it meeting them, a wall of the land closing
+	;its step but
 	;within side_reach of the face along it, its mouth, open, the heights
 	;where it crosses a cell's side its corners' on each side;
 	;skirt how far a skirt hangs; flat how far from its height, and the
@@ -180,28 +197,30 @@
 			;the face that crosses cell i j near enough, if one does, its
 			;corners' places along it
 			(defq ps (map (lambda ((a b)) (elem-get verts (+ (* (+ j b) w) i a))) '((0 0) (0 1) (1 1) (1 0))) hit :nil)
-			(each (lambda ((fx fz wx wz near))
+			(each (lambda ((fx fz wx wz near edges))
 					(unless hit
 						(defq ss (map (# (- (+ (* (- (elem-get %0 0) fx) wx) (* (- (elem-get %0 2) fz) wz)) eps)) ps)
 							ls (map (# (abs (- (* (- (elem-get %0 2) fz) wx) (* (- (elem-get %0 0) fx) wz)))) ps))
 						(and (< (reduce (const min) ss (first ss)) +double_0) (> (reduce (const max) ss (first ss)) +double_0)
 							(< (reduce (const min) ls (first ls)) near)
-							(setq hit (list ps ss wx wz fx fz i j)))))
+							(setq hit (list ps ss wx wz fx fz i j edges)))))
 				faces)
 			hit)
-		cut-at (lambda (a b sa sb wx wz)
+		cut-at (lambda (a b sa sb wx wz fx fz edges)
 			;where the face crosses from a to b, the point in front and the
 			;point behind, each the height of the corner of its side, of the
-			;grid, the one height where they are less than +land_weld apart,
-			;and brought to the level up as it is
+			;grid, the one behind of what stands along the face there if
+			;anything does, (land-edge), the one height where they are less
+			;than +land_weld apart, and brought to the level up as it is
 			(defq t (/ sa (- sa sb)) m (nums-add a (nums-scale (nums-sub b a) t))
 				x (elem-get m 0) z (elem-get m 2)
 				fy (elem-get (if (< sa +double_0) a b) 1) by (elem-get (if (< sa +double_0) b a) 1)
+				by (ifn (land-edge edges (- (* (- z fz) wx) (* (- x fx) wz))) by)
 				;a step less than +land_weld none, the one height
 				by (if (< (abs (- by fy)) +land_weld) fy by) fy (doubles fy) by (doubles by))
 			(list (cat (slice m 0 1) fy (slice m 2 ce) fy (slice m (inc ce) (+ ce 4)))
 				(cat (slice m 0 1) by (slice m 2 ce) by (slice m (inc ce) (+ ce 4)))))
-		cut (lambda ((ps ss wx wz fx fz ci cj))
+		cut (lambda ((ps ss wx wz fx fz ci cj edges))
 			;the cell's front and back, each a fan of its corners and where
 			;the face crosses its sides. Each of them brought to the level up
 			;as it is, its own height and normal: the level up has the same
@@ -218,7 +237,7 @@
 					(if (<= sa +double_0) (push front a))
 					(if (>= sa +double_0) (push back a))
 					(when (< (* sa sb) +double_0)
-						(bind '(fv bv) (cut-at a b sa sb wx wz))
+						(bind '(fv bv) (cut-at a b sa sb wx wz fx fz edges))
 						;welded, the one point, where its step is less than
 						;+land_weld, or the cell over the side is not cut, the cut
 						;ended there: that cell has the point as a corner more
@@ -268,6 +287,11 @@
 					((= l1 l2) (if (< (abs l1) side_reach) (list +double_0 +double_1) (list +double_1 +double_1)))
 					(:t (defq ua (/ (- (neg side_reach) l1) (- l2 l1)) ub (/ (- side_reach l1) (- l2 l1)))
 						(list (max +double_0 (min ua ub)) (min +double_1 (max ua ub))))))
+				;an end of the mouth within +land_weld of an end of the cut is
+				;that end, so no point is made a hair from another
+				(defq span (abs (- l2 l1))
+					ta (cond ((< (* ta span) +land_weld) +double_0) ((< (* (- +double_1 ta) span) +land_weld) +double_1) (ta))
+					tb (cond ((< (* tb span) +land_weld) +double_0) ((< (* (- +double_1 tb) span) +land_weld) +double_1) (tb)))
 				(cond
 					((>= ta tb) (wall-over f1 b1 f2 b2))
 					(:t (defq fa f1 ba b1 fb f2 bb b2)
@@ -361,12 +385,12 @@
 				(defq a (vert-at ai aj) b (vert-at bi bj) ha (skirt-at ai aj) hb (skirt-at bi bj)
 					hit (if (nempty? faces) (cut-cell ci cj)) sa +double_0 sb +double_0)
 				(when hit
-					(defq wx (elem-get hit 2) wz (elem-get hit 3) fx (elem-get hit 4) fz (elem-get hit 5)
+					(defq wx (elem-get hit 2) wz (elem-get hit 3) fx (elem-get hit 4) fz (elem-get hit 5) edges (elem-get hit 8)
 						sa (- (+ (* (- (elem-get a 0) fx) wx) (* (- (elem-get a 2) fz) wz)) eps)
 						sb (- (+ (* (- (elem-get b 0) fx) wx) (* (- (elem-get b 2) fz) wz)) eps)))
 				(cond
 					((< (* sa sb) +double_0)
-						(bind '(fv bv) (cut-at a b sa sb wx wz))
+						(bind '(fv bv) (cut-at a b sa sb wx wz fx fz edges))
 						(defq pa (if (< sa +double_0) fv bv) pb (if (< sa +double_0) bv fv))
 						(skirt-seg a pa ha (hung pa ha) back) (skirt-seg pb b (hung pb hb) hb back))
 					((skirt-seg a b ha hb back))))
@@ -388,5 +412,5 @@
 	(list out lo hi))
 
 ;module
-(export-symbols '(+land_no_lo +land_no_hi land-crease land-slabs land-spread land-crop land-normals land-mesh))
+(export-symbols '(+land_no_lo +land_no_hi land-crease land-slabs land-spread land-edge land-crop land-normals land-mesh))
 (env-pop)

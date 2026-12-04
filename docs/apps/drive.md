@@ -128,10 +128,14 @@ Its springs come next.
   bore, the land cut along the block's face. Each side of the block a
   wing wall in the face's plane, (chunk-wings): its top one straight
   line from the block's top down to where the hill behind meets the
-  cutting in front, the land behind held to it, the cut along the face
-  across the block and both wings, so the step between the cutting and
-  the hill is behind concrete. Each face square to the road at the face,
-  as the block is.
+  cutting in front, the road's edge its gravel and stand too as the land
+  has it; the cut along the face across the block and both wings takes
+  the wing's top as its height behind, the land just behind held to it
+  and cut back from it at a cutting's slope, so no bank stands over the
+  wall; past the wings the bank's end cut back from the cutting in front,
+  a slope, no step. Each face square to the road at the face, as the
+  block is, and moved a few centimetres along its way, the first of
+  +face_shifts that leaves no place of the grid within 2 cm of its cut.
 * Every built thing is a closed solid of its own, wound right, made by the
   kit of `lib/mesh/`: a section swept along the track, its ends capped,
   or a column: the track's bed with its kerbs and gravel, each barrier
