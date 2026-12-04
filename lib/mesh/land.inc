@@ -20,6 +20,8 @@
 
 ;each height fitted to its bounds, in VP, lib/mesh/lisp.vp
 (ffi (path-to-absolute "./land_fit") land-fit)
+;a grid's seeds spread, in VP, lib/mesh/lisp.vp, (land-spread)
+(ffi (path-to-absolute "./land_spread") land-spread-grid)
 ; (land-fit hs los his hlo hhi floors soft share) -> :nil
 ;each height of hs fitted to its bounds, each a doubles of a height a
 ;place, none +land_no_lo or +land_no_hi: held up to its soft floor, los,
@@ -89,49 +91,26 @@
 						'() gi0 (inc gi1)))
 				'() gj0 (inc gj1))))))
 
-(defun land-nears (vv)
-	; (land-nears vv) -> nears
-	;for each of vv places, the level of the nearest sample of a line that
-	;reaches it, how far from it, the first that reaches it, 1 if another
-	;of the same crossing does, and the highest and lowest level of all
-	(list (fill (doubles) vv +double_0) (fill (doubles) vv +land_no_hi) (fill (doubles) vv +double_-1)
-		(fill (doubles) vv +double_0) (fill (doubles) vv +land_no_lo) (fill (doubles) vv +land_no_hi)))
+(defun land-spread (vals w cell slope up)
+	; (land-spread vals w cell slope up)
+	;a grid of w by w values, cell apart, those set its seeds and the rest
+	;none, +land_no_hi, or with up +land_no_lo: each place given the lowest
+	;of every seed's value and slope a metre the way from it, or with up the
+	;highest less it, so nowhere is it steeper than slope, and the land of
+	;two lines meets with no step. Each pass carries the seed that is best
+	;for each place on to its neighbours, the way from it the true distance,
+	;corners and all; down and back, twice, in VP. In place
+	(defq none (if up +land_no_lo +land_no_hi) from (nums))
+	(times (* w w) (push from (if (= (elem-get vals (!)) none) -1 (!))))
+	(land-spread-grid vals (cat vals) from w (* (if up (neg slope) slope) cell) up))
 
-(defun land-near (nears q i ad to zones n apart)
-	; (land-near nears q i ad to zones n apart)
-	;sample i of a closed line of n reaches place q, ad from it, its level
-	;there to: the nearest kept, and q marked of a crossing if a sample of
-	;the same zone of zones, a crossing's, more than apart round the line
-	;from the first that reached it, does too
-	(bind '(levels near firsts mixed tops bottoms) nears)
-	(defq led (elem-get firsts q))
-	(cond
-		((< led +double_0) (elem-set firsts q (n2d i)))
-		((and (> (elem-get zones i) +double_0) (= (elem-get zones i) (elem-get zones (n2i led)))
-				(> (curve-apart i (n2i led) n) apart))
-			(elem-set mixed q +double_1)))
-	(elem-set tops q (max (elem-get tops q) to))
-	(elem-set bottoms q (min (elem-get bottoms q) to))
-	(when (< ad (elem-get near q))
-		(elem-set near q ad)
-		(elem-set levels q to)))
-
-(defun land-near-fit (nears hlo hhi)
-	; (land-near-fit nears hlo hhi)
-	;the hard bounds held to the nearest line's level at each place one
-	;reaches, so where one stretch reaches over another's, round a hairpin,
-	;by a stretch back the other way, a place is never held to the other's;
-	;where both roads of a crossing reach it, as high as the highest and no
-	;higher than the lowest, the lowest winning, so no place stands up to
-	;the road over among its neighbours
-	(bind '(levels near & mixed tops bottoms) nears)
-	(times (length near)
-		(when (< (elem-get near (!)) +land_no_hi)
-			(defq lo (elem-get levels (!)) hi lo)
-			(when (> (elem-get mixed (!)) +double_0)
-				(setq lo (elem-get tops (!)) hi (elem-get bottoms (!))))
-			(elem-set hlo (!) (max (elem-get hlo (!)) lo))
-			(elem-set hhi (!) (min (elem-get hhi (!)) hi)))))
+(defun land-crop (a w m v)
+	; (land-crop a w m v) -> doubles
+	;the v by v grid of the w by w grid a, m places in each way
+	(defq out (doubles))
+	(times v (defq j (+ (!) m))
+		(each! (lambda (x) (push out x)) (list a) (+ (* j w) m) (+ (* j w) m v)))
+	out)
 
 (defun land-normals (hs v cell)
 	; (land-normals hs v cell) -> doubles
@@ -408,5 +387,5 @@
 	(list out lo hi))
 
 ;module
-(export-symbols '(+land_no_lo +land_no_hi land-crease land-slabs land-nears land-near land-near-fit land-normals land-mesh))
+(export-symbols '(+land_no_lo +land_no_hi land-crease land-slabs land-spread land-crop land-normals land-mesh))
 (env-pop)

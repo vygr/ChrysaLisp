@@ -774,9 +774,12 @@ Macros for assembling declarative widget hierarchies.
 	*	`(land-slabs x0 z0 cell v xs zs txs tzs ks step spread inside reach_at
 		start visit)`: each sample of a line whose slab reaches the grid,
 		`(start i) -> ctx`, then `(visit ctx i q a d ad dx dz)` each place.
-	*	`(land-nears vv)`, `(land-near nears q i ad to zones n apart)`,
-		`(land-near-fit nears hlo hhi)`: the nearest stretch's level, the
-		lowest of a crossing's two roads.
+	*	`(land-spread vals w cell slope up)`: seeds of a grid spread: each
+		place the lowest of every seed's value and slope a metre the way from
+		it, or with up the highest less it, a cutting's ceiling and a bank's
+		floor, nowhere steeper than slope. Its passes are the native
+		`(land-spread-grid vals base from w rise up)`, `lib/mesh/lisp.vp`.
+		`(land-crop a w m v)` a grid made m places bigger each way, cut back.
 	*	`(land-fit hs los his hlo hhi floors soft share)`: soft bounds, a
 		cutting's top eased, `(land-crease a b k)`, then hard;
 		`+land_no_lo` `+land_no_hi` none.

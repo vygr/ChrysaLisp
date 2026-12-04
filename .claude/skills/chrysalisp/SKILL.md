@@ -564,6 +564,20 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	sections and their sweeps, never faces put by hand. Each solid is made
 	by the one chunk that owns its samples. `mesh/test_kit`.
 
+*	**Land is filler, it decides nothing:** the track and its furniture
+	decide every edge first; the land only fills between them.
+	`lib/mesh/land.inc`: the places under each road and its berm are
+	seeds of its level, a structure's too, and `(land-spread)` grows them
+	into a cutting's ceiling and a bank's floor, nowhere steeper than
+	their slopes, so no line where one rule hands over to another can step
+	it. Where two roads have no room for a slope between them, that is a
+	structure's to take, a junction's, never a land rule's: the land
+	patched place by place only moves the step (2026-12-04). It stays a
+	height field cut by feature lines; anything with a hole through it, a
+	tunnel, is a structure owning that topology, the land opening where it
+	meets it. Each chunk's grid is made the slopes' reach bigger and cut
+	back, so chunks agree.
+
 *	**Turns and going places:** `lib/math/quaternion.inc`, quaternions,
 	their product and turn of vec3s natives; `lib/nav/`, a graph and its
 	routes by A*, paths, and `Nav`, a thing that routes and follows, its

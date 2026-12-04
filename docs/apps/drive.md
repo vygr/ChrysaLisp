@@ -284,12 +284,17 @@ user's `drive.tre`: so a place held is there again to look at.
   furniture, `(chunk-swept)`, each a closed solid of `lib/mesh/sweep.inc`,
   and the child of a `Jobs` farm that makes one. The track and its
   furniture come first, all of the seed: the tunnels and bridges, the
-  walls under crossings, the barriers, the stands. The land is then one
-  function of a place, the track's hard bounds, its berm, a bridge's room,
-  a tunnel's earth, given way to by the soft, the slopes: each sample's
-  slab, (land-slabs), the nearest stretch's level, (land-near), the
-  bounds fitted, (land-fit), and the mesh, (land-mesh), of
-  `lib/mesh/land.inc`, Drive giving what is its own of each place. The
+  walls under crossings, the barriers, the stands. The land is then the
+  filler between them, deciding nothing: each sample's slab, (land-slabs),
+  gives each place it reaches the road's ceiling and floor, its level,
+  grade, bank and edge as they are beside the place, rising at a
+  cutting's slope and falling at a bank's from the line of its edge, a
+  bridge's span its room only, a tunnel's earth and a portal's cut back
+  their own; those seeds spread, (land-spread), so nowhere is the land
+  steeper than its slopes and two roads' land meets with no step; the bounds fitted,
+  (land-fit), and the mesh, (land-mesh), of `lib/mesh/land.inc`. Each
+  chunk's grid is made +clay_reach, 40 m, bigger each way and cut back, so
+  a road just past it shapes it as it shapes the chunk next to it. The
   cells no cut crosses are then made of fewer triangles, (mesh-reduce),
   each place within +land_flat, 5 cm, of its height and the coarser
   level's, the chunk's border kept so chunks meet.
