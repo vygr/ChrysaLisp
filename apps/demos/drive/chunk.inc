@@ -82,6 +82,12 @@
 	+cut_slope (n2d 1.2) +fill_slope (n2d 0.7) +slope_reach (n2d 24) +slope_more (n2d 10)
 	;how deep a skirt hangs, in cells
 	+skirt_cells (n2d 1.5)
+	;how far in height the ground eases onto a cutting's slope at its top,
+	;so the crease is a shoulder a couple of cells across that the grid
+	;follows, not a line it steps along; and no
+	;more than this share of how far apart the two slopes are, so it fades
+	;to none where they meet at the berm and the land there is as it was
+	+crease_soft (n2d 12) +crease_share +double_1/2
 	;how wide a kerb is and how far proud of the road it stands; how far past the road's edge the track's flat
 	;edge reaches and how deep its bed is; how deep a deck's girder, how far apart its
 	;columns, in samples, and how wide one is
@@ -267,6 +273,24 @@
 		(. c :insert :bridges out))
 	out)
 
+(defun chunk-cross-zones (c)
+	; (chunk-cross-zones c) -> doubles
+	;each sample of the road by a crossing, kept in the circuit: the
+	;crossing's number from 1, both its roads as far either way as the
+	;road over is a bridge, (chunk-bridges), and a berm more, or 0 none
+	(unless (defq out (. c :find :cross_zones))
+		(defq hs (. c :find :hs) n (length hs) out (fill (doubles) n +double_0) hw (* (. c :find :width) +double_1/2)
+			more (n2i (ceil (/ (+ hw +bed_edge +berm) (. c :find :step)))))
+		(each (lambda ((i j) kind)
+				(defq span (+ (chunk-cross-reach c i j (if (eql kind :stack) (+ hw +kerb_wide +tube_side +tube_shell) (+ hw +bed_edge +under_thick)))
+						+cross_past more)
+					zone (n2d (inc (!))))
+				(each (lambda (m) (each! (lambda () (elem-set out (% (+ (!) n n) n) zone)) '() (- m span) (+ m span 1)))
+					(list i j)))
+			(. c :find :crosses) (. c :find :cross_kinds))
+		(. c :insert :cross_zones out))
+	out)
+
 (defun chunk-seats (c)
 	; (chunk-seats c) -> doubles
 	;where a bridge over a tunnel at a crossing sits on the tube's roof,
@@ -291,12 +315,15 @@
 	;at each sample how high over its edge the underside of the road over's
 	;deck is right over the wall, the wall's top, so the deck sits on it
 	;whatever the angle, bank and grade; and how far in under the deck the
-	;wall is there, the wall ending where that is 0, under the deck's side,
-	;none at all where the road under is in a tunnel
+	;wall is there, the less of its face to the road and its back, the wall
+	;ending square where that is 0, its one corner under the deck's side
+	;and the other in under the deck, so the deck may overhang it but it
+	;never stands out past the deck; none at all where the road under is
+	;in a tunnel
 	(unless (defq out (. c :find :underpasses))
 		(bind '(xs zs txs tzs hs banks) (map (# (. c :find %0)) '(:xs :zs :txs :tzs :hs :banks)))
 		(defq n (length hs) hw (* (. c :find :width) +double_1/2) we (+ hw +bed_edge)
-			wc (+ we (* +under_thick +double_1/2)) wo (+ we +wall_thick)
+			wc (+ we (* +under_thick +double_1/2)) wb (+ we +under_thick) wo (+ we +wall_thick)
 			left (fill (doubles) n +double_0) right (fill (doubles) n +double_0)
 			left_in (fill (doubles) n +no_lo) right_in (fill (doubles) n +no_lo))
 		(each (lambda ((i j) kind)
@@ -306,20 +333,24 @@
 					(each! (lambda ()
 							(defq k (% (+ (!) n n) n))
 							(each (lambda (side heights ins)
-									;the wall's middle, and the sample of the road over
-									;nearest it
-									(defq px (- (elem-get xs k) (* side wc (elem-get tzs k)))
-										pz (+ (elem-get zs k) (* side wc (elem-get txs k))) best 0 far +no_hi)
-									(each! (lambda ()
-											(defq q (% (+ (!) n n) n) dx (- px (elem-get xs q)) dz (- pz (elem-get zs q))
-												d (+ (* dx dx) (* dz dz)))
-											(if (< d far) (setq best q far d)))
-										'() (- over span) (+ over span 1))
-									;how far across the road over the wall is, how far in
-									;under its deck, and the deck's underside there
-									(defq off (- (* (- pz (elem-get zs best)) (elem-get txs best)) (* (- px (elem-get xs best)) (elem-get tzs best)))
-										in (- wo (abs off))
-										top (- (+ (elem-get hs best) (* (elem-get banks best) (max (neg hw) (min hw off)))) +deck_deep)
+									;a line of the wall so far out, its place at sample k, the
+									;sample of the road over nearest it, how far in under
+									;that's deck's side it is, and the deck's underside there
+									(defq line (lambda (w)
+											(defq px (- (elem-get xs k) (* side w (elem-get tzs k)))
+												pz (+ (elem-get zs k) (* side w (elem-get txs k))) best 0 far +no_hi)
+											(each! (lambda ()
+													(defq q (% (+ (!) n n) n) dx (- px (elem-get xs q)) dz (- pz (elem-get zs q))
+														d (+ (* dx dx) (* dz dz)))
+													(if (< d far) (setq best q far d)))
+												'() (- over span) (+ over span 1))
+											(defq off (- (* (- pz (elem-get zs best)) (elem-get txs best)) (* (- px (elem-get xs best)) (elem-get tzs best))))
+											(list (- we (abs off))
+												(- (+ (elem-get hs best) (* (elem-get banks best) (max (neg hw) (min hw off)))) +deck_deep))))
+									;its top as high as the deck's underside over its middle,
+									;how far in the less of its face and back
+									(defq top (second (line wc)))
+									(defq in (min (first (line we)) (first (line wb)))
 										u (- top (elem-get hs k) (* (elem-get banks k) side hw)))
 									(when (> in (elem-get ins k))
 										(elem-set ins k in)
@@ -579,7 +610,16 @@
 		hide (+ hw +kerb_wide +tube_side +portal_side)
 		;how deep a portal's block is, from its face into the tunnel
 		deep (* (n2d (* 2 +portal_k)) step)
-		grounds (chunk-grounds c) lift (chunk-lift c))
+		grounds (chunk-grounds c) lift (chunk-lift c)
+		;the track's level at each place, of the sample of the road nearest
+		;it whose track or berm reaches it, and how far from that sample; the
+		;first sample that reaches it, and 1 if the other road of the same
+		;crossing does too, (chunk-cross-zones), more than +clear_far round
+		;from it; and the highest and lowest level of them
+		levels (fill (doubles) (* v v) +double_0) nears (fill (doubles) (* v v) +no_hi)
+		firsts (fill (doubles) (* v v) +double_-1) mixed (fill (doubles) (* v v) +double_0)
+		tops (fill (doubles) (* v v) +no_lo) bottoms (fill (doubles) (* v v) +no_hi)
+		zones (chunk-cross-zones c) parts_apart (n2i (/ +clear_far step)))
 	(times n
 		(defq i (!) x (elem-get xs i) z (elem-get zs i)
 			;how far out the track is each side, its gravel and stand too
@@ -686,13 +726,37 @@
 									;under the track and a berm past it, level with it
 									((<= ad (+ e +berm))
 										(if (<= ad e) (elem-set verges q +double_1))
-										(elem-set hhi q (min (elem-get hhi q) to))
-										(unless bridge (elem-set hlo q (max (elem-get hlo q) to))))
+										(cond
+											(bridge (elem-set hhi q (min (elem-get hhi q) to)))
+											(:t (defq led (elem-get firsts q))
+												(cond
+													((< led +double_0) (elem-set firsts q (n2d i)))
+													((and (> (elem-get zones i) +double_0) (= (elem-get zones i) (elem-get zones (n2i led)))
+															(> (circuit-apart i (n2i led) n) parts_apart))
+														(elem-set mixed q +double_1)))
+												(elem-set tops q (max (elem-get tops q) to))
+												(elem-set bottoms q (min (elem-get bottoms q) to))
+												(when (< ad (elem-get nears q))
+													(elem-set nears q ad)
+													(elem-set levels q to)))))
 									(:t (defq off (- ad e +berm))
 										(elem-set his q (min (elem-get his q) (+ to (* off +cut_slope))))
 										(unless bridge (elem-set los q (max (elem-get los q) (- to (* off +fill_slope)))))))))
 						'() i0 (inc i1)))
-				'() j0 (inc j1))))))
+				'() j0 (inc j1)))))
+	;level with the nearest road: where the track or berm of one stretch
+	;reaches over another's, round a hairpin, by a stretch back the other
+	;way or a trap's reach, a road's own land is never held down to the
+	;other's; where the two roads of a crossing reach it, as high as the
+	;highest and no higher than the lowest, the lowest winning, so no
+	;place stands up to the road over among its neighbours
+	(times (* v v)
+		(when (< (elem-get nears (!)) +no_hi)
+			(defq lo (elem-get levels (!)) hi lo)
+			(when (> (elem-get mixed (!)) +double_0)
+				(setq lo (elem-get tops (!)) hi (elem-get bottoms (!))))
+			(elem-set hlo (!) (max (elem-get hlo (!)) lo))
+			(elem-set hhi (!) (min (elem-get hhi (!)) hi)))))
 
 (defun chunk-hash (h)
 	; (chunk-hash h) -> num
@@ -773,6 +837,13 @@
 		'() j0 j1)
 	(list places top))
 
+(defun crease-min (a b k)
+	; (crease-min a b k) -> double
+	;the lower of two heights, eased from one to the other where they are
+	;within k, so never higher than either and no crease where they cross
+	(defq d (max +double_0 (- k (abs (- a b)))))
+	(if (> d +double_0) (- (min a b) (/ (* d d) (* +double_4 k))) (min a b)))
+
 (defun land-grid (c gx gz cell v)
 	; (land-grid c gx gz cell v) -> (hs los his gravels verges roofs)
 	;the heights of a grid of v by v places, the first at gx gz, cell
@@ -787,10 +858,18 @@
 		(times v (push hs (+ lift (circuit-ground (+ gx (* (n2d (!)) cell)) z land))))
 		(task-slice))
 	(chunk-carve c gx gz cell v los his hlo hhi verges roofs)
-	;the soft bounds, then the hard, the track's high last so nothing
-	;buries it; los his then all of them, for the trees to keep off
+	;the soft bounds, a cutting's top eased onto by as much as the slopes
+	;are apart allows, (crease-min), only ever lowering the land, and not
+	;where a hard bound or a tunnel's roof is; a bank's foot as it was,
+	;so no land is eased up beside a portal or into the track; then the
+	;hard,
+	;the track's high last so nothing buries it; los his then all of them,
+	;for the trees to keep off
 	(times vv
-		(defq q (!) h (min (max (elem-get hs q) (elem-get los q)) (elem-get his q))
+		(defq q (!) lo (elem-get los q) hi (elem-get his q)
+			k (if (or (> (elem-get hlo q) +no_lo) (< (elem-get hhi q) +no_hi) (> (elem-get roofs q) +no_lo))
+				+double_0 (min +crease_soft (* (- hi lo) +crease_share)))
+			h (crease-min (max (elem-get hs q) lo) hi k)
 			h (min (max h (elem-get hlo q)) (elem-get hhi q)))
 		(elem-set hs q h)
 		(elem-set los q (max (elem-get los q) (elem-get hlo q)))

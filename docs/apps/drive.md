@@ -27,7 +27,11 @@ Its springs come next.
   steep or sharp has its waves made a fifth less till they are not. Its
   climbs reach some 20 to 60 m, the land fitted to them. It leans into its bends, a few of
   them the other way. A pick of the seed that turns back on itself, a
-  kink, is never taken.
+  kink, is never taken. No bend is tighter than 15 m round: where the
+  spline puts all of a hairpin's turn at its control point, a corner of
+  a few metres, the stretch round it is eased till its turn is spread
+  along it, so the hairpin stays a hairpin and the cars drive round it,
+  not pivot.
 * The road: white lines along its edges, red and white kerbs where it
   bends, standing a little proud, rising at each end; a chequered start
   line, behind it the grid, a chequered bar ahead of each car's slot;
@@ -110,7 +114,9 @@ Its springs come next.
   about 1 g.
 * Crossings: a bridge over the road under, its girder on columns set
   wider the more acute the crossing, walls by the road under meeting the
-  deck's underside exactly and ending under its sides; or, where the seed
+  deck's underside exactly and ending square under its sides, a corner
+  on the side's line and the deck overhanging the rest, never the wall
+  out past it; or, where the seed
   picks it and the crossing is near square, the road under in a short
   tunnel and the road over on a deck sitting on its tube.
 * Bridges and tunnels along the way as well, up to two of each, placed by
@@ -125,8 +131,13 @@ Its springs come next.
   from the track's own points, never a straight line across a banked road.
 * The land: fitted to the finished track, one height for each place
   whatever the level of detail it is drawn at. Under the track and a 6 m
-  berm beside it, level with it, then a cutting's slope or a bank's out to
-  where it meets the natural land; under a bridge's deck room under its
+  berm beside it, level with it, each place with the stretch of road
+  nearest it, so round a hairpin or by a stretch back the other way one
+  road's land is never held down to the other's, but at a crossing with
+  the lower road; then a cutting's slope or a bank's out to where it
+  meets the natural land, a cutting's top eased onto it over a shoulder,
+  so its edge is a curve the land's grid follows, not a line it steps
+  along; under a bridge's deck room under its
   girder; over a tunnel its earth, kept over the roof and banked down each
   side; behind a wall by the road under a crossing the road over's bank.
   Rolling hills, ridges in the hilly ones, hills rising far off to the
@@ -249,8 +260,9 @@ user's `drive.tre`: so a place held is there again to look at.
 `apps/demos/drive/`:
 
 * `circuit.inc`: a circuit of a seed, `(circuit-make seed)`, and the seed of
-  a name, `(circuit-seed name)`: the plan, the height, the bank, the kerbs,
-  chevron places, gravel traps and straights.
+  a name, `(circuit-seed name)`: the plan, its bends no tighter than 15 m,
+  `(circuit-round)`, the height, the bank, the kerbs, chevron places,
+  gravel traps and straights.
 * `resample.shader`: the engine's loop read at a step, a kernel run on
   the CPU, so its pitch is the revs', each sample the mean of four across
   the step.

@@ -92,6 +92,11 @@
 	;the most a step may turn from the one before, its cos: past it a kink,
 	;the line doubling back on itself, that the smoothed sharpness misses
 	+kink_cos (n2d 0.7)
+	;the least radius a sample may turn at, where the spline puts all of a
+	;hairpin's turn at its control point, a corner the smoothed sharpness
+	;misses; how far either side of a run of them the line is eased, in
+	;samples; how many passes it is eased between looks, and at most
+	+round_least (n2d 15) +round_span 60 +round_look 8 +round_passes 4000
 	;the height's waves: how many at most, the shortest, in metres, how
 	;high it rises and falls of the hills, the gentlest a crest or dip may
 	;be, its least radius, and what its picks are seeded from, past the
@@ -227,6 +232,89 @@
 		(push oxs (+ (elem-get xs at) (* u (- (elem-get xs j) (elem-get xs at)))))
 		(push ozs (+ (elem-get zs at) (* u (- (elem-get zs j) (elem-get zs at))))))
 	(list oxs ozs step))
+
+(defun circuit-turn (xs zs i)
+	; (circuit-turn xs zs i) -> double
+	;how sharp the closed line turns at sample i, 1 over its radius, plus
+	;to the left: the turn from the step before to the step after, over
+	;half their length
+	(defq n (length xs) i (% (+ (% i n) n) n) a (% (+ i n -1) n) b (% (inc i) n)
+		ax (- (elem-get xs i) (elem-get xs a)) az (- (elem-get zs i) (elem-get zs a))
+		bx (- (elem-get xs b) (elem-get xs i)) bz (- (elem-get zs b) (elem-get zs i)))
+	(/ (atan2 (- (* ax bz) (* az bx)) (+ (* ax bx) (* az bz)))
+		(* +double_1/2 (+ (sqrt (+ (* ax ax) (* az az))) (sqrt (+ (* bx bx) (* bz bz)))))))
+
+(defun circuit-resample-curve (xs zs)
+	; (circuit-resample-curve xs zs) -> (xs zs step)
+	;the closed line of samples near a step apart sampled again a whole
+	;number of them round, each step apart, along the Catmull-Rom curve
+	;through them the road is drawn on, not the straight between, so no
+	;bend is made a polygon
+	(defq n (length xs) lens (doubles +double_0) total +double_0)
+	(times n
+		(defq i (!) j (% (inc i) n) dx (- (elem-get xs j) (elem-get xs i)) dz (- (elem-get zs j) (elem-get zs i)))
+		(setq total (+ total (sqrt (+ (* dx dx) (* dz dz)))))
+		(push lens total))
+	(defq m (n2i (/ total +circuit_step)) step (/ total (n2d m)) oxs (doubles) ozs (doubles) at 0
+		mix (lambda (vs f)
+			(defq p0 (elem-get vs (% (+ at n -1) n)) p1 (elem-get vs at)
+				p2 (elem-get vs (% (inc at) n)) p3 (elem-get vs (% (+ at 2) n)) f2 (* f f) f3 (* f2 f))
+			(+ (* p1 (+ (- (* +double_2 f3) (* +double_3 f2)) +double_1)) (* p2 (- (* +double_3 f2) (* +double_2 f3)))
+				(* (- p2 p0) +double_1/2 (+ (- f3 (* +double_2 f2)) f)) (* (- p3 p1) +double_1/2 (- f3 f2)))))
+	(times m
+		(defq s (* step (n2d (!))))
+		(while (and (< at (dec n)) (> s (elem-get lens (inc at)))) (setq at (inc at)))
+		(defq l0 (elem-get lens at) f (/ (- s l0) (- (elem-get lens (inc at)) l0)))
+		(push oxs (mix xs f))
+		(push ozs (mix zs f)))
+	(list oxs ozs step))
+
+(defun circuit-round (xs zs step)
+	; (circuit-round xs zs step) -> (xs zs step)
+	;the closed line with no sample turning tighter than +round_least: the
+	;stretch round each run of those that do, +round_span either side, eased
+	;a pass at a time, each of its samples moved toward the middle of its
+	;two by a share that grows from none at the stretch's ends to half at
+	;its middle, so the turn spreads along it as a smooth swell with no
+	;edge, till none turns too tight, looked at every +round_look passes,
+	;or +round_passes; then sampled again a step apart along the curve the
+	;road is drawn on, (circuit-resample-curve). A line with none as it was
+	(defq n (length xs) most (/ +double_1 +round_least) runs (list))
+	(times n
+		(when (> (abs (circuit-turn xs zs (!))) most)
+			(if (and (nempty? runs) (<= (- (!) (second (last runs))) (* 2 +round_span)))
+				(elem-set (last runs) 1 (!))
+				(push runs (list (!) (!))))))
+	(cond
+		((empty? runs) (list xs zs step))
+		(:t (each (lambda ((i0 i1))
+					(defq lo (- i0 +round_span) len (+ (- i1 i0) (* 2 +round_span)) pass 0 shares (doubles)
+						rx (doubles) rz (doubles)
+						back (lambda ()
+							(each! (lambda (x z)
+									(defq i (% (+ (% (+ lo (!)) n) n) n))
+									(elem-set xs i x)
+									(elem-set zs i z))
+								(list rx rz) 1 len)))
+					(times (inc len)
+						(defq i (% (+ (% (+ lo (!)) n) n) n))
+						(push rx (elem-get xs i))
+						(push rz (elem-get zs i))
+						(push shares (* +double_1/2 (defq u (sin (/ (* +double_pi (n2d (!))) (n2d len)))) u)))
+					(defq inner (slice shares 1 len)
+						ease (lambda (r)
+							(defq at (slice r 1 len))
+							(cat (slice r 0 1)
+								(nums-add at (nums-mul inner (nums-sub (nums-scale (nums-add (slice r 0 (dec len)) (slice r 2 (inc len))) +double_1/2) at)))
+								(slice r len (inc len)))))
+					(while (and (< pass +round_passes)
+							(or (/= (% pass +round_look) 0)
+								(progn (back) (some! (lambda () (> (abs (circuit-turn xs zs (!))) most)) '() :nil (inc lo) (+ lo len)))))
+						(setq pass (inc pass) rx (ease rx) rz (ease rz))
+						(if (= (% pass 64) 0) (task-slice)))
+					(back))
+				runs)
+			(circuit-resample-curve xs zs))))
 
 (defun circuit-ways (xs zs step)
 	; (circuit-ways xs zs step) -> (txs tzs ks)
@@ -714,6 +802,8 @@
 			(task-slice)
 			(bind '(xs zs step) (circuit-resample xs zs))
 			(task-slice)
+			(bind '(xs zs step) (circuit-round xs zs step))
+			(task-slice)
 			(bind '(txs tzs ks) (circuit-ways xs zs step))
 			(task-slice)
 			(defq n (length xs) cell +grid_cell grid (circuit-grid xs zs cell)
@@ -762,5 +852,5 @@
 		out))
 
 ;module
-(export-symbols '(+cross_clear +stack_clear circuit-sine +stack_span +structure_clear circuit-structures circuit-crossings circuit-make circuit-land circuit-key circuit-seed circuit-spec circuit-apart circuit-smooth? circuit-gravel-depth circuit-ground circuit-woods))
+(export-symbols '(+cross_clear +stack_clear +clear_far circuit-sine +stack_span +structure_clear circuit-structures circuit-crossings circuit-make circuit-land circuit-key circuit-seed circuit-spec circuit-apart circuit-smooth? circuit-gravel-depth circuit-ground circuit-woods))
 (env-pop)
