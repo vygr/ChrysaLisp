@@ -39,19 +39,19 @@
 (defun profile-steepest (hs step)
 	; (profile-steepest hs step) -> grade
 	;the steepest grade of a profile
-	(defq n (length hs) most +double_0)
+	(defq n (length hs) widest +double_0)
 	(times n
-		(setq most (max most (abs (/ (- (elem-get hs (% (inc (!)) n)) (elem-get hs (% (+ (!) n -1) n))) (* +double_2 step))))))
-	most)
+		(setq widest (max widest (abs (/ (- (elem-get hs (% (inc (!)) n)) (elem-get hs (% (+ (!) n -1) n))) (* +double_2 step))))))
+	widest)
 
 (defun profile-sharpest (hs step)
 	; (profile-sharpest hs step) -> 1 over radius
 	;the sharpest crest or dip of a profile
-	(defq n (length hs) most +double_0)
+	(defq n (length hs) widest +double_0)
 	(times n
-		(setq most (max most (abs (/ (- (+ (elem-get hs (% (inc (!)) n)) (elem-get hs (% (+ (!) n -1) n)))
+		(setq widest (max widest (abs (/ (- (+ (elem-get hs (% (inc (!)) n)) (elem-get hs (% (+ (!) n -1) n)))
 			(* +double_2 (elem-get hs (!)))) (* step step))))))
-	most)
+	widest)
 
 (defun profile-solve (rows wants)
 	; (profile-solve rows wants) -> doubles
@@ -64,9 +64,9 @@
 		(while (< r n)
 			(if (> (abs (elem-get (elem-get m r) c)) (abs (elem-get (elem-get m p) c))) (setq p r))
 			(setq r (inc r)))
-		(defq swap (elem-get m c))
+		(defq held (elem-get m c))
 		(elem-set m c (elem-get m p))
-		(elem-set m p swap)
+		(elem-set m p held)
 		(defq pr (elem-get m c) pv (elem-get pr c) r (inc c))
 		(unless (< (abs pv) +profile_pivot_least)
 			(while (< r n)
@@ -99,11 +99,11 @@
 	;them laid along it
 	(defq n (length hs) hs (apply (const doubles) hs)
 		pairs (map (lambda ((i j)) (if (>= (elem-get hs i) (elem-get hs j)) (list i j) (list j i))) crosses)
-		most (reduce (const max) clears +double_0))
+		widest (reduce (const max) clears +double_0))
 	(each (lambda ((over under) clear)
-			(setq most (max most clear (abs (- (elem-get hs over) (elem-get hs under) clear)))))
+			(setq widest (max widest clear (abs (- (elem-get hs over) (elem-get hs under) clear)))))
 		pairs clears)
-	(defq w (/ (* slope most +double_1/2) (* grade share))
+	(defq w (/ (* slope widest +double_1/2) (* grade share))
 		bump (lambda (k at) (defq d (/ (* step (n2d (curve-apart k at n))) w)) (exp (neg (* d d))))
 		amps (fill (doubles) (length pairs) +double_0)
 		;how much the gap at crossing c grows of a bump pair of crossing d

@@ -35,6 +35,7 @@
 (import "lib/consts/numbers.inc")
 (import "./circuit.inc")
 (import "./trees.inc")
+(import "lib/mesh/sweep.inc")
 
 ;a chunk for a child to make: the app's number of it, a land or a road
 ;piece, the level of a land, the circuit's seed, and where: a land's
@@ -112,6 +113,8 @@
 	;treads
 	+stand_gap (n2d 1) +stand_steps 5 +stand_tread (n2d 1.6) +stand_rise (n2d 0.8) +stand_rail (n2d 0.8)
 	+stand_long 30 +stand_before 6 +stand_start 40 +crowd (n2d 4) +rubber (n2d 5)
+	;how long a stand's seats are between its aisles at most, in samples
+	+stand_aisle_apart 15
 	;how far either way of a crossing the road over has no column, in
 	;samples, at least, more the shallower the crossing, (chunk-cross-reach),
 	;and how much more room it leaves the road under, in metres; how far
@@ -491,8 +494,9 @@
 (defun chunk-stands (c)
 	; (chunk-stands c) -> (left right)
 	;where the crowds' stands are each side, kept in the circuit, 1 a stand,
-	;2 an aisle from that sample to the next, up its middle and at each end
-	;by its end walls, or 0, both
+	;2 an aisle from that sample to the next, at each end by its end walls
+	;and between, as many as leave no more than +stand_aisle_apart of seats
+	;between two, as far apart as each other, or 0, both
 	;sides of the road: by the start; by the road under each
 	;crossing before its walls; before each bridge; and by each tunnel's
 	;mouth, outside it, where the cheers are. Each only of its longest
@@ -515,9 +519,27 @@
 					'() i0 (inc i1))
 				(when (and best_from (>= best_len (/ +stand_long 2)))
 					(setq i0 best_from i1 (+ best_from best_len))
-					(defq at (if (> side 0) left right) mid (% (+ (/ (+ i0 i1) 2) n n) n))
-					(each! (lambda () (defq k (% (+ (!) n n) n)) (elem-set at k (max (elem-get at k) +double_1))) '() i0 (inc i1))
-					(each (# (elem-set at (% (+ %0 n n) n) +double_2)) (list i0 mid (dec i1)))))
+					(defq at (if (> side 0) left right))
+					(each! (lambda () (defq k (% (+ (!) n n) n)) (elem-set at k (max (elem-get at k) +double_1))) '() i0 (inc i1))))
+			;the aisles of each whole stand, its runs met as they are: one at each
+			;end and as many between as leave the seats no longer than
+			;+stand_aisle_apart, as far apart as each other
+			aisles (lambda (at)
+				(when (defq z (some (# (if (= %0 +double_0) (!))) at))
+					(defq a :nil j (inc z))
+					(while (<= j (+ z n))
+						(defq on (> (elem-get at (% j n)) +double_0))
+						(cond
+							((and on (not a)) (setq a j))
+							((and (not on) a)
+								;samples a to j - 1, its segments a to j - 2
+								(defq last_seg (- j 2) segs (inc (- last_seg a))
+									k (max 1 (/ (+ (dec segs) (dec +stand_aisle_apart)) +stand_aisle_apart)))
+								(when (> segs 0)
+									(times (inc k)
+										(elem-set at (% (+ a (/ (* (!) (dec segs)) k)) n) +double_2)))
+								(setq a :nil)))
+						(setq j (inc j)))))
 			before (lambda (i way)
 				(defq a (- i (* way +stand_before)) b (- i (* way (+ +stand_before +stand_long))))
 				(run (min a b) (max a b) 1) (run (min a b) (max a b) -1)))
@@ -530,6 +552,8 @@
 			(. c :find :crosses) (. c :find :cross_kinds))
 		(each (lambda ((kind i0 &ignore)) (if (eql kind :bridge) (before i0 1))) (. c :find :structures))
 		(each (lambda ((p way)) (before p way)) (second (chunk-tunnels c)))
+		(aisles left)
+		(aisles right)
 		(. c :insert :stands (setq out (list left right))))
 	out)
 
@@ -627,9 +651,9 @@
 			er (+ we (max (elem-get gr i) (elem-get rr i)) (if (> (elem-get sr i) +double_0) stand +double_0))
 			;far enough out for the cutting or bank to meet the land, of how
 			;far the ground here is over or under the road
-			reach (+ (max el er tube) +berm
+			slab_reach (+ (max el er tube) +berm
 				(max +slope_reach (+ +slope_more (/ (abs (- (+ (elem-get grounds i) lift) (elem-get hs i))) +fill_slope)))))
-		(when (and (> x (- x0 reach)) (< x (+ x0 far reach)) (> z (- z0 reach)) (< z (+ z0 far reach)))
+		(when (and (> x (- x0 slab_reach)) (< x (+ x0 far slab_reach)) (> z (- z0 slab_reach)) (< z (+ z0 far slab_reach)))
 			;a node's tasks take turns: the music's player may be on this one
 			(task-slice)
 			(defq tx (elem-get txs i) tz (elem-get tzs i) nx (neg tz) nz tx k (elem-get ks i)
@@ -664,7 +688,7 @@
 				portals)
 			(defq
 				;the places of the grid its slab may hold
-				rx (+ (* (abs nx) reach) step) rz (+ (* (abs nz) reach) step)
+				rx (+ (* (abs nx) slab_reach) step) rz (+ (* (abs nz) slab_reach) step)
 				i0 (max 0 (n2i (floor (/ (- x rx x0) cell)))) i1 (min last (n2i (ceil (/ (+ (- x x0) rx) cell))))
 				j0 (max 0 (n2i (floor (/ (- z rz z0) cell)))) j1 (min last (n2i (ceil (/ (+ (- z z0) rz) cell)))))
 			;none if its slab is all off the grid, (each!) would go back from
@@ -693,7 +717,7 @@
 							;side, and land past its end is the road's. The berm stays
 							;behind a wall too, the land rising past it only, so no
 							;triangle of it leans out in front of the wall's face
-							(when (and (<= ad reach) (<= (abs a) (* step (+ +slab_spread (* ak ad))))
+							(when (and (<= ad slab_reach) (<= (abs a) (* step (+ +slab_spread (* ak ad))))
 									(or (<= (* d k) +double_0) (< (* ad ak) +bend_inside))
 									(or tunnel block (<= inward +double_0))
 									(not (and (> ad (+ e +berm))
@@ -1124,433 +1148,315 @@
 				s (min (if (/= d +double_0) (/ wide (abs d)) +no_hi) (/ (- top +tube_wall) my)))
 			(list (* d s) (+ +tube_wall (* my s))))))
 
-(defun chunk-road (c piece)
-	; (chunk-road c piece) -> (box verts)
-	;a piece of the road, a strip across it at each sample, a solid: the
-	;road and its kerbs, a flat edge each side, a trap's gravel past it,
-	;its sides and its underside; a bridge's deck, parapets and columns, a
-	;tunnel's tube and portals, the walls each side of a road under a
-	;crossing. All of it of the track alone, the land made to fit it
+(defun chunk-swept (c piece)
+	; (chunk-swept c piece) -> ((solid from to) ...)
+	;the furniture of a piece of the road, each run of it a closed solid of
+	;its own, and the samples of the track it was made for, all of them the
+	;piece's own, so none is made by two: swept along the track as a path,
+	;(path-make), (sweep-along), the track's bed, barriers, walls under
+	;crossings, bridges and tunnels
 	(bind '(xs zs txs tzs hs banks) (map (# (. c :find %0)) '(:xs :zs :txs :tzs :hs :banks)))
 	(bind '(kl kr) (chunk-side-runs c :kerb_sides (. c :find :kerbs)))
 	(bind '(gl gr) (chunk-side-runs c :gravel_sides (chunk-traps c)))
 	(bind '(rl rr) (chunk-barrier-reach c))
 	(defq n (length xs) step (. c :find :step) hw (* (. c :find :width) +double_1/2)
-		bridges (chunk-bridges c) ramps (chunk-ramps c) unders (chunk-underpasses c) seats (chunk-seats c)
-		barriers (chunk-barriers c) stands (chunk-stands c)
-		tunnels (first (chunk-tunnels c)) portals (second (chunk-tunnels c))
-		tw (+ hw +kerb_wide +tube_side) profile (tube-profile tw)
-		s0 (* piece +road_piece) s1 (min n (+ s0 +road_piece)) out (doubles) lo (doubles) hi (doubles)
-		box_lo (doubles +no_hi +no_hi +no_hi) box_hi (doubles +no_lo +no_lo +no_lo))
-	(defq at (lambda (i d drop)
-		;the place across the road at sample i, d to the left, so far under
-		;it, and its normal
-		(defq i (% i n) tx (elem-get txs i) tz (elem-get tzs i) bank (elem-get banks i)
-			grade (/ (- (elem-get hs (% (inc i) n)) (elem-get hs (% (+ i n -1) n))) (* +double_2 step))
-			p (doubles (- (elem-get xs i) (* tz d)) (- (+ (elem-get hs i) (* bank (max (neg hw) (min hw d)))) drop)
-				(+ (elem-get zs i) (* tx d)))
-			up (vector-norm (doubles (+ (* bank tz) (neg (* grade tx))) +double_1 (- (neg (* bank tx)) (* grade tz)))))
-		(setq box_lo (nums-min box_lo p) box_hi (nums-max box_hi p))
-		(list p up)))
-	(defq level (lambda (i d rise)
-		;the place across the road at sample i, d to the left, so far over
-		;its middle, level across, not banked: a tunnel's tube and portals
-		(defq i (% (+ i n n) n) tx (elem-get txs i) tz (elem-get tzs i)
-			p (doubles (- (elem-get xs i) (* tz d)) (+ (elem-get hs i) rise) (+ (elem-get zs i) (* tx d))))
-		(setq box_lo (nums-min box_lo p) box_hi (nums-max box_hi p))
-		(list p (const (doubles +double_0 +double_1 +double_0)))))
-	(defq put (lambda ((p up) along across concrete)
-		(push out (first p) (second p) (third p) +double_1 (first up) (second up) (third up) along across concrete)))
-	(defq side-way (lambda (i side)
-		;the way out of the road's side at sample i, level
-		(defq i (% i n))
-		(doubles (* (n2d side) (neg (elem-get tzs i))) +double_0 (* (n2d side) (elem-get txs i)))))
-	(defq face (lambda (a b c2 d2 n0 n1 along0 along1 kind &optional back)
-		;a face of a bridge, its normal its own, n0 at sample i and n1 at i1,
-		;kind +concrete or +painted, back as (quad)
-		(quad (list (first a) n0) (list (first b) n0) (list (first c2) n1) (list (first d2) n1)
-			along0 along1 +double_0 +double_0 kind back)))
-	(defq quad (lambda (a b c2 d2 along0 along1 across0 across1 concrete &optional back)
-		;two triangles, a b c2 and a c2 d2, each counter clockwise seen from
-		;the side its normal is out of, so a solid can be drawn culled; back
-		;for corners given the other way round, as a mirror of another's
-		;are, the same two the other way round
-		(cond
-			(back
-				(put a along0 across0 concrete) (put d2 along1 across0 concrete) (put c2 along1 across1 concrete)
-				(put a along0 across0 concrete) (put c2 along1 across1 concrete) (put b along0 across1 concrete))
-			(:t
-				(put a along0 across0 concrete) (put b along0 across1 concrete) (put c2 along1 across1 concrete)
-				(put a along0 across0 concrete) (put c2 along1 across1 concrete) (put d2 along1 across0 concrete)))))
-	(defq portal-block (lambda (p way)
-		;a portal at sample p, the tunnel on along the road's way way: a solid
-		;block of concrete round the bore, an upturned U as the tube is, level
-		;across, from +portal_reach out of the tunnel to as far into it,
-		;+portal_side past the tube's sides, from +portal_deep under the road
-		;to +portal_lip over the land kept over the tube's roof, so no step of
-		;it is seen over the block's top. Its faces each end, the
-		;end out of the tunnel with a band of blocks round the arch; its
-		;sides and its top; and the bore through it out to where the tube
-		;starts. None of it is under the road, so none comes up through it;
-		;it looks right from any side, and holds the land left out round the
-		;bore
-		(defq k +portal_k pf (- p (* way k)) pb (+ p (* way k))
-			wide (+ tw +portal_side) top (+ +tube_crown +tube_cover +land_cover +portal_lip)
-			edge (map (lambda ((d y &ignore)) (portal-out d y +double_0)) profile)
-			band (map (lambda ((d y &ignore)) (portal-out d y +portal_band)) profile)
-			rim (map (lambda ((d y &ignore)) (portal-rim d y wide top)) profile)
-			up (doubles +double_0 +double_1 +double_0))
-		(each (lambda (i face_n ring kind back)
-				;a face of the block at sample i: the ring round the arch, then
-				;out to the rectangle, its corners filled, and under the road
-				(defq arc +double_0)
-				(each (lambda (ea eb ba bb ra rb)
-						(bind '(ead eay) ea) (bind '(ebd eby) eb) (bind '(bad bay) ba) (bind '(bbd bby) bb)
-						(bind '(rad ray) ra) (bind '(rbd rby) rb)
-						(defq next (+ arc (sqrt (+ (* (- ebd ead) (- ebd ead)) (* (- eby eay) (- eby eay))))))
-						(portal-quad i face_n ead eay ebd eby bbd bby bad bay arc next ring back)
-						(portal-quad i face_n bad bay bbd bby rbd rby rad ray arc next kind back)
-						;a corner of the rectangle between a side and the top
-						(when (nql (< ray (- top +portal_lip)) (< rby (- top +portal_lip)))
-							(defq cd (if (< (+ rad rbd) +double_0) (neg wide) wide))
-							(portal-quad i face_n rad ray rbd rby cd top cd top arc next kind back))
-						(setq arc next))
-					edge (rest edge) band (rest band) rim (rest rim))
-				;under the road, from its face down to the block's foot, so the
-				;bore is closed under the road, its top the road's very surface,
-				;banked across the road and level past its edges, in three, a
-				;straight top across all of it standing over the road's low side
-				(defq ii (% (+ i n n) n))
-				(each (lambda (da db)
-						(defq c0 (at ii da +double_0) c1 (at ii db +double_0)
-							c2 (level i db (neg +portal_deep)) c3 (level i da (neg +portal_deep)))
-						(quad (list (first c0) face_n) (list (first c1) face_n) (list (first c2) face_n) (list (first c3) face_n)
-							+double_0 +double_0 +double_0 +double_0 kind back))
-					(list (neg tw) (neg hw) hw) (list (neg hw) hw tw)))
-			(list pf pb)
-			(list (nums-scale (doubles (elem-get txs (% (+ pf n) n)) +double_0 (elem-get tzs (% (+ pf n) n))) (n2d (neg way)))
-				(nums-scale (doubles (elem-get txs (% (+ pb n) n)) +double_0 (elem-get tzs (% (+ pb n) n))) (n2d way)))
-			(list +painted +concrete) (list +concrete +concrete) (list (> way 0) (< way 0)))
-		;its sides, top and bottom from end to end, and the bore through it
-		;from its end out of the tunnel to where the tube starts
-		(each! (lambda ()
-				(defq i (% (+ (!) n n) n) i1 (% (inc i) n) a0 (* (n2d (!)) step) a1 (+ a0 step))
-				(each (lambda (side)
-						(defq sd (* (n2d side) wide) out0 (side-way i side) out1 (side-way i1 side))
-						(face (level i sd top) (level i sd (neg +portal_deep)) (level i1 sd (neg +portal_deep)) (level i1 sd top)
-							out0 out1 a0 a1 +concrete (< side 0)))
-					'(1 -1))
-				(face (level i (neg wide) top) (level i wide top) (level i1 wide top) (level i1 (neg wide) top)
-					up up a0 a1 +concrete)
-				;the bore as the tube is, its walls and arch, so the tunnel starts
-				;at the block's front; its floor the track's own flat edge, none
-				;laid over it to fight it
-				(when (if (> way 0) (< (!) p) (>= (!) p))
-					(defq kind (+ +inside +concrete))
-					(each (lambda ((da ya na ma) (db yb nb mb))
-							(defq pa0 (level i da ya) pb0 (level i db yb) pa1 (level i1 da ya) pb1 (level i1 db yb))
-							(put (list (first pa0) (tube-way txs tzs i na ma)) a0 da kind)
-							(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db kind)
-							(put (list (first pb0) (tube-way txs tzs i nb mb)) a0 db kind)
-							(put (list (first pa0) (tube-way txs tzs i na ma)) a0 da kind)
-							(put (list (first pa1) (tube-way txs tzs i1 na ma)) a1 da kind)
-							(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db kind))
-						profile (rest profile))))
-			'() (min pf pb) (max pf pb))))
-	(defq portal-quad (lambda (i out_n d0 y0 d1 y1 d2 y2 d3 y3 a0 a1 kind back)
-		;a quad of a portal's face, corners across and up of its sample i,
-		;back as (quad)
-		(defq c0 (list (first (level i d0 y0)) out_n) c1 (list (first (level i d1 y1)) out_n)
-			c2 (list (first (level i d2 y2)) out_n) c3 (list (first (level i d3 y3)) out_n))
-		(cond
-			(back
-				(put c0 a0 d0 kind) (put c1 a1 d1 kind) (put c2 a1 d2 kind)
-				(put c0 a0 d0 kind) (put c2 a1 d2 kind) (put c3 a0 d3 kind))
-			(:t
-				(put c0 a0 d0 kind) (put c2 a1 d2 kind) (put c1 a1 d1 kind)
-				(put c0 a0 d0 kind) (put c3 a0 d3 kind) (put c2 a1 d2 kind)))))
+		bridges (chunk-bridges c) barriers (chunk-barriers c) tunnels (first (chunk-tunnels c))
+		ramps (chunk-ramps c) seats (chunk-seats c)
+		s0 (* piece +road_piece) s1 (min n (+ s0 +road_piece))
+		spine (path-make xs zs hs txs tzs banks step hw) solids (list)
+		kit-attrs (lambda (along across kind) (doubles along across kind))
+		;each run of segments in this piece the test holds for, swept
+		runs (lambda (seg? section)
+			(defq i s0)
+			(while (< i s1)
+				(cond
+					((seg? i)
+						(defq j0 i kit (solid-make))
+						(while (and (< i s1) (seg? i)) (setq i (inc i)))
+						(sweep-along kit spine j0 i section kit-attrs)
+						(push solids (list kit j0 i)))
+					((setq i (inc i)))))))
+	;off a bridge and out of a tunnel, the track's bed, each run of it in
+	;this piece a closed solid, swept: the road, a kerb each side where there
+	;is one, +kerb_lift proud of it and its risers, full width a sample
+	;before and after it so it ends square, a flat edge out to +bed_edge past
+	;the road's edge, level with it, a trap's gravel past that, its sides
+	;down +bed_deep and its underside
+	(defq bed-seg? (lambda (i) (not (or
+			(and (> (elem-get tunnels (% i n)) +double_0) (> (elem-get tunnels (% (inc i) n)) +double_0))
+			(and (> (elem-get bridges (% i n)) +double_0) (> (elem-get bridges (% (inc i) n)) +double_0)))))
+		bed-section (lambda (i)
+			(defq k (% (+ i n) n) ka (% (+ i n -1) n) kb (% (inc i) n) we (+ hw +bed_edge)
+				wl (* +kerb_wide (max (elem-get kl ka) (elem-get kl k) (elem-get kl kb)))
+				wr (* +kerb_wide (max (elem-get kr ka) (elem-get kr k) (elem-get kr kb)))
+				ll (if (> (elem-get kl k) +double_0) (neg +kerb_lift) +double_0)
+				lr (if (> (elem-get kr k) +double_0) (neg +kerb_lift) +double_0)
+				ol (+ we (elem-get gl k)) or (neg (+ we (elem-get gr k))))
+			(list (list or +bed_deep +concrete) (list ol +bed_deep +concrete) (list ol +double_0 +gravel)
+				(list we +double_0 +concrete) (list (+ hw wl) +double_0 +painted) (list (+ hw wl) ll +double_0)
+				(list hw ll +painted) (list hw +double_0 +double_0) (list (neg hw) +double_0 +painted)
+				(list (neg hw) lr +double_0) (list (neg (+ hw wr)) lr +painted) (list (neg (+ hw wr)) +double_0 +concrete)
+				(list (neg we) +double_0 +gravel) (list or +double_0 +concrete))))
+	(runs bed-seg? bed-section)
+	(task-slice)
+	;a barrier each side where there is one, at the track's outer edge or
+	;past a trap's gravel at its full width, (chunk-barrier-reach), off any
+	;bridge or tunnel: each run of it in this piece a closed solid, swept,
+	;a box +wall_thick thick as high as it is there, standing on the bed's
+	;top at the gravel's edge or into the ground as deep as the bed past
+	;it, red and white blocks
+	(each (lambda (side heights gs rs)
+			(defq sd (n2d side) we (+ hw +bed_edge)
+				seg? (lambda (i) (and
+					(not (and (> (elem-get tunnels (% i n)) +double_0) (> (elem-get tunnels (% (inc i) n)) +double_0)))
+					(not (and (> (elem-get bridges (% i n)) +double_0) (> (elem-get bridges (% (inc i) n)) +double_0)))
+					(or (> (elem-get heights (% i n)) +double_0) (> (elem-get heights (% (inc i) n)) +double_0))))
+				section (lambda (i)
+					(defq k (% (+ i n) n) o (* sd (+ we (max (elem-get gs k) (elem-get rs k))))
+						in (- o (* sd +wall_thick)) h (neg (* +wall_high (elem-get heights k)))
+						lo (min o in) hi (max o in))
+					;on the bed's top at the gravel's edge, into the ground past it
+					(defq foot (if (<= (elem-get rs k) (elem-get gs k)) +double_0 +bed_deep))
+					(list (list lo foot +painted) (list hi foot +painted) (list hi h +painted) (list lo h +painted))))
+			(runs seg? section)
+			(task-slice))
+		'(1 -1) barriers (list gl gr) (list rl rr))
+	;under a crossing a wall each side at the edge's end, (chunk-underpasses),
+	;its face to the road from the edge, its top under the deck of the road
+	;over, its back down to the bed's underside: each run of it in this
+	;piece a closed solid, swept, begun and ended square between samples
+	;where its reach under the deck falls to 0
+	(defq unders (chunk-underpasses c) we (+ hw +bed_edge) wb (+ we +under_thick))
+	(each (lambda (side heights ins)
+			(defq wall_reach (lambda (i) (elem-get ins (% (+ i n) n)))
+				seg? (lambda (i) (or (> (wall_reach i) +double_0) (> (wall_reach (inc i)) +double_0)))
+				section (lambda (i)
+					(defq u (neg (elem-get heights (% (+ i n) n))))
+					(if (> side 0)
+						(list (list we +double_0 +concrete) (list wb +bed_deep +concrete) (list wb u +concrete) (list we u +concrete))
+						(list (list (neg we) +double_0 +concrete) (list (neg we) u +concrete) (list (neg wb) u +concrete)
+							(list (neg wb) +bed_deep +concrete))))
+				i s0)
+			(while (< i s1)
+				(cond
+					((seg? i)
+						(defq j0 i kit (solid-make))
+						(while (and (< i s1) (seg? i)) (setq i (inc i)))
+						;where the reach crosses 0, into the first segment and the last
+						(defq r0 (wall_reach j0) r1 (wall_reach (inc j0)) q0 (wall_reach (dec i)) q1 (wall_reach i)
+							t0 (if (> r0 +double_0) +double_0 (/ r0 (- r0 r1)))
+							t1 (if (> q1 +double_0) +double_1 (/ q0 (- q0 q1))))
+						(sweep-along kit spine j0 i section kit-attrs :nil t0 t1)
+						(push solids (list kit j0 i)))
+					((setq i (inc i))))))
+		'(1 -1) (slice unders 0 2) (slice unders 2 4))
+	;a bridge, its deck the base, fitted to the track, each run of it in
+	;this piece a closed solid, swept: the road and its kerbs, a strip of
+	;concrete each side out to the deck's edge, there a band of paint and
+	;the girder's side down to its depth, less near a bridge's ends,
+	;(chunk-ramps), or over a tunnel at a crossing down to the tube's
+	;roof, sitting on it, (chunk-seats), and its underside
+	(defq wo (+ hw +bed_edge) wi (- wo +wall_thick)
+		deck-seg? (lambda (i) (and (> (elem-get bridges (% i n)) +double_0) (> (elem-get bridges (% (inc i) n)) +double_0)))
+		deck-section (lambda (i)
+			(defq k (% (+ i n) n) ka (% (+ i n -1) n) kb (% (inc i) n) f (elem-get ramps k) seat (elem-get seats k)
+				wl (* +kerb_wide (max (elem-get kl ka) (elem-get kl k) (elem-get kl kb)))
+				wr (* +kerb_wide (max (elem-get kr ka) (elem-get kr k) (elem-get kr kb)))
+				ll (if (> (elem-get kl k) +double_0) (neg +kerb_lift) +double_0)
+				lr (if (> (elem-get kr k) +double_0) (neg +kerb_lift) +double_0)
+				band (* f +wall_band)
+				girder (lambda (d)
+					(if (> seat +no_lo)
+						(max +deck_least (- (+ (elem-get hs k) (path-lift spine k d)) seat))
+						(max +deck_least (* f +deck_deep))))
+				gl (girder wo) gr (girder (neg wo)))
+			(list (list (neg wo) gr +concrete) (list wo gl +concrete) (list wo band +painted) (list wo +double_0 +concrete)
+				(list (+ hw wl) +double_0 +painted) (list (+ hw wl) ll +double_0) (list hw ll +painted) (list hw +double_0 +double_0)
+				(list (neg hw) +double_0 +painted) (list (neg hw) lr +double_0) (list (neg (+ hw wr)) lr +painted)
+				(list (neg (+ hw wr)) +double_0 +concrete) (list (neg wo) +double_0 +painted) (list (neg wo) band +concrete))))
+	(runs deck-seg? deck-section)
+	;its edging each side, the barrier's piece laid on the deck's top at its
+	;edge, as high as a barrier that runs into it, so the two meet end to end
+	(each (lambda (side heights)
+			(defq sd (n2d side)
+				section (lambda (i)
+					(defq k (% (+ i n) n) h (neg (* +wall_high (max (elem-get ramps k) (elem-get heights k))))
+						o (* sd wo) in (* sd wi) lo (min o in) hi (max o in))
+					(list (list lo +double_0 +painted) (list hi +double_0 +painted) (list hi h +painted) (list lo h +painted))))
+			(runs deck-seg? section))
+		'(1 -1) barriers)
+	;a column a +column_apart samples where it may stand, (chunk-bridges), a
+	;square one under the middle from the girder's underside, less deep near
+	;a bridge's ends, down +column_sink under the road, each a closed solid
 	(each! (lambda ()
-			(task-slice)
-			(defq i (!) i1 (inc i) a0 (* (n2d i) step) a1 (* (n2d i1) step)
-				;the road's columns across, the kerbs' outer edges where there are
-				;kerbs, else on the road's edges: a kerb its full width the whole of
-				;a segment it is at either end of, so it ends square across, red and
-				;white to its end, no wedge of the edge beside it
-				kerb_r (* +kerb_wide (max (elem-get kr (% i n)) (elem-get kr (% i1 n))))
-				kerb_l (* +kerb_wide (max (elem-get kl (% i n)) (elem-get kl (% i1 n))))
-				cols0 (list (neg (+ hw kerb_r)) (neg hw) hw (+ hw kerb_l))
-				cols1 cols0)
-			;in a tunnel the road is lit by its lamps, not the day, +inside more
-			(defq inside (and (> (elem-get tunnels (% i n)) +double_0) (> (elem-get tunnels (% i1 n)) +double_0))
-				road_kind (if inside +inside +double_0))
-			;a kerb stands +kerb_lift proud of the road and the edge, a riser
-			;each side of it, rising from them over its first segment and
-			;back over its last, so no end of it is open or square
-			(defq lifts (list
-					(list (if (> (elem-get kr (% i n)) +double_0) (neg +kerb_lift) +double_0)
-						(if (> (elem-get kr (% i1 n)) +double_0) (neg +kerb_lift) +double_0))
-					(list +double_0 +double_0)
-					(list (if (> (elem-get kl (% i n)) +double_0) (neg +kerb_lift) +double_0)
-						(if (> (elem-get kl (% i1 n)) +double_0) (neg +kerb_lift) +double_0))))
-			(each! (lambda ()
-					(defq k (!) d0 (elem-get cols0 k) e0 (elem-get cols0 (inc k)) d1 (elem-get cols1 k) e1 (elem-get cols1 (inc k)))
-					(bind '(y0 y1) (elem-get lifts k))
-					;a kerb of no width at either end, none
-					(unless (and (= d0 e0) (= d1 e1))
-						(quad (at i d0 y0) (at i e0 y0) (at i1 e1 y1) (at i1 d1 y1)
-							a0 a1 d0 e0 road_kind)))
-				'() 0 3)
-			(each (lambda (side width k)
-					(bind '(y0 y1) (elem-get lifts k))
-					(when (and (> width +double_0) (or (< y0 +double_0) (< y1 +double_0)))
-						(defq sd (n2d side) di (* sd hw) dk (* sd (+ hw width)) out0 (side-way i side) out1 (side-way i1 side))
-						(face (at i di +double_0) (at i di y0) (at i1 di y1) (at i1 di +double_0)
-							(nums-scale out0 +double_-1) (nums-scale out1 +double_-1) a0 a1 (+ road_kind +painted) (< side 0))
-						(face (at i dk y0) (at i dk +double_0) (at i1 dk +double_0) (at i1 dk y1)
-							out0 out1 a0 a1 (+ road_kind +painted) (< side 0))))
-				'(1 -1) (list kerb_l kerb_r) '(2 0))
-			;off a bridge and out of a tunnel, the track's bed: a flat edge each
-			;side past the kerbs, out to +bed_edge past the road's edge, level
-			;with it, a trap's gravel past that, and its sides down +bed_deep and
-			;its underside
-			(unless (or inside (and (> (elem-get bridges (% i n)) +double_0) (> (elem-get bridges (% i1 n)) +double_0)))
-				(defq we (+ hw +bed_edge) down (doubles +double_0 +double_-1 +double_0)
-					ol0 (+ we (elem-get gl (% i n))) ol1 (+ we (elem-get gl (% i1 n)))
-					or0 (neg (+ we (elem-get gr (% i n)))) or1 (neg (+ we (elem-get gr (% i1 n))))
-					;where a barrier and a stand stand, (chunk-barrier-reach)
-					bl0 (+ we (max (elem-get gl (% i n)) (elem-get rl (% i n)))) bl1 (+ we (max (elem-get gl (% i1 n)) (elem-get rl (% i1 n))))
-					br0 (neg (+ we (max (elem-get gr (% i n)) (elem-get rr (% i n))))) br1 (neg (+ we (max (elem-get gr (% i1 n)) (elem-get rr (% i1 n))))))
-				(quad (at i (last cols0) +double_0) (at i we +double_0) (at i1 we +double_0) (at i1 (last cols1) +double_0)
-					a0 a1 (last cols0) we +concrete)
-				(quad (at i (neg we) +double_0) (at i (first cols0) +double_0) (at i1 (first cols1) +double_0) (at i1 (neg we) +double_0)
-					a0 a1 (neg we) (first cols0) +concrete)
-				(if (or (> ol0 we) (> ol1 we))
-					(quad (at i we +double_0) (at i ol0 +double_0) (at i1 ol1 +double_0) (at i1 we +double_0) a0 a1 we ol0 +gravel))
-				(if (or (< or0 (neg we)) (< or1 (neg we)))
-					(quad (at i or0 +double_0) (at i (neg we) +double_0) (at i1 (neg we) +double_0) (at i1 or1 +double_0) a0 a1 or0 (neg we) +gravel))
-				(face (at i ol0 +double_0) (at i ol0 +bed_deep) (at i1 ol1 +bed_deep) (at i1 ol1 +double_0)
-					(side-way i 1) (side-way i1 1) a0 a1 +concrete)
-				(face (at i or0 +bed_deep) (at i or0 +double_0) (at i1 or1 +double_0) (at i1 or1 +bed_deep)
-					(side-way i -1) (side-way i1 -1) a0 a1 +concrete)
-				(face (at i ol0 +bed_deep) (at i or0 +bed_deep) (at i1 or1 +bed_deep) (at i1 ol1 +bed_deep) down down
-					a0 a1 +concrete)
-				;a barrier each side where there is one, at the track's outer edge
-				;or past a trap's gravel at its full width, (chunk-barrier-reach),
-				;its face to the road, its top and its back, down into the ground
-				;as deep as the bed, red and white blocks
-				(each (lambda (side heights o0 o1)
-						(defq h0 (* +wall_high (elem-get heights (% i n))) h1 (* +wall_high (elem-get heights (% i1 n))))
-						(when (or (> h0 +double_0) (> h1 +double_0))
-							(defq sd (n2d side) i0 (- o0 (* sd +wall_thick)) j1 (- o1 (* sd +wall_thick))
-								out0 (side-way i side) out1 (side-way i1 side))
-							(face (at i i0 +bed_deep) (at i i0 (neg h0)) (at i1 j1 (neg h1)) (at i1 j1 +bed_deep)
-								(nums-scale out0 +double_-1) (nums-scale out1 +double_-1) a0 a1 +painted (< side 0))
-							(quad (at i i0 (neg h0)) (at i o0 (neg h0)) (at i1 o1 (neg h1)) (at i1 j1 (neg h1)) a0 a1 i0 o0 +painted (< side 0))
-							(face (at i o0 (neg h0)) (at i o0 +bed_deep) (at i1 o1 +bed_deep) (at i1 o1 (neg h1))
-								out0 out1 a0 a1 +painted (< side 0))))
-					'(1 -1) barriers (list bl0 br0) (list bl1 br1))
-				;a stand each side where there is one, past the barrier, its
-				;steps rising away from the road, the crowd on them, seen on their
-				;fronts from the road and their tops from over them, solid: each
-				;step's riser and its top, its back and its underside, and its
-				;ends
-				(each (lambda (side flags o0 o1)
-						(defq g0 (> (elem-get flags (% i n)) +double_0) g1 (> (elem-get flags (% i1 n)) +double_0))
-						(when (or g0 g1)
-							(defq sd (n2d side) b0 (+ o0 (* sd +stand_gap)) b1 (+ o1 (* sd +stand_gap))
-								deep (* sd +stand_tread (n2d +stand_steps)) top (* +stand_rise (n2d +stand_steps))
-								out0 (side-way i side) out1 (side-way i1 side)
-								in0 (nums-scale out0 +double_-1) in1 (nums-scale out1 +double_-1)
-								down (const (doubles +double_0 +double_-1 +double_0))
-								;its end at sample j, facing way along the road: a wall
-								;+wall_thick thick out past the steps, its top sloping from
-								;the front up to the back, +stand_rail over the edges of the
-								;steps; its face out, its face to the steps, its top, its
-								;front to the road and its back
-								stand-end (lambda (j b way)
-									(defq k (% j n) along (nums-scale (doubles (elem-get txs k) +double_0 (elem-get tzs k)) way) a (* (n2d j) step)
-										flip (nql (< way +double_0) (< sd +double_0)) back (nums-scale along +double_-1) up (second (at j b +double_0))
-										front_lo (at j b +bed_deep) front_hi (at j b (neg (+ +stand_rise +stand_rail)))
-										back_hi (at j (+ b deep) (neg (+ top +stand_rail))) back_lo (at j (+ b deep) +bed_deep)
-										shift (lambda ((p w)) (list (nums-add p (nums-scale along +wall_thick)) w))
-										out_front_lo (shift front_lo) out_front_hi (shift front_hi)
-										out_back_hi (shift back_hi) out_back_lo (shift back_lo))
-									(face out_back_lo out_front_lo out_front_hi out_back_hi along along a a +concrete flip)
-									(face front_lo back_lo back_hi front_hi back back a a +concrete flip)
-									(face front_hi back_hi out_back_hi out_front_hi up up a a +concrete flip)
-									(face front_lo front_hi out_front_hi out_front_lo in0 in0 a a +concrete flip)
-									(face back_hi back_lo out_back_lo out_back_hi out0 out0 a a +concrete flip)))
-							(when (and g0 g1)
-								;the seats' steps, or at the aisle steps half as deep and
-								;high, for the crowd to walk up, black rubber treads on
-								;concrete risers
-								(defq aisle (> (elem-get flags (% i n)) +double_1) steps (if aisle (* 2 +stand_steps) +stand_steps)
-									tread (if aisle (* +stand_tread +double_1/2) +stand_tread) rise (if aisle (* +stand_rise +double_1/2) +stand_rise)
-									seat (if aisle +rubber +crowd) foot (if aisle +rubber +crowd))
-								(times steps
-									(defq t (!) xa0 (+ b0 (* sd tread (n2d t))) xa1 (+ b1 (* sd tread (n2d t)))
-										xb0 (+ xa0 (* sd tread)) xb1 (+ xa1 (* sd tread))
-										lo (if (= t 0) +bed_deep (neg (* rise (n2d t)))) hi (neg (* rise (n2d (inc t)))))
-									;a riser, how far up it across, its top a step's rise, a
-									;tread how far back, for the crowd, road_lit.shader's
-									;(seated), and an aisle's white strip along each step's
-									;edge, the first's too, though its riser goes into the bed
-									(quad (list (first (at i xa0 lo)) in0) (list (first (at i xa0 hi)) in0)
-										(list (first (at i1 xa1 hi)) in1) (list (first (at i1 xa1 lo)) in1)
-										a0 a1 (- rise (- lo hi)) rise (if (and (= t 0) (not aisle)) +concrete seat) (< side 0))
-									(quad (at i xa0 hi) (at i xb0 hi) (at i1 xb1 hi) (at i1 xa1 hi) a0 a1 +double_0 tread foot (< side 0)))
-								;an aisle's cheeks: where it meets seats, at each seat's step
-								;the gap over the aisle's lower step to the seat's, closed, or
-								;the hollow under the seats is seen through it; each faces
-								;into the aisle, the way back along the road from the seats
-								;past its far end, on along it from those before its near
-								(when aisle
-									(each (lambda ((j b nb way))
-											(defq f (elem-get flags (% (+ nb n) n)))
-											(when (and (> f +double_0) (<= f +double_1) (> (elem-get flags (% (+ nb n 1) n)) +double_0))
-												(defq k (% j n) into (nums-scale (doubles (elem-get txs k) +double_0 (elem-get tzs k)) (neg way)) a (* (n2d j) step))
-												(times +stand_steps
-													(defq t (n2d (!)) cheek_in (+ b (* sd +stand_tread t)) cheek_out (+ cheek_in (* sd +stand_tread +double_1/2))
-														lo (neg (+ (* +stand_rise t) (* +stand_rise +double_1/2))) hi (neg (* +stand_rise (+ t +double_1))))
-													(face (at j cheek_out lo) (at j cheek_in lo) (at j cheek_in hi) (at j cheek_out hi) into into a a +concrete
-														(eql (< way +double_0) (< side 0))))))
-										(list (list i b0 (dec i) +double_-1) (list i1 b1 i1 +double_1))))
-								(face (at i (+ b0 deep) (neg (+ top +stand_rail))) (at i (+ b0 deep) +bed_deep)
-									(at i1 (+ b1 deep) +bed_deep) (at i1 (+ b1 deep) (neg (+ top +stand_rail)))
-									out0 out1 a0 a1 +concrete (< side 0))
-								(face (at i (+ b0 deep) +bed_deep) (at i b0 +bed_deep) (at i1 b1 +bed_deep) (at i1 (+ b1 deep) +bed_deep)
-									down down a0 a1 +concrete (< side 0)))
-							(cond
-								((and g1 (not g0)) (stand-end i1 b1 +double_-1))
-								((and g0 (not g1)) (stand-end i b0 +double_1)))))
-					'(1 -1) stands (list bl0 br0) (list bl1 br1))
-				;under a crossing a wall each side at the edge's end, up to under
-				;the deck of the road over, solid: its face to the road, its top
-				;and its back down to the bed's underside, and an end where it
-				;stops, under the deck's side, between samples as that falls
-				(each (lambda (side heights ins)
-						(defq e0 (elem-get ins (% i n)) e1 (elem-get ins (% i1 n)))
-						(when (or (> e0 +double_0) (> e1 +double_0))
-							(defq u0 (elem-get heights (% i n)) u1 (elem-get heights (% i1 n))
-								si (* (n2d side) we) so (* (n2d side) (+ we +under_thick))
-								out0 (side-way i side) out1 (side-way i1 side) in0 (nums-scale out0 +double_-1)
-								t0 (if (> e0 +double_0) +double_0 (/ e0 (- e0 e1)))
-								t1 (if (> e1 +double_0) +double_1 (/ e0 (- e0 e1)))
-								;a place at sample i across d, so far up, and as far
-								;along to i1 as t
-								cut (lambda (d u_a u_b t)
-									(bind '((pa &ignore) (pb &ignore)) (list (at i d (neg u_a)) (at i1 d (neg u_b))))
-									(nums-add pa (nums-scale (nums-sub pb pa) t)))
-								ui (lambda (t) (+ u0 (* t (- u1 u0))))
-								b0 (+ a0 (* t0 (- a1 a0))) b1 (+ a0 (* t1 (- a1 a0)))
-								ri0 (cut si u0 u1 t0) ri1 (cut si u0 u1 t1) ro0 (cut so u0 u1 t0) ro1 (cut so u0 u1 t1)
-								fi0 (cut si +double_0 +double_0 t0) fi1 (cut si +double_0 +double_0 t1)
-								fo0 (cut so (neg +bed_deep) (neg +bed_deep) t0) fo1 (cut so (neg +bed_deep) (neg +bed_deep) t1)
-								up (const (doubles +double_0 +double_1 +double_0)))
-							(face (list fi0) (list ri0) (list ri1) (list fi1) in0 in0 b0 b1 +concrete (< side 0))
-							(face (list ri0) (list ro0) (list ro1) (list ri1) up up b0 b1 +concrete (< side 0))
-							(face (list ro0) (list fo0) (list fo1) (list ro1) out0 out0 b0 b1 +concrete (< side 0))
-							;its ends, where it stops between samples or is cut
-							(defq way (vector-norm (nums-sub fi1 fi0)))
-							(if (> t0 +double_0)
-								(face (list (cut si +double_0 +double_0 t0)) (list (cut so (neg +bed_deep) (neg +bed_deep) t0)) (list ro0) (list ri0)
-									(nums-scale way +double_-1) (nums-scale way +double_-1) b0 b0 +concrete (< side 0)))
-							(if (< t1 +double_1)
-								(face (list fi1) (list ri1) (list ro1) (list fo1) way way b1 b1 +concrete (< side 0)))))
-					'(1 -1) (slice unders 0 2) (slice unders 2 4)))
-			;the tube, its walls and arch round the road, facing in, and a
-			;walkway each side from the kerbs' place to its walls
-			(when inside
-				(quad (at i (last cols0) +double_0) (at i tw +double_0) (at i1 tw +double_0) (at i1 (last cols1) +double_0)
-					a0 a1 (last cols0) tw (+ +inside +concrete))
-				(quad (at i (neg tw) +double_0) (at i (first cols0) +double_0) (at i1 (first cols1) +double_0) (at i1 (neg tw) +double_0)
-					a0 a1 (neg tw) (first cols0) (+ +inside +concrete))
-				(each (lambda ((da ya na ma) (db yb nb mb))
-						(defq pa0 (level i da ya) pb0 (level i db yb) pa1 (level i1 da ya) pb1 (level i1 db yb))
-						(put (list (first pa0) (tube-way txs tzs i na ma)) a0 da (+ +inside +concrete))
-						(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db (+ +inside +concrete))
-						(put (list (first pb0) (tube-way txs tzs i nb mb)) a0 db (+ +inside +concrete))
-						(put (list (first pa0) (tube-way txs tzs i na ma)) a0 da (+ +inside +concrete))
-						(put (list (first pa1) (tube-way txs tzs i1 na ma)) a1 da (+ +inside +concrete))
-						(put (list (first pb1) (tube-way txs tzs i1 nb mb)) a1 db (+ +inside +concrete)))
-					profile (rest profile))
-				;its outside, a box round the tube, level across: its sides from
-				;over its crown to under the road, its top and its underside
-				(defq sw (+ tw +tube_shell) st (+ +tube_crown +tube_cover) sb (neg +portal_deep))
-				(each (lambda (side)
-						(defq sd (* (n2d side) sw))
-						(face (level i sd st) (level i sd sb) (level i1 sd sb) (level i1 sd st)
-							(side-way i side) (side-way i1 side) a0 a1 +concrete (< side 0)))
-					'(1 -1))
-				(face (level i (neg sw) st) (level i sw st) (level i1 sw st) (level i1 (neg sw) st)
-					(const (doubles +double_0 +double_1 +double_0)) (const (doubles +double_0 +double_1 +double_0)) a0 a1 +concrete)
-				(face (level i sw sb) (level i (neg sw) sb) (level i1 (neg sw) sb) (level i1 sw sb)
-					(const (doubles +double_0 +double_-1 +double_0)) (const (doubles +double_0 +double_-1 +double_0)) a0 a1 +concrete))
-			;a deck where the road is high over the land: past each kerb a strip
-			;of concrete to a parapet wall, its face to the road, its top, and
-			;its outer face down the girder's depth, and the girder's underside
-			(when (and (> (elem-get bridges (% i n)) +double_0) (> (elem-get bridges (% i1 n)) +double_0))
-				;the parapet's height, its paint's band and the girder's depth at
-				;each end, less near a bridge's ends, (chunk-ramps)
-				(defq wo (+ hw +bed_edge) wi (- wo +wall_thick) down (doubles +double_0 +double_-1 +double_0)
-					f0 (elem-get ramps (% i n)) f1 (elem-get ramps (% i1 n))
-					up0 (* f0 (neg +wall_high)) up1 (* f1 (neg +wall_high)) band0 (* f0 +wall_band) band1 (* f1 +wall_band)
-					;how far down the girder goes at sample j, d across: its depth, or
-					;over a tunnel at a crossing down to the tube's roof, level,
-					;sitting on it, (chunk-seats)
-					girder (lambda (j d f)
-						(defq y (elem-get seats (% j n)))
-						(if (> y +no_lo)
-							(max +deck_least (- (elem-get (first (at j d +double_0)) 1) y))
-							(max +deck_least (* f +deck_deep)))))
-				(each (lambda (side)
-						;the parapet as high as a barrier that runs into it, so the
-						;two are one wall, no step between
-						(defq sd (n2d side) si (* sd wi) so (* sd wo)
-							at_side (if (> side 0) (first barriers) (second barriers))
-							up0 (neg (* +wall_high (max f0 (elem-get at_side (% i n)))))
-							up1 (neg (* +wall_high (max f1 (elem-get at_side (% i1 n)))))
-							;the way out of this side, at each end
-							out0 (side-way i side) out1 (side-way i1 side)
-							in0 (nums-scale out0 +double_-1) in1 (nums-scale out1 +double_-1)
-							k0 (if (> side 0) (last cols0) (first cols0))
-							k1 (if (> side 0) (last cols1) (first cols1)))
-						(quad (at i k0 +double_0) (at i si +double_0) (at i1 si +double_0) (at i1 k1 +double_0)
-							a0 a1 k0 si +concrete (< side 0))
-						(face (at i si +double_0) (at i si up0) (at i1 si up1) (at i1 si +double_0) in0 in1 a0 a1 +painted (< side 0))
-						(quad (at i si up0) (at i so up0) (at i1 so up1) (at i1 si up1)
-							a0 a1 si so +painted (< side 0))
-						(face (at i so up0) (at i so band0) (at i1 so band1) (at i1 so up1) out0 out1 a0 a1 +painted (< side 0))
-						(face (at i so band0) (at i so (girder i so f0)) (at i1 so (girder i1 so f1)) (at i1 so band1) out0 out1 a0 a1 +concrete (< side 0)))
-					'(1 -1))
-				(face (at i wo (girder i wo f0)) (at i (neg wo) (girder i (neg wo) f0))
-					(at i1 (neg wo) (girder i1 (neg wo) f1)) (at i1 wo (girder i1 wo f1)) down down
-					a0 a1 +concrete)
-				;a column down to the ground, a square one, under the middle, up to
-				;the girder's underside, less deep near a bridge's ends, its foot
-				;under the lower of the ground and the road, a cutting of the road
-				;under a crossing carving the land deep
-				(when (and (= 0 (% i +column_apart)) (< (elem-get bridges (% i n)) +double_2))
-					(defq m (% i n) tx (elem-get txs m) tz (elem-get tzs m) cx (elem-get xs m) cz (elem-get zs m)
-						top (- (elem-get hs m) (max +deck_least (* (elem-get ramps m) +deck_deep))) foot (- (elem-get hs m) +column_sink)
-						corners (map (lambda ((u w))
-								(list (+ cx (* tx u) (neg (* tz w))) (+ cz (* tz u) (* tx w))))
-							(list (list (neg +column_half) (neg +column_half)) (list +column_half (neg +column_half))
-								(list +column_half +column_half) (list (neg +column_half) +column_half))))
-					(each (lambda ((ax az) (bx bz))
-							(defq outward (vector-norm (doubles (- bz az) +double_0 (- ax bx))))
-							(quad (list (doubles ax top az) outward) (list (doubles bx top bz) outward)
-								(list (doubles bx foot bz) outward) (list (doubles ax foot az) outward)
-								top foot +double_0 +column_half +concrete)
-							(setq box_lo (nums-min box_lo (doubles ax foot az))))
-						corners (cat (rest corners) (list (first corners)))))))
+			(defq m (% (!) n))
+			(when (and (= 0 (% (!) +column_apart)) (deck-seg? (!)) (< (elem-get bridges m) +double_2))
+				(defq tx (elem-get txs m) tz (elem-get tzs m) cx (elem-get xs m) cz (elem-get zs m) kit (solid-make)
+					top (- (elem-get hs m) (max +deck_least (* (elem-get ramps m) +deck_deep))) foot (- (elem-get hs m) +column_sink))
+				(solid-prism kit (map (lambda ((u w)) (list (+ cx (* tx u) (neg (* tz w))) (+ cz (* tz u) (* tx w))))
+						(list (list (neg +column_half) (neg +column_half)) (list +column_half (neg +column_half))
+							(list +column_half +column_half) (list (neg +column_half) +column_half)))
+					foot top (doubles +double_0 +double_0 +concrete))
+				(push solids (list kit (!) (!)))))
 		'() s0 s1)
-	;the portals of this piece's samples, each a block round the bore
-	(each (lambda ((p way))
-			(and (>= p s0) (< p s1) (portal-block p way)))
-		portals)
+	;a tunnel: its tube and its portals' blocks the base, fitted to the
+	;track level across, its floor, and round each portal's mouth the
+	;barrier's piece bent round the arch, each a closed solid
+	(defq tw (+ hw +kerb_wide +tube_side) sw (+ tw +tube_shell) st (+ +tube_crown +tube_cover)
+		wide (+ tw +portal_side) top (+ st +land_cover +portal_lip) inside (+ +inside +concrete)
+		portals (second (chunk-tunnels c)) profile (tube-profile tw)
+		;the track level across, its bank none and its up straight up
+		level (path-frames (first spine) (second spine) (third spine) (elem-get spine 3)
+			(map (lambda (o) (const (doubles +double_0 +double_1 +double_0))) (first spine)) (fill (doubles) n +double_0)
+			hw (elem-get spine 7) (elem-get spine 9))
+		;the samples of each portal's block, from its face out of the tunnel to
+		;as far in
+		blocks (map (lambda ((p way)) (list (min (- p (* way +portal_k)) (+ p (* way +portal_k)))
+				(max (- p (* way +portal_k)) (+ p (* way +portal_k))) p way))
+			portals)
+		in-block? (lambda (i) (some (lambda ((lo hi &ignore)) (and (>= i lo) (< i hi))) blocks))
+		in-tunnel? (lambda (i) (and (> (elem-get tunnels (% i n)) +double_0) (> (elem-get tunnels (% (inc i) n)) +double_0)))
+		;an upturned U thick round the bore, its outer box the half width and
+		;top given, its feet +portal_deep under the road: along its foot to
+		;the bore, up round it, along its foot again and round its outside
+		arch (lambda (half high)
+			(cat (list (list (neg half) +portal_deep +concrete))
+				(map! (lambda ((d y &ignore)) (list d (neg y) inside)) (list profile) 0 -2)
+				(list (list (first (last profile)) +portal_deep +concrete)
+					(list half +portal_deep +concrete) (list half (neg high) +concrete) (list (neg half) (neg high) +concrete))))
+		tube_section (arch sw st) block_section (arch wide top)
+		;the floor: the road and its kerbs, a walkway each side out to the
+		;tube's walls, its sides and underside down to the walls' feet
+		floor-section (lambda (i)
+			(defq k (% (+ i n) n) ka (% (+ i n -1) n) kb (% (inc i) n)
+				wl (* +kerb_wide (max (elem-get kl ka) (elem-get kl k) (elem-get kl kb)))
+				wr (* +kerb_wide (max (elem-get kr ka) (elem-get kr k) (elem-get kr kb)))
+				ll (if (> (elem-get kl k) +double_0) (neg +kerb_lift) +double_0)
+				lr (if (> (elem-get kr k) +double_0) (neg +kerb_lift) +double_0))
+			(list (list (neg tw) +portal_deep +concrete) (list tw +portal_deep +concrete) (list tw +double_0 inside)
+				(list (+ hw wl) +double_0 (+ +inside +painted)) (list (+ hw wl) ll +inside) (list hw ll (+ +inside +painted))
+				(list hw +double_0 +inside) (list (neg hw) +double_0 (+ +inside +painted)) (list (neg hw) lr +inside)
+				(list (neg (+ hw wr)) lr (+ +inside +painted)) (list (neg (+ hw wr)) +double_0 inside)
+				(list (neg tw) +double_0 +concrete))))
+	(runs (lambda (i) (and (in-tunnel? i) (not (in-block? i)))) (const (lambda (i) tube_section)))
+	(runs in-tunnel? floor-section)
+	;under the road at a mouth, past the bed, down to the bore's foot
+	(runs (lambda (i) (and (in-block? i) (not (in-tunnel? i))))
+		(const (lambda (i) (list (list (neg tw) +portal_deep +concrete) (list tw +portal_deep +concrete)
+			(list tw +bed_deep +concrete) (list (neg tw) +bed_deep +concrete)))))
+	(each (lambda ((lo hi p way))
+			;the part of the block in this piece, so a block over the end of one
+			;is made a part by each, as any run is, never whole by both
+			(when (and (< lo s1) (> hi s0))
+				(defq kit (solid-make))
+				(sweep-along kit level (max lo s0) (min hi s1) (const (lambda (i) block_section)) kit-attrs)
+				(push solids (list kit (max lo s0) (min hi s1))))
+			;the band round the mouth on the block's face, out of the tunnel,
+			;from under the road up round the arch and down under it again
+			(defq f (if (> way 0) lo hi))
+			(when (and (>= f s0) (< f s1))
+				(defq out (nums-scale (path-way spine f) (n2d (neg way))) left (path-out spine f 1)
+					up (const (doubles +double_0 +double_1 +double_0))
+					;the bore's edge from foot to foot, its feet under the road, so the
+					;band meets the ground whatever the bank
+					edge profile
+					origins (map (lambda ((d y &ignore)) (first (path-level level f d y))) edge)
+					unders (map (lambda ((& & nd ny)) (vector-norm (nums-add (nums-scale left nd) (nums-scale up ny)))) edge)
+					ways (map (lambda (o)
+							(defq j (!) a (elem-get origins (max 0 (dec j))) b (elem-get origins (min (dec (length origins)) (inc j))))
+							(vector-norm (nums-sub b a)))
+						origins)
+					alongs (doubles) gone +double_0 kit (solid-make))
+				(each (lambda (o)
+						(if (> (!) 0) (setq gone (+ gone (vector-length (nums-sub o (elem-get origins (dec (!))))))))
+						(push alongs gone))
+					origins)
+				(defq band (path-frames origins (map (lambda (o) out) origins) unders ways
+						(map (# (nums-scale %0 +double_-1)) unders) (fill (doubles) (length origins) +double_0)
+						+double_0 alongs))
+				(sweep-along kit band 0 (dec (length origins))
+					(const (lambda (i) (list (list +double_0 +double_0 +painted) (list +wall_thick +double_0 +painted)
+						(list +wall_thick (neg +portal_band) +painted) (list +double_0 (neg +portal_band) +painted))))
+					kit-attrs)
+				(push solids (list kit f f))))
+		blocks)
+	;a stand each side where there is one, (chunk-stands), past the barrier,
+	;its seats' steps rising away from the road, the crowd on them, a rail
+	;at the back, solid; at an aisle steps half as deep and high in black
+	;rubber, each run of seats or of aisle a closed solid, the caps of a
+	;run of seats against an aisle its cheeks; and at each end a wall, its
+	;top sloping from the front up to the back, +wall_thick past the end
+	(defq stands (chunk-stands c) deep (* +stand_tread (n2d +stand_steps)) top (* +stand_rise (n2d +stand_steps))
+		;each side's front at sample i, past the barrier, (chunk-barrier-reach)
+		front (lambda (i gs rs)
+			(defq k (% (+ i n) n))
+			(+ we (max (elem-get gs k) (elem-get rs k)) +stand_gap))
+		;the steps to the left, front at b: under, back, the rail, then each
+		;step's tread and riser down to the front, a riser across how far up
+		;it, a tread how far back, (seated) of road_lit.shader
+		steps-section (lambda (b steps tread rise seat riser0)
+			(defq out (list (list b +bed_deep +concrete) (list (+ b deep) +bed_deep +concrete)
+					(list (+ b deep) (neg (+ top +stand_rail)) +concrete)
+					(list (- (+ b deep) +wall_thick) (neg (+ top +stand_rail)) +concrete)) t steps)
+			(while (> t 0)
+				(setq t (dec t))
+				(defq back (if (= t (dec steps)) (- deep +wall_thick) (* tread (n2d (inc t))))
+					hi (neg (* rise (n2d (inc t)))) lo (if (= t 0) +bed_deep (neg (* rise (n2d t)))))
+				(push out (list (+ b back) hi seat (- back (* tread (n2d t))) +double_0)
+					(list (+ b (* tread (n2d t))) hi (if (= t 0) riser0 seat) rise (- rise (- lo hi)))))
+			out)
+		;a stand's end, its front a step and the rail high, its back the top
+		;and the rail high
+		end-section (lambda (b)
+			(list (list b +bed_deep +concrete) (list (+ b deep) +bed_deep +concrete)
+				(list (+ b deep) (neg (+ top +stand_rail)) +concrete) (list b (neg (+ +stand_rise +stand_rail)) +concrete)))
+		;a section to the left made the right's: across mirrored, and round
+		;the other way, each edge its kind and across, from and to swapped
+		mirror (lambda (pts)
+			(defq m (length pts) out (list))
+			(each! (lambda (p)
+					(defq e (elem-get pts (% (+ (- m 2 (!)) m m) m)))
+					(push out (if (> (length e) 3)
+						(list (neg (first p)) (second p) (third e) (elem-get e 4) (elem-get e 3))
+						(list (neg (first p)) (second p) (third e)))))
+				(list (reverse pts)))
+			out)
+		sided (lambda (side pts) (if (> side 0) pts (mirror pts)))
+		stand_t (/ +wall_thick step))
+	(each (lambda (side flags gs rs)
+			(defq on? (lambda (i) (> (elem-get flags (% (+ i n) n)) +double_0))
+				aisle? (lambda (i) (> (elem-get flags (% (+ i n) n)) +double_1))
+				seats (lambda (i) (sided side (steps-section (front i gs rs) +stand_steps +stand_tread +stand_rise +crowd +concrete)))
+				aisle (lambda (i) (sided side (steps-section (front i gs rs) (* 2 +stand_steps)
+					(* +stand_tread +double_1/2) (* +stand_rise +double_1/2) +rubber +rubber)))
+				ends (lambda (i) (sided side (end-section (front i gs rs)))))
+			(runs (lambda (i) (and (on? i) (on? (inc i)) (not (aisle? i)))) seats)
+			(runs (lambda (i) (and (on? i) (on? (inc i)) (aisle? i))) aisle)
+			(each! (lambda ()
+					(defq i (!) kit (solid-make))
+					(cond
+						((and (on? (inc i)) (not (on? i)))
+							(sweep-along kit spine i (inc i) ends kit-attrs :nil (- +double_1 stand_t))
+							(push solids (list kit i (inc i))))
+						((and (on? i) (not (on? (inc i))))
+							(sweep-along kit spine i (inc i) ends kit-attrs :nil +double_0 stand_t)
+							(push solids (list kit i (inc i))))))
+				'() s0 s1))
+		'(1 -1) stands (list gl gr) (list rl rr))
+	solids)
+
+(defun chunk-road (c piece)
+	; (chunk-road c piece) -> (box verts)
+	;a piece of the road, all of its furniture, each a closed solid made
+	;of the track alone, (chunk-swept), the land made to fit it: their
+	;vertices one after another, and the box round them all
+	(defq out (doubles) box_lo (doubles +no_hi +no_hi +no_hi) box_hi (doubles +no_lo +no_lo +no_lo))
+	(each (lambda ((kit &ignore))
+			(bind '(kit_lo kit_hi) (solid-box kit))
+			(setq out (cat out (solid-verts kit)) box_lo (nums-min box_lo kit_lo) box_hi (nums-max box_hi kit_hi)))
+		(chunk-swept c piece))
 	(list (cat box_lo box_hi) out))
 
 ;module
-(export-symbols '(tube-top land-at chunk-land chunk-road chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers chunk-traps chunk-stands))
+(export-symbols '(+stand_aisle_apart tube-top land-at chunk-land chunk-road chunk-swept chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers chunk-traps chunk-stands))
 (env-pop)

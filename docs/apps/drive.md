@@ -126,9 +126,17 @@ Its springs come next.
   a red and white band round its arch, a walkway each side, lit warm by
   lamps along its roof; at each end a solid block of concrete round the
   bore, the land cut along the block's face.
-* Every built thing is a solid, its own shape from any side, and every
-  meeting of two of them is a joint made for it, each taking its edges
-  from the track's own points, never a straight line across a banked road.
+* Every built thing is a closed solid of its own, wound right, made by the
+  kit of `lib/mesh/`: a section swept along the track, its ends capped,
+  or a column: the track's bed with its kerbs and gravel, each barrier
+  run, each wall under a crossing, a bridge's deck, its edging and
+  columns, a tunnel's tube, floor and portal blocks, each stand's runs of
+  seats and its aisles and end walls. A bridge or tunnel is its base,
+  fitted to the track, and its edging laid on it, the barrier's own
+  piece: along a deck's edge, round a portal's arch, its red and white
+  blocks the barriers' length. Each is made only by the piece of the road
+  that holds its samples, and its edges are the track's own points, never
+  a straight line across a banked road.
 * The land: fitted to the finished track, one height for each place
   whatever the level of detail it is drawn at. Under the track and a 6 m
   berm beside it, level with it, each place with the stretch of road
@@ -273,8 +281,9 @@ user's `drive.tre`: so a place held is there again to look at.
   either side, K1999 of Remi Coulom, a kernel run on the CPU.
 * `chunk.inc` and `child.lisp`: a chunk of land at a level of detail,
   fitted to the track, and its trees, or a piece of the track with all its
-  furniture, and the child of a `Jobs` farm that makes one. The track and
-  its furniture come first, all of the seed: the tunnels and bridges, the
+  furniture, `(chunk-swept)`, each a closed solid of `lib/mesh/sweep.inc`,
+  and the child of a `Jobs` farm that makes one. The track and its
+  furniture come first, all of the seed: the tunnels and bridges, the
   walls under crossings, the barriers, the stands. The land is then one
   function of a place, the track's hard bounds, its berm, a bridge's room,
   a tunnel's earth, given way to by the soft, the slopes.

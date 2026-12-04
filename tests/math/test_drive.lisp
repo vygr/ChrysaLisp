@@ -1,6 +1,7 @@
 (report-header "Drive: a circuit of any name, its road and its land")
 
 (import "apps/demos/drive/chunk.inc")
+(import "lib/mesh/check.inc")
 
 ;names that have taught something: three the app once named; boring,
 ;a knot of four lobes whose every pick failed, then a knot of three with a
@@ -130,3 +131,51 @@
 		(assert-true (cat name "'s road, every piece whole and in its box") good))
 	dr_names dr_circuits)
 
+;the furniture swept along the track, (chunk-swept), each run of it in a
+;piece a closed solid of its own, no edge open or doubled, each triangle
+;turned as its normal says: the track's bed, its kerbs and gravel, the
+;barriers. Every piece of three that have all of it
+(each (lambda (name)
+		(defq c (circuit-make (circuit-seed name)) n (. c :find :n) p 0 bad (list))
+		(while (< (* p +road_piece) n)
+			(each (lambda ((kit &ignore))
+					(defq verts (solid-verts kit))
+					(bind '(open doubled) (mesh-edges verts +road_floats))
+					(unless (and (= open 0) (= doubled 0) (= (mesh-misturned verts +road_floats) 0))
+						(push bad p)))
+				(chunk-swept c p))
+			(setq p (inc p)))
+		(assert-list-eq (cat name "'s swept furniture, every run a closed solid wound right") '() bad))
+	'("boring" "Hairpin Hill" "albert"))
+
+;each piece of the road makes its furniture only for its own samples, so a
+;run, a block, a column, over the end of one piece is made a part by each,
+;never whole by both, and nothing is made twice
+(each (lambda (name)
+		(defq c (circuit-make (circuit-seed name)) n (. c :find :n) p 0 bad (list))
+		(while (< (* p +road_piece) n)
+			(defq s0 (* p +road_piece) s1 (min n (+ s0 +road_piece)))
+			(each (lambda ((& from to))
+					(unless (<= s0 from to s1) (push bad (list p from to))))
+				(chunk-swept c p))
+			(setq p (inc p)))
+		(assert-list-eq (cat name "'s furniture, each piece's only of its own samples") '() bad))
+	'("boring" "Hairpin Hill" "albert"))
+
+;each stand's aisles at its ends and evenly between, its sections of seats
+;no longer than +stand_aisle_apart, so two stands met as one have their
+;aisles laid out afresh
+(each (lambda (name c)
+		(defq n (. c :find :n) bad (list))
+		(each (lambda (at)
+				(defq aisles (list))
+				(each (lambda (f) (if (> f +double_1) (push aisles (!)))) at)
+				(each! (lambda (a)
+						(defq b (elem-get aisles (inc (!))) same :t)
+						;aisles of one stand, seats all the way between
+						(each! (lambda () (if (<= (elem-get at (% (!) n)) +double_0) (setq same :nil))) '() a b)
+						(and same (> (- b a) (inc +stand_aisle_apart)) (push bad (list a b))))
+					(list aisles) 0 (dec (length aisles))))
+			(chunk-stands c))
+		(assert-list-eq (cat name "'s stands, no seats longer than their most between aisles") '() bad))
+	dr_names dr_circuits)

@@ -748,6 +748,26 @@ Macros for assembling declarative widget hierarchies.
 		node, of `(iso-rnd state) -> (number state)`; `(iso-way a b [r])`, a way
 		out of two of them, of length 1 or r.
 
+*	**Solids along a line**, `lib/mesh/`: a kit whose every solid is
+	closed and wound right.
+
+	*	`path.inc`: `(path-make xs zs hs txs tzs banks step half) -> spine`, a
+		road's frames; `(path-frames origins acrosses unders ways ups banks
+		half alongs [loop])`, any line's; `(path-at spine i d drop) -> (p up)`
+		d across and drop under, banked, `(path-level spine i d rise)`,
+		`(path-way spine i)`, `(path-out spine i side)`, `(path-along spine i
+		t)`, `(path-lift spine i d)`, `(path-index spine i)`.
+	*	`solid.inc`: `(solid-make)`, `(solid-face s a b c d n0 n1 attrs_a
+		attrs_b attrs_c attrs_d [out])` two triangles turned as out says,
+		`(solid-prism s corners lo hi attrs)`, `(solid-verts s)`, `(solid-box
+		s)`.
+	*	`sweep.inc`: `(sweep-along s spine i0 i1 section attrs [open t0 t1])`,
+		`(section i) -> ((d drop kind [from to]) ...)` counter clockwise
+		looking back along, `(attrs along across kind) -> doubles`; `t0` and
+		`t1` begin and end it between samples; its caps as its sections lie.
+	*	`check.inc`: `(mesh-edges verts stride) -> (open doubled)`,
+		`(mesh-misturned verts stride) -> count`.
+
 *	**`Iso-rock`**: A rock, `lib/mesh/rock.inc`, `(Iso-rock size seed squash cuts
 	bites [mid])`: a ball squashed along its axes, lumped and ridged by the
 	shaders' own noise, cut by planes and bitten by balls. Space's rocks and

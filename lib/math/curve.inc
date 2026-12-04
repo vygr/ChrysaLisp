@@ -113,12 +113,12 @@
 		(push lens total))
 	(list lens total))
 
-(defun curve-resample (xs zs most)
-	; (curve-resample xs zs most) -> (xs zs step)
+(defun curve-resample (xs zs step_most)
+	; (curve-resample xs zs step_most) -> (xs zs step)
 	;the closed line at a whole number of samples round, each step apart,
 	;no more than most, along the straights between its points
 	(bind '(lens total) (curve-lengths xs zs))
-	(defq n (length xs) m (n2i (/ total most)) step (/ total (n2d m)) oxs (doubles) ozs (doubles) at 0)
+	(defq n (length xs) m (n2i (/ total step_most)) step (/ total (n2d m)) oxs (doubles) ozs (doubles) at 0)
 	(times m
 		(defq s (* step (n2d (!))))
 		(while (> s (elem-get lens (inc at))) (setq at (inc at)))
@@ -127,14 +127,14 @@
 		(push ozs (+ (elem-get zs at) (* u (- (elem-get zs j) (elem-get zs at))))))
 	(list oxs ozs step))
 
-(defun curve-resample-spline (xs zs most)
-	; (curve-resample-spline xs zs most) -> (xs zs step)
+(defun curve-resample-spline (xs zs step_most)
+	; (curve-resample-spline xs zs step_most) -> (xs zs step)
 	;the closed line of samples near a step apart sampled again a whole
 	;number of them round, each step apart, no more than most, along the
 	;Catmull-Rom curve through them, not the straight between, so no bend
 	;is made a polygon
 	(bind '(lens total) (curve-lengths xs zs))
-	(defq n (length xs) m (n2i (/ total most)) step (/ total (n2d m)) oxs (doubles) ozs (doubles) at 0
+	(defq n (length xs) m (n2i (/ total step_most)) step (/ total (n2d m)) oxs (doubles) ozs (doubles) at 0
 		mix (lambda (vs f)
 			(defq p0 (elem-get vs (% (+ at n -1) n)) p1 (elem-get vs at)
 				p2 (elem-get vs (% (inc at) n)) p3 (elem-get vs (% (+ at 2) n)) f2 (* f f) f3 (* f2 f))
@@ -163,8 +163,8 @@
 	(/ (atan2 (- (* ax bz) (* az bx)) (+ (* ax bx) (* az bz)))
 		(* +double_1/2 (+ (sqrt (+ (* ax ax) (* az az))) (sqrt (+ (* bx bx) (* bz bz)))))))
 
-(defun curve-round (xs zs step most least span look passes)
-	; (curve-round xs zs step most least span look passes) -> (xs zs step)
+(defun curve-round (xs zs step step_most least span look passes)
+	; (curve-round xs zs step step_most least span look passes) -> (xs zs step)
 	;the closed line of samples step apart with none turning tighter than
 	;least round: the stretch round each run of those that do, span either
 	;side, or less on a line too short to hold it, eased a pass at a time, each of its samples moved toward the
@@ -211,7 +211,7 @@
 						(if (= (% pass 64) 0) (task-slice)))
 					(back))
 				runs)
-			(curve-resample-spline xs zs most))))
+			(curve-resample-spline xs zs step_most))))
 
 (defun curve-ways (xs zs step smooth)
 	; (curve-ways xs zs step smooth) -> (txs tzs ks)

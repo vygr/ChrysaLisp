@@ -332,7 +332,12 @@ each rule and worked examples of the right and wrong way. In short:
 
 *	**DO NOT Shadow Built-in Function Names:**
 	Never name a variable `str`, `list`, `path`, `type`, `first` and so on,
-	variables and functions share one symbol space.
+	variables and functions share one symbol space. Some look like plain
+	words: `path`, `reach`, `swap`, `most`. A call of one is bound to the
+	built-in as it is read, so `(defq reach (lambda ...))` then `(reach i)`
+	calls the built-in, "not_a_function" with `i`. Ask a fresh node,
+	`(get 'name)`, before using a name. Find where a strange error comes
+	from with `lib/debug/frames.inc`, `tests -f -m`, and prints together.
 
 *	**Sensible Line Wrapping for `defq`, `setq`, and `bind`:**
 	Stay within about 80 to 100 columns, neither one pair per line nor one
@@ -551,6 +556,13 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	clear. Drive's circuits are made of them. `lib/math/` is the maths and
 	the geometry of paths and curves; what makes, loads or shapes a mesh is
 	`lib/mesh/`. `math/test_curve`.
+
+*	**Solids along a line:** `lib/mesh/` path, solid, sweep and check: a
+	section swept along a path's frames, `(sweep-along)`, each face turned
+	by its outward normal, every solid closed and wound right, which
+	`(mesh-edges)` and `(mesh-misturned)` check; an app's furniture is
+	sections and their sweeps, never faces put by hand. Each solid is made
+	by the one chunk that owns its samples. `mesh/test_kit`.
 
 *	**Turns and going places:** `lib/math/quaternion.inc`, quaternions,
 	their product and turn of vec3s natives; `lib/nav/`, a graph and its
