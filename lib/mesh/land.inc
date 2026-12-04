@@ -18,6 +18,18 @@
 (import "lib/math/curve.inc")
 (import "./reduce.inc")
 
+;each height fitted to its bounds, in VP, lib/mesh/lisp.vp
+(ffi (path-to-absolute "./land_fit") land-fit)
+; (land-fit hs los his hlo hhi floors soft share) -> :nil
+;each height of hs fitted to its bounds, each a doubles of a height a
+;place, none +land_no_lo or +land_no_hi: held up to its soft floor, los,
+;a bank's, and down to its soft ceiling, his, a cutting's, that crease
+;eased over a shoulder, (land-crease), soft at most and no more than share
+;of how far the two are apart, only ever lowering the land, and not where
+;a hard bound or a floor of floors is, so no land is eased up into what is
+;there; then between its hard bounds, hlo and hhi, the ceiling last so
+;nothing is buried; los and his then all of them
+
 ;module
 (env-push)
 
@@ -33,26 +45,6 @@
 	;within k, so never higher than either and no crease where they cross
 	(defq d (max +double_0 (- k (abs (- a b)))))
 	(if (> d +double_0) (- (min a b) (/ (* d d) (* +double_4 k))) (min a b)))
-
-(defun land-fit (hs los his hlo hhi floors soft share)
-	; (land-fit hs los his hlo hhi floors soft share)
-	;each height of hs fitted to its bounds, each a doubles of a height a
-	;place, none +land_no_lo or +land_no_hi: held up to its soft floor, los,
-	;a bank's, and down to its soft ceiling, his, a cutting's, that crease
-	;eased over a shoulder, (land-crease), soft at most and no more than
-	;share of how far the two are apart, only ever lowering the land, and
-	;not where a hard bound or a floor of floors is, so no land is eased up
-	;into what is there; then between its hard bounds, hlo and hhi, the
-	;ceiling last so nothing is buried; los and his then all of them
-	(times (length hs)
-		(defq q (!) lo (elem-get los q) hi (elem-get his q)
-			k (if (or (> (elem-get hlo q) +land_no_lo) (< (elem-get hhi q) +land_no_hi) (> (elem-get floors q) +land_no_lo))
-				+double_0 (min soft (* (- hi lo) share)))
-			h (land-crease (max (elem-get hs q) lo) hi k)
-			h (min (max h (elem-get hlo q)) (elem-get hhi q)))
-		(elem-set hs q h)
-		(elem-set los q (max (elem-get los q) (elem-get hlo q)))
-		(elem-set his q (min (elem-get his q) (elem-get hhi q)))))
 
 (defun land-slabs (x0 z0 cell v line_xs line_zs line_txs line_tzs line_ks line_step line_spread line_inside reach_at start visit)
 	; (land-slabs x0 z0 cell v line_xs line_zs line_txs line_tzs line_ks line_step line_spread line_inside reach_at start visit)
@@ -416,5 +408,5 @@
 	(list out lo hi))
 
 ;module
-(export-symbols '(+land_no_lo +land_no_hi land-crease land-fit land-slabs land-nears land-near land-near-fit land-normals land-mesh))
+(export-symbols '(+land_no_lo +land_no_hi land-crease land-slabs land-nears land-near land-near-fit land-normals land-mesh))
 (env-pop)

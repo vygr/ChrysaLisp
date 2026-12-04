@@ -1,0 +1,106 @@
+(include "lib/asm/func.inc")
+(include "class/lisp/class.inc")
+(include "class/doubles/class.inc")
+(include "class/double/class.inc")
+
+;the natives of lib/mesh/: what a mesh is made of most often, made in VP
+
+(def-func (path-to-absolute "./land_fit"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r9, :r14, :d0-:d15
+	;info
+	;(land-fit hs los his hlo hhi floors soft share) -> :nil
+	;each height of hs fitted to its bounds, as lib/mesh/land.inc has it:
+	;held up to its soft floor, los, and down to its soft ceiling, his, that
+	;crease eased over a shoulder of k, soft at most and no more than share
+	;of how far the two are apart, only ever lowering the land, and k none
+	;where a hard bound or a floor of floors is; then between its hard
+	;bounds, hlo and hhi, the ceiling last; los and his then all of them.
+	;A bound that is none is -1000000 or 1000000, +land_no_lo +land_no_hi
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 8)
+
+	;each as long as hs
+	(assign '((:r1 +array_begin)) '(:r9))
+	(vp-load-rcr :r9 0 :r2)
+	(assign '((:r2 +array_length)) '(:r8))
+	(each (lambda (i)
+			(vp-load-rcr :r9 (* i +long_size) :r3)
+			(assign '((:r3 +array_length)) '(:r14))
+			(gotoif '(:r14 /= :r8) 'error))
+		'(1 2 3 4 5))
+	;soft and share
+	(vp-load-rcr :r9 (* 6 +long_size) :r3)
+	(assign '((:r3 +num_value)) '(:d14))
+	(vp-load-rcr :r9 (* 7 +long_size) :r3)
+	(assign '((:r3 +num_value)) '(:d15))
+	;the data of each, and the end of hs's
+	(assign '((:r2 +array_begin)) '(:r2))
+	(vp-shl-cr (log2 +long_size) :r8)
+	(vp-add-rr :r2 :r8)
+	(each (lambda (i r)
+			(vp-load-rcr :r9 (* i +long_size) r)
+			(assign `((,r +array_begin)) `(,r)))
+		'(1 2 3 4 5) '(:r3 :r4 :r5 :r6 :r7))
+	;none low, none high, 0 and 4
+	(vp-lea-pr 'fn_consts :r14)
+	(assign `((:r14 ,(fn-const (n2d -1000000))) (:r14 ,(fn-const (n2d 1000000)))
+			(:r14 ,(fn-const (n2d 0))) (:r14 ,(fn-const (n2d 4))))
+		'(:d13 :d12 :d11 :d10))
+
+	(loop-while '(:r2 /= :r8))
+		;lo hi, hlo hhi, its floor and its height
+		(assign '((:r3 0) (:r4 0) (:r5 0) (:r6 0) (:r7 0) (:r2 0)) '(:d0 :d1 :d2 :d3 :d4 :d5))
+		;the shoulder, none by a hard bound or a floor
+		(vp-cpy-dd :d11 :d6)
+		(vpif '(:d2 <= :d13) '(:d3 >= :d12) '(:d4 <= :d13))
+			(vp-cpy-dd :d1 :d6)
+			(vp-sub-dd :d0 :d6)
+			(vp-mul-dd :d15 :d6)
+			(vp-min-dd :d14 :d6)
+		(endif)
+		;held up to lo, then the lower of it and hi eased over the shoulder
+		(vp-max-dd :d0 :d5)
+		(vp-cpy-dd :d5 :d7)
+		(vp-sub-dd :d1 :d7)
+		(vp-abs-dd :d7 :d7)
+		(vp-cpy-dd :d6 :d8)
+		(vp-sub-dd :d7 :d8)
+		(vp-max-dd :d11 :d8)
+		(vp-cpy-dd :d5 :d9)
+		(vp-min-dd :d1 :d9)
+		(vpif '(:d8 > :d11))
+			(vp-cpy-dd :d8 :d7)
+			(vp-mul-dd :d8 :d7)
+			(vp-cpy-dd :d10 :d8)
+			(vp-mul-dd :d6 :d8)
+			(vp-div-dd :d8 :d7)
+			(vp-sub-dd :d7 :d9)
+		(endif)
+		;between the hard bounds, the ceiling last
+		(vp-max-dd :d2 :d9)
+		(vp-min-dd :d3 :d9)
+		(vp-max-dd :d2 :d0)
+		(vp-min-dd :d3 :d1)
+		(assign '(:d9 :d0 :d1) '((:r2 0) (:r3 0) (:r4 0)))
+		(each (# (vp-add-cr +long_size %0)) '(:r2 :r3 :r4 :r5 :r6 :r7))
+	(loop-end)
+
+	(assign '((:r0 +lisp_sym_nil)) '(:r1))
+	(class/obj/ref :r1 :r2)
+	(exit '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(land-fit hs los his hlo hhi floors soft share)" +error_msg_wrong_types))
+	(signature '(:DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLE :DOUBLE))
+
+(def-func-end)
