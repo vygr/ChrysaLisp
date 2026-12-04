@@ -86,7 +86,10 @@
 	;how far a road's slopes reach from it, how much bigger each way a
 	;chunk's grid is made, and the cell a place's height alone is found on,
 	;(land-grid), (land-at)
-	+clay_reach (n2d 40) +clay_cell (n2d 4))
+	+clay_reach (n2d 32) +clay_cell (n2d 4)
+	;and for a place alone, its slopes worked out exactly, the spread only
+	;near it to correct, so nothing to agree with past a cell or two
+	+at_reach (n2d 8))
 (defq +under (n2d 0.3) +berm (n2d 6) +bridge_room (n2d 4) +land_cover (n2d 0.5)
 	+cut_slope (n2d 1.2) +fill_slope (n2d 0.7) +slope_reach (n2d 24) +slope_more (n2d 10)
 	;how deep a skirt hangs, in cells
@@ -721,7 +724,10 @@
 			(when guard
 				(bind '(gx gz gtx gtz) guard)
 				(defq px (- (+ (elem-get xs i) dx) gx) pz (- (+ (elem-get zs i) dz) gz))
-				(setq along (+ (* px gtx) (* pz gtz)) lat (abs (- (* pz gtx) (* px gtz)))))
+				;how far past the land's cut along the face, +face_eps behind it,
+				;(land-mesh), so a place between the two is the cutting's as the
+				;mesh has it
+				(setq along (- (+ (* px gtx) (* pz gtz)) +face_eps) lat (abs (- (* pz gtx) (* px gtz)))))
 			(defq inward (if (<= lat hide) along +double_0))
 			(when (and (or tunnel block (<= inward +double_0))
 					(not (and (> ad (+ e +berm))
@@ -838,15 +844,15 @@
 		'() j0 j1)
 	(list places top))
 
-(defun land-grid (c gx gz cell v)
-	; (land-grid c gx gz cell v) -> (hs los his gravels verges roofs)
+(defun land-grid (c gx gz cell v &optional reach)
+	; (land-grid c gx gz cell v [reach]) -> (hs los his gravels verges roofs)
 	;the heights of a grid of v by v places, the first at gx gz, cell
 	;apart: the ground's, moved up as high as the track, (chunk-lift), and
 	;fitted to it, (chunk-carve); gravels all 0, the traps' gravel the
-	;track's own now. Made +clay_reach bigger each way and cut back, so the
-	;slopes of a road just past it are the same in it as in the chunk next
-	;to it, (land-spread)
-	(defq m (n2i (ceil (/ +clay_reach cell))) w v v (+ v m m)
+	;track's own now. Made reach, +clay_reach, bigger each way and cut back,
+	;so the slopes of a road just past it are the same in it as in the
+	;chunk next to it, (land-spread)
+	(defq m (n2i (ceil (/ (ifn reach +clay_reach) cell))) w v v (+ v m m)
 		gx (- gx (* (n2d m) cell)) gz (- gz (* (n2d m) cell))
 		vv (* v v) land (. c :find :land) hs (doubles) lift (chunk-lift c)
 		ceils (fill (doubles) vv +land_no_hi) floors (fill (doubles) vv +land_no_lo)
@@ -872,8 +878,9 @@
 
 (defun land-at (c x z)
 	; (land-at c x z) -> height
-	;the land's height at a place, as a grid of it alone has it
-	(elem-get (first (land-grid c x z +clay_cell 1)) 0))
+	;the land's height at a place, as a grid of it alone has it, +at_reach
+	;bigger each way
+	(elem-get (first (land-grid c x z +clay_cell 1 +at_reach)) 0))
 
 (defun chunk-faces (c)
 	; (chunk-faces c) -> ((x z wx wz) ...)
