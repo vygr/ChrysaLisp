@@ -101,6 +101,8 @@
 	;radius, how much less high the waves are made a time it is not, and
 	;how many times at most
 	+profile_crest (n2d 500) +profile_less (n2d 0.8) +profile_tries 12
+	;how much over its grade a circuit's rounding of waves may make it
+	+profile_room (n2d 1.001)
 	+profile_seed 15485863 +land_shift (n2d 20000)
 	;a bank's lean of a sharpness, radians to 1 over metres, and at most
 	+bank_gain (n2d 15) +bank_max (n2d 0.12)
@@ -493,8 +495,7 @@
 	(defq out :nil tries +profile_tries)
 	(while (> tries 0)
 		(setq out (circuit-bumped (map (# (* f %0)) hs) step grade crosses kinds) tries (dec tries))
-		;a thousandth over its grade the rounding of waves made just as steep
-		(if (and (<= (circuit-steepest out step) (* grade (n2d 1.001)))
+		(if (and (<= (circuit-steepest out step) (* grade +profile_room))
 				(<= (circuit-sharpest out step) (const (/ +double_1 +profile_crest))))
 			(setq tries 0)
 			(setq f (* f +profile_less))))

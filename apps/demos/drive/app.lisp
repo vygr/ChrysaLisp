@@ -77,10 +77,11 @@
 	;brightness it is seen through
 	+moon_far (n2d 4000) +moon_size (n2d 306) +moon_lean (n2d 0.12) +moon_turn (n2d 0.02) moon_map :nil
 	;the height the land is eased to past the trees, the track's mean,
-	;(land-flat); and past it the sky's far hills round the horizon, how
-	;high they reach, of up, and their green, and the line of far trees
-	;before them, how high, and its green, lib/gpu/shaders/day_sky.shader
-	flat_y +double_0 +sky_hills (n2d 0.035) +hill_green (doubles (n2d 0.16) (n2d 0.24) (n2d 0.10))
+	;(land-flat), and how far past where it starts it is flat, of that;
+	;and past it the sky's far hills round the horizon, how high they
+	;reach, of up, and their green, and the line of far trees before them,
+	;how high, and its green, lib/gpu/shaders/day_sky.shader
+	flat_y +double_0 +flat_past (n2d 1.5) +sky_hills (n2d 0.035) +hill_green (doubles (n2d 0.16) (n2d 0.24) (n2d 0.10))
 	+sky_trees (n2d 0.008) +tree_line_green (doubles (n2d 0.09) (n2d 0.17) (n2d 0.08))
 	+sky_bright (n2d 0.7)
 	;the land's tree: the level of its roots, the four of them round the
@@ -968,7 +969,7 @@
 	;where the sky's line of trees stands, and the hills past it only the
 	;haze would see are the sky's
 	(defq m (elem-get (land-morphs) (min (inc trees_to) (dec +chunk_levels))))
-	(doubles (first m) (* (n2d 1.5) (second m))))
+	(doubles (first m) (* +flat_past (second m))))
 
 (defun land-morphs ()
 	; (land-morphs) -> (doubles ...)

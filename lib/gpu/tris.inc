@@ -94,7 +94,9 @@
 (structure +strip_reply +job_reply_size
 	(uint y drawn))
 
-(defq +strip_none 0 +strip_pixels 1 +strip_texture 2)
+(defq +strip_none 0 +strip_pixels 1 +strip_texture 2
+	;a pass's jitter, of a pixel, as an int of 16.16
+	+strip_jitter_one (n2d 65536))
 
 ;a child asks for a mesh, where to send it, and its number
 (structure +strip_ask 0
@@ -169,8 +171,8 @@
 					(apply (const cat) (cat (list (setf-> (str-alloc +strip_pass_size)
 							(+strip_pass_name_length (length name)) (+strip_pass_width pw) (+strip_pass_height ph)
 							(+strip_pass_cull (strip-cull pcull)) (+strip_pass_draws (length pdraws))
-							(+strip_pass_jitter_x (if jitter (n2i (* (first jitter) (const (n2d 65536)))) 0))
-							(+strip_pass_jitter_y (if jitter (n2i (* (second jitter) (const (n2d 65536)))) 0))
+							(+strip_pass_jitter_x (if jitter (n2i (* (first jitter) +strip_jitter_one)) 0))
+							(+strip_pass_jitter_y (if jitter (n2i (* (second jitter) +strip_jitter_one)) 0))
 							(+strip_pass_same (if same 1 0))) name)
 						(strip-draws pdraws ph))))
 				(ifn passes '())))))

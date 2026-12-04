@@ -662,7 +662,7 @@
 					(:t (def this :ready :t)
 						(defq stood (get :standby this))
 						(standby-end)
-						(when (and stood (not (get :out this)) (get :draws this))
+						(and stood (not (get :out this)) (get :draws this)
 							(. this :frame (get :draws this)))
 						:nil))))))
 

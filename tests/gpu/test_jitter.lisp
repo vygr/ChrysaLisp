@@ -13,13 +13,13 @@
 (defun jt-channel (pixels x y size shift)
 	(logand (>> (get-uint pixels (* 4 (+ (* y size) x))) shift) 0xff))
 
-(defun jt-pump (render done)
+(defun jt-pump (pumped done)
 	;the render's mail read till done says, or two minutes
 	(defq select (list (mail-mbox)) t0 (pii-time))
 	(until (or (done) (> (- (pii-time) t0) 120000000))
 		(mail-timeout (first select) 20000 0)
-		(bind '(idx msg) (. render :read select 0))
-		(. render :tick))
+		(bind '(idx msg) (. pumped :read select 0))
+		(. pumped :tick))
 	(done))
 
 ;the frame: a pass's picture copied, all of it. The passes: the jitter as
@@ -51,12 +51,12 @@
 	;the jitter a pixel shader is told, of the pass with the draws and of
 	;the one after that is them again
 	(defq colour (list (list 0 '() '() '() jt_colour))
-		pixels (jt-shot canvas render (list (list "a" jt_size jt_size :nil colour (list (n2d 0.25) (n2d 0.125)))
-				(list "b" jt_size jt_size :nil :same (list (n2d -0.25) +double_0))) "p a"))
+		pixels (jt-shot canvas render (list (list "a" jt_size jt_size :nil colour (list +double_1/4 +double_1/8))
+				(list "b" jt_size jt_size :nil :same (list +double_-1/4 +double_0))) "p a"))
 	(assert-true "the jitter of a pass is the jitter its pixel shader is told"
 		(and (<= 189 (jt-channel pixels 20 20 jt_size 16) 193) (<= 157 (jt-channel pixels 20 20 jt_size 8) 161)))
-	(setq pixels (jt-shot canvas render (list (list "a" jt_size jt_size :nil colour (list (n2d 0.25) (n2d 0.125)))
-			(list "b" jt_size jt_size :nil :same (list (n2d -0.25) +double_0))) "p b"))
+	(setq pixels (jt-shot canvas render (list (list "a" jt_size jt_size :nil colour (list +double_1/4 +double_1/8))
+			(list "b" jt_size jt_size :nil :same (list +double_-1/4 +double_0))) "p b"))
 	(assert-true "a pass that is the draws of the pass before is drawn, moved its own way"
 		(and (<= 62 (jt-channel pixels 20 20 jt_size 16) 66) (<= 126 (jt-channel pixels 20 20 jt_size 8) 130)))
 	;all of a pass moved, the edge of the half a pixel over
