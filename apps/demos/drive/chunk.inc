@@ -1322,17 +1322,19 @@
 									(quad (at i xa0 hi) (at i xb0 hi) (at i1 xb1 hi) (at i1 xa1 hi) a0 a1 +double_0 tread foot (< side 0)))
 								;an aisle's cheeks: where it meets seats, at each seat's step
 								;the gap over the aisle's lower step to the seat's, closed, or
-								;the hollow under the seats is seen through it
+								;the hollow under the seats is seen through it; each faces
+								;into the aisle, the way back along the road from the seats
+								;past its far end, on along it from those before its near
 								(when aisle
 									(each (lambda ((j b nb way))
 											(defq f (elem-get flags (% (+ nb n) n)))
 											(when (and (> f +double_0) (<= f +double_1) (> (elem-get flags (% (+ nb n 1) n)) +double_0))
-												(defq k (% j n) along (nums-scale (doubles (elem-get txs k) +double_0 (elem-get tzs k)) way) a (* (n2d j) step))
+												(defq k (% j n) into (nums-scale (doubles (elem-get txs k) +double_0 (elem-get tzs k)) (neg way)) a (* (n2d j) step))
 												(times +stand_steps
 													(defq t (n2d (!)) cheek_in (+ b (* sd +stand_tread t)) cheek_out (+ cheek_in (* sd +stand_tread +double_1/2))
 														lo (neg (+ (* +stand_rise t) (* +stand_rise +double_1/2))) hi (neg (* +stand_rise (+ t +double_1))))
-													(face (at j cheek_out lo) (at j cheek_in lo) (at j cheek_in hi) (at j cheek_out hi) along along a a +concrete
-														(nql (< way +double_0) (< side 0))))))
+													(face (at j cheek_out lo) (at j cheek_in lo) (at j cheek_in hi) (at j cheek_out hi) into into a a +concrete
+														(eql (< way +double_0) (< side 0))))))
 										(list (list i b0 (dec i) +double_-1) (list i1 b1 i1 +double_1))))
 								(face (at i (+ b0 deep) (neg (+ top +stand_rail))) (at i (+ b0 deep) +bed_deep)
 									(at i1 (+ b1 deep) +bed_deep) (at i1 (+ b1 deep) (neg (+ top +stand_rail)))
