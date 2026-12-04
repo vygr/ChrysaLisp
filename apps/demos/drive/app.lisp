@@ -338,6 +338,8 @@
 	across +double_0 angle +double_0 slide +double_0 yaw +double_0 steer +double_0 throttle +double_0 brake +double_0
 	drift +double_0 drift_from +double_0 my_spin +double_0 me :nil
 	me_at (doubles +double_0 +double_0 +double_0)
+	;the land's chunks of the last frame, (land-cover), for (config-save)
+	land_drawn (list)
 	;the car's gears, eight, as an F1 car's: the top speed in each, a long
 	;first and the rest close, and the engine's pitch there, where it
 	;changes up, low in the low gears and higher in each, the top end held
@@ -369,6 +371,8 @@
 	wobble_at +double_0 heads_at +double_0
 	cheers (list) crowds (list) spots (list) spots_changed 0
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "drive.tre")
+	;centimetres to the metre, :eye and :look
+	+config_cm (n2d 100)
 	;the circuit of a drive.tre with none, and of a name of none, a good one
 	+circuit_first "boring")
 
@@ -1703,6 +1707,7 @@
 	;the land's tree, its four roots
 	(defq asks (list))
 	(bind '(drawn wanted) (land-cover asks))
+	(setq land_drawn drawn)
 	(when (nempty? asks) (. jobs :add asks))
 	(. jobs :order (const job-far))
 	(chunks-trim drawn wanted)
@@ -1902,10 +1907,36 @@
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. *config* :insert key val))))))
 
+(defun config-metres (v)
+	; (config-metres v) -> str
+	;a doubles of places as text, each to the centimetre, for :eye and :look
+	(join (map (lambda (x)
+			(defq cm (n2i (floor (+ (* (abs x) +config_cm) +double_1/2))) frac (str (% cm 100)))
+			(cat (if (and (< x +double_0) (> cm 0)) "-" "") (str (/ cm 100)) "." (if (< (length frac) 2) (cat "0" frac) frac)))
+		v) " "))
+
+(defun config-sample (c)
+	; (config-sample c) -> num
+	;the road's sample the ride is at
+	(defq n (. c :find :n))
+	(% (+ (% (n2i (floor (/ ride (. c :find :step)))) n) n) n))
+
 (defun config-save ()
-	;the name in the field is the circuit's, :circuit, an old :name let go of
+	;the name in the field is the circuit's, :circuit, an old :name let go of;
+	;and what the last frame was seen from and drew, kept to be read by
+	;people only, never loaded: where the eye is, :eye, the way it looks,
+	;:look, its up and right, :up :right, how far across and up the view
+	;spreads at a metre ahead, :spread, the canvas's pixels, :size, where
+	;the car is, :at, and the road's sample it is at, :sample, the land's
+	;chunks drawn, :land, each its level and x and z
 	(. *config* :erase :name)
-	(scatter *config* :large (eql want +large) :music music_on :day (n2i day_at)
+	(scatter *config* :eye (config-metres eye) :look (config-metres forward)
+		:up (config-metres up) :right (config-metres right)
+		:spread (config-metres (doubles (/ (* +spread_y (n2d (first size))) (n2d (second size))) +spread_y))
+		:size (cat (str (first size)) " " (str (second size))) :at (config-metres me_at)
+		:sample (if circuit (config-sample circuit) -1)
+		:land (join land_drawn ",")
+		:large (eql want +large) :music music_on :day (n2i day_at)
 		:ride (if circuit (n2i (- ride (* (. circuit :find :length) (floor (/ ride (. circuit :find :length)))))) -1)
 		:riding riding :mode mode :detail_cpu (. (. detail :cpu) :rung) :detail_gpu (. (. detail :gpu) :rung))
 	(with-write-lock +config_file

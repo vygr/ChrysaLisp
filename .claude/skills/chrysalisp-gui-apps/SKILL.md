@@ -838,6 +838,17 @@ desktop of the agent's own:
 	the Files of Docs, which has a title bar of its own, does not stand for
 	the window. A picture costs far more to look at than a tree: use
 	`widgets` first, `grab` small and seldom, and read the image with Read.
+
+*	**A 3D view as the app draws it:** never a renderer of one's own of the
+	triangles, flat shaded, which shows faces the app's lighting hides and
+	is not what the user sees (Chris, 2026-12-04). Set the view in the Test
+	user's settings of the tree run, Drive's `usr/Test/drive.tre`, `:circuit`
+	and `:ride` metres round, `:riding :nil`, then a hidden desktop of that
+	tree, `(rack-fresh (list (list "launch apps/demos/drive/app.lisp" "lisp
+	-r (task-sleep 30000000)" "grab -w 5 -t Drive tests/scratch/x.png"))
+	"Test" :t)` from a file run by `run_tui.sh` in the clone: the land loads
+	in the 30 s. The user's own `drive.tre` keeps `:eye` `:look` and the
+	rest of their last frame, to aim at what they saw.
 	An app that does not come up is not reported by `launch`, which can not
 	know: an error in its `main` is printed to the stderr of the node it
 	runs on, for a rack desktop the member's log, `/tmp/chrysalisp_rack.log`.

@@ -766,7 +766,14 @@ Macros for assembling declarative widget hierarchies.
 		looking back along, `(attrs along across kind) -> doubles`; `t0` and
 		`t1` begin and end it between samples; its caps as its sections lie.
 	*	`check.inc`: `(mesh-edges verts stride) -> (open doubled)`,
-		`(mesh-misturned verts stride) -> count`.
+		`(mesh-misturned verts stride) -> count`; and the land scanner's,
+		each of a fault a tool must not make: `(mesh-slope verts t
+		stride)`, `(mesh-steep verts stride slope)` the triangles steeper
+		than a land's slopes but not walls, `(mesh-folds verts stride
+		turn)` two triangles over a knife edge's crest, `(mesh-hairs verts
+		stride near) -> (pairs slivers)` vertices a hair apart and slivers,
+		`(mesh-overshoot verts stride x0 z0 cell tol)` a point between a
+		grid's places above or below its cell's corners, a horn or a pit.
 
 *	**Land**, `lib/mesh/land.inc`: one height a place, made a mesh a chunk
 	at a time.
@@ -784,9 +791,13 @@ Macros for assembling declarative widget hierarchies.
 		cutting's top eased, `(land-crease a b k)`, then hard;
 		`+land_no_lo` `+land_no_hi` none.
 	*	`(land-normals hs v cell)`, `(land-mesh fine coarse x0 z0 cell cells
-		extras floors faces face_near side_reach ground eps skirt flat) ->
+		extras floors faces face_near side_reach eps skirt flat) ->
 		(verts lo hi)`: the mesh, morphing to the level up, skirts, cut at
-		faces, its plain cells reduced to within flat.
+		faces, each `(x z wx wz near)`, its plain cells reduced to within
+		flat. Every height of it is of the one grid: where a cut crosses a
+		cell's side each side's point is that side's corner's height, the
+		one point if less than `+land_weld` apart, and no triangle with a
+		corner twice is made.
 
 *	**Reduce**, `lib/mesh/reduce.inc`: `(mesh-reduce verts tris locked tol
 	plan held) -> tris`, a height field's triangles fewer. tris each (a b

@@ -115,3 +115,27 @@
 (defq tk_r (mesh-reduce tk_v tk_t tk_l (/ +double_1 (n2d 100)) '(0 2) '(1)))
 (assert-true "a bump over the tolerance kept, the plane round it reduced"
 	(and (some (lambda ((a b c)) (or (= a 40) (= b 40) (= c 40))) tk_r) (< (length tk_r) (length tk_t))))
+
+;the scanner's measures, lib/mesh/check.inc, of meshes made by hand, each
+;vertex its place, 1, and an up
+(defq +tk_hand 7)
+(defun tk-mesh (tris)
+	(defq out (doubles))
+	(each (lambda (tri) (each (lambda ((x y z)) (push out (n2d x) (n2d y) (n2d z) +double_1 +double_0 +double_1 +double_0)) tri)) tris)
+	out)
+(defq tk_crest (tk-mesh '(((-1 0 1) (0 2 1) (0 2 0)) ((0 2 0) (0 2 1) (1 0 0))))
+	tk_valley (tk-mesh '(((-1 0 1) (0 -2 1) (0 -2 0)) ((0 -2 0) (0 -2 1) (1 0 0))))
+	tk_flat (tk-mesh '(((-1 0 1) (0 0 1) (0 0 0)) ((0 0 0) (0 0 1) (1 0 0)))))
+(assert-true "a triangle rising 2 in 1 is 2 steep" (< (abs (- (mesh-slope tk_crest 0 +tk_hand) +double_2)) (n2d 0.0001)))
+(assert-list-eq "the steep kept, not the gentle nor the wall" '(1)
+	(mesh-steep (tk-mesh '(((0 0 0) (0 0 1) (2 1 0)) ((0 0 0) (0 0 1) (1 3 0)) ((0 0 0) (0 5 0) (0 0 1)))) +tk_hand (n2d 1.6)))
+(assert-eq "a knife edge's crest is a fold" 1 (length (mesh-folds tk_crest +tk_hand +double_0)))
+(assert-eq "a valley is not" 0 (length (mesh-folds tk_valley +tk_hand +double_0)))
+(assert-eq "nor is the flat" 0 (length (mesh-folds tk_flat +tk_hand +double_0)))
+(assert-list-eq "two vertices 5 mm apart a hair, a triangle of no width a sliver" '(1 1)
+	(mesh-hairs (tk-mesh '(((0 0 0) (0 0 1) (1 0 0)) ((0.005 0 0) (1 0 1) (1 0 0.5)) ((3 0 0) (4 0 0) (5 0 0)))) +tk_hand (n2d 0.01)))
+(defq tk_cell (tk-mesh '(((0 0 0) (0 0 1) (0.5 1 0.5)) ((0 0 1) (1 0 1) (0.5 1 0.5)) ((1 0 1) (1 0 0) (0.5 1 0.5)) ((1 0 0) (0 0 0) (0.5 1 0.5)))))
+(assert-eq "a point a metre over its cell's corners stands out" 1
+	(length (filter (# (= (second %0) +double_1)) (mesh-overshoot tk_cell +tk_hand +double_0 +double_0 +double_1 +double_1/2))))
+(assert-eq "but not by more than 2 m" 0 (length (mesh-overshoot tk_cell +tk_hand +double_0 +double_0 +double_1 +double_2)))
+

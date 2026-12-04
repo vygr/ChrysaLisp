@@ -578,6 +578,27 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	meets it. Each chunk's grid is made the slopes' reach bigger and cut
 	back, so chunks agree.
 
+*	**A mesh is of one source, and has no hairs:** every height a mesh
+	tool puts in a mesh comes from the one grid of it, never from a second
+	sum of the same thing: the cut along a portal's face took its heights
+	from a grid of its own, `land-at`, and the two came apart, a spike in a
+	mouth one day and land in the bores the next, any change to the land's
+	shape a new fault there (2026-12-04). And no two vertices a hair apart:
+	a point within `+land_weld` of another, a step, a turn over, a hung
+	foot, is that point, decided in the one function every caller goes
+	through, so no tool makes a sliver or two vertices of a micro
+	difference (Chris, 2026-12-04). Measure both on every change to a mesh
+	tool: vertices within 1 cm and not the same, in their cell and those
+	round it, and triangles under 0.3 cm2, none at all too.
+
+*	**Measure before naming a cause:** a cause said from a picture and
+	not measured has been wrong more than once in a row (2026-12-04): trace
+	it to the line of code that makes it, which writer set the value, and
+	a change that does not fix what it was for comes out at once, whatever
+	else it seemed to do, or changes pile up that nobody knows the effect of.
+	Drive saves what the last frame saw to `drive.tre`, `:eye` `:look` `:up`
+	`:right` `:spread` `:size` `:at` `:sample` `:land`, to rebuild the view.
+
 *	**Turns and going places:** `lib/math/quaternion.inc`, quaternions,
 	their product and turn of vec3s natives; `lib/nav/`, a graph and its
 	routes by A*, paths, and `Nav`, a thing that routes and follows, its

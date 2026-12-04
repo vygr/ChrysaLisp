@@ -127,17 +127,18 @@
 		'() 1 (dec v))
 	out)
 
-(defun land-mesh (fine coarse x0 z0 cell cells extras floors faces face_near side_reach ground eps skirt flat)
-	; (land-mesh fine coarse x0 z0 cell cells extras floors faces face_near side_reach ground eps skirt flat) -> (verts lo hi)
+(defun land-mesh (fine coarse x0 z0 cell cells extras floors faces face_near side_reach eps skirt flat)
+	; (land-mesh fine coarse x0 z0 cell cells extras floors faces face_near side_reach eps skirt flat) -> (verts lo hi)
 	;the mesh of a chunk of cells by cells, cell apart, its first place at
 	;x0 z0: fine its heights and normals with a place more all round,
 	;(land-normals), coarse those of the level up, a cell twice as big,
 	;or :nil for the top level, its own; extras the doubles of what else a
 	;vertex has at each place of fine's grid, floors how high a skirt may
-	;hang down to; faces each (x z wx wz) a face it is cut along within
-	;face_near, eps behind it, a wall of the land closing its step but
-	;within side_reach of the face along it, its mouth, open, (ground x z)
-	;the land's height eps in front of the face and eps behind the cut;
+	;hang down to; faces each (x z wx wz near) a face it is cut along within
+	;near of its middle across it, face_near the most of them, eps behind
+	;it, a wall of the land closing its step but
+	;within side_reach of the face along it, its mouth, open, the heights
+	;where it crosses a cell's side its corners' on each side;
 	;skirt how far a skirt hangs; flat how far from its height, and the
 	;level coarser's, a place may be left by the cells not cut being made of
 	;fewer triangles, (mesh-reduce), 0 for none.
@@ -170,40 +171,34 @@
 		ce (+ 7 (length extras)))
 	;a cell a face crosses is cut along it, eps behind it, its front's land
 	;and its back's, the step between closed by a wall of the land; the
-	;heights where the cut crosses the cell's sides each the land's just in
-	;front or just behind, (ground x z), the same at every level
+	;heights where the cut crosses the cell's sides each its corner's on
+	;that side, so every height of the mesh is of the one grid
 	(defq faces (filter (lambda ((fx fz &ignore))
 				(and (< (- x0 face_near) fx (+ x0 size face_near)) (< (- z0 face_near) fz (+ z0 size face_near))))
 			faces)
-		at_side (Fmap 31)
-		side-at (lambda (x z wx wz side)
-			(defq key (str x " " z " " side))
-			(unless (defq h (. at_side :find key))
-				;the cut is eps behind the face: the front's land eps in front
-				;of the face, the back's eps behind the cut, neither on the face
-				(defq off (if (< side +double_0) (* +double_-2 eps) eps))
-				(. at_side :insert key (setq h (ground (+ x (* off wx)) (+ z (* off wz))))))
-			h)
 		cut-cell (lambda (i j)
 			;the face that crosses cell i j near enough, if one does, its
 			;corners' places along it
 			(defq ps (map (lambda ((a b)) (elem-get verts (+ (* (+ j b) w) i a))) '((0 0) (0 1) (1 1) (1 0))) hit :nil)
-			(each (lambda ((fx fz wx wz))
+			(each (lambda ((fx fz wx wz near))
 					(unless hit
 						(defq ss (map (# (- (+ (* (- (elem-get %0 0) fx) wx) (* (- (elem-get %0 2) fz) wz)) eps)) ps)
 							ls (map (# (abs (- (* (- (elem-get %0 2) fz) wx) (* (- (elem-get %0 0) fx) wz)))) ps))
 						(and (< (reduce (const min) ss (first ss)) +double_0) (> (reduce (const max) ss (first ss)) +double_0)
-							(< (reduce (const min) ls (first ls)) face_near)
+							(< (reduce (const min) ls (first ls)) near)
 							(setq hit (list ps ss wx wz fx fz i j)))))
 				faces)
 			hit)
 		cut-at (lambda (a b sa sb wx wz)
 			;where the face crosses from a to b, the point in front and the
-			;point behind, each its side's height, (land-at), and brought to
-			;the level up as it is
+			;point behind, each the height of the corner of its side, of the
+			;grid, the one height where they are less than +land_weld apart,
+			;and brought to the level up as it is
 			(defq t (/ sa (- sa sb)) m (nums-add a (nums-scale (nums-sub b a) t))
 				x (elem-get m 0) z (elem-get m 2)
-				fy (doubles (side-at x z wx wz +double_-1)) by (doubles (side-at x z wx wz +double_1)))
+				fy (elem-get (if (< sa +double_0) a b) 1) by (elem-get (if (< sa +double_0) b a) 1)
+				;a step less than +land_weld none, the one height
+				by (if (< (abs (- by fy)) +land_weld) fy by) fy (doubles fy) by (doubles by))
 			(list (cat (slice m 0 1) fy (slice m 2 ce) fy (slice m (inc ce) (+ ce 4)))
 				(cat (slice m 0 1) by (slice m 2 ce) by (slice m (inc ce) (+ ce 4)))))
 		cut (lambda ((ps ss wx wz fx fz ci cj))
@@ -378,7 +373,13 @@
 			(list (list k 0 (inc k) 0 k 0 :nil) (list k cells (inc k) cells k (dec cells) :t)
 				(list 0 k 0 (inc k) 0 k :t) (list cells k cells (inc k) (dec cells) k :nil))))
 	(task-slice)
-	(defq out (apply (const cat) corners))
+	;no triangle with a corner twice, a wall of a step welded to none say,
+	;of no area: none is made
+	(defq kept (list) same (lambda (a b) (and (= (elem-get a 0) (elem-get b 0)) (= (elem-get a 1) (elem-get b 1)) (= (elem-get a 2) (elem-get b 2)))))
+	(times (/ (length corners) 3)
+		(defq p0 (elem-get corners (* 3 (!))) p1 (elem-get corners (inc (* 3 (!)))) p2 (elem-get corners (+ (* 3 (!)) 2)))
+		(unless (or (same p0 p1) (same p1 p2) (same p2 p0)) (push kept p0 p1 p2)))
+	(defq out (apply (const cat) kept))
 	;its box holds the land, fine and as it is brought to the level up
 	(each! (lambda () (defq y (elem-get fine (* 4 (!)))) (setq lo (min lo y) hi (max hi y)))
 		'() 0 (* (inc cells) (inc cells)))

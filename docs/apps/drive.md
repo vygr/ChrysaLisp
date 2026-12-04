@@ -125,12 +125,19 @@ Its springs come next.
   line. A tunnel is a tube, an upturned U level across, the road its floor,
   a red and white band round its arch, a walkway each side, lit warm by
   lamps along its roof; at each end a solid block of concrete round the
-  bore, the land cut along the block's face.
+  bore, the land cut along the block's face. Each side of the block a
+  wing wall in the face's plane, (chunk-wings): its top one straight
+  line from the block's top down to where the hill behind meets the
+  cutting in front, the land behind held to it, the cut along the face
+  across the block and both wings, so the step between the cutting and
+  the hill is behind concrete. Each face square to the road at the face,
+  as the block is.
 * Every built thing is a closed solid of its own, wound right, made by the
   kit of `lib/mesh/`: a section swept along the track, its ends capped,
   or a column: the track's bed with its kerbs and gravel, each barrier
   run, each wall under a crossing, a bridge's deck, its edging and
-  columns, a tunnel's tube, floor and portal blocks, each stand's runs of
+  columns, a tunnel's tube, floor and portal blocks, a portal's wing walls,
+  each stand's runs of
   seats and its aisles and end walls. A bridge or tunnel is its base,
   fitted to the track, and its edging laid on it, the barrier's own
   piece: along a deck's edge, round a portal's arch, its red and white
@@ -290,10 +297,11 @@ user's `drive.tre`: so a place held is there again to look at.
   grade, bank and edge as they are beside the place, rising at a
   cutting's slope and falling at a bank's from the line of its edge, a
   bridge's span its room only, a tunnel's earth and a portal's cut back
-  their own; those seeds spread, (land-spread), so nowhere is the land
+  their own, the face's line dividing the cutting in front from the
+  earth behind past the block's sides too; those seeds spread, (land-spread), so nowhere is the land
   steeper than its slopes and two roads' land meets with no step; the bounds fitted,
   (land-fit), and the mesh, (land-mesh), of `lib/mesh/land.inc`. Each
-  chunk's grid is made +clay_reach, 40 m, bigger each way and cut back, so
+  chunk's grid is made +clay_reach, 32 m, bigger each way and cut back, so
   a road just past it shapes it as it shapes the chunk next to it. The
   cells no cut crosses are then made of fewer triangles, (mesh-reduce),
   each place within +land_flat, 5 cm, of its height and the coarser
