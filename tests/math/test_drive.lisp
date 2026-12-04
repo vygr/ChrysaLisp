@@ -34,7 +34,7 @@
 		(assert-eq (cat name " crosses itself as its shape says, a knot once fewer than its lobes, a ring as many")
 			(circuit-crossings (. c :find :shape) (. c :find :lobes)) (length (. c :find :crosses)))
 		(assert-true (cat name " never turns back on itself, boring once did")
-			(circuit-smooth? xs zs))
+			(curve-smooth? xs zs +kink_cos))
 		(assert-true (cat name " is a loop with no lobes or a knot with some")
 			(eql (= (. c :find :lobes) 0) (eql (. c :find :shape) :loop))))
 	dr_names dr_circuits)

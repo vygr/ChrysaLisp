@@ -246,7 +246,7 @@
 (defun chunk-cross-reach (c i j half)
 	; (chunk-cross-reach c i j half) -> samples
 	(max +cross_open (n2i (ceil (/ (+ half +cross_room)
-		(* (circuit-sine (. c :find :txs) (. c :find :tzs) i j) (. c :find :step)))))))
+		(* (curve-sine (. c :find :txs) (. c :find :tzs) i j) (. c :find :step)))))))
 
 (defun chunk-bridges (c)
 	; (chunk-bridges c) -> doubles
@@ -656,7 +656,7 @@
 				;land is cut along the face, (chunk-faces), so it steps there
 				near +portal_guard guard :nil block :nil)
 			(each (lambda ((p way))
-					(when (< (defq apart (circuit-apart i p n)) near)
+					(when (< (defq apart (curve-apart i p n)) near)
 						(defq f (% (+ (- p (* way +portal_k)) n n) n))
 						(setq near apart block (<= apart +portal_k)
 							guard (list (elem-get xs f) (elem-get zs f)
@@ -732,7 +732,7 @@
 												(cond
 													((< led +double_0) (elem-set firsts q (n2d i)))
 													((and (> (elem-get zones i) +double_0) (= (elem-get zones i) (elem-get zones (n2i led)))
-															(> (circuit-apart i (n2i led) n) parts_apart))
+															(> (curve-apart i (n2i led) n) parts_apart))
 														(elem-set mixed q +double_1)))
 												(elem-set tops q (max (elem-get tops q) to))
 												(elem-set bottoms q (min (elem-get bottoms q) to))

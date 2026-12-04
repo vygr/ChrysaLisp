@@ -543,6 +543,15 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	of `lib/mesh/rock.inc`. An app keeps its own shapes, never its own
 	copy of these. `math/test_iso`.
 
+*	**Closed curves and their heights:** `lib/math/curve.inc`, control
+	points round a loop, knot or ring, the centripetal spline through
+	them, sampled a step apart, how they turn, tight bends eased, where
+	they cross themselves and whether they keep clear; `lib/math/profile.inc`,
+	heights round one within a grade, each crossing bumped apart by its
+	clear. Drive's circuits are made of them. `lib/math/` is the maths and
+	the geometry of paths and curves; what makes, loads or shapes a mesh is
+	`lib/mesh/`. `math/test_curve`.
+
 *	**Turns and going places:** `lib/math/quaternion.inc`, quaternions,
 	their product and turn of vec3s natives; `lib/nav/`, a graph and its
 	routes by A*, paths, and `Nav`, a thing that routes and follows, its

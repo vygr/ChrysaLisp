@@ -638,6 +638,45 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(vector-sdist-to-line p p1 p2) -> double`
 
+*	**Closed curves**, `lib/math/curve.inc`: a curve is two doubles, its xs
+	and zs, a closed line of samples round a loop.
+
+	*	`(curve-controls shape lobes n radius spread skew picks wander wide
+		swell) -> ((x z) ...)`: control points round a `:loop`, a `:knot` (a
+		Lissajous figure of so many lobes, one crossing fewer) or a `:ring`
+		(twice round, crossing itself lobes times), each wandered by two picks
+		from 0 to 1, `(iso-picks)`.
+	*	`(curve-dense controls fine fine_most) -> (xs zs)`: the closed
+		centripetal Catmull-Rom spline through them, no loops or cusps.
+	*	`(curve-resample xs zs most) -> (xs zs step)` along the straights,
+		`(curve-resample-spline xs zs most)` along the Catmull-Rom curve
+		through the samples: a whole number round, each step apart, a little
+		over most.
+	*	`(curve-turn xs zs i) -> double`: how sharp it turns at sample i, 1
+		over the radius, plus to the left; `(curve-ways xs zs step smooth) ->
+		(txs tzs ks)`, its way along and its sharpness smoothed;
+		`(curve-smooth? xs zs kink)`, no step turning more than a cos from the
+		one before.
+	*	`(curve-round xs zs step most least span look passes) -> (xs zs
+		step)`: none turning tighter than least round, the stretch round
+		each that does eased, its turn spread along it, then resampled along
+		its spline; a curve with none as it was.
+	*	`(curve-grid xs zs cell)`, `(curve-near grid cell x z)`, `(curve-crosses
+		xs zs grid cell far) -> ((i j) ...)` where it crosses itself, `(curve-clear?
+		xs zs grid cell gap far crosses near)` whether parts far apart along it
+		keep gap apart, `(curve-sine txs tzs i j)`, `(curve-apart i j n)`.
+
+*	**Profiles**, `lib/math/profile.inc`: the heights of a closed curve.
+
+	*	`(profile-make n step high grade crosses clears picks shape) ->
+		doubles`: waves round it, as high as high, no steeper than grade and no
+		sharper than a radius, then the parts over and under each crossing
+		bumped apart by just its clear, all found at once; shape is `(waves
+		shortest radius crest less tries room share slope)`.
+	*	`(profile-steepest hs step)`, `(profile-sharpest hs step)`,
+		`(profile-box hs w)` the running mean, `(profile-solve rows wants)` a
+		few equations by elimination.
+
 ## 3D Mathematics, Meshes, and Isosurfaces
 
 3D matrices, camera frustums, marching-cubes isosurfaces, and scene graphs.

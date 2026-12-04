@@ -260,9 +260,11 @@ user's `drive.tre`: so a place held is there again to look at.
 `apps/demos/drive/`:
 
 * `circuit.inc`: a circuit of a seed, `(circuit-make seed)`, and the seed of
-  a name, `(circuit-seed name)`: the plan, its bends no tighter than 15 m,
-  `(circuit-round)`, the height, the bank, the kerbs, chevron places,
-  gravel traps and straights.
+  a name, `(circuit-seed name)`: its kind and picks, its plan, a closed
+  curve of `lib/math/curve.inc`, its bends no tighter than 15 m,
+  `(curve-round)`, its height, a profile of `lib/math/profile.inc`, and
+  its own: the bank, the kerbs, chevron places, gravel traps, straights,
+  bridges and tunnels.
 * `resample.shader`: the engine's loop read at a step, a kernel run on
   the CPU, so its pitch is the revs', each sample the mean of four across
   the step.

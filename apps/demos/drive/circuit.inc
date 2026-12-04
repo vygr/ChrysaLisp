@@ -46,6 +46,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/mesh/surface.inc")
+(import "lib/math/curve.inc")
+(import "lib/math/profile.inc")
 (import "lib/math/trig.inc")
 (import "lib/hash/sums.inc")
 (import "lib/gpu/shader.inc")
@@ -82,12 +84,10 @@
 	;how many picks a knot is tried with before it steps down a lobe
 	+lobe_tries 6
 	;how far either way the sharpness is smoothed, in samples; how far a
-	;control point's angle may wander, of the step between them; the least
-	;step of a knot; the least height and slope a profile is scaled by;
-	;how steep a bump is of its height over its width; the size of a cell
-	;of the grid the samples are found by
-	+circuit_smooth 12 +control_wander (n2d 0.35) +knot_least (n2d 0.0001)
-	+height_least (n2d 0.001) +slope_least (/ +double_1 (n2d 1000000)) +bump_slope (n2d 0.86)
+	;control point's angle may wander, of the step between them; how steep
+	;a bump is of its height over its width; the size of a cell of the grid
+	;the samples are found by
+	+circuit_smooth 12 +control_wander (n2d 0.35) +bump_slope (n2d 0.86)
 	+grid_cell (n2d 50)
 	;the most a step may turn from the one before, its cos: past it a kink,
 	;the line doubling back on itself, that the smoothed sharpness misses
@@ -153,288 +153,14 @@
 		)
 
 ;;;;;;;;;;;;;;;;
-; the plan
+; where it crosses
 ;;;;;;;;;;;;;;;;
-
-(defun circuit-controls (shape lobes n radius spread skew picks)
-	; (circuit-controls shape lobes n radius spread skew picks) -> ((x z) ...)
-	;the control points, in turn round the loop, or round a knot, a
-	;Lissajous figure, x across twice radius by its turn, z of lobes times
-	;the turn, so many lobes up and down, one crossing fewer; skew moves the
-	;two out of step, a quarter turn the most open. A knot's points are
-	;moved the less near its middle, where it crosses, so it still does.
-	;Or round a ring, twice round as far out as radius, swelling and
-	;shrinking so many times, lobes, crossing itself as often; skew turns
-	;it, its points moved half as much out and in
-	(defq out (list) lobes (n2d lobes) turns (if (eql shape :ring) +double_2 +double_1))
-	(times n
-		(defq i (!) t (* turns +double_2pi (/ (+ (n2d i) (* (- (elem-get picks (* 2 i)) +double_1/2) +control_wander)) (n2d n)))
-			k (+ +double_1 (* spread (- (* +double_2 (elem-get picks (inc (* 2 i)))) +double_1))))
-		(cond
-			((eql shape :loop)
-				(push out (list (* radius k (cos t)) (* radius k (sin t)))))
-			((eql shape :ring)
-				(defq r (* radius (+ +double_1 (* (- k +double_1) +double_1/2))
-						(+ +double_1 (* (if (= lobes +double_3) +ring_swell_3 +ring_swell_5) (cos (* lobes t +double_1/2))))))
-				(push out (list (* r (cos (+ t skew))) (* r (sin (+ t skew))))))
-			(:t (defq x (* +knot_wide radius (sin (+ t skew))) z (* radius (sin (* lobes t)))
-					w (min +double_1 (/ (abs x) radius)) k (+ +double_1 (* (- k +double_1) w)))
-				(push out (list (* x k) (* z k))))))
-	out)
-
-(defun circuit-knot (a b)
-	;the step of a centripetal knot, the root of the distance
-	(bind '(ax az) a)
-	(bind '(bx bz) b)
-	(defq dx (- bx ax) dz (- bz az))
-	(max +knot_least (sqrt (sqrt (+ (* dx dx) (* dz dz))))))
-
-(defun circuit-lerp (a b ta tb t)
-	;a point between two at knots ta tb, at knot t
-	(bind '(ax az) a)
-	(bind '(bx bz) b)
-	(defq u (/ (- t ta) (- tb ta)) v (- +double_1 u))
-	(list (+ (* v ax) (* u bx)) (+ (* v az) (* u bz))))
-
-(defun circuit-dense (controls)
-	; (circuit-dense controls) -> (xs zs)
-	;the closed spline through the control points, +circuit_fine points of
-	;each segment at least, none more than +circuit_fine_most apart along
-	;it, centripetal so it neither loops nor cusps
-	(defq n (length controls) xs (doubles) zs (doubles))
-	(times n
-		(defq i (!) p0 (elem-get controls (% (+ i n -1) n)) p1 (elem-get controls i)
-			p2 (elem-get controls (% (inc i) n)) p3 (elem-get controls (% (+ i 2) n))
-			t0 +double_0 t1 (+ t0 (circuit-knot p0 p1)) t2 (+ t1 (circuit-knot p1 p2)) t3 (+ t2 (circuit-knot p2 p3))
-			fine (max +circuit_fine (inc (n2i (/ (* (- t2 t1) (- t2 t1)) +circuit_fine_most)))))
-		(times fine
-			(defq t (+ t1 (* (- t2 t1) (/ (n2d (!)) (n2d fine))))
-				a1 (circuit-lerp p0 p1 t0 t1 t) a2 (circuit-lerp p1 p2 t1 t2 t) a3 (circuit-lerp p2 p3 t2 t3 t)
-				b1 (circuit-lerp a1 a2 t0 t2 t) b2 (circuit-lerp a2 a3 t1 t3 t))
-			(bind '(x z) (circuit-lerp b1 b2 t1 t2 t))
-			(push xs x)
-			(push zs z)))
-	(list xs zs))
-
-(defun circuit-resample (xs zs)
-	; (circuit-resample xs zs) -> (xs zs step)
-	;the closed line at a whole number of samples round, each step apart
-	(defq n (length xs) lens (doubles +double_0) total +double_0)
-	(times n
-		(defq i (!) j (% (inc i) n) dx (- (elem-get xs j) (elem-get xs i)) dz (- (elem-get zs j) (elem-get zs i)))
-		(setq total (+ total (sqrt (+ (* dx dx) (* dz dz)))))
-		(push lens total))
-	(defq m (n2i (/ total +circuit_step)) step (/ total (n2d m)) oxs (doubles) ozs (doubles) at 0)
-	(times m
-		(defq s (* step (n2d (!))))
-		(while (> s (elem-get lens (inc at))) (setq at (inc at)))
-		(defq j (% (inc at) n) l0 (elem-get lens at) u (/ (- s l0) (- (elem-get lens (inc at)) l0)))
-		(push oxs (+ (elem-get xs at) (* u (- (elem-get xs j) (elem-get xs at)))))
-		(push ozs (+ (elem-get zs at) (* u (- (elem-get zs j) (elem-get zs at))))))
-	(list oxs ozs step))
-
-(defun circuit-turn (xs zs i)
-	; (circuit-turn xs zs i) -> double
-	;how sharp the closed line turns at sample i, 1 over its radius, plus
-	;to the left: the turn from the step before to the step after, over
-	;half their length
-	(defq n (length xs) i (% (+ (% i n) n) n) a (% (+ i n -1) n) b (% (inc i) n)
-		ax (- (elem-get xs i) (elem-get xs a)) az (- (elem-get zs i) (elem-get zs a))
-		bx (- (elem-get xs b) (elem-get xs i)) bz (- (elem-get zs b) (elem-get zs i)))
-	(/ (atan2 (- (* ax bz) (* az bx)) (+ (* ax bx) (* az bz)))
-		(* +double_1/2 (+ (sqrt (+ (* ax ax) (* az az))) (sqrt (+ (* bx bx) (* bz bz)))))))
-
-(defun circuit-resample-curve (xs zs)
-	; (circuit-resample-curve xs zs) -> (xs zs step)
-	;the closed line of samples near a step apart sampled again a whole
-	;number of them round, each step apart, along the Catmull-Rom curve
-	;through them the road is drawn on, not the straight between, so no
-	;bend is made a polygon
-	(defq n (length xs) lens (doubles +double_0) total +double_0)
-	(times n
-		(defq i (!) j (% (inc i) n) dx (- (elem-get xs j) (elem-get xs i)) dz (- (elem-get zs j) (elem-get zs i)))
-		(setq total (+ total (sqrt (+ (* dx dx) (* dz dz)))))
-		(push lens total))
-	(defq m (n2i (/ total +circuit_step)) step (/ total (n2d m)) oxs (doubles) ozs (doubles) at 0
-		mix (lambda (vs f)
-			(defq p0 (elem-get vs (% (+ at n -1) n)) p1 (elem-get vs at)
-				p2 (elem-get vs (% (inc at) n)) p3 (elem-get vs (% (+ at 2) n)) f2 (* f f) f3 (* f2 f))
-			(+ (* p1 (+ (- (* +double_2 f3) (* +double_3 f2)) +double_1)) (* p2 (- (* +double_3 f2) (* +double_2 f3)))
-				(* (- p2 p0) +double_1/2 (+ (- f3 (* +double_2 f2)) f)) (* (- p3 p1) +double_1/2 (- f3 f2)))))
-	(times m
-		(defq s (* step (n2d (!))))
-		(while (and (< at (dec n)) (> s (elem-get lens (inc at)))) (setq at (inc at)))
-		(defq l0 (elem-get lens at) f (/ (- s l0) (- (elem-get lens (inc at)) l0)))
-		(push oxs (mix xs f))
-		(push ozs (mix zs f)))
-	(list oxs ozs step))
-
-(defun circuit-round (xs zs step)
-	; (circuit-round xs zs step) -> (xs zs step)
-	;the closed line with no sample turning tighter than +round_least: the
-	;stretch round each run of those that do, +round_span either side, eased
-	;a pass at a time, each of its samples moved toward the middle of its
-	;two by a share that grows from none at the stretch's ends to half at
-	;its middle, so the turn spreads along it as a smooth swell with no
-	;edge, till none turns too tight, looked at every +round_look passes,
-	;or +round_passes; then sampled again a step apart along the curve the
-	;road is drawn on, (circuit-resample-curve). A line with none as it was
-	(defq n (length xs) most (/ +double_1 +round_least) runs (list))
-	(times n
-		(when (> (abs (circuit-turn xs zs (!))) most)
-			(if (and (nempty? runs) (<= (- (!) (second (last runs))) (* 2 +round_span)))
-				(elem-set (last runs) 1 (!))
-				(push runs (list (!) (!))))))
-	(cond
-		((empty? runs) (list xs zs step))
-		(:t (each (lambda ((i0 i1))
-					(defq lo (- i0 +round_span) len (+ (- i1 i0) (* 2 +round_span)) pass 0 shares (doubles)
-						rx (doubles) rz (doubles)
-						back (lambda ()
-							(each! (lambda (x z)
-									(defq i (% (+ (% (+ lo (!)) n) n) n))
-									(elem-set xs i x)
-									(elem-set zs i z))
-								(list rx rz) 1 len)))
-					(times (inc len)
-						(defq i (% (+ (% (+ lo (!)) n) n) n))
-						(push rx (elem-get xs i))
-						(push rz (elem-get zs i))
-						(push shares (* +double_1/2 (defq u (sin (/ (* +double_pi (n2d (!))) (n2d len)))) u)))
-					(defq inner (slice shares 1 len)
-						ease (lambda (r)
-							(defq at (slice r 1 len))
-							(cat (slice r 0 1)
-								(nums-add at (nums-mul inner (nums-sub (nums-scale (nums-add (slice r 0 (dec len)) (slice r 2 (inc len))) +double_1/2) at)))
-								(slice r len (inc len)))))
-					(while (and (< pass +round_passes)
-							(or (/= (% pass +round_look) 0)
-								(progn (back) (some! (lambda () (> (abs (circuit-turn xs zs (!))) most)) '() :nil (inc lo) (+ lo len)))))
-						(setq pass (inc pass) rx (ease rx) rz (ease rz))
-						(if (= (% pass 64) 0) (task-slice)))
-					(back))
-				runs)
-			(circuit-resample-curve xs zs))))
-
-(defun circuit-ways (xs zs step)
-	; (circuit-ways xs zs step) -> (txs tzs ks)
-	;the way along at each sample, of length 1, and how sharp it bends,
-	;smoothed over +circuit_smooth samples either way
-	(defq n (length xs) txs (doubles) tzs (doubles) raw (doubles) ks (doubles))
-	(times n
-		(defq i (!) a (% (+ i n -1) n) b (% (inc i) n)
-			dx (- (elem-get xs b) (elem-get xs a)) dz (- (elem-get zs b) (elem-get zs a))
-			l (sqrt (+ (* dx dx) (* dz dz))))
-		(push txs (/ dx l))
-		(push tzs (/ dz l)))
-	(times n
-		(defq i (!) a (% (+ i n -1) n) b (% (inc i) n))
-		;the turn from the way before to the way after, over two steps
-		(push raw (/ (- (* (elem-get txs a) (elem-get tzs b)) (* (elem-get tzs a) (elem-get txs b)))
-			(* +double_2 step))))
-	(defq w +circuit_smooth span (n2d (inc (* 2 w))))
-	(times n
-		(defq i (!) sum +double_0)
-		(each! (lambda () (setq sum (+ sum (elem-get raw (% (+ i n (!)) n))))) '() (neg w) (inc w))
-		(push ks (/ sum span)))
-	(list txs tzs ks))
-
-;;;;;;;;;;;;;;;;
-; where it crosses, and where it comes too near
-;;;;;;;;;;;;;;;;
-
-(defun circuit-smooth? (xs zs)
-	; (circuit-smooth? xs zs) -> :t | :nil
-	;no step turns more than +kink_cos from the one before
-	(defq n (length xs) i -1 good :t)
-	(while (and good (< (setq i (inc i)) n))
-		(defq a (% (+ i n -1) n) b (% (inc i) n)
-			ax (- (elem-get xs i) (elem-get xs a)) az (- (elem-get zs i) (elem-get zs a))
-			bx (- (elem-get xs b) (elem-get xs i)) bz (- (elem-get zs b) (elem-get zs i)))
-		(if (< (+ (* ax bx) (* az bz)) (* +kink_cos (sqrt (* (+ (* ax ax) (* az az)) (+ (* bx bx) (* bz bz))))))
-			(setq good :nil))
-		(if (= (logand i 255) 0) (task-slice)))
-	good)
-
-(defun circuit-apart (i j n)
-	;how many samples apart two are, round the loop
-	(defq d (abs (- i j)))
-	(min d (- n d)))
-
-(defun circuit-grid (xs zs cell)
-	; (circuit-grid xs zs cell) -> Fmap
-	;the samples in each cell of a grid of that size, by "cx cz"
-	(defq grid (Fmap 101))
-	(times (length xs)
-		(defq key (cat (str (n2i (floor (/ (elem-get xs (!)) cell)))) " " (str (n2i (floor (/ (elem-get zs (!)) cell))))))
-		(. grid :update key (# (push (ifn %0 (list)) (!)))))
-	grid)
-
-(defun circuit-near (grid cell x z)
-	; (circuit-near grid cell x z) -> (i ...)
-	;the samples of the cells round a place
-	(defq cx (n2i (floor (/ x cell))) cz (n2i (floor (/ z cell))) out (list))
-	(each! (lambda ()
-			(defq dx (!))
-			(each! (lambda ()
-					(if (defq is (. grid :find (cat (str (+ cx dx)) " " (str (+ cz (!))))))
-						(setq out (cat out is))))
-				'() -1 2))
-		'() -1 2)
-	out)
-
-;the sine of the angle two samples of the road cross at
-(defun circuit-sine (txs tzs i j)
-	; (circuit-sine txs tzs i j) -> double
-	(abs (- (* (elem-get txs i) (elem-get tzs j)) (* (elem-get tzs i) (elem-get txs j)))))
 
 (defun circuit-steep? (txs tzs crosses)
 	; (circuit-steep? txs tzs crosses) -> :t | :nil
 	;does each crossing cross steeply enough to be bridged, the sine of its
 	;angle at least +cross_steep
-	(every (lambda ((i j)) (>= (circuit-sine txs tzs i j) +cross_steep)) crosses))
-
-(defun circuit-crosses (xs zs grid cell far)
-	; (circuit-crosses xs zs grid cell far) -> ((i j) ...)
-	;where the road crosses itself, each pair of segments that cross, i
-	;the less, of parts at least far samples apart
-	(defq n (length xs) out (list))
-	(times n
-		;the node's other tasks a turn, the music's player may be one
-		(if (= (logand (!) 63) 0) (task-slice))
-		(defq i (!) i1 (% (inc i) n) ax (elem-get xs i) az (elem-get zs i)
-			bx (elem-get xs i1) bz (elem-get zs i1))
-		(each (lambda (j)
-				(when (and (> j i) (> (circuit-apart i j n) far))
-					(defq j1 (% (inc j) n) cx (elem-get xs j) cz (elem-get zs j)
-						dx (elem-get xs j1) dz (elem-get zs j1)
-						rx (- bx ax) rz (- bz az) sx (- dx cx) sz (- dz cz)
-						den (- (* rx sz) (* rz sx)))
-					(when (/= den +double_0)
-						(defq qx (- cx ax) qz (- cz az)
-							u (/ (- (* qx sz) (* qz sx)) den) v (/ (- (* qx rz) (* qz rx)) den))
-						(and (>= u +double_0) (< u +double_1) (>= v +double_0) (< v +double_1)
-							(notany (lambda ((a b)) (and (< (circuit-apart a i n) far) (< (circuit-apart b j n) far))) out)
-							(push out (list i j))))))
-			(circuit-near grid cell ax az)))
-	out)
-
-(defun circuit-clear? (xs zs grid cell gap far crosses near)
-	; (circuit-clear? xs zs grid cell gap far crosses near) -> :t | :nil
-	;do no two parts of the road far apart along it come nearer than gap,
-	;but within near samples of where it crosses
-	(defq n (length xs) gap2 (* gap gap) ok :t)
-	(times n
-		(if (= (logand (!) 63) 0) (task-slice))
-		(when ok
-			(defq i (!) x (elem-get xs i) z (elem-get zs i))
-			(unless (some (lambda ((a b)) (or (< (circuit-apart a i n) near) (< (circuit-apart b i n) near))) crosses)
-				(each (lambda (j)
-						(when (> (circuit-apart i j n) far)
-							(defq dx (- (elem-get xs j) x) dz (- (elem-get zs j) z))
-							(if (< (+ (* dx dx) (* dz dz)) gap2) (setq ok :nil))))
-					(circuit-near grid cell x z)))))
-	ok)
+	(every (lambda ((i j)) (>= (curve-sine txs tzs i j) +cross_steep)) crosses))
 
 ;;;;;;;;;;;;;;;;
 ; the land, height and bank
@@ -457,137 +183,23 @@
 	(bind '(shift & & woods) land)
 	(woods (doubles x z) shift))
 
-(defun circuit-box (hs w)
-	; (circuit-box hs w) -> doubles
-	;each the mean of those w either way of it, round the loop, by a sum
-	;that runs along it
-	(defq n (length hs) out (doubles) sum +double_0 span (n2d (inc (* 2 w))))
-	(each! (lambda () (setq sum (+ sum (elem-get hs (% (+ (!) n) n))))) '() (neg w) (inc w))
-	(times n
-		(push out (/ sum span))
-		(setq sum (+ sum (- (elem-get hs (% (+ (!) w 1) n)) (elem-get hs (% (+ (!) n (neg w)) n))))))
-	out)
-
-;the steepest grade of a profile, and its sharpest crest or dip, 1 over
-;its radius
-(defun circuit-steepest (hs step)
-	; (circuit-steepest hs step) -> grade
-	(defq n (length hs) most +double_0)
-	(times n
-		(setq most (max most (abs (/ (- (elem-get hs (% (inc (!)) n)) (elem-get hs (% (+ (!) n -1) n))) (* +double_2 step))))))
-	most)
-
-(defun circuit-sharpest (hs step)
-	; (circuit-sharpest hs step) -> 1 over radius
-	(defq n (length hs) most +double_0)
-	(times n
-		(setq most (max most (abs (/ (- (+ (elem-get hs (% (inc (!)) n)) (elem-get hs (% (+ (!) n -1) n)))
-			(* +double_2 (elem-get hs (!)))) (* step step))))))
-	most)
-
-(defun circuit-solve (rows wants)
-	; (circuit-solve rows wants) -> doubles
-	;x with rows times x wants, a few of them, by elimination, the largest
-	;of a column the pivot; 0 for one that moves nothing
-	(defq n (length wants) c 0
-		m (map (lambda (row want) (cat (apply (const doubles) row) (doubles want))) rows wants))
-	(while (< c n)
-		(defq p c r (inc c))
-		(while (< r n)
-			(if (> (abs (elem-get (elem-get m r) c)) (abs (elem-get (elem-get m p) c))) (setq p r))
-			(setq r (inc r)))
-		(defq swap (elem-get m c))
-		(elem-set m c (elem-get m p))
-		(elem-set m p swap)
-		(defq pr (elem-get m c) pv (elem-get pr c) r (inc c))
-		(unless (< (abs pv) +slope_least)
-			(while (< r n)
-				(defq row (elem-get m r) f (/ (elem-get row c) pv) k c)
-				(while (<= k n)
-					(elem-set row k (- (elem-get row k) (* f (elem-get pr k))))
-					(setq k (inc k)))
-				(setq r (inc r))))
-		(setq c (inc c)))
-	(defq x (fill (doubles) n +double_0) r (dec n))
-	(while (>= r 0)
-		(defq row (elem-get m r) pv (elem-get row r) v (elem-get row n) k (inc r))
-		(while (< k n)
-			(setq v (- v (* (elem-get row k) (elem-get x k))) k (inc k)))
-		(elem-set x r (if (< (abs pv) +slope_least) +double_0 (/ v pv)))
-		(setq r (dec r)))
-	x)
-
-(defun circuit-bumped (hs step grade crosses kinds)
-	; (circuit-bumped hs step grade crosses kinds) -> doubles
-	;the road's heights hs, a doubles, with the bumps of its crossings
-	(defq n (length hs) hs (apply (const doubles) hs))
-	;each crossing: the higher of the two over, a bump up of it and one
-	;down of the road under, or the other way where the waves have them too
-	;far apart, all as wide as the grade left lets the most any must move.
-	;A bump reaches along to the crossings near, so how high each is found
-	;together, of their heights at the crossings alone: what each moves
-	;each gap, and what each gap is off, solved the once, (circuit-solve),
-	;then all of them laid along the road
-	(defq pairs (map (lambda ((i j)) (if (>= (elem-get hs i) (elem-get hs j)) (list i j) (list j i))) crosses)
-		clears (map (# (if (eql %0 :stack) +stack_clear +cross_clear)) kinds)
-		most +cross_clear)
-	(each (lambda ((over under) clear)
-			(setq most (max most clear (abs (- (elem-get hs over) (elem-get hs under) clear)))))
-		pairs clears)
-	(defq w (/ (* +bump_slope most +double_1/2) (* grade +cross_grade))
-		bump (lambda (k at) (defq d (/ (* step (n2d (circuit-apart k at n))) w)) (exp (neg (* d d))))
-		amps (fill (doubles) (length pairs) +double_0)
-		;how much the gap at crossing c grows of a bump pair of crossing d
-		reach (map (lambda ((over under))
-				(map (lambda ((o u)) (- (+ (bump over o) (bump under u)) (bump over u) (bump under o))) pairs))
-			pairs))
-	(setq amps (circuit-solve reach (map (lambda ((over under) clear)
-			(- clear (- (elem-get hs over) (elem-get hs under)))) pairs clears)))
-	(times n
-		(defq k (!) h (elem-get hs k))
-		(each (lambda ((over under) a) (setq h (+ h (* a (- (bump k over) (bump k under)))))) pairs amps)
-		(elem-set hs k h))
-	hs)
-
 (defun circuit-heights (n step hills grade crosses kinds seed)
 	; (circuit-heights n step hills grade crosses kinds seed) -> doubles
-	;the road's height, its own, of the seed: waves along it, each a whole
-	;number of times round so it closes, the longer the higher, as the
-	;square of how much longer, so the long climbs are what is high and the
-	;short ones do not use up its grade, rising and
-	;falling +profile_rise its hills, less if that is too steep for what of
-	;the grade the crossings' bumps leave, or a crest or dip sharper than
-	;+profile_radius; then the bumps that make the road over clear the road
-	;under at each crossing by just so much, whatever the waves had there:
-	;+cross_clear, a bridge's kinds, or +stack_clear, a bridge over a
-	;tunnel, its deck sitting on the tube's roof
-	(defq len (* step (n2d n)) waves (max 1 (min +profile_waves (n2i (/ len +profile_shortest))))
-		picks (iso-picks (+ seed +profile_seed) (* 2 waves)) hs (fill (doubles) n +double_0)
-		base_grade (* grade (- +double_1 (if (nempty? crosses) +cross_grade +double_0))))
-	(times waves
-		(defq k (inc (!)) a (/ (elem-get picks (* 2 (!))) (n2d (* k k)))
-			phase (* +double_2pi (elem-get picks (inc (* 2 (!))))) turn (/ (* +double_2pi (n2d k)) (n2d n)))
-		(times n (elem-set hs (!) (+ (elem-get hs (!)) (* a (sin (+ phase (* turn (n2d (!))))))))))
-	(task-slice)
-	;as high as its hills, then no steeper and no sharper than it may be
-	(defq lo (reduce (const min) hs (elem-get hs 0)) hi (reduce (const max) hs (elem-get hs 0))
-		f (/ (* hills +profile_rise) (max +height_least (- hi lo))))
-	(if (> (defq steep (* f (circuit-steepest hs step))) base_grade) (setq f (* f (/ base_grade steep))))
-	(if (> (defq sharp (* f (circuit-sharpest hs step))) (const (/ +double_1 +profile_radius)))
-		(setq f (* f (/ (const (/ +double_1 +profile_radius)) sharp))))
-	(times n (elem-set hs (!) (- (elem-get hs (!)) lo)))
-	;with the bumps of its crossings, as high as that, and less, a fifth
-	;less a time, if the bumps make it steeper than its grade or a crest or
-	;dip sharper than +profile_crest: crossings close together each held
-	;just so far apart can need bumps that meet steep and sharp
-	(defq out :nil tries +profile_tries)
-	(while (> tries 0)
-		(setq out (circuit-bumped (map (# (* f %0)) hs) step grade crosses kinds) tries (dec tries))
-		(if (and (<= (circuit-steepest out step) (* grade +profile_room))
-				(<= (circuit-sharpest out step) (const (/ +double_1 +profile_crest))))
-			(setq tries 0)
-			(setq f (* f +profile_less))))
-	out)
+	;the road's height, its own, of the seed, (profile-make): waves along
+	;it rising and falling +profile_rise its hills, no steeper than its
+	;grade less what the crossings' bumps take, +cross_grade of it, and no
+	;crest or dip sharper than +profile_radius; then the bumps that make the
+	;road over clear the road under at each crossing by just so much,
+	;whatever the waves had there: +cross_clear, a bridge's kinds, or
+	;+stack_clear, a bridge over a tunnel, its deck sitting on the tube's
+	;roof, as wide as +bump_slope steep, and the waves less high,
+	;+profile_less a time, if the bumps make it steeper or sharper than
+	;+profile_crest
+	(profile-make n step (* hills +profile_rise) grade crosses
+		(map (# (if (eql %0 :stack) +stack_clear +cross_clear)) kinds)
+		(iso-picks (+ seed +profile_seed) (* 2 +profile_waves))
+		(list +profile_waves +profile_shortest +profile_radius +profile_crest
+			+profile_less +profile_tries +profile_room +cross_grade +bump_slope)))
 
 ;;;;;;;;;;;;;;;;
 ; what lies along it
@@ -646,7 +258,7 @@
 				(setq reversed (inc reversed))
 				(each! (lambda () (elem-set flip (% (!) n) +reverse_lean)) '() i0 i1)))
 		(circuit-runs ks (# (> (abs %0) (const (/ +double_1 +kerb_radius))))))
-	(times +reverse_passes (setq flip (circuit-box flip +reverse_ease)))
+	(times +reverse_passes (setq flip (profile-box flip +reverse_ease)))
 	(each (lambda (k f) (push banks (* f (max (neg +bank_max) (min +bank_max (* +bank_gain (neg k))))))) ks flip)
 	banks)
 
@@ -736,13 +348,13 @@
 (defun circuit-cross-kinds (n txs tzs start crosses gravel seed)
 	; (circuit-cross-kinds n txs tzs start crosses gravel seed) -> (:bridge | :stack ...)
 	(defq picks (iso-picks (+ seed +structure_seed 1) (max 1 (length crosses)))
-		near (lambda (a b) (< (circuit-apart a b n) +stack_room))
+		near (lambda (a b) (< (curve-apart a b n) +stack_room))
 		near_run (lambda (a (g0 g1 &ignore))
 			(defq len (- g1 g0) d (% (+ (- a g0) n n) n))
 			(or (<= d len) (< (min (- d len) (- n d)) +stack_room))))
 	(map (lambda ((i j))
 			(defq at (!))
-			(if (and (< (elem-get picks at) +stack_share) (>= (circuit-sine txs tzs i j) +stack_steep)
+			(if (and (< (elem-get picks at) +stack_share) (>= (curve-sine txs tzs i j) +stack_steep)
 					(notany (lambda (r)
 							(or (near r start)
 								(some (lambda ((a b)) (and (/= a i) (or (near r a) (near r b)))) crosses)
@@ -798,23 +410,24 @@
 			;each step a turn of the node's other tasks between, the music's
 			;player may be one of them
 			(defq picks (iso-picks (+ seed (* tries 7919)) (+ 12 (* 2 points))))
-			(bind '(xs zs) (circuit-dense (circuit-controls shape lobes points radius spread skew (slice picks 12 -1))))
+			(bind '(xs zs) (curve-dense (curve-controls shape lobes points radius spread skew (slice picks 12 -1)
+				+control_wander +knot_wide (if (= lobes 3) +ring_swell_3 +ring_swell_5)) +circuit_fine +circuit_fine_most))
 			(task-slice)
-			(bind '(xs zs step) (circuit-resample xs zs))
+			(bind '(xs zs step) (curve-resample xs zs +circuit_step))
 			(task-slice)
-			(bind '(xs zs step) (circuit-round xs zs step))
+			(bind '(xs zs step) (curve-round xs zs step +circuit_step +round_least +round_span +round_look +round_passes))
 			(task-slice)
-			(bind '(txs tzs ks) (circuit-ways xs zs step))
+			(bind '(txs tzs ks) (curve-ways xs zs step +circuit_smooth))
 			(task-slice)
-			(defq n (length xs) cell +grid_cell grid (circuit-grid xs zs cell)
-				far (n2i (/ +clear_far step)) crosses (circuit-crosses xs zs grid cell far)
+			(defq n (length xs) cell +grid_cell grid (curve-grid xs zs cell)
+				far (n2i (/ +clear_far step)) crosses (curve-crosses xs zs grid cell far)
 				sharpest (reduce (# (max %0 (abs %1))) ks +double_0))
 			(task-slice)
 			(when (and (<= sharpest (/ +double_1 least))
-					(circuit-smooth? xs zs)
+					(curve-smooth? xs zs +kink_cos)
 					(= (length crosses) (circuit-crossings shape lobes))
 					(circuit-steep? txs tzs crosses)
-					(circuit-clear? xs zs grid cell (* +clear_widths width) far crosses (n2i (/ +cross_near step))))
+					(curve-clear? xs zs grid cell (* +clear_widths width) far crosses (n2i (/ +cross_near step))))
 				(defq land (circuit-land (doubles (* +land_shift (elem-get picks 0)) (* +land_shift (elem-get picks 1))) hills))
 				(bind '(kerbs chevrons gravel straights) (circuit-dress ks step width))
 				;it starts in the middle of its longest straight, or with none
@@ -852,5 +465,5 @@
 		out))
 
 ;module
-(export-symbols '(+cross_clear +stack_clear +clear_far circuit-sine +stack_span +structure_clear circuit-structures circuit-crossings circuit-make circuit-land circuit-key circuit-seed circuit-spec circuit-apart circuit-smooth? circuit-gravel-depth circuit-ground circuit-woods))
+(export-symbols '(+cross_clear +stack_clear +clear_far +kink_cos +stack_span +structure_clear circuit-structures circuit-crossings circuit-make circuit-land circuit-key circuit-seed circuit-spec circuit-gravel-depth circuit-ground circuit-woods))
 (env-pop)
