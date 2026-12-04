@@ -13,6 +13,10 @@
 
 (import "lib/math/vector.inc")
 
+;the hole's ears and its fit, in VP, lib/mesh/lisp.vp
+(ffi (path-to-absolute "./reduce_ears") reduce-ears)
+(ffi (path-to-absolute "./reduce_fits") reduce-fits)
+
 ;module
 (env-push)
 
@@ -43,17 +47,6 @@
 			(defq ua (elem-get us a) wa (elem-get ws a))
 			(- (* (- (elem-get us b) ua) (- (elem-get ws c) wa))
 				(* (- (elem-get ws b) wa) (- (elem-get us c) ua))))
-		;the triangle of tris holding place p seen from above, and how much of
-		;each corner it is, or :nil
-		holding (lambda (p tris)
-			(defq out :nil)
-			(each (lambda ((a b c))
-					(unless out
-						(defq t (area2 a b c) la (/ (area2 p b c) t) lb (/ (area2 a p c) t) lc (/ (area2 a b p) t))
-						(and (>= la (neg tiny)) (>= lb (neg tiny)) (>= lc (neg tiny))
-							(setq out (list a b c la lb lc)))))
-				tris)
-			out)
 		;the vertices round v in turn, the way its triangles go, :nil if not
 		;all the way round
 		ring (lambda (v ts)
@@ -71,39 +64,23 @@
 				(if (> (length out) (length nexts)) (setq ok :nil)))
 			(and ok (= (length out) (length nexts)) out))
 		;a ring's triangles by its ears, each going round as s0 says, :nil if
-		;it will not cut; the ring, made for the one try, cut as it goes
+		;it will not cut, in VP
 		ears (lambda (left)
-			(defq out (list) guard (* 2 (length left)))
-			(while (and (> (length left) 3) (> guard 0))
-				(setq guard (dec guard))
-				(defq m (length left) k 0 found :nil)
-				(while (and (not found) (< k m))
-					(defq a (elem-get left (% (+ k m -1) m)) b (elem-get left k) c (elem-get left (% (inc k) m)))
-					(when (and (> (* s0 (area2 a b c)) tiny)
-							(notany (lambda (q) (and (/= q a) (/= q b) (/= q c)
-									(>= (* s0 (area2 a b q)) +double_0) (>= (* s0 (area2 b c q)) +double_0)
-									(>= (* s0 (area2 c a q)) +double_0)))
-								left))
-						(push out (list a b c))
-						(setq left (erase left k (inc k)) found :t guard (* 2 (length left))))
-					(setq k (inc k))))
-			(cond
-				((and (= (length left) 3) (> (* s0 (apply area2 left)) tiny)) (push out left))
-				((setq out :nil)))
-			out)
+			(defq out (fill (nums) (inc (* 3 (length left))) 0))
+			(reduce-ears (apply (const nums) left) us ws s0 tiny out)
+			(when (>= (first out) 0)
+				(defq tris (list))
+				(times (first out) (defq t (inc (* 3 (!))))
+					(push tris (list (elem-get out t) (elem-get out (inc t)) (elem-get out (+ t 2)))))
+				tris))
 		;the triangle holding each place, if each held value of each under it
-		;is within tol of its own, else :nil
+		;is within tol of its own, else :nil, in VP
 		fits (lambda (places tris)
-			(defq out (list))
-			(and (every (lambda (p)
-						(when (defq h (holding p tris))
-							(bind '(a b c la lb lc) h)
-							(push out (list a b c))
-							(every (lambda (vs)
-									(<= (abs (- (+ (* la (elem-get vs a)) (* lb (elem-get vs b)) (* lc (elem-get vs c))) (elem-get vs p))) tol))
-								hs)))
-					places)
-				out)))
+			(defq out (fill (nums) (inc (length places)) 0) made (nums))
+			(each (lambda ((a b c)) (push made a b c)) tris)
+			(reduce-fits us ws hs (apply (const nums) places) made tiny tol out)
+			(when (> (first out) 0)
+				(map (lambda (p) (elem-get tris (elem-get out (inc (!))))) places))))
 	(times (length verts) (push around (list)))
 	(each (lambda ((a b c))
 			(defq t (length tri_v))

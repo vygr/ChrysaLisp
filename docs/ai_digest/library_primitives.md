@@ -792,7 +792,9 @@ Macros for assembling declarative widget hierarchies.
 	plan held) -> tris`, a height field's triangles fewer. tris each (a b
 	c) of verts, going round the one way seen over the plane, plan the two
 	indices of a vertex's place in it, held those that stay within tol of
-	every place taken out, as first made; locked vertices stay.
+	every place taken out, as first made; locked vertices stay. Its fit of
+	a hole and its cut by ears are natives, `(reduce-fits)` and
+	`(reduce-ears)`, `lib/mesh/lisp.vp`.
 
 *	**`Iso-rock`**: A rock, `lib/mesh/rock.inc`, `(Iso-rock size seed squash cuts
 	bites [mid])`: a ball squashed along its axes, lumped and ridged by the
