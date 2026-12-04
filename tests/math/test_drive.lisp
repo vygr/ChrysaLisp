@@ -179,3 +179,36 @@
 			(chunk-stands c))
 		(assert-list-eq (cat name "'s stands, no seats longer than their most between aisles") '() bad))
 	dr_names dr_circuits)
+
+;the land a surface with no hole but the tunnels' mouths: of each chunk
+;round a portal of boring, at two levels, no edge open but on the chunk's
+;border or along a portal's face within its block's width, none doubled,
+;and no triangle facing down, the step cut along a portal's face past the
+;mouth closed by a wall of the land
+(defq dr_c (circuit-make (circuit-seed "boring")) dr_xs (. dr_c :find :xs) dr_zs (. dr_c :find :zs) dr_seen (Fset 11) dr_bad (list)
+	dr_faces (chunk-faces dr_c) dr_mouth (+ (chunk-mouth dr_c) +dr_cm)
+	;an edge along a portal's face, its cut, within its mouth
+	dr_hole (lambda (a b)
+		(some (lambda ((fx fz wx wz))
+				(every (lambda (p)
+						(defq dx (- (elem-get p 0) fx) dz (- (elem-get p 2) fz))
+						(and (< (abs (- (+ (* dx wx) (* dz wz)) +face_eps)) +dr_cm)
+							(< (abs (- (* dz wx) (* dx wz))) dr_mouth)))
+					(list a b)))
+			dr_faces)))
+(each (lambda ((p &ignore))
+		(each (lambda (level)
+				(defq size (* +chunk_base (n2d (<< 1 level)))
+					cx (n2i (floor (/ (elem-get dr_xs p) size))) cz (n2i (floor (/ (elem-get dr_zs p) size))))
+				(unless (. dr_seen :find (defq key (str level " " cx " " cz)))
+					(. dr_seen :insert key)
+					(defq verts (second (chunk-land dr_c level cx cz)) x0 (* (n2d cx) size) z0 (* (n2d cz) size) down 0)
+					(bind '(& doubled) (mesh-edges verts +land_floats))
+					(times (/ (length verts) (* 3 +land_floats))
+						(defq g (mesh-turn verts (!) +land_floats))
+						(if (< (elem-get g 1) (neg (/ (sqrt (nums-dot g g)) +double_10))) (setq down (inc down))))
+					(unless (= 0 doubled down (mesh-open-inside verts +land_floats x0 z0 (+ x0 size) (+ z0 size) dr_hole))
+						(push dr_bad key))))
+			'(0 2)))
+	(second (chunk-tunnels dr_c)))
+(assert-list-eq "boring's land round its portals, a surface with no hole, none of it facing down" '() dr_bad)

@@ -845,6 +845,12 @@
 		(. c :insert :faces out))
 	out)
 
+(defun chunk-mouth (c)
+	; (chunk-mouth c) -> double
+	;how far out from the road's middle a tunnel's mouth reaches along its
+	;portal's face, the block's side
+	(+ (* (. c :find :width) +double_1/2) +kerb_wide +tube_side +portal_side))
+
 (defun chunk-land (c level cx cz)
 	; (chunk-land c level cx cz) -> (box verts places)
 	;a chunk of land, its box and its mesh, and its trees if it is one of
@@ -862,13 +868,13 @@
 			(* +double_2 cell) (+ half 3))) (+ half 3) (* +double_2 cell))))
 	;the mesh, (land-mesh): each vertex its gravel and verge, its skirt not
 	;under a tunnel's roof, nor hung into its tube; a cell a portal block's
-	;face crosses cut along the face, its front the cutting's land and its
-	;back the tunnel's earth, none past the block's sides, the heights where
-	;the face crosses each the land's just in front or just behind,
-	;(land-at)
+	;face crosses cut along the face, just inside the block, its front the
+	;cutting's land and its back the tunnel's earth, the step a wall of the
+	;land the block hides, open across the block's width, the tunnel's mouth,
+	;the heights where the cut crosses each the land's just in front or just
+	;behind, (land-at)
 	(bind '(out lo hi) (land-mesh fine coarse x0 z0 cell cells (list gravels verges) roofs (chunk-faces c) +face_reach
-		(+ (* (. c :find :width) +double_1/2) +kerb_wide +tube_side +portal_side) (lambda (x z) (land-at c x z))
-		+face_eps (defq skirt (* cell +skirt_cells))))
+		(chunk-mouth c) (lambda (x z) (land-at c x z)) +face_eps (defq skirt (* cell +skirt_cells))))
 	(bind '(places top) (if (< level +tree_levels)
 		(chunk-trees c x0 z0 size cell v hs los his)
 		(list (list) +no_lo)))
@@ -937,15 +943,16 @@
 		s0 (* piece +road_piece) s1 (min n (+ s0 +road_piece))
 		spine (path-make xs zs hs txs tzs banks step hw) solids (list)
 		kit-attrs (lambda (along across kind) (doubles along across kind))
-		;each run of segments in this piece the test holds for, swept
-		runs (lambda (seg? section)
+		;each run of segments in this piece the test holds for, swept along
+		;the road, banked, or the path given
+		runs (lambda (seg? section &optional along)
 			(defq i s0)
 			(while (< i s1)
 				(cond
 					((seg? i)
 						(defq j0 i kit (solid-make))
 						(while (and (< i s1) (seg? i)) (setq i (inc i)))
-						(sweep-along kit spine j0 i section kit-attrs)
+						(sweep-along kit (ifn along spine) j0 i section kit-attrs)
 						(push solids (list kit j0 i)))
 					((setq i (inc i)))))))
 	;off a bridge and out of a tunnel, the track's bed, each run of it in
@@ -1110,7 +1117,9 @@
 				(list hw +double_0 +inside) (list (neg hw) +double_0 (+ +inside +painted)) (list (neg hw) lr +inside)
 				(list (neg (+ hw wr)) lr (+ +inside +painted)) (list (neg (+ hw wr)) +double_0 inside)
 				(list (neg tw) +double_0 +concrete))))
-	(runs (lambda (i) (and (in-tunnel? i) (not (in-block? i)))) (const (lambda (i) tube_section)))
+	;the tube level across, as its blocks are, so where they meet their bores
+	;are the one
+	(runs (lambda (i) (and (in-tunnel? i) (not (in-block? i)))) (const (lambda (i) tube_section)) level)
 	(runs in-tunnel? floor-section)
 	;under the road at a mouth, past the bed, down to the bore's foot
 	(runs (lambda (i) (and (in-block? i) (not (in-tunnel? i))))
@@ -1230,5 +1239,5 @@
 	(list (cat box_lo box_hi) out))
 
 ;module
-(export-symbols '(+stand_aisle_apart tube-top land-at chunk-land chunk-road chunk-swept chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers chunk-traps chunk-stands))
+(export-symbols '(+stand_aisle_apart +face_eps tube-top land-at chunk-land chunk-faces chunk-mouth chunk-road chunk-swept chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers chunk-traps chunk-stands))
 (env-pop)
