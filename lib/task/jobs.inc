@@ -372,7 +372,8 @@
 	;task_mbox reply_mbox size away), or (Monitored) with told, given the units.
 	;Each answer is (on_reply msg jobs) -> :nil | num, what (:answered) or
 	;(:failed) says, and at 0 the farm is done. Each second told hears
-	;(told :tick), the jobs it gives back are heard from, then a job not
+	;(told :tick), the jobs it gives back are heard from, :stop the farm
+	;done at once, nothing more waited for, then a job not
 	;answered in retry_timeout is given out again, (:refresh), and if that
 	;was more than before (on_tries tries). Three times and the farm stops,
 	;and so does a read that gives nothing, the task told to go
@@ -388,8 +389,11 @@
 			((= idx 0) (. jobs :launched msg))
 			((= idx 1) (if (eql 0 (on_reply msg jobs)) (setq working :nil)))
 			(:t (mail-timeout (third select) 1000000 0)
-				(and told (list? (defq heard (told :tick)))
-					(each (# (. jobs :heard %0)) heard))
+				(when told
+					(defq heard (told :tick))
+					(cond
+						((eql heard :stop) (setq working :nil))
+						((list? heard) (each (# (. jobs :heard %0)) heard))))
 				(. jobs :refresh retry_timeout)
 				(when (> (defq tries (. jobs :tries)) tried)
 					(setq tried tries)

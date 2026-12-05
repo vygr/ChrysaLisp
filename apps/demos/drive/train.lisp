@@ -114,8 +114,9 @@
 			(if *train_stop* 0 (. herd :answered msg)))
 		(lambda (tries)
 			(if (>= tries 3) (train-say "Error: no answer from the racers")))
-		;each second one come to watch told all, and what it asks heard
-		(lambda (&ignore) (train-heard) :nil)
+		;each second one come to watch told all, and what it asks heard:
+		;asked to stop, the farm done at once, no answer waited for
+		(lambda (&ignore) (train-heard) (if *train_stop* :stop))
 		;never on a desktop's node, so its apps keep their pace
 		:gui)
 	*train_answers*)

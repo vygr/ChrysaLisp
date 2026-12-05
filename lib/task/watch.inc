@@ -146,11 +146,11 @@
 
 (defun watch-start (task name)
 	; (watch-start task name) -> :t | :nil
-	;the run of a task started, its main the run, on a node of the mesh that
-	;shows no desktop, unless there is a run of its name already; :t if it
-	;was started
+	;the run of a task started, its main the run, on a node of this machine,
+	;where its files are, that shows no desktop, unless there is a run of
+	;its name already; :t if it was started
 	(unless (some (lambda ((n &ignore)) (eql n name)) (watch-runs))
-		(defq nodes (off-desktops (lisp-nodes)))
+		(defq nodes (off-desktops (lisp-nodes :t)))
 		(open-remote task (elem-get nodes (random (length nodes))) +kn_call_pin)
 		:t))
 
