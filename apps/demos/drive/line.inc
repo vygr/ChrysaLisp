@@ -13,10 +13,11 @@
 (defq +line_file (cat (path-to-file) "line.shader")
 	;the car: its top speed; how fast it takes a bend, its grip across, 1
 	;over the radius times the square of its speed; how hard it brakes, m/s
-	;each second; how hard its tyres can pull away, and its engine's power,
-	;watts a kilogram, the air's drag on it as the square of its speed, as
-	;much as the power pushes at its top
-	+car_top (n2d 95) +car_grip (n2d 26) +car_brake (n2d 12) +car_traction (n2d 12) +car_power (n2d 950)
+	;each second, harder than it turns, as an F1 car does; how hard its
+	;tyres can pull away, and its engine's power, watts a kilogram, the
+	;air's drag on it as the square of its speed, as much as the power
+	;pushes at its top
+	+car_top (n2d 95) +car_grip (n2d 26) +car_brake (n2d 30) +car_traction (n2d 15) +car_power (n2d 950)
 	+car_drag (/ +car_power (* +car_top +car_top +car_top))
 	;its line, the one the road holds that bends the most evenly, so the
 	;whole of it is as smooth as can be, line.shader: how near the road's
