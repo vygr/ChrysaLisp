@@ -19,6 +19,8 @@ kernels, what each does to the sums and why it was the one chosen.
 * `lib/nn/shaders/`, its five kernels, `gather`, `forward`, `loss`, `back`
   and `update`.
 * `lib/nn/view.inc`, the picture of a network, on `lib/motion`.
+* `lib/nn/es.inc`, evolution strategies, params bettered by their scores.
+  The library's reference, every function of it, is `docs/lisp/nn.md`.
 * `apps/science/digits/`, the app, `child.lisp` a child of its farm and
   `gpu.lisp` the task that drives the GPU.
 * `tests/math/test_nn.lisp` and `tests/gpu/test_nn_gpu.lisp`: the

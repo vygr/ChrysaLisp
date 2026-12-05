@@ -61,10 +61,11 @@
 	;is every layer, and a batch of capacity, within what the kernels sum.
 	;A shader's loop goes to a constant, so each kernel has a most it sums
 	;of each thing, a constant of its file, and past it would stop short
-	;and say nothing
+	;and say nothing. The loss its kernels sum is the cross entropy, so a
+	;model of another loss is not
 	(bind '(batch conv_batch loss_outs dense_ins dense_outs planes k back_k filters places block side)
 		(map (lambda ((kernel most)) (shader-const (elem-get programs kernel) most)) +nn_gpu_most))
-	(and (<= capacity (min batch conv_batch)) (<= (nn-outs model) loss_outs)
+	(and (eql (nn-loss-kind model) :cross_entropy) (<= capacity (min batch conv_batch)) (<= (nn-outs model) loss_outs)
 		(every (lambda ((kind ins outs act name wt bs shape))
 				(case kind
 					(:dense (and (<= ins dense_ins) (<= outs dense_outs)))

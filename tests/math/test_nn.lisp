@@ -321,3 +321,60 @@
 (assert-true "nn-clear makes every gradient 0, of a net with a pool"
 ;by its size, a negative one scaled by 0 is -0.0
 	(every (# (= (abs %0) +double_0)) (nn-flat (nn-clear nn_cg))))
+
+;a model of :mse, numbers to be got: its gradients against the slope of
+;its loss, and of any error, (nn-backward-error), the same of the same
+(defq nn_reg (nn-model '((:input 5) (:dense 4 :tanh) (:dense 3 :tanh) (:loss :mse)))
+	nn_t (doubles (n2d 0.3) (n2d -0.2) (n2d 0.5)) nn_rparams (nn-init nn_reg) nn_rscratch (nn-scratch nn_reg))
+(each (lambda ((kind ins outs act name w b &ignore))
+		(each! (lambda () (elem-set nn_rparams (+ b (!)) +double_1/20)) '() 0 outs))
+	(nn-layers nn_reg))
+(assert-eq "its loss" :mse (nn-loss-kind nn_reg))
+(assert-eq "the loss of one not named" :cross_entropy (nn-loss-kind nn_small))
+(defun nn-reg-loss-at (params)
+	(nn-loss-mse (nn-forward nn_reg (nn-net nn_reg params) nn_x nn_rscratch) nn_t))
+(defq nn_rnet (nn-net nn_reg nn_rparams) nn_rgrads (nn-zeros nn_reg) nn_worst (n2d 0))
+(defq nn_rp (cat (nn-forward nn_reg nn_rnet nn_x nn_rscratch))
+	nn_rloss (nn-backward nn_reg nn_rnet nn_rgrads nn_x nn_rscratch nn_t) nn_rflat (nn-flat nn_rgrads))
+(assert-true "the :mse loss it gives is the loss" (< (abs (- nn_rloss (nn-reg-loss-at nn_rparams))) (str-to-double "1e-12")))
+(each! (lambda ()
+		(defq up (cat nn_rparams) down (cat nn_rparams) i (!))
+		(elem-set up i (+ (elem-get nn_rparams i) nn_h))
+		(elem-set down i (- (elem-get nn_rparams i) nn_h))
+		(defq slope (/ (- (nn-reg-loss-at up) (nn-reg-loss-at down)) (* +double_2 nn_h)))
+		(setq nn_worst (max nn_worst (abs (- slope (elem-get nn_rflat i))))))
+	'() 0 (nn-params nn_reg))
+(assert-true "every :mse gradient is the slope of the loss" (< nn_worst (str-to-double "1e-6")))
+(defq nn_egrads (nn-zeros nn_reg))
+(nn-forward nn_reg nn_rnet nn_x nn_rscratch)
+(nn-backward-error nn_reg nn_rnet nn_egrads nn_x nn_rscratch (nums-sub nn_rp nn_t (cat nn_rp)))
+(assert-true "the gradient of an error is the loss's of the same error"
+	(< (reduce (# (max %0 (abs %1))) (nums-sub (nn-flat nn_egrads) nn_rflat (cat nn_rflat)) (n2d 0)) (str-to-double "1e-12")))
+(assert-error "no softmax of :mse" (nn-model '((:input 2) (:dense 2 :softmax) (:loss :mse))) "No softmax of :mse !")
+(assert-error "a loss there is" (nn-model '((:input 2) (:dense 2 :tanh) (:loss :hinge))) "No such loss !")
+(assert-error "the loss last" (nn-model '((:input 2) (:loss :mse) (:dense 2 :tanh))) "The loss is last !")
+
+;kept and made again, every number to the bit
+(defq nn_kept (string-stream (cat "")))
+(nn-save nn_reg nn_rparams nn_kept)
+(bind '(nn_back_model nn_back_params) (nn-load (string-stream (str nn_kept))))
+(assert-eq "kept, its description" (str (nn-description nn_reg)) (str (nn-description nn_back_model)))
+(assert-eq "kept, its loss" :mse (nn-loss-kind nn_back_model))
+(assert-eq "kept, its params" nn_rparams nn_back_params)
+
+;evolution strategies, lib/nn/es.inc: numbers bettered by their scores alone
+(import "lib/nn/es.inc")
+(defq nn_goal (apply (const doubles) (map! (# (/ (n2d (- (!) 10)) (n2d 10))) '() 0 20))
+	nn_es (fill (doubles) 20 (n2d 0)) nn_sigma (n2d 0.1) nn_rate (n2d 0.05))
+(defun nn-es-score (v) (defq d (nums-sub v nn_goal (cat v))) (neg (nums-dot d d)))
+(defq nn_start (nn-es-score nn_es))
+(assert-eq "a trial of a seed is the same each time"
+	(es-trial nn_es 7 nn_sigma 1) (es-trial nn_es 7 nn_sigma 1))
+(assert-eq "ranks, least -1/2 to most 1/2" (doubles (n2d 0.5) (n2d -0.5) (n2d 0)) (es-ranks (doubles (n2d 9) (n2d -3) (n2d 2))))
+(times 200
+	(defq step (!) trials (map! (lambda ()
+			(defq seed (+ (* step 16) (!)))
+			(list seed (nn-es-score (es-trial nn_es seed nn_sigma 1)) (nn-es-score (es-trial nn_es seed nn_sigma -1))))
+		'() 0 8))
+	(es-step nn_es trials nn_sigma nn_rate))
+(assert-true "the numbers found by their scores alone" (> (nn-es-score nn_es) (/ nn_start (n2d 100))))

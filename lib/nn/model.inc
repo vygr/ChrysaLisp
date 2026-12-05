@@ -9,6 +9,13 @@
 ;		(:conv 16 5 :tanh) (:pool 2)
 ;		(:dense 120 :tanh) (:dense 84 :tanh) (:dense 10 :softmax))
 ;
+;	((:input 24) (:dense 48 :tanh) (:dense 2 :tanh) (:loss :mse))
+;
+; and its loss last if it is not the one the most are, :cross_entropy, of
+; chances, softmax the last layer's: :mse, half the sum of the squares of
+; how far each output is from what it should be, of a last layer of any
+; activation but softmax, numbers to be got, not chances.
+;
 ; the input so many numbers, or c planes of h by w. A dense layer its
 ; width, its activation, :relu :sigmoid :tanh :none or :softmax, which is
 ; the last layer's and no other's, and a name if given, "fc1", for the tensors of a weights file,
@@ -34,6 +41,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././math/vector.inc")
+(import "lib/collections/tree.inc")
 
 ;native, lib/nn/lisp.vp
 (ffi (path-to-absolute "./scale_bytes") nn-scale-bytes)
@@ -75,8 +83,9 @@
 (enums +nn_layer 0
 	(enum kind ins outs act name weights biases shape))
 
-;the activations there are, :softmax the last layer's and no other's
-(defq +nn_acts ''(:none :relu :sigmoid :tanh :softmax))
+;the activations there are, :softmax the last layer's and no other's;
+;the losses there are
+(defq +nn_acts ''(:none :relu :sigmoid :tanh :softmax) +nn_losses ''(:cross_entropy :mse))
 
 (defun nn-act-of (act layer)
 	; (nn-act-of act layer) -> act
@@ -92,11 +101,12 @@
 
 (defun nn-model (description &optional kind)
 	; (nn-model description [kind]) -> model
-	;(layers params kind), each layer (kind ins outs act name weights
-	;biases shape), the kind of its numbers :doubles, or :floats
+	;(layers params kind loss description), each layer (kind ins outs act
+	;name weights biases shape), the kind of its numbers :doubles, or
+	;:floats, its loss :cross_entropy or :mse
 	(bind '(c &optional h w) (rest (first description)))
 	(setd h 1 w 1)
-	(defq at 0 layers (list))
+	(defq at 0 layers (list) loss :cross_entropy)
 	(each! (lambda (layer)
 			(defq ins (* c h w) place (str (length layers)))
 			(case (first layer)
@@ -123,16 +133,23 @@
 					(push layers (list :pool ins (* c oh ow) :none (nn-option options :name place)
 						at at (list c h w q oh ow)))
 					(setq h oh w ow))
+				(:loss
+					(unless (find (setq loss (second layer)) +nn_losses) (throw "No such loss !" layer))
+					(if (/= (!) (dec (length description))) (throw "The loss is last !" layer)))
 				(:t (throw "No such layer !" layer))))
 		(list description) 1)
-	;its outputs are chances, softmax, of the last layer and of no other:
-	;the loss is their cross entropy, on the CPU and the GPU, the one there is
+	;the cross entropy of chances, softmax, of the last layer and of no
+	;other, on the CPU and the GPU; the squares of how far numbers are, of
+	;no softmax, on the CPU
 	(if (empty? layers) (throw "No layers !" description))
 	(each (lambda (layer)
-			(unless (eql (eql (elem-get layer +nn_layer_act) :softmax) (= (!) (dec (length layers))))
-				(throw "Softmax is of the last layer, and only of it !" (elem-get description (inc (!))))))
+			(defq last (= (!) (dec (length layers))) soft (eql (elem-get layer +nn_layer_act) :softmax))
+			(if (eql loss :mse)
+				(if soft (throw "No softmax of :mse !" (elem-get description (inc (!)))))
+				(unless (eql soft last)
+					(throw "Softmax is of the last layer, and only of it !" (elem-get description (inc (!)))))))
 		layers)
-	(list layers at (ifn kind :doubles)))
+	(list layers at (ifn kind :doubles) loss description))
 
 (defun nn-layer-sizes (layer)
 	; (nn-layer-sizes layer) -> (rows row biases)
@@ -157,6 +174,15 @@
 (defun nn-kind (model)
 	; (nn-kind model) -> :doubles | :floats
 	(elem-get model 2))
+
+(defun nn-loss-kind (model)
+	; (nn-loss-kind model) -> :cross_entropy | :mse
+	(elem-get model 3))
+
+(defun nn-description (model)
+	; (nn-description model) -> description
+	;what the model was made of
+	(elem-get model 4))
 
 (defun nn-vector (model)
 	; (nn-vector model) -> doubles | floats
@@ -184,6 +210,13 @@
 	;the cross entropy of softmax outputs for the label, a double whatever
 	;the kind, to be summed
 	(n2d (neg (log (max (elem-get p label) (third (nn-consts p)))))))
+
+(defun nn-loss-mse (p target)
+	; (nn-loss-mse outputs target) -> double
+	;half the sum of the squares of how far each output is from its
+	;target's, a double whatever the kind, to be summed
+	(defq d (nums-sub p target (cat p)))
+	(* +double_1/2 (n2d (nums-dot d d))))
 
 (defun nn-layers (model)
 	; (nn-layers model) -> ((kind ins outs act name weights biases) ...)
@@ -322,18 +355,14 @@
 	(each (# (if (> %0 (elem-get p best)) (setq best (!)))) p)
 	best)
 
-(defun nn-backward (model net grads x scratch label)
-	; (nn-backward model net grads x scratch label) -> loss
-	;the gradient of the loss of a sample, after its (nn-forward), added to
-	;grads: the cross entropy of softmax outputs, so the error at them is
-	;the outputs less the label's one, and back a layer at a time, through
-	;each one's weights and the activation of the one before
+(defun nn-back (model net grads x scratch)
+	; (nn-back model net grads x scratch)
+	;the error at the last layer's scores, in its deltas, taken back a
+	;layer at a time, through each one's weights and the activation of the
+	;one before, each layer's gradients added to grads
 	(bind '(acts deltas works) scratch)
-	(defq layers (nn-layers model) l (dec (length layers)) p (elem-get acts l)
-		loss (nn-loss p label) d (elem-get deltas l))
-	(bind '(zero one &ignore) (nn-consts p))
-	(nums-scale p one d)
-	(elem-set d label (- (elem-get d label) one))
+	(defq layers (nn-layers model) l (dec (length layers)))
+	(bind '(zero &ignore) (nn-consts (elem-get acts l)))
 	(while (>= l 0)
 		(task-slice)
 		(bind '((kind ins outs act name wt bs shape) (rows &ignore) (grows gbiases) d work)
@@ -368,5 +397,58 @@
 				(if back (nn-pool-back d c h w q back))))
 		;back through the activation of the layer before
 		(if back (nn-slope (elem-get (elem-get layers (dec l)) +nn_layer_act) in back))
-		(setq l (dec l)))
+		(setq l (dec l))))
+
+(defun nn-backward (model net grads x scratch target)
+	; (nn-backward model net grads x scratch target) -> loss
+	;the gradient of the loss of a sample, after its (nn-forward), added to
+	;grads, the target its label for :cross_entropy, its numbers for :mse:
+	;the cross entropy of softmax outputs, so the error at them is the
+	;outputs less the label's one; or half the squares of how far they
+	;are, so the error is how far each is, taken back through the last
+	;layer's activation; and back a layer at a time, (nn-back)
+	(bind '(acts deltas &ignore) scratch)
+	(defq layers (nn-layers model) l (dec (length layers)) p (elem-get acts l) d (elem-get deltas l))
+	(bind '(zero one &ignore) (nn-consts p))
+	(defq loss (case (nn-loss-kind model)
+		(:mse
+			(nums-sub p target d)
+			(nn-slope (elem-get (elem-get layers l) +nn_layer_act) p d)
+			(nn-loss-mse p target))
+		(:t (nums-scale p one d)
+			(elem-set d target (- (elem-get d target) one))
+			(nn-loss p target))))
+	(nn-back model net grads x scratch)
 	loss)
+
+(defun nn-backward-error (model net grads x scratch e)
+	; (nn-backward-error model net grads x scratch e) -> grads
+	;the gradient of any loss of a sample, after its (nn-forward), added to
+	;grads, of e, how the loss grows with each output, taken back through
+	;the last layer's activation, not softmax, and a layer at a time,
+	;(nn-back)
+	(bind '(acts deltas &ignore) scratch)
+	(defq layers (nn-layers model) l (dec (length layers)) p (elem-get acts l) d (elem-get deltas l)
+		act (elem-get (elem-get layers l) +nn_layer_act))
+	(if (eql act :softmax) (throw "No error of softmax outputs !" act))
+	(nums-scale e (second (nn-consts p)) d)
+	(nn-slope act p d)
+	(nn-back model net grads x scratch)
+	grads)
+
+(defun nn-save (model params stream)
+	; (nn-save model params stream) -> stream
+	;a model and its params, kept, (nn-load): its description, the kind of
+	;its numbers and the numbers, every one to the bit, lib/collections/tree.inc
+	(tree-save stream (list :nn (nn-description model) (nn-kind model) params))
+	stream)
+
+(defun nn-load (stream)
+	; (nn-load stream) -> :nil | (model params)
+	;a model and its params as (nn-save) kept them, made again, :nil if the
+	;stream holds none
+	(defq tree (tree-load stream))
+	(when (and (list? tree) (eql (first tree) :nn))
+		(bind '(& description kind params) tree)
+		(list (nn-model description kind) params)))
+

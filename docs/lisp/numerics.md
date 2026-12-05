@@ -250,6 +250,20 @@ given and not `:nil`, so `(nums-convert (shorts 65535) (nums) :t)` is `(-1)`.
 Of numbers into a raw kind, each element is made an integer as `n2i` makes
 it, and its low bits kept. A raw kind into another is an error.
 
+## Numbers at random of a seed
+
+`(random num)` is the system's, of no seed. `lib/math/random.inc` gives the
+same numbers of the same seed every time and on every node, so a node
+given a seed makes what another made of it, and only the seed is sent: the
+circuits of Drive, the rocks of Space, a network's trials of evolution
+strategies, `docs/lisp/nn.md`.
+
+* `(rnd-next state) -> (number state)`: a number from 0 to 1 of a state,
+  and the next state.
+* `(rnd-picks seed n) -> (number ...)`: n numbers from 0 to 1 of a seed.
+* `(rnd-normals seed n) -> doubles`: n numbers of a seed spread as a bell
+  is, mean 0 and spread 1, by Box and Muller's way.
+
 ## The maths beneath
 
 The methods of the classes do their sums by the functions of `sys/math`, each

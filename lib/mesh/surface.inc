@@ -2,6 +2,7 @@
 ;http://www.paulbourke.net/geometry/polygonise/
 
 (import "lib/math/matrix.inc")
+(import "lib/math/random.inc")
 
 ;module
 (env-push)
@@ -288,9 +289,6 @@
 ; seed, the same on every node; lib/mesh/rock.inc is a rock.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;the range of (iso-rnd)
-(defq +iso_rnd_range (n2d 8388608))
-
 (defclass Iso-field (size) (Iso size size size)
 	; (Iso-field size) -> iso
 	;a field of size cubed samples, each the place it is at in the cube -1
@@ -330,15 +328,13 @@
 (defun iso-rnd (state)
 	; (iso-rnd state) -> (number state)
 	;a number from 0 to 1 of a state, and the next state: the same numbers
-	;of the same seed, every time and on every node
-	(setq state (logand (+ (* state 1103515245) 12345) 0x7fffffff))
-	(list (/ (n2d (>> state 8)) +iso_rnd_range) state))
+	;of the same seed, every time and on every node, (rnd-next)
+	(rnd-next state))
 
 (defun iso-picks (seed n)
 	; (iso-picks seed n) -> (number ...)
-	;n numbers from 0 to 1 of a seed, (iso-rnd)
-	(defq state seed)
-	(map! (lambda () (bind '(r s) (iso-rnd state)) (setq state s) r) '() 0 n))
+	;n numbers from 0 to 1 of a seed, (rnd-picks)
+	(rnd-picks seed n))
 
 (defun iso-way (a b &optional r)
 	; (iso-way a b [r]) -> (x y z)
