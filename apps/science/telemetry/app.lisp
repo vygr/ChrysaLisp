@@ -205,9 +205,9 @@
 						(unless heads
 							(. cand_row :connect (+ +event_cand (dec (!))))
 							(push *rows* cand_row))))
-				(ui-backdrop *gain_back* (:style :plain :paper +chart_back :min_width +chart_w :min_height +gain_h)
+				(ui-backdrop *gain_back* (:style :lines :spacing 24 :ink 0xff3a4454 :paper +chart_back :min_width +chart_w :min_height +gain_h)
 					(ui-element *gain_canvas* (Canvas +chart_w +gain_h)))
-				(ui-backdrop *mean_back* (:style :plain :paper +chart_back :min_width +chart_w :min_height +mean_h)
+				(ui-backdrop *mean_back* (:style :lines :spacing 24 :ink 0xff3a4454 :paper +chart_back :min_width +chart_w :min_height +mean_h)
 					(ui-element *mean_canvas* (Canvas +chart_w +mean_h)))))
 			(ui-backdrop _ (:paper +chart_back)))
 		;the runs there are, a button each, pressed watched
@@ -247,7 +247,7 @@
 	(bind '(w h) (. back :get_size))
 	(when (and (> w 0) (> h 0) (or (/= w cw) (/= h ch)))
 		(defq new (Canvas w h))
-		(.-> new (:set_canvas_flags +canvas_flag_antialias) (:fill (if front 0 +chart_back)))
+		(.-> new (:set_canvas_flags +canvas_flag_antialias) (:fill 0))
 		(. *panes* :insert key (list back new w h front))
 		(push panes_old (list back canvas new w h front))
 		:t))

@@ -78,7 +78,7 @@
 	;the lines by id; invert the lower values at the top, fmt a value as
 	;words; the words of the places marked along the bottom
 	(defq stage (Rostrum width height))
-	(nn-view-figure stage (nn-view-rect width height) +chart_back 0 0)
+	;no back of its own: the ruled lines of the back behind it seen
 	(defq frame (Figure))
 	(. frame :set_outline (list (list :t (path (n2q +chart_left) (n2q +chart_top)
 		(n2q (- width +chart_right)) (n2q +chart_top) (n2q (- width +chart_right)) (n2q (- height +chart_foot))
