@@ -38,6 +38,9 @@
 	+cars_most 12 +rows 12 +event_row (+ +event_car 16)
 	;the most runs listed, each a button, (runs-show)
 	+runs_most 16 +event_run (+ +event_row 16)
+	;the training table's rows, each a button, pressed its driver's network
+	;shown, (net-show)
+	+event_cand (+ +event_run 16)
 	;the runs this app starts, each its name and the task that is it
 	+startable ''(("Drive drivers" "apps/demos/drive/train_task.lisp"))
 	;the least sizes of the pictures
@@ -64,8 +67,9 @@
 	+tower ''(("P" 26) ("" 18) ("Driver" 74) ("Lap" 40) ("Gap" 70) ("Last" 76) ("Best" 76) ("km/h" 44) ("Hits" 36))
 	+result_heads ''("P" "" "Driver" "" "Time" "" "Best" "" "Hits")
 	*running* :t select :nil runs (list) watching :nil watch_mbox :nil
-	;the tab as it was kept, not changed for the user as a run starts
-	tab_kept :nil
+	;how many car buttons and tower rows are shown, (cars-shown), and run
+	;buttons, (runs-show)
+	cars_n -1 rows_n -1 runs_n -1
 	*rows* (list) *tower* (list) *tower_heads* :nil *car_buttons* (list) *run_buttons* (list) last_t 0 look_t 0
 	;the pictures, by name: (backdrop canvas width height front), a front
 	;one clear, over another; those made new not yet shown, each (backdrop
@@ -82,6 +86,9 @@
 	;dropped that are drawn
 	cands (Fmap 11) order (list) dropped (list) measures (list) base_step :nil top_step 0 +dropped_drawn 8
 	best_id :nil best_model :nil best_params :nil view :nil
+	;every driver's network the run last said, by id, (model params); the
+	;one shown, pressed, :nil the best's; the ids of the table's rows
+	nets (Fmap 11) net_id :nil row_ids (list)
 	units :nil step_ms 0 trained_ms 0 last_step -1 step_races 0 done :nil
 	;the step being raced, its races and how many have landed, and each
 	;candidate's scores of it, (olds news pending): drawn, coming in, not
@@ -173,23 +180,29 @@
 		(ui-flow _ (:flow_flags +flow_stack_fill)
 		(ui-flow _ (:flow_flags +flow_left_fill)
 			(ui-flow _ (:flow_flags +flow_down_fill)
+				;the driver whose network it is, its id and shape, in its colour
+				(ui-label *net_name* (:text "" :font +head_font :ink +row_in :paper +chart_back))
 				(ui-backdrop *net_back* (:style :plain :paper +chart_back :min_width +net_w :min_height +net_h)
 					(ui-element *net_canvas* (Canvas +net_w +net_h)))
 				(ui-backdrop _ (:paper +chart_back)))
 			(ui-flow _ (:flow_flags +flow_up_fill)
 				(ui-flow _ (:flow_flags +flow_down :paper +chart_back)
 					;the heads, then a row each candidate, made once, filled as
-					;they come, a label a column, the row's colour its words'
+					;they come, a label a column, the row's colour its words';
+					;each a button, as the tower's rows, pressed its driver's
+					;network shown
 					(times (inc +rows)
 						(defq heads (= (!) 0))
-						(ui-flow cand_row (:flow_flags +flow_right :paper +chart_back
-								:ink (if heads +chart_zero +row_in))
+						(ui-button cand_row (:flow_flags (logior +flow_flag_right +flow_flag_align_vcenter)
+								:border 0 :paper +chart_back :ink (if heads +chart_zero +row_in))
 							(each (lambda ((head width))
 									(ui-label _ (:text (if heads head "") :font +table_font :min_width width
 										:paper +chart_back :border 0
 										:flow_flags (logior +flow_flag_align_hright +flow_flag_align_vcenter))))
 								+columns))
-						(unless heads (push *rows* cand_row))))
+						(unless heads
+							(. cand_row :connect (+ +event_cand (dec (!))))
+							(push *rows* cand_row))))
 				(ui-backdrop *gain_back* (:style :plain :paper +chart_back :min_width +chart_w :min_height +gain_h)
 					(ui-element *gain_canvas* (Canvas +chart_w +gain_h)))
 				(ui-backdrop *mean_back* (:style :plain :paper +chart_back :min_width +chart_w :min_height +mean_h)
@@ -303,6 +316,12 @@
 	;a row's labels, a column each: of a button those after its own words
 	(if (def? :label_flow row) (rest (. (get :label_flow row) :children)) (. row :children)))
 
+(defun row-paper (row paper)
+	; (row-paper row paper)
+	;a row's back, and each of its labels', so a row lit is lit across
+	(def row :paper paper)
+	(each (# (if (def? :text %0) (def %0 :paper paper))) (row-cells row)))
+
 (defun row-set (row words)
 	; (row-set row words)
 	;a row's labels given their words, a column each
@@ -328,33 +347,42 @@
 	(. cands :insert id (list hp description (list) :nil :nil :in (ifn colour (chart-colour id)) from (ifn learnt 0)))
 	(push order id))
 
-(defun focus-cand ()
-	; (focus-cand) -> id | :nil
-	;the candidate of the car looked at, named "#id"
-	(and race_info (< focus (length (elem-get race_info 4)))
-		(defq name (first (elem-get (elem-get race_info 4) focus)))
-		(starts-with "#" name) (str-as-num (rest name))))
+(defun table-ids ()
+	; (table-ids) -> (id ...)
+	;the rows' candidates: the best, then the rest by their last gain, the
+	;higher first, then those with none yet, then the dropped
+	(defq live (live-ids) best (filter (# (eql (elem-get (. cands :find %0) 5) :best)) live)
+		gained (filter (# (and (not (find %0 best)) (elem-get (. cands :find %0) 4))) live)
+		none (filter (# (and (not (find %0 best)) (not (elem-get (. cands :find %0) 4)))) live))
+	(cat best (sort gained (lambda (a b) (if (> (elem-get (. cands :find a) 4) (elem-get (. cands :find b) 4)) -1 1)))
+		none (slice dropped 0 (min (length dropped) +dropped_drawn))))
+
+(defun net-shown-id ()
+	; (net-shown-id) -> id | :nil
+	;the driver whose network is shown: the one pressed, else the best
+	(ifn net_id best_id))
 
 (defun rows-show ()
-	;each candidate's row, the dropped dim and the best bright, its id in
-	;the colour of its lines, the one of the car looked at lit
-	(defq ids (shown-ids) looked (focus-cand))
+	;each candidate's row, best first, the dropped dim and the best bright,
+	;its id in the colour of its lines, the one whose network is shown lit
+	(setq row_ids (table-ids))
+	(defq ids row_ids looked (net-shown-id))
 	(each (lambda (row)
 			(defq id (if (< (!) (length ids)) (elem-get ids (!))))
 			(cond
 				(id (bind '(hp & means last gain state colour from learnt) (. cands :find id))
 					(bind '(depth width act sigma rate &ignore) hp)
 					(bind '(mean low high) (ifn last '(:nil :nil :nil)))
-					(def row :ink (case state (:dropped +row_dropped) (:best +row_best) (:t +row_in))
-						:paper (if (eql id looked) +focus_paper +chart_back))
-					(def (first (. row :children)) :ink (if (eql state :dropped) (colour-faded colour) (colour-line colour)))
+					(def row :ink (case state (:dropped +row_dropped) (:best +row_best) (:t +row_in)))
+					(row-paper row (if (eql id looked) +focus_paper +chart_back))
+					(def (first (row-cells row)) :ink (if (eql state :dropped) (colour-faded colour) (colour-line colour)))
 					(. row :dirty_all)
 					(row-set row (list id (cat (str depth) "x" (str width)) (rest (str act))
 						(thousandths sigma) (thousandths rate) (+ learnt (length means))
 						(if mean (num-words mean) "") (if low (num-words low) "") (if high (num-words high) "")
 						(if gain (num-words gain) "")
 						(case state (:dropped "dropped") (:best "best") (:t (if from (cat "from #" (str from)) "in"))))))
-				((def row :paper +chart_back) (row-set row (map (const (lambda (&ignore) "")) +columns)))))
+				((row-paper row +chart_back) (row-set row (map (const (lambda (&ignore) "")) +columns)))))
 		*rows*))
 
 (defun step-seen (step)
@@ -393,18 +421,38 @@
 		ids) xs base "step"))
 
 (defun net-build ()
-	;the best network drawn the size of its place
+	;the network shown drawn the size of its place: the pressed driver's,
+	;the best's if it has none known yet, or if none is pressed; named by
+	;its driver, its id and shape, in its colour
 	(bind '(canvas w h) (pane :net))
 	(. canvas :fill +chart_back)
-	(unless best_model (. canvas :swap +swap_write))
-	(when best_model
-		(setq view (nn-view best_model w h))
-		(nn-view-weights view (nn-net best_model best_params))
-		;its links in the best's colour, each as bright as it was
-		(when (defq c (. cands :find best_id))
-			(defq rgb (logand (colour-line (elem-get c 6)) 0xffffff))
-			(each (lambda (fig) (def fig :fig_stroke (logior (logand (get :fig_stroke fig) 0xff000000) rgb)))
-				(elem-get view 4)))))
+	(defq id (net-shown-id) known (if id (. nets :find id)) model best_model params best_params)
+	(cond
+		(known (bind '(model params) known))
+		((setq id best_id)))
+	(cond
+		(model
+			(setq view (nn-view model w h))
+			(nn-view-weights view (nn-net model params))
+			(when (defq c (. cands :find id))
+				;its links in its colour, each as bright as it was
+				(defq colour (colour-line (elem-get c 6)) rgb (logand colour 0xffffff))
+				(each (lambda (fig) (def fig :fig_stroke (logior (logand (get :fig_stroke fig) 0xff000000) rgb)))
+					(elem-get view 4))
+				(bind '(depth width act &ignore) (first c))
+				(def *net_name* :ink colour)
+				(. *net_name* :set_text (cat " #" (str id) "  " (str depth) "x" (str width) " " (rest (str act))))))
+		(:t (setq view :nil)
+			(. *net_name* :set_text "")
+			(. canvas :swap +swap_write)))
+	(. *net_name* :dirty_all))
+
+(defun net-show (row)
+	;the network of a row's driver shown, and its row lit
+	(when (< row (length row_ids))
+		(setq net_id (elem-get row_ids row))
+		(net-build)
+		(rows-show)))
 
 (defun pace-show ()
 	;the step being raced and how far it is, the races a second, as they
@@ -437,7 +485,7 @@
 (defun train-reset ()
 	;a training begun, or a run joined: all of the last let go of
 	(setq cands (Fmap 11) order (list) dropped (list) measures (list) base_step :nil top_step 0
-		best_id :nil best_model :nil best_params :nil view :nil
+		best_id :nil best_model :nil best_params :nil view :nil nets (Fmap 11) net_id :nil row_ids (list)
 		units :nil step_ms 0 trained_ms 0 last_step -1 step_races 0 done :nil
 		trial_step -1 trial_races 0 trial_done 0 dots (Fmap 11) trial_times (list) trial_new :nil)
 	(charts-build)
@@ -460,8 +508,7 @@
 						(if (> (length tried_one) 2) (third tried_one))
 						(if (> (length tried_one) 3) (elem-get tried_one 3))))
 				tried)
-			(charts-build)
-			(unless (or race_seen tab_kept) (. *stack* :show_tab 1)))
+			(charts-build))
 		(:join
 			;(:join id hp description from [colour])
 			(bind '(& id hp description from &ignore) thing)
@@ -501,6 +548,12 @@
 			(and best_id (defq c (. cands :find best_id)) (eql (elem-get c 5) :best) (elem-set c 5 :in))
 			(setq best_id id best_model (nn-model description) best_params params)
 			(if (defq c (. cands :find id)) (elem-set c 5 :best))
+			(net-build))
+		(:nets
+			;every driver's network, by id; the one shown drawn again
+			(each (lambda ((id description kind params))
+					(. nets :insert id (list (nn-model description kind) params)))
+				(second thing))
 			(net-build))
 		(:done (setq done :t)))
 	(rows-show)
@@ -564,9 +617,9 @@
 (defun chip-set (row colour)
 	; (chip-set row colour)
 	;a row's chip a car's colour, a shape: a black one in a white rim, as
-	;Drive draws its own car, none the back
+	;Drive draws its own car, none the back; round it the row's own back
 	(defq canvas (second (row-cells row)))
-	(. canvas :fill +row_paper)
+	(. canvas :fill (ifn (def? :paper row) +row_paper))
 	(when colour
 		(defq w (- +chip_w (* 2 +chip_in)))
 		(. canvas :set_color (if (colour-black? colour) +colour_rim colour))
@@ -585,12 +638,16 @@
 	(if end (. flow :add_child end)))
 
 (defun cars-shown ()
-	;a button and a row of the tower each car of the race, laid out again
-	(defq n (if race_info (length (elem-get race_info 4)) 0))
-	(views-shown *car_bar* *car_buttons* n *car_bar_end*)
-	(views-shown *tower_box* (cat (list *tower_heads*) *tower*) (inc (max n (if race_result (length race_result) 0))))
-	;laid out again and all of it drawn, those put back in too
-	(.-> *race_tab* (:constrain :t) :dirty_all))
+	;a button and a row of the tower each car of the race, only when how
+	;many changes, and the window laid out before it is drawn, so nothing
+	;is seen where it is put before it is where it goes
+	(defq n (if race_info (length (elem-get race_info 4)) 0)
+		rows (inc (max n (if race_result (length race_result) 0))))
+	(unless (and (= n cars_n) (= rows rows_n))
+		(setq cars_n n rows_n rows)
+		(views-shown *car_bar* *car_buttons* n *car_bar_end*)
+		(views-shown *tower_box* (cat (list *tower_heads*) *tower*) rows)
+		(.-> *window* :layout :dirty_all)))
 
 (defun buttons-show ()
 	;a button each car filled with its colour, its name black or white to
@@ -623,10 +680,12 @@
 							(bind '(place name time best touches &ignore) (elem-get race_result (!)))
 							(defq i (some (lambda ((n &ignore)) (if (eql n name) (!))) cars))
 							(push row_cars i)
-							(def row :ink +row_in :paper (if (and i (= i focus)) +focus_paper +row_paper))
+							(def row :ink +row_in)
+							(row-paper row (if (and i (= i focus)) +focus_paper +row_paper))
 							(chip-set row (if i (second (elem-get cars i))))
 							(row-set row (list place "" name "" (if (> time 0) (lap-words time) "DNF") "" (lap-words best) "" touches)))
 						((push row_cars :nil)
+							(row-paper row +row_paper)
 							(chip-set row :nil)
 							(row-set row (map (const (lambda (&ignore) " ")) +tower))))
 					(. row :dirty_all))
@@ -640,11 +699,13 @@
 					(cond
 						(i (bind '(place lap & & & & kmh gap last best touches &ignore) (elem-get frame_cars i))
 							(bind '(name colour &ignore) (elem-get cars i))
-							(def row :ink +row_in :paper (if (= i focus) +focus_paper +row_paper))
+							(def row :ink +row_in)
+							(row-paper row (if (= i focus) +focus_paper +row_paper))
 							(chip-set row colour)
 							(def (elem-get (row-cells row) 6) :ink (if (and (> best 0) (= best fastest)) +row_fastest +row_in))
 							(row-set row (list place "" name lap (gap-words place gap) (lap-words last) (lap-words best) kmh touches)))
-						((chip-set row :nil)
+						((row-paper row +row_paper)
+							(chip-set row :nil)
 							(row-set row (map (const (lambda (&ignore) " ")) +tower))))
 					(. row :dirty_all))
 				*tower*))))
@@ -710,7 +771,7 @@
 			(unless race_seen (setq focus (if (> (length thing) 6) (elem-get thing 6) 0)))
 			(if (>= focus (length car_samples)) (setq focus 0))
 			(cars-shown)
-			(unless race_seen (setq race_seen :t) (unless tab_kept (. *stack* :show_tab 0)))
+			(setq race_seen :t)
 			(map-build)
 			(race-show))
 		(:race
@@ -788,8 +849,10 @@
 (defun runs-show ()
 	;a button each run there is, the one watched marked, as many as there
 	;are, laid out again
-	(views-shown *runs_box* *run_buttons* (length runs))
-	(.-> *runs_box* (:layout) :dirty_all)
+	(unless (= (length runs) runs_n)
+		(setq runs_n (length runs))
+		(views-shown *runs_box* *run_buttons* runs_n)
+		(.-> *window* :layout :dirty_all))
 	(each (lambda (button)
 			(cond
 				((< (!) (length runs))
@@ -841,12 +904,11 @@
 	(each (# (. %0 :set_canvas_flags +canvas_flag_antialias)) (list *map_canvas* *dots_canvas* *traces_canvas* *mean_canvas* *gain_canvas* *net_canvas*))
 	(train-reset)
 	(race-reset)
-	;as it was last closed: its tab, kept from then on, and the run it
-	;watched, watched again if it is there, (look)
+	;as it was last closed: its tab, and the run it watched, watched again
+	;if it is there, (look). The tab is the user's: never changed but by
+	;them
 	(config-load)
-	(when (defq tab (. *config* :find :tab))
-		(. *stack* :show_tab tab)
-		(setq tab_kept :t))
+	(. *stack* :show_tab (ifn (. *config* :find :tab) 0))
 	(. *window* :connect +event_layout)
 	(. *window* :open)
 	;the pictures fitted to the window as it first is laid out, as after a
@@ -871,8 +933,9 @@
 			;a run picked from the runs tab watched
 			((<= +event_run id (+ +event_run +runs_most -1))
 				(when (< (- id +event_run) (length runs))
-					(watch (elem-get runs (- id +event_run)))
-					(. *stack* :show_tab 0)))
+					;straight to its race, as the user picked it
+					(. *stack* :show_tab 0)
+					(watch (elem-get runs (- id +event_run)))))
 			;the runs this app can start, Drive's drivers trained, one that is
 			;not going started; the run watched asked to stop
 			((= id +event_start) (each (lambda ((name task)) (watch-start task name)) +startable))
@@ -880,6 +943,8 @@
 			;a drag of the window's size, many of these, the pictures made
 			;again once it holds
 			((= id +event_layout) (setq layout_t (pii-time) layout_due :t))
+			;a row of the training table pressed, its driver's network shown
+			((<= +event_cand id (+ +event_cand +rows -1)) (net-show (- id +event_cand)))
 			((<= +event_row id (+ +event_row +cars_most -1))
 				(and (< (- id +event_row) (length row_cars)) (defq i (elem-get row_cars (- id +event_row))) (focus-on i)))
 			;the car a button shows as it was pressed

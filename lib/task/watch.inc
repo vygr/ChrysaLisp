@@ -39,6 +39,8 @@
 ;	(:join c hp description from argb)	a candidate come in its place,
 ;		copied of the candidate from, its colour
 ;	(:best c description params)	the best so far, its network
+;	(:nets ((c description kind params) ...))	every candidate's network,
+;		best first, each round
 ;	(:done)
 ;
 ; and a race, as it is run, train_live.lisp's:
@@ -68,7 +70,7 @@
 ;the name every run is declared as; the kinds of which only the last is
 ;kept for one that comes to watch late, and those not kept at all, said
 ;as they pass, many a second
-(defq +watch_service "*Telemetry" +watch_last ''(:best :race_start :race_end :idle :progress)
+(defq +watch_service "*Telemetry" +watch_last ''(:best :nets :race_start :race_end :idle :progress)
 	+watch_passing ''(:trial :race))
 
 (defun watch-open (name)

@@ -44,7 +44,7 @@
 		(2 64 :relu 0.1 0.05 16 1) (2 32 :relu 0.05 0.02 16 1) (3 32 :relu 0.05 0.02 16 1)
 		(2 32 :relu 0.1 0.05 32 1) (2 16 :relu 0.1 0.05 16 1)))
 	*train_steps* (ifn (get '*train_steps*) 4) *train_rounds* (get '*train_rounds*)
-	*train_measures* (ifn (get '*train_measures*) 8) *train_replace* (ifn (get '*train_replace*) 2)
+	*train_measures* (ifn (get '*train_measures*) 16) *train_replace* (ifn (get '*train_replace*) 2)
 	*train_drivers* (ifn (get '*train_drivers*) "apps/demos/drive/drivers.tre"))
 
 (defq
@@ -55,7 +55,14 @@
 	+train_measure_seed 900001 +train_measure_laps 1 +train_go (n2d 2) +train_patience 15000000
 	;how much a copied driver's noise and rate are moved, down or up, and
 	;the least and most pairs it may have
-	+train_nudge ''(0.8 1.25) +train_pairs_least 8 +train_pairs_most 64
+	+train_nudge ''(0.8 1.25) +train_pairs_least 16 +train_pairs_most 64
+	;the least and most noise and rate a driver may have
+	+train_sigma_least 0.03 +train_sigma_most 0.25 +train_rate_least 0.01 +train_rate_most 0.1
+	;how much better, ms a race, the best must be measured than the worst
+	;to take its place; every how many rounds a driver new to the race,
+	;one of the candidates, takes the worst place; and how many steps a
+	;driver learns before it may be given up, a new one its chance
+	+train_margin 300 +train_fresh 4 +train_young 8
 	*train_answers* (Fmap 101) *train_t0* (pii-time) *train_watch* :nil
 	;the ids of the candidates whose trials are out, by their place, and the step
 	*train_ids* :nil *train_step* 0
@@ -201,9 +208,20 @@
 			(:t pairs))
 		laps))
 
+(defun hp-held (hp)
+	; (hp-held hp) -> hp
+	;a driver's hyperparameters held to their limits, its noise, rate and
+	;pairs, so none drifts where it cannot learn
+	(bind '(depth width act sigma rate pairs laps) hp)
+	(list depth width act (max +train_sigma_least (min +train_sigma_most sigma))
+		(max +train_rate_least (min +train_rate_most rate))
+		(max +train_pairs_least (min +train_pairs_most pairs)) laps))
+
 (defun driver-make (hp params id)
 	; (driver-make hp params id) -> (hp model params id)
-	;a driver of its hyperparameters, its network's params, :nil new, and id
+	;a driver of its hyperparameters, held to their limits, its network's
+	;params, :nil new, and id
+	(setq hp (hp-held hp))
 	(defq model (nn-model (hp-description hp)))
 	(list hp model (if params params (hp-start model)) id))
 
@@ -288,17 +306,38 @@
 			(each (lambda ((hp &ignore) gain) (train-say "driver " hp " home " (/ gain 1000) " s a race before the rule")) cands gains)
 			(bind '(& best_model best_params best_id) (first cands))
 			(watch-say *train_watch* (list :best best_id (nn-description best_model) best_params))
+			;every driver's network, best first, for one that watches to look at
+			(watch-say *train_watch* (list :nets (map (lambda ((& model params id)) (list id (nn-description model) (nn-kind model) params)) cands)))
 			;the worst given up, the best copied in their place, moved a little,
-			;each copy the colour of the one it takes the place of
+			;each copy the colour of the one it takes the place of: only when
+			;the best is clearly better, and the worst has had its chance
+			(defq given_up (list))
 			(times *train_replace*
 				(defq k (- (length cands) 1 (!)) from (elem-get cands (!)))
-				(bind '(hp & params id) from)
+				(when (and (> (- (elem-get gains (!)) (elem-get gains k)) +train_margin)
+						(>= (elem-get learnt k) +train_young))
+					(bind '(hp & params id) from)
+					(watch-say *train_watch* (list :drop (elem-get (elem-get cands k) 3)))
+					(defq copy (driver-make (hp-nudge hp (+ (* round 100) (!))) (cat params) next))
+					(elem-set cands k copy)
+					(elem-set learnt k (elem-get learnt (!)))
+					(elem-set gains k 0)
+					(push given_up k)
+					(watch-say *train_watch* (list :join next (first copy) (nn-description (second copy)) id (elem-get argbs k)))
+					(setq next (inc next))))
+			;every so many rounds a driver new to the race, of one of the
+			;candidates' shapes, in the worst place left that has had its
+			;chance, so the search goes on looking
+			(when (and (= (% round +train_fresh) (dec +train_fresh))
+					(defq k (rsome (lambda (i) (and (not (find i given_up)) (>= (elem-get learnt i) +train_young) i))
+						(map (lambda (&ignore) (!)) cands))))
+				(defq hp (elem-get *train_candidates* (% round (length *train_candidates*)))
+					fresh (driver-make hp :nil next))
 				(watch-say *train_watch* (list :drop (elem-get (elem-get cands k) 3)))
-				(defq copy (driver-make (hp-nudge hp (+ (* round 100) (!))) (cat params) next))
-				(elem-set cands k copy)
-				(elem-set learnt k (elem-get learnt (!)))
+				(elem-set cands k fresh)
+				(elem-set learnt k 0)
 				(elem-set gains k 0)
-				(watch-say *train_watch* (list :join next (first copy) (nn-description (second copy)) id (elem-get argbs k)))
+				(watch-say *train_watch* (list :join next (first fresh) (nn-description (second fresh)) -1 (elem-get argbs k)))
 				(setq next (inc next)))
 			(setq round (inc round))
 			(train-keep (list step round next
