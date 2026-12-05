@@ -84,7 +84,7 @@
 	;how fast a tail beats, of how fast it swims a length, and how far it
 	;swings, of its length, a shark's
 	+beat (n2d 4.5) +swing (n2d 0.1) +shark_swing (n2d 0.07)
-	+rnd_range 1000000 +spot_spread (n2d 12) +spot_clear (n2d 6) +goal_clear (n2d 5) +level_by (n2d 0.7)
+	+fish_rnd_range 1000000 +spot_spread (n2d 12) +spot_clear (n2d 6) +goal_clear (n2d 5) +level_by (n2d 0.7)
 	;how far a fish looks for others, of its length, how near is too near,
 	;and how much each pull counts: apart, the same way, to the middle, to
 	;where the school goes, from the rock, from the diver
@@ -130,7 +130,7 @@
 
 (defun fish-rnd ()
 	; (fish-rnd) -> double
-	(/ (n2d (random +rnd_range)) (const (n2d +rnd_range))))
+	(/ (n2d (random +fish_rnd_range)) (const (n2d +fish_rnd_range))))
 
 (defun fish-unit (v)
 	; (fish-unit v) -> doubles

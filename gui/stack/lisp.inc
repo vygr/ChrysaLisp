@@ -24,9 +24,11 @@
 
 	(defmethod :add_child (child)
 		; (. stack :add_child child) -> stack
-		(raise :stack_flow :stack_children)
+		(raise :stack_flow :stack_children :radio_bar)
 		(. stack_flow :add_back child)
 		(push stack_children child)
+		;the first is in front, its tab shown as it is till another is
+		(if (= (length stack_children) 1) (. radio_bar :set_selected 0))
 		this)
 
 	(defmethod :show_tab (tab_index)

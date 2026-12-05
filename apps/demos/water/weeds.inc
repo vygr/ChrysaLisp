@@ -13,6 +13,7 @@
 
 (import "lib/consts/numbers.inc")
 (import "lib/gpu/vp.inc")
+(import "lib/math/random.inc")
 
 ;module
 (env-push)
@@ -20,12 +21,12 @@
 ;the kinds of weed: kelp and sea grass, how many of each, and of all
 (defq +kelps 4 +grasses 3 +weed_kinds (+ +kelps +grasses))
 
-;the numbers of the shapes: the range of a pick; how many steps up a blade
-;at each fineness; of kelp and grass, each: how many blades at least and
+;the numbers of the shapes, of picks of lib/math/random.inc: how many
+;steps up a blade at each fineness; of kelp and grass, each: how many blades at least and
 ;their spread, how far from the middle of the base, how tall at least and
 ;the spread, how wide, how far it leans out at least and the spread, and
 ;how far it turns about itself
-(defq +rnd_range (n2d 8388608) +weed_steps ''(10 5 3)
+(defq +weed_steps ''(10 5 3)
 	+kelp_form ''(5 5 0.14 0.55 0.45 0.085 0.15 0.4 1.6)
 	+grass_form ''(12 8 0.15 0.5 0.5 0.035 0.15 0.4 0.6)
 	;how tall a clump is, kelp at least and more, grass at least and more,
@@ -35,15 +36,6 @@
 	;a blade's width at its foot, how much more in its belly, how much less
 	;at its tip; the slope of its bow, h to the 1.5, and the least h of it
 	+blade_foot (n2d 0.3) +blade_belly (n2d 2.4) +blade_point (n2d 0.7) +bow_slope (n2d 1.5) +bow_least (n2d 0.01))
-
-(defun weed-picks (seed n)
-	; (weed-picks seed n) -> (number ...)
-	;numbers from 0 to 1 of a seed, the same every time and on every node
-	(defq state seed)
-	(map! (lambda ()
-			(setq state (logand (+ (* state 1103515245) 12345) 0x7fffffff))
-			(/ (n2d (>> state 8)) +rnd_range))
-		'() 0 n))
 
 (defun corner (p n)
 	; (corner p n) -> doubles
@@ -91,7 +83,7 @@
 	; (weed-mesh kind fine) -> str
 	;the mesh of a kind of weed, as the shaders want it; fine, 0 near to,
 	;1 further off, 2 far off, fewer steps up each blade
-	(defq picks (weed-picks (+ 4111 (* kind 7919)) 200) form (if (< kind +kelps) +kelp_form +grass_form)
+	(defq picks (rnd-picks (+ 4111 (* kind 7919)) 200) form (if (< kind +kelps) +kelp_form +grass_form)
 		blades (+ (first form) (n2i (* (elem-get picks 0) (n2d (second form)))))
 		form (map (const n2d) form) out (list) steps (elem-get +weed_steps fine))
 	(each! (lambda () (weed-blade out picks (inc (* (!) 6)) form steps)) '() 0 blades)
