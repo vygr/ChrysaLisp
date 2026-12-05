@@ -109,8 +109,7 @@
 	(entry :buf :deinit '(:r0))
 
 	(vp-push :r0)
-	(assign '((:r0 +buf_data) (:r0 +buf_bytes)) '(:r1 :r2))
-	(call :host_os :pii_munmap '(:r1 :r2 +mmap_shared))
+	(call :host_os :pii_munmap '((:r0 +buf_data) (:r0 +buf_bytes) +mmap_shared))
 	(assign '((:rsp 0)) '(:r0))
 	(assign '((:r0 +buf_flags)) '(:r2))
 	(vp-and-cr +buf_flag_owner :r2)
