@@ -46,7 +46,7 @@
 		(clear *service_labels* *mbox_labels* *system_labels* *info_labels*)
 		(setq *services* new_services)
 		(each (#
-				(bind '(i0 i1 i2 i3) (split %0 ","))
+				(bind '(i0 i1 i2 i3 &ignore) (split %0 ","))
 				(def (defq _ (Label)) :border -1 :text i0)
 				(. service_flow :add_child _) (push *service_labels* _)
 				(def (defq _ (Label)) :border -1 :text i1)
