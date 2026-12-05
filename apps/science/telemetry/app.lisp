@@ -106,13 +106,16 @@
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(ui-tool-bar *main_toolbar* ()
 			(ui-buttons (+sym_play +sym_media_record +sym_media_stop) +event_next))
-		;the run watched, the runs there are on the runs tab
-		(ui-label *run* (:text " no run to watch" :font :font_body :min_width 260
-			:flow_flags +flow_flag_align_vcenter))
-		(ui-label *pace* (:text "" :font :font_body :min_width 480
-			:flow_flags +flow_flag_align_vcenter))
 		;the step's progress, the rest of the row
 		(ui-progress *progress* (:value 0 :maximum 1 :min_width 140 :min_height 10)))
+	;the tabs, the rest of the window, over the status bar at its foot: the
+	;run watched, the runs there are on the runs tab, and how it goes
+	(ui-flow _ (:flow_flags +flow_up_fill)
+	(ui-flow _ (:flow_flags +flow_right_fill :paper :paper_toolbar)
+		(ui-label *run* (:text " no run to watch" :font :font_body :min_width 260
+			:flow_flags +flow_flag_align_vcenter))
+		(ui-label *pace* (:text "" :font :font_body
+			:flow_flags +flow_flag_align_vcenter)))
 	(ui-stack *stack* '("race" "training" "runs") ()
 		;the race: the cars' buttons, then on the left the tower, the car
 		;looked at and its traces, on the right the map
@@ -200,7 +203,7 @@
 						:flow_flags +flow_flag_align_vcenter))
 					:connect (+ +event_run (!)))
 				(push *run_buttons* run_button)))
-			(ui-backdrop _ (:paper +row_paper)))))
+			(ui-backdrop _ (:paper +row_paper))))))
 
 (each (lambda ((key &rest pane)) (. *panes* :insert key pane))
 	(list (list :map *map_back* *map_canvas* +map_w +map_h :nil) (list :dots *map_back* *dots_canvas* +map_w +map_h :t)
