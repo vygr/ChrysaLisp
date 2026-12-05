@@ -70,8 +70,8 @@
 ;the name every run is declared as; the kinds of which only the last is
 ;kept for one that comes to watch late, and those not kept at all, said
 ;as they pass, many a second
-(defq +watch_service "*Telemetry" +watch_last ''(:best :nets :race_start :race_end :idle :progress)
-	+watch_passing ''(:trial :race))
+(defq +watch_service "*Telemetry" +watch_last ''(:best :nets :race_start :race_end :idle :progress :race)
+	+watch_passing ''(:trial))
 
 (defun watch-open (name)
 	; (watch-open name) -> watch
