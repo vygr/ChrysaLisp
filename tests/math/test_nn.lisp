@@ -364,7 +364,7 @@
 
 ;evolution strategies, lib/nn/es.inc: numbers bettered by their scores alone
 (import "lib/nn/es.inc")
-(defq nn_goal (apply (const doubles) (map! (# (/ (n2d (- (!) 10)) (n2d 10))) '() 0 20))
+(defq nn_goal (apply (const doubles) (map! (# (/ (n2d (- (!) 10)) +double_10)) '() 0 20))
 	nn_es (fill (doubles) 20 (n2d 0)) nn_sigma (n2d 0.1) nn_rate (n2d 0.05))
 (defun nn-es-score (v) (defq d (nums-sub v nn_goal (cat v))) (neg (nums-dot d d)))
 (defq nn_start (nn-es-score nn_es))
