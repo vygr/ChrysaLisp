@@ -36,8 +36,7 @@
 
 (vp-label 'have_str)
 	;the value takes the slot of the close char
-	(call :str :unescape '(:r0 :r0) '(& :r1))
-	(assign '(:r1) '((:rsp 0)))
+	(call :str :unescape '(:r0 :r0) '(& (:rsp 0)))
 	(call :stream :read_char `((:rsp ,+ptr_size)) '(& :r2))
 	(vp-pop :r0 :r3 :r1)
 

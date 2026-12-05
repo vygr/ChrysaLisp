@@ -514,8 +514,7 @@
 
 			;write buf ping, wrap head and trigger :in
 			(load-fields :rsp '(slot_head slot_tx) '(:r0 :r1))
-			(call 'write_buf `(:r0 :r1 ,lk_chan_status_ping ,(+ lk_buf_size lk_node_size)) '(:r0))
-			(assign '(:r0) '((:rsp slot_head)))
+			(call 'write_buf `(:r0 :r1 ,lk_chan_status_ping ,(+ lk_buf_size lk_node_size)) '((:rsp slot_head)))
 			(goto 'yield)
 		(vp-label 'no_ping)
 
@@ -579,8 +578,7 @@
 			(assign '((:r3 +msg_length)) '(:r3))
 			(vp-add-cr (- (+ lk_buf_size lk_frag_size +long_size) 1) :r3)
 			(vp-and-cr (- 0 +long_size) :r3)
-			(call 'write_buf `(:r0 :r1 ,lk_chan_status_frag :r3) '(:r0))
-			(assign '(:r0) '((:rsp slot_head)))
+			(call 'write_buf `(:r0 :r1 ,lk_chan_status_frag :r3) '((:rsp slot_head)))
 
 			;free message
 			(call :sys_mail :free '((:rsp slot_msg)))
@@ -594,8 +592,7 @@
 			(vpif `(,head_end > ,tx_end))
 				;write buf skip, wrap head and trigger :in
 				(vp-sub-rr head tx_end)
-				(call 'write_buf `(,head ,tx ,lk_chan_status_skip ,tx_end) '(:r0))
-				(assign '(:r0) '((:rsp slot_head)))
+				(call 'write_buf `(,head ,tx ,lk_chan_status_skip ,tx_end) '((:rsp slot_head)))
 			(endif)
 
 			;let other links run
@@ -665,8 +662,7 @@
 			(vp-sub-rr :r2 :r3)
 			(vpif `(:r3 > ,lk_beat))
 				(assign '(:r1) '((:rsp slot_checked)))
-				(call :host_os :pii_alive '(:r0) '(:r0))
-				(assign '(:r0) '((:rsp slot_alive)))
+				(call :host_os :pii_alive '(:r0) '((:rsp slot_alive)))
 			(endif)
 			(load-fields :rsp '(slot_alive slot_now slot_then) '(:r0 :r1 :r2))
 			(gotoif '(:r0 = 0) 'drop)

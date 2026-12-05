@@ -163,14 +163,12 @@
 	(assign '((:rsp local_h)) '(:r1))
 	(vp-mul-rr :r1 :r0)
 	(vp-shl-cr 2 :r0)
-	(call :sys_mem :calloc '(:r0) '(:r0 &))
-	(assign '(:r0) '((:rsp local_mask)))
+	(call :sys_mem :calloc '(:r0) '((:rsp local_mask) &))
 	(assign '((:rsp local_w) (:rsp local_h)) '(:r0 :r1))
 	(vp-max-rr :r1 :r0)
 	(vp-add-cr (* 2 1026) :r0)
 	(vp-shl-cr 4 :r0)
-	(call :sys_mem :alloc '(:r0) '(:r0 &))
-	(assign '(:r0) '((:rsp local_tmp)))
+	(call :sys_mem :alloc '(:r0) '((:rsp local_tmp) &))
 
 	;each run into the mask, its coverage << 16, as much of it as is in it
 	(assign '((:rsp local_runs)) '(:r0))
@@ -383,10 +381,8 @@
 
 	(call :sys_mem :free '((:rsp local_mask)))
 	(call :sys_mem :free '((:rsp local_tmp)))
-	(assign '((:rsp local_lisp) (:rsp local_out)) '(:r0 :r1))
+	(exit :canvas :lisp_clip_blur '((:rsp local_lisp) (:rsp local_out)))
 	(vp-free local_size)
-
-	(exit :canvas :lisp_clip_blur '(:r0 :r1))
 	(vp-ret)
 
 (vp-label 'bad)
@@ -461,8 +457,7 @@
 	(assign '(:r3) '((:rsp local_total)))
 	(call :nums :create :nil '(:r0))
 	(assign '(:r0) '((:rsp local_out)))
-	(assign '((:rsp local_total)) '(:r1))
-	(call :array :set_cap '(:r0 :r1) '(:r0))
+	(call :array :set_cap '(:r0 (:rsp local_total)) '(:r0))
 	(assign '((:rsp local_total)) '(:r1))
 	(assign '(:r1) '((:r0 +array_length)))
 	(assign '((:r0 +array_begin) (:rsp local_y0) (:rsp local_rows) (:rsp local_rec) (:rsp local_n))
@@ -500,10 +495,8 @@
 		(vp-sub-cr 1 :r3)
 	(loop-end)
 
-	(assign '((:rsp local_lisp) (:rsp local_out)) '(:r0 :r1))
+	(exit :canvas :lisp_clip_runs '((:rsp local_lisp) (:rsp local_out)))
 	(vp-free local_size)
-
-	(exit :canvas :lisp_clip_runs '(:r0 :r1))
 	(vp-ret)
 
 (vp-label 'bad)

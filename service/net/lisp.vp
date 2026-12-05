@@ -277,8 +277,7 @@
 	(list-bind-args :r1 '(:r0 :r1) '(:num :num))
 	(save-fields :rsp '(slot_handle slot_max_len) '(:r0 :r1))
 
-	(call :str :create_from_buffer '(0 (:rsp slot_max_len)) '(:r0))
-	(assign '(:r0) '((:rsp slot_buf)))
+	(call :str :create_from_buffer '(0 (:rsp slot_max_len)) '((:rsp slot_buf)))
 
 	;recv into the pre-allocated str on the host stack
 	(call :sys_task :callback '(:rsp ($ callback)))
@@ -290,8 +289,7 @@
 	(else)
 		(call :str :destroy '((:rsp slot_buf)))
 		(assign '((:rsp slot_this)) '(:r0))
-		(call :obj :ref '((:r0 +lisp_sym_nil)) '(:r0))
-		(assign '(:r0) '((:rsp slot_ret)))
+		(call :obj :ref '((:r0 +lisp_sym_nil)) '((:rsp slot_ret)))
 	(endif)
 
 	(exit :host_net :lisp_recv '((:rsp slot_this) (:rsp slot_ret)))
@@ -490,8 +488,7 @@
 	(list-bind-args :r1 '(:r0 :r1) '(:num :num))
 	(save-fields :rsp '(slot_handle slot_max_len) '(:r0 :r1))
 
-	(call :str :create_from_buffer '(0 (:rsp slot_max_len)) '(:r0))
-	(assign '(:r0) '((:rsp slot_buf)))
+	(call :str :create_from_buffer '(0 (:rsp slot_max_len)) '((:rsp slot_buf)))
 
 	;recvfrom on host stack
 	(call :sys_task :callback '(:rsp ($ callback)))
@@ -501,14 +498,11 @@
 		(assign '((:rsp slot_buf)) '(:r1))
 		(assign '(:r0) '((:r1 +str_length)))
 
-		(call :str :create_from_cstr '((& :rsp slot_ip_buf)) '(:r0))
-		(assign '(:r0) '((:rsp slot_ip_str)))
+		(call :str :create_from_cstr '((& :rsp slot_ip_buf)) '((:rsp slot_ip_str)))
 
-		(call :num :create '((:rsp slot_port)) '(:r0))
-		(assign '(:r0) '((:rsp slot_port_num)))
+		(call :num :create '((:rsp slot_port)) '((:rsp slot_port_num)))
 
-		(call :list :create :nil '(:r0))
-		(assign '(:r0) '((:rsp slot_ret)))
+		(call :list :create :nil '((:rsp slot_ret)))
 
 		(call :list :push_back '((:rsp slot_ret) (:rsp slot_buf)))
 		(call :list :push_back '((:rsp slot_ret) (:rsp slot_ip_str)))
@@ -516,8 +510,7 @@
 	(else)
 		(call :str :destroy '((:rsp slot_buf)))
 		(assign '((:rsp slot_this)) '(:r0))
-		(call :obj :ref '((:r0 +lisp_sym_nil)) '(:r0))
-		(assign '(:r0) '((:rsp slot_ret)))
+		(call :obj :ref '((:r0 +lisp_sym_nil)) '((:rsp slot_ret)))
 	(endif)
 
 	(exit :host_net :lisp_udp_recv '((:rsp slot_this) (:rsp slot_ret)))
@@ -565,11 +558,9 @@
 
 	(vp-alloc slot_size)
 	(assign '(:r0) '((:rsp slot_this)))
-	(call :list :create :nil '(:r0))
-	(assign '(:r0) '((:rsp slot_ret)))
+	(call :list :create :nil '((:rsp slot_ret)))
 	(fn-bind 'sys/statics/statics :r0)
-	(call :array :get_both '((:r0 statics_sys_mail_links_array)) '(& :r1 :r2))
-	(assign '(:r2) '((:rsp slot_iter_end)))
+	(call :array :get_both '((:r0 statics_sys_mail_links_array)) '(& :r1 (:rsp slot_iter_end)))
 	(loop-start)
 		(assign '((:rsp slot_iter_end)) '(:r2))
 		(breakif '(:r1 = :r2))

@@ -424,10 +424,10 @@
 	(vp-store-rrc :r1 :r6 (neg +long_size))
 (vp-label 'done)
 	(assign '((:rsp fits_this)) '(:r0))
-	(vp-free fits_size)
 	(assign '((:r0 +lisp_sym_nil)) '(:r1))
 	(class/obj/ref :r1 :r2)
 	(exit '(:r0 :r1))
+	(vp-free fits_size)
 	(vp-ret)
 
 (vp-label 'error)

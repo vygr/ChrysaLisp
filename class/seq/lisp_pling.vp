@@ -98,8 +98,7 @@
 
 		;the one list of args for every time round, while nothing but this
 		;holds it
-		(call :list :create :nil '(:r0))
-		(assign '(:r0) '((:rsp slot_args)))
+		(call :list :create :nil '((:rsp slot_args)))
 
 		(loop-start)
 			;discard old value, get new value of function call
@@ -128,8 +127,7 @@
 				(endif)
 			(else)
 				(call :obj :deref '(:r0))
-				(call :list :create :nil '(:r0))
-				(assign '(:r0) '((:rsp slot_args)))
+				(call :list :create :nil '((:rsp slot_args)))
 			(endif)
 			(load-fields :rsp '(slot_this slot_dir slot_end slot_func slot_seqs) `(,this ,dir ,end ,func ,seqs))
 
@@ -247,8 +245,7 @@
 
 		;the one list of args for every time round, while nothing but this
 		;holds it
-		(call :list :create :nil '(:r0))
-		(assign '(:r0) '((:rsp slot_args)))
+		(call :list :create :nil '((:rsp slot_args)))
 
 		(loop-start 'exit)
 			;discard old value, get new value of function call
@@ -277,8 +274,7 @@
 				(endif)
 			(else)
 				(call :obj :deref '(:r0))
-				(call :list :create :nil '(:r0))
-				(assign '(:r0) '((:rsp slot_args)))
+				(call :list :create :nil '((:rsp slot_args)))
 			(endif)
 			(load-fields :rsp '(slot_this slot_mode slot_dir slot_end slot_func slot_seqs) `(,this ,mode ,dir ,end ,func ,seqs))
 
@@ -414,8 +410,7 @@
 
 		;the one list of args for every time round, while nothing but this
 		;holds it
-		(call :list :create :nil '(:r0))
-		(assign '(:r0) '((:rsp slot_args)))
+		(call :list :create :nil '((:rsp slot_args)))
 
 		(loop-start)
 			;get new value of function call
@@ -443,8 +438,7 @@
 				(endif)
 			(else)
 				(call :obj :deref '(:r0))
-				(call :list :create :nil '(:r0))
-				(assign '(:r0) '((:rsp slot_args)))
+				(call :list :create :nil '((:rsp slot_args)))
 			(endif)
 			(assign '((:rsp slot_this)) `(,this))
 
@@ -571,8 +565,7 @@
 
 		;the one list of args for every time round, while nothing but this
 		;holds it
-		(call :list :create :nil '(:r0))
-		(assign '(:r0) '((:rsp slot_args)))
+		(call :list :create :nil '((:rsp slot_args)))
 
 		(loop-start)
 			;recycle value as arg 0, get new value of function call
@@ -603,8 +596,7 @@
 				(endif)
 			(else)
 				(call :obj :deref '(:r0))
-				(call :list :create :nil '(:r0))
-				(assign '(:r0) '((:rsp slot_args)))
+				(call :list :create :nil '((:rsp slot_args)))
 			(endif)
 			(load-fields :rsp '(slot_this slot_dir slot_end slot_func slot_seqs) `(,this ,dir ,end ,func ,seqs))
 
@@ -722,8 +714,7 @@
 
 		;the one list of args for every time round, while nothing but this
 		;holds it
-		(call :list :create :nil '(:r0))
-		(assign '(:r0) '((:rsp slot_args)))
+		(call :list :create :nil '((:rsp slot_args)))
 
 		(loop-start)
 			;get new value of function call
@@ -768,8 +759,7 @@
 				(endif)
 			(else)
 				(call :obj :deref '(:r0))
-				(call :list :create :nil '(:r0))
-				(assign '(:r0) '((:rsp slot_args)))
+				(call :list :create :nil '((:rsp slot_args)))
 			(endif)
 
 			(load-fields :rsp '(slot_dir slot_end slot_func slot_seq) `(,dir ,end ,func ,seq))

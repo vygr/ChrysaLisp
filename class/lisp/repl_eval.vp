@@ -283,8 +283,7 @@
 			(vpif '(:r2 /= 0))
 				;special form
 				(vp-cpy-rr :r1 :r2)
-				(call :lisp :repl_apply '(:r0 (:rsp slot_form) :r2) '(& :r1))
-				(assign '(:r1) '((:rsp slot_form)))
+				(call :lisp :repl_apply '(:r0 (:rsp slot_form) :r2) '(& (:rsp slot_form)))
 				(goto 'drop_func)
 			(endif)
 		(endif)

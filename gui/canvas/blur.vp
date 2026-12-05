@@ -192,8 +192,8 @@
 		(vp-add-cr +int_size :r10)
 	(loop-until '(:r10 = :r1))
 
-	(vp-free +blur3_size)
 	(exit :canvas :blur_line3 '())
+	(vp-free +blur3_size)
 	(vp-ret)
 
 (def-func-end)
@@ -346,8 +346,8 @@
 		(vp-add-cr +long_size :r10)
 	(loop-until '(:r10 = :r1))
 
-	(vp-free +blur3_size)
 	(exit :canvas :blur_pair3 '())
+	(vp-free +blur3_size)
 	(vp-ret)
 
 (def-func-end)

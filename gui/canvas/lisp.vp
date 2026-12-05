@@ -224,10 +224,8 @@
 		(call :sys_task :callback '(:rsp ($ callback)))
 	(endif)
 	(call :num :create '((:rsp slot_result)) '(:r1))
-	(assign '((:rsp slot_lisp)) '(:r0))
+	(exit :canvas :lisp_target '((:rsp slot_lisp) :r1))
 	(vp-free slot_size)
-
-	(exit :canvas :lisp_target '(:r0 :r1))
 	(vp-ret)
 
 (vp-label 'callback)

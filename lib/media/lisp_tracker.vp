@@ -260,9 +260,9 @@
 	(endif)
 
 	(assign '((:rsp slot_out) (:rsp slot_this)) '(:r1 :r0))
-	(vp-free slot_size)
 	(class/obj/ref :r1 :r2)
 	(exit '(:r0 :r1))
+	(vp-free slot_size)
 	(vp-ret)
 
 (vp-label 'error)

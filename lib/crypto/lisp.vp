@@ -142,10 +142,10 @@
 (vp-label 'done)
 	(vp-load-rcr :rsp 280 :r0)
 	(vp-load-rcr :rsp 288 :r1)
-	(vp-free 304)
 	(class/obj/ref :r1 :r2)
 
 	(exit '(:r0 :r1))
+	(vp-free 304)
 	(vp-ret)
 
 	;the first 32 bits of the fractions of the cube roots of the first
@@ -314,10 +314,10 @@
 (vp-label 'done)
 	(vp-load-rcr :rsp 664 :r0)
 	(vp-load-rcr :rsp 672 :r1)
-	(vp-free 688)
 	(class/obj/ref :r1 :r2)
 
 	(exit '(:r0 :r1))
+	(vp-free 688)
 	(vp-ret)
 
 	;the first 64 bits of the fractions of the cube roots of the first
@@ -887,10 +887,10 @@
 (vp-label 'ae_done)
 	(vp-load-rcr :rsp +ae_this :r0)
 	(vp-load-rcr :rsp +ae_obj :r1)
-	(vp-free +ae_stack)
 	(class/obj/ref :r1 :r2)
 
 	(exit '(:r0 :r1))
+	(vp-free +ae_stack)
 	(vp-ret)
 
 (vp-label 'error)

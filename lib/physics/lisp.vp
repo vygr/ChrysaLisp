@@ -383,10 +383,10 @@
 	(endif)
 
 	(assign '((:rsp slot_this)) '(:r0))
-	(vp-free slot_size)
 	(assign '((:r0 +lisp_sym_nil)) '(:r1))
 	(class/obj/ref :r1 :r2)
 	(exit '(:r0 :r1))
+	(vp-free slot_size)
 	(vp-ret)
 
 (vp-label 'error_frame)
@@ -612,10 +612,10 @@
 	(loop-end)
 
 	(assign '((:rsp pull_this)) '(:r0))
-	(vp-free pull_size)
 	(assign '((:r0 +lisp_sym_nil)) '(:r1))
 	(class/obj/ref :r1 :r2)
 	(exit '(:r0 :r1))
+	(vp-free pull_size)
 	(vp-ret)
 
 (vp-label 'error_frame)
@@ -862,10 +862,8 @@
 	(vp-or-rr :r11 :r12)
 	(extent-body)
 	(meet-doubles meet_w)
-	(vp-cpy-rr :r0 :r1)
-	(assign '((:rsp meet_this)) '(:r0))
+	(exit '((:rsp meet_this) :r0))
 	(vp-free +meet_frame)
-	(exit '(:r0 :r1))
 	(vp-ret)
 
 (vp-label 'error_frame)
@@ -933,7 +931,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r0-:r14, :d0-:d13
+	;:r1-:r14, :d0-:d13
 	;info
 	;(collide-turns held srcs fits bounds turns extents flat_turns
 	;	flat_sizes offsets bases centres) -> :nil
@@ -1036,10 +1034,9 @@
 	(loop-end)
 
 	(assign '((:rsp meet_this)) '(:r0))
-	(assign '((:r0 +lisp_sym_nil)) '(:r1))
-	(call :obj :ref '(:r1) '(:r1))
+	(call :obj :ref '((:r0 +lisp_sym_nil)) '(:r1))
+	(exit '((:rsp meet_this) :r1))
 	(vp-free turns_size)
-	(exit '(:r0 :r1))
 	(vp-ret)
 
 (vp-label 'error_frame)
@@ -1392,25 +1389,21 @@
 (vp-label 'hit)
 	;(depth way)
 	(vp-load-rcd :rsp meet_depth :d0)
-	(call :double :create '(:d0) '(:r0))
-	(assign '(:r0) '((:rsp meet_out1)))
+	(call :double :create '(:d0) '((:rsp meet_out1)))
 	(meet-doubles meet_w)
 	(assign '(:r0) '((:rsp meet_out2)))
 	(call :list :create :nil '(:r0))
-	(assign '((:rsp meet_out1) (:rsp meet_out2)) '(:r1 :r2))
-	(call :list :push_back2 '(:r0 :r1 :r2) '(:r0 & & & &))
-	(vp-cpy-rr :r0 :r1)
-	(assign '((:rsp meet_this)) '(:r0))
+	(call :list :push_back2 '(:r0 (:rsp meet_out1) (:rsp meet_out2)) '(:r0 & & & &))
+	(exit '((:rsp meet_this) :r0))
 	(vp-free +meet_frame)
-	(exit '(:r0 :r1))
 	(vp-ret)
 
 (vp-label 'miss)
 	(assign '((:rsp meet_this)) '(:r0))
-	(vp-free +meet_frame)
 	(assign '((:r0 +lisp_sym_nil)) '(:r1))
 	(class/obj/ref :r1 :r2)
 	(exit '(:r0 :r1))
+	(vp-free +meet_frame)
 	(vp-ret)
 
 (vp-label 'error_frame)
@@ -1502,8 +1495,7 @@
 
 (defun pairs-num (field)
 	;a num of a long of the frame, to :r0
-	(assign `((:rsp ,field)) '(:r0))
-	(call :num :create '(:r0) '(:r0)))
+	(call :num :create `((:rsp ,field)) '(:r0)))
 
 ;the grid of the broad phase, a hash of the bodies by the cells their
 ;boxes square to the world cover, a list a Collide keeps: its cell, a
@@ -2383,8 +2375,7 @@
 	(endif)
 	;room in hits for every body the sweep may find, and what is found
 	(call :nums :set_cap '(:r13 :r14) '(:r0) :r2)
-	(call :list :create :nil '(:r0))
-	(assign '(:r0) '((:rsp pairs_out)))
+	(call :list :create :nil '((:rsp pairs_out)))
 	;the grid, if there is one, as made of these bodies, and a stamp each
 	(assign '((:rsp pairs_args) (:rsp pairs_this)) '(:r1 :r0))
 	(assign '((:r1 +array_begin)) '(:r1))
@@ -2512,9 +2503,7 @@
 		(goto 'swept)
 	(vp-label 'sweep_all)
 		;one that is wide, or with no grid, at every body
-		(assign '((:rsp pairs_hits) (:rsp pairs_centres_obj) (:rsp pairs_sizes_obj) (:rsp pairs_wrap_obj)) '(:r0 :r1 :r2 :r3))
-		(assign '((:rsp pairs_a)) '(:r4))
-		(call :doubles :box_near '(:r0 :r1 :r2 :r3 :r4) '(:r0))
+		(call :doubles :box_near '((:rsp pairs_hits) (:rsp pairs_centres_obj) (:rsp pairs_sizes_obj) (:rsp pairs_wrap_obj) (:rsp pairs_a)) '(:r0))
 		(assign '((:r0 +array_begin) (:r0 +array_length)) '(:r1 :r2))
 		(vp-shl-cr (log2 +long_size) :r2)
 		(vp-add-rr :r1 :r2)
@@ -2706,28 +2695,18 @@
 			(goto 'miss)
 		(vp-label 'listed)
 			;(a b depth way stands)
-			(call :list :create :nil '(:r0))
-			(assign '(:r0) '((:rsp meet_out1)))
+			(call :list :create :nil '((:rsp meet_out1)))
 			(pairs-num pairs_lo)
 			(assign '(:r0) '((:rsp meet_out2)))
 			(pairs-num pairs_hi)
-			(vp-cpy-rr :r0 :r2)
-			(assign '((:rsp meet_out1) (:rsp meet_out2)) '(:r0 :r1))
-			(call :list :push_back2 '(:r0 :r1 :r2) '(:r0 & & & &))
+			(call :list :push_back2 '((:rsp meet_out1) (:rsp meet_out2) :r0) '(:r0 & & & &))
 			(vp-load-rcd :rsp meet_depth :d0)
-			(call :double :create '(:d0) '(:r0))
-			(assign '(:r0) '((:rsp meet_out2)))
+			(call :double :create '(:d0) '((:rsp meet_out2)))
 			(meet-doubles meet_w)
-			(vp-cpy-rr :r0 :r2)
-			(assign '((:rsp meet_out1) (:rsp meet_out2)) '(:r0 :r1))
-			(call :list :push_back2 '(:r0 :r1 :r2) '(:r0 & & & &))
+			(call :list :push_back2 '((:rsp meet_out1) (:rsp meet_out2) :r0) '(:r0 & & & &))
 			(pairs-num pairs_every_a)
-			(vp-cpy-rr :r0 :r1)
-			(assign '((:rsp meet_out1)) '(:r0))
-			(call :list :push_back '(:r0 :r1) '(:r0 & & &))
-			(vp-cpy-rr :r0 :r1)
-			(assign '((:rsp pairs_out)) '(:r0))
-			(call :list :push_back '(:r0 :r1) '(:r0 & & &))
+			(call :list :push_back '((:rsp meet_out1) :r0) '(:r0 & & &))
+			(call :list :push_back '((:rsp pairs_out) :r0) '(:r0 & & &))
 		(vp-label 'miss)
 		(loop-end)
 	(vp-label 'next_body)
@@ -2736,14 +2715,12 @@
 		(assign '(:r0) '((:rsp pairs_a)))
 	(loop-end)
 
-	(assign '((:rsp pairs_this) (:rsp pairs_out)) '(:r0 :r1))
+	(exit '((:rsp pairs_this) (:rsp pairs_out)))
 	(vp-free hit_size)
-	(exit '(:r0 :r1))
 	(vp-ret)
 
 (vp-label 'error_out)
-	(assign '((:rsp pairs_out)) '(:r0))
-	(call :obj :deref '(:r0))
+	(call :obj :deref '((:rsp pairs_out)))
 (vp-label 'error_frame)
 	(assign '((:rsp pairs_this) (:rsp pairs_args)) '(:r0 :r1))
 	(vp-free hit_size)
@@ -2825,11 +2802,9 @@
 		'(8 9) '(hit_arm_a_on hit_arm_b_on) (list hit_arm_a hit_arm_b))
 	(hit-core 'error_frame)
 	(vp-load-rcd :rsp hit_closing :d0)
-	(call :double :create '(:d0) '(:r0))
-	(vp-cpy-rr :r0 :r1)
-	(assign '((:rsp pairs_this)) '(:r0))
+	(call :double :create '(:d0) '(:r1))
+	(exit '((:rsp pairs_this) :r1))
 	(vp-free hit_size)
-	(exit '(:r0 :r1))
 	(vp-ret)
 
 (vp-label 'error_frame)
@@ -2976,8 +2951,7 @@
 	(loop-until '(:r2 = 0))
 	(assign '(:r3) '((:rsp grid_total)))
 	;room for them all, and each body to its place in each of its slots
-	(assign '((:rsp grid_o_items)) '(:r0))
-	(call :nums :set_cap '(:r0 :r3) '(:r0) :r2)
+	(call :nums :set_cap '((:rsp grid_o_items) :r3) '(:r0) :r2)
 	(assign '((:rsp grid_total)) '(:r1))
 	(assign '(:r1) '((:r0 +array_length)))
 	(assign '((:r0 +array_begin)) '(:r1))
@@ -2996,10 +2970,10 @@
 	(assign '(:r1) '((:r0 +array_length)))
 
 	(assign '((:rsp pairs_this)) '(:r0))
-	(vp-free grid_size)
 	(assign '((:r0 +lisp_sym_nil)) '(:r1))
 	(class/obj/ref :r1 :r2)
 	(exit '(:r0 :r1))
+	(vp-free grid_size)
 	(vp-ret)
 
 (vp-label 'error_frame)
@@ -3063,9 +3037,7 @@
 	(assign '((:rsp pairs_args)) '(:r14))
 	(assign '((:r14 +array_begin)) '(:r14))
 	(vp-load-rcr :r14 (* 5 +long_size) :r0)
-	(assign '((:rsp pairs_n)) '(:r1))
-	(call :nums :set_cap '(:r0 :r1) '(:r0) :r2)
-	(assign '(:r0) '((:rsp grid_out)))
+	(call :nums :set_cap '(:r0 (:rsp pairs_n)) '((:rsp grid_out)) :r2)
 	(grid-stamp)
 
 	;the cells of the box
@@ -3107,10 +3079,9 @@
 	(vp-shr-cr (log2 +long_size) :r0)
 	(assign '(:r0) '((:r1 +array_length)))
 
-	(assign '((:rsp pairs_this)) '(:r0))
-	(vp-free grid_size)
 	(class/obj/ref :r1 :r2)
-	(exit '(:r0 :r1))
+	(exit '((:rsp pairs_this) :r1))
+	(vp-free grid_size)
 	(vp-ret)
 
 (vp-label 'error_frame)
@@ -3320,33 +3291,24 @@
 		(meet-core)
 	(vp-label 'hit)
 		;(id depth way)
-		(call :list :create :nil '(:r0))
-		(assign '(:r0) '((:rsp meet_out1)))
+		(call :list :create :nil '((:rsp meet_out1)))
 		(pairs-num within_id)
 		(assign '(:r0) '((:rsp meet_out2)))
 		(vp-load-rcd :rsp meet_depth :d0)
 		(call :double :create '(:d0) '(:r0))
-		(vp-cpy-rr :r0 :r2)
-		(assign '((:rsp meet_out1) (:rsp meet_out2)) '(:r0 :r1))
-		(call :list :push_back2 '(:r0 :r1 :r2) '(:r0 & & & &))
+		(call :list :push_back2 '((:rsp meet_out1) (:rsp meet_out2) :r0) '(:r0 & & & &))
 		(meet-doubles meet_w)
-		(vp-cpy-rr :r0 :r1)
-		(assign '((:rsp meet_out1)) '(:r0))
-		(call :list :push_back '(:r0 :r1) '(:r0 & & &))
-		(vp-cpy-rr :r0 :r1)
-		(assign '((:rsp pairs_out)) '(:r0))
-		(call :list :push_back '(:r0 :r1) '(:r0 & & &))
+		(call :list :push_back '((:rsp meet_out1) :r0) '(:r0 & & &))
+		(call :list :push_back '((:rsp pairs_out) :r0) '(:r0 & & &))
 	(vp-label 'miss)
 	(loop-end)
 
-	(assign '((:rsp pairs_this) (:rsp pairs_out)) '(:r0 :r1))
+	(exit '((:rsp pairs_this) (:rsp pairs_out)))
 	(vp-free within_size)
-	(exit '(:r0 :r1))
 	(vp-ret)
 
 (vp-label 'error_out)
-	(assign '((:rsp pairs_out)) '(:r0))
-	(call :obj :deref '(:r0))
+	(call :obj :deref '((:rsp pairs_out)))
 (vp-label 'error_frame)
 	(assign '((:rsp pairs_this) (:rsp pairs_args)) '(:r0 :r1))
 	(vp-free within_size)
@@ -3451,8 +3413,7 @@
 			(vp-load-rcr :r14 (* i +long_size) :r0)
 			(assign '((:r1 +array_length)) '(:r1))
 			(vp-mul-cr k :r1)
-			(call :nums :set_cap '(:r0 :r1) '(:r0) :r2)
-			(assign '(:r0) `((:rsp ,field))))
+			(call :nums :set_cap '(:r0 :r1) `((:rsp ,field)) :r2))
 		'(13 14) '(view_out view_ways) '(1 4))
 
 	;all it reads in registers, there is no call from here on
@@ -3609,10 +3570,9 @@
 	(vp-shl-cr 2 :r9)
 	(assign '(:r9) '((:r2 +array_length)))
 
-	(assign '((:rsp view_this)) '(:r0))
-	(vp-free view_size)
 	(class/obj/ref :r1 :r2)
-	(exit '(:r0 :r1))
+	(exit '((:rsp view_this) :r1))
+	(vp-free view_size)
 	(vp-ret)
 
 (vp-label 'error_frame)

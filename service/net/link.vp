@@ -570,8 +570,7 @@
 	(assign '((& :rsp slot_ping_pkt) (& :rsp slot_frag_pkt) 0) '(:r1 :r2 :r0))
 	(assign '(:r0 :r0 (:rsp slot_sealed)) '((:r1 +net_ping_pkt_pad) (:r2 +net_frag_pkt_pad) :r0))
 	(vpif '(:r0 /= 0))
-		(call :sys_mem :alloc `(,(+ +long_size +net_frag_pkt_size lk_data_size +aead_tag_size)) '(:r0 &))
-		(assign '(:r0) '((:rsp slot_sbuf)))
+		(call :sys_mem :alloc `(,(+ +long_size +net_frag_pkt_size lk_data_size +aead_tag_size)) '((:rsp slot_sbuf) &))
 	(endif)
 
 	;switch to link priority
@@ -595,8 +594,7 @@
 
 	;send initial ping
 	(out-ping 'out_exit)
-	(call :host_os :pii_time :nil '(:r0))
-	(assign '(:r0) '((:rsp slot_then)))
+	(call :host_os :pii_time :nil '((:rsp slot_then)))
 
 	;outbound loop
 (vp-label 'out_loop)
@@ -753,9 +751,7 @@
 	(defun in-take (dst len)
 		;of a sealed link, len bytes of the record opened, to dst, each as
 		;assign takes it
-		(assign (list '(:rsp slot_cursor) dst len) '(:r0 :r1 :r2))
-		(call :sys_mem :copy '(:r0 :r1 :r2) '(:r0 &))
-		(assign '(:r0) '((:rsp slot_cursor))))
+		(call :sys_mem :copy (list '(:rsp slot_cursor) dst len) '((:rsp slot_cursor) &)))
 
 	(vp-rdef (recv_handle recv_buf recv_rem recv_node) (method-input :host_net :recv_all))
 	(vp-rdef (recv_status) (method-output :host_net :recv_all))
@@ -782,8 +778,7 @@
 	(save-fields :r1 '(0 8) '(:r0 :r0))
 	(assign '((:rsp slot_sealed)) '(:r0))
 	(vpif '(:r0 /= 0))
-		(call :sys_mem :alloc `(,(+ +net_frag_pkt_size lk_data_size +aead_tag_size)) '(:r0 &))
-		(assign '(:r0) '((:rsp slot_rbuf)))
+		(call :sys_mem :alloc `(,(+ +net_frag_pkt_size lk_data_size +aead_tag_size)) '((:rsp slot_rbuf) &))
 	(endif)
 
 	;switch to link priority
@@ -816,8 +811,7 @@
 		(assign '(:r0) '((:r1 0)))
 		(vp-add-cr 1 :r0)
 		(assign '(:r0) '((:rsp slot_count)))
-		(assign '((& :rsp slot_rkey) (& :rsp slot_nonce) (:rsp slot_rbuf) (:rsp slot_rbuf) (:rsp slot_rlen)) '(:r0 :r1 :r2 :r3 :r4))
-		(call :sys_crypto :aead_open '(:r0 :r1 :r2 :r3 :r4) '(:r0))
+		(call :sys_crypto :aead_open '((& :rsp slot_rkey) (& :rsp slot_nonce) (:rsp slot_rbuf) (:rsp slot_rbuf) (:rsp slot_rlen)) '(:r0))
 		(gotoif '(:r0 = 0) 'in_exit)
 		(assign '((:rsp slot_rbuf)) '(:r0))
 		(assign '(:r0) '((:rsp slot_cursor)))

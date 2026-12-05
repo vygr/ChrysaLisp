@@ -24,15 +24,13 @@
 	(save-fields :rsp '(slot_this slot_sym) '(:r4 :r3))
 
 	(call :stream :read_char '(:r0) '(:r0 :r1))
-	(call :lisp :read '(:r4 :r0 :r1) '(:r0 :r1 :r2))
-	(assign '(:r1 :r2) '(:r12 :r13))
+	(call :lisp :read '(:r4 :r0 :r1) '(& :r12 :r13))
 	(call :list :create :nil '(:r0))
 	(assign '((:rsp slot_sym)) '(:r1))
 	(class/obj/ref :r1 :r2)
 	(call :list :push_back2 '(:r0 :r1 :r12) '(:r0 & & & &))
-	(assign '((:rsp slot_this) :r0 :r13) '(:r0 :r1 :r2))
 
-	(exit :lisp :read_quasi '(:r0 :r1 :r2))
+	(exit :lisp :read_quasi '((:rsp slot_this) :r0 :r13))
 	(vp-free slot_size)
 	(vp-ret)
 

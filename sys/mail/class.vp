@@ -579,8 +579,7 @@
 
 	;insert into service map, the node id of the mailbox id
 	(vp-add-cr (+ +str_data +net_id_node_id) :r0)
-	(call :nodeid :create '(:r0) '(:r0))
-	(assign '(:r0) '((:rsp slot_key)))
+	(call :nodeid :create '(:r0) '((:rsp slot_key)))
 	(fn-bind 'sys/statics/statics :r0)
 	(call :hmap :cfind '((:r0 statics_sys_mail_node_map) (:rsp slot_key) (@ class/nodeid/eql)) '(& :r1 :r2))
 	(save-fields :rsp '(slot_tuple slot_bucket) '(:r1 :r2))
@@ -813,12 +812,9 @@
 	(vpif '(:r1 /= 0))
 		(assign '((:r1 +ptr_size) +char_lf) '(:r1 :r0))
 		(assign '(:r1 :r0) '((:rsp slot_tuple) (:rsp (+ slot_cat cat_lf))))
-		(call :str :create_from_buffer '((& :rsp (+ slot_cat cat_lf)) 1) '(:r0))
-		(assign '(:r0) '((:rsp (+ slot_cat cat_lf))))
-		(call :list :create :nil '(:r0))
-		(assign '(:r0) '((:rsp (+ slot_cat cat_entries_global))))
-		(call :list :create :nil '(:r0))
-		(assign '(:r0) '((:rsp (+ slot_cat cat_entries_sys))))
+		(call :str :create_from_buffer '((& :rsp (+ slot_cat cat_lf)) 1) '((:rsp (+ slot_cat cat_lf))))
+		(call :list :create :nil '((:rsp (+ slot_cat cat_entries_global))))
+		(call :list :create :nil '((:rsp (+ slot_cat cat_entries_sys))))
 		(call :array :get_elem '((:rsp slot_tuple) +node_set) '(& :r0))
 		(call :hset :each '(:r0 ($ callback) (& :rsp slot_cat)))
 

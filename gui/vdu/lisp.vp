@@ -153,8 +153,8 @@
 
 (vp-label 'exit)
 	(load-fields :rsp '(slot_this slot_vdu) '(:r0 :r1))
-	(exit :vdu :lisp_load '(:r0 :r1))
 	(class/obj/ref :r1 :r2)
+	(exit :vdu :lisp_load '(:r0 :r1))
 	(vp-free slot_size)
 	(vp-ret)
 

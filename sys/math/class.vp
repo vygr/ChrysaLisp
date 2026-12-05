@@ -668,9 +668,8 @@
 	(vp-bge-dd :d2 :d1 'exit)
 	(vp-neg-dd :d0 :d0)
 (vp-label 'exit)
-	(vp-free +long_size)
-
 	(exit :sys_math :d_tanh '(:d0))
+	(vp-free +long_size)
 	(vp-ret)
 
 (def-func-end)
@@ -806,9 +805,8 @@
 	(vp-bge-ff :f2 :f1 'exit)
 	(vp-neg-ff :f0 :f0)
 (vp-label 'exit)
-	(vp-free +long_size)
-
 	(exit :sys_math :f_tanh '(:f0))
+	(vp-free +long_size)
 	(vp-ret)
 
 (def-func-end)

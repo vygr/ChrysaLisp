@@ -116,10 +116,9 @@
 	(load-fields this '(+stream_object +stream_bufp) '(:r0 :r2))
 	(vp-add-cr +str_data :r0)
 	(vp-sub-rr :r0 :r2)
-	(call :sys_mem :copy `(:r0 (& ,new_str +str_data) :r2) '(& :r1))
+	(call :sys_mem :copy `(:r0 (& ,new_str +str_data) :r2) `(& (,this +stream_bufp)))
 
 	;the buffer is all of its cell, the str as long
-	(assign '(:r1) `((,this +stream_bufp)))
 	(vp-lea-rcr new_str (neg +sys_mem_header_size) :r3)
 	(assign '((:r3 +sys_mem_header_heap)) '(:r4))
 	(assign '((:r4 +hp_heap_cellsize)) '(:r4))

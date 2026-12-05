@@ -64,8 +64,8 @@
 		(call :array :create :nil '(:r1))
 		(fn-bind 'sys/statics/statics :r0)
 		(assign '(:r1) '((:r0 statics_gui_draws)))
-		(call :host_gui :composite '((:r0 statics_gui_screen)) '(:r7 :r8 :r9 :r10))
-		(assign '(:r7 :r8 :r9 :r10) '((:rsp (+ slot_rect host_gui_rect_x) i) (:rsp (+ slot_rect host_gui_rect_y) i) (:rsp (+ slot_rect host_gui_rect_w) i) (:rsp (+ slot_rect host_gui_rect_h) i)))
+		(call :host_gui :composite '((:r0 statics_gui_screen))
+			'((:rsp (+ slot_rect host_gui_rect_x) i) (:rsp (+ slot_rect host_gui_rect_y) i) (:rsp (+ slot_rect host_gui_rect_w) i) (:rsp (+ slot_rect host_gui_rect_h) i)))
 
 		;put it on the back buffer and the screen, let go of the views of the
 		;frame, clear temps and dirty flag

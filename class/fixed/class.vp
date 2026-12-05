@@ -63,8 +63,7 @@
 	(call :stream :write_char '(:r0 +char_dot))
 	(call :obj :deref '((:rsp slot_tmp)))
 
-	(assign '((:rsp slot_value)) '(:r0))
-	(call :str :create_from_long '(:r0 10) '(:r0))
+	(call :str :create_from_long '((:rsp slot_value) 10) '(:r0))
 	(assign '(:r0 (:r0 +str_length) 5) '((:rsp slot_tmp) :r0 :r2))
 	(vp-sub-rr :r0 :r2)
 	(call :stream :write '((:rsp slot_stream) "00000" :r2) '(:r0))

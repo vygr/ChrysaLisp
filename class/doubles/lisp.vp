@@ -16,8 +16,7 @@
 	(vp-rdef (dst iter_begin doubles1 tol this args argc len1 len2)
 		'(:r0 :r1 :r7 :r8 :r9 :r10 :r11 :r12 :r13 :r14))
 
-	(entry :doubles :lisp_quant '(:r0 :r1))
-	(assign '(:r0 :r1) `(,this ,args))
+	(entry :doubles :lisp_quant `(,this ,args))
 
 	(gotoif-lisp-args-sig 'error args 2 3)
 

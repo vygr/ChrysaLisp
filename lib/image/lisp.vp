@@ -426,8 +426,7 @@
 	(list-bind-args :r1 '(:r0 :r1 :r2 :r3 :r4) '(:obj :obj :obj :num :num))
 	(save-fields :rsp '(slot_planes slot_bases slot_hs slot_hmax slot_width) '(:r0 :r1 :r2 :r3 :r4))
 	(vp-shl-cr 2 :r4)
-	(call :str :create_from_buffer '(0 :r4) '(:r0))
-	(assign '(:r0) '((:rsp slot_out)))
+	(call :str :create_from_buffer '(0 :r4) '((:rsp slot_out)))
 
 	;a plane's samples from its base, h of it to hmax: :r4 :r7, and of three
 	;planes :r5 :r8, :r6 :r9
