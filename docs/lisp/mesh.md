@@ -1,0 +1,216 @@
+# Meshes
+
+`lib/mesh/` is a kit for building meshes of triangles that are right by
+construction: solids that are closed and wound the way their normals say,
+built along a line, and land, one height a place, made a mesh a chunk at a
+time. With it, measures of a mesh, so a fault a tool makes is counted, not
+found by eye.
+
+A vertex is a doubles: its place, 1, its normal, then what else the app
+draws it with, as `lib/gpu/` draws triangles, three vertices a triangle.
+
+```vdu
+(import "lib/mesh/sweep.inc")
+(import "lib/mesh/land.inc")
+(import "lib/mesh/check.inc")
+(defq spine (path-make xs zs hs txs tzs banks step half) kit (solid-make))
+(sweep-along kit spine i0 i1 section attrs)
+(bind '(lo hi) (solid-box kit))
+(defq verts (solid-verts kit))
+(bind '(open doubled) (mesh-edges verts 10))
+```
+
+| | Library | What it does |
+|---|---|---|
+| a path | `lib/mesh/path.inc` | the frames along a line, for what is built on it |
+| a solid | `lib/mesh/solid.inc` | triangles wound by their normals, and a box |
+| a sweep | `lib/mesh/sweep.inc` | a section run along a path, its ends capped |
+| land | `lib/mesh/land.inc` | one height a place: bounds, slopes, a mesh |
+| reduce | `lib/mesh/reduce.inc` | a height field made of fewer triangles |
+| checks | `lib/mesh/check.inc` | measures of what no tool may make |
+
+Drive builds its whole world with these, `docs/apps/drive.md`, "How the
+world is built, in order"; why the land is made as it is, and how faults
+are scanned for and fixes judged, is `docs/ai_digest/land_and_structure.md`.
+
+## Paths
+
+A path is a line of samples, and at each where it is and its ways: across,
+under, along, an up its faces are lit by, a bank and how far along it is.
+
+*	`(path-make xs zs hs txs tzs banks step half) -> spine`, the path of a
+	road: a closed curve with heights and banks, `docs/lisp/curve.md`,
+	across level to the left, under straight down.
+
+*	`(path-frames origins acrosses unders ways ups banks half alongs
+	[loop]) -> spine`, any other line, its frames as given: the arch of a
+	tunnel's mouth, across out of its face and under into the bore.
+
+*	`(path-at spine i d drop) -> (p up)`, a place d across and drop under
+	sample i, on its bank as far as half across and level past it;
+	`(path-level spine i d rise)` level, `(path-lift spine i d)` the bank's
+	lift there, `(path-way spine i)`, `(path-out spine i side)`,
+	`(path-along spine i t)` between two samples, `(path-index spine i)`,
+	`(path-n spine)`.
+
+## Solids
+
+A solid is built a face at a time, each turned by the normal given, so no
+face is ever turned in by hand.
+
+*	`(solid-make) -> solid`.
+
+*	`(solid-face s a b c d n0 n1 attrs_a attrs_b attrs_c attrs_d [out])`,
+	four places, or three with the fourth the third, an outward normal at
+	its first two and its last two: two triangles going round the way the
+	normal says, or as out says.
+
+*	`(solid-prism s corners lo hi attrs)`, an upright prism of a polygon, a
+	column.
+
+*	`(solid-verts s) -> doubles`, its triangles; `(solid-box s) -> (lo
+	hi)`, its box.
+
+## Sweeps
+
+*	`(sweep-along s spine i0 i1 section attrs [open t0 t1])`, a section run
+	along the path from sample i0 to i1 into the solid s. `(section i) ->
+	((d drop kind [from to]) ...)`, a closed polygon across the path, d to
+	the left of its middle and drop under it, counter clockwise looking back
+	along, the same number of points at every sample, so it may change along
+	the way: a barrier rising at its ends, a girder less deep at a bridge's
+	ends. `(attrs along d kind) -> doubles`, what else a vertex is drawn
+	with. Each edge of the section is a face from sample to sample, its
+	normal its own, so corners are sharp. Each end is capped, (sweep-cap),
+	cut by its ears, (sweep-ears), so any simple polygon caps; open says
+	which ends are left open, a ring has neither. t0 and t1 start and end
+	it between samples.
+
+A solid is of the samples it is swept along, so what is built along a
+line in pieces is built once, by the piece that holds its samples.
+
+## Land
+
+Land is one height for each place of a grid, fitted to bounds, made a mesh
+a chunk at a time. The caller decides what the bounds are; the library
+gives them slopes, fits the heights to them and makes the mesh.
+
+*	`(land-slabs x0 z0 cell v xs zs txs tzs ks step spread inside reach_at
+	start visit)`, each sample of a closed line whose slab, `(reach_at i)`
+	across, reaches a grid of v by v places from x0 z0, cell apart:
+	`(start i) -> ctx`, then `(visit ctx i q a d ad dx dz)` for each place q
+	in its slab, a along the line from the sample and d across it, to the
+	left more than 0. A slab is fanned by how sharp the line bends, so the
+	slabs of a tight bend meet on its outside and none crosses the bend's
+	middle on its inside. The caller sets a place's bounds in visit.
+
+*	`(land-spread vals w cell slope up)`, a grid's seeds spread, in place:
+	each place the lowest of every seed's value plus slope a metre the way
+	from it, or with up the highest less it, so nowhere is it steeper than
+	slope, and the bounds of two lines meet with no step. A cutting's
+	ceiling and a bank's floor. Its passes are native,
+	`(land-spread-grid)`, `lib/mesh/lisp.vp`, corners and all.
+
+*	`(land-fit hs los his hlo hhi floors soft share)`, native, each height
+	held up to its soft floor, los, and down to its soft ceiling, his, the
+	ceiling winning, a cutting's top eased over a shoulder,
+	`(land-crease a b k)`, then between its hard bounds, hlo and hhi.
+	`+land_no_lo` and `+land_no_hi` are no bound.
+
+*	`(land-crop a w m v)`, the v by v grid of a w by w grid made m places
+	bigger each way: a grid made bigger so a line just past it shapes it as
+	it shapes its neighbour, then cut back.
+
+*	`(land-normals hs v cell)`, each inner place's height and the normal of
+	the slope across it.
+
+*	`(land-mesh fine rim coarse x0 z0 cell cells extras floors faces
+	face_near side_reach eps skirt flat) -> (verts lo hi)`, the mesh of a
+	chunk of cells by cells: two triangles a cell; each vertex too the
+	height and normal of the level up, coarse, so the two morph one into
+	the other; a skirt hung from each edge, not below floors, so chunks of
+	other levels meet with no crack; the cells a face crosses, faces each
+	`(x z wx wz near edges)`, cut along it eps behind it, the step closed by
+	a wall of the land facing its lower side but open within side_reach of
+	the face's middle, a mouth; the cells not cut made of fewer triangles,
+	within flat, (mesh-reduce), the border and where extras change kept.
+	rim is the grid fine is of, a place more all round, so a cut's points
+	on a chunk's border are the same in both chunks.
+
+*	`(land-edge edges across) -> :nil | height`, what stands along a face
+	across from its middle, edges each side `((across height) ...)`, the
+	land behind the cut meeting its top.
+
+Every height of a land's mesh is of the one grid: where a cut crosses a
+cell's side, each side's point has that side's height along the cut,
+between that side's places next to the cut, so its edge is no staircase,
+or behind it the top of what stands there. A place of the grid within
+`+land_weld`, a centimetre, of the cut is on it, its two points there, so
+no point of the cut is a hair from a place; a step of less than that is
+the one point. Past all that stands along the face, and where the cut
+ends, there is no step, the point on the side as the grid has it. A cut
+along a cell's side has its one wall, of the cell it is the top or right
+side of, and no triangle with a corner twice is made. No tool makes a
+vertex a hair from another.
+
+## Reduce
+
+*	`(mesh-reduce verts tris locked tol plan held) -> tris`, a height field
+	made of fewer triangles: tris each `(a b c)` of verts, going round the
+	one way seen over the plane; plan the two of a vertex's doubles that
+	are its place, `(0 2)` for land; held those that must stay within tol,
+	its height and any other. A vertex not locked is taken out where the
+	hole it leaves, cut by its ears, is within tol of every place taken out
+	under it, as first made, so no taking out adds to another's error. A
+	surface's border is locked, so its neighbour meets it. Its fit and its
+	ears are native, `(reduce-fits)` and `(reduce-ears)`.
+
+## Checks
+
+`lib/mesh/check.inc`, each a measure of what a mesh must not have. Places
+are the same within `+mesh_near`, a tenth of a millimetre. A wall is a
+triangle `+mesh_wall` steep or more, an upright, not a slope.
+
+*	`(mesh-edges verts stride) -> (open doubled)`, edges with no triangle
+	the other way, and with more than one the same way: a closed solid has
+	none of either.
+
+*	`(mesh-open-inside verts stride x0 z0 x1 z1 [hole]) -> num`, a
+	surface's open edges with an end inside its border, a hole in a chunk
+	of land; hole names one it is meant to have.
+
+*	`(mesh-misturned verts stride) -> num`, triangles going round against
+	the normal of their first corner, seen only from behind when culled.
+
+*	`(mesh-slope verts t stride)`, a triangle's rise over its run;
+	`(mesh-steep verts stride slope) -> (t ...)`, those steeper than slope
+	but not walls, a spike or horn of land.
+
+*	`(mesh-folds verts stride turn) -> ((t u) ...)`, two triangles meeting
+	over a crest sharper than turn, the cos, a saw's tooth against the sky.
+
+*	`(mesh-hairs verts stride near) -> (pairs slivers)`, vertices within
+	near that are not the same place, and triangles of less than near
+	squared in area.
+
+*	`(mesh-overshoot verts stride x0 z0 cell tol) -> ((p by) ...)`, a point
+	of a surface made of a grid, not on a place of it, above the highest
+	corner of its cell or below the lowest by more than tol: a horn or a
+	pit, where it should be of the land between them.
+
+*	`(mesh-turn verts t stride)`, a triangle's way out by twice its area,
+	`(mesh-flat? verts t stride)`, `(mesh-place verts i stride)`.
+
+`tests/mesh/test_kit.lisp` tests the kit on things made by hand: paths
+round a circle, level and on a banked hill, a box and a road with a kerb
+swept closed and wound right, started and ended between samples, a grid
+reduced with its border kept and a bump kept; and each measure on meshes
+made to have just the fault it counts, and none.
+
+### A scan
+
+The measures are for a scanner: make a great many meshes, measure each,
+and write a line a fault, its kind, where, and how bad. A fix is judged by
+the counts across them all, kept only if they drop and it is general.
+Drive's land scanner, over thousands of circuits, is
+`docs/apps/drive.md`, "How its meshes are checked".

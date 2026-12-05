@@ -157,10 +157,11 @@
 	;how far in front and behind a portal's face the land's heights there
 	;are taken; the land is cut along it across its block, (chunk-mouth)
 	+wing_step +double_1 +wing_far (n2d 80) +wing_least (n2d 0.1) +wing_hair (n2d 0.01)
-	;how far a face may be moved along its way so its cut is clear of the
-	;grid's places by +face_clear, (chunk-faces), the first that is
-	+face_clear (n2d 0.02) +face_reach_shift (n2d 0.2)
-	+face_shifts ''(0 0.02 -0.02 0.04 -0.03 0.06 0.08 0.1 0.12)
+	;how far a face may be moved along its way so its cut is as clear of the
+	;grid's places as it can be, (chunk-faces): from +face_shift_least, so
+	;many steps of +face_shift_step, and how near a place may be to count
+	+face_reach_shift (n2d 0.2) +face_shift_least (n2d -0.03) +face_shift_step (n2d 0.005)
+	+face_shift_steps 37 +face_clear (n2d 0.02) +face_mouth_far (n2d 16)
 	+face_eps (n2d 0.05)
 	;how far from a portal no tree stands, past its block, so no crown
 	;comes through it
@@ -633,19 +634,33 @@
 	(times w (defq i (+ i0 (!)) x (* (n2d i) +clay_cell))
 		(times w (defq z (* (n2d (+ j0 (!))) +clay_cell) dx (- x fx) dz (- z fz)
 				along (+ (* dx wx) (* dz wz)) across (abs (- (* dz wx) (* dx wz))))
-			(and (< across +wing_far) (< (abs (- along +face_eps)) +face_reach_shift) (push near along))))
-	(ifn (some (lambda (k) (defq k (n2d k)) (if (notany (# (< (abs (- %0 (+ +face_eps k))) +face_clear)) near) k)) +face_shifts)
-		+double_0))
+			(and (< across +wing_far) (< (abs (- along +face_eps)) +face_reach_shift) (push near (list along across)))))
+	;the least shift that leaves them +face_clear clear; else, a face whose
+	;places are too many, one square across the grid, the one that leaves
+	;those of its mouth, within +face_mouth_far, clear, of those the one of
+	;the most clearance
+	(defq best +double_0 best_m +double_-1 best_a +double_-1)
+	(times +face_shift_steps
+		(defq k (+ +face_shift_least (* (n2d (!)) +face_shift_step)) gap +face_reach_shift gap_m +face_reach_shift)
+		(each (lambda ((along across))
+				(defq d (abs (- along (+ +face_eps k))))
+				(setq gap (min gap d))
+				(if (< across +face_mouth_far) (setq gap_m (min gap_m d))))
+			near)
+		(setq gap (min gap +face_clear) gap_m (min gap_m +face_clear))
+		(when (or (> gap_m best_m) (and (= gap_m best_m) (or (> gap best_a) (and (= gap best_a) (< (abs k) (abs best))))))
+			(setq best k best_m gap_m best_a gap)))
+	best)
 
 (defun chunk-faces (c)
 	; (chunk-faces c) -> ((x z wx wz) ...)
 	;each portal block's face, kept in the circuit: its middle and the way
 	;into the tunnel, square to the road at the face as the block is, the
 	;land cut along it, (chunk-land), +face_eps behind it; the face moved
-	;along its way by one of +face_shifts, the first that leaves no place of
-	;the grid of the finest land within +face_clear of the cut out to
-	;+wing_far across it, so no point of the cut is made a hair from one, a
-	;coarser level's places some of those
+	;along its way a few centimetres, (face-shift), so its cut is as clear
+	;of the places of the grid of the finest land as it can be out to
+	;+wing_far across it, no point of the cut a hair from one, a coarser
+	;level's places some of those
 	(unless (defq out (. c :find :faces))
 		(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
 		(defq n (length xs) out (map (lambda ((p way))
@@ -1047,7 +1062,7 @@
 	;the heights where the cut crosses each its cell's corner's on its side
 	(defq faces (map (lambda (f w) (cat f (list (reduce (lambda (m tops) (if (nempty? tops) (max m (first (last tops))) m)) w (chunk-mouth c)) w)))
 			(chunk-faces c) (chunk-wings c)))
-	(bind '(out lo hi) (land-mesh fine coarse x0 z0 cell cells (list gravels verges) roofs faces
+	(bind '(out lo hi) (land-mesh fine hs coarse x0 z0 cell cells (list gravels verges) roofs faces
 		(reduce (lambda (m f) (max m (elem-get f 4))) faces (chunk-mouth c)) (chunk-mouth c) +face_eps (defq skirt (* cell +skirt_cells)) +land_flat))
 	(bind '(places top) (if (< level +tree_levels)
 		(chunk-trees c x0 z0 size cell v hs los his)

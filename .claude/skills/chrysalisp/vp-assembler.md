@@ -414,6 +414,23 @@ the vtable may trash what any class called so does.
 	and the copy is a plain `assign` after it. A register passed as it is to
 	an input the callee does not read is right.
 
+*	**Let entry, call and exit do the moving.** Each has `(assign)` built
+	in to hold to the declared contract: `(entry)` from the function's
+	inputs, `(call)` into the callee's inputs and out of its outputs,
+	`(exit)` into the function's outputs. Name the sources and the
+	destinations in their lists; never assign into a callee's input
+	registers before a call, out of its outputs after it, or into the
+	function's outputs before its exit, by hand. Plan the function's
+	registers by what the declarations say, the ins, outs and trashes as
+	documented, taken as true, so those built in assigns are no copies at
+	all; `(method-input)` and `(method-output)` give them at compile time.
+	Entry, call and exit are the helper that keeps the code right if a
+	contract changes a little, not a reason to ignore it: a plan that
+	makes them copy is extra work.
+
+*	**An exit is `(exit ...)`, then `(vp-free ...)` if there is a frame,
+	then `(vp-ret)`**, in that order.
+
 *	The argument checks, `gotoif-lisp-args-len`, `-sig`, `-match`, `-type`,
 	take a register or a `vp-rdef` name, the one the args are in when the
 	check runs: check before the args are moved, with the entry

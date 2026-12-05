@@ -327,6 +327,12 @@ Deep dives into meta-commentary and design philosophy:
     the life of a farm, shared pixels, the kinds of job in use, and the
     library an app holds that has it all, `lib/gpu/render_farm.inc`.
 
+77. **[Land and What Is Built](docs/ai_digest/land_and_structure.md)** - Why
+    the land is filler that decides nothing, bounds not switches, one source
+    for every height, no hairs, and how a fault is found by scanning many
+    worlds and a fix judged by its counts. Drive is the case; the library is
+    `docs/lisp/mesh.md` and `docs/lisp/curve.md`.
+
 ---
 
 ## Reading Paths
@@ -341,7 +347,7 @@ Follow the order above from 0–70 for a complete understanding.
 
 Focus on the language, standard libraries, and GUI framework.
 
-Read: 1, 4, 14, 47, 18, 19, 16, 17, 24, 29, 31, 32, 37, 38, 39, 44, 58, 45, 55, 53, 68, 69, 76
+Read: 1, 4, 14, 47, 18, 19, 16, 17, 24, 29, 31, 32, 37, 38, 39, 44, 58, 45, 55, 53, 68, 69, 76, 77
 
 ### For System Programming
 
