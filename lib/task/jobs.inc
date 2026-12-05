@@ -66,13 +66,16 @@
 ;these are called by the farm, from inside a method of the jobs object,
 ;so this is the jobs object
 
+(defun desktop? (node)
+	; (desktop? node) -> :t | :nil
+	;a node of this machine that shows a desktop, by its @Gui; one of
+	;another machine's is not seen, its services are its own
+	(some (# (eql (cat "" (task-nodeid (mail-entry-id %0))) (cat "" node))) (mail-enquire "@Gui,")))
+
 (defun off-desktops (nodes)
 	; (off-desktops nodes) -> nodes
-	;the nodes but those of this machine that show a desktop, by its @Gui,
-	;all of them if every one does; one of another machine's is not seen,
-	;its services are its own
-	(defq desks (map (# (cat "" (task-nodeid (mail-entry-id %0)))) (mail-enquire "@Gui,"))
-		clear (filter (# (not (find (cat "" %0) desks))) nodes))
+	;the nodes but those that show a desktop, all of them if every one does
+	(defq clear (filter (# (not (desktop? %0))) nodes))
 	(if (nempty? clear) clear nodes))
 
 (defun create (key val nodes)
@@ -80,13 +83,18 @@
 	;If the children are to be away from this node, and there is another,
 	;it is on one of the others, each in turn, and off the nodes named too
 	;if there are others still; if they are to be here, it is on this one;
-	;if off the desktops, on any node of the mesh but those that show one
+	;if off the desktops, where the farm puts it, but on a node that shows
+	;none: a herd's node, (Local), that does, the next of this machine's
+	;that does not
 	(defq mode +kn_call_run away (get :away this))
 	(when (eql away :here)
 		(setq mode +kn_call_pin nodes (list (task-nodeid))))
 	(when (eql away :gui)
 		;pinned, a task only run may be moved on to a desktop's node
-		(setq mode +kn_call_pin nodes (off-desktops nodes)))
+		(setq mode +kn_call_pin nodes (off-desktops nodes))
+		(when (some (const desktop?) nodes)
+			(defq clear (off-desktops (lisp-nodes :t)))
+			(setq nodes (list (elem-get clear (% key (length clear)))))))
 	(when (or (eql away :t) (list? away))
 		(defq me (task-nodeid)
 			others (filter (# (not (eql %0 me))) (lisp-nodes :t))
@@ -153,10 +161,11 @@
 	;child that has the GPU do its work, and draws where the GUI of this
 	;node shows it, lib/gpu/tris.inc.
 	;
-	;With an away of :gui they are on any node of the mesh but those of
-	;this machine that show a desktop, if there are others: work that runs
-	;flat out for long, a training, kept from the node a user is at, so its
-	;apps keep their pace.
+	;With an away of :gui they are on the nodes but those of this machine
+	;that show a desktop, if there are others, each in turn: of the mesh,
+	;or of this machine for a herd: work that runs flat out for long, a
+	;training, kept from the node a user is at, so its apps keep their
+	;pace.
 	(def this :path path :task_mbox task_mbox :reply_mbox reply_mbox
 		:queue (list) :out 0 :tried (Fmap) :tries 0 :away away
 		;the jobs given out again
@@ -419,5 +428,5 @@
 
 ;module
 (export-classes '(Jobs Monitored))
-(export-symbols '(jobs-farm jobs-end off-desktops))
+(export-symbols '(jobs-farm jobs-end off-desktops desktop?))
 (env-pop)

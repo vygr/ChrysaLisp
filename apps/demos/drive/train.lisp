@@ -50,8 +50,9 @@
 (defq
 	;the seeds of the races measured on, past those learnt on; the bias of
 	;y a network starts with, its pace at the most, so it drives from the
-	;first, and what a job may take before it is given out again
-	+train_measure_seed 900001 +train_measure_laps 1 +train_go (n2d 2) +train_patience 600000000
+	;first, and what a job may take a lap of its race before it is given out
+	;again, five times or more what a lap takes a node
+	+train_measure_seed 900001 +train_measure_laps 1 +train_go (n2d 2) +train_patience 15000000
 	;how much a copied driver's noise and rate are moved, down or up, and
 	;the least and most pairs it may have
 	+train_nudge ''(0.8 1.25) +train_pairs_least 8 +train_pairs_most 64
@@ -97,12 +98,13 @@
 		(each (lambda (asked) (if (eql (first asked) :stop) (setq *train_stop* :t)))
 			(watch-asked *train_watch*))))
 
-(defun train-farm (jobs)
-	; (train-farm jobs) -> Fmap
-	;each job raced on a farm, a child a node but a desktop's: its answer,
-	;(score time touches place), milliseconds, by its key
+(defun train-farm (jobs laps)
+	; (train-farm jobs laps) -> Fmap
+	;each job raced on a farm, a herd of this machine, where its files are,
+	;(Local), a child a node but a desktop's: its answer, (score time
+	;touches place), milliseconds, by its key
 	(setq *train_answers* (Fmap 101))
-	(jobs-farm "apps/demos/drive/train_child.lisp" jobs :nil +train_patience
+	(jobs-farm "apps/demos/drive/train_child.lisp" jobs (list) (* laps +train_patience)
 		(lambda (msg herd)
 			(bind '(key &rest answer) (first (read (string-stream (slice msg +job_reply_size -1)))))
 			(. *train_answers* :insert (str key) answer)
@@ -136,7 +138,7 @@
 		cands)
 	(setq *train_ids* (map (# (elem-get %0 3)) cands) *train_step* step)
 	(watch-say *train_watch* (list :step_start step (length jobs)))
-	(defq took (pii-time) answers (train-farm jobs))
+	(defq took (pii-time) answers (train-farm jobs (reduce (lambda (most (hp &ignore)) (max most (elem-get hp 6))) cands 1)))
 	(setq *train_ids* :nil)
 	(unless *train_stop* (each (lambda ((hp model params id))
 			(defq c (!))
@@ -168,7 +170,7 @@
 		(each (lambda ((hp model params &ignore))
 				(push jobs (train-job (list (!) seed) seed 0 +double_0 +train_measure_laps model params)))
 			cands))
-	(defq answers (train-farm jobs))
+	(defq answers (train-farm jobs +train_measure_laps))
 	;asked to stop, the measure not done
 	(unless *train_stop* (map (lambda (cand)
 			(defq c (!) gain +double_0)
