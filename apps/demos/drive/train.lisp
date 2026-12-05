@@ -61,8 +61,9 @@
 	*train_ids* :nil *train_step* 0
 	;the race watched as it is run, train_live.lisp
 	+train_live "apps/demos/drive/train_live.lisp"
-	;asked to stop, by one that watches, (watch-ask)
-	*train_stop* :nil)
+	;asked to stop, by one that watches, (watch-ask); the races of the step
+	;out answered, and how many
+	*train_stop* :nil *train_done* 0 *train_total* 0)
 
 (defun train-say (&rest words)
 	; (train-say word ...)
@@ -103,11 +104,12 @@
 	;each job raced on a farm, a herd of this machine, where its files are,
 	;(Local), a child a node but a desktop's: its answer, (score time
 	;touches place), milliseconds, by its key
-	(setq *train_answers* (Fmap 101))
+	(setq *train_answers* (Fmap 101) *train_done* 0 *train_total* (length jobs))
 	(jobs-farm "apps/demos/drive/train_child.lisp" jobs (list) (* laps +train_patience)
 		(lambda (msg herd)
 			(bind '(key &rest answer) (first (read (string-stream (slice msg +job_reply_size -1)))))
 			(. *train_answers* :insert (str key) answer)
+			(setq *train_done* (inc *train_done*))
 			(train-heard)
 			;a trial's race said as it lands, (c pair sign), its candidate's id
 			(and (= (length key) 3) *train_ids*
@@ -117,8 +119,12 @@
 		(lambda (tries)
 			(if (>= tries 3) (train-say "Error: no answer from the racers")))
 		;each second one come to watch told all, and what it asks heard:
-		;asked to stop, the farm done at once, no answer waited for
-		(lambda (&ignore) (train-heard) (if *train_stop* :stop))
+		;asked to stop, the farm done at once, no answer waited for; and a
+		;step's progress said, so one that comes to watch has it at once
+		(lambda (&ignore)
+			(train-heard)
+			(if *train_ids* (watch-say *train_watch* (list :progress *train_step* *train_done* *train_total*)))
+			(if *train_stop* :stop))
 		;never on a desktop's node, so its apps keep their pace
 		:gui)
 	*train_answers*)

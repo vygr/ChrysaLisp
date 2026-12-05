@@ -470,6 +470,13 @@
 			(bind '(& step races &ignore) thing)
 			(step-seen step)
 			(setq trial_step step trial_races races trial_done 0 dots (Fmap 11)))
+		;how many of a step's races are answered, as the run counts them: a
+		;step joined part way has its count at once
+		(:progress
+			(bind '(& step done_n races &ignore) thing)
+			(when (>= step trial_step)
+				(if (> step trial_step) (setq dots (Fmap 11)))
+				(setq trial_step step trial_races races trial_done (max trial_done done_n) trial_new :t)))
 		(:step
 			(bind '(& id step mean low high ms &ignore) thing)
 			(step-seen step)
@@ -842,7 +849,9 @@
 		(setq tab_kept :t))
 	(. *window* :connect +event_layout)
 	(. *window* :open)
-	(setq last_t (pii-time))
+	;the pictures fitted to the window as it first is laid out, as after a
+	;drag of its size: its first layout is before it is heard
+	(setq last_t (pii-time) layout_t last_t layout_due :t)
 	(look)
 	(mail-timeout (elem-get select +select_timer) +frame_rate 0)
 	(while *running*

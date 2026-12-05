@@ -30,6 +30,8 @@
 ;		its numbers are: (:units "s" :scale 1000 :step :low :measure :high)
 ;		times in thousandths of seconds, of steps the lower the better
 ;	(:step_start step races)	a step's races sent, how many
+;	(:progress step done races)	how many of them answered, each second,
+;		the last kept, so one that comes to watch mid step has it
 ;	(:trial c step sign score)	a race of a trial as it lands, not kept
 ;	(:step c step mean low high secs)	a candidate's step, its trials' scores
 ;	(:measure step ((c gain) ...))	each candidate's measure, on the rule
@@ -66,7 +68,7 @@
 ;the name every run is declared as; the kinds of which only the last is
 ;kept for one that comes to watch late, and those not kept at all, said
 ;as they pass, many a second
-(defq +watch_service "*Telemetry" +watch_last ''(:best :race_start :race_end :idle)
+(defq +watch_service "*Telemetry" +watch_last ''(:best :race_start :race_end :idle :progress)
 	+watch_passing ''(:trial :race))
 
 (defun watch-open (name)
