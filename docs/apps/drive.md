@@ -316,12 +316,8 @@ view wants to the picture on the screen.
   keeps them, read again at each grid, so a training that goes on is
   driven by as it learns; the rule drives any car with none.
 
-* The app's own race is a run to watch, "Drive race," and the user's name,
-  `cast.inc`: the Telemetry app shows it as it does a training's race.
-
 * Watching the drivers trained, live, the app joins the training run on
-  the mesh, `train.lisp`, or starts one if there is none, on a node that
-  shows no desktop, and shows its race, the eight drivers racing each
+  the mesh, `train.lisp`, whoever started it, and shows its race, the eight drivers racing each
   other, as it is run: each race's circuit, its name in the toolbar's
   field, the app goes to as it begins, and each car is where the race's
   frames say, eased between them, in its driver's colour. The eye rides
@@ -330,9 +326,10 @@ view wants to the picture on the screen.
   race goes on. Another way of driving leaves the run and takes the race
   over where it is: the car the eye rides behind is this car, in its
   colour, each other car going on from where it was, the training not
-  touched. The square beside the ways of driving stops the training, as
-  the Telemetry app's does; the app never opens watching, which would
-  start a training unasked.
+  touched. Watching is a view only and starts nothing: the record button
+  beside the ways of driving starts a training if none is going, on a
+  node that shows no desktop, and the square stops it, whoever started
+  it, as the Telemetry app's do. The app never opens watching.
 
 * In drive, the pointer across the picture is the steering wheel, its
   middle straight, gentle near the middle and firmer out from it, with full

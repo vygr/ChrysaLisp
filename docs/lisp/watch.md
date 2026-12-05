@@ -15,7 +15,9 @@ what happens; any that watch hear it. The Telemetry app,
 ## A run
 
 * `(watch-open name) -> watch`: the run declared as the service
-  `*Telemetry`, its info its name, so every node of the mesh sees it.
+  `*Telemetry`, its info its name, so every node of the mesh sees it. A
+  name has no comma: a service's entry is `name,mailbox,system,info`, and
+  a comma in the info is read as a fifth field, by the Services app too.
 * `(watch-say watch thing)`: a thing said, a list headed by a keyword, the
   kind of thing it is, as a tree, `lib/collections/tree.inc`. It goes to
   each that watches, and is kept, so one that comes late is told all that
@@ -49,8 +51,14 @@ voice of its own.
 * `(watch-ask run thing)`: a run asked a thing, a tree, `(:stop)` say. A
   run hears what it has been asked by `(watch-asked watch)`, and does as
   it does; a run asked to stop stops.
+* `(watch-stop name)`: every run of a name asked to stop, `(:stop)`,
+  whoever started it.
 * `(watch-start task name)`: the run of a task started, on a node of the
   mesh that shows no desktop, unless a run of its name is going.
+* `(watch-alone name) -> :nil | watch`: a run of which there is one at a
+  time declared, unless one of its name is going; of two started at once
+  the one whose mailbox comes first goes on. Drive's training is so,
+  whoever starts it.
 * `(watch-leave run mbox)`: the run told to say no more to a mailbox; one
   that stops watching, or watches another run, says so, so nothing piles
   up unread. A run hears it as it hears one join, its mailbox with a byte

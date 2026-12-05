@@ -1,28 +1,23 @@
 # Telemetry
 
-The `Telemetry` application watches a run that is going on somewhere on the
-mesh: a training, a race, anything that says what it does as it goes. It is
-in the Science category of the Launcher.
+The `Telemetry` application watches the training of Drive's drivers as it
+goes on somewhere on the mesh. It is in the Science category of the
+Launcher.
 
-A run is headless, a task on any node of any machine, or an app's race: a
-training, Drive's drivers trained, or a game, Drive's own race, one a
-player. It declares itself as `*Telemetry` and says each thing that
-happens, `lib/task/watch.inc`. Telemetry lists the runs every three
-seconds and joins the one it watched when it was last closed, or the
-first. One that joins late is told all that was said before, then the rest
-as it comes, so the panel is the same whenever it is opened, and as many
-panels as like may watch one run.
+The training is a run, headless, a task on any node of any machine. It
+declares itself as `*Telemetry` and says each thing that happens,
+`lib/task/watch.inc`. There is one training at a time, which Drive and
+Telemetry both start, stop and watch, whoever started it. Telemetry looks
+for it every three seconds and joins it. One that joins late is told all
+that was said before, then the rest as it comes, so the panel is the same
+whenever it is opened, and as many panels as like may watch the training.
 
-* The runs tab lists every run there is, the one watched marked; one
-  pressed is watched. The play button goes to the next run.
-* The record button starts Drive's drivers trained, if they are not, on a
-  node of the mesh that shows no desktop; the square asks the run watched
-  to stop, which a training does at once, its drivers as at its last
+* The record button starts the training, if none is going, on a node of
+  the mesh that shows no desktop; the square asks the training to stop,
+  whoever started it, which it does at once, its drivers as at its last
   round.
-* A run that has no race for now says why, Drive watching the drivers
-  trained say, shown where its race would be.
-* The tab shown and the run watched are kept as it closes, `telemetry.tre`
-  in the user's home, and shown again as it opens.
+* The tab shown is kept as it closes, `telemetry.tre` in the user's home,
+  and shown again as it opens.
 
 ## The race
 

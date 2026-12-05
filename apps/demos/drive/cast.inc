@@ -2,7 +2,7 @@
 ; a race said as it is run, to any that watch it, lib/task/watch.inc: its
 ; start, a frame of every car a quarter second apart, and its finish, as
 ; the top of lib/task/watch.inc says them. The trained drivers' race,
-; train_live.lisp, and the app's own race, app.lisp, say theirs by it.
+; train_live.lisp, says its by it.
 ;
 ; A cast keeps what the race does not: each car's laps, when it crossed the
 ; line last, its last and best lap, when it finished, and what its driver

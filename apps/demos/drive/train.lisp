@@ -63,19 +63,15 @@
 	;one of the candidates, takes the worst place; and how many steps a
 	;driver learns before it may be given up, a new one its chance
 	+train_margin 300 +train_fresh 4 +train_young 8
-	*train_answers* (Fmap 101) *train_t0* (pii-time) *train_watch* :nil
+	*train_answers* (Fmap 101) *train_watch* :nil
 	;the ids of the candidates whose trials are out, by their place, and the step
 	*train_ids* :nil *train_step* 0
-	;the race watched as it is run, train_live.lisp
-	+train_live "apps/demos/drive/train_live.lisp"
+	;the race watched as it is run, train_live.lisp; the run's name, of
+	;which there is one at a time
+	+train_live "apps/demos/drive/train_live.lisp" +train_name "Drive drivers"
 	;asked to stop, by one that watches, (watch-ask); the races of the step
 	;out answered, and how many
 	*train_stop* :nil *train_done* 0 *train_total* 0)
-
-(defun train-say (&rest words)
-	; (train-say word ...)
-	;said, with how long since the start, minutes
-	(print (str (/ (- (pii-time) *train_t0*) 60000000)) "m " (apply (const cat) (map (const str) words))))
 
 (defun hp-description (hp)
 	; (hp-description hp) -> description
@@ -124,7 +120,7 @@
 			;asked to stop, the farm ended at once, the step not learnt of
 			(if *train_stop* 0 (. herd :answered msg)))
 		(lambda (tries)
-			(if (>= tries 3) (train-say "Error: no answer from the racers")))
+			(if (>= tries 3) (print "Error: no answer from the racers")))
 		;each second one come to watch told all, and what it asks heard:
 		;asked to stop, the farm done at once, no answer waited for; and a
 		;step's progress said, so one that comes to watch has it at once
@@ -165,7 +161,6 @@
 				mean (n2i (/ (reduce (const +) scores +double_0) (n2d (length scores))))
 				low (n2i (reduce (const min) scores (first scores))) high (n2i (reduce (const max) scores (first scores))))
 			;said as times, ms, the less the better
-			(train-say "  " hp " trials " (/ (neg mean) 1000) " s, " (/ (neg high) 1000) " to " (/ (neg low) 1000))
 			(watch-say *train_watch* (list :step id step (neg mean) (neg high) (neg low) (/ (- (pii-time) took) 1000)))
 			(es-step params trials (n2d sigma) (n2d rate)))
 		cands)))
@@ -268,9 +263,8 @@
 	; (train-main)
 	;the drivers trained, round after round, from those kept
 	;watched from the first, a panel that joins now told all as it comes
-	(setq *train_watch* (watch-open "Drive drivers"))
 	(bind '(step round next cands learnt gains argbs history) (train-start))
-	(watch-say *train_watch* (list :start "Drive drivers" (map (lambda ((hp model & id) argb n) (list hp (nn-description model) argb n id)) cands argbs learnt)
+	(watch-say *train_watch* (list :start +train_name (map (lambda ((hp model & id) argb n) (list hp (nn-description model) argb n id)) cands argbs learnt)
 		;what its numbers are: the times of :step and :trial, the gains of
 		;:measure, so many to a second, and which way is better
 		'(:units "s" :scale 1000 :step :low :measure :high)))
@@ -280,7 +274,6 @@
 	(watch-relay *train_watch* (mail-read reply))
 	(mail-send live (elem-get *train_watch* 1))
 	(train-field live cands argbs)
-	(train-say "drivers " (length cands) ", from step " step ", round " round)
 	;so many rounds more, or on and on
 	(defq until (if *train_rounds* (+ round *train_rounds*)))
 	(while (and (not *train_stop*) (or (not until) (< round until)))
@@ -288,9 +281,7 @@
 			(train-heard)
 			(unless *train_stop*
 				(train-step cands step)
-				(unless *train_stop*
-					(setq step (inc step))
-					(train-say "step " step))))
+				(unless *train_stop* (setq step (inc step)))))
 		(unless *train_stop*
 			(setq gains (map (const n2i) (train-measure cands round))))
 		;stopped, the round not kept, the drivers as at its start
@@ -303,7 +294,6 @@
 					(lambda (a b) (if (> (elem-get gains a) (elem-get gains b)) -1 1))))
 			(setq cands (map (# (elem-get cands %0)) order) learnt (map (# (elem-get learnt %0)) order)
 				gains (map (# (elem-get gains %0)) order) argbs (map (# (elem-get argbs %0)) order))
-			(each (lambda ((hp &ignore) gain) (train-say "driver " hp " home " (/ gain 1000) " s a race before the rule")) cands gains)
 			(bind '(& best_model best_params best_id) (first cands))
 			(watch-say *train_watch* (list :best best_id (nn-description best_model) best_params))
 			;every driver's network, best first, for one that watches to look at
@@ -347,7 +337,7 @@
 			(train-field live cands argbs)))
 	(watch-say *train_watch* (list :done))
 	;the race watched told to go
-	(mail-send live "")
-	(train-say "done, the drivers kept in " *train_drivers*))
+	(mail-send live ""))
 
-(train-main)
+;one training at a time: none if another is going, whoever started it
+(if (setq *train_watch* (watch-alone +train_name)) (train-main))

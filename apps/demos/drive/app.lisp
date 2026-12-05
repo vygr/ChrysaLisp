@@ -18,7 +18,6 @@
 (import "./plan.inc")
 (import "lib/race/plan.inc")
 (import "lib/task/watch.inc")
-(import "./cast.inc")
 (import "./handling.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
@@ -41,7 +40,7 @@
 ;opposite the sun.
 
 (enums +event +event_user
-	(enum name prev music next day ride mode stop))
+	(enum name prev music next day ride mode start stop))
 
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
@@ -316,9 +315,9 @@
 	;the modes, in the order of their buttons
 	+modes ''(:auto :steer :drive :train)
 	;watching the drivers trained race, :train, train.lisp: the run's name,
-	;the task that trains them if there is none, how often the runs are
+	;the task that trains them, how often the runs are
 	;looked for, ms in a second; the run watched and
-	;the mailbox it says to, whether the app started it, when the runs
+	;the mailbox it says to, when the runs
 	;were last looked at; the race's cars, their names and colours, the
 	;seed of its circuit, its last two frames and when the last came; the
 	;driver followed, the newest copied in; this car's colours
@@ -326,7 +325,7 @@
 	+live_look_rate 3000000 +live_ms (n2d 1000)
 	;a race's way, 1000ths of a turn, in radians
 	+live_turn (/ +double_2pi (n2d 1000))
-	live_run :nil live_mbox :nil live_launched :nil live_look 0
+	live_run :nil live_mbox :nil live_look 0
 	live_names (list) live_argbs (list) live_seed 0 live_frames (list) live_play :nil live_seen 0
 	;the race played this far behind its newest frame, ms, eased toward it
 	;so far a second at most, ms, and the frames kept; frames stopped this
@@ -336,9 +335,6 @@
 	;the colour of this car and of each other, as the race says them, of
 	;race.inc's +livery_argbs
 	my_argb (first +livery_argbs) car_argbs (slice +livery_argbs 1 -1)
-	;this app's own race, said to any that watch it, ./cast.inc: the run it
-	;is, its cast and its clock
-	my_run :nil my_cast :nil my_clock +double_0
 	;the drivers trained, train.lisp's, read at each grid: the file, each
 	;other car's brain, :nil the rule's, and this car's in auto, the best's
 	+drivers_file "apps/demos/drive/drivers.tre" car_brains (list) my_brain :nil
@@ -405,14 +401,17 @@
 	;the frame
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
-		;the ride, held and let go, the music's buttons after
+		;the ride, held and let go, the music's buttons after; the bars of
+		;tools each the other toolbar colour from the last, so each stands
+		;out as a tool of its own
 		(ui-tool-bar *ride* ()
 			(ui-buttons (+sym_filled_circle) +event_ride))
 		;who drives: the auto pilot, the hand steering, or the hand all of it
-		(. (ui-radio-bar *mode* (+sym_auto +sym_route +sym_select +sym_media_live)) :connect +event_mode)
-		;the drivers trained stopped, wherever they are trained
+		(. (ui-radio-bar *mode* (+sym_auto +sym_route +sym_select +sym_media_live) (:paper :paper_toolbar2)) :connect +event_mode)
+		;the drivers trained started, if none are, and stopped, wherever
+		;they are trained and whoever started them
 		(ui-tool-bar *train_bar* ()
-			(ui-buttons (+sym_media_stop) +event_stop))
+			(ui-buttons (+sym_media_record +sym_media_stop) +event_start))
 		(ui-tool-bar *music* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
@@ -426,7 +425,7 @@
 		(ui-element *marker* (map-canvas (/ (second +small) +map_part)))))
 
 (ui-tool-tips *mode* '("auto pilot" "point" "drive" "training, live"))
-(ui-tool-tips *train_bar* '("stop training"))
+(ui-tool-tips *train_bar* '("start training" "stop training"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun argb (rgb)
@@ -719,11 +718,6 @@
 		car_brains (map! (lambda (argb) (some (lambda ((a b)) (if (eql a argb) b)) brains))
 			(list +livery_argbs) 1 -1)))
 
-(defun argb-name (argb)
-	; (argb-name argb) -> str
-	;a car named by its colour, race.inc's +livery_names
-	(if (defq i (find argb +livery_argbs)) (elem-get +livery_names i) "Car"))
-
 (defun cars-grid ()
 	; (cars-grid)
 	;the race's cars on the grid: the others in front of this one, each in
@@ -747,29 +741,7 @@
 	(race-field race (cat cars (list my_car)))
 	(drivers-load)
 	;each in its own colours again
-	(setq my_colours +my_livery my_argb (first +livery_argbs) car_argbs (slice +livery_argbs 1 -1))
-	(cast-begin))
-
-(defun cast-begin ()
-	; (cast-begin)
-	;this app's race said begun, to any that watch it, the others named by
-	;their colours and this car by its user's name, a race of no laps; not
-	;while it watches the drivers trained race
-	(unless (eql mode :train)
-		(setq my_clock +double_0 my_cast (cast-start my_run (. *name* :get_text) 0 race
-			(cat (map (const argb-name) car_argbs) (list (ifn (get '*env_node_user*) "You")))
-			(cat car_argbs (list my_argb)) (length cars)))))
-
-(defun cast-on (dt)
-	; (cast-on dt)
-	;this app's race on as long as it goes, a frame of it said each quarter
-	;second, those come to watch told all
-	(cond
-		((or (eql mode :train) (not my_cast)) (watch-poll my_run))
-		((not riding) (watch-poll my_run))
-		(:t (setq my_clock (+ my_clock dt))
-			(cast-laps my_cast (elem-get race +race_cars) my_clock)
-			(cast-frame my_cast race my_clock))))
+	(setq my_colours +my_livery my_argb (first +livery_argbs) car_argbs (slice +livery_argbs 1 -1)))
 
 (defun grid ()
 	; (grid)
@@ -790,10 +762,7 @@
 	(cond
 		((and (eql to :train) (not (eql mode :train))) (live-start))
 		((and (eql mode :train) (not (eql to :train))) (live-stop)))
-	(defq was mode)
 	(setq mode to held speed)
-	;back from watching, this app's race begun again
-	(and (eql was :train) (not (eql to :train)) circuit (cast-begin))
 	(when my_car
 		(elem-set my_car +car_lane +double_0)
 		(elem-set my_car +car_route :nil)
@@ -1206,7 +1175,6 @@
 			(each (lambda (car brain)
 					;the driver of its colour, or the rule
 					(defq xy (if brain (race-nn brain race car) (race-rule race car)))
-					(if my_cast (cast-asked my_cast (!) xy))
 					(bind '(x y) xy)
 					(race-drive race car x y dt))
 				cars car_brains))
@@ -1424,12 +1392,10 @@
 
 (defun live-start ()
 	; (live-start)
-	;the race of the drivers trained to be watched: a mailbox for what the
-	;run says, the run looked for at once
+	;the race of the drivers trained to be watched, a view only, nothing
+	;started: a mailbox for what the run says, the run looked for at once
 	(setq live_mbox (mail-mbox) live_run :nil live_look 0 live_names (list) live_argbs (list)
-		live_frames (list) live_play :nil live_seed 0 live_launched :nil)
-	;this app's own race, none while it watches, said so to any that watch it
-	(if my_run (watch-say my_run (list :idle (cat "watching " +live_run_name)))))
+		live_frames (list) live_play :nil live_seed 0))
 
 (defun live-stop ()
 	; (live-stop)
@@ -1446,29 +1412,27 @@
 (defun live-launch ()
 	; (live-launch)
 	;the drivers trained by a task of their own, train_task.lisp, on a node
-	;that shows no desktop, (watch-start)
+	;that shows no desktop, (watch-start), if none are; one going is
+	;watched, whoever started it
 	(watch-start +live_task +live_run_name))
 
 (defun live-halt ()
 	; (live-halt)
-	;the drivers trained asked to stop, wherever they are trained; watching,
-	;none started again till the training is chosen again
-	(defq run (or live_run (some (lambda (r) (if (eql (first r) +live_run_name) r)) (watch-runs))))
-	(if run (watch-ask (second run) '(:stop))))
+	;the drivers trained asked to stop, wherever they are trained and
+	;whoever started them
+	(watch-stop +live_run_name))
 
 (defun live-poll ()
 	; (live-poll)
-	;the run looked for every so often, joined if it is there, started if
-	;there is none as the watching begins, once; let go of if it is gone, and
-	;not started again, it was stopped; and what it has said since heard
+	;the run looked for every so often, joined if it is there, whoever
+	;started it; let go of if it is gone, or another of its name is there in
+	;its place, a run started again; and what it has said since heard
 	(defq now (pii-time))
 	(when (> (- now live_look) +live_look_rate)
 		(setq live_look now)
 		(defq run (some (lambda (r) (if (eql (first r) +live_run_name) r)) (watch-runs)))
-		(cond
-			((and live_run (not run)) (setq live_run :nil))
-			((and run (not live_run)) (setq live_run run live_launched :t) (watch-join (second run) live_mbox))
-			((and (not run) (not live_launched)) (setq live_launched :t) (live-launch))))
+		(and live_run (not (and run (eql (second run) (second live_run)))) (setq live_run :nil))
+		(when (and run (not live_run)) (setq live_run run) (watch-join (second run) live_mbox)))
 	(while (mail-poll (list live_mbox))
 		(live-heard (watch-heard (mail-read live_mbox)))))
 
@@ -1576,13 +1540,11 @@
 			(setq speed +double_0 gear 0 clutch +double_0 braking :nil slide +double_0 yaw +double_0 throttle +double_0 brake +double_0))
 		((eql mode :auto)
 			;the best driver, or the rule
-			(bind '(x y) (defq xy (if my_brain (race-nn my_brain race my_car) (race-rule race my_car))))
-			(if my_cast (cast-asked my_cast (length cars) xy))
+			(bind '(x y) (if my_brain (race-nn my_brain race my_car) (race-rule race my_car)))
 			(my-drive x y dt)
 			(gears-on dt :t i))
 		((eql mode :steer)
 			(defq x (point-across) y (point-pace))
-			(if my_cast (cast-asked my_cast (length cars) (list x (ifn y +double_0))))
 			(my-drive x y dt)
 			(gears-on dt :nil i))
 		(:t (hand-on dt)
@@ -1630,7 +1592,6 @@
 	(car-on dt)
 	(cars-on dt)
 	(ride-on dt)
-	(cast-on dt)
 	(sound-feed dt)
 	(defq seconds (/ (n2d (- now began)) +second))
 	(day-now seconds)
@@ -1950,8 +1911,6 @@
 	;where round it the car was, still there as it comes, on its line, and
 	;held still there if it was, to look at again
 	(setq ride_was (ifn (. *config* :find :ride) -1) riding_was (. *config* :find :riding))
-	;this app's race a run to watch, as the drivers trained are
-	(setq my_run (watch-open (cat "Drive race, " (ifn (get '*env_node_user*) "You"))))
 	(circuit-set (. *config* :find :circuit))
 	(setq due (+ (pii-time) +timer_rate))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
@@ -1998,6 +1957,7 @@
 						(setq music_on (not (. music :title)))
 						(if music_on (. music :start) (. music :stop))
 						(music-show))
+					((= id +event_start) (live-launch))
 					((= id +event_stop) (live-halt))
 					((= id +event_mode)
 						(mode-set (elem-get +modes (. *mode* :get_selected))))

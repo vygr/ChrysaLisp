@@ -14,7 +14,8 @@
 ; the kind of thing it is. One that watches may ask a run a thing,
 ; (watch-ask), a tree as what is said is, (:stop) say, which the run hears
 ; when it will, (watch-asked), and does as it does; a run asked to stop
-; stops.
+; stops, and every run of a name is asked so by (watch-stop). A run of
+; which there is to be one at a time is declared by (watch-alone).
 ;
 ; A run of more than one task speaks with more than one voice: another
 ; task makes a voice, (watch-voice), its mailbox given to the run, which
@@ -60,8 +61,6 @@
 ;		1000, 1 braking, metres gone, and how far round the circuit from
 ;		its start, decimetres, to place it on the road; not kept
 ;	(:race_end ((place name time best touches) ...))	the finish
-;	(:idle words)	no race of its own for now, and why, till the next
-;		start, Drive watching the drivers trained say
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/collections/tree.inc")
@@ -70,8 +69,11 @@
 ;the name every run is declared as; the kinds of which only the last is
 ;kept for one that comes to watch late, and those not kept at all, said
 ;as they pass, many a second
-(defq +watch_service "*Telemetry" +watch_last ''(:best :nets :race_start :race_end :idle :progress :race)
-	+watch_passing ''(:trial))
+(defq +watch_service "*Telemetry" +watch_last ''(:best :nets :race_start :race_end :progress :race)
+	+watch_passing ''(:trial)
+	;how long a run of one at a time waits for the mesh to hear of it, and
+	;of any other started with it, (watch-alone)
+	+watch_settle 2000000)
 
 (defun watch-open (name)
 	; (watch-open name) -> watch
@@ -79,6 +81,20 @@
 	;asked)
 	(defq mbox (mail-mbox))
 	(list (mail-declare mbox +watch_service name) mbox (list) (list) (list) (list)))
+
+(defun watch-alone (name)
+	; (watch-alone name) -> :nil | watch
+	;a run of which there is one at a time declared, (watch-open), unless one
+	;of its name is going already; of two started at once the one whose
+	;mailbox comes first goes on, the other let go of, :nil
+	(unless (some (lambda ((n &ignore)) (eql n name)) (watch-runs))
+		(defq watch (watch-open name))
+		(task-sleep +watch_settle)
+		(defq me (cat "" (elem-get watch 1)))
+		(if (every (lambda ((n mbox)) (or (not (eql n name)) (>= (cmp mbox me) 0))) (watch-runs))
+			watch
+			(watch-close watch)
+			:nil)))
 
 (defun watch-voice ()
 	; (watch-voice) -> watch
@@ -175,6 +191,11 @@
 	;longer than a mailbox and a byte, so it is not taken for one
 	(while (<= (length text) (inc +net_id_size)) (setq text (cat text " ")))
 	(mail-send run text))
+
+(defun watch-stop (name)
+	; (watch-stop name)
+	;every run of a name asked to stop, whoever started it and wherever
+	(each (lambda ((n mbox)) (if (eql n name) (watch-ask mbox '(:stop)))) (watch-runs)))
 
 (defun watch-asked (watch)
 	; (watch-asked watch) -> (thing ...)
