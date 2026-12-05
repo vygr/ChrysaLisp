@@ -1,0 +1,136 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; telemetry: a run, headless, says what it does as it goes to any that
+; watch it, on any machine of the mesh, the Telemetry app say: a training,
+; a race, anything that runs and has things to say
+;
+; A run declares the service *Telemetry, its info its name, (watch-open), so
+; every node of the mesh sees it, and says each thing that happens,
+; (watch-say), a tree: to each that watches, and kept, so one that comes to
+; watch late is told all that was said before, then the rest as it is
+; said, of :best and a race's start and end only the last. One that would
+; watch sends the run's mailbox its own, (watch-join), and reads what comes
+; to it, (watch-heard). What is said is the run's:
+; a list headed by a keyword, the kind of thing it is.
+;
+; A run of more than one task speaks with more than one voice: another
+; task makes a voice, (watch-voice), its mailbox given to the run, which
+; sends it each that comes to watch, (watch-relay), and it says what it
+; has to say to them, (watch-say), as the run does.
+;
+; A run of evolution strategies over candidates says, as Drive's trainer,
+; apps/demos/drive/train.lisp, does:
+;
+;	(:start name ((hp description argb learnt c) ...) units)	what it
+;		tries, each candidate's colour, a car's, how many steps it has
+;		learnt already, a run started again going on, and its id, and what
+;		its numbers are: (:units "s" :scale 1000 :step :low :measure :high)
+;		times in thousandths of seconds, of steps the lower the better
+;	(:step_start step races)	a step's races sent, how many
+;	(:trial c step sign score)	a race of a trial as it lands, not kept
+;	(:step c step mean low high secs)	a candidate's step, its trials' scores
+;	(:measure step ((c gain) ...))	each candidate's measure, on the rule
+;	(:drop c)	a candidate left behind
+;	(:join c hp description from argb)	a candidate come in its place,
+;		copied of the candidate from, its colour
+;	(:best c description params)	the best so far, its network
+;	(:done)
+;
+; and a race, as it is run, train_live.lisp's:
+;
+;	(:race_start name laps length plan cars)	a race begun, its
+;		circuit's name, its laps, a lap's length in metres, its plan,
+;		(:plan width height layers), lib/race/plan.inc, and each car
+;		(name colour) in the order of the :race cars
+;	(:race t ((place lap at x y angle kmh gap last best touches across
+;		lane pace braking gone) ...)) every quarter second of it, t ms:
+;		each car's place, the lap it is on, how far round it, 1000ths,
+;		where it is in the picture, decimetres, its way, 1000ths of a
+;		turn, its speed, its gap to the leader, its last and best lap, ms,
+;		0 none, its touches, how far across the road, decimetres, plus to
+;		the left, what its driver asks, its lane and its pace, -1000 to
+;		1000, 1 braking, and metres gone; not kept
+;	(:race_end ((place name time best touches) ...))	the finish
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/collections/tree.inc")
+
+;the name every run is declared as; the kinds of which only the last is
+;kept for one that comes to watch late, and those not kept at all, said
+;as they pass, many a second
+(defq +watch_service "*Telemetry" +watch_last ''(:best :race_start :race_end)
+	+watch_passing ''(:trial :race))
+
+(defun watch-open (name)
+	; (watch-open name) -> watch
+	;a run to be watched, declared, named: (entry mbox watchers said relays)
+	(defq mbox (mail-mbox))
+	(list (mail-declare mbox +watch_service name) mbox (list) (list) (list)))
+
+(defun watch-voice ()
+	; (watch-voice) -> watch
+	;another voice of a run, not declared: those that come to watch it are
+	;sent to its mailbox, (elem-get voice 1), by the run, (watch-relay)
+	(list :nil (mail-mbox) (list) (list) (list)))
+
+(defun watch-relay (watch mbox)
+	; (watch-relay watch mbox) -> watch
+	;a voice's mailbox, sent each that watches and each that comes to
+	(each (# (mail-send mbox %0)) (elem-get watch 2))
+	(push (elem-get watch 4) mbox)
+	watch)
+
+(defun watch-text (thing)
+	; (watch-text thing) -> str
+	;a thing said as a tree's text
+	(defq out (string-stream (cat "")))
+	(tree-save out thing)
+	(str out))
+
+(defun watch-poll (watch)
+	; (watch-poll watch) -> watch
+	;each that has come to watch since told all that was said before, now,
+	;so one that joins a run that is quiet a while is not left waiting
+	(bind '(& mbox watchers said relays) watch)
+	(while (mail-poll (list mbox))
+		(defq joiner (mail-read mbox))
+		(each (lambda ((& text)) (mail-send joiner text)) said)
+		(each (# (mail-send %0 joiner)) relays)
+		(push watchers joiner))
+	watch)
+
+(defun watch-say (watch thing)
+	; (watch-say watch thing) -> watch
+	;a thing said to each that watches and kept, one of +watch_last in
+	;place of the last of its kind, one of +watch_passing not; first each
+	;that has come to watch since is told all that was said before
+	(watch-poll watch)
+	(bind '(& mbox watchers said &ignore) watch)
+	(defq text (watch-text thing) kind (first thing))
+	(if (find kind +watch_last) (elem-set watch 3 (setq said (filter (lambda ((k &ignore)) (not (eql k kind))) said))))
+	(unless (find kind +watch_passing) (push said (list kind text)))
+	(each (# (mail-send %0 text)) watchers)
+	watch)
+
+(defun watch-close (watch)
+	; (watch-close watch)
+	;the run no longer declared
+	(elem-set watch 0 :nil))
+
+(defun watch-runs ()
+	; (watch-runs) -> ((name mbox) ...)
+	;each run there is to watch, its name and its mailbox
+	(map (lambda (entry)
+			;name,mailbox,system,info
+			(bind '(& id & &rest info) (split entry ","))
+			(list (join info ",") (hex-decode id)))
+		(mail-enquire (cat +watch_service ","))))
+
+(defun watch-join (run mbox)
+	; (watch-join run mbox)
+	;a run's mailbox told to say all it says to mbox
+	(mail-send run mbox))
+
+(defun watch-heard (msg)
+	; (watch-heard msg) -> thing
+	;what a run said, as it said it
+	(tree-load (string-stream msg)))

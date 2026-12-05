@@ -70,10 +70,18 @@
 	;a child is started, the word that it has comes to the task mailbox.
 	;If the children are to be away from this node, and there is another,
 	;it is on one of the others, each in turn, and off the nodes named too
-	;if there are others still; if they are to be here, it is on this one
+	;if there are others still; if they are to be here, it is on this one;
+	;if off the desktops, on any node of the mesh but those that show one
 	(defq mode +kn_call_run away (get :away this))
 	(when (eql away :here)
 		(setq mode +kn_call_pin nodes (list (task-nodeid))))
+	(when (eql away :gui)
+		;each node a desktop of this machine is on, by its @Gui; one of
+		;another machine's is not seen, its services are its own
+		(defq desks (map (# (cat "" (task-nodeid (mail-entry-id %0)))) (mail-enquire "@Gui,"))
+			clear (filter (# (not (find (cat "" %0) desks))) nodes))
+		;pinned, a task only run may be moved on to a desktop's node
+		(if (nempty? clear) (setq mode +kn_call_pin nodes clear)))
 	(when (or (eql away :t) (list? away))
 		(defq me (task-nodeid)
 			others (filter (# (not (eql %0 me))) (lisp-nodes :t))
@@ -139,6 +147,11 @@
 	;With an away of :here they are kept on this node, and no other: a
 	;child that has the GPU do its work, and draws where the GUI of this
 	;node shows it, lib/gpu/tris.inc.
+	;
+	;With an away of :gui they are on any node of the mesh but those of
+	;this machine that show a desktop, if there are others: work that runs
+	;flat out for long, a training, kept from the node a user is at, so its
+	;apps keep their pace.
 	(def this :path path :task_mbox task_mbox :reply_mbox reply_mbox
 		:queue (list) :out 0 :tried (Fmap) :tries 0 :away away
 		;the jobs given out again
@@ -348,10 +361,10 @@
 			((get :told this) :done (slice job +job_size -1) (slice msg +job_reply_size -1)))
 		(.super this :answered msg)))
 
-(defun jobs-farm (path units size retry_timeout on_reply &optional on_tries told)
-	; (jobs-farm path units size retry_timeout on_reply [on_tries told]) -> tries
+(defun jobs-farm (path units size retry_timeout on_reply &optional on_tries told away)
+	; (jobs-farm path units size retry_timeout on_reply [on_tries told away]) -> tries
 	;a farm run to its end by a task with nothing else to do: (Jobs path
-	;task_mbox reply_mbox size), or (Monitored) with told, given the units.
+	;task_mbox reply_mbox size away), or (Monitored) with told, given the units.
 	;Each answer is (on_reply msg jobs) -> :nil | num, what (:answered) or
 	;(:failed) says, and at 0 the farm is done. Each second told hears
 	;(told :tick), the jobs it gives back are heard from, then a job not
@@ -359,8 +372,8 @@
 	;was more than before (on_tries tries). Three times and the farm stops,
 	;and so does a read that gives nothing, the task told to go
 	(defq select (list (mail-mbox) (mail-mbox) (mail-mbox)) working :t tried 0
-		jobs (if told (Monitored path (first select) (second select) told size)
-			(Jobs path (first select) (second select) size)))
+		jobs (if told (Monitored path (first select) (second select) told size away)
+			(Jobs path (first select) (second select) size away)))
 	(. jobs :add units)
 	(mail-timeout (third select) 1000000 0)
 	(while working

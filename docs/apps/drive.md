@@ -318,9 +318,13 @@ view wants to the picture on the screen.
   it had as the last was let go. Off the picture, it runs straight, at
   that speed.
 
-* The map in the top right shows the plan of the circuit, the start in
-  red, the user's car as a black dot with the way it looks, and each other
-  car as a dot of its paint; it is a third of the picture's height.
+* The map in the top right shows the plan of the circuit, `plan.inc`:
+  the gravel, the road, its bridges edged red, its tunnels dim and
+  dashed, the kerbs and the start in red; the user's car as a black dot
+  with the way it looks, and each other car as a dot of its paint; it is a
+  third of the picture's height. The plan is data drawn by
+  `lib/race/plan.inc`, and the Telemetry app draws the same plan of a race
+  it watches.
 
 * The slider under the toolbar is the time of day.
 
@@ -872,3 +876,79 @@ dapple's reach, the sun's shade and the sub-frames:
 fewer are drawn, and the land and the trees are brought to the next coarser
 level nearer too, (land-morphs) being of it; fewer levels with trees draw
 fewer trees, and nearer.
+
+## The driver, trained
+
+A car's driver, the rule or a network, gives only two numbers each step,
+from where that car is: its lane, x, and its pace, y, each -1 to 1, as the
+pointer gives them in Point mode, scaled from the window. `race.inc` does
+the rest, (race-drive): the lane eased to x, the path planned from where
+the car is, the speed from y, never faster than its path's bends and the
+car in its way let it, never sliding, never alongside another within a
+car's width. So a driver chooses only the line and the pace, to pass, to
+hold back, to keep clear; it never learns to hold a car on the road.
+
+### The rule and the network
+
+The rule, (race-rule), drives each car at the speed its plan and skill
+give, behind the car in front wherever it is across the road, so none
+passes. A network drives a car by what that car sees, (car-sight), 31
+numbers, each -1 to 1: its speed, where it is across the road, its lane,
+and how far it heads across the road's way; at 10, 20, 40, 80 and 160 m
+ahead where the line is across the road, how sharply it bends and how much
+faster the plan goes there; and the two cars nearest ahead and the two
+behind within 100 m, how far, how far across from it and how much faster.
+Its two outputs are x and y, (race-nn).
+
+### How it is learnt
+
+The networks are learnt by evolution strategies, `lib/nn/es.inc`, from
+real races on the demo's circuits, `train.lisp`, run headless on the
+mesh, for as long as it is left to:
+
+```code
+lisp -r (import {apps/demos/drive/train.lisp})
+```
+
+* A trial is a race of so many laps from the grid behind the start line,
+  `train.inc`, (trial-race): the field the rule's cars at quicknesses of
+  the race's seed, the car tried at the back. The race runs till that car
+  is back over the line the last time, and its score is its time, half a
+  second more for each car it touched, a touch counted as it begins; one
+  that is too slow is called off at 15 m/s. Only the one car differs
+  between two races of the same seed, so a score is its own.
+* A step tries a network moved a little each way by the noise of a seed,
+  plus and minus, in pairs, and moves it toward those that were home
+  sooner. Each trial is a job of a farm, `train_child.lisp`, a child a node
+  of the mesh but those that show a desktop, so a step's hundreds of
+  races run at once and the apps of the one at the machine keep their pace.
+* A driver is a set of hyperparameters, (depth width act sigma rate pairs
+  laps), and its network: the network's layers, their width and
+  activation, its two outputs tanh; how much noise, how fast it learns,
+  how many pairs a step, how many laps a race; and a car's colour, black
+  or a livery, the colour it is shown in everywhere.
+* Eight drivers are trained as a population, as Jaderberg et al.'s
+  population based training is: a round, each learns a few steps, then
+  all are raced on races none learnt on, against the rule in the same
+  seat, measured by how many seconds sooner each is home. The worst two
+  are given up and the best two copied in their place, network and all,
+  their noise and rate moved up or down a little, and now and then their
+  pairs halved or doubled; each copy takes the colour of the one it
+  replaces. So the hyperparameters are learnt as the networks are, and a
+  good shape of network spreads by being copied.
+* The eight are kept after every round, `drivers.tre`, a tree: each
+  driver's hyperparameters, network, steps learnt, gain and colour, and
+  the history of the rounds. A run starts from them, so it is stopped and
+  started at will, and the drivers are a file the app drives with.
+
+### Watched as it learns
+
+Everything the training does is said as it goes, `lib/task/watch.inc`,
+to the Telemetry app on any machine of the mesh: each driver's step and
+each race as it lands, the measures, the drivers given up and copied, the
+best network. Beside it the eight drivers race each other at real time,
+`train_live.lisp`, a car each, three laps on circuits of the app's names,
+one after another, and say every car's place, lap, gap, laps and what its
+driver asks of it four times a second, with the circuit's plan,
+`plan.inc`, the map the app's own corner shows: a timing screen and a map
+of the race to watch while they learn.

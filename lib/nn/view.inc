@@ -31,9 +31,10 @@
 ;cell greys), places the (x y) of each tile, greys a nums of a byte each
 ;number, or :nil till shown
 
-;a weight's brightness, the least top of a map, the most of a grey, and
-;the least span a map is scaled by
-(defq +nn_view_bright (n2d 200) +nn_view_top_least (n2d 0.001) +nn_view_grey_most (n2d 255)
+;the least a link is seen, of 255, a weak one not lost on the dark back; a
+;weight's brightness, the least top of a map, the most of a grey, and the
+;least span a map is scaled by
+(defq +nn_view_faintest 80 +nn_view_bright (n2d 200) +nn_view_top_least (n2d 0.001) +nn_view_grey_most (n2d 255)
 	+nn_view_span_least (n2d 0.0001))
 
 (defun nn-view-rect (w h)
@@ -165,7 +166,7 @@
 								(bind '(x y) (nn-view-unit (elem-get from i)))
 								(. fig :set_outline (list (list :nil (path (n2q x) (n2q y)
 									(get :fig_x bar) (+ (get :fig_y bar) 5.0)))))
-								(defq a (min 255 (n2i (* (/ (n2d (elem-get row i)) top) +nn_view_bright))))
+								(defq a (max +nn_view_faintest (min 255 (n2i (* (/ (n2d (elem-get row i)) top) +nn_view_bright)))))
 								(def fig :fig_stroke (+ (<< a 24) (logand +nn_view_link 0xffffff))))
 							(:t (def fig :fig_stroke 0))))
 					best))

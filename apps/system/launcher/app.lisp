@@ -35,7 +35,7 @@
 			'Demos (scatter (Emap) :collapsed :nil
 				:apps '("boing" "freeball" "bubbles" "opcodes" "canvas" "raymarch" "surface" "flight" "space" "water" "drive"))
 			'Science (scatter (Emap) :collapsed :nil
-				:apps '("molecule" "pcb" "mandelbrot" "mesh" "digits")))))
+				:apps '("molecule" "pcb" "mandelbrot" "mesh" "digits" "telemetry")))))
 
 (defun config-load ()
 	(setq *config* (with-read-lock +config_file
