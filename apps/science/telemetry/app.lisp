@@ -71,7 +71,7 @@
 	;buttons, (runs-show)
 	cars_n -1 rows_n -1 runs_n -1
 	;a run joined, its first word not heard yet, the last's pictures shown
-	switching :nil show_race :nil
+	switching :nil show_race :nil show_t 0 +show_wait 1500000
 	*rows* (list) *tower* (list) *tower_heads* :nil *car_buttons* (list) *run_buttons* (list) last_t 0 look_t 0
 	;the pictures, by name: (backdrop canvas width height front), a front
 	;one clear, over another; those made new not yet shown, each (backdrop
@@ -852,9 +852,15 @@
 			(heard (watch-heard msg))
 			(while (mail-poll (list watch_mbox))
 				(heard (watch-heard (mail-read watch_mbox))))
-			(pictures-whole)
-			(when show_race (setq show_race :nil) (. *stack* :show_tab 0)))
-		((heard (watch-heard msg)))))
+			(pictures-whole))
+		((heard (watch-heard msg))))
+	;a run picked: its race tab shown once its race has come, start and a
+	;frame, from the race's own voice, drawn whole behind, never built in
+	;sight; or a while on, a run with no race
+	(when (and show_race (or (and race_info race_frame) (> (- (pii-time) show_t) +show_wait)))
+		(setq show_race :nil)
+		(pictures-whole)
+		(. *stack* :show_tab 0)))
 
 (defun look ()
 	;the runs there are, the first watched if none is, or if the one
@@ -957,7 +963,7 @@
 			((<= +event_run id (+ +event_run +runs_most -1))
 				(when (< (- id +event_run) (length runs))
 					;its race shown with its pictures, at once, (switched)
-					(setq show_race :t)
+					(setq show_race :t show_t (pii-time))
 					(watch (elem-get runs (- id +event_run)))))
 			;the runs this app can start, Drive's drivers trained, one that is
 			;not going started; the run watched asked to stop
