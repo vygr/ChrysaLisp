@@ -84,16 +84,19 @@
 	;it is on one of the others, each in turn, and off the nodes named too
 	;if there are others still; if they are to be here, it is on this one;
 	;if off the desktops, where the farm puts it, but on a node that shows
-	;none: a herd's node, (Local), that does, the next of this machine's
-	;that does not
+	;none, nor this one if another is clear: a herd's node, (Local), that
+	;is, the next of this machine's that is not
 	(defq mode +kn_call_run away (get :away this))
 	(when (eql away :here)
 		(setq mode +kn_call_pin nodes (list (task-nodeid))))
 	(when (eql away :gui)
-		;pinned, a task only run may be moved on to a desktop's node
+		;pinned, a task only run may be moved on to a desktop's node; and
+		;off this node too, its farm's and what else it runs, if another is
+		;clear
 		(setq mode +kn_call_pin nodes (off-desktops nodes))
-		(when (some (const desktop?) nodes)
-			(defq clear (off-desktops (lisp-nodes :t)))
+		(when (some (# (or (desktop? %0) (eql (cat "" %0) (cat "" (task-nodeid))))) nodes)
+			(defq clear (off-desktops (lisp-nodes :t)) others (filter (# (not (eql (cat "" %0) (cat "" (task-nodeid))))) clear))
+			(if (nempty? others) (setq clear others))
 			(setq nodes (list (elem-get clear (% key (length clear)))))))
 	(when (or (eql away :t) (list? away))
 		(defq me (task-nodeid)
@@ -162,10 +165,10 @@
 	;node shows it, lib/gpu/tris.inc.
 	;
 	;With an away of :gui they are on the nodes but those of this machine
-	;that show a desktop, if there are others, each in turn: of the mesh,
-	;or of this machine for a herd: work that runs flat out for long, a
-	;training, kept from the node a user is at, so its apps keep their
-	;pace.
+	;that show a desktop, and this one, if there are others, each in turn:
+	;of the mesh, or of this machine for a herd: work that runs flat out for
+	;long, a training, kept from the node a user is at, so its apps keep
+	;their pace, and from the farm's own, its mail and what else it runs.
 	(def this :path path :task_mbox task_mbox :reply_mbox reply_mbox
 		:queue (list) :out 0 :tried (Fmap) :tries 0 :away away
 		;the jobs given out again

@@ -111,8 +111,8 @@
 			:flow_flags +flow_flag_align_vcenter)) :connect +event_runs)
 		(ui-label *pace* (:text "" :font :font_body :min_width 480
 			:flow_flags +flow_flag_align_vcenter))
-		(ui-progress *progress* (:value 0 :maximum 1 :min_width 140 :min_height 10))
-		(ui-backdrop _ (:paper :paper_toolbar)))
+		;the step's progress, the rest of the row
+		(ui-progress *progress* (:value 0 :maximum 1 :min_width 140 :min_height 10)))
 	(ui-stack *stack* '("race" "training" "runs") ()
 		;the race: the cars' buttons, then on the left the tower, the car
 		;looked at and its traces, on the right the map

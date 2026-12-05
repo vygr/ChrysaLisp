@@ -23,8 +23,9 @@
 	;run is looked for
 	+live_words "lib/text/english.txt" +live_least 4 +live_most 8 +live_a (code "a") +live_z (code "z")
 	+live_laps 3 +live_rest 10 +live_look 10
-	;microseconds in a second; how much longer than its slowest a race may go
-	+live_micro (n2d 1000000) +live_spare (n2d 60)
+	;microseconds in a second; how much longer than its slowest a race may go;
+	;the most it is behind the clock, seconds, a frame of the app's
+	+live_micro (n2d 1000000) +live_spare (n2d 60) +live_behind (n2d 0.05)
 	;how long the drivers are waited for before the first race, microseconds
 	+live_first 10000000
 	;the drivers of the next race, ((id brain) ...), whether to go on, and
@@ -92,9 +93,10 @@
 	;a driver's car as quick as any
 	(each (lambda (car brain) (if brain (elem-set car +car_skill +double_1))) cars brains)
 	(while (and *live_on* (< clock clock_most) (not (cast-home? cast)))
-		;as far as the clock, but never more than a second behind it
+		;as far as the clock, but never more than a frame behind it: a node
+		;busy, the race goes on a little slow, never in rushes to catch up
 		(defq clock_due (/ (n2d (- (pii-time) t0)) +live_micro))
-		(when (> (- clock_due clock) +double_1)
+		(when (> (- clock_due clock) +live_behind)
 			(setq t0 (- (pii-time) (n2i (* clock +live_micro))) clock_due clock))
 		(while (< clock clock_due)
 			;each car driven a step, what its driver asked of it kept

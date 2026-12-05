@@ -317,17 +317,21 @@
 	+modes ''(:auto :steer :drive :train)
 	;watching the drivers trained race, :train, train.lisp: the run's name,
 	;the task that trains them if there is none, how often the runs are
-	;looked for, how long between the race's frames; the run watched and
+	;looked for, ms in a second; the run watched and
 	;the mailbox it says to, whether the app started it, when the runs
 	;were last looked at; the race's cars, their names and colours, the
 	;seed of its circuit, its last two frames and when the last came; the
 	;driver followed, the newest copied in; this car's colours
 	+live_run_name "Drive drivers" +live_task "apps/demos/drive/train_task.lisp"
-	+live_look_rate 3000000 +live_frame (n2d 250000)
+	+live_look_rate 3000000 +live_ms (n2d 1000)
 	;a race's way, 1000ths of a turn, in radians
 	+live_turn (/ +double_2pi (n2d 1000))
 	live_run :nil live_mbox :nil live_launched :nil live_look 0
-	live_names (list) live_argbs (list) live_seed 0 live_prev :nil live_cur :nil live_at 0
+	live_names (list) live_argbs (list) live_seed 0 live_frames (list) live_play :nil live_seen 0
+	;the race played this far behind its newest frame, ms, eased toward it
+	;so far a second at most, ms, and the frames kept; frames stopped this
+	;long, microseconds, and the cars rest
+	+live_delay (n2d 500) +live_drift (n2d 2000) +live_kept 12 +live_stale 1500000
 	live_follow :nil my_colours +my_livery
 	;the colour of this car and of each other, as the race says them, of
 	;race.inc's +livery_argbs
@@ -1423,7 +1427,7 @@
 	;the race of the drivers trained to be watched: a mailbox for what the
 	;run says, the run looked for at once
 	(setq live_mbox (mail-mbox) live_run :nil live_look 0 live_names (list) live_argbs (list)
-		live_prev :nil live_cur :nil live_seed 0 live_launched :nil)
+		live_frames (list) live_play :nil live_seed 0 live_launched :nil)
 	;this app's own race, none while it watches, said so to any that watch it
 	(if my_run (watch-say my_run (list :idle (cat "watching " +live_run_name)))))
 
@@ -1455,15 +1459,15 @@
 (defun live-poll ()
 	; (live-poll)
 	;the run looked for every so often, joined if it is there, started if
-	;there is none and the app has not; let go of if it is gone; and what it
-	;has said since heard
+	;there is none as the watching begins, once; let go of if it is gone, and
+	;not started again, it was stopped; and what it has said since heard
 	(defq now (pii-time))
 	(when (> (- now live_look) +live_look_rate)
 		(setq live_look now)
 		(defq run (some (lambda (r) (if (eql (first r) +live_run_name) r)) (watch-runs)))
 		(cond
 			((and live_run (not run)) (setq live_run :nil))
-			((and run (not live_run)) (setq live_run run) (watch-join (second run) live_mbox))
+			((and run (not live_run)) (setq live_run run live_launched :t) (watch-join (second run) live_mbox))
 			((and (not run) (not live_launched)) (setq live_launched :t) (live-launch))))
 	(while (mail-poll (list live_mbox))
 		(live-heard (watch-heard (mail-read live_mbox)))))
@@ -1476,9 +1480,14 @@
 		(:race_start
 			(bind '(& name & & & race_cars) thing)
 			(setq live_names (map (const first) race_cars) live_argbs (map (const second) race_cars)
-				live_prev :nil live_cur :nil live_seed (circuit-seed name))
+				live_frames (list) live_play :nil live_seed (circuit-seed name))
 			(unless (= live_seed seed) (circuit-set name)))
-		(:race (setq live_prev live_cur live_cur (third thing) live_at (pii-time)))
+		;a frame kept, at its race time, the last few
+		(:race
+			(push live_frames (list (n2d (second thing)) (third thing)))
+			(if (> (length live_frames) +live_kept)
+				(setq live_frames (slice live_frames (- (length live_frames) +live_kept) -1)))
+			(setq live_seen (pii-time)))
 		(:join (setq live_follow (second thing)))))
 
 (defun live-colours (argb)
@@ -1493,13 +1502,28 @@
 
 (defun live-place (dt)
 	; (live-place dt) -> :t | :nil
-	;each car of the race where its last two frames say, eased between
-	;them, its colours the race's: the one followed, the newest driver
-	;copied in, or the first, the best, this car the eye rides behind,
-	;the rest the others; :nil if there is no race to show
-	(defq cur live_cur prev (ifn live_prev live_cur) n (length live_names))
-	(when (and circuit cur (= live_seed seed) (= (length cur) n) (= (length prev) n) (= n (inc (length cars))))
-		(defq u (min +double_1 (/ (n2d (- (pii-time) live_at)) +live_frame)) len (. circuit :find :length)
+	;each car of the race where its frames say, played +live_delay behind
+	;the newest along the race's own clock, eased between the two either
+	;side, so frames that come unevenly move it evenly; its colours the
+	;race's: the one followed, the newest driver copied in, or the first,
+	;the best, this car the eye rides behind, the rest the others; :nil if
+	;there is no race to show, its frames stopped
+	(defq n (length live_names) frames live_frames)
+	(when (and circuit (> (length frames) 1) (= live_seed seed) (= n (inc (length cars)))
+			(< (- (pii-time) live_seen) +live_stale)
+			(every (lambda ((& cs)) (= (length cs) n)) frames))
+		(defq newest (first (last frames)) want (- newest +live_delay))
+		;the race's time played, eased toward where it should be, so far
+		;behind it, never past the newest
+		(setq live_play (cond
+			((or (not live_play) (> (abs (- want live_play)) +live_drift)) want)
+			((+ live_play (* dt +live_ms (+ +double_1 (max (neg +double_1/4) (min +double_1/4 (/ (- want live_play) +live_drift)))))))))
+		(setq live_play (min live_play newest))
+		;the frames either side of it, and how far between
+		(defq i (ifn (some (lambda ((t &ignore)) (if (> t live_play) (!))) frames) (dec (length frames))) i (max 1 i)
+			f0 (elem-get frames (dec i)) f1 (elem-get frames i)
+			u (max +double_0 (min +double_1 (/ (- live_play (first f0)) (max +double_1 (- (first f1) (first f0))))))
+			len (. circuit :find :length)
 			follow (ifn (and live_follow (find (cat "#" (str live_follow)) live_names)) 0) k -1)
 		(each (lambda (c0 c1 argb)
 				;so far round, across, its way and its speed, the way the
@@ -1510,7 +1534,7 @@
 				(cond ((< (- s1 s0) (neg (/ len +double_2))) (setq s1 (+ s1 len))) ((> (- s1 s0) (/ len +double_2)) (setq s1 (- s1 len))))
 				(cond ((< (- a1 a0) (neg +double_pi)) (setq a1 (+ a1 +double_2pi))) ((> (- a1 a0) +double_pi) (setq a1 (- a1 +double_2pi))))
 				(defq at_s (+ s0 (* (- s1 s0) u)) at_x (+ x0 (* (- x1 x0) u)) at_a (+ a0 (* (- a1 a0) u))
-					v (/ (n2d (elem-get c1 6)) +kmh))
+					v (/ (+ (n2d (elem-get c0 6)) (* (n2d (- (elem-get c1 6) (elem-get c0 6))) u)) +kmh))
 				(cond
 					((= (!) follow)
 						(setq ride at_s across at_x angle at_a speed v braking (= (elem-get c1 14) 1)
@@ -1525,7 +1549,7 @@
 						(elem-set car +car_v v)
 						(elem-set car +car_colours (live-colours argb))
 						(elem-set car +car_spin (+ (elem-get car +car_spin) (min (/ (* v dt) +race_wheel_r) +spin_step))))))
-			prev cur live_argbs)
+			(second f0) (second f1) live_argbs)
 		:t))
 
 (defun car-on (dt)
