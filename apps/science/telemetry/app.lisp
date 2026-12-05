@@ -205,9 +205,9 @@
 						(unless heads
 							(. cand_row :connect (+ +event_cand (dec (!))))
 							(push *rows* cand_row))))
-				(ui-backdrop *gain_back* (:style :lines :spacing 24 :ink 0xff3a4454 :paper +chart_back :min_width +chart_w :min_height +gain_h)
+				(ui-backdrop *gain_back* (:style :plain :paper +chart_back :min_width +chart_w :min_height +gain_h)
 					(ui-element *gain_canvas* (Canvas +chart_w +gain_h)))
-				(ui-backdrop *mean_back* (:style :lines :spacing 24 :ink 0xff3a4454 :paper +chart_back :min_width +chart_w :min_height +mean_h)
+				(ui-backdrop *mean_back* (:style :plain :paper +chart_back :min_width +chart_w :min_height +mean_h)
 					(ui-element *mean_canvas* (Canvas +chart_w +mean_h)))))
 			(ui-backdrop _ (:paper +chart_back)))
 		;the runs there are, a button each, pressed watched
