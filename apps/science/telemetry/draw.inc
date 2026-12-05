@@ -68,6 +68,8 @@
 	;moving: :t if it drew
 	(when (or force (some (# (nempty? (get :fig_comps %0))) (rostrum-walk stage)))
 		(. stage :tick dt)
+		;cleared to clear, the back's lines seen behind
+		(. canvas :fill 0)
 		(. stage :draw canvas)
 		:t))
 
