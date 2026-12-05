@@ -181,15 +181,16 @@
 	;slanted along the light is not in its own shade, (sun_push)
 	+sun_push (n2d 1.5)
 	;its pixels across: 4096, the most a Raspberry Pi 4's GPU draws into
-	+sun_low (n2d 0.08) +sun_texels 4096 +sun_size (n2d 720) +sun_deep (n2d 1500) +sun_ahead (n2d 0.32)
-	+sun_moved (n2d 90) +sun_turned (n2d 0.99996) +sun_every 3000000
+	+sun_low (n2d 0.08) +sun_texels 4096 +sun_size (n2d 610) +sun_deep (n2d 1500) +sun_ahead (n2d 0.48)
+	+sun_moved (n2d 90) +sun_turned (n2d 0.99996) +sun_every 3000000 +sun_looked (n2d 0.866)
 	;the cars' sun map, near.shader, the cars alone, drawn each frame as they
 	;move by the GPU as a pass when it draws the sun's: how many pixels
 	;across, how far across and deep, and how far ahead of the eye of its
 	;size its middle is; and a picture of nothing for frames not drawn so
-	+near_texels 2048 +near_size (n2d 48) +near_deep (n2d 120) +near_ahead (n2d 0.3) near_blank :nil
+	+near_texels 2048 +near_size (n2d 40) +near_deep (n2d 120) +near_ahead (n2d 0.45) near_blank :nil
 	sun_map :nil sun_drawn_at (doubles +double_0 +double_0 +double_0)
 	sun_drawn_way (doubles +double_0 +double_0 +double_0) sun_drawn_time 0
+	sun_drawn_look (doubles +double_0 +double_0)
 	;when the GPU draws the frames, the sun's map is a pass of the frame
 	;that wants it, drawn on the GPU and kept there, nothing read back,
 	;(:frame): the pass to give, (lens pass), the view the one drawn was
@@ -1143,16 +1144,22 @@
 	; (sun-update drawn)
 	;the sun's map drawn again, if it is on, the sun is up and the map is
 	;not being drawn, once its middle, ahead of the eye, has moved
-	;+sun_moved, the sun has turned, or +sun_every has gone: the land drawn
-	;near it, its trees, and the road there, all that can cast a shade on it
+	;+sun_moved, the view has turned past +sun_looked, the sun has turned,
+	;or +sun_every has gone: the land drawn near it, its trees, and the
+	;road there, all that can cast a shade on it. Its middle +sun_ahead of
+	;it ahead of the eye, its back a little behind, none of the map wasted
+	;on what is out of view; a turn of the view draws it again before what
+	;the view turns to is off it
 	(defq now (pii-time) ahead (* +sun_size +sun_ahead)
 		at (doubles (+ (first eye) (* (first forward) ahead)) (second eye) (+ (third eye) (* (third forward) ahead)))
-		moved (nums-sub at sun_drawn_at) gpu (sun-on-gpu?))
+		moved (nums-sub at sun_drawn_at) gpu (sun-on-gpu?)
+		look (vector-norm (doubles (first forward) (third forward))))
 	;a change of who draws the frames, the map drawn again the other way
 	(unless (eql gpu sun_gpu_was)
 		(setq sun_gpu_was gpu sun_gpu_lens :nil sun_pass :nil sun_drawn_time 0))
 	(when (and sun_on (> (second sun_at) +sun_low) (or gpu (not (. sun_map :busy))) (not sun_pass)
 			(or (not (if gpu sun_gpu_lens (. sun_map :lens))) (> (nums-dot moved moved) (* +sun_moved +sun_moved))
+				(< (nums-dot look sun_drawn_look) +sun_looked)
 				(< (nums-dot sun_at sun_drawn_way) +sun_turned) (> (- now sun_drawn_time) +sun_every)))
 		(defq lens (sun-lens at sun_at +sun_size +sun_deep +sun_texels) vals (list (list 'sun_lens lens))
 			draws (list) flat (land-flat) morphs (land-morphs))
@@ -1173,7 +1180,7 @@
 				(push draws (list mid vals '() '() road_sun_files)))))
 		(if gpu (setq sun_pass (list lens (list "sun" +sun_texels +sun_texels :t draws)))
 			(. sun_map :draw lens draws))
-		(setq sun_drawn_at at sun_drawn_way sun_at sun_drawn_time now
+		(setq sun_drawn_at at sun_drawn_way sun_at sun_drawn_time now sun_drawn_look look
 			sun_eyes (cat (list (list lens (cat eye))) (slice sun_eyes 0 (min 3 (length sun_eyes)))))))
 
 ;;;;;;;;;;;;;;;;
