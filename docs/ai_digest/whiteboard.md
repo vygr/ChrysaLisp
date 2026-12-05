@@ -942,10 +942,19 @@ A diagram that is thought out and not worked out from data is a scene:
 sides that face, `(dia-say)` for words, and `(dia-scene-doc scene)`.
 
 The diagrams in the pages of the docs are scripts, `docs/diagrams/*.lisp`,
-a scene each, that end with `(diagram "name" doc)`. `make docs` runs every
-one and saves `docs/diagrams/name.cwb` beside it, and a page shows it with
-an `image` section. To change one, change its script and `make docs`. To
-see one as you write it, `cwb docs/diagrams/name.cwb -k -o name.tga`.
+a scene each, that end with `(diagram "name" doc)`. `make all docs` runs
+every one and saves `docs/diagrams/name.cwb` beside it, and a page shows it
+with an `image` section; `make docs` leaves them as they are, so it stays
+quick. To change one, change its script and `make all docs`. To see one as
+you write it, `cwb docs/diagrams/name.cwb -k -o name.tga`.
+
+A diagram drawn from data that takes real work to make, the land of a
+portal at each stage of its making say, reads it from a file beside it,
+`docs/diagrams/name.inc`, made once by a bake, a script of the app it is
+of, and kept: the bake writes the file, its first line `;made by path`,
+the path of the bake. `make all docs` runs each bake so named, each in a
+pipe of its own, before the scripts, so the diagram is drawn from the code
+as it is; `make docs` never does, and needs nothing of the app.
 
 `make docs` makes the diagrams of the reference with it, from the source,
 each time: a card for every VP class, `docs/reference/vp_classes/`, with

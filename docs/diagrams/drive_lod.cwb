@@ -1,0 +1,2553 @@
+((:Emap 1)
+	:version 1
+	:width 786
+	:height 537
+	:background 0
+	:style :plain
+	:grid 32
+	:next_id 183
+	:items
+	((:list 1)
+		((:list 7)
+			:group
+			:id
+			1
+			:items
+			((:list 179)
+				((:list 17)
+					:shape
+					:id
+					2
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"The chunks round the eye, seen from above"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						18.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					3
+					:d
+					"M 0 30 L 60 30 60 90 0 90 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					4
+					:d
+					"M 60 30 L 120 30 120 90 60 90 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					5
+					:d
+					"M 0 90 L 60 90 60 150 0 150 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					6
+					:d
+					"M 60 90 L 120 90 120 150 60 150 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					7
+					:d
+					"M 120 30 L 180 30 180 90 120 90 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					8
+					:d
+					"M 180 30 L 240 30 240 90 180 90 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					9
+					:d
+					"M 120 90 L 150 90 150 120 120 120 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					10
+					:d
+					"M 150 90 L 180 90 180 120 150 120 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					11
+					:d
+					"M 120 120 L 150 120 150 150 120 150 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					12
+					:d
+					"M 150 120 L 180 120 180 150 150 150 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					13
+					:d
+					"M 180 90 L 210 90 210 120 180 120 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					14
+					:d
+					"M 210 90 L 240 90 240 120 210 120 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					15
+					:d
+					"M 180 120 L 210 120 210 150 180 150 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					16
+					:d
+					"M 210 120 L 240 120 240 150 210 150 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					17
+					:d
+					"M 240 30 L 300 30 300 90 240 90 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					18
+					:d
+					"M 300 30 L 360 30 360 90 300 90 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					19
+					:d
+					"M 240 90 L 270 90 270 120 240 120 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					20
+					:d
+					"M 270 90 L 300 90 300 120 270 120 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					21
+					:d
+					"M 240 120 L 270 120 270 150 240 150 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					22
+					:d
+					"M 270 120 L 300 120 300 150 270 150 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					23
+					:d
+					"M 300 90 L 360 90 360 150 300 150 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					24
+					:d
+					"M 0 150 L 60 150 60 210 0 210 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					25
+					:d
+					"M 60 150 L 90 150 90 180 60 180 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					26
+					:d
+					"M 90 150 L 120 150 120 180 90 180 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					27
+					:d
+					"M 60 180 L 90 180 90 210 60 210 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					28
+					:d
+					"M 90 180 L 120 180 120 210 90 210 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					29
+					:d
+					"M 0 210 L 60 210 60 270 0 270 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					30
+					:d
+					"M 60 210 L 90 210 90 240 60 240 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					31
+					:d
+					"M 90 210 L 120 210 120 240 90 240 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					32
+					:d
+					"M 60 240 L 90 240 90 270 60 270 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					33
+					:d
+					"M 90 240 L 120 240 120 270 90 270 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					34
+					:d
+					"M 120 150 L 150 150 150 180 120 180 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					35
+					:d
+					"M 150 150 L 180 150 180 180 150 180 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					36
+					:d
+					"M 120 180 L 135 180 135 195 120 195 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					37
+					:d
+					"M 135 180 L 150 180 150 195 135 195 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					38
+					:d
+					"M 120 195 L 135 195 135 210 120 210 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					39
+					:d
+					"M 135 195 L 150 195 150 210 135 210 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					40
+					:d
+					"M 150 180 L 165 180 165 195 150 195 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					41
+					:d
+					"M 165 180 L 180 180 180 195 165 195 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					42
+					:d
+					"M 150 195 L 165 195 165 210 150 210 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					43
+					:d
+					"M 165 195 L 180 195 180 210 165 210 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					44
+					:d
+					"M 180 150 L 210 150 210 180 180 180 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					45
+					:d
+					"M 210 150 L 240 150 240 180 210 180 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					46
+					:d
+					"M 180 180 L 195 180 195 195 180 195 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					47
+					:d
+					"M 195 180 L 210 180 210 195 195 195 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					48
+					:d
+					"M 180 195 L 195 195 195 210 180 210 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					49
+					:d
+					"M 195 195 L 210 195 210 210 195 210 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					50
+					:d
+					"M 210 180 L 225 180 225 195 210 195 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					51
+					:d
+					"M 225 180 L 240 180 240 195 225 195 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					52
+					:d
+					"M 210 195 L 225 195 225 210 210 210 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					53
+					:d
+					"M 225 195 L 240 195 240 210 225 210 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					54
+					:d
+					"M 120 210 L 135 210 135 225 120 225 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					55
+					:d
+					"M 135 210 L 150 210 150 225 135 225 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					56
+					:d
+					"M 120 225 L 135 225 135 240 120 240 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					57
+					:d
+					"M 135 225 L 150 225 150 240 135 240 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					58
+					:d
+					"M 150 210 L 165 210 165 225 150 225 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					59
+					:d
+					"M 165 210 L 180 210 180 225 165 225 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					60
+					:d
+					"M 150 225 L 165 225 165 240 150 240 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					61
+					:d
+					"M 165 225 L 180 225 180 240 165 240 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					62
+					:d
+					"M 120 240 L 135 240 135 255 120 255 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					63
+					:d
+					"M 135 240 L 150 240 150 255 135 255 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					64
+					:d
+					"M 120 255 L 135 255 135 270 120 270 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					65
+					:d
+					"M 135 255 L 150 255 150 270 135 270 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					66
+					:d
+					"M 150 240 L 165 240 165 255 150 255 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					67
+					:d
+					"M 165 240 L 180 240 180 255 165 255 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					68
+					:d
+					"M 150 255 L 165 255 165 270 150 270 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					69
+					:d
+					"M 165 255 L 180 255 180 270 165 270 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					70
+					:d
+					"M 180 210 L 195 210 195 225 180 225 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					71
+					:d
+					"M 195 210 L 210 210 210 225 195 225 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					72
+					:d
+					"M 180 225 L 195 225 195 240 180 240 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					73
+					:d
+					"M 195 225 L 210 225 210 240 195 240 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					74
+					:d
+					"M 210 210 L 225 210 225 225 210 225 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					75
+					:d
+					"M 225 210 L 240 210 240 225 225 225 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					76
+					:d
+					"M 210 225 L 225 225 225 240 210 240 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					77
+					:d
+					"M 225 225 L 240 225 240 240 225 240 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					78
+					:d
+					"M 180 240 L 195 240 195 255 180 255 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					79
+					:d
+					"M 195 240 L 210 240 210 255 195 255 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					80
+					:d
+					"M 180 255 L 195 255 195 270 180 270 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					81
+					:d
+					"M 195 255 L 210 255 210 270 195 270 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					82
+					:d
+					"M 210 240 L 225 240 225 255 210 255 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					83
+					:d
+					"M 225 240 L 240 240 240 255 225 255 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					84
+					:d
+					"M 210 255 L 225 255 225 270 210 270 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					85
+					:d
+					"M 225 255 L 240 255 240 270 225 270 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					86
+					:d
+					"M 240 150 L 270 150 270 180 240 180 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					87
+					:d
+					"M 270 150 L 300 150 300 180 270 180 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					88
+					:d
+					"M 240 180 L 255 180 255 195 240 195 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					89
+					:d
+					"M 255 180 L 270 180 270 195 255 195 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					90
+					:d
+					"M 240 195 L 255 195 255 210 240 210 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					91
+					:d
+					"M 255 195 L 270 195 270 210 255 210 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					92
+					:d
+					"M 270 180 L 300 180 300 210 270 210 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					93
+					:d
+					"M 300 150 L 360 150 360 210 300 210 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					94
+					:d
+					"M 240 210 L 255 210 255 225 240 225 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					95
+					:d
+					"M 255 210 L 270 210 270 225 255 225 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					96
+					:d
+					"M 240 225 L 255 225 255 240 240 240 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					97
+					:d
+					"M 255 225 L 270 225 270 240 255 240 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					98
+					:d
+					"M 270 210 L 300 210 300 240 270 240 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					99
+					:d
+					"M 240 240 L 255 240 255 255 240 255 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					100
+					:d
+					"M 255 240 L 270 240 270 255 255 255 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					101
+					:d
+					"M 240 255 L 255 255 255 270 240 270 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					102
+					:d
+					"M 255 255 L 270 255 270 270 255 270 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					103
+					:d
+					"M 270 240 L 300 240 300 270 270 270 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					104
+					:d
+					"M 300 210 L 360 210 360 270 300 270 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					105
+					:d
+					"M 0 270 L 60 270 60 330 0 330 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					106
+					:d
+					"M 60 270 L 90 270 90 300 60 300 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					107
+					:d
+					"M 90 270 L 120 270 120 300 90 300 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					108
+					:d
+					"M 60 300 L 90 300 90 330 60 330 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					109
+					:d
+					"M 90 300 L 120 300 120 330 90 330 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					110
+					:d
+					"M 0 330 L 60 330 60 390 0 390 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					111
+					:d
+					"M 60 330 L 120 330 120 390 60 390 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					112
+					:d
+					"M 120 270 L 150 270 150 300 120 300 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					113
+					:d
+					"M 150 270 L 165 270 165 285 150 285 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					114
+					:d
+					"M 165 270 L 180 270 180 285 165 285 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					115
+					:d
+					"M 150 285 L 165 285 165 300 150 300 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					116
+					:d
+					"M 165 285 L 180 285 180 300 165 300 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					117
+					:d
+					"M 120 300 L 150 300 150 330 120 330 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					118
+					:d
+					"M 150 300 L 180 300 180 330 150 330 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					119
+					:d
+					"M 180 270 L 195 270 195 285 180 285 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					120
+					:d
+					"M 195 270 L 210 270 210 285 195 285 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					121
+					:d
+					"M 180 285 L 195 285 195 300 180 300 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					122
+					:d
+					"M 195 285 L 210 285 210 300 195 300 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					123
+					:d
+					"M 210 270 L 225 270 225 285 210 285 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					124
+					:d
+					"M 225 270 L 240 270 240 285 225 285 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					125
+					:d
+					"M 210 285 L 225 285 225 300 210 300 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					126
+					:d
+					"M 225 285 L 240 285 240 300 225 300 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					127
+					:d
+					"M 180 300 L 210 300 210 330 180 330 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					128
+					:d
+					"M 210 300 L 240 300 240 330 210 330 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					129
+					:d
+					"M 120 330 L 150 330 150 360 120 360 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					130
+					:d
+					"M 150 330 L 180 330 180 360 150 360 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					131
+					:d
+					"M 120 360 L 150 360 150 390 120 390 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					132
+					:d
+					"M 150 360 L 180 360 180 390 150 390 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					133
+					:d
+					"M 180 330 L 210 330 210 360 180 360 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					134
+					:d
+					"M 210 330 L 240 330 240 360 210 360 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					135
+					:d
+					"M 180 360 L 210 360 210 390 180 390 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					136
+					:d
+					"M 210 360 L 240 360 240 390 210 390 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					137
+					:d
+					"M 240 270 L 270 270 270 300 240 300 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					138
+					:d
+					"M 270 270 L 300 270 300 300 270 300 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					139
+					:d
+					"M 240 300 L 270 300 270 330 240 330 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					140
+					:d
+					"M 270 300 L 300 300 300 330 270 330 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					141
+					:d
+					"M 300 270 L 360 270 360 330 300 330 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					142
+					:d
+					"M 240 330 L 300 330 300 390 240 390 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 11)
+					:shape
+					:id
+					143
+					:d
+					"M 300 330 L 360 330 360 390 300 390 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 5)
+					:group
+					:id
+					144
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							181
+							:d
+							"M 194.53125 232.73438 L 194.53125 186.73438"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							182
+							:d
+							"M 194.53125 186.73438 L 198.53125 195.73438 190.53125 195.73438 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					145
+					:d
+					"M 198.53125 232.73438 A 4 4 0 1 1 190.53125 232.73438 A 4 4 0 1 1 198.53125 232.73438 Z"
+					:fill
+					4280296488
+					:stroke
+					4280296488
+					:width
+					1.00000
+				)
+				((:list 11)
+					:shape
+					:id
+					146
+					:d
+					"M 0 404 L 14 404 14 416 0 416 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 15)
+					:shape
+					:id
+					147
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"Level 0: 128 m across, with trees"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						22.00000
+						414.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					148
+					:d
+					"M 0 422 L 14 422 14 434 0 434 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 15)
+					:shape
+					:id
+					149
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"Level 1: 256 m across, with trees"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						22.00000
+						432.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					150
+					:d
+					"M 0 440 L 14 440 14 452 0 452 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					0.60001
+				)
+				((:list 15)
+					:shape
+					:id
+					151
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"Level 2: 512 m across, with trees"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						22.00000
+						450.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					152
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"Levels 3 to 6, 1 km to 8 km across, lie further out."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						22.00000
+						468.00000
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					153
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"One chunk of level L, by its distance"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						420.00000
+						18.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					154
+					:d
+					"M 420 70 L 618.00201 70 618.00201 104 420 104 Z"
+					:fill
+					4292339447
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 11)
+					:shape
+					:id
+					155
+					:d
+					"M 618.00201 70 L 733.49899 70 733.49899 104 618.00201 104 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 11)
+					:shape
+					:id
+					156
+					:d
+					"M 733.49899 70 L 750 70 750 104 733.49899 104 Z"
+					:fill
+					4292866264
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 15)
+					:shape
+					:id
+					157
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"its own shape"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						428.00000
+						91.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					158
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"moving to"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						626.00201
+						85.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					159
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"the level up's"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						626.00201
+						98.00000
+					)
+				)
+				((:list 9)
+					:shape
+					:id
+					160
+					:d
+					"M 420 104 L 420 112"
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 15)
+					:shape
+					:id
+					161
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"eye"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						412.54944
+						124.00000
+					)
+				)
+				((:list 9)
+					:shape
+					:id
+					162
+					:d
+					"M 618.00201 104 L 618.00201 112"
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 15)
+					:shape
+					:id
+					163
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"0.6 near"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						601.19904
+						124.00000
+					)
+				)
+				((:list 9)
+					:shape
+					:id
+					164
+					:d
+					"M 733.49899 104 L 733.49899 112"
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 15)
+					:shape
+					:id
+					165
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"0.95 near"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						691.28635
+						124.00000
+					)
+				)
+				((:list 9)
+					:shape
+					:id
+					166
+					:d
+					"M 750 104 L 750 132"
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 15)
+					:shape
+					:id
+					167
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"near"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						740.35645
+						142.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					168
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"the level up's shape"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						667.08130
+						64.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					169
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"Near is the distance at which the level up stops splitting:"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						420.00000
+						168.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					170
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"1.7 times the level up's size, so 435 m for a level 0 chunk."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						420.00000
+						184.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					171
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"Each vertex carries the level up's height and normal at its"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						420.00000
+						210.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					172
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"place, and land_vertex.shader moves it to them over the gold"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						420.00000
+						226.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					173
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"stretch. When the coarser chunk replaces the four, they already"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						420.00000
+						242.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					174
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"have its shape, so nothing pops."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						420.00000
+						258.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					175
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"A square is drawn as its four chunks once all have arrived,"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						420.00000
+						284.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					176
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"otherwise as itself, otherwise by finer chunks already made,"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						420.00000
+						300.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					177
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"so there is never a hole. A skirt 1.5 cells deep hangs from"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						420.00000
+						316.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					178
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"each edge, so no crack shows where a chunk meets a coarser one."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						420.00000
+						332.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					179
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"Each chunk is 32 cells across, and each level is twice the size of the one below; seven levels reach the horizon."
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						500.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					180
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"A chunk is drawn as its four finer chunks while its nearest edge is within 1.7 times its size of the eye."
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						518.00000
+					)
+				)
+			)
+			:pos
+			((:list 2)
+				13.00000
+				4.00000
+			)
+		)
+	)
+	:props :nil
+	:view :nil
+)

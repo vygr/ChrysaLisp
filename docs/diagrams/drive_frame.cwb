@@ -1,0 +1,1449 @@
+((:Emap 1)
+	:version 1
+	:width 792
+	:height 535
+	:background 0
+	:style :plain
+	:grid 32
+	:next_id 94
+	:items
+	((:list 1)
+		((:list 7)
+			:group
+			:id
+			1
+			:items
+			((:list 29)
+				((:list 5)
+					:group
+					:id
+					2
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							31
+							:d
+							"M 105 114 L 105 154"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							32
+							:d
+							"M 105 154 L 101 145 109 145 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					3
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							33
+							:d
+							"M 210 178 L 262 75"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							34
+							:d
+							"M 262 75 L 261.51472 84.83684 254.37325 81.23149 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					4
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							35
+							:d
+							"M 492 75 L 548 75"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							36
+							:d
+							"M 548 75 L 539 79 539 71 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					5
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							37
+							:d
+							"M 655 114 L 655 154"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							38
+							:d
+							"M 655 154 L 651 145 659 145 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					6
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"the answer"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						661.00000
+						138.00000
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					7
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							39
+							:d
+							"M 150 321 L 176 321"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							40
+							:d
+							"M 176 321 L 167 325 167 317 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					8
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							41
+							:d
+							"M 326 321 L 352 321"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							42
+							:d
+							"M 352 321 L 343 325 343 317 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					9
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							43
+							:d
+							"M 576 321 L 616 321"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							44
+							:d
+							"M 616 321 L 607 325 607 317 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					10
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							45
+							:d
+							"M 655 232 L 464 282"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							46
+							:d
+							"M 464 282 L 471.69359 275.85132 473.71947 283.59045 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					11
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"The farm, as the eye moves on"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						18.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					12
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							47
+							:items
+							((:list 5)
+								((:list 11)
+									:shape
+									:id
+									56
+									:d
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 72 A 6 6 0 0 1 204 78 L 6 78 A 6 6 0 0 1 0 72 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4294961320
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									57
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"Each frame, the app"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										53.33948
+										19.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									58
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"finds the chunks the view needs"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										27.75964
+										35.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									59
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"with (land-cover), and keys each"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										29.33405
+										51.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									60
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"by its kind, level and place."
+									:font_size
+									11
+									:pos
+									((:list 2)
+										43.70172
+										67.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						0.00000
+						36.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					13
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							48
+							:items
+							((:list 3)
+								((:list 11)
+									:shape
+									:id
+									61
+									:d
+									"M 6 0 L 204 0 A 6 6 0 0 1 210 6 L 210 42 A 6 6 0 0 1 204 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4294961320
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									62
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"A key not yet known"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										50.49347
+										20.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									63
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"is asked for once, (chunk-ask)."
+									:font_size
+									11
+									:pos
+									((:list 2)
+										35.73236
+										36.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						0.00000
+						154.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					14
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							49
+							:items
+							((:list 6)
+								((:list 11)
+									:shape
+									:id
+									64
+									:d
+									"M 6 0 L 224 0 A 6 6 0 0 1 230 6 L 230 88 A 6 6 0 0 1 224 94 L 6 94 A 6 6 0 0 1 0 88 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4292866264
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									65
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"The Jobs farm, lib/task/jobs.inc"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										32.53558
+										19.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									66
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"takes the circuit first, then the"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										42.61713
+										35.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									67
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"tree meshes, the road pieces and"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										36.34839
+										51.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									68
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"the land: ahead of the eye before"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										36.44507
+										67.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									69
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"behind, nearest first (job-far)."
+									:font_size
+									11
+									:pos
+									((:list 2)
+										44.31372
+										83.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						262.00000
+						28.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					15
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							50
+							:items
+							((:list 5)
+								((:list 11)
+									:shape
+									:id
+									70
+									:d
+									"M 6 0 L 208 0 A 6 6 0 0 1 214 6 L 214 72 A 6 6 0 0 1 208 78 L 6 78 A 6 6 0 0 1 0 72 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4292339447
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									71
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"The children, child.lisp"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										49.69513
+										19.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									72
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"Each builds what it is given"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										44.10852
+										35.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									73
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"from the seed alone, so the"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										41.78351
+										51.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									74
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"result is the same on any node."
+									:font_size
+									11
+									:pos
+									((:list 2)
+										33.66107
+										67.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						548.00000
+						36.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					16
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							51
+							:items
+							((:list 5)
+								((:list 11)
+									:shape
+									:id
+									75
+									:d
+									"M 6 0 L 208 0 A 6 6 0 0 1 214 6 L 214 72 A 6 6 0 0 1 208 78 L 6 78 A 6 6 0 0 1 0 72 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4292866264
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									76
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"Only the first answer to each"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										29.81470
+										19.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									77
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"key is taken (:answered). Meshes"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										29.45148
+										35.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									78
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"are kept, and the furthest are let"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										29.69788
+										51.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									79
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"go past 160 MB (chunks-trim)."
+									:font_size
+									11
+									:pos
+									((:list 2)
+										37.84180
+										67.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						548.00000
+						154.00000
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					17
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"Each frame, in order"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						270.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					18
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							52
+							:items
+							((:list 3)
+								((:list 11)
+									:shape
+									:id
+									80
+									:d
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 42 A 6 6 0 0 1 144 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4292339447
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									81
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"The sun's shadow map"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										16.37787
+										20.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									82
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"only when it is due"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										31.14771
+										36.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						0.00000
+						297.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					19
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							53
+							:items
+							((:list 3)
+								((:list 11)
+									:shape
+									:id
+									83
+									:d
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 42 A 6 6 0 0 1 144 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4292339447
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									84
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"The cars' shadow map"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										17.02173
+										20.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									85
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"every frame"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										45.34283
+										36.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						176.00000
+						297.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					20
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							54
+							:items
+							((:list 5)
+								((:list 11)
+									:shape
+									:id
+									86
+									:d
+									"M 6 0 L 218 0 A 6 6 0 0 1 224 6 L 224 72 A 6 6 0 0 1 218 78 L 6 78 A 6 6 0 0 1 0 72 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4292866264
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									87
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"The sub-frames, 4 to 1"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										54.62866
+										19.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									88
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"Each is the whole scene, moved"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										37.37537
+										35.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									89
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"part of a pixel round a ring that"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										38.48181
+										51.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									90
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"is turned half a step every other frame."
+									:font_size
+									11
+									:pos
+									((:list 2)
+										18.20123
+										67.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						352.00000
+						282.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					21
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							55
+							:items
+							((:list 3)
+								((:list 11)
+									:shape
+									:id
+									91
+									:d
+									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 42 A 6 6 0 0 1 144 48 L 6 48 A 6 6 0 0 1 0 42 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4294112502
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									92
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"Their mean"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										45.58856
+										20.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									93
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"frames_mean.shader"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										23.94171
+										36.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						616.00000
+						297.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					22
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"New meshes are drawn"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						622.00000
+						254.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					23
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"from the next frame."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						622.00000
+						268.00000
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					24
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"The ladder of detail, (Details), keeps the frame rate between 55 and 60 a second."
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						398.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					25
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"Going down the GPU rungs, it gives up the fourth and third sub-frames, then half the road's grain and the grass's"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						418.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					26
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"dapple, then the road's sheen, the second sub-frame, the rest of the grain and dapple, and last of all the shade."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						434.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					27
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"Going down the CPU rungs, it drops the trees of level 2, then those of level 1, and splits chunks later: at 1.4 and"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						450.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					28
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"then 1.15 times their size, where they normally split at 1.7."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						466.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					29
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"Nothing is built twice for the view: each key is asked for once, and only the first answer to it is taken."
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						498.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					30
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"A chunk that has been let go is asked for again if the view needs it again, and comes back the same."
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						516.00000
+					)
+				)
+			)
+			:pos
+			((:list 2)
+				13.00000
+				4.00000
+			)
+		)
+	)
+	:props :nil
+	:view :nil
+)

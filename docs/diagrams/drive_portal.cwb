@@ -1,0 +1,1359 @@
+((:Emap 1)
+	:version 1
+	:width 734
+	:height 751
+	:background 0
+	:style :plain
+	:grid 32
+	:next_id 98
+	:items
+	((:list 1)
+		((:list 7)
+			:group
+			:id
+			1
+			:items
+			((:list 96)
+				((:list 9)
+					:shape
+					:id
+					2
+					:d
+					"M 20 60 L 266 60 266 540 20 540 Z"
+					:fill
+					4294964438
+					:stroke
+					0
+				)
+				((:list 9)
+					:shape
+					:id
+					3
+					:d
+					"M 266 60 L 428 60 428 540 266 540 Z"
+					:fill
+					4292866264
+					:stroke
+					0
+				)
+				((:list 15)
+					:shape
+					:id
+					4
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"a portal from above"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+				)
+				((:list 9)
+					:shape
+					:id
+					5
+					:d
+					"M 20 540 L 20 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					6
+					:d
+					"M 44 540 L 44 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					7
+					:d
+					"M 68 540 L 68 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					8
+					:d
+					"M 92 540 L 92 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					9
+					:d
+					"M 116 540 L 116 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					10
+					:d
+					"M 140 540 L 140 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					11
+					:d
+					"M 164 540 L 164 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					12
+					:d
+					"M 188 540 L 188 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					13
+					:d
+					"M 212 540 L 212 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					14
+					:d
+					"M 236 540 L 236 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					15
+					:d
+					"M 260 540 L 260 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					16
+					:d
+					"M 284 540 L 284 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					17
+					:d
+					"M 308 540 L 308 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					18
+					:d
+					"M 332 540 L 332 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					19
+					:d
+					"M 356 540 L 356 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					20
+					:d
+					"M 380 540 L 380 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					21
+					:d
+					"M 404 540 L 404 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					22
+					:d
+					"M 428 540 L 428 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					23
+					:d
+					"M 20 540 L 428 540"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					24
+					:d
+					"M 20 516 L 428 516"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					25
+					:d
+					"M 20 492 L 428 492"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					26
+					:d
+					"M 20 468 L 428 468"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					27
+					:d
+					"M 20 444 L 428 444"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					28
+					:d
+					"M 20 420 L 428 420"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					29
+					:d
+					"M 20 396 L 428 396"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					30
+					:d
+					"M 20 372 L 428 372"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					31
+					:d
+					"M 20 348 L 428 348"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					32
+					:d
+					"M 20 324 L 428 324"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					33
+					:d
+					"M 20 300 L 428 300"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					34
+					:d
+					"M 20 276 L 428 276"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					35
+					:d
+					"M 20 252 L 428 252"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					36
+					:d
+					"M 20 228 L 428 228"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					37
+					:d
+					"M 20 204 L 428 204"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					38
+					:d
+					"M 20 180 L 428 180"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					39
+					:d
+					"M 20 156 L 428 156"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					40
+					:d
+					"M 20 132 L 428 132"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					41
+					:d
+					"M 20 108 L 428 108"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					42
+					:d
+					"M 20 84 L 428 84"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					43
+					:d
+					"M 20 60 L 428 60"
+					:stroke
+					4291087056
+					:width
+					0.60001
+				)
+				((:list 9)
+					:shape
+					:id
+					44
+					:d
+					"M 20 270 L 260 270 260 330 20 330 Z"
+					:fill
+					4281349176
+					:stroke
+					0
+				)
+				((:list 9)
+					:shape
+					:id
+					45
+					:d
+					(:cat
+		"M 260 247.80002 L 264.99878 247.80002 M 268.9978 247.80002 L 273.99915 247.80002 M 277.99817 247.80002 L 282.99951 247.80002 M 286.99854 247.80002 L 291.99988 247.80002 M 295.9989 247.80002 L 300.99768 247.80002 M 304.99927 247.80002 L 309.99805 247.80002 M 313.99963 247.80002 L 318.99841 247.80002 M 323 247.80002 L 327.99878 247.80002 M 331.9978 247.80002 L 336.99915 247.80002 M 340.99817 247.80002 L 345.99951 247.80002 M 349.99854 247.80002 L 354.99988 247.80002 M 358.9989 247.80002 L 363.99768 247.80002 "
+		"M 367.99927 247.80002 L 372.99805 247.80002 M 376.99963 247.80002 L 381.99841 247.80002 M 386 247.80002 L 390.99878 247.80002 M 394.9978 247.80002 L 399.99915 247.80002 M 403.99817 247.80002 L 408.99951 247.80002 M 412.99854 247.80002 L 417.99988 247.80002 M 421.9989 247.80002 L 426.99768 247.80002")
+					:stroke
+					4285299337
+					:width
+					1.20000
+				)
+				((:list 9)
+					:shape
+					:id
+					46
+					:d
+					(:cat
+		"M 260 352.19998 L 264.99878 352.19998 M 268.9978 352.19998 L 273.99915 352.19998 M 277.99817 352.19998 L 282.99951 352.19998 M 286.99854 352.19998 L 291.99988 352.19998 M 295.9989 352.19998 L 300.99768 352.19998 M 304.99927 352.19998 L 309.99805 352.19998 M 313.99963 352.19998 L 318.99841 352.19998 M 323 352.19998 L 327.99878 352.19998 M 331.9978 352.19998 L 336.99915 352.19998 M 340.99817 352.19998 L 345.99951 352.19998 M 349.99854 352.19998 L 354.99988 352.19998 M 358.9989 352.19998 L 363.99768 352.19998 "
+		"M 367.99927 352.19998 L 372.99805 352.19998 M 376.99963 352.19998 L 381.99841 352.19998 M 386 352.19998 L 390.99878 352.19998 M 394.9978 352.19998 L 399.99915 352.19998 M 403.99817 352.19998 L 408.99951 352.19998 M 412.99854 352.19998 L 417.99988 352.19998 M 421.9989 352.19998 L 426.99768 352.19998")
+					:stroke
+					4285299337
+					:width
+					1.20000
+				)
+				((:list 9)
+					:shape
+					:id
+					47
+					:d
+					(:cat
+		"M 260 270 L 262.99927 270 M 265.99854 270 L 268.9978 270 M 271.99963 270 L 274.9989 270 M 277.99817 270 L 281 270 M 283.99927 270 L 286.99854 270 M 289.9978 270 L 292.99963 270 M 295.9989 270 L 298.99817 270 M 302 270 L 304.99927 270 M 307.99854 270 L 310.9978 270 M 313.99963 270 L 316.9989 270 M 319.99817 270 L 323 270 M 325.99927 270 L 328.99854 270 M 331.9978 270 L 334.99963 270 M 337.9989 270 L 340.99817 270 M 344 270 L 346.99927 270 M 349.99854 270 L 352.9978 270 M 355.99963 270 L 358.9989 270 M 361.99"
+		"817 270 L 365 270 M 367.99927 270 L 370.99854 270 M 373.9978 270 L 376.99963 270 M 379.9989 270 L 382.99817 270 M 386 270 L 388.99927 270 M 391.99854 270 L 394.9978 270 M 397.99963 270 L 400.9989 270 M 403.99817 270 L 407 270 M 409.99927 270 L 412.99854 270 M 415.9978 270 L 418.99963 270 M 421.9989 270 L 424.99817 270")
+					:stroke
+					4281349176
+					:width
+					1.00000
+				)
+				((:list 9)
+					:shape
+					:id
+					48
+					:d
+					(:cat
+		"M 260 330 L 262.99927 330 M 265.99854 330 L 268.9978 330 M 271.99963 330 L 274.9989 330 M 277.99817 330 L 281 330 M 283.99927 330 L 286.99854 330 M 289.9978 330 L 292.99963 330 M 295.9989 330 L 298.99817 330 M 302 330 L 304.99927 330 M 307.99854 330 L 310.9978 330 M 313.99963 330 L 316.9989 330 M 319.99817 330 L 323 330 M 325.99927 330 L 328.99854 330 M 331.9978 330 L 334.99963 330 M 337.9989 330 L 340.99817 330 M 344 330 L 346.99927 330 M 349.99854 330 L 352.9978 330 M 355.99963 330 L 358.9989 330 M 361.99"
+		"817 330 L 365 330 M 367.99927 330 L 370.99854 330 M 373.9978 330 L 376.99963 330 M 379.9989 330 L 382.99817 330 M 386 330 L 388.99927 330 M 391.99854 330 L 394.9978 330 M 397.99963 330 L 400.9989 330 M 403.99817 330 L 407 330 M 409.99927 330 L 412.99854 330 M 415.9978 330 L 418.99963 330 M 421.9989 330 L 424.99817 330")
+					:stroke
+					4281349176
+					:width
+					1.00000
+				)
+				((:list 11)
+					:shape
+					:id
+					49
+					:d
+					"M 260 220.80002 L 332 220.80002 332 379.19998 260 379.19998 Z"
+					:fill
+					4292204764
+					:stroke
+					4285299337
+					:width
+					1.39999
+				)
+				((:list 11)
+					:shape
+					:id
+					50
+					:d
+					"M 260 247.80002 L 332 247.80002 332 352.19998 260 352.19998 Z"
+					:fill
+					4294637552
+					:stroke
+					4285299337
+					:width
+					1.00000
+				)
+				((:list 11)
+					:shape
+					:id
+					51
+					:d
+					"M 257.60004 114 L 262.39996 114 262.39996 220.80002 257.60004 220.80002 Z"
+					:fill
+					4292204764
+					:stroke
+					4285299337
+					:width
+					1.20000
+				)
+				((:list 11)
+					:shape
+					:id
+					52
+					:d
+					"M 257.60004 379.19998 L 262.39996 379.19998 262.39996 486 257.60004 486 Z"
+					:fill
+					4292204764
+					:stroke
+					4285299337
+					:width
+					1.20000
+				)
+				((:list 7)
+					:shape
+					:id
+					53
+					:d
+					"M 266 486 L 266 114"
+					:stroke
+					4290787627
+				)
+				((:list 9)
+					:shape
+					:id
+					54
+					:d
+					"M 266 486 L 266 489.99957 M 266 493.99997 L 266 497.99954 M 266 501.99994 L 266 505.99951 M 266 509.99991 L 266 513.99948 M 266 517.99988 L 266 521.99945 M 266 525.99985 L 266 529.99942 M 266 533.99982 L 266 537.99939"
+					:stroke
+					4290787627
+					:width
+					1.00000
+				)
+				((:list 9)
+					:shape
+					:id
+					55
+					:d
+					"M 266 114 L 266 110.00043 M 266 106.00003 L 266 102.00046 M 266 98.00006 L 266 94.00049 M 266 90.00009 L 266 86.00052 M 266 82.00012 L 266 78.00055 M 266 74.00015 L 266 70.00058 M 266 66.00018 L 266 62.00061"
+					:stroke
+					4290787627
+					:width
+					1.00000
+				)
+				((:list 15)
+					:shape
+					:id
+					56
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"the cutting in front"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						32.00000
+						84.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					57
+					:kind
+					:text
+					:fill
+					4283402812
+					:stroke
+					0
+					:text
+					"the tunnel's earth behind"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						284.00000
+						84.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					58
+					:kind
+					:text
+					:fill
+					4294967295
+					:stroke
+					0
+					:text
+					"the road"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						32.00000
+						310.80002
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					59
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"the block"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						269.00000
+						237.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					60
+					:kind
+					:text
+					:fill
+					4285299337
+					:stroke
+					0
+					:text
+					"the bore"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						275.00000
+						306.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					61
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"a wing, in the face's plane,"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						32.00000
+						156.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					62
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"its top straight down to where"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						32.00000
+						170.39996
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					63
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"the hill meets the cutting"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						32.00000
+						184.80002
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					64
+					:kind
+					:text
+					:fill
+					4290787627
+					:stroke
+					0
+					:text
+					"the cut, 5 cm behind the face,"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						278.00000
+						138.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					65
+					:kind
+					:text
+					:fill
+					4290787627
+					:stroke
+					0
+					:text
+					"drawn wider: front and back"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						278.00000
+						152.39996
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					66
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"the mouth: open"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						170.00000
+						246.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					67
+					:kind
+					:text
+					:fill
+					4290787627
+					:stroke
+					0
+					:text
+					"past the wings: no step,"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						278.00000
+						498.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					68
+					:kind
+					:text
+					:fill
+					4290787627
+					:stroke
+					0
+					:text
+					"the land on the side's line"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						278.00000
+						512.39996
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					69
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"one cell the cut crosses"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						466.00000
+						0.00000
+					)
+				)
+				((:list 9)
+					:shape
+					:id
+					70
+					:d
+					"M 476 80 L 545.0007 80 602.5007 310 476 310 Z"
+					:fill
+					4294964438
+					:stroke
+					0
+				)
+				((:list 9)
+					:shape
+					:id
+					71
+					:d
+					"M 545.0007 80 L 706 80 706 310 602.5007 310 Z"
+					:fill
+					4292866264
+					:stroke
+					0
+				)
+				((:list 9)
+					:shape
+					:id
+					72
+					:d
+					"M 476 80 L 706 80 706 310 476 310 Z"
+					:stroke
+					4282140240
+					:width
+					1.39999
+				)
+				((:list 7)
+					:shape
+					:id
+					73
+					:d
+					"M 545.0007 80 L 602.5007 310"
+					:stroke
+					4290787627
+				)
+				((:list 9)
+					:shape
+					:id
+					74
+					:d
+					"M 476 80 L 602.5007 310"
+					:stroke
+					4292911152
+					:width
+					1.00000
+				)
+				((:list 9)
+					:shape
+					:id
+					75
+					:d
+					"M 706 310 L 545.0007 80"
+					:stroke
+					4283402812
+					:width
+					1.00000
+				)
+				((:list 9)
+					:shape
+					:id
+					76
+					:d
+					"M 481 80 A 5 5 0 1 1 471 80 A 5 5 0 1 1 481 80 Z"
+					:fill
+					4282140240
+					:stroke
+					0
+				)
+				((:list 9)
+					:shape
+					:id
+					77
+					:d
+					"M 711 80 A 5 5 0 1 1 701 80 A 5 5 0 1 1 711 80 Z"
+					:fill
+					4282140240
+					:stroke
+					0
+				)
+				((:list 9)
+					:shape
+					:id
+					78
+					:d
+					"M 481 310 A 5 5 0 1 1 471 310 A 5 5 0 1 1 481 310 Z"
+					:fill
+					4282140240
+					:stroke
+					0
+				)
+				((:list 9)
+					:shape
+					:id
+					79
+					:d
+					"M 711 310 A 5 5 0 1 1 701 310 A 5 5 0 1 1 711 310 Z"
+					:fill
+					4282140240
+					:stroke
+					0
+				)
+				((:list 9)
+					:shape
+					:id
+					80
+					:d
+					"M 544.0007 80 A 5 5 0 1 1 534.0007 80 A 5 5 0 1 1 544.0007 80 Z"
+					:fill
+					4292911152
+					:stroke
+					0
+				)
+				((:list 9)
+					:shape
+					:id
+					81
+					:d
+					"M 556.0007 80 A 5 5 0 1 1 546.0007 80 A 5 5 0 1 1 556.0007 80 Z"
+					:fill
+					4283402812
+					:stroke
+					0
+				)
+				((:list 9)
+					:shape
+					:id
+					82
+					:d
+					"M 601.5007 310 A 5 5 0 1 1 591.5007 310 A 5 5 0 1 1 601.5007 310 Z"
+					:fill
+					4292911152
+					:stroke
+					0
+				)
+				((:list 9)
+					:shape
+					:id
+					83
+					:d
+					"M 613.5007 310 A 5 5 0 1 1 603.5007 310 A 5 5 0 1 1 613.5007 310 Z"
+					:fill
+					4283402812
+					:stroke
+					0
+				)
+				((:list 17)
+					:shape
+					:id
+					84
+					:kind
+					:text
+					:fill
+					4292911152
+					:stroke
+					0
+					:text
+					"front"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						484.00000
+						206.50070
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					85
+					:kind
+					:text
+					:fill
+					4283402812
+					:stroke
+					0
+					:text
+					"back"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						641.60028
+						183.49930
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					86
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"a place of the grid"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						466.00000
+						66.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					87
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"where the cut crosses a side:"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						466.00000
+						336.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					88
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"a point in front, one behind"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						466.00000
+						352.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					89
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"The face is square to the road and moved a few centimetres along it, (face-shift), so its cut"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						570.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					90
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"keeps clear of the grid's places. In front of the cut the land is the cutting's, behind it the"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						588.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					91
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"tunnel's earth, held to the block's top and the wings' tops and cut back from them. Past the"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						606.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					92
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"wings' ends nothing stands, the carve runs the land on from the cutting to the bank, and the"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						624.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					93
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"cut makes no step there. Where the cut crosses a cell's side it has a point in front and one"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						642.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					94
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"behind, each its side's height along the cut, between that side's places next to the cut;"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						660.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					95
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"behind, the top of what stands there. A wall of the land joins the two along the cut, hidden by"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						678.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					96
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"the block and wings, open across the mouth. A place of the grid within 1 cm of the cut is on it,"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						696.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					97
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"its two points there, so no point is a hair from another. Plan to scale, the cut drawn wider."
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						714.00000
+					)
+				)
+			)
+			:pos
+			((:list 2)
+				11.00000
+				22.00000
+			)
+		)
+	)
+	:props :nil
+	:view :nil
+)

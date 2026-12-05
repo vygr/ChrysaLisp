@@ -1001,14 +1001,17 @@
 		'() j0 j1)
 	(list places top))
 
-(defun land-grid (c gx gz cell v &optional reach)
-	; (land-grid c gx gz cell v [reach]) -> (hs los his gravels verges roofs)
+(defun land-grid (c gx gz cell v &optional reach stages)
+	; (land-grid c gx gz cell v [reach stages]) -> (hs los his gravels verges roofs)
 	;the heights of a grid of v by v places, the first at gx gz, cell
 	;apart: the ground's, moved up as high as the track, (chunk-lift), and
 	;fitted to it, (chunk-carve); gravels all 0, the traps' gravel the
 	;track's own now. Made reach, +clay_reach, bigger each way and cut back,
 	;so the slopes of a road just past it are the same in it as in the
-	;chunk next to it, (land-spread)
+	;chunk next to it, (land-spread). stages, a list, has pushed on it each
+	;step's grids as they are made, cut back: the ground, the carve's
+	;ceilings, floors and hard bounds low and high, the spread's ceilings
+	;and floors, and the fit, for a picture of how the land is made
 	(defq m (n2i (ceil (/ (ifn reach +clay_reach) cell))) w v v (+ v m m)
 		gx (- gx (* (n2d m) cell)) gz (- gz (* (n2d m) cell))
 		vv (* v v) land (. c :find :land) hs (doubles) lift (chunk-lift c)
@@ -1019,11 +1022,14 @@
 	(times v (defq z (+ gz (* (n2d (!)) cell)))
 		(times v (push hs (+ lift (circuit-ground (+ gx (* (n2d (!)) cell)) z land))))
 		(task-slice))
+	(if stages (push stages (land-crop hs v m w)))
 	(chunk-carve c gx gz cell v los his hlo hhi verges roofs ceils floors)
+	(if stages (push stages (land-crop ceils v m w) (land-crop floors v m w) (land-crop hlo v m w) (land-crop hhi v m w)))
 	;the roads' slopes, from every place of them and their berms, a
 	;cutting's ceiling and a bank's floor, (land-spread)
 	(land-spread ceils v cell +cut_slope :nil)
 	(land-spread floors v cell +fill_slope :t)
+	(if stages (push stages (land-crop ceils v m w) (land-crop floors v m w)))
 	(each! (lambda (c_h f_h l_h s_h)
 			(elem-set his (!) (min s_h c_h))
 			(elem-set los (!) (max l_h f_h)))
@@ -1031,6 +1037,7 @@
 	;fitted to them, (land-fit), a cutting's top eased onto, not over a
 	;tunnel's roof; los his then all of them, for the trees to keep off
 	(land-fit hs los his hlo hhi roofs +crease_soft +crease_share)
+	(if stages (push stages (land-crop hs v m w)))
 	(map (lambda (a) (land-crop a v m w)) (list hs los his gravels verges roofs)))
 
 (defun land-at (c x z)
@@ -1451,5 +1458,5 @@
 	(list (cat box_lo box_hi) out))
 
 ;module
-(export-symbols '(+stand_aisle_apart +face_eps tube-top land-at chunk-land chunk-faces chunk-wings chunk-mouth chunk-road chunk-swept chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers chunk-traps chunk-stands))
+(export-symbols '(+stand_aisle_apart +face_eps tube-top land-grid land-at chunk-land chunk-faces chunk-wings chunk-mouth chunk-road chunk-swept chunk-tunnels chunk-bridges chunk-cross-reach chunk-barriers chunk-traps chunk-stands))
 (env-pop)

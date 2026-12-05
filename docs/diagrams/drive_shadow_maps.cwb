@@ -1,0 +1,592 @@
+((:Emap 1)
+	:version 1
+	:width 769
+	:height 560
+	:background 0
+	:style :plain
+	:grid 32
+	:next_id 35
+	:items
+	((:list 1)
+		((:list 7)
+			:group
+			:id
+			1
+			:items
+			((:list 33)
+				((:list 17)
+					:shape
+					:id
+					2
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"The sun's shadow map, 1 point to 2 m"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						18.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					3
+					:d
+					"M 17.5 61 L 322.5 61 322.5 366 17.5 366 Z"
+					:fill
+					4292339447
+					:stroke
+					4284190663
+					:width
+					1.39999
+				)
+				((:list 9)
+					:shape
+					:id
+					4
+					:d
+					"M 170 360 L -3.59924 50"
+					:stroke
+					4292911152
+					:width
+					1.39999
+				)
+				((:list 9)
+					:shape
+					:id
+					5
+					:d
+					"M 170 360 L 343.59924 50"
+					:stroke
+					4292911152
+					:width
+					1.39999
+				)
+				((:list 11)
+					:shape
+					:id
+					6
+					:d
+					"M 160 341 L 180 341 180 361 160 361 Z"
+					:fill
+					4294961320
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 11)
+					:shape
+					:id
+					7
+					:d
+					"M 174 360 A 4 4 0 1 1 166 360 A 4 4 0 1 1 174 360 Z"
+					:fill
+					4280296488
+					:stroke
+					4280296488
+					:width
+					1.00000
+				)
+				((:list 15)
+					:shape
+					:id
+					8
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"eye"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						136.00000
+						374.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					9
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"the cars' map"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						184.00000
+						354.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					10
+					:kind
+					:text
+					:fill
+					4292911152
+					:stroke
+					0
+					:text
+					"the view"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						254.00000
+						240.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					11
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"610 m across in 4096 texels, about 15 cm a texel."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						400.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					12
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"Its middle is 293 m ahead of the eye (+sun_ahead 0.48),"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						416.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					13
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"so it reaches from 12 m behind the eye to 598 m ahead."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						432.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					14
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"It is redrawn when its middle has moved 90 m, the view"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						456.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					15
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"has turned 30 degrees, the sun has moved, or 3 s pass."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						472.00000
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					16
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"The cars' shadow map, 1 point to 12.5 cm"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						400.00000
+						18.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					17
+					:d
+					"M 400 56 L 720 56 720 376 400 376 Z"
+					:fill
+					4294961320
+					:stroke
+					4292911152
+					:width
+					1.39999
+				)
+				((:list 9)
+					:shape
+					:id
+					18
+					:d
+					"M 560 360 L 380.80078 40"
+					:stroke
+					4292911152
+					:width
+					1.39999
+				)
+				((:list 9)
+					:shape
+					:id
+					19
+					:d
+					"M 560 360 L 739.19922 40"
+					:stroke
+					4292911152
+					:width
+					1.39999
+				)
+				((:list 15)
+					:shape
+					:id
+					20
+					:kind
+					:text
+					:fill
+					4292911152
+					:stroke
+					0
+					:text
+					"the view"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						652.00000
+						220.00000
+					)
+				)
+				((:list 11)
+					:shape
+					:id
+					21
+					:d
+					"M 552 284 L 568 284 568 324 552 324 Z"
+					:fill
+					4280296488
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 11)
+					:shape
+					:id
+					22
+					:d
+					"M 528 212 L 544 212 544 252 528 252 Z"
+					:fill
+					4291313728
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 11)
+					:shape
+					:id
+					23
+					:d
+					"M 572 148 L 588 148 588 188 572 188 Z"
+					:fill
+					4282409152
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 11)
+					:shape
+					:id
+					24
+					:d
+					"M 544 84 L 560 84 560 124 544 124 Z"
+					:fill
+					4282425440
+					:stroke
+					4282140240
+					:width
+					1.00000
+				)
+				((:list 11)
+					:shape
+					:id
+					25
+					:d
+					"M 564 360 A 4 4 0 1 1 556 360 A 4 4 0 1 1 564 360 Z"
+					:fill
+					4280296488
+					:stroke
+					4280296488
+					:width
+					1.00000
+				)
+				((:list 15)
+					:shape
+					:id
+					26
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"eye"
+					:font_size
+					10
+					:pos
+					((:list 2)
+						526.00000
+						374.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					27
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"40 m across in 2048 texels, about 2 cm a texel."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						400.00000
+						400.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					28
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"Its middle is 18 m ahead of the eye (+near_ahead 0.45),"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						400.00000
+						416.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					29
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"so it reaches from 2 m behind the eye to 38 m ahead."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						400.00000
+						432.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					30
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"It is redrawn every frame and holds only the cars;"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						400.00000
+						456.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					31
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"hills and trees shade a car through the sun's map."
+					:font_size
+					11
+					:pos
+					((:list 2)
+						400.00000
+						472.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					32
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"Both maps lie ahead of the eye, so no texel is spent on what is out of view."
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						506.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					33
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"Each map's grid is square to the sun (shown here with the sun across the view) and moves"
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						524.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					34
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"a texel at a time, so still shade does not crawl."
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						542.00000
+					)
+				)
+			)
+			:pos
+			((:list 2)
+				17.00000
+				4.00000
+			)
+		)
+	)
+	:props :nil
+	:view :nil
+)

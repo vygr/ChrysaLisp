@@ -469,7 +469,10 @@ From the machine the work is on:
 
 The six CPU build, `make it`, the whole suite on the emulator, `make
 install` and the QEMU platforms are for a tagged release, not for each
-commit. The `chrysalisp-tests` skill has the full list for a tag.
+commit. The `chrysalisp-tests` skill has the full list for a tag. `make
+it` makes the docs in full, as `make all docs` does: the bakes of the
+diagrams' data and every diagram of `docs/diagrams/`, so a tag's docs are
+drawn from its code.
 
 ## A Node That Dies With No Word
 
@@ -614,7 +617,10 @@ is done:
 *	Before a commit: the harness passes on every machine, the lint is
 	clean if VP changed, the release notes have the change, and any doc
 	that describes what changed is brought up to it. `make docs` if a
-	function's signature or a command's help changed.
+	function's signature or a command's help changed: the documents and
+	the class diagrams, quick. `make all docs` if a diagram's script, or
+	what a baked diagram is drawn from, changed: every diagram of
+	`docs/diagrams/`, after the bakes of their data.
 
 *	The commit message carries what was run, on what, and what was not
 	seen. It says what changed and why: no conversation, no quotes, no

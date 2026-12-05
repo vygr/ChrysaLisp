@@ -20,7 +20,9 @@
     all:        include all .vp files.
     boot:       create a boot image.
     platforms:  for all platforms not just the host.
-    docs:       scan source files and create documentation.
+    docs:       scan source files and create documentation, and the
+                diagrams of the classes. With all, every diagram of
+                docs/diagrams/ too, after the bakes of their data.
     vp:         only the VP64.
     trace:      only the VP of each file, the apps' too, no
                 code of any platform: what trace reads.
@@ -202,8 +204,30 @@
 			(lambda (tries)
 				(if (>= tries 3) (print "Error: no answer from the diagram makers"))))))
 
-(defun make-docs ()
+(defun make-bakes ()
+	;each bake of a diagram's data, docs/diagrams/*.inc, a file whose
+	;first line names the script that makes it, ;made by path, run the
+	;once, each in a pipe of its own, so what it imports, an app's land
+	;say, is never this task's
+	(defq bakes (list))
+	(each (lambda (file)
+			(and (defq line (read-line (file-stream file)))
+				(starts-with ";made by " line)
+				(defq bake (first (split (slice line 9 -1) " ,:")))
+				(not (find bake bakes))
+				(push bakes bake)))
+		(sort (files-all "docs/diagrams" '(".inc") 0)))
+	(each (lambda (bake)
+			(print "Baking " bake)
+			(pipe-run (cat "lisp -r (import {" bake "})") prin))
+		bakes))
+
+(defun make-docs (&optional full)
+	;full, every diagram of docs/diagrams/ too, after the bakes of their
+	;data, (make-bakes); else the documents and the diagrams of the
+	;classes, made from the source alone
 	(print "Scanning source files...")
+	(if full (make-bakes))
 	;the diagrams of the reference are made here too, by children that
 	;each have lib/cwb/diagram.inc, (farm-diagrams), each one as it is come
 	;to is put on the list
@@ -271,8 +295,8 @@
 
 	;the diagrams that are thought out and not worked out, each a script
 	;in docs/diagrams/ that makes a scene and saves it beside itself by
-	;its own name, (diagram name doc). Made again each time, as the rest
-	(each (# (push dia_jobs (list :script %0))) (sort (files-all "docs/diagrams" '(".lisp") 0)))
+	;its own name, (diagram name doc). Made with all, make all docs
+	(if full (each (# (push dia_jobs (list :script %0))) (sort (files-all "docs/diagrams" '(".lisp") 0))))
 
 	;create key bindings docs
 	(defq document "docs/reference/keys.md" current_file ""
@@ -467,8 +491,9 @@
 			(test (make-test))
 			(vp (remake-all-vp validate))
 			(trace (make-bundles validate))
-			(it (remake-all-platforms validate) (make-docs) (make-check))
+			(it (remake-all-platforms validate) (make-docs :t) (make-check))
 			(apps (make-app-platforms validate all))
+			((and docs all) (make-docs :t))
 			((and boot all platforms) (remake-all-platforms validate))
 			((and boot all) (remake-all))
 			((and boot platforms) (remake-platforms validate))

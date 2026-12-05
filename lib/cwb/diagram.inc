@@ -254,7 +254,8 @@
 ; puts each box where it is to be and gives it a name, then joins names.
 ; A line knows where the two boxes are, and leaves and arrives at the
 ; sides that face. docs/diagrams/ has the scripts of those in the docs,
-; and make docs runs them.
+; and make all docs runs them, after the bakes of any data they read,
+; docs/diagrams/*.inc, each named on its first line, ;made by path.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defun dia-box (text w h &optional fill size bold)
@@ -364,5 +365,5 @@
 (defun diagram (name doc)
 	; (diagram name doc)
 	;what a script of docs/diagrams/ saves its scene with, beside itself by
-	;its own name, as make docs runs it
+	;its own name, as make all docs runs it
 	(diagram-save doc (cat "docs/diagrams/" name ".cwb")))
