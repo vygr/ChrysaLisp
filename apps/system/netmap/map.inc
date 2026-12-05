@@ -36,7 +36,7 @@
 
 ;a hue's sector, and how far its colour ramps; the steps of (rnd); how
 ;the top rate decays; the least a spring is; and how near is near enough
-(defq +hue_sector (n2d 60) +hue_ramp (n2d 0.75) +rnd_steps (n2d 1000) +rate_decay (n2d 0.97)
+(defq +hue_sector (n2d 60) +hue_ramp (n2d 0.75) +nudge_steps (n2d 1000) +rate_decay (n2d 0.97)
 	+spring_least (n2d 0.0001) +spring_reach (n2d 0.01))
 
 (defun machine-hue (system)
@@ -118,7 +118,7 @@
 
 (defun rnd ()
 	;somewhere between -1/2 and 1/2
-	(/ (n2d (- (random 1000) 500)) +rnd_steps))
+	(/ (n2d (- (random 1000) 500)) +nudge_steps))
 
 (defun links-gather ()
 	;the links there are, from what each end says, each once, with how

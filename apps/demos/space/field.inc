@@ -146,8 +146,7 @@
 	;on, and would come from nowhere
 	+fade_near (* +field (n2d 0.30)) +fade_far (* +field (n2d 0.47)) +rock_far (* +field (n2d 0.48)))
 
-;the numbers of the functions below: the steps of (rnd), and of a second,
-;microseconds; a rock's patch of the surface, the least and the spread
+;the numbers of the functions below: a second, microseconds; a rock's patch of the surface, the least and the spread
 ;past it; the most a rock tumbles; the gap round a cluster's big rock its
 ;small ones orbit in and its spread, how much of an orbit's speed they
 ;hold and its spread, and how far off it they wander; the size of a big rock, of a small one, and
@@ -157,7 +156,7 @@
 ;station at and its spread, and its least drift; how near past a rock's
 ;reach a buoy pushes it off; the hazard of a crowd, how many is the most
 ;of it, and the hazard of a rock close
-(defq +rnd_steps (n2d 1000000) +micro (n2d 1000000) +patch_least (n2d 0.06) +patch_spread (n2d 0.12)
+(defq +micro (n2d 1000000) +patch_least (n2d 0.06) +patch_spread (n2d 0.12)
 	+tumble_most (n2d 0.35) +orbit_gap (n2d 15) +orbit_spread (n2d 90) +orbit_hold_least (n2d 0.75)
 	+orbit_hold_spread (n2d 0.35) +orbit_wander (n2d 0.8) +big_least (n2d 35) +big_spread (n2d 25)
 	+small_least +double_4 +small_spread (n2d 16) +loner_least +double_5 +loner_spread (n2d 55)
@@ -165,11 +164,6 @@
 	+behind_bulks (n2d 1.5) +thrill_weight +double_8 +station_gap (n2d 45) +station_spread (n2d 40)
 	+buoy_drift_least (n2d 0.4) +buoy_near +double_4 +crowd_hazard (n2d 0.65) +crowd_full +double_5
 	+close_hazard (n2d 100))
-
-(defun rnd ()
-	; (rnd) -> double
-	;0 to 1
-	(/ (n2d (random 1000000)) +rnd_steps))
 
 
 (defun rnd-way ()

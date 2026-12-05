@@ -14,6 +14,14 @@
 
 (import "lib/math/vector.inc")
 
+;the steps of (rnd), as many as (random) is asked for
+(defq +sky_steps 1000000 +sky_steps_d (n2d 1000000))
+
+(defun rnd ()
+	; (rnd) -> double
+	;0 to 1, of (random), the field's and the stars', one for both
+	(/ (n2d (random +sky_steps)) +sky_steps_d))
+
 (defun sky-unit (v)
 	; (sky-unit v) -> doubles
 	;the way of v, made of length 1

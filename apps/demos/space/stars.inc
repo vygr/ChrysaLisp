@@ -18,25 +18,20 @@
 (defq +stars_w 4096 +stars_h 2048
 	+stars_faint 26000 +stars_middling 1600 +stars_bright 170)
 
-;the steps of (rnd); the most of a colour's channel; how wide the
+;the most of a colour's channel; how wide the
 ;galaxy's band is, and how many stars off it and in it; a faint star's
 ;least size and its brightness; a middling one's glow, how bright and its
 ;size, and the star, how bright, the least and the spread, and its size;
 ;a bright one's spikes, how long, the least and the spread, of the least
 ;and the spread of a part, its halo, glow, ring and core, the least of its
 ;ring, its spikes' width and their brightness
-(defq +rnd_steps (n2d 1000000) +channel_most (n2d 255) +band_wide (n2d 0.3) +off_band (n2d 0.45)
+(defq +channel_most (n2d 255) +band_wide (n2d 0.3) +off_band (n2d 0.45)
 	+in_band (n2d 0.55) +faint_least (n2d 0.4) +faint_bright (n2d 0.75) +middling_glow (n2d 0.12)
 	+middling_glow_size (n2d 2.6) +middling_least (n2d 0.6) +middling_spread (n2d 0.4)
 	+middling_size (n2d 1.1) +spike_least +double_8 +spike_spread (n2d 34)
 	+spike_least_part (n2d 0.35) +spike_spread_part (n2d 0.65) +bright_halo +double_9
 	+bright_glow +double_5 +bright_ring (n2d 2.6) +bright_ring_least (n2d 0.6)
 	+bright_core (n2d 1.4) +spike_wide (n2d 0.7) +spike_bright (n2d 0.45))
-
-(defun rnd ()
-	; (rnd) -> double
-	;0 to 1
-	(/ (n2d (random 1000000)) +rnd_steps))
 
 
 ;the corners of an eight sided ellipse of radius 1, sine and cosine
