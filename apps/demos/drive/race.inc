@@ -24,6 +24,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./line.inc")
+(import "lib/nn/model.inc")
 
 (enums +race 0
 	(enum circuit line line_ks plan cars))
@@ -36,10 +37,11 @@
 ;how far across the road it is, how fast across a metre round it goes,
 ;its way from the world's x, the path it planned last, how far it pulls
 ;its line to the right, -1 to 1, how sharp its path bends here, and
-;whether it is braking
+;whether it is braking; and how many times it has touched another car,
+;and whether it is touching one now
 (enums +car 0
 	(enum s v gone spin skill side colours gap rate breath catch
-		across slope angle route lane k braking held clutch))
+		across slope angle route lane k braking held clutch touch touching))
 
 (defq
 	;how far a car is committed ahead, seconds of its speed and at least;
@@ -74,7 +76,7 @@
 	; (car-make s skill side colours gap rate catch) -> car
 	;a car still on the grid so far round, on its slot's side
 	(list s +double_0 +double_0 +double_0 skill side colours gap rate +double_0 catch
-		side +double_0 +double_0 :nil +double_0 +double_0 :nil +double_0 +double_0))
+		side +double_0 +double_0 :nil +double_0 +double_0 :nil +double_0 +double_0 0 :nil))
 
 ;;;;;;;;;;;;;;;;
 ; the road
@@ -107,6 +109,14 @@
 	;right as it grows
 	(defq c (elem-get race +race_circuit))
 	(atan2 (race-mix race (. c :find :tzs) s) (race-mix race (. c :find :txs) s)))
+
+(defun race-field (race cars)
+	; (race-field race cars) -> cars
+	;the race's cars, each pointing the way the road goes where it stands,
+	;as it is till it is first driven
+	(each (# (elem-set %0 +car_angle (race-angle race (elem-get %0 +car_s)))) cars)
+	(elem-set race +race_cars cars)
+	cars)
 
 (defun race-up (race s across forward)
 	; (race-up race s across forward) -> doubles
@@ -280,7 +290,7 @@
 	;a car on along its path, at its speed, as far round as the path's
 	;length goes; never nearer the back of the car in its way than the gap
 	;it keeps, nor alongside another within a car's width of it, held off
-	;on the side it is; its wheels turned as far as it has rolled
+	;on the side it is, a touch; its wheels turned as far as it has rolled
 	(defq plan (elem-get car +car_route) v (elem-get car +car_v) s (elem-get car +car_s)
 		here (race-at race s (elem-get car +car_across)) one (nums-sub (car-path-point race car plan +double_1) here)
 		d (/ (* v dt) (max +double_1/10 (sqrt (nums-dot one one)))))
@@ -288,11 +298,15 @@
 	(setq s (+ s d))
 	(and (defq block (car-in-way race car)) (> s (defq most (- (elem-get block +car_s) (car-least car))))
 		(setq s most v (min v (elem-get block +car_v))))
+	(defq hit :nil)
 	(each (lambda (o)
 			(and (not (eql o car)) (< (abs (- (elem-get o +car_s) s)) +car_long)
 				(< (abs (- (defq theirs (elem-get o +car_across)) a)) +car_wide)
-				(setq a (+ theirs (if (> a theirs) +car_wide (neg +car_wide))) m +double_0)))
+				(setq a (+ theirs (if (> a theirs) +car_wide (neg +car_wide))) m +double_0 hit :t)))
 		(elem-get race +race_cars))
+	;a touch counted as it begins, not each step it lasts
+	(and hit (not (elem-get car +car_touching)) (elem-set car +car_touch (inc (elem-get car +car_touch))))
+	(elem-set car +car_touching hit)
 	(setq a (max (neg (race-edge race)) (min (race-edge race) a)))
 	(defq moved (* v dt))
 	(elem-set car +car_s s)
@@ -350,3 +364,73 @@
 		a (elem-get car +car_angle) way (doubles (cos a) +double_0 (sin a))
 		up (race-up race s across way) forward (vector-norm (nums-sub way (nums-scale up (nums-dot way up)))))
 	(list at forward up (vector-norm (apply (const doubles) (vector-cross-3d forward up)))))
+
+;;;;;;;;;;;;;;;;
+; a network's brain
+;;;;;;;;;;;;;;;;
+
+(defq
+	;how far ahead a car looks at its line, metres; how far round and how
+	;fast the cars it sees about it are taken as all of their range, and
+	;how many it sees ahead and behind; how sharp a bend is all of its
+	;range, 1 over the least radius of a bend
+	+sight_ahead ''(10 20 40 80 160) +sight_reach (n2d 100) +sight_speed (n2d 30) +sight_cars 2
+	+sight_k (n2d 15)
+	;how many numbers a car sees, (car-sight)
+	+sight_size 31)
+
+(defun sight-clip (v)
+	; (sight-clip v) -> double
+	(max +double_-1 (min +double_1 v)))
+
+(defun car-sight (race car)
+	; (car-sight race car) -> doubles
+	;what a car sees from where it is, its own, never the view's, each of
+	;-1 to 1 or near: its speed of its top, how far across the road of its
+	;edge, its lane, and how far it heads across the road's way; at each
+	;of +sight_ahead, its line across of the edge, how sharp the line bends
+	;there, and its plan's speed there over its own, of its top; and the
+	;nearest +sight_cars cars ahead of it and behind, each how far, how far
+	;across of the edge and how much faster, one it does not see far and
+	;as it is
+	(defq s (elem-get car +car_s) v (elem-get car +car_v) edge (race-edge race) out (cap +sight_size (doubles))
+		ks (elem-get race +race_line_ks) plan (elem-get race +race_plan) ahead (list) behind (list))
+	(push out (/ v +car_top) (sight-clip (/ (elem-get car +car_across) edge)) (elem-get car +car_lane)
+		(sight-clip (elem-get car +car_slope)))
+	(each (lambda (d)
+			(defq at (+ s (n2d d)))
+			(push out (sight-clip (/ (car-line race car at) edge))
+				(sight-clip (* (race-mix race ks at) +sight_k))
+				(sight-clip (/ (- (race-mix race plan at) v) +car_top))))
+		+sight_ahead)
+	(each (lambda (o)
+			(defq by (- (elem-get o +car_s) s))
+			(and (not (eql o car)) (< (abs by) +sight_reach)
+				(push (if (> by +double_0) ahead behind) (list (abs by) o))))
+		(elem-get race +race_cars))
+	(each (lambda (near way)
+			(setq near (sort near (lambda (a b) (if (< (first a) (first b)) -1 1))))
+			(times +sight_cars
+				(if (< (!) (length near))
+					(bind '(by o) (elem-get near (!)))
+					(defq by +sight_reach o :nil))
+				(push out (* way (/ by +sight_reach))
+					(if o (sight-clip (/ (- (elem-get o +car_across) (elem-get car +car_across)) edge)) +double_0)
+					(if o (sight-clip (/ (- (elem-get o +car_v) v) +sight_speed)) +double_0))))
+		(list ahead behind) (list +double_1 +double_-1))
+	out)
+
+(defun race-brain (model params)
+	; (race-brain model params) -> brain
+	;a network of a model, (nn-model), of +sight_size inputs and 2 outputs,
+	;as a brain: its net and what its sums are worked in
+	(list model (nn-net model params) (nn-scratch model)))
+
+(defun race-nn (brain race car)
+	; (race-nn brain race car) -> (x y)
+	;what a network's brain asks of a car, from what the car sees,
+	;(car-sight): x and y, each held to -1 to 1
+	(bind '(model net scratch) brain)
+	(defq out (nn-forward model net (car-sight race car) scratch))
+	(list (sight-clip (n2d (first out))) (sight-clip (n2d (second out)))))
+

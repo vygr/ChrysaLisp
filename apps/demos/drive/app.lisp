@@ -15,6 +15,8 @@
 (import "./line.inc")
 (import "./race.inc")
 (import "./car.inc")
+(import "./plan.inc")
+(import "lib/race/plan.inc")
 (import "./handling.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
@@ -259,28 +261,18 @@
 	+cheer_loud (n2d 0.7) +cheer_aside (n2d 14) +cheer_up (n2d 2) +cheer_longest (n2d 80) +cheer_quick (n2d 0.7)
 	;a second, of (pii-time)
 	+second (n2d 1000000) +channel_most (n2d 255)
-	;the map: how big, how far in from the corner, the margin round the
-	;plan, its back, as many faint layers as it is feathered over at its
-	;edge, the colour of each, the colours of the road's edge, the road, the gravel
-	;and the start, how wide the road is drawn at least, and of the eye
-	;and the cone of its look, how big, how long and how wide; how many
-	;frames between redrawing the eye; how far either way of a crossing
-	;the road over is drawn again on top; how far across the road the
-	;start's bar reaches, of its width; a bridge's edge, red as its
-	;parapets; a tunnel's road, dim, and the dashes along it, how long and
-	;how far apart in samples, and how wide of the road; a kerb's red and
-	;white, how long a dash of it is on the map, pixels, and how wide of
-	;the road
-	+map_part 3 +map_in 10 +map_margin (n2d 10) +map_feather 10 +map_back 0x0c000000 +map_edge 0xc0202020
-	+map_road 0xe0d8d8d8 +map_gravel 0xf0d8b878 +map_start 0xffe03030 +map_road_least (n2d 1.2)
-	+map_kerb_red 0xffe03030 +map_kerb_white 0xfff4f4f4 +map_kerb_dash (n2d 3) +map_kerb_wide 0.4
-	+map_dot 3.0 +map_cone 20.0 +map_cone_wide 0.45 +map_eye 0xff101010 +map_look 0x70ffd040
-	+map_rim 1.0 +map_eye_rim 0xfff4f4f4 +map_car_rim 0xff202020
-	+map_every 6 +map_over 40 +map_start_wide (n2d 0.9)
-	+map_bridge 0xffd03030 +map_tunnel 0xf0383838 +map_dash 6 +map_dash_apart 12 +map_dash_wide 0.45
-	;the map's scale and where the plan's corner is, of the circuit, and
-	;how big it is, of the picture's height
-	map_scale +double_1 map_at (doubles +double_0 +double_0) map_px (/ (second +small) +map_part)
+	;the map, the circuit's plan, ./plan.inc, drawn by lib/race/plan.inc:
+	;how big, of the picture's height, how far in from the corner, the
+	;margin round the plan, pixels, its back, as many faint layers as it is
+	;feathered over at its edge, the colour of each, and of the eye and the
+	;cone of its look, how long and how wide; how many frames between
+	;redrawing the eye
+	+map_part 3 +map_in 10 +map_margin 10.0 +map_feather 10 +map_back 0x0c000000
+	+map_cone 20.0 +map_cone_wide 0.45 +map_eye 0xff101010 +map_look 0x70ffd040
+	+map_eye_rim 0xfff4f4f4 +map_car_rim 0xff202020 +map_every 6
+	;the circuit's plan as it is fitted to the map, (plan-fit), its corner
+	;in the world, and how big the map is
+	map_plan :nil map_fit '(1.0 0.0 0.0) map_lo (list +double_0 +double_0) map_px (/ (second +small) +map_part)
 	;the circuit, :nil while a child makes it, its seed, and how far round
 	;it the ride is; and where round the first the ride was when the app
 	;closed, and was it held, to be there again as it comes
@@ -413,36 +405,7 @@
 (defun map-point (x z)
 	; (map-point x z) -> (x y)
 	;a place of the world on the map, fixeds
-	(list (n2q (+ (first map_at) (* map_scale x))) (n2q (+ (second map_at) (* map_scale z)))))
-
-(defun map-edge (i off)
-	; (map-edge i off) -> (x y)
-	;the place off the middle of the road at sample i, plus to the left, on
-	;the map
-	(defq n (. circuit :find :n) i (% (+ i n) n) tx (elem-get (. circuit :find :txs) i) tz (elem-get (. circuit :find :tzs) i))
-	(map-point (- (elem-get (. circuit :find :xs) i) (* tz off)) (+ (elem-get (. circuit :find :zs) i) (* tx off))))
-
-(defun map-line (i0 i1 step)
-	; (map-line i0 i1 step) -> path
-	;the middle of the road from sample i0 to i1, every step, on the map
-	(defq out (path) i i0)
-	(while (<= i i1)
-		(bind '(x y) (map-edge i +double_0))
-		(push out x y)
-		(setq i (+ i step)))
-	out)
-
-(defun map-runs (flags)
-	; (map-runs flags) -> ((i0 i1) ...)
-	;the runs of samples whose flag is on, one at the loop's start in two
-	(defq out (list) at :nil)
-	(each (lambda (f)
-			(cond
-				((and (> f +double_0) (not at)) (setq at (!)))
-				((and (<= f +double_0) at) (push out (list at (dec (!)))) (setq at :nil))))
-		flags)
-	(if at (push out (list at (dec (length flags)))))
-	out)
+	(plan-point map_fit (- x (first map_lo)) (- z (second map_lo))))
 
 (defun chunk-unmesh (mid trees)
 	; (chunk-unmesh mid trees)
@@ -544,11 +507,7 @@
 	;seen through, and each other car a dot of its paint, each ringed so it
 	;stands out on the road, cleared and drawn again
 	(bind '(x y) (map-point (first me_at) (third me_at)))
-	(defq dot (lambda (x y colour rim)
-		(.-> *marker* (:set_color rim)
-			(:fpoly 0.0 0.0 +winding_none_zero (list (path-gen-arc x y 0.0 +fp_2pi (+ +map_dot +map_rim) (path))))
-			(:set_color colour)
-			(:fpoly 0.0 0.0 +winding_none_zero (list (path-gen-arc x y 0.0 +fp_2pi +map_dot (path)))))))
+	(bind '(lo_x lo_z) map_lo)
 	(defq fx (n2q (first forward)) fy (n2q (third forward)) l (sqrt (+ (* fx fx) (* fy fy))))
 	(if (> l 0.0) (setq fx (/ fx l) fy (/ fy l)))
 	(defq tip_x (+ x (* fx +map_cone)) tip_y (+ y (* fy +map_cone))
@@ -559,10 +518,10 @@
 	(when circuit
 		(each (lambda (car)
 				(defq at (road-at (elem-get car +car_s) (elem-get car +car_across)) colours (elem-get car +car_colours))
-				(bind '(cx cy) (map-point (first at) (third at)))
-				(dot cx cy (argb (nums-convert (slice colours 0 3) (doubles))) +map_car_rim))
+				(plan-dot *marker* map_fit (- (first at) lo_x) (- (third at) lo_z)
+					(argb (nums-convert (slice colours 0 3) (doubles))) +map_car_rim))
 			cars))
-	(dot x y +map_eye +map_eye_rim)
+	(plan-dot *marker* map_fit (- (first me_at) lo_x) (- (third me_at) lo_z) +map_eye +map_eye_rim)
 	(. *marker* :swap +swap_write))
 
 (defun map-back (size)
@@ -579,80 +538,15 @@
 
 (defun map-draw ()
 	; (map-draw)
-	;the plan of the circuit on the map, fitted to it: a dark back, the
-	;gravel traps as deep as they are, the road with a dark edge, its
-	;bridges with a red one, its tunnels dim and dashed, the kerbs red and
-	;white along its edges, the road over at each crossing again on top,
-	;and the start; drawn the once for a circuit
-	(defq xs (. circuit :find :xs) zs (. circuit :find :zs) n (. circuit :find :n)
-		lox (reduce (const min) xs) hix (reduce (const max) xs) loz (reduce (const min) zs) hiz (reduce (const max) zs)
-		span (max (- hix lox) (- hiz loz)) room (- (n2d map_px) (* +double_2 +map_margin)))
-	(setq map_scale (/ room span)
-		map_at (doubles (- (+ +map_margin (* +double_1/2 (- room (* map_scale (- hix lox))))) (* map_scale lox))
-			(- (+ +map_margin (* +double_1/2 (- room (* map_scale (- hiz loz))))) (* map_scale loz))))
-	(defq wide (max +map_road_least (* map_scale (. circuit :find :width))) k (n2q wide)
-		step (max 1 (/ n 400)) whole (map-line 0 n step) size (n2q (n2d map_px)))
+	;the plan of the circuit on the map, fitted to it, on a dark back,
+	;./plan.inc, drawn the once for a circuit
+	(unless (and map_plan (= (elem-get map_plan 5) seed))
+		(setq map_plan (cat (circuit-plan circuit) (list seed))))
+	(setq map_fit (plan-fit map_plan map_px map_px +map_margin) map_lo (elem-get map_plan 4))
 	(. *map* :fill 0)
-	(map-back size)
-	;gravel, each trap from the road's edge out as deep as it is there,
-	;(circuit-gravel-depth), deepest at the turn in
-	(defq hw (* +double_1/2 (. circuit :find :width)))
-	(each (lambda (trap)
-			(bind '(i0 i1 side &ignore) trap)
-			(defq out (path) back (list) i i0 way (n2d side))
-			(while (<= i i1)
-				(bind '(x y) (map-edge i (* way hw)))
-				(push out x y)
-				(push back (map-edge i (* way (+ hw (circuit-gravel-depth trap i n)))))
-				(setq i (+ i step)))
-			(reach (lambda ((x y)) (push out x y)) back)
-			(.-> *map* (:set_color +map_gravel) (:fpoly 0.0 0.0 +winding_none_zero (list out))))
-		(chunk-traps circuit))
-	(defq road (lambda (line edge)
-		(.-> *map* (:set_color edge)
-			(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline line (+ k (if (= edge +map_edge) 1.0 2.0)) +join_round +cap_round +cap_round)))
-			(:set_color +map_road)
-			(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline line k +join_round +cap_round +cap_round)))))
-		bridges (chunk-bridges circuit) tunnels (first (chunk-tunnels circuit)))
-	(road whole +map_edge)
-	;the bridges, a red edge
-	(each (lambda ((i0 i1)) (road (map-line i0 i1 1) +map_bridge)) (map-runs bridges))
-	;the tunnels, the road dim, dashes along its middle
-	(each (lambda ((i0 i1))
-			(.-> *map* (:set_color +map_tunnel)
-				(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline (map-line i0 i1 1) k +join_round +cap_butt +cap_butt))))
-			(defq i i0)
-			(while (<= i i1)
-				(.-> *map* (:set_color +map_road)
-					(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline (map-line i (min i1 (+ i +map_dash)) 1)
-						(* k +map_dash_wide) +join_round +cap_butt +cap_butt))))
-				(setq i (+ i +map_dash_apart))))
-		(map-runs tunnels))
-	;the kerbs, red and white dashes along the road's edge through each
-	;bend, so many samples a dash as make it +map_kerb_dash pixels
-	(defq dash (max 1 (n2i (/ +map_kerb_dash (* map_scale (. circuit :find :step)))))
-		kerb_wide (max 1.0 (* k +map_kerb_wide)))
-	(each (lambda ((i0 i1 side))
-			(defq off (* (n2d side) hw) i i0 red :t)
-			(while (< i i1)
-				(defq j (min i1 (+ i dash)) line (path))
-				(each! (lambda () (bind '(x y) (map-edge (!) off)) (push line x y)) '() i (inc j))
-				(.-> *map* (:set_color (if red +map_kerb_red +map_kerb_white))
-					(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline line kerb_wide +join_round +cap_butt +cap_butt))))
-				(setq i j red (not red))))
-		(. circuit :find :kerbs))
-	(each (lambda ((i j))
-			(defq hs (. circuit :find :hs) over (if (>= (elem-get hs i) (elem-get hs j)) i j))
-			(road (map-line (- over +map_over) (+ over +map_over) 1)
-				(if (> (elem-get bridges (% (+ over n) n)) +double_0) +map_bridge +map_edge)))
-		(. circuit :find :crosses))
-	;the start, a bar across the road
-	(defq s (. circuit :find :start) hw (* (. circuit :find :width) +map_start_wide))
-	(bind '(ax ay) (map-edge s hw))
-	(bind '(bx by) (map-edge s (neg hw)))
-	(.-> *map* (:set_color +map_start)
-		(:fpoly 0.0 0.0 +winding_none_zero (list (path-stroke-polyline (path ax ay bx by) 1.2 +join_miter +cap_square +cap_square)))
-		(:swap +swap_write))
+	(map-back (n2q (n2d map_px)))
+	(plan-draw *map* map_plan map_fit)
+	(. *map* :swap +swap_write)
 	(marker-draw))
 
 (defun map-place ()
@@ -794,7 +688,7 @@
 			car)
 		'() 0 +cars)
 		my_car (car-make ride +double_1 (grid-side +cars) +my_livery +eye_gap +eye_rate +eye_catch))
-	(elem-set race +race_cars (cat cars (list my_car))))
+	(race-field race (cat cars (list my_car))))
 
 (defun grid ()
 	; (grid)
