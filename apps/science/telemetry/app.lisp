@@ -799,7 +799,9 @@
 				(frame))
 			((= (defq id (getf msg +ev_msg_target_id)) +event_close)
 				(setq *running* :nil))
-			((= id +event_min) (. *window* :fit))
+			;the window at its least size, and the pictures made again of it,
+			;as a drag of its size has them, a fit sends no layout of its own
+			((= id +event_min) (. *window* :fit) (setq layout_t (pii-time) layout_due :t))
 			((= id +event_next) (next-run))
 			;a drag of the window's size, many of these, the pictures made
 			;again once it holds
