@@ -296,7 +296,8 @@ view wants to the picture on the screen.
 
 * The toolbar holds the circuit's name, any name, Enter to make it,
   "boring" the first time; the ride held still or let go on; who drives,
-  the autopilot, point or drive; and the song before, play or pause, and
+  the autopilot, point or drive, or the drivers trained, watched live; and
+  the song before, play or pause, and
   the song after, of the user's Jukebox favourites, the song's name shown
   at the end of the line of status. Entering the name of the circuit the
   car is on again takes it back to the grid.
@@ -309,6 +310,17 @@ view wants to the picture on the screen.
   little above the bottom, the harder the lower; and a band between that
   keeps the speed the car has. Off the picture, the autopilot's own line
   and pace are used.
+
+* Watching the drivers trained, live, the app joins the training run on
+  the mesh, `train.lisp`, or starts one if there is none, on a node that
+  shows no desktop, and shows its race, the eight drivers racing each
+  other, as it is run: each race's circuit, its name in the toolbar's
+  field, the app goes to as it begins, and each car is where the race's
+  frames say, eased between them, in its driver's colour. The eye rides
+  behind the newest driver copied in, its new hyperparameters seen
+  driving, or the best till one is. Holding the ride only quiets it; the
+  race goes on. Another way of driving leaves the run, and the cars are
+  the app's again, on the grid where the car is.
 
 * In drive, the pointer across the picture is the steering wheel, its
   middle straight, gentle near the middle and firmer out from it, with full
@@ -947,8 +959,8 @@ Everything the training does is said as it goes, `lib/task/watch.inc`,
 to the Telemetry app on any machine of the mesh: each driver's step and
 each race as it lands, the measures, the drivers given up and copied, the
 best network. Beside it the eight drivers race each other at real time,
-`train_live.lisp`, a car each, three laps on circuits of the app's names,
-one after another, and say every car's place, lap, gap, laps and what its
+`train_live.lisp`, a car each, three laps on circuits named by two words
+of the dictionary, `lib/text/english.txt`, one after another, and say every car's place, lap, gap, laps and what its
 driver asks of it four times a second, with the circuit's plan,
 `plan.inc`, the map the app's own corner shows: a timing screen and a map
 of the race to watch while they learn.

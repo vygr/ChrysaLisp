@@ -10,15 +10,18 @@
 ;best at the back of the grid, a car each, the rule's in any seat left; and
 ;"" to go. It goes too when the run is no longer there to watch.
 (import "lib/task/watch.inc")
+(import "lib/text/dictionary.inc")
+(import "lib/math/random.inc")
 (import "./train.inc")
 (import "./plan.inc")
 
 (defq
-	;the circuits raced, by name, as the app makes them; how many laps,
-	;how often the cars are said, s, how long the result stands, and every
-	;how many seconds the run is looked for
-	+live_names ''("boring" "round the bend" "lion" "copper kettle" "night owl"
-		"silver fox" "long way round" "hairpin hill")
+	;the circuits raced, each named by two words of the dictionary picked by
+	;a seed, as the app makes a circuit of a name, so any race can be driven
+	;in it by its name: the words, the least and most letters of one; how
+	;many laps, how often the cars are said, s, how long the result stands,
+	;and every how many seconds the run is looked for
+	+live_words "lib/text/english.txt" +live_least 4 +live_most 8 +live_a (code "a") +live_z (code "z")
 	+live_laps 3 +live_every +double_1/4 +live_rest 10 +live_look 10
 	;the names of the rule's cars by their colours, a seat a car
 	+live_rule ''("Black" "Red" "Blue" "Orange" "Teal" "Silver" "Yellow" "Green")
@@ -27,8 +30,8 @@
 	;how long the drivers are waited for before the first race, microseconds
 	+live_first 10000000
 	;the drivers of the next race, ((id brain) ...), whether to go on, and
-	;the run watched
-	*live_field* (list) *live_on* :t *live_run* :nil)
+	;the run watched; the words circuits are named of
+	*live_field* (list) *live_on* :t *live_run* :nil *live_dict* :nil)
 
 (defun live-hear ()
 	; (live-hear)
@@ -41,6 +44,24 @@
 				(setq *live_field* (map (lambda ((id description kind params argb))
 						(list id (race-brain (nn-model description kind) params) argb))
 					(second thing)))))))
+
+(defun live-name (seed)
+	; (live-name seed) -> str
+	;a circuit's name of a seed, two words of the dictionary: of plain
+	;letters, neither too short nor too long, loaded the once
+	(unless *live_dict*
+		(setq *live_dict* (Dictionary 1009))
+		(lines! (lambda (line)
+				(task-slice)
+				(each (lambda (word)
+						(and (<= +live_least (length word) +live_most) (every (# (<= +live_a (code %0) +live_z)) word)
+							(. *live_dict* :insert_word word)))
+					(split line " "))
+				;on to the next line, (lines!) stops at the first that gives more
+				:nil)
+			(file-stream +live_words)))
+	(defq words (. *live_dict* :words))
+	(join (map (# (elem-get words (n2i (floor (* %0 (n2d (length words))))))) (rnd-picks seed 2)) " "))
 
 (defun live-there? ()
 	; (live-there?) -> :t | :nil
@@ -74,7 +95,7 @@
 		clock +double_0 say_at +double_0 look_at (n2d +live_look) t0 (pii-time))
 	(watch-say voice (list :race_start name +live_laps (n2i lap_len) (slice plan 0 4)
 		(map (lambda (car_name argb) (list car_name (if (< (!) (length field)) (third (elem-get field (!))) argb)))
-			names +trial_argbs)))
+			names +livery_argbs)))
 	;a driver's car as quick as any
 	(each (lambda (car brain) (if brain (elem-set car +car_skill +double_1))) cars brains)
 	(while (and *live_on* (< clock clock_most) (some (# (not %0)) finish))
@@ -155,7 +176,9 @@
 				(elem-get lap_last i) (elem-get lap_best i) (elem-get car +car_touch)
 				(n2i (* (elem-get car +car_across) +live_dm))
 				(n2i (* (first (elem-get asked i)) +live_milli)) (n2i (* (second (elem-get asked i)) +live_milli))
-				(if (elem-get car +car_braking) 1 0) (n2i (elem-get car +car_gone))))
+				(if (elem-get car +car_braking) 1 0) (n2i (elem-get car +car_gone))
+				;where round the circuit from its start, decimetres, to place it there
+				(n2i (* (- s (* lap_len (floor (/ s lap_len)))) +live_dm))))
 		cars))
 
 (defun main ()
@@ -169,7 +192,8 @@
 	(while (and (empty? *live_field*) *live_on* (< (pii-time) until))
 		(live-hear)
 		(task-sleep 50000))
-	(defq k 0)
+	;a seed of its own each run, so each run races circuits of its own
+	(defq k (random 1000000))
 	(while *live_on*
-		(live-race voice (elem-get +live_names (% k (length +live_names))))
+		(live-race voice (live-name k))
 		(setq k (inc k))))

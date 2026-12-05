@@ -67,6 +67,11 @@
 	;half a spoke's, so they are seen to turn on
 	+race_wheel_r (n2d 0.36) +spin_step (n2d 0.28))
 
+;the colours of the cars as the app paints them, black, the user's, then
+;its liveries in its order, each as one colour: a driver's colour wherever
+;it is shown, and of a colour said, the livery the app paints its car
+(defq +livery_argbs ''(0xff101010 0xffb81010 0xff1030a0 0xffff6a05 0xff008478 0xffbdbfc6 0xfff2c705 0xff00471f))
+
 (defun race-make (circuit)
 	; (race-make circuit) -> race
 	;a race on a circuit with its line, (line-of), and no cars yet

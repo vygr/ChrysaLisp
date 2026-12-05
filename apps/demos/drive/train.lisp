@@ -189,7 +189,7 @@
 (defun train-argb (i)
 	; (train-argb i) -> argb
 	;the colour of the driver in place i of a new population, a car's
-	(elem-get +trial_argbs (% i (length +trial_argbs))))
+	(elem-get +livery_argbs (% i (length +livery_argbs))))
 
 (defun train-keep (state)
 	; (train-keep state)

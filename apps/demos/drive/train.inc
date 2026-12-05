@@ -22,13 +22,10 @@
 	+trial_cars 8 +trial_front (n2d 6.5) +trial_gap (n2d 5.5)
 	+trial_skill_least (n2d 0.95) +trial_skill_most (n2d 0.99) +trial_rate (n2d 0.3)
 	+trial_dt (/ +double_1 (n2d 30)) +trial_touch +double_1/2
-	;the slowest a car may average, m/s, past which its race is called off,
-	;its time the time it would take at that
-	;the circuits made, kept by seed, the most kept
-	+trial_kept 4 +trial_slowest (n2d 15)
-	;the colours of the cars as the app paints them, black, the user's, then
-	;its liveries, a driver's colour wherever it is shown
-	+trial_argbs ''(0xff101010 0xffb81010 0xff1030a0 0xffff6a05 0xff008478 0xffbdbfc6 0xfff2c705 0xff00471f))
+	;the circuits made, kept by seed, the most kept; the slowest a car may
+	;average, m/s, past which its race is called off, its time the time it
+	;would take at that
+	+trial_kept 4 +trial_slowest (n2d 15))
 
 (defq *trial_circuits* (list))
 

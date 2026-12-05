@@ -46,6 +46,14 @@ voice of its own.
 * `(watch-runs) -> ((name mbox) ...)`: each run there is to watch.
 * `(watch-join run mbox)`: told all a run says, to a mailbox.
 * `(watch-heard msg) -> thing`: what was said, as it was said.
+* `(watch-leave run mbox)`: the run told to say no more to a mailbox; one
+  that stops watching, or watches another run, says so, so nothing piles
+  up unread. A run hears it as it hears one join, its mailbox with a byte
+  more.
+
+What a run says is read by those that watch with any fields after the ones
+they know taken and left, so a run that says more does not stop one that
+reads less.
 
 ## What is said
 

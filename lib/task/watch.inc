@@ -8,8 +8,9 @@
 ; (watch-say), a tree: to each that watches, and kept, so one that comes to
 ; watch late is told all that was said before, then the rest as it is
 ; said, of :best and a race's start and end only the last. One that would
-; watch sends the run's mailbox its own, (watch-join), and reads what comes
-; to it, (watch-heard). What is said is the run's:
+; watch sends the run's mailbox its own, (watch-join), reads what comes to
+; it, (watch-heard), and sends it again with a byte more to stop,
+; (watch-leave). What is said is the run's:
 ; a list headed by a keyword, the kind of thing it is.
 ;
 ; A run of more than one task speaks with more than one voice: another
@@ -42,13 +43,14 @@
 ;		(:plan width height layers), lib/race/plan.inc, and each car
 ;		(name colour) in the order of the :race cars
 ;	(:race t ((place lap at x y angle kmh gap last best touches across
-;		lane pace braking gone) ...)) every quarter second of it, t ms:
+;		lane pace braking gone s) ...)) every quarter second of it, t ms:
 ;		each car's place, the lap it is on, how far round it, 1000ths,
 ;		where it is in the picture, decimetres, its way, 1000ths of a
 ;		turn, its speed, its gap to the leader, its last and best lap, ms,
 ;		0 none, its touches, how far across the road, decimetres, plus to
 ;		the left, what its driver asks, its lane and its pace, -1000 to
-;		1000, 1 braking, and metres gone; not kept
+;		1000, 1 braking, metres gone, and how far round the circuit from
+;		its start, decimetres, to place it on the road; not kept
 ;	(:race_end ((place name time best touches) ...))	the finish
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -92,10 +94,15 @@
 	;so one that joins a run that is quiet a while is not left waiting
 	(bind '(& mbox watchers said relays) watch)
 	(while (mail-poll (list mbox))
-		(defq joiner (mail-read mbox))
-		(each (lambda ((& text)) (mail-send joiner text)) said)
-		(each (# (mail-send %0 joiner)) relays)
-		(push watchers joiner))
+		(defq msg (mail-read mbox))
+		(each (# (mail-send %0 msg)) relays)
+		(cond
+			;one that watches no longer, its mailbox and a byte more
+			((> (length msg) +net_id_size)
+				(defq gone (slice msg 0 +net_id_size))
+				(elem-set watch 2 (setq watchers (filter (# (not (eql %0 gone))) watchers))))
+			(:t (each (lambda ((& text)) (mail-send msg text)) said)
+				(push watchers msg))))
 	watch)
 
 (defun watch-say (watch thing)
@@ -129,6 +136,11 @@
 	; (watch-join run mbox)
 	;a run's mailbox told to say all it says to mbox
 	(mail-send run mbox))
+
+(defun watch-leave (run mbox)
+	; (watch-leave run mbox)
+	;a run told to say no more to mbox
+	(mail-send run (cat (cat "" mbox) "-")))
 
 (defun watch-heard (msg)
 	; (watch-heard msg) -> thing

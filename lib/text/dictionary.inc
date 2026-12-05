@@ -23,6 +23,12 @@
 		(lower (:dirty :nil))
 		this)
 
+	(defmethod :words ()
+		; (. dictionary :words) -> (word ...)
+		;every word, in order, the same on every node, to be picked by number
+		(if (get :dirty this) (. this :sort))
+		(get :word_list this))
+
 	(defmethod :find_matches (prefix)
 		; (. dictionary :find_matches prefix) -> (word ...)
 		(if (get :dirty this) (. this :sort))

@@ -447,11 +447,11 @@
 			(bind '(& id hp description from &ignore) thing)
 			(cand-add id hp description from (if (> (length thing) 5) (elem-get thing 5)) :nil))
 		(:step_start
-			(bind '(& step races) thing)
+			(bind '(& step races &ignore) thing)
 			(step-seen step)
 			(setq trial_step step trial_races races trial_done 0 dots (Fmap 11)))
 		(:step
-			(bind '(& id step mean low high ms) thing)
+			(bind '(& id step mean low high ms &ignore) thing)
 			(step-seen step)
 			(when (defq c (. cands :find id))
 				(push (third c) (list step mean))
@@ -461,7 +461,7 @@
 					(setq last_step step step_ms ms trained_ms (+ trained_ms ms) step_races 0))
 				(setq step_races (+ step_races (* 2 (elem-get (first c) 5))))))
 		(:measure
-			(bind '(& step gains) thing)
+			(bind '(& step gains &ignore) thing)
 			(step-seen step)
 			(push measures (list step gains))
 			(each (lambda ((id gain)) (if (defq c (. cands :find id)) (elem-set c 4 gain))) gains))
@@ -470,7 +470,7 @@
 				(elem-set c 5 :dropped)
 				(setq dropped (cat (list (second thing)) dropped))))
 		(:best
-			(bind '(& id description params) thing)
+			(bind '(& id description params &ignore) thing)
 			(and best_id (defq c (. cands :find best_id)) (eql (elem-get c 5) :best) (elem-set c 5 :in))
 			(setq best_id id best_model (nn-model description) best_params params)
 			(if (defq c (. cands :find id)) (elem-set c 5 :best))
@@ -576,7 +576,7 @@
 			(cond
 				((< (!) (length button_cars))
 					(defq i (elem-get button_cars (!)))
-					(bind '(name colour) (elem-get cars i))
+					(bind '(name colour &ignore) (elem-get cars i))
 					(def button :paper colour :ink (if (> (colour-bright colour) +ink_dark) 0xff000000 0xffffffff))
 					(. button :set_text (if (= i focus) (cat +focus_mark name +focus_mark_end) name)))
 				((. button :set_text "")))
@@ -593,7 +593,7 @@
 			(each (lambda (row)
 					(cond
 						((< (!) (length race_result))
-							(bind '(place name time best touches) (elem-get race_result (!)))
+							(bind '(place name time best touches &ignore) (elem-get race_result (!)))
 							(defq i (some (lambda ((n &ignore)) (if (eql n name) (!))) cars))
 							(push row_cars i)
 							(def row :ink +row_in :paper (if (and i (= i focus)) +focus_paper +row_paper))
@@ -612,7 +612,7 @@
 					(push row_cars i)
 					(cond
 						(i (bind '(place lap & & & & kmh gap last best touches &ignore) (elem-get frame_cars i))
-							(bind '(name colour) (elem-get cars i))
+							(bind '(name colour &ignore) (elem-get cars i))
 							(def row :ink +row_in :paper (if (= i focus) +focus_paper +row_paper))
 							(chip-set row colour)
 							(def (elem-get (row-cells row) 6) :ink (if (and (> best 0) (= best fastest)) +row_fastest +row_in))
@@ -627,8 +627,8 @@
 	(defq cars (if race_info (elem-get race_info 4) (list)))
 	(cond
 		((and race_frame (< focus (length cars)) (< focus (length (second race_frame))))
-			(bind '(name colour) (elem-get cars focus))
-			(bind '(place lap & & & & kmh gap last best touches & & & & gone) (elem-get (second race_frame) focus))
+			(bind '(name colour &ignore) (elem-get cars focus))
+			(bind '(place lap & & & & kmh gap last best touches & & & & gone &ignore) (elem-get (second race_frame) focus))
 			(def *focus_name* :ink (readable colour))
 			(. *focus_name* :set_text (cat " " name))
 			(each (lambda (cell word) (. cell :set_text (cat " " word)))
@@ -713,7 +713,7 @@
 	;others landed a few times a second, (trials-show)
 	(case (first thing)
 		(:trial
-			(bind '(& id step & score) thing)
+			(bind '(& id step & score &ignore) thing)
 			(when (= step trial_step)
 				(unless (defq d (. dots :find id)) (. dots :insert id (setq d (list (list) (list) (list)))))
 				(push (third d) score)
@@ -721,9 +721,15 @@
 				(setq trial_done (inc trial_done) trial_new :t)))
 		(:t (if (find (first thing) '(:race_start :race :race_end)) (race-heard thing) (train-heard thing)))))
 
+(defun unwatch ()
+	;the run watched told to say no more
+	(if watching (watch-leave (second watching) watch_mbox)))
+
 (defun watch (run)
-	;a run watched: a mailbox of its own, so nothing of the last is heard
+	;a run watched: a mailbox of its own, so nothing of the last is heard,
+	;the last told to say no more
 	(bind '(name mbox) run)
+	(unwatch)
 	(setq watching run watch_mbox (mail-mbox))
 	(elem-set select +select_watch watch_mbox)
 	(train-reset)
@@ -812,4 +818,5 @@
 			((<= +event_car id (+ +event_car +cars_most -1))
 				(and (< (- id +event_car) (length button_cars)) (focus-on (elem-get button_cars (- id +event_car)))))
 			((. *window* :event msg))))
+	(unwatch)
 	(. *window* :close))
