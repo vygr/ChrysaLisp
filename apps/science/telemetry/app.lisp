@@ -25,7 +25,7 @@
 (import "./config.inc")
 
 (enums +event +event_user
-	(enum next start stop runs car))
+	(enum next start stop car))
 
 (enums +select 0
 	(enum main tip timer watch))
@@ -106,9 +106,9 @@
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(ui-tool-bar *main_toolbar* ()
 			(ui-buttons (+sym_play +sym_media_record +sym_media_stop) +event_next))
-		;the run watched, pressed the runs there are to pick from
-		(. (ui-button *run* (:text " no run to watch" :font :font_body :min_width 260
-			:flow_flags +flow_flag_align_vcenter)) :connect +event_runs)
+		;the run watched, the runs there are on the runs tab
+		(ui-label *run* (:text " no run to watch" :font :font_body :min_width 260
+			:flow_flags +flow_flag_align_vcenter))
 		(ui-label *pace* (:text "" :font :font_body :min_width 480
 			:flow_flags +flow_flag_align_vcenter))
 		;the step's progress, the rest of the row
@@ -856,8 +856,7 @@
 			;as a drag of its size has them, a fit sends no layout of its own
 			((= id +event_min) (. *window* :fit) (setq layout_t (pii-time) layout_due :t))
 			((= id +event_next) (next-run))
-			;the runs there are to pick from, and one picked watched
-			((= id +event_runs) (look) (. *stack* :show_tab 2))
+			;a run picked from the runs tab watched
 			((<= +event_run id (+ +event_run +runs_most -1))
 				(when (< (- id +event_run) (length runs))
 					(watch (elem-get runs (- id +event_run)))

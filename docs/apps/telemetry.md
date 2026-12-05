@@ -13,9 +13,8 @@ first. One that joins late is told all that was said before, then the rest
 as it comes, so the panel is the same whenever it is opened, and as many
 panels as like may watch one run.
 
-* The run's name, pressed, shows the runs tab: every run there is, the one
-  watched marked; one pressed is watched. The play button goes to the
-  next run.
+* The runs tab lists every run there is, the one watched marked; one
+  pressed is watched. The play button goes to the next run.
 * The record button starts Drive's drivers trained, if they are not, on a
   node of the mesh that shows no desktop; the square asks the run watched
   to stop, which a training does at once, its drivers as at its last
