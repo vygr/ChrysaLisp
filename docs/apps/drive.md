@@ -376,10 +376,14 @@ it is asked.
 5. Its bank, (circuit-banks), its kerbs, chevrons, traps and straights,
    (circuit-dress), the start, and its bridges and tunnels along the way,
    (circuit-structures), each clear of the crossings, the start, the
-   traps and each other.
+   traps and each other: a stretch of the seed's length where it is free,
+   with no regard to the ground there.
 6. The ground: the noise of `land.shader`, moved by the seed,
    (circuit-land), lifted so its mean along the track is the track's,
    (chunk-lift), so the land neither buries the track nor leaves it high.
+   The noise is never changed: no hill is put in it for a tunnel, no
+   valley for a bridge. What the track wants of the land is bounds on it,
+   the carve's, and the land is the noise held to them.
 
 ### The furniture, `chunk.inc`
 
@@ -425,8 +429,14 @@ each, in turn:
      room beneath, and no floor, so the land is a valley under it; a deck
      sitting on a tunnel keeps no room;
    * over a tunnel, its earth: a hard floor over its roof within the tube
-     and a berm, the roof's height kept so a skirt stops there, the earth
-     banked down each side at the bank's slope;
+     and a berm, 9 m over the road, its crown 7 m, its cover 1.5 m and
+     0.5 m more, the roof's height kept so a skirt stops there, the earth
+     banked down each side at the bank's slope, 0.7, and no ceiling. So a
+     tunnel goes through a hill where the noise is that high already, the
+     natural hill left as it is, and where it is lower the fit raises the
+     land to the floor: a bank of earth over the tube as long as the
+     tunnel, its sides falling at the bank's slope to the noise, as a tunnel
+     cut and covered is;
    * by a portal, the face's line divides the land: behind it the
      tunnel's earth, in front the cutting's, none of the cutting behind.
      Over the block a hard ceiling at the earth over it; behind a wing,
