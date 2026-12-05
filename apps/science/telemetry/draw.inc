@@ -7,7 +7,7 @@
 ;the colours: the back, the frame, the words, the zero line; each
 ;candidate's line by its number; how far in the plot is from the edges,
 ;the left the room for its numbers; how long a line takes to ease
-(defq +chart_back 0xff12161c +chart_grid 0xff2a313c +chart_text 0xffc8d0dc +chart_zero 0xff5a6270
+(defq +chart_back 0xff12161c +chart_grid 0xff4a5464 +chart_text 0xffc8d0dc +chart_zero 0xff8a94a4
 	;the colours of a run that says none, its candidates' cars'
 	+chart_colours ''(0xffffb040 0xff40c060 0xff60a0ff 0xffff6464 0xffc878ff 0xff40d0d0 0xfff0e060 0xffff80b0)
 	;how bright a colour must look, of 255000, to be read as a line or
@@ -122,7 +122,7 @@
 	;the figure of a key, a number, made the first time
 	(unless (defq fig (. lines :find key))
 		(setq fig (Figure))
-		(. fig :set_width 2.0)
+		(. fig :set_width 3.0)
 		(. stage :add_node fig)
 		(. lines :insert key fig))
 	fig)
