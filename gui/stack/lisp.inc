@@ -35,9 +35,7 @@
 		; (. stack :show_tab tab_index) -> stack
 		(raise :stack_children :radio_bar)
 		(when (< tab_index (length stack_children))
-			;brought to the front and drawn whole, what was drawn on it while
-			;it was behind seen, a layout alone draws nothing
-			(.-> (elem-get stack_children tab_index) :to_front :dirty_all)
+			(. (elem-get stack_children tab_index) :to_front)
 			(. radio_bar :set_selected tab_index))
 		(. this :emit))
 
