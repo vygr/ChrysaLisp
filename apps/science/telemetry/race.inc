@@ -64,8 +64,8 @@
 
 (defun map-plan-draw (race_map canvas)
 	; (map-plan-draw race_map canvas)
-	;the plan on the dark back, drawn the once for a race and a size
-	(. canvas :fill +chart_back)
+	;the plan on the grid of its back, drawn the once for a race and a size
+	(. canvas :fill 0)
 	(plan-draw canvas (first race_map) (second race_map))
 	(. canvas :swap +swap_write))
 

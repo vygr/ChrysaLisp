@@ -174,7 +174,7 @@
 						(ui-element *traces_canvas* (Canvas +traces_w +traces_h))))
 				;the map, Drive's, the rest of the tab: the plan, and in front of
 				;it the cars, a view added first is in front
-				(ui-backdrop *map_back* (:style :plain :paper +chart_back :min_width +map_w :min_height +map_h)
+				(ui-backdrop *map_back* (:style :grid :spacing 32 :ink 0xff3a4454 :paper +chart_back :min_width +map_w :min_height +map_h)
 					(ui-element *dots_canvas* (Canvas +map_w +map_h))
 					(ui-element *map_canvas* (Canvas +map_w +map_h)))))
 			(ui-backdrop _ (:paper +row_paper)))
@@ -575,7 +575,7 @@
 	;cars where they are
 	;each canvas swapped only drawn whole, never seen bare
 	(bind '(canvas w h) (pane :map))
-	(. canvas :fill +chart_back)
+	(. canvas :fill 0)
 	(. (first (pane :dots)) :fill 0)
 	(cond
 		(race_info
