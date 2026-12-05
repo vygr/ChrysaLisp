@@ -70,6 +70,8 @@
 	;how many car buttons and tower rows are shown, (cars-shown), and run
 	;buttons, (runs-show)
 	cars_n -1 rows_n -1 runs_n -1
+	;a run joined, its first word not heard yet, the last's pictures shown
+	switching :nil
 	*rows* (list) *tower* (list) *tower_heads* :nil *car_buttons* (list) *run_buttons* (list) last_t 0 look_t 0
 	;the pictures, by name: (backdrop canvas width height front), a front
 	;one clear, over another; those made new not yet shown, each (backdrop
@@ -270,15 +272,20 @@
 		mean_new (pane-new :mean) gain_new (pane-new :gain) net_new (pane-new :net))
 	(if (or map_new dots_new) (map-build))
 	(if traces_new (traces-build))
-	(when (or mean_new gain_new)
-		(charts-build)
-		(each (# (if %0 (. (first %0) :tick +ease_done))) (list mean_chart gain_chart)))
-	(when net_new
-		(net-build)
-		(if view (nn-view-draw view (first (pane :net)) +ease_done :nil)))
-	(pictures-draw 0.0)
-	(each (# (. (first (pane %0)) :swap +swap_write)) '(:map :dots :traces :mean :gain :net))
+	(if (or mean_new gain_new) (charts-build))
+	(if net_new (net-build))
+	(pictures-whole)
 	(panes-show))
+
+(defun pictures-whole ()
+	;every picture drawn whole, its easing done, the map's plan again, and
+	;only then all shown together: the one way pictures made again are
+	;shown, after a resize, a min, a run joined, none seen bare or half made
+	(each (# (if %0 (. (first %0) :tick +ease_done))) (list mean_chart gain_chart))
+	(if view (nn-view-draw view (first (pane :net)) +ease_done :nil))
+	(if race_map (map-plan-draw race_map (first (pane :map))))
+	(pictures-draw 0.0)
+	(each (# (. (first (pane %0)) :swap +swap_write)) '(:dots :traces :mean :gain :net)))
 
 ;;;;;;;;;;;;
 ; numbers
@@ -443,8 +450,7 @@
 				(def *net_name* :ink colour)
 				(. *net_name* :set_text (cat " #" (str id) "  " (str depth) "x" (str width) " " (rest (str act))))))
 		(:t (setq view :nil)
-			(. *net_name* :set_text "")
-			(. canvas :swap +swap_write)))
+			(. *net_name* :set_text "")))
 	(. *net_name* :dirty_all))
 
 (defun net-show (row)
@@ -647,7 +653,8 @@
 		(setq cars_n n rows_n rows)
 		(views-shown *car_bar* *car_buttons* n *car_bar_end*)
 		(views-shown *tower_box* (cat (list *tower_heads*) *tower*) rows)
-		(.-> *window* :layout :dirty_all)))
+		;the tab measured and laid out again, and all of it drawn
+		(.-> *race_tab* (:constrain :t) :dirty_all)))
 
 (defun buttons-show ()
 	;a button each car filled with its colour, its name black or white to
@@ -826,12 +833,26 @@
 	;the last told to say no more
 	(bind '(name mbox) run)
 	(unwatch)
-	(setq watching run watch_mbox (mail-mbox))
+	(setq watching run watch_mbox (mail-mbox) switching :t)
 	(elem-set select +select_watch watch_mbox)
-	(train-reset)
-	(race-reset)
 	(. *run* :set_text (cat " " name))
 	(watch-join mbox watch_mbox))
+
+(defun switched (msg)
+	; (switched msg)
+	;what a run said heard. The first of a run joined: the last's let go of,
+	;and all the new has said so far heard, then every picture made whole
+	;and shown at once, (pictures-whole): the old shown till then
+	(cond
+		(switching
+			(setq switching :nil)
+			(train-reset)
+			(race-reset)
+			(heard (watch-heard msg))
+			(while (mail-poll (list watch_mbox))
+				(heard (watch-heard (mail-read watch_mbox))))
+			(pictures-whole))
+		((heard (watch-heard msg)))))
 
 (defun look ()
 	;the runs there are, the first watched if none is, or if the one
@@ -852,7 +873,7 @@
 	(unless (= (length runs) runs_n)
 		(setq runs_n (length runs))
 		(views-shown *runs_box* *run_buttons* runs_n)
-		(.-> *window* :layout :dirty_all))
+		(.-> *runs_box* (:layout) :dirty_all))
 	(each (lambda (button)
 			(cond
 				((< (!) (length runs))
@@ -919,7 +940,7 @@
 	(while *running*
 		(defq msg (mail-read (elem-get select (defq idx (mail-select select)))))
 		(cond
-			((= idx +select_watch) (heard (watch-heard msg)))
+			((= idx +select_watch) (switched msg))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_timer)
 				(mail-timeout (elem-get select +select_timer) +frame_rate 0)
