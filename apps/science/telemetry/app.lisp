@@ -750,7 +750,8 @@
 	;a run joined: no race
 	(setq race_info :nil race_frame :nil race_result :nil race_map :nil race_seen :nil
 		car_samples (list) car_laps (list) row_cars (list) button_cars (list))
-	(cars-shown)
+	;the buttons and rows left in, emptied, (race-show): rebuilt only if the
+	;next race has another number of cars, so a run joined lays out nothing
 	(map-build)
 	(traces-build)
 	(race-show))
