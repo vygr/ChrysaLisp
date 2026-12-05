@@ -35,6 +35,11 @@
 	(if (<= ms 0) ""
 		(cat (str (/ ms 60000)) ":" (digits (/ (% ms 60000) 1000) 2) "." (digits (% ms 1000) 3))))
 
+(defun lap-of (lap laps)
+	; (lap-of lap laps) -> str
+	;a lap of so many, or of a race of no laps, 0, the lap alone
+	(if (> laps 0) (cat (str lap) "/" (str laps)) (str lap)))
+
 (defun clock-words (ms)
 	; (clock-words ms) -> str
 	;a race's clock, m:ss.s

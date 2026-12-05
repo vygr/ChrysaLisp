@@ -46,6 +46,11 @@ voice of its own.
 * `(watch-runs) -> ((name mbox) ...)`: each run there is to watch.
 * `(watch-join run mbox)`: told all a run says, to a mailbox.
 * `(watch-heard msg) -> thing`: what was said, as it was said.
+* `(watch-ask run thing)`: a run asked a thing, a tree, `(:stop)` say. A
+  run hears what it has been asked by `(watch-asked watch)`, and does as
+  it does; a run asked to stop stops.
+* `(watch-start task name)`: the run of a task started, on a node of the
+  mesh that shows no desktop, unless a run of its name is going.
 * `(watch-leave run mbox)`: the run told to say no more to a mailbox; one
   that stops watching, or watches another run, says so, so nothing piles
   up unread. A run hears it as it hears one join, its mailbox with a byte
@@ -54,6 +59,13 @@ voice of its own.
 What a run says is read by those that watch with any fields after the ones
 they know taken and left, so a run that says more does not stop one that
 reads less.
+
+## A race said
+
+`apps/demos/drive/cast.inc` says a race as it is run: its start, with its
+circuit's plan and the car to look at first, a frame of every car a quarter
+second apart, and its finish, a race of no laps going on with none. Drive's
+drivers trained say theirs by it, and Drive its own.
 
 ## What is said
 

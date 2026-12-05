@@ -66,6 +66,15 @@
 ;these are called by the farm, from inside a method of the jobs object,
 ;so this is the jobs object
 
+(defun off-desktops (nodes)
+	; (off-desktops nodes) -> nodes
+	;the nodes but those of this machine that show a desktop, by its @Gui,
+	;all of them if every one does; one of another machine's is not seen,
+	;its services are its own
+	(defq desks (map (# (cat "" (task-nodeid (mail-entry-id %0)))) (mail-enquire "@Gui,"))
+		clear (filter (# (not (find (cat "" %0) desks))) nodes))
+	(if (nempty? clear) clear nodes))
+
 (defun create (key val nodes)
 	;a child is started, the word that it has comes to the task mailbox.
 	;If the children are to be away from this node, and there is another,
@@ -76,12 +85,8 @@
 	(when (eql away :here)
 		(setq mode +kn_call_pin nodes (list (task-nodeid))))
 	(when (eql away :gui)
-		;each node a desktop of this machine is on, by its @Gui; one of
-		;another machine's is not seen, its services are its own
-		(defq desks (map (# (cat "" (task-nodeid (mail-entry-id %0)))) (mail-enquire "@Gui,"))
-			clear (filter (# (not (find (cat "" %0) desks))) nodes))
 		;pinned, a task only run may be moved on to a desktop's node
-		(if (nempty? clear) (setq mode +kn_call_pin nodes clear)))
+		(setq mode +kn_call_pin nodes (off-desktops nodes)))
 	(when (or (eql away :t) (list? away))
 		(defq me (task-nodeid)
 			others (filter (# (not (eql %0 me))) (lisp-nodes :t))
@@ -410,5 +415,5 @@
 
 ;module
 (export-classes '(Jobs Monitored))
-(export-symbols '(jobs-farm jobs-end))
+(export-symbols '(jobs-farm jobs-end off-desktops))
 (env-pop)

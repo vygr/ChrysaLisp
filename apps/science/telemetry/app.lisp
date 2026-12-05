@@ -22,9 +22,10 @@
 (import "gui/lisp.inc")
 (import "lib/task/watch.inc")
 (import "./race.inc")
+(import "./config.inc")
 
 (enums +event +event_user
-	(enum next car))
+	(enum next start stop runs car))
 
 (enums +select 0
 	(enum main tip timer watch))
@@ -35,6 +36,10 @@
 	;the last five; the most cars of a race, the most candidates shown
 	+frame_rate 50000 +look_rate 3000000 +flush_rate 250000 +pace_span 5000000
 	+cars_most 12 +rows 12 +event_row (+ +event_car 16)
+	;the most runs listed, each a button, (runs-show)
+	+runs_most 16 +event_run (+ +event_row 16)
+	;the runs this app starts, each its name and the task that is it
+	+startable ''(("Drive drivers" "apps/demos/drive/train_task.lisp"))
 	;the least sizes of the pictures
 	+map_w 480 +map_h 480 +traces_w 450 +traces_h 180 +chart_w 560 +mean_h 250 +gain_h 170 +net_w 320 +net_h 250
 	;the words of the tables, the readouts and the header
@@ -59,7 +64,9 @@
 	+tower ''(("P" 26) ("" 18) ("Driver" 74) ("Lap" 40) ("Gap" 70) ("Last" 76) ("Best" 76) ("km/h" 44) ("Hits" 36))
 	+result_heads ''("P" "" "Driver" "" "Time" "" "Best" "" "Hits")
 	*running* :t select :nil runs (list) watching :nil watch_mbox :nil
-	*rows* (list) *tower* (list) *tower_heads* :nil *car_buttons* (list) last_t 0 look_t 0
+	;the tab as it was kept, not changed for the user as a run starts
+	tab_kept :nil
+	*rows* (list) *tower* (list) *tower_heads* :nil *car_buttons* (list) *run_buttons* (list) last_t 0 look_t 0
 	;the pictures, by name: (backdrop canvas width height front), a front
 	;one clear, over another; those made new not yet shown, each (backdrop
 	;old new width height front); when the window's size last changed,
@@ -98,14 +105,15 @@
 		(ui-title _ (:text "Telemetry")))
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(ui-tool-bar *main_toolbar* ()
-			(ui-buttons (+sym_play) +event_next))
-		(ui-label *run* (:text " no run to watch" :font :font_body :min_width 260
-			:flow_flags +flow_flag_align_vcenter))
+			(ui-buttons (+sym_play +sym_media_record +sym_media_stop) +event_next))
+		;the run watched, pressed the runs there are to pick from
+		(. (ui-button *run* (:text " no run to watch" :font :font_body :min_width 260
+			:flow_flags +flow_flag_align_vcenter)) :connect +event_runs)
 		(ui-label *pace* (:text "" :font :font_body :min_width 480
 			:flow_flags +flow_flag_align_vcenter))
 		(ui-progress *progress* (:value 0 :maximum 1 :min_width 140 :min_height 10))
 		(ui-backdrop _ (:paper :paper_toolbar)))
-	(ui-stack *stack* '("race" "training") ()
+	(ui-stack *stack* '("race" "training" "runs") ()
 		;the race: the cars' buttons, then on the left the tower, the car
 		;looked at and its traces, on the right the map
 		;each page all the stack's room, its content in front of a dark back
@@ -183,7 +191,16 @@
 					(ui-element *gain_canvas* (Canvas +chart_w +gain_h)))
 				(ui-backdrop *mean_back* (:style :plain :paper +chart_back :min_width +chart_w :min_height +mean_h)
 					(ui-element *mean_canvas* (Canvas +chart_w +mean_h)))))
-			(ui-backdrop _ (:paper +chart_back)))))
+			(ui-backdrop _ (:paper +chart_back)))
+		;the runs there are, a button each, pressed watched
+		(ui-flow _ (:flow_flags +flow_stack_fill)
+		(ui-flow *runs_box* (:flow_flags +flow_down :paper +row_paper)
+			(times +runs_most
+				(. (ui-button run_button (:text "" :font :font_body :paper +row_paper :ink +row_in :min_width 400
+						:flow_flags +flow_flag_align_vcenter))
+					:connect (+ +event_run (!)))
+				(push *run_buttons* run_button)))
+			(ui-backdrop _ (:paper +row_paper)))))
 
 (each (lambda ((key &rest pane)) (. *panes* :insert key pane))
 	(list (list :map *map_back* *map_canvas* +map_w +map_h :nil) (list :dots *map_back* *dots_canvas* +map_w +map_h :t)
@@ -193,7 +210,7 @@
 
 (defun tooltips ()
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(ui-tool-tips *main_toolbar* '("next run")))
+	(ui-tool-tips *main_toolbar* '("next run" "start training" "stop the run")))
 
 ;;;;;;;;;;;;
 ; the pictures
@@ -441,7 +458,7 @@
 						(if (> (length tried_one) 3) (elem-get tried_one 3))))
 				tried)
 			(charts-build)
-			(unless race_seen (. *stack* :show_tab 1)))
+			(unless (or race_seen tab_kept) (. *stack* :show_tab 1)))
 		(:join
 			;(:join id hp description from [colour])
 			(bind '(& id hp description from &ignore) thing)
@@ -520,12 +537,12 @@
 		(race_info
 			(bind '(name laps len &ignore) race_info)
 			(. *race_head* :set_text (cat " " name "   " (str (/ len 1000)) "." (digits (/ (% len 1000) 10) 2) " km   "
-				(str laps) " laps   "
+				(if (> laps 0) (cat (str laps) " laps   ") "")
 				(cond
 					(race_result "finished")
 					(race_frame (bind '(t cars) race_frame)
 						(defq lead (some (# (if (= (first %0) 1) %0)) cars))
-						(cat (clock-words t) "   lap " (str (if lead (second lead) 1)) "/" (str laps)))
+						(cat (clock-words t) "   lap " (lap-of (if lead (second lead) 1) laps)))
 					("")))))
 		((. *race_head* :set_text " no race yet"))))
 
@@ -633,7 +650,7 @@
 			(. *focus_name* :set_text (cat " " name))
 			(each (lambda (cell word) (. cell :set_text (cat " " word)))
 				(. *readouts* :children)
-				(list (cat "P" (str place)) (cat "lap " (str lap) "/" (str (second race_info))) (cat (str kmh) " km/h")
+				(list (cat "P" (str place)) (cat "lap " (lap-of lap (second race_info))) (cat (str kmh) " km/h")
 					(gap-words place gap) (cat "last " (if (> last 0) (lap-words last) "-"))
 					(cat "best " (if (> best 0) (lap-words best) "-")) (cat (str (/ gone 1000)) "." (str (/ (% gone 1000) 100)) " km")
 					(cat (str touches) " hits")))
@@ -663,6 +680,11 @@
 (defun race-heard (thing)
 	;a thing of a race said
 	(case (first thing)
+		;no race for now, and why
+		(:idle
+			(race-reset)
+			(. *race_head* :set_text (cat " " (second thing)))
+			(. *race_head* :dirty_all))
 		(:race_start
 			;a car named for a candidate, "#id", in that one's colour
 			(setq race_info (rest thing))
@@ -673,9 +695,12 @@
 			(setq race_frame :nil race_result :nil
 				car_samples (map (lambda (&ignore) (list)) (elem-get race_info 4))
 				car_laps (map (lambda (&ignore) (list)) (elem-get race_info 4)))
+			;the car the race says to look at first, as a run is joined, the
+			;player's of a game; after, the one chosen
+			(unless race_seen (setq focus (if (> (length thing) 6) (elem-get thing 6) 0)))
 			(if (>= focus (length car_samples)) (setq focus 0))
 			(cars-shown)
-			(unless race_seen (setq race_seen :t) (. *stack* :show_tab 0))
+			(unless race_seen (setq race_seen :t) (unless tab_kept (. *stack* :show_tab 0)))
 			(map-build)
 			(race-show))
 		(:race
@@ -719,7 +744,7 @@
 				(push (third d) score)
 				(push trial_times (pii-time))
 				(setq trial_done (inc trial_done) trial_new :t)))
-		(:t (if (find (first thing) '(:race_start :race :race_end)) (race-heard thing) (train-heard thing)))))
+		(:t (if (find (first thing) '(:race_start :race :race_end :idle)) (race-heard thing) (train-heard thing)))))
 
 (defun unwatch ()
 	;the run watched told to say no more
@@ -742,11 +767,27 @@
 	;watched has gone and another is there; one gone and none there shown
 	;as it was
 	(setq runs (watch-runs) look_t (pii-time))
-	(defq there (and watching (find (first watching) (map (const first) runs))))
+	(defq there (and watching (find (first watching) (map (const first) runs)))
+		kept (some (lambda (run) (if (eql (first run) (. *config* :find :run)) run)) runs))
 	(cond
-		((and (not there) (nempty? runs)) (watch (first runs)))
+		((and (not there) (nempty? runs)) (watch (ifn kept (first runs))))
 		((and watching (not there))
-			(. *run* :set_text (cat " " (first watching) ", gone")))))
+			(. *run* :set_text (cat " " (first watching) ", gone"))))
+	(runs-show))
+
+(defun runs-show ()
+	;a button each run there is, the one watched marked, as many as there
+	;are, laid out again
+	(views-shown *runs_box* *run_buttons* (length runs))
+	(.-> *runs_box* (:layout) :dirty_all)
+	(each (lambda (button)
+			(cond
+				((< (!) (length runs))
+					(defq name (first (elem-get runs (!))))
+					(. button :set_text (if (and watching (eql name (first watching))) (cat " > " name " <") (cat " " name))))
+				((. button :set_text "")))
+			(. button :dirty_all))
+		*run_buttons*))
 
 (defun next-run ()
 	;the run after the one watched, if there is another; the one watched
@@ -790,6 +831,12 @@
 	(each (# (. %0 :set_canvas_flags +canvas_flag_antialias)) (list *map_canvas* *dots_canvas* *traces_canvas* *mean_canvas* *gain_canvas* *net_canvas*))
 	(train-reset)
 	(race-reset)
+	;as it was last closed: its tab, kept from then on, and the run it
+	;watched, watched again if it is there, (look)
+	(config-load)
+	(when (defq tab (. *config* :find :tab))
+		(. *stack* :show_tab tab)
+		(setq tab_kept :t))
 	(. *window* :connect +event_layout)
 	(. *window* :open)
 	(setq last_t (pii-time))
@@ -809,6 +856,16 @@
 			;as a drag of its size has them, a fit sends no layout of its own
 			((= id +event_min) (. *window* :fit) (setq layout_t (pii-time) layout_due :t))
 			((= id +event_next) (next-run))
+			;the runs there are to pick from, and one picked watched
+			((= id +event_runs) (look) (. *stack* :show_tab 2))
+			((<= +event_run id (+ +event_run +runs_most -1))
+				(when (< (- id +event_run) (length runs))
+					(watch (elem-get runs (- id +event_run)))
+					(. *stack* :show_tab 0)))
+			;the runs this app can start, Drive's drivers trained, one that is
+			;not going started; the run watched asked to stop
+			((= id +event_start) (each (lambda ((name task)) (watch-start task name)) +startable))
+			((= id +event_stop) (if watching (watch-ask (second watching) '(:stop))))
 			;a drag of the window's size, many of these, the pictures made
 			;again once it holds
 			((= id +event_layout) (setq layout_t (pii-time) layout_due :t))
@@ -818,5 +875,6 @@
 			((<= +event_car id (+ +event_car +cars_most -1))
 				(and (< (- id +event_car) (length button_cars)) (focus-on (elem-get button_cars (- id +event_car)))))
 			((. *window* :event msg))))
+	(config-save)
 	(unwatch)
 	(. *window* :close))

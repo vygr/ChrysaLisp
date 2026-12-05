@@ -59,7 +59,9 @@
 	;the ids of the candidates whose trials are out, by their place, and the step
 	*train_ids* :nil *train_step* 0
 	;the race watched as it is run, train_live.lisp
-	+train_live "apps/demos/drive/train_live.lisp")
+	+train_live "apps/demos/drive/train_live.lisp"
+	;asked to stop, by one that watches, (watch-ask)
+	*train_stop* :nil)
 
 (defun train-say (&rest words)
 	; (train-say word ...)
@@ -88,6 +90,13 @@
 	(tree-save out (list key seed sign sigma laps (if model (nn-description model)) (if model (nn-kind model)) params))
 	(cat (str-alloc +job_size) (str out)))
 
+(defun train-heard ()
+	; (train-heard)
+	;what those that watch have asked: to stop, from the next answer on
+	(when *train_watch*
+		(each (lambda (asked) (if (eql (first asked) :stop) (setq *train_stop* :t)))
+			(watch-asked *train_watch*))))
+
 (defun train-farm (jobs)
 	; (train-farm jobs) -> Fmap
 	;each job raced on a farm, a child a node but a desktop's: its answer,
@@ -97,14 +106,16 @@
 		(lambda (msg herd)
 			(bind '(key &rest answer) (first (read (string-stream (slice msg +job_reply_size -1)))))
 			(. *train_answers* :insert (str key) answer)
+			(train-heard)
 			;a trial's race said as it lands, (c pair sign), its candidate's id
 			(and (= (length key) 3) *train_ids*
 				(watch-say *train_watch* (list :trial (elem-get *train_ids* (first key)) *train_step* (third key) (neg (first answer)))))
-			(. herd :answered msg))
+			;asked to stop, the farm ended at once, the step not learnt of
+			(if *train_stop* 0 (. herd :answered msg)))
 		(lambda (tries)
 			(if (>= tries 3) (train-say "Error: no answer from the racers")))
-		;each second one come to watch told all, (watch-poll)
-		(lambda (&ignore) (if *train_watch* (watch-poll *train_watch*)) :nil)
+		;each second one come to watch told all, and what it asks heard
+		(lambda (&ignore) (train-heard) :nil)
 		;never on a desktop's node, so its apps keep their pace
 		:gui)
 	*train_answers*)
@@ -126,7 +137,7 @@
 	(watch-say *train_watch* (list :step_start step (length jobs)))
 	(defq took (pii-time) answers (train-farm jobs))
 	(setq *train_ids* :nil)
-	(each (lambda ((hp model params id))
+	(unless *train_stop* (each (lambda ((hp model params id))
 			(defq c (!))
 			(bind '(& & & sigma rate pairs &ignore) hp)
 			(defq trials (map! (lambda ()
@@ -141,7 +152,7 @@
 			(train-say "  " hp " trials " (/ (neg mean) 1000) " s, " (/ (neg high) 1000) " to " (/ (neg low) 1000))
 			(watch-say *train_watch* (list :step id step (neg mean) (neg high) (neg low) (/ (- (pii-time) took) 1000)))
 			(es-step params trials (n2d sigma) (n2d rate)))
-		cands))
+		cands)))
 
 (defun train-measure (cands round)
 	; (train-measure cands round) -> (gain ...)
@@ -157,14 +168,15 @@
 				(push jobs (train-job (list (!) seed) seed 0 +double_0 +train_measure_laps model params)))
 			cands))
 	(defq answers (train-farm jobs))
-	(map (lambda (cand)
+	;asked to stop, the measure not done
+	(unless *train_stop* (map (lambda (cand)
 			(defq c (!) gain +double_0)
 			(times *train_measures*
 				(defq seed (+ +train_measure_seed (* round *train_measures*) (!)))
 				(setq gain (+ gain (- (n2d (first (. answers :find (str (list c seed)))))
 					(n2d (first (. answers :find (str (list :rule (!))))))))))
 			(/ gain (n2d *train_measures*)))
-		cands))
+		cands)))
 
 (defun hp-nudge (hp seed)
 	; (hp-nudge hp seed) -> hp
@@ -244,40 +256,47 @@
 	(train-say "drivers " (length cands) ", from step " step ", round " round)
 	;so many rounds more, or on and on
 	(defq until (if *train_rounds* (+ round *train_rounds*)))
-	(while (or (not until) (< round until))
+	(while (and (not *train_stop*) (or (not until) (< round until)))
 		(times *train_steps*
-			(train-step cands step)
-			(setq step (inc step))
-			(train-say "step " step))
-		(setq learnt (map (# (+ %0 *train_steps*)) learnt) gains (map (const n2i) (train-measure cands round)))
-		(watch-say *train_watch* (list :measure step (map (lambda ((& & & id) gain) (list id gain)) cands gains)))
-		(push history (list round step (map (lambda ((& & & id) gain) (list id gain)) cands gains)))
-		;best first
-		(defq order (sort (map (lambda (&ignore) (!)) cands)
-				(lambda (a b) (if (> (elem-get gains a) (elem-get gains b)) -1 1))))
-		(setq cands (map (# (elem-get cands %0)) order) learnt (map (# (elem-get learnt %0)) order)
-			gains (map (# (elem-get gains %0)) order) argbs (map (# (elem-get argbs %0)) order))
-		(each (lambda ((hp &ignore) gain) (train-say "driver " hp " home " (/ gain 1000) " s a race before the rule")) cands gains)
-		(bind '(& best_model best_params best_id) (first cands))
-		(watch-say *train_watch* (list :best best_id (nn-description best_model) best_params))
-		;the worst given up, the best copied in their place, moved a little,
-		;each copy the colour of the one it takes the place of
-		(times *train_replace*
-			(defq k (- (length cands) 1 (!)) from (elem-get cands (!)))
-			(bind '(hp & params id) from)
-			(watch-say *train_watch* (list :drop (elem-get (elem-get cands k) 3)))
-			(defq copy (driver-make (hp-nudge hp (+ (* round 100) (!))) (cat params) next))
-			(elem-set cands k copy)
-			(elem-set learnt k (elem-get learnt (!)))
-			(elem-set gains k 0)
-			(watch-say *train_watch* (list :join next (first copy) (nn-description (second copy)) id (elem-get argbs k)))
-			(setq next (inc next)))
-		(setq round (inc round))
-		(train-keep (list step round next
-			(map (lambda ((hp model params id) n gain argb) (list id hp (nn-description model) (nn-kind model) params n gain argb))
-				cands learnt gains argbs)
-			history))
-		(train-field live cands argbs))
+			(train-heard)
+			(unless *train_stop*
+				(train-step cands step)
+				(unless *train_stop*
+					(setq step (inc step))
+					(train-say "step " step))))
+		(unless *train_stop*
+			(setq gains (map (const n2i) (train-measure cands round))))
+		;stopped, the round not kept, the drivers as at its start
+		(unless *train_stop*
+			(setq learnt (map (# (+ %0 *train_steps*)) learnt))
+			(watch-say *train_watch* (list :measure step (map (lambda ((& & & id) gain) (list id gain)) cands gains)))
+			(push history (list round step (map (lambda ((& & & id) gain) (list id gain)) cands gains)))
+			;best first
+			(defq order (sort (map (lambda (&ignore) (!)) cands)
+					(lambda (a b) (if (> (elem-get gains a) (elem-get gains b)) -1 1))))
+			(setq cands (map (# (elem-get cands %0)) order) learnt (map (# (elem-get learnt %0)) order)
+				gains (map (# (elem-get gains %0)) order) argbs (map (# (elem-get argbs %0)) order))
+			(each (lambda ((hp &ignore) gain) (train-say "driver " hp " home " (/ gain 1000) " s a race before the rule")) cands gains)
+			(bind '(& best_model best_params best_id) (first cands))
+			(watch-say *train_watch* (list :best best_id (nn-description best_model) best_params))
+			;the worst given up, the best copied in their place, moved a little,
+			;each copy the colour of the one it takes the place of
+			(times *train_replace*
+				(defq k (- (length cands) 1 (!)) from (elem-get cands (!)))
+				(bind '(hp & params id) from)
+				(watch-say *train_watch* (list :drop (elem-get (elem-get cands k) 3)))
+				(defq copy (driver-make (hp-nudge hp (+ (* round 100) (!))) (cat params) next))
+				(elem-set cands k copy)
+				(elem-set learnt k (elem-get learnt (!)))
+				(elem-set gains k 0)
+				(watch-say *train_watch* (list :join next (first copy) (nn-description (second copy)) id (elem-get argbs k)))
+				(setq next (inc next)))
+			(setq round (inc round))
+			(train-keep (list step round next
+				(map (lambda ((hp model params id) n gain argb) (list id hp (nn-description model) (nn-kind model) params n gain argb))
+					cands learnt gains argbs)
+				history))
+			(train-field live cands argbs)))
 	(watch-say *train_watch* (list :done))
 	;the race watched told to go
 	(mail-send live "")

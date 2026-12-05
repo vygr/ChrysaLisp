@@ -4,12 +4,26 @@ The `Telemetry` application watches a run that is going on somewhere on the
 mesh: a training, a race, anything that says what it does as it goes. It is
 in the Science category of the Launcher.
 
-A run is headless, a task on any node of any machine. It declares itself
-as `*Telemetry` and says each thing that happens, `lib/task/watch.inc`.
-Telemetry lists the runs every three seconds and joins the first; the play
-button goes to the next, if there is another. One that joins late is told
-all that was said before, then the rest as it comes, so the panel is the
-same whenever it is opened, and as many panels as like may watch one run.
+A run is headless, a task on any node of any machine, or an app's race: a
+training, Drive's drivers trained, or a game, Drive's own race, one a
+player. It declares itself as `*Telemetry` and says each thing that
+happens, `lib/task/watch.inc`. Telemetry lists the runs every three
+seconds and joins the one it watched when it was last closed, or the
+first. One that joins late is told all that was said before, then the rest
+as it comes, so the panel is the same whenever it is opened, and as many
+panels as like may watch one run.
+
+* The run's name, pressed, shows the runs tab: every run there is, the one
+  watched marked; one pressed is watched. The play button goes to the
+  next run.
+* The record button starts Drive's drivers trained, if they are not, on a
+  node of the mesh that shows no desktop; the square asks the run watched
+  to stop, which a training does at once, its drivers as at its last
+  round.
+* A run that has no race for now says why, Drive watching the drivers
+  trained say, shown where its race would be.
+* The tab shown and the run watched are kept as it closes, `telemetry.tre`
+  in the user's home, and shown again as it opens.
 
 ## The race
 
@@ -17,9 +31,10 @@ A race said as it is run is shown as a timing screen:
 
 * The circuit's name, a lap's length, the laps, the race's clock and the
   leader's lap.
-* A button for each car, filled with its colour; the car looked at is
-  marked by its name. Pressing one, or a row of the tower, looks at that
-  car.
+* A button for each car, filled with its colour, the leader's first; the
+  car looked at is marked by its name. Pressing one, or a row of the
+  tower, looks at that car. A run joined starts on the car the race says,
+  the player's of a game.
 * The tower: each car by its place, its lap, its gap to the leader, its
   last and best lap, the race's fastest in purple, its speed and how many
   times it has touched another car. At the end, the result.

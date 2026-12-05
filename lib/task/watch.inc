@@ -10,8 +10,11 @@
 ; said, of :best and a race's start and end only the last. One that would
 ; watch sends the run's mailbox its own, (watch-join), reads what comes to
 ; it, (watch-heard), and sends it again with a byte more to stop,
-; (watch-leave). What is said is the run's:
-; a list headed by a keyword, the kind of thing it is.
+; (watch-leave). What is said is the run's: a list headed by a keyword,
+; the kind of thing it is. One that watches may ask a run a thing,
+; (watch-ask), a tree as what is said is, (:stop) say, which the run hears
+; when it will, (watch-asked), and does as it does; a run asked to stop
+; stops.
 ;
 ; A run of more than one task speaks with more than one voice: another
 ; task makes a voice, (watch-voice), its mailbox given to the run, which
@@ -38,10 +41,11 @@
 ;
 ; and a race, as it is run, train_live.lisp's:
 ;
-;	(:race_start name laps length plan cars)	a race begun, its
-;		circuit's name, its laps, a lap's length in metres, its plan,
-;		(:plan width height layers), lib/race/plan.inc, and each car
-;		(name colour) in the order of the :race cars
+;	(:race_start name laps length plan cars [look])	a race begun, its
+;		circuit's name, its laps, 0 none, a race that goes on, a lap's
+;		length in metres, its plan, (:plan width height layers),
+;		lib/race/plan.inc, each car (name colour) in the order of the
+;		:race cars, and the car to look at first, the player's of a game
 ;	(:race t ((place lap at x y angle kmh gap last best touches across
 ;		lane pace braking gone s) ...)) every quarter second of it, t ms:
 ;		each car's place, the lap it is on, how far round it, 1000ths,
@@ -52,27 +56,31 @@
 ;		1000, 1 braking, metres gone, and how far round the circuit from
 ;		its start, decimetres, to place it on the road; not kept
 ;	(:race_end ((place name time best touches) ...))	the finish
+;	(:idle words)	no race of its own for now, and why, till the next
+;		start, Drive watching the drivers trained say
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/collections/tree.inc")
+(import "lib/task/jobs.inc")
 
 ;the name every run is declared as; the kinds of which only the last is
 ;kept for one that comes to watch late, and those not kept at all, said
 ;as they pass, many a second
-(defq +watch_service "*Telemetry" +watch_last ''(:best :race_start :race_end)
+(defq +watch_service "*Telemetry" +watch_last ''(:best :race_start :race_end :idle)
 	+watch_passing ''(:trial :race))
 
 (defun watch-open (name)
 	; (watch-open name) -> watch
-	;a run to be watched, declared, named: (entry mbox watchers said relays)
+	;a run to be watched, declared, named: (entry mbox watchers said relays
+	;asked)
 	(defq mbox (mail-mbox))
-	(list (mail-declare mbox +watch_service name) mbox (list) (list) (list)))
+	(list (mail-declare mbox +watch_service name) mbox (list) (list) (list) (list)))
 
 (defun watch-voice ()
 	; (watch-voice) -> watch
 	;another voice of a run, not declared: those that come to watch it are
 	;sent to its mailbox, (elem-get voice 1), by the run, (watch-relay)
-	(list :nil (mail-mbox) (list) (list) (list)))
+	(list :nil (mail-mbox) (list) (list) (list) (list)))
 
 (defun watch-relay (watch mbox)
 	; (watch-relay watch mbox) -> watch
@@ -92,11 +100,15 @@
 	; (watch-poll watch) -> watch
 	;each that has come to watch since told all that was said before, now,
 	;so one that joins a run that is quiet a while is not left waiting
-	(bind '(& mbox watchers said relays) watch)
+	(bind '(& mbox watchers said relays &ignore) watch)
 	(while (mail-poll (list mbox))
 		(defq msg (mail-read mbox))
-		(each (# (mail-send %0 msg)) relays)
 		(cond
+			;a thing asked of the run, longer than a mailbox and a byte
+			((> (length msg) (inc +net_id_size))
+				(push (elem-get watch 5) (watch-heard msg)))
+			;one come or gone told to each voice too, (watch-relay)
+			((progn (each (# (mail-send %0 msg)) relays) :nil))
 			;one that watches no longer, its mailbox and a byte more
 			((> (length msg) +net_id_size)
 				(defq gone (slice msg 0 +net_id_size))
@@ -132,6 +144,16 @@
 			(list (join info ",") (hex-decode id)))
 		(mail-enquire (cat +watch_service ","))))
 
+(defun watch-start (task name)
+	; (watch-start task name) -> :t | :nil
+	;the run of a task started, its main the run, on a node of the mesh that
+	;shows no desktop, unless there is a run of its name already; :t if it
+	;was started
+	(unless (some (lambda ((n &ignore)) (eql n name)) (watch-runs))
+		(defq nodes (off-desktops (lisp-nodes)))
+		(open-remote task (elem-get nodes (random (length nodes))) +kn_call_pin)
+		:t))
+
 (defun watch-join (run mbox)
 	; (watch-join run mbox)
 	;a run's mailbox told to say all it says to mbox
@@ -141,6 +163,22 @@
 	; (watch-leave run mbox)
 	;a run told to say no more to mbox
 	(mail-send run (cat (cat "" mbox) "-")))
+
+(defun watch-ask (run thing)
+	; (watch-ask run thing)
+	;a run asked a thing, a tree as what is said is, (:stop) say
+	(defq text (watch-text thing))
+	;longer than a mailbox and a byte, so it is not taken for one
+	(while (<= (length text) (inc +net_id_size)) (setq text (cat text " ")))
+	(mail-send run text))
+
+(defun watch-asked (watch)
+	; (watch-asked watch) -> (thing ...)
+	;what the run has been asked since, and no more
+	(watch-poll watch)
+	(defq asked (elem-get watch 5))
+	(elem-set watch 5 (list))
+	asked)
 
 (defun watch-heard (msg)
 	; (watch-heard msg) -> thing

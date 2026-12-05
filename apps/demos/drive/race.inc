@@ -69,8 +69,10 @@
 
 ;the colours of the cars as the app paints them, black, the user's, then
 ;its liveries in its order, each as one colour: a driver's colour wherever
-;it is shown, and of a colour said, the livery the app paints its car
-(defq +livery_argbs ''(0xff101010 0xffb81010 0xff1030a0 0xffff6a05 0xff008478 0xffbdbfc6 0xfff2c705 0xff00471f))
+;it is shown, and of a colour said, the livery the app paints its car; and
+;a car of each named by its colour
+(defq +livery_argbs ''(0xff101010 0xffb81010 0xff1030a0 0xffff6a05 0xff008478 0xffbdbfc6 0xfff2c705 0xff00471f)
+	+livery_names ''("Black" "Red" "Blue" "Orange" "Teal" "Silver" "Yellow" "Green"))
 
 (defun race-make (circuit)
 	; (race-make circuit) -> race
