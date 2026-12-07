@@ -20,6 +20,15 @@ one. A draw may name a pair of shader files of its own, for a scene
 whose things are not all drawn alike, the sky and the land, (:frame)
 ```
 
+### :files
+
+```code
+(. render :files) -> (vfile pfile)
+
+the render's own two files, what a draw that names none is drawn
+with, and a pass's draw must name, a pass having no pair of its own
+```
+
 ### :forget
 
 ```code
@@ -46,11 +55,22 @@ made, by an app with a :here_fn. :t if it is whole and
 shown, it was drawn here. :nil if it is out with a farm, and
 (:busy) says when it no longer is; no more is given till then.
 passes, for the GPU only, is a list of (name width height cull
-draws), each drawn first into a target the GPU's child keeps by
-name, its draws as these are, each with its files; a draw names
-what it drew as a picture "p " and the name, (shader-strip). A
+draws [jitter]), each drawn first into a target the GPU's child
+keeps by name, its draws as these are, each with its files; a draw
+names what it drew as a picture "p " and the name, (shader-strip).
+draws :same is those of the pass before, sent the once, and jitter,
+(dx dy), moves all of the pass a part of a pixel, a sub-frame. A
 frame not drawn by the GPU has no passes, and its draws that name
 one are left out
+```
+
+### :gpu?
+
+```code
+(. render :gpu?) -> :nil | :t
+
+is the next frame the GPU's to draw: only then are passes drawn,
+(:frame), sub-frames say, lib/gpu/sub_frames.inc
 ```
 
 ### :here
@@ -91,6 +111,14 @@ drawn with a pair of its own
 the shaders a draw is drawn with: the render's own if it names none,
 else those of its two files, (vfile pfile), read the once, and
 with them the pipeline it is drawn with here, made when first wanted
+```
+
+### :size
+
+```code
+(. render :size) -> (width height)
+
+a frame in pixels, the canvas's at its scale
 ```
 
 ### :unmesh

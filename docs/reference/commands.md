@@ -1078,7 +1078,9 @@ Usage: make [options] [all] [boot] [platforms] [doc] [it] [apps]
     all:        include all .vp files.
     boot:       create a boot image.
     platforms:  for all platforms not just the host.
-    docs:       scan source files and create documentation.
+    docs:       scan source files and create documentation, and the
+                diagrams of the classes. With all, every diagram of
+                docs/diagrams/ too, after the bakes of their data.
     vp:         only the VP64.
     trace:      only the VP of each file, the apps' too, no
                 code of any platform: what trace reads.

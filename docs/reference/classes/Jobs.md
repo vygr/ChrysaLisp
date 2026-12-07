@@ -26,6 +26,12 @@ the node of another child that must be quick, the Motion demo's scout.
 With an away of :here they are kept on this node, and no other: a
 child that has the GPU do its work, and draws where the GUI of this
 node shows it, lib/gpu/tris.inc.
+
+With an away of :gui they are on the nodes but those of this machine
+that show a desktop, and this one, if there are others, each in turn:
+of the mesh, or of this machine for a herd: work that runs flat out for
+long, a training, kept from the node a user is at, so its apps keep
+their pace, and from the farm's own, its mail and what else it runs.
 ```
 
 ### :add

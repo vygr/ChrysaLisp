@@ -138,6 +138,19 @@ filtered by none, a stage of a pipeline each as the load is: its rows,
 deflate and the chunks
 ```
 
+### Points
+
+```code
+(Points to secs [ease then wait]) -> comp
+
+the outline to another whose points are its own, each point straight to
+its place, over those seconds by that ease, after waiting so many: a
+chart's line, a graph, a mesh that keeps its points. A line with more
+points grows them out of its last, one with fewer drops its end, a line
+it had not is there from the first. A corner stays one all the way, where a Tween's
+morph spreads the points along the line and slides it
+```
+
 ### Rate
 
 ```code
@@ -2992,6 +3005,32 @@ these are sorted interned char strings
 can be searched with (bfind)
 ```
 
+### chart-label
+
+```code
+(chart-label chart text x y size) -> figure
+
+words with their left at x and their foot at y, of the chart
+```
+
+### chart-range
+
+```code
+(chart-range series [first]) -> :nil | (lo hi)
+
+the least and most of the values of series, (id colour points [dim]),
+points ((step value) ...), of the steps from first on: what a chart
+fits, given to charts side by side so they read alike
+```
+
+### chart-say
+
+```code
+(chart-say fig text)
+
+a chart's words made to say other words, only if they do
+```
+
 ### check-date
 
 ```code
@@ -3176,7 +3215,10 @@ a child is started, the word that it has comes to the task mailbox.
 
 If the children are to be away from this node, and there is another,
 it is on one of the others, each in turn, and off the nodes named too
-if there are others still; if they are to be here, it is on this one
+if there are others still; if they are to be here, it is on this one;
+if off the desktops, where the farm puts it, but on a node that shows
+none, nor this one if another is clear: a herd's node, (Local), that
+is, the next of this machine's that is not
 ```
 
 ### create-word
@@ -3240,6 +3282,173 @@ sort cursor so (cx cy) <= (ax ay)
 (csr-within csr1 csr2) -> :t | :nil
 
 returns :t if csr2 is enclosed within (or equal to) csr1
+```
+
+### curve-apart
+
+```code
+(curve-apart i j n) -> num
+
+how many samples apart two are, round the loop
+```
+
+### curve-clear?
+
+```code
+(curve-clear? xs zs grid cell gap far crosses near) -> :t | :nil
+
+do no two parts of the line far apart along it come nearer than gap,
+but within near samples of where it crosses, (curve-grid)
+```
+
+### curve-controls
+
+```code
+(curve-controls shape lobes n radius spread skew picks wander wide swell) -> ((x z) ...)
+
+n control points, in turn round a :loop, or a :knot, a Lissajous
+figure, x across wide times radius by its turn, z of lobes times the
+turn, so many lobes up and down, one crossing fewer; skew moves the two
+out of step, a quarter turn the most open. A knot's points are moved
+the less near its middle, where it crosses, so it still does. Or a
+:ring, twice round as far out as radius, swelling and shrinking swell
+of it so many times, lobes, crossing itself as often; skew turns it,
+its points moved half as much out and in. Each point's angle wanders
+up to wander of the step between them, and how far out it is up to
+spread of radius, by two picks each from 0 to 1
+```
+
+### curve-crosses
+
+```code
+(curve-crosses xs zs grid cell far) -> ((i j) ...)
+
+where the line crosses itself, each pair of segments that cross, i
+the less, of parts at least far samples apart, (curve-grid)
+```
+
+### curve-dense
+
+```code
+(curve-dense controls fine fine_most) -> (xs zs)
+
+the closed spline through the control points, fine points of each
+segment at least, none more than fine_most apart along it, centripetal
+so it neither loops nor cusps
+```
+
+### curve-grid
+
+```code
+(curve-grid xs zs cell) -> Fmap
+
+the samples in each cell of a grid of that size, by "cx cz"
+```
+
+### curve-knot
+
+```code
+(curve-knot a b) -> double
+
+the step of a centripetal knot, the root of the distance
+```
+
+### curve-lengths
+
+```code
+(curve-lengths xs zs) -> (lens total)
+
+how far along the closed line each point is, and the last back to the
+first, and how far round it is
+```
+
+### curve-lerp
+
+```code
+(curve-lerp a b ta tb t) -> (x z)
+
+a point between two at knots ta tb, at knot t
+```
+
+### curve-near
+
+```code
+(curve-near grid cell x z) -> (i ...)
+
+the samples of the cells round a place
+```
+
+### curve-resample
+
+```code
+(curve-resample xs zs step_most) -> (xs zs step)
+
+the closed line at a whole number of samples round, each step apart,
+no more than most, along the straights between its points
+```
+
+### curve-resample-spline
+
+```code
+(curve-resample-spline xs zs step_most) -> (xs zs step)
+
+the closed line of samples near a step apart sampled again a whole
+number of them round, each step apart, no more than most, along the
+Catmull-Rom curve through them, not the straight between, so no bend
+is made a polygon
+```
+
+### curve-round
+
+```code
+(curve-round xs zs step step_most least span look passes) -> (xs zs step)
+
+the closed line of samples step apart with none turning tighter than
+least round: the stretch round each run of those that do, span either
+side, or less on a line too short to hold it, eased a pass at a time, each of its samples moved toward the
+middle of its two by a share that grows from none at the stretch's
+ends to half at its middle, so the turn spreads along it as a smooth
+swell with no edge, till none turns too tight, looked at every look
+passes, or passes; then sampled again along the curve through it, no
+more than most apart, (curve-resample-spline). A line with none as it
+was, xs and zs eased in place
+```
+
+### curve-sine
+
+```code
+(curve-sine txs tzs i j) -> double
+
+the sine of the angle two samples cross at, of their ways along
+```
+
+### curve-smooth?
+
+```code
+(curve-smooth? xs zs kink) -> :t | :nil
+
+no step turns more than kink, a cos, from the one before: past it the
+line doubles back on itself, which a smoothed sharpness misses
+```
+
+### curve-turn
+
+```code
+(curve-turn xs zs i) -> double
+
+how sharp the closed line turns at sample i, 1 over its radius, plus
+to the left: the turn from the step before to the step after, over
+half their length
+```
+
+### curve-ways
+
+```code
+(curve-ways xs zs step smooth) -> (txs tzs ks)
+
+the way along at each sample, of length 1, and how sharp it bends, 1
+over its radius, plus to the left, smoothed over smooth samples either
+way
 ```
 
 ### cwb-add
@@ -3890,6 +4099,16 @@ time, months from 1, years from 1980, none before
 a times ka and b times kb, two ways or colours added
 ```
 
+### day-clock
+
+```code
+(day-clock at) -> minutes
+
+the day so many seconds into it as a clock's time, minutes past
+midnight: its day 07:00 to 19:00, dusk to 21:00, night to 05:00 and
+dawn to 07:00
+```
+
 ### day-colour
 
 ```code
@@ -4002,6 +4221,15 @@ an object identifier as it is written, 1.2.840.10045.2.1
 (der-whole data item) -> str
 
 a thing with its head, as it was signed
+```
+
+### desktop?
+
+```code
+(desktop? node) -> :t | :nil
+
+a node of this machine that shows a desktop, by its @Gui; one of
+another machine's is not seen, its services are its own
 ```
 
 ### destroy
@@ -4207,7 +4435,7 @@ words, their left end at x and the line they sit on at y
 (diagram name doc)
 
 what a script of docs/diagrams/ saves its scene with, beside itself by
-its own name, as make docs runs it
+its own name, as make all docs runs it
 ```
 
 ### diagram-save
@@ -4681,6 +4909,43 @@ that was and the one that is
 
 ```code
 (env? form) -> :t | :nil
+```
+
+### es-noise
+
+```code
+(es-noise params seed) -> vector
+
+noise of a seed as many as params, spread 1, of their kind
+```
+
+### es-ranks
+
+```code
+(es-ranks scores) -> doubles
+
+each score as its rank among them all, from -1/2 for the least to 1/2
+for the most
+```
+
+### es-step
+
+```code
+(es-step params trials sigma rate) -> params
+
+the params moved toward the trials that scored higher, in place:
+trials each (seed plus minus), the scores of its plus and minus
+trial; each pair's noise by how far apart the ranks of its two
+scores are, over sigma and twice how many pairs, by rate
+```
+
+### es-trial
+
+```code
+(es-trial params seed sigma sign) -> params
+
+the params moved by sigma times the noise of a seed, plus with sign 1,
+minus with -1, a new vector
 ```
 
 ### escape-regexp
@@ -6367,7 +6632,8 @@ mesh vblock pblock [pictures inst]): a pair, a mesh, the blocks of the
 inputs of the pair's two shaders, a list of the pictures its pixel
 shader reads from, in the order it has them, as many as it has, and
 for a pair with instance attrs, (definstance), the mesh of the
-instances, each drawn as all of the mesh
+instances, each drawn as all of the mesh. It is not moved,
+(gpu-frame-jitter)
 ```
 
 ### gpu-format
@@ -6376,6 +6642,16 @@ instances, each drawn as all of the mesh
 (gpu-format) -> 0 | 1 | 2
 
 the language a kernel is given in, 1 MSL, 2 SPIR-V, 0 if no GPU
+```
+
+### gpu-frame-jitter
+
+```code
+(gpu-frame-jitter frame jx jy) -> str
+
+the frame moved jx and jy of a pixel, x right and y up, ints of 16.16:
+the viewport moved so, and a pixel shader told it, (jitter). The same
+frame given again, a sub-frame of it, without making it again
 ```
 
 ### gpu-kernel
@@ -7411,7 +7687,7 @@ sum and length at its end are not read, what was written is not to hand
 ```code
 (iso-picks seed n) -> (number ...)
 
-n numbers from 0 to 1 of a seed, (iso-rnd)
+n numbers from 0 to 1 of a seed, (rnd-picks)
 ```
 
 ### iso-rnd
@@ -7420,7 +7696,7 @@ n numbers from 0 to 1 of a seed, (iso-rnd)
 (iso-rnd state) -> (number state)
 
 a number from 0 to 1 of a state, and the next state: the same numbers
-of the same seed, every time and on every node
+of the same seed, every time and on every node, (rnd-next)
 ```
 
 ### iso-segment
@@ -7984,13 +8260,14 @@ was kept in, and nothing is done if that had none
 ### jobs-farm
 
 ```code
-(jobs-farm path units size retry_timeout on_reply [on_tries told]) -> tries
+(jobs-farm path units size retry_timeout on_reply [on_tries told away]) -> tries
 
 a farm run to its end by a task with nothing else to do: (Jobs path
-task_mbox reply_mbox size), or (Monitored) with told, given the units.
+task_mbox reply_mbox size away), or (Monitored) with told, given the units.
 Each answer is (on_reply msg jobs) -> :nil | num, what (:answered) or
 (:failed) says, and at 0 the farm is done. Each second told hears
-(told :tick), the jobs it gives back are heard from, then a job not
+(told :tick), the jobs it gives back are heard from, :stop the farm
+done at once, nothing more waited for, then a job not
 answered in retry_timeout is given out again, (:refresh), and if that
 was more than before (on_tries tries). Three times and the farm stops,
 and so does a read that gives nothing, the task told to go
@@ -8239,6 +8516,103 @@ for the switch that k is a case or the end of
 
 ```code
 (lambda? form) -> :t | :nil
+```
+
+### land-crease
+
+```code
+(land-crease a b k) -> double
+
+the lower of two heights, eased from one to the other where they are
+within k, so never higher than either and no crease where they cross
+```
+
+### land-crop
+
+```code
+(land-crop a w m v) -> doubles
+
+the v by v grid of the w by w grid a, m places in each way
+```
+
+### land-edge
+
+```code
+(land-edge edges across) -> :nil | height
+
+the height of what stands along a face across from its middle, edges
+((across height) ...) each side, to the left first, :nil if nothing
+does there, (land-mesh)
+```
+
+### land-mesh
+
+```code
+(land-mesh fine rim coarse x0 z0 cell cells extras floors faces face_near side_reach eps skirt flat) -> (verts lo hi)
+
+the mesh of a chunk of cells by cells, cell apart, its first place at
+x0 z0: fine its heights and normals with a place more all round,
+(land-normals), rim the heights of the grid fine is of, a place more
+all round, coarse those of the level up, a cell twice as big,
+or :nil for the top level, its own; extras the doubles of what else a
+vertex has at each place of fine's grid, floors how high a skirt may
+hang down to; faces each (x z wx wz near edges) a face it is cut along
+within near of its middle across it, face_near the most of them, eps
+behind it, edges :nil or the heights of what stands along it each side,
+((across height) ...) out from its middle, to the left of its way and to
+the right, the land behind it meeting them, a wall of the land closing
+its step but
+within side_reach of the face along it, its mouth, open, the heights
+where it crosses a cell's side its corners' on each side, along the
+cut between them;
+skirt how far a skirt hangs; flat how far from its height, and the
+level coarser's, a place may be left by the cells not cut being made of
+fewer triangles, (mesh-reduce), 0 for none.
+Its
+vertices, and the least and most of its heights, fine and coarse
+```
+
+### land-normals
+
+```code
+(land-normals hs v cell) -> doubles
+
+of a grid with a place more all round, each inner place's height and
+its normal of the slope across it, four doubles each, row by row
+```
+
+### land-slabs
+
+```code
+(land-slabs x0 z0 cell v line_xs line_zs line_txs line_tzs line_ks line_step line_spread line_inside reach_at start visit)
+
+each sample of a closed line, line_xs line_zs, its ways line_txs
+line_tzs and sharpness line_ks, line_step apart, whose slab, (reach_at
+i) across, may reach a grid of v by v
+places, the first at x0 z0, cell apart: (start i) -> ctx of it, then
+(visit ctx i q a d ad dx dz) for each place q of the grid in its slab,
+a along and d across to the left of it, ad how far across, dx dz how
+far from it. A slab is so
+long along as spread steps and as many more a metre across as it bends,
+fanned
+by how sharp it bends, the smoothed sharpness or the turn from the way
+before to the way after, whichever is sharper, so the slabs of a tight
+bend meet on its outside, and on its inside reaches no further past
+its middle than inside, so none crosses the bend's own middle
+```
+
+### land-spread
+
+```code
+(land-spread vals w cell slope up)
+
+a grid of w by w values, cell apart, those set its seeds and the rest
+none, +land_no_hi, or with up +land_no_lo: each place given the lowest
+of every seed's value and slope a metre the way from it, or with up the
+highest less it, so nowhere is it steeper than slope, and the land of
+two lines meets with no step. Each pass carries the seed that is best
+for each place on to its neighbours, the way from it the true distance,
+corners and all; down and back, twice, in VP. In place
 ```
 
 ### lay-all
@@ -8993,6 +9367,45 @@ that of all the faces that share it, taken together, so a face shades
 from corner to corner and a ball of faces is round
 ```
 
+### mesh-edges
+
+```code
+(mesh-edges verts stride) -> (open doubled)
+
+how many of a mesh's edges have no triangle the other way, open, and
+how many have more than one the same way, doubled: a closed solid none
+of either. A triangle of no area is not counted
+```
+
+### mesh-flat?
+
+```code
+(mesh-flat? verts t stride) -> :t | :nil
+
+is triangle t of no area, to +mesh_flat
+```
+
+### mesh-folds
+
+```code
+(mesh-folds verts stride turn) -> ((t u) ...)
+
+the pairs of triangles of a surface meeting on an edge over a crest,
+each going down from it, their ways out more than turn apart, the cos
+of the angle: a knife edge a grid's places miss the top of, a saw's
+tooth seen against the sky. Not a wall, +mesh_wall steep or more
+```
+
+### mesh-hairs
+
+```code
+(mesh-hairs verts stride near) -> (pairs slivers)
+
+how many pairs of a mesh's vertices are within near and not the same
+place, to +mesh_near, each pair once, and how many triangles are of
+less than near squared in area, none too: no tool may make either
+```
+
 ### mesh-hand-back
 
 ```code
@@ -9002,6 +9415,17 @@ said by a desktop as it goes: the session that gave it the port is to
 take it back. Nothing is waiting if none gave it, and nothing is said
 to the others, the port is not this one's to give if it has it not.
 port is where it is said, +mesh_take_port if not given
+```
+
+### mesh-misturned
+
+```code
+(mesh-misturned verts stride) -> num
+
+how many triangles go round against the normal of their first corner,
+more than +mesh_lean past a right angle, seen from the side it points
+to: one drawn culled would be seen only from behind. A triangle of no
+area is not counted
 ```
 
 ### mesh-of
@@ -9015,6 +9439,56 @@ are till they are wanted, (mesh-tris), and its bytes if they have
 been made. One the app has not told of is asked of its :mesh_fn
 ```
 
+### mesh-open-inside
+
+```code
+(mesh-open-inside verts stride x0 z0 x1 z1 [hole]) -> num
+
+how many of a surface's edges have no triangle the other way and an end
+inside its border, x0 to x1 and z0 to z1 more than +mesh_near in: a
+surface's own edges, a chunk of land's say, all on its border, and the
+rest closed; but an edge (hole a b), a and b its ends' places, is of a
+hole the surface has
+```
+
+### mesh-overshoot
+
+```code
+(mesh-overshoot verts stride x0 z0 cell tol) -> ((p by) ...)
+
+the vertices of a surface made of a grid, its places cell apart from x0
+z0, that are not on a place of it and stand above the highest corner of
+their cell, or below the lowest, by more than tol: a point of a cut or a
+fan between the grid's places is of the land between them, never a horn
+out of it, each place once. The corners those of the mesh, its highest
+at each place, so a skirt under it is not one
+```
+
+### mesh-place
+
+```code
+(mesh-place verts i stride) -> str
+
+the place of vertex i, known to +mesh_near
+```
+
+### mesh-reduce
+
+```code
+(mesh-reduce verts tris locked tol plan held) -> tris
+
+a surface's triangles fewer, a surface of one value at each place of a
+plane, a height field: verts its vertices, each a doubles; tris each
+(a b c) of them, going round the one way seen from over the plane; plan
+the two of a vertex's doubles that are its place in the plane, (0 2) a
+land's x and z; held the others that must stay within tol, its height
+and any other; locked each vertex's :t if it is to stay. A vertex not
+locked is taken out where the hole it leaves, filled by its ears seen
+from over the plane, is within tol of each held value of every place
+taken out under it, as first made, so no taking out adds to another's
+error. Two sweeps, each vertex in turn
+```
+
 ### mesh-singles
 
 ```code
@@ -9024,6 +9498,24 @@ what a mesh holds, its vertices and normals, singles, as the shaders
 take them: worked out as doubles, made floats the once as it is made
 ```
 
+### mesh-slope
+
+```code
+(mesh-slope verts t stride) -> double | :nil
+
+how steep triangle t is, its rise over its run, :nil if of no area
+```
+
+### mesh-steep
+
+```code
+(mesh-steep verts stride slope) -> (t ...)
+
+the triangles of a surface steeper than slope but not a wall, not
++mesh_wall steep or more: a land's spike or horn, where nothing of it
+may be steeper than its slopes, its walls and skirts upright
+```
+
 ### mesh-tris
 
 ```code
@@ -9031,6 +9523,14 @@ take them: worked out as doubles, made floats the once as it is made
 
 the triangles of a mesh, its vertices three at a time, made when first
 wanted: only a frame drawn in this task wants them, a child has its own
+```
+
+### mesh-turn
+
+```code
+(mesh-turn verts t stride) -> doubles
+
+the cross of two edges of triangle t, its way out and twice its area
 ```
 
 ### min-length
@@ -10144,7 +10644,9 @@ a name is given a trailing _ so it can not be a word of MSL, half say
 ### msl-set-inputs
 
 ```code
-the members that are inputs, from the block
+the members that are inputs, from the block, and the jitter, none
+
+but where the target says, (jitter)
 ```
 
 ### msl-set-textures
@@ -10740,15 +11242,38 @@ a layer's activation, :none if it gives none, one of those there are
 an activation of a layer's scores, in place, native but for softmax
 ```
 
+### nn-back
+
+```code
+(nn-back model net grads x scratch)
+
+the error at the last layer's scores, in its deltas, taken back a
+layer at a time, through each one's weights and the activation of the
+one before, each layer's gradients added to grads
+```
+
 ### nn-backward
 
 ```code
-(nn-backward model net grads x scratch label) -> loss
+(nn-backward model net grads x scratch target) -> loss
 
 the gradient of the loss of a sample, after its (nn-forward), added to
-grads: the cross entropy of softmax outputs, so the error at them is
-the outputs less the label's one, and back a layer at a time, through
-each one's weights and the activation of the one before
+grads, the target its label for :cross_entropy, its numbers for :mse:
+the cross entropy of softmax outputs, so the error at them is the
+outputs less the label's one; or half the squares of how far they
+are, so the error is how far each is, taken back through the last
+layer's activation; and back a layer at a time, (nn-back)
+```
+
+### nn-backward-error
+
+```code
+(nn-backward-error model net grads x scratch e) -> grads
+
+the gradient of any loss of a sample, after its (nn-forward), added to
+grads, of e, how the loss grows with each output, taken back through
+the last layer's activation, not softmax, and a layer at a time,
+(nn-back)
 ```
 
 ### nn-bytes-of
@@ -10766,6 +11291,14 @@ of so many of its numbers, 4 bytes a float, 8 a double
 
 each number of a net 0, gradients made ready again; a pool layer's
 vectors are empty, which the nums natives refuse, so they are passed by
+```
+
+### nn-description
+
+```code
+(nn-description model) -> description
+
+what the model was made of
 ```
 
 ### nn-fan-in
@@ -10838,7 +11371,8 @@ a data set's bytes onto the GPU, once
 is every layer, and a batch of capacity, within what the kernels sum.
 A shader's loop goes to a constant, so each kernel has a most it sums
 of each thing, a constant of its file, and past it would stop short
-and say nothing
+and say nothing. The loss its kernels sum is the cross entropy, so a
+model of another loss is not
 ```
 
 ### nn-gpu-forward
@@ -10960,6 +11494,15 @@ row for each unit, a conv layer one row of all its filters
 (nn-layers model) -> ((kind ins outs act name weights biases) ...)
 ```
 
+### nn-load
+
+```code
+(nn-load stream) -> :nil | (model params)
+
+a model and its params as (nn-save) kept them, made again, :nil if the
+stream holds none
+```
+
 ### nn-loss
 
 ```code
@@ -10969,13 +11512,29 @@ the cross entropy of softmax outputs for the label, a double whatever
 the kind, to be summed
 ```
 
+### nn-loss-kind
+
+```code
+(nn-loss-kind model) -> :cross_entropy | :mse
+```
+
+### nn-loss-mse
+
+```code
+(nn-loss-mse outputs target) -> double
+
+half the sum of the squares of how far each output is from its
+target's, a double whatever the kind, to be summed
+```
+
 ### nn-model
 
 ```code
 (nn-model description [kind]) -> model
 
-(layers params kind), each layer (kind ins outs act name weights
-biases shape), the kind of its numbers :doubles, or :floats
+(layers params kind loss description), each layer (kind ins outs act
+name weights biases shape), the kind of its numbers :doubles, or
+:floats, its loss :cross_entropy or :mse
 ```
 
 ### nn-net
@@ -11016,6 +11575,15 @@ the value after a key of a list of keys and values, else the default
 how many numbers the model has
 ```
 
+### nn-save
+
+```code
+(nn-save model params stream) -> stream
+
+a model and its params, kept, (nn-load): its description, the kind of
+its numbers and the numbers, every one to the bit, lib/collections/tree.inc
+```
+
 ### nn-scratch
 
 ```code
@@ -11046,7 +11614,20 @@ an empty vector of the model's kind
 ### nn-view
 
 ```code
-(nn-view model width height) -> view
+(nn-view model width height [opts]) -> view
+
+opts keys and values: :columns :t each dense layer a column, its links
+all drawn, (nn-view-links); :out_names the outputs' names
+```
+
+### nn-view-column
+
+```code
+(nn-view-column stage x n top bottom [most]) -> (figure ...)
+
+n units in a column at x, as much room each as there is, most at most,
++nn_view_cell_most if not given, in the middle between top and bottom,
+each no bigger than +nn_view_unit_most, its half size kept, :nn_half
 ```
 
 ### nn-view-draw
@@ -11068,6 +11649,17 @@ has come to, most likely its end, for the one step's work
 
 ```code
 (nn-view-figure stage outline fill x y) -> figure
+```
+
+### nn-view-links
+
+```code
+(nn-view-links view net) -> view
+
+of a view made with :columns: into each unit of each layer, its
+strongest weights from the layer before, +nn_view_into of them, lines
+from those units to it, blue if they add, red if they take away, as
+bright as they are strong of the strongest of the layer
 ```
 
 ### nn-view-rect
@@ -11404,6 +11996,14 @@ convert to obj-set args
 (odd? num) -> :t | :nil
 ```
 
+### off-desktops
+
+```code
+(off-desktops nodes) -> nodes
+
+the nodes but those that show a desktop, all of them if every one does
+```
+
 ### open-child
 
 ```code
@@ -11723,6 +12323,15 @@ an Md that was given no :link_event, nothing would follow one, and it
 is shown as it is written, with where it goes to be read
 ```
 
+### path-along
+
+```code
+(path-along spine i t) -> double
+
+how far along the path sample i is, and t of the way on to the next,
+each lap of a loop round it further
+```
+
 ### path-angle
 
 ```code
@@ -11732,6 +12341,24 @@ the angle of a vector, from the x axis round towards the y axis, in
 radians, more than -pi and no more than pi. 0.0 for no vector at all.
 A first guess good to a part in 300, then stepped twice toward where
 the vector turned back by it lies along the x axis
+```
+
+### path-at
+
+```code
+(path-at spine i d drop) -> (p up)
+
+the place at sample i, d across, drop under it, on its bank as far as
+half across and level past that, and its up
+```
+
+### path-between
+
+```code
+(path-between a b t) -> (p up)
+
+the place t of the way from place a to place b, each (p up), the up of
+the nearer
 ```
 
 ### path-dash
@@ -11780,6 +12407,19 @@ the folders of a path, apps/x/y.wav -> apps/x, "" if it has none
 
 the extension of a file's name, with its dot, y.wav -> .wav, "" if it
 has none. A dot it starts with is not one, .gitignore has none
+```
+
+### path-frames
+
+```code
+(path-frames origins acrosses unders ways ups banks half alongs [loop]) -> spine
+
+a path of the frames given, each a list of doubles of three, one a
+sample: its origin, its way across and under, of length 1, its way
+along and its up, of length 1; banks a doubles, the rise of a metre
+across up to half across; alongs a doubles, how far along each is; loop
+how far round it is if it is a loop, so a sample past its end is that
+much further along, else none
 ```
 
 ### path-gen-earc
@@ -11833,12 +12473,64 @@ leave holes there. Drawn the widest first, each in a colour that is
 seen through, they glow
 ```
 
+### path-index
+
+```code
+(path-index spine i) -> num
+
+sample i of the path, round its loop
+```
+
+### path-level
+
+```code
+(path-level spine i d rise) -> (p up)
+
+the place at sample i, d across, rise over its origin against its way
+under, not banked, and its up
+```
+
+### path-lift
+
+```code
+(path-lift spine i d) -> double
+
+how far the bank at sample i lifts a place d across, as far as half
+across and level past that, (path-at)
+```
+
+### path-make
+
+```code
+(path-make xs zs hs txs tzs banks step half) -> spine
+
+a road's path of n samples step apart round a loop, its middle xs zs,
+its heights hs, its ways along txs tzs, of length 1, level, its banks,
+the rise of a metre across to the left, up to half across: across
+level to the left, under straight down, lit by the up of its bank and
+grade
+```
+
+### path-n
+
+```code
+(path-n spine) -> num
+```
+
 ### path-name
 
 ```code
 (path-name path) -> str
 
 the name of a file, the path less its folders, apps/x/y.wav -> y.wav
+```
+
+### path-out
+
+```code
+(path-out spine i side) -> doubles
+
+the way across at sample i, side 1, or back, -1, of length 1
 ```
 
 ### path-smooth
@@ -11889,6 +12581,14 @@ the path to this file
 (path-to-relative target [current]) -> path
 
 transform an absolute filename to a relative one
+```
+
+### path-way
+
+```code
+(path-way spine i) -> doubles
+
+the way along at sample i, of length 1
 ```
 
 ### pbkdf2-bytes
@@ -12156,6 +12856,53 @@ out in doubles: a fixed cos and sin are a turn that is a little too
 small, and that, a thousand times, is a thing that creeps
 ```
 
+### plan-cap
+
+```code
+(plan-cap name) -> num
+```
+
+### plan-dot
+
+```code
+(plan-dot canvas fit x y argb rim [size])
+
+a car on a plan, metres, a dot of its colour ringed in rim, size
+times as big
+```
+
+### plan-draw
+
+```code
+(plan-draw canvas plan fit)
+
+each layer of a plan on a canvas as it is fitted, (plan-fit)
+```
+
+### plan-fit
+
+```code
+(plan-fit plan width height margin) -> (scale x y)
+
+a plan fitted into a canvas width by height, margin pixels round it,
+its shape kept and in the middle: its scale, pixels a metre, and where
+its corner is, fixeds
+```
+
+### plan-join
+
+```code
+(plan-join name) -> num
+```
+
+### plan-point
+
+```code
+(plan-point fit x y) -> (x y)
+
+a place on the plan, metres, on the canvas, fixeds
+```
+
 ### pmap?
 
 ```code
@@ -12232,6 +12979,16 @@ swap png-pixels does of 8 bits is its own way back
 
 the rows inflated, each its filter undone and its pixels written as
 32 bits, blue green red alpha, as a pixmap reads them
+```
+
+### points-line
+
+```code
+(points-line from to) -> path
+
+a line's points as it is now, as many as it is going to have: one with
+fewer grown from its last point, one with more cut to them, none the
+line it is going to be
 ```
 
 ### poly-area
@@ -12470,6 +13227,80 @@ is added at the end
 
 ```code
 (pos? num) -> :t | :nil
+```
+
+### profile-box
+
+```code
+(profile-box hs w) -> doubles
+
+each the mean of those w either way of it, round the loop, by a sum
+that runs along it
+```
+
+### profile-bumped
+
+```code
+(profile-bumped hs step slope grade share crosses clears) -> doubles
+
+the heights hs, a doubles, with the bumps of its crossings, each (i j)
+of crosses clearing the other by its clear of clears: the higher of
+the two over, a bump up of it and one down of the part under, or the
+other way where the waves have them too far apart, all as wide as the
+share of grade they may take lets the most any must move, each slope
+steep of its height over its width. A bump reaches
+along to the crossings near, so how high each is found together, of
+their heights at the crossings alone: what each moves each gap, and
+what each gap is off, solved the once, (profile-solve), then all of
+them laid along it
+```
+
+### profile-make
+
+```code
+(profile-make n step high grade crosses clears picks shape) -> doubles
+
+the heights of a closed curve of n samples step apart: waves along it,
+each a whole number of times round so it closes, the longer the
+higher, as the square of how much longer, so the long climbs are what
+is high and the short ones do not use up its grade, rising and falling
+high, less if that is too steep for what of grade the crossings' bumps
+leave, or a crest or dip sharper than its radius; then the bumps that
+make the part over clear the part under at each crossing by just its
+clear, (profile-bumped), whatever the waves had there. Two picks from 0
+to 1 a wave, its height and its phase. shape is (waves shortest radius
+crest less tries room share slope): how many waves at most and the
+shortest; the gentlest a crest or dip of the waves may be, its least
+radius, and the sharpest with the bumps; how much less high the waves
+are made a time the bumps make it steeper than grade, by room at most,
+or sharper than crest, and how many times at most; the share of the
+grade the bumps may take, and how steep a bump is of its height over
+its width
+```
+
+### profile-sharpest
+
+```code
+(profile-sharpest hs step) -> 1 over radius
+
+the sharpest crest or dip of a profile
+```
+
+### profile-solve
+
+```code
+(profile-solve rows wants) -> doubles
+
+x with rows times x wants, a few of them, by elimination, the largest
+of a column the pivot; 0 for one that moves nothing
+```
+
+### profile-steepest
+
+```code
+(profile-steepest hs step) -> grade
+
+the steepest grade of a profile
 ```
 
 ### ps-analysis
@@ -13253,6 +14084,31 @@ a volume as a retrig of that kind changes it, +st3_retrig
 
 ```code
 (rle-decompress in_stream out_stream [token_bits run_bits max_tokens])
+```
+
+### rnd-next
+
+```code
+(rnd-next state) -> (number state)
+
+a number from 0 to 1 of a state, and the next state
+```
+
+### rnd-normals
+
+```code
+(rnd-normals seed n) -> doubles
+
+n numbers of a seed spread as a bell is, the normal of mean 0 and
+spread 1, two of each two from 0 to 1 by Box and Muller's way
+```
+
+### rnd-picks
+
+```code
+(rnd-picks seed n) -> (number ...)
+
+n numbers from 0 to 1 of a seed, (rnd-next)
 ```
 
 ### room
@@ -14713,7 +15569,8 @@ puts a vertex has z of -1 to 1 in view, a GPU of this kind has 0 to
 The fragment function takes the varyings the pixel shader reads, by
 the place each has in the vertex shader's list, its inputs at
 [[buffer(0)]], and the size of the target at [[buffer(1)]], from
-which, and where the pixel is, comes the frag coord, y up. A pixel
+which, and where the pixel is, comes the frag coord, y up, and after
+it the jitter of the frame, (jitter). A pixel
 whose alpha is under 1 in 255 is not drawn. The color leaves with its
 alpha multiplied in, for a target that is blended that way.
 ```
@@ -14847,7 +15704,8 @@ is moved as it leaves.
 The fragment module takes the varyings the pixel shader reads, at
 the place each has in the vertex shader's list, its inputs as a
 block, set 3 binding 0, and the size of the target, set 3 binding 1,
-from which, and where the pixel is, comes the frag coord, y up. A
+from which, and where the pixel is, comes the frag coord, y up, and
+after it the jitter of the frame, (jitter). A
 pixel whose alpha is under 1 in 255 is not drawn. The color leaves
 with its alpha multiplied in, for a target that is blended that way.
 ```
@@ -14891,10 +15749,12 @@ child: it draws there if it is on the node the ask mailbox is of.
 fill_argb is the color a child of the CPU fills the rows with first, the
 color the frame is cleared to: a translucent thing drawn twice over a
 strip not filled first is laid over itself. passes, for the GPU's
-child, is a list of (name width height cull draws), each drawn before
-the frame into a target the child keeps by name, its draws as draws
-are, each with files of its own; a draw of the frame names it as a
-picture "p " and the name
+child, is a list of (name width height cull draws [jitter]), each
+drawn before the frame into a target the child keeps by name, its
+draws as draws are, each with files of its own; a draw of the frame
+names it as a picture "p " and the name. draws :same is those of the
+pass before, not sent again, and jitter, (dx dy) doubles, moves all
+of the pass a part of a pixel, (jitter), a sub-frame
 ```
 
 ### shader-strip-picture
@@ -15402,6 +16262,66 @@ two triangles over all of the frame, by its corners
 a timeout doubled n times, and no end to the doubling short of a time
 no child takes, so a timeout too short for any machine still comes to
 enough, and a child is never started again for ever
+```
+
+### solid-box
+
+```code
+(solid-box s) -> (lo hi)
+```
+
+### solid-face
+
+```code
+(solid-face s a b c d n0 n1 attrs_a attrs_b attrs_c attrs_d [out])
+
+a face of four places in turn round it, its normal n0 at a and b and
+n1 at c and d, each its attrs: two triangles, a b c and a c d, turned
+to go round counter clockwise seen from out, n0 if none is given
+```
+
+### solid-make
+
+```code
+(solid-make) -> solid
+
+a solid with nothing in it: its vertices, and its box's least and most
+```
+
+### solid-outward?
+
+```code
+(solid-outward? a b c d out) -> :t | :nil
+
+do places a b c d go round counter clockwise seen from where out
+points, by the cross of their diagonals, so a face with a corner of
+its own twice, a triangle, is known as well
+```
+
+### solid-prism
+
+```code
+(solid-prism s corners lo hi attrs)
+
+a solid upright prism, a column, its footprint the convex polygon of
+corners, each (x z), from height lo to hi: its sides, its top and its
+bottom, each face turned out of its middle, every vertex drawn with
+attrs, a doubles
+```
+
+### solid-put
+
+```code
+(solid-put s p n attrs)
+
+a vertex: its place p, its normal n and attrs, a doubles, and the box
+grown to hold it
+```
+
+### solid-verts
+
+```code
+(solid-verts s) -> doubles
 ```
 
 ### sort
@@ -16207,6 +17127,16 @@ by itself, done, if given, is sent :t when the sink has finished
 
 ```code
 (stages-save pixmap type stream stages) -> :t
+```
+
+### stages-write
+
+```code
+(stages-write stream stages) -> :nil | (out done)
+
+the stages from the last to the first, the last writing the stream
+and saying when it is done, and the stream to the first the caller's;
+:nil if one does not say where it is in +stages_patience
 ```
 
 ### standby-end
@@ -18724,6 +19654,64 @@ no rows a job of nothing, which has a child fetch every mesh and
 picture and say it is ready
 ```
 
+### sub-frames-frame
+
+```code
+(sub-frames-frame render draws passes n frame mesh) -> :nil | :t
+
+a frame given to the render, (. render :frame), as the mean of n
+sub-frames if the GPU draws it and n is more than one, after the
+passes, else as it is: no sub-frames on the CPU. mesh is the number of
+the render's square, (sub-frames-mesh), frame the count of frames.
+The draws are as (. render :frame) takes them, their blocks made or
+not; each is named the render's files, a pass having no pair of its
+own, and one whose blocks are made all the rows
+```
+
+### sub-frames-mesh
+
+```code
+(sub-frames-mesh render mesh) -> render
+
+the square over all of the frame the mean is drawn on, as the mesh of
+that number of the render's
+```
+
+### sub-frames-past
+
+```code
+(sub-frames-past rung) -> num
+
+the rung of the app's own ladder at a rung of the GPU's, the rungs of
+the sub-frames being on top
+```
+
+### sub-frames-rung
+
+```code
+(sub-frames-rung rung) -> num
+
+how many sub-frames at a rung of the GPU's ladder, 0 all of it
+```
+
+### sub-frames-status
+
+```code
+(sub-frames-status render n) -> str
+
+how many sub-frames a frame is the mean of, for a line of status:
+", AA n" or ", AA off" when the GPU draws, else ""
+```
+
+### sub-frames-turns
+
+```code
+(sub-frames-turns n frame) -> (angle ...)
+
+the way round the ring of each of n sub-frames, frame the count of
+frames, whose oddness turns them half the way between two
+```
+
 ### substr
 
 ```code
@@ -19449,6 +20437,95 @@ has none, as an ink of the bar has none
 (swatches-on board) -> (swatches ...)
 
 those open on the board
+```
+
+### sweep-along
+
+```code
+(sweep-along s spine i0 i1 section attrs [open t0 t1])
+
+the section run along the path from sample i0 to i1 into the solid s:
+(section i) -> ((d drop kind [from to]) ...), from and to what the edge
+from the point to the next is drawn with across at each end, else its
+d at each, the same number of points at every
+sample, counter clockwise looking back along; (attrs along d kind) ->
+doubles, what else a vertex is drawn with, along how far along the
+path; open :nil, the default, both ends capped, :t neither, or a list
+of two, each end :t open, as a ring all the way round is; t0 how far
+into its first segment it starts, and t1 how far into its last it ends,
+0 and 1 the default, so it may start and end between samples, there
+the section and the places the straight between the samples'
+```
+
+### sweep-area
+
+```code
+(sweep-area pts) -> double
+
+twice the area of a section, more than 0 if it goes counter clockwise,
+d to the left and up
+```
+
+### sweep-at
+
+```code
+(sweep-at spine k t d drop) -> doubles
+
+the place d across and drop under the path t of the way from sample k
+to the next, (path-at) at each, the straight between
+```
+
+### sweep-cap
+
+```code
+(sweep-cap s spine k t pts way attrs along)
+
+the section pts t of the way from sample k to the next as a face of the
+solid s, facing way, 1 on along the path, -1 back: its triangles of its
+ears as it lies, banked, (sweep-ears), each counter clockwise there,
+all turned the one way, as a turn that way faces there, left across up
+of the path's frame, each place the very sum the sides' is, all of the
+kind of the section's first point; a section of no area, the sides
+meeting in a line, none
+```
+
+### sweep-ears
+
+```code
+(sweep-ears pts) -> (((d drop kind) ...) ...)
+
+a simple polygon of points (d drop kind), counter clockwise as
+(sweep-area) has it, cut into triangles of its points by its ears, each
+of three in turn round it, so each counter clockwise, or flat where its
+points lie in a line, to +sweep_flat, or are the same: those last, so
+every point is a corner and the triangles meet each edge of it whole
+```
+
+### sweep-inside?
+
+```code
+(sweep-inside? pts p a b c) -> :t | :nil
+
+is point p of a section in the triangle a b c of it, or on its edge
+```
+
+### sweep-section
+
+```code
+(sweep-section section k t) -> ((d drop kind [from to]) ...)
+
+the section t of the way from sample k to the next, each point the
+straight between its two, of the kind it is at k, and its across from
+and to if it has them
+```
+
+### sweep-turn
+
+```code
+(sweep-turn pts a b c) -> double
+
+twice the area of the triangle of points a b c of a section, more than
+0 if they go counter clockwise, d to the left and up
 ```
 
 ### sym-code-hex
@@ -21197,6 +22274,187 @@ who hears what is said here now: their inboxes, hex
 within a compile env, the VP of the functions of a source file, an
 entry each, as a bundle has them. Nothing is translated or saved: what
 is done with them, and where it is kept, is the caller's
+```
+
+### watch-alone
+
+```code
+(watch-alone name) -> :nil | watch
+
+a run of which there is one at a time declared, (watch-open), unless one
+of its name is going already; of two started at once the one whose
+mailbox comes first goes on, the other let go of, :nil
+```
+
+### watch-ask
+
+```code
+(watch-ask run thing)
+
+a run asked a thing, a tree as what is said is, (:stop) say
+```
+
+### watch-asked
+
+```code
+(watch-asked watch) -> (thing ...)
+
+what the run has been asked since, and no more
+```
+
+### watch-bundle
+
+```code
+(watch-bundle texts next) -> str
+
+things said, as text, in one message: "B", the number of the thing said
+next, ":", and each its length and text, in order, (watch-read)
+```
+
+### watch-close
+
+```code
+(watch-close watch)
+
+the run no longer declared
+```
+
+### watch-forget
+
+```code
+(watch-forget watch kinds) -> watch
+
+the things kept of those kinds let go of, so one that comes to watch
+from now is not told them, a run's history cleared
+```
+
+### watch-heard
+
+```code
+(watch-heard msg) -> thing
+
+what a run said, as it said it
+```
+
+### watch-join
+
+```code
+(watch-join run mbox)
+
+a run's mailbox told to say all it says to mbox; sent again every
++watch_renew while it watches, the lease renewed, or the run lets it go
+```
+
+### watch-leave
+
+```code
+(watch-leave run mbox)
+
+a run told to say no more to mbox
+```
+
+### watch-open
+
+```code
+(watch-open name) -> watch
+
+a run to be watched, declared, named: (entry mbox watchers said asked
+next), each that watches (mbox heard), its mailbox and when it was last
+heard, next the number the next thing said is given
+```
+
+### watch-poll
+
+```code
+(watch-poll watch) -> watch
+
+each that has come to watch since told all that was said before, now,
+so one that joins a run that is quiet a while is not left waiting; one
+that watches already its lease renewed; and those not heard from in
++watch_lease let go of
+```
+
+### watch-read
+
+```code
+(watch-read reader msg) -> (bundle things)
+
+what a message a run sent says, in the order it was said: the bundle,
+bundle :t, all said before it and then any held that come after it; a
+thing, numbered "S", ":", its text, with any held that follow it, if it
+is the next; held if it is early or no bundle has come; let go of if
+the bundle had it
+one it cannot read, of no number, or a run of another make of this,
+passed over, never taken for a length to read
+```
+
+### watch-reader
+
+```code
+(watch-reader) -> reader
+
+what one that watches keeps to read a run in order, (watch-read): (next
+held), the number of the thing it reads next, :nil till the bundle has
+come, and those come early by their numbers, each (text when)
+```
+
+### watch-runs
+
+```code
+(watch-runs) -> ((name mbox) ...)
+
+each run there is to watch, its name and its mailbox
+```
+
+### watch-say
+
+```code
+(watch-say watch thing) -> watch
+
+a thing said to each that watches and kept, one of +watch_last in
+place of the last of its kind; one that ends the kinds of +watch_until
+kept till it, those let go of; first each that has come to watch
+since is told all that was said before
+```
+
+### watch-stalled?
+
+```code
+(watch-stalled? reader) -> :t | :nil
+
+no bundle come though things have, the oldest +watch_gap ago: the bundle
+lost, to a node gone or the mesh split, and the run, which takes this
+one to watch already, never to send another. One that watches lets it
+go, its mailbox too, and joins again with fresh ones, (watch-join), so
+the run sends all again
+```
+
+### watch-start
+
+```code
+(watch-start task name) -> :t | :nil
+
+the run of a task started, its main the run, on a node of this machine,
+where its files are, that shows no desktop, unless there is a run of
+its name already; :t if it was started. Not waited on: the kernel's
+word that it started goes to a mailbox of its own no one reads, so a
+node gone meanwhile holds nothing up, (watch-runs) seeing the run
+```
+
+### watch-stop
+
+```code
+(watch-stop name)
+
+every run of a name asked to stop, whoever started it and wherever
+```
+
+### watch-text
+
+```code
+(watch-text thing) -> str
+
+a thing said as a tree's text
 ```
 
 ### wheel-push?

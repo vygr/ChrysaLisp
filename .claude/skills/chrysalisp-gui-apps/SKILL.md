@@ -314,6 +314,28 @@ Key points:
 	like, which `:open` and `:fit` use, in the units of its `:min_width`,
 	characters on a Vdu. Do not set a minimum to measure and put it back.
 
+*	A Backdrop's size is its own `:min_width` and `:min_height`, not its
+	children's: a canvas made anew the size of its place in one never holds
+	the window big. A window is dragged no smaller than its `:pref_size`,
+	so a size button that gives the least the window needs uses that same
+	call, `(. window :pref_size)`, never a measure of its own, and the two
+	cannot differ. For it to stay put, nothing in the window may size by
+	words that change (below).
+
+*	A `:layout` places only a view's own children: one whose size does not
+	change never lays out what is in it. A view put into a flow at run
+	time, a page into a tab, a button into a bar, is laid out with
+	`(. parent :constrain :t)`, forced, all of its tree, then `:dirty_all`;
+	else it sits at nought size, or draws nothing. `Stack`'s `:add_tab` and
+	`:remove_tab` do it for their bar. The GUI loads these classes once, as
+	the desktop starts: a change to `gui/` is seen only on a new desktop,
+	not by launching an app again.
+
+*	A Label is as wide as its words, so status words that change move the
+	window's least. A label of words that change is a subclass whose
+	`:constraint` width is its `:min_width` only, the height its own, the
+	words cut off at its edge: Telemetry's `Status` and `ui-status`.
+
 *	A scroll sizes its child, and itself from it, when told how:
 	`:child_fill` the flags of the ways the child fills the view, else it
 	is its own `:pref_size`; `:fit_width` and `:fit_height` a percentage

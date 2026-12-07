@@ -382,7 +382,14 @@ each rule and worked examples of the right and wrong way. In short:
 *	**Compile-Time Constants:**
 	Wrap arithmetic or lookups on constants in `(const ...)`. A number made
 	from one written there, `(n2d 60)`, is a `+name` at the top of the
-	file, the library's where it has it, the one instance.
+	file, the library's where it has it, the one instance. `const` puts the
+	value itself into the code, so a list made there is then run as a form:
+	`(const '(:a 1 :b ("x")))` calls `("x")`, `not_a_function`. A constant
+	list is written quoted, `'(:a 1 :b ("x"))`, no `const` (2026-12-07).
+	A function named in `(const fn)`, or called, is defined above its use,
+	or `const` finds nothing as the file is read, `symbol_not_bound`; run
+	`forward files...` (`cmd/forward.lisp`) on what is changed, and move
+	the definition up, never take the `const` away to quiet it.
 
 *	**Top-Level `defun` Definitions (Prebinder Rule):**
 	Never nest a `defun` inside another form, the prebinder only sees top-level
@@ -746,6 +753,27 @@ Dynamic VP compilation (`lisp.vp`) is protected by network locking:
 	(catch (within-compile-env (# (include file))) :nil))
 (lock-release-rpc obj_prefix)
 
+### Streams Through a Pipeline of Stages
+
+`lib/streams/stages.inc` chains stage tasks, each a stream to a stream,
+pinned to this node: `stages-load`/`stages-save` for a pixmap (CPM, PNG,
+JPEG), `stages-run` for ends that are stages (sound), and for a caller at
+the start, `stages-write stream stages` -> `:nil | (out done)`, written to
+as it goes, `out` let go of to end it, `done` sent `:t` once the last stage
+has written all. Every wait in it is for `+stages_patience` only, and the
+caller waits on `done` so too, `mail-read-timeout`: a protocol that ends of
+inactivity, as every one must (the `chrysalisp-net-testing` skill's Rules
+Of Distributed Code). The stream may be a file or a `string-stream`, a
+memory sink: Drive's training records each measure race so, lz4 to
+memory, `apps/demos/drive/train_child.lisp`. A small file read back needs
+no pipeline: `lz4-decompress` to a `string-stream` in the task itself, as
+Drive's live mode does, and nothing to wait on.
+
+A mailbox id read from a message is a `:netid`, a str that `eql` holds
+apart from a plain `:str` of the same bytes, a `slice` of one say: compare
+them as `(cat "" id)`. `lib/task/watch.inc`'s leave never matched so till
+2026-12-07.
+
 ### Two-Pass GUI Layout System
 
 GUI rendering executes in two deterministic passes:
@@ -835,6 +863,15 @@ source or documentation:
 *	To run a script file use `-r` with an import, so the command exits when
 	done: `lisp -r (import {tests/scratch/probe.lisp})`. A bare
 	`lisp file.lisp` imports the file and then waits in the stdin REPL.
+
+*	`import` reads a file a form at a time as it runs it, not whole first:
+	a file edited while a run is still in it, a long training run whose
+	last form calls its main, is read on from the old place in the new
+	text, `symbol_not_bound` of half a word once the main returns
+	(2026-12-05, `apps/demos/drive/train.lisp`). Edit nothing a running
+	run imports, or the children its farm starts afresh will import. A
+	long run is best a file that only defines, its run called once it is
+	all read: `train_task.lisp` imports `train.lisp`, then `(train-run)`.
 
 *	Start with one simple expression and build up. Do not batch many untested
 	snippets into one run.

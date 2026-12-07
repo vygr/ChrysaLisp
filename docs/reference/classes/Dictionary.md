@@ -32,3 +32,11 @@ docs/reference/classes/Dictionary.cwb
 (. dictionary :sort) -> dictionary
 ```
 
+### :words
+
+```code
+(. dictionary :words) -> (word ...)
+
+every word, in order, the same on every node, to be picked by number
+```
+
