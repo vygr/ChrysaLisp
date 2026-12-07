@@ -279,15 +279,19 @@
 
 (defun roster-remove ()
 	; (roster-remove)
-	;the driver picked moved off the roster to the bench, on offer, not lost
+	;the driver picked moved off the roster to the bench, on offer, not lost;
+	;never the last, a game is a driver at least, Drive's own car's
 	(bind '(step round next entries extra) (roster-file))
-	(when (and roster_pick (< roster_pick (length entries)))
-		(defq entry (elem-get entries roster_pick))
-		(unless (find (driver-hash entry) bench_hashes)
-			(bench-save (cat bench (list entry))))
-		(roster-save (list step round next (erase entries roster_pick (inc roster_pick)) extra))
-		;the roster's top picked, so one click after another moves the next
-		(setq roster_pick (if (> (length entries) 1) 0) roster_words (cat "  #" (str (first entry)) " moved to the bench")))
+	(cond
+		((<= (length entries) 1)
+			(setq roster_words "  the roster keeps one driver at least, Drive's own car's"))
+		((and roster_pick (< roster_pick (length entries)))
+			(defq entry (elem-get entries roster_pick))
+			(unless (find (driver-hash entry) bench_hashes)
+				(bench-save (cat bench (list entry))))
+			(roster-save (list step round next (erase entries roster_pick (inc roster_pick)) extra))
+			;the roster's top picked, so one click after another moves the next
+			(setq roster_pick 0 roster_words (cat "  #" (str (first entry)) " moved to the bench"))))
 	(drivers-show))
 
 (defun offer-delete ()
