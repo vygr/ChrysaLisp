@@ -1,37 +1,70 @@
 # Telemetry
 
-The `Telemetry` application watches the training of Drive's drivers as it
-goes on somewhere on the mesh. It is in the Science category of the
-Launcher.
+The `Telemetry` application watches a run going on somewhere on the mesh,
+as a pit's monitor: the training of Drive's drivers, or a Drive, what its
+game shows. It is in the Science category of the Launcher.
 
-The training is a run, headless, a task on any node of any machine. It
-declares itself as `*Telemetry` and says each thing that happens,
-`lib/task/watch.inc`. There is one training at a time, which Drive and
-Telemetry both start, stop and watch, whoever started it. Telemetry looks
-for it every three seconds and joins it. One that joins late is told all
-that was said before, then the rest as it comes, so the panel is the same
-whenever it is opened, and as many panels as like may watch the training.
+A run declares itself as `*Telemetry` and says each thing that happens,
+`lib/task/watch.inc`: the training, headless, a task on any node of any
+machine, one at a time, which Drive and Telemetry both start and stop,
+whoever started it; and each Drive, "Drive race (user)", its user's name,
+a second of the same user's "Drive race (user 2)", its race against
+the best drivers, or in its live mode the training's race it plays.
+Telemetry looks for the runs every three seconds. Its first tab is the
+training's, heard as long as one is going, and shown as it opens if one
+is, else the first race's; then a tab each Drive that
+runs, up to eight, named as it says, made as it comes, a Stack's
+`:add_tab`. Every Drive is heard at once, each tab's race its own, only
+the one shown drawn. Each race has a code, its game's session, random
+bytes of `lib/crypto/random.inc`, and its number in it, and Telemetry
+keeps each race it hears by it in `telemetry.tre`, its start, laps,
+sectors, end and last frame, the last eight races. A Drive that goes
+leaves its tab, "ended", its race as it was, and a Telemetry opened later
+shows the races kept so; a game seen again whose race was kept has what
+was kept and what it says merged. On an ended tab the third button lets
+the race go, `:remove_tab`. The one race page is put in
+the tab shown, and that Drive heard. One that joins late is told all that
+was said before, then the rest as it comes, so the panel is the same
+whenever it is opened, and as many panels as like may watch one run.
 
 * The record button starts the training, if none is going, on a node of
-  the mesh that shows no desktop; the square asks the training to stop,
-  whoever started it, which it does at once, its drivers as at its last
-  round.
-* The tab shown is kept as it closes, `telemetry.tre` in the user's home,
-  and shown again as it opens.
+  the mesh that shows no desktop, and watches it as it comes; the square
+  asks the training to stop, whoever started it, which it does at once,
+  its drivers as at its last round; the third asks the training to clear
+  its history, which it does, and every panel watching it clears its
+  charts, the drivers and their networks left.
+* The training's record is kept here too, `telemetry.tre` in the user's
+  home: its drivers, their last networks, the best, and its history, the
+  last 16 steps, as the training keeps it. It is shown as the app opens,
+  a training going or not, and a training joined tells it all again.
+  Where the window was and how big is kept with it, and the app opens so
+  again, never smaller than it needs, nor dragged smaller. One Telemetry a
+  system, `@Telemetry`, as only it writes the file.
 
 ## The race
 
 A race said as it is run is shown as a timing screen:
 
-* The circuit's name, a lap's length, the laps, the race's clock and the
-  leader's lap.
+* The circuit's name, a lap's length, the laps, the race's clock, the
+  leader's lap and the race's time of day, Drive's day as a clock,
+  `lib/gpu/day.inc`'s `(day-clock)`: day 07:00 to 19:00, dusk, night, dawn.
 * A button for each car, filled with its colour, the leader's first; the
   car looked at is marked by its name. Pressing one, or a row of the
   tower, looks at that car. A run joined starts on the car the race says,
   the player's of a game.
-* The tower: each car by its place, its lap, its gap to the leader, its
-  last and best lap, the race's fastest in purple, its speed and how many
-  times it has touched another car. At the end, the result.
+* The tower: each car by its place, places gained or lost since it was
+  first heard, its lap, its interval to the car ahead and gap to the
+  leader, its three sectors of the lap, the best of all purple and its own
+  best green, its last and best lap, the race's fastest in purple, its
+  speed and how many times it has touched another car. At the end, the
+  result. Drive times each lap line to line, never from the grid, and each
+  third of a lap, and keeps them till its next race, so a Telemetry opened
+  in the middle of a race has every lap and sector so far.
+* Two charts under the map, a line each car, the car looked at bright,
+  the rest faint: its gap to the leader as it crossed the line, and its lap
+  times, the last 16 laps, the lower the better, at the top.
+* At the window's foot the race's lap, leader, fastest lap and touches,
+  and the bar how far round its lap the car looked at is.
 * The car looked at: its place, lap, speed, gap, last and best, how far it
   has gone and its touches, its laps, and traces of its last minute: its
   speed, braking marked red, the lane and pace its driver asks for, and
@@ -46,14 +79,25 @@ A race said as it is run is shown as a timing screen:
 A training run, Drive's drivers, `apps/demos/drive/train.lisp`, is shown on
 its own tab:
 
-* The mean of each candidate's races a step, a line each, and each race
-  of the step being run a dot as its answer lands, the lower the time the
-  higher; a step's progress, and how many races a second.
-* The gain of each candidate on the rule each time they are measured.
+* Each candidate's mean place in its races a step, a line each, 1 to 8,
+  the lower the higher, as like from step to step whatever the circuits;
+  the step being raced its line drawn on to its places so far, moving as
+  each race lands; the last 16 steps. Sixteen drivers share the eight
+  colours, so two charts to one scale, one of each colour on each: a
+  driver dropped ends its line, faint, and the one that takes its colour
+  goes on from it on the same chart.
+* Each round's test of the best eight against those published, the new
+  mean time a race less the published's, the lower the higher: below
+  nought, better, and published.
+* The step's races as they land, a tile each in the tried driver's colour,
+  the brighter the higher it placed; the step's progress, and how many
+  races a second.
 * A row each candidate: its shape of network, its noise and rate, its steps
   learnt, its times and gain, and whether it is in, the best, copied from
   another, or given up.
-* The best network, drawn by `lib/nn/view.inc`.
+* The network of the driver pressed, else the best, every layer a column
+  of its units, the strongest weights into each unit, blue adding, red
+  taking away, `lib/nn/view.inc`, drawn again each step as it learns.
 
 ## Colour
 
@@ -65,7 +109,8 @@ shape is black with a white rim, as Drive shows the user's car.
 
 ## Implementation
 
-* `app.lisp`: the window, its two tabs, and what each thing said does to
+* `app.lisp`: one Telemetry a system, `@Telemetry`, as only it writes its
+  record; `app_impl.lisp` the app: the window, its two tabs, and what each thing said does to
   them. A frame of a race comes four times a second; what it changes is
   drawn a few times a second, never at each message.
 * `draw.inc`: the charts, lines of `lib/motion`, eased as points come.

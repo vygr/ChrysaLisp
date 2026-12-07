@@ -45,6 +45,24 @@
 	;a race's clock, m:ss.s
 	(cat (str (/ ms 60000)) ":" (digits (/ (% ms 60000) 1000) 2) "." (str (/ (% ms 1000) 100))))
 
+(defun day-words (minutes)
+	; (day-words minutes) -> str
+	;a race's time of day, hh:mm, and what of the day it is, Drive's day,
+	;lib/gpu/day.inc's (day-clock): day 07:00 to 19:00, dusk to 21:00, night
+	;to 05:00, dawn to 07:00
+	(cat (digits (/ minutes 60) 2) ":" (digits (% minutes 60) 2) " "
+		(cond ((<= 420 minutes 1139) "day") ((<= 1140 minutes 1259) "dusk") ((<= 300 minutes 419) "dawn") ("night"))))
+
+(defun secs-words (ms)
+	; (secs-words ms) -> str
+	;a time, s.sss, nought and less than it too, a chart's range said
+	(cat (if (< ms 0) "-" "") (str (/ (abs ms) 1000)) "." (digits (% (abs ms) 1000) 3)))
+
+(defun gap-axis-words (ms)
+	; (gap-axis-words ms) -> str
+	;a gap on a chart's axis, never less than nought, the leader's
+	(secs-words (max 0 ms)))
+
 (defun gap-words (place ms)
 	; (gap-words place ms) -> str
 	;a car's gap to the leader, the leader its own
