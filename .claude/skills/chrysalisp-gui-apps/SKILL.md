@@ -331,6 +331,14 @@ Key points:
 	the desktop starts: a change to `gui/` is seen only on a new desktop,
 	not by launching an app again.
 
+*	An app's environment must not hold itself: `(defq app_env (env))` at
+	its top level is a ref of the env in the env, it is never freed, and a
+	task that loads the app and does not run its main, tests/system/
+	test_apps.lisp's, never ends, so the suite hangs there. Hold it weak,
+	`(weak-ref (env))`, and take it by `(obj-ref ...)` as it is used, as a
+	tree's parent is held, or set it `:nil` before the main ends. Telemetry
+	swaps a race's state in and out of its env so, `race-state`.
+
 *	A Label is as wide as its words, so status words that change move the
 	window's least. A label of words that change is a subclass whose
 	`:constraint` width is its `:min_width` only, the height its own, the
@@ -374,9 +382,12 @@ Key points:
 	is an entry: the service is there as long as it is held, and goes when
 	it is let go of, at the task's end, as an error goes up past it, or by
 	`(setq entry :nil)`. There is no `mail-forget`. The name's first
-	character sets its scope: `@Name` is seen across the whole machine,
-	`*Name` across every linked machine, and a plain `Name` only on its
-	own node.
+	character sets its scope: `@Name` is seen across its system, the nodes
+	of one session, by its system id, `*Name` across every system of the
+	mesh, and a plain `Name` only on its own node. A session started on its
+	own, a test's run_tui.sh say, is a system of its own, its id its own,
+	even on the same computer as a desktop: it sees none of that desktop's
+	`@` names, nor it its.
 
 *	**Zoom.** Scale font sizes with
 	`(n2i (* (n2q size) (n2q (get :zoom *window*))))`, set
