@@ -316,8 +316,8 @@
 											:flow_flags (logior +flow_flag_align_hcenter +flow_flag_align_vcenter)))
 										:connect event))
 								(if roster
-									(list (list "up" +event_up) (list "down" +event_down) (list "to offers" +event_remove))
-									(list (list "add to roster" +event_add) (list "delete" +event_delete)))))
+									(list (list "up" +event_up) (list "down" +event_down) (list "to bench" +event_remove))
+									(list (list "to roster" +event_add) (list "delete" +event_delete)))))
 						(times (inc (if roster +roster_rows +offer_rows))
 							(defq heads (= (!) 0))
 							(ui-button row (:flow_flags (logior +flow_flag_right +flow_flag_align_vcenter)
@@ -330,7 +330,7 @@
 							(unless heads
 								(. row :connect (+ (if roster +event_roster +event_offer) (dec (!))))
 								(push (if roster *roster_rows* *offer_rows*) row)))))
-				'((" your roster, the eight at most Drive races" :t) (" on offer, your bench, your training and every other's" :nil)))
+				'((" your roster, the eight at most Drive races" :t) (" the bench, yours, your training's and every other's" :nil)))
 			(ui-backdrop _ (:paper +row_paper)))
 		;behind it a back all the page, as every page has, so the page behind
 		;it in the stack is not seen through it

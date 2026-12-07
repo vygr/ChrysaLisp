@@ -117,7 +117,7 @@
 		((find (driver-hash entry) hashes)
 			(setq roster_words (cat "  the roster has it already")))
 		((>= (length entries) +roster_racing)
-			(setq roster_words (cat "  the roster is full, " (str +roster_racing) " race, move one to offers first")))
+			(setq roster_words (cat "  the roster is full, " (str +roster_racing) " race, move one to the bench first")))
 		(:t (push entries (cat (list next) (slice entry 1 (min 8 (length entry))) (list who)))
 			(roster-save (list step round (inc next) entries extra))
 			(setq roster_words (cat "  added from " who)))))
@@ -284,7 +284,7 @@
 		(unless (find (driver-hash entry) bench_hashes)
 			(bench-save (cat bench (list entry))))
 		(roster-save (list step round next (erase entries roster_pick (inc roster_pick)) extra))
-		(setq roster_pick :nil roster_words (cat "  #" (str (first entry)) " moved to offers")))
+		(setq roster_pick :nil roster_words (cat "  #" (str (first entry)) " moved to the bench")))
 	(drivers-show))
 
 (defun offer-delete ()

@@ -47,16 +47,16 @@ The Drivers tab is where the user keeps the roster their Drive races,
 `drivers.tre`, eight at most, every one of them racing: Drive's grid is
 the roster, a car each, your car in auto the first's, so a roster of
 three races three cars. On the left the roster, up and down order it, and
-to offers moves the one picked onto the user's bench, on offer again,
-added back as any offered.
+to bench moves the one picked onto the bench, the user's own of it, to
+roster bringing it back as any other.
 
-On the right every driver offered: the user's bench, this system's
+On the right the bench, every driver offered: the user's own, this system's
 training's latest, `trained.tre`, then every other Telemetry's on the
 mesh, its roster and its training's, each named by its user and system.
 Each driver is known by its hash, of its hyperparameters, layers and
 weights, whoever has it and by whatever id: one the roster has is not
 offered, one offered twice is shown once, and one taken off the roster
-is offered again. Add to roster copies the one picked to the roster's
+is offered again. To roster copies the one picked to the roster's
 end, a fresh id of the roster's and who it came from, while the roster
 has room. Delete keeps the driver's hash and it is never offered again, by
 anyone, one of the bench let go of. The bench and the hashes deleted are
