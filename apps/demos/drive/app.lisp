@@ -43,7 +43,7 @@
 ;opposite the sun.
 
 (enums +event +event_user
-	(enum name prev music next day ride mode start stop))
+	(enum name prev music next day ride mode))
 
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
@@ -318,12 +318,12 @@
 	;the modes, in the order of their buttons
 	+modes ''(:auto :steer :drive :train)
 	;watching the drivers trained race, :train, the race the training kept,
-	;train.lisp, played back: the training's name and the task that is it,
-	;started and stopped from here; ms in a second; the race's cars, their
+	;train.lisp, played back, the training started and stopped from the
+	;Telemetry app: ms in a second; the race's cars, their
 	;names and colours, the seed of its circuit, its last two frames and
 	;when the last came; the car followed, the name of the one that won it;
 	;this car's colours
-	+live_run_name "Drive drivers" +live_task "apps/demos/drive/train_task.lisp" +live_ms (n2d 1000)
+	+live_ms (n2d 1000)
 	;a race's way, 1000ths of a turn, in radians
 	+live_turn (/ +double_2pi (n2d 1000))
 	;the race kept: the file, the race read whole, what it said in order,
@@ -420,11 +420,7 @@
 			(ui-buttons (+sym_filled_circle) +event_ride))
 		;who drives: the auto pilot, the hand steering, or the hand all of it
 		(. (ui-radio-bar *mode* (+sym_auto +sym_route +sym_select +sym_media_live) (:paper :paper_toolbar2)) :connect +event_mode)
-		;the drivers trained started, if none are, and stopped, wherever
-		;they are trained and whoever started them
-		(ui-tool-bar *train_bar* ()
-			(ui-buttons (+sym_media_record +sym_media_stop) +event_start))
-		(ui-tool-bar *music* (:paper :paper_toolbar2)
+		(ui-tool-bar *music* ()
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
 	;the time of day, which goes on, and is dragged to another
@@ -437,7 +433,6 @@
 		(ui-element *marker* (map-canvas (/ (second +small) +map_part)))))
 
 (ui-tool-tips *mode* '("auto pilot" "point" "drive" "training, live"))
-(ui-tool-tips *train_bar* '("start training" "stop training"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun argb (rgb)
@@ -1486,19 +1481,6 @@
 		(elem-set my_car +car_route :nil)
 		(elem-set my_car +car_held speed)))
 
-(defun live-launch ()
-	; (live-launch)
-	;the drivers trained by a task of their own, train_task.lisp, on a node
-	;that shows no desktop, (watch-start), if none are; the race it keeps
-	;each round played here from then
-	(watch-start +live_task +live_run_name))
-
-(defun live-halt ()
-	; (live-halt)
-	;the drivers trained asked to stop, wherever they are trained and
-	;whoever started them
-	(watch-stop +live_run_name))
-
 (defun live-read ()
 	; (live-read) -> (thing ...)
 	;the race the training kept, race.lz4, read whole and out of its lz4 in
@@ -2068,8 +2050,6 @@
 						(setq music_on (not (. music :title)))
 						(if music_on (. music :start) (. music :stop))
 						(music-show))
-					((= id +event_start) (live-launch))
-					((= id +event_stop) (live-halt))
 					((= id +event_mode)
 						(mode-set (elem-get +modes (. *mode* :get_selected))))
 					;the pointer over the picture, or the map on it, is the

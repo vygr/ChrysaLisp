@@ -6,8 +6,8 @@ game shows. It is in the Science category of the Launcher.
 
 A run declares itself as `*Telemetry` and says each thing that happens,
 `lib/task/watch.inc`: the training, headless, a task on any node of any
-machine, one at a time, which Drive and Telemetry both start and stop,
-whoever started it; and each Drive, "Drive race (user)", its user's name,
+machine, one at a time, which Telemetry starts and stops, whoever
+started it; and each Drive, "Drive race (user)", its user's name,
 a second of the same user's "Drive race (user 2)", its race against
 the best drivers, or in its live mode the training's race it plays.
 Telemetry looks for the runs every three seconds. Its first tab is the
