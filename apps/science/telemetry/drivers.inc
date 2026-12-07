@@ -237,7 +237,8 @@
 				(defq entries (if (eql source :bench) bench (trained-entries))
 					entry (some (lambda (entry) (if (eql (first entry) id) entry)) entries))
 				(when entry
-					(roster-add entry (if (eql source :bench) (ifn (elem-get entry 8) "yours") who))
+					;one of the bench, from where it first came, yours if it was
+					(roster-add entry (if (eql source :bench) (if (> (length entry) 8) (elem-get entry 8) "yours") who))
 					(and (eql source :bench) (find (driver-hash entry) (second (drivers-of +drivers_file)))
 						(bench-save (filter (# (not (eql %0 entry))) entries))))
 				(drivers-show))
