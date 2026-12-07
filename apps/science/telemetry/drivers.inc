@@ -123,12 +123,14 @@
 			;the bench's top picked, so one click after another adds the next
 			(setq offer_pick 0 roster_words (cat "  added from " who)))))
 
-(defun drivers-row (row cells pick n words)
-	; (drivers-row row cells pick n words)
-	;a row of a table given its words, the one picked lit
+(defun drivers-row (row cells pick n words colour)
+	; (drivers-row row cells pick n words colour)
+	;a row of a table given its words and its chip's colour, the one
+	;picked lit
 	(def row :paper (if (eql n pick) +focus_paper +row_paper))
-	(each (# (def %0 :paper (get :paper row))) cells)
+	(each (# (if (def? :text %0) (def %0 :paper (get :paper row)))) cells)
 	(row-set row words)
+	(chip-set row colour)
 	(. row :dirty_all))
 
 (defun driver-words (n row who)
@@ -136,20 +138,23 @@
 	;a driver's row, its place, id, shape, steps, gain and who it is from
 	(bind '(id hp learnt gain & from &ignore) row)
 	(bind '(depth width act &ignore) hp)
-	(list (if n (str (inc n)) "") (str "#" id) (cat (str depth) "x" (str width)) (rest (str act))
+	(list (if n (str (inc n)) "") "" (str "#" id) (cat (str depth) "x" (str width)) (rest (str act))
 		(str learnt) (secs-words (ifn gain 0)) (ifn who (ifn from "yours"))))
 
 (defun drivers-show ()
 	;the roster and those offered, each a row, the first eight of the
-	;roster bright, the rest dim
-	(defq rows (roster-rows +drivers_file) entries rows all (offers-all))
+	;roster bright, the rest dim; a driver of the roster its chip the colour
+	;it races in, (livery-grid), one offered its own
+	(defq rows (roster-rows +drivers_file) entries rows all (offers-all)
+		colours (livery-grid (map! (# (elem-get %0 4)) (list rows) 0 (min +roster_racing (length rows)))))
 	(each (lambda (row)
 			(defq n (!) cells (row-cells row))
 			(cond
 				((< n (length entries))
 					(def row :ink (if (< n +roster_racing) +row_in +row_dropped))
-					(drivers-row row cells roster_pick n (driver-words n (elem-get rows n) :nil)))
-				((drivers-row row cells :nil n (map (const (lambda (&ignore) "")) +roster_cols)))))
+					(drivers-row row cells roster_pick n (driver-words n (elem-get rows n) :nil)
+						(if (< n (length colours)) (elem-get colours n))))
+				((drivers-row row cells :nil n (map (const (lambda (&ignore) "")) +roster_cols) :nil))))
 		*roster_rows*)
 	(each (lambda (row)
 			(defq n (!) cells (row-cells row))
@@ -157,8 +162,8 @@
 				((< n (length all))
 					(bind '(who & driver &ignore) (elem-get all n))
 					(def row :ink +row_in)
-					(drivers-row row cells offer_pick n (driver-words :nil driver who)))
-				((drivers-row row cells :nil n (map (const (lambda (&ignore) "")) +roster_cols)))))
+					(drivers-row row cells offer_pick n (driver-words :nil driver who) (elem-get driver 4)))
+				((drivers-row row cells :nil n (map (const (lambda (&ignore) "")) +roster_cols) :nil))))
 		*offer_rows*))
 
 (defun peer-answer (msg)

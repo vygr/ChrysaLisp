@@ -222,6 +222,7 @@ view wants to the picture on the screen.
   by the roster's last driver. Each car wears its driver's own colour,
   the one Telemetry shows it in, the user's car too in auto; driven by
   hand it is black, the user's; a colour taken already, the first free.
+  The colours and that rule are `livery.inc`, which Telemetry shares.
   A side of the road to each row, each column in the
   middle of its half of the road, so a field starts across the width of
   the track and no car starts touching another. Each drives the line, as

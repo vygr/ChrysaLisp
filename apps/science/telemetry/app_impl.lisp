@@ -29,6 +29,7 @@
 (import "gui/lisp.inc")
 (import "lib/task/watch.inc")
 (import "./race.inc")
+(import "apps/demos/drive/livery.inc")
 
 (enums +event +event_user
 	(enum start stop clear tab car))
@@ -207,7 +208,7 @@
 	driver_files (Fmap 7)
 	;the rows shown of each, and their columns
 	+roster_rows 8 +offer_rows 16 +roster_racing 8
-	+roster_cols ''(("" 26) ("id" 40) ("layers" 62) ("act" 50) ("steps" 52) ("gain" 62) ("from" 136))
+	+roster_cols ''(("" 26) ("" 18) ("id" 40) ("layers" 62) ("act" 50) ("steps" 52) ("gain" 62) ("from" 136))
 	;this one's service and name, the mailbox the last round of asking is
 	;answered to, when it was asked, each other's roster, (who mbox drivers
 	;heard), the driver being added, (mbox who id when), and the rows picked
@@ -322,10 +323,13 @@
 							(defq heads (= (!) 0))
 							(ui-button row (:flow_flags (logior +flow_flag_right +flow_flag_align_vcenter)
 									:border 0 :paper +row_paper :ink (if heads +chart_zero +row_in))
+								;its place, its chip, its colour as it races, (chip-set), its words
 								(each (lambda ((head width))
-										(ui-status _ (:text (if heads head "") :font +table_font :min_width width
-											:paper +row_paper :border 0
-											:flow_flags (logior +flow_flag_align_hright +flow_flag_align_vcenter))))
+										(if (and (= (!) 1) (not heads))
+											(ui-element _ (.-> (Canvas +chip_w +chip_h) (:fill +row_paper) (:swap +swap_write)))
+											(ui-status _ (:text (if heads head "") :font +table_font :min_width width
+												:paper +row_paper :border 0
+												:flow_flags (logior +flow_flag_align_hright +flow_flag_align_vcenter)))))
 									+roster_cols))
 							(unless heads
 								(. row :connect (+ (if roster +event_roster +event_offer) (dec (!))))

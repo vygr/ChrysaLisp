@@ -346,7 +346,7 @@
 	+live_delay (n2d 500) +live_drift (n2d 2000) +live_kept 12 +live_stale 1500000
 	live_follow :nil my_colours +my_livery
 	;the colour of this car and of each other, as the race says them, of
-	;race.inc's +livery_argbs
+	;livery.inc's +livery_argbs
 	my_argb (first +livery_argbs) car_argbs (slice +livery_argbs 1 -1)
 	;what the game shows said to any that watch it, ./cast.inc, a Telemetry
 	;app as a pit's monitor: the run it is, this app's race's cast and its
@@ -738,7 +738,7 @@
 
 (defun argb-name (argb)
 	; (argb-name argb) -> str
-	;a car named by its colour, race.inc's +livery_names
+	;a car named by its colour, livery.inc's +livery_names
 	(if (defq i (find argb +livery_argbs)) (elem-get +livery_names i) "Car"))
 
 (defun me-name ()
@@ -769,7 +769,7 @@
 
 (defun live-colours (argb)
 	; (live-colours argb) -> floats
-	;the livery of a colour a race says, race.inc's +livery_argbs, black
+	;the livery of a colour a race says, livery.inc's +livery_argbs, black
 	;this car's
 	(defq j (find argb +livery_argbs))
 	(cond
@@ -786,20 +786,16 @@
 	; (grid-argbs n) -> (mine (argb ...))
 	;the colours of a grid of this car and n others: this one black if it
 	;is driven by hand, it is the user; else its driver's, the roster's
-	;last; each other car its driver's, the roster's in order; one taken
-	;already, or none, the first of +livery_argbs free. A driver's colour
-	;is its own wherever it is shown, Telemetry's too
-	(defq used (list) mine (cond
+	;last, black if it has none; each other car its driver's, the roster's
+	;in order, (livery-take). A driver's colour is its own wherever it is
+	;shown, Telemetry's too, (livery-grid)
+	(defq mine (cond
 			((hand-mode?) (first +livery_argbs))
-			((nempty? driver_argbs) (last driver_argbs))
-			((first +livery_argbs))))
-	(push used mine)
+			((and (nempty? driver_argbs) (last driver_argbs)))
+			((first +livery_argbs)))
+		used (list mine))
 	(list mine (map! (lambda ()
-			(defq want (if (< (!) (dec (length driver_argbs))) (elem-get driver_argbs (!))))
-			(if (or (not want) (find want used))
-				(setq want (some (# (unless (find %0 used) %0)) +livery_argbs)))
-			(push used want)
-			want)
+			(livery-take used (if (< (!) (dec (length driver_argbs))) (elem-get driver_argbs (!)))))
 		'() 0 n)))
 
 (defun cars-grid ()
