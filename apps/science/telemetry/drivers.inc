@@ -57,6 +57,20 @@
 	;the roster written
 	(tree-save (file-stream +drivers_file +file_open_write) kept))
 
+(defun roster-colours (entries)
+	; (roster-colours entries) -> :t | :nil
+	;each driver of the roster given the colour it races in, (livery-grid),
+	;as its own, so a driver is the one colour on the roster, in the race
+	;and on the bench; :t if one was changed, for the roster to be written
+	(defq colours (livery-grid (map! (# (elem-get %0 7)) (list entries) 0 (min +roster_racing (length entries))))
+		changed :nil)
+	(each (lambda (colour entry)
+			(unless (eql (elem-get entry 7) colour)
+				(elem-set entry 7 colour)
+				(setq changed :t)))
+		colours entries)
+	changed)
+
 (defun ignored-add (hash)
 	; (ignored-add hash)
 	;a driver deleted, its hash kept, never offered again
@@ -118,7 +132,10 @@
 			(setq roster_words (cat "  the roster has it already")))
 		((>= (length entries) +roster_racing)
 			(setq roster_words (cat "  the roster is full, " (str +roster_racing) " race, move one to the bench first")))
-		(:t (push entries (cat (list next) (slice entry 1 (min 8 (length entry))) (list who)))
+		(:t (defq new (cat (list next) (slice entry 1 (min 8 (length entry))) (list who)))
+			;its own colour, unless one of the roster has it, then the first free
+			(elem-set new 7 (livery-take (map (# (elem-get %0 7)) entries) (elem-get new 7)))
+			(push entries new)
 			(roster-save (list step round (inc next) entries extra))
 			;the bench's top picked, so one click after another adds the next
 			(setq offer_pick 0 roster_words (cat "  added from " who)))))
@@ -143,17 +160,17 @@
 
 (defun drivers-show ()
 	;the roster and those offered, each a row, the first eight of the
-	;roster bright, the rest dim; a driver of the roster its chip the colour
-	;it races in, (livery-grid), one offered its own
-	(defq rows (roster-rows +drivers_file) entries rows all (offers-all)
-		colours (livery-grid (map! (# (elem-get %0 4)) (list rows) 0 (min +roster_racing (length rows)))))
+	;roster bright, the rest dim, each its chip its own colour; the roster's
+	;colours those they race in first, (roster-colours)
+	(defq kept (roster-file))
+	(if (roster-colours (elem-get kept 3)) (roster-save kept))
+	(defq rows (roster-rows +drivers_file) entries rows all (offers-all))
 	(each (lambda (row)
 			(defq n (!) cells (row-cells row))
 			(cond
 				((< n (length entries))
 					(def row :ink (if (< n +roster_racing) +row_in +row_dropped))
-					(drivers-row row cells roster_pick n (driver-words n (elem-get rows n) :nil)
-						(if (< n (length colours)) (elem-get colours n))))
+					(drivers-row row cells roster_pick n (driver-words n (elem-get rows n) :nil) (elem-get (elem-get rows n) 4)))
 				((drivers-row row cells :nil n (map (const (lambda (&ignore) "")) +roster_cols) :nil))))
 		*roster_rows*)
 	(each (lambda (row)

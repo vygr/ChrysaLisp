@@ -51,10 +51,12 @@ and by you in its place when you drive, so a roster of three races three
 cars, one at least, Drive's own car's, as a game with
 none is no game. On the left the roster, up and down order it, and to
 bench moves the one picked onto the bench, the user's own of it, to
-roster bringing it back as any other. Each row has a chip of the colour
-its car races in, as Drive gives it, `apps/demos/drive/livery.inc`: the
-last driver's own first, it drives your car, then each before it its own,
-one taken already the first free; a driver of the bench its own colour.
+roster bringing it back as any other. Each row has a chip of its
+driver's colour, its own wherever it is, the roster, the race or the
+bench: the roster's are kept as they race, as Drive gives them,
+`apps/demos/drive/livery.inc`, the last driver's own first, it drives
+your car, then each before it its own, one taken already the first free,
+and one added keeps its own unless the roster has it.
 
 On the right the bench, every driver offered: the user's own, this system's
 training's latest, `trained.tre`, then every other Telemetry's on the
