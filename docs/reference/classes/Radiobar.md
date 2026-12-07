@@ -16,6 +16,14 @@ docs/reference/classes/Radiobar.cwb
 (. radiobar :action event) -> radiobar
 ```
 
+### :add_button
+
+```code
+(. radiobar :add_button symbol) -> radiobar
+
+a button more at its end, of a symbol's code or a text
+```
+
 ### :get_selected
 
 ```code
@@ -26,6 +34,14 @@ docs/reference/classes/Radiobar.cwb
 
 ```code
 (. radiobar :get_states) -> states
+```
+
+### :remove_button
+
+```code
+(. radiobar :remove_button index) -> radiobar
+
+the button at index taken out, those after it one place on
 ```
 
 ### :set_selected

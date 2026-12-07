@@ -12,6 +12,18 @@
 	(each (# (def (defq button (Button)) :text %0)
 			(. this :add_child (. button :connect (. this :get_id)))) symbols)
 
+	(defmethod :add_button (symbol)
+		; (. radiobar :add_button symbol) -> radiobar
+		;a button more at its end, of a symbol's code or a text
+		(def (defq button (Button)) :text (if (num? symbol) (num-to-utf8 symbol) symbol))
+		(. this :add_child (. button :connect (. this :get_id))))
+
+	(defmethod :remove_button (index)
+		; (. radiobar :remove_button index) -> radiobar
+		;the button at index taken out, those after it one place on
+		(if (defq button (elem-get (. this :children) index)) (. button :sub))
+		this)
+
 	(defmethod :get_states ()
 		; (. radiobar :get_states) -> states
 		(map (# (if (def? :paper %0) :t)) (. this :children)))

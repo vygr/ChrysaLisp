@@ -31,6 +31,35 @@
 		(if (= (length stack_children) 1) (. radio_bar :set_selected 0))
 		this)
 
+	(defmethod :add_tab (tab child)
+		; (. stack :add_tab tab child) -> stack
+		;a tab more at the end, named tab, its page child; the buttons laid
+		;out again, the bar the size it was, and the page put in its place,
+		;as a layout of the stack does neither
+		(raise :radio_bar :stack_flow)
+		(. radio_bar :add_button tab)
+		(. this :add_child child)
+		(. stack_flow :layout)
+		(.-> radio_bar (:constrain :t) :dirty_all)
+		this)
+
+	(defmethod :remove_tab (tab_index)
+		; (. stack :remove_tab tab_index) -> stack
+		;the tab at tab_index and its page taken out, those after it one
+		;place on; the first shown if it was the one shown
+		(raise :stack_children :radio_bar)
+		(when (< tab_index (length stack_children))
+			(defq shown (. radio_bar :get_selected))
+			(. (elem-get stack_children tab_index) :sub)
+			(. radio_bar :remove_button tab_index)
+			(def this :stack_children (erase stack_children tab_index (inc tab_index)))
+			(cond
+				((eql shown tab_index) (if (> (length (get :stack_children this)) 0) (. this :show_tab 0)))
+				((and shown (> shown tab_index)) (. radio_bar :set_selected (dec shown))))
+			;the buttons left laid out again, as :add_tab
+			(.-> radio_bar (:constrain :t) :dirty_all))
+		this)
+
 	(defmethod :show_tab (tab_index)
 		; (. stack :show_tab tab_index) -> stack
 		(raise :stack_children :radio_bar)
