@@ -350,6 +350,9 @@
 	;the drivers trained, train.lisp's, read at each grid: the file, each
 	;other car's brain, :nil the rule's, and this car's in auto, the best's
 	+drivers_file "apps/demos/drive/drivers.tre" car_brains (list) my_brain :nil
+	;the colours of the roster's drivers, each its own, the training's, in
+	;the roster's order
+	driver_argbs (list)
 	across +double_0 angle +double_0 slide +double_0 yaw +double_0 steer +double_0 throttle +double_0 brake +double_0
 	my_spin +double_0 me :nil
 	me_at (doubles +double_0 +double_0 +double_0)
@@ -715,9 +718,12 @@
 	;+cars and one, in its order: a car on the grid for each but the last,
 	;the first on pole; this car, at the back, in auto by the last
 	(defq kept (if (defq f (file-stream +drivers_file)) (tree-load f)) brains (list))
+	(setq driver_argbs (list))
 	(and (list? kept) (= (length kept) 5)
-		(each (lambda ((& & description kind params &ignore))
-				(if (<= (length brains) +cars) (push brains (race-brain (nn-model description kind) params))))
+		(each (lambda ((& & description kind params & & argb &ignore))
+				(when (<= (length brains) +cars)
+					(push brains (race-brain (nn-model description kind) params))
+					(push driver_argbs argb)))
 			(elem-get kept 3)))
 	(setq my_brain (if (nempty? brains) (last brains))
 		car_brains (if (nempty? brains) (slice brains 0 -2) (list))))
@@ -753,6 +759,41 @@
 			(cast-laps my_cast (elem-get race +race_cars) my_clock)
 			(cast-frame my_cast race my_clock (day-clock day_at)))))
 
+(defun live-colours (argb)
+	; (live-colours argb) -> floats
+	;the livery of a colour a race says, race.inc's +livery_argbs, black
+	;this car's
+	(defq j (find argb +livery_argbs))
+	(cond
+		((or (not j) (= j 0)) +my_livery)
+		(:t (bind '(paint second) (elem-get +liveries (% (dec j) (length +liveries))))
+			(apply (const floats) (map (const n2f) (cat paint second))))))
+
+(defun hand-mode? ()
+	; (hand-mode?) -> :t | :nil
+	;this car driven by the user's hand, steered or driven
+	(find mode '(:steer :drive)))
+
+(defun grid-argbs (n)
+	; (grid-argbs n) -> (mine (argb ...))
+	;the colours of a grid of this car and n others: this one black if it
+	;is driven by hand, it is the user; else its driver's, the roster's
+	;last; each other car its driver's, the roster's in order; one taken
+	;already, or none, the first of +livery_argbs free. A driver's colour
+	;is its own wherever it is shown, Telemetry's too
+	(defq used (list) mine (cond
+			((hand-mode?) (first +livery_argbs))
+			((nempty? driver_argbs) (last driver_argbs))
+			((first +livery_argbs))))
+	(push used mine)
+	(list mine (map! (lambda ()
+			(defq want (if (< (!) (dec (length driver_argbs))) (elem-get driver_argbs (!))))
+			(if (or (not want) (find want used))
+				(setq want (some (# (unless (find %0 used) %0)) +livery_argbs)))
+			(push used want)
+			want)
+		'() 0 n)))
+
 (defun cars-grid ()
 	; (cars-grid)
 	;the race's cars on the grid in the roster's order, its first on pole,
@@ -765,23 +806,24 @@
 	;live, the training's race played, every car it raced, whatever the roster
 	(drivers-load)
 	(defq n (if (eql mode :train) +cars (length car_brains)))
-	(setq cars (map! (lambda ()
+	;the colours: each car its driver's own, this one black driven by hand,
+	;a colour taken already given the first free, (grid-argbs)
+	(bind '(mine others) (grid-argbs n))
+	(setq cars (map (lambda (argb)
 			(defq k (inc (!)) slot (+ (- +cars n) (!)))
-			(bind '(paint second) (elem-get +liveries (% (!) (length +liveries))))
 			(defq car (car-make (+ ride (* (n2d (- n (!))) +grid_gap))
 				(+ +skill_least (* (- +skill_most +skill_least) (/ (n2d (% (* k 3) 5)) +double_4)))
 				(grid-side slot)
-				(apply (const floats) (map (const n2f) (cat paint second)))
+				(live-colours argb)
 				(+ +gap_least (* (- +gap_most +gap_least) (/ (n2d (% (* k 5) 7)) +double_6)))
 				(+ +breath_slow (* (- +breath_fast +breath_slow) (/ (n2d (% (* k 3) 7)) +double_6)))
 				+double_1))
 			(elem-set car +car_breath (n2d k))
 			car)
-		'() 0 n)
-		my_car (car-make ride +double_1 (grid-side +cars) +my_livery +eye_gap +eye_rate +eye_catch))
+		others)
+		my_car (car-make ride +double_1 (grid-side +cars) (live-colours mine) +eye_gap +eye_rate +eye_catch))
 	(race-field race (cat cars (list my_car)))
-	;each in its own colours again, as many as there are cars
-	(setq my_colours +my_livery my_argb (first +livery_argbs) car_argbs (slice +livery_argbs 1 (inc n)))
+	(setq my_colours (live-colours mine) my_argb mine car_argbs others)
 	(cast-begin))
 
 (defun grid ()
@@ -1476,6 +1518,9 @@
 		((and (eql mode :train) (not (eql to :train))) (live-stop)))
 	(defq was mode)
 	(setq mode to held speed)
+	;this car black driven by hand, the user's, else its driver's colour
+	(unless (eql (hand-mode?) (find was '(:steer :drive)))
+		(setq my_argb (first (grid-argbs 0)) my_colours (live-colours my_argb)))
 	;watching, a grid of every car the training's race has, however many
 	;the roster gave the last, (cars-grid), so each is placed as it raced
 	(and (eql to :train) circuit (/= (length cars) +cars) (cars-grid))
@@ -1549,16 +1594,6 @@
 		(setq live_reel_made made live_race (live-read)
 			live_follow (some (lambda (thing) (if (eql (first thing) :race_end) (second (first (second thing))))) live_race)))
 	(live-reel now))
-
-(defun live-colours (argb)
-	; (live-colours argb) -> floats
-	;the livery of a colour a race says, race.inc's +livery_argbs, black
-	;this car's
-	(defq j (find argb +livery_argbs))
-	(cond
-		((or (not j) (= j 0)) +my_livery)
-		(:t (bind '(paint second) (elem-get +liveries (% (dec j) (length +liveries))))
-			(apply (const floats) (map (const n2f) (cat paint second))))))
 
 (defun live-place (dt)
 	; (live-place dt) -> :t | :nil

@@ -207,7 +207,10 @@ view wants to the picture on the screen.
 * The grid is the user's roster, Telemetry's Drivers tab, in its order,
   its first on pole, up to seven other cars in front of the user's car,
   the user's car last, so the eye behind it sees them all, in auto driven
-  by the roster's last driver, a side of the road to each row, each column in the
+  by the roster's last driver. Each car wears its driver's own colour,
+  the one Telemetry shows it in, the user's car too in auto; driven by
+  hand it is black, the user's; a colour taken already, the first free.
+  A side of the road to each row, each column in the
   middle of its half of the road, so a field starts across the width of
   the track and no car starts touching another. Each drives the line, as
   quick as it is, a little under the plan, and is kept off the car in
