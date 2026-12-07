@@ -41,6 +41,34 @@ whenever it is opened, and as many panels as like may watch one run.
   again, never smaller than it needs, nor dragged smaller. One Telemetry a
   system, `@Telemetry`, as only it writes the file.
 
+## The drivers
+
+The Drivers tab is where the user keeps the roster their Drive races,
+`drivers.tre`, eight at most, every one of them racing: Drive's grid is
+the roster, a car each, your car in auto the first's, so a roster of
+three races three cars. On the left the roster, up and down order it, and
+to offers moves the one picked onto the user's bench, on offer again,
+added back as any offered.
+
+On the right every driver offered: the user's bench, this system's
+training's latest, `trained.tre`, then every other Telemetry's on the
+mesh, its roster and its training's, each named by its user and system.
+Each driver is known by its hash, of its hyperparameters, layers and
+weights, whoever has it and by whatever id: one the roster has is not
+offered, one offered twice is shown once, and one taken off the roster
+is offered again. Add to roster copies the one picked to the roster's
+end, a fresh id of the roster's and who it came from, while the roster
+has room. Delete keeps the driver's hash and it is never offered again, by
+anyone, one of the bench let go of. The bench and the hashes deleted are
+the user's own, kept in `telemetry.tre` with the rest of the app's
+record. The training only offers, it never writes the roster.
+
+Each Telemetry, one a system, declares `*Telemetry_peer`, and asks each
+other one for what it offers every ten seconds, by a fresh mailbox, a
+driver added by a mailbox of its own, waited on five seconds; one gone or
+silent two rounds is taken off, so nothing waits on a peer gone or cut
+off. One session a system joins the mesh, the first started.
+
 ## The race
 
 A race said as it is run is shown as a timing screen:

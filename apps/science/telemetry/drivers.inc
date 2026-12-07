@@ -1,0 +1,301 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; the drivers: the roster this system's Drive races, its drivers.tre, the
+; user's alone, and those offered to be added to it: this system's
+; training's latest, trained.tre, and every other Telemetry's on the mesh,
+; one a system, its roster and its training's. Each Telemetry declares
+; +peer_service, its info who it is, and answers a peer's asking: both, as
+; lists, (:roster reply), or a driver of either whole, (:driver reply id
+; source). It asks every other one every +offer_rate, by a fresh mailbox
+; each time, so an answer late or of one gone is never heard; one not
+; answering in two rounds, or whose service is gone, is taken off. A driver
+; added is asked for by a mailbox of its own, waited on +offer_wait.
+;
+; The roster, (step round next entries extra), each entry (id hp
+; description kind params learnt gain argb [from]), from who it was added
+; from; eight at most, all racing. A driver moved off it goes to the
+; user's bench, on offer, added back as any offered; one deleted is
+; ignored, its hash kept, never offered again: both the user's own, in this
+; app's record, telemetry.tre, (record-save).
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/crypto/sha256.inc")
+
+(defun peer-name ()
+	; (peer-name) -> str
+	;who this Telemetry is to the others: its user and its system, no comma
+	(cat (ifn (get :user *env*) "user") " " (slice (hex-encode (cat (system-id))) 0 8)))
+
+(defun driver-hash (entry)
+	; (driver-hash entry) -> str
+	;what a driver is, its hyperparameters, layers and weights, hashed: the
+	;same driver whoever has it, by whatever id, however long it has
+	;learnt, whatever a driver comes to hold more of
+	(bind '(& hp description kind params &ignore) entry)
+	(hex-encode (sha256 (watch-text (list hp description kind params)))))
+
+(defun drivers-of (path)
+	; (drivers-of path) -> ((step round next entries extra) hashes)
+	;a drivers' file as it is on disk, or none, and each driver's hash, read
+	;and hashed again only when the file has changed
+	(defq stamp (str (pii-fstat path)) known (. driver_files :find path))
+	(cond
+		((and known (eql (first known) stamp)) (rest known))
+		(:t (defq kept (if (defq f (file-stream path)) (tree-load f)))
+			(unless (and (list? kept) (= (length kept) 5) (list? (elem-get kept 3)))
+				(setq kept (list 0 0 1 (list) (list))))
+			(defq out (list kept (map (const driver-hash) (elem-get kept 3))))
+			(. driver_files :insert path (cat (list stamp) out))
+			out)))
+
+(defun roster-file ()
+	; (roster-file) -> (step round next entries extra)
+	;the roster as it is on disk, or none
+	(first (drivers-of +drivers_file)))
+
+(defun roster-save (kept)
+	; (roster-save kept)
+	;the roster written
+	(tree-save (file-stream +drivers_file +file_open_write) kept))
+
+(defun ignored-add (hash)
+	; (ignored-add hash)
+	;a driver deleted, its hash kept, never offered again
+	(unless (find hash ignored)
+		(push ignored hash)
+		(setq record_due :t)))
+
+(defun bench-save (entries)
+	; (bench-save entries)
+	;the bench as it now is, the drivers moved off the roster, on offer
+	;till deleted, and their hashes
+	(setq bench entries bench_hashes (map (const driver-hash) entries) record_due :t))
+
+(defun roster-row (entry hash)
+	; (roster-row entry hash) -> (id hp learnt gain argb from hash)
+	;a driver as it is listed, its network not, its hash
+	;from, who it was added from, only of one added
+	(bind '(id hp & & & learnt gain argb &optional from) entry)
+	(list id hp learnt gain argb from hash))
+
+(defun roster-rows (path)
+	; (roster-rows path) -> (row ...)
+	;a drivers' file's drivers as they are listed
+	(bind '(kept hashes) (drivers-of path))
+	(map (const roster-row) (elem-get kept 3) hashes))
+
+(defun trained-entries ()
+	; (trained-entries) -> (entry ...)
+	;what this system's training last published, trained.tre, if it has
+	(elem-get (first (drivers-of +trained_file)) 3))
+
+(defun offers-all ()
+	; (offers-all) -> ((who mbox row) ...)
+	;every driver offered, a row each, (who mbox row source): this system's
+	;training's first, of the file, then every other's roster and its
+	;training's, of the mesh; each driver once, by its hash, the first
+	;offer of it, and none the roster has already, so one taken out of it
+	;is offered again
+	(defq seen (cat (second (drivers-of +drivers_file)) ignored))
+	(filter (lambda ((& & row &ignore))
+			(defq hash (elem-get row 6))
+			(unless (find hash seen) (push seen hash)))
+		(reduce (lambda (out (who mbox drivers & trained))
+				(each (lambda (row) (push out (list who mbox row :roster))) drivers)
+				(each (lambda (row) (push out (list (cat who " training") mbox row :trained))) trained)
+				out)
+			offers (cat (map (lambda (entry hash) (list +bench_who :local (roster-row entry hash) :bench)) bench bench_hashes)
+			(map (lambda (row) (list +trained_who :local row :trained)) (roster-rows +trained_file))))))
+
+(defun roster-add (entry who)
+	; (roster-add entry who)
+	;a driver of another's added to the roster, at its end, a fresh id of
+	;this roster's so none is taken twice, and who it was added from
+	;one it has already, by its hash, not added again
+	(bind '(kept hashes) (drivers-of +drivers_file))
+	(bind '(step round next entries extra) kept)
+	(cond
+		((find (driver-hash entry) hashes)
+			(setq roster_words (cat "  the roster has it already")))
+		((>= (length entries) +roster_racing)
+			(setq roster_words (cat "  the roster is full, " (str +roster_racing) " race, move one to offers first")))
+		(:t (push entries (cat (list next) (slice entry 1 (min 8 (length entry))) (list who)))
+			(roster-save (list step round (inc next) entries extra))
+			(setq roster_words (cat "  added from " who)))))
+
+(defun drivers-row (row cells pick n words)
+	; (drivers-row row cells pick n words)
+	;a row of a table given its words, the one picked lit
+	(def row :paper (if (eql n pick) +focus_paper +row_paper))
+	(each (# (def %0 :paper (get :paper row))) cells)
+	(row-set row words)
+	(. row :dirty_all))
+
+(defun driver-words (n row who)
+	; (driver-words n row who) -> words
+	;a driver's row, its place, id, shape, steps, gain and who it is from
+	(bind '(id hp learnt gain & from &ignore) row)
+	(bind '(depth width act &ignore) hp)
+	(list (if n (str (inc n)) "") (str "#" id) (cat (str depth) "x" (str width)) (rest (str act))
+		(str learnt) (secs-words (ifn gain 0)) (ifn who (ifn from "yours"))))
+
+(defun drivers-show ()
+	;the roster and those offered, each a row, the first eight of the
+	;roster bright, the rest dim
+	(defq rows (roster-rows +drivers_file) entries rows all (offers-all))
+	(each (lambda (row)
+			(defq n (!) cells (row-cells row))
+			(cond
+				((< n (length entries))
+					(def row :ink (if (< n +roster_racing) +row_in +row_dropped))
+					(drivers-row row cells roster_pick n (driver-words n (elem-get rows n) :nil)))
+				((drivers-row row cells :nil n (map (const (lambda (&ignore) "")) +roster_cols)))))
+		*roster_rows*)
+	(each (lambda (row)
+			(defq n (!) cells (row-cells row))
+			(cond
+				((< n (length all))
+					(bind '(who & driver &ignore) (elem-get all n))
+					(def row :ink +row_in)
+					(drivers-row row cells offer_pick n (driver-words :nil driver who)))
+				((drivers-row row cells :nil n (map (const (lambda (&ignore) "")) +roster_cols)))))
+		*offer_rows*))
+
+(defun peer-answer (msg)
+	; (peer-answer msg)
+	;another's asking answered: what this system offers, its roster and its
+	;training's latest, each a list, or a driver of either whole, by which
+	(when (and (list? (defq asked (catch (watch-heard msg) :nil))) (nempty? asked))
+		(defq reply (if (str? (second asked)) (hex-decode (second asked))))
+		(when reply
+			(case (first asked)
+				(:roster (mail-send reply (watch-text (list :roster peer_name (hex-encode (cat "" peer_mbox))
+					(roster-rows +drivers_file) (roster-rows +trained_file)))))
+				(:driver
+					(bind '(& & id source) asked)
+					(defq entries (if (eql source :trained) (trained-entries) (elem-get (roster-file) 3)))
+					(mail-send reply (watch-text (list :driver peer_name
+						(some (lambda (entry) (if (eql (first entry) id) entry)) entries)))))))))
+
+(defun offers-poll ()
+	; (offers-poll)
+	;every other Telemetry asked for its roster, by a fresh mailbox; one
+	;gone, or not answering in two rounds, taken off
+	(setq offer_t (pii-time) offer_mbox (mail-mbox))
+	(elem-set select +select_offer offer_mbox)
+	(defq me (cat "" peer_mbox) peers (list))
+	(each (lambda (entry)
+			(bind '(& id &ignore) (split entry ","))
+			(unless (eql (defq mbox (hex-decode id)) me)
+				(push peers mbox)
+				(mail-send mbox (watch-text (list :roster (hex-encode (cat "" offer_mbox)))))))
+		(mail-enquire (cat +peer_service ",")))
+	(setq offers (filter (lambda ((& mbox & heard &ignore))
+			(and (find mbox peers) (< (- offer_t heard) (* 2 +offer_rate))))
+		offers))
+	(and fetch (> (- offer_t (elem-get fetch 3)) +offer_wait) (setq fetch :nil roster_words "  no answer, the driver not added"))
+	(drivers-show))
+
+(defun offer-heard (msg)
+	; (offer-heard msg)
+	;another's roster come, in place of what it said before, with its
+	;mailbox, that a driver of it is asked for by; or the driver asked
+	;for, added
+	(and (list? (defq said (catch (watch-heard msg) :nil))) (nempty? said)
+		(case (first said)
+			(:roster
+				(bind '(& who mbox drivers trained) said)
+				(setq offers (filter (lambda ((w &ignore)) (not (eql w who))) offers))
+				(push offers (list who (hex-decode mbox) drivers (pii-time) trained))
+				(drivers-show))
+			;the one asked for, the reply to the mailbox of that asking alone
+			(:driver
+				(bind '(& & entry) said)
+				(and fetch entry (roster-add entry (second fetch)))
+				(setq fetch :nil)
+				(drivers-show)))))
+
+(defun offer-ask (who mbox id source)
+	; (offer-ask who mbox id source)
+	;a driver of another's asked for whole, of its roster or its training's,
+	;by a mailbox of its own, added as it comes, (offer-heard)
+	(defq reply (mail-mbox))
+	(setq fetch (list reply who id (pii-time)) roster_words (cat "  asking " who " for #" (str id)))
+	(elem-set select +select_fetch reply)
+	(mail-send mbox (watch-text (list :driver (hex-encode (cat "" reply)) id source)))
+	(drivers-show))
+
+(defun offer-add ()
+	; (offer-add)
+	;the driver picked of those offered asked for whole, by a mailbox of its
+	;own, added as it comes, (offer-heard)
+	(when (and offer_pick (< offer_pick (length (defq all (offers-all)))))
+		(bind '(who mbox (id &ignore) source) (elem-get all offer_pick))
+		(cond
+			;the bench's or the training's, of the files here, at once; one
+			;of the bench, added, off the bench
+			((eql mbox :local)
+				(defq entries (if (eql source :bench) bench (trained-entries))
+					entry (some (lambda (entry) (if (eql (first entry) id) entry)) entries))
+				(when entry
+					(roster-add entry (if (eql source :bench) (ifn (elem-get entry 8) "yours") who))
+					(and (eql source :bench) (find (driver-hash entry) (second (drivers-of +drivers_file)))
+						(bench-save (filter (# (not (eql %0 entry))) entries))))
+				(drivers-show))
+			(:t (offer-ask who mbox id source)))))
+
+(defun roster-change (fnc)
+	; (roster-change fnc)
+	;the roster's drivers changed by a function of them and the one picked,
+	;which says the one picked after, and written
+	(bind '(step round next entries extra) (roster-file))
+	(when (and roster_pick (< roster_pick (length entries)))
+		(setq roster_pick (fnc entries roster_pick))
+		(roster-save (list step round next entries extra)))
+	(drivers-show))
+
+(defun roster-up ()
+	; (roster-up)
+	(roster-change (lambda (entries k)
+		(cond
+			((> k 0)
+				(defq e (elem-get entries k))
+				(elem-set entries k (elem-get entries (dec k)))
+				(elem-set entries (dec k) e)
+				(dec k))
+			(k)))))
+
+(defun roster-down ()
+	; (roster-down)
+	(roster-change (lambda (entries k)
+		(cond
+			((< k (dec (length entries)))
+				(defq e (elem-get entries k))
+				(elem-set entries k (elem-get entries (inc k)))
+				(elem-set entries (inc k) e)
+				(inc k))
+			(k)))))
+
+(defun roster-remove ()
+	; (roster-remove)
+	;the driver picked moved off the roster to the bench, on offer, not lost
+	(bind '(step round next entries extra) (roster-file))
+	(when (and roster_pick (< roster_pick (length entries)))
+		(defq entry (elem-get entries roster_pick))
+		(unless (find (driver-hash entry) bench_hashes)
+			(bench-save (cat bench (list entry))))
+		(roster-save (list step round next (erase entries roster_pick (inc roster_pick)) extra))
+		(setq roster_pick :nil roster_words (cat "  #" (str (first entry)) " moved to offers")))
+	(drivers-show))
+
+(defun offer-delete ()
+	; (offer-delete)
+	;the driver picked of those offered deleted: its hash kept, so it is
+	;never offered again, whoever offers it, and one of the bench let go of
+	(when (and offer_pick (< offer_pick (length (defq all (offers-all)))))
+		(bind '(& & row source) (elem-get all offer_pick))
+		(bind '(id &ignore) row)
+		(ignored-add (elem-get row 6))
+		(if (eql source :bench)
+			(bench-save (filter (lambda ((i &ignore)) (/= i id)) bench)))
+		(setq offer_pick :nil roster_words (cat "  #" (str id) " deleted, never offered again")))
+	(drivers-show))

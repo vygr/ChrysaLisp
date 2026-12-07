@@ -33,7 +33,7 @@
 	(unless (eql (str kept) *child_kept*)
 		(bind '(& & & drivers & published) (tree-load (file-stream (first kept))))
 		(setq *child_kept* (str kept)
-			*child_drivers* (map (lambda ((id & description kind params & & argb))
+			*child_drivers* (map (lambda ((id & description kind params & & argb &ignore))
 					(list id (race-brain (nn-model description kind) params) argb))
 				(cat drivers published))))
 	*child_drivers*)

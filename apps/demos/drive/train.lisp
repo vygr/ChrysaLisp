@@ -63,6 +63,10 @@
 	*train_steps* (ifn (get '*train_steps*) 4) *train_rounds* (get '*train_rounds*)
 	*train_measures* (ifn (get '*train_measures*) 16) *train_replace* (get '*train_replace*)
 	*train_drivers* (ifn (get '*train_drivers*) "apps/demos/drive/drivers.tre")
+	;what the training publishes, its best of a round when they beat those
+	;it published before: offered to the user, never the roster, drivers.tre,
+	;which only they change, Telemetry's Drivers tab
+	*train_trained* (ifn (get '*train_trained*) "apps/demos/drive/trained.tre")
 	*train_race* (ifn (get '*train_race*) "apps/demos/drive/race.lz4")
 	*train_work* (ifn (get '*train_work*) "apps/demos/drive/training.tre")
 	*train_bench* (ifn (get '*train_bench*) 4))
@@ -408,11 +412,12 @@
 
 (defun train-start ()
 	; (train-start) -> (step round next cands history)
-	;the training's own state, its working file; else the drivers last
-	;published, drivers.tre, to train on from; else new ones of the
-	;candidates. The drivers published as they are, *train_published*
+	;the training's own state, its working file; else the drivers it last
+	;published, trained.tre, or the user's roster, drivers.tre, to train on
+	;from; else new ones of the candidates. The drivers published as they
+	;are, *train_published*
 	(defq work (if (defq f (file-stream *train_work*)) (tree-load f))
-		published (if (defq f (file-stream *train_drivers*)) (tree-load f))
+		published (if (defq f (ifn (file-stream *train_trained*) (file-stream *train_drivers*))) (tree-load f))
 		kept (cond
 			((and (list? work) (= (length work) 6))
 				(setq *train_published* (elem-get work 5))
@@ -489,12 +494,13 @@
 
 (defun train-publish (step round next cands race)
 	; (train-publish step round next cands race)
-	;the best, a grid's worth, published, drivers.tre, the app's, and the
-	;race with them, race.lz4, if there is one: the drivers the training
-	;tests against from then
+	;the best, a grid's worth, published, trained.tre, offered to the user
+	;by Telemetry, and the race with them, race.lz4, if there is one: the
+	;drivers the training tests against from then. Never the roster,
+	;drivers.tre, the user's
 	(defq n (min +trial_cars (length cands))
 		top (train-entries (slice cands 0 n)))
-	(tree-save (file-stream *train_drivers* +file_open_write) (list step round next top (list)))
+	(tree-save (file-stream *train_trained* +file_open_write) (list step round next top (list)))
 	(if race (save race *train_race*))
 	(setq *train_published* top))
 

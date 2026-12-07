@@ -997,15 +997,20 @@ lisp -r (import {apps/demos/drive/train.lisp}) (train-run)
   first; its history, each driver's steps, the measures, the drivers
   joined and dropped, the tests and what was published, the last 16 steps
   of it; and the drivers last published. A run starts from it, else from
+  what it last published, `trained.tre`, else the user's roster,
   `drivers.tre`, else from new drivers, so it is stopped and started at
   will, and its history goes on across runs.
-* `drivers.tre`, the drivers the app drives with, and `race.lz4` are only
-  ever published to, and only with better drivers: after each round the
-  new best eight race those last published on four circuits named of
-  fixed seeds, the same each round, four of each a race, alternating on
-  the grid and again the other way round; the new are published, with the
-  round's race, only if their mean time a race, a touch half a second, is
-  less. Committing them is the user's, when they are worth it.
+* `trained.tre` and `race.lz4` are only ever published to, and only with
+  better drivers: after each round the new best eight race those last
+  published on four circuits named of fixed seeds, the same each round,
+  four of each a race, alternating on the grid and again the other way
+  round; the new are published, with the round's race, only if their mean
+  time a race, a touch half a second, is less. The training never writes
+  `drivers.tre`, the roster the app drives with: what it publishes is
+  offered to the user, and to every other user on the mesh, in the
+  Telemetry app's Drivers tab, docs/apps/telemetry.md, and the user picks
+  which drivers the roster keeps and which eight race. Committing the
+  roster is the user's, when it is worth it.
 
 ### Watched as it learns
 
