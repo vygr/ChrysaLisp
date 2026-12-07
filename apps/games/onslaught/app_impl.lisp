@@ -9,7 +9,9 @@
 	+zoom_min 1 +zoom_max 3 *zoom* 2 *old_zoom* 0 +frame_rate 20 *running* :t
 	*old_game_state* -1 +rate (/ 1000000 +frame_rate) *game_flags* 0)
 
-(import "lib/debug/frames.inc")
+;debug options
+(case :nil
+	(0 (import "lib/debug/frames.inc")))
 (import "lib/consts/scodes.inc")
 (import "service/audio/app.inc")
 (import "usr/env.inc")
