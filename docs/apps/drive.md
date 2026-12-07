@@ -185,6 +185,18 @@ view wants to the picture on the screen.
   that is still has a still shade; one turned with the sun each frame
   shimmered at its edge.
 
+* The car nearest the eye, yours as the eye follows it, has a finer map
+  still, 8 m across at 4 mm a pixel, as tight round it as it can be: the
+  most the car is across as the sun sees it, with room for the edge where
+  one map eases into the other. Its shade on the road falls behind it as
+  the sun sees it, so the box holds that too, whatever the sun's height.
+  It moves with the car, not a pixel at a time, so the car is still in it
+  and the steps along its shade's edge do not crawl. At 2 cm a pixel a low
+  sun stretched each step some ten centimetres along the paint, ragged
+  and shimmering on a light car, where the same steps on the road read as
+  its grain. A place in the fine map's box is shaded by it, a place past
+  it by the cars' map, the two eased over the box's last tenth.
+
 * When the GPU draws the frames, all of the picture is smoothed, not only
   the edges of things: edges, grain, glints and shade. A frame is the mean
   of two, three or four sub-frames, `lib/gpu/sub_frames.inc`, shared by
@@ -424,8 +436,9 @@ Drive's sources are in `apps/demos/drive/`:
   shader of each for the sun's shadow map, the cars' for theirs, with
   `lib/gpu/shaders/sun_depth.shader`.
 
-* `near.shader`: the cars' shadow map read, as `lib/gpu/shaders/sun.shader`
-  reads the sun's, sharing its `(sun-blend)` and `(sun-slant)`.
+* `near.shader`: the cars' shadow maps read, as `lib/gpu/shaders/sun.shader`
+  reads the sun's, sharing its `(sun-blend)` and `(sun-slant)`, the fine
+  map in its box and the cars' map past it, `(cars-reach)`.
 
 The day, the sky and the moon are the library's, as Flight's are:
 `lib/gpu/day.inc`, `lib/gpu/shaders/day_sky.shader`, and for the moon
@@ -841,7 +854,10 @@ docs/diagrams/drive_shadow_maps.cwb
    cars alone, 2048 pixels across 40 m, 2 cm a pixel, 120 m deep, its
    middle 18 m ahead of the eye and its back 2 m behind it, lit from the
    direction the sun's shadow map was drawn from, not the sun's direction
-   now, so a still car's shade is still.
+   now, so a still car's shade is still. Then the fine map, the cars again,
+   2048 pixels across 8 m, 4 mm a pixel, 40 m deep, round the car nearest
+   the eye, `(car-nearest)`, centred on it exactly, `(sun-lens)` with no
+   texels to step by.
 3. The sub-frames, as many as the rung says, each the whole scene, sent
    once, `lib/gpu/sub_frames.inc`.
 4. Their mean, drawn over the frame, `lib/gpu/shaders/frames_mean.shader`.

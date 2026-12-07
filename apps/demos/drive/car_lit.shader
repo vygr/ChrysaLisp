@@ -21,13 +21,13 @@
 (definput :vec3 sun daylight above haze eye lamp lamp_way lamp_side lamp_up)
 ;how much the headlights are on; and the cars' map, near.shader, on or
 ;not, how many pixels across, its bias
-(definput :float lamps near_on near_texels near_bias)
+(definput :float lamps near_on near_texels near_bias fine_texels fine_bias)
 (definput :float sun_on 0.0)
 (definput :float sun_texels 1024.0)
 (definput :float sun_bias 0.0002)
 
 
-(defvarying :vec3 place facing sun_at near_at colour trim)
+(defvarying :vec3 place facing sun_at near_at fine_at colour trim)
 (defvarying :float kind fade)
 
 ;the ground mirrored below the horizon, of the light of the day; the
@@ -68,7 +68,7 @@
 		r (reflect v n) on (max 0.0 (- 0.0 (dot v n)))
 		fresnel (+ 0.04 (* 0.96 (pow (- 1.0 on) 5.0)))
 		seen (* (sun-reach sun_at n sun sun_on sun_texels sun_bias)
-			(near-reach near_at n sun near_on near_texels near_bias))
+			(cars-reach near_at fine_at n sun near_on near_texels near_bias fine_texels fine_bias))
 		more (lamp-light place n lamp lamp_way lamp_side lamp_up lamps)
 		toward (max (dot r sun) 0.0) glinted (* seen (max (dot n sun) 0.0))
 		base car_dark extra (vec3 0.0))

@@ -11,7 +11,7 @@
 
 ;how the world is seen, the sun's view, lib/gpu/sun.inc, and the cars'
 ;map's, near.shader; and where it is seen from
-(definput :mat4 lens sun_lens near_lens)
+(definput :mat4 lens sun_lens near_lens fine_lens)
 (definput :vec3 eye)
 ;how far out from a face, along its normal, the sun's map is looked up,
 ;a pixel and a half of it, so a face slanted along the light does not
@@ -22,12 +22,12 @@
 (defattr :vec4 position)
 (defattr :vec3 normal mark)
 
-(defvarying :vec3 place facing marks sun_at near_at)
+(defvarying :vec3 place facing marks sun_at near_at fine_at)
 (defvarying :float fade)
 
 (defun main :vec4 ()
 	(setq place (:xyz position) facing normal marks mark sun_at (:xyz (* sun_lens (vec4 (+ (:xyz position) (* normal sun_push)) 1.0)))
 		;the road is not in the cars' map, so it is not pushed out for it
-		near_at (:xyz (* near_lens position))
+		near_at (:xyz (* near_lens position)) fine_at (:xyz (* fine_lens position))
 		fade (ease haze_near haze_far (length (- place eye))))
 	(* lens position))

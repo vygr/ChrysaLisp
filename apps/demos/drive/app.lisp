@@ -177,6 +177,14 @@
 	;across, how far across and deep, and how far ahead of the eye of its
 	;size its middle is; and a picture of nothing for frames not drawn so
 	+near_texels 2048 +near_size (n2d 40) +near_deep (n2d 120) +near_ahead (n2d 0.45) near_blank :nil
+	;the fine map, near.shader, a box of the near one as tight round the car
+	;nearest the eye as it can be, (car-nearest), drawn as it is: its pixels
+	;across, how far across, the most the car is across seen from the sun,
+	;5.8, in the box's fine middle, its inner 0.8, and how deep, its shade
+	;thrown by the lowest sun in it; its middle how far up from the car's
+	;foot, and it moves with the car, not a pixel at a time, so the car
+	;stays still in it and the steps of its shade's edge do not crawl
+	+fine_texels 2048 +fine_size (n2d 8) +fine_deep (n2d 40) +fine_up (n2d 0.5)
 	sun_map :nil sun_drawn_at (doubles +double_0 +double_0 +double_0)
 	sun_drawn_way (doubles +double_0 +double_0 +double_0) sun_drawn_time 0
 	sun_drawn_look (doubles +double_0 +double_0)
@@ -1298,14 +1306,15 @@
 				(nums-sub mid (nums-scale right track)) colours))
 		(list (list +axle_front +track_front +mesh_front :t) (list +axle_rear +track_rear +mesh_rear :nil))))
 
-(defun cars-draws (sides vvals pvals pics near_lens)
-	; (cars-draws sides vvals pvals pics near_lens) -> (draws near_draws)
+(defun cars-draws (sides vvals pvals pics near_lens fine_lens)
+	; (cars-draws sides vvals pvals pics near_lens fine_lens) -> (draws near_draws fine_draws)
 	;the other cars the frame sees, near enough: each its body and its
 	;wheels, of the level for how far off it is, all of a mesh one draw;
 	;and this car, near, its front wheels steered as the hand steers them,
 	;or as its path bends; and each mesh's draw into the
-	;cars' sun map, of its view
-	(defq groups (Fmap 11) out (list) near (list) near_vals (list (list 'sun_lens near_lens) (list 'eye eye)))
+	;cars' sun map, of its view, and into the fine map, of its
+	(defq groups (Fmap 11) out (list) near (list) fine (list) near_vals (list (list 'sun_lens near_lens) (list 'eye eye))
+		fine_vals (list (list 'sun_lens fine_lens) (list 'eye eye)))
 	(when (and circuit me)
 		(each (lambda (car)
 				(bind '(at forward up right) (race-frame race car))
@@ -1323,8 +1332,20 @@
 		(. groups :each (lambda (id group)
 			(defq mesh (list id (apply (const cat) group)))
 			(push out (list mesh vvals pvals pics car_files))
-			(push near (list mesh near_vals '() '() car_sun_files)))))
-	(list out near))
+			(push near (list mesh near_vals '() '() car_sun_files))
+			(push fine (list mesh fine_vals '() '() car_sun_files)))))
+	(list out near fine))
+
+(defun car-nearest ()
+	; (car-nearest) -> :nil | (at forward up right)
+	;the car nearest the eye, this one or another, its frame, (race-frame)
+	(when (and circuit me)
+		(defq best me spot (nums-sub (first me) eye) best_far (nums-dot spot spot))
+		(each (lambda (car)
+				(defq frame (race-frame race car) spot (nums-sub (first frame) eye) far (nums-dot spot spot))
+				(if (< far best_far) (setq best frame best_far far)))
+			cars)
+		best))
 
 (defun gears-on (dt auto i)
 	; (gears-on dt auto i)
@@ -1754,11 +1775,15 @@
 		near_on (and sun_gpu_was sun_on (> (second sun_at) +sun_low))
 		near_lens (if near_on (sun-lens (nums-add eye (nums-scale forward (* +near_size +near_ahead)))
 			(if map_lens sun_drawn_way sun_at) +near_size +near_deep +near_texels) (mat4x4-unity))
-		near_pics (list (first sun_pics) (if near_on "p cars" near_blank))
+		fine_car (if near_on (car-nearest))
+		fine_lens (if fine_car (sun-lens (nums-add (first fine_car) (nums-scale (third fine_car) +fine_up))
+			(if map_lens sun_drawn_way sun_at) +fine_size +fine_deep :nil) (mat4x4-unity))
+		near_pics (list (first sun_pics) (if near_on "p cars" near_blank) (if near_on "p fine" near_blank))
 		sun_vals (list (list 'sun_on (if (and sun_on map_lens (> (second sun_at) +sun_low)) +double_1 +double_0))
 			(list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep)))
 			(list 'near_on (if near_on +double_1 +double_0)) (list 'near_texels (n2d +near_texels))
-			(list 'near_bias (/ +near_size (* (n2d +near_texels) +near_deep)))))
+			(list 'near_bias (/ +near_size (* (n2d +near_texels) +near_deep)))
+			(list 'fine_texels (n2d +fine_texels)) (list 'fine_bias (/ +fine_size (* (n2d +fine_texels) +fine_deep)))))
 	(defq spread_x (/ (* +spread_y (n2d (first size))) (n2d (second size)))
 		look (cat right (const (doubles +double_0)) up (const (doubles +double_0))
 			(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1)))
@@ -1769,7 +1794,8 @@
 		sides (view-sides forward right up spread_x +spread_y)
 		sun_push (/ (* +sun_push +sun_size) (n2d +sun_texels))
 		vvals (list (list 'lens view) (list 'eye eye) (list 'sun_lens sun_lens) (list 'sun_push sun_push)
-			(list 'near_lens near_lens) (list 'near_push (/ (* +sun_push +near_size) (n2d +near_texels))))
+			(list 'near_lens near_lens) (list 'near_push (/ (* +sun_push +near_size) (n2d +near_texels)))
+			(list 'fine_lens fine_lens) (list 'fine_push (/ (* +sun_push +fine_size) (n2d +fine_texels))))
 		;the land's, of each level, how far off it is brought to the level up
 		;past the trees, the land eased flat, (land-flat)
 		flat (land-flat)
@@ -1808,7 +1834,7 @@
 	(defq trees (reduce cat groves (list)))
 	;the trees after the land, so the land hides those behind it first, and
 	;the other cars
-	(bind '(cars_seen near_draws) (cars-draws sides vvals lit near_pics near_lens))
+	(bind '(cars_seen near_draws fine_draws) (cars-draws sides vvals lit near_pics near_lens fine_lens))
 	(setq draws (cat draws trees cars_seen))
 	(. chunks :each (lambda (key (state mid kind & & & box &ignore))
 		(and (eql state :mesh) (= kind +chunk_road) (view-box? sides eye (slice box 0 3) (slice box 3 6))
@@ -1838,7 +1864,8 @@
 		;the sun's map, if it is to be drawn again, and the cars', passes
 		;before the frame
 		passes (cat (if pass_now (list (second pass_now)) '())
-			(if near_on (list (list "cars" +near_texels +near_texels :t near_draws)) '())))
+			(if near_on (list (list "cars" +near_texels +near_texels :t near_draws)
+				(list "fine" +fine_texels +fine_texels :t fine_draws)) '())))
 	;as many sub-frames as the rung says, each a pass after those, the
 	;frame their mean, if the GPU draws it; else the frame as it is
 	(sub-frames-frame render scene passes sub_frames frames +mesh_sky)

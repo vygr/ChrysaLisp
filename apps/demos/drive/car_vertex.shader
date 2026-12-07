@@ -15,9 +15,9 @@
 ;how the world is seen and where from, the sun's view, lib/gpu/sun.inc, and
 ;the cars' map's, near.shader; how far out from a face, along its normal,
 ;each map is looked up, so a face does not shade itself
-(definput :mat4 lens sun_lens near_lens)
+(definput :mat4 lens sun_lens near_lens fine_lens)
 (definput :vec3 eye)
-(definput :float sun_push near_push)
+(definput :float sun_push near_push fine_push)
 
 (defattr :vec3 position normal)
 (defattr :float part)
@@ -25,7 +25,7 @@
 ;car's paint and second colour
 (definstance :vec3 way_a way_up way_b spot paint accent)
 
-(defvarying :vec3 place facing sun_at near_at colour trim)
+(defvarying :vec3 place facing sun_at near_at fine_at colour trim)
 (defvarying :float kind fade)
 
 (defun main :vec4 ()
@@ -34,5 +34,6 @@
 	(setq place (+ at eye) facing n kind part colour paint trim accent
 		fade (ease haze_near haze_far (length at))
 		sun_at (:xyz (* sun_lens (vec4 (+ place (* n sun_push)) 1.0)))
-		near_at (:xyz (* near_lens (vec4 (+ place (* n near_push)) 1.0))))
+		near_at (:xyz (* near_lens (vec4 (+ place (* n near_push)) 1.0)))
+		fine_at (:xyz (* fine_lens (vec4 (+ place (* n fine_push)) 1.0))))
 	(* lens (vec4 place 1.0)))

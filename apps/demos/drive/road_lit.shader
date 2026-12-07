@@ -27,7 +27,7 @@
 ;slots, how far back the first is, how far apart they are, and how far
 ;across the first is; and the cars' map, near.shader, on or not, how many
 ;pixels across, its bias
-(definput :float lamps half start round grid_slots grid_front grid_gap grid_side near_on near_texels near_bias)
+(definput :float lamps half start round grid_slots grid_front grid_gap grid_side near_on near_texels near_bias fine_texels fine_bias)
 ;how much detail, (Detail) in app.lisp: how far the grain reaches, 1 all
 ;the way, less nearer, 0 none; and how much sheen, 1 all of it, 0 none
 (definput :float grain_reach 1.0)
@@ -38,7 +38,7 @@
 (definput :float sun_texels 1024.0)
 (definput :float sun_bias 0.0002)
 
-(defvarying :vec3 place facing marks sun_at near_at)
+(defvarying :vec3 place facing marks sun_at near_at fine_at)
 (defvarying :float fade)
 
 (defconst tarmac (vec3 0.22 0.23 0.25))
@@ -247,7 +247,7 @@
 		(return (vec4 (+ (* colour (* tunnel_colour glow)) (* colour more)) 1.0)))
 	;a sheen of the day off it, towards the sun
 	(defq shine 0.0 seen (* (sun-reach sun_at n sun sun_on sun_texels sun_bias)
-		(near-reach near_at n sun near_on near_texels near_bias)))
+		(cars-reach near_at fine_at n sun near_on near_texels near_bias fine_texels fine_bias)))
 	(when (and (> sheen_on 0.0) (> seen 0.0))
 		(defq off (reflect (normalize (- place eye)) n))
 		(setq shine (* sheen sheen_on seen (pow (max (dot off sun) 0.0) sheen_tight) (- 1.0 fade))))

@@ -35,7 +35,8 @@
 	;-1 to 1 across and up and 0 to 1 deep. Its middle moves a pixel of
 	;the map at a time, texels of them across, so the map of a world that
 	;is still is the same wherever the square is, and its shade does not
-	;crawl as it moves
+	;crawl as it moves; texels :nil, its middle is centre, for a map of a
+	;thing that moves, that it stays still in
 	(bind '(sx sy sz) way)
 	(defq fx (neg sx) fy (neg sy) fz (neg sz)
 		;across, level if it can be, and up the map, square to it
@@ -45,11 +46,12 @@
 	(defq k (recip (sqrt (+ (* ax ax) (* az az)))) ax (* ax k) az (* az k)
 		;up = across x the light's way
 		ux (neg (* az fy)) uy (- (* az fx) (* ax fz)) uz (* ax fy)
-		step (/ size (n2d texels)) half (/ +double_2 size)
+		half (/ +double_2 size)
 		cx (first centre) cy (second centre) cz (third centre)
-		ca (* step (floor (/ (+ (* ax cx) (* az cz)) step)))
-		cu (* step (floor (/ (+ (* ux cx) (* uy cy) (* uz cz)) step)))
-		cf (+ (* fx cx) (* fy cy) (* fz cz)))
+		ca (+ (* ax cx) (* az cz)) cu (+ (* ux cx) (* uy cy) (* uz cz)) cf (+ (* fx cx) (* fy cy) (* fz cz)))
+	(when texels
+		(defq step (/ size (n2d texels)))
+		(setq ca (* step (floor (/ ca step))) cu (* step (floor (/ cu step)))))
 	(doubles (* ax half) +double_0 (* az half) (neg (* ca half))
 		(* ux half) (* uy half) (* uz half) (neg (* cu half))
 		(/ fx deep) (/ fy deep) (/ fz deep) (- +double_1/2 (/ cf deep))
