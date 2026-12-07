@@ -120,7 +120,8 @@
 			(setq roster_words (cat "  the roster is full, " (str +roster_racing) " race, move one to the bench first")))
 		(:t (push entries (cat (list next) (slice entry 1 (min 8 (length entry))) (list who)))
 			(roster-save (list step round (inc next) entries extra))
-			(setq roster_words (cat "  added from " who)))))
+			;the bench's top picked, so one click after another adds the next
+			(setq offer_pick 0 roster_words (cat "  added from " who)))))
 
 (defun drivers-row (row cells pick n words)
 	; (drivers-row row cells pick n words)
@@ -285,7 +286,8 @@
 		(unless (find (driver-hash entry) bench_hashes)
 			(bench-save (cat bench (list entry))))
 		(roster-save (list step round next (erase entries roster_pick (inc roster_pick)) extra))
-		(setq roster_pick :nil roster_words (cat "  #" (str (first entry)) " moved to the bench")))
+		;the roster's top picked, so one click after another moves the next
+		(setq roster_pick (if (> (length entries) 1) 0) roster_words (cat "  #" (str (first entry)) " moved to the bench")))
 	(drivers-show))
 
 (defun offer-delete ()
@@ -298,5 +300,5 @@
 		(ignored-add (elem-get row 6))
 		(if (eql source :bench)
 			(bench-save (filter (lambda ((i &ignore)) (/= i id)) bench)))
-		(setq offer_pick :nil roster_words (cat "  #" (str id) " deleted, never offered again")))
+		(setq offer_pick 0 roster_words (cat "  #" (str id) " deleted, never offered again")))
 	(drivers-show))
