@@ -1474,6 +1474,9 @@
 		((and (eql mode :train) (not (eql to :train))) (live-stop)))
 	(defq was mode)
 	(setq mode to held speed)
+	;watching, a grid of every car the training's race has, however many
+	;the roster gave the last, (cars-grid), so each is placed as it raced
+	(and (eql to :train) circuit (/= (length cars) +cars) (cars-grid))
 	;back from watching, this app's race said begun again
 	(and (eql was :train) (not (eql to :train)) circuit (cast-begin))
 	(when my_car
