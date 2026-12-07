@@ -122,6 +122,7 @@ From outside, `(def comp 'rate 4.0)`, which is how a wall turns a ball.
 | `(Rate key rate [accel secs then])` | So much a second, and that by so much a second |
 | `(Wave key size period [phase secs then])` | Swings about what it was |
 | `(Follow line secs [ease then wait])` | `:fig_x :fig_y` along a path |
+| `(Points to secs [ease then wait])` | `:fig_outline` to one whose points are its own, each point straight to its place: a chart's line, a graph. Corners stay corners, a line with more points grows them from its last |
 | `(Tie other keys [offset scale])` | Attributes taken from another figure, while it is there |
 | `(Body world thing [scale ox oy])` | Where a thing of a world is, and turned as it tumbles, see A world |
 | `(Cues comp ...)` | Each in turn, the cue list of the one figure |
@@ -164,6 +165,19 @@ faces the camera, or any with no focus, is one matrix in native code,
 `(mat3x2-vec2-mul)`. A figure tilted with a focus is a divide for each point in
 Lisp, measured at about 17 times the cost for a line of big words.
 
+## A chart
+
+`(Chart width height title [invert fmt window])`, `lib/motion/chart.inc`, is a
+figure that holds a line chart: a frame, a title, the range's words, the steps
+along the bottom and a zero line when nought is in range. `(. chart :set series
+[span range name])` gives it its lines, each `(id colour points [dim])`, points
+`((step value) ...)`. Each line goes to its new shape by `(Points)`, a new step
+growing out of its last; the range fits what is shown, or is given, so charts
+side by side read alike, `(chart-range series [first])`; at most its window of
+steps is shown, the newest last; a series not given again goes. Alone in a
+Rostrum of its size, `(. chart :draw canvas dt)` draws it only when it has
+something new or is still easing. Telemetry's training charts are three of them.
+
 ## Morphing
 
 `(Morph from to)` pairs the lines of two outlines, the nearest first and a hole
@@ -171,7 +185,9 @@ with a hole if there is one. Each pair is made the same number of points evenly
 along its length and turned to start where the two lie closest. A line with no
 partner grows out of a point or shrinks into one. That is done once, it is a few
 ms for a line of words, and each frame after it is a sum over arrays in native
-code. `(Tween :fig_outline to ...)` does all of it.
+code. `(Tween :fig_outline to ...)` does all of it. An outline whose points
+are its own, a chart's line, wants `(Points to ...)` instead: a morph spreads
+the points along the line, so a corner slides along it and kinks midway.
 
 Outlines come from `(outline-svg d)`, `(outline-text text font size)` and
 `(outline-centred outline)`. Code comes from `(outline-mono text font size)`,

@@ -84,5 +84,19 @@
 		d))
 
 ;module
-(export-symbols '(day-state))
+(defun day-clock (at)
+	; (day-clock at) -> minutes
+	;the day so many seconds into it as a clock's time, minutes past
+	;midnight: its day 07:00 to 19:00, dusk to 21:00, night to 05:00 and
+	;dawn to 07:00
+	(setq at (- at (* +day_total (n2d (n2i (/ at +day_total))))))
+	(if (< at +double_0) (setq at (+ at +day_total)))
+	(bind '(from long start span) (cond
+		((< at +day_long) (list +double_0 +day_long 420 720))
+		((< at (+ +day_long +dusk_long)) (list +day_long +dusk_long 1140 120))
+		((< at (+ +day_long +dusk_long +night_long)) (list (+ +day_long +dusk_long) +night_long 1260 480))
+		((list (+ +day_long +dusk_long +night_long) +dawn_long 300 120))))
+	(% (+ start (n2i (/ (* (- at from) (n2d span)) long))) 1440))
+
+(export-symbols '(day-state day-clock))
 (env-pop)

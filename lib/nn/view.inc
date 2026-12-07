@@ -11,6 +11,13 @@
 ; is right, red if not, and (nn-view-weights) draws each output's
 ; strongest weights from the layer before it.
 ;
+; Made with the option :columns, each dense layer is a column of its units,
+; the input too, so the network reads as it runs, left to right, and
+; (nn-view-links) draws the strongest weights into every unit of every
+; layer, blue if they add, red if they take away, brighter the stronger:
+; a network seen whole, as Drive's drivers are, the Telemetry app; the
+; outputs named, :out_names.
+;
 ; The picture stands still but for a moment after each of those, so
 ; (nn-view-draw) draws it only if one has been called since it last did,
 ; or a figure is still easing, and says if it drew.
@@ -24,18 +31,27 @@
 	+nn_view_bar 0xff4a6890 +nn_view_right 0xff40c060 +nn_view_wrong 0xffe04848
 	+nn_view_text 0xffc8d0dc +nn_view_link 0xff60a0ff)
 
-;a view: (rostrum input_box units bars links model maps), input_box (x y
-;side cell) or :nil, units a list a hidden layer of their figures, :nil
-;for one of planes, bars the output figures, links the figures of the
-;strongest weights, maps a list a layer of planes of (layer places h w
-;cell greys), places the (x y) of each tile, greys a nums of a byte each
-;number, or :nil till shown
+;a view: (rostrum input_box units bars links model maps in_units strokes),
+;input_box (x y side cell) or :nil, units a list a hidden layer of their
+;figures, :nil for one of planes, bars the output figures, links the
+;figures of the strongest weights, maps a list a layer of planes of (layer
+;places h w cell greys), places the (x y) of each tile, greys a nums of a
+;byte each number, or :nil till shown; in_units the input's dots if it is
+;not a square, strokes a list a layer of its links' figures, a sign and a
+;strength each, if made with :columns
 
 ;the least a link is seen, of 255, a weak one not lost on the dark back; a
 ;weight's brightness, the least top of a map, the most of a grey, and the
 ;least span a map is scaled by
 (defq +nn_view_faintest 80 +nn_view_bright (n2d 200) +nn_view_top_least (n2d 0.001) +nn_view_grey_most (n2d 255)
 	+nn_view_span_least (n2d 0.0001))
+
+;of :columns: the strongest weights drawn into each unit; how many
+;strengths they are drawn in, each its brightness of 255; the colour of a
+;weight that takes away; the least and most room a unit has in its column,
+;the most of a short column, few units spread out, and the most a unit is
+(defq +nn_view_into 3 +nn_view_levels ''(90 140 190 245) +nn_view_minus 0xffff6050
+	+nn_view_cell_least 3 +nn_view_cell_most 12 +nn_view_spread_most 40 +nn_view_unit_most 10)
 
 (defun nn-view-rect (w h)
 	; (nn-view-rect w h) -> outline
@@ -60,11 +76,36 @@
 	;twice the size it makes its outlines of
 	(first (font-glyph-bounds (create-font +nn_view_font (* size 2)) text)))
 
-(defun nn-view (model width height)
-	; (nn-view model width height) -> view
+(defun nn-view-unit (figure)
+	; (nn-view-unit figure) -> (x y)
+	;the middle of a unit's figure
+	(defq half (ifn (get :nn_half figure) 5))
+	(list (+ (n2i (get :fig_x figure)) half) (+ (n2i (get :fig_y figure)) half)))
+
+(defun nn-view-column (stage x n top bottom &optional most)
+	; (nn-view-column stage x n top bottom [most]) -> (figure ...)
+	;n units in a column at x, as much room each as there is, most at most,
+	;+nn_view_cell_most if not given, in the middle between top and bottom,
+	;each no bigger than +nn_view_unit_most, its half size kept, :nn_half
+	(defq cell (max +nn_view_cell_least (min (ifn most +nn_view_cell_most) (/ (- bottom top) n)))
+		y0 (+ top (/ (- (- bottom top) (* n cell)) 2)) size (max 2 (min +nn_view_unit_most (dec cell))))
+	(map! (lambda ()
+			(defq fig (nn-view-figure stage (nn-view-rect size size) +nn_view_off x (+ y0 (* (!) cell))))
+			(def fig :nn_half (/ size 2))
+			fig)
+		'() 0 n))
+
+(defun nn-view (model width height &optional opts)
+	; (nn-view model width height [opts]) -> view
+	;opts keys and values: :columns :t each dense layer a column, its links
+	;all drawn, (nn-view-links); :out_names the outputs' names
+	(setd opts '())
 	(defq stage (Rostrum width height) layers (nn-layers model) columns (inc (length layers))
 		gap (/ width columns) top 40 bottom (- height 50) input_box :nil units (list) bars (list) links (list)
-		maps (list) ins (nn-ins model) side (n2i (sqrt (n2d ins))))
+		maps (list) ins (nn-ins model) side (n2i (sqrt (n2d ins)))
+		as_columns (nn-option opts :columns :nil)
+		names (ifn (nn-option opts :out_names :nil) (map! (lambda () (str (!))) '() 0 (nn-outs model)))
+		in_units :nil strokes (list))
 	(nn-view-figure stage (nn-view-rect width height) +nn_view_back 0 0)
 	;not drawn yet
 	(def stage :nn_view_dirty :t)
@@ -76,21 +117,32 @@
 				x 16 y (/ (- height (* side cell)) 2))
 			(setq input_box (list x y side cell))
 			(nn-view-figure stage (nn-view-rect (+ (* side cell) 4) (+ (* side cell) 4)) +nn_view_off (- x 2) (- y 2)))
-		(:t (setq input_box :nil)))
+		;not a square, a column of dots
+		(:t (setq input_box :nil in_units (nn-view-column stage 18 ins top bottom))))
 	(nn-view-words stage (str ins) 16 (- top 22) 12)
 	(nn-view-words stage "in" 16 (- top 3) 11)
 	;each layer, the last as bars
 	(each (lambda ((kind lins outs act name w b shape))
 			(defq x (+ 16 (* (inc (!)) gap)) final (= (!) (dec (length layers))) title :nil)
 			(cond
+				;of :columns the outputs a column of units too, each named after it,
+				;the column moved in as far as its names need, all on the picture
+				((and final as_columns)
+					(defq named (reduce (lambda (m name) (max m (nn-view-width name 11))) names 0))
+					(setq x (min x (- width 20 named)))
+					(setq bars (nn-view-column stage (+ x 2) outs top bottom +nn_view_spread_most))
+					(each (lambda (fig name)
+							(bind '(& uy) (nn-view-unit fig))
+							(nn-view-words stage name (+ x 12) (+ uy 5) 11))
+						bars names))
 				(final
 					(defq bar_h (min 24 (/ (- bottom top) outs)) y0 (+ top (/ (- (- bottom top) (* bar_h outs)) 2)))
-					(each! (lambda ()
+					(each (lambda (name)
 							(defq y (+ y0 (* (!) bar_h)))
-							(nn-view-words stage (str (!)) x (+ y (- bar_h 6)) 12)
+							(nn-view-words stage name x (+ y (- bar_h 6)) 12)
 							(push bars (nn-view-figure stage (nn-view-rect (- gap 50) (- bar_h 4)) +nn_view_bar (+ x 16) y))
 							(def (last bars) :fig_sx 0.0))
-						'() 0 outs))
+						names))
 				((find kind '(:conv :pool))
 					;a tile each plane, as big as they all fit, in as few columns
 					(bind '(planes h w) (if (eql kind :conv)
@@ -111,6 +163,8 @@
 					(push maps (list (!) places h w cell :nil))
 					(push units :nil)
 					(setq title (cat (str planes) "@" (str w))))
+				;a column of its units
+				(as_columns (push units (nn-view-column stage (+ x 2) outs top bottom)))
 				(:t ;a grid of units, as many rows as fit
 					(defq rows (min outs (/ (- bottom top) 12)) cols (/ (+ outs (dec rows)) rows)
 						cell (min 12 (/ (- gap 30) cols)) y0 (+ top (/ (- (- bottom top) (* rows 12)) 2)) layer (list))
@@ -132,13 +186,57 @@
 		(def fig :fig_stroke 0 :fig_width 1.0)
 		(. stage :add_node fig)
 		(push links fig))
+	;of :columns, each layer's links, a figure each sign and strength
+	(when as_columns
+		(each (lambda (&ignore)
+				(push strokes (map! (lambda ()
+						(defq fig (Figure))
+						(def fig :fig_stroke 0 :fig_width 1.0)
+						(. stage :add_node fig)
+						fig)
+					'() 0 (* 2 (length +nn_view_levels)))))
+			layers))
 	(nn-view-words stage (cat (str (nn-params model)) " parameters") 16 (- height 16) 13)
-	(list stage input_box units bars links model maps))
+	(list stage input_box units bars links model maps in_units strokes))
 
-(defun nn-view-unit (figure)
-	; (nn-view-unit figure) -> (x y)
-	;the middle of a unit's figure
-	(list (+ (n2i (get :fig_x figure)) 5) (+ (n2i (get :fig_y figure)) 5)))
+(defun nn-view-links (view net)
+	; (nn-view-links view net) -> view
+	;of a view made with :columns: into each unit of each layer, its
+	;strongest weights from the layer before, +nn_view_into of them, lines
+	;from those units to it, blue if they add, red if they take away, as
+	;bright as they are strong of the strongest of the layer
+	(bind '(stage input_box units bars links model maps in_units strokes) view)
+	(def stage :nn_view_dirty :t)
+	(defq froms (cat (list in_units) units) tos (cat units (list bars)) n_levels (length +nn_view_levels))
+	(each (lambda ((rows &ignore) from to figs)
+			(task-slice)
+			(defq paths (map (lambda (&ignore) (list)) figs)
+				top (reduce (lambda (m row) (reduce (# (max %0 (abs (n2d %1)))) row m)) rows +double_0))
+			(and from to (> top +double_0)
+				(each (lambda (row dst)
+						;the strongest few into this unit, a pass for each
+						(defq best (list))
+						(times +nn_view_into
+							(defq i -1 w +double_0)
+							(each (# (and (> (abs (n2d %0)) w) (not (find (!) best)) (setq i (!) w (abs (n2d %0))))) row)
+							(if (>= i 0) (push best i)))
+						(bind '(dx dy) (nn-view-unit dst))
+						(each (lambda (i)
+								(bind '(sx sy) (nn-view-unit (elem-get from i)))
+								(defq v (n2d (elem-get row i))
+									level (min (dec n_levels) (n2i (* (/ (abs v) top) (n2d n_levels))))
+									k (+ level (if (< v +double_0) n_levels 0)))
+								(push (elem-get paths k) (list :nil (path (n2q sx) (n2q sy) (n2q dx) (n2q dy)))))
+							best))
+					rows to))
+			(each (lambda (fig lines)
+					(defq k (!) level (% k n_levels) colour (if (< k n_levels) +nn_view_link +nn_view_minus))
+					(. fig :set_outline lines)
+					(def fig :fig_stroke (if (empty? lines) 0
+						(+ (<< (elem-get +nn_view_levels level) 24) (logand colour 0xffffff)))))
+				figs paths))
+		net froms tos strokes)
+	view)
 
 (defun nn-view-weights (view net)
 	; (nn-view-weights view net) -> view
@@ -178,7 +276,7 @@
 	;the units eased to how strongly each fired for a sample, acts each
 	;layer's outputs as (nn-forward) left them, and the bars to the chance
 	;of each, the taken one green if it is the label, red if not
-	(bind '(stage input_box units bars links model maps) view)
+	(bind '(stage input_box units bars links model maps &ignore) view)
 	(def stage :nn_view_dirty :t)
 	(each (lambda (layer a)
 			(task-slice)
@@ -223,7 +321,7 @@
 	;is one step, whatever its length: an ease is by its time, and on a
 	;slow machine a frame that is seconds after the last shows where each
 	;has come to, most likely its end, for the one step's work
-	(bind '(stage input_box units bars links model maps) view)
+	(bind '(stage input_box units bars links model maps &ignore) view)
 	(when (or (get :nn_view_dirty stage) (some (# (nempty? (get :fig_comps %0))) (rostrum-walk stage)))
 		(def stage :nn_view_dirty :nil)
 		(. stage :tick dt)

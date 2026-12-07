@@ -135,6 +135,49 @@
 		'wait (n2q (ifn wait 0.0)) 'time 0.0)
 	that)
 
+(defun points-line (from to)
+	; (points-line from to) -> path
+	;a line's points as it is now, as many as it is going to have: one with
+	;fewer grown from its last point, one with more cut to them, none the
+	;line it is going to be
+	(cond
+		((or (not from) (empty? from)) (cat to))
+		(:t (setq from (cat from))
+			(if (> (length from) (length to)) (setq from (slice from 0 (length to))))
+			(defq n (length from) x (elem-get from (- n 2)) y (elem-get from (dec n)))
+			(while (< (length from) (length to)) (push from x y))
+			from)))
+
+(defun points-update (figure dt)
+	(setq time (+ time dt))
+	(cond
+		((< time wait) :t)
+		(:t ;it has started, it takes the outline as it is now, line by line
+			(unless from
+				(defq now (get :fig_outline figure))
+				(setq from (map (lambda ((& line)) (points-line (if (< (!) (length now)) (second (elem-get now (!)))) line)) to)))
+			(defq u (if (> secs 0.0) (min 1.0 (/ (- time wait) secs)) 1.0)
+				done (>= u 1.0) e (if done 1.0 (ease u)))
+			(. figure :set_outline (if done to
+				(map (lambda ((closed b) a)
+						(defq d (nums-sub b a (cat a)))
+						(list closed (nums-add a (nums-scale d e d) d)))
+					to from)))
+			(not done))))
+
+(defun Points (to secs &optional ease then wait)
+	; (Points to secs [ease then wait]) -> comp
+	;the outline to another whose points are its own, each point straight to
+	;its place, over those seconds by that ease, after waiting so many: a
+	;chart's line, a graph, a mesh that keeps its points. A line with more
+	;points grows them out of its last, one with fewer drops its end, a line
+	;it had not is there from the first. A corner stays one all the way, where a Tween's
+	;morph spreads the points along the line and slides it
+	(def (defq that (env 1)) :update (const points-update) 'then then
+		'to to 'secs (n2q secs) 'ease (ifn ease (const ease-in-out))
+		'wait (n2q (ifn wait 0.0)) 'time 0.0 'from :nil)
+	that)
+
 (defun tie-update (figure dt)
 	(when (defq fig (obj-ref other))
 		(unless (get :fig_dead fig)
