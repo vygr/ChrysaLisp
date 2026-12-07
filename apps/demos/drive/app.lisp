@@ -712,15 +712,15 @@
 (defun drivers-load ()
 	; (drivers-load)
 	;the user's roster, drivers.tre, Telemetry's Drivers tab, the first
-	;+cars and one: this car in auto by the first, a car more on the grid
-	;for each of the rest; none, this car alone, the rule's
+	;+cars and one, in its order: a car on the grid for each but the last,
+	;the first on pole; this car, at the back, in auto by the last
 	(defq kept (if (defq f (file-stream +drivers_file)) (tree-load f)) brains (list))
 	(and (list? kept) (= (length kept) 5)
 		(each (lambda ((& & description kind params &ignore))
 				(if (<= (length brains) +cars) (push brains (race-brain (nn-model description kind) params))))
 			(elem-get kept 3)))
-	(setq my_brain (if (nempty? brains) (first brains))
-		car_brains (if (nempty? brains) (rest brains) (list))))
+	(setq my_brain (if (nempty? brains) (last brains))
+		car_brains (if (nempty? brains) (slice brains 0 -2) (list))))
 
 (defun argb-name (argb)
 	; (argb-name argb) -> str
@@ -755,20 +755,22 @@
 
 (defun cars-grid ()
 	; (cars-grid)
-	;the race's cars on the grid: the others in front of this one, a car
-	;each of the roster's drivers past the first, (drivers-load), each in
-	;its slot, +grid_gap ahead of the one behind it, a side of the road a
-	;row, still, each of a quickness, a gap, a breath and colours of its
-	;own; and this one last, in its slot, keeping its eye's gap
+	;the race's cars on the grid in the roster's order, its first on pole,
+	;the last this one at the back, the eye behind it seeing them all: in
+	;auto driven by the roster's last, driven by hand in its place; a car
+	;ahead of it each of the rest, (drivers-load), each in its slot,
+	;+grid_gap ahead of the one behind, the slots counted from the full
+	;grid's pole, a side of the road a row, still, each of a quickness, a
+	;gap, a breath and colours of its own; this one keeping its eye's gap
 	;live, the training's race played, every car it raced, whatever the roster
 	(drivers-load)
 	(defq n (if (eql mode :train) +cars (length car_brains)))
 	(setq cars (map! (lambda ()
-			(defq k (inc (!)))
+			(defq k (inc (!)) slot (+ (- +cars n) (!)))
 			(bind '(paint second) (elem-get +liveries (% (!) (length +liveries))))
-			(defq car (car-make (+ ride (* (n2d k) +grid_gap))
+			(defq car (car-make (+ ride (* (n2d (- n (!))) +grid_gap))
 				(+ +skill_least (* (- +skill_most +skill_least) (/ (n2d (% (* k 3) 5)) +double_4)))
-				(grid-side (- n k))
+				(grid-side slot)
 				(apply (const floats) (map (const n2f) (cat paint second)))
 				(+ +gap_least (* (- +gap_most +gap_least) (/ (n2d (% (* k 5) 7)) +double_6)))
 				(+ +breath_slow (* (- +breath_fast +breath_slow) (/ (n2d (% (* k 3) 7)) +double_6)))
@@ -776,7 +778,7 @@
 			(elem-set car +car_breath (n2d k))
 			car)
 		'() 0 n)
-		my_car (car-make ride +double_1 (grid-side n) +my_livery +eye_gap +eye_rate +eye_catch))
+		my_car (car-make ride +double_1 (grid-side +cars) +my_livery +eye_gap +eye_rate +eye_catch))
 	(race-field race (cat cars (list my_car)))
 	;each in its own colours again, as many as there are cars
 	(setq my_colours +my_livery my_argb (first +livery_argbs) car_argbs (slice +livery_argbs 1 (inc n)))
@@ -790,9 +792,9 @@
 	(setq speed +double_0 gear 0 clutch +double_0 braking :nil pitch +pitch_idle ridden +double_0 heading :nil
 		angle (road-angle ride) slide +double_0 yaw +double_0 steer +double_0
 		throttle +double_0 brake +double_0)
-	;its slot across the road the last of the grid, as many as race
+	;its slot across the road the last of the grid's
 	(cars-grid)
-	(setq across (grid-side (length cars))))
+	(setq across (grid-side +cars)))
 
 (defun bar-show ()
 	; (bar-show)

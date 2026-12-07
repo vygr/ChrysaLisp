@@ -45,8 +45,10 @@ whenever it is opened, and as many panels as like may watch one run.
 
 The Drivers tab is where the user keeps the roster their Drive races,
 `drivers.tre`, eight at most, every one of them racing: Drive's grid is
-the roster, a car each, your car in auto the first's, so a roster of
-three races three cars, one at least, Drive's own car's, as a game with
+the roster, a car each in its order, its first on pole, its last your
+car, at the back, the eye behind it seeing them all, driven by it in auto
+and by you in its place when you drive, so a roster of three races three
+cars, one at least, Drive's own car's, as a game with
 none is no game. On the left the roster, up and down order it, and to
 bench moves the one picked onto the bench, the user's own of it, to
 roster bringing it back as any other.
