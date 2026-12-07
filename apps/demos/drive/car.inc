@@ -91,13 +91,16 @@
 		(-1.92 0.15 0.3 0.3 0.1 0.008 :carbon) (-2.31 0.44 0.0 0.02 0.04 0.06 :lamp)))
 
 ;a wishbone: how thick, how far in from the wheel's middle its outer end
-;is and how far out its inner, how far fore and aft its two legs reach,
-;how high a lower one is in and out and an upper one, and its push rod,
-;how far forward and how high it reaches in; and how far down a normal of
-;the body points, of two summed, for it to be of its underside
-(defq +rod (n2d 0.016) +bone_short (n2d 0.13) +bone_in (n2d 0.16) +bone_spread (n2d 0.28)
+;is, how far fore and aft its two legs reach, how high a lower one is in
+;and out and an upper one, and its push rod, how far forward and how high
+;it reaches in; each inner end on the body where it is, (car-mount), as
+;near its height as the body there reaches, so far inside its top and
+;bottom and so far into its side, of its half width; and how far down a
+;normal of the body points, of two summed, for it to be of its underside
+(defq +rod (n2d 0.016) +bone_short (n2d 0.13) +bone_spread (n2d 0.28)
 	+bone_low (n2d 0.17) +bone_low_out +double_1/5 +bone_high (n2d 0.42) +bone_high_out (n2d 0.4)
-	+push_fore +double_1/10 +push_top (n2d 0.52) +under (n2d -1.1))
+	+push_fore +double_1/10 +push_top (n2d 0.52) +mount_in (n2d 0.03) +mount_sink (n2d 0.85)
+	+under (n2d -1.1))
 
 ;a tyre's profile, round from inside to out: how far from the axle and
 ;how far across from its middle, of the half of its width, less a
@@ -283,18 +286,43 @@
 	(car-flat out (first rings) (car-unit (nums-sub (first mids) (second mids))) front)
 	(car-flat out (reverse (last rings)) (car-unit (nums-sub (last mids) (elem-get mids (- n 2)))) back))
 
+(defun car-body-at (x)
+	; (car-body-at x) -> (w y0 y1)
+	;the body's cross section at x, its half width, bottom and top, on the
+	;curve through its keys, (car-keys), the nose's or the tail's past them
+	(defq keys (car-keys +body_keys 8) i (some (lambda (k) (if (<= (first k) x) (!))) keys)
+		k (cond
+			((not i) (last keys))
+			((= i 0) (first keys))
+			(:t (defq a (elem-get keys (dec i)) b (elem-get keys i))
+				(nums-add a (nums-scale (nums-sub b a) (/ (- (first a) x) (- (first a) (first b))))))))
+	(bind '(& w y0 y1) k)
+	(list w y0 y1))
+
+(defun car-mount (x y s)
+	; (car-mount x y s) -> doubles
+	;where a rod's inner end meets the body at x, on its side s, 1 or -1: as
+	;near the height y as the body there reaches, +mount_in inside its top
+	;and bottom, on its surface at that height as (car-ring) makes it, and
+	;+mount_sink of the way out to it, so it is seen to go in
+	(bind '(w y0 y1) (car-body-at x))
+	(setq y (max (+ y0 +mount_in) (min (- y1 +mount_in) y)))
+	(defq yc (* (+ y0 y1) +double_1/2) h (* (- y1 y0) +double_1/2) n (if (>= y yc) +body_top +body_bottom))
+	(doubles x y (* s +mount_sink w (pow (- +double_1 (pow (abs (/ (- y yc) h)) n)) (recip n)))))
+
 (defun car-wishbones (out x track)
 	; (car-wishbones out x track)
 	;an axle's wishbones, each side a lower and an upper, two rods each from
-	;the body to the upright, and a push rod
+	;the body to the upright, and a push rod, each inner end on the body
+	;where it is, (car-mount)
 	(each (lambda (s)
-			(defq zo (* s (- track +bone_short)) zi (* s +bone_in))
+			(defq zo (* s (- track +bone_short)))
 			(each (lambda ((yi yo))
 					(defq o (doubles x yo zo))
-					(car-rod out (doubles (+ x +bone_spread) yi zi) o +p_carbon)
-					(car-rod out (doubles (- x +bone_spread) yi zi) o +p_carbon))
+					(car-rod out (car-mount (+ x +bone_spread) yi s) o +p_carbon)
+					(car-rod out (car-mount (- x +bone_spread) yi s) o +p_carbon))
 				(list (list +bone_low +bone_low_out) (list +bone_high +bone_high_out)))
-			(car-rod out (doubles x +bone_low_out zo) (doubles (+ x +push_fore) +push_top zi) +p_carbon))
+			(car-rod out (doubles x +bone_low_out zo) (car-mount (+ x +push_fore) +push_top s) +p_carbon))
 		(list +double_1 +double_-1)))
 
 (defun car-part (part)

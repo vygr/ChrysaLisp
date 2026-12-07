@@ -205,7 +205,9 @@ view wants to the picture on the screen.
 ### The cars
 
 * Seven other cars start in front of the user's car on the grid, the
-  user's car last, a side of the road to each row. Each drives the line, as
+  user's car last, a side of the road to each row, each column in the
+  middle of its half of the road, so a field starts across the width of
+  the track and no car starts touching another. Each drives the line, as
   quick as it is, a little under the plan, and is kept off the car in
   front by a gap of its own plus a time's worth of its speed. The gap
   breathes in and out at its own pace, so the field bunches and strings
@@ -226,7 +228,9 @@ view wants to the picture on the screen.
   so it does not surge to and fro.
 
 * Each car is a driverless F1 car, `car.inc`: a lofted body and sidepods,
-  a floor, wings and their endplates, and the wishbones. Its paint is a
+  a floor, wings and their endplates, and the wishbones and push rods,
+  each inner end on the body's surface where it is, as near its height as
+  the body there reaches, so none ends in the air over the nose. Its paint is a
   metallic under a clear coat, with the sky and the sun's glint in it and
   flakes near the eye, its second colour the same; the carbon is dark, the
   tyres matt black rubber and the wheels' ten spokes polished alloy. The
@@ -267,9 +271,9 @@ view wants to the picture on the screen.
     from spinning: it turns no faster than its grip holds at its speed, and
     slides no more than 20 degrees across the way it points. The road's
     edge is a wall: at it the car goes no further out, loses speed scraping
-    along it and turns to run with the road. It is held a car's width off a
-    car alongside, and never comes nearer the back of a car in its lane
-    than the autopilot would.
+    along it and turns to run with the road. Beside another car it is
+    touched as every car is, below, and behind one in its lane nearer than
+    the autopilot would come, it is braked out of it.
 
 * The line is the one the road holds that bends the most evenly, as K1999
   finds it: out wide into a bend, in at its tightest and out wide again, a
@@ -294,7 +298,8 @@ view wants to the picture on the screen.
 
 ## Using it
 
-* The toolbar holds the circuit's name, any name, Enter to make it,
+* The toolbar holds the circuit's name, any name, Enter to make it and
+  drive it by the autopilot, whatever way of driving was chosen,
   "boring" the first time; the ride held still or let go on; who drives,
   the autopilot, point or drive, or the drivers trained, watched live; and
   the song before, play or pause, and
@@ -311,18 +316,29 @@ view wants to the picture on the screen.
   keeps the speed the car has. Off the picture, the autopilot's own line
   and pace are used.
 
-* In the autopilot the other cars are driven by the drivers trained, each
-  by the one of its colour, and this car by the best, as `drivers.tre`
-  keeps them, read again at each grid, so a training that goes on is
-  driven by as it learns; the rule drives any car with none.
+* In every way of driving but watching, the user drives against the best
+  drivers trained, as `drivers.tre` keeps them, best first: this car in
+  the autopilot by the best, each other car by the next. They are read
+  again at each grid, so a training that goes on is the competition as it
+  learns, but nothing these races do changes them; the rule drives any car
+  with none.
 
-* Watching the drivers trained, live, the app joins the training run on
-  the mesh, `train.lisp`, whoever started it, and shows its race, the eight drivers racing each
-  other, as it is run: each race's circuit, its name in the toolbar's
-  field, the app goes to as it begins, and each car is where the race's
-  frames say, eased between them, in its driver's colour. The eye rides
-  behind the newest driver copied in, its new hyperparameters seen
-  driving, or the best till one is. Holding the ride only quiets it; the
+* What the game shows is a run to watch, `lib/task/watch.inc`, "Drive
+  race (user)", for the Telemetry app on any machine of the mesh, a pit's
+  monitor: the user's race against the best drivers, `cast.inc`, a race of
+  no laps, or in live mode the race it plays, said as it plays.
+
+* Watching the drivers trained, live, the app plays the race the training
+  kept, `race.lz4` beside `drivers.tre`, the best driver's race of its last
+  round, at the rate it was raced, and again after a rest, round and
+  round; a training going writes a new one each round, taken up at the
+  start of the next play, never cutting one short.
+  The app needs nothing of the training as it runs, only the file: the
+  race's circuit, its name in the toolbar's field,
+  the app goes to as it begins, and each car is where the race's frames
+  say, eased between them, in its driver's colour. The eye rides behind
+  the car that won it, the race read whole as it is kept, its finish
+  known before it is played. Holding the ride only quiets it; the
   race goes on. Another way of driving leaves the run and takes the race
   over where it is: the car the eye rides behind is this car, in its
   colour, each other car going on from where it was, the training not
@@ -905,9 +921,23 @@ from where that car is: its lane, x, and its pace, y, each -1 to 1, as the
 pointer gives them in Point mode, scaled from the window. `race.inc` does
 the rest, (race-drive): the lane eased to x, the path planned from where
 the car is, the speed from y, never faster than its path's bends and the
-car in its way let it, never sliding, never alongside another within a
-car's width. So a driver chooses only the line and the pace, to pass, to
-hold back, to keep clear; it never learns to hold a car on the road.
+car in its way let it, never sliding. A car in its way is one its path
+passes within a car's width of, so a car closing into a line behind
+another sees it before it is on it; one nearer the back of it than the
+gap it keeps is braked, as hard as it brakes, while it is faster, never
+moved, and the car in front goes on. Beside another a car leaves 0.3 m of
+room and never steers further into it; in past a give of 0.2 m, the other
+having come over, it is eased off by how far it is in, not snapped. F1's
+rule says who has a corner: a car whose front axle is behind the other's
+mirrors, more than 1.5 m back, is not alongside, takes a car it touches
+to be in its way and drops in behind it; alongside, each has a car's
+width of room and neither brakes. Cars moved one after another in a step
+see each other as at one time, (car-s-then). The grid's slots are F1's
+8 m apart, its columns in the middle of each half of the road, and a car
+takes up its lane as it takes up its line, over the first 300 m, so the
+field closes into one line with no car on another. So a driver chooses only the line and the
+pace, to pass, to hold back, to keep clear; it never learns to hold a car
+on the road.
 
 ### The rule and the network
 
@@ -928,16 +958,18 @@ real races on the demo's circuits, `train.lisp`, run headless on the
 mesh, for as long as it is left to:
 
 ```code
-lisp -r (import {apps/demos/drive/train.lisp})
+lisp -r (import {apps/demos/drive/train.lisp}) (train-run)
 ```
 
 * A trial is a race of so many laps from the grid behind the start line,
-  `train.inc`, (trial-race): the field the rule's cars at quicknesses of
-  the race's seed, the car tried at the back. The race runs till that car
-  is back over the line the last time, and its score is its time, half a
-  second more for each car it touched, a touch counted as it begins; one
-  that is too slow is called off at 15 m/s. Only the one car differs
-  between two races of the same seed, so a score is its own.
+  `train.inc`, (trial-race), against the other drivers: the driver tried
+  in one seat, seven others picked by the race's seed in the rest, its
+  seat picked by the seed too, front, middle or back, so it learns to
+  race on the line and to pass. The race runs till that car is back over
+  the line the last time, and its score is its time, half a second more
+  for each car it touched, a touch counted as it begins; one that is too
+  slow is called off at 15 m/s. Only the one car differs between the two
+  races of a pair, so a score is its own.
 * A step tries a network moved a little each way by the noise of a seed,
   plus and minus, in pairs, and moves it toward those that were home
   sooner. Each trial is a job of a farm, `train_child.lisp`, a child a node
@@ -948,28 +980,46 @@ lisp -r (import {apps/demos/drive/train.lisp})
   activation, its two outputs tanh; how much noise, how fast it learns,
   how many pairs a step, how many laps a race; and a car's colour, black
   or a livery, the colour it is shown in everywhere.
-* Eight drivers are trained as a population, as Jaderberg et al.'s
-  population based training is: a round, each learns a few steps, then
-  all are raced on races none learnt on, against the rule in the same
-  seat, measured by how many seconds sooner each is home. The worst two
-  are given up and the best two copied in their place, network and all,
+* The drivers are trained as a population, as Jaderberg et al.'s
+  population based training is, 16 of them unless told, as many as like,
+  a race seating eight: a round, each learns a few steps, then all race
+  each other on races none learnt on, the population in races of eight
+  picked by each race's seed, measured by how many seconds sooner each is
+  home than its race's mean. The worst quarter are given up and the best
+  quarter copied in their place, network and all,
   their noise and rate moved up or down a little, and now and then their
   pairs halved or doubled; each copy takes the colour of the one it
   replaces. So the hyperparameters are learnt as the networks are, and a
   good shape of network spreads by being copied.
-* The eight are kept after every round, `drivers.tre`, a tree: each
-  driver's hyperparameters, network, steps learnt, gain and colour, and
-  the history of the rounds. A run starts from them, so it is stopped and
-  started at will, and the drivers are a file the app drives with.
+* The training keeps its own state, `training.tre`, git leaving it out,
+  as a run starts, before each measure and after every round: every
+  driver's hyperparameters, network, steps learnt, gain and colour, best
+  first; its history, each driver's steps, the measures, the drivers
+  joined and dropped, the tests and what was published, the last 16 steps
+  of it; and the drivers last published. A run starts from it, else from
+  `drivers.tre`, else from new drivers, so it is stopped and started at
+  will, and its history goes on across runs.
+* `drivers.tre`, the drivers the app drives with, and `race.lz4` are only
+  ever published to, and only with better drivers: after each round the
+  new best eight race those last published on four circuits named of
+  fixed seeds, the same each round, four of each a race, alternating on
+  the grid and again the other way round; the new are published, with the
+  round's race, only if their mean time a race, a touch half a second, is
+  less. Committing them is the user's, when they are worth it.
 
 ### Watched as it learns
 
 Everything the training does is said as it goes, `lib/task/watch.inc`,
 to the Telemetry app on any machine of the mesh: each driver's step and
 each race as it lands, the measures, the drivers given up and copied, the
-best network. Beside it the eight drivers race each other at real time,
-`train_live.lisp`, a car each, three laps on circuits named by two words
-of the dictionary, `lib/text/english.txt`, one after another, and say every car's place, lap, gap, laps and what its
+best network. The measure's races are recorded as they run, everything
+a race says, each circuit named by two words of the dictionary,
+`lib/text/english.txt`, every car's place, lap, gap, laps and what its
 driver asks of it four times a second, with the circuit's plan,
-`plan.inc`, the map the app's own corner shows: a timing screen and a map
-of the race to watch while they learn.
+`plan.inc`, lz4 compressed to memory, `lib/streams/stages.inc`'s
+(stages-write), and sent back with each race's answer. After each round
+the best driver's race it won, or its first, is kept, `race.lz4`, the race
+the app's live mode plays, beside `drivers.tre`; the rest are let go of.
+The two are published together, committed by hand when a training has
+made drivers worth keeping, not every round. A Drive in live mode says the race as it plays it, so
+the Telemetry app sees the training's race in that Drive's tab.

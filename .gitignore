@@ -13,6 +13,8 @@ deps/
 /lib/crypto/x509_checked
 /downloads/
 /tests/scratch/
+# Drive's training's own state, apps/demos/drive/train.lisp
+/apps/demos/drive/training.tre
 os
 cpu
 abi

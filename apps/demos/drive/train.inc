@@ -1,33 +1,55 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; a network's brain tried in a race run with nothing drawn, race.inc, and
-; scored, for a driver to be trained on, train.lisp
+; the drivers trained raced against each other with nothing drawn, race.inc,
+; and scored, train.lisp
 ;
-; A trial: a circuit of a seed, its field on the grid behind the start
-; line, the one car at the back driven by the network tried, (race-nn),
-; every other by what it is tried against, the rule at quicknesses of the
-; seed, (race-rule), raced so many laps, till that one car is back over the
-; line so many times; its time, and so much more for each time it touched
-; another, the less the better. One car tried at a time, so its time is
-; its own: two trials of the same seed are the same race but for it.
+; A race: a circuit of a seed, a car a seat on the grid behind the start
+; line, the first seat at the back, each driven by its brain, (race-nn), or
+; the rule's if it has none, (race-rule), raced so many laps: each car's
+; time back over the line so many times, its touches and its place. A
+; driver tried is one seat of a field of the others, so its time is of
+; racing them: two trials of the same seed are the same race but for it.
+; A race may be recorded as it runs, all it says as a race said to those
+; that watch, ./cast.inc, to be played back, and a circuit is named by two
+; words of the dictionary, its seed the name's, so the app makes the same
+; circuit of the name.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./circuit.inc")
 (import "./race.inc")
+(import "./cast.inc")
+(import "lib/text/dictionary.inc")
+(import "lib/math/random.inc")
 
 (defq
-	;the field: how many cars; the grid, how far in front of the start its
-	;front slot is and how far apart its slots are; the rule cars'
-	;quickness, the least and the most, and how fast they breathe; a step of
-	;the race, seconds; what a touch costs, metres
-	+trial_cars 8 +trial_front (n2d 6.5) +trial_gap (n2d 5.5)
-	+trial_skill_least (n2d 0.95) +trial_skill_most (n2d 0.99) +trial_rate (n2d 0.3)
-	+trial_dt (/ +double_1 (n2d 30)) +trial_touch +double_1/2
+	;the seats of a race, the grid; how fast a car breathes; a step of the
+	;race, seconds; what a touch costs, seconds
+	+trial_cars 8 +trial_rate (n2d 0.3) +trial_dt (/ +double_1 (n2d 30)) +trial_touch +double_1/2
 	;the circuits made, kept by seed, the most kept; the slowest a car may
 	;average, m/s, past which its race is called off, its time the time it
 	;would take at that
-	+trial_kept 4 +trial_slowest (n2d 15))
+	+trial_kept 4 +trial_slowest (n2d 15)
+	;the words circuits are named of, the least and most letters of one
+	+trial_words "lib/text/english.txt" +trial_least 4 +trial_most 8 +trial_a (code "a") +trial_z (code "z"))
 
-(defq *trial_circuits* (list))
+(defq *trial_circuits* (list) *trial_dict* :nil)
+
+(defun trial-name (seed)
+	; (trial-name seed) -> str
+	;a circuit's name of a seed, two words of the dictionary: of plain
+	;letters, neither too short nor too long, loaded the once
+	(unless *trial_dict*
+		(setq *trial_dict* (Dictionary 1009))
+		(lines! (lambda (line)
+				(task-slice)
+				(each (lambda (word)
+						(and (<= +trial_least (length word) +trial_most) (every (# (<= +trial_a (code %0) +trial_z)) word)
+							(. *trial_dict* :insert_word word)))
+					(split line " "))
+				;on to the next line, (lines!) stops at the first that gives more
+				:nil)
+			(file-stream +trial_words)))
+	(defq words (. *trial_dict* :words))
+	(join (map (# (elem-get words (n2i (floor (* %0 (n2d (length words))))))) (rnd-picks seed 2)) " "))
 
 (defun trial-circuit (seed)
 	; (trial-circuit seed) -> circuit
@@ -38,46 +60,59 @@
 		(setq *trial_circuits* (cat (list (list seed c)) (slice *trial_circuits* 0 (min (dec +trial_kept) (length *trial_circuits*))))))
 	c)
 
-(defun trial-field (race seed)
-	; (trial-field race seed) -> cars
-	;the field on the grid behind the start line, the slot at the back the
-	;one tried, the rule's quicknesses of the seed, the race's cars
-	(defq c (elem-get race +race_circuit) step (. c :find :step) picks (rnd-picks seed +trial_cars)
-		start (- (* (n2d (. c :find :start)) step) +trial_front (* (n2d +trial_cars) +trial_gap))
-		cars (map! (lambda ()
-				(defq k (!) side (if (= (logand k 1) 0) +grid_side (neg +grid_side)))
-				(car-make (+ start (* (n2d k) +trial_gap))
-					(+ +trial_skill_least (* (- +trial_skill_most +trial_skill_least) (elem-get picks k)))
-					side (floats) +double_1 +trial_rate +double_1))
-			'() 0 +trial_cars))
-	(elem-set (first cars) +car_skill +double_1)
-	(race-field race cars))
+(defun trial-field (race n)
+	; (trial-field race n) -> cars
+	;n cars on the grid behind the start line, the first at the back, each
+	;as quick as any, the race's cars
+	(defq c (elem-get race +race_circuit) step (. c :find :step)
+		start (- (* (n2d (. c :find :start)) step) +grid_front (* (n2d n) +grid_gap)))
+	(race-field race (map! (lambda ()
+			(defq k (!) side (if (= (logand k 1) 0) (race-grid-side race) (neg (race-grid-side race))))
+			(car-make (+ start (* (n2d k) +grid_gap)) +double_1 side (floats) +double_1 +trial_rate +double_1))
+		'() 0 n)))
 
-(defun trial-step (race brain mine)
-	; (trial-step race brain mine)
-	;each car of a race driven a step, the one tried by its brain, :nil the
-	;rule's as the rest; the node's other tasks let in, its mail, a desktop
-	(task-slice)
-	(each (lambda (car)
-			(bind '(x y) (if (and brain (eql car mine)) (race-nn brain race car) (race-rule race car)))
-			(race-drive race car x y +trial_dt))
-		(elem-get race +race_cars)))
+(defun trial-race (seed brains laps &optional until record)
+	; (trial-race seed brains laps [until record]) -> ((time touches place) ...)
+	;a race on the circuit of a seed, so many laps, a car a brain, the first
+	;at the back of the grid, :nil the rule's: each car's time back over the
+	;line so many times, or as at +trial_slowest from where it is if it is
+	;not by then, its touches and its place. Run till every car is home, or
+	;till the car of seat until is, when only its time is wanted. record,
+	;(name names argbs recorder), the race recorded as it runs, the circuit
+	;of the name, each car's name and colour, to the recorder, (cast-recorder)
+	(defq c (trial-circuit seed) race (race-make c) cars (trial-field race (length brains))
+		finish (+ (* (n2d (. c :find :start)) (. c :find :step)) (* (n2d laps) (. c :find :length)))
+		most (/ (- finish (elem-get (first cars) +car_s)) +trial_slowest) time +double_0
+		homes (fill (list) (length cars) :nil) cast :nil)
+	(when record
+		(bind '(name names argbs recorder) record)
+		(setq cast (cast-start recorder name laps race names argbs)))
+	(while (and (< time most) (if until (not (elem-get homes until)) (some (# (not %0)) homes)))
+		(task-slice)
+		(each (lambda (car brain)
+				(defq xy (if brain (race-nn brain race car) (race-rule race car)))
+				(if cast (cast-asked cast (!) xy))
+				(bind '(x y) xy)
+				(race-drive race car x y +trial_dt))
+			cars brains)
+		(setq time (+ time +trial_dt))
+		(each (lambda (car home)
+				(and (not home) (>= (elem-get car +car_s) finish) (elem-set homes (!) time)))
+			cars homes)
+		(when cast
+			(cast-laps cast cars time)
+			(cast-frame cast race time)))
+	(if cast (cast-end cast cars))
+	(defq times (map (lambda (car home)
+			(ifn home (+ time (/ (- finish (elem-get car +car_s)) +trial_slowest)) home))
+		cars homes))
+	(map (lambda (car t)
+			(list t (elem-get car +car_touch) (inc (reduce (lambda (n u) (if (< u t) (inc n) n)) times 0))))
+		cars times))
 
-(defun trial-race (seed brain laps)
-	; (trial-race seed brain laps) -> (score time touches place)
-	;a race on the circuit of a seed, so many laps, the network's car from
-	;the back, (trial-field): its time back over the line so many times, or
-	;at +trial_slowest if it is not by then, its touches and its place,
-	;and its score, its time and +trial_touch a touch, less, the higher the
-	;better. brain :nil, that car too the rule's, what a network is
-	;measured by
-	(defq c (trial-circuit seed) race (race-make c) cars (trial-field race seed) mine (first cars)
-		line (* (n2d (. c :find :start)) (. c :find :step)) finish (+ line (* (n2d laps) (. c :find :length)))
-		most (/ (- finish (elem-get mine +car_s)) +trial_slowest) time +double_0)
-	(while (and (< (elem-get mine +car_s) finish) (< time most))
-		(trial-step race brain mine)
-		(setq time (+ time +trial_dt)))
-	(defq s (elem-get mine +car_s) touches (elem-get mine +car_touch)
-		place (inc (reduce (lambda (n o) (if (> (elem-get o +car_s) s) (inc n) n)) cars 0)))
-	(if (< s finish) (setq time (+ time (/ (- finish s) +trial_slowest))))
-	(list (neg (+ time (* (n2d touches) +trial_touch))) time touches place))
+(defun trial-score (result)
+	; (trial-score result) -> double
+	;a car's score of its (time touches place), its time and +trial_touch a
+	;touch, less, the higher the better
+	(bind '(t touches &ignore) result)
+	(neg (+ t (* (n2d touches) +trial_touch))))
