@@ -22,7 +22,9 @@ what happens; any that watch hear it. The Telemetry app,
   kind of thing it is, as a tree, `lib/collections/tree.inc`. It goes to
   each that watches, and is kept, so one that comes late is told all that
   was said before. Of the kinds in `+watch_last` only the last is kept,
-  and those of `+watch_passing`, said many times a second, are not kept.
+  and those of `+watch_until`, `(kind until)`, are kept only till a thing
+  of the other kind is said: a step's races, many a second, till the next
+  step starts, so one that joins in the middle of a step has all of it.
 * `(watch-poll watch)`: those that have come to watch since told all, now.
   `(watch-say)` does it first; a run quiet for long calls it now and then,
   so one that joins is not left waiting.
@@ -33,21 +35,33 @@ A run of more than one task speaks with more than one voice. Another task
 makes a voice, and gives its mailbox to the run; the run sends it each
 that watches and each that comes to.
 
-* `(watch-voice) -> voice`: a voice, not declared; `(elem-get voice 1)`
-  its mailbox. It is said with by `(watch-say)` and `(watch-poll)` as a
-  run is.
-* `(watch-relay watch mbox)`: a voice's mailbox, told of each that
-  watches the run.
-
 Drive's training, `apps/demos/drive/train.lisp`, says its steps and its
-measures; its race, `train_live.lisp`, a child, says the race with a
-voice of its own.
+measures; each Drive says what its game shows, its race, by
+`apps/demos/drive/cast.inc`.
 
 ## One that watches
 
 * `(watch-runs) -> ((name mbox) ...)`: each run there is to watch.
-* `(watch-join run mbox)`: told all a run says, to a mailbox.
-* `(watch-heard msg) -> thing`: what was said, as it was said.
+* `(watch-join run mbox)`: told all a run says, to a mailbox. Sent again
+  every `+watch_renew`, 5 s, while it watches, a lease: a run lets go of
+  one it has not heard from in `+watch_lease`, 15 s, so one that died or
+  was cut off is said no more to; leaving only shortens that.
+* `(watch-reader)` and `(watch-read reader msg) -> (bundle things)`: what
+  comes to the mailbox, read in the order the run said it. Mail does not
+  keep one message's place behind another's, so a run numbers each thing
+  it says, and the bundle a watcher is sent first, all said before, says
+  the number of the next. A thing that comes early is held till those
+  before it have come, one the bundle had is let go of. `bundle` is `:t`
+  when the message was the bundle, the time for a watcher to let go of
+  what it showed of the run before. Nothing waits for ever: a gap in the
+  numbers waited on `+watch_gap`, three seconds, the thing in it lost to
+  a node gone or the mesh split, is given up and those after it read.
+* `(watch-stalled? reader)`: no bundle come, though things have, the
+  oldest `+watch_gap` ago: the bundle lost, and the run, which counts the
+  watcher in already, never sends another. The watcher lets its mailbox
+  and reader go and joins again with fresh ones, so the run sends all
+  again. Telemetry looks at each of its readers so every three seconds.
+* `(watch-heard text) -> thing`: a thing's text as the thing.
 * `(watch-ask run thing)`: a run asked a thing, a tree, `(:stop)` say. A
   run hears what it has been asked by `(watch-asked watch)`, and does as
   it does; a run asked to stop stops.

@@ -428,6 +428,20 @@ It returns at once. The pipeline runs by itself, and the caller waits on
 `done` as one more mailbox of its `mail-select`, as an app waits on any
 other.
 
+When the caller itself is the start, `stages-write`, shown above after
+`stages-run`, gives it a stream to the pipeline. `stages-write stream
+stages` returns `(out done)`, or `:nil` if a stage did not say where it is
+within `+stages_patience`: what the caller writes to `out`, as it goes,
+runs through the stages to `stream`, and when the caller lets go of `out`
+each stage sees its in stream end, finishes and ends, and `done` is sent
+`:t` once the last has written all, which the caller waits on for a while
+only, `(mail-read-timeout done +stages_patience)`: every wait ends.
+Drive's training records each race it measures so as it runs, lz4 to a
+`string-stream`, memory, `apps/demos/drive/train_child.lisp`, and keeps the
+best driver's, `(save)`; Drive's live mode reads that small file back in
+its own task, `lz4-decompress` to a `string-stream`, with no task or mail
+to wait on.
+
 ### 9.4 Stage Classification
 
 | Stage | Kind | What it does |

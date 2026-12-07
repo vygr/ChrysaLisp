@@ -5,6 +5,7 @@
 ; (stages-load stream pixmap type stages) -> :t | :nil
 ; (stages-save pixmap type stream stages) -> :t
 ; (stages-run stages [done]) -> stages
+; (stages-write stream stages) -> :nil | (out done)
 ;
 ; How an image is read and written: a CPM's rle and lz4, a PNG's chunks,
 ; inflate and filters, a JPEG's scan. A stage is a task of its own, made
@@ -16,6 +17,15 @@
 ; is read into the pixmap, as type, by a task at the end. stages-save: a
 ; task at the start writes the pixmap, as type, and the last writes the
 ; stream.
+;
+; stages-write: what the caller writes to out, as it goes, is read by the
+; first, and the last writes the stream; the caller lets go of out when it
+; has written all, each stage sees its in stream end and ends, and done is
+; sent :t when the last has written all of it. Every wait is for a while
+; only, +stages_patience: :nil if a stage does not say where it is, and
+; the caller waits on done for a while too, (mail-read-timeout), as
+; everything ends of inactivity. A record of a run so, as it runs, lz4 to
+; memory.
 ;
 ; The tasks are pinned to this node, as the stream and the pixmap are
 ; objects of this node, passed to the task at an end by a weak reference.
@@ -30,6 +40,9 @@
 
 ;module
 (env-push)
+
+;how long a stage is waited for, microseconds, a task started on this node
+(defq +stages_patience 10000000)
 
 (defun stage (imports fn &rest args)
 	; (stage imports fn [arg ...]) -> stage
@@ -106,6 +119,23 @@
 		(list stages) -1 0)
 	stages)
 
+(defun stages-write (stream stages)
+	; (stages-write stream stages) -> :nil | (out done)
+	;the stages from the last to the first, the last writing the stream
+	;and saying when it is done, and the stream to the first the caller's;
+	;:nil if one does not say where it is in +stages_patience
+	(defq handshake (mail-mbox) last_at (dec (length stages)) ok :t)
+	(each! (lambda (s)
+			(cond
+				((not ok))
+				((= (!) last_at)
+					(open-child (stage-form s (stage-in handshake) (list 'obj-ref (weak-ref stream)) handshake) +kn_call_pin))
+				((defq to (mail-read-timeout handshake +stages_patience))
+					(open-child (stage-form s (stage-in handshake) (list 'out-stream (stage-mbox to))) +kn_call_pin))
+				((setq ok :nil))))
+		(list stages) -1 0)
+	(and ok (defq to (mail-read-timeout handshake +stages_patience)) (list (out-stream to) handshake)))
+
 ;module
-(export-symbols '(stage stage-mbox stages-load stages-save stages-run))
+(export-symbols '(stage stage-mbox stages-load stages-save stages-run stages-write +stages_patience))
 (env-pop)
