@@ -12,8 +12,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./surface.inc")
-(import "lib/gpu/shader.inc")
-(import "lib/gpu/vp.inc")
+(import "././gpu/shader.inc")
+(import "././gpu/vp.inc")
 
 ;module
 (env-push)

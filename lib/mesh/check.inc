@@ -11,7 +11,7 @@
 ; the same corner by two sums are the one place.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/vector.inc")
+(import "././math/vector.inc")
 
 ;module
 (env-push)

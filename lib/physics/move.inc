@@ -24,7 +24,7 @@
 ; by the app alone and moving others as if it were too heavy to move.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 ;the step, in VP, lib/physics/lisp.vp
 (ffi (path-to-absolute "./step") move-step)

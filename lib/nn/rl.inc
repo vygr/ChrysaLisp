@@ -27,9 +27,9 @@
 ; given the same seed acts the same on every node.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/nn/model.inc")
-(import "lib/nn/adam.inc")
-(import "lib/math/random.inc")
+(import "./model.inc")
+(import "./adam.inc")
+(import "././math/random.inc")
 
 (defq
 	;the discount of what is earned an act later, and GAE's lambda; how far

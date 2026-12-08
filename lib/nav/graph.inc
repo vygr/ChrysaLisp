@@ -9,7 +9,7 @@
 ; graph is data, and goes in a message as it is
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 ;module
 (env-push)

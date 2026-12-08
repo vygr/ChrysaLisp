@@ -13,7 +13,7 @@
 ; QMF slots of the left and the right of those of the one.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "./huff.inc")
 (import "./bits.inc")
 

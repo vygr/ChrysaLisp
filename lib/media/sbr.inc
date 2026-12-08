@@ -14,7 +14,7 @@
 ; the QMF banks alone, the core's band at the new rate.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "./huff.inc")
 (import "./bits.inc")
 (import "./mdct.inc")

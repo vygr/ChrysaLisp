@@ -15,8 +15,8 @@
 (import "lib/image/cpm.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/shapes.inc")
-(import "apps/demos/space/sky.inc")
-(import "apps/demos/space/stars.inc")
+(import "./sky.inc")
+(import "./stars.inc")
 
 (defq +data "apps/demos/space/data/" +out "apps/demos/space/data/sky.cpm")
 

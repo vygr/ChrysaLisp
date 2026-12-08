@@ -11,12 +11,12 @@
 ;	lisp -r (import "apps/demos/drive/bake_land_stages.lisp")
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/drive/circuit.inc")
-(import "apps/demos/drive/chunk.inc")
+(import "./circuit.inc")
+(import "./chunk.inc")
 
 (defq +st_cm (n2d 100) +st_far (n2d 9999) +st_near (n2d 0.001))
-(import "apps/demos/drive/circuit.inc")
-(import "apps/demos/drive/chunk.inc")
+(import "./circuit.inc")
+(import "./chunk.inc")
 (defq st_c (circuit-make (circuit-seed "lion")) st_f (first (chunk-faces st_c)) st_w (first (chunk-wings st_c))
 	st_v 25 st_cell (n2d 4) st_fx (first st_f) st_fz (second st_f) st_wx (third st_f) st_wz (elem-get st_f 3)
 	st_gx (* st_cell (floor (/ (- st_fx (* st_wx (n2d 10)) (n2d 48)) st_cell)))

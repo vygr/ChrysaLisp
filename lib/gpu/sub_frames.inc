@@ -22,8 +22,8 @@
 ; three, then two, then one from there on down, (sub-frames-rung).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/render_farm.inc")
-(import "lib/gpu/shapes.inc")
+(import "./render_farm.inc")
+(import "./shapes.inc")
 
 ;module
 (env-push)

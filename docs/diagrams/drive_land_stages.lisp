@@ -1,6 +1,6 @@
 ;docs/apps/drive.md: the land round a portal at each stage of its making, as seen in front of the
 ;portal. Real land, its numbers made once by apps/demos/drive/bake_land_stages.lisp, in cm
-(import "docs/diagrams/drive_land_stages.inc")
+(import "./drive_land_stages.inc")
 (bind '(st_face_x st_face_z st_wx st_wz) (map (# (/ (n2q %0) %1)) st_face '(100.0 100.0 10000.0 10000.0)))
 (defq st_ax (neg st_wz) st_az st_wx
 	st_tops (map (lambda ((l h)) (list (/ (n2q l) 100.0) (/ (n2q h) 100.0))) (partition st_tops 2)))

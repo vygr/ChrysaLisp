@@ -11,7 +11,7 @@
 ; (ffi "lib/media/media_dct4").
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 ;module
 (env-push)

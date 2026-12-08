@@ -11,8 +11,8 @@
 ; by night; the sky's sun and the moon's phase are the sun's.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
-(import "lib/math/vector.inc")
+(import "././consts/numbers.inc")
+(import "././math/vector.inc")
 
 ;how long the day, dusk, night and dawn are, seconds, and all of them;
 ;and the steps of a slider of the day

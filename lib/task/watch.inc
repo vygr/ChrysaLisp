@@ -72,8 +72,8 @@
 ;	(:race_end ((place name time best touches) ...))	the finish
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/collections/tree.inc")
-(import "lib/task/jobs.inc")
+(import "././collections/tree.inc")
+(import "./jobs.inc")
 
 ;the name every run is declared as; the kinds of which only the last is
 ;kept for one that comes to watch late; and those kept only till another

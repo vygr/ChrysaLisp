@@ -6,7 +6,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "gui/lisp.inc")
-(import "apps/demos/space/sky.inc")
+(import "./sky.inc")
 
 
 ;the stars, a map of all of the sky as the nebula's but of the size they

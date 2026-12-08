@@ -22,7 +22,7 @@
 ; step through a song's rows by the one (flow-advance)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "./mod.inc")
 (import "./it.inc")
 (import "./med.inc")

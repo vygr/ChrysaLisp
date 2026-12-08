@@ -24,7 +24,7 @@
 (import "lib/image/cpm.inc")
 (import "lib/gpu/shader.inc")
 (import "lib/gpu/vp.inc")
-(import "apps/demos/space/sky.inc")
+(import "./sky.inc")
 
 
 ;the map's size, twice as wide as it is high, the picture, and the map

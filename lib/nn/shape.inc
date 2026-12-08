@@ -12,8 +12,8 @@
 ; a layer added after one passes on all it is given, none below 0.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/nn/model.inc")
-(import "lib/math/random.inc")
+(import "./model.inc")
+(import "././math/random.inc")
 
 (defun nn-dense-layers (model params)
 	; (nn-dense-layers model params) -> ((act rows biases) ...)

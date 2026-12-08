@@ -10,7 +10,7 @@
 
 (import "lib/math/vector.inc")
 (import "lib/physics/world.inc")
-(import "apps/demos/space/sky.inc")
+(import "./sky.inc")
 
 ;the types of the things of the world, each its own bit: the rocks and
 ;the buoys. A rock meets both, a buoy only the rocks, a rock's pull finds

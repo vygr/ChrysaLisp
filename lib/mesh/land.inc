@@ -14,8 +14,8 @@
 ; a ceiling, soft for slopes and hard for what must be, its creases eased.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/vector.inc")
-(import "lib/math/curve.inc")
+(import "././math/vector.inc")
+(import "././math/curve.inc")
 (import "./reduce.inc")
 
 ;each height fitted to its bounds, in VP, lib/mesh/lisp.vp

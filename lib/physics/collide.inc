@@ -47,8 +47,8 @@
 ; its own, met with all
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/quaternion.inc")
-(import "lib/collections/fmap.inc")
+(import "././math/quaternion.inc")
+(import "././collections/fmap.inc")
 (import "./consts.inc")
 (import "./bake.inc")
 

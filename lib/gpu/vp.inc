@@ -6,7 +6,7 @@
 ; under obj/.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "./shader.inc")
 (import "sys/math/trashes.inc")
 (import "gui/pixmap/struct.inc")

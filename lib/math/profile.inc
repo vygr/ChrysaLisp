@@ -16,7 +16,7 @@
 ; the two, apps/demos/drive/circuit.inc.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/curve.inc")
+(import "./curve.inc")
 
 ;module
 (env-push)

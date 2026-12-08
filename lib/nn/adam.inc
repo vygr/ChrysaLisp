@@ -10,7 +10,7 @@
 ; the kind of its params.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 ;how much of each mean is its last, of the gradient and of its square,
 ;and the least the root of the second is taken as, so none divides by 0

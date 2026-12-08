@@ -42,7 +42,7 @@
 	+doubles_tmp3 (cat +doubles_zero3) +doubles_tmp4 (cat +doubles_zero4))
 
 ;the double and float constants, +double_1 and the like
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 ;macro to define macros that take optional output vector
 (defmacro vec-macro (op &rest v)

@@ -11,7 +11,7 @@
 ; wound right by the checks of lib/mesh/check.inc.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/vector.inc")
+(import "././math/vector.inc")
 
 ;module
 (env-push)

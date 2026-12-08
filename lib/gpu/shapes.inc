@@ -6,7 +6,7 @@
 ; (globe-verts segs rings) -> doubles
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/vector.inc")
+(import "././math/vector.inc")
 
 (defun sky-verts ()
 	; (sky-verts) -> floats

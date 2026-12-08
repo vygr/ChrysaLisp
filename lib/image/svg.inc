@@ -2,7 +2,7 @@
 ; svg loader
 ;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "././xml/parse.inc")
 (import "././consts/colors.inc")
 (import "gui/path/lisp.inc")

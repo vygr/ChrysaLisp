@@ -6,8 +6,8 @@
 ; (view-box?) and (view-ball?). A side is a doubles x y z, so is a place.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
-(import "lib/math/vector.inc")
+(import "././consts/numbers.inc")
+(import "./vector.inc")
 
 ;module
 (env-push)

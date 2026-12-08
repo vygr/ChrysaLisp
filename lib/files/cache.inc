@@ -20,7 +20,7 @@
 ; keeps at most, if it says, the oldest written first.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/crypto/sha256.inc")
+(import "././crypto/sha256.inc")
 (import "service/lock/app.inc")
 
 ;module

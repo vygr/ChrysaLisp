@@ -41,7 +41,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././math/vector.inc")
-(import "lib/collections/tree.inc")
+(import "././collections/tree.inc")
 
 ;native, lib/nn/lisp.vp
 (ffi (path-to-absolute "./scale_bytes") nn-scale-bytes)

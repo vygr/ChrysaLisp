@@ -16,8 +16,8 @@
 ; let go after each line.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
-(import "lib/collections/fmap.inc")
+(import "././consts/numbers.inc")
+(import "././collections/fmap.inc")
 
 ;module
 (env-push)

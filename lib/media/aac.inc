@@ -14,7 +14,7 @@
 ; centre in each at 0.707, a downmix to two.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "./huff.inc")
 (import "./bits.inc")
 (import "./mdct.inc")

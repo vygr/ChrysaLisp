@@ -11,7 +11,7 @@
 ; where what it is drawn with changes.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/vector.inc")
+(import "././math/vector.inc")
 
 ;the hole's ears and its fit, in VP, lib/mesh/lisp.vp
 (ffi (path-to-absolute "./reduce_ears") reduce-ears)

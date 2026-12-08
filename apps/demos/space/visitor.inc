@@ -15,9 +15,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/scene.inc")
-(import "apps/demos/space/sky.inc")
-(import "apps/demos/flight/craft.inc")
-(import "apps/demos/space/field.inc")
+(import "./sky.inc")
+(import "././flight/craft.inc")
+(import "./field.inc")
 
 ;module
 (env-push)

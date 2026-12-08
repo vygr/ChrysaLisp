@@ -9,7 +9,7 @@
 ; strategies of E-AC-3 for all of its blocks.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "./bits.inc")
 (import "./mdct.inc")
 (import "./noise.inc")

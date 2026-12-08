@@ -14,7 +14,7 @@
 ; scale of 16 bits.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "gui/canvas/lisp.inc")
 (import "./reel.inc")
 (import "./bits.inc")

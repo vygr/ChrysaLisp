@@ -11,7 +11,7 @@
 ; till no triangle further off could be nearer, in VP, lib/mesh/lisp.vp.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/vector.inc")
+(import "././math/vector.inc")
 
 ;the nearest place of a mesh to each vertex, in VP, lib/mesh/lisp.vp
 (ffi (path-to-absolute "./mesh_nearest") mesh-nearest)

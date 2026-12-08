@@ -17,7 +17,7 @@
 ; (note instrument effect number effect number), and its :instruments
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "./mod.inc")
 
 (defq +ahx_buffer 640 +ahx_block 6520

@@ -17,7 +17,7 @@
 ; sun has turned.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/render_farm.inc")
+(import "./render_farm.inc")
 
 ;module
 (env-push)

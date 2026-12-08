@@ -2,7 +2,7 @@
 ; scene class
 ;;;;;;;;;;;;;
 
-(import "lib/mesh/mesh.inc")
+(import "././mesh/mesh.inc")
 (import "././gpu/vp.inc")
 (import "gui/canvas/struct.inc")
 (import "gui/path/lisp.inc")

@@ -21,7 +21,7 @@
 
 (defq *reel_kinds* (list))
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 ;module
 (env-push)

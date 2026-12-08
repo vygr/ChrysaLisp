@@ -2,7 +2,7 @@
 (import "lib/mesh/mesh.inc")
 (import "lib/mesh/morph.inc")
 (import "./rock.inc")
-(import "apps/demos/flight/craft.inc")
+(import "././flight/craft.inc")
 (import "lib/physics/bake.inc")
 (import "lib/files/cache.inc")
 

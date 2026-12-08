@@ -4,7 +4,7 @@
 ; and only the seed need be sent. (random) is the system's, of no seed.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 ;the range of (rnd-next), and the least a number from it is taken as for a
 ;log, so none is of 0

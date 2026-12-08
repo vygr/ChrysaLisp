@@ -3,7 +3,7 @@
 ; The tree is what the back ends take, see glsl.inc and vp.inc.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "././crypto/sha256.inc")
 (import "././collections/collections.inc")
 (import "gui/pixmap/struct.inc")

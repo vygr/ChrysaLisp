@@ -30,7 +30,7 @@
 (import "lib/files/names.inc")
 (import "lib/net/url.inc")
 (import "service/lock/app.inc")
-(import "apps/media/jukebox/app.inc")
+(import "./app.inc")
 
 (defq +music_player "apps/media/jukebox/player.lisp"
 	+music_favourites "jukebox.tre"

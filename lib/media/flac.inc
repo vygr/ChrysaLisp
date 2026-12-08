@@ -13,7 +13,7 @@
 ; MP3 is, and Films plays it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 (import "gui/canvas/lisp.inc")
 (import "./reel.inc")
 (import "./bits.inc")

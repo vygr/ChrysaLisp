@@ -6,8 +6,8 @@
 ; are; bound here and not in root.inc till a release
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
-(import "lib/math/trig.inc")
+(import "././consts/numbers.inc")
+(import "./trig.inc")
 
 (ffi "class/doubles/lisp_quat_mul" quat-mul)
 ; (quat-mul qa qb [out]) -> doubles

@@ -4,7 +4,7 @@
 ; bands, each the same part of an octave, and each band's power in decibels
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 (ffi "lib/media/media_spectrum" media-spectrum)
 

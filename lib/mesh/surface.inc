@@ -1,8 +1,8 @@
 ;with gratitude to
 ;http://www.paulbourke.net/geometry/polygonise/
 
-(import "lib/math/matrix.inc")
-(import "lib/math/random.inc")
+(import "././math/matrix.inc")
+(import "././math/random.inc")
 
 ;module
 (env-push)

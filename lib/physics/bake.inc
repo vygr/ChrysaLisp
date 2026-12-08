@@ -24,9 +24,9 @@
 ; comes in, to add the thing to the world with.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
-(import "lib/math/vector.inc")
-(import "lib/math/quaternion.inc")
+(import "././consts/numbers.inc")
+(import "././math/vector.inc")
+(import "././math/quaternion.inc")
 
 ;module
 (env-push)

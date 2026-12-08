@@ -17,8 +17,8 @@
 (import "lib/consts/numbers.inc")
 (import "lib/mesh/surface.inc")
 (import "lib/gpu/vp.inc")
-(import "apps/demos/water/stones.inc")
-(import "apps/demos/water/weeds.inc")
+(import "./stones.inc")
+(import "./weeds.inc")
 
 ;a chunk for a child to make: the app's number of it, where it is, and
 ;how many cubes it is each way

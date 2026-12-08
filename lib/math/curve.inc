@@ -21,8 +21,8 @@
 ; are made of the two, apps/demos/drive/circuit.inc.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/vector.inc")
-(import "lib/math/trig.inc")
+(import "./vector.inc")
+(import "./trig.inc")
 
 ;module
 (env-push)
