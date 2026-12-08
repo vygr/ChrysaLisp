@@ -16,10 +16,11 @@
 ;it is round after the job, and back its places. Its kernels and the
 ;field's functions are made the first time
 
-;a stone's mesh is kept, lib/files/cache.inc, by its kind, how fine and
-;the files whose code makes it, this file and all it imports, so it is
-;made the once
-(defq kernels :nil funcs :nil)
+;a chunk, and a stone's mesh, are kept, lib/files/cache.inc, by its place
+;and how fine, or its kind and how fine, and the files whose code makes
+;it, this file and all it imports and the shaders they load, so each is
+;made the once, Water keeping +cache_most bytes of them
+(defq kernels :nil funcs :nil +cache_most (* 1024 1024 1024))
 
 (defun make-route (key mbox id cave data)
 	(unless funcs (setq funcs (route-funcs)))
@@ -30,14 +31,23 @@
 			(+chunk_reply_id id)))
 	(mail-send mbox (cat (slice reply 0 +chunk_reply_size) line)))
 
-(defun make-chunk (key mbox id x y z cubes)
+(defun chunk-sent (x y z cubes)
+	; (chunk-sent x y z cubes) -> str
+	;a chunk as it is sent, how many stones, a long, then its stones and
+	;its mesh
 	(unless kernels (setq kernels (chunk-kernels)))
 	(bind '(stones mesh) (chunk-mesh kernels x y z cubes))
-	(defq reply (setf-> (str-alloc +chunk_reply_size)
+	(cat (char (/ (length stones) +stone_size) +long_size) (doubles-str stones)
+		(shader-verts-str (nums-convert mesh (floats)))))
+
+(defun make-chunk (key mbox id x y z cubes)
+	(defq sent (cache-made "water" (cat "chunk " (str x) " " (str y) " " (str z) " " (str cubes))
+			(cache-imports "apps/demos/water/child.lisp") (# (chunk-sent x y z cubes)) +cache_most)
+		reply (setf-> (str-alloc +chunk_reply_size)
 			(+job_reply_key key)
 			(+chunk_reply_id id)
-			(+chunk_reply_stones (/ (length stones) +stone_size))))
-	(mail-send mbox (cat (slice reply 0 +chunk_reply_size) (doubles-str stones) (shader-verts-str (nums-convert mesh (floats))))))
+			(+chunk_reply_stones (get-long sent 0))))
+	(mail-send mbox (cat (slice reply 0 +chunk_reply_size) (slice sent +long_size -1))))
 
 (defun make-stone (key mbox id kind fine)
 	(defq reply (slice (setf-> (str-alloc +chunk_reply_size)

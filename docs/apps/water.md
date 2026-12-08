@@ -98,7 +98,9 @@ and how many sub-frames, AA 4 to AA off, when the GPU draws them.
   from Lisp too, `(shader-vp-func)`, so the diver and the auto pilot know
   where the rock is.
 * `chunk.inc` and `child.lisp`: a chunk, the job a child of a `Jobs` farm
-  does to make one. `grid.shader` works out its field, `cases.shader`
+  does to make one, kept in `cache/water/` by its place, `lib/files/cache.inc`,
+  so it is made the once; a run starts the diver within 2 cells of a home
+  cell, so among the chunks of the runs before. `grid.shader` works out its field, `cases.shader`
   which cubes the surface goes through, and only those are marched, by
   the tables of `lib/mesh/surface.inc`. A chunk is marched a cube past each
   face, so it covers the seam with its neighbours.

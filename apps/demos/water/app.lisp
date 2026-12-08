@@ -259,8 +259,9 @@
 	+cave_rest 120000000 cave_left 0
 	;a launch: of how many ways round it faces one, how clear of the rock
 	;its junction is, of how many ways it takes the clearest, and how far it
-	;looks along each
-	+launch_turns (n2d 3600)
+	;looks along each; the cell it is near, how many cells round it, and how
+	;many tries there before anywhere
+	+launch_turns (n2d 3600) +launch_home 136 +launch_round 2 +launch_tries 100
 	;a stone's own number of where it is, a hash of the shaders' own
 	+seed_x (/ (n2d 129898) (n2d 10000)) +seed_y (/ (n2d 78233) (n2d 1000)) +seed_z (/ (n2d 37719) (n2d 1000))
 	+seed_k (/ (n2d 437585453) (n2d 10000)) +launch_clear (n2d 8) +launch_ways 16 +launch_look (n2d 40)
@@ -386,12 +387,17 @@
 
 (defun launch-cell ()
 	; (launch-cell) -> cell
-	;a junction over the reef anywhere round the world, by chance, with
-	;clear water well round it, not by the rock of an island nor over the
-	;mouth of a shaft down to the caves
-	(defq c :nil)
+	;a junction over the reef, by chance, with clear water well round it,
+	;not by the rock of an island nor over the mouth of a shaft down to the
+	;caves: one of the few round the home cell, so a run starts where the
+	;chunks of runs before are kept, lib/files/cache.inc, or anywhere round
+	;the world if none of those is clear
+	(defq c :nil tries 0)
 	(until (and c (> (field_water (junction-of c)) +launch_clear) (not (has-shaft c)))
-		(setq c (list (random (const (n2i (/ +world +cell)))) 0 (random (const (n2i (/ +world +cell)))))))
+		(setq c (if (< (++ tries) +launch_tries)
+			(list (+ +launch_home (random (const (inc (* 2 +launch_round)))) (const (neg +launch_round))) 0
+				(+ +launch_home (random (const (inc (* 2 +launch_round)))) (const (neg +launch_round))))
+			(list (random (const (n2i (/ +world +cell)))) 0 (random (const (n2i (/ +world +cell))))))))
 	c)
 
 (defun launch-way (at)

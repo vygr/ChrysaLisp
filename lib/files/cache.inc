@@ -56,12 +56,15 @@
 
 (defun cache-uses (file text)
 	; (cache-uses file text) -> paths
-	;the files a file's text imports, and the natives of the folder of one
-	;it binds them from, its lisp.vp, any form so begun, a comment's too
+	;the files a file's text imports, the shaders it loads, and the
+	;natives of the folder of one it binds them from, its lisp.vp, any
+	;form so begun, a comment's too
 	(reduce (lambda (out part)
 			(cond
 				((starts-with "import \q" part)
 					(push out (path-to-absolute (first (split (slice part 8 -1) "\q")) file)))
+				((starts-with "shader-load \q" part)
+					(push out (path-to-absolute (first (split (slice part 13 -1) "\q")) file)))
 				((starts-with "path-to-absolute \q" part)
 					(push out (cat (path-dir file) "/lisp.vp"))))
 			out)
@@ -69,8 +72,9 @@
 
 (defun cache-imports (file)
 	; (cache-imports file) -> paths
-	;a file and all it imports, on through what those import, and the
-	;natives they bind: the sources of what a file's code makes. Kept by
+	;a file and all it imports, on through what those import, the shaders
+	;they load and the natives they bind: the sources of what a file's
+	;code makes. Kept by
 	;the node while none of them has changed its age
 	(defq kept (. *cache_imports* :find file))
 	(or (and kept (every (lambda (f a) (= (age f) a)) (first kept) (second kept)) (first kept))
