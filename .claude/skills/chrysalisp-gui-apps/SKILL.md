@@ -862,9 +862,11 @@ Key points:
 	list kept by hand, which goes stale without a word. A thing is made
 	with no lock, so a farm's children make side by side, and written under
 	the lock of the app's folder, looked for again first; `[keep_most]`
-	bytes the folder is trimmed to, the oldest first, a file read written
-	again an hour on so those used stay: Drive keeps 1 GB, a minute of
-	driving some 180 MB. `system/test_cache`.
+	bytes the folder is trimmed to, the oldest written first: Drive keeps
+	1 GB, a minute of driving some 180 MB. A change to any of a thing's
+	sources makes it again, as `make` does: a change to a library every
+	child imports remakes all of an app's at its next run, which is right,
+	not a fault (Chris, 2026-12-08). `system/test_cache`.
 
 ## Running GUI Code & Inspecting View Trees
 

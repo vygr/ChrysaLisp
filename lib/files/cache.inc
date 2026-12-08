@@ -17,8 +17,7 @@
 ; children of a farm make theirs side by side, and written under the lock
 ; of the app's folder, service/lock, looked for again first, so it is
 ; written the once; and the folder is trimmed under it to what the app
-; keeps at most, if it says, the oldest first, a file read written again
-; once an hour so those used stay.
+; keeps at most, if it says, the oldest written first.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/crypto/sha256.inc")
@@ -29,10 +28,9 @@
 
 ;where what is made is kept, how long a file's hash is kept before it is
 ;trusted, as a file changed in the second it was hashed would keep its
-;age, seconds, the bytes of a kept file's length, how long a file read is
-;left before it is written again as used, seconds, and how much of the
+;age, seconds, the bytes of a kept file's length, and how much of the
 ;most is written by a node between trims of a folder
-(defq +cache_root "cache/" +cache_settle 2 +cache_head 8 +cache_fresh 3600 +cache_trim 8)
+(defq +cache_root "cache/" +cache_settle 2 +cache_head 8 +cache_trim 8)
 
 ;the hashes of the files of the node, (age hash), what is kept in its
 ;memory, and how much each app has written since its folder was trimmed,
@@ -128,12 +126,7 @@
 	;all if not said
 	(defq folder (cat +cache_root app) file (cat folder "/" (cache-key what sources)))
 	(cond
-		((defq data (cache-read file))
-			;one used and not written for a while written again, so the
-			;oldest are those least used
-			(and keep_most (< (age file) (- (/ (pii-time) 1000000) +cache_fresh))
-				(with-lock folder (save (cat (char (length data) +cache_head) data) file)))
-			data)
+		((cache-read file))
 		(:t (defq data (make))
 			(with-lock folder
 				(unless (cache-read file)
