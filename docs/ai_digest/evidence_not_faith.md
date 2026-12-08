@@ -515,6 +515,28 @@ The task made by hand first took 1,571ms an epoch: the keys of its bufs
 were checked with `eql` on a list, which compares big numbers as objects, so
 every step opened the bufs again and put the 55MB data set back on the GPU.
 
+## The Links Between Nodes
+
+How fast the nodes of a session talk over their shared memory links, the
+baseline to hold them to after a change to the links or to the host,
+`bench -m links`, `tests/bench/bench_links.lisp`. Measured on an M4, a
+session of 16 nodes, 2026-12-08, the best of five runs:
+
+| What | Time |
+|---|---|
+| A mail's round trip to another node | 145us |
+| A megabyte there and back | 7.5ns a byte, some 133 MB/s |
+| A system wide name heard by every other node | 63ms |
+
+Each is what the link's own timings give. A link polls at least every 100us
+when it is busy, `lk_sleep_min` of `sys/link/class.inc`, so a round trip of
+two crossings and a mail at each end is some 150us. Mail goes over in
+fragments of 6,104 bytes, five buffers to a channel, some 50us a fragment.
+A name declared, `@Gui` say, is sent at the declaring node's next ping
+tick, every 100ms, `ping_tick` of `sys/mail/class.inc`, and every node has
+it at once, so a command run on another node in those first 80ms does not
+see it: `launch` waits for the GUI's name since 2026-12-08 for that.
+
 ## The VP64 Target: A Blueprint for Silicon
 
 `VP64` is not merely an emulation fallback; it is a fully specified, clean,
