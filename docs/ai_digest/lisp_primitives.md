@@ -337,7 +337,9 @@ Searching algorithms and character-class predicates.
 		error. For a str in a str, `(found? text sub)` or `(substr text
 		sub)`, lib/text/searching.inc.
 
-*	**`bfind`**: Fast binary search for a byte within a sorted character-class.
+*	**`bfind`**: Fast binary search for a byte within a sorted character
+	class, as `(char-class)` of `lib/text/charclass.inc` makes one,
+	`docs/lisp/charclass.md`.
 
 	*	`(bfind char cls) -> :nil | idx`
 

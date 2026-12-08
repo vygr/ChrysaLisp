@@ -70,6 +70,10 @@ Copy `apps/template/` as the starting point for a new app:
 *	`utils.inc`, `clipboard.inc`, `undo.inc`: Helper, clipboard, and
 	undo/redo logic.
 
+*	`config.inc`: What the app was showing when last closed, kept in the
+	user's home, `(config-load)` and `(config-apply)` as `main` starts,
+	`(config-save)` as it ends, as below.
+
 Reference apps: `apps/desktop/docs/` (good but simple),
 `apps/tools/edit/` (complex, with services and RPC), and
 `apps/demos/boing/` (timer-driven animation).

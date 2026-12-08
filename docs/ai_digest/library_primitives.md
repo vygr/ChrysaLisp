@@ -2303,6 +2303,8 @@ Multi-cursor text engine, syntax coloring, pattern queries, and regex substituti
 *	**`tokenize-line` / `undoable` / `blank-line?`**: A line's tokens, for
 	the editor's colours, an edit that can be undone, and a blank line.
 
+Detail: `docs/lisp/searching.md`, `docs/lisp/charclass.md`.
+
 ## Whiteboard Documents and Boards
 
 `lib/cwb/`: the `.cwb` document of shapes and groups in layers, a board that

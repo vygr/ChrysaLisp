@@ -102,8 +102,11 @@ application. A developer would typically follow these steps:
 
 5.  **Organize Helper Functions:** Place general-purpose helper functions in
     `utils.inc`, clipboard logic in `clipboard.inc`, and undo/redo logic in
-    `undo.inc`. This organizational structure keeps the codebase clean and
-    manageable.
+    `undo.inc`. What the app was showing when it was last closed is kept in
+    `config.inc`: `*config*`, its version and its file in the user's home,
+    `(config-load)` and `(config-apply)` as `main` starts and
+    `(config-save)` as it ends, `docs/ai_digest/app_configuration.md`. This
+    organizational structure keeps the codebase clean and manageable.
 
 ### 3. Key Implementation Details Walkthrough
 
