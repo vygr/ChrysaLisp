@@ -46,7 +46,7 @@ Sections of this file:
 	`.md` wrapped at 80 columns with blank lines between elements.
 
 *	**[Documentation Index & AI Digest](#documentation-index--ai-digest)**
-	Where the 70 deep-dive documents are, through `LLM.md`. Go there for design
+	Where the deep-dive documents are, through `LLM.md`. Go there for design
 	rationale this skill only summarises.
 
 *	**[Core Architectural Philosophies](#core-architectural-philosophies)**
@@ -106,7 +106,7 @@ Sections of this file:
 
 For comprehensive architectural guides, design rationale, and system
 deep-dives, consult `LLM.md` in the workspace root. `LLM.md` is the master
-index and reading guide for all 68 technical documents in `docs/ai_digest/`,
+index and reading guide for all the technical documents in `docs/ai_digest/`,
 organized by category:
 
 *	**Core Architecture:** Genesis, philosophies, memory model, and object

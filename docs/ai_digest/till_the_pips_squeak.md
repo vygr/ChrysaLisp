@@ -20,8 +20,9 @@ things tried did not work, and they are here too.
 The brief was short. Squeeze the `:lisp` class till the pips come out. Save
 register use, save stack use, strip redundant code, and focus on the hot paths.
 Work in from the leaf methods, and let the savings ripple inwards. Everything
-must work in both a release and a debug build. And one priority above the
-others:
+must work in both a release and a debug build: there were two then, and
+since 2026-10-26 there is the one, `evidence_not_faith.md`. And one priority
+above the others:
 
 > We are wanting to crunch the stack use with no speed loss as the priority. So
 > any of the recursive core that can save a stack slot has a great effect on

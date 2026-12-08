@@ -333,8 +333,8 @@ not the number of files it wrote, which was the story, but the one task
 of the farm doing in turn what the workers could do at once.
 
 What the comparisons could not catch was a symbol that was not bound. A
-checked build makes it an error value and carries on; the release image,
-the one an install runs, reads whatever is there. The builds were the same,
+checked build makes it an error value and carries on; the release image of
+the time, the one an install then ran, read whatever was there. The builds were the same,
 the tests passed, and an install from the snapshot crashed. It was found
 under Wine and bisected in an hour, by installing each commit in a scratch
 tree. A debug build is not the only build; the image that installs gets

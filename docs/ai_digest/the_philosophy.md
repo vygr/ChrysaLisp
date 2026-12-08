@@ -125,8 +125,8 @@ When you're deeply immersed in this sequence-processing paradigm:
 
 Given the focus on "really small percentage improvements in the sequence
 processing primitives" and "the four Horsemen" (which are fundamental,
-powerful operations, likely `map!`, `filter!`, `reduce!`, and perhaps a
-fourth like `sort` or `find`), ChrysaLisp is designed to excel at this:
+powerful operations, `each!`, `some!`, `map!` and `reduce!`, as
+`docs/lisp/lisp.md` names them), ChrysaLisp is designed to excel at this:
 
 1. **Core Lisp Primitives:**
 

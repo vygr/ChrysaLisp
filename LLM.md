@@ -17,8 +17,8 @@ exists:
    capabilities.
 
 2. **[The Philosophy](docs/ai_digest/the_philosophy.md)** - Understanding
-   computation as sequence transformation and why the "Four Horsemen" (map,
-   filter, reduce, some) are central to the design.
+   computation as sequence transformation and why the "Four Horsemen",
+   `each!`, `some!`, `map!` and `reduce!`, are central to the design.
 
 3. **[Genesis](docs/ai_digest/genesis.md)** - The origin story: building
    guarantees from an unreliable sea, and how ChrysaLisp achieves absolute
@@ -334,6 +334,65 @@ Deep dives into meta-commentary and design philosophy:
     for every height, no hairs, and how a fault is found by scanning many
     worlds and a fix judged by its counts. Drive is the case; the library is
     `docs/lisp/mesh.md` and `docs/lisp/curve.md`.
+
+78. **[Services](docs/ai_digest/services.md)** - A service is a task with a
+    mailbox it gives a name to: how they are named, how far a name reaches,
+    how many of one there may be, and one of a kind.
+
+79. **[The Mesh](docs/ai_digest/mesh_net.md)** - How the machines of one
+    network with the same key find each other and stay joined, by the Net
+    service each session runs.
+
+80. **[The Link Protocol](docs/ai_digest/link_protocol.md)** - What one node
+    sends another over a link, byte by byte, so that something that is not
+    this code can speak it.
+
+81. **[Alien Nodes](docs/ai_digest/alien_nodes.md)** - The policy that a node
+    need not be ChrysaLisp, and what follows from it.
+
+82. **[Code Delivery](docs/ai_digest/code_delivery_design.md)** - How code
+    reaches the node that runs it: what install does and what runtime does,
+    how VP is translated and linked, and how a task sent out onto the network
+    gets the code it needs. The design as settled, question by question.
+
+83. **[The Source Service](docs/ai_digest/source_service.md)** - A Lisp task
+    sent to run on any node of the mesh, reading its files from the machine
+    that sent it, the node it runs on needing none of them.
+
+84. **[Rack](docs/ai_digest/rack.md)** - One command on every machine there
+    is: each tree made the same as this one's, and the command run on each.
+
+85. **[The Storage Service](docs/ai_digest/storage_service.md)** - A store of
+    objects spread over the machines of a mesh, each member keeping a share
+    on a volume of its own.
+
+86. **[Storage Design Notes](docs/ai_digest/storage_design_notes.md)** - How
+    the store came to be: the talk it began with, what Chris settled and in
+    his words, what was built and what each measurement found.
+
+87. **[Hashes and Ciphers](docs/ai_digest/crypto.md)** - `lib/crypto/`, the
+    hash and cipher primitives of the store and of TLS, and why each was
+    made as it is.
+
+88. **[The Tests Are a Cache of Results](docs/ai_digest/test_cache.md)** -
+    The unit tests' results kept, a module run again only when something it
+    stands on has changed.
+
+89. **[Motion](docs/ai_digest/motion.md)** - `lib/motion/`, a 2D scene graph
+    of vector figures that look after themselves, for motion graphics, vector
+    games and lessons.
+
+90. **[Set Logic of Polygons](docs/ai_digest/polygon_sets.md)** -
+    `lib/math/polygon.inc`, what is in either of two sets of polygons, in
+    both, in one and not the other, or in just one.
+
+91. **[The Whiteboard](docs/ai_digest/whiteboard.md)** - A board to draw on
+    where what is drawn is shapes, how it is made and how it is driven, by a
+    hand, a script or an AI.
+
+92. **[The Symbol Font](docs/ai_digest/symbol_font.md)** - `fonts/Symbols.ctf`,
+    the toolbars' font of a symbol for each thing a button does, and how it is
+    made.
 
 ---
 
