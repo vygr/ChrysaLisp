@@ -757,9 +757,9 @@ Arithmetic, bitwise math, trigonometry, and SIMD-like numerical vector operation
 
 *	**`n2i` / `n2q` / `n2d` / `n2f`**: Inter-type numerical conversion between
 	integer, fixed-point (48.16), 64-bit double and 32-bit float. A float holds
-	the 32 bits of an IEEE single in the low half of its value, its arithmetic
-	and compares in 32 bits, as a GPU's are, its maths by the double routines
-	rounded to the nearest float.
+	the 32 bits of an IEEE single in the low half of its value, its arithmetic,
+	compares and maths in 32 bits, as a GPU's are, by the `f_` routines of
+	`sys/math` as a double's are by the `d_`.
 
 	*	`(n2i num) -> num`
 
@@ -785,17 +785,17 @@ Arithmetic, bitwise math, trigonometry, and SIMD-like numerical vector operation
 
 	*	`(align num div) -> num`
 
-### Fixed-Point Trigonometry and Double Operations
-
+### Scalar Maths: Fixed, Double and Float
 
 *	**`exp` / `log` / `tanh`**: The exponential, natural log and hyperbolic
-	tangent of a double.
+	tangent of a double or a float, the answer of its kind; of a fixed, an
+	error.
 
-	*	`(exp double) -> double`
+	*	`(exp double | float) -> double | float`
 
-	*	`(log double) -> double`
+	*	`(log double | float) -> double | float`
 
-	*	`(tanh double) -> double`
+	*	`(tanh double | float) -> double | float`
 
 *	**`clamp`**: A number held between two others.
 
@@ -808,17 +808,19 @@ Arithmetic, bitwise math, trigonometry, and SIMD-like numerical vector operation
 
 	*	`(byte-swap num width) -> num`
 
-*	**`double-to-str`**: A double as text, to so many places.
+*	**`double-to-str`**: A double or a float as text, to so many places.
 
 	*	`(double-to-str double [precision]) -> str`
-*	**`sin` / `cos`**: Fixed-point sine and cosine operations.
 
-	*	`(sin fixed) -> fixed`
+*	**`sin` / `cos`**: Sine and cosine of a fixed, a double or a float, the
+	answer of its kind.
 
-	*	`(cos fixed) -> fixed`
+	*	`(sin fixed | double | float) -> fixed | double | float`
+
+	*	`(cos fixed | double | float) -> fixed | double | float`
 
 *	**`frac` / `floor` / `ceil` / `recip`**: Fractional part, floor, ceiling,
-	and reciprocal calculation.
+	and reciprocal, of a fixed, a double or a float, the answer of its kind.
 
 	*	`(frac fixed) -> fixed`
 
@@ -828,13 +830,17 @@ Arithmetic, bitwise math, trigonometry, and SIMD-like numerical vector operation
 
 	*	`(recip fixed) -> fixed`
 
-*	**`quant`**: Quantizes a double number to a specified tolerance.
+*	**`quant`**: Quantizes a double to a specified tolerance, of doubles
+	only.
 
 	*	`(quant double tol) -> double`
 
-### Numeric Vector Operations (`nums`, `fixeds`, `doubles`)
+### Numeric Vector Operations (`nums`, `fixeds`, `doubles`, `floats`)
 
-High-performance vector operations executed across packed numeric vectors.
+Vector operations across packed numeric vectors, each of the one class, the
+destination too, `nums-convert` alone taking two kinds. The raw storage
+vectors, `bytes`, `shorts` and `ints`, do no maths: they are converted to
+and from the others by `nums-convert`.
 
 *	**`nums-add` / `nums-sub` / `nums-mul` / `nums-div` / `nums-mod`**: Element-wise
 	vector arithmetic.
@@ -856,10 +862,12 @@ High-performance vector operations executed across packed numeric vectors.
 	*	`(nums-scale nums scale [nums]) -> nums`
 
 *	**`nums-convert`**: A vector of any kind of number into one of any kind,
-	nums, fixeds, doubles or floats, the destination made the source's
-	length, each element converted as its scalar would be.
+	nums, fixeds, doubles or floats, or the raw bytes, shorts and ints, the
+	destination made the source's length, each element converted as its
+	scalar would be; into raw storage each its low bits, out of it read
+	unsigned, or sign extended if signed.
 
-	*	`(nums-convert src dst) -> dst`
+	*	`(nums-convert src dst [signed]) -> dst`
 
 *	**`nums-add-scaled`**: The first vector plus the second times a scale,
 	in one pass, as `nums-scale` then `nums-add` without the vector between.
@@ -1157,22 +1165,25 @@ Lexical environment creation and variable manipulation.
 
 	*	`(list [elem ...]) -> list`
 
-*	**`nums`**: Constructs a 64-bit integer vector.
+*	**`nums`**: Constructs a 64-bit integer vector, the long of the raw sizes
+	too.
 
 	*	`(nums [num ...]) -> nums`
 
-*	**`fixeds`**: Constructs a 16.16 fixed-point vector.
+*	**`fixeds`**: Constructs a 48.16 fixed-point vector.
 
 	*	`(fixeds [fixed ...]) -> fixeds`
 
-*	**`doubles`**: Constructs a 64-bit double-precision double vector.
+*	**`doubles` / `floats`**: Construct a vector of 64-bit doubles, or of
+	32-bit floats packed 4 bytes an element.
 
 	*	`(doubles [double ...]) -> doubles`
 
 	*	`(floats [float ...]) -> floats`
 
 *	**`bytes`**, **`shorts`**, **`ints`**: Construct raw storage of 1, 2 and 4
-	byte elements, each a number's low bits, read back never sign extended.
+	byte elements, each a number's low bits, read back never sign extended;
+	`nums` is the 8 byte one.
 
 	*	`(bytes [num ...]) -> bytes`
 

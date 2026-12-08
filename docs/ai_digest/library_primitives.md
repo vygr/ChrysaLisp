@@ -36,6 +36,8 @@ it has one, is named at the end of its section.
 
 *	[Vector Paths and 2D Geometry](#vector-paths-and-2d-geometry)
 
+*	[Number Constants](#number-constants)
+
 *	[3D Mathematics, Meshes, and Isosurfaces](#3d-mathematics-meshes-and-isosurfaces)
 
 *	[Turns, Views and Plane Matrices](#turns-views-and-plane-matrices)
@@ -1177,6 +1179,21 @@ Macros for assembling declarative widget hierarchies.
 	*	`(profile-steepest hs step)`, `(profile-sharpest hs step)`,
 		`(profile-box hs w)` the running mean, `(profile-solve rows wants)` a
 		few equations by elimination.
+
+## Number Constants
+
+The constants of the two real kinds, the same set of each, a double's and a
+float's, in `lib/consts/numbers.inc`, so a library has them without the rest
+of the maths: a `+name` is put into the code where it is used.
+
+*	**`+double_0` to `+double_10`, `+double_-1` to `+double_-10`**: The whole
+	numbers as doubles, and `+float_0` and the rest as floats.
+
+*	**`+double_1/2` to `+double_1/20`, `+double_-1/2` to `+double_-1/20`**:
+	Their fractions, and the floats' the same, `+float_1/2` on.
+
+*	**`+double_pi` / `+double_hpi` / `+double_2pi`**: Pi, half and twice it,
+	as near as each kind holds it, and `+float_pi` and the rest.
 
 ## 3D Mathematics, Meshes, and Isosurfaces
 
