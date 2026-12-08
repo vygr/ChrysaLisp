@@ -1,7 +1,7 @@
 ---
 name: chrysalisp-net-testing
 display-name: ChrysaLisp Multi-Instance & Network Link Testing
-description: Use when running, debugging, or testing network links, server/client protocols, and multi-instance ChrysaLisp setups using -b and background processes, and whenever a machine that is not the user's is in the mesh, a friend's server dialled over the internet with mesh -t, before any sync or rack run.
+description: Use when running, debugging, or testing network links, server/client protocols, and multi-instance ChrysaLisp setups, several sessions on one machine, and whenever a machine that is not the user's is in the mesh, a friend's server dialled over the internet with mesh -t, before any sync or rack run.
 ---
 
 # ChrysaLisp Multi-Instance & Network Link Testing Skill
@@ -32,9 +32,9 @@ Find the task below and read that section in full before acting.
 	id of its service back, and play it from here. How to reach a service
 	whose name is not seen across machines.
 
-*	**[6. The `-b` (Base CPU Offset) Mechanism](#6-the--b-base-cpu-offset-mechanism)**
-	Read before launching a second instance by hand, it is what stops it
-	killing the first.
+*	**[6. Several Sessions On One Machine](#6-several-sessions-on-one-machine)**
+	Read before launching a second instance by hand: each is a session that
+	stops only itself, and how to keep two apart.
 
 *	**[7. Machines Of Others In The Mesh (Mandatory)](#7-machines-of-others-in-the-mesh-mandatory)**
 	A friend's server dialled over the internet with the same key: what
@@ -83,13 +83,12 @@ Validates TCP point-to-point network links (`service/net/link`), inter-node rout
 ### How It Works
 
 *	**Driver**: `tests/net/test_loopback.sh` orchestrates two independent ChrysaLisp VM instances on the local machine:
-	1. Runs `./stop.sh` to ensure a clean slate.
-	2. Launches the server instance (`tests/net/srv_loopback.lisp`) on CPU base 0, listening on port `:4567`.
-	3. Polls with `lsof` until port 4567 is active.
-	4. Launches the client instance (`tests/net/cli_loopback.lisp`) with CPU offset `-b 10`.
-	5. The client connects to `127.0.0.1:4567`, discovers all 10 remote server nodes (20 nodes total), and dispatches `(kernel-stats)` tasks to every remote node via `open-remote`.
-	6. Collects and validates all responses with rolling timeout and verifies all results originated from remote nodes.
-	7. Traps exit to terminate background processes via `./stop.sh`.
+	1. Launches the server, `tests/net/srv_loopback.lisp`, in the background, a session of its own, `-a -n 10`: ten nodes, alone, so it does not join the machine's mesh. Once its ten are up it listens on `:4567`.
+	2. Polls with `lsof` until port 4567 is active.
+	3. Launches the client, `tests/net/cli_loopback.lisp`, `-a -n 10` too, so the link it makes is the only way the two meet.
+	4. The client connects to `127.0.0.1:4567`, discovers all 10 remote server nodes (20 nodes total), and dispatches `(kernel-stats)` tasks to every remote node via `open-remote`.
+	5. Collects and validates all responses with rolling timeout and verifies all results originated from remote nodes, then ends, and its session with it.
+	6. The server sees the client's nodes go and ends, and its session with it; one no client came to ends after a minute. The driver waits for it. No `stop.sh`, which would stop every node of the machine, a desktop of the user's too.
 
 ### How to Run
 
@@ -167,13 +166,26 @@ one. It is not a suite module, it is not named `test_`.
 
 ---
 
-## 6. The `-b` (Base CPU Offset) Mechanism
+## 6. Several Sessions On One Machine
 
-When debugging or writing custom network scripts across multiple instances on one machine:
+Each launch, `run.sh` or `run_tui.sh`, is a session: the nodes it started and
+those they start, with link names of their own, so two on one machine do not
+meet unless they link. A session stops only itself, `funcs.sh`: a TUI or a
+script when its first node exits, a desktop when its last front goes. Nothing
+else stops it, a killed launch script neither.
 
-*	**Instance 0 (Server)**: Launch without `-b` (default `base_cpu=0`). It executes `./stop.sh` on startup to clean up stale processes and binds ports on base nodes (0..9).
-*	**Instance 1 (Client)**: Launch with `-b 10`. The non-zero base offset instructs `funcs.sh` **not** to run `./stop.sh`, allowing the client to run alongside the background server on node IDs 10..19.
-*	**Exit Behavior**: Omitting `-f` ensures the process does not terminate other instances when it exits.
+*	**Two apart:** `-a`, alone, keeps a session from joining the machine's
+	mesh by itself, so a link between two, `service/net/link`, is the only way
+	they meet, as `test_loopback.sh` has it.
+
+*	**Ending:** a script ends its session by ending, `(pii-exit)`; one that
+	serves others ends when what it served has gone, or after a patience, as
+	`srv_loopback.lisp` does, never by being killed from outside.
+
+*	**Never `stop.sh`** to clear up after a test: it stops every node of the
+	machine, whoever started it, a desktop of the user's too. Stop a node of
+	your own by its pid. The `-b` base offset is gone with the shared stop it
+	kept a second instance from.
 
 ---
 

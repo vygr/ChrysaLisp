@@ -185,7 +185,8 @@
 			(script (cat " -run " script))
 			(:t told)))
 	(each (lambda ((i j))
-			;a link name is ???-???, the form the stop scripts clear away
+			;a link name is ???-???, the form stop.sh clears away; on Windows a
+			;link is a mapping of no file, gone with its nodes
 			(defq name (apply (const cat) (map! (lambda () (if (= (!) 3) "-" (elem-get chars (random 36)))) '() 0 7)))
 			(push names name)
 			(push (elem-get links i) name)
