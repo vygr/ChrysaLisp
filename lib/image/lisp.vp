@@ -392,42 +392,30 @@
 
 (defun jpg-line-ycc ()
 	;y cb cr, the samples of x of the three planes, made blue green and red
-	;by 2^16, each clamped to a byte, then alpha 255
+	;by 2^16, each clamped to a byte, a chain each, pipelined, then alpha
+	;255. Green reads cr before red has its register, and has cb's for its
+	;part of them once blue has read it
 	(assign '(:r14 :r0) '(blue green))
+	(assign `(,cb ,cr) '(green_part red))
 	(loop-start)
 		(vp-simd vp-cpy-rr `(,x) `(,y ,cb ,cr))
 		(vp-simd vp-mul-rr `(,yh ,cbh ,crh) `(,y ,cb ,cr))
 		(vp-simd vp-div-rr-u `(,hmax) `(,y ,cb ,cr))
 		(vp-simd vp-load-rrr-ub `(,ys ,cbs ,crs) `(,y ,cb ,cr) `(,y ,cb ,cr))
 		(vp-simd vp-sub-cr '(128) `(,cb ,cr))
-		;blue, y + 1.772 cb
-		(vp-cpy-rr cb blue)
-		(vp-mul-cr 116130 blue)
-		(vp-asr-cr 16 blue)
-		(vp-add-rr y blue)
-		(vp-max-cr 0 blue)
-		(vp-min-cr 255 blue)
-		(vp-store-rrc-b blue pix 0)
-		;green, y - (0.344 cb + 0.714 cr), its part of them in cb's register
-		(assign `(,cb) '(green_part))
-		(vp-mul-cr 22554 green_part)
-		(vp-cpy-rr cr green)
-		(vp-mul-cr 46802 green)
-		(vp-add-rr green green_part)
-		(vp-asr-cr 16 green_part)
-		(vp-cpy-rr y green)
-		(vp-sub-rr green_part green)
-		(vp-max-cr 0 green)
-		(vp-min-cr 255 green)
-		(vp-store-rrc-b green pix 1)
-		;red, y + 1.402 cr, in cr's register
-		(assign `(,cr) '(red))
-		(vp-mul-cr 91881 red)
-		(vp-asr-cr 16 red)
-		(vp-add-rr y red)
-		(vp-max-cr 0 red)
-		(vp-min-cr 255 red)
-		(vp-store-rrc-b red pix 2)
+		(vp-pipeline
+			;blue, y + 1.772 cb
+			`((vp-cpy-rr ,cb ,blue) (vp-mul-cr 116130 ,blue) (vp-asr-cr 16 ,blue)
+				(vp-add-rr ,y ,blue) (vp-max-cr 0 ,blue) (vp-min-cr 255 ,blue)
+				(vp-store-rrc-b ,blue ,pix 0))
+			;green, y - (0.344 cb + 0.714 cr)
+			`((vp-cpy-rr ,cr ,green) (vp-mul-cr 46802 ,green) (vp-mul-cr 22554 ,green_part)
+				(vp-add-rr ,green ,green_part) (vp-asr-cr 16 ,green_part)
+				(vp-cpy-rr ,y ,green) (vp-sub-rr ,green_part ,green)
+				(vp-max-cr 0 ,green) (vp-min-cr 255 ,green) (vp-store-rrc-b ,green ,pix 1))
+			;red, y + 1.402 cr
+			`((vp-mul-cr 91881 ,red) (vp-asr-cr 16 ,red) (vp-add-rr ,y ,red)
+				(vp-max-cr 0 ,red) (vp-min-cr 255 ,red) (vp-store-rrc-b ,red ,pix 2)))
 		(vp-cpy-cr 255 green)
 		(vp-store-rrc-b green pix 3)
 		(vp-add-cr 4 pix)

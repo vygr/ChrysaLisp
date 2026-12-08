@@ -440,7 +440,10 @@ for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 	wrote before it, or it throws. A chain may still read a register first
 	and only then use it as its own, a copy of a register to itself not a
 	write: `gui/pixmap/class.vp` `:to_argb32`, `(conv)` making each
-	channel's chain from its masks, the first user.
+	channel's chain from its masks, the first user, and `lib/image/lisp.vp`
+	`jpg-line-ycc`, blue green and red each a sum as it is written, green
+	reading `cr` before red has its register: the order of the chains is
+	part of the code, and the check proves it.
 
 *	**A name for a register is a binding in the function's environment,**
 	with the traps of any binding (2026-12-08, the lanes put on `lib/`):
