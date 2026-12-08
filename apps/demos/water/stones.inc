@@ -2,8 +2,11 @@
 ; Water's stones, the shapes the reef is strewn with, and the job a child of
 ; its farm does to make one. Each is a field in the cube -1 to 1, less than
 ; 0 inside, made a mesh by (Mesh-iso) at 0 and lit smooth, as Space's rocks
-; are, a few of each kind made the once, at two sizes, and each stone on
-; the floor one of them, turned and sized; chunk.inc says where they lie.
+; are, a few of each kind made the once, at three levels of detail, each
+; with its place and normal on the level coarser, lib/mesh/morph.inc, so
+; one becomes the next as it goes further off and none pops; and each
+; stone on the floor one of them, turned and sized; chunk.inc says where
+; they lie.
 ;
 ; Sandstone: layered, each bed of it set in or out a little from the next,
 ; ledges all round it; a slab of a whole bed, wide and flat, lying level,
@@ -15,6 +18,7 @@
 
 (import "lib/mesh/rock.inc")
 (import "lib/mesh/mesh.inc")
+(import "lib/mesh/morph.inc")
 (import "lib/math/scene.inc")
 (import "lib/gpu/shader.inc")
 (import "lib/gpu/vp.inc")
@@ -23,10 +27,10 @@
 (env-push)
 
 ;the kinds of stone: sandstone slabs, basalt boulders, basalt columns, how
-;many of each, and of all; how fine each of the two meshes of a kind is,
-;near to and further off
+;many of each, and of all; how fine each of the three meshes of a kind
+;is, near to, further off and far off, where the water hides most of it
 (defq +sandstones 6 +boulders 5 +columns 3 +stone_kinds (+ +sandstones +boulders +columns)
-	+stone_sizes ''(22 16 9) +stone_fines 3
+	+stone_sizes ''(44 22 11) +stone_fines 3
 	;the sandstones that are slabs of a whole bed, the rest pieces broken off
 	+slabs 3)
 
@@ -205,15 +209,22 @@
 		((defq u (nums-add n (doubles (* lx +piece_lean) +double_0 (* lz +piece_lean))))
 			(list (nums-scale u (recip (sqrt (nums-dot u u)))) +piece_sink))))
 
-(defun stone-mesh (kind fine)
-	; (stone-mesh kind fine) -> str
-	;the mesh of a kind of stone, as the shaders want it, a vertex where it
-	;is and its normal, lit smooth; fine, 0 near to, 1 further off, 2 far off
+(defun stone-corners (kind fine)
+	; (stone-corners kind fine) -> floats
+	;a kind of stone at a level of detail, its corners, each where it is
+	;and its normal, lit smooth; fine, 0 near to, 1 further off, 2 far off
 	(defq picks (iso-picks (+ 7919 (* kind 104729)) 80) size (elem-get +stone_sizes fine))
-	(mesh-corners-smooth (Mesh-iso (cond
+	(push (floats) (mesh-corners-smooth (Mesh-iso (cond
 		((< kind +sandstones) (Iso-sandstone size picks (>= kind +slabs)))
 		((< kind (+ +sandstones +boulders)) (boulder-iso size picks))
-		((Iso-columns (* size 2) picks))) +double_0)))
+		((Iso-columns (* size 2) picks))) +double_0))))
+
+(defun stone-mesh (kind fine)
+	; (stone-mesh kind fine) -> floats
+	;the mesh of a kind of stone, as the shaders want it, a vertex where it
+	;is and its normal, and its place and normal on the level coarser, its
+	;own at the coarsest
+	(mesh-morph (stone-corners kind fine) (if (< fine (dec +stone_fines)) (stone-corners kind (inc fine)))))
 
 ;module
 (export-symbols '(stone-mesh stone-slab stone-pick stone-lie +stone_kinds +stone_fines))

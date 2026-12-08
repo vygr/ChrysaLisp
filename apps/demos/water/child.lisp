@@ -36,12 +36,15 @@
 	(mail-send mbox (cat (slice reply 0 +chunk_reply_size) (doubles-str stones) (shader-verts-str (nums-convert mesh (floats))))))
 
 (defun make-stone (key mbox id kind fine)
-	(defq reply (setf-> (str-alloc +chunk_reply_size)
+	(defq reply (slice (setf-> (str-alloc +chunk_reply_size)
 			(+job_reply_key key)
-			(+chunk_reply_id id)))
-	(defq mesh (if (< kind +stone_kinds) (stone-mesh kind fine) (weed-mesh (- kind +stone_kinds) fine)))
-	(mail-send mbox (cat (slice reply 0 +chunk_reply_size)
-		(if (and (< kind +stone_kinds) (= fine 0)) (bake-mesh (push (floats) mesh) 7) "") mesh)))
+			(+chunk_reply_id id)) 0 +chunk_reply_size))
+	(cond
+		;a stone, its finest with its shape before it
+		((< kind +stone_kinds)
+			(defq mesh (stone-mesh kind fine))
+			(mail-send mbox (cat reply (if (= fine 0) (bake-mesh mesh 13) "") (shader-verts-str mesh))))
+		((mail-send mbox (cat reply (weed-mesh (- kind +stone_kinds) fine))))))
 
 (defun make-fish (key mbox id kind)
 	(defq reply (setf-> (str-alloc +chunk_reply_size)

@@ -91,8 +91,14 @@
 	stone_bakes (map! (lambda () :nil) '() 0 +stone_kinds) stones_waiting (list)
 	;how far off the stones are drawn, of how far the frame sees, where
 	;the water hides them all, whatever their size, so none is seen to come;
-	;and how near the finest mesh of one is drawn, and the next, for size 1
+	;and how near the finest mesh of one is drawn, and the next, for size 1,
+	;each brought to the next one's shape from +morph_from to +morph_to of
+	;the way, stone_vertex.shader, the coarsest never
 	+stone_hidden (n2d 0.8) +stone_fine (n2d 20) +stone_coarse (n2d 45) stones_drawn 0
+	+morph_from (n2d 0.6) +morph_to (n2d 0.95)
+	stone_morphs (list (doubles (* +morph_from +stone_fine) (* +morph_to +stone_fine))
+		(doubles (* +morph_from +stone_coarse) (* +morph_to +stone_coarse))
+		(doubles (n2d 1000000000) (n2d 1000000001)))
 	;the world: how far round it goes, how big a chunk is, how many go
 	;round, the levels of chunks there are, and how big a cell of the
 	;lattice is and how far apart its levels are, field.shader
@@ -1237,12 +1243,13 @@
 						(neg +chunk_reach))
 					(push out (list mid (list (list 'model (mat4x4-translate (- (* (n2d cx) +chunk) (first eye))
 							(- (* (n2d cy) +chunk) (second eye)) (- (* (n2d cz) +chunk) (third eye)))) lens vvals_eye) pvals))))))
-	;each kind and fineness one draw of all its instances
-	(defq stone_v (list lens vvals_eye (list 'stone_reach reach))
+	;each kind and fineness one draw of all its instances, a stone's told
+	;where its fineness is brought to the next
+	(defq stone_vs (map (# (list lens vvals_eye (list 'stone_reach reach) (list 'morph %0))) stone_morphs)
 		weed_v (list lens vvals_eye (list 'stone_reach reach) (list 'time seconds)))
 	(. groups :each (lambda (id group)
 		(push stones (if (< (/ (- id +mesh_stone) +stone_fines) +stone_kinds)
-			(list (list id (apply (const cat) group)) stone_v pvals '() stone_files)
+			(list (list id (apply (const cat) group)) (elem-get stone_vs (% (- id +mesh_stone) +stone_fines)) pvals '() stone_files)
 			(list (list id (apply (const cat) group)) weed_v pvals '() weed_files :none)))))
 	(setq stones_drawn shown)
 	(cat out stones))

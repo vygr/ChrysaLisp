@@ -104,7 +104,9 @@ and how many sub-frames, AA 4 to AA off, when the GPU draws them.
   face, so it covers the seam with its neighbours.
 * `stones.inc` and `weeds.inc`: the shapes of the stones and weed, a few
   of each kind made once at three levels of detail; `chunk.inc` says where
-  they lie.
+  they lie. A stone's levels are 44, 22 and 11 samples across, the
+  columns twice that, each morphing to the next as it goes further off,
+  at 20 and 45 times its size, so none pops, `lib/mesh/morph.inc`.
 * `fish.inc`: the fish, their meshes and how the schools move.
 * `route.inc`: the job a child does for the auto pilot, the line down the
   middle of a tunnel from one junction to the next, or over the reef.
