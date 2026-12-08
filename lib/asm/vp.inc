@@ -265,3 +265,34 @@
 								(throw "vp-simd, a register one lane writes is in another !" (list d v)))) v)) dv))
 			(if (eql op vp-swp-rr) (list (first v) (last v)) (list (last v)))))
 	(each! op v))
+
+(defun vp-pipeline (&rest chains)
+	;chains of VP, each a list of forms, `((vp-cpy-rr ,a ,b) ...), the
+	;work of each its own, interleaved: the first form of each chain, then
+	;the second of each, and so on, each evaluated in turn, so the work of
+	;one fills the gaps of the others on the CPU's functional units. Each
+	;chain must work as if alone: none reads or writes a register another
+	;has written before it in that order, or it throws. The last register
+	;of a form is the one written, of every op but a store, which writes
+	;none, and a swap, which writes both; a register copied to itself is
+	;not written
+	(defq forms (list) by (env 11))
+	(each! (lambda ()
+			(defq k (!))
+			(each (lambda (chain)
+					(if (< k (length chain)) (push forms (list (!) (elem-get chain k)))))
+				chains))
+		'() 0 (max-length chains))
+	(each (lambda ((c form))
+			(defq op (str (first form)) args (rest form))
+			(each (lambda (r)
+					(and (vp-reg? r) (defq w (get r by)) (/= w c)
+						(throw "vp-pipeline, a register another chain wrote before !" (list r form))))
+				args)
+			(cond
+				((starts-with "vp-store" op))
+				((starts-with "vp-swp" op) (def by (first args) c (second args) c))
+				((and (eql op "vp-cpy-rr") (eql (first args) (second args))))
+				((vp-reg? (defq d (last args))) (def by d c))))
+		forms)
+	(each (# (eval (second %0))) forms))

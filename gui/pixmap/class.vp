@@ -457,20 +457,15 @@
 				(and (/= dw 0) (/= sm 0) (push pipe `(vp-and-cr ,dm ,dr)))))
 		pipe)
 
-	(defun pipeline (&rest pipes)
-		(defq plen (max-length pipes))
-		(each (# (while (< (length %0) plen) (push %0 :nil))) pipes)
-		(each (const eval) (apply (const zip) pipes)))
-
 	(defun to-argb32 (am rm gm bm)
 		(cond
 			((= am 0)
 				(vp-cpy-cr +argb_black a)
-				(pipeline
+				(vp-pipeline
 					(conv col sr r rm 0xff0000)
 					(conv col sg g gm 0x00ff00)
 					(conv col sb b bm 0x0000ff)))
-			(:t (pipeline
+			(:t (vp-pipeline
 					(conv col sa a am 0xff000000)
 					(conv col sr r rm 0x00ff0000)
 					(conv col sg g gm 0x0000ff00)

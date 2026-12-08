@@ -427,12 +427,20 @@ for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 	`(pipeline)` zips the channels' lists and `eval`s them, the chains
 	interleaved.
 
-*	**`vp-simd` or `pipeline`:** `vp-simd` for lanes of one op over like
-	things; channels that are not alike, a colour's three sums, are each a
-	chain of their own written as it reads, then `pipeline`d, the work of
-	each overlapping the others'. Interleaved, a chain may not write a
-	register another chain still reads, the hazard `vp-simd` refuses, so
-	chains sharing registers in place are right only in one order.
+*	**`vp-simd` or `vp-pipeline`,** both of `lib/asm/vp.inc`: `vp-simd`
+	for lanes of one op over like things; `(vp-pipeline chain ...)` for
+	work that is not alike, a colour's three sums, each a chain of its own,
+	a list of forms written as it reads, `` `((vp-cpy-rr ,col ,sr)
+	(vp-and-cr ,mask ,sr) ...) ``, interleaved: the first form of each
+	chain, then the second of each, so the work of one fills the gaps of
+	the others on the CPU's functional units, and an in-order core has
+	other work between an op and the next that needs it (Chris,
+	2026-12-08). Each chain must work as if alone, which it checks as the
+	forms go in that order: none reads or writes a register another chain
+	wrote before it, or it throws. A chain may still read a register first
+	and only then use it as its own, a copy of a register to itself not a
+	write: `gui/pixmap/class.vp` `:to_argb32`, `(conv)` making each
+	channel's chain from its masks, the first user.
 
 *	**A name for a register is a binding in the function's environment,**
 	with the traps of any binding (2026-12-08, the lanes put on `lib/`):
