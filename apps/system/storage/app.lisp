@@ -242,7 +242,7 @@
 	;the controls that are on are lit, as a radio bar's are: playing,
 	;still, following what comes, recording, trace, and this machine a
 	;member. Only when that is not as it was, a button changed is drawn again
-	(defq now (list *playing* (not (or *playing* *follow*)) :nil :nil :nil (and *follow* (not *playing*))
+	(defq now (list *playing* (nor *playing* *follow*) :nil :nil :nil (and *follow* (not *playing*))
 			(and *run* *live*) *record* *trace* *joined* *travels*)
 		now (map (# (if %0 :t :nil)) now))
 	(unless (eql (str now) (str *lit*))
@@ -409,7 +409,7 @@
 	;what is done comes back as it is recorded, and is drawn then
 	(defq svc (storage-service))
 	(cond
-		((not (and svc *run* *live*))
+		((nand svc *run* *live*)
 			(say "Snapshots are of the store of this system, live goes back to it."))
 		((= id +event_snap_take)
 			(defq name (. *snap_name* :get_text))

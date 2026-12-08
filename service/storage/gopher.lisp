@@ -221,7 +221,7 @@
 					(elem-set g +gopher_pass :nil)
 					:keep)
 				(:t :drop)))
-		((not (and at (< -1 at count)))
+		((nand at (< -1 at count))
 			;it is done, it said so or went off the end
 			(storage-record recorder member "gopher-done" (cat tag " " name))
 			(mail-send asker (str (list state trail)))
@@ -237,7 +237,7 @@
 			;one that had its time came back by itself, with what it had
 			;then, which is not an answer
 			(cond
-				((not (or *gopher_late* (> (pii-time) *gopher_until*)))
+				((nor *gopher_late* (> (pii-time) *gopher_until*))
 					(elem-set g +gopher_state next_state)
 					(elem-set g +gopher_at next_at)
 					(elem-set g +gopher_how 0)

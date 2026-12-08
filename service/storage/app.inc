@@ -811,7 +811,7 @@
 	;(storage-put-stream). :none if there is no object at from
 	(setd tick (lambda (byte_count) :t))
 	(cond
-		((not (and (defq info (storage-info src)) (defq there (storage-info dst)))) (list :lost :nil))
+		((nand (defq info (storage-info src)) (defq there (storage-info dst))) (list :lost :nil))
 		((not (defq entry (storage-stat from src))) (list :none :nil))
 		((/= (defq size (. info :find :block_size)) (. there :find :block_size))
 			;a block that can not be had ends the stream, which is not its end:
@@ -1340,7 +1340,7 @@
 	;few at a time. How many lines there were. Its names
 	;are its own, record_..., so that write finds its own
 	(defq record_mbox (mail-mbox) record_next 0 record_lines 0)
-	(while (and (< (pii-time) until) (not (and stop (mail-poll (list stop)))))
+	(while (and (< (pii-time) until) (nand stop (mail-poll (list stop))))
 		(when (>= (pii-time) record_next)
 			(each (# (storage-send %0 +storage_type_record (hex-encode record_mbox))) (storage-record-members group))
 			(setq record_next (+ (pii-time) 1000000)))
