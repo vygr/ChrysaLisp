@@ -403,8 +403,12 @@ for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 		chosen first: `(call :array :get_end ...  '(& :r0))` then loads
 		off `:r0` cost a copy, `(vp-rdef (& stack_end) (method-output
 		:array :get_end))` and loads off `stack_end` none, `gui/path/
-		gen_cubic.vp`. Underneath it is the one thing, a name set in
-		`*func_env*` (`assign-dst-type`'s `:k`).
+		gen_cubic.vp`. Underneath it is the one thing, a `set` of the
+		name in `*func_env*` (`assign-dst-type`'s `:k`), the scope of the
+		function being made, where the name is then bound. So in a helper
+		`defun` the two differ: its `vp-rdef` binds in the helper's own call
+		and ends with it, a name an output or an `assign` gives is in the
+		function's scope and stays bound after the helper returns.
 
 *	**A name for a register is a binding in the function's environment,**
 	with the traps of any binding (2026-12-08, the lanes put on `lib/`):
