@@ -243,13 +243,18 @@
 ;puedo vp instructions
 (defun vp-simd (op &rest v)
 	;one op over lanes, the vectors' elements of an index a lane. A vector
-	;shorter than the longest is extended by its last element, so '(1) or
-	;`(,r) goes to every lane. The lanes are one instruction: all read, then
-	;all written, so a register a lane writes is in no other lane of any of
-	;the vectors. The last vector is the one written, of every op but a
-	;store, which writes none, and a swap, which writes both
+	;shorter than the longest is extended by its last element, in a copy,
+	;never the list given, so '(1) or `(,r) goes to every lane. The lanes
+	;are one instruction: all read, then all written, so a register a lane
+	;writes is in no other lane of any of the vectors. The last vector is
+	;the one written, of every op but a store, which writes none, and a
+	;swap, which writes both
 	(defq max_len (max-length v))
-	(each (# (while (< (length %0) max_len) (push %0 (last %0)))) v)
+	(setq v (map (lambda (x)
+			(when (< (length x) max_len)
+				(setq x (cat x))
+				(while (< (length x) max_len) (push x (last x))))
+			x) v))
 	(unless (find op (const `'(,vp-store-rrc ,vp-store-rrc-i ,vp-store-rrc-s ,vp-store-rrc-b
 			,vp-store-rrr ,vp-store-rrr-i ,vp-store-rrr-s ,vp-store-rrr-b
 			,vp-store-frc ,vp-store-frr ,vp-store-drc ,vp-store-drr)))

@@ -322,7 +322,9 @@ registers named by `vp-rdef`, a lane each: there is no stack of registers
 for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 
 *	**A short vector is extended** by its last element to the length of
-	the longest, so one value goes to every lane: `(vp-simd vp-asr-cr
+	the longest, in a copy, the list given left as it was (it was pushed
+	onto till 2026-12-08, so a quoted `'(0 8)` in a function called twice
+	grew), so one value goes to every lane: `(vp-simd vp-asr-cr
 	`(,+fp_shift) `(,x ,y))`, `(vp-simd vp-mul-rr `(,r) `(,x ,y))`,
 	`(vp-simd vp-load-rcr `(,p) `(0 ,+long_size) `(,x ,y))`. It is not
 	cycled: offsets `(0 8)` against four lanes are `(0 8 8 8)`, so write
@@ -347,6 +349,38 @@ for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 	`gui/path/class.inc`. It runs in its caller's environment, so it may
 	name the caller's slots, `(:rsp slot_p1x)`, and says which it uses and
 	what it trashes in its comment.
+
+*	**Names and lanes put on old code** keep its registers and their
+	order where nothing is gained by changing them, `vp-simd` emitting its
+	lanes in order, so the VP is the same: `obj/vp/` of the file before
+	and after has no difference, which proves the rewrite. It caught a
+	`vp-ddef` name `tmp` made `:r2` by `gotoif-lisp-args-sig`, as below: a
+	name of a role, `work`, not `tmp`. Where the clarity is worth it the
+	registers and the flow may change (Chris, 2026-12-08), a chain made
+	real lanes with more registers: then each component still has the
+	same ops in the same order, so every number is the same to the bit, a
+	trash set that moves is written back and its callers checked, and old
+	and new are run side by side on the same input, every number printed
+	and compared, as the tests of it may not hold it exactly.
+	`lib/physics/lisp.vp` `move-step` is the pattern, a name per register
+	by its role over the whole function, a block that uses them for other
+	things a function of its own with its own `vp-ddef`.
+
+*	**A name for a register is a binding in the function's environment,**
+	with the traps of any binding (2026-12-08, the lanes put on `lib/`):
+
+	*	Taken already: `(get 'name)` on a fresh node says, but not of the
+		assembler's own, `entry` and `call` among them: grep `lib/asm/`
+		for its `defun` and `defmacro` too. Names found taken so: `reach`
+		`every` `nums` `last` `args` `bits` `s` `floor` `fill` `pad`
+		`sign` `num` `code` `bytes` `clear`, and `tmp` as above.
+
+	*	`vp-rdef` in a branch of a `vpif` binds for the whole function,
+		not the branch: a branch of registers of its own is a function.
+
+	*	A helper that runs a body lambda, `grid-each` say, runs it in its
+		own environment, so a name it binds hides the caller's in that
+		body: such a helper's own names take a prefix, `cell_`, `run_`.
 
 ## Calling Conventions & Register Introspection
 
