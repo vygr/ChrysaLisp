@@ -408,7 +408,12 @@ for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 		function being made, where the name is then bound. So in a helper
 		`defun` the two differ: its `vp-rdef` binds in the helper's own call
 		and ends with it, a name an output or an `assign` gives is in the
-		function's scope and stays bound after the helper returns.
+		function's scope and stays bound after the helper returns. Code
+		so named keeps working when a declaration's registers change, the
+		names following it, where code of `:r` numbers breaks or copies.
+		It is no compiler (Chris, 2026-12-08): what is live over a call,
+		what the call trashes and what goes to a slot are still the
+		writer's to know.
 
 *	**A name for a register is a binding in the function's environment,**
 	with the traps of any binding (2026-12-08, the lanes put on `lib/`):
