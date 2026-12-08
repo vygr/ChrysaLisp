@@ -417,7 +417,7 @@
 (assert-true "in a minute or two" (and (> mo_time 60.0) (< mo_time 180.0)))
 (assert-true "there was mail" (> mo_letters 0))
 (assert-eq "the mail is on top of what came later" 0 mo_buried)
-(print "the story took " (n2i mo_time) "s of its own time, at most " mo_most " figures at the top")
+(test-note (str "the story took " (n2i mo_time) "s of its own time, at most " mo_most " figures at the top"))
 
 ;code in cells, as a vdu has it: a narrow letter and a wide one are each in
 ;the middle of a cell, and a space is a cell, so columns line up
@@ -496,7 +496,7 @@
 	(task-slice))
 (assert-true "the build comes to its end" restart)
 (assert-true "in a few minutes" (and (> mo_time 60.0) (< mo_time 300.0)))
-(print "the build took " (n2i mo_time) "s of its own time, at most " mo_most " figures at the top")
+(test-note (str "the build took " (n2i mo_time) "s of its own time, at most " mo_most " figures at the top"))
 
 ;a rostrum's own random numbers, the same for the same seed
 (defq mo_r1 (Rostrum 10 10 :nil 7) mo_r2 (Rostrum 10 10 :nil 7) mo_r3 (Rostrum 10 10 :nil 8))
@@ -564,15 +564,14 @@
 	(task-slice))
 (defq mo_balls (. stage :find_nodes "ball") mo_wall (first (. stage :find_nodes "wall")))
 (assert-true "there are balls" (>= (length mo_balls) +min_balls))
-;a ball out is rare, the balls are made at random: each out is said, so a
-;run that has one says what it was
+;a ball out is rare, the balls are made at random: each out is said in
+;the check's failure, so a run that has one says what it was
 (defq mo_out (filter (lambda (b) (nand (< -100.0 (get :fig_x b) 740.0) (< -100.0 (get :fig_y b) 580.0))) mo_balls))
-(each (lambda (b)
-		(print "a ball out of " (length mo_balls) ": at " (get :fig_x b) " " (get :fig_y b)
-			", rate " (get 'rate (get :rate_x b)) " " (get 'rate (get :rate_y b)) ", size " (get :fig_sx b)
-			", walls " (map (# (get :axis %0)) (. stage :find_nodes "wall"))))
-	mo_out)
-(assert-true "the walls keep them in" (empty? mo_out))
+(assert-eq "the walls keep them in" "" (join (map (lambda (b)
+			(str "a ball out of " (length mo_balls) ": at " (get :fig_x b) " " (get :fig_y b)
+				", rate " (get 'rate (get :rate_x b)) " " (get 'rate (get :rate_y b)) ", size " (get :fig_sx b)
+				", walls " (map (# (get :axis %0)) (. stage :find_nodes "wall"))))
+		mo_out) "; "))
 (assert-true "and meeting each other does not speed them up" (every (lambda (b)
 			(defq vx (get 'rate (get :rate_x b)) vy (get 'rate (get :rate_y b)))
 			(< (sqrt (+ (* vx vx) (* vy vy))) 180.0))
