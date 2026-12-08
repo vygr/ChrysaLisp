@@ -17,12 +17,7 @@
 ;of the bound of its middle level, so they are the one rock and it
 ;tumbles about it, its shape that level's at every level. A rock's is
 ;kept, lib/files/cache.inc, by its seed, its level and the files whose
-;code makes it, so it is made the once
-
-;the files whose code makes a rock
-(defq +rock_sources ''("apps/demos/space/child.lisp" "apps/demos/space/rock.inc" "lib/mesh/rock.inc"
-	"lib/mesh/surface.inc" "lib/mesh/mesh.inc" "lib/mesh/morph.inc" "lib/mesh/lisp.vp"
-	"lib/physics/bake.inc" "lib/math/scene.inc"))
+;code makes it, this file and all it imports, so it is made the once
 
 (defun rock-corners (seed level)
 	; (rock-corners seed level) -> floats
@@ -70,7 +65,7 @@
 			((eql command "buoy") (part-made (buoy-mesh) :t))
 			((eql command "missile") (part-made (missile-mesh) :t))
 			((starts-with "(" command) (part-made (exec (first (read (string-stream command)))) :nil))
-			((cache-made "space" (cat "rock " command " " (str level)) +rock_sources
+			((cache-made "space" (cat "rock " command " " (str level)) (cache-imports "apps/demos/space/child.lisp")
 				(lambda () (rock-level (str-as-num command) level))))))))
 
 (defun main ()

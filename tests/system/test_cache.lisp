@@ -32,6 +32,13 @@
 (assert-eq "a key is the same each time" (cache-key "a" tc_sources) (cache-key "a" tc_sources))
 (assert-eq "a key is 64 hex digits" 64 (length (cache-key "a" tc_sources)))
 
+;a file's sources: it, what it imports on through, and their natives
+(defq tc_imports (cache-imports "lib/files/cache.inc"))
+(assert-true "a file among its own sources" (find "lib/files/cache.inc" tc_imports))
+(assert-true "what it imports" (find "service/lock/app.inc" tc_imports))
+(assert-true "and on through, sha256 imports its natives" (find "lib/crypto/lisp.vp" tc_imports))
+(assert-true "each the once" (= (length tc_imports) (length (reduce (lambda (u f) (if (find f u) u (push u f))) tc_imports (list)))))
+
 ;in memory: found while held, the one object, let go of when none holds it
 (defq tc_obj (cache-kept "test cache obj" tc_sources (# (list (tc-make 1)))))
 (assert-true "kept, the same object" (eql tc_obj (cache-kept "test cache obj" tc_sources (# (list 2)))))
@@ -46,3 +53,11 @@
 
 (pii-remove tc_folder)
 (assert-eq "its folder gone" 0 (age tc_folder))
+
+;kept to so many bytes: past them the oldest let go of, the newest kept
+(defq tc_trim (cat tc_app "_trim") tc_big (pad "" 1000 "x"))
+(times 20 (cache-made tc_trim (str "t" (!)) tc_sources (# (cat tc_big)) 8000))
+(bind '(tc_names &ignore) (dir-list (cat "cache/" tc_trim)))
+(assert-true "kept to what it may keep" (<= (length tc_names) 8))
+(assert-true "the newest kept" (find (cache-key "t19" tc_sources) tc_names))
+(pii-remove (cat "cache/" tc_trim))

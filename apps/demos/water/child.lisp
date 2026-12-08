@@ -17,11 +17,9 @@
 ;field's functions are made the first time
 
 ;a stone's mesh is kept, lib/files/cache.inc, by its kind, how fine and
-;the files whose code makes it, so it is made the once
-(defq kernels :nil funcs :nil
-	+stone_sources ''("apps/demos/water/child.lisp" "apps/demos/water/stones.inc" "lib/mesh/rock.inc"
-		"lib/mesh/surface.inc" "lib/mesh/mesh.inc" "lib/mesh/morph.inc" "lib/mesh/lisp.vp"
-		"lib/physics/bake.inc" "lib/math/scene.inc"))
+;the files whose code makes it, this file and all it imports, so it is
+;made the once
+(defq kernels :nil funcs :nil)
 
 (defun make-route (key mbox id cave data)
 	(unless funcs (setq funcs (route-funcs)))
@@ -48,7 +46,7 @@
 	(cond
 		;a stone, its finest with its shape before it
 		((< kind +stone_kinds)
-			(mail-send mbox (cat reply (cache-made "water" (cat "stone " (str kind) " " (str fine)) +stone_sources
+			(mail-send mbox (cat reply (cache-made "water" (cat "stone " (str kind) " " (str fine)) (cache-imports "apps/demos/water/child.lisp")
 				(lambda ()
 					(defq mesh (stone-mesh kind fine))
 					(cat (if (= fine 0) (bake-mesh mesh 13) "") (shader-verts-str mesh)))))))

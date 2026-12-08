@@ -856,7 +856,15 @@ Key points:
 	`(cache-kept what sources make)`, or `(cache-find)` and `(cache-keep)`
 	of one made by a farm, let go of by `(cache-flush)` once none holds it.
 	A farm's child calls them about its job, so the app is the same either
-	way: Space's rocks and Water's stones. `system/test_cache`.
+	way: Space's rocks, Water's stones, Drive's circuit and its land and
+	road chunks. The sources are `(cache-imports file)`, the child's own
+	file and all it imports on through and the natives they bind, never a
+	list kept by hand, which goes stale without a word. A thing is made
+	with no lock, so a farm's children make side by side, and written under
+	the lock of the app's folder, looked for again first; `[keep_most]`
+	bytes the folder is trimmed to, the oldest first, a file read written
+	again an hour on so those used stay: Drive keeps 1 GB, a minute of
+	driving some 180 MB. `system/test_cache`.
 
 ## Running GUI Code & Inspecting View Trees
 
