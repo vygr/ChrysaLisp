@@ -365,6 +365,10 @@
 	;the drivers trained, train.lisp's, read at each grid: the file, each
 	;other car's brain, :nil the rule's, and this car's in auto, the best's
 	+drivers_file "apps/demos/drive/drivers.tre" car_brains (list) my_brain :nil
+	;the step a driver is driven at, the step it learnt at, train.inc's
+	;+trial_dt: a frame as many of them as its time takes, so a slow frame
+	;drives no car further at a time than its driver knows
+	+driver_step (/ +double_1 (n2d 30))
 	;the colours of the roster's drivers, each its own, the training's, in
 	;the roster's order
 	driver_argbs (list)
@@ -553,10 +557,10 @@
 	;the way the road goes so far round, (race-angle)
 	(race-angle race s))
 
-(defun road-up (s across forward)
-	; (road-up s across forward) -> doubles
+(defun road-up (s across)
+	; (road-up s across) -> doubles
 	;up from the road so far round and across, (race-up)
-	(race-up race s across forward))
+	(race-up race s across))
 
 (defun marker-draw ()
 	; (marker-draw)
@@ -1262,13 +1266,16 @@
 		;watching the drivers trained race, each where the race says, (live-place)
 		((eql mode :train))
 		((and riding race (nempty? cars))
-			(each (lambda (car brain)
-					;its driver of the roster
-					(defq xy (race-nn brain race car))
-					(if my_cast (cast-asked my_cast (!) xy))
-					(bind '(x y) xy)
-					(race-drive race car x y dt))
-				cars car_brains))
+			;in steps of +driver_step, as its driver learnt
+			(defq n (max 1 (n2i (ceil (/ dt +driver_step)))) h (/ dt (n2d n)))
+			(times n
+				(each (lambda (car brain)
+						;its driver of the roster
+						(defq xy (race-nn brain race car))
+						(bind '(x y) xy)
+						(race-drive race car x y h))
+					cars car_brains))
+			(if my_cast (each (lambda (car brain) (cast-asked my_cast (!) (race-nn brain race car))) cars car_brains)))
 		((each (lambda (car) (elem-set car +car_v +double_0)) cars))))
 
 (defun my-frame ()
@@ -1277,7 +1284,7 @@
 	;on the road, and its three ways, forward its way laid on the road's
 	;bank, up from the road and to its right
 	(defq at (road-at ride across) way (doubles (cos angle) +double_0 (sin angle))
-		up (road-up ride across way) forward (vec-norm (nums-sub way (nums-scale up (nums-dot way up)))))
+		up (road-up ride across) forward (vec-norm (nums-sub way (nums-scale up (nums-dot way up)))))
 	(list at forward up (vec-norm (apply (const doubles) (vec-cross-3d forward up)))))
 
 (defun car-piece (groups id a u b spot colours)
@@ -1709,10 +1716,12 @@
 		((not riding)
 			(setq speed +double_0 gear 0 clutch +double_0 braking :nil slide +double_0 yaw +double_0 throttle +double_0 brake +double_0))
 		((eql mode :auto)
-			;the roster's last driver
-			(bind '(x y) (defq xy (race-nn my_brain race my_car)))
+			;the roster's last driver, in steps of +driver_step, as it learnt
+			(defq n (max 1 (n2i (ceil (/ dt +driver_step)))) h (/ dt (n2d n)) xy :nil)
+			(times n
+				(bind '(x y) (setq xy (race-nn my_brain race my_car)))
+				(my-drive x y h))
 			(if my_cast (cast-asked my_cast (length cars) xy))
-			(my-drive x y dt)
 			(race-gear-on))
 		((eql mode :steer)
 			(defq x (point-across) y (point-pedals dt))

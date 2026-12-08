@@ -199,12 +199,15 @@
 		((< turn (neg +double_pi)) (+ turn +double_2pi))
 		(turn)))
 
-(defun race-up (race s across forward)
-	; (race-up race s across forward) -> doubles
-	;up from the road so far round and across, banked with it, of a way
-	;along it
+(defun race-up (race s across)
+	; (race-up race s across) -> doubles
+	;up from the road so far round and across, banked with it and climbing
+	;with it: square to its way across and its way along, the road's own,
+	;whichever way a car on it points, so one turned across it in a crowd
+	;sits on it as any other
 	(defq up (vec-norm (apply (const doubles) (vec-cross-3d
-		(nums-sub (race-at race s (+ across +double_1/2)) (race-at race s (- across +double_1/2))) forward))))
+		(nums-sub (race-at race s (+ across +double_1/2)) (race-at race s (- across +double_1/2)))
+		(nums-sub (race-at race (+ s +double_1/2) across) (race-at race (- s +double_1/2) across))))))
 	(if (< (second up) +double_0) (nums-scale up +double_-1) up))
 
 (defun race-edge (race)
@@ -548,7 +551,7 @@
 	;the road's bank, up from the road and to its right
 	(defq s (elem-get car +car_s) across (elem-get car +car_across) at (race-at race s across)
 		a (elem-get car +car_angle) way (doubles (cos a) +double_0 (sin a))
-		up (race-up race s across way) forward (vec-norm (nums-sub way (nums-scale up (nums-dot way up)))))
+		up (race-up race s across) forward (vec-norm (nums-sub way (nums-scale up (nums-dot way up)))))
 	(list at forward up (vec-norm (apply (const doubles) (vec-cross-3d forward up)))))
 
 ;;;;;;;;;;;;;;;;
