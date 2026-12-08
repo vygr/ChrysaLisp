@@ -101,10 +101,14 @@
 	;all drawn, (nn-view-links); :out_names the outputs' names
 	(setd opts '())
 	(defq stage (Rostrum width height) layers (nn-layers model) columns (inc (length layers))
-		gap (/ width columns) top 40 bottom (- height 50) input_box :nil units (list) bars (list) links (list)
+		top 40 bottom (- height 50) input_box :nil units (list) bars (list) links (list)
 		maps (list) ins (nn-ins model) side (n2i (sqrt (n2d ins)))
 		as_columns (nn-option opts :columns :nil)
 		names (ifn (nn-option opts :out_names :nil) (map! (lambda () (str (!))) '() 0 (nn-outs model)))
+		named (reduce (lambda (m name) (max m (nn-view-width name 11))) names 0)
+		;of :columns, the columns spread evenly over what the outputs' names
+		;leave, so the last is never pushed onto the one before it
+		gap (if as_columns (/ (- width 36 named) (length layers)) (/ width columns))
 		in_units :nil strokes (list))
 	(nn-view-figure stage (nn-view-rect width height) +nn_view_back 0 0)
 	;not drawn yet
@@ -121,15 +125,15 @@
 		(:t (setq input_box :nil in_units (nn-view-column stage 18 ins top bottom))))
 	(nn-view-words stage (str ins) 16 (- top 22) 12)
 	(nn-view-words stage "in" 16 (- top 3) 11)
-	;each layer, the last as bars
+	;each layer, the last as bars; of :columns a layer's activation said
+	;only where it is not the one before's, so many layers fit
+	(defq said_act :nil)
 	(each (lambda ((kind lins outs act name w b shape))
 			(defq x (+ 16 (* (inc (!)) gap)) final (= (!) (dec (length layers))) title :nil)
 			(cond
 				;of :columns the outputs a column of units too, each named after it,
-				;the column moved in as far as its names need, all on the picture
+				;its names on the picture, (gap)
 				((and final as_columns)
-					(defq named (reduce (lambda (m name) (max m (nn-view-width name 11))) names 0))
-					(setq x (min x (- width 20 named)))
 					(setq bars (nn-view-column stage (+ x 2) outs top bottom +nn_view_spread_most))
 					(each (lambda (fig name)
 							(bind '(& uy) (nn-view-unit fig))
@@ -174,7 +178,10 @@
 						'() 0 outs)
 					(push units layer)))
 			;its size, and its activation under it, held off the right edge
-			(defq title (ifn title (str outs)) act (if (eql act :none) "" (rest (str act)))
+			(defq title (ifn title (str outs))
+				act (cond
+					((or (eql act :none) (and as_columns (eql act said_act))) "")
+					(:t (setq said_act act) (rest (str act))))
 				tx (min x (- width 6 (max (nn-view-width title 12) (nn-view-width act 11)))))
 			;pulled left, the activation a line lower, clear of the layer before
 			(nn-view-words stage title tx (- top 22) 12)

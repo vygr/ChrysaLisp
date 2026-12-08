@@ -1,0 +1,69 @@
+(report-header "Neural networks: a network's shape changed, what it learnt kept")
+
+(import "lib/nn/shape.inc")
+
+;a network of two hidden layers, its biases not 0, so its ReLUs are not
+;all at their corners, and what it gives of an input
+(defq ns_model (nn-model '((:input 6) (:dense 8 :relu) (:dense 8 :relu) (:dense 3 :tanh) (:loss :mse)))
+	ns_params (nn-init ns_model)
+	ns_x (doubles (n2d 0.5) (n2d -0.25) (n2d 0.75) (n2d 0.1) (n2d -0.6) (n2d 0.3))
+	ns_close (str-to-double "1e-12"))
+(each (lambda ((& & outs & & & b &ignore))
+		(each! (lambda () (elem-set ns_params (+ b (!)) (* (n2d 0.05) (n2d (inc (!)))))) '() 0 outs))
+	(nn-layers ns_model))
+
+(defun ns-out (description params)
+	; (ns-out description params) -> doubles
+	(defq model (nn-model description))
+	(cat (nn-forward model (nn-net model params) ns_x (nn-scratch model))))
+
+(defun ns-of (layers)
+	; (ns-of layers) -> (description params)
+	(nn-dense-net 6 layers :mse))
+
+(defun ns-same? (a b)
+	; (ns-same? a b) -> :t | :nil
+	(and (= (length a) (length b)) (< (nums-dot (defq d (nums-sub a b)) d) ns_close)))
+
+(defq ns_layers (nn-dense-layers ns_model ns_params) ns_was (ns-out (nn-description ns_model) ns_params))
+(assert-list-eq "three layers, each its rows" '(8 8 3) (map (# (length (second %0))) ns_layers))
+(assert-true "its layers back as the network they were"
+	(apply ns-same? (list ns_was (apply ns-out (ns-of ns_layers)))))
+(assert-list-eq "its description back" (nn-description ns_model) (first (ns-of ns_layers)))
+
+;a layer added after a hidden one passes on what it is given, the same
+(defq ns_deep (ns-of (nn-deepen ns_layers 0)))
+(assert-eq "deepened, three hidden layers" 3 (- (length (first ns_deep)) 3))
+(assert-true "deepened, as it was" (ns-same? ns_was (apply ns-out ns_deep)))
+
+;a layer widened, each copy and its first sharing what they pass on
+(defq ns_wide (ns-of (nn-widen ns_layers 1 (list (n2d 0.1) (n2d 0.5) (n2d 0.5)))))
+(assert-list-eq "widened by three" '(11 3) (map (# (second %0)) (slice (first ns_wide) 2 4)))
+(assert-true "widened, as it was" (ns-same? ns_was (apply ns-out ns_wide)))
+(assert-eq "params as many as the shape has"
+	(nn-params (nn-model (first ns_wide))) (length (second ns_wide)))
+
+;narrowed and taken out, of the shape asked, and still a network
+(defq ns_thin (ns-of (nn-narrow ns_layers 0 2)) ns_flat (ns-of (nn-shallow ns_layers 0)))
+(assert-eq "narrowed by two" 6 (second (elem-get (first ns_thin) 1)))
+(assert-eq "narrowed, three outputs" 3 (length (apply ns-out ns_thin)))
+(assert-eq "shallowed, one hidden layer" 1 (- (length (first ns_flat)) 3))
+(assert-eq "shallowed, params as many as the shape has"
+	(nn-params (nn-model (first ns_flat))) (length (second ns_flat)))
+
+;a step of a seed, within its limits, every time
+(defq ns_limits '(1 4 8 8 96))
+(each! (lambda ()
+		(bind '(description params) (nn-reshape ns_model ns_params (+ 1000 (!)) ns_limits))
+		(defq hidden (map (# (second %0)) (slice description 1 -3)))
+		(assert-true "a step within the limits"
+			(and (<= 1 (length hidden) 4) (every (# (<= 8 %0 96)) hidden)
+				(= (nn-params (nn-model description)) (length params)))))
+	'() 0 32)
+;at its least, only deepened or widened
+(defq ns_least (nn-model '((:input 6) (:dense 8 :relu) (:dense 3 :tanh) (:loss :mse))))
+(each! (lambda ()
+		(bind '(description &ignore) (nn-reshape ns_least (nn-init ns_least) (+ 2000 (!)) ns_limits))
+		(defq hidden (map (# (second %0)) (slice description 1 -3)))
+		(assert-true "at its least, more" (or (> (length hidden) 1) (> (first hidden) 8))))
+	'() 0 16)

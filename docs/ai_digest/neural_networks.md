@@ -19,12 +19,17 @@ kernels, what each does to the sums and why it was the one chosen.
 * `lib/nn/shaders/`, its five kernels, `gather`, `forward`, `loss`, `back`
   and `update`.
 * `lib/nn/view.inc`, the picture of a network, on `lib/motion`.
-* `lib/nn/es.inc`, evolution strategies, params bettered by their scores.
+* `lib/nn/shape.inc`, a network changed in shape, what it learnt kept.
+* `lib/nn/adam.inc`, Adam, params down their gradients each by its own
+  step.
+* `lib/nn/rl.inc`, reinforcement learning, PPO, an agent learnt from what
+  its acts earn.
   The library's reference, every function of it, is `docs/lisp/nn.md`.
 * `apps/science/digits/`, the app, `child.lisp` a child of its farm and
   `gpu.lisp` the task that drives the GPU.
-* `tests/math/test_nn.lisp` and `tests/gpu/test_nn_gpu.lisp`: the
-  gradients against the slope of the loss, and the GPU against the Lisp.
+* `tests/math/test_nn.lisp`, `test_nn_shape.lisp`, `test_nn_rl.lisp` and
+  `tests/gpu/test_nn_gpu.lisp`: the gradients against the slope of the
+  loss, shapes changed as they were, PPO, and the GPU against the Lisp.
 
 ## A model from a description
 

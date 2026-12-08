@@ -1,8 +1,9 @@
 # Neural Networks
 
 `lib/nn/` is a neural network made from a description of its layers: run
-forward, its gradients worked out, kept and made again, and bettered by
-evolution strategies where there is no gradient to take. How its sums are
+forward, its gradients worked out, kept and made again, changed in shape
+keeping what it learnt, and learnt by Adam, or by reinforcement where
+what it does is judged only by what it earns. How its sums are
 done, and why, is `docs/ai_digest/neural_networks.md`; the Digits app,
 `apps/science/digits/`, trains one on handwritten digits.
 
@@ -75,39 +76,86 @@ on the CPU.
   `lib/collections/tree.inc`, so a trained network is a file an app ships
   with and makes again of it alone.
 
-## Evolution strategies
+## A shape changed
 
-`lib/nn/es.inc` betters params by trying them, for what has no gradient
-to take, a race say: OpenAI's evolution strategies, Salimans et al. 2017.
+`lib/nn/shape.inc` changes the shape of a network of dense layers, its
+hidden layers ReLU, keeping what it has learnt as far as it can, as
+Chen, Goodfellow and Shlens's Net2Net does: for a search of shapes that
+goes on from what each has learnt, not from nothing.
+
+* `(nn-reshape model params seed limits) -> (description params)`: a step
+  of a seed within limits, `(least_depth most_depth step least_width
+  most_width)`: a hidden layer added, as it passes on what it is given, so
+  the network is as it was; one taken out, the two either side of it made
+  one; a layer widened by copies of its units, so it is as it was; or
+  narrowed, those it passes least on taken out.
+
+* `(nn-widen)` `(nn-narrow)` `(nn-deepen)` `(nn-shallow)`: each step, of
+  its layers, `(nn-dense-layers model params)`, made a network again by
+  `(nn-dense-net ins layers loss)`.
+
+## Adam
+
+`lib/nn/adam.inc`, Kingma and Ba 2015: params moved down their gradients,
+each by its own step, its gradients' mean lately over how big they have
+lately been.
+
+* `(adam-make params) -> state`: its state, beside the params it moves.
+
+* `(adam-step params grads state rate) -> params`: a step, in place.
+
+## Reinforcement learning
+
+`lib/nn/rl.inc` is an agent, a network that acts and learns from what its
+acts earn, actor and critic in one, by PPO, Schulman et al. 2017, its
+advantages by GAE. Its outputs are its heads in order, then its value,
+what it expects to earn from where it is; its last layer of no
+activation, `:none`, and its loss `:mse`.
 
 ```vdu
-(import "lib/nn/es.inc")
-(times steps
-	(defq trials (map! (lambda ()
-			(defq seed (next-seed))
-			(list seed (score (es-trial params seed sigma 1)) (score (es-trial params seed sigma -1))))
-		'() 0 pairs))
-	(es-step params trials sigma rate))
+(import "lib/nn/rl.inc")
+(defq model (nn-model '((:input 30) (:dense 32 :relu) (:dense 5 :none) (:loss :mse)))
+	agent (rl-agent model (nn-init model) '((:gauss 1) (:choice 3)) seed))
+(while racing
+	(defq obs (see) acted (rl-act agent obs))
+	(do (first acted))
+	(rl-keep agent obs acted (earned)))
+(rl-end agent +double_0)
+(rl-learn agent)
 ```
 
-* `(es-trial params seed sigma sign) -> params`: the params moved by sigma
-  times the noise of a seed, plus or minus. The noise is of the seed
-  alone, `lib/math/random.inc`, so a node given the params and a seed makes
-  the same trial as any other, and sends back only its score.
-* `(es-step params trials sigma rate) -> params`: each trial `(seed plus
-  minus)`, the scores of its two, the higher the better; the params moved
-  toward those that scored higher, by the ranks of the scores, so one
-  wild score does not run away with it.
-* `(es-ranks scores)`, `(es-noise params seed)`: its parts.
+* `(rl-agent model params heads seed [spreads keep rate]) -> agent`: a
+  head `(:gauss n)` is n numbers each drawn from a bell about the tanh of
+  its output, its spread learnt with it; `(:choice n)` one of n, by the
+  softmax of its outputs. Its numbers at random are of the seed, so it
+  acts the same on every node. keep, 0 to below 1, is how much of a
+  bell's noise is kept from one act to the next, the rest fresh, so a try
+  lasts several acts while each act is still drawn from its own bell: an
+  agent whose acts only tell over many of them, a foot on a brake, finds
+  them so. rate is its rate of learning, else `+rl_rate`.
 
-The step is of a size by its rate whatever the scores, so too high a rate
-never settles: tried on 20 numbers to be found, sigma 0.1 with rate 0.05
-came 600 times closer in 200 steps of 8 pairs, rate 0.2 only 6 times.
+* `(rl-act agent obs) -> (action logp value)`: each head's act drawn as
+  its chances have it, the log of the chance of all of it, and its value.
+  `(rl-best agent obs) -> action`: its likeliest, as when it is not
+  learning.
+
+* `(rl-keep agent obs acted earned)`: what an act earned. `(rl-end agent
+  value)`: a run of acts ended, value 0 if for good, its value there if cut
+  short.
+
+* `(rl-learn agent) -> (loss acts)`: all it was told learnt from, a few
+  passes in batches, each a step of Adam down the clipped loss, and
+  forgotten. Its numbers, the discount, GAE's lambda, the clip, the
+  weights of the value and the entropy, the passes, batch and rate, are
+  fixed, `+rl_` at its head, the usual of PPO.
 
 ## Tests
 
 `tests/math/test_nn.lisp`: every gradient against the slope of its loss,
 of `:cross_entropy` and `:mse`, the gradient of an error the loss's of the
-same, a model kept and made again to the bit, and evolution strategies
-finding numbers by their scores alone; `tests/gpu/test_nn_gpu.lisp`, the
-GPU against the Lisp.
+same, a model kept and made again to the bit;
+`tests/math/test_nn_shape.lisp`, every change of shape giving what the
+network gave before; `tests/math/test_nn_rl.lisp`, Adam to the foot of a
+bowl, every slope of the PPO loss against the loss either side of it, GAE
+by hand, and an agent learning the acts that earn;
+`tests/gpu/test_nn_gpu.lisp`, the GPU against the Lisp.

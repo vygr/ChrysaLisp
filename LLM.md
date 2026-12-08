@@ -320,8 +320,8 @@ Deep dives into meta-commentary and design philosophy:
     network from a description, and MNIST learnt on a farm of nodes or on
     the GPU: the vector operations and the shader kernels made for the sums,
     and why each was chosen. Its reference, the losses, the gradient of any
-    error, keeping a network and evolution strategies, is
-    `docs/lisp/nn.md`.
+    error, keeping a network, changing its shape, Adam and reinforcement
+    learning, PPO, is `docs/lisp/nn.md`.
 
 76. **[One Farm for the CPU and the GPU](docs/ai_digest/render_farm.md)** -
     How an app draws, or works numbers out, on the nodes of the CPU or on the

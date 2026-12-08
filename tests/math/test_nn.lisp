@@ -361,20 +361,3 @@
 (assert-eq "kept, its description" (str (nn-description nn_reg)) (str (nn-description nn_back_model)))
 (assert-eq "kept, its loss" :mse (nn-loss-kind nn_back_model))
 (assert-eq "kept, its params" nn_rparams nn_back_params)
-
-;evolution strategies, lib/nn/es.inc: numbers bettered by their scores alone
-(import "lib/nn/es.inc")
-(defq nn_goal (apply (const doubles) (map! (# (/ (n2d (- (!) 10)) +double_10)) '() 0 20))
-	nn_es (fill (doubles) 20 (n2d 0)) nn_sigma (n2d 0.1) nn_rate (n2d 0.05))
-(defun nn-es-score (v) (defq d (nums-sub v nn_goal (cat v))) (neg (nums-dot d d)))
-(defq nn_start (nn-es-score nn_es))
-(assert-eq "a trial of a seed is the same each time"
-	(es-trial nn_es 7 nn_sigma 1) (es-trial nn_es 7 nn_sigma 1))
-(assert-eq "ranks, least -1/2 to most 1/2" (doubles (n2d 0.5) (n2d -0.5) (n2d 0)) (es-ranks (doubles (n2d 9) (n2d -3) (n2d 2))))
-(times 200
-	(defq step (!) trials (map! (lambda ()
-			(defq seed (+ (* step 16) (!)))
-			(list seed (nn-es-score (es-trial nn_es seed nn_sigma 1)) (nn-es-score (es-trial nn_es seed nn_sigma -1))))
-		'() 0 8))
-	(es-step nn_es trials nn_sigma nn_rate))
-(assert-true "the numbers found by their scores alone" (> (nn-es-score nn_es) (/ nn_start (n2d 100))))
