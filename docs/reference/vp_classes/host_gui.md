@@ -72,8 +72,6 @@ the dirty regions of the frame freed, its views let go of, and its
 list, here, not on the host, as a view let go of may be the last of it
 ```
 
-### :frame_view -> service/gui/frame_view
-
 ### :init -> :nil
 
 ### :poll_event -> :nil

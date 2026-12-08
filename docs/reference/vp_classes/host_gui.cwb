@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 359
-	:height 529
+	:height 512
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 50
+	:next_id 49
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,13 +19,13 @@
 					:id
 					2
 					:items
-					((:list 47)
+					((:list 46)
 						((:list 11)
 							:shape
 							:id
 							3
 							:d
-							"M 8 0 L 325.16162 0 A 8 8 0 0 1 333.16162 8 L 333.16162 495 A 8 8 0 0 1 325.16162 503 L 8 503 A 8 8 0 0 1 0 495 L 0 8 A 8 8 0 0 1 8 0 Z"
+							"M 8 0 L 325.16162 0 A 8 8 0 0 1 333.16162 8 L 333.16162 478 A 8 8 0 0 1 325.16162 486 L 8 486 A 8 8 0 0 1 0 478 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -713,7 +713,7 @@
 							:stroke
 							0
 							:text
-							":frame_view"
+							":replay"
 							:font_size
 							12
 							:pos
@@ -733,7 +733,7 @@
 							:stroke
 							0
 							:text
-							":replay"
+							":update"
 							:font_size
 							12
 							:pos
@@ -742,32 +742,12 @@
 								321.00000
 							)
 						)
-						((:list 15)
-							:shape
-							:id
-							40
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":update"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								338.00000
-							)
-						)
 						((:list 13)
 							:shape
 							:id
-							41
+							40
 							:d
-							"M 0 352 L 333.16162 352"
+							"M 0 335 L 333.16162 335"
 							:stroke
 							4282140240
 							:width
@@ -780,7 +760,7 @@
 						((:list 17)
 							:shape
 							:id
-							42
+							41
 							:kind
 							:text
 							:fill
@@ -796,7 +776,27 @@
 							:pos
 							((:list 2)
 								12.00000
-								368.00000
+								351.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							42
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							"gui-deinit"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								12.00000
+								370.00000
 							)
 						)
 						((:list 15)
@@ -810,7 +810,7 @@
 							:stroke
 							0
 							:text
-							"gui-deinit"
+							"gui-event"
 							:font_size
 							12
 							:pos
@@ -830,7 +830,7 @@
 							:stroke
 							0
 							:text
-							"gui-event"
+							"gui-info"
 							:font_size
 							12
 							:pos
@@ -850,7 +850,7 @@
 							:stroke
 							0
 							:text
-							"gui-info"
+							"gui-init"
 							:font_size
 							12
 							:pos
@@ -870,7 +870,7 @@
 							:stroke
 							0
 							:text
-							"gui-init"
+							"gui-read-screen"
 							:font_size
 							12
 							:pos
@@ -890,7 +890,7 @@
 							:stroke
 							0
 							:text
-							"gui-read-screen"
+							"gui-update"
 							:font_size
 							12
 							:pos
@@ -910,33 +910,13 @@
 							:stroke
 							0
 							:text
-							"gui-update"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								472.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							49
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
 							"gui-video"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								12.00000
-								489.00000
+								472.00000
 							)
 						)
 					)

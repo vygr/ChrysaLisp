@@ -32,7 +32,6 @@
 	(dec-method :video_close :nil :virtual (:r0) (:r0))
 	(dec-method :update service/gui/update :static (:r0 :r1 :r2))
 	(dec-method :composite service/gui/composite :static (:r0) (:r7 :r8 :r9 :r10))
-	(dec-method :frame_view service/gui/frame_view :static (:r0) (:r0))
 	(dec-method :replay service/gui/replay :static (:r0) ())
 	(dec-method :frame_free service/gui/frame_free :static () ())
 	(dec-method :lisp_init service/gui/lisp_init :static (:r0 :r1) (:r0 :r1))
