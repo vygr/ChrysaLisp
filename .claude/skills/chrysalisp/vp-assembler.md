@@ -415,6 +415,15 @@ for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 		what the call trashes and what goes to a slot are still the
 		writer's to know.
 
+*	**The algorithm is the portable unit** (Chris, 2026-12-08): a
+	micro-compiler, below, with `vp-simd` and `vp-pipeline`, is the way to
+	write an algorithm that makes its VP at register level. It is shared
+	as a generator, inline, where the caller's own registers are wanted,
+	`(media-fft)`, `(canvas-over)`; or wrapped once in a method and called,
+	its registers those its declaration gives, `:pixmap :to_premul`.
+	Either way the algorithm is one source, and is what is kept, moved
+	and reused, not a copy of the code it makes.
+
 *	**The assembler is Lisp, a helper is a micro-compiler,**
 	`docs/ai_digest/dynamic_code.md`, read it first. A `defun` that emits
 	VP runs as the function is made, handed the caller's registers, and
