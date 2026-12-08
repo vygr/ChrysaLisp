@@ -86,9 +86,11 @@
 		(breakif '(:r1 = 0))
 		(vp-sub-cr 2 :r1)
 		(call :array :set_length '((:rsp slot_stack) :r1))
-		(call :array :get_end '((:rsp slot_stack)) '(& :r0))
-		(load-fields :r0 '(0 +long_size) '(:r1 :r2))
-		(save-fields :rsp '(slot_v1 slot_v2) '(:r1 :r2))
+		;the half on top, read where get_end gives its end
+		(vp-rdef (& stack_end) (method-output :array :get_end))
+		(call :array :get_end '((:rsp slot_stack)) `(& ,stack_end))
+		(load-fields stack_end '(0 +long_size) '(:r2 :r3))
+		(save-fields :rsp '(slot_v1 slot_v2) '(:r2 :r3))
 	(loop-end)
 	(call :array :deref '((:rsp slot_stack)))
 

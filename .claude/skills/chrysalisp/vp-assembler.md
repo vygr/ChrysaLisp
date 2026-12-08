@@ -395,6 +395,17 @@ for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 		those of `vp-rdef`, any name: a name bound again, either way, is
 		the register last given it, which is how `tmp` became `:r2`.
 
+	*	A method's own registers are named from its declaration:
+		`(vp-rdef (this key) (method-input :hmap :search))`, `(vp-rdef (&
+		iter bucket) (method-output :hmap :search))`, `class/hmap/class.vp`.
+		An entry, exit or call of those names then moves nothing. Name a
+		call's result where it lands so, never send it to a register
+		chosen first: `(call :array :get_end ...  '(& :r0))` then loads
+		off `:r0` cost a copy, `(vp-rdef (& stack_end) (method-output
+		:array :get_end))` and loads off `stack_end` none, `gui/path/
+		gen_cubic.vp`. Underneath it is the one thing, a name set in
+		`*func_env*` (`assign-dst-type`'s `:k`).
+
 *	**A name for a register is a binding in the function's environment,**
 	with the traps of any binding (2026-12-08, the lanes put on `lib/`):
 
