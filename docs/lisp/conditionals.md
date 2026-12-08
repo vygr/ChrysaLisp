@@ -28,14 +28,11 @@ if the form is empty.
 is true. Not just a single form but an implicit `(progn ...)`.
 
 ```vdu
-(when (> z (const (i2n focal_len)))
-	(defq v (vector x y z) w (/ hsw z) h (/ hsh z))
-	(bind '(sx sy sz) (vec-add v (vec-scale (vec-norm
-		(vec-add v (vec-sub (elem-get dlist +dlist_light_pos) v))) r)))
-	(defq x (+ (* x h) hsw) y (+ (* y h) hsh) r (* r h)
-		sx (+ (* sx h) hsw) sy (+ (* sy h) hsh))
-	(push out (list (vec-n2q x y z) (vec-n2q sx sy) (n2q r)
-		(lighting c z) (lighting (const (vec-i2n 1 1 1)) z))))
+(when (>= frames_us 500000)
+	(. *status* :set_text (cat (str (/ frames_us frames 1000)) "."
+			(str (% (/ frames_us frames 100) 10)) "ms a frame, "
+			(str (bubble-count)) " bubbles, " how))
+	(setq frames 0 frames_us 0))
 ```
 
 ### unless

@@ -265,7 +265,7 @@ lib/math/vector.inc ";macro" "undef"
 What we are trying to achieve is a set of macros along the lines of:
 
 ```vdu
-(defmacro vec-xyz ([p1] ... &optional _)
+(defmacro vector-xyz ([p1] ... &optional _)
 	(if _
 		`(nums-xyz [,p1] ... ,_)
 		`(nums-xyz [,p1] ...)))
@@ -274,28 +274,28 @@ What we are trying to achieve is a set of macros along the lines of:
 This macro itself allows us to use the vector functions like so:
 
 ```vdu
-(vec-add a b)
+(vector-add a b)
 	-> (nums-add a b)
-(vec-sub a b c)
+(vector-sub a b c)
 	-> (nums-sub a b c)
-(vec-floor a b)
+(vector-floor a b)
 	-> (fixeds-floor a b)
-(vec-frac a)
+(vector-frac a)
 	-> (fixeds-frac a)
-(vec-add (vec-sub a b) (vec-sub c d) e)
+(vector-add (vector-sub a b) (vector-sub c d) e)
 	-> (nums-add (nums-sub a b) (nums-sub c d) e)
 ```
 
 This use of the macro generator:
 
 ```vdu
-(vec-macro "nums-add" v0 v1)
+(vector-macro "nums-add" v0 v1)
 ```
 
 Produces the following macro:
 
 ```vdu
-(defmacro vec-add (v0 v1 &optional _)
+(defmacro vector-add (v0 v1 &optional _)
 	(if _ `(,nums-add ~(list v0 v1) ,_) `(,nums-add ~(list v0 v1))))
 ```
 

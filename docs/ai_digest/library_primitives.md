@@ -435,6 +435,23 @@ Filesystem traversal, dependency analysis, and path resolution.
 	*	`(cache-key what sources) -> str`, `(cache-read file) -> :nil |
 		str`, `(cache-trim folder keep_most [spare])`.
 
+*	**`files-scan`**: A source file read as its forms' heads and lines.
+
+	*	`(files-scan path [end heads]) -> ((kind line name ...) ...)`
+
+*	**`format-group`**: Indices as runs, for a listing.
+
+*	**`zip-list` / `zip-find` / `zip-read` / `zip-write`**: A zip archive's
+	entries, one found and read out, and an archive made of files.
+
+	*	`(zip-list data) -> :nil | ((name method packed full at crc) ...)`
+
+	*	`(zip-read data entry out) -> :nil | :t`
+
+	*	`(zip-write out files [stamp]) -> :nil | count`
+
+*	**`cache-source`**: The hash of a source file's text, kept by the node.
+
 ## File Tree Sync
 
 A tree of files made the same on another machine, comparing the hash trees of
@@ -621,6 +638,12 @@ does that.
 	entry `+store_entry_path` to `+store_entry_copies`.
 
 Detail: `docs/ai_digest/storage_service.md`.
+
+*	**`store-sweep-begin` / `store-sweep-step` / `store-sweep-end` /
+	`store-sweep-busy?`, `store-check-begin` / `store-check-step` /
+	`store-check-end` / `store-check-busy?`**: A sweep of what nothing
+	holds, and a check of the whole store, mended if asked, a step at a
+	time.
 
 ## exFAT and FAT32 Volumes
 
@@ -1180,6 +1203,14 @@ Macros for assembling declarative widget hierarchies.
 		`(profile-box hs w)` the running mean, `(profile-solve rows wants)` a
 		few equations by elimination.
 
+*	**`curve-crosses` / `curve-clear?` / `profile-bumped`**: Where a curve
+	crosses itself, whether its crossings keep clear, and its heights
+	bumped apart at them.
+
+	*	`(curve-crosses xs zs grid cell far) -> ((i j) ...)`
+
+	*	`(profile-bumped hs step slope grade share crosses clears) -> doubles`
+
 ## Number Constants
 
 The constants of the two real kinds, the same set of each, a double's and a
@@ -1349,6 +1380,22 @@ of the maths: a `+name` is put into the code where it is used.
 		y z first, the nearest place of the surface and its normal written
 		at `at`, looked for in rings of cells round its own, Ericson's
 		closest point of a triangle.
+
+*	**`obj-read` / `mtl-read` / `obj-flat` / `obj-fit`**: Wavefront OBJ
+	models and their materials read, flattened to corners and fitted to a
+	box, `lib/mesh/obj.inc`.
+
+	*	`(obj-read stream) -> emap`
+
+	*	`(obj-flat obj corners [matrix]) -> doubles`
+
+*	**`sweep-section` / `sweep-at` / `sweep-cap` / `sweep-area` /
+	`sweep-ears` / `sweep-turn` / `sweep-inside?`, `solid-box` / `solid-put`
+	/ `solid-outward?`, `path-n` / `path-between`, `mesh-place` /
+	`mesh-open-inside` / `mesh-turn` / `mesh-flat?`**: The kit's parts below
+	its sweeps, solids, paths and checks: a section's points, an end capped,
+	a section's ears, a solid's box and vertices, and the measures of one
+	triangle.
 
 ## Turns, Views and Plane Matrices
 
@@ -2029,6 +2076,10 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 
 Detail: `docs/ai_digest/shader_language.md`.
 
+*	**`gpu-pair-free` / `gpu-mesh-free` / `gpu-picture-free` /
+	`gpu-target-free`**: A pipeline pair, mesh, picture or target the GPU
+	holds let go of.
+
 ## Renders and the Render Farm
 
 A frame drawn by a farm of children over the nodes or by a farm of one on
@@ -2166,6 +2217,8 @@ Detail: `docs/ai_digest/render_farm.md`.
 
 	*	`(XML-parse stream fnc_in fnc_out fnc_text)`
 
+*	**`xml-entities`**: A text's entities made their characters.
+
 ## Text Buffers, Highlighting, and Regex Search
 
 Multi-cursor text engine, syntax coloring, pattern queries, and regex substitution.
@@ -2230,6 +2283,25 @@ Multi-cursor text engine, syntax coloring, pattern queries, and regex substituti
 *	**`reflow`**: Reflows words across wrapped lines.
 
 	*	`(reflow words line_width [indent tab_width]) -> lines`
+
+*	**`base64-encode` / `base64-decode`**: Bytes as base64 and back.
+
+	*	`(base64-encode data) -> str`
+
+	*	`(base64-decode text) -> :nil | str`
+
+*	**`tree-read` / `tree-form?` / `tree-said` / `tree-text`**: Lisp source
+	read as a tree of its forms, comments and all, for the tools that
+	check and lay it out.
+
+	*	`(tree-read stream [end heads]) -> (nodes open stray)`
+
+*	**`format-lisp`**: Lisp source laid out as `fmt` has it.
+
+	*	`(format-lisp data [limit]) -> str`
+
+*	**`tokenize-line` / `undoable` / `blank-line?`**: A line's tokens, for
+	the editor's colours, an edit that can be undone, and a blank line.
 
 ## Whiteboard Documents and Boards
 
@@ -2391,6 +2463,18 @@ Load balancing, parallel task execution, and child process pipelines.
 	*	`(pipe-farm jobs [retry_timeout]) -> ((job result) ...)`
 
 *	**`Farm` / `Global` / `Local`**: Distributed worker pool managers.
+
+*	**`Jobs` / `Monitored`, `jobs-farm` / `jobs-end`**: A farm of children,
+	the app's jobs given out and answered, one whose jobs say how they go
+	as they go, and a farm of jobs run to its end.
+
+	*	`(Jobs path task_mbox reply_mbox [size away]) -> jobs`
+
+	*	`(jobs-farm path units size retry_timeout on_reply [on_tries told
+		away]) -> tries`
+
+*	**`off-desktops` / `desktop?`**: The nodes of a machine that hold no
+	desktop, for a farm that keeps off them.
 
 ## Rack: One Command on Every Machine
 
@@ -2580,6 +2664,31 @@ Diffing, patch application, and compression codecs.
 	*	`(lz4-read buf pos stream in_len) -> pos`
 
 	*	`(lz4-write buf pos stream out_len) -> pos`
+
+*	**`deflate-compress` / `inflate-decompress` / `inflate-gzip`,
+	`*deflate_fixed*`**: Deflate, zlib and gzip streams packed and
+	unpacked, and deflate's fixed codes.
+
+	*	`(deflate-compress in_stream out_stream [zlib]) -> :t`
+
+	*	`(inflate-decompress in_stream out_stream [zlib]) -> :nil | :t`
+
+	*	`(inflate-gzip in_stream out_stream) -> :nil | :t`
+
+*	**`huffman-lengths` / `huffman-codes` / `huffman-table` / `huffman-symbol`
+	/ `huffman-freqs` / `huffman-book` / `huffman-write-book` /
+	`huffman-read-book`**: Huffman codes of a count of each symbol, and a
+	book of them written and read.
+
+*	**`hex-encode-stream` / `hex-decode-stream`**: A stream as hex and back.
+
+*	**`stage` / `stage-mbox`, `stages-load` / `stages-save` /
+	`stages-write`**: A pipeline of stage tasks, a stream to a stream each:
+	a picture loaded or saved through them, or written to them.
+
+	*	`(stages-load stream pixmap type stages) -> :t | :nil`
+
+	*	`(stages-write stream stages) -> :nil | (out done)`
 
 ## Hashes, Ciphers, and Random Bytes
 
@@ -2856,6 +2965,14 @@ as wanted, a nums of 26 bit limbs, the lowest first, for RSA and ECDSA.
 *	**`options-find` / `options-print` / `options-split`**: Option parser
 	helpers.
 
+*	**`opt-toggle` / `opt-pair` / `options-input`**: A flag that turns a
+	setting over, a value of two parts, and a command's input, its files or
+	stdin.
+
+	*	`(opt-pair 'opt_var sep) -> args`
+
+	*	`(options-input args fn) -> :nil | (fn stream)`
+
 ## Date, Time, and Timezones
 
 Calendar math, date formatting, and timezone lookups.
@@ -2895,6 +3012,24 @@ Calendar math, date formatting, and timezone lookups.
 	*	`(day-of-the-week d) -> str`
 
 	*	`(month-of-the-year m) -> str`
+
+*	**`civil-from-days` / `days-from-civil`**: Days since 1970 and the year,
+	month and day, each from the other.
+
+	*	`(civil-from-days days) -> (year month day)`
+
+	*	`(days-from-civil year month day) -> days`
+
+*	**`time-from-date` / `check-date` / `date-dos`**: A date as seconds, a
+	date checked, and a time as FAT's date and time stamps.
+
+	*	`(time-from-date td) -> secs`
+
+	*	`(date-dos stamp) -> (time date)`
+
+*	**`timezone-offset-seconds`, `*local_timezone*`, `week_abbr` /
+	`month_abbr`**: A zone's offset, the machine's zone, and the short
+	names of days and months.
 
 ## Collections Framework
 
@@ -2955,6 +3090,19 @@ Object-oriented container hierarchy implementing maps, sets, and trees.
 
 *	**`tree-type` / `tree-collection?` / `tree-decode` / `tree-encode` / `tree-make` / `tree-buckets`**:
 	Tree serialization helpers.
+
+*	**`Tree-node`**: A node of a tree of named nodes.
+
+	*	`(Tree-node [name]) -> tree_node`
+
+*	**`tree-load-all` / `tree-save-all`**: Every tree of a stream, and many
+	to one, binary if asked.
+
+	*	`(tree-load-all stream) -> (tree ...)`
+
+	*	`(tree-save-all stream trees [key_filters binary]) -> trees | :nil`
+
+*	**`buckets-empty`**: A buckets map's empty test, its helper.
 
 ## Binary Structures, Bitfields, and Enumerations
 
@@ -3145,6 +3293,39 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 	*	`(abort [msg])`
 
 	*	`(assert condition [msg])`
+
+*	**`vpif` / `vpifnot` / `elseif` / `elseifnot` / `else` / `endif`,
+	`switch` / `vpcase` / `vpcasenot` / `default` / `nextcaseif` /
+	`nextcaseifnot` / `endswitch` / `break` / `breakif` / `breakifnot`,
+	`loop-start` / `loop-end` / `loop-while` / `loop-whilenot` / `loop-until`
+	/ `loop-untilnot` / `continue` / `continueif` / `continueifnot` /
+	`repeatif` / `repeatifnot` / `exitif` / `exitifnot`, `goto` / `gotoif` /
+	`gotoifnot`**: The structured code of the VP assembler, `lib/asm/code.inc`.
+
+*	**`gotoif-lisp-args-len` / `gotoif-lisp-args-sig` /
+	`gotoif-lisp-args-match` / `gotoif-lisp-args-type`, `validatecase`**: A
+	binding's checks of its args, and code of the validate build alone.
+
+*	**`f-entry` / `f-exit` / `l-entry` / `l-exit`, `gen-create1`,
+	`trash-regs`, `signature`, `assign-src-type`**: A function's entry and
+	exit, made code of a class, what it trashes, its args' signature, and
+	what `assign` makes of a source.
+
+*	**`vp-root` / `vp-index` / `vp-listing` / `vp-functions-of` / `insts-of`
+	/ `regs-of` / `target-of` / `next-of` / `bit-of` / `declared-of` /
+	`methods-of` / `called-of`, `*vp_root*`**: The VP of a build read back,
+	`lib/asm/assembled.inc`, a function's instructions, registers, calls and
+	what it declares, as the lint tools ask.
+
+*	**`all-vp-files` / `all-class-files` / `make-bundles` / `make-time`,
+	`opt-emit-list`**: What `make` builds and times, and the VP optimiser.
+
+*	**`boot-funcs` / `image-funcs` / `image-has?`**: The functions a boot
+	image holds, `lib/boot/image.inc`.
+
+	*	`(boot-funcs funcs [all]) -> funcs`
+
+	*	`(image-funcs funcs cpu) -> funcs`
 
 ## VP Translators
 
@@ -3696,3 +3877,20 @@ JSON interchange (`lib/net/json.inc`), and connection-pooled HTTP/1.1 client
 	connection pool.
 
 	*	`(http-pool-clear)`
+
+*	**`tls-handshake`, `tls-fill` / `tls-write` / `tls-seal` / `tls-open12`,
+	`tls-certificates` / `tls-verify`, `tls-client-hello` / `tls-server-hello`
+	/ `tls-server-kx` / `tls-keys` / `tls-prf` / `tls-label` / `tls-nonce` /
+	`tls-be` / `tls-vec` / `tls-scheme`**: TLS 1.3 and 1.2 for a client, a
+	connection's handshake, records sealed and opened, and the certificate
+	chain checked, `lib/net/tls.inc`.
+
+	*	`(tls-handshake state host) -> :nil | :t`
+
+*	**`http-why`**: Why an HTTP response is not a success, if it is not.
+
+	*	`(http-why resp) -> :nil | str`
+
+*	**`url-kept-path`**: Where a thing fetched is kept, by its address.
+
+	*	`(url-kept-path root url [decode]) -> path`
