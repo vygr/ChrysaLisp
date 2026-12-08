@@ -7,8 +7,11 @@
 ; and its craters. The buoy and the missile are Iso-fields of
 ; lib/mesh/surface.inc, their parts run together. The app gives a child of its farm a
 ; rock to make, its number and the numbers it is made of, and the child
-; sends back the mesh. Few samples each way, a rock is a few hundred
-; triangles: what makes it rough close to is its shader.
+; sends back the mesh. A rock is made at three levels of detail, many
+; samples each way close to and few far off, where it is fogged into the
+; sky, each with its place and normal on the level coarser,
+; lib/mesh/morph.inc, so one becomes the next as it goes further off and
+; none pops; what makes it rough closer still is its shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/task/jobs.inc")
@@ -17,22 +20,26 @@
 (import "lib/gpu/shader.inc")
 (import "lib/gpu/vp.inc")
 
-;a rock for a child to make, its number, and the form that makes it
+;a rock for a child to make, its number, its level of detail, and the
+;form that makes it
 (structure +rock +job_size
-	(uint num)
+	(uint num level)
 	(offset command))
 
 ;its answer, its shape in the world, (bake-of), +bake_bytes of it, then
 ;the mesh as the shaders want it
 (structure +rock_reply +job_reply_size
-	(uint num)
+	(uint num level)
 	(offset data))
+
+;how many levels of detail a rock has, 0 the finest
+(defq +rock_levels 3)
 
 ;module
 (env-push)
 
-;the numbers of the shapes: how many samples across a rock's field is,
-;fine enough for its chips; how far apart in the noise rocks' lumps are;
+;the numbers of the shapes: how many samples across a rock's field is at
+;each level of detail, the finest fine enough for its chips; how far apart in the noise rocks' lumps are;
 ;how a rock is squashed, the least of its x and z and their spread and the
 ;spread of its y; how far out its bites are and
 ;their least size, and how far out its cuts are and their spread; its
@@ -45,7 +52,7 @@
 ;where its nose starts and how long it is, the square of its radius over
 ;the nose's, where its tail is and its half length, the span of its fins
 ;and how they are run on
-(defq +rock_samples 22 +lumps_spread (n2d 50)
+(defq +rock_sizes ''(64 32 16) +lumps_spread (n2d 50)
 	+squash_x_least (n2d 0.75) +squash_z_least (n2d 0.7) +squash_spread (n2d 0.4)
 	+squash_y_spread (n2d 0.35) +bite_out (n2d 0.85) +bite_least (n2d 0.15) +cut_least (n2d 0.32)
 	+cut_spread (n2d 0.28) +chips 6 +chip_out (n2d 0.62) +chip_least (n2d 0.1) +chip_spread (n2d 0.12)
@@ -56,13 +63,13 @@
 	+nose_at (n2d 0.35) +nose_long (n2d 0.55) +nose_r2 (n2d 0.0256) +tail_at (n2d 0.6)
 	+tail_half (n2d 0.16) +fin_span (n2d 0.4) +fin_blend (n2d 0.03))
 
-(defun rock-mesh (seed)
-	; (rock-mesh seed) -> mesh
+(defun rock-mesh (seed level)
+	; (rock-mesh seed level) -> mesh
 	;the mesh of a rock, all its numbers of its seed: where in the noise its
 	;lumps are, its three axes squashed, four planes it is broken by, two
 	;bites out of it at its surface, each a ball of its own size, and its
 	;chips, each a ball at its squashed surface and a face across it,
-	;tilted off the way out, so much taken off it
+	;tilted off the way out, so much taken off it; level its level of detail
 	(defq picks (iso-picks seed (+ 26 (* +chips 6)))
 		lumps_at (doubles (* (elem-get picks 0) +lumps_spread) (* (elem-get picks 1) +lumps_spread)
 			(* (elem-get picks 2) +lumps_spread))
@@ -88,7 +95,7 @@
 				(list cx cy cz (+ +chip_least (* (elem-get picks (+ at 2)) +chip_spread)) nx ny nz
 					(- (nums-dot face at_surface) (+ +chip_deep_least (* (elem-get picks (+ at 5)) +chip_deep_spread)))))
 			'() 0 +chips))
-	(Mesh-iso (Iso-rock +rock_samples lumps_at squash cuts bites :nil chips) +double_0))
+	(Mesh-iso (Iso-rock (elem-get +rock_sizes level) lumps_at squash cuts bites :nil chips) +double_0))
 
 (defclass Iso-buoy (size) (Iso-field size)
 	; (Iso-buoy size) -> iso

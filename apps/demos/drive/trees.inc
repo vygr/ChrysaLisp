@@ -3,16 +3,17 @@
 ; a few levels of detail, its crown green and its trunk a six sided post,
 ; in the cube -1 to 1, its foot at -1; each vertex of a level's crown
 ; with its place and normal on the crown a level coarser, the nearest of
-; its surface, for the vertex shader to bring it to that shape as the
-; chunk nears the one a level up, so none pops as they change places. A
-; chunk's trees are of the kinds, each a list of where each tree is, its
-; size, turn, tint and kind, its instances, and its kind's mesh at the
-; chunk's level is drawn as each of them, tree_vertex.shader, moved,
-; turned and sized there.
+; its surface, lib/mesh/morph.inc, for the vertex shader to bring it to
+; that shape as the chunk nears the one a level up, so none pops as they
+; change places. A chunk's trees are of the kinds, each a list of where
+; each tree is, its size, turn, tint and kind, its instances, and its
+; kind's mesh at the chunk's level is drawn as each of them,
+; tree_vertex.shader, moved, turned and sized there.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/mesh/surface.inc")
 (import "lib/mesh/mesh.inc")
+(import "lib/mesh/morph.inc")
 (import "lib/math/scene.inc")
 (import "lib/gpu/vp.inc")
 
@@ -98,42 +99,6 @@
 	;z w and a normal, seven
 	(push (floats) (mesh-corners-smooth (Mesh-iso (tree-crown kind (elem-get +tree_sizes fine)) +double_0))))
 
-(defun crown-nearest (p coarse)
-	; (crown-nearest p coarse) -> (x y z nx ny nz)
-	;the nearest place to p of the surface of a crown's corners, and its
-	;normal there, of its triangle's corners' normals by how near each is
-	(defq best :nil out :nil)
-	(times (/ (length coarse) 21)
-		(defq at (* (!) 21) corner (lambda (k)
-				(defq q (+ at (* k 7)))
-				(doubles (n2d (elem-get coarse q)) (n2d (elem-get coarse (+ q 1))) (n2d (elem-get coarse (+ q 2)))))
-			normal (lambda (k)
-				(defq q (+ at (* k 7) 4))
-				(doubles (n2d (elem-get coarse q)) (n2d (elem-get coarse (+ q 1))) (n2d (elem-get coarse (+ q 2)))))
-			a (corner 0) b (corner 1) c (corner 2)
-			ab (nums-sub b a) ac (nums-sub c a) pa (nums-sub p a) d1 (nums-dot ab pa) d2 (nums-dot ac pa)
-			pb (nums-sub p b) d3 (nums-dot ab pb) d4 (nums-dot ac pb)
-			pc (nums-sub p c) d5 (nums-dot ab pc) d6 (nums-dot ac pc)
-			vc (- (* d1 d4) (* d3 d2)) vb (- (* d5 d2) (* d1 d6)) va (- (* d3 d6) (* d5 d4))
-			;how much of each corner the nearest place of the triangle is
-			wts (cond
-				((and (<= d1 +double_0) (<= d2 +double_0)) (list +double_1 +double_0 +double_0))
-				((and (>= d3 +double_0) (<= d4 d3)) (list +double_0 +double_1 +double_0))
-				((and (<= vc +double_0) (>= d1 +double_0) (<= d3 +double_0))
-					(defq v (/ d1 (- d1 d3))) (list (- +double_1 v) v +double_0))
-				((and (>= d6 +double_0) (<= d5 d6)) (list +double_0 +double_0 +double_1))
-				((and (<= vb +double_0) (>= d2 +double_0) (<= d6 +double_0))
-					(defq w (/ d2 (- d2 d6))) (list (- +double_1 w) +double_0 w))
-				((and (<= va +double_0) (>= (- d4 d3) +double_0) (>= (- d5 d6) +double_0))
-					(defq w (/ (- d4 d3) (+ (- d4 d3) (- d5 d6)))) (list +double_0 (- +double_1 w) w))
-				(:t (defq s (recip (+ va vb vc)) v (* vb s) w (* vc s)) (list (- +double_1 v w) v w)))
-			q (nums-add (nums-add (nums-scale a (first wts)) (nums-scale b (second wts))) (nums-scale c (third wts)))
-			d (nums-sub q p) d (nums-dot d d))
-		(when (or (not best) (< d best))
-			(setq best d out (cat q (vector-norm (nums-add (nums-add (nums-scale (normal 0) (first wts))
-				(nums-scale (normal 1) (second wts))) (nums-scale (normal 2) (third wts))))))))
-	(map (const n2f) out))
-
 (defun tree-unit (kind fine)
 	; (tree-unit kind fine) -> floats
 	;the mesh of a kind at a level of detail, 0 the finest: its crown, a
@@ -141,18 +106,15 @@
 	;crown a level coarser, the same at the coarsest; and its trunk, a post
 	;of so many sides from its foot into its crown, 1 and 0, the same at
 	;every level
-	(defq crown (crown-corners kind fine) out (floats) top (n2f (elem-get +trunk_tops kind)) r (n2f (elem-get +trunk_wide kind))
-		coarse (if (< fine (dec (length +tree_sizes))) (crown-corners kind (inc fine))) seen (Fmap 101))
-	;the crown's vertices are x y z w and a normal, seven, w left out; a
-	;place's nearest on the coarser crown found the once
-	(times (/ (length crown) 7)
-		(defq at (* (!) 7) x (elem-get crown at) y (elem-get crown (+ at 1)) z (elem-get crown (+ at 2))
-			nx (elem-get crown (+ at 4)) ny (elem-get crown (+ at 5)) nz (elem-get crown (+ at 6)) key (str x " " y " " z))
-		(unless (defq near (. seen :find key))
-			(. seen :insert key (setq near (if coarse (crown-nearest (doubles (n2d x) (n2d y) (n2d z)) coarse)
-				(list x y z nx ny nz)))))
-		(push out x y z nx ny nz +float_0 +float_0)
-		(each (# (push out %0)) near))
+	(defq crown (mesh-morph (crown-corners kind fine)
+			(if (< fine (dec (length +tree_sizes))) (crown-corners kind (inc fine))))
+		out (floats) top (n2f (elem-get +trunk_tops kind)) r (n2f (elem-get +trunk_wide kind)) part (floats +float_0 +float_0))
+	;the crown's corners, lib/mesh/morph.inc, x y z w, a normal and their
+	;place and normal on the coarser crown, w left out
+	(each! (lambda ()
+			(defq at (* (!) 13))
+			(push out (slice crown at (+ at 3)) (slice crown (+ at 4) (+ at 7)) part (slice crown (+ at 7) (+ at 13))))
+		'() 0 (/ (length crown) 13))
 	(when (> r +float_0)
 		(defq foot +trunk_foot sides (map! (lambda ()
 				(defq a (/ (* +double_2pi (n2d (!))) (n2d (elem-get +trunk_sides fine))))

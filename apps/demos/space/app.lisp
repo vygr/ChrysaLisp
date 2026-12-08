@@ -118,8 +118,13 @@
 	;its parts' meshes from +mesh_visitor on, by their numbers of Flight's,
 	;which have come, the beam's, and what its parts are asked of the farm by
 	+mesh_visitor 40 visitor_had (list :nil :nil :nil :nil) +mesh_beam 39 +visitor_ask 100
-	;the meshes, by their numbers, the rocks' kinds from +mesh_rock on
-	+mesh_sky 1 +mesh_glow 6 +mesh_rock 10
+	;the meshes, by their numbers, the rocks' kinds of each level of detail
+	;from its number on, the finest first
+	+mesh_sky 1 +mesh_glow 6 +mesh_rocks ''(10 20 28)
+	;how far off a rock is drawn at each level of detail but the last, of
+	;its size, and from where to where of that it is brought to the
+	;level coarser's shape, rock-level
+	+rock_lods (doubles (n2d 8) (n2d 24)) +morph_from (n2d 0.6) +morph_to (n2d 0.95)
 	;the marker buoys: their mesh, after the rocks', whether it has come,
 	;how big a buoy is, which is looked at next, how often each flashes at
 	;least and at most, a second, how long a flash is, seconds, how
@@ -198,12 +203,13 @@
 	;mover, lib/physics, how heavy, how fast its going turns to where it
 	;faces, a share a second, and how fast it is shoved out of a rock; the
 	;ship's body and its speed now, the farm that makes the rocks and which
-	;kinds have come; the field is field.inc
+	;levels of each kind have come; the field is field.inc
 	+cruise (n2d 34) +swarm_speed (n2d 14) +swarm_near (n2d 150) +watch_speed (n2d 3)
 	+burn_from (n2d 0.85) +thread_least (n2d 12)
 	+ship_reach (n2d 4) +bump_head_on +double_1/2 +bump_long 2000000 +bump_back (n2d 1.5)
 	+ship_mass +double_1 +ship_align (n2d 8) +ship_shove (n2d 30)
-	ship :nil ship_speed +cruise jobs :nil kinds_had (map! (lambda () :nil) '() 0 +rock_kinds)
+	ship :nil ship_speed +cruise jobs :nil
+	kinds_had (map! (lambda () (map! (lambda () :nil) '() 0 +rock_levels)) '() 0 +rock_kinds)
 	;the Collide of the field's world, lib/physics, for what looks: what is
 	;near a place, what a ray meets
 	world :nil
@@ -501,6 +507,24 @@
 	;of it from +bulk_full across, as the rocks' shader fades them
 	(min +double_1 (+ draw_share (* (- +double_1 draw_share) (/ bulk +bulk_full)))))
 
+(defun rock-level (kind by)
+	; (rock-level kind by) -> :nil | (level morph)
+	;the level of detail a rock of a kind is drawn at, by how far off it is
+	;of its size, and how far it is brought to the level coarser's shape:
+	;none at all short of +morph_from of the way to where that one takes
+	;its place, all of it by +morph_to. The finest is the GPU's only, a
+	;CPU's render a level coarser at most; and a level not come yet, the
+	;nearest that has, coarser first. :nil, none of the kind has come
+	(defq want (ifn (some (# (if (< by %0) (!))) +rock_lods) (length +rock_lods))
+		want (if (eql (get :kind render) :gpu) want (max want 1)) had (elem-get kinds_had kind)
+		level (cond
+			((elem-get had want) want)
+			((some! (# (if %0 (!))) (list had) :nil (inc want) +rock_levels))
+			((some! (# (if %0 (!))) (list had) :nil want 0))))
+	(if level (list level (if (< level (length +rock_lods))
+		(min +double_1 (max +double_0 (/ (- (/ by (elem-get +rock_lods level)) +morph_from) (- +morph_to +morph_from))))
+		+double_0))))
+
 (defun rock-draws (view sides)
 	; (rock-draws view sides) -> draws
 	;the rocks near enough and in what the frame sees, any of them, each
@@ -518,16 +542,18 @@
 	(defq count (length rocks))
 	(each (lambda (i)
 			(bind '(at drift bulk kind spin patch &ignore) (elem-get rocks i))
-			(when (elem-get kinds_had kind)
-				(defq r (way-from-eye at eye))
-				(when (and (< (- (sqrt (nums-dot r r)) bulk) (* +rock_far (rock-view bulk)))
-						(seen? r (* bulk (elem-get kind_reach kind)) sides))
-					(bind '(nx ny nz) (nums-add r eye r))
-					(push out (list (+ +mesh_rock kind)
-						(cat (list (list 'model (rock-model spin bulk nx ny nz))
-							(list 'lens view) (list 'eye eye) (list 'rock_patch patch) (list 'rock_bulk bulk))
-							(rock-buoy nx ny nz))
-						pvals pictures rock_files)))))
+			(defq r (way-from-eye at eye) far (sqrt (nums-dot r r)))
+			(when (and (< (- far bulk) (* +rock_far (rock-view bulk)))
+					(defq lod (rock-level kind (/ far bulk)))
+					(seen? r (* bulk (elem-get kind_reach kind)) sides))
+				(bind '(level morph) lod)
+				(bind '(nx ny nz) (nums-add r eye r))
+				(push out (list (+ (elem-get +mesh_rocks level) kind)
+					(cat (list (list 'model (rock-model spin bulk nx ny nz))
+						(list 'lens view) (list 'eye eye) (list 'rock_patch patch) (list 'rock_bulk bulk)
+						(list 'morph morph))
+						(rock-buoy nx ny nz))
+					pvals pictures rock_files))))
 		;the rocks are the world's first things, the buoys after them
 		(sort (reduce (lambda (seen i) (if (< i count) (push seen i) seen))
 			(. (field-physics) :view eye (apply (const cat) sides) +rock_seen) (list)) (const -)))
@@ -1345,15 +1371,21 @@
 	;off this one, and each slotted in as it comes
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 		(elem-get select +select_reply) '(4 2) :t))
-	(. jobs :add (cat (push (map! (lambda ()
-			(cat (setf-> (str-alloc +rock_size) (+rock_num (!))) (str (+ 1000 (* (!) 7919)))))
-		'() 0 +rock_kinds)
+	;each level of detail of each, the coarsest first, so all are seen soon
+	(. jobs :add (cat (reduce! (lambda (asks &ignore)
+				(defq level (!))
+				(reduce! (lambda (asks &ignore)
+						(push asks (cat (setf-> (str-alloc +rock_size) (+rock_num (!)) (+rock_level level))
+							(str (+ 1000 (* (!) 7919))))))
+					'() asks 0 +rock_kinds))
+			'() (list) +rock_levels 0)
 		;and the buoy, the kind after them
-		(cat (setf-> (str-alloc +rock_size) (+rock_num +rock_kinds)) "buoy")
+		(list (cat (setf-> (str-alloc +rock_size) (+rock_num +rock_kinds) (+rock_level 0)) "buoy")
 		;and the missile, the kind after that
-		(cat (setf-> (str-alloc +rock_size) (+rock_num (inc +rock_kinds))) "missile"))
+		(cat (setf-> (str-alloc +rock_size) (+rock_num (inc +rock_kinds)) (+rock_level 0)) "missile"))
 		;and the visitor's parts, Flight's, by their forms
-		(map (lambda (part) (cat (setf-> (str-alloc +rock_size) (+rock_num (+ +visitor_ask part))) (first (elem-get craft_parts part))))
+		(map (lambda (part) (cat (setf-> (str-alloc +rock_size) (+rock_num (+ +visitor_ask part)) (+rock_level 0))
+				(first (elem-get craft_parts part))))
 			visitor_parts)))
 	(setq buoys (make-buoys) buoy_axes (map (lambda (&ignore) (doubles +double_0 +double_1 +double_0)) buoys)
 		buoy_wobbles (map (lambda (&ignore) (doubles +double_0 +double_0 +double_0)) buoys)
@@ -1401,17 +1433,20 @@
 				;a child of the farm has started, unless the farm has gone
 				(if jobs (. jobs :launched msg)))
 			((= idx +select_reply)
-				;a kind of rock made, its mesh given to the render and its rocks
-				;drawn from the next frame, and its shape, baked by the child that
-				;made it, given the things of it in the world; when all have come
+				;a kind of rock made at a level of detail, its mesh given to the
+				;render and its rocks drawn from the next frame, and its shape,
+				;baked by the child that made it, the same at each level, given
+				;the things of it in the world by the first; when all have come
 				;the farm goes
 				(when (and jobs (defq out (. jobs :answered msg)))
-					(defq kind (getf msg +rock_reply_num) mesh_at (+ +rock_reply_data +bake_bytes)
-						verts (push (floats) (slice msg mesh_at -1)))
+					(defq kind (getf msg +rock_reply_num) level (getf msg +rock_reply_level)
+						mesh_at (+ +rock_reply_data +bake_bytes) verts (push (floats) (slice msg mesh_at -1)))
 					(bind '(shape reach) (bake-of (slice msg +rock_reply_data mesh_at)))
-					(if (>= kind +visitor_ask)
-						(. render :mesh (+ +mesh_visitor (- kind +visitor_ask)) verts (first visitor_files))
-						(. render :mesh (+ +mesh_rock kind) verts (first rock_files)))
+					(cond
+						((>= kind +visitor_ask)
+							(. render :mesh (+ +mesh_visitor (- kind +visitor_ask)) verts (first visitor_files)))
+						((< kind +rock_kinds)
+							(. render :mesh (+ (elem-get +mesh_rocks level) kind) verts (first rock_files))))
 					(cond
 						;a part of the visitor's, and its shape
 						((>= kind +visitor_ask)
@@ -1419,12 +1454,15 @@
 							(elem-set visitor_shapes part shape))
 						;the buoy's, each buoy then in the world of its shape
 						((= kind +rock_kinds) (setq buoy_had :t)
+							(. render :mesh +mesh_buoy verts (first rock_files))
 							(buoys-shaped shape +buoy_size (* +buoy_size +buoy_body)))
-						((> kind +rock_kinds) (setq missile_had :t))
+						((> kind +rock_kinds) (setq missile_had :t)
+							(. render :mesh +mesh_missile verts (first rock_files)))
 						;a kind of rock's: its rocks of the shape in the world, and how
-						;far it reaches from its middle
-						(:t (rocks-shaped kind shape reach)
-							(elem-set kinds_had kind :t)))
+						;far it reaches from its middle, as its first level comes
+						(:t (unless (some (const identity) (defq had (elem-get kinds_had kind)))
+								(rocks-shaped kind shape reach))
+							(elem-set had level :t)))
 					(when (= out 0) (. jobs :close) (setq jobs :nil))))
 			;a tip of a button the pointer has stopped over
 			((= idx +select_tip) (. *window* :tip msg))

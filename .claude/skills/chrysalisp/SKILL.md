@@ -555,7 +555,12 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	`(iso-smooth-min)`, a shape at random of `(iso-picks seed n)` so it is
 	the same on every node, ways out by `(iso-way)`; a rock is `Iso-rock`
 	of `lib/mesh/rock.inc`. An app keeps its own shapes, never its own
-	copy of these. `math/test_iso`.
+	copy of these. `math/test_iso`. Levels of detail of one thing morph,
+	`lib/mesh/morph.inc`: `(mesh-morph fine coarse)` gives each corner its
+	nearest place and normal on the coarser, 13 floats a corner, for the
+	vertex shader to mix toward as it goes further off; the coarsest
+	`:nil`, its own. Levels of a thing that is centred, a baked rock, are
+	all moved by the one middle. `mesh/test_morph`.
 
 *	**Closed curves and their heights:** `lib/math/curve.inc`, control
 	points round a loop, knot or ring, the centripetal spline through
