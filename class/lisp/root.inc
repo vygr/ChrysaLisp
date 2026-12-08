@@ -819,6 +819,18 @@
 	; (and [tst] ...) -> :t | :nil | tst
 	(map! (const list) (list %0) 0 -1 (list (const condn))))
 
+(defmacro nor (&rest %0)
+	; (nor [tst] ...) -> :t | :nil
+	;(not (or ...)) as one (cond): :nil at the first test that is so, :t
+	;if none is
+	(push (map! (lambda (%1) (list %1 :nil)) (list %0) 0 -1 (list (const cond))) '(:t)))
+
+(defmacro nand (&rest %0)
+	; (nand [tst] ...) -> :t | :nil
+	;(not (and ...)) as one (condn): :t at the first test that is not so,
+	;:nil if all are
+	(push (map! (lambda (%1) (list %1 :t)) (list %0) 0 -1 (list (const condn))) '(:nil :nil)))
+
 ;;;;;;;;;;;;;;;;;;;;
 ; sort and randomise
 ;;;;;;;;;;;;;;;;;;;;

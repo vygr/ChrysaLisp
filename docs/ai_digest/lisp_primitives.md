@@ -220,6 +220,14 @@ Conditionals, iterative loops, and branch constructs.
 
 	*	`(and [tst] ...) -> :t | :nil | tst`
 
+*	**`nor` / `nand`**: `(not (or ...))` and `(not (and ...))` as one form
+	each, a macro to one `cond` or `condn`, a test at a time left to right
+	till one decides, the answer only ever `:t` or `:nil`.
+
+	*	`(nor [tst] ...) -> :t | :nil`
+
+	*	`(nand [tst] ...) -> :t | :nil`
+
 ## Sequence Manipulation and Slicing
 
 Unified sequence operations for lists, arrays, paths, and strings.

@@ -602,7 +602,7 @@
 				(nempty? (defq inner (forms-of inner))) (eql (first (first inner)) :symbol)
 				(find (third (first inner)) '("map" "filter" "list" "split" "range" "partition"))
 				;(list quote x) is the quote of a list, which is the way to have one
-				(not (and (> (length inner) 1) (eql (first (second inner)) :symbol) (eql (third (second inner)) "quote")))
+				(nand (> (length inner) 1) (eql (first (second inner)) :symbol) (eql (third (second inner)) "quote"))
 				(found file name "made" (third name) " is a list made by (" (third (first inner)) "), put in as a form where it is used, make it a *name*")))
 		kids (rest kids)))
 
@@ -747,7 +747,7 @@
 												(defq name (cond
 														((not (eql (first n) :symbol)) :nil)
 														((and (> (length (third n)) 1) (starts-with "," (third n))) (slice (third n) 1 -1))
-														((not (and next (find (third n) '("," "~")))) :nil)
+														((nand next (find (third n) '("," "~"))) :nil)
 														((and (eql (third n) ",") (defq nk (tree-form? next "const")))
 															(defq nf (forms-of nk))
 															(and (> (length nf) 1) (eql (first (second nf)) :symbol) (third (second nf))))
@@ -964,6 +964,12 @@
 		;before is so, and :nil if not, as the (when) does of its one form
 		((and (find head '("when" "if")) (= (length forms) 3) (tree-form? (second forms) "and"))
 			(found file node "style" "(" head " (and ...) form) is an (and ... form)"))
+		;(not (or ...)) is (nor ...) and (not (and ...)) is (nand ...), the
+		;one form and no (if) round it
+		((and (eql head "not") (= (length forms) 2) (tree-form? (second forms) "or"))
+			(found file node "style" "(not (or ...)) is a (nor ...)"))
+		((and (eql head "not") (= (length forms) 2) (tree-form? (second forms) "and"))
+			(found file node "style" "(not (and ...)) is a (nand ...)"))
 		((and (find head '("cond" "condn")) (= (length forms) 2) (eql (first (second forms)) :form))
 			(found file node "style" "a (" head ") of one clause"))
 		;a lambda that gives a function its args as it has them, each in
@@ -1139,7 +1145,7 @@
 										(find (second name) "0123456789"))
 									(unless (find n used) (push used n)))))
 						((and (eql (first form) :form)
-								(not (and (nempty? (defq in (forms-of (third form)))) (eql (first (first in)) :symbol) (eql (third (first in)) "#"))))
+								(nand (nempty? (defq in (forms-of (third form)))) (eql (first (first in)) :symbol) (eql (third (first in)) "#")))
 							(push todo (third form)))))
 				nodes))
 		(if known used)))

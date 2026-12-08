@@ -320,6 +320,15 @@ states from ever occurring, rather than catching errors after the fact.
 
 ## Conditionals & Branching (`if`, `ifn`, `when`, `unless`)
 
+*	*`nor` and `nand`, Not `not` Round `or` and `and`:* `(nor a b)` is
+	`(not (or a b))` and `(nand a b)` is `(not (and a b))`, each one form,
+	macros of `class/lisp/root.inc` to one `cond` or `condn`: `(cond (a
+	:nil) (b :nil) (:t))` and `(condn (a :t) (b :t) (:nil :nil))`. They
+	stop at the first test that decides, as `or` and `and` do, and give
+	only `:t` or `:nil`. `check` says so of a `(not (or ...))` or `(not
+	(and ...))`. Chris, 2026-12-08: a convenient way of writing what is
+	meant; natives were tried and measured, 2 ns, not worth the core.
+
 *	*Implicit Progn on Else Clauses:* Both `(if tst then else_1 else_2 ...)` and
 	`(ifn tst then else_1 else_2 ...)` treat the `then` branch as a single form,
 	but treat all subsequent expressions in the `else` position as an **implicit `progn`**

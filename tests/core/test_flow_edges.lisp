@@ -25,6 +25,24 @@
 	(progn) :nil
 	(progn 1 2 3) 3)
 
+; --- nor and nand, (not (or ...)) and (not (and ...)), each test only
+; till one decides, and only :t or :nil ---
+(defq fe_tried 0)
+(test-cases
+	(nor) :t
+	(nor :nil) :t
+	(nor :nil :nil) :t
+	(nor :nil 5) :nil
+	(nor 5 :nil) :nil
+	(nand) :nil
+	(nand 5) :nil
+	(nand 5 6) :nil
+	(nand 5 :nil) :t
+	(nand :nil 5) :t
+	(progn (nor (++ fe_tried) (++ fe_tried)) fe_tried) 1
+	(progn (nand :nil (++ fe_tried)) fe_tried) 1
+	(progn (nand 1 (++ fe_tried) (++ fe_tried)) fe_tried) 3)
+
 ; --- cond and case ---
 (test-cases
 	(cond) :nil

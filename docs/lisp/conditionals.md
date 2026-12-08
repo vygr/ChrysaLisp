@@ -170,3 +170,21 @@ In this example the working symbol is set if working is not already set, and if
 not then it is set to the value of the `(. val :find :job)` statement. So this
 Farm child entry loop will only set the value of working once then quickly skip
 all the next clauses.
+
+### nor and nand
+
+`(nor ...)` is `(not (or ...))` and `(nand ...)` is `(not (and ...))`, each
+one form. `(nor ...)` gives `:nil` at the first test that is true, and `:t` if
+none is; `(nand ...)` gives `:t` at the first test that is `:nil`, and `:nil`
+if all are true. Like `(or ...)` and `(and ...)` they stop at the test that
+decides, but they only ever give `:t` or `:nil`, never a test's own value.
+
+```lisp
+(defq a :nil b 5)
+(print (nor a :nil) " " (nor a b) " " (nand b 6) " " (nand b a))
+```
+
+Each is a macro to a single `(cond ...)` or `(condn ...)`, a clause a test
+giving the answer: `(nor a b)` is `(cond (a :nil) (b :nil) (:t))`, so there
+is no `(not ...)` round the `(or ...)` to turn its answer over. `check` points
+out a `(not (or ...))` or a `(not (and ...))` that could be one of them.

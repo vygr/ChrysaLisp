@@ -353,8 +353,10 @@ each rule and worked examples of the right and wrong way. In short:
 
 *	**Conditionals & Branching (`if`, `ifn`, `when`, `unless`):**
 	The else of `if` and `ifn` is an implicit `progn`, never wrap it. Use `ifn`
-	and `unless` rather than `(if (not ...))`, embed the `defq` in the test,
-	use `min` and `max`, and keep a short conditional on one line.
+	and `unless` rather than `(if (not ...))`, `(nor ...)` and `(nand
+	...)` rather than `(not (or ...))` and `(not (and ...))`, embed the
+	`defq` in the test, use `min` and `max`, and keep a short conditional
+	on one line.
 
 *	**Lists as LIFO Stacks & The Rocinante Collector Pattern:**
 	`push` returns the list and takes several elements, so build a list with
