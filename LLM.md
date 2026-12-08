@@ -402,7 +402,7 @@ Depending on your goals, you might follow different reading paths:
 
 ### For Understanding the System
 
-Follow the order above from 0–70 for a complete understanding.
+Follow the order above from 0–92 for a complete understanding.
 
 ### For Application Development
 
