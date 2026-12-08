@@ -844,6 +844,20 @@ Key points:
 	only. A data set another app fetches is read from where that one keeps
 	it.
 
+*	**What an app makes at run time and keeps** goes in `cache/<app>/` at
+	the top of the tree, which git leaves out, the app's name alone,
+	`cache/space/` (Chris, 2026-12-08): `lib/files/cache.inc`,
+	`(cache-made app what sources make)`, a file of the bytes named by the
+	hash of what it is and the text of `sources`, the files whose code
+	makes it, so a change to that code finds nothing and it is made again:
+	never age, never cleared by hand. No bake script made offline: a thing
+	is made the first time it is wanted and kept. A thing kept in a node's
+	memory for all its apps, an object, Molecule's atoms, is
+	`(cache-kept what sources make)`, or `(cache-find)` and `(cache-keep)`
+	of one made by a farm, let go of by `(cache-flush)` once none holds it.
+	A farm's child calls them about its job, so the app is the same either
+	way: Space's rocks and Water's stones. `system/test_cache`.
+
 ## Running GUI Code & Inspecting View Trees
 
 An agent can build a widget tree under the GUI boot image and get the

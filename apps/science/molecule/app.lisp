@@ -4,6 +4,7 @@
 (import "service/lock/app.inc")
 (import "lib/math/matrix.inc")
 (import "lib/files/files.inc")
+(import "lib/files/cache.inc")
 (import "lib/gpu/vp.inc")
 (import "./atom.inc")
 
@@ -40,8 +41,9 @@
 	+radius_quant +double_1
 	;an atom is a shader, a polished ball of the atom's color, as native
 	;code. An image of it is made for each color and size that is drawn,
-	;and kept
+	;and kept, by what makes it, lib/files/cache.inc
 	atom_program (shader-load (cat *app_root* "atom.shader"))
+	atom_sources (list (cat *app_root* "atom.shader") (cat *app_root* "child.lisp"))
 	atom_native (shader-vp atom_program)
 	;where the atoms are is a shader too, a vertex shader, as native code.
 	;An atom goes in as its place and its radius, 5 numbers, and comes out
@@ -122,30 +124,27 @@
 
 (defun atom-name (size kind level)
 	; (atom-name size kind level) -> str
-	;the name of an atom's image in the node's shared pixmap cache
+	;what an atom's image is, as the node's cache keeps it
 	(cat "molecule/ball_" (str kind) "_" (str level) "_" (str size)))
 
 (defun make-atom (size kind level)
 	; (make-atom size kind level) -> canvas
 	;the image of an atom this big, of this color, which of the palette,
 	;and this well lit, (lighting). The shader draws it straight onto the
-	;pixels of a canvas. It goes in the shared pixmap cache of the node, so
-	;every Molecule that is open has the one image of a color, a size and a
+	;pixels of a canvas. It is kept in the memory of the node, so every
+	;Molecule that is open has the one image of a color, a size and a
 	;light, and one another made is only wrapped
-	(defq name (atom-name size kind level))
-	(cond
-		((defq pixmap (. *pixmap_cache* :find name))
-			(defq canvas (Canvas-pixmap pixmap)))
-		(:t (defq canvas (Canvas size size))
-			(shader-vp-draw atom_native
-				(shader-vp-frame atom_program atom_native (list
-						(list 'resolution (list size size))
-						(list 'color (map (const n2d) (elem-get +palette kind)))
-						;from two thirds of the light at the back to all of it at the front
-						(list 'light_level (/ (n2d (+ level 10)) +light_steps))))
-				(defq pixmap (getf canvas +canvas_pixmap 0)) 0 0 size size size :t)
-			(. *pixmap_cache* :insert name pixmap)
-			(. canvas :swap +swap_write)))
+	(defq canvas (Canvas-pixmap (cache-kept (atom-name size kind level) atom_sources (lambda ()
+		(defq drawn (Canvas size size))
+		(shader-vp-draw atom_native
+			(shader-vp-frame atom_program atom_native (list
+					(list 'resolution (list size size))
+					(list 'color (map (const n2d) (elem-get +palette kind)))
+					;from two thirds of the light at the back to all of it at the front
+					(list 'light_level (/ (n2d (+ level 10)) +light_steps))))
+			(getf drawn +canvas_pixmap 0) 0 0 size size size :t)
+		(. drawn :swap +swap_write)
+		(getf drawn +canvas_pixmap 0)))))
 	(. atom_cache :insert (atom-key size kind level) canvas)
 	canvas)
 
@@ -168,7 +167,7 @@
 	;an atom's image asked of the farm, made if there is none: one of the
 	;node's cache, another Molecule's, at once
 	(cond
-		((. *pixmap_cache* :find (atom-name size kind level)) (make-atom size kind level))
+		((cache-find (atom-name size kind level) atom_sources) (make-atom size kind level))
 		(:t (. atom_waiting :insert (atom-key size kind level) :t)
 			(unless jobs (setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 				(elem-get select +select_reply) (list 8 1 1) :t)))
@@ -198,7 +197,7 @@
 		(. atom_waiting :erase key)
 		(pixmap-read (getf canvas +canvas_pixmap 0) (string-stream (slice msg +atom_reply_size -1)) 32)
 		(. canvas :swap +swap_write)
-		(. *pixmap_cache* :insert (atom-name size kind level) (getf canvas +canvas_pixmap 0))
+		(cache-keep (atom-name size kind level) atom_sources (getf canvas +canvas_pixmap 0))
 		(. atom_cache :insert key canvas)
 		(setq *dirty* :t))
 	(and jobs (= (. jobs :out) 0)
@@ -305,7 +304,7 @@
 	(. *window* :connect +event_layout)
 	;atoms' images are shared by every Molecule of the node, from a cache:
 	;those no Molecule is showing are let go of, and drawn again as wanted
-	(canvas-flush)
+	(cache-flush)
 	;the toolbar as it was
 	(config-load)
 	(bind '(name auto style) (gather *config* :molecule :auto :style))

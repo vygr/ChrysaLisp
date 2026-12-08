@@ -4,6 +4,7 @@
 (import "./rock.inc")
 (import "apps/demos/flight/craft.inc")
 (import "lib/physics/bake.inc")
+(import "lib/files/cache.inc")
 
 ;a child of Space's farm: it makes a rock of its seed at a level of
 ;detail, or the marker buoy, or a part of one of Flight's craft, the
@@ -14,7 +15,14 @@
 ;own at the coarsest. And before it its shape in the world, baked here
 ;of it, lib/physics/bake.inc: each level of a rock put about the middle
 ;of the bound of its middle level, so they are the one rock and it
-;tumbles about it, its shape that level's at every level
+;tumbles about it, its shape that level's at every level. A rock's is
+;kept, lib/files/cache.inc, by its seed, its level and the files whose
+;code makes it, so it is made the once
+
+;the files whose code makes a rock
+(defq +rock_sources ''("apps/demos/space/child.lisp" "apps/demos/space/rock.inc" "lib/mesh/rock.inc"
+	"lib/mesh/surface.inc" "lib/mesh/mesh.inc" "lib/mesh/morph.inc" "lib/mesh/lisp.vp"
+	"lib/physics/bake.inc" "lib/math/scene.inc"))
 
 (defun rock-corners (seed level)
 	; (rock-corners seed level) -> floats
@@ -33,36 +41,37 @@
 	verts)
 
 (defun rock-level (seed level)
-	; (rock-level seed level) -> (baked verts)
-	;a rock at a level of detail, morphing to the level coarser
+	; (rock-level seed level) -> str
+	;a rock at a level of detail, morphing to the level coarser, its shape
+	;baked and then its mesh
 	(bind '(mid &ignore) (bound-bake (defq middle (rock-corners seed 1)) 7))
 	(defq baked (bake-mesh middle 7 :t)
 		own (if (= level 1) middle (rock-moved (rock-corners seed level) mid))
 		coarse (cond
 			((= level 0) middle)
 			((< level (dec +rock_levels)) (rock-moved (rock-corners seed (inc level)) mid))))
-	(list baked (mesh-morph own coarse)))
+	(cat baked (shader-verts-str (mesh-morph own coarse))))
 
 (defun part-made (mesh morphs)
-	; (part-made mesh morphs) -> (baked verts)
+	; (part-made mesh morphs) -> str
 	;the buoy, the missile, as a rock is, at its one level; or a part of
-	;the visitor, as Flight's shaders want it
+	;the visitor, as Flight's shaders want it: its shape baked, then its mesh
 	(defq verts (push (floats) (mesh-corners-smooth mesh)))
-	(list (bake-mesh verts 7) (if morphs (mesh-morph verts :nil) verts)))
+	(cat (bake-mesh verts 7) (shader-verts-str (if morphs (mesh-morph verts :nil) verts))))
 
 (defun make-rock (key mbox which level command)
 	;a rock of the seed the command is, or the buoy or the missile if it
 	;says so, or a part of the visitor's, the form that makes it
-	(bind '(baked verts) (cond
-		((eql command "buoy") (part-made (buoy-mesh) :t))
-		((eql command "missile") (part-made (missile-mesh) :t))
-		((starts-with "(" command) (part-made (exec (first (read (string-stream command)))) :nil))
-		((rock-level (str-as-num command) level))))
 	(mail-send mbox (cat (setf-> (str-alloc +rock_reply_size)
 			(+job_reply_key key)
 			(+rock_reply_num which)
 			(+rock_reply_level level))
-		baked (shader-verts-str verts))))
+		(cond
+			((eql command "buoy") (part-made (buoy-mesh) :t))
+			((eql command "missile") (part-made (missile-mesh) :t))
+			((starts-with "(" command) (part-made (exec (first (read (string-stream command)))) :nil))
+			((cache-made "space" (cat "rock " command " " (str level)) +rock_sources
+				(lambda () (rock-level (str-as-num command) level))))))))
 
 (defun main ()
 	(job-child 1000000 (lambda (msg mbox)

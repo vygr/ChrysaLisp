@@ -3,6 +3,7 @@
 (import "./route.inc")
 (import "./fish.inc")
 (import "lib/physics/bake.inc")
+(import "lib/files/cache.inc")
 
 ;a child of Water's farm: it makes a chunk of the reef, chunk.inc, and
 ;sends back the stones on its floors and its mesh as the shaders want it;
@@ -15,7 +16,12 @@
 ;it is round after the job, and back its places. Its kernels and the
 ;field's functions are made the first time
 
-(defq kernels :nil funcs :nil)
+;a stone's mesh is kept, lib/files/cache.inc, by its kind, how fine and
+;the files whose code makes it, so it is made the once
+(defq kernels :nil funcs :nil
+	+stone_sources ''("apps/demos/water/child.lisp" "apps/demos/water/stones.inc" "lib/mesh/rock.inc"
+		"lib/mesh/surface.inc" "lib/mesh/mesh.inc" "lib/mesh/morph.inc" "lib/mesh/lisp.vp"
+		"lib/physics/bake.inc" "lib/math/scene.inc"))
 
 (defun make-route (key mbox id cave data)
 	(unless funcs (setq funcs (route-funcs)))
@@ -42,8 +48,10 @@
 	(cond
 		;a stone, its finest with its shape before it
 		((< kind +stone_kinds)
-			(defq mesh (stone-mesh kind fine))
-			(mail-send mbox (cat reply (if (= fine 0) (bake-mesh mesh 13) "") (shader-verts-str mesh))))
+			(mail-send mbox (cat reply (cache-made "water" (cat "stone " (str kind) " " (str fine)) +stone_sources
+				(lambda ()
+					(defq mesh (stone-mesh kind fine))
+					(cat (if (= fine 0) (bake-mesh mesh 13) "") (shader-verts-str mesh)))))))
 		((mail-send mbox (cat reply (weed-mesh (- kind +stone_kinds) fine))))))
 
 (defun make-fish (key mbox id kind)
