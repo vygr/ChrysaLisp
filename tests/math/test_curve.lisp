@@ -26,6 +26,43 @@
 	;tolerances, as doubles: a fixed literal such as 0.0001 is 16.16
 	tc_tiny (/ +double_1 (n2d 1000000)) tc_small (/ +double_1 (n2d 10000)) tc_cm (/ +double_1 (n2d 100)))
 
+;a value between the samples, the closed curve 0 4 8 4: at a sample its
+;sample, between them the Catmull-Rom curve, round the loop either way
+(defq tc_mix (doubles +double_0 +double_4 (n2d 8) +double_4))
+(assert-eq "curve-mix at a sample, its sample" +double_4 (curve-mix tc_mix +double_1))
+(assert-eq "curve-mix at the first sample, nought" +double_0 (curve-mix tc_mix +double_0))
+(assert-eq "curve-mix half way from the first" (n2d 1.5) (curve-mix tc_mix +double_1/2))
+(assert-eq "curve-mix half way from the second" (n2d 6.5) (curve-mix tc_mix (n2d 1.5)))
+(assert-eq "curve-mix half a sample before the first, the last's half way" (n2d 1.5) (curve-mix tc_mix (n2d -0.5)))
+(assert-eq "curve-mix past the end, round again" (n2d 6.5) (curve-mix tc_mix (n2d 5.5)))
+(assert-eq "curve-mix of one sample, that sample" (n2d 7) (curve-mix (doubles (n2d 7)) (n2d 2.25)))
+(assert-error "curve-mix of no samples" (curve-mix (doubles) +double_1) {(curve-mix vs at) wrong_types})
+(assert-error "curve-mix at a fixed" (curve-mix tc_mix 1.0) {(curve-mix vs at) wrong_types})
+(assert-error "curve-mix of floats" (curve-mix (floats (n2f 1)) +double_1) {(curve-mix vs at) wrong_types})
+
+;the angle of two closed curves' point: at a sample its samples', half way
+;along a curve of ones and the curve 0 4 8 4, of the point 1 1.5
+(defq tc_ones (doubles +double_1 +double_1 +double_1 +double_1))
+(assert-eq "curve-angle at a sample, its samples' angle" (atan2 (n2d 8) +double_1) (curve-angle tc_ones tc_mix +double_2))
+(assert-eq "curve-angle half way, the angle of the point between" (atan2 (n2d 1.5) +double_1) (curve-angle tc_ones tc_mix +double_1/2))
+(assert-eq "curve-angle round the loop again" (atan2 (n2d 1.5) +double_1) (curve-angle tc_ones tc_mix (n2d 4.5)))
+(assert-error "curve-angle of curves of other lengths" (curve-angle tc_ones (doubles +double_1) +double_1) {(curve-angle xs zs at) wrong_types})
+(assert-error "curve-angle of no samples" (curve-angle (doubles) (doubles) +double_1) {(curve-angle xs zs at) wrong_types})
+
+;a cubic Hermite curve: at its start its start and its way, at its end its
+;end and its way, half way from 0 to 4, flat at both ends, 2 along, at 2
+;going 3
+(defq tc_h0 (curve-hermite +double_1 +double_3 +double_4 (n2d -2) +double_2 +double_0)
+	tc_h1 (curve-hermite +double_1 +double_3 +double_4 (n2d -2) +double_2 +double_2)
+	tc_hm (curve-hermite +double_0 +double_0 +double_4 +double_0 +double_2 +double_1))
+(assert-eq "curve-hermite at its start, where it starts" +double_1 (first tc_h0))
+(assert-eq "curve-hermite at its start, its way" +double_3 (second tc_h0))
+(assert-eq "curve-hermite at its end, where it ends" +double_4 (first tc_h1))
+(assert-eq "curve-hermite at its end, its way" (n2d -2) (second tc_h1))
+(assert-eq "curve-hermite half way, between" +double_2 (first tc_hm))
+(assert-eq "curve-hermite half way, its way" +double_3 (second tc_hm))
+(assert-error "curve-hermite of a fixed" (curve-hermite 1.0 +double_0 +double_0 +double_0 +double_1 +double_0) {(curve-hermite a0 m0 a1 m1 len d) wrong_types})
+
 ;round the loop
 (assert-eq "samples apart round the loop, the short way" 3 (curve-apart 1 98 100))
 (assert-eq "samples apart, along it" 40 (curve-apart 10 50 100))

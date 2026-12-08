@@ -256,12 +256,13 @@ view wants to the picture on the screen.
   running wide, and once past its grip it slides with less of it, its
   tyres scrubbing its speed, never as hard as its brakes would. The road
   and its kerb, 1.2 m each side, are as far as it goes: on the kerb it
-  loses its speed fast, all of it in a second at that rate, and against
-  the kerb's outside it slows at 80 m/s², as in a gravel trap, with no
-  rail to lean on round a bend. So a car too fast for a bend loses more
-  than braking for it would have: flat out is 4 to 5 s a lap slower than
-  braking well on the bench's circuits, and a driver must brake to be
-  quick. The road is read off a Catmull-Rom curve
+  loses its speed fast, all of it in a second at that rate; run off
+  against the kerb's outside it is at once at a crawl, 12 m/s, as in a
+  gravel trap, held to it 3 s, turned a little back toward the road so it
+  rejoins. So a car too fast for a bend always loses more than braking
+  for it would have, and the outside of a bend is never a brake to use,
+  as its drivers once learnt it was when it slowed a car at 8 g against
+  their brakes' 3. The road is read off a Catmull-Rom curve
   through its samples, so nothing turns in a step at each one, and a car
   goes round as far as its speed takes it along its path, measured on it,
   so it does not surge to and fro.
@@ -1008,7 +1009,8 @@ the two behind within 100 m, how far, how far across from it and how much
 faster. It sees what it asked only as the car has done it, as a driver
 feels it. Its three outputs are its lane and its foot, each the middle
 of a bell it draws from as it learns, the middle itself as it races,
-(race-nn), and its value, what it expects to earn from where it is,
+(race-nn), asked each tenth of a second and held between, as it learns,
+and its value, what it expects to earn from where it is,
 which only its learning uses, `lib/nn/rl.inc`. One of an older kind,
 that does not see as this, asks nothing and sits still.
 

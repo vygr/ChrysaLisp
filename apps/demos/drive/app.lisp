@@ -1275,7 +1275,7 @@
 						(bind '(x y) xy)
 						(race-drive race car x y h))
 					cars car_brains))
-			(if my_cast (each (lambda (car brain) (cast-asked my_cast (!) (race-nn brain race car))) cars car_brains)))
+			(if my_cast (each (lambda (car) (cast-asked my_cast (!) (elem-get car +car_asked))) cars)))
 		((each (lambda (car) (elem-set car +car_v +double_0)) cars))))
 
 (defun my-frame ()

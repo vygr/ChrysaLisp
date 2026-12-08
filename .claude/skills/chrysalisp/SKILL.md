@@ -689,6 +689,19 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	time costs more than the sums it saves: in a loop over candidates,
 	work out all of a test and branch once.
 
+*	**How a function is found** (`sys/load/class.vp`): `:bind` asks
+	`:search`, which walks the node's function list from its head, a
+	pathname compare each, and loads the file only on a miss; a load is
+	pushed on the head, so the newest copy of a name is found first. A
+	loaded function is never freed, and its block is sealed, W^X, so its
+	header can not be written. `ffi` binds once, as its file is imported,
+	and the Lisp function keeps that address. So a native rebuilt while a
+	run goes is taken by what imports after only where the node loads it
+	again; nodes that loaded it keep their copy. Each step of a training
+	is a new farm, its children importing afresh. A change swapped into a
+	running training is proved to give the same bits first, and swapped by
+	a rename, never a copy over a file a child may be reading.
+
 *	**`float`, `floats`:** 32 bit IEEE singles, a double's protocol at the
 	width of a GPU, worked in 32 bits. A `floats` element is 4 bytes.
 

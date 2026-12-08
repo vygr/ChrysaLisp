@@ -1,6 +1,9 @@
 (include "lib/asm/func.inc")
 (include "gui/path/class.inc")
 (include "class/lisp/class.inc")
+(include "class/doubles/class.inc")
+(include "class/double/class.inc")
+(include "sys/math/class.inc")
 
 ;an edge, as lib/math/polygon.inc has it, longs
 (structure +pe 0
@@ -1601,5 +1604,316 @@
 (vp-label 'error)
 	(jump :lisp :repl_error '(:r1 "(poly-hit a b mode_a mode_b)" +error_msg_wrong_types))
 	(signature '(:list :list :num :num))
+
+(def-func-end)
+
+;the natives of lib/math/curve.inc: a closed curve's values between its
+;samples, the Catmull-Rom curve through the four about where it is asked,
+;of one curve, (curve-mix), or of two at once, the angle of their point,
+;(curve-angle); each sum in the order of the Lisp they took over, so of
+;the same bits
+
+(defun cm-place (a i f x n)
+	;how far round a closed curve of n samples the double a is: i its
+	;sample at or before it, put 1 to 2n so i less one is never below
+	;nought, and f how far past it; x is worked in
+	(vp-cvt-dr a i)
+	(vp-cvt-rd i f)
+	(vpif `(,f > ,a))
+		(vp-sub-cr 1 i)
+		(vp-cvt-rd i f)
+	(endif)
+	(vp-cpy-dd a x)
+	(vp-sub-dd f x)
+	(vp-cpy-dd x f)
+	(vp-rem-rr n i)
+	(vp-add-rr n i))
+
+(defun cm-weights (f f2 f3 wa wb wc wd half t1 t2 t3 consts)
+	;the weights of the four samples at f: wa of the one at or before it,
+	;2f3 - 3f2 + 1, wb of the next, 3f2 - 2f3, wc of the slope there,
+	;f3 - 2f2 + f, wd of the next's, f3 - f2, a slope half, half, the
+	;difference of the samples either side; t1 to t3 worked in
+	(vp-lea-pr 'fn_consts consts)
+	(assign `((,consts ,(fn-const (n2d 2))) (,consts ,(fn-const (n2d 3))) (,consts ,(fn-const (/ (n2d 1) (n2d 2)))))
+		`(,t2 ,t3 ,half))
+	(vp-cpy-dd f f2)
+	(vp-mul-dd f f2)
+	(vp-cpy-dd f2 f3)
+	(vp-mul-dd f f3)
+	(vp-cpy-dd f3 wa)
+	(vp-mul-dd t2 wa)
+	(vp-cpy-dd f2 t1)
+	(vp-mul-dd t3 t1)
+	(vp-sub-dd t1 wa)
+	(assign `((,consts ,(fn-const (n2d 1)))) `(,t1))
+	(vp-add-dd t1 wa)
+	(vp-cpy-dd f2 wb)
+	(vp-mul-dd t3 wb)
+	(vp-cpy-dd f3 t1)
+	(vp-mul-dd t2 t1)
+	(vp-sub-dd t1 wb)
+	(vp-cpy-dd f2 t1)
+	(vp-mul-dd t2 t1)
+	(vp-cpy-dd f3 wc)
+	(vp-sub-dd t1 wc)
+	(vp-add-dd f wc)
+	(vp-cpy-dd f3 wd)
+	(vp-sub-dd f2 wd))
+
+(defun cm-value (d base i n k p0 p1 p2 p3 y wa wb wc wd half)
+	;the value of a closed curve, its samples at base, of the weights, into
+	;d: p1 wa + p2 wb + (p2 - p0) half wc + (p3 - p1) half wd
+	(each (lambda (p off)
+			(vp-lea-rcr i off k)
+			(vp-rem-rr-u n k)
+			(vp-shl-cr (log2 +long_size) k)
+			(vp-load-rrd base k p))
+		`(,p0 ,p1 ,p2 ,p3) '(-1 0 1 2))
+	(vp-cpy-dd p1 d)
+	(vp-mul-dd wa d)
+	(vp-cpy-dd p2 y)
+	(vp-mul-dd wb y)
+	(vp-add-dd y d)
+	(vp-cpy-dd p2 y)
+	(vp-sub-dd p0 y)
+	(vp-mul-dd half y)
+	(vp-mul-dd wc y)
+	(vp-add-dd y d)
+	(vp-cpy-dd p3 y)
+	(vp-sub-dd p1 y)
+	(vp-mul-dd half y)
+	(vp-mul-dd wd y)
+	(vp-add-dd y d))
+
+(def-func (path-to-absolute "./curve_mix"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;(curve-mix vs at) -> double
+	;a closed curve's value so far round, at, a number of samples, any
+	;real, wrapped round: the Catmull-Rom curve through its samples vs, of
+	;the four about it, see lib/math/curve.inc
+
+	(structure curve_mix 0
+		(ptr this))
+
+	(vp-rdef (this args argv vs at n i k base consts))
+	(vp-ddef (a f f2 f3 wa wb wc wd half p0 p1 p2 p3 x y))
+
+	(entry `(,this ,args))
+
+	(gotoif-lisp-args-sig 'error args 2)
+
+	(vp-alloc curve_mix_size)
+	(assign `(,this) '((:rsp curve_mix_this)))
+	(assign `((,args +array_begin)) `(,argv))
+	(vp-load-rcr argv 0 vs)
+	(vp-load-rcr argv +long_size at)
+	(assign `((,at +num_value)) `(,a))
+	(assign `((,vs +array_length) (,vs +array_begin)) `(,n ,base))
+	(gotoif `(,n = 0) 'error_frame)
+	(cm-place a i f x n)
+	(cm-weights f f2 f3 wa wb wc wd half x y p0 consts)
+	(cm-value x base i n k p0 p1 p2 p3 y wa wb wc wd half)
+
+	(call :double :create `(,x) '(:r1))
+	(assign '((:rsp curve_mix_this)) '(:r0))
+	(exit '(:r0 :r1))
+	(vp-free curve_mix_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp curve_mix_this)) `(,this))
+	(vp-free curve_mix_size)
+(vp-label 'error)
+	(jump :lisp :repl_error `(,args "(curve-mix vs at)" +error_msg_wrong_types))
+	(signature '(:DOUBLES :DOUBLE))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./curve_angle"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;(curve-angle xs zs at) -> double
+	;the angle of the point of two closed curves of as many samples so far
+	;round, at, (atan2 z x) of their values, (curve-mix): a curve's way,
+	;of the samples of its way, see lib/math/curve.inc
+
+	(structure curve_angle 0
+		(ptr this))
+
+	(vp-rdef (this args argv xs zs at n i k xbase zbase consts))
+	(vp-ddef (a f f2 f3 wa wb wc wd half p0 p1 p2 p3 x y z))
+
+	(entry `(,this ,args))
+
+	(gotoif-lisp-args-sig 'error args 3)
+
+	(vp-alloc curve_angle_size)
+	(assign `(,this) '((:rsp curve_angle_this)))
+	(assign `((,args +array_begin)) `(,argv))
+	(vp-load-rcr argv 0 xs)
+	(vp-load-rcr argv +long_size zs)
+	(vp-load-rcr argv (* 2 +long_size) at)
+	(assign `((,at +num_value)) `(,a))
+	(assign `((,xs +array_length) (,zs +array_length)) `(,n ,i))
+	(gotoif `(,n = 0) 'error_frame)
+	(gotoif `(,n /= ,i) 'error_frame)
+	(assign `((,xs +array_begin) (,zs +array_begin)) `(,xbase ,zbase))
+	(cm-place a i f x n)
+	(cm-weights f f2 f3 wa wb wc wd half x y p0 consts)
+	(cm-value x xbase i n k p0 p1 p2 p3 y wa wb wc wd half)
+	(cm-value z zbase i n k p0 p1 p2 p3 y wa wb wc wd half)
+
+	(call :sys_math :d_atan2 `(,z ,x) '(:d0))
+	(call :double :create '(:d0) '(:r1))
+	(assign '((:rsp curve_angle_this)) '(:r0))
+	(exit '(:r0 :r1))
+	(vp-free curve_angle_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp curve_angle_this)) `(,this))
+	(vp-free curve_angle_size)
+(vp-label 'error)
+	(jump :lisp :repl_error `(,args "(curve-angle xs zs at)" +error_msg_wrong_types))
+	(signature '(:DOUBLES :DOUBLES :DOUBLE))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./curve_hermite"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;(curve-hermite a0 m0 a1 m1 len d) -> (at way)
+	;a cubic Hermite curve from a0 going m0 a unit along to a1 going m1, len
+	;along: where it is d along it and how fast it goes there, each sum in
+	;the order of the Lisp it took over, see lib/math/curve.inc
+
+	(structure curve_hermite 0
+		(ptr this at_obj way_obj list)
+		(long way))
+
+	(vp-rdef (this args argv arg consts))
+	(vp-ddef (a0 m0 a1 m1 len f f2 f3 at way x y k))
+
+	(entry `(,this ,args))
+
+	(gotoif-lisp-args-sig 'error args 6)
+
+	(vp-alloc curve_hermite_size)
+	(assign `(,this) '((:rsp curve_hermite_this)))
+	(assign `((,args +array_begin)) `(,argv))
+	(each (lambda (i d)
+			(vp-load-rcr argv (* i +long_size) arg)
+			(assign `((,arg +num_value)) `(,d)))
+		'(0 1 2 3 4 5) `(,a0 ,m0 ,a1 ,m1 ,len ,f))
+	(vp-lea-pr 'fn_consts consts)
+	;f d over len, f2 f3, m0 and m1 of len
+	(vp-div-dd len f)
+	(vp-cpy-dd f f2)
+	(vp-mul-dd f f2)
+	(vp-cpy-dd f2 f3)
+	(vp-mul-dd f f3)
+	(vp-mul-dd len m0)
+	(vp-mul-dd len m1)
+	;at: a0 (2f3 - 3f2 + 1) + m0 (f3 - 2f2 + f) + a1 (3f2 - 2f3) + m1 (f3 - f2)
+	(assign `((,consts ,(fn-const (n2d 2)))) `(,k))
+	(vp-cpy-dd f3 x)
+	(vp-mul-dd k x)
+	(assign `((,consts ,(fn-const (n2d 3)))) `(,k))
+	(vp-cpy-dd f2 y)
+	(vp-mul-dd k y)
+	(vp-sub-dd y x)
+	(assign `((,consts ,(fn-const (n2d 1)))) `(,k))
+	(vp-add-dd k x)
+	(vp-cpy-dd a0 at)
+	(vp-mul-dd x at)
+	(assign `((,consts ,(fn-const (n2d 2)))) `(,k))
+	(vp-cpy-dd f2 y)
+	(vp-mul-dd k y)
+	(vp-cpy-dd f3 x)
+	(vp-sub-dd y x)
+	(vp-add-dd f x)
+	(vp-mul-dd m0 x)
+	(vp-add-dd x at)
+	(assign `((,consts ,(fn-const (n2d 3)))) `(,k))
+	(vp-cpy-dd f2 x)
+	(vp-mul-dd k x)
+	(assign `((,consts ,(fn-const (n2d 2)))) `(,k))
+	(vp-cpy-dd f3 y)
+	(vp-mul-dd k y)
+	(vp-sub-dd y x)
+	(vp-mul-dd a1 x)
+	(vp-add-dd x at)
+	(vp-cpy-dd f3 x)
+	(vp-sub-dd f2 x)
+	(vp-mul-dd m1 x)
+	(vp-add-dd x at)
+	;way: ((a0 - a1) (6f2 - 6f) + m0 (3f2 - 4f + 1) + m1 (3f2 - 2f)) / len
+	(assign `((,consts ,(fn-const (n2d 6)))) `(,k))
+	(vp-cpy-dd f2 x)
+	(vp-mul-dd k x)
+	(vp-cpy-dd f y)
+	(vp-mul-dd k y)
+	(vp-sub-dd y x)
+	(vp-cpy-dd a0 way)
+	(vp-sub-dd a1 way)
+	(vp-mul-dd x way)
+	(assign `((,consts ,(fn-const (n2d 3)))) `(,k))
+	(vp-cpy-dd f2 x)
+	(vp-mul-dd k x)
+	(assign `((,consts ,(fn-const (n2d 4)))) `(,k))
+	(vp-cpy-dd f y)
+	(vp-mul-dd k y)
+	(vp-sub-dd y x)
+	(assign `((,consts ,(fn-const (n2d 1)))) `(,k))
+	(vp-add-dd k x)
+	(vp-mul-dd m0 x)
+	(vp-add-dd x way)
+	(assign `((,consts ,(fn-const (n2d 3)))) `(,k))
+	(vp-cpy-dd f2 x)
+	(vp-mul-dd k x)
+	(assign `((,consts ,(fn-const (n2d 2)))) `(,k))
+	(vp-cpy-dd f y)
+	(vp-mul-dd k y)
+	(vp-sub-dd y x)
+	(vp-mul-dd m1 x)
+	(vp-add-dd x way)
+	(vp-div-dd len way)
+
+	(vp-store-drc way :rsp curve_hermite_way)
+	(call :double :create `(,at) '((:rsp curve_hermite_at_obj)))
+	(vp-load-rcd :rsp curve_hermite_way :d0)
+	(call :double :create '(:d0) '((:rsp curve_hermite_way_obj)))
+	(call :list :create :nil '((:rsp curve_hermite_list)))
+	(call :list :push_back2 '((:rsp curve_hermite_list) (:rsp curve_hermite_at_obj) (:rsp curve_hermite_way_obj)))
+	(exit '((:rsp curve_hermite_this) (:rsp curve_hermite_list)))
+	(vp-free curve_hermite_size)
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error `(,args "(curve-hermite a0 m0 a1 m1 len d)" +error_msg_wrong_types))
+	(signature '(:DOUBLE :DOUBLE :DOUBLE :DOUBLE :DOUBLE :DOUBLE))
 
 (def-func-end)

@@ -12,7 +12,9 @@
 ; Where it turns tighter than a radius, as the spline does at the control
 ; point of a hairpin, it is eased, its turn spread along it, and taken
 ; again along the Catmull-Rom curve through its samples,
-; (curve-round). Its way along at each sample and how sharp it bends,
+; (curve-round). Any of its values between its samples, (curve-mix), and
+; the angle of two, (curve-angle). Its
+; way along at each sample and how sharp it bends,
 ; (curve-ways); where it crosses itself, (curve-crosses), of a grid of its
 ; samples, (curve-grid), and whether parts far apart along it stay apart,
 ; (curve-clear?).
@@ -101,6 +103,24 @@
 ;;;;;;;;;;;;;;;;
 ; samples
 ;;;;;;;;;;;;;;;;
+
+(ffi (path-to-absolute "./curve_mix") curve-mix)
+; (curve-mix vs at) -> double
+;a closed curve's value so far round, at, a number of its samples, any
+;real, wrapped round: the Catmull-Rom curve through its samples vs, a
+;doubles, of the four about it, native, lib/math/lisp.vp
+
+(ffi (path-to-absolute "./curve_angle") curve-angle)
+; (curve-angle xs zs at) -> double
+;the angle of the point of two closed curves of as many samples so far
+;round, at, (atan2 z x) of their values, (curve-mix): a curve's way, of
+;the samples of its way, native, lib/math/lisp.vp
+
+(ffi (path-to-absolute "./curve_hermite") curve-hermite)
+; (curve-hermite a0 m0 a1 m1 len d) -> (at way)
+;a cubic Hermite curve from a0 going m0 a unit along to a1 going m1, len
+;along: where it is d along it and how fast it goes there, native,
+;lib/math/lisp.vp
 
 (defun curve-lengths (xs zs)
 	; (curve-lengths xs zs) -> (lens total)
@@ -331,6 +351,6 @@
 	ok)
 
 ;module
-(export-symbols '(curve-controls curve-dense curve-resample curve-resample-spline curve-turn curve-round
+(export-symbols '(curve-mix curve-angle curve-hermite curve-controls curve-dense curve-resample curve-resample-spline curve-turn curve-round
 	curve-ways curve-smooth? curve-apart curve-grid curve-near curve-sine curve-crosses curve-clear?))
 (env-pop)
