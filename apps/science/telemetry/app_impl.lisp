@@ -1050,8 +1050,12 @@
 		(setq cars_n n rows_n rows)
 		(views-shown *car_bar* *car_buttons* n *car_bar_end*)
 		(views-shown *tower_box* (cat (list *tower_heads*) *tower*) rows)
-		;the tab measured and laid out again, and all of it drawn
-		(.-> *race_tab* (:constrain :t) :dirty_all)))
+		;the tab measured and laid out again, and all of it drawn; the
+		;pictures under the tower made again of their places, the next
+		;frame, (panes-fit), as more rows or fewer leave them more room or
+		;less
+		(.-> *race_tab* (:constrain :t) :dirty_all)
+		(setq layout_t 0 layout_due :t)))
 
 (defun buttons-show ()
 	;a button each car filled with its colour, its name black or white to
