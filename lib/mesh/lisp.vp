@@ -1,7 +1,5 @@
 (include "lib/asm/func.inc")
 (include "class/lisp/class.inc")
-(include "class/doubles/class.inc")
-(include "class/double/class.inc")
 (include "class/floats/class.inc")
 
 ;the natives of lib/mesh/: what a mesh is made of most often, made in VP

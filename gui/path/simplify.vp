@@ -1,6 +1,5 @@
 (include "lib/asm/func.inc")
 (include "./class.inc")
-(include "sys/math/class.inc")
 
 (def-method :path :simplify)
 	;inputs

@@ -1,10 +1,8 @@
 (include "lib/asm/func.inc")
 (include "class/lisp/class.inc")
-(include "class/list/class.inc")
-(include "class/nums/class.inc")
 (include "class/doubles/class.inc")
 (include "class/double/class.inc")
-(include "lib/physics/consts.inc")
+(include "./consts.inc")
 
 ;the step of lib/physics/move.inc, each body as its :step in Lisp has it, the
 ;same sums in the same order, so the two give the same doubles: the frame the

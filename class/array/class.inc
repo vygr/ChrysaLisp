@@ -1,4 +1,5 @@
 (include "././seq/class.inc")
+(include "././stream/class.inc")
 (include "./struct.inc")
 
 (def-class :array :seq

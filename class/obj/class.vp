@@ -1,6 +1,5 @@
 (include "lib/asm/func.inc")
 (include "lib/consts/chars.inc")
-(include "././stream/class.inc")
 (include "././list/class.inc")
 
 (gen-vtable :obj)

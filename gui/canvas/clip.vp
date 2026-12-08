@@ -1,5 +1,5 @@
 (include "lib/asm/func.inc")
-(include "class/array/class.inc")
+(include "service/clipboard/class.inc")
 (include "./class.inc")
 
 ;A clip, a fill kept to a shape, as SVG's clip-path. A canvas's span field

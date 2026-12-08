@@ -1,9 +1,8 @@
 (include "lib/asm/func.inc")
+(include "././shorts/class.inc")
 (include "././list/class.inc")
 (include "././floats/class.inc")
 (include "././bytes/class.inc")
-(include "././shorts/class.inc")
-(include "././ints/class.inc")
 
 (gen-create :nums)
 	;outputs

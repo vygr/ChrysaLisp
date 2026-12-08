@@ -1,6 +1,5 @@
 (include "lib/asm/func.inc")
-(include "sys/mem/class.inc")
-(include "class/array/class.inc")
+(include "service/clipboard/class.inc")
 (include "./class.inc")
 
 ;A blur of a clip's runs, as SVG's feGaussianBlur: the coverage of a fill,

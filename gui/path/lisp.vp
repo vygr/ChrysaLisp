@@ -1,5 +1,4 @@
 (include "lib/asm/func.inc")
-(include "sys/str/class.inc")
 (include "class/lisp/class.inc")
 (include "class/fixed/class.inc")
 (include "./class.inc")

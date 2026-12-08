@@ -1,4 +1,5 @@
 (include "class/fixeds/class.inc")
+(include "sys/math/class.inc")
 (include "./struct.inc")
 
 (def-class :path :fixeds
