@@ -366,6 +366,35 @@ for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 	by its role over the whole function, a block that uses them for other
 	things a function of its own with its own `vp-ddef`.
 
+*	**A lane is of like things, a name is of a role** (Chris, 2026-12-08):
+
+	*	A `vp-simd` is only where every lane does the same thing to the
+		same kind of value, x y z, re im, left right, r g b of one sum.
+		Terms of a sum that are not alike, a colour's 1.772 cb beside its
+		0.714 cr, stay a line each, the sum readable as it is written.
+
+	*	A register may have several names, one for each role it holds,
+		two `vp-rdef` of it: a name never outlives its role, so when `cb`
+		comes to hold green's part it is called that, not still `cb`.
+		Never force a name where none fits: a register that only carries
+		an argument for a line or two, at an entry or a call, stays raw,
+		and names like `a` to `h` are no better than `:r7` to `:r14`.
+
+	*	A name is given where a role begins, no `vp-rdef` needed: a bare
+		symbol as an `assign` destination, its source a register, binds
+		that name to the register and emits nothing, `lib/asm/assign.inc`
+		`:k`. So a call names what it gives back where it gives it,
+		`(call :array :get_end '(this) '(& end))`, and the code after works
+		on `end` in the register it came back in: no copy into a register
+		named before, made only to have a name for it. An entry names its
+		inputs so, and a register takes its new role's name where the role
+		changes, `(assign `(,cb) '(green_part))`, `lib/image/lisp.vp`
+		`jpg-line-ycc`, a phase of a function its names at its head,
+		`media_dct4`. Quoted, `'(& end)`, defines the name; quasi-quoted,
+		`` `(,end) ``, uses it. These names go in the one `*func_env*` with
+		those of `vp-rdef`, any name: a name bound again, either way, is
+		the register last given it, which is how `tmp` became `:r2`.
+
 *	**A name for a register is a binding in the function's environment,**
 	with the traps of any binding (2026-12-08, the lanes put on `lib/`):
 
