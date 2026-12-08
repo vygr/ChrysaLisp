@@ -7,13 +7,16 @@
 ; ones. A vertex where it is and its normal, as the shaders want it, the
 ; base at 0 and the tallest tip at 1 up, so the vertex shader knows how far
 ; up a blade a place is and sways it the more the higher. A few of each kind
-; made the once, at three sizes, and each clump on the floor one of them,
+; made the once, at three sizes, each vertex with its place and normal on
+; the size coarser, lib/mesh/morph.inc, so one becomes the next as it goes
+; further off and none pops, and each clump on the floor one of them,
 ; turned and sized; chunk.inc says where they grow.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/consts/numbers.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/math/random.inc")
+(import "lib/mesh/morph.inc")
 
 ;module
 (env-push)
@@ -79,15 +82,23 @@
 		(slice rows 0 -2) (slice rows 1 -1))
 	out)
 
-(defun weed-mesh (kind fine)
-	; (weed-mesh kind fine) -> str
-	;the mesh of a kind of weed, as the shaders want it; fine, 0 near to,
-	;1 further off, 2 far off, fewer steps up each blade
+(defun weed-corners (kind fine)
+	; (weed-corners kind fine) -> floats
+	;a kind of weed at a size, its corners, each where it is and its
+	;normal; fine, 0 near to, 1 further off, 2 far off, fewer steps up
+	;each blade
 	(defq picks (rnd-picks (+ 4111 (* kind 7919)) 200) form (if (< kind +kelps) +kelp_form +grass_form)
 		blades (+ (first form) (n2i (* (elem-get picks 0) (n2d (second form)))))
 		form (map (const n2d) form) out (list) steps (elem-get +weed_steps fine))
 	(each! (lambda () (weed-blade out picks (inc (* (!) 6)) form steps)) '() 0 blades)
-	(shader-verts-str (nums-convert (apply (const cat) out) (floats))))
+	(nums-convert (apply (const cat) out) (floats)))
+
+(defun weed-mesh (kind fine)
+	; (weed-mesh kind fine) -> str
+	;the mesh of a kind of weed, as the shaders want it, its corners with
+	;their place and normal on the size coarser, the coarsest its own
+	(shader-verts-str (mesh-morph (weed-corners kind fine)
+		(if (< fine (dec (length +weed_steps))) (weed-corners kind (inc fine))))))
 
 (defun weed-pick (pick h r)
 	; (weed-pick pick h r) -> (kind bulk grass)

@@ -16,6 +16,7 @@
 (import "./line.inc")
 (import "./race.inc")
 (import "./car.inc")
+(import "lib/files/cache.inc")
 (import "./plan.inc")
 (import "lib/race/plan.inc")
 (import "lib/task/watch.inc")
@@ -235,6 +236,11 @@
 	+gap_least (n2d 0.5) +gap_most (n2d 3.5) +breath_slow (n2d 0.25) +breath_fast (n2d 0.7)
 	+eye_gap (n2d 1.5) +eye_rate (n2d 0.2)
 	+cars_reach (n2d 1500) +car_seen (n2d -3.5) +car_fine (n2d 40) +car_coarse (n2d 160)
+	;from where to where a car is brought to the level coarser's shape, of
+	;the way to where that takes its place, car_vertex.shader
+	car_morphs (list (doubles (* +morph_from +car_fine) (* +morph_to +car_fine))
+		(doubles (* +morph_from +car_coarse) (* +morph_to +car_coarse))
+		(doubles +morph_never (+ +morph_never +double_1)))
 	;how much of its speed this car driven by hand loses a second touching
 	;one side by side
 	+touch_scrub +double_1/2
@@ -1321,11 +1327,13 @@
 		(defq spot (nums-sub at eye))
 		(car-piece groups +mesh_body forward up right spot my_colours)
 		(car-wheels groups 0 spot forward up right my_spin steer my_colours)
+		;each level's draws told where it is brought to the next
+		(defq morphs (map (# (list 'morph %0)) car_morphs))
 		(. groups :each (lambda (id group)
-			(defq mesh (list id (apply (const cat) group)))
-			(push out (list mesh vvals pvals pics car_files))
-			(push near (list mesh near_vals '() '() car_sun_files))
-			(push fine (list mesh fine_vals '() '() car_sun_files)))))
+			(defq mesh (list id (apply (const cat) group)) morph (elem-get morphs (% (- id +mesh_body) 3)))
+			(push out (list mesh (cat vvals (list morph)) pvals pics car_files))
+			(push near (list mesh (cat near_vals (list morph)) '() '() car_sun_files))
+			(push fine (list mesh (cat fine_vals (list morph)) '() '() car_sun_files)))))
 	(list out near fine))
 
 (defun car-nearest ()
@@ -2027,11 +2035,21 @@
 		render (Render-tris *canvas* (first land_files) (second land_files)))
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
 	(. render :mesh +mesh_moon (globe-verts 48 24) (first moon_files))
-	;a car's body and its wheels, each level
+	;a car's body and its wheels, each level, morphing to the next, kept,
+	;lib/files/cache.inc, so made the once
+	(defq sources (cache-imports (cat *app_root* "car.inc")))
 	(each (lambda (level)
-			(. render :mesh (+ +mesh_body level) (car-body-verts level) (first car_files))
-			(. render :mesh (+ +mesh_front level) (car-wheel-verts level +tyre_front) (first car_files))
-			(. render :mesh (+ +mesh_rear level) (car-wheel-verts level +tyre_rear) (first car_files)))
+			(defq up (if (< level 2) (inc level)))
+			(. render :mesh (+ +mesh_body level)
+				(cache-made "drive" (cat "car body " (str level)) sources
+					(# (shader-verts-str (car-morphed (car-body-verts level) (if up (car-body-verts up))))))
+				(first car_files))
+			(each (lambda (id wide)
+					(. render :mesh (+ id level)
+						(cache-made "drive" (cat "car wheel " (str level) " " (str wide)) sources
+							(# (shader-verts-str (car-morphed (car-wheel-verts level wide) (if up (car-wheel-verts up wide))))))
+						(first car_files)))
+				(list +mesh_front +mesh_rear) (list +tyre_front +tyre_rear)))
 		'(0 1 2))
 	(setq sun_map (Sun-map +sun_texels (first land_sun_files)) near_blank (sun-picture 1))
 	;the moon's map, its pixels in shared memory if the host has it, so the

@@ -10,11 +10,14 @@
 ; a profile turned round its axle, z, its outer face to +z, and an alloy
 ; in it of spokes. A car is an instance of the body and four of a wheel,
 ; each placed by its car, (car-wheels), so it turns and steers of its own,
-; and each mesh at three levels, the finest near.
+; and each mesh at three levels, the finest near, each vertex with its
+; place and normal on the level coarser, lib/mesh/morph.inc, so one
+; becomes the next as it goes further off and none pops.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/consts/numbers.inc")
 (import "lib/gpu/vp.inc")
+(import "lib/mesh/morph.inc")
 
 ;the parts of a car, each of its own look, car_lit.shader: its paint, its
 ;second colour, carbon, the rubber of the tyres, the alloy of the wheels,
@@ -437,8 +440,30 @@
 		(:t (car-disc out +lip_r (- h +spoke_in) (const (doubles +double_0 +double_0 +double_1)) segs +p_alloy)))
 	(shader-verts-str (nums-convert out (floats))))
 
+(defun car-morphed (fine coarse)
+	; (car-morphed fine coarse) -> floats
+	;a mesh of the car's, a vertex where it is, its normal and its part,
+	;each with its place and normal on the surface of coarse, the mesh a
+	;level coarser, (mesh-nearest), thirteen floats; coarse :nil, the
+	;coarsest, its own. Both strs as the shaders want them
+	(defq fine (push (floats) fine) out (floats))
+	(each! (lambda ()
+			(defq v (slice fine (defq at (* (!) 7)) (+ at 7)))
+			(push out v (slice v 0 6)))
+		'() 0 (/ (length fine) 7))
+	(when coarse
+		;its corners as the morph wants them, x y z w and the normal
+		(defq coarse (push (floats) coarse) corners (floats) w (floats +float_1))
+		(each! (lambda ()
+				(defq at (* (!) 7))
+				(push corners (slice coarse at (+ at 3)) w (slice coarse (+ at 3) (+ at 6))))
+			'() 0 (/ (length coarse) 7))
+		(bind '(starts order place dims) (mesh-grid corners))
+		(mesh-nearest out 13 7 corners starts order place dims))
+	out)
+
 ;module
 (export-symbols
 	'(+axle_front +axle_rear +track_front +track_rear +wheel_r +tyre_front +tyre_rear
-	car-body-verts car-wheel-verts))
+	car-body-verts car-wheel-verts car-morphed))
 (env-pop)

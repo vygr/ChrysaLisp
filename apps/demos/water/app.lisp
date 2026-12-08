@@ -1246,11 +1246,11 @@
 	;each kind and fineness one draw of all its instances, a stone's told
 	;where its fineness is brought to the next
 	(defq stone_vs (map (# (list lens vvals_eye (list 'stone_reach reach) (list 'morph %0))) stone_morphs)
-		weed_v (list lens vvals_eye (list 'stone_reach reach) (list 'time seconds)))
+		weed_vs (map (# (list lens vvals_eye (list 'stone_reach reach) (list 'time seconds) (list 'morph %0))) stone_morphs))
 	(. groups :each (lambda (id group)
 		(push stones (if (< (/ (- id +mesh_stone) +stone_fines) +stone_kinds)
 			(list (list id (apply (const cat) group)) (elem-get stone_vs (% (- id +mesh_stone) +stone_fines)) pvals '() stone_files)
-			(list (list id (apply (const cat) group)) weed_v pvals '() weed_files :none)))))
+			(list (list id (apply (const cat) group)) (elem-get weed_vs (% (- id +mesh_stone) +stone_fines)) pvals '() weed_files :none)))))
 	(setq stones_drawn shown)
 	(cat out stones))
 
