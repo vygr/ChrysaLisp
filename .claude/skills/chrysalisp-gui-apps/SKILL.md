@@ -851,7 +851,11 @@ Key points:
 	hash of what it is and the text of `sources`, the files whose code
 	makes it, so a change to that code finds nothing and it is made again:
 	never age, never cleared by hand. No bake script made offline: a thing
-	is made the first time it is wanted and kept. A thing kept in a node's
+	is made the first time it is wanted and kept. The one exception is a
+	finished asset made from a source outside the tree, Space's sky and
+	nebula from Hubble's picture of the Pillars: it is kept in the app's
+	`data/` as a file, with the script that made it as its record, as
+	that source is not in the tree to make it from (Chris, 2026-12-08). A thing kept in a node's
 	memory for all its apps, an object, Molecule's atoms, is
 	`(cache-kept what sources make)`, or `(cache-find)` and `(cache-keep)`
 	of one made by a farm, let go of by `(cache-flush)` once none holds it.
