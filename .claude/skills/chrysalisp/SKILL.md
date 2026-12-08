@@ -129,6 +129,17 @@ organized by category:
 *	**Distributed OS & Networking:** Fault tolerance, dynamic code, IPC, task
 	farming, and streaming pipelines (`43–48`, `66–67`).
 
+*	**The two primitives documents are for skimming** (Chris,
+	2026-12-08): `docs/ai_digest/lisp_primitives.md`, what `root.inc`
+	gives, and `docs/ai_digest/library_primitives.md`, what each library
+	does, by subject. Handwritten summaries a user reads top to bottom for
+	a feel of what there is: a section a subject, a line of what it does,
+	its calls grouped, a signature each of the main ones from the source's
+	own comment, and its own page named last. No tutorial, no examples, no
+	reasons: the detail is the page's, every function's is
+	`docs/reference/functions.md`, which `make docs` makes. A new library,
+	or a new call of `root.inc`, goes in the one or the other as it lands.
+
 ## Core Architectural Philosophies
 
 ### Philosophy 1: "Well, Don't Do That Then!"

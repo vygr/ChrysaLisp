@@ -430,6 +430,10 @@ Iterative sequence processors utilizing small, non-recursive stack allocations.
 
 	*	`(filter lambda seq) -> list`
 
+
+*	**`rfilter`**: As `filter`, from the end back.
+
+	*	`(rfilter lambda seq) -> list`
 *	**`some` / `rsome`**: Finds the first truthy value forward or backward.
 
 	*	`(some lambda seq ...) -> :nil | form`
@@ -635,6 +639,10 @@ Type inspection and structural verification predicates.
 
 	*	`(floats?? form) -> :t | :nil`
 
+
+*	**`bytes?` / `shorts?` / `ints?`**: Raw storage vector type checks.
+
+	*	`(bytes? form) -> :t | :nil`
 *	**`func?` / `str?` / `str??` / `sym?` / `env?` / `seq?`**: Core object type
 	checks. A symbol is a str, `str??` is a str that is not one.
 
@@ -779,6 +787,30 @@ Arithmetic, bitwise math, trigonometry, and SIMD-like numerical vector operation
 
 ### Fixed-Point Trigonometry and Double Operations
 
+
+*	**`exp` / `log` / `tanh`**: The exponential, natural log and hyperbolic
+	tangent of a double.
+
+	*	`(exp double) -> double`
+
+	*	`(log double) -> double`
+
+	*	`(tanh double) -> double`
+
+*	**`clamp`**: A number held between two others.
+
+	*	`(clamp x lo hi) -> x`
+
+*	**`sign-extend` / `byte-swap`**: The low bits of a two's complement
+	number as that number; a number's low bytes the other way about.
+
+	*	`(sign-extend v bits) -> num`
+
+	*	`(byte-swap num width) -> num`
+
+*	**`double-to-str`**: A double as text, to so many places.
+
+	*	`(double-to-str double [precision]) -> str`
 *	**`sin` / `cos`**: Fixed-point sine and cosine operations.
 
 	*	`(sin fixed) -> fixed`
@@ -889,6 +921,17 @@ High-performance vector operations executed across packed numeric vectors.
 
 	*	`(code str [width idx]) -> num`
 
+
+*	**`char-be`**: A number as so many bytes, the high byte first.
+
+	*	`(char-be num width) -> str`
+
+*	**`get-float` / `set-float`**: A float read from or written into a str
+	at a byte index.
+
+	*	`(get-float str idx) -> float`
+
+	*	`(set-float str idx float) -> str`
 *	**`expand` / `compress`**: Tab expansion and space compression.
 
 	*	`(expand str tab_width idx) -> str`
@@ -931,6 +974,10 @@ High-performance vector operations executed across packed numeric vectors.
 
 	*	`(split str [cls]) -> strs`
 
+
+*	**`reflow`**: Words laid out as lines of a width.
+
+	*	`(reflow words line_width [indent tab_width]) -> lines`
 *	**`to-upper` / `to-lower`**: ASCII case conversion.
 
 	*	`(to-upper str) -> str`
@@ -1540,11 +1587,17 @@ Direct host operating system primitives provided by the host engine.
 
 	*	`(pii-remove path) -> num`
 
-*	**`pii-time`**: Reads the host high-resolution monotonic timer in
-	nanoseconds.
+*	**`pii-time`**: Reads the host high-resolution timer in microseconds.
 
-	*	`(pii-time) -> ns`
+	*	`(pii-time) -> us`
 
+
+*	**`pii-host` / `pii-chmod`**: The host's name for itself; a file's mode
+	set.
+
+	*	`(pii-host) -> str`
+
+	*	`(pii-chmod path mode) -> 0 | -1`
 *	**`pii-exit`**: Terminates the Virtual Processor node cleanly.
 
 	*	`(pii-exit)`
@@ -1636,10 +1689,36 @@ File path management, environment introspection, and timing helpers.
 
 	*	`(time-report)`
 
-*	**`age`**: Returns the modification timestamp of a file in nanoseconds.
+
+*	**`time-sum`**: Microseconds added to a heading's total, as `time-add`
+	keeps it, for a time measured some other way.
+
+	*	`(time-sum heading us)`
+
+*	**`time-as-clock`**: Seconds as a clock shows them, m:ss or h:mm:ss.
+
+	*	`(time-as-clock seconds [hours padded]) -> str`
+*	**`age`**: Returns the modification time of a file in seconds, 0 if it
+	is not there.
 
 	*	`(age path) -> 0 | time ns`
 
+
+*	**`path-dir` / `path-name` / `path-stem` / `path-ext`**: The parts of a
+	path: its folders, its file's name, that less its extension, and the
+	extension.
+
+	*	`(path-dir path) -> str`
+
+	*	`(path-name path) -> str`
+
+	*	`(path-stem path) -> str`
+
+	*	`(path-ext path) -> str`
+
+*	**`folder-mode?`**: Is a mode, as `pii-fstat` gives it, a folder's.
+
+	*	`(folder-mode? mode) -> :nil | :t`
 *	**`path-to-file`**: Returns the enclosing directory path of the active
 	source file.
 
@@ -1661,6 +1740,20 @@ File path management, environment introspection, and timing helpers.
 
 	*	`(import-from module [symbols classes])`
 
+
+*	**`import-cmd`**: How a pipe starts a command, its file imported with a
+	fault caught in its own task.
+
+	*	`(import-cmd path)`
+
+*	**`vp-compile`**: Within a compile env, the VP of each function of a
+	source file.
+
+	*	`(vp-compile file) -> ((name code) ...)`
+
+*	**`lisp-systems`**: The system ids of the machines known, this one first.
+
+	*	`(lisp-systems) -> systems`
 *	**`type-to-size`**: Returns byte size for type specifiers.
 
 	*	`(type-to-size sym) -> num`
