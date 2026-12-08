@@ -449,8 +449,9 @@ for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 	(Chris, 2026-12-08). Of ARGB, `0x00ff00ff` holds red and blue and
 	`0xff00ff00` alpha and green, each with a byte of room above it, so a
 	byte times a byte, 16 bits, fits its own lane: one `and`, one `mul`,
-	one shift and one `and` blend two channels, `gui/canvas/class.vp`
-	`:plot`, `gui/canvas/paint.vp`. A 64 bit register spreads all four 16
+	one shift and one `and` blend two channels, `(canvas-over)` of
+	`gui/canvas/class.inc`, the blend of `:plot`, `:span_noclip` and
+	`:span_row`. A 64 bit register spreads all four 16
 	bits apart, `0x00ff00ff00ff00ff`, one multiply for the pixel,
 	`lib/gpu/vp.inc`, `lib/crypto/lisp.vp`. Bytes added or halved together
 	need no room: `(a & 0x7f..) + (b & 0x7f..)` then the top bits put

@@ -43,3 +43,20 @@
 	(dec-method :lisp_resize gui/canvas/lisp_resize :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_flip_x gui/canvas/lisp_flip_x :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_tile gui/canvas/lisp_tile :static (:r0 :r1) (:r0 :r1)))
+
+(defun canvas-over (col pixel part inv &optional rb ag)
+	;pixel made col, premultiplied, over it: its two pairs of channels, red
+	;and blue, alpha and green, a lane each with a byte of room, each times
+	;inv, 255 less col's alpha, over 256, then col added. rb and ag the
+	;masks in registers, else constants
+	(vp-cpy-rr pixel part)
+	(if rb
+		(vp-simd vp-and-rr `(,rb ,ag) `(,pixel ,part))
+		(vp-simd vp-and-cr '(0x00ff00ff 0xff00ff00) `(,pixel ,part)))
+	(vp-simd vp-mul-rr `(,inv) `(,pixel ,part))
+	(vp-simd vp-shr-cr '(8) `(,pixel ,part))
+	(if rb
+		(vp-simd vp-and-rr `(,rb ,ag) `(,pixel ,part))
+		(vp-simd vp-and-cr '(0x00ff00ff 0xff00ff00) `(,pixel ,part)))
+	(vp-add-rr part pixel)
+	(vp-add-rr col pixel))
