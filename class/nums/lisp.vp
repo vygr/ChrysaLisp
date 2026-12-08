@@ -1,10 +1,9 @@
 (include "lib/asm/func.inc")
 (include "./class.inc")
-(include "././num/class.inc")
-(include "././lisp/class.inc")
-(include "././bytes/class.inc")
 (include "././shorts/class.inc")
+(include "././lisp/class.inc")
 (include "././ints/class.inc")
+(include "././bytes/class.inc")
 
 (def-method :nums :lisp_vecop1)
 	;inputs

@@ -421,9 +421,12 @@ From the machine the work is on:
 	`class.inc` of a generator the file uses: `includes` holds what an
 	inline or generator calls to be its `class.inc`'s to include, so a
 	file that built only by including it itself loses it. `array-print`
-	of `class/array/class.inc` calls `:stream`, `path-line-vectors` of
-	`gui/path/class.inc` calls `:sys_math`, and those `class.inc` include
-	them since 2026-12-08. Otherwise the tool is wrong, fix
+	and the other generators of `class/array/class.inc` call `:stream`,
+	`:num` and `:sys_mem`, `path-line-vectors` of `gui/path/class.inc`
+	calls `:sys_math`, and those `class.inc` include them since
+	2026-12-08. A missing one may show in one build and not the other,
+	the validate build loading in another order: `lint` builds both, so
+	run it, not `make` alone, after a rewrite. Otherwise the tool is wrong, fix
 	`cmd/includes.lisp`. After a rewrite, `obj/vp/` built again must be
 	the same to the byte: includes change what names are known, not the
 	code. A `def-method` whose function serves more than one `dec-method`

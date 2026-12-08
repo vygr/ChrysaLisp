@@ -1,6 +1,5 @@
 (include "lib/asm/func.inc")
 (include "./class.inc")
-(include "././num/class.inc")
 
 (def-method :lisp :lisp_read)
 	;inputs

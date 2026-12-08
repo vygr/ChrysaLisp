@@ -2,7 +2,6 @@
 (include "gui/view/class.inc")
 (include "gui/region/class.inc")
 (include "gui/pixmap/class.inc")
-(include "class/num/class.inc")
 (include "class/lisp/class.inc")
 
 (def-method :host_gui :lisp_init)

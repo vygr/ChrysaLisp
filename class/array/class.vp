@@ -1,6 +1,5 @@
 (include "lib/asm/func.inc")
 (include "lib/consts/chars.inc")
-(include "././num/class.inc")
 (include "././list/class.inc")
 
 (gen-create :array)

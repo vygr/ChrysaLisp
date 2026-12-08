@@ -1,8 +1,7 @@
 (include "lib/asm/func.inc")
 (include "sys/crypto/class.inc")
-(include "class/num/class.inc")
-(include "class/lisp/class.inc")
 (include "class/nums/class.inc")
+(include "class/lisp/class.inc")
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; The native code of lib/crypto, the part of a hash or a cipher
 ; that is done for every byte. What is done once, the padding and

@@ -1,8 +1,7 @@
 (include "lib/asm/func.inc")
-(include "class/num/class.inc")
 (include "class/netid/class.inc")
-(include "class/entry/class.inc")
 (include "class/lisp/class.inc")
+(include "class/entry/class.inc")
 
 (def-method :sys_mail :lisp_validate)
 	;inputs

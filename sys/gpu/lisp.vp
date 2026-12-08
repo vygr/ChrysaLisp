@@ -1,8 +1,7 @@
 (include "lib/asm/func.inc")
-(include "class/num/class.inc")
 (include "class/nums/class.inc")
-(include "class/buf/class.inc")
 (include "class/lisp/class.inc")
+(include "class/buf/class.inc")
 (include "./class.inc")
 
 (def-method :host_gpu :lisp_call)

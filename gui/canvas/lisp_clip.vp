@@ -1,7 +1,6 @@
 (include "lib/asm/func.inc")
 (include "service/clipboard/class.inc")
 (include "class/nums/class.inc")
-(include "class/num/class.inc")
 (include "class/lisp/class.inc")
 (include "./class.inc")
 
