@@ -147,7 +147,7 @@
 	; (traces-make width height) -> traces
 	;the traces of a car, (stage width height speed brakes lane pace across
 	;zeros words dirty): its speed, the braking marked under it, what its
-	;driver asks of its lane and its pace, -1 to 1, and how far across the
+	;driver asks of its lane and its pedals, -1 to 1, and how far across the
 	;road it is, plus to the left, each a strip of the picture
 	(defq stage (Rostrum width height))
 	(nn-view-figure stage (nn-view-rect width height) +chart_back 0 0)
@@ -160,7 +160,7 @@
 		h (n2q height) words (list
 			(nn-view-words stage "" 4 14 6 +chart_text)
 			(nn-view-words stage "lane x" 4 (n2i (* h 0.55)) 6 +trace_lane)
-			(nn-view-words stage "pace y" 4 (n2i (* h 0.62)) 6 +trace_pace)
+			(nn-view-words stage "pedals y" 4 (n2i (* h 0.62)) 6 +trace_pace)
 			(nn-view-words stage "across" 4 (n2i (* h 0.84)) 6 +trace_across)))
 	(list stage width height speed brakes lane pace across zeros words :t))
 

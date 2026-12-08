@@ -2,18 +2,20 @@
 ; a race: the cars on a circuit and how each is driven, the same in the app
 ; and in a race run with nothing drawn, to train a driver on
 ;
-; Every car is driven the one way, the auto pilot with a hand on it: its
+; Every car is driven the one way, the auto pilot steering for it: its
 ; path planned from where it is, a curve to where it is committed to be,
 ; then a curve to its line pulled across the road as far as its lane asks,
-; (car-route), and driven along exactly, never sliding, (car-advance), no
-; faster than it can take each bend of its path and slow in time, nor up
-; to the car in its way. What drives it, a brain, gives only its lane and
-; its pace, x and y, each -1 to 1, as a pointer over the picture gives
-; them, from where that car is and what it sees, never the view's: x the
-; side of the road it pulls its line to, y how fast, faster above a band
-; in the middle, its speed held in it, slower below. The rule here,
-; (race-rule), its line at its plan's speed by its skill, kept behind the
-; car in front; the user's pointer, scaled to the picture; or a network.
+; (car-route), and steered along it as far as its grip lets it, too fast
+; for a bend run wide, (car-advance), never up to the car in its way. What
+; drives it, a brain, gives its lane and its foot, x and y, each -1 to
+; 1, as the user's pointer and buttons give them, from where that car is
+; and what it sees, never the view's: x where across the road it keeps,
+; from one edge through the middle to the other, its line its own to find,
+; y where its one foot is, the throttle above 0, the brake below, off both
+; at 0, rolling. It brakes for a bend itself,
+; or runs wide: the user's pointer and buttons, or a network, that sees
+; the road ahead and the cars about it, never a line it is given, its own
+; line its to find.
 ; Only the user's car driven by hand is steered by its wheels, and that is
 ; the app's, handling.inc.
 ;
@@ -23,45 +25,63 @@
 ; round the circuit from its start, on and on past a lap.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "./circuit.inc")
 (import "./line.inc")
 (import "./livery.inc")
-(import "lib/nn/model.inc")
+(import "lib/nn/rl.inc")
 
 (enums +race 0
-	(enum circuit line line_ks plan cars))
+	(enum circuit cars))
 
 ;a car: so far round, its speed, how far it has gone since the grid, how
-;far its wheels have turned, how quick it is of the plan, the side it
-;stood on the grid, its paint and second colour, floats, the least gap it
-;keeps to the car in front, how fast it breathes and where in its breath
-;it is, how much faster than its plan it may go up to the car in its way;
+;far its wheels have turned, the side it stood on the grid, its paint
+;and second colour, floats, the least gap it keeps to the car in front,
+;how fast it breathes and where in its breath it is;
 ;how far across the road it is, how fast across a metre round it goes,
 ;its way from the world's x, the path it planned last, how far it pulls
 ;its line to the right, -1 to 1, how sharp its path bends here, and
 ;whether it is braking; how many times it has touched another car, and
-;whether it is touching one now; and how many steps it has made, so one
-;moved before another in a step knows if that one has moved yet
+;whether it is touching one now; how many steps it has made, so one
+;moved before another in a step knows if that one has moved yet; where
+;its one foot is, -1 to 1, the brake all the way down to the throttle all
+;the way, 0 off both; and its gear, 0 the first
 (enums +car 0
-	(enum s v gone spin skill side colours gap rate breath catch
-		across slope angle route lane k braking held clutch touch touching steps))
+	(enum s v gone spin side colours gap rate breath
+		across slope angle route lane k braking touch touching steps
+		foot gear))
 
 (defq
 	;how far a car is committed ahead, seconds of its speed and at least;
 	;how far ahead its path meets its line, at least past that, at most,
 	;and seconds of its speed; how far inside the road's edge it aims;
-	;half its width; how far apart the places its path is checked for
-	;bends are, at least and seconds of its speed, and how many
+	;half its width; how far either side of it its path's bend is taken,
+	;at least and seconds of its speed
 	+commit_time +double_1/2 +commit_least +double_4
 	+path_least (n2d 25) +path_most (n2d 180) +path_time +double_2
 	+aim_inside +double_1/2 +car_half (n2d 1.05)
-	+safe_least +double_8 +safe_time (n2d 0.25) +safe_places 14
+	+bend_least +double_8 +bend_time (n2d 0.25)
 	;how fast a car's lane goes to the one wanted, a second, and how
-	;eased; how wide the band of y is in the middle that holds the speed; how wide a car is to another, how long; how far it takes up
+	;eased; how wide a car is to another, how long; how far it takes up
 	;its line and lane from the grid; the gap it never comes
 	;inside, and how hard it closes up to the car in front
-	+lane_rate +double_2 +lane_ease +double_3 +pace_band (n2d 0.25)
-	;how much y the rule gives a metre a second under the speed it wants
-	+rule_gain +double_1
+	+lane_rate +double_2 +lane_ease +double_3
+	;the fastest a foot moves, of its -1 to 1 a second, so none stamps
+	;from the brake to the throttle in no time; and how hard a car rolling
+	;off both pedals slows, m/s each second, its drag past it
+	+foot_most +double_4 +car_roll (n2d 0.2)
+	;its gearbox, every car's, changed for it in no time, as F1's, its
+	;gears' tops *gear_tops*: the revs, of the limit, its power is most at,
+	;and how little of it at the least; how hard its engine brakes it at
+	;the limit, m/s each second, less as the square of its revs, off the
+	;throttle; and the most revs a change down under full braking leaves
+	;it at
+	+rev_peak (n2d 0.88) +power_least (n2d 0.05) +engine_brake (n2d 6) +rev_down (n2d 0.95)
+	;as a semi-automatic box changes: the revs, of the limit, it changes up
+	;at with the throttle a touch down, the limit with it all the way; of
+	;those, the revs of the gear below it changes down at, so it never
+	;hunts; and rolling, off both, the revs of the gear below it changes
+	;down at
+	+gear_light (n2d 0.55) +gear_back (n2d 0.9) +gear_coast (n2d 0.75)
 	+car_wide (n2d 1.9) +car_long (n2d 5.4) +line_merge (n2d 300)
 	+gap_floor (n2d 0.3) +gap_pull +double_1 +gap_time (n2d 0.05) +gap_breath (n2d 0.6)
 	;how far its wheels are, and the most they turn in a step, under
@@ -73,8 +93,33 @@
 	;another
 	+grid_front (n2d 6.5) +grid_gap (n2d 8)
 	;how far a car may be into the side of another before it is pushed
-	;off, and how much of how far past that it is pushed off a second
-	+touch_give (n2d 0.2) +touch_spring (n2d 5)
+	;off, how much of how far past that it is pushed off a second, and
+	;the fastest it is pushed off, m/s, so cars drive apart, not jump
+	+touch_give (n2d 0.2) +touch_spring (n2d 5) +touch_push (n2d 1.2)
+	;how much of the gap left to the room it keeps beside another a car
+	;may close a second, so its closing slows to nothing as it comes up
+	;beside it, not stopped in a step; and how fast its way across the
+	;road, its slope, may turn a second, so it is seen to steer
+	+touch_close (n2d 4) +slope_turn (n2d 0.9)
+	;the deepest a car may be into the side of another, past which it is
+	;held out at once, whatever its way
+	+touch_deepest (n2d 1.5)
+	;how much of its speed a car loses a second on the kerb, past the road's
+	;edge, circuit.inc's +kerb_wide of it either side, and how hard it slows
+	;off it, m/s each second, its outside wheels on the run off, held to
+	;the kerb's outside and no rail to lean on round a bend: enough that
+	;running wide costs more than braking for the bend would have, 4 to 5 s
+	;a lap flat out against braking well, measured on the bench's circuits,
+	;so a driver must brake to be quick
+	+kerb_slow (n2d 1) +off_slow (n2d 80)
+	;how much of the pull across a car asks past its grip its tyres scrub
+	;off its speed, sliding, and the most, m/s each second, far less than
+	;its brakes; how far past its grip it slides, and how much of its grip
+	;it has sliding, till it is back inside it
+	+grip_scrub +double_1 +scrub_most (n2d 8) +grip_past (n2d 1.03) +grip_sliding (n2d 0.8)
+	;the most a car's way turns from the road's, radians, and the least step
+	;round its way is taken as, metres, so a car still divides by none
+	+slope_most (n2d 1.2) +step_least (n2d 0.01)
 	;how near a car's width it is still touching, so one held against
 	;another is one touch, not one a step
 	+touch_near (n2d 0.05)
@@ -88,14 +133,14 @@
 
 (defun race-make (circuit)
 	; (race-make circuit) -> race
-	;a race on a circuit with its line, (line-of), and no cars yet
-	(list circuit (. circuit :find :line) (. circuit :find :line_ks) (. circuit :find :plan) (list)))
+	;a race on a circuit, no cars yet
+	(list circuit (list)))
 
-(defun car-make (s skill side colours gap rate catch)
-	; (car-make s skill side colours gap rate catch) -> car
+(defun car-make (s side colours gap rate)
+	; (car-make s side colours gap rate) -> car
 	;a car still on the grid so far round, on its slot's side
-	(list s +double_0 +double_0 +double_0 skill side colours gap rate +double_0 catch
-		side +double_0 +double_0 :nil +double_0 +double_0 :nil +double_0 +double_0 0 :nil 0))
+	(list s +double_0 +double_0 +double_0 side colours gap rate +double_0
+		side +double_0 +double_0 :nil +double_0 +double_0 :nil 0 :nil 0 +double_0 0))
 
 ;;;;;;;;;;;;;;;;
 ; the road
@@ -145,6 +190,15 @@
 	;starts touching another, the slots of a column two car lengths apart
 	(max (* (. (elem-get race +race_circuit) :find :width) +double_1/4) (* (+ +car_wide +touch_near) +double_1/2)))
 
+(defun race-turn (race from to)
+	; (race-turn race from to) -> radians
+	;how far the road turns from so far round to further, the shorter way
+	(defq turn (- (race-angle race to) (race-angle race from)))
+	(cond
+		((> turn +double_pi) (- turn +double_2pi))
+		((< turn (neg +double_pi)) (+ turn +double_2pi))
+		(turn)))
+
 (defun race-up (race s across forward)
 	; (race-up race s across forward) -> doubles
 	;up from the road so far round and across, banked with it, of a way
@@ -159,26 +213,18 @@
 	(- (* (. (elem-get race +race_circuit) :find :width) +double_1/2) +car_half))
 
 ;;;;;;;;;;;;;;;;
-; a car's line
+; a car's lane
 ;;;;;;;;;;;;;;;;
-
-(defun car-line (race car s)
-	; (car-line race car s) -> double
-	;how far across the road from its middle a car's line is so far round:
-	;the circuit's line as it has taken it up since the grid, and still that
-	;much to the side it stood on the grid
-	(defq gone (elem-get car +car_gone) f (min +double_1 (/ gone +line_merge)))
-	(+ (* (race-mix race (elem-get race +race_line) s) f) (* (elem-get car +car_side) (- +double_1 f))))
 
 (defun car-bent (race car s edge)
 	; (car-bent race car s edge) -> double
-	;how far across the road a car's line is so far round, pulled towards
-	;the side its lane asks, all the way to edge; the lane taken up as the
-	;line is, from the grid, so the field keeps its columns as it goes
-	;away and does not cross into itself
-	(defq line_at (max (neg edge) (min edge (car-line race car s)))
-		lane (* (elem-get car +car_lane) (min +double_1 (/ (elem-get car +car_gone) +line_merge))))
-	(+ line_at (* (abs lane) (- (if (> lane +double_0) edge (neg edge)) line_at))))
+	;how far across the road a car keeps: where its lane asks, -1 to 1, from
+	;one edge to the other, edge; taken up from the side it stood on the
+	;grid over +line_merge, so the field keeps its columns as it goes away
+	;and does not cross into itself
+	(defq f (min +double_1 (/ (elem-get car +car_gone) +line_merge)))
+	(+ (* (max (neg edge) (min edge (elem-get car +car_side))) (- +double_1 f))
+		(* (max +double_-1 (min +double_1 (elem-get car +car_lane))) edge f)))
 
 (defun path-curve (a0 m0 a1 m1 len d)
 	; (path-curve a0 m0 a1 m1 len d) -> (at way)
@@ -235,20 +281,13 @@
 		lac (sqrt (+ (* (first ac) (first ac)) (* (third ac) (third ac)))))
 	(/ (* +double_2 (- (* (first ab) (third bc)) (* (third ab) (first bc)))) (max +k_least (* lab lbc lac))))
 
-(defun car-safe (race car plan)
-	; (car-safe race car plan) -> (most k)
-	;the fastest a car may go now along its path and still slow in time for
-	;each bend of it ahead, at its grip, as hard as it brakes; and how sharp
-	;it bends here
-	(defq v (elem-get car +car_v) step (max +safe_least (* v +safe_time)) most +car_top k0 :nil
-		p0 (race-at race (- (first plan) step) (- (elem-get car +car_across) (* (elem-get car +car_slope) step)))
-		p1 (car-path-point race car plan +double_0))
-	(times +safe_places
-		(defq d (* (n2d (inc (!))) step) p2 (car-path-point race car plan d) k (path-k p0 p1 p2)
-			bend (sqrt (/ +car_grip (max +k_least (abs k)))))
-		(setq most (min most (sqrt (+ (* bend bend) (* +double_2 +car_brake (- d step))))) p0 p1 p1 p2)
-		(unless k0 (setq k0 k)))
-	(list most k0))
+(defun car-bend (race car plan)
+	; (car-bend race car plan) -> k
+	;how sharp a car's path bends here, through where it was a step of its
+	;speed back, where it is and a step on
+	(defq step (max +bend_least (* (elem-get car +car_v) +bend_time)))
+	(path-k (race-at race (- (first plan) step) (- (elem-get car +car_across) (* (elem-get car +car_slope) step)))
+		(car-path-point race car plan +double_0) (car-path-point race car plan step)))
 
 ;;;;;;;;;;;;;;;;
 ; the cars about one
@@ -309,31 +348,33 @@
 ;;;;;;;;;;;;;;;;
 
 (defun car-route (race car want dt)
-	; (car-route race car want dt) -> (safe k)
+	; (car-route race car want dt) -> most
 	;a car's lane eased to the one wanted, -1 to 1, and its path planned
-	;from where it is, (car-plan): the fastest it may go along it, (car-safe),
-	;and no faster than it can follow the car in its way, and how sharp it
-	;bends here
+	;from where it is, (car-plan), how sharp it bends here, (car-bend), and
+	;the fastest it may go, no faster than it can follow the car in its way
 	(defq lane (elem-get car +car_lane))
 	(elem-set car +car_lane (+ lane (max (neg (* dt +lane_rate)) (min (* dt +lane_rate)
 		(* (- want lane) (min +double_1 (* dt +lane_ease)))))))
 	(defq plan (car-plan race car))
 	(elem-set car +car_route plan)
-	(bind '(safe k) (car-safe race car plan))
-	(elem-set car +car_k k)
-	(list (car-follow (elem-get car +car_s) safe (car-in-way race car) (car-least car) +gap_time) k))
+	(elem-set car +car_k (car-bend race car plan))
+	(car-follow (elem-get car +car_s) +car_top (car-in-way race car) (car-least car) +gap_time))
 
 (defun touch-side (from a theirs dt was_touching)
 	; (touch-side from a theirs dt was_touching) -> (a hit)
 	;how far across a car goes in a step from across, wanting a, beside
-	;another at theirs: never nearer it than a car's width and +side_room,
-	;or than it was if it was nearer, so it does not steer into one beside
-	;it, nor further into one it touches, and it never goes through it; past the give, pushed off by how far, so
-	;much a second, never more than that; hit if it touches, within a car's
-	;width, or +touch_near more if it was touching, so a touch held is one
+	;another at theirs: closing on it no faster than +touch_close of the gap
+	;left to a car's width and +side_room a second, so it slows to come up
+	;beside it, and never nearer it than it was inside that, so it does not
+	;steer into one beside it, nor further into one it touches, and it never
+	;goes through it; past the give, pushed off by how far, +touch_spring of
+	;it a second, no faster than +touch_push, so the two drive apart; hit if
+	;it touches, within a car's width, or +touch_near more if it was
+	;touching, so a touch held is one
 	(defq side (if (> from theirs) +double_1 +double_-1) was (* (- from theirs) side) want (* (- a theirs) side)
-		rel (max want (min was (+ +car_wide +side_room))) into (- +car_wide +touch_give rel))
-	(if (> into +double_0) (setq rel (+ rel (min into (* into +touch_spring dt)))))
+		rel (max want (- was (max +double_0 (* (- was +car_wide +side_room) (min +double_1 (* +touch_close dt))))))
+		into (- +car_wide +touch_give rel))
+	(if (> into +double_0) (setq rel (+ rel (min into (* (min (* into +touch_spring) +touch_push) dt)))))
 	(list (if (= rel want) a (+ theirs (* side rel)))
 		(< (min want rel) (if was_touching (+ +car_wide +touch_near) +car_wide))))
 
@@ -375,14 +416,48 @@
 			(when (and (not (eql o car)) (< (abs (- (car-s-then o steps dt) s)) +car_long)
 					(or (< (abs (- theirs a)) (+ +car_wide +side_room)) (< (abs (- theirs from_a)) (+ +car_wide +side_room))))
 				(bind '(to touch) (touch-side from_a a theirs dt (elem-get car +car_touching)))
-				(unless (= to a) (setq a to m +double_0))
+				(setq a to)
 				(if touch (setq hit :t))))
 		(elem-get race +race_cars))
-	(if hit (elem-set car +car_route :nil))
+	;its way across turned no faster than +slope_turn a second, from where
+	;it was, toward the way it would go, and it goes that way, so a car
+	;pushed or held off is seen to steer, its way and where it goes as one,
+	;not to jump or slide. Its way in the world, the road's and its own
+	;across it, turned no sharper than its grip holds at its speed, less
+	;sliding, +grip_sliding of it once past it by +grip_past: too fast for
+	;its path or the road, it goes straighter than they do, running wide,
+	;its tyres scrubbing its speed by how much more it asks of them, never
+	;as hard as its brakes would. Never deeper into another than
+	;+touch_deepest
+	(defq was_m (elem-get car +car_slope) turn (* +slope_turn dt) step (max (- s from_s) +step_least)
+		vv (max (* v v) +double_1) bend (race-turn race from_s s))
+	(setq m (max (- was_m turn) (min (+ was_m turn) (/ (- a from_a) step))))
+	(defq turned (+ bend (- (atan m) (atan was_m))) most (/ (* +car_grip step) vv))
+	(if (> (abs turned) (* most +grip_past)) (setq most (* most +grip_sliding)))
+	(when (> (abs turned) most)
+		(defq h (max (neg +slope_most) (min +slope_most (+ (atan was_m) (- (if (> turned +double_0) most (neg most)) bend)))))
+		(setq v (max +double_0 (- v (* (min +scrub_most (* +grip_scrub (- (/ (* (abs turned) vv) step) +car_grip))) dt)))
+			m (/ (sin h) (cos h))))
+	(setq a (+ from_a (* m step)))
+	(each (lambda (o)
+			(defq theirs (elem-get o +car_across))
+			(and (not (eql o car)) (< (abs (- (car-s-then o steps dt) s)) +car_long)
+				(< (abs (- a theirs)) +touch_deepest)
+				(setq a (+ theirs (if (> from_a theirs) +touch_deepest (neg +touch_deepest))))))
+		(elem-get race +race_cars))
+	;its path planned again from where it is as a touch begins, not each
+	;step it lasts, so it does not fight the one it touches
+	(and hit (not (elem-get car +car_touching)) (elem-set car +car_route :nil))
 	;a touch counted as it begins, not each step it lasts
 	(and hit (not (elem-get car +car_touching)) (elem-set car +car_touch (inc (elem-get car +car_touch))))
 	(elem-set car +car_touching hit)
-	(setq a (max (neg (race-edge race)) (min (race-edge race) a)))
+	;on the road or its kerb, the kerb's outside scraped along, its way
+	;turned no further out, its speed lost, and on the kerb a little slower
+	(defq edge (race-edge race) out (+ edge +kerb_wide))
+	(when (> (abs a) out)
+		(setq a (if (> a +double_0) out (neg out)) v (max +double_0 (- v (* +off_slow dt))))
+		(if (> (* m a) +double_0) (setq m +double_0)))
+	(if (> (abs a) edge) (setq v (* v (- +double_1 (* +kerb_slow dt)))))
 	(defq moved (* v dt))
 	(elem-set car +car_s s)
 	(elem-set car +car_v v)
@@ -394,43 +469,78 @@
 	(elem-set car +car_breath (+ (elem-get car +car_breath) (* dt (elem-get car +car_rate))))
 	(elem-set car +car_steps (inc steps)))
 
+;a car's gears, eight, as an F1 car's: the top speed in each, m/s, its
+;engine at its limit, a long first and the rest close
+(defq *gear_tops* (map (const n2d) '(27.8 36.1 44.4 52.8 61.1 69.4 79.2 95)))
+
+(defun gear-pull (g v)
+	; (gear-pull g v) -> m/s each second
+	;how hard the engine pulls a car in gear g at speed v, its throttle all
+	;the way down, before the air's drag: its power at its revs there, of
+	;its power curve, most at +rev_peak, as far as its tyres can, and none
+	;past its limit
+	(defq r (/ v (elem-get *gear_tops* g)) f (/ (- r +rev_peak) +rev_peak))
+	(if (> r +double_1) +double_0
+		(min +car_traction (/ (* +car_power (max +power_least (- +double_1 (* f f)))) (max v +double_1)))))
+
+(defun gear-next (g v foot)
+	; (gear-next g v foot) -> g
+	;the gear a car changes to from g at speed v, its foot where it is, a
+	;change at a time, as a semi-automatic box does: up at its limit; on
+	;the throttle up at revs the higher the further it is down, from
+	;+gear_light to the limit, so its revs build, and down where the gear
+	;below's are under +gear_back of those, kicked down so; braking down
+	;where the gear below's are under revs the higher the further the
+	;brake is down, from +gear_coast to +rev_down, for its engine's
+	;braking; rolling, down where the gear below's are under +gear_coast
+	(defq top (dec (length *gear_tops*)) revs (/ v (elem-get *gear_tops* g))
+		below (if (> g 0) (/ v (elem-get *gear_tops* (dec g))))
+		up (+ +gear_light (* (max +double_0 foot) (- +double_1 +gear_light))))
+	(cond
+		((and (< g top) (or (> revs +double_1) (and (> foot +double_0) (>= revs up)))) (inc g))
+		((and below (<= below (cond
+				((> foot +double_0) (* up +gear_back))
+				((< foot +double_0) (- +gear_coast (* foot (- +rev_down +gear_coast))))
+				(+gear_coast))))
+			(dec g))
+		(g)))
+
+(defun car-speed (car y dt most)
+	; (car-speed car y dt most) -> v
+	;a car's speed a step on, no more than most, its one foot moved toward
+	;y, no faster than +foot_most: above 0 the throttle that far down,
+	;below it the brake. It pulls as far as its throttle is down, as hard as
+	;its engine does in its gear, (gear-pull), its gears changed for it,
+	;(gear-next); brakes as far as its brake is; and off the throttle its
+	;engine brakes it, the more of it the less the throttle is down, harder
+	;the higher its revs; and the air and +car_roll slow it always. Its
+	;gear, foot and whether it is braking kept with its speed
+	(defq speed (elem-get car +car_v) was (elem-get car +car_foot)
+		gear (gear-next (elem-get car +car_gear) speed was)
+		revs (/ speed (elem-get *gear_tops* gear)) step (* dt +foot_most)
+		foot (max (- was step) (min (+ was step) (max +double_-1 (min +double_1 (ifn y +double_0)))))
+		go (max +double_0 foot) stop (max +double_0 (neg foot)) rolling (+ (* +car_drag speed speed) +car_roll)
+		;all the way down it pulls at least as hard as it did before the
+		;air's drag, so it is never held short of what its route lets it
+		pull (- (* go (max (+ +double_1/2 rolling) (gear-pull gear speed))) rolling
+			(* stop +car_brake) (* (- +double_1 go) +engine_brake revs revs))
+		v (if (> speed most) (max most (- speed (* dt +car_brake)))
+			(max +double_0 (min most (+ speed (* dt pull))))))
+	(elem-set car +car_gear gear)
+	(elem-set car +car_foot foot)
+	(elem-set car +car_braking (or (> stop +double_0) (> speed most)))
+	(elem-set car +car_v v)
+	v)
+
 (defun race-drive (race car x y dt)
 	; (race-drive race car x y dt)
-	;a car driven a step by a pointer's x and y, -1 to 1: its lane eased to
-	;x, its path planned, (car-route), its speed by y: above +pace_band up
-	;as fast as it pulls, the more the further up, in the band held where
-	;it was, below it down, the more the further down, :nil as fast as it
-	;may; never faster than its path and the car in its way let it, nor
-	;changing with its clutch out; and on along its path, (car-advance)
-	(bind '(safe &ignore) (car-route race car x dt))
-	(defq speed (elem-get car +car_v) clutch (elem-get car +car_clutch) held (elem-get car +car_held)
-		band (- +double_1 +pace_band) pull (max +double_1/2 (car-pull speed)) sy (ifn y +double_0))
-	(unless (and y (< (abs sy) +pace_band)) (setq held speed))
-	(defq v (cond
-		((> speed safe) (max safe (- speed (* dt +car_brake))))
-		((> clutch +double_0) speed)
-		((or (not y) (> sy +pace_band))
-			(min safe (+ speed (* dt pull (if y (min +double_1 (/ (- sy +pace_band) band)) +double_1)))))
-		((< sy (neg +pace_band)) (max +double_0 (- speed (* dt +car_brake (min +double_1 (/ (- (neg sy) +pace_band) band))))))
-		((< speed held) (min safe held (+ speed (* dt pull))))
-		((max held (- speed (* dt +car_brake))))))
-	(elem-set car +car_held held)
-	(elem-set car +car_braking (< v speed))
-	(elem-set car +car_v v)
+	;a car driven a step by its lane and its foot, x and y, -1 to 1, as the
+	;pointer and its buttons drive it: its lane eased to x, its path
+	;planned, (car-route), its speed of its foot, (car-speed), never up to
+	;the car in its way, its bends its own to brake for, or it runs wide;
+	;and on along its path, (car-advance)
+	(car-speed car y dt (car-route race car x dt))
 	(car-advance race car dt))
-
-(defun race-rule (race car)
-	; (race-rule race car) -> (x y)
-	;the rule that drives a car with no other brain, as a pointer would: x
-	;0, its line, and y how far its speed is under the one it wants, its
-	;plan's by its skill, faster by its catch up to the car in front of it,
-	;held back by it wherever it is across the road, so it never passes
-	;one, +rule_gain of y a metre a second, so it is in the band that holds
-	;its speed only within a quarter of a metre a second of it, and closes up
-	(defq s (elem-get car +car_s) block (car-ahead race car)
-		want (car-follow s (* (elem-get car +car_skill) (if block (elem-get car +car_catch) +double_1)
-			(race-mix race (elem-get race +race_plan) s)) block (car-least car) +gap_time))
-	(list +double_0 (max +double_-1 (min +double_1 (* (- want (elem-get car +car_v)) +rule_gain)))))
 
 (defun race-frame (race car)
 	; (race-frame race car) -> (at forward up right)
@@ -446,14 +556,18 @@
 ;;;;;;;;;;;;;;;;
 
 (defq
-	;how far ahead a car looks at its line, metres; how far round and how
-	;fast the cars it sees about it are taken as all of their range, and
-	;how many it sees ahead and behind; how sharp a bend is all of its
-	;range, 1 over the least radius of a bend
-	+sight_ahead ''(10 20 40 80 160) +sight_reach (n2d 100) +sight_speed (n2d 30) +sight_cars 2
-	+sight_k (n2d 15)
+	;how far ahead a car knows the road, metres, as a driver who has learnt
+	;the circuit does, its next bends past where it could see, 480 m some
+	;5 s at its top; how far round and how fast the cars it sees about it
+	;are taken as all of their range, and how many it sees ahead and
+	;behind; how sharp a bend is all of its range, 1 over the least radius
+	;of a bend, and how far the road turns all of it, radians
+	+sight_ahead ''(10 20 40 80 160 320 480) +sight_reach (n2d 100) +sight_speed (n2d 30) +sight_cars 2
+	+sight_k (n2d 15) +sight_turn +double_pi
 	;how many numbers a car sees, (car-sight)
-	+sight_size 31)
+	+sight_size 38
+	;the least sharpness a bend is taken as, so a straight has none to divide
+	+sight_k_least (str-to-double "0.00001"))
 
 (defun sight-clip (v)
 	; (sight-clip v) -> double
@@ -463,21 +577,27 @@
 	; (car-sight race car) -> doubles
 	;what a car sees from where it is, its own, never the view's, each of
 	;-1 to 1 or near: its speed of its top, how far across the road of its
-	;edge, its lane, and how far it heads across the road's way; at each
-	;of +sight_ahead, its line across of the edge, how sharp the line bends
-	;there, and its plan's speed there over its own, of its top; and the
-	;nearest +sight_cars cars ahead of it and behind, each how far, how far
-	;across of the edge and how much faster, one it does not see far and
-	;as it is
+	;edge, its lane, how far it heads across the road's way, and where its
+	;foot is, which moves no faster than +foot_most; at each
+	;of +sight_ahead, the road alone, no line it is given: how sharp it
+	;bends there, how far it has turned by there from its way here, and how
+	;hard it would brake to take that bend at its grip by there, of its
+	;brakes, as a driver judges a bend coming, so it learns when to brake on
+	;any circuit, not where on one: without it, a driver that learnt to brake
+	;on one circuit never did on circuits new each lap;
+	;and the nearest +sight_cars cars ahead of it and behind, each how far,
+	;how far across of the edge and how much faster, one it does not see
+	;far and as it is
 	(defq s (elem-get car +car_s) v (elem-get car +car_v) edge (race-edge race) out (cap +sight_size (doubles))
-		ks (elem-get race +race_line_ks) plan (elem-get race +race_plan) ahead (list) behind (list))
+		way (race-angle race s) ahead (list) behind (list))
 	(push out (/ v +car_top) (sight-clip (/ (elem-get car +car_across) edge)) (elem-get car +car_lane)
-		(sight-clip (elem-get car +car_slope)))
+		(sight-clip (elem-get car +car_slope)) (elem-get car +car_foot))
 	(each (lambda (d)
-			(defq at (+ s (n2d d)))
-			(push out (sight-clip (/ (car-line race car at) edge))
-				(sight-clip (* (race-mix race ks at) +sight_k))
-				(sight-clip (/ (- (race-mix race plan at) v) +car_top))))
+			(defq at (+ s (n2d d)) k (* (race-turn race (- at +double_1) (+ at +double_1)) +double_1/2))
+			;and how hard it would brake to be at the speed its grip takes that
+			;bend by there, of its brakes, below 0 none, as a driver judges it
+			(push out (sight-clip (* k +sight_k)) (sight-clip (/ (race-turn race s at) +sight_turn))
+				(sight-clip (/ (- (* v v) (/ +car_grip (max (abs k) +sight_k_least))) (* +double_2 (n2d d) +car_brake)))))
 		+sight_ahead)
 	(each (lambda (o)
 			(defq by (- (elem-get o +car_s) s))
@@ -496,17 +616,31 @@
 		(list ahead behind) (list +double_1 +double_-1))
 	out)
 
-(defun race-brain (model params)
-	; (race-brain model params) -> brain
-	;a network of a model, (nn-model), of +sight_size inputs and 2 outputs,
-	;as a brain: its net and what its sums are worked in
-	(list model (nn-net model params) (nn-scratch model)))
+(defq
+	;what a network's brain gives, lib/nn/rl.inc: its lane and its foot,
+	;each a bell's number, and its value
+	+race_heads ''((:gauss 2)) +race_outs 3)
+
+(defun race-brain (model params &optional seed spreads keep rate)
+	; (race-brain model params [seed spreads keep rate]) -> brain
+	;a network of a model, (nn-model), of +sight_size inputs and
+	;+race_outs outputs, as a brain, an agent of +race_heads, (rl-agent),
+	;its numbers at random of the seed, its spreads' logs given or the
+	;agent's own, how much of a try it keeps act to act, none if not
+	;given, and its rate of learning, the library's if not; :nil of one of
+	;another kind
+	(and (= (nn-ins model) +sight_size) (= (nn-outs model) +race_outs)
+		(rl-agent model params +race_heads (ifn seed 1) spreads keep rate)))
+
+(defun race-xy (action)
+	; (race-xy action) -> (x y)
+	;the lane and foot of a brain's act, x and y, each held to -1 to 1
+	(bind '(xy) action)
+	(list (sight-clip (first xy)) (sight-clip (second xy))))
 
 (defun race-nn (brain race car)
 	; (race-nn brain race car) -> (x y)
-	;what a network's brain asks of a car, from what the car sees,
-	;(car-sight): x and y, each held to -1 to 1
-	(bind '(model net scratch) brain)
-	(defq out (nn-forward model net (car-sight race car) scratch))
-	(list (sight-clip (n2d (first out))) (sight-clip (n2d (second out)))))
-
+	;what a network's brain asks of a car, its likeliest, from what the car
+	;sees, (car-sight): its lane, x, and where its foot goes, y, each held
+	;to -1 to 1, (race-drive); none, asks nothing, still on the grid
+	(if brain (race-xy (rl-best brain (car-sight race car))) (list +double_0 +double_0)))

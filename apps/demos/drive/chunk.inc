@@ -100,10 +100,11 @@
 	;more than this share of how far apart the two slopes are, so it fades
 	;to none where they meet at the berm and the land there is as it was
 	+crease_soft (n2d 12) +crease_share +double_1/2
-	;how wide a kerb is and how far proud of the road it stands; how far past the road's edge the track's flat
-	;edge reaches and how deep its bed is; how deep a deck's girder, how far apart its
-	;columns, in samples, and how wide one is
-	+kerb_wide (n2d 1.2) +kerb_lift (n2d 0.04) +bed_edge (n2d 3) +bed_deep (n2d 1) +deck_deep (n2d 2) +column_apart 12 +column_half (n2d 1.1)
+	;how far proud of the road a kerb stands, circuit.inc has how wide; how
+	;far past the road's edge the track's flat edge reaches and how deep its
+	;bed is; how deep a deck's girder, how far apart its columns, in
+	;samples, and how wide one is
+	+kerb_lift (n2d 0.04) +bed_edge (n2d 3) +bed_deep (n2d 1) +deck_deep (n2d 2) +column_apart 12 +column_half (n2d 1.1)
 	;a bridge's parapet, on its deck's edge where a barrier stands on the
 	;track's: how thick, how high
 	+wall_thick (n2d 0.4) +wall_high (n2d 0.9)

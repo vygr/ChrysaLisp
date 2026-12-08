@@ -12,7 +12,9 @@
 ;
 ; The roster, (step round next entries extra), each entry (id hp
 ; description kind params learnt gain argb [from]), from who it was added
-; from; eight at most, all racing. A driver moved off it goes to the
+; from; as many as the user keeps, the first eight racing, the rest
+; waiting, dim, up and down moving them in and out. A driver moved off it
+; goes to the
 ; user's bench, on offer, added back as any offered; one deleted is
 ; ignored, its hash kept, never offered again: both the user's own, in this
 ; app's record, telemetry.tre, (record-save).
@@ -123,18 +125,18 @@
 (defun roster-add (entry who)
 	; (roster-add entry who)
 	;a driver of another's added to the roster, at its end, a fresh id of
-	;this roster's so none is taken twice, and who it was added from
-	;one it has already, by its hash, not added again
+	;this roster's so none is taken twice, and who it was added from; one
+	;it has already, by its hash, not added again; one among the eight that
+	;race its own colour unless one of them has it, then the first free,
+	;one past them its own till it is moved up among them, (roster-colours)
 	(bind '(kept hashes) (drivers-of +drivers_file))
 	(bind '(step round next entries extra) kept)
 	(cond
 		((find (driver-hash entry) hashes)
 			(setq roster_words (cat "  the roster has it already")))
-		((>= (length entries) +roster_racing)
-			(setq roster_words (cat "  the roster is full, " (str +roster_racing) " race, move one to the bench first")))
 		(:t (defq new (cat (list next) (slice entry 1 (min 8 (length entry))) (list who)))
-			;its own colour, unless one of the roster has it, then the first free
-			(elem-set new 7 (livery-take (map (# (elem-get %0 7)) entries) (elem-get new 7)))
+			(if (< (length entries) +roster_racing)
+				(elem-set new 7 (livery-take (map (# (elem-get %0 7)) entries) (elem-get new 7))))
 			(push entries new)
 			(roster-save (list step round (inc next) entries extra))
 			;the bench's top picked, so one click after another adds the next
@@ -155,7 +157,7 @@
 	;a driver's row, its place, id, shape, steps, gain and who it is from
 	(bind '(id hp learnt gain & from &ignore) row)
 	(bind '(depth width act &ignore) hp)
-	(list (if n (str (inc n)) "") "" (str "#" id) (cat (str depth) "x" (str width)) (rest (str act))
+	(list (if n (str (inc n)) "") "" (str "#" id) (shape-words depth width) (rest (str act))
 		(str learnt) (secs-words (ifn gain 0)) (ifn who (ifn from "yours"))))
 
 (defun drivers-show ()

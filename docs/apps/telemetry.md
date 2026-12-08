@@ -44,8 +44,9 @@ whenever it is opened, and as many panels as like may watch one run.
 ## The drivers
 
 The Drivers tab is where the user keeps the roster their Drive races,
-`drivers.tre`, eight at most, every one of them racing: Drive's grid is
-the roster, a car each in its order, its first on pole, its last your
+`drivers.tre`, as many drivers as the user keeps, the first eight
+racing, the rest waiting, dim, up and down moving them in and out: Drive's
+grid is the roster's first eight, a car each in its order, its first on pole, its last your
 car, at the back, the eye behind it seeing them all, driven by it in auto
 and by you in its place when you drive, so a roster of three races three
 cars, one at least, Drive's own car's, as a game with
@@ -61,7 +62,7 @@ and one added keeps its own unless the roster has it.
 On the right the bench, every driver offered: the user's own, this system's
 training's latest, `trained.tre`, then every other Telemetry's on the
 mesh, its roster and its training's, each named by its user and system.
-Each driver is known by its hash, of its hyperparameters, layers and
+Each driver is known by its hash, of its shape, layers and
 weights, whoever has it and by whatever id: one the roster has is not
 offered, one offered twice is shown once, and one taken off the roster
 is offered again. To roster copies the one picked to the roster's
@@ -103,7 +104,8 @@ A race said as it is run is shown as a timing screen:
   and the bar how far round its lap the car looked at is.
 * The car looked at: its place, lap, speed, gap, last and best, how far it
   has gone and its touches, its laps, and traces of its last minute: its
-  speed, braking marked red, the lane and pace its driver asks for, and
+  speed, braking marked red, the lane and foot its driver asks for, the
+  foot 1 all the way on the throttle, -1 on the brake, 0 off both, and
   where it is across the road.
 * The map: the circuit's plan as the race sends it, `lib/race/plan.inc`,
   each car a dot of its colour eased between the race's frames, the car
@@ -128,12 +130,13 @@ its own tab:
 * The step's races as they land, a tile each in the tried driver's colour,
   the brighter the higher it placed; the step's progress, and how many
   races a second.
-* A row each candidate: its shape of network, its noise and rate, its steps
-  learnt, its times and gain, and whether it is in, the best, copied from
-  another, or given up.
+* A row each candidate: its shape of network, its steps learnt, its times
+  and gain, and whether it is in, the best, copied from another, or given
+  up.
 * The network of the driver pressed, else the best, every layer a column
-  of its units, the strongest weights into each unit, blue adding, red
-  taking away, `lib/nn/view.inc`, drawn again each step as it learns.
+  of its units, its outputs named lane, foot and value, the strongest
+  weights into each unit, blue adding, red taking away, `lib/nn/view.inc`,
+  drawn again each step as it learns.
 
 ## Colour
 

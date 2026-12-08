@@ -595,8 +595,9 @@ states from ever occurring, rather than catching errors after the fact.
 
 ## Anaphoric Loop Index `(!)`
 
-In `each`, `each!`, `map`, and `lines!`,
-the form `(!)` evaluates to the current zero-based loop index:
+In `each`, `each!`, `map`, `map!`, `every`, `some`, `some!` and `lines!`,
+the form `(!)` evaluates to the current zero-based loop index, counted from
+the start of the sequence, not from the start of a span given:
 
 	(each (# (print "Item " (!) ": " %0)) my_list)
 
@@ -799,6 +800,22 @@ sessions, interleaved, against the old code's own spread.
 `docs/ai_digest/lisp_traps.md` is the list of known traps, each pinned by
 `tests/core/test_traps.lisp`. Read it before writing new Lisp, and add a
 new trap there with its test. Others to know:
+
+*	`(elem-set seq i v)` gives back the sequence, not v: compare the value
+	itself, `(elem-set stills i (defq st ...))` then `st`, never what
+	`elem-set` gave (2026-12-08, a stand-still count compared as a list).
+
+*	`print` from a `lisp -r` script, or a long run's task, is held in a
+	buffer and comes out in lumps or at the end: a progress line meant to
+	be watched is followed by `(stream-flush (io-stream 'stdout))`, as
+	`tests/suite.inc`'s `(test-say)` does.
+
+*	A child of `jobs-farm` idle past its timeout goes and tells the farm,
+	a reply of only the reply header, `+job_reply_size` bytes, its key the
+	job's with `+job_going` set. An on_reply that reads an answer from
+	every reply fails on it: one that short goes straight to `(. herd
+	:answered msg)`. It only shows once a step outlasts a child's idle
+	time, when some children finish early (Drive's trainer, 2026-12-07).
 
 *	A `+name` is put in the code by value. A list made by a call, `(cat
 	...)` or `(list ...)`, is then run as a form: store it `(list quote

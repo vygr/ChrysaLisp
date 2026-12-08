@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; a driver trained: networks of many shapes and ways of learning tried
-; against each other, the better kept, the best trained on and kept as a
-; file the app drives with. Run by hand, as a bake is:
+; a driver trained: networks of many shapes, each learning by racing, the
+; better kept, the best kept as a file the app drives with. Run by hand,
+; as a bake is:
 ;
 ;	lisp -r (import {apps/demos/drive/train.lisp}) (train-run)
 ;
@@ -9,39 +9,41 @@
 ; the file edited as a run goes on is nothing to that run, an import
 ; reading a form at a time.
 ;
-; A driver is a set of hyperparameters and its network, (depth width act
-; sigma rate pairs laps): a network of depth layers of width units of act,
-; the last two outputs of tanh, x and y, (race-brain); learnt by evolution
-; strategies, lib/nn/es.inc, so much noise, so fast, so many pairs of trials
-; a step, each a race of so many laps against the other drivers, its score
-; its time, train.inc. A trial's seat on the grid and the others in the
-; race are picked by its seed, so a driver learns to race from the front,
-; the middle and the back, and its pair of trials, plus and minus, are the
-; same race but for it.
+; A driver is a shape and its network, (depth widths act): a network of
+; depth hidden layers, so many units each, of act, then its outputs, its
+; lane, its pedals and its value, (race-brain). Its weights are learnt by
+; reinforcement, lib/nn/rl.inc, PPO: it races the others, its acts drawn
+; as its chances have them, each told what it earned, the metres it went,
+; places gained, its touches and its place at the finish, train.inc, and
+; after each race it learns from them. Its seat on the grid and the others
+; in its races are picked by a seed, so it learns to race from the front,
+; the middle and the back.
 ;
-; The drivers are trained as a population, Jaderberg et al. 2017, one
-; driver a candidate, as many as there are, a race seating +trial_cars of
-; them: a round, each learns a few steps, then all race each other on
-; races none learnt on, in races of a grid's worth, each measured by how
-; much sooner it is home than its race's mean; the worst two are given up,
-; and the best two copied in their place, network and all, their noise and
-; rate moved up or down a little, so the hyperparameters are learnt as the
-; networks are, and a good shape of network spreads by being copied. The
-; drivers are kept, apps/demos/drive/drivers.tre, as they start, before
-; they are measured, and after each round, the drivers the farm's races
-; seat and the app's, and a run starts from them, so it may be stopped and
-; started at any time.
+; The drivers are trained as a population, Jaderberg et al. 2017, as many
+; as there are, a race seating +trial_cars of them: a round, each learns
+; from a few steps of races, then each is timed alone on circuits none
+; learnt on, time trials, measured by how much sooner it is home than the
+; circuit's mean, a grid's place counting for nothing. The best +train_elite go on as they
+; are; each place after them a copy of one picked by its measure, its
+; network and all it has learnt, its shape at times a step wider,
+; narrower, deeper or shallower, as near the network it was as can be,
+; lib/nn/shape.inc. Only the shape is bred, never the weights: those are
+; learnt. The training keeps its own state as it starts, before they are
+; measured, and after each round, apps/demos/drive/training.tre, the
+; drivers the farm's races seat, and a run starts from it, so it may be
+; stopped and started at any time.
 ;
 ; Each step's races of every driver are one farm's work, train_child.lisp,
-; a child a node. All of it is said as it goes, lib/task/watch.inc, to the
-; Telemetry app on any machine of the mesh. The measure's races are
-; recorded as they run, lz4 to memory, and of each round the best driver's
-; race it won, or its first, kept, apps/demos/drive/race.lz4, the race the
-; app's live mode plays, round and round.
+; a child a node, a job a driver learning. All of it is said as it goes,
+; lib/task/watch.inc, to the Telemetry app on any machine of the mesh. The
+; measure's races are recorded as they run, lz4 to memory, and of each
+; round the best driver's race it won, or its first, kept,
+; apps/demos/drive/race.lz4, the race the app's live mode plays, round and
+; round.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/task/jobs.inc")
-(import "lib/nn/es.inc")
+(import "lib/nn/shape.inc")
 (import "lib/task/watch.inc")
 (import "./train.inc")
 
@@ -56,12 +58,11 @@
 ;published with them, the app's to play, only ever better ones than the
 ;last; and on how many fixed circuits they are tested for that
 (defq *train_candidates* (ifn (get '*train_candidates*) '(
-		(2 32 :relu 0.1 0.05 16 1) (3 32 :relu 0.1 0.05 16 1) (4 32 :relu 0.1 0.05 16 1)
-		(2 64 :relu 0.1 0.05 16 1) (2 32 :relu 0.05 0.02 16 1) (3 32 :relu 0.05 0.02 16 1)
-		(2 32 :relu 0.1 0.05 32 1) (2 16 :relu 0.1 0.05 16 1)))
+		(2 32 :relu) (3 32 :relu) (4 32 :relu) (2 64 :relu)
+		(2 16 :relu) (3 16 :relu) (2 48 :relu) (3 48 :relu)))
 	*train_population* (ifn (get '*train_population*) 16)
 	*train_steps* (ifn (get '*train_steps*) 4) *train_rounds* (get '*train_rounds*)
-	*train_measures* (ifn (get '*train_measures*) 16) *train_replace* (get '*train_replace*)
+	*train_measures* (ifn (get '*train_measures*) 16)
 	*train_drivers* (ifn (get '*train_drivers*) "apps/demos/drive/drivers.tre")
 	;what the training publishes, its best of a round when they beat those
 	;it published before: offered to the user, never the roster, drivers.tre,
@@ -73,31 +74,32 @@
 
 (defq
 	;the seeds of the races measured on, past those learnt on; the bias of
-	;y a network starts with, its pace at the most, so it drives from the
-	;first, and what a job may take a lap of its race before it is given out
-	;again, five times or more what a lap takes a node
-	+train_measure_seed 900001 +train_measure_laps 1 +train_go (n2d 2) +train_patience 15000000
-	;how much a copied driver's noise and rate are moved, down or up, and
-	;the least and most pairs it may have
-	+train_nudge ''(0.8 1.25) +train_pairs_least 16 +train_pairs_most 64
-	;the least and most noise and rate a driver may have
-	+train_sigma_least 0.03 +train_sigma_most 0.25 +train_rate_least 0.01 +train_rate_most 0.1
-	;how much better, ms a race, the best must be measured than the worst
-	;to take its place; every how many rounds a driver new to the race,
-	;one of the candidates, takes the worst place; and how many steps a
-	;driver learns before it may be given up, a new one its chance
-	+train_margin 300 +train_fresh 4 +train_young 8
+	;the throttle's score a network starts with, so it drives from the
+	;first; what a job may take a lap of a race before it is given out
+	;again, five times or more what a lap takes a node; and the laps and
+	;how many races a driver learns from in a step, a job
+	+train_measure_seed 900001 +train_measure_laps 1 +train_go +double_1 +train_patience 15000000
+	+train_laps 1 +train_races 8
+	;each round's breeding: how many of the best go on as they are; the
+	;least weight a driver's measured gain gives it to be picked a parent,
+	;ms, so the worst has a chance; the chance a copy's shape changes a
+	;step; and the limits of a shape, (nn-reshape), hidden layers 2 to 5 of
+	;8 to 64 units, 8 a step, a floor and a ceiling none goes past, as many
+	;as learn and show well
+	+train_elite 4 +train_roulette_least 100 +train_reshape +double_1/2 +train_shapes ''(2 5 8 8 64)
+	;parsimony: what a driver's size costs it, ms a race of its measured
+	;gain each 1000 weights, so a bigger network earns its size or is bred
+	;less, and shapes do not grow for nothing
+	+train_parsimony 50
 	*train_answers* (Fmap 101) *train_watch* :nil
 	;where and when the drivers the farm's races seat were kept, (file step
 	;round)
 	*train_kept* :nil
-	;the measure's races of the round, each (key seats)
-	*train_raced* (list)
 	;the history of the training, through every run of it, kept with the
 	;drivers: each thing said of its drivers' steps, measures, joins and
 	;drops, (train-log), told again to one that watches as a run starts;
 	;and the state last kept, (train-keep), kept again as it is cleared
-	*train_history* (list) *train_state* :nil
+	*train_history* (list) *train_state* :nil *train_cleared* :nil
 	+train_logged ''(:step :measure :join :drop :bench :published)
 	;the drivers last published, each as drivers.tre has it, and the seed
 	;of the first circuit they are tested on, named by it
@@ -107,42 +109,43 @@
 	+train_history_steps 16 +train_history_moves 64
 	;milliseconds in a second
 	+train_milli (n2d 1000)
-	;the ids of the candidates whose trials are out, by their place, and the step
+	;the ids of the drivers whose races are out, by their place, and the step
 	*train_ids* :nil *train_step* 0
-	;the seat each trial's driver had, by (c pair), as its trials are out
-	*train_seats_of* (Fmap 101)
 	;the run's name, of which there is one at a time
 	+train_name "Drive drivers"
 	;asked to stop, by one that watches, (watch-ask); the races of the step
 	;out answered, and how many
-	*train_stop* :nil *train_done* 0 *train_total* 0)
+	*train_stop* :nil *train_done* 0 *train_total* 0 *train_each* 1)
 
 (defun hp-description (hp)
 	; (hp-description hp) -> description
-	;the network of a candidate
-	(bind '(depth width act &ignore) hp)
-	(cat (list (list :input +sight_size)) (map! (lambda () (list :dense width act)) '() 0 depth)
-		'((:dense 2 :tanh) (:loss :mse))))
+	;the network of a driver, a hidden layer each of its widths, then the
+	;outputs of a brain, +race_outs, of no activation, its heads' own
+	(bind '(& widths act &ignore) hp)
+	(cat (list (list :input +sight_size)) (map (# (list :dense %0 act)) widths)
+		`((:dense ,+race_outs :none) (:loss :mse))))
 
 (defun hp-start (model)
 	; (hp-start model) -> params
-	;a network at random, but its y at its most, so it drives from the first
+	;a network at random, but its foot on the throttle, its second output
+	;biased, so it drives from the first
 	(defq params (nn-init model))
 	(elem-set params (inc (elem-get (last (nn-layers model)) +nn_layer_biases)) +train_go)
 	params)
 
-(defun train-job (key seed laps seats tried &optional record)
-	; (train-job key seed laps seats tried [record]) -> str
-	;a job of the farm, train_child.lisp, a race of the drivers kept as a
-	;tree: its seats, each the place of a kept driver or :t, the one tried,
-	;(sign sigma model params), :nil if none is, and record, (name path),
-	;the race recorded to a file, :nil if it is not
+(defun train-job (key seed laps seats learner &optional record alone)
+	; (train-job key seed laps seats learner [record alone]) -> str
+	;a job of the farm, train_child.lisp, races of the drivers kept as a
+	;tree: its seats, each the place of a kept driver or :t, the one
+	;learning, learner (model params spreads races rate), :nil if none is;
+	;record, (name), the race recorded, :nil if it is not; and alone, each
+	;seat's driver raced alone, a time trial, in turn, not a race of them
 	(defq out (string-stream (cat "")))
 	(tree-save out (list key seed laps *train_kept* seats
-		(when tried
-			(bind '(sign sigma model params) tried)
-			(list sign sigma (nn-description model) (nn-kind model) params))
-		record))
+		(when learner
+			(bind '(model params spreads races rate) learner)
+			(list (nn-description model) (nn-kind model) params spreads races rate))
+		record alone))
 	(cat (str-alloc +job_size) (str out)))
 
 (defun train-order (seed n)
@@ -159,16 +162,20 @@
 		field (slice others 0 (min (dec +trial_cars) (length others))) seat (% seed (inc (length field))))
 	(cat (slice field 0 seat) (list :t) (slice field seat -1)))
 
-;a driver, all of it in one: its hyperparameters, network and params,
-;id, the steps it has learnt, its gain when last measured, and its colour
+;a driver, all of it in one: its shape, network and params, id, the steps
+;it has learnt, its gain when last measured, its colour, and the logs of
+;its spreads, (rl-agent)
 (enums +driver 0
-	(enum hp model params id learnt gain argb))
+	(enum hp model params id learnt gain argb spreads))
 
-(defun train-entries (cands)
-	; (train-entries cands) -> (entry ...)
+(defun train-entries (cands &optional spreads)
+	; (train-entries cands [spreads]) -> (entry ...)
 	;each driver as it is kept, (id hp description kind params learnt gain
-	;argb), argb its colour
-	(map (lambda ((hp model params id n gain argb)) (list id hp (nn-description model) (nn-kind model) params n gain argb))
+	;argb), argb its colour, and with spreads the logs of its spreads after,
+	;the training's own, which the roster's entries have not
+	(map (lambda ((hp model params id n gain argb logs))
+			(defq entry (list id hp (nn-description model) (nn-kind model) params n gain argb))
+			(if spreads (push entry logs) entry))
 		cands))
 
 (defun train-keep (step round next cands)
@@ -181,7 +188,7 @@
 	;told apart. Never drivers.tre, which is only published to,
 	;(train-publish)
 	(tree-save (file-stream *train_work* +file_open_write)
-		(list step round next (train-entries cands) *train_history* *train_published*))
+		(list step round next (train-entries cands :t) *train_history* *train_published*))
 	(setq *train_keeps* (inc *train_keeps*) *train_kept* (list *train_work* step round *train_keeps*)
 		*train_state* (list step round next cands)))
 
@@ -192,9 +199,10 @@
 		(each (lambda (asked)
 				(case (first asked)
 					(:stop (setq *train_stop* :t))
-					;its history forgotten, kept so, and those that watch told
+					;its history forgotten, kept so, and those that watch told,
+					;its steps and rounds counted from 0 again, (train-main)
 					(:clear
-						(setq *train_history* (list))
+						(setq *train_history* (list) *train_cleared* :t)
 						(watch-forget *train_watch* +train_logged)
 						(if *train_state* (apply (const train-keep) *train_state*))
 						(watch-say *train_watch* '(:cleared)))))
@@ -230,28 +238,41 @@
 	(push *train_history* thing)
 	(setq *train_history* (history-trim *train_history* +train_history_steps +train_history_moves)))
 
-(defun train-farm (jobs laps)
-	; (train-farm jobs laps) -> Fmap
+(defun train-answer (msg herd)
+	; (train-answer msg herd) -> :nil | num
+	;an answer of the farm kept by its key, (score results recording
+	;learnt): after its answer's text, what a learner learnt, a tree, and
+	;a race recorded, "" if none; a learner's races said as they land; and
+	;the farm told, (:answered), or ended at once if asked to stop
+	(bind '(key score results size learnt_size) (first (read (string-stream (slice msg +job_reply_size -1)))))
+	(defq end (length msg) at (- end size))
+	(. *train_answers* :insert (str key) (list score results (if (> size 0) (slice msg at end) "")
+		(if (> learnt_size 0) (tree-load (string-stream (slice msg (- at learnt_size) at))))))
+	(setq *train_done* (inc *train_done*))
+	(train-heard)
+	;a learner's races said as they land, each its own: its id, the
+	;race's time, a touch +trial_touch more, and its place in it
+	(and (= (length key) 1) *train_ids*
+		(each (lambda ((t touches place))
+				(watch-say *train_watch* (list :trial (elem-get *train_ids* (first key)) *train_step* 1
+					(+ t (* touches (const (n2i (* +trial_touch +train_milli))))) place)))
+			results))
+	;asked to stop, the farm ended at once, the step not learnt of
+	(if *train_stop* 0 (. herd :answered msg)))
+
+(defun train-farm (jobs laps &optional per)
+	; (train-farm jobs laps [per]) -> Fmap
 	;each job raced on a farm, a herd of this machine, where its files are,
-	;(Local), a child a node but a desktop's: its answer, (score time
-	;touches place), milliseconds, by its key
-	(setq *train_answers* (Fmap 101) *train_done* 0 *train_total* (length jobs))
+	;(Local), a child a node but a desktop's: its answer, (score results
+	;recording learnt), milliseconds, by its key, train_child.lisp; per,
+	;the races of a job, 1 if not said, its progress said in races
+	(setq *train_answers* (Fmap 101) *train_done* 0 *train_total* (length jobs) *train_each* (ifn per 1))
 	(jobs-farm "apps/demos/drive/train_child.lisp" jobs (list) (* laps +train_patience)
 		(lambda (msg herd)
-			(bind '(key &rest answer) (first (read (string-stream (slice msg +job_reply_size -1)))))
-			;a race recorded, its bytes after its answer's text, "" if none
-			(push answer (if (> (defq size (last answer)) 0) (slice msg (- (length msg) size) -1) ""))
-			(. *train_answers* :insert (str key) answer)
-			(setq *train_done* (inc *train_done*))
-			(train-heard)
-			;a trial's race said as it lands, (c pair sign), its candidate's id,
-			;its time and its place in the race
-			(and (= (length key) 3) *train_ids*
-				(defq at (. *train_seats_of* :find (str (slice key 0 2))))
-				(watch-say *train_watch* (list :trial (elem-get *train_ids* (first key)) *train_step* (third key) (neg (first answer))
-					(third (elem-get (second answer) at)))))
-			;asked to stop, the farm ended at once, the step not learnt of
-			(if *train_stop* 0 (. herd :answered msg)))
+			;a child going of its own accord, idle while others still race,
+			;says only so, its farm's to hear, no answer
+			(if (<= (length msg) +job_reply_size) (. herd :answered msg)
+				(train-answer msg herd)))
 		(lambda (tries)
 			(if (>= tries 3) (print "Error: no answer from the racers")))
 		;each second one come to watch told all, and what it asks heard:
@@ -259,7 +280,7 @@
 		;step's progress said, so one that comes to watch has it at once
 		(lambda (&ignore)
 			(train-heard)
-			(if *train_ids* (watch-say *train_watch* (list :progress *train_step* *train_done* *train_total*)))
+			(if *train_ids* (watch-say *train_watch* (list :progress *train_step* (* *train_done* *train_each*) (* *train_total* *train_each*))))
 			(if *train_stop* :stop))
 		;never on a desktop's node, so its apps keep their pace
 		:gui)
@@ -273,114 +294,115 @@
 
 (defun train-step (cands step)
 	; (train-step cands step)
-	;each candidate a step learnt: its pairs of trials raced, plus and
-	;minus, the same seeds of race and noise as every other's, (es-step)
-	;a pair of each in turn, so all of them are raced through the step
-	;together, every one's places coming in from its start
-	(defq jobs (list) seats_of (setq *train_seats_of* (Fmap 101))
-		most (reduce (lambda (most (hp &ignore)) (max most (elem-get hp 5))) cands 0))
-	(times most
-		(defq p (!))
-		(each (lambda ((hp model params &ignore))
-				(defq c (!))
-				(bind '(& & & sigma & pairs laps &ignore) hp)
-				(when (< p pairs)
-					(defq seed (+ (* step 1000) p 1) seats (train-seats c seed (length cands)))
-					(. seats_of :insert (str (list c p)) (find :t seats))
-					(push jobs (train-job (list c p 1) seed laps seats (list 1 (n2d sigma) model params))
-						(train-job (list c p -1) seed laps seats (list -1 (n2d sigma) model params)))))
-			cands))
-	(setq *train_ids* (map (# (elem-get %0 3)) cands) *train_step* step)
-	(watch-say *train_watch* (list :step_start step (length jobs)))
-	(defq took (pii-time) answers (train-farm jobs (reduce (lambda (most (hp &ignore)) (max most (elem-get hp 6))) cands 1)))
-	(setq *train_ids* :nil)
-	(unless *train_stop* (each (lambda ((hp model params id &ignore))
-			(defq c (!))
-			(bind '(& & & sigma rate pairs &ignore) hp)
-			(defq trials (map! (lambda ()
-					(list (+ (* step 1000) (!) 1)
-						(n2d (first (. answers :find (str (list c (!) 1)))))
-						(n2d (first (. answers :find (str (list c (!) -1)))))))
-				'() 0 pairs))
-			(defq scores (reduce (lambda (out (& p m)) (push out p m)) trials (list))
-				mean (n2i (/ (reduce (const +) scores +double_0) (n2d (length scores))))
-				low (n2i (reduce (const min) scores (first scores))) high (n2i (reduce (const max) scores (first scores)))
-				;its place in each of its races, the cars home before it, its mean
-				;a thousand times, as like a step as another whatever the circuits
-				places (reduce (lambda (out p)
-						(defq at (. seats_of :find (str (list c p))))
-						(each (lambda (sign)
-								(push out (third (elem-get (second (. answers :find (str (list c p sign)))) at))))
-							'(1 -1))
-						out)
-					(map! (lambda () (!)) '() 0 pairs) (list))
-				place (/ (* (reduce (const +) places 0) 1000) (max 1 (length places))))
-			;said as times, ms, the less the better, and its mean place, 1000ths
-			(train-log (list :step id step (neg mean) (neg high) (neg low) (/ (- (pii-time) took) 1000) place))
-			(es-step params trials (n2d sigma) (n2d rate)))
+	;each driver a step learnt: a job each, +train_races races of it
+	;against others picked by a seed, its seat among them by it, learnt
+	;from as each ends, train_child.lisp, every driver's on the same
+	;circuits, the step's; its network and spreads as it ended, and its
+	;races said as times
+	(defq jobs (list) seed (inc (* step 1000)) n (length cands) touch (n2i (* +trial_touch +train_milli)))
+	(each (lambda ((& model params & learnt & & spreads))
+			(push jobs (train-job (list (!)) seed +train_laps (train-seats (!) (+ seed (!)) n)
+				(list model params spreads +train_races (learn-rate (* learnt +train_races))))))
 		cands)
+	(setq *train_ids* (map (# (elem-get %0 +driver_id)) cands) *train_step* step)
+	(watch-say *train_watch* (list :step_start step (* (length jobs) +train_races)))
+	(defq took (pii-time) answers (train-farm jobs (* +train_laps +train_races) +train_races))
+	(setq *train_ids* :nil)
+	(unless *train_stop*
+		(each (lambda (driver)
+				(bind '(& results & learnt) (. answers :find (str (list (!)))))
+				(bind '(params spreads &ignore) learnt)
+				(elem-set driver +driver_params params)
+				(elem-set driver +driver_spreads spreads)
+				;its races as times, ms, the less the better, a touch +trial_touch
+				;more, and its mean place, 1000ths
+				(defq times (map (lambda ((t touches &ignore)) (+ t (* touches touch))) results)
+					place (/ (* (reduce (lambda (s (& & p)) (+ s p)) results 0) 1000) (max 1 (length results))))
+				(train-log (list :step (elem-get driver +driver_id) step
+					(/ (reduce (const +) times 0) (max 1 (length times)))
+					(reduce (const min) times (first times)) (reduce (const max) times (first times))
+					(/ (- (pii-time) took) 1000) place)))
+			cands)
 		;every driver's network as it now is, for one that watches
 		(train-nets cands)))
 
 (defun train-measure (cands round)
 	; (train-measure cands round) -> (gain ...)
-	;the drivers as kept raced against each other on the races of a round
-	;measured on, never learnt on, each of +train_measure_laps: on each
-	;circuit, named by a seed, (trial-name), all of them, in races of a
-	;grid's worth picked by it, so each races once a circuit, each race
-	;recorded to memory, (train-raced); how much sooner each was home than
-	;its race's mean, a touch +trial_touch more time, ms a race
-	(defq n (length cands) jobs (list) races (list) touch (* +trial_touch +train_milli))
+	;the drivers as kept, each alone on the circuits of a round measured
+	;on, never learnt on, time trials of +train_measure_laps, a job a
+	;driver a circuit, (child-alone), so a grid's place or another's mistake
+	;counts for nothing: how much sooner each was home than the circuit's
+	;mean, ms a lap, one stood still its time as called off
+	(defq n (length cands) jobs (list) keys (list))
 	(times *train_measures*
-		(defq name (trial-name (+ +train_measure_seed (* round *train_measures*) (!))) seed (circuit-seed name)
-			order (train-order seed n) from 0)
-		(while (< from n)
-			(defq seats (slice order from (min n (+ from +trial_cars))) key (list :m seed from))
-			(push jobs (train-job key seed +train_measure_laps seats :nil (list name)))
-			(push races (list key seats))
-			(setq from (+ from +trial_cars))))
-	(setq *train_raced* races)
-	(defq answers (train-farm jobs +train_measure_laps) gains (fill (list) (length cands) +double_0))
+		(defq seed (circuit-seed (trial-name (+ +train_measure_seed (* round *train_measures*) (!)))))
+		(push keys (map! (lambda ()
+				(defq key (list :m seed (!)))
+				(push jobs (train-job key seed +train_measure_laps (list (!)) :nil :nil :t))
+				key)
+			'() 0 n)))
+	(defq answers (train-farm jobs +train_measure_laps) gains (fill (list) n +double_0))
 	;asked to stop, the measure not done
 	(unless *train_stop*
-		(each (lambda ((key seats &ignore))
-				(defq times (map (lambda ((t touches &ignore)) (+ (n2d t) (* (n2d touches) touch)))
-						(second (. answers :find (str key))))
-					mean (/ (reduce (const +) times +double_0) (n2d (length times))))
-				(each (lambda (c t) (elem-set gains c (+ (elem-get gains c) (- mean t)))) seats times))
-			races)
+		(each (lambda (circuit)
+				(defq times (map (# (n2d (first (first (second (. answers :find (str %0))))))) circuit)
+					mean (/ (reduce (const +) times +double_0) (n2d n)))
+				(setq gains (map (lambda (g t) (+ g (- mean t))) gains times)))
+			keys)
 		(map (# (/ %0 (n2d *train_measures*))) gains)))
-
-(defun hp-nudge (hp seed)
-	; (hp-nudge hp seed) -> hp
-	;a driver's hyperparameters, its noise and rate each moved down or up a
-	;little, and now and then its pairs halved or doubled, of a seed
-	(bind '(depth width act sigma rate pairs laps) hp)
-	(bind '(a b c) (rnd-picks seed 3))
-	(bind '(down up) +train_nudge)
-	(list depth width act (* sigma (if (< a +double_1/2) down up)) (* rate (if (< b +double_1/2) down up))
-		(cond
-			((< c +double_1/4) (max +train_pairs_least (/ pairs 2)))
-			((> c (- +double_1 +double_1/4)) (min +train_pairs_most (* pairs 2)))
-			(:t pairs))
-		laps))
 
 (defun hp-held (hp)
 	; (hp-held hp) -> hp
-	;a driver's hyperparameters held to their limits, its noise, rate and
-	;pairs, so none drifts where it cannot learn
-	(bind '(depth width act sigma rate pairs laps) hp)
-	(list depth width act (max +train_sigma_least (min +train_sigma_most sigma))
-		(max +train_rate_least (min +train_rate_most rate))
-		(max +train_pairs_least (min +train_pairs_most pairs)) laps))
+	;a driver's shape, (depth widths act), a width each hidden layer, held
+	;to the floor and ceiling of +train_shapes, its last layer's width more
+	;of it if it has too few; one of an older kind, all one width, so many
+	;of it, and what more it held passed over
+	(bind '(depth width act &ignore) hp)
+	(bind '(least_depth most_depth & least_width most_width) +train_shapes)
+	(defq widths (map (# (max least_width (min most_width %0))) (if (list? width) width (fill (list) depth width))))
+	(setq widths (slice widths 0 (min most_depth (length widths))))
+	(while (< (length widths) least_depth) (push widths (last widths)))
+	(list (length widths) widths act))
 
-(defun driver-make (hp params id learnt gain argb)
-	; (driver-make hp params id learnt gain argb) -> driver
-	;a driver, +driver, of its hyperparameters, held to their limits, its
-	;network's params, :nil new, id, steps learnt, gain and colour
+(defun train-fit (driver)
+	; (train-fit driver) -> ms
+	;a driver's fitness to breed and be kept: its measured gain, less what
+	;its size costs it, +train_parsimony
+	(- (elem-get driver +driver_gain) (/ (* (nn-params (elem-get driver +driver_model)) +train_parsimony) 1000)))
+
+(defun train-roulette (drivers weights total r)
+	; (train-roulette drivers weights total r) -> driver
+	;a driver picked by roulette, its chance its weight of the total, r 0 to 1
+	(defq at (* r (n2d total)) out (first drivers))
+	(some (lambda (d w) (if (< (setq at (- at (n2d w))) +double_0) (setq out d))) drivers weights)
+	out)
+
+(defun train-child (parents weights total seed id argb)
+	; (train-child parents weights total seed id argb) -> (driver parent_id)
+	;a copy of a driver picked by roulette, (train-roulette), its network
+	;and all it has learnt, its spreads and steps learnt too; +train_reshape
+	;of the time its shape changed a step, (nn-reshape), what it has learnt
+	;kept as far as its shape lets; its colour argb; and the parent's id
+	(bind '(r0 r1) (rnd-picks seed 2))
+	(bind '(hp model params parent_id learnt & & spreads) (train-roulette parents weights total r0))
+	(bind '(description params) (if (< r1 +train_reshape)
+		(nn-reshape model params (+ seed 200) +train_shapes)
+		(list (nn-description model) (cat params))))
+	(defq widths (map! (const second) (list description) 1 (- (length description) 2)))
+	(list (driver-make (list (length widths) widths (elem-get hp 2)) params id learnt 0 argb (cat spreads))
+		parent_id))
+
+(defun driver-make (hp params id learnt gain argb &optional spreads)
+	; (driver-make hp params id learnt gain argb [spreads]) -> driver
+	;a driver, +driver, of its shape, held to its limits, its network's
+	;params, :nil new, or new if they are not its network's, one kept of an
+	;older network, id, steps learnt, gain, colour and its spreads' logs,
+	;new if not given or not its heads'
 	(setq hp (hp-held hp))
-	(defq model (nn-model (hp-description hp)))
-	(list hp model (if params params (hp-start model)) id learnt gain argb))
+	(defq model (nn-model (hp-description hp)) fits (and params (= (length params) (nn-params model))))
+	(list hp model (if fits params (hp-start model)) id learnt gain argb
+		(if (and fits spreads (= (length spreads) (rl-spreads-size +race_heads)))
+			spreads (fill (doubles) (rl-spreads-size +race_heads) +rl_spread))))
 
 (defun train-argb (i)
 	; (train-argb i) -> argb
@@ -413,27 +435,32 @@
 (defun train-start ()
 	; (train-start) -> (step round next cands history)
 	;the training's own state, its working file; else the drivers it last
-	;published, trained.tre, or the user's roster, drivers.tre, to train on
+	;published, trained.tre, its steps and rounds counted on, or the user's
+	;roster, drivers.tre, counted from 0, its next id kept, to train on
 	;from; else new ones of the candidates. The drivers published as they
 	;are, *train_published*
 	(defq work (if (defq f (file-stream *train_work*)) (tree-load f))
-		published (if (defq f (ifn (file-stream *train_trained*) (file-stream *train_drivers*))) (tree-load f))
+		trained (file-stream *train_trained*)
+		published (if (defq f (ifn trained (file-stream *train_drivers*))) (tree-load f))
 		kept (cond
 			((and (list? work) (= (length work) 6))
 				(setq *train_published* (elem-get work 5))
 				work)
 			((and (list? published) (= (length published) 5))
 				(setq *train_published* (slice (elem-get published 3) 0 (min +trial_cars (length (elem-get published 3)))))
-				(list (first published) (second published) (third published) (elem-get published 3) (list)))))
+				(list (if trained (first published) 0) (if trained (second published) 0) (third published)
+					(elem-get published 3) (list)))))
 	(cond
 		(kept
 			(bind '(step round next drivers history &ignore) kept)
 			(list step round next
 				;each driver of its entry, (train-entries), one kept before
-				;colours its place's colour
+				;colours its place's colour, its spreads the training's own, an
+				;entry of the roster's who it came from there instead
 				(map (lambda (entry)
 						(bind '(id hp & & params learnt gain &ignore) entry)
-						(driver-make hp params id learnt gain (if (> (length entry) 7) (elem-get entry 7) (train-argb (!)))))
+						(driver-make hp params id learnt gain (if (> (length entry) 7) (elem-get entry 7) (train-argb (!)))
+							(and (> (length entry) 8) (doubles? (defq logs (elem-get entry 8))) logs)))
 					drivers)
 				;of the things logged, older kinds of history passed over
 				(filter (lambda (thing) (and (list? thing) (find (first thing) +train_logged))) history)))
@@ -441,56 +468,40 @@
 				(map (lambda (hp) (driver-make hp :nil (!) 0 0 (train-argb (!)))) *train_candidates*)
 				(list)))))
 
-(defun train-raced (best)
-	; (train-raced best) -> :nil | bytes
-	;of the measure's recorded races, driver best's place among them as
-	;they were raced, the one it won, or its first, the race published with
-	;the drivers if they are, (train-publish); the rest let go of
-	(defq kept :nil)
-	(each (lambda ((key seats))
-			(bind '(& results & bytes) (. *train_answers* :find (str key)))
-			(and (defq at (find best seats)) (nempty? bytes)
-				(or (not kept) (= (third (elem-get results at)) 1)) (setq kept bytes)))
-		*train_raced*)
-	(setq *train_raced* (list))
-	kept)
+(defun train-show (round n)
+	; (train-show round n) -> :nil | bytes
+	;a race of the best +trial_cars, the first of the drivers as kept, on
+	;the round's first circuit measured on, recorded, to be published with
+	;them if they are, (train-publish), the race the app's live mode plays
+	(defq name (trial-name (+ +train_measure_seed (* round *train_measures*))) seed (circuit-seed name)
+		key (list :s seed))
+	(defq answers (train-farm (list (train-job key seed +train_measure_laps (map! (const !) '() 0 (min n +trial_cars)) :nil (list name)))
+		+train_measure_laps))
+	(unless *train_stop* (third (. answers :find (str key)))))
 
 (defun train-bench (n p)
 	; (train-bench n p) -> :nil | (new published)
-	;the new best n, the first of the p drivers kept, raced against those
-	;last published on +train_bench circuits named of fixed seeds, the same
-	;each round: a race a grid's worth, the new and the published
-	;alternating, and again the other way round, so the grid favours
-	;neither; each side's mean time a race, a touch +trial_touch more, ms.
-	;:nil if none are published, or asked to stop
-	(defq pubs (length *train_published*) m (min n pubs) jobs (list) races (list)
-		touch (* +trial_touch +train_milli) half (/ +trial_cars 2))
+	;the new best n, the first of the p drivers kept, and those last
+	;published, each alone on +train_bench circuits named of fixed seeds,
+	;the same each round, time trials, a job a driver a circuit: each
+	;side's mean time a lap, ms. :nil if none are published, or asked to
+	;stop
+	(defq m (min n (length *train_published*)) jobs (list) keys (list))
 	(when (> m 0)
+		(defq seats (cat (map! (const !) '() 0 n) (map! (# (+ p (!))) '() 0 m)))
 		(times *train_bench*
-			(defq name (trial-name (+ +train_bench_seed (!))) seed (circuit-seed name) at 0)
-			(while (< at m)
-				(defq pairs (map! (lambda () (!)) '() at (min m (+ at half))))
-				(each (lambda (new_first)
-						;the new the places of the drivers kept, the published after all p
-						(defq seats (reduce (lambda (out k)
-								(defq a k b (+ p k))
-								(if new_first (push out a b) (push out b a)))
-							pairs (list)) key (list :b seed at (if new_first 1 0)))
-						(push jobs (train-job key seed +train_measure_laps seats :nil))
-						(push races (list key seats)))
-					'(:t :nil))
-				(setq at (+ at half))))
-		(defq answers (train-farm jobs +train_measure_laps) new_sum +double_0 pub_sum +double_0 counted 0)
+			(defq seed (circuit-seed (trial-name (+ +train_bench_seed (!)))))
+			(each (lambda (seat)
+					(push keys (list (defq key (list :b seed seat)) seat))
+					(push jobs (train-job key seed +train_measure_laps (list seat) :nil :nil :t)))
+				seats))
+		(defq answers (train-farm jobs +train_measure_laps) new_sum +double_0 pub_sum +double_0)
 		(unless *train_stop*
-			(each (lambda ((key seats))
-					(each (lambda (seat (t touches &ignore))
-							(defq ms (+ (n2d t) (* (n2d touches) touch)))
-							(if (< seat p) (setq new_sum (+ new_sum ms)) (setq pub_sum (+ pub_sum ms)))
-							(setq counted (inc counted)))
-						seats (second (. answers :find (str key)))))
-				races)
-			(defq each_side (n2d (/ counted 2)))
-			(list (n2i (/ new_sum each_side)) (n2i (/ pub_sum each_side))))))
+			(each (lambda ((key seat))
+					(defq t (n2d (first (first (second (. answers :find (str key)))))))
+					(if (< seat p) (setq new_sum (+ new_sum t)) (setq pub_sum (+ pub_sum t))))
+				keys)
+			(list (n2i (/ new_sum (n2d (* n *train_bench*)))) (n2i (/ pub_sum (n2d (* m *train_bench*))))))))
 
 (defun train-publish (step round next cands race)
 	; (train-publish step round next cands race)
@@ -509,11 +520,13 @@
 	;the drivers trained, round after round, from those kept
 	;watched from the first, a panel that joins now told all as it comes
 	(bind '(step round next cands history) (train-start))
+	;a population smaller than was kept, the first of them, kept best first
+	(if (> (length cands) *train_population*) (setq cands (slice cands 0 *train_population*)))
 	(setq *train_history* history)
 	;new drivers logged as they join, the population's first too, so the
 	;history has each driver from its start
 	(if (empty? history)
-		(each (lambda ((hp model & id & & argb)) (push *train_history* (list :join id hp (nn-description model) -1 argb)))
+		(each (lambda ((hp model & id & & argb &ignore)) (push *train_history* (list :join id hp (nn-description model) -1 argb)))
 			cands))
 	;grown to the population, drivers new to it of the shapes in turn
 	(while (< (length cands) *train_population*)
@@ -525,7 +538,7 @@
 	;no colour had by more than its share, a training begun from drivers
 	;published and grown with more
 	(train-argbs-shared cands)
-	(watch-say *train_watch* (list :start +train_name (map (lambda ((hp model & id n & argb)) (list hp (nn-description model) argb n id)) cands)
+	(watch-say *train_watch* (list :start +train_name (map (lambda ((hp model & id n & argb &ignore)) (list hp (nn-description model) argb n id)) cands)
 		;what its numbers are: the times of :step and :trial, the gains of
 		;:measure, so many to a second, and which way is better
 		'(:units "s" :scale 1000 :step :low :measure :high)))
@@ -536,14 +549,26 @@
 	(each (# (watch-say *train_watch* %0)) *train_history*)
 	;the drivers the farm's races seat, as they start
 	(train-keep step round next cands)
-	;so many rounds more, or on and on
-	(defq until (if *train_rounds* (+ round *train_rounds*)))
+	;so many rounds more, or on and on; a run of so many said as each step
+	;is done, its steps of all of them, as the tests command says them, to
+	;the one who started it by hand
+	(defq until (if *train_rounds* (+ round *train_rounds*)) done 0)
 	(while (and (not *train_stop*) (or (not until) (< round until)))
 		(times *train_steps*
 			(train-heard)
+			;cleared, its steps and rounds counted from 0 again, as many rounds
+			;left as there were
+			(when *train_cleared*
+				(if until (setq until (- until round)))
+				(setq step 0 round 0 *train_cleared* :nil)
+				(train-keep step round next cands))
 			(unless *train_stop*
 				(train-step cands step)
-				(unless *train_stop* (setq step (inc step)))))
+				(unless *train_stop*
+					(setq step (inc step) done (inc done))
+					(when *train_rounds*
+						(print "=p= step " done " " (* *train_rounds* *train_steps*))
+						(stream-flush (io-stream 'stdout))))))
 		;kept as they have learnt, so they are measured as they are
 		(unless *train_stop*
 			(train-keep step round next cands)
@@ -553,11 +578,6 @@
 		(unless *train_stop*
 			(each (# (elem-set %0 +driver_learnt (+ (elem-get %0 +driver_learnt) *train_steps*))) cands)
 			(train-log (list :measure step (map (lambda ((& & & id & gain &ignore)) (list id gain)) cands)))
-			;the best's race, to be published with it if it is, by its place
-			;as they were raced
-			(defq best 0)
-			(each (# (if (> (elem-get %0 +driver_gain) (elem-get (elem-get cands best) +driver_gain)) (setq best (!)))) cands)
-			(defq race (train-raced best))
 			;best first
 			(setq cands (sort cands (lambda (a b) (if (> (elem-get a +driver_gain) (elem-get b +driver_gain)) -1 1))))
 			(bind '(& best_model best_params best_id &ignore) (first cands))
@@ -566,39 +586,32 @@
 			;first that the farm seats them, best first; published if they are
 			;quicker, or if none are yet
 			(train-keep step round next cands)
-			(defq n (min +trial_cars (length cands)) bench (train-bench n (length cands)))
+			;a race of the best, to be published with them if they are
+			(defq race (train-show round (length cands))
+				n (min +trial_cars (length cands)) bench (train-bench n (length cands)))
 			(unless *train_stop*
 				(if bench (train-log (list :bench step (first bench) (second bench))))
 				(when (or (empty? *train_published*) (and bench (< (first bench) (second bench))))
 					(train-publish step round next cands race)
 					(train-log (list :published step (if bench (- (second bench) (first bench)) 0)))))
-			;the worst given up, the best copied in their place, moved a little,
-			;each copy the colour of the one it takes the place of: only when
-			;the best is clearly better, and the worst has had its chance
-			(defq given_up (list))
-			(times (ifn *train_replace* (max 1 (/ (length cands) 4)))
-				(defq k (- (length cands) 1 (!)) from (elem-get cands (!)) worst (elem-get cands k))
-				(when (and (> (- (elem-get from +driver_gain) (elem-get worst +driver_gain)) +train_margin)
-						(>= (elem-get worst +driver_learnt) +train_young))
-					(bind '(hp & params id learnt &ignore) from)
+			;the next generation: the fittest +train_elite kept as they are,
+			;(train-fit), each place after them a child, (train-child), its
+			;parents picked of all of them by roulette, as their fitness weighs
+			;them, each child
+			;the colour of the one whose place it takes
+			(setq cands (sort cands (lambda (a b) (if (> (train-fit a) (train-fit b)) -1 1))))
+			(defq fits (map (const train-fit) cands) floor (reduce (const min) fits (first fits))
+				weights (map (# (+ (- %0 floor) +train_roulette_least)) fits)
+				total (reduce (const +) weights 0) parents (cat cands))
+			(each! (lambda ()
+					(defq k (!) worst (elem-get cands k) seed (+ (* round 1000) k))
+					(bind '(child parent_id) (train-child parents weights total seed next (elem-get worst +driver_argb)))
 					(train-log (list :drop (elem-get worst +driver_id)))
-					(defq copy (driver-make (hp-nudge hp (+ (* round 100) (!))) (cat params) next learnt 0 (elem-get worst +driver_argb)))
-					(elem-set cands k copy)
-					(push given_up k)
-					(train-log (list :join next (first copy) (nn-description (second copy)) id (elem-get copy +driver_argb)))
-					(setq next (inc next))))
-			;every so many rounds a driver new to the race, of one of the
-			;candidates' shapes, in the worst place left that has had its
-			;chance, so the search goes on looking
-			(when (and (= (% round +train_fresh) (dec +train_fresh))
-					(defq k (rsome (lambda (driver) (and (not (find (!) given_up)) (>= (elem-get driver +driver_learnt) +train_young) (!)))
-						cands)))
-				(defq hp (elem-get *train_candidates* (% round (length *train_candidates*))) worst (elem-get cands k)
-					fresh (driver-make hp :nil next 0 0 (elem-get worst +driver_argb)))
-				(train-log (list :drop (elem-get worst +driver_id)))
-				(elem-set cands k fresh)
-				(train-log (list :join next (first fresh) (nn-description (second fresh)) -1 (elem-get fresh +driver_argb)))
-				(setq next (inc next)))
+					(elem-set cands k child)
+					(train-log (list :join next (first child) (nn-description (second child))
+						parent_id (elem-get child +driver_argb)))
+					(setq next (inc next)))
+				'() (min +train_elite (length cands)) (length cands))
 			(setq round (inc round))
 			;every driver's network, the copies and any new one with them
 			(train-nets cands)

@@ -141,8 +141,9 @@
 	+start_span 25
 	;the radius under which a bend is kerbed, is sharp, chevrons and gravel
 	;outside it, and over which the road is a straight, and how long one is
-	;at least; how far apart chevrons are, in samples
-	+kerb_radius (n2d 220) +sharp_radius (n2d 100) +straight_radius (n2d 700) +straight_long (n2d 250)
+	;at least; how far apart chevrons are, in samples; how wide a kerb is,
+	;for the road drawn and the cars on it
+	+kerb_wide (n2d 1.2) +kerb_radius (n2d 220) +sharp_radius (n2d 100) +straight_radius (n2d 700) +straight_long (n2d 250)
 	+chevron_apart 6
 	;the tunnels and bridges along it of the seed: how many of each at
 	;most, the share of those there, how long one is, in samples, at least
@@ -465,5 +466,5 @@
 		out))
 
 ;module
-(export-symbols '(+cross_clear +stack_clear +clear_far +kink_cos +stack_span +structure_clear circuit-structures circuit-crossings circuit-make circuit-land circuit-key circuit-seed circuit-spec circuit-gravel-depth circuit-ground circuit-woods))
+(export-symbols '(+cross_clear +stack_clear +clear_far +kink_cos +stack_span +structure_clear circuit-structures circuit-crossings circuit-make circuit-land circuit-key circuit-seed circuit-spec circuit-gravel-depth circuit-ground circuit-woods +kerb_wide))
 (env-pop)

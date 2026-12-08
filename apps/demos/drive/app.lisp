@@ -127,14 +127,16 @@
 	+steer_rate (n2d 0.7)
 	+left_button 1 +right_button 4 +pedal_rate +double_5 +hold_gain (n2d 0.3) +pointer_gone 150000 +handle_step (n2d 0.004)
 	+wall_scrub (n2d 0.8) +wall_turn +double_4
-	;the auto pilot with the hand on it, race.inc, (race-drive), driven by
-	;the pointer over the picture scaled to x and y, each -1 to 1: across,
-	;all the way to an edge so far out either side of the middle, the line
-	;itself in the middle; up and down, the pace, all of it in the lower
-	;half of the picture, all the way faster from its middle up, all the
-	;way braking from so far up from the bottom, so the hand has not far to go
+	;how fast a button held swings the foot, of its -1 to 1 a second: at
+	;first, how much faster each second it is held, and at most, race.inc's
+	;+foot_most, so a tap is a nudge and a hold a stamp
+	+swing_least +double_1/2 +swing_grow (n2d 3.5)
+	;the auto pilot steering, the hand on its pedals, race.inc,
+	;(race-drive): the pointer over the picture across, x, -1 to 1, where
+	;across the road the car keeps, all the way to an edge so far out
+	;either side of the middle, the road's middle in the middle, the buttons
+	;the throttle and the brake, (point-pedals)
 	+point_reach (n2d 0.8)
-	+pace_top +double_0 +pace_bottom (n2d -0.9)
 	;this car's paint and second colour
 	+my_livery (floats (n2f 0.04) (n2f 0.04) (n2f 0.045) (n2f 0.9) (n2f 0.08) (n2f 0.06))
 	;the rungs of detail, lib/gpu/detail.inc, (Details), the least of it
@@ -215,16 +217,13 @@
 	;in, the car held in its gear round the bend
 	+shift_k (n2d 0.005)
 	;the other cars: how many on the grid in front, race.inc's grid, this
-	;car the last; how quick each is of the plan, the least and
-	;the most; how long a car is, the least and most of the gap each keeps to
+	;car the last; how long a car is, the least and most of the gap each keeps to
 	;the one in front, more by a time's worth of speed, how much it breathes
 	;in and out, how fast at the least and the most, the gap it never comes
 	;inside, past which its own breathes, and how hard a car closes up to
 	;it; this car's eye from the middle of the one in front, its gap past
 	;the nearest it ever comes, its time's worth, how much it breathes and
-	;how fast, that nearest, and how much over
-	;its plan it may go to catch up, losing ground as it changes gear and
-	;the others do not; how far
+	;how fast, that nearest; how far
 	;off one is drawn at all, how far past a side of the view, and how near
 	;for its finest mesh and its next; how far apart its axles are, and how
 	;far along its path either side of a car its way along it is taken,
@@ -233,9 +232,8 @@
 	;in a frame, under half a spoke's turn, so its ten spokes are seen to
 	;turn on and not jump about at speed as they would
 	+cars 7
-	+skill_least (n2d 0.95) +skill_most (n2d 0.99)
 	+gap_least (n2d 0.5) +gap_most (n2d 3.5) +breath_slow (n2d 0.25) +breath_fast (n2d 0.7)
-	+eye_gap (n2d 1.5) +eye_rate (n2d 0.2) +eye_catch (n2d 1.08)
+	+eye_gap (n2d 1.5) +eye_rate (n2d 0.2)
 	+cars_reach (n2d 1500) +car_seen (n2d -3.5) +car_fine (n2d 40) +car_coarse (n2d 160)
 	;how much of its speed this car driven by hand loses a second touching
 	;one side by side
@@ -321,6 +319,9 @@
 	;the right, -1 to 1, how far across the road it goes a metre round it,
 	;and the path it planned last
 	mode :auto stick :nil pressed 0 left_at 0 held +double_0
+	;where the buttons have put this car's foot, -1 to 1, (point-pedals),
+	;and how long one has been held, so the longer the faster it swings
+	foot_want +double_0 foot_held +double_0
 	;this car driven by hand touching another, so a touch held is one
 	hand_touching :nil
 	;the modes, in the order of their buttons
@@ -366,11 +367,9 @@
 	me_at (doubles +double_0 +double_0 +double_0)
 	;the land's chunks of the last frame, (land-cover), for (config-save)
 	land_drawn (list)
-	;the car's gears, eight, as an F1 car's: the top speed in each, a long
-	;first and the rest close, and the engine's pitch there, where it
-	;changes up, low in the low gears and higher in each, the top end held
-	;longer the faster it goes
-	*gear_tops* (map (const n2d) '(27.8 36.1 44.4 52.8 61.1 69.4 79.2 95))
+	;the car's gears, race.inc's *gear_tops*, the engine's pitch at each's
+	;top, where it changes up, low in the low gears and higher in each, the
+	;top end held longer the faster it goes
 	*gear_pitches* (map (const n2d) '(1.55 1.6 1.63 1.66 1.68 1.7 1.72 1.75))
 	;the car: its speed plan round the circuit, its line across the road
 	;and how sharp the line bends, at each sample, how far it has gone since the grid, the way the view looks, its speed,
@@ -816,16 +815,14 @@
 	(setq cars (map (lambda (argb)
 			(defq k (inc (!)) slot (+ (- +cars n) (!)))
 			(defq car (car-make (+ ride (* (n2d (- n (!))) +grid_gap))
-				(+ +skill_least (* (- +skill_most +skill_least) (/ (n2d (% (* k 3) 5)) +double_4)))
 				(grid-side slot)
 				(live-colours argb)
 				(+ +gap_least (* (- +gap_most +gap_least) (/ (n2d (% (* k 5) 7)) +double_6)))
-				(+ +breath_slow (* (- +breath_fast +breath_slow) (/ (n2d (% (* k 3) 7)) +double_6)))
-				+double_1))
+				(+ +breath_slow (* (- +breath_fast +breath_slow) (/ (n2d (% (* k 3) 7)) +double_6)))))
 			(elem-set car +car_breath (n2d k))
 			car)
 		others)
-		my_car (car-make ride +double_1 (grid-side +cars) (live-colours mine) +eye_gap +eye_rate +eye_catch))
+		my_car (car-make ride (grid-side +cars) (live-colours mine) +eye_gap +eye_rate))
 	(race-field race (cat cars (list my_car)))
 	(setq my_colours (live-colours mine) my_argb mine car_argbs others)
 	(cast-begin))
@@ -902,7 +899,7 @@
 				(setq ride (n2d ride_was) ridden +line_merge riding riding_was ride_was -1)
 				(cars-grid)
 				(elem-set my_car +car_gone ridden)
-				(elem-set my_car +car_across (setq across (car-line race my_car ride)))
+				(elem-set my_car +car_across (setq across +double_0))
 				(elem-set my_car +car_angle (setq angle (road-angle ride)))
 				(ride-show))
 			(defq asks (list))
@@ -1251,18 +1248,17 @@
 
 (defun cars-on (dt)
 	; (cars-on dt)
-	;each other car driven a step by its brain, the rule, (race-rule), as a
-	;pointer would drive it, (race-drive): its line at its plan's speed by
-	;its quickness, held back by the car in front, breathing in and out,
-	;never passing; and none nearer this car than a car's width alongside.
-	;Held, they stop
+	;each other car driven a step by its driver, (race-nn), as the pointer
+	;and buttons would drive it, (race-drive): held back by the car in
+	;front, breathing in and out; and none nearer this car than a car's
+	;width alongside. Held, they stop
 	(cond
 		;watching the drivers trained race, each where the race says, (live-place)
 		((eql mode :train))
 		((and riding race (nempty? cars))
 			(each (lambda (car brain)
-					;its driver of the best kept, or the rule
-					(defq xy (if brain (race-nn brain race car) (race-rule race car)))
+					;its driver of the roster
+					(defq xy (race-nn brain race car))
 					(if my_cast (cast-asked my_cast (!) xy))
 					(bind '(x y) xy)
 					(race-drive race car x y dt))
@@ -1363,31 +1359,47 @@
 		((and (> gear 0) (< (gear-pitch speed gear) +pitch_down))
 			(setq gear (dec gear) clutch +down_clutch shifted +double_0))))
 
-(defun point-pace ()
-	; (point-pace) -> :nil | y
-	;the pace the pointer asks, y, -1 at +pace_bottom to 1 at +pace_top, the
-	;most past them, :nil off the picture
-	(if stick (max +double_-1 (min +double_1
-		(- (/ (* +double_2 (- (second stick) +pace_bottom)) (- +pace_top +pace_bottom)) +double_1)))))
+(defun race-gear-on ()
+	; (race-gear-on)
+	;this car's gear the race's, as every car's, (gear-next), a change
+	;blipping its engine's pitch as the clutch does driven by hand
+	(defq g (elem-get my_car +car_gear))
+	(unless (= g gear) (setq clutch (if (> g gear) +clutch_time +down_clutch) gear g)))
+
+(defun point-pedals (dt)
+	; (point-pedals dt) -> y
+	;where the buttons put the foot, as a network asks it, (race-nn): the
+	;left held swings it toward the throttle, the right toward the brake,
+	;slowly at first, +swing_least, then faster the longer it is held, to
+	;+foot_most; neither held it stays where it is, its throttle or brake
+	;held; both, it comes off both, 0, rolling
+	(defq left (bits? pressed +left_button) right (bits? pressed +right_button))
+	(cond
+		((and left right) (setq foot_want +double_0 foot_held +double_0))
+		((or left right)
+			(setq foot_held (+ foot_held dt))
+			(defq by (* dt (min +foot_most (+ +swing_least (* +swing_grow foot_held)))))
+			(setq foot_want (max +double_-1 (min +double_1 (+ foot_want (if left by (neg by)))))))
+		((setq foot_held +double_0)))
+	foot_want)
 
 (defun point-across ()
 	; (point-across) -> x
-	;where the pointer asks the line, x, -1 to 1, all of it within
-	;+point_reach of the middle, the middle off the picture
+	;where across the road the pointer asks the car keep, x, -1 to 1, all
+	;of it within +point_reach of the middle, the middle off the picture
 	(if stick (max +double_-1 (min +double_1 (/ (first stick) +point_reach))) +double_0))
 
 (defun my-drive (x y dt)
 	; (my-drive x y dt)
 	;this car driven a step as the race drives any, (race-drive), by x and
-	;y, its speed held as its clutch is out; what the app knows of it then
-	;its race's: so far round, across, its speed, its way, how far it has
-	;gone, its wheels steered as its path bends
-	(elem-set my_car +car_clutch clutch)
+	;y, its gears changed in no time, its clutch the engine's sound's alone;
+	;what the app knows of it then its race's: so far round, across, its
+	;speed, its way, how far it has gone, its wheels steered as its path bends
 	(race-drive race my_car x y dt)
 	(if (> clutch +double_0) (setq clutch (- clutch dt)))
 	(setq ride (elem-get my_car +car_s) across (elem-get my_car +car_across) speed (elem-get my_car +car_v)
 		angle (elem-get my_car +car_angle) ridden (elem-get my_car +car_gone) braking (elem-get my_car +car_braking)
-		held (elem-get my_car +car_held) steer (* +steer_show +wheelbase (elem-get my_car +car_k))
+		held speed steer (* +steer_show +wheelbase (elem-get my_car +car_k))
 		slide +double_0 yaw +double_0))
 
 (defun my-car-is ()
@@ -1400,7 +1412,7 @@
 	(elem-set my_car +car_angle angle)
 	(elem-set my_car +car_slope (max +double_-1 (min +double_1 (sin (- angle (road-angle ride))))))
 	(elem-set my_car +car_gone ridden)
-	(elem-set my_car +car_held speed)
+	(elem-set my_car +car_foot (- throttle brake))
 	(elem-set my_car +car_route :nil)
 	(elem-set my_car +car_steps (inc (elem-get my_car +car_steps))))
 
@@ -1546,7 +1558,9 @@
 	(when my_car
 		(elem-set my_car +car_lane +double_0)
 		(elem-set my_car +car_route :nil)
-		(elem-set my_car +car_held speed)))
+		(elem-set my_car +car_gear gear)
+		;the buttons take the foot from where it is
+		(setq foot_want (elem-get my_car +car_foot) foot_held +double_0)))
 
 (defun live-read ()
 	; (live-read) -> (thing ...)
@@ -1666,7 +1680,7 @@
 
 (defun car-on (dt)
 	; (car-on dt)
-	;the car on after so long. The auto pilot's, by the rule, (race-rule),
+	;the car on after so long. Driven by the roster's last driver, (race-nn),
 	;as the others are driven; or with the hand on it, by the pointer, each
 	;along its path, (my-drive); or the hand's, (hand-on). Its
 	;gears, (gears-on), and its engine's pitch following the revs. Held, it
@@ -1687,16 +1701,16 @@
 		((not riding)
 			(setq speed +double_0 gear 0 clutch +double_0 braking :nil slide +double_0 yaw +double_0 throttle +double_0 brake +double_0))
 		((eql mode :auto)
-			;the best driver, or the rule
-			(bind '(x y) (defq xy (if my_brain (race-nn my_brain race my_car) (race-rule race my_car))))
+			;the roster's last driver
+			(bind '(x y) (defq xy (race-nn my_brain race my_car)))
 			(if my_cast (cast-asked my_cast (length cars) xy))
 			(my-drive x y dt)
-			(gears-on dt :t i))
+			(race-gear-on))
 		((eql mode :steer)
-			(defq x (point-across) y (point-pace))
-			(if my_cast (cast-asked my_cast (length cars) (list x (ifn y +double_0))))
+			(defq x (point-across) y (point-pedals dt))
+			(if my_cast (cast-asked my_cast (length cars) (list x y)))
 			(my-drive x y dt)
-			(gears-on dt :nil i))
+			(race-gear-on))
 		(:t (hand-on dt)
 			(my-car-is)
 			(gears-on dt :nil i)))

@@ -25,7 +25,7 @@
 ; stops, and every run of a name is asked so by (watch-stop). A run of
 ; which there is to be one at a time is declared by (watch-alone).
 ;
-; A run of evolution strategies over candidates says, as Drive's trainer,
+; A run training candidates says, as Drive's trainer,
 ; apps/demos/drive/train.lisp, does:
 ;
 ;	(:start name ((hp description argb learnt c) ...) units)	what it
@@ -36,7 +36,7 @@
 ;	(:step_start step races)	a step's races sent, how many
 ;	(:progress step done races)	how many of them answered, each second,
 ;		the last kept, so one that comes to watch mid step has it
-;	(:trial c step sign score)	a race of a trial as it lands, not kept
+;	(:trial c step sign score place)	a candidate's races as they land, not kept
 ;	(:step c step mean low high secs)	a candidate's step, its trials' scores
 ;	(:measure step ((c gain) ...))	each candidate's measure, on the rule
 ;	(:drop c)	a candidate left behind

@@ -374,7 +374,9 @@ each rule and worked examples of the right and wrong way. In short:
 	with property pairs flowed two or three to a line.
 
 *	**Anaphoric Loop Index `(!)`:**
-	`(!)` is the current index inside `each`, `each!`, `map` and `lines!`.
+	`(!)` is the current index inside `each`, `each!`, `map`, `map!`,
+	`every`, `some`, `some!` and `lines!`, counted from the start of the
+	sequence, not of a span.
 
 *	**Short Anaphoric Lambdas `(# ...)` vs `(lambda ...)`:**
 	Use `(# ...)` with `%0`, `%1`, and never write `(lambda (%0) ...)`.

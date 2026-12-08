@@ -16,7 +16,7 @@
 ;last minute, speed, braking, what its driver asks and where it is across
 ;the road; and the result when it is done.
 ;
-;A training it runs, evolution strategies over candidates: each candidate
+;A training it runs, drivers learning by racing, PPO: each driver
 ;in a row, a chart of each one's mean a step with each race a dot as it
 ;lands, and one of each one's gain at each measure, lib/motion, eased; the
 ;best network so far, nn-view; and the pace of it.
@@ -79,7 +79,7 @@
 	;the car looked at, marked either side of its name on its button
 	+focus_mark "> " +focus_mark_end " <"
 	;the training table's columns and the tower's, their heads and widths
-	+columns ''(("id" 30) ("layers" 62) ("act" 50) ("sigma" 56) ("rate" 56) ("steps" 52)
+	+columns ''(("id" 30) ("layers" 100) ("act" 50) ("steps" 52)
 		("mean" 62) ("low" 62) ("high" 62) ("gain" 62) ("state" 86))
 	+tower ''(("P" 26) ("" 18) ("Driver" 74) ("+/-" 30) ("Lap" 36) ("Int" 64) ("Gap" 64)
 		("S1" 56) ("S2" 56) ("S3" 56) ("Last" 76) ("Best" 76) ("km/h" 44) ("Hits" 36))
@@ -207,8 +207,8 @@
 	;only when it changes, each driver's hash made once
 	driver_files (Fmap 7)
 	;the rows shown of each, and their columns
-	+roster_rows 8 +offer_rows 16 +roster_racing 8
-	+roster_cols ''(("" 26) ("" 18) ("id" 40) ("layers" 62) ("act" 50) ("steps" 52) ("gain" 62) ("from" 136))
+	+roster_rows 16 +offer_rows 16 +roster_racing 8
+	+roster_cols ''(("" 26) ("" 18) ("id" 40) ("layers" 100) ("act" 50) ("steps" 52) ("gain" 62) ("from" 136))
 	;this one's service and name, the mailbox the last round of asking is
 	;answered to, when it was asked, each other's roster, (who mbox drivers
 	;heard), the driver being added, (mbox who id when), and the rows picked
@@ -334,7 +334,7 @@
 							(unless heads
 								(. row :connect (+ (if roster +event_roster +event_offer) (dec (!))))
 								(push (if roster *roster_rows* *offer_rows*) row)))))
-				'((" your roster, the eight at most Drive races" :t) (" the bench, yours, your training's and every other's" :nil)))
+				'((" your roster, its first eight race" :t) (" the bench, yours, your training's and every other's" :nil)))
 			(ui-backdrop _ (:paper +row_paper)))
 		;behind it a back all the page, as every page has, so the page behind
 		;it in the stack is not seen through it
@@ -472,16 +472,19 @@
 	(defq v (/ (+ v 5) 10))
 	(cat (str (/ v 100)) "." (digits (% v 100) 2)))
 
-(defun thousandths (v)
-	; (thousandths v) -> str
-	;a number of any kind to three places
-	(defq m (n2i (+ 0.0005 (* (n2q v) 1000.0))))
-	(cat (str (/ m 1000)) "." (digits (% m 1000) 3)))
-
 (defun tenths (n)
 	; (tenths n) -> str
 	;tenths as a number to one place
 	(cat (str (/ n 10)) "." (str (% n 10))))
+
+(defun shape-words (depth width)
+	; (shape-words depth width) -> str
+	;a network's hidden layers in words: 2x32 all of one width, so many of
+	;it, else each layer's width, 32-48-32
+	(cond
+		((not (list? width)) (cat (str depth) "x" (str width)))
+		((every (# (= %0 (first width))) width) (cat (str (length width)) "x" (str (first width))))
+		((join (map (const str) width) "-"))))
 
 (defun row-cells (row)
 	; (row-cells row) -> (label ...)
@@ -510,8 +513,9 @@
 
 (defun shown-ids ()
 	; (shown-ids) -> (id ...)
-	;those shown: every one not dropped, then the last dropped
-	(cat (live-ids) (slice dropped 0 (min (length dropped) +dropped_drawn))))
+	;those shown: every one not dropped, each line going back through those
+	;whose places it took, (place-line), so a dropped one is not drawn
+	(live-ids))
 
 (defun colour-chart (colour)
 	; (colour-chart colour) -> 0 | 1
@@ -562,14 +566,13 @@
 			(defq id (if (< (!) (length ids)) (elem-get ids (!))))
 			(cond
 				(id (bind '(hp & means last gain state colour from learnt &ignore) (. cands :find id))
-					(bind '(depth width act sigma rate &ignore) hp)
+					(bind '(depth width act &ignore) hp)
 					(bind '(mean low high) (ifn last '(:nil :nil :nil)))
 					(def row :ink (case state (:dropped +row_dropped) (:best +row_best) (:t +row_in)))
 					(row-paper row (if (eql id looked) +focus_paper +chart_back))
 					(def (first (row-cells row)) :ink (if (eql state :dropped) (colour-faded colour) (colour-line colour)))
 					(. row :dirty_all)
-					(row-set row (list id (cat (str depth) "x" (str width)) (rest (str act))
-						(thousandths sigma) (thousandths rate) (+ learnt (length means))
+					(row-set row (list id (shape-words depth width) (rest (str act)) (+ learnt (length means))
 						(if mean (num-words mean) "") (if low (num-words low) "") (if high (num-words high) "")
 						(if gain (num-words gain) "")
 						(case state (:dropped "dropped") (:best "best") (:t (if from (if (< from 0) "new" (cat "from #" (str from))) "in"))))))
@@ -584,9 +587,9 @@
 	; (place-line id base) -> points
 	;a candidate's line of its mean place a step, ((step place) ...), from
 	;base: the step being raced, till its own mean is said, its places so
-	;far; and one that took its colour from one dropped, from that one's
-	;point the step before its own first, the colour's line on its chart
-	;joined
+	;far; and one that took its colour from one dropped, that one's line
+	;before its own first, and so back, the colour's line on its chart one
+	;line, unbroken
 	(bind '(& & means & & & & & & & before &ignore) (. cands :find id))
 	(defq points (filter (lambda ((step &ignore)) (>= step base)) means))
 	;its places so far weighed with its last mean as +live_prior races of
@@ -596,9 +599,11 @@
 		(not (some (lambda ((step &ignore)) (= step trial_step)) means))
 		(defq prior (if (nempty? means) (second (last means)) +live_middle))
 		(push points (list trial_step (/ (+ (first sc) (* prior +live_prior)) (+ (second sc) +live_prior)))))
-	(and before (nempty? points) (defq gone (. cands :find before) first_step (first (first points))) (> first_step base)
-		(defq at (some (lambda ((step v)) (if (= step (dec first_step)) v)) (third gone)))
-		(setq points (cat (list (list (dec first_step) at)) points)))
+	;one just joined, of no points yet, the line it takes on whole
+	(while (and before (defq gone (. cands :find before))
+			(> (defq first_step (if (nempty? points) (first (first points)) (inc (max top_step trial_step)))) base))
+		(setq points (cat (filter (lambda ((step &ignore)) (<= base step (dec first_step))) (third gone)) points)
+			before (elem-get gone 10)))
 	points)
 
 (defun charts-show ()
@@ -667,16 +672,18 @@
 		(best_model (setq model best_model params best_params)))
 	(cond
 		;each layer a column of its units, the inputs, the hidden layers and
-		;the outputs, lane and pace, and the strongest weights into every
-		;unit, blue adding, red taking away, (nn-view-links)
+		;the outputs, lane, foot and value, and the
+		;strongest weights into every unit, blue adding, red taking away,
+		;(nn-view-links)
 		(model
-			(setq view (nn-view model w h '(:columns :t :out_names ("lane" "pace"))))
+			(setq view (nn-view model w h (list :columns :t
+				:out_names (slice '("lane" "foot" "value") 0 (min 3 (nn-outs model))))))
 			(nn-view-links view (nn-net model params))
 			(when (defq c (. cands :find id))
 				(defq colour (colour-line (elem-get c 6)))
 				(bind '(depth width act &ignore) (first c))
 				(def *net_name* :ink colour)
-				(. *net_name* :set_text (cat " #" (str id) "  " (str depth) "x" (str width) " " (rest (str act))))))
+				(. *net_name* :set_text (cat " #" (str id) "  " (shape-words depth width) " " (rest (str act))))))
 		;none yet, its place shown empty, framed and named so
 		(:t (setq view :nil)
 			(.-> canvas (:set_color +chart_grid) (:fbox 0 0 w h)
@@ -861,10 +868,9 @@
 						(elem-set means (dec (length means)) (list step (elem-get thing 7)))
 						(push means (list step (elem-get thing 7)))))
 				(elem-set c 3 (list mean low high))
-				;a step's time once, its races each candidate's
+				;a step's time once, and its races, as its start said them
 				(unless (= step last_step)
-					(setq last_step step step_ms ms trained_ms (+ trained_ms ms) step_races 0))
-				(setq step_races (+ step_races (* 2 (elem-get (first c) 5))))))
+					(setq last_step step step_ms ms trained_ms (+ trained_ms ms) step_races trial_races))))
 		;the best tested against those published: the new less the published
 		(:bench
 			(bind '(& step new published &ignore) thing)
@@ -1784,7 +1790,11 @@
 			((= id +event_clear)
 				(cond
 					((race-tab?) (race-forget))
-					(train_run (watch-ask (second train_run) '(:clear)))))
+					;the training's history cleared here at once, the charts
+					;empty, as its own clear says it, and a training going asked
+					;to clear its own too, its word of it when it comes the same
+					(:t (if train_run (watch-ask (second train_run) '(:clear)))
+						(record-add '(:cleared)) (train-heard '(:cleared)))))
 			;a drag of the window's size, many of these, the pictures made
 			;again once it holds
 			((= id +event_layout) (setq layout_t (pii-time) layout_due :t))

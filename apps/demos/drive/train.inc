@@ -3,8 +3,8 @@
 ; and scored, train.lisp
 ;
 ; A race: a circuit of a seed, a car a seat on the grid behind the start
-; line, the first seat at the back, each driven by its brain, (race-nn), or
-; the rule's if it has none, (race-rule), raced so many laps: each car's
+; line, the first seat at the back, each driven by its brain, (race-nn),
+; raced so many laps: each car's
 ; time back over the line so many times, its touches and its place. A
 ; driver tried is one seat of a field of the others, so its time is of
 ; racing them: two trials of the same seed are the same race but for it.
@@ -28,8 +28,39 @@
 	;average, m/s, past which its race is called off, its time the time it
 	;would take at that
 	+trial_kept 4 +trial_slowest (n2d 15)
+	;a car stood still, slower than +trial_still m/s for +trial_still_time
+	;seconds once the race is +trial_still_after old, is out of it, its
+	;time as if called off there, so no race waits on one that has stopped;
+	;long enough that one crawling round a hairpin is not, measured: 3 s
+	;took good drivers out of a race they then went on to finish
+	+trial_still +double_1 +trial_still_time +double_10 +trial_still_after +double_5
+	;how far past the kerb a car out of a race is parked, metres
+	+trial_parked +double_4
 	;the words circuits are named of, the least and most letters of one
-	+trial_words "lib/text/english.txt" +trial_least 4 +trial_most 8 +trial_a (code "a") +trial_z (code "z"))
+	+trial_words "lib/text/english.txt" +trial_least 4 +trial_most 8 +trial_a (code "a") +trial_z (code "z")
+	;a driver learning, (trial-learn): how many steps of the race each of
+	;its acts is held, a tenth of a second; what it earns: the metres round
+	;that earn 1, a place gained, less a touch, each act, and track limits,
+	;an act with its car past the road's edge all of it, more than the
+	;metres it could gain then; and its place at the finish, first all of
+	;+learn_win, last none
+	+learn_hold 3 +learn_metres (n2d 100) +learn_place (str-to-double "0.1")
+	+learn_touch (str-to-double "0.25") +learn_tick (str-to-double "0.005")
+	+learn_limits (str-to-double "0.1") +learn_win +double_1
+	;how much of a learner's try at its lane and foot is kept from one act
+	;to the next, so a try lasts a second or so, a brake tried a brake; and
+	;its rate of learning at first, faster than the library's, measured:
+	;slower never learnt to brake in 160 laps of a circuit, this did; and the
+	;laps learnt by which it has halved, so it settles on what it has learnt,
+	;measured: kept as it was, a driver that had learnt to brake drifted back
+	;to flat out by 120 laps, halving by 60 it went on to better the speed
+	;plan by 2 s at 200
+	+learn_keep (str-to-double "0.9") +learn_rate (str-to-double "0.001") +learn_decay (n2d 60))
+
+(defun learn-rate (laps)
+	; (learn-rate laps) -> rate
+	;the rate a driver learns at, laps learnt already
+	(/ +learn_rate (+ +double_1 (/ (n2d laps) +learn_decay))))
 
 (defq *trial_circuits* (list) *trial_dict* :nil)
 
@@ -53,10 +84,9 @@
 
 (defun trial-circuit (seed)
 	; (trial-circuit seed) -> circuit
-	;the circuit of a seed with its line, made once and kept
+	;the circuit of a seed, made once and kept
 	(unless (defq c (some (lambda ((k c)) (if (= k seed) c)) *trial_circuits*))
 		(setq c (circuit-make seed))
-		(line-of c)
 		(setq *trial_circuits* (cat (list (list seed c)) (slice *trial_circuits* 0 (min (dec +trial_kept) (length *trial_circuits*))))))
 	c)
 
@@ -68,37 +98,64 @@
 		start (- (* (n2d (. c :find :start)) step) +grid_front (* (n2d n) +grid_gap)))
 	(race-field race (map! (lambda ()
 			(defq k (!) side (if (= (logand k 1) 0) (race-grid-side race) (neg (race-grid-side race))))
-			(car-make (+ start (* (n2d k) +grid_gap)) +double_1 side (floats) +double_1 +trial_rate +double_1))
+			(car-make (+ start (* (n2d k) +grid_gap)) side (floats) +double_1 +trial_rate))
 		'() 0 n)))
+
+(defun trial-still (car time still)
+	; (trial-still car time still) -> seconds
+	;how long a car has stood still, still the seconds it had a step before:
+	;on, a step more, if it is slower than +trial_still once the race is
+	;+trial_still_after old, else none
+	(if (and (> time +trial_still_after) (< (elem-get car +car_v) +trial_still)) (+ still +trial_dt) +double_0))
+
+(defun trial-out (race car)
+	; (trial-out race car) -> car
+	;a car out of the race parked off the road beside where it stopped, as a
+	;car retired is, +trial_parked past the kerb on its side, in no one's
+	;way, and driven no more
+	(defq side (if (< (elem-get car +car_across) +double_0) +double_-1 +double_1))
+	(elem-set car +car_across (* side (+ (race-edge race) +kerb_wide +trial_parked)))
+	(elem-set car +car_v +double_0)
+	car)
 
 (defun trial-race (seed brains laps &optional until record)
 	; (trial-race seed brains laps [until record]) -> ((time touches place) ...)
 	;a race on the circuit of a seed, so many laps, a car a brain, the first
-	;at the back of the grid, :nil the rule's: each car's time back over the
+	;at the back of the grid: each car's time back over the
 	;line so many times, or as at +trial_slowest from where it is if it is
-	;not by then, its touches and its place. Run till every car is home, or
-	;till the car of seat until is, when only its time is wanted. record,
+	;not by then, or stood still, (trial-still), its touches and its place.
+	;Run till every car is home or out, or till the car of seat until is,
+	;when only its time is wanted. record,
 	;(name names argbs recorder), the race recorded as it runs, the circuit
 	;of the name, each car's name and colour, to the recorder, (cast-recorder)
 	(defq c (trial-circuit seed) race (race-make c) cars (trial-field race (length brains))
 		finish (+ (* (n2d (. c :find :start)) (. c :find :step)) (* (n2d laps) (. c :find :length)))
 		most (/ (- finish (elem-get (first cars) +car_s)) +trial_slowest) time +double_0
-		homes (fill (list) (length cars) :nil) cast :nil)
+		homes (fill (list) (length cars) :nil) stills (fill (list) (length cars) +double_0)
+		outs (fill (list) (length cars) :nil) cast :nil)
 	(when record
 		(bind '(name names argbs recorder) record)
 		(setq cast (cast-start recorder name laps race names argbs)))
 	(while (and (< time most) (if until (not (elem-get homes until)) (some (# (not %0)) homes)))
 		(task-slice)
-		(each (lambda (car brain)
-				(defq xy (if brain (race-nn brain race car) (race-rule race car)))
-				(if cast (cast-asked cast (!) xy))
-				(bind '(x y) xy)
-				(race-drive race car x y +trial_dt))
-			cars brains)
+		(each (lambda (car brain out)
+				(unless out
+					(defq xy (race-nn brain race car))
+					(if cast (cast-asked cast (!) xy))
+					(bind '(x y) xy)
+					(race-drive race car x y +trial_dt)))
+			cars brains outs)
 		(setq time (+ time +trial_dt))
-		(each (lambda (car home)
-				(and (not home) (>= (elem-get car +car_s) finish) (elem-set homes (!) time)))
-			cars homes)
+		(each (lambda (car home still)
+				(unless home
+					(elem-set stills (!) (defq st (trial-still car time still)))
+					(cond
+						((>= (elem-get car +car_s) finish) (elem-set homes (!) time))
+						((>= st +trial_still_time)
+							(elem-set homes (!) (+ time (/ (- finish (elem-get car +car_s)) +trial_slowest)))
+							(elem-set outs (!) :t)
+							(trial-out race car)))))
+			cars homes stills)
 		(when cast
 			(cast-laps cast cars time)
 			(cast-frame cast race time)))
@@ -109,6 +166,81 @@
 	(map (lambda (car t)
 			(list t (elem-get car +car_touch) (inc (reduce (lambda (n u) (if (< u t) (inc n) n)) times 0))))
 		cars times))
+
+(defun trial-place (cars car)
+	; (trial-place cars car) -> place
+	;a car's place, 1 and one more for each car further round
+	(defq s (elem-get car +car_s))
+	(inc (reduce (lambda (n o) (if (> (elem-get o +car_s) s) (inc n) n)) cars 0)))
+
+(defun learn-earned (cars me was)
+	; (learn-earned cars me was) -> double
+	;what a learner's car earned since was, (s place touches past), which
+	;is moved on to now: the metres it went over +learn_metres,
+	;+learn_place each place gained, less +learn_touch a touch, +learn_tick,
+	;and +learn_limits of the share of its steps past the road's edge
+	(bind '(was_s was_place was_touch past) was)
+	(defq s (elem-get me +car_s) place (trial-place cars me) touch (elem-get me +car_touch))
+	(elem-set was 0 s)
+	(elem-set was 1 place)
+	(elem-set was 2 touch)
+	(elem-set was 3 0)
+	(- (+ (/ (- s was_s) +learn_metres) (* +learn_place (n2d (- was_place place))))
+		(* +learn_touch (n2d (- touch was_touch))) +learn_tick
+		(/ (* +learn_limits (n2d past)) (n2d +learn_hold))))
+
+(defun trial-learn (seed brains laps at agent)
+	; (trial-learn seed brains laps at agent) -> (time touches place)
+	;a race as (trial-race) runs it, the car of seat at driven by an agent
+	;learning, lib/nn/rl.inc, the others by their brains: an act drawn each
+	;+learn_hold steps, (rl-act), and told what it earned, (rl-keep), the
+	;metres it went, places it gained, less its touches, the act's own cost
+	;and its steps past the road's edge; at its finish its place,
+	;(trial-place), the run of its acts ended for good, (rl-end); stood
+	;still, (trial-still), ended for good there, all it might have earned
+	;after lost; or ended at its value if the race is called off first. An
+	;other car stood still is out, parked, (trial-out). Run till its car is
+	;home or out; its time, touches and place, the time of one not home as
+	;(trial-race) has it
+	(defq c (trial-circuit seed) race (race-make c) cars (trial-field race (length brains))
+		finish (+ (* (n2d (. c :find :start)) (. c :find :step)) (* (n2d laps) (. c :find :length)))
+		most (/ (- finish (elem-get (first cars) +car_s)) +trial_slowest) time +double_0
+		me (elem-get cars at) home :nil ticks 0 acted :nil obs :nil xy (list +double_0 +double_0)
+		edge (race-edge race) stills (fill (list) (length cars) +double_0) outs (fill (list) (length cars) :nil))
+	(defq was (list (elem-get me +car_s) (trial-place cars me) 0 0))
+	(while (and (< time most) (not home) (not (elem-get outs at)))
+		(task-slice)
+		(when (= ticks 0)
+			(if acted (rl-keep agent obs acted (learn-earned cars me was)))
+			(setq obs (car-sight race me) acted (rl-act agent obs) xy (race-xy (first acted))))
+		(each (lambda (car brain out)
+				(unless out
+					(bind '(x y) (if (eql car me) xy (race-nn brain race car)))
+					(race-drive race car x y +trial_dt)))
+			cars brains outs)
+		(each (lambda (car still out)
+				(unless out
+					(elem-set stills (!) (defq st (trial-still car (+ time +trial_dt) still)))
+					(when (>= st +trial_still_time)
+						(elem-set outs (!) :t)
+						(unless (eql car me) (trial-out race car)))))
+			cars stills outs)
+		(if (> (abs (elem-get me +car_across)) edge) (elem-set was 3 (inc (elem-get was 3))))
+		(setq time (+ time +trial_dt) ticks (% (inc ticks) +learn_hold)
+			home (>= (elem-get me +car_s) finish)))
+	(defq place (trial-place cars me))
+	(cond
+		(home
+			(rl-keep agent obs acted (+ (learn-earned cars me was)
+				(/ (* +learn_win (n2d (- (length cars) place))) (n2d (max 1 (dec (length cars)))))))
+			(rl-end agent +double_0))
+		((elem-get outs at)
+			(rl-keep agent obs acted (learn-earned cars me was))
+			(rl-end agent +double_0))
+		(:t (rl-keep agent obs acted (learn-earned cars me was))
+			(rl-end agent (third (rl-act agent (car-sight race me))))))
+	(list (if home time (+ time (/ (- finish (elem-get me +car_s)) +trial_slowest)))
+		(elem-get me +car_touch) place))
 
 (defun trial-score (result)
 	; (trial-score result) -> double
