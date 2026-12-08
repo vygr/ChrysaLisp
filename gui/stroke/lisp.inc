@@ -13,6 +13,7 @@
 ;we could be multi touch here !
 
 (defclass Stroke () (View)
+	; (Stroke) -> stroke
 	(def (. this :set_flags +view_flag_solid +view_flag_solid)
 		:strokes (list) :states (list) :paper 0 :snap_x 0 :snap_y 0)
 

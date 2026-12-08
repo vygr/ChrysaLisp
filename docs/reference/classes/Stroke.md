@@ -6,6 +6,10 @@ docs/reference/classes/Stroke.cwb
 
 ## View
 
+```code
+(Stroke) -> stroke
+```
+
 ### :clear
 
 ```code
