@@ -5,7 +5,7 @@
 ;module
 (env-push)
 
-(defun flush_literals (out_stream write_pool_state literals token_bits run_bits)
+(defun flush-literals (out_stream write_pool_state literals token_bits run_bits)
 	(when (nempty? literals)
 		; Control token MSB is 0 for literal run. Value is length-1.
 		(write-bits out_stream write_pool_state (dec (length literals)) run_bits)
@@ -33,18 +33,18 @@
 		(if (>= run_length 2)
 			(progn
 				; End of a literal run, flush it
-				(flush_literals out_stream write_pool_state literals token_bits run_bits)
+				(flush-literals out_stream write_pool_state literals token_bits run_bits)
 				; Write the repeated run: control token and the token itself
 				(write-bits out_stream write_pool_state (logior (dec run_length) sign_bit_mask) run_bits)
 				(write-bits out_stream write_pool_state token token_bits))
 			; Not a long enough run, treat as literal
 			(push literals token)
 			(when (= (length literals) max_literals)
-				(flush_literals out_stream write_pool_state literals token_bits run_bits)))
+				(flush-literals out_stream write_pool_state literals token_bits run_bits)))
 		; Slide the window forward
 		(setq token next_token))
 	; After loop, flush any remaining literals
-	(flush_literals out_stream write_pool_state literals token_bits run_bits)
+	(flush-literals out_stream write_pool_state literals token_bits run_bits)
 	; Flush any partial byte at the end of the output stream
 	(flush-bits out_stream write_pool_state))
 

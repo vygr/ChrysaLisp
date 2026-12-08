@@ -139,14 +139,14 @@
 ;import actions, bindings and app ui classes
 (import "./actions.inc")
 
-(defun get_marker (f)
+(defun get-marker (f)
 	(if (defq meta (.-> *meta_map* (:find :files) (:find f)))
 		(if (defq tbuf (. meta :find :buffer))
 			(. tbuf :get_mark) -1) -1))
 
 (defun dispatch-action (&rest action)
 	(defq func (first action)
-		old_markers (map (# (list %0 (get_marker %0))) (push (cat *open_files*) ":nil")))
+		old_markers (map (# (list %0 (get-marker %0))) (push (cat *open_files*) ":nil")))
 	(and *macro_record* (find func *recorded_actions*)
 		(macro-record action))
 	(if (eql func action-insert)
@@ -165,7 +165,7 @@
 				(setq *refresh_mode* (list +refresh_mode_visible)) :t)))
 	(defq modified_files (list))
 	(each (lambda ((f old_mark))
-			(defq new_mark (get_marker f))
+			(defq new_mark (get-marker f))
 			(when (> new_mark old_mark)
 				(push modified_files (list (if (eql f ":nil") :nil f) old_mark new_mark))))
 		old_markers)

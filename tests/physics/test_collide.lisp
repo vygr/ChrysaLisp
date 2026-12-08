@@ -490,12 +490,12 @@
 ;any of which is no further than far and not out past any side, each as
 ;far as it reaches, the same as every body asked; the way to each the
 ;world's own; a far of 0 no limit; a mask, senses, and a box given
-(defun c_unit (v) (nums-scale v (recip (sqrt (nums-dot v v)))))
-(defq +c_view_far (n2d 40) c_eye (c_at 13 77 41) c_fwd (c_unit (c_at 1 2 -1)) c_up (c_unit (c_at 2 -1 0))
+(defun c-unit (v) (nums-scale v (recip (sqrt (nums-dot v v)))))
+(defq +c_view_far (n2d 40) c_eye (c_at 13 77 41) c_fwd (c-unit (c_at 1 2 -1)) c_up (c-unit (c_at 2 -1 0))
 	c_right (doubles (- (* (second c_fwd) (third c_up)) (* (third c_fwd) (second c_up)))
 		(- (* (third c_fwd) (first c_up)) (* (first c_fwd) (third c_up)))
 		(- (* (first c_fwd) (second c_up)) (* (second c_fwd) (first c_up))))
-	c_sides (map (# (c_unit (nums-add c_fwd %0)))
+	c_sides (map (# (c-unit (nums-add c_fwd %0)))
 		(list c_right (nums-scale c_right +double_-1) c_up (nums-scale c_up +double_-1)))
 	c_sides_flat (apply (const cat) c_sides))
 (defun c-sorted (ids)

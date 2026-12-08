@@ -293,24 +293,6 @@ still open at the end of the stream, a file cut short, is closed there,
 the last opened first, as near as it can be taken
 ```
 
-### _structure
-
-```code
-a line of a structure, the base after it. A union is lines that all
-
-start at the one base, and it ends where the longest of them does. A
-union can have a union in it. This did call itself for each, by name,
-and it is a function of a module, its name is gone once the module
-has loaded, so a structure with a union in it could not be made. The
-unions that are open are a list, each (lines next base longest)
-```
-
-### _structure_line
-
-```code
-a line that is not a union, the base after it
-```
-
 ### aac-block
 
 ```code
@@ -19995,6 +19977,24 @@ a job for each child of the CPU's farm, a strip of the frame, or with
 
 no rows a job of nothing, which has a child fetch every mesh and
 picture and say it is ready
+```
+
+### structure-field
+
+```code
+a line that is not a union, the base after it
+```
+
+### structure-line
+
+```code
+a line of a structure, the base after it. A union is lines that all
+
+start at the one base, and it ends where the longest of them does. A
+union can have a union in it. This did call itself for each, by name,
+and it is a function of a module, its name is gone once the module
+has loaded, so a structure with a union in it could not be made. The
+unions that are open are a list, each (lines next base longest)
 ```
 
 ### sub-frames-frame

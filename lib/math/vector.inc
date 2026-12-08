@@ -66,7 +66,7 @@
 (vec-macro "nums-dot" v0 v1)
 (vec-macro "nums-sum" v)
 
-(undef (env) 'def_nums_consts 'vec-macro)
+(undef (env) 'def-nums-consts 'vec-macro)
 
 (defmacro vec-clamp (p1 p2 p3 &optional _)
 	(if _

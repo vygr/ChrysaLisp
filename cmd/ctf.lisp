@@ -725,7 +725,7 @@
 	(scatter (Lmap) :advance +double_0 :min_x min_x :max_x max_x
 		:min_y min_y :max_y max_y :commands commands))
 
-(defun build_page (pstart pend)
+(defun build-page (pstart pend)
 	(defq glyphs (list) c pstart)
 	(while (<= c pend)
 		(defq g_index (get-otf-glyph-index byte_data tables c))
@@ -825,10 +825,10 @@
 			(cond
 				((= c (inc pend))
 					(setq pend c))
-				(:t (push pages (build_page pstart pend))
+				(:t (push pages (build-page pstart pend))
 					(setq pstart c pend c)))
 			(++ index))
-		(push pages (build_page pstart pend)))
+		(push pages (build-page pstart pend)))
 	(scatter (Lmap) :file file :type "CTF"
 		:ascent ascent :descent descent :xkern xkern :pages pages))
 

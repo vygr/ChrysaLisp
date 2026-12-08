@@ -7,20 +7,20 @@
 ;decoder, has them without the rest: a +name is put into the code where
 ;it is used, the one instance of it
 
-(defmacro def_nums_consts (c s e f)
+(defmacro def-nums-consts (c s e f)
 	`(bind (map! (# (sym (str ,c (!)))) '() ,s ,e) (map! (# (,f (!))) '() ,s ,e)))
 ;[0:10]
-(def_nums_consts "+double_" 0 11 (const n2d))
-(def_nums_consts "+float_" 0 11 (const n2f))
+(def-nums-consts "+double_" 0 11 (const n2d))
+(def-nums-consts "+float_" 0 11 (const n2f))
 ;[-1:-10]
-(def_nums_consts "+double_" -10 0 (const n2d))
-(def_nums_consts "+float_" -10 0 (const n2f))
+(def-nums-consts "+double_" -10 0 (const n2d))
+(def-nums-consts "+float_" -10 0 (const n2f))
 ;[1/2:1/20]
-(def_nums_consts "+double_1/" 2 21 (# (recip (n2d %0))))
-(def_nums_consts "+float_1/" 2 21 (# (n2f (recip (n2d %0)))))
+(def-nums-consts "+double_1/" 2 21 (# (recip (n2d %0))))
+(def-nums-consts "+float_1/" 2 21 (# (n2f (recip (n2d %0)))))
 ;[-1/2:-1/20]
-(def_nums_consts "+double_-1/" 2 21 (# (neg (recip (n2d %0)))))
-(def_nums_consts "+float_-1/" 2 21 (# (n2f (neg (recip (n2d %0))))))
+(def-nums-consts "+double_-1/" 2 21 (# (neg (recip (n2d %0)))))
+(def-nums-consts "+float_-1/" 2 21 (# (n2f (neg (recip (n2d %0))))))
 ;pi, as near as each kind holds it: bound by its names quoted, as the
 ;rest are, so the file may be read again where they are seen already, its
 ;names not taken for their values

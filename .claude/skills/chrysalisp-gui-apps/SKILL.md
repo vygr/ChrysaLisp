@@ -811,7 +811,11 @@ Key points:
 	pictures and background among them: that app has no `data/`. What is
 	an app's own, Boing's and Freeball's frames, Onslaught's images and
 	sounds, stays with the app in its own folder, loaded by `(cat
-	*app_root* "data/...")`.
+	*app_root* "data/...")`. What a library's own code is made for, the
+	Moon map `lib/gpu`'s `moon_lit.shader` draws, is the library's, in
+	its `data/` with a `README.md` of its credit, `lib/gpu/data/`, though
+	more than one app loads it: it is a part of that shader, not a
+	picture to show.
 
 *	**The real thing first.** Before a design, say what it is in the world,
 	who holds what, what they do with it, what it remembers, the pens and

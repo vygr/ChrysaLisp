@@ -385,7 +385,7 @@
 	;trashes
 	;:r1-:r13, :d0-:d15
 
-	(defun trans_xy (rx ry)
+	(defun trans-xy (rx ry)
 		(vp-add-rr ox rx)
 		(vp-add-rr oy ry)
 		(vp-mul-rr pixels rx)
@@ -458,7 +458,7 @@
 					(assign '((:rsp slot_this)) `(,pixels))
 					(assign `((,pixels +font_pixels)) `(,pixels))
 					(assign `((,data +font_path_element_type) (,data +font_line_element_x) (,data +font_line_element_y)) `(,c ,x ,y))
-					(trans_xy x y)
+					(trans-xy x y)
 					(save-fields :rsp '(slot_x slot_y) `(,x ,y))
 
 					(switch)
@@ -472,14 +472,14 @@
 						(assign '((:rsp slot_this)) `(,pixels))
 						(assign `((,pixels +font_pixels)) `(,pixels))
 						(assign `((,data +font_quad_element_x1) (,data +font_quad_element_y1)) `(,x1 ,y1))
-						(trans_xy x1 y1)
+						(trans-xy x1 y1)
 						(call :path :gen_quadratic `(,pth ,pos_x ,pos_y ,x ,y ,x1 ,y1))
 
 						(load-fields :rsp '(slot_data slot_ox slot_oy) `(,data ,ox ,oy))
 						(assign '((:rsp slot_this)) `(,pixels))
 						(assign `((,pixels +font_pixels)) `(,pixels))
 						(assign `((,data +font_quad_element_x1) (,data +font_quad_element_y1)) `(,x1 ,y1))
-						(trans_xy x1 y1)
+						(trans-xy x1 y1)
 						(vp-add-cr +font_quad_element_size data)
 						(save-fields :rsp '(slot_pos_x slot_pos_y slot_data) `(,x1 ,y1 ,data))
 						(break)
@@ -494,15 +494,15 @@
 						(assign `((,pixels +font_pixels)) `(,pixels))
 						(assign `((,data +font_quad_element_x1) (,data +font_quad_element_y1)
 								(,data +font_curve_element_x2) (,data +font_curve_element_y2)) `(,x1 ,y1 ,x2 ,y2))
-						(trans_xy x1 y1)
-						(trans_xy x2 y2)
+						(trans-xy x1 y1)
+						(trans-xy x2 y2)
 						(call :path :gen_cubic `(,pth ,pos_x ,pos_y ,x ,y ,x1 ,y1 ,x2 ,y2))
 
 						(load-fields :rsp '(slot_data slot_ox slot_oy) `(,data ,ox ,oy))
 						(assign '((:rsp slot_this)) `(,pixels))
 						(assign `((,pixels +font_pixels)) `(,pixels))
 						(assign `((,data +font_curve_element_x2) (,data +font_curve_element_y2)) `(,x2 ,y2))
-						(trans_xy x2 y2)
+						(trans-xy x2 y2)
 						(vp-add-cr +font_curve_element_size data)
 						(save-fields :rsp '(slot_pos_x slot_pos_y slot_data) `(,x2 ,y2 ,data))
 						(break)

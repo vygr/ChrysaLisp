@@ -22,7 +22,7 @@
 	(push fields (list field base type))
 	(++ base alloc))
 
-(defun _structure_line (base line)
+(defun structure-field (base line)
 	;a line that is not a union, the base after it
 	(case (first line)
 		(align
@@ -63,7 +63,7 @@
 						(netid (new-field "ne" +net_id_size +byte_size))))
 				(list line) 1))) base)
 
-(defun _structure (base line)
+(defun structure-line (base line)
 	;a line of a structure, the base after it. A union is lines that all
 	;start at the one base, and it ends where the longest of them does. A
 	;union can have a union in it. This did call itself for each, by name,
@@ -76,7 +76,7 @@
 		(setq todo :nil value :nil)
 		(if (eql (first line) 'union)
 			(push open (list line 1 base base))
-			(setq value (_structure_line base line)))
+			(setq value (structure-field base line)))
 		;hand the value on, to the union this was a line of, and find the
 		;next line that is to be done
 		(defq going :t)
@@ -98,7 +98,7 @@
 	;slot_fields, ((field offset type) ...), for (vp-alloc) to note
 	(defq syms (list) values (list) fields (list) base (eval base))
 	(each (lambda (line)
-			(setq base (_structure base line))) lines)
+			(setq base (structure-line base line))) lines)
 	(defq field_name (sym (cat name "_size")) field_value (get field_name (penv)))
 	(unless (starts-with "slot_" field_name)
 		(and field_value (nql field_value base)
@@ -157,7 +157,7 @@
 ; enums
 ;;;;;;;
 
-(defun new_enum (size)
+(defun new-enum (size)
 	(defq field_name (sym (cat name "_" field)) field_value (get field_name (penv)))
 	(and field_value (nql field_value base) (throw "Enum redefined !" field_name))
 	(push syms (sym (cat name "_" field)))
@@ -170,7 +170,7 @@
 	(each (lambda (line)
 			(each! (lambda (field)
 					(case (first line)
-						(enum (new_enum +byte_size))))
+						(enum (new-enum +byte_size))))
 				(list line) 1)) lines)
 	(defq field_name (sym (cat name "_size")) field_value (get field_name (penv)))
 	(and field_value (nql field_value base) (throw "Enum redefined !" field_name))
@@ -182,7 +182,7 @@
 ; bits
 ;;;;;;
 
-(defun new_bit ()
+(defun new-bit ()
 	(defq field_name (sym (cat name "_" field)) field_value (get field_name (penv)))
 	(and field_value (nql field_value (<< 1 base)) (throw "Bit redefined !" field_name))
 	(push syms field_name)
@@ -195,7 +195,7 @@
 	(each (lambda (line)
 			(each! (lambda (field)
 					(case (first line)
-						(bit (new_bit))))
+						(bit (new-bit))))
 				(list line) 1)) lines)
 	(defq field_name (sym (cat name "_size")) field_value (get field_name (penv)))
 	(and field_value (nql field_value base) (throw "Bit redefined !" field_name))

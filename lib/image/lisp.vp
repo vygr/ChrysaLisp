@@ -848,8 +848,9 @@
 	(vp-add-cr 1 n)
 	(assign `(,n) '((:rsp slot_i))))
 
-(defun jpg-code (src slots)
-	;the data of the four nums of a code, a list at src, to the slots
+(defun jpg-code-load (src slots)
+	;the data of the four nums of a code, a list at src, as jpg.inc's
+	;jpg-code makes it, to the slots
 	(vp-rdef (maxc valp minc vals) '(:r5 :r6 :r7 :r8))
 	(load-fields src (list 0 +ptr_size (* 2 +ptr_size) (* 3 +ptr_size)) `(,maxc ,valp ,minc ,vals))
 	(assign `((,maxc +array_begin) (,valp +array_begin) (,minc +array_begin) (,vals +array_begin)) `(,maxc ,valp ,minc ,vals))
@@ -879,8 +880,8 @@
 	(vp-rdef (dcs acs) '(:r3 :r4))
 	(load-fields codes '(0 +ptr_size) `(,dcs ,acs))
 	(assign `((,dcs +array_begin) (,acs +array_begin)) `(,dcs ,acs))
-	(jpg-code dcs '(slot_dmax slot_dvp slot_dmin slot_dvals))
-	(jpg-code acs '(slot_amax slot_avp slot_amin slot_avals)))
+	(jpg-code-load dcs '(slot_dmax slot_dvp slot_dmin slot_dvals))
+	(jpg-code-load acs '(slot_amax slot_avp slot_amin slot_avals)))
 
 (defun jpg-mcus-comp ()
 	;this component: its table, its sampling and its plane's width, its two
@@ -1094,7 +1095,7 @@
 	(save-fields :rsp '(slot_cp slot_val slot_hs slot_vs slot_bw) `(,cs ,val ,h ,v ,w))
 	(vpif `(,kind /= 1))
 		(assign `((,codes +array_begin)) `(,codes))
-		(jpg-code codes '(slot_cmax slot_cvp slot_cmin slot_cvals))
+		(jpg-code-load codes '(slot_cmax slot_cvp slot_cmin slot_cvals))
 	(endif))
 
 (defun jpg-scan-dc-first ()

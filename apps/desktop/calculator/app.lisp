@@ -151,7 +151,7 @@
 		(8 (num-to-base-str num 8 "01234567"))
 		(:t (str num))))
 
-(defun do_op (op v2 v1)
+(defun do-op (op v2 v1)
 	(case op
 		("+" (+ v1 v2))
 		("-" (- v1 v2))
@@ -167,7 +167,7 @@
 	(if (< (length *operands*) 2) :error
 		(defq op (pop *operators*)
 			v2 (pop *operands*) v1 (pop *operands*)
-			result (do_op op v2 v1))
+			result (do-op op v2 v1))
 		(if (eql result :error)
 			:error
 			(push *operands* result))))
