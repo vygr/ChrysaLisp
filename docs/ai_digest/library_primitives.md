@@ -302,6 +302,30 @@ Filesystem traversal, dependency analysis, and path resolution.
 
 	*	`(url-ext url cx [ctx]) -> str`
 
+*	**Cache**, `lib/files/cache.inc`: what an app makes at run time and
+	keeps, so it is made the once. On disk in `cache/<app>/`, a file named
+	by the hash of what it is and the text of the files whose code makes
+	it, so a change to that code finds nothing kept and it is made again;
+	in a node's memory, an object for all its tasks. Made with no lock,
+	written under the lock of the app's folder, the folder trimmed to a
+	size, the oldest first. Space's rocks, Water's stones and chunks,
+	Drive's circuit, chunks and cars, Molecule's atoms.
+
+	*	`(cache-made app what sources make [keep_most]) -> str`, the bytes
+		kept, or made by make, a function of none, and kept.
+
+	*	`(cache-imports file) -> paths`, a file and all it imports on
+		through, the shaders they load and the natives they bind: the
+		sources of what a file's code makes.
+
+	*	`(cache-kept what sources make) -> obj`, `(cache-find what sources)
+		-> :nil | obj`, `(cache-keep what sources obj) -> obj`: an object
+		kept in the node's memory; `(cache-flush)` lets go of those nothing
+		holds.
+
+	*	`(cache-key what sources) -> str`, `(cache-read file) -> :nil |
+		str`, `(cache-trim folder keep_most [spare])`.
+
 ## GUI System Management
 
 Host window event handling, compositor interaction, and RPC management.
@@ -817,6 +841,27 @@ Macros for assembling declarative widget hierarchies.
 	bites [mid])`: a ball squashed along its axes, lumped and ridged by the
 	shaders' own noise, cut by planes and bitten by balls. Space's rocks and
 	Water's boulders.
+
+*	**Morph**, `lib/mesh/morph.inc`: levels of detail of one thing, each
+	corner of a finer mesh given the nearest place to it of a coarser one
+	and the normal there, for a vertex shader to bring the one to the
+	other's shape as it goes further off, so none pops where they change
+	places. A mesh is its corners, seven floats each, x y z w and the
+	normal, three a triangle. Drive's trees and cars, Space's rocks,
+	Water's stones and weed. `docs/lisp/mesh.md`.
+
+	*	`(mesh-morph fine coarse) -> floats`, each corner of fine then its
+		place and normal on coarse, thirteen floats; coarse `:nil`, the
+		coarsest, its own.
+
+	*	`(mesh-grid corners) -> (starts order place dims)`, the triangles
+		in a grid of cells by their middles, for `(mesh-nearest)`.
+
+	*	`(mesh-nearest verts stride at corners starts order place dims) ->
+		verts`, native, `lib/mesh/lisp.vp`: for each vertex of verts, its x
+		y z first, the nearest place of the surface and its normal written
+		at `at`, looked for in rings of cells round its own, Ericson's
+		closest point of a triangle.
 
 ## XML and Markup Parsing
 

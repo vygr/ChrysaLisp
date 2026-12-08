@@ -27,6 +27,7 @@ draws it with, as `lib/gpu/` draws triangles, three vertices a triangle.
 | a sweep | `lib/mesh/sweep.inc` | a section run along a path, its ends capped |
 | land | `lib/mesh/land.inc` | one height a place: bounds, slopes, a mesh |
 | reduce | `lib/mesh/reduce.inc` | a height field made of fewer triangles |
+| morph | `lib/mesh/morph.inc` | levels of detail that become one another |
 | checks | `lib/mesh/check.inc` | measures of what no tool may make |
 
 Drive builds its whole world with these, `docs/apps/drive.md`, "How the
@@ -214,3 +215,44 @@ and write a line a fault, its kind, where, and how bad. A fix is judged by
 the counts across them all, kept only if they drop and it is general.
 Drive's land scanner, over thousands of circuits, is
 `docs/apps/drive.md`, "How its meshes are checked".
+
+## Levels of detail that morph
+
+A thing far off is drawn of fewer triangles than near, a level of detail
+each, and where one level takes the place of the next a jump shows, unless
+the finer is the coarser's shape by then. `lib/mesh/morph.inc` gives each
+corner of a finer mesh the nearest place to it of the surface of a coarser
+mesh of the same thing, and the normal there, for the vertex shader to
+mix toward as it goes further off.
+
+```vdu
+(mesh-morph fine coarse) -> floats
+```
+
+A mesh is its corners as the shaders want them, `(mesh-corners-smooth)`,
+seven floats each, x y z w and the normal, three a triangle; out comes
+each corner of fine followed by its place and normal on coarse, thirteen
+floats. coarse `:nil` is the coarsest, each corner its own place again.
+The coarser's triangles are put in a grid of cells by their middles,
+`(mesh-grid)`, and `(mesh-nearest)`, native, looks for each corner in rings
+of cells round its own till no triangle further off could be nearer: a
+rock of 50,000 corners onto one of 4,000 triangles in some 75 ms on the
+M4. A mesh of another layout, Drive's cars, calls `(mesh-grid)` and
+`(mesh-nearest)` itself, the place written into its own vertices at the
+stride and offset it says.
+
+The vertex shader takes the two as attributes and a distance band as an
+input, and mixes:
+
+```vdu
+(defattr :vec3 coarse coarse_normal)
+(definput :vec2 morph)
+(defq blend (clamp (/ (- far (:x morph)) (- (:y morph) (:x morph))) 0.0 1.0)
+	p (mix (:xyz position) coarse blend) n (mix normal coarse_normal blend))
+```
+
+with `morph` from 0.6 to 0.95 of the way to where the next level takes
+over, so the finer is wholly the coarser's shape a little before it goes.
+Levels of a thing that is centred, a baked rock, are all moved by the one
+middle. Drive's trees and cars, Space's rocks, Water's stones and weed.
+`tests/mesh/test_morph.lisp`.
