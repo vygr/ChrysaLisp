@@ -420,9 +420,10 @@ And to be robust around catching errors, should wrap your tests in a `catch`
 block, and end the script in a call to the host shutdown code, like so.
 
 To throw an error, use `(throw "Description !" obj)`, if no object of interest,
-use `:nil`. Do NOT use `catch` or `throw` in runtime ChrysaLisp code ! That
-feature is compiled out in `release` mode and is only available for the `debug`
-builds and testing.
+use `:nil`. `catch` and `throw` work the same in every build, there is no
+release build: they are for faults, a test that fails say, not for steering a
+program's normal flow, which validates its input instead,
+`docs/ai_digest/exceptions.md`.
 
 ```lisp
 ;use of (pipe-run command_line)
