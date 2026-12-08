@@ -417,8 +417,18 @@ From the machine the work is on:
 
 *	`files | includes` and `files | imports` say what they would change,
 	`-w` writes it: read it without `-w` first. `make it` prints it at its
-	end. If `-w` takes out what the build needs, the tool is wrong, fix
-	`cmd/includes.lisp`.
+	end. If `-w` takes out what the build needs, look first at the
+	`class.inc` of a generator the file uses: `includes` holds what an
+	inline or generator calls to be its `class.inc`'s to include, so a
+	file that built only by including it itself loses it. `array-print`
+	of `class/array/class.inc` calls `:stream`, `path-line-vectors` of
+	`gui/path/class.inc` calls `:sys_math`, and those `class.inc` include
+	them since 2026-12-08. Otherwise the tool is wrong, fix
+	`cmd/includes.lisp`. After a rewrite, `obj/vp/` built again must be
+	the same to the byte: includes change what names are known, not the
+	code. A `def-method` whose function serves more than one `dec-method`
+	of different inputs, `class/obj/null` for `:null` and `:deinit`, has
+	no header, as one can match only the one.
 
 *	There is a normal build and a validate build, nothing else. Never a
 	bare `make validate`: it makes this platform's natives validate under a
