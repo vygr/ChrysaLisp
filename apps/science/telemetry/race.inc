@@ -65,8 +65,9 @@
 
 (defun gap-words (place ms)
 	; (gap-words place ms) -> str
-	;a car's gap to the leader, the leader its own
-	(if (= place 1) "Leader" (cat "+" (str (/ ms 1000)) "." (digits (% ms 1000) 3))))
+	;a car's gap to the leader, the leader its own, or to the car ahead,
+	;less than nought when the one placed ahead is timed behind it
+	(if (= place 1) "Leader" (cat (if (< ms 0) "-" "+") (secs-words (abs ms)))))
 
 ;;;;;;;;;;;;
 ; the map

@@ -16,12 +16,12 @@ is, else the first race's; then a tab each Drive that
 runs, up to eight, named as it says, made as it comes, a Stack's
 `:add_tab`. Every Drive is heard at once, each tab's race its own, only
 the one shown drawn. Each race has a code, its game's session, random
-bytes of `lib/crypto/random.inc`, and its number in it, and Telemetry
-keeps each race it hears by it in `telemetry.tre`, its start, laps,
-sectors, end and last frame, the last eight races. A Drive that goes
-leaves its tab, "ended", its race as it was, and a Telemetry opened later
-shows the races kept so; a game seen again whose race was kept has what
-was kept and what it says merged. On an ended tab the third button lets
+bytes of `lib/crypto/random.inc`, and its number in it. A Drive that
+goes leaves its tab, "ended", its race all as it was heard, its traces
+too, for as long as this Telemetry is open: no race is kept in
+`telemetry.tre`, so a Telemetry opened again has no ended tabs. A game
+seen again, its race's code a tab's that ended, takes that tab's place,
+the game telling all it said again. On an ended tab the third button lets
 the race go, `:remove_tab`. The one race page is put in
 the tab shown, and that Drive heard. One that joins late is told all that
 was said before, then the rest as it comes, so the panel is the same

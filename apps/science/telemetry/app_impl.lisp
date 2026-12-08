@@ -176,15 +176,13 @@
 	;goes, else a race's if one does; till then looked for again
 	tab_chosen :nil
 	;the race's code, its game's session and its number, what it is known
-	;by, kept and found again; the race tab whose race the race's state
-	;below is, the one last shown, its state swapped in as another is;
-	;whether a race heard is not the one shown, so drawn not; each race
-	;kept, (code name things), its start, laps, sectors, end and last
-	;frame, the last +races_kept of them
-	race_code :nil race_shown :nil race_quiet :nil race_records (list) +races_kept 8
-	;the most things a race kept has, its laps and sectors the last of them;
-	;the codes of races kept found again in a game, their ended tabs to go
-	+race_kept_most 1100 race_ended (list)
+	;by; the race tab whose race the race's state below is, the one last
+	;shown, its state swapped in as another is; whether a race heard is
+	;not the one shown, so drawn not
+	race_code :nil race_shown :nil race_quiet :nil
+	;the codes of races begun, their ended tabs, of a game gone and seen
+	;again, to go, the game's tab having all of them now
+	race_ended (list)
 	;the state of a race, of each tab its own
 	+race_vars ''(race_info race_frame race_result focus row_cars button_cars car_samples car_laps
 		race_seen car_sectors sector_best start_places car_gaps race_code)
@@ -1364,7 +1362,7 @@
 	(when record_due
 		(setq record_due :nil record_t (pii-time))
 		(tree-save (file-stream +record_file +file_open_write)
-			(list +record_tag record (. *window* :get_bounds) race_records (list bench ignored)))))
+			(list +record_tag record (. *window* :get_bounds) (list bench ignored)))))
 
 (defun heard (thing)
 	;a thing the training said, kept in its record; a race landed is only
@@ -1401,13 +1399,13 @@
 	;that says it is one, (record-save), each thing of it one of a kind kept
 	(when (and (defq f (file-stream +record_file)) (list? (defq file (tree-load f)))
 			(<= 2 (length file) 5) (eql (first file) +record_tag) (list? (defq kept (second file))))
-		;where the window was, if it was kept, and the races kept
+		;where the window was, if it was kept
 		(and (> (length file) 2) (list? (third file)) (= (length (third file)) 4) (setq kept_bounds (third file)))
-		(and (> (length file) 3) (list? (elem-get file 3))
-			(setq race_records (filter (# (and (list? %0) (= (length %0) 3) (list? (third %0)) (nempty? (third %0))))
-				(elem-get file 3))))
-		;the user's drivers' own: their bench and those deleted
-		(when (and (> (length file) 4) (list? (defq own (elem-get file 4))) (= (length own) 2))
+		;the user's drivers' own: their bench and those deleted, hashes, the
+		;last of the file; a file of before has the races it kept before it,
+		;not heard, and one older still the races alone, no hashes
+		(when (and (> (length file) 3) (list? (defq own (last file))) (= (length own) 2)
+				(list? (first own)) (list? (second own)) (every (const str?) (second own)))
 			(bind '(b i) own)
 			(setq bench b bench_hashes (map (const driver-hash) b) ignored i))
 		(setq kept (filter (lambda (thing) (and (list? thing) (nempty? thing)
@@ -1472,47 +1470,12 @@
 		(and (not (second (first entry))) (find (tab-code entry) race_ended) (race-tab-remove i)))
 	(setq race_ended (list)))
 
-(defun race-record (race_code)
-	; (race-record race_code) -> :nil | (code name things)
-	;the race kept of a code
-	(some (# (if (eql (first %0) race_code) %0)) race_records))
-
-(defun race-keep (name thing)
-	; (race-keep name thing)
-	;a thing of the race heard kept with its race, by its code: its start,
-	;each lap and sector once, its end, and its last frame only; the last
-	;+races_kept races, and of each the last laps and sectors, as the game
-	;keeps them, so the file stays small
-	(when (and race_code (find (defq kind (first thing)) '(:race_start :lap :sector :race_end :race)))
-		(unless (defq kept (race-record race_code))
-			(push race_records (setq kept (list race_code name (list))))
-			(if (> (length race_records) +races_kept) (setq race_records (slice race_records 1 -1))))
-		(defq things (third kept))
-		(case kind
-			(:race (elem-set kept 2 (push (filter (# (not (eql (first %0) :race))) things) thing)))
-			(:race_start (if (notany (# (eql (first %0) :race_start)) things) (push things thing)))
-			(:lap (unless (some (# (and (eql (first %0) :lap) (= (second %0) (second thing)) (= (third %0) (third thing)))) things)
-				(push things thing)))
-			(:sector (unless (some (# (and (eql (first %0) :sector) (= (second %0) (second thing))
-					(> (length %0) 4) (> (length thing) 4) (= (elem-get %0 4) (elem-get thing 4)))) things)
-				(push things thing)))
-			(:t (push things thing)))
-		;past the most, the oldest laps and sectors let go of
-		(when (> (length (third kept)) +race_kept_most)
-			(defq over (- (length (third kept)) +race_kept_most))
-			(elem-set kept 2 (filter (# (or (not (find (first %0) '(:lap :sector))) (< (setq over (dec over)) 0))) (third kept))))
-		(unless (eql kind :race) (setq record_due :t))))
-
-(defun race-thing (name thing)
-	; (race-thing name thing)
-	;a thing of a race heard and kept; a race begun that was kept before,
-	;by its code, what was kept of it heard after its start, so nothing
-	;seen before is lost, and its ended tab let go of
+(defun race-thing (thing)
+	; (race-thing thing)
+	;a thing of a race heard; a race begun, by its code, an ended tab of it,
+	;of its game gone and seen again, let go of, (races-ended-gone)
 	(race-heard thing)
-	(when (and (eql (first thing) :race_start) race_code (defq kept (race-record race_code)))
-		(each (# (unless (find (first %0) '(:race_start :race)) (race-heard %0))) (third kept))
-		(push race_ended race_code))
-	(race-keep name thing))
+	(and (eql (first thing) :race_start) race_code (push race_ended race_code)))
 
 (defun race-msg (entry msg)
 	; (race-msg entry msg)
@@ -1520,13 +1483,13 @@
 	;tab's race, its state swapped in if it is not the one shown and drawn
 	;not; a Drive joined, all it said before in one bundle, its race begun
 	;again with it, and made whole if shown
-	(bind '((name &ignore) & & reader state) entry)
+	(bind '(& & & reader state) entry)
 	(bind '(bundle things) (watch-read reader msg))
 	(defq shown (eql entry (if race_shown (elem-get race_tabs race_shown))) was (if shown :nil (race-state)))
 	(unless shown (race-state-set state))
 	(setq race_quiet (or bundle (not shown)))
 	(if bundle (race-clear))
-	(each (# (race-thing name %0)) things)
+	(each (const race-thing) things)
 	(setq race_quiet :nil)
 	(cond
 		(shown (when bundle (race-views) (pictures-whole)))
@@ -1570,32 +1533,10 @@
 		(race-tab-remove k))
 	(.-> *stack* :layout :dirty_all))
 
-(defun race-kept-state (kept)
-	; (race-kept-state kept) -> state
-	;the state of a race kept, all of it heard again, nothing drawn
-	(defq was (race-state))
-	(race-clear)
-	(setq race_quiet :t)
-	(each (const race-heard) (third kept))
-	(setq race_quiet :nil)
-	(defq out (race-state))
-	(race-state-set was)
-	out)
-
-(defun races-kept-show ()
-	;each race kept, of a game gone, an ended tab, till a game says it again
-	(each (lambda (kept)
-			(race-tab-add (list (second kept) :nil) :nil :nil (race-kept-state kept)
-				(cat " " (second kept) ", ended ")))
-		race_records))
-
 (defun race-forget ()
-	;the race of the ended tab shown let go of, its tab and what was kept
+	;the race of the ended tab shown let go of, its tab
 	(when (defq k (race-tab?))
-		(defq entry (elem-get race_tabs k))
-		(unless (second (first entry))
-			(defq gone (tab-code entry))
-			(setq race_records (filter (# (not (eql (first %0) gone))) race_records) record_due :t)
+		(unless (second (first (elem-get race_tabs k)))
 			(race-tab-remove k))))
 
 (defun race-place (page)
@@ -1724,10 +1665,8 @@
 	(def *train_page* :min_width w :min_height h)
 	(. *stack* :remove_tab +race_tab_first)
 	(. *window* :connect +event_layout)
-	;the training's record kept, drawn before the window is first seen, and
-	;the races kept, an ended tab each
+	;the training's record kept, drawn before the window is first seen
 	(record-load)
-	(races-kept-show)
 	;the size it was closed at, never smaller than the least it needs, its
 	;(:pref_size), the one measure its size button and a drag use too, on
 	;the screen; the first time the least, where the pointer is
