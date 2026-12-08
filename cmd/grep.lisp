@@ -66,42 +66,34 @@
 (("-n" "--line-number") ,(opt-flag 'opt_n))
 ))
 
+;a line to show: none in a code block if -m, a ``` line opening or
+;closing one, state the fence, :t inside one; its match turned about
+;if -v
+(defun grep-line? (line)
+	(cond
+		((and opt_m (starts-with "```" line)) (setq state (not state)) :nil)
+		((and opt_m state) :nil)
+		(:t (defq hit (. search :match? (if opt_i (to-lower line) line) meta))
+			(if opt_v (not hit) hit))))
+
 ;grep a stream to stdout
 (defun grep-stream (stream)
 	(when stream
 		(defq state :nil)
 		(lines! (lambda (line)
 				(task-slice)
-				(defq tline (if opt_i (to-lower line) line))
-				(if opt_m
-					(if state
-						(if (starts-with "```" line)
-							(setq state :nil))
-						(if (starts-with "```" line)
-							(setq state :t)
-							(if (if opt_v (not (. search :match? tline meta)) (. search :match? tline meta))
-								(print (if opt_n (str (inc (!)) ":") "") line))))
-					(if (if opt_v (not (. search :match? tline meta)) (. search :match? tline meta))
-						(print (if opt_n (str (inc (!)) ":") "") line))))
+				(if (grep-line? line) (print (if opt_n (str (inc (!)) ":") "") line))
+				:nil)
 			stream)))
 
-;grep a file to stdout
+;the file's name to stdout if a line of it is one to show
 (defun grep-file (file)
 	(with-read-lock file
-		(when (defq state :nil result :nil stream (file-stream file))
-			(while (and (not result) (defq line (read-line stream)))
-				(task-slice)
-				(defq tline (if opt_i (to-lower line) line))
-				(if opt_m
-					(if state
-						(if (starts-with "```" line)
-							(setq state :nil))
-						(if (starts-with "```" line)
-							(setq state :t)
-							(if (setq result (if opt_v (not (. search :match? tline meta)) (. search :match? tline meta)))
-								(print file))))
-					(if (setq result (if opt_v (not (. search :match? tline meta)) (. search :match? tline meta)))
-						(print file))))
+		(when (defq state :nil stream (file-stream file))
+			(lines! (lambda (line)
+					(task-slice)
+					(when (grep-line? line) (print file) :t))
+				stream)
 			(setq stream :nil))))
 
 (defun grep-path (file)

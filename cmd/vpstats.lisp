@@ -8,7 +8,10 @@
     options:
         -h --help: this help info.
 
-    Scan for VP instruction usage stats.
+    Scan for VP instruction usage stats, of the VP made, the
+    files of obj/vp/, not the source:
+
+        files obj/vp/ .vp | vpstats
 
     If no paths given on command line
     then will take paths from stdin.")
