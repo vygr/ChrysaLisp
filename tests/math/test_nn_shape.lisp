@@ -9,7 +9,7 @@
 	ns_x (doubles (n2d 0.5) (n2d -0.25) (n2d 0.75) (n2d 0.1) (n2d -0.6) (n2d 0.3))
 	ns_close (str-to-double "1e-12"))
 (each (lambda ((& & outs & & & b &ignore))
-		(each! (lambda () (elem-set ns_params (+ b (!)) (* (n2d 0.05) (n2d (inc (!)))))) '() 0 outs))
+		(each! (lambda () (elem-set ns_params (+ b (!)) (* +double_1/20 (n2d (inc (!)))))) '() 0 outs))
 	(nn-layers ns_model))
 
 (defun ns-out (description params)
@@ -38,7 +38,7 @@
 
 ;a layer widened, each copy and its first sharing what they pass on
 (defq ns_wide (ns-of (nn-widen ns_layers 1 (list (n2d 0.1) (n2d 0.5) (n2d 0.5)))))
-(assert-list-eq "widened by three" '(11 3) (map (# (second %0)) (slice (first ns_wide) 2 4)))
+(assert-list-eq "widened by three" '(11 3) (map! (const second) (list (first ns_wide)) 2 4))
 (assert-true "widened, as it was" (ns-same? ns_was (apply ns-out ns_wide)))
 (assert-eq "params as many as the shape has"
 	(nn-params (nn-model (first ns_wide))) (length (second ns_wide)))
@@ -55,7 +55,7 @@
 (defq ns_limits '(1 4 8 8 96))
 (each! (lambda ()
 		(bind '(description params) (nn-reshape ns_model ns_params (+ 1000 (!)) ns_limits))
-		(defq hidden (map (# (second %0)) (slice description 1 -3)))
+		(defq hidden (map! (const second) (list description) 1 -3))
 		(assert-true "a step within the limits"
 			(and (<= 1 (length hidden) 4) (every (# (<= 8 %0 96)) hidden)
 				(= (nn-params (nn-model description)) (length params)))))
@@ -64,6 +64,6 @@
 (defq ns_least (nn-model '((:input 6) (:dense 8 :relu) (:dense 3 :tanh) (:loss :mse))))
 (each! (lambda ()
 		(bind '(description &ignore) (nn-reshape ns_least (nn-init ns_least) (+ 2000 (!)) ns_limits))
-		(defq hidden (map (# (second %0)) (slice description 1 -3)))
+		(defq hidden (map! (const second) (list description) 1 -3))
 		(assert-true "at its least, more" (or (> (length hidden) 1) (> (first hidden) 8))))
 	'() 0 16)
