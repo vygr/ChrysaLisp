@@ -415,6 +415,25 @@ for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 		what the call trashes and what goes to a slot are still the
 		writer's to know.
 
+*	**The assembler is Lisp, a helper is a micro-compiler,**
+	`docs/ai_digest/dynamic_code.md`, read it first. A `defun` that emits
+	VP runs as the function is made, handed the caller's registers, and
+	makes code for them: one source, a copy fitted to each caller, no call
+	at run time, `(media-fft x tw n)` of `lib/media/fft.inc` for two
+	functions of other registers, `(path-line-vectors)` for two strokers.
+	It may build code as data before any is emitted, a list of forms, and
+	work on it: `gui/pixmap/class.vp` `:to_argb32`, `(conv)` works out a
+	colour channel's shifts from its masks and gives back its forms,
+	`(pipeline)` zips the channels' lists and `eval`s them, the chains
+	interleaved.
+
+*	**`vp-simd` or `pipeline`:** `vp-simd` for lanes of one op over like
+	things; channels that are not alike, a colour's three sums, are each a
+	chain of their own written as it reads, then `pipeline`d, the work of
+	each overlapping the others'. Interleaved, a chain may not write a
+	register another chain still reads, the hazard `vp-simd` refuses, so
+	chains sharing registers in place are right only in one order.
+
 *	**A name for a register is a binding in the function's environment,**
 	with the traps of any binding (2026-12-08, the lanes put on `lib/`):
 
