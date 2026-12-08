@@ -139,8 +139,9 @@
 				(elem-set new 7 (livery-take (map (# (elem-get %0 7)) entries) (elem-get new 7))))
 			(push entries new)
 			(roster-save (list step round (inc next) entries extra))
-			;the bench's top picked, so one click after another adds the next
-			(setq offer_pick 0 roster_words (cat "  added from " who)))))
+			;the pick held where it is, the next come up into its row, so one
+			;click after another adds the next, (pick-held)
+			(setq roster_words (cat "  added from " who)))))
 
 (defun drivers-row (row cells pick n words colour)
 	; (drivers-row row cells pick n words colour)
@@ -160,13 +161,21 @@
 	(list (if n (str (inc n)) "") "" (str "#" id) (shape-words depth width) (rest (str act))
 		(str learnt) (secs-words (ifn gain 0)) (ifn who (ifn from "yours"))))
 
+(defun pick-held (pick n)
+	; (pick-held pick n) -> :nil | n
+	;a row picked of a table of n kept where it is, the last if the table is
+	;shorter now, none if it is empty
+	(and pick (> n 0) (min pick (dec n))))
+
 (defun drivers-show ()
 	;the roster and those offered, each a row, the first eight of the
 	;roster bright, the rest dim, each its chip its own colour; the roster's
-	;colours those they race in first, (roster-colours)
+	;colours those they race in first, (roster-colours); each pick held in
+	;its table, (pick-held)
 	(defq kept (roster-file))
 	(if (roster-colours (elem-get kept 3)) (roster-save kept))
 	(defq rows (roster-rows +drivers_file) entries rows all (offers-all))
+	(setq roster_pick (pick-held roster_pick (length entries)) offer_pick (pick-held offer_pick (length all)))
 	(each (lambda (row)
 			(defq n (!) cells (row-cells row))
 			(cond
@@ -314,8 +323,9 @@
 			(unless (find (driver-hash entry) bench_hashes)
 				(bench-save (cat bench (list entry))))
 			(roster-save (list step round next (erase entries roster_pick (inc roster_pick)) extra))
-			;the roster's top picked, so one click after another moves the next
-			(setq roster_pick 0 roster_words (cat "  #" (str (first entry)) " moved to the bench"))))
+			;the pick held where it is, so one click after another moves the
+			;next, (pick-held)
+			(setq roster_words (cat "  #" (str (first entry)) " moved to the bench"))))
 	(drivers-show))
 
 (defun offer-delete ()
@@ -328,5 +338,5 @@
 		(ignored-add (elem-get row 6))
 		(if (eql source :bench)
 			(bench-save (filter (lambda ((i &ignore)) (/= i id)) bench)))
-		(setq offer_pick 0 roster_words (cat "  #" (str id) " deleted, never offered again")))
+		(setq roster_words (cat "  #" (str id) " deleted, never offered again")))
 	(drivers-show))

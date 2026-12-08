@@ -68,7 +68,9 @@ offered, one offered twice is shown once, and one taken off the roster
 is offered again. To roster copies the one picked to the roster's
 end, a fresh id of the roster's and who it came from, while the roster
 has room. Delete keeps the driver's hash and it is never offered again, by
-anyone, one of the bench let go of. The bench and the hashes deleted are
+anyone, one of the bench let go of. After to roster, to bench or delete the row picked
+stays where it is, the next driver come up into it, or the last if the
+list is shorter now, so a batch moves one click after another. The bench and the hashes deleted are
 the user's own, kept in `telemetry.tre` with the rest of the app's
 record. The training only offers, it never writes the roster.
 
