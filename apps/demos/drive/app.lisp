@@ -1612,7 +1612,7 @@
 		(:t (bind '(i t0) live_reel)
 			(while (and (< i (length live_race))
 					(defq thing (elem-get live_race i))
-					(not (and (eql (first thing) :race) (> (* (second thing) 1000) (- now t0)))))
+					(nand (eql (first thing) :race) (> (* (second thing) 1000) (- now t0))))
 				(live-heard thing)
 				(watch-say my_run thing)
 				(setq i (inc i)))

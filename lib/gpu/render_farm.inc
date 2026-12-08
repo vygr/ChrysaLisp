@@ -543,7 +543,7 @@
 			;and a node besides this one
 			;a draw that names a pass's picture is the GPU's only
 			draws (if gpu draws (filter (lambda ((id vvals pvals &optional pictures &rest _))
-					(not (and (list? vvals) (some (const str?) (ifn pictures '()))))) draws))
+					(nand (list? vvals) (some (const str?) (ifn pictures '())))) draws))
 			farm (and (not gpu) (not (get :no_farm this)) (/= key 0) (> (length (lisp-nodes :t)) 1)
 				(not (some (lambda ((id vvals pvals &optional pictures &rest _))
 						(and (list? vvals) (some (# (= (canvas-key %0) 0)) (ifn pictures '())))) draws))))
@@ -821,7 +821,7 @@
 		;a farm of the other kind is let go of
 		(and (get :jobs this) (nql (get :kind this) (cond (gpu :gpu) (farm :cpu))) (farm-end))
 		(cond
-			((not (or gpu farm)) (. this :here))
+			((nor gpu farm) (. this :here))
 			(:t (unless (get :jobs this)
 					(def this :kind (if gpu :gpu :cpu) :jobs (if gpu
 							(Jobs (get :gpu_child this) (elem-get mboxes +rt_mbox_task)

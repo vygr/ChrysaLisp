@@ -50,8 +50,8 @@
 (assert-true "float -0.0 = 0.0" (and (= tf_mz tf_z) (not (/= tf_mz tf_z)) (not (eql tf_mz tf_z))))
 (assert-true "float NaN not = itself" (and (not (= tf_nan tf_nan)) (/= tf_nan tf_nan) (eql tf_nan tf_nan)))
 (assert-true "float NaN no order with 0"
-	(not (or (< tf_nan tf_z) (<= tf_nan tf_z) (> tf_nan tf_z) (>= tf_nan tf_z)
-		(< tf_z tf_nan) (<= tf_z tf_nan) (> tf_z tf_nan) (>= tf_z tf_nan))))
+	(nor (< tf_nan tf_z) (<= tf_nan tf_z) (> tf_nan tf_z) (>= tf_nan tf_z)
+	(< tf_z tf_nan) (<= tf_z tf_nan) (> tf_z tf_nan) (>= tf_z tf_nan)))
 (assert-true "float /= no two equal" (and (/= tf_a tf_b tf_c) (not (/= tf_z tf_a tf_mz))))
 
 ;rounded to 32 bits: a third is not a double's third, but the float nearest it

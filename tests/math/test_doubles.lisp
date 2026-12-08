@@ -64,8 +64,8 @@
 (assert-true "Double NaN /= itself" (/= dc_nan dc_nan))
 (assert-true "Double NaN eql itself" (eql dc_nan dc_nan))
 (assert-true "Double NaN no order with 0"
-	(not (or (< dc_nan dc_z) (<= dc_nan dc_z) (> dc_nan dc_z) (>= dc_nan dc_z)
-		(< dc_z dc_nan) (<= dc_z dc_nan) (> dc_z dc_nan) (>= dc_z dc_nan))))
+	(nor (< dc_nan dc_z) (<= dc_nan dc_z) (> dc_nan dc_z) (>= dc_nan dc_z)
+	(< dc_z dc_nan) (<= dc_z dc_nan) (> dc_z dc_nan) (>= dc_z dc_nan)))
 (assert-true "Double NaN in a chain" (not (< dc_z dc_nan dc_one)))
 (assert-true "Double = chain" (and (= dc_one dc_one dc_one) (not (= dc_one dc_one dc_z))))
 (assert-true "Double /= no two equal" (and (/= dc_z dc_one dc_inf) (not (/= dc_z dc_one dc_mz))))

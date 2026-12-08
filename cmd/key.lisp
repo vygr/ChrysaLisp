@@ -60,7 +60,7 @@
 				args (options stdio usage)))
 		(defq name (if (> (length args) 1) (second args) "") file (if (> (length args) 2) (third args) ""))
 		(cond
-			((not (or opt_n opt_u opt_k opt_i opt_x opt_r opt_d)) (list-keys))
+			((nor opt_n opt_u opt_k opt_i opt_x opt_r opt_d) (list-keys))
 			((eql name "") (print "Name a key, key lists them."))
 			((not (keys-name? name))
 				(print "A key's name is letters, digits, - and _, 32 at most."))

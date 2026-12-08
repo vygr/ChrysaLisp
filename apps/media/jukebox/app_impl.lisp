@@ -126,7 +126,7 @@
 			(elem-set *tasks* which id)
 			(each (# (mail-send id %0)) (elem-get *waiting* which))
 			(elem-set *waiting* which (list)))
-		((not (and (>= (length msg) +kn_msg_reply_size) (eql (getf msg +kn_msg_reply_node) (task-nodeid))))
+		((nand (>= (length msg) +kn_msg_reply_size) (eql (getf msg +kn_msg_reply_node) (task-nodeid)))
 			(open-task (cat *app_root* (elem-get +task_files which)) (task-nodeid)
 				+kn_call_pin which (elem-get *select* +select_task)))))
 
@@ -375,7 +375,7 @@
 	(notice why)
 	(setq *failed* (inc *failed*))
 	(setq *skip_due* (cond
-		((not (and *skip_by* (nempty? *queue*))) :nil)
+		((nand *skip_by* (nempty? *queue*)) :nil)
 		((>= *failed* (length *queue*)) :nil)
 		((and (not *jukebox*) (> *skip_by* 0) (= *queue_at* (dec (length *order*)))) :nil)
 		(:t))))
@@ -627,7 +627,7 @@
 		;behind a module that is coming it waits its turn, (list-due)
 		(:t (cond
 				((or (not *fetching*) (eql (first *fetching*) :refresh)) (fetch-start :listing url))
-				((not (and (eql (first *fetching*) :listing) (eql (second *fetching*) url))) (setq *list_due* :t)))
+				((nand (eql (first *fetching*) :listing) (eql (second *fetching*) url)) (setq *list_due* :t)))
 			(list))))
 
 (defun list-show (&optional keep)

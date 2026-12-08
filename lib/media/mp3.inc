@@ -406,7 +406,7 @@
 					(elem-set overlap sb none)
 					out)
 				(:t (defq windows (if (odd? sb) odds evens) z (cond
-							((and (= bt 2) (not (and (= mixed 1) (< sb 2))))
+							((and (= bt 2) (nand (= mixed 1) (< sb 2)))
 								(defq z (fill (doubles) 36 zero))
 								(each (lambda (w)
 										(defq xw (reduce! (# (push %0 (elem-get x (+ (* 18 sb) (* 3 (!)) w)))) '() (cap 6 (doubles)) 0 6))
@@ -503,9 +503,9 @@
 	;bytes
 	(defq h :nil end (- (length s) 4))
 	(while (and (< at end)
-			(not (and (setq h (mp3-header s at))
-					(or (> (+ at (. h :find :size)) end)
-						(and (defq next (mp3-header s (+ at (. h :find :size)))) (= (. next :find :sri) (. h :find :sri)))))))
+			(nand (setq h (mp3-header s at))
+				(or (> (+ at (. h :find :size)) end)
+					(and (defq next (mp3-header s (+ at (. h :find :size)))) (= (. next :find :sri) (. h :find :sri))))))
 		(setq at (inc at)))
 	(if (< at end) (list at h)))
 

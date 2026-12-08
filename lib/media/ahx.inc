@@ -546,7 +546,7 @@
 	;an effect's note delay, EDx: :held, the step left to a later frame of
 	;the row, :done, come to again now its wait is over, else :go
 	(cond
-		((not (and (= fx 14) (= (logand param 0xf0) 0xd0))) :go)
+		((nand (= fx 14) (= (logand param 0xf0) 0xd0)) :go)
 		((. voice :find :delay_on) (. voice :insert :delay_on :nil) :done)
 		((< 0 (logand param 15) (. player :find :speed))
 			(scatter voice :delay_wait (logand param 15) :delay_on :t)

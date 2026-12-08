@@ -54,7 +54,7 @@
 			(defq stdio (create-stdio))
 			(defq args (options stdio usage)))
 		;determine if we need to default to all counts
-		(defq default_all_flag (not (or opt_wc opt_lc opt_pc)))
+		(defq default_all_flag (nor opt_wc opt_lc opt_pc))
 		;from args ?
 		(if (empty? (defq jobs (rest args)))
 			;no, so from stdin

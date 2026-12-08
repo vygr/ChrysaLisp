@@ -866,10 +866,10 @@
 			;the block's sides too, the step there its wings', (chunk-wings)
 			(defq inward along)
 			(when (and (or tunnel block (<= inward +double_0))
-					(not (and (> ad (+ e +berm))
-						(defq walls (if left ul ur) wall_in (elem-get walls i))
-						(> (+ wall_in (* (/ (abs a) step) (- (elem-get walls (if (> a +double_0) ib ia)) wall_in)))
-							+double_0))))
+					(nand (> ad (+ e +berm))
+					(defq walls (if left ul ur) wall_in (elem-get walls i))
+					(> (+ wall_in (* (/ (abs a) step) (- (elem-get walls (if (> a +double_0) ib ia)) wall_in)))
+						+double_0)))
 				;a deck sitting on a tunnel's roof keeps no room under its girder,
 				;the land just under its road as on the ground, the tunnel's
 				;earth under that
@@ -1158,9 +1158,9 @@
 	;before and after it so it ends square, a flat edge out to +bed_edge past
 	;the road's edge, level with it, a trap's gravel past that, its sides
 	;down +bed_deep and its underside
-	(defq bed-seg? (lambda (i) (not (or
+	(defq bed-seg? (lambda (i) (nor
 			(and (> (elem-get tunnels (% i n)) +double_0) (> (elem-get tunnels (% (inc i) n)) +double_0))
-			(and (> (elem-get bridges (% i n)) +double_0) (> (elem-get bridges (% (inc i) n)) +double_0)))))
+			(and (> (elem-get bridges (% i n)) +double_0) (> (elem-get bridges (% (inc i) n)) +double_0))))
 		bed-section (lambda (i)
 			(defq k (% (+ i n) n) ka (% (+ i n -1) n) kb (% (inc i) n) we (+ hw +bed_edge)
 				wl (* +kerb_wide (max (elem-get kl ka) (elem-get kl k) (elem-get kl kb)))
@@ -1184,8 +1184,8 @@
 	(each (lambda (side heights gs rs)
 			(defq sd (n2d side) we (+ hw +bed_edge)
 				seg? (lambda (i) (and
-					(not (and (> (elem-get tunnels (% i n)) +double_0) (> (elem-get tunnels (% (inc i) n)) +double_0)))
-					(not (and (> (elem-get bridges (% i n)) +double_0) (> (elem-get bridges (% (inc i) n)) +double_0)))
+					(nand (> (elem-get tunnels (% i n)) +double_0) (> (elem-get tunnels (% (inc i) n)) +double_0))
+					(nand (> (elem-get bridges (% i n)) +double_0) (> (elem-get bridges (% (inc i) n)) +double_0))
 					(or (> (elem-get heights (% i n)) +double_0) (> (elem-get heights (% (inc i) n)) +double_0))))
 				section (lambda (i)
 					(defq k (% (+ i n) n) o (* sd (+ we (max (elem-get gs k) (elem-get rs k))))

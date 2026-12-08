@@ -190,7 +190,7 @@
 	;it can not be read, or a merge is not finished
 	(defq idx (load ".git/index") out (list) why :nil)
 	(cond
-		((not (and idx (> (length idx) 12) (eql (slice idx 0 4) "DIRC"))) "no index of git can be read")
+		((nand idx (> (length idx) 12) (eql (slice idx 0 4) "DIRC")) "no index of git can be read")
 		((not (<= 2 (defq version (git-be32 idx 4)) 3)) (cat "the index of git is of version " (str version) ", which is not read"))
 		(:t (defq i 12)
 			(times (git-be32 idx 8)
@@ -234,7 +234,7 @@
 	(defq entries (git-index) obj (git-object commit))
 	(cond
 		((str? entries) entries)
-		((not (and obj (eql (first obj) "commit") (starts-with "tree " (second obj))))
+		((nand obj (eql (first obj) "commit") (starts-with "tree " (second obj)))
 			(cat "the commit " commit " can not be read from .git"))
 		((not (defq files (git-tree-files (to-upper (slice (second obj) 5 45)))))
 			"the tree of the commit can not be read from .git")

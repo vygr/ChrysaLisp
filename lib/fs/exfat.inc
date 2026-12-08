@@ -1061,7 +1061,7 @@
 				(or (not there) (and (= (length there) (length found))
 						(= (elem-get (elem-get there (- (length there) 2)) 3) (elem-get (elem-get found (- (length found) 2)) 3))
 						(= (elem-get (last there) 5) index)))
-				(not (and dir (some (# (and (second %0) (= (elem-get %0 3) start))) target))))
+				(nand dir (some (# (and (second %0) (= (elem-get %0 3) start))) target)))
 			(exfat-begin vol)
 			;the entry for the file and the one for its data are kept, with
 			;their dates, the name is new

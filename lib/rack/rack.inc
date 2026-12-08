@@ -100,7 +100,7 @@
 			;said at once either way: a run of tests may say nothing of its own
 			;for a minute, the first after a build on a small machine
 			(said (if (< pid 0) "session could not be started" "session started"))
-			(while (and (not (and (setq res (load out_file)) (ends-with done res)))
+			(while (and (nand (setq res (load out_file)) (ends-with done res))
 					(< (- (pii-time) t0) 1740000000)
 					;the session is still there, one that died says so below
 					(> pid 0) (pii-alive pid)

@@ -36,7 +36,7 @@
 		; An idle connection's mailbox must be empty and valid. If mail-poll
 		; returns 0, the remote server has sent FIN/RST or unexpected data.
 		(if (and (mail-validate (in-mbox in)) (not (mail-poll (list (in-mbox in))))
-				(not (and https (. (third conn) :find :closed))))
+				(nand https (. (third conn) :find :closed)))
 			(setq live_conn conn)
 			(http-close conn)))
 	(cond
@@ -55,7 +55,7 @@
 		((and conn
 				(not (found? conn_hdr "close"))
 				(= (in-get-state (http-raw-in conn)) +stream_mail_state_started)
-				(not (and https (. (third conn) :find :closed)))
+				(nand https (. (third conn) :find :closed))
 				(or (pfind headers :content-length)
 					(found? (or (pfind headers :transfer-encoding) "") "chunked")))
 			; Connection is reusable and framed properly; return to pool.

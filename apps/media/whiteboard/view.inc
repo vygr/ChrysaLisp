@@ -235,7 +235,7 @@
 			(. fingers :erase id))
 		;one of the two has come up: what is seen is let go of, and if it
 		;was zoomed it comes to rest, about where the two last were
-		(when (and grip (not (and (. fingers :find (first grip)) (. fingers :find (second grip)))))
+		(when (and grip (nand (. fingers :find (first grip)) (. fingers :find (second grip))))
 			(bind '(ida idb mx my apart zoom zoomed &ignore) grip)
 			(and zoomed (defq on_rest (get :on_rest this)) (on_rest (- mx margin) (- my margin)))
 			(def this :grip (setq grip :nil)))
@@ -273,7 +273,7 @@
 			;middle of them has gone since it was last told
 			(elem-set grip 2 nx)
 			(elem-set grip 3 ny)
-			(and on_pan (not (and (= nx mx) (= ny my)))
+			(and on_pan (nand (= nx mx) (= ny my))
 				(on_pan (- nx mx) (- ny my)))
 			;apart or together: it is zoomed by how far apart they are
 			;against how far they were, about the middle of them. Not till

@@ -175,7 +175,7 @@
 		; (. bindings :unbind kind id buttons) -> bindings
 		;the rules that match just that are taken out
 		(def this :rules (filter (lambda ((rkind rid rbuttons &ignore))
-					(not (and (eql rkind kind) (eql rid id) (eql rbuttons buttons))))
+					(nand (eql rkind kind) (eql rid id) (eql rbuttons buttons)))
 				(get :rules this)))
 		this)
 

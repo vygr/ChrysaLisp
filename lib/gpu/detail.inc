@@ -141,7 +141,7 @@
 			now (inc (get :now this)))
 		(def this :cpu_sum 0 :gpu_sum 0 :now now)
 		(cond
-			((not (and (. cpu :settled? now) (. gpu :settled? now)))
+			((nand (. cpu :settled? now) (. gpu :settled? now))
 				(setq balance 0))
 			((<= balance (neg down))
 				;a side with no ladder at all, the other's: an app with knobs

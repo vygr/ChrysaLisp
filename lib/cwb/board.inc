@@ -291,7 +291,7 @@
 					;held, a group too, and all that is in it
 					((and but (find (elem-get item +cwb_id) but)))
 					;nowhere near, by the box it keeps, (cwb-box)
-					((not (and (defq box (cwb-box item)) (vector-collide-boxes-2d local box))))
+					((nand (defq box (cwb-box item)) (vector-collide-boxes-2d local box)))
 					((cwb-group? item)
 						;what is in it, in its own space, later
 						(push todo (list (elem-get item +cwb_items) (mat3x2-mul m (elem-get item +cwb_m))
@@ -319,7 +319,7 @@
 	;the groups with nothing left in them, the innermost first
 	(reach (lambda (items)
 			(when (some (# (and (cwb-group? %0) (empty? (elem-get %0 +cwb_items)))) items)
-				(defq out (filter (# (not (and (cwb-group? %0) (empty? (elem-get %0 +cwb_items))))) items))
+				(defq out (filter (# (nand (cwb-group? %0) (empty? (elem-get %0 +cwb_items)))) items))
 				(each (# (and (cwb-group? %0) (empty? (elem-get %0 +cwb_items)) (push gone (elem-get %0 +cwb_id)))) items)
 				(clear items)
 				(each (# (push items %0)) out))) seen)
@@ -2733,7 +2733,7 @@
 			;not drawn, and are again when it lets go
 			(defq each_one (and (> (length items) 1)
 					(or (< (length items) 200)
-						(not (or (. (get :things this) :holding) (/= (. handles :held) 0))))))
+						(nor (. (get :things this) :holding) (/= (. handles :held) 0)))))
 			(if each_one
 				(cwb-draw-items canvas (map (# (cwb-shape (join %0 " ") :stroke 0xa00080ff :width thin :join :miter))
 						(partition (reduce (lambda (out item)

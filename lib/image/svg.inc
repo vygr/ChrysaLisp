@@ -1312,7 +1312,7 @@
 			(when (and (> texts 0) (= skip 0) (get 'create-font)
 					;in a textArea its words are held, of their element, and
 					;joined to the word before where no white space is between
-					(not (and text_area (text-area-words text))))
+					(nand text_area (text-area-words text)))
 				(defq entry (last stack)
 					;a place to come, a new x or y: a space before it is the
 					;end of the chunk before, so not drawn

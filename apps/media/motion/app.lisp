@@ -100,7 +100,7 @@
 	;would never have a frame finished on it
 	(bind '(w h) (. *picture* :get_size))
 	(bind '(dw dh) (ifn next_size shown_size))
-	(when (and (> w 0) (> h 0) (not next_out) (not (and (= w dw) (= h dh))))
+	(when (and (> w 0) (> h 0) (not next_out) (nand (= w dw) (= h dh)))
 		(setq next (make-canvas w h) next_size (list w h))
 		(def next :paper 0)
 		(. next :change 0 0 w h)

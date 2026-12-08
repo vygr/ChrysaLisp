@@ -94,7 +94,7 @@
 		;the flags of an OctaMED 5 instrument, a loop or not by its length
 		;before
 		looped (if (and (>= ver 2) flags) (bits? flags 1) (> replen 1))
-		pingpong (and (>= ver 2) flags (bits? flags 8)) enable (not (and (>= ver 2) flags (bits? flags 4)))
+		pingpong (and (>= ver 2) flags (bits? flags 8)) enable (nand (>= ver 2) flags (bits? flags 4))
 		sampletrans (+ 36 strans) synthtrans (+ 12 strans)
 		ins (scatter (Emap) :subs (list) :map :nil :hold 0 :decay 0 :synth :nil :vts 0 :wts 0 :nsm 0))
 	;a sample of mix mode is two octaves down, not those of several

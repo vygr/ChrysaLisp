@@ -135,7 +135,7 @@
 		((def? :ros_ticks x) (first (iframe-news)))
 		((def? :fig_comps x) (second (iframe-news)))))
 	(filter (lambda ((k v))
-			(not (or (find k +iframe_skip) (and new (iframe-as-made? new k v)))))
+			(nor (find k +iframe_skip) (and new (iframe-as-made? new k v))))
 		(tolist x)))
 
 (defun iframe-look (v)
@@ -155,7 +155,7 @@
 	; (iframe-same? outline outline) -> :t | :nil
 	;the same lines, each closed or not as the other and of the same points
 	(and (= (length a) (length b))
-		(not (some (lambda ((ca pa) (cb pb)) (not (and (eql ca cb) (eql pa pb)))) a b))))
+		(not (some (lambda ((ca pa) (cb pb)) (nand (eql ca cb) (eql pa pb))) a b))))
 
 (defun iframe-kind (x)
 	; (iframe-kind x) -> +iframe_kind
@@ -291,7 +291,7 @@
 				(:env (defq morphs (iframe-morphs? x))
 					(each (lambda ((k v))
 							(and (not (eql k :fig_outline))
-								(not (and morphs (find k '(to from))))
+								(nand morphs (find k '(to from)))
 								(rostrum-kind v) (push todo v)))
 						(iframe-kept x)))
 				(:fmap (. x :each (lambda (k v) (if (rostrum-kind v) (push todo v)))))

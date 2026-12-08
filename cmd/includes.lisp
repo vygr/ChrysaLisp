@@ -237,7 +237,7 @@
 			;the classes and constants, then the kept includes in their order
 			(defq requires (cat (list +implicit_file)
 					(reverse (sort (map (# (path-to-relative %0 file))
-								(filter (# (not (or (eql %0 +implicit_file) (find %0 kept)))) requires))))
+								(filter (# (nor (eql %0 +implicit_file) (find %0 kept))) requires))))
 					(map (# (path-to-relative %0 file))
 						(filter (# (find %0 requires)) (include-order kept uses defines))))
 				no_includes (memory-stream))

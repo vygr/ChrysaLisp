@@ -32,7 +32,7 @@
 		(if kids (each (# (push links (list :kid %0))) (ifn (kids thing) (list))))
 		(each (lambda ((key val))
 				(cond
-					((not (or (env? val) (list? val))))
+					((nor (env? val) (list? val)))
 					((func? val))
 					((some (# (if (eql %0 val) :t)) up) (push out (list thing key)))
 					((. seen :find (weak-ref val)))

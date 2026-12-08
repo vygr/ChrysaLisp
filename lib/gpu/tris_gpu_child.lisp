@@ -154,7 +154,7 @@
 			;the mesh of its instances, if it has them, (definstance): one it
 			;carries itself, this job's, or one kept by its number
 			im (cond
-				((not (and m (nql m :gone))) :nil)
+				((nand m (nql m :gone)) :nil)
 				((> ilen 0) (if (defq tm (gpu-mesh (slice msg insts tfiles))) (push temps tm)) tm)
 				((< inst 0) :none)
 				((mesh inst ask main)))

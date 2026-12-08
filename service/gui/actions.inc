@@ -164,7 +164,7 @@
 	(setq *wheel_time* now *wheel_turn* (list dx dy))
 	(bind '(ax ay) *wheel_at*)
 	(cond
-		((not (and running *wheel_id* (/= to *wheel_id*)))
+		((nand running *wheel_id* (/= to *wheel_id*))
 			(setq *wheel_id* to *wheel_at* (list *mouse_x* *mouse_y*)))
 		((and (<= (abs (- *mouse_x* ax)) +wheel_still) (<= (abs (- *mouse_y* ay)) +wheel_still)
 				(defq began (. *screen* :find_id *wheel_id*)))

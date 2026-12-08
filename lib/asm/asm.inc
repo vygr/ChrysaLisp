@@ -358,7 +358,7 @@
 (defun scans-stale (files)
 	;those of the files with no scan kept, or one of an older file
 	(filter (lambda (f)
-			(not (and (defq c (get (sym f) scans)) (= (first c) (file-age f))))) files))
+			(nand (defq c (get (sym f) scans)) (= (first c) (file-age f)))) files))
 
 (defun scans-farm (files)
 	;if many of the files have no scan kept, or one of an older file, as a
@@ -533,15 +533,15 @@
 	;noted, and what it made was taken for what the notes say. An age is a
 	;guard here and no more, the key says what a bundle is of. Of the
 	;caller's vpman and keys
-	(not (and (defq v (get (defq k (sym f)) vpman)) (eql (first v) (get k keys))
-			(> (length v) 2) (= (third v) (age (cat (vp-dir) f))))))
+	(nand (defq v (get (defq k (sym f)) vpman)) (eql (first v) (get k keys))
+		(> (length v) 2) (= (third v) (age (cat (vp-dir) f)))))
 
 (defun native-stale? (f man id)
 	;is a platform's code of the file, by its manifest, not of the file's
 	;bundle and the translator of that id. Of a file that is not
 	;(vp-stale?), that is asked first
-	(not (and (defq n (get (sym f) man))
-			(eql (first n) (second (get (sym f) vpman))) (eql (second n) id))))
+	(nand (defq n (get (sym f) man))
+		(eql (first n) (second (get (sym f) vpman))) (eql (second n) id)))
 
 (defun note-vp (made)
 	;the bundles a VP stage made, into vpman: each file to its key, the

@@ -346,7 +346,7 @@
 						(defq b (!))
 						(and cb (/= a b) (. w :leads? a b)
 							(c-meet? w a b)
-							(not (and (elem-get (get :sensors w) a) (elem-get (get :sensors w) b)))
+							(nand (elem-get (get :sensors w) a) (elem-get (get :sensors w) b))
 							(defq lo (min a b) hi (max a b)
 								m (collide-meet (elem-get (get :bounds w) lo) (elem-get (get :turns w) lo)
 									(elem-get (get :bounds w) hi) (elem-get (get :turns w) hi)

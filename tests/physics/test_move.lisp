@@ -201,7 +201,7 @@
 		(elem-set d (!) (- v (* w (floor (+ (/ v w) +double_1/2))))))) (list wrap d)))
 	(defq d2 (nums-dot d d))
 	(when (and (< d2 (* reach reach))
-			(not (and (= (elem-get (get :pulls_back m) a) 1) (= (elem-get (get :pulls_back m) b) 1) (< b a))))
+			(nand (= (elem-get (get :pulls_back m) a) 1) (= (elem-get (get :pulls_back m) b) 1) (< b a)))
 		(defq by (/ (* k (n2d stands)) (* (+ d2 soft) (sqrt (+ d2 +tm_tiny)))))
 		(. m :push a d (* by (elem-get (get :pull m) b)))
 		(. m :push b d (neg (* by (elem-get (get :pull m) a))))))

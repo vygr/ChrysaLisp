@@ -43,7 +43,7 @@
 	(defq got (list) left :t patience (ifn patience 10000000)
 		heard (list) began (pii-time) noted (pii-time))
 	(. jobs :add work)
-	(while (and left (not (and done (done))))
+	(while (and left (nand done (done)))
 		(mail-timeout (elem-get jt_select +jt_timer) 200000 0)
 		(defq msg (mail-read (elem-get jt_select (defq idx (mail-select jt_select)))))
 		(case idx
@@ -117,7 +117,7 @@
 	jt_node (task-nodeid (getf jt_msg +kn_msg_reply_id)))
 (. jobs :launched jt_msg)
 (assert-true "a child kept off this node and a node named, if there are others"
-	(or (< (length jt_others) 2) (not (or (eql jt_node (task-nodeid)) (find jt_node jt_off)))))
+	(or (< (length jt_others) 2) (nor (eql jt_node (task-nodeid)) (find jt_node jt_off))))
 (assert-true "on the node named if that is the only other, not on this one"
 	(or (/= (length jt_others) 1) (eql jt_node (first jt_others))))
 (assert-list-eq "and it works" '(2) (jt-run (map (const jt-work) '(1))))

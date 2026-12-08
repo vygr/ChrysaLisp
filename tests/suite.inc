@@ -779,7 +779,7 @@
 	;a module in tests/solo/ changes the network, adds a node say, which
 	;would upset the others, so those run here, one at a time, at the end
 	(defq solo (filter (# (or (starts-with "tests/solo/" %0) (starts-with "tests/release/" %0))) run)
-		others (filter (# (not (or (starts-with "tests/solo/" %0) (starts-with "tests/release/" %0)))) run)
+		others (filter (# (nor (starts-with "tests/solo/" %0) (starts-with "tests/release/" %0))) run)
 		watching (and watch (not child) (nempty? others) (test-watch (lisp-nodes :t))) waits :nil)
 	;batches of modules farmed out, each a task of its own, so this one is
 	;free to say as they go which are late; the results in module order

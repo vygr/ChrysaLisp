@@ -687,7 +687,7 @@
 		(def this :call (inc (get :call this)))
 		(if (or narrow_fn (some (const identity) narrows))
 			(reduce (lambda (kept (a b depth way stands))
-					(and (or (not (or (elem-get narrows a) (elem-get narrows b))) (. this :exact? a b))
+					(and (or (nor (elem-get narrows a) (elem-get narrows b)) (. this :exact? a b))
 						(defq m (if narrow_fn (narrow_fn this a b depth way) (list depth way)))
 						(push kept (list a b (first m) (second m) stands)))
 					kept)

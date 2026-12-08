@@ -175,8 +175,8 @@
 	((empty? al_gui)
 		;a host with no display, an emulator say, can not make a desktop
 		(test-skip "apps on a desktop" "no desktop could be started on this host"))
-	((not (and (setq al_node (slice (hex-decode (second (split (first al_gui) ","))) +long_size -1))
-				(setq al_probe (al-probe-start))))
+	((nand (setq al_node (slice (hex-decode (second (split (first al_gui) ","))) +long_size -1))
+			(setq al_probe (al-probe-start)))
 		(test-skip "apps on a desktop" "no probe could be started on the desktop's node"))
 	(:t
 		;the desktop's own windows first: the launcher's, and one of each app

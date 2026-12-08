@@ -85,7 +85,7 @@
 		(= (bskipn +tree_sym_odd name 0) n)
 		(every (# (<= 33 (code %0) 126)) name)
 		(not (find (first name) +tree_digits))
-		(not (and (> n 1) (eql (first name) "-") (find (second name) +tree_digits)))))
+		(nand (> n 1) (eql (first name) "-") (find (second name) +tree_digits))))
 
 (defun tree-bits (array)
 	; (tree-bits array) -> str
@@ -479,7 +479,7 @@
 					(tree-load-tree items (const identity) (const identity))
 					items)
 				(read-char stream)))
-		((not (and (defq got (read stream c)) (defq items (first got)))) :nil)
+		((nand (defq got (read stream c)) (defq items (first got))) :nil)
 		((list (if (and (list?? items) (list?? (first items)))
 				(tree-load-tree items (const tree-decode) (const hex-decode))
 				(tree-decode items))

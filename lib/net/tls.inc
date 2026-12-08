@@ -356,7 +356,7 @@
 		;acts on, then its Finished
 		(. state :insert :rnext (list (if gcm (gcm-key skey) skey) siv))
 		(cond
-			((not (and (defq got (tls-message state)) (= (first got) 20) (. state :find :rkeys)))
+			((nand (defq got (tls-message state)) (= (first got) 20) (. state :find :rkeys))
 				(. state :insert :why "the handshake did not finish")
 				(setq ok :nil))
 			((not (eql (slice (second got) 4 -1) (tls-prf master "server finished" (sha256 transcript) 12)))
@@ -426,7 +426,7 @@
 		hello (tls-client-hello host (x25519-public secret) crandom))
 	(tls-record-write state 22 hello)
 	(cond
-		((not (and (defq got (tls-message state)) (defq sh (tls-server-hello (second got))))) :nil)
+		((nand (defq got (tls-message state)) (defq sh (tls-server-hello (second got)))) :nil)
 		((= (first sh) 0x0303)
 			(tls-handshake12 state host (cat hello (second got)) secret crandom sh))
 		((tls-handshake13 state host (cat hello (second got)) secret (elem-get sh 3)))))

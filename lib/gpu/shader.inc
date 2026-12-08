@@ -362,7 +362,7 @@
 								(:texture (list :texture :tex form (elem-get e 3)))
 								(:buffer (list (if (eql (second e) :float) :fbuf :ibuf) :buf form (elem-get e 3)))
 								(:t (list (second e) :var form (third e))))))
-					((not (and (list? form) (nempty? form) (sym? (defq op (first form)))))
+					((nand (list? form) (nempty? form) (sym? (defq op (first form))))
 						(sh-err "not an expression" form))
 					((eql (first op) ":")
 						(unless (= (length form) 2) (sh-err "wrong number of args" form))
@@ -519,7 +519,7 @@
 		(bind '(held idx) spot)
 		(defq form (elem-get held idx))
 		(cond
-			((not (and (list? form) (nempty? form)))
+			((nand (list? form) (nempty? form))
 				(elem-set held idx (list 'return form)))
 			((eql (first form) 'if)
 				(when (<= 3 (length form) 4)

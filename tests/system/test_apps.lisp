@@ -57,7 +57,7 @@
 					(ap_src (push ap_src line)))
 				:nil)
 			(file-stream file)))
-	(filter (# (not (or (starts-with "docs/gui/" %0) (starts-with "docs/reference/" %0))))
+	(filter (# (nor (starts-with "docs/gui/" %0) (starts-with "docs/reference/" %0)))
 		(sort (files-all "docs" '(".md")))))
 (assert-true "the documents have blocks that the Docs app runs" (> ap_blocks 40))
 (assert-list-eq "and none of them throws" '() ap_threw)

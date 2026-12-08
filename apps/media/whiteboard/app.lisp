@@ -425,7 +425,7 @@
 				(first (get :said tool))))
 		canvas (elem-get entry +tv_canvas)
 		same (and canvas (eql key (elem-get entry +tv_key)))
-		moved (not (and (eql ox (elem-get entry +tv_ox)) (eql oy (elem-get entry +tv_oy))))
+		moved (nand (eql ox (elem-get entry +tv_ox)) (eql oy (elem-get entry +tv_oy)))
 		exact (and (eql fx (elem-get entry +tv_fx)) (eql fy (elem-get entry +tv_fy))))
 	(elem-set entry +tv_ox ox)
 	(elem-set entry +tv_oy oy)

@@ -243,7 +243,7 @@
 			;by, a shade darker with a line round it, and the signs
 			:shades (cat
 				(map (lambda ((what d &ignore)) (cwb-shape d :fill 0x30000000 :stroke 0x80000000 :width 0.75 :join :miter))
-					(filter (# (not (or (find (first %0) '(:move :close :mode)) (eql (last %0) :quiet)))) (get :parts this)))
+					(filter (# (nor (find (first %0) '(:move :close :mode)) (eql (last %0) :quiet))) (get :parts this)))
 				(map (lambda (glyph)
 						(cwb-group (tool-glyph (first glyph) (get :mode this)) :m (mat3x2-mul (mat3x2-translate (second glyph) (third glyph))
 								(mat3x2-rot (if (> (length glyph) 3) (elem-get glyph 3) 0.0)))))
@@ -497,7 +497,7 @@
 			actors (. stage :get_actors)
 			tools (filter (# (and (Instrument? %0) (not (eql %0 this)))) actors)
 			low (filter (# (find %0 own)) actors)
-			high (filter (# (not (or (Instrument? %0) (find %0 own)))) actors))
+			high (filter (# (nor (Instrument? %0) (find %0 own))) actors))
 		(def stage :actors (cat low (if front (cat tools (list this)) (cat (list this) tools)) high))
 		(. (obj-ref (get :board this)) :touch +board_dirty_overlay)
 		this)

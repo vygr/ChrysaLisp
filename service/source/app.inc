@@ -36,8 +36,8 @@
 	;its keys are in it
 	(defq parts (split path "/"))
 	(and (or (ends-with ".lisp" path) (ends-with ".inc" path) (ends-with ".mtn" path) (ends-with ".shader" path))
-		(not (or (starts-with "/" path) (find ".." parts)
-				(and (eql (first parts) "usr") (> (length parts) 2))))))
+		(nor (starts-with "/" path) (find ".." parts)
+			(and (eql (first parts) "usr") (> (length parts) 2)))))
 
 (defun source-waypoint ()
 	; (source-waypoint) -> :nil | commit

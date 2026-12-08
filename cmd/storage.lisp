@@ -334,7 +334,7 @@
 							((print "Error: not all of it, a block of it could not be had"))))))
 			((or opt_T opt_V)
 				;not the files of a folder of deps, nor one whose name begins with a dot
-				(defq files (filter (# (not (or (starts-with "./deps/" %0) (starts-with "." (last (split %0 "/"))))))
+				(defq files (filter (# (nor (starts-with "./deps/" %0) (starts-with "." (last (split %0 "/")))))
 						(files-all (ifn opt_T opt_V) '("")))
 					put 0 same 0 byte_count 0 t0 (pii-time))
 				(defun at (file) (cat name (if (starts-with "./" file) (slice file 2 -1) file)))
@@ -391,9 +391,9 @@
 						;volume are only said, lib/fs/exfat.inc (exfat-check)
 						(defq mended (some (# (starts-with "mended:" %0)) faults)
 							faults (filter (# (not (starts-with "mended:" %0))) faults)
-							left (filter (# (not (or (ends-with " clusters in use marked free" %0)
-											(ends-with " clusters marked in use are had by nothing" %0)
-											(ends-with " is not as the device has it" %0)))) faults))
+							left (filter (# (nor (ends-with " clusters in use marked free" %0)
+										(ends-with " clusters marked in use are had by nothing" %0)
+										(ends-with " is not as the device has it" %0))) faults))
 						(print (cond
 								((empty? faults) "Nothing is wrong with the volume.")
 								((and mended (empty? left))

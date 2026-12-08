@@ -566,7 +566,7 @@
 (assert-true "there are balls" (>= (length mo_balls) +min_balls))
 ;a ball out is rare, the balls are made at random: each out is said, so a
 ;run that has one says what it was
-(defq mo_out (filter (lambda (b) (not (and (< -100.0 (get :fig_x b) 740.0) (< -100.0 (get :fig_y b) 580.0)))) mo_balls))
+(defq mo_out (filter (lambda (b) (nand (< -100.0 (get :fig_x b) 740.0) (< -100.0 (get :fig_y b) 580.0))) mo_balls))
 (each (lambda (b)
 		(print "a ball out of " (length mo_balls) ": at " (get :fig_x b) " " (get :fig_y b)
 			", rate " (get 'rate (get :rate_x b)) " " (get 'rate (get :rate_y b)) ", size " (get :fig_sx b)

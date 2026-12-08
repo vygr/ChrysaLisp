@@ -391,8 +391,7 @@
 		(defq text (elem-get n +n_text))
 		(not (find (first text) ":.0123456789"))
 		(or (= (length text) 1)
-			(not (or (starts-with "+" text)
-					(and (starts-with "-" text) (find (second text) ".0123456789")))))
+			(nor (starts-with "+" text) (and (starts-with "-" text) (find (second text) ".0123456789"))))
 		:t))
 
 (defun src-call? (n)
@@ -521,7 +520,7 @@
 	(or (some (lambda (&ignore) (and (> (!) 0) (eql (gap-weight rule (!)) 0))) forms)
 		(and (elem-get n +n_alone) (> (length forms) (length (first rule))))
 		(and (elem-get rule +r_one)
-			(not (and (src-def? n) (not (elem-get n +n_alone))))
+			(nand (src-def? n) (not (elem-get n +n_alone)))
 			(>= (- (length forms) (if (elem-get rule +r_all) 1 (length (first rule)))) 2))))
 
 (defun mark-alone (kids)

@@ -121,7 +121,7 @@
 							(defq nl (find "\n" data)
 								path (slice data 0 (ifn nl 0)) body (slice data (inc (ifn nl -1)) -1))
 							(cond
-								((not (and nl (sync-safe? path) (sync-inside? root path double))) (setq status -2))
+								((nand nl (sync-safe? path) (sync-inside? root path double)) (setq status -2))
 								(:t ;a file starts at 0, and goes on from where it had got to
 									(when (= at 0)
 										(setq out (file-stream (cat root "/" path) +file_open_write)

@@ -42,9 +42,9 @@
 (assert-true "a mesh morphed onto itself, each corner its own place and normal"
 	(not (some! (lambda ()
 			(defq at (* (!) 13))
-			(not (and (eql (slice on_itself at (+ at 3)) (slice on_itself (+ at 7) (+ at 10)))
-				(every (lambda (a b) (< (abs (- (n2d a) (n2d b))) +tm_tiny))
-					(slice on_itself (+ at 4) (+ at 7)) (slice on_itself (+ at 10) (+ at 13))))))
+			(nand (eql (slice on_itself at (+ at 3)) (slice on_itself (+ at 7) (+ at 10)))
+			(every (lambda (a b) (< (abs (- (n2d a) (n2d b))) +tm_tiny))
+				(slice on_itself (+ at 4) (+ at 7)) (slice on_itself (+ at 10) (+ at 13)))))
 		'() :nil 0 (/ (length on_itself) 13))))
 
 ;the grid: each triangle once, in its cell, cell by cell

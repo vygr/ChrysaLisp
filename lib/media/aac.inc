@@ -328,7 +328,7 @@
 	(defq front (> (. decoder :find :channels) 2))
 	(while (and (/= (setq kind (bits-get in 3)) +aac_end)
 			;past the front pair a fill still read, its SBR after it
-			(not (and front (/= kind +aac_fil) (some (# (eql (. %0 :find :pair) :right)) channels))))
+			(nand front (/= kind +aac_fil) (some (# (eql (. %0 :find :pair) :right)) channels)))
 		(bits-get in 4)
 		;each channel the element it is of, its SBR the data of a fill after it
 		(if (or (= kind +aac_sce) (= kind +aac_cpe) (= kind +aac_lfe))

@@ -746,7 +746,7 @@
 	(defq song (. player :find :song) orders (. song :find :orders) order 0
 		npat (length (. song :find :patterns)) markers (. song :find :markers))
 	(while (and (< order (length orders)) (>= (elem-get orders order) npat)
-			(not (and markers (= (elem-get orders order) 255))))
+			(nand markers (= (elem-get orders order) 255)))
 		(setq order (inc order)))
 	(if (or (>= order (length orders)) (>= (elem-get orders order) npat))
 		(. player :insert :ended :t)
@@ -847,7 +847,7 @@
 			((and has_sus (> x (inc (elem-get (elem-get points sus) 0)))) (setq release :t)))
 		(and has_sus (not release) (>= x (defq at (elem-get (elem-get points sus) 0))) (setq x at))
 		(and has_loop (>= x (elem-get (elem-get points (elem-get loop 1)) 0))
-			(not (and release has_sus (= sus (elem-get loop 1))))
+			(nand release has_sus (= sus (elem-get loop 1)))
 			(setq x (elem-get (elem-get points (elem-get loop 0)) 0))))
 	x)
 
@@ -990,7 +990,7 @@
 		instruments (. song :find :instruments) key note set_vol (<= 0x10 vol 0x50)
 		porta (or (find effect '(3 5)) (= (>> vol 4) 15))
 		k00 (and (= effect 20) (= param 0)) played :nil use_volume :nil
-		fade_key (and (= note +note_off) (> ins 0) (not (and (= effect 14) (= (>> param 4) 13)))))
+		fade_key (and (= note +note_off) (> ins 0) (nand (= effect 14) (= (>> param 4) 13))))
 	(if set_vol (. chan :insert :tremor_count (logand (. chan :find :tremor_count) 0x7f)))
 	(scatter chan :fx 0 :new_vol :nil)
 	(if k00 (setq key 0))
@@ -1018,7 +1018,7 @@
 		((= key +note_off)
 			(if (or (and (>= (. chan :find :ins) 0)
 						(. (. (elem-get instruments (. chan :find :ins)) :find :volume) :find :on))
-					(not (or set_vol (= effect 12))))
+					(nor set_vol (= effect 12)))
 				(progn (. chan :insert :release :t) (setq use_volume :nil))
 				(. chan :insert :fading :t)))
 		(porta (setq key 0)))
@@ -1961,7 +1961,7 @@
 					(scatter chan :fx 0 :delay (inc (max 1 (logand param 15)))
 						:delayed (list note ins vol fx param))
 					(if (> ins 0) (. chan :insert :delayed_ins ins)))
-				((not (or (= rs 0) (and (bits? rs +rowdelay_first) (> (. player :find :rowdelay) 0)))))
+				((nor (= rs 0) (and (bits? rs +rowdelay_first) (> (. player :find :rowdelay) 0))))
 				;for a length only a cell of an effect that moves the song on,
 				;or keeps a memory one may use, is read, A B C S T, and the
 				;global volume's an order starts with, V W

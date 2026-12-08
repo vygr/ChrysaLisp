@@ -108,7 +108,7 @@
 		(unless (mesh-flat? verts (!) stride) (each (lambda ((u w))
 				(defq p (elem-get places u) q (elem-get places w))
 				(and (not (eql p q)) (not (. edges :find (cat q ">" p))) (or (inside? u) (inside? w))
-					(not (and hole (hole (slice verts (* u stride) (+ (* u stride) 3)) (slice verts (* w stride) (+ (* w stride) 3)))))
+					(nand hole (hole (slice verts (* u stride) (+ (* u stride) 3)) (slice verts (* w stride) (+ (* w stride) 3))))
 					(setq out (inc out))))
 			(list (list t (inc t)) (list (inc t) (+ t 2)) (list (+ t 2) t)))))
 	out)

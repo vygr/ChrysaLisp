@@ -58,7 +58,7 @@
 	;2 if the sound is near its end, 0 if it is well ahead
 	(cond
 		(*quiet* 1)
-		((not (or *sound* (setq *sound* (audio-stream-open-rpc +zx_rate 1)))) 1)
+		((nor *sound* (setq *sound* (audio-stream-open-rpc +zx_rate 1))) 1)
 		(:t (audio-stream-write-rpc *sound*
 				(slice *machine* (+ +zx_size +zx_pcm) (+ +zx_size +zx_pcm (* +zx_samples +short_size))))
 			(defq left (audio-stream-left-rpc *sound*))

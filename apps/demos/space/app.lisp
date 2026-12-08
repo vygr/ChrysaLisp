@@ -792,8 +792,8 @@
 				;its fuse run, its cluster's account looked at again, fresh: no
 				;more too hazardous, its pieces flown, or it and its middle out
 				;of view, it stands down, no boom, back to its station
-				((and (> armed 0) (not (and (defq station (elem-get buoy 4)) (defq info (cluster-of station))
-						(>= (elem-get info 4) +nuke_hazard) (or (in-view? at sides) (in-view? (first info) sides)))))
+				((and (> armed 0) (nand (defq station (elem-get buoy 4)) (defq info (cluster-of station))
+					(>= (elem-get info 4) +nuke_hazard) (or (in-view? at sides) (in-view? (first info) sides))))
 					(elem-set buoy 6 0)
 					(elem-set buoy 7 0)
 					(buoy-follow (!)))

@@ -47,14 +47,14 @@
 					(elem-set (last into) 3 line_no)
 					(and heads (empty? stack)
 						(defq head (first (third (last into))))
-						(not (and (eql (first head) :symbol) (find (third head) heads)))
+						(nand (eql (first head) :symbol) (find (third head) heads))
 						(pop into)))
 				((++ stray)))))
 	(lines! (lambda (line)
 			(cond
 				((and heads (empty? stack)
-						(not (and (eql tok_state :text) (eql (first line) "(")
-								(find (slice line 1 (bskipn +char_class_head_end line 1)) heads))))
+						(nand (eql tok_state :text) (eql (first line) "(")
+							(find (slice line 1 (bskipn +char_class_head_end line 1)) heads)))
 					;a line between those wanted, only a string it opens or closes,
 					;a " or a { before any ;
 					(and (or (nql tok_state :text)

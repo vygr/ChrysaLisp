@@ -530,7 +530,7 @@
 	(scatter sbr :kx_old (. sbr :find :kx) :m_old (. sbr :find :m) :pushed :t)
 	(if (= (bits-1 in) 1) (sbr-header sbr in))
 	(and (. sbr :find :reset)
-		(not (and (sbr-master sbr) (sbr-derived sbr)))
+		(nand (sbr-master sbr) (sbr-derived sbr))
 		(sbr-off sbr))
 	(when (. sbr :find :start)
 		(. sbr :insert :ready :t)

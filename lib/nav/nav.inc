@@ -241,7 +241,7 @@
 	;within :slow_from, and stopped there
 	(defq cruise (get :cruise nav) goal (get :goal nav))
 	(cond
-		((not (and (get :stop nav) (not (get :next_fn nav)))) cruise)
+		((nand (get :stop nav) (not (get :next_fn nav))) cruise)
 		(goal (* cruise (min +double_1 (/ (nav-far (get :at nav) goal) (get :slow_from nav)))))
 		((get :arrived nav) +double_0)
 		(cruise)))
