@@ -250,9 +250,12 @@ Network identity is based on the tuple `(mailbox_id, node_id)`:
 	new one.
 
 *	**`mailbox_id` (Disposable Mailbox Identity):** A 64-bit monotonically
-	increasing counter allocated via `(mail-alloc-mbox)`. **Mailbox IDs are
-	never reused.** When `(mail-free-mbox)` is invoked, the ID is permanently
-	invalidated; `mail:validate` drops subsequent messages addressed to it.
+	increasing counter, a new one each `(mail-mbox)`, which gives it as a
+	`netid` object. **Mailbox IDs are never reused.** The mailbox is freed
+	when that object is let go of, its last reference gone: `:netid
+	:deinit` calls `:sys_mail :free_mbox`, and there is no Lisp call to
+	free one by hand. The ID is then permanently invalid; `mail:validate`
+	drops subsequent messages addressed to it.
 
 *	**Practical Pattern:** For any distinct conversation, transaction, or
 	request-response cycle, allocate a fresh mailbox. Freeing the mailbox

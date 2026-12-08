@@ -958,7 +958,9 @@ Usage: launch app ...
     Open each app on the node of the GUI of this system, as the
     Launcher does, desktop/eyes for apps/desktop/eyes/app.lisp,
     or a path to the .lisp of it. An app's windows are views of
-    that node, so it is opened there, wherever this runs.
+    that node, so it is opened there, wherever this runs. The
+    GUI is waited for a few seconds, as a session's nodes hear of
+    it a moment after it is up.
 ```
 ## link
 ```code

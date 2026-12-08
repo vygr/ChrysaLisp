@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 268
-	:height 395
+	:height 378
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 48
+	:next_id 46
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,13 +19,13 @@
 					:id
 					2
 					:items
-					((:list 45)
+					((:list 43)
 						((:list 11)
 							:shape
 							:id
 							3
 							:d
-							"M 8 0 L 233.77441 0 A 8 8 0 0 1 241.77441 8 L 241.77441 361 A 8 8 0 0 1 233.77441 369 L 8 369 A 8 8 0 0 1 0 361 L 0 8 A 8 8 0 0 1 8 0 Z"
+							"M 8 0 L 233.77441 0 A 8 8 0 0 1 241.77441 8 L 241.77441 344 A 8 8 0 0 1 233.77441 352 L 8 352 A 8 8 0 0 1 0 344 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -673,7 +673,7 @@
 							:stroke
 							0
 							:text
-							"lisp_alloc_mbox"
+							"mail-declare"
 							:font_size
 							12
 							:pos
@@ -693,7 +693,7 @@
 							:stroke
 							0
 							:text
-							"lisp_free_mbox"
+							"mail-enquire"
 							:font_size
 							12
 							:pos
@@ -713,7 +713,7 @@
 							:stroke
 							0
 							:text
-							"mail-declare"
+							"mail-mbox"
 							:font_size
 							12
 							:pos
@@ -733,7 +733,7 @@
 							:stroke
 							0
 							:text
-							"mail-enquire"
+							"mail-nodes"
 							:font_size
 							12
 							:pos
@@ -753,7 +753,7 @@
 							:stroke
 							0
 							:text
-							"mail-mbox"
+							"mail-poll"
 							:font_size
 							12
 							:pos
@@ -773,13 +773,13 @@
 							:stroke
 							0
 							:text
-							"mail-nodes"
+							"mail-read"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								12.00000
-								355.00000
+								97.56689
+								270.00000
 							)
 						)
 						((:list 15)
@@ -793,13 +793,13 @@
 							:stroke
 							0
 							:text
-							"mail-poll"
+							"mail-select"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								113.17334
-								270.00000
+								97.56689
+								287.00000
 							)
 						)
 						((:list 15)
@@ -813,13 +813,13 @@
 							:stroke
 							0
 							:text
-							"mail-read"
+							"mail-send"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								113.17334
-								287.00000
+								97.56689
+								304.00000
 							)
 						)
 						((:list 15)
@@ -833,13 +833,13 @@
 							:stroke
 							0
 							:text
-							"mail-select"
+							"mail-timeout"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								113.17334
-								304.00000
+								97.56689
+								321.00000
 							)
 						)
 						((:list 15)
@@ -853,53 +853,13 @@
 							:stroke
 							0
 							:text
-							"mail-send"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								113.17334
-								321.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							46
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							"mail-timeout"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								113.17334
-								338.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							47
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
 							"mail-validate"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								113.17334
-								355.00000
+								97.56689
+								338.00000
 							)
 						)
 					)

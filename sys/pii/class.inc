@@ -72,7 +72,6 @@
 	(dec-method :lisp_readchar sys/pii/lisp_readchar :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_writechar sys/pii/lisp_writechar :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_time sys/pii/lisp_time :static (:r0 :r1) (:r0 :r1))
-	(dec-method :lisp_age sys/pii/lisp_age :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_dirlist sys/pii/lisp_dirlist :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_fstat sys/pii/lisp_fstat :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_remove sys/pii/lisp_remove :static (:r0 :r1) (:r0 :r1))

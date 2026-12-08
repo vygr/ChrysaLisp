@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 96
+	:next_id 95
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,7 +19,7 @@
 					:id
 					2
 					:items
-					((:list 93)
+					((:list 92)
 						((:list 11)
 							:shape
 							:id
@@ -1550,7 +1550,7 @@
 							:stroke
 							0
 							:text
-							"lisp_age"
+							"pii-alive"
 							:font_size
 							12
 							:pos
@@ -1570,7 +1570,7 @@
 							:stroke
 							0
 							:text
-							"pii-alive"
+							"pii-chmod"
 							:font_size
 							12
 							:pos
@@ -1590,7 +1590,7 @@
 							:stroke
 							0
 							:text
-							"pii-chmod"
+							"pii-cpus"
 							:font_size
 							12
 							:pos
@@ -1610,7 +1610,7 @@
 							:stroke
 							0
 							:text
-							"pii-cpus"
+							"pii-dirlist"
 							:font_size
 							12
 							:pos
@@ -1630,7 +1630,7 @@
 							:stroke
 							0
 							:text
-							"pii-dirlist"
+							"pii-exit"
 							:font_size
 							12
 							:pos
@@ -1650,7 +1650,7 @@
 							:stroke
 							0
 							:text
-							"pii-exit"
+							"pii-fstat"
 							:font_size
 							12
 							:pos
@@ -1670,7 +1670,7 @@
 							:stroke
 							0
 							:text
-							"pii-fstat"
+							"pii-host"
 							:font_size
 							12
 							:pos
@@ -1690,7 +1690,7 @@
 							:stroke
 							0
 							:text
-							"pii-host"
+							"pii-kill"
 							:font_size
 							12
 							:pos
@@ -1710,7 +1710,7 @@
 							:stroke
 							0
 							:text
-							"pii-kill"
+							"pii-memory"
 							:font_size
 							12
 							:pos
@@ -1730,7 +1730,7 @@
 							:stroke
 							0
 							:text
-							"pii-memory"
+							"pii-pid"
 							:font_size
 							12
 							:pos
@@ -1750,7 +1750,7 @@
 							:stroke
 							0
 							:text
-							"pii-pid"
+							"pii-read-char"
 							:font_size
 							12
 							:pos
@@ -1770,7 +1770,7 @@
 							:stroke
 							0
 							:text
-							"pii-read-char"
+							"pii-remove"
 							:font_size
 							12
 							:pos
@@ -1790,7 +1790,7 @@
 							:stroke
 							0
 							:text
-							"pii-remove"
+							"pii-spawn"
 							:font_size
 							12
 							:pos
@@ -1810,7 +1810,7 @@
 							:stroke
 							0
 							:text
-							"pii-spawn"
+							"pii-time"
 							:font_size
 							12
 							:pos
@@ -1830,33 +1830,13 @@
 							:stroke
 							0
 							:text
-							"pii-time"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								84.87109
-								642.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							95
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
 							"pii-write-char"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								84.87109
-								659.00000
+								642.00000
 							)
 						)
 					)
