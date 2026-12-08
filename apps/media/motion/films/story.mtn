@@ -145,7 +145,7 @@
 
 (defun story-any-chip (not_this)
 	;any of the chips that are there, and not that one
-	(defq live (filter (lambda (chip) (not (or (get :fig_dead chip) (eql chip not_this))))
+	(defq live (filter (lambda (chip) (nor (get :fig_dead chip) (eql chip not_this)))
 			(ifn (get :chips stage) (list))))
 	(if (nempty? live) (elem-get live (. stage :random (length live)))))
 

@@ -14,13 +14,18 @@
 	(and (> level 0) (< (sqrt (+ (* dx dx) (* dz dz))) (* 1.7 size))))
 
 (defun square (level x0 z0)
-	;a chunk, split into its four or drawn
-	(defq size (* 128.0 (n2q (<< 1 level))))
-	(if (split? level x0 z0 size)
-		(each (lambda ((a b)) (square (dec level) (+ x0 (* (n2q a) size 0.5)) (+ z0 (* (n2q b) size 0.5))))
-			'((0 0) (1 0) (0 1) (1 1)))
-		(shape-put (cwb-d-rect (* x0 scale) (+ top (* z0 scale)) (* (+ x0 size) scale) (+ top (* (+ z0 size) scale)))
-			(elem-get fills level) line 0.6)))
+	;a chunk, split into its four or drawn: those still to do a list, its
+	;last first, the four of a split put on it the other way about so they
+	;are drawn in their order
+	(defq todo (list (list level x0 z0)))
+	(while (defq next (pop todo))
+		(bind '(level x0 z0) next)
+		(defq size (* 128.0 (n2q (<< 1 level))))
+		(if (split? level x0 z0 size)
+			(each (lambda ((a b)) (push todo (list (dec level) (+ x0 (* (n2q a) size 0.5)) (+ z0 (* (n2q b) size 0.5)))))
+				'((1 1) (0 1) (1 0) (0 0)))
+			(shape-put (cwb-d-rect (* x0 scale) (+ top (* z0 scale)) (* (+ x0 size) scale) (+ top (* (+ z0 size) scale)))
+				(elem-get fills level) line 0.6))))
 
 ;the chunks: nine of level 3 round the eye, each split as near as it is
 (dia-say s "The chunks round the eye, seen from above" 0 18 12 :t ink)

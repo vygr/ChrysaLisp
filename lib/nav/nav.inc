@@ -24,7 +24,7 @@
 ; message as it is, its functions do not, a child has its own
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/quaternion.inc")
+(import "././math/quaternion.inc")
 (import "./graph.inc")
 (import "./path.inc")
 
@@ -110,6 +110,12 @@
 ; what to steer at, and round
 ;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(defun nav-settle (nav)
+	; (nav-settle nav) -> double
+	;the seconds it looks ahead to where it will be, :predict times how long
+	;its turn takes to catch up, 1/:k of a spring, 1/:rate of a lerp
+	(/ (get :predict nav) (if (eql (get :steer nav) :lerp) (get :rate nav) (get :k nav))))
+
 (defun nav-aim-follow (nav dt)
 	; (nav-aim-follow nav dt) -> :nil | place
 	;along its path, from where it is on it, or will be in :predict times
@@ -131,12 +137,6 @@
 			;near the end, the end itself
 			(if (< (nav-far from aim) (* lead +nav_most_of)) aim (nums-add at (nums-sub aim from))))
 		((get :goal nav))))
-
-(defun nav-settle (nav)
-	; (nav-settle nav) -> double
-	;the seconds it looks ahead to where it will be, :predict times how long
-	;its turn takes to catch up, 1/:k of a spring, 1/:rate of a lerp
-	(/ (get :predict nav) (if (eql (get :steer nav) :lerp) (get :rate nav) (get :k nav))))
 
 (defun nav-aim-seek (nav dt)
 	; (nav-aim-seek nav dt) -> :nil | place

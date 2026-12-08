@@ -105,34 +105,6 @@
 	;how far out three boxes spread a run, none for a box of 1
 	(if (= (first boxes) 1) 0 (+ (* 3 (>> (first boxes) 1)) 2)))
 
-(defun canvas-clip-blur (runs sx sy &optional clip)
-	; (canvas-clip-blur runs sx sy [clip]) -> runs
-	;a run set blurred, as SVG's feGaussianBlur, sx and sy the deviations
-	;across and down in pixels, by three boxes each way, gui/canvas/blur.vp:
-	;the coverage of a fill made soft, its paint drawn through it, kind 1
-	;of (canvas-clip), never its colours. Each way out by as far as its
-	;boxes reach. Given a clip, a run set, kept to it as it is blurred, as
-	;(canvas-clip-merge) :and would after
-	(defq bx (canvas-clip-boxes sx) by (canvas-clip-boxes sy))
-	(cond
-		((not (defq box (canvas-clip-bounds runs))) runs)
-		((= (first bx) (first by) 1) (if clip (canvas-clip-merge runs clip :and) runs))
-		(:t (bind '(x y x1 y1) box)
-			(defq px (canvas-clip-reach bx) py (canvas-clip-reach by))
-			(defq w (+ (- x1 x) px px) h (+ (- y1 y) py py) x (- x px) y (- y py) boxes (cat bx by))
-			(if clip
-				((ffi "gui/canvas/lisp_clip_blur") runs x y w h boxes clip)
-				((ffi "gui/canvas/lisp_clip_blur") runs x y w h boxes)))))
-
-(defun canvas-clip-row (runs y)
-	; (canvas-clip-row runs y) -> nums
-	;the runs of a row of a run set, x x1 coverage each, none if not in it
-	(bind '(y0 rows &ignore) runs)
-	(defq r (- y y0) base (+ rows 3))
-	(if (< -1 r rows)
-		(slice runs (+ base (* 3 (elem-get runs (+ r 2)))) (+ base (* 3 (elem-get runs (+ r 3)))))
-		(nums)))
-
 (defun canvas-clip-row-merge (ra rb op out)
 	; (canvas-clip-row-merge ra rb op out) -> out
 	;the runs of two rows as one on the end of out, by op, :and or :or
@@ -158,6 +130,15 @@
 		(list xs (slice xs 1 -1)) 0 (dec (length xs)))
 	out)
 
+(defun canvas-clip-row (runs y)
+	; (canvas-clip-row runs y) -> nums
+	;the runs of a row of a run set, x x1 coverage each, none if not in it
+	(bind '(y0 rows &ignore) runs)
+	(defq r (- y y0) base (+ rows 3))
+	(if (< -1 r rows)
+		(slice runs (+ base (* 3 (elem-get runs (+ r 2)))) (+ base (* 3 (elem-get runs (+ r 3)))))
+		(nums)))
+
 (defun canvas-clip-merge (a b op)
 	; (canvas-clip-merge a b op) -> runs
 	;two run sets as one: op :and where both are, the coverage of each
@@ -179,6 +160,25 @@
 				'() 0 rows)
 			(push places (/ (length out) 3))
 			(cat (nums y0 rows) places out))))
+
+(defun canvas-clip-blur (runs sx sy &optional clip)
+	; (canvas-clip-blur runs sx sy [clip]) -> runs
+	;a run set blurred, as SVG's feGaussianBlur, sx and sy the deviations
+	;across and down in pixels, by three boxes each way, gui/canvas/blur.vp:
+	;the coverage of a fill made soft, its paint drawn through it, kind 1
+	;of (canvas-clip), never its colours. Each way out by as far as its
+	;boxes reach. Given a clip, a run set, kept to it as it is blurred, as
+	;(canvas-clip-merge) :and would after
+	(defq bx (canvas-clip-boxes sx) by (canvas-clip-boxes sy))
+	(cond
+		((not (defq box (canvas-clip-bounds runs))) runs)
+		((= (first bx) (first by) 1) (if clip (canvas-clip-merge runs clip :and) runs))
+		(:t (bind '(x y x1 y1) box)
+			(defq px (canvas-clip-reach bx) py (canvas-clip-reach by))
+			(defq w (+ (- x1 x) px px) h (+ (- y1 y) py py) x (- x px) y (- y py) boxes (cat bx by))
+			(if clip
+				((ffi "gui/canvas/lisp_clip_blur") runs x y w h boxes clip)
+				((ffi "gui/canvas/lisp_clip_blur") runs x y w h boxes)))))
 
 (defun canvas-floor (n d)
 	; (canvas-floor n d) -> (q r)

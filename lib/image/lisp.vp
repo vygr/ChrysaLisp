@@ -1,6 +1,5 @@
 (include "lib/asm/func.inc")
 (include "class/nums/class.inc")
-(include "class/num/class.inc")
 (include "class/lisp/class.inc")
 
 (defun png-unfilter-loop (by body)
@@ -875,6 +874,14 @@
 		(vp-add-cr +long_size at)
 	(loop-until `(,at = ,end)))
 
+(defun jpg-mcus-codes ()
+	;the component's dc and ac codes, of its codes
+	(vp-rdef (dcs acs) '(:r3 :r4))
+	(load-fields codes '(0 +ptr_size) `(,dcs ,acs))
+	(assign `((,dcs +array_begin) (,acs +array_begin)) `(,dcs ,acs))
+	(jpg-code dcs '(slot_dmax slot_dvp slot_dmin slot_dvals))
+	(jpg-code acs '(slot_amax slot_avp slot_amin slot_avals)))
+
 (defun jpg-mcus-comp ()
 	;this component: its table, its sampling and its plane's width, its two
 	;codes, each a list of four nums, and its last dc. at i by 8, h v w its
@@ -889,14 +896,6 @@
 	(assign `((,codes +array_begin)) `(,codes))
 	(jpg-mcus-codes))
 
-(defun jpg-mcus-codes ()
-	;the component's dc and ac codes, of its codes
-	(vp-rdef (dcs acs) '(:r3 :r4))
-	(load-fields codes '(0 +ptr_size) `(,dcs ,acs))
-	(assign `((,dcs +array_begin) (,acs +array_begin)) `(,dcs ,acs))
-	(jpg-code dcs '(slot_dmax slot_dvp slot_dmin slot_dvals))
-	(jpg-code acs '(slot_amax slot_avp slot_amin slot_avals)))
-
 (defun jpg-mcus-dc ()
 	;the dc, a difference from the last: size its bits, diff it, q the
 	;first of the table, cs c
@@ -909,6 +908,21 @@
 	(assign `(,dc (,q 0)) `((:rsp slot_dc) ,q))
 	(vp-mul-rr q dc)
 	(assign `(,dc) `((,cs 0))))
+
+(defun jpg-mcus-ac ()
+	;v by its table into c at the zig zag of k, and k on: q and zz the
+	;table and the zig zag, then what they have at k, cs c
+	(vp-rdef (cs k q zz) '(:r3 :r4 :r5 :r6))
+	(load-fields :rsp '(slot_qp slot_zp slot_cp slot_k) `(,q ,zz ,cs ,k))
+	(vp-shl-cr 3 k)
+	(vp-load-rrr q k q)
+	(vp-mul-rr q v)
+	(vp-load-rrr zz k zz)
+	(vp-shl-cr 3 zz)
+	(vp-store-rrr v cs zz)
+	(vp-shr-cr 3 k)
+	(vp-add-cr 1 k)
+	(assign `(,k) '((:rsp slot_k))))
 
 (defun jpg-mcus-acs ()
 	;the acs, runs of 0 and a number, in zig zag order: run the 0s, size
@@ -935,21 +949,6 @@
 			(jpg-mcus-ac)
 		(endif)
 	(loop-until `(,k >= 64)))
-
-(defun jpg-mcus-ac ()
-	;v by its table into c at the zig zag of k, and k on: q and zz the
-	;table and the zig zag, then what they have at k, cs c
-	(vp-rdef (cs k q zz) '(:r3 :r4 :r5 :r6))
-	(load-fields :rsp '(slot_qp slot_zp slot_cp slot_k) `(,q ,zz ,cs ,k))
-	(vp-shl-cr 3 k)
-	(vp-load-rrr q k q)
-	(vp-mul-rr q v)
-	(vp-load-rrr zz k zz)
-	(vp-shl-cr 3 zz)
-	(vp-store-rrr v cs zz)
-	(vp-shr-cr 3 k)
-	(vp-add-cr 1 k)
-	(assign `(,k) '((:rsp slot_k))))
 
 (defun jpg-mcus-at ()
 	;its pixels, at block by and bx of this MCU of the plane, to op: at the
@@ -1098,32 +1097,6 @@
 		(jpg-code codes '(slot_cmax slot_cvp slot_cmin slot_cvals))
 	(endif))
 
-(defun jpg-scan-block ()
-	;where the block's numbers are, 64 a block, to base, and by the kind
-	;those of it the scan has: y my then the row of blocks, x mx then the
-	;block along
-	(vp-rdef (kind y vs by bw x m hs bx) '(:r0 :r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8))
-	(load-fields :rsp '(slot_my slot_vs slot_by slot_bw slot_mx slot_m slot_hs slot_bx slot_kind)
-		`(,y ,vs ,by ,bw ,x ,m ,hs ,bx ,kind))
-	(vp-mul-rr vs y)
-	(vp-add-rr by y)
-	(vp-mul-rr bw y)
-	(vp-add-rr m x)
-	(vp-mul-rr hs x)
-	(vp-add-rr bx x)
-	(vp-add-rr x y)
-	(vp-shl-cr 6 y)
-	(assign `(,y) '((:rsp slot_base)))
-	(vpif `(,kind = 0))
-		(jpg-scan-dc-first)
-	(elseif `(,kind = 1))
-		(jpg-scan-dc-next)
-	(elseif `(,kind = 2))
-		(jpg-scan-ac-first)
-	(else)
-		(jpg-scan-ac-next)
-	(endif))
-
 (defun jpg-scan-dc-first ()
 	;the first bits of the dc, a difference from the last: size its bits,
 	;diff it, val the dc, by low to cs at base
@@ -1138,6 +1111,15 @@
 	(vp-shl-cr 3 at)
 	(vp-store-rrr val cs at))
 
+(defun jpg-scan-dc-bit ()
+	;p1 or'd into the dc, cs at base
+	(vp-rdef (p1 dc cs at) '(:r3 :r4 :r5 :r6))
+	(load-fields :rsp '(slot_cp slot_base slot_p1) `(,cs ,at ,p1))
+	(vp-shl-cr 3 at)
+	(vp-load-rrr cs at dc)
+	(vp-or-rr p1 dc)
+	(vp-store-rrr dc cs at))
+
 (defun jpg-scan-dc-next ()
 	;the next bit of the dc, and val 0
 	(vp-rdef (val bit) '(:r3 :r9))
@@ -1148,35 +1130,13 @@
 	(vp-xor-rr val val)
 	(assign `(,val) '((:rsp slot_val))))
 
-(defun jpg-scan-dc-bit ()
-	;p1 or'd into the dc, cs at base
-	(vp-rdef (p1 dc cs at) '(:r3 :r4 :r5 :r6))
-	(load-fields :rsp '(slot_cp slot_base slot_p1) `(,cs ,at ,p1))
-	(vp-shl-cr 3 at)
-	(vp-load-rrr cs at dc)
-	(vp-or-rr p1 dc)
-	(vp-store-rrr dc cs at))
-
-(defun jpg-scan-ac-first ()
-	;the first bits of a band of the acs, or a block passed over, val the
-	;blocks still to pass over
-	(vp-rdef (val) '(:r3))
-	(assign '((:rsp slot_val)) `(,val))
-	(vpif `(,val /= 0))
-		(vp-sub-cr 1 val)
-		(assign `(,val) '((:rsp slot_val)))
-	(else)
-		(jpg-scan-band)
-	(endif))
-
-(defun jpg-scan-band ()
-	;the band from start to end
-	(vp-rdef (start end) '(:r3 :r4))
-	(load-fields :rsp '(slot_start slot_end) `(,start ,end))
-	(assign `(,start) '((:rsp slot_k)))
-	(vpif `(,start <= ,end))
-		(jpg-scan-band-loop)
-	(endif))
+(defun jpg-scan-put ()
+	;v by low to where it goes, addr
+	(vp-rdef (low addr) '(:r3 :r4))
+	(assign '((:rsp slot_low)) `(,low))
+	(vp-shl-rr low v)
+	(jpg-at addr)
+	(assign `(,v) `((,addr 0))))
 
 (defun jpg-scan-band-loop ()
 	;run the 0s, size the number's bits, v it, k where, end the last
@@ -1206,24 +1166,54 @@
 		(load-fields :rsp '(slot_end slot_k) `(,end ,k))
 	(loop-until `(,k > ,end)))
 
-(defun jpg-scan-put ()
-	;v by low to where it goes, addr
-	(vp-rdef (low addr) '(:r3 :r4))
-	(assign '((:rsp slot_low)) `(,low))
-	(vp-shl-rr low v)
-	(jpg-at addr)
-	(assign `(,v) `((,addr 0))))
-
-(defun jpg-scan-ac-next ()
-	;the next bit of each that is not 0, and those that are new: start, k
-	;from it, val the blocks still to pass over
-	(vp-rdef (start val) '(:r3 :r4))
-	(load-fields :rsp '(slot_start slot_val) `(,start ,val))
+(defun jpg-scan-band ()
+	;the band from start to end
+	(vp-rdef (start end) '(:r3 :r4))
+	(load-fields :rsp '(slot_start slot_end) `(,start ,end))
 	(assign `(,start) '((:rsp slot_k)))
-	(vpif `(,val = 0))
-		(jpg-scan-refine)
-	(endif)
-	(jpg-scan-old))
+	(vpif `(,start <= ,end))
+		(jpg-scan-band-loop)
+	(endif))
+
+(defun jpg-scan-ac-first ()
+	;the first bits of a band of the acs, or a block passed over, val the
+	;blocks still to pass over
+	(vp-rdef (val) '(:r3))
+	(assign '((:rsp slot_val)) `(,val))
+	(vpif `(,val /= 0))
+		(vp-sub-cr 1 val)
+		(assign `(,val) '((:rsp slot_val)))
+	(else)
+		(jpg-scan-band)
+	(endif))
+
+(defun jpg-scan-past ()
+	;r the 0s still to pass, k where, addr its number and x it
+	(vp-rdef (r k end addr x) '(:r3 :r4 :r5 :r7 :r8))
+	(loop-start 'past)
+		(load-fields :rsp '(slot_end slot_k) `(,end ,k))
+		(breakif `(,k > ,end) 'past)
+		(jpg-at addr)
+		(assign `((,addr 0)) `(,x))
+		(vpif `(,x /= 0))
+			(jpg-refine addr)
+		(else)
+			(assign '((:rsp slot_r)) `(,r))
+			(breakif `(,r = 0) 'past)
+			(vp-sub-cr 1 r)
+			(assign `(,r) '((:rsp slot_r)))
+		(endif)
+		(jpg-k-on k 1)
+	(loop-end))
+
+(defun jpg-scan-new ()
+	;the new one v, if any, where it goes addr, if k is not past end
+	(vp-rdef (addr k end v) '(:r3 :r4 :r5 :r7))
+	(load-fields :rsp '(slot_v slot_end slot_k) `(,v ,end ,k))
+	(vpif `(,v /= 0) `(,k <= ,end))
+		(jpg-at addr)
+		(assign `(,v) `((,addr 0)))
+	(endif))
 
 (defun jpg-scan-refine ()
 	;run the 0s, size the number's bits, v it, 0, p1 or -p1, k where, end
@@ -1256,34 +1246,6 @@
 		(jpg-k-on k 1)
 	(loop-end))
 
-(defun jpg-scan-past ()
-	;r the 0s still to pass, k where, addr its number and x it
-	(vp-rdef (r k end addr x) '(:r3 :r4 :r5 :r7 :r8))
-	(loop-start 'past)
-		(load-fields :rsp '(slot_end slot_k) `(,end ,k))
-		(breakif `(,k > ,end) 'past)
-		(jpg-at addr)
-		(assign `((,addr 0)) `(,x))
-		(vpif `(,x /= 0))
-			(jpg-refine addr)
-		(else)
-			(assign '((:rsp slot_r)) `(,r))
-			(breakif `(,r = 0) 'past)
-			(vp-sub-cr 1 r)
-			(assign `(,r) '((:rsp slot_r)))
-		(endif)
-		(jpg-k-on k 1)
-	(loop-end))
-
-(defun jpg-scan-new ()
-	;the new one v, if any, where it goes addr, if k is not past end
-	(vp-rdef (addr k end v) '(:r3 :r4 :r5 :r7))
-	(load-fields :rsp '(slot_v slot_end slot_k) `(,v ,end ,k))
-	(vpif `(,v /= 0) `(,k <= ,end))
-		(jpg-at addr)
-		(assign `(,v) `((,addr 0)))
-	(endif))
-
 (defun jpg-scan-old ()
 	;a block with no new ones, the next bit of each that is not 0: val the
 	;blocks still to pass over, k where, addr its number and x it
@@ -1303,6 +1265,43 @@
 		(assign '((:rsp slot_val)) `(,val))
 		(vp-sub-cr 1 val)
 		(assign `(,val) '((:rsp slot_val)))
+	(endif))
+
+(defun jpg-scan-ac-next ()
+	;the next bit of each that is not 0, and those that are new: start, k
+	;from it, val the blocks still to pass over
+	(vp-rdef (start val) '(:r3 :r4))
+	(load-fields :rsp '(slot_start slot_val) `(,start ,val))
+	(assign `(,start) '((:rsp slot_k)))
+	(vpif `(,val = 0))
+		(jpg-scan-refine)
+	(endif)
+	(jpg-scan-old))
+
+(defun jpg-scan-block ()
+	;where the block's numbers are, 64 a block, to base, and by the kind
+	;those of it the scan has: y my then the row of blocks, x mx then the
+	;block along
+	(vp-rdef (kind y vs by bw x m hs bx) '(:r0 :r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8))
+	(load-fields :rsp '(slot_my slot_vs slot_by slot_bw slot_mx slot_m slot_hs slot_bx slot_kind)
+		`(,y ,vs ,by ,bw ,x ,m ,hs ,bx ,kind))
+	(vp-mul-rr vs y)
+	(vp-add-rr by y)
+	(vp-mul-rr bw y)
+	(vp-add-rr m x)
+	(vp-mul-rr hs x)
+	(vp-add-rr bx x)
+	(vp-add-rr x y)
+	(vp-shl-cr 6 y)
+	(assign `(,y) '((:rsp slot_base)))
+	(vpif `(,kind = 0))
+		(jpg-scan-dc-first)
+	(elseif `(,kind = 1))
+		(jpg-scan-dc-next)
+	(elseif `(,kind = 2))
+		(jpg-scan-ac-first)
+	(else)
+		(jpg-scan-ac-next)
 	(endif))
 
 (def-func (path-to-absolute "./jpg_scan"))

@@ -377,6 +377,18 @@
 	(some (lambda (d w) (if (< (setq at (- at (n2d w))) +double_0) (setq out d))) drivers weights)
 	out)
 
+(defun driver-make (hp params id learnt gain argb &optional spreads)
+	; (driver-make hp params id learnt gain argb [spreads]) -> driver
+	;a driver, +driver, of its shape, held to its limits, its network's
+	;params, :nil new, or new if they are not its network's, one kept of an
+	;older network, id, steps learnt, gain, colour and its spreads' logs,
+	;new if not given or not its heads'
+	(setq hp (hp-held hp))
+	(defq model (nn-model (hp-description hp)) fits (and params (= (length params) (nn-params model))))
+	(list hp model (if fits params (hp-start model)) id learnt gain argb
+		(if (and fits spreads (= (length spreads) (rl-spreads-size +race_heads)))
+			spreads (fill (doubles) (rl-spreads-size +race_heads) +rl_spread))))
+
 (defun train-child (parents weights total seed id argb)
 	; (train-child parents weights total seed id argb) -> (driver parent_id)
 	;a copy of a driver picked by roulette, (train-roulette), its network
@@ -391,18 +403,6 @@
 	(defq widths (map! (const second) (list description) 1 (- (length description) 2)))
 	(list (driver-make (list (length widths) widths (elem-get hp 2)) params id learnt 0 argb (cat spreads))
 		parent_id))
-
-(defun driver-make (hp params id learnt gain argb &optional spreads)
-	; (driver-make hp params id learnt gain argb [spreads]) -> driver
-	;a driver, +driver, of its shape, held to its limits, its network's
-	;params, :nil new, or new if they are not its network's, one kept of an
-	;older network, id, steps learnt, gain, colour and its spreads' logs,
-	;new if not given or not its heads'
-	(setq hp (hp-held hp))
-	(defq model (nn-model (hp-description hp)) fits (and params (= (length params) (nn-params model))))
-	(list hp model (if fits params (hp-start model)) id learnt gain argb
-		(if (and fits spreads (= (length spreads) (rl-spreads-size +race_heads)))
-			spreads (fill (doubles) (rl-spreads-size +race_heads) +rl_spread))))
 
 (defun train-argb (i)
 	; (train-argb i) -> argb

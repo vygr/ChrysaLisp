@@ -478,6 +478,11 @@
 	(. jobs :add (list (cat (setf-> (str-alloc +chunk_size) (+chunk_id id) (+chunk_cubes 0) (+chunk_x (if cave 1 0)))
 		(doubles-str (cat a mid b))))))
 
+(defun far-from (p)
+	; (far-from p) -> double
+	;how far a place is from the eye
+	(sqrt (nums-dot (defq d (nums-sub p eye)) d)))
+
 (defun leg-came (leg data)
 	; (leg-came leg data)
 	;the line down the middle of a leg, from a child, in place of its curve,
@@ -487,62 +492,6 @@
 	(elem-set leg 1 pts)
 	(elem-set leg 2 :t)
 	(elem-set leg 4 at))
-
-(defun choose-next ()
-	; (choose-next)
-	;the next junction of the auto pilot, a tunnel from the one it is going
-	;to. It travels: the tunnel most nearly the way it is going wins, with a
-	;little chance in it, and never back the way it came unless there is no
-	;other. Over the reef a shaft down pulls hard, so it goes caving now and
-	;then; in the caves it follows the way out, (way-out). The way to it put
-	;on the route
-	(defq here going came_key (str came) all (filter (lambda (option) (open-way? here option)) (links-of here)))
-	(if (empty? all) (setq all (links-of here)))
-	(defq options (filter (lambda ((to &ignore)) (nql (str to) came_key)) all))
-	(if (empty? options) (setq options all))
-	;in the caves it is always on its way out of them, not back the way it
-	;came in if there is another; and if the search goes too far, back the
-	;way it came through them, the junctions it has passed
-	(cond
-		((< (second here) 0) (push trail here))
-		(:t (if (nempty? trail) (setq cave_left (pii-time))) (setq trail (list))))
-	(when (and (< (second here) 0) (empty? escape))
-		(setq escape (way-out here came))
-		(if (empty? escape) (setq escape (way-out here)))
-		(if (empty? escape) (setq escape (slice trail -2 0))))
-	;on the way out of the caves, the next junction of it, if it is a way on
-	(when (nempty? escape)
-		(defq next_key (str (first escape)) on (filter (lambda ((to &ignore)) (eql (str to) next_key)) options))
-		(setq escape (if (nempty? on) (progn (setq options on) (slice escape 1 -1)) (list))))
-	;over the reef, keen to go caving once it has been out a while
-	(defq a (junction-of here) best :nil best_score +double_0 level (second here)
-		keen (> (- (pii-time) cave_left) +cave_rest))
-	(each (lambda (option)
-			(bind '((& l &ignore) &ignore) option)
-			(defq way (nums-sub (junction-of (first option)) a) score (+ (nums-dot (unit way) forward)
-				(* (n2d (random 1000)) +choose_chance)
-				(cond
-					((not keen) +double_0)
-					;a shaft down from here, or a junction with one under it
-					((and (= level 0) (< l level)) +dive_pull)
-					((and (= level 0) (has-shaft (first option))) +seek_pull)
-					(+double_0))))
-			(when (or (not best) (> score best_score)) (setq best option best_score score)))
-		options)
-	(bind '(to pair k) best)
-	(defq b (junction-of to) roll (random 100)
-		mid (nums-add (nums-scale (nums-add a b) +double_1/2) (field_bend (at-cell pair) (n2d k))))
-	;over the open water an outing on the way to it: along a formation that
-	;comes up to the surface, round it if small, if there is one ahead, or down over the seabed, or
-	;just on to it
-	(cond
-		((and (= level 0) (= (second to) 0) (< roll +circle_chance) (defq c (pinnacle-near a))
-			(edge-legs a c b)))
-		((and (= level 0) (= (second to) 0) (< roll (+ +circle_chance +skim_chance)))
-			(elem-set mid 1 (+ (field_bed (doubles (first mid) (third mid))) +skim_over))
-			(leg-ask a mid b :nil))
-		((leg-ask a mid b (or (< level 0) (< (second to) 0)))))
-	(setq came here going to))
 
 (defun pinnacle-near (a)
 	; (pinnacle-near a) -> :nil | doubles
@@ -608,6 +557,62 @@
 			(leg-ask end (nums-scale (nums-add end b) +double_1/2) b :nil)
 			:t)))
 
+(defun choose-next ()
+	; (choose-next)
+	;the next junction of the auto pilot, a tunnel from the one it is going
+	;to. It travels: the tunnel most nearly the way it is going wins, with a
+	;little chance in it, and never back the way it came unless there is no
+	;other. Over the reef a shaft down pulls hard, so it goes caving now and
+	;then; in the caves it follows the way out, (way-out). The way to it put
+	;on the route
+	(defq here going came_key (str came) all (filter (lambda (option) (open-way? here option)) (links-of here)))
+	(if (empty? all) (setq all (links-of here)))
+	(defq options (filter (lambda ((to &ignore)) (nql (str to) came_key)) all))
+	(if (empty? options) (setq options all))
+	;in the caves it is always on its way out of them, not back the way it
+	;came in if there is another; and if the search goes too far, back the
+	;way it came through them, the junctions it has passed
+	(cond
+		((< (second here) 0) (push trail here))
+		(:t (if (nempty? trail) (setq cave_left (pii-time))) (setq trail (list))))
+	(when (and (< (second here) 0) (empty? escape))
+		(setq escape (way-out here came))
+		(if (empty? escape) (setq escape (way-out here)))
+		(if (empty? escape) (setq escape (slice trail -2 0))))
+	;on the way out of the caves, the next junction of it, if it is a way on
+	(when (nempty? escape)
+		(defq next_key (str (first escape)) on (filter (lambda ((to &ignore)) (eql (str to) next_key)) options))
+		(setq escape (if (nempty? on) (progn (setq options on) (slice escape 1 -1)) (list))))
+	;over the reef, keen to go caving once it has been out a while
+	(defq a (junction-of here) best :nil best_score +double_0 level (second here)
+		keen (> (- (pii-time) cave_left) +cave_rest))
+	(each (lambda (option)
+			(bind '((& l &ignore) &ignore) option)
+			(defq way (nums-sub (junction-of (first option)) a) score (+ (nums-dot (unit way) forward)
+				(* (n2d (random 1000)) +choose_chance)
+				(cond
+					((not keen) +double_0)
+					;a shaft down from here, or a junction with one under it
+					((and (= level 0) (< l level)) +dive_pull)
+					((and (= level 0) (has-shaft (first option))) +seek_pull)
+					(+double_0))))
+			(when (or (not best) (> score best_score)) (setq best option best_score score)))
+		options)
+	(bind '(to pair k) best)
+	(defq b (junction-of to) roll (random 100)
+		mid (nums-add (nums-scale (nums-add a b) +double_1/2) (field_bend (at-cell pair) (n2d k))))
+	;over the open water an outing on the way to it: along a formation that
+	;comes up to the surface, round it if small, if there is one ahead, or down over the seabed, or
+	;just on to it
+	(cond
+		((and (= level 0) (= (second to) 0) (< roll +circle_chance) (defq c (pinnacle-near a))
+			(edge-legs a c b)))
+		((and (= level 0) (= (second to) 0) (< roll (+ +circle_chance +skim_chance)))
+			(elem-set mid 1 (+ (field_bed (doubles (first mid) (third mid))) +skim_over))
+			(leg-ask a mid b :nil))
+		((leg-ask a mid b (or (< level 0) (< (second to) 0)))))
+	(setq came here going to))
+
 (defun junction-ahead ()
 	; (junction-ahead) -> cell
 	;the junction of the open water round the eye most nearly the way it is
@@ -672,6 +677,21 @@
 		(elem-set p 1 (min (second p) (- +surface +under_surface))))
 	p)
 
+(defun clear-of-stones (p clear)
+	; (clear-of-stones p clear) -> (p moved ids)
+	;p moved out of the stones near it, and as far clear of them as asked,
+	;each as its bound is in the world of them, a box or a ball baked of its
+	;mesh, turned and sized as it lies, met by lib/physics, and out of a
+	;shark or a ray, each a box turned as it swims, fish.inc; how far it was
+	;moved, and the numbers of those it was moved out of. Weed and the
+	;schools it swims through
+	(defq moved +double_0 ids (list))
+	(each (lambda ((id depth way &ignore))
+			(push ids id)
+			(setq p (nums-sub p (nums-scale way depth)) moved (+ moved depth)))
+		(. stone_world :near p clear (const (bit-mask +type_stone +type_shark +type_ray))))
+	(list p moved ids))
+
 (defun pilot-avoid (nav aim)
 	; (pilot-avoid nav aim) -> doubles
 	;the lines know nothing of the stones: the first place on the way to the
@@ -682,11 +702,6 @@
 			(bind '(q moved &ignore) (clear-of-stones (nums-add eye (nums-scale to (n2d along))) +aim_clear))
 			(if (> moved +double_0) q))
 		'(0.35 0.7 1)) aim))
-
-(defun far-from (p)
-	; (far-from p) -> double
-	;how far a place is from the eye
-	(sqrt (nums-dot (defq d (nums-sub p eye)) d)))
 
 (defun auto-turn (dt)
 	; (auto-turn dt)
@@ -732,21 +747,6 @@
 			(nav-turn-pointer pilot dt)
 			(setq forward (get :way pilot) up (get :up pilot))))
 	dt)
-
-(defun clear-of-stones (p clear)
-	; (clear-of-stones p clear) -> (p moved ids)
-	;p moved out of the stones near it, and as far clear of them as asked,
-	;each as its bound is in the world of them, a box or a ball baked of its
-	;mesh, turned and sized as it lies, met by lib/physics, and out of a
-	;shark or a ray, each a box turned as it swims, fish.inc; how far it was
-	;moved, and the numbers of those it was moved out of. Weed and the
-	;schools it swims through
-	(defq moved +double_0 ids (list))
-	(each (lambda ((id depth way &ignore))
-			(push ids id)
-			(setq p (nums-sub p (nums-scale way depth)) moved (+ moved depth)))
-		(. stone_world :near p clear (const (bit-mask +type_stone +type_shark +type_ray))))
-	(list p moved ids))
 
 (defun stone-attach (key stone)
 	; (stone-attach key stone)

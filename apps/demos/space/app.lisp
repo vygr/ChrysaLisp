@@ -360,6 +360,16 @@
 		(setq canvas square))
 	(. (shader-strip-picture canvas) :swap +swap_write))
 
+(defun place-ahead (at)
+	; (place-ahead at) -> double
+	;how far ahead of the eye a place is, along its way, where it is nearest
+	(nums-dot (way-from-eye at eye) forward))
+
+(defun place-distance (at)
+	; (place-distance at) -> double
+	;how far from the eye a place is, where it is nearest
+	(sqrt (nums-dot (defq r (way-from-eye at eye)) r)))
+
 (defun visit-want (right)
 	; (visit-want right) -> doubles
 	;the way the auto pilot wants to go: a run through the cluster of the
@@ -398,16 +408,6 @@
 			(sky-unit (nums-add r (nums-scale right (* side (+ (* bulk +station_reach) +visit_side))))))
 		((sky-unit (nums-add forward (nums-add (nums-scale right +drift)
 			(nums-scale up (* +bob (sin (/ (n2d now) +bob_long))))))))))
-
-(defun place-ahead (at)
-	; (place-ahead at) -> double
-	;how far ahead of the eye a place is, along its way, where it is nearest
-	(nums-dot (way-from-eye at eye) forward))
-
-(defun place-distance (at)
-	; (place-distance at) -> double
-	;how far from the eye a place is, where it is nearest
-	(sqrt (nums-dot (defq r (way-from-eye at eye)) r)))
 
 (defun place-near (at)
 	; (place-near at) -> doubles
@@ -524,6 +524,40 @@
 	(if level (list level (if (< level (length +rock_lods))
 		(min +double_1 (max +double_0 (/ (- (/ by (elem-get +rock_lods level)) +morph_from) (- +morph_to +morph_from))))
 		+double_0))))
+
+(defun lamp-key (x y z cell)
+	; (lamp-key x y z cell) -> num
+	;the cell of the lamps a place is in, cells as wide as a lamp lights,
+	;round the eye
+	(+ (* (+ (n2i (floor (/ x cell))) 4096) 67108864)
+		(* (+ (n2i (floor (/ y cell))) 4096) 8192) (+ (n2i (floor (/ z cell))) 4096)))
+
+(defun rock-buoy (x y z &optional own)
+	; (rock-buoy x y z [own]) -> ((rock_lamp_at place) (rock_lamp colour))
+	;the lamp of the buoy nearest a rock at x y z, near enough to light it,
+	;where it is and as bright as it is, or none: of the lamps near
+	;enough to the eye to light a rock it sees
+	;a bomb's or a blast's before any buoy's; a buoy lit so, the lamp at
+	;own its own, not one that lights it
+	;by the squares of how far, one way first, the most lamps passed so
+	(defq best :nil best_d (const (* +blast_light_far +blast_light_far)))
+	(each (lambda ((lx ly lz at colour))
+			(defq dx (- lx x))
+			(when (< (* dx dx) best_d)
+				(defq dy (- ly y) dz (- lz z) d (+ (* dx dx) (* dy dy) (* dz dz)))
+				(if (< d best_d) (setq best_d d best (list at colour)))))
+		(ifn (. blast_cells :find (lamp-key x y z +blast_light_far)) '()))
+	(unless best
+		(setq best_d (const (* +buoy_light_far +buoy_light_far)))
+		(each (lambda ((lx ly lz at colour))
+				(defq dx (- lx x))
+				(when (< (* dx dx) best_d)
+					(defq dy (- ly y) dz (- lz z) d (+ (* dx dx) (* dy dy) (* dz dz)))
+					(and (< d best_d) (not (eql at own)) (setq best_d d best (list at colour)))))
+			(ifn (. lamp_cells :find (lamp-key x y z +buoy_light_far)) '())))
+	(if best
+		(list (list 'rock_lamp_at (first best)) (list 'rock_lamp (nums-scale (second best) +buoy_power)))
+		lamp_dark))
 
 (defun rock-draws (view sides)
 	; (rock-draws view sides) -> draws
@@ -642,6 +676,32 @@
 		sprays)
 	out)
 
+(defun lamp-spans (v cell)
+	; (lamp-spans v cell) -> (v0 v v1)
+	;a place in each of the three cells a lamp at v reaches over, each as
+	;wide as its reach
+	(list (- v cell) v (+ v cell)))
+
+(defun lamp-cells (near cell)
+	; (lamp-cells near cell) -> fmap
+	;the lamps near by the cells they may light a rock in, each in every
+	;cell its reach, cell, is over, three each way, so a rock looks over
+	;only those of its own cell, rock-buoy; each as (x y z at colour)
+	(defq cells (Fmap 101))
+	(each (lambda ((at colour))
+			(bind '(x y z) at)
+			(defq lamp (list x y z at colour))
+			(each (lambda (cx)
+					(each (lambda (cy)
+							(each (lambda (cz)
+									(defq key (lamp-key cx cy cz cell) had (. cells :find key))
+									(if had (push had lamp) (. cells :insert key (list lamp))))
+								(lamp-spans z cell)))
+						(lamp-spans y cell)))
+				(lamp-spans x cell)))
+		near)
+	cells)
+
 (defun buoy-lamps ()
 	;each buoy's lamp now: where it is, nearest the eye, on top of the buoy,
 	;and as bright as it is, a flash of its colour or the dim glow between,
@@ -664,39 +724,6 @@
 		lamp_cells (lamp-cells lamps_near +buoy_light_far)
 		;the one lamp of the frame of a rock no lamp lights, at the eye, dark
 		lamp_dark (list (list 'rock_lamp_at eye) (list 'rock_lamp +dark))))
-
-(defun lamp-spans (v cell)
-	; (lamp-spans v cell) -> (v0 v v1)
-	;a place in each of the three cells a lamp at v reaches over, each as
-	;wide as its reach
-	(list (- v cell) v (+ v cell)))
-
-(defun lamp-key (x y z cell)
-	; (lamp-key x y z cell) -> num
-	;the cell of the lamps a place is in, cells as wide as a lamp lights,
-	;round the eye
-	(+ (* (+ (n2i (floor (/ x cell))) 4096) 67108864)
-		(* (+ (n2i (floor (/ y cell))) 4096) 8192) (+ (n2i (floor (/ z cell))) 4096)))
-
-(defun lamp-cells (near cell)
-	; (lamp-cells near cell) -> fmap
-	;the lamps near by the cells they may light a rock in, each in every
-	;cell its reach, cell, is over, three each way, so a rock looks over
-	;only those of its own cell, rock-buoy; each as (x y z at colour)
-	(defq cells (Fmap 101))
-	(each (lambda ((at colour))
-			(bind '(x y z) at)
-			(defq lamp (list x y z at colour))
-			(each (lambda (cx)
-					(each (lambda (cy)
-							(each (lambda (cz)
-									(defq key (lamp-key cx cy cz cell) had (. cells :find key))
-									(if had (push had lamp) (. cells :insert key (list lamp))))
-								(lamp-spans z cell)))
-						(lamp-spans y cell)))
-				(lamp-spans x cell)))
-		near)
-	cells)
 
 (defun thrust-load ()
 	; (thrust-load) -> :nil | doubles
@@ -966,33 +993,6 @@
 					(list near colour))
 				blasts))
 		blast_cells (lamp-cells blast_lamps +blast_light_far) blast_glows glows))
-
-(defun rock-buoy (x y z &optional own)
-	; (rock-buoy x y z [own]) -> ((rock_lamp_at place) (rock_lamp colour))
-	;the lamp of the buoy nearest a rock at x y z, near enough to light it,
-	;where it is and as bright as it is, or none: of the lamps near
-	;enough to the eye to light a rock it sees
-	;a bomb's or a blast's before any buoy's; a buoy lit so, the lamp at
-	;own its own, not one that lights it
-	;by the squares of how far, one way first, the most lamps passed so
-	(defq best :nil best_d (const (* +blast_light_far +blast_light_far)))
-	(each (lambda ((lx ly lz at colour))
-			(defq dx (- lx x))
-			(when (< (* dx dx) best_d)
-				(defq dy (- ly y) dz (- lz z) d (+ (* dx dx) (* dy dy) (* dz dz)))
-				(if (< d best_d) (setq best_d d best (list at colour)))))
-		(ifn (. blast_cells :find (lamp-key x y z +blast_light_far)) '()))
-	(unless best
-		(setq best_d (const (* +buoy_light_far +buoy_light_far)))
-		(each (lambda ((lx ly lz at colour))
-				(defq dx (- lx x))
-				(when (< (* dx dx) best_d)
-					(defq dy (- ly y) dz (- lz z) d (+ (* dx dx) (* dy dy) (* dz dz)))
-					(and (< d best_d) (not (eql at own)) (setq best_d d best (list at colour)))))
-			(ifn (. lamp_cells :find (lamp-key x y z +buoy_light_far)) '())))
-	(if best
-		(list (list 'rock_lamp_at (first best)) (list 'rock_lamp (nums-scale (second best) +buoy_power)))
-		lamp_dark))
 
 (defun buoy-tilt (axis)
 	; (buoy-tilt axis) -> mat4x4
@@ -1316,16 +1316,16 @@
 		(setq given start frame_took (- (pii-time) start)
 			took_avg (+ took_avg (/ (- frame_took took_avg) +pace_ease)))))
 
-(defun detail-fit (rate)
-	;the detail to what the CPU and the GPU keep up with, by the rate of the
-	;second gone, (Details) of lib/gpu/detail.inc
-	(when (. ladder :fit rate) (detail-set)))
-
 (defun detail-set ()
 	;the detail of the CPU's rung, and the sub-frames and the bump of the
 	;GPU's
 	(defq rung (. (. ladder :gpu) :rung))
 	(setq detail (. (. ladder :cpu) :rung) bump_less (sub-frames-past rung) sub_frames (sub-frames-rung rung)))
+
+(defun detail-fit (rate)
+	;the detail to what the CPU and the GPU keep up with, by the rate of the
+	;second gone, (Details) of lib/gpu/detail.inc
+	(when (. ladder :fit rate) (detail-set)))
 
 (defun bench-place ()
 	; (bench-place) -> (eye forward right up near far spread)

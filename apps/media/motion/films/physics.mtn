@@ -41,7 +41,8 @@
 	;the picture, each less than half the world, which wraps; the eye's
 	;half angle, and how fast each turns
 	+phys_dim 0xff3a424a +phys_radar (n2d 150) +phys_radar_px 150.0 +phys_far (n2d 300) +phys_far_px 300.0
-	+phys_sight (n2d 230) +phys_sight_px 230.0 +phys_half 0.5 +phys_turn 0.5)
+	+phys_sight (n2d 230) +phys_sight_px 230.0 +phys_half 0.5 +phys_turn 0.5
+	+phys_mid_x (n2d 320) +phys_mid_y (n2d 240))
 
 ;;;;;;;;;;;;;;;;
 ; things to make
@@ -571,7 +572,7 @@
 	(when (eql (get :beat stage) :cast)
 		(def stage :beam_a (+ (get :beam_a stage) (* +phys_turn dt)))
 		(defq a (get :beam_a stage) ux (cos a) uy (sin a)
-			hit (. (get :ros_world stage) :cast (doubles (n2d 320) (n2d 240) +double_0)
+			hit (. (get :ros_world stage) :cast (doubles +phys_mid_x +phys_mid_y +double_0)
 				(doubles (n2d ux) (n2d uy) +double_0) +phys_far)
 			d (if hit (n2q (second hit)) +phys_far_px))
 		(. fig :set_outline (list (list :nil (path 0.0 0.0 (* d ux) (* d uy)))))
@@ -611,7 +612,7 @@
 		(defq a (get :eye_a stage) l (- (+ a +phys_half) +fp_hpi) r (+ (- a +phys_half) +fp_hpi)
 			;each side a plane through the eye, its way in
 			sides (doubles (n2d (cos l)) (n2d (sin l)) +double_0 (n2d (cos r)) (n2d (sin r)) +double_0)
-			seen (. (get :ros_world stage) :view (doubles (n2d 320) (n2d 240) +double_0) sides +phys_sight)
+			seen (. (get :ros_world stage) :view (doubles +phys_mid_x +phys_mid_y +double_0) sides +phys_sight)
 			field (path 0.0 0.0))
 		(times 13
 			(defq b (+ (- a +phys_half) (* (n2q (!)) (/ +phys_half 6.0))))

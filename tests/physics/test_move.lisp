@@ -187,7 +187,7 @@
 (assert-list-eq "the VP step gives the Lisp's, every double" '(860 8889079726843226959) (m-digest m_v))
 (assert-true "and they went somewhere" (not (eql (. m_v :place 0) (. (m-world) :place 0))))
 (assert-error "a part of a body not a doubles" (progn (. m_v :set 2 :accel (list 1 2 3)) (. m_v :step +m_dt))
-	{(move-step dt wrap})
+	{(move-step dt wrap places vels shoves kicks spins faces accels flows drags tops cruises rates takes aligns follow_rates follows kin live)})
 
 ;the pulls of a step, all in one go, in VP: each pair pulled as the same
 ;sums in Lisp have it, to the bit; no further than the reach; round the
