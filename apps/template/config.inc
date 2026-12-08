@@ -6,7 +6,7 @@
 ;see docs/ai_digest/app_configuration.md. Only the state of the app, not
 ;where its window was
 
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 
 (defq *config* :nil +config_version 100 +config_file (cat (get :home *env*) "template.tre"))
 
@@ -18,12 +18,7 @@
 	;the defaults with what was kept laid over them, so a key added since it
 	;was kept has its default, and one no longer used is passed over. A file
 	;of a later version than this, or none, gives the defaults
-	(setq *config* (config-default))
-	(and (defq old (with-read-lock +config_file
-				(tree-load (file-stream +config_file))))
-		(<= +config_since (ifn (. old :find :version) 0) +config_version)
-		(. old :each (lambda (key val)
-			(unless (eql key :version) (. *config* :insert key val))))))
+	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-apply ()
 	;the app as the config says, the tab shown and the buttons' colours
@@ -41,5 +36,4 @@
 
 (defun config-save ()
 	(config-update)
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))

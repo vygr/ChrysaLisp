@@ -435,6 +435,15 @@ Filesystem traversal, dependency analysis, and path resolution.
 	*	`(cache-key what sources) -> str`, `(cache-read file) -> :nil |
 		str`, `(cache-trim folder keep_most [spare])`.
 
+*	**`config-kept` / `config-keep`**: An app's settings in a `.tre` of
+	the user's home, `lib/files/config.inc`, read and written under the
+	lock service, what was kept laid over the app's defaults when its
+	version is one the app can take, `docs/ai_digest/app_configuration.md`.
+
+	*	`(config-kept file version defaults) -> emap`
+
+	*	`(config-keep file config) -> config`
+
 *	**`files-scan`**: A source file read as its forms' heads and lines.
 
 	*	`(files-scan path [end heads]) -> ((kind line name ...) ...)`
@@ -2332,8 +2341,9 @@ diagrams made by a program. Nothing of it needs a screen.
 
 	*	`(cwb-find doc id) -> :nil | (item layer_index holder)`
 
-*	**`cwb-d` / `cwb-d-line` / `cwb-d-points` / `cwb-d-paths` / `cwb-d-rect`
-	/ `cwb-d-ellipse` / `cwb-d-arc` / `cwb-num`**: The d of a shape made.
+*	**`cwb-d` / `cwb-d-line` / `cwb-d-points` / `cwb-d-paths` /
+	`cwb-d-dashes` / `cwb-d-rect` / `cwb-d-ellipse` / `cwb-d-arc` /
+	`cwb-num`**: The d of a shape made.
 
 	*	`(cwb-d-rect x y x1 y1 [r]) -> d`
 
@@ -2426,6 +2436,8 @@ diagrams made by a program. Nothing of it needs a screen.
 	*	`(dia-scene) -> scene`
 
 	*	`(dia-put scene name part x y) -> scene`
+
+	*	`(dia-shape scene d [key val] ...) -> scene`
 
 	*	`(dia-join scene from to [label heads bend]) -> scene`
 

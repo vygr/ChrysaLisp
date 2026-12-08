@@ -1,7 +1,7 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "apps/system/files/picker.inc")
 (import "lib/files/names.inc")
 (import "lib/media/module.inc")
@@ -518,12 +518,7 @@
 	;was kept has its default, and one no longer used is passed over. A file
 	;of a later version than this, or none, gives the defaults,
 	;docs/ai_digest/app_configuration.md
-	(setq *config* (config-default))
-	(and (defq old (with-read-lock +config_file
-				(tree-load (file-stream +config_file))))
-		(<= +config_since (ifn (. old :find :version) 0) +config_version)
-		(. old :each (lambda (key val)
-			(unless (eql key :version) (. *config* :insert key val)))))
+	(setq *config* (config-kept +config_file +config_version (config-default)))
 	;a favourite kept by its path, as one played from a search once was,
 	;by its file's name
 	(setq *favourites* (map (# (list (path-name (first %0)) (second %0))) (. *config* :find :favourites))
@@ -545,8 +540,7 @@
 	(scatter *config* :favourites *favourites* :jukebox *jukebox* :shuffled *shuffled*
 		:list_at *list_at* :browse *browse* :charts *charts* :queue *queue* :order *order* :queue_at *queue_at*
 		:playing (if entry (list (first entry) (second entry) (if *current* (/ *heard* +rate) 0) state)))
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;
 ; the list, and fetching

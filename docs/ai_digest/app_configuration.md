@@ -14,7 +14,11 @@ The core philosophies behind this standard are:
     `config-save`. A small app keeps them in `app.lisp`, others in a
     `config.inc` of their own, as `apps/template/config.inc`,
     `apps/desktop/todo/config.inc` and `apps/games/chess/config.inc` do. A new
-    app starts from `apps/template`, so it starts with a `config.inc`.
+    app starts from `apps/template`, so it starts with a `config.inc`. The
+    file itself is read and written by `lib/files/config.inc`,
+    `(config-kept file version defaults)` and `(config-keep file config)`,
+    the migration method of section 5 said once for every app that uses
+    it.
 
 *   **Per-User Storage:** Each user's settings are stored in their own home
     directory (`(get :home *env*)`), ensuring that configurations are isolated
@@ -129,7 +133,7 @@ each of its four buttons.
 ; configuration
 ;;;;;;;;;;;;;;;
 
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 
 (defq *config* :nil +config_version 100 +config_file (cat (get :home *env*) "template.tre"))
 
@@ -141,12 +145,7 @@ each of its four buttons.
 	;the defaults with what was kept laid over them, so a key added since it
 	;was kept has its default, and one no longer used is passed over. A file
 	;of a later version than this, or none, gives the defaults
-	(setq *config* (config-default))
-	(and (defq old (with-read-lock +config_file
-				(tree-load (file-stream +config_file))))
-		(<= +config_since (ifn (. old :find :version) 0) +config_version)
-		(. old :each (lambda (key val)
-			(unless (eql key :version) (. *config* :insert key val))))))
+	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-apply ()
 	;the app as the config says, the tab shown and the buttons' colours
@@ -164,8 +163,7 @@ each of its four buttons.
 
 (defun config-save ()
 	(config-update)
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 ```
 
 *   **`config-default`**: the shape of what is kept, and its values the first
@@ -227,7 +225,9 @@ own, `(ifn (. *config* :find :mode) 0)`, so the version need not change, as
 ### The Migration Method
 
 The template's `config-load`: the defaults, with what was kept laid over
-them.
+them, `(config-kept +config_file +config_version (config-default))` of
+`lib/files/config.inc`, which reads the file under its lock and takes it
+only of a version from `+config_since` to the app's own.
 
 **Advantages of the Migration Method:**
 

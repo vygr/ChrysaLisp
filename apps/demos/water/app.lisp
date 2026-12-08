@@ -1,7 +1,7 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/detail.inc")
@@ -1393,17 +1393,11 @@
 (defun config-load ()
 	;the defaults with what was kept laid over them,
 	;docs/ai_digest/app_configuration.md
-	(setq *config* (config-default))
-	(and (defq old (with-read-lock +config_file
-				(tree-load (file-stream +config_file))))
-		(<= +config_since (ifn (. old :find :version) 0) +config_version)
-		(. old :each (lambda (key val)
-			(unless (eql key :version) (. *config* :insert key val))))))
+	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
 	(scatter *config* :mode mode :large (eql want +large) :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung))
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 (defun next-frame ()
 	;the next frame, if the last is whole

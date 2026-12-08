@@ -3301,6 +3301,25 @@ a way of a thing turned by q as it is to the world
 what it was told to do when it is over
 ```
 
+### config-keep
+
+```code
+(config-keep file config) -> config
+
+the settings written to file, for (config-kept) the next run
+```
+
+### config-kept
+
+```code
+(config-kept file version defaults) -> emap
+
+the defaults, an Emap, with what was kept in file laid over them but
+its :version. A file of a later version than this, from a newer copy,
+or older than +config_since, of the .tre encoding before, or none,
+gives the defaults
+```
+
 ### cpu
 
 ```code
@@ -3646,6 +3665,15 @@ of a path says where an arc ends and not where its middle is, that
 is worked out from the two ends, and when they are close together,
 an arc most of the way round, or across from each other, half way,
 there is little to work it out from: the arc came off its circle
+```
+
+### cwb-d-dashes
+
+```code
+(cwb-d-dashes points dash gap [closed]) -> d
+
+a line through each point in turn, points is x y x y ..., as dashes,
+each dash long with a gap after it, as (path-dash) makes them
 ```
 
 ### cwb-d-ellipse
@@ -4489,6 +4517,23 @@ is, and what lies under it all
 (dia-scene-doc scene [pad]) -> doc
 
 the document of a scene, its lines under its boxes
+```
+
+### dia-shape
+
+```code
+(dia-shape scene d [key val] ...) -> scene
+
+put a shape, a (cwb-d) path and its keys, :fill :stroke :width and the
+rest of (cwb-shape), over the parts of the scene, where its boxes are
+```
+
+### dia-shape-under
+
+```code
+(dia-shape-under scene d [key val] ...) -> scene
+
+put a shape under everything, as (dia-under) a part
 ```
 
 ### dia-side

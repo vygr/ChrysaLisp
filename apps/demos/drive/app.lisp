@@ -2,7 +2,7 @@
 (import "usr/env.inc")
 (import "lib/crypto/random.inc")
 (import "gui/lisp.inc")
-(import "service/lock/app.inc")
+(import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
@@ -1957,12 +1957,7 @@
 (defun config-load ()
 	;the defaults with what was kept laid over them,
 	;docs/ai_digest/app_configuration.md
-	(setq *config* (config-default))
-	(and (defq old (with-read-lock +config_file
-				(tree-load (file-stream +config_file))))
-		(<= +config_since (ifn (. old :find :version) 0) +config_version)
-		(. old :each (lambda (key val)
-			(unless (eql key :version) (. *config* :insert key val))))))
+	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-metres (v)
 	; (config-metres v) -> str
@@ -1996,8 +1991,7 @@
 		:large (eql want +large) :music music_on :day (n2i day_at)
 		:ride (if circuit (n2i (- ride (* (. circuit :find :length) (floor (/ ride (. circuit :find :length)))))) -1)
 		:riding riding :mode mode :detail_cpu (. (. detail :cpu) :rung) :detail_gpu (. (. detail :gpu) :rung))
-	(with-write-lock +config_file
-		(tree-save (file-stream +config_file +file_open_write) *config*)))
+	(config-keep +config_file *config*))
 
 (defun next-frame ()
 	;the next frame, if the last is whole; a new canvas goes on show once
