@@ -32,7 +32,7 @@
 
 	(entry :fixeds :mul `(,dst ,src1 ,src2))
 
-	(vec-map-idx (list src1 src2) (list dst) (list e0 e1)
+	(nums-map-idx (list src1 src2) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(# (vp-mul-rr %1 %0) (vp-asr-cr +fp_shift %0) %0))
 
@@ -56,7 +56,7 @@
 
 	(entry :fixeds :div `(,dst ,e1 ,high))
 
-	(vec-map-idx (list e1 high) (list dst) (list e0 e1)
+	(nums-map-idx (list e1 high) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(#	(gotoif `(,%%1 = 0) 'error)
 			(vp-shl-cr +fp_shift %0)
@@ -86,7 +86,7 @@
 
 	(entry :fixeds :mod `(,dst ,e1 ,high))
 
-	(vec-map-idx (list e1 high) (list dst) (list e0 e1)
+	(nums-map-idx (list e1 high) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(#	(gotoif `(,%%1 = 0) 'error)
 			(vp-cpy-rr %0 t0)
@@ -118,7 +118,7 @@
 
 	(entry :fixeds :frac `(,dst ,src1))
 
-	(vec-map-idx (list src1) (list dst) (list e0)
+	(nums-map-idx (list src1) (list dst) (list e0)
 		(list src1) (list dst1) (list idx1 idx2)
 		(# (vp-and-cr +fp_frac_mask %0) %0))
 
@@ -140,7 +140,7 @@
 
 	(entry :fixeds :floor `(,dst ,src1))
 
-	(vec-map-idx (list src1) (list dst) (list e0)
+	(nums-map-idx (list src1) (list dst) (list e0)
 		(list src1) (list dst1) (list idx1 idx2)
 		(# (vp-and-cr +fp_int_mask %0) %0))
 
@@ -162,7 +162,7 @@
 
 	(entry :fixeds :ceil `(,dst ,src1))
 
-	(vec-map-idx (list src1) (list dst) (list e0)
+	(nums-map-idx (list src1) (list dst) (list e0)
 		(list src1) (list dst1) (list idx1 idx2)
 		(#	(vp-cpy-rr %0 t0)
 			(vp-and-cr +fp_frac_mask t0)
@@ -191,7 +191,7 @@
 
 	(entry :fixeds :scale `(,dst ,src1 ,scale))
 
-	(vec-map-idx (list src1) (list dst) (list e0)
+	(nums-map-idx (list src1) (list dst) (list e0)
 		(list src1) (list dst1) (list idx1 idx2)
 		(# (vp-mul-rr scale %0) (vp-asr-cr +fp_shift %0) %0))
 
@@ -217,7 +217,7 @@
 
 	(entry :fixeds :add_scaled `(,dst ,src1 ,src2 ,scale))
 
-	(vec-map-idx (list src1 src2) (list dst) (list e0 e1)
+	(nums-map-idx (list src1 src2) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(# (vp-mul-rr scale %1) (vp-asr-cr +fp_shift %1) (vp-add-rr %1 %0) %0))
 
@@ -256,7 +256,7 @@
 
 	(entry :fixeds :dot `(,src ,dot))
 
-	(vec-reduce-idx (list src dot) (list e0 e1) (list src1 src2) (list idx1 idx2)
+	(nums-reduce-idx (list src dot) (list e0 e1) (list src1 src2) (list idx1 idx2)
 		(# (vp-mul-rr %0 %1) (vp-asr-cr +fp_shift %1) (vp-add-rr %1 dot))
 		(# (vp-sub-rr dot dot)))
 

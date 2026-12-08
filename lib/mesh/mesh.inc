@@ -22,7 +22,7 @@
 (defmacro Normal (p0 p1 p2)
 	;a triangle with no area adds nothing to a smooth normal; of the class
 	;of its corners, doubles or floats
-	`(vector-face-normal ,p0 ,p1 ,p2 (if (floats?? ,p0) +floats_zero3 +doubles_zero3)))
+	`(vec-face-normal ,p0 ,p1 ,p2 (if (floats?? ,p0) +floats_zero3 +doubles_zero3)))
 
 (defun mesh-singles (v)
 	; (mesh-singles v) -> floats
@@ -38,7 +38,7 @@
 	;of the class of vector, a vector rounded as a doubles, quant is of them
 	(defq vec_map (Fmap 101) vec_imap (nums) new_vecs (slice vector 0 0) idx -1)
 	(each (#
-			(defq q (vector-quant (nums-convert %0 (doubles)) +mesh_quant))
+			(defq q (vec-quant (nums-convert %0 (doubles)) +mesh_quant))
 			(unless (defq i (. vec_map :find q))
 				(. vec_map :insert q (setq idx (inc idx) i idx))
 				(push new_vecs (nums-convert q (slice vector 0 0))))
@@ -289,7 +289,7 @@
 					(push tris (elem-get corners at) (elem-get corners (+ at 3)) (elem-get corners (+ at 6)) 0))
 				'() 0 (/ (length corners) 9)))
 		(. obj :find :groups))
-	(bind '((cx cy cz) scale) (vector-bounds-sphere verts +vec4_size))
+	(bind '((cx cy cz) scale) (vec-bounds-sphere verts +vec4_size))
 	(defq scale (if (> scale +double_0) (recip scale) +double_1)
 		matrix (doubles
 			scale +double_0 +double_0 (* scale (neg cx))

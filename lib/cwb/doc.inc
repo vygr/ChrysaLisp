@@ -473,7 +473,7 @@
 	(if (cwb-group? item)
 		(each (lambda (kid)
 				(defq kid_box (ifn (elem-get kid +cwb_box) (cwb-box-put kid (third (cwb-flat kid)))))
-				(unless (eql kid_box :none) (setq box (vector-box-join-2d box kid_box))))
+				(unless (eql kid_box :none) (setq box (vec-box-join-2d box kid_box))))
 			(elem-get item +cwb_items))
 		(setq box (third (cwb-flat item))))
 	(cwb-box-put item box))
@@ -539,7 +539,7 @@
 		todo (rmap (# (list %0 m walk_near)) items))
 	(while (defq next (pop todo))
 		(bind '(item m walk_near) next)
-		(when (or (not walk_near) (and (defq walk_box (cwb-box item)) (vector-collide-boxes-2d walk_near walk_box)))
+		(when (or (not walk_near) (and (defq walk_box (cwb-box item)) (vec-collide-boxes-2d walk_near walk_box)))
 			(defq m (mat3x2-mul m (elem-get item +cwb_m)))
 			(cond
 				((cwb-group? item)
@@ -554,7 +554,7 @@
 	;that is turned has the box round its turned box, a little more than
 	;what it draws, as a turned shape has round its own
 	(defq box :nil)
-	(each (# (setq box (vector-box-join-2d box (cwb-box %0)))) items)
+	(each (# (setq box (vec-box-join-2d box (cwb-box %0)))) items)
 	(if (and box m (not (eql m +mat3x2_unity))) (mat3x2-box box m) box))
 
 (defun cwb-doc-bounds (doc)
@@ -562,7 +562,7 @@
 	;the bounds of the document as it is now, the box round all that every
 	;layer draws, :nil if nothing: the boxes its items keep, joined
 	(defq box :nil)
-	(each (lambda ((name flags items)) (setq box (vector-box-join-2d box (cwb-bounds items)))) (. doc :find :layers))
+	(each (lambda ((name flags items)) (setq box (vec-box-join-2d box (cwb-bounds items)))) (. doc :find :layers))
 	box)
 
 ;;;;;;;;;;;
@@ -833,7 +833,7 @@
 	;a group nowhere in the clip is not gone into, (cwb-walk)
 	(cwb-walk items m (lambda (shape m)
 			(bind '(fills strokes box &ignore) (cwb-flat shape))
-			(when (and box (or (not clip) (vector-collide-boxes-2d clip (mat3x2-box box m))))
+			(when (and box (or (not clip) (vec-collide-boxes-2d clip (mat3x2-box box m))))
 				(++ count)
 				(if (nempty? fills)
 					(.-> canvas (:set_color (elem-get shape +cwb_fill))
@@ -1001,8 +1001,8 @@
 			rule (if (eql (elem-get shape +cwb_rule) :evenodd) +winding_odd_even +winding_none_zero))
 		(some (lambda ((px py))
 				(defq p (path px py))
-				(or (and (nempty? fills) (vector-point-in-polygon p fills rule))
-					(and (nempty? strokes) (vector-point-in-polygon p strokes +winding_none_zero))))
+				(or (and (nempty? fills) (vec-point-in-polygon p fills rule))
+					(and (nempty? strokes) (vec-point-in-polygon p strokes +winding_none_zero))))
 			pts)))
 
 (defun cwb-hit (doc x y &optional tol m)
@@ -1020,7 +1020,7 @@
 			(unless (or found (bits? flags 1) (bits? flags 2))
 				(defq layer_index (!))
 				(each! (lambda (item)
-						(when (and (not found) (defq box (cwb-box item)) (vector-collide-boxes-2d local box))
+						(when (and (not found) (defq box (cwb-box item)) (vec-collide-boxes-2d local box))
 							(defq hit :nil)
 							(cwb-walk (list item) m (lambda (shape sm)
 									(and (not hit) (cwb-shape-hit? shape sm x y tol) (setq hit shape))) near)
@@ -1054,13 +1054,13 @@
 								(defq px (elem-get p (- n 2)) py (elem-get p (dec n)))
 								(while (and (not hit) (< i n))
 									(defq x (elem-get p i) y (elem-get p (inc i)))
-									(if (vector-collide-line-box-2d px py x y bx by bx1 by1) (setq hit :t))
+									(if (vec-collide-line-box-2d px py x y bx by bx1 by1) (setq hit :t))
 									(setq px x py y i (+ i 2))))
 							hit) (cat fills strokes))
 					;or the box is inside it, no edge near
-					(and (nempty? fills) (vector-point-in-polygon mid fills
+					(and (nempty? fills) (vec-point-in-polygon mid fills
 							(if (eql (elem-get shape +cwb_rule) :evenodd) +winding_odd_even +winding_none_zero)))
-					(and (nempty? strokes) (vector-point-in-polygon mid strokes +winding_none_zero)))))))
+					(and (nempty? strokes) (vec-point-in-polygon mid strokes +winding_none_zero)))))))
 
 (defun cwb-touch-box (doc box &optional m)
 	; (cwb-touch-box doc box [m]) -> ((item layer_index) ...)
@@ -1076,7 +1076,7 @@
 				(defq layer_index (!))
 				(each (lambda (item)
 						(defq hit :nil)
-						(and (defq ib (cwb-box item)) (vector-collide-boxes-2d local ib)
+						(and (defq ib (cwb-box item)) (vec-collide-boxes-2d local ib)
 							(cwb-walk (list item) m (lambda (shape sm)
 									(and (not hit) (cwb-shape-touch? shape sm box) (setq hit :t))) near))
 						(if hit (push out (list item layer_index))))

@@ -83,7 +83,7 @@
 	(defq name (str op_sym))
 	(bind '(col_outline col_core col_glow) (opcode-colors name))
 	(defq raw_paths (font-glyph-paths font name))
-	(bind '((min_x min_y) (max_x max_y)) (vector-bounds-2d raw_paths))
+	(bind '((min_x min_y) (max_x max_y)) (vec-bounds-2d raw_paths))
 	(defq cx (* (+ min_x max_x) 0.5)
 		cy (* (+ min_y max_y) 0.5)
 		hw (+ (* (- max_x min_x) 0.5) (* f_scale 4.0))

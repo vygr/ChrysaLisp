@@ -45,143 +45,143 @@
 (import "lib/consts/numbers.inc")
 
 ;macro to define macros that take optional output vector
-(defmacro vector-macro (op &rest v)
-	`(defmacro ,(sym (cat "vector" (slice op (find "-" op) -1))) (~v &optional _)
+(defmacro vec-macro (op &rest v)
+	`(defmacro ,(sym (cat "vec" (slice op (find "-" op) -1))) (~v &optional _)
 		(if _ `(,,(sym op) ~(list ~v) ,_) `(,,(sym op) ~(list ~v)))))
 
-(vector-macro "nums-add" v0 v1)
-(vector-macro "nums-sub" v0 v1)
-(vector-macro "nums-min" v0 v1)
-(vector-macro "nums-max" v0 v1)
-(vector-macro "nums-mul" v0 v1)
-(vector-macro "nums-div" v0 v1)
-(vector-macro "nums-mod" v0 v1)
-(vector-macro "nums-abs" v)
-(vector-macro "nums-scale" v scale)
-(vector-macro "fixeds-frac" v)
-(vector-macro "fixeds-floor" v)
-(vector-macro "fixeds-ceil" v)
-(vector-macro "doubles-quant" v tol)
+(vec-macro "nums-add" v0 v1)
+(vec-macro "nums-sub" v0 v1)
+(vec-macro "nums-min" v0 v1)
+(vec-macro "nums-max" v0 v1)
+(vec-macro "nums-mul" v0 v1)
+(vec-macro "nums-div" v0 v1)
+(vec-macro "nums-mod" v0 v1)
+(vec-macro "nums-abs" v)
+(vec-macro "nums-scale" v scale)
+(vec-macro "fixeds-frac" v)
+(vec-macro "fixeds-floor" v)
+(vec-macro "fixeds-ceil" v)
+(vec-macro "doubles-quant" v tol)
 ;these don't take an optional output but...
-(vector-macro "nums-dot" v0 v1)
-(vector-macro "nums-sum" v)
+(vec-macro "nums-dot" v0 v1)
+(vec-macro "nums-sum" v)
 
-(undef (env) 'def_nums_consts 'vector-macro)
+(undef (env) 'def_nums_consts 'vec-macro)
 
-(defmacro vector-clamp (p1 p2 p3 &optional _)
+(defmacro vec-clamp (p1 p2 p3 &optional _)
 	(if _
 		`(nums-min (nums-max ,p1 ,p2 ,_) ,p3 ,_)
 		`(nums-min (nums-max ,p1 ,p2) ,p3)))
 
-(defmacro vector-reflect (p n &optional _)
+(defmacro vec-reflect (p n &optional _)
 	;twice the dot, added to itself, of the class of the vectors
 	(defq d (gensym))
 	(if _
-		`(progn (defq ,d (vector-dot ,p ,n)) (vector-sub ,p (vector-scale ,n (+ ,d ,d) ,_) ,_))
-		`(progn (defq ,d (vector-dot ,p ,n)) (vector-sub ,p (vector-scale ,n (+ ,d ,d))))))
+		`(progn (defq ,d (vec-dot ,p ,n)) (vec-sub ,p (vec-scale ,n (+ ,d ,d) ,_) ,_))
+		`(progn (defq ,d (vec-dot ,p ,n)) (vec-sub ,p (vec-scale ,n (+ ,d ,d))))))
 
-(defmacro vector-length-squared (p)
-	`(vector-dot ,p ,p))
+(defmacro vec-length-squared (p)
+	`(vec-dot ,p ,p))
 
-(defun vector-length (p)
-	(sqrt (vector-dot p p)))
+(defun vec-length (p)
+	(sqrt (vec-dot p p)))
 
-(defmacro vector-norm (p &optional _)
+(defmacro vec-norm (p &optional _)
 	(if _
-		`(vector-scale ,p (recip (sqrt (vector-dot ,p ,p))) ,_)
-		`(vector-scale ,p (recip (sqrt (vector-dot ,p ,p))))))
+		`(vec-scale ,p (recip (sqrt (vec-dot ,p ,p))) ,_)
+		`(vec-scale ,p (recip (sqrt (vec-dot ,p ,p))))))
 
-(defun vector-sdist (p1 p2)
-	(vector-dot (defq p1 (vector-sub p2 p1)) p1))
+(defun vec-sdist (p1 p2)
+	(vec-dot (defq p1 (vec-sub p2 p1)) p1))
 
-(defun vector-dist (p1 p2)
-	(sqrt (vector-dot (defq p1 (vector-sub p2 p1)) p1)))
+(defun vec-dist (p1 p2)
+	(sqrt (vec-dot (defq p1 (vec-sub p2 p1)) p1)))
 
-(defun vector-dist-to-line (p p1 p2)
-	(defq lv (vector-sub p2 p1) c1 (vector-dot (vector-sub p p1) lv))
+(defun vec-dist-to-line (p p1 p2)
+	(defq lv (vec-sub p2 p1) c1 (vec-dot (vec-sub p p1) lv))
 	(if (<= c1 0)
-		(vector-dist p p1)
-		(if (<= (defq c2 (vector-dot lv lv)) c1)
-			(vector-dist p p2)
-			(vector-dist p (vector-add p1 (vector-scale lv (/ c1 c2) lv) lv)))))
+		(vec-dist p p1)
+		(if (<= (defq c2 (vec-dot lv lv)) c1)
+			(vec-dist p p2)
+			(vec-dist p (vec-add p1 (vec-scale lv (/ c1 c2) lv) lv)))))
 
-(defun vector-sdist-to-line (p p1 p2)
-	(defq lv (vector-sub p2 p1) c1 (vector-dot (vector-sub p p1) lv))
+(defun vec-sdist-to-line (p p1 p2)
+	(defq lv (vec-sub p2 p1) c1 (vec-dot (vec-sub p p1) lv))
 	(if (<= c1 0)
-		(vector-sdist p p1)
-		(if (<= (defq c2 (vector-dot lv lv)) c1)
-			(vector-sdist p p2)
-			(vector-sdist p (vector-add p1 (vector-scale lv (/ c1 c2) lv) lv)))))
+		(vec-sdist p p1)
+		(if (<= (defq c2 (vec-dot lv lv)) c1)
+			(vec-sdist p p2)
+			(vec-sdist p (vec-add p1 (vec-scale lv (/ c1 c2) lv) lv)))))
 
-(defun vector-manhattan-distance (p1 p2)
+(defun vec-manhattan-distance (p1 p2)
 	(nums-sum (nums-abs (nums-sub p1 p2))))
 
-(defun vector-euclidean-distance (p1 p2)
+(defun vec-euclidean-distance (p1 p2)
 	(sqrt (nums-dot (defq _ (nums-sub p1 p2)) _)))
 
-(defun vector-squared-euclidean-distance (p1 p2)
+(defun vec-squared-euclidean-distance (p1 p2)
 	(nums-dot (defq _ (nums-sub p1 p2)) _))
 
-(defun vector-chebyshev-distance (p1 p2)
+(defun vec-chebyshev-distance (p1 p2)
 	(reduce max (nums-abs (nums-sub p1 p2))))
 
 ;specific vector stuff
 
-(defun vector-perp-2d ((x y))
+(defun vec-perp-2d ((x y))
 	(list y (neg x)))
 
-(defun vector-det ((x1 y1) (x2 y2))
+(defun vec-det ((x1 y1) (x2 y2))
 	(- (* x1 y2) (* y1 x2)))
 
-(defun vector-cross-3d ((x1 y1 z1) (x2 y2 z2))
+(defun vec-cross-3d ((x1 y1 z1) (x2 y2 z2))
 	(list (- (* y1 z2) (* z1 y2))
 		(- (* z1 x2) (* x1 z2))
 		(- (* x1 y2) (* y1 x2))))
 
-(defun vector-face-normal (p0 p1 p2 none)
-	; (vector-face-normal p0 p1 p2 none) -> vec3
+(defun vec-face-normal (p0 p1 p2 none)
+	; (vec-face-normal p0 p1 p2 none) -> vec3
 	;the normal of a triangle, the way it faces when its corners go round
 	;counter clockwise, none if it has no area and faces no way. Of the
 	;class of none, its corners of that class too, doubles or floats
-	(bind '(x y z) (vector-cross-3d (vector-sub p1 p0) (vector-sub p2 p0)))
-	(defq n (push (slice none 0 0) x y z) d (vector-dot n n))
-	(if (= d (first none)) none (vector-scale n (recip (sqrt d)))))
+	(bind '(x y z) (vec-cross-3d (vec-sub p1 p0) (vec-sub p2 p0)))
+	(defq n (push (slice none 0 0) x y z) d (vec-dot n n))
+	(if (= d (first none)) none (vec-scale n (recip (sqrt d)))))
 
-(defun vector-intersect-2d (l1_p1 av l2_p1 bv)
-	(defq axb (vector-det av bv)
-		da (vector-det (vector-add l1_p1 av) l1_p1)
-		db (vector-det (vector-add l2_p1 bv) l2_p1))
+(defun vec-intersect-2d (l1_p1 av l2_p1 bv)
+	(defq axb (vec-det av bv)
+		da (vec-det (vec-add l1_p1 av) l1_p1)
+		db (vec-det (vec-add l2_p1 bv) l2_p1))
 	(if (/= axb 0)
 		(list
-			(/ (vector-det
+			(/ (vec-det
 					(list da (first av))
 					(list db (first bv))) axb)
-			(/ (vector-det
+			(/ (vec-det
 					(list da (second av))
 					(list db (second bv))) axb))))
 
-(defun vector-intersect-lines-2d (l1_p1 l1_p2 l2_p1 l2_p2)
-	(defq av (vector-sub l1_p2 l1_p1)
-		bv (vector-sub l2_p2 l2_p1)
-		axb (vector-det av bv)
-		da (vector-det l1_p2 l1_p1)
-		db (vector-det l2_p2 l2_p1))
+(defun vec-intersect-lines-2d (l1_p1 l1_p2 l2_p1 l2_p2)
+	(defq av (vec-sub l1_p2 l1_p1)
+		bv (vec-sub l2_p2 l2_p1)
+		axb (vec-det av bv)
+		da (vec-det l1_p2 l1_p1)
+		db (vec-det l2_p2 l2_p1))
 	(if (/= axb 0)
 		(list
-			(/ (vector-det
+			(/ (vec-det
 					(list da (first av))
 					(list db (first bv))) axb)
-			(/ (vector-det
+			(/ (vec-det
 					(list da (second av))
 					(list db (second bv))) axb))))
 
-(defun vector-collide-lines-2d (l1_p1 l1_p2 l2_p1 l2_p2)
-	(defq av (vector-sub l1_p2 l1_p1)
-		bv (vector-sub l2_p2 l2_p1)
-		cv (vector-sub l2_p2 l1_p1)
-		axb (vector-det av bv)
-		axc (vector-det av cv)
-		cxb (vector-det cv bv))
+(defun vec-collide-lines-2d (l1_p1 l1_p2 l2_p1 l2_p2)
+	(defq av (vec-sub l1_p2 l1_p1)
+		bv (vec-sub l2_p2 l2_p1)
+		cv (vec-sub l2_p2 l1_p1)
+		axb (vec-det av bv)
+		axc (vec-det av cv)
+		cxb (vec-det cv bv))
 	(cond
 		((= axb 0) :nil)
 		((> axb 0)
@@ -195,51 +195,51 @@
 				((or (> cxb 0) (< cxb axb)) :nil)
 				(:t :t)))))
 
-(defun vector-collide-thick-lines-2d (l1_p1 l1_p2 l2_p1 l2_p2 r)
+(defun vec-collide-thick-lines-2d (l1_p1 l1_p2 l2_p1 l2_p2 r)
 	(cond
-		((vector-collide-lines-2d l1_p1 l1_p2 l2_p1 l2_p2))
-		((<= (vector-sdist-to-line l2_p1 l1_p1 l1_p2) (setq r (* r r))))
-		((<= (vector-sdist-to-line l2_p2 l1_p1 l1_p2) r))
-		((<= (vector-sdist-to-line l1_p1 l2_p1 l2_p2) r))
-		((<= (vector-sdist-to-line l1_p2 l2_p1 l2_p2) r))))
+		((vec-collide-lines-2d l1_p1 l1_p2 l2_p1 l2_p2))
+		((<= (vec-sdist-to-line l2_p1 l1_p1 l1_p2) (setq r (* r r))))
+		((<= (vec-sdist-to-line l2_p2 l1_p1 l1_p2) r))
+		((<= (vec-sdist-to-line l1_p1 l2_p1 l2_p2) r))
+		((<= (vec-sdist-to-line l1_p2 l2_p1 l2_p2) r))))
 
-(defun vector-bounds-2d (paths)
-	; (vector-bounds-2d paths) -> (min_v2 max_v2)
+(defun vec-bounds-2d (paths)
+	; (vec-bounds-2d paths) -> (min_v2 max_v2)
 	(defq min_v (slice (first paths) 0 2) max_v (cat min_v))
 	(each (# (each (#
-					(vector-min %0 min_v min_v)
-					(vector-max %0 max_v max_v)) (partition %0 2))) paths)
+					(vec-min %0 min_v min_v)
+					(vec-max %0 max_v max_v)) (partition %0 2))) paths)
 	(list min_v max_v))
 
-(defun vector-bounds-3d (verts &optional stride)
-	; (vector-bounds-3d verts [stride]) -> (min_v3 max_v3)
+(defun vec-bounds-3d (verts &optional stride)
+	; (vec-bounds-3d verts [stride]) -> (min_v3 max_v3)
 	(setd stride +vec3_size)
 	(defq min_v (slice verts 0 +vec3_size) max_v (cat min_v))
 	(each (# (if (> stride +vec3_size)
 				(setq %0 (slice %0 0 +vec3_size)))
-			(vector-min %0 min_v min_v)
-			(vector-max %0 max_v max_v)) (partition verts stride))
+			(vec-min %0 min_v min_v)
+			(vec-max %0 max_v max_v)) (partition verts stride))
 	(list min_v max_v))
 
-(defun vector-bounds-sphere (verts &optional stride)
-	; (vector-bounds-sphere verts [stride]) -> (center_v3 radius)
+(defun vec-bounds-sphere (verts &optional stride)
+	; (vec-bounds-sphere verts [stride]) -> (center_v3 radius)
 	;of the class of verts, doubles or floats, a half of that class
 	(setd stride +vec3_size)
-	(bind '(min_v max_v) (vector-bounds-3d verts stride))
+	(bind '(min_v max_v) (vec-bounds-3d verts stride))
 	(defq half (if (floats?? verts) +float_1/2 +double_1/2)
-		center (vector-scale (vector-add min_v max_v) half)
-		radius (* (reduce max (vector-sub max_v min_v)) half))
+		center (vec-scale (vec-add min_v max_v) half)
+		radius (* (reduce max (vec-sub max_v min_v)) half))
 	(each (# (if (> stride +vec3_size)
 				(setq %0 (slice %0 0 +vec3_size)))
-			(defq pv (vector-sub %0 center) rv (vector-length pv))
+			(defq pv (vec-sub %0 center) rv (vec-length pv))
 			(when (> rv radius)
 				(setq radius (* (+ radius rv) half))
-				(vector-sub %0 (vector-scale (vector-norm pv) radius pv) center)))
+				(vec-sub %0 (vec-scale (vec-norm pv) radius pv) center)))
 		(partition verts stride))
 	(list center radius))
 
-(defun vector-point-in-polygon (p paths winding_mode)
-	; (vector-point-in-polygon p paths winding_mode) -> :t | :nil
+(defun vec-point-in-polygon (p paths winding_mode)
+	; (vec-point-in-polygon p paths winding_mode) -> :t | :nil
 	(defq winding 0)
 	(bind '(px py) p)
 	(if (some! (lambda (pth)
@@ -274,8 +274,8 @@
 ; boxes of the plane, a list (x y x1 y1), lines against them, and angles
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defun vector-box-join-2d (a b)
-	; (vector-box-join-2d a b) -> box | :nil
+(defun vec-box-join-2d (a b)
+	; (vec-box-join-2d a b) -> box | :nil
 	;the box round two boxes, either can be :nil
 	(cond
 		((not a) b)
@@ -283,13 +283,13 @@
 		(:t (list (min (first a) (first b)) (min (second a) (second b))
 				(max (third a) (third b)) (max (elem-get a 3) (elem-get b 3))))))
 
-(defun vector-collide-boxes-2d (a b)
-	; (vector-collide-boxes-2d a b) -> :t | :nil
+(defun vec-collide-boxes-2d (a b)
+	; (vec-collide-boxes-2d a b) -> :t | :nil
 	(and a b (< (first a) (elem-get b 2)) (< (first b) (elem-get a 2))
 		(< (second a) (elem-get b 3)) (< (second b) (elem-get a 3))))
 
-(defun vector-collide-line-box-2d (x0 y0 x1 y1 bx by bx1 by1)
-	; (vector-collide-line-box-2d x0 y0 x1 y1 bx by bx1 by1) -> :t | :nil
+(defun vec-collide-line-box-2d (x0 y0 x1 y1 bx by bx1 by1)
+	; (vec-collide-line-box-2d x0 y0 x1 y1 bx by bx1 by1) -> :t | :nil
 	;does a line from one point to another touch a box, be in it, cross
 	;it or end in it. The line is cut to each side of the box in turn, and
 	;touches if anything of it is left
@@ -305,15 +305,15 @@
 		(list (list (neg dx) (- x0 bx)) (list dx (- bx1 x0)) (list (neg dy) (- y0 by)) (list dy (- by1 y0))))
 	ok)
 
-(defun vector-nearest-on-line-2d (x y x0 y0 x1 y1)
-	; (vector-nearest-on-line-2d x y x0 y0 x1 y1) -> (px py t)
+(defun vec-nearest-on-line-2d (x y x0 y0 x1 y1)
+	; (vec-nearest-on-line-2d x y x0 y0 x1 y1) -> (px py t)
 	;the point of a line nearest a point, and how far along it that is, 0 to 1
 	(defq dx (- x1 x0) dy (- y1 y0) len2 (+ (* dx dx) (* dy dy))
 		along (if (= len2 0.0) 0.0 (max 0.0 (min 1.0 (/ (+ (* (- x x0) dx) (* (- y y0) dy)) len2)))))
 	(list (+ x0 (* along dx)) (+ y0 (* along dy)) along))
 
-(defun vector-angle-wrap (a)
-	; (vector-angle-wrap a) -> a
+(defun vec-angle-wrap (a)
+	; (vec-angle-wrap a) -> a
 	;an angle as one of more than -pi and no more than pi
 	(while (> a +fp_pi) (setq a (- a +fp_2pi)))
 	(while (<= a (neg +fp_pi)) (setq a (+ a +fp_2pi)))

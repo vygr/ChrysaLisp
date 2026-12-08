@@ -52,7 +52,7 @@
 	(dec-method :lisp_floats class/floats/lisp_floats :static (:r0 :r1) (:r0 :r1)))
 
 (defun floats-map (sobs dobs elms sitrs ditrs idxs func &optional fpre)
-	;vec-map-idx of floats, 4 bytes an element, each loaded as a single and
+	;nums-map-idx of floats, 4 bytes an element, each loaded as a single and
 	;the result stored as one
 	(assign `((,(first sobs) +array_length)) `(,(last idxs)))
 	(vp-simd vp-load-rcr (cat sobs dobs) (list +array_begin) (cat sitrs ditrs))

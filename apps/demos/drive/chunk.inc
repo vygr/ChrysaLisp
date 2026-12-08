@@ -1103,7 +1103,7 @@
 	; (tube-way txs tzs i nd ny) -> doubles
 	;a way in the tube at sample i, across and up, in the world
 	(defq i (% i (length txs)))
-	(vector-norm (doubles (* nd (neg (elem-get tzs i))) ny (* nd (elem-get txs i)))))
+	(vec-norm (doubles (* nd (neg (elem-get tzs i))) ny (* nd (elem-get txs i)))))
 
 (defun portal-out (d y by)
 	; (portal-out d y by) -> (d y)
@@ -1339,14 +1339,14 @@
 					;band meets the ground whatever the bank
 					edge profile
 					origins (map (lambda ((d y &ignore)) (first (path-level level f d y))) edge)
-					unders (map (lambda ((& & nd ny)) (vector-norm (nums-add (nums-scale left nd) (nums-scale up ny)))) edge)
+					unders (map (lambda ((& & nd ny)) (vec-norm (nums-add (nums-scale left nd) (nums-scale up ny)))) edge)
 					ways (map (lambda (o)
 							(defq j (!) a (elem-get origins (max 0 (dec j))) b (elem-get origins (min (dec (length origins)) (inc j))))
-							(vector-norm (nums-sub b a)))
+							(vec-norm (nums-sub b a)))
 						origins)
 					alongs (doubles) gone +double_0 kit (solid-make))
 				(each (lambda (o)
-						(if (> (!) 0) (setq gone (+ gone (vector-length (nums-sub o (elem-get origins (dec (!))))))))
+						(if (> (!) 0) (setq gone (+ gone (vec-length (nums-sub o (elem-get origins (dec (!))))))))
 						(push alongs gone))
 					origins)
 				(defq band (path-frames origins (map (lambda (o) out) origins) unders ways

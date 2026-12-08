@@ -36,19 +36,19 @@
 (assert-eq "a square with a square taken from its middle is two rings" 2 (length pg_hole))
 (assert-eq "of the area left" 1200.0 (poly-area pg_hole))
 (assert-true "the hole is not in it, by either rule" (and
-		(not (vector-point-in-polygon (path 20.0 20.0) pg_hole +winding_odd_even))
-		(not (vector-point-in-polygon (path 20.0 20.0) pg_hole +winding_none_zero))))
+		(not (vec-point-in-polygon (path 20.0 20.0) pg_hole +winding_odd_even))
+		(not (vec-point-in-polygon (path 20.0 20.0) pg_hole +winding_none_zero))))
 (assert-true "the rim is" (and
-		(vector-point-in-polygon (path 5.0 5.0) pg_hole +winding_odd_even)
-		(vector-point-in-polygon (path 5.0 5.0) pg_hole +winding_none_zero)))
+		(vec-point-in-polygon (path 5.0 5.0) pg_hole +winding_odd_even)
+		(vec-point-in-polygon (path 5.0 5.0) pg_hole +winding_none_zero)))
 (assert-eq "what was taken put back is the square, 4 corners" "(4)" (str (pg-points (poly-union pg_hole pg_in))))
 
 ;the winding rule of a set
 (defq pg_star (list (path 50.0 0.0 79.4 90.5 2.4 34.5 97.6 34.5 20.6 90.5)))
 (assert-true "a star that crosses itself has more in it by non zero than by odd even"
 	(> (poly-area (poly-union pg_star (list) 1)) (poly-area (poly-union pg_star (list) 0))))
-(assert-true "its middle is in by one rule" (vector-point-in-polygon (path 50.0 45.0) (poly-union pg_star (list) 1) +winding_odd_even))
-(assert-true "and out by the other" (not (vector-point-in-polygon (path 50.0 45.0) (poly-union pg_star (list) 0) +winding_odd_even)))
+(assert-true "its middle is in by one rule" (vec-point-in-polygon (path 50.0 45.0) (poly-union pg_star (list) 1) +winding_odd_even))
+(assert-true "and out by the other" (not (vec-point-in-polygon (path 50.0 45.0) (poly-union pg_star (list) 0) +winding_odd_even)))
 
 ;any two polygons, each tried at many points: what the answer says of a point is what the two say
 (defq pg_seed 12345)
@@ -57,7 +57,7 @@
 	(defq p (path))
 	(times n (push p (/ (n2q (pg-rnd (* size 256))) 256.0) (/ (n2q (pg-rnd (* size 256))) 256.0)))
 	(list p))
-(defun pg-in? (x y paths) (if (vector-point-in-polygon (path x y) paths +winding_odd_even) :t :nil))
+(defun pg-in? (x y paths) (if (vec-point-in-polygon (path x y) paths +winding_odd_even) :t :nil))
 (defq pg_bad 0 pg_out 0.0)
 (times 40
 	;a long loop of Lisp holds its node, and what times a task beside it fails

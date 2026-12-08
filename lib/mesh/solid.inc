@@ -80,7 +80,7 @@
 	(each (lambda ((x z)) (setq mid (nums-add mid (doubles (/ x (n2d m)) +double_0 (/ z (n2d m)))))) corners)
 	(each (lambda (a)
 			(defq b (elem-get corners (% (inc (!)) m))
-				out (vector-norm (nums-sub (nums-scale (nums-add (at a +double_0) (at b +double_0)) +double_1/2) mid)))
+				out (vec-norm (nums-sub (nums-scale (nums-add (at a +double_0) (at b +double_0)) +double_1/2) mid)))
 			(solid-face s (at a hi) (at b hi) (at b lo) (at a lo) out out attrs attrs attrs attrs))
 		corners)
 	(each! (lambda (b)

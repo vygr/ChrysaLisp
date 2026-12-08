@@ -64,10 +64,10 @@
 	;the iris is under it, and as it goes off the eye turns less and less
 	;more, up to the most it turns, there is no stop that it hits
 	(defq off (Vec2-q (/ (- mx cx) r) (/ (- my cy) r))
-		dist (/ (vector-length off) +look_most)
-		off (vector-scale off (/ 1.0 (sqrt (+ 1.0 (* dist dist))))))
+		dist (/ (vec-length off) +look_most)
+		off (vec-scale off (/ 1.0 (sqrt (+ 1.0 (* dist dist))))))
 	(map (const n2d) (list (first off) (second off)
-			(neg (sqrt (- 1.0 (vector-dot off off)))))))
+			(neg (sqrt (- 1.0 (vec-dot off off)))))))
 
 (defun eyes-values (mx my)
 	; (eyes-values mx my) -> vals

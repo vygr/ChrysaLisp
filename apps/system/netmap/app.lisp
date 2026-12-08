@@ -190,13 +190,13 @@
 					mid (nums-scale (nums-add pa pb) +double_1/2)
 					across (if (< (abs (first d)) (abs (second d))) (doubles +double_1 +double_0 +double_0)
 						(doubles +double_0 +double_1 +double_0))
-					u (apply (const doubles) (vector-cross-3d d across))
+					u (apply (const doubles) (vec-cross-3d d across))
 					thick (/ +bar_size zoom)
 					u (nums-scale u (/ thick (sqrt (+ (nums-dot u u) +tiny))))
 					;u, the link and v go round the way x, y and z do. The other
 					;way and the bar is turned inside out, it is its far side
 					;that is seen, lit as that side is
-					v (apply (const doubles) (vector-cross-3d u d))
+					v (apply (const doubles) (vec-cross-3d u d))
 					v (nums-scale v (/ thick (sqrt (+ (nums-dot v v) +tiny))))
 					;cold is a dim blue, half way is red, and hot is white
 					heat (get :heat link) bar (get :bar link)

@@ -203,7 +203,7 @@
 	; (race-up race s across forward) -> doubles
 	;up from the road so far round and across, banked with it, of a way
 	;along it
-	(defq up (vector-norm (apply (const doubles) (vector-cross-3d
+	(defq up (vec-norm (apply (const doubles) (vec-cross-3d
 		(nums-sub (race-at race s (+ across +double_1/2)) (race-at race s (- across +double_1/2))) forward))))
 	(if (< (second up) +double_0) (nums-scale up +double_-1) up))
 
@@ -548,8 +548,8 @@
 	;the road's bank, up from the road and to its right
 	(defq s (elem-get car +car_s) across (elem-get car +car_across) at (race-at race s across)
 		a (elem-get car +car_angle) way (doubles (cos a) +double_0 (sin a))
-		up (race-up race s across way) forward (vector-norm (nums-sub way (nums-scale up (nums-dot way up)))))
-	(list at forward up (vector-norm (apply (const doubles) (vector-cross-3d forward up)))))
+		up (race-up race s across way) forward (vec-norm (nums-sub way (nums-scale up (nums-dot way up)))))
+	(list at forward up (vec-norm (apply (const doubles) (vec-cross-3d forward up)))))
 
 ;;;;;;;;;;;;;;;;
 ; a network's brain

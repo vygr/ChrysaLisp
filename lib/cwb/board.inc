@@ -177,12 +177,12 @@
 	;what a bite leaves: each ring turns what is in it over, in or out,
 	;and one that is nowhere near what is swept does that the same before
 	;and after. Not of one filled the other way, its rings are not apart
-	(bind '((bx by) (bx1 by1)) (vector-bounds-2d swept))
+	(bind '((bx by) (bx1 by1)) (vec-bounds-2d swept))
 	(defq far (list))
 	(when (and (= mode 0) (> (length fills) 1))
 		(defq near (list))
 		(each (lambda (ring)
-				(bind '((x y) (x1 y1)) (vector-bounds-2d (list ring)))
+				(bind '((x y) (x1 y1)) (vec-bounds-2d (list ring)))
 				(push (if (and (< x bx1) (< bx x1) (< y by1) (< by y1)) near far) ring))
 			fills)
 		(setq fills near))
@@ -218,7 +218,7 @@
 						(cwb-place! shape (elem-get item +cwb_place))
 						;what it is drawn with is what was just worked out: kept,
 						;so its path is not read back from its text to find it
-						(bind '((x y) (x1 y1)) (vector-bounds-2d own))
+						(bind '((x y) (x1 y1)) (vec-bounds-2d own))
 						(elem-set shape +cwb_cache (if hull (list own (list) (list x y x1 y1) hull) (list own (list) (list x y x1 y1))))
 						(push out shape))))
 			(list fills strokes) (list mode 1) (list (elem-get item +cwb_fill) (elem-get item +cwb_stroke)))
@@ -237,7 +237,7 @@
 						((cwb-id? want (elem-get item +cwb_id))
 							(if (defq box (cwb-bounds (list item))) (push boxes box)))
 						((and (nempty? boxes) (defq over (cwb-bounds (list item)))
-								(some (# (vector-collide-boxes-2d over %0)) boxes))
+								(some (# (vec-collide-boxes-2d over %0)) boxes))
 							(setq covered :t))))
 				items))
 		(cwb-layers doc))
@@ -269,7 +269,7 @@
 	;that were made, and of those they stand in the place of, :nil if
 	;nothing was touched. A group whose things have all gone goes. A list
 	;of what is left to do, no function here calls itself
-	(bind '((x y) (x1 y1)) (vector-bounds-2d swept))
+	(bind '((x y) (x1 y1)) (vec-bounds-2d swept))
 	(defq reach (list x y x1 y1) made (list) gone (list) todo (list) seen (list) swaps (list)
 		;what is swept, with no dent in it. A thing is found by its box,
 		;then by its hull against this, (poly-hit?), and only then by all
@@ -291,7 +291,7 @@
 					;held, a group too, and all that is in it
 					((and but (find (elem-get item +cwb_id) but)))
 					;nowhere near, by the box it keeps, (cwb-box)
-					((nand (defq box (cwb-box item)) (vector-collide-boxes-2d local box)))
+					((nand (defq box (cwb-box item)) (vec-collide-boxes-2d local box)))
 					((cwb-group? item)
 						;what is in it, in its own space, later
 						(push todo (list (elem-get item +cwb_items) (mat3x2-mul m (elem-get item +cwb_m))
@@ -2067,7 +2067,7 @@
 									((find (elem-get item +cwb_id) taken) (push out item))
 									((and (cwb-rub? item)
 											(defq box (cwb-bounds (list item)))
-											(vector-collide-boxes-2d reach (list (- (first box) 1.0) (- (second box) 1.0)
+											(vec-collide-boxes-2d reach (list (- (first box) 1.0) (- (second box) 1.0)
 													(+ (third box) 1.0) (+ (elem-get box 3) 1.0)))
 											(defq pieces (cwb-rub item x y r)))
 										(setq changed :t done :t)
@@ -2079,7 +2079,7 @@
 									;at a time, not taken whole. A group with nothing left goes
 									((and (cwb-group? item)
 											(defq box (cwb-bounds (list item)))
-											(vector-collide-boxes-2d reach (list (- (first box) 1.0) (- (second box) 1.0)
+											(vec-collide-boxes-2d reach (list (- (first box) 1.0) (- (second box) 1.0)
 													(+ (third box) 1.0) (+ (elem-get box 3) 1.0)))
 											(defq left (board-rub-group doc item x y r)))
 										(setq changed :t done :t)
@@ -2209,7 +2209,7 @@
 		(each (lambda ((name flags items))
 				(unless (bits? flags 2)
 					(each (lambda (item)
-							(unless (and (defq box (cwb-bounds (list item))) (vector-collide-boxes-2d paper box))
+							(unless (and (defq box (cwb-bounds (list item))) (vec-collide-boxes-2d paper box))
 								(push gone (elem-get item +cwb_id))))
 						items)))
 			(cwb-layers doc))

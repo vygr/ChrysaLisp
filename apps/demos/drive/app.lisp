@@ -1116,7 +1116,7 @@
 	(defq now (pii-time) ahead (* +sun_size +sun_ahead)
 		at (doubles (+ (first eye) (* (first forward) ahead)) (second eye) (+ (third eye) (* (third forward) ahead)))
 		moved (nums-sub at sun_drawn_at) gpu (sun-on-gpu?)
-		look (vector-norm (doubles (first forward) (third forward))))
+		look (vec-norm (doubles (first forward) (third forward))))
 	;a change of who draws the frames, the map drawn again the other way
 	(unless (eql gpu sun_gpu_was)
 		(setq sun_gpu_was gpu sun_gpu_lens :nil sun_pass :nil sun_drawn_time 0))
@@ -1277,8 +1277,8 @@
 	;on the road, and its three ways, forward its way laid on the road's
 	;bank, up from the road and to its right
 	(defq at (road-at ride across) way (doubles (cos angle) +double_0 (sin angle))
-		up (road-up ride across way) forward (vector-norm (nums-sub way (nums-scale up (nums-dot way up)))))
-	(list at forward up (vector-norm (apply (const doubles) (vector-cross-3d forward up)))))
+		up (road-up ride across way) forward (vec-norm (nums-sub way (nums-scale up (nums-dot way up)))))
+	(list at forward up (vec-norm (apply (const doubles) (vec-cross-3d forward up)))))
 
 (defun car-piece (groups id a u b spot colours)
 	; (car-piece groups id a u b spot colours)
@@ -1747,13 +1747,13 @@
 	(bind '(at f u &ignore) me)
 	(setq me_at at)
 	(defq a (+ angle (if (> speed +double_2) (atan2 slide speed) +double_0)) way (doubles (cos a) +double_0 (sin a))
-		way (vector-norm (nums-sub way (nums-scale u (nums-dot way u)))))
-	(setq heading (if heading (vector-norm (nums-add heading (nums-scale (nums-sub way heading) (min +double_1 (* dt +look_ease))))) way))
+		way (vec-norm (nums-sub way (nums-scale u (nums-dot way u)))))
+	(setq heading (if heading (vec-norm (nums-add heading (nums-scale (nums-sub way heading) (min +double_1 (* dt +look_ease))))) way))
 	(defq ahead (nums-add at (nums-add (nums-scale heading +chase_ahead) (nums-scale u +chase_look))))
 	(setq eye (nums-add at (nums-sub (nums-scale u +chase_over) (nums-scale heading +chase_back)))
-		forward (vector-norm (nums-sub ahead eye))
-		right (vector-norm (doubles (neg (third forward)) +double_0 (first forward)))
-		up (apply (const doubles) (vector-cross-3d right forward))))
+		forward (vec-norm (nums-sub ahead eye))
+		right (vec-norm (doubles (neg (third forward)) +double_0 (first forward)))
+		up (apply (const doubles) (vec-cross-3d right forward))))
 
 (defun draw-frame ()
 	; (draw-frame)

@@ -502,8 +502,8 @@
 			;no edge meets an edge. Is a path of the one in the other
 			(unless hit
 				(setq hit (or
-						(some (# (vector-point-in-polygon (slice %0 0 2) b mode_b)) a)
-						(some (# (vector-point-in-polygon (slice %0 0 2) a mode_a)) b)))
+						(some (# (vec-point-in-polygon (slice %0 0 2) b mode_b)) a)
+						(some (# (vec-point-in-polygon (slice %0 0 2) a mode_a)) b)))
 				(if hit (setq hit :t)))))
 	hit)
 

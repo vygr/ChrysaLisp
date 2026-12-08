@@ -53,7 +53,7 @@
 			(unless (defq glyph (. glyphs :find c))
 				(defq paths (font-glyph-paths font c))
 				(. glyphs :insert c (setq glyph (if (nempty? paths)
-					(progn (bind '((x0 &ignore) (x1 &ignore)) (vector-bounds-2d paths)) (list paths x0 x1))
+					(progn (bind '((x0 &ignore) (x1 &ignore)) (vec-bounds-2d paths)) (list paths x0 x1))
 					(list paths)))))
 			(when (nempty? (first glyph))
 				(bind '(paths x0 x1) glyph)
@@ -205,7 +205,7 @@
 	(defq polys (cat fills strokes))
 	(list fills strokes
 		(when (nempty? polys)
-			(bind '((x y) (x1 y1)) (vector-bounds-2d polys))
+			(bind '((x y) (x1 y1)) (vec-bounds-2d polys))
 			(list x y x1 y1))))
 
 (defun morph-area (p)

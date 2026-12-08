@@ -147,11 +147,11 @@ support a `:prefix` option.
 
 ```vdu
 (import-from "lib/math/vector.inc"
-  :symbols '(vector-add vector-sub)
+  :symbols '(vec-add vec-sub)
   :prefix "vec:")
 ```
 
-This would result in `vec :vector-add` and `vec :vector-sub` being defined in
+This would result in `vec :vec-add` and `vec :vec-sub` being defined in
 the current environment by constructing new symbols during the transfer
 phase.
 
@@ -163,11 +163,11 @@ For convenience, a `:rename` option could allow aliasing.
 
 ```vdu
 (import-from "lib/math/vector.inc"
-  :rename '((vector-add v+) (vector-sub v-)))
+  :rename '((vec-add v+) (vec-sub v-)))
 ```
 
 During the transfer phase, the function would look up the value of
-`vector-add` in the temporary environment and bind it to the symbol `v+` in
+`vec-add` in the temporary environment and bind it to the symbol `v+` in
 the current environment.
 
 ## Conclusion

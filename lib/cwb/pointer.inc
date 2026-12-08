@@ -284,14 +284,14 @@
 			(bind '(lx ly) (. this :to_own x y))
 			(bind '(bx by bx1 by1) box)
 			(and (>= lx bx) (<= lx bx1) (>= ly by) (<= ly by1)
-				(vector-point-in-polygon (path lx ly) outline +winding_none_zero))))
+				(vec-point-in-polygon (path lx ly) outline +winding_none_zero))))
 
 	(defmethod :zone_at (lx ly)
 		; (. actor :zone_at lx ly) -> :nil | name
 		;the first of its zones a point of its own space is in
 		(bind '(& zones &ignore) (. this :claim))
 		(defq p (path lx ly))
-		(some (lambda ((name polys)) (if (vector-point-in-polygon p polys +winding_none_zero) name)) zones))
+		(some (lambda ((name polys)) (if (vec-point-in-polygon p polys +winding_none_zero) name)) zones))
 
 	(defmethod :pointers (stage events)
 		; (. actor :pointers stage events) -> actor

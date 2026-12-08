@@ -29,7 +29,7 @@
 	;the normal of a triangle, the way it faces when its corners go round
 	;counter clockwise
 	;one with no area faces up
-	(vector-face-normal p0 p1 p2 (doubles +double_0 +double_0 +double_1)))
+	(vec-face-normal p0 p1 p2 (doubles +double_0 +double_0 +double_1)))
 
 (defun obj-index (text count)
 	; (obj-index text count) -> index
@@ -145,7 +145,7 @@
 	(defq positions (. obj :find :positions) fours (doubles))
 	(each! (# (push fours (elem-get positions (* (!) 3)) (elem-get positions (inc (* (!) 3)))
 				(elem-get positions (+ (* (!) 3) 2)) +double_1)) '() 0 (/ (length positions) 3))
-	(bind '((cx cy cz) scale) (vector-bounds-sphere fours +vec4_size))
+	(bind '((cx cy cz) scale) (vec-bounds-sphere fours +vec4_size))
 	(defq scale (if (> scale +double_0) (recip scale) +double_1))
 	(doubles
 		scale +double_0 +double_0 (* scale (neg cx))

@@ -104,7 +104,7 @@
 	(cond
 		((= col2 0)
 			(.-> canvas (:set_color col) (:fpoly 0.0 0.0 rule polys)))
-		(:t (bind '((& y) (& y1)) (vector-bounds-2d polys))
+		(:t (bind '((& y) (& y1)) (vec-bounds-2d polys))
 			(bind '(cx cy cx1 cy1) (. canvas :get_clip))
 			(defq h (/ (- y1 y) (n2q +rostrum_bands)) i 0 top (n2i y))
 			(while (< i +rostrum_bands)
@@ -444,7 +444,7 @@
 							(min (elem-get c 1) (elem-get c 3) (elem-get c 5) (elem-get c 7))
 							(max (elem-get c 0) (elem-get c 2) (elem-get c 4) (elem-get c 6))
 							(max (elem-get c 1) (elem-get c 3) (elem-get c 5) (elem-get c 7))))
-					(setq out (if out (vector-box-join-2d out b) b)))))
+					(setq out (if out (vec-box-join-2d out b) b)))))
 		out)
 
 	(defmethod :collide (order)
@@ -472,7 +472,7 @@
 						(defq b (second other))
 						(and (or (/= 0 (logand (get :fig_meets node) (get :fig_kinds b)))
 								(/= 0 (logand (get :fig_meets b) (get :fig_kinds node))))
-							(vector-collide-boxes-2d box (third other))
+							(vec-collide-boxes-2d box (third other))
 							(poly-hit? (rostrum-mover this mover) (rostrum-mover this other))
 							(. now :insert (rostrum-pair node b) (list node b))))
 					open)

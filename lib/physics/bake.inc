@@ -84,7 +84,7 @@
 			'((0 1) (0 2) (1 2))))
 	(defq x (doubles (elem-get v 0) (elem-get v 3) (elem-get v 6))
 		y (doubles (elem-get v 1) (elem-get v 4) (elem-get v 7)))
-	(list x y (apply (const doubles) (vector-cross-3d x y))))
+	(list x y (apply (const doubles) (vec-cross-3d x y))))
 
 (defun bake-box (points axes)
 	; (bake-box points axes) -> (centre half volume)
@@ -108,12 +108,12 @@
 (defun bake-ball (points verts stride)
 	; (bake-ball points verts stride) -> (centre radius volume)
 	;the less of two balls the points are in: round the middle of their
-	;box out to the furthest, and Ritter's, (vector-bounds-sphere)
+	;box out to the furthest, and Ritter's, (vec-bounds-sphere)
 	(defq lo (reduce (const nums-min) points) hi (reduce (const nums-max) points)
 		mid (nums-scale (nums-add lo hi) +double_1/2) far +double_0)
 	(each (# (defq d (nums-sub %0 mid)) (setq far (max far (nums-dot d d)))) points)
 	(setq far (sqrt far))
-	(bind '(ritter_mid ritter_r) (vector-bounds-sphere verts stride))
+	(bind '(ritter_mid ritter_r) (vec-bounds-sphere verts stride))
 	(if (< ritter_r far) (setq mid (apply (const doubles) ritter_mid) far ritter_r))
 	(list mid far (* +bake_ball far far far)))
 

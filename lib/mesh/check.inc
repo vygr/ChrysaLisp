@@ -141,7 +141,7 @@
 	(times (/ (length verts) stride) (push places (mesh-place verts (!) stride)))
 	(times (/ (length places) 3)
 		(defq t (!) g (mesh-turn verts t stride) k (mesh-slope verts t stride))
-		(push ways (and k (< k +mesh_wall) (vector-norm g)))
+		(push ways (and k (< k +mesh_wall) (vec-norm g)))
 		(when (elem-get ways t)
 			(defq a (elem-get places (* 3 t)) b (elem-get places (inc (* 3 t))) c (elem-get places (+ (* 3 t) 2)))
 			(each (lambda ((p q)) (. edges :insert (cat p ">" q) t)) (list (list a b) (list b c) (list c a)))))

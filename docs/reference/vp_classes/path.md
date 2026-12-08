@@ -115,7 +115,7 @@ inputs
 outputs
 :r0 = path object (ptr)
 trashes
-:r1-:r11, :d0-:d15
+:r1-:r7, :d0-:d15
 ```
 
 ### :gen_quadratic -> gui/path/gen_quadratic
@@ -132,7 +132,7 @@ inputs
 outputs
 :r0 = path object (ptr)
 trashes
-:r1-:r7, :d0-:d15
+:r1-:r5, :d0-:d15
 ```
 
 ### :mat3x2_mul -> gui/path/mat3x2_mul

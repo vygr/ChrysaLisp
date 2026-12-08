@@ -17,7 +17,7 @@
 	;the four sides of a frame that is spread_x wide either way and spread_y
 	;high at a distance of 1 along forward, each side the way into the view
 	;across it, of length 1: left, right, bottom, top
-	(map (lambda ((s across)) (vector-norm (nums-add (nums-scale forward s) across)))
+	(map (lambda ((s across)) (vec-norm (nums-add (nums-scale forward s) across)))
 		(list (list spread_x right) (list spread_x (nums-scale right +double_-1))
 			(list spread_y up) (list spread_y (nums-scale up +double_-1)))))
 

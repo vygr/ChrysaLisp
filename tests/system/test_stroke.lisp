@@ -14,8 +14,8 @@
 (defun stroke-reach (text join)
 	;how far past the bounds of the glyphs their stroked outline goes
 	(defq raw (font-glyph-paths font text) reach 0.0)
-	(bind '((min_x min_y) (max_x max_y)) (vector-bounds-2d raw))
-	(bind '((sx sy) (sx1 sy1)) (vector-bounds-2d (path-stroke-polygons (list) radius join raw)))
+	(bind '((min_x min_y) (max_x max_y)) (vec-bounds-2d raw))
+	(bind '((sx sy) (sx1 sy1)) (vec-bounds-2d (path-stroke-polygons (list) radius join raw)))
 	(max (- min_x sx) (- min_y sy) (- sx1 max_x) (- sy1 max_y)))
 
 (assert-true "font" font)
@@ -26,7 +26,7 @@
 
 ;a mitre on the outside of a turn is still a mitre, a square comes out square
 (defq box (list (path 0.0 0.0 100.0 0.0 100.0 100.0 0.0 100.0)))
-(bind '((bx by) (bx1 by1)) (vector-bounds-2d (path-stroke-polygons (list) 10.0 +join_miter box)))
+(bind '((bx by) (bx1 by1)) (vec-bounds-2d (path-stroke-polygons (list) 10.0 +join_miter box)))
 (assert-true "a mitred square" (every (# (< (abs (- %0 %1)) 0.05))
 		'(-10.0 -10.0 110.0 110.0) (list bx by bx1 by1)))
 

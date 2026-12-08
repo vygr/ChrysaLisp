@@ -86,7 +86,7 @@
 			(bind '(name core_paths outline_paths glow_paths col_outline col_core col_glow hw hh) (opcode-model model))
 
 			; Update position, rotation, and phase
-			(vector-add pos vel pos)
+			(vec-add pos vel pos)
 			(setq angle (+ angle omega))
 			(setq phase (+ phase 0.045))
 

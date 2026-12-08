@@ -43,7 +43,7 @@
 		(push acrosses (doubles (neg tz) +double_0 tx))
 		(push unders (const (doubles +double_0 +double_-1 +double_0)))
 		(push ways (doubles tx +double_0 tz))
-		(push ups (vector-norm (doubles (+ (* bank tz) (neg (* grade tx))) +double_1 (- (neg (* bank tx)) (* grade tz)))))
+		(push ups (vec-norm (doubles (+ (* bank tz) (neg (* grade tx))) +double_1 (- (neg (* bank tx)) (* grade tz)))))
 		(push alongs (* (n2d i) step)))
 	(path-frames origins acrosses unders ways ups banks half alongs (* (n2d n) step)))
 

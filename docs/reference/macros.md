@@ -446,6 +446,15 @@ two bytes high first, as a .jpg has its numbers
 (memoize key form [num_buckets]) -> (eval form)
 ```
 
+### nand
+
+```code
+(nand [tst] ...) -> :t | :nil
+
+(not (and ...)) as one (condn): :t at the first test that is not so,
+:nil if all are
+```
+
 ### noise-double
 
 ```code
@@ -456,6 +465,15 @@ two bytes high first, as a .jpg has its numbers
 
 ```code
 (noise-next seed) -> seed
+```
+
+### nor
+
+```code
+(nor [tst] ...) -> :t | :nil
+
+(not (or ...)) as one (cond): :nil at the first test that is so, :t
+if none is
 ```
 
 ### not
@@ -985,7 +1003,7 @@ screen, which draws itself by its own
 (unless tst body ...) -> :nil | 'form
 ```
 
-### vector-reflect
+### vec-reflect
 
 ```code
 twice the dot, added to itself, of the class of the vectors

@@ -202,8 +202,8 @@ not a 0 made up, and a vector left empty by a fault is said at once:
 are of exactly a `:doubles`.
 
 The `lib/math/vector.inc` library provides a host of functions on vectors, from
-simple operations such as `(vector-add ...)` to complex ones like
-`(vector-dist-to-line ...)`, and constructor macros for common types,
+simple operations such as `(vec-add ...)` to complex ones like
+`(vec-dist-to-line ...)`, and constructor macros for common types,
 `(Vec3-q ...)`, `(Vec4-q ...)`, `(Vec3-d ...)`, `(Vec4-d ...)` etc.
 
 All base vector operations take an optional output vector. This avoids a memory

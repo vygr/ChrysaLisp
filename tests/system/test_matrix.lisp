@@ -46,28 +46,28 @@
 		(mat3x2-box (list -1.0 -1.0 1.0 1.0) (mat3x2-rot (/ +fp_pi 4.0))) (list -1.4142 -1.4142 1.4142 1.4142)))
 
 ;boxes
-(assert-eq "join" "(0.00000 1.00000 9.00000 8.00000)" (str (vector-box-join-2d (list 0.0 2.0 5.0 8.0) (list 3.0 1.0 9.0 4.0))))
-(assert-true "join with :nil is the other" (eql (vector-box-join-2d :nil mx_b) mx_b))
-(assert-true "two that overlap" (vector-collide-boxes-2d (list 0.0 0.0 5.0 5.0) (list 4.0 4.0 9.0 9.0)))
-(assert-true "two that only share a side do not" (not (vector-collide-boxes-2d (list 0.0 0.0 5.0 5.0) (list 5.0 0.0 9.0 5.0))))
-(assert-true "nor does one and :nil" (not (vector-collide-boxes-2d mx_b :nil)))
+(assert-eq "join" "(0.00000 1.00000 9.00000 8.00000)" (str (vec-box-join-2d (list 0.0 2.0 5.0 8.0) (list 3.0 1.0 9.0 4.0))))
+(assert-true "join with :nil is the other" (eql (vec-box-join-2d :nil mx_b) mx_b))
+(assert-true "two that overlap" (vec-collide-boxes-2d (list 0.0 0.0 5.0 5.0) (list 4.0 4.0 9.0 9.0)))
+(assert-true "two that only share a side do not" (not (vec-collide-boxes-2d (list 0.0 0.0 5.0 5.0) (list 5.0 0.0 9.0 5.0))))
+(assert-true "nor does one and :nil" (not (vec-collide-boxes-2d mx_b :nil)))
 
 ;a line against a box
-(assert-true "inside it" (vector-collide-line-box-2d 2.0 2.0 3.0 3.0 0.0 0.0 10.0 10.0))
-(assert-true "across it" (vector-collide-line-box-2d -5.0 5.0 15.0 5.0 0.0 0.0 10.0 10.0))
-(assert-true "ends in it" (vector-collide-line-box-2d -5.0 -5.0 1.0 1.0 0.0 0.0 10.0 10.0))
-(assert-true "past its corner" (not (vector-collide-line-box-2d -5.0 3.0 3.0 -5.0 0.0 0.0 10.0 10.0)))
-(assert-true "beside it" (not (vector-collide-line-box-2d 11.0 0.0 11.0 10.0 0.0 0.0 10.0 10.0)))
+(assert-true "inside it" (vec-collide-line-box-2d 2.0 2.0 3.0 3.0 0.0 0.0 10.0 10.0))
+(assert-true "across it" (vec-collide-line-box-2d -5.0 5.0 15.0 5.0 0.0 0.0 10.0 10.0))
+(assert-true "ends in it" (vec-collide-line-box-2d -5.0 -5.0 1.0 1.0 0.0 0.0 10.0 10.0))
+(assert-true "past its corner" (not (vec-collide-line-box-2d -5.0 3.0 3.0 -5.0 0.0 0.0 10.0 10.0)))
+(assert-true "beside it" (not (vec-collide-line-box-2d 11.0 0.0 11.0 10.0 0.0 0.0 10.0 10.0)))
 
 ;the nearest point of a line
-(assert-eq "part way" "(5.00000 0.00000 0.50000)" (str (vector-nearest-on-line-2d 5.0 3.0 0.0 0.0 10.0 0.0)))
-(assert-eq "before its start" "(0.00000 0.00000 0.00000)" (str (vector-nearest-on-line-2d -4.0 3.0 0.0 0.0 10.0 0.0)))
-(assert-eq "past its end" "(10.00000 0.00000 1.00000)" (str (vector-nearest-on-line-2d 14.0 3.0 0.0 0.0 10.0 0.0)))
-(assert-eq "a line of no length" "(2.00000 2.00000 0.00000)" (str (vector-nearest-on-line-2d 4.0 3.0 2.0 2.0 2.0 2.0)))
+(assert-eq "part way" "(5.00000 0.00000 0.50000)" (str (vec-nearest-on-line-2d 5.0 3.0 0.0 0.0 10.0 0.0)))
+(assert-eq "before its start" "(0.00000 0.00000 0.00000)" (str (vec-nearest-on-line-2d -4.0 3.0 0.0 0.0 10.0 0.0)))
+(assert-eq "past its end" "(10.00000 0.00000 1.00000)" (str (vec-nearest-on-line-2d 14.0 3.0 0.0 0.0 10.0 0.0)))
+(assert-eq "a line of no length" "(2.00000 2.00000 0.00000)" (str (vec-nearest-on-line-2d 4.0 3.0 2.0 2.0 2.0 2.0)))
 
 ;angles
-(assert-true "three half turns is one the other way" (mx-near? (list (vector-angle-wrap (* 3.0 +fp_hpi))) (list (neg +fp_hpi))))
-(assert-eq "pi stays" (str +fp_pi) (str (vector-angle-wrap +fp_pi)))
+(assert-true "three half turns is one the other way" (mx-near? (list (vec-angle-wrap (* 3.0 +fp_hpi))) (list (neg +fp_hpi))))
+(assert-eq "pi stays" (str +fp_pi) (str (vec-angle-wrap +fp_pi)))
 ;minus pi wraps by a whole turn, +fp_2pi, each the fixed nearest its own
 ;value, so the two are not one twice the other and it lands within a step
-(assert-true "minus pi is pi" (mx-near? (list (vector-angle-wrap (neg +fp_pi))) (list +fp_pi)))
+(assert-true "minus pi is pi" (mx-near? (list (vec-angle-wrap (neg +fp_pi))) (list +fp_pi)))

@@ -35,7 +35,7 @@
 
 	(entry :nums :add `(,dst ,src1 ,src2))
 
-	(vec-map-idx (list src1 src2) (list dst) (list e0 e1)
+	(nums-map-idx (list src1 src2) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(# (vp-add-rr %1 %0) %0))
 
@@ -59,7 +59,7 @@
 
 	(entry :nums :sub `(,dst ,src1 ,src2))
 
-	(vec-map-idx (list src1 src2) (list dst) (list e0 e1)
+	(nums-map-idx (list src1 src2) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(# (vp-sub-rr %1 %0) %0))
 
@@ -83,7 +83,7 @@
 
 	(entry :nums :min `(,dst ,src1 ,src2))
 
-	(vec-map-idx (list src1 src2) (list dst) (list e0 e1)
+	(nums-map-idx (list src1 src2) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(# (vp-min-rr %1 %0) %0))
 
@@ -107,7 +107,7 @@
 
 	(entry :nums :max `(,dst ,src1 ,src2))
 
-	(vec-map-idx (list src1 src2) (list dst) (list e0 e1)
+	(nums-map-idx (list src1 src2) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(# (vp-max-rr %1 %0) %0))
 
@@ -131,7 +131,7 @@
 
 	(entry :nums :mul `(,dst ,src1 ,src2))
 
-	(vec-map-idx (list src1 src2) (list dst) (list e0 e1)
+	(nums-map-idx (list src1 src2) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(# (vp-mul-rr %1 %0) %0))
 
@@ -155,7 +155,7 @@
 
 	(entry :nums :div `(,dst ,e1 ,high))
 
-	(vec-map-idx (list e1 high) (list dst) (list e0 e1)
+	(nums-map-idx (list e1 high) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(#	(gotoif `(,%%1 = 0) 'error)
 			(vp-div-rr %1 %0)
@@ -184,7 +184,7 @@
 
 	(entry :nums :mod `(,dst ,e1 ,high))
 
-	(vec-map-idx (list e1 high) (list dst) (list e0 e1)
+	(nums-map-idx (list e1 high) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(# (gotoif `(,%%1 = 0) 'error)
 			(vp-rem-rr %1 %0)
@@ -211,7 +211,7 @@
 
 	(entry :nums :abs `(,dst ,src1))
 
-	(vec-map-idx (list src1) (list dst) (list e0)
+	(nums-map-idx (list src1) (list dst) (list e0)
 		(list src1) (list dst1) (list idx1 idx2)
 		(# (vp-abs-rr %0 %0) %0))
 
@@ -233,7 +233,7 @@
 
 	(entry :nums :sum `(,dst))
 
-	(vec-reduce (list dst) (list e0) (list dst1) dst_end
+	(nums-reduce (list dst) (list e0) (list dst1) dst_end
 		(# (vp-add-rr %0 sum))
 		(# (vp-sub-rr sum sum)))
 
@@ -256,7 +256,7 @@
 
 	(entry :nums :scale `(,dst ,src1 ,scale))
 
-	(vec-map-idx (list src1) (list dst) (list e0)
+	(nums-map-idx (list src1) (list dst) (list e0)
 		(list src1) (list dst1) (list idx1 idx2)
 		(# (vp-mul-rr scale %0) %0))
 
@@ -282,7 +282,7 @@
 
 	(entry :nums :add_scaled `(,dst ,src1 ,src2 ,scale))
 
-	(vec-map-idx (list src1 src2) (list dst) (list e0 e1)
+	(nums-map-idx (list src1 src2) (list dst) (list e0 e1)
 		(list src1 src2) (list dst1) (list idx1 idx2)
 		(# (vp-mul-rr scale %1) (vp-add-rr %1 %0) %0))
 
@@ -426,7 +426,7 @@
 
 	(entry :nums :dot `(,src ,dot))
 
-	(vec-reduce-idx (list src dot) (list e0 e1) (list src1 src2) (list idx1 idx2)
+	(nums-reduce-idx (list src dot) (list e0 e1) (list src1 src2) (list idx1 idx2)
 		(# (vp-mul-rr %0 %1) (vp-add-rr %1 dot))
 		(# (vp-sub-rr dot dot)))
 
@@ -448,7 +448,7 @@
 
 	(entry :nums :hash `(,src))
 
-	(vec-reduce (list src) (list e0) (list src1) src_end
+	(nums-reduce (list src) (list e0) (list src1) src_end
 		(# (vp-xor-rr %0 val))
 		(# (vp-sub-rr val val))
 		(# (vp-shr-cr 1 val)))

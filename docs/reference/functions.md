@@ -819,6 +819,24 @@ the host window is a new size
 the host window is on show again
 ```
 
+### adam-make
+
+```code
+(adam-make params) -> state
+
+the state of Adam for params, (means squares beta1^t beta2^t), the
+means 0 and of the params' kind
+```
+
+### adam-step
+
+```code
+(adam-step params grads state rate) -> params
+
+the params a step of Adam down their gradients, of their kind, in
+place, at rate, a double, the state moved on with them
+```
+
 ### adler32
 
 ```code
@@ -1709,7 +1727,7 @@ three turn as the world's do
 (bake-ball points verts stride) -> (centre radius volume)
 
 the less of two balls the points are in: round the middle of their
-box out to the furthest, and Ritter's, (vector-bounds-sphere)
+box out to the furthest, and Ritter's, (vec-bounds-sphere)
 ```
 
 ### bake-box
@@ -2480,6 +2498,111 @@ of 2, 4 and 8 by shifts, of other widths a byte at a time
 
 ```code
 (bytes? form) -> :t | :nil
+```
+
+### cache-find
+
+```code
+(cache-find what sources) -> :nil | obj
+
+a thing kept in this node's memory, for all its tasks: what it is, a
+str, and sources the files whose code made it
+```
+
+### cache-flush
+
+```code
+(cache-flush)
+
+the things kept in this node's memory that nothing else holds let go
+of: those held as often as a thing put in for the walk, held by the
+map alone, its count what the map and the walk hold of each
+```
+
+### cache-imports
+
+```code
+(cache-imports file) -> paths
+
+a file and all it imports, on through what those import, the shaders
+they load and the natives they bind: the sources of what a file's
+code makes. Kept by
+the node while none of them has changed its age
+```
+
+### cache-keep
+
+```code
+(cache-keep what sources obj) -> obj
+
+a thing made kept in this node's memory, while one of its tasks holds it
+```
+
+### cache-kept
+
+```code
+(cache-kept what sources make) -> obj
+
+a thing kept in this node's memory, or made and kept: make, a
+function of none, that makes it
+```
+
+### cache-key
+
+```code
+(cache-key what sources) -> str
+
+the name of a thing made, by what it is and the text of its sources,
+hex
+```
+
+### cache-made
+
+```code
+(cache-made app what sources make [keep_most]) -> str
+
+the bytes of a thing an app makes, kept under cache/ and the app's
+name, "space": what it is, a str, sources the files whose code makes
+it, and make, a function of none, that makes the bytes if they are
+not kept or are of other sources; keep_most the bytes the app keeps,
+all if not said
+```
+
+### cache-read
+
+```code
+(cache-read file) -> :nil | str
+
+the bytes kept in a file, if it is whole
+```
+
+### cache-source
+
+```code
+(cache-source file) -> str
+
+the hash of a file's text, kept till its age changes, and trusted only
+of a file older than when it was hashed by +cache_settle
+```
+
+### cache-trim
+
+```code
+(cache-trim folder keep_most [spare])
+
+a folder's files over keep_most bytes in all let go of, the oldest
+first, till they are three quarters of it, but spare, the file just
+written: a file's age is in seconds, so many are as old as it
+```
+
+### cache-uses
+
+```code
+(cache-uses file text) -> paths
+
+the files a file's text imports, the shaders it loads, and the
+natives of the folder of one it binds them from, its lisp.vp, any
+form so begun, a comment's too
 ```
 
 ### call-ask-up
@@ -4909,43 +5032,6 @@ that was and the one that is
 
 ```code
 (env? form) -> :t | :nil
-```
-
-### es-noise
-
-```code
-(es-noise params seed) -> vector
-
-noise of a seed as many as params, spread 1, of their kind
-```
-
-### es-ranks
-
-```code
-(es-ranks scores) -> doubles
-
-each score as its rank among them all, from -1/2 for the least to 1/2
-for the most
-```
-
-### es-step
-
-```code
-(es-step params trials sigma rate) -> params
-
-the params moved toward the trials that scored higher, in place:
-trials each (seed plus minus), the scores of its plus and minus
-trial; each pair's noise by how far apart the ranks of its two
-scores are, over sigma and twice how many pairs, by rate
-```
-
-### es-trial
-
-```code
-(es-trial params seed sigma sign) -> params
-
-the params moved by sigma times the noise of a seed, plus with sign 1,
-minus with -1, a new vector
 ```
 
 ### escape-regexp
@@ -8615,6 +8701,20 @@ for each place on to its neighbours, the way from it the true distance,
 corners and all; down and back, twice, in VP. In place
 ```
 
+### land-spread-lisp
+
+```code
+(land-spread vals w cell slope up)
+
+a grid of w by w values, cell apart, those set its seeds and the rest
+none, +land_no_hi, or with up +land_no_lo: each place given the lowest
+of every seed's value and slope a metre the way from it, or with up the
+highest less it, so nowhere is it steeper than slope, and the land of
+two lines meets with no step. Each pass carries the seed that is best
+for each place on to its neighbours, the way from it the true distance,
+corners and all; down and back, twice. In place
+```
+
 ### lay-all
 
 ```code
@@ -9336,6 +9436,23 @@ a volume slide, its last if 0: up if it has one, else down
 a MED command as libxmp has it, mmd_xlat_fx
 ```
 
+### media-cmul
+
+```code
+the complex a times w: its re to re, its im to ar, ai and work trashed
+```
+
+### media-fft
+
+```code
+the FFT, in place, of the n complexes at x, tw its twiddles, e^(-2 pi
+
+i k/n) as cos and sin, n/2 of them: stages of 2, 4 ... n, a twiddle
+every so many of the table, len the length of a stage, half half of it
+in bytes, step the step through the table in bytes. Trashes :r1 :r2
+:r6 :r10-:r14, :d0-:d9
+```
+
 ### mesh-ball
 
 ```code
@@ -9396,6 +9513,19 @@ of the angle: a knife edge a grid's places miss the top of, a saw's
 tooth seen against the sky. Not a wall, +mesh_wall steep or more
 ```
 
+### mesh-grid
+
+```code
+(mesh-grid corners) -> (starts order place dims)
+
+the triangles of a mesh's corners in a grid of cells, each in the cell
+its middle is in: a cell twice as big as the furthest a triangle
+reaches from its middle, or as big as it must be for no more than
++morph_cells each way. order the triangles cell by cell, starts each
+cell's first of them and one more, place the grid's corner, a cell's
+size and that reach, dims how many cells each way, x first
+```
+
 ### mesh-hairs
 
 ```code
@@ -9426,6 +9556,17 @@ how many triangles go round against the normal of their first corner,
 more than +mesh_lean past a right angle, seen from the side it points
 to: one drawn culled would be seen only from behind. A triangle of no
 area is not counted
+```
+
+### mesh-morph
+
+```code
+(mesh-morph fine coarse) -> floats
+
+a mesh's corners, seven floats each, x y z w and the normal, each
+followed by the nearest place to it of the surface of coarse's, a
+coarser mesh of the same thing, and the normal there, thirteen; coarse
+:nil, the coarsest, each its own place and normal again
 ```
 
 ### mesh-of
@@ -11293,6 +11434,33 @@ each number of a net 0, gradients made ready again; a pool layer's
 vectors are empty, which the nums natives refuse, so they are passed by
 ```
 
+### nn-deepen
+
+```code
+(nn-deepen layers l) -> layers
+
+a hidden layer added after hidden layer l, as wide, relu, each unit
+passing on one of l's and nothing else, so the network is as it was
+```
+
+### nn-dense-layers
+
+```code
+(nn-dense-layers model params) -> ((act rows biases) ...)
+
+each layer of a model of dense layers, its numbers of params: its
+activation, a row of weights each unit, doubles, and its biases
+```
+
+### nn-dense-net
+
+```code
+(nn-dense-net ins layers loss) -> (description params)
+
+a network of so many inputs and layers, (nn-dense-layers), and its
+loss: its description and its params
+```
+
 ### nn-description
 
 ```code
@@ -11537,6 +11705,15 @@ name weights biases shape), the kind of its numbers :doubles, or
 :floats, its loss :cross_entropy or :mse
 ```
 
+### nn-narrow
+
+```code
+(nn-narrow layers l fewer) -> layers
+
+hidden layer l narrowed by fewer units, those the layer after takes
+least from taken out, their weights, biases and what it took from them
+```
+
 ### nn-net
 
 ```code
@@ -11575,6 +11752,18 @@ the value after a key of a list of keys and values, else the default
 how many numbers the model has
 ```
 
+### nn-reshape
+
+```code
+(nn-reshape model params seed limits) -> (description params)
+
+a network of dense layers changed in shape a step, of a seed, within
+limits, (least_depth most_depth step least_width most_width): a hidden
+layer added or taken out, or one widened or narrowed by step units,
+whichever can be, what it has learnt kept as far as it can be; as it
+was if none can
+```
+
 ### nn-save
 
 ```code
@@ -11592,6 +11781,16 @@ its numbers and the numbers, every one to the bit, lib/collections/tree.inc
 what a sample's sums are worked in, made once: each layer's outputs and
 its error, and of a conv layer its patches, their error, and ones to
 sum its biases' gradient by
+```
+
+### nn-shallow
+
+```code
+(nn-shallow layers l) -> layers
+
+hidden layer l taken out, the layer after it made to take what l took,
+its weights through l's and its biases with l's, as near as l were a
+straight line
 ```
 
 ### nn-slope
@@ -11710,6 +11909,17 @@ twice the size it makes its outlines of
 (nn-view-words stage text x y size [colour]) -> figure
 
 words with their left at x and their foot at y
+```
+
+### nn-widen
+
+```code
+(nn-widen layers l picks) -> layers
+
+hidden layer l widened by a unit each of picks, 0 to 1, a copy of the
+unit it picks, its weights and bias; the layer after taking from each
+copy and its first an equal share of what it took from the first, so
+the network is as it was
 ```
 
 ### nn-zeros
@@ -14072,6 +14282,139 @@ restart a child
 (retrig-volume volume kind) -> volume
 
 a volume as a retrig of that kind changes it, +st3_retrig
+```
+
+### rl-act
+
+```code
+(rl-act agent obs) -> (action logp value)
+
+what the agent does seeing obs, doubles: each head's act drawn as its
+chances have it, a :gauss head's numbers as doubles, a :choice head's
+pick, the log of the chance of all of it, and its value. A bell's noise
+is its last kept, keep of it, and fresh noise to make it up to a
+spread of 1, so a bell is drawn as its chances have it every act, but
+a try lasts
+```
+
+### rl-advantages
+
+```code
+(rl-advantages told) -> ((obs action logp advantage return) ...)
+
+each act told and how much more it earned than its value expected,
+GAE, and what it earned, the return, its value's target: from the last
+back, each run from its end, a run not ended as one ended for good
+```
+
+### rl-agent
+
+```code
+(rl-agent model params heads seed [spreads keep rate]) -> agent
+
+an agent of a model of doubles and its params, its heads, ((:gauss n)
+| (:choice n) ...), its numbers at random of the seed, the logs of its
+spreads, else each +rl_spread, how much of a bell's noise is kept from
+one act to the next, 0 to below 1, else none, so a try lasts a while,
+its spread from act to act still its own, and its rate of learning,
+else +rl_rate; the model's outputs the heads' and one, the value
+```
+
+### rl-best
+
+```code
+(rl-best agent obs) -> action
+
+the agent's likeliest act seeing obs: each :gauss head's means, each
+:choice head's likeliest
+```
+
+### rl-chances
+
+```code
+(rl-chances out at n) -> doubles
+
+the softmax of n outputs from at, the chance of each choice
+```
+
+### rl-end
+
+```code
+(rl-end agent value) -> agent
+
+told a run of acts has ended, value what it would have earned on from
+there: 0 if the run ended for good, its value there if it was cut short
+```
+
+### rl-heads-size
+
+```code
+(rl-heads-size heads) -> count
+
+how many outputs the heads take, the value not among them
+```
+
+### rl-keep
+
+```code
+(rl-keep agent obs acted earned) -> agent
+
+told what an act earned, acted as (rl-act) gave it, obs what it saw,
+kept to learn from
+```
+
+### rl-learn
+
+```code
+(rl-learn agent) -> (loss acts)
+
+what the agent was told learnt from, PPO, and forgotten: the acts'
+advantages, (rl-advantages), each pass over them in an order of its
+seed, a batch at a time, the batch's mean gradient a step of Adam; its
+mean loss over all and how many acts, (0 0) if it was told of none
+```
+
+### rl-noise-fresh
+
+```code
+(rl-noise-fresh agent) -> agent
+
+each bell's noise drawn afresh, as a run starts
+```
+
+### rl-normal
+
+```code
+(rl-normal agent) -> double
+
+a number spread as a bell is, mean 0 and spread 1, Box and Muller's
+```
+
+### rl-sample-error
+
+```code
+(rl-sample-error agent out action logp_was advantage return) -> (loss e spreads_e)
+
+the loss of one act, the outputs out of what it saw, and how it grows
+with each output, e, and with each spread's log, spreads_e: the act's
+clipped part, less its chance's change if that is past +rl_clip the
+way its advantage pushes; its value's error; less its entropy
+```
+
+### rl-spreads-size
+
+```code
+(rl-spreads-size heads) -> count
+
+how many numbers its :gauss heads draw, a spread each
+```
+
+### rl-uniform
+
+```code
+(rl-uniform agent) -> double
+
+a number from 0 to 1 of the agent's seed, its state moved on
 ```
 
 ### rle-compress
@@ -19729,7 +20072,8 @@ middle of it, from deep/2 nearer the sun than centre to deep/2 further,
 -1 to 1 across and up and 0 to 1 deep. Its middle moves a pixel of
 the map at a time, texels of them across, so the map of a world that
 is still is the same wherever the square is, and its shade does not
-crawl as it moves
+crawl as it moves; texels :nil, its middle is centre, for a map of a
+thing that moves, that it stays still in
 ```
 
 ### sun-picture
@@ -21963,80 +22307,80 @@ the folder and the start of a name, a path from / of the host's as it is
 (usort list [fcmp start end]) -> list
 ```
 
-### vector-angle-wrap
+### vec-angle-wrap
 
 ```code
-(vector-angle-wrap a) -> a
+(vec-angle-wrap a) -> a
 
 an angle as one of more than -pi and no more than pi
 ```
 
-### vector-bounds-2d
+### vec-bounds-2d
 
 ```code
-(vector-bounds-2d paths) -> (min_v2 max_v2)
+(vec-bounds-2d paths) -> (min_v2 max_v2)
 ```
 
-### vector-bounds-3d
+### vec-bounds-3d
 
 ```code
-(vector-bounds-3d verts [stride]) -> (min_v3 max_v3)
+(vec-bounds-3d verts [stride]) -> (min_v3 max_v3)
 ```
 
-### vector-bounds-sphere
+### vec-bounds-sphere
 
 ```code
-(vector-bounds-sphere verts [stride]) -> (center_v3 radius)
+(vec-bounds-sphere verts [stride]) -> (center_v3 radius)
 
 of the class of verts, doubles or floats, a half of that class
 ```
 
-### vector-box-join-2d
+### vec-box-join-2d
 
 ```code
-(vector-box-join-2d a b) -> box | :nil
+(vec-box-join-2d a b) -> box | :nil
 
 the box round two boxes, either can be :nil
 ```
 
-### vector-collide-boxes-2d
+### vec-collide-boxes-2d
 
 ```code
-(vector-collide-boxes-2d a b) -> :t | :nil
+(vec-collide-boxes-2d a b) -> :t | :nil
 ```
 
-### vector-collide-line-box-2d
+### vec-collide-line-box-2d
 
 ```code
-(vector-collide-line-box-2d x0 y0 x1 y1 bx by bx1 by1) -> :t | :nil
+(vec-collide-line-box-2d x0 y0 x1 y1 bx by bx1 by1) -> :t | :nil
 
 does a line from one point to another touch a box, be in it, cross
 it or end in it. The line is cut to each side of the box in turn, and
 touches if anything of it is left
 ```
 
-### vector-face-normal
+### vec-face-normal
 
 ```code
-(vector-face-normal p0 p1 p2 none) -> vec3
+(vec-face-normal p0 p1 p2 none) -> vec3
 
 the normal of a triangle, the way it faces when its corners go round
 counter clockwise, none if it has no area and faces no way. Of the
 class of none, its corners of that class too, doubles or floats
 ```
 
-### vector-nearest-on-line-2d
+### vec-nearest-on-line-2d
 
 ```code
-(vector-nearest-on-line-2d x y x0 y0 x1 y1) -> (px py t)
+(vec-nearest-on-line-2d x y x0 y0 x1 y1) -> (px py t)
 
 the point of a line nearest a point, and how far along it that is, 0 to 1
 ```
 
-### vector-point-in-polygon
+### vec-point-in-polygon
 
 ```code
-(vector-point-in-polygon p paths winding_mode) -> :t | :nil
+(vec-point-in-polygon p paths winding_mode) -> :t | :nil
 ```
 
 ### vertex-interp

@@ -14,7 +14,7 @@ docs/reference/vp_classes/nums.cwb
 
 ### (nums-add-scaled nums nums scale [nums]) -> nums
 
-### (nums-convert src dst) -> dst
+### (nums-convert src dst [signed]) -> dst
 
 ### (nums-div nums nums [nums]) -> nums
 

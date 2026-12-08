@@ -1113,56 +1113,56 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(path-svg d) -> commands`
 
-*	**`vector-bounds-2d` / `vector-bounds-3d` / `vector-bounds-sphere`**: Bounding
+*	**`vec-bounds-2d` / `vec-bounds-3d` / `vec-bounds-sphere`**: Bounding
 	volume calculations.
 
-	*	`(vector-bounds-2d paths) -> (min_v2 max_v2)`
+	*	`(vec-bounds-2d paths) -> (min_v2 max_v2)`
 
-	*	`(vector-bounds-3d verts [stride]) -> (min_v3 max_v3)`
+	*	`(vec-bounds-3d verts [stride]) -> (min_v3 max_v3)`
 
-	*	`(vector-bounds-sphere verts [stride]) -> (center_v3 radius)`
+	*	`(vec-bounds-sphere verts [stride]) -> (center_v3 radius)`
 
-*	**`vector-point-in-polygon`**: Tests if a 2D point is enclosed by a polygon.
+*	**`vec-point-in-polygon`**: Tests if a 2D point is enclosed by a polygon.
 
-	*	`(vector-point-in-polygon p paths winding_mode) -> :t | :nil`
+	*	`(vec-point-in-polygon p paths winding_mode) -> :t | :nil`
 
-*	**`vector-perp-2d` / `vector-det` / `vector-cross-3d`**: Vector products.
+*	**`vec-perp-2d` / `vec-det` / `vec-cross-3d`**: Vector products.
 
-	*	`(vector-perp-2d (x y)) -> list`
+	*	`(vec-perp-2d (x y)) -> list`
 
-	*	`(vector-det (x1 y1) (x2 y2)) -> num`
+	*	`(vec-det (x1 y1) (x2 y2)) -> num`
 
-	*	`(vector-cross-3d (x1 y1 z1) (x2 y2 z2)) -> list`
+	*	`(vec-cross-3d (x1 y1 z1) (x2 y2 z2)) -> list`
 
-*	**`vector-intersect-2d` / `vector-intersect-lines-2d`**: 2D line
+*	**`vec-intersect-2d` / `vec-intersect-lines-2d`**: 2D line
 	intersection solvers.
 
-	*	`(vector-intersect-2d l1_p1 av l2_p1 bv) -> (ix iy)`
+	*	`(vec-intersect-2d l1_p1 av l2_p1 bv) -> (ix iy)`
 
-	*	`(vector-intersect-lines-2d l1_p1 l1_p2 l2_p1 l2_p2) -> (ix iy)`
+	*	`(vec-intersect-lines-2d l1_p1 l1_p2 l2_p1 l2_p2) -> (ix iy)`
 
-*	**`vector-collide-lines-2d` / `vector-collide-thick-lines-2d`**: Collision
+*	**`vec-collide-lines-2d` / `vec-collide-thick-lines-2d`**: Collision
 	detection tests.
 
-	*	`(vector-collide-lines-2d l1_p1 l1_p2 l2_p1 l2_p2) -> :t | :nil`
+	*	`(vec-collide-lines-2d l1_p1 l1_p2 l2_p1 l2_p2) -> :t | :nil`
 
-	*	`(vector-collide-thick-lines-2d l1_p1 l1_p2 l2_p1 l2_p2 r) -> :t | :nil`
+	*	`(vec-collide-thick-lines-2d l1_p1 l1_p2 l2_p1 l2_p2 r) -> :t | :nil`
 
-*	**`vector-length` / `vector-dist` / `vector-sdist`**: Distance and norm
+*	**`vec-length` / `vec-dist` / `vec-sdist`**: Distance and norm
 	calculators.
 
-	*	`(vector-length p) -> double`
+	*	`(vec-length p) -> double`
 
-	*	`(vector-dist p1 p2) -> double`
+	*	`(vec-dist p1 p2) -> double`
 
-	*	`(vector-sdist p1 p2) -> double`
+	*	`(vec-sdist p1 p2) -> double`
 
-*	**`vector-dist-to-line` / `vector-sdist-to-line`**: Point-to-line segment
+*	**`vec-dist-to-line` / `vec-sdist-to-line`**: Point-to-line segment
 	distance calculations.
 
-	*	`(vector-dist-to-line p p1 p2) -> double`
+	*	`(vec-dist-to-line p p1 p2) -> double`
 
-	*	`(vector-sdist-to-line p p1 p2) -> double`
+	*	`(vec-sdist-to-line p p1 p2) -> double`
 
 *	**Closed curves**, `lib/math/curve.inc`: a curve is two doubles, its xs
 	and zs, a closed line of samples round a loop.
@@ -1472,27 +1472,27 @@ matrices, and more vector helpers.
 *	**`Vec2-q` / `Vec3-q` / `Vec4-q` / `Vec3-d` / `Vec4-d`**: Vectors of
 	fixeds and doubles; `+doubles_zero3`, `+fixeds_zero2` and the like.
 
-*	**`vector-add` / `vector-sub` / `vector-scale` / `vector-dot` /
-	`vector-norm` / `vector-clamp` / `vector-reflect` /
-	`vector-length-squared`**: Macros over any vector class, each with an
-	optional output; also `vector-min` `vector-max` `vector-mul`
-	`vector-div` `vector-mod` `vector-abs` `vector-frac` `vector-floor`
-	`vector-ceil` `vector-quant` `vector-sum`.
+*	**`vec-add` / `vec-sub` / `vec-scale` / `vec-dot` /
+	`vec-norm` / `vec-clamp` / `vec-reflect` /
+	`vec-length-squared`**: Macros over any vector class, each with an
+	optional output; also `vec-min` `vec-max` `vec-mul`
+	`vec-div` `vec-mod` `vec-abs` `vec-frac` `vec-floor`
+	`vec-ceil` `vec-quant` `vec-sum`.
 
-*	**`vector-face-normal`**: The normal of a triangle.
+*	**`vec-face-normal`**: The normal of a triangle.
 
-	*	`(vector-face-normal p0 p1 p2 none) -> vec3`
+	*	`(vec-face-normal p0 p1 p2 none) -> vec3`
 
-*	**`vector-manhattan-distance` / `vector-euclidean-distance` /
-	`vector-squared-euclidean-distance` / `vector-chebyshev-distance`**:
+*	**`vec-manhattan-distance` / `vec-euclidean-distance` /
+	`vec-squared-euclidean-distance` / `vec-chebyshev-distance`**:
 	Distance measures.
 
-*	**`vector-box-join-2d` / `vector-collide-boxes-2d` /
-	`vector-collide-line-box-2d` / `vector-nearest-on-line-2d` /
-	`vector-angle-wrap`**: Boxes of the plane, lines against them, and
+*	**`vec-box-join-2d` / `vec-collide-boxes-2d` /
+	`vec-collide-line-box-2d` / `vec-nearest-on-line-2d` /
+	`vec-angle-wrap`**: Boxes of the plane, lines against them, and
 	angles.
 
-	*	`(vector-nearest-on-line-2d x y x0 y0 x1 y1) -> (px py t)`
+	*	`(vec-nearest-on-line-2d x y x0 y0 x1 y1) -> (px py t)`
 
 *	**`mesh-corners` / `mesh-corners-smooth`**: A mesh as the shaders want
 	it, lit flat or smooth, `lib/math/scene.inc`.

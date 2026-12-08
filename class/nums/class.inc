@@ -42,7 +42,7 @@
 ; inline vector loops
 ;;;;;;;;;;;;;;;;;;;;;
 
-(defun vec-loop-until (srcs elms end dst func)
+(defun nums-loop-until (srcs elms end dst func)
 	(loop-start)
 		(each (# (assign (list (list %0 0)) (list %1))) srcs elms)
 		(each (# (vp-add-cr +long_size %0)) srcs)
@@ -52,30 +52,30 @@
 			(vp-add-cr +long_size dst))
 	(loop-until `(,(first srcs) = ,end)))
 
-(defun vec-loop-while (srcs elms end dst func)
+(defun nums-loop-while (srcs elms end dst func)
 	(vpif `(,(first srcs) /= ,end))
-		(vec-loop-until srcs elms end dst func)
+		(nums-loop-until srcs elms end dst func)
 	(endif))
 
-(defun vec-map (sobs dobs elms sitrs ditrs eitr func &optional fpre fpost)
+(defun nums-map (sobs dobs elms sitrs ditrs eitr func &optional fpre fpost)
 	(assign `((,(first sobs) +array_length)) `(,eitr))
 	(vp-simd vp-load-rcr (cat sobs dobs) (list +array_begin) (cat sitrs ditrs))
 	(vp-shl-cr (log2 +ptr_size) eitr)
 	(vp-add-rr (first sitrs) eitr)
 	(if fpre (fpre))
-	(vec-loop-until sitrs elms eitr (first ditrs) func)
+	(nums-loop-until sitrs elms eitr (first ditrs) func)
 	(if fpost (fpost)))
 
-(defun vec-reduce (sobs elms sitrs eitr func &optional fpre fpost)
+(defun nums-reduce (sobs elms sitrs eitr func &optional fpre fpost)
 	(assign `((,(first sobs) +array_length)) `(,eitr))
 	(vp-simd vp-load-rcr sobs (list +array_begin) sitrs)
 	(vp-shl-cr (log2 +ptr_size) eitr)
 	(vp-add-rr (first sitrs) eitr)
 	(if fpre (fpre))
-	(vec-loop-until sitrs elms eitr :nil func)
+	(nums-loop-until sitrs elms eitr :nil func)
 	(if fpost (fpost)))
 
-(defun vec-loop-until-idx (srcs elms idxs dst func)
+(defun nums-loop-until-idx (srcs elms idxs dst func)
 	(loop-start)
 		(each (# (assign (list (list %0 (first idxs))) (list %1))) srcs elms)
 		(defq r (apply func elms))
@@ -83,22 +83,22 @@
 		(vp-add-cr +long_size (first idxs))
 	(loop-until `(,(first idxs) = ,(last idxs))))
 
-(defun vec-map-idx (sobs dobs elms sitrs ditrs idxs func &optional fpre fpost)
+(defun nums-map-idx (sobs dobs elms sitrs ditrs idxs func &optional fpre fpost)
 	(assign `((,(first sobs) +array_length)) `(,(last idxs)))
 	(vp-simd vp-load-rcr (cat sobs dobs) (list +array_begin) (cat sitrs ditrs))
 	(vp-xor-rr (first idxs) (first idxs))
 	(vp-shl-cr (log2 +ptr_size) (last idxs))
 	(if fpre (fpre))
-	(vec-loop-until-idx sitrs elms idxs (first ditrs) func)
+	(nums-loop-until-idx sitrs elms idxs (first ditrs) func)
 	(if fpost (fpost)))
 
-(defun vec-reduce-idx (sobs elms sitrs idxs func &optional fpre fpost)
+(defun nums-reduce-idx (sobs elms sitrs idxs func &optional fpre fpost)
 	(assign `((,(first sobs) +array_length)) `(,(last idxs)))
 	(vp-simd vp-load-rcr sobs (list +array_begin) sitrs)
 	(vp-xor-rr (first idxs) (first idxs))
 	(vp-shl-cr (log2 +ptr_size) (last idxs))
 	(if fpre (fpre))
-	(vec-loop-until-idx sitrs elms idxs :nil func)
+	(nums-loop-until-idx sitrs elms idxs :nil func)
 	(if fpost (fpost)))
 
 ;;;;;;;;;;;;;;;;;;;;;

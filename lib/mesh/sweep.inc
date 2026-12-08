@@ -166,8 +166,8 @@
 						(setq ex (- e1 e0) ey (- z0 z1) len (sqrt (+ (* ex ex) (* ey ey)))))
 					(when (> len +double_0)
 						(defq nd (/ ey len) nu (neg (/ ex len))
-							n0 (vector-norm (nums-add (nums-scale (path-out spine f0 1) nd) (nums-scale (second (path-at spine f0 +double_0 +double_0)) nu)))
-							n1 (vector-norm (nums-add (nums-scale (path-out spine f1 1) nd) (nums-scale (second (path-at spine f1 +double_0 +double_0)) nu))))
+							n0 (vec-norm (nums-add (nums-scale (path-out spine f0 1) nd) (nums-scale (second (path-at spine f0 +double_0 +double_0)) nu)))
+							n1 (vec-norm (nums-add (nums-scale (path-out spine f1 1) nd) (nums-scale (second (path-at spine f1 +double_0 +double_0)) nu))))
 						(solid-face s (sweep-at spine k0 t0 d0 y0) (sweep-at spine k0 t0 d1 y1)
 							(sweep-at spine k1 t1 e1 z1) (sweep-at spine k1 t1 e0 z0) n0 n1
 							(attrs a0 (ifn ap d0) kind) (attrs a0 (ifn bp d1) kind)

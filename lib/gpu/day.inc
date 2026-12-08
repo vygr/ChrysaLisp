@@ -76,7 +76,7 @@
 		me (max (neg e) +moon_least) mce (cos me)
 		moon_way (doubles (* mce (cos (+ az +double_pi))) (sin me) (* mce (sin (+ az +double_pi))))
 		sun_at (doubles (* ce (cos az)) (sin e) (* ce (sin az))))
-	(list sun_at moon_way (vector-norm (day-blend sun_at moon_way (- +double_1 d) d))
+	(list sun_at moon_way (vec-norm (day-blend sun_at moon_way (- +double_1 d) d))
 		(day-mix +haze_day +haze_night +haze_dusk d k)
 		(day-mix +above_day +above_night +above_dusk d k)
 		(day-mix +light_day +light_night +light_dusk d k)

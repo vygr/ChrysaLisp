@@ -38,11 +38,11 @@
 	; (lighting col at)
 	;very basic attenuation and diffuse
 	(defq alpha (first col) col (rest col))
-	(bind '(r g b) (vector-min (vector-add
+	(bind '(r g b) (vec-min (vec-add
 				;attenuation
-				(vector-scale col (* (n2q at) 255.0) (const (cat +fixeds_tmp3)))
+				(vec-scale col (* (n2q at) 255.0) (const (cat +fixeds_tmp3)))
 				;diffuse
-				(vector-scale col 64.0 +fixeds_tmp3))
+				(vec-scale col 64.0 +fixeds_tmp3))
 			(const (fixeds 255.0 255.0 255.0)) +fixeds_tmp3))
 	(+ (<< (n2i (* alpha 255.0)) 24) (<< (n2i r) 16) (<< (n2i g) 8) (n2i b)))
 
@@ -50,13 +50,13 @@
 	; (lighting-at3 col at sp)
 	;very basic attenuation, diffuse and specular
 	(defq alpha (first col) col (rest col))
-	(bind '(r g b) (vector-min (vector-add (vector-add
+	(bind '(r g b) (vec-min (vec-add (vec-add
 					;attenuation
-					(vector-scale col (* (n2q at) (const (/ 255.0 3.0))) (const (cat +fixeds_tmp3)))
+					(vec-scale col (* (n2q at) (const (/ 255.0 3.0))) (const (cat +fixeds_tmp3)))
 					;diffuse
-					(vector-scale col 64.0 (const (cat +fixeds_tmp3))) (const (cat +fixeds_tmp3)))
+					(vec-scale col 64.0 (const (cat +fixeds_tmp3))) (const (cat +fixeds_tmp3)))
 				;specular
-				(vector-scale (const (fixeds 255.0 255.0 255.0)) (n2q sp) (const (cat +fixeds_tmp3))) +fixeds_tmp3)
+				(vec-scale (const (fixeds 255.0 255.0 255.0)) (n2q sp) (const (cat +fixeds_tmp3))) +fixeds_tmp3)
 			;clamp
 			(const (fixeds 255.0 255.0 255.0)) +fixeds_tmp3))
 	(+ (<< (n2i (* alpha 255.0)) 24) (<< (n2i r) 16) (<< (n2i g) 8) (n2i b)))

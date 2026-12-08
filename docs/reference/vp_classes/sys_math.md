@@ -332,7 +332,7 @@ outputs
 :r0 = ix (fixed)
 :r1 = iy (fixed)
 trashes
-:r0-:r2, :r8-:r13
+:r0-:r1, :r8-:r13
 ```
 
 ### :q_sin -> sys/math/q_sin

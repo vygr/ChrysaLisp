@@ -366,11 +366,11 @@
 				(defq a (path-angle (- x cx) (- y cy)))
 				;an arc that is not all the way round ends where it ends
 				(when (< (- a1 a0) (const (- +fp_2pi 0.001)))
-					(defq mid (* 0.5 (+ a0 a1)) half (* 0.5 (- a1 a0)) off (vector-angle-wrap (- a mid)))
+					(defq mid (* 0.5 (+ a0 a1)) half (* 0.5 (- a1 a0)) off (vec-angle-wrap (- a mid)))
 					(setq a (+ mid (max (neg half) (min half off)))))
 				(list (+ cx (* r (cos a))) (+ cy (* r (sin a)))))
 			(:t (bind '(kind x0 y0 x1 y1) edge)
-				(most (vector-nearest-on-line-2d x y x0 y0 x1 y1)))))
+				(most (vec-nearest-on-line-2d x y x0 y0 x1 y1)))))
 
 	(defmethod :part_at (x y)
 		; (. instrument :part_at x y) -> :nil | (what shape pivot)
@@ -390,7 +390,7 @@
 			(:arc (bind '(kind cx cy r &ignore) edge)
 				(defq a (path-angle (- px cx) (- py cy))
 					turned (+ (elem-get state +tool_state_turned)
-						(vector-angle-wrap (- a (elem-get state +tool_state_last_angle))))
+						(vec-angle-wrap (- a (elem-get state +tool_state_last_angle))))
 					a_from (path-angle (- sx cx) (- sy cy)))
 				(elem-set state +tool_state_turned turned)
 				(elem-set state +tool_state_last_angle a)
@@ -524,7 +524,7 @@
 					(defq pivot (third region) m0 (mat3x2-mul (mat3x2-translate (first origin) (second origin))
 							(mat3x2-mul (mat3x2-rot angle) (mat3x2-scale (get :size this)))))
 					(bind '(bx by) (if (nempty? pivot) (mat3x2-point m0 (first pivot) (second pivot)) origin))
-					(defq turn (vector-angle-wrap (- (path-angle (- x bx) (- y by)) (path-angle (- sx bx) (- sy by))))
+					(defq turn (vec-angle-wrap (- (path-angle (- x bx) (- y by)) (path-angle (- sx bx) (- sy by))))
 						snap (. board :angle_step id))
 					;with angles that snap it is at a step and nowhere else. If
 					;not, it is free, but for the pull of the angles that matter
@@ -692,7 +692,7 @@
 					d1 (sqrt (+ (* (- (first pb) (first pa)) (- (first pb) (first pa)))
 							(* (- (second pb) (second pa)) (- (second pb) (second pa)))))
 					by (/ (. (. this :set_extent (* length (/ d1 d0))) :extent) length))
-				(defq turn (vector-angle-wrap (- (path-angle (- (first pb) (first pa)) (- (second pb) (second pa)))
+				(defq turn (vec-angle-wrap (- (path-angle (- (first pb) (first pa)) (- (second pb) (second pa)))
 							(path-angle (- (first pb0) (first pa0)) (- (second pb0) (second pa0)))))
 					;pulled to the angles that matter, as it is by one pointer
 					turn (- (tool-magnet (+ angle turn)) angle)

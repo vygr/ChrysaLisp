@@ -27,14 +27,15 @@ one.
 Find the task below and read that section, or that file, in full before acting,
 rather than skimming. Sections marked mandatory apply to every task.
 
-Reference files, in this folder, read on demand:
+Reference files, in this folder, `.claude/skills/chrysalisp/` of the tree,
+read on demand:
 
-*	**[lisp-disciplines.md](lisp-disciplines.md)**
-	Mandatory before writing or reviewing any Lisp code. The 23 Lisp rules in
+*	**[lisp-disciplines.md](lisp-disciplines.md)**,
+	`.claude/skills/chrysalisp/lisp-disciplines.md`. Mandatory before writing or reviewing any Lisp code. The 23 Lisp rules in
 	full, each with its reason and examples.
 
-*	**[vp-assembler.md](vp-assembler.md)**
-	Read before touching a `.vp` file. Registers, method boilerplate,
+*	**[vp-assembler.md](vp-assembler.md)**,
+	`.claude/skills/chrysalisp/vp-assembler.md`. Read before touching a `.vp` file. Registers, method boilerplate,
 	`gen-create` / `gen-type` headers, `assign` and frames, field
 	helpers, raw VP loops, calling conventions, and the lowering workflow.
 
@@ -700,6 +701,16 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	routine or name takes its letter so. `+double_0` to `+double_10`, their
 	negatives and fractions, and `+float_` the same, are in
 	`lib/math/vector.inc`.
+
+*	**`nums-` and `vec-`** (Chris, 2026-12-08): `nums-` is the natives,
+	`nums-add` `nums-dot` `nums-scale`, bound by `ffi`, each of one class
+	of vector; `vec-` is the user's layer over them, polymorphic, the
+	macros and functions of `lib/math/vector.inc`, `vec-add` `vec-norm`
+	`vec-dist` `vec-collide-lines-2d`, any kind of number vector, a macro
+	being its `nums-` call. Write `vec-` in apps and libraries. The VP
+	code generators of the nums classes' loops are `nums-loop-until`
+	`nums-map` `nums-reduce` and the like, `class/nums/class.inc`. The
+	VP's own `vec-` macros went 2026-12-08, which freed the name.
 
 *	**Mixing:** a method reads its argument's value as its own kind, so a
 	double and a float mixed in one sum is garbage. Constants match the

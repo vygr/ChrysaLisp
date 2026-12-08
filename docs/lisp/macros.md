@@ -274,28 +274,28 @@ What we are trying to achieve is a set of macros along the lines of:
 This macro itself allows us to use the vector functions like so:
 
 ```vdu
-(vector-add a b)
+(vec-add a b)
 	-> (nums-add a b)
-(vector-sub a b c)
+(vec-sub a b c)
 	-> (nums-sub a b c)
-(vector-floor a b)
+(vec-floor a b)
 	-> (fixeds-floor a b)
-(vector-frac a)
+(vec-frac a)
 	-> (fixeds-frac a)
-(vector-add (vector-sub a b) (vector-sub c d) e)
+(vec-add (vec-sub a b) (vec-sub c d) e)
 	-> (nums-add (nums-sub a b) (nums-sub c d) e)
 ```
 
 This use of the macro generator:
 
 ```vdu
-(vector-macro "nums-add" v0 v1)
+(vec-macro "nums-add" v0 v1)
 ```
 
 Produces the following macro:
 
 ```vdu
-(defmacro vector-add (v0 v1 &optional _)
+(defmacro vec-add (v0 v1 &optional _)
 	(if _ `(,nums-add ~(list v0 v1) ,_) `(,nums-add ~(list v0 v1))))
 ```
 
