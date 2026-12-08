@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <stdio.h>
+#include <atomic>
 
 #ifdef _WIN64
 	#include <winsock2.h>
@@ -37,15 +38,21 @@ enum SockState {
 	SOCK_STATE_CONNECTED,
 	SOCK_STATE_LISTENING,
 	SOCK_STATE_UDP,
-	SOCK_STATE_FAILED
+	SOCK_STATE_FAILED,
+	SOCK_STATE_CANCELLED
 };
 
+// a slot's state is shared by the node's thread and, while it resolves, the
+// worker that resolves and connects it: an atomic, so on every CPU a state
+// read is after the fd written before it. Who leaves RESOLVING decides, by
+// one compare and exchange each: the worker done, to what it came to, or
+// the node closing it, to CANCELLED, which the worker then frees. net.cpp
+// is in every host, one with no SDL too, so not SDL's atomics
 struct NetSlot {
 	socket_t fd;
-	volatile int state;
+	std::atomic<int> state;
 	char host[256];
 	uint32_t port;
-	volatile int cancelled;
 };
 
 static NetSlot slots[MAX_NET_HANDLES];
@@ -86,6 +93,7 @@ static void close_fd(socket_t fd) {
 }
 
 int64_t host_net_init();
+int64_t host_net_close(uint32_t handle);
 static int net_initialized = 0;
 
 static uint32_t alloc_slot(socket_t fd, int state) {
@@ -94,12 +102,23 @@ static uint32_t alloc_slot(socket_t fd, int state) {
 		if (slots[i].state == SOCK_STATE_FREE) {
 			slots[i].fd = fd;
 			slots[i].state = state;
-			slots[i].cancelled = 0;
 			return i;
 		}
 	}
 	if (fd != SOCK_INVALID) close_fd(fd);
 	return 0;
+}
+
+static void resolve_done(NetSlot *slot, socket_t fd, int state) {
+	// the worker's last touch of its slot: the fd, then the state it came
+	// to, unless the node closed it while it resolved, CANCELLED, when the
+	// slot is the worker's to free, its socket closed
+	slot->fd = fd;
+	int resolving = SOCK_STATE_RESOLVING;
+	if (slot->state.compare_exchange_strong(resolving, state)) return;
+	if (fd != SOCK_INVALID) close_fd(fd);
+	slot->fd = SOCK_INVALID;
+	slot->state = SOCK_STATE_FREE;
 }
 
 static void resolve_and_connect_worker(uint32_t handle) {
@@ -115,14 +134,9 @@ static void resolve_and_connect_worker(uint32_t handle) {
 
 	int gai_err = getaddrinfo(slot->host, p_str, &h_hints, &res);
 
-	if (slot->cancelled) {
+	if (gai_err != 0 || !res || slot->state == SOCK_STATE_CANCELLED) {
 		if (res) freeaddrinfo(res);
-		slot->state = SOCK_STATE_FREE;
-		return;
-	}
-
-	if (gai_err != 0 || !res) {
-		slot->state = SOCK_STATE_FAILED;
+		resolve_done(slot, SOCK_INVALID, SOCK_STATE_FAILED);
 		return;
 	}
 
@@ -151,20 +165,8 @@ static void resolve_and_connect_worker(uint32_t handle) {
 	}
 	freeaddrinfo(res);
 
-	if (slot->cancelled) {
-		if (fd != SOCK_INVALID) close_fd(fd);
-		slot->state = SOCK_STATE_FREE;
-		return;
-	}
-
-	if (fd == SOCK_INVALID) {
-		slot->state = SOCK_STATE_FAILED;
-		return;
-	}
-
-	slot->fd = fd;
-	__sync_synchronize();
-	slot->state = (ret == 0) ? SOCK_STATE_CONNECTED : SOCK_STATE_CONNECTING;
+	if (fd == SOCK_INVALID) resolve_done(slot, SOCK_INVALID, SOCK_STATE_FAILED);
+	else resolve_done(slot, fd, (ret == 0) ? SOCK_STATE_CONNECTED : SOCK_STATE_CONNECTING);
 }
 
 #ifdef _WIN64
@@ -210,7 +212,6 @@ int64_t host_net_init() {
 		for (int i = 0; i < MAX_NET_HANDLES; ++i) {
 			slots[i].fd = SOCK_INVALID;
 			slots[i].state = SOCK_STATE_FREE;
-			slots[i].cancelled = 0;
 		}
 		net_initialized = 1;
 	}
@@ -219,17 +220,7 @@ int64_t host_net_init() {
 
 int64_t host_net_deinit() {
 	if (!net_initialized) return 0;
-	for (int i = 1; i < MAX_NET_HANDLES; ++i) {
-		if (slots[i].state != SOCK_STATE_FREE) {
-			if (slots[i].state == SOCK_STATE_RESOLVING) {
-				slots[i].cancelled = 1;
-			} else {
-				close_fd(slots[i].fd);
-				slots[i].state = SOCK_STATE_FREE;
-				slots[i].fd = SOCK_INVALID;
-			}
-		}
-	}
+	for (int i = 1; i < MAX_NET_HANDLES; ++i) host_net_close(i);
 #ifdef _WIN64
 	WSACleanup();
 #endif
@@ -242,7 +233,6 @@ uint32_t host_net_connect(const char *host, uint32_t port) {
 	if (h == 0) return 0;
 
 	slots[h].port = port;
-	slots[h].cancelled = 0;
 	strncpy(slots[h].host, host ? host : "", sizeof(slots[h].host) - 1);
 	slots[h].host[sizeof(slots[h].host) - 1] = '\0';
 
@@ -342,31 +332,23 @@ int64_t host_net_recv(uint32_t handle, void *buf, size_t max_len) {
 }
 
 int64_t host_net_close(uint32_t handle) {
-	if (handle == 0 || handle >= MAX_NET_HANDLES || slots[handle].state == SOCK_STATE_FREE) {
-		return -1;
-	}
-	if (slots[handle].state == SOCK_STATE_RESOLVING) {
-		slots[handle].cancelled = 1;
-		return 0;
-	}
-	close_fd(slots[handle].fd);
+	if (handle == 0 || handle >= MAX_NET_HANDLES) return -1;
+	// one still resolving is told, and its worker frees it when it is done
+	int state = SOCK_STATE_RESOLVING;
+	if (slots[handle].state.compare_exchange_strong(state, SOCK_STATE_CANCELLED)) return 0;
+	if (state == SOCK_STATE_FREE || state == SOCK_STATE_CANCELLED) return -1;
+	if (slots[handle].fd != SOCK_INVALID) close_fd(slots[handle].fd);
 	slots[handle].fd = SOCK_INVALID;
 	slots[handle].state = SOCK_STATE_FREE;
 	return 0;
 }
 
 int64_t host_net_poll(uint32_t handle) {
-	if (handle == 0 || handle >= MAX_NET_HANDLES || slots[handle].state == SOCK_STATE_FREE) {
-		return 4; // Error / disconnected
-	}
-
-	if (slots[handle].state == SOCK_STATE_RESOLVING) {
-		return 0; // Still resolving in background
-	}
-
-	if (slots[handle].state == SOCK_STATE_FAILED) {
-		return 4; // Resolution failed or connect error
-	}
+	if (handle == 0 || handle >= MAX_NET_HANDLES) return 4;
+	int state = slots[handle].state;
+	if (state == SOCK_STATE_RESOLVING) return 0; // Still resolving in background
+	// gone, closed, or its resolve or connect failed
+	if (state == SOCK_STATE_FREE || state == SOCK_STATE_CANCELLED || state == SOCK_STATE_FAILED) return 4;
 
 #ifdef _WIN64
 	WSAPOLLFD local_pfd;
