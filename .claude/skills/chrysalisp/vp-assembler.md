@@ -19,6 +19,8 @@ Part of the `chrysalisp` skill. Read this in full before writing or changing a
 
 *	[Symbols, Registers and Slots](#symbols-registers-and-slots)
 
+*	[Lanes, `vp-simd`](#lanes-vp-simd)
+
 *	[Calling Conventions & Register Introspection](#calling-conventions--register-introspection)
 
 *	[Systematic VP Lowering Workflow](#systematic-vp-lowering-workflow)
@@ -312,6 +314,40 @@ A loop with no call in it runs in registers:
 	inputs with one that is not an argument, `(rest in)` or `(most in)`;
 	there is no `&&`. The last of them is what the list is walked by.
 
+## Lanes, `vp-simd`
+
+`(vp-simd op v ...)` is one op over lanes, the elements of an index of
+each vector a lane, `lib/asm/vp.inc`. Vectors of values are worked in
+registers named by `vp-rdef`, a lane each: there is no stack of registers
+for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
+
+*	**A short vector is extended** by its last element to the length of
+	the longest, so one value goes to every lane: `(vp-simd vp-asr-cr
+	`(,+fp_shift) `(,x ,y))`, `(vp-simd vp-mul-rr `(,r) `(,x ,y))`,
+	`(vp-simd vp-load-rcr `(,p) `(0 ,+long_size) `(,x ,y))`. It is not
+	cycled: offsets `(0 8)` against four lanes are `(0 8 8 8)`, so write
+	all four.
+
+*	**The lanes are one instruction:** all read, then all written, as
+	`docs/ai_digest/vp_simd.md` has it. A register a lane writes is in no
+	other lane of any vector, neither written there nor read. The last
+	vector is the written one, of every op but a store, which writes none,
+	and `vp-swp-rr`, which writes both. `vp-simd` checks it as it emits and
+	throws "vp-simd, a register one lane writes is in another !" with the
+	register and the vectors; the check costs nothing a build can measure.
+	Emitted one lane after another such a block did what its order said,
+	which a translator to real lanes would not: a reduction into one
+	register, `'(:r1 :r2 :r3) '(:r0)`, is three `vp-add-rr`, and a chain,
+	p1 + p2 then p2 + p3 into p1 p2, is two blocks, `(vp-simd vp-add-rr
+	`(,x2 ,y2) `(,x1 ,y1))` then `(vp-simd vp-add-rr `(,x3 ,y3) `(,x2
+	,y2))`.
+
+*	**A block of VP shared by functions** is a Lisp function that emits
+	it, its `vp-rdef` inside it: `(path-line-vectors)` of
+	`gui/path/class.inc`. It runs in its caller's environment, so it may
+	name the caller's slots, `(:rsp slot_p1x)`, and says which it uses and
+	what it trashes in its comment.
+
 ## Calling Conventions & Register Introspection
 
 *	Inspect register contracts dynamically at compile time:
@@ -490,7 +526,7 @@ classes of numbers and the shader compiler call them directly.
 	`:d3` (`:f0` to `:f3` the same registers), `+sys_math_trashes` in
 	`sys/math/trashes.inc`, which the shader compiler spills by and `lint`
 	checks. `i_rand`, `q_intersect` and `q_dist_sqd` are outside it,
-	`+sys_math_free`.
+	`+sys_math_free`, the sums of points and lines the path code calls.
 
 *	So a caller keeps what it wants in `:r3` up and `:d4` up across them,
 	and a new one fits the set, saving what else it uses itself. This is

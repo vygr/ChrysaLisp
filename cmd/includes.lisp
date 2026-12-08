@@ -174,7 +174,6 @@
 						(. words :insert token)
 						(cond
 							((eql "f-path" token) (merge classes (list (elem-get input (inc (!))))))
-							((eql "vec-set" token) (merge classes '(":sys_math")))
 							((some (lambda (item)
 										(when (some! (# (starts-with %0 token)) (list item) :nil 1)
 											(merge classes (list (first item))) :t)) +class_prefixes))

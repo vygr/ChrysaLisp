@@ -250,49 +250,46 @@
 	;:r0 = ix (fixed)
 	;:r1 = iy (fixed)
 	;trashes
-	;:r0-:r2, :r8-:r13
+	;:r0-:r1, :r8-:r13
 
-	(vec-set 8)
-	(entry :sys_math :q_intersect (vec-top 8))
+	(vp-rdef (p1x p1y p2x p2y v1x v1y v2x v2y db da axb x y t))
 
-	(bind '(p1x p1y p2x p2y v1x v1y v2x v2y) (vec-top 8))
-	(defq p1 (list p1x p1y) p2 (list p2x p2y)
-		v1 (list v1x v1y) v2 (list v2x v2y))
-	(bind '(v1x v1y) (map (const list) v1))
-	(bind '(v2x v2y) (map (const list) v2))
+	(entry :sys_math :q_intersect `(,p1x ,p1y ,p2x ,p2y ,v1x ,v1y ,v2x ,v2y))
 
-	(vec-dup 2 v2)
-	(vec-dup 2 p2)
-	(vec-add 2)
-	(vec-dup 2 p2)
-	(vec-qdet 2)
-	(defq db (vec-top 1))
+	;db = (p2 + v2) x p2, da = (p1 + v1) x p1, axb = v1 x v2
+	(vp-simd vp-cpy-rr `(,v2x ,v2y) `(,db ,t))
+	(vp-simd vp-add-rr `(,p2x ,p2y) `(,db ,t))
+	(vp-simd vp-mul-rr `(,p2y ,p2x) `(,db ,t))
+	(vp-simd vp-asr-cr `(,+fp_shift) `(,db ,t))
+	(vp-sub-rr t db)
+	(vp-simd vp-cpy-rr `(,v1x ,v1y) `(,da ,t))
+	(vp-simd vp-add-rr `(,p1x ,p1y) `(,da ,t))
+	(vp-simd vp-mul-rr `(,p1y ,p1x) `(,da ,t))
+	(vp-simd vp-asr-cr `(,+fp_shift) `(,da ,t))
+	(vp-sub-rr t da)
+	(vp-simd vp-cpy-rr `(,v1x ,v1y) `(,axb ,t))
+	(vp-simd vp-mul-rr `(,v2y ,v2x) `(,axb ,t))
+	(vp-simd vp-asr-cr `(,+fp_shift) `(,axb ,t))
+	(vp-sub-rr t axb)
 
-	(vec-dup 2 v1)
-	(vec-dup 2 p1)
-	(vec-add 2)
-	(vec-dup 2 p1)
-	(vec-qdet 2)
-	(defq da (vec-top 1))
-
-	(vec-dup 2 v1)
-	(vec-dup 2 v2)
-	(vec-qdet 2)
-	(defq axb (vec-top 1))
-
-	(vpif (list (first axb) '/= 0))
-		(vec-dup 2 (cat da v1x))
-		(vec-qdet 2 (cat db v2x))
-		(vec-dup 2 (cat da v1y))
-		(vec-qdet 2 (cat db v2y))
-		(vec-qdiv 2 (cat axb axb))
-		(exit :sys_math :q_intersect (vec-pop 2))
+	(vpif `(,axb /= 0))
+		;(da * v2 - db * v1) / axb
+		(vp-simd vp-cpy-rr `(,da ,v1x) `(,x ,t))
+		(vp-simd vp-mul-rr `(,v2x ,db) `(,x ,t))
+		(vp-simd vp-asr-cr `(,+fp_shift) `(,x ,t))
+		(vp-sub-rr t x)
+		(vp-simd vp-cpy-rr `(,da ,v1y) `(,y ,t))
+		(vp-simd vp-mul-rr `(,v2y ,db) `(,y ,t))
+		(vp-simd vp-asr-cr `(,+fp_shift) `(,y ,t))
+		(vp-sub-rr t y)
+		(vp-simd vp-shl-cr `(,+fp_shift) `(,x ,y))
+		(vp-simd vp-div-rr `(,axb) `(,x ,y))
+		(exit :sys_math :q_intersect `(,x ,y))
 	(else)
-		(vec-set 4)
-		(vec-add 2)
-		(vec-load 1 (list (<< 1 (dec +fp_shift))))
-		(vec-qscale 2)
-		(exit :sys_math :q_intersect (vec-pop 2))
+		;parallel, the mid point of p1 and p2
+		(vp-simd vp-add-rr `(,p2x ,p2y) `(,p1x ,p1y))
+		(vp-simd vp-asr-cr '(1) `(,p1x ,p1y))
+		(exit :sys_math :q_intersect `(,p1x ,p1y))
 	(endif)
 	(vp-ret)
 
@@ -311,49 +308,43 @@
 	;trashes
 	;:r0-:r3, :r6-:r10
 
-	;fixed point, whole words: they were held as ints, and the optimizer gave
-	;the whole word back from a store of 4 bytes, which it no longer does
-	(structure slot 0
-		(long px py p1x p1y p2x p2y))
+	(vp-rdef (px py p1x p1y p2x p2y lx ly dx dy c2))
 
-	(vp-alloc slot_size)
-	(entry :sys_math :q_dist_sqd '((:rsp slot_px) (:rsp slot_py) (:rsp slot_p1x) (:rsp slot_p1y) (:rsp slot_p2x) (:rsp slot_p2y)))
+	(entry :sys_math :q_dist_sqd `(,px ,py ,p1x ,p1y ,p2x ,p2y))
 
-	(vec-set 0)
-	(vec-load 2 '((:rsp slot_px) (:rsp slot_py)))
-	(defq p (vec-top 2))
-	(vec-load 2 '((:rsp slot_p1x) (:rsp slot_p1y)))
-	(defq p1 (vec-top 2))
-	(vec-load 2 '((:rsp slot_p2x) (:rsp slot_p2y)))
-	(defq p2 (vec-top 2))
+	;l = p2 - p1, c1 = (p - p1) . l in dx
+	(vp-simd vp-cpy-rr `(,p2x ,p2y ,px ,py) `(,lx ,ly ,dx ,dy))
+	(vp-simd vp-sub-rr `(,p1x ,p1y ,p1x ,p1y) `(,lx ,ly ,dx ,dy))
+	(vp-simd vp-mul-rr `(,lx ,ly) `(,dx ,dy))
+	(vp-simd vp-asr-cr `(,+fp_shift) `(,dx ,dy))
+	(vp-add-rr dy dx)
 
-	(vec-dup 2)
-	(vec-sub 2 p1)
-	(defq lv (vec-top 2))
-
-	(vec-dup 2 p)
-	(vec-sub 2 p1)
-	(vec-qdot 2 lv)
-	(bind '(c1) (vec-top 1))
-
-	(vpif `(,c1 > 0))
-		(vec-dup 2 lv)
-		(vec-qdot 2 lv)
-		(bind '(c2) (vec-top 1))
-
-		(vpif `(,c2 <= ,c1))
-			(vec-cpy 2 p2 p1)
+	(vpif `(,dx > 0))
+		;c2 = l . l
+		(vp-simd vp-cpy-rr `(,lx ,ly) `(,c2 ,dy))
+		(vp-simd vp-mul-rr `(,lx ,ly) `(,c2 ,dy))
+		(vp-simd vp-asr-cr `(,+fp_shift) `(,c2 ,dy))
+		(vp-add-rr dy c2)
+		(vpif `(,c2 <= ,dx))
+			;past p2, the nearest is p2
+			(vp-simd vp-cpy-rr `(,p2x ,p2y) `(,p1x ,p1y))
 		(else)
-			(vec-qdiv 1)
-			(vec-qscale 2)
-			(vec-add 2 lv p1)
+			;p1 + l * c1 / c2
+			(vp-shl-cr +fp_shift dx)
+			(vp-div-rr c2 dx)
+			(vp-simd vp-mul-rr `(,dx) `(,lx ,ly))
+			(vp-simd vp-asr-cr `(,+fp_shift) `(,lx ,ly))
+			(vp-simd vp-add-rr `(,lx ,ly) `(,p1x ,p1y))
 		(endif)
 	(endif)
-	(vec-set 4)
-	(vec-qdistance-squared 2)
 
-	(exit :sys_math :q_dist_sqd (vec-pop 1))
-	(vp-free slot_size)
+	;the distance squared of p from that nearest point
+	(vp-simd vp-sub-rr `(,p1x ,p1y) `(,px ,py))
+	(vp-simd vp-mul-rr `(,px ,py) `(,px ,py))
+	(vp-simd vp-asr-cr `(,+fp_shift) `(,px ,py))
+	(vp-add-rr py px)
+
+	(exit :sys_math :q_dist_sqd `(,px))
 	(vp-ret)
 
 (def-func-end)

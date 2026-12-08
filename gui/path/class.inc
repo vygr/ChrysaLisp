@@ -28,3 +28,34 @@
 	(dec-method :lisp_stroke_polyline gui/path/lisp_stroke_polyline :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_stroke_polygon gui/path/lisp_stroke_polygon :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_svg gui/path/lisp_svg :static (:r0 :r1) (:r0 :r1)))
+
+(defun path-line-vectors (&optional len_slot)
+	;the line from p1 to p2 of the frame: its vector to l2_v, its normal of
+	;unit length to l2_npv, and of the radius to l2_rv, its length to
+	;len_slot if given. Trashes :r0-:r6, :d0-:d1
+	(vp-rdef (len t vx vy nx ny rad))
+	(assign '((:rsp slot_p2x) (:rsp slot_p2y) (:rsp slot_p1x) (:rsp slot_p1y)) `(,vx ,vy ,nx ,ny))
+	(vp-simd vp-sub-rr `(,nx ,ny) `(,vx ,vy))
+	(assign `(,vx ,vy) '((:rsp slot_l2_vx) (:rsp slot_l2_vy)))
+	;the normal, (vy, -vx), its length the line's
+	(vp-simd vp-cpy-rr `(,vy ,vx ,vx ,vy) `(,nx ,ny ,len ,t))
+	(vp-mul-cr -1 ny)
+	(vp-simd vp-mul-rr `(,len ,t) `(,len ,t))
+	(vp-simd vp-asr-cr `(,+fp_shift) `(,len ,t))
+	(vp-add-rr t len)
+	(call :sys_math :q_sqrt `(,len) `(,len))
+	(if len_slot (assign `(,len) `((:rsp ,len_slot))))
+	;each part over the length, a division each. Not by the length turned
+	;upside down, 1.0 over it has only 16 bits and a vector of 60 came out
+	;0.99976 long: a stroke 1.0 wide was not, and drew no pixel
+	(vpif `(,len = 0))
+		(vp-simd vp-xor-rr `(,nx ,ny) `(,nx ,ny))
+	(else)
+		(vp-simd vp-shl-cr `(,+fp_shift) `(,nx ,ny))
+		(vp-simd vp-div-rr `(,len) `(,nx ,ny))
+	(endif)
+	(assign `(,nx ,ny) '((:rsp slot_l2_npvx) (:rsp slot_l2_npvy)))
+	(assign '((:rsp slot_radius)) `(,rad))
+	(vp-simd vp-mul-rr `(,rad) `(,nx ,ny))
+	(vp-simd vp-asr-cr `(,+fp_shift) `(,nx ,ny))
+	(assign `(,nx ,ny) '((:rsp slot_l2_rvx) (:rsp slot_l2_rvy))))

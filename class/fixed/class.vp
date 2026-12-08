@@ -156,8 +156,7 @@
 		(vp-add-cr +ptr_size :r4)
 		(assign '((:r6 +num_value)) '(:r1))
 		(gotoif '(:r1 = 0) 'error)
-		(vec-set 2)
-		(vec-qmod 1)
+		(vp-rem-rr :r1 :r0)
 	(loop-until '(:r4 = :r5))
 	(v-jump :num :vcreate '(:r0) :r6 :r1)
 
@@ -269,9 +268,7 @@
 	;:r0-:r2, :r14, :d0-:d15
 
 	(mathop :frac
-		'(progn
-			(vec-set 1)
-			(vec-frac 1)))
+		'(vp-and-cr +fp_frac_mask :r0))
 
 (def-func-end)
 
@@ -284,9 +281,7 @@
 	;:r0-:r2, :r14, :d0-:d15
 
 	(mathop :floor
-		'(progn
-			(vec-set 1)
-			(vec-floor 1)))
+		'(vp-and-cr +fp_int_mask :r0))
 
 (def-func-end)
 
@@ -300,8 +295,12 @@
 
 	(mathop :ceil
 		'(progn
-			(vec-set 1)
-			(vec-ceil 1)))
+			(vp-cpy-rr :r0 :r1)
+			(vp-and-cr +fp_frac_mask :r1)
+			(vp-and-cr +fp_int_mask :r0)
+			(vpif '(:r1 /= 0))
+				(vp-add-cr (<< 1 +fp_shift) :r0)
+			(endif)))
 
 (def-func-end)
 
@@ -315,7 +314,8 @@
 
 	(mathop :recip
 		'(progn
-			(vec-set 1)
-			(vec-qrecip 1)))
+			(vp-cpy-rr :r0 :r1)
+			(vp-cpy-cr (<< 1 (* 2 +fp_shift)) :r0)
+			(vp-div-rr :r1 :r0)))
 
 (def-func-end)

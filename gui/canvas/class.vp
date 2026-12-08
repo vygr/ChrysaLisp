@@ -553,7 +553,8 @@
 		(assign `((,cx +pixmap_stride) (,cx +pixmap_data)) `(,dcol ,cx))
 		(vp-mul-rr dcol y)
 		(vp-shl-cr (log2 +int_size) x)
-		(vp-simd vp-add-rr `(,y ,cx) `(,cx ,x))
+		(vp-add-rr y cx)
+		(vp-add-rr cx x)
 
 		(vp-load-rcr-ui x 0 dcol)
 		(vp-cpy-rr dcol cx)

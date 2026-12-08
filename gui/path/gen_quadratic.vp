@@ -1,5 +1,4 @@
 (include "lib/asm/func.inc")
-(include "sys/math/class.inc")
 (include "./class.inc")
 
 (def-method :path :gen_quadratic)
@@ -14,7 +13,7 @@
 	;outputs
 	;:r0 = path object (ptr)
 	;trashes
-	;:r1-:r7, :d0-:d15
+	;:r1-:r5, :d0-:d15
 
 	(structure slot 0
 		(ptr this stack)
@@ -29,39 +28,31 @@
 	(entry :path :gen_quadratic '((:rsp slot_this) (:rsp slot_p1x) (:rsp slot_p1y) (:rsp slot_p2x) (:rsp slot_p2y) (:rsp slot_p3x) (:rsp slot_p3y)))
 
 	;output first point
-	(vec-set 0)
 	(call :path :push_back2 '((:rsp slot_this) (:rsp slot_p1x) (:rsp slot_p1y)))
 
 	(call :array :create :nil '((:rsp slot_stack)))
 	(loop-start)
-		;calculate the mid-path
-		(vec-load 4 '((:rsp slot_p1x) (:rsp slot_p1y) (:rsp slot_p2x) (:rsp slot_p2y)))
-		(vec-dup 2)
-		(vec-load 2 '((:rsp slot_p3x) (:rsp slot_p3y)))
-		(vec-add 4)
-		(vec-asr 4 1)
-		(vec-tee 4 '((:rsp slot_p12x) (:rsp slot_p12y) (:rsp slot_p23x) (:rsp slot_p23y)))
-		(vec-add 2)
-		(vec-asr 2 1)
-		(vec-store 2 '((:rsp slot_p123x) (:rsp slot_p123y)))
+		;the mid-points
+		(vp-rdef (x1 y1 x2 y2 x3 y3))
+		(assign '((:rsp slot_p1x) (:rsp slot_p1y) (:rsp slot_p2x) (:rsp slot_p2y) (:rsp slot_p3x) (:rsp slot_p3y))
+			`(,x1 ,y1 ,x2 ,y2 ,x3 ,y3))
+		(vp-simd vp-add-rr `(,x2 ,y2) `(,x1 ,y1))
+		(vp-simd vp-add-rr `(,x3 ,y3) `(,x2 ,y2))
+		(vp-simd vp-asr-cr '(1) `(,x1 ,y1 ,x2 ,y2))
+		(assign `(,x1 ,y1 ,x2 ,y2) '((:rsp slot_p12x) (:rsp slot_p12y) (:rsp slot_p23x) (:rsp slot_p23y)))
+		(vp-simd vp-add-rr `(,x2 ,y2) `(,x1 ,y1))
+		(vp-simd vp-asr-cr '(1) `(,x1 ,y1))
+		(assign `(,x1 ,y1) '((:rsp slot_p123x) (:rsp slot_p123y)))
 
-		;flatness test
-		(vec-load 1 '((:rsp slot_p1x)) '((:rsp slot_p3x)))
-		(vec-add 1)
-		(vec-load 1 '((:rsp slot_p2x)))
-		(vec-dup 1)
-		(vec-dif 3)
-		(vec-load 1 '((:rsp slot_p1y)) '((:rsp slot_p3y)))
-		(vec-add 1)
-		(vec-load 1 '((:rsp slot_p2y)))
-		(vec-dup 1)
-		(vec-dif 3)
-		(vec-abs 2)
-		(vec-sum 2)
-
-		(vec-load 1 `(,(logior 0 0.5)))
-		(bind '(d e) (vec-pop 2))
-		(vpif `(,d <= ,e))
+		;flatness test, the sizes of the second differences
+		(assign '((:rsp slot_p1x) (:rsp slot_p1y) (:rsp slot_p2x) (:rsp slot_p2y) (:rsp slot_p3x) (:rsp slot_p3y))
+			`(,x1 ,y1 ,x2 ,y2 ,x3 ,y3))
+		(vp-simd vp-sub-rr `(,x2 ,y2) `(,x1 ,y1))
+		(vp-simd vp-sub-rr `(,x3 ,y3) `(,x2 ,y2))
+		(vp-simd vp-sub-rr `(,x2 ,y2) `(,x1 ,y1))
+		(vp-simd vp-abs-rr `(,x1 ,y1) `(,x1 ,y1))
+		(vp-add-rr y1 x1)
+		(vpif `(,x1 <= ,(logior 0 0.5)))
 			;output point
 			(call :path :push_back2 '((:rsp slot_this) (:rsp slot_p123x) (:rsp slot_p123y)))
 		(else)
@@ -73,19 +64,18 @@
 			(call :array :get_end '((:rsp slot_stack)) '(& (:rsp slot_iter_end)))
 			(call :array :set_length '((:rsp slot_stack) (:rsp slot_length)))
 			;the two halves to the stack of vectors, loaded in the order they lie in
-			(load-fields :rsp '(slot_p123 slot_p23 slot_p3 slot_p1 slot_p12 slot_p123 slot_iter_end) (vec-push 7))
-			(vec-store-long 6 (first (vec-pop 1)))
+			(load-fields :rsp '(slot_p123 slot_p23 slot_p3 slot_p1 slot_p12 slot_iter_end) '(:r0 :r1 :r2 :r3 :r4 :r5))
+			(vp-simd vp-store-rrc '(:r0 :r1 :r2 :r3 :r4 :r0) '(:r5)
+				`(0 ,+long_size ,(* 2 +long_size) ,(* 3 +long_size) ,(* 4 +long_size) ,(* 5 +long_size)))
 		(endif)
 
 		(d-call :array :get_length '((:rsp slot_stack)) '(& :r1))
 		(breakif '(:r1 = 0))
 		(vp-sub-cr 3 :r1)
 		(call :array :set_length '((:rsp slot_stack) :r1))
-		(call :array :get_end '((:rsp slot_stack)) '(& (:rsp slot_iter_end)))
-		(vec-load 1 '((:rsp slot_iter_end)))
-		(vec-load-long 3 (first (vec-top 1)))
-		(vec-store 3 '((:rsp slot_p1) (:rsp slot_p2) (:rsp slot_p3)))
-		(vec-pop 1)
+		(call :array :get_end '((:rsp slot_stack)) '(& :r0))
+		(load-fields :r0 `(0 ,+long_size ,(* 2 +long_size)) '(:r1 :r2 :r3))
+		(save-fields :rsp '(slot_p1 slot_p2 slot_p3) '(:r1 :r2 :r3))
 	(loop-end)
 	(call :array :deref '((:rsp slot_stack)))
 

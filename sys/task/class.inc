@@ -70,4 +70,4 @@
 (validatecase
 	(vp-cpy-cr 0x7FF8000000000000 :r0)
 	(vp-simd vp-cpy-rd '(:r0) +vp_dregs)
-	(vp-simd vp-cpy-rr '(:r0) +vp_rregs_0_14)))
+	(vp-simd vp-cpy-rr '(:r0) (rest +vp_rregs_0_14))))

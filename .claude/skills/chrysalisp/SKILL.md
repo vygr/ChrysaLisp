@@ -677,8 +677,8 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 
 *	**Names:** a kind takes the letter of its VP ops: `f` a single, as
 	`vp-add-ff`, `d` a double, `q` fixed point, `i` an integer. So
-	`:sys_math` has `f_sin` `d_sin` `q_sin`, the vector macros
-	`vec-qmul`, the conversions `n2i` `n2q` `n2d` `n2f`. A new numeric
+	`:sys_math` has `f_sin` `d_sin` `q_sin` `q_intersect`, the
+	conversions `n2i` `n2q` `n2d` `n2f`. A new numeric
 	routine or name takes its letter so. `+double_0` to `+double_10`, their
 	negatives and fractions, and `+float_` the same, are in
 	`lib/math/vector.inc`.

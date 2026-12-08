@@ -58,7 +58,8 @@ single, indivisible transaction with three distinct phases:
 
 This atomic model is the foundation for the strict rules that govern its use.
 These rules are not arbitrary limitations; they are the necessary discipline
-to prevent data hazards that would break the contract.
+to prevent data hazards that would break the contract. `vp-simd` checks them
+as it emits, and throws on a block that breaks either.
 
 ```image
 docs/diagrams/simd_lanes.cwb

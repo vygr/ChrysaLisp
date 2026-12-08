@@ -242,6 +242,21 @@
 
 ;puedo vp instructions
 (defun vp-simd (op &rest v)
+	;one op over lanes, the vectors' elements of an index a lane. A vector
+	;shorter than the longest is extended by its last element, so '(1) or
+	;`(,r) goes to every lane. The lanes are one instruction: all read, then
+	;all written, so a register a lane writes is in no other lane of any of
+	;the vectors. The last vector is the one written, of every op but a
+	;store, which writes none, and a swap, which writes both
 	(defq max_len (max-length v))
 	(each (# (while (< (length %0) max_len) (push %0 (last %0)))) v)
+	(unless (find op (const `'(,vp-store-rrc ,vp-store-rrc-i ,vp-store-rrc-s ,vp-store-rrc-b
+			,vp-store-rrr ,vp-store-rrr-i ,vp-store-rrr-s ,vp-store-rrr-b
+			,vp-store-frc ,vp-store-frr ,vp-store-drc ,vp-store-drr)))
+		(each (lambda (dv)
+				(each (lambda (d)
+						(defq j (!) k (inc j))
+						(each (# (and (defq i (find d %0)) (or (/= i j) (/= (rfind d %0) k))
+								(throw "vp-simd, a register one lane writes is in another !" (list d v)))) v)) dv))
+			(if (eql op vp-swp-rr) (list (first v) (last v)) (list (last v)))))
 	(each! op v))

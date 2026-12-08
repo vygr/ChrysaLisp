@@ -75,9 +75,9 @@ In VP code a multiply of two is a `vp-mul-rr` followed by a `vp-asr-cr` of
 `+fp_shift` bits, and a divide a `vp-shl-cr` of `+fp_shift` bits followed by
 a `vp-div-rr`.
 
-There is an extensive VP level macro set for fixed point vectors held in
-registers, the `vec-` macros of `sys/math/class.inc`: the path generators and
-strokers of `gui/path/` are written in them.
+Fixed point vectors in VP code are held in registers named by `vp-rdef` and
+worked a lane each by `vp-simd`, as the path generators and strokers of
+`gui/path/` are.
 
 Useful constants defined in `root.inc`.
 
