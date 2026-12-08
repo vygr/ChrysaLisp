@@ -89,6 +89,12 @@
 (assert-list-eq "and to one below, from the bottom to the top" '(50 140 50 300)
 	(dg-line-ends (some (# (and (cwb-group? %0) (= (length (elem-get %0 +cwb_items)) 1) %0)) (first dg_scene))))
 (assert-eq "a line to a name that is not there is no line: two lines and the words of one" 3 (length (first dg_scene)))
+;a shape of its own, over the boxes or under everything
+(defq dg_shapes (dia-scene))
+(dia-shape (dia-shape-under dg_shapes (cwb-d-rect 0 0 10 10) :fill 0xffffffff) (cwb-d-line 0 0 10 10) :stroke 0xff000000)
+(assert-true "a shape is put over the boxes, and one under everything"
+	(and (= (length (second dg_shapes)) 1 (length (elem-get dg_shapes 3))) (cwb-shape? (first (second dg_shapes)))
+		(eql (cwb-get (first (elem-get dg_shapes 3)) :fill) 0xffffffff)))
 (defq dg_sdoc (dia-scene-doc dg_scene))
 (assert-true "the document of a scene has what lies under first, then its lines, then its boxes"
 	(and (= (length (dg-parts dg_sdoc)) 7) (> (. dg_sdoc :find :width) 500)))

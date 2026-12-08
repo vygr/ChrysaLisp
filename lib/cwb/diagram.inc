@@ -19,10 +19,13 @@
 
 (import "./doc.inc")
 
-;the letters, and the colours of the parts
+;the letters, the palette the diagrams are drawn in, and the colours of
+;the parts
 (defq +dia_font "fonts/OpenSans-Regular.ctf" +dia_bold "fonts/OpenSans-Bold.ctf"
-	+dia_ink 0xff202428 +dia_dim 0xff5c6670 +dia_line 0xff3c4650
-	+dia_paper 0xffffffff +dia_band 0xffd7e6f7 +dia_here 0xffffe8a8 +dia_soft 0xfff2f4f6)
+	+dia_ink 0xff202428 +dia_dim 0xff5c6670 +dia_line 0xff3c4650 +dia_paper 0xffffffff
+	+dia_blue 0xffd7e6f7 +dia_green 0xffdff0d8 +dia_gold 0xffffe8a8 +dia_grey 0xfff2f4f6
+	+dia_red 0xfff7d7d7)
+(defq +dia_band +dia_blue +dia_here +dia_gold +dia_soft +dia_grey)
 
 ;how wide words are, kept, a word is asked of many times
 (defq *dia_widths* (Fmap 101))
@@ -293,6 +296,19 @@
 	;put a part under everything, the lines too: a box that others are
 	;in, a node with its tasks, which a line to one of them crosses
 	(push (elem-get scene 3) (dia-move (list (first part)) x y))
+	scene)
+
+(defun dia-shape (scene d &rest key_vals)
+	; (dia-shape scene d [key val] ...) -> scene
+	;put a shape, a (cwb-d) path and its keys, :fill :stroke :width and the
+	;rest of (cwb-shape), over the parts of the scene, where its boxes are
+	(push (second scene) (apply (const cwb-shape) (cat (list d) key_vals)))
+	scene)
+
+(defun dia-shape-under (scene d &rest key_vals)
+	; (dia-shape-under scene d [key val] ...) -> scene
+	;put a shape under everything, as (dia-under) a part
+	(push (elem-get scene 3) (apply (const cwb-shape) (cat (list d) key_vals)))
 	scene)
 
 (defun dia-say (scene text x y &optional size bold color)

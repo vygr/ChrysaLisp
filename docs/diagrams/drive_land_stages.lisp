@@ -5,7 +5,7 @@
 (defq st_ax (neg st_wz) st_az st_wx
 	st_tops (map (lambda ((l h)) (list (/ (n2q l) 100.0) (/ (n2q h) 100.0))) (partition st_tops 2)))
 
-(defq s (dia-scene) ink 0xff202428 dim 0xff9aa4ae paper 0xfffbfaf6 green 0xffdff0d8 green_ink 0xff7fa66d
+(defq s (dia-scene) dim 0xff9aa4ae paper 0xfffbfaf6 green_ink 0xff7fa66d
 	wall_fill 0xffc8ccd2 ceil_ink 0xff5b8fc7 floor_ink 0xffe0a030 hard_ink 0xffc0392b road_ink 0xff303438
 	v 25 sc 2.6 mid 48.0 mid_y 22.0 none 999000 up 1.3
 	light_x -0.45 light_y 0.75 light_z 0.48
@@ -14,7 +14,6 @@
 	w_x (- (* (neg way_x) cs) (* (neg way_z) sn)) w_z (+ (* (neg way_x) sn) (* (neg way_z) cs))
 	u_x (neg w_z) u_z w_x)
 
-(defun put-shape (d &rest kv) (push (second s) (apply (const cwb-shape) (cat (list d) kv))))
 (defun to-x (x z) (+ (* (- x mid) u_x) (* (- z mid) u_z)))
 (defun to-w (x z) (+ (* (- x mid) w_x) (* (- z mid) w_z)))
 (defun proj (ox oy x y z)
@@ -55,7 +54,7 @@
 					(defq pts (list))
 					(each (lambda ((di dj) h) (bind '(x y) (proj ox oy (* 4.0 (n2q (+ i di))) h (* 4.0 (n2q (+ j dj))))) (push pts x y))
 						'((0 0) (1 0) (1 1) (0 1)) hs)
-					(put-shape (cwb-d-points pts :t) :stroke stroke :width 0.4
+					(dia-shape s (cwb-d-points pts :t) :stroke stroke :width 0.4
 						:fill (if dark (lit 4.0 (- (third hs) (first hs)) 4.0 4.0 (- (second hs) (elem-get hs 3)) -4.0 dark fill) fill)))))
 		cells))
 
@@ -64,7 +63,7 @@
 	(times (* v v) (defq i (% (!) v) j (/ (!) v))
 		(when (and (set? a i j) (<= (at a i j) hi))
 			(bind '(x y) (proj ox oy (* 4.0 (n2q i)) (at a i j) (* 4.0 (n2q j))))
-			(put-shape (cwb-d-ellipse x y 1.7) :fill color :stroke 0))))
+			(dia-shape s (cwb-d-ellipse x y 1.7) :fill color :stroke 0))))
 
 (defun mesh (ox oy)
 	;the final triangles, far first, a wall grey
@@ -77,7 +76,7 @@
 				nx (- (* ey fz) (* ez fy)) ny (- (* ez fx) (* ex fz)) nz (- (* ex fy) (* ey fx))
 				steep (< (* (abs ny) 3.0) (sqrt (+ (* nx nx) (* nz nz)))) pts (list))
 			(each (lambda ((x y z)) (bind '(px py) (proj ox oy x y z)) (push pts px py)) (list (list xa ya za) (list xb yb zb) (list xc yc zc)))
-			(put-shape (cwb-d-points pts :t) :fill (if steep wall_fill (lit ex ey ez fx fy fz 0xff8fb87a 0xffe6f4dd)) :stroke green_ink :width 0.3))
+			(dia-shape s (cwb-d-points pts :t) :fill (if steep wall_fill (lit ex ey ez fx fy fz 0xff8fb87a 0xffe6f4dd)) :stroke green_ink :width 0.3))
 		(filter (lambda ((xa ya za xb yb zb xc yc zc)) (every (lambda (q) (<= 0.0 q 96.0)) (list xa za xb zb xc zc))) ts)))
 
 (defun overlay (ox oy)
@@ -88,20 +87,20 @@
 					(bind '(px py) (proj ox oy (/ (n2q (if (= side 0) lx rx)) 100.0) (/ (n2q h) 100.0) (/ (n2q (if (= side 0) lz rz)) 100.0)))
 					(push (if (= tun 1) dashed solid) px py))
 				(partition st_road 8))
-			(if (> (length solid) 2) (put-shape (cwb-d-points solid) :stroke road_ink :width 1.6))
-			(if (> (length dashed) 2) (put-shape (cwb-d-points dashed) :stroke road_ink :width 0.8)))
+			(if (> (length solid) 2) (dia-shape s (cwb-d-points solid) :stroke road_ink :width 1.6))
+			(if (> (length dashed) 2) (dia-shape s (cwb-d-points dashed) :stroke road_ink :width 0.8)))
 		'(0 1))
 	(defq pts (list))
 	(each (lambda ((l h)) (bind '(px py) (proj ox oy (+ st_face_x (* st_ax l)) h (+ st_face_z (* st_az l)))) (push pts px py))
 		st_tops)
-	(put-shape (cwb-d-points pts) :stroke hard_ink :width 2.0))
+	(dia-shape s (cwb-d-points pts) :stroke hard_ink :width 2.0))
 
 (defun panel (ox oy title line)
-	(dia-say s title (- ox 182.0) (- oy 112.0) 12 :t ink)
-	(dia-say s line (- ox 182.0) (+ oy 118.0) 11 :nil ink))
+	(dia-say s title (- ox 182.0) (- oy 112.0) 12 :t +dia_ink)
+	(dia-say s line (- ox 182.0) (+ oy 118.0) 11 :nil +dia_ink))
 
 (defq x1 195.0 x2 585.0 y1 130.0 y2 400.0 y3 670.0)
-(dia-say s "the land of one portal, stage by stage" 0 0 13 :t ink)
+(dia-say s "the land of one portal, stage by stage" 0 0 13 :t +dia_ink)
 (surface x1 y1 st_noise 0xfff4f5f6 0xffb8bec4 :nil :nil 0xffb0b6bd) (overlay x1 y1)
 (panel x1 y1 "1. the noise" "the ground of the seed, nothing done to it")
 (surface x2 y1 st_noise paper 0xffe4e7ea)
@@ -115,13 +114,13 @@
 (panel x2 y2 "4. the fit" "the noise held between them, the hard bounds last")
 (mesh x1 y3) (overlay x1 y3)
 (panel x1 y3 "5. the mesh" "cut along the face, its wall grey, then reduced")
-(dia-say s "Real land: the patch is 96 m square round the" (+ x2 -182.0) (- y3 80.0) 11 :nil ink)
-(dia-say s "first portal of the circuit \qlion\q, the heights each" (+ x2 -182.0) (- y3 62.0) 11 :nil ink)
-(dia-say s "stage of (land-grid) made, 4 m apart, drawn as" (+ x2 -182.0) (- y3 44.0) 11 :nil ink)
-(dia-say s "seen from in front of the portal, heights 1.5 times." (+ x2 -182.0) (- y3 26.0) 11 :nil ink)
-(dia-say s "The road's edges in black, dashed in the bore; in" (+ x2 -182.0) (- y3 2.0) 11 :nil ink)
-(dia-say s "red the tops of the block and its wings, the cut's" (+ x2 -182.0) (+ y3 16.0) 11 :nil ink)
-(dia-say s "heights behind. The noise is never changed: the" (+ x2 -182.0) (+ y3 34.0) 11 :nil ink)
-(dia-say s "carve only bounds it, and the earth over the tube" (+ x2 -182.0) (+ y3 52.0) 11 :nil ink)
-(dia-say s "and the cutting in front are the fit to the bounds." (+ x2 -182.0) (+ y3 70.0) 11 :nil ink)
+(dia-say s "Real land: the patch is 96 m square round the" (+ x2 -182.0) (- y3 80.0) 11 :nil +dia_ink)
+(dia-say s "first portal of the circuit \qlion\q, the heights each" (+ x2 -182.0) (- y3 62.0) 11 :nil +dia_ink)
+(dia-say s "stage of (land-grid) made, 4 m apart, drawn as" (+ x2 -182.0) (- y3 44.0) 11 :nil +dia_ink)
+(dia-say s "seen from in front of the portal, heights 1.5 times." (+ x2 -182.0) (- y3 26.0) 11 :nil +dia_ink)
+(dia-say s "The road's edges in black, dashed in the bore; in" (+ x2 -182.0) (- y3 2.0) 11 :nil +dia_ink)
+(dia-say s "red the tops of the block and its wings, the cut's" (+ x2 -182.0) (+ y3 16.0) 11 :nil +dia_ink)
+(dia-say s "heights behind. The noise is never changed: the" (+ x2 -182.0) (+ y3 34.0) 11 :nil +dia_ink)
+(dia-say s "carve only bounds it, and the earth over the tube" (+ x2 -182.0) (+ y3 52.0) 11 :nil +dia_ink)
+(dia-say s "and the cutting in front are the fit to the bounds." (+ x2 -182.0) (+ y3 70.0) 11 :nil +dia_ink)
 (diagram "drive_land_stages" (dia-scene-doc s))

@@ -306,6 +306,12 @@
 	;the dashes of (path-dash) say
 	(if (nempty? paths) (join (map (# (cwb-d-points %0 closed)) paths) " ") ""))
 
+(defun cwb-d-dashes (points dash gap &optional closed)
+	; (cwb-d-dashes points dash gap [closed]) -> d
+	;a line through each point in turn, points is x y x y ..., as dashes,
+	;each dash long with a gap after it, as (path-dash) makes them
+	(cwb-d-paths (path-dash (apply (const path) points) dash gap closed)))
+
 (defun cwb-d-rect (x y x1 y1 &optional r)
 	; (cwb-d-rect x y x1 y1 [r]) -> d
 	;a box from one corner to the other, its corners round by r if given

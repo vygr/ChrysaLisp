@@ -1,10 +1,10 @@
 ;docs/ai_digest/mesh_net.md and link_protocol.md: what two ends of a connection say to prove each has the key
-(defq s (dia-scene) blue 0xffd7e6f7 green 0xffdff0d8 gold 0xffffe8a8 grey 0xfff2f4f6 dark 0xff202428)
-(dia-say s "the end that dialled" 0 14 12 :t dark)
-(dia-say s "the end that listened" 470 14 12 :t dark)
+(defq s (dia-scene))
+(dia-say s "the end that dialled" 0 14 12 :t +dia_ink)
+(dia-say s "the end that listened" 470 14 12 :t +dia_ink)
 (each (lambda ((y left right label way))
-		(dia-put s (sym (cat "l" (str y))) (dia-box left 190 44 (if (eql way :check) gold blue) 11) 0 y)
-		(dia-put s (sym (cat "r" (str y))) (dia-box right 190 44 (if (eql way :check) gold blue) 11) 470 y)
+		(dia-put s (sym (cat "l" (str y))) (dia-box left 190 44 (if (eql way :check) +dia_gold +dia_blue) 11) 0 y)
+		(dia-put s (sym (cat "r" (str y))) (dia-box right 190 44 (if (eql way :check) +dia_gold +dia_blue) 11) 470 y)
 		(case way
 			(:right (dia-join s (sym (cat "l" (str y))) (sym (cat "r" (str y))) label))
 			(:left (dia-join s (sym (cat "r" (str y))) (sym (cat "l" (str y))) label))

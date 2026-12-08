@@ -71,6 +71,8 @@
 (assert-eq "a box" "M 10 20 L 110 20 110 70 10 70 Z" (cwb-d-rect 10 20 110 70))
 (assert-eq "a box from its other corner is the same box" (cwb-d-rect 10 20 110 70) (cwb-d-rect 110 70 10 20))
 (assert-eq "a line through points, closed" "M 0 0 L 10 0 10 10 Z" (cwb-d-points '(0 0 10 0 10 10) :t))
+(assert-eq "a line as dashes, each a line of its own" "M 0 0 L 4 0 M 6 0 L 8 0" (cwb-d-dashes '(0.0 0.0 8.0 0.0) 4.0 2.0))
+(assert-eq "and a dash on round a corner, one line" "M 0 0 L 4 0 4 2" (cwb-d-dashes '(0.0 0.0 4.0 0.0 4.0 4.0) 6.0 2.0))
 (assert-true "a box with round corners has four arcs" (= 4 (length (substr (cwb-d-rect 0 0 100 50 10) "A"))))
 (assert-true "an arc all the way round is a circle" (eql (cwb-d-arc 5 5 3 0 7) (cwb-d-ellipse 5 5 3)))
 

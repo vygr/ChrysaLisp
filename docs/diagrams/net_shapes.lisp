@@ -1,5 +1,5 @@
 ;docs/intro/intro.md: the shapes of a network that run.sh -t makes, small ones of each
-(defq s (dia-scene) blue 0xffd7e6f7 dark 0xff202428
+(defq s (dia-scene)
 	ring '((100 55) (88 83) (60 95) (32 83) (20 55) (32 27) (60 15) (88 27)))
 (defun net-shape (at name under nodes links)
 	;a shape at a place across: its links, then its nodes over them, then
@@ -9,12 +9,12 @@
 			(bind '(x y) (elem-get nodes a))
 			(bind '(x1 y1) (elem-get nodes b))
 			(push (first s) (cwb-shape (cwb-d "M" (+ ox x) (+ 20 y) "L" (+ ox x1) (+ 20 y1))
-					:stroke 0xff3c4650 :width 1.2)))
+					:stroke +dia_line :width 1.2)))
 		links)
 	(each (lambda ((x y))
-			(push (second s) (cwb-shape (cwb-d-ellipse (+ ox x) (+ 20 y) 6.5) :fill blue :stroke 0xff3c4650 :width 1.2)))
+			(push (second s) (cwb-shape (cwb-d-ellipse (+ ox x) (+ 20 y) 6.5) :fill +dia_blue :stroke +dia_line :width 1.2)))
 		nodes)
-	(dia-say s name (+ (n2q ox) 60.0 (* -0.5 (dia-width name 12 :t))) 140.0 12 :t dark)
+	(dia-say s name (+ (n2q ox) 60.0 (* -0.5 (dia-width name 12 :t))) 140.0 12 :t +dia_ink)
 	(dia-say s under (+ (n2q ox) 60.0 (* -0.5 (dia-width under 11))) 156.0 11))
 (net-shape 0 "full" "each to each, the default"
 	'((60 15) (98 43) (84 88) (36 88) (22 43))

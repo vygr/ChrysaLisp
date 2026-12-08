@@ -3,12 +3,12 @@
 (defq wb-bite-doc (lambda ()
 		;a box, a line, words, and a group that is turned
 		(defq doc (cwb-doc 400 290))
-		(cwb-add doc (cwb-shape (cwb-d-rect 50 40 250 140) :fill 0xffffd070 :stroke 0xff202428 :width 4))
+		(cwb-add doc (cwb-shape (cwb-d-rect 50 40 250 140) :fill 0xffffd070 :stroke +dia_ink :width 4))
 		(cwb-add doc (cwb-shape (cwb-d "M" 20 190 "L" 380 210) :stroke 0xff3060c0 :width 6))
 		(cwb-add doc (cwb-text {Hello board} 60 262 :font_size 30))
 		(defq g (cwb-group (list
-					(cwb-shape (cwb-d-ellipse 320 110 40 30) :fill 0xffff9090 :stroke 0xff202428 :width 3)
-					(cwb-shape (cwb-d "M" 280 110 "L" 360 110) :stroke 0xff202428 :width 3))))
+					(cwb-shape (cwb-d-ellipse 320 110 40 30) :fill 0xffff9090 :stroke +dia_ink :width 3)
+					(cwb-shape (cwb-d "M" 280 110 "L" 360 110) :stroke +dia_ink :width 3))))
 		(cwb-set g :m (mat3x2-rot 0.5 320 110))
 		(cwb-add doc g)
 		doc)

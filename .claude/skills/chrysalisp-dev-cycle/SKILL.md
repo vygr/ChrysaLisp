@@ -633,7 +633,13 @@ is done:
 	function's signature or a command's help changed: the documents and
 	the class diagrams, quick. `make all docs` if a diagram's script, or
 	what a baked diagram is drawn from, changed: every diagram of
-	`docs/diagrams/`, after the bakes of their data.
+	`docs/diagrams/`, after the bakes of their data. A diagram's script
+	draws in `lib/cwb/diagram.inc`'s palette, `+dia_blue` `+dia_green`
+	`+dia_gold` `+dia_grey` `+dia_red` and `+dia_ink`, a colour of its
+	own only where it has one, and puts a raw shape by `(dia-shape)`, a
+	dashed line by `(cwb-d-dashes)`, never into the scene's lists by
+	hand (2026-12-08). A change to a script or the library that is to
+	draw the same is proved by every `.cwb` the same to the byte.
 
 *	The commit message carries what was run, on what, and what was not
 	seen. It says what changed and why: no conversation, no quotes, no
