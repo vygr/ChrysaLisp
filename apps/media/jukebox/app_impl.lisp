@@ -381,9 +381,11 @@
 		(:t))))
 
 (defun entry-play (entry)
-	;an entry played, (title url): a file, a favourite kept, or fetched
+	;an entry played, (title url): a file, a favourite kept, or fetched,
+	;named by its file's name whichever list it was played from, a search's
+	;path not kept with it
 	(bind '(title url) entry)
-	(setq *marked* url)
+	(setq title (path-name title) *marked* url)
 	(list-visible)
 	(cond
 		;a file, or an object of a store, store:path, lib/files/names.inc
@@ -522,7 +524,10 @@
 		(<= +config_since (ifn (. old :find :version) 0) +config_version)
 		(. old :each (lambda (key val)
 			(unless (eql key :version) (. *config* :insert key val)))))
-	(setq *favourites* (. *config* :find :favourites) *jukebox* (. *config* :find :jukebox)
+	;a favourite kept by its path, as one played from a search once was,
+	;by its file's name
+	(setq *favourites* (map (# (list (path-name (first %0)) (second %0))) (. *config* :find :favourites))
+		*jukebox* (. *config* :find :jukebox)
 		*shuffled* (. *config* :find :shuffled) *list_at* (. *config* :find :list_at)
 		*browse* (. *config* :find :browse) *charts* (. *config* :find :charts)
 		*queue* (. *config* :find :queue) *order* (. *config* :find :order)
