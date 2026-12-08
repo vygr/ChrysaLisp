@@ -223,7 +223,7 @@
 	;the reach of the rock whose crunch is half as loud as the biggest, and
 	;how big a blast's crack is heard
 	+crunch_size (n2d 12) +blast_size (n2d 100)
-	moon_map :nil moon_pixels :nil
+	moon_map :nil
 	;where the eye is in the box of the field
 	eye :nil
 	;the pictures, the Pillars and the nebula of all of the sky
@@ -538,7 +538,7 @@
 			(list 'sun_light sun_light) (list 'pillars_at pillars_at) (list 'pillars_light pillars_light)
 			(list 'fade_near +fade_near) (list 'fade_far +fade_far) (list 'draw_share draw_share)
 			(list 'ping_at ping_at) (list 'ping ping)
-			(list 'surface_pixels moon_pixels) (list 'nebula_pixels nebula_pixels)))
+			(list 'nebula_pixels nebula_pixels)))
 	(defq count (length rocks))
 	(each (lambda (i)
 			(bind '(at drift bulk kind spin patch &ignore) (elem-get rocks i))
@@ -1357,7 +1357,6 @@
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
 		;the moon's map, the library's, lib/gpu/data, for the rocks' faces
 		moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)
-		moon_pixels (apply (const doubles) (map (const n2d) (. moon_map :pref_size)))
 		rocks (make-rocks) eye (doubles +double_0 +double_0 +double_0)
 		;the crunches, the near ones and the far one, each at its loudnesses
 		crunches (map (lambda (n) (crunch-load (cat "crunch_" (str n)))) '(1 2 3 4 5 6 7))

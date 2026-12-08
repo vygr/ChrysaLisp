@@ -18,7 +18,10 @@
 (import "lib/gpu/shaders/sphere.shader")
 
 ;the moon's map, and the nebula of all of the sky
-(deftexture surface)
+;the moon's map read filtered, the GPU blending it from its copies each
+;half the size before, as far off as the rock is, so a far rock's is as
+;fine as a near one's and never shimmers; the sky's map read a pixel
+(deftexture surface :mip)
 (deftexture nebula)
 
 ;the way to the sun; the lights, the sun's colour and the Pillars'
@@ -28,7 +31,7 @@
 ;how rough it is, 0 for none
 (definput :float rough 0.0 0.0 1.0)
 ;the sizes of the two maps, pixels
-(definput :vec2 surface_pixels nebula_pixels)
+(definput :vec2 nebula_pixels)
 
 ;where it is, its face and where on the rock; and what is the rock's own,
 ;from rock_vertex.shader, the same over all of it, so all rocks have the
@@ -62,21 +65,17 @@
 (defconst big_fade 0.7)
 (defconst eps 0.06)
 
-;a map's colour at a place, smooth: a texture is read the one pixel a
+;the sky's colour at a place, smooth: a texture is read the one pixel a
 ;place is in, so the four round it are read and mixed by how near it is
-;to each. Both maps go round across, as the moon and the sky do
-(defun smooth :vec3 (:int which :vec2 uv pixels)
+;to each. It goes round across, as the sky does
+(defun smooth :vec3 (:vec2 uv pixels)
 	(defq p (- (* uv pixels) (vec2 0.5)) f (fract p) step (/ (vec2 1.0) pixels)
 		a (* (+ (floor p) (vec2 0.5)) step)
 		u0 (fract (:x a)) u1 (fract (+ (:x a) (:x step)))
 		v0 (clamp (:y a) (* 0.5 (:y step)) (- 1.0 (* 0.5 (:y step))))
 		v1 (clamp (+ (:y a) (:y step)) (* 0.5 (:y step)) (- 1.0 (* 0.5 (:y step))))
-		c00 (vec3 0.0) c10 (vec3 0.0) c01 (vec3 0.0) c11 (vec3 0.0))
-	(if (= which 0)
-		(setq c00 (:xyz (texture surface (vec2 u0 v0))) c10 (:xyz (texture surface (vec2 u1 v0)))
-			c01 (:xyz (texture surface (vec2 u0 v1))) c11 (:xyz (texture surface (vec2 u1 v1))))
-		(setq c00 (:xyz (texture nebula (vec2 u0 v0))) c10 (:xyz (texture nebula (vec2 u1 v0)))
-			c01 (:xyz (texture nebula (vec2 u0 v1))) c11 (:xyz (texture nebula (vec2 u1 v1)))))
+		c00 (:xyz (texture nebula (vec2 u0 v0))) c10 (:xyz (texture nebula (vec2 u1 v0)))
+		c01 (:xyz (texture nebula (vec2 u0 v1))) c11 (:xyz (texture nebula (vec2 u1 v1))))
 	(mix (mix c00 c10 (:x f)) (mix c01 c11 (:x f)) (:y f)))
 
 ;the moon on the rock, from its three ways, each as much as the face is
@@ -88,8 +87,8 @@
 	(setq w (/ w (+ (:x w) (:y w) (:z w))))
 	(defq s (* (:z patch) scale) o (+ (:xy patch) shift) a (+ (* (:yz p) s) o)
 		b (+ (* (:xz p) s) o (vec2 0.31 0.17)) c (+ (* (:xy p) s) o (vec2 0.57 0.41)))
-	(+ (* (:x w) (:x (smooth 0 a surface_pixels))) (* (:y w) (:x (smooth 0 b surface_pixels)))
-		(* (:z w) (:x (smooth 0 c surface_pixels)))))
+	(+ (* (:x w) (:x (texture surface a))) (* (:y w) (:x (texture surface b)))
+		(* (:z w) (:x (texture surface c)))))
 
 ;the fine noise the face is made rough by, at three sizes, of a place in
 ;the world's units
@@ -124,7 +123,7 @@
 		reach (min 1.0 (+ draw_share (* (- 1.0 draw_share) (/ bulk bulk_full))))
 		big (min 1.0 (/ bulk bulk_full))
 		fade (ease (* (+ fade_near (* (- fade_far fade_near) big_fade big)) reach) (* fade_far reach) far)
-		sky (smooth 1 (sphere_uv way) nebula_pixels))
+		sky (smooth (sphere_uv way) nebula_pixels))
 	;all sky: nothing of the rock is worked out
 	(if (> fade 0.998) (return (vec4 sky 1.0)))
 	(defq n (normalize facing) bump (* rough (- 1.0 (ease bump_near bump_far far)))
