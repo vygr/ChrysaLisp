@@ -11,10 +11,12 @@
 ;
 ; A driver is a shape and its network, (depth widths act): a network of
 ; depth hidden layers, so many units each, of act, then its outputs, its
-; lane, its pedals and its value, (race-brain). Its weights are learnt by
-; reinforcement, lib/nn/rl.inc, PPO: it races the others, its acts drawn
-; as its chances have them, each told what it earned, the metres it went,
-; places gained, its touches and its place at the finish, train.inc, and
+; steering wheel, its foot and its value, (race-brain), the car's two
+; settings as the user's hand has them. Its weights are learnt by
+; reinforcement, lib/nn/rl.inc, PPO: it races the others, ten laps, its
+; acts drawn as its chances have them, each told what it earned, the
+; metres it went, places gained, its order across the line each lap, the
+; kerb and the grey it used and its place at the finish, train.inc, and
 ; after each race it learns from them. Its seat on the grid and the others
 ; in its races are picked by a seed, so it learns to race from the front,
 ; the middle and the back.
@@ -23,7 +25,9 @@
 ; as there are, a race seating +trial_cars of them: a round, each learns
 ; from a few steps of races, then each is timed alone on circuits none
 ; learnt on, time trials, measured by how much sooner it is home than the
-; circuit's mean, a grid's place counting for nothing. The best +train_elite go on as they
+; circuit's mean, a grid's place counting for nothing, and in races of
+; them together, *train_traffic* a circuit, by how much sooner it is home
+; than its race's mean, its touches by their blame against it. The best +train_elite go on as they
 ; are; each place after them a copy of one picked by its measure, its
 ; network and all it has learnt, its shape at times a step wider,
 ; narrower, deeper or shallower, as near the network it was as can be,
@@ -60,9 +64,9 @@
 (defq *train_candidates* (ifn (get '*train_candidates*) '(
 		(2 32 :relu) (3 32 :relu) (4 32 :relu) (2 64 :relu)
 		(2 16 :relu) (3 16 :relu) (2 48 :relu) (3 48 :relu)))
-	*train_population* (ifn (get '*train_population*) 16)
+	*train_population* (ifn (get '*train_population*) 15)
 	*train_steps* (ifn (get '*train_steps*) 4) *train_rounds* (get '*train_rounds*)
-	*train_measures* (ifn (get '*train_measures*) 16)
+	*train_measures* (ifn (get '*train_measures*) 16) *train_traffic* (ifn (get '*train_traffic*) 2)
 	*train_drivers* (ifn (get '*train_drivers*) "apps/demos/drive/drivers.tre")
 	;what the training publishes, its best of a round when they beat those
 	;it published before: offered to the user, never the roster, drivers.tre,
@@ -79,7 +83,10 @@
 	;again, five times or more what a lap takes a node; and the laps and
 	;how many races a driver learns from in a step, a job
 	+train_measure_seed 900001 +train_measure_laps 1 +train_go +double_1 +train_patience 15000000
-	+train_laps 1 +train_races 8
+	;the jobs' times are ms, a second so many; the traffic of a measure
+	;raced on its first circuits alone, races of so many laps
+	+train_milli (n2d 1000) +train_traffic_circuits 4 +train_traffic_laps 10
+	+train_laps 10 +train_races 1
 	;each round's breeding: how many of the best go on as they are; the
 	;least weight a driver's measured gain gives it to be picked a parent,
 	;ms, so the worst has a chance; the chance a copy's shape changes a
@@ -302,7 +309,7 @@
 	(defq jobs (list) seed (inc (* step 1000)) n (length cands) touch (n2i (* +trial_touch +train_milli)))
 	(each (lambda ((& model params & learnt & & spreads))
 			(push jobs (train-job (list (!)) seed +train_laps (train-seats (!) (+ seed (!)) n)
-				(list model params spreads +train_races (learn-rate (* learnt +train_races))))))
+				(list model params spreads +train_races (learn-rate (* learnt +train_races +train_laps))))))
 		cands)
 	(setq *train_ids* (map (# (elem-get %0 +driver_id)) cands) *train_step* step)
 	(watch-say *train_watch* (list :step_start step (* (length jobs) +train_races)))
@@ -332,16 +339,27 @@
 	;on, never learnt on, time trials of +train_measure_laps, a job a
 	;driver a circuit, (child-alone), so a grid's place or another's mistake
 	;counts for nothing: how much sooner each was home than the circuit's
-	;mean, ms a lap, one stood still its time as called off
-	(defq n (length cands) jobs (list) keys (list))
+	;mean, ms a lap, one stood still its time as called off; and with
+	;*train_traffic*, so many races of them on each of the first
+	;+train_traffic_circuits, of +train_traffic_laps, a lap's worth counted, grids of
+	;+trial_cars turned on each time so each meets the others, each car's
+	;time and +trial_touch a touch against its race's mean added, so one
+	;that hangs back behind another, or runs into it, is measured so
+	(defq n (length cands) jobs (list) keys (list) grids (list))
 	(times *train_measures*
-		(defq seed (circuit-seed (trial-name (+ +train_measure_seed (* round *train_measures*) (!)))))
+		(defq c (!) seed (circuit-seed (trial-name (+ +train_measure_seed (* round *train_measures*) (!)))))
 		(push keys (map! (lambda ()
 				(defq key (list :m seed (!)))
 				(push jobs (train-job key seed +train_measure_laps (list (!)) :nil :nil :t))
 				key)
-			'() 0 n)))
-	(defq answers (train-farm jobs +train_measure_laps) gains (fill (list) n +double_0))
+			'() 0 n))
+		(times (if (< c +train_traffic_circuits) *train_traffic* 0)
+			(defq at (* (+ (* c *train_traffic*) (!)) +trial_cars)
+				seats (map! (# (% (+ at (!)) n)) '() 0 (min n +trial_cars)) key (list :g seed (!)))
+			(push jobs (train-job key seed +train_traffic_laps seats :nil))
+			(push grids (list key seats))))
+	(defq answers (train-farm jobs (if (nempty? grids) +train_traffic_laps +train_measure_laps)) gains (fill (list) n +double_0)
+		raced (fill (list) n +double_0) raced_n (fill (list) n 0))
 	;asked to stop, the measure not done
 	(unless *train_stop*
 		(each (lambda (circuit)
@@ -349,7 +367,17 @@
 					mean (/ (reduce (const +) times +double_0) (n2d n)))
 				(setq gains (map (lambda (g t) (+ g (- mean t))) gains times)))
 			keys)
-		(map (# (/ %0 (n2d *train_measures*))) gains)))
+		(each (lambda ((key seats))
+				(defq scores (map (lambda ((t touches &ignore)) (+ (n2d t) (* (n2d touches) +trial_touch +train_milli)))
+						(second (. answers :find (str key))))
+					mean (/ (reduce (const +) scores +double_0) (n2d (length scores))))
+				(each (lambda (seat score)
+						(elem-set raced seat (+ (elem-get raced seat) (- mean score)))
+						(elem-set raced_n seat (inc (elem-get raced_n seat))))
+					seats scores))
+			grids)
+		(map (lambda (g r rn) (+ (/ g (n2d *train_measures*)) (if (> rn 0) (/ r (n2d (* rn +train_traffic_laps))) +double_0)))
+			gains raced raced_n)))
 
 (defun hp-held (hp)
 	; (hp-held hp) -> hp

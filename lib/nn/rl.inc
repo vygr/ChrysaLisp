@@ -37,7 +37,7 @@
 	;and the entropy weigh against the acts'; passes over what was told,
 	;acts a batch, and Adam's rate; a spread's log at the start, its least
 	;and most
-	+rl_gamma (str-to-double "0.99") +rl_lambda (str-to-double "0.95") +rl_clip (str-to-double "0.2")
+	+rl_gamma (str-to-double "0.996") +rl_lambda (str-to-double "0.95") +rl_clip (str-to-double "0.2")
 	+rl_value +double_1/2 +rl_entropy (str-to-double "0.01")
 	+rl_passes 4 +rl_batch 64 +rl_rate (str-to-double "0.0003")
 	+rl_spread +double_-1/2 +rl_spread_least +double_-3 +rl_spread_most +double_0

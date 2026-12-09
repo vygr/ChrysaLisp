@@ -1286,7 +1286,7 @@
 (defun cars-on (dt)
 	; (cars-on dt)
 	;each other car driven a step by its driver, (race-nn), as the pointer
-	;and buttons would drive it, (race-drive): held back by the car in
+	;and buttons would drive it, (race-steer): held back by the car in
 	;front, breathing in and out; and none nearer this car than a car's
 	;width alongside. Held, they stop
 	(cond
@@ -1300,7 +1300,7 @@
 						;its driver of the roster
 						(defq xy (race-nn brain race car))
 						(bind '(x y) xy)
-						(race-drive race car x y h))
+						(race-steer race car x y h))
 					cars car_brains))
 			(if my_cast (each (lambda (car) (cast-asked my_cast (!) (elem-get car +car_asked))) cars)))
 		((each (lambda (car) (elem-set car +car_v +double_0)) cars))))
@@ -1354,8 +1354,11 @@
 				(when (and (< far +cars_reach) (every (# (> (nums-dot spot %0) +car_seen)) sides))
 					(defq level (cond ((< far +car_fine) 0) ((< far +car_coarse) 1) (2)))
 					(car-piece groups (+ +mesh_body level) forward up right spot colours)
+					;its front wheels as far as its wheel turns them, or a car
+					;played back, as its path bends
 					(car-wheels groups level spot forward up right (elem-get car +car_spin)
-						(* +steer_show +wheelbase (elem-get car +car_k)) colours)))
+						(if (defq w (elem-get car +car_wheel)) (* w +wheel_lock (race-lock (elem-get car +car_v)))
+							(* +steer_show +wheelbase (elem-get car +car_k))) colours)))
 			cars)
 		(bind '(at forward up right) me)
 		(defq spot (nums-sub at eye))
@@ -1397,17 +1400,18 @@
 	(defq g (elem-get my_car +car_gear))
 	(unless (= g gear) (setq clutch (if (> g gear) +clutch_time +down_clutch) gear g)))
 
-(defun my-drive (x y dt)
-	; (my-drive x y dt)
-	;this car driven a step as the race drives any, (race-drive), by x and
-	;y, its gears changed in no time, its clutch the engine's sound's alone;
-	;what the app knows of it then its race's: so far round, across, its
-	;speed, its way, how far it has gone, its wheels steered as its path bends
-	(race-drive race my_car x y dt)
+(defun my-drive (wheel foot dt)
+	; (my-drive wheel foot dt)
+	;this car driven a step as the race drives any, by its two settings,
+	;(race-steer), its gears changed in no time, its clutch the engine's
+	;sound's alone; what the app knows of it then its race's: so far round,
+	;across, its speed, its way, how far it has gone, its front wheels
+	;steered as far as its wheel turns them at its speed
+	(race-steer race my_car wheel foot dt)
 	(if (> clutch +double_0) (setq clutch (- clutch dt)))
 	(setq ride (elem-get my_car +car_s) across (elem-get my_car +car_across) speed (elem-get my_car +car_v)
 		angle (elem-get my_car +car_angle) ridden (elem-get my_car +car_gone) braking (elem-get my_car +car_braking)
-		steer (* +steer_show +wheelbase (elem-get my_car +car_k))
+		steer (* wheel +wheel_lock (race-lock (elem-get my_car +car_v)))
 		slide +double_0 yaw +double_0))
 
 (defun my-car-is ()
@@ -1640,12 +1644,9 @@
 			(if my_cast (cast-asked my_cast (length cars) xy))
 			(race-gear-on))
 		;by hand: the pointer sets its two settings, its steering wheel and its
-		;foot, and it is driven by them as any car is, (race-wheel)
-		(:t (defq x (race-wheel race my_car wheel_want) y foot_want)
-			(if my_cast (cast-asked my_cast (length cars) (list x y)))
-			(my-drive x y dt)
-			;its front wheels drawn as far as its wheel turns them
-			(setq steer (* wheel_want +wheel_lock (race-lock speed)))
+		;foot, and it is driven by them as any car is, (my-drive)
+		(:t (if my_cast (cast-asked my_cast (length cars) (list wheel_want foot_want)))
+			(my-drive wheel_want foot_want dt)
 			(race-gear-on)))
 	(setq pitch (+ pitch (* (min +double_1 (* dt (if (> clutch +double_0) +pitch_shift +pitch_follow))) (- (gear-pitch speed gear) pitch)))))
 

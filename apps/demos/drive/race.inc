@@ -84,6 +84,16 @@
 	;inside a tunnel's walls, 1 m past the kerb, chunk.inc's +tube_side, and
 	;a bridge's parapet; the kerb slows it not at all, (car-advance)
 	+barrier_drag +double_1 +barrier_turn (n2d 3) +grey_wide (n2d 0.8)
+	;how many touches running squarely into another's back counts, steered
+	;by its wheel, (touch-blame)
+	+touch_rear 3
+	;how much slower than the car it ran into a car steered by its wheel
+	;bounces, of how fast it was closing on it, (car-advance)
+	+bump_back +double_1
+	;how hard a car steered by its wheel turns, m/s² across, before its
+	;tyres scrub its speed, (car-advance), and so the fastest it takes a
+	;bend without, (race-top)
+	+grip_comfort (n2d 30)
 	;how much of the air's and the road's drag a car steered by its wheel
 	;feels coasting, its foot off both, (car-speed)
 	+coast_share (n2d 0.1)
@@ -372,7 +382,9 @@
 	; (car-route race car want dt) -> most
 	;a car's lane eased to the one wanted, -1 to 1, and its path planned
 	;from where it is, (car-plan), how sharp it bends here, (car-bend), and
-	;the fastest it may go, no faster than it can follow the car in its way
+	;the fastest it may go, no faster than it can follow the car in its way;
+	;steered by its wheel, its top, its foot alone keeping it off the car
+	;in its way, no hand on it
 	(defq lane (elem-get car +car_lane))
 	(elem-set car +car_lane (+ lane (max (neg (* dt +lane_rate)) (min (* dt +lane_rate)
 		(* (- want lane) (min +double_1 (* dt +lane_ease)))))))
@@ -380,7 +392,8 @@
 	(elem-set car +car_route plan)
 	(elem-set car +car_k (car-bend race car plan))
 	(elem-set car +car_block (car-in-way race car))
-	(car-follow (elem-get car +car_s) +car_top (elem-get car +car_block) (car-least car) +gap_time))
+	(if (elem-get car +car_wheel) +car_top
+		(car-follow (elem-get car +car_s) +car_top (elem-get car +car_block) (car-least car) +gap_time)))
 
 (defun touch-side (from a theirs dt was_touching)
 	; (touch-side from a theirs dt was_touching) -> (a hit)
@@ -399,6 +412,19 @@
 	(if (> into +double_0) (setq rel (+ rel (min into (* (min (* into +touch_spring) +touch_push) dt)))))
 	(list (if (= rel want) a (+ theirs (* side rel)))
 		(< (min want rel) (if was_touching (+ +car_wide +touch_near) +car_wide))))
+
+(defun touch-blame (car o)
+	; (touch-blame car o) -> touches
+	;how many touches a car steered by its wheel counts touching another, of
+	;where the other is from it: the unit vector to it, along and across the
+	;road, dotted with the car's own way, (1 slope) made unit, so 1 dead
+	;ahead of it, 0 beside it, below 0 behind it; 1 touch, and +touch_rear
+	;less 1 more as far as the other is ahead, all of it squarely into its
+	;back
+	(defq ds (- (elem-get o +car_s) (elem-get car +car_s)) dx (- (elem-get o +car_across) (elem-get car +car_across))
+		m (elem-get car +car_slope)
+		ahead (/ (+ ds (* dx m)) (max +double_1/10 (* (sqrt (+ (* ds ds) (* dx dx))) (sqrt (+ +double_1 (* m m)))))))
+	(+ 1 (n2i (floor (+ (* (n2d (dec +touch_rear)) (max +double_0 ahead)) +double_1/2)))))
 
 (defun car-s-then (o steps dt)
 	; (car-s-then o steps dt) -> double
@@ -420,29 +446,41 @@
 	(defq plan (elem-get car +car_route) v (elem-get car +car_v) s (elem-get car +car_s)
 		from_s s from_a (elem-get car +car_across) steps (elem-get car +car_steps)
 		here (race-at race s from_a) one (nums-sub (car-path-point race car plan +double_1) here)
-		d (/ (* v dt) (max +double_1/10 (sqrt (nums-dot one one)))))
+		d (/ (* v dt) (max +double_1/10 (sqrt (nums-dot one one))))
+		wheel (elem-get car +car_wheel) hit :nil blame 1)
 	(bind '(a m) (car-path-across race car plan (+ (- s (first plan)) d)))
 	(setq s (+ s d))
 	;the car in its way as its route was planned, (car-route), nothing of
-	;either moved since
+	;either moved since: braked out of it, but one steered by its wheel,
+	;no hand on it
 	(when (and (defq block (elem-get car +car_block)) (> s (- (defq sb (elem-get block +car_s)) (car-least car))))
 		(defq vb (elem-get block +car_v))
-		(when (> v vb)
+		(when (and (not wheel) (> v vb))
 			(defq braked (max vb (- v (* dt +car_brake))))
 			(setq s (+ from_s (* d (/ braked v))) v braked)
 			(elem-set car +car_braking :t))
-		;in its lane now, not only on its path, never through it
-		(if (< (abs (- (elem-get block +car_across) from_a)) (- +car_wide +touch_give))
-			(setq s (max from_s (min s (- sb +car_long))))))
-	(defq hit :nil)
-	(each (lambda (o)
-			(defq theirs (elem-get o +car_across))
-			(when (and (not (eql o car)) (< (abs (- (car-s-then o steps dt) s)) +car_long)
-					(or (< (abs (- theirs a)) (+ +car_wide +side_room)) (< (abs (- theirs from_a)) (+ +car_wide +side_room))))
-				(bind '(to touch) (touch-side from_a a theirs dt (elem-get car +car_touching)))
-				(setq a to)
-				(if touch (setq hit :t))))
-		(elem-get race +race_cars))
+		;in its lane now, not only on its path, never through it; one
+		;steered by its wheel run into its back, a touch, bounced off it, as
+		;much slower than it as it was closing on it, +bump_back of that
+		(when (< (abs (- (elem-get block +car_across) from_a)) (- +car_wide +touch_give))
+			(defq to (max from_s (min s (- sb +car_long))))
+			(and wheel (< to s) (setq v (max +double_0 (- vb (* +bump_back (max +double_0 (- v vb))))) hit :t blame (max blame (touch-blame car block))))
+			(setq s to)))
+	;alongside another, never further into it, (touch-side): before its
+	;way is turned for a car on its path, after for one steered by its
+	;wheel, whose wheel says where it goes and the touch then eases it
+	(defq sides (lambda ()
+		(each (lambda (o)
+				(defq theirs (elem-get o +car_across))
+				(when (and (not (eql o car)) (< (abs (- (car-s-then o steps dt) s)) +car_long)
+						(or (< (abs (- theirs a)) (+ +car_wide +side_room)) (< (abs (- theirs from_a)) (+ +car_wide +side_room))))
+					(bind '(to touch) (touch-side from_a a theirs dt (elem-get car +car_touching)))
+					(setq a to)
+					(when touch
+						(setq hit :t)
+						(if wheel (setq blame (max blame (touch-blame car o)))))))
+			(elem-get race +race_cars))))
+	(unless wheel (sides))
 	;its way across turned no faster than +slope_turn a second, from where
 	;it was, toward the way it would go, and it goes that way, so a car
 	;pushed or held off is seen to steer, its way and where it goes as one,
@@ -460,10 +498,14 @@
 	;holding whatever its speed, never sliding, the sharpness its wheels
 	;are drawn at, (race-wheel); turned only as far as it goes forward,
 	;none standing still
-	(setq m (if (defq wheel (elem-get car +car_wheel))
+	(setq m (if wheel
 		(progn
-			(defq k (* wheel +wheel_k (race-lock v))
-				h (max (neg +slope_most) (min +slope_most (- (+ (atan was_m) (* k (- s from_s))) bend))))
+			(defq k (* wheel +wheel_k (race-lock v)) lat (* v v (abs k)))
+			;turning harder than +grip_comfort across, its tyres scrub its
+			;speed, +grip_scrub of how much harder, at most +scrub_most, so
+			;too fast for a bend it loses more than braking for it would
+			(if (> lat +grip_comfort) (setq v (max +double_0 (- v (* dt (min +scrub_most (* +grip_scrub (- lat +grip_comfort))))))))
+			(defq h (max (neg +slope_most) (min +slope_most (- (+ (atan was_m) (* k (- s from_s))) bend))))
 			(elem-set car +car_k k)
 			(/ (sin h) (cos h)))
 		(max (- was_m turn) (min (+ was_m turn) (/ (- a from_a) step)))))
@@ -476,6 +518,7 @@
 	;across as far as its way takes it, a car steered by its wheel only as
 	;far as it goes forward
 	(setq a (+ from_a (* m (if wheel (- s from_s) step))))
+	(if wheel (sides))
 	(each (lambda (o)
 			(defq theirs (elem-get o +car_across))
 			(and (not (eql o car)) (< (abs (- (car-s-then o steps dt) s)) +car_long)
@@ -485,8 +528,9 @@
 	;its path planned again from where it is as a touch begins, not each
 	;step it lasts, so it does not fight the one it touches
 	(and hit (not (elem-get car +car_touching)) (elem-set car +car_route :nil))
-	;a touch counted as it begins, not each step it lasts
-	(and hit (not (elem-get car +car_touching)) (elem-set car +car_touch (inc (elem-get car +car_touch))))
+	;a touch counted as it begins, not each step it lasts, as many as its
+	;blame, (touch-blame)
+	(and hit (not (elem-get car +car_touching)) (elem-set car +car_touch (+ (elem-get car +car_touch) blame)))
 	(elem-set car +car_touching hit)
 	;on the road or its kerb; run off, held to the kerb's outside, its speed
 	;at once a crawl, held to it +off_hold, and its way turned a little back
@@ -619,6 +663,13 @@
 	(car-speed car y dt (car-route race car x dt))
 	(car-advance race car dt))
 
+(defun race-steer (race car wheel foot dt)
+	; (race-steer race car wheel foot dt)
+	;a car driven a step by its two settings, its steering wheel and its
+	;foot, each -1 to 1, as the hand drives one and a network does,
+	;(race-wheel) (race-drive)
+	(race-drive race car (race-wheel race car wheel) foot dt))
+
 (defun race-frame (race car)
 	; (race-frame race car) -> (at forward up right)
 	;a car's place on the road and its three ways: forward its way laid on
@@ -650,15 +701,34 @@
 	; (sight-clip v) -> double
 	(max +double_-1 (min +double_1 v)))
 
+(defun race-sharpest (race from to)
+	; (race-sharpest race from to) -> (k at)
+	;the sharpest the road bends between so far round from and to, of the
+	;circuit's samples, (circuit :ks), and how far round that is, so a
+	;hairpin between two places a car looks is seen as sharp as it is
+	(defq c (elem-get race +race_circuit) ks (. c :find :ks) n (length ks) step (. c :find :step)
+		i0 (n2i (ceil (/ from step))) len (max 1 (- (n2i (floor (/ to step))) i0)) at (% (+ (% i0 n) n) n)
+		seg (if (<= (+ at len) n) (slice ks at (+ at len)) (cat (slice ks at n) (slice ks 0 (- (+ at len) n))))
+		a (nums-abs seg) i (find (apply (const max) a) a))
+	(list (elem-get seg i) (* (n2d (+ i0 i)) step)))
+
+(defun race-top (k)
+	; (race-top k) -> m/s
+	;the fastest a car steered by its wheel takes a bend of sharpness k,
+	;its lock then, (race-lock), all it has, and no harder across than
+	;+grip_comfort, past which its tyres scrub its speed
+	(defq a (max (abs k) +sight_k_least) r (/ +wheel_k a))
+	(min (sqrt (/ +grip_comfort a)) (if (> r +double_1) (* +lock_fade (sqrt (- r +double_1))) +double_0)))
+
 (defun car-sight (race car)
 	; (car-sight race car) -> doubles
 	;what a car sees from where it is, its own, never the view's, each of
 	;-1 to 1 or near: its speed of its top, how far across the road of its
-	;edge, its lane, how far it heads across the road's way, and where its
+	;edge, its steering wheel, how far it heads across the road's way, and where its
 	;foot is, which moves no faster than +foot_most; at each
 	;of +sight_ahead, the road alone, no line it is given: how sharp it
-	;bends there, how far it has turned by there from its way here, and how
-	;hard it would brake to take that bend at its grip by there, of its
+	;bends at its sharpest since the place before, how far it has turned by there from its way here, and how
+	;hard it would brake to take that bend on its lock by there, (race-top), of its
 	;brakes, as a driver judges a bend coming, so it learns when to brake on
 	;any circuit, not where on one: without it, a driver that learnt to brake
 	;on one circuit never did on circuits new each lap;
@@ -667,14 +737,19 @@
 	;far and as it is
 	(defq s (elem-get car +car_s) v (elem-get car +car_v) edge (race-edge race) out (cap +sight_size (doubles))
 		way (race-angle race s) ahead (list) behind (list))
-	(push out (/ v +car_top) (sight-clip (/ (elem-get car +car_across) edge)) (elem-get car +car_lane)
+	(push out (/ v +car_top) (sight-clip (/ (elem-get car +car_across) edge)) (ifn (elem-get car +car_wheel) +double_0)
 		(sight-clip (elem-get car +car_slope)) (elem-get car +car_foot))
+	(defq near +double_0)
 	(each (lambda (d)
-			(defq at (+ s (n2d d)) k (* (race-turn race (- at +double_1) (+ at +double_1)) +double_1/2))
-			;and how hard it would brake to be at the speed its grip takes that
-			;bend by there, of its brakes, below 0 none, as a driver judges it
+			;the sharpest bend between the place looked at before and this,
+			;(race-sharpest), and how hard it would brake to be at the speed
+			;its lock takes that bend by there, of its brakes, below 0 none,
+			;as a driver judges it
+			(defq at (+ s (n2d d)))
+			(bind '(k k_at) (race-sharpest race (+ s near) at))
+			(setq near (n2d d))
 			(push out (sight-clip (* k +sight_k)) (sight-clip (/ (race-wrap (- (race-angle race at) way)) +sight_turn))
-				(sight-clip (/ (- (* v v) (/ +car_grip (max (abs k) +sight_k_least))) (* +double_2 (n2d d) +car_brake)))))
+				(sight-clip (/ (- (* v v) (* (defq top (race-top k)) top)) (* +double_2 (max +double_1 (- k_at s)) +car_brake)))))
 		+sight_ahead)
 	(each (lambda (o)
 			(defq by (- (elem-get o +car_s) s))
@@ -718,8 +793,9 @@
 (defun race-nn (brain race car)
 	; (race-nn brain race car) -> (x y)
 	;what a network's brain asks of a car, its likeliest, from what the car
-	;sees, (car-sight): its lane, x, and where its foot goes, y, each held
-	;to -1 to 1, (race-drive), asked again each +race_hold steps, as a
+	;sees, (car-sight): its two settings, its steering wheel, x, and its
+	;foot, y, each held to -1 to 1, (race-steer), asked again each
+	;+race_hold steps, as a
 	;driver learning acts, held between; none, asks nothing, still on the
 	;grid
 	(cond

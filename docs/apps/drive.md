@@ -243,33 +243,23 @@ view wants to the picture on the screen.
   kind, that does not see as a driver now sees, or a car with none, sits
   still on the grid.
 
-* The other cars race the user's car. One that the user's car is in front
-  of, and in the way of, follows it as it follows any car, as F1's rule
-  has it: a car whose front axle is not up to the other's mirrors drops in
-  behind. Cars side by side close no faster than the gap left to a car's
-  width and a little room allows, so each slows to come up beside the
-  other, not stopped in a step; one into another past a little give is
-  pushed off by as much as it is in, no faster than 1.2 m/s, so the two
-  drive apart, and never deeper than 1.5 m.
+* The other cars race the user's car, each driven by its driver as the
+  user drives this one, by its wheel and its foot, nothing braking it
+  behind another: cars are solid, and one run into another's back is
+  bounced off it, slower than it by as much as it was closing; side by
+  side they close no faster than the gap left to a car's width and a
+  little room allows, and one into another past a little give is pushed
+  off by as much as it is in, no faster than 1.2 m/s, so the two drive
+  apart, never deeper than 1.5 m.
 
 * Each car points the way it goes, its way and where it goes as one, so
-  it never slides sideways, its way across the road turning no faster than
-  a car is seen to steer, and is banked with the road and sits on it. Its
-  way in the world turns no sharper than its grip, 26 m/s² across, holds
-  at its speed: too fast for a bend it goes straighter than the bend,
-  running wide, and once past its grip it slides with less of it, its
-  tyres scrubbing its speed, never as hard as its brakes would. The road
-  and its kerb, 1.2 m each side, are as far as it goes: on the kerb it
-  loses its speed fast, all of it in a second at that rate; run off
-  against the kerb's outside it is at once at a crawl, 12 m/s, as in a
-  gravel trap, held to it 3 s, turned a little back toward the road so it
-  rejoins. So a car too fast for a bend always loses more than braking
-  for it would have, and the outside of a bend is never a brake to use,
-  as its drivers once learnt it was when it slowed a car at 8 g against
-  their brakes' 3. The road is read off a Catmull-Rom curve
-  through its samples, so nothing turns in a step at each one, and a car
-  goes round as far as its speed takes it along its path, measured on it,
-  so it does not surge to and fro.
+  it never slides sideways, and is banked with the road and sits on it.
+  Its wheel turns it, as manual below has it; past 3 g across, 30 m/s²,
+  its tyres scrub its speed, at most 8 m/s² of it, so a car too fast for
+  a bend loses more than braking for it would have. The road is read off
+  a Catmull-Rom curve through its samples, so nothing turns in a step at
+  each one, and a car goes round as far as its speed takes it, measured
+  along the road, so it does not surge to and fro.
 
 * Each car is a driverless F1 car, `car.inc`: a lofted body and sidepods,
   a floor, wings and their endplates, and the wishbones and push rods,
@@ -314,7 +304,7 @@ view wants to the picture on the screen.
     inside every tunnel's walls and bridge's parapet, its way into it eased
     round to run along it. Off the throttle it coasts, losing a tenth of
     the air's and the road's drag and no engine braking. It is the car the
-    drivers trained will drive.
+    drivers trained drive.
 
 * The line is the one the road holds that bends the most evenly, as K1999
   finds it: out wide into a bend, in at its tightest and out wide again, a
@@ -951,57 +941,54 @@ fewer trees, and nearer.
 
 ## The driver, trained
 
-A car's driver, a network, gives two things, from where that car is: where
-across the road it keeps, x, -1 to 1,
-from one edge through the middle to the other; and where its one foot
-is, y, -1 all the way on the brake, 0 off both, 1 all the way on the
-throttle. `race.inc` does the rest, (race-drive): the lane eased to x,
-the path planned from where the car is, the foot moved toward y no faster
-than 4 a second, so none stamps from the brake to the throttle in no
-time, its speed of its foot, (car-speed), its gears changed for it by the
-semi-automatic box, (gear-next). Nothing brakes it for a bend: a car too fast for
-one runs wide, scrubbing its speed, and is slowed hard against the
-kerb's outside, (car-advance), so it learns where to brake and how hard,
-and to go fast through a bend and out of it.
+A car's driver, a network, sets the car's two settings, as the user's hand
+does: its steering wheel, x, -1 to 1, full lock left to full lock right;
+and its one foot, y, -1 all the way on the brake, 0 off both, 1 all the way
+on the throttle. `race.inc` drives the car by them, (race-steer): its wheel
+turns it as sharply as it is turned, less lock the faster it goes,
+(race-lock), only as it rolls, its tyres holding at any speed but scrubbing
+its speed past 3 g across, so too fast for a bend it loses more than
+braking for it would have; its foot moves toward y no faster than 4 a
+second, so none stamps from the brake to the throttle in no time, its speed
+of its foot, (car-speed), its gears changed for it by the semi-automatic
+box, (gear-next). Nothing steers it, nothing brakes it, for a bend or for
+another car: what it does has its consequence, as the user's does. The
+kerb is free, the grey past it treacle, a barrier 0.8 m into it.
 
-A car in its way is one its path passes within a car's width of, so a car
-closing into a line behind another sees it before it is on it; one nearer
-the back of it than the gap it keeps is braked, as hard as it brakes,
-while it is faster, never moved, and the car in front goes on. Beside
-another a car closes no faster than the gap left allows and never steers
-further into it; in past a give of 0.2 m it is pushed off by how far it
-is in, no faster than 1.2 m/s, so the two drive apart. F1's rule says who
-has a corner: a car whose front axle is behind the other's mirrors, more
-than 1.5 m back, is not alongside, takes a car it touches to be in its
-way and drops in behind it; alongside, each has a car's width of room
-and neither brakes. Cars moved one after another in a step see each
-other as at one time, (car-s-then). The grid's slots are F1's 8 m apart,
-its columns in the middle of each half of the road, and a car eases from
-its slot to where it asks over the first 300 m, so the field does not
-cross into itself.
+Cars are solid. One that runs into another's back is held at it and
+bounced off it, as much slower than it as it was closing on it, so pushing
+on another costs speed every time. Beside another a car closes no faster
+than the gap left allows and never steers further into it; in past a give
+of 0.2 m it is pushed off by how far it is in, no faster than 1.2 m/s, so
+the two drive apart. A touch is counted as it begins, as many touches as
+the car's blame, (touch-blame): the unit vector to the other car, along
+and across the road, dotted with its own way, 1 dead ahead, 0 beside, below
+0 behind, 1 touch and 2 more as far as the other is ahead of it, so running
+into another's back is 3 and being run into 1. Cars moved one after another
+in a step see each other as at one time, (car-s-then). The grid's slots
+are F1's 8 m apart, its columns in the middle of each half of the road.
 
 ### The network
 
 A network drives a car by what that car sees, (car-sight), 38 numbers,
-each -1 to 1: its speed, where it is across the road, where its lane has
-got to of what it asked, how far it heads across the road's way, and
-where its foot has got to; at 10, 20, 40, 80, 160, 320 and 480 m ahead,
-how sharply the road bends there, how far it has turned by there, and how
-hard it would have to brake to take that bend at its grip by there, of
-its brakes, as a driver judges a bend coming; the road alone, as a driver
-who has learnt the circuit knows it, no line given it, its line its own
-to find. Without that last, a driver learnt where to brake on one
-circuit but never when to brake on circuits new to it; with it, a driver
-learning on a new circuit each lap beat the old speed plan on a circuit
-it never saw within 20 laps. And the two cars nearest ahead and
-the two behind within 100 m, how far, how far across from it and how much
-faster. It sees what it asked only as the car has done it, as a driver
-feels it. Its three outputs are its lane and its foot, each the middle
-of a bell it draws from as it learns, the middle itself as it races,
-(race-nn), asked each tenth of a second and held between, as it learns,
-and its value, what it expects to earn from where it is,
-which only its learning uses, `lib/nn/rl.inc`. One of an older kind,
-that does not see as this, asks nothing and sits still.
+each -1 to 1: its speed, where it is across the road, where its wheel is,
+how far it heads across the road's way, and where its foot has got to; at
+10, 20, 40, 80, 160, 320 and 480 m ahead, how sharply the road bends at
+its sharpest since the place before, of the circuit's samples,
+(race-sharpest), so a hairpin between two places looked at is seen as
+sharp as it is, how far the road has turned by there, and how hard it would
+have to brake to be at the speed it takes that sharpest bend by there,
+(race-top), of its brakes, as a driver judges a bend coming; the road
+alone, as a driver who has learnt the circuit knows it, no line given it,
+its line its own to find. And the two cars nearest ahead and the two
+behind within 100 m, how far, how far across from it and how much faster.
+It sees what it set only as the car has done it, as a driver feels it.
+Its three outputs are its wheel and its foot, each the middle of a bell
+it draws from as it learns, the middle itself as it races, (race-nn),
+asked each tenth of a second and held between, as it learns, and its
+value, what it expects to earn from where it is, which only its learning
+uses, `lib/nn/rl.inc`. One of an older kind, that does not see as this,
+asks nothing and sits still.
 
 ### How it is learnt
 
@@ -1014,41 +1001,48 @@ left to:
 lisp -r (import {apps/demos/drive/train.lisp}) (train-run)
 ```
 
-* A driver learns by racing, `train.inc`, (trial-learn): a race of a lap
-  from the grid behind the start line against seven of the others, picked
-  by the race's seed, its seat picked by the seed too, front, middle or
-  back, so it learns to race on the line and to pass. Every tenth of a
-  second it draws its lane and foot from its bells, nine tenths of each
-  try kept from the last, so a try lasts a second or so and a brake tried
-  is a brake, and is told what that earned: a point each 100 m it went, a
-  tenth for each place it gained, less a quarter for each car it touched,
-  a tenth of a point an act past the road's edge, track limits, and a
-  little for each act, so standing still costs; and at the finish its
-  place, first a point, last none. A race too slow is called off at 15
-  m/s, and a car stood still, under 1 m/s for 10 s, is out: the learner's
-  race ends there, all it might have earned after lost, and another car
-  is parked off the road where it stopped, out of the way, so no race
-  waits on one that has stopped. After each race it learns from all it was told, PPO's few passes
-  at a rate of 0.001, and races the next as it is then. Alone on a
-  circuit a driver so learns to brake in 160 laps, quicker than the old
-  speed plan; tries redrawn each act, or a slower rate, never did.
-* A step is a job of a farm for each driver, eight races, `train_child.lisp`,
+* A driver learns by racing, `train.inc`, (trial-learn): a race of ten
+  laps from the grid behind the start line against seven of the others,
+  picked by the race's seed, its seat picked by the seed too, front,
+  middle or back, so it learns to race, to follow and to pass. Every tenth
+  of a second it draws its wheel and foot from its bells, nine tenths of
+  each try kept from the last, so a try lasts a second or so and a brake
+  tried is a brake, and is told what that earned: a point each 100 m it
+  went, half a point for each place it gained, a little for each act, so
+  standing still costs, a twentieth of a point an act on the kerb and a
+  point an act in the grey past it; at the end of each lap, its order
+  across the line, first half a point times the lap's number, last none,
+  so a place held counts all race and the later laps most; and at the
+  finish its place, first a point, last none. Touching costs it nothing
+  as it learns: a cost there made drivers that hung back behind others and
+  never passed; it is charged as they are measured, below, and the bounce
+  makes it slow. A race too slow is called off at 15 m/s, and a car stood
+  still, under 1 m/s for 10 s, is out: the learner's race ends there, all
+  it might have earned after lost, and another car is parked off the road
+  where it stopped. After each race it learns from all it was told, PPO's
+  few passes, looking 250 acts ahead, 25 s, a horizon of 0.996, at a rate
+  of 0.001 that halves by its 300th lap, so it settles on what it has
+  learnt.
+* A step is a job of a farm for each driver, a race, `train_child.lisp`,
   a child a node of the mesh but those that show a desktop, so the step's
   races run at once and the apps of the one at the machine keep their
-  pace; the drivers' races of a step are on the same circuits.
+  pace; the drivers' races of a step are on the same circuits. The farm
+  is as quick as its slowest job, so a mesh of at least as many nodes as
+  there are drivers runs a step in one wave.
 * A driver is its shape, (depth widths act), its hidden layers each of
   its own width, 2 to 5 of them of 8 to 64 units, relu, never past that
   floor and ceiling, its network and its bells' spreads; and a car's
   colour, black or a livery, the colour it is shown in everywhere. How it
   learns is the same for all, PPO's usual numbers.
-* The drivers are a population, 16 of them unless told, a race seating
+* The drivers are a population, 15 of them unless told, a race seating
   eight, each generation a round: each learns four steps, then each is
   measured alone on sixteen circuits none learnt on, time trials, a job a
   driver a circuit, by how many seconds sooner it is home than the
-  circuit's mean. Alone, a place on the grid or another's mistake counts
-  for nothing: measured in races of a grid's worth, the grid decided too
-  much, and a driver that had learnt to drive well was lost to a poor
-  draw. A driver's fitness is that less what
+  circuit's mean; and in traffic, two races of ten laps on each of the
+  first four, grids of eight turned on each time so each meets the others,
+  by how much sooner it is home than its race's mean, half a second more a
+  touch, as many as its blame: alone only, a driver was never measured
+  racing, and the drivers it made hung back. A driver's fitness is that less what
   its size costs it, 50 ms a race each thousand weights, the pressure of
   parsimony, so a bigger network earns its size. The fittest four go on
   as they are; every other place is a copy of one picked by roulette,

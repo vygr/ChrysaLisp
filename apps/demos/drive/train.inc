@@ -40,22 +40,26 @@
 	+trial_words "lib/text/english.txt" +trial_least 4 +trial_most 8 +trial_a (code "a") +trial_z (code "z")
 	;a driver learning, (trial-learn): how many steps of the race each of
 	;its acts is held, a tenth of a second; what it earns: the metres round
-	;that earn 1, a place gained, less a touch, each act, and track limits,
-	;an act with its car past the road's edge all of it, more than the
-	;metres it could gain then; and its place at the finish, first all of
-	;+learn_win, last none
-	+learn_hold 3 +learn_metres (n2d 100) +learn_place (str-to-double "0.1")
-	+learn_touch (str-to-double "0.25") +learn_tick (str-to-double "0.005")
-	+learn_limits (str-to-double "0.1") +learn_win +double_1
-	;how much of a learner's try at its lane and foot is kept from one act
+	;that earn 1, a place gained, less a touch, each act, and track limits:
+	;an act with its car on the kerb, past the road's edge, all of
+	;+learn_limits, a little, so the kerb is there to use, and one held
+	;against the kerb's outside, run off, all of +learn_off, far more than
+	;the metres it could gain then; its order across
+	;the line at the end of each lap, first +learn_lap times the lap's
+	;number, last none, so a place held counts all race and the later laps
+	;most; and its place at the finish, first all of +learn_win, last none
+	+learn_lap +double_1/2 +learn_hold +race_hold +learn_metres (n2d 100) +learn_place (str-to-double "0.5")
+	+learn_touch (str-to-double "0.0") +learn_tick (str-to-double "0.005")
+	+learn_limits (str-to-double "0.05") +learn_off +double_1 +learn_win +double_1
+	;how much of a learner's try at its wheel and foot is kept from one act
 	;to the next, so a try lasts a second or so, a brake tried a brake; and
 	;its rate of learning at first, faster than the library's, measured:
 	;slower never learnt to brake in 160 laps of a circuit, this did; and the
 	;laps learnt by which it has halved, so it settles on what it has learnt,
 	;measured: kept as it was, a driver that had learnt to brake drifted back
-	;to flat out by 120 laps, halving by 60 it went on to better the speed
-	;plan by 2 s at 200
-	+learn_keep (str-to-double "0.9") +learn_rate (str-to-double "0.001") +learn_decay (n2d 60))
+	;to flat out by 120 laps; halving by 60 it bettered the speed plan, and
+	;its ten lap races halve it by 300, as a lap of one learnt as much
+	+learn_keep (str-to-double "0.9") +learn_rate (str-to-double "0.001") +learn_decay (n2d 300))
 
 (defun learn-rate (laps)
 	; (learn-rate laps) -> rate
@@ -143,7 +147,7 @@
 					(defq xy (race-nn brain race car))
 					(if cast (cast-asked cast (!) xy))
 					(bind '(x y) xy)
-					(race-drive race car x y +trial_dt)))
+					(race-steer race car x y +trial_dt)))
 			cars brains outs)
 		(setq time (+ time +trial_dt))
 		(each (lambda (car home still)
@@ -178,16 +182,27 @@
 	;what a learner's car earned since was, (s place touches past), which
 	;is moved on to now: the metres it went over +learn_metres,
 	;+learn_place each place gained, less +learn_touch a touch, +learn_tick,
-	;and +learn_limits of the share of its steps past the road's edge
-	(bind '(was_s was_place was_touch past) was)
+	;+learn_limits of the share of its steps past the road's edge and
+	;+learn_off of those held against the kerb's outside, and what its laps
+	;ended since earned, (learn-lap)
+	(bind '(was_s was_place was_touch past laps off) was)
 	(defq s (elem-get me +car_s) place (trial-place cars me) touch (elem-get me +car_touch))
 	(elem-set was 0 s)
 	(elem-set was 1 place)
 	(elem-set was 2 touch)
 	(elem-set was 3 0)
-	(- (+ (/ (- s was_s) +learn_metres) (* +learn_place (n2d (- was_place place))))
+	(elem-set was 4 +double_0)
+	(elem-set was 5 0)
+	(- (+ (/ (- s was_s) +learn_metres) (* +learn_place (n2d (- was_place place))) laps)
 		(* +learn_touch (n2d (- touch was_touch))) +learn_tick
-		(/ (* +learn_limits (n2d past)) (n2d +learn_hold))))
+		(/ (+ (* +learn_limits (n2d past)) (* +learn_off (n2d off))) (n2d +learn_hold))))
+
+(defun learn-lap (cars me was lap)
+	; (learn-lap cars me was lap)
+	;a learner's car across the line at the end of lap: +learn_lap times
+	;lap, all of it first across, none last, owed with what it earns next
+	(elem-set was 4 (+ (elem-get was 4) (/ (* +learn_lap (n2d lap) (n2d (- (length cars) (trial-place cars me))))
+		(n2d (max 1 (dec (length cars))))))))
 
 (defun trial-learn (seed brains laps at agent)
 	; (trial-learn seed brains laps at agent) -> (time touches place)
@@ -195,7 +210,8 @@
 	;learning, lib/nn/rl.inc, the others by their brains: an act drawn each
 	;+learn_hold steps, (rl-act), and told what it earned, (rl-keep), the
 	;metres it went, places it gained, less its touches, the act's own cost
-	;and its steps past the road's edge; at its finish its place,
+	;and its steps past the road's edge, its order across the line each lap,
+	;(learn-lap); at its finish its place,
 	;(trial-place), the run of its acts ended for good, (rl-end); stood
 	;still, (trial-still), ended for good there, all it might have earned
 	;after lost; or ended at its value if the race is called off first. An
@@ -207,7 +223,8 @@
 		most (/ (- finish (elem-get (first cars) +car_s)) +trial_slowest) time +double_0
 		me (elem-get cars at) home :nil ticks 0 acted :nil obs :nil xy (list +double_0 +double_0)
 		edge (race-edge race) stills (fill (list) (length cars) +double_0) outs (fill (list) (length cars) :nil))
-	(defq was (list (elem-get me +car_s) (trial-place cars me) 0 0))
+	(defq was (list (elem-get me +car_s) (trial-place cars me) 0 0 +double_0 0)
+		lap_length (. c :find :length) lap 1 line (+ (* (n2d (. c :find :start)) (. c :find :step)) lap_length))
 	(while (and (< time most) (not home) (not (elem-get outs at)))
 		(task-slice)
 		(when (= ticks 0)
@@ -216,7 +233,7 @@
 		(each (lambda (car brain out)
 				(unless out
 					(bind '(x y) (if (eql car me) xy (race-nn brain race car)))
-					(race-drive race car x y +trial_dt)))
+					(race-steer race car x y +trial_dt)))
 			cars brains outs)
 		(each (lambda (car still out)
 				(unless out
@@ -226,6 +243,10 @@
 						(unless (eql car me) (trial-out race car)))))
 			cars stills outs)
 		(if (> (abs (elem-get me +car_across)) edge) (elem-set was 3 (inc (elem-get was 3))))
+		(if (>= (abs (elem-get me +car_across)) (+ edge +kerb_wide)) (elem-set was 5 (inc (elem-get was 5))))
+		(when (>= (elem-get me +car_s) line)
+			(learn-lap cars me was lap)
+			(setq lap (inc lap) line (+ line lap_length)))
 		(setq time (+ time +trial_dt) ticks (% (inc ticks) +learn_hold)
 			home (>= (elem-get me +car_s) finish)))
 	(defq place (trial-place cars me))

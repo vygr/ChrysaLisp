@@ -1,6 +1,7 @@
 (report-header "Drive: a circuit of any name, its road and its land")
 
 (import "apps/demos/drive/chunk.inc")
+(import "apps/demos/drive/race.inc")
 (import "lib/mesh/check.inc")
 
 ;names that have taught something: three the app once named; boring,
@@ -212,3 +213,17 @@
 			'(0 2)))
 	(second (chunk-tunnels dr_c)))
 (assert-list-eq "boring's land round its portals, a surface with no hole, none of it facing down" '() dr_bad)
+
+;a touch's blame, of where the other car is from the one steered by its
+;wheel: squarely ahead of it, run into, all of +touch_rear; beside it or
+;behind it, one; half way round, between
+(defun dr-blame (ds dx m)
+	(defq me (car-make (n2d 100) +double_0 (floats) +double_1 +double_1) o (car-make (+ (n2d 100) (n2d ds)) (n2d dx) (floats) +double_1 +double_1))
+	(elem-set me +car_slope (n2d m))
+	(touch-blame me o))
+(test-cases
+	(dr-blame 5.4 0 0) 3
+	(dr-blame 0 1.9 0) 1
+	(dr-blame -5.4 0 0) 1
+	(dr-blame 2 2 0) 2
+	(dr-blame 0 2 1) 2)
