@@ -8,7 +8,7 @@
 
 (gen-create :vdu)
 	;outputs
-	;:r0 = 0 if error, else vdu object (ptr)
+	;:r0 = vdu object (ptr)
 	;trashes
 	;:r0-:r5, :d0-:d15
 (gen-vtable :vdu)
@@ -19,26 +19,23 @@
 	;:r1 = vtable (pptr)
 	;outputs
 	;:r0 = vdu object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r5, :d0-:d15
 
 	(entry :vdu :init '(:r0 :r1))
 
 	;init parent
-	(s-call :vdu :init '(:r0 :r1) '(:r0 :r1))
-	(vpif '(:r1 /= 0))
-		;init myself
-		(vp-xor-rr :r2 :r2)
-		(assign '(:r2 :r2 :r2 :r2 :r2)
-			'((:r0 +vdu_font) (:r0 +vdu_textures) (:r0 +vdu_chars) (:r0 +vdu_width) (:r0 +vdu_height)))
-		;it draws only the lines that are dirty, so keeps no list of draws
-		(assign '((:r0 +view_flags)) '(:r2))
-		(vp-or-cr +view_flag_nocache :r2)
-		(assign '(:r2) '((:r0 +view_flags)))
-	(endif)
+	(s-call :vdu :init '(:r0 :r1) '(:r0))
+	;init myself
+	(vp-xor-rr :r2 :r2)
+	(assign '(:r2 :r2 :r2 :r2 :r2)
+		'((:r0 +vdu_font) (:r0 +vdu_textures) (:r0 +vdu_chars) (:r0 +vdu_width) (:r0 +vdu_height)))
+	;it draws only the lines that are dirty, so keeps no list of draws
+	(assign '((:r0 +view_flags)) '(:r2))
+	(vp-or-cr +view_flag_nocache :r2)
+	(assign '(:r2) '((:r0 +view_flags)))
 
-	(exit :vdu :init '(:r0 :r1))
+	(exit :vdu :init '(:r0))
 	(vp-ret)
 
 (def-func-end)

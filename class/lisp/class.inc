@@ -10,7 +10,7 @@
 	(dec-method :type class/lisp/type :override)
 	(dec-method :deinit class/lisp/deinit :final)
 	(dec-method :create class/lisp/create :static (:r0 :r1 :r2 :r3) (:r0))
-	(dec-method :init class/lisp/init :static (:r0 :r1 :r2 :r3 :r4 :r5))
+	(dec-method :init class/lisp/init :static (:r0 :r1 :r2 :r3 :r4 :r5) (:r0 :r1))
 	(dec-method :env_push class/lisp/env_push :static (:r0) (:r0 :r1))
 	(dec-method :env_pop class/lisp/env_pop :static (:r0) (:r0 :r1))
 	(dec-method :env_bind class/lisp/env_bind :static (:r0 :r1 :r2) (:r0 :r1))

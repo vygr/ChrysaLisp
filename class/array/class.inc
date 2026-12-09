@@ -99,7 +99,6 @@
 	;:r1 = vtable (pptr)
 	;outputs
 	;:r0 = array object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r2
 	(vp-xor-rr :r2 :r2)
@@ -107,7 +106,7 @@
 	(assign '(:r2) '((:r0 +array_capacity)))
 	(vp-lea-rcr :r0 +array_elems :r2)
 	(assign '(:r2) '((:r0 +array_begin)))
-	(s-call :array :init '(:r0 :r1) '(:r0 :r1)))
+	(s-call :array :init '(:r0 :r1) '(:r0)))
 
 (defun class/array/get_cap ()
 	;inputs

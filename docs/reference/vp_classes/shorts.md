@@ -46,7 +46,7 @@ the cat of :array at 2 bytes
 
 ```code
 outputs
-:r0 = 0 if error, else shorts object (ptr)
+:r0 = shorts object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```
@@ -309,7 +309,7 @@ trashes
 
 ```code
 outputs
-:r0 = 0 if error, else shorts object (ptr)
+:r0 = shorts object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```

@@ -12,14 +12,14 @@
 	;:r2 = aa scale (uint)
 	;:r3 = canvas flags (uint)
 	;outputs
-	;:r0 = 0 if error, else canvas object (ptr)
+	;:r0 = canvas object (ptr)
 	;trashes
 	;:r0-:r7, :r14, :d0-:d15
 (gen-create :canvas 'pixmap)
 	;inputs
 	;:r0 = pixmap object (ptr)
 	;outputs
-	;:r0 = 0 if error, else canvas object (ptr)
+	;:r0 = canvas object (ptr)
 	;trashes
 	;:r0-:r5, :r14, :d0-:d15
 
@@ -33,7 +33,6 @@
 	;:r5 = canvas flags (uint)
 	;outputs
 	;:r0 = canvas object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r7, :d0-:d15
 
@@ -41,45 +40,43 @@
 	(save-fields :r0 '(+canvas_cx1 +canvas_cy1 +canvas_scale +canvas_flags) '(:r2 :r3 :r4 :r5))
 
 	;init parent
-	(s-call :canvas :init '(:r0 :r1) '(:r0 :r1))
-	(vpif '(:r1 /= 0))
-		(vp-push :r0)
-		(assign '(0 +argb_black) '(:r1 :r2))
-		(assign '(:r1 :r1 :r1 :r1 :r1 :r2)
-			'((:r0 +canvas_cx) (:r0 +canvas_cy)
-				(:r0 +canvas_edges_start) (:r0 +canvas_coverage) (:r0 +canvas_texture) (:r0 +canvas_color)))
-		(assign '(:r0 (:r0 +canvas_cx1) (:r0 +canvas_cy1) (:r0 +canvas_scale)) '(:r3 :r0 :r1 :r2))
-		(save-fields :r3 '(+view_w +view_h) '(:r0 :r1))
-		(vp-simd vp-mul-rr '(:r2) '(:r0 :r1))
-		(save-fields :r3 '(+canvas_cx1 +canvas_cy1) '(:r0 :r1))
-		;each run of a fill to the solid color, :r0 and :r1 the pixmap's size
-		(fn-bind (f-path :canvas :span_noclip) :r4)
-		(vp-xor-rr :r5 :r5)
-		(assign '(:r4 :r5 :r5 :r5) '((:r3 +canvas_span) (:r3 +canvas_span_data)
-			(:r3 +canvas_clip_span) (:r3 +canvas_clip_data)))
+	(s-call :canvas :init '(:r0 :r1) '(:r0))
+	(vp-push :r0)
+	(assign '(0 +argb_black) '(:r1 :r2))
+	(assign '(:r1 :r1 :r1 :r1 :r1 :r2)
+		'((:r0 +canvas_cx) (:r0 +canvas_cy)
+			(:r0 +canvas_edges_start) (:r0 +canvas_coverage) (:r0 +canvas_texture) (:r0 +canvas_color)))
+	(assign '(:r0 (:r0 +canvas_cx1) (:r0 +canvas_cy1) (:r0 +canvas_scale)) '(:r3 :r0 :r1 :r2))
+	(save-fields :r3 '(+view_w +view_h) '(:r0 :r1))
+	(vp-simd vp-mul-rr '(:r2) '(:r0 :r1))
+	(save-fields :r3 '(+canvas_cx1 +canvas_cy1) '(:r0 :r1))
+	;each run of a fill to the solid color, :r0 and :r1 the pixmap's size
+	(fn-bind (f-path :canvas :span_noclip) :r4)
+	(vp-xor-rr :r5 :r5)
+	(assign '(:r4 :r5 :r5 :r5) '((:r3 +canvas_span) (:r3 +canvas_span_data)
+		(:r3 +canvas_clip_span) (:r3 +canvas_clip_data)))
 
-		;alloc pixmap, type premul 32bit ! None for a canvas that is only
-		;ever shown, +canvas_flag_free, its clip one that nothing is inside,
-		;as a swap that frees the pixmap leaves it
-		(assign '((:r3 +canvas_flags)) '(:r2))
-		(vp-and-cr +canvas_flag_free :r2)
-		(vpif '(:r2 = 0))
-			(call :pixmap :create '(:r0 :r1 -32) '(:r0))
-			(assign '((:rsp 0)) '(:r1))
-			(assign '(:r0) '((:r1 +canvas_pixmap)))
-		(else)
-			(vp-xor-rr :r1 :r1)
-			(assign '(0x7fffffff) '(:r2))
-			(save-fields :r3 '(+canvas_pixmap +canvas_cx +canvas_cy +canvas_cx1 +canvas_cy1) '(:r1 :r2 :r2 :r1 :r1))
-		(endif)
-
-		;edge array
-		(call :array :create :nil '(:r1))
-		(vp-pop :r0)
-		(assign '(:r1) '((:r0 +canvas_edges)))
+	;alloc pixmap, type premul 32bit ! None for a canvas that is only
+	;ever shown, +canvas_flag_free, its clip one that nothing is inside,
+	;as a swap that frees the pixmap leaves it
+	(assign '((:r3 +canvas_flags)) '(:r2))
+	(vp-and-cr +canvas_flag_free :r2)
+	(vpif '(:r2 = 0))
+		(call :pixmap :create '(:r0 :r1 -32) '(:r0))
+		(assign '((:rsp 0)) '(:r1))
+		(assign '(:r0) '((:r1 +canvas_pixmap)))
+	(else)
+		(vp-xor-rr :r1 :r1)
+		(assign '(0x7fffffff) '(:r2))
+		(save-fields :r3 '(+canvas_pixmap +canvas_cx +canvas_cy +canvas_cx1 +canvas_cy1) '(:r1 :r2 :r2 :r1 :r1))
 	(endif)
 
-	(exit :canvas :init '(:r0 :r1))
+	;edge array
+	(call :array :create :nil '(:r1))
+	(vp-pop :r0)
+	(assign '(:r1) '((:r0 +canvas_edges)))
+
+	(exit :canvas :init '(:r0))
 	(vp-ret)
 
 (def-func-end)
@@ -91,44 +88,41 @@
 	;:r2 = pixmap object (ptr)
 	;outputs
 	;:r0 = canvas object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r5, :d0-:d15
 
 	(entry :canvas :init_pixmap '(:r0 :r1 (:r0 +canvas_pixmap)))
 
 	;init parent
-	(s-call :canvas :init '(:r0 :r1) '(:r0 :r1))
-	(vpif '(:r1 /= 0))
-		(vp-push :r0)
-		(assign '(0 1 +argb_black) '(:r1 :r2 :r3))
-		(assign '(:r1 :r1 :r1 :r1 :r1 :r2 :r3)
-			'((:r0 +canvas_cx) (:r0 +canvas_cy) (:r0 +canvas_flags)
-				(:r0 +canvas_edges_start) (:r0 +canvas_coverage)
-				(:r0 +canvas_scale) (:r0 +canvas_color)))
-		;each run of a fill to the solid color, :r1 is 0
-		(fn-bind (f-path :canvas :span_noclip) :r2)
-		(assign '(:r2 :r1 :r1 :r1) '((:r0 +canvas_span) (:r0 +canvas_span_data)
-			(:r0 +canvas_clip_span) (:r0 +canvas_clip_data)))
-		(assign '((:r0 +canvas_pixmap)) '(:r1))
-		(assign '((:r1 +pixmap_width) (:r1 +pixmap_height) (:r1 +pixmap_texture)) '(:r1 :r2 :r3))
-		(assign '(:r1 :r2 :r1 :r2 :r3) '((:r0 +view_w) (:r0 +view_h) (:r0 +canvas_cx1) (:r0 +canvas_cy1)
-				(:r0 +canvas_texture)))
-		(vpif '(:r3 /= 0))
-			(class/obj/ref :r3 :r1)
-		(endif)
-
-		;ref pixmap
-		(assign '((:rsp 0)) '(:r0))
-		(call :canvas :ref '((:r0 +canvas_pixmap)))
-
-		;edge array
-		(call :array :create :nil '(:r1))
-		(vp-pop :r0)
-		(assign '(:r1) '((:r0 +canvas_edges)))
+	(s-call :canvas :init '(:r0 :r1) '(:r0))
+	(vp-push :r0)
+	(assign '(0 1 +argb_black) '(:r1 :r2 :r3))
+	(assign '(:r1 :r1 :r1 :r1 :r1 :r2 :r3)
+		'((:r0 +canvas_cx) (:r0 +canvas_cy) (:r0 +canvas_flags)
+			(:r0 +canvas_edges_start) (:r0 +canvas_coverage)
+			(:r0 +canvas_scale) (:r0 +canvas_color)))
+	;each run of a fill to the solid color, :r1 is 0
+	(fn-bind (f-path :canvas :span_noclip) :r2)
+	(assign '(:r2 :r1 :r1 :r1) '((:r0 +canvas_span) (:r0 +canvas_span_data)
+		(:r0 +canvas_clip_span) (:r0 +canvas_clip_data)))
+	(assign '((:r0 +canvas_pixmap)) '(:r1))
+	(assign '((:r1 +pixmap_width) (:r1 +pixmap_height) (:r1 +pixmap_texture)) '(:r1 :r2 :r3))
+	(assign '(:r1 :r2 :r1 :r2 :r3) '((:r0 +view_w) (:r0 +view_h) (:r0 +canvas_cx1) (:r0 +canvas_cy1)
+			(:r0 +canvas_texture)))
+	(vpif '(:r3 /= 0))
+		(class/obj/ref :r3 :r1)
 	(endif)
 
-	(exit :canvas :init_pixmap '(:r0 :r1))
+	;ref pixmap
+	(assign '((:rsp 0)) '(:r0))
+	(call :canvas :ref '((:r0 +canvas_pixmap)))
+
+	;edge array
+	(call :array :create :nil '(:r1))
+	(vp-pop :r0)
+	(assign '(:r1) '((:r0 +canvas_edges)))
+
+	(exit :canvas :init_pixmap '(:r0))
 	(vp-ret)
 
 (def-func-end)

@@ -4,7 +4,7 @@
 
 (gen-create :floats)
 	;outputs
-	;:r0 = 0 if error, else floats object (ptr)
+	;:r0 = floats object (ptr)
 	;trashes
 	;:r0-:r2, :d0-:d15
 (gen-vtable :floats)

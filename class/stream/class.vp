@@ -24,7 +24,6 @@
 	;:r5 = buffer length (uint)
 	;outputs
 	;:r0 = stream object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1, :r5
 
@@ -33,9 +32,9 @@
 	;init parent
 	(vp-add-rr :r4 :r5)
 	(save-fields :r0 '(+stream_object +stream_buffer +stream_bufp +stream_bufe) '(:r2 :r3 :r4 :r5))
-	(s-call :stream :init '(:r0 :r1) '(:r0 :r1))
+	(s-call :stream :init '(:r0 :r1) '(:r0))
 
-	(exit :stream :init '(:r0 :r1))
+	(exit :stream :init '(:r0))
 	(vp-ret)
 
 (def-func-end)

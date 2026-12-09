@@ -4,7 +4,7 @@
 
 (gen-create :path)
 	;outputs
-	;:r0 = 0 if error, else path object (ptr)
+	;:r0 = path object (ptr)
 	;trashes
 	;:r0-:r2, :d0-:d15
 (gen-vtable :path)

@@ -99,7 +99,7 @@ trashes
 inputs
 :r0 = initial value (long)
 outputs
-:r0 = 0 if error, else num object (ptr)
+:r0 = num object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```
@@ -111,7 +111,7 @@ inputs
 :r0 = num object (ptr)
 :r1 = list of num objects (ptr)
 outputs
-:r0 = 0 if error, else result num object (ptr)
+:r0 = result num object (ptr)
 trashes
 :r0-:r5, :r14, :d0-:d15
 ```
@@ -198,7 +198,6 @@ inputs
 :r2 = initial value (long)
 outputs
 :r0 = num object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1
 ```
@@ -269,7 +268,7 @@ inputs
 :r0 = num object (ptr)
 :r1 = list of num objects (ptr)
 outputs
-:r0 = 0 if error, else result num object (ptr)
+:r0 = result num object (ptr)
 trashes
 :r0-:r5, :r14, :d0-:d15
 ```
@@ -411,7 +410,7 @@ trashes
 inputs
 :r0 = initial value (long)
 outputs
-:r0 = 0 if error, else num object (ptr)
+:r0 = num object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```

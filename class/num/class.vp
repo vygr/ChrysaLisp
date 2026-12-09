@@ -6,7 +6,7 @@
 	;inputs
 	;:r0 = initial value (long)
 	;outputs
-	;:r0 = 0 if error, else num object (ptr)
+	;:r0 = num object (ptr)
 	;trashes
 	;:r0-:r2, :r14, :d0-:d15
 (gen-vtable :num)
@@ -236,7 +236,7 @@
 	;:r0 = num object (ptr)
 	;:r1 = list of num objects (ptr)
 	;outputs
-	;:r0 = 0 if error, else result num object (ptr)
+	;:r0 = result num object (ptr)
 	;trashes
 	;:r0-:r5, :r14, :d0-:d15
 
@@ -250,7 +250,7 @@
 	;:r0 = num object (ptr)
 	;:r1 = list of num objects (ptr)
 	;outputs
-	;:r0 = 0 if error, else result num object (ptr)
+	;:r0 = result num object (ptr)
 	;trashes
 	;:r0-:r5, :r14, :d0-:d15
 

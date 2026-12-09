@@ -115,7 +115,7 @@ made the source's length, each element of it converted
 
 ```code
 outputs
-:r0 = 0 if error, else floats object (ptr)
+:r0 = floats object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```
@@ -530,7 +530,7 @@ trashes
 
 ```code
 outputs
-:r0 = 0 if error, else floats object (ptr)
+:r0 = floats object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```
@@ -541,7 +541,7 @@ trashes
 inputs
 :r0 = initial value (the 32 bits of a float)
 outputs
-:r0 = 0 if error, else float object (ptr)
+:r0 = float object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```

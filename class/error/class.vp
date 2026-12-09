@@ -15,7 +15,7 @@
 	;:r5 = stream line number (uint)
 	;:r6 = stack frame (ptr)
 	;outputs
-	;:r0 = 0 if error, else error object (ptr)
+	;:r0 = error object (ptr)
 	;trashes
 	;:r0-:r8, :r14, :d0-:d15
 (gen-vtable :error)
@@ -41,7 +41,6 @@
 	;:r8 = stack frame (ptr)
 	;outputs
 	;:r0 = error object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r5, :d0-:d15
 
@@ -57,21 +56,19 @@
 			(:r0 +error_file) (:r0 +error_frame) (:r0 +error_msg i) (:r0 +error_line i)))
 
 	;init parent
-	(s-call :error :init '(:r0 :r1) '(:r0 :r1))
-	(vpif '(:r1 /= 0))
-		;init self
-		(call :str :create_from_cstr '((:r0 +error_description)) '(:r0))
-		(assign '((:rsp slot_this)) '(:r1))
-		(assign '(:r0) '((:r1 +error_description)))
-		(call :obj :ref '((:r1 +error_script)))
-		(assign '((:rsp slot_this)) '(:r0))
-		(call :obj :ref '((:r0 +error_file)))
-		(assign '((:rsp slot_this)) '(:r0))
-		(call :obj :ref '((:r0 +error_object)))
-		(assign '((:rsp slot_this)) '(:r0))
-	(endif)
+	(s-call :error :init '(:r0 :r1) '(:r0))
+	;init self
+	(call :str :create_from_cstr '((:r0 +error_description)) '(:r0))
+	(assign '((:rsp slot_this)) '(:r1))
+	(assign '(:r0) '((:r1 +error_description)))
+	(call :obj :ref '((:r1 +error_script)))
+	(assign '((:rsp slot_this)) '(:r0))
+	(call :obj :ref '((:r0 +error_file)))
+	(assign '((:rsp slot_this)) '(:r0))
+	(call :obj :ref '((:r0 +error_object)))
+	(assign '((:rsp slot_this)) '(:r0))
 
-	(exit :error :init '(:r0 :r1))
+	(exit :error :init '(:r0))
 	(vp-free slot_size)
 	(vp-ret)
 

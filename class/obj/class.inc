@@ -11,7 +11,7 @@
 	(dec-method :null class/obj/null)
 	(dec-method :dead class/obj/dead)
 	(dec-method :destroy class/obj/destroy :static (:r0))
-	(dec-method :init class/obj/init :static (:r0 :r1) (:r0 :r1))
+	(dec-method :init class/obj/init :static (:r0 :r1) (:r0))
 	(dec-method :inst_of class/obj/inst_of :static (:r0 :r1) (:r0 :r1))
 	(dec-method :ref class/obj/ref :static (:r0) (:r0))
 	(dec-method :deref class/obj/deref :static (:r0))
@@ -36,7 +36,6 @@
 	;:r1 = vtable (pptr)
 	;outputs
 	;:r0 = object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1
 	(assign '(:r1 1) '((:r0 +obj_vtable) :r1))

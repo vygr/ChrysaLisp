@@ -57,7 +57,7 @@ trashes
 inputs
 :r0 = num buckets (uint)
 outputs
-:r0 = 0 if error, else hset object (ptr)
+:r0 = hset object (ptr)
 trashes
 :r0-:r5, :r14, :d0-:d15
 ```
@@ -117,7 +117,6 @@ inputs
 :r2 = num buckets (uint)
 outputs
 :r0 = hset object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r5, :d0-:d15
 ```

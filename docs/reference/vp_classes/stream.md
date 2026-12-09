@@ -108,7 +108,6 @@ inputs
 :r5 = buffer length (uint)
 outputs
 :r0 = stream object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1, :r5
 ```

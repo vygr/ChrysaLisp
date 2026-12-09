@@ -16,7 +16,7 @@
 	;inputs
 	;:r0 = buffer (pubyte)
 	;outputs
-	;:r0 = 0 if error, else nodeid object (ptr)
+	;:r0 = nodeid object (ptr)
 	;trashes
 	;:r0-:r5, :d0-:d15
 
@@ -27,12 +27,7 @@
 	;create new str object
 	(call :sys_mem :alloc `(,+nodeid_size) `(,this &))
 	;init the object
-	(call :nodeid :init `(,this (@ ,(f-path :nodeid :vtable)) ,saved_buf +node_id_size) `(,this ,ok))
-	(vpif `(,ok = 0))
-		;error with init
-		(call :sys_mem :free `(,this))
-		(vp-xor-rr this this)
-	(endif)
+	(call :nodeid :init `(,this (@ ,(f-path :nodeid :vtable)) ,saved_buf +node_id_size) `(,this))
 
 	(exit :nodeid :create `(,this))
 	(vp-ret)

@@ -124,7 +124,7 @@ trashes
 inputs
 :r0 = initial value (double)
 outputs
-:r0 = 0 if error, else double object (ptr)
+:r0 = double object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```
@@ -136,7 +136,7 @@ inputs
 :r0 = double object (ptr)
 :r1 = list of double objects (ptr)
 outputs
-:r0 = 0 if error, else result double object (ptr)
+:r0 = result double object (ptr)
 trashes
 :r0-:r5, :r14, :d0-:d15
 ```
@@ -276,7 +276,7 @@ inputs
 :r0 = double object (ptr)
 :r1 = list of double objects (ptr)
 outputs
-:r0 = 0 if error, else result double object (ptr)
+:r0 = result double object (ptr)
 trashes
 :r0-:r5, :r14, :d0-:d15
 ```
@@ -450,7 +450,7 @@ trashes
 inputs
 :r0 = initial value (double)
 outputs
-:r0 = 0 if error, else double object (ptr)
+:r0 = double object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```

@@ -86,7 +86,7 @@ trashes
 
 ```code
 outputs
-:r0 = 0 if error, else list object (ptr)
+:r0 = list object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```
@@ -362,7 +362,7 @@ trashes
 
 ```code
 outputs
-:r0 = 0 if error, else list object (ptr)
+:r0 = list object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```

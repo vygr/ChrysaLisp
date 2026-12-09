@@ -50,7 +50,7 @@ trashes
 inputs
 :r0 = initial value (fixed)
 outputs
-:r0 = 0 if error, else fixed object (ptr)
+:r0 = fixed object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```
@@ -62,7 +62,7 @@ inputs
 :r0 = fixed object (ptr)
 :r1 = list of fixed objects (ptr)
 outputs
-:r0 = 0 if error, else result fixed object (ptr)
+:r0 = result fixed object (ptr)
 trashes
 :r0-:r5, :r14, :d0-:d15
 ```
@@ -96,7 +96,7 @@ inputs
 :r0 = fixed object (ptr)
 :r1 = list of fixed objects (ptr)
 outputs
-:r0 = 0 if error, else result fixed object (ptr)
+:r0 = result fixed object (ptr)
 trashes
 :r0-:r2, :r4-:r6, :r14, :d0-:d15
 ```
@@ -201,7 +201,7 @@ trashes
 inputs
 :r0 = initial value (fixed)
 outputs
-:r0 = 0 if error, else fixed object (ptr)
+:r0 = fixed object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```

@@ -20,7 +20,7 @@
 	(dec-method :create_from_file class/str/create_from_file :static (:r0) (:r0))
 	(dec-method :create_from_long class/str/create_from_long :static (:r0 :r1) (:r0))
 	(dec-method :init class/str/init :static (:r0 :r1 :r2 :r3))
-	(dec-method :init2 class/str/init2 :static (:r0 :r1 :r2 :r3) (:r0 :r1))
+	(dec-method :init2 class/str/init2 :static (:r0 :r1 :r2 :r3) (:r0))
 	(dec-method :split class/str/split :static (:r0 :r1) (:r0 :r1))
 	(dec-method :hash_pstr class/str/hash_pstr :static (:r3 :r4) (:r1))
 	(dec-method :same_pstr class/str/same_pstr :static (:r1 :r2 :r3) (:r4))

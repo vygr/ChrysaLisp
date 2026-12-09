@@ -7,7 +7,7 @@
 	;inputs
 	;:r0 = 0, else mailbox id (uint)
 	;outputs
-	;:r0 = 0 if error, else in object (ptr)
+	;:r0 = in object (ptr)
 	;trashes
 	;:r0-:r5, :r14, :d0-:d15
 (gen-vtable :in)
@@ -27,7 +27,6 @@
 	;:r2 = 0, else mailbox id (uint)
 	;outputs
 	;:r0 = in object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r5, :d0-:d15
 
@@ -37,27 +36,25 @@
 
 	;init parent
 	(assign `(,zero) `((,this +in_mbox_oid)))
-	(s-call :in :init `(,this ,vtable 0 0 0 0) `(,this ,vtable))
-	(vpif `(,vtable /= 0))
-		;init myself
-		(assign '(0 +stream_mail_state_started) `(,zero ,state))
-		(save-fields this '(+in_seqnum +in_ack_seqnum +in_state) `(,zero ,zero ,state))
-		(assign `((,this +in_mbox_oid)) `(,oid))
-		(vp-push this)
-		(vpif `(,oid = 0))
-			;need a new mailbox
-			(call :sys_mail :alloc_mbox :nil `(,oid ,vtable))
-		(else)
-			;given an existing mailbox
-			(call :sys_mail :validate `(,oid) `(,vtable))
-		(endif)
-		(vp-pop this)
-		(save-fields this '(+in_mbox_id +in_mbox_addr) `(,oid ,vtable))
-		(assign `((& ,this +in_list)) `(,vtable))
-		(lh-init vtable oid)
+	(s-call :in :init `(,this ,vtable 0 0 0 0) `(,this))
+	;init myself
+	(assign '(0 +stream_mail_state_started) `(,zero ,state))
+	(save-fields this '(+in_seqnum +in_ack_seqnum +in_state) `(,zero ,zero ,state))
+	(assign `((,this +in_mbox_oid)) `(,oid))
+	(vp-push this)
+	(vpif `(,oid = 0))
+		;need a new mailbox
+		(call :sys_mail :alloc_mbox :nil `(,oid ,vtable))
+	(else)
+		;given an existing mailbox
+		(call :sys_mail :validate `(,oid) `(,vtable))
 	(endif)
+	(vp-pop this)
+	(save-fields this '(+in_mbox_id +in_mbox_addr) `(,oid ,vtable))
+	(assign `((& ,this +in_list)) `(,vtable))
+	(lh-init vtable oid)
 
-	(exit :in :init `(,this ,vtable))
+	(exit :in :init `(,this))
 	(vp-ret)
 
 (def-func-end)

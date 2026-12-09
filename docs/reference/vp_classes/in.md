@@ -20,7 +20,7 @@ docs/reference/vp_classes/in.cwb
 inputs
 :r0 = 0, else mailbox id (uint)
 outputs
-:r0 = 0 if error, else in object (ptr)
+:r0 = in object (ptr)
 trashes
 :r0-:r5, :r14, :d0-:d15
 ```
@@ -45,7 +45,6 @@ inputs
 :r2 = 0, else mailbox id (uint)
 outputs
 :r0 = in object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r5, :d0-:d15
 ```

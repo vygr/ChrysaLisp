@@ -6,7 +6,7 @@
 	;inputs
 	;none
 	;outputs
-	;:r0 = 0 if error, else mstream object (ptr)
+	;:r0 = mstream object (ptr)
 	;trashes
 	;:r0-:r5, :d0-:d15
 (gen-vtable :mstream)
@@ -25,7 +25,6 @@
 	;:r1 = vtable (pptr)
 	;outputs
 	;:r0 = mstream object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r5, :d0-:d15
 
@@ -33,18 +32,15 @@
 
 	(entry :mstream :init `(,this ,vtable))
 
-	(s-call :mstream :init `(,this ,vtable 0 0 0 0) `(,this ,vtable))
-	(vpif `(,vtable /= 0))
-		(vp-push this)
-		(call :list :create :nil `(,vtable))
-		(vp-pop this)
-		(vp-xor-rr tmp tmp)
-		(save-fields this '(+mstream_chunks +mstream_pos +mstream_total +mstream_index)
-			`(,vtable ,tmp ,tmp ,tmp))
-		(vp-cpy-cr 1 vtable)
-	(endif)
+	(s-call :mstream :init `(,this ,vtable 0 0 0 0) `(,this))
+	(vp-push this)
+	(call :list :create :nil `(,vtable))
+	(vp-pop this)
+	(vp-xor-rr tmp tmp)
+	(save-fields this '(+mstream_chunks +mstream_pos +mstream_total +mstream_index)
+		`(,vtable ,tmp ,tmp ,tmp))
 
-	(exit :mstream :init `(,this ,vtable))
+	(exit :mstream :init `(,this))
 	(vp-ret)
 
 (def-func-end)

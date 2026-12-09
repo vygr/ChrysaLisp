@@ -106,7 +106,7 @@ trashes
 inputs
 :r0 = initial value (the 32 bits of a float)
 outputs
-:r0 = 0 if error, else float object (ptr)
+:r0 = float object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```
@@ -118,7 +118,7 @@ inputs
 :r0 = float object (ptr)
 :r1 = list of float objects (ptr)
 outputs
-:r0 = 0 if error, else result float object (ptr)
+:r0 = result float object (ptr)
 trashes
 :r0-:r5, :r14, :d0-:d15
 ```
@@ -258,7 +258,7 @@ inputs
 :r0 = float object (ptr)
 :r1 = list of float objects (ptr)
 outputs
-:r0 = 0 if error, else result float object (ptr)
+:r0 = result float object (ptr)
 trashes
 :r0-:r5, :r14, :d0-:d15
 ```
@@ -420,7 +420,7 @@ trashes
 inputs
 :r0 = initial value (the 32 bits of a float)
 outputs
-:r0 = 0 if error, else float object (ptr)
+:r0 = float object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```

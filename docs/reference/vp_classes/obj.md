@@ -117,7 +117,6 @@ inputs
 :r1 = vtable (pptr)
 outputs
 :r0 = object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1
 ```

@@ -4,7 +4,7 @@
 
 (gen-create :shorts)
 	;outputs
-	;:r0 = 0 if error, else shorts object (ptr)
+	;:r0 = shorts object (ptr)
 	;trashes
 	;:r0-:r2, :d0-:d15
 (gen-vtable :shorts)

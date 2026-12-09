@@ -134,7 +134,7 @@ inputs
 :r0 = buffer (pubyte)
 :r1 = buffer length (uint)
 outputs
-:r0 = 0 if error, else str object (ptr)
+:r0 = str object (ptr)
 trashes
 :r0-:r5, :d0-:d15
 ```
@@ -145,7 +145,7 @@ trashes
 inputs
 :r0 = c string (pubyte)
 outputs
-:r0 = 0 if error, else str object (ptr)
+:r0 = str object (ptr)
 trashes
 :r0-:r5, :d0-:d15
 ```
@@ -168,7 +168,7 @@ inputs
 :r0 = number (long)
 :r1 = base, - for unsigned, (long)
 outputs
-:r0 = 0 if error, else str object (ptr)
+:r0 = str object (ptr)
 trashes
 :r0-:r5, :d0-:d15
 ```
@@ -311,7 +311,6 @@ inputs
 :r3 = buffer length (uint)
 outputs
 :r0 = str object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r4
 ```
@@ -326,7 +325,6 @@ inputs
 :r3 = file length (uint)
 outputs
 :r0 = str object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r2, :r4-:r5, :d0-:d15
 ```

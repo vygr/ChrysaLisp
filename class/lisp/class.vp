@@ -58,102 +58,101 @@
 	(save-fields :rsp '(slot_this slot_script slot_stdin slot_stdout slot_stderr) '(:r0 :r2 :r3 :r4 :r5))
 
 	;init parent
-	(s-call :lisp :init '(:r0 :r1) '(& :r1))
+	(s-call :lisp :init '(:r0 :r1) '(&))
+	(vp-cpy-cr 1 :r1)
 	(assign '(:r1) '((:rsp slot_ok)))
-	(vpif '(:r1 /= 0))
-		;init myself
-		(load-fields :rsp '(slot_this slot_script) '(:r1 :r2))
-		(assign '(:r2) '((:r1 +lisp_script_name)))
-		(call :obj :ref '((:rsp slot_stdin)) '(:r0))
-		(assign '((:rsp slot_this)) '(:r1))
-		(assign '(:r0) '((:r1 +lisp_stdin)))
-		(call :obj :ref '((:rsp slot_stdout)) '(:r0))
-		(assign '((:rsp slot_this)) '(:r1))
-		(assign '(:r0) '((:r1 +lisp_stdout)))
-		(call :obj :ref '((:rsp slot_stderr)) '(:r0))
-		(assign '((:rsp slot_this)) '(:r1))
-		(assign '(:r0) '((:r1 +lisp_stderr)))
-		(vp-xor-rr :r0 :r0)
-		(assign '(:r0 :r0 :r0 :r0 :r0)
-			'((:r1 +lisp_args_pool) (:r1 +lisp_env_pool) (:r1 +lisp_seq_idx) (:r1 +lisp_stream_line) (:r1 +lisp_nextsym)))
+	;init myself
+	(load-fields :rsp '(slot_this slot_script) '(:r1 :r2))
+	(assign '(:r2) '((:r1 +lisp_script_name)))
+	(call :obj :ref '((:rsp slot_stdin)) '(:r0))
+	(assign '((:rsp slot_this)) '(:r1))
+	(assign '(:r0) '((:r1 +lisp_stdin)))
+	(call :obj :ref '((:rsp slot_stdout)) '(:r0))
+	(assign '((:rsp slot_this)) '(:r1))
+	(assign '(:r0) '((:r1 +lisp_stdout)))
+	(call :obj :ref '((:rsp slot_stderr)) '(:r0))
+	(assign '((:rsp slot_this)) '(:r1))
+	(assign '(:r0) '((:r1 +lisp_stderr)))
+	(vp-xor-rr :r0 :r0)
+	(assign '(:r0 :r0 :r0 :r0 :r0)
+		'((:r1 +lisp_args_pool) (:r1 +lisp_env_pool) (:r1 +lisp_seq_idx) (:r1 +lisp_stream_line) (:r1 +lisp_nextsym)))
 
-		;tls stack, object tls, error vtable
-		(fn-bind 'sys/statics/statics :r2)
-		(assign '((:r2 statics_sys_task_current_tcb)) '(:r3))
-		(assign '(:r1) '((:r3 +tk_node_lisp)))
-		(fn-bind 'class/error/vtable :r3)
-		(assign '(:r3) '((:r1 +lisp_error)))
+	;tls stack, object tls, error vtable
+	(fn-bind 'sys/statics/statics :r2)
+	(assign '((:r2 statics_sys_task_current_tcb)) '(:r3))
+	(assign '(:r1) '((:r3 +tk_node_lisp)))
+	(fn-bind 'class/error/vtable :r3)
+	(assign '(:r3) '((:r1 +lisp_error)))
 
-		;spin lock if boot env busy
-		(loop-start)
-			(fn-bind 'sys/statics/statics :r0)
-			(assign '((:r0 statics_lisp_root_env)) '(:r0))
-			(breakif '(:r0 /= -1))
-			(call :sys_task :sleep '(100))
-		(loop-end)
+	;spin lock if boot env busy
+	(loop-start)
+		(fn-bind 'sys/statics/statics :r0)
+		(assign '((:r0 statics_lisp_root_env)) '(:r0))
+		(breakif '(:r0 /= -1))
+		(call :sys_task :sleep '(100))
+	(loop-end)
 
-		;do we have a shared boot env yet ?
+	;do we have a shared boot env yet ?
+	(vpif '(:r0 = 0))
+		;mark as busy
+		(fn-bind 'sys/statics/statics :r0)
+		(vp-cpy-cr -1 :r1)
+		(assign '(:r1) '((:r0 statics_lisp_root_env)))
+
+		;intern standard built in symbols
+		;slot caching kills it here, so 1 bucket, no div !
+		(call :hmap :create '(1) '(:r0))
+		(assign '((:rsp slot_this)) '(:r1))
+		(assign '(:r0) '((:r1 +lisp_environment)))
+
+		;local defines and symbols
+		(call 'create_env_info '((:rsp slot_this)))
+		(call 'create_env_funcs '((:rsp slot_this)))
+
+		;run any root.inc
+		(call 'import '((:rsp slot_this) "class/lisp/root.inc") '(:r0))
+		(assign '(:r0) '((:rsp slot_ok)))
 		(vpif '(:r0 = 0))
-			;mark as busy
+			;mark as free
 			(fn-bind 'sys/statics/statics :r0)
-			(vp-cpy-cr -1 :r1)
+			(vp-xor-rr :r1 :r1)
 			(assign '(:r1) '((:r0 statics_lisp_root_env)))
-
-			;intern standard built in symbols
-			;slot caching kills it here, so 1 bucket, no div !
-			(call :hmap :create '(1) '(:r0))
-			(assign '((:rsp slot_this)) '(:r1))
-			(assign '(:r0) '((:r1 +lisp_environment)))
-
-			;local defines and symbols
-			(call 'create_env_info '((:rsp slot_this)))
-			(call 'create_env_funcs '((:rsp slot_this)))
-
-			;run any root.inc
-			(call 'import '((:rsp slot_this) "class/lisp/root.inc") '(:r0))
-			(assign '(:r0) '((:rsp slot_ok)))
-			(vpif '(:r0 = 0))
-				;mark as free
-				(fn-bind 'sys/statics/statics :r0)
-				(vp-xor-rr :r1 :r1)
-				(assign '(:r1) '((:r0 statics_lisp_root_env)))
-			(vp-label 'error)
-				;deinit myself and parent
-				(call :lisp :deinit '((:rsp slot_this)) :nil :r1)
-			(else)
-				;save shared boot env
-				(assign '((:rsp slot_this)) '(:r0))
-				(call :obj :ref '((:r0 +lisp_environment)) '(:r0))
-				(fn-bind 'sys/statics/statics :r1)
-				(assign '(:r0) '((:r1 statics_lisp_root_env)))
-				(goto 'local_env)
-			(endif)
+		(vp-label 'error)
+			;deinit myself and parent
+			(call :lisp :deinit '((:rsp slot_this)) :nil :r1)
 		(else)
-			;boot env is my parent env
-			(fn-bind 'sys/statics/statics :r0)
-			(call :obj :ref '((:r0 statics_lisp_root_env)) '(:r0))
-			(assign '((:rsp slot_this)) '(:r1))
-			(assign '(:r0) '((:r1 +lisp_environment)))
-		(vp-label 'local_env)
-			(call :hmap :create '(19) '(:r0))
-			(assign '((:rsp slot_this)) '(:r1))
-			(call :hmap :set_parent '(:r0 (:r1 +lisp_environment)) '(:r0))
-			(assign '((:rsp slot_this)) '(:r1))
-			(assign '(:r0) '((:r1 +lisp_environment)))
-			;local defines and symbols
-			(call 'create_env_info '((:rsp slot_this)))
-			(call 'lookup_env_funcs '((:rsp slot_this)))
-			;run any task.inc
-			(call 'import '((:rsp slot_this) "class/lisp/task.inc") '(:r0))
-			(assign '(:r0) '((:rsp slot_ok)))
-			(gotoif '(:r0 = 0) 'error)
-			;run any script
-			(load-fields :rsp '(slot_this slot_script) '(:r0 :r1))
-			(vp-add-cr +str_data :r1)
-			(call 'import '(:r0 :r1) '(:r0))
-			(assign '(:r0) '((:rsp slot_ok)))
-			(gotoif '(:r0 = 0) 'error)
+			;save shared boot env
+			(assign '((:rsp slot_this)) '(:r0))
+			(call :obj :ref '((:r0 +lisp_environment)) '(:r0))
+			(fn-bind 'sys/statics/statics :r1)
+			(assign '(:r0) '((:r1 statics_lisp_root_env)))
+			(goto 'local_env)
 		(endif)
+	(else)
+		;boot env is my parent env
+		(fn-bind 'sys/statics/statics :r0)
+		(call :obj :ref '((:r0 statics_lisp_root_env)) '(:r0))
+		(assign '((:rsp slot_this)) '(:r1))
+		(assign '(:r0) '((:r1 +lisp_environment)))
+	(vp-label 'local_env)
+		(call :hmap :create '(19) '(:r0))
+		(assign '((:rsp slot_this)) '(:r1))
+		(call :hmap :set_parent '(:r0 (:r1 +lisp_environment)) '(:r0))
+		(assign '((:rsp slot_this)) '(:r1))
+		(assign '(:r0) '((:r1 +lisp_environment)))
+		;local defines and symbols
+		(call 'create_env_info '((:rsp slot_this)))
+		(call 'lookup_env_funcs '((:rsp slot_this)))
+		;run any task.inc
+		(call 'import '((:rsp slot_this) "class/lisp/task.inc") '(:r0))
+		(assign '(:r0) '((:rsp slot_ok)))
+		(gotoif '(:r0 = 0) 'error)
+		;run any script
+		(load-fields :rsp '(slot_this slot_script) '(:r0 :r1))
+		(vp-add-cr +str_data :r1)
+		(call 'import '(:r0 :r1) '(:r0))
+		(assign '(:r0) '((:rsp slot_ok)))
+		(gotoif '(:r0 = 0) 'error)
 	(endif)
 
 	(exit :lisp :init '((:rsp slot_this) (:rsp slot_ok)))
@@ -182,15 +181,7 @@
 		(vp-cpy-cr 1 :r2)
 		(assign '(:r2) '((:rsp slot_is_inline)))
 		(call :str :create_from_cstr '(:r1) '(:r0))
-		(assign '(:r0) '((:rsp slot_stream)))
-		(vpif '(:r0 /= 0))
-			(call :sstream :create '(:r0) '(:r0))
-			(vpif '(:r0 = 0))
-				(call :obj :deref '((:rsp slot_stream)))
-				(vp-xor-rr :r0 :r0)
-			(endif)
-			(assign '(:r0) '((:rsp slot_stream)))
-		(endif)
+		(call :sstream :create '(:r0) '((:rsp slot_stream)))
 	(else)
 		(vp-xor-rr :r2 :r2)
 		(assign '(:r2) '((:rsp slot_is_inline)))

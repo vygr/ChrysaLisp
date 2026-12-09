@@ -1003,7 +1003,10 @@ file at once.
 	is to. The heaps are worked out from three numbers there; change those,
 	never the list. `:free` trashes `:r0`-`:r2` and no double, it keeps
 	them over the host's `pii_munmap`, so a caller may hold doubles over a
-	free, though not over a deref, whose deinit may do anything.
+	free, though not over a deref, whose deinit may do anything. Nor do
+	most inits fail: an init that can says so by declaring `(:r0 :r1)` out,
+	0 if it did, and `(gen-create)` tests only those; the rest give `:r0`
+	alone, as `:obj :init` does, and nothing tests their creates for 0.
 
 *	**Kept natives are not stamped.** The loader translates a function
 	that has no native and keeps the result at `obj/<cpu>/<abi>/<path>`,

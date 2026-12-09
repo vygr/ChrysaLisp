@@ -5,7 +5,7 @@
 	;inputs
 	;:r0 = num buckets (uint)
 	;outputs
-	;:r0 = 0 if error, else hset object (ptr)
+	;:r0 = hset object (ptr)
 	;trashes
 	;:r0-:r5, :r14, :d0-:d15
 (gen-vtable :hset)
@@ -25,7 +25,6 @@
 	;:r2 = num buckets (uint)
 	;outputs
 	;:r0 = hset object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r5, :d0-:d15
 
@@ -34,10 +33,10 @@
 	(entry :hset :init `(,this ,vtable (,this +array_num_buckets)))
 
 	;init parent, then the buckets
-	(s-call :hset :init `(,this ,vtable) `(,this ,vtable))
+	(s-call :hset :init `(,this ,vtable) `(,this))
 	(hset-buckets this vtable iter_begin iter_end saved_this)
 
-	(exit :hset :init `(,this ,vtable))
+	(exit :hset :init `(,this))
 	(vp-ret)
 
 (def-func-end)

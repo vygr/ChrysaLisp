@@ -5,7 +5,7 @@
 	;inputs
 	;:r0 = num buckets (uint)
 	;outputs
-	;:r0 = 0 if error, else hmap object (ptr)
+	;:r0 = hmap object (ptr)
 	;trashes
 	;:r0-:r5, :r14, :d0-:d15
 (gen-vtable :hmap)
@@ -25,7 +25,6 @@
 	;:r2 = num buckets (uint)
 	;outputs
 	;:r0 = hmap object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r5, :d0-:d15
 
@@ -35,19 +34,16 @@
 
 	;init the list, by the hset's parent: the hset's own init makes its
 	;buckets in the array's short storage, this massages that layout first
-	(s-call :hset :init `(,this ,vtable) `(,this ,vtable))
-	(vpif `(,vtable /= 0))
-		;massage the :array element layout
-		(assign `(,(>> (- +hmap_size +hmap_elems) (log2 +long_size)) (& ,this +hmap_elems) 0)
-			`(,vtable ,num_buckets ,iter_begin))
-		(save-fields this '(+array_capacity +array_begin +hmap_parent)
-			`(,vtable ,num_buckets ,iter_begin))
-		(vp-cpy-cr 1 vtable)
-	(endif)
+	(s-call :hset :init `(,this ,vtable) `(,this))
+	;massage the :array element layout
+	(assign `(,(>> (- +hmap_size +hmap_elems) (log2 +long_size)) (& ,this +hmap_elems) 0)
+		`(,vtable ,num_buckets ,iter_begin))
+	(save-fields this '(+array_capacity +array_begin +hmap_parent)
+		`(,vtable ,num_buckets ,iter_begin))
 	;then the buckets, as the hset's are made
 	(hset-buckets this vtable iter_begin iter_end saved_this)
 
-	(exit :hmap :init `(,this ,vtable))
+	(exit :hmap :init `(,this))
 	(vp-ret)
 
 (def-func-end)

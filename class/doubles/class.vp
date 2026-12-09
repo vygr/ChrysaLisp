@@ -4,7 +4,7 @@
 
 (gen-create :doubles)
 	;outputs
-	;:r0 = 0 if error, else doubles object (ptr)
+	;:r0 = doubles object (ptr)
 	;trashes
 	;:r0-:r2, :d0-:d15
 (gen-vtable :doubles)

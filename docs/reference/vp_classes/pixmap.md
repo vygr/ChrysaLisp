@@ -76,7 +76,7 @@ inputs
 :r1 = height (pixels)
 :r2 = type (int)
 outputs
-:r0 = 0 if error, else pixmap object (ptr)
+:r0 = pixmap object (ptr)
 trashes
 :r0-:r7, :d0-:d15
 ```
@@ -160,7 +160,6 @@ inputs
 :r4 = type (int)
 outputs
 :r0 = pixmap object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r3
 ```

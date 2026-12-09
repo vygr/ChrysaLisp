@@ -21,12 +21,11 @@
 	;:r4 = texture height (pixels)
 	;outputs
 	;:r0 = texture object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1
 	(entry :texture :init '(:r0 :r1 (:r0 +texture_handle) (:r0 +texture_width) (:r0 +texture_height)))
-	(s-call :texture :init '(:r0 :r1) '(:r0 :r1))
-	(exit :texture :init '(:r0 :r1))
+	(s-call :texture :init '(:r0 :r1) '(:r0))
+	(exit :texture :init '(:r0))
 	(vp-ret))
 
 (defun gui/texture/get_metrics ()

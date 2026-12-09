@@ -14,7 +14,7 @@ docs/reference/vp_classes/mstream.cwb
 inputs
 none
 outputs
-:r0 = 0 if error, else mstream object (ptr)
+:r0 = mstream object (ptr)
 trashes
 :r0-:r5, :d0-:d15
 ```
@@ -49,7 +49,6 @@ inputs
 :r1 = vtable (pptr)
 outputs
 :r0 = mstream object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r5, :d0-:d15
 ```

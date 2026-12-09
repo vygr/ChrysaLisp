@@ -5,7 +5,7 @@
 	(dec-method :vtable gui/font/vtable)
 	(dec-method :open gui/font/open :static (:r0 :r1) (:r0))
 	(dec-method :create gui/font/create :static (:r0 :r1 :r2) (:r0))
-	(dec-method :init gui/font/init :static (:r0 :r1 :r2 :r3 :r4))
+	(dec-method :init gui/font/init :static (:r0 :r1 :r2 :r3 :r4) (:r0 :r1))
 	(dec-method :flush gui/font/flush)
 	(dec-method :sym_texture gui/font/sym_texture :static (:r0 :r1) (:r0 :r1))
 	(dec-method :ascii_textures gui/font/ascii_textures :static (:r0) (:r0 :r1))

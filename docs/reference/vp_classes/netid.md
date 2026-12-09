@@ -14,7 +14,7 @@ docs/reference/vp_classes/netid.cwb
 inputs
 none
 outputs
-:r0 = 0 if error, else netid object (ptr)
+:r0 = netid object (ptr)
 trashes
 :r0-:r6, :d0-:d15
 ```
@@ -38,7 +38,6 @@ inputs
 :r1 = vtable (pptr)
 outputs
 :r0 = netid object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r6, :d0-:d15
 ```

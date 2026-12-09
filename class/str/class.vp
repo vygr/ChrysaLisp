@@ -18,7 +18,7 @@
 	;:r0 = buffer (pubyte)
 	;:r1 = buffer length (uint)
 	;outputs
-	;:r0 = 0 if error, else str object (ptr)
+	;:r0 = str object (ptr)
 	;trashes
 	;:r0-:r5, :d0-:d15
 
@@ -29,12 +29,7 @@
 	;create new str object
 	(call :sys_mem :alloc `((& ,saved_len (+ +str_size +byte_size))) `(,this &))
 	;init the object
-	(call :str :init `(,this (@ ,(f-path :str :vtable)) ,saved_buf ,saved_len) `(,this ,ok))
-	(vpif `(,ok = 0))
-		;error with init
-		(call :sys_mem :free `(,this))
-		(vp-xor-rr this this)
-	(endif)
+	(call :str :init `(,this (@ ,(f-path :str :vtable)) ,saved_buf ,saved_len) `(,this))
 
 	(exit :str :create_from_buffer `(,this))
 	(vp-ret)
@@ -45,7 +40,7 @@
 	;inputs
 	;:r0 = c string (pubyte)
 	;outputs
-	;:r0 = 0 if error, else str object (ptr)
+	;:r0 = str object (ptr)
 	;trashes
 	;:r0-:r5, :d0-:d15
 
@@ -91,12 +86,7 @@
 	(assign '((:r6 +stat_fsize)) '(:r1))
 	(call :sys_mem :alloc '((& :r1 (+ +str_size +byte_size))) '(:r0 &))
 	;init the object
-	(call :str :init2 `(:r0 (@ ,(f-path :str :vtable)) :r5 (:r6 +stat_fsize)) '(:r0 :r1))
-	(vpif '(:r1 = 0))
-		;error with init
-		(call :sys_mem :free '(:r0))
-		(vp-xor-rr :r0 :r0)
-	(endif)
+	(call :str :init2 `(:r0 (@ ,(f-path :str :vtable)) :r5 (:r6 +stat_fsize)) '(:r0))
 
 	(exit :str :create_from_file '(:r0))
 	(vp-ret)
@@ -108,7 +98,7 @@
 	;:r0 = number (long)
 	;:r1 = base, - for unsigned, (long)
 	;outputs
-	;:r0 = 0 if error, else str object (ptr)
+	;:r0 = str object (ptr)
 	;trashes
 	;:r0-:r5, :d0-:d15
 
@@ -144,29 +134,26 @@
 	;:r3 = buffer length (uint)
 	;outputs
 	;:r0 = str object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r4
 
 	(entry :str :init '(:r0 :r1 :r2 :r3))
 
 	;init parent
-	(s-call :str :init '(:r0 :r1) '(:r0 :r1))
-	(vpif '(:r1 /= 0))
-		;init myself
-		(vp-xor-rr :r1 :r1)
-		(assign '(:r0 :r1 :r1 :r3 (& :r0 +str_data))
-			'(:r4 (:r0 +str_hashslot) (:r0 +str_hashcode) (:r0 +str_length) :r1))
-		(vpif '(:r2 /= 0))
-			(call :sys_mem :copy '(:r2 :r1 :r3) '(& :r1))
-		(else)
-			(vp-add-rr :r3 :r1)
-		(endif)
-		(vp-xor-rr :r0 :r0)
-		(assign '(:r0 :r4) '((:r1 0 b) :r0))
+	(s-call :str :init '(:r0 :r1) '(:r0))
+	;init myself
+	(vp-xor-rr :r1 :r1)
+	(assign '(:r0 :r1 :r1 :r3 (& :r0 +str_data))
+		'(:r4 (:r0 +str_hashslot) (:r0 +str_hashcode) (:r0 +str_length) :r1))
+	(vpif '(:r2 /= 0))
+		(call :sys_mem :copy '(:r2 :r1 :r3) '(& :r1))
+	(else)
+		(vp-add-rr :r3 :r1)
 	(endif)
+	(vp-xor-rr :r0 :r0)
+	(assign '(:r0 :r4) '((:r1 0 b) :r0))
 
-	(exit :str :init '(:r0 :r1))
+	(exit :str :init '(:r0))
 	(vp-ret)
 
 (def-func-end)
@@ -179,36 +166,33 @@
 	;:r3 = file length (uint)
 	;outputs
 	;:r0 = str object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r2, :r4-:r5, :d0-:d15
 
 	(entry :str :init2 '(:r0 :r1 :r2 :r3))
 
 	;init parent
-	(s-call :str :init '(:r0 :r1) '(:r0 :r1))
-	(vpif '(:r1 /= 0))
-		;init myself
-		(vp-xor-rr :r1 :r1)
-		(assign '(:r0 :r1 :r1 :r3)
-			'(:r4 (:r0 +str_hashslot) (:r0 +str_hashcode) (:r0 +str_length)))
+	(s-call :str :init '(:r0 :r1) '(:r0))
+	;init myself
+	(vp-xor-rr :r1 :r1)
+	(assign '(:r0 :r1 :r1 :r3)
+		'(:r4 (:r0 +str_hashslot) (:r0 +str_hashcode) (:r0 +str_length)))
 
-		;open file
-		(call :host_os :pii_open '(:r2 +file_open_read) '(:r5))
+	;open file
+	(call :host_os :pii_open '(:r2 +file_open_read) '(:r5))
 
-		;read into buffer
-		(vp-lea-rcr :r4 +str_data :r0)
-		(vp-xor-rr :r1 :r1)
-		(vp-store-rrr-b :r1 :r0 :r3)
-		(call :host_os :pii_read '(:r5 :r0 :r3))
+	;read into buffer
+	(vp-lea-rcr :r4 +str_data :r0)
+	(vp-xor-rr :r1 :r1)
+	(vp-store-rrr-b :r1 :r0 :r3)
+	(call :host_os :pii_read '(:r5 :r0 :r3))
 
-		;close file
-		(call :host_os :pii_close '(:r5))
+	;close file
+	(call :host_os :pii_close '(:r5))
 
-		(assign '(:r4 :r4) '(:r0 :r1))
-	(endif)
+	(vp-cpy-rr :r4 :r0)
 
-	(exit :str :init2 '(:r0 :r1))
+	(exit :str :init2 '(:r0))
 	(vp-ret)
 
 (def-func-end)

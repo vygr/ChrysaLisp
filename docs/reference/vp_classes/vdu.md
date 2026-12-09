@@ -20,7 +20,7 @@ docs/reference/vp_classes/vdu.cwb
 
 ```code
 outputs
-:r0 = 0 if error, else vdu object (ptr)
+:r0 = vdu object (ptr)
 trashes
 :r0-:r5, :d0-:d15
 ```
@@ -55,7 +55,6 @@ inputs
 :r1 = vtable (pptr)
 outputs
 :r0 = vdu object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r5, :d0-:d15
 ```

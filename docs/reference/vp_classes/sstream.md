@@ -26,7 +26,7 @@ trashes
 inputs
 :r0 = str object (ptr)
 outputs
-:r0 = 0 if error, else sstream object (ptr)
+:r0 = sstream object (ptr)
 trashes
 :r0-:r5, :r14, :d0-:d15
 ```
@@ -51,7 +51,6 @@ inputs
 :r2 = str object (ptr)
 outputs
 :r0 = sstream object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1, :r3-:r5
 ```

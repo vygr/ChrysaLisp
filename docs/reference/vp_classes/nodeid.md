@@ -14,7 +14,7 @@ docs/reference/vp_classes/nodeid.cwb
 inputs
 :r0 = buffer (pubyte)
 outputs
-:r0 = 0 if error, else nodeid object (ptr)
+:r0 = nodeid object (ptr)
 trashes
 :r0-:r5, :d0-:d15
 ```

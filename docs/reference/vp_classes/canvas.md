@@ -97,7 +97,7 @@ inputs
 :r2 = aa scale (uint)
 :r3 = canvas flags (uint)
 outputs
-:r0 = 0 if error, else canvas object (ptr)
+:r0 = canvas object (ptr)
 trashes
 :r0-:r7, :r14, :d0-:d15
 ```
@@ -108,7 +108,7 @@ trashes
 inputs
 :r0 = pixmap object (ptr)
 outputs
-:r0 = 0 if error, else canvas object (ptr)
+:r0 = canvas object (ptr)
 trashes
 :r0-:r5, :r14, :d0-:d15
 ```
@@ -166,7 +166,6 @@ inputs
 :r5 = canvas flags (uint)
 outputs
 :r0 = canvas object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r7, :d0-:d15
 ```
@@ -180,7 +179,6 @@ inputs
 :r2 = pixmap object (ptr)
 outputs
 :r0 = canvas object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r5, :d0-:d15
 ```

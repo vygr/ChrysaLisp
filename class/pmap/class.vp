@@ -4,7 +4,7 @@
 (gen-vtable :pmap)
 (gen-create :pmap)
 	;outputs
-	;:r0 = 0 if error, else pmap object (ptr)
+	;:r0 = pmap object (ptr)
 	;trashes
 	;:r0-:r2, :d0-:d15
 (gen-type :pmap)

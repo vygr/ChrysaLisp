@@ -394,7 +394,7 @@
 	(vp-xor-rr pixmap pixmap)
 	(vpif `(,buf /= 0))
 		(call :sys_mem :alloc '(+pixmap_size) '(:r0 &))
-		(call :obj :init `(:r0 (@ ,(f-path :pixmap :vtable))) `(,pixmap &))
+		(call :obj :init `(:r0 (@ ,(f-path :pixmap :vtable))) `(,pixmap))
 		(vp-xor-rr :r1 :r1)
 		(vp-cpy-cr -32 :r2)
 		(vp-cpy-rr width :r3)

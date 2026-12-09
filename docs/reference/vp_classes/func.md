@@ -14,7 +14,7 @@ docs/reference/vp_classes/func.cwb
 inputs
 :r0 = function value (ptr)
 outputs
-:r0 = 0 if error, else func object (ptr)
+:r0 = func object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```
@@ -28,7 +28,6 @@ inputs
 :r2 = initial value (long)
 outputs
 :r0 = num object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1
 ```

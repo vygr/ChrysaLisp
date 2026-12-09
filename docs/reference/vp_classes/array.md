@@ -93,7 +93,7 @@ store of an element at its own alignment
 
 ```code
 outputs
-:r0 = 0 if error, else array object (ptr)
+:r0 = array object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```
@@ -356,7 +356,6 @@ inputs
 :r1 = vtable (pptr)
 outputs
 :r0 = array object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r2
 ```
@@ -633,7 +632,7 @@ trashes
 
 ```code
 outputs
-:r0 = 0 if error, else array object (ptr)
+:r0 = array object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```
@@ -644,7 +643,7 @@ trashes
 inputs
 :r0 = initial value (long)
 outputs
-:r0 = 0 if error, else num object (ptr)
+:r0 = num object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```

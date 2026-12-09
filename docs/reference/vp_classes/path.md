@@ -34,7 +34,7 @@ docs/reference/vp_classes/path.cwb
 
 ```code
 outputs
-:r0 = 0 if error, else path object (ptr)
+:r0 = path object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```
@@ -244,7 +244,7 @@ trashes
 
 ```code
 outputs
-:r0 = 0 if error, else path object (ptr)
+:r0 = path object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```

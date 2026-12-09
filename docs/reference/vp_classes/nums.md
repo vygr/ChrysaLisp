@@ -97,7 +97,7 @@ made the source's length, each element of it converted
 
 ```code
 outputs
-:r0 = 0 if error, else nums object (ptr)
+:r0 = nums object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```
@@ -282,7 +282,7 @@ trashes
 
 ```code
 outputs
-:r0 = 0 if error, else nums object (ptr)
+:r0 = nums object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```

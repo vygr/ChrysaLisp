@@ -123,7 +123,7 @@ trashes
 
 ```code
 outputs
-:r0 = 0 if error, else view object (ptr)
+:r0 = view object (ptr)
 trashes
 :r0-:r5, :d0-:d15
 ```
@@ -277,7 +277,6 @@ inputs
 :r1 = vtable (pptr)
 outputs
 :r0 = view object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r5, :d0-:d15
 ```

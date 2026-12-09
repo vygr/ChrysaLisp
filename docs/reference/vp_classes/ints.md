@@ -46,7 +46,7 @@ the cat of :array at 4 bytes
 
 ```code
 outputs
-:r0 = 0 if error, else ints object (ptr)
+:r0 = ints object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```
@@ -309,7 +309,7 @@ trashes
 
 ```code
 outputs
-:r0 = 0 if error, else ints object (ptr)
+:r0 = ints object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```

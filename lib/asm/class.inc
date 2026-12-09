@@ -409,19 +409,24 @@
 		;inputs
 		;...
 		;outputs
-		;:r0 = 0 if error, else object (ptr)
+		;:r0 = object (ptr), or 0 if its init may fail and did
 		;trashes
 		;...
 		(assign %2 %3)
 		;never 0, an alloc stops the task first
 		(call :sys_mem :alloc `(,(sym (cat "+" (rest %0) "_size"))) '(:r0 &))
-		;init the object
-		(call %0 (if %1 (sym (cat :init_ %1)) :init) `(:r0 (@ ,(f-path %0 :vtable)) ~%3) '(:r0 :r1))
-		(vpif '(:r1 = 0))
-			;error with init
-			(call :sys_mem :free '(:r0))
-			(vp-xor-rr :r0 :r0)
-		(endif)
+		;init the object, an init that may fail says so by a :r1 out, 0 if
+		;it did, and the object is let go
+		(defq %4 (if %1 (sym (cat :init_ %1)) :init))
+		(cond
+			((find :r1 (method-output %0 %4))
+				(call %0 %4 `(:r0 (@ ,(f-path %0 :vtable)) ~%3) '(:r0 :r1))
+				(vpif '(:r1 = 0))
+					;error with init
+					(call :sys_mem :free '(:r0))
+					(vp-xor-rr :r0 :r0)
+				(endif))
+			((call %0 %4 `(:r0 (@ ,(f-path %0 :vtable)) ~%3) '(:r0))))
 		(vp-ret)
 	(def-func-end))
 

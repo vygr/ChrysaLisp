@@ -63,7 +63,7 @@ made the source's length, each element of it converted
 
 ```code
 outputs
-:r0 = 0 if error, else fixeds object (ptr)
+:r0 = fixeds object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```
@@ -176,7 +176,7 @@ trashes
 
 ```code
 outputs
-:r0 = 0 if error, else fixeds object (ptr)
+:r0 = fixeds object (ptr)
 trashes
 :r0-:r2, :d0-:d15
 ```
@@ -187,7 +187,7 @@ trashes
 inputs
 :r0 = initial value (fixed)
 outputs
-:r0 = 0 if error, else fixed object (ptr)
+:r0 = fixed object (ptr)
 trashes
 :r0-:r2, :r14, :d0-:d15
 ```

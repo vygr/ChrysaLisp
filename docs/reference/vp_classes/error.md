@@ -20,7 +20,7 @@ inputs
 :r5 = stream line number (uint)
 :r6 = stack frame (ptr)
 outputs
-:r0 = 0 if error, else error object (ptr)
+:r0 = error object (ptr)
 trashes
 :r0-:r8, :r14, :d0-:d15
 ```
@@ -63,7 +63,6 @@ inputs
 :r8 = stack frame (ptr)
 outputs
 :r0 = error object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r5, :d0-:d15
 ```

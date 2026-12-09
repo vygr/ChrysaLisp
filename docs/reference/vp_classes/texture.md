@@ -16,7 +16,7 @@ inputs
 :r1 = texture width (pixels)
 :r2 = texture height (pixels)
 outputs
-:r0 = 0 if error, else texture object (ptr)
+:r0 = texture object (ptr)
 trashes
 :r0-:r4, :r14, :d0-:d15
 ```
@@ -57,7 +57,6 @@ inputs
 :r4 = texture height (pixels)
 outputs
 :r0 = texture object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1
 ```

@@ -10,7 +10,7 @@
 	;:r1 = target ID (net_id)
 	;:r2 = target ID (net_id)
 	;outputs
-	;:r0 = 0 if error, else out object (ptr)
+	;:r0 = out object (ptr)
 	;trashes
 	;:r0-:r6, :r14, :d0-:d15
 (gen-vtable :out)
@@ -30,7 +30,6 @@
 	;:r2-:r4 = target ID (net_id)
 	;outputs
 	;:r0 = out object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r6, :d0-:d15
 
@@ -40,19 +39,16 @@
 
 	;init parent
 	(save-net-id this +out_id id0 id1 id2)
-	(s-call :out :init `(,this ,vtable 0 0 0 0) `(,this ,vtable))
-	(vpif `(,vtable /= 0))
-		;init myself
-		(assign '(0 +stream_mail_state_started) `(,zero ,state))
-		(save-fields this '(+out_seqnum +out_ack_seqnum +out_state) `(,zero ,zero ,state))
-		(vp-push this)
-		(call :sys_mail :alloc_mbox :nil `(,id0 ,id1))
-		(vp-pop this)
-		(save-fields this '(+out_ack_mbox_id +out_ack_mbox_addr) `(,id0 ,id1))
-		(vp-cpy-rr this vtable)
-	(endif)
+	(s-call :out :init `(,this ,vtable 0 0 0 0) `(,this))
+	;init myself
+	(assign '(0 +stream_mail_state_started) `(,zero ,state))
+	(save-fields this '(+out_seqnum +out_ack_seqnum +out_state) `(,zero ,zero ,state))
+	(vp-push this)
+	(call :sys_mail :alloc_mbox :nil `(,id0 ,id1))
+	(vp-pop this)
+	(save-fields this '(+out_ack_mbox_id +out_ack_mbox_addr) `(,id0 ,id1))
 
-	(exit :out :init `(,this ,vtable))
+	(exit :out :init `(,this))
 	(vp-ret)
 
 (def-func-end)

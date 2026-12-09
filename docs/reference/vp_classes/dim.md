@@ -23,7 +23,7 @@ inputs
 :r0 = dims nums object (ptr)
 :r1 = elements array object (ptr)
 outputs
-:r0 = 0 if error, else dim object (ptr)
+:r0 = dim object (ptr)
 trashes
 :r0-:r3, :r14, :d0-:d15
 ```
@@ -49,7 +49,6 @@ inputs
 :r3 = elements array object (ptr)
 outputs
 :r0 = dim object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1
 ```

@@ -20,7 +20,7 @@ inputs
 :r1 = target ID (net_id)
 :r2 = target ID (net_id)
 outputs
-:r0 = 0 if error, else out object (ptr)
+:r0 = out object (ptr)
 trashes
 :r0-:r6, :r14, :d0-:d15
 ```
@@ -56,7 +56,6 @@ inputs
 :r2-:r4 = target ID (net_id)
 outputs
 :r0 = out object (ptr)
-:r1 = 0 if error, else ok
 trashes
 :r1-:r6, :d0-:d15
 ```

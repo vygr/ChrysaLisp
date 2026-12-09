@@ -4,7 +4,7 @@
 
 (gen-create :array)
 	;outputs
-	;:r0 = 0 if error, else array object (ptr)
+	;:r0 = array object (ptr)
 	;trashes
 	;:r0-:r2, :d0-:d15
 (gen-vtable :array)

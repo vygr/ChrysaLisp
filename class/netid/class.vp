@@ -7,7 +7,7 @@
 	;inputs
 	;none
 	;outputs
-	;:r0 = 0 if error, else netid object (ptr)
+	;:r0 = netid object (ptr)
 	;trashes
 	;:r0-:r6, :d0-:d15
 (gen-vtable :netid)
@@ -26,7 +26,6 @@
 	;:r1 = vtable (pptr)
 	;outputs
 	;:r0 = netid object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r6, :d0-:d15
 
@@ -35,18 +34,16 @@
 	(entry :netid :init `(,this ,vtable))
 
 	;init parent
-	(s-call :netid :init `(,this ,vtable 0 ,+net_id_size) `(,this ,vtable))
-	(vpif `(,vtable /= 0))
-		;init myself
-		(vp-cpy-rr this saved_this)
-		(call :sys_mail :alloc_mbox :nil `((,saved_this ,(+ +netid_id +net_id_mbox_id)) &))
-		(call :sys_kernel :id :nil
-			`((,saved_this ,(+ +netid_id +net_id_node_id +node_id_node1))
-				(,saved_this ,(+ +netid_id +net_id_node_id +node_id_node2))))
-		(vp-cpy-rr saved_this this)
-	(endif)
+	(s-call :netid :init `(,this ,vtable 0 ,+net_id_size) `(,this))
+	;init myself
+	(vp-cpy-rr this saved_this)
+	(call :sys_mail :alloc_mbox :nil `((,saved_this ,(+ +netid_id +net_id_mbox_id)) &))
+	(call :sys_kernel :id :nil
+		`((,saved_this ,(+ +netid_id +net_id_node_id +node_id_node1))
+			(,saved_this ,(+ +netid_id +net_id_node_id +node_id_node2))))
+	(vp-cpy-rr saved_this this)
 
-	(exit :netid :init `(,this ,vtable))
+	(exit :netid :init `(,this))
 	(vp-ret)
 
 (def-func-end)

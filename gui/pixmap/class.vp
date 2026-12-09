@@ -11,7 +11,7 @@
 	;:r1 = height (pixels)
 	;:r2 = type (int)
 	;outputs
-	;:r0 = 0 if error, else pixmap object (ptr)
+	;:r0 = pixmap object (ptr)
 	;trashes
 	;:r0-:r7, :d0-:d15
 
@@ -25,12 +25,7 @@
 	(vp-add-cr +pixmap_pixels :r0)
 	(call :sys_mem :alloc '(:r0) '(:r0 &))
 	;init the object
-	(call :pixmap :init `(:r0 (@ ,(f-path :pixmap :vtable)) :r5 :r6 :r7) '(:r0 :r1))
-	(vpif '(:r1 = 0))
-		;error with init
-		(call :sys_mem :free '(:r0))
-		(vp-xor-rr :r0 :r0)
-	(endif)
+	(call :pixmap :init `(:r0 (@ ,(f-path :pixmap :vtable)) :r5 :r6 :r7) '(:r0))
 
 	(exit :pixmap :create '(:r0))
 	(vp-ret)
@@ -46,7 +41,6 @@
 	;:r4 = type (int)
 	;outputs
 	;:r0 = pixmap object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1-:r3
 
@@ -56,25 +50,23 @@
 	(assign '(:r2) '((:r0 +pixmap_stride)))
 
 	;init parent
-	(s-call :pixmap :init '(:r0 :r1) '(:r0 :r1))
-	(vpif '(:r1 /= 0))
-		(vp-push :r0)
-		(assign '(0) '(:r1))
-		(assign '(:r1 :r1) '((:r0 +pixmap_texture) (:r0 +pixmap_buf)))
+	(s-call :pixmap :init '(:r0 :r1) '(:r0))
+	(vp-push :r0)
+	(assign '(0) '(:r1))
+	(assign '(:r1 :r1) '((:r0 +pixmap_texture) (:r0 +pixmap_buf)))
 
-		;the pixels follow the object, clear them
-		(assign '((& :r0 +pixmap_pixels)) '(:r1))
-		(assign '(:r1) '((:r0 +pixmap_data)))
-		(load-fields :r0 '(+pixmap_height +pixmap_stride) '(:r1 :r2))
-		(vp-mul-rr :r2 :r1)
-		(call :sys_mem :fill '((:r0 +pixmap_data) :r1 0))
-		(vp-pop :r0)
-		;it went well: said here, and not left as what the fill had in
-		;the register
-		(vp-cpy-rr :r0 :r1)
-	(endif)
+	;the pixels follow the object, clear them
+	(assign '((& :r0 +pixmap_pixels)) '(:r1))
+	(assign '(:r1) '((:r0 +pixmap_data)))
+	(load-fields :r0 '(+pixmap_height +pixmap_stride) '(:r1 :r2))
+	(vp-mul-rr :r2 :r1)
+	(call :sys_mem :fill '((:r0 +pixmap_data) :r1 0))
+	(vp-pop :r0)
+	;it went well: said here, and not left as what the fill had in
+	;the register
+	(vp-cpy-rr :r0 :r1)
 
-	(exit :pixmap :init '(:r0 :r1))
+	(exit :pixmap :init '(:r0))
 	(vp-ret)
 
 (def-func-end)

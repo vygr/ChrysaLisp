@@ -76,11 +76,10 @@
 	;:r2 = initial value (long)
 	;outputs
 	;:r0 = num object (ptr)
-	;:r1 = 0 if error, else ok
 	;trashes
 	;:r1
 	(assign '(:r2) '((:r0 +num_value)))
-	(s-call :num :init '(:r0 :r1) '(:r0 :r1)))
+	(s-call :num :init '(:r0 :r1) '(:r0)))
 
 (defun class/num/get_value ()
 	;inputs
