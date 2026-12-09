@@ -2219,6 +2219,53 @@ goes round, and stock shapes.
 
 Detail: `docs/ai_digest/render_farm.md`.
 
+## SQLite Databases
+
+`lib/sqlite/sqlite.inc`: SQLite files read and written, compatible with
+SQLite's own tools both ways. A database is an environment, a row a list of
+values in column order: `:nil`, a num, a double, a str for text, `bytes` for
+a blob. `docs/lisp/sqlite.md`.
+
+*	**`sql-open` / `sql-close`**: A database, read whole, or new.
+
+	*	`(sql-open path) -> db`
+
+	*	`(sql-close db) -> :t`
+
+*	**`sql-tables` / `sql-schema` / `sql-columns` / `sql-indexes`**: What is
+	in it.
+
+	*	`(sql-schema db table) -> ((col type) ...)`
+
+*	**`sql-select` / `sql-rowid`**: Rows, filtered by a function of the row.
+
+	*	`(sql-select db table [:columns (col ...) :where fn :order col :desc
+		:t :limit n :offset n]) -> (row ...)`
+
+	*	`(sql-rowid db table rowid) -> :nil | row`
+
+*	**`sql-insert` / `sql-update` / `sql-delete`**: Rows changed, a commit
+	each outside a transaction.
+
+	*	`(sql-insert db table row) -> rowid`
+
+	*	`(sql-update db table ((col value) ...) [:where fn]) -> n`
+
+	*	`(sql-delete db table [:where fn]) -> n`
+
+*	**`sql-create-table` / `sql-drop-table` / `sql-create-index` /
+	`sql-drop-index`**: The schema changed.
+
+	*	`(sql-create-table db table (def ...)) -> :t`
+
+	*	`(sql-create-index db table (col ...) [:unique :t :name str]) -> :t`
+
+*	**`sql-tx` / `sql-integrity`**: Changes all or none, and a check.
+
+	*	`(sql-tx db thunk) -> what the thunk gives`
+
+	*	`(sql-integrity db) -> :t | str`
+
 ## XML and Markup Parsing
 
 *	**`XML-parse`**: Tokenizes an XML/SVG stream and invokes callback handlers

@@ -17258,6 +17258,790 @@ type, then the vector a matrix is of
 (spv-var name) -> (id type)
 ```
 
+### sql-accept
+
+```code
+(sql-accept cursor word ...) -> :t | :nil
+
+the words next, taken if they all are
+```
+
+### sql-affinity
+
+```code
+(sql-affinity declared_type) -> :integer | :text | :blob | :real | :numeric
+
+as SQLite gives a column its affinity from the words of its type
+```
+
+### sql-close
+
+```code
+(sql-close db) -> :t
+```
+
+### sql-column
+
+```code
+(sql-column cursor) -> column
+
+a column of a CREATE TABLE: its name, declared type and constraints
+```
+
+### sql-columns
+
+```code
+(sql-columns db table) -> (col ...)
+```
+
+### sql-conflict
+
+```code
+(sql-conflict cursor)
+
+an ON CONFLICT clause taken and let be
+```
+
+### sql-create-index
+
+```code
+(sql-create-index db table (col ...) [:unique :t :name str]) -> :t
+
+an index of the columns, a col "name DESC" descending
+```
+
+### sql-create-table
+
+```code
+(sql-create-table db table (def ...)) -> :t
+
+a table of the column definitions, each the text of one as SQL has it,
+"id INTEGER PRIMARY KEY", "name TEXT NOT NULL"
+```
+
+### sql-cursor
+
+```code
+(sql-cursor str) -> cursor
+```
+
+### sql-delete
+
+```code
+(sql-delete db table [:where fn]) -> n
+```
+
+### sql-done?
+
+```code
+(sql-done? cursor) -> :t | :nil
+```
+
+### sql-drop-index
+
+```code
+(sql-drop-index db name) -> :t
+```
+
+### sql-drop-table
+
+```code
+(sql-drop-table db table) -> :t
+```
+
+### sql-expect
+
+```code
+(sql-expect cursor word ...) -> :t
+```
+
+### sql-id-char?
+
+```code
+(sql-id-char? char) -> :t | :nil
+```
+
+### sql-indexes
+
+```code
+(sql-indexes db table) -> (name ...)
+```
+
+### sql-insert
+
+```code
+(sql-insert db table row) -> rowid
+
+a row of values in column order, or of (col value) pairs
+```
+
+### sql-integrity
+
+```code
+(sql-integrity db) -> :t | str
+
+the file as read: its trees walked, each table's rows read, each index's
+entries as many as its table's rows and in order
+```
+
+### sql-literal
+
+```code
+(sql-literal cursor) -> value
+
+a literal value: a number, signed or not, a string, a blob, NULL, TRUE,
+FALSE
+```
+
+### sql-name
+
+```code
+(sql-name cursor) -> str
+
+a name, bare, quoted, or a string where SQLite takes one
+```
+
+### sql-name-list
+
+```code
+(sql-name-list cursor) -> ((name desc collate) ...)
+
+a bracketed list of indexed columns, an expression's name :nil
+```
+
+### sql-near
+
+```code
+(sql-near cursor) -> str
+
+the text of the tokens from here, to say where a fault is
+```
+
+### sql-open
+
+```code
+(sql-open path) -> db
+
+a database, the file read if there is one, else a new one made by the
+first change, of 4096 byte pages
+```
+
+### sql-parse-index
+
+```code
+(sql-parse-index cursor unique) -> index
+
+a CREATE INDEX, the cursor past its INDEX
+```
+
+### sql-parse-table
+
+```code
+(sql-parse-table cursor) -> table
+
+a CREATE TABLE, the cursor past its TABLE
+```
+
+### sql-peek
+
+```code
+(sql-peek cursor [ahead]) -> :nil | token
+```
+
+### sql-rowid
+
+```code
+(sql-rowid db table rowid) -> :nil | row
+
+the row of the rowid, found by halves
+```
+
+### sql-schema
+
+```code
+(sql-schema db table) -> ((col type) ...)
+```
+
+### sql-schema-sql
+
+```code
+(sql-schema-sql str) -> (:table table) | (:index index) | (:other :nil)
+
+what a CREATE of the schema makes
+```
+
+### sql-select
+
+```code
+(sql-select db table [:columns (col ...) :where fn :order col :desc :t :limit n :offset n]) -> (row ...)
+
+the rows of a table the where function, given a row of all the columns,
+gives other than :nil for, in rowid order or by the column, the columns
+asked for, rowid among them if no column is so named
+```
+
+### sql-skip-group
+
+```code
+(sql-skip-group cursor) -> (token ...)
+
+the tokens of a bracketed group from the ( here to its ), taken
+```
+
+### sql-tables
+
+```code
+(sql-tables db) -> (name ...)
+
+the tables of the database, not SQLite's own
+```
+
+### sql-take
+
+```code
+(sql-take cursor) -> :nil | token
+```
+
+### sql-tokens
+
+```code
+(sql-tokens str) -> ((kind value) ...)
+```
+
+### sql-tx
+
+```code
+(sql-tx db thunk) -> what the thunk gives
+
+the changes the thunk makes committed together when it returns, none of
+them if it throws, the error then going on up. A tx in a tx is part of it
+```
+
+### sql-update
+
+```code
+(sql-update db table ((col value) ...) [:where fn]) -> n
+
+each row the where function gives other than :nil for set so, a value
+that is a function given the row as it was, how many rows. All or none
+```
+
+### sql-word?
+
+```code
+(sql-word? token word) -> :t | :nil
+
+the token is the bare word, any case, or the operator
+```
+
+### sqlite-add-schema
+
+```code
+(sqlite-add-schema db kind name table sql)
+```
+
+### sqlite-affinity
+
+```code
+(sqlite-affinity affinity value) -> value
+
+the value as a column of the affinity stores it
+```
+
+### sqlite-bits-double
+
+```code
+(sqlite-bits-double num) -> double
+```
+
+### sqlite-build
+
+```code
+(sqlite-build db) -> (schema file)
+
+the whole file as it is to be: each tree of the schema rebuilt in turn,
+the schema's own last, on page 1
+```
+
+### sqlite-build-index
+
+```code
+(sqlite-build-index pages page_size usable (payload ...) one) -> root
+
+an index b-tree of the payloads, in key order, its pages pushed
+```
+
+### sqlite-build-table
+
+```code
+(sqlite-build-table pages page_size usable ((rowid payload) ...) one) -> root
+
+a table b-tree of the entries, in rowid order, its pages pushed
+```
+
+### sqlite-bytes-str
+
+```code
+(sqlite-bytes-str bytes) -> str
+```
+
+### sqlite-cell-size
+
+```code
+(sqlite-cell-size usable payload table) -> bytes
+
+the room a payload of p bytes takes in its cell: its length varint, what
+stays, and the first overflow page's number if it goes on
+```
+
+### sqlite-changed
+
+```code
+(sqlite-changed db entry)
+```
+
+### sqlite-check-row
+
+```code
+(sqlite-check-row db entry rowid values old_rowid) -> values
+
+NOT NULL and the unique keys checked for a row about to be stored, the
+row it replaces, if any, of old_rowid
+```
+
+### sqlite-col-index
+
+```code
+(sqlite-col-index table_info name) -> :nil | -1 | idx
+
+a column's place, -1 the rowid if no column has its name
+```
+
+### sqlite-col-of
+
+```code
+(sqlite-col-of table_info name) -> idx
+```
+
+### sqlite-commit
+
+```code
+(sqlite-commit db)
+
+the changes written, under the write lock, by the copy and its mark
+```
+
+### sqlite-compare
+
+```code
+(sqlite-compare value value) -> - | 0 | +
+
+two values as SQLite orders them, text and blobs by their bytes
+```
+
+### sqlite-compare-list
+
+```code
+(sqlite-compare-list values values [descs]) -> - | 0 | +
+
+two lists of values column by column, a column of descs not :nil the
+other way about, a shorter list first where they agree
+```
+
+### sqlite-double-bits
+
+```code
+(sqlite-double-bits double) -> num
+```
+
+### sqlite-double-text
+
+```code
+(sqlite-double-text double) -> str
+
+a REAL as text, a whole one with its .0
+```
+
+### sqlite-exec-create-index
+
+```code
+(sqlite-exec-create-index db sql) -> :t
+```
+
+### sqlite-exec-create-table
+
+```code
+(sqlite-exec-create-table db sql) -> :t
+```
+
+### sqlite-forget
+
+```code
+(sqlite-forget db)
+
+all not committed let go of, the schema read again from the file
+```
+
+### sqlite-full-row
+
+```code
+(sqlite-full-row table_info row) -> values
+
+a row given as values in column order, or as (col value) pairs, the
+columns not named their defaults
+```
+
+### sqlite-groups
+
+```code
+(sqlite-groups sizes cap) -> (end ...)
+
+the sizes cut into runs that each fit cap, the end of each run
+```
+
+### sqlite-head-of
+
+```code
+(sqlite-head-of path) -> :nil | str
+
+the first 100 bytes of the file as it is now
+```
+
+### sqlite-header
+
+```code
+(sqlite-header data) -> (page_size reserved pages counter cookie format encoding vacuum)
+
+the fields of the file's header a reader needs, refusing what this
+library does not read
+```
+
+### sqlite-header-str
+
+```code
+(sqlite-header-str old page_size reserved pages counter cookie) -> str
+
+a header for a file of rollback journal mode, the fields this library
+does not change kept from old, the header it was read from, if any
+```
+
+### sqlite-index-entries
+
+```code
+(sqlite-index-entries entry positions descs) -> (payload ...)
+
+an index's entries made from its table's rows, in its order
+```
+
+### sqlite-index-infos
+
+```code
+(sqlite-index-infos db table) -> ((name cols desc unique writable) ...)
+
+the indexes of a table, each's columns as places, :nil if it is not one
+this library can keep
+```
+
+### sqlite-index-runs
+
+```code
+(sqlite-index-runs pages page_size usable items sizes cap children) -> (pages seps)
+
+one level of an index: the items cut into pages, each page's next item
+going up as the entry between it and the next. With no children they are
+leaves; else a page's cells are each a child and the item after it, its
+right-most child the one after its last
+```
+
+### sqlite-int-type
+
+```code
+(sqlite-int-type num) -> serial type
+
+the smallest that holds it, 8 and 9 for 0 and 1
+```
+
+### sqlite-key-str
+
+```code
+(sqlite-key-str values) -> :nil | str
+
+the values as the key of a unique set, numbers that are equal the same,
+:nil if one is NULL, as NULLs are never equal
+```
+
+### sqlite-key-values
+
+```code
+(sqlite-key-values positions rowid values) -> values
+```
+
+### sqlite-keys-in
+
+```code
+(sqlite-keys-in db entry rowid values)
+```
+
+### sqlite-keys-out
+
+```code
+(sqlite-keys-out db entry rowid values)
+```
+
+### sqlite-local
+
+```code
+(sqlite-local usable payload table) -> bytes on the page
+
+how much of a payload of p bytes stays in its cell, the rest going to
+overflow pages: a table leaf keeps up to u - 35, an index cell less
+```
+
+### sqlite-locked
+
+```code
+(sqlite-locked path mode)
+```
+
+### sqlite-moved
+
+```code
+(sqlite-moved db entry rows rowid values row) -> (rowid values)
+
+a row changed to the new, checked, its keys moved
+```
+
+### sqlite-name=
+
+```code
+(sqlite-name= str str) -> :t | :nil
+```
+
+### sqlite-opt
+
+```code
+(sqlite-opt opts key [default]) -> value
+```
+
+### sqlite-overflow
+
+```code
+(sqlite-overflow pages page_size usable payload local) -> page
+
+the payload past l bytes pushed as a chain of overflow pages, the number
+of the first given back
+```
+
+### sqlite-page-str
+
+```code
+(sqlite-page-str page_size usable type cells right one) -> str
+
+a b-tree page of the cells, in key order, the first at the end of the
+usable room; right the right-most child of an interior page, one page 1
+```
+
+### sqlite-payload
+
+```code
+(sqlite-payload data page_size usable idx payload table) -> str
+
+the payload of p bytes whose cell has it from idx, its overflow chain
+followed
+```
+
+### sqlite-payload-str
+
+```code
+(sqlite-payload-str pages page_size usable payload table [mid]) -> str
+
+a payload as a cell has it: its length, mid, a table leaf's rowid, what
+stays, and the first page of its overflow, which is pushed
+```
+
+### sqlite-push-page
+
+```code
+(sqlite-push-page pages page one) -> page number
+```
+
+### sqlite-put-row
+
+```code
+(sqlite-put-row rows rowid values) -> rows
+```
+
+### sqlite-rank
+
+```code
+(sqlite-rank value) -> 0..3
+
+the order of the kinds: NULL, numbers, text, blobs
+```
+
+### sqlite-record
+
+```code
+(sqlite-record str) -> (value ...)
+
+the values of a record: :nil, num, double, str for text, bytes for a blob
+```
+
+### sqlite-record-str
+
+```code
+(sqlite-record-str (value ...)) -> str
+
+a record of values, a fixed taken as a double, the smallest integer
+type each
+```
+
+### sqlite-recover
+
+```code
+(sqlite-recover path)
+
+a commit cut short put right: a whole copy back, a part of one gone
+```
+
+### sqlite-row-at
+
+```code
+(sqlite-row-at rows rowid) -> idx
+
+where a rowid is or goes, by halves
+```
+
+### sqlite-schema-row
+
+```code
+(sqlite-schema-row db name) -> :nil | row
+```
+
+### sqlite-shape
+
+```code
+(sqlite-shape table_info ((rowid row) ...) opts) -> (row ...)
+
+the rows selected put in order, cut to the limit, and the columns picked
+```
+
+### sqlite-size
+
+```code
+(sqlite-size path) -> :nil | bytes
+```
+
+### sqlite-stored
+
+```code
+(sqlite-stored table_info values) -> (rowid values)
+
+the values as stored, each column's affinity applied, the INTEGER
+PRIMARY KEY taken out as the rowid, :nil if none given
+```
+
+### sqlite-table-entry
+
+```code
+(sqlite-table-entry db name) -> entry
+```
+
+### sqlite-table-level
+
+```code
+(sqlite-table-level pages page_size usable ((page key) ...) one) -> root | level
+
+the interior pages over children, each child but a page's last a cell of
+it and the largest rowid under it, the last its right-most: the root if
+they fit one page, else the level of them
+```
+
+### sqlite-text-number
+
+```code
+(sqlite-text-number str) -> :nil | num | double
+
+the number text is, spaces about it let be, as SQLite reads one: digits,
+a point and an exponent, a sign before
+```
+
+### sqlite-tree
+
+```code
+(sqlite-tree data page_size usable root) -> ((rowid payload) ...) | (payload ...)
+
+the entries of the b-tree from page root, in order: of a table its
+rowids and payloads, of an index its payloads
+```
+
+### sqlite-uniques
+
+```code
+(sqlite-uniques db entry) -> ((positions fmap) ...)
+```
+
+### sqlite-user-row
+
+```code
+(sqlite-user-row table_info rowid values) -> row
+
+a row as a caller has it: the rowid in its INTEGER PRIMARY KEY, a REAL
+column's whole number a double, as SQLite stored it to save room
+```
+
+### sqlite-varint
+
+```code
+(sqlite-varint str idx) -> (num idx)
+
+the varint at idx of the str, and the index just past it
+```
+
+### sqlite-varint-size
+
+```code
+(sqlite-varint-size num) -> 1..9
+```
+
+### sqlite-varint-str
+
+```code
+(sqlite-varint-str num) -> str
+
+the varint of a number, a negative one 9 bytes
+```
+
+### sqlite-whole
+
+```code
+(sqlite-whole double) -> :nil | num
+
+the integer a double is, if it is one SQLite keeps as an integer
+```
+
+### sqlite-why
+
+```code
+(sqlite-why table_info) -> :nil | str
+
+why this library can not write a table, from its CREATE alone
+```
+
+### sqlite-writable
+
+```code
+(sqlite-writable db entry) -> entry
+
+the entry if this library can write it, else why not, thrown
+```
+
+### sqlite-zeros
+
+```code
+(sqlite-zeros n) -> str
+```
+
 ### src-actions?
 
 ```code
