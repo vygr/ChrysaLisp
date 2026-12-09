@@ -48,6 +48,8 @@
 	(sqlite-compare :nil 0) -1
 	(sqlite-compare 1 (n2d 1.0)) 0
 	(sqlite-compare (n2d 0.5) 1) -1
+	(sqlite-compare 9007199254740993 (n2d 9007199254740992)) 1
+	(sqlite-compare (n2d 9007199254740992) 9007199254740992) 0
 	(sqlite-compare 99 "1") -1
 	(sqlite-compare "b" "a") 1
 	(sqlite-compare "z" (bytes)) -1
@@ -199,3 +201,21 @@
 	(sql-affinity "DECIMAL(10,5)") :numeric)
 (assert-error "string not closed" (sql-tokens "SELECT 'abc") "SQL string not closed")
 (assert-error "blob not hex" (sql-tokens "x'zz'") "SQL blob not hex")
+
+(report-header "SQLite: keys sorted by their bytes")
+
+(defq mixed (list :nil 0 -1 1 (n2d 0.5) (n2d -0.5) (str-to-double "-1e300") (str-to-double "1e300")
+	9223372036854775807 -9223372036854775808 9007199254740993 (n2d 9007199254740992) (n2d 2)
+	"" "a" "ab" "a\x00b" "b" "\xff" (bytes) (push (bytes) "\x00") (push (bytes) "a")))
+(defq pairs (reduce (lambda (out a) (reduce (lambda (out b) (push out (list a b))) mixed out)) mixed (list)))
+(assert-true "the bytes sort as the values" (every (lambda ((a b))
+		(defq c (sqlite-compare a b) k (cmp (sqlite-sort-key (list a)) (sqlite-sort-key (list b))))
+		(cond ((< c 0) (< k 0)) ((> c 0) (> k 0)) ((= k 0))))
+	pairs))
+(assert-true "of two columns, the second DESC" (every (lambda ((a b))
+		(defq c (sqlite-compare-list (list 1 a) (list 1 b) '(:nil :t))
+			k (cmp (sqlite-sort-key (list 1 a) '(:nil :t)) (sqlite-sort-key (list 1 b) '(:nil :t))))
+		(cond ((< c 0) (< k 0)) ((> c 0) (> k 0)) ((= k 0))))
+	pairs))
+(assert-true "-0.0 is 0.0" (eql (sqlite-sort-key (list (n2d 0))) (sqlite-sort-key (list (neg (n2d 0))))))
+(assert-true "an integer is its double" (eql (sqlite-sort-key (list 2)) (sqlite-sort-key (list (n2d 2)))))

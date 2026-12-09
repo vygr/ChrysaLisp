@@ -17973,7 +17973,8 @@ does not change kept from old, the header it was read from, if any
 ```code
 (sqlite-index-entries entry positions descs) -> (payload ...)
 
-an index's entries made from its table's rows, in its order
+an index's entries made from its table's rows, in its order: each a key
+whose bytes sort as it does, its place after it, sorted by (cmp)
 ```
 
 ### sqlite-index-infos
@@ -18004,6 +18005,12 @@ right-most child the one after its last
 the smallest that holds it, 8 and 9 for 0 and 1
 ```
 
+### sqlite-key-part
+
+```code
+(sqlite-key-part value) -> str
+```
+
 ### sqlite-key-str
 
 ```code
@@ -18011,6 +18018,12 @@ the smallest that holds it, 8 and 9 for 0 and 1
 
 the values as the key of a unique set, numbers that are equal the same,
 :nil if one is NULL, as NULLs are never equal
+```
+
+### sqlite-key-text
+
+```code
+(sqlite-key-text str) -> str
 ```
 
 ### sqlite-key-values
@@ -18058,6 +18071,16 @@ a row changed to the new, checked, its keys moved
 
 ```code
 (sqlite-name= str str) -> :t | :nil
+```
+
+### sqlite-near
+
+```code
+(sqlite-near int double) -> double
+
+an integer to compare with a double: its double, but where that is the
+double's and the double is whole, a hair either way as the integer is
+more or less, so integers past 53 bits compare exactly
 ```
 
 ### sqlite-opt
@@ -18175,6 +18198,15 @@ the rows selected put in order, cut to the limit, and the columns picked
 (sqlite-size path) -> :nil | bytes
 ```
 
+### sqlite-sort-key
+
+```code
+(sqlite-sort-key values [descs]) -> str
+
+the values as a key whose bytes sort as the values do, a column of descs
+not :nil the other way about
+```
+
 ### sqlite-stored
 
 ```code
@@ -18222,6 +18254,9 @@ rowids and payloads, of an index its payloads
 
 ```code
 (sqlite-uniques db entry) -> ((positions fmap) ...)
+
+the key sets of the table's unique indexes, made the first time asked,
+kept in the entry till a change of its indexes lets them go
 ```
 
 ### sqlite-user-row

@@ -27,8 +27,13 @@
 (defq +sqlite_header_size 100 +sqlite_index_interior 2 +sqlite_table_interior 5
 	+sqlite_index_leaf 10 +sqlite_table_leaf 13)
 
+(import "lib/consts/numbers.inc")
+
 ;module
 (env-push)
+
+(defq +sqlite_bias (<< 1 63) +sqlite_flip (lognot 0) +sqlite_whole (n2d 9200000000000000000)
+	+sqlite_hair (/ (n2d 1) (n2d 1000000000000000)))
 
 (defq +sqlite_magic (cat "SQLite format 3" (char 0))
 	+sqlite_int_widths ''(0 1 2 3 4 6 8) +sqlite_min_cell 4
@@ -103,6 +108,19 @@
 	;the order of the kinds: NULL, numbers, text, blobs
 	(cond ((nil? v) 0) ((bytes? v) 3) ((num? v) 1) (:t 2)))
 
+(defun sqlite-near (i d)
+	; (sqlite-near int double) -> double
+	;an integer to compare with a double: its double, but where that is the
+	;double's and the double is whole, a hair either way as the integer is
+	;more or less, so integers past 53 bits compare exactly
+	(defq di (n2d i))
+	(cond
+		((/= di d) di)
+		((not (< (abs d) +sqlite_whole)) di)
+		((> i (defq w (n2i d))) (+ di (* (abs di) +sqlite_hair)))
+		((< i w) (- di (* (abs di) +sqlite_hair)))
+		(di)))
+
 (defun sqlite-compare (a b)
 	; (sqlite-compare value value) -> - | 0 | +
 	;two values as SQLite orders them, text and blobs by their bytes
@@ -111,7 +129,10 @@
 		((/= ra rb) (- ra rb))
 		((= ra 0) 0)
 		((= ra 1)
-			(if (or (double? a) (double? b)) (setq a (n2d a) b (n2d b)))
+			(cond
+				((and (double? a) (double? b)))
+				((double? a) (setq b (sqlite-near b a)))
+				((double? b) (setq a (sqlite-near a b))))
 			(cond ((< a b) -1) ((> a b) 1) (0)))
 		((= ra 2) (cmp a b))
 		(:t (cmp (sqlite-bytes-str a) (sqlite-bytes-str b)))))
@@ -125,6 +146,46 @@
 		(setq c (sqlite-compare (elem-get a i) (elem-get b i)))
 		(and desc (< i (length desc)) (elem-get desc i) (setq c (neg c))))
 	(if (= c 0) (- (length a) (length b)) c))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;
+; keys sorted by their bytes
+;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;a list of values made a str whose bytes, by (cmp), sort as SQLite sorts
+;the values: a byte for the kind, NULL, numbers, text, blobs; a number as
+;its double, its sign bit flipped or all its bits if negative, then as an
+;integer exactly, so integers past a double's 53 bits still sort; text and
+;blobs their bytes, a nought doubled with a 255, and two noughts to end, so
+;no key is the start of another; a DESC column's bytes all flipped
+
+
+(defun sqlite-key-text (s)
+	; (sqlite-key-text str) -> str
+	(cat (if (find "\x00" s) (apply (const cat) (map (# (if (eql %0 "\x00") "\x00\xff" %0)) s)) s)
+		"\x00\x00"))
+
+(defun sqlite-key-part (v)
+	; (sqlite-key-part value) -> str
+	(cond
+		((nil? v) "\x01")
+		((bytes? v) (cat "\x04" (sqlite-key-text (sqlite-bytes-str v))))
+		((num? v)
+			(defq d (if (double? v) v (n2d v)) bits (sqlite-double-bits (if (= d +double_0) +double_0 d))
+				exact (cond ((not (double? v)) v) ((and (< (abs d) +sqlite_whole) (= (n2d (n2i d)) d)) (n2i d)) (0)))
+			(cat "\x02" (char-be (if (< bits 0) (logxor bits +sqlite_flip) (logior bits +sqlite_bias)) 8)
+				(char-be (logxor exact +sqlite_bias) 8)))
+		((cat "\x03" (sqlite-key-text v)))))
+
+(defun sqlite-sort-key (values &optional descs)
+	; (sqlite-sort-key values [descs]) -> str
+	;the values as a key whose bytes sort as the values do, a column of descs
+	;not :nil the other way about
+	(apply (const cat) (map (lambda (v)
+			(defq part (sqlite-key-part v))
+			(if (and descs (< (!) (length descs)) (elem-get descs (!)))
+				(apply (const cat) (map (# (char (logxor 0xff (code %0)))) part))
+				part))
+		values)))
 
 ;;;;;;;;;
 ; records
@@ -460,7 +521,7 @@
 
 (export-symbols '(sqlite-varint sqlite-varint-size sqlite-varint-str
 	sqlite-bytes-str sqlite-double-bits sqlite-bits-double
-	sqlite-compare sqlite-compare-list sqlite-record sqlite-record-str
+	sqlite-compare sqlite-compare-list sqlite-sort-key sqlite-record sqlite-record-str
 	sqlite-local sqlite-tree sqlite-build-table sqlite-build-index
 	sqlite-zeros sqlite-header sqlite-header-str))
 (env-pop)

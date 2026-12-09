@@ -270,17 +270,19 @@
 
 (defun sqlite-uniques (db entry)
 	; (sqlite-uniques db entry) -> ((positions fmap) ...)
-	(ifn (get :uniques entry)
-		(defq uniques (map (lambda ((& cols & &ignore))
-					(defq set (Fmap +sqlite_buckets))
-					(each (lambda ((rowid vals))
-							(if (defq k (sqlite-key-str (sqlite-key-values cols rowid vals)))
-								(. set :insert k rowid)))
-						(get :rows entry))
-					(list cols set))
-				(filter (# (elem-get %0 3)) (sqlite-index-infos db (get :name entry)))))
-		(def entry :uniques uniques)
-		uniques))
+	;the key sets of the table's unique indexes, made the first time asked,
+	;kept in the entry till a change of its indexes lets them go
+	(unless (get :uniques entry)
+		(defq rows (get :rows entry) buckets (max +sqlite_buckets (>> (length rows) 2)))
+		(def entry :uniques (map (lambda ((& cols & &ignore))
+				(defq set (Fmap buckets))
+				(each (lambda ((rowid vals))
+						(if (defq k (sqlite-key-str (sqlite-key-values cols rowid vals)))
+							(. set :insert k rowid)))
+					rows)
+				(list cols set))
+			(filter (# (elem-get %0 3)) (sqlite-index-infos db (get :name entry))))))
+	(get :uniques entry))
 
 (defun sqlite-user-row (info rowid vals)
 	; (sqlite-user-row table_info rowid values) -> row
@@ -350,12 +352,12 @@
 
 (defun sqlite-index-entries (entry cols descs)
 	; (sqlite-index-entries entry positions descs) -> (payload ...)
-	;an index's entries made from its table's rows, in its order
-	(defq keys (map (lambda ((rowid vals))
-				(push (sqlite-key-values cols rowid vals) rowid))
+	;an index's entries made from its table's rows, in its order: each a key
+	;whose bytes sort as it does, its place after it, sorted by (cmp)
+	(defq keys (map (lambda ((rowid vals)) (push (sqlite-key-values cols rowid vals) rowid))
 			(get :rows entry))
-		descs (cat descs '(:nil)))
-	(map (const sqlite-record-str) (sort keys (lambda (a b) (sqlite-compare-list a b descs)))))
+		sorted (sort (map (# (cat (sqlite-sort-key %0 descs) (char-be (!) 4))) keys) (const cmp)))
+	(map (# (sqlite-record-str (elem-get keys (code-be %0 4 (- (length %0) 4))))) sorted))
 
 (defun sqlite-build (db)
 	; (sqlite-build db) -> (schema file)
