@@ -22,7 +22,9 @@
 ; track is made first and never changes; the land is made after, to fit
 ; it. The land of a circuit is as high as its hills, its noise moved by
 ; its seed. Its bank leans it into its bends, by how sharp they are, but
-; for a few, off camber.
+; a few by a lean of their own, of the seed, between +lean_least, off
+; camber, and +lean_most, most of them nearer that, as off camber hides
+; a bend from the driver coming to it.
 ;
 ; Along it: kerbs where it bends, chevron boards outside its sharp bends,
 ; gravel traps outside them where a car that does not make the bend runs
@@ -72,7 +74,7 @@
 ;of its radius, and how many control points it has a crossing at least
 (defq +rings (n2d 0.15) +knots (n2d 0.3) +eights (n2d 0.5)
 	+ring_size (n2d 0.62) +ring_threes (n2d 0.7) +ring_swell_3 (n2d 0.42) +ring_swell_5 (n2d 0.28) +ring_points 6
-	+tight_points ''(9 17) +tight_radius ''(620 320) +tight_spread ''(0.2 0.42) +tight_width ''(14 11) +tight_least ''(75 20)
+	+tight_points ''(9 17) +tight_radius ''(620 320) +tight_spread ''(0.2 0.42) +tight_width ''(20 16) +tight_least ''(75 20)
 	+hilly_hills ''(3 28) +hilly_grade ''(0.04 0.12) +eight_size (n2d 0.58) +knot_size (n2d 0.62) +knot_skew (n2d 0.15)
 	+knot_wide (n2d 2.4) +knot_points 4 +lobe_least (n2d 22)
 	;how far apart the samples are at most; how many steps of the spline to
@@ -111,11 +113,14 @@
 	+profile_seed 15485863 +land_shift (n2d 20000)
 	;a bank's lean of a sharpness, radians to 1 over metres, and at most
 	+bank_gain (n2d 15) +bank_max (n2d 0.12)
-	;of the bends that are kerbed, the share leant the other way, off
-	;camber, and at most how many, how much the other way, of a bend's lean,
-	;how far either way the lean turns over, in samples, how many passes of
+	;of the bends that are kerbed, the share leant a lean of their own,
+	;and at most how many; how much of a bend's lean each has, of the seed,
+	;1 as any, 0 flat, below 0 the other way, off camber: at least and at
+	;most, and the power of the pick taken, under 1 nearer the most; how
+	;far either way the lean turns over, in samples, how many passes of
 	;the box that is, and what its picks are seeded from, past the seed
-	+reverse_share (n2d 0.2) +reverse_most 2 +reverse_lean (n2d -0.6) +reverse_ease 12 +reverse_passes 2
+	+reverse_share (n2d 0.2) +reverse_most 2 +reverse_ease 12 +reverse_passes 2
+	+lean_least (n2d -0.3) +lean_most +double_1 +lean_bias +double_1/2
 	+reverse_seed 104729
 	;how far one road clears another where it crosses over it, a bridge's
 	;deck and the room under it, and how much of the grade the bumps that
@@ -249,15 +254,18 @@
 (defun circuit-banks (ks seed)
 	; (circuit-banks ks seed) -> doubles
 	;the road leant into its bends, the inside low, plus to the left side
-	;up; but a few of its bends, of the seed, the other way, off camber, at
+	;up; but a few of its bends, of the seed, a lean of their own, between
+	;+lean_least and +lean_most of it, nearer the most by +lean_bias, at
 	;most +reverse_most and each kerbed bend so by +reverse_share, the lean
 	;turning over smoothly into and out of each
 	(defq n (length ks) flip (fill (doubles) n +double_1) picks (iso-picks (+ seed +reverse_seed) 64)
-		reversed 0 banks (doubles))
+		leans (iso-picks (+ seed +reverse_seed 1) 64) reversed 0 banks (doubles))
 	(each (lambda ((i0 i1))
 			(when (and (< reversed +reverse_most) (< (elem-get picks (% (!) 64)) +reverse_share))
 				(setq reversed (inc reversed))
-				(each! (lambda () (elem-set flip (% (!) n) +reverse_lean)) '() i0 i1)))
+				(defq lean (+ +lean_least (* (- +lean_most +lean_least)
+					(exp (* +lean_bias (log (max (elem-get leans (% (!) 64)) (n2d 0.001))))))))
+				(each! (lambda () (elem-set flip (% (!) n) lean)) '() i0 i1)))
 		(circuit-runs ks (# (> (abs %0) (const (/ +double_1 +kerb_radius))))))
 	(times +reverse_passes (setq flip (profile-box flip +reverse_ease)))
 	(each (lambda (k f) (push banks (* f (max (neg +bank_max) (min +bank_max (* +bank_gain (neg k))))))) ks flip)

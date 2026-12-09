@@ -16,8 +16,9 @@
 ; or runs wide: the user's pointer and buttons, or a network, that sees
 ; the road ahead and the cars about it, never a line it is given, its own
 ; line its to find.
-; Only the user's car driven by hand is steered by its wheels, and that is
-; the app's, handling.inc.
+; A car may instead be steered by its wheel, (race-wheel), its two
+; settings its wheel and its foot: the user's car driven by hand so, and
+; the drivers trained to be.
 ;
 ; A race is (circuit line line_ks plan cars), each of the circuit's
 ; samples: how far across its line is, how sharp, and how fast its plan.
@@ -51,7 +52,7 @@
 (enums +car 0
 	(enum s v gone spin side colours gap rate breath
 		across slope angle route lane k braking touch touching steps
-		foot gear asked ask block held))
+		foot gear asked ask block held wheel))
 
 (defq
 	;how many steps of a race a driver's ask is held, a tenth of a second,
@@ -71,6 +72,21 @@
 	;its line and lane from the grid; the gap it never comes
 	;inside, and how hard it closes up to the car in front
 	+lane_rate +double_2 +lane_ease +double_3
+	;a car steered by its wheel, (race-wheel): how far its front wheels turn
+	;on full lock, radians, and the tightest it then turns, 1 over the
+	;radius, theirs over its wheelbase, 3.6 m
+	+wheel_lock (n2d 0.6) +wheel_k (n2d 0.19)
+	;and the speed at which its lock is half, less the faster, (race-lock)
+	+lock_fade (n2d 25)
+	;a car steered by its wheel: how much of its speed it loses a second
+	;on the grey past the kerb, how much of its way into its barrier it is
+	;turned from, and how far into the grey the barrier is, its side then
+	;inside a tunnel's walls, 1 m past the kerb, chunk.inc's +tube_side, and
+	;a bridge's parapet; the kerb slows it not at all, (car-advance)
+	+barrier_drag +double_1 +barrier_turn (n2d 3) +grey_wide (n2d 0.8)
+	;how much of the air's and the road's drag a car steered by its wheel
+	;feels coasting, its foot off both, (car-speed)
+	+coast_share (n2d 0.1)
 	;the fastest a foot moves, of its -1 to 1 a second, so none stamps
 	;from the brake to the throttle in no time; and how hard a car rolling
 	;off both pedals slows, m/s each second, its drag past it
@@ -153,7 +169,7 @@
 	;a car still on the grid so far round, on its slot's side
 	(list s +double_0 +double_0 +double_0 side colours gap rate +double_0
 		side +double_0 +double_0 :nil +double_0 +double_0 :nil 0 :nil 0 +double_0 0
-		(list +double_0 +double_0) 0 :nil +double_0))
+		(list +double_0 +double_0) 0 :nil +double_0 :nil))
 
 ;;;;;;;;;;;;;;;;
 ; the road
@@ -439,14 +455,27 @@
 	;+touch_deepest
 	(defq was_m (elem-get car +car_slope) turn (* +slope_turn dt) step (max (- s from_s) +step_least)
 		vv (max (* v v) +double_1) bend (race-turn race from_s s))
-	(setq m (max (- was_m turn) (min (+ was_m turn) (/ (- a from_a) step))))
+	;steered by its wheel, its way across the road turned as far as its
+	;wheel turns it in the world, less the road's bend under it, its tyres
+	;holding whatever its speed, never sliding, the sharpness its wheels
+	;are drawn at, (race-wheel); turned only as far as it goes forward,
+	;none standing still
+	(setq m (if (defq wheel (elem-get car +car_wheel))
+		(progn
+			(defq k (* wheel +wheel_k (race-lock v))
+				h (max (neg +slope_most) (min +slope_most (- (+ (atan was_m) (* k (- s from_s))) bend))))
+			(elem-set car +car_k k)
+			(/ (sin h) (cos h)))
+		(max (- was_m turn) (min (+ was_m turn) (/ (- a from_a) step)))))
 	(defq turned (+ bend (- (atan m) (atan was_m))) most (/ (* +car_grip step) vv))
 	(if (> (abs turned) (* most +grip_past)) (setq most (* most +grip_sliding)))
-	(when (> (abs turned) most)
+	(when (and (not wheel) (> (abs turned) most))
 		(defq h (max (neg +slope_most) (min +slope_most (+ (atan was_m) (- (if (> turned +double_0) most (neg most)) bend)))))
 		(setq v (max +double_0 (- v (* (min +scrub_most (* +grip_scrub (- (/ (* (abs turned) vv) step) +car_grip))) dt)))
 			m (/ (sin h) (cos h))))
-	(setq a (+ from_a (* m step)))
+	;across as far as its way takes it, a car steered by its wheel only as
+	;far as it goes forward
+	(setq a (+ from_a (* m (if wheel (- s from_s) step))))
 	(each (lambda (o)
 			(defq theirs (elem-get o +car_across))
 			(and (not (eql o car)) (< (abs (- (car-s-then o steps dt) s)) +car_long)
@@ -463,14 +492,23 @@
 	;at once a crawl, held to it +off_hold, and its way turned a little back
 	;to the road, so it is held back and rejoins; and on the kerb a little
 	;slower
-	(defq edge (race-edge race) out (+ edge +kerb_wide) held (elem-get car +car_held))
-	(when (> (abs a) out)
+	(defq edge (race-edge race) out (+ edge +kerb_wide) held (elem-get car +car_held) wall (if wheel (+ out +grey_wide) out))
+	;steered by its wheel, the kerb free, the grey past it treacle,
+	;+barrier_drag of its speed a second as long as it is on it, never
+	;stopped at once nor held, and a barrier +grey_wide into the grey: held
+	;at it, never moved back, its way into it eased away, +barrier_turn a
+	;second, so it comes round to run along it, never turned at once
+	(and wheel (> (abs a) out) (setq v (* v (max +double_0 (- +double_1 (* +barrier_drag dt))))))
+	(when (> (abs a) wall)
 		(defq side (if (> a +double_0) +double_1 +double_-1))
-		(setq a (* side out) m (* side (neg +off_back)) held +off_hold))
+		(setq a (* side wall))
+		(if wheel
+			(if (> (* m side) +double_0) (setq m (* m (max +double_0 (- +double_1 (* +barrier_turn dt))))))
+			(setq m (* side (neg +off_back)) held +off_hold)))
 	(when (> held +double_0)
 		(setq v (min v +off_crawl))
 		(elem-set car +car_held (- held dt)))
-	(if (> (abs a) edge) (setq v (* v (- +double_1 (* +kerb_slow dt)))))
+	(and (not wheel) (> (abs a) edge) (setq v (* v (- +double_1 (* +kerb_slow dt)))))
 	(defq moved (* v dt))
 	(elem-set car +car_s s)
 	(elem-set car +car_v v)
@@ -533,10 +571,16 @@
 		revs (/ speed (elem-get *gear_tops* gear)) step (* dt +foot_most)
 		foot (max (- was step) (min (+ was step) (max +double_-1 (min +double_1 (ifn y +double_0)))))
 		go (max +double_0 foot) stop (max +double_0 (neg foot)) rolling (+ (* +car_drag speed speed) +car_roll)
+		;steered by its wheel, coasting it keeps its speed: no engine
+		;braking, and of the air and the road only +coast_share off the
+		;throttle, all of them as far as it is down, so a little throttle
+		;never slows it more than none
+		wheel (elem-get car +car_wheel)
+		rolling (if wheel (* rolling (+ +coast_share (* (- +double_1 +coast_share) go))) rolling)
 		;all the way down it pulls at least as hard as it did before the
 		;air's drag, so it is never held short of what its route lets it
 		pull (- (* go (max (+ +double_1/2 rolling) (gear-pull gear speed))) rolling
-			(* stop +car_brake) (* (- +double_1 go) +engine_brake revs revs))
+			(* stop +car_brake) (if wheel +double_0 (* (- +double_1 go) +engine_brake revs revs)))
 		v (if (> speed most) (max most (- speed (* dt +car_brake)))
 			(max +double_0 (min most (+ speed (* dt pull))))))
 	(elem-set car +car_gear gear)
@@ -544,6 +588,26 @@
 	(elem-set car +car_braking (or (> stop +double_0) (> speed most)))
 	(elem-set car +car_v v)
 	v)
+
+(defun race-lock (v)
+	; (race-lock v) -> share
+	;how much of its full lock a car steered by its wheel has at speed v,
+	;all standing, half at +lock_fade, less the faster, as a car's
+	;steering at speed
+	(defq q (/ v +lock_fade))
+	(/ +double_1 (+ +double_1 (* q q))))
+
+(defun race-wheel (race car wheel)
+	; (race-wheel race car wheel) -> x
+	;a car steered by its wheel, its setting, -1 to 1, not a path to a
+	;lane: in the middle it goes straight on, the road bending under it,
+	;turned it turns as sharply as its wheel is turned, all of it on lock
+	;+wheel_k standing, less the faster, (race-lock), its tyres holding at
+	;any speed, (car-advance); and the x to drive it by, (race-drive), where it is
+	;across the road, its path planned there only to see the cars in its
+	;way
+	(elem-set car +car_wheel wheel)
+	(max +double_-1 (min +double_1 (/ (elem-get car +car_across) (race-edge race)))))
 
 (defun race-drive (race car x y dt)
 	; (race-drive race car x y dt)

@@ -22,7 +22,6 @@
 (import "lib/task/watch.inc")
 (import "lib/streams/lz4.inc")
 (import "./cast.inc")
-(import "./handling.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
 (import "lib/audio/wav.inc")
@@ -109,35 +108,23 @@
 	;how far ahead of it it looks and how high, along the way it goes, and
 	;how fast the view eases to that way
 	+chase_back (n2d 6.5) +chase_over (n2d 2.1) +chase_ahead (n2d 20) +chase_look (n2d 0.9) +look_ease (n2d 10)
-	;driven by hand: the pointer across the picture is the steering wheel,
-	;its middle straight, a little either side of it still, gentle near the
-	;middle and more towards the edges, of the cube of how far out, as far
-	;as the front wheels turn so far out from the middle, of the way to the
-	;picture's edge, so a small hand steers, less the faster the car goes,
-	;so the hand that takes a hairpin only eases it round a fast bend, and
-	;as fast as they turn; the left button the throttle and the right the brake,
-	;each all the way down or up in a fifth of a second, and neither the speed
-	;it had held, so much more throttle a m/s under it; how long after the
-	;pointer leaves the picture it is let go of; the short steps the car
-	;moves on in, handling.inc; how far its middle keeps from the road's
-	;edge, half its width, and scraping along it, how much of its speed it
-	;loses a second and how fast it turns to run with the road; how near
-	;across another car it is not passing it; half its width, the car's
-	;width and length to another, race.inc
-	+dead (n2d 0.06) +wheel_reach (n2d 0.3) +steer_expo (n2d 0.8) +steer_lock (n2d 0.25) +steer_least (n2d 0.04) +steer_fade (n2d 18)
-	+steer_rate (n2d 0.7)
-	+left_button 1 +right_button 4 +pedal_rate +double_5 +hold_gain (n2d 0.3) +pointer_gone 150000 +handle_step (n2d 0.004)
-	+wall_scrub (n2d 0.8) +wall_turn +double_4
-	;how fast a button held swings the foot, of its -1 to 1 a second: at
-	;first, how much faster each second it is held, and at most, race.inc's
-	;+foot_most, so a tap is a nudge and a hold a stamp
-	+swing_least +double_1/2 +swing_grow (n2d 3.5)
-	;the auto pilot steering, the hand on its pedals, race.inc,
-	;(race-drive): the pointer over the picture across, x, -1 to 1, where
-	;across the road the car keeps, all the way to an edge so far out
-	;either side of the middle, the road's middle in the middle, the buttons
-	;the throttle and the brake, (point-pedals)
-	+point_reach (n2d 0.8)
+	;the pointer moved over the picture sets the wheel where it is across
+	;it: the middle straight, full lock so far either side of it, of the
+	;way to the picture's edge, all of it, at its edges; left alone, the
+	;wheel stays where it was; still a little either side of the middle,
+	;and gentle near it, of the cube of how far out, so a straight is held
+	+mouse_reach +double_1 +mouse_dead (n2d 0.05) +mouse_expo (n2d 0.7)
+	;and only over the picture's bottom half, where up and down it is the
+	;foot: a flat band in its middle, +mouse_flat of the picture's height,
+	;coasting, above it the throttle to all of it at the picture's middle,
+	;below it the brake to all of it at its bottom, a flat bottomed U
+	+mouse_flat (n2d 0.125)
+	;the hands, the wheel and the foot shown in the top left as the map is
+	;in the top right: the ring's width and how far the wheel turns at
+	;either end, radians, and the colours of the ring, its mark, the
+	;foot's bar, the throttle and the brake
+	+hands_ring 0.05 +hands_turn (n2d 2.36) +hands_rim 0xc0e8e8e8 +hands_mark 0xffff9020
+	+hands_bar 0x60ffffff +hands_gas 0xe040d040 +hands_stop 0xe0e04040
 	;this car's paint and second colour
 	+my_livery (floats (n2f 0.04) (n2f 0.04) (n2f 0.045) (n2f 0.9) (n2f 0.08) (n2f 0.06))
 	;the rungs of detail, lib/gpu/detail.inc, (Details), the least of it
@@ -241,9 +228,6 @@
 	car_morphs (list (doubles (* +morph_from +car_fine) (* +morph_to +car_fine))
 		(doubles (* +morph_from +car_coarse) (* +morph_to +car_coarse))
 		(doubles +morph_never (+ +morph_never +double_1)))
-	;how much of its speed this car driven by hand loses a second touching
-	;one side by side
-	+touch_scrub +double_1/2
 	+wheelbase (n2d 3.6) +steer_show +double_3
 	;the colours of the cars, each its paint and its second colour
 	+liveries ''(((0.72 0.02 0.02) (0.95 0.95 0.95)) ((0.02 0.07 0.40) (0.95 0.75 0.05))
@@ -312,10 +296,9 @@
 	music :nil music_on :t
 	;is the ride held still
 	riding :t
-	;who drives this car: the auto pilot, :auto, the hand steering and the
-	;auto pilot's pedals, :steer, or the hand all of it, :drive; where the
-	;pointer is on the picture, across and up, -1 to 1, :nil off it, the buttons held,
-	;and when it left; how far across the road the car is, its way from
+	;who drives this car: the auto pilot, :auto, or the hand, :manual, or
+	;the drivers trained are watched, :train; how far across the road the
+	;car is, its way from
 	;the world's x, how fast it slides to its right, how fast it turns,
 	;how far its front wheels are steered, its throttle and its brake; how
 	;far off its line it was as the auto pilot took it again, and where
@@ -324,14 +307,12 @@
 	;the speed it keeps in the middle band, how far it pulls its line to
 	;the right, -1 to 1, how far across the road it goes a metre round it,
 	;and the path it planned last
-	mode :auto stick :nil pressed 0 left_at 0 held +double_0
-	;where the buttons have put this car's foot, -1 to 1, (point-pedals),
-	;and how long one has been held, so the longer the faster it swings
-	foot_want +double_0 foot_held +double_0
-	;this car driven by hand touching another, so a touch held is one
-	hand_touching :nil
+	mode :auto
+	;driven by hand, its two settings where the pointer has put them, its
+	;steering wheel and its foot, each -1 to 1, (mouse-wheel) (mouse-foot)
+	wheel_want +double_0 foot_want +double_0
 	;the modes, in the order of their buttons
-	+modes ''(:auto :steer :drive :train)
+	+modes ''(:auto :manual :train)
 	;watching the drivers trained race, :train, the race the training kept,
 	;train.lisp, played back, the training started and stopped from the
 	;Telemetry app: ms in a second; the race's cars, their
@@ -439,7 +420,7 @@
 		(ui-tool-bar *ride* ()
 			(ui-buttons (+sym_filled_circle) +event_ride))
 		;who drives: the auto pilot, the hand steering, or the hand all of it
-		(. (ui-radio-bar *mode* (+sym_auto +sym_route +sym_select +sym_media_live) (:paper :paper_toolbar2)) :connect +event_mode)
+		(. (ui-radio-bar *mode* (+sym_auto +sym_route +sym_media_live) (:paper :paper_toolbar2)) :connect +event_mode)
 		(ui-tool-bar *music* ()
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
@@ -450,9 +431,11 @@
 		;the map in the top right over the picture, see through: the plan
 		;of the circuit, and over it where the eye is and the way it looks
 		(ui-element *map* (map-canvas (/ (second +small) +map_part)))
-		(ui-element *marker* (map-canvas (/ (second +small) +map_part)))))
+		(ui-element *marker* (map-canvas (/ (second +small) +map_part)))
+		;the hands in the top left, the wheel and the foot, driven by hand
+		(ui-element *hands* (map-canvas (/ (second +small) +map_part)))))
 
-(ui-tool-tips *mode* '("auto pilot" "point" "drive" "training, live"))
+(ui-tool-tips *mode* '("auto pilot" "manual" "training, live"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun argb (rgb)
@@ -585,16 +568,16 @@
 	(plan-dot *marker* map_fit (- (first me_at) lo_x) (- (third me_at) lo_z) +map_eye +map_eye_rim)
 	(. *marker* :swap +swap_write))
 
-(defun map-back (size)
-	; (map-back size)
+(defun map-back (canvas size)
+	; (map-back canvas size)
 	;the map's dark back, its edge feathered into the frame behind it, not
 	;cut: +map_feather rounded squares, each a pixel inside the one before,
 	;and as faint, so it darkens from none at its edge to all of it inside
 	;the margin round the plan
-	(. *map* :set_color +map_back)
+	(. canvas :set_color +map_back)
 	(each! (lambda ()
 			(defq in (n2q (n2d (!))) r (n2q (n2d (- (+ +map_feather 2) (!)))))
-			(. *map* :fpoly 0.0 0.0 +winding_none_zero (list (path-gen-rect in in (- size in) (- size in) r r (path)))))
+			(. canvas :fpoly 0.0 0.0 +winding_none_zero (list (path-gen-rect in in (- size in) (- size in) r r (path)))))
 		'() 0 +map_feather))
 
 (defun map-draw ()
@@ -605,7 +588,7 @@
 		(setq map_plan (cat (circuit-plan circuit) (list seed))))
 	(setq map_fit (plan-fit map_plan map_px map_px +map_margin) map_lo (elem-get map_plan 4))
 	(. *map* :fill 0)
-	(map-back (n2q (n2d map_px)))
+	(map-back *map* (n2q (n2d map_px)))
 	(plan-draw *map* map_plan map_fit)
 	(. *map* :swap +swap_write)
 	(marker-draw))
@@ -619,13 +602,55 @@
 	(bind '(w h) size)
 	(defq px (/ h +map_part))
 	(when (/= px map_px)
-		(. *map* :sub) (. *marker* :sub)
-		(setq *map* (map-canvas px) *marker* (map-canvas px) map_px px)
+		(. *map* :sub) (. *marker* :sub) (. *hands* :sub)
+		(setq *map* (map-canvas px) *marker* (map-canvas px) *hands* (map-canvas px) map_px px)
 		(if circuit (map-draw)))
 	(each (lambda (view)
 			(. *backdrop* :add_front view)
 			(. view :change (- w px +map_in) +map_in px px))
-		(list *map* *marker*)))
+		(list *map* *marker*))
+	(. *backdrop* :add_front *hands*)
+	(. *hands* :change +map_in +map_in px px))
+
+(defun hands-spoke (cx cy a from to w)
+	; (hands-spoke cx cy a from to w) -> path
+	;a bar of the wheel from the middle out, its way a radians round from
+	;the top, from and to how far out, w wide
+	(defq dx (n2q (sin a)) dy (neg (n2q (cos a))) nx (* (neg dy) w 0.5) ny (* dx w 0.5)
+		x0 (+ cx (* dx from)) y0 (+ cy (* dy from)) x1 (+ cx (* dx to)) y1 (+ cy (* dy to)))
+	(path (+ x0 nx) (+ y0 ny) (+ x1 nx) (+ y1 ny) (- x1 nx) (- y1 ny) (- x0 nx) (- y0 ny)))
+
+(defun hands-draw ()
+	; (hands-draw)
+	;the hands driving this car, in the top left: the steering wheel, its
+	;rim, three spokes and hub, a mark at its top, turned as far as it is,
+	;and a bar, the foot, green up from its middle as far as the throttle
+	;is down, red down as far as the brake is; driven by the auto pilot,
+	;none
+	(. *hands* :fill 0)
+	(when (hand-mode?)
+		(defq wheel (* wheel_want (race-lock speed)) gas (max +double_0 foot_want) stop (max +double_0 (neg foot_want)))
+		(defq s (n2q (n2d map_px)) cx (* s 0.4) cy (* s 0.5) r (* s 0.3) w (* s +hands_ring)
+			a (* wheel +hands_turn) in (- r w) hub (* r 0.22)
+			bx (* s 0.8) bw (* s 0.1) top (* s 0.15) mid (* s 0.5) half (* s 0.35))
+		(map-back *hands* s)
+		(.-> *hands*
+			(:set_color +hands_rim)
+			(:fpoly 0.0 0.0 +winding_odd_even (list (path-gen-arc cx cy 0.0 +fp_2pi r (path)) (path-gen-arc cx cy 0.0 +fp_2pi in (path))))
+			(:fpoly 0.0 0.0 +winding_none_zero (list
+				(path-gen-arc cx cy 0.0 +fp_2pi hub (path))
+				(hands-spoke cx cy (- a +double_hpi) 0.0 in (* w 1.2))
+				(hands-spoke cx cy (+ a +double_hpi) 0.0 in (* w 1.2))
+				(hands-spoke cx cy (+ a +double_pi) 0.0 in (* w 1.2))))
+			(:set_color +hands_mark)
+			(:fpoly 0.0 0.0 +winding_none_zero (list (hands-spoke cx cy a (- in (* w 0.3)) (+ r (* w 0.3)) (* w 1.6))))
+			(:set_color +hands_bar)
+			(:fpoly 0.0 0.0 +winding_none_zero (list (path-gen-rect bx top (+ bx bw) (- s top) 0.0 0.0 (path))))
+			(:set_color +hands_gas)
+			(:fpoly 0.0 0.0 +winding_none_zero (list (path-gen-rect bx (- mid (* half (n2q gas))) (+ bx bw) mid 0.0 0.0 (path))))
+			(:set_color +hands_stop)
+			(:fpoly 0.0 0.0 +winding_none_zero (list (path-gen-rect bx mid (+ bx bw) (+ mid (* half (n2q stop))) 0.0 0.0 (path))))))
+	(. *hands* :swap +swap_write))
 
 ;;;;;;;;;;;;;;;;
 ; the circuit
@@ -789,7 +814,7 @@
 (defun hand-mode? ()
 	; (hand-mode?) -> :t | :nil
 	;this car driven by the user's hand, steered or driven
-	(find mode '(:steer :drive)))
+	(eql mode :manual))
 
 (defun grid-argbs (n)
 	; (grid-argbs n) -> (mine (argb ...))
@@ -834,6 +859,8 @@
 		others)
 		my_car (car-make ride (grid-side +cars) (live-colours mine) +eye_gap +eye_rate))
 	(race-field race (cat cars (list my_car)))
+	;the hand's wheel straight
+	(setq wheel_want +double_0)
 	(setq my_colours (live-colours mine) my_argb mine car_argbs others)
 	(cast-begin))
 
@@ -1370,29 +1397,6 @@
 	(defq g (elem-get my_car +car_gear))
 	(unless (= g gear) (setq clutch (if (> g gear) +clutch_time +down_clutch) gear g)))
 
-(defun point-pedals (dt)
-	; (point-pedals dt) -> y
-	;where the buttons put the foot, as a network asks it, (race-nn): the
-	;left held swings it toward the throttle, the right toward the brake,
-	;slowly at first, +swing_least, then faster the longer it is held, to
-	;+foot_most; neither held it stays where it is, its throttle or brake
-	;held; both, it comes off both, 0, rolling
-	(defq left (bits? pressed +left_button) right (bits? pressed +right_button))
-	(cond
-		((and left right) (setq foot_want +double_0 foot_held +double_0))
-		((or left right)
-			(setq foot_held (+ foot_held dt))
-			(defq by (* dt (min +foot_most (+ +swing_least (* +swing_grow foot_held)))))
-			(setq foot_want (max +double_-1 (min +double_1 (+ foot_want (if left by (neg by)))))))
-		((setq foot_held +double_0)))
-	foot_want)
-
-(defun point-across ()
-	; (point-across) -> x
-	;where across the road the pointer asks the car keep, x, -1 to 1, all
-	;of it within +point_reach of the middle, the middle off the picture
-	(if stick (max +double_-1 (min +double_1 (/ (first stick) +point_reach))) +double_0))
-
 (defun my-drive (x y dt)
 	; (my-drive x y dt)
 	;this car driven a step as the race drives any, (race-drive), by x and
@@ -1403,7 +1407,7 @@
 	(if (> clutch +double_0) (setq clutch (- clutch dt)))
 	(setq ride (elem-get my_car +car_s) across (elem-get my_car +car_across) speed (elem-get my_car +car_v)
 		angle (elem-get my_car +car_angle) ridden (elem-get my_car +car_gone) braking (elem-get my_car +car_braking)
-		held speed steer (* +steer_show +wheelbase (elem-get my_car +car_k))
+		steer (* +steer_show +wheelbase (elem-get my_car +car_k))
 		slide +double_0 yaw +double_0))
 
 (defun my-car-is ()
@@ -1420,108 +1424,27 @@
 	(elem-set my_car +car_route :nil)
 	(elem-set my_car +car_steps (inc (elem-get my_car +car_steps))))
 
-(defun pedal-to (at want dt)
-	; (pedal-to at want dt) -> double
-	;a pedal on its way down or up to where it is wanted
-	(+ at (max (neg (* dt +pedal_rate)) (min (* dt +pedal_rate) (- want at)))))
-
-(defun hand-wheel ()
-	; (hand-wheel) -> double
-	;where the hand has the steering wheel, -1 to 1, all the way to the
-	;right at 1: the pointer across the picture, all of it within
-	;+wheel_reach of the middle, still a little either side of it, (+dead),
-	;and gentle near it, (+steer_expo); straight with the pointer off the
-	;picture
-	(defq sx (if stick (max +double_-1 (min +double_1 (/ (first stick) +wheel_reach))) +double_0)
-		out (if (> (abs sx) +dead) (/ (- sx (if (> sx +double_0) +dead (neg +dead))) (- +double_1 +dead)) +double_0))
-	(+ (* out (- +double_1 +steer_expo)) (* +steer_expo out out out)))
-
-(defun hand-pedals ()
-	; (hand-pedals) -> (throttle brake)
-	;the pedals wanted, driven by hand: the left button held the throttle,
-	;the right the brake; neither, the speed it had as the last was let go
-	;held, the throttle the air's drag and the engine's take there, and
-	;more or less for how far under or over it is, (+hold_gain)
+(defun mouse-foot (y)
+	; (mouse-foot y) -> foot
+	;the foot where the pointer is up the picture's bottom half, y -1 to 0:
+	;coasting in a band +mouse_flat of the picture's height about the half's
+	;middle, the throttle above it to all at the picture's middle, the
+	;brake below it to all at its bottom
+	;the picture 2 high, y -1 to 1, so the band's half is +mouse_flat
+	(defq u (+ y +double_1/2) band +mouse_flat far (- +double_1/2 band))
 	(cond
-		((bits? pressed +left_button) (setq held speed) (list +double_1 +double_0))
-		((bits? pressed +right_button) (setq held speed) (list +double_0 +double_1))
-		(:t (defq pull (min +car_traction (/ +car_power (max speed +double_1)))
-				off (+ (/ (+ (* +car_drag speed speed) +coast_least) (+ pull +coast_least)) (* (- held speed) +hold_gain)))
-			(list (max +double_0 (min +double_1 off)) (max +double_0 (min +double_1 (/ (* (neg off) pull) +car_brake)))))))
+		((> (abs u) band) (max +double_-1 (min +double_1 (/ (- u (if (> u +double_0) band (neg band))) far))))
+		(+double_0)))
 
-(defun hand-on (dt)
-	; (hand-on dt)
-	;this car driven by hand: its front wheels turned to the pointer, as
-	;fast as they turn, as far as its speed lets, its pedals to the buttons,
-	;and moved on in short steps by its handling,
-	;handling.inc, no power to the wheels with its clutch out. Kept on the
-	;road: at its edge it goes no further out, loses speed scraping along
-	;it and turns to run with the road. It comes no nearer the back of a
-	;car in front that it is not passing than the auto pilot would, braked
-	;out of it, and is held off one alongside as the others are,
-	;(touch-side)
-	(defq from_ride ride from_across across q (/ speed +steer_fade) lock (+ +steer_least (/ (- +steer_lock +steer_least) (+ +double_1 (* q q))))
-		want (* lock (hand-wheel)) turn (* dt +steer_rate))
-	(setq steer (+ steer (max (neg turn) (min turn (- want steer)))))
-	(bind '(gas stop) (hand-pedals))
-	(setq throttle (pedal-to throttle gas dt) brake (pedal-to brake stop dt) braking (< throttle +double_1/10))
-	(if (> clutch +double_0) (setq clutch (- clutch dt)))
-	;the road's way here, unit, how far round a metre along it goes, and
-	;how far out from its middle the car's may go
-	(defq t3 (nums-sub (road-at (+ ride +double_1) across) (road-at (- ride +double_1) across))
-		rate (/ +double_2 (max +double_1/10 (sqrt (nums-dot t3 t3))))
-		tl (max +double_1/10 (sqrt (+ (* (first t3) (first t3)) (* (third t3) (third t3)))))
-		tx (/ (first t3) tl) tz (/ (third t3) tl) road (atan2 tz tx)
-		edge (- (* (. circuit :find :width) +double_1/2) +car_half)
-		n (max 1 (n2i (ceil (/ dt +handle_step)))) h (/ dt (n2d n)) gas (if (> clutch +double_0) +double_0 throttle))
-	(times n
-		(bind '(vx vy r) (car-step speed slide yaw steer gas brake h))
-		(setq angle (+ angle (* r h)))
-		(defq c (cos angle) sn (sin angle) wx (- (* vx c) (* vy sn)) wz (+ (* vx sn) (* vy c))
-			along (+ (* wx tx) (* wz tz)) out (- (* wz tx) (* wx tz)))
-		(setq ride (+ ride (* along h rate)) across (+ across (* out h)))
-		(when (> (abs across) edge)
-			;at the edge, no further out, scraping along it, turning to
-			;run with it if pointing out, its turn damped
-			(defq side (if (> across +double_0) +double_1 +double_-1) keep (max +double_0 (- +double_1 (* h +wall_scrub)))
-				turn (min +double_1 (* h +wall_turn)) rel (- angle road))
-			(setq rel (- rel (* +double_2pi (floor (/ (+ rel +double_pi) +double_2pi)))))
-			(if (> (* rel side) +double_0) (setq angle (- angle (* rel turn))))
-			(setq across (* side edge) r (* r (- +double_1 turn))
-				c (cos angle) sn (sin angle) along (* along keep) out (if (> (* out side) +double_0) +double_0 (* out keep))
-				wx (- (* along tx) (* out tz)) wz (+ (* along tz) (* out tx))
-				vx (max +double_0 (+ (* wx c) (* wz sn))) vy (- (* wz c) (* wx sn))))
-		(setq speed vx slide vy yaw r))
-	;the other cars: behind one in its way, nearer its back than the auto
-	;pilot would come, braked as hard as it brakes while faster than it,
-	;never through it nor moved back; alongside one, never further into
-	;it, pushed off if in too far, (touch-side), losing a little speed for
-	;the touch
-	(defq touched :nil)
-	(each (lambda (car)
-			;where it is at the end of this step, it moved yet or not, (car-s-then)
-			(defq at (car-s-then car (elem-get my_car +car_steps) dt) by (- at ride)
-				theirs (elem-get car +car_across) least (+ +car_long +gap_floor))
-			(when (or (< (abs (- theirs across)) (+ +car_wide +side_room)) (< (abs (- theirs from_across)) (+ +car_wide +side_room)))
-				(cond
-					;in its lane or touching it and not alongside it, F1's rule,
-					;it has the corner
-					((> by +alongside_by)
-						(when (and (< by least) (< (abs (- theirs across)) (+ +car_wide +touch_near)))
-							(defq vc (elem-get car +car_v))
-							(if (> speed vc) (setq speed (max vc (- speed (* dt +car_brake))) braking :t))
-							(setq ride (max from_ride (min ride (- at +car_long))))))
-					((> by (neg +car_long))
-						(bind '(to touch) (touch-side from_across across theirs dt hand_touching))
-						(setq across to)
-						(when touch
-							(setq speed (* speed (- +double_1 (* dt +touch_scrub))) slide +double_0 touched :t))))))
-		cars)
-	(setq hand_touching touched))
-
-;;;;;;;;;;;;;;;;
-; the drivers trained, their race the training kept played
-;;;;;;;;;;;;;;;;
+(defun mouse-wheel (x)
+	; (mouse-wheel x) -> wheel
+	;the wheel where the pointer is across the picture, x -1 to 1: full lock
+	;+mouse_reach either side of the middle, still within +mouse_dead of it,
+	;gentle near it, +mouse_expo of the cube; how much lock that is less the
+	;faster the car goes, race.inc's (race-lock)
+	(defq w (max +double_-1 (min +double_1 (/ x +mouse_reach)))
+		out (if (> (abs w) +mouse_dead) (/ (- w (if (> w +double_0) +mouse_dead (neg +mouse_dead))) (- +double_1 +mouse_dead)) +double_0))
+	(+ (* out (- +double_1 +mouse_expo)) (* +mouse_expo out out out)))
 
 (defun live-start ()
 	; (live-start)
@@ -1550,9 +1473,9 @@
 		((and (eql to :train) (not (eql mode :train))) (live-start))
 		((and (eql mode :train) (not (eql to :train))) (live-stop)))
 	(defq was mode)
-	(setq mode to held speed)
+	(setq mode to)
 	;this car black driven by hand, the user's, else its driver's colour
-	(unless (eql (hand-mode?) (find was '(:steer :drive)))
+	(unless (eql (hand-mode?) (eql was :manual))
 		(setq my_argb (first (grid-argbs 0)) my_colours (live-colours my_argb)))
 	;watching, a grid of every car the training's race has, however many
 	;the roster gave the last, (cars-grid), so each is placed as it raced
@@ -1560,11 +1483,17 @@
 	;back from watching, this app's race said begun again
 	(and (eql was :train) (not (eql to :train)) circuit (cast-begin))
 	(when my_car
-		(elem-set my_car +car_lane +double_0)
+		;its lane from where it is across the road by hand, the wheel moving
+		;it from there, (race-wheel); the middle for the auto pilot
+		(elem-set my_car +car_lane (if (eql to :manual)
+			(max +double_-1 (min +double_1 (/ (elem-get my_car +car_across) (race-edge race)))) +double_0))
+		;steered by its wheel by hand, by its path else, (race-wheel)
+		(elem-set my_car +car_wheel (if (eql to :manual) +double_0))
 		(elem-set my_car +car_route :nil)
 		(elem-set my_car +car_gear gear)
 		;the buttons take the foot from where it is
-		(setq foot_want (elem-get my_car +car_foot) foot_held +double_0)))
+		(setq foot_want (elem-get my_car +car_foot)))
+	(setq wheel_want +double_0))
 
 (defun live-read ()
 	; (live-read) -> (thing ...)
@@ -1685,13 +1614,11 @@
 (defun car-on (dt)
 	; (car-on dt)
 	;the car on after so long. Driven by the roster's last driver, (race-nn),
-	;as the others are driven; or with the hand on it, by the pointer, each
-	;along its path, (my-drive); or the hand's, (hand-on). Its
+	;as the others are driven; or by the hand, the pointer's wheel and foot,
+	;each along its path, (my-drive). Its
 	;gears, (gears-on), and its engine's pitch following the revs. Held, it
 	;stops
 	(defq i (% (+ (% (n2i (floor (/ ride (. circuit :find :step)))) (length plan)) (length plan)) (length plan)))
-	;the pointer let go of a moment after it leaves the picture
-	(and (> left_at 0) (> (- (pii-time) left_at) +pointer_gone) (setq stick :nil pressed 0 left_at 0))
 	(cond
 		;watching the drivers trained race: where the race says
 		((eql mode :train)
@@ -1712,14 +1639,14 @@
 				(my-drive x y h))
 			(if my_cast (cast-asked my_cast (length cars) xy))
 			(race-gear-on))
-		((eql mode :steer)
-			(defq x (point-across) y (point-pedals dt))
+		;by hand: the pointer sets its two settings, its steering wheel and its
+		;foot, and it is driven by them as any car is, (race-wheel)
+		(:t (defq x (race-wheel race my_car wheel_want) y foot_want)
 			(if my_cast (cast-asked my_cast (length cars) (list x y)))
 			(my-drive x y dt)
-			(race-gear-on))
-		(:t (hand-on dt)
-			(my-car-is)
-			(gears-on dt :nil i)))
+			;its front wheels drawn as far as its wheel turns them
+			(setq steer (* wheel_want +wheel_lock (race-lock speed)))
+			(race-gear-on)))
 	(setq pitch (+ pitch (* (min +double_1 (* dt (if (> clutch +double_0) +pitch_shift +pitch_follow))) (- (gear-pitch speed gear) pitch)))))
 
 (defun moving? ()
@@ -1738,7 +1665,6 @@
 	;race does, held or not, held only quiet, no crowd cheering
 	(when (moving?)
 		(defq was ride)
-		(unless (find mode '(:auto :steer :train)) (setq ridden (+ ridden (* speed dt))))
 		(setq my_spin (+ my_spin (min (/ (* speed dt) +wheel_r) +spin_step)))
 		(if riding (crowds-cheer)))
 	(setq me (my-frame))
@@ -1860,6 +1786,7 @@
 			(push draws (list mid vvals road_p near_pics road_files)))))
 	(def render :clear (argb haze))
 	(if (= (% frames +map_every) 0) (marker-draw))
+	(hands-draw)
 	(defq scene (cat draws
 		;the moon, the eye's way to it the same however far the eye goes, as
 		;anything in the sky, turning slowly on its leaning axis
@@ -2010,12 +1937,15 @@
 (defun pointer-at (id rx ry)
 	; (pointer-at id rx ry) -> :nil | (sx sy)
 	;where on the picture the pointer is, -1 to 1 across and up, rx ry on
-	;the view it is over, the picture or the map on it, :nil over neither
+	;the view it is over, the picture, the map or the hands on it, :nil
+	;over none
 	(bind '(w h) size)
 	(cond
 		((= id (. *canvas* :get_id)))
 		((or (= id (. *marker* :get_id)) (= id (. *map* :get_id)))
 			(setq rx (+ rx (- w map_px +map_in)) ry (+ ry +map_in)))
+		((= id (. *hands* :get_id))
+			(setq rx (+ rx +map_in) ry (+ ry +map_in)))
 		((setq w :nil)))
 	(if w (list (- (/ (n2d (* 2 rx)) (n2d w)) +double_1) (- +double_1 (/ (n2d (* 2 ry)) (n2d h))))))
 
@@ -2069,7 +1999,7 @@
 	;never opened watching the drivers trained, which would start their
 	;training unasked: the auto pilot then
 	(setq mode (. *config* :find :mode))
-	(if (eql mode :train) (setq mode :auto))
+	(unless (find mode '(:auto :manual)) (setq mode :auto))
 	(. *mode* :set_selected (find mode +modes))
 	(sounds-open)
 	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
@@ -2142,21 +2072,14 @@
 						(music-show))
 					((= id +event_mode)
 						(mode-set (elem-get +modes (. *mode* :get_selected))))
-					;the pointer over the picture, or the map on it, is the
-					;steering wheel, and its buttons the pedals. A first press
-					;says which button by its number, 3 the right, a move with
-					;them down says them as bits. Let go of a moment after it
-					;leaves, not as it goes from the picture onto the map
+					;driven by hand, the pointer over the picture's bottom half,
+					;or the map or hands on it, is the steering wheel where it
+					;is across and the foot where it is up, both at once, its
+					;buttons nothing to them
 					((and (= (getf msg +ev_msg_type) +ev_type_mouse)
 							(defq at (pointer-at id (getf msg +ev_msg_mouse_rx) (getf msg +ev_msg_mouse_ry))))
-						(setq stick at left_at 0)
-						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(and (= pressed 0) (/= buttons 0)
-							(setq buttons (case buttons (2 2) (3 +right_button) (:t +left_button))))
-						(setq pressed buttons)
-						(. *window* :event msg))
-					((and (= (getf msg +ev_msg_type) +ev_type_exit) (pointer-at id 0 0))
-						(setq left_at (pii-time))
+						(and (hand-mode?) (<= (second at) +double_0)
+							(setq wheel_want (mouse-wheel (first at)) foot_want (mouse-foot (second at))))
 						(. *window* :event msg))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last is not still out

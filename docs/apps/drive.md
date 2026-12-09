@@ -8,9 +8,8 @@ tasks as they come into view. Drive plays the user's Jukebox favourites in
 the background.
 
 Each circuit has its land, its woods, a day and a night, and a field of
-cars. The user's car is driven by an autopilot, by the autopilot with a hand
-on it, or by hand. The eye, the camera, rides behind the user's car and
-above it.
+cars. The user's car is driven by an autopilot or by hand, with the mouse.
+The eye, the camera, rides behind the user's car and above it.
 
 This document has five parts. What is in it describes what the user sees
 and hears, and Using it the controls. How it is made lists the source files
@@ -44,7 +43,12 @@ view wants to the picture on the screen.
   or too sharp has its waves made a fifth smaller, again and again, until
   they are not.
 
-* The road leans into its bends, and into a few of them the other way.
+* The road leans into its bends, a few of them by a lean of their own,
+  between a little the other way and all of it, most of them nearer all,
+  as a bend off camber is hidden from the driver coming to it. It is 16 to
+  20 m wide, the twistier the circuit the narrower, some eight to ten cars'
+  widths, wider than F1's 12 to 15 m, which is too tight to drive with a
+  mouse.
 
 * A pick of the seed that turns back on itself, a kink, is never used, and
   no bend is tighter than 15 m round. Where the spline puts all of a
@@ -295,31 +299,22 @@ view wants to the picture on the screen.
   higher its revs; flat out from its top speed the brakes bring it to 50
   km/h in 2.1 s.
 
-* The user's car is driven in one of three ways:
+* The user's car is driven in one of two ways:
   * By the autopilot, the roster's last driver, as the other cars are.
-  * Point: the user drives the car the drivers do, its steering and gears
-    done for them, freed of the wheel, and its throttle and brake theirs.
-    Each frame its path is a curve from where the car is, the way it
-    points, to where it is committed to be half a second ahead, on the
-    path it planned before; from there a curve to where across the road
-    the pointer asks, two seconds ahead; and on along there. The faster
-    the car goes the more of the path ahead is committed, so the hand
-    places it closely at a hairpin and only shapes the line far ahead at
-    full speed. Nothing brakes for the user: too fast into a bend, the car
-    runs wide, as every car does.
-  * Drive: by hand, all of it, with the handling of `handling.inc`. The car
-    is seen from above as a wheel at each axle. Its tyres grip more as they
-    slip, to a peak, and less past it; its weight goes back as it pulls
-    away and forward as it brakes; and what an axle gives to pulling or
-    braking is taken from its grip across. So it runs wide if turned in too
-    fast, steps its back out given too much throttle out of a slow bend,
-    and tightens its line if the throttle is lifted in one. An aid keeps it
-    from spinning: it turns no faster than its grip holds at its speed, and
-    slides no more than 20 degrees across the way it points. The road's
-    edge is a wall: at it the car goes no further out, loses speed scraping
-    along it and turns to run with the road. Beside another car it is
-    touched as every car is, below, and behind one in its lane nearer than
-    the autopilot would come, it is braked out of it.
+  * Manual, by hand: the car has two settings, its steering wheel and its
+    foot, and the hand sets them, `(race-wheel)` of `race.inc` driving it
+    by them. The wheel turns the car as a car's does: straight in the
+    middle, the road bending under it, and turned, it turns as sharply as
+    the wheel is turned, on full lock a 5 m radius standing, less lock the
+    faster it goes, half at 90 km/h, a twelfth at 300, as a car's steering
+    is at speed; and only as far as it rolls, none standing still. Its
+    tyres hold at any speed, so it never slides. The red and white kerb is
+    free to use; the grey past it slows it while it is on it, as treacle
+    would, never at once, and a barrier 0.8 m into the grey holds it there,
+    inside every tunnel's walls and bridge's parapet, its way into it eased
+    round to run along it. Off the throttle it coasts, losing a tenth of
+    the air's and the road's drag and no engine braking. It is the car the
+    drivers trained will drive.
 
 * The line is the one the road holds that bends the most evenly, as K1999
   finds it: out wide into a bend, in at its tightest and out wide again, a
@@ -343,22 +338,25 @@ view wants to the picture on the screen.
 * The toolbar holds the circuit's name, any name, Enter to make it and
   drive it by the autopilot, whatever way of driving was chosen,
   "boring" the first time; the ride held still or let go on; who drives,
-  the autopilot, point or drive, or the drivers trained, watched live; and
+  the autopilot, manual, or the drivers trained, watched live; and
   the song before, play or pause, and
   the song after, of the user's Jukebox favourites, the song's name shown
   at the end of the line of status. Entering the name of the circuit the
   car is on again takes it back to the grid.
 
-* In point, the pointer across the picture is where across the road the
-  car keeps: the middle the road's middle, the picture's edges four
-  fifths of the way out from the middle the road's edges. The car has one
-  foot, from all the way on the brake through off both to all the way on
-  the throttle, as a real driver's: the left button held swings it toward
-  the throttle, coming off the brake first, the right toward the brake,
-  slowly at first and faster the longer it is held, so a tap is a nudge
-  and a hold a stamp; with neither the foot stays where it is, so a
-  throttle or a brake is held by letting go; both lift it off both, and the
-  car rolls. A driver's foot is where its network asks.
+* In manual, the mouse is the wheel and the foot, set straight from where
+  the pointer is over the bottom half of the picture: across it the
+  wheel, straight in the middle, a little either side of it still, gentle
+  near it and firmer out from it, full lock at the picture's edges; up and
+  down it the foot, a flat bottomed U, coasting in a band an eighth of the
+  picture's height across the half's middle, the throttle above it to all
+  at the picture's middle, the brake below it to all at its bottom. Over
+  the top half, or left alone, both stay where they were. A panel in the
+  top left, as the map is in the top right, shows the wheel turned as far
+  as it is, its lock at the car's speed, and the foot, a bar green up for
+  the throttle and red down for the brake. The mouse's buttons do
+  nothing; keys and buttons were tried for the pedals and the wheel and
+  are gone, as nothing pressed is a pressure.
 
 * In every way of driving but watching, the user drives against the best
   drivers trained, as `drivers.tre` keeps them, best first: this car in
@@ -388,14 +386,6 @@ view wants to the picture on the screen.
   touched. Watching is a view only and starts nothing: a training is
   started and stopped from the Telemetry app. The app never opens
   watching.
-
-* In drive, the pointer across the picture is the steering wheel, its
-  middle straight, gentle near the middle and firmer out from it, with full
-  lock three tenths of the way to an edge, so a small movement of the hand
-  steers, and less lock the faster the car goes. The left button is the
-  throttle and the right the brake; with neither, the car keeps the speed
-  it had as the last was let go. Off the picture, it runs straight, at
-  that speed.
 
 * The map in the top right shows the plan of the circuit, `plan.inc`:
   the gravel, the road, its bridges edged red, its tunnels dim and
@@ -436,9 +426,6 @@ Drive's sources are in `apps/demos/drive/`:
 
 * `car.inc`: the car's meshes, its body and its wheels, made from tables of
   its shape.
-
-* `handling.inc`: how a car driven by hand handles, a short step at a time,
-  `(car-step)`.
 
 * `line.inc`: the line round a circuit, its speed plan, and how hard a car
   pulls away at a speed, `(car-pull)`, the same for every car.
@@ -964,8 +951,8 @@ fewer trees, and nearer.
 
 ## The driver, trained
 
-A car's driver, a network, gives two things, from where that car is, as
-the user does in Point mode: where across the road it keeps, x, -1 to 1,
+A car's driver, a network, gives two things, from where that car is: where
+across the road it keeps, x, -1 to 1,
 from one edge through the middle to the other; and where its one foot
 is, y, -1 all the way on the brake, 0 off both, 1 all the way on the
 throttle. `race.inc` does the rest, (race-drive): the lane eased to x,
