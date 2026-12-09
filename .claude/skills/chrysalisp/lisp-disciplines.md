@@ -810,6 +810,12 @@ sessions, interleaved, against the old code's own spread.
 `tests/core/test_traps.lisp`. Read it before writing new Lisp, and add a
 new trap there with its test. Others to know:
 
+*	`(ifn tst then else ...)` runs then when tst is `:nil`: a cache made
+	in then and kept in the else, `(ifn (get :k e) (defq v (make)) (def e
+	:k v) v)`, is made every time and never kept. Write `(unless (get :k e)
+	(def e :k (make)))` then `(get :k e)`. SQLite's unique key sets so,
+	28 ms an insert till 2026-12-09.
+
 *	`(elem-set seq i v)` gives back the sequence, not v: compare the value
 	itself, `(elem-set stills i (defq st ...))` then `st`, never what
 	`elem-set` gave (2026-12-08, a stand-still count compared as a list).

@@ -821,6 +821,21 @@ apart from a plain `:str` of the same bytes, a `slice` of one say: compare
 them as `(cat "" id)`. `lib/task/watch.inc`'s leave never matched so till
 2026-12-07.
 
+### SQLite Databases
+
+`lib/sqlite/` reads and writes SQLite files both ways, `docs/lisp/sqlite.md`:
+`sqlite.inc` the API, `(sql-open)` `(sql-select db t :where fn ...)`
+`(sql-insert)` `(sql-tx db thunk)`, `sql.inc` SQL text over it, a subset
+that refuses the rest by name. A commit rewrites the whole file dense, every
+b-tree rebuilt, so it costs the size of the file, 0.3 s for 1.7 MB: batch
+changes in `(sql-tx)`. Its format facts are settled by files the host's
+`sqlite3` made, `tests/db/data/`, never by memory: Apple's build keeps 12
+bytes at each page's end, and the spec it came from had the header and page
+types wrong. Anything checked against `sqlite3` is checked by `sqlite3` on
+the host, its integrity check and a dump, outside the suite, which can not
+run it. A function given a caller's function, a `:where`, names its own
+locals `sqlite_`: the caller's lambda finds them first, by dynamic scope.
+
 ### Two-Pass GUI Layout System
 
 GUI rendering executes in two deterministic passes:
