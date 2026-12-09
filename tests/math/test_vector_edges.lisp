@@ -40,6 +40,14 @@
 (assert-error "nums-add-scaled output short" (nums-add-scaled (nums 1 2) (nums 1 2) 2 (nums 0)) {(nums-add-scaled nums nums scale [nums]) wrong_types})
 (assert-error "nums-add-scaled output of another kind" (nums-add-scaled (nums 1 2) (nums 1 2) 2 (fixeds 0.0 0.0)) {(nums-add-scaled nums nums scale [nums]) wrong_types})
 (assert-error "nums-scale output of another kind" (nums-scale (nums 1 2) 2 (fixeds 0.0 0.0)) {(nums-scale nums scale [nums]) wrong_types})
+;no args at all: the method was taken from a first arg not there yet
+(assert-error "nums-add of nothing" (nums-add) {(nums-add nums nums [nums]) wrong_types})
+(assert-error "nums-abs of nothing" (nums-abs) {(nums-abs nums [nums]) wrong_types})
+(assert-error "fixeds-frac of nothing" (fixeds-frac) {(fixeds-frac fixeds [fixeds]) wrong_types})
+;a fixeds op of a nums: its method was read from past the nums vtable
+(assert-error "fixeds-frac of a nums" (fixeds-frac (nums 1 2)) {(fixeds-frac fixeds [fixeds]) wrong_types})
+(assert-error "fixeds-floor of a nums" (fixeds-floor (nums 1 2)) {(fixeds-floor fixeds [fixeds]) wrong_types})
+(assert-error "fixeds-ceil of a nums" (fixeds-ceil (nums 1 2)) {(fixeds-ceil fixeds [fixeds]) wrong_types})
 
 ; --- fixeds ---
 (test-cases

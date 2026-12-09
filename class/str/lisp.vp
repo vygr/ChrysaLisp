@@ -254,14 +254,17 @@
 
 	(gotoif-lisp-args-sig 'error :r1 1)
 
+	(list-bind-args :r1 '(:r2) '(:num))
+	(gotoif '(:r2 < 0) 'error1)
 	(vp-push :r0)
-	(list-bind-args :r1 '(:r1) '(:num))
-	(call :str :create_from_buffer '(0 :r1) '(:r1))
+	(call :str :create_from_buffer '(0 :r2) '(:r1))
 	(vp-pop :r0)
 
 	(exit :str :lisp_create '(:r0 :r1))
 	(vp-ret)
 
+(vp-label 'error1)
+	(jump :lisp :repl_error '(:r1 "(str-alloc size)" +error_msg_not_valid_index))
 (vp-label 'error)
 	(jump :lisp :repl_error '(:r1 "(str-alloc size)" +error_msg_wrong_types))
 	(signature '(:NUM))

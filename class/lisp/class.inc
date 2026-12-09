@@ -47,7 +47,6 @@
 	(dec-method :lisp_until class/lisp/lisp_until :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_print class/lisp/lisp_print :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_prin class/lisp/lisp_prin :static (:r0 :r1) (:r0 :r1))
-	(dec-method :lisp_copy class/lisp/lisp_copy :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_apply class/lisp/lisp_apply :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_repl class/lisp/lisp_repl :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_eval class/lisp/lisp_eval :static (:r0 :r1) (:r0 :r1))

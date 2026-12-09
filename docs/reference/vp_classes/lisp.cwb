@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 122
+	:next_id 121
 	:items
 	((:list 1)
 		((:list 7)
@@ -164,7 +164,7 @@
 							:id
 							10
 							:items
-							((:list 107)
+							((:list 106)
 								((:list 11)
 									:shape
 									:id
@@ -1966,7 +1966,7 @@
 									:stroke
 									0
 									:text
-									"lisp_copy"
+									"lisp_lambda"
 									:font_size
 									12
 									:pos
@@ -1986,7 +1986,7 @@
 									:stroke
 									0
 									:text
-									"lisp_lambda"
+									"lisp_macro"
 									:font_size
 									12
 									:pos
@@ -2006,7 +2006,7 @@
 									:stroke
 									0
 									:text
-									"lisp_macro"
+									"macroexpand"
 									:font_size
 									12
 									:pos
@@ -2026,7 +2026,7 @@
 									:stroke
 									0
 									:text
-									"macroexpand"
+									"prebind"
 									:font_size
 									12
 									:pos
@@ -2046,7 +2046,7 @@
 									:stroke
 									0
 									:text
-									"prebind"
+									"prin"
 									:font_size
 									12
 									:pos
@@ -2066,7 +2066,7 @@
 									:stroke
 									0
 									:text
-									"prin"
+									"print"
 									:font_size
 									12
 									:pos
@@ -2086,7 +2086,7 @@
 									:stroke
 									0
 									:text
-									"print"
+									"progn"
 									:font_size
 									12
 									:pos
@@ -2106,7 +2106,7 @@
 									:stroke
 									0
 									:text
-									"progn"
+									"quasi-quote"
 									:font_size
 									12
 									:pos
@@ -2126,7 +2126,7 @@
 									:stroke
 									0
 									:text
-									"quasi-quote"
+									"quote"
 									:font_size
 									12
 									:pos
@@ -2146,7 +2146,7 @@
 									:stroke
 									0
 									:text
-									"quote"
+									"read"
 									:font_size
 									12
 									:pos
@@ -2166,7 +2166,7 @@
 									:stroke
 									0
 									:text
-									"read"
+									"repl"
 									:font_size
 									12
 									:pos
@@ -2186,7 +2186,7 @@
 									:stroke
 									0
 									:text
-									"repl"
+									"repl-info"
 									:font_size
 									12
 									:pos
@@ -2206,7 +2206,7 @@
 									:stroke
 									0
 									:text
-									"repl-info"
+									"throw"
 									:font_size
 									12
 									:pos
@@ -2226,7 +2226,7 @@
 									:stroke
 									0
 									:text
-									"throw"
+									"until"
 									:font_size
 									12
 									:pos
@@ -2246,33 +2246,13 @@
 									:stroke
 									0
 									:text
-									"until"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										175.86816
-										857.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									121
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
 									"while"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										175.86816
-										874.00000
+										857.00000
 									)
 								)
 							)

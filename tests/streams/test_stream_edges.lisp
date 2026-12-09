@@ -28,6 +28,9 @@
 	(read-blk se_s 10) "cdef"
 	(read-blk se_s 1) :nil
 	(read-blk (string-stream "abc") 0) "")
+;a count less than nought is no count: it wrote before the str it made
+(assert-error "read-blk of -1" (read-blk (string-stream "abc") -1) {(read-blk stream bytes) not_valid_index})
+(assert-error "read-blk of a large negative" (read-blk (string-stream "abc") -100000000) {(read-blk stream bytes) not_valid_index})
 
 ; --- stream-avail and stream-seek, whence 0 start, 1 current, 2 end ---
 (defun se-seek (offset whence)

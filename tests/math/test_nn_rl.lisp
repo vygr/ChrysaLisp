@@ -65,16 +65,19 @@
 	(list (list (n2d 0.05) (n2d 0.7)) (list (n2d -0.05) (n2d -0.7)) (list (n2d 0.5) (n2d 0.7)) (list (n2d -0.5) (n2d -0.7))))
 
 ;the advantages and returns, GAE: two acts earning 1 each, then a run cut
-;short, its value on 2
+;short, its value on 2. Worked by hand from the discount g and the GAE's l,
+;so they hold whichever the learner is given: the first act's advantage
+;1/2 + g/2 + gl/2, its return 1/2 more, the last's of a run 1/2, one cut
+;short 1 + 2g. Of 0.99 and 0.95, 1.46525 1.96525 and 2.98
 (defq rl_told (list (list :o :a +double_0 +double_1/2 +double_1) (list :o :a +double_0 +double_1/2 +double_1) (list +double_0)
 	(list :o :a +double_0 +double_0 +double_1) (list +double_2)))
-(defq rl_adv (rl-advantages rl_told))
+(defq rl_adv (rl-advantages rl_told) rl_gl (* +rl_gamma +rl_lambda))
 (assert-eq "an advantage each act" 3 (length rl_adv))
 (assert-true "the first's advantage and return"
-	(and (rl-test-close? (elem-get (first rl_adv) 3) (str-to-double "1.46525") rl_close)
-		(rl-test-close? (elem-get (first rl_adv) 4) (str-to-double "1.96525") rl_close)))
+	(and (rl-test-close? (elem-get (first rl_adv) 3) (* +double_1/2 (+ +double_1 +rl_gamma rl_gl)) rl_close)
+		(rl-test-close? (elem-get (first rl_adv) 4) (* +double_1/2 (+ +double_2 +rl_gamma rl_gl)) rl_close)))
 (assert-true "the last of a run's" (rl-test-close? (elem-get (second rl_adv) 3) +double_1/2 rl_close))
-(assert-true "a run cut short goes on at its value" (rl-test-close? (elem-get (third rl_adv) 3) (str-to-double "2.98") rl_close))
+(assert-true "a run cut short goes on at its value" (rl-test-close? (elem-get (third rl_adv) 3) (+ +double_1 (* +double_2 +rl_gamma)) rl_close))
 
 ;learnt: the choice of three that earns, and each bell's number that
 ;earns most, as near as it can, each act a run of its own

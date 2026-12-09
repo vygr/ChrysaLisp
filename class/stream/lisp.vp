@@ -499,10 +499,11 @@
 	(entry :stream :lisp_readblk `(,this ,args))
 
 	(gotoif-lisp-args-sig 'error args 2)
+	(list-bind-args args `(,stream ,len) '(:stream :num))
+	(gotoif `(,len < 0) 'error1)
 
 	(vp-alloc slot_size)
 	(assign `(,this) '((:rsp slot_this)))
-	(list-bind-args args `(,stream ,len) '(:stream :num))
 	(call :str :create_from_buffer `(0 ,len) '(tmp))
 	(assign `(,tmp) '((:rsp slot_buf)))
 	(call :stream :read `(,stream (& ,tmp +str_data) ,len) '(& tmp))
@@ -520,6 +521,8 @@
 	(vp-free slot_size)
 	(vp-ret)
 
+(vp-label 'error1)
+	(jump :lisp :repl_error `(,args "(read-blk stream bytes)" +error_msg_not_valid_index))
 (vp-label 'error)
 	(jump :lisp :repl_error `(,args "(read-blk stream bytes)" +error_msg_wrong_types))
 	(signature '(:stream :NUM))

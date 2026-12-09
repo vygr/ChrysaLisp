@@ -87,6 +87,10 @@
 (assert-error "obj-set of a long not on a word" (set-long (str-alloc 32) 7 0) {(obj-set obj offset type) not_valid_index})
 (assert-error "of an int not on 4" (set-int (str-alloc 32) 3 0) {(obj-set obj offset type) not_valid_index})
 (assert-error "of a short not on 2" (set-short (str-alloc 32) 1 0) {(obj-set obj offset type) not_valid_index})
+;a size less than nought, it wrote before the str it made
+(assert-error "str-alloc of -1" (str-alloc -1) {(str-alloc size) not_valid_index})
+(assert-error "str-alloc of a large negative" (str-alloc -100000000) {(str-alloc size) not_valid_index})
+(assert-eq "str-alloc of nought" 0 (length (str-alloc 0)))
 
 ;a struct written is that many bytes of what has raw data, a str, an array
 ;of numbers or a raw array, whole: fewer than that, or a list, is refused

@@ -10,22 +10,9 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r12, :r14, :d0-:d15
+	;:r1-:r5, :r7, :r10-:r14, :d0-:d15
 
-	(entry :fixeds :lisp_frac '(:r0 :r1))
-
-	(vp-push :r1)
-	(array-bind-args :r1 '(:r2))
-	(v-bind :fixeds :frac :r2 :r2)
-	(call :nums :lisp_vecop2 '(:r0 :r1 :r2) '(:r0 :r1))
-	(vp-pop :r3)
-	(gotoif '(:r1 = 0) 'error)
-
-	(exit :fixeds :lisp_frac '(:r0 :r1))
-	(vp-ret)
-
-(vp-label 'error)
-	(jump :lisp :repl_error '(:r3 "(fixeds-frac fixeds [fixeds])" +error_msg_wrong_types))
+	(nums-lisp-op :fixeds :frac 1 "(fixeds-frac fixeds [fixeds])")
 
 (def-func-end)
 
@@ -37,22 +24,9 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r12, :r14, :d0-:d15
+	;:r1-:r5, :r7, :r10-:r14, :d0-:d15
 
-	(entry :fixeds :lisp_floor '(:r0 :r1))
-
-	(vp-push :r1)
-	(array-bind-args :r1 '(:r2))
-	(v-bind :fixeds :floor :r2 :r2)
-	(call :nums :lisp_vecop2 '(:r0 :r1 :r2) '(:r0 :r1))
-	(vp-pop :r3)
-	(gotoif '(:r1 = 0) 'error)
-
-	(exit :fixeds :lisp_floor '(:r0 :r1))
-	(vp-ret)
-
-(vp-label 'error)
-	(jump :lisp :repl_error '(:r3 "(fixeds-floor fixeds [fixeds])" +error_msg_wrong_types))
+	(nums-lisp-op :fixeds :floor 1 "(fixeds-floor fixeds [fixeds])")
 
 (def-func-end)
 
@@ -64,21 +38,8 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r12, :r14, :d0-:d15
+	;:r1-:r7, :r10-:r14, :d0-:d15
 
-	(entry :fixeds :lisp_ceil '(:r0 :r1))
-
-	(vp-push :r1)
-	(array-bind-args :r1 '(:r2))
-	(v-bind :fixeds :ceil :r2 :r2)
-	(call :nums :lisp_vecop2 '(:r0 :r1 :r2) '(:r0 :r1))
-	(vp-pop :r3)
-	(gotoif '(:r1 = 0) 'error)
-
-	(exit :fixeds :lisp_ceil '(:r0 :r1))
-	(vp-ret)
-
-(vp-label 'error)
-	(jump :lisp :repl_error '(:r3 "(fixeds-ceil fixeds [fixeds])" +error_msg_wrong_types))
+	(nums-lisp-op :fixeds :ceil 1 "(fixeds-ceil fixeds [fixeds])")
 
 (def-func-end)

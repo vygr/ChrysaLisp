@@ -973,6 +973,19 @@ file at once.
 	the error by `:lisp :repl_error`. A crash found from Lisp is mended in
 	the binding, never by a test in the method.
 
+*	**Nothing is taken off an argument before it is checked.** Not its
+	vtable, not a method of it, not an element of an args list that may
+	be empty: `array-bind-args` reads where element 0 would be whatever
+	the length. Bindings alike are each made whole by a generator, not
+	sent through a shared routine with a method in a register: `(nums-lisp-op
+	cls op srcs usage)`, `class/nums/class.inc`, makes the eleven vector
+	op bindings, each checking its args against its own class and only
+	then `v-call`ing its op through the first. `fixeds-frac` once bound
+	`:fixeds :frac` off its first argument and let a shared checker test
+	for a `nums`, and a `nums` has no such method.
+	A count or size from Lisp is refused below nought before anything is
+	made of it: `:str :create_from_buffer` takes it unsigned.
+
 *	**Kept natives are not stamped.** The loader translates a function
 	that has no native and keeps the result at `obj/<cpu>/<abi>/<path>`,
 	loaded as found by the next node. `make` retranslates when the
