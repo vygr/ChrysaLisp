@@ -16,8 +16,7 @@
 (defvarying :float fade)
 
 ;the way to the light, it is up, to the left, and on our side of the scene
-(defconst light (vec3 -0.55 0.55 0.55))
-(defconst ambient 0.25)
+(defconst light (vec3 -0.55 0.55 0.55) ambient 0.25)
 
 (defun main :vec4 (:vec2 frag)
 	(defq tint (:xyz color)

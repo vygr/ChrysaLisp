@@ -41,21 +41,15 @@
 (defvarying :vec3 place facing marks sun_at near_at fine_at)
 (defvarying :float fade)
 
-(defconst tarmac (vec3 0.22 0.23 0.25))
-(defconst paint (vec3 0.92 0.92 0.90))
-(defconst kerb_red (vec3 0.78 0.10 0.08))
-(defconst concrete (vec3 0.60 0.58 0.54))
-(defconst gravel (vec3 0.76 0.70 0.56))
+(defconst tarmac (vec3 0.22 0.23 0.25) paint (vec3 0.92 0.92 0.90)
+	kerb_red (vec3 0.78 0.10 0.08) concrete (vec3 0.60 0.58 0.54)
+	gravel (vec3 0.76 0.70 0.56))
 ;a crowd: how wide a seat is, how many of them are empty; a shirt's
 ;darkest, how much brighter each of red, green and blue may be; from how
 ;far to how far the people fade to their mean, smaller than a pixel there
-(defconst crowd_seat 0.55)
-(defconst crowd_empty 0.12)
-(defconst crowd_dark (vec3 0.12 0.11 0.10))
-(defconst crowd_bright 0.7)
-(defconst crowd_mean (vec3 0.36 0.34 0.32))
-(defconst crowd_near 40.0)
-(defconst crowd_far 140.0)
+(defconst crowd_seat 0.55 crowd_empty 0.12 crowd_dark (vec3 0.12 0.11 0.10)
+	crowd_bright 0.7 crowd_mean (vec3 0.36 0.34 0.32) crowd_near 40.0
+	crowd_far 140.0)
 (defconst aisle_rise 0.4) ;half of chunk.inc +stand_rise
 (defconst aisle_nose 0.05)
 ;the aisles' rubber, the tyres', car_lit.shader
@@ -66,49 +60,31 @@
 ;its chequer, how big a square, how wide the white line either side, and
 ;from how far to how far it fades, further than the other marks, to be
 ;seen coming
-(defconst mark_near 60.0)
-(defconst mark_far 220.0)
-(defconst line_in 0.3)
-(defconst line_wide 0.25)
-(defconst kerb_block 1.5)
-(defconst wall_block 3.0)
-(defconst start_rows 3.0)
-(defconst square 1.0)
-(defconst start_line 0.3)
-(defconst start_near 150.0)
-;a slot of the grid: how far ahead of its middle its bar is, just ahead
-;of its car's nose, how many rows of its chequer, how big a square, and
-;how far either side of the slot it reaches
-(defconst grid_nose 3.4)
-(defconst grid_rows 2.0)
-(defconst grid_square 0.5)
-(defconst grid_wide 1.25)
+(defconst mark_near 60.0 mark_far 220.0 line_in 0.3 line_wide 0.25
+	kerb_block 1.5 wall_block 3.0 start_rows 3.0 square 1.0 start_line 0.3
+	start_near 150.0)
+;a slot of the grid: how far ahead of the place the app gives it its bar
+;is, behind it as the cars stand, how many rows of its chequer, how big a
+;square, and
+;how far either side of the slot it reaches; its box's sides, lines back
+;from the bar's ends: how long and how wide
+(defconst grid_nose -3.6 grid_rows 2.0 grid_square 0.5 grid_wide 1.25
+	grid_box 4.5 grid_line 0.06)
 ;a tunnel: its lamps' colour, how far apart they are, how long a lamp is,
 ;of that, and how far from the arch's top across it reaches; the pool of
 ;light under one, of how far apart they are; the glow everywhere and the
 ;more under a lamp, and its colour
-(defconst tunnel_lamp (vec3 1.0 0.92 0.7))
-(defconst tunnel_apart 12.0)
-(defconst tunnel_lamp_long 0.08)
-(defconst tunnel_strip 0.6)
-(defconst tunnel_pool_wide 0.35)
-(defconst tunnel_glow 0.35)
-(defconst tunnel_pool 0.5)
-(defconst tunnel_colour (vec3 1.0 0.86 0.62))
-(defconst start_far 400.0)
+(defconst tunnel_lamp (vec3 1.0 0.92 0.7) tunnel_apart 12.0
+	tunnel_lamp_long 0.08 tunnel_strip 0.6 tunnel_pool_wide 0.35
+	tunnel_glow 0.35 tunnel_pool 0.5 tunnel_colour (vec3 1.0 0.86 0.62)
+	start_far 400.0)
 
 ;the tarmac's grain: how wide a pixel is seen square on at a metre, how
 ;big a stone is and a patch of them, how far a slope is measured, how
 ;much it tilts the face and speckles it; and the sheen, how tight and
 ;how bright
-(defconst pixel 0.0012)
-(defconst stone 23.0)
-(defconst patch 6.0)
-(defconst grain_eps 0.01)
-(defconst grain_tilt 0.012)
-(defconst speckle 0.35)
-(defconst sheen_tight 10.0)
-(defconst sheen 0.10)
+(defconst pixel 0.0012 stone 23.0 patch 6.0 grain_eps 0.01 grain_tilt 0.012
+	speckle 0.35 sheen_tight 10.0 sheen 0.10)
 
 ;how much of a grain of a size is left where a pixel is foot wide, gone
 ;as a pixel is near as wide as it
@@ -234,7 +210,14 @@
 				(defq gfar (ease start_near start_far (length (- place eye))))
 				(if (< (fract (* 0.5 (+ (floor (/ (+ off gband) grid_square)) (floor (/ (- gy side) grid_square))))) 0.25)
 					(setq colour paint) (setq colour (vec3 0.04 0.04 0.05)))
-				(setq colour (mix colour (* 0.5 (+ paint tarmac)) gfar)))))
+				(setq colour (mix colour (* 0.5 (+ paint tarmac)) gfar)))
+			;and its box's sides, a line back from each end of the bar as
+			;long as its car and more, of the slot whose bar is ahead
+			(defq bslot (floor at_slot) boff (* (- at_slot bslot) grid_gap) bside grid_side)
+			(if (> (fract (* bslot 0.5)) 0.25) (setq bside (- 0.0 grid_side)))
+			(when (and (> bslot -0.5) (< bslot grid_slots) (> boff gband) (< boff (+ gband grid_box))
+					(< (abs (- (abs (- gy bside)) grid_wide)) grid_line))
+				(setq colour (mix paint (* 0.5 (+ paint tarmac)) (ease start_near start_far (length (- place eye))))))))
 	(defq more (lamp-light place n lamp lamp_way lamp_side lamp_up lamps) light daylight)
 	;in a tunnel lit by its lamps, and the headlights, not the day: a warm
 	;glow everywhere, brighter under each lamp, and the lamps themselves

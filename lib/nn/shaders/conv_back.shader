@@ -21,8 +21,7 @@
 (definput :int ow 10)
 ;the activation of the layer before, 0 none, 1 ReLU, 2 sigmoid, 3 tanh
 (definput :int act 0)
-(defconst max_filters 4096)
-(defconst max_k 64)
+(defconst max_filters 4096 max_k 64)
 
 (defun main :void (:int i)
 	(defq per (* planes rows cols) s (/ i per) r (- i (* s per)) c (/ r (* rows cols)) p (- r (* c rows cols))

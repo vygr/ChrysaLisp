@@ -15,17 +15,10 @@
 (definput :float cam_z -3.0 -3.0 -1.0)
 (definput :float light_x -0.1 -0.25 0.05)
 
-(defconst ref_depth 2)
-(defconst eps 0.1)
-(defconst min_distance 0.01)
-(defconst clip_far 8.0)
-(defconst shadow_softness 64.0)
-(defconst attenuation 0.05)
-(defconst ambient 0.05)
-(defconst ref_coef 0.25)
+(defconst ref_depth 2 eps 0.1 min_distance 0.01 clip_far 8.0
+	shadow_softness 64.0 attenuation 0.05 ambient 0.05 ref_coef 0.25)
 
-(defglobal cam_pos (vec3 0.0 0.0 cam_z))
-(defglobal light_pos (vec3 light_x -0.1 cam_z))
+(defglobal cam_pos (vec3 0.0 0.0 cam_z) light_pos (vec3 light_x -0.1 cam_z))
 
 (defun scene :float (:vec3 p)
 	;a ball in every unit cube

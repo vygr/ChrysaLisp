@@ -15,17 +15,11 @@
 ;noise of a few sizes keeping near its middle; how big the far hills
 ;are and how high, and from how far out from the middle they rise to
 ;how far
-(defconst hill_size 0.0018)
-(defconst hill_gain 1.8)
-(defconst far_size 0.0011)
-(defconst far_height 150.0)
-(defconst far_from 1400.0)
-(defconst far_to 4800.0)
+(defconst hill_size 0.0018 hill_gain 1.8 far_size 0.0011 far_height 150.0
+	far_from 1400.0 far_to 4800.0)
 ;the ridges of hilly country: how big, from how hilly a circuit they rise
 ;and how high for each more, and how many sizes of them
-(defconst ridge_size 0.004)
-(defconst ridge_from 10.0)
-(defconst ridge_gain 2.5)
+(defconst ridge_size 0.004 ridge_from 10.0 ridge_gain 2.5)
 
 ;noise at a few sizes, each half the one before and half as high, from
 ;0 to near 1. Each is turned and made twice as fine by the one step, so
@@ -64,8 +58,7 @@
 
 ;how big the woods are, and their noise moved from the hills' so the two
 ;do not line up
-(defconst woods_size 0.004)
-(defconst woods_shift (vec2 731.0 -419.0))
+(defconst woods_size 0.004 woods_shift (vec2 731.0 -419.0))
 
 ;how much of the woods there is at a place, 0 to near 1: the trees are
 ;thick where it is high, few where it is low

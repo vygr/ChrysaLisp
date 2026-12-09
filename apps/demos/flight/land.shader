@@ -8,10 +8,7 @@
 (import "lib/gpu/shaders/noise.shader")
 
 ;how high the water is, and how big the hills are and how high
-(defconst water -4.0)
-(defconst hill_size 0.009)
-(defconst hill_height 95.0)
-(defconst hill_floor -20.0)
+(defconst water -4.0 hill_size 0.009 hill_height 95.0 hill_floor -20.0)
 
 ;noise at a few sizes, each half the one before and half as high, from
 ;0 to near 1. Each is turned and made twice as fine by the one step, so

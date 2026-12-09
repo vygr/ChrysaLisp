@@ -21,18 +21,16 @@
 (definput :float iris_size 0.5 0.2 0.8)
 (definput :float pupil_size 0.4 0.1 0.9)
 
-(defconst ambient 0.38)
-(defconst diffuse 0.54)
+(defconst ambient 0.38 diffuse 0.54)
 ;how small the highlight is, and how bright
-(defconst shine 90.0)
-(defconst gleam 0.95)
+(defconst shine 90.0 gleam 0.95)
 ;how many fibres the iris has, near enough
 (defconst fibres 21.0)
 
 ;the light is up and to the left of the one who looks at the eyes, and
 ;the highlight is where the ball faces half way between the two
-(defglobal light (normalize (vec3 -1.0 -1.0 -2.0)))
-(defglobal half_way (normalize (+ light (vec3 0.0 0.0 -1.0))))
+(defglobal light (normalize (vec3 -1.0 -1.0 -2.0))
+	half_way (normalize (+ light (vec3 0.0 0.0 -1.0))))
 
 (defun eye :vec4 (:vec2 p :vec3 gaze :float r)
 	;p is where on the eye, its middle 0 0 and its edge 1 from that, r how

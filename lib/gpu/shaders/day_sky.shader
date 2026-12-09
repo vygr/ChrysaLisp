@@ -30,8 +30,7 @@
 
 (defvarying :vec2 screen)
 
-(defconst sun_colour (vec3 1.0 0.92 0.75))
-(defconst moon_colour (vec3 0.75 0.82 1.0))
+(defconst sun_colour (vec3 1.0 0.92 0.75) moon_colour (vec3 0.75 0.82 1.0))
 
 ;the stars of a layer: the sky cut into cells by the way to them, a hash
 ;of each cell whether it has a star, where in it, how bright and of what

@@ -24,9 +24,7 @@
 (definput :int batch 512)
 ;the rate over the batch
 (definput :float step 0.0002)
-(defconst max_batch 65536)
-(defconst max_places 1048576)
-(defconst max_side 1024)
+(defconst max_batch 65536 max_places 1048576 max_side 1024)
 
 (defun main :void (:int i)
 	(defq nw (* filters planes k k) g 0.0)

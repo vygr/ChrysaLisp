@@ -36,26 +36,14 @@
 ;how far off they are lost; carbon, rubber, alloy and the dark inside,
 ;their colours, and each glint's tightness and brightness; the light at
 ;the back, alight
-(defconst car_ground (vec3 0.16 0.17 0.13))
-(defconst car_coat_tight 400.0)
-(defconst car_coat_bright 6.0)
-(defconst car_glow_tight 24.0)
-(defconst car_glow_bright 0.7)
-(defconst car_flake 160.0)
-(defconst car_flake_few 18.0)
-(defconst car_flake_bright 2.5)
-(defconst car_flake_far 25.0)
-(defconst car_carbon (vec3 0.035 0.037 0.042))
-(defconst car_carbon_tight 90.0)
-(defconst car_carbon_bright 1.2)
-(defconst car_rubber (vec3 0.03 0.029 0.028))
-(defconst car_rubber_tight 5.0)
-(defconst car_rubber_bright 0.02)
-(defconst car_alloy (vec3 0.62 0.63 0.66))
-(defconst car_alloy_tight 160.0)
-(defconst car_alloy_bright 6.0)
-(defconst car_dark (vec3 0.012 0.012 0.013))
-(defconst car_alight (vec3 1.0 0.06 0.04))
+(defconst car_ground (vec3 0.16 0.17 0.13) car_coat_tight 400.0
+	car_coat_bright 6.0 car_glow_tight 24.0 car_glow_bright 0.7 car_flake 160.0
+	car_flake_few 18.0 car_flake_bright 2.5 car_flake_far 25.0
+	car_carbon (vec3 0.035 0.037 0.042) car_carbon_tight 90.0
+	car_carbon_bright 1.2 car_rubber (vec3 0.03 0.029 0.028)
+	car_rubber_tight 5.0 car_rubber_bright 0.02 car_alloy (vec3 0.62 0.63 0.66)
+	car_alloy_tight 160.0 car_alloy_bright 6.0
+	car_dark (vec3 0.012 0.012 0.013) car_alight (vec3 1.0 0.06 0.04))
 
 ;what a face mirrors along a way off it: the sky above the horizon, the
 ;haze at it to the sky overhead, and the ground below

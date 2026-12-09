@@ -25,8 +25,7 @@
 
 (defvarying :vec2 screen)
 
-(defconst sun_colour (vec3 1.0 0.94 0.84))
-(defconst deep (vec3 0.004 0.005 0.010))
+(defconst sun_colour (vec3 1.0 0.94 0.84) deep (vec3 0.004 0.005 0.010))
 
 (defun main :vec4 (:vec2 frag)
 	;the sky, deep space under all of it, and the sun

@@ -15,13 +15,10 @@
 (defvarying :vec3 facing eye)
 
 ;the way to the light, it is up, to the left, and on our side of the scene
-(defconst light (vec3 -0.5774 0.5774 0.5774))
-(defconst ambient 0.22)
+(defconst light (vec3 -0.5774 0.5774 0.5774) ambient 0.22)
 ;how much of the color the light brings out, how bright the highlight
 ;is, and how small, a bigger power is a smaller spot
-(defconst diffuse 0.8)
-(defconst gleam 0.9)
-(defconst tight 40.0)
+(defconst diffuse 0.8 gleam 0.9 tight 40.0)
 
 (defun main :vec4 (:vec2 frag)
 	(defq tint (:xyz color)

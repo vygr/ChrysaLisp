@@ -103,6 +103,7 @@
 (assert-error "component set twice" (sh-main "(defq a (vec2 1.0))" "(setq (:xx a) (vec2 1.0))" "(return (vec4 a a))") {Shader, wrong types !})
 (assert-error "break outside a loop" (sh-main "(break)" "(return (vec4 1.0))") {Shader, break outside a loop !})
 (assert-error "loop bound is not a constant" (sh-src "(definput :int n)" "(defun main :vec4 (:vec2 frag) (for (i 0 n)) (return (vec4 1.0)))") {Shader, loop bound is not a constant int !})
+(assert-error "a const with no value" (sh-src "(defconst a 1.0 b)" "(defun main :vec4 (:vec2 frag) (return (vec4 a)))") {Shader, wrong number of args, a name then its value, in pairs !})
 (assert-error "const from an input" (sh-src "(definput :float k)" "(defconst c (* k 2.0))" "(defun main :vec4 (:vec2 frag) (return (vec4 c)))") {Shader, not a constant !})
 (assert-error "wrong args to function" (sh-src "(defun f :float (:float a) (return a))" "(defun main :vec4 (:vec2 frag) (return (vec4 (f 1))))") {Shader, wrong args to function !})
 (assert-error "recursion" (sh-src "(defun f :float (:float a) (return (f a)))" "(defun main :vec4 (:vec2 frag) (return (vec4 (f 1.0))))") {Shader, unknown function !})
@@ -286,6 +287,14 @@
 		"(defun main :vec4 (:vec2 frag) (return (vec4 (+ g four) h (/ frag size))))"))
 (assert-pixel "defaults" '(7.0 6.0 0.25 0.25) prog '((size (2.0 2.0))))
 (assert-pixel "values given" '(5.0 6.0 0.625 0.875) prog '((size (4.0 4.0)) (n 5) (k 0.5)) 2 3)
+;the same, its constants and globals in pairs, as defq has them, each
+;able to use the names before it
+(defq prog (sh-src
+		"(definput :float k 1.5)" "(definput :int n 3)" "(definput :vec2 size)"
+		"(defconst two 2.0 four (* two two))"
+		"(defglobal g (* k two) h (+ g (float n)))"
+		"(defun main :vec4 (:vec2 frag) (return (vec4 (+ g four) h (/ frag size))))"))
+(assert-pixel "constants and globals in pairs" '(7.0 6.0 0.25 0.25) prog '((size (2.0 2.0))))
 (defq native (shader-vp prog)
 	out (shader-vp-pixels native (shader-vp-frame prog native '((size (1.0 1.0)))) 1 2 4 4))
 (assert-eq "tile size" 6 (length out))

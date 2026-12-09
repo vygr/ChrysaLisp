@@ -23,12 +23,9 @@
 (defvarying :float far bedding shown)
 (defvarying :vec2 lit grain)
 
-(defconst sand_pale (vec3 0.8 0.6 0.4))
-(defconst sand_rust (vec3 0.6 0.33 0.2))
-(defconst sand_dark (vec3 0.42 0.3 0.22))
-(defconst basalt_dark (vec3 0.1 0.1 0.11))
-(defconst sand_colour (vec3 0.78 0.7 0.52))
-(defconst basalt_grey (vec3 0.3 0.29 0.28))
+(defconst sand_pale (vec3 0.8 0.6 0.4) sand_rust (vec3 0.6 0.33 0.2)
+	sand_dark (vec3 0.42 0.3 0.22) basalt_dark (vec3 0.1 0.1 0.11)
+	sand_colour (vec3 0.78 0.7 0.52) basalt_grey (vec3 0.3 0.29 0.28))
 
 (defun main :vec4 (:vec2 frag)
 	(defq to (- eye place) d (length to) l (/ to d) n (normalize facing)

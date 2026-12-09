@@ -22,8 +22,7 @@
 (defvarying :vec3 place facing local)
 (defvarying :float fade)
 
-(defconst haze_near 200.0)
-(defconst haze_far 560.0)
+(defconst haze_near 200.0 haze_far 560.0)
 
 (defun main :vec4 ()
 	(defq at (* model position))

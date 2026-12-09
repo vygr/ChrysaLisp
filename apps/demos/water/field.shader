@@ -23,32 +23,23 @@
 
 ;how far round the world is, and how big a cell of the lattice is, how
 ;many go round, and how far apart its levels are
-(defconst world 18496.0)
-(defconst cell 68.0)
-(defconst cells 272.0)
-(defconst level 36.0)
+(defconst world 18496.0 cell 68.0 cells 272.0 level 36.0)
 ;how high the junctions of the open water are over the bed, where the
 ;surface of the water is, and how near it the diver comes at most
-(defconst over_bed 6.0)
-(defconst surface 30.0)
-(defconst under_surface 5.0)
+(defconst over_bed 6.0 surface 30.0 under_surface 5.0)
 ;the chance of a tunnel along a level of the caves, and of a shaft up
 ;from each
-(defconst cave_link 0.68)
-(defconst shaft_link 0.4)
+(defconst cave_link 0.68 shaft_link 0.4)
 ;the sizes of noise too fine to write in 4 places, each a whole number of
 ;times round the world: the bed's, the rock's and the warp's
-(defconst bed_size "0.015625")
-(defconst rock_size "0.03125")
-(defconst warp_size "0.09375")
+(defconst bed_size "0.015625" rock_size "0.03125" warp_size "0.09375")
 ;how far round the lip of a tunnel where it opens out of the rock is
 ;rounded, as the sea wears it
 (defconst lip_round 2.5)
 ;how far across a spike stands from the side of a tunnel out of its
 ;chamber at least, so none blocks one, and the chance of one in a square
 ;of a chamber where one may stand
-(defconst spike_clear 1.5)
-(defconst spike_chance 0.9)
+(defconst spike_clear 1.5 spike_chance 0.9)
 ;how far a spike reaches into the roof or floor it grows from, past where
 ;the chamber would have it, as the warp moves them
 (defconst spike_root 6.0)

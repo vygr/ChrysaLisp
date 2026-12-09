@@ -46,62 +46,35 @@
 (defvarying :vec2 marks)
 (defvarying :float fade)
 
-(defconst grass (vec3 0.25 0.43 0.16))
-(defconst meadow (vec3 0.42 0.50 0.20))
-(defconst verge (vec3 0.36 0.52 0.24))
-(defconst gravel (vec3 0.76 0.70 0.56))
-(defconst gravel_grey (vec3 0.55 0.53 0.49))
-(defconst earth (vec3 0.33 0.27 0.19))
+(defconst grass (vec3 0.25 0.43 0.16) meadow (vec3 0.42 0.50 0.20)
+	verge (vec3 0.36 0.52 0.24) gravel (vec3 0.76 0.70 0.56)
+	gravel_grey (vec3 0.55 0.53 0.49) earth (vec3 0.33 0.27 0.19))
 ;rock: grey to warm, how steep it begins and is whole, how ragged its
 ;edge; its bands, how many a metre up and how much lighter and darker;
 ;its blocks, how many a metre, how much they turn the face and how much
 ;lighter and darker, and how far their slope is measured
-(defconst rock_grey (vec3 0.36 0.34 0.32))
-(defconst rock_warm (vec3 0.52 0.45 0.36))
-(defconst rock_from 0.82)
-(defconst rock_whole 0.7)
-(defconst rock_ragged 0.14)
-(defconst strata 0.7)
-(defconst strata_shade 0.2)
-(defconst block 0.8)
-(defconst block_tilt 0.35)
-(defconst block_shade 0.22)
-(defconst block_step 0.12)
+(defconst rock_grey (vec3 0.36 0.34 0.32) rock_warm (vec3 0.52 0.45 0.36)
+	rock_from 0.82 rock_whole 0.7 rock_ragged 0.14 strata 0.7 strata_shade 0.2
+	block 0.8 block_tilt 0.35 block_shade 0.22 block_step 0.12)
 ;gravel: how big its patches of light and grey, how much of its edge is
 ;earth, its mounds, how many a metre, how much they turn the face and
 ;how much lighter and darker; how ragged its edge, how much lighter and
 ;darker its small patches,
-(defconst gravel_size 0.08)
-(defconst gravel_earth 0.6)
-(defconst mound 0.25)
-(defconst mound_tilt 0.4)
-(defconst mound_shade 0.08)
+(defconst gravel_size 0.08 gravel_earth 0.6 mound 0.25 mound_tilt 0.4
+	mound_shade 0.08)
 ;its ripples, how many a metre, how much they turn the face and how much
 ;lighter and darker, how far they reach, and its stones, how many a
 ;metre and how much lighter and darker
-(defconst gravel_ragged 1.2)
-(defconst gravel_patch 0.2)
-(defconst ripple 1.6)
-(defconst ripple_tilt 0.3)
-(defconst ripple_shade 0.1)
-(defconst ripple_near 10.0)
-(defconst ripple_far 120.0)
-(defconst stones 7.0)
-(defconst stones_shade 0.3)
-(defconst grit 18.0)
-(defconst grit_shade 0.25)
+(defconst gravel_ragged 1.2 gravel_patch 0.2 ripple 1.6 ripple_tilt 0.3
+	ripple_shade 0.1 ripple_near 10.0 ripple_far 120.0 stones 7.0
+	stones_shade 0.3 grit 18.0 grit_shade 0.25)
 ;how far off the dapple is whole and how far it is gone, how many clumps
 ;a metre, and how much lighter and darker a clump is; how far on a
 ;noise's slope is measured, (tilted)
-(defconst dapple_near 6.0)
-(defconst dapple_far 80.0)
-(defconst clump 0.5)
-(defconst dapple_shade 0.3)
-(defconst step 0.1)
+(defconst dapple_near 6.0 dapple_far 80.0 clump 0.5 dapple_shade 0.3 step 0.1)
 ;the finer clumps within them, how many times finer and how much of the
 ;two they are
-(defconst clump_fine 2.3)
-(defconst clump_fine_part 0.5)
+(defconst clump_fine 2.3 clump_fine_part 0.5)
 ;the squares of the land's grid: how wide, how much of one is its edge,
 ;blended with its neighbour's, how much lighter or darker one may be,
 ;and from a little yellower to a little bluer; how wide a pixel is seen
@@ -109,21 +82,14 @@
 (defconst square 5.3)
 ;how far the place a square is looked up at is moved, and the size of
 ;the noise that moves it, a metre
-(defconst square_warp 2.5)
-(defconst square_warp_size 0.16)
-(defconst square_soft 0.35)
-(defconst square_light 0.18)
-(defconst yellower (vec3 1.12 1.04 0.80))
-(defconst bluer (vec3 0.90 0.98 1.12))
-(defconst pixel 0.0012)
+(defconst square_warp 2.5 square_warp_size 0.16 square_soft 0.35
+	square_light 0.18 yellower (vec3 1.12 1.04 0.80)
+	bluer (vec3 0.90 0.98 1.12) pixel 0.0012)
 ;the woods far off: their green, from how far to how far they come in
 ;as the trees go, and how thick the woods are from and how quickly, as
 ;chunk.inc places the trees
-(defconst woods_green (vec3 0.12 0.24 0.08))
-(defconst woods_near 1300.0)
-(defconst woods_far 2300.0)
-(defconst woods_from 0.42)
-(defconst woods_gain 5.0)
+(defconst woods_green (vec3 0.12 0.24 0.08) woods_near 1300.0 woods_far 2300.0
+	woods_from 0.42 woods_gain 5.0)
 
 ;a noise of k a metre across the land at a place, how high, 0 to 1,
 ;and the face tilted by its slope across it, by

@@ -31,8 +31,7 @@
 (defvarying :float fade)
 
 ;how far a near light reaches, as the rocks have it, and the dark
-(defconst nav_reach 80.0)
-(defconst dark (vec3 0.0 0.0 0.0))
+(defconst nav_reach 80.0 dark (vec3 0.0 0.0 0.0))
 
 ;a near light seen in polished metal, a hot glint where the bounce goes
 ;toward it, fading as it is further, as a buoy has it

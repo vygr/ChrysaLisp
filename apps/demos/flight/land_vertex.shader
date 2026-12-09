@@ -27,9 +27,7 @@
 (defvarying :float fade)
 
 ;how far the slope is measured, and where the haze begins and is whole
-(defconst slope 1.5)
-(defconst haze_near 200.0)
-(defconst haze_far 560.0)
+(defconst slope 1.5 haze_near 200.0 haze_far 560.0)
 ;past where the haze is whole by more than a cell of the grid is across,
 ;every triangle a vertex is of is all haze, and its slope is not looked at
 (defconst haze_all 580.0)

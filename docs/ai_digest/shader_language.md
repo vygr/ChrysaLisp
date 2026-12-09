@@ -112,9 +112,12 @@ as there are: `(definput :vec3 sun daylight)`, a function's `(:vec3 p n
   vector. A float or int can have a default, and a range, which is there for
   the app to build a control from, one name to a declaration then. In GLSL an
   input is a uniform.
-* `(defconst name expr)`. A constant, from literals and other constants.
-* `(defglobal name expr)`. A value worked out once a frame from the inputs,
-  before any pixel is shaded. It can not be set by a function.
+* `(defconst name expr ...)`. Constants, from literals and other constants,
+  a name and its value in pairs as `defq` has them, each able to use the
+  names before it: `(defconst two 2.0 four (* two two))`.
+* `(defglobal name expr ...)`. Values worked out once a frame from the
+  inputs, before any pixel is shaded, in pairs as `defconst`. They can not
+  be set by a function.
 * `(defun name type (type param ... type param ...) body ...)`. A function,
   its params each type then the params of that type. It must be
   declared before it is called, so there is no recursion. Its value is its

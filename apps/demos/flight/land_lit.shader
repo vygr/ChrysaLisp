@@ -38,16 +38,11 @@
 (defvarying :vec3 place facing)
 (defvarying :float fade)
 
-(defconst sand (vec3 0.76 0.70 0.50))
-(defconst grass (vec3 0.24 0.42 0.16))
-(defconst moss (vec3 0.36 0.46 0.20))
-(defconst rock (vec3 0.42 0.38 0.34))
-(defconst snow (vec3 0.95 0.96 1.0))
-(defconst deep (vec3 0.05 0.16 0.24))
-(defconst eps 0.15)
+(defconst sand (vec3 0.76 0.70 0.50) grass (vec3 0.24 0.42 0.16)
+	moss (vec3 0.36 0.46 0.20) rock (vec3 0.42 0.38 0.34)
+	snow (vec3 0.95 0.96 1.0) deep (vec3 0.05 0.16 0.24) eps 0.15)
 ;how far off the land's bump is whole, and how far it is gone
-(defconst bump_near 90.0)
-(defconst bump_far 320.0)
+(defconst bump_near 90.0 bump_far 320.0)
 
 ;the fine noise the face is made rough by
 (defun grain :float (:vec3 p)
@@ -119,8 +114,7 @@
 ;the sky in a way with the glow round the sun and the moon, as sky_lit.shader
 ;has it but for their discs and the stars: what the land far off goes into,
 ;so the edge of it is the sky behind it whichever way it is looked at
-(defconst far_sun (vec3 1.0 0.92 0.75))
-(defconst far_moon (vec3 0.75 0.82 1.0))
+(defconst far_sun (vec3 1.0 0.92 0.75) far_moon (vec3 0.75 0.82 1.0))
 (defun far_sky :vec3 (:vec3 d)
 	(defq to_sun (max (dot d sun_way) 0.0) to_moon (max (dot d moon_way) 0.0))
 	(min (+ (sky_in d) (* far_sun (* 0.35 (pow to_sun 12.0)))

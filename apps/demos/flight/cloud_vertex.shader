@@ -18,10 +18,7 @@
 (defvarying :float fade)
 
 ;how high the clouds are, how far the sheet reaches, and the haze on them
-(defconst cloud_base 150.0)
-(defconst reach 650.0)
-(defconst haze_near 250.0)
-(defconst haze_far 620.0)
+(defconst cloud_base 150.0 reach 650.0 haze_near 250.0 haze_far 620.0)
 
 (defun main :vec4 ()
 	(setq place (vec3 (+ (:x eye) (* (:x corner) reach)) cloud_base (+ (:z eye) (* (:y corner) reach)))

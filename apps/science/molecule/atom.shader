@@ -15,17 +15,14 @@
 (definput :vec3 color)
 (definput :float light_level 1.0 0.0 1.0)
 
-(defconst ambient 0.3)
-(defconst diffuse 0.7)
+(defconst ambient 0.3 diffuse 0.7)
 ;how small the highlight is, and how bright
-(defconst shine 56.0)
-(defconst gleam 0.95)
-(defconst rim 0.14)
+(defconst shine 56.0 gleam 0.95 rim 0.14)
 
 ;the light is up and to the left of the eye, and the highlight is where
 ;the ball faces half way between the light and the eye
-(defglobal light (normalize (vec3 -1.0 -1.0 -2.0)))
-(defglobal half_way (normalize (+ light (vec3 0.0 0.0 -1.0))))
+(defglobal light (normalize (vec3 -1.0 -1.0 -2.0))
+	half_way (normalize (+ light (vec3 0.0 0.0 -1.0))))
 
 (defun main :vec4 (:vec2 frag)
 	;the frag coord has y going up, the light is in rows going down

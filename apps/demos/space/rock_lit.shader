@@ -44,10 +44,7 @@
 
 ;how far off the bump is whole and gone, and the moon's map's fine
 ;detail, a second reading of it five times finer
-(defconst bump_near 60.0)
-(defconst bump_far 260.0)
-(defconst fine_near 20.0)
-(defconst fine_far 120.0)
+(defconst bump_near 60.0 bump_far 260.0 fine_near 20.0 fine_far 120.0)
 ;how far a lamp reaches, a buoy's, a blast's or the ship's, half as
 ;bright there
 (defconst nav_reach 80.0)
@@ -61,9 +58,7 @@
 ;starts big_fade of the way from fade_near to fade_far
 (definput :float fade_near fade_far)
 (definput :float draw_share 1.0 0.0 1.0)
-(defconst bulk_full 40.0)
-(defconst big_fade 0.7)
-(defconst eps 0.06)
+(defconst bulk_full 40.0 big_fade 0.7 eps 0.06)
 
 ;the sky's colour at a place, smooth: a texture is read the one pixel a
 ;place is in, so the four round it are read and mixed by how near it is

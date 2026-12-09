@@ -10,10 +10,8 @@
 
 ;the water deep down and near the surface, the sky over it, and the
 ;sunlight
-(defconst water_deep (vec3 0.0 0.06 0.1))
-(defconst water_shallow (vec3 0.1 0.56 0.62))
-(defconst sky_over (vec3 0.55 0.8 0.95))
-(defconst sun_light (vec3 1.0 0.94 0.78))
+(defconst water_deep (vec3 0.0 0.06 0.1) water_shallow (vec3 0.1 0.56 0.62)
+	sky_over (vec3 0.55 0.8 0.95) sun_light (vec3 1.0 0.94 0.78))
 
 ;how much of what is the way of to from the eye, and that far, is seen
 ;through the water, 0 to 1: the water is clear up and down, as in the

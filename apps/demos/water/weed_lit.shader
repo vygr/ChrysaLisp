@@ -22,10 +22,8 @@
 (defvarying :float far shown)
 (defvarying :vec2 lit grain)
 
-(defconst kelp_foot (vec3 0.22 0.18 0.06))
-(defconst kelp_tip (vec3 0.55 0.5 0.18))
-(defconst grass_foot (vec3 0.08 0.2 0.07))
-(defconst grass_tip (vec3 0.32 0.55 0.2))
+(defconst kelp_foot (vec3 0.22 0.18 0.06) kelp_tip (vec3 0.55 0.5 0.18)
+	grass_foot (vec3 0.08 0.2 0.07) grass_tip (vec3 0.32 0.55 0.2))
 
 (defun main :vec4 (:vec2 frag)
 	(defq to (- eye place) d (length to) l (/ to d) n (normalize facing)

@@ -8,8 +8,7 @@
 
 (import "apps/demos/drive/land.shader")
 
-(defconst haze_near 900.0)
-(defconst haze_far 7000.0)
+(defconst haze_near 900.0 haze_far 7000.0)
 
 ;the headlights, two lamps either side of the car's middle, each a round
 ;beam: how far either side the lamps are, how wide a beam is, as the
@@ -19,15 +18,9 @@
 ;far out of a beam's middle, of its edge, it starts to soften, and its
 ;hot middle's size, so each makes a pool with soft edges, brightest in
 ;its middle
-(defconst lamp_apart 0.75)
-(defconst lamp_cone 0.3)
-(defconst lamp_dip 0.045)
-(defconst lamp_toe 0.03)
-(defconst lamp_reach 60.0)
-(defconst lamp_bright 2.0)
-(defconst lamp_colour (vec3 1.0 0.94 0.80))
-(defconst lamp_soft 0.25)
-(defconst lamp_hot 0.5)
+(defconst lamp_apart 0.75 lamp_cone 0.3 lamp_dip 0.045 lamp_toe 0.03
+	lamp_reach 60.0 lamp_bright 2.0 lamp_colour (vec3 1.0 0.94 0.80)
+	lamp_soft 0.25 lamp_hot 0.5)
 
 ;how much of one lamp's round beam lights a place, d from the lamp, the
 ;lamp turned out by toe

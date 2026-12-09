@@ -22,11 +22,7 @@
 (definput :float arg_dis 0.0 0.0 0.03)
 (definput :float arg_march 0.75 0.25 1.0)
 
-(defconst eps 0.001)
-(defconst min_distance 0.005)
-(defconst clip_far 8.0)
-(defconst fov 0.5)
-(defconst bgcolor (vec3 0.0))
+(defconst eps 0.001 min_distance 0.005 clip_far 8.0 fov 0.5 bgcolor (vec3 0.0))
 
 (defglobal cam_pos (vec3 0.0 0.0 (* time 0.1)))
 (defglobal light_pos (vec3

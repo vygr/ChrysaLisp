@@ -24,8 +24,7 @@
 (definput :int ow 28)
 ;0 none, 1 ReLU, 2 sigmoid, 3 tanh
 (definput :int act 3)
-(defconst max_planes 1024)
-(defconst max_k 64)
+(defconst max_planes 1024 max_k 64)
 
 (defun main :void (:int i)
 	(defq per (* filters oh ow) s (/ i per) r (- i (* s per)) f (/ r (* oh ow)) p (- r (* f oh ow))

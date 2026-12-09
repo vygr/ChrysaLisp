@@ -34,8 +34,7 @@
 (definput :int ss 2 1 4)
 
 ;no more turns than this, top is less
-(defconst max_top 2048)
-(defconst black 0xff000000)
+(defconst max_top 2048 black 0xff000000)
 
 (defun lg2 :float (:float v)
 	;log2 of v, 1 or more. The power of two under it, then log2 of 1 to 2

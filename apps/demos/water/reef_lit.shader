@@ -22,9 +22,8 @@
 (defvarying :float far)
 (defvarying :vec2 lit)
 
-(defconst rock_dark (vec3 0.3 0.25 0.21))
-(defconst rock_pale (vec3 0.52 0.44 0.35))
-(defconst sand_colour (vec3 0.78 0.7 0.52))
+(defconst rock_dark (vec3 0.3 0.25 0.21) rock_pale (vec3 0.52 0.44 0.35)
+	sand_colour (vec3 0.78 0.7 0.52))
 
 (defun main :vec4 (:vec2 frag)
 	(defq to (- eye place) d (length to) l (/ to d) n (normalize facing))

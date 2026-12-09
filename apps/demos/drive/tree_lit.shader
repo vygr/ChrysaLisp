@@ -39,37 +39,23 @@
 ;the clumps: how many a metre, how far their slope is measured, how much
 ;they turn the face and how much lighter and darker they are, and from
 ;how far they fade and are gone
-(defconst clump 0.6)
-(defconst clump_step 0.15)
-(defconst clump_tilt 0.3)
-(defconst clump_shade 0.45)
+(defconst clump 0.6 clump_step 0.15 clump_tilt 0.3 clump_shade 0.45)
 ;the finer clumps within them, how many times finer and how much of the
 ;two they are, and how far the two are stretched from their middle
-(defconst clump_fine 2.3)
-(defconst clump_fine_part 0.35)
-(defconst clump_stretch 2.5)
-(defconst clump_near 15.0)
-(defconst clump_far 200.0)
+(defconst clump_fine 2.3 clump_fine_part 0.35 clump_stretch 2.5 clump_near 15.0
+	clump_far 200.0)
 ;each tree's own green, of its tint, a little off its kind's: from a
 ;little yellower to a little bluer, and a little lighter or darker
-(defconst yellower (vec3 1.05 1.01 0.90))
-(defconst bluer (vec3 0.95 0.99 1.08))
-(defconst own_light 0.16)
+(defconst yellower (vec3 1.05 1.01 0.90) bluer (vec3 0.95 0.99 1.08)
+	own_light 0.16)
 ;the leaves: how many a metre and how much lighter and darker; the bark's
 ;furrows, how many a metre round and up, how much darker in them and how
 ;much they turn the face, and its flakes, how many a metre and how much
 ;lighter and darker; how wide a pixel is seen square on at a metre
-(defconst leaf 6.0)
-(defconst leaf_shade 0.28)
-(defconst furrow (vec3 7.0 0.6 7.0))
-(defconst furrow_shade 0.45)
-(defconst furrow_tilt 0.03)
-(defconst flake 20.0)
-(defconst flake_shade 0.22)
-(defconst pixel 0.0012)
+(defconst leaf 6.0 leaf_shade 0.28 furrow (vec3 7.0 0.6 7.0) furrow_shade 0.45
+	furrow_tilt 0.03 flake 20.0 flake_shade 0.22 pixel 0.0012)
 ;a crown's sheen, how tight and how bright
-(defconst sheen_tight 12.0)
-(defconst sheen 0.06)
+(defconst sheen_tight 12.0 sheen 0.06)
 
 ;each kind's green, well apart: conifer dark and blue, broadleaf a mid
 ;green, poplar light and yellow, bush olive
