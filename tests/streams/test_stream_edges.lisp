@@ -133,17 +133,10 @@
 	(load "tests/no_such_file") :nil
 	(age "tests/no_such_file") 0)
 
-; --- hex and utf8 ---
+; --- hex of none ---
 (test-cases
 	(hex-encode "") ""
-	(hex-decode "") ""
-	(byte-to-hex-str 0) "00"
-	(short-to-hex-str 255) "00FF"
-	(int-to-hex-str 0) "00000000"		(int-to-hex-str 255) "000000FF"
-	(int-to-hex-str -1) "FFFFFFFF"
-	(long-to-hex-str -1) "FFFFFFFFFFFFFFFF"
-	(length (num-to-utf8 0x20ac)) 3
-	(length (num-to-utf8 0x1f600)) 4)
+	(hex-decode "") "")
 
 ; --- an array of numbers written to a stream and read from one ---
 (import "lib/streams/nums.inc")

@@ -47,6 +47,10 @@
 	+test_counts "=== " +test_module_counts "=#= " +test_retry 300000000
 	;the line of a module that looks at every source file of the tree
 	+test_whole_tree ";stands on the whole tree"
+	;the start of a line of a module that looks through a folder as it
+	;runs, then the folder and the ends of the names it looks at,
+	;(test-files-of)
+	+test_files_of ";stands on the files of "
 	;with -p a run says how it goes, a line each, for a progress bar or
 	;whatever reads it as it comes: what is to run and why, what was kept,
 	;each module as it starts and as it is done, and when it is over
@@ -446,14 +450,36 @@
 	(filter (# (not (starts-with "tests/scratch/" %0)))
 		(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0)) (files-all "." '(".lisp" ".inc" ".vp")))))
 
+(defun test-files-of (text)
+	; (test-files-of text) -> paths
+	;the files a module finds as it runs, by a line of its own for each
+	;folder it looks through, +test_files_of, the folder and the ends of
+	;the names it looks at: what it finds is named nowhere, so no scan
+	;could see it. Not what tests leave in tests/scratch
+	(defq out (list))
+	(each (lambda (line)
+			(when (starts-with +test_files_of line)
+				(defq words (filter nempty? (split (slice line (length +test_files_of) -1) " ")))
+				(each (# (unless (or (starts-with "tests/scratch/" %0) (find %0 out)) (push out %0)))
+					(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0)) (files-all (first words) (rest words))))))
+		(split text "\n"))
+	(sort out))
+
+(defun test-module-files (module)
+	; (test-module-files module) -> paths
+	;all a module stands on: what it names, (test-stands-on); every
+	;source file if it looks at them all, check run over the tree, said
+	;in a line of its own, +test_whole_tree; and the files of the folders
+	;it looks through, (test-files-of)
+	(defq text (ifn (load module) "") files (test-stands-on (list module)))
+	(if (found? text +test_whole_tree) (setq files (cat files (test-tree-files))))
+	(cat files (test-files-of text)))
+
 (defun test-key (module base)
 	; (test-key module base) -> str
-	;the hash of all a module stands on. One that looks at every source
-	;file, check run over the tree, says so in a line of its own, and every
-	;file is what it stands on, so a change to any of them runs it again
-	(defq files (test-stands-on (list module)))
-	(if (found? (ifn (load module) "") +test_whole_tree) (setq files (cat files (test-tree-files))))
-	(test-hex (sha256 (cat base (test-hash-of files)))))
+	;the hash of all a module stands on, (test-module-files), so a change
+	;to any of it runs it again
+	(test-hex (sha256 (cat base (test-hash-of (test-module-files module))))))
 
 (defun test-cache-load ()
 	; (test-cache-load) -> fmap

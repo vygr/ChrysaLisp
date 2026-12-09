@@ -1,5 +1,10 @@
 (report-header "Apps: what a test can see of an app without a desktop to start it on")
 
+;what it looks at is every source of an app and every document, found as
+;it runs
+;stands on the files of apps .lisp .inc
+;stands on the files of docs .md
+
 (import "lib/files/files.inc")
 
 ;A + constant is put in place of its name as the code is read. One that is

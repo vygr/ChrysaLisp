@@ -37,6 +37,14 @@
 (assert-eq "short-to-hex-str" "FFFF" (short-to-hex-str 0xFFFF))
 (assert-eq "int-to-hex-str" "12345678" (int-to-hex-str 0x12345678))
 (assert-eq "long-to-hex-str" "123456789ABCDEF0" (long-to-hex-str 0x123456789ABCDEF0))
+(test-cases
+	(byte-to-hex-str 0) "00"
+	(short-to-hex-str 255) "00FF"
+	(int-to-hex-str 0) "00000000"		(int-to-hex-str 255) "000000FF"
+	(int-to-hex-str -1) "FFFFFFFF"
+	(long-to-hex-str -1) "FFFFFFFFFFFFFFFF"
+	(length (num-to-utf8 0x20ac)) 3
+	(length (num-to-utf8 0x1f600)) 4)
 
 ; --- ASCII Utils ---
 (assert-eq "ascii-code" 65 (ascii-code "A"))
@@ -52,8 +60,6 @@
 	(and (starts-with "su_y 0." su_report) (found? su_report " 2x longest 0.")))
 
 ; --- String root parsing utilities ---
-(assert-eq "str-as-num" 123 (str-as-num "123"))
-
 (assert-eq "str-to-double int" (n2d 123) (str-to-double "123"))
 (assert-eq "str-to-double zero" (n2d 0) (str-to-double "0"))
 (assert-eq "str-to-double neg int" (n2d -45) (str-to-double "-45"))

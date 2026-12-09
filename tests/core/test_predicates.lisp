@@ -7,9 +7,7 @@
 ; Type Predicates
 (assert-true "fixed? true" (fixed? 1.5))
 (assert-true "fixed? false" (not (fixed? 123)))
-(assert-true "str? true"   (str? "Hello"))
 (assert-true "sym? true"   (sym? 'abc))
-(assert-true "list? true"  (list? (list 1 2)))
 
 ; Vector Types
 (assert-true "nums? true"   (nums? (nums 1 2)))
@@ -20,11 +18,6 @@
 (assert-true "seq? list"   (seq? (list 1)))
 (assert-true "seq? nums"  (seq? (nums 1)))
 (assert-true "seq? string" (seq? "abc"))
-(assert-true "seq? nums"   (seq? (nums 1)))
-
-(assert-true "empty? list"  (empty? (list)))
-(assert-true "empty? str"   (empty? ""))
-(assert-true "nempty? list" (nempty? (list 1)))
 
 ; Functional Predicates
 (assert-true "lambda? symbol" (lambda? 'lambda))
@@ -50,9 +43,6 @@
 
 (assert-true "msafe? symbol" (msafe? 'abc))
 (assert-true "msafe? atom"   (msafe? 123))
-
-; eql vs = vs nql
-(assert-true "= ints"	  (= 10 10))
 
 ; environment
 (defq ep (env 1))

@@ -107,6 +107,7 @@
 ; --- Scheme Port Defaults ---
 (assert-eq "url-scheme-port http" 80 (url-scheme-port "http"))
 (assert-eq "url-scheme-port https" 443 (url-scheme-port "https"))
+(assert-eq "url-scheme-port ftp" 21 (url-scheme-port "ftp"))
 (assert-eq "url-scheme-port gemini" 1965 (url-scheme-port "gemini"))
 (assert-eq "url-scheme-port default" 80 (url-scheme-port "unknown"))
 

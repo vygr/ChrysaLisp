@@ -1,5 +1,8 @@
 (report-header "Whiteboard diagrams: cards, rows and trees laid out by a program")
 
+;the diagrams it fits to a page are found as it runs
+;stands on the files of docs/diagrams .cwb
+
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/cwb/diagram.inc")

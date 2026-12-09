@@ -104,6 +104,22 @@ Options:
 	`tests/release/` too, `tests -s` lists what is stale. Modules of
 	`tests/solo/` change the network and run one at a time, after the rest.
 
+*	What a module stands on is what its text names, read before it runs,
+	`test-file-scan` of `tests/suite.inc`: an `(import` or `(include` of
+	a string on the same line, a string that is the path of a file, the
+	command a `pipe-run` starts, an `ffi` line's natives. So an import is
+	a literal on its line: one of a value, `(import (get ...))`, is seen
+	only if a file named holds that path as a string. A module that finds
+	what it looks at as it runs, `files-all` over a folder, says so in a
+	comment line of its own for each folder, `;stands on the files of
+	docs/diagrams .cwb`, the folder and the ends of the names, or runs on
+	results kept from before what it found changed; one that looks at
+	every source, check over the tree, says `;stands on the whole tree`.
+	A file's hash is kept while its time is unchanged: an edit gives it a
+	new time, a copy that keeps an old time over new content is not seen.
+	A change to what the scan finds, `test-file-scan`, `test-natives` and
+	the like, bumps `+test_scan_version`, so the files are read again.
+
 *	A run always prints `=p=` lines as it goes: the plan, cached or dirty
 	per module, start and done with its last time in ms, `at` with a
 	module's last check, `late` for one well past its usual time, `lost` for

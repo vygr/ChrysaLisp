@@ -1,5 +1,8 @@
 (report-header "Code place: no instruction after data off a place of 4, in any function of obj/vp/")
 
+;what it looks at is every function the build made, found as it runs
+;stands on the files of obj/vp .vp
+
 ;Code that comes after data, the names of states, a table, is on the place
 ;the data's bytes leave it, and no translator moves it. An arm64, a RISC-V
 ;or a LoongArch instruction off a place of 4 faults as it runs, a VP64 one

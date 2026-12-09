@@ -192,6 +192,7 @@
 	(eval (list + 1 2)) 3
 	(eval (list 'quote 'x)) 'x
 	(identity :nil) :nil
+	(identity) :nil
 	(const (+ 1 2)) 3
 	(static-q (a b)) '(a b)
 	(static-qq (a ,flow_q ~(list 1 2))) '(a 5 1 2)

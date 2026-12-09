@@ -61,3 +61,15 @@
 	(not (eql sc_key (test-key "tests/crypto/test_poly1305.lisp" sc_base))))
 (assert-true "another base, another key"
 	(not (eql sc_key (test-key "tests/crypto/test_aead.lisp" (cat sc_base "x")))))
+
+;a module that finds what it looks at as it runs stands on the files of
+;each folder it says it looks through, of the ends it says, and on no
+;other; one that says none stands on none of them
+(defq sc_of (test-files-of (cat "(print 1)\n" +test_files_of "docs/diagrams .cwb\n;a comment")))
+(assert-true "the files of the folder it says" (find "docs/diagrams/aead_seal.cwb" sc_of))
+(assert-true "of the ends it says alone" (every (# (ends-with ".cwb" %0)) sc_of))
+(assert-list-eq "and none of a text that says none" '() (test-files-of "(print 1)\n;stands on"))
+(assert-true "a module that looks through the diagrams stands on them"
+	(find "docs/diagrams/aead_seal.cwb" (test-module-files "tests/system/test_cwb_diagram.lisp")))
+(assert-true "and one that does not, not"
+	(not (find "docs/diagrams/aead_seal.cwb" (test-module-files "tests/crypto/test_aead.lisp"))))

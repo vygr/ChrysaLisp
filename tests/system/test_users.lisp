@@ -1,5 +1,8 @@
 (report-header "Users: the environment of every user under usr/ loads, as an app loads it")
 
+;the users it loads are found as it runs
+;stands on the files of usr env.inc
+
 ;A user's env.inc is code, and it is changed when what it calls is, the
 ;themes say. Guest's is run by every test that makes a window. Another
 ;user's is run by nothing till somebody signs on as them. usr/env.inc

@@ -41,9 +41,6 @@
 (assert-eq "apply a lambda of a nums" 3 (apply (lambda (a b) (+ a b)) (nums 1 2)))
 (assert-eq "apply a lambda of a str" "b" (apply (lambda (a b) b) "ab"))
 
-; --- identity ---
-(assert-eq "identity" 100 (identity 100))
-
 ; --- eval ---
 
 ; --- macroexpand ---

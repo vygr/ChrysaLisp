@@ -45,7 +45,6 @@
 	(url-encode "") ""
 	(url-decode "") ""
 	(url-encode "%") "%25"
-	(url-encode "a/b") "a%2Fb"
 	(url-decode "%41") "A"
 	(url-decode "a%20") "a "
 	;a % that is not a valid code is left as it is
@@ -85,8 +84,4 @@
 	(ce-query "a=1&b" :a :b) '("1" "")
 	(ce-query "a=&b=2" :a :b) '("" "2")
 	;the last of a repeated key wins
-	(ce-query "a=1&a=2" :a) '("2")
-	(url-query-format (url-query-parse "a=1&b=2")) "a=1&b=2"
-	(url-scheme-port "http") 80
-	(url-scheme-port "https") 443
-	(url-scheme-port "ftp") 21)
+	(ce-query "a=1&a=2" :a) '("2"))
