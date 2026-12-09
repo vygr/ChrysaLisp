@@ -8,8 +8,9 @@
 ; but BINARY, an index of an expression or of part of a table, is noted, so
 ; the writer refuses that table rather than write what lies.
 ;
-; A token is (kind value): :id a bare word, :qid a quoted name, :num a
-; number, :str a string, :blob a blob, :param a ?, :op the rest.
+; A token is (kind value start end): :id a bare word, :qid a quoted name,
+; :num a number, :str a string, :blob a blob, :param a ?, :op the rest, and
+; where it starts and ends in the text.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;module
@@ -27,10 +28,10 @@
 		(= n 0x5f) (= n 0x24) (>= n 0x80)))
 
 (defun sql-tokens (text)
-	; (sql-tokens str) -> ((kind value) ...)
+	; (sql-tokens str) -> ((kind value start end) ...)
 	(defq out (list) i 0 n (length text) params 0)
 	(while (< i n)
-		(defq c (elem-get text i) c2 (if (< (inc i) n) (elem-get text (inc i)) " "))
+		(defq start i made (length out) c (elem-get text i) c2 (if (< (inc i) n) (elem-get text (inc i)) " "))
 		(cond
 			((find c +sql_space) (setq i (inc i)))
 			((and (eql c "-") (eql c2 "-"))
@@ -99,7 +100,9 @@
 			((find c +sql_ops1)
 				(push out (list :op c))
 				(setq i (inc i)))
-			(:t (throw "SQL character not known !" (slice text i (min n (+ i 20)))))))
+			(:t (throw "SQL character not known !" (slice text i (min n (+ i 20))))))
+		;a token made has where it is in the text after it
+		(if (> (length out) made) (push (last out) start i)))
 	out)
 
 ;;;;;;;;;;;;;

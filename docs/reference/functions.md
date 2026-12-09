@@ -17274,6 +17274,35 @@ the words next, taken if they all are
 as SQLite gives a column its affinity from the words of its type
 ```
 
+### sql-affinity-of
+
+```code
+(sql-affinity-of table_info step) -> :nil | affinity
+```
+
+### sql-aggregate
+
+```code
+(sql-aggregate name steps ((rowid row) ...) params) -> value
+```
+
+### sql-args
+
+```code
+(sql-args stack n) -> (value ...)
+
+the top n of the stack, first pushed first, taken off it
+```
+
+### sql-begin
+
+```code
+(sql-begin db) -> db
+
+a transaction begun, as (sql-tx) begins one, ended by (sql-commit) or
+(sql-rollback)
+```
+
 ### sql-close
 
 ```code
@@ -17288,10 +17317,26 @@ as SQLite gives a column its affinity from the words of its type
 a column of a CREATE TABLE: its name, declared type and constraints
 ```
 
+### sql-column-step
+
+```code
+(sql-column-step cursor table_info) -> (:col idx)
+
+a column named, maybe of its table, t.col
+```
+
 ### sql-columns
 
 ```code
 (sql-columns db table) -> (col ...)
+```
+
+### sql-commit
+
+```code
+(sql-commit db) -> db
+
+a transaction ended, the changes written when it is the outermost
 ```
 
 ### sql-conflict
@@ -17328,7 +17373,13 @@ a table of the column definitions, each the text of one as SQL has it,
 ### sql-delete
 
 ```code
-(sql-delete db table [:where fn]) -> n
+(sql-delete db table [:where fn :rowids fset]) -> n
+```
+
+### sql-delete-stmt
+
+```code
+(sql-delete-stmt db cursor params) -> n
 ```
 
 ### sql-done?
@@ -17349,10 +17400,60 @@ a table of the column definitions, each the text of one as SQL has it,
 (sql-drop-table db table) -> :t
 ```
 
+### sql-emit
+
+```code
+(sql-emit out op table_info)
+
+an operator put out, a comparison of a column and a value given the
+column's affinity, as SQLite compares them
+```
+
+### sql-eval
+
+```code
+(sql-eval steps rowid row params) -> value
+```
+
+### sql-exec
+
+```code
+(sql-exec db text [params]) -> result
+
+the statements of the text run in turn, ? the params in order, what the
+last gave: a SELECT its rows, an INSERT the last rowid, an UPDATE or a
+DELETE how many rows, the rest :t
+```
+
 ### sql-expect
 
 ```code
 (sql-expect cursor word ...) -> :t
+```
+
+### sql-expr
+
+```code
+(sql-expr cursor table_info) -> steps
+
+an expression read, to the first word that can not go on with it, as the
+steps that work it out, postfix
+```
+
+### sql-fn
+
+```code
+(sql-fn stack name n)
+
+the function applied to the top n of the stack, its value pushed
+```
+
+### sql-from
+
+```code
+(sql-from cursor) -> :nil | table
+
+the table the SELECT is of, found ahead, the cursor left where it was
 ```
 
 ### sql-id-char?
@@ -17375,6 +17476,12 @@ a table of the column definitions, each the text of one as SQL has it,
 a row of values in column order, or of (col value) pairs
 ```
 
+### sql-insert-stmt
+
+```code
+(sql-insert-stmt db cursor params) -> rowid
+```
+
 ### sql-integrity
 
 ```code
@@ -17382,6 +17489,15 @@ a row of values in column order, or of (col value) pairs
 
 the file as read: its trees walked, each table's rows read, each index's
 entries as many as its table's rows and in order
+```
+
+### sql-like
+
+```code
+(sql-like str pattern) -> :t | :nil
+
+the pattern matches all of the text, % any run, _ any one, letters of
+any case: one pass, going back to just after the last % on a miss
 ```
 
 ### sql-literal
@@ -17417,6 +17533,30 @@ a bracketed list of indexed columns, an expression's name :nil
 the text of the tokens from here, to say where a fault is
 ```
 
+### sql-number
+
+```code
+(sql-number value) -> num | double
+
+a value as a number, as the sums take it, text not one 0
+```
+
+### sql-op
+
+```code
+(sql-op stack name n)
+
+the operator applied to the top n of the stack, its value pushed
+```
+
+### sql-op-name
+
+```code
+(sql-op-name cursor) -> :nil | name
+
+the operator next, taken, its name as the steps have it
+```
+
 ### sql-open
 
 ```code
@@ -17448,12 +17588,45 @@ a CREATE TABLE, the cursor past its TABLE
 (sql-peek cursor [ahead]) -> :nil | token
 ```
 
+### sql-pop-ops
+
+```code
+(sql-pop-ops out ops table_info prec)
+
+the operators of the stack of this precedence or more put out, as far as
+a bracket or a BETWEEN waiting for its AND
+```
+
+### sql-query
+
+```code
+(sql-query db text [params]) -> (row ...)
+
+the rows of a SELECT
+```
+
+### sql-rollback
+
+```code
+(sql-rollback db) -> db
+
+every transaction ended, none of their changes kept
+```
+
 ### sql-rowid
 
 ```code
 (sql-rowid db table rowid) -> :nil | row
 
 the row of the rowid, found by halves
+```
+
+### sql-rowid-set
+
+```code
+(sql-rowid-set db table steps params) -> :nil | fset
+
+the rowids of the rows the where is true of, :nil with no where
 ```
 
 ### sql-schema
@@ -17480,12 +17653,55 @@ gives other than :nil for, in rowid order or by the column, the columns
 asked for, rowid among them if no column is so named
 ```
 
+### sql-select-items
+
+```code
+(sql-select-items cursor table_info) -> ((kind aggregate steps name) ...)
+
+the columns of a SELECT, each (kind aggregate steps name): (:star),
+(:expr :nil steps name), (:agg aggregate steps name)
+```
+
+### sql-select-stmt
+
+```code
+(sql-select-stmt db cursor params) -> (row ...)
+```
+
 ### sql-skip-group
 
 ```code
 (sql-skip-group cursor) -> (token ...)
 
 the tokens of a bracketed group from the ( here to its ), taken
+```
+
+### sql-statement
+
+```code
+(sql-statement db cursor params) -> result
+
+one statement run, the cursor past it
+```
+
+### sql-statement-text
+
+```code
+(sql-statement-text cursor) -> str
+
+the text of the statement from here to its ; or the end, taken
+```
+
+### sql-sum
+
+```code
+(sql-sum name value value) -> value
+```
+
+### sql-table-info
+
+```code
+(sql-table-info db name) -> table_info
 ```
 
 ### sql-tables
@@ -17502,10 +17718,24 @@ the tables of the database, not SQLite's own
 (sql-take cursor) -> :nil | token
 ```
 
+### sql-text
+
+```code
+(sql-text value) -> str
+
+a value as text, as || and LIKE take it
+```
+
 ### sql-tokens
 
 ```code
-(sql-tokens str) -> ((kind value) ...)
+(sql-tokens str) -> ((kind value start end) ...)
+```
+
+### sql-truth
+
+```code
+(sql-truth value) -> 1 | 0 | :nil
 ```
 
 ### sql-tx
@@ -17520,10 +17750,23 @@ them if it throws, the error then going on up. A tx in a tx is part of it
 ### sql-update
 
 ```code
-(sql-update db table ((col value) ...) [:where fn]) -> n
+(sql-update db table ((col value) ...) [:where fn :rowids fset]) -> n
 
 each row the where function gives other than :nil for set so, a value
-that is a function given the row as it was, how many rows. All or none
+that is a function given the row as it was, how many rows. All or none.
+With rowids only the rows of those
+```
+
+### sql-update-stmt
+
+```code
+(sql-update-stmt db cursor params) -> n
+```
+
+### sql-utf8-length
+
+```code
+(sql-utf8-length str) -> characters
 ```
 
 ### sql-word?

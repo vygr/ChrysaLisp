@@ -584,7 +584,7 @@
 	;columns not named their defaults
 	(defq cols (get :cols info))
 	(cond
-		((and (nempty? row) (list?? (first row)))
+		((or (empty? row) (list?? (first row)))
 			(defq vals (map (# (get :default %0)) cols))
 			(each (lambda ((cname v)) (elem-set vals (sqlite-col-of info cname) v)) row)
 			vals)
@@ -675,11 +675,13 @@
 	(sqlite-shape sqlite_info sqlite_out sqlite_opts))
 
 (defun sql-update (sqlite_db sqlite_table sqlite_sets &rest sqlite_opts)
-	; (sql-update db table ((col value) ...) [:where fn]) -> n
+	; (sql-update db table ((col value) ...) [:where fn :rowids fset]) -> n
 	;each row the where function gives other than :nil for set so, a value
-	;that is a function given the row as it was, how many rows. All or none
+	;that is a function given the row as it was, how many rows. All or none.
+	;With rowids only the rows of those
 	(defq sqlite_entry (sqlite-writable sqlite_db (sqlite-table-entry sqlite_db sqlite_table))
 		sqlite_info (get :info sqlite_entry) sqlite_where (sqlite-opt sqlite_opts :where)
+		sqlite_rowids (sqlite-opt sqlite_opts :rowids)
 		sqlite_rows (get :rows sqlite_entry) sqlite_saved (cat sqlite_rows) sqlite_n 0
 		sqlite_sets (map (lambda ((cname v)) (list (sqlite-col-of sqlite_info cname) v)) sqlite_sets))
 	(each (# (if (= (first %0) -1) (throw "SQLite set the INTEGER PRIMARY KEY, not the rowid !" sqlite_table)))
@@ -687,7 +689,8 @@
 	(catch
 		(each (lambda ((sqlite_rowid sqlite_vals))
 				(defq sqlite_row (sqlite-user-row sqlite_info sqlite_rowid sqlite_vals))
-				(when (or (not sqlite_where) (sqlite_where sqlite_row))
+				(when (and (or (not sqlite_rowids) (. sqlite_rowids :find sqlite_rowid))
+						(or (not sqlite_where) (sqlite_where sqlite_row)))
 					(defq sqlite_new (cat sqlite_row))
 					(each (lambda ((sqlite_at sqlite_v))
 							(elem-set sqlite_new sqlite_at
@@ -706,13 +709,14 @@
 	sqlite_n)
 
 (defun sql-delete (sqlite_db sqlite_table &rest sqlite_opts)
-	; (sql-delete db table [:where fn]) -> n
+	; (sql-delete db table [:where fn :rowids fset]) -> n
 	(defq sqlite_entry (sqlite-writable sqlite_db (sqlite-table-entry sqlite_db sqlite_table))
 		sqlite_info (get :info sqlite_entry) sqlite_where (sqlite-opt sqlite_opts :where)
-		sqlite_rows (get :rows sqlite_entry)
+		sqlite_rowids (sqlite-opt sqlite_opts :rowids) sqlite_rows (get :rows sqlite_entry)
 		sqlite_kept (catch (filter (lambda ((sqlite_rowid sqlite_vals))
-					(and sqlite_where
-						(not (sqlite_where (sqlite-user-row sqlite_info sqlite_rowid sqlite_vals)))))
+					(or (and sqlite_rowids (not (. sqlite_rowids :find sqlite_rowid)))
+						(and sqlite_where
+							(not (sqlite_where (sqlite-user-row sqlite_info sqlite_rowid sqlite_vals))))))
 				sqlite_rows)
 			(progn (def sqlite_entry :uniques :nil) :nil))
 		sqlite_n (- (length sqlite_rows) (length sqlite_kept)))
@@ -734,6 +738,28 @@
 	(def sqlite_db :tx (dec (get :tx sqlite_db)))
 	(sqlite-commit sqlite_db)
 	sqlite_result)
+
+(defun sql-begin (db)
+	; (sql-begin db) -> db
+	;a transaction begun, as (sql-tx) begins one, ended by (sql-commit) or
+	;(sql-rollback)
+	(def db :tx (inc (get :tx db)))
+	db)
+
+(defun sql-commit (db)
+	; (sql-commit db) -> db
+	;a transaction ended, the changes written when it is the outermost
+	(if (<= (get :tx db) 0) (throw "(sql-commit db) no transaction !" (get :path db)))
+	(def db :tx (dec (get :tx db)))
+	(sqlite-commit db)
+	db)
+
+(defun sql-rollback (db)
+	; (sql-rollback db) -> db
+	;every transaction ended, none of their changes kept
+	(def db :tx 0)
+	(sqlite-forget db)
+	db)
 
 (defun sql-rowid (db table rowid)
 	; (sql-rowid db table rowid) -> :nil | row
@@ -775,7 +801,8 @@
 
 (export-symbols '(sql-open sql-close sql-tables sql-indexes sql-schema sql-columns
 	sql-create-table sql-drop-table sql-create-index sql-drop-index sql-insert
-	sql-select sql-update sql-delete sql-tx sql-rowid sql-integrity
+	sql-select sql-update sql-delete sql-tx sql-begin sql-commit sql-rollback
+	sql-rowid sql-integrity
 	sqlite-affinity sqlite-text-number sqlite-exec-create-table sqlite-exec-create-index
-	sqlite-table-entry sqlite-col-of sqlite-col-index sqlite-user-row))
+	sqlite-table-entry sqlite-col-of sqlite-col-index sqlite-user-row sqlite-name=))
 (env-pop)

@@ -3,7 +3,7 @@
 The SQLite library is in `lib/sqlite/`. A task opens a database file, reads
 its tables and changes them, and the file stays one that SQLite itself reads,
 its `sqlite3` tool or any program built on it; a file SQLite wrote this reads
-the same way. It is pure Lisp, of three parts:
+the same way. It is pure Lisp, of four parts:
 
 *	`lib/sqlite/format.inc`, the file format: varints, records, b-trees read
 	in order and built dense, the file's header.
@@ -12,6 +12,9 @@ the same way. It is pure Lisp, of three parts:
 	CREATE INDEX a database's schema holds.
 
 *	`lib/sqlite/sqlite.inc`, the API a task uses.
+
+*	`lib/sqlite/sql.inc`, SQL text run on a database by that API and
+	nothing of its own, so the two never disagree.
 
 ## Rows and values
 
@@ -76,6 +79,53 @@ The functions given to `(sql-select)`, `(sql-update)`, `(sql-delete)` and
 functions have before the caller's own: those are all named `sqlite_`, so
 the caller's other names are its own.
 
+## SQL
+
+```vdu
+(sql-exec db text [params]) -> result
+(sql-query db text [params]) -> (row ...)
+```
+
+`(sql-exec)` runs the statements of the text in turn, each `?` the next of
+the params, and gives what the last gave: a SELECT its rows, an INSERT the
+last rowid, an UPDATE or DELETE how many rows, the rest `:t`. `(sql-query)`
+is for a SELECT alone. A statement is all or none, an INSERT of many rows
+too.
+
+It is a subset of SQLite's SQL, and anything outside it is refused, naming
+the part not known, never a wrong answer:
+
+*	`CREATE TABLE`, `CREATE [UNIQUE] INDEX`, `DROP TABLE`, `DROP INDEX`,
+	with `IF [NOT] EXISTS`.
+
+*	`INSERT INTO t [(cols)] VALUES (...), ...` and `DEFAULT VALUES`.
+
+*	`SELECT [DISTINCT] cols FROM t [WHERE e] [ORDER BY e [ASC|DESC], ...]
+	[LIMIT n [OFFSET m]]`, a column an expression with an `AS` name, `*`,
+	or an aggregate over all the rows, `COUNT` `SUM` `TOTAL` `AVG` `MIN`
+	`MAX`. A number in ORDER BY is a column of the result, a name a
+	result's name if no column of the table has it. With no FROM, the
+	expressions once.
+
+*	`UPDATE t SET col = e, ... [WHERE e]` and `DELETE FROM t [WHERE e]`.
+
+*	`BEGIN`, `COMMIT` or `END`, `ROLLBACK`, as `(sql-begin)`,
+	`(sql-commit)` and `(sql-rollback)`.
+
+An expression is of literals, `?`, columns, `rowid`, the operators `||` `*`
+`/` `%` `+` `-` `<` `<=` `>` `>=` `=` `!=` `<>` `IS` `IS NOT` `[NOT] IN
+(...)` `[NOT] BETWEEN` `[NOT] LIKE` `ISNULL` `NOTNULL` `NOT` `AND` `OR` at
+SQLite's precedence, NULL's three way logic, and the functions `LENGTH`
+`LOWER` `UPPER` `ABS` `COALESCE` `IFNULL` `NULLIF` `TYPEOF` `SUBSTR`. A
+column compared with a value gives the value its affinity first, as SQLite
+does, so `age > '30'` of an INTEGER column compares numbers. It is made a
+list of steps, postfix, by the operators' precedence, and worked out on a
+stack, with no recursion.
+
+Not in the subset: joins and more than one table, GROUP BY and HAVING,
+subqueries, CASE, CAST, compound SELECTs, `INSERT OR`, `INSERT ... SELECT`,
+ALTER TABLE, views and triggers made, and functions but those above.
+
 ## Transactions and commits
 
 Outside `(sql-tx)` each change is written at once. Inside, the changes are
@@ -107,4 +157,6 @@ why. Views and triggers are kept as they are, and never run.
 `tests/db/test_sqlite.lisp` holds the format to files the host's `sqlite3`
 made, `tests/db/data/kinds.db`, every kind of value, and `big.db`, a unique
 key, an index DESC, a WITHOUT ROWID table, overflow and a freelist: read,
-rebuilt and read back the same. `tests/db/test_sqlite_api.lisp` the API.
+rebuilt and read back the same. `tests/db/test_sqlite_api.lisp` the API,
+and `tests/db/test_sqlite_sql.lisp` the SQL, its SELECTs each giving the rows
+`sqlite3` gave for the same table.

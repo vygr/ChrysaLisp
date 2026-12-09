@@ -2266,6 +2266,15 @@ a blob. `docs/lisp/sqlite.md`.
 
 	*	`(sql-integrity db) -> :t | str`
 
+*	**`sql-begin` / `sql-commit` / `sql-rollback`**: A transaction by hand.
+
+*	**`sql-exec` / `sql-query`**: SQL text, a subset, run by the calls
+	above, what it does not know refused by name.
+
+	*	`(sql-exec db text [params]) -> result`
+
+	*	`(sql-query db text [params]) -> (row ...)`
+
 ## XML and Markup Parsing
 
 *	**`XML-parse`**: Tokenizes an XML/SVG stream and invokes callback handlers
