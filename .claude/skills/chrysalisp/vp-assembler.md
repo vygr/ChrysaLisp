@@ -647,7 +647,14 @@ between, as `docs/vm/vp_vm.md` says under Push, Pop.
 *	A value kept across a call goes, best first: in a register the call
 	does not trash, a copy each way; fetched again after it, as the lisp
 	object of a binding is by `(lisp-this r)`, `class/lisp/class.inc`,
-	from the TCB, three loads; and only last a push and pop. Keep it only
+	from the TCB, three loads; and only last a push and pop (Chris: no
+	frame where a register will do). Which registers a call leaves are
+	what `lint` calculates of it, not a header written wide, which hides
+	them. A double over a call that trashes the doubles, as an alloc does,
+	goes as its bits in a general register, `vp-cpy-dr` and back, as
+	`:double :create` carries its value over its alloc. A push is right to
+	keep a function to the trashes its callers rely on, off the hot path:
+	`:sys_mem :free` keeps the doubles over the host's `pii_munmap`. Keep it only
 	on the paths that make the call: a path that returns with the register
 	still holding it exits with it as it is. Read `obj/vp/` of the file
 	for copies a value takes on its way to the exit: a `:create`'s answer

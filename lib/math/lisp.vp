@@ -1694,44 +1694,36 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r14, :d0-:d15
+	;:r1-:r10, :r14, :d0-:d15
 	;info
 	;(curve-mix vs at) -> double
 	;a closed curve's value so far round, at, a number of samples, any
 	;real, wrapped round: the Catmull-Rom curve through its samples vs, of
 	;the four about it, see lib/math/curve.inc
 
-	(structure curve_mix 0
-		(ptr this))
-
-	(vp-rdef (this args argv vs at n i k base consts))
+	(vp-rdef (this args argv vs at n i k base consts keep))
 	(vp-ddef (a f f2 f3 wa wb wc wd half p0 p1 p2 p3 x y))
 
 	(entry `(,this ,args))
 
 	(gotoif-lisp-args-sig 'error args 2)
 
-	(vp-alloc curve_mix_size)
-	(assign `(,this) '((:rsp curve_mix_this)))
 	(assign `((,args +array_begin)) `(,argv))
 	(vp-load-rcr argv 0 vs)
 	(vp-load-rcr argv +long_size at)
 	(assign `((,at +num_value)) `(,a))
 	(assign `((,vs +array_length) (,vs +array_begin)) `(,n ,base))
-	(gotoif `(,n = 0) 'error_frame)
+	(gotoif `(,n = 0) 'error)
 	(cm-place a i f x n)
 	(cm-weights f f2 f3 wa wb wc wd half x y p0 consts)
 	(cm-value x base i n k p0 p1 p2 p3 y wa wb wc wd half)
 
+	;this over the make, in a register it leaves
+	(vp-cpy-rr this keep)
 	(call :double :create `(,x) '(:r1))
-	(assign '((:rsp curve_mix_this)) '(:r0))
-	(exit '(:r0 :r1))
-	(vp-free curve_mix_size)
+	(exit `(,keep :r1))
 	(vp-ret)
 
-(vp-label 'error_frame)
-	(assign '((:rsp curve_mix_this)) `(,this))
-	(vp-free curve_mix_size)
 (vp-label 'error)
 	(jump :lisp :repl_error `(,args "(curve-mix vs at)" +error_msg_wrong_types))
 	(signature '(:DOUBLES :DOUBLE))
@@ -1746,49 +1738,41 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r14, :d0-:d15
+	;:r1-:r12, :r14, :d0-:d15
 	;info
 	;(curve-angle xs zs at) -> double
 	;the angle of the point of two closed curves of as many samples so far
 	;round, at, (atan2 z x) of their values, (curve-mix): a curve's way,
 	;of the samples of its way, see lib/math/curve.inc
 
-	(structure curve_angle 0
-		(ptr this))
-
-	(vp-rdef (this args argv xs zs at n i k xbase zbase consts))
+	(vp-rdef (this args argv xs zs at n i k xbase zbase consts keep))
 	(vp-ddef (a f f2 f3 wa wb wc wd half p0 p1 p2 p3 x y z))
 
 	(entry `(,this ,args))
 
 	(gotoif-lisp-args-sig 'error args 3)
 
-	(vp-alloc curve_angle_size)
-	(assign `(,this) '((:rsp curve_angle_this)))
 	(assign `((,args +array_begin)) `(,argv))
 	(vp-load-rcr argv 0 xs)
 	(vp-load-rcr argv +long_size zs)
 	(vp-load-rcr argv (* 2 +long_size) at)
 	(assign `((,at +num_value)) `(,a))
 	(assign `((,xs +array_length) (,zs +array_length)) `(,n ,i))
-	(gotoif `(,n = 0) 'error_frame)
-	(gotoif `(,n /= ,i) 'error_frame)
+	(gotoif `(,n = 0) 'error)
+	(gotoif `(,n /= ,i) 'error)
 	(assign `((,xs +array_begin) (,zs +array_begin)) `(,xbase ,zbase))
 	(cm-place a i f x n)
 	(cm-weights f f2 f3 wa wb wc wd half x y p0 consts)
 	(cm-value x xbase i n k p0 p1 p2 p3 y wa wb wc wd half)
 	(cm-value z zbase i n k p0 p1 p2 p3 y wa wb wc wd half)
 
+	;this over the atan2 and the make, in a register they leave
+	(vp-cpy-rr this keep)
 	(call :sys_math :d_atan2 `(,z ,x) '(:d0))
 	(call :double :create '(:d0) '(:r1))
-	(assign '((:rsp curve_angle_this)) '(:r0))
-	(exit '(:r0 :r1))
-	(vp-free curve_angle_size)
+	(exit `(,keep :r1))
 	(vp-ret)
 
-(vp-label 'error_frame)
-	(assign '((:rsp curve_angle_this)) `(,this))
-	(vp-free curve_angle_size)
 (vp-label 'error)
 	(jump :lisp :repl_error `(,args "(curve-angle xs zs at)" +error_msg_wrong_types))
 	(signature '(:DOUBLES :DOUBLES :DOUBLE))
@@ -1803,26 +1787,20 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r14, :d0-:d15
+	;:r1-:r9, :r14, :d0-:d15
 	;info
 	;(curve-hermite a0 m0 a1 m1 len d) -> (at way)
 	;a cubic Hermite curve from a0 going m0 a unit along to a1 going m1, len
 	;along: where it is d along it and how fast it goes there, each sum in
 	;the order of the Lisp it took over, see lib/math/curve.inc
 
-	(structure curve_hermite 0
-		(ptr this at_obj way_obj list)
-		(long way))
-
-	(vp-rdef (this args argv arg consts))
+	(vp-rdef (this args argv arg consts keep way_bits at_obj way_obj lst))
 	(vp-ddef (a0 m0 a1 m1 len f f2 f3 at way x y k))
 
 	(entry `(,this ,args))
 
 	(gotoif-lisp-args-sig 'error args 6)
 
-	(vp-alloc curve_hermite_size)
-	(assign `(,this) '((:rsp curve_hermite_this)))
 	(assign `((,args +array_begin)) `(,argv))
 	(each (lambda (i d)
 			(vp-load-rcr argv (* i +long_size) arg)
@@ -1902,14 +1880,15 @@
 	(vp-add-dd x way)
 	(vp-div-dd len way)
 
-	(vp-store-drc way :rsp curve_hermite_way)
-	(call :double :create `(,at) '((:rsp curve_hermite_at_obj)))
-	(vp-load-rcd :rsp curve_hermite_way :d0)
-	(call :double :create '(:d0) '((:rsp curve_hermite_way_obj)))
-	(call :list :create :nil '((:rsp curve_hermite_list)))
-	(call :list :push_back2 '((:rsp curve_hermite_list) (:rsp curve_hermite_at_obj) (:rsp curve_hermite_way_obj)))
-	(exit '((:rsp curve_hermite_this) (:rsp curve_hermite_list)))
-	(vp-free curve_hermite_size)
+	;this, and way's bits, over the makes, which trash every double, in
+	;registers they leave
+	(vp-cpy-rr this keep)
+	(vp-cpy-dr way way_bits)
+	(call :double :create `(,at) `(,at_obj))
+	(call :double :create `(,way_bits) `(,way_obj))
+	(call :list :create :nil `(,lst))
+	(call :list :push_back2 `(,lst ,at_obj ,way_obj) `(,lst & & & &))
+	(exit `(,keep ,lst))
 	(vp-ret)
 
 (vp-label 'error)
