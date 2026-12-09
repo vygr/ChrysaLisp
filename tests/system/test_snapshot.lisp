@@ -1,4 +1,6 @@
 (report-header "Snapshot: the Windows host programs in snapshot.zip are of this host source")
+;the host sources it hashes are found as it runs
+;stands on the files of src/host .cpp .h .c
 (import "lib/files/files.inc")
 (import "lib/crypto/sha256.inc")
 
