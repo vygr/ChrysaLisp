@@ -25,16 +25,30 @@ docs/diagrams/memory_heaps.cwb
 	  from the host OS for every small request. Instead, it manages an array of
 	  `:sys_heap` instances. As seen in `sys/mem/class.vp` (`:statics_init`), it
 	  initializes a series of heaps, each responsible for a different range of cell
-	  sizes (starting from `mem_cell_min_size`, 24 bytes, and doubling till a
-	  cell holds `mem_cell_max_size`, 64MB, so the largest is 96MB). This is a common strategy for **pool allocation** or
-	  **slab allocation**, designed to reduce fragmentation and improve the speed
-	  of allocating commonly sized objects.
+	  sizes. The list of their cell sizes, `+mem_heap_cell_sizes` of
+	  `sys/mem/struct.inc`, is worked out from three numbers: the first cell,
+	  `+mem_cell_min_size`, 24 bytes, each next `+mem_cell_growth` times the
+	  last, 2, and a block of `+mem_block_size` bytes of cells, 32 KB. It ends
+	  at the last heap whose block holds two cells or more, 12 KB today: a
+	  heap of one cell a block would be no heap. This is a common strategy for
+	  **pool allocation** or **slab allocation**, designed to reduce
+	  fragmentation and improve the speed of allocating commonly sized
+	  objects.
 
 	* **Allocation Strategy (`:sys_mem :alloc`):** When a request for memory is
 	  made via `:sys_mem :alloc`, it first adds `sys_mem_header_size` to the
 	  requested amount. Then, it iterates through its managed `:sys_heap` instances
 	  to find the smallest heap whose `+hp_heap_cellsize` can satisfy the adjusted
 	  request. The allocation is then delegated to that specific `:sys_heap`.
+	  A request larger than the last heap's cell is a block of its own from
+	  the host, `:host_os :pii_mmap`, with a heap record at its start that its
+	  header points at, as a cell's does at its heap: the record's cellsize is
+	  the rest of the mapping, so what reads a block's size from its heap reads
+	  this one's the same, and its blocksize is the mapping. `:sys_mem :free`
+	  tells one by a cellsize larger than any heap's and gives it straight
+	  back, `:pii_munmap`. `:alloc` never returns 0: a block the host will not
+	  give stops the task, `Malloc fail`, as no caller is to go on without
+	  it. `:inuse` counts these blocks too, `statics_sys_mem_host`.
 
 	* **Memory Header (`sys_mem_header`):** Each block of memory allocated by
 	  `:sys_mem` is prepended with a `sys_mem_header`. A crucial field in this

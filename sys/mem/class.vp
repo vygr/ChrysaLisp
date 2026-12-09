@@ -1,10 +1,11 @@
 (include "lib/asm/func.inc")
+(include "././load/class.inc")
 
 (def-method :sys_mem :statics_init)
 	;info
 	;init mem statics
 	;trashes
-	;:r0-:r5
+	;:r0-:r2
 
 	(entry :sys_mem :statics_init '())
 
@@ -13,19 +14,12 @@
 	(assign '((& :r0 statics_sys_mem_obj_list)) '(:r1))
 	(lh-init :r1 :r2)
 
-	;mem_slots heaps
+	;a heap of each size of the list, a block of +mem_block_size of cells
 	(vp-add-cr statics_sys_mem_heaps :r0)
-	(vp-cpy-cr +mem_cell_min_size :r4)	  ;start object size
-	(vp-cpy-cr +max_cell_count :r3)		  ;start cell count
-	(vp-lea-rcr :r0 (* (length +mem_heap_cell_sizes) +hp_heap_size) :r5)
-	(loop-start)
-		(vp-add-cr +sys_mem_header_size :r4)
-		(call :sys_heap :init '(:r0 :r4 :r3) '(:r0))
-		(vp-sub-cr +sys_mem_header_size :r4)
-		(vp-add-cr +hp_heap_size :r0)
-		(vp-add-rr :r4 :r4)
-		(vp-shr-cr 1 :r3)
-	(loop-until '(:r0 = :r5))
+	(each (lambda (size)
+			(call :sys_heap :init `(:r0 ,(+ size +sys_mem_header_size) ,(/ +mem_block_size size)) '(:r0))
+			(vp-add-cr +hp_heap_size :r0))
+		+mem_heap_cell_sizes)
 
 	(exit :sys_mem :statics_init '())
 	(vp-ret)
@@ -63,7 +57,6 @@
 	(entry :sys_mem :collect '())
 
 	(fn-bind 'sys/statics/statics :r0)
-	(vp-cpy-cr +mem_cell_min_size :r9)
 	(vp-add-cr statics_sys_mem_heaps :r0)
 	(vp-lea-rcr :r0 (* (length +mem_heap_cell_sizes) +hp_heap_size) :r9)
 	(loop-start)
@@ -86,15 +79,16 @@
 
 	(fn-bind 'sys/statics/statics :r2)
 	(vp-xor-rr :r0 :r0)
-	(vp-cpy-cr +mem_cell_min_size :r1)
 	(vp-add-cr statics_sys_mem_heaps :r2)
 	(vp-lea-rcr :r2 (* (length +mem_heap_cell_sizes) +hp_heap_size) :r4)
 	(loop-start)
+		;each cell at the size it gives
+		(assign '((:r2 +hp_heap_cellsize)) '(:r1))
+		(vp-sub-cr +sys_mem_header_size :r1)
 		(loop-flist :r2 +hp_heap_free_flist :r3 :r3)
 			(vp-add-rr :r1 :r0)
 		(loop-end)
 		(vp-add-cr +hp_heap_size :r2)
-		(vp-add-rr :r1 :r1)
 	(loop-until '(:r2 = :r4))
 
 	(exit :sys_mem :avail '(:r0))
@@ -111,16 +105,19 @@
 	;what is held, the cells of every block less those on the free lists,
 	;each at the size it gives. Not the total less what is free, which has
 	;in it the headers of free cells and the end of a block too short for
-	;another, and moves as a heap takes a block or gives one back
+	;another, and moves as a heap takes a block or gives one back. And the
+	;blocks of their own from the host, each at the size it gives
 
 	(entry :sys_mem :inuse '())
 
 	(fn-bind 'sys/statics/statics :r2)
-	(vp-xor-rr :r0 :r0)
-	(vp-cpy-cr +mem_cell_min_size :r1)
+	(assign '((:r2 statics_sys_mem_host)) '(:r0))
 	(vp-add-cr statics_sys_mem_heaps :r2)
 	(vp-lea-rcr :r2 (* (length +mem_heap_cell_sizes) +hp_heap_size) :r4)
 	(loop-start)
+		;each cell at the size it gives
+		(assign '((:r2 +hp_heap_cellsize)) '(:r1))
+		(vp-sub-cr +sys_mem_header_size :r1)
 		;the cells of its blocks
 		(vp-xor-rr :r5 :r5)
 		(loop-list-forward :r2 0 :r3 :r6)
@@ -134,7 +131,6 @@
 		(vp-mul-rr :r1 :r5)
 		(vp-add-rr :r5 :r0)
 		(vp-add-cr +hp_heap_size :r2)
-		(vp-add-rr :r1 :r1)
 	(loop-until '(:r2 = :r4))
 
 	(exit :sys_mem :inuse '(:r0))
@@ -146,13 +142,16 @@
 	;inputs
 	;:r0 = minimum amount (bytes)
 	;outputs
-	;:r0 = 0 if failed, else address (ptr)
-	;:r1 = 0 if failed, else size given (bytes)
+	;:r0 = address (ptr)
+	;:r1 = size given (bytes)
 	;trashes
 	;:r0-:r2, :d0-:d15
+	;info
+	;never fails: a block the host will not give stops the task, Malloc
+	;fail, as no caller is to go on without it
 
 	(entry :sys_mem :alloc '(:r0))
-	(gotoif `(:r0 > ,(- (last (last +mem_heap_cell_sizes)) +sys_mem_header_size)) 'error)
+	(gotoif `(:r0 > ,(last (last +mem_heap_cell_sizes))) 'host)
 
 	;extra bytes for allocation header
 	(vp-lea-rcr :r0 +sys_mem_header_size :r1)
@@ -176,6 +175,40 @@
 	(exit :sys_mem :alloc '(:r0 :r1))
 	(vp-ret)
 
+(vp-label 'host)
+	;larger than any heap's cell, a block of its own from the host: a heap
+	;record at its start, which the header points at, its cellsize the rest
+	;of the mapping and its blocksize the mapping, to give it back by
+	(vp-push :r0)
+	(vp-add-cr (+ +hp_heap_size +sys_mem_header_size (dec ld_page_size)) :r0)
+	(vp-and-cr (neg ld_page_size) :r0)
+	(vp-push :r0)
+	(call :host_os :pii_mmap '(:r0 -1 +mmap_data) '(:r0))
+	(vp-pop :r1)
+	(gotoif '(:r0 = 0) 'refused)
+	(gotoif '(:r0 = -1) 'refused)
+	(assign '(:r1) '((:r0 +hp_heap_blocksize)))
+	(vp-sub-cr +hp_heap_size :r1)
+	(assign '(:r1 :r0) `((:r0 +hp_heap_cellsize) (:r0 ,(+ +hp_heap_size +sys_mem_header_heap))))
+	;the totals, the mapping and what it gives
+	(vp-sub-cr +sys_mem_header_size :r1)
+	(vp-pop :r2)
+	(vp-push :r0)
+	(fn-bind 'sys/statics/statics :r2)
+	(assign '((:r2 statics_sys_mem_host)) '(:r0))
+	(vp-add-rr :r1 :r0)
+	(assign '(:r0) '((:r2 statics_sys_mem_host)))
+	(assign '((:r2 statics_sys_mem_total)) '(:r0))
+	(vp-add-rr :r1 :r0)
+	(vp-add-cr (+ +hp_heap_size +sys_mem_header_size) :r0)
+	(assign '(:r0) '((:r2 statics_sys_mem_total)))
+	(vp-pop :r0)
+	(vp-add-cr (+ +hp_heap_size +sys_mem_header_size) :r0)
+	(exit :sys_mem :alloc '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'refused)
+	(vp-pop :r0)
 (vp-label 'error)
 	(vp-cpy-rr :r0 :r2)
 	(call :host_os :pii_write_str '(2 "Malloc fail !!! "))
@@ -189,19 +222,17 @@
 	;inputs
 	;:r0 = minimum amount (bytes)
 	;outputs
-	;:r0 = 0 if failed, else address (ptr)
-	;:r1 = 0 if failed, else size given (bytes)
+	;:r0 = address (ptr)
+	;:r1 = size given (bytes)
 	;trashes
 	;:r0-:r3, :d0-:d15
 
 	(entry :sys_mem :calloc '(:r0))
 
 	(call :sys_mem :alloc '(:r0) '(:r0 :r1))
-	(vpif '(:r0 /= 0))
-		(vp-push :r0 :r1)
-		(call :sys_mem :fill '(:r0 :r1 0))
-		(vp-pop :r0 :r1)
-	(endif)
+	(vp-push :r0 :r1)
+	(call :sys_mem :fill '(:r0 :r1 0))
+	(vp-pop :r0 :r1)
 
 	(exit :sys_mem :calloc '(:r0 :r1))
 	(vp-ret)
@@ -218,6 +249,9 @@
 
 	(vpif '(:r0 /= 0))
 		(vp-load-rcr :r0 (- +sys_mem_header_heap +sys_mem_header_size) :r1)
+		;a cell larger than any heap's is a block of its own from the host
+		(assign '((:r1 +hp_heap_cellsize)) '(:r2))
+		(gotoif `(:r2 > ,(+ (last (last +mem_heap_cell_sizes)) +sys_mem_header_size)) 'host)
 	(validatecase
 		;the heap in the header must be one of ours, else this is not
 		;the address of a block we gave out
@@ -234,6 +268,29 @@
 		(hp-freecell :r1 :r0 :r2)
 	(endif)
 
+	(exit :sys_mem :free '())
+	(vp-ret)
+
+(vp-label 'host)
+	;back to the host, :r1 its heap record, at the start of the mapping,
+	;and out of the totals. The host call trashes the doubles, which a free
+	;may not, so they are kept over it: a syscall dwarfs the cost
+	(vp-alloc (* (length +vp_dregs) +long_size))
+	(each (# (vp-store-drc %0 :rsp (* (!) +long_size))) +vp_dregs)
+	(vp-push :r1)
+	(fn-bind 'sys/statics/statics :r2)
+	(assign '((:r1 +hp_heap_blocksize) (:r2 statics_sys_mem_total)) '(:r1 :r0))
+	(vp-sub-rr :r1 :r0)
+	(assign '(:r0) '((:r2 statics_sys_mem_total)))
+	(vp-sub-cr (+ +hp_heap_size +sys_mem_header_size) :r1)
+	(assign '((:r2 statics_sys_mem_host)) '(:r0))
+	(vp-sub-rr :r1 :r0)
+	(assign '(:r0) '((:r2 statics_sys_mem_host)))
+	(vp-pop :r0)
+	(assign '((:r0 +hp_heap_blocksize)) '(:r1))
+	(call :host_os :pii_munmap '(:r0 :r1 +mmap_data))
+	(each (# (vp-load-rcd :rsp (* (!) +long_size) %0)) +vp_dregs)
+	(vp-free (* (length +vp_dregs) +long_size))
 	(exit :sys_mem :free '())
 	(vp-ret)
 

@@ -325,12 +325,14 @@
 	(assign `((,args +array_length)) `(,argc))
 	(gotoif `(,argc < 2) 'error)
 	(class/array/get_both args iter_begin iter_end)
-	(assign `((,iter_begin 0)) `(,args))
+	(assign `((,iter_begin 0)) `(,obj))
 	(vp-add-cr +ptr_size iter_begin)
-	(f-bind :num :vtable obj)
-	(assign `((,args +obj_vtable)) `(,res))
-	(gotoif `(,obj /= ,res) 'error)
-	(assign `((,args +num_value)) `(,argc))
+	(f-bind :num :vtable res)
+	(assign `((,obj +obj_vtable)) `(,argc))
+	(gotoif `(,argc /= ,res) 'error)
+	(assign `((,obj +num_value)) `(,argc))
+	;an array's capacity is 32 bits
+	(gotoif `(,argc > ,(dec (<< 1 32))) 'error1)
 	(loop-start)
 		(assign `((,iter_begin 0)) `(,obj))
 		(vp-add-cr +ptr_size iter_begin)
@@ -343,6 +345,8 @@
 	(exit :array :lisp_cap `(,this ,obj))
 	(vp-ret)
 
+(vp-label 'error1)
+	(jump :lisp :repl_error `(,args "(cap len array ...)" +error_msg_not_valid_index))
 (vp-label 'error)
 	(jump :lisp :repl_error `(,args "(cap len array ...)" +error_msg_wrong_types))
 

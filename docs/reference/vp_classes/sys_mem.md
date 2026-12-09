@@ -12,10 +12,13 @@ docs/reference/vp_classes/sys_mem.cwb
 inputs
 :r0 = minimum amount (bytes)
 outputs
-:r0 = 0 if failed, else address (ptr)
-:r1 = 0 if failed, else size given (bytes)
+:r0 = address (ptr)
+:r1 = size given (bytes)
 trashes
 :r0-:r2, :d0-:d15
+info
+never fails: a block the host will not give stops the task, Malloc
+fail, as no caller is to go on without it
 ```
 
 ### :avail -> sys/mem/avail
@@ -42,8 +45,8 @@ a block being freed is not one that was given out, report and dump
 inputs
 :r0 = minimum amount (bytes)
 outputs
-:r0 = 0 if failed, else address (ptr)
-:r1 = 0 if failed, else size given (bytes)
+:r0 = address (ptr)
+:r1 = size given (bytes)
 trashes
 :r0-:r3, :d0-:d15
 ```
@@ -159,7 +162,8 @@ info
 what is held, the cells of every block less those on the free lists,
 each at the size it gives. Not the total less what is free, which has
 in it the headers of free cells and the end of a block too short for
-another, and moves as a heap takes a block or gives one back
+another, and moves as a heap takes a block or gives one back. And the
+blocks of their own from the host, each at the size it gives
 ```
 
 ### :realloc -> sys/mem/realloc
@@ -205,6 +209,6 @@ trashes
 info
 init mem statics
 trashes
-:r0-:r5
+:r0-:r2
 ```
 

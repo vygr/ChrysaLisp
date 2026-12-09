@@ -255,7 +255,9 @@
 	(gotoif-lisp-args-sig 'error :r1 1)
 
 	(list-bind-args :r1 '(:r2) '(:num))
+	;a str's length is 32 bits
 	(gotoif '(:r2 < 0) 'error1)
+	(gotoif `(:r2 > ,(dec (<< 1 32))) 'error1)
 	(vp-push :r0)
 	(call :str :create_from_buffer '(0 :r2) '(:r1))
 	(vp-pop :r0)

@@ -984,7 +984,19 @@ file at once.
 	`:fixeds :frac` off its first argument and let a shared checker test
 	for a `nums`, and a `nums` has no such method.
 	A count or size from Lisp is refused below nought before anything is
-	made of it: `:str :create_from_buffer` takes it unsigned.
+	made of it: `:str :create_from_buffer` takes it unsigned. And above
+	what its field holds: a str's length and an array's length and
+	capacity are 32 bits, `(dec (<< 1 32))` the most.
+
+*	**`:sys_mem :alloc` never returns 0.** A block up to the last heap's
+	cell, `(last +mem_heap_cell_sizes)` of `sys/mem/struct.inc`, 12 KB, is
+	a cell of a heap; a larger one is a mapping of its own from the host,
+	a heap record at its start, given back by `:free`. One the host will
+	not give stops the task, `Malloc fail`: no caller tests for 0, and none
+	is to. The heaps are worked out from three numbers there; change those,
+	never the list. `:free` trashes `:r0`-`:r2` and no double, it keeps
+	them over the host's `pii_munmap`, so a caller may hold doubles over a
+	free, though not over a deref, whose deinit may do anything.
 
 *	**Kept natives are not stamped.** The loader translates a function
 	that has no native and keeps the result at `obj/<cpu>/<abi>/<path>`,

@@ -51,7 +51,7 @@
 
 	;sys_mem statics
 	(struct sys_mem_obj_list +lh_list_size)
-	(long sys_mem_total)
+	(long sys_mem_total sys_mem_host)
 	(struct sys_mem_heaps (* (length (last +mem_heap_cell_sizes)) +hp_heap_size))
 	(align)
 

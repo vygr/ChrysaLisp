@@ -500,7 +500,9 @@
 
 	(gotoif-lisp-args-sig 'error args 2)
 	(list-bind-args args `(,stream ,len) '(:stream :num))
+	;a str's length is 32 bits
 	(gotoif `(,len < 0) 'error1)
+	(gotoif `(,len > ,(dec (<< 1 32))) 'error1)
 
 	(vp-alloc slot_size)
 	(assign `(,this) '((:rsp slot_this)))

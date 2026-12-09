@@ -38,3 +38,30 @@
 (assert-eq "type-to-size ubyte" +byte_size (type-to-size 'ub))
 ; type-to-size in root.inc has a default that returns nil or +long_size depending on match
 (assert-eq "type-to-size default" :nil (type-to-size 'unknown))
+
+; --- a block larger than any heap's cell is one of its own from the host ---
+(defq mm_big (str-alloc 100000))
+(assert-eq "a str larger than any heap's cell" 100000 (length mm_big))
+(set-long mm_big 99992 0x123456789)
+(assert-eq "its last long, set and got" 0x123456789 (get-long mm_big 99992))
+(assert-error "obj-set past it" (set-long mm_big 200000 0) {(obj-set obj offset type) not_valid_index})
+(defq mm_ss (string-stream "") mm_kb (pad "" 1000 "a"))
+(times 40 (write-blk mm_ss mm_kb))
+(assert-eq "a string stream grown past the heaps" 40000 (length (str mm_ss)))
+(defq mm_n (cap 50000 (nums)))
+(push mm_n 1 2 3)
+(cap 200000 mm_n)
+(assert-eq "an array's elements from one host block to another" (nums 1 2 3) mm_n)
+;given back: a second time round holds what the first did, give or take
+;the little the test's own steps hold, not the megabyte
+(defun mm-cycle () (length (str-alloc 1000000)))
+(mm-cycle)
+(defq mm_used (elem-get (kernel-stats :t) 5))
+(mm-cycle)
+(assert-true "a host block given back" (< (- (elem-get (kernel-stats :t) 5) mm_used) 100000))
+
+; --- a size its field can not hold is refused ---
+(assert-error "str-alloc past a str's 32 bit length" (str-alloc 0x100000000) {(str-alloc size) not_valid_index})
+(assert-error "read-blk past a str's 32 bit length" (read-blk (string-stream "abc") 0x100000000) {(read-blk stream bytes) not_valid_index})
+(assert-error "cap past an array's 32 bit capacity" (cap 0x100000000 (list)) {(cap len array ...) not_valid_index})
+(assert-error "cap of what is not an array" (cap 2 :a) {(cap len array ...) wrong_types})
