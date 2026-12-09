@@ -181,7 +181,7 @@
 	;size its middle is; and a picture of nothing for frames not drawn so
 	+near_texels 2048 +near_size (n2d 40) +near_deep (n2d 120) +near_ahead (n2d 0.45) near_blank :nil
 	;the fine map, near.shader, a box of the near one as tight round the car
-	;nearest the eye as it can be, (car-nearest), drawn as it is: its pixels
+	;seen, this one, as it can be, drawn as it is: its pixels
 	;across, how far across, the most the car is across seen from the sun,
 	;5.8, in the box's fine middle, its inner 0.8, and how deep, its shade
 	;thrown by the lowest sun in it; its middle how far up from the car's
@@ -1343,17 +1343,6 @@
 			(push fine (list mesh (cat fine_vals (list morph)) '() '() car_sun_files)))))
 	(list out near fine))
 
-(defun car-nearest ()
-	; (car-nearest) -> :nil | (at forward up right)
-	;the car nearest the eye, this one or another, its frame, (race-frame)
-	(when (and circuit me)
-		(defq best me spot (nums-sub (first me) eye) best_far (nums-dot spot spot))
-		(each (lambda (car)
-				(defq frame (race-frame race car) spot (nums-sub (first frame) eye) far (nums-dot spot spot))
-				(if (< far best_far) (setq best frame best_far far)))
-			cars)
-		best))
-
 (defun gears-on (dt auto i)
 	; (gears-on dt auto i)
 	;the car's gear: braking, down a change at a time as it slows to where
@@ -1802,7 +1791,10 @@
 		near_on (and sun_gpu_was sun_on (> (second sun_at) +sun_low))
 		near_lens (if near_on (sun-lens (nums-add eye (nums-scale forward (* +near_size +near_ahead)))
 			(if map_lens sun_drawn_way sun_at) +near_size +near_deep +near_texels) (mat4x4-unity))
-		fine_car (if near_on (car-nearest))
+		;the car seen, this one, whatever is nearer the eye: another close
+		;behind it is out of the picture, and given the map left the car seen
+		;to the cars' coarser map
+		fine_car (and near_on circuit me)
 		fine_lens (if fine_car (sun-lens (nums-add (first fine_car) (nums-scale (third fine_car) +fine_up))
 			(if map_lens sun_drawn_way sun_at) +fine_size +fine_deep :nil) (mat4x4-unity))
 		near_pics (list (first sun_pics) (if near_on "p cars" near_blank) (if near_on "p fine" near_blank))

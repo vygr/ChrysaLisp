@@ -881,9 +881,11 @@ docs/diagrams/drive_shadow_maps.cwb
    middle 18 m ahead of the eye and its back 2 m behind it, lit from the
    direction the sun's shadow map was drawn from, not the sun's direction
    now, so a still car's shade is still. Then the fine map, the cars again,
-   2048 pixels across 8 m, 4 mm a pixel, 40 m deep, round the car nearest
-   the eye, `(car-nearest)`, centred on it exactly, `(sun-lens)` with no
-   texels to step by.
+   2048 pixels across 8 m, 4 mm a pixel, 40 m deep, round the car the
+   view follows, whatever car is nearer the eye, centred on it exactly,
+   `(sun-lens)` with no texels to step by: given the nearest car, one
+   close behind out of the picture took it, and the car seen had the
+   cars' coarser map.
 3. The sub-frames, as many as the rung says, each the whole scene, sent
    once, `lib/gpu/sub_frames.inc`.
 4. Their mean, drawn over the frame, `lib/gpu/shaders/frames_mean.shader`.
