@@ -102,7 +102,6 @@
 			(continueif `(,x >= ,ix1) `(,y >= ,iy1) `(,ix >= ,x1) `(,iy >= ,y1))
 
 			(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-			; (continueif `(,rec = 0))
 			(ln-add-fnode dregion 0 rec tmp)
 
 			(rect-overlap
@@ -209,22 +208,18 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix ,iy ,ix1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;right part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix1 ,iy ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,iy ,ix ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -234,17 +229,14 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,iy ,ix1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;right part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix1 ,iy ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -254,17 +246,14 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix ,y ,ix1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;right part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix1 ,y ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,ix ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -274,12 +263,10 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,ix1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;right part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix1 ,y ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -289,17 +276,14 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix ,iy ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,iy ,ix ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -309,12 +293,10 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,iy ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -324,12 +306,10 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix ,y ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,ix ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -339,7 +319,6 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -349,17 +328,14 @@
 					(vp-simd vp-store-rrc-i `(,iy ,ix) `(,srec) `(,rect_y ,rect_x1))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix ,iy ,ix1 ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;right part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix1 ,iy ,x1 ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -375,7 +351,6 @@
 					(vp-simd vp-store-rrc-i `(,ix) `(,srec) `(,rect_x1))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix ,y ,x1 ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -385,7 +360,6 @@
 					(vp-simd vp-store-rrc-i `(,iy) `(,srec) `(,rect_y1))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,iy ,x1 ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -395,12 +369,10 @@
 					(vp-simd vp-store-rrc-i `(,iy ,ix) `(,srec) `(,rect_y ,rect_x1))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix ,iy ,x1 ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -410,7 +382,6 @@
 					(vp-simd vp-store-rrc-i `(,ix1) `(,srec) `(,rect_x))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,ix1 ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -420,12 +391,10 @@
 					(vp-simd vp-store-rrc-i `(,ix1) `(,srec) `(,rect_x))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,ix ,y ,ix1 ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,ix ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -435,12 +404,10 @@
 					(vp-simd vp-store-rrc-i `(,ix1 ,iy) `(,srec) `(,rect_x ,rect_y))
 					;cut part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,iy ,ix1 ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec prec)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))))
 		(loop-end)
@@ -508,7 +475,6 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,drec) `(,rect_y))
 					;right part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,ix1 ,y ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -522,7 +488,6 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,drec) `(,rect_y))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -532,7 +497,6 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,drec) `(,rect_y))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,ix ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -568,7 +532,6 @@
 					(vp-simd vp-store-rrc-i `(,iy ,ix) `(,drec) `(,rect_y ,rect_x1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -583,7 +546,6 @@
 					(vp-simd vp-store-rrc-i `(,ix1) `(,drec) `(,rect_x))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,ix ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -593,7 +555,6 @@
 					(vp-simd vp-store-rrc-i `(,ix1 ,iy) `(,drec) `(,rect_x ,rect_y))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode dregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))))
 		(loop-end)
@@ -645,17 +606,14 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;right part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,ix1 ,iy ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,iy ,ix ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -665,12 +623,10 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;right part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,ix1 ,iy ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -680,12 +636,10 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;right part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,ix1 ,y ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,ix ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -695,7 +649,6 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;right part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,ix1 ,y ,x1 ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -705,12 +658,10 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,iy ,ix ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -720,7 +671,6 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -730,7 +680,6 @@
 					(vp-simd vp-store-rrc-i `(,iy1) `(,srec) `(,rect_y))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,ix ,iy1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -745,12 +694,10 @@
 					(vp-simd vp-store-rrc-i `(,iy ,ix) `(,srec) `(,rect_y ,rect_x1))
 					;right part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,ix1 ,iy ,x1 ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -776,7 +723,6 @@
 					(vp-simd vp-store-rrc-i `(,iy ,ix) `(,srec) `(,rect_y ,rect_x1))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -791,7 +737,6 @@
 					(vp-simd vp-store-rrc-i `(,ix1) `(,srec) `(,rect_x))
 					;left part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,ix ,y1) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))
 					(continue))
@@ -801,7 +746,6 @@
 					(vp-simd vp-store-rrc-i `(,ix1 ,iy) `(,srec) `(,rect_x ,rect_y))
 					;top part
 					(call :sys_heap :alloc `(,heap) `(,heap ,rec))
-					; (continueif `(,rec = 0))
 					(ln-add-fnode sregion 0 rec tmp)
 					(vp-simd vp-store-rrc-i `(,x ,y ,x1 ,iy) `(,rec) `(,rect_x ,rect_y ,rect_x1 ,rect_y1))))
 		(loop-end)

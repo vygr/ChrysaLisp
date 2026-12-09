@@ -108,7 +108,10 @@
 	(vp-push blocksize cellsize block blockend cnt this)
 	(assign `((,this +hp_heap_cellsize) (,this +hp_heap_blocksize)) `(,cellsize ,blocksize))
 	(call :host_os :pii_mmap `(,blocksize -1 +mmap_data) `(,block))
-	(assert `(,block /= 0))
+	;a block the host will not give stops the task, as :sys_mem :alloc's
+	;does: an alloc never fails, no caller is to go on without it
+	(gotoif `(,block = 0) 'refused)
+	(gotoif `(,block = -1) 'refused)
 	(fn-bind 'sys/statics/statics statics)
 	(assign `((:rsp 0) (,statics statics_sys_mem_total)) `(,this ,cnt))
 	(vp-add-rr blocksize cnt)
@@ -134,6 +137,12 @@
 	(assign `(,cnt) `((,block +hp_block_cellcnt)))
 	(vp-pop blocksize cellsize block blockend cnt this)
 	(goto 'got_cell)
+
+(vp-label 'refused)
+	(call :host_os :pii_write_str '(2 "Malloc fail !!! "))
+	(call :host_os :pii_write_num `(2 ,blocksize 16))
+	(call :host_os :pii_write_str '(2 "\n"))
+	(jump :sys_task :dump)
 
 (def-func-end)
 

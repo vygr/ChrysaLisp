@@ -413,15 +413,14 @@
 		;trashes
 		;...
 		(assign %2 %3)
+		;never 0, an alloc stops the task first
 		(call :sys_mem :alloc `(,(sym (cat "+" (rest %0) "_size"))) '(:r0 &))
-		(vpif '(:r0 /= 0))
-			;init the object
-			(call %0 (if %1 (sym (cat :init_ %1)) :init) `(:r0 (@ ,(f-path %0 :vtable)) ~%3) '(:r0 :r1))
-			(vpif '(:r1 = 0))
-				;error with init
-				(call :sys_mem :free '(:r0))
-				(vp-xor-rr :r0 :r0)
-			(endif)
+		;init the object
+		(call %0 (if %1 (sym (cat :init_ %1)) :init) `(:r0 (@ ,(f-path %0 :vtable)) ~%3) '(:r0 :r1))
+		(vpif '(:r1 = 0))
+			;error with init
+			(call :sys_mem :free '(:r0))
+			(vp-xor-rr :r0 :r0)
 		(endif)
 		(vp-ret)
 	(def-func-end))
