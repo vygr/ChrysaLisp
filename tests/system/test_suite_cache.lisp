@@ -22,6 +22,14 @@
 	'("apps/demos/surface/surface.shader" "cmd/head.lisp" "cmd/sort.lisp" "cmd/tests.lisp"
 		"lib/files/files.inc" "tests/system/test_pipe.lisp")
 	(sort (cat sc_names)))
+;a file that runs a command line it is handed, in a name, a helper of its
+;own: then every string of it a command starts is a command line, prose too
+(defq sc_held (test-file-scan "tests/system/test_suite_cache.lisp" (join (list
+				"(defun run (cmdline) (pipe-run cmdline print))"
+				"(run \qwc -l\q)"
+				"(run (cat \qecho \q word))") "\n")))
+(assert-list-eq "what a file that runs a command line in a name names"
+	'("cmd/echo.lisp" "cmd/wc.lisp") (sort (cat sc_held)))
 
 ;what is known of a file, when it was changed, a hash, and what it names
 (defq sc_info (test-file-info "lib/crypto/poly1305.inc"))

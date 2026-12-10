@@ -33,7 +33,7 @@
     What is in a {} string is code being made, and its
     brackets must pair too, but by themselves. A {}
     string ends at its first }, so a name can be put
-    into such code, {(def-func "} name {")}: what one
+    into such code, {(def-func \q} name {\q)}: what one
     leaves open, a quote too, goes on in the next, and
     must be closed by the end of the form they are in.
 

@@ -59,7 +59,7 @@
         \\x [A-Fa-f0-9]
         \\\\ esc for \\ etc
 
-    A pattern with spaces, ! or | in it is quoted, "!word!", as
+    A pattern with spaces, ! or | in it is quoted, \q!word!\q, as
     the command line splits at each of them.
 
     If no paths given on command line

@@ -255,14 +255,16 @@ options.
     * **Purpose:** Searches for patterns in text.
 
     * **Options Processing:** Defines an extensive `usage` list for options
-      like `-e pattern`, `-f` (file mode), `-w` (whole words), `-r` (regexp
-      mode), `-c` (coded pattern), `-m` (markdown mode). Handler lambdas in
-      the `usage` list set global flags (e.g., `file_flag`, `regexp_flag`)
-      or the `pattern` variable.
+      like `-e pattern`, `-f` (file mode), `-w` (whole words), `-x` (regexp
+      mode), `-c` (coded pattern), `-m` (markdown mode), `-i`, `-v`, `-n`,
+      `-k`, `-C num` and `-o`. The `-h` entry is the help string, printed
+      by `options`; each other entry of the `usage` list names the variable
+      it sets with `opt-str`, `opt-flag` or `opt-num` of
+      `lib/options/options.inc`: `pattern`, `opt_f`, `opt_x` and the rest.
 
     * **Core Logic:**
 
-        * Uses `(query pattern words_flag regexp_flag)` to get a search
+        * Uses `(query pattern opt_w opt_x opt_i)` to get a search
           engine instance (`Substr` or `Regexp`) and processed
           pattern/metadata.
 

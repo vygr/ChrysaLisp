@@ -327,17 +327,20 @@
 	;stands on, (test-module?). The native code of a line with an ffi on
 	;it. And the command a string starts with, or has after a |, on a line
 	;that runs a command line, (test-cmd-line?): a check named "key one" is
-	;prose, and named the key command and all it imports. It can still
-	;name too much, which costs a run that was not needed, and that is the
-	;safe way to be wrong.
+	;prose, and named the key command and all it imports. A file that runs
+	;a command line it holds in a name, a helper's, has no string on that
+	;line: every line of it is taken as running one. It can still name too
+	;much, which costs a run that was not needed, and that is the safe way
+	;to be wrong.
 	(unless *test_cmds*
 		(setq *test_cmds* (map (# (slice %0 4 -6)) (files-all "cmd" '(".lisp")))))
-	(defq names (list))
+	(defq names (list) lines (split text "\n")
+		cmd_all (some (# (and (test-cmd-line? %0) (not (find "\q" %0)) (not (find "{" %0)))) lines))
 	(each (lambda (line)
 			(if (find "ffi" (split line " ()"))
 				(each (# (unless (find %0 names) (push names %0))) (test-natives file line)))
 			(when (or (find "\q" line) (find "{" line))
-				(defq pieces (split line "\q{}") cmd_line (test-cmd-line? line))
+				(defq pieces (split line "\q{}") cmd_line (or cmd_all (test-cmd-line? line)))
 				(each (lambda (piece)
 						(cond
 							((and (> (!) 0)
@@ -357,14 +360,14 @@
 														(push names word))) words)))
 									(split piece "|")))))
 					pieces)))
-		(split text "\n"))
+		lines)
 	names)
 
 ;a file that is named and is longer than this is not read
 (defq +test_file_most 16777216
 	;the rules of what a file names, (test-file-scan): when they change,
 	;what a cache made by others says a file names is not kept
-	+test_scan_version "5")
+	+test_scan_version "6")
 
 (defun test-file-info (file)
 	; (test-file-info file) -> (age hash names)

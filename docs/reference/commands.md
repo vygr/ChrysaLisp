@@ -45,7 +45,12 @@ Usage: brackets [options] [path] ...
     What is in a {} string is code being made, and its
     brackets must pair too, but by themselves. A {}
     string ends at its first }, so a name can be put
-    into such code, {(def-func 
+    into such code, {(def-func "} name {")}: what one
+    leaves open, a quote too, goes on in the next, and
+    must be closed by the end of the form they are in.
+
+    If no paths given on command line
+    then paths are read from stdin.
 ```
 ## cat
 ```code
@@ -541,7 +546,11 @@ Usage: files [options] [prefix] [postfix]
     A prefix that names a file is that file, if it ends
     with the postfix.
 
-        prefix default 
+        prefix default "."
+		postfix default ""
+
+	eg.
+	files -a apps/ .lisp
 ```
 ## fmt
 ```code
@@ -759,7 +768,11 @@ Usage: grep [options] [pattern] [path] ...
         \x [A-Fa-f0-9]
         \\ esc for \ etc
 
-    A pattern with spaces, ! or | in it is quoted, 
+    A pattern with spaces, ! or | in it is quoted, "!word!", as
+    the command line splits at each of them.
+
+    If no paths given on command line
+    then will grep from stdin.
 ```
 ## gui
 ```code

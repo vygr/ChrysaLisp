@@ -112,7 +112,10 @@ Copy `cmd/template.lisp` as the starting point:
 ## Key Patterns
 
 *	**Options:** The `usage` form is a quasiquote: the first element
-	pairs `("-h" "--help")` with the help text; each following element
+	pairs `("-h" "--help")` with the help text, one string: a double
+	quote in it is written `\q`, as a bare `"` ends the string there and
+	the help printed and the commands reference are cut short
+	(`tests/system/test_cmd_help.lisp` catches it); each following element
 	is `(short long) ,(handler 'var)` where handler is `opt-flag`,
 	`opt-num`, or `opt-str`. Initialize every option variable with its
 	default before `(options stdio usage)` runs — typically in the same

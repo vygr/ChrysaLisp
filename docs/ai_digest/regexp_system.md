@@ -29,19 +29,26 @@ docs/diagrams/regexp_pipeline.cwb
 
 ### NFA Instructions
 
-The compiled "meta" object consists of instructions like:
+The tokenizer's `:lit`, `:wild`, `:class` and `:assert` tokens are not
+instructions; `compile` turns each into one. The compiled "meta" object is a
+list of `(test offset ...)`: `test` is a form on `s`, the character at the
+position, and when it holds the character is taken and the offsets say
+where to go next. An offset can itself be a form, and one that gives `:nil`
+goes nowhere.
 
-* `(:lit char)`: Match a literal character.
+* `((bfind s char) 1)`: Match a literal character.
 
-* `(:wild .)`: Match any character.
+* `(:t 1)`: Match any character.
 
-* `(:class string)`: Match a character from an optimized `char-class`.
+* `((bfind s class) 1)`: Match a character of an optimized `char-class`,
+  and `((if (bfind s class) :nil :t) 1)` one that is not in it.
 
-* `(:nil offset1 [offset2])`: A non-consuming split or jump instruction used to
-  implement loops, branches, and quantifiers.
+* `(:nil offset1 [offset2])`: A test of `:nil` takes no character: a split
+  or jump used to implement loops, branches, and quantifiers.
 
-* `(:assert type)`: Anchor matches like `^` (start), `$` (end), or `!` (word
-  boundary).
+* `(:nil (if test 1))`: An anchor, `^` (start), `$` (end), or `!` (word
+  boundary), a step taken only where its test holds. The capture brackets
+  are `:nil` steps too, whose offsets note the position.
 
 ## Quantifiers: Greedy and Lazy
 

@@ -14,7 +14,12 @@
 (save "a1\nb2 x\nc3\nd4\ne5 x\nf6\ng7\nh8\ni9\nj10 x x\nk11\nplain words here\n" gc_a)
 (save "q X\n" gc_b)
 
+;the help whole, the quotes of its example not ending it
+(defq gc_help (gc-run "grep -h"))
+
 (test-cases
+	(nil? (find "    A pattern with spaces, ! or | in it is quoted, \q!word!\q, as" gc_help)) :nil
+	(last gc_help) "    then will grep from stdin."
 	(gc-run (cat "grep x " gc_a)) '("b2 x" "e5 x" "j10 x x")
 	(gc-run (cat "grep -n x " gc_a)) '("2:b2 x" "5:e5 x" "10:j10 x x")
 	;a pattern of spaces quoted, and of ! its word bound

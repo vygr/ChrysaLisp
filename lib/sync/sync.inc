@@ -363,7 +363,7 @@
 
 (defun sync-push (svc root rules_text &optional check remove kept no_modes herd_only)
 	; (sync-push svc root rules_text [check remove kept no_modes herd_only])
-	;	-> :nil | :old | (sent bytes removed failed send gone remoded)
+	;	-> :nil | :old | :refused | (sent bytes removed failed send gone remoded)
 	;make the tree a sync service has the same as the one under root. With
 	;check nothing is changed there. With remove, what is there and not
 	;here is removed. send and gone are the paths that differ, and the ones

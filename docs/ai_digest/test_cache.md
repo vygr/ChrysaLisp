@@ -15,7 +15,8 @@ Failed: 0
 
 So the test of a change is as big as the change. An edit to a library runs
 the modules that use it. An edit to what is under everything, the boot
-image, runs them all. An edit to a doc runs none.
+image, runs them all. An edit to a doc runs only the modules that read
+docs, `test_apps` and those that name it.
 
 ```image
 docs/diagrams/test_cache.cwb
@@ -29,7 +30,10 @@ docs/diagrams/test_cache.cwb
   it starts, wherever a line with a string on it has a word that is the path
   of a file.
 * Every command any of them runs, `cmd/<name>.lisp`, where a string starts
-  with the name of a command, or has one after a `|`.
+  with the name of a command, or has one after a `|`, on a line that runs a
+  command line. A file that runs one it holds in a name, a helper of its
+  own, has no string on that line, so every line of it is taken as running
+  one.
 * The native functions it calls: a line with an `ffi` on it stands on the
   function it names, `lib/crypto/lisp.vp#aes_ctr_xor`, the block of that
   `def-func` and the head of its file, its includes and what is set up before
@@ -46,11 +50,12 @@ The native code of a library or an app is in the boot image too, but only
 what calls it stands on it. A change to the core's VP is a change to what is
 under everything; a change to a library's or an app's is not. A
 change to the AES block of `lib/crypto/lisp.vp` runs `test_gcm` and
-`test_tls`, and `test_suite_cache`, which reads that file, of 177.
+`test_tls`, `test_suite_cache`, which reads that file, and what else reaches
+it, `lib/net/` and the apps, not every module.
 
 It is the source that is hashed, not the boot image, so a change that is
-not yet built is tested on the native code that is: build first, as `-b`
-and the VP gate do. And the rules of what a file names have a version in
+not yet built is tested on the native code that is: build first, as
+`rack -b` does. And the rules of what a file names have a version in
 the cache, `+test_scan_version`: when the rules change, what a file was
 said to name before is read again.
 
@@ -73,11 +78,14 @@ And a line for each module, a hash of the hashes of all it stands on, and
 its counts.
 
 A module is run if it has no line, or the hash it would have now is not the
-one on its line. A module that fails has no line kept, so it is run every
-time till it passes. The counts of a module that is not run are added to
+one on its line. A module that fails keeps its line with `-` for its hash,
+so it is run every time till it passes, and the reason given is that it
+failed. The counts of a module that is not run are added to
 the summary as they were.
 
-It is the content that is hashed, not the time. A boot image built again
+It is the content that is hashed, not the time, but for a file of more
+than 16 MB, a film or a store, which is taken as its time and its length,
+`+test_file_most`. A boot image built again
 from the same source is the same boot image, and a file changed and changed
 back, with no run of the tests between, is as it was. Only the last result
 of a module is kept, so if the tests were run on the change, they are run
@@ -107,8 +115,9 @@ All of this, from cold, on each machine there is, each CPU and each OS.
   With them all at once a Raspberry Pi 4 is overrun, and a different test
   with a wait in it fails each time. A module at a time they all pass, in
   six and a half minutes.
-* `lint`, which must say `lint: clean`. It is `make`, `make apps`, then
-  `files obj/vp/ | trace -i -l` and `relies -q`, all in the one
+* `lint`, which must say `lint: clean`. It is `make`, `make apps`,
+  `files obj/vp/ | trace -i -l`, `make trace validate`,
+  `files obj/vp_validate/ | trace -i -l` and `relies -q`, all in the one
   session.
 * RISC-V and LoongArch under QEMU. The host program is built there first,
   from the source as it is, one left from an older tree has a shorter table
@@ -149,7 +158,8 @@ The trace lint works out what each VP function really trashes, and says
 where that is not what its header has written down. A build keeps the VP
 of each mode it makes, `obj/vp/` and `obj/vp_validate/`. `lint` makes
 what has changed, runs the trace lint over every listing under
-`obj/vp/`, then `relies -q` on the same build, and prints what any of
+`obj/vp/`, makes the validating build and runs it over `obj/vp_validate/`,
+then `relies -q` on the same build, and prints what any of
 it had to say, which is nothing when all is well. `-v` says what each step
 took. `cmd/lint.lisp`.
 

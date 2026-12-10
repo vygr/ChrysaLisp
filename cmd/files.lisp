@@ -15,8 +15,8 @@
     A prefix that names a file is that file, if it ends
     with the postfix.
 
-        prefix default "."
-		postfix default ""
+        prefix default \q.\q
+		postfix default \q\q
 
 	eg.
 	files -a apps/ .lisp")
