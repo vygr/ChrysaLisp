@@ -1517,9 +1517,9 @@ Location-transparent messaging using ephemeral `netid` addresses.
 
 Task concurrency, cooperative scheduling, and process spawning.
 
-*	**`kernel-stats`**: Returns kernel telemetry `(task_count mem_used mem_avail max_stack idle_time)`.
+*	**`kernel-stats`**: Returns kernel telemetry `(task_count mem_total mem_avail max_stack idle_time mem_inuse)`.
 
-	*	`(kernel-stats) -> (task_count mem_used mem_avail max_stack idle_time)`
+	*	`(kernel-stats [flush]) -> (task_count mem_total mem_avail max_stack idle_time mem_inuse)`
 
 *	**`load-path`**: Returns the object binary directory path.
 
@@ -1702,7 +1702,7 @@ Direct host operating system primitives provided by the host engine.
 *	**`node-start`**: This node is node 0 of `total`, start the others,
 	linked as `pairs` has them. Under the other three.
 
-	*	`(node-start total pairs [fronts kind script]) -> (pid ...)`
+	*	`(node-start total pairs [fronts kind script net sid]) -> (pid ...)`
 
 *	**`node-link`**: Starts a shared memory link on this node, the node at
 	the other end starts one of the same name.
@@ -1811,7 +1811,7 @@ File path management, environment introspection, and timing helpers.
 
 *	**`lisp-nodes`**: Returns a list of active Lisp cluster node IDs.
 
-	*	`(lisp-nodes) -> nodes`
+	*	`(lisp-nodes [system]) -> nodes`
 
 *	**`os` / `cpu` / `abi`**: Returns target host OS, CPU, and ABI symbols.
 

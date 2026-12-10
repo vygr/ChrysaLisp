@@ -24,10 +24,11 @@ heap manager during standard execution.
 docs/diagrams/hot_cells.cwb
 ```
 
-### Power-of-Two Cell Heaps
+### Doubling Cell Heaps
 
 *	Memory is organized by `sys_mem` and `sys_heap` into discrete heaps of
-	power-of-two cell sizes (`24`, `48`, `96`, `192`, `384` ... bytes).
+	cell sizes doubling from 24 (`24`, `48`, `96`, `192`, `384` ... up to
+	`12288` bytes).
 
 *	Each heap manages its blocks with a singly linked, LIFO free list
 	(`+hp_heap_free_flist`).
@@ -250,7 +251,7 @@ trashes every register, fetches it again from the task control block, with
 	no stack at all.
 
 *	The flow control forms follow the same rule. `(if)` holds one slot, only
-	over its test, `(while)` one slot, `(cond)` two, and the branch taken is a
+	over its test, `(while)` one slot, `(cond)` three, and the branch taken is a
 	jump.
 
 ### Phase 6: Scope Tear-down (`class/lisp/env_bind.vp`)
@@ -272,7 +273,7 @@ trashes every register, fetches it again from the task control block, with
 ChrysaLisp's speed is the result of architectural synergy across all layers of
 the OS:
 
-1.	**Iterative Core Design:** By utilizing small task stacks (8KB) and
+1.	**Iterative Core Design:** By utilizing small task stacks (6KB) and
 	enforcing iteration over recursion, lexical scopes remain shallow and flat.
 
 2.	**Stable Cache Slots:** Flat lexical scopes ensure that symbols' cached

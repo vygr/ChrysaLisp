@@ -84,8 +84,8 @@ docs/diagrams/host_layers.cwb
           `Makefile` wrote and these read, they are gone.
 
         * `pii_chmod`: Set the mode of a file, who may read, write and run
-          it. Nothing on Windows. Used by `sync`, a script sent is one that
-          can be run.
+          it. On Windows only the owner's write bit counts: read only or
+          not. Used by `sync`, a script sent is one that can be run.
 
         * `pii_flush_icache` (or `pii_clear_icache`): Ensure instruction cache
           coherency after writing/modifying code in memory.
@@ -230,9 +230,10 @@ docs/diagrams/host_layers.cwb
     * A wav file is read by `src/host/wav.h`, which has no library in it
       either. PCM of 8, 16, 24 and 32 bits and 32 bit float, any number of
       channels, any rate, into the float stereo the mixer wants. The ALSA
-      driver is `mixer.h`, `wav.h`, a thread that feeds the device, and a
-      lock, 173 lines. It is what a driver for a machine with no host under
-      it would look like.
+      driver is 350 lines, `mixer.h`, `mic.h`, `aec.h`, `wav.h`, a thread
+      that feeds the device and a lock, and it carries the microphone and
+      echo canceller too. It is what a driver for a machine with no host
+      under it would look like.
 
     * The mixing is on a thread of the host, the one the device calls on,
       and not a ChrysaLisp task. Tasks are co-operative, a task runs when
@@ -330,11 +331,13 @@ docs/diagrams/host_layers.cwb
         * `host_gpu_pair_create`, `host_gpu_pair_destroy`: a vertex shader
           and a pixel shader that draw triangles, from the code of the two
           stages and a layout, a byte each: how many attrs a vertex has,
-          the cull, how many floats each attr is, and how many pictures the
-          pixel shader reads. Built on a thread, as a kernel is. With 4
-          added to the cull the pair is flat: no depth buffer, a sample a
-          pixel, and what it draws is put where it goes, not over what is
-          there. A frame that is all a pixel shader is drawn with one.
+          the cull, how many floats each attr is, how many pictures the
+          pixel shader reads, how many of the attrs, the last, are an
+          instance's, and a bit for each picture read filtered. Built on a
+          thread, as a kernel is. With 4 added to the cull the pair is flat:
+          no depth buffer, a sample a pixel, and what it draws is put where
+          it goes, not over what is there. A frame that is all a pixel
+          shader is drawn with one.
 
         * `host_gpu_mesh_create`, `host_gpu_mesh_destroy`: the vertices of a
           mesh, kept on the GPU as floats, given as doubles.
@@ -415,9 +418,10 @@ bytecode interpreter.
             * The host's tables, `host_os_funcs` to `host_gpu_funcs`.
 
         * `vp64()` then interprets the VP64 bytecode instructions from the
-          boot image. When the bytecode executes a `VP64_CALL_ABI`
-          instruction, the interpreter uses the passed-in host function
-          tables to call the appropriate native C/C++ function.
+          boot image. When the bytecode executes a `call_abi` instruction
+          (written `vp-call-abi` in VP), the interpreter uses the passed-in
+          host function tables to call the appropriate native C/C++
+          function.
 
     * **If `run_emu` is `false` (Native Mode):**
 
@@ -446,18 +450,18 @@ bytecode interpreter.
   corresponding operation on the virtual registers or memory (which is the
   host's memory space).
 
-* The `VP64_CALL_ABI` opcode is special: it looks up a function pointer in the
-  host's tables, the one the VP code took it from and calls it, marshalling
-  arguments from the virtual registers and placing the return value back into
-  a virtual register.
+* The `call_abi` opcode (`vp-call-abi` in VP) is special: it looks up a
+  function pointer in the host's tables, the one the VP code took it from
+  and calls it, marshalling arguments from the virtual registers and
+  placing the return value back into a virtual register.
 
 **Install Process (`make install`):**
 
-* The `Makefile`'s `install` target is: `clean hostenv tui gui inst`.
+* The `Makefile`'s `install` target is: `clean hostenv host inst`.
 
-* The `inst` target rule is: `./run_tui.sh -i -e -f`.
+* The `inst` target rule is: `./run_tui.sh -n 0 -i -e -f`.
 
-* Let's break down the `run_tui.sh -i -e -f` command:
+* Let's break down the `run_tui.sh -n 0 -i -e -f` command:
 
     * `run_tui.sh`: This script (and on Windows `run_tui.bat`)
       launches the first node of a network, which starts the rest, fully
@@ -547,11 +551,11 @@ system id to have in place of the one the host has for the machine, up to
 
 That node starts the others. `(node-net shape [cnt fronts kind script])` in
 `sys/lisp.inc` works out the links of the shape, `(node-shape)`, makes a
-name for each, six characters of base 36 from a random number, starts each
-other node with the names of its links, `(node-start)` and the host's
-`pii_spawn`, opens its own, and waits till the nodes are seen. Then the
-script it was given is run. The other desktops of `-g` are the first of the
-nodes it starts, nodes that run the GUI service.
+name for each link, ???-???, six random base-36 characters about a dash,
+starts each other node with the names of its links, `(node-start)` and the
+host's `pii_spawn`, opens its own, and waits till the nodes are seen. Then
+the script it was given is run. The other desktops of `-g` are the first of
+the nodes it starts, nodes that run the GUI service.
 
 There were launch scripts for each shape, `run_ring.sh`, `run_mesh.sh` and
 the rest, twenty one files that worked out the same links in bash and again
@@ -662,7 +666,7 @@ processes.
       build left, the host program now says what it is, `pii_host`.
 
     * `install`: Runs `clean`, `hostenv`, `host`, then `inst`. The `inst`
-      rule executes `./run_tui.sh -n 8 -i -e -f`, performing the initial
+      rule executes `./run_tui.sh -n 0 -i -e -f`, performing the initial
       system compilation using the emulator as described above.
 
     * `snapshot`: Creates `snapshot.zip` containing the VP64 boot image and

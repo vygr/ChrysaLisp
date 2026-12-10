@@ -20,8 +20,8 @@ decoding function to call. A standard approach uses a `cond` block:
 (defun canvas-info (file)
 	(or (if (defq stream (file-stream file))
 			(cond
-				((ends-with ".cpm" file) (pixmap-cpm-info stream))
-				((ends-with ".flm" file) (pixmap-cpm-info stream))
+				((ends-with ".cpm" file) (CPM-info stream))
+				((ends-with ".flm" file) (FLM-info stream))
 				((ends-with ".tga" file) (TGA-info stream))
 				((ends-with ".svg" file) (SVG-info stream))
 				((ends-with ".cwb" file) (CWB-info stream))))
@@ -41,7 +41,7 @@ Here is the fully optimized ChrysaLisp idiom to solve this:
 	(or (if (defq stream (file-stream file))
 			(some (# (if (ends-with %0 file) (%1 stream)))
 				  '(".cpm" ".flm" ".tga" ".svg" ".cwb")
-				  (const `'(,pixmap-cpm-info ,pixmap-cpm-info ,TGA-info ,SVG-info ,CWB-info))))
+				  (const `'(,CPM-info ,FLM-info ,TGA-info ,SVG-info ,CWB-info))))
 		(list -1 -1 -1)))
 ```
 
@@ -83,7 +83,7 @@ faster than a standard `lambda` with named parameters.
 This is where the true compile-time magic happens:
 
 ```vdu
-(const `'(,pixmap-cpm-info ,pixmap-cpm-info ,TGA-info ,SVG-info ,CWB-info))
+(const `'(,CPM-info ,FLM-info ,TGA-info ,SVG-info ,CWB-info))
 ```
 
 Why do we use `const` and quasi-quoting instead of a simple `(list ...)` or a
@@ -91,9 +91,9 @@ quoted literal `'(... )`?
 
 1. **The `not_a_function` Trap:**
 
-	If we used `(static-q (pixmap-cpm-info TGA-info ...))`, ChrysaLisp's `prebind`
+	If we used `(static-q (CPM-info TGA-info ...))`, ChrysaLisp's `prebind`
 	pass (which optimizes ASTs) would see a list and assume it is a function call.
-	It would attempt to bind `pixmap-cpm-info` as a function, but leave `TGA-info`
+	It would attempt to bind `CPM-info` as a function, but leave `TGA-info`
 	and the rest as raw, unresolved symbols. At runtime, attempting to execute a
 	symbol via `(%1 stream)` throws a `not_a_function !` error.
 
@@ -130,3 +130,17 @@ return a literal list, is a masterclass in ChrysaLisp macros. It completely
 bypasses the prebind AST logic by handing the compiler a fully resolved list of
 function objects, while keeping the scope perfectly tight (no need for a
 module-level defq). Zero runtime overhead, zero namespace pollution.
+
+In the tree the loaders are kept in one table, not two lists: each loader
+file adds itself with `(canvas-loader ext info load [save])`, which pushes
+`(ext info load save)` onto `*canvas_loaders*`, and `canvas-loader-of` finds
+a file's entry with a `some` over that one list, `(some (# (if (ends-with
+(first %0) file) %0)) *canvas_loaders*)`. `canvas-info` itself is then only:
+
+```vdu
+(defun canvas-info (file)
+	; (canvas-info file) -> (width height type) | (-1 -1 -1)
+	(or (and (defq kind (canvas-loader-of file)) (defq stream (file-stream file))
+			((second kind) stream))
+		(list -1 -1 -1)))
+```

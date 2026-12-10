@@ -8,7 +8,7 @@ that prioritizes the raw performance of `eval` while still providing robust
 encapsulation.
 
 The entire system is built upon three cooperating mechanisms: the `(import)`
-function, the `(include)` macro, and a disciplined module pattern using
+function, the `(include)` function, and a disciplined module pattern using
 environment manipulation.
 
 ```image
@@ -31,11 +31,11 @@ understood as a **cached Read-Eval-Print Loop (REPL) on a file**.
 *   **Cached Execution:** A key feature is its "idempotent" nature within an
     environment's lineage. Before evaluating a file, `(import)` checks if
     that exact file path has already been imported into the current
-    environment or any of its parents. This is achieved by searching a list
-    of included files (e.g., `*module_imports*` as seen in
-    `apps/science/pcb/router.inc`). If the path is found, `(import)` does
-    nothing. This prevents redundant code loading and evaluation, acting as a
-    highly effective and simple caching mechanism.
+    environment or any of its parents. This is achieved by a flag symbol,
+    `*module_<path>*`, bound in the target environment, found by `get` there
+    or in any of its parents. If the path is found, `(import)` does nothing.
+    This prevents redundant code loading and evaluation, acting as a highly
+    effective and simple caching mechanism.
 
 *   **Targeted Environments:** `(import)` takes an optional environment
     argument. If omitted, it defaults to the current environment. This
@@ -45,12 +45,12 @@ understood as a **cached Read-Eval-Print Loop (REPL) on a file**.
 
 ### 2. `(include)`: A Compile-Time Specialization
 
-The `(include)` form is not a new primitive but a macro that provides a
+The `(include)` form is not a new primitive but a function that provides a
 specialized use case for `(import)`. It is analogous to the `#include`
 directive in C.
 
-*   **Context:** It is used exclusively within a `(within-compile-env)`
-    block, as seen throughout the `class/**/*.vp` files.
+*   **Context:** It exists only inside `within-compile-env`, which makes it;
+    the build reads every .vp file inside one, by `vp-compile`.
 
 *   **Target:** It is a convenience wrapper that calls `(import)` with the
     `*compile_env*` as its target environment.
@@ -64,9 +64,9 @@ directive in C.
 ### 3. The Module Pattern: Encapsulation Through Scoping
 
 ChrysaLisp provides a simple yet powerful module pattern for encapsulation,
-which is used in files like `lib/collections/collections.inc` and
-`apps/template/actions.inc`. It doesn't rely on a formal package system but on
-direct manipulation of the lexical environment.
+which is used in files like `lib/task/cmd.inc` and `apps/template/actions.inc`.
+It doesn't rely on a formal package system but on direct manipulation of the
+lexical environment.
 
 The pattern consists of three steps:
 

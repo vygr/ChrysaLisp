@@ -62,7 +62,7 @@ natural and necessary choice.
 	standard for the system's most critical components.
 
 	* **Case Study: The Lisp Reader (`class/lisp/read.vp`)** The parser for
-	  Lisp S-expressions avoids recursion by using a `:list` as a stack to
+	  Lisp S-expressions avoids recursion by using an `:array` as a stack to
 	  manage nested parentheses.
 
 	```vdu

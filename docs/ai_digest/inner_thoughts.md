@@ -28,10 +28,10 @@ This phase parses a stream of characters into an Abstract Syntax Tree (AST),
 which in ChrysaLisp is a nested structure of `:list` vector objects.
 
 *   **Mechanism:** True to the system's philosophy, the parser is
-    **iterative, not recursive**. It uses the task's `lisp_stack` (a
-    heap-allocated `:list`) as an explicit work-stack to manage nested
-    parentheses, ensuring it can parse arbitrarily complex code with a small,
-    constant machine stack footprint.
+    **iterative, not recursive**. It uses an explicit work-stack, an `:array`
+    the reader makes for each read, to manage nested parentheses, ensuring it
+    can parse arbitrarily complex code with a small, constant machine stack
+    footprint.
 
 *   **Process:** It tokenizes the input stream, dispatching to specialized
     readers for different data types: `:lisp :read_num` for numbers, `:lisp
@@ -176,16 +176,21 @@ to the GUI's DSL.
     but creates a `(quasi-quote ...)` form, allowing for unquoting (`~`).
     This is the workhorse for most code-generating macros.
 
-    *   **Example: The `case` Macro**
+    *   **Example: The `pcase` Macro**
 
         ```vdu
-        (defmacro case (key &rest body)
+        (defmacro pcase (key pkeys &rest body)
           ; ... complex logic to transform body into lists of keys and vals ...
           (static-qq (eval (elem-get ',vals (ifn (find ,key ',keys) -2)))))
+
+        (defmacro case (key &rest body)
+          ; (case key [(key|(key ...) body)] ...)
+          `(pcase ,key '() ~body))
         ```
 
-        The `case` macro does significant work at compile time to transform
-        its input into two lists: `keys` and `vals`. It then uses `static-qq`
+        The `case` macro is only a wrapper: `(pcase ,key '() ~body)`. It is
+        `pcase` that does significant work at compile time to transform its
+        input into two lists: `keys` and `vals`. It then uses `static-qq`
         to build a code template. The `,key` is a placeholder for the runtime
         key, but `',vals` and `',keys` are the *compile-time computed lists*
         embedded directly into the final AST. This is a perfect example of

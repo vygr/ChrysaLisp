@@ -119,7 +119,7 @@ introspection.
 
 *	**`kernel-stats`**: Retrieves runtime telemetry from the local kernel.
 
-	*	`(kernel-stats) -> (task_count mem_used mem_avail max_stack idle_time)`
+	*	`(kernel-stats [flush]) -> (task_count mem_total mem_avail max_stack idle_time mem_inuse)`
 
 	`idle_time` is how long, in microseconds and in all, the node has had no
 	task ready to run. Ask twice: what of the time between was not idle is
@@ -161,7 +161,7 @@ introspection.
 *	**`task-slice`**: Cooperatively yields execution if the current task
 	timeslice has expired.
 
-	*	`(task-slice) -> :t`
+	*	`(task-slice) -> ()`, an error if the task is to stop
 
 *	**`task-mboxes`**: Allocates an array containing the task's primary mailbox
 	and `size - 1` new disposable mailboxes.
@@ -214,8 +214,9 @@ Location-transparent inter-process communication built on ephemeral, disposable
 	`(setq entry :nil)`.
 
 *	**`mail-nodes`**: Returns all active node IDs discovered on the network.
+	Each is the node id, then the id of the machine the node is on.
 
-	*	`(mail-nodes) -> (node_id ...)`
+	*	`(mail-nodes) -> (str ...)`
 
 *	**`mail-enquire`**: Queries the cluster for service entries matching a name
 	prefix.
@@ -307,10 +308,10 @@ Direct primitives bridging ChrysaLisp to host operating system drivers.
 
 	*	`(pii-fsync path) -> :t | :nil`
 
-*	**`pii-time`**: Reads the host high-resolution monotonic timer in
-	nanoseconds.
+*	**`pii-time`**: Reads the host clock of day in microseconds, the
+	`gettimeofday` of the host, not a monotonic timer.
 
-	*	`(pii-time) -> ns`
+	*	`(pii-time) -> us`
 
 *	**`pii-exit`**: Terminates the Virtual Processor node cleanly.
 
@@ -370,7 +371,7 @@ Direct primitives bridging ChrysaLisp to host operating system drivers.
 *	**`node-start`**: This node is node 0 of `total`, start the others,
 	linked as `pairs` has them. Under the other three.
 
-	*	`(node-start total pairs [fronts kind script]) -> (pid ...)`
+	*	`(node-start total pairs [fronts kind script net sid]) -> (pid ...)`
 
 *	**`node-link`**: Starts a shared memory link on this node, the node at
 	the other end starts one of the same name.
@@ -485,8 +486,8 @@ other. `cmd/sync.lisp` is the command.
 	under root, or only checked, or with what is only there removed.
 
 	*	`(sync-push svc root rules_text [check remove kept no_modes
-		herd_only]) -> :nil | :old | (sent bytes removed failed send gone
-		remoded)`
+		herd_only]) -> :nil | :old | :refused | (sent bytes removed failed
+		send gone remoded)`
 
 *	**`sync-services`**: The machines that will take a sync.
 
@@ -854,7 +855,7 @@ Raster image loading, format conversion, and 2D canvas drawing operations.
 
 *	**`canvas-load` / `canvas-save`**: Loads or saves an image canvas.
 
-	*	`(canvas-load file flags [swap_mode]) -> :nil | canvas`
+	*	`(canvas-load file flags [swap_mode stream]) -> :nil | canvas`
 
 	*	`(canvas-save canvas file type &rest optionals) -> :nil | canvas`
 
@@ -1197,16 +1198,16 @@ Macros for assembling declarative widget hierarchies.
 		from 0 to 1, `(iso-picks)`.
 	*	`(curve-dense controls fine fine_most) -> (xs zs)`: the closed
 		centripetal Catmull-Rom spline through them, no loops or cusps.
-	*	`(curve-resample xs zs most) -> (xs zs step)` along the straights,
-		`(curve-resample-spline xs zs most)` along the Catmull-Rom curve
-		through the samples: a whole number round, each step apart, a little
-		over most.
+	*	`(curve-resample xs zs step_most) -> (xs zs step)` along the
+		straights, `(curve-resample-spline xs zs step_most)` along the
+		Catmull-Rom curve through the samples: a whole number round, each
+		step apart, a little over step_most.
 	*	`(curve-turn xs zs i) -> double`: how sharp it turns at sample i, 1
 		over the radius, plus to the left; `(curve-ways xs zs step smooth) ->
 		(txs tzs ks)`, its way along and its sharpness smoothed;
 		`(curve-smooth? xs zs kink)`, no step turning more than a cos from the
 		one before.
-	*	`(curve-round xs zs step most least span look passes) -> (xs zs
+	*	`(curve-round xs zs step step_most least span look passes) -> (xs zs
 		step)`: none turning tighter than least round, the stretch round
 		each that does eased, its turn spread along it, then resampled along
 		its spline; a curve with none as it was.
@@ -1379,7 +1380,7 @@ of the maths: a `+name` is put into the code where it is used.
 	`(reduce-ears)`, `lib/mesh/lisp.vp`.
 
 *	**`Iso-rock`**: A rock, `lib/mesh/rock.inc`, `(Iso-rock size seed squash cuts
-	bites [mid])`: a ball squashed along its axes, lumped and ridged by the
+	bites [mid chips])`: a ball squashed along its axes, lumped and ridged by the
 	shaders' own noise, cut by planes and bitten by balls. Space's rocks and
 	Water's boulders.
 
@@ -1937,9 +1938,12 @@ CPU of a node that has none.
 	*	`(shader-layout program) -> (size (name type offset) ...)`
 
 *	**`shader-funcs` / `shader-func` / `shader-attrs` / `shader-instances` /
-	`shader-vertex-attrs` / `shader-varyings` / `shader-textures` /
-	`shader-texture-mips` / `shader-buffers` / `shader-const`**: What a
+	`shader-vertex-attrs` / `shader-varyings` / `shader-buffers`**: What a
 	program declares, each a list of names and types.
+
+*	**`shader-textures` / `shader-texture-mips` / `shader-const`**: What a
+	program reads: the names of its pictures, a mask of their mips, and a
+	constant's value, `:nil`, a number or a string.
 
 *	**`shader-pack` / `shader-repack` / `shader-unpack` / `shader-range`**:
 	The inputs block, packed from `(name val)` pairs, packed again with only
@@ -2263,9 +2267,10 @@ a blob. `docs/lisp/sqlite.md`.
 
 	*	`(sql-insert db table row) -> rowid`
 
-	*	`(sql-update db table ((col value) ...) [:where fn]) -> n`
+	*	`(sql-update db table ((col value) ...) [:where fn :rowids fset])
+		-> n`
 
-	*	`(sql-delete db table [:where fn]) -> n`
+	*	`(sql-delete db table [:where fn :rowids fset]) -> n`
 
 *	**`sql-create-table` / `sql-drop-table` / `sql-create-index` /
 	`sql-drop-index`**: The schema changed.
@@ -2309,7 +2314,7 @@ Multi-cursor text engine, syntax coloring, pattern queries, and regex substituti
 
 *	**`Dictionary`**: Prefix-indexed dictionary with auto-complete support.
 
-*	**`Search` / `Substr` / `Kmplps` / `Regexp`**: Text search engines.
+*	**`Search` / `Substr` / `Regexp`**: Text search engines.
 
 *	**`found?` / `match?` / `matches` / `substr`**: Pattern searching.
 
@@ -2323,7 +2328,8 @@ Multi-cursor text engine, syntax coloring, pattern queries, and regex substituti
 
 *	**`query`**: Compiles a search query engine and metadata.
 
-	*	`(query pattern whole_words regexp) -> (engine meta pattern)`
+	*	`(query pattern whole_words regexp ignore_case) -> (engine meta
+		pattern)`
 
 *	**`replace-compile`**: Compiles a substitution string supporting `$1`
 	capture group references.
@@ -2544,7 +2550,7 @@ Load balancing, parallel task execution, and child process pipelines.
 *	**`pipe-farm`**: Distributes job execution across a cluster of child
 	workers.
 
-	*	`(pipe-farm jobs [retry_timeout]) -> ((job result) ...)`
+	*	`(pipe-farm jobs [retry_timeout told]) -> ((job result) ...)`
 
 *	**`Farm` / `Global` / `Local`**: Distributed worker pool managers.
 
@@ -2713,12 +2719,12 @@ Diffing, patch application, and compression codecs.
 
 *	**`huffman-compress` / `huffman-decompress`**: Adaptive Huffman coding.
 
-	*	`(huffman-compress in_stream out_stream token_bits)`
+	*	`(huffman-compress in_stream out_stream [token_bits block])`
 
-	*	`(huffman-decompress in_stream out_stream token_bits)`
+	*	`(huffman-decompress in_stream out_stream) -> :t | :nil`
 
-*	**`huffman-build-freq-map` / `huffman-write-codebook` / `huffman-read-codebook`**:
-	Static Huffman model creation.
+*	**`huffman-freqs` / `huffman-book` / `huffman-write-book` /
+	`huffman-read-book`**: Static Huffman model creation.
 
 *	**`huffman-compress-static` / `huffman-decompress-static`**: Static Huffman
 	coding.
@@ -3276,7 +3282,7 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 
 	*	`(boot-image [funcs abi cpu])`
 
-*	**`make` / `compile` / `make-all` / `remake` / `remake-all` / `make-boot-all`**:
+*	**`make` / `compile` / `make-all` / `remake` / `remake-all`**:
 	Build system commands.
 
 	*	`(make [files abi cpu])`
@@ -3288,8 +3294,6 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 	*	`(remake [files abi cpu])`
 
 	*	`(remake-all [files abi cpu])`
-
-	*	`(make-boot-all [abi cpu])`
 
 *	**`make-platforms` / `make-all-platforms` / `remake-platforms` / `remake-all-platforms` / `remake-all-vp` / `make-app-platforms`**:
 	Cross-platform build triggers.
@@ -3321,7 +3325,7 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 
 	*	`(def-class class super &rest lines)`
 
-	*	`(def-method class member [align])`
+	*	`(def-method class member)`
 
 *	**`gen-vtable` / `gen-create` / `gen-type`**: Auto-generates standard VP
 	class methods.
@@ -3390,7 +3394,7 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 	`gotoif-lisp-args-match` / `gotoif-lisp-args-type`, `validatecase`**: A
 	binding's checks of its args, and code of the validate build alone.
 
-*	**`f-entry` / `f-exit` / `l-entry` / `l-exit`, `gen-create1`,
+*	**`f-entry` / `f-exit` / `l-entry` / `l-exit`,
 	`trash-regs`, `signature`, `assign-src-type`**: A function's entry and
 	exit, made code of a class, what it trashes, its args' signature, and
 	what `assign` makes of a source.
@@ -3466,7 +3470,7 @@ Cluster-wide distributed mutex lock service (`service/lock/app.inc`).
 
 *	**`lock-claim-rpc`**: Acquires a cluster-wide named lock.
 
-	*	`(lock-claim-rpc key [timeout_us])`
+	*	`(lock-claim-rpc key [mode timeout_us])`
 
 *	**`lock-release-rpc`**: Releases a cluster-wide named lock.
 

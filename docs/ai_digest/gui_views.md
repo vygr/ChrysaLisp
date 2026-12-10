@@ -37,7 +37,8 @@ These methods are used to construct and navigate the scene graph.
     property is set automatically. `:add_front` and `:add_back` control the
     Z-order.
 
-*   **`(:get_parent)`**: Returns the view's parent.
+*   **Parent**: The view's parent is obtained with `(penv view)`; View has
+    no `:get_parent` method.
 
 *   **`(:sub)`**: Detaches this view from its parent.
 
@@ -158,7 +159,7 @@ subclasses implement the specific behaviors.
 
 ## Class and Struct Definition
 
-As defined in `gui/view/lisp.inc`, the `View` struct contains all the
+As defined in `gui/view/struct.inc`, the `View` struct contains all the
 necessary fields for participating in the GUI.
 
 ```vdu
@@ -168,12 +169,12 @@ necessary fields for participating in the GUI.
 	(struct list +lh_list_size)       ; List header for children
 	(netid owner_id)                  ; Owning task's netid
 	(ptr dirty_region opaque_region)  ; Regions
-	(ptr ctx_node)                    ; Used by the GUI compositor
+	(ptr ctx_node draws)              ; Compositor node and list of draws
 	(long id)                         ; Unique instance ID
 	(uint flags)                      ; Bitmask (dirty, hidden, opaque, subtree)
 	(int ctx_x ctx_y)                 ; Absolute on-screen coordinates
 	(int x y w h)                     ; Relative coordinates and size
-	(int cw ch))                      ; Constrained (preferred) width/height
+	(int cw ch draws_w draws_h))      ; Constrained width/height and draws size
 ```
 
 ## Conclusion

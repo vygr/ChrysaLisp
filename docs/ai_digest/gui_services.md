@@ -137,9 +137,9 @@ docs/diagrams/event_dispatch.cwb
       approach used in the **[Editor](../apps/editor.md) application**
       (`apps/tools/edit/actions.inc` defines `*event_map*`, `*key_map*`, etc.,
       which are `Fmap`s). The main loop in the Editor
-      (`apps/tools/edit/app_impl.lisp`) then looks up the event/key in these
-      maps and calls the associated handler function via `(dispatch-action
-      ...)`.
+      (`apps/tools/edit/app_impl.lisp`) then hands each event to
+      `(. *window* :dispatch msg)`, which looks the id or key up in these
+      maps and calls `dispatch-action`.
 
     * **Widget's `:event` Method:** If an event is not handled by the
       application's primary dispatch logic, it's often passed to the root
@@ -160,13 +160,15 @@ docs/diagrams/event_dispatch.cwb
     (while *running*
         (defq *msg* (mail-read (elem-get select (defq idx (mail-select select)))))
         (cond
-            ;; ... other mailbox handling (tip, timer) ...
-            ((defq id (getf *msg* +ev_msg_target_id) action (. *event_map* :find id))
-                ;; call bound event action
-                (dispatch-action action))
-            ;; ... key handling ...
-            (:t ;gui event
-                (. *window* :event *msg*))))
+            ((= idx +select_tip)
+                ;tip event
+                (. *window* :tip *msg*))
+            ((= idx +select_timer)
+                ;timer event
+                (mail-timeout (elem-get select +select_timer) +rate 0))
+            ;must be +select_main
+            ((. *window* :dispatch *msg*))
+            ((. *window* :event *msg*))))
     ```
 
 5. **Multiple Mailboxes for GUI Applications ([`event_loops.md`](../gui/event_loops.md)):**
@@ -184,7 +186,7 @@ docs/diagrams/event_dispatch.cwb
           typically driven by `(mail-timeout ...)`.
 
         * Other application-specific mailboxes (e.g., `+select_reply` for
-          farm workers in the Raymarch or Editor's `pipe-farm` usage).
+          the job replies of the PCB and Mesh apps).
 
     * The application's main loop uses `(mail-select select_list)` to block
       until a message arrives on any of the monitored mailboxes and then
@@ -249,8 +251,9 @@ are made available via `gui/lisp.inc`.
     * `(:change x y width height [flag])`: Sets bounds and calls `:layout` if
       changed or flag is true.
 
-    * `(:change_dirty x y width height)`: Marks old area dirty, changes
-      bounds, marks new area dirty.
+    * `(:change_dirty x y width height [flag])`: Marks the old area dirty,
+      changes bounds as `:change` does, and marks the new place dirty with
+      all its children.
 
     * `(:pref_size)`: Returns preferred (width height).
 
@@ -300,9 +303,9 @@ are made available via `gui/lisp.inc`.
       elements are added.
 
     * Default props (from `gui/lisp.inc`): `:font (get :font_window *env*)`,
-      `:ink (get :ink_window *env*)`, `:paper (get :paper_window *env*)`, `:ink_hint
-      (get :ink_hint *env*)`, `:ink_no_hint (get :ink_no_hint *env*)`, `:border
-      (get :border_window *env*)`, `:shadow (get :shadow_window *env*)`.
+      `:ink (get :ink_window *env*)`, `:paper (get :paper_window *env*)`,
+      `:border (get :border_window *env*)`, `:shadow (get :shadow_window
+      *env*)`, `:zoom 1.0`.
 
 * **Description:** The top-level widget for an application's UI. It manages
   window dragging, resizing (implicitly via its content), and serves as the
@@ -358,8 +361,8 @@ are made available via `gui/lisp.inc`.
 
     * `:ink` (inherited): Color for style lines.
 
-    * `:style`: Can be `:grid`, `:axis`, `:lines`, or `:plain` (default
-      :nil/plain).
+    * `:style`: `:grid`, `:lines` or `:axis`; anything else, `:nil` the
+      default or `:plain` as apps write it, is the paper alone.
 
     * `:spacing`: Spacing for grid/lines.
 
@@ -458,9 +461,8 @@ are made available via `gui/lisp.inc`.
     * `(:resize canvas)`: Resizes this canvas to match another canvas's
       content.
 
-    * `(:next_frame)`: Used for animated pixmaps (e.g., FLM files).
-
-    * `(:save file format)`: Saves canvas content.
+    * `(canvas-save canvas file type [optionals...])`: Saves canvas
+      content, its kind by the file's name in the loader table.
 
     * `:set_canvas_flags flags`: e.g., `+canvas_flag_antialias`. The same
       flags can be given to `Canvas` as it is made. `+canvas_flag_free` is a
@@ -900,8 +902,8 @@ are made available via `gui/lisp.inc`.
 *Example:*
 
 ```vdu
-(ui-scroll *text_area_scroll* +scroll_flag_both
-    (ui-edit *my_text_editor* (;;... editor props ...))
+(ui-scroll *text_area_scroll* +scroll_flag_both (:min_width 256 :min_height 256)
+    (ui-view *my_text_view* (;;... view props ...))
 )
 ```
 

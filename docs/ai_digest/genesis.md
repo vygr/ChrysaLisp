@@ -88,8 +88,9 @@ It is manifested in the `netid`, a tuple of `(mailbox_id, node_id)`.
     forever; a new one has been born.
 
 *   **The Disposable `mailbox_id`:** When a task allocates a mailbox with
-    `(mail-mbox)`, it gets a unique 64-bit ID that will *never be reused* on
-    that node. When it is freed, it is invalidated forever.
+    `(mail-mbox)`, it gets a 32-bit ID from a counter that skips ids still in
+    use; it is not reused until the counter wraps. When it is freed, it stays
+    invalid until then.
 
 This dual-ephemeral nature means that a `netid` is a **one-time-use,
 completely unambiguous address for a specific conversation with a specific

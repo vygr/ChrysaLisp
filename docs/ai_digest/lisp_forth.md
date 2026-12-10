@@ -36,10 +36,10 @@ they will immediately recognize a kindred spirit. The core tenets of the
 "Forth way" are the foundational pillars of ChrysaLisp.
 
 *   **The Tiny, Fast Core:** A classic Forth fits in kilobytes. The entire
-    ChrysaLisp `boot_image` for a modern processor is around 200 KB-small
-    enough to live entirely within an L1 cache. Both systems are built on the
-    principle that the core engine should be microscopic, immutable, and
-    hyper-efficient.
+    ChrysaLisp `boot_image` for a modern processor is around 70 to 80 KB
+    native, small enough to live entirely within an L1 cache; the VP64
+    emulator image is about 275 KB. Both systems are built on the principle
+    that the core engine should be microscopic, immutable, and hyper-efficient.
 
 *   **Radical Extensibility:** You do not *use* Forth; you *extend* it. You
     build a vocabulary of "words" to solve your problem. This is exactly the
