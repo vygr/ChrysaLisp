@@ -32,14 +32,19 @@
 ;module
 (env-push)
 
-;a record's values from its bytes and back, natives of lib/sqlite/lisp.vp
+;a record's values from its bytes and back, a key whose bytes sort as the
+;values do, and the cells of a level of a tree when none overflows,
+;natives of lib/sqlite/lisp.vp
 (ffi (path-to-absolute "./sqlite_record") sqlite-record)
 ; (sqlite-record str) -> (value ...)
 (ffi (path-to-absolute "./sqlite_record_str") sqlite-record-str)
 ; (sqlite-record-str (value ...)) -> str
+(ffi (path-to-absolute "./sqlite_sort_key") sqlite-sort-key)
+; (sqlite-sort-key values [descs]) -> str
+(ffi (path-to-absolute "./sqlite_cells") sqlite-cells)
+; (sqlite-cells usable entries table) -> :nil | (cells sizes)
 
-(defq +sqlite_bias (<< 1 63) +sqlite_flip (lognot 0) +sqlite_whole (n2d 9200000000000000000)
-	+sqlite_hair (/ (n2d 1) (n2d 1000000000000000)))
+(defq +sqlite_whole (n2d 9200000000000000000) +sqlite_hair (/ (n2d 1) (n2d 1000000000000000)))
 
 (defq +sqlite_magic (cat "SQLite format 3" (char 0))
 	+sqlite_min_cell 4
@@ -91,10 +96,6 @@
 	; (sqlite-bytes-str bytes) -> str
 	(if (= (defq n (length b)) 0) "" (obj-set (str-alloc n) +str_data n b)))
 
-(defun sqlite-double-bits (d)
-	; (sqlite-double-bits double) -> num
-	(code (set-double (str-alloc 8) 0 d) 8 0))
-
 (defun sqlite-rank (v)
 	; (sqlite-rank value) -> 0..3
 	;the order of the kinds: NULL, numbers, text, blobs
@@ -138,46 +139,6 @@
 		(setq c (sqlite-compare (elem-get a i) (elem-get b i)))
 		(and desc (< i (length desc)) (elem-get desc i) (setq c (neg c))))
 	(if (= c 0) (- (length a) (length b)) c))
-
-;;;;;;;;;;;;;;;;;;;;;;;;;
-; keys sorted by their bytes
-;;;;;;;;;;;;;;;;;;;;;;;;;
-
-;a list of values made a str whose bytes, by (cmp), sort as SQLite sorts
-;the values: a byte for the kind, NULL, numbers, text, blobs; a number as
-;its double, its sign bit flipped or all its bits if negative, then as an
-;integer exactly, so integers past a double's 53 bits still sort; text and
-;blobs their bytes, a nought doubled with a 255, and two noughts to end, so
-;no key is the start of another; a DESC column's bytes all flipped
-
-
-(defun sqlite-key-text (s)
-	; (sqlite-key-text str) -> str
-	(cat (if (find "\x00" s) (apply (const cat) (map (# (if (eql %0 "\x00") "\x00\xff" %0)) s)) s)
-		"\x00\x00"))
-
-(defun sqlite-key-part (v)
-	; (sqlite-key-part value) -> str
-	(cond
-		((nil? v) "\x01")
-		((bytes? v) (cat "\x04" (sqlite-key-text (sqlite-bytes-str v))))
-		((num? v)
-			(defq d (if (double? v) v (n2d v)) bits (sqlite-double-bits (if (= d +double_0) +double_0 d))
-				exact (cond ((not (double? v)) v) ((and (< (abs d) +sqlite_whole) (= (n2d (n2i d)) d)) (n2i d)) (0)))
-			(cat "\x02" (char-be (if (< bits 0) (logxor bits +sqlite_flip) (logior bits +sqlite_bias)) 8)
-				(char-be (logxor exact +sqlite_bias) 8)))
-		((cat "\x03" (sqlite-key-text v)))))
-
-(defun sqlite-sort-key (values &optional descs)
-	; (sqlite-sort-key values [descs]) -> str
-	;the values as a key whose bytes sort as the values do, a column of descs
-	;not :nil the other way about
-	(apply (const cat) (map (lambda (v)
-			(defq part (sqlite-key-part v))
-			(if (and descs (< (!) (length descs)) (elem-get descs (!)))
-				(apply (const cat) (map (# (char (logxor 0xff (code %0)))) part))
-				part))
-		values)))
 
 ;;;;;;;;;
 ; records
@@ -359,10 +320,12 @@
 (defun sqlite-build-table (pages ps u entries one)
 	; (sqlite-build-table pages page_size usable ((rowid payload) ...) one) -> root
 	;a table b-tree of the entries, in rowid order, its pages pushed
-	(defq cells (map (lambda ((rowid payload))
+	(defq made (sqlite-cells u entries :t)
+		cells (if made (first made)
+			(map (lambda ((rowid payload))
 				(sqlite-payload-str pages ps u payload :t (sqlite-varint-str rowid)))
-			entries)
-		sizes (map (# (+ 2 (max +sqlite_min_cell (length %0)))) cells)
+			entries))
+		sizes (if made (second made) (map (# (+ 2 (max +sqlite_min_cell (length %0)))) cells))
 		all (reduce (const +) sizes 0) cap (- u +sqlite_leaf_head)
 		root_cap (if one (- cap +sqlite_header_size) cap))
 	(if (<= all root_cap)
@@ -375,12 +338,12 @@
 		(while (list?? level) (setq level (sqlite-table-level pages ps u level one)))
 		level))
 
-(defun sqlite-index-runs (pages ps u items sizes cap children)
-	; (sqlite-index-runs pages page_size usable items sizes cap children) -> (pages seps)
+(defun sqlite-index-runs (pages ps u items sizes cap children &optional cells)
+	; (sqlite-index-runs pages page_size usable items sizes cap children [cells]) -> (pages seps)
 	;one level of an index: the items cut into pages, each page's next item
 	;going up as the entry between it and the next. With no children they are
-	;leaves; else a page's cells are each a child and the item after it, its
-	;right-most child the one after its last
+	;leaves, of cells if they are made; else a page's cells are each a child
+	;and the item after it, its right-most child the one after its last
 	(defq out (list) seps (list) i 0 n (length items) leaf (empty? children)
 		pt (if leaf +sqlite_index_leaf +sqlite_index_interior))
 	(while (if leaf (< i n) (<= i n))
@@ -391,10 +354,11 @@
 		(if (= k (dec n)) (setq k (dec k)))
 		(if (<= k i) (throw "SQLite index entry too big for a page !" i))
 		(push out (sqlite-push-page pages (sqlite-page-str ps u pt
-				(if leaf
-					(map! (# (sqlite-payload-str pages ps u %0 :nil)) (list items) i k)
-					(map! (lambda (c s) (cat (char-be c 4) (sqlite-payload-str pages ps u s :nil)))
-						(list children items) i k))
+				(cond
+					(cells (slice cells i k))
+					(leaf (map! (# (sqlite-payload-str pages ps u %0 :nil)) (list items) i k))
+					(:t (map! (lambda (c s) (cat (char-be c 4) (sqlite-payload-str pages ps u s :nil)))
+						(list children items) i k)))
 				(if leaf :nil (elem-get children k)) :nil) :nil))
 		(if (< k n) (push seps (elem-get items k)))
 		(setq i (inc k)))
@@ -403,14 +367,16 @@
 (defun sqlite-build-index (pages ps u entries one)
 	; (sqlite-build-index pages page_size usable (payload ...) one) -> root
 	;an index b-tree of the payloads, in key order, its pages pushed
-	(defq sizes (map (# (+ 2 (max +sqlite_min_cell (sqlite-cell-size u (length %0) :nil)))) entries)
+	(defq made (sqlite-cells u entries :nil)
+		sizes (if made (second made)
+			(map (# (+ 2 (max +sqlite_min_cell (sqlite-cell-size u (length %0) :nil)))) entries))
 		all (reduce (const +) sizes 0) cap (- u +sqlite_leaf_head)
 		root_cap (if one (- cap +sqlite_header_size) cap))
 	(if (<= all root_cap)
 		(sqlite-push-page pages (sqlite-page-str ps u +sqlite_index_leaf
-			(map (# (sqlite-payload-str pages ps u %0 :nil)) entries) :nil one) one)
+			(if made (first made) (map (# (sqlite-payload-str pages ps u %0 :nil)) entries)) :nil one) one)
 		(bind '(children seps) (sqlite-index-runs pages ps u entries sizes
-			(if (<= all cap) root_cap cap) (list)))
+			(if (<= all cap) root_cap cap) (list) (if made (first made))))
 		(until (num? children)
 			(defq sizes (map (# (+ 6 (max +sqlite_min_cell (sqlite-cell-size u (length %0) :nil)))) seps)
 				all (reduce (const +) sizes 0) cap (- u +sqlite_interior_head)
@@ -460,8 +426,8 @@
 		(if old (slice old 96 100) (char-be 3054000 4))))
 
 (export-symbols '(sqlite-varint sqlite-varint-size sqlite-varint-str
-	sqlite-bytes-str sqlite-double-bits
-	sqlite-compare sqlite-compare-list sqlite-sort-key sqlite-record sqlite-record-str
+	sqlite-bytes-str
+	sqlite-compare sqlite-compare-list sqlite-sort-key sqlite-record sqlite-record-str sqlite-cells
 	sqlite-local sqlite-tree sqlite-build-table sqlite-build-index
 	sqlite-zeros sqlite-header sqlite-header-str))
 (env-pop)

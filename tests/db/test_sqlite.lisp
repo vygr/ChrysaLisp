@@ -78,6 +78,15 @@
 	(sqlite-local 500 99 :nil) 99
 	(sqlite-local 500 100 :nil) 38
 	(sqlite-local 4096 5000 :t) 908)
+;the cells of a level, its pointer and at least 4 bytes the room of each
+(assert-list-eq "cells of a table" (list (list (hex-str "0101ab") (hex-str "02822cffff")) '(6 7))
+	(sqlite-cells 500 (list (list 1 (hex-str "ab")) (list 300 (hex-str "ffff"))) :t))
+(assert-list-eq "cells of an index" (list (list (hex-str "0161") (hex-str "026263")) '(6 6))
+	(sqlite-cells 500 (list "a" "bc") :nil))
+(assert-list-eq "cells of a table to its limit" '(470) (second (sqlite-cells 500 (list (list 1 (pad "" 465 "x"))) :t)))
+(assert-eq "cells of a table past it" :nil (sqlite-cells 500 (list (list 1 (pad "" 466 "x"))) :t))
+(assert-eq "cells of an index past it" :nil (sqlite-cells 500 (list (pad "" 100 "x")) :nil))
+(assert-error "cells of a table not of rowids" (sqlite-cells 500 (list (list "x" "y")) :t) "(sqlite-cells usable entries table) wrong_types")
 
 (report-header "SQLite: reading what sqlite3 wrote")
 

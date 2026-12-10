@@ -17851,12 +17851,6 @@ two lists of values column by column, a column of descs not :nil the
 other way about, a shorter list first where they agree
 ```
 
-### sqlite-double-bits
-
-```code
-(sqlite-double-bits double) -> num
-```
-
 ### sqlite-double-text
 
 ```code
@@ -17949,18 +17943,12 @@ this library can keep
 ### sqlite-index-runs
 
 ```code
-(sqlite-index-runs pages page_size usable items sizes cap children) -> (pages seps)
+(sqlite-index-runs pages page_size usable items sizes cap children [cells]) -> (pages seps)
 
 one level of an index: the items cut into pages, each page's next item
 going up as the entry between it and the next. With no children they are
-leaves; else a page's cells are each a child and the item after it, its
-right-most child the one after its last
-```
-
-### sqlite-key-part
-
-```code
-(sqlite-key-part value) -> str
+leaves, of cells if they are made; else a page's cells are each a child
+and the item after it, its right-most child the one after its last
 ```
 
 ### sqlite-key-str
@@ -17970,12 +17958,6 @@ right-most child the one after its last
 
 the values as the key of a unique set, numbers that are equal the same,
 :nil if one is NULL, as NULLs are never equal
-```
-
-### sqlite-key-text
-
-```code
-(sqlite-key-text str) -> str
 ```
 
 ### sqlite-key-values
@@ -18140,15 +18122,6 @@ the rows selected put in order, cut to the limit, and the columns picked
 
 ```code
 (sqlite-size path) -> :nil | bytes
-```
-
-### sqlite-sort-key
-
-```code
-(sqlite-sort-key values [descs]) -> str
-
-the values as a key whose bytes sort as the values do, a column of descs
-not :nil the other way about
 ```
 
 ### sqlite-stored

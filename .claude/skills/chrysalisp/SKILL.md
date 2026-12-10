@@ -827,14 +827,23 @@ them as `(cat "" id)`. `lib/task/watch.inc`'s leave never matched so till
 `sqlite.inc` the API, `(sql-open)` `(sql-select db t :where fn ...)`
 `(sql-insert)` `(sql-tx db thunk)`, `sql.inc` SQL text over it, a subset
 that refuses the rest by name. A commit rewrites the whole file dense, every
-b-tree rebuilt, so it costs the size of the file, 0.3 s for 1.7 MB: batch
+b-tree rebuilt, so it costs the size of the file, 0.06 s for 1.7 MB: batch
 changes in `(sql-tx)`. Its format facts are settled by files the host's
 `sqlite3` made, `tests/db/data/`, never by memory: Apple's build keeps 12
 bytes at each page's end, and the spec it came from had the header and page
 types wrong. Anything checked against `sqlite3` is checked by `sqlite3` on
 the host, its integrity check and a dump, outside the suite, which can not
-run it. A function given a caller's function, a `:where`, names its own
-locals `sqlite_`: the caller's lambda finds them first, by dynamic scope.
+run it; of a copy, as `sqlite3` given `misc.db`, a WAL file, leaves a
+`-wal` and a `-shm` beside it. A function given a caller's function, a
+`:where`, names its own locals `sqlite_`: the caller's lambda finds them
+first, by dynamic scope. Its natives, `lib/sqlite/lisp.vp`, are the record
+both ways, the index keys and a level's cells, where a profile of each
+function found the time. To profile a library so, read its files with
+their `(env-push)`, exports and `(env-pop)` taken off, each by a `(repl)`
+at top level, after a `(redefmacro defun ...)` that wraps each body in
+`(time-add)`; `(time-report)` then gives each function's time with its
+callees' and its count, about a microsecond a call more, so time the few
+that lead again unwrapped.
 
 ### Two-Pass GUI Layout System
 
