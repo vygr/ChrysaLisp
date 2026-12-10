@@ -216,6 +216,131 @@
 					(:t (throw "SQLite page of no b-tree type !" (list item pt)))))))
 	out)
 
+;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; the pages a file has given
+;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun sqlite-chain (data ps u at p table pages)
+	; (sqlite-chain data page_size usable idx payload table pages) -> pages
+	;the overflow pages of a cell whose payload of p bytes is from idx,
+	;pushed on pages, none if it all stays in the cell
+	(defq l (sqlite-local u p table) left (- p l) n (/ (length data) ps))
+	(when (> left 0)
+		(defq next (code-be data 4 (+ at l)))
+		(while (> left 0)
+			(unless (<= 1 next n) (throw "SQLite overflow page out of the file !" next))
+			(push pages next)
+			(setq left (- left (- u 4)) next (code-be data 4 (* (dec next) ps)))))
+	pages)
+
+(defun sqlite-tree-pages (data ps u root)
+	; (sqlite-tree-pages data page_size usable root) -> (page ...)
+	;every page of the b-tree from page root: its interior pages and leaves,
+	;and each overflow page of its cells, in no order
+	(defq stack (list root) out (list) n (/ (length data) ps))
+	(while (defq item (pop stack))
+		(if (> (length out) n) (throw "SQLite b-tree has a loop !" root))
+		(unless (<= 1 item n) (throw "SQLite page out of the file !" item))
+		(push out item)
+		(defq base (* (dec item) ps) h (if (= item 1) (+ base +sqlite_header_size) base)
+			pt (get-ubyte data h) nc (code-be data 2 (+ h 3)) i -1)
+		(case pt
+			(+sqlite_table_leaf
+				(defq ptrs (+ h +sqlite_leaf_head))
+				(while (< (setq i (inc i)) nc)
+					(bind '(p at) (sqlite-varint data (+ base (code-be data 2 (+ ptrs (* i 2))))))
+					(bind '(& at) (sqlite-varint data at))
+					(sqlite-chain data ps u at p :t out)))
+			(+sqlite_table_interior
+				(defq ptrs (+ h +sqlite_interior_head))
+				(push stack (code-be data 4 (+ h 8)))
+				(while (< (setq i (inc i)) nc)
+					(push stack (code-be data 4 (+ base (code-be data 2 (+ ptrs (* i 2))))))))
+			(+sqlite_index_leaf
+				(defq ptrs (+ h +sqlite_leaf_head))
+				(while (< (setq i (inc i)) nc)
+					(bind '(p at) (sqlite-varint data (+ base (code-be data 2 (+ ptrs (* i 2))))))
+					(sqlite-chain data ps u at p :nil out)))
+			(+sqlite_index_interior
+				(defq ptrs (+ h +sqlite_interior_head))
+				(push stack (code-be data 4 (+ h 8)))
+				(while (< (setq i (inc i)) nc)
+					(defq at (+ base (code-be data 2 (+ ptrs (* i 2)))))
+					(push stack (code-be data 4 at))
+					(bind '(p pat) (sqlite-varint data (+ at 4)))
+					(sqlite-chain data ps u pat p :nil out)))
+			(:t (throw "SQLite page of no b-tree type !" (list item pt)))))
+	out)
+
+(defun sqlite-cell-chains (data ps u page out)
+	; (sqlite-cell-chains data page_size usable page out) -> out
+	;the overflow pages of each cell of a page, in the order of its cells,
+	;pushed on out
+	(defq base (* (dec page) ps) h (if (= page 1) (+ base +sqlite_header_size) base)
+		pt (get-ubyte data h) nc (code-be data 2 (+ h 3)) i -1
+		ptrs (+ h (if (find pt (list +sqlite_table_leaf +sqlite_index_leaf)) +sqlite_leaf_head +sqlite_interior_head)))
+	(while (< (setq i (inc i)) nc)
+		(defq at (+ base (code-be data 2 (+ ptrs (* i 2)))))
+		(case pt
+			(+sqlite_table_leaf
+				(bind '(p at) (sqlite-varint data at))
+				(bind '(& at) (sqlite-varint data at))
+				(sqlite-chain data ps u at p :t out))
+			(+sqlite_index_leaf
+				(bind '(p at) (sqlite-varint data at))
+				(sqlite-chain data ps u at p :nil out))
+			(+sqlite_index_interior
+				(bind '(p at) (sqlite-varint data (+ at 4)))
+				(sqlite-chain data ps u at p :nil out))))
+	out)
+
+(defun sqlite-tree-order (data ps u root)
+	; (sqlite-tree-order data page_size usable root) -> (page ...)
+	;the pages of a b-tree in the order its builder takes them: of a table
+	;every overflow page of its leaves' cells, then its leaves, then each
+	;level above, the root last; of an index each level from its leaves up,
+	;each page after the overflow pages of its cells. A tree made again of
+	;much the same, given its pages in this order, has them as it had
+	(defq levels (list) level (list root))
+	(while (nempty? level)
+		(push levels level)
+		(defq below (list))
+		(each (lambda (page)
+				(defq base (* (dec page) ps) h (if (= page 1) (+ base +sqlite_header_size) base)
+					pt (get-ubyte data h) nc (code-be data 2 (+ h 3)) i -1)
+				(when (find pt (list +sqlite_table_interior +sqlite_index_interior))
+					(while (< (setq i (inc i)) nc)
+						(push below (code-be data 4 (+ base (code-be data 2 (+ h +sqlite_interior_head (* i 2)))))))
+					(push below (code-be data 4 (+ h 8)))))
+			level)
+		(setq level below))
+	(defq out (list) root_at (* (dec root) ps)
+		table (find (get-ubyte data (if (= root 1) +sqlite_header_size root_at))
+			(list +sqlite_table_leaf +sqlite_table_interior)))
+	(cond
+		(table
+			(each (# (sqlite-cell-chains data ps u %0 out)) (last levels))
+			(reach (lambda (level) (each (# (push out %0)) level)) levels))
+		(:t (reach (lambda (level)
+					(each (lambda (page) (sqlite-cell-chains data ps u page out) (push out page)) level))
+				levels)))
+	out)
+
+(defun sqlite-free-pages (data ps)
+	; (sqlite-free-pages data page_size) -> (page ...)
+	;the pages of the file's freelist, its trunk pages and the leaves each
+	;lists, from the trunk the header at 32 names
+	(defq out (list) trunk (code-be data 4 32) n (/ (length data) ps))
+	(while (/= trunk 0)
+		(unless (<= 1 trunk n) (throw "SQLite freelist page out of the file !" trunk))
+		(if (> (length out) n) (throw "SQLite freelist has a loop !" trunk))
+		(defq base (* (dec trunk) ps) i -1 leaves (code-be data 4 (+ base 4)))
+		(push out trunk)
+		(while (< (setq i (inc i)) leaves)
+			(push out (code-be data 4 (+ base 8 (* i 4)))))
+		(setq trunk (code-be data 4 base)))
+	out)
+
 ;;;;;;;;;;;;;;;;;;
 ; building a tree
 ;;;;;;;;;;;;;;;;;;
@@ -224,10 +349,36 @@
 ;kept for page 1 till the end. A page is pushed as it is made, its number its
 ;place in the list and one. A tree built with one, the schema's, has its root
 ;on page 1, with the room of the file's header less.
+;
+;Or pages is a pager, (sqlite-pager), for a commit in place: each page made
+;is given a number of the free ones, the lowest first, then from the end of
+;the file on, and kept with it as (page str) in :made
 
 (defun sqlite-zeros (n)
 	; (sqlite-zeros n) -> str
 	(if (> n 0) (pad "" n "\x00") ""))
+
+(defun sqlite-pager (free next)
+	; (sqlite-pager free next) -> pager
+	;pages given out of free, lowest first, then next and on
+	(def (defq pager (env 1)) :free (sort free (# (- %1 %0))) :next next :made (list))
+	pager)
+
+(defun sqlite-pager-own (pager pages)
+	; (sqlite-pager-own pager pages)
+	;the pages a tree had given out first, in the order given, its builder's
+	;(sqlite-tree-order), so a tree made again of much the same lands on the
+	;pages it had, their bytes the same
+	(defq free (get :free pager))
+	(def pager :free (cat (filter (# (not (find %0 pages))) free)
+		(reverse (filter (# (find %0 free)) pages)))))
+
+(defun sqlite-page-number (pager)
+	; (sqlite-page-number pager) -> page
+	;the next page a pager gives out
+	(unless (defq page (pop (get :free pager)))
+		(def pager :next (inc (setq page (get :next pager)))))
+	page)
 
 (defun sqlite-cell-size (u p table)
 	; (sqlite-cell-size usable payload table) -> bytes
@@ -239,13 +390,25 @@
 (defun sqlite-overflow (pages ps u payload l)
 	; (sqlite-overflow pages page_size usable payload local) -> page
 	;the payload past l bytes pushed as a chain of overflow pages, the number
-	;of the first given back
-	(defq head_page (inc (length pages)) n (- u 4) at l e (length payload))
-	(while (< at e)
-		(defq part (slice payload at (setq at (min e (+ at n)))))
-		(push pages (cat (char-be (if (< at e) (+ (length pages) 2) 0) 4)
-			part (sqlite-zeros (- ps 4 (length part))))))
-	head_page)
+	;of the first given back. Of a pager, the numbers of the chain are taken
+	;first, as each page names the next
+	(defq n (- u 4) at l e (length payload))
+	(cond
+		((not (env? pages))
+			(defq head_page (inc (length pages)))
+			(while (< at e)
+				(defq part (slice payload at (setq at (min e (+ at n)))))
+				(push pages (cat (char-be (if (< at e) (+ (length pages) 2) 0) 4)
+					part (sqlite-zeros (- ps 4 (length part))))))
+			head_page)
+		(:t (defq nums (list))
+			(times (/ (+ (- e l) n -1) n) (push nums (sqlite-page-number pages)))
+			(each (lambda (num)
+					(defq part (slice payload at (setq at (min e (+ at n)))))
+					(push (get :made pages) (list num (cat (char-be (if (< at e) (elem-get nums (inc (!))) 0) 4)
+						part (sqlite-zeros (- ps 4 (length part)))))))
+				nums)
+			(first nums))))
 
 (defun sqlite-payload-str (pages ps u payload table &optional mid)
 	; (sqlite-payload-str pages page_size usable payload table [mid]) -> str
@@ -280,6 +443,9 @@
 (defun sqlite-push-page (pages page one)
 	; (sqlite-push-page pages page one) -> page number
 	(cond
+		((env? pages)
+			(push (get :made pages) (list (defq num (if one 1 (sqlite-page-number pages))) page))
+			num)
 		(one (elem-set pages 0 page) 1)
 		((push pages page) (length pages))))
 
@@ -419,20 +585,21 @@
 		(setq pages (/ (length data) ps)))
 	(list ps reserved pages counter (code-be data 4 40) format encoding (code-be data 4 52)))
 
-(defun sqlite-header-str (old ps reserved pages counter cookie)
-	; (sqlite-header-str old page_size reserved pages counter cookie) -> str
+(defun sqlite-header-str (old ps reserved pages counter cookie &optional trunk free)
+	; (sqlite-header-str old page_size reserved pages counter cookie [trunk free]) -> str
 	;a header for a file of rollback journal mode, the fields this library
-	;does not change kept from old, the header it was read from, if any
+	;does not change kept from old, the header it was read from, if any; its
+	;freelist the trunk page and how many pages are free, none if not given
 	(defq keep (if old (slice old 48 92) (cat (sqlite-zeros 8) (char-be 1 4) (sqlite-zeros 32))))
 	(cat +sqlite_magic (char-be (if (= ps 65536) 1 ps) 2) (char 1) (char 1)
 		(char reserved) (char 64) (char 32) (char 32)
-		(char-be counter 4) (char-be pages 4) (char-be 0 4) (char-be 0 4)
+		(char-be counter 4) (char-be pages 4) (char-be (ifn trunk 0) 4) (char-be (ifn free 0) 4)
 		(char-be cookie 4) (char-be 4 4) keep (char-be counter 4)
 		(if old (slice old 96 100) (char-be 3054000 4))))
 
 (export-symbols '(sqlite-varint sqlite-varint-size sqlite-varint-str
 	sqlite-bytes-str
 	sqlite-compare sqlite-compare-list sqlite-sort-key sqlite-record sqlite-record-str sqlite-cells sqlite-leaf
-	sqlite-local sqlite-tree sqlite-build-table sqlite-build-index
+	sqlite-local sqlite-tree sqlite-tree-pages sqlite-tree-order sqlite-free-pages sqlite-pager sqlite-pager-own sqlite-build-table sqlite-build-index
 	sqlite-zeros sqlite-header sqlite-header-str))
 (env-pop)

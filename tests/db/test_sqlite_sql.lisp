@@ -5,7 +5,7 @@
 (defq tmp (str "tests/tmp_sqlite_sql_" (pii-pid) ".db"))
 
 (defun clear-tmp ()
-	(each (# (if (pii-fstat (cat tmp %0)) (pii-remove (cat tmp %0)))) '("" "-clbak" "-clok" "-cltmp")))
+	(each (# (if (pii-fstat (cat tmp %0)) (pii-remove (cat tmp %0)))) '("" "-clbak" "-clok" "-cltmp" "-journal")))
 
 (defun value-text (v)
 	;a value as sqlite3 prints it

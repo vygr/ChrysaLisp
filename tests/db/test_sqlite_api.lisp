@@ -1,6 +1,6 @@
 ;the SQLite library's API, lib/sqlite/sqlite.inc: reading files sqlite3 made,
-;writing them and new ones, affinity, constraints, transactions, the commit's
-;copy and its mark, and what it refuses
+;writing them and new ones, affinity, constraints, transactions, the commit
+;in place and its journal, the commit's copy and its mark, and what it refuses
 (import "lib/sqlite/sqlite.inc")
 (import "lib/consts/numbers.inc")
 
@@ -173,13 +173,92 @@
 (defq db (sql-open tmp))
 (assert-eq "a file not renamed let go" :nil (pii-fstat (cat tmp "-cltmp")))
 (assert-eq "and the file kept" 300 (length (sql-select db "p")))
-(sql-insert db "p" (list :nil "renamed" 1 "n"))
-(assert-eq "a commit by a rename" 301 (length (sql-select (sql-open tmp) "p")))
-(assert-true "nothing left beside the file" (every (# (nil? (pii-fstat (cat tmp %0)))) '("-cltmp" "-clbak" "-clok")))
+(sql-insert db "p" (list :nil "in place" 1 "n"))
+(assert-eq "a commit in place" 301 (length (sql-select (sql-open tmp) "p")))
+(assert-true "nothing left beside the file" (every (# (nil? (pii-fstat (cat tmp %0)))) '("-cltmp" "-clbak" "-clok" "-journal")))
 (defq other (sql-open tmp))
 (sql-insert db "p" (list :nil "one" 1 "n"))
 (assert-error "changed since read" (sql-insert other "p" (list :nil "two" 1 "n")) "SQLite file changed since it was read")
 (save "x" (cat tmp "-journal"))
-(assert-error "a hot journal" (sql-open tmp) "SQLite file has a hot journal")
+(assert-error "a journal with no header" (sql-open tmp) "SQLite file has a journal with no header")
+(save (pad "" 512 (char 0)) (cat tmp "-journal"))
+(assert-error "a journal not yet synced" (sql-open tmp) "SQLite file has a journal with no header")
 (setq db :nil other :nil)
+(clear-tmp)
+
+(report-header "SQLite API: the commit in place and its journal")
+
+;a change writes only the pages that differ: a column no index holds, the
+;row no longer nor shorter, page 1 and the leaf of the row
+(defq db (sql-open tmp))
+(sql-create-table db "t" '("a INTEGER PRIMARY KEY" "b TEXT" "c INTEGER"))
+(sql-tx db (lambda () (times 2000 (sql-insert db "t" (list :nil (cat "row " (str (!))) (!))))))
+(sql-create-index db "t" '("b"))
+(defq pages (/ (length (get :data db)) (get :ps db)))
+(sql-update db "t" '(("c" 1999)) :where (# (= (first %0) 1000)))
+(assert-eq "one row, two pages" 2 (get :written db))
+(assert-eq "the file no longer" pages (/ (length (get :data db)) (get :ps db)))
+(assert-eq "the file as held" (get :data db) (load tmp))
+;a table dropped leaves its pages free, a table made takes them
+(sql-create-table db "u" '("k INTEGER PRIMARY KEY" "v TEXT"))
+(sql-tx db (lambda () (times 500 (sql-insert db "u" (list :nil "some text to fill pages")))))
+(setq pages (/ (length (get :data db)) (get :ps db)))
+(sql-drop-table db "u")
+(assert-eq "a drop keeps the pages" pages (/ (length (get :data db)) (get :ps db)))
+(assert-true "a drop frees them" (nempty? (sqlite-free-pages (get :data db) (get :ps db))))
+(sql-create-table db "v" '("k INTEGER PRIMARY KEY" "v TEXT"))
+(sql-tx db (lambda () (times 500 (sql-insert db "v" (list :nil "some text to fill pages")))))
+(assert-eq "a table made in them" pages (/ (length (get :data db)) (get :ps db)))
+(assert-eq "integrity" :t (sql-integrity db))
+;a commit cut short after its pages are written: its journal puts back each
+;page as it was and the file as long as it was
+(defq before (load tmp) ps (get :ps db) old_pages (/ (length before) ps))
+(sql-tx db (lambda ()
+	(sql-delete db "t" :where (# (= 0 (% (first %0) 3))))
+	(times 200 (sql-insert db "t" (list :nil (pad "" 2000 "y") 0)))))
+(defq after (load tmp) records (list))
+(assert-true "the commit grew the file" (> (length after) (length before)))
+(times old_pages
+	(defq old (slice before (* (!) ps) (* (inc (!)) ps)))
+	(unless (eql old (slice after (* (!) ps) (* (inc (!)) ps))) (push records (list (inc (!)) old))))
+(setq db :nil)
+(save (sqlite-journal-str old_pages ps records) (cat tmp "-journal"))
+(defq db (sql-open tmp))
+(assert-eq "rolled back" before (load tmp))
+(assert-eq "the journal gone" :nil (pii-fstat (cat tmp "-journal")))
+(assert-eq "the rows before" 2000 (length (sql-select db "t")))
+;half its pages written
+(save (cat (slice after 0 (* (/ old_pages 2) ps)) (slice before (* (/ old_pages 2) ps) -1)) tmp)
+(save (sqlite-journal-str old_pages ps records) (cat tmp "-journal"))
+(assert-eq "half rolled back" 2000 (length (sql-select (sql-open tmp) "t")))
+(assert-eq "as before" before (load tmp))
+;a record whose checksum is wrong ends the journal: the last checksum's last
+;byte changed, then a byte the checksum counts of the first record's page
+(defq journal (sqlite-journal-str old_pages ps records) end (dec (length journal)))
+(assert-eq "every record" (length records) (length (third (sqlite-journal-pages journal))))
+(assert-eq "a checksum wrong" (dec (length records))
+	(length (third (sqlite-journal-pages
+		(cat (slice journal 0 end) (char (logxor (get-ubyte journal end) 1)))))))
+(defq at (+ 512 4 (- ps 200)))
+(assert-eq "a page byte wrong" 0
+	(length (third (sqlite-journal-pages
+		(cat (slice journal 0 at) (char (logxor (get-ubyte journal at) 1)) (slice journal (inc at) -1))))))
+(setq db :nil)
+(clear-tmp)
+;a hot journal sqlite3 left, a transaction cut short after its cache spilled
+;to the file: read, two headers each with its own nonce, 4 records and 3, a
+;file of 7 pages before; then played back
+(bind '(hot_pages hot_ps hot_records) (sqlite-journal-pages (load "tests/db/data/hot.journal")))
+(assert-list-eq "sqlite3's journal read" '(7 4096 7) (list hot_pages hot_ps (length hot_records)))
+(assert-list-eq "its pages" '(4 6 2 7 5 3 1) (map (const first) hot_records))
+(save (load "tests/db/data/hot.sqlite") tmp)
+(save (load "tests/db/data/hot.journal") (cat tmp "-journal"))
+(defq db (sql-open tmp))
+(assert-eq "sqlite3's journal gone" :nil (pii-fstat (cat tmp "-journal")))
+(assert-eq "sqlite3's file as long as it was" 28672 (length (load tmp)))
+(assert-eq "its rows before" 400 (length (sql-select db "t")))
+(assert-eq "none changed" 0 (length (sql-select db "t" :where (# (not (starts-with "row " (second %0)))))))
+(assert-eq "its rows as they were" "row 399" (second (last (sql-select db "t"))))
+(assert-eq "integrity" :t (sql-integrity db))
+(setq db :nil)
 (clear-tmp)

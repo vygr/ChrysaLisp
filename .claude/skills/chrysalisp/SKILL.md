@@ -829,12 +829,20 @@ them as `(cat "" id)`. `lib/task/watch.inc`'s leave never matched so till
 `lib/sqlite/` reads and writes SQLite files both ways, `docs/lisp/sqlite.md`:
 `sqlite.inc` the API, `(sql-open)` `(sql-select db t :where fn ...)`
 `(sql-insert)` `(sql-tx db thunk)`, `sql.inc` SQL text over it, a subset
-that refuses the rest by name. A commit rewrites the whole file dense, every
-b-tree rebuilt, so it costs the size of the file, 0.06 s for 1.7 MB: batch
-changes in `(sql-tx)`. Its format facts are settled by files the host's
-`sqlite3` made, `tests/db/data/`, never by memory: Apple's build keeps 12
-bytes at each page's end, and the spec it came from had the header and page
-types wrong. Anything checked against `sqlite3` is checked by `sqlite3` on
+that refuses the rest by name. A commit makes again only the b-trees of the
+tables changed, with their indexes, so it costs the size of those tables,
+and writes in place only the pages whose bytes differ, each kept first in
+SQLite's own `-journal`, synced, two `(pii-fsync)`s a commit: batch changes
+in `(sql-tx)`. A tree made again lands on its own pages in the order its
+builder takes them, `(sqlite-tree-order)`, so a row changed and as long as
+it was is its leaf and page 1; one longer or shorter repacks the leaves
+after it. Its format facts, the journal's too, are settled by files the
+host's `sqlite3` made, `tests/db/data/`, `hot.journal` one it left cut
+short, never by memory: Apple's build keeps 12 bytes at each page's end, the
+spec it came from had the header and page types wrong, and a memory of
+the journal can be of the WAL's. A crash is made with `sqlite3`'s
+own cache spilling, `PRAGMA cache_size=2` and the process killed inside a
+transaction: the file then holds pages of it and the journal is hot. Anything checked against `sqlite3` is checked by `sqlite3` on
 the host, its integrity check and a dump, outside the suite, which can not
 run it; of a copy, as `sqlite3` given `misc.db`, a WAL file, leaves a
 `-wal` and a `-shm` beside it. A function given a caller's function, a

@@ -6,7 +6,8 @@ its `sqlite3` tool or any program built on it; a file SQLite wrote this reads
 the same way. It is Lisp but for five natives, of five parts:
 
 *	`lib/sqlite/format.inc`, the file format: varints, records, b-trees read
-	in order and built dense, the file's header.
+	in order and built into the pages given them, the pages of a tree and of
+	the freelist, a rollback journal's pages, the file's header.
 
 *	`lib/sqlite/lisp.vp`, its natives: a record's values from its bytes,
 	`(sqlite-record)`, and its bytes from them, `(sqlite-record-str)`; a
@@ -138,21 +139,38 @@ Outside `(sql-tx)` each change is written at once. Inside, the changes are
 written together when the thunk returns, and if it throws none of them are,
 the error going on up. A `(sql-tx)` inside another is part of it.
 
-A commit writes the whole file again, dense: every b-tree is rebuilt, those
-of the tables not changed entry for entry, so a file shrinks as a VACUUM
-would make it, with no freelist. It holds the lock service's write lock of
-the file's path, and refuses if the file changed since it was read. It
-writes the file whole as `<path>-cltmp` and `(pii-rename)`s it over the
-file, in one step, so a reader finds the old file or the new, never a part;
-an open that finds a `-cltmp` removes it, the file untouched. On a host
-older than 4, which has no rename, it keeps the old file as `<path>-clbak`,
-then writes `<path>-clok` to say the copy is whole, writes the file, and
-removes both. An open that finds the mark puts the copy back; one that
-finds the copy alone removes it.
+A commit writes the file in place, as SQLite does in its rollback journal's
+mode. Only the b-trees of the tables that changed are made again, with their
+indexes, and the schema's: into the pages each had, then the pages of trees
+dropped and of the freelist, then past the end of the file. A tree made
+again of much the same lands on the pages it had, so only the pages whose
+bytes differ are written, and page 1: a change to a row that leaves it as
+long as it was writes the row's leaf and page 1, one that makes it longer or
+shorter the leaves after it in its table too. The pages left over are the
+freelist, which a commit takes from first; the file never shrinks.
 
-A file with a live `-journal` or `-wal` of SQLite's is refused: SQLite opens
-it first and puts it right. A WAL file that has been checkpointed is read,
-and written in the rollback journal's mode.
+Each page to be written that the file has is kept first, as it was, in
+`<path>-journal`, SQLite's own rollback journal, synced by `(pii-fsync)`
+before a page of the file is written; then the pages are written, the file
+synced, and the journal removed. A commit cut short leaves the journal: the
+next `(sql-open)`, or `sqlite3`, plays it back, each page as it was and the
+file as long as it was, and removes it; a journal `sqlite3` left is played
+back the same. One with no header, which SQLite has begun and not yet
+synced, perhaps still writing it, is refused, to be opened by `sqlite3`
+first. A commit holds the lock service's write lock of the file's path, and
+refuses if the file changed since it was read.
+
+A new file is written whole, dense, as `<path>-cltmp` and `(pii-rename)`d
+over the path, in one step; an open that finds a `-cltmp` removes it. On a
+host older than 4, which has no rename, every commit writes the file whole:
+it keeps the old file as `<path>-clbak`, then writes `<path>-clok` to say
+the copy is whole, writes the file, and removes both. An open that finds
+the mark puts the copy back; one that finds the copy alone removes it. A
+journal on such a host is refused, to be played back by `sqlite3`.
+
+A file with a live `-wal` of SQLite's is refused: SQLite opens it first and
+checkpoints it. A WAL file that has been checkpointed is read, and written
+in the rollback journal's mode.
 
 ## What it reads and does not write
 
@@ -167,6 +185,10 @@ why. Views and triggers are kept as they are, and never run.
 `tests/db/test_sqlite.lisp` holds the format to files the host's `sqlite3`
 made, `tests/db/data/kinds.db`, every kind of value, and `big.db`, a unique
 key, an index DESC, a WITHOUT ROWID table, overflow and a freelist: read,
-rebuilt and read back the same. `tests/db/test_sqlite_api.lisp` the API,
-and `tests/db/test_sqlite_sql.lisp` the SQL, its SELECTs each giving the rows
-`sqlite3` gave for the same table.
+rebuilt and read back the same. `tests/db/test_sqlite_api.lisp` the API:
+a change's pages, a table dropped and its pages taken again, a commit cut
+short with all its pages written and with half, played back to the file it
+was byte for byte, and `tests/db/data/hot.sqlite` with `hot.journal`, a
+transaction `sqlite3` left cut short after its cache spilled to the file,
+played back. `tests/db/test_sqlite_sql.lisp` the SQL, its SELECTs each
+giving the rows `sqlite3` gave for the same table.

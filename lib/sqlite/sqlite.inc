@@ -9,21 +9,25 @@
 ; a row is stored, as SQLite applies it.
 ;
 ; A table is read whole the first time it is used. A change is made to the
-; rows held, and a commit writes the whole file again, dense, every b-tree
-; rebuilt, so there are no page splits and no freelist: the trees of what
-; did not change copied entry for entry, the changed ones and their indexes
-; made from their rows. Outside (sql-tx) each change commits; inside, the
-; changes commit together when the outermost ends, or none do if it throws.
+; rows held, and a commit writes in place, (sqlite-commit-pages): the trees
+; of the tables changed and their indexes made again from their rows, and
+; the schema's, into the pages they had, then the freelist's, then past the
+; end, so there are no page splits; only the pages whose bytes differ are
+; written, each kept first in <path>-journal, SQLite's rollback journal, and
+; the pages left over are the freelist. Outside (sql-tx) each change
+; commits; inside, the changes commit together when the outermost ends, or
+; none do if it throws.
 ;
 ; A commit holds the @Lock write lock of the file's path, and refuses if the
-; file changed since it was read. It writes the file whole as <path>-cltmp
-; and (pii-rename)s it over the file, in one step, so a reader finds the old
-; or the new; an open that finds a -cltmp removes it, the file untouched.
-; On a host older than 4, with no rename, it keeps the old file as
-; <path>-clbak, then writes <path>-clok to say the copy is whole, writes the
-; file, and removes both: an open that finds the mark puts the copy back,
-; one that finds only the copy removes it. A file with a live -journal or
-; -wal of SQLite's is refused, to be opened by SQLite first.
+; file changed since it was read. An open that finds a journal plays it
+; back, one of sqlite3's too, and refuses one with no header, a commit of
+; SQLite's not yet synced. A new file is written whole as <path>-cltmp and
+; (pii-rename)d over the path; an open that finds a -cltmp removes it. On a
+; host older than 4, with no rename, every commit writes the file whole: it
+; keeps the old file as <path>-clbak, then writes <path>-clok to say the copy
+; is whole, writes the file, and removes both: an open that finds the mark
+; puts the copy back, one that finds only the copy removes it. A file with a
+; live -wal of SQLite's is refused, to be checkpointed by SQLite first.
 ;
 ; What this can not write it refuses, naming why: a WITHOUT ROWID table, a
 ; CHECK or generated column, AUTOINCREMENT, a collation but BINARY, an index
@@ -39,6 +43,11 @@
 (env-push)
 
 (defq +sqlite_new_page 4096 +sqlite_buckets 101 +sqlite_max_rowid 0x7fffffffffffffff
+	;a rollback journal's magic and the sector its header takes, as sqlite3
+	;writes them
+	+sqlite_journal_magic (cat (char 0xd9) (char 0xd5) (char 0x05) (char 0xf9)
+		(char 0x20) (char 0xa1) (char 0x63) (char 0xd7))
+	+sqlite_sector 512
 	+sqlite_rowid_names ''("ROWID" "OID" "_ROWID_")
 	+sqlite_least (n2d -9223372036854775808) +sqlite_most (n2d 9223372036854775807))
 
@@ -122,13 +131,69 @@
 	(unless (lock-claim-rpc path mode)
 		(throw "SQLite file can not be locked, no @Lock service !" path)))
 
+(defun sqlite-host (n)
+	; (sqlite-host n) -> :t | :nil
+	;is the host at least n new, the fourth word of (pii-host)
+	(and (>= (length (defq host (split (pii-host) " "))) 4)
+		(>= (str-as-num (elem-get host 3)) n)))
+
+(defun sqlite-journal-pages (journal)
+	; (sqlite-journal-pages journal) -> :nil | (old_pages page_size ((page str) ...))
+	;the pages a rollback journal holds, :nil if it has no magic, as one a
+	;commit has not yet synced; each header of it and the records after it,
+	;up to the first whose checksum is wrong, a record cut short
+	(when (and (>= (length journal) 28) (eql (slice journal 0 8) +sqlite_journal_magic))
+		(defq at 0 old_pages (code-be journal 4 16) ps (code-be journal 4 24)
+			sector (code-be journal 4 20) out (list) ok :t)
+		(while (and ok (<= (+ at 28) (length journal))
+				(eql (slice journal at (+ at 8)) +sqlite_journal_magic))
+			(defq n (code-be journal 4 (+ at 8)) nonce (code-be journal 4 (+ at 12))
+				rec (+ ps 8) at (+ at sector))
+			(if (= n 0xffffffff) (setq n (/ (- (length journal) at) rec)))
+			(while (and ok (> n 0) (<= (+ at rec) (length journal)))
+				(defq str (slice journal (+ at 4) (+ at 4 ps)) sum nonce i (- ps 200))
+				(while (> i 0) (setq sum (+ sum (get-ubyte str i)) i (- i 200)))
+				(cond
+					((= (logand sum 0xffffffff) (code-be journal 4 (+ at 4 ps)))
+						(push out (list (code-be journal 4 at) str))
+						(setq at (+ at rec) n (dec n)))
+					(:t (setq ok :nil))))
+			;the next header, if any, starts on a sector
+			(setq at (* (/ (+ at sector -1) sector) sector)))
+		(list old_pages ps out)))
+
+(defun sqlite-rollback (path)
+	; (sqlite-rollback path)
+	;a hot journal played back: the pages it holds put back as they were,
+	;the file cut to the pages it had, written whole beside and renamed over,
+	;then the journal removed; one with no magic refused, a commit of
+	;sqlite3's not yet synced, perhaps still going on
+	(defq jpath (cat path "-journal"))
+	(unless (defq pages (sqlite-journal-pages (load jpath)))
+		(throw "SQLite file has a journal with no header, open it with sqlite3 first !" path))
+	(unless (sqlite-host 4)
+		(throw "SQLite file has a hot journal and the host has no rename, open it with sqlite3 first !" path))
+	(bind '(old_pages ps records) pages)
+	(defq data (ifn (load path) "") file (list))
+	(times old_pages (push file (slice data (min (length data) (* (!) ps)) (min (length data) (* (inc (!) ) ps)))))
+	(each (lambda ((page str)) (if (<= page old_pages) (elem-set file (dec page) str))) records)
+	(defq file (apply (const cat) file) tmp (cat path "-cltmp"))
+	(if (/= (length file) (* old_pages ps)) (throw "SQLite journal does not cover the file !" path))
+	(save file tmp)
+	(pii-fsync tmp)
+	(pii-rename tmp path)
+	(pii-fsync path)
+	(pii-remove jpath))
+
 (defun sqlite-recover (path)
 	; (sqlite-recover path)
-	;a commit cut short put right: a file not yet renamed over it gone, a
-	;whole copy back, a part of one gone
+	;a commit cut short put right: a hot journal played back, a file not yet
+	;renamed over it gone, a whole copy back, a part of one gone
 	(when (or (sqlite-size (cat path "-cltmp")) (sqlite-size (cat path "-clok"))
-			(sqlite-size (cat path "-clbak")))
+			(sqlite-size (cat path "-clbak")) (> (ifn (sqlite-size (cat path "-journal")) 0) 0))
 		(sqlite-locked path +lock_mode_write)
+		(if (> (ifn (sqlite-size (cat path "-journal")) 0) 0)
+			(catch (sqlite-rollback path) (progn (lock-release-rpc path) :nil)))
 		(if (sqlite-size (cat path "-cltmp")) (pii-remove (cat path "-cltmp")))
 		(when (sqlite-size (cat path "-clok"))
 			(save (load (cat path "-clbak")) path)
@@ -408,10 +473,128 @@
 			(inc (get :counter db)) (inc (get :cookie db)))
 		(slice file +sqlite_header_size -1))))
 
+(defun sqlite-freelist (free u ps)
+	; (sqlite-freelist free usable page_size) -> (trunk count ((page str) ...))
+	;the free pages as a freelist: trunk pages taken of them, each naming the
+	;next and up to u/4 - 8 leaves, as SQLite keeps it for older readers
+	(defq free (sort free (const -)) most (- (/ u 4) 8) runs (list) i 0)
+	(while (< i (length free))
+		(push runs (list (elem-get free i) (slice free (inc i) (min (length free) (+ i 1 most)))))
+		(setq i (+ i 1 most)))
+	(list (if (nempty? runs) (first (first runs)) 0) (length free)
+		(map (lambda ((trunk leaves))
+				(defq next (if (< (inc (!)) (length runs)) (first (elem-get runs (inc (!)))) 0)
+					head (apply (const cat) (cat (list (char-be next 4) (char-be (length leaves) 4))
+						(map (# (char-be %0 4)) leaves))))
+				(list trunk (cat head (sqlite-zeros (- ps (length head))))))
+			runs)))
+
+(defun sqlite-journal-str (old_pages ps records)
+	; (sqlite-journal-str old_pages page_size ((page str) ...)) -> str
+	;a rollback journal as SQLite writes one: its header in a sector of 512,
+	;the magic, how many records, a nonce, the file's pages before, the
+	;sector and the page size; then each page as it was, its number before
+	;and after it a checksum, the nonce and each 200th byte back from the end
+	(defq nonce (random 4294967296)
+		head (cat +sqlite_journal_magic (char-be (length records) 4) (char-be nonce 4)
+			(char-be old_pages 4) (char-be +sqlite_sector 4) (char-be ps 4)))
+	(apply (const cat) (cat (list head (sqlite-zeros (- +sqlite_sector (length head))))
+		(map (lambda ((page str))
+				(defq sum nonce i (- ps 200))
+				(while (> i 0) (setq sum (+ sum (get-ubyte str i)) i (- i 200)))
+				(cat (char-be page 4) str (char-be (logand sum 0xffffffff) 4)))
+			records))))
+
+(defun sqlite-commit-pages (db)
+	; (sqlite-commit-pages db)
+	;the changes written in place, under the write lock: only the trees that
+	;changed made again, into the pages they let go of and the freelist's,
+	;then past the end; only the pages whose bytes differ written, each first
+	;kept as it was in <path>-journal, SQLite's own rollback journal, so a
+	;commit cut short is rolled back by sqlite3 or by (sql-open)
+	(defq path (get :path db) data (get :data db) ps (get :ps db) u (get :u db)
+		old_pages (third (sqlite-header data)) jpath (cat path "-journal")
+		dirty (map (# (get :name %0)) (filter (# (get :dirty %0)) (get :tables db)))
+		pool (sqlite-free-pages data ps))
+	;the pages the trees being made again let go of: a changed table's and its
+	;indexes', a dropped one's, and the schema's but page 1
+	(defq schema_pages (filter (# (/= %0 1)) (sqlite-tree-order data ps u 1)) owned (Fmap 31))
+	(each (# (push pool %0)) schema_pages)
+	(each (lambda ((rowid payload))
+			(bind '(kind name tname root &ignore) (sqlite-record payload))
+			(when (and (> root 1) (or (some (# (sqlite-name= %0 tname)) dirty) (not (sqlite-schema-row db name))))
+				(. owned :insert name (defq own (sqlite-tree-order data ps u root)))
+				(each (# (push pool %0)) own)))
+		(sqlite-tree data ps u 1))
+	(defq pager (sqlite-pager pool (inc old_pages))
+		schema (map (lambda ((rowid rec)) (list rowid (cat rec))) (get :schema db)))
+	(each (lambda ((rowid rec))
+			(bind '(kind name tname root &ignore) rec)
+			(defq changed (some (# (sqlite-name= %0 tname)) dirty))
+			;a tree made again its own pages first, so what is the same stays put
+			(and changed (defq own (. owned :find name)) (sqlite-pager-own pager own))
+			(cond
+				((and changed (eql kind "table"))
+					(elem-set rec 3 (sqlite-build-table pager ps u
+						(map (lambda ((rowid vals)) (list rowid (sqlite-record-str vals)))
+							(get :rows (sqlite-table-entry db tname))) :nil)))
+				((and changed (eql kind "index"))
+					(bind '(& cols descs &ignore) (some (# (if (sqlite-name= (first %0) name) %0))
+						(sqlite-index-infos db tname)))
+					(elem-set rec 3 (sqlite-build-index pager ps u
+						(sqlite-index-entries (sqlite-table-entry db tname) cols descs) :nil)))
+				((< root 0) (throw "SQLite new tree with no rows !" name))))
+		schema)
+	(sqlite-pager-own pager schema_pages)
+	(sqlite-build-table pager ps u (map (lambda ((rowid rec)) (list rowid (sqlite-record-str rec))) schema) :t)
+	(bind '(trunk free trunks) (sqlite-freelist (get :free pager) u ps))
+	(defq new_pages (max old_pages (dec (get :next pager))) writes (cat (get :made pager) trunks)
+		head (sqlite-header-str (get :head db) ps (get :reserved db) new_pages
+			(inc (get :counter db)) (inc (get :cookie db)) trunk free))
+	;page 1 its header and the schema's root, and of the rest only what differs
+	(setq writes (filter (lambda ((page str))
+			(or (= page 1) (> page old_pages)
+				(not (eql str (slice data (* (dec page) ps) (* page ps))))))
+		(map (lambda ((page str)) (list page (if (= page 1) (cat head (slice str +sqlite_header_size -1)) str)))
+			writes)))
+	(sqlite-locked path +lock_mode_write)
+	(unless (eql (sqlite-head-of path) (get :head db))
+		(lock-release-rpc path)
+		(throw "SQLite file changed since it was read !" path))
+	;the lock let go if a step throws, the journal then left for the next open
+	(catch (progn
+			(save (sqlite-journal-str old_pages ps
+					(map (lambda ((page &ignore)) (list page (slice data (* (dec page) ps) (* page ps))))
+						(filter (lambda ((page &ignore)) (<= page old_pages)) writes)))
+				jpath)
+			(pii-fsync jpath)
+			(unless (defq stream (file-stream path +file_open_append))
+				(throw "SQLite file can not be opened to write !" path))
+			(each (lambda ((page str)) (stream-seek stream (* (dec page) ps) 0) (write-blk stream str))
+				(sort writes (lambda ((a &ignore) (b &ignore)) (- a b))))
+			(stream-flush stream)
+			(setq stream :nil)
+			(pii-fsync path)
+			(pii-remove jpath))
+		(progn (lock-release-rpc path) :nil))
+	(lock-release-rpc path)
+	;the file as it is now, in memory
+	(defq file (list) at (list))
+	(times new_pages (push at :nil))
+	(each (lambda ((page str)) (elem-set at (dec page) str)) writes)
+	(each (lambda (str) (push file (ifn str (slice data (* (length file) ps) (* (inc (length file)) ps))))) at)
+	(setq file (apply (const cat) file))
+	(def db :data file :head (slice file 0 +sqlite_header_size) :schema schema :written (length writes)
+		:counter (inc (get :counter db)) :cookie (inc (get :cookie db)) :dirty :nil)
+	(each (# (def %0 :dirty :nil)) (get :tables db)))
+
 (defun sqlite-commit (db)
 	; (sqlite-commit db)
-	;the changes written, under the write lock, whole beside the file and
-	;renamed over it, or by the copy and its mark on a host with no rename
+	;the changes written, in place with a journal, (sqlite-commit-pages); a new
+	;file, or on a host with no rename, under the write lock, whole beside the
+	;file and renamed over it, or by the copy and its mark
+	(and (get :dirty db) (= (get :tx db) 0) (get :data db) (sqlite-host 4)
+		(sqlite-commit-pages db))
 	(when (and (get :dirty db) (= (get :tx db) 0))
 		(defq path (get :path db) old (get :data db))
 		(bind '(schema file) (sqlite-build db))
@@ -424,18 +607,21 @@
 		(when fault
 			(lock-release-rpc path)
 			(throw fault path))
-		(save file (defq tmp (cat path "-cltmp")))
-		(unless (pii-rename tmp path)
-			(pii-remove tmp)
-			(when old
-				(save old (cat path "-clbak"))
-				(save "" (cat path "-clok")))
-			(save file path)
-			(when old
-				(pii-remove (cat path "-clok"))
-				(pii-remove (cat path "-clbak"))))
+		(catch (progn
+				(save file (defq tmp (cat path "-cltmp")))
+				(unless (pii-rename tmp path)
+					(pii-remove tmp)
+					(when old
+						(save old (cat path "-clbak"))
+						(save "" (cat path "-clok")))
+					(save file path)
+					(when old
+						(pii-remove (cat path "-clok"))
+						(pii-remove (cat path "-clbak")))))
+			(progn (lock-release-rpc path) :nil))
 		(lock-release-rpc path)
 		(def db :data file :head (slice file 0 +sqlite_header_size) :schema schema
+			:written (/ (length file) (get :ps db))
 			:counter (inc (get :counter db)) :cookie (inc (get :cookie db)) :dirty :nil)
 		(each (# (def %0 :dirty :nil)) (get :tables db))))
 
@@ -472,8 +658,6 @@
 	;first change, of 4096 byte pages
 	(unless (str? path) (throw "(sql-open path) path not a str !" path))
 	(sqlite-recover path)
-	(if (> (ifn (sqlite-size (cat path "-journal")) 0) 0)
-		(throw "SQLite file has a hot journal, open it with sqlite3 first !" path))
 	(if (> (ifn (sqlite-size (cat path "-wal")) 0) 0)
 		(throw "SQLite file has a live WAL, checkpoint it with sqlite3 first !" path))
 	(sqlite-locked path +lock_mode_read)
@@ -790,6 +974,32 @@
 	(and (< i (length rows)) (= (first (elem-get rows i)) rowid)
 		(sqlite-user-row (get :info entry) rowid (second (elem-get rows i)))))
 
+(defun sqlite-page-faults (data ps u)
+	; (sqlite-page-faults data page_size usable) -> :nil | str
+	;every page of the file in one tree of its schema, page 1's own among
+	;them, or in its freelist: none in two, none in none
+	(defq pages (third (sqlite-header data)) at (list) fault :nil
+		trees (list (sqlite-tree-pages data ps u 1)))
+	(each (lambda ((rowid payload))
+			(if (> (defq root (elem-get (sqlite-record payload) 3)) 0)
+				(push trees (sqlite-tree-pages data ps u root))))
+		(sqlite-tree data ps u 1))
+	(push trees (sqlite-free-pages data ps))
+	(defq seen (list))
+	(times (inc pages) (push seen :nil))
+	(each (lambda (tree)
+			(each (lambda (page)
+					(cond
+						(fault)
+						((> page pages) (setq fault (cat "page " (str page) " past the file's " (str pages))))
+						((elem-get seen page) (setq fault (cat "page " (str page) " in two places")))
+						((elem-set seen page :t))))
+				tree))
+		trees)
+	(or fault
+		(if (defq lost (some! (# (unless %0 (!))) (list seen) :nil 1))
+			(cat "page " (str lost) " in no tree and not free"))))
+
 (defun sql-integrity (db)
 	; (sql-integrity db) -> :t | str
 	;the file as read: its trees walked, each table's rows read, each index's
@@ -817,7 +1027,8 @@
 									(setq fault (cat "index " name " has " (length entries)
 										" entries, its table " count " rows")))))))
 				(get :schema db))
-			(progn (setq fault _) :t)))
+			(progn (setq fault _) :t))
+		(unless fault (setq fault (sqlite-page-faults data (get :ps db) (get :u db)))))
 	(ifn fault :t (str fault)))
 
 (export-symbols '(sql-open sql-close sql-tables sql-indexes sql-schema sql-columns
@@ -825,5 +1036,6 @@
 	sql-select sql-update sql-delete sql-tx sql-begin sql-commit sql-rollback
 	sql-rowid sql-integrity
 	sqlite-affinity sqlite-text-number sqlite-exec-create-table sqlite-exec-create-index
-	sqlite-table-entry sqlite-col-of sqlite-col-index sqlite-user-row sqlite-name=))
+	sqlite-table-entry sqlite-col-of sqlite-col-index sqlite-user-row sqlite-name=
+	sqlite-journal-str sqlite-journal-pages))
 (env-pop)
