@@ -92,8 +92,12 @@
 ;draw's pictures would be, and is not taken for them
 (when (defq ti_strip_canvas (canvas-shared 8 8 1))
 	(defq ti_strip (Render-tris ti_strip_canvas (first ti_files) (second ti_files)))
-	(def ti_strip :here_fn (lambda (canvas draws) :t) :no_farm :t)
+	;its :here_fn keeps what it is given, so the draw it was handed is held
+	;to, not what the test's own function says
+	(defq ti_here :nil)
+	(def ti_strip :here_fn (lambda (canvas draws) (setq ti_here draws) :t) :no_farm :t)
 	(. ti_strip :mode :cpu)
-	(assert-eq "a draw packed as a strip is drawn in this task" :t
-		(. ti_strip :frame (list (list 0 "" "" 470 480 '()))))
+	(. ti_strip :frame (list (list 0 "" "" 470 480 '())))
+	(assert-list-eq "a draw packed as a strip is drawn in this task, by its :here_fn"
+		(list (list 0 "" "" 470 480 '())) ti_here)
 	(. ti_strip :close))

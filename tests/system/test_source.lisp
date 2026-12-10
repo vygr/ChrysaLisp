@@ -90,7 +90,7 @@
 ;this one, so the VP is the node's own, server zero's: one the node has not
 ;built is translated into the node's own place if it may be kept. The VP is
 ;NetSpeed's vops under names of this run's own
-(defq so_pid "run" so_sid (cat "T" so_pid)
+(defq so_pid (str (pii-pid)) so_sid (cat "T" so_pid)
 	so_dir (cat "obj/vp/tests/source_" so_pid "/")
 	so_name (cat "tests/source_" so_pid "/vops"))
 (defq so_entry (first (read (file-stream "obj/vp/apps/system/netspeed/lisp.vp")))

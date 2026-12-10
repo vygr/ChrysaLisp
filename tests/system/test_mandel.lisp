@@ -28,7 +28,10 @@
 		(assert-true (cat "and every one of them is solid")
 			(some! (# (= (logand (get-int pal (* (!) +int_size)) 0xff000000) 0xff000000)) '() :t 0 +mandel_pal_size)))
 	+mandel_palettes)
-(assert-eq "the first is made once" (mandel-pal 0) mb_pal)
+;made once and kept: what the map holds for it is what is given again
+(. mandel_pals :insert 0 "kept")
+(assert-eq "the first is made once, then kept" "kept" (mandel-pal 0))
+(. mandel_pals :insert 0 mb_pal)
 
 ;inside the set
 (assert-eq "the middle of the heart is inside" mb_inside (mb-at 0.0 0.0))

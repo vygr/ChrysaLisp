@@ -163,6 +163,7 @@
 (defq wb_scr (cwb-load (string-stream (cat
 				"((:Emap 1) :version 1 :width 64 :height 48 :script \q(doc)\q"
 				" :items ((:list 1) ((:list 5) :shape :d \qM 0 0 L 10 10\q :script \q(item)\q)))"))))
+(assert-true "a file with a script loads" wb_scr)
 (when wb_scr
 	(defq wb_scr_s (string-stream (cat "")))
 	(cwb-save wb_scr wb_scr_s)

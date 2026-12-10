@@ -92,8 +92,10 @@
 	(defq av_canvas (avi-frame av_codec 0))
 	(assert-list-eq "its frame the film's size" '(160 120) (. av_canvas :pref_size))
 	(defq av_a (av-pixels av_canvas))
-	(assert-true "a picture, not all of one colour" (> (length (reduce! (lambda (out) (defq i (* (!) 400)) (. out :insert (slice av_a i (+ i 4))) out)
-					'() (Fset 11) 0 (/ (+ (min (length av_a) 40000) 399) 400))) 0))
+	;the colours of every 100th pixel, more than one; (length) of a set is
+	;its buckets, so it is its :size that is how many it holds
+	(assert-true "a picture, not all of one colour" (> (. (reduce! (lambda (out) (defq i (* (!) 400)) (. out :insert (slice av_a i (+ i 4))) out)
+					'() (Fset 11) 0 (/ (+ (min (length av_a) 40000) 399) 400)) :size) 1))
 	(avi-frame av_codec 12)
 	(assert-true "and another frame is another picture" (nql av_a (av-pixels av_canvas))))
 

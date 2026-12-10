@@ -21,12 +21,14 @@
 
 ;the player says each is not a module, and the next is played; when none
 ;of them is the music goes off. Its own mailboxes are all it is handed
-(defq tm_titles (list "a"))
+(defq tm_titles (list "a") tm_own :t)
+;the mail is however much the player sends, so it is held to once, after
 (while (. tm_music :title)
 	(defq tm_idx (mail-select tm_select) tm_msg (mail-read (elem-get tm_select tm_idx)))
-	(assert-true "its mail is its own" (. tm_music :mail tm_idx tm_msg))
+	(unless (. tm_music :mail tm_idx tm_msg) (setq tm_own :nil))
 	(and (defq tm_title (. tm_music :title)) (nql tm_title (last tm_titles))
 		(push tm_titles tm_title)))
+(assert-true "its mail is its own" tm_own)
 (assert-eq "on to the next, and off when none is a module" "a b" (join tm_titles " "))
 
 ;a song that is a module, a MOD of one silent pattern made here, played

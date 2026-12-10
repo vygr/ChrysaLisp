@@ -291,8 +291,10 @@
 ; --- Undo Management ---
 (defq b (Buffer +buffer_flag_undo))
 (assert-eq "next_mark" 0 (. b :next_mark))
+(. b :insert "abc")
 (. b :clear_undo)
-(assert-eq "undo after clear" b (. b :undo)) ; should do nothing
+(. b :undo)
+(assert-eq "undo after clear does nothing" "abc\n" (elem-get (. b :get_buffer_lines) 0))
 
 (defq b (Buffer +buffer_flag_undo))
 (undoable b (. b :insert "X"))

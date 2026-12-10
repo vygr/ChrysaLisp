@@ -398,15 +398,17 @@
 		"(label '_6)" tt_lf "(label '_7)" tt_lf "(long (- _8 *pc*))" tt_lf
 		"(label '_8)" tt_lf "(string \qsys/mem/alloc\q)" tt_lf "(byte 0)" tt_lf "(label '_9))" tt_lf ")" tt_lf) tt_probe)
 (defq tt_said (list))
+(defun tt-said (name ok)
+	;the classes are read under a lock, which another test may hold too long:
+	;then the check is skipped, said so, not passed. If it is not said, what
+	;was said is what the failure shows: it failed the once on the Pi, in a
+	;run of every test, and what it said was not kept
+	(if (found? (join tt_said "") "The classes could not be read")
+		(test-skip name "the classes could not be read")
+		(assert-eq name "said" (if ok "said" (cat "not said: " (join tt_said " | "))))))
 (pipe-run "relies -v tests/scratch_relies_probe" (# (push tt_said %0)))
-;if it is not said, what was said is what the failure shows: it failed
-;the once on the Pi, in a run of every test, and what it said was not kept
-(assert-eq "relies: a register read after a call declared to trash it and not give it is said; not one it gives, one it leaves, nor one made 0 by itself"
-	"said"
-	(if (or (found? (join tt_said "") "tests/scratch_relies_probe (4): after sys/mem/alloc, :r2")
-			;the classes are read under a lock, which another test may hold too long
-			(found? (join tt_said "") "The classes could not be read"))
-		"said" (cat "not said: " (join tt_said " | "))))
+(tt-said "relies: a register read after a call declared to trash it and not give it is said; not one it gives, one it leaves, nor one made 0 by itself"
+	(found? (join tt_said "") "tests/scratch_relies_probe (4): after sys/mem/alloc, :r2"))
 (pii-remove tt_probe)
 ;(trace -l), the stack: what a function puts on it lies end to end,
 ;docs/vm/vp_vm.md, and may be taken back in any grouping, but not more than
@@ -419,11 +421,8 @@
 		"(label '_6)" tt_lf "(label '_7)" tt_lf "(label '_8)" tt_lf "(label '_9))" tt_lf ")" tt_lf) tt_probe)
 (setq tt_said (list))
 (pipe-run "trace -l tests/scratch_stack_probe" (# (push tt_said %0)))
-(assert-eq "trace: two pushes taken back by one free are not said, what is left on as it returns is"
-	"said"
-	(if (or (found? (join tt_said "") "Stack in tests/scratch_stack_probe: leaves with 8 still on the stack")
-			(found? (join tt_said "") "The classes could not be read"))
-		"said" (cat "not said: " (join tt_said " | "))))
+(tt-said "trace: two pushes taken back by one free are not said, what is left on as it returns is"
+	(found? (join tt_said "") "Stack in tests/scratch_stack_probe: leaves with 8 still on the stack"))
 (pii-remove tt_probe)
 ;(trace -i), the registers of each op: a single's op names singles, :fN,
 ;a double's doubles, :dN, and a convert of one to the other one of each,
@@ -452,13 +451,10 @@
 		"(call-p _7)" tt_lf "(pop :r1 :r3)" tt_lf "(add-rr :r3 :r0)" tt_lf "(ret)" tt_lf
 		"(label '_6)" tt_lf "(label '_7)" tt_lf "(long (- _8 *pc*))" tt_lf
 		"(label '_8)" tt_lf "(string \qsys/mem/alloc\q)" tt_lf "(byte 0)" tt_lf "(label '_9))" tt_lf ")" tt_lf) tt_probe)
-(defq tt_said (list))
+(setq tt_said (list))
 (pipe-run "relies -s -q tests/scratch_saves_probe" (# (push tt_said %0)))
-(assert-eq "relies -s: a register pushed round a call that leaves it is said, and not one the call gives"
-	"said"
-	(if (or (and (found? (join tt_said "") "round sys/mem/alloc, :r3, put by") (not (found? (join tt_said "") ":r1")))
-			(found? (join tt_said "") "The classes could not be read"))
-		"said" (cat "not said: " (join tt_said " | "))))
+(tt-said "relies -s: a register pushed round a call that leaves it is said, and not one the call gives"
+	(and (found? (join tt_said "") "round sys/mem/alloc, :r3, put by") (not (found? (join tt_said "") ":r1"))))
 (pii-remove tt_probe)
 (assert-list-eq "bracket: more opened than closed, and more closed than opened; not one in a str or a comment"
 	'("(1) bracket: 1 not closed by the end of the file")
