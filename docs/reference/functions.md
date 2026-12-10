@@ -17757,12 +17757,6 @@ the token is the bare word, any case, or the operator
 the value as a column of the affinity stores it
 ```
 
-### sqlite-bits-double
-
-```code
-(sqlite-bits-double num) -> double
-```
-
 ### sqlite-build
 
 ```code
@@ -17963,14 +17957,6 @@ leaves; else a page's cells are each a child and the item after it, its
 right-most child the one after its last
 ```
 
-### sqlite-int-type
-
-```code
-(sqlite-int-type num) -> serial type
-
-the smallest that holds it, 8 and 9 for 0 and 1
-```
-
 ### sqlite-key-part
 
 ```code
@@ -18073,6 +18059,15 @@ a b-tree page of the cells, in key order, the first at the end of the
 usable room; right the right-most child of an interior page, one page 1
 ```
 
+### sqlite-parsed
+
+```code
+(sqlite-parsed db sql) -> (kind info)
+
+a CREATE of the schema parsed once, kept by its text, which it is of
+alone, so never wrong to keep
+```
+
 ### sqlite-payload
 
 ```code
@@ -18109,23 +18104,6 @@ stays, and the first page of its overflow, which is pushed
 (sqlite-rank value) -> 0..3
 
 the order of the kinds: NULL, numbers, text, blobs
-```
-
-### sqlite-record
-
-```code
-(sqlite-record str) -> (value ...)
-
-the values of a record: :nil, num, double, str for text, bytes for a blob
-```
-
-### sqlite-record-str
-
-```code
-(sqlite-record-str (value ...)) -> str
-
-a record of values, a fixed taken as a double, the smallest integer
-type each
 ```
 
 ### sqlite-recover

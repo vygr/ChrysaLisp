@@ -3,10 +3,13 @@
 The SQLite library is in `lib/sqlite/`. A task opens a database file, reads
 its tables and changes them, and the file stays one that SQLite itself reads,
 its `sqlite3` tool or any program built on it; a file SQLite wrote this reads
-the same way. It is pure Lisp, of four parts:
+the same way. It is Lisp but for two natives, of five parts:
 
 *	`lib/sqlite/format.inc`, the file format: varints, records, b-trees read
 	in order and built dense, the file's header.
+
+*	`lib/sqlite/lisp.vp`, its natives: a record's values from its bytes,
+	`(sqlite-record)`, and its bytes from them, `(sqlite-record-str)`.
 
 *	`lib/sqlite/parse.inc`, SQL text: its tokens, and the CREATE TABLE and
 	CREATE INDEX a database's schema holds.

@@ -199,6 +199,15 @@
 			entry)
 		((throw (cat "SQLite no such table: " name " !") name))))
 
+(defun sqlite-parsed (db sql)
+	; (sqlite-parsed db sql) -> (kind info)
+	;a CREATE of the schema parsed once, kept by its text, which it is of
+	;alone, so never wrong to keep
+	(defq parsed (get :parsed db))
+	(unless (defq kept (. parsed :find sql))
+		(. parsed :insert sql (setq kept (sql-schema-sql sql))))
+	kept)
+
 (defun sqlite-index-infos (db tbl_name)
 	; (sqlite-index-infos db table) -> ((name cols desc unique writable) ...)
 	;the indexes of a table, each's columns as places, :nil if it is not one
@@ -213,7 +222,7 @@
 						(defq n (str-to-num (slice name (rfind "_" name) -1)))
 						(ifn (<= 1 n (length autos)) (setq ok :nil)
 							(setq cols (second (elem-get autos (dec n))))))
-					(:t (bind '(& idx) (sql-schema-sql sql))
+					(:t (bind '(& idx) (sqlite-parsed db sql))
 						(setq cols (get :cols idx) unique (get :unique idx))
 						(if (get :where idx) (setq ok :nil))))
 				(setq ok (and ok (every (lambda ((cname desc coll))
@@ -460,7 +469,7 @@
 	(sqlite-locked path +lock_mode_read)
 	(defq data (load path))
 	(lock-release-rpc path)
-	(def (defq db (env 1)) :path path :tx 0 :readonly :nil)
+	(def (defq db (env 1)) :path path :tx 0 :readonly :nil :parsed (Fmap +sqlite_buckets))
 	(cond
 		((and data (nempty? data))
 			(bind '(ps reserved & counter cookie format & vacuum) (sqlite-header data))

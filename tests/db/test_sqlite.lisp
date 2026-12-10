@@ -42,7 +42,15 @@
 	(sqlite-record-str (list 0 1 -1 128 -32769 -8388609 -2147483649 140737488355328 -128)))
 (assert-eq "record text and blob" (hex-str "03110e6869ff") (sqlite-record-str (list "hi" (push (bytes) (hex-str "ff")))))
 (assert-eq "record fixed as double" (sqlite-record-str (list (n2d 1.5))) (sqlite-record-str (list 1.5)))
-(assert-error "reserved serial type" (sqlite-record (hex-str "020a")) "SQLite reserved serial type")
+(assert-eq "record float as double" (sqlite-record-str (list (n2d -0.25))) (sqlite-record-str (list (n2f -0.25))))
+(assert-eq "record of no values" (hex-str "01") (sqlite-record-str (list)))
+(assert-list-eq "record of none read" '() (sqlite-record (hex-str "01")))
+(assert-eq "record a sym as text" (sqlite-record-str (list ":t")) (sqlite-record-str (list :t)))
+(assert-error "record of a list" (sqlite-record-str (list (list 1))) "(sqlite-record-str (value ...)) wrong_types")
+(assert-error "reserved serial type" (sqlite-record (hex-str "020a")) "(sqlite-record str) wrong_types")
+(assert-error "record past its end" (sqlite-record (hex-str "0204ff")) "(sqlite-record str) wrong_types")
+(assert-error "record header past its end" (sqlite-record (hex-str "05")) "(sqlite-record str) wrong_types")
+(assert-error "record text past its end" (sqlite-record (hex-str "0215")) "(sqlite-record str) wrong_types")
 
 (test-cases
 	(sqlite-compare :nil 0) -1

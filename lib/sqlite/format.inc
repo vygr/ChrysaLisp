@@ -32,11 +32,17 @@
 ;module
 (env-push)
 
+;a record's values from its bytes and back, natives of lib/sqlite/lisp.vp
+(ffi (path-to-absolute "./sqlite_record") sqlite-record)
+; (sqlite-record str) -> (value ...)
+(ffi (path-to-absolute "./sqlite_record_str") sqlite-record-str)
+; (sqlite-record-str (value ...)) -> str
+
 (defq +sqlite_bias (<< 1 63) +sqlite_flip (lognot 0) +sqlite_whole (n2d 9200000000000000000)
 	+sqlite_hair (/ (n2d 1) (n2d 1000000000000000)))
 
 (defq +sqlite_magic (cat "SQLite format 3" (char 0))
-	+sqlite_int_widths ''(0 1 2 3 4 6 8) +sqlite_min_cell 4
+	+sqlite_min_cell 4
 	+sqlite_leaf_head 8 +sqlite_interior_head 12)
 
 ;;;;;;;;;
@@ -88,20 +94,6 @@
 (defun sqlite-double-bits (d)
 	; (sqlite-double-bits double) -> num
 	(code (set-double (str-alloc 8) 0 d) 8 0))
-
-(defun sqlite-bits-double (n)
-	; (sqlite-bits-double num) -> double
-	(get-double (set-long (str-alloc 8) 0 n) 0))
-
-(defun sqlite-int-type (v)
-	; (sqlite-int-type num) -> serial type
-	;the smallest that holds it, 8 and 9 for 0 and 1
-	(cond
-		((= v 0) 8) ((= v 1) 9)
-		((<= -128 v 127) 1) ((<= -32768 v 32767) 2)
-		((<= -8388608 v 8388607) 3) ((<= -2147483648 v 2147483647) 4)
-		((<= -140737488355328 v 140737488355327) 5)
-		(:t 6)))
 
 (defun sqlite-rank (v)
 	; (sqlite-rank value) -> 0..3
@@ -189,58 +181,6 @@
 
 ;;;;;;;;;
 ; records
-;;;;;;;;;
-
-(defun sqlite-record (s)
-	; (sqlite-record str) -> (value ...)
-	;the values of a record: :nil, num, double, str for text, bytes for a blob
-	(bind '(h j) (sqlite-varint s 0))
-	(defq at h types (list))
-	(when (> h (length s)) (throw "SQLite record header past its end !" h))
-	(while (< j h)
-		(bind '(st j) (sqlite-varint s j))
-		(push types st))
-	(map (lambda (st)
-			(cond
-				((>= st 12)
-					(defq n (/ (- st 12) 2) v (slice s at (setq at (+ at n))))
-					(if (= (logand st 1) 1) v (push (bytes) v)))
-				((<= 1 st 6)
-					(defq w (elem-get +sqlite_int_widths st) v (code-be s w at))
-					(setq at (+ at w))
-					(if (= w 8) v (sign-extend v (* w 8))))
-				((= st 7)
-					(sqlite-bits-double (code-be s 8 (- (setq at (+ at 8)) 8))))
-				((= st 0) :nil)
-				((= st 8) 0)
-				((= st 9) 1)
-				(:t (throw "SQLite reserved serial type !" st))))
-		types))
-
-(defun sqlite-record-str (values)
-	; (sqlite-record-str (value ...)) -> str
-	;a record of values, a fixed taken as a double, the smallest integer
-	;type each
-	(defq types (list) body (list))
-	(each (lambda (v)
-			(cond
-				((nil? v) (push types 0))
-				((bytes? v) (push types (+ 12 (* 2 (length v)))) (push body (sqlite-bytes-str v)))
-				((fixed? v)
-					(push types 7)
-					(push body (char-be (sqlite-double-bits (n2d v)) 8)))
-				((num? v)
-					(push types (defq st (sqlite-int-type v)))
-					(if (< st 8) (push body (char-be v (elem-get +sqlite_int_widths st)))))
-				(:t (push types (+ 13 (* 2 (length v)))) (push body v))))
-		values)
-	(defq head (apply (const cat) (map (const sqlite-varint-str) types))
-		hl (length head) n (inc hl))
-	(until (= n (+ hl (sqlite-varint-size n))) (setq n (+ hl (sqlite-varint-size n))))
-	(apply (const cat) (cat (list (sqlite-varint-str n) head) body)))
-
-;;;;;;;;;
-; payload
 ;;;;;;;;;
 
 (defun sqlite-local (u p table)
@@ -520,7 +460,7 @@
 		(if old (slice old 96 100) (char-be 3054000 4))))
 
 (export-symbols '(sqlite-varint sqlite-varint-size sqlite-varint-str
-	sqlite-bytes-str sqlite-double-bits sqlite-bits-double
+	sqlite-bytes-str sqlite-double-bits
 	sqlite-compare sqlite-compare-list sqlite-sort-key sqlite-record sqlite-record-str
 	sqlite-local sqlite-tree sqlite-build-table sqlite-build-index
 	sqlite-zeros sqlite-header sqlite-header-str))
