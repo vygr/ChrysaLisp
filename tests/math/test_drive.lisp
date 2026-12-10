@@ -45,7 +45,7 @@
 ;or dip sharper than +dr_crest, and the road over a crossing clear of the
 ;road under by +cross_clear, or +stack_clear over a tunnel
 (defq +dr_crest (n2d 500) +dr_cm (n2d 0.01) +dr_grade_room (n2d 1.01)
-	+dr_off_x (n2d 37) +dr_off_z (n2d 23) +dr_roof (n2d 8.5))
+	+dr_off_x (n2d 37) +dr_off_z (n2d 23) +dr_roof (n2d 8.5) +dr_ahead (n2d 100))
 (each (lambda (name c)
 		(defq hs (. c :find :hs) n (. c :find :n) step (. c :find :step)
 			grade (elem-get (circuit-spec (. c :find :seed)) 8) steep +double_0 sharp +double_0)
@@ -218,7 +218,7 @@
 ;wheel: squarely ahead of it, run into, all of +touch_rear; beside it or
 ;behind it, one; half way round, between
 (defun dr-blame (ds dx m)
-	(defq me (car-make (n2d 100) +double_0 (floats) +double_1 +double_1) o (car-make (+ (n2d 100) (n2d ds)) (n2d dx) (floats) +double_1 +double_1))
+	(defq me (car-make +dr_ahead +double_0 (floats) +double_1 +double_1) o (car-make (+ +dr_ahead (n2d ds)) (n2d dx) (floats) +double_1 +double_1))
 	(elem-set me +car_slope (n2d m))
 	(touch-blame me o))
 (test-cases

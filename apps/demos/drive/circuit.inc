@@ -116,11 +116,12 @@
 	;of the bends that are kerbed, the share leant a lean of their own,
 	;and at most how many; how much of a bend's lean each has, of the seed,
 	;1 as any, 0 flat, below 0 the other way, off camber: at least and at
-	;most, and the power of the pick taken, under 1 nearer the most; how
-	;far either way the lean turns over, in samples, how many passes of
-	;the box that is, and what its picks are seeded from, past the seed
+	;most, and the power of the pick taken, under 1 nearer the most, the
+	;least pick taken so, as its log is; how far either way the lean turns
+	;over, in samples, how many passes of the box that is, and what its
+	;picks are seeded from, past the seed
 	+reverse_share (n2d 0.2) +reverse_most 2 +reverse_ease 12 +reverse_passes 2
-	+lean_least (n2d -0.3) +lean_most +double_1 +lean_bias +double_1/2
+	+lean_least (n2d -0.3) +lean_most +double_1 +lean_bias +double_1/2 +lean_floor (n2d 0.001)
 	+reverse_seed 104729
 	;how far one road clears another where it crosses over it, a bridge's
 	;deck and the room under it, and how much of the grade the bumps that
@@ -264,7 +265,7 @@
 			(when (and (< reversed +reverse_most) (< (elem-get picks (% (!) 64)) +reverse_share))
 				(setq reversed (inc reversed))
 				(defq lean (+ +lean_least (* (- +lean_most +lean_least)
-					(exp (* +lean_bias (log (max (elem-get leans (% (!) 64)) (n2d 0.001))))))))
+					(exp (* +lean_bias (log (max (elem-get leans (% (!) 64)) +lean_floor)))))))
 				(each! (lambda () (elem-set flip (% (!) n) lean)) '() i0 i1)))
 		(circuit-runs ks (# (> (abs %0) (const (/ +double_1 +kerb_radius))))))
 	(times +reverse_passes (setq flip (profile-box flip +reverse_ease)))
