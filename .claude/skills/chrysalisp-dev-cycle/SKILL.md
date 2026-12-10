@@ -663,6 +663,14 @@ is done:
 	it again. Do not also `make install` there, or `rack.sh down` during
 	it, two installs race.
 
+*	Levelled by hand, `cl_sync.sh`, a machine whose `obj/` is older than
+	an `(ffi ...)` line `root.inc` now has can not boot a node to build
+	with: it stops at the line, the native not there. `make install` makes
+	it from the snapshot, `make all boot` can not; on the x64 with the SDK's
+	C++ headers in `CFLAGS`, as `cl_test_ssh.sh -H` does. Its member is
+	taken down first, `./rack.sh down`, and up after, `./rack.sh up`, on the
+	new host (2026-12-10, `(sort)` made native).
+
 *	A herd machine takes a waypoint only if its tree is exactly one. A
 	`rack` run made while there was work not committed, a look at a
 	hidden desktop say, has sent it that work, so after the push it is
