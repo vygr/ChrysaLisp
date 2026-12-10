@@ -244,6 +244,8 @@
 ; (merge dlist slist) -> dlist
 (ffi "class/list/lisp_pivot" pivot)
 ; (pivot lambda list start end)
+(ffi "class/list/lisp_sort" sort)
+; (sort list [fcmp start end]) -> list
 (ffi "class/list/lisp_match" lmatch?)
 ; (lmatch? list list) -> :nil | :t
 ;an & of the second list, the pattern, matches anything
@@ -844,16 +846,6 @@
 ;;;;;;;;;;;;;;;;;;;;
 ; sort and randomise
 ;;;;;;;;;;;;;;;;;;;;
-
-(defun sort (%0 &optional %1 %2 %3)
-	; (sort list [fcmp start end]) -> list
-	;the default fcmp is cmp, which is for strings
-	(setd %1 (const cmp) %2 0 %3 (length %0))
-	(defq %4 (list %2 %3))
-	(while (setq %3 (pop %4) %2 (pop %4))
-		(when (< %2 %3)
-			(defq %5 (pivot %1 %0 %2 %3))
-			(push (push %4 %2 %5) (inc %5) %3))) %0)
 
 (defun swap (%0 %1 %2)
 	; (swap list idx idx) -> list

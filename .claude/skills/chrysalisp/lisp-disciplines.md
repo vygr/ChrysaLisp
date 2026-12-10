@@ -987,6 +987,13 @@ new trap there with its test. Others to know:
 	byte, as `media_widen` of `lib/media/lisp_tracker.vp` has them, and
 	`./run_tui.sh -V` says each load that is not at its alignment.
 
+*	`(sort list)` and `(sort list (const cmp))` of strs and syms, and
+	`(sort list (const -))` of numbers all of one class, are compared by
+	the native sort itself, no call made; a lambda that does the same,
+	`(# (- %0 %1))`, is applied every compare, 9 ms to 1 for 20000. Give
+	the function itself where it will do, and a lambda only for another
+	order, a key or a mix of kinds.
+
 *	`(lines! fn stream)` stops at the first line `fn` gives other than
 	`:nil` for: end the lambda `:nil` to read them all.
 

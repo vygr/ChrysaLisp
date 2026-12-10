@@ -428,6 +428,9 @@
 			(vp-add-rr :r6 :r5)
 			(call :array :push_back '(:r0 :r1) '(:r0 & & &))
 			(call :array :push_back '(:r0 :r5))
+			;the other tasks of the node have a turn if this one's slice
+			;is up, a sort of many is long
+			(call :sys_task :slice)
 		(endif)
 		(assign '((:rsp slot_stack) (:rsp slot_start)) '(:r0 :r2))
 		(assign '((:r0 +array_length)) '(:r1))

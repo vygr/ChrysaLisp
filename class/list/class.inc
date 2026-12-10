@@ -33,6 +33,7 @@
 	(dec-method :lisp_list class/list/lisp_list :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_merge class/list/lisp_merge :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_pivot class/list/lisp_pivot :static (:r0 :r1) (:r0 :r1))
+	(dec-method :lisp_sort class/list/lisp_sort :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_match class/list/lisp_match :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_copy class/list/lisp_copy :static (:r0 :r1) (:r0 :r1)))
 

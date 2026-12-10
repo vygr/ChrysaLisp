@@ -16660,14 +16660,6 @@ grown to hold it
 (solid-verts s) -> doubles
 ```
 
-### sort
-
-```code
-(sort list [fcmp start end]) -> list
-
-the default fcmp is cmp, which is for strings
-```
-
 ### sound-add
 
 ```code

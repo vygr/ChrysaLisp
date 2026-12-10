@@ -518,7 +518,10 @@ Primitives targeting mutable `:array` and `:list` data structures.
 
 	*	`(copy form) -> 'form`
 
-*	**`sort` / `usort`**: In-place list sorting and unique-sorting.
+*	**`sort` / `usort`**: In-place list sorting and unique-sorting. `sort`
+	is native, a quicksort; `cmp`, its default, of strs and syms, and `-`
+	of numbers all of one class are compared without a call, any other
+	fcmp is applied each time.
 
 	*	`(sort list [fcmp start end]) -> list`
 

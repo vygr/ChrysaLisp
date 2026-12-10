@@ -18,6 +18,8 @@ docs/reference/vp_classes/list.cwb
 
 ### (pivot lambda list start end)
 
+### (sort list [fcmp start end]) -> list
+
 ## VP methods
 
 ### :append -> class/list/append
