@@ -17807,6 +17807,15 @@ a table b-tree of the entries, in rowid order, its pages pushed
 (sqlite-bytes-str bytes) -> str
 ```
 
+### sqlite-cell-chains
+
+```code
+(sqlite-cell-chains data page_size usable page out) -> out
+
+the overflow pages of each cell of a page, in the order of its cells,
+pushed on out
+```
+
 ### sqlite-cell-size
 
 ```code
@@ -17814,6 +17823,15 @@ a table b-tree of the entries, in rowid order, its pages pushed
 
 the room a payload of p bytes takes in its cell: its length varint, what
 stays, and the first overflow page's number if it goes on
+```
+
+### sqlite-chain
+
+```code
+(sqlite-chain data page_size usable idx payload table pages) -> pages
+
+the overflow pages of a cell whose payload of p bytes is from idx,
+pushed on pages, none if it all stays in the cell
 ```
 
 ### sqlite-changed
@@ -17850,8 +17868,21 @@ a column's place, -1 the rowid if no column has its name
 ```code
 (sqlite-commit db)
 
-the changes written, under the write lock, whole beside the file and
-renamed over it, or by the copy and its mark on a host with no rename
+the changes written, in place with a journal, (sqlite-commit-pages); a new
+file, or on a host with no rename, under the write lock, whole beside the
+file and renamed over it, or by the copy and its mark
+```
+
+### sqlite-commit-pages
+
+```code
+(sqlite-commit-pages db)
+
+the changes written in place, under the write lock: only the trees that
+changed made again, into the pages they let go of and the freelist's,
+then past the end; only the pages whose bytes differ written, each first
+kept as it was in <path>-journal, SQLite's own rollback journal, so a
+commit cut short is rolled back by sqlite3 or by (sql-open)
 ```
 
 ### sqlite-compare
@@ -17899,6 +17930,24 @@ a REAL as text, a whole one with its .0
 all not committed let go of, the schema read again from the file
 ```
 
+### sqlite-free-pages
+
+```code
+(sqlite-free-pages data page_size) -> (page ...)
+
+the pages of the file's freelist, its trunk pages and the leaves each
+lists, from the trunk the header at 32 names
+```
+
+### sqlite-freelist
+
+```code
+(sqlite-freelist free usable page_size) -> (trunk count ((page str) ...))
+
+the free pages as a freelist: trunk pages taken of them, each naming the
+next and up to u/4 - 8 leaves, as SQLite keeps it for older readers
+```
+
 ### sqlite-full-row
 
 ```code
@@ -17936,10 +17985,19 @@ library does not read
 ### sqlite-header-str
 
 ```code
-(sqlite-header-str old page_size reserved pages counter cookie) -> str
+(sqlite-header-str old page_size reserved pages counter cookie [trunk free]) -> str
 
 a header for a file of rollback journal mode, the fields this library
-does not change kept from old, the header it was read from, if any
+does not change kept from old, the header it was read from, if any; its
+freelist the trunk page and how many pages are free, none if not given
+```
+
+### sqlite-host
+
+```code
+(sqlite-host n) -> :t | :nil
+
+is the host at least n new, the fourth word of (pii-host)
 ```
 
 ### sqlite-index-entries
@@ -17969,6 +18027,27 @@ one level of an index: the items cut into pages, each page's next item
 going up as the entry between it and the next. With no children they are
 leaves, of cells if they are made; else a page's cells are each a child
 and the item after it, its right-most child the one after its last
+```
+
+### sqlite-journal-pages
+
+```code
+(sqlite-journal-pages journal) -> :nil | (old_pages page_size ((page str) ...))
+
+the pages a rollback journal holds, :nil if it has no magic, as one a
+commit has not yet synced; each header of it and the records after it,
+up to the first whose checksum is wrong, a record cut short
+```
+
+### sqlite-journal-str
+
+```code
+(sqlite-journal-str old_pages page_size ((page str) ...)) -> str
+
+a rollback journal as SQLite writes one: its header in a sector of 512,
+the magic, how many records, a nonce, the file's pages before, the
+sector and the page size; then each page as it was, its number before
+and after it a checksum, the nonce and each 200th byte back from the end
 ```
 
 ### sqlite-key-str
@@ -18049,7 +18128,25 @@ more or less, so integers past 53 bits compare exactly
 (sqlite-overflow pages page_size usable payload local) -> page
 
 the payload past l bytes pushed as a chain of overflow pages, the number
-of the first given back
+of the first given back. Of a pager, the numbers of the chain are taken
+first, as each page names the next
+```
+
+### sqlite-page-faults
+
+```code
+(sqlite-page-faults data page_size usable) -> :nil | str
+
+every page of the file in one tree of its schema, page 1's own among
+them, or in its freelist: none in two, none in none
+```
+
+### sqlite-page-number
+
+```code
+(sqlite-page-number pager) -> page
+
+the next page a pager gives out
 ```
 
 ### sqlite-page-str
@@ -18059,6 +18156,24 @@ of the first given back
 
 a b-tree page of the cells, in key order, the first at the end of the
 usable room; right the right-most child of an interior page, one page 1
+```
+
+### sqlite-pager
+
+```code
+(sqlite-pager free next) -> pager
+
+pages given out of free, lowest first, then next and on
+```
+
+### sqlite-pager-own
+
+```code
+(sqlite-pager-own pager pages)
+
+the pages a tree had given out first, in the order given, its builder's
+(sqlite-tree-order), so a tree made again of much the same lands on the
+pages it had, their bytes the same
 ```
 
 ### sqlite-parsed
@@ -18113,8 +18228,19 @@ the order of the kinds: NULL, numbers, text, blobs
 ```code
 (sqlite-recover path)
 
-a commit cut short put right: a file not yet renamed over it gone, a
-whole copy back, a part of one gone
+a commit cut short put right: a hot journal played back, a file not yet
+renamed over it gone, a whole copy back, a part of one gone
+```
+
+### sqlite-rollback
+
+```code
+(sqlite-rollback path)
+
+a hot journal played back: the pages it holds put back as they were,
+the file cut to the pages it had, written whole beside and renamed over,
+then the journal removed; one with no magic refused, a commit of
+sqlite3's not yet synced, perhaps still going on
 ```
 
 ### sqlite-row-at
@@ -18186,6 +18312,27 @@ a point and an exponent, a sign before
 
 the entries of the b-tree from page root, in order: of a table its
 rowids and payloads, of an index its payloads
+```
+
+### sqlite-tree-order
+
+```code
+(sqlite-tree-order data page_size usable root) -> (page ...)
+
+the pages of a b-tree in the order its builder takes them: of a table
+every overflow page of its leaves' cells, then its leaves, then each
+level above, the root last; of an index each level from its leaves up,
+each page after the overflow pages of its cells. A tree made again of
+much the same, given its pages in this order, has them as it had
+```
+
+### sqlite-tree-pages
+
+```code
+(sqlite-tree-pages data page_size usable root) -> (page ...)
+
+every page of the b-tree from page root: its interior pages and leaves,
+and each overflow page of its cells, in no order
 ```
 
 ### sqlite-uniques
