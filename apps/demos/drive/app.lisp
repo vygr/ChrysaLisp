@@ -25,6 +25,7 @@
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
 (import "lib/audio/wav.inc")
+(import "lib/consts/numbers.inc")
 
 ;The race car's sounds, media/sounds/engines/race_*.wav, are of "Race Car" by
 ;u_xg7ssi08yr, and the crowd's, media/sounds/crowds/, of "Crowd Cheering" by
@@ -145,7 +146,7 @@
 	+gpu_rungs ''((1.0 1.0 1.0 1 4) (1.0 1.0 1.0 1 3) (1.0 1.0 1.0 1 2) (0.5 1.0 0.5 1 2) (0.5 0.0 0.5 1 2) (0.5 0.0 0.5 1 1)
 		(0.0 0.0 0.0 1 1) (0.0 0.0 0.0 0 1))
 	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t sub_frames 1
-	trees_to 2 split_at (n2d 1.7)
+	trees_to 2 split_at (const (n2d 1.7))
 	;how far below the eye the headlights are, how much of night it is when
 	;they come on, and how quickly they come on full
 	+lamp_under (n2d 0.9) +lamps_from (n2d 0.15) +lamps_rise (n2d 3)

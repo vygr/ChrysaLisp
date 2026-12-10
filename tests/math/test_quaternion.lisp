@@ -2,6 +2,7 @@
 
 (import "lib/math/quaternion.inc")
 (import "lib/math/matrix.inc")
+(import "lib/consts/numbers.inc")
 
 ;near, every element, and the ways and turns the tests use
 (defq +q_eps (/ +double_1 (n2d 1000000000))
@@ -10,8 +11,8 @@
 	q_z (doubles +double_0 +double_0 +double_1)
 	q_quarter_z (quat-axis-angle q_z (/ +double_pi +double_2))
 	q_quarter_x (quat-axis-angle q_x (/ +double_pi +double_2))
-	q_odd (quat-unit (doubles (n2d 3) (n2d 1) (n2d -2) (n2d 5)))
-	q_v (doubles (n2d 2) (n2d -1) (n2d 3)))
+	q_odd (quat-unit (doubles +double_3 +double_1 +double_-2 +double_5))
+	q_v (doubles +double_2 +double_-1 +double_3))
 
 ;the turn that is none, and a turn and its way back
 (assert-true "unity times q is q" (q_near (quat-mul (quat-unity) q_odd) q_odd))
@@ -38,7 +39,7 @@
 
 ;the shortest turn from one way to another, and of opposite ways
 (assert-true "between x and y takes x to y" (q_near (quat-vec3-rot (quat-between q_x q_y) q_x) q_y))
-(defq q_w (doubles (/ (n2d 3) (n2d 5)) +double_0 (/ (n2d -4) (n2d 5))))
+(defq q_w (doubles (/ +double_3 +double_5) +double_0 (/ +double_-4 +double_5)))
 (assert-true "between v and w" (q_near (quat-vec3-rot (quat-between (nums-scale q_v (recip (sqrt (nums-dot q_v q_v)))) q_w)
 		(nums-scale q_v (recip (sqrt (nums-dot q_v q_v))))) q_w))
 (assert-true "between x and -x" (q_near (quat-vec3-rot (quat-between q_x (nums-scale q_x +double_-1)) q_x)
@@ -53,11 +54,11 @@
 
 ;toward, held to a rate, and all the way when near
 (assert-true "toward no more than most" (< (abs (- (quat-angle (quat-unity)
-	(quat-toward (quat-unity) q_quarter_z (/ +double_1 (n2d 10)))) (/ +double_1 (n2d 10)))) +q_eps))
+	(quat-toward (quat-unity) q_quarter_z (/ +double_1 +double_10))) (/ +double_1 +double_10))) +q_eps))
 (assert-true "toward all the way" (q_near (quat-toward (quat-unity) q_quarter_z +double_2) q_quarter_z))
 
 ;a frame: -z to forward, y round to up across it, and up the other way
-(defq q_f (doubles (/ (n2d 3) (n2d 5)) +double_0 (/ (n2d -4) (n2d 5))) q_frame (quat-frame q_f q_y))
+(defq q_f (doubles (/ +double_3 +double_5) +double_0 (/ +double_-4 +double_5)) q_frame (quat-frame q_f q_y))
 (assert-true "frame forward" (q_near (quat-vec3-rot q_frame (nums-scale q_z +double_-1)) q_f))
 (assert-true "frame up" (q_near (quat-vec3-rot q_frame q_y) q_y))
 (defq q_frame (quat-frame (nums-scale q_z +double_-1) (nums-scale q_y +double_-1)))

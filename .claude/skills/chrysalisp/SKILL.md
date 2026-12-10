@@ -400,8 +400,11 @@ each rule and worked examples of the right and wrong way. In short:
 
 *	**Compile-Time Constants:**
 	Wrap arithmetic or lookups on constants in `(const ...)`. A number made
-	from one written there, `(n2d 60)`, is a `+name` at the top of the
-	file, the library's where it has it, the one instance. `const` puts the
+	from one written there, `(n2d 60)`, is never made as it runs, anywhere,
+	the top of a file or a test too: `(const (n2d 60))` where it is used
+	once, a `+name` where it is used often, of the library, the app or the
+	file as far as it is used, the library's where `lib/consts/numbers.inc`
+	has it, the one instance; `(n2i 7)` is `7` (2026-12-10). `const` puts the
 	value itself into the code, so a list made there is then run as a form:
 	`(const '(:a 1 :b ("x")))` calls `("x")`, `not_a_function`. A constant
 	list is written quoted, `'(:a 1 :b ("x"))`, no `const` (2026-12-07).

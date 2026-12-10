@@ -1,6 +1,7 @@
 (report-header "Held turns")
 
 (import "lib/physics/collide.inc")
+(import "lib/consts/numbers.inc")
 
 ;the one type of the bodies here
 (bits +type 0
@@ -13,14 +14,14 @@
 (defun th-spin (axis angle)
 	;a Mover's spin, its last four the quaternion
 	(cat (doubles +double_0 +double_0 +double_0) (quat-axis-angle axis angle)))
-(defq +th_tumble (n2d 0.7) th_fit (quat-axis-angle (th-at 1 0 0) (n2d 0.4))
-	th_bounds (list (list :box (n2d 3) +double_1 +double_1/2) (list :box +double_2 +double_2 (n2d 0.2))
-		(list :sphere (n2d 1.5)) (list :box +double_1 (n2d 4) +double_1))
+(defq +th_tumble (n2d 0.7) th_fit (quat-axis-angle (th-at 1 0 0) (const (n2d 0.4)))
+	th_bounds (list (list :box +double_3 +double_1 +double_1/2) (list :box +double_2 +double_2 +double_1/5)
+		(list :sphere (const (n2d 1.5))) (list :box +double_1 +double_4 +double_1))
 	th_fits (list th_fit :nil :nil th_fit)
-	th_spins (list (th-spin (th-at 0 0 1) (n2d 0.5)) (th-spin (th-at 0 1 0) (n2d 1.1))
-		(th-spin (th-at 1 1 0) (n2d 0.3)) (th-spin (th-at 1 0 1) (n2d 2.0)))
+	th_spins (list (th-spin (th-at 0 0 1) +double_1/2) (th-spin (th-at 0 1 0) (const (n2d 1.1)))
+		(th-spin (th-at 1 1 0) (const (n2d 0.3))) (th-spin (th-at 1 0 1) +double_2))
 	th_centres (list (th-at 10 10 10) (th-at 14 10 10) (th-at 10 15 10) (th-at 30 30 30))
-	th_held (Collide (n2d 8) (th-at 100 100 100)) th_hand (Collide (n2d 8) (th-at 100 100 100)))
+	th_held (Collide +double_8 (th-at 100 100 100)) th_hand (Collide +double_8 (th-at 100 100 100)))
 (each (lambda (c b f s)
 		(defq id (. th_held :add c b +type_a))
 		(. th_held :hold id s f)
@@ -59,22 +60,22 @@
 ;origin, its middle at 1 0 0, half sizes 2 1 1/2
 (defq th_verts (apply (const cat) (map (lambda ((x y z)) (th-at x y z))
 		'((-1 -1 -0.5) (3 -1 -0.5) (-1 1 -0.5) (3 1 -0.5) (-1 -1 0.5) (3 -1 0.5) (-1 1 0.5) (3 1 0.5))))
-	th_world (Collide (n2d 8) (th-at 100 100 100)) th_shape (. th_world :bake th_verts)
-	th_place (th-at 50 50 50) th_spin (th-spin (th-at 0 0 1) (n2d 0.6))
+	th_world (Collide +double_8 (th-at 100 100 100)) th_shape (. th_world :bake th_verts)
+	th_place (th-at 50 50 50) th_spin (th-spin (th-at 0 0 1) (const (n2d 0.6)))
 	th_id (. th_world :add_shape :rock th_place th_shape :scale +double_2 :spin th_spin :type +type_a))
 (assert-true "of its mesh, baked a box" (eql (first (. th_world :bound th_id)) :box))
-(assert-true "scaled" (eql (str (. th_world :bound th_id)) (str (list :box (n2d 4) +double_2 +double_1))))
+(assert-true "scaled" (eql (str (. th_world :bound th_id)) (str (list :box +double_4 +double_2 +double_1))))
 (assert-true "tumbling, its centre its middle turned with it, to the bit"
 	(eql (str (. th_world :centre th_id)) (str (nums-add th_place (quat-vec3-rot (slice th_spin 3 7) (th-at 2 0 0))))))
 (assert-true "and turned as it is" (eql (str (. th_world :turned th_id)) (str (slice th_spin 3 7))))
-(defq th_q (quat-axis-angle (th-at 1 1 1) (n2d 1.3)))
+(defq th_q (quat-axis-angle (th-at 1 1 1) (const (n2d 1.3))))
 (each! (lambda (v) (elem-set th_spin (+ 3 (!)) v)) (list th_q))
-(elem-set th_place 0 (n2d 60))
+(elem-set th_place 0 (const (n2d 60)))
 (. th_world :refile)
 (assert-true "it moves and tumbles, the world follows"
 	(and (eql (str (. th_world :centre th_id)) (str (nums-add th_place (quat-vec3-rot th_q (th-at 2 0 0)))))
 		(eql (str (. th_world :turned th_id)) (str th_q))))
-(defq th_still (quat-axis-angle (th-at 0 1 0) (n2d 0.9))
+(defq th_still (quat-axis-angle (th-at 0 1 0) (const (n2d 0.9)))
 	th_lies (. th_world :add_shape :stone (th-at 20 20 20) th_shape :turn th_still :type +type_a))
 (assert-true "lying still, its middle turned as it lies"
 	(and (eql (str (. th_world :centre th_lies)) (str (nums-add (th-at 20 20 20) (quat-vec3-rot th_still (th-at 1 0 0)))))

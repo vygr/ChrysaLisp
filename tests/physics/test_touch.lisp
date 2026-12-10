@@ -1,9 +1,10 @@
 (report-header "Touches")
 
 (import "lib/physics/touch.inc")
+(import "lib/consts/numbers.inc")
 
 ;the ways a surface faces: up, a little tilted, and round to a wall
-(defq tt_up (doubles +double_0 +double_1 +double_0) tt_tilt (doubles (n2d 0.3) (n2d 0.95) +double_0)
+(defq tt_up (doubles +double_0 +double_1 +double_0) tt_tilt (doubles (const (n2d 0.3)) (const (n2d 0.95)) +double_0)
 	tt_side (doubles +double_1 +double_0 +double_0) tt (Touches))
 
 ;a sound only as a new thing comes in, never as one goes

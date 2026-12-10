@@ -12,6 +12,7 @@
 
 (import "lib/task/jobs.inc")
 (import "lib/mesh/surface.inc")
+(import "lib/consts/numbers.inc")
 
 ;a part for a child to make, its number, whether its faces are lit flat,
 ;and the form that makes it
@@ -122,9 +123,9 @@
 
 ;the corners of a triangle, its nose ahead
 (defq delta_corners (list
-	(list (n2d 0.0) (n2d 0.76))
-	(list (n2d 0.66) (n2d -0.38))
-	(list (n2d -0.66) (n2d -0.38))))
+	(list +double_0 (const (n2d 0.76)))
+	(list (const (n2d 0.66)) (const (n2d -0.38)))
+	(list (const (n2d -0.66)) (const (n2d -0.38)))))
 
 (defclass Iso-delta (size) (Iso-field size)
 	; (Iso-delta size) -> iso
@@ -168,8 +169,8 @@
 
 ;where a cow's legs are, across and along
 (defq cow_legs (list
-	(list (n2d 0.32) (n2d 0.15)) (list (n2d 0.32) (n2d -0.15))
-	(list (n2d -0.32) (n2d 0.15)) (list (n2d -0.32) (n2d -0.15))))
+	(list (const (n2d 0.32)) (const (n2d 0.15))) (list (const (n2d 0.32)) (const (n2d -0.15)))
+	(list (const (n2d -0.32)) (const (n2d 0.15))) (list (const (n2d -0.32)) (const (n2d -0.15)))))
 
 (defclass Iso-cow (size) (Iso-field size)
 	; (Iso-cow size) -> iso
@@ -190,10 +191,10 @@
 
 ;the balls of a blob, where each is and how big
 (defq blob_balls (list
-	(list (n2d 0.55) (n2d 0.1) (n2d 0.0) (n2d 0.3))
-	(list (n2d -0.3) (n2d 0.05) (n2d 0.5) (n2d 0.28))
-	(list (n2d -0.3) (n2d -0.1) (n2d -0.5) (n2d 0.3))
-	(list (n2d 0.0) (n2d 0.45) (n2d 0.0) (n2d 0.22))))
+	(list (const (n2d 0.55)) +double_1/10 +double_0 (const (n2d 0.3)))
+	(list (const (n2d -0.3)) +double_1/20 +double_1/2 (const (n2d 0.28)))
+	(list (const (n2d -0.3)) +double_-1/10 +double_-1/2 (const (n2d 0.3)))
+	(list +double_0 (const (n2d 0.45)) +double_0 (const (n2d 0.22)))))
 
 (defclass Iso-blob (size) (Iso-field size)
 	; (Iso-blob size) -> iso

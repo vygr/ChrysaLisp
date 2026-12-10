@@ -55,7 +55,7 @@
 	;each epoch's check, the best of them and its params, the epochs since
 	;one was better, and what the rate is cut to, halved at each of them
 	+patience 3 valids (list) best_right -1 best_params :nil best_epoch 0 misses 0
-	factor (n2d 1) stopped :nil
+	factor +double_1 stopped :nil
 	;the GPU, if it is chosen: a farm too, of one task, as the CPU's is of
 	;many. What is out is its, and is to write its params back; the params
 	;here newer than its, its params newer than here, when they last came

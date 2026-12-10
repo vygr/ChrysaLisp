@@ -1,12 +1,13 @@
 (report-header "Neural networks: a network's shape changed, what it learnt kept")
 
 (import "lib/nn/shape.inc")
+(import "lib/consts/numbers.inc")
 
 ;a network of two hidden layers, its biases not 0, so its ReLUs are not
 ;all at their corners, and what it gives of an input
 (defq ns_model (nn-model '((:input 6) (:dense 8 :relu) (:dense 8 :relu) (:dense 3 :tanh) (:loss :mse)))
 	ns_params (nn-init ns_model)
-	ns_x (doubles (n2d 0.5) (n2d -0.25) (n2d 0.75) (n2d 0.1) (n2d -0.6) (n2d 0.3))
+	ns_x (doubles +double_1/2 +double_-1/4 (const (n2d 0.75)) +double_1/10 (const (n2d -0.6)) (const (n2d 0.3)))
 	ns_close (str-to-double "1e-12"))
 (each (lambda ((& & outs & & & b &ignore))
 		(each! (lambda () (elem-set ns_params (+ b (!)) (* +double_1/20 (n2d (inc (!)))))) '() 0 outs))
@@ -37,7 +38,7 @@
 (assert-true "deepened, as it was" (ns-same? ns_was (apply ns-out ns_deep)))
 
 ;a layer widened, each copy and its first sharing what they pass on
-(defq ns_wide (ns-of (nn-widen ns_layers 1 (list (n2d 0.1) (n2d 0.5) (n2d 0.5)))))
+(defq ns_wide (ns-of (nn-widen ns_layers 1 (list +double_1/10 +double_1/2 +double_1/2))))
 (assert-list-eq "widened by three" '(11 3) (map! (const second) (list (first ns_wide)) 2 4))
 (assert-true "widened, as it was" (ns-same? ns_was (apply ns-out ns_wide)))
 (assert-eq "params as many as the shape has"

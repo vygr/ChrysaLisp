@@ -6,6 +6,7 @@
 (import "lib/gpu/tris.inc")
 (import "lib/mesh/mesh.inc")
 (import "lib/math/matrix.inc")
+(import "lib/consts/numbers.inc")
 
 (enums +tf 0 (enum task reply ask timer))
 
@@ -35,10 +36,10 @@
 	(:t (defq tf_pixmap (getf tf_canvas +canvas_pixmap 0)
 			tf_meshes (list (tf-corners (Mesh-sphere +double_1/2 8)) (tf-corners (Mesh-torus +double_1 +double_1/3 8)))
 			tf_packed (map (const shader-verts-str) tf_meshes)
-			tf_lens (mat4x4-frustum (n2d -0.5) (n2d 0.5) (n2d 0.5) (n2d -0.5) (n2d 1) (n2d 6))
+			tf_lens (mat4x4-frustum +double_-1/2 +double_1/2 +double_1/2 +double_-1/2 +double_1 +double_6)
 			tf_vvals (map (# (list (list 'model %0) (list 'lens tf_lens)))
-				(list (mat4x4-mul (mat4x4-translate (n2d 0.3) (n2d 0) (n2d -2.2)) (mat4x4-rotx (n2d 0.4)))
-					(mat4x4-mul (mat4x4-translate (n2d -0.2) (n2d 0.1) (n2d -3)) (mat4x4-rotx (n2d 1.1)))))
+				(list (mat4x4-mul (mat4x4-translate (const (n2d 0.3)) +double_0 (const (n2d -2.2))) (mat4x4-rotx (const (n2d 0.4))))
+					(mat4x4-mul (mat4x4-translate +double_-1/5 +double_1/10 +double_-3) (mat4x4-rotx (const (n2d 1.1))))))
 			tf_pvals (map (# (list (list 'color %0))) '((1.0 0.2 0.2 1.0) (0.2 1.0 0.3 0.5)))
 			tf_draws (map (# (list (!) (shader-pack tf_vertex %0) (shader-pack tf_pixel %1))) tf_vvals tf_pvals)
 			;three children, whatever the nodes, so the frame is three strips

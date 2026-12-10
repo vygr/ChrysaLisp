@@ -1,6 +1,7 @@
 (report-header "Neural networks: a model from a description, forward, and its gradients")
 
 (import "lib/nn/model.inc")
+(import "lib/consts/numbers.inc")
 
 ;a thousandth's scale, and how the inputs are scaled
 (defq +milli (n2d 1000) +x_scale (n2d 0.3))
@@ -22,7 +23,7 @@
 ;a small model of every activation, its gradients against the slope of
 ;its loss found by moving each number a little either way
 (defq nn_small (nn-model '((:input 5) (:dense 4 :tanh) (:dense 4 :sigmoid) (:dense 3 :relu) (:dense 3 :softmax)))
-	nn_x (doubles (n2d 0.5) (n2d -0.25) (n2d 0.75) (n2d 0.1) (n2d -0.6)) nn_label 1
+	nn_x (doubles +double_1/2 +double_-1/4 (const (n2d 0.75)) +double_1/10 (const (n2d -0.6))) nn_label 1
 	nn_params (nn-init nn_small) nn_scratch (nn-scratch nn_small))
 ;biases not 0, so a ReLU is not at its corner for every unit
 (each (lambda ((kind ins outs act name w b &ignore))
@@ -36,7 +37,7 @@
 (defq nn_grads (nn-zeros nn_small) nn_net (nn-net nn_small nn_params))
 (nn-forward nn_small nn_net nn_x nn_scratch)
 (defq nn_loss (nn-backward nn_small nn_net nn_grads nn_x nn_scratch nn_label)
-	nn_flat (nn-flat nn_grads) nn_h (str-to-double "1e-6") nn_worst (n2d 0))
+	nn_flat (nn-flat nn_grads) nn_h (str-to-double "1e-6") nn_worst +double_0)
 (assert-true "the loss it gives is the loss" (< (abs (- nn_loss (nn-loss-at nn_params))) (str-to-double "1e-12")))
 (each! (lambda ()
 		(defq up (cat nn_params) down (cat nn_params) i (!))
@@ -49,24 +50,24 @@
 
 ;the outputs of softmax are chances
 (defq nn_p (nn-forward nn_small nn_net nn_x nn_scratch))
-(assert-true "softmax adds up to 1" (< (abs (- (nums-sum nn_p) (n2d 1))) (str-to-double "1e-12")))
-(assert-eq "the guess is the biggest" (nn-guess (doubles (n2d 0.1) (n2d 0.7) (n2d 0.2))) 1)
+(assert-true "softmax adds up to 1" (< (abs (- (nums-sum nn_p) +double_1)) (str-to-double "1e-12")))
+(assert-eq "the guess is the biggest" (nn-guess (doubles +double_1/10 (const (n2d 0.7)) +double_1/5)) 1)
 
 ;bytes as doubles, native, as the sum of each in Lisp
-(defq nn_bytes (apply (const cat) (map! (# (char (* (!) 17))) '() 0 15)) nn_k (/ (n2d 1) (n2d 255))
-	nn_out (fill (doubles) 20 (n2d -1)))
+(defq nn_bytes (apply (const cat) (map! (# (char (* (!) 17))) '() 0 15)) nn_k (/ +double_1 (const (n2d 255)))
+	nn_out (fill (doubles) 20 +double_-1))
 (nn-scale-bytes nn_bytes nn_k nn_out)
 (assert-eq "bytes times a scale" (apply (const doubles) (map! (# (* (n2d (* (!) 17)) nn_k)) '() 0 15))
 	(slice nn_out 0 15))
-(assert-eq "no further than there are bytes" (n2d -1) (elem-get nn_out 15))
+(assert-eq "no further than there are bytes" +double_-1 (elem-get nn_out 15))
 (assert-eq "no further than there are doubles" 3
-	(length (nn-scale-bytes nn_bytes nn_k (fill (doubles) 3 (n2d 0)))))
+	(length (nn-scale-bytes nn_bytes nn_k (fill (doubles) 3 +double_0))))
 ;and as floats, each the nearest float of the double sum
-(defq nn_fout (fill (floats) 20 (n2f -1)))
+(defq nn_fout (fill (floats) 20 +float_-1))
 (nn-scale-bytes nn_bytes nn_k nn_fout)
 (assert-eq "bytes times a scale into floats" (apply (const floats) (map! (# (n2f (* (n2d (* (!) 17)) nn_k))) '() 0 15))
 	(slice nn_fout 0 15))
-(assert-eq "no further than there are bytes, floats" (n2f -1) (elem-get nn_fout 15))
+(assert-eq "no further than there are bytes, floats" +float_-1 (elem-get nn_fout 15))
 (assert-error "nothing else that comes of a doubles" (nn-scale-bytes nn_bytes nn_k (nums 1 2)) {(nn-scale-bytes bytes scale out) wrong_types})
 
 ;a model of floats does the sums of one of doubles, to a float's precision
@@ -121,16 +122,16 @@
 		(assert-eq (cat "a matrix times a matrix, every way, of " kind) :nil bad))
 	'(:doubles :floats))
 (assert-true "a gemm of no rows, or no columns, leaves c"
-	(and (eql (nn-gemm (doubles (n2d 9)) (doubles) (doubles) 0 1 0 0) (doubles (n2d 9)))
-		(eql (nn-gemm (doubles (n2d 9)) (doubles +double_1 +double_1 +double_1) (doubles) 1 0 3 0) (doubles (n2d 9)))))
+	(and (eql (nn-gemm (doubles +double_9) (doubles) (doubles) 0 1 0 0) (doubles +double_9))
+		(eql (nn-gemm (doubles +double_9) (doubles +double_1 +double_1 +double_1) (doubles) 1 0 3 0) (doubles +double_9))))
 (assert-eq "and of no k, c is the bias" (doubles +double_2 +double_3)
 	(nn-gemm (doubles +double_0 +double_0) (doubles) (doubles) 2 1 0 0 (doubles +double_2 +double_3)))
 (assert-error "a gemm of one kind: its b not of its out's"
-	(nn-gemm (doubles +double_0) (floats (n2f 1)) (doubles +double_1) 1 1 1 0) {(nn-gemm c a b m n k flags [bias]) wrong_types})
+	(nn-gemm (doubles +double_0) (floats +float_1) (doubles +double_1) 1 1 1 0) {(nn-gemm c a b m n k flags [bias]) wrong_types})
 (assert-error "no less than its shape: an out of 4 with a b of 1 for 2 by 2"
 	(nn-gemm (fill (doubles) 4 +double_0) (doubles +double_1) (doubles +double_1) 2 2 1 0) {(nn-gemm c a b m n k flags [bias]) wrong_types})
 (assert-error "its bias of its kind too"
-	(nn-gemm (doubles +double_0) (doubles +double_1) (doubles +double_1) 1 1 1 0 (floats (n2f 1))) {(nn-gemm c a b m n k flags [bias]) wrong_types})
+	(nn-gemm (doubles +double_0) (doubles +double_1) (doubles +double_1) 1 1 1 0 (floats +float_1)) {(nn-gemm c a b m n k flags [bias]) wrong_types})
 (assert-error "and that a doubles or a floats, not a nums"
 	(nn-gemm (nums 0) (nums 1) (nums 1) 1 1 1 0) {(nn-gemm c a b m n k flags [bias]) wrong_types})
 (assert-error "a size less than 0"
@@ -325,7 +326,7 @@
 ;a model of :mse, numbers to be got: its gradients against the slope of
 ;its loss, and of any error, (nn-backward-error), the same of the same
 (defq nn_reg (nn-model '((:input 5) (:dense 4 :tanh) (:dense 3 :tanh) (:loss :mse)))
-	nn_t (doubles (n2d 0.3) (n2d -0.2) (n2d 0.5)) nn_rparams (nn-init nn_reg) nn_rscratch (nn-scratch nn_reg))
+	nn_t (doubles (const (n2d 0.3)) +double_-1/5 +double_1/2) nn_rparams (nn-init nn_reg) nn_rscratch (nn-scratch nn_reg))
 (each (lambda ((kind ins outs act name w b &ignore))
 		(each! (lambda () (elem-set nn_rparams (+ b (!)) +double_1/20)) '() 0 outs))
 	(nn-layers nn_reg))
@@ -333,7 +334,7 @@
 (assert-eq "the loss of one not named" :cross_entropy (nn-loss-kind nn_small))
 (defun nn-reg-loss-at (params)
 	(nn-loss-mse (nn-forward nn_reg (nn-net nn_reg params) nn_x nn_rscratch) nn_t))
-(defq nn_rnet (nn-net nn_reg nn_rparams) nn_rgrads (nn-zeros nn_reg) nn_worst (n2d 0))
+(defq nn_rnet (nn-net nn_reg nn_rparams) nn_rgrads (nn-zeros nn_reg) nn_worst +double_0)
 (defq nn_rp (cat (nn-forward nn_reg nn_rnet nn_x nn_rscratch))
 	nn_rloss (nn-backward nn_reg nn_rnet nn_rgrads nn_x nn_rscratch nn_t) nn_rflat (nn-flat nn_rgrads))
 (assert-true "the :mse loss it gives is the loss" (< (abs (- nn_rloss (nn-reg-loss-at nn_rparams))) (str-to-double "1e-12")))
@@ -349,7 +350,7 @@
 (nn-forward nn_reg nn_rnet nn_x nn_rscratch)
 (nn-backward-error nn_reg nn_rnet nn_egrads nn_x nn_rscratch (nums-sub nn_rp nn_t (cat nn_rp)))
 (assert-true "the gradient of an error is the loss's of the same error"
-	(< (reduce (# (max %0 (abs %1))) (nums-sub (nn-flat nn_egrads) nn_rflat (cat nn_rflat)) (n2d 0)) (str-to-double "1e-12")))
+	(< (reduce (# (max %0 (abs %1))) (nums-sub (nn-flat nn_egrads) nn_rflat (cat nn_rflat)) +double_0) (str-to-double "1e-12")))
 (assert-error "no softmax of :mse" (nn-model '((:input 2) (:dense 2 :softmax) (:loss :mse))) "No softmax of :mse !")
 (assert-error "a loss there is" (nn-model '((:input 2) (:dense 2 :tanh) (:loss :hinge))) "No such loss !")
 (assert-error "the loss last" (nn-model '((:input 2) (:loss :mse) (:dense 2 :tanh))) "The loss is last !")

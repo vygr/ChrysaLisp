@@ -1,4 +1,5 @@
 (report-header "Predicates & State")
+(import "lib/consts/numbers.inc")
 
 ; Basic Primitives
 (assert-true "nil? true"  (nil? :nil))
@@ -12,7 +13,7 @@
 ; Vector Types
 (assert-true "nums? true"   (nums? (nums 1 2)))
 (assert-true "fixeds? true" (fixeds? (fixeds 1.0 2.0)))
-(assert-true "doubles? true"  (doubles? (doubles (n2d 1.0))))
+(assert-true "doubles? true"  (doubles? (doubles +double_1)))
 
 ; Sequence Predicates
 (assert-true "seq? list"   (seq? (list 1)))
@@ -104,7 +105,7 @@
 (undef (env) 'old_env 'e1 'e2 'e3 'inner_ok 'nest_ok)
 
 ; --- A predicate with two ?, the class itself and not what is built on it ---
-(defq pq_things (list 3 1.5 (n2d 1.5) "a" 'a (list) (nums 1) (fixeds 1.0) (doubles (n2d 1)) (path) (env 1)))
+(defq pq_things (list 3 1.5 (const (n2d 1.5)) "a" 'a (list) (nums 1) (fixeds 1.0) (doubles +double_1) (path) (env 1)))
 (defun pq-which (pred) (map (# (if (pred %0) :t :nil)) pq_things))
 (assert-list-eq "num?? is a num that is not a fixed or a double"
 	'(:t :nil :nil :nil :nil :nil :nil :nil :nil :nil :nil) (pq-which (const num??)))
@@ -122,14 +123,14 @@
 	'(:nil :nil :nil :nil :nil :nil :nil :nil :t :nil :nil) (pq-which (const doubles??)))
 ;a float is a double, what a double does it does at its own width, and so a
 ;fixed too; ?? tells it from a double
-(defq pq_float (n2f 1.5))
+(defq pq_float (const (n2f 1.5)))
 (assert-true "float? float" (float? pq_float))
 (assert-true "float?? float" (float?? pq_float))
 (assert-true "fixed? float" (fixed? pq_float))
 (assert-true "fixed?? float" (not (fixed?? pq_float)))
 (assert-true "double? float" (double? pq_float))
 (assert-true "double?? float" (not (double?? pq_float)))
-(assert-true "float? double" (not (float? (n2d 1.5))))
+(assert-true "float? double" (not (float? (const (n2d 1.5)))))
 (assert-true "float? fixed" (not (float? 1.5)))
 ;a floats is a doubles, and so a fixeds; ?? tells it from a doubles
 (defq pq_floats (floats pq_float))

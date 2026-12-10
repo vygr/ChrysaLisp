@@ -18,7 +18,7 @@
 
 ;pi, as a double, by Newton's steps for tan p = 0 from 3, kept where the
 ;functions find it as they run
-(defq +mdct (Emap) pi (n2d 3))
+(defq +mdct (Emap) pi +double_3)
 (times 4 (setq pi (- pi (/ (sin pi) (cos pi)))))
 (. +mdct :insert :pi pi)
 

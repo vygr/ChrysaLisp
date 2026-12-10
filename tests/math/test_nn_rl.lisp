@@ -1,6 +1,7 @@
 (report-header "Neural networks: Adam, and an agent learnt by reinforcement")
 
 (import "lib/nn/rl.inc")
+(import "lib/consts/numbers.inc")
 
 (defun rl-test-close? (a b close)
 	; (rl-test-close? a b close) -> :t | :nil
@@ -19,7 +20,7 @@
 ;value; its params of a seed, so the same everywhere
 (defq rl_heads '((:gauss 2) (:choice 3))
 	rl_model (nn-model '((:input 4) (:dense 8 :tanh) (:dense 6 :none) (:loss :mse)))
-	rl_obs (doubles (n2d 0.5) (n2d -0.25) (n2d 0.75) (n2d 0.1)))
+	rl_obs (doubles +double_1/2 +double_-1/4 (const (n2d 0.75)) +double_1/10))
 (defun rl-test-agent (seed)
 	; (rl-test-agent seed) -> agent
 	(defq params (rnd-normals seed (nn-params rl_model)))
@@ -62,7 +63,7 @@
 					(elem-set spreads i at)
 					(rl-test-close? slope (/ (- up down) (* +double_2 rl_h)) rl_close))
 				spreads_e)))
-	(list (list (n2d 0.05) (n2d 0.7)) (list (n2d -0.05) (n2d -0.7)) (list (n2d 0.5) (n2d 0.7)) (list (n2d -0.5) (n2d -0.7))))
+	(list (list +double_1/20 (const (n2d 0.7))) (list +double_-1/20 (const (n2d -0.7))) (list +double_1/2 (const (n2d 0.7))) (list +double_-1/2 (const (n2d -0.7)))))
 
 ;the advantages and returns, GAE: two acts earning 1 each, then a run cut
 ;short, its value on 2. Worked by hand from the discount g and the GAE's l,

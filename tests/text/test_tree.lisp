@@ -341,16 +341,21 @@
 		"(3) char: (ascii-char 4) is a char, write it \q\\x04\q"
 		"(4) char: (ascii-char 65) is a char, write it \qA\q")
 	(tt-check "char" "(ascii-char 10)" "(ascii-char +char_tab)" "(ascii-char 4)" "(ascii-char 65)" "(ascii-char x)"))
-(assert-list-eq "conv: of a number written there, in a function, a lambda or a #, in a const or not; the library's where it has it, written so for n2i and n2q; not at the top, quoted, nor of a variable"
-	'("(2) conv: (n2d 60) in a function: a +name in a defq at the top of the file, the one instance in each place it is used"
-		"(2) conv: (const (n2d 3)) in a function is the library's +double_3, lib/consts/numbers.inc"
-		"(3) conv: (n2f -0.5) in a function is the library's +float_-1/2, lib/consts/numbers.inc"
+(assert-list-eq "conv: of a number written there, anywhere, bare; in a const once, the library's where it has it, written so for n2i and n2q, a +name if 3 times; not a +name's value, quoted, nor of a variable"
+	'("(1) conv: (n2d 60) is made each time it runs: (const (n2d 60)) where it is used once, a +name where it is used often"
+		"(2) conv: (n2d 60) is made each time it runs: (const (n2d 60)) where it is used once, a +name where it is used often"
+		"(2) conv: (const (n2d 3)) is the library's +double_3, lib/consts/numbers.inc"
+		"(3) conv: (n2f -0.5) is the library's +float_-1/2, lib/consts/numbers.inc"
 		"(4) conv: (n2q 2) is 2.0, write it so"
 		"(5) conv: (n2i 7) is 7, write it so"
-		"(5) conv: (const (n2d 0.25)) in a function is the library's +double_1/4, lib/consts/numbers.inc")
+		"(5) conv: (const (n2d 0.25)) is the library's +double_1/4, lib/consts/numbers.inc"
+		"(7) conv: (n2d 2) is the library's +double_2, lib/consts/numbers.inc"
+		"(8) conv: (const (n2d 33)) 3 times: a +name in a defq, of the file, the app or the library as far as it is used")
 	(tt-check "conv" "(defq a (n2d 60))" "(defun f (x) (+ x (n2d 60) (const (n2d 3)) (const (/ (n2d 1) (n2d 3))) (n2d x)))"
 		"(each (lambda (v) (* v (n2f -0.5))) l)" "(map (# (* %0 (n2q 2))) l)"
-		"(defun h (x) (* x (const (n2d 0.25)) (n2i 7)))" "(defun g () '((n2d 5)))"))
+		"(defun h (x) (* x (const (n2d 0.25)) (n2i 7)))" "(defun g () '((n2d 5)))"
+		"(defq +b (n2d 60) +c (list (n2d 61)) c (n2d 2))" "(defun k () (* (const (n2d 34)) (const (n2d 33))))"
+		"(defun m () (+ (const (n2d 33)) (const (n2d 33))))"))
 ;(relies), where a function goes by more than is declared of what it calls:
 ;a function made up, as an assembled one is left. It calls :sys_mem :alloc,
 ;which takes :r0, gives :r0 and :r1 and is declared to trash :r0 to :r2,
@@ -443,7 +448,8 @@
 	'("(3) style: a (cond) of one clause")
 	(tt-check "style" "(cond ((a) b)) ;check off, tried on purpose" "(cond ((a) b))" "(cond ((a) b))"))
 (assert-list-eq "all the checks are run when none are named"
-	'("(1) progn: a (progn) round the else of an (if)" "(2) zero: 0.000001 is too small for a fixed, it is 0")
+	'("(1) progn: a (progn) round the else of an (if)" "(2) zero: 0.000001 is too small for a fixed, it is 0"
+		"(2) conv: (n2d 0.000001) is made each time it runs: (const (n2d 0.000001)) where it is used once, a +name where it is used often")
 	(progn (save (cat "(if a b (progn c))" tt_lf "(n2d 0.000001)" tt_lf) tt_file)
 		(defq tt_said (list))
 		(pipe-run (cat "check " tt_file) (# (push tt_said %0)))

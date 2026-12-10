@@ -1,6 +1,7 @@
 (report-header "Network Map: its links, their heat and the bedspring, with no desktop")
 
 (import "apps/system/netmap/map.inc")
+(import "lib/consts/numbers.inc")
 
 ;the app's own names, as it has them, and the thing a link is drawn with
 (defq global_tasks (Fmap 11) links (Fmap 11) top_rate (n2d +quiet) zoom +double_1 changed :nil)
@@ -74,16 +75,16 @@
 (times 6 (setq nm_sent (+ nm_sent 100000)) (nm-says 1 (list 2 nm_sent)) (nm-says 2 '(1 0))
 	(links-gather) (push nm_heats (get :heat (nm-link 1 2))))
 (assert-true "a flow that lasts, the heat climbs each poll" (every (const <) nm_heats (rest nm_heats)))
-(assert-true "it does not jump to hot at once" (< (first nm_heats) (const (n2d 0.5))))
+(assert-true "it does not jump to hot at once" (< (first nm_heats) +double_1/2))
 (assert-true "and is most of the way there after six" (> (last nm_heats) (const (n2d 0.7))))
 (assert-true "it is never more than all" (<= (last nm_heats) +double_1))
 (defq nm_top (last nm_heats))
 (times 6 (links-gather) (push nm_heats (get :heat (nm-link 1 2))))
-(assert-true "the flow stops, the heat falls" (< (last nm_heats) (* nm_top (const (n2d 0.5)))))
+(assert-true "the flow stops, the heat falls" (< (last nm_heats) (* nm_top +double_1/2)))
 (setq nm_sent (+ nm_sent 100)) (nm-says 1 (list 2 nm_sent))
 (times 40 (links-gather))
 (setq nm_sent (+ nm_sent 500)) (nm-says 1 (list 2 nm_sent)) (links-gather)
-(assert-true "a trickle on a quiet network is not hot" (< (get :heat (nm-link 1 2)) (const (n2d 0.1))))
+(assert-true "a trickle on a quiet network is not hot" (< (get :heat (nm-link 1 2)) +double_1/10))
 
 ;a link goes when an end stops saying it
 (nm-says 1) (nm-says 2)
@@ -106,7 +107,7 @@
 	(< (abs (- (* zoom (sqrt (max (nums-dot (get :pos (. global_tasks :find (nm-id 3))) (get :pos (. global_tasks :find (nm-id 3))))
 							(nums-dot (get :pos (. global_tasks :find (nm-id 1))) (get :pos (. global_tasks :find (nm-id 1))))
 							(nums-dot (get :pos (. global_tasks :find (nm-id 2))) (get :pos (. global_tasks :find (nm-id 2))))))) +fit))
-		(const (n2d 0.05))))
+		+double_1/20))
 (defq nm_before (nm-dist 1 2))
 (times 400 (spring-step))
 (assert-true "left alone it stays where it settled" (< (abs (- (nm-dist 1 2) nm_before)) (const (n2d 0.01))))

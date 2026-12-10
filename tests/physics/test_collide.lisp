@@ -1,6 +1,8 @@
 (report-header "Collide")
 
 (import "lib/physics/collide.inc")
+(import "lib/consts/numbers.inc")
+(defq +c_30 (n2d 30) +c_100 (n2d 100))
 
 ;the types of the bodies here, each its own bit; a mask the types a body
 ;meets or a look finds
@@ -38,30 +40,30 @@
 	(progn (bind '(depth way) (c_meet (c_box 1 1 1) (c_box 1 1 1) (doubles (c_d 3 2) (c_d 1 2) +double_0)))
 		(and (c_near depth (c_d 1 2)) (c_near (first way) +double_1))))
 (assert-true "boxes apart" (not (c_meet (c_box 1 1 1) (c_box 1 1 1) (c_at 0 3 0))))
-(assert-true "a ray to a ball" (c_near (c_ray (c_ball 1) (c_at 10 0 0) (c_at 0 0 0) (c_at 1 0 0) (n2d 100) +double_0) (n2d 9)))
-(assert-true "a ball swept to a ball" (c_near (c_ray (c_ball 1) (c_at 10 0 0) (c_at 0 0 0) (c_at 1 0 0) (n2d 100) +double_1) (n2d 8)))
-(assert-true "a ray past a ball" (not (c_ray (c_ball 1) (c_at 10 3 0) (c_at 0 0 0) (c_at 1 0 0) (n2d 100) +double_0)))
-(assert-true "a ray short of a ball" (not (c_ray (c_ball 1) (c_at 10 0 0) (c_at 0 0 0) (c_at 1 0 0) (n2d 5) +double_0)))
-(assert-true "a ray to a box" (c_near (c_ray (c_box 1 1 1) (c_at 0 0 -10) (c_at 0 0 0) (c_at 0 0 -1) (n2d 100) +double_0) (n2d 9)))
-(assert-true "a ray past a box" (not (c_ray (c_box 1 1 1) (c_at 3 0 -10) (c_at 0 0 0) (c_at 0 0 -1) (n2d 100) +double_0)))
-(assert-true "from in a box" (c_near (c_ray (c_box 1 1 1) (c_at 0 0 0) (c_at 0 0 0) (c_at 0 0 -1) (n2d 100) +double_0) +double_0))
+(assert-true "a ray to a ball" (c_near (c_ray (c_ball 1) (c_at 10 0 0) (c_at 0 0 0) (c_at 1 0 0) +c_100 +double_0) +double_9))
+(assert-true "a ball swept to a ball" (c_near (c_ray (c_ball 1) (c_at 10 0 0) (c_at 0 0 0) (c_at 1 0 0) +c_100 +double_1) +double_8))
+(assert-true "a ray past a ball" (not (c_ray (c_ball 1) (c_at 10 3 0) (c_at 0 0 0) (c_at 1 0 0) +c_100 +double_0)))
+(assert-true "a ray short of a ball" (not (c_ray (c_ball 1) (c_at 10 0 0) (c_at 0 0 0) (c_at 1 0 0) +double_5 +double_0)))
+(assert-true "a ray to a box" (c_near (c_ray (c_box 1 1 1) (c_at 0 0 -10) (c_at 0 0 0) (c_at 0 0 -1) +c_100 +double_0) +double_9))
+(assert-true "a ray past a box" (not (c_ray (c_box 1 1 1) (c_at 3 0 -10) (c_at 0 0 0) (c_at 0 0 -1) +c_100 +double_0)))
+(assert-true "from in a box" (c_near (c_ray (c_box 1 1 1) (c_at 0 0 0) (c_at 0 0 0) (c_at 0 0 -1) +c_100 +double_0) +double_0))
 
 ;;;;;;;;;
 ; a world
 ;;;;;;;;;
 
-(defq c_w (Collide (n2d 4)) c_a (. c_w :add (c_at 0 0 0) (c_ball 1) +type_a) c_b (. c_w :add (c_at 3 0 0) (c_ball 1) +type_a)
+(defq c_w (Collide +double_4) c_a (. c_w :add (c_at 0 0 0) (c_ball 1) +type_a) c_b (. c_w :add (c_at 3 0 0) (c_ball 1) +type_a)
 	c_c (. c_w :add (c_at 30 0 0) (c_box 1 1 1) +type_b))
-(assert-list-eq "near a place" '(0 1) (c_ids (. c_w :near (doubles (c_d 3 2) +double_0 +double_0) (n2d 1))))
-(assert-list-eq "near, of a mask" '(2) (c_ids (. c_w :near (c_at 30 0 0) (n2d 1) +type_b)))
-(assert-list-eq "near, none of that mask" '() (c_ids (. c_w :near (c_at 30 0 0) (n2d 1) +type_a)))
+(assert-list-eq "near a place" '(0 1) (c_ids (. c_w :near (doubles (c_d 3 2) +double_0 +double_0) +double_1)))
+(assert-list-eq "near, of a mask" '(2) (c_ids (. c_w :near (c_at 30 0 0) +double_1 +type_b)))
+(assert-list-eq "near, none of that mask" '() (c_ids (. c_w :near (c_at 30 0 0) +double_1 +type_a)))
 (assert-eq "none touch yet" 0 (length (. c_w :pairs)))
 (. c_w :move c_b (doubles (c_d 3 2) +double_0 +double_0))
 (assert-eq "moved, they touch" "((0 1))" (str (map (# (slice %0 0 2)) (. c_w :pairs))))
-(assert-list-eq "a ray meets the first" (list c_a) (slice (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) (n2d 100)) 0 1))
-(assert-true "how far along" (c_near (second (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) (n2d 100))) (n2d 9)))
-(assert-list-eq "a ray of a mask, the box" (list c_c) (slice (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) (n2d 100) +double_0 +type_b) 0 1))
-(assert-eq "a ray that meets nothing" :nil (. c_w :cast (c_at -10 5 0) (c_at 1 0 0) (n2d 100)))
+(assert-list-eq "a ray meets the first" (list c_a) (slice (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) +c_100) 0 1))
+(assert-true "how far along" (c_near (second (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) +c_100)) +double_9))
+(assert-list-eq "a ray of a mask, the box" (list c_c) (slice (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) +c_100 +double_0 +type_b) 0 1))
+(assert-eq "a ray that meets nothing" :nil (. c_w :cast (c_at -10 5 0) (c_at 1 0 0) +c_100))
 
 ;a big one, met from cells away
 (defq c_big (. c_w :add (c_at 10 0 0) (c_ball 9) (bit-mask +type_a +type_b)))
@@ -73,7 +75,7 @@
 (assert-eq "its id had again" c_big (. c_w :add (c_at 50 50 50) (c_ball 1) +type_a))
 
 ;touches begun, held and ended
-(defq c_w (Collide (n2d 4)) c_a (. c_w :add (c_at 0 0 0) (c_ball 1) +type_a) c_b (. c_w :add (c_at 5 0 0) (c_ball 1) +type_a))
+(defq c_w (Collide +double_4) c_a (. c_w :add (c_at 0 0 0) (c_ball 1) +type_a) c_b (. c_w :add (c_at 5 0 0) (c_ball 1) +type_a))
 (assert-list-eq "nothing begun" '(0 0 0) (map (const length) (. c_w :touches)))
 (. c_w :move c_b (c_at 1 0 0))
 (assert-list-eq "begun" '(1 0 0) (map (const length) (. c_w :touches)))
@@ -90,14 +92,14 @@
 (assert-eq "and now" 1 (length (. c_w :pairs (lambda (w a b depth way) (if (> depth +double_1) (list depth way))))))
 
 ;a world that wraps: across its edge is near
-(defq c_w (Collide (n2d 4) (doubles (n2d 100) +double_0 (n2d 100)))
+(defq c_w (Collide +double_4 (doubles +c_100 +double_0 +c_100))
 	c_a (. c_w :add (c_at 1 0 50) (c_ball 2) +type_a) c_b (. c_w :add (c_at 99 0 50) (c_ball 2) +type_a))
 (assert-eq "they touch across the edge" 1 (length (. c_w :pairs)))
 (assert-true "the way across it" (c_near (first (. c_w :apart (c_at 1 0 0) (c_at 99 0 0))) +double_-2))
 (assert-list-eq "near across the edge" '(0 1) (c_ids (. c_w :near (c_at 0 0 50) +double_1)))
-(assert-list-eq "a ray across the edge, the one before it" (list c_b) (slice (. c_w :cast (c_at 90 0 50) (c_at 1 0 0) (n2d 20)) 0 1))
+(assert-list-eq "a ray across the edge, the one before it" (list c_b) (slice (. c_w :cast (c_at 90 0 50) (c_at 1 0 0) (const (n2d 20))) 0 1))
 (assert-eq "not round the way it does not wrap" 0
-	(length (. (progn (defq c_v (Collide (n2d 4) (doubles (n2d 100) +double_0 (n2d 100))))
+	(length (. (progn (defq c_v (Collide +double_4 (doubles +c_100 +double_0 +c_100)))
 		(. c_v :add (c_at 0 1 0) (c_ball 1) +type_a) (. c_v :add (c_at 0 99 0) (c_ball 1) +type_a) c_v) :pairs)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -105,7 +107,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;a buoy: a tight body to hit, and a wide sensor for what is near it
-(defq c_w (Collide (n2d 4))
+(defq c_w (Collide +double_4)
 	c_hull (. c_w :attach :buoy (c_at 0 0 0) (c_at 0 0 0) (c_ball 1) +type_a)
 	c_zone (. c_w :attach :buoy (c_at 0 0 0) (c_at 0 0 0) (c_ball 10) +type_a :t)
 	c_rock (. c_w :add (c_at 20 0 0) (c_ball 1) +type_a))
@@ -120,21 +122,21 @@
 (assert-eq "into the hull too, the zone still held" "(1 1 0)" (str (map (const length) (. c_w :touches))))
 (. c_w :move_owner :buoy (c_at 0 0 50))
 (assert-true "the owner moved, its bodies with it"
-	(and (c_near (third (. c_w :centre c_hull)) (n2d 50)) (c_near (third (. c_w :centre c_zone)) (n2d 50))))
+	(and (c_near (third (. c_w :centre c_hull)) (const (n2d 50))) (c_near (third (. c_w :centre c_zone)) (const (n2d 50)))))
 (assert-eq "and the rock left behind, both ended" 2 (length (third (. c_w :touches))))
 (defq c_other (. c_w :add (c_at 0 15 50) (c_ball 10) +type_a :t))
 (assert-eq "two sensors never meet" 0 (length (. c_w :pairs)))
-(assert-eq "a ray goes through a sensor" :nil (. c_w :cast (c_at 0 5 45) (c_at 0 0 1) (n2d 20)))
-(assert-list-eq "a ray meets the hull" (list c_hull) (slice (. c_w :cast (c_at 0 0 30) (c_at 0 0 1) (n2d 30)) 0 1))
+(assert-eq "a ray goes through a sensor" :nil (. c_w :cast (c_at 0 5 45) (c_at 0 0 1) (const (n2d 20))))
+(assert-list-eq "a ray meets the hull" (list c_hull) (slice (. c_w :cast (c_at 0 0 30) (c_at 0 0 1) +c_30) 0 1))
 (assert-eq "the body met, its owner by the owners" :buoy
-	(elem-get (get :owners c_w) (first (. c_w :cast (c_at 0 0 30) (c_at 0 0 1) (n2d 30)))))
+	(elem-get (get :owners c_w) (first (. c_w :cast (c_at 0 0 30) (c_at 0 0 1) +c_30))))
 (assert-eq "a ray from inside a body meets it at once" c_hull
-	(first (. c_w :cast (c_at 0 0 50) (c_at 0 0 1) (n2d 30))))
+	(first (. c_w :cast (c_at 0 0 50) (c_at 0 0 1) +c_30)))
 (assert-eq "a ray of a size meets a body it passes beside" c_hull
-	(first (. c_w :cast (c_at -2 0 30) (c_at 0 0 1) (n2d 30) (n2d 1.5))))
+	(first (. c_w :cast (c_at -2 0 30) (c_at 0 0 1) +c_30 (const (n2d 1.5)))))
 
 ;what is in a region, all of it or some
-(defq c_w (Collide (n2d 4)) c_in (. c_w :add (c_at 2 0 0) (c_ball 1) +type_a) c_edge (. c_w :add (c_at 5 0 0) (c_ball 1) +type_a)
+(defq c_w (Collide +double_4) c_in (. c_w :add (c_at 2 0 0) (c_ball 1) +type_a) c_edge (. c_w :add (c_at 5 0 0) (c_ball 1) +type_a)
 	c_out (. c_w :add (c_at 9 0 0) (c_ball 1) +type_a) c_s (. c_w :add (c_at 1 0 0) (c_ball 1) +type_a :t))
 (defq c_found (. c_w :within (c_ball 5) (c_at 0 0 0)))
 (assert-list-eq "a ball's, sensors not" (list c_in c_edge) (c_ids c_found))
@@ -168,7 +170,7 @@
 ;those sums, in that order, each case a name, its inputs, and what it gave.
 ;A way's 0 may be -0, so each is compared by =
 (defq c_v (lambda (x y z) (doubles (c_d x 10) (c_d y 10) (c_d z 10)))
-	c_tilt (quat-axis-angle (c_v 6 8 0) (/ +double_pi (n2d 5)))
+	c_tilt (quat-axis-angle (c_v 6 8 0) (/ +double_pi +double_5))
 	c_same (lambda (a b) (every (const =) a b)))
 (each (lambda ((name ba qa bb qb d depth way))
 		(defq m (collide-meet ba qa bb qb d))
@@ -198,11 +200,11 @@
 (assert-error "a bound of neither length, not a ball nor a box" (collide-extent (list :box +double_1 +double_1) :nil)
 	{(collide-extent bound q [frame])})
 (assert-true "a ray to a turned box, at its edge"
-	(c_near (collide-ray (c_box 1 1 1) c_eighth (c_at 0 0 0) (doubles (c_d 12 10) +double_0 +double_10) (c_at 0 0 -1) (n2d 100) +double_0)
+	(c_near (collide-ray (c_box 1 1 1) c_eighth (c_at 0 0 0) (doubles (c_d 12 10) +double_0 +double_10) (c_at 0 0 -1) +c_100 +double_0)
 		(- +double_10 (- (sqrt +double_2) (c_d 12 10)))))
 
 ;a world of turned boxes, asked their boxes square to it
-(defq c_w (Collide (n2d 4)) c_t (. c_w :add (c_at 0 0 0) (c_box 1 1 1) +type_a :nil c_eighth))
+(defq c_w (Collide +double_4) c_t (. c_w :add (c_at 0 0 0) (c_box 1 1 1) +type_a :nil c_eighth))
 (assert-true "a body's box square to the world"
 	(progn (bind '(lo hi) (. c_w :aabb c_t)) (and (c_near (first lo) (neg (sqrt +double_2))) (c_near (second hi) +double_1))))
 (defq c_u (. c_w :add (doubles (c_d 22 10) +double_0 +double_0) (c_box 1 1 1) +type_a))
@@ -211,13 +213,13 @@
 (assert-eq "square, they do not" 0 (length (. c_w :pairs)))
 
 ;a ship of two bodies, turned together
-(defq c_w (Collide (n2d 4)) c_hull (. c_w :attach :ship (c_at 0 0 0) (c_at 0 0 0) (c_box 1 1 2) +type_a)
+(defq c_w (Collide +double_4) c_hull (. c_w :attach :ship (c_at 0 0 0) (c_at 0 0 0) (c_box 1 1 2) +type_a)
 	c_gun (. c_w :attach :ship (c_at 0 0 0) (c_at 0 0 3) (c_ball 1) +type_a))
 (. c_w :move_owner :ship (c_at 10 0 0) (quat-axis-angle (doubles +double_0 +double_1 +double_0) (/ +double_pi +double_2)))
-(assert-true "its gun turned round with it" (c_near (first (. c_w :centre c_gun)) (n2d 13)))
-(assert-true "its hull turned" (progn (bind '(lo hi) (. c_w :aabb c_hull)) (c_near (first hi) (n2d 12))))
+(assert-true "its gun turned round with it" (c_near (first (. c_w :centre c_gun)) (const (n2d 13))))
+(assert-true "its hull turned" (progn (bind '(lo hi) (. c_w :aabb c_hull)) (c_near (first hi) (const (n2d 12)))))
 (assert-true "the box of all of it"
-	(progn (bind '(lo hi) (. c_w :aabb_owner :ship)) (and (c_near (first lo) (n2d 8)) (c_near (first hi) (n2d 14)))))
+	(progn (bind '(lo hi) (. c_w :aabb_owner :ship)) (and (c_near (first lo) +double_8) (c_near (first hi) (const (n2d 14))))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; narrow tests, the app's: yes or no
@@ -225,7 +227,7 @@
 
 ;two balls whose bounds meet; one's true shape a cube in it, half size by
 ;its shape, which the app's test reads: as near the cube as a ball reaches
-(defq c_w (Collide (n2d 4)) c_p (. c_w :add (c_at 0 0 0) (c_ball 2) +type_a)
+(defq c_w (Collide +double_4) c_p (. c_w :add (c_at 0 0 0) (c_ball 2) +type_a)
 	c_q (. c_w :add (doubles (c_d 25 10) (c_d 25 10) +double_0) (c_ball 2) +type_a)
 	c_cubed (lambda (w a b)
 		(defq cube (if (. w :shape a) a b) ball (if (= cube a) b a))
@@ -249,7 +251,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;two rocks touching, every 4 calls; the player touching a third, every call
-(defq c_w (Collide (n2d 4)))
+(defq c_w (Collide +double_4))
 (. c_w :every_new 4)
 (defq c_r1 (. c_w :add (c_at 0 0 0) (c_ball 1) +type_a) c_r2 (. c_w :add (c_at 1 0 0) (c_ball 1) +type_a)
 	c_r3 (. c_w :add (c_at 20 0 0) (c_ball 1) +type_a) c_me (. c_w :add (c_at 21 0 0) (c_ball 1) +type_a))
@@ -266,7 +268,7 @@
 
 ;touches: a rock's touch held over the calls it is not tested, ended only
 ;when it is tested and does not
-(defq c_w (Collide (n2d 4)))
+(defq c_w (Collide +double_4))
 (. c_w :every_new 4)
 (defq c_r1 (. c_w :add (c_at 0 0 0) (c_ball 1) +type_a) c_r2 (. c_w :add (c_at 1 0 0) (c_ball 1) +type_a))
 (defq c_seen (map (lambda (_) (map (const length) (. c_w :touches))) (list 0 1 2 3)))
@@ -280,7 +282,7 @@
 ; centres held, moved in place, and a sensor's rate
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defq c_w (Collide (n2d 4)) c_p1 (c_at 0 0 0) c_p2 (c_at 30 0 0)
+(defq c_w (Collide +double_4) c_p1 (c_at 0 0 0) c_p2 (c_at 30 0 0)
 	c_a (. c_w :add c_p1 (c_ball 1) +type_a) c_b (. c_w :add c_p2 (c_ball 1) +type_a))
 (elem-set c_p2 0 (c_d 3 2))
 (assert-eq "moved in place, its pairs at once" 1 (length (. c_w :pairs)))
@@ -290,7 +292,7 @@
 
 ;a rock and its pull, a wide sensor of the same owner on its centre, every
 ;6 calls, the rocks every 2: the sensor's pairs at its own rate
-(defq c_w (Collide (n2d 4)) c_at1 (c_at 0 0 0))
+(defq c_w (Collide +double_4) c_at1 (c_at 0 0 0))
 (. c_w :every_new 2)
 (defq c_rock (. c_w :attach 0 c_at1 :nil (c_ball 1) +type_a) c_zone (. c_w :attach 0 c_at1 :nil (c_ball 20) +type_a :t)
 	c_other (. c_w :add (c_at 10 0 0) (c_ball 1) +type_a))
@@ -304,7 +306,7 @@
 ;has, a sense meets what its mask has and is met by nothing; a body that
 ;meets only its own type passes the other by. No type, or 0, is refused,
 ;and a look for 0
-(defq c_w (Collide (n2d 4))
+(defq c_w (Collide +double_4)
 	c_m_own (. c_w :add (c_at 0 0 0) (c_ball 1) +type_a :nil :nil +type_a)
 	c_m_shy (. c_w :add (c_at 1 0 0) (c_ball 1) +type_b :nil :nil +type_b)
 	c_m_any (. c_w :add (c_at 0 1 0) (c_ball 1) +type_a)
@@ -315,7 +317,7 @@
 (assert-error "a body of no type" (. c_w :add (c_at 5 5 5) (c_ball 1) :nil) {a type or a mask})
 (assert-error "a body of type 0" (. c_w :add (c_at 5 5 5) (c_ball 1) 0) {a type or a mask})
 (assert-error "a body of mask 0" (. c_w :add (c_at 5 5 5) (c_ball 1) +type_a :nil :nil 0) {a type or a mask})
-(assert-error "a look for 0" (. c_w :near (c_at 0 0 0) (n2d 5) 0) {a type or a mask})
+(assert-error "a look for 0" (. c_w :near (c_at 0 0 0) +double_5 0) {a type or a mask})
 
 ;;;;;;;;;;;;;;;;;;;;;;;
 ; the pairs, as every pair asked
@@ -410,11 +412,11 @@
 ;covers too many is with the wide ones, found by every look; one made or
 ;moved since the grid was made is fresh, found as it is, till there are
 ;too many, then the grid is made again; one gone is not found
-(defq c_h (Collide (n2d 10) (c_at 200 200 200))
-	c_long (. c_h :add (c_at 50 50 50) (list :box (n2d 22) +double_1 +double_1) +type_a)
+(defq c_h (Collide +double_10 (c_at 200 200 200))
+	c_long (. c_h :add (c_at 50 50 50) (list :box (const (n2d 22)) +double_1 +double_1) +type_a)
 	c_dot (. c_h :add (c_at 120 120 120) (list :sphere +double_1) +type_a)
-	c_vast (. c_h :add (c_at 100 100 100) (list :sphere (n2d 80)) +type_a)
-	c_pull (. c_h :add (c_at 100 100 100) (list :sphere (n2d 80)) +type_a :t)
+	c_vast (. c_h :add (c_at 100 100 100) (list :sphere (const (n2d 80))) +type_a)
+	c_pull (. c_h :add (c_at 100 100 100) (list :sphere (const (n2d 80))) +type_a :t)
 	+c_items 4 +c_wide 7 +c_fresh_many 100)
 (defun c-cands (p r)
 	; (c-cands p r) -> nums
@@ -427,7 +429,7 @@
 (assert-true "a body in every cell it covers, more than one"
 	(> (length (filter (# (= %0 c_long)) (elem-get (get :broad c_h) +c_items))) 1))
 (assert-eq "and given once, though it is in many of the cells looked in" 1
-	(length (filter (# (= %0 c_long)) (c-cands (c_at 50 50 50) (n2d 30)))))
+	(length (filter (# (= %0 c_long)) (c-cands (c_at 50 50 50) +c_30))))
 (assert-true "one that covers too many cells with the wide ones, a sense too, in no cell"
 	(and (find c_vast (elem-get (get :broad c_h) +c_wide)) (find c_pull (elem-get (get :broad c_h) +c_wide))
 		(not (find c_vast (elem-get (get :broad c_h) +c_items)))))
@@ -437,7 +439,7 @@
 (assert-true "unless senses are asked for"
 	(find c_pull (map (const first) (. c_h :within (c_ball 1) (c_at 150 100 100) :nil :t))))
 (assert-true "a look that covers more cells than there are bodies, all of them"
-	(eql (str (c-cands (c_at 100 100 100) (n2d 90))) (str (nums c_long c_dot c_vast c_pull))))
+	(eql (str (c-cands (c_at 100 100 100) (const (n2d 90)))) (str (nums c_long c_dot c_vast c_pull))))
 ;one moved is fresh: found where it is now, the grid as it was
 (defq c_was (cat (elem-get (get :broad c_h) +c_items)))
 (. c_h :move c_dot (c_at 150 120 120))
@@ -556,7 +558,7 @@
 ;what a sense has in it kept, (:keep): the sweep empties and fills its
 ;nums as it is due, the bodies it meets; its pairs listed all the same,
 ;in a world of no kinds
-(defq c_k (Collide (n2d 4)) c_ka (. c_k :add (c_at 0 0 0) (c_ball 1) +type_a) c_kb (. c_k :add (c_at 30 0 0) (c_ball 1) +type_a)
+(defq c_k (Collide +double_4) c_ka (. c_k :add (c_at 0 0 0) (c_ball 1) +type_a) c_kb (. c_k :add (c_at 30 0 0) (c_ball 1) +type_a)
 	c_ks (. c_k :add (c_at 1 0 0) (c_ball 5) +type_a :t) c_kept (. c_k :keep c_ks) c_kp (. c_k :pairs))
 (assert-true "the body in a sense kept by the sweep" (eql (str c_kept) (str (nums c_ka))))
 (assert-eq "its pair listed all the same" 1 (length c_kp))
@@ -589,4 +591,4 @@
 (assert-error "a place of two numbers" (c-look (nums c_long) (doubles +double_1 +double_1)) c_sig)
 (assert-error "a body there is not" (c-look (nums c_long 99999) (c_at 50 50 50)) c_sig)
 (assert-error "nor one under 0" (c-look (nums -1) (c_at 50 50 50)) c_sig)
-(assert-true "a look of no bodies at all, nothing" (empty? (. (Collide (n2d 10)) :near (c_at 0 0 0) (n2d 5))))
+(assert-true "a look of no bodies at all, nothing" (empty? (. (Collide +double_10) :near (c_at 0 0 0) +double_5)))

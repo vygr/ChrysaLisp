@@ -42,9 +42,9 @@
 (set-long-be set_obj 7 0x0102030405060708)
 (assert-eq "set-*-be at odd places" "00FFFE11223344010203040506070800"
 	(hex-encode (slice set_obj 0 16)))
-(set-double-be set_obj 15 (n2d 1.5))
+(set-double-be set_obj 15 (const (n2d 1.5)))
 (assert-eq "set-double-be, its bits high first" "3FF8000000000000" (hex-encode (slice set_obj 15 23)))
-(assert-eq "get-double-be" (n2d 1.5) (get-double-be set_obj 15))
+(assert-eq "get-double-be" (const (n2d 1.5)) (get-double-be set_obj 15))
 (assert-eq "get-long"  0x123456789ABCDEF0 (get-long raw_obj 8))
 (assert-eq "get-str"   "HELLO" (get-str raw_obj 16 5))
 

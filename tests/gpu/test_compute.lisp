@@ -2,6 +2,7 @@
 
 (import "lib/gpu/compute.inc")
 (import "lib/gpu/shader.inc")
+(import "lib/consts/numbers.inc")
 
 ;n floats, 32 bits each, as a GPU has them, made from doubles
 (defun gc-floats (vals)
@@ -67,12 +68,12 @@
 				(assert-true "a kernel run over 256 floats" (gpu-run gc_double (list gc_src gc_dst) :nil (list (/ gc_n 64) 1 1)))
 				(assert-eq "each one doubled"
 					(gc-floats (map! (# (n2d (* 2 (- (!) 100)))) '() 0 gc_n))
-					(gpu-read gc_dst 0 (fill (floats) gc_n (n2f 0))))
+					(gpu-read gc_dst 0 (fill (floats) gc_n +float_0)))
 				(assert-true "a kernel with uniforms"
-					(gpu-run gc_scale (list gc_src gc_dst) (gc-floats (list (n2d 3) (n2d 1))) (list (/ gc_n 64) 1 1)))
+					(gpu-run gc_scale (list gc_src gc_dst) (gc-floats (list +double_3 +double_1)) (list (/ gc_n 64) 1 1)))
 				(assert-eq "each one times 3 and plus 1"
 					(gc-floats (map! (# (n2d (+ 1 (* 3 (- (!) 100))))) '() 0 gc_n))
-					(gpu-read gc_dst 0 (fill (floats) gc_n (n2f 0))))
+					(gpu-read gc_dst 0 (fill (floats) gc_n +float_0)))
 				(gpu-buffer-free gc_src)
 				(gpu-buffer-free gc_dst)
 				(gpu-kernel-free gc_double)

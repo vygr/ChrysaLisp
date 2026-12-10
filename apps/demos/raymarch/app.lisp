@@ -3,6 +3,7 @@
 (import "gui/lisp.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/media/flm.inc")
+(import "lib/consts/numbers.inc")
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; The Raymarch film. A shader is drawn for each frame of a flight into
@@ -25,7 +26,7 @@
 	+film_bits 24
 	+width 600 +height 600 +line_batch 8
 	+timer_rate (/ 1000000 60)
-	+num_frames 40 frame_idx 0 z_start (n2d -3.0) z_dist (n2d 2.0)
+	+num_frames 40 frame_idx 0 z_start +double_-3 z_dist +double_2
 	select :nil render :nil film :nil
 	film_time 0 frame_time 0 frame_us 0 save_us 0 first_frame :nil
 	;the film is made

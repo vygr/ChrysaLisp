@@ -3,6 +3,7 @@
 (import "lib/consts/numbers.inc")
 
 (import "lib/media/mp3.inc")
+(defq +m3_100 (n2d 100))
 
 ;the pcm's peak; a click, how long and its pitch; the tones, A 440, E
 ;660 and A's third 1320, and one of 2000; how loud the left and right
@@ -19,7 +20,7 @@
 ;blocks. tone22_mp3.mp3 is the tone of the first at 22050, MPEG-2, 48
 ;kbit/s. The samples come 2257 late, LAME's first frame of its tag, 1152
 ;of nothing, and its delay of 1105; of MPEG-2 1105 late, 576 and 529
-(defq m3_late 2257 m3_rate 44100 m3_two_pi (* (n2d 2) (n2d 3.14159265)))
+(defq m3_late 2257 m3_rate 44100 m3_two_pi (* +double_2 (const (n2d 3.14159265))))
 
 (defun m3-decode (file)
 	; (m3-decode file) -> (frames bad left right)
@@ -46,29 +47,29 @@
 (assert-eq "tone: every frame decodes" 0 bad)
 (assert-eq "tone: 1152 samples a frame a side" (* frames 1152) (length left))
 (assert-true "tone: the left is the 440 it was"
-	(> (m3-ratio left (# (* +double_1/4 (sin (* m3_two_pi +tone_a %0)))) 4000 10000) (n2d 100)))
+	(> (m3-ratio left (# (* +double_1/4 (sin (* m3_two_pi +tone_a %0)))) 4000 10000) +m3_100))
 (assert-true "tone: the right is the 660 it was"
-	(> (m3-ratio right (# (* +double_1/4 (sin (* m3_two_pi +tone_e %0)))) 4000 10000) (n2d 100)))
+	(> (m3-ratio right (# (* +double_1/4 (sin (* m3_two_pi +tone_e %0)))) 4000 10000) +m3_100))
 
 (bind '(frames bad left right) (m3-decode "tests/streams/data/clicks_mp3.mp3"))
 (assert-eq "clicks: every frame decodes, middle and side and short blocks" 0 bad)
 (assert-true "clicks: the left between the clicks is as it was"
-	(> (m3-ratio left (# (+ (* +left_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0))))) 4000 10000) (n2d 100)))
+	(> (m3-ratio left (# (+ (* +left_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0))))) 4000 10000) +m3_100))
 (assert-true "clicks: the left's click at a quarter second is the click it was"
 	(> (m3-ratio left (# (+ (* +left_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0)))
-					(* +click_loud (m3-click %0)))) 10825 11425) (n2d 100)))
+					(* +click_loud (m3-click %0)))) 10825 11425) +m3_100))
 (assert-true "clicks: the right, of its own 2000 too, is as it was"
 	(> (m3-ratio right (# (+ (* +right_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0)))
-					(* +hum_loud (sin (* m3_two_pi +tone_b %0))))) 4000 10000) (n2d 100)))
+					(* +hum_loud (sin (* m3_two_pi +tone_b %0))))) 4000 10000) +m3_100))
 
 (setq m3_late 1105 m3_rate 22050)
 (bind '(frames bad left right) (m3-decode "tests/streams/data/tone22_mp3.mp3"))
 (assert-eq "MPEG-2: every frame decodes, its scale factors" 0 bad)
 (assert-eq "MPEG-2: 576 samples a frame a side" (* frames 576) (length left))
 (assert-true "MPEG-2: the left is the 440 it was"
-	(> (m3-ratio left (# (* +double_1/4 (sin (* m3_two_pi +tone_a %0)))) 2000 5000) (n2d 100)))
+	(> (m3-ratio left (# (* +double_1/4 (sin (* m3_two_pi +tone_a %0)))) 2000 5000) +m3_100))
 (assert-true "MPEG-2: the right is the 660 it was"
-	(> (m3-ratio right (# (* +double_1/4 (sin (* m3_two_pi +tone_e %0)))) 2000 5000) (n2d 100)))
+	(> (m3-ratio right (# (* +double_1/4 (sin (* m3_two_pi +tone_e %0)))) 2000 5000) +m3_100))
 
 ;a file as a reel, its frames found as they are wanted: each the frame
 ;mp3-frames finds, after LAME's of Info, in order and by a seek, and

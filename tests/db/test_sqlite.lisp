@@ -2,6 +2,7 @@
 ;types, b-trees read in order and built dense, against files sqlite3 made
 (import "lib/sqlite/format.inc")
 (import "lib/sqlite/parse.inc")
+(import "lib/consts/numbers.inc")
 
 (report-header "SQLite: varints")
 
@@ -31,18 +32,19 @@
 		-9223372036854775808)))
 
 (report-header "SQLite: records")
+(defq +sq_1_5 (n2d 1.5) +sq_9007199254740992 (n2d 9007199254740992))
 
 (defq all_kinds (list :nil 0 1 -1 127 -128 128 32767 -32769 8388607 -8388609
 	2147483647 -2147483649 140737488355327 -140737488355329 9223372036854775807
-	-9223372036854775808 (n2d 1.5) (str-to-double "-1e300") "" "héllo"
+	-9223372036854775808 +sq_1_5 (str-to-double "-1e300") "" "héllo"
 	(push (bytes) (hex-str "00ff10")) (bytes)))
 
 (assert-list-eq "record round trip" all_kinds (sqlite-record (sqlite-record-str all_kinds)))
 (assert-eq "record of integers by size" (hex-str "0a080901020304050601ff0080ff7fffff7fffffffff7fffffff000080000000000080")
 	(sqlite-record-str (list 0 1 -1 128 -32769 -8388609 -2147483649 140737488355328 -128)))
 (assert-eq "record text and blob" (hex-str "03110e6869ff") (sqlite-record-str (list "hi" (push (bytes) (hex-str "ff")))))
-(assert-eq "record fixed as double" (sqlite-record-str (list (n2d 1.5))) (sqlite-record-str (list 1.5)))
-(assert-eq "record float as double" (sqlite-record-str (list (n2d -0.25))) (sqlite-record-str (list (n2f -0.25))))
+(assert-eq "record fixed as double" (sqlite-record-str (list +sq_1_5)) (sqlite-record-str (list 1.5)))
+(assert-eq "record float as double" (sqlite-record-str (list +double_-1/4)) (sqlite-record-str (list +float_-1/4)))
 (assert-eq "record of no values" (hex-str "01") (sqlite-record-str (list)))
 (assert-list-eq "record of none read" '() (sqlite-record (hex-str "01")))
 (assert-eq "record a sym as text" (sqlite-record-str (list ":t")) (sqlite-record-str (list :t)))
@@ -54,10 +56,10 @@
 
 (test-cases
 	(sqlite-compare :nil 0) -1
-	(sqlite-compare 1 (n2d 1.0)) 0
-	(sqlite-compare (n2d 0.5) 1) -1
-	(sqlite-compare 9007199254740993 (n2d 9007199254740992)) 1
-	(sqlite-compare (n2d 9007199254740992) 9007199254740992) 0
+	(sqlite-compare 1 +double_1) 0
+	(sqlite-compare +double_1/2 1) -1
+	(sqlite-compare 9007199254740993 +sq_9007199254740992) 1
+	(sqlite-compare +sq_9007199254740992 9007199254740992) 0
 	(sqlite-compare 99 "1") -1
 	(sqlite-compare "b" "a") 1
 	(sqlite-compare "z" (bytes)) -1
@@ -96,13 +98,13 @@
 	(sqlite-record (second (first schema))))
 (assert-eq "kinds.db rows" 11 (length rows))
 (assert-list-eq "kinds.db rowids" '(1 2 3 4 5 6 7 8 9 10 11) (map (const first) rows))
-(assert-list-eq "kinds.db row 1" (list :nil 0 (n2d 1.5) "hello" (push (bytes) (hex-str "00ff10")) :nil)
+(assert-list-eq "kinds.db row 1" (list :nil 0 +sq_1_5 "hello" (push (bytes) (hex-str "00ff10")) :nil)
 	(sqlite-record (second (first rows))))
 (assert-list-eq "kinds.db row 3" (list :nil -1 0 "héllo" (push (bytes) "A") "x")
 	(sqlite-record (second (elem-get rows 2))))
 (assert-list-eq "kinds.db ints" '(127 128 32767 32768 8388608 2147483647 140737488355327 9223372036854775807)
 	(map! (# (second (sqlite-record (second %0)))) (list rows) 3 -1))
-(assert-list-eq "kinds.db more ints" (list (n2d 1.0) 128 -129 8388607 -8388609 2147483648 140737488355328 -9223372036854775808)
+(assert-list-eq "kinds.db more ints" (list +double_1 128 -129 8388607 -8388609 2147483648 140737488355328 -9223372036854775808)
 	(map! (# (last (sqlite-record (second %0)))) (list rows) 3 -1))
 (assert-eq "kinds.db 1e300" (str-to-double "1e300") (elem-get (sqlite-record (second (elem-get rows 3))) 2))
 
@@ -195,7 +197,7 @@
 (assert-eq "quoted name" "odd name" (get :name info))
 (assert-list-eq "names" '("a" "b" "c" "d e") (map (# (get :name %0)) (get :cols info)))
 (assert-list-eq "types" '("varchar(10,2)" "double" "" "numeric") (map (# (get :type %0)) (get :cols info)))
-(assert-list-eq "defaults" (list "x'y" (n2d -1.5) 7 :nil) (map (# (get :default %0)) (get :cols info)))
+(assert-list-eq "defaults" (list "x'y" (const (n2d -1.5)) 7 :nil) (map (# (get :default %0)) (get :cols info)))
 (assert-list-eq "not null" '(:t :nil :nil :nil) (map (# (get :notnull %0)) (get :cols info)))
 (assert-eq "check" :t (get :check info))
 (assert-eq "no rowid alias of two" :nil (get :ipk info))
@@ -221,8 +223,8 @@
 
 (report-header "SQLite: keys sorted by their bytes")
 
-(defq mixed (list :nil 0 -1 1 (n2d 0.5) (n2d -0.5) (str-to-double "-1e300") (str-to-double "1e300")
-	9223372036854775807 -9223372036854775808 9007199254740993 (n2d 9007199254740992) (n2d 2)
+(defq mixed (list :nil 0 -1 1 +double_1/2 +double_-1/2 (str-to-double "-1e300") (str-to-double "1e300")
+	9223372036854775807 -9223372036854775808 9007199254740993 +sq_9007199254740992 +double_2
 	"" "a" "ab" "a\x00b" "b" "\xff" (bytes) (push (bytes) "\x00") (push (bytes) "a")))
 (defq pairs (reduce (lambda (out a) (reduce (lambda (out b) (push out (list a b))) mixed out)) mixed (list)))
 (assert-true "the bytes sort as the values" (every (lambda ((a b))
@@ -234,5 +236,5 @@
 			k (cmp (sqlite-sort-key (list 1 a) '(:nil :t)) (sqlite-sort-key (list 1 b) '(:nil :t))))
 		(cond ((< c 0) (< k 0)) ((> c 0) (> k 0)) ((= k 0))))
 	pairs))
-(assert-true "-0.0 is 0.0" (eql (sqlite-sort-key (list (n2d 0))) (sqlite-sort-key (list (neg (n2d 0))))))
-(assert-true "an integer is its double" (eql (sqlite-sort-key (list 2)) (sqlite-sort-key (list (n2d 2)))))
+(assert-true "-0.0 is 0.0" (eql (sqlite-sort-key (list +double_0)) (sqlite-sort-key (list (neg +double_0)))))
+(assert-true "an integer is its double" (eql (sqlite-sort-key (list 2)) (sqlite-sort-key (list +double_2))))

@@ -1,4 +1,6 @@
 (report-header "Vector, Fixed & Double Edges: signs, rounding, in place results")
+(import "lib/consts/numbers.inc")
+(defq +ve_1_5 (n2d 1.5) +ve_m5_9 (n2d -5.9) +ve_m1_5 (n2d -1.5) +ve_1000 (n2d 1000))
 
 ; --- nums ---
 (test-cases
@@ -74,55 +76,55 @@
 
 ; --- conversions ---
 (test-cases
-	(n2i 1.0) 1				(n2i 5.9) 5
-	(n2q 2) 2.0				(n2q -2) -2.0
-	(n2i (n2q 7)) 7
-	(n2q (n2d 1.5)) 1.5
-	(n2i (n2d 1.5)) 1
+	(n2i 1.0) 1				(n2i 5.9) 5 ;check off
+	(n2q 2) 2.0				(n2q -2) -2.0 ;check off
+	(n2i (n2q 7)) 7 ;check off
+	(n2q +ve_1_5) 1.5
+	(n2i +ve_1_5) 1
 	;n2i is the fastest conversion for each type, with no rounding mode, so
 	;for a negative value with a fraction a fixed goes down, a double toward zero
-	(n2i -5.9) -6
-	(n2i (n2d -5.9)) -5
+	(n2i -5.9) -6 ;check off
+	(n2i +ve_m5_9) -5
 	;use floor or ceil first when the direction matters
 	(n2i (floor -5.9)) -6
-	(n2i (floor (n2d -5.9))) -6
+	(n2i (floor +ve_m5_9)) -6
 	(n2i (ceil -5.9)) -5
-	(n2i (ceil (n2d -5.9))) -5
-	(n2i -5.0) -5
-	(n2i (n2d -5.0)) -5
+	(n2i (ceil +ve_m5_9)) -5
+	(n2i -5.0) -5 ;check off
+	(n2i +double_-5) -5
 	(type-of 1.0) '(:num :fixed)
-	(type-of (n2d 1)) '(:num :fixed :double))
+	(type-of +double_1) '(:num :fixed :double))
 
 (assert-true "fixed? fixed" (fixed? 1.0))
 (assert-true "fixed? num" (not (fixed? 1)))
-(assert-true "double? double" (double? (n2d 1)))
+(assert-true "double? double" (double? +double_1))
 (assert-true "double? fixed" (not (double? 1.0)))
-(assert-true "num? double" (num? (n2d 1)))
+(assert-true "num? double" (num? +double_1))
 
 ; --- doubles ---
 (test-cases
-	(n2i (+ (n2d 1) (n2d 2))) 3
-	(n2i (* (n2d 3) (n2d 4))) 12
-	(n2q (/ (n2d 1) (n2d 4))) 0.25
-	(n2i (neg (n2d 5))) -5
-	(n2q (abs (n2d -1.5))) 1.5
-	(n2q (sqrt (n2d 4))) 2.0
-	(n2q (floor (n2d -1.5))) -2.0
-	(n2q (ceil (n2d -1.5))) -1.0
-	(n2q (frac (n2d 1.75))) 0.75
-	(n2q (recip (n2d 4))) 0.25
-	(< (n2d 1) (n2d 2)) :t
-	(= (n2d 1) (n2d 1)) :t
-	(eql (n2d 1.5) (n2d 1.5)) :t
-	(double-to-str (n2d 1.5)) "1.5"
-	(double-to-str (exp (n2d 1000))) "nan"
-	(double-to-str (log (n2d 0))) "nan"
-	(double-to-str (- (exp (n2d 1000)) (exp (n2d 1000)))) "nan"
-	(double-to-str (n2f (exp (n2d 1000)))) "nan"
+	(n2i (+ +double_1 +double_2)) 3
+	(n2i (* +double_3 +double_4)) 12
+	(n2q (/ +double_1 +double_4)) 0.25
+	(n2i (neg +double_5)) -5
+	(n2q (abs +ve_m1_5)) 1.5
+	(n2q (sqrt +double_4)) 2.0
+	(n2q (floor +ve_m1_5)) -2.0
+	(n2q (ceil +ve_m1_5)) -1.0
+	(n2q (frac (const (n2d 1.75)))) 0.75
+	(n2q (recip +double_4)) 0.25
+	(< +double_1 +double_2) :t
+	(= +double_1 +double_1) :t
+	(eql +ve_1_5 +ve_1_5) :t
+	(double-to-str +ve_1_5) "1.5"
+	(double-to-str (exp +ve_1000)) "nan"
+	(double-to-str (log +double_0)) "nan"
+	(double-to-str (- (exp +ve_1000) (exp +ve_1000))) "nan"
+	(double-to-str (n2f (exp +ve_1000))) "nan"
 	;a 0 with its sign set never came back from it
-	(double-to-str (* (n2d -1) (n2d 0))) "0.0"
-	(double-to-str (neg (n2d 0))) "0.0"
-	(double-to-str (n2f (* (n2d -1) (n2d 0)))) "0.0"
+	(double-to-str (* +double_-1 +double_0)) "0.0"
+	(double-to-str (neg +double_0)) "0.0"
+	(double-to-str (n2f (* +double_-1 +double_0))) "0.0"
 	(n2q (str-to-double "1.5")) 1.5
 	(n2q (str-to-double "-0.25")) -0.25
 	(n2q (str-to-double "1e2")) 100.0
@@ -144,12 +146,12 @@
 	(n2i (nums-dot (slice ve_d9 0 1) (slice ve_r9 0 1))) 9)
 
 ;the first plus the second times a scale, as a scale then an add, in place
-(defq ve_x (doubles (n2d 1) (n2d 2) (n2d 3)) ve_y (doubles (n2d 4) (n2d 5) (n2d 6)))
+(defq ve_x (doubles +double_1 +double_2 +double_3) ve_y (doubles +double_4 +double_5 +double_6))
 (assert-list-eq "nums-add-scaled doubles"
-	(map (const n2i) (nums-add-scaled ve_x ve_y (n2d 2))) '(9 12 15))
+	(map (const n2i) (nums-add-scaled ve_x ve_y +double_2)) '(9 12 15))
 (assert-true "nums-add-scaled doubles same as scale then add"
-	(eql (nums-add-scaled ve_x ve_y (n2d 0.375)) (nums-add ve_x (nums-scale ve_y (n2d 0.375)))))
-(nums-add-scaled ve_x ve_y (n2d -1) ve_x)
+	(eql (nums-add-scaled ve_x ve_y (const (n2d 0.375))) (nums-add ve_x (nums-scale ve_y (const (n2d 0.375))))))
+(nums-add-scaled ve_x ve_y +double_-1 ve_x)
 (assert-list-eq "nums-add-scaled doubles in place" (map (const n2i) ve_x) '(-3 -3 -3))
 
 ;nums-convert, every kind into every kind, each element as its scalar's
@@ -176,5 +178,5 @@
 	(ve-shown (nums-convert (elem-get ve_kinds 0) (doubles))) '(-2.0 -1.0 0.0 0.0 3.0)
 	(ve-shown (nums-convert (elem-get ve_kinds 2) (floats))) '(-2.5 -1.0 0.0 0.75 3.0))
 (assert-eq "nums-convert into a longer, made the source's length" 2
-	(length (nums-convert (floats (n2f 1) (n2f 2)) (doubles (n2d 9) (n2d 9) (n2d 9)))))
+	(length (nums-convert (floats +float_1 +float_2) (doubles +double_9 +double_9 +double_9))))
 (assert-error "nums-convert of a list" (nums-convert (list 1) (nums)) {(nums-convert src dst [signed]) wrong_types})

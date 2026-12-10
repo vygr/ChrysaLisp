@@ -16,6 +16,7 @@
 (import "./craft.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
+(import "lib/consts/numbers.inc")
 
 ;A flight over a land that is made as it goes, drawn by a (Render-tris),
 ;lib/gpu/render_farm.inc, which has the GPU draw it, or on a host with
@@ -101,11 +102,11 @@
 	;the moon: the way to it, opposite the sun, (day-now), how far, in
 	;front of the sky and behind the land near by, how big, how it leans and
 	;how fast it turns, a second
-	moon_way (doubles (n2d -0.646) (n2d 0.188) (n2d 0.74)) +moon_far (n2d 680) +moon_size (n2d 52)
+	moon_way (doubles (const (n2d -0.646)) (const (n2d 0.188)) (const (n2d 0.74))) +moon_far (n2d 680) +moon_size (n2d 52)
 	+moon_lean (n2d 0.12) +moon_turn (n2d 0.02) moon_map :nil
 	;the sun, and the haze at the horizon and the blue above
-	sun (doubles (n2d 0.55) (n2d 0.42) (n2d -0.72)) haze (doubles (n2d 0.74) (n2d 0.80) (n2d 0.86))
-	above (doubles (n2d 0.28) (n2d 0.46) (n2d 0.78))
+	sun (doubles (const (n2d 0.55)) (const (n2d 0.42)) (const (n2d -0.72))) haze (doubles (const (n2d 0.74)) (const (n2d 0.80)) (const (n2d 0.86)))
+	above (doubles (const (n2d 0.28)) (const (n2d 0.46)) (const (n2d 0.78)))
 	;the day: where the sun is, the light that lights the land, the sun's by
 	;day and the moon's by night, its colour, and how it shines off water;
 	;and where in the day it starts, where it was last, (day-now)

@@ -13,6 +13,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/vector.inc")
+(import "lib/consts/numbers.inc")
 
 ;the steps of (rnd), as many as (random) is asked for
 (defq +sky_steps 1000000 +sky_steps_d (n2d 1000000))
@@ -47,7 +48,7 @@
 	pillars_across (sky-unit (sky-cross pillars_at (doubles +double_0 +double_1 +double_0)))
 	pillars_up (sky-cross pillars_across pillars_at)
 	+pillars_tall (n2d 0.4770)
-	pillars_size (doubles (* +pillars_tall (/ (n2d 6780) (n2d 7071))) +pillars_tall)
+	pillars_size (doubles (* +pillars_tall (/ (const (n2d 6780)) (const (n2d 7071)))) +pillars_tall)
 	;the sun, off to one side and behind, so it lights what is seen from
 	;the side
 	sun_at (sky-way 0.85 0.3 0.45)
@@ -59,5 +60,5 @@
 	;white, and the Pillars' nebula's, from their way, its teal and blue,
 	;nearly half the sun's. A nebula is a great glow of the sky, not a
 	;point: its light wraps round a rock further than the sun's
-	sun_light (doubles (n2d 1.0) (n2d 0.94) (n2d 0.84))
-	pillars_light (nums-scale (doubles (n2d 0.55) (n2d 0.85) (n2d 1.0)) (n2d 0.45)))
+	sun_light (doubles +double_1 (const (n2d 0.94)) (const (n2d 0.84)))
+	pillars_light (nums-scale (doubles (const (n2d 0.55)) (const (n2d 0.85)) +double_1) (const (n2d 0.45))))

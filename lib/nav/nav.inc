@@ -27,6 +27,7 @@
 (import "././math/quaternion.inc")
 (import "./graph.inc")
 (import "./path.inc")
+(import "././consts/numbers.inc")
 
 ;module
 (env-push)
@@ -338,14 +339,14 @@
 		:cruise +double_1 :speed_k +double_2 :stop :nil :slow_from +double_4
 		;how it turns, its spring, its share a second, as fast as it may, and
 		;how many times the time its turn takes it aims from ahead
-		:steer :spring :k +double_1 :zeta +double_1 :rate +double_1 :turn_most +double_pi :predict (n2d 1.5)
+		:steer :spring :k +double_1 :zeta +double_1 :rate +double_1 :turn_most +double_pi :predict (const (n2d 1.5))
 		;on a path, how many places on it looks for where it is, and how far
 		;ahead it aims, seconds and at least; places of a path how far apart,
 		;how often smoothed; how near is there
 		:look 8 :lead +double_1 :lead_least +double_1 :step +double_1 :smooth 2 :near +double_1
 		;up: the world's, from how far across it is kept, over how much more;
 		;a lean into a turn, the most
-		:world_up +nav_y :upright_from (n2d 0.2) :upright_over (n2d 0.3) :lean +double_1 :lean_most +double_1
+		:world_up +nav_y :upright_from +double_1/5 :upright_over (const (n2d 0.3)) :lean +double_1 :lean_most +double_1
 		;a field, how clear of it to keep its aim and its body, the step of
 		;its slope; a cone of ways, how wide, rings and ways a ring, how much
 		;to keep to the side it went round last, and that side
@@ -354,7 +355,7 @@
 		;a tour, a wander, a pointer's stick, how far it reaches, its dead
 		;middle and its bend, and the share a second a player's turn goes, and
 		;how fast at most
-		:tour (list) :tour_at -1 :home (cat at) :wander (n2d 20) :wander_ok :nil :stick :nil :stick_reach +double_1
+		:tour (list) :tour_at -1 :home (cat at) :wander (const (n2d 20)) :wander_ok :nil :stick :nil :stick_reach +double_1
 		:stick_dead +double_0 :stick_bend +double_1 :point_rate +double_4 :point_most +double_1
 		;stuck: gone less in so many seconds than so much of its cruise
 		:stuck_secs +double_2 :stuck_least +double_1/4 :stuck_at (cat at) :stuck_for +double_0

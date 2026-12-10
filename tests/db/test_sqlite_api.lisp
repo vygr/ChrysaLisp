@@ -2,6 +2,7 @@
 ;writing them and new ones, affinity, constraints, transactions, the commit's
 ;copy and its mark, and what it refuses
 (import "lib/sqlite/sqlite.inc")
+(import "lib/consts/numbers.inc")
 
 (defq tmp (str "tests/tmp_sqlite_api_" (pii-pid) ".db"))
 
@@ -28,9 +29,9 @@
 (assert-error "no such table" (sql-select db "nope") "SQLite no such table: nope")
 (assert-error "no such column" (sql-select db "p" :columns '("nope")) "SQLite no such column: nope")
 (defq db (sql-open "tests/db/data/kinds.db"))
-(assert-list-eq "REAL whole numbers as doubles" (list (n2d 0) (n2d 3))
+(assert-list-eq "REAL whole numbers as doubles" (list +double_0 +double_3)
 	(map (const third) (sql-select db "t" :where (# (find (first %0) '(3 6))))))
-(assert-list-eq "row of every kind" (list 1 0 (n2d 1.5) "hello" (push (bytes) (hex-decode "00ff10")) :nil)
+(assert-list-eq "row of every kind" (list 1 0 (const (n2d 1.5)) "hello" (push (bytes) (hex-decode "00ff10")) :nil)
 	(sql-rowid db "t" 1))
 
 (report-header "SQLite API: a new file")
@@ -48,10 +49,10 @@
 (assert-eq "insert rowid given" 10 (sql-insert db "a" (list 10 :nil "x" (bytes) :nil "1e3")))
 (assert-eq "rowid after the last" 11 (sql-insert db "a" (list :nil 2 "y" :nil 2.5 "abc")))
 (assert-list-eq "affinities applied" (list
-		(list 1 12 "12" "12" (n2d 12) 12)
-		(list 2 (n2d 1.5) "none" :nil (n2d 3) :nil)
+		(list 1 12 "12" "12" (const (n2d 12)) 12)
+		(list 2 (const (n2d 1.5)) "none" :nil +double_3 :nil)
 		(list 10 :nil "x" (bytes) :nil 1000)
-		(list 11 2 "y" :nil (n2d 2.5) "abc"))
+		(list 11 2 "y" :nil (const (n2d 2.5)) "abc"))
 	(sql-select db "a"))
 (assert-error "NOT NULL" (sql-insert db "a" (list :nil 1 :nil :nil :nil :nil)) "SQLite NOT NULL constraint failed: a.t")
 (assert-error "UNIQUE" (sql-insert db "a" (list :nil 1 "z" :nil :nil 1000)) "SQLite UNIQUE constraint failed: a")
@@ -73,8 +74,8 @@
 
 (defq db (sql-open tmp))
 (assert-list-eq "rows read back" (list
-		(list 1 24 "12" "12" (n2d 12) 12)
-		(list 5 2 "y" :nil (n2d 2.5) "abc")
+		(list 1 24 "12" "12" (const (n2d 12)) 12)
+		(list 5 2 "y" :nil (const (n2d 2.5)) "abc")
 		(list 10 :nil "x" (bytes) :nil 1000)
 		(list 12 0 "w" :nil :nil :nil))
 	(sql-select db "a"))

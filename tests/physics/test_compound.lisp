@@ -3,6 +3,7 @@
 (import "lib/physics/collide.inc")
 (import "lib/physics/move.inc")
 (import "lib/physics/bake.inc")
+(import "lib/consts/numbers.inc")
 
 ;the one type of the bodies here
 (bits +type 0
@@ -14,8 +15,8 @@
 
 ;a thing of two parts: a box of a turn of its own out on x, a ball out
 ;the other way, each its bound baked, the owner the thing
-(defq tc_fit (quat-axis-angle (tc-at 1 0 0) (n2d 0.4)) tc_quarter (quat-axis-angle (tc-at 0 0 1) (* +double_pi +double_1/2))
-	tc_world (Collide (n2d 4)) tc_centre (tc-at 50 50 50)
+(defq tc_fit (quat-axis-angle (tc-at 1 0 0) (const (n2d 0.4))) tc_quarter (quat-axis-angle (tc-at 0 0 1) (* +double_pi +double_1/2))
+	tc_world (Collide +double_4) tc_centre (tc-at 50 50 50)
 	tc_box (. tc_world :attach :thing tc_centre (tc-at 2 0 0) (list :box +double_1 +double_1/2 +double_1/4) +type_a :nil :nil tc_fit)
 	tc_ball (. tc_world :attach :thing tc_centre (tc-at -2 0 0) (list :sphere +double_1) +type_a))
 (assert-true "a part of a turn of its own, turned so" (eql (str (. tc_world :turned tc_box)) (str tc_fit)))
@@ -31,7 +32,7 @@
 	(and (tc-near? (. tc_world :centre tc_box) (tc-at 60 52 50))
 		(eql (str (. tc_world :turned tc_box)) (str (quat-mul tc_quarter tc_fit)))))
 (bind '(tc_lo tc_hi) (. tc_world :aabb_owner :thing))
-(assert-true "the thing's box over both parts" (and (<= (elem-get tc_lo 1) (n2d 47)) (>= (elem-get tc_hi 1) (n2d 53))))
+(assert-true "the thing's box over both parts" (and (<= (elem-get tc_lo 1) (const (n2d 47))) (>= (elem-get tc_hi 1) (const (n2d 53)))))
 
 ;one body moves the thing: a hit off its middle spins it, one through its
 ;middle does not
@@ -62,7 +63,7 @@
 ;turned with it
 (defq tc_m (tc-mover))
 (. tc_m :hit 0 1 (tc-at 1 0 0) +double_0 +double_0 +double_0 :nil (tc-at 1 1 0))
-(times 30 (. tc_m :step (/ +double_1 (n2d 60))))
+(times 30 (. tc_m :step (/ +double_1 (const (n2d 60)))))
 (defq tc_turn (slice (elem-get (get :spins tc_m) 0) 3 7))
 (. tc_world :move_owner :thing (tc-at 60 50 50) tc_turn)
 (assert-true "the thing turned by its spin, its part with it"

@@ -1,4 +1,5 @@
 (report-header "Raw kinds: bytes, shorts and ints, storage of raw bits at their width")
+(import "lib/consts/numbers.inc")
 
 ;an element is its bits: read as a num, never sign extended; written, its
 ;low bits. They are arrays and not nums, no maths
@@ -51,9 +52,9 @@
 
 ;floats share the ints' storage, and are what they were
 (test-cases
-	(length (floats (n2f 1.5) (n2f 2.5))) 2
-	(str (slice (floats (n2f 1.0) (n2f 2.0) (n2f 3.0)) 1 3)) (str (floats (n2f 2.0) (n2f 3.0)))
-	(elem-get (floats (n2f 1.0) (n2f 2.0)) 1) (n2f 2.0))
+	(length (floats (const (n2f 1.5)) (const (n2f 2.5)))) 2
+	(str (slice (floats +float_1 +float_2 +float_3) 1 3)) (str (floats +float_2 +float_3))
+	(elem-get (floats +float_1 +float_2) 1) +float_2)
 
 ;for maths, nums-convert: of a raw kind into numbers, read signed if asked;
 ;of numbers into a raw kind, each an integer, its low bits
@@ -64,12 +65,12 @@
 	(str (nums-convert (bytes 1 255 128 127) (nums) :t)) "(1 -1 -128 127)"
 	(str (nums-convert (ints 1 -1) (nums) :t)) "(1 -1)"
 	(str (nums-convert (shorts 3 -2) (fixeds) :t)) "(3.00000 -2.00000)"
-	(str (nums-convert (shorts 3 -2) (floats) :t)) (str (floats (n2f 3.0) (n2f -2.0)))
-	(str (nums-convert (shorts 3 -2) (doubles) :t)) (str (doubles (n2d 3) (n2d -2)))
+	(str (nums-convert (shorts 3 -2) (floats) :t)) (str (floats +float_3 +float_-2))
+	(str (nums-convert (shorts 3 -2) (doubles) :t)) (str (doubles +double_3 +double_-2))
 	(str (nums-convert (nums 1 -1 70000) (shorts))) "(1 65535 4464)"
 	(str (nums-convert (fixeds 1.5 300.0) (bytes))) "(1 44)"
-	(str (nums-convert (floats (n2f 1.5) (n2f -2.0)) (ints))) "(1 4294967294)"
-	(str (nums-convert (doubles (n2d 3) (n2d -4)) (shorts))) "(3 65532)")
+	(str (nums-convert (floats (const (n2f 1.5)) +float_-2) (ints))) "(1 4294967294)"
+	(str (nums-convert (doubles +double_3 +double_-4) (shorts))) "(3 65532)")
 (assert-error "raw to raw is refused" (nums-convert (shorts 1) (bytes)) {(nums-convert src dst [signed]) wrong_types})
 (assert-error "and a list" (nums-convert (list 1 2) (nums)) {(nums-convert src dst [signed]) wrong_types})
 

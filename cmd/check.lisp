@@ -105,14 +105,18 @@
             written as one, \q\\n\q, with the escape the reader
             has for it, \\r \\f \\v \\n \\t \\q \\b \\\\, the
             char itself, or \\x and its code.
-    conv    (n2d 60) in a function, or (const (n2d 60)), (n2f)
-            the same, of a number written there: made each time
-            it runs, or an instance of its own where it is. A
-            +name in a defq at the top of the file is the one
-            instance, prebound where it is used, and says what
-            it is; the library's, lib/consts/numbers.inc, where
-            it has the number, +double_3, +double_1/4. (n2i 60)
-            and (n2q 60) are 60 and 60.0, written so.
+    conv    (n2d 60), (n2f) the same, of a number written
+            there, anywhere, in a function or at the top: made
+            each time it runs. (const (n2d 60)) where it is used
+            once, made as the file is read; a +name in a defq
+            where it is used often, of the file, the app or the
+            library as far as it is used, the one instance,
+            prebound where it is used, and says what it is; the
+            same number in (const) 3 times in a file wants one;
+            the library's, lib/consts/numbers.inc, where it has
+            the number, +double_3, +double_1/4. (n2i 60) and
+            (n2q 60) are 60 and 60.0, written so. A +name's own
+            value in a defq is not looked into.
     glyph   a number of the symbol font's, 0xe000 to 0xf8ff,
             in the buttons of a (ui-title-bar) or (ui-buttons):
             it is drawn as nothing if the font has no such
@@ -528,44 +532,55 @@
 				(cat kind sign "1/" (elem-get '("2" "4" "5" "8" "10" "16" "20") at))))))
 
 (defun check-conv (file top)
-	;(n2d 60) in a function, or (const (n2d 60)): made each time it runs,
-	;or made as the file is read but an instance of its own where it is
-	;written. A +name in a defq at the top of the file is prebound into
-	;each place it is used, the one instance, and says what it is: the
-	;library's where lib/consts/numbers.inc has the number. (n2i 60) and
-	;(n2q 60) are the numbers they are, written so. Every form of the file
-	;with whether it is in a function, a (defun), a (defmethod), a (lambda)
-	;or a (#); what has a quote before it is not gone into. No function
-	;here calls itself
-	(defq todo (list (list top :nil)))
+	;(n2d 60) or (n2f 60), of a number written there, is made each time it
+	;runs, wherever it is, in a function or at the top: (const (n2d 60))
+	;is made once as the file is read, for a number used once, and one
+	;used often is a +name in a defq, of the file, the app or the library
+	;as far as it is used, prebound into each place, the one instance;
+	;lib/consts/numbers.inc has the common ones. (n2i 60) and (n2q 60)
+	;are the numbers they are, written so. A +name's own value in a defq
+	;is made once and is not gone into, nor what has a quote before it; a
+	;number in (const) 3 times or more in a file wants a +name. No
+	;function here calls itself
+	(defq todo (list (list top :nil)) consts (Fmap 31))
 	(while (defq item (pop todo))
-		(bind '(nodes inside) item)
-		(defq quoted :nil)
+		(bind '(nodes in_defq) item)
+		(defq quoted :nil plus :nil)
 		(each (lambda (node)
-				(defq was quoted)
-				(setq quoted (and (eql (first node) :symbol)
-						(= (bskip +char_class_quote (third node) 0) (length (third node)))))
-				(when (and (not was) (defq kids (tree-form? node)))
-					(defq forms (forms-of kids)
-						head (and (nempty? forms) (eql (first (first forms)) :symbol) (third (first forms)))
-						conv (if (eql head "const")
-							(and (= (length forms) 2) (defq inner (tree-form? (second forms))) (conv-of (forms-of inner)))
-							(conv-of forms)))
-					(cond
-						((and inside conv)
-							(bind '(kind text) conv)
-							(defq said (if (eql head "const") (cat "(const (" kind " " text "))") (cat "(" kind " " text ")")))
-							(cond
-								((eql kind "n2i")
-									(found file node "conv" said " is " (str (n2i (str-to-num text))) ", write it so"))
-								((eql kind "n2q")
-									(found file node "conv" said " is " (if (find "." text) text (cat text ".0")) ", write it so"))
-								((defq lib (conv-lib kind text))
-									(found file node "conv" said " in a function is the library's " lib ", lib/consts/numbers.inc"))
-								((found file node "conv" said " in a function: a +name in a defq at the top of the file, the one instance in each place it is used"))))
-						((eql head "const"))
-						((push todo (list kids (or inside (find head '("defun" "defmethod" "lambda" "#")))))))))
-			nodes)))
+				(unless (find (first node) '(:comment :blank))
+					(defq was quoted after_plus plus)
+					(setq quoted (and (eql (first node) :symbol)
+							(= (bskip +char_class_quote (third node) 0) (length (third node))))
+						plus (and in_defq (eql (first node) :symbol) (starts-with "+" (third node))))
+					(when (and (not was) (not after_plus) (defq kids (tree-form? node)))
+						(defq forms (forms-of kids)
+							head (and (nempty? forms) (eql (first (first forms)) :symbol) (third (first forms)))
+							conv (if (eql head "const")
+								(and (= (length forms) 2) (defq inner (tree-form? (second forms))) (conv-of (forms-of inner)))
+								(conv-of forms)))
+						(cond
+							(conv
+								(bind '(kind text) conv)
+								(defq said (if (eql head "const") (cat "(const (" kind " " text "))") (cat "(" kind " " text ")")))
+								(cond
+									((eql kind "n2i")
+										(found file node "conv" said " is " (str (n2i (str-to-num text))) ", write it so"))
+									((eql kind "n2q")
+										(found file node "conv" said " is " (if (find "." text) text (cat text ".0")) ", write it so"))
+									((defq lib (conv-lib kind text))
+										(found file node "conv" said " is the library's " lib ", lib/consts/numbers.inc"))
+									((eql head "const")
+										(. consts :update said (# (if %0 (push %0 node) (list node)))))
+									((found file node "conv" said " is made each time it runs: (const " said
+										") where it is used once, a +name where it is used often"))))
+							((eql head "const"))
+							((push todo (list kids (eql head "defq"))))))))
+			nodes))
+	(. consts :each (lambda (said nodes)
+		(if (>= (length nodes) 3)
+			(found file (reduce (# (if (< (second %1) (second %0)) %1 %0)) nodes (first nodes))
+				"conv" said " " (str (length nodes))
+				" times: a +name in a defq, of the file, the app or the library as far as it is used")))))
 
 (defun check-glyph (file forms head)
 	;(ui-buttons (0xea19 ...)): a glyph of the symbol font by its number,

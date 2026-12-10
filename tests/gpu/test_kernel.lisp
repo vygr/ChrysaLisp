@@ -63,9 +63,9 @@
 (defq kt_native (shader-vp-kernel kt_prog) kt_vdst (kt-fzeros) kt_vpk (kt-zeros))
 (shader-vp-run kt_prog kt_native (shader-vp-frame kt_prog kt_native kt_vals)
 	kt_from kt_to (list kt_vdst kt_src kt_vpk kt_cols))
-(assert-eq "the VP writes the range" (n2f 39) (elem-get kt_vdst 5))
-(assert-eq "and not before it" (n2f 0) (elem-get kt_vdst 4))
-(assert-eq "nor at n and after" (n2f 0) (elem-get kt_vdst 280))
+(assert-eq "the VP writes the range" (const (n2f 39)) (elem-get kt_vdst 5))
+(assert-eq "and not before it" +float_0 (elem-get kt_vdst 4))
+(assert-eq "nor at n and after" +float_0 (elem-get kt_vdst 280))
 (assert-eq "the VP writes the floats" kt_cdst kt_vdst)
 (assert-eq "and the ints" kt_cpk kt_vpk)
 

@@ -11,6 +11,7 @@
 (import "lib/math/vector.inc")
 (import "lib/physics/world.inc")
 (import "./sky.inc")
+(import "lib/consts/numbers.inc")
 
 ;the types of the things of the world, each its own bit: the rocks and
 ;the buoys. A rock meets both, a buoy only the rocks, a rock's pull finds
@@ -58,7 +59,7 @@
 	;how far out each kind of rock reaches from its middle, as it turns, of
 	;its size, near 1 till its mesh has come; and its shape, its bound baked
 	;of its mesh, lib/physics/bake.inc, a box or a ball, :nil till it has come
-	kind_reach (fill (doubles) +rock_kinds (n2d 0.9)) kind_shapes (map! (lambda () :nil) '() 0 +rock_kinds)
+	kind_reach (fill (doubles) +rock_kinds (const (n2d 0.9))) kind_shapes (map! (lambda () :nil) '() 0 +rock_kinds)
 	;how fast at most they drift at first, a second; how many clusters of
 	;them; in how many parts, a part a frame, they are moved by each other;
 	;cells each way of the box of their world, lib/physics, for its regions

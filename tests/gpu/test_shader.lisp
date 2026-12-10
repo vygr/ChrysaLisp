@@ -7,6 +7,7 @@
 (import "lib/gpu/spirv.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/hash/sums.inc")
+(defq +sh_0_75 (n2d 0.75) +sh_16777216 (n2d 16777216) +sh_0_3 (n2d 0.3))
 
 ;where the k of a test is split
 (defq +k_split (n2d 1.5))
@@ -544,14 +545,14 @@
 (assert-eq "block size" 80 (length blk))
 (assert-list-eq "defaults packed" '(0x3fc00000 0 0 0 0 0 0 0xfffffffd 0 0 0x3e4ccccd 0 0 0 0 0 7 0 0 0)
 	(map! (# (get-uint blk (* (!) 4))) '() 0 20))
-(defq blk (shader-pack prog (list '(b (1.0 -2.5 16777217)) '(d (0.3 64.0)) (list 'a (n2d 0.75)) '(c 9))))
+(defq blk (shader-pack prog (list '(b (1.0 -2.5 16777217)) '(d (0.3 64.0)) (list 'a +sh_0_75) '(c 9))))
 (assert-list-eq "values packed" '(0x3f400000 0 0 0 0x3f800000 0xc0200000 0x4b800000 9 0x3e99999a 0x42800000 0x3e4ccccd)
 	(map! (# (get-uint blk (* (!) 4))) '() 0 11))
 (defq vals (shader-unpack prog blk))
 (assert-list-eq "unpacked names" '(a b c d e f g) (map (const first) vals))
 (assert-list-eq "unpacked ints" '(9 7) (list (second (third vals)) (second (last vals))))
-(assert-eq "unpacked float" (n2d 0.75) (second (first vals)))
-(assert-list-eq "unpacked vector" (doubles (n2d 1.0) (n2d -2.5) (n2d 16777216)) (second (second vals)))
+(assert-eq "unpacked float" +sh_0_75 (second (first vals)))
+(assert-list-eq "unpacked vector" (doubles +double_1 (const (n2d -2.5)) +sh_16777216) (second (second vals)))
 (assert-pixel "block to the CPU back end" '(0.75 0.2 0.3 16777216.0) prog vals)
 (assert-error "wrong size of vector" (shader-pack prog '((d (1.0 2.0 3.0)))) {Shader, wrong size of vector input !})
 
@@ -559,14 +560,14 @@
 ;block as packed whole, of a name given twice the first still, and of
 ;other names packed whole
 (defq rp_b (doubles +double_1 +double_2 +double_3)
-	rp_had (list (list 'b rp_b) (list 'a (n2d 0.5)) (list 'c 4) (list 'a (n2d 0.25)))
-	rp_vals (list (list 'b rp_b) (list 'a (n2d 0.5)) (list 'c 5) (list 'a (n2d 0.75)))
+	rp_had (list (list 'b rp_b) (list 'a +double_1/2) (list 'c 4) (list 'a +double_1/4))
+	rp_vals (list (list 'b rp_b) (list 'a +double_1/2) (list 'c 5) (list 'a +sh_0_75))
 	rp_blk (shader-pack prog rp_had))
 (assert-true "repacked, as packed whole" (eql (shader-repack prog rp_blk rp_had rp_vals) (shader-pack prog rp_vals)))
 (assert-true "of a name given twice, the first still"
-	(= (n2d (get-float (shader-repack prog rp_blk rp_had rp_vals) 0)) (n2d 0.5)))
+	(= (n2d (get-float (shader-repack prog rp_blk rp_had rp_vals) 0)) +double_1/2))
 (assert-true "the block before as it was" (eql rp_blk (shader-pack prog rp_had)))
-(defq rp_other (list (list 'd (doubles +double_1 +double_2)) (list 'a (n2d 0.5)) (list 'c 5) (list 'g 1)))
+(defq rp_other (list (list 'd (doubles +double_1 +double_2)) (list 'a +double_1/2) (list 'c 5) (list 'g 1)))
 (assert-true "of other names, packed whole" (eql (shader-repack prog rp_blk rp_had rp_other) (shader-pack prog rp_other)))
 (assert-true "of fewer, packed whole" (eql (shader-repack prog rp_blk rp_had (list '(c 2))) (shader-pack prog (list '(c 2)))))
 
@@ -578,7 +579,7 @@
 		"(defun main :vec4 (:vec2 frag) (return (vec4 (/ frag k) (float n) -1.0)))")
 	native (shader-vp prog) frame (shader-vp-frame prog native))
 (assert-true "native function" (func? (first native)))
-(assert-eq "frame holds the inputs, a float as the 32 bit float it is" (n2d 4.0) (sh-float-to-double (get-uint frame 0)))
+(assert-eq "frame holds the inputs, a float as the 32 bit float it is" +double_4 (sh-float-to-double (get-uint frame 0)))
 (assert-eq "frame holds the ints" 2 (get-long frame 8))
 (defq out (shader-vp-argb native frame 0 0 2 2))
 (assert-eq "argb size" 16 (length out))
@@ -732,10 +733,10 @@
 ;another, and comes out as where it is, then its varyings. The matrices
 ;are those of the matrix library, and where a vertex is put is where the
 ;library puts it
-(defq model (mat4x4-mul (mat4x4-translate (n2d 1) (n2d 2) (n2d 3)) (mat4x4-rotx (n2d 0.5)))
-	view (mat4x4-frustum (n2d -1) (n2d 1) (n2d 1) (n2d -1) (n2d 2) (n2d 10))
-	verts (list (list (doubles (n2d 0.5) (n2d -0.25) (n2d 2)) (doubles (n2d 0) (n2d 0) (n2d 1)))
-		(list (doubles (n2d -3) (n2d 1) (n2d 0.75)) (doubles (n2d 0) (n2d 1) (n2d 0))))
+(defq model (mat4x4-mul (mat4x4-translate +double_1 +double_2 +double_3) (mat4x4-rotx +double_1/2))
+	view (mat4x4-frustum +double_-1 +double_1 +double_1 +double_-1 +double_2 +double_10)
+	verts (list (list (doubles +double_1/2 +double_-1/4 +double_2) (doubles +double_0 +double_0 +double_1))
+		(list (doubles +double_-3 +double_1 +sh_0_75) (doubles +double_0 +double_1 +double_0)))
 	both (mat4x4-mul view model)
 	vnative (shader-vp-vertex vert)
 	vvals (list (list 'model model) (list 'view view) '(tint (1.0 0.5 0.25)))
@@ -793,7 +794,7 @@
 		"	(setq turned (* m (:xyz p)))"
 		"	(+ (* m p) (* n p) (* a b p)))")
 	vvals (list (list 'a model) (list 'b view))
-	pts (list (list (doubles (n2d 1) (n2d 2) (n2d 3) (n2d 1))) (list (doubles (n2d -0.5) (n2d 0.25) (n2d 4) (n2d 1))))
+	pts (list (list (doubles +double_1 +double_2 +double_3 +double_1)) (list (doubles +double_-1/2 +double_1/4 +double_4 +double_1)))
 	vnative (shader-vp-vertex vert2)
 	out (shader-vp-place vnative (shader-vp-frame vert2 vnative vvals)
 		(nums-convert (apply (const cat) (map (const first) pts)) (floats)))
@@ -822,9 +823,9 @@
 		"	(defq q (* a p))"
 		"	(if (> k 1.5) (return (vec4 (:zyx q) far)))"
 		"	(+ q (vec4 (:y wave) (bend k) (:w q) far)))")
-	pts3 (list (list (doubles (n2d 1) (n2d 2) (n2d 3) (n2d 1)) (n2d 0.5))
-		(list (doubles (n2d -0.5) (n2d 0.25) (n2d 4) (n2d 1)) (n2d 2))
-		(list (doubles (n2d 0.3) (n2d -1.25) (n2d -2) (n2d 1)) (n2d 1.25)))
+	pts3 (list (list (doubles +double_1 +double_2 +double_3 +double_1) +double_1/2)
+		(list (doubles +double_-1/2 +double_1/4 +double_4 +double_1) +double_2)
+		(list (doubles +sh_0_3 (const (n2d -1.25)) +double_-2 +double_1) (const (n2d 1.25))))
 	vvals3 (list (list 'a model))
 	vnative3 (shader-vp-vertex vert3)
 	out3 (shader-vp-place vnative3 (shader-vp-frame vert3 vnative3 vvals3)
@@ -1118,10 +1119,10 @@
 		"(defun bend :float (:float x) (wave x twice))"
 		"(defun count :int (:int n :float x) (defq c n) (for (i 0 5) (if (> x 0.5) (setq c (+ c i)))) c)"
 		"(defun none :float () (* half twice))")
-	fn_a (mat4x4-rotx (n2d 0.5))
-	fn_b (mat4x4-frustum (n2d -1) (n2d 1) (n2d 1) (n2d -1) (n2d 2) (n2d 6))
-	fn_p (doubles (n2d 0.1) (n2d 0.2) (n2d -3) (n2d 1))
-	fn_n (doubles (n2d 0) (n2d 0.6) (n2d 0.8)))
+	fn_a (mat4x4-rotx +double_1/2)
+	fn_b (mat4x4-frustum +double_-1 +double_1 +double_1 +double_-1 +double_2 +double_6)
+	fn_p (doubles +double_1/10 +double_1/5 +double_-3 +double_1)
+	fn_n (doubles +double_0 (const (n2d 0.6)) (const (n2d 0.8))))
 (assert-eq "no main, so it is functions" :func (shader-stage fn_prog))
 (assert-list-eq "what a function gives and takes" '(place :vec4 ((m :mat4) (p :vec4)))
 	(shader-func fn_prog 'place))
@@ -1139,12 +1140,12 @@
 		(list 'place (list fn_b fn_p) (mat4x4-vec4-mul fn_b fn_p))
 		(list 'turn (list fn_a fn_n) (mat4x4-vec3-mul fn_a fn_n))
 		(list 'same (list fn_b) fn_b)
-		(list 'wave (list (n2d 0.7) (n2d 3)) (fn-wave (n2d 0.7) (n2d 3)))
-		(list 'mix3 (list fn_n (doubles (n2d 1) (n2d 2) (n2d 3)) (n2d 0.25))
-			(nums-add (nums-scale fn_n (n2d 0.75)) (nums-scale (doubles (n2d 1) (n2d 2) (n2d 3)) (n2d 0.25))))
-		(list 'bend (list (n2d 0.3)) (fn-wave (n2d 0.3) (n2d 2)))
-		(list 'count (list 5 (n2d 0.9)) 15) (list 'count (list 5 (n2d 0.1)) 5)
-		(list 'none (list) (n2d 1))))
+		(list 'wave (list (const (n2d 0.7)) +double_3) (fn-wave (const (n2d 0.7)) +double_3))
+		(list 'mix3 (list fn_n (doubles +double_1 +double_2 +double_3) +double_1/4)
+			(nums-add (nums-scale fn_n +sh_0_75) (nums-scale (doubles +double_1 +double_2 +double_3) +double_1/4)))
+		(list 'bend (list +sh_0_3) (fn-wave +sh_0_3 +double_2))
+		(list 'count (list 5 (const (n2d 0.9))) 15) (list 'count (list 5 +double_1/10) 5)
+		(list 'none (list) +double_1)))
 (defq fn_mul (shader-vp-func fn_prog 'mul) fn_place (shader-vp-func fn_prog 'place)
 	fn_turn (shader-vp-func fn_prog 'turn))
 ;a float is a 32 bit float, as a GPU has it, each sum the nearest one
@@ -1153,26 +1154,26 @@
 (defun fn-single (r)
 	;the double that is the nearest 32 bit float to r
 	(sh-float-to-double (sh-double-to-float r)))
-(assert-eq "a float is 32 bits, 2^24 and 1 is 2^24" (n2d 16777216)
-	((shader-vp-func fn_single 'add) (n2d 16777216) (n2d 1)))
-(assert-eq "a third is the nearest 32 bit float to it" (fn-single (/ (n2d 1) (n2d 3)))
-	((shader-vp-func fn_single 'over) (n2d 3)))
+(assert-eq "a float is 32 bits, 2^24 and 1 is 2^24" +sh_16777216
+	((shader-vp-func fn_single 'add) +sh_16777216 +double_1))
+(assert-eq "a third is the nearest 32 bit float to it" (fn-single (/ +double_1 +double_3))
+	((shader-vp-func fn_single 'over) +double_3))
 (assert-eq "a tenth, a constant, is the nearest 32 bit float to it" (fn-single (str-to-double "0.1"))
 	((shader-vp-func fn_single 'tenth)))
 (assert-eq "an arg is made the nearest 32 bit float to it" (fn-single (str-to-double "0.1"))
-	((shader-vp-func fn_single 'add) (str-to-double "0.1") (n2d 0)))
+	((shader-vp-func fn_single 'add) (str-to-double "0.1") +double_0))
 ;a cond, run, each clause in turn
 (defq fn_pick (shader-vp-func (sh-src "(defun pick :float (:float x) (cond ((> x 1.0) 2.0) ((> x 0.0) 1.0) (:t 0.0)))") 'pick))
-(assert-list-eq "a cond picks its clause" (list (n2d 2) (n2d 1) (n2d 0))
+(assert-list-eq "a cond picks its clause" (list +double_2 +double_1 +double_0)
 	(map (# (fn_pick (n2d %0))) '(3 0.5 -1)))
 ;what comes back is new each time, and the args are as they were
 (defq fn_before (cat fn_b) fn_one (fn_mul fn_a fn_b) fn_two (fn_mul fn_a fn_b))
 (assert-true "a doubles of 16 comes back" (and (doubles? fn_one) (= (length fn_one) 16)))
-(elem-set fn_one 0 (n2d 99))
+(elem-set fn_one 0 (const (n2d 99)))
 (assert-true "new each time" (not (eql (str fn_one) (str fn_two))))
 (assert-eq "the args are as they were" (str fn_before) (str fn_b))
 (assert-true "a float comes back as a double" (double? ((shader-vp-func fn_prog 'none))))
-(assert-true "an int comes back as a num" (num? ((shader-vp-func fn_prog 'count) 1 (n2d 0))))
+(assert-true "an int comes back as a num" (num? ((shader-vp-func fn_prog 'count) 1 +double_0)))
 (assert-list-eq "same program, same function" fn_mul (shader-vp-func fn_prog 'mul))
 
 ;a doubles arg is read where it is, the first three of them, and what is
@@ -1184,18 +1185,18 @@
 		"(defun four :vec4 (:vec4 a b c d :float k) (+ (* a k) b (* c d)))"
 		"(defun chain :mat4 (:mat4 a b c) (* a b c))"
 		"(defun keeps :mat4 (:mat4 a b) (defq m (* a b)) (setq m (* m a)) m)")
-	fn_v (doubles (n2d 1) (n2d 2) (n2d 3) (n2d 4)) fn_w (doubles (n2d 0.5) (n2d -1) (n2d 2) (n2d 0.25))
-	fn_n3 (doubles (n2d 0) (n2d 0.6) (n2d 0.8)))
-(defq fn_s (sin (n2d 2)))
+	fn_v (doubles +double_1 +double_2 +double_3 +double_4) fn_w (doubles +double_1/2 +double_-1 +double_2 +double_1/4)
+	fn_n3 (doubles +double_0 (const (n2d 0.6)) (const (n2d 0.8))))
+(defq fn_s (sin +double_2))
 (each (lambda ((name args want))
 		(defq before (map (const str) args) got (apply (shader-vp-func fn_more name) args))
 		(assert-true (cat "args where they are, native code, " (str name))
 			(sh-near? (fn-nums want) (fn-nums got)))
 		(assert-list-eq (cat "args where they are, no arg is changed, " (str name))
 			before (map (const str) args)))
-	(list (list 'sets (list fn_n3 (n2d 2)) (nums-add (nums-scale fn_n3 (n2d 2)) (doubles fn_s fn_s fn_s)))
-		(list 'part (list fn_n3) (doubles (first fn_n3) (n2d 9) (third fn_n3)))
-		(list 'four (list fn_v fn_w fn_v fn_w (n2d 3)) (nums-add (nums-add (nums-scale fn_v (n2d 3)) fn_w) (nums-mul fn_v fn_w)))
+	(list (list 'sets (list fn_n3 +double_2) (nums-add (nums-scale fn_n3 +double_2) (doubles fn_s fn_s fn_s)))
+		(list 'part (list fn_n3) (doubles (first fn_n3) +double_9 (third fn_n3)))
+		(list 'four (list fn_v fn_w fn_v fn_w +double_3) (nums-add (nums-add (nums-scale fn_v +double_3) fn_w) (nums-mul fn_v fn_w)))
 		(list 'chain (list fn_a fn_b fn_a) (mat4x4-mul (mat4x4-mul fn_a fn_b) fn_a))
 		(list 'keeps (list fn_a fn_b) (mat4x4-mul (mat4x4-mul fn_a fn_b) fn_a))))
 (assert-true "the same doubles as two args"
@@ -1219,7 +1220,7 @@
 ;and by the native code
 (assert-error "too few args" (fn_mul fn_a) {(mul a b) wrong_types})
 (assert-error "a doubles of the wrong length" (fn_place fn_b fn_n) {(place m p) wrong_types})
-(assert-error "a number where a doubles should be" (fn_place fn_b (n2d 1)) {(place m p) wrong_types})
+(assert-error "a number where a doubles should be" (fn_place fn_b +double_1) {(place m p) wrong_types})
 (assert-error "a fixed where a double should be" ((shader-vp-func fn_prog 'bend) 0.5) {(bend x) wrong_types})
 
 (report-header "GPU: shader language, a file is known by a hash of it")

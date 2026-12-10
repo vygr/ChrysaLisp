@@ -629,7 +629,7 @@
 	:book_values (map (const aac-book-values) *aac_book_kinds*)
 	:bands_long *aac_bands_long* :bands_short *aac_bands_short*
 	:tns_long *aac_tns_long* :tns_short *aac_tns_short* :made :nil :pi (mdct-pi)
-	:centre (sqrt (/ (n2d 1) (n2d 2))))
+	:centre (sqrt (/ +double_1 +double_2)))
 
 ;module
 (export-symbols '(aac-config aac-track-config aac-decoder aac-decode))

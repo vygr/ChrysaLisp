@@ -2,6 +2,7 @@
 
 (import "lib/mesh/sweep.inc")
 (import "lib/mesh/check.inc")
+(import "lib/consts/numbers.inc")
 
 ;a circle of a path round the origin, level and unbanked, and one of a
 ;hill and banked; a vertex drawn with how far along, across and its kind
@@ -68,7 +69,7 @@
 (tk-closed "the second, each closed on its own, their caps back to back" t)
 (bind '(lo hi) (solid-box s))
 (assert-true "its box holds it, out to the spine's radius and a metre"
-	(and (<= (elem-get hi 0) (+ +tk_r +tk_one (n2d 0.001))) (>= (elem-get hi 0) +tk_r)))
+	(and (<= (elem-get hi 0) (+ +tk_r +tk_one (const (n2d 0.001)))) (>= (elem-get hi 0) +tk_r)))
 
 ;a road's section, its top many points in a line, and a kerb at its left
 ;edge of no width at the start, growing to full width and height along it
@@ -107,12 +108,12 @@
 			(push tris (list q (+ q w) (+ q w 1)) (list q (+ q w 1) (inc q)))))
 	(list verts tris locked))
 (bind '(tk_v tk_t tk_l) (tk-field +double_0))
-(defq tk_r (mesh-reduce tk_v tk_t tk_l (/ +double_1 (n2d 100)) '(0 2) '(1)))
+(defq tk_r (mesh-reduce tk_v tk_t tk_l (/ +double_1 (const (n2d 100))) '(0 2) '(1)))
 (assert-true "a flat field reduced to a fan of its border, its 32 border vertices kept"
 	(and (< (length tk_r) 40)
 		(= 32 (length (reduce (lambda (s (a b c)) (each (# (unless (find %0 s) (push s %0))) (list a b c)) s) tk_r (list))))))
 (bind '(tk_v tk_t tk_l) (tk-field +double_1))
-(defq tk_r (mesh-reduce tk_v tk_t tk_l (/ +double_1 (n2d 100)) '(0 2) '(1)))
+(defq tk_r (mesh-reduce tk_v tk_t tk_l (/ +double_1 (const (n2d 100))) '(0 2) '(1)))
 (assert-true "a bump over the tolerance kept, the plane round it reduced"
 	(and (some (lambda ((a b c)) (or (= a 40) (= b 40) (= c 40))) tk_r) (< (length tk_r) (length tk_t))))
 
@@ -126,14 +127,14 @@
 (defq tk_crest (tk-mesh '(((-1 0 1) (0 2 1) (0 2 0)) ((0 2 0) (0 2 1) (1 0 0))))
 	tk_valley (tk-mesh '(((-1 0 1) (0 -2 1) (0 -2 0)) ((0 -2 0) (0 -2 1) (1 0 0))))
 	tk_flat (tk-mesh '(((-1 0 1) (0 0 1) (0 0 0)) ((0 0 0) (0 0 1) (1 0 0)))))
-(assert-true "a triangle rising 2 in 1 is 2 steep" (< (abs (- (mesh-slope tk_crest 0 +tk_hand) +double_2)) (n2d 0.0001)))
+(assert-true "a triangle rising 2 in 1 is 2 steep" (< (abs (- (mesh-slope tk_crest 0 +tk_hand) +double_2)) (const (n2d 0.0001))))
 (assert-list-eq "the steep kept, not the gentle nor the wall" '(1)
-	(mesh-steep (tk-mesh '(((0 0 0) (0 0 1) (2 1 0)) ((0 0 0) (0 0 1) (1 3 0)) ((0 0 0) (0 5 0) (0 0 1)))) +tk_hand (n2d 1.6)))
+	(mesh-steep (tk-mesh '(((0 0 0) (0 0 1) (2 1 0)) ((0 0 0) (0 0 1) (1 3 0)) ((0 0 0) (0 5 0) (0 0 1)))) +tk_hand (const (n2d 1.6))))
 (assert-eq "a knife edge's crest is a fold" 1 (length (mesh-folds tk_crest +tk_hand +double_0)))
 (assert-eq "a valley is not" 0 (length (mesh-folds tk_valley +tk_hand +double_0)))
 (assert-eq "nor is the flat" 0 (length (mesh-folds tk_flat +tk_hand +double_0)))
 (assert-list-eq "two vertices 5 mm apart a hair, a triangle of no width a sliver" '(1 1)
-	(mesh-hairs (tk-mesh '(((0 0 0) (0 0 1) (1 0 0)) ((0.005 0 0) (1 0 1) (1 0 0.5)) ((3 0 0) (4 0 0) (5 0 0)))) +tk_hand (n2d 0.01)))
+	(mesh-hairs (tk-mesh '(((0 0 0) (0 0 1) (1 0 0)) ((0.005 0 0) (1 0 1) (1 0 0.5)) ((3 0 0) (4 0 0) (5 0 0)))) +tk_hand (const (n2d 0.01))))
 (defq tk_cell (tk-mesh '(((0 0 0) (0 0 1) (0.5 1 0.5)) ((0 0 1) (1 0 1) (0.5 1 0.5)) ((1 0 1) (1 0 0) (0.5 1 0.5)) ((1 0 0) (0 0 0) (0.5 1 0.5)))))
 (assert-eq "a point a metre over its cell's corners stands out" 1
 	(length (filter (# (= (second %0) +double_1)) (mesh-overshoot tk_cell +tk_hand +double_0 +double_0 +double_1 +double_1/2))))

@@ -1,6 +1,7 @@
 (report-header "Physics")
 
 (import "lib/physics/world.inc")
+(import "lib/consts/numbers.inc")
 
 ;the types of the things here, each its own bit; a mask the types a thing
 ;meets or a look finds
@@ -10,10 +11,10 @@
 (defun tw-at (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 (defq +tw_dt (/ +double_1 (n2d 60))
 	tw_ball (list (doubles +double_0 +double_0 +double_0) :nil (list :sphere +double_1))
-	tw_box (list (doubles +double_0 +double_0 +double_0) (quat-axis-angle (tw-at 1 0 0) (n2d 0.3)) (list :box +double_2 +double_1/2 +double_1/2)))
+	tw_box (list (doubles +double_0 +double_0 +double_0) (quat-axis-angle (tw-at 1 0 0) (const (n2d 0.3))) (list :box +double_2 +double_1/2 +double_1/2)))
 
 ;two things of a kind with no handler: the Mover's hit, a bounce apart
-(defq tw (Physics (tw-at 100 100 100) (n2d 8))
+(defq tw (Physics (tw-at 100 100 100) +double_8)
 	tw_a (. tw :add :rock (tw-at 10 10 10) tw_ball :drift (tw-at 5 0 0) :type +type_a)
 	tw_b (. tw :add :rock (tw-at 13 10 10) tw_ball :drift (tw-at -5 0 0) :type +type_a))
 (times 30 (. tw :step +tw_dt))
@@ -23,7 +24,7 @@
 
 ;a handler of two kinds, told of them its way round, whichever the world
 ;finds first
-(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_met (list)
+(defq tw (Physics (tw-at 100 100 100) +double_8) tw_met (list)
 	tw_ship (. tw :add :ship (tw-at 13 10 10) tw_ball :drift (tw-at -5 0 0) :type +type_a)
 	tw_rock (. tw :add :rock (tw-at 10 10 10) tw_ball :drift (tw-at 5 0 0) :type +type_a))
 (. tw :on :rock :ship (lambda (a b way depth stands) (push tw_met (list a b (first way)))))
@@ -36,15 +37,15 @@
 	(> (first (. (. tw :mover) :velocity tw_rock)) +double_0))
 
 ;a thing that tumbles: its box turned as it spins, the world following
-(defq tw (Physics (tw-at 100 100 100) (n2d 8))
+(defq tw (Physics (tw-at 100 100 100) +double_8)
 	tw_t (. tw :add :crate (tw-at 50 50 50) tw_box :tumble :t :scale +double_2 :type +type_a))
 (. (. tw :mover) :spin tw_t (tw-at 0 0 2))
 (times 20 (. tw :step +tw_dt))
 (defq tw_q (slice (elem-get (get :spins (. tw :mover)) tw_t) 3 7))
-(assert-true "it has turned" (< (first tw_q) (n2d 0.99)))
+(assert-true "it has turned" (< (first tw_q) (const (n2d 0.99))))
 (assert-true "its box turned as it is, after its fit"
 	(eql (str (. (. tw :collide) :turned (. tw :body tw_t))) (str (quat-mul tw_q (second tw_box)))))
-(assert-true "its bound as big as it is" (eql (str (. tw :bound tw_t)) (str (list :box (n2d 4) +double_1 +double_1))))
+(assert-true "its bound as big as it is" (eql (str (. tw :bound tw_t)) (str (list :box +double_4 +double_1 +double_1))))
 
 ;looking: the things near, by their numbers; and one gone
 (defq tw_n (. tw :add :rock (tw-at 52 50 50) tw_ball :type +type_a))
@@ -55,14 +56,14 @@
 ;a shape that is a bound alone; a thing the app moves, kinematic, not
 ;moved by what meets it, the other shoved all of the way; one that meets
 ;only its own type passes the other by. No type, or 0, is refused
-(defq tw (Physics :nil (n2d 8))
+(defq tw (Physics :nil +double_8)
 	tw_k (. tw :add :flight (tw-at 10 10 10) (list :sphere +double_2) :kinematic :t :type +type_a)
 	tw_c (. tw :add :craft (tw-at 12 10 10) (list :sphere +double_1) :drift (tw-at -3 0 0) :type +type_a)
 	tw_away (. tw :add :craft (tw-at 10 11 10) (list :sphere +double_1) :type +type_b :mask +type_b))
 (assert-true "a bound alone its shape" (eql (str (. tw :bound tw_k)) (str (list :sphere +double_2))))
 (times 30 (. tw :step +tw_dt))
 (assert-true "the one the app moves where it was" (eql (str (. (. tw :mover) :place tw_k)) (str (tw-at 10 10 10))))
-(assert-true "the other bounced and shoved off it" (> (first (. (. tw :mover) :place tw_c)) (n2d 12.9)))
+(assert-true "the other bounced and shoved off it" (> (first (. (. tw :mover) :place tw_c)) (const (n2d 12.9))))
 (assert-true "one that meets only its own type passed by" (eql (str (. (. tw :mover) :place tw_away)) (str (tw-at 10 11 10))))
 (assert-error "a thing of no type" (. tw :add :craft (tw-at 1 1 1) (list :sphere +double_1)) {a type or a mask})
 (assert-error "a thing of mask 0" (. tw :add :craft (tw-at 1 1 1) (list :sphere +double_1) :type +type_a :mask 0) {a type or a mask})
@@ -70,7 +71,7 @@
 ;a sense round a thing, of a kind of its own: what is in it told to its
 ;handler, the thing first, with how many steps the test stands for, and
 ;nothing bounced
-(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_felt (list)
+(defq tw (Physics (tw-at 100 100 100) +double_8) tw_felt (list)
 	tw_sun (. tw :add :rock (tw-at 50 50 50) tw_ball :type +type_a)
 	tw_pull (. tw :sense tw_sun :pull +double_8)
 	tw_moon (. tw :add :rock (tw-at 55 50 50) tw_ball :type +type_a))
@@ -84,12 +85,12 @@
 
 ;a thing's drift, tumble and shove the author's own, shared: the world
 ;moves them in place
-(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_at (tw-at 20 20 20) tw_drift (tw-at 6 0 0)
+(defq tw (Physics (tw-at 100 100 100) +double_8) tw_at (tw-at 20 20 20) tw_drift (tw-at 6 0 0)
 	tw_spin (doubles +double_0 +double_0 +double_1 +double_1 +double_0 +double_0 +double_0)
 	tw_own (. tw :add :crate tw_at tw_box :drift tw_drift :spin tw_spin :type +type_a))
 (times 30 (. tw :step +tw_dt))
-(assert-true "its own place moved" (> (first tw_at) (n2d 22.9)))
-(assert-true "its own tumble turned" (< (elem-get tw_spin 3) (n2d 0.99)))
+(assert-true "its own place moved" (> (first tw_at) (const (n2d 22.9))))
+(assert-true "its own tumble turned" (< (elem-get tw_spin 3) (const (n2d 0.99))))
 (assert-true "and its box with it"
 	(eql (str (. (. tw :collide) :turned (. tw :body tw_own))) (str (quat-mul (slice tw_spin 3 7) (second tw_box)))))
 
@@ -105,7 +106,7 @@
 
 ;a world of things met every so many steps, a part a step: two that touch
 ;are told of once in as many, the test standing for them all
-(defq tw (Physics (tw-at 100 100 100) (n2d 8) 4) tw_met (list)
+(defq tw (Physics (tw-at 100 100 100) +double_8 4) tw_met (list)
 	tw_a (. tw :add :rock (tw-at 10 10 10) tw_ball :type +type_a) tw_b (. tw :add :rock (tw-at 11 10 10) tw_ball :type +type_a))
 (. tw :on :rock :rock (lambda (a b way depth stands) (push tw_met stands)))
 (times 8 (. tw :step +tw_dt))
@@ -114,7 +115,7 @@
 ;a static environment: fixed things, in groups, a chunk of it made as it
 ;is wanted and let go of together. A thing that meets one is bounced and
 ;shoved off it, all of the way; fixed things never meet each other
-(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_told (list)
+(defq tw (Physics (tw-at 100 100 100) +double_8) tw_told (list)
 	tw_s1 (. tw :fix :chunk_a :stone (tw-at 20 10 10) (list :box +double_2 +double_2 +double_2) :type +type_a)
 	tw_s2 (. tw :fix :chunk_a :stone (tw-at 21 10 10) (list :sphere +double_2) :type +type_a)
 	tw_s3 (. tw :fix :chunk_b :stone (tw-at 40 10 10) tw_ball :scale +double_3 :type +type_a)
@@ -123,7 +124,7 @@
 (assert-true "a fixed thing its bound, so big" (eql (str (. (. tw :collide) :bound tw_s3)) (str (list :sphere +double_3))))
 (times 90 (. tw :step +tw_dt))
 (assert-true "a thing bounced off a fixed one" (< (first (. (. tw :mover) :velocity tw_fish)) +double_0))
-(assert-true "never in it" (< (first (. (. tw :mover) :place tw_fish)) (n2d 17.01)))
+(assert-true "never in it" (< (first (. (. tw :mover) :place tw_fish)) (const (n2d 17.01))))
 (assert-true "the fixed where it was" (eql (str (. (. tw :collide) :centre tw_s1)) (str (tw-at 20 10 10))))
 (assert-true "two fixed that touch never told of" (empty? tw_told))
 ;a handler of a thing's kind and a fixed one's, the fixed by its own number
@@ -143,7 +144,7 @@
 ;nums holds them, three numbers a pair, the thing of the first kind, of
 ;the second, and how many steps, put there by the sweep itself; the same
 ;nums each time, emptied first
-(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_told (list)
+(defq tw (Physics (tw-at 100 100 100) +double_8) tw_told (list)
 	tw_sun (. tw :add :star (tw-at 50 50 50) tw_ball :type +type_a)
 	tw_r1 (. tw :add :rock (tw-at 53 50 50) tw_ball :type +type_a)
 	tw_r2 (. tw :add :rock (tw-at 50 54 50) tw_ball :type +type_a)
@@ -168,7 +169,7 @@
 ;knows what is near it: what is in the sense kept by the sweep itself,
 ;the things, as of its last look, no handler run; its pairs let go of,
 ;none listed, unless their kinds have a handler, then told as well
-(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_told (list) tw_far (tw-at 80 80 80)
+(defq tw (Physics (tw-at 100 100 100) +double_8) tw_told (list) tw_far (tw-at 80 80 80)
 	tw_mid (. tw :add :middle (tw-at 50 50 50) :nil :info (list :heap 7) :type +type_a)
 	tw_r1 (. tw :add :rock (tw-at 53 50 50) tw_ball :type +type_a)
 	tw_r2 (. tw :add :rock (tw-at 50 46 50) tw_ball :type +type_a)
@@ -205,7 +206,7 @@
 ;two that meet with no handler are bounced by the sweep itself, in VP,
 ;the Mover's hit: no pair of them comes back to be told, off a fixed
 ;thing too, the ground
-(defq tw (Physics (tw-at 100 100 100) (n2d 8)) tw_va (tw-at 1 0 0) tw_vb (tw-at -1 0 0) tw_vc (tw-at 0 -1 0)
+(defq tw (Physics (tw-at 100 100 100) +double_8) tw_va (tw-at 1 0 0) tw_vb (tw-at -1 0 0) tw_vc (tw-at 0 -1 0)
 	tw_a (. tw :add :ball (tw-at 50 50 50) tw_ball :drift tw_va :type +type_a)
 	tw_b (. tw :add :ball (tw-at 51.5 50 50) tw_ball :drift tw_vb :type +type_a)
 	tw_c (. tw :add :ball (tw-at 20 21.5 20) tw_ball :drift tw_vc :type +type_a)
@@ -218,7 +219,7 @@
 ;a flock, of what a sense keeps of the things that move, its mask their
 ;type and not the stones': how many, their middle, their mean velocity, and
 ;the push from those nearer than near, the nearer the more
-(defq tw (Physics (tw-at 100 100 100) (n2d 8))
+(defq tw (Physics (tw-at 100 100 100) +double_8)
 	tw_f1 (. tw :add :fish (tw-at 50 50 50) tw_ball :drift (tw-at 1 0 0) :type +type_b :mask +type_b)
 	tw_f2 (. tw :add :fish (tw-at 52.5 50 50) tw_ball :drift (tw-at 0 1 0) :type +type_b :mask +type_b)
 	tw_f3 (. tw :add :fish (tw-at 50 54 50) tw_ball :drift (tw-at 0 0 1) :type +type_b :mask +type_b)

@@ -80,4 +80,4 @@
 (assert-true "short blocks: the tones between the clicks are as they were"
 	(every (# (> (a3-click-ratio (elem-get chans %0) %0 (* 5 1536) (* 7 1536)) +click_ratio_least)) '(0 1)))
 (assert-true "short blocks: the right's click in short blocks is the click it was"
-	(> (a3-click-ratio (second chans) 1 (* 7 1536) (* 8 1536)) (n2d 100)))
+	(> (a3-click-ratio (second chans) 1 (* 7 1536) (* 8 1536)) (const (n2d 100))))

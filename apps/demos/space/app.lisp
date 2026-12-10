@@ -18,6 +18,7 @@
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
 (import "lib/audio/wav.inc")
+(import "lib/consts/numbers.inc")
 
 ;Space, a voyage in deep space, drawn by a (Render-tris),
 ;lib/gpu/render_farm.inc, which has the GPU draw it, or on a host with
@@ -247,7 +248,7 @@
 	;more of the frame, rock-view, all the way from +bulk_full across
 	detail 4 bump_less 1 sub_frames 1 ladder :nil
 	+view_of (doubles (n2d 1) (n2d 0.85) (n2d 0.85) (n2d 0.7) (n2d 0.55))
-	+view_ease (n2d 1.5) draw_share (n2d 0.55) rock_far +rock_far +bulk_full (n2d 40)
+	+view_ease (n2d 1.5) draw_share (const (n2d 0.55)) rock_far +rock_far +bulk_full (n2d 40)
 	;how far the world is asked for the rocks the frame may see, rock-draws:
 	;a rock is drawn to +rock_far and its size more, none so big as the
 	;rest of this

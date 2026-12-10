@@ -18,6 +18,7 @@
 (import "lib/physics/world.inc")
 (import "lib/physics/touch.inc")
 (import "lib/physics/bake.inc")
+(import "lib/consts/numbers.inc")
 
 ;Water, a dive through a reef that goes on every way, drawn by a
 ;(Render-tris), lib/gpu/render_farm.inc, which has the GPU draw it. The
@@ -98,7 +99,7 @@
 	+morph_from (n2d 0.6) +morph_to (n2d 0.95)
 	stone_morphs (list (doubles (* +morph_from +stone_fine) (* +morph_to +stone_fine))
 		(doubles (* +morph_from +stone_coarse) (* +morph_to +stone_coarse))
-		(doubles (n2d 1000000000) (n2d 1000000001)))
+		(doubles (const (n2d 1000000000)) (const (n2d 1000000001))))
 	;the world: how far round it goes, how big a chunk is, how many go
 	;round, the levels of chunks there are, and how big a cell of the
 	;lattice is and how far apart its levels are, field.shader
@@ -128,7 +129,7 @@
 	;and meet with no gap
 	detail 0 sub_frames 1 ladder :nil
 	+view_of (doubles (n2d 90) (n2d 80) (n2d 70) (n2d 60) (n2d 50)) +cubes_of ''(26 26 22 17 13)
-	view (n2d 90) murk (n2d 0.05) +murk_gone (n2d 4.6)
+	view (const (n2d 90)) murk +double_1/20 +murk_gone (n2d 4.6)
 	;the diver: where the eye is, the way it looks and its up, the pointer,
 	;how fast it turns at most and how fast it swims
 	eye :nil forward :nil up :nil turned 0 stick :nil

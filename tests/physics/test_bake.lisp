@@ -1,6 +1,7 @@
 (report-header "Bake")
 
 (import "lib/physics/bake.inc")
+(import "lib/consts/numbers.inc")
 
 (defq +tb_close (n2d 0.0001))
 
@@ -43,36 +44,36 @@
 (defun tb-near? (a b e) (< (abs (- a b)) e))
 
 ;a box laid out on the mesh's axes: a box there, not turned
-(defq tb_verts (tb-verts (tb-box (n2d 3) +double_1 +double_1/2) (tb-at 1 2 3)) tb (bound-bake tb_verts))
+(defq tb_verts (tb-verts (tb-box +double_3 +double_1 +double_1/2) (tb-at 1 2 3)) tb (bound-bake tb_verts))
 (assert-eq "a box on its own axes, a box" :box (first (third tb)))
 (assert-true "not turned" (not (second tb)))
 (assert-true "its middle where it is" (< (reduce max (map (const abs) (nums-sub (first tb) (tb-at 1 2 3))) +double_0) +tb_close))
-(assert-true "its half sizes" (every (lambda (v h) (tb-near? v h +tb_close)) (rest (third tb)) (list (n2d 3) +double_1 +double_1/2)))
+(assert-true "its half sizes" (every (lambda (v h) (tb-near? v h +tb_close)) (rest (third tb)) (list +double_3 +double_1 +double_1/2)))
 (assert-true "every vertex in it" (tb-inside? tb_verts tb))
 
 ;the same box turned in the mesh: a box turned as it is, as small
-(defq tb_turn (quat-mul (quat-axis-angle (tb-at 0 0 1) (n2d 0.5)) (quat-axis-angle (tb-at 1 0 0) (n2d 0.35)))
-	tb_verts (tb-verts (tb-box (n2d 3) +double_1 +double_1/2) (tb-at -4 0 2) tb_turn) tb (bound-bake tb_verts))
+(defq tb_turn (quat-mul (quat-axis-angle (tb-at 0 0 1) +double_1/2) (quat-axis-angle (tb-at 1 0 0) (const (n2d 0.35))))
+	tb_verts (tb-verts (tb-box +double_3 +double_1 +double_1/2) (tb-at -4 0 2) tb_turn) tb (bound-bake tb_verts))
 (assert-eq "a box turned in its mesh, a box" :box (first (third tb)))
 (assert-true "turned" (second tb))
-(assert-true "as small as it is" (tb-near? (tb-volume tb) (n2d 12) (n2d 0.01)))
+(assert-true "as small as it is" (tb-near? (tb-volume tb) (const (n2d 12)) (const (n2d 0.01))))
 (assert-true "every vertex in it" (tb-inside? tb_verts tb))
 (assert-true "smaller than the box on the mesh's axes"
-	(< (tb-volume tb) (* (n2d 8) (apply (const *) (map (lambda (lo hi) (* (- hi lo) +double_1/2))
+	(< (tb-volume tb) (* +double_8 (apply (const *) (map (lambda (lo hi) (* (- hi lo) +double_1/2))
 		(reduce (const nums-min) (partition tb_verts 3)) (reduce (const nums-max) (partition tb_verts 3)))))))
 
 ;a ball: a ball, as big as it is
 (defq tb_verts (tb-verts (tb-ball 300) (tb-at 5 5 5)) tb (bound-bake tb_verts))
 (assert-eq "points on a ball, a ball" :sphere (first (third tb)))
-(assert-true "of its radius" (tb-near? (second (third tb)) +double_1 (n2d 0.02)))
+(assert-true "of its radius" (tb-near? (second (third tb)) +double_1 (const (n2d 0.02))))
 (assert-true "every vertex in it" (tb-inside? tb_verts tb))
 
 ;a slab, flat and turned: a thin box, turned
-(defq tb_verts (tb-verts (tb-box +double_2 (n2d 0.05) (n2d 1.5)) :nil (quat-axis-angle (tb-at 0 1 1) (n2d 0.7)))
+(defq tb_verts (tb-verts (tb-box +double_2 +double_1/20 (const (n2d 1.5))) :nil (quat-axis-angle (tb-at 0 1 1) (const (n2d 0.7))))
 	tb (bound-bake tb_verts))
 (assert-eq "a turned slab, a box" :box (first (third tb)))
 (assert-true "turned" (second tb))
-(assert-true "as thin as it is" (tb-near? (tb-volume tb) (n2d 1.2) (n2d 0.01)))
+(assert-true "as thin as it is" (tb-near? (tb-volume tb) (const (n2d 1.2)) (const (n2d 0.01))))
 (assert-true "every vertex in it" (tb-inside? tb_verts tb))
 
 ;vertices of more numbers than three, as a mesh's of four: the same
@@ -95,20 +96,20 @@
 
 ;a shape as bytes, sent with its mesh from the child that made both, and
 ;the shape again: a turned box, a ball, and how far the mesh reaches
-(defq tb_shape (bound-bake tb_verts) tb_back (bake-of (bake-str tb_shape (n2d 2.5))))
+(defq tb_shape (bound-bake tb_verts) tb_back (bake-of (bake-str tb_shape (const (n2d 2.5)))))
 (assert-eq "a shape's bytes, so many" +bake_bytes (length (bake-str tb_shape)))
 (assert-true "a turned box the same there and back" (eql (str (first tb_back)) (str tb_shape)))
-(assert-true "and how far its mesh reaches" (= (second tb_back) (n2d 2.5)))
-(defq tb_ball (list (tb-at 1 2 3) :nil (list :sphere (n2d 4))))
+(assert-true "and how far its mesh reaches" (= (second tb_back) (const (n2d 2.5))))
+(defq tb_ball (list (tb-at 1 2 3) :nil (list :sphere +double_4)))
 (assert-true "a ball the same, not turned" (eql (str (first (bake-of (bake-str tb_ball)))) (str tb_ball)))
 
 ;a mesh baked where it is made: as (bound-bake) has it, the mesh as it
 ;was; centred, the mesh about the middle of its bound, the shape's 0
-(defq tb_mesh (nums-convert (tb-verts (tb-box (n2d 3) +double_1 +double_1/2) (tb-at 10 0 0)) (floats))
+(defq tb_mesh (nums-convert (tb-verts (tb-box +double_3 +double_1 +double_1/2) (tb-at 10 0 0)) (floats))
 	tb_was (cat tb_mesh) tb_made (bake-of (bake-mesh tb_mesh 3)))
 (assert-true "baked as the mesh is" (eql (str (first tb_made)) (str (bound-bake tb_mesh))))
 (assert-true "the mesh as it was" (eql tb_mesh tb_was))
-(assert-true "how far it reaches from its middle, a corner" (tb-near? (second tb_made) (sqrt (n2d 10.25)) +tb_close))
+(assert-true "how far it reaches from its middle, a corner" (tb-near? (second tb_made) (sqrt (const (n2d 10.25))) +tb_close))
 (defq tb_made (bake-of (bake-mesh tb_mesh 3 :t)))
 (assert-true "centred, the shape's middle 0" (eql (str (first (first tb_made))) (str (tb-at 0 0 0))))
 (assert-true "and the mesh about it" (tb-near? (first (first (bound-bake tb_mesh))) +double_0 +tb_close))

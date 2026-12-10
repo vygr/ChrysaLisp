@@ -1,4 +1,5 @@
 (report-header "String Utilities")
+(import "lib/consts/numbers.inc")
 
 ; Casing
 (assert-eq "to-upper" "HELLO" (to-upper "Hello"))
@@ -60,9 +61,9 @@
 	(and (starts-with "su_y 0." su_report) (found? su_report " 2x longest 0.")))
 
 ; --- String root parsing utilities ---
-(assert-eq "str-to-double int" (n2d 123) (str-to-double "123"))
-(assert-eq "str-to-double zero" (n2d 0) (str-to-double "0"))
-(assert-eq "str-to-double neg int" (n2d -45) (str-to-double "-45"))
+(assert-eq "str-to-double int" (const (n2d 123)) (str-to-double "123"))
+(assert-eq "str-to-double zero" +double_0 (str-to-double "0"))
+(assert-eq "str-to-double neg int" (const (n2d -45)) (str-to-double "-45"))
 (assert-true "str-to-double returns double" (double? (str-to-double "1")))
 
 ; Float tests
@@ -71,18 +72,18 @@
 (assert-eq "str-to-double 0.5 type" :double (last (type-of f05)))
 
 ; Scientific notation tests
-(assert-eq "str-to-double 1e2" (n2d 100) (str-to-double "1e2"))
+(assert-eq "str-to-double 1e2" (const (n2d 100)) (str-to-double "1e2"))
 (assert-true "str-to-double 1e-2" (double? (str-to-double "1e-02")))
 (assert-true "str-to-double 9.97231e-09" (double? (str-to-double "9.97231e-09")))
-(assert-eq "str-to-double upper E" (n2d 150) (str-to-double "1.5E2"))
-(assert-eq "str-to-double exp plus" (n2d 12300) (str-to-double "1.23e+04"))
+(assert-eq "str-to-double upper E" (const (n2d 150)) (str-to-double "1.5E2"))
+(assert-eq "str-to-double exp plus" (const (n2d 12300)) (str-to-double "1.23e+04"))
 (assert-eq "str-to-double mantissa plus" (str-to-double "42.5") (str-to-double "+42.5"))
 (assert-eq "str-to-double neg sci" (str-to-double "-0.0015") (str-to-double "-1.5e-3"))
 
 ; --- double-to-str Tests ---
-(assert-eq "double-to-str zero" "0.0" (double-to-str (n2d 0)))
-(assert-eq "double-to-str int" "42.0" (double-to-str (n2d 42)))
-(assert-eq "double-to-str neg int" "-45.0" (double-to-str (n2d -45)))
+(assert-eq "double-to-str zero" "0.0" (double-to-str +double_0))
+(assert-eq "double-to-str int" "42.0" (double-to-str (const (n2d 42))))
+(assert-eq "double-to-str neg int" "-45.0" (double-to-str (const (n2d -45))))
 (assert-eq "double-to-str simple dec" "0.5" (double-to-str (str-to-double "0.5")))
 (assert-eq "double-to-str dec" "123.456" (double-to-str (str-to-double "123.456")))
 (assert-eq "double-to-str neg dec" "-123.456" (double-to-str (str-to-double "-123.456")))
