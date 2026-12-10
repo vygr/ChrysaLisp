@@ -46,7 +46,7 @@
 
 ;narrowed and taken out, of the shape asked, and still a network
 (defq ns_thin (ns-of (nn-narrow ns_layers 0 2)) ns_flat (ns-of (nn-shallow ns_layers 0)))
-(assert-eq "narrowed by two" 6 (second (elem-get (first ns_thin) 1)))
+(assert-eq "narrowed by two" 6 (second (second (first ns_thin))))
 (assert-eq "narrowed, three outputs" 3 (length (apply ns-out ns_thin)))
 (assert-eq "shallowed, one hidden layer" 1 (- (length (first ns_flat)) 3))
 (assert-eq "shallowed, params as many as the shape has"

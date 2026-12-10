@@ -245,7 +245,9 @@ Usage: check [options] [path] ...
             (if) of one with no else, the (and) with the
             form as the last of it; (not (or ...)), a (nor),
             (not (and ...)), a (nand), (not (eql a b)), a
-            (nql a b), and (not (= a b)) of two, a (/= a b).
+            (nql a b), and (not (= a b)) of two, a (/= a b);
+            (elem-get s 0), 1, 2 and -2, a (first s),
+            (second s), (third s) and (last s).
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.

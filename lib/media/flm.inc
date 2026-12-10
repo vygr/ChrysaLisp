@@ -291,7 +291,7 @@
 (defun FLM-info (stream)
 	; (FLM-info stream) -> (width height type) | (-1 -1 -1)
 	(if (defq head (flm-head stream))
-		(list (elem-get head 3) (elem-get head 4) (elem-get head 2))
+		(list (elem-get head 3) (elem-get head 4) (third head))
 		(list -1 -1 -1)))
 
 (defun FLM-load (stream)

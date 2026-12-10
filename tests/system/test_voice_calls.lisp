@@ -41,7 +41,7 @@
 (assert-eq "and the starter is told so" 2 (length (. (vc-state vc_wa (# (= (length (. %0 :find :members)) 2))) :find :members)))
 
 (vc-tell vc_b "R1")
-(defun vc-rec (state) (map (# (list (first %0) (elem-get %0 2))) (sort (cat (ifn (. state :find :members) (list))) (# (cmp (first %0) (first %1))))))
+(defun vc-rec (state) (map (# (list (first %0) (third %0))) (sort (cat (ifn (. state :find :members) (list))) (# (cmp (first %0) (first %1))))))
 (defq vc_bob_rec 1)
 (defun vc-bob? (state)
 	;a test of a state: Bob is in it, recording as vc_bob_rec says. A list

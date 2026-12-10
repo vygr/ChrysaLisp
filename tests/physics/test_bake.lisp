@@ -40,7 +40,7 @@
 	(bind '(& & bound) baked)
 	(if (eql (first bound) :sphere)
 		(* +double_4 (/ +double_pi +double_3) (second bound) (second bound) (second bound))
-		(* +double_8 (elem-get bound 1) (elem-get bound 2) (elem-get bound 3))))
+		(* +double_8 (second bound) (third bound) (elem-get bound 3))))
 (defun tb-near? (a b e) (< (abs (- a b)) e))
 
 ;a box laid out on the mesh's axes: a box there, not turned

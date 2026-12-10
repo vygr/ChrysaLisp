@@ -477,7 +477,7 @@
 		;a run of children a page, the last of a run its right-most, so no
 		;run is of one child alone
 		(defq start 0 ends (sqlite-groups (cat sizes '(0)) (if (<= all cap) root_cap cap)))
-		(and (> (length ends) 1) (= (- (elem-get ends -2) (elem-get ends -3)) 1)
+		(and (> (length ends) 1) (= (- (last ends) (elem-get ends -3)) 1)
 			(elem-set ends -3 (dec (elem-get ends -3))))
 		(map (lambda (e)
 				(defq group (slice level start e) cs (slice cells start (dec e)))

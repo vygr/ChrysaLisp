@@ -72,4 +72,4 @@
 (assert-true "a frame's time by its number, 25 a second" (< (abs (- (mkv-frame-time mk_reel 10) 0.4)) 0.002))
 (defq mk_at (mkv-locate mk_reel (some (# (if (eql %0 mk_video) (!))) (. mk_reel :find :tracks)) 3))
 (assert-eq "a frame is found in its Cluster by its time, 40 ms a frame" 120
-	(elem-get (. (elem-get (third (elem-get (first mk_at) (second mk_at))) 0) :find :shown) (third mk_at)))
+	(elem-get (. (first (third (elem-get (first mk_at) (second mk_at)))) :find :shown) (third mk_at)))

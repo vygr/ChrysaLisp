@@ -616,7 +616,7 @@
 	(defq code (get :code stage))
 	(build-burst 70.0 204.0 +build_pink 16)
 	(scene-go (elem-get code 4) 0.3)
-	(. (elem-get code 2) :add (Tween :fig_outline (build-lines '("  (call-p _3)" "  (jmp-p _4)") 11 22.0) 0.8
+	(. (third code) :add (Tween :fig_outline (build-lines '("  (call-p _3)" "  (jmp-p _4)") 11 22.0) 0.8
 		(const ease-in-out) :nil 0.2))
 	(. (elem-get code 5) :add (Tween :fig_y 208.0 0.8 (const ease-in-out) :nil 0.4))
 	(scene-say '("vpopt, the one optimiser: a call just before a ret is a jump"
@@ -628,8 +628,8 @@
 	(each (lambda (fig)
 			(build-burst (+ (get :fig_x fig) 80.0) (- (get :fig_y fig) 5.0) +build_dim 8)
 			(scene-go fig 0.4))
-		(list (elem-get code 1) (elem-get code 3)))
-	(. (elem-get code 2) :add (Tween :fig_outline (build-lines '("  (call-p _3)" "  (call-p _4)") 11 22.0) 0.9)
+		(list (second code) (elem-get code 3)))
+	(. (third code) :add (Tween :fig_outline (build-lines '("  (call-p _3)" "  (call-p _4)") 11 22.0) 0.9)
 		(Tween :fig_fill +build_cyan 0.9) (Tween :fig_glow (logand (build-glow +build_cyan) 0x40ffffff) 0.9)
 		(Tween :fig_y 164.0 0.8 (const ease-in-out) :nil 0.5))
 	(. (elem-get code 4) :add (Tween :fig_outline (build-lines '("  (ret)") 11 22.0) 0.9)
@@ -641,7 +641,7 @@
 (defun build-macro (f c)
 	;the macro of the class opens out into the two calls it is
 	(scene-title "VP" +build_violet 40)
-	(defq code (get :code stage) line (elem-get code 2))
+	(defq code (get :code stage) line (third code))
 	(def line :fig_glow (build-glow +build_gold) :fig_glow_size 4.0)
 	(. line :add (Tween :fig_outline (build-lines '("  (s-call :list :cat '(:r0 :r1) '(:r0))"
 			"  (call :list :ref_all '(:r0) '(:r0))") 11 22.0) 1.0 (const ease-in-out) :nil 0.4))

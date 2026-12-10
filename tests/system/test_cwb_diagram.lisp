@@ -40,7 +40,7 @@
 	(some (lambda (item)
 			(and (cwb-group? item) (some (# (and (cwb-group? %0) (some (# (and (cwb-shape? %0) (eql (cwb-get %0 :text) name)))
 								(elem-get %0 +cwb_items)))) (elem-get item +cwb_items))
-				(list (elem-get (elem-get item +cwb_m) 2) (elem-get (elem-get item +cwb_m) 5))))
+				(list (third (elem-get item +cwb_m)) (elem-get (elem-get item +cwb_m) 5))))
 		(elem-get dg_tree +cwb_items)))
 (assert-true "what comes of a thing is to the right of it, and its own further right still"
 	(< (first (dg-xy "root")) (first (dg-xy "a")) (first (dg-xy "a1"))))

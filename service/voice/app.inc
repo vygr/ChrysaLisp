@@ -114,7 +114,7 @@
 	;the calls of the mesh
 	(reduce (lambda (out entry)
 			(defq parts (split entry ","))
-			(if (= (length parts) 4) (push out (list (elem-get parts 1) (elem-get parts 3))))
+			(if (= (length parts) 4) (push out (list (second parts) (elem-get parts 3))))
 			out)
 		(mail-enquire "*Call,") (list)))
 

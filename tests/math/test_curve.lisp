@@ -124,7 +124,7 @@
 ;the elimination, and a profile
 (defq tc_x (profile-solve (list (list +double_2 +double_1) (list +double_1 +double_3)) (list +double_3 +double_5)))
 (assert-true "the elimination solves 2x + y = 3, x + 3y = 5"
-	(and (tc-near (elem-get tc_x 0) (/ +double_4 +double_5) tc_tiny) (tc-near (elem-get tc_x 1) (/ +double_7 +double_5) tc_tiny)))
+	(and (tc-near (first tc_x) (/ +double_4 +double_5) tc_tiny) (tc-near (second tc_x) (/ +double_7 +double_5) tc_tiny)))
 (defq tc_n 2000 tc_step +double_2 tc_grade (const (n2d 0.06))
 	tc_hs (profile-make tc_n tc_step (const (n2d 40)) tc_grade (list (list 300 1300)) (list (const (n2d 7.5)))
 		(fill (doubles) 24 +double_1/2) (list 12 (const (n2d 500)) (const (n2d 600)) (const (n2d 500)) (const (n2d 0.8)) 12 (const (n2d 1.001)) (const (n2d 0.3)) (const (n2d 0.86)))))

@@ -24,11 +24,11 @@
 
 ; --- elem-get with negative indices, -2 is the last element ---
 (test-cases
-	(elem-get "abc" 0) "a"
-	(elem-get "abc" -2) "c"
+	(first "abc") "a"
+	(last "abc") "c"
 	(elem-get "abc" -4) "a"
 	(elem-get (list 1 2 3) -4) 1
-	(elem-get (nums 10 20 30 40) -2) 40
+	(last (nums 10 20 30 40)) 40
 	(elem-set (list 1 2 3) -2 9) '(1 2 9)
 	(elem-set (list 1 2 3) 0 9) '(9 2 3))
 

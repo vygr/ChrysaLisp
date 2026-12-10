@@ -467,8 +467,8 @@
 
 ;the default bit allocation of E-AC-3 without its syntax, and its codes
 (defun ac3-defaults (d)
-	(scatter d :slow_decay (elem-get (. +ac3 :find :slow_decay) 2) :fast_decay (elem-get (. +ac3 :find :fast_decay) 1)
-		:slow_gain (elem-get (. +ac3 :find :slow_gain) 1) :db_per_bit (elem-get (. +ac3 :find :db_per_bit) 2)
+	(scatter d :slow_decay (third (. +ac3 :find :slow_decay)) :fast_decay (second (. +ac3 :find :fast_decay))
+		:slow_gain (second (. +ac3 :find :slow_gain)) :db_per_bit (third (. +ac3 :find :db_per_bit))
 		:floor (elem-get (. +ac3 :find :floor) 7)))
 
 (defun ac3-spx (d h out)
@@ -626,7 +626,7 @@
 		(when (or (and eac3 (= blk 0)) (= (bits-1 in) 1))
 			(defq bands 4)
 			(cond
-				((and (= cplinu 1) (<= (elem-get start 0) 61)) (setq bands (- bands 1 (if (= (elem-get start 0) 37) 1 0))))
+				((and (= cplinu 1) (<= (first start) 61)) (setq bands (- bands 1 (if (= (first start) 37) 1 0))))
 				((and (= 1 (. d :find :spx)) (<= (. d :find :spx_src) 61)) (setq bands (dec bands))))
 			(. d :insert :rematrix (map! (lambda () (bits-1 in)) '() 0 bands))))
 	;the strategies of the exponents, from the frame of E-AC-3, of AC-3 in
@@ -640,7 +640,7 @@
 			(unless (= 0 (elem-get strategy c))
 				(defq prev (elem-get end c))
 				(elem-set end c (cond
-						((= 1 (elem-get in_cpl c)) (elem-get start 0))
+						((= 1 (elem-get in_cpl c)) (first start))
 						((= 1 (elem-get uses c)) (. d :find :spx_src))
 						((+ 73 (* 3 (bits-get in 6))))))
 				(and (> blk 0) (/= prev (elem-get end c)) (each! (# (elem-set stages (!) 3)) '() 0 (+ fbw 2))))) '() 1 (inc fbw))
@@ -651,11 +651,11 @@
 			(unless (= st 0)
 				(defq size (* 3 (elem-get '(0 1 2 4) st))
 					groups (cond
-						((= c 0) (/ (- (elem-get end 0) (elem-get start 0)) size))
+						((= c 0) (/ (- (first end) (first start)) size))
 						((= c lfe_ch) 2)
 						((/ (+ (elem-get end c) size -4) size)))
 					abs (<< (bits-get in 4) (if (= c 0) 1 0)) exps (elem-get (. d :find :exps) c)
-					got (ac3-groups in st groups abs) at (if (= c 0) (elem-get start 0) 1))
+					got (ac3-groups in st groups abs) at (if (= c 0) (first start) 1))
 				(if (/= c 0) (elem-set exps 0 abs))
 				(each (# (if (< (+ at (!)) 256) (elem-set exps (+ at (!)) %0))) got)
 				(and (/= c 0) (/= c lfe_ch) (bits-get in 2))))
@@ -703,7 +703,7 @@
 	(when (= cplinu 1)
 		(when (or (= 1 (. d :find :first_cpl_leak)) (= (bits-1 in) 1))
 			(defq fl (bits-get in 3) sl (bits-get in 3))
-			(if (or (/= fl (. d :find :cpl_fast_leak)) (/= sl (. d :find :cpl_slow_leak))) (elem-set stages 0 (max (elem-get stages 0) 2)))
+			(if (or (/= fl (. d :find :cpl_fast_leak)) (/= sl (. d :find :cpl_slow_leak))) (elem-set stages 0 (max (first stages) 2)))
 			(scatter d :cpl_fast_leak fl :cpl_slow_leak sl))
 		(. d :insert :first_cpl_leak 0))
 	;delta bit allocation
@@ -743,19 +743,19 @@
 					(unless cpl (setq cpl (mants 0)))
 					;the coupled bins, the coupling channel's by this one's coordinates
 					;the right of a pair has them by its phase, a band's turned over
-					(defq bin (elem-get start 0) coords (elem-get (. d :find :coords) c))
+					(defq bin (first start) coords (elem-get (. d :find :coords) c))
 					(and (= c 2) (= mode 2)
 						(setq coords (map (# (if (= 1 %1) (neg %0) %0)) coords (. d :find :phase))))
 					(each (lambda (size k)
 							(times size
-								(elem-set coeffs bin (* (if (and (= 0 (elem-get (elem-get (. d :find :bap) 0) bin))
+								(elem-set coeffs bin (* (if (and (= 0 (elem-get (first (. d :find :bap)) bin))
 												(= 0 (elem-get (. d :find :dither) c))) +double_0 (elem-get cpl bin)) k))
 								(setq bin (inc bin))))
 						(. d :find :cpl_sizes) coords))
 				coeffs) '() 1 (inc channels)))
 	;rematrixing of a pair, the sum and difference
 	(when (and (= mode 2) (. d :find :rematrix))
-		(defq lo (min (elem-get end 1) (elem-get end 2)) bands (. +ac3 :find :rematrix))
+		(defq lo (min (second end) (third end)) bands (. +ac3 :find :rematrix))
 		(each (lambda (flag)
 				(when (= flag 1)
 					(each! (lambda (e v) (defq a e b v)
@@ -841,8 +841,8 @@
 			((0 2) (list (first chans) (second chans)))
 			(:t ;the channels of each mode: front L C R, then the surrounds
 				(defq order (elem-get '(:nil :nil :nil (0 1 2) (0 2 3) (0 1 2 3) (0 1 2 3) (0 1 2 3 4)) mode)
-					centre (if (find mode '(3 5 7)) (elem-get chans 1) :nil)
-					front (if centre (list (elem-get chans 0) (elem-get chans 2)) (list (elem-get chans 0) (elem-get chans 1)))
+					centre (if (find mode '(3 5 7)) (second chans) :nil)
+					front (if centre (list (first chans) (third chans)) (list (first chans) (second chans)))
 					surrounds (slice chans (if centre 3 2) (length order))
 					l (first front) r (second front) gain +double_1)
 				(when centre

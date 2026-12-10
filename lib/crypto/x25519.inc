@@ -32,7 +32,7 @@
 	;of the curve, the low byte first
 	(defq z (map (# (code secret 1 %0)) *ed_32*))
 	(elem-set z 31 (logior (logand (elem-get z 31) 127) 64))
-	(elem-set z 0 (logand (elem-get z 0) 248))
+	(elem-set z 0 (logand (first z) 248))
 	(defq x (ed-unpack point) a (ed-copy *ed_one*) b (ed-copy x) c (ed-copy *ed_zero*) d (ed-copy *ed_one*)
 		e (ed-copy *ed_zero*) f (ed-copy *ed_zero*) i 254)
 	(while (>= i 0)

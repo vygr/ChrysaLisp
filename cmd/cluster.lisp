@@ -71,16 +71,16 @@
 					(unless (. systems :find sys_short)
 						(. systems :insert sys_short (list arch (if is_local "LOCAL" "REMOTE") 0)))
 					(defq sys_info (. systems :find sys_short))
-					(elem-set sys_info 2 (inc (elem-get sys_info 2)))
+					(elem-set sys_info 2 (inc (third sys_info)))
 					;track services from this node
 					(when (nempty? parsed_svcs)
 						(each (# (defq entry %0)
 								(when (nempty? entry)
 									(defq e_parts (if (list?? entry) entry (split entry ",")))
 									(when (>= (length e_parts) 3)
-										(defq s_name (elem-get e_parts 0)
-											s_netid (elem-get e_parts 1)
-											s_sys (elem-get e_parts 2)
+										(defq s_name (first e_parts)
+											s_netid (second e_parts)
+											s_sys (third e_parts)
 											s_info (if (> (length e_parts) 3) (join (slice e_parts 3 -1) ",") "")
 											scope (cond
 												((starts-with "*" s_name) "Global")
@@ -126,9 +126,9 @@
 
 		(print "\nMachines in Cluster:")
 		(. systems :each (lambda (sys_id info)
-				(print "  System " sys_id " [" (rpad (elem-get info 1) 6) "]: "
-					(rpad (elem-get info 0) 22) ": "
-					(pad (elem-get info 2) 2) " node(s)")))
+				(print "  System " sys_id " [" (rpad (second info) 6) "]: "
+					(rpad (first info) 22) ": "
+					(pad (third info) 2) " node(s)")))
 
 		;cluster services directory
 		(defq svcs_list (. services_map :tolist))

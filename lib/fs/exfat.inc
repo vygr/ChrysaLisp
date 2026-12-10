@@ -1198,11 +1198,11 @@
 				;a directory as it is kept, to compare with the device as it is now
 				(and entry (second entry)
 					(defq kept (. (get :dirs vol) :find (elem-get entry 3)))
-					(elem-set ck +exfat_ck_cmp (list path entry (exfat-data vol (elem-get entry 3) (elem-get entry 2) (elem-get entry 4) :t) 0
+					(elem-set ck +exfat_ck_cmp (list path entry (exfat-data vol (elem-get entry 3) (third entry) (elem-get entry 4) :t) 0
 						(sort (cat (first kept)) (# (- (elem-get %0 5) (elem-get %1 5)))) 0 :t))))
 			;a directory in a directory is walked, the root is already
 			(and entry (second entry) (>= (elem-get entry 5) 0)
-				(push (elem-get ck +exfat_ck_todo) (list path (elem-get entry 3) (elem-get entry 2) (elem-get entry 4)))))))
+				(push (elem-get ck +exfat_ck_todo) (list path (elem-get entry 3) (third entry) (elem-get entry 4)))))))
 
 (defun exfat-check-item (vol ck item)
 	;one of the walk begun, and its first clusters, unless it was changed
@@ -1256,7 +1256,7 @@
 				(defq found (elem-get ck +exfat_ck_found) got (list) csize (exfat-cluster-size vol)
 					i (exfat-entries-part data i got 256))
 				(each (lambda (e)
-						(defq len (elem-get e 2))
+						(defq len (third e))
 						(push found (list (cat path "/" (first e)) (elem-get e 3) len (elem-get e 4) (/ (+ len (dec csize)) csize) e)))
 					got)
 				(elem-set dir 2 i)

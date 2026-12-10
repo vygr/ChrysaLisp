@@ -90,7 +90,7 @@
 					(defq msg (mail-read in) to (slice msg 0 +net_id_size) ask (slice msg +net_id_size -1))
 					(mail-send to (str (cond
 								((eql ask "u") (elem-get (kernel-stats :t) 5))
-								((eql ask "t") (elem-get (kernel-stats) 0))
+								((eql ask "t") (first (kernel-stats)))
 								((mail-validate (hex-decode ask)) "t")
 								("nil")))))))
 		al_node +kn_call_pin 0 (mail-mbox))

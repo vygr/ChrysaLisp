@@ -215,7 +215,7 @@
 		(each (# (if (find (first %0) '(label tlabel))
 					(def e (last (second %0)) (!)))) insts)
 		;inject start and end pc's into callers env !
-		(bind '(& & _s _e &ignore) (elem-get insts 2))
+		(bind '(& & _s _e &ignore) (third insts))
 		(def e '_s (get _s) '_e (get _e)))
 	insts)
 

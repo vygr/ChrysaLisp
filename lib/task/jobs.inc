@@ -48,13 +48,13 @@
 	;its farm, so a job sent to it as it went is not lost
 	(defq job_select (task-mboxes 2) job_running :t job_last :nil job_idx 0)
 	(while job_running
-		(mail-timeout (elem-get job_select 1) timeout 0)
+		(mail-timeout (second job_select) timeout 0)
 		(defq job_msg (mail-read (elem-get job_select (setq job_idx (mail-select job_select)))))
 		(cond
 			((or (= job_idx 1) (eql job_msg "")) (setq job_running :nil))
-			(:t (mail-timeout (elem-get job_select 1) 0 0)
+			(:t (mail-timeout (second job_select) 0 0)
 				(setq job_last job_msg)
-				(fn_work job_msg (elem-get job_select 0)))))
+				(fn_work job_msg (first job_select)))))
 	(and job_last (= job_idx 1)
 		(mail-send (getf job_last +job_reply)
 			(setf-> (str-alloc +job_reply_size)

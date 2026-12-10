@@ -240,7 +240,7 @@
 (assert-eq "its shape kept" 3 (length (. c_w :shape c_p)))
 (. c_w :move c_q (doubles (c_d 25 10) +double_0 +double_0))
 (assert-eq "nearer, it does" 1 (length (. c_w :pairs)))
-(assert-true "the depth the bounds'" (c_near (elem-get (first (. c_w :pairs)) 2) (c_d 15 10)))
+(assert-true "the depth the bounds'" (c_near (third (first (. c_w :pairs))) (c_d 15 10)))
 (. c_w :narrow c_q (lambda (w a b) :nil))
 (assert-eq "the first's test says" 1 (length (. c_w :pairs)))
 (. c_w :narrow c_p :nil)

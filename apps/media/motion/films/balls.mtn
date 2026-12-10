@@ -130,7 +130,7 @@
 (defun word-new ()
 	;the word in the middle, and it tilts this way and that
 	(defq fig (Figure "word"))
-	(. fig :set_outline (elem-get words 0))
+	(. fig :set_outline (first words))
 	(def fig :fig_fill (first +colours) :fig_x 320.0 :fig_y 240.0 :next_in 1.0)
 	(. fig :add (Wave :fig_ry 0.6 7.0) (Wave :fig_rx 0.3 11.0) (Custom word-look))
 	(. stage :add_node fig))

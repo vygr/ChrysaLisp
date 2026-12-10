@@ -850,7 +850,7 @@
 	; (shader-const program name) -> :nil | num | str
 	;what a constant of a program is, if it is a number written there: an
 	;int a num, a float the str of its decimal
-	(and (defq c (some (# (if (eql (first %0) name) %0)) (elem-get (shader-full program) 1)))
+	(and (defq c (some (# (if (eql (first %0) name) %0)) (second (shader-full program))))
 		(eql (second (defq e (third c))) :lit) (third e)))
 
 (defun sh-pixel-only (program back_end)

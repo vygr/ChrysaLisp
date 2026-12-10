@@ -285,7 +285,7 @@
 
 (defun vec-collide-boxes-2d (a b)
 	; (vec-collide-boxes-2d a b) -> :t | :nil
-	(and a b (< (first a) (elem-get b 2)) (< (first b) (elem-get a 2))
+	(and a b (< (first a) (third b)) (< (first b) (third a))
 		(< (second a) (elem-get b 3)) (< (second b) (elem-get a 3))))
 
 (defun vec-collide-line-box-2d (x0 y0 x1 y1 bx by bx1 by1)

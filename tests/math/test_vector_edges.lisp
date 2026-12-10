@@ -171,12 +171,12 @@
 			ve_kinds))
 	ve_kinds)
 (test-cases
-	(ve-shown (nums-convert (elem-get ve_kinds 1) (nums))) '(-3.0 -1.0 0.0 0.0 3.0)
-	(ve-shown (nums-convert (elem-get ve_kinds 2) (nums))) '(-2.0 -1.0 0.0 0.0 3.0)
+	(ve-shown (nums-convert (second ve_kinds) (nums))) '(-3.0 -1.0 0.0 0.0 3.0)
+	(ve-shown (nums-convert (third ve_kinds) (nums))) '(-2.0 -1.0 0.0 0.0 3.0)
 	(ve-shown (nums-convert (elem-get ve_kinds 3) (fixeds))) '(-2.5 -1.0 0.0 0.75 3.0)
-	(ve-shown (nums-convert (elem-get ve_kinds 1) (floats))) '(-2.5 -1.0 0.0 0.75 3.0)
-	(ve-shown (nums-convert (elem-get ve_kinds 0) (doubles))) '(-2.0 -1.0 0.0 0.0 3.0)
-	(ve-shown (nums-convert (elem-get ve_kinds 2) (floats))) '(-2.5 -1.0 0.0 0.75 3.0))
+	(ve-shown (nums-convert (second ve_kinds) (floats))) '(-2.5 -1.0 0.0 0.75 3.0)
+	(ve-shown (nums-convert (first ve_kinds) (doubles))) '(-2.0 -1.0 0.0 0.0 3.0)
+	(ve-shown (nums-convert (third ve_kinds) (floats))) '(-2.5 -1.0 0.0 0.75 3.0))
 (assert-eq "nums-convert into a longer, made the source's length" 2
 	(length (nums-convert (floats +float_1 +float_2) (doubles +double_9 +double_9 +double_9))))
 (assert-error "nums-convert of a list" (nums-convert (list 1) (nums)) {(nums-convert src dst [signed]) wrong_types})

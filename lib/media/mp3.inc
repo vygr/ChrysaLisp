@@ -413,7 +413,7 @@
 										(each (lambda (y win)
 												(defq i (+ 6 (* 6 w) (!)))
 												(elem-set z i (+ (elem-get z i) (* win y))))
-											((. +mp3 :find :matvec) c12 12 6 xw 0 (fill (doubles) 12 zero)) (elem-get windows 2)))
+											((. +mp3 :find :matvec) c12 12 6 xw 0 (fill (doubles) 12 zero)) (third windows)))
 									'(0 1 2))
 								z)
 							(:t (nums-mul ((. +mp3 :find :matvec) c36 36 18 x (* 18 sb) y36)
@@ -477,7 +477,7 @@
 					(and (= nch 2) (= (. h :find :mode) 1)
 						(cond
 							((/= 0 (logand (. h :find :ext) 1))
-								(mp3-intensity (first xs) (second xs) (second chans) (elem-get (. d :find :scales) 1) h))
+								(mp3-intensity (first xs) (second xs) (second chans) (second (. d :find :scales)) h))
 							((/= 0 (logand (. h :find :ext) 2))
 								(defq m (first xs) s (second xs) k (sqrt (/ +double_1 +double_2)))
 								(setq xs (list (nums-scale (nums-add m s) k) (nums-scale (nums-sub m s) k))))))

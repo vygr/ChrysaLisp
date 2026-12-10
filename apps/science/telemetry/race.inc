@@ -99,7 +99,7 @@
 	; (map-cars race_map cars)
 	;each car to go to where a frame says it is, (place lap at x y ...),
 	;x y decimetres on the plan, from where it is now
-	(defq now (pii-time) u (map-u race_map now) olds (elem-get race_map 2))
+	(defq now (pii-time) u (map-u race_map now) olds (third race_map))
 	(elem-set race_map 2 (map (lambda (car)
 			(bind '(& & & x y &ignore) car)
 			(defq tx (/ (n2q x) 10.0) ty (/ (n2q y) 10.0))

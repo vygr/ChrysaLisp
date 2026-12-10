@@ -322,7 +322,7 @@
 	;lobes, a knot of three or four, or a ring of three or five crossings,
 	;how tight and how hilly
 	(defq picks (iso-picks seed 5)
-		kind (elem-get picks 0) tight (elem-get picks 1) hilly (elem-get picks 2)
+		kind (first picks) tight (second picks) hilly (third picks)
 		shape (cond ((< kind +rings) :ring) ((< kind +eights) :knot) (:loop))
 		lobes (cond
 			((eql shape :ring) (if (< (elem-get picks 3) +ring_threes) 3 5))
@@ -437,7 +437,7 @@
 				(= (length crosses) (circuit-crossings shape lobes))
 				(circuit-steep? txs tzs crosses)
 				(curve-clear? xs zs grid cell (* +clear_widths width) far crosses (n2i (/ +cross_near step))))
-			(defq land (circuit-land (doubles (* +land_shift (elem-get picks 0)) (* +land_shift (elem-get picks 1))) hills))
+			(defq land (circuit-land (doubles (* +land_shift (first picks)) (* +land_shift (second picks))) hills))
 			(bind '(kerbs chevrons gravel straights) (circuit-dress ks step width))
 			;it starts in the middle of its longest straight, or with none
 			;on the gentlest stretch of it

@@ -140,13 +140,13 @@
 	;the most the matrix of its object stretches anything
 	(defq eye (mat4x4-vec4-mul mat4x4_obj centre)
 		stretch (sqrt (max
-				(nums-dot (defq c0 (doubles (elem-get mat4x4_obj 0) (elem-get mat4x4_obj 4) (elem-get mat4x4_obj 8))) c0)
-				(nums-dot (defq c1 (doubles (elem-get mat4x4_obj 1) (elem-get mat4x4_obj 5) (elem-get mat4x4_obj 9))) c1)
-				(nums-dot (defq c2 (doubles (elem-get mat4x4_obj 2) (elem-get mat4x4_obj 6) (elem-get mat4x4_obj 10))) c2)))
+				(nums-dot (defq c0 (doubles (first mat4x4_obj) (elem-get mat4x4_obj 4) (elem-get mat4x4_obj 8))) c0)
+				(nums-dot (defq c1 (doubles (second mat4x4_obj) (elem-get mat4x4_obj 5) (elem-get mat4x4_obj 9))) c1)
+				(nums-dot (defq c2 (doubles (third mat4x4_obj) (elem-get mat4x4_obj 6) (elem-get mat4x4_obj 10))) c2)))
 		r (* radius stretch) clip (mat4x4-vec4-mul mat4x4_frust eye) w (- (elem-get clip 3) r))
 	(cond
 		((<= w +double_0) (list 0 height))
-		(:t (defq mid (/ (elem-get clip 1) (elem-get clip 3))
+		(:t (defq mid (/ (second clip) (elem-get clip 3))
 				;how big it is on the screen, taken at its nearest point
 				reach (/ (* r (abs (elem-get mat4x4_frust 5))) w)
 				half (* (n2d height) +double_1/2))
@@ -277,7 +277,7 @@
 					;what is see through is drawn after all that is not, the
 					;furthest first, by how far off its middle is
 					(if (< alpha 1.0)
-						(push thin (list (elem-get (mat4x4-vec4-mul mat4x4_obj centre) 2) draw))
+						(push thin (list (third (mat4x4-vec4-mul mat4x4_obj centre)) draw))
 						(push draws draw)))
 				:nil)
 			(lambda (object children)

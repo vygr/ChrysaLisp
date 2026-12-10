@@ -310,7 +310,7 @@
 ;let go in it is not given out again in it
 (bind '(xk_vol xk_stream) (xf-volume 0x200000))
 (exfat-save xk_vol "old.bin" (xf-bytes 5000 1))
-(defq xk_old (exfat-find xk_vol "old.bin") xk_old (exfat-chain xk_vol (elem-get xk_old 3) (elem-get xk_old 2) (elem-get xk_old 4)))
+(defq xk_old (exfat-find xk_vol "old.bin") xk_old (exfat-chain xk_vol (elem-get xk_old 3) (third xk_old) (elem-get xk_old 4)))
 (exfat-begin xk_vol)
 (exfat-delete xk_vol "old.bin")
 (exfat-save xk_vol "new.bin" (xf-bytes 9000 2))
@@ -318,7 +318,7 @@
 (assert-list-eq "a batch cut short leaves the device sound" '() (exfat-check (exfat-mount xk_stream)))
 (defq xk_new (exfat-find xk_vol "new.bin"))
 (assert-true "one let go is not given out in the same batch"
-	(notany (# (find %0 xk_old)) (exfat-chain xk_vol (elem-get xk_new 3) (elem-get xk_new 2) (elem-get xk_new 4))))
+	(notany (# (find %0 xk_old)) (exfat-chain xk_vol (elem-get xk_new 3) (third xk_new) (elem-get xk_new 4))))
 (exfat-end xk_vol)
 
 ;the clusters exFAT chooses of itself, 128KB on a volume over 32GB

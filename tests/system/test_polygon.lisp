@@ -140,9 +140,9 @@
 					(times n (push openl -1) (push openr -1))
 					;a line or two from that band, that a piece here may go on from
 					(when (and (>= (length o1) 6) (= 0 (pg-rnd 2)))
-						(push segs (elem-get o1 0) (- y0 640) (elem-get o1 0) y0 (elem-get o1 4))
+						(push segs (first o1) (- y0 640) (first o1) y0 (elem-get o1 4))
 						(elem-set openl (elem-get o1 4) 0)
-						(push segs (elem-get o1 2) y0 (elem-get o1 2) (- y0 640) (elem-get o1 5))
+						(push segs (third o1) y0 (third o1) (- y0 640) (elem-get o1 5))
 						(elem-set openr (elem-get o1 5) 5))
 					(defq s1 (cat segs) l1 (cat openl) p1 (cat openr) b1 (nums 1 2)
 						s2 (cat segs) l2 (cat openl) p2 (cat openr) b2 (nums))

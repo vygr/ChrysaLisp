@@ -78,7 +78,7 @@
 	;header, which has the two labels
 	(when (and (defq listing (vp-listing function))
 			(defq all (first listing)) (> (length all) 3))
-		(defq head (elem-get all 2) labels (Fmap 31))
+		(defq head (third all) labels (Fmap 31))
 		(each (# (if (find (first %0) '(label tlabel)) (. labels :insert (last (second %0)) (!)))) all)
 		(and (eql (first head) 'short) (>= (length head) 4)
 			(defq start (. labels :find (third head))) (defq end (. labels :find (elem-get head 3)))

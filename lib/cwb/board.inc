@@ -332,7 +332,7 @@
 	;What is in it that is not a line, or is a group itself, is left
 	(defq m (elem-get group +cwb_m) size 1.0 touched :nil out (list))
 	(when m
-		(setq size (max 0.001 (sqrt (abs (- (* (elem-get m 0) (elem-get m 4)) (* (elem-get m 1) (elem-get m 3))))))))
+		(setq size (max 0.001 (sqrt (abs (- (* (first m) (elem-get m 4)) (* (second m) (elem-get m 3))))))))
 	(bind '(lx ly) (mat3x2-point (cwb-inv group) x y))
 	(each (lambda (item)
 			(cond
@@ -553,7 +553,7 @@
 				;angle if angles snap, (:snap_end)
 				(bind '(x y) (if (find tool '(:line :arrow :arrow2)) (. board :snap_end sx sy x y id)
 						(list (. board :snap_x x id) (. board :snap_y y id))))
-				(when (or (/= x (elem-get points -3)) (/= y (elem-get points -2)))
+				(when (or (/= x (elem-get points -3)) (/= y (last points)))
 					(push points x y)
 					(cwb-set item :d (. this :shape_d state x y))
 					(. board :touch +board_dirty_overlay))))
@@ -2006,10 +2006,10 @@
 		;to change: they are where they were, in the order they were
 		(defq now (get :time this) before (get :last_stroke this) window (get :auto_group this)
 			items (cwb-items (get :doc this) (. this :layer_index)) target (elem-get item +cwb_id))
-		(when (and before (/= now 0) (> window 0) (= (elem-get before 2) who)
-				(<= (- began (elem-get before 0)) window) (>= (length items) 2)
-				(eql (elem-get items -2) item)
-				(= (elem-get (defq under (elem-get items -3)) +cwb_id) (elem-get before 1)))
+		(when (and before (/= now 0) (> window 0) (= (third before) who)
+				(<= (- began (first before)) window) (>= (length items) 2)
+				(eql (last items) item)
+				(= (elem-get (defq under (elem-get items -3)) +cwb_id) (second before)))
 			(cond
 				((and (cwb-group? under) (eql (elem-get under +cwb_name) "written")
 						(every (const =) (elem-get under +cwb_m) +mat3x2_unity))

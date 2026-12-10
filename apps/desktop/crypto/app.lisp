@@ -92,7 +92,7 @@
 							(path-stroke-polyline (path margin_x gy (- w margin_x) gy) 1.0 +join_miter +cap_square +cap_square))
 						'(0.0 0.5 1.0))))
 			; Area fill under the smoothed line
-			(defq first_x (elem-get smooth_line 0)
+			(defq first_x (first smooth_line)
 				last_x (elem-get smooth_line -3)
 				bottom_y (- h margin_y)
 				area_poly (path first_x bottom_y))
@@ -107,7 +107,7 @@
 				(:fpoly 0.0 0.0 +winding_none_zero (list stroke)))
 			; Glowing terminal marker on the latest price (right edge)
 			(defq last_px (elem-get smooth_line -3)
-				last_py (elem-get smooth_line -2)
+				last_py (last smooth_line)
 				dot (path-gen-arc last_px last_py 0.0 +fp_2pi 3.5 (path))
 				dot_ring (path-stroke-polyline (path-gen-arc last_px last_py 0.0 +fp_2pi 6.0 (path)) 1.2 +join_miter +cap_round +cap_round))
 			(.-> canvas
@@ -180,8 +180,8 @@
 				*btn_coin_3* *btn_coin_4* *btn_coin_5*))
 		(each! (# (when (< (!) (length *coins_data*))
 					(defq c %0
-						csym (elem-get c 0)
-						cprice (elem-get c 2))
+						csym (first c)
+						cprice (third c))
 					(. %1 :set_text (cat csym " " (format-price cprice))))) (list *coins_data* btns) 0 (min 6 (length *coins_data*)))
 		(. *status_label* :set_text (cat "Tracking " (str (length *coins_data*)) " assets"))))
 

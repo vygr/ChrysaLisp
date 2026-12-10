@@ -417,7 +417,7 @@
 				(while (if (= pass 0) (< i n) (>= i 0))
 					(defq x (elem-get xs i) y (elem-get ys i) more :t)
 					(while (and more (> (length hx) base))
-						(defq ax (elem-get hx -2) ay (elem-get hy -2) bx (elem-get hx -3) by (elem-get hy -3))
+						(defq ax (last hx) ay (last hy) bx (elem-get hx -3) by (elem-get hy -3))
 						(if (<= (- (* (- ax bx) (- y by)) (* (- ay by) (- x bx))) 0)
 							(progn (pop hx) (pop hy))
 							(setq more :nil)))

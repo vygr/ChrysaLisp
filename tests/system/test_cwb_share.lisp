@@ -231,7 +231,7 @@
 (defun sh-held-look (board)
 	(. sh_canvas :fill 0) (. board :draw_overlay sh_canvas :nil :t)
 	(defq cols (sh-colors sh_canvas 100 110 190))
-	(list (if (find 0xffffff cols) :t) (if (find (elem-get +board_guest_colors 2) cols) :t)))
+	(list (if (find 0xffffff cols) :t) (if (find (third +board_guest_colors) cols) :t)))
 (assert-list-eq "a thing the second student holds has its line on the teacher's board in that student's color, with white dashes" '(:t :t)
 	(sh-held-look sh_t))
 (assert-list-eq "and on the other student's" '(:t :t) (sh-held-look sh_a))

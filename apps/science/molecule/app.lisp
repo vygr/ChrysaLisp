@@ -249,9 +249,9 @@
 		(times *num_atoms*
 			(defq line (split (read-line stream) +char_class_space))
 			(push *verts*
-				(/ (n2d (str-as-num (elem-get line 0))) +coord_scale)
-				(/ (n2d (str-as-num (elem-get line 1))) +coord_scale)
-				(/ (n2d (str-as-num (elem-get line 2))) +coord_scale))
+				(/ (n2d (str-as-num (first line))) +coord_scale)
+				(/ (n2d (str-as-num (second line))) +coord_scale)
+				(/ (n2d (str-as-num (third line))) +coord_scale))
 			(case (elem-get line 3)
 				("C" (push *radii* +radius_c) (push *colors* 0))
 				("H" (push *radii* +radius_h) (push *colors* 1))

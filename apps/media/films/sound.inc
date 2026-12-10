@@ -113,7 +113,7 @@
 						;of an MP3 its reel's packets, of a film's track its own, its first
 						;frame's header what it is
 						(defq own (. reel :find :head) head (or own
-								(progn (stream-seek (. sound :find :stream) (elem-get (. track :find :offsets) 0) 0)
+								(progn (stream-seek (. sound :find :stream) (first (. track :find :offsets)) 0)
 									(mp3-header (ifn (read-blk (. sound :find :stream) 4) "") 0))))
 						;the frames before one decoded first till the reservoir holds the 511
 						;bytes a frame may begin back
@@ -149,15 +149,15 @@
 							(defq times (cond
 									((elem-get config 4) 2)
 									((> (third config) 24000) 1)
-									((progn (stream-seek (. sound :find :stream) (elem-get (. track :find :offsets) 0) 0)
-											(defq got (catch (aac-decode (aac-decoder config) (read-blk (. sound :find :stream) (elem-get (. track :find :sizes) 0))) :t))
+									((progn (stream-seek (. sound :find :stream) (first (. track :find :offsets)) 0)
+											(defq got (catch (aac-decode (aac-decoder config) (read-blk (. sound :find :stream) (first (. track :find :sizes)))) :t))
 											(and (list? got) (= (length (first got)) 2048))) 2)
 									(1)))
 							(scatter sound :rate (* times (third config)) :size (* times 1024) :delay (* times 1024)
 								:start (* times (. sound :find :start)) :config config
 								:make (lambda (sound) (aac-decoder (. sound :find :config)))
 								:decode (lambda (decoder packet) (aac-decode decoder packet)))))
-					(:t (stream-seek (. sound :find :stream) (elem-get (. track :find :offsets) 0) 0)
+					(:t (stream-seek (. sound :find :stream) (first (. track :find :offsets)) 0)
 						(defq head (ac3-header (bits-of (read-blk (. sound :find :stream) 16))))
 						(and head (scatter sound :rate (. head :find :rate) :size (* 256 (. head :find :blocks)) :delay 256 :head head
 								:make (lambda (sound) (ac3-decoder (. sound :find :head)))

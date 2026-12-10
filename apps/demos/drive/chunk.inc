@@ -1045,7 +1045,7 @@
 	; (land-at c x z) -> height
 	;the land's height at a place, as a grid of it alone has it, +at_reach
 	;bigger each way
-	(elem-get (first (land-grid c x z +clay_cell 1 +at_reach)) 0))
+	(first (first (land-grid c x z +clay_cell 1 +at_reach))))
 
 (defun chunk-land (c level cx cz)
 	; (chunk-land c level cx cz) -> (box verts places)

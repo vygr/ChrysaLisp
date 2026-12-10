@@ -71,8 +71,8 @@
 	;chips, each a ball at its squashed surface and a face across it,
 	;tilted off the way out, so much taken off it; level its level of detail
 	(defq picks (iso-picks seed (+ 26 (* +chips 6)))
-		lumps_at (doubles (* (elem-get picks 0) +lumps_spread) (* (elem-get picks 1) +lumps_spread)
-			(* (elem-get picks 2) +lumps_spread))
+		lumps_at (doubles (* (first picks) +lumps_spread) (* (second picks) +lumps_spread)
+			(* (third picks) +lumps_spread))
 		squash (list (+ +squash_x_least (* (elem-get picks 3) +squash_spread))
 			(+ +double_1/2 (* (elem-get picks 4) +squash_y_spread))
 			(+ +squash_z_least (* (elem-get picks 5) +squash_spread)))

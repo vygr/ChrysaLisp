@@ -175,7 +175,7 @@
 
 	; 7. Cities Markers
 	(each! (lambda (city) (defq c city
-				clat (elem-get c 2)
+				clat (third c)
 				clon (elem-get c 3)
 				is_day (daylight? clat clon sun_lat_deg sun_lon_deg))
 			(bind '(cpx cpy) (geo-to-canvas clon clat w h))

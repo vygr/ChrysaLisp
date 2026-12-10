@@ -712,7 +712,7 @@
 	; (spot-loud? kind) -> :nil | spot
 	;a spot of the kind going that was last made more than half as loud as
 	;it is at its place
-	(some (lambda (spot) (and (eql (elem-get spot 4) kind) (> (elem-get spot 3) (* (elem-get spot 2) +double_1/2)) spot))
+	(some (lambda (spot) (and (eql (elem-get spot 4) kind) (> (elem-get spot 3) (* (third spot) +double_1/2)) spot))
 		spots))
 
 (defun spots-move (inside)
@@ -1071,12 +1071,12 @@
 		at (+ 48 (getf msg +chunk_reply_mesh)))
 	(when (defq key (. outs :find mid))
 		(. outs :erase mid)
-		(when (and (defq known (. chunks :find key)) (= (elem-get known 2) +chunk_circuit))
+		(when (and (defq known (. chunks :find key)) (= (third known) +chunk_circuit))
 			(. chunks :erase key)
 			(circuit-came (slice data 48 at))
 			(setq known :nil))
 		(when known
-			(defq kind (elem-get known 2) verts (push (floats) (slice data 48 at))
+			(defq kind (third known) verts (push (floats) (slice data 48 at))
 				files (cond ((= kind +chunk_road) (list road_files road_sun_files))
 					((= kind +chunk_unit) (list tree_files tree_sun_files))
 					((list land_files land_sun_files))))
@@ -1126,8 +1126,8 @@
 (defun sun-near? (box at reach)
 	; (sun-near? box at reach) -> :t | :nil
 	;is a chunk's box within reach of at, across the land
-	(and (< (- (elem-get box 0) reach) (first at) (+ (elem-get box 3) reach))
-		(< (- (elem-get box 2) reach) (third at) (+ (elem-get box 5) reach))))
+	(and (< (- (first box) reach) (first at) (+ (elem-get box 3) reach))
+		(< (- (third box) reach) (third at) (+ (elem-get box 5) reach))))
 
 (defun sun-on-gpu? ()
 	; (sun-on-gpu?) -> :nil | :t

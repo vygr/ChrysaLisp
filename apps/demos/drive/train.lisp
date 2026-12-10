@@ -429,7 +429,7 @@
 		(nn-reshape model params (+ seed 200) +train_shapes)
 		(list (nn-description model) (cat params))))
 	(defq widths (map! (const second) (list description) 1 (- (length description) 2)))
-	(list (driver-make (list (length widths) widths (elem-get hp 2)) params id learnt 0 argb (cat spreads))
+	(list (driver-make (list (length widths) widths (third hp)) params id learnt 0 argb (cat spreads))
 		parent_id))
 
 (defun train-argb (i)

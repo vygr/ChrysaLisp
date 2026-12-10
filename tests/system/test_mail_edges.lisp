@@ -45,22 +45,36 @@
 ;a mailbox can have more than one timeout, each set adds one, and each
 ;comes with the id it was set with, the soonest first whatever order they
 ;were set in. A time of 0 takes them all away, and those of no other mailbox
-(defun me-fired (mbox wait)
-	(task-sleep wait)
+;a timeout that comes is waited for by reading it, mail-read waiting for its
+;mail and never for a time, and the count of those that must come is known;
+;one that should not have comes before +me_guard, set to come later than any
+;of them, so a read till the guard reads all that did come and no more. Each
+;is posted by the kernel when its time comes, soonest first, so the guard
+;comes last. The ones to be cancelled are set 100ms and 200ms off, time to
+;spare for the cancel to come first on any machine, and the guard after
+(defq +me_guard 20)
+(defun me-read (mbox count)
 	(defq out (list))
-	(while (mail-poll (list mbox)) (push out (getf (mail-read mbox) +mail_timeout_id)))
+	(times count (push out (getf (mail-read mbox) +mail_timeout_id)))
+	out)
+(defun me-read-till (mbox guard_id)
+	(defq out (list) id 0)
+	(while (/= guard_id (setq id (getf (mail-read mbox) +mail_timeout_id)))
+		(push out id))
 	out)
 (defq me_t1 (mail-mbox) me_t2 (mail-mbox))
 (mail-timeout me_t1 3000 3) (mail-timeout me_t1 1000 1) (mail-timeout me_t1 2000 2)
-(assert-list-eq "three timeouts on one mailbox all come, the soonest first" '(1 2 3) (me-fired me_t1 1000000))
-(mail-timeout me_t1 1000000 1) (mail-timeout me_t2 1000000 9)
-(mail-timeout me_t1 (* 2 1000000) 2) (mail-timeout me_t2 (* 2 1000000) 8)
+(assert-list-eq "three timeouts on one mailbox all come, the soonest first" '(1 2 3) (me-read me_t1 3))
+(mail-timeout me_t1 100000 1) (mail-timeout me_t2 100000 9)
+(mail-timeout me_t1 200000 2) (mail-timeout me_t2 200000 8)
 (mail-timeout me_t1 0 0)
-(assert-list-eq "a cancel takes away every one the mailbox has" '() (me-fired me_t1 (* 3 1000000)))
-(assert-list-eq "and leaves those of another mailbox, set between them" '(9 8) (me-fired me_t2 0))
+(mail-timeout me_t1 300000 +me_guard)
+(assert-list-eq "a cancel takes away every one the mailbox has" '() (me-read-till me_t1 +me_guard))
+(assert-list-eq "and leaves those of another mailbox, set between them" '(9 8) (me-read me_t2 2))
 (mail-timeout me_t1 0 0)
 (mail-timeout me_t1 1000 5)
-(assert-list-eq "a cancel of none is nothing, and one set after it comes" '(5) (me-fired me_t1 1000000))
+(mail-timeout me_t1 10000 +me_guard)
+(assert-list-eq "a cancel of none is nothing, and one set after it comes" '(5) (me-read-till me_t1 +me_guard))
 (defq me_t0 (pii-time))
 (task-sleep 2000)
 (assert-true "sleep is at least as long as asked" (>= (- (pii-time) me_t0) 2000))

@@ -953,7 +953,7 @@
 	;a new line from where it is
 	(defq want (if sprinting +sprint (if (and (eql mode :auto) aim_way)
 			(* +swim (max +least_speed (nums-dot forward aim_way))
-				(if (and (elem-get (first legs) 3) (not (elem-get (first legs) 2))) +unlined_speed +double_1))
+				(if (and (elem-get (first legs) 3) (not (third (first legs)))) +unlined_speed +double_1))
 			+swim)))
 	(. mover :face sub forward)
 	(. mover :set sub :flow (nums-scale forward want) :drag (if sprinting +sprint_up +sprint_down))

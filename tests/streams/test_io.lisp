@@ -104,7 +104,7 @@
 (assert-eq "lines! bounded return" :nil ret)
 (assert-eq "lines! bounded count" 2 (length collected))
 (assert-eq "lines! bounded start" "Line 1" (first collected))
-(assert-eq "lines! bounded end" "Line 2" (elem-get collected 1))
+(assert-eq "lines! bounded end" "Line 2" (second collected))
 
 ; lines! error propagation
 (stream-seek ms_lines 0 0)

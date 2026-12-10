@@ -425,7 +425,7 @@
 (defq wb_ex (second (elem-get wb_spots 4)) wb_ey (third (elem-get wb_spots 4)))
 (wb-drag 0 :mouse 1 (list (list wb_ex wb_ey) (list (+ wb_ex wb_r) (+ wb_ey wb_r))))
 (defq wb_m (cwb-get (first (. wb_board :selected_items)) :m))
-(defq wb_a (elem-get wb_m 0) wb_b (elem-get wb_m 1) wb_c (elem-get wb_m 3) wb_d (elem-get wb_m 4))
+(defq wb_a (first wb_m) wb_b (second wb_m) wb_c (elem-get wb_m 3) wb_d (elem-get wb_m 4))
 (assert-true "pulled by the middle of an end it is twice as long along itself"
 	(wb-near? (sqrt (+ (* wb_a wb_a) (* wb_c wb_c))) 2.0 0.01))
 (assert-true "no wider" (wb-near? (sqrt (+ (* wb_b wb_b) (* wb_d wb_d))) 1.0 0.01))
@@ -437,7 +437,7 @@
 
 ;a thing's place is where it is, how far it is turned and sized: its matrix
 ;is worked out from that and kept, never saved, and nothing slants
-(defun wb-square? (m) (wb-near? (+ (* (elem-get m 0) (elem-get m 1)) (* (elem-get m 3) (elem-get m 4))) 0.0 0.001))
+(defun wb-square? (m) (wb-near? (+ (* (first m) (second m)) (* (elem-get m 3) (elem-get m 4))) 0.0 0.001))
 (defq wb_sh (cwb-shape (cwb-d-rect 0 0 100 40) :m (mat3x2 1.0 0.6 10.0 0.0 1.0 20.0)))
 (assert-true "a matrix that slants, given as one, is a place, and its slant is left out"
 	(and (wb-near? (cwb-place wb_sh) '(10.0 20.0 0.0 1.0 1.0) 0.001) (wb-square? (elem-get wb_sh +cwb_m))))
@@ -544,7 +544,7 @@
 (wb-drag 0 :mouse 1 '((640 180) (700 64)))
 (assert-true "with angles that snap it is level when it is pulled to nearly level, and as long as it was pulled"
 	(progn (defq wb_parts (map (const str-to-num) (filter (# (not (find %0 '("M" "L")))) (split (cwb-get wb_line :d) " "))))
-		(and (wb-near? (elem-get wb_parts 3) 60.0 0.05) (wb-near? (elem-get wb_parts 2) (+ 520.0 (sqrt (+ (* 180.0 180.0) 16.0))) 0.05))))
+		(and (wb-near? (elem-get wb_parts 3) 60.0 0.05) (wb-near? (third wb_parts) (+ 520.0 (sqrt (+ (* 180.0 180.0) 16.0))) 0.05))))
 (def wb_board :snap_angle 0.0)
 (. wb_board :transform (mat3x2-translate 0 100))
 (wb-drag 0 :mouse 1 (list (slice (second (. wb_handles :spots)) 1 3) '(700 300)))
@@ -579,13 +579,13 @@
 (wb-drag 0 :mouse 1 '((100 100) (150 103) (200 104)))
 (assert-true "drawn nearly level with angles that snap it is level, as long as it was pulled"
 	(progn (defq wb_parts (map (const str-to-num) (filter (# (not (find %0 '("M" "L")))) (split (cwb-get (last (cwb-items (. wb_board :get_doc))) :d) " "))))
-		(and (wb-near? (elem-get wb_parts 3) 100.0 0.05) (wb-near? (elem-get wb_parts 2) (+ 100.0 (sqrt (+ (* 100.0 100.0) 16.0))) 0.05))))
+		(and (wb-near? (elem-get wb_parts 3) 100.0 0.05) (wb-near? (third wb_parts) (+ 100.0 (sqrt (+ (* 100.0 100.0) 16.0))) 0.05))))
 (. wb_board :undo)
 (wb-drag 0 :mouse 1 '((100 100) (150 130) (186 150)))
 (assert-true "drawn near a twelfth of a turn from level it is at that step"
 	(progn (defq wb_parts (map (const str-to-num) (filter (# (not (find %0 '("M" "L")))) (split (cwb-get (last (cwb-items (. wb_board :get_doc))) :d) " ")))
 			wb_len (sqrt (+ (* 86.0 86.0) (* 50.0 50.0))))
-		(and (wb-near? (elem-get wb_parts 2) (+ 100.0 (* wb_len (cos (/ +fp_pi 6.0)))) 0.05)
+		(and (wb-near? (third wb_parts) (+ 100.0 (* wb_len (cos (/ +fp_pi 6.0)))) 0.05)
 			(wb-near? (elem-get wb_parts 3) (+ 100.0 (* wb_len (sin (/ +fp_pi 6.0)))) 0.05))))
 (. wb_board :undo)
 (def wb_board :snap 16.0)

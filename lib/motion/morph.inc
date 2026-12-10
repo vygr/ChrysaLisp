@@ -120,11 +120,11 @@
 	;A closed line goes on round to its start
 	(defq n (length p) out (path) want (* (morph-length p closed) u))
 	(when (>= n 2)
-		(push out (elem-get p 0) (elem-get p 1))
-		(defq at 2 gone 0.0 x (elem-get p 0) y (elem-get p 1) going :t)
+		(push out (first p) (second p))
+		(defq at 2 gone 0.0 x (first p) y (second p) going :t)
 		(while (and going (or (< at n) (and closed (= at n))))
-			(defq nx (if (< at n) (elem-get p at) (elem-get p 0))
-				ny (if (< at n) (elem-get p (inc at)) (elem-get p 1))
+			(defq nx (if (< at n) (elem-get p at) (first p))
+				ny (if (< at n) (elem-get p (inc at)) (second p))
 				dx (- nx x) dy (- ny y) seg (sqrt (+ (* dx dx) (* dy dy))))
 			(cond
 				((>= (+ gone seg) want)
@@ -145,11 +145,11 @@
 		;how far into the pattern the line starts, on is the first part of it
 		(defq at (- phase (* period (n2q (n2i (/ phase period))))))
 		(if (< at 0.0) (setq at (+ at period)))
-		(defq i 2 x (elem-get p 0) y (elem-get p 1) going :t)
+		(defq i 2 x (first p) y (second p) going :t)
 		(if (< at on) (push (setq dash (path)) x y))
 		(while (and going (or (< i n) (and closed (= i n))))
-			(defq nx (if (< i n) (elem-get p i) (elem-get p 0))
-				ny (if (< i n) (elem-get p (inc i)) (elem-get p 1))
+			(defq nx (if (< i n) (elem-get p i) (first p))
+				ny (if (< i n) (elem-get p (inc i)) (second p))
 				dx (- nx x) dy (- ny y) seg (sqrt (+ (* dx dx) (* dy dy))) done 0.0)
 			;each change from on to off, or back, on this part of the line
 			(while (< done seg)
@@ -243,10 +243,10 @@
 	(cond
 		((or (< n 4) (<= total 0.0))
 			;a point, or nothing
-			(defq x (if (>= n 2) (elem-get p 0) 0.0) y (if (>= n 2) (elem-get p 1) 0.0))
+			(defq x (if (>= n 2) (first p) 0.0) y (if (>= n 2) (second p) 0.0))
 			(times count (push out x y)))
 		(:t (defq step (/ total (n2q (if closed count (max 1 (dec count)))))
-				x (elem-get p 0) y (elem-get p 1) at 2 want 0.0 gone 0.0 seg 0.0
+				x (first p) y (second p) at 2 want 0.0 gone 0.0 seg 0.0
 				nx x ny y made 0)
 			(while (< made count)
 				;a long line has hundreds of points, the GUI is let in
@@ -256,7 +256,7 @@
 					(setq gone (+ gone seg) x nx y ny seg (elem-get steps (- at 2)))
 					(if (< at n)
 						(setq nx (elem-get p at) ny (elem-get p (inc at)))
-						(setq nx (elem-get p 0) ny (elem-get p 1)))
+						(setq nx (first p) ny (second p)))
 					(setq at (+ at 2)))
 				(defq f (if (> seg 0.0) (min 1.0 (/ (- want gone) seg)) 0.0))
 				(push out (+ x (* f (- nx x))) (+ y (* f (- ny y))))

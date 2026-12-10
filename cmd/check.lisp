@@ -186,7 +186,9 @@
             (if) of one with no else, the (and) with the
             form as the last of it; (not (or ...)), a (nor),
             (not (and ...)), a (nand), (not (eql a b)), a
-            (nql a b), and (not (= a b)) of two, a (/= a b).
+            (nql a b), and (not (= a b)) of two, a (/= a b);
+            (elem-get s 0), 1, 2 and -2, a (first s),
+            (second s), (third s) and (last s).
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.
@@ -1016,7 +1018,7 @@
 (defun last-defq (forms)
 	(and (> (length forms) 2) (odd? (length forms))
 		(eql (first (elem-get forms -3)) :symbol)
-		(list (third (elem-get forms -3)) (elem-get forms -2))))
+		(list (third (elem-get forms -3)) (last forms))))
 
 (defun check-collect (file forms)
 	;(defq out (list)) then (each (# (push out x)) seq): out is a (map)
@@ -1068,6 +1070,14 @@
 		((and (eql head "not") (= (length forms) 2) (defq inner (tree-form? (second forms) "="))
 				(= (length inner) 3))
 			(found file node "style" "(not (= a b)) is a (/= a b)"))
+		;(elem-get s 0), 1, 2 and -2 are (first s), (second s), (third s) and
+		;(last s), natives that say more and give :nil of a sequence too
+		;short, where elem-get is an error
+		;the tree reads -2 as a symbol, a - first
+		((and (eql head "elem-get") (= (length forms) 3) (find (first (third forms)) '(:number :symbol))
+				(defq at (find (third (third forms)) '("0" "1" "2" "-2"))))
+			(found file node "style" "(elem-get s " (third (third forms)) ") is ("
+				(elem-get '("first" "second" "third" "last") at) " s)"))
 		((and (find head '("cond" "condn")) (= (length forms) 2) (eql (first (second forms)) :form))
 			(found file node "style" "a (" head ") of one clause"))
 		;a lambda that gives a function its args as it has them, each in
@@ -1349,7 +1359,7 @@
 								(nempty? (defq afs (forms-of args))) (eql (third (first afs)) ":r0")
 								(class-above? (defq above (sym (third (second fs)))) cls)
 								(defq kind (method-kind above meth)) (nql kind :static)
-								(found file (elem-get nodes 0) "self" "(call " (str above) " " (str meth)
+								(found file (first nodes) "self" "(call " (str above) " " (str meth)
 									") in " (str cls) " " (str meth) " goes by the vtable of :r0, to this method again: s-call or d-call"))
 							(each (# (if (defq k (tree-form? %0)) (push todo k))) nodes))))))
 		top))

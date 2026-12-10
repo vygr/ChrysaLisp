@@ -25,8 +25,8 @@
 		(rocks-move dt)
 		(rocks-collide dt)))
 
-(defun sf-x (rock) (elem-get (first rock) 0))
-(defun sf-vx (rock) (elem-get (second rock) 0))
+(defun sf-x (rock) (first (first rock)))
+(defun sf-vx (rock) (first (second rock)))
 
 ;the box goes on every way, the shortest way across it
 (defq sf_way (way-from-eye (doubles +sf_900 (const (n2d -700)) (const (n2d 120))) (doubles +double_0 +double_0 +double_0)))
@@ -391,7 +391,7 @@
 (each (# (elem-set (second (elem-get rocks %0)) 0 +double_5)) '(0 1 2))
 (clusters-summarise)
 (assert-true "kept as it changes" (= (first sf_flow) +double_5))
-(assert-true "its account's bulk as big as one rock of all its mass" (< (const (n2d 30.3)) (elem-get (cluster-of 0) 2) (const (n2d 30.4))))
+(assert-true "its account's bulk as big as one rock of all its mass" (< (const (n2d 30.3)) (third (cluster-of 0)) (const (n2d 30.4))))
 (assert-true "its hazard its bulk by the root of its count" (< (const (n2d 52.5)) (elem-get (cluster-of 0) 4) (const (n2d 52.7))))
 
 ;a heap shot to pieces: its mass the same, its hazard the more
@@ -400,10 +400,10 @@
 	clusters (list (list 0)) rock_hits (fill (nums) 4 0) rock_parting (fill (nums) 4 0) rock_start (fill (nums) 4 1))
 (defq sf_world (rocks-world) sf_eye (doubles +sf_500 +sf_500 +sf_500) sf_far +sf_300)
 (clusters-summarise)
-(defq sf_was_hazard (elem-get (cluster-of 0) 4) sf_was_bulk (elem-get (cluster-of 0) 2))
+(defq sf_was_hazard (elem-get (cluster-of 0) 4) sf_was_bulk (third (cluster-of 0)))
 (times 4 (sf-hit 0))
 (clusters-summarise)
-(assert-true "shot to pieces, its mass the same" (< (abs (- (elem-get (cluster-of 0) 2) sf_was_bulk)) (const (n2d 0.01))))
+(assert-true "shot to pieces, its mass the same" (< (abs (- (third (cluster-of 0)) sf_was_bulk)) (const (n2d 0.01))))
 (assert-true "and the more hazardous" (> (elem-get (cluster-of 0) 4) sf_was_hazard))
 
 ;a rock broken, sent away and made again, a size of the range it began in:

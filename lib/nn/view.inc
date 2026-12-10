@@ -151,7 +151,7 @@
 					;a tile each plane, as big as they all fit, in as few columns
 					(bind '(planes h w) (if (eql kind :conv)
 						(list (elem-get shape 6) (elem-get shape 7) (elem-get shape 8))
-						(list (elem-get shape 0) (elem-get shape 4) (elem-get shape 5))))
+						(list (first shape) (elem-get shape 4) (elem-get shape 5))))
 					(defq cell (some! (lambda ()
 							(defq c (!) per (max 1 (/ (- bottom top) (+ (* h c) 3))))
 							(if (<= (* (/ (+ planes (dec per)) per) (+ (* w c) 3)) (- gap 14)) c))

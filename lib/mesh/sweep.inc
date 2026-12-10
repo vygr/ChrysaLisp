@@ -109,9 +109,9 @@
 	;meeting in a line, none
 	(defq f (if (< t +double_1/2) k (inc k)) out (nums-scale (path-way spine f) (n2d way))
 		left (path-out spine f 1) up (second (path-at spine f +double_0 +double_0))
-		lu (doubles (- (* (elem-get left 1) (elem-get up 2)) (* (elem-get left 2) (elem-get up 1)))
-			(- (* (elem-get left 2) (elem-get up 0)) (* (elem-get left 0) (elem-get up 2)))
-			(- (* (elem-get left 0) (elem-get up 1)) (* (elem-get left 1) (elem-get up 0))))
+		lu (doubles (- (* (second left) (third up)) (* (third left) (second up)))
+			(- (* (third left) (first up)) (* (first left) (third up)))
+			(- (* (first left) (second up)) (* (second left) (first up))))
 		ccw_out (> (nums-dot lu out) +double_0)
 		lift (lambda (d) (+ (path-lift spine k d) (* t (- (path-lift spine (inc k) d) (path-lift spine k d)))))
 		banked (map (lambda ((d drop kind &ignore)) (list d (- drop (lift d)) kind drop)) pts))

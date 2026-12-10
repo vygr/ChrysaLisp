@@ -160,8 +160,8 @@
 						(defq widths (fill (nums) n dk) diff (- k2 k0 (* n dk)))
 						(cond
 							((< diff 0)
-								(elem-set widths 0 (dec (elem-get widths 0)))
-								(if (< diff -1) (elem-set widths 1 (dec (elem-get widths 1)))))
+								(elem-set widths 0 (dec (first widths)))
+								(if (< diff -1) (elem-set widths 1 (dec (second widths)))))
 							((> diff 0) (elem-set widths (dec n) (inc (elem-get widths (dec n))))))
 						(setq master (sbr-sums k0 widths))))
 				(:t (defq half (- 7 (. sbr :find :freq_scale)) two (> (* 49 k2) (* 110 k0))
@@ -379,7 +379,7 @@
 		(progn
 			(defq num_noise (if (> num_env 1) 2 1) t_q (. ch :find :t_q) e_a (. ch :find :e_a))
 			(scatter ch :num_env num_env :frame_class frame_class :num_noise num_noise)
-			(elem-set t_q 0 (elem-get t_env 0))
+			(elem-set t_q 0 (first t_env))
 			(elem-set t_q num_noise (elem-get t_env num_env))
 			(when (> num_noise 1)
 				(elem-set t_q 1 (elem-get t_env (cond
@@ -388,7 +388,7 @@
 							((= pointer 0) 1)
 							((= pointer 1) (dec num_env))
 							((dec pointer))))))
-			(elem-set e_a 0 (if (/= (elem-get e_a 1) old_env) -1 0))
+			(elem-set e_a 0 (if (/= (second e_a) old_env) -1 0))
 			(elem-set e_a 1 (cond
 					((and (= (logand frame_class 1) 1) (> pointer 0)) (- (inc num_env) pointer))
 					((and (= frame_class 2) (> pointer 1)) (dec pointer))
@@ -402,11 +402,11 @@
 	(defq freq_res (. to :find :freq_res) e_a (. to :find :e_a))
 	(elem-set freq_res 0 (elem-get freq_res (. to :find :num_env)))
 	(. to :insert :t_env_old (elem-get (. to :find :t_env) (. to :find :num_env)))
-	(elem-set e_a 0 (if (/= (elem-get e_a 1) (. to :find :num_env)) -1 0))
+	(elem-set e_a 0 (if (/= (second e_a) (. to :find :num_env)) -1 0))
 	(each! (# (elem-set freq_res (!) %0)) (list (. from :find :freq_res)) 1 9)
 	(scatter to :t_env (cat (. from :find :t_env)) :t_q (cat (. from :find :t_q)) :num_env (. from :find :num_env)
 		:amp_res (. from :find :amp_res) :num_noise (. from :find :num_noise) :frame_class (. from :find :frame_class))
-	(elem-set e_a 1 (elem-get (. from :find :e_a) 1)))
+	(elem-set e_a 1 (second (. from :find :e_a))))
 
 (defun sbr-dtdf (in ch)
 	; (sbr-dtdf reader data)
@@ -625,7 +625,7 @@
 			;phi of lag 2, of lag 1 from 0 and from 1, of lag 0 from 0 and from 1
 			(defq p01r (+ d0 d1) p01i (- d2 d3) p11r (+ d4 d5) p11i (- d6 d7)
 				p00r (+ d8 d9) p00i (- d10 d11) sum0 (+ d12 d13)
-				p21 (+ sum0 (* (elem-get r 0) (elem-get r 0)) (* (elem-get i 0) (elem-get i 0)))
+				p21 (+ sum0 (* (first r) (first r)) (* (first i) (first i)))
 				p10 (+ sum0 (* (elem-get r 38) (elem-get r 38)) (* (elem-get i 38) (elem-get i 38)))
 				dk (- (* p21 p10) (/ (+ (* p11r p11r) (* p11i p11i)) k))
 				a1r zero a1i zero a0r zero a0i zero)
@@ -701,7 +701,7 @@
 	(when (and (= (first high) kx) (= (first low) kx))
 		(defq maps (map! (lambda () (defq e (!)) (defq res (elem-get freq_res (inc e)) table (if (= res 1) high low) s (fill (nums) 48 0)
 						env (elem-get (. ch :find :env) (inc e)) si (elem-get s_index (inc e))
-						nf (elem-get (. ch :find :noise_f) (if (and (> (. ch :find :num_noise) 1) (>= (elem-get t_env e) (elem-get t_q 1))) 2 1))
+						nf (elem-get (. ch :find :noise_f) (if (and (> (. ch :find :num_noise) 1) (>= (elem-get t_env e) (second t_q))) 2 1))
 						;each band's level and noise floor, the runs of a table's bands
 						;each its value, from kx, 0 after
 						orig (sbr-runs table (elem-get n res) env kx)

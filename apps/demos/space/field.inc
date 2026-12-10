@@ -417,8 +417,8 @@
 	(when (< (defq closing (. mover :hit i j way depth ri rj ease)) +double_0)
 		(++ bumps)
 		(defq at (first (elem-get rocks i)))
-		(push hits (list (+ (elem-get at 0) (* (first way) ri)) (+ (elem-get at 1) (* (second way) ri))
-			(+ (elem-get at 2) (* (third way) ri)) (neg closing) (min ri rj)))))
+		(push hits (list (+ (first at) (* (first way) ri)) (+ (second at) (* (second way) ri))
+			(+ (third at) (* (third way) ri)) (neg closing) (min ri rj)))))
 
 (defun rocks-met (i j way depth stands)
 	; (rocks-met i j way depth stands)

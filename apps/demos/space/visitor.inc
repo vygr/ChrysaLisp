@@ -260,8 +260,8 @@
 	;turn, its fit after its matrix's, and its bound as big as the matrix has
 	;it, the matrix square, its size the same each way
 	(bind '(mid fit bound) shape)
-	(defq x (doubles (elem-get m 0) (elem-get m 4) (elem-get m 8)) y (doubles (elem-get m 1) (elem-get m 5) (elem-get m 9))
-		z (doubles (elem-get m 2) (elem-get m 6) (elem-get m 10)) s (sqrt (nums-dot x x)) k (recip s))
+	(defq x (doubles (first m) (elem-get m 4) (elem-get m 8)) y (doubles (second m) (elem-get m 5) (elem-get m 9))
+		z (doubles (third m) (elem-get m 6) (elem-get m 10)) s (sqrt (nums-dot x x)) k (recip s))
 	(list (slice (mat4x4-vec4-mul m (cat mid (doubles +double_1))) 0 3)
 		(collide-after (quat-axes-turn (nums-scale x k) (nums-scale y k) (nums-scale z k)) fit)
 		(cat (list (first bound)) (map! (# (* %0 s)) (list bound) 1 -1))))

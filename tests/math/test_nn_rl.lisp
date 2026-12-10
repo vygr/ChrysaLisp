@@ -34,7 +34,7 @@
 (assert-eq "a bell's numbers, two" 2 (length (first rl_action)))
 (assert-true "a choice of three" (<= 0 (second rl_action) 2))
 (assert-true "the same of the same seed" (eql (first (first (rl-act (rl-test-agent 11) rl_obs))) (first rl_action)))
-(assert-true "its log chance below 0 for a choice" (< (log (max (elem-get (rl-chances (doubles +double_1 +double_2) 0 2) 0) +rl_least)) +double_0))
+(assert-true "its log chance below 0 for a choice" (< (log (max (first (rl-chances (doubles +double_1 +double_2) 0 2)) +rl_least)) +double_0))
 (bind '(rl_means rl_pick) (rl-best rl_agent rl_obs))
 (assert-true "the likeliest, means within -1 to 1" (every (# (<= +double_-1 %0 +double_1)) rl_means))
 

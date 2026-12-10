@@ -88,10 +88,10 @@
 				;stored: from the next byte, a length, its complement, and that
 				;many, read into the ring and written from it, a part at a time
 				;that the ring has room for. No bits are left over by then
-				(read-bits in_stream bits (logand (elem-get bits 1) 7))
+				(read-bits in_stream bits (logand (second bits) 7))
 				(defq len (read-bits in_stream bits 16) nlen (read-bits in_stream bits 16))
 				(cond
-					((or (< nlen 0) (/= (logxor len nlen) 0xffff) (/= (elem-get bits 1) 0)) (setq ok :nil))
+					((or (< nlen 0) (/= (logxor len nlen) 0xffff) (/= (second bits) 0)) (setq ok :nil))
 					(:t (while (> len 0)
 							(defq n (min len 16384))
 							(setq at (inflate-read ring at in_stream n) len (- len n))

@@ -11,7 +11,7 @@
 ; --- Basic Creation & Insertion ---
 (defq b (Buffer))
 (. b :insert "Hello World")
-(assert-eq "Buffer insert" "Hello World\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "Buffer insert" "Hello World\n" (first (. b :get_buffer_lines)))
 
 ; --- Multiple Cursors ---
 (defq b (Buffer))
@@ -23,7 +23,7 @@
 ; Typing with two cursors
 (. b :insert "!")
 ; Should result in "!ABC!"
-(assert-eq "Multi-cursor insert" "!ABC!\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "Multi-cursor insert" "!ABC!\n" (first (. b :get_buffer_lines)))
 
 ; Check cursor positions after insert
 ; Each "!" insertion moves its cursor
@@ -36,13 +36,13 @@
 (. b :insert "0123456789")
 (. b :set_cursor 2 0 5 0) ; select "234"
 (. b :delete)
-(assert-eq "Delete selection" "0156789\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "Delete selection" "0156789\n" (first (. b :get_buffer_lines)))
 
 ; --- Backspace ---
 (defq b (Buffer))
 (. b :insert "Hello")
 (. b :backspace)
-(assert-eq "Backspace" "Hell\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "Backspace" "Hell\n" (first (. b :get_buffer_lines)))
 
 ; Let's test icopy / iinsert which are the core of save/load
 (defq b (Buffer))
@@ -55,15 +55,15 @@
 (. b :insert "Hello World")
 (. b :set_cursor 0 0 5 0) ; Select "Hello"
 (assert-eq "Copy" "Hello" (. b :copy))
-(assert-eq "Buffer after copy" "Hello World\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "Buffer after copy" "Hello World\n" (first (. b :get_buffer_lines)))
 
 (. b :set_cursor 6 0 11 0) ; Select "World"
 (assert-eq "Cut" "World" (. b :cut))
-(assert-eq "Buffer after cut" "Hello \n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "Buffer after cut" "Hello \n" (first (. b :get_buffer_lines)))
 
 (. b :set_cursor 6 0) ; End of "Hello "
 (. b :paste "Lisp")
-(assert-eq "Paste" "Hello Lisp\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "Paste" "Hello Lisp\n" (first (. b :get_buffer_lines)))
 
 ; Multi-cursor Paste
 (defq b (Buffer))
@@ -71,19 +71,19 @@
 (. b :set_cursor 1 0)
 (. b :add_cursor 1 1)
 (. b :paste "1\f2")
-(assert-eq "Multi-cursor paste L1" "A1\n" (elem-get (. b :get_buffer_lines) 0))
-(assert-eq "Multi-cursor paste L2" "B2\n" (elem-get (. b :get_buffer_lines) 1))
+(assert-eq "Multi-cursor paste L1" "A1\n" (first (. b :get_buffer_lines)))
+(assert-eq "Multi-cursor paste L2" "B2\n" (second (. b :get_buffer_lines)))
 
 ; --- Undo / Redo ---
 ; Need to set +buffer_flag_undo
 (defq b (Buffer +buffer_flag_undo))
 (. b :insert "A")
 (. b :insert "B")
-(assert-eq "Before undo" "AB\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "Before undo" "AB\n" (first (. b :get_buffer_lines)))
 (. b :undo)
-(assert-eq "After undo" "A\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "After undo" "A\n" (first (. b :get_buffer_lines)))
 (. b :redo)
-(assert-eq "After redo" "AB\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "After redo" "AB\n" (first (. b :get_buffer_lines)))
 
 ; --- Cursor Merging ---
 (defq b (Buffer))
@@ -176,14 +176,14 @@
 (defq b_mode (Buffer))
 (. b_mode :insert "Apple pie\nAPPLE tart\napple cider")
 (defq f_case_sens (. b_mode :find "apple" :nil :nil :nil))
-(assert-eq "Case-sensitive line 0 miss" 0 (length (elem-get f_case_sens 0)))
-(assert-eq "Case-sensitive line 1 miss" 0 (length (elem-get f_case_sens 1)))
-(assert-eq "Case-sensitive line 2 match" 1 (length (elem-get f_case_sens 2)))
+(assert-eq "Case-sensitive line 0 miss" 0 (length (first f_case_sens)))
+(assert-eq "Case-sensitive line 1 miss" 0 (length (second f_case_sens)))
+(assert-eq "Case-sensitive line 2 match" 1 (length (third f_case_sens)))
 
 (defq f_case_insens (. b_mode :find "apple" :nil :nil :t))
-(assert-eq "Case-insensitive line 0 match" 1 (length (elem-get f_case_insens 0)))
-(assert-eq "Case-insensitive line 1 match" 1 (length (elem-get f_case_insens 1)))
-(assert-eq "Case-insensitive line 2 match" 1 (length (elem-get f_case_insens 2)))
+(assert-eq "Case-insensitive line 0 match" 1 (length (first f_case_insens)))
+(assert-eq "Case-insensitive line 1 match" 1 (length (second f_case_insens)))
+(assert-eq "Case-insensitive line 2 match" 1 (length (third f_case_insens)))
 
 ; 2. Whole Word Search (wmode = :t)
 (defq b_word (Buffer))
@@ -195,9 +195,9 @@
 ; Matches: standalone "cat", "cat." (boundary at dot), and "(cat)" (boundary at parens)
 ; Excludes: "concatenate" and "category"
 (assert-eq "Whole-word find matches 3 boundary occurrences" 3 (length (first f_word)))
-(assert-list-eq "Whole-word match 1 bounds" '((0 3)) (elem-get (first f_word) 0))
-(assert-list-eq "Whole-word match 2 bounds" '((16 19)) (elem-get (first f_word) 1))
-(assert-list-eq "Whole-word match 3 bounds" '((22 25)) (elem-get (first f_word) 2))
+(assert-list-eq "Whole-word match 1 bounds" '((0 3)) (first (first f_word)))
+(assert-list-eq "Whole-word match 2 bounds" '((16 19)) (second (first f_word)))
+(assert-list-eq "Whole-word match 3 bounds" '((22 25)) (third (first f_word)))
 
 ; 3. Whole Word with Metacharacter Escaping (wmode = :t, xmode = :nil)
 (defq b_esc (Buffer))
@@ -205,35 +205,35 @@
 (defq f_esc (. b_esc :find "foo.bar" :t :nil :nil))
 ; Literal dot is escaped so it does not match "fooXbar"
 (assert-eq "Whole-word with dot match count" 2 (length (first f_esc)))
-(assert-list-eq "Whole-word literal dot match 1" '((0 7)) (elem-get (first f_esc) 0))
-(assert-list-eq "Whole-word literal dot match 2" '((16 23)) (elem-get (first f_esc) 1))
+(assert-list-eq "Whole-word literal dot match 1" '((0 7)) (first (first f_esc)))
+(assert-list-eq "Whole-word literal dot match 2" '((16 23)) (second (first f_esc)))
 
 ; 4. Regular Expression Search (xmode = :t)
 (defq b_rx (Buffer))
 (. b_rx :insert "item_01: $100\nitem_02: $250\nsummary: none")
 (defq f_rx (. b_rx :find "\\$(\\d+)" :nil :t :nil))
-(assert-eq "Regex find line 0 match count" 1 (length (elem-get f_rx 0)))
-(assert-eq "Regex find line 1 match count" 1 (length (elem-get f_rx 1)))
-(assert-eq "Regex find line 2 miss" 0 (length (elem-get f_rx 2)))
+(assert-eq "Regex find line 0 match count" 1 (length (first f_rx)))
+(assert-eq "Regex find line 1 match count" 1 (length (second f_rx)))
+(assert-eq "Regex find line 2 miss" 0 (length (third f_rx)))
 ; Verify full match bounds and capture group bounds: ((full_s full_e) (cap_s cap_e))
-(assert-list-eq "Regex line 0 match with capture group" '((9 13) (10 13)) (first (elem-get f_rx 0)))
-(assert-list-eq "Regex line 1 match with capture group" '((9 13) (10 13)) (first (elem-get f_rx 1)))
+(assert-list-eq "Regex line 0 match with capture group" '((9 13) (10 13)) (first (first f_rx)))
+(assert-list-eq "Regex line 1 match with capture group" '((9 13) (10 13)) (first (second f_rx)))
 
 ; 5. Whole Word + Case-Insensitive (wmode = :t, imode = :t)
 (defq b_wi (Buffer))
 (. b_wi :insert "The FOX jumps over the superfox and Fox.")
 (defq f_wi (. b_wi :find "fox" :t :nil :t))
 (assert-eq "Whole-word + ignore-case match count" 2 (length (first f_wi)))
-(assert-list-eq "Whole-word + ignore-case match 1 (FOX)" '((4 7)) (elem-get (first f_wi) 0))
-(assert-list-eq "Whole-word + ignore-case match 2 (Fox)" '((36 39)) (elem-get (first f_wi) 1))
+(assert-list-eq "Whole-word + ignore-case match 1 (FOX)" '((4 7)) (first (first f_wi)))
+(assert-list-eq "Whole-word + ignore-case match 2 (Fox)" '((36 39)) (second (first f_wi)))
 
 ; 6. Regex + Case-Insensitive (xmode = :t, imode = :t)
 (defq b_xi (Buffer))
 (. b_xi :insert "Status: ACTIVE\nstatus: pending\nSTATUS: Active")
 (defq f_xi (. b_xi :find "status: a[a-z]+" :nil :t :t))
-(assert-eq "Regex + ignore-case line 0 match" 1 (length (elem-get f_xi 0)))
-(assert-eq "Regex + ignore-case line 1 miss" 0 (length (elem-get f_xi 1)))
-(assert-eq "Regex + ignore-case line 2 match" 1 (length (elem-get f_xi 2)))
+(assert-eq "Regex + ignore-case line 0 match" 1 (length (first f_xi)))
+(assert-eq "Regex + ignore-case line 1 miss" 0 (length (second f_xi)))
+(assert-eq "Regex + ignore-case line 2 match" 1 (length (third f_xi)))
 
 ; 7. Regex + Whole-Word + Case-Insensitive (wmode = :t, xmode = :t, imode = :t)
 (defq b_wxi (Buffer))
@@ -294,13 +294,13 @@
 (. b :insert "abc")
 (. b :clear_undo)
 (. b :undo)
-(assert-eq "undo after clear does nothing" "abc\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "undo after clear does nothing" "abc\n" (first (. b :get_buffer_lines)))
 
 (defq b (Buffer +buffer_flag_undo))
 (undoable b (. b :insert "X"))
 (undoable b (. b :insert "Y"))
 (. b :rewind)
-(assert-eq "rewind" "\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "rewind" "\n" (first (. b :get_buffer_lines)))
 
 ; --- Stream Save/Load ---
 (defq b (Buffer))
@@ -310,12 +310,12 @@
 (stream-seek ms 0 0)
 (defq b2 (Buffer))
 (. b2 :stream_load ms)
-(assert-eq "stream load content" "File Content\n" (elem-get (. b2 :get_buffer_lines) 0))
+(assert-eq "stream load content" "File Content\n" (first (. b2 :get_buffer_lines)))
 
 (stream-seek ms 0 0)
 (defq b3 (Buffer))
 (. b3 :stream_load_hex ms 8)
-(assert-eq "stream load hex line 0" :t (nempty? (substr (elem-get (. b3 :get_buffer_lines) 0) "46 69 6C 65 20 43 6F 6E"))) ; "File Con"
+(assert-eq "stream load hex line 0" :t (nempty? (substr (first (. b3 :get_buffer_lines)) "46 69 6C 65 20 43 6F 6E"))) ; "File Con"
 
 ; --- mstream smoke test ---
 (defq ms (memory-stream))
@@ -424,7 +424,7 @@
 (. b :paste transformed)
 
 ; Verify buffer content
-(assert-eq "Mutation: Buffer final content" "X b Y c Z\n" (elem-get (. b :get_buffer_lines) 0))
+(assert-eq "Mutation: Buffer final content" "X b Y c Z\n" (first (. b :get_buffer_lines)))
 
 ; Re-establish selection to verify copy works
 (. b :select_word)

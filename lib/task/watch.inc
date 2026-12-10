@@ -233,7 +233,7 @@
 	;numbered, so one that watches reads it in its place, (watch-read)
 	(defq next (elem-get watch 5) sent (cat "S" (str next) ":" text))
 	(elem-set watch 5 (inc next))
-	(each (lambda ((m &ignore)) (mail-send m sent)) (elem-get watch 2))
+	(each (lambda ((m &ignore)) (mail-send m sent)) (third watch))
 	watch)
 
 (defun watch-forget (watch kinds)
@@ -265,7 +265,7 @@
 	(unless (some (lambda ((n &ignore)) (eql n name)) (watch-runs))
 		(defq watch (watch-open name))
 		(task-sleep +watch_settle)
-		(defq me (cat "" (elem-get watch 1)))
+		(defq me (cat "" (second watch)))
 		(if (every (lambda ((n mbox)) (or (nql n name) (>= (cmp mbox me) 0))) (watch-runs))
 			watch
 			(watch-close watch)

@@ -70,8 +70,8 @@
 	(defq own (share-own))
 	(reduce (lambda (out entry)
 			(defq parts (split entry ","))
-			(and (= (length parts) 4) (nql (elem-get parts 1) own)
-				(push out (list (elem-get parts 1) (elem-get parts 3))))
+			(and (= (length parts) 4) (nql (second parts) own)
+				(push out (list (second parts) (elem-get parts 3))))
 			out)
 		(mail-enquire "*Whiteboard") (list)))
 

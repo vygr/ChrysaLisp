@@ -144,7 +144,7 @@
 			(:t (defq from (hex-encode (getf msg +voice_piece_from)) seq (getf msg +voice_piece_seq)
 					talker (. talkers :find from))
 				;one quiet a while is begun again, its stream may be gone
-				(when (and talker (> (- now (elem-get talker 2)) +voice_quiet))
+				(when (and talker (> (- now (third talker)) +voice_quiet))
 					(audio-stream-close-rpc (first talker))
 					(. talkers :erase from)
 					(setq talker :nil))
@@ -244,10 +244,10 @@
 	;for none
 	(defq text (cat "p" (if mbox (hex-encode mbox) "")))
 	(mail-send (elem-get voice 3) text)
-	(mail-send (elem-get voice 1) text))
+	(mail-send (second voice) text))
 
 (defun voice-stop (voice)
 	; (voice-stop voice)
 	;neither said nor heard any more
-	(mail-send (elem-get voice 2) "")
-	(mail-send (elem-get voice 1) "e"))
+	(mail-send (third voice) "")
+	(mail-send (second voice) "e"))

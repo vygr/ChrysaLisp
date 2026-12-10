@@ -303,7 +303,7 @@
 (defq song (module-read (tt-hvl 6 4 '((0 25 1 0 0 0 0)))))
 (assert-list-eq "HVL read, its kind, mode, voices and title" '("HivelyTracker" :ahx 6 "h")
 	(list (. song :find :kind) (. song :find :mode) (. song :find :channels) (. song :find :title)))
-(assert-eq "HVL read, a row of none a byte" 0 (elem-get (elem-get (. song :find :tracks) 1) 6))
+(assert-eq "HVL read, a row of none a byte" 0 (elem-get (second (. song :find :tracks)) 6))
 (assert-list-eq "HVL its voices' places, left right right left" '(0 255 255 0 0 255) (. song :find :pans))
 (assert-list-eq "HVL and of a stereo of 0, the middle" '(128 128 128 128)
 	(. (module-read (tt-hvl 4 0 '((0 25 1 0 0 0 0)))) :find :pans))

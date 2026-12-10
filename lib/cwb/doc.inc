@@ -192,8 +192,8 @@
 	;moved by a matrix: by as much, if it only moves, or else to where the
 	;matrix and the place's together put it, what of that a place can say
 	(cond
-		((and (= (elem-get m 0) 1.0) (= (elem-get m 1) 0.0) (= (elem-get m 3) 0.0) (= (elem-get m 4) 1.0))
-			(place-move place (elem-get m 2) (elem-get m 5)))
+		((and (= (first m) 1.0) (= (second m) 0.0) (= (elem-get m 3) 0.0) (= (elem-get m 4) 1.0))
+			(place-move place (third m) (elem-get m 5)))
 		((first (cwb-mat-place (mat3x2-mul m (cwb-place-mat place)))))))
 (defun cwb-slot (key)
 	; (cwb-slot key) -> index
@@ -971,7 +971,7 @@
 							(cwb-set piece :d (cwb-d-points run) :kind :pen
 								:cap1 (if (and (= (first run) (first p)) (= (second run) (second p)))
 									(elem-get item +cwb_cap1) :round)
-								:cap2 (if (and (= (elem-get run -3) (elem-get p -3)) (= (elem-get run -2) (elem-get p -2)))
+								:cap2 (if (and (= (elem-get run -3) (elem-get p -3)) (= (last run) (last p)))
 									(elem-get item +cwb_cap2) :round))
 							(push pieces piece)) runs))
 				(:t ;a line of it that was not touched is one of what is left

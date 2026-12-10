@@ -16,8 +16,8 @@
 ;each of the storage operations at each width
 (each (lambda (make name)
 		(defq a (make 10 20 30 40))
-		(assert-eq (cat name " elem-get") 30 (elem-get a 2))
-		(assert-eq (cat name " elem-get from the end") 40 (elem-get a -2))
+		(assert-eq (cat name " elem-get") 30 (third a))
+		(assert-eq (cat name " elem-get from the end") 40 (last a))
 		(assert-eq (cat name " length") 4 (length a))
 		(assert-eq (cat name " slice") "(20 30)" (str (slice a 1 3)))
 		(assert-eq (cat name " slice reversed") "(40 30 20 10)" (str (reverse a)))
@@ -38,7 +38,7 @@
 		(assert-eq (cat name " clear") "()" (str (clear (cat a))))
 		;past the inline slots, a hundred of them
 		(defq many (apply make (map! (const !) '() 0 100)))
-		(assert-eq (cat name " many") "(100 99 0)" (str (list (length many) (elem-get many -2) (first many))))
+		(assert-eq (cat name " many") "(100 99 0)" (str (list (length many) (last many) (first many))))
 		(assert-eq (cat name " many slice") "(50 51 52)" (str (slice many 50 53))))
 	(list bytes shorts ints) '("bytes" "shorts" "ints"))
 
@@ -54,7 +54,7 @@
 (test-cases
 	(length (floats (const (n2f 1.5)) (const (n2f 2.5)))) 2
 	(str (slice (floats +float_1 +float_2 +float_3) 1 3)) (str (floats +float_2 +float_3))
-	(elem-get (floats +float_1 +float_2) 1) +float_2)
+	(second (floats +float_1 +float_2)) +float_2)
 
 ;for maths, nums-convert: of a raw kind into numbers, read signed if asked;
 ;of numbers into a raw kind, each an integer, its low bits

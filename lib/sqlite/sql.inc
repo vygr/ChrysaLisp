@@ -229,7 +229,7 @@
 	;column's affinity, as SQLite compares them
 	(bind '(& name & n &ignore) op)
 	(when (and (= n 2) (. +sql_compares :find name) (>= (length out) 2))
-		(defq a (elem-get out -3) b (elem-get out -2))
+		(defq a (elem-get out -3) b (last out))
 		(cond
 			((and (defq aff (sql-affinity-of info a)) (find (first b) '(:lit :param)))
 				(push out (list :aff aff :nil)))

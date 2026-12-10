@@ -41,9 +41,9 @@
 	(defq b (* t 3 stride)
 		p0 (slice verts b (+ b 3)) e1 (nums-sub (slice verts (+ b stride) (+ b stride 3)) p0)
 		e2 (nums-sub (slice verts (+ b stride stride) (+ b stride stride 3)) p0))
-	(doubles (- (* (elem-get e1 1) (elem-get e2 2)) (* (elem-get e1 2) (elem-get e2 1)))
-		(- (* (elem-get e1 2) (elem-get e2 0)) (* (elem-get e1 0) (elem-get e2 2)))
-		(- (* (elem-get e1 0) (elem-get e2 1)) (* (elem-get e1 1) (elem-get e2 0)))))
+	(doubles (- (* (second e1) (third e2)) (* (third e1) (second e2)))
+		(- (* (third e1) (first e2)) (* (first e1) (third e2)))
+		(- (* (first e1) (second e2)) (* (second e1) (first e2)))))
 
 (defun mesh-flat? (verts t stride)
 	; (mesh-flat? verts t stride) -> :t | :nil
@@ -116,8 +116,8 @@
 (defun mesh-slope (verts t stride)
 	; (mesh-slope verts t stride) -> double | :nil
 	;how steep triangle t is, its rise over its run, :nil if of no area
-	(defq g (mesh-turn verts t stride) across (sqrt (+ (* (elem-get g 0) (elem-get g 0)) (* (elem-get g 2) (elem-get g 2))))
-		up (abs (elem-get g 1)))
+	(defq g (mesh-turn verts t stride) across (sqrt (+ (* (first g) (first g)) (* (third g) (third g))))
+		up (abs (second g)))
 	(cond ((mesh-flat? verts t stride) :nil) ((= up +double_0) +mesh_wall) ((min +mesh_wall (/ across up)))))
 
 (defun mesh-steep (verts stride slope)
@@ -163,7 +163,7 @@
 	;place, to +mesh_near, each pair once, and how many triangles are of
 	;less than near squared in area, none too: no tool may make either
 	(defq cells (Fmap 1009) pairs 0 slivers 0 inv (/ +double_1 (* near +double_2)) seen (Fset 1009)
-		key (lambda (p) (str (n2i (floor (* (elem-get p 0) inv))) " " (n2i (floor (* (elem-get p 1) inv))) " " (n2i (floor (* (elem-get p 2) inv))))))
+		key (lambda (p) (str (n2i (floor (* (first p) inv))) " " (n2i (floor (* (second p) inv))) " " (n2i (floor (* (third p) inv))))))
 	(times (/ (length verts) stride)
 		(defq k (mesh-place verts (!) stride))
 		(unless (. seen :find k) (. seen :insert k)

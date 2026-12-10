@@ -251,7 +251,7 @@
 	(places-show)
 	(go-to *folder*)
 	(defq select (task-mboxes 2))
-	(def *window* :tip_mbox (elem-get select 1))
+	(def *window* :tip_mbox (second select))
 	(while *running*
 		(defq idx (mail-select select) *msg* (mail-read (elem-get select idx)) id (getf *msg* +ev_msg_target_id))
 		(cond

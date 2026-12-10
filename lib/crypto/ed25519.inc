@@ -53,7 +53,7 @@
 			(elem-set o i (- v (<< c 16)))
 			(if (< i 15)
 				(elem-set o (inc i) (+ (elem-get o (inc i)) (dec c)))
-				(elem-set o 0 (+ (elem-get o 0) (* 38 (dec c))))))
+				(elem-set o 0 (+ (first o) (* 38 (dec c))))))
 		*ed_16*)
 	o)
 
@@ -103,7 +103,7 @@
 	(defq u (ed-copy n) m (ed-copy *ed_zero*))
 	(ed-car (ed-car (ed-car u)))
 	(times 2
-		(elem-set m 0 (- (elem-get u 0) 0xffed))
+		(elem-set m 0 (- (first u) 0xffed))
 		(each! (lambda (i)
 				(elem-set m i (- (elem-get u i) 0xffff (logand (>>> (elem-get m (dec i)) 16) 1)))
 				(elem-set m (dec i) (logand (elem-get m (dec i)) 0xffff)))

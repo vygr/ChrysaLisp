@@ -32,8 +32,8 @@
 ;a rock, squashed, one cut and one bite, as it was when made
 (defq picks (iso-picks 1000 26)
 	rock (Mesh-iso (Iso-rock 22 (doubles +double_1 +double_2 +double_0) (list (const (n2d 0.9)) (const (n2d 0.6)) (const (n2d 0.8)))
-		(list (push (iso-way (elem-get picks 0) (elem-get picks 1)) (const (n2d 0.4))))
-		(list (push (iso-way (elem-get picks 2) (elem-get picks 3) (const (n2d 0.85))) +double_1/5))) +double_0))
+		(list (push (iso-way (first picks) (second picks)) (const (n2d 0.4))))
+		(list (push (iso-way (third picks) (elem-get picks 3) (const (n2d 0.85))) +double_1/5))) +double_0))
 (assert-eq "a rock, so many vertices and triangles" "3440 6864"
 	(str (length (. rock :get_verts)) " " (length (. rock :get_tris))))
 (assert-eq "a rock, its mesh to the bit" "ed5dc49659f148e18a054213d45c987743471b4cf1ce13fc7eab5f598ed5abca"

@@ -840,15 +840,15 @@
 	(when (. env :find :on)
 		(defq points (. env :find :points) n (length points) sus (. env :find :sustain)
 			loop (. env :find :loop) has_sus (< -1 sus n)
-			has_loop (and loop (< (elem-get loop 0) n) (< (elem-get loop 1) n)))
-		(and has_loop has_sus (= sus (elem-get loop 1)) (not release) (setq has_sus :nil))
+			has_loop (and loop (< (first loop) n) (< (second loop) n)))
+		(and has_loop has_sus (= sus (second loop)) (not release) (setq has_sus :nil))
 		(cond
-			((and has_loop (> x (inc (elem-get (elem-get points (elem-get loop 1)) 0)))) (setq release :t))
-			((and has_sus (> x (inc (elem-get (elem-get points sus) 0)))) (setq release :t)))
-		(and has_sus (not release) (>= x (defq at (elem-get (elem-get points sus) 0))) (setq x at))
-		(and has_loop (>= x (elem-get (elem-get points (elem-get loop 1)) 0))
-			(nand release has_sus (= sus (elem-get loop 1)))
-			(setq x (elem-get (elem-get points (elem-get loop 0)) 0))))
+			((and has_loop (> x (inc (first (elem-get points (second loop)))))) (setq release :t))
+			((and has_sus (> x (inc (first (elem-get points sus))))) (setq release :t)))
+		(and has_sus (not release) (>= x (defq at (first (elem-get points sus)))) (setq x at))
+		(and has_loop (>= x (first (elem-get points (second loop))))
+			(nand release has_sus (= sus (second loop)))
+			(setq x (first (elem-get points (first loop))))))
 	x)
 
 (defun ft2-env-value (env x default)
@@ -861,7 +861,7 @@
 			(cond
 				((or (>= x lx) (= i 0)) ly)
 				(:t (setq i (dec i))
-					(while (and (> i 0) (> (elem-get (elem-get points i) 0) x)) (setq i (dec i)))
+					(while (and (> i 0) (> (first (elem-get points i)) x)) (setq i (dec i)))
 					(bind '(x1 y1) (elem-get points i))
 					(bind '(x2 y2) (elem-get points (inc i)))
 					(cond
@@ -1178,7 +1178,7 @@
 				((. (. player :find :song) :find :ft2bugs)
 					;FastTracker's own, its table read from the end of the row
 					(defq i (- speed (% frame speed)))
-					(setq up (cond ((= frame 0) 0) ((= i 16) 0) ((> i 16) (elem-get arp 2)) ((elem-get arp (% i 3))))))
+					(setq up (cond ((= frame 0) 0) ((= i 16) 0) ((> i 16) (third arp)) ((elem-get arp (% i 3))))))
 				(:t (setq up (elem-get arp (. chan :find :arp_at)))
 					(. chan :insert :arp_at (% (inc (. chan :find :arp_at)) 3)))))
 		(if (> up 0) (setq period (if (eql (. player :find :pitch) :linear) (- period (* 64 up))
@@ -1227,11 +1227,11 @@
 	; (it-lfo lfo) -> num
 	;an lfo of (phase rate depth wave) now, Scream Tracker's waves times its
 	;depth, 0 if it does not move
-	(if (= (elem-get lfo 1) 0) 0 (* (elem-get lfo 2) (st3-wave (elem-get lfo 3) (elem-get lfo 0)))))
+	(if (= (second lfo) 0) 0 (* (third lfo) (st3-wave (elem-get lfo 3) (first lfo)))))
 
 (defun it-lfo-step (lfo)
 	; (it-lfo-step lfo)
-	(elem-set lfo 0 (% (+ (elem-get lfo 0) (elem-get lfo 1)) 64)))
+	(elem-set lfo 0 (% (+ (first lfo) (second lfo)) 64)))
 
 (defun it-lfo-set (lfo depth rate)
 	; (it-lfo-set lfo depth rate)
@@ -2582,8 +2582,8 @@
 	; (med-lfo lfo) -> num
 	;an lfo of (phase rate depth wave) now, as libxmp's: FastTracker's waves
 	;of a tremolo, (ft2-wave), times its depth, 0 if it does not move
-	(if (= (elem-get lfo 1) 0) 0
-		(* (elem-get lfo 2) (ft2-wave (elem-get lfo 3) (elem-get lfo 0) :nil))))
+	(if (= (second lfo) 0) 0
+		(* (third lfo) (ft2-wave (elem-get lfo 3) (first lfo) :nil))))
 
 (defun med-play (player chan)
 	; (med-play player chan)

@@ -75,9 +75,9 @@
 	(defq form (map (const n2d) (if broken +piece_form +slab_form))
 		beds (n2i (+ (elem-get form 6) (* (elem-get picks 3) (elem-get form 7)))))
 	(bind '(wide wide_spread deep deep_spread high high_spread & & bed_in square cut cut_spread steep) form)
-	(def this :wide (+ wide (* (elem-get picks 0) wide_spread))
-		:deep (+ deep (* (elem-get picks 1) deep_spread))
-		:high (+ high (* (elem-get picks 2) high_spread))
+	(def this :wide (+ wide (* (first picks) wide_spread))
+		:deep (+ deep (* (second picks) deep_spread))
+		:high (+ high (* (third picks) high_spread))
 		:beds beds :square square
 		;each bed set in or out of the stone a little
 		:insets (map! (# (* bed_in (- (* +double_2 (elem-get picks (+ 28 (% (!) 16)))) +double_1))) '() 0 beds)
@@ -122,8 +122,8 @@
 	;at sharp edges, and pitted with the holes of the gas it cooled round
 	(Iso-rock size
 		(doubles (* (elem-get picks 3) +lumps_spread) (* (elem-get picks 4) +lumps_spread) (* (elem-get picks 5) +lumps_spread))
-		(list (+ +squash_least (* (elem-get picks 0) +squash_spread)) (+ +squash_low (* (elem-get picks 1) +squash_low_spread))
-			(+ +squash_least (* (elem-get picks 2) +squash_spread)))
+		(list (+ +squash_least (* (first picks) +squash_spread)) (+ +squash_low (* (second picks) +squash_low_spread))
+			(+ +squash_least (* (third picks) +squash_spread)))
 		(map (lambda (at)
 				(push (iso-way (elem-get picks at) (elem-get picks (inc at)))
 					(+ +boulder_cut (* (elem-get picks (+ at 2)) +boulder_cut_spread))))
@@ -141,7 +141,7 @@
 	;six sided, upright along y, packed edge to edge on a hexagonal lattice
 	;two round one in the middle, a thin crack between, some at the rim left
 	;out; their tops stepping down from a high side, each broken off askew
-	(defq high_way (* (elem-get picks 0) +double_2pi) hx (cos high_way) hz (sin high_way))
+	(defq high_way (* (first picks) +double_2pi) hx (cos high_way) hz (sin high_way))
 	(def this :columns (reduce (lambda (out (q r))
 				(defq i (length out) at (+ 1 (* i 4))
 					cx (* +column_apart q +hex_across) cz (* +column_apart (+ r (* q +double_1/2))))

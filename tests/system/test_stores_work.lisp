@@ -28,7 +28,7 @@
 (defun sw-end (said)
 	;(done skipped failed stopped) of what it said
 	(defq end (last said))
-	(if (eql (first end) :done) (list (elem-get end 1) (elem-get end 2) (elem-get end 3) (elem-get end 6))))
+	(if (eql (first end) :done) (list (second end) (third end) (elem-get end 3) (elem-get end 6))))
 
 (defun sw-read (file)
 	;what is in a file, read as it is now

@@ -4,8 +4,8 @@
 (assert-error "elem-get past end str" (elem-get "abc" 3) {(elem-get seq idx) not_valid_index})
 (assert-error "elem-get before start str" (elem-get "abc" -5) {(elem-get seq idx) not_valid_index})
 (assert-error "elem-get past end list" (elem-get (list 1 2 3) 3) {(elem-get seq idx) not_valid_index})
-(assert-error "elem-get empty list" (elem-get (list) 0) {(elem-get seq idx) not_valid_index})
-(assert-error "elem-get past end nums" (elem-get (nums 1 2) 2) {(elem-get seq idx) not_valid_index})
+(assert-error "elem-get empty list" (elem-get (list) 0) {(elem-get seq idx) not_valid_index}) ;check off, elem-get's own error
+(assert-error "elem-get past end nums" (elem-get (nums 1 2) 2) {(elem-get seq idx) not_valid_index}) ;check off, elem-get's own error
 (assert-error "elem-set past end" (elem-set (list 1 2 3) 3 9) {(elem-set array idx elem) not_valid_index})
 (assert-error "slice past end str" (slice "hello" 0 6) {(slice seq start end) not_valid_index})
 (assert-error "slice before start str" (slice "hello" -7 0) {(slice seq start end) not_valid_index})
@@ -122,7 +122,7 @@
 ;an assert-error passes only on the error it expects: another is not caught,
 ;and goes on up as it would anywhere, here to this catch
 (assert-eq "an assert-error given another error lets it go on" :t
-	(catch (progn (assert-error "inner" (elem-get (list) 0) {not this one}) :nil)
+	(catch (progn (assert-error "inner" (elem-get (list) 0) {not this one}) :nil) ;check off, elem-get's own error
 		(found? (str _) {(elem-get seq idx) not_valid_index})))
 
 ;a splice's error of an index went with the args lost, what asked the

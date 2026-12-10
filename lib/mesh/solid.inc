@@ -37,8 +37,8 @@
 	; (solid-put s p n attrs)
 	;a vertex: its place p, its normal n and attrs, a doubles, and the box
 	;grown to hold it
-	(push (first s) (elem-get p 0) (elem-get p 1) (elem-get p 2) +double_1
-		(elem-get n 0) (elem-get n 1) (elem-get n 2))
+	(push (first s) (first p) (second p) (third p) +double_1
+		(first n) (second n) (third n))
 	(each (# (push (first s) %0)) attrs)
 	(elem-set s 1 (nums-min (second s) p))
 	(elem-set s 2 (nums-max (third s) p)))
@@ -49,9 +49,9 @@
 	;points, by the cross of their diagonals, so a face with a corner of
 	;its own twice, a triangle, is known as well
 	(defq e (nums-sub c a) g (nums-sub d b))
-	(>= (+ (* (elem-get out 0) (- (* (elem-get e 1) (elem-get g 2)) (* (elem-get e 2) (elem-get g 1))))
-			(* (elem-get out 1) (- (* (elem-get e 2) (elem-get g 0)) (* (elem-get e 0) (elem-get g 2))))
-			(* (elem-get out 2) (- (* (elem-get e 0) (elem-get g 1)) (* (elem-get e 1) (elem-get g 0)))))
+	(>= (+ (* (first out) (- (* (second e) (third g)) (* (third e) (second g))))
+			(* (second out) (- (* (third e) (first g)) (* (first e) (third g))))
+			(* (third out) (- (* (first e) (second g)) (* (second e) (first g)))))
 		+double_0))
 
 (defun solid-face (s a b c d n0 n1 attrs_a attrs_b attrs_c attrs_d &optional out)

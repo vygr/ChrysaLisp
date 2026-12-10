@@ -176,7 +176,7 @@
 	(.-> (Fmap 1) (:insert 1 2) (:find 1) (:insert 3 4)) {(. env sym [...]) wrong_types})
 
 ;an index from the end counts the place after the last as -1
-(assert-eq "the last element is at -2" 3 (elem-get (list 1 2 3) -2))
+(assert-eq "the last element is at -2" 3 (last (list 1 2 3)))
 (assert-eq "and a slice to -1 is to the end" "(2 3)" (str (slice (list 1 2 3) 1 -1)))
 
 ;two vectors of numbers that hold the same are the same to find

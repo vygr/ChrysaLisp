@@ -94,9 +94,9 @@
 		((eql (elem-get a +piece_kind) :seg)
 			(if (eql (elem-get b +piece_kind) :seg)
 				(apply (const drc-seg-seg) (cat ga gb))
-				(drc-seg-poly (elem-get ga 0) (elem-get ga 1) (elem-get ga 2) (elem-get ga 3) gb)))
+				(drc-seg-poly (first ga) (second ga) (third ga) (elem-get ga 3) gb)))
 		((eql (elem-get b +piece_kind) :seg)
-			(drc-seg-poly (elem-get gb 0) (elem-get gb 1) (elem-get gb 2) (elem-get gb 3) ga))
+			(drc-seg-poly (first gb) (second gb) (third gb) (elem-get gb 3) ga))
 		(:t (drc-poly-poly ga gb))))
 
 (defun drc-piece (net z1 z2 kind geom radius gap)

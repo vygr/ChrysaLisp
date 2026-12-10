@@ -956,15 +956,15 @@
 		(defq now (flight-front))
 		(when (and (= zoom *zoom*) (nempty? now) (= (length now) (length ids)))
 			(defq m0 (elem-get (first now) +cwb_m) o0 (first ms)
-				dx (- (elem-get m0 2) (elem-get o0 2)) dy (- (elem-get m0 5) (elem-get o0 5)))
+				dx (- (third m0) (third o0)) dy (- (elem-get m0 5) (elem-get o0 5)))
 			;and each is the shape it was: an end of a line that is dragged
 			;changes the line, its path, and nothing of where it is
 			(if (every (lambda (item id m d)
 						(defq n (elem-get item +cwb_m) o m)
 						(and (= (elem-get item +cwb_id) id) (eql (elem-get item +cwb_d) d)
-							(= (elem-get n 0) (elem-get o 0)) (= (elem-get n 1) (elem-get o 1))
+							(= (first n) (first o)) (= (second n) (second o))
 							(= (elem-get n 3) (elem-get o 3)) (= (elem-get n 4) (elem-get o 4))
-							(= (- (elem-get n 2) (elem-get o 2)) dx) (= (- (elem-get n 5) (elem-get o 5)) dy)))
+							(= (- (third n) (third o)) dx) (= (- (elem-get n 5) (elem-get o 5)) dy)))
 					now ids ms ds)
 				(list (- (n2i (floor (+ (* dx *zoom*) 0.5))) ox) (- (n2i (floor (+ (* dy *zoom*) 0.5))) oy))))))
 

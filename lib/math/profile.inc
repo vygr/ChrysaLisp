@@ -146,7 +146,7 @@
 		(times n (elem-set hs (!) (+ (elem-get hs (!)) (* a (sin (+ phase (* turn (n2d (!))))))))))
 	(task-slice)
 	;as high as asked, then no steeper and no sharper than it may be
-	(defq lo (reduce (const min) hs (elem-get hs 0)) hi (reduce (const max) hs (elem-get hs 0))
+	(defq lo (reduce (const min) hs (first hs)) hi (reduce (const max) hs (first hs))
 		f (/ high (max +profile_height_least (- hi lo))) gentlest (/ +double_1 radius) sharpest (/ +double_1 crest))
 	(if (> (defq steep (* f (profile-steepest hs step))) base_grade) (setq f (* f (/ base_grade steep))))
 	(if (> (defq sharp (* f (profile-sharpest hs step))) gentlest)

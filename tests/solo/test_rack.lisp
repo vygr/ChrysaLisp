@@ -97,7 +97,7 @@
 				(assert-eq "what is here is there" "one" (load (cat rk_dst "/one.txt")))
 				(assert-eq "in its folder" "two" (load (cat rk_dst "/deep/two.txt")))
 				(assert-eq "what the rules leave out is not sent" :nil (load (cat rk_dst "/built.o")))
-				(assert-true "the file that was to go is removed there" (some (# (eql %0 (cat "GONE " (elem-get rk_svc 2) " 1 of 1 removed"))) rk_out))
+				(assert-true "the file that was to go is removed there" (some (# (eql %0 (cat "GONE " (third rk_svc) " 1 of 1 removed"))) rk_out))
 				(assert-eq "it is gone" :nil (load (cat rk_dst "/gone.txt")))
 				(assert-eq "and no other is" "stays" (load (cat rk_dst "/stays.txt")))
 				(assert-eq "the command is run on both machines" 2 (length rk_ran))
@@ -108,7 +108,7 @@
 
 				;a machine can be made the same and left out of the run
 				(save "three" (cat rk_src "/three.txt"))
-				(setq rk_out (rack-run "echo ran here" :nil (list (elem-get rk_svc 2)) :nil :nil rk_src :nil :nil :nil (list rk_hex)))
+				(setq rk_out (rack-run "echo ran here" :nil (list (third rk_svc)) :nil :nil rk_src :nil :nil :nil (list rk_hex)))
 				(assert-true "a machine left out is still made the same"
 					(and (found? (first rk_out) " 1 sent ") (eql (load (cat rk_dst "/three.txt")) "three")))
 				(assert-true "and is said to be left out, not run"

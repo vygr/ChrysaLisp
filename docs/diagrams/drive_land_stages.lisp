@@ -69,8 +69,8 @@
 	;the final triangles, far first, a wall grey
 	(defq ts (partition (map (# (/ (n2q %0) 100.0)) st_tris) 9))
 	(sort ts (lambda (p q)
-		(if (< (to-w (+ (elem-get p 0) (elem-get p 3) (elem-get p 6)) (+ (elem-get p 2) (elem-get p 5) (elem-get p 8)))
-				(to-w (+ (elem-get q 0) (elem-get q 3) (elem-get q 6)) (+ (elem-get q 2) (elem-get q 5) (elem-get q 8)))) -1 1)))
+		(if (< (to-w (+ (first p) (elem-get p 3) (elem-get p 6)) (+ (third p) (elem-get p 5) (elem-get p 8)))
+				(to-w (+ (first q) (elem-get q 3) (elem-get q 6)) (+ (third q) (elem-get q 5) (elem-get q 8)))) -1 1)))
 	(each (lambda ((xa ya za xb yb zb xc yc zc))
 			(defq ex (- xb xa) ey (- yb ya) ez (- zb za) fx (- xc xa) fy (- yc ya) fz (- zc za)
 				nx (- (* ey fz) (* ez fy)) ny (- (* ez fx) (* ex fz)) nz (- (* ex fy) (* ey fx))

@@ -188,7 +188,7 @@
 	;come to yet
 	(defq st (second reader))
 	(elem-set st 1 0)
-	(when (= (elem-get st 2) 0) (read-char in) (read-char in))
+	(when (= (third st) 0) (read-char in) (read-char in))
 	(elem-set st 2 0))
 
 (defun jpg-run (reader in restart done vals left)
@@ -306,7 +306,7 @@
 	(defq st (second reader))
 	(elem-set st 1 0)
 	(cond
-		((/= (defq m (elem-get st 2)) 0) (elem-set st 2 0) m)
+		((/= (defq m (third st)) 0) (elem-set st 2 0) m)
 		(:t (defq m :nil b 0)
 			(while (and (not m) (setq b (read-char in)))
 				(when (= b 0xff)

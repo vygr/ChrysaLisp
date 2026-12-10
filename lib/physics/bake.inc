@@ -82,8 +82,8 @@
 					(elem-set j (+ (* q 3) p) (neg s))
 					(setq m (bake-mul (bake-across j) (bake-mul m j)) v (bake-mul v j))))
 			'((0 1) (0 2) (1 2))))
-	(defq x (doubles (elem-get v 0) (elem-get v 3) (elem-get v 6))
-		y (doubles (elem-get v 1) (elem-get v 4) (elem-get v 7)))
+	(defq x (doubles (first v) (elem-get v 3) (elem-get v 6))
+		y (doubles (second v) (elem-get v 4) (elem-get v 7)))
 	(list x y (apply (const doubles) (vec-cross-3d x y))))
 
 (defun bake-box (points axes)
@@ -101,9 +101,9 @@
 	(defq mid (nums-scale (nums-add lo hi) +double_1/2) half (nums-scale (nums-sub hi lo) +double_1/2)
 		least (* (reduce max half +double_0) +bake_thin)
 		half (map (# (max %0 least)) half)
-		centre (nums-add (nums-add (nums-scale x (elem-get mid 0)) (nums-scale y (elem-get mid 1)))
-			(nums-scale z (elem-get mid 2))))
-	(list centre half (* +double_8 (elem-get half 0) (elem-get half 1) (elem-get half 2))))
+		centre (nums-add (nums-add (nums-scale x (first mid)) (nums-scale y (second mid)))
+			(nums-scale z (third mid))))
+	(list centre half (* +double_8 (first half) (second half) (third half))))
 
 (defun bake-ball (points verts stride)
 	; (bake-ball points verts stride) -> (centre radius volume)

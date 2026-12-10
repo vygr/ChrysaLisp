@@ -55,9 +55,9 @@
 (assert-true "a method a file makes" (some (# (and (eql (first %0) "def-method") (eql (third %0) ":list") (eql (elem-get %0 3) ":deinit")))
 		(files-scan "class/list/class.vp")))
 (assert-eq "a name made by (path-to-absolute)" "lib/crypto/sha256_blocks"
-	(elem-get (first (filter (# (eql (first %0) "def-func")) (files-scan "lib/crypto/lisp.vp"))) 2))
+	(third (first (filter (# (eql (first %0) "def-func")) (files-scan "lib/crypto/lisp.vp")))))
 (assert-eq "a name of a quoted symbol" "sys/statics/statics"
-	(elem-get (first (filter (# (eql (first %0) "def-func")) (files-scan "sys/statics/class.vp"))) 2))
+	(third (first (filter (# (eql (first %0) "def-func")) (files-scan "sys/statics/class.vp")))))
 (assert-true "what a file imports" (find "gui/lisp.inc" (files-depends "cmd/input.lisp")))
 (assert-eq "not an import of a path worked out as it runs" (length (filter (# (eql (first %0) "import")) (files-scan "cmd/input.lisp")))
 	(length (files-depends "cmd/input.lisp")))
@@ -223,6 +223,11 @@
 		"(3) style: (not (eql ...)) is a (nql ...)" "(4) style: (not (= a b)) is a (/= a b)")
 	(tt-check "style" "(not (or a b))" "(not (and a b))" "(not (eql a b))" "(not (= a b))" "(not (= a b c))"
 		"(nql a b)" "(not (eql a b) c)"))
+(assert-list-eq "style: an elem-get of 0, 1, 2 and -2; not of 3, -1, a name, nor of three"
+	'("(1) style: (elem-get s 0) is (first s)" "(2) style: (elem-get s 1) is (second s)"
+		"(3) style: (elem-get s 2) is (third s)" "(4) style: (elem-get s -2) is (last s)")
+	(tt-check "style" "(elem-get a 0)" "(elem-get a 1)" "(elem-get a 2)" "(elem-get a -2)"
+		"(elem-get a 3)" "(elem-get a -1)" "(elem-get a i)" "(elem-get a 0 b)"))
 (assert-list-eq "and they are the same thing: what each gives, with every test so, with one not, and with the form :nil"
 	'((3 3 3) (:nil :nil :nil) (:nil :nil :nil) (:nil :nil :nil))
 	;check off, the forms themselves are what is tried

@@ -47,9 +47,9 @@
 (defun move-add-to (v dv k)
 	; (move-add-to v dv k)
 	;v made more by k of dv, in place
-	(elem-set v 0 (+ (elem-get v 0) (* (elem-get dv 0) k)))
-	(elem-set v 1 (+ (elem-get v 1) (* (elem-get dv 1) k)))
-	(elem-set v 2 (+ (elem-get v 2) (* (elem-get dv 2) k))))
+	(elem-set v 0 (+ (first v) (* (first dv) k)))
+	(elem-set v 1 (+ (second v) (* (second dv) k)))
+	(elem-set v 2 (+ (third v) (* (third dv) k))))
 
 (defclass Mover (&optional wrap) :nil
 	; (Mover [wrap]) -> mover
@@ -171,8 +171,8 @@
 		;its spin made faster about a way, no faster than its :spin_top, if
 		;it has one
 		(when (defq spin (elem-get (get :spins this) id))
-			(defq wx (+ (elem-get spin 0) (elem-get dw 0)) wy (+ (elem-get spin 1) (elem-get dw 1))
-				wz (+ (elem-get spin 2) (elem-get dw 2)) w (sqrt (+ (* wx wx) (* wy wy) (* wz wz)))
+			(defq wx (+ (first spin) (first dw)) wy (+ (second spin) (second dw))
+				wz (+ (third spin) (third dw)) w (sqrt (+ (* wx wx) (* wy wy) (* wz wz)))
 				most (elem-get (get :spin_top this) id) k (if (and (> most +double_0) (> w most)) (/ most w) +double_1))
 			(elem-set spin 0 (* wx k))
 			(elem-set spin 1 (* wy k))

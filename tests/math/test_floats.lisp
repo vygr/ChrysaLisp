@@ -110,8 +110,8 @@
 (defq tf_v (tf-floats 1 2 3 4 5) tf_w (tf-floats 10 20 30 40 50))
 
 (assert-eq "floats length" 5 (length tf_v))
-(assert-eq "floats elem" +float_3 (elem-get tf_v 2))
-(assert-true "floats elem is a float" (float? (elem-get tf_v 0)))
+(assert-eq "floats elem" +float_3 (third tf_v))
+(assert-true "floats elem is a float" (float? (first tf_v)))
 (assert-list-eq "floats slice" '(2 3 4) (tf-ints (slice tf_v 1 4)))
 (assert-list-eq "floats slice reversed" '(5 4 3 2 1) (tf-ints (slice tf_v -1 0)))
 (assert-list-eq "floats cat" '(1 2 3 4 5 10 20 30 40 50) (tf-ints (cat tf_v tf_w)))
@@ -154,7 +154,7 @@
 	(tf-ints (nums-abs (tf-floats -1 2))) '(1 2)
 	(tf-ints (fixeds-floor (tf-floats -1.5 2.5))) '(-2 2)
 	(tf-ints (fixeds-ceil (tf-floats -1.5 2.5))) '(-1 3)
-	(n2d (elem-get (fixeds-frac (tf-floats -1.5 2.25)) 0)) +double_1/2
+	(n2d (first (fixeds-frac (tf-floats -1.5 2.25)))) +double_1/2
 	(nums-sum tf_v) (const (n2f 15))
 	(nums-dot tf_v tf_w) (const (n2f 550)))
 (assert-error "floats divide by zero" (nums-div tf_v (tf-floats 1 0 1 1 1)) {(nums-div nums nums [nums]) wrong_types})

@@ -32,8 +32,8 @@
 		(2 (Layer-line x y x (+ y (ph-c)) r g))
 		(:t (Layer-line x y (+ x (- (ph-c) 100.0) (ph-f)) (+ y (- (ph-c) 100.0) (ph-f)) r g))))
 (defun ph-near (line)
-	(Layer-line (+ (elem-get line 0) (- (ph-f) 0.5)) (+ (elem-get line 1) (- (ph-f) 0.5))
-		(+ (elem-get line 2) (- (* 3.0 (ph-f)) 1.5)) (+ (elem-get line 3) (- (* 3.0 (ph-f)) 1.5))
+	(Layer-line (+ (first line) (- (ph-f) 0.5)) (+ (second line) (- (ph-f) 0.5))
+		(+ (third line) (- (* 3.0 (ph-f)) 1.5)) (+ (elem-get line 3) (- (* 3.0 (ph-f)) 1.5))
 		(ph-f) (* 0.2 (ph-f))))
 (defq ph_same 0 ph_hits 0 ph_n 2000)
 (times ph_n

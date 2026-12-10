@@ -69,7 +69,7 @@
 (tk-closed "the second, each closed on its own, their caps back to back" t)
 (bind '(lo hi) (solid-box s))
 (assert-true "its box holds it, out to the spine's radius and a metre"
-	(and (<= (elem-get hi 0) (+ +tk_r +tk_one (const (n2d 0.001)))) (>= (elem-get hi 0) +tk_r)))
+	(and (<= (first hi) (+ +tk_r +tk_one (const (n2d 0.001)))) (>= (first hi) +tk_r)))
 
 ;a road's section, its top many points in a line, and a kerb at its left
 ;edge of no width at the start, growing to full width and height along it

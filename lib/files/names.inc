@@ -75,7 +75,7 @@
 	(cond
 		((defq path (name-in-store name))
 			(and (defq svc (name-service name)) (defq entry (storage-stat path svc))
-				(not (elem-get entry 6)) (elem-get entry 2)))
+				(not (elem-get entry 6)) (third entry)))
 		((defq info (pii-fstat name))
 			(unless (folder-mode? (third info)) (second info)))))
 

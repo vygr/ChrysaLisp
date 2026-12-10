@@ -49,7 +49,7 @@
 (assert-eq "and forward again to the same end" "-" (replay-path rp "m-a" "docs/a file"))
 (assert-true "an event of the path is about it" (replay-about? (elem-get (. rp :find :events) 5) "docs/a file" '("B1" "B2")))
 (assert-true "and one of a block of it" (replay-about? (elem-get (. rp :find :events) 8) "docs/a file" '("B1" "B2")))
-(assert-eq "one of who it sees is not" :nil (replay-about? (elem-get (. rp :find :events) 0) "docs/a file" '("B1" "B2")))
+(assert-eq "one of who it sees is not" :nil (replay-about? (first (. rp :find :events)) "docs/a file" '("B1" "B2")))
 (replay-trim rp 5)
 (assert-eq "trimmed, the last five events are kept" 5 (length (. rp :find :events)))
 (assert-eq "and it is at the end of them" 5 (. rp :find :at))

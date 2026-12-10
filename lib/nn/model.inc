@@ -173,7 +173,7 @@
 
 (defun nn-kind (model)
 	; (nn-kind model) -> :doubles | :floats
-	(elem-get model 2))
+	(third model))
 
 (defun nn-loss-kind (model)
 	; (nn-loss-kind model) -> :cross_entropy | :mse
@@ -309,7 +309,7 @@
 		(:tanh (nn-act 3 a))
 		(:softmax
 			;its biggest taken from all first, so none overflows
-			(defq top (reduce (const max) a (elem-get a 0)))
+			(defq top (reduce (const max) a (first a)))
 			(each (# (elem-set a (!) (exp (- %0 top)))) a)
 			(nums-scale a (/ (second (nn-consts a)) (nums-sum a)) a)))
 	a)

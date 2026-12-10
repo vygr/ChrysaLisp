@@ -50,9 +50,14 @@ The why and more of each: `docs/ai_digest/lisp_traps.md` and
 	written so. `(/= a b)` is `(not (= a b))`, but `(/= a b c)` is that
 	all differ: `(/= 1 2 1)` is `:nil`. `check` finds the `(not ...)`.
 
-*	**Numbers do not mix.** `1` an integer, `1.5` a fixed (16.16), `(n2d
-	1.5)` a double: `(+ 1 1.5)` is an error, `(= 1 1.0)` is `:nil` with
-	none. Change one: `(n2q 1)`, `(n2i 1.5)`, `(n2d 1.5)`.
+*	**There is never any automatic coercion.** A class built on another
+	stands in for it, as polymorphism, but no value is ever turned into
+	another kind. `1` is read a `:num`, `1.0` a `:fixed` (16.16), `(n2d
+	1.5)` makes a `:double`. Arithmetic on two kinds is an error,
+	`wrong_types`. A compare of two kinds is not: it compares what each
+	holds as it is, so `(= 1 1.0)` is `:nil`, `1.0` held as 65536, and
+	`(= 0 0.0)` is `:t` only because both are held as 0. Change one
+	first: `(n2q 1)`, `(n2i 1.5)`, `(n2d 1.5)`.
 
 *	**A quoted list is one list,** the same every time the code runs:
 	`(list)` for one to change.
@@ -60,7 +65,8 @@ The why and more of each: `docs/ai_digest/lisp_traps.md` and
 *	**`first` `second` `third` `last` `rest` `most` forgive; `elem-get`
 	does not.** Of a sequence too short the first four give `:nil`, `rest`
 	and `most` an empty one; `(elem-get s i)` out of range is an error,
-	`not_valid_index`. So `(last s)`, not `(elem-get s -2)`. Index -1 is
+	`not_valid_index`. So `(first s)` `(second s)` `(third s)` and `(last s)`, never
+	`(elem-get s 0)` `1` `2` or `-2`: natives, and they say more. Index -1 is
 	the end, -2 the last element: `(slice s 1 -1)` is all but the first.
 	`bind` is strict too: the count must be exact, `wrong_num_of_args`,
 	unless `&optional` (those missing `:nil`) or `&rest`; `&` skips one.
@@ -85,6 +91,21 @@ The why and more of each: `docs/ai_digest/lisp_traps.md` and
 	{abcdef}) 4 1)` is `("d" "c" "b")`. `reduce` and `filter`, and
 	`filter!`, are of one sequence. The lambda takes one argument a
 	sequence: `(# (!))` takes none, and fails.
+
+*	**`(slice s i j)` takes the same range, and copies.** The end not
+	taken, a negative index from the end, a start past the end backwards:
+	`(slice {abcdef} 4 1)` is `"dcb"`, `-1 0` any sequence reversed. An
+	iterator given the range walks the same elements with no copy, `(each!
+	f (list s) i j)`, never `(each f (slice s i j))`, which `check`'s
+	`copy` finds; but there `(!)` is the index in `s`, from `i`, not 0.
+
+*	**`(splice s1 s2 idxs)` builds one sequence from ranges of two,** in
+	one native call, where `(cat (slice ...) x (slice ...))` makes a copy
+	of each piece. `idxs` is a `:nums` of start and end pairs, the pairs
+	taking from `s1` and `s2` in turn, each a range as `slice`'s, a start
+	past the end backwards: `(splice {abcdef} {XY} (nums 0 3 0 2 3 6))` is
+	`"abcXYdef"`, an insert; `(nums 0 2 0 0 4 6)` with `{}` deletes,
+	`"abef"`; `(splice {abc} {xyz} (nums 0 3 3 0))` is `"abczyx"`.
 
 ## Names and scope
 
@@ -121,6 +142,11 @@ The why and more of each: `docs/ai_digest/lisp_traps.md` and
 	and `Frame:`, so match an error by its own words.
 
 ## The tree
+
+*	**Every file you write passes `check`, `brackets` and `forward`,**
+	run on it with nothing said: `check` holds many of these rules by
+	machine, `(not (eql ...))` for `nql`, `(elem-get s 0)` for `(first
+	s)`, names, style. What it finds is put right, never argued with.
 
 *	Names: functions and macros `kebab-case`, variables `snake_case`,
 	`+constant`, `*global*`, `:key`; `.claude/rules/naming.md`.

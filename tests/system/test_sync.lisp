@@ -1,6 +1,9 @@
 (report-header "Sync: a tree made the same on another machine")
 (import "lib/sync/sync.inc")
 
+;a pid string of its own, so two runs at once, here or in one cluster, never meet
+(defq sy_pid (str (pii-pid)))
+
 ;the rules of a .gitignore
 (defq sy_rules (sync-rules (cat ".vs/" "\n" "/obj/" "\n" "# a comment" "\n"
 			"  os " "\r" "\n" "*.o" "\n" "/usr/*/*.tre" "\n" "\n" "!kept" "\n")))
@@ -48,27 +51,31 @@
 	(sync-safe? "a\\b") :nil)
 
 ;under the root as the host has it. A folder on the way has to be a folder
-(save "x" "tests/scratch/sync_fence/double/file.txt")
+(defq sy_fence (cat "tests/scratch/sync_fence_" sy_pid))
+(save "x" (cat sy_fence "/double/file.txt"))
 (test-cases
-	(sync-inside? "tests/scratch/sync_fence" "double/file.txt") :t
-	(sync-inside? "tests/scratch/sync_fence" "double/new.txt") :t
-	(sync-inside? "tests/scratch/sync_fence" "not/there/yet.txt") :t
-	(sync-inside? "tests/scratch/sync_fence" "double") :nil
-	(sync-inside? "tests/scratch/sync_fence" "double/file.txt/below.txt") :nil
-	(sync-inside? "tests/scratch/sync_fence" "double/file.txt" (Fset 3)) :t)
-(pii-remove "tests/scratch/sync_fence/double/file.txt")
+	(sync-inside? sy_fence "double/file.txt") :t
+	(sync-inside? sy_fence "double/new.txt") :t
+	(sync-inside? sy_fence "not/there/yet.txt") :t
+	(sync-inside? sy_fence "double") :nil
+	(sync-inside? sy_fence "double/file.txt/below.txt") :nil
+	(sync-inside? sy_fence "double/file.txt" (Fset 3)) :t)
+;pii-remove takes a folder and all in it
+(pii-remove sy_fence)
 
 ;a file bigger than is read whole is hashed a piece at a time, so a file
 ;bigger than a string may be is had, and the hash is the same
-(defq sy_piece (apply (const cat) (map! (# (cat "piece " (str (!)) "\n")) '() 0 200000)))
-(save sy_piece "tests/scratch/sync_piece.bin")
+(defq sy_piece (apply (const cat) (map! (# (cat "piece " (str (!)) "\n")) '() 0 200000))
+	sy_piece_file (cat "tests/scratch/sync_piece_" sy_pid ".bin"))
+(save sy_piece sy_piece_file)
 (assert-true "the file is bigger than a piece" (> (length sy_piece) +sync_piece))
 (assert-eq "hashed in pieces, the same as whole"
-	(sha256 sy_piece) (sync-file-hash "tests/scratch/sync_piece.bin" (length sy_piece)))
-(pii-remove "tests/scratch/sync_piece.bin")
+	(sha256 sy_piece) (sync-file-hash sy_piece_file (length sy_piece)))
+(pii-remove sy_piece_file)
 
 ;a tree, a service with a root of its own, and a push from one to the other
-(defq sy_src "tests/scratch/sync_src" sy_dst "tests/scratch/sync_dst" sy_name "*SyncTest"
+(defq sy_src (cat "tests/scratch/sync_src_" sy_pid) sy_dst (cat "tests/scratch/sync_dst_" sy_pid)
+	sy_other (cat "tests/scratch/sync_other_" sy_pid) sy_name (cat "*SyncTest" sy_pid)
 	sy_big (apply (const cat) (map! (# (cat "line " (str (!)) "\n")) '() 0 30000)))
 (defun sy-clear (root)
 	(each (# (pii-remove (cat root "/" %0))) (sync-walk root (sync-rules ""))))
@@ -96,7 +103,7 @@
 (assert-eq "and where it writes" sy_dst (last (first (sync-services sy_name))))
 
 ;a second one of the same name on this machine does not start
-(mail-send (open-child "service/sync/app.lisp" +kn_call_pin) (cat sy_name "\n" "tests/scratch/sync_other"))
+(mail-send (open-child "service/sync/app.lisp" +kn_call_pin) (cat sy_name "\n" sy_other))
 (task-sleep 500000)
 (assert-eq "one sync service of a name for a machine" 1 (length (sync-services sy_name)))
 (assert-eq "and it is the first" sy_dst (last (first (sync-services sy_name))))
@@ -179,7 +186,7 @@
 (assert-eq "two only there go" 2 (third sy_res))
 (assert-eq "and the folders they left empty" :nil (sync-kind sy_dst "old"))
 (assert-eq "not one that still has in it what the rules leave out" "d" (sync-kind sy_dst "kept"))
-(assert-eq "and the root is never removed" "d" (sync-kind "tests/scratch" "sync_dst"))
+(assert-eq "and the root is never removed" "d" (sync-kind "tests/scratch" (last (split sy_dst "/"))))
 (pii-remove (cat sy_dst "/kept"))
 ;now the two are the same, and one number from each says so
 (setq sy_top (hash-tree-root (sync-tree sy_src (sync-rules sy_text))))
@@ -189,27 +196,28 @@
 
 ;what the service will not do
 (defq sy_mbox (mail-mbox))
-(sync-tell sy_svc sy_mbox +sync_type_put "../sync_escape.txt\nout" 0 3)
+(sync-tell sy_svc sy_mbox +sync_type_put (cat "../sync_escape_" sy_pid "\nout") 0 3)
 (assert-eq "a path up out of its root is refused" -2 (first (sync-hear sy_mbox)))
-(assert-true "and not written" (not (pii-fstat "tests/scratch/sync_escape.txt")))
-(sync-tell sy_svc sy_mbox +sync_type_del "../sync_src/one.txt")
+(assert-true "and not written" (not (pii-fstat (cat "tests/scratch/sync_escape_" sy_pid))))
+(sync-tell sy_svc sy_mbox +sync_type_del (cat "../sync_src_" sy_pid "/one.txt"))
 (assert-eq "so is a remove of one" -2 (first (sync-hear sy_mbox)))
 (assert-true "and it is still there" (pii-fstat (cat sy_src "/one.txt")))
 (sync-tell sy_svc sy_mbox +sync_type_put "late.txt\npart" 4 8)
 (assert-eq "a part of a file with no start is refused" -3 (first (sync-hear sy_mbox)))
 ;a service given a root that is not in the system's tree takes nothing
-(mail-send (open-child "service/sync/app.lisp" +kn_call_pin) "*SyncTestOut\n/tmp")
-(while (empty? (sync-services "*SyncTestOut")) (task-sleep 10000))
-(defq sy_out (first (first (sync-services "*SyncTestOut"))))
-(sync-tell sy_out sy_mbox +sync_type_put "sync_outside_probe.txt\nout" 0 3)
+(defq sy_out_name (cat "*SyncTestOut" sy_pid))
+(mail-send (open-child "service/sync/app.lisp" +kn_call_pin) (cat sy_out_name "\n/tmp"))
+(while (empty? (sync-services sy_out_name)) (task-sleep 10000))
+(defq sy_out (first (first (sync-services sy_out_name))))
+(sync-tell sy_out sy_mbox +sync_type_put (cat "sync_outside_probe_" sy_pid ".txt\nout") 0 3)
 (assert-eq "a service with a root outside the tree refuses a file" -1 (first (sync-hear sy_mbox)))
-(assert-true "and it is not written" (not (pii-fstat "/tmp/sync_outside_probe.txt")))
+(assert-true "and it is not written" (not (pii-fstat (cat "/tmp/sync_outside_probe_" sy_pid ".txt"))))
 (sync-tell sy_out sy_mbox +sync_type_root "")
 (assert-eq "and will not say what is there" -1 (first (sync-hear sy_mbox)))
 (sync-tell sy_out sy_mbox +sync_type_quit "")
 (sync-hear sy_mbox)
 
-(sync-tell sy_svc sy_mbox +sync_type_mode "../sync_src/one.txt" 0 0 493)
+(sync-tell sy_svc sy_mbox +sync_type_mode (cat "../sync_src_" sy_pid "/one.txt") 0 0 493)
 (assert-eq "so is a mode set on one" -2 (first (sync-hear sy_mbox)))
 (sync-tell sy_svc sy_mbox 99 "")
 (assert-eq "and what it does not know" -1 (first (sync-hear sy_mbox)))
@@ -301,18 +309,18 @@
 (assert-eq "but not one it is at already" :no
 	(sync-from sy_far (sync-waypoint-text "bbbb" 200 sy_top) sy_dst :nil sy_me (list)))
 ;a tree of its own with a .git, at a waypoint
-(defq sy_git "tests/scratch/sync_git")
+(defq sy_git (cat "tests/scratch/sync_git_" sy_pid))
 (save "a tree" (cat sy_git "/kept.txt")) (save "" (cat sy_git "/.git/HEAD"))
 (save (sync-waypoint-text "aaaa" 100 (sync-top sy_git)) (cat sy_git "/waypoint"))
 (assert-true "a tree with a .git at a waypoint" (sync-clean sy_git))
 (assert-eq "is not one the herd touches, git keeps that in step" :no (sync-from sy_far (sync-waypoint-text "bbbb" 200 "x") sy_git :nil sy_me (list)))
-(each (# (pii-remove (cat sy_git %0))) '("/.git/HEAD" "/waypoint" "/kept.txt"))
+(pii-remove sy_git)
 (each (# (pii-remove (cat sy_dst %0))) '("/waypoint" "/kept.txt"))
 
 ;a file changed again in the second its hash was taken, to the same size,
 ;has the same time and size: the hash kept is not trusted, and when it is
 ;asked for again, seconds later, it is of what is there now
-(defq sy_kept "tests/scratch/sync_kept")
+(defq sy_kept (cat "tests/scratch/sync_kept_" sy_pid))
 (save "old" (cat sy_src "/same.txt"))
 (sync-list sy_src (sync-rules "") sy_kept)
 (save "new" (cat sy_src "/same.txt"))
@@ -323,4 +331,7 @@
 (pii-remove sy_kept) (pii-remove (cat sy_src "/same.txt"))
 
 (sy-clear sy_src) (sy-clear sy_dst)
+;the folders themselves, so a run leaves nothing of its own
+(pii-remove sy_src) (pii-remove sy_dst)
+(if (pii-fstat sy_other) (pii-remove sy_other))
 (undef (env) 'sy_kept 'sy_rt 'sy_git 'sy_me 'sy_far 'sy_rules 'sy_top 'sy_old 'sy_old_svc 'sy_src 'sy_dst 'sy_name 'sy_big 'sy_text 'sy_svc 'sy_res 'sy_mbox 'sy_out)

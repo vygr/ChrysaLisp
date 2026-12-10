@@ -258,7 +258,7 @@
 	(each (lambda ((closed p))
 			(if m (setq p (mat3x2-vec2-mul m p (cat p))))
 			(when (>= (length p) 4)
-				(and closed (or (/= (first p) (elem-get p -3)) (/= (second p) (elem-get p -2)))
+				(and closed (or (/= (first p) (elem-get p -3)) (/= (second p) (last p)))
 					(setq p (cat p (slice p 0 2))))
 				(defq i 2)
 				(while (< i (length p))
@@ -812,7 +812,7 @@
 			(or (num? h) (setq h :nil))
 			(and w (<= w 0.0) (setq w :nil))
 			(and h (<= h 0.0) (setq h :nil))
-			(and vb (or (/= (length vb) 4) (<= (elem-get vb 2) 0.0) (<= (elem-get vb 3) 0.0))
+			(and vb (or (/= (length vb) 4) (<= (third vb) 0.0) (<= (elem-get vb 3) 0.0))
 				(setq vb :nil))
 			;the viewBox fitted to the width and height if they
 			;are other than it, else they are its
@@ -825,7 +825,7 @@
 					(setq w vw h vh)))
 			(setd w 256.0 h 256.0)
 			;the user's space a % of a gradient's is of
-			(elem-set viewport 0 (if vb (elem-get vb 2) w))
+			(elem-set viewport 0 (if vb (third vb) w))
 			(elem-set viewport 1 (if vb (elem-get vb 3) h))
 			(cond
 				(most_w
@@ -854,7 +854,7 @@
 				(setq use_size :nil))
 			(setd w (first viewport) h (second viewport))
 			(defq vb (if (defq v (svg-attr keys vals "viewBox")) (read-attribute (last stack) "viewBox" v)))
-			(and vb (or (not (list? vb)) (/= (length vb) 4) (<= (elem-get vb 2) 0.0) (<= (elem-get vb 3) 0.0))
+			(and vb (or (not (list? vb)) (/= (length vb) 4) (<= (third vb) 0.0) (<= (elem-get vb 3) 0.0))
 				(setq vb :nil))
 			(cond
 				((or (<= w 0.0) (<= h 0.0)) (setq skip 1))
@@ -886,7 +886,7 @@
 							(min cx1 (n2i (+ (max (first p0) (first p1)) 0.5)))
 							(min cy1 (n2i (+ (max (second p0) (second p1)) 0.5)))))
 					(push viewports (list (first viewport) (second viewport) clip))
-					(elem-set viewport 0 (if vb (elem-get vb 2) w))
+					(elem-set viewport 0 (if vb (third vb) w))
 					(elem-set viewport 1 (if vb (elem-get vb 3) h))))))
 	;each element as it came is kept, and where each with an id is, for a
 	;use of it to draw it again, (replay)

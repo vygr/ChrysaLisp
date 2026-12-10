@@ -56,7 +56,7 @@
 	;length
 	(defq out (list) n (length src))
 	(when (>= n 4)
-		(defq x (elem-get src 0) y (elem-get src 1) cur (path x y) on :t left dash i 0
+		(defq x (first src) y (second src) cur (path x y) on :t left dash i 0
 			end (if closed (+ n 2) n))
 		(while (< (setq i (+ i 2)) end)
 			(defq k (% i n) x1 (elem-get src k) y1 (elem-get src (inc k))
@@ -92,7 +92,7 @@
 			(while (>= o left)
 				(setq o (- o left) k (% (inc k) np) on (not on) left (max 0.0 (elem-get pattern k))))
 			(setq left (- left o))
-			(defq x (elem-get src 0) y (elem-get src 1) cur (path x y) i 0
+			(defq x (first src) y (second src) cur (path x y) i 0
 				end (if closed (+ n 2) n))
 			(while (< (setq i (+ i 2)) end)
 				(defq j (% i n) x1 (elem-get src j) y1 (elem-get src (inc j))
