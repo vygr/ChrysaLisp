@@ -793,3 +793,163 @@
 	(signature '(:num :list :obj))
 
 (def-func-end)
+
+(defun sqlite-vp-be16 (data at v t)
+	;the 2 bytes at data + at, the high first, to v
+	(vp-load-rrr-ub data at v)
+	(vp-shl-cr 8 v)
+	(vp-add-cr 1 at)
+	(vp-load-rrr-ub data at t)
+	(vp-sub-cr 1 at)
+	(vp-or-rr t v))
+
+(def-func (path-to-absolute "./sqlite_leaf"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;(sqlite-leaf out data page_size usable page) -> :nil | out, the cells
+	;of the leaf page of a b-tree pushed on out in order: of a table
+	;(rowid payload) each, of an index its payload. :nil, out as it was,
+	;if a payload goes on to overflow pages, or the page is not a leaf or
+	;not all inside the file, for the Lisp that follows the chain and
+	;says what is wrong
+
+	(structure slot 0
+		(ptr this args out str cell)
+		(pubyte data)
+		(long base end ptrs nc table i rowid))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 5)
+
+	(vp-alloc slot_size)
+	(assign '(:r0 :r1) '((:rsp slot_this) (:rsp slot_args)))
+	(list-bind-args :r1 '(:r0 :r1 :r2 :r3 :r4) '(:obj :obj :num :num :num))
+	(assign '(:r0) '((:rsp slot_out)))
+	;:r1 the file's bytes, every place below an offset into them; the page
+	;all inside the file, :r6 its start, :r7 its header
+	(assign '((:r1 +str_length ui)) '(:r5))
+	(vp-add-cr +str_data :r1)
+	(gotoif '(:r4 < 1) 'none)
+	(gotoif '(:r3 > :r2) 'none)
+	(vp-cpy-rr :r4 :r6)
+	(vp-sub-cr 1 :r6)
+	(vp-mul-rr :r2 :r6)
+	(vp-cpy-rr :r6 :r7)
+	(vp-add-rr :r2 :r7)
+	(gotoif '(:r7 > :r5) 'none)
+	(vp-cpy-rr :r6 :r7)
+	(vpif '(:r4 = 1))
+		(vp-add-cr 100 :r7)
+	(endif)
+	;:r8 the usable room's end
+	(vp-cpy-rr :r6 :r8)
+	(vp-add-rr :r3 :r8)
+	;its type, a table's leaf or an index's, :r10, and :r11 the most a
+	;cell keeps
+	(vp-load-rrr-ub :r1 :r7 :r9)
+	(vpif '(:r9 = 13))
+		(vp-cpy-cr 1 :r10)
+		(vp-cpy-rr :r3 :r11)
+		(vp-sub-cr 35 :r11)
+	(elseif '(:r9 = 10))
+		(vp-xor-rr :r10 :r10)
+		(vp-cpy-rr :r3 :r11)
+		(vp-sub-cr 12 :r11)
+		(vp-shl-cr 6 :r11)
+		(vp-cpy-cr 255 :r9)
+		(vp-div-rr :r9 :r11)
+		(vp-sub-cr 23 :r11)
+	(else)
+		(goto 'none)
+	(endif)
+	;:r12 how many cells, :r7 their pointers after the 8 byte head
+	(vp-add-cr 3 :r7)
+	(sqlite-vp-be16 :r1 :r7 :r12 :r9)
+	(vp-add-cr 5 :r7)
+	(vp-cpy-rr :r12 :r9)
+	(vp-shl-cr 1 :r9)
+	(vp-add-rr :r7 :r9)
+	(gotoif '(:r9 > :r8) 'none)
+	(save-fields :rsp '(slot_data slot_base slot_end slot_ptrs slot_nc slot_table)
+		'(:r1 :r6 :r8 :r7 :r12 :r10))
+
+	;every cell all inside the room, none overflowing
+	(vp-xor-rr :r13 :r13)
+	(loop-while '(:r13 /= :r12))
+		(vp-cpy-rr :r13 :r0)
+		(vp-shl-cr 1 :r0)
+		(vp-add-rr :r7 :r0)
+		(sqlite-vp-be16 :r1 :r0 :r2 :r9)
+		(vp-add-rr :r6 :r2)
+		(sqlite-vp-varint :r1 :r2 :r8 :r3 :r4 :r5)
+		(vpif '(:r10 /= 0))
+			(sqlite-vp-varint :r1 :r2 :r8 :r14 :r4 :r5)
+		(endif)
+		(gotoif '(:r3 > :r11) 'none)
+		(vp-add-rr :r3 :r2)
+		(gotoif '(:r2 > :r8) 'none)
+		(vp-add-cr 1 :r13)
+	(loop-end)
+
+	;the cells pushed
+	(vp-xor-rr :r0 :r0)
+	(assign '(:r0) '((:rsp slot_i)))
+	(loop-start)
+		(load-fields :rsp '(slot_data slot_base slot_end slot_ptrs slot_nc slot_table slot_i)
+			'(:r1 :r6 :r8 :r7 :r12 :r10 :r13))
+		(breakif '(:r13 = :r12))
+		(vp-cpy-rr :r13 :r0)
+		(vp-shl-cr 1 :r0)
+		(vp-add-rr :r7 :r0)
+		(sqlite-vp-be16 :r1 :r0 :r2 :r9)
+		(vp-add-rr :r6 :r2)
+		(sqlite-vp-varint :r1 :r2 :r8 :r3 :r4 :r5)
+		(vp-xor-rr :r14 :r14)
+		(vpif '(:r10 /= 0))
+			(sqlite-vp-varint :r1 :r2 :r8 :r14 :r4 :r5)
+		(endif)
+		(vp-add-cr 1 :r13)
+		(assign '(:r13 :r14) '((:rsp slot_i) (:rsp slot_rowid)))
+		(vp-add-rr :r1 :r2)
+		(call :str :create_from_buffer '(:r2 :r3) '((:rsp slot_str)))
+		(assign '((:rsp slot_table)) '(:r10))
+		(vpif '(:r10 /= 0))
+			(call :list :create :nil '((:rsp slot_cell)))
+			(call :num :create '((:rsp slot_rowid)) '(:r1))
+			(call :list :push_back '((:rsp slot_cell) :r1))
+			(call :list :push_back '((:rsp slot_cell) (:rsp slot_str)))
+			(assign '((:rsp slot_cell)) '(:r0))
+		(else)
+			(assign '((:rsp slot_str)) '(:r0))
+		(endif)
+		(call :list :push_back '((:rsp slot_out) :r0))
+	(loop-end)
+
+	(assign '((:rsp slot_this) (:rsp slot_out)) '(:r0 :r1))
+	(class/obj/ref :r1 :r2)
+	(exit '(:r0 :r1))
+	(vp-free slot_size)
+	(vp-ret)
+
+(vp-label 'bad)
+(vp-label 'none)
+	(assign '((:rsp slot_this)) '(:r0))
+	(assign '((:r0 +lisp_sym_nil)) '(:r1))
+	(class/obj/ref :r1 :r2)
+	(exit '(:r0 :r1))
+	(vp-free slot_size)
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(sqlite-leaf out data page_size usable page)" +error_msg_wrong_types))
+	(signature '(:list :str :num :num :num))
+
+(def-func-end)

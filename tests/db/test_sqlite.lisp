@@ -93,6 +93,16 @@
 (report-header "SQLite: reading what sqlite3 wrote")
 
 (defq schema (sqlite-tree kinds 512 500 1) rows (sqlite-tree kinds 512 500 2))
+;a leaf page read natively, a page past the file, of a file too short or
+;not a leaf left to the Lisp, as is a leaf with a payload overflowing
+(defq leaf (sqlite-leaf (list) kinds 512 500 2))
+(assert-true "a leaf read natively, its rowids and payloads"
+	(and (= (length leaf) (length rows)) (every (lambda ((r p) (rr pp)) (and (= r rr) (eql p pp))) leaf rows)))
+(assert-eq "a page past the file" :nil (sqlite-leaf (list) kinds 512 500 9))
+(assert-eq "a file too short" :nil (sqlite-leaf (list) "short" 512 500 1))
+(assert-eq "page 1, past the file's header, the schema's one table" 1 (length (sqlite-leaf (list) kinds 512 500 1)))
+(assert-true "a leaf with a payload overflowing is the Lisp's"
+	(some (# (and (= (get-ubyte big (* (dec %0) 512)) 13) (not (sqlite-leaf (list) big 512 500 %0)))) (map! (# (inc (!))) '() 0 (/ (length big) 512))))
 (assert-list-eq "kinds.db schema" '("table" "t" "t" 2
 		"CREATE TABLE t (id INTEGER PRIMARY KEY, i INT, r REAL, s TEXT, b BLOB, n)")
 	(sqlite-record (second (first schema))))

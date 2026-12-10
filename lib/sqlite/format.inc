@@ -33,8 +33,8 @@
 (env-push)
 
 ;a record's values from its bytes and back, a key whose bytes sort as the
-;values do, and the cells of a level of a tree when none overflows,
-;natives of lib/sqlite/lisp.vp
+;values do, the cells of a level of a tree when none overflows, and the
+;cells of a leaf page read, natives of lib/sqlite/lisp.vp
 (ffi (path-to-absolute "./sqlite_record") sqlite-record)
 ; (sqlite-record str) -> (value ...)
 (ffi (path-to-absolute "./sqlite_record_str") sqlite-record-str)
@@ -43,6 +43,8 @@
 ; (sqlite-sort-key values [descs]) -> str
 (ffi (path-to-absolute "./sqlite_cells") sqlite-cells)
 ; (sqlite-cells usable entries table) -> :nil | (cells sizes)
+(ffi (path-to-absolute "./sqlite_leaf") sqlite-leaf)
+; (sqlite-leaf out data page_size usable page) -> :nil | out
 
 (defq +sqlite_whole (n2d 9200000000000000000) +sqlite_hair (/ (n2d 1) (n2d 1000000000000000)))
 
@@ -186,21 +188,24 @@
 					pt (get-ubyte data h) nc (code-be data 2 (+ h 3)))
 				(case pt
 					(+sqlite_table_leaf
-						(defq i -1 ptrs (+ h +sqlite_leaf_head))
-						(while (< (setq i (inc i)) nc)
-							(bind '(p at) (sqlite-varint data (+ base (code-be data 2 (+ ptrs (* i 2))))))
-							(bind '(rowid at) (sqlite-varint data at))
-							(push out (list rowid (sqlite-payload data ps u at p :t)))))
+						;native, but of a page with a payload overflowing
+						(unless (sqlite-leaf out data ps u item)
+							(defq i -1 ptrs (+ h +sqlite_leaf_head))
+							(while (< (setq i (inc i)) nc)
+								(bind '(p at) (sqlite-varint data (+ base (code-be data 2 (+ ptrs (* i 2))))))
+								(bind '(rowid at) (sqlite-varint data at))
+								(push out (list rowid (sqlite-payload data ps u at p :t))))))
 					(+sqlite_table_interior
 						(defq i nc ptrs (+ h +sqlite_interior_head))
 						(push stack (code-be data 4 (+ h 8)))
 						(while (>= (setq i (dec i)) 0)
 							(push stack (code-be data 4 (+ base (code-be data 2 (+ ptrs (* i 2))))))))
 					(+sqlite_index_leaf
-						(defq i -1 ptrs (+ h +sqlite_leaf_head))
-						(while (< (setq i (inc i)) nc)
-							(bind '(p at) (sqlite-varint data (+ base (code-be data 2 (+ ptrs (* i 2))))))
-							(push out (sqlite-payload data ps u at p :nil))))
+						(unless (sqlite-leaf out data ps u item)
+							(defq i -1 ptrs (+ h +sqlite_leaf_head))
+							(while (< (setq i (inc i)) nc)
+								(bind '(p at) (sqlite-varint data (+ base (code-be data 2 (+ ptrs (* i 2))))))
+								(push out (sqlite-payload data ps u at p :nil)))))
 					(+sqlite_index_interior
 						(defq i nc ptrs (+ h +sqlite_interior_head))
 						(push stack (code-be data 4 (+ h 8)))
@@ -427,7 +432,7 @@
 
 (export-symbols '(sqlite-varint sqlite-varint-size sqlite-varint-str
 	sqlite-bytes-str
-	sqlite-compare sqlite-compare-list sqlite-sort-key sqlite-record sqlite-record-str sqlite-cells
+	sqlite-compare sqlite-compare-list sqlite-sort-key sqlite-record sqlite-record-str sqlite-cells sqlite-leaf
 	sqlite-local sqlite-tree sqlite-build-table sqlite-build-index
 	sqlite-zeros sqlite-header sqlite-header-str))
 (env-pop)
