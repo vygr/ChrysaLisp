@@ -453,7 +453,7 @@
 
 ;module
 (export-symbols
-	'(gen-type gen-create gen-create1 gen-vtable def-class def-method
+	'(gen-type gen-create gen-vtable def-class def-method
 		entry exit call jump s-call d-call s-jump
 		v-call v-jump d-jump r-call r-jump v-bind
 		f-entry f-exit l-entry l-exit f-path f-bind
