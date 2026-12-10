@@ -154,6 +154,35 @@
 	'("(3) progn: a (progn) round the else of an (if)")
 	(tt-check "progn" "(if a `(progn ~e))" "(if a `(progn b) `(progn c))" "(if a b 'x (progn c))" "(when a `(progn ,b))"
 		"(str `(if a b (progn c)))"))
+;a (progn) that is all the body of a (defun), a (defmacro) or a (lambda) is
+;as much one as the body of a (when): not of a (# ), whose body is one form
+;and may need a progn, one after a body form, nor a quoted one
+(assert-list-eq "progn: all the body of a (defun), a (defmacro) or a (lambda); not of a (# ), one after a body form, nor a quoted one"
+	'("(1) progn: a (progn) is all the body of a (defun)" "(2) progn: a (progn) is all the body of a (defmacro)"
+		"(3) progn: a (progn) is all the body of a (lambda)")
+	(tt-check "progn" "(defun f (x) (progn x x))" "(defmacro m (x) (progn x))" "(lambda (x) (progn x x))"
+		"(# (progn %0 %0))" "(defun f (x) (progn x) x)" "(defmacro m (x) `(progn ,x))"))
+;a name against its kind: callable code kebab-case, a variable snake_case; a
+;class, an acronym, a flag letter or a VP function's path is no fault, nor a
+;(defq) or (setq) given a callable, which is kebab-case. A (defq) of pairs is
+;gone over at the names alone, the odd places, each with the value after it
+(assert-list-eq "names: a _ in the name of a (defun), a - in a parameter or in a name a (defq) or (setq) makes, camelCase"
+	'("(1) names: my_fn is the name of a callable with a _, only a variable has an _"
+		"(2) names: a-b is a variable with a -, a variable is snake_case"
+		"(3) names: row-count is a variable with a -, a variable is snake_case"
+		"(4) names: my-var is a variable with a -, a variable is snake_case"
+		"(5) names: the-count is a variable with a -, a variable is snake_case"
+		"(6) names: +my-const is a variable with a -, a variable is snake_case"
+		"(7) names: aValue is camelCase, a variable is snake_case, callable code kebab-case"
+		"(8) names: rowCount is camelCase, a variable is snake_case, callable code kebab-case"
+		"(9) names: b-c is a variable with a -, a variable is snake_case")
+	(tt-check "names" "(defun my_fn (x) x)" "(defun f (a-b) a-b)" "(lambda (row-count) row-count)" "(defq my-var 1)"
+		"(setq the-count 2)" "(defq +my-const 3)" "(defun f (aValue) aValue)" "(defq rowCount 0)" "(defq a 1 b-c 2)"))
+(assert-list-eq "names: not kebab-case, a snake_case parameter, a class, an acronym, a flag letter, a (defq) or (setq) of a callable, a VP function's path, &rest, a keysym, nor a camelCase value of a (defq)"
+	'()
+	(tt-check "names" "(defun my-fn (a_b) a_b)" "(defun Tween (x) x)" "(defun PNG-load (path) path)" "(defq opt_C 0)"
+		"(defq slots-of (lambda (x) x))" "(defq f-g (# %0))" "(defq h-k some-fn)" "(defun class/array/get_cap ())"
+		"(defun f (&rest xs) xs)" "(defq :key 1)" "(defq x someThing y 1)"))
 (assert-list-eq "scan: a ( beginning a line inside a form that opens a head read at the top, and one at the top that files-scan looks for that does not begin its line; not one of another head, one in a string, nor a (defq) at the top not beginning its line"
 	'("(2) scan: (defq) begins a line inside a form, (tree-read) of heads takes it for one at the top"
 		"(7) scan: (import) at the top does not begin its line, (tree-read) of heads does not see it")

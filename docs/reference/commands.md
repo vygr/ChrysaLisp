@@ -84,8 +84,8 @@ Usage: check [options] [path] ...
 
     progn   a (progn) where there is one already, round
             the else forms of an (if) or an (ifn), or as
-            the whole body of a (when), (unless), (while)
-            or (until).
+            the whole body of a (when), (unless), (while),
+            (until), (defun), (defmacro) or (lambda).
     class   a class of characters, written as a string,
             that is not in order: (bskip), (bfind), (trim)
             and (split) look one up by halves, and find
@@ -143,6 +143,18 @@ Usage: check [options] [path] ...
     param   a list of parameters, or a list in one, whose
             first name is a macro of the system, (defun f
             (bits) ...): it is expanded as a call of it.
+    names   a _ in the name a (defun) or (defmacro) makes,
+            a - in a parameter of one or of a (lambda), or
+            in a name a (defq) or (setq) makes, unless it
+            is given a (lambda), a (#), a (const) or a
+            symbol, a callable given a name, and camelCase
+            of any of them, a lowercase letter straight
+            before a capital. Callable code is kebab-case,
+            a variable, a + constant or a *global* too,
+            snake_case. The capitals of a class, an
+            acronym or a flag, Tween, PNG-load, opt_C, are
+            none of them faults. Nor a VP function's name,
+            a path, which is never looked at.
     called  a parameter with the name of a function of the
             system, called as a function in the body, (defun
             f (get) (get x)): a call is bound to the system's

@@ -25,8 +25,8 @@
 
     progn   a (progn) where there is one already, round
             the else forms of an (if) or an (ifn), or as
-            the whole body of a (when), (unless), (while)
-            or (until).
+            the whole body of a (when), (unless), (while),
+            (until), (defun), (defmacro) or (lambda).
     class   a class of characters, written as a string,
             that is not in order: (bskip), (bfind), (trim)
             and (split) look one up by halves, and find
@@ -84,6 +84,18 @@
     param   a list of parameters, or a list in one, whose
             first name is a macro of the system, (defun f
             (bits) ...): it is expanded as a call of it.
+    names   a _ in the name a (defun) or (defmacro) makes,
+            a - in a parameter of one or of a (lambda), or
+            in a name a (defq) or (setq) makes, unless it
+            is given a (lambda), a (#), a (const) or a
+            symbol, a callable given a name, and camelCase
+            of any of them, a lowercase letter straight
+            before a capital. Callable code is kebab-case,
+            a variable, a + constant or a *global* too,
+            snake_case. The capitals of a class, an
+            acronym or a flag, Tween, PNG-load, opt_C, are
+            none of them faults. Nor a VP function's name,
+            a path, which is never looked at.
     called  a parameter with the name of a function of the
             system, called as a function in the body, (defun
             f (get) (get x)): a call is bound to the system's
@@ -248,7 +260,7 @@
 (("-c" "--checks") ,(opt-str 'opt_c))
 ))
 
-(defq +check_names ''("global" "progn" "class" "zero" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "called" "empty" "past" "shift" "def" "char" "conv" "glyph" "unbound" "scan" "override" "places")
+(defq +check_names ''("global" "progn" "class" "zero" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "glyph" "unbound" "scan" "override" "places")
 	+char_class_quote (char-class "'`,~") +char_class_nonzero (char-class "123456789")
 	+char_class_decimal (char-class "0123456789.")
 	;the source files, and what is asked of a shader, a language of its own
@@ -300,7 +312,14 @@
 		;(when tst body ...), a body that is one (progn)
 		((and (find head '("when" "unless" "while" "until")) (= (length forms) 3)
 				(tree-form? (third forms) "progn"))
-			(found file (third forms) "progn" "a (progn) is all the body of a (" head ")"))))
+			(found file (third forms) "progn" "a (progn) is all the body of a (" head ")"))
+		;a (defun) or (defmacro), the one form after the parameters, or a
+		;(lambda), whose body is one (progn). Not a (# ): its body is one
+		;form and may need a progn; a quoted one is no form, forms-of marks
+		;it and tree-form? does not take it
+		((and (find head '("defun" "defmacro" "lambda")) (= (length forms) (if (eql head "lambda") 3 4))
+				(tree-form? (defq body (last forms)) "progn"))
+			(found file body "progn" "a (progn) is all the body of a (" head ")"))))
 
 (defun check-class (file forms head)
 	(when (and (defq at (. *class_at* :find head)) (> (length forms) at)
@@ -657,6 +676,61 @@
 						((push todo inner)))))
 			nodes))
 	out)
+
+;a camelCase name is a lowercase letter straight before a capital, rowCount;
+;not opt_C, a capital after a _, nor PNG-load, whose capitals are an acronym,
+;by the +char_class_lower and +char_class_upper of lib/text/charclass.inc
+
+(defun camel? (name)
+	; (camel? name) -> :nil | :t
+	;is a lowercase character with a capital straight after it: rowCount is,
+	;opt_C, Vec3-q and PNG-load are not
+	(some (# (and (bfind %0 +char_class_lower) (bfind %1 +char_class_upper))) name (rest name)))
+
+(defun value-callable? (val)
+	; (value-callable? val) -> :nil | :t
+	;a (defq) or (setq) value that is a callable given a name: (lambda ...),
+	;(# ...), (const ...) or a bare symbol
+	(cond
+		((eql (first val) :symbol) :t)
+		((eql (first val) :form)
+			(and (nempty? (defq inner (forms-of (tree-form? val))))
+				(eql (first (first inner)) :symbol)
+				(find (third (first inner)) '("lambda" "#" "const"))))
+		(:t :nil)))
+
+(defun name-fault (file node name callable)
+	;a name of the kinds check-names looks at: a _ in a callable's, a - in a
+	;variable's, camelCase of any of them
+	(cond
+		((and callable (find "_" name))
+			(found file node "names" name " is the name of a callable with a _, only a variable has an _"))
+		((and (not callable) (find "-" name))
+			(found file node "names" name " is a variable with a -, a variable is snake_case"))
+		((camel? name)
+			(found file node "names" name " is camelCase, a variable is snake_case, callable code kebab-case"))))
+
+(defun check-names (file forms head)
+	;a _ in the name a (defun) or (defmacro) makes, a - in a parameter of one
+	;or of a (lambda), a - in a name a (defq) or (setq) makes, unless it is
+	;given a callable, and camelCase of any of them. Not a VP function's name,
+	;a path, class/array/get_cap, which is never looked at, nor what is named
+	;for a class, an acronym or a flag, Tween, PNG-load, opt_C
+	(cond
+		((find head '("defun" "defmacro"))
+			(when (and (> (length forms) 2) (eql (first (second forms)) :symbol)
+					(not (found? (defq name (third (second forms))) "/")))
+				(name-fault file (second forms) name :t)
+				(each (# (name-fault file (third forms) %0 :nil)) (params-of (third forms)))))
+		((eql head "lambda")
+			(when (> (length forms) 1) (each (# (name-fault file (second forms) %0 :nil)) (params-of (second forms)))))
+		((find head '("defq" "setq"))
+			;the names it makes are 1, 3 and on, each with the value after it
+			(each! (# (and (= (logand (!) 1) 1) (< (inc (!)) (length forms))
+					(eql (first %0) :symbol) (not (found? (third %0) "/"))
+					(not (value-callable? (elem-get forms (inc (!)))))
+					(name-fault file %0 (third %0) :nil)))
+				(list forms) 1 -1))))
 
 (defun uses-of (body)
 	; (uses-of nodes) -> (used made)
@@ -1683,6 +1757,7 @@
 									(if (pfind checks "eqlist") (check-eqlist file forms head))
 									(if (pfind checks "ignore") (check-ignore file forms head))
 									(if (pfind checks "param") (check-param file forms head))
+									(if (pfind checks "names") (check-names file forms head))
 									(if (pfind checks "called") (check-called file forms head))
 									(if (pfind checks "empty") (check-empty file forms head))
 									(if (pfind checks "past") (check-past file forms head))

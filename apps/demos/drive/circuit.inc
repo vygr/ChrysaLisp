@@ -413,66 +413,65 @@
 	;soon made, and a ring down to one of three, then to a knot of three: every name has a circuit, and quickly, the app waiting on
 	;it. All of it is of the seed, so it is the same circuit made
 	;anywhere, by the app or a child of its farm
-	(progn
-		(bind '(seed shape lobes points radius spread skew hills grade width least) (circuit-spec seed))
-		(defq tries 0 out :nil)
-		(while (and (not out) (< tries +circuit_tries))
-			;each step a turn of the node's other tasks between, the music's
-			;player may be one of them
-			(defq picks (iso-picks (+ seed (* tries 7919)) (+ 12 (* 2 points))))
-			(bind '(xs zs) (curve-dense (curve-controls shape lobes points radius spread skew (slice picks 12 -1)
-				+control_wander +knot_wide (if (= lobes 3) +ring_swell_3 +ring_swell_5)) +circuit_fine +circuit_fine_most))
-			(task-slice)
-			(bind '(xs zs step) (curve-resample xs zs +circuit_step))
-			(task-slice)
-			(bind '(xs zs step) (curve-round xs zs step +circuit_step +round_least +round_span +round_look +round_passes))
-			(task-slice)
-			(bind '(txs tzs ks) (curve-ways xs zs step +circuit_smooth))
-			(task-slice)
-			(defq n (length xs) cell +grid_cell grid (curve-grid xs zs cell)
-				far (n2i (/ +clear_far step)) crosses (curve-crosses xs zs grid cell far)
-				sharpest (reduce (# (max %0 (abs %1))) ks +double_0))
-			(task-slice)
-			(when (and (<= sharpest (/ +double_1 least))
-					(curve-smooth? xs zs +kink_cos)
-					(= (length crosses) (circuit-crossings shape lobes))
-					(circuit-steep? txs tzs crosses)
-					(curve-clear? xs zs grid cell (* +clear_widths width) far crosses (n2i (/ +cross_near step))))
-				(defq land (circuit-land (doubles (* +land_shift (elem-get picks 0)) (* +land_shift (elem-get picks 1))) hills))
-				(bind '(kerbs chevrons gravel straights) (circuit-dress ks step width))
-				;it starts in the middle of its longest straight, or with none
-				;on the gentlest stretch of it
-				(defq start 0)
-				(cond
-					((nempty? straights)
-						(bind '(i0 i1) (reduce (lambda (a b) (if (> (- (second b) (first b)) (- (second a) (first a))) b a)) straights))
-						(setq start (% (/ (+ i0 i1) 2) n)))
-					(:t (defq best :nil)
-						(times n
-							(defq i (!) sum +double_0)
-							(each! (lambda () (setq sum (+ sum (abs (elem-get ks (% (+ i n (!)) n))))))
-								'() (neg +start_span) (inc +start_span))
-							(when (or (not best) (< sum best)) (setq best sum start i)))))
-				;each crossing a bridge, or a bridge over a tunnel, its roads
-				;further apart, then its heights to clear them
-				(defq kinds (circuit-cross-kinds n txs tzs start crosses gravel (+ seed (* tries 7919)))
-					hs (circuit-heights n step hills grade crosses kinds (+ seed (* tries 7919))))
-				(setq out (scatter (Emap) :seed seed :tries tries :shape shape :lobes lobes
-					:n n :step step :length (* step (n2d n)) :width width :start start
-					:xs xs :zs zs :txs txs :tzs tzs :ks ks :hs hs :banks (circuit-banks ks seed)
-					:land land :crosses crosses :cross_kinds kinds :kerbs kerbs :chevrons chevrons :gravel gravel :straights straights
-					:structures (circuit-structures n start crosses gravel (+ seed (* tries 7919))))))
-			(setq tries (inc tries))
-			;a knot that will not be made a lobe fewer, a ring a step less, its
-			;size of that
-			(when (and (not out) (> lobes 0) (= 0 (% tries +lobe_tries)))
-				(bind '(to fewer) (cond
-					((eql shape :ring) (list (if (> lobes 3) :ring :knot) 3))
-					((> lobes 2) (list :knot (dec lobes)))
-					((list :loop 0))))
-				(setq radius (* radius (/ (circuit-size to fewer) (circuit-size shape lobes)))
-					lobes fewer shape to)))
-		out))
+	(bind '(seed shape lobes points radius spread skew hills grade width least) (circuit-spec seed))
+	(defq tries 0 out :nil)
+	(while (and (not out) (< tries +circuit_tries))
+		;each step a turn of the node's other tasks between, the music's
+		;player may be one of them
+		(defq picks (iso-picks (+ seed (* tries 7919)) (+ 12 (* 2 points))))
+		(bind '(xs zs) (curve-dense (curve-controls shape lobes points radius spread skew (slice picks 12 -1)
+			+control_wander +knot_wide (if (= lobes 3) +ring_swell_3 +ring_swell_5)) +circuit_fine +circuit_fine_most))
+		(task-slice)
+		(bind '(xs zs step) (curve-resample xs zs +circuit_step))
+		(task-slice)
+		(bind '(xs zs step) (curve-round xs zs step +circuit_step +round_least +round_span +round_look +round_passes))
+		(task-slice)
+		(bind '(txs tzs ks) (curve-ways xs zs step +circuit_smooth))
+		(task-slice)
+		(defq n (length xs) cell +grid_cell grid (curve-grid xs zs cell)
+			far (n2i (/ +clear_far step)) crosses (curve-crosses xs zs grid cell far)
+			sharpest (reduce (# (max %0 (abs %1))) ks +double_0))
+		(task-slice)
+		(when (and (<= sharpest (/ +double_1 least))
+				(curve-smooth? xs zs +kink_cos)
+				(= (length crosses) (circuit-crossings shape lobes))
+				(circuit-steep? txs tzs crosses)
+				(curve-clear? xs zs grid cell (* +clear_widths width) far crosses (n2i (/ +cross_near step))))
+			(defq land (circuit-land (doubles (* +land_shift (elem-get picks 0)) (* +land_shift (elem-get picks 1))) hills))
+			(bind '(kerbs chevrons gravel straights) (circuit-dress ks step width))
+			;it starts in the middle of its longest straight, or with none
+			;on the gentlest stretch of it
+			(defq start 0)
+			(cond
+				((nempty? straights)
+					(bind '(i0 i1) (reduce (lambda (a b) (if (> (- (second b) (first b)) (- (second a) (first a))) b a)) straights))
+					(setq start (% (/ (+ i0 i1) 2) n)))
+				(:t (defq best :nil)
+					(times n
+						(defq i (!) sum +double_0)
+						(each! (lambda () (setq sum (+ sum (abs (elem-get ks (% (+ i n (!)) n))))))
+							'() (neg +start_span) (inc +start_span))
+						(when (or (not best) (< sum best)) (setq best sum start i)))))
+			;each crossing a bridge, or a bridge over a tunnel, its roads
+			;further apart, then its heights to clear them
+			(defq kinds (circuit-cross-kinds n txs tzs start crosses gravel (+ seed (* tries 7919)))
+				hs (circuit-heights n step hills grade crosses kinds (+ seed (* tries 7919))))
+			(setq out (scatter (Emap) :seed seed :tries tries :shape shape :lobes lobes
+				:n n :step step :length (* step (n2d n)) :width width :start start
+				:xs xs :zs zs :txs txs :tzs tzs :ks ks :hs hs :banks (circuit-banks ks seed)
+				:land land :crosses crosses :cross_kinds kinds :kerbs kerbs :chevrons chevrons :gravel gravel :straights straights
+				:structures (circuit-structures n start crosses gravel (+ seed (* tries 7919))))))
+		(setq tries (inc tries))
+		;a knot that will not be made a lobe fewer, a ring a step less, its
+		;size of that
+		(when (and (not out) (> lobes 0) (= 0 (% tries +lobe_tries)))
+			(bind '(to fewer) (cond
+				((eql shape :ring) (list (if (> lobes 3) :ring :knot) 3))
+				((> lobes 2) (list :knot (dec lobes)))
+				((list :loop 0))))
+			(setq radius (* radius (/ (circuit-size to fewer) (circuit-size shape lobes)))
+				lobes fewer shape to)))
+	out)
 
 ;module
 (export-symbols '(+cross_clear +stack_clear +clear_far +kink_cos +stack_span +structure_clear circuit-structures circuit-crossings circuit-make circuit-land circuit-key circuit-seed circuit-spec circuit-gravel-depth circuit-ground circuit-woods +kerb_wide))

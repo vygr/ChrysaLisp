@@ -16,3 +16,9 @@
 
 *	**Properties and Keywords:** Prefixed with `:`, e.g. `:ink`,
 	`:select_all`.
+
+*	**Checked:** `check -c names` finds a `_` in the name of a function or a
+	macro, a `-` in a parameter or in a variable a `(defq)` or `(setq)` makes
+	(not one given a callable), and camelCase anywhere. Capitals are not
+	faults: a class and what makes one (`Tween`), an acronym (`PNG-load`), a
+	flag letter (`opt_C`). A VP function's name is a path and is not looked at.
