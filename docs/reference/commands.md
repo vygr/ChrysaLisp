@@ -714,6 +714,13 @@ Usage: grep [options] [pattern] [path] ...
         -v --inverse: invert match, select non-matching lines, default :nil.
         -i --ignore-case: case-insensitive mode, default :nil.
         -n --line-number: prefix line numbers, default :nil.
+        -k --count: how many lines match, of each file with -f or
+            several paths, not the lines, default :nil.
+        -C --context num: num lines before and after each match,
+            -- between groups apart, with -n a match's number
+            followed by : and the others' by -, default 0.
+        -o --only: only the text that matches, each match a line,
+            default :nil.
 
     pattern:
         ^  start of line
@@ -748,8 +755,7 @@ Usage: grep [options] [pattern] [path] ...
         \x [A-Fa-f0-9]
         \\ esc for \ etc
 
-    If no paths given on command line
-    then will grep from stdin.
+    A pattern with spaces, ! or | in it is quoted, 
 ```
 ## gui
 ```code
