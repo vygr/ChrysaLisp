@@ -628,8 +628,9 @@ int64_t pii_host(char *buf, size_t len)
 {
 	//what this host program is, "cpu abi os", as the build names them
 	//and a fourth word, how new it is: 2 has pii_kill, 3 pii_tick, 4
-	//pii_rename. One with no fourth word is from before there was one
-	const char *s = PII_HOST_CPU " " PII_HOST_ABI " " PII_HOST_OS " 4";
+	//pii_rename, 5 pii_fsync. One with no fourth word is from before there
+	//was one
+	const char *s = PII_HOST_CPU " " PII_HOST_ABI " " PII_HOST_OS " 5";
 	size_t n = strlen(s);
 	if (len == 0) return 0;
 	if (n >= len) n = len - 1;
@@ -698,6 +699,17 @@ int64_t pii_rename(const char *from, const char *to)
 	return MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING) ? 0 : -1;
 }
 
+int64_t pii_fsync(const char *path)
+{
+	//what is written to the file made to reach the disk before this returns
+	HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+		NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+	if (h == INVALID_HANDLE_VALUE) return -1;
+	BOOL ok = FlushFileBuffers(h);
+	CloseHandle(h);
+	return ok ? 0 : -1;
+}
+
 void (*host_os_funcs[]) = {
 	(void*)exit,
 	(void*)pii_stat,
@@ -732,6 +744,7 @@ void (*host_os_funcs[]) = {
 	(void*)pii_tick,
 	(void*)pii_save,
 	(void*)pii_rename,
+	(void*)pii_fsync,
 };
 
 #endif

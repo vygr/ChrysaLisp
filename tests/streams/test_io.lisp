@@ -131,7 +131,12 @@
 (assert-eq "pii-rename of a path not there" :nil (pii-rename io_a io_b))
 (assert-eq "pii-rename to a name not there" :t (pii-rename io_b io_a))
 (assert-eq "pii-rename, what it is kept" "new" (load io_a))
+;a file written made to reach the disk, what it holds kept; a path not
+;there not synced
+(assert-eq "pii-fsync of a file" :t (pii-fsync io_a))
+(assert-eq "pii-fsync, what it holds kept" "new" (load io_a))
 (pii-remove io_a)
+(assert-eq "pii-fsync of a path not there" :nil (pii-fsync io_a))
 
 ; --- print and prin, what they write and what they return ---
 ;the output is captured from a task of its own, so the terminal stays clean

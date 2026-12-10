@@ -12872,6 +12872,18 @@ swap), swap if its kinds are the other way about
 what the Collide met, by the things it is of
 ```
 
+### pii-fsync
+
+```code
+(pii-fsync path) -> :t | :nil
+
+what is written to the file made to reach the disk before it returns,
+so a file a commit wrote is there after a power cut too. :t if it was,
+:nil if not, a path not there or a host older than 5, which says so in
+the fourth word of (pii-host). Its native is looked up as it is called,
+as (pii-rename)'s is
+```
+
 ### pii-kill
 
 ```code
@@ -22107,7 +22119,7 @@ same, a tree has no empty folder, and none is sent
 ```code
 (sync-push svc root rules_text [check remove kept no_modes herd_only])
 
-	-> :nil | :old | (sent bytes removed failed send gone remoded)
+	-> :nil | :old | :refused | (sent bytes removed failed send gone remoded)
 make the tree a sync service has the same as the one under root. With
 check nothing is changed there. With remove, what is there and not
 here is removed. send and gone are the paths that differ, and the ones

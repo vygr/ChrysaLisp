@@ -378,6 +378,17 @@
 		(>= (str-as-num (elem-get host 3)) 4)
 		(= 0 ((ffi "sys/pii/lisp_rename") path new_path))))
 
+(defun pii-fsync (path)
+	; (pii-fsync path) -> :t | :nil
+	;what is written to the file made to reach the disk before it returns,
+	;so a file a commit wrote is there after a power cut too. :t if it was,
+	;:nil if not, a path not there or a host older than 5, which says so in
+	;the fourth word of (pii-host). Its native is looked up as it is called,
+	;as (pii-rename)'s is
+	(and (>= (length (defq host (split (pii-host) " "))) 4)
+		(>= (str-as-num (elem-get host 3)) 5)
+		(= 0 ((ffi "sys/pii/lisp_fsync") path))))
+
 (defun node-leave ()
 	; (node-leave) -> :nil | num
 	;as this node goes, the nodes it started, and those they started, the

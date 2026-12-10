@@ -952,12 +952,14 @@ file at once.
 	count of arguments and needs nothing more. A host built before it has
 	no such entry, so the host says how new it is, the fourth word of
 	`(pii-host)`, raised by one: 2 `pii_kill`, 3 `pii_tick`, 4
-	`pii_rename`. Its Lisp is a function of `sys/lisp.inc` that asks that
-	and looks its native up as it is called, `((ffi "sys/pii/lisp_rename")
-	...)`, as `(pii-kill)` and `(pii-rename)` are, not an `ffi` line of
-	`root.inc`, so an older host gives `:nil` and an image of before still
-	starts. Then `make` in the shell, `make -f Makefile.mingw`, `make all
-	platforms boot` in one session, `make snapshot`, 2026-12-10.
+	`pii_rename`, 5 `pii_fsync`. Its Lisp is a function of `sys/lisp.inc`
+	that asks that and looks its native up as it is called,
+	`((ffi "sys/pii/lisp_rename") ...)`, as `(pii-kill)`, `(pii-rename)`
+	and `(pii-fsync)` are, not an `ffi` line of `root.inc`, so an older
+	host gives `:nil` and an image of before still starts. Then `make` in
+	the shell, `make -f Makefile.mingw`, `make all platforms boot` in one
+	session, `make docs` (and put back what it remakes of other work),
+	`make snapshot`, 2026-12-10.
 
 *	**A method is a function, named.** A class's `dec-method` names any
 	function, its own or another class's: `class/obj/null` for an abstract

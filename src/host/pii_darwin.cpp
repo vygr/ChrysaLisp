@@ -619,8 +619,9 @@ int64_t pii_host(char *buf, size_t len)
 {
 	//what this host program is, "cpu abi os", as the build names them
 	//and a fourth word, how new it is: 2 has pii_kill, 3 pii_tick, 4
-	//pii_rename. One with no fourth word is from before there was one
-	const char *s = PII_HOST_CPU " " PII_HOST_ABI " " PII_HOST_OS " 4";
+	//pii_rename, 5 pii_fsync. One with no fourth word is from before there
+	//was one
+	const char *s = PII_HOST_CPU " " PII_HOST_ABI " " PII_HOST_OS " 5";
 	size_t n = strlen(s);
 	if (len == 0) return 0;
 	if (n >= len) n = len - 1;
@@ -700,6 +701,19 @@ int64_t pii_rename(const char *from, const char *to)
 	return rename(from, to);
 }
 
+int64_t pii_fsync(const char *path)
+{
+	//what is written to the file made to reach the disk before this returns:
+	//F_FULLFSYNC, as a plain fsync on macOS leaves it in the drive's cache,
+	//and fsync where the file system has no F_FULLFSYNC
+	int fd = open(path, O_RDONLY);
+	if (fd == -1) return -1;
+	int r = fcntl(fd, F_FULLFSYNC);
+	if (r == -1) r = fsync(fd);
+	close(fd);
+	return r == -1 ? -1 : 0;
+}
+
 void (*host_os_funcs[]) = {
 	(void*)exit,
 	(void*)pii_stat,
@@ -734,6 +748,7 @@ void (*host_os_funcs[]) = {
 	(void*)pii_tick,
 	(void*)pii_save,
 	(void*)pii_rename,
+	(void*)pii_fsync,
 };
 
 #endif

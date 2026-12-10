@@ -205,6 +205,18 @@
 	;on the one file system. Only a host that says it is new enough has
 	;this, 4: (pii-rename) of sys/lisp.inc asks
 
+(gen-host-call :host_os :pii_fsync :fsync)
+	;inputs
+	;:r0 = c string filename (pubyte)
+	;outputs
+	;:r0 = 0 if synced, else -1 (long)
+	;trashes
+	;:r0, :d0-:d15
+	;info
+	;what is written to the file made to reach the disk before it returns.
+	;Only a host that says it is new enough has this, 5: (pii-fsync) of
+	;sys/lisp.inc asks
+
 (gen-host-call :host_os :pii_rand :rand)
 	;inputs
 	;:r0 = data buffer pointer (pubyte)

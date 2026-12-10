@@ -300,6 +300,13 @@ Direct primitives bridging ChrysaLisp to host operating system drivers.
 
 	*	`(pii-rename path new_path) -> :t | :nil`
 
+*	**`pii-fsync`**: What is written to a file made to reach the disk before
+	it returns, so a file a commit wrote is there after a power cut too.
+	`:nil` for a path not there, or on a host older than 5, the fourth word
+	of `(pii-host)`.
+
+	*	`(pii-fsync path) -> :t | :nil`
+
 *	**`pii-time`**: Reads the host high-resolution monotonic timer in
 	nanoseconds.
 

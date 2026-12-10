@@ -18,6 +18,8 @@ docs/reference/vp_classes/host_os.cwb
 
 ### (pii-fstat path) -> info
 
+### (pii-fsync path)
+
 ### (pii-host) -> str
 
 ### (pii-kill pid)
@@ -55,6 +57,8 @@ docs/reference/vp_classes/host_os.cwb
 ### :dirlist -> :nil
 
 ### :exit -> :nil
+
+### :fsync -> :nil
 
 ### :gettime -> :nil
 
@@ -169,6 +173,21 @@ inputs
 :r0 = code (long)
 trashes
 :r0, :d0-:d15
+```
+
+### :pii_fsync -> sys/pii/fsync
+
+```code
+inputs
+:r0 = c string filename (pubyte)
+outputs
+:r0 = 0 if synced, else -1 (long)
+trashes
+:r0, :d0-:d15
+info
+what is written to the file made to reach the disk before it returns.
+Only a host that says it is new enough has this, 5: (pii-fsync) of
+sys/lisp.inc asks
 ```
 
 ### :pii_host -> sys/pii/host
