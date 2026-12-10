@@ -481,6 +481,208 @@
 
 (def-func-end)
 
+(def-method :stream :lisp_readchar_be)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r3, :r14, :d0-:d15
+	;info
+	;(read-char) with the high byte first, as a file or the net has them:
+	;each byte read is put below the one before
+
+	(structure slot 0
+		(ptr this args value)
+		(pptr iter_begin)
+		(pubyte chars chars_end)
+		(int length type)
+		(uint width))
+
+	(vp-alloc slot_size)
+	(entry :stream :lisp_readchar_be '((:rsp slot_this) (:rsp slot_args)))
+
+	(d-call :array :get_length '((:rsp slot_args)) '(& :r1))
+	(gotoif '(:r1 < 1) 'error1)
+	(gotoif '(:r1 > 2) 'error1)
+	(assign '(:r1) '((:rsp slot_length)))
+	(call :list :get_begin '((:rsp slot_args)) '(& :r0))
+	(assign '(:r0) '((:rsp slot_iter_begin)))
+
+	(call :obj :inst_of `((:r0 0) (@ ,(f-path :stream :vtable))) '(& tmp))
+	(gotoif `(,tmp = 0) 'error2)
+
+	(assign '((:rsp slot_length) 1 -1) '(:r0 :r1 :r2))
+	(assign '(:r2) '((:rsp slot_type)))
+	(vpif '(:r0 = 2))
+		(assign '((:rsp slot_iter_begin)) '(:r0))
+		(assign '((:r0 +ptr_size)) '(:r0))
+		(assign `((@ ,(f-path :num :vtable)) (:r0 +obj_vtable)) '(:r1 :r2))
+		(gotoif '(:r1 /= :r2) 'error3)
+		(assign '((:r0 +num_value)) '(:r1))
+		(assign '(:r1) '((:rsp slot_type)))
+		(vp-abs-rr :r1 :r1)
+		(vp-sub-cr 1 :r1)
+		(vp-and-cr 7 :r1)
+		(vp-add-cr 1 :r1)
+	(endif)
+	(assign '(:r1) '((:rsp slot_width)))
+
+	(call :num :create '(0) '((:rsp slot_value)))
+	(load-fields :rsp '(slot_value slot_width) '(:r0 :r2))
+	(vp-add-cr +num_value :r0)
+	(assign '(:r0) '((:rsp slot_chars_end)))
+	(vp-add-rr :r2 :r0)
+	(loop-start)
+		(vp-sub-cr 1 :r0)
+		(assign '(:r0 (:rsp slot_iter_begin)) '((:rsp slot_chars) :r0))
+		(call :stream :read_char '((:r0 0)) '(& :r1))
+		(vpif '(:r1 = -1))
+			(call :obj :deref '((:rsp slot_value)))
+			(assign '((:rsp slot_this)) '(:r0))
+			(call :obj :ref '((:r0 +lisp_sym_nil)) '((:rsp slot_value)))
+			(goto 'exit)
+		(endif)
+		(load-fields :rsp '(slot_chars slot_chars_end) '(:r0 :r2))
+		(vp-store-rrc-b :r1 :r0 0)
+	(loop-until '(:r0 = :r2))
+
+	;sign extend ? by the top bit of the first byte, the highest
+	(load-fields :rsp '(slot_type slot_width) '(:r3 :r2))
+	(gotoif '(:r3 <= 0) 'exit)
+	(vp-add-rr :r2 :r0)
+	(vp-load-rcr-b :r0 -1 :r1)
+	(vp-asr-cr 63 :r1)
+	(gotoif '(:r1 >= 0) 'exit)
+	(assign '((:rsp slot_value)) '(:r2))
+	(vp-add-cr (+ +num_value +long_size) :r2)
+	(gotoif '(:r0 = :r2) 'exit)
+	(loop-start)
+		(vp-store-rrc-b :r1 :r0 0)
+		(vp-add-cr 1 :r0)
+	(loop-until '(:r0 = :r2))
+
+(vp-label 'exit)
+	(exit :stream :lisp_readchar_be '((:rsp slot_this) (:rsp slot_value)))
+	(vp-free slot_size)
+	(vp-ret)
+
+	(defq in (method-input :lisp :repl_error))
+(vp-label 'error1)
+	(vp-cpy-cr +error_msg_wrong_num_of_args (last in))
+	(goto 'error)
+(vp-label 'error2)
+	(vp-cpy-cr +error_msg_not_a_stream (last in))
+	(goto 'error)
+(vp-label 'error3)
+	(vp-cpy-cr +error_msg_not_a_number (last in))
+(vp-label 'error)
+	(assign '((:rsp slot_args)) (slice in 0 1))
+	(vp-free slot_size)
+	(jump :lisp :repl_error `(,(first in) "(read-char-be stream [width])" ,(last in)))
+
+(def-func-end)
+
+(defun stream-be-word (num at width)
+	;the low width bytes of num to the word at :rsp, the high first
+	(vp-cpy-rr :rsp at)
+	(vp-add-rr width at)
+	(loop-start)
+		(vp-sub-cr 1 at)
+		(vp-store-rrc-b num at 0)
+		(vp-shr-cr 8 num)
+	(loop-until `(,at = :rsp)))
+
+(def-method :stream :lisp_writechar_be)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :r8-:r14, :d0-:d15
+	;info
+	;(write-char) with the high byte first, as a file or the net has them:
+	;each number's bytes put the other way about in a word of the stack,
+	;and written from there
+
+	(vp-rdef (iter_end iter_begin stream value width this args)
+		'(:r8 :r9 :r10 :r11 :r12))
+
+	(entry :stream :lisp_writechar_be `(,this ,args))
+
+	(gotoif-lisp-args-sig 'error2 args 2 3)
+
+	(assign `((,args +array_length) (,args +array_begin)) `(,value ,iter_begin))
+	(assign `((,iter_begin 0)) `(,stream))
+
+	(vp-cpy-cr 1 width)
+	(vpif `(,value = 3))
+		(assign `((,iter_begin ,(* +ptr_size 2))) `(,width))
+		(assign `((,width +num_value)) `(,width))
+		(vp-abs-rr width width)
+		(vp-sub-cr 1 width)
+		(vp-and-cr 7 width)
+		(vp-add-cr 1 width)
+	(endif)
+
+	(assign `((,iter_begin +ptr_size)) `(,value))
+	(assign `((,value +obj_vtable) (@ ,(f-path :list :vtable))) '(:r13 :r14))
+	(vpif '(:r13 = :r14))
+		(vp-cpy-rr args :r14)
+		(call :lisp :env_args_type `(,value (@ ,(f-path :num :vtable)) 1) '(& tmp))
+		(vp-cpy-rr :r14 args)
+		(gotoif `(,tmp = 0) 'error2)
+		;:stream :write leaves all but this, the total is kept in value
+		(vp-push this)
+		(vp-alloc +long_size)
+		(class/array/get_both value iter_begin iter_end)
+		(vp-cpy-rr iter_end value)
+		(vp-sub-rr iter_begin value)
+		(vp-shr-cr (log2 +long_size) value)
+		(vp-mul-rr width value)
+		(loop-start)
+			(assign `((,iter_begin 0)) '(:r1))
+			(assign '((:r1 +num_value)) '(:r1))
+			(stream-be-word :r1 :r2 width)
+			(call :stream :write `(,stream :rsp ,width))
+			(vp-add-cr +ptr_size iter_begin)
+		(loop-until `(,iter_begin = ,iter_end))
+		(vp-free +long_size)
+		(call :num :create `(,value) `(,stream))
+		(vp-pop this)
+	(else)
+		(vp-cpy-rr this :r13)
+		(vp-cpy-rr args :r14)
+		(call :obj :inst_of `(,value (@ ,(f-path :num :vtable))) '(& tmp))
+		(vp-cpy-rr tmp :r2)
+		(vp-cpy-rr :r13 this)
+		(vp-cpy-rr :r14 args)
+		(gotoif '(:r2 = 0) 'error2)
+		(vp-push this)
+		(vp-alloc +long_size)
+		(assign `((,value +num_value)) '(:r1))
+		(stream-be-word :r1 :r2 width)
+		(call :stream :write `(,stream :rsp ,width))
+		(vp-free +long_size)
+		(call :num :create `(,width) `(,stream))
+		(vp-pop this)
+	(endif)
+
+	(exit :stream :lisp_writechar_be `(,this ,stream))
+	(vp-ret)
+
+	(defq err (method-input :lisp :repl_error 2))
+(vp-label 'error2)
+	(vp-cpy-cr +error_msg_wrong_types err)
+	(jump :lisp :repl_error `(,args "(write-char-be stream list|num [width])" ,err))
+	(signature '(:stream :obj :NUM))
+
+(def-func-end)
+
 (def-method :stream :lisp_readblk)
 	;inputs
 	;:r0 = lisp object (ptr)

@@ -803,12 +803,10 @@ Arithmetic, bitwise math, trigonometry, and SIMD-like numerical vector operation
 
 	*	`(clamp x lo hi) -> x`
 
-*	**`sign-extend` / `byte-swap`**: The low bits of a two's complement
-	number as that number; a number's low bytes the other way about.
+*	**`sign-extend`**: The low bits of a two's complement number as that
+	number.
 
 	*	`(sign-extend v bits) -> num`
-
-	*	`(byte-swap num width) -> num`
 
 *	**`double-to-str`**: A double or a float as text, to so many places.
 
@@ -931,10 +929,12 @@ and from the others by `nums-convert`.
 
 	*	`(code str [width idx]) -> num`
 
+*	**`char-be` / `code-be`**: The same with the high byte first, as a file
+	or the net has them, at any place, natives.
 
-*	**`char-be`**: A number as so many bytes, the high byte first.
+	*	`(char-be num [width]) -> str`
 
-	*	`(char-be num width) -> str`
+	*	`(code-be str [width idx]) -> num`
 
 *	**`get-float` / `set-float`**: A float read from or written into a str
 	at a byte index.
@@ -1039,10 +1039,10 @@ and from the others by `nums-convert`.
 
 	*	`(get-ubyte obj idx) -> num`
 
-*	**`get-ushort-be` / `get-uint-be` / `get-short-be` / `get-int-be` / `get-long-be`**:
+*	**`get-ushort-be` / `get-uint-be` / `get-short-be` / `get-int-be` / `get-long-be` / `get-double-be`**:
 	The same of a file's or the net's bytes, the high byte first, at any
 	place of them: the typed getters above are of memory at its natural
-	alignment, these read by `(code-be)`.
+	alignment, these the `+type_*_be` fields of `(obj-get)`.
 
 	*	`(get-short-be str idx) -> num`
 
@@ -1056,6 +1056,11 @@ and from the others by `nums-convert`.
 	Typed memory setters for strings or objects.
 
 	*	`(set-byte obj idx val) -> str`
+
+*	**`set-short-be` / `set-int-be` / `set-long-be` / `set-double-be`**:
+	The same, the high byte first, at any place.
+
+	*	`(set-int-be str idx num) -> str`
 
 ## Symbol Functions
 
@@ -1235,6 +1240,12 @@ Stream interfaces for files, memory buffers, pipes, and standard I/O.
 
 	*	`(write-char stream list|num [width]) -> bytes`
 
+*	**`read-char-be` / `write-char-be`**: The same with the high byte first.
+
+	*	`(read-char-be stream [width]) -> :nil | num`
+
+	*	`(write-char-be stream list|num [width]) -> bytes`
+
 *	**`read-blk` / `write-blk`**: Block-level stream byte transfer.
 
 	*	`(read-blk stream bytes) -> :nil | str`
@@ -1292,6 +1303,11 @@ Stream interfaces for files, memory buffers, pipes, and standard I/O.
 	stream writers.
 
 	*	`(write-long stream list|num) -> bytes`
+
+*	**`read-ushort-be` / `read-uint-be` / `read-short-be` / `read-int-be` / `read-long-be` / `write-short-be` / `write-int-be` / `write-long-be`**:
+	The same, the high byte first.
+
+	*	`(read-uint-be stream) -> num`
 
 *	**`in-stream` / `in-next-msg` / `in-mbox`**: Message-driven input stream
 	endpoints.

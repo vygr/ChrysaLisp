@@ -27,19 +27,15 @@
 ;module
 (env-push)
 
-(defun mp4-n (s at byte_count)
-	;a number of so many bytes, high first
-	(code-be s byte_count at))
-
 (defun mp4-boxes (s at end)
 	; (mp4-boxes str at end) -> ((name body end) ...)
 	;the boxes from at to end of a str: each name, where what is in it
 	;starts, and where it ends
 	(defq out (list))
 	(while (<= (+ at 8) end)
-		(defq size (mp4-n s at 4) name (slice s (+ at 4) (+ at 8)) head 8)
+		(defq size (code-be s 4 at) name (slice s (+ at 4) (+ at 8)) head 8)
 		(cond
-			((= size 1) (setq size (mp4-n s (+ at 8) 8) head 16))
+			((= size 1) (setq size (code-be s 8 (+ at 8)) head 16))
 			((= size 0) (setq size (- end at))))
 		(cond
 			((or (< size head) (> (+ at size) end)) (setq at end))
@@ -63,9 +59,9 @@
 		(stream-seek stream at 0)
 		(defq head (read-blk stream 16))
 		(when (and head (>= (length head) 8))
-			(defq size (mp4-n head 0 4) skip 8)
+			(defq size (code-be head 4 0) skip 8)
 			(cond
-				((= size 1) (setq size (mp4-n head 8 8) skip 16))
+				((= size 1) (setq size (code-be head 8 8) skip 16))
 				((= size 0) (setq size (- end at))))
 			(cond
 				((< size skip) (setq at end))
@@ -83,7 +79,7 @@
 		(defq at (+ (second box) 8 head))
 		(map! (lambda () (defq i (!)) (task-slice)
 				(defq e (+ at (* i width 4)))
-				(map! (# (mp4-n s (+ e (* (!) 4)) 4)) '() 0 width)) '() 0 (mp4-n s (- at 4) 4))))
+				(map! (# (code-be s 4 (+ e (* (!) 4)))) '() 0 width)) '() 0 (code-be s 4 (- at 4)))))
 
 (defun mp4-config (s at end)
 	; (mp4-config str at end) -> ((name str) ...)
@@ -102,10 +98,10 @@
 	(scatter track :start 0 :delay 0)
 	(when (defq elst (mp4-in s trak '("edts" "elst")))
 		(defq at (second elst) wide (if (= (code s 1 at) 1) 8 4)
-			count (mp4-n s (+ at 4) 4) delay 0 found :nil)
+			count (code-be s 4 (+ at 4)) delay 0 found :nil)
 		(setq at (+ at 8))
 		(while (and (> count 0) (not found))
-			(defq span (mp4-n s at wide) start (mp4-n s (+ at wide) wide))
+			(defq span (code-be s wide at) start (code-be s wide (+ at wide)))
 			;signed, -1 an edit of no media; 8 bytes are a num as they are
 			(if (= wide 4) (setq start (sign-extend start 32)))
 			(if (< start 0)
@@ -123,15 +119,15 @@
 	;the samples: their sizes
 	(defq stsz (mp4-in s stbl '("stsz")) sizes (list))
 	(when stsz
-		(defq one (mp4-n s (+ (second stsz) 4) 4) count (mp4-n s (+ (second stsz) 8) 4))
+		(defq one (code-be s 4 (+ (second stsz) 4)) count (code-be s 4 (+ (second stsz) 8)))
 		(setq sizes (if (= one 0)
-				(map! (# (mp4-n s (+ (second stsz) 12 (* (!) 4)) 4)) '() 0 count)
+				(map! (# (code-be s 4 (+ (second stsz) 12 (* (!) 4)))) '() 0 count)
 				(map! (lambda () one) '() 0 count))))
 	;where each chunk is, and how many samples each holds
 	(defq chunks (cond
 			((defq co (mp4-in s stbl '("stco"))) (map (const first) (mp4-table s co 0 1)))
 			((defq co (mp4-in s stbl '("co64")))
-				(map! (# (mp4-n s (+ (second co) 8 (* (!) 8)) 8)) '() 0 (mp4-n s (+ (second co) 4) 4)))
+				(map! (# (code-be s 8 (+ (second co) 8 (* (!) 8)))) '() 0 (code-be s 4 (+ (second co) 4))))
 			((list)))
 		runs (mp4-table s (mp4-in s stbl '("stsc")) 0 3) offsets (cap (length sizes) (list)) at 0 run 0 per 0)
 	(each (lambda (chunk_at)
@@ -187,33 +183,33 @@
 	;its time, the units of a second it counts in
 	(defq v (code s 1 (second mdhd)))
 	(scatter track :kind (slice s (+ (second hdlr) 8) (+ (second hdlr) 12))
-		:timescale (mp4-n s (+ (second mdhd) (if (= v 1) 20 12)) 4)
-		:duration (mp4-n s (+ (second mdhd) (if (= v 1) 24 16)) (if (= v 1) 8 4)))
+		:timescale (code-be s 4 (+ (second mdhd) (if (= v 1) 20 12)))
+		:duration (code-be s (if (= v 1) 8 4) (+ (second mdhd) (if (= v 1) 24 16))))
 	;the first sample entry, its codec, size or sound, and its setup
 	(when (defq stsd (mp4-in s stbl '("stsd")))
 		(defq entry (+ (second stsd) 8))
 		(. track :insert :codec (slice s (+ entry 4) (+ entry 8)))
-		(defq entry_end (+ entry (mp4-n s entry 4)))
+		(defq entry_end (+ entry (code-be s 4 entry)))
 		(cond
 			((eql (. track :find :kind) "vide")
-				(scatter track :width (mp4-n s (+ entry 32) 2) :height (mp4-n s (+ entry 34) 2)
+				(scatter track :width (code-be s 2 (+ entry 32)) :height (code-be s 2 (+ entry 34))
 					:config (mp4-config s (+ entry 86) entry_end)))
 			((eql (. track :find :kind) "soun")
 				;a sound entry of QuickTime's has a version: 0 as ISO's is, 1 is
 				;16 bytes longer, 2 has the rate as a float of 8 bytes and the
 				;channels as 4, and is 72 long before its boxes
-				(case (mp4-n s (+ entry 16) 2)
-					(2 (scatter track :channels (mp4-n s (+ entry 48) 4) :bits (mp4-n s (+ entry 56) 4)
+				(case (code-be s 2 (+ entry 16))
+					(2 (scatter track :channels (code-be s 4 (+ entry 48)) :bits (code-be s 4 (+ entry 56))
 							:sample_rate (reel-whole s (+ entry 40) 8)
 							:config (mp4-config s (+ entry 72) entry_end)))
-					(:t (scatter track :channels (mp4-n s (+ entry 24) 2) :bits (mp4-n s (+ entry 26) 2)
-							:sample_rate (mp4-n s (+ entry 32) 2)
-							:config (mp4-config s (+ entry (if (= (mp4-n s (+ entry 16) 2) 1) 52 36)) entry_end)))))))
+					(:t (scatter track :channels (code-be s 2 (+ entry 24)) :bits (code-be s 2 (+ entry 26))
+							:sample_rate (code-be s 2 (+ entry 32))
+							:config (mp4-config s (+ entry (if (= (code-be s 2 (+ entry 16)) 1) 52 36)) entry_end)))))))
 	;how many samples, and the tables of them now if it is the video's,
 	;else when they are asked for, (mp4-tables): those of the sound of a
 	;film of two hours are half a second
 	(defq stsz (mp4-in s stbl '("stsz")))
-	(scatter track :samples (if stsz (mp4-n s (+ (second stsz) 8) 4) 0) :moov s :stbl stbl)
+	(scatter track :samples (if stsz (code-be s 4 (+ (second stsz) 8)) 0) :moov s :stbl stbl)
 	(if (eql (. track :find :kind) "vide") (mp4-tables track))
 	(mp4-edits s trak track))
 
@@ -223,7 +219,7 @@
 	(when (defq moov (mp4-moov stream))
 		;the film's time, mvhd's, that the lengths of edits are in
 		(defq mvhd (mp4-in moov (list "" 0 (length moov)) '("mvhd"))
-			film_scale (if mvhd (mp4-n moov (+ (second mvhd) (if (= (code moov 1 (second mvhd)) 1) 20 12)) 4) 0)
+			film_scale (if mvhd (code-be moov 4 (+ (second mvhd) (if (= (code moov 1 (second mvhd)) 1) 20 12))) 0)
 			tracks (map (# (mp4-track moov %0 film_scale))
 				(filter (# (eql (first %0) "trak")) (mp4-boxes moov 0 (length moov))))
 			video (some (# (if (eql (. %0 :find :kind) "vide") %0)) tracks)

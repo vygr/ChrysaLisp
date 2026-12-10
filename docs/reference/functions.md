@@ -2461,15 +2461,6 @@ even when most are
 initialize :overrides as an empty list for ALL existing method entries
 ```
 
-### byte-swap
-
-```code
-(byte-swap num width) -> num
-
-the low width bytes of a number the other way about, the high first,
-of 2, 4 and 8 by shifts, of other widths a byte at a time
-```
-
 ### byte-to-hex-str
 
 ```code
@@ -3091,15 +3082,6 @@ and Impulse Tracker's: :t while it is off
 (chan-unflag chan key bits)
 ```
 
-### char-be
-
-```code
-(char-be num width) -> str
-
-a number as width bytes, the high byte first; (char) has the low first,
-and makes them, of 1 to 8
-```
-
 ### char-class
 
 ```code
@@ -3200,16 +3182,6 @@ the node. An app with a window is on its desktop's node and has that
 one, so a desktop that quits does not take the clipboard of another.
 On a host with a clipboard of its own they are all that one clipboard.
 A task on a node with no desktop has any one there is on the machine
-```
-
-### code-be
-
-```code
-(code-be str width [idx]) -> num
-
-a number of width bytes from idx, the high byte first, as a file or a
-protocol of the net has them; (code) has the low first, and reads them,
-of 1 to 8
 ```
 
 ### collide-after
@@ -10710,12 +10682,6 @@ the first box down a path of names, in a box
 (mp4-moov stream) -> :nil | str
 
 the moov box of a file, what is in it, its other boxes stepped over
-```
-
-### mp4-n
-
-```code
-a number of so many bytes, high first
 ```
 
 ### mp4-order

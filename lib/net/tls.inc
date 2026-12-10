@@ -44,24 +44,15 @@
 	+tls_zero32 (apply (const cat) (map! (lambda () (char 0)) '() 0 32))
 	+tls_empty_hash (sha256 ""))
 
-(defmacro tls-be (n byte_count)
-	; (tls-be n byte_count) -> str
-	;a number as so many bytes, the high first, as TLS has its numbers
-	(static-qq (char-be ,n ,byte_count)))
-
-(defmacro tls-num (data at byte_count)
-	; (tls-num data at byte_count) -> num
-	(static-qq (code-be ,data ,byte_count ,at)))
-
 (defun tls-vec (len_bytes data)
 	; (tls-vec len_bytes data) -> str
 	;data after its length, as a vector of TLS is
-	(cat (tls-be (length data) len_bytes) data))
+	(cat (char-be (length data) len_bytes) data))
 
 (defun tls-label (secret label context len)
 	; (tls-label secret label context len) -> str
 	;HKDF-Expand-Label of RFC 8446 7.1
-	(hkdf-expand secret (cat (tls-be len 2) (tls-vec 1 (cat "tls13 " label)) (tls-vec 1 context)) len))
+	(hkdf-expand secret (cat (char-be len 2) (tls-vec 1 (cat "tls13 " label)) (tls-vec 1 context)) len))
 
 (defun tls-prf (secret label seed len)
 	; (tls-prf secret label seed len) -> str
@@ -78,20 +69,20 @@
 (defun tls-nonce (iv seq)
 	; (tls-nonce iv seq) -> str
 	;the iv with the number of the record in its last 8 bytes, xor
-	(defq seq_bytes (cat (char 0 4) (tls-be seq 8)))
+	(defq seq_bytes (cat (char 0 4) (char-be seq 8)))
 	(apply (const cat) (map! (# (char (logxor (code iv 1 (!)) (code seq_bytes 1 (!))))) '() 0 12)))
 
 (defun tls-record-read (state)
 	; (tls-record-read state) -> :nil | (type body)
 	(defq in (. state :find :rin))
 	(and (defq head (read-blk in 5)) (= (length head) 5)
-		(defq len (tls-num head 3 2) body (if (> len 0) (read-blk in len) ""))
+		(defq len (code-be head 2 3) body (if (> len 0) (read-blk in len) ""))
 		(= (length body) len)
 		(list (code head 1 0) body)))
 
 (defun tls-record-write (state type body)
 	(defq out (. state :find :rout))
-	(write-blk out (cat (char type) (char 3) (char 3) (tls-be (length body) 2) body))
+	(write-blk out (cat (char type) (char 3) (char 3) (char-be (length body) 2) body))
 	(stream-flush out))
 
 (defun tls-seal (state type data)
@@ -105,13 +96,13 @@
 			;the record's number, type, version and length are what is
 			;sealed with it, and of AES-GCM the 8 bytes of the nonce that
 			;change go before it, the record's number
-			(defq aad (cat (tls-be seq 8) (char type) (char 3) (char 3) (tls-be (length data) 2)))
+			(defq aad (cat (char-be seq 8) (char type) (char 3) (char 3) (char-be (length data) 2)))
 			(tls-record-write state type
 				(if (eql (. state :find :aead) :gcm)
-					(cat (tls-be seq 8) (gcm-seal key (cat iv (tls-be seq 8)) aad data))
+					(cat (char-be seq 8) (gcm-seal key (cat iv (char-be seq 8)) aad data))
 					(aead-seal key (tls-nonce iv seq) aad data))))
 		(:t (defq inner (cat data (char type))
-				aad (cat (char 23) (char 3) (char 3) (tls-be (+ (length inner) 16) 2)))
+				aad (cat (char 23) (char 3) (char 3) (char-be (+ (length inner) 16) 2)))
 			(tls-record-write state 23 (aead-seal key (tls-nonce iv seq) aad inner)))))
 
 (defun tls-open12 (state type body)
@@ -125,10 +116,10 @@
 			(when (>= (length body) 24)
 				(defq sealed (slice body 8 -1))
 				(gcm-open key (cat iv (slice body 0 8))
-					(cat (tls-be seq 8) (char type) (char 3) (char 3) (tls-be (- (length sealed) 16) 2)) sealed)))
+					(cat (char-be seq 8) (char type) (char 3) (char 3) (char-be (- (length sealed) 16) 2)) sealed)))
 		((>= (length body) 16)
 			(aead-open key (tls-nonce iv seq)
-				(cat (tls-be seq 8) (char type) (char 3) (char 3) (tls-be (- (length body) 16) 2)) body))))
+				(cat (char-be seq 8) (char type) (char 3) (char 3) (char-be (- (length body) 16) 2)) body))))
 
 (defun tls-open-record (state)
 	; (tls-open-record state) -> :nil | (type data)
@@ -149,7 +140,7 @@
 			((and (= type 23) (. state :find :rkeys))
 				(bind '(key iv) (. state :find :rkeys))
 				(defq seq (. state :find :rseq)
-					aad (cat (char 23) (char 3) (char 3) (tls-be (length body) 2))
+					aad (cat (char 23) (char 3) (char 3) (char-be (length body) 2))
 					inner (aead-open key (tls-nonce iv seq) aad body))
 				(. state :insert :rseq (inc seq))
 				(cond
@@ -166,11 +157,11 @@
 	;the next handshake message, from as many records as it takes, the
 	;whole of it with its head, as the transcript has it
 	(defq hbuf (. state :find :hbuf) ok :t)
-	(while (and ok (or (< (length hbuf) 4) (< (length hbuf) (+ 4 (tls-num hbuf 1 3)))))
+	(while (and ok (or (< (length hbuf) 4) (< (length hbuf) (+ 4 (code-be hbuf 3 1)))))
 		(defq rec (tls-open-record state))
 		(if (and rec (= (first rec) 22)) (setq hbuf (cat hbuf (second rec))) (setq ok :nil)))
 	(cond
-		(ok (defq whole (slice hbuf 0 (+ 4 (tls-num hbuf 1 3))))
+		(ok (defq whole (slice hbuf 0 (+ 4 (code-be hbuf 3 1))))
 			(. state :insert :hbuf (slice hbuf (length whole) -1))
 			(list (code whole 1 0) whole))
 		(:t (. state :insert :hbuf hbuf) :nil)))
@@ -179,24 +170,24 @@
 	; (tls-client-hello host public random) -> str
 	(defq ext (cat
 			;the server's name, so one of many on an address knows which
-			(tls-be 0 2) (tls-vec 2 (tls-vec 2 (cat (char 0) (tls-vec 2 host))))
+			(char-be 0 2) (tls-vec 2 (tls-vec 2 (cat (char 0) (tls-vec 2 host))))
 			;X25519, and for a server of 1.2 that has not got it P-256, its
 			;points as they are
-			(tls-be 10 2) (tls-vec 2 (tls-vec 2 (cat (tls-be 0x001d 2) (tls-be 0x0017 2))))
-			(tls-be 11 2) (tls-vec 2 (tls-vec 1 (char 0)))
+			(char-be 10 2) (tls-vec 2 (tls-vec 2 (cat (char-be 0x001d 2) (char-be 0x0017 2))))
+			(char-be 11 2) (tls-vec 2 (tls-vec 1 (char 0)))
 			;of 1.2, the keys made of the whole handshake, RFC 7627, and
 			;no renegotiation, RFC 5746
-			(tls-be 23 2) (tls-vec 2 "")
-			(tls-be 0xff01 2) (tls-vec 2 (tls-vec 1 ""))
+			(char-be 23 2) (tls-vec 2 "")
+			(char-be 0xff01 2) (tls-vec 2 (tls-vec 1 ""))
 			;the signatures it would take, when it checks them
-			(tls-be 13 2) (tls-vec 2 (tls-vec 2 (apply (const cat) (map (# (tls-be %0 2))
+			(char-be 13 2) (tls-vec 2 (tls-vec 2 (apply (const cat) (map (# (char-be %0 2))
 							'(0x0403 0x0503 0x0804 0x0805 0x0806 0x0807 0x0401 0x0501 0x0601)))))
 			;TLS 1.3, then 1.2
-			(tls-be 43 2) (tls-vec 2 (tls-vec 1 (cat (tls-be 0x0304 2) (tls-be 0x0303 2))))
+			(char-be 43 2) (tls-vec 2 (tls-vec 1 (cat (char-be 0x0304 2) (char-be 0x0303 2))))
 			;its key share
-			(tls-be 51 2) (tls-vec 2 (tls-vec 2 (cat (tls-be 0x001d 2) (tls-vec 2 public)))))
-		body (cat (tls-be 0x0303 2) random (tls-vec 1 (random-bytes 32))
-			(tls-vec 2 (apply (const cat) (map (# (tls-be %0 2)) +tls_suites))) (tls-vec 1 (char 0)) (tls-vec 2 ext)))
+			(char-be 51 2) (tls-vec 2 (tls-vec 2 (cat (char-be 0x001d 2) (tls-vec 2 public)))))
+		body (cat (char-be 0x0303 2) random (tls-vec 1 (random-bytes 32))
+			(tls-vec 2 (apply (const cat) (map (# (char-be %0 2)) +tls_suites))) (tls-vec 1 (char 0)) (tls-vec 2 ext)))
 	(cat (char 1) (tls-vec 3 body)))
 
 (defun tls-server-hello (hello)
@@ -210,15 +201,15 @@
 		;what the server sent, so no index past what is there. Of 1.2 the
 		;extensions may not be there at all
 		(defq at 4 random (slice hello (+ at 2) (+ at 34)) at (+ at 34) sid (code hello 1 at)
-			at (+ at 1 sid) suite (tls-num hello at 2) at (+ at 3)
-			ext_end (if (< (+ at 2) (length hello)) (min (length hello) (+ at 2 (tls-num hello at 2))) at) at (+ at 2)
+			at (+ at 1 sid) suite (code-be hello 2 at) at (+ at 3)
+			ext_end (if (< (+ at 2) (length hello)) (min (length hello) (+ at 2 (code-be hello 2 at))) at) at (+ at 2)
 			share :nil version 0x0303 ems :nil)
 		(while (<= (+ at 4) ext_end)
-			(defq kind (tls-num hello at 2) len (tls-num hello (+ at 2) 2) data (slice hello (+ at 4) (min ext_end (+ at 4 len))))
+			(defq kind (code-be hello 2 at) len (code-be hello 2 (+ at 2)) data (slice hello (+ at 4) (min ext_end (+ at 4 len))))
 			(case kind
 				(23 (setq ems :t))
-				(43 (if (>= (length data) 2) (setq version (tls-num data 0 2))))
-				(51 (and (>= (length data) 36) (= (tls-num data 0 2) 0x001d) (= (tls-num data 2 2) 32) (setq share (slice data 4 36)))))
+				(43 (if (>= (length data) 2) (setq version (code-be data 2 0))))
+				(51 (and (>= (length data) 36) (= (code-be data 2 0) 0x001d) (= (code-be data 2 2) 32) (setq share (slice data 4 36)))))
 			(setq at (+ at 4 len)))
 		(cond
 			((= version 0x0304)
@@ -256,13 +247,13 @@
 	(when (> most 4)
 		(defq at (if v12 4 (+ 5 (code msg 1 4))))
 		(when (<= (+ at 3) most)
-			(defq end (min most (+ at 3 (tls-num msg at 3))) at (+ at 3))
+			(defq end (min most (+ at 3 (code-be msg 3 at))) at (+ at 3))
 			(while (<= (+ at 3) end)
-				(defq next (+ at 3 (tls-num msg at 3)))
+				(defq next (+ at 3 (code-be msg 3 at)))
 				(cond
 					((> (+ next after) end) (setq at end))
 					(:t (push out (x509-parse (slice msg (+ at 3) next)))
-						(setq at (if v12 next (+ next 2 (tls-num msg next 2)))))))))
+						(setq at (if v12 next (+ next 2 (code-be msg 2 next)))))))))
 	out)
 
 (defun tls-verify (cert msg transcript)
@@ -270,7 +261,7 @@
 	;the server's CertificateVerify, a signature of the handshake so far by
 	;the key of its certificate, RFC 8446 4.4.3
 	(and cert (>= (length msg) 8)
-		(defq way (tls-scheme (tls-num msg 4 2)) len (tls-num msg 6 2))
+		(defq way (tls-scheme (code-be msg 2 4)) len (code-be msg 2 6))
 		;PKCS #1 v1.5 is of 1.2 only
 		(not (eql (first way) :pkcs1))
 		(= (length msg) (+ 8 len))
@@ -285,14 +276,14 @@
 	;it is signed, with both randoms, by the key of its certificate. cert
 	;:nil, and it is not checked
 	(when (and (>= (length msg) 8) (= (code msg 1 4) 3))
-		(defq group (tls-num msg 5 2) plen (code msg 1 7) at (+ 8 plen))
+		(defq group (code-be msg 2 5) plen (code msg 1 7) at (+ 8 plen))
 		(when (and (<= at (length msg))
 				(or (and (= group 0x001d) (= plen 32)) (and (= group 0x0017) (= plen 65))))
 			(defq params (slice msg 4 at) share (list group (slice params 4 -1)))
 			(cond
 				((not cert) share)
 				((and (>= (length msg) (+ at 4))
-						(defq way (tls-scheme (tls-num msg at 2)) len (tls-num msg (+ at 2) 2))
+						(defq way (tls-scheme (code-be msg 2 at)) len (code-be msg 2 (+ at 2)))
 						(= (length msg) (+ at 4 len))
 						(x509-sig-check (. cert :find :key_kind) (. cert :find :key) (first way) (second way)
 							(cat crandom srandom params) (slice msg (+ at 4) -1)))
@@ -454,7 +445,7 @@
 		(setq at (+ at (length part)))))
 
 ;module
-(export-symbols '(tls-handshake tls-fill tls-write tls-seal tls-label tls-keys tls-nonce tls-be tls-vec
+(export-symbols '(tls-handshake tls-fill tls-write tls-seal tls-label tls-keys tls-nonce tls-vec
 		tls-scheme tls-certificates tls-verify tls-prf tls-client-hello tls-server-hello tls-server-kx tls-open12))
 (env-pop)
 

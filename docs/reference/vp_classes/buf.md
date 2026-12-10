@@ -33,7 +33,7 @@ trashes
 info
 a field of a type, not a struct, is at its natural alignment,
 docs/vm/vp_vm.md: what it is in starts on a word, so its offset is a
-whole number of its size
+whole number of its size; a big endian one is at any place
 ```
 
 ### :check_raw -> class/buf/check_raw

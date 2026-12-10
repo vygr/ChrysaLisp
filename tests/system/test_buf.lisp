@@ -60,9 +60,18 @@
 (assert-error "before the start" (buf-get b -8 +type_long) {(buf-get buf offset type) not_valid_index})
 (assert-error "no object references" (buf-get b 0 0) {(buf-get buf offset type) wrong_types})
 (assert-error "no object references set" (buf-set b 0 0 b) {(buf-set buf offset type val) wrong_types})
-;the type past the last, +type_float
-(assert-error "not a type" (buf-get b 0 (dec +type_float)) {(buf-get buf offset type) wrong_types})
+;the type past the last, +type_double_be
+(assert-error "not a type" (buf-get b 0 (dec +type_double_be)) {(buf-get buf offset type) wrong_types})
 (assert-eq "a float" (n2f -2.5) (buf-get (buf-set b 8 +type_float (n2f -2.5)) 8 +type_float))
+;the high byte first, at any place
+(assert-eq "a short high first" -2 (buf-get (buf-set b 17 +type_short_be -2) 17 +type_short_be))
+(assert-eq "its bytes" 0xfffe (buf-get b 17 +type_ushort_be))
+(assert-eq "an int high first" (- 1 0x80000000) (buf-get (buf-set b 19 +type_int_be 0x80000001) 19 +type_int_be))
+(assert-eq "its bytes" 0x80000001 (buf-get b 19 +type_uint_be))
+(assert-eq "its first byte" 0x80 (buf-get b 19 +type_ubyte))
+(assert-eq "a long high first" 0x0102030405060708 (buf-get (buf-set b 23 +type_long_be 0x0102030405060708) 23 +type_long_be))
+(assert-eq "a double high first" (n2d -2.5) (buf-get (buf-set b 31 +type_double_be (n2d -2.5)) 31 +type_double_be))
+(assert-error "high first past the end" (buf-get b 4089 +type_long_be) {(buf-get buf offset type) not_valid_index})
 (assert-error "not a buf" (buf-get "abcdefgh" 0 +type_long) {(buf-get buf offset type) wrong_types})
 
 ;opened on another node of this machine, if there is one, a process of its

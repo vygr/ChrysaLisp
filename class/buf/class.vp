@@ -128,7 +128,24 @@
 ;and (obj-set) of an object's own fields. A type is a +type_ of a number, a
 ;double down to a pointer, or more than 0, a struct of that many bytes, as
 ;a str. 0, an object reference, is the caller's to do, it has no meaning in
-;memory another process may read
+;memory another process may read. Past the float the big endian types, a
+;file's or the net's bytes, the high byte first, at any place: a byte at a
+;time, as the VP loads nothing wider off its alignment
+
+(defun buf-be-load (addr width val tmp)
+	;width bytes at addr, the high first, to val
+	(vp-load-rcr-ub addr 0 val)
+	(each! (lambda ()
+			(vp-shl-cr 8 val)
+			(vp-load-rcr-ub addr (!) tmp)
+			(vp-or-rr tmp val)) '() 1 width))
+
+(defun buf-be-store (addr width val)
+	;the low width bytes of val to addr, the high first, val shifted away
+	(vp-store-rrc-b val addr (dec width))
+	(each! (lambda ()
+			(vp-shr-cr 8 val)
+			(vp-store-rrc-b val addr (- width (!) 1))) '() 1 width))
 
 (def-method :buf :check)
 	;inputs
@@ -145,14 +162,14 @@
 	;info
 	;a field of a type, not a struct, is at its natural alignment,
 	;docs/vm/vp_vm.md: what it is in starts on a word, so its offset is a
-	;whole number of its size
+	;whole number of its size; a big endian one is at any place
 
 	(vp-rdef (this limit offset type fsize sizes) '(:r0 :r1 :r2 :r3 :r4 :r5))
 
 	(entry :buf :check `(,this ,limit ,offset ,type))
 
 	(gotoif `(,offset < 0) 'index)
-	(gotoif `(,type < +type_float) 'kind)
+	(gotoif `(,type < +type_double_be) 'kind)
 	(vp-cpy-rr type fsize)
 	(vpif `(,type <= 0))
 		(vp-lea-pr 'type_sizes sizes)
@@ -162,7 +179,7 @@
 	(vp-cpy-rr fsize sizes)
 	(vp-add-rr offset fsize)
 	(gotoif `(,fsize > ,limit) 'index)
-	(vpif `(,type <= 0))
+	(vpif `(,type <= 0) `(,type >= +type_float))
 		(vp-mul-cr -1 sizes)
 		(vp-and-rr offset sizes)
 		(gotoif `(,sizes /= ,offset) 'index)
@@ -181,7 +198,8 @@
 
 (vp-label 'type_sizes)
 	(vp-byte +ptr_size +ptr_size +byte_size +byte_size +short_size +short_size
-		+int_size +int_size +long_size +long_size +long_size +int_size)
+		+int_size +int_size +long_size +long_size +long_size +int_size
+		+short_size +short_size +int_size +int_size +long_size +long_size)
 
 (def-func-end)
 
@@ -204,6 +222,7 @@
 	(entry :buf :get `(,this ,addr ,type))
 
 	(vp-cpy-rr this keep)
+	(gotoif `(,type < +type_float) 'be)
 	(switch)
 	(vpcase `(,type > 0))
 		;a struct, as a str of its bytes
@@ -240,12 +259,43 @@
 	(default)
 		(assign `((,addr 0)) `(,addr))
 	(endswitch)
+(vp-label 'num)
 	(call :num :create `(,addr) '(:r1))
 (vp-label 'done)
 	(vp-cpy-rr keep :r0)
 
 	(exit :buf :get '(:r0 :r1))
 	(vp-ret)
+
+(vp-label 'be)
+	;big endian, the high byte first, at any place
+	(vp-cpy-rr addr :r3)
+	(switch)
+	(vpcase `(,type = ,+type_short_be))
+		(buf-be-load :r3 2 addr :r4)
+		(vp-shl-cr 48 addr)
+		(vp-asr-cr 48 addr)
+		(break)
+	(vpcase `(,type = ,+type_ushort_be))
+		(buf-be-load :r3 2 addr :r4)
+		(break)
+	(vpcase `(,type = ,+type_int_be))
+		(buf-be-load :r3 4 addr :r4)
+		(vp-shl-cr 32 addr)
+		(vp-asr-cr 32 addr)
+		(break)
+	(vpcase `(,type = ,+type_uint_be))
+		(buf-be-load :r3 4 addr :r4)
+		(break)
+	(vpcase `(,type = ,+type_long_be))
+		(buf-be-load :r3 8 addr :r4)
+		(break)
+	(default)
+		(buf-be-load :r3 8 :r5 :r4)
+		(call :double :create '(:r5) '(:r1))
+		(goto 'done)
+	(endswitch)
+	(goto 'num)
 
 (def-func-end)
 
@@ -319,6 +369,7 @@
 		(call :sys_mem :copy `(:r1 ,addr ,type))
 	(else)
 		(assign `((,val +num_value)) `(,num))
+		(gotoif `(,type < +type_float) 'be)
 		(switch)
 		(vpcase `(,type = ,+type_byte))
 			(assign `(,num) `((,addr 0 b)))
@@ -345,9 +396,21 @@
 			(assign `(,num) `((,addr 0)))
 		(endswitch)
 	(endif)
+(vp-label 'done)
 	(vp-cpy-rr keep :r0)
 
 	(exit :buf :set '(:r0))
 	(vp-ret)
+
+(vp-label 'be)
+	;big endian, the high byte first, at any place
+	(vpif `(,type >= +type_ushort_be))
+		(buf-be-store addr 2 num)
+	(elseif `(,type >= +type_uint_be))
+		(buf-be-store addr 4 num)
+	(else)
+		(buf-be-store addr 8 num)
+	(endif)
+	(goto 'done)
 
 (def-func-end)

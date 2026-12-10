@@ -61,10 +61,6 @@
 
 (defq *idxs* :nil)
 
-(defmacro git-be32 (s i)
-	; (git-be32 str index) -> num
-	(static-qq (code-be ,s 4 ,i)))
-
 (defun git-unzip (stream)
 	; (git-unzip stream) -> :nil | str
 	;the zlib stream that is next in stream, unpacked
@@ -82,8 +78,8 @@
 	;where in its pack an object is, by a pack index of version 2: the count
 	;of names to each first byte, the names in order, their sums, their
 	;offsets, and the offsets too big for 31 bits
-	(defq b (str-to-num (cat "0x" (slice sha 0 2))) n (git-be32 idx 1028)
-		lo (if (= b 0) 0 (git-be32 idx (+ 8 (* 4 (dec b))))) hi (git-be32 idx (+ 8 (* 4 b))) at :nil)
+	(defq b (str-to-num (cat "0x" (slice sha 0 2))) n (code-be idx 4 1028)
+		lo (if (= b 0) 0 (code-be idx 4 (+ 8 (* 4 (dec b))))) hi (code-be idx 4 (+ 8 (* 4 b))) at :nil)
 	(while (and (not at) (< lo hi))
 		(defq mid (/ (+ lo hi) 2) i (+ 1032 (* mid 20))
 			c (cmp (hex-encode (slice idx i (+ i 20))) sha))
@@ -92,9 +88,9 @@
 			((< c 0) (setq lo (inc mid)))
 			((setq hi mid))))
 	(when at
-		(defq o (git-be32 idx (+ 1032 (* n 24) (* at 4))))
+		(defq o (code-be idx 4 (+ 1032 (* n 24) (* at 4))))
 		(if (bits? o 0x80000000)
-			(+ (<< (git-be32 idx (defq i (+ 1032 (* n 28) (* 8 (logand o 0x7fffffff))))) 32) (git-be32 idx (+ i 4)))
+			(+ (<< (code-be idx 4 (defq i (+ 1032 (* n 28) (* 8 (logand o 0x7fffffff))))) 32) (code-be idx 4 (+ i 4)))
 			o)))
 
 (defun git-delta-size (d i)
@@ -191,9 +187,9 @@
 	(defq idx (load ".git/index") out (list) why :nil)
 	(cond
 		((nand idx (> (length idx) 12) (eql (slice idx 0 4) "DIRC")) "no index of git can be read")
-		((not (<= 2 (defq version (git-be32 idx 4)) 3)) (cat "the index of git is of version " (str version) ", which is not read"))
+		((not (<= 2 (defq version (code-be idx 4 4)) 3)) (cat "the index of git is of version " (str version) ", which is not read"))
 		(:t (defq i 12)
-			(times (git-be32 idx 8)
+			(times (code-be idx 4 8)
 				(unless why
 					;the times, the device, the inode, the mode, the owner, the
 					;size, the name of its blob, and its flags
@@ -202,7 +198,7 @@
 						end (find "\x00" idx start))
 					(if (/= (logand (>> flags 12) 3) 0) (setq why "a merge is not finished"))
 					(push out (list (slice idx start end) (hex-encode (slice idx (+ i 40) (+ i 60)))
-							(git-be32 idx (+ i 24)) (git-be32 idx (+ i 36)) (git-be32 idx (+ i 8))))
+							(code-be idx 4 (+ i 24)) (code-be idx 4 (+ i 36)) (code-be idx 4 (+ i 8))))
 					;each entry is a whole number of 8 bytes, with a 0 at least
 					(setq i (+ i (logand (+ (- end i) 8) -8)))))
 			(ifn why out))))

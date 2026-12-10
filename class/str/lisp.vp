@@ -101,6 +101,122 @@
 
 (def-func-end)
 
+(def-method :str :lisp_code_be)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r9, :r14, :d0-:d15
+	;info
+	;(code) with the high byte first, as a file or the net has them, at any
+	;place, a byte at a time
+
+	(vp-rdef (this args len value iter_begin width index) '(:r7 :r8 :r9))
+
+	(entry :str :lisp_code_be `(,this ,args))
+
+	(gotoif-lisp-args-sig 'error1 args 1 3)
+
+	(assign `((,args +array_length) (,args +array_begin) 1) `(,len ,iter_begin ,width))
+	(vp-xor-rr index index)
+	(vp-load-rcr iter_begin 0 value)
+	(vpif `(,len > 1))
+		(vp-load-rcr iter_begin +ptr_size width)
+		(assign `((,width +num_value)) `(,width))
+		(vp-sub-cr 1 width)
+		(vp-and-cr (dec +long_size) width)
+		(vp-add-cr 1 width)
+	(endif)
+	(vpif `(,len > 2))
+		(vp-load-rcr iter_begin (* 2 +ptr_size) index)
+		(assign `((,index +num_value)) `(,index))
+	(endif)
+
+	(vp-load-rcr-ui value +str_length len)
+	(vpif `(,index < 0))
+		(vp-add-rr len index)
+		(vp-add-cr 1 index)
+	(endif)
+
+	(gotoif `(,index < 0) 'error1)
+	(vp-sub-rr width len)
+	(gotoif `(,index > ,len) 'error1)
+
+	(vp-add-cr +str_data value)
+	(vp-add-rr index value)
+	(vp-add-rr value width)
+	(vp-xor-rr len len)
+	(loop-start)
+		(vp-shl-cr 8 len)
+		(vp-load-rcr-ub value 0 index)
+		(vp-add-cr 1 value)
+		(vp-or-rr index len)
+	(loop-until `(,value = ,width))
+	(call :num :create `(,len) `(,value))
+
+	(exit :str :lisp_code_be `(,this ,value))
+	(vp-ret)
+
+(vp-label 'error1)
+	(jump :lisp :repl_error `(,args "(code-be str [width idx])" +error_msg_wrong_types))
+	(signature '(:str :NUM :NUM))
+
+(def-func-end)
+
+(def-method :str :lisp_char_be)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r8, :d0-:d15
+	;info
+	;(char) with the high byte first, as a file or the net has them
+
+	(vp-rdef (this args len value num at width) '(:r6 :r7 :r8))
+
+	(entry :str :lisp_char_be (list this args))
+
+	(assign `((,args +array_length)) `(,len))
+
+	(gotoif `(,len > 2) 'error1)
+	(call :lisp :env_args_type `(,args (@ ,(f-path :num :vtable)) 1) '(& tmp))
+	(gotoif `(,tmp = 0) 'error1)
+
+	(assign `((,args +array_begin) 1) `(,num ,width))
+	(vp-load-rcr num 0 value)
+	(vpif `(,len > 1))
+		(vp-load-rcr num +ptr_size width)
+		(assign `((,width +num_value)) `(,width))
+		(vp-sub-cr 1 width)
+		(vp-and-cr (dec +long_size) width)
+		(vp-add-cr 1 width)
+	(endif)
+	(assign `((,value +num_value)) `(,num))
+	(vp-alloc +long_size)
+	(vp-cpy-rr :rsp at)
+	(vp-add-rr width at)
+	(loop-start)
+		(vp-sub-cr 1 at)
+		(vp-store-rrc-b num at 0)
+		(vp-shr-cr 8 num)
+	(loop-until `(,at = :rsp))
+	(call :str :create_from_buffer `(:rsp ,width) `(,value))
+
+	(exit :str :lisp_char_be `(,this ,value))
+	(vp-free +long_size)
+	(vp-ret)
+
+(vp-label 'error1)
+	(jump :lisp :repl_error `(,args "(char-be num [width])" +error_msg_wrong_types))
+
+(def-func-end)
+
 (def-method :str :lisp_cmp)
 	;inputs
 	;:r0 = lisp object (ptr)

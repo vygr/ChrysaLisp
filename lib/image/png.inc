@@ -30,16 +30,11 @@
 
 (defq +png_signature (cat (char 0x89) "PNG" (char 13) (char 10) (char 26) (char 10)))
 
-(defmacro png-be (data at)
-	; (png-be data at) -> num
-	;four bytes high first, as a .png has its numbers
-	(static-qq (code-be ,data 4 ,at)))
-
 (defun png-chunk (stream)
 	; (png-chunk stream) -> :nil | (type data)
 	;the next chunk, its sum read and not looked at
 	(and (defq head (read-blk stream 8)) (= (length head) 8)
-		(defq len (png-be head 0) data (if (> len 0) (read-blk stream len) ""))
+		(defq len (code-be head 4 0) data (if (> len 0) (read-blk stream len) ""))
 		(= (length data) len) (read-blk stream 4)
 		(list (slice head 4 8) data)))
 
@@ -48,7 +43,7 @@
 	(and (eql (read-blk stream 8) +png_signature)
 		(defq chunk (png-chunk stream)) (eql (first chunk) "IHDR") (>= (length (second chunk)) 13)
 		(defq data (second chunk))
-		(list (png-be data 0) (png-be data 4) (code data 1 8) (code data 1 9) (code data 1 12))))
+		(list (code-be data 4 0) (code-be data 4 4) (code data 1 8) (code data 1 9) (code data 1 12))))
 
 (defun PNG-info (stream)
 	; (PNG-info stream) -> (width height type) | (-1 -1 -1)
@@ -73,7 +68,7 @@
 			(read-blk in 4)
 			(cond
 				((and (defq head (read-blk in 8)) (= (length head) 8) (eql (slice head 4 8) "IDAT"))
-					(setq len (png-be head 0)))
+					(setq len (code-be head 4 0)))
 				((setq going :nil))))))
 
 (defun png-channels (colour)
@@ -117,7 +112,7 @@
 	; (png-chunk-head stream) -> :nil | (type len)
 	;the head of the next chunk, its data not read
 	(and (defq head (read-blk stream 8)) (= (length head) 8)
-		(list (slice head 4 8) (png-be head 0))))
+		(list (slice head 4 8) (code-be head 4 0))))
 
 (defun PNG-load (stream)
 	; (PNG-load stream) -> :nil | canvas
@@ -147,17 +142,13 @@
 				(setq canvas :nil))))
 	canvas)
 
-(defmacro png-be4 (v)
-	;four bytes high first
-	(static-qq (char-be ,v 4)))
-
 (defun png-chunk-write (stream kind data)
 	; (png-chunk-write stream kind data)
 	;a chunk, its length, its kind, the data and the CRC-32 of the two
-	(write-blk stream (png-be4 (length data)))
+	(write-blk stream (char-be (length data) 4))
 	(write-blk stream kind)
 	(if (nempty? data) (write-blk stream data))
-	(write-blk stream (png-be4 (crc32 data (crc32 kind)))))
+	(write-blk stream (char-be (crc32 data (crc32 kind)) 4)))
 
 (defun png-rows (in out width height)
 	; (png-rows in out width height)
@@ -187,7 +178,7 @@
 	(defq pixmap (getf canvas +canvas_pixmap 0)
 		w (getf pixmap +pixmap_width 0) h (getf pixmap +pixmap_height 0))
 	(write-blk stream +png_signature)
-	(png-chunk-write stream "IHDR" (cat (png-be4 w) (png-be4 h) (char 8) (char 6) (char 0) (char 0) (char 0)))
+	(png-chunk-write stream "IHDR" (cat (char-be w 4) (char-be h 4) (char 8) (char 6) (char 0) (char 0) (char 0)))
 	(stages-save pixmap 32 stream (list
 			(stage "lib/image/png.inc" 'png-rows w h)
 			(stage "lib/streams/deflate.inc" 'deflate-compress :t)

@@ -22,7 +22,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./sqlite.inc")
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 ;module
 (env-push)

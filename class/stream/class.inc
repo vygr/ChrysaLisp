@@ -33,6 +33,8 @@
 	(dec-method :lisp_seek class/stream/lisp_seek :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_readchar class/stream/lisp_readchar :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_writechar class/stream/lisp_writechar :static (:r0 :r1) (:r0 :r1))
+	(dec-method :lisp_readchar_be class/stream/lisp_readchar_be :static (:r0 :r1) (:r0 :r1))
+	(dec-method :lisp_writechar_be class/stream/lisp_writechar_be :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_read_bits class/stream/lisp_read_bits :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_write_bits class/stream/lisp_write_bits :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_fill_bits class/stream/lisp_fill_bits :static (:r0 :r1) (:r0 :r1))

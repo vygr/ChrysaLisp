@@ -243,6 +243,12 @@ the checksum of an 8 and 3 name, each part of a long name has it
 (get-double str idx) -> double
 ```
 
+### get-double-be
+
+```code
+(get-double-be str idx) -> double
+```
+
 ### get-float
 
 ```code
@@ -283,8 +289,6 @@ the checksum of an 8 and 3 name, each part of a long name has it
 
 ```code
 (get-short-be str idx) -> num
-
-and signed
 ```
 
 ### get-str
@@ -323,7 +327,7 @@ and signed
 (get-ushort-be str idx) -> num
 
 a short of a file's or the net's bytes, the high byte first, at any
-place of them, not only an aligned one, (code-be)
+place of them, not only an aligned one
 ```
 
 ### getf
@@ -396,12 +400,6 @@ stopping, and the error was lost: once in a hundred or two
 
 ```code
 (insert seq pos seq) -> seq
-```
-
-### jpg-be
-
-```code
-two bytes high first, as a .jpg has its numbers
 ```
 
 ### let
@@ -506,20 +504,6 @@ if none is
 (pcase key symbols [(key|(key ...) body)] ...)
 ```
 
-### png-be
-
-```code
-(png-be data at) -> num
-
-four bytes high first, as a .png has its numbers
-```
-
-### png-be4
-
-```code
-four bytes high first
-```
-
 ### raise
 
 ```code
@@ -544,16 +528,34 @@ four bytes high first
 (read-int stream) -> num
 ```
 
+### read-int-be
+
+```code
+(read-int-be stream) -> num
+```
+
 ### read-long
 
 ```code
 (read-long stream) -> num
 ```
 
+### read-long-be
+
+```code
+(read-long-be stream) -> num
+```
+
 ### read-short
 
 ```code
 (read-short stream) -> num
+```
+
+### read-short-be
+
+```code
+(read-short-be stream) -> num
 ```
 
 ### read-ubyte
@@ -568,10 +570,24 @@ four bytes high first
 (read-uint stream) -> num
 ```
 
+### read-uint-be
+
+```code
+(read-uint-be stream) -> num
+```
+
 ### read-ushort
 
 ```code
 (read-ushort stream) -> num
+```
+
+### read-ushort-be
+
+```code
+(read-ushort-be stream) -> num
+
+the high byte first
 ```
 
 ### redefmacro
@@ -646,6 +662,12 @@ four bytes high first
 (set-double str idx num) -> str
 ```
 
+### set-double-be
+
+```code
+(set-double-be str idx double) -> str
+```
+
 ### set-float
 
 ```code
@@ -658,16 +680,36 @@ four bytes high first
 (set-int str idx num) -> str
 ```
 
+### set-int-be
+
+```code
+(set-int-be str idx num) -> str
+```
+
 ### set-long
 
 ```code
 (set-long str idx num) -> str
 ```
 
+### set-long-be
+
+```code
+(set-long-be str idx num) -> str
+```
+
 ### set-short
 
 ```code
 (set-short str idx num) -> str
+```
+
+### set-short-be
+
+```code
+(set-short-be str idx num) -> str
+
+the high byte first, at any place
 ```
 
 ### set-str
@@ -768,20 +810,6 @@ print the time for the body
 
 ```code
 (times num [body])
-```
-
-### tls-be
-
-```code
-(tls-be n byte_count) -> str
-
-a number as so many bytes, the high first, as TLS has its numbers
-```
-
-### tls-num
-
-```code
-(tls-num data at byte_count) -> num
 ```
 
 ### tracker-porta
@@ -1052,15 +1080,35 @@ an error in the body lets the lock go, then goes on up
 (write-int stream list|num) -> bytes
 ```
 
+### write-int-be
+
+```code
+(write-int-be stream list|num) -> bytes
+```
+
 ### write-long
 
 ```code
 (write-long stream list|num) -> bytes
 ```
 
+### write-long-be
+
+```code
+(write-long-be stream list|num) -> bytes
+```
+
 ### write-short
 
 ```code
 (write-short stream list|num) -> bytes
+```
+
+### write-short-be
+
+```code
+(write-short-be stream list|num) -> bytes
+
+the high byte first
 ```
 

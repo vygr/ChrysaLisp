@@ -273,6 +273,10 @@
 ; (char num [width]) -> str
 (ffi "class/str/lisp_code" code)
 ; (code str [width idx]) -> num
+(ffi "class/str/lisp_char_be" char-be)
+; (char-be num [width]) -> str
+(ffi "class/str/lisp_code_be" code-be)
+; (code-be str [width idx]) -> num
 (ffi "class/str/lisp_cmp" cmp)
 ; (cmp str str) -> + | 0 | -
 (ffi "class/str/lisp_save" save)
@@ -359,6 +363,10 @@
 ; (read-char stream [width]) -> :nil | num
 (ffi "class/stream/lisp_writechar" write-char)
 ; (write-char stream list|num [width]) -> bytes
+(ffi "class/stream/lisp_readchar_be" read-char-be)
+; (read-char-be stream [width]) -> :nil | num
+(ffi "class/stream/lisp_writechar_be" write-char-be)
+; (write-char-be stream list|num [width]) -> bytes
 (ffi "class/stream/lisp_readblk" read-blk)
 ; (read-blk stream bytes) -> :nil | str
 (ffi "class/stream/lisp_writeblk" write-blk)
@@ -543,6 +551,8 @@
 	+type_ptr 0 +type_pptr -1 +type_byte -2 +type_ubyte -3
 	+type_short -4 +type_ushort -5 +type_int -6 +type_uint -7
 	+type_long -8 +type_fixed -9 +type_double -10 +type_float -11
+	+type_short_be -12 +type_ushort_be -13 +type_int_be -14 +type_uint_be -15
+	+type_long_be -16 +type_double_be -17
 	defmacro `(,macro (n a &rest _)
 		(,if (,get n (,penv)) (,throw "Macro override !, use redefmacro ? !" n))
 		`(defq ,n (macro ,a ~_))))
@@ -1325,30 +1335,6 @@
 			(char (+ 0x80c0 (>> %0 6) (logand (<< %0 8) 0x3f00)) 2))
 		(:t (char %0))))
 
-(defun byte-swap (n width)
-	; (byte-swap num width) -> num
-	;the low width bytes of a number the other way about, the high first,
-	;of 2, 4 and 8 by shifts, of other widths a byte at a time
-	(case width
-		(1 (logand n 0xff))
-		(2 (logior (<< (logand n 0xff) 8) (logand (>> n 8) 0xff)))
-		(4 (logior (<< (logand n 0xff) 24) (<< (logand n 0xff00) 8) (logand (>> n 8) 0xff00) (logand (>> n 24) 0xff)))
-		(8 (logior (<< (logand n 0xff) 56) (<< (logand n 0xff00) 40) (<< (logand n 0xff0000) 24) (<< (logand n 0xff000000) 8)
-				(logand (>> n 8) 0xff000000) (logand (>> n 24) 0xff0000) (logand (>> n 40) 0xff00) (logand (>> n 56) 0xff)))
-		(:t (defq v 0)
-			(times width (setq v (logior (<< v 8) (logand n 0xff)) n (>> n 8)))
-			v)))
-
-(defun char-be (n width)
-	; (char-be num width) -> str
-	;a number as width bytes, the high byte first; (char) has the low first,
-	;and makes them, of 1 to 8
-	(if (<= 1 width 8) (char (byte-swap n width) width)
-		(defq out (list))
-		(while (>= (setq width (dec width)) 0)
-			(push out (char (logand (>> n (* width 8)) 0xff))))
-		(apply (const cat) out)))
-
 (defun byte-to-hex-str (%0)
 	; (byte-to-hex-str num) -> str
 	(hex-encode (char %0)))
@@ -1489,17 +1475,6 @@
 	; (get-long str idx) -> num
 	(static-qq (obj-get ,obj (+ +str_data ,idx) +type_long)))
 
-(defun code-be (s width &optional idx)
-	; (code-be str width [idx]) -> num
-	;a number of width bytes from idx, the high byte first, as a file or a
-	;protocol of the net has them; (code) has the low first, and reads them,
-	;of 1 to 8
-	(setd idx 0)
-	(if (<= 1 width 8) (byte-swap (code s width idx) width)
-		(defq n 0 e (+ idx width))
-		(while (< idx e) (setq n (+ (<< n 8) (get-ubyte s idx)) idx (inc idx)))
-		n))
-
 (defmacro get-double (obj idx)
 	; (get-double str idx) -> double
 	(static-qq (obj-get ,obj (+ +str_data ,idx) +type_double)))
@@ -1528,25 +1503,28 @@
 (defmacro get-ushort-be (obj idx)
 	; (get-ushort-be str idx) -> num
 	;a short of a file's or the net's bytes, the high byte first, at any
-	;place of them, not only an aligned one, (code-be)
-	(static-qq (code-be ,obj 2 ,idx)))
+	;place of them, not only an aligned one
+	(static-qq (obj-get ,obj (+ +str_data ,idx) +type_ushort_be)))
 
 (defmacro get-uint-be (obj idx)
 	; (get-uint-be str idx) -> num
-	(static-qq (code-be ,obj 4 ,idx)))
+	(static-qq (obj-get ,obj (+ +str_data ,idx) +type_uint_be)))
 
 (defmacro get-short-be (obj idx)
 	; (get-short-be str idx) -> num
-	;and signed
-	(static-qq (sign-extend (code-be ,obj 2 ,idx) 16)))
+	(static-qq (obj-get ,obj (+ +str_data ,idx) +type_short_be)))
 
 (defmacro get-int-be (obj idx)
 	; (get-int-be str idx) -> num
-	(static-qq (sign-extend (code-be ,obj 4 ,idx) 32)))
+	(static-qq (obj-get ,obj (+ +str_data ,idx) +type_int_be)))
 
 (defmacro get-long-be (obj idx)
 	; (get-long-be str idx) -> num
-	(static-qq (code-be ,obj 8 ,idx)))
+	(static-qq (obj-get ,obj (+ +str_data ,idx) +type_long_be)))
+
+(defmacro get-double-be (obj idx)
+	; (get-double-be str idx) -> double
+	(static-qq (obj-get ,obj (+ +str_data ,idx) +type_double_be)))
 
 (defmacro get-str (obj idx byte_count)
 	; (get-str str idx byte_count) -> str
@@ -1579,6 +1557,23 @@
 (defmacro set-float (obj idx val)
 	; (set-float str idx float) -> str
 	(static-qq (obj-set ,obj (+ +str_data ,idx) +type_float ,val)))
+
+(defmacro set-short-be (obj idx val)
+	; (set-short-be str idx num) -> str
+	;the high byte first, at any place
+	(static-qq (obj-set ,obj (+ +str_data ,idx) +type_short_be ,val)))
+
+(defmacro set-int-be (obj idx val)
+	; (set-int-be str idx num) -> str
+	(static-qq (obj-set ,obj (+ +str_data ,idx) +type_int_be ,val)))
+
+(defmacro set-long-be (obj idx val)
+	; (set-long-be str idx num) -> str
+	(static-qq (obj-set ,obj (+ +str_data ,idx) +type_long_be ,val)))
+
+(defmacro set-double-be (obj idx val)
+	; (set-double-be str idx double) -> str
+	(static-qq (obj-set ,obj (+ +str_data ,idx) +type_double_be ,val)))
 
 (defmacro set-str (obj idx val)
 	; (set-str str idx val) -> str
@@ -1739,6 +1734,27 @@
 	; (read-long stream) -> num
 	(static-qq (read-char ,s +long_size)))
 
+(defmacro read-ushort-be (s)
+	; (read-ushort-be stream) -> num
+	;the high byte first
+	(static-qq (read-char-be ,s ,(num (neg +short_size)))))
+
+(defmacro read-uint-be (s)
+	; (read-uint-be stream) -> num
+	(static-qq (read-char-be ,s ,(num (neg +int_size)))))
+
+(defmacro read-short-be (s)
+	; (read-short-be stream) -> num
+	(static-qq (read-char-be ,s +short_size)))
+
+(defmacro read-int-be (s)
+	; (read-int-be stream) -> num
+	(static-qq (read-char-be ,s +int_size)))
+
+(defmacro read-long-be (s)
+	; (read-long-be stream) -> num
+	(static-qq (read-char-be ,s +long_size)))
+
 (defmacro write-byte (s n)
 	; (write-byte stream list|num) -> bytes
 	(static-qq (write-char ,s ,n +byte_size)))
@@ -1754,6 +1770,19 @@
 (defmacro write-long (s n)
 	; (write-long stream list|num) -> bytes
 	(static-qq (write-char ,s ,n +long_size)))
+
+(defmacro write-short-be (s n)
+	; (write-short-be stream list|num) -> bytes
+	;the high byte first
+	(static-qq (write-char-be ,s ,n +short_size)))
+
+(defmacro write-int-be (s n)
+	; (write-int-be stream list|num) -> bytes
+	(static-qq (write-char-be ,s ,n +int_size)))
+
+(defmacro write-long-be (s n)
+	; (write-long-be stream list|num) -> bytes
+	(static-qq (write-char-be ,s ,n +long_size)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Compilation environment

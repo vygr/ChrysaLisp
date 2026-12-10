@@ -3951,7 +3951,7 @@ JSON interchange (`lib/net/json.inc`), and connection-pooled HTTP/1.1 client
 *	**`tls-handshake`, `tls-fill` / `tls-write` / `tls-seal` / `tls-open12`,
 	`tls-certificates` / `tls-verify`, `tls-client-hello` / `tls-server-hello`
 	/ `tls-server-kx` / `tls-keys` / `tls-prf` / `tls-label` / `tls-nonce` /
-	`tls-be` / `tls-vec` / `tls-scheme`**: TLS 1.3 and 1.2 for a client, a
+	`tls-vec` / `tls-scheme`**: TLS 1.3 and 1.2 for a client, a
 	connection's handshake, records sealed and opened, and the certificate
 	chain checked, `lib/net/tls.inc`.
 

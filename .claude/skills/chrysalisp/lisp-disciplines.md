@@ -971,9 +971,18 @@ new trap there with its test. Others to know:
 
 *	`get-short`, `get-int` and the other typed getters read memory at its
 	natural alignment, the VM's rule: a field of a file is at any place,
-	read it by `(code str width idx)`, `(code-be)` or `get-short-be` and
-	its like, signed by `(sign-extend v bits)`. `get-byte` is a signed
-	byte anywhere. A reader does not write its own. A native given a
+	read it by `(code str width idx)` or `(code-be)`, signed by
+	`(sign-extend v bits)`. `get-byte` is a signed byte anywhere. The high
+	byte first is native at every level, 2026-12-10: `(code-be)` and
+	`(char-be)` beside `(code)` and `(char)`, `(read-char-be)` and
+	`(write-char-be)` beside the stream's, with `read-uint-be` and the
+	rest over them, and the `+type_*_be` fields of `(obj-get)`,
+	`(obj-set)`, `(buf-get)` and `(buf-set)`, at any place, which
+	`get-short-be`, `set-int-be`, `get-double-be` and their like are.
+	`(code-be)` refuses a read past the end of its str; a `get-*-be` is
+	bound, as a `get-*` is, by the heap cell the str is in, so of a file's
+	bytes, which may be cut short, `(code-be)` is the reader, and the
+	faster. A reader does not write its own. A native given a
 	file's bytes is held to the same: its 16 bits are two loads of a
 	byte, as `media_widen` of `lib/media/lisp_tracker.vp` has them, and
 	`./run_tui.sh -V` says each load that is not at its alignment.

@@ -12,13 +12,13 @@
 	(hex-encode (tls-label tt_secret "derived" (sha256 "") 32)))
 (assert-eq "the nonce of record 5, the iv xor its number" "2F41C846A431A163814BCD74"
 	(hex-encode (tls-nonce (second (tls-keys tt_secret)) 5)))
-(assert-eq "a number high byte first" "000102" (hex-encode (tls-be 258 3)))
+(assert-eq "a number high byte first" "000102" (hex-encode (char-be 258 3)))
 
 ;the server's CertificateVerify, signed by OpenSSL: 64 spaces, the words,
 ;a 0 and the hash of the handshake so far, by P-256 and by RSA PSS
 (defun tt-cv (scheme sig)
-	(defq body (cat (tls-be scheme 2) (tls-be (length sig) 2) sig))
-	(cat (char 15) (tls-be (length body) 3) body))
+	(defq body (cat (char-be scheme 2) (char-be (length sig) 2) sig))
+	(cat (char 15) (char-be (length body) 3) body))
 (defq tt_handshake "a handshake, as far as the Certificate"
 	tt_ec (scatter (Emap) :key_kind :p256 :key (hex-decode "0421E961B995369C767E93869B516209AFF15A030C3498AD03475DBDCC53E58945F6ED589B44EFB50BE876C8BBDC1D12495A613BCB2456E84BFE9DC6B812AD13F3"))
 	tt_rsa (scatter (Emap) :key_kind :rsa :key (list (hex-decode "DBC35178CF134DE4BD108AE4368725EC05EBCDFE4AC1C892ADFCD0FCB662072822F116F06F7D8425660AE64C3D351EB9B8F4C0FEB67516A89C1BC93483806BC05D77EACE78E83B76F67E8C4AB79E0E3B340BBFDE2EFBFC7F14C6FE5A4CEF93108A954A7213A7B58DF378C77F85AE9CE01A4B7C55602CAC4376EC03EB4FAF181250744844DDDE60BAC907FCA99E5ECA1F278DF21FCE76E8D21A34750D8311F0824FD0C332E8BC481665DC3628DC54E4CFCD2948389A0D27813E20397C12125BEF646FFCD4D8C4C43ABD00CA8BF567A8B362C088002A6E7908B761C67DD827270907BADAADDA69B3C1920C6C82AF89DA06DF484BF6BEC481797140B95D818C0B77") (hex-decode "010001")))
@@ -34,8 +34,8 @@
 
 ;a Certificate message of the test chain, as a server sends it
 (defun tt-der (name) (first (x509-pem (file-stream (cat "tests/crypto/data/x509_" name ".pem")))))
-(defq tt_certs (tls-certificates (cat (char 11) (tls-be 0 3) (char 0)
-			(tls-vec 3 (apply (const cat) (map (# (cat (tls-vec 3 (tt-der %0)) (tls-be 0 2))) '("leaf" "issuer")))))))
+(defq tt_certs (tls-certificates (cat (char 11) (char-be 0 3) (char 0)
+			(tls-vec 3 (apply (const cat) (map (# (cat (tls-vec 3 (tt-der %0)) (char-be 0 2))) '("leaf" "issuer")))))))
 (assert-eq "the certificates of a Certificate" 2 (length tt_certs))
 (assert-eq "each read" "(\qtest.example\q \q*.wild.example\q)" (str (. (first tt_certs) :find :names)))
 (assert-eq "and they go up to the root" :nil
@@ -52,11 +52,11 @@
 ;whole handshake
 (defun tt-sh (random suite ext)
 	;ext :nil, and there is no block of them at all, as 1.2 allows
-	(defq body (cat (tls-be 0x0303 2) random (char 0) (tls-be suite 2) (char 0) (if ext (tls-vec 2 ext) "")))
-	(cat (char 2) (tls-be (length body) 3) body))
+	(defq body (cat (char-be 0x0303 2) random (char 0) (char-be suite 2) (char 0) (if ext (tls-vec 2 ext) "")))
+	(cat (char 2) (char-be (length body) 3) body))
 (defq tt_random (apply (const cat) (map! (# (char (+ (!) 1))) '() 0 32)))
 (assert-eq "1.2, AES-128-GCM, the keys of the whole handshake"
-	(str (list 0x0303 0xc02f tt_random :nil :t)) (str (tls-server-hello (tt-sh tt_random 0xc02f (cat (tls-be 23 2) (tls-be 0 2))))))
+	(str (list 0x0303 0xc02f tt_random :nil :t)) (str (tls-server-hello (tt-sh tt_random 0xc02f (cat (char-be 23 2) (char-be 0 2))))))
 (assert-eq "1.2, ChaCha20, not, no extensions at all" (str (list 0x0303 0xcca8 tt_random :nil :nil)) (str (tls-server-hello (tt-sh tt_random 0xcca8 :nil))))
 (assert-eq "a suite not offered is not taken" :nil (tls-server-hello (tt-sh tt_random 0x009c "")))
 (assert-eq "nor a server of 1.2 whose random says it has 1.3" :nil
@@ -66,9 +66,9 @@
 ;key of the certificate, by OpenSSL with a key made for this, RSA by
 ;PKCS #1 v1.5 and P-256
 (defun tt-ske (scheme sig)
-	(defq body (cat (char 3) (tls-be 0x001d 2) (char 32) (apply (const cat) (map! (# (char (!))) '() 100 132))
-			(tls-be scheme 2) (tls-vec 2 sig)))
-	(cat (char 12) (tls-be (length body) 3) body))
+	(defq body (cat (char 3) (char-be 0x001d 2) (char 32) (apply (const cat) (map! (# (char (!))) '() 100 132))
+			(char-be scheme 2) (tls-vec 2 sig)))
+	(cat (char 12) (char-be (length body) 3) body))
 (defq tt_cr (apply (const cat) (map! (lambda () (char 1)) '() 0 32))
 	tt_sr (apply (const cat) (map! (lambda () (char 2)) '() 0 32))
 	tt_point (apply (const cat) (map! (# (char (!))) '() 100 132))

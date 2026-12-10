@@ -16,9 +16,13 @@ docs/reference/vp_classes/str.cwb
 
 ### (char num [width]) -> str
 
+### (char-be num [width]) -> str
+
 ### (cmp str str) -> + | 0 | -
 
 ### (code str [width idx]) -> num
+
+### (code-be str [width idx]) -> num
 
 ### (compress str tab_width idx) -> str
 

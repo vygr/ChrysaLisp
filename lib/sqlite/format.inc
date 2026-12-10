@@ -4,10 +4,10 @@
 ; A database is pages of one size, a power of two from 512 to 65536, the
 ; first holding the file's 100 byte header before its own b-tree page. Every
 ; number of the format is big-endian and most sit at odd places, so they are
-; read by the byte, (code-be) and the (get-*-be) family, never by an aligned
-; reader. Varints carry rowids, lengths and serial types: 1 to 9 bytes, 7
-; bits each high first, the top bit saying more follows, the ninth a whole
-; 8 bits.
+; read by (code-be), a native that takes them anywhere and refuses a read
+; past the end of what it is given. Varints carry rowids, lengths and serial
+; types: 1 to 9 bytes, 7 bits each high first, the top bit saying more
+; follows, the ninth a whole 8 bits.
 ;
 ; A row is a record: a header, its own size then a serial type a column,
 ; and the values. A table is a b-tree of rowids, its rows only in its
@@ -27,7 +27,7 @@
 (defq +sqlite_header_size 100 +sqlite_index_interior 2 +sqlite_table_interior 5
 	+sqlite_index_leaf 10 +sqlite_table_leaf 13)
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 ;module
 (env-push)
@@ -259,12 +259,12 @@
 	(defq l (sqlite-local u p table))
 	(if (= l p) (slice data at (+ at p))
 		(defq parts (list (slice data at (+ at l))) left (- p l)
-			next (get-uint-be data (+ at l)) pages (/ (length data) ps))
+			next (code-be data 4 (+ at l)) pages (/ (length data) ps))
 		(while (> left 0)
 			(unless (<= 1 next pages) (throw "SQLite overflow page out of the file !" next))
 			(defq base (* (dec next) ps) n (min left (- u 4)))
 			(push parts (slice data (+ base 4) (+ base 4 n)))
-			(setq left (- left n) next (get-uint-be data base)))
+			(setq left (- left n) next (code-be data 4 base)))
 		(apply (const cat) parts)))
 
 ;;;;;;;;;;;;;;;;;
@@ -282,31 +282,31 @@
 			((> (setq seen (inc seen)) pages) (throw "SQLite b-tree has a loop !" root))
 			((not (<= 1 item pages)) (throw "SQLite page out of the file !" item))
 			(:t (defq base (* (dec item) ps) h (if (= item 1) (+ base +sqlite_header_size) base)
-					pt (get-ubyte data h) nc (get-ushort-be data (+ h 3)))
+					pt (get-ubyte data h) nc (code-be data 2 (+ h 3)))
 				(case pt
 					(+sqlite_table_leaf
 						(defq i -1 ptrs (+ h +sqlite_leaf_head))
 						(while (< (setq i (inc i)) nc)
-							(bind '(p at) (sqlite-varint data (+ base (get-ushort-be data (+ ptrs (* i 2))))))
+							(bind '(p at) (sqlite-varint data (+ base (code-be data 2 (+ ptrs (* i 2))))))
 							(bind '(rowid at) (sqlite-varint data at))
 							(push out (list rowid (sqlite-payload data ps u at p :t)))))
 					(+sqlite_table_interior
 						(defq i nc ptrs (+ h +sqlite_interior_head))
-						(push stack (get-uint-be data (+ h 8)))
+						(push stack (code-be data 4 (+ h 8)))
 						(while (>= (setq i (dec i)) 0)
-							(push stack (get-uint-be data (+ base (get-ushort-be data (+ ptrs (* i 2))))))))
+							(push stack (code-be data 4 (+ base (code-be data 2 (+ ptrs (* i 2))))))))
 					(+sqlite_index_leaf
 						(defq i -1 ptrs (+ h +sqlite_leaf_head))
 						(while (< (setq i (inc i)) nc)
-							(bind '(p at) (sqlite-varint data (+ base (get-ushort-be data (+ ptrs (* i 2))))))
+							(bind '(p at) (sqlite-varint data (+ base (code-be data 2 (+ ptrs (* i 2))))))
 							(push out (sqlite-payload data ps u at p :nil))))
 					(+sqlite_index_interior
 						(defq i nc ptrs (+ h +sqlite_interior_head))
-						(push stack (get-uint-be data (+ h 8)))
+						(push stack (code-be data 4 (+ h 8)))
 						(while (>= (setq i (dec i)) 0)
-							(defq at (+ base (get-ushort-be data (+ ptrs (* i 2)))))
+							(defq at (+ base (code-be data 2 (+ ptrs (* i 2)))))
 							(bind '(p pat) (sqlite-varint data (+ at 4)))
-							(push stack (sqlite-payload data ps u pat p :nil) (get-uint-be data at))))
+							(push stack (sqlite-payload data ps u pat p :nil) (code-be data 4 at))))
 					(:t (throw "SQLite page of no b-tree type !" (list item pt)))))))
 	out)
 
@@ -495,18 +495,18 @@
 	(unless (and (>= (length data) +sqlite_header_size)
 			(eql (slice data 0 16) +sqlite_magic))
 		(throw "SQLite file has no magic !" (slice data 0 (min 16 (length data)))))
-	(defq ps (get-ushort-be data 16) ps (if (= ps 1) 65536 ps)
-		reserved (get-ubyte data 20) counter (get-uint-be data 24)
-		pages (get-uint-be data 28) format (get-uint-be data 44) encoding (get-uint-be data 56))
+	(defq ps (code-be data 2 16) ps (if (= ps 1) 65536 ps)
+		reserved (get-ubyte data 20) counter (code-be data 4 24)
+		pages (code-be data 4 28) format (code-be data 4 44) encoding (code-be data 4 56))
 	(unless (and (>= ps 512) (= (logand ps (dec ps)) 0) (<= ps 65536))
 		(throw "SQLite page size not a power of two !" ps))
 	(when (> (get-ubyte data 19) 2) (throw "SQLite read version too new !" (get-ubyte data 19)))
 	(unless (<= 1 format 4) (throw "SQLite schema format not known !" format))
 	(unless (<= encoding 1) (throw "SQLite text not UTF-8 !" encoding))
 	;the size held is good only if written by a version that kept it
-	(if (or (= pages 0) (/= counter (get-uint-be data 92)))
+	(if (or (= pages 0) (/= counter (code-be data 4 92)))
 		(setq pages (/ (length data) ps)))
-	(list ps reserved pages counter (get-uint-be data 40) format encoding (get-uint-be data 52)))
+	(list ps reserved pages counter (code-be data 4 40) format encoding (code-be data 4 52)))
 
 (defun sqlite-header-str (old ps reserved pages counter cookie)
 	; (sqlite-header-str old page_size reserved pages counter cookie) -> str

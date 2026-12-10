@@ -48,10 +48,6 @@
 ;K as one nums of 64, its rows one after the other, for the native IDCT
 (defq *jpg_kflat* (apply (const cat) *jpg_k*))
 
-(defmacro jpg-be (data at)
-	;two bytes high first, as a .jpg has its numbers
-	(static-qq (code-be ,data 2 ,at)))
-
 ;the codes of the standard's K.3, of luma and of chroma, (counts values), for
 ;a file that has none of its own, as Motion JPEG's frames have not
 (defq +jpg_k3_dc ''(
@@ -95,7 +91,7 @@
 			(defq at 0)
 			(while (< at (length data))
 				(defq pq (>> (code data 1 at) 4) tq (logand (code data 1 at) 3) at (inc at)
-					q (reduce! (# (push %0 (if (= pq 0) (code data 1 (+ at (!))) (jpg-be data (+ at (* 2 (!))))))) '() (cap 64 (nums)) 0 64))
+					q (reduce! (# (push %0 (if (= pq 0) (code data 1 (+ at (!))) (code-be data 2 (+ at (* 2 (!))))))) '() (cap 64 (nums)) 0 64))
 				(elem-set (. out :find :quant) tq q)
 				(setq at (+ at (* 64 (if (= pq 0) 1 2)))))
 			:t)
@@ -108,10 +104,10 @@
 				(elem-set (. out :find (if (= tc 0) :dc :ac)) th (list lens vals))
 				(setq at (+ at 17 n)))
 			:t)
-		((= kind 0xdd) (. out :insert :restart (jpg-be data 0)) :t)
+		((= kind 0xdd) (. out :insert :restart (code-be data 2 0)) :t)
 		((<= 0xc0 kind 0xc2) ;baseline, extended or progressive: height width, and
 			;each component
-			(scatter out :height (jpg-be data 1) :width (jpg-be data 3) :progressive (= kind 0xc2)
+			(scatter out :height (code-be data 2 1) :width (code-be data 2 3) :progressive (= kind 0xc2)
 				:comps (map! (# (list (code data 1 (+ 6 (* 3 (!)))) (>> (code data 1 (+ 7 (* 3 (!)))) 4)
 							(logand (code data 1 (+ 7 (* 3 (!)))) 15) (logand (code data 1 (+ 8 (* 3 (!)))) 3))) '() 0 (min 4 (code data 1 5))))
 			:t)
@@ -142,10 +138,10 @@
 			((= (code m 1 1) 0xd8))
 			((= (code m 1 1) 0xd9) (setq going :nil))
 			((<= 0xd0 (code m 1 1) 0xd7))
-			(:t (defq kind (code m 1 1) lb (read-blk stream 2))
+			(:t (defq kind (code m 1 1) len (read-ushort-be stream))
 				(cond
-					((or (not lb) (< (length lb) 2)) (setq going :nil))
-					(:t (defq len (- (jpg-be lb 0) 2) data (if (> len 0) (read-blk stream len) ""))
+					((not len) (setq going :nil))
+					(:t (defq len (- len 2) data (if (> len 0) (read-blk stream len) ""))
 						(cond
 							((or (not data) (< (length data) len)) (setq going :nil))
 							((not (jpg-segment out kind data))
@@ -337,10 +333,10 @@
 			(cond
 				((= m 0xd9) (setq m :nil))
 				((<= 0xd0 m 0xd7) (setq m (jpg-next-marker reader in)))
-				(:t (defq lb (read-blk in 2))
+				(:t (defq len (read-ushort-be in))
 					(cond
-						((or (not lb) (< (length lb) 2)) (setq m :nil))
-						(:t (defq len (- (jpg-be lb 0) 2) data (if (> len 0) (read-blk in len) ""))
+						((not len) (setq m :nil))
+						(:t (defq len (- len 2) data (if (> len 0) (read-blk in len) ""))
 							(cond
 								((or (not data) (< (length data) len)) (setq m :nil))
 								((jpg-segment head m data) (setq m (jpg-next-marker reader in)))

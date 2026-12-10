@@ -33,6 +33,28 @@
 (assert-eq "read-short of a low bit is not" 256 (read-short ms))
 (assert-eq "read-int of a low bit is not" 0x7fffff01 (read-int ms))
 
+;the high byte first, as a file or the net has them
+(defq bs (memory-stream))
+(write-short-be bs 0x1234)
+(write-int-be bs (list 0x80000001 7))
+(write-long-be bs -2)
+(write-char-be bs 0xabcdef 3)
+(stream-seek bs 0 0)
+(assert-eq "write-*-be the high byte first" "12348000000100000007FFFFFFFFFFFFFFFEABCDEF"
+	(hex-encode (read-blk bs 21)))
+(stream-seek bs 0 0)
+(assert-eq "read-ushort-be" 0x1234 (read-ushort-be bs))
+(assert-eq "read-uint-be" 0x80000001 (read-uint-be bs))
+(assert-eq "read-int-be" 7 (read-int-be bs))
+(assert-eq "read-long-be" -2 (read-long-be bs))
+(assert-eq "read-char-be of 3" 0xabcdef (read-char-be bs -3))
+(stream-seek bs 2 0)
+(assert-eq "read-int-be signed by its first byte" (- 1 0x80000000) (read-int-be bs))
+(stream-seek bs 0 0)
+(assert-eq "read-short-be of a low first byte" 0x1234 (read-short-be bs))
+(assert-eq "read-char-be signed of 3" (- 0x800000 0x1000000) (read-char-be bs 3))
+(assert-eq "read-char-be past the end" :nil (read-char-be (string-stream "\x01") 2))
+
 ; Additional Stream tests
 (defq ms2 (memory-stream))
 (write-char ms2 (ascii-code "A"))

@@ -34,6 +34,8 @@ docs/reference/vp_classes/stream.cwb
 
 ### (read-char stream [width]) -> :nil | num
 
+### (read-char-be stream [width]) -> :nil | num
+
 ### (read-line stream) -> :nil | str
 
 ### (stream-seek stream offset whence) -> stream
@@ -45,6 +47,8 @@ docs/reference/vp_classes/stream.cwb
 ### (write-blk stream str) -> bytes
 
 ### (write-char stream list|num [width]) -> bytes
+
+### (write-char-be stream list|num [width]) -> bytes
 
 ### (write-line stream str) -> bytes
 
