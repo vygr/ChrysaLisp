@@ -20,7 +20,7 @@ docs/reference/vp_classes/sys_mail.cwb
 
 ### (mail-select mboxs) -> idx
 
-### (mail-send mbox obj)
+### (mail-send mbox str)
 
 ### (mail-timeout mbox ns id) -> mbox
 

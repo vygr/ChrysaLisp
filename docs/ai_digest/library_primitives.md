@@ -243,7 +243,7 @@ Location-transparent inter-process communication built on ephemeral, disposable
 
 *	**`mail-send`**: Dispatches a message to a destination `netid`.
 
-	*	`(mail-send mbox obj)`
+	*	`(mail-send mbox str)`
 
 *	**`mail-timeout`**: Schedules a timeout signal message sent to a mailbox.
 	Passing `0` cancels the timeout.

@@ -249,11 +249,13 @@ of Lisp "cells" or "tagging" on top of the VP objects for common types.
 
 		* Pointers to core FFI function objects (`func_ffi`, `func_lambda`).
 
-		* Its own evaluation `stack`, `nextsym` counter for `gensym`, etc.
+		* A pool of argument lists (`args_pool`) and of environments
+		  (`env_pool`) for calls, the `nextsym` counter for `gensym`, etc.;
+		  evaluation runs on the task's own stack.
 
 	* The methods of the `:lisp` class (e.g., `:read`, `:repl_eval`, `:repl_apply`,
-	  `:lisp_add`) implement the Lisp language primitives and REPL functionality,
-	  operating on other VP objects.
+	  `:env_bind`, `:lisp_if`) implement the Lisp language primitives and REPL
+	  functionality, operating on other VP objects; `+` is `:lisp_add` of `:num`.
 
 ## Level 4: Memory Management in Lisp Code
 

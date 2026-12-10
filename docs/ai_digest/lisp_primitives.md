@@ -1399,9 +1399,11 @@ Object-oriented dispatch, class inheritance, and property modeling.
 
 	*	`(lower field | (field sym) ...)`
 
-*	**`type-of`**: Returns the type inheritance chain of an object.
+*	**`type-of`**: Returns the type inheritance chain of an object, the
+	classes it is built on in order, `:obj` left out, and its own class last,
+	so `(type-of (list))` is `(:seq :array :list)`.
 
-	*	`(type-of obj) -> (... :obj)`
+	*	`(type-of obj) -> (... class)`
 
 *	**`hash`**: Computes an object's numeric hash code.
 
@@ -1505,9 +1507,10 @@ Location-transparent messaging using ephemeral `netid` addresses.
 
 	*	`(mail-select mboxs) -> idx`
 
-*	**`mail-send`**: Dispatches a message to a destination `netid`.
+*	**`mail-send`**: Dispatches a message to a destination `netid`. The message
+	is a str, or a class built on one.
 
-	*	`(mail-send mbox obj)`
+	*	`(mail-send mbox str)`
 
 *	**`mail-timeout`**: Schedules a timeout signal delivered to a mailbox.
 

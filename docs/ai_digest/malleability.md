@@ -163,10 +163,10 @@ become performance assets.
 
 1.  **The Code:** A programmer writes `(. my_button :draw)`.
 
-2.  **Macro Expansion:** The `.` macro (from `lib/class/class.inc`) expands
-    this into code that will first find the object's vtable, then find the
-    method within it, and finally call it: `((. my_button :vtable :find
-    :draw) my_button)`.
+2.  **Native Dispatch:** `.` is no macro at all but a native method, in
+    `:lisp :lisp_mcall`, `class/lisp/lisp_apply.vp`. With no expansion it
+    finds the object's `:vtable`, finds the method within it, and applies
+    that method to the object and the rest of the arguments it was given.
 
 3.  **`:vtable` Lookup (O(1)):** The system looks up the `:vtable` symbol on
     the `my_button` object (`:hmap`). By convention, `:vtable` is the first

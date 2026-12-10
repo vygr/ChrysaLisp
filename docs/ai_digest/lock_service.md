@@ -44,13 +44,15 @@ service uses standard message passing through a registered mailbox name.
 "service/lock/app.inc" "(enums +lock_type" "+lock_history"
 ```
 
-The protocol supports three operation types:
+The protocol supports four operation types:
 
 *	`+lock_type_claim` (0): Request shared or exclusive access to a path.
 
 *	`+lock_type_release` (1): Relinquish an existing lock on a path.
 
 *	`+lock_type_history` (2): Query recent lock activity from the audit buffer.
+
+*	`+lock_type_cancel` (3): Withdraw a claim a caller gave up waiting for.
 
 And two locking modes:
 
@@ -72,14 +74,15 @@ Client tasks locate the lock service dynamically via the system mail registry:
 "service/lock/app.inc" "(defun ensure-lock-service" ""
 ```
 
-*	`lock-service` queries `(mail-enquire "@Lock,")` to find the registered
-	mailbox across the local or remote cluster nodes, parsing and returning its
-	24-byte `netid`.
+*	`lock-service` is `(mail-first "@Lock")`, the 24-byte `netid` of the
+	registered `@Lock` mailbox across the local or remote cluster nodes, or
+	`:nil` when there is none.
 
-*	`ensure-lock-service` wraps `lock-service` with retry polling (up to 50
-	iterations with a 10 ms sleep interval), providing a 500 ms grace window to
-	absorb startup scheduling races when nodes or services initialize
-	asynchronously.
+*	`ensure-lock-service` waits for `lock-service` with `(mail-await
+	lock-service :nil :nil 2000000)`, up to two seconds, to absorb startup
+	scheduling races when nodes or services initialize asynchronously: a
+	service may not be heard of in the first moments of a session, and a slow
+	machine with a lot to do takes its time to hear of one.
 
 ### Client API
 
@@ -291,7 +294,7 @@ property that `every` evaluates up to the minimum length of both sequences:
 
 ## Queueing and Scheduling Architecture
 
-The service maintains four internal lists in `main`:
+The service maintains eight lists in `main`:
 
 *	`lock_writes`: Currently granted exclusive write lock records.
 
@@ -302,6 +305,19 @@ The service maintains four internal lists in `main`:
 *	`lock_pending`: Unfulfilled claim requests waiting in FIFO order.
 
 *	`lock_history`: Bounded circular audit trail of recent lock operations.
+
+*	`lock_known`: Every node the service has been routed to, so a node not yet
+	routed to is not taken for dead.
+
+*	`lock_gone`: Nodes missing from the routes, and since when, so their absence
+	can be timed against `+lock_node_grace`.
+
+*	`lock_granted`: The claims granted, as `(reply time)`, kept for a lease.
+
+*	`lock_cancelled`: The cancels of claims that have not come yet, as `(reply
+	time)`. Mail has no order over more than one route, so a cancel can come
+	before its claim, and that claim is dropped as it comes: it would be
+	granted to nobody.
 
 ### Path-Wise Strict FIFO Draining
 
@@ -327,9 +343,9 @@ To eliminate starvation while preserving maximum concurrency:
 4.	Requests on independent, disjoint paths do not conflict with `blocked` and
 	are granted immediately without head-of-line delays.
 
-5.	When requests are submitted, the caller's node ID is merged with
-	`(lisp-nodes)` to bypass potential cluster-wide eventual consistency lag
-	when new nodes join and immediately issue lock claims.
+5.	A claim records the caller's node, taken from `(task-nodeid reply_id)`, and
+	every node in `(lisp-nodes)` is added to `lock_known`, so a node not yet
+	routed to is never taken for dead.
 
 ## Fault Tolerance and Expiration
 
@@ -349,9 +365,12 @@ Every `reply_id` is a 24-byte `netid` tuple containing an 8-byte mailbox ID and 
 When a node reboots, the kernel generates a brand-new, random `node_id`. The old
 `node_id` is purged from `(lisp-nodes)` across the cluster.
 
-If `(find (task-nodeid (pfind rec :reply)) nodes)` fails, the node that claimed
-the lock is dead. The service immediately revokes the lock and reclaims the
-resource without waiting for a lease timeout.
+`purge-expired` takes a write record's node from `(pfind rec :node)`. A node
+counts as dead only if it was in `lock_known`, is gone from the routes, and has
+stayed gone longer than `+lock_node_grace` (5 seconds), its absence timed in
+`lock_gone`; the routes shift about while a network settles, and a node missed
+for a moment would have its claims dropped. Writes are revoked at once, and a
+read only when its lease expires.
 
 ### 2. Caller Timeout Pruning (Ghost Lock Prevention)
 
@@ -359,10 +378,12 @@ In `lock-claim-rpc`, the client creates a transient mailbox `mbox` and awaits
 confirmation using `mail-read-timeout`. When that timeout expires, the RPC
 exits and `mbox` is immediately deallocated by reference counting.
 
-If a pending request waits in `lock_pending` longer than its client timeout
-(`timeout`), the client has already abandoned the call. `merge-locks` discards
-the expired request from `lock_pending` rather than granting a lock that will
-never be released.
+On that timeout `lock-claim-rpc` sends `+lock_type_cancel`, and the service
+withdraws the claim there, whether it is still waiting or already granted.
+`merge-locks` drops a pending request from `lock_pending` after twice its
+timeout, rather than granting a lock that will never be released: that is
+for a caller that could not cancel, and waits twice as long so the cancel
+comes first.
 
 ### 3. Active Lease Expiration (TTL)
 
@@ -385,8 +406,9 @@ circular buffer:
 	for example `"docs/ai_digest/lock_service.md (lock write)"` or
 	`"fonts/OpenSans.ctf (unlock read)"`.
 
-*	When the buffer exceeds `+lock_max_history` (128 entries), older events are
-	evicted in-place via `(erase history 0 ...)`.
+*	Once the buffer reaches twice `+lock_max_history` (256 entries) it is cut
+	back in place to the last 128, the trim done only then, so it does not run
+	on every lock.
 
 *	**TUI `locks` Command:** The CLI tool `cmd/locks.lisp` queries
 	`(lock-history-rpc)` and prints recent lock transitions directly in the
@@ -394,9 +416,9 @@ circular buffer:
 
 *	**Automated Verification:** System unit tests (`tests/system/test_lock.lisp`)
 	inspect `(lock-history-rpc)` to verify that single-file commands (`save`,
-	`cat`, `ctf`, `files-depends`), multi-file nested locking commands (`diff`,
-	`patch`), and cleanup operations (`rm`) acquire and release the correct lock
-	modes and paths.
+	`cat`, `ctf`), multi-file nested locking commands (`diff`, `patch`), and
+	cleanup operations (`rm`) acquire and release the correct lock modes and
+	paths.
 
 ## Service Implementation
 

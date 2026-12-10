@@ -95,7 +95,7 @@ in mind:
 
     * **Native Iteration Primitives:** `(each!)`, `(some!)`, `(map!)`,
     `(reduce!)` are the workhorses, implemented directly in performant VP
-    code (`class/seq/lisp_each.vp`, etc.). They operate on slices, allow
+    code (`class/seq/lisp_pling.vp`, etc.). They operate on slices, allow
     multiple input sequences, and provide the `(!)` special form to access
     the current index.
 
@@ -222,9 +222,8 @@ around performant VP code (see `class/lisp/root.inc` and various `lisp.vp`
 files).
 
 * **`(assign)`:** Lisp code, especially within VP function definitions,
-can use the `(assign)` macro, a Lisp function run as the code is
-assembled, bridging Lisp's symbolic manipulation with efficient,
-register-level code generation.
+can use the `(assign)` function, Lisp run as the code is assembled, bridging
+Lisp's symbolic manipulation with efficient, register-level code generation.
 
 ### Error Handling: Pragmatic and Performant
 

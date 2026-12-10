@@ -1,9 +1,9 @@
 # The ChrysaLisp Network Stack: URL, JSON, HTTP/1.1 and HTTPS
 
 This document provides a comprehensive technical overview of the modern network
-stack and data interchange libraries located in `lib/net/`, the TLS 1.3 client
-that HTTPS runs over and the cryptography under it in `lib/crypto/`, together
-with the `cmd/nettest.lisp` and `cmd/curl.lisp` command-line utilities.
+stack and data interchange libraries located in `lib/net/`, the TLS 1.3 and
+1.2 client that HTTPS runs over and the cryptography under it in `lib/crypto/`,
+together with the `cmd/nettest.lisp` and `cmd/curl.lisp` command-line utilities.
 
 The network stack bridges ChrysaLisp's message-based distributed actor
 architecture with standard Internet protocols. Built entirely in idiomatic
@@ -219,7 +219,7 @@ Procedure Calls (RPC):
 docs/diagrams/http_client.cwb
 ```
 
-* `(net-service)` discovers the active service mailbox using `(mail-enquire "@Net,")`.
+* `(net-service)` finds the mailbox of the running service with `(mail-first "@Net")`.
 
 * `(net-open-rpc host port)` establishes a TCP connection, returning a pair of
   connected streams: `(client_in client_out)`.
@@ -229,12 +229,13 @@ docs/diagrams/http_client.cwb
 ### 4.2. Connection Pooling (`+http_pool`)
 
 To eliminate TCP handshake latency on repeated requests, `http.inc` maintains a
-private, host-keyed connection pool (`+http_pool`). Plain HTTP only: an HTTPS
-connection is opened for each request and closed after it, see section 5.
+private connection pool (`+http_pool`), keyed `[https:]host:port`. Plain HTTP
+and HTTPS alike are kept, so a reused HTTPS connection is not handshaken and
+the server is not checked again, see section 5.
 
 1. **Checkout (`http-pool-checkout`):**
 
-   * Retrieves idle sockets keyed by `"host:port"`.
+   * Retrieves idle sockets keyed by `"host:port"` or `"https:host:port"`.
 
    * Validates socket liveness using `(mail-validate (in-mbox in))`.
 
@@ -242,8 +243,8 @@ connection is opened for each request and closed after it, see section 5.
      `(mail-poll (list (in-mbox in)))`. If the server sent a FIN or RST packet
      while idle, the stale connection is discarded and closed immediately.
 
-   * If no valid pooled connection exists, a new socket is opened via
-     `net-open-rpc`.
+   * If no valid pooled connection exists, a new one is opened via
+     `net-open-rpc`, or by `tls-open` for https.
 
 2. **Checkin (`http-pool-checkin`):**
 
@@ -322,28 +323,34 @@ Responses are returned as a persistent hash map (`pmap`):
 The helper `(http-body-str resp)` extracts the entire body stream as a single
 string and resets the stream position to 0.
 
-## 5. HTTPS: the TLS 1.3 Client (`lib/net/tls.inc`)
+## 5. HTTPS: the TLS 1.3 and 1.2 Client (`lib/net/tls.inc`)
 
-`https://` URLs go over a TLS 1.3 client, RFC 8446, written in ChrysaLisp
-with no host library: the key exchange, the cipher, the hashes and the
-signature checks are all in `lib/crypto/`. `http-request` sees the scheme and
-calls `tls-open` in place of taking a pooled socket; everything after that,
-headers, chunked bodies, `dest_stream`, is the same code.
+`https://` URLs go over a TLS client, RFC 8446 for 1.3 and RFC 5246 for 1.2,
+written in ChrysaLisp with no host library: the key exchange, the cipher, the
+hashes and the signature checks are all in `lib/crypto/`. `http-request` takes
+a pooled connection for the scheme and host, and for https a new one is made
+by `tls-open`; everything after that, headers, chunked bodies, `dest_stream`,
+is the same code.
 
 ### 5.1. What It Speaks
 
-The client offers exactly one way to talk:
+The client offers two versions to talk:
 
-* **Version:** TLS 1.3 only.
-* **Key exchange:** an X25519 key share (`lib/crypto/x25519.inc`, RFC 7748).
-* **Cipher suite:** `TLS_CHACHA20_POLY1305_SHA256` (`lib/crypto/chacha20.inc`,
-  `poly1305.inc`, `aead.inc`, RFC 8439).
-* **Key schedule:** HKDF over HMAC-SHA-256 (`lib/crypto/hkdf.inc`, RFC 5869),
-  the labels of RFC 8446 section 7.1.
+* **TLS 1.3** (RFC 8446): an X25519 key share (`lib/crypto/x25519.inc`,
+  RFC 7748), the cipher suite `TLS_CHACHA20_POLY1305_SHA256` of
+  `lib/crypto/chacha20.inc`, `poly1305.inc` and `aead.inc`, RFC 8439, and keys
+  by HKDF over HMAC-SHA-256 (`lib/crypto/hkdf.inc`, RFC 5869) with the labels
+  of RFC 8446 section 7.1.
+* **TLS 1.2** (RFC 5246): ECDHE, over X25519 or P-256, with
+  ChaCha20-Poly1305 or AES-128-GCM (`lib/crypto/gcm.inc`), the server's key
+  RSA or ECDSA, the 1.2 PRF of SHA-256, and the extended master secret of
+  RFC 7627.
 
-A server that will not take all of these is not talked to: the handshake
+A server that will not take any of these is not talked to: the handshake
 does not finish. Most large sites (GitHub, Google, example.com) speak TLS
-1.3 with ChaCha20; a server that is TLS 1.2 only is refused.
+1.3 with ChaCha20. A server of 1.2 that says in the last bytes of its random
+that it has 1.3 is not talked to either: what is between may have taken the
+1.3 away.
 
 ### 5.2. The Handshake
 
@@ -363,6 +370,18 @@ records, it reads:
 
 Only then does the client send its own Finished and switch to the
 application keys. The server's session tickets that follow are read past.
+
+If the server has only TLS 1.2, `tls-handshake12` takes it from the same
+ClientHello, which offers both versions: its Certificate, checked as above,
+then a ServerKeyExchange whose share, X25519 or P-256, is signed with both
+randoms by the key of that certificate, and its ServerHelloDone. A request for
+one of this side's certificates is answered with none.
+
+The client answers with its own share, and the keys are made by the 1.2 PRF
+of SHA-256, of the whole handshake as RFC 7627 has it if the server took the
+extension, else of the two randoms, in ChaCha20-Poly1305 or AES-128-GCM: a
+ChangeCipherSpec of its own goes before its Finished, and the server's is
+checked against the same PRF.
 
 ### 5.3. Who the Server Is (`lib/crypto/x509.inc`)
 
@@ -520,8 +539,7 @@ Usage: nettest [options] [url|host] [port]
 The ChrysaLisp network libraries demonstrate how standard internet protocols can
 be cleanly expressed within a modern Lisp operating environment. By pairing
 native assembly acceleration (`splice`, `(:str :unescape)`) with non-recursive
-heap-stack parsers and connection pooling, and a TLS 1.3 client whose
+heap-stack parsers and connection pooling, and a TLS 1.3 and 1.2 client whose
 cryptography is its own, from the X25519 key exchange to the checking of the
-server's certificate chain, ChrysaLisp achieves robust,
-high-throughput network I/O with minimal memory footprints and predictable
-execution times.
+server's certificate chain, ChrysaLisp achieves robust, high-throughput
+network I/O with minimal memory footprints and predictable execution times.

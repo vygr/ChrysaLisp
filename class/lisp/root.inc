@@ -444,7 +444,7 @@
 (ffi "class/obj/lisp_hash" hash)
 ; (hash obj) -> num
 (ffi "class/obj/lisp_type" type-of)
-; (type-of obj) -> (... :obj)
+; (type-of obj) -> (... class)
 (ffi "class/obj/lisp_fget" obj-get)
 ; (obj-get obj offset type) -> val
 (ffi "class/obj/lisp_fset" obj-set)
@@ -542,7 +542,7 @@
 (ffi "sys/mail/lisp_select" mail-select)
 ; (mail-select mboxs) -> idx
 (ffi "sys/mail/lisp_send" mail-send)
-; (mail-send mbox obj)
+; (mail-send mbox str)
 (ffi "sys/mail/lisp_timeout" mail-timeout)
 ; (mail-timeout mbox ns id) -> mbox
 

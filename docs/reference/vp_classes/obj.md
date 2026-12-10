@@ -18,7 +18,7 @@ docs/reference/vp_classes/obj.cwb
 
 ### (obj-set obj offset type val) -> obj
 
-### (type-of obj) -> (... :obj)
+### (type-of obj) -> (... class)
 
 ### (weak-ref obj) -> num
 

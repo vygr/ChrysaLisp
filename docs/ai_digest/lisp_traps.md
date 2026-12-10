@@ -246,12 +246,14 @@ Ask `(empty? seq)` or `(nempty? seq)`, and `(= n 0)`.
 
 ```vdu
 (first (list))  ; -> :nil
-(first :nil)    ; -> ":", which is true
+(first :a)      ; -> ":", a symbol is its chars
+(first :nil)    ; -> :nil, not ":"
 ```
 
-So `(first (first found))`, with nothing found, is `":"` and not `:nil`,
-and a loop that waits for it to be true has it at once. Ask `(empty? found)`
-before taking it apart.
+`:nil` is a symbol of 4 chars, yet it has none to give: `(first :nil)`,
+`(second :nil)` and the rest give `:nil`, and `(rest :nil)` and `(most
+:nil)` an empty list, a new one each time. Any other symbol gives its own
+chars, so `(first :a)` is `":"`, which is true.
 
 ### A quoted list is the one list, every time
 
@@ -320,8 +322,8 @@ A compare is not.
 
 Change one, `(n2q 1)`, `(n2i 1.5)`, `(n2d 1.5)`.
 
-A fixed is cut to its 16 bits as it is read, `0.001` is `0.00099`. For a
-double that is exact use `(str-to-double "0.001")`.
+A fixed is rounded to the nearest 1/65536 as it is read, `0.001` is
+`0.00101`. For a double that is exact use `(str-to-double "0.001")`.
 
 ### A type is a chain of classes, and `x?` asks if a class is in it
 
@@ -381,13 +383,14 @@ in order, and a str typed as it comes to mind is not. `(char-class)` makes
 one, sorted, and with ranges, `"a-z0-9"`. Given one that is not in order,
 `(trim)`, `(bskip)` and the like miss some of it, and say nothing.
 
-### `find` with a str in a str looks for its first character
+### `find` of a str of more than one character in a str is an error
 
 ```vdu
-(find "elx" "hello") ; -> 1
+(find "elx" "hello") ; -> wrong_types
 ```
 
-`find` takes an element, and the element of a str is a character. For a str
+`find` takes an element, and the element of a str is a character, so a
+longer str gives `wrong_types`, not an answer silently wrong. For a str
 inside a str use `(substr text pattern)`, or `(split)` the text and `find`
 a whole line in the list.
 
