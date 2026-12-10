@@ -69,7 +69,8 @@ followed by 2 bytes of zero-padding to align the structure to a 4-byte boundary
 
 * **descent** (2 bytes, short): Maximum glyph depth below the baseline.
 
-* **xkern** (2 bytes, short): Default baseline spacing (median kerning value).
+* **xkern** (2 bytes, short): Default baseline spacing (kerning value that
+  maximizes pair overlaps within the threshold).
 
 * **padding** (2 bytes, short): Zero-fill bytes for 4-byte natural alignment.
 
@@ -218,13 +219,11 @@ line-by-line from `stdin`, making it fully pipe-compatible.
 
 	* `1`: Extends output to include individual glyph parameters (advance widths,
 	  local coordinate bounds, dimensions, and active kerning pairs associated with
-	  the `:kerns` property).
+	  the `:kerns` property). The optical kerning is worked out and printed from
+	  this level.
 
 	* `2`: Prints complete command-level geometric draw loops (Moveto, Lineto,
 	  Quadto, Curveto) alongside exact coordinate values.
-
-	* `3`: Generates and prints temporary optical kerning results during
-	  compilation.
 
 * `-c`, `--ctf`: Triggers compilation or upgrade mode:
 
@@ -257,21 +256,21 @@ compile-time using ChrysaLisp's native `16.16` (`fixed`) path primitives
 Instead of rigid fixed-step interpolation, these primitives employ an adaptive
 subdivision algorithm. The algorithm recursively splits the splines into
 sub-curves, performing flatness tests until the deviation of each sub-segment
-falls below a strict tolerance (`eps`), ensuring optimal geometric fidelity with
-the minimum necessary number of vertices.
+is no more than a fixed half unit (0.5 in 16.16), ensuring optimal geometric
+fidelity with the minimum necessary number of vertices.
 
 ### B. Optical Auto-Kerning
 
 The compiler runs a two-pass optical kerning algorithm that calculates spacing
 based on character boundaries:
 
-* **First Pass**: Scans the left and right contours of every glyph at 64
+* **First Pass**: Scans the left and right contours of every glyph at 128
   vertical slices. It calculates the raw overlap of all glyph pairings relative
-  to a target spacing gap (1/16th of em-height, calculated with the fixed
-  constant `+opt_target_gap_divisor` set to `16.0`). The 50th percentile
-  (median) of these overlaps is chosen as the font's default global spacing
-  (`xkern`), matching the modal spacing requirement of standard character
-  combinations.
+  to a target spacing gap (1/12 of ascent plus descent, calculated with the
+  fixed constant `+opt_target_gap_divisor` set to `12.0`). The xkern is the
+  overlap, among candidates at the 30th to 70th percentiles of these overlaps,
+  that the most pairs lie within the threshold of, chosen as the font's default
+  global spacing (`xkern`).
 
 * **Second Pass**: Identifies character pairs whose specific geometry deviates
   significantly from the `xkern` baseline—either pulling glyphs closer together
@@ -281,7 +280,8 @@ based on character boundaries:
   em-height, defined by the fixed constant `+opt_threshold_divisor` set to
   `80.0`). The matched pairs are then written into the `:kerns` property.
 
-* **Cavity Protection**: During contour generation, a maximum boundary limit
-  constant (`+opt_indent_limit_divisor` set to `4.0`) is enforced. This prevents
-  narrow characters like hyphens from penetrating too deeply into open glyph
-  cavities, maintaining proper legibility in sequences like "RISC-V".
+* **Cavity Protection**: Once the envelope slices are built, `smooth-envelope`
+  applies a 2D conical dilation to the envelope, the running maximum descending
+  and the running minimum rising by half a slice step per slice (slope 0.5).
+  This prevents the 1D slice cavities and overhangs from collapsing, maintaining
+  proper legibility in sequences like "RISC-V".

@@ -197,8 +197,9 @@ To make these functions available to the high-level Lisp interpreter:
 docs/diagrams/app_native.cwb
 ```
 
-1. **Build:** `make apps` assembles every app's `lisp.vp`, as `make install`
-   does. An app does not compile its VP as it runs.
+1. **Build:** `make apps` assembles the `lisp.vp` of each app that has
+   changed, `make apps all` every one. An app does not compile its VP as it
+   runs.
 
 2. **Define FFI:** Bind the native function name to a Lisp symbol.
 

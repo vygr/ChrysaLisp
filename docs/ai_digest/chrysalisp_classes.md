@@ -115,7 +115,7 @@ through the **proactive `str_hashslot` caching mechanism**.
     symbol's `str_hashslot` field.** This cache is set at definition time,
     not on first use.
 
-2.  **The `mcall` (`.`) Dispatch:** A call like `(. my_button :draw)` is a
+2.  **The `lisp_mcall` (`.`) Dispatch:** A call like `(. my_button :draw)` is a
     two-step O(1) process:
 
     * **Find the VTable:** The system needs the object's vtable. By a strict,
@@ -142,10 +142,10 @@ at runtime, ChrysaLisp's application layer gains immense power.
 *   **Live Code Modification (Monkey Patching):** A developer can connect to
     a running system and redefine a method simply by calling `(def
     *class_Button* :draw <new_lambda>)`. This `def` (which is `:hmap :pinsert`)
-    will update the class `:hmap` and, crucially, update the `str_hashslot` on
-    the `:draw` symbol to point to its new location. The next time any button
-    is drawn, `mcall` will instantly and efficiently find and execute the new
-    code.
+    finds `:draw` already in the class `:hmap` and replaces the lambda in the
+    slot it already holds, so the `str_hashslot` written when the class was
+    defined still points there. The next time any button is drawn, `lisp_mcall`
+    will instantly and efficiently find and execute the new code.
 
 *   **Dynamic Mixins:** This power extends to modifying the inheritance chain
     itself. A developer can create a new composite vtable for a single object

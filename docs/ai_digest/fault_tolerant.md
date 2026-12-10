@@ -47,8 +47,8 @@ docs/diagrams/fault_tree.cwb
 1. **`Local` / `Farm` Classes (`lib/task/local.inc`, `lib/task/farm.inc`)**
 
     * **Purpose:** Manage a pool of worker tasks, distributing a set of
-      independent jobs among them. `Farm` is a higher-level abstraction
-      often built upon `Local`.
+      independent jobs among them. `Local` is built upon `Farm`, the
+      higher-level abstraction.
 
    * **`Jobs` (`lib/task/jobs.inc`)** is built on `Farm` for the common case,
      a queue of job messages handed out to the children one each. It owns the
@@ -107,7 +107,7 @@ docs/diagrams/fault_tree.cwb
       called. If a new node (or the same node rebooted) appears, `create`
       is called.
 
-3. **`Pipefarm` Library (`lib/task/pipe.inc`)**
+3. **`Pipefarm` Library (`lib/task/cmd.inc`)**
 
     * **Purpose:** To execute a list of *independent command-line jobs* in
       parallel, distributing them using a farm of worker tasks.
@@ -205,10 +205,11 @@ docs/diagrams/fault_tree.cwb
     * Both applications use the `Farm` class (likely via `Local`) to manage
       a pool of worker tasks.
 
-    * The `create` callback in the main application starts app-specific
-      worker tasks (`lib/gpu/tile_child.lisp`,
-      `apps/science/mandelbrot/child.lisp`) on available nodes. These
-      workers are responsible for rendering a single tile.
+    * The children are started by the render farm's `Jobs`
+      (`lib/gpu/render_farm.inc`, `lib/task/jobs.inc`), given the child
+      paths by the app (`lib/gpu/tile_child.lisp`,
+      `apps/science/mandelbrot/child.lisp`). These workers are
+      responsible for rendering a single tile.
 
     * The main app maintains a queue of jobs (tiles to render).
       The `Jobs` library sends a tile's parameters to an available worker.
@@ -236,31 +237,31 @@ docs/diagrams/fault_tree.cwb
     * **Ignoring Stale Messages (especially relevant for Mandelbrot):**
 
         * The Mandelbrot demo allows user interaction (zooming, panning),
-          which triggers a recalculation. The `reset` function in
-          `apps/science/mandelbrot/app.lisp` is critical:
+          which triggers a recalculation. `frame-forget` in
+          `lib/gpu/render_farm.inc` is where a new view gets a fresh reply
+          mailbox:
 
-            * It calls `(. farm :close)` to shut down existing workers.
+            * The app calls `(. render :drop)` on the new view, which runs
+              `frame-forget`.
 
-            * It **recreates the `+select_reply` mailbox** using
-              `(mail-mbox)`.
+            * It **gives the jobs a new reply mailbox** using
+              `(mail-mbox)`, and the farm is kept: the children are left as
+              they are, one part way through a square finishes it and takes
+              its next.
 
-            * It then re-initializes the `farm` and repopulates the `jobs`
-              queue for the new view.
-
-            * By changing the reply mailbox, any in-flight results from
-              workers processing tiles for a *previous* view (which might
-              be slow or from a now-defunct worker) are sent to an old,
-              potentially non-existent or ignored mailbox. Only results for
-              the *current* computation, sent to the *new* reply mailbox,
-              are processed. This neatly handles the "old branch
+            * Any in-flight results from workers processing tiles for a
+              *previous* view (which might be slow or from a now-defunct
+              worker) are sent to the old, let-go-of mailbox. Only results
+              for the *current* computation, sent to the *new* reply
+              mailbox, are processed. This neatly handles the "old branch
               withering" concept.
 
-        * **Orphaned Worker Self-Termination:** Both Raymarch and
-          Mandelbrot child worker scripts (`child.lisp`) implement an
-          inactivity timeout using `mail-timeout` on their own. If they
-          don't receive a job message for a specified period, they assume
-          they are orphaned and exit gracefully (`setq running :nil`).
-          This prevents zombie worker tasks from accumulating.
+        * **Orphaned Worker Self-Termination:** The children, `lib/gpu`'s
+          and Mandelbrot's, run under `job-child`,
+          `lib/task/jobs.inc`. If a child has no job message for the given
+          timeout, `job-child`'s `mail-timeout` loop ends and it exits
+          (`(setq job_running :nil)`), telling the farm it has gone if it
+          had a job. This prevents zombie worker tasks from accumulating.
 
 ### 2. NetSpeed (Illustrates `Global` for Per-Node Benchmarking)
 

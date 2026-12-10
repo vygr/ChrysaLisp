@@ -179,7 +179,7 @@ no `:draw`. It is flagged `+view_flag_hidden`, so no layout places it and no
 hit finds it, and `(screen-children)` in the GUI service leaves it out of the
 windows.
 
-**2. `:host_gui :composite(root_view, ...)` (gui/ctx/class.vp)**
+**2. `:host_gui :composite(root_view, ...)` (service/gui/class.vp)**
 
 This is the heart of the compositor and involves multiple passes over the
 view tree.
@@ -213,12 +213,12 @@ view tree.
           area (0, 0, width, height) is `:region :paste_rect`'d into its
           *local* `view_dirty_region`.
 
-        * The view's `view_dirty_region` is then clipped to its own bounds
-          (`:region :clip_rect`).
+        * The view's `view_dirty_region` is then clipped to its parent's
+          bounds, in its own coordinates (`:region :clip_rect`).
 
-        * This (now clipped) local `view_dirty_region` is translated to its
-          parent's coordinate system and then `:region :paste_rect`'d into
-          its parent's `view_dirty_region`.
+        * This (now clipped) local `view_dirty_region` is then
+          `:region :paste_region`'d into its parent's `view_dirty_region`,
+          offset by the view's x, y.
 
         * The view's local `view_dirty_region` is then freed (`:region
           :free`).
@@ -245,8 +245,6 @@ view tree.
         * If the child has a non-empty `view_dirty_region` after this
           clipping:
 
-            * The child is added to a draw list (`statics_gui_ctx_flist`).
-
             * If the child is opaque: its `view_opaque_region` (translated
               and clipped to the parent's current dirty region) is
               *removed* (`:region :remove_rect` or `:region :remove_region`)
@@ -258,8 +256,9 @@ view tree.
           child's children (typically yes, unless the child's dirty region is
           empty).
 
-    * **`distribute_up_callback`:** Primarily for symmetry, no major region
-      operations here.
+    * **`distribute_up_callback`:** Adds the view to the draw list
+      (`ctx_flist`, a slot of the composite's frame) if it has a
+      non-empty `view_dirty_region`; no region operations here.
 
     * **Result of Pass 2:** A draw list (`ctx_flist`) is populated containing
       only the views that have a non-empty (visible and dirty) region to
@@ -314,15 +313,14 @@ view tree.
 * **`:region :remove_rect` / `:region :remove_region`:** Used to subtract
   opaque areas from dirty regions.
 
-* **`:region :copy_rect` / `:region :cut_rect`:** Used when distributing a
-  parent's dirty region to a child.
+* **`:region :copy_rect`:** Used when distributing a parent's dirty region
+  to a child.
 
 * **`:region :translate`:** Used to convert regions between parent and child
   coordinate systems.
 
-* **`:region :clip_rect`:** Used to ensure a view's dirty region doesn't
-  extend beyond its own bounds or the (translated) dirty region of its
-  parent.
+* **`:region :clip_rect`:** Used to clip a view's dirty region to its
+  parent's bounds, in the view's own coordinates.
 
 ## Conclusion
 

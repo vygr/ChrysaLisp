@@ -115,8 +115,9 @@ The VP source file defines the method like this:
 ```vdu
 (def-method :pixmap :to_argb32)
 	; ... (register definitions)
+	(defun width (...) ...) ; Helper Lisp function
 	(defun conv (...) ...) ; Helper Lisp function
-	(defun pipeline (...) ...) ; Helper Lisp function
+	(defun to-argb32 (...) ...) ; Helper Lisp function
 
 	(entry :pixmap :to_argb32 (list col pix))
 	(switch)
@@ -169,11 +170,12 @@ call to a VP assembly emitter, like `(vp-cpy-rr ,col ,sr)`. It
 algorithmically determines the optimal shifts and masks required for the
 conversion and returns this program fragment as a list.
 
-### 3.3. The Orchestrator: `pipeline` and `eval`
+### 3.3. The Orchestrator: `vp-pipeline` and `eval`
 
 The `to-argb32` function collects the lists of instructions for each channel
-from `conv` and passes them to `pipeline`. `pipeline` zips these lists
-together and then, crucially, calls `eval` on each instruction form.
+from `conv` and passes them to the library's `vp-pipeline`
+(`lib/asm/vp.inc`). `vp-pipeline` interleaves these lists together and then,
+crucially, calls `eval` on each instruction form.
 
 When `(eval '(vp-cpy-rr :r1 :r2))` is executed, the Lisp function `vp-cpy-rr`
 is called, which emits the final bytecode into the function being compiled.
@@ -193,9 +195,9 @@ docs/diagrams/compile_vs_run.cwb
 3.  Inside `def-method :pixmap :to_argb32`, it hits the `(to-argb32 ...)` Lisp
 	function call.
 
-4.  `to-argb32` and its helpers `conv` and `pipeline` run. They generate a
+4.  `to-argb32` and its helper `conv` run. They generate a
 	list of assembly instructions, perfectly tailored for the RGB565 ->
-	ARGB8888 conversion.
+	ARGB8888 conversion, and pass them to the library's `vp-pipeline`.
 
 5.  `eval` is called on each instruction in the list, which executes the
 	bytecode emitters (`vp-shl-cr`, `vp-add-rr`, etc.).
@@ -235,7 +237,7 @@ domain-specific **micro-compilers**.
 
 * `structure` is a micro-compiler for data layouts.
 
-* The `assign` macro is a micro-compiler for assignment operations, choosing
+* The `assign` function is a micro-compiler for assignment operations, choosing
   the optimal load/store instruction based on its analysis of the source and
   destination operands.
 

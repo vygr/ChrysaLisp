@@ -163,15 +163,16 @@ docs/diagrams/docs_sections.cwb
       `handlers/text.inc`.
 
     * When a transition occurs (such as encountering a fenced block or reaching
-      the end of the document), `flush-md` instantiates an `(Md (cat lines))`
-      widget, configures its zoom, page width, and font properties, renders it,
-      and attaches it as a child to the main `page` flow.
+      the end of the document), the text handler makes an `(Md)` widget, sets
+      its zoom, page width, and fonts, adds it to the main `page` flow, and
+      gives it the gathered lines with `:populate_lines`.
 
 * **Built-in Handlers**
 
     * **`vdu` / `code`:** Renders standard code blocks. Instead of using `Text`
-      widgets, it spawns a highly efficient `Vdu` (Video Display Unit) widget,
-      complete with syntax highlighting driven by `lib/text/syntax.inc`.
+      widgets, each spawns a highly efficient `Vdu` (Video Display Unit) widget
+      from a plain-text `Document`: `vdu` loads the buffer with the syntax
+      colouring of `lib/text/syntax.inc`, `code` plain.
 
     * **`image`:** Reads an image file path from the block and spawns a
       hardware-accelerated `Canvas` widget directly inline with the text,
@@ -221,15 +222,15 @@ currently open document and the entire file system.
     * Searching utilizes two distinct classes: `Substr` (for simple text
       matching) and `Regexp` (for complex pattern matching).
 
-    * Both classes share the exact same method signatures (`:compile`,
-      `:search`, `:match?`). The `query` function looks at the user's UI toggles
-      (Regex, Whole Words) and returns the correct engine instance. The rest of
-      the application remains entirely unaware of which engine is doing the
-      work.
+    * Both classes share `:search` and `:match?`, and a `:compile` that takes
+      the pattern, Regexp's taking an optional `whole_words`. The `query`
+      function looks at the user's UI toggles (Regex, Whole Words) and returns
+      the correct engine instance. The rest of the application remains entirely
+      unaware of which engine is doing the work.
 
-    * Search patterns are compiled and memoized via the `memoize` macro, meaning
-      repeating a search is an O(1) cache lookup rather than a recompilation of
-      the regex state machine.
+    * Search patterns are compiled and kept in each engine's `:meta_cache`
+      Fmap, so repeating a search is an O(1) cache lookup rather than a
+      recompilation of the regex state machine.
 
 * **Identity-Based Widget Highlighting and Navigation**
 
@@ -255,9 +256,9 @@ currently open document and the entire file system.
     * The global search feature (searching across the whole `docs/` directory)
       is not processed sequentially.
 
-    * It utilizes ChrysaLisp's `pipe-farm` actor-model system. The app spawns a
-      distributed fleet of `grep` tasks, one for every CPU core available in the
-      entire node cluster.
+    * It utilizes ChrysaLisp's `pipe-farm` actor-model system: the app builds
+      one `grep -c` command per document file, farmed by `pipe-farm` over the
+      nodes.
 
     * Each core processes a subset of the markdown files independently, using
       lock-free message passing to return matching file paths back to the main

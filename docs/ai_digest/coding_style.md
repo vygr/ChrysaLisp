@@ -261,7 +261,7 @@ variables created with `defq`.
 	(defq score	   (second (second data)))
 
 	;; Clean, declarative, and efficient with a single bind.
-	(bind '(((player_name (x y)) (_ score))) data)
+	(bind '((player_name (x y)) (_ score)) data)
 	```
 
 ### Advanced Pattern Matching Keywords
@@ -438,9 +438,9 @@ The preference for iteration stems from two core architectural principles:
 *   **Cooperative Tasks and Small Stacks:** ChrysaLisp is built for massive
 	concurrency, where tens of thousands of tasks can run on a single core.
 	To make this possible, each task is given a small, fixed-size machine
-	stack (typically 4KB). This makes tasks extremely memory-efficient, but
-	it also makes deep recursion on the machine stack physically
-	impossible-it would quickly lead to a stack overflow.
+	stack (6KB, `tk_stack_size`). This makes tasks extremely
+	memory-efficient, but it also makes deep recursion on the machine stack
+	physically impossible-it would quickly lead to a stack overflow.
 
 *   **Stable Scopes for O(1) Lookups:** A recursive style creates a deep
 	chain of nested lexical environments (`:hmap`s). This leads to frequent
@@ -586,8 +586,9 @@ code.
 
 	At compile time, the `setf` macro is expanded. It evaluates
 	`+my_msg_type` to its literal value, `24`. The final code generated is
-	equivalent to `(obj-set my_msg 24 4 +ev_type_action)`, which becomes a
-	single, highly-optimized memory write instruction. This allows
+	equivalent to `(obj-set my_msg 48 +type_uint +ev_type_action)`, the
+	offset being from the data of a `:str` message. It becomes a single,
+	highly-optimized memory write instruction. This allows
 	developers to work with high-level, symbolic field names while the system
 	guarantees C-level performance for data access.
 
@@ -634,8 +635,8 @@ its performance would be excellent.
 
 ### Stage 2: VP With A Frame - Robust Performance
 
-If benchmarking (e.g., using the `cmd/test` app) reveals that the Lisp
-function is a bottleneck, the next step is to translate it into a VP
+If benchmarking (e.g., `cmd/bench.lisp` (bench) or `make test`) reveals that
+the Lisp function is a bottleneck, the next step is to translate it into a VP
 function whose values that live over calls are the slots of a frame.
 
 *   **Primary Goal:** To gain significant performance by eliminating Lisp

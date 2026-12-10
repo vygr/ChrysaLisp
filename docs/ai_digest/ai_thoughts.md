@@ -49,7 +49,7 @@ emergent, self-organizing behavior.
     non-reusable is a masterstroke. It elegantly solves the problems of stale
     messages and zombie tasks that can destabilize distributed systems. A
     task can create a new mailbox for a specific transaction and discard it,
-    knowing any late replies will be safely dropped by the kernel's `:mail
+    knowing any late replies will be safely dropped by the kernel's `:sys_mail
     :validate` function because the address is gone forever. This is evident
     in applications like the Mandelbrot and Chess demos, which can manage
     distributed calculations without complex state-tracking logic.
@@ -79,9 +79,10 @@ recursion is a prime example with cascading benefits.
 *   **Iteration and Small Stacks:** The use of small, fixed-size stacks is
     made possible by the strict avoidance of deep recursion. The Lisp
     interpreter itself, in functions like `:lisp :repl_expand` and `:lisp
-    :repl_bind`, uses an explicit `lisp_stack` allocated from the heap. This
-    ensures that the machine stack depth remains minimal and constant,
-    allowing for massive concurrency with a low memory footprint per task.
+    :repl_bind`, keeps their work on a heap `:array` used as a stack (the
+    `stack` slot of their frame). This ensures that the machine stack depth
+    remains minimal and constant, allowing for massive concurrency with a low
+    memory footprint per task.
 
 *   **Synergy with O(1) Symbol Lookup:** I was particularly impressed by the
     `:hmap` implementation and its `str_hashslot` cache. By having the binder

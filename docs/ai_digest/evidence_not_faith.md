@@ -410,9 +410,10 @@ call, and no more; the VP64 image holds what an install needs before it
 has built anything, and carries the translators of every platform, so it
 is the big one.
 
-The three link register targets include call fusion, see `lib/trans/vp.inc`:
-it makes their images 2.4% smaller on ARM64 and 4.2% on RISCV64 and LA64,
-and costs a build and an install nothing that can be measured.
+The three link register targets include call fusion, see `lib/trans/trans.inc`
+and `lib/trans/arm64.vp`: it makes their images 2.4% smaller on ARM64 and
+4.2% on RISCV64 and LA64, and costs a build and an install nothing that
+can be measured.
 
 Because a native system image is from 69 to 79 KB, it fits entirely
 inside the L1/L2 instruction and data caches of modern CPU cores. The CPU rarely
@@ -476,8 +477,8 @@ Digits, `apps/science/digits`, learns MNIST's handwritten digits with a network 
 second on a hidden desktop.
 
 The first layer forward, a sample at a time, against the same dense kernel
-of the shader language, `tests/scratch/dense_forward.shader`, run by its VP
-back end and by the GPU over a whole batch:
+of the shader language, a scratch file not kept, run by its VP back end
+and by the GPU over a whole batch:
 
 | Run by | A sample |
 |---|---|

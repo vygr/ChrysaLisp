@@ -219,6 +219,37 @@ signature, or the key, with another key, cut short, or written the long
 way. The answers are from a Python of the RFC written for the job, which
 gives the RFC's own.
 
+## X25519, A Shared Key
+
+```vdu
+(import "lib/crypto/x25519.inc")
+
+(defq secret (random-bytes 32)
+	public (x25519-public secret))
+
+(x25519 secret their_public) -> str
+```
+
+The key exchange of RFC 7748, the one TLS 1.3 agrees its keys with. Each
+side makes a secret of 32 bytes and sends the other its public half. Each
+then has the other's public half times its own secret, and both hold the
+same 32 bytes, which nobody who saw only the two public halves has.
+
+* `(x25519-public secret) -> str`, 32 bytes, from a secret of 32 bytes.
+  The public half, to give the other side.
+* `(x25519 secret point) -> str`, 32 bytes, the secret times the point,
+  the u of a point of the curve, the low byte first; the other side's
+  public half is just such a point.
+
+It is the Montgomery ladder of TweetNaCl, on the numbers of the field of
+Ed25519 and its native multiply, `lib/crypto/ed25519.inc`. Like the
+signature it is not constant time, the Lisp around the multiply branches
+on the bits of the secret.
+
+`tests/crypto/test_x25519.lisp`. The test vectors of RFC 7748, one
+multiply, and Alice and Bob: both public halves, and the secret they
+share, as each of them has it.
+
 ## ChaCha20 With Poly1305
 
 The AEAD of RFC 8439, and what to use to hide data. It hides it, and it
@@ -380,5 +411,3 @@ there, give it a `(slice)` of the data and an offset of 0.
 * Arithmetic on the small field of 256, for error correction. The field
   of a signature is here, see Ed25519.
 * A signature that takes the same time whatever the secret.
-* Agreeing a key with someone over an open wire, X25519, which is the same
-  field and most of the same code.

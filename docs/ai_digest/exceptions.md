@@ -129,18 +129,20 @@ from them:
 
 * If `form` results in an `:error` object being thrown, `catch` intercepts it.
 
-* It temporarily binds the captured `:error` object to the special symbol `_`
-  within the local lexical scope.
+* It binds `_` to the error's text, a string, in a new environment pushed
+  for the handler.
 
 * It then evaluates the `eform` (the error handler form).
 
-* **Resolution:** If `eform` evaluates to a "truthy" value (anything other than
-  `:nil` or another `:error`), the exception is considered successfully handled,
-  and `catch` returns that truthy value.
+* **Resolution:** If `eform` evaluates to a "truthy" value (anything other
+  than `:nil`), the exception is considered successfully handled, and
+  `catch` returns that truthy value.
 
-* **Rethrowing:** If `eform` evaluates to `:nil` or generates a new error, the
-  `:lisp :lisp_catch` method gracefully allows the *original* error to continue
-  bubbling up the call stack to the next handler, or ultimately to the REPL.
+* **Rethrowing:** If `eform` evaluates to `:nil`, the `:lisp :lisp_catch`
+  method gracefully allows the *original* error to continue bubbling up the
+  call stack to the next handler, or ultimately to the REPL. If `eform`
+  generates an error of its own, it is that error that goes on up the call
+  stack in place of the original.
 
 ## The Anatomy of the Error Object
 
@@ -167,7 +169,8 @@ fields:
 
 * **`msg`:** An internal unsigned integer ID used to map standard FFI errors
   (like `+error_msg_wrong_types` or `+error_msg_not_valid_index`) to pre-defined
-  strings in `class/error/class.vp`.
+  strings, declared by `deferror` in `class/error/class.inc`, emitted in
+  `class/error/class.vp`.
 
 * **`frame`:** A pointer to the captured stack frame list, detailing the
   hierarchy of function calls leading to the crash.

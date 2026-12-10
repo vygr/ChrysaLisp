@@ -268,8 +268,8 @@ Step 5: Completion
 
 `lib/streams/stages.inc` models both reading (`stages-load`) and writing
 (`stages-save`) an image as an ordered list of stages wired via reverse
-traversal. The CPM, PNG and JPEG loaders and the CPM saver are each a list of
-stages handed to one of them.
+traversal. The CPM, PNG and JPEG loaders and the CPM and PNG savers are each
+a list of stages handed to one of them.
 
 ### 6.1 A Stage
 
@@ -456,8 +456,8 @@ to wait on.
 | `sound-speaker` | sink | played on the Audio service, at the pace it is heard |
 
 The microphone source puts the pieces back in the order they were heard, as
-mail is not kept in order, and lets one go that is not there when two after
-it are:
+mail is not kept in order, and lets one go that is not there when more than
+two after it are:
 
 ```file
 lib/audio/stages.inc "(defun sound-mic" "(defun sound-stopped?"

@@ -37,7 +37,8 @@ and high-level logic reside. It is a vector-based, functional Lisp dialect.
 
 ### Coding Style
 
-* **Variables:** Defined via `defq` (global/constant) or `bind` (local).
+* **Variables:** Defined via `defq` (a local of the function or env it runs
+  in), `setq` (an existing binding) or `bind` (destructuring into locals).
 
 * **Control Flow:** `if`, `when`, `while`, `each!`, `map!`.
 
@@ -74,7 +75,7 @@ registers between the calls.
 
 	* *Crucial Distinction:* You must use the **virtual method** call (e.g.,
 	  `call :list :push_back`). Do not call internal assembler macros (e.g.,
-	  `class/list/push_back`) directly unless you are manually managing the
+	  `class/obj/ref`) directly unless you are manually managing the
 	  specific registers those macros trash.
 
 * **Assignment:** Relies heavily on the **`assign`** macro, which moves

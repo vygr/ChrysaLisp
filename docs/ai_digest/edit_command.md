@@ -264,7 +264,7 @@ Find all instances of "foo" or "bar" and replace them with "baz".
 ```code
 files . .txt |
 edit -c
-"(edit-find {foo|bar} :r)(edit-cursors)(edit-insert {baz})"
+"(edit-find {foo|bar} :x)(edit-cursors)(edit-insert {baz})"
 ```
 
 ### 2. Semantic Commenting
@@ -321,7 +321,7 @@ them.
 ```code
 files . .ms |
 edit -c
-"(edit-find {https://[^ \q]+} :r)(edit-cursors)(edit-print)"
+"(edit-find {https://[^ \q]+} :x)(edit-cursors)(edit-print)"
 ```
 
 ### 7. Massive Parallel Refactoring
@@ -342,5 +342,5 @@ Use Regex to find empty lines and reduce them to a single newline.
 ```code
 files . .vp |
 edit -c
-"(when(edit-find {^\\s*$} :r)(edit-cursors)(edit-select-line)(edit-delete)(edit-insert {\n}))(edit-trim)"
+"(when(edit-find {^\\s*$} :x)(edit-cursors)(edit-select-line)(edit-delete)(edit-insert {\n}))(edit-trim)"
 ```

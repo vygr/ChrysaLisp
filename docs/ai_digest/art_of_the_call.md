@@ -151,14 +151,19 @@ ChrysaLisp aggressively optimizes the most frequent scenarios:
 
 **5. The Root Environment: Efficient Globals**
 
-Surprisingly, even the global root environment, containing all built-in
-Lisp primitives, is a single-bucket `:hmap`.
+The global root environment, containing all built-in Lisp primitives, is one
+bucket while boot loads, each symbol found at its cached slot. But one bucket
+is the end of every search, and a symbol that is not bound at all, as the
+first of most lists the reader expands and binds is not, was a scan of all of
+it, every time. So at the end of `class/lisp/root.inc` it is spread over 509
+buckets, and a symbol that is not there costs a look at one short bucket.
 
 * **How it Stays Fast:**
 
     1. During system initialization (`:lisp :init`), all built-in symbols
-       are inserted, and their `str_hashslot`s are set, pointing to their
-       locations in this single list.
+       are inserted, and at the end of root.inc the environment is spread
+       over buckets by `env-resize`; a symbol is found by its bucket and
+       then by its cached `str_hashslot`.
 
     2. These global symbols are fundamental and their `str_hashslot`s
        remain stable and valid for the lifetime of the system, as they are
@@ -166,8 +171,8 @@ Lisp primitives, is a single-bucket `:hmap`.
        *different hmap*.
 
     3. When code like `(+ 1 2)` is evaluated, the lookup for `+` traverses
-       to the root environment. The `str_hashslot` for `+` provides an
-       immediate pointer to its binding, achieving a "near 100% cache hit"
+       to the root environment. The `str_hashslot` for `+` gives the slot
+       within `+`'s bucket to check first, achieving a "near 100% cache hit"
        for these core language features without a full scan of all global
        symbols.
 
@@ -195,11 +200,11 @@ docs/diagrams/hot_call.cwb
       `:func` object directly contains (or points to) the executable VP
       code address or Lisp lambda data.
 
-    * **Result:** When this "pre-bound" code is later evaluated (via
-      `repl_eval_list` which calls `repl_apply`), the function to be invoked
-      is already known directly. No runtime symbol lookup for the function
-      name is necessary. This is a powerful ahead-of-time optimization for
-      most function calls.
+    * **Result:** When this "pre-bound" code is later evaluated by
+      `:repl_eval`, which evaluates the args in line and jumps straight to
+      the bound function's code, the function to be invoked is already known
+      directly. No runtime symbol lookup for the function name is necessary.
+      This is a powerful ahead-of-time optimization for most function calls.
 
 * **B. Fast Dynamic Lookup (When Pre-Binding Isn't Possible):**
 

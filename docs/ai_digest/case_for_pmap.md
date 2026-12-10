@@ -12,7 +12,7 @@ environment (`:hmap`) system.
 ## 1. The `:pset` and `:pmap` Primitives and `str_hashslot` Caching
 
 Property sets (`:pset`) and maps (`:pmap`) are lightweight, flat, contiguous
-vectors. They inherit directly from `:list` and `:array`.
+vectors. `:pset` is built on `:list`, an `:array`, and `:pmap` on `:pset`.
 
 * **`:pset`** is a flat list of unique keys.
 
@@ -271,13 +271,11 @@ directly to fast list operations:
 * **Asymmetric Clobber Application (`vpmap-clobber`)**:
 
 	To apply a known clobber set (a delta, such as a function call's clobbers) to
-	the active `trace_map`, `vpmap-clobber` marks any register as clobbered
-	(`:nil`) if its state in the callee map is not in its default self-mapped
-	state:
+	the active `trace_map`, `vpmap-clobber` marks each register of that list as
+	clobbered (`:nil`), with no compare of its state:
 
 ```lisp
-(defmacro vpmap-clobber (%0 %1)
-	(static-qq (reduce (lambda (%0 (%1 %2)) (if (nql %1 %2) (pinsert %0 %1 :nil) %0)) (partition ,%1 2) ,%0)))
+(defmacro vpmap-clobber (%0 %1) (static-qq (reduce (# (pinsert %0 %1 :nil)) ,%1 ,%0)))
 ```
 
 * **Loop Stability (`vpmap-changed?`)**:
@@ -302,18 +300,18 @@ register to detect when a spilled register is restored. This is managed by
 	The map is initialized with each register mapping to itself:
 
 ```vdu
-vpmap (copy (const (reduce (# (pinsert %0 %1 %1)) +all_regs (pmap))))
+(defmacro vpmap () (static-qq (vpmap-copy (const (reduce (lambda (%0 %1) (pinsert %0 %1 %1)) +vp_regs (pmap))))))
 ```
 
 * **State Tracking**:
 
 	As instructions are simulated (such as `cpy-rr`), `pfind` resolves the
 	symbolic source, and `pinsert` updates the destination register's mapping in
-	the pmap:
+	the trace's `trace_map`, made by `(vpmap)`:
 
 ```vdu
-((cpy-rr cpy-dd)
-	(def-reg (last inst) (pfind vpmap (second inst))))
+((cpy-rr cpy-dd cpy-rd cpy-dr)
+	(pinsert trace_map (vp-reg-whole (last inst)) (pfind trace_map (vp-reg-whole (second inst)))))
 ```
 
 ### Caching and Simulation Performance
