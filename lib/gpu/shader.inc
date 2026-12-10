@@ -356,7 +356,7 @@
 					((and (str? form) (not (sym? form))) (push vs (list :float :lit (sh-decimal form))))
 					((sym? form)
 						(unless (defq e (sh-find form)) (sh-err "unknown name" form))
-						(and const_only (not (eql (third e) :const))
+						(and const_only (nql (third e) :const)
 							(sh-err "not a constant" form))
 						(push vs (case (third e)
 								(:texture (list :texture :tex form (elem-get e 3)))

@@ -67,9 +67,9 @@
 
 ;another key, nonce or counter is another stream
 (defq cc_one (chacha20 cc_key cc_nonce 0 cc_text))
-(assert-true "another key" (not (eql cc_one (chacha20 (cat (slice cc_key 0 31) "!") cc_nonce 0 cc_text))))
-(assert-true "another nonce" (not (eql cc_one (chacha20 cc_key (cat (slice cc_nonce 0 11) "!") 0 cc_text))))
-(assert-true "another counter" (not (eql cc_one (chacha20 cc_key cc_nonce 1 cc_text))))
+(assert-true "another key" (nql cc_one (chacha20 (cat (slice cc_key 0 31) "!") cc_nonce 0 cc_text)))
+(assert-true "another nonce" (nql cc_one (chacha20 cc_key (cat (slice cc_nonce 0 11) "!") 0 cc_text)))
+(assert-true "another counter" (nql cc_one (chacha20 cc_key cc_nonce 1 cc_text)))
 
 ;what the native code refuses
 (assert-error "a key of the wrong size" (chacha20 "short" cc_nonce 0 cc_text) {(chacha20-xor key nonce counter data out offset length) wrong_types})

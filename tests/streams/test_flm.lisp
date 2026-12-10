@@ -44,7 +44,7 @@
 		(each! (# (flm-decode codec (flm-packet reel (!)) (!))) '() 0 4)
 		(assert-eq "back to the first, it is the first again" (first want)
 			(flm-pixels (flm-decode codec (flm-packet reel 0) 0)))
-		(assert-true "frames that differ are told apart" (not (eql (first want) (second want))))
+		(assert-true "frames that differ are told apart" (nql (first want) (second want)))
 		;shown at half size, the frames the same, the canvas half as big; a
 		;scale its size is not of is not taken
 		(defq half (flm-codec reel 2))

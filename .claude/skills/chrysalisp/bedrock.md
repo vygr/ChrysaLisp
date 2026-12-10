@@ -1,0 +1,133 @@
+# Bedrock
+
+Read this before any work on the tree, by Claude or any other agent. Each
+fact here was tried in the REPL. Where you remember otherwise, this holds.
+The why and more of each: `docs/ai_digest/lisp_traps.md` and
+`lisp-disciplines.md`.
+
+## Never guess, run it
+
+*	What a form does or gives is settled by running it, never from memory
+	of other Lisps: `echo "lisp -r (print (find {b} {abc}))" | ./run_tui.sh
+	-n 1 -u Test -a -f`. A claim about the language not tried so is not a
+	finding.
+
+*	**`""` and `{}` both make a string,** each may hold the other, `"a {b}
+	c"`, `{x "y" z}`, and the reader does the same escapes in both: `\n`,
+	`\t`, `\\` and `\q` for a `"`. On a `lisp -r` command line the
+	terminal takes every `"` as its own quote, even inside `{}`: write
+	strings there with `{}` and `\q`, and single quote the host's `echo`
+	so the backslashes reach it.
+
+## Values
+
+*	**Only `:nil` is false.** `0`, `""`, `'()` and `(list)` are true: ask
+	`empty?` or `nempty?`, never the value.
+
+*	**`xxx?` is of the class or any built on it, `xxx??` of that class
+	only.** `xxx?` gives the depth in the type chain or `:nil`, and a depth
+	of `0` is true: `(num? 1.5)` is `0`, a fixed being a num. A symbol is a
+	string, `(str? 'a)` is true, `(str?? 'a)` is `:nil`; a map is a list,
+	`(list? (Fmap))` true, `(list?? (Fmap))` `:nil`.
+
+*	**`=` is not `eql`.** `=`, as `<` and the rest, is of numbers only,
+	any count of them, by value; anything else is `wrong_types`. Of
+	doubles it is IEEE: `0.0` and `-0.0` are `=`. `eql` is of two objects
+	of any kind: a number by its bits, so those two are not `eql`, a
+	string by its text. Every vector, `:array` and all built on it,
+	`:list`, `:nums`, `:fixeds` and the rest, by `:array`'s one test: the
+	same object, or the same class and length with the same bits in every
+	slot. A `:nums` holds its numbers in its slots; a `:list` holds object
+	addresses, so each must be the very same instance. A number written in
+	the source is one object wherever it is read, so `(eql (list 1 2)
+	(list 1 2))` is `:t`; a number worked out, a string or a list inside
+	is another instance. A map or set is itself only. `find` uses `eql`.
+	There is no `eq`. `hash` of a list is its address. Equality for lists
+	of references is the application's to write; the usual one compares
+	what they print, `(eql (str a) (str b))`.
+
+*	**`/=` and `nql` likewise.** `nql` is `(not (eql a b))`, and is
+	written so. `(/= a b)` is `(not (= a b))`, but `(/= a b c)` is that
+	all differ: `(/= 1 2 1)` is `:nil`. `check` finds the `(not ...)`.
+
+*	**Numbers do not mix.** `1` an integer, `1.5` a fixed (16.16), `(n2d
+	1.5)` a double: `(+ 1 1.5)` is an error, `(= 1 1.0)` is `:nil` with
+	none. Change one: `(n2q 1)`, `(n2i 1.5)`, `(n2d 1.5)`.
+
+*	**A quoted list is one list,** the same every time the code runs:
+	`(list)` for one to change.
+
+*	**`first` `second` `third` `last` `rest` `most` forgive; `elem-get`
+	does not.** Of a sequence too short the first four give `:nil`, `rest`
+	and `most` an empty one; `(elem-get s i)` out of range is an error,
+	`not_valid_index`. So `(last s)`, not `(elem-get s -2)`. Index -1 is
+	the end, -2 the last element: `(slice s 1 -1)` is all but the first.
+	`bind` is strict too: the count must be exact, `wrong_num_of_args`,
+	unless `&optional` (those missing `:nil`) or `&rest`; `&` skips one.
+
+*	**`(length)` of an `Fmap` or `Fset` is its buckets,** whatever it
+	holds; `(. m :size)` is how many it holds. A map gives its entries in
+	no order.
+
+## Iteration
+
+*	**The iterators are the engine: reach for them before any loop.**
+	`each` `map` `some` `every` `notany`, and backwards `reach` `rmap`
+	`rsome`, take any number of sequences of any kind at once, a `:str`, a
+	`:list` and a `:nums` together, and give the lambda one element of
+	each, the slice at index `(!)`, to the end of the shortest: `(map list
+	{ab} (list 1 2 3))` is `(("a" 1) ("b" 2))`. No zip, no `(while)` over
+	`elem-get`. They are the natives `each!` `map!` `some!` `reduce!`
+	`filter!`, which take the sequences as a list and a range, `(map! f
+	(list s ...) [start end out])`: the end not taken, a negative index
+	from the end, and a start past the end walks back, `-1 0` all of it
+	last first, which is what `reach` and `rmap` are; `(map! f (list
+	{abcdef}) 4 1)` is `("d" "c" "b")`. `reduce` and `filter`, and
+	`filter!`, are of one sequence. The lambda takes one argument a
+	sequence: `(# (!))` takes none, and fails.
+
+## Names and scope
+
+*	**Scope is dynamic.** A function runs in its caller's environment and
+	keeps nothing: no closures. Pass what it needs.
+
+*	**`defq` makes a local of the function it runs in,** even with the
+	name of one outside; `setq` sets the binding already there, outside
+	too. A `defq` meant to add to an outer count counts nothing.
+
+*	**The REPL is read, expand, prebind, evaluate, a top-level form at a
+	time,** a file as at the prompt. Prebind puts in the form what each
+	symbol is bound to now: every `+name`'s value, every function's
+	function. So:
+	*	A `+name` is a constant only to the forms read after the one that
+		makes it: declare it first, in a form of its own. In that same form
+		it is still looked up as it runs. Once bound, `(defq +a 2)` is read
+		`(defq 1 2)`, an error, `not_a_symbol`. A list constant is quoted
+		twice, `''(1 2 3)`, or it is put in as a call.
+	*	A call read after its function exists is bound to that function:
+		`redefun` does not reach it, a call read before the function
+		existed sees the new one. `defun` of a name already bound is an
+		error. A `defun` is at the top level, where prebind sees it.
+	*	A key of `case` that starts with `+` is that value. A name in a
+		parameter list must not be a macro's. In a module a function calls
+		only what is above it, and is given as a value by `(const f)`.
+
+*	**`(# ...)` takes exactly the `%n` it names;** with no `%0`, none.
+
+## Errors
+
+*	`(catch form handler)`: a handler that gives `:nil` throws the error
+	on, any other value is the catch's. Every error's text holds `Repl:`
+	and `Frame:`, so match an error by its own words.
+
+## The tree
+
+*	Names: functions and macros `kebab-case`, variables `snake_case`,
+	`+constant`, `*global*`, `:key`; `.claude/rules/naming.md`.
+	Indent with tabs.
+
+*	A VP class is written with its colon, `:fixeds`, `:list`, `:hmap`;
+	`(fixeds 1 2)` is the Lisp function that makes one, not the class.
+
+*	A test waits for the event it tests, never a time, and touches only
+	what it made; `.claude/rules/testing.md`.

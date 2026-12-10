@@ -243,7 +243,9 @@ Usage: check [options] [path] ...
             the other way about; a (cond) or a (condn) of
             one clause; and (when (and ...) form), or an
             (if) of one with no else, the (and) with the
-            form as the last of it.
+            form as the last of it; (not (or ...)), a (nor),
+            (not (and ...)), a (nand), (not (eql a b)), a
+            (nql a b), and (not (= a b)) of two, a (/= a b).
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.

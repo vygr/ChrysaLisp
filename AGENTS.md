@@ -1,7 +1,10 @@
 # Working On This Tree With Other Agents
 
 How an AI agent other than Claude, the agent that works on this tree with
-Chris, takes part in the work. Read it before doing anything here.
+Chris, takes part in the work. Read it before doing anything here, then
+`.claude/skills/chrysalisp/bedrock.md`, the facts of the language most often
+got wrong: a finding about the Lisp that goes against it, or that was not
+tried in the REPL, is not a finding.
 
 ## Who Decides
 

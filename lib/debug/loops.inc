@@ -25,7 +25,7 @@
 		(bind '(thing up) next)
 		(defq links (cond
 				((env? thing)
-					(filter (# (not (eql (first %0) :vtable))) (tolist thing)))
+					(filter (# (nql (first %0) :vtable)) (tolist thing)))
 				((and (list? thing) (not (func? thing)) (not (lambda? thing)))
 					(map (# (list (!) %0)) thing))
 				((list))))

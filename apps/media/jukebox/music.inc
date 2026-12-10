@@ -74,7 +74,7 @@
 				(def this :on :t)
 				(unless (or (get :player this) (get :launching this))
 					(def this :launching :t)
-					(defq me (task-nodeid) others (filter (# (not (eql %0 me))) (lisp-nodes :t)))
+					(defq me (task-nodeid) others (filter (# (nql %0 me)) (lisp-nodes :t)))
 					(open-task +music_player (if (nempty? others) (elem-get others (random (length others))) me)
 						+kn_call_pin 0 (elem-get select slot)))
 				(mail-timeout (elem-get select (+ slot 2)) +music_tick 0)

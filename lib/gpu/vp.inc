@@ -153,7 +153,7 @@
 	r)
 
 (defun sv-put (r)
-	(setq live (filter (# (not (eql %0 r))) live))
+	(setq live (filter (# (nql %0 r)) live))
 	(push (if (find r +sv_fregs) free_f free_r) r))
 
 (defun sv-puts (regs)
@@ -1033,7 +1033,7 @@
 	; -> (text frame_size attr_slots out_slots)
 	;the VP source of the native function that places vertices
 	(defq code (list) live (list) free_f (cat +sv_fregs)
-		free_r (filter (# (not (eql %0 :r10))) +sv_rregs)
+		free_r (filter (# (nql %0 :r10)) +sv_rregs)
 		vars (list) finfo (list) loops (list) frame_size 0 label_num 0
 		ret_offset 0 ret_label :nil)
 	;the frame starts with the inputs, then slots for the attrs and the

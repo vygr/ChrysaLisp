@@ -290,7 +290,7 @@
 			(case (rostrum-kind x)
 				(:env (defq morphs (iframe-morphs? x))
 					(each (lambda ((k v))
-							(and (not (eql k :fig_outline))
+							(and (nql k :fig_outline)
 								(nand morphs (find k '(to from)))
 								(rostrum-kind v) (push todo v)))
 						(iframe-kept x)))

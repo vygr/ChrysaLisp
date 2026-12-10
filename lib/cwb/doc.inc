@@ -561,7 +561,7 @@
 	;what it draws, as a turned shape has round its own
 	(defq box :nil)
 	(each (# (setq box (vec-box-join-2d box (cwb-box %0)))) items)
-	(if (and box m (not (eql m +mat3x2_unity))) (mat3x2-box box m) box))
+	(if (and box m (nql m +mat3x2_unity)) (mat3x2-box box m) box))
 
 (defun cwb-doc-bounds (doc)
 	; (cwb-doc-bounds doc) -> (x y x1 y1) | :nil
@@ -939,7 +939,7 @@
 	;can part of it be rubbed out: a line, one that is drawn and not
 	;filled, and has an end. A box, a filled thing, words and a group can
 	;not, each is all there or not there
-	(and (cwb-shape? item) (not (eql (elem-get item +cwb_kind) :text))
+	(and (cwb-shape? item) (nql (elem-get item +cwb_kind) :text)
 		(= (elem-get item +cwb_fill) 0) (/= (elem-get item +cwb_stroke) 0)
 		(nempty? (defq outline (cwb-outline item)))
 		(notany (const first) outline)))

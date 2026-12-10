@@ -187,7 +187,7 @@
 ;frozen of the Lisp's step when it had one, and again when the fixeds the
 ;world is made of were read to the nearest step, not cut
 (assert-list-eq "the VP step gives the Lisp's, every double" '(860 8889079726843226959) (m-digest m_v))
-(assert-true "and they went somewhere" (not (eql (. m_v :place 0) (. (m-world) :place 0))))
+(assert-true "and they went somewhere" (nql (. m_v :place 0) (. (m-world) :place 0)))
 (assert-error "a part of a body not a doubles" (progn (. m_v :set 2 :accel (list 1 2 3)) (. m_v :step +m_dt))
 	{(move-step dt wrap places vels shoves kicks spins faces accels flows drags tops cruises rates takes aligns follow_rates follows kin live)})
 

@@ -109,7 +109,7 @@
 ;has others still: one child, away from this node and the first of the
 ;others
 (defq jt_select (list (mail-mbox) (mail-mbox) (mail-mbox))
-	jt_others (filter (# (not (eql %0 (task-nodeid)))) (lisp-nodes :t))
+	jt_others (filter (# (nql %0 (task-nodeid))) (lisp-nodes :t))
 	jt_off (if (nempty? jt_others) (list (first jt_others)) (list)))
 (defq jobs (Jobs "tests/system/data/jobs_child.lisp"
 		(elem-get jt_select +jt_task) (elem-get jt_select +jt_reply) '(1) jt_off)

@@ -88,4 +88,4 @@
 (assert-eq "no key and no data" "b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad"
 	(sha-hex (hmac-sha256 "" "")))
 (assert-true "another key, another hash"
-	(not (eql (hmac-sha256 "key one" "data") (hmac-sha256 "key two" "data"))))
+	(nql (hmac-sha256 "key one" "data") (hmac-sha256 "key two" "data")))

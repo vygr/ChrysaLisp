@@ -554,7 +554,7 @@
 	;page 1 its header and the schema's root, and of the rest only what differs
 	(setq writes (filter (lambda ((page str))
 			(or (= page 1) (> page old_pages)
-				(not (eql str (slice data (* (dec page) ps) (* page ps))))))
+				(nql str (slice data (* (dec page) ps) (* page ps)))))
 		(map (lambda ((page str)) (list page (if (= page 1) (cat head (slice str +sqlite_header_size -1)) str)))
 			writes)))
 	(sqlite-locked path +lock_mode_write)
@@ -600,7 +600,7 @@
 		(bind '(schema file) (sqlite-build db))
 		(sqlite-locked path +lock_mode_write)
 		(defq head (sqlite-head-of path) fault (cond
-			((and old (not (eql head (slice old 0 +sqlite_header_size))))
+			((and old (nql head (slice old 0 +sqlite_header_size)))
 				"SQLite file changed since it was read !")
 			((and (not old) head (nempty? head))
 				"SQLite file made since it was opened !")))

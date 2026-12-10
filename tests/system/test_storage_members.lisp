@@ -268,15 +268,23 @@
 	(assert-eq "no object of that path, no stream" :nil (storage-stream "no such" +file_open_read (sn-of "m-a")))
 
 	;how often they look is changed as they run
+	;the tenders were started with tick 0 and nothing was told to them since
+	;the settle above was answered: no look is under way, and none can begin,
+	;no clock is set at tick 0 and a kick, which a write sends, looks only at
+	;a tick over 0. The member takes the write before the put says :ok, and
+	;the query below is answered by that member after it took it
 	(storage-put "paced" "one" :nil (sn-of "m-a"))
-	(task-sleep 200000)
 	(assert-list-eq "told only: a write stays where it was put" '(1 5) (storage-seen "paced" (sn-of "m-a")))
 	(each (# (storage-pace 50000 0 %0)) sn_svcs)
 	(assert-list-eq "by the clock: all five have it, none told to look" '(5 5) (storage-wait "paced" 10 5 (sn-of "m-a")))
 	(each (# (storage-pace 0 0 %0)) sn_svcs)
-	(task-sleep 200000)
+	;a pass is sent to each tender after its pace, and the mails of one
+	;mailbox are read in order: its answer comes only when the tender has
+	;taken its pace, its clock is off, and every look it had begun is done,
+	;its own included. What is put after that stays where it was put, no
+	;look is left that could take it and none can begin at tick 0
+	(sn-settle)
 	(storage-put "paced2" "two" :nil (sn-of "m-a"))
-	(task-sleep 300000)
 	(assert-list-eq "told only again: a write stays where it was put" '(1 5) (storage-seen "paced2" (sn-of "m-a"))))
 
 ;retired by the start of its id, case aside, as storage -e takes one

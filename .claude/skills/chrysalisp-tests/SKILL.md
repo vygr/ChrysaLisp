@@ -538,7 +538,8 @@ Assertions, each takes a short name first:
 
 *	`(assert-error name form expected)` — the form must throw the error
 	expected, a part of its text: the words a `throw` gave, or a native's,
-	`{(elem-get seq idx) not_valid_index}`. Any other error is not caught:
+	`{(elem-get seq idx) not_valid_index}`, never a word every error has:
+	each error's text holds `Repl:` and `Frame:`. Any other error is not caught:
 	the module stops with it and it is seen. This is how the argument
 	checks at the VP to Lisp boundary are tested. Chris, 2026-11-24: a
 	test that expects an error catches it, checks it is the right one and

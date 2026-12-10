@@ -777,7 +777,7 @@
 			(and (eql how :ok) (stream-fault object) (setq how :lost))
 			(cond
 				((not there) (unless (eql how :ok) (pii-remove to)))
-				((not (eql how :ok)) (pii-remove to))
+				((nql how :ok) (pii-remove to))
 				((storage-file-copy to file) (pii-remove to))
 				((setq how :host)))
 			(if (eql how :ok) (list :ok byte_count) (list how :nil)))))

@@ -1,5 +1,8 @@
 # ChrysaLisp
 
+Before any work, read `.claude/skills/chrysalisp/bedrock.md`: the facts of
+the language most often got wrong, each tried in the REPL.
+
 The skills of this tree are in `.claude/skills/`: `chrysalisp` for the
 Lisp and the VP assembler, and one each for the dev cycle, tests, GUI apps,
 cmd apps, net testing and Onslaught. Read the one a task is of before

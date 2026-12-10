@@ -184,7 +184,9 @@
             the other way about; a (cond) or a (condn) of
             one clause; and (when (and ...) form), or an
             (if) of one with no else, the (and) with the
-            form as the last of it.
+            form as the last of it; (not (or ...)), a (nor),
+            (not (and ...)), a (nand), (not (eql a b)), a
+            (nql a b), and (not (= a b)) of two, a (/= a b).
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.
@@ -834,7 +836,7 @@
 												;,f is one symbol, , (const f) a , and a form, and so are
 												;,(f x) and ~(f x), a call of it as the form is made
 												(defq name (cond
-														((not (eql (first n) :symbol)) :nil)
+														((nql (first n) :symbol) :nil)
 														((and (> (length (third n)) 1) (starts-with "," (third n))) (slice (third n) 1 -1))
 														((nand next (find (third n) '("," "~"))) :nil)
 														((and (eql (third n) ",") (defq nk (tree-form? next "const")))
@@ -1059,6 +1061,13 @@
 			(found file node "style" "(not (or ...)) is a (nor ...)"))
 		((and (eql head "not") (= (length forms) 2) (tree-form? (second forms) "and"))
 			(found file node "style" "(not (and ...)) is a (nand ...)"))
+		;(not (eql a b)) is (nql a b), and (not (= a b)) is (/= a b), of two
+		;only: (/= a b c) is that all of them differ, not that some do
+		((and (eql head "not") (= (length forms) 2) (tree-form? (second forms) "eql"))
+			(found file node "style" "(not (eql ...)) is a (nql ...)"))
+		((and (eql head "not") (= (length forms) 2) (defq inner (tree-form? (second forms) "="))
+				(= (length inner) 3))
+			(found file node "style" "(not (= a b)) is a (/= a b)"))
 		((and (find head '("cond" "condn")) (= (length forms) 2) (eql (first (second forms)) :form))
 			(found file node "style" "a (" head ") of one clause"))
 		;a lambda that gives a function its args as it has them, each in
@@ -1116,7 +1125,7 @@
 		(defq words (doc-words (slice line 0 (first (first (first to)))))
 			name (third (second forms)))
 		(when (nempty? words)
-			(defq takes (filter (# (not (eql (first %0) :quoted))) (forms-of (third (third forms))))
+			(defq takes (filter (# (nql (first %0) :quoted)) (forms-of (third (third forms))))
 				;what must be given: what is before an & of the definition,
 				;and before a [ or a ... of the comment
 				need (ifn (some (# (and (eql (first %0) :symbol) (starts-with "&" (third %0)) (!))) takes)
@@ -1649,7 +1658,7 @@
 									") at the top does not begin its line, (tree-read) of heads does not see it"))
 							;in VP a label begins its line, inside the function that
 							;makes it, lib/trans/x86_64.vp's (x64-body) say
-							((and (not (eql nodes top)) (. starts :find line) (not (ends-with ".vp" file)))
+							((and (nql nodes top) (. starts :find line) (not (ends-with ".vp" file)))
 								(found file node "scan" "(" (third (first forms))
 									") begins a line inside a form, (tree-read) of heads takes it for one at the top"))))
 					(push todo kids)))
@@ -1683,7 +1692,7 @@
 							(when (defq kids (tree-form? node))
 								(push inner_scan kids)
 								(defq forms (forms-of kids))
-								(and (not (eql nodes top)) (> (length forms) 1) (eql (first (first forms)) :symbol)
+								(and (nql nodes top) (> (length forms) 1) (eql (first (first forms)) :symbol)
 									(eql (third (first forms)) "defun") (eql (first (second forms)) :symbol)
 									(. *inner_defuns* :insert (third (second forms))))))
 						nodes))

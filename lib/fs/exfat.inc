@@ -1241,7 +1241,7 @@
 	;bitmap 4096 bytes at a time. A mend waits till nothing is being
 	;written, or is not done if there is no until
 	(defq ck (get :check vol) once :t)
-	(while (and ck (not (eql (elem-get ck +exfat_ck_phase) :done)) (or once (not until) (< (pii-time) until)))
+	(while (and ck (nql (elem-get ck +exfat_ck_phase) :done) (or once (not until) (< (pii-time) until)))
 		(setq once :nil)
 		(task-breathe)
 		(defq phase (elem-get ck +exfat_ck_phase))
@@ -1319,7 +1319,7 @@
 					(push (elem-get ck +exfat_ck_lines) (cat "mended: " (str (length used)) " clusters marked in use, "
 							(str (length freed)) " free, " (str (length reread)) " directories read again")))
 				(elem-set ck +exfat_ck_phase :done))))
-	(and ck (not (eql (elem-get ck +exfat_ck_phase) :done))))
+	(and ck (nql (elem-get ck +exfat_ck_phase) :done)))
 
 (defun exfat-check-end (vol)
 	; (exfat-check-end vol) -> :nil | (line ...)

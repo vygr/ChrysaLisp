@@ -116,7 +116,7 @@
 		(defq tf_whole tf_draws
 			tf_draws (list (cat (first tf_whole) (list 0 5)) (cat (second tf_whole) (list 0 tf_size))))
 		(assert-true "a frame, the first mesh said to be on the top rows only" (tf-frame 3))
-		(assert-true "is not the whole frame" (not (eql tf_farmed (tf-pixels tf_pixmap tf_size))))
+		(assert-true "is not the whole frame" (nql tf_farmed (tf-pixels tf_pixmap tf_size)))
 		(setq tf_draws (map (# (cat %0 (list 0 tf_size))) tf_whole))
 		(assert-true "a frame, both said to be on every row" (tf-frame 3))
 		(assert-eq "is the frame" tf_farmed (tf-pixels tf_pixmap tf_size))
@@ -136,7 +136,7 @@
 					tf_two_pixmap tf_two_depth (shader-unpack vertex vblock) (shader-unpack pixel pblock) :t))
 			tf_meshes tf_draws tf_withs)
 		(assert-eq "is the frame one task draws with the two pairs" (tf-pixels tf_two_pixmap tf_size) tf_own)
-		(assert-true "and not the frame of the one pair" (not (eql tf_own tf_farmed)))
+		(assert-true "and not the frame of the one pair" (nql tf_own tf_farmed))
 		(setq tf_draws tf_whole)
 		(assert-true "a strip of no rows is answered, it is how children are made ready" (tf-frame 1))
 		(. tf_jobs :close)
@@ -166,7 +166,7 @@
 				;and a thing with a pair of its own is drawn with that, by the GPU too
 				(setq tf_draws (list (first tf_whole) (cat (second tf_whole) (list 0 tf_size '() tf_shiny))))
 				(assert-true "a frame of it with a pair of a thing's own" (tf-frame 1))
-				(assert-true "is not the frame of the one pair" (not (eql tf_gpu (tf-pixels tf_pixmap tf_size))))
+				(assert-true "is not the frame of the one pair" (nql tf_gpu (tf-pixels tf_pixmap tf_size)))
 				(setq tf_draws tf_whole)
 				(. tf_jobs :close)))
 		;a child that has asked for a mesh as its app closes: the app answers

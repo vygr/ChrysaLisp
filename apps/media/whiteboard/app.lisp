@@ -113,7 +113,7 @@
 	;is only a part of the document's picture drawn again when only a part
 	;changed, (draw-damage). It is if a part of a canvas can be made clear,
 	;(. canvas :clear), which a system from before that was written can not
-	*damage_parts* (not (eql :t (catch (ffi "gui/canvas/lisp_clear") :t)))
+	*damage_parts* (nql :t (catch (ffi "gui/canvas/lisp_clear") :t))
 	;what was in flight and has been let go, while the nodes have yet to
 	;draw the document with it in: *landing* is waiting for a frame to be
 	;begun, *landed* is in the frame they are drawing. Both are still drawn
@@ -1025,7 +1025,7 @@
 						oy (cond ((< by 0) (neg by)) ((> by1 h) (- h by1)) (:t 0)))))
 			;on the canvas that is seen, if it is where it is to be, or on the other
 			(defq m (if (and (= ox 0) (= oy 0)) (view-matrix) (mat3x2-mul (mat3x2-translate ox oy) (view-matrix)))
-				moved (not (eql (str (. *flight* :get_bounds)) (str (list (neg ox) (neg oy) w h))))
+				moved (nql (str (. *flight* :get_bounds)) (str (list (neg ox) (neg oy) w h)))
 				onto (if moved *flight_spare* *flight*))
 			(. onto :fill 0)
 			(when (nempty? down)

@@ -171,14 +171,14 @@
 		(setq put (reduce (# (if (find %1 %0) %0 (push %0 %1))) put (list)))
 		;what is held is sent when it is not what was, a thing let go of too:
 		;with nothing else changed the one that waited on it would wait on
-		(when (or (nempty? put) (nempty? gone) (not (eql (str now) (str last))) (nempty? temps) sent_temps
+		(when (or (nempty? put) (nempty? gone) (nql (str now) (str last)) (nempty? temps) sent_temps
 				(nql (str taken) sent_held) (nql (str pointers) sent_pointers))
 			(defq want (cwb-id-set put) out (string-stream (cat "")))
 			(tree-save out (scatter (Emap)
 					:ids now :gone gone :all (if all 1 0)
 					;is the order not what that one has: one that is says nothing of
 					;it, else an order of its that crossed this would be undone
-					:order (if (or all (not (eql (str now) (str last)))) 1 0)
+					:order (if (or all (nql (str now) (str last))) 1 0)
 					:put (map (const cwb-item-out) (filter (# (cwb-id? want (elem-get %0 +cwb_id))) (cwb-items doc)))
 					:temps temps :held taken :pointers pointers))
 			(elem-set peer +peer_last now)
@@ -222,7 +222,7 @@
 			(:t ;one that joined: what the host says is another's is, and
 				;what this held of it goes from its hands
 				(defq lost (filter (# (eql (. holds :find %0) :self)) held))
-				(. holds :each (lambda (id who) (and (not (eql who :self)) (not (find id held)) (push lost id))))
+				(. holds :each (lambda (id who) (and (nql who :self) (not (find id held)) (push lost id))))
 				(each (# (. holds :erase %0)) lost)
 				(each (# (. holds :insert %0 from)) held)
 				(defq taken (cwb-id-set held))

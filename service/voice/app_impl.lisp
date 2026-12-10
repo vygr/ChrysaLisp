@@ -56,7 +56,7 @@
 	;what is said here goes to each other in the call
 	(when voice
 		(defq mine (voice-inbox voice))
-		(voice-to voice (filter (# (not (eql %0 mine))) (map (const second) roster)))))
+		(voice-to voice (filter (# (nql %0 mine)) (map (const second) roster)))))
 
 (defun voice-up ()
 	;the microphone and the speaker for a call, muted or not as this is, and

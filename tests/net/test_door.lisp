@@ -17,13 +17,13 @@
 	dr_n1 (sha256 "one") dr_n2 (sha256 "two"))
 (assert-eq "a tag is 32 bytes" 32 (length (door-tag dr_key :t (cat dr_n1 dr_n2))))
 (assert-true "the two ends say different things"
-	(not (eql (door-tag dr_key :t (cat dr_n1 dr_n2)) (door-tag dr_key :nil (cat dr_n1 dr_n2)))))
+	(nql (door-tag dr_key :t (cat dr_n1 dr_n2)) (door-tag dr_key :nil (cat dr_n1 dr_n2))))
 (assert-true "another key says another thing"
-	(not (eql (door-tag dr_key :t (cat dr_n1 dr_n2)) (door-tag dr_other :t (cat dr_n1 dr_n2)))))
+	(nql (door-tag dr_key :t (cat dr_n1 dr_n2)) (door-tag dr_other :t (cat dr_n1 dr_n2))))
 (assert-true "other nonces, another thing"
-	(not (eql (door-tag dr_key :t (cat dr_n1 dr_n2)) (door-tag dr_key :t (cat dr_n2 dr_n1)))))
+	(nql (door-tag dr_key :t (cat dr_n1 dr_n2)) (door-tag dr_key :t (cat dr_n2 dr_n1))))
 (assert-true "sealed or not, another thing"
-	(not (eql (door-tag dr_key :t (cat dr_n1 dr_n2 (char 0))) (door-tag dr_key :t (cat dr_n1 dr_n2 (char 1))))))
+	(nql (door-tag dr_key :t (cat dr_n1 dr_n2 (char 0))) (door-tag dr_key :t (cat dr_n1 dr_n2 (char 1)))))
 
 ;which hosts a link to is sealed
 (test-cases
@@ -143,11 +143,11 @@
 (assert-eq "and the other way"
 	(slice dr_l 68 132) (slice dr_d 4 68))
 (assert-true "each way its own key"
-	(not (eql (slice dr_l 4 68) (slice dr_l 68 132))))
+	(nql (slice dr_l 4 68) (slice dr_l 68 132)))
 (assert-list-eq "sealed again, new keys" '("yes" "yes")
 	(dr-meet dr_key `(door-shake h (hex-decode ,(hex-encode dr_key)) :t :t 30000000)))
 (assert-true "the keys are new each link"
-	(not (eql (slice dr_l 4 68) (slice (first dr_said) 4 68))))
+	(nql (slice dr_l 4 68) (slice (first dr_said) 4 68)))
 (assert-list-eq "a share that makes a secret of nothing is not taken, though the key is right" '("no" "yes")
 	(dr-meet dr_key `(progn
 			(defq u (+ (pii-time) 30000000) k (hex-decode ,(hex-encode dr_key)) n (random-bytes 16) z +door_nothing)

@@ -52,10 +52,12 @@
 (defq rz_said (cat "tests/scratch/resize_member_" rz_pid))
 (storage-member-save rz_image 4 :nil :nil rz_said :t)
 (defq rz_user_pin (storage-user-pin rz_svc rz_said))
-(assert-true "a machine that travels pins usr/<user>/" (or (not rz_user_pin) (starts-with "usr/" rz_user_pin)))
-(when rz_user_pin
-	(storage-put (cat rz_user_pin "notes") "mine" :nil rz_svc)
-	(assert-true "and holds what is put under it" (nempty? (ifn (storage-pinned-by (cat rz_user_pin "notes") rz_svc) (list)))))
+(cond
+	(rz_user_pin
+		(assert-true "a machine that travels pins usr/<user>/" (starts-with "usr/" rz_user_pin))
+		(storage-put (cat rz_user_pin "notes") "mine" :nil rz_svc)
+		(assert-true "and holds what is put under it" (nempty? (ifn (storage-pinned-by (cat rz_user_pin "notes") rz_svc) (list)))))
+	((test-skip "a machine that travels pins usr/<user>/" "this machine does not travel, or the session has no user")))
 (storage-member-save rz_image 4 :nil :nil rz_said)
 (assert-eq "one that does not travel pins nothing" :nil (storage-user-pin rz_svc rz_said))
 (pii-remove rz_said)

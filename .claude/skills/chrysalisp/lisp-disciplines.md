@@ -161,11 +161,27 @@ consecutive `(defq ...)` calls:
 
 ## Type-Dependent Equality with `eql`
 
-*	`eql` performs deep content comparison on scalar numbers, strings,
-	and typed numeric vectors (`nums`, `fixeds`, `doubles`).
+*	`eql` is not `=`: `=` is of numbers only, by value, IEEE for doubles,
+	so `0.0` and `-0.0` are `=`; `eql` is of two objects of any kind, a
+	number by its bits, so those two are not `eql`, a string by its text.
 
-*	`eql` performs pointer identity comparison on general containers
-	(`list`, `hmap`). To test list content equivalence, use:
+*	Every vector, `:array` and all built on it, `:list`, `:nums`,
+	`:fixeds`, `:doubles` and the rest, is compared by `:array`'s one
+	test: the same object, or one of the same class and length with the
+	same bits in every slot. A `:nums` holds its numbers in its slots; a
+	`:list` holds object addresses, so each must be the very same
+	instance. A number written in the source is one object wherever it is
+	read, so `(eql (list 1 2) (list 1 2))` is `:t`, but a number worked
+	out, `(+ 1 1)`, a string or an inner list is another instance: it is
+	all the address in each element's slot. `hash` of a list is of its own
+	address. What equality a list of references needs is the
+	application's to decide and write, by design.
+	The usual answer is to compare what they print, `(eql (str a) (str
+	b))`, as the test suite's `equal?` and `assert-list-eq` do: a string
+	prints quoted and a symbol bare, but a `:list` and a `:nums` of the same
+	numbers both print `(1 2)`.
+	A map or a set (`:hmap`, `Fmap`, `Fset`) is itself and no other. To test
+	list content equivalence, use:
 
 	(and (= (length l1) (length l2)) (every eql l1 l2))
 
@@ -872,6 +888,8 @@ new trap there with its test. Others to know:
 
 *	`list?` is true of anything made of a list, an env, an `Fmap`, an
 	`Fset`, a `pset`, and gives the type depth. `list??` is a plain list.
+	So `(length)` of an `Fmap` or `Fset` is its number of buckets, whatever
+	it holds: how many it holds is `(. map :size)`.
 	`(str? :nil)` is true, a symbol is a string: `str??` for a string.
 
 *	`(find x lists)` finds only the same object: match by contents with

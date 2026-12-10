@@ -73,7 +73,7 @@
 		(defq found_val (. m3 :find 'd))
 		(defq found_arr (. m3 :find 'e))
 		(assert-true (cat ,name " deep_copy equal list") (equal? complex_val found_val))
-		(assert-true (cat ,name " deep_copy list is independent") (not (eql (weak-ref complex_val) (weak-ref found_val))))
+		(assert-true (cat ,name " deep_copy list is independent") (nql (weak-ref complex_val) (weak-ref found_val)))
 		(assert-true (cat ,name " deep_copy array is referenced") (eql (weak-ref arr_val) (weak-ref found_arr)))
 
 		; empty? / empty

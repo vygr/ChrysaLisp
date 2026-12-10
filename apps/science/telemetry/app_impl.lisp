@@ -507,7 +507,7 @@
 (defun live-ids ()
 	; (live-ids) -> (id ...)
 	;the candidates not dropped, in the order they came
-	(filter (# (not (eql (elem-get (. cands :find %0) 5) :dropped))) order))
+	(filter (# (nql (elem-get (. cands :find %0) 5) :dropped)) order))
 
 (defun shown-ids ()
 	; (shown-ids) -> (id ...)
@@ -521,7 +521,7 @@
 	;colour, not dropped, is on it
 	(if (some (lambda (id)
 			(bind '(& & & & & state c & & chart &ignore) (. cands :find id))
-			(and (= c colour) (= chart 0) (not (eql state :dropped))))
+			(and (= c colour) (= chart 0) (nql state :dropped)))
 		order) 1 0))
 
 (defun cand-add (id hp description from colour learnt chart before)
@@ -880,7 +880,7 @@
 			(push measures (list step gains))
 			(each (lambda ((id gain)) (if (defq c (. cands :find id)) (elem-set c 4 gain))) gains))
 		(:drop
-			(when (and (defq c (. cands :find (second thing))) (not (eql (elem-get c 5) :dropped)))
+			(when (and (defq c (. cands :find (second thing))) (nql (elem-get c 5) :dropped))
 				(elem-set c 5 :dropped)
 				(setq drop_chart (elem-get c 9) drop_id (second thing))
 				(setq dropped (cat (list (second thing)) dropped))))
@@ -1354,7 +1354,7 @@
 	(cond
 		((eql kind :start) (setq record (list thing) record_due :t))
 		((find kind +record_last)
-			(setq record (cat (filter (lambda ((k &ignore)) (not (eql k kind))) record) (list thing)) record_due :t))
+			(setq record (cat (filter (lambda ((k &ignore)) (nql k kind)) record) (list thing)) record_due :t))
 		((find kind +record_history)
 			(push record thing)
 			(setq record (record-trim record) record_due :t))
@@ -1515,7 +1515,7 @@
 	;its tab so named, if its race has a code, else taken out, the last
 	;first so the places of the rest hold; too many, the oldest ended
 	;taken out
-	(defq races (filter (lambda ((name &ignore)) (not (eql name +training))) runs) i (length race_tabs))
+	(defq races (filter (lambda ((name &ignore)) (nql name +training)) runs) i (length race_tabs))
 	(while (> (setq i (dec i)) -1)
 		(defq entry (elem-get race_tabs i))
 		(bind '((name run_mbox) & mbox &ignore) entry)

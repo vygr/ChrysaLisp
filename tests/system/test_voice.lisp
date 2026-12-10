@@ -76,14 +76,16 @@
 
 ;a mix of what is said here and what another says, to a file: what is said
 ;here is the clock, a piece of the file for each of it, the other's added in
-(defq vc_tap (mail-mbox) vc_ctl (mail-mbox) vc_done (mail-mbox) vc_own (mail-mbox) vc_other (mail-mbox)
+;a level stage between them tells each piece the mix writes out, and so of
+;the clock's each: its five are waited for, and then it is stopped, not a time
+(defq vc_tap (mail-mbox) vc_ctl (mail-mbox) vc_done (mail-mbox) vc_own (mail-mbox) vc_other (mail-mbox) vc_level (mail-mbox)
 	vc_file "tests/scratch/voice_mix.wav"
 	vc_here (sound-map (str-alloc +sound_piece) (lambda (&ignore) 6000)) vc_there (sound-map (str-alloc +sound_piece) (lambda (&ignore) 4000)))
 (each! (# (mail-send vc_tap (voice-piece vc_other (!) vc_there))) '() 0 3)
 (each! (# (mail-send vc_tap (voice-piece vc_own (!) vc_here))) '() 0 5)
 (stages-run (list (voice-stage 'voice-mix (stage-mbox vc_tap) (hex-encode vc_own) (stage-mbox vc_ctl))
-		(sound-stage 'sound-to-file vc_file)) vc_done)
-(task-sleep 500000)
+		(sound-stage 'sound-level (stage-mbox vc_level)) (sound-stage 'sound-to-file vc_file)) vc_done)
+(times 5 (mail-read vc_level))
 (mail-send vc_ctl "")
 (mail-read vc_done)
 (defq vc_stream (file-stream vc_file))
@@ -104,7 +106,10 @@
 (stages-run (list (sound-stage 'sound-tone 440 200 500)
 		(voice-stage 'voice-send (stage-mbox vc_ctl) (stage-mbox vc_from) :nil)) vc_done)
 (mail-read vc_done)
-(while (defq msg (mail-read-timeout vc_box 100000))
+;the pieces waited for by count, not for a time: the file's four and the
+;first of the microphone's after them, the one the last of the checks looks at
+(while (< (length vc_got) 5)
+	(defq msg (mail-read vc_box))
 	(push vc_got (list (getf msg +voice_piece_seq) (slice msg +voice_piece_data -1))))
 (sort vc_got (# (- (first %0) (first %1))))
 ;the tone is made as fast as it can be, not at the pace of a microphone,
@@ -119,4 +124,4 @@
 		(sound-peak (slice (second (elem-get vc_got 3)) vc_half -1))))
 (pii-remove vc_file)
 
-(undef (env) 'vc_box 'vc_from 'vc_got 'vc_half 'vc_loud 'vc_order 'vc_a 'vc_b 'vc_tap 'vc_ctl 'vc_done 'vc_own 'vc_other 'vc_file 'vc_here 'vc_there 'vc_stream 'vc_pieces)
+(undef (env) 'vc_box 'vc_from 'vc_got 'vc_half 'vc_loud 'vc_level 'vc_order 'vc_a 'vc_b 'vc_tap 'vc_ctl 'vc_done 'vc_own 'vc_other 'vc_file 'vc_here 'vc_there 'vc_stream 'vc_pieces)

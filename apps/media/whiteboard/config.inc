@@ -72,7 +72,7 @@
 			:snap_angle (if snap_angle (const (/ +fp_pi 12.0)) 0.0)
 			:keep_shape (if keep_shape :t))
 		;a board kept before there was this has none, and it is on
-		(def *board* :hover_edges (not (eql (. config :find :hover_edges) 0)))
+		(def *board* :hover_edges (nql (. config :find :hover_edges) 0))
 		(when (and (num? style) (< -1 style (length *styles*)))
 			(. *style_toolbar* :set_selected style)
 			(setq *style* (elem-get *styles* style) *paper_dirty* :t))

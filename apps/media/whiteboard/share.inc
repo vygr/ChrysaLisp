@@ -70,7 +70,7 @@
 	(defq own (share-own))
 	(reduce (lambda (out entry)
 			(defq parts (split entry ","))
-			(and (= (length parts) 4) (not (eql (elem-get parts 1) own))
+			(and (= (length parts) 4) (nql (elem-get parts 1) own)
 				(push out (list (elem-get parts 1) (elem-get parts 3))))
 			out)
 		(mail-enquire "*Whiteboard") (list)))
@@ -295,7 +295,7 @@
 			(cond
 				((eql *share* :host)
 					(share-drop *board* from)
-					(setq *share_peers* (filter (# (not (eql %0 from))) *share_peers*)))
+					(setq *share_peers* (filter (# (nql %0 from)) *share_peers*)))
 				((and (eql *share* :joined) (eql from *share_host*))
 					(share-end))))))
 

@@ -13,12 +13,15 @@
 (import "././net/listen.inc")
 
 ;a machine with no key has no links. One that has never been installed,
-;a tree of cross built images say, is given one for the test, and the
-;Net service a moment to see it
+;a tree of cross built images say, is given one for the test. The Net
+;service reads the file at each of its watches, service/net/app_impl.lisp,
+;and answers a discover RPC 0 only when it has the key, as cmd/link.lisp
+;asks it, so the wait is for that answer, however long it takes
 (defq tl_made_key (not (pii-fstat "mesh_key")))
 (when tl_made_key
 	(save (cat (to-lower (hex-encode (random-bytes 32))) "\n") "mesh_key")
-	(task-sleep 3000000))
+	(until (eql 0 (net-discover-rpc :t))
+		(task-sleep 100000)))
 
 (defq tl_before (lisp-nodes :t) tl_reply (mail-mbox) tl_new :nil)
 ;the port is another's if a session beside this has it: the first free,

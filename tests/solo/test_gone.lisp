@@ -109,7 +109,7 @@
 (defq gn_victim (some (lambda (node)
 			(open-task (str `(mail-send (hex-decode ,(hex-encode gn_mbox)) (str (pii-pid)))) node +kn_call_pin 0 (mail-mbox))
 			(if (eql (mail-read gn_mbox) (str (first gn_pids))) node)) gn_ring)
-	gn_others (filter (# (not (eql %0 gn_victim))) gn_ring))
+	gn_others (filter (# (nql %0 gn_victim)) gn_ring))
 (assert-true "the first of them is next to this node" gn_victim)
 (open-task "(pii-exit)" gn_victim +kn_call_pin 0 (mail-mbox))
 (gn-gone (list (first gn_pids)))

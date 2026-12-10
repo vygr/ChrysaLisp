@@ -453,7 +453,7 @@
 (. c_h :refile)
 (assert-true "after a refile the next look makes the grid again, none fresh"
 	(and (find c_dot (c-near (c_at 150 120 120) +double_1/2)) (empty? (get :fresh c_h))
-		(not (eql (elem-get (get :broad c_h) +c_items) c_was))))
+		(nql (elem-get (get :broad c_h) +c_items) c_was)))
 (. c_h :remove c_new)
 (assert-true "one gone, not found, though the grid has it yet" (not (find c_new (c-near (c_at 20 20 180) +double_1/2))))
 (assert-true "nor given by the broad phase" (not (find c_new (c-cands (c_at 20 20 180) +double_1))))

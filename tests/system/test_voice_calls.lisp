@@ -76,11 +76,15 @@
 (defq vc_shows (mail-mbox))
 (vc-tell vc_b (cat "V" (hex-encode vc_shows)))
 (vc-tell vc_b "X")
-(task-sleep 300000)
-(assert-eq "put away while another app shows it, it stays in the call" 2 (length (. (vc-state vc_wb (const identity)) :find :members)))
+;a watcher of its own, told the state at once: X says nothing while one
+;still shows it, and mails to one service are read in order, so this state
+;is of after the X above was read, and nothing unread is left in it
+(defq vc_wx (mail-mbox))
+(vc-tell vc_b (cat "W" (hex-encode vc_wx)))
+(assert-eq "put away while another app shows it, it stays in the call" 2 (length (. (vc-state vc_wx (const identity)) :find :members)))
 (vc-tell vc_b (cat "U" (hex-encode vc_shows)))
 (vc-tell vc_b "X")
-(assert-eq "put away with nothing else showing it, it leaves" :nil (. (vc-state vc_wb (# (not (. %0 :find :id)))) :find :id))
+(assert-eq "put away with nothing else showing it, it leaves" :nil (. (vc-state vc_wx (# (not (. %0 :find :id)))) :find :id))
 
 (vc-tell vc_a "Q") (vc-tell vc_b "Q")
-(undef (env) 'vc_a 'vc_b 'vc_wa 'vc_wb 'vc_s 'vc_bob_rec)
+(undef (env) 'vc_a 'vc_b 'vc_wa 'vc_wb 'vc_s 'vc_bob_rec 'vc_wx)

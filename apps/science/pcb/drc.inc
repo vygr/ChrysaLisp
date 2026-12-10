@@ -58,7 +58,7 @@
 	(each! (lambda ()
 			(defq i (<< (!) 1) xi (elem-get pts i) yi (elem-get pts (inc i))
 				xj (elem-get pts j) yj (elem-get pts (inc j)))
-			(and (not (eql (> yi py) (> yj py)))
+			(and (nql (> yi py) (> yj py))
 				(< px (+ xi (/ (* (- xj xi) (- py yi)) (- yj yi))))
 				(setq in (not in)))
 			(setq j i))

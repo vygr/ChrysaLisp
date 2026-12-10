@@ -156,9 +156,9 @@
 (assert-eq "nothing sealed, opened" "" (aead-open ae_key ae_nonce "" (aead-seal ae_key ae_nonce "" "")))
 
 ;what is hidden is not what went in, and another nonce hides it another way
-(assert-true "hidden" (not (eql ae_plain (slice ae_sealed 0 -17))))
+(assert-true "hidden" (nql ae_plain (slice ae_sealed 0 -17)))
 (assert-true "another nonce"
-	(not (eql ae_sealed (aead-seal ae_key (ae-flip ae_nonce 5) ae_aad ae_plain))))
+	(nql ae_sealed (aead-seal ae_key (ae-flip ae_nonce 5) ae_aad ae_plain)))
 
 ;the native code of the core, :sys_crypto, with no aad, as a link seals:
 ;the same as the Lisp of the RFC each size about the edges of the blocks

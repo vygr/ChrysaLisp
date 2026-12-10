@@ -914,7 +914,7 @@
 		("those that face us left out" :front 0 0 20 20 2496602895)))
 (assert-true "it is a picture" (> (tri-drawn (first drawn)) 100))
 (assert-true "one faced away, and without it the picture is another"
-	(not (eql (second drawn) (first drawn))))
+	(nql (second drawn) (first drawn)))
 (assert-true "with only the one that faced away the picture is small"
 	(< 0 (tri-drawn (third drawn)) 120))
 (each (lambda ((title x y x1 y1))
@@ -1170,7 +1170,7 @@
 (defq fn_before (cat fn_b) fn_one (fn_mul fn_a fn_b) fn_two (fn_mul fn_a fn_b))
 (assert-true "a doubles of 16 comes back" (and (doubles? fn_one) (= (length fn_one) 16)))
 (elem-set fn_one 0 (const (n2d 99)))
-(assert-true "new each time" (not (eql (str fn_one) (str fn_two))))
+(assert-true "new each time" (nql (str fn_one) (str fn_two)))
 (assert-eq "the args are as they were" (str fn_before) (str fn_b))
 (assert-true "a float comes back as a double" (double? ((shader-vp-func fn_prog 'none))))
 (assert-true "an int comes back as a num" (num? ((shader-vp-func fn_prog 'count) 1 +double_0)))
@@ -1236,8 +1236,8 @@
 	(shader-key (load "lib/gpu/shaders/moon_lit.shader")) (elem-get (shader-load "lib/gpu/shaders/moon_lit.shader") 5))
 (assert-eq "the same file, the same key" (elem-get kf_prog 5) (elem-get (shader-load kf_file) 5))
 (assert-true "another file, another key"
-	(not (eql (elem-get kf_prog 5) (elem-get (shader-load "apps/demos/raymarch/film.shader") 5))))
-(assert-true "a byte more, another key" (not (eql (shader-key "abc") (shader-key "abc "))))
+	(nql (elem-get kf_prog 5) (elem-get (shader-load "apps/demos/raymarch/film.shader") 5)))
+(assert-true "a byte more, another key" (nql (shader-key "abc") (shader-key "abc ")))
 ;what a caller of a ready made function needs is there without the rest
 (assert-eq "its kind" :pixel (shader-stage kf_prog))
 (assert-true "its inputs" (nempty? (first kf_prog)))
@@ -1280,7 +1280,7 @@
 (assert-eq "the same files, the same make"
 	(shader-make '("lib/gpu/vp.inc" "lib/gpu/shader.inc")) (shader-make '("lib/gpu/vp.inc" "lib/gpu/shader.inc")))
 (assert-true "other files, another make"
-	(not (eql (shader-make '("lib/gpu/vp.inc" "lib/gpu/shader.inc")) (shader-make '("lib/gpu/msl.inc" "lib/gpu/shader.inc")))))
+	(nql (shader-make '("lib/gpu/vp.inc" "lib/gpu/shader.inc")) (shader-make '("lib/gpu/msl.inc" "lib/gpu/shader.inc"))))
 ;what a back end makes of a program for the GPU is kept under a name,
 ;and made only if it is not there
 (defq kt_name (cat "test_kept_" (str (pii-time)) "_" (hex-encode (task-mbox)) ".txt")
@@ -1318,7 +1318,7 @@
 (assert-list-eq "and draws the same" '(0.5 0.5 0.5 0.5) (sh-pixel si_loaded))
 (defq si_key (elem-get (shader-load si_main) 5))
 (save "(defun twice :float (:float x) (+ x x))" si_lib)
-(assert-true "a change to a file it imports is a change of key" (not (eql si_key (elem-get (shader-load si_main) 5))))
+(assert-true "a change to a file it imports is a change of key" (nql si_key (elem-get (shader-load si_main) 5)))
 (save (cat "(import " (str "\q") "./" (slice si_lib (length "tests/scratch/") -1) (str "\q") ")" sh_lf si_body) si_dot)
 (assert-true "a path with ./ is from the folder of the file" (shader-load si_dot))
 (save (cat (si-imp si_b) "(defun fa :float (:float x) x)") si_a)

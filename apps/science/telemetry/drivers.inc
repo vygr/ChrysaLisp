@@ -238,7 +238,7 @@
 		(case (first said)
 			(:roster
 				(bind '(& who mbox drivers trained) said)
-				(setq offers (filter (lambda ((w &ignore)) (not (eql w who))) offers))
+				(setq offers (filter (lambda ((w &ignore)) (nql w who)) offers))
 				(push offers (list who (hex-decode mbox) drivers (pii-time) trained))
 				(drivers-show))
 			;the one asked for, the reply to the mailbox of that asking alone
@@ -274,7 +274,7 @@
 					;one of the bench, from where it first came, yours if it was
 					(roster-add entry (if (eql source :bench) (if (> (length entry) 8) (elem-get entry 8) "yours") who))
 					(and (eql source :bench) (find (driver-hash entry) (second (drivers-of +drivers_file)))
-						(bench-save (filter (# (not (eql %0 entry))) entries))))
+						(bench-save (filter (# (nql %0 entry)) entries))))
 				(drivers-show))
 			(:t (offer-ask who mbox id source)))))
 

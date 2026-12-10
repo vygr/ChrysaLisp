@@ -387,7 +387,7 @@
 	; (board-theirs? board id user) -> :t | :nil
 	;held by a user other than that one. What no one holds, anyone may
 	;take
-	(and (defq who (. board :holder id)) (not (eql who user))))
+	(and (defq who (. board :holder id)) (nql who user)))
 
 (defun board-tap? (board state x y)
 	; (board-tap? board state x y) -> :t | :nil
@@ -789,7 +789,7 @@
 					user (. board :user_of event) mine (. board :selected_by user))
 				;on a thing's own ink, and nowhere else: a box round
 				;things is a picture, not a place to take hold of them
-				(and (cwb-hit doc x y near) (or (eql tool :hand) (not (eql tool :text))
+				(and (cwb-hit doc x y near) (or (eql tool :hand) (nql tool :text)
 						(find (elem-get (first (cwb-hit doc x y near)) +cwb_id) mine))
 					:t))))
 
@@ -809,7 +809,7 @@
 		(cond
 			((and hit (board-theirs? board (elem-get (first hit) +cwb_id) user))
 				(elem-set state +stroke_tool :idle))
-			((and (not (eql tool :hand)) hit (not (find (elem-get (first hit) +cwb_id) mine_ids)))
+			((and (nql tool :hand) hit (not (find (elem-get (first hit) +cwb_id) mine_ids)))
 				(elem-set state +stroke_tool :maybe)
 				(elem-set state +stroke_item (elem-get (first hit) +cwb_id))
 				(elem-set state +stroke_points event))
@@ -1879,7 +1879,7 @@
 	(defmethod :others_of (user)
 		; (. board :others_of user) -> ids
 		;what users other than that one hold
-		(filter (# (and (defq who (. this :holder %0)) (not (eql who user)))) (get :selected this)))
+		(filter (# (and (defq who (. this :holder %0)) (nql who user))) (get :selected this)))
 
 	(defmethod :selected_by (user)
 		; (. board :selected_by user) -> ids
@@ -2151,7 +2151,7 @@
 		;all, see (board-bite)
 		;what a board this shares with holds is theirs, it is not bitten, as
 		;it is not taken into a selection, "own only"
-		(when (and (nempty? swept) (defq did (board-bite (get :doc this) swept (not (eql (get :rub_mode this) :bite))
+		(when (and (nempty? swept) (defq did (board-bite (get :doc this) swept (nql (get :rub_mode this) :bite)
 						(. this :taken) (/ 0.25 (get :zoom this)) user)))
 			(bind '(made gone swaps) did)
 			;what is left of a thing picked up is held by who held it

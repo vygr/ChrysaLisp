@@ -157,7 +157,7 @@
 				(when (and (empty? points) (get :chart_key fig))
 					(def fig :chart_key :nil :fig_comps (list))
 					(. fig :set_outline (list)))
-				(when (and (nempty? points) (not (eql (get :chart_key fig) key)))
+				(when (and (nempty? points) (nql (get :chart_key fig) key))
 					(def fig :chart_key key)
 					(defq p (path))
 					(each (lambda ((step v))

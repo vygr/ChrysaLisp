@@ -226,7 +226,7 @@
 		shared (> (poly-area (poly-intersect a b)) 0.0) hit (poly-hit? a b))
 	(cond
 		;the Lisp it was written from tells the same
-		((not (eql hit (poly-hit-ref? a b))) (setq pg_hwrong (inc pg_hwrong)))
+		((nql hit (poly-hit-ref? a b)) (setq pg_hwrong (inc pg_hwrong)))
 		((and shared (not hit)) (setq pg_hwrong (inc pg_hwrong)))
 		((and hit (not shared)) (setq pg_hwrong (inc pg_hwrong)))
 		(hit (setq pg_hyes (inc pg_hyes)))

@@ -4,7 +4,7 @@
 (defq rb_a (random-bytes 32) rb_b (random-bytes 32))
 (assert-true "a str" (str? rb_a))
 (assert-eq "of the size asked for" 32 (length rb_a))
-(assert-true "two of them are not the same" (not (eql rb_a rb_b)))
+(assert-true "two of them are not the same" (nql rb_a rb_b))
 (assert-eq "none at all" "" (random-bytes 0))
 (assert-eq "one byte" 1 (length (random-bytes 1)))
 (assert-eq "a size that is not a whole number of words" 13 (length (random-bytes 13)))

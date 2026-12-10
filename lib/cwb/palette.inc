@@ -190,7 +190,7 @@
 		;pointer is the one it belongs to: of its kind, and for a pen the
 		;same pen. Did it
 		(when (and (not (get :shut this)) (not (get :floating this)) (eql (elem-get event +pev_kind) (get :kind this))
-				(or (not (eql (get :kind this) :pen)) (= (ptr-device (elem-get event +pev_id)) (ptr-device (get :id this)))))
+				(or (nql (get :kind this) :pen) (= (ptr-device (elem-get event +pev_id)) (ptr-device (get :id this)))))
 			(. this :close)
 			:t))
 

@@ -353,6 +353,8 @@
 		(elem-get (sv-ink "<text x=\q20 120\q y=\q150\q font-size=\q40\q>HH</text>") 3)))
 (assert-true "italic is a face of its own"
 	(nql (str (sv-pixels (sv-text "H" "font-style=\qitalic\q") sv_head)) (str (sv-pixels (sv-text "H") sv_head))))
+(assert-true "bold is a face of its own"
+	(nql (str (sv-pixels (sv-text "H" "font-weight=\qbold\q") sv_head)) (str (sv-pixels (sv-text "H") sv_head))))
 (assert-eq "a weight of 700 is bold" (str (sv-pixels (sv-text "H" "font-weight=\qbold\q") sv_head))
 	(str (sv-pixels (sv-text "H" "font-weight=\q700\q") sv_head)))
 (assert-true "a mono family is Hack, its i as wide as its m"

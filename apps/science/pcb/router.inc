@@ -885,7 +885,7 @@
 		;the other nets whose soft tracks the net's soft tracks short with
 		(defq mine (get :paths_lines net))
 		(filter (lambda (other)
-				(and (not (eql other net))
+				(and (nql other net)
 					(some (lambda (theirs)
 							(bind '(x1 y1 z1 x2 y2 z2 r g) theirs)
 							(defq rec (Record 0 (Layer-line x1 y1 x2 y2 r g)) lo (min z1 z2) hi (max z1 z2))
@@ -901,7 +901,7 @@
 		;the other nets with track inside the box of the net's pads
 		(bind '(x1 y1 x2 y2) (get :bbox net))
 		(filter (lambda (other)
-				(and (not (eql other net))
+				(and (nql other net)
 					(some (# (some (lambda (node)
 									(defq x (n2q (first node)) y (n2q (second node)))
 									(and (<= x1 x x2) (<= y1 y y2))) %0))

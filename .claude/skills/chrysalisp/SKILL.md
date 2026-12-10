@@ -6,6 +6,9 @@ description: Use when writing, reviewing, or modifying ChrysaLisp code (Lisp .li
 
 # ChrysaLisp Coding Skill
 
+Read [bedrock.md](bedrock.md) first, before any work: the facts of the
+language that are most often got wrong, each tried in the REPL.
+
 ChrysaLisp is a unique, LISP-like, distributed, message-passing, parallel
 processing MIMD OS and language. It features a portable Virtual Processor (VP)
 architecture, its own build tools, native translators, a hyper-fast Lisp
@@ -317,8 +320,29 @@ each rule and worked examples of the right and wrong way. In short:
 	columns, and combine consecutive `defq` forms into one.
 
 *	**Type-Dependent Equality with `eql`:**
-	`eql` compares content for numbers, strings and numeric vectors, but
-	identity for `list` and `hmap`.
+	`eql` is not `=`: `=` is of numbers only, by value, IEEE for doubles,
+	`eql` of two objects of any kind, a number by its bits, a string by
+	its text. Every vector, `:array` and all built on it, `:list`,
+	`:nums`, `:fixeds`, `:doubles` and the rest, is compared by `:array`'s
+	one test: the same object, or one of the same class and length with
+	the same bits in every slot. A `:nums` holds its numbers in its slots;
+	a `:list` holds object addresses, so each must be the very same
+	instance. A
+	number written in the source is one object wherever it is read, so
+	`(eql (list 1 2) (list 1 2))` is `:t`, but a number worked out, `(+ 1
+	1)`, a string or a list inside is another instance: it is all the
+	address in each element's slot. A map or a set is itself and no other.
+	`hash` of a list is of its own address, of a numeric vector or a
+	string of its contents. What equality a list of references needs is the
+	application's to decide and write, by design.
+	The usual answer is to compare what they print, `(eql (str a) (str
+	b))`, as the test suite's `equal?` and `assert-list-eq` do: a string
+	prints quoted and a symbol bare, but a `:list` and a `:nums` of the same
+	numbers both print `(1 2)`.
+
+*	**Only `:nil` Is False:**
+	`0`, `""`, `'()` and `(list)` are all true. Test emptiness with
+	`empty?` and `nempty?`, never by the value itself.
 
 *	**Multi-Argument (N-ary) Comparisons & Range Checks:**
 	Comparisons take any number of arguments, so write a range test as one
@@ -364,7 +388,8 @@ each rule and worked examples of the right and wrong way. In short:
 *	**Control Flow and Error Prevention:**
 	There is no `return`, the last expression is the result. `catch` and
 	`throw` work in every build, but they are for faults, not for steering
-	normal code: validate inputs instead.
+	normal code: validate inputs instead. `(catch form handler)`: a handler
+	that gives `:nil` throws the error on, any other value is the catch's.
 
 *	**Conditionals & Branching (`if`, `ifn`, `when`, `unless`):**
 	The else of `if` and `ifn` is an implicit `progn`, never wrap it. Use `ifn`

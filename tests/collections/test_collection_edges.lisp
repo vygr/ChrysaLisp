@@ -93,7 +93,9 @@
 (. ce_s :insert 'a)
 (assert-eq "set insert again size" 1 (. ce_s :size))
 (. ce_s :insert "k")
-(assert-true "intern gives the one object" (eql (. ce_s :intern "k") (. ce_s :intern "k")))
+;a list compares the objects in its slots, two strings their text
+(assert-true "intern gives the one object"
+	(eql (list (. ce_s :intern (cat "k" ""))) (list (. ce_s :intern (cat "k" "")))))
 
 ; --- set algebra, with overlapping, empty, and the same set ---
 (defun ce-set (&rest keys)

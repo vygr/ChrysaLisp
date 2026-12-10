@@ -54,8 +54,9 @@
 ;the waypoint this system's server zero is of: none, or the one its tree is
 ;noted at, where make install built and no make has built since
 (defq so_wp (source-waypoint))
-(assert-true "server zero's waypoint, none or the tree's"
-	(or (not so_wp) (eql so_wp (trim (first (split (load "waypoint") "\n"))))))
+(if so_wp
+	(assert-eq "server zero's waypoint, the tree's" (trim (first (split (load "waypoint") "\n"))) so_wp)
+	(test-skip "server zero's waypoint, the tree's" "this system's build is not of a waypoint, make install at one"))
 
 ;NetMon's child, sent as what source-task makes, replies; and again with
 ;the system said to be another, so that each import, the child's own of

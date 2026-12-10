@@ -33,9 +33,9 @@
 	(slice (pbkdf2-sha256 "password" "salt" 5 64) 0 20) (pbkdf2-sha256 "password" "salt" 5 20))
 (assert-eq "the same four, the same key" (pbkdf2-sha256 "pw" "s" 7 32) (pbkdf2-sha256 "pw" "s" 7 32))
 (assert-true "another salt, another key"
-	(not (eql (pbkdf2-sha256 "pw" "s" 7 32) (pbkdf2-sha256 "pw" "t" 7 32))))
+	(nql (pbkdf2-sha256 "pw" "s" 7 32) (pbkdf2-sha256 "pw" "t" 7 32)))
 (assert-true "another count, another key"
-	(not (eql (pbkdf2-sha256 "pw" "s" 7 32) (pbkdf2-sha256 "pw" "s" 8 32))))
+	(nql (pbkdf2-sha256 "pw" "s" 7 32) (pbkdf2-sha256 "pw" "s" 8 32)))
 ;the password and the salt are as they were
 (defq pk_pw (cat "password") pk_salt (cat "salt"))
 (pbkdf2-sha256 pk_pw pk_salt 3 32)

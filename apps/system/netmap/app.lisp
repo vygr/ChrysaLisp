@@ -183,7 +183,7 @@
 			;a link from a node to itself has no length, there is no bar to draw
 			(when (and (defq a (. global_tasks :find (get :a link)))
 					(defq b (. global_tasks :find (get :b link)))
-					(not (eql a b)))
+					(nql a b))
 				;a bar is a cylinder that stands on y, one long. Its matrix is
 				;made here, y laid along the link, and two more across it
 				(defq pa (get :pos a) pb (get :pos b) d (nums-sub pb pa)

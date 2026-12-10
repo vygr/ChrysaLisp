@@ -126,7 +126,7 @@
 
 (assert-error "an integer and a fixed do not add" (+ 1 1.5) {(+ num num ...) wrong_types})
 (assert-error "a double and a fixed do not add" (+ +tr_1_5 1.5) {(+ num num ...) wrong_types})
-(assert-true "an integer is not equal to a fixed of the same worth" (not (= 1 1.0)))
+(assert-true "an integer is not equal to a fixed of the same worth" (/= 1 1.0))
 (assert-eq "changed to a fixed it adds" 2.5 (+ (n2q 1) 1.5)) ;check off
 (assert-eq "a fixed is the step nearest what is read, not it" "0.00101" (str 0.001))
 (assert-true "a double is a double, a fixed and a num"

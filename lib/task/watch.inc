@@ -201,7 +201,7 @@
 			;str, a mailbox heard being a :netid, which eql holds apart
 			((> (length msg) +net_id_size)
 				(defq gone (slice msg 0 +net_id_size))
-				(setq watchers (filter (lambda ((m &ignore)) (not (eql (cat "" m) gone))) watchers)))
+				(setq watchers (filter (lambda ((m &ignore)) (nql (cat "" m) gone)) watchers)))
 			;one that watches already, its lease renewed
 			((defq known (some (lambda (w) (if (eql (first w) msg) w)) watchers))
 				(elem-set known 1 now))
@@ -228,7 +228,7 @@
 	(when (defq most (some (lambda ((k n)) (if (eql k kind) n)) +watch_most))
 		(defq over (- (reduce (lambda (n (k &ignore)) (if (eql k kind) (inc n) n)) said 0) most))
 		(if (> over 0) (elem-set watch 3 (setq said (filter (lambda ((k &ignore))
-				(or (not (eql k kind)) (< (setq over (dec over)) 0)))
+				(or (nql k kind) (< (setq over (dec over)) 0)))
 			said)))))
 	;numbered, so one that watches reads it in its place, (watch-read)
 	(defq next (elem-get watch 5) sent (cat "S" (str next) ":" text))
@@ -266,7 +266,7 @@
 		(defq watch (watch-open name))
 		(task-sleep +watch_settle)
 		(defq me (cat "" (elem-get watch 1)))
-		(if (every (lambda ((n mbox)) (or (not (eql n name)) (>= (cmp mbox me) 0))) (watch-runs))
+		(if (every (lambda ((n mbox)) (or (nql n name) (>= (cmp mbox me) 0))) (watch-runs))
 			watch
 			(watch-close watch)
 			:nil)))

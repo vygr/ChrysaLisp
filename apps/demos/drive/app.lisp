@@ -1472,11 +1472,11 @@
 	; (mode-set to)
 	;who drives this car from now: taken from where it is, the auto pilot
 	;planning its path from there back to its line, (race-drive)
-	(and (eql to :auto) (not (eql mode :auto)) (setq slide +double_0 yaw +double_0 steer +double_0))
+	(and (eql to :auto) (nql mode :auto) (setq slide +double_0 yaw +double_0 steer +double_0))
 	;the race of the drivers trained watched, or no longer
 	(cond
-		((and (eql to :train) (not (eql mode :train))) (live-start))
-		((and (eql mode :train) (not (eql to :train))) (live-stop)))
+		((and (eql to :train) (nql mode :train)) (live-start))
+		((and (eql mode :train) (nql to :train)) (live-stop)))
 	(defq was mode)
 	(setq mode to)
 	;this car black driven by hand, the user's, else its driver's colour
@@ -1486,7 +1486,7 @@
 	;the roster gave the last, (cars-grid), so each is placed as it raced
 	(and (eql to :train) circuit (/= (length cars) +cars) (cars-grid))
 	;back from watching, this app's race said begun again
-	(and (eql was :train) (not (eql to :train)) circuit (cast-begin))
+	(and (eql was :train) (nql to :train) circuit (cast-begin))
 	(when my_car
 		;its lane from where it is across the road by hand, the wheel moving
 		;it from there, (race-wheel); the middle for the auto pilot

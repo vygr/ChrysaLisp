@@ -95,12 +95,12 @@
 		;clear
 		(setq mode +kn_call_pin nodes (off-desktops nodes))
 		(when (some (# (or (desktop? %0) (eql (cat "" %0) (cat "" (task-nodeid))))) nodes)
-			(defq clear (off-desktops (lisp-nodes :t)) others (filter (# (not (eql (cat "" %0) (cat "" (task-nodeid))))) clear))
+			(defq clear (off-desktops (lisp-nodes :t)) others (filter (# (nql (cat "" %0) (cat "" (task-nodeid)))) clear))
 			(if (nempty? others) (setq clear others))
 			(setq nodes (list (elem-get clear (% key (length clear)))))))
 	(when (or (eql away :t) (list? away))
 		(defq me (task-nodeid)
-			others (filter (# (not (eql %0 me))) (lisp-nodes :t))
+			others (filter (# (nql %0 me)) (lisp-nodes :t))
 			clear (if (list? away) (filter (# (not (find %0 away))) others) others))
 		(if (nempty? clear) (setq others clear))
 		;it is pinned there, a task that is only run on a node may be

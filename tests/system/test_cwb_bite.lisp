@@ -91,7 +91,7 @@
 (assert-true "words have an area" (> bt_all 500.0))
 (assert-true "an eraser drawn through them" (. bt :rub_along 40 85 200 85 4.0))
 (assert-true "leaves the most of them, as a shape" (and (< (* 0.4 bt_all) (bt-area bt bt_ink) bt_all)
-		(not (eql (elem-get (first (cwb-items (. bt :get_doc))) +cwb_kind) :text))))
+		(nql (elem-get (first (cwb-items (. bt :get_doc))) +cwb_kind) :text)))
 
 ;the picture of it in the docs is made by this, so it is what a board does
 (assert-true "the docs have a picture of it" (nempty? (cwb-items (cwb-load (file-stream "docs/diagrams/wb_bite.cwb")))))
@@ -169,7 +169,7 @@
 	(str (list (length (first (. (get :rub_todo bt) :find 0))) (second (. (get :rub_todo bt) :find 0)))))
 (. bt :tick 1000)
 (assert-true "at the tick the bite is taken, of all the way at once: down and along are both gone"
-	(and (not (eql bt_was (bt-d))) (not (cwb-hit bt_doc 150 120 0)) (not (cwb-hit bt_doc 200 150 0)) (cwb-hit bt_doc 280 120 0)))
+	(and (nql bt_was (bt-d)) (not (cwb-hit bt_doc 150 120 0)) (not (cwb-hit bt_doc 200 150 0)) (cwb-hit bt_doc 280 120 0)))
 (assert-eq "and no way is kept" :nil (. (get :rub_todo bt) :find 0))
 (bt-go (ptr-event 0 :mouse +pev_left 250 250)) (bt-go (ptr-event 0 :mouse 0 250 250))
 (assert-true "the rest of its way is bitten as it lifts, with no tick" (not (cwb-hit bt_doc 250 180 0)))

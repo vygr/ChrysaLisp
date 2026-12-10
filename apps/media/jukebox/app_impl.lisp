@@ -110,7 +110,7 @@
 	;there is another. It is started by a message: the word that it has
 	;comes to the select list, (task-launched), and what is for it is kept
 	;till then, (task-send)
-	(defq me (task-nodeid) others (filter (# (not (eql %0 me))) (lisp-nodes :t)))
+	(defq me (task-nodeid) others (filter (# (nql %0 me)) (lisp-nodes :t)))
 	(elem-set *tasks* which :nil)
 	(open-task (cat *app_root* (elem-get +task_files which))
 		(if (nempty? others) (elem-get others (random (length others))) me)

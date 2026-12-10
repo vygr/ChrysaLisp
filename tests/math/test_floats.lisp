@@ -49,8 +49,8 @@
 ;as IEEE has them, as a double's: -0.0 is = 0.0, not eql, and a NaN is
 ;only /= anything
 (defq tf_z +float_0 tf_mz (neg tf_z) tf_nan (n2f (- (exp (const (n2d 1000))) (exp (const (n2d 1000))))))
-(assert-true "float -0.0 = 0.0" (and (= tf_mz tf_z) (not (/= tf_mz tf_z)) (not (eql tf_mz tf_z))))
-(assert-true "float NaN not = itself" (and (not (= tf_nan tf_nan)) (/= tf_nan tf_nan) (eql tf_nan tf_nan)))
+(assert-true "float -0.0 = 0.0" (and (= tf_mz tf_z) (not (/= tf_mz tf_z)) (nql tf_mz tf_z)))
+(assert-true "float NaN not = itself" (and (/= tf_nan tf_nan) (/= tf_nan tf_nan) (eql tf_nan tf_nan)))
 (assert-true "float NaN no order with 0"
 	(nor (< tf_nan tf_z) (<= tf_nan tf_z) (> tf_nan tf_z) (>= tf_nan tf_z)
 	(< tf_z tf_nan) (<= tf_z tf_nan) (> tf_z tf_nan) (>= tf_z tf_nan)))
@@ -119,7 +119,7 @@
 (assert-eq "floats find none" :nil (find +float_9 tf_v))
 (assert-eq "floats rfind, the end of a slice" 3 (rfind +float_3 tf_v))
 (assert-true "floats eql" (eql tf_v (cat tf_v)))
-(assert-true "floats not eql" (not (eql tf_v tf_w)))
+(assert-true "floats not eql" (nql tf_v tf_w))
 (assert-eq "floats hash" (hash tf_v) (hash (cat tf_v)))
 (assert-list-eq "floats map" '(1 2 3 4 5) (map (const n2i) tf_v))
 

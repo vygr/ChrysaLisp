@@ -393,7 +393,7 @@
 			(write-line stream (cat "```image" +LF "docs/reference/vp_classes/" (rest cls) ".cwb" +LF "```" +LF))
 			(defq file (. class_files :find cls) named (lambda (kinds)
 					(sort (map (# (str (first %0))) (filter (# (and (find (third %0) kinds)
-										(not (starts-with ":lisp_" (first %0))) (not (eql (first %0) :vtable)))) mthds)) (const cmp))))
+										(not (starts-with ":lisp_" (first %0))) (nql (first %0) :vtable))) mthds)) (const cmp))))
 			(diagram-job (list :class (str cls) (ifn file "")
 					(chain-of (str cls) vp_supers)
 					(sort (map (const first) (filter (# (eql (second %0) (str cls))) vp_nodes)) (const cmp))

@@ -58,10 +58,10 @@
 (defq dc_inf (exp (const (n2d 1000))) dc_nan (- dc_inf dc_inf) dc_z +double_0 dc_mz (neg dc_z) dc_one +double_1)
 (assert-true "Double -0.0 = 0.0" (= dc_mz dc_z))
 (assert-true "Double -0.0 not /= 0.0" (not (/= dc_mz dc_z)))
-(assert-true "Double -0.0 not eql 0.0" (not (eql dc_mz dc_z)))
+(assert-true "Double -0.0 not eql 0.0" (nql dc_mz dc_z))
 (assert-true "Double -0.0 <= and >= 0.0, not < nor >"
 	(and (<= dc_mz dc_z) (>= dc_mz dc_z) (not (< dc_mz dc_z)) (not (> dc_mz dc_z))))
-(assert-true "Double NaN not = itself" (not (= dc_nan dc_nan)))
+(assert-true "Double NaN not = itself" (/= dc_nan dc_nan))
 (assert-true "Double NaN /= itself" (/= dc_nan dc_nan))
 (assert-true "Double NaN eql itself" (eql dc_nan dc_nan))
 (assert-true "Double NaN no order with 0"

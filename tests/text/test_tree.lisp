@@ -218,6 +218,11 @@
 (assert-list-eq "style: a when, or an if with no else, of an and and one form; not with two forms, nor an if with an else"
 	'("(1) style: (when (and ...) form) is an (and ... form)" "(2) style: (if (and ...) form) is an (and ... form)")
 	(tt-check "style" "(when (and a b) c)" "(if (and a b) c)" "(when (and a b) c d)" "(if (and a b) c d)" "(when (or a b) c)" "(when a (and b c))"))
+(assert-list-eq "style: a not of an or, an and, an eql, and an = of two; not an = of three, a nql, nor a not of two"
+	'("(1) style: (not (or ...)) is a (nor ...)" "(2) style: (not (and ...)) is a (nand ...)"
+		"(3) style: (not (eql ...)) is a (nql ...)" "(4) style: (not (= a b)) is a (/= a b)")
+	(tt-check "style" "(not (or a b))" "(not (and a b))" "(not (eql a b))" "(not (= a b))" "(not (= a b c))"
+		"(nql a b)" "(not (eql a b) c)"))
 (assert-list-eq "and they are the same thing: what each gives, with every test so, with one not, and with the form :nil"
 	'((3 3 3) (:nil :nil :nil) (:nil :nil :nil) (:nil :nil :nil))
 	;check off, the forms themselves are what is tried

@@ -171,7 +171,7 @@
 (cluster-again 0 sf_eye (const (n2d 60)))
 (assert-true "the one by the eye where it was" (eql (first sf_near) sf_near_at))
 (assert-true "some of the others put in orbit again"
-	(some (lambda (was) (not (eql (first (elem-get rocks (elem-get sf_members (+ (!) 2)))) was))) sf_others))
+	(some (lambda (was) (nql (first (elem-get rocks (elem-get sf_members (+ (!) 2)))) was)) sf_others))
 
 ;a buoy's colour eased to its hazard's: calm at a swarm green, calm in open
 ;space ice blue

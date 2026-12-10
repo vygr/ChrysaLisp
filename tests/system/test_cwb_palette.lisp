@@ -265,7 +265,7 @@
 (. pb_board :tick 100000)
 (defq pb_items (cwb-items (. pb_board :get_doc)))
 (assert-true "dragged across a line it takes a bite out of it"
-	(or (/= (length pb_items) pb_before) (not (eql pb_d (str (cwb-get (first pb_items) :d))))))
+	(or (/= (length pb_items) pb_before) (nql pb_d (str (cwb-get (first pb_items) :d)))))
 (assert-eq "and no menu is opened by that" 0 (length (palettes pb_board)))
 (pl-tap pb_board 9 :pen +pev_right 600 500)
 (assert-list-eq "a tap of it on nothing is that pen's menu" '(1 :pen 9)

@@ -132,7 +132,7 @@
 		(defq found_item (. s_dc :find complex_item))
 		(defq found_arr (. s_dc :find arr_item))
 		(assert-true (cat ,name " deep_copy equal list") (equal? complex_item found_item))
-		(assert-true (cat ,name " deep_copy list is independent") (not (eql (weak-ref complex_item) (weak-ref found_item))))
+		(assert-true (cat ,name " deep_copy list is independent") (nql (weak-ref complex_item) (weak-ref found_item)))
 		(assert-true (cat ,name " deep_copy array is referenced") (eql (weak-ref arr_item) (weak-ref found_arr)))
 
 		; set ops

@@ -237,7 +237,7 @@
 		(. this :rebuild)
 		(def this :body (cwb-shape (get :outline this) :fill 0x70808080 :stroke 0xff000000 :width 1.0 :join :miter)
 			:regions (map (lambda ((what d &rest pivot))
-					(list what (cwb-shape d :fill 0xff000000 :stroke 0) (filter (# (not (eql %0 :quiet))) pivot)))
+					(list what (cwb-shape d :fill 0xff000000 :stroke 0) (filter (# (nql %0 :quiet)) pivot)))
 				(get :parts this))
 			;what is seen of the parts: each that is not the one to move it
 			;by, a shade darker with a line round it, and the signs
@@ -485,7 +485,7 @@
 				(if (find (elem-get state +tool_state_what) '(:move :turn :size)) (push mine oid))))
 		(cond
 			((empty? mine) :nil)
-			((not (eql kind :touch)) :t)
+			((nql kind :touch) :t)
 			((/= (ptr-device (first mine)) (ptr-device id)) :t)))
 
 	(defmethod :restack (stage front)
@@ -495,7 +495,7 @@
 		;and their handles, and behind what else is there, a palette
 		(defq board (obj-ref (get :board this)) own (list (get :surface board) (get :things board) (get :handles board))
 			actors (. stage :get_actors)
-			tools (filter (# (and (Instrument? %0) (not (eql %0 this)))) actors)
+			tools (filter (# (and (Instrument? %0) (nql %0 this))) actors)
 			low (filter (# (find %0 own)) actors)
 			high (filter (# (nor (Instrument? %0) (find %0 own))) actors))
 		(def stage :actors (cat low (if front (cat tools (list this)) (cat (list this) tools)) high))

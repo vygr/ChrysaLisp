@@ -84,7 +84,7 @@
 (defq pd_nets (get :netlist pcb))
 (assert-true "the routed nets of test1, the check at the end passes" (. pcb :drc_clean pd_nets))
 (defq pd_a (some (# (if (nempty? (get :paths %0)) %0)) pd_nets)
-	pd_b (some (# (and (nempty? (get :paths %0)) (not (eql %0 pd_a)) %0)) pd_nets)
+	pd_b (some (# (and (nempty? (get :paths %0)) (nql %0 pd_a) %0)) pd_nets)
 	pd_saved (cat (get :paths pd_a)))
 (each (# (push (get :paths pd_a) %0)) (get :paths pd_b))
 (assert-eq "a net given another's track, the check fails" :nil (. pcb :drc_clean pd_nets))

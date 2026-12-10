@@ -96,7 +96,7 @@
 		(. rp_one_render :mode :cpu)
 		(. rp_one_render :frame (list (first rp_draws) (slice (second rp_draws) 0 3) (third rp_draws)))
 		(assert-true "with no pair of its own the ring is drawn otherwise"
-			(not (eql (rp-pixels rp_one rp_size) rp_here_pixels)))
+			(nql (rp-pixels rp_one rp_size) rp_here_pixels))
 		(. rp_one_render :close)
 		;by the farm, a strip each node, each draw by its own pair there too
 		(defq rp_farm_canvas (canvas-shared rp_size rp_size 1) rp_farm (rp-render rp_farm_canvas))

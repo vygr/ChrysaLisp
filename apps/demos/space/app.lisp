@@ -554,7 +554,7 @@
 				(defq dx (- lx x))
 				(when (< (* dx dx) best_d)
 					(defq dy (- ly y) dz (- lz z) d (+ (* dx dx) (* dy dy) (* dz dz)))
-					(and (< d best_d) (not (eql at own)) (setq best_d d best (list at colour)))))
+					(and (< d best_d) (nql at own) (setq best_d d best (list at colour)))))
 			(ifn (. lamp_cells :find (lamp-key x y z +buoy_light_far)) '())))
 	(if best
 		(list (list 'rock_lamp_at (first best)) (list 'rock_lamp (nums-scale (second best) +buoy_power)))

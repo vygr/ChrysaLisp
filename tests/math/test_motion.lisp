@@ -455,7 +455,7 @@
 		(elem-get (first (vec-bounds-2d (second mo_g))) 0))))
 (assert-true "and kept" (eql mo_g (. mo_f :glow)))
 (motion-set mo_f :fig_width 2.0)
-(assert-true "made again when the shape is" (not (eql mo_g (. mo_f :glow))))
+(assert-true "made again when the shape is" (nql mo_g (. mo_f :glow)))
 ;a fill that goes from one colour to another down it, drawn in bands, the
 ;clip of the canvas as it was after
 (import "gui/canvas/lisp.inc")
@@ -551,7 +551,7 @@
 (assert-eq "going on with the copy leaves the scene as it was" mo_before (mo-print))
 (times 900 (. stage :tick +ros_step))
 (assert-eq "and the scene goes on to the same as its copy did" mo_copied (mo-print))
-(assert-true "the copy's figures are its own" (not (eql (first (get :ros_order mo_orig)) (first (get :ros_order mo_copy)))))
+(assert-true "the copy's figures are its own" (nql (first (get :ros_order mo_orig)) (first (get :ros_order mo_copy))))
 (assert-true "a child's parent is in its own copy"
 	(every (lambda (n) (or (eql n mo_copy) (eql (. (. n :get_parent) :root) mo_copy))) (get :ros_order mo_copy)))
 

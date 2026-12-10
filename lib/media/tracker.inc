@@ -1385,7 +1385,7 @@
 	;a past note let go of, its voice stopped and its slot free
 	(elem-set (. player :find :voices) (* (. past :find :slot) +mix_size) -1)
 	(push (. player :find :free) (. past :find :slot))
-	(. player :insert :past (filter (# (not (eql %0 past))) (. player :find :past))))
+	(. player :insert :past (filter (# (nql %0 past)) (. player :find :past))))
 
 (defun it-voice-cut (player chan)
 	; (it-voice-cut player chan)
@@ -2021,7 +2021,7 @@
 					(. chan :insert :retrig_count (. chan :find :retrig_val))))
 			;a sample's sustain loop let go
 			(and (. chan :find :loop)
-				(not (eql (. chan :find :released) (bits? (. chan :find :notes) +itn_sample_release)))
+				(nql (. chan :find :released) (bits? (. chan :find :notes) +itn_sample_release))
 				(progn (it-loop player chan) (. chan :insert :loop_change :t)))
 			(it-volumes player chan first_frame)
 			;slides of the pitch

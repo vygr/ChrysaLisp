@@ -609,7 +609,7 @@
 (defun store-moment-end (store moment)
 	; (store-moment-end store moment)
 	;a walk is over, done or not
-	(def store :moments (filter (# (not (eql %0 moment))) (get :moments store))))
+	(def store :moments (filter (# (nql %0 moment)) (get :moments store))))
 
 (defun store-moment-next (store moment)
 	; (store-moment-next store moment) -> :nil | (entry ...)
@@ -962,7 +962,7 @@
 	(when (defq entry (store-entry-read line))
 		(defq name (first entry) gone (get :gone store) was (. gone :find name))
 		(cond
-			((and was (not (eql :after (store-vv-cmp (elem-get entry +store_entry_vv) (elem-get was +store_entry_vv)))))
+			((and was (nql :after (store-vv-cmp (elem-get entry +store_entry_vv) (elem-get was +store_entry_vv))))
 				(push out entry))
 			((store-settled? store entry)
 				(push out entry)

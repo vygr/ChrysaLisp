@@ -1122,7 +1122,7 @@
 
 (defun log2 (%0)
 	; (log2 num) -> num
-	(when (and (not (= 0 %0)) (= %0 (logand %0 (neg %0))))
+	(when (and (/= 0 %0) (= %0 (logand %0 (neg %0))))
 		(defq i 0)
 		(while (/= 0 (setq %0 (>> %0 1)))
 			(++ i)) i))

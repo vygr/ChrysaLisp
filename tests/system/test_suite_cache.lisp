@@ -66,9 +66,9 @@
 (assert-eq "a key of 32 hex digits" 32 (length sc_key))
 (assert-eq "the same key again" sc_key (test-key "tests/crypto/test_aead.lisp" sc_base))
 (assert-true "another module, another key"
-	(not (eql sc_key (test-key "tests/crypto/test_poly1305.lisp" sc_base))))
+	(nql sc_key (test-key "tests/crypto/test_poly1305.lisp" sc_base)))
 (assert-true "another base, another key"
-	(not (eql sc_key (test-key "tests/crypto/test_aead.lisp" (cat sc_base "x")))))
+	(nql sc_key (test-key "tests/crypto/test_aead.lisp" (cat sc_base "x"))))
 
 ;a module that finds what it looks at as it runs stands on the files of
 ;each folder it says it looks through, of the ends it says, and on no

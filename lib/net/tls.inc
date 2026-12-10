@@ -263,7 +263,7 @@
 	(and cert (>= (length msg) 8)
 		(defq way (tls-scheme (code-be msg 2 4)) len (code-be msg 2 6))
 		;PKCS #1 v1.5 is of 1.2 only
-		(not (eql (first way) :pkcs1))
+		(nql (first way) :pkcs1)
 		(= (length msg) (+ 8 len))
 		(x509-sig-check (. cert :find :key_kind) (. cert :find :key) (first way) (second way)
 			(cat (apply (const cat) (map! (lambda () " ") '() 0 64))
@@ -350,7 +350,7 @@
 			((nand (defq got (tls-message state)) (= (first got) 20) (. state :find :rkeys))
 				(. state :insert :why "the handshake did not finish")
 				(setq ok :nil))
-			((not (eql (slice (second got) 4 -1) (tls-prf master "server finished" (sha256 transcript) 12)))
+			((nql (slice (second got) 4 -1) (tls-prf master "server finished" (sha256 transcript) 12))
 				(. state :insert :why "the server's Finished is not of this handshake")
 				(setq ok :nil))))
 	ok)
@@ -386,7 +386,7 @@
 			((= (first got) 20)
 				(defq want (hmac-sha256 (tls-label s_hs "finished" "" 32) (sha256 transcript)))
 				(cond
-					((not (eql (slice (second got) 4 -1) want))
+					((nql (slice (second got) 4 -1) want)
 						(. state :insert :why "the server's Finished is not of this handshake")
 						(setq ok :nil))
 					((not checked)

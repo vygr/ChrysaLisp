@@ -322,7 +322,7 @@
 	(defq used (list) out (list)
 		smaller (if (<= (length from) (length to)) from to)
 		larger (if (<= (length from) (length to)) to from)
-		flip (not (eql smaller from)))
+		flip (nql smaller from))
 	(each (lambda (mark)
 			;many lines, each looks at every other: the GUI is let in
 			(task-slice)

@@ -56,9 +56,9 @@
 	'(1 3 15 16 17 33 199 200 500))
 
 (assert-eq "16 bytes" 16 (length (poly1305 pl_key "")))
-(assert-true "another key, another tag" (not (eql (poly1305 pl_key pl_text) (poly1305 pl_ones pl_text))))
+(assert-true "another key, another tag" (nql (poly1305 pl_key pl_text) (poly1305 pl_ones pl_text)))
 (assert-true "a byte changed, another tag"
-	(not (eql (poly1305 pl_key pl_text) (poly1305 pl_key (cat (slice pl_text 0 199) "!")))))
+	(nql (poly1305 pl_key pl_text) (poly1305 pl_key (cat (slice pl_text 0 199) "!"))))
 
 ;what is refused
 (assert-error "a key of the wrong size" (poly1305 "short" pl_text) {Poly1305, the key is 32 bytes !})

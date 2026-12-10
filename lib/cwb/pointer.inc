@@ -361,18 +361,18 @@
 	(defmethod :add (actor)
 		; (. stage :add actor) -> stage
 		;put an actor at the front
-		(def this :actors (cat (filter (# (not (eql %0 actor))) (get :actors this)) (list actor)))
+		(def this :actors (cat (filter (# (nql %0 actor)) (get :actors this)) (list actor)))
 		this)
 
 	(defmethod :add_back (actor)
 		; (. stage :add_back actor) -> stage
-		(def this :actors (cat (list actor) (filter (# (not (eql %0 actor))) (get :actors this))))
+		(def this :actors (cat (list actor) (filter (# (nql %0 actor)) (get :actors this))))
 		this)
 
 	(defmethod :sub (actor)
 		; (. stage :sub actor) -> stage
 		;take an actor off, and it has no pointers
-		(def this :actors (filter (# (not (eql %0 actor))) (get :actors this)))
+		(def this :actors (filter (# (nql %0 actor)) (get :actors this)))
 		(defq owners (get :owners this) over (get :over this) gone (list))
 		(. owners :each (lambda (id owner) (if (eql owner actor) (push gone id))))
 		(each (# (. owners :erase %0)) gone)
@@ -426,7 +426,7 @@
 				(and held (= buttons 0) (push up id))
 				;what it was over and is not now is told
 				(defq was (. over :find id))
-				(and was (not (eql was owner)) (. was :leave this id))
+				(and was (nql was owner) (. was :leave this id))
 				(cond
 					;a finger that is up is gone, it is over nothing
 					((and (eql kind :touch) (= buttons 0))
