@@ -30,6 +30,8 @@ docs/reference/vp_classes/host_os.cwb
 
 ### (pii-remove path)
 
+### (pii-rename path new_path)
+
 ### (pii-spawn args) -> pid | -1
 
 ### (pii-time) -> ns
@@ -330,6 +332,22 @@ trashes
 :r0, :d0-:d15
 ```
 
+### :pii_rename -> sys/pii/rename
+
+```code
+inputs
+:r0 = c string filename (pubyte)
+:r1 = c string new filename (pubyte)
+outputs
+:r0 = 0 if renamed, else -1 (long)
+trashes
+:r0, :d0-:d15
+info
+the file given the new name, one of that name replaced, in one step
+on the one file system. Only a host that says it is new enough has
+this, 4: (pii-rename) of sys/lisp.inc asks
+```
+
 ### :pii_save -> sys/pii/save
 
 ```code
@@ -516,6 +534,8 @@ trashes
 ### :read -> :nil
 
 ### :remove -> :nil
+
+### :rename -> :nil
 
 ### :save -> :nil
 

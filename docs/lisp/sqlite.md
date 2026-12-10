@@ -141,10 +141,14 @@ the error going on up. A `(sql-tx)` inside another is part of it.
 A commit writes the whole file again, dense: every b-tree is rebuilt, those
 of the tables not changed entry for entry, so a file shrinks as a VACUUM
 would make it, with no freelist. It holds the lock service's write lock of
-the file's path, and refuses if the file changed since it was read. It keeps
-the old file as `<path>-clbak`, then writes `<path>-clok` to say the copy is
-whole, writes the file, and removes both. An open that finds the mark puts
-the copy back; one that finds the copy alone removes it.
+the file's path, and refuses if the file changed since it was read. It
+writes the file whole as `<path>-cltmp` and `(pii-rename)`s it over the
+file, in one step, so a reader finds the old file or the new, never a part;
+an open that finds a `-cltmp` removes it, the file untouched. On a host
+older than 4, which has no rename, it keeps the old file as `<path>-clbak`,
+then writes `<path>-clok` to say the copy is whole, writes the file, and
+removes both. An open that finds the mark puts the copy back; one that
+finds the copy alone removes it.
 
 A file with a live `-journal` or `-wal` of SQLite's is refused: SQLite opens
 it first and puts it right. A WAL file that has been checkpointed is read,

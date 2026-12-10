@@ -364,6 +364,20 @@
 		(>= (str-as-num (elem-get host 3)) 2)
 		((ffi "sys/pii/lisp_kill") pid)))
 
+(defun pii-rename (path new_path)
+	; (pii-rename path new_path) -> :t | :nil
+	;path given the name new_path, a file there replaced, in one step on
+	;the one file system: a reader of new_path finds the one or the other,
+	;never neither, so a file is written whole under a name of its own and
+	;then put in place so. :t if it was, :nil if not, a path not there,
+	;another file system or a host older than 4, which says so in the
+	;fourth word of (pii-host). The native function is looked up here, when
+	;it is called, and not in class/lisp/root.inc: a boot image of before it
+	;was written still starts
+	(and (>= (length (defq host (split (pii-host) " "))) 4)
+		(>= (str-as-num (elem-get host 3)) 4)
+		(= 0 ((ffi "sys/pii/lisp_rename") path new_path))))
+
 (defun node-leave ()
 	; (node-leave) -> :nil | num
 	;as this node goes, the nodes it started, and those they started, the

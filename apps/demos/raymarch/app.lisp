@@ -52,20 +52,22 @@
 
 ;the film is made in a file of its own, and is the film only once it is
 ;whole: one stopped part way does not leave half a film in the tree,
-;item 124. There is no rename, it is copied over and let go of. The part
-;is made beside the film as a .tmp, which .gitignore leaves out, and so
-;the herd's sync, which would copy it to the other machines and not take
-;it away again
+;item 124. It is renamed over the film in one step, so a reader finds the
+;old film or the new, or on a host older than 4, which has no rename,
+;copied over it and let go of. The part is made beside the film as a .tmp,
+;which .gitignore leaves out, and so the herd's sync, which would copy it
+;to the other machines and not take it away again
 (defq +film_file (cat +film_path +film_name ".flm") +film_part (cat +film_file ".tmp"))
 
 (defun film-keep ()
-	;the whole film is the film
+	;the whole film is the film, renamed over it, or copied
 	(with-write-lock +film_file
-		(when (and (defq src (file-stream +film_part)) (defq dst (file-stream +film_file +file_open_write)))
-			(while (defq c (read-blk src 65536)) (write-blk dst c) (task-slice))
-			(stream-flush dst))
-		(setq src :nil dst :nil))
-	(pii-remove +film_part))
+		(unless (pii-rename +film_part +film_file)
+			(when (and (defq src (file-stream +film_part)) (defq dst (file-stream +film_file +file_open_write)))
+				(while (defq c (read-blk src 65536)) (write-blk dst c) (task-slice))
+				(stream-flush dst))
+			(setq src :nil dst :nil)))
+	(if (pii-fstat +film_part) (pii-remove +film_part)))
 
 (defun film-drop ()
 	;a film not finished is let go of, the one there was is as it was

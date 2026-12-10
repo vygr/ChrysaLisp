@@ -293,6 +293,13 @@ Direct primitives bridging ChrysaLisp to host operating system drivers.
 
 	*	`(pii-remove path) -> num`
 
+*	**`pii-rename`**: A file given another name, a file of that name
+	replaced, in one step on the one file system, so a reader finds the old
+	or the new, never neither: write whole beside, then rename over. `:nil`
+	on a host older than 4, the fourth word of `(pii-host)`.
+
+	*	`(pii-rename path new_path) -> :t | :nil`
+
 *	**`pii-time`**: Reads the host high-resolution monotonic timer in
 	nanoseconds.
 

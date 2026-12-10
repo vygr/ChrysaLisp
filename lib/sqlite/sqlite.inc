@@ -16,11 +16,14 @@
 ; changes commit together when the outermost ends, or none do if it throws.
 ;
 ; A commit holds the @Lock write lock of the file's path, and refuses if the
-; file changed since it was read. It keeps the old file as <path>-clbak,
-; then writes <path>-clok to say the copy is whole, writes the file, and
-; removes both: an open that finds the mark puts the copy back, one that
-; finds only the copy removes it. A file with a live -journal or -wal of
-; SQLite's is refused, to be opened by SQLite first.
+; file changed since it was read. It writes the file whole as <path>-cltmp
+; and (pii-rename)s it over the file, in one step, so a reader finds the old
+; or the new; an open that finds a -cltmp removes it, the file untouched.
+; On a host older than 4, with no rename, it keeps the old file as
+; <path>-clbak, then writes <path>-clok to say the copy is whole, writes the
+; file, and removes both: an open that finds the mark puts the copy back,
+; one that finds only the copy removes it. A file with a live -journal or
+; -wal of SQLite's is refused, to be opened by SQLite first.
 ;
 ; What this can not write it refuses, naming why: a WITHOUT ROWID table, a
 ; CHECK or generated column, AUTOINCREMENT, a collation but BINARY, an index
@@ -121,9 +124,12 @@
 
 (defun sqlite-recover (path)
 	; (sqlite-recover path)
-	;a commit cut short put right: a whole copy back, a part of one gone
-	(when (or (sqlite-size (cat path "-clok")) (sqlite-size (cat path "-clbak")))
+	;a commit cut short put right: a file not yet renamed over it gone, a
+	;whole copy back, a part of one gone
+	(when (or (sqlite-size (cat path "-cltmp")) (sqlite-size (cat path "-clok"))
+			(sqlite-size (cat path "-clbak")))
 		(sqlite-locked path +lock_mode_write)
+		(if (sqlite-size (cat path "-cltmp")) (pii-remove (cat path "-cltmp")))
 		(when (sqlite-size (cat path "-clok"))
 			(save (load (cat path "-clbak")) path)
 			(pii-remove (cat path "-clok")))
@@ -404,7 +410,8 @@
 
 (defun sqlite-commit (db)
 	; (sqlite-commit db)
-	;the changes written, under the write lock, by the copy and its mark
+	;the changes written, under the write lock, whole beside the file and
+	;renamed over it, or by the copy and its mark on a host with no rename
 	(when (and (get :dirty db) (= (get :tx db) 0))
 		(defq path (get :path db) old (get :data db))
 		(bind '(schema file) (sqlite-build db))
@@ -417,13 +424,16 @@
 		(when fault
 			(lock-release-rpc path)
 			(throw fault path))
-		(when old
-			(save old (cat path "-clbak"))
-			(save "" (cat path "-clok")))
-		(save file path)
-		(when old
-			(pii-remove (cat path "-clok"))
-			(pii-remove (cat path "-clbak")))
+		(save file (defq tmp (cat path "-cltmp")))
+		(unless (pii-rename tmp path)
+			(pii-remove tmp)
+			(when old
+				(save old (cat path "-clbak"))
+				(save "" (cat path "-clok")))
+			(save file path)
+			(when old
+				(pii-remove (cat path "-clok"))
+				(pii-remove (cat path "-clbak"))))
 		(lock-release-rpc path)
 		(def db :data file :head (slice file 0 +sqlite_header_size) :schema schema
 			:counter (inc (get :counter db)) :cookie (inc (get :cookie db)) :dirty :nil)

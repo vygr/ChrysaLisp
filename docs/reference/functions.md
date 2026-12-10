@@ -12885,6 +12885,21 @@ looked up here, when it is called, and not in class/lisp/root.inc: a
 boot image of before it was written still starts
 ```
 
+### pii-rename
+
+```code
+(pii-rename path new_path) -> :t | :nil
+
+path given the name new_path, a file there replaced, in one step on
+the one file system: a reader of new_path finds the one or the other,
+never neither, so a file is written whole under a name of its own and
+then put in place so. :t if it was, :nil if not, a path not there,
+another file system or a host older than 4, which says so in the
+fourth word of (pii-host). The native function is looked up here, when
+it is called, and not in class/lisp/root.inc: a boot image of before it
+was written still starts
+```
+
 ### pipe-farm
 
 ```code
@@ -17823,7 +17838,8 @@ a column's place, -1 the rowid if no column has its name
 ```code
 (sqlite-commit db)
 
-the changes written, under the write lock, by the copy and its mark
+the changes written, under the write lock, whole beside the file and
+renamed over it, or by the copy and its mark on a host with no rename
 ```
 
 ### sqlite-compare
@@ -18085,7 +18101,8 @@ the order of the kinds: NULL, numbers, text, blobs
 ```code
 (sqlite-recover path)
 
-a commit cut short put right: a whole copy back, a part of one gone
+a commit cut short put right: a file not yet renamed over it gone, a
+whole copy back, a part of one gone
 ```
 
 ### sqlite-row-at

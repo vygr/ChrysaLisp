@@ -192,6 +192,19 @@
 	;not there. One that was there is written over, not cut to nothing
 	;first, which with many saving at once was most of what it cost
 
+(gen-host-call :host_os :pii_rename :rename)
+	;inputs
+	;:r0 = c string filename (pubyte)
+	;:r1 = c string new filename (pubyte)
+	;outputs
+	;:r0 = 0 if renamed, else -1 (long)
+	;trashes
+	;:r0, :d0-:d15
+	;info
+	;the file given the new name, one of that name replaced, in one step
+	;on the one file system. Only a host that says it is new enough has
+	;this, 4: (pii-rename) of sys/lisp.inc asks
+
 (gen-host-call :host_os :pii_rand :rand)
 	;inputs
 	;:r0 = data buffer pointer (pubyte)

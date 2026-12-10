@@ -945,6 +945,20 @@ file at once.
 	on one, take the line out, let the node's timeout end it, build, put it
 	back.
 
+*	**A new host function** goes last in `host_os_funcs` of each
+	`src/host/pii_*.cpp`, its place its index, and last of the `:virtual`
+	methods of `:host_os` in `sys/pii/class.inc`, with its
+	`(gen-host-call)` in `sys/pii/class.vp`: the emulator calls it by its
+	count of arguments and needs nothing more. A host built before it has
+	no such entry, so the host says how new it is, the fourth word of
+	`(pii-host)`, raised by one: 2 `pii_kill`, 3 `pii_tick`, 4
+	`pii_rename`. Its Lisp is a function of `sys/lisp.inc` that asks that
+	and looks its native up as it is called, `((ffi "sys/pii/lisp_rename")
+	...)`, as `(pii-kill)` and `(pii-rename)` are, not an `ffi` line of
+	`root.inc`, so an older host gives `:nil` and an image of before still
+	starts. Then `make` in the shell, `make -f Makefile.mingw`, `make all
+	platforms boot` in one session, `make snapshot`, 2026-12-10.
+
 *	**A method is a function, named.** A class's `dec-method` names any
 	function, its own or another class's: `class/obj/null` for an abstract
 	slot, `class/obj/eql` for identity, `class/ints/slice` for `:floats`,

@@ -119,6 +119,20 @@
 (assert-eq "file-stream read" "Hello" (read-blk fs_test 5))
 (pii-remove test_file_io)
 
+;a file given another's name, the other replaced, in one step; a path not
+;there not renamed
+(defq io_pid (str (pii-pid)) io_a (cat "tests/scratch/test_io_rename_a_" io_pid ".txt")
+	io_b (cat "tests/scratch/test_io_rename_b_" io_pid ".txt"))
+(save "new" io_a)
+(save "old" io_b)
+(assert-eq "pii-rename over another" :t (pii-rename io_a io_b))
+(assert-eq "pii-rename, the other replaced" "new" (load io_b))
+(assert-eq "pii-rename, its first name gone" 0 (age io_a))
+(assert-eq "pii-rename of a path not there" :nil (pii-rename io_a io_b))
+(assert-eq "pii-rename to a name not there" :t (pii-rename io_b io_a))
+(assert-eq "pii-rename, what it is kept" "new" (load io_a))
+(pii-remove io_a)
+
 ; --- print and prin, what they write and what they return ---
 ;the output is captured from a task of its own, so the terminal stays clean
 (test-cases

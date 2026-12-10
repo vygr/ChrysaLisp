@@ -618,9 +618,9 @@ int64_t pii_memory()
 int64_t pii_host(char *buf, size_t len)
 {
 	//what this host program is, "cpu abi os", as the build names them
-	//and a fourth word, how new it is: 2 has pii_kill, 3 pii_tick. One with no
-	//fourth word is from before there was one
-	const char *s = PII_HOST_CPU " " PII_HOST_ABI " " PII_HOST_OS " 3";
+	//and a fourth word, how new it is: 2 has pii_kill, 3 pii_tick, 4
+	//pii_rename. One with no fourth word is from before there was one
+	const char *s = PII_HOST_CPU " " PII_HOST_ABI " " PII_HOST_OS " 4";
 	size_t n = strlen(s);
 	if (len == 0) return 0;
 	if (n >= len) n = len - 1;
@@ -693,6 +693,13 @@ int64_t pii_save(const char *path, const void *addr, size_t len)
 	return err;
 }
 
+int64_t pii_rename(const char *from, const char *to)
+{
+	//from given the name to, to replaced if there is one, in one step
+	//on the one file system, so a reader of to sees the one or the other
+	return rename(from, to);
+}
+
 void (*host_os_funcs[]) = {
 	(void*)exit,
 	(void*)pii_stat,
@@ -726,6 +733,7 @@ void (*host_os_funcs[]) = {
 	(void*)pii_kill,
 	(void*)pii_tick,
 	(void*)pii_save,
+	(void*)pii_rename,
 };
 
 #endif

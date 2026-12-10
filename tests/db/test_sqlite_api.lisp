@@ -7,7 +7,7 @@
 (defq tmp (str "tests/tmp_sqlite_api_" (pii-pid) ".db"))
 
 (defun clear-tmp ()
-	(each (# (if (pii-fstat (cat tmp %0)) (pii-remove (cat tmp %0)))) '("" "-clbak" "-clok" "-journal")))
+	(each (# (if (pii-fstat (cat tmp %0)) (pii-remove (cat tmp %0)))) '("" "-clbak" "-clok" "-cltmp" "-journal")))
 
 (report-header "SQLite API: reading")
 
@@ -167,6 +167,15 @@
 (defq db (sql-open tmp))
 (assert-eq "a part of a copy let go" :nil (pii-fstat (cat tmp "-clbak")))
 (assert-eq "the file kept" 300 (length (sql-select db "p")))
+;a file written whole and not yet renamed over it let go, the file kept;
+;a commit leaves nothing beside the file
+(save "part" (cat tmp "-cltmp"))
+(defq db (sql-open tmp))
+(assert-eq "a file not renamed let go" :nil (pii-fstat (cat tmp "-cltmp")))
+(assert-eq "and the file kept" 300 (length (sql-select db "p")))
+(sql-insert db "p" (list :nil "renamed" 1 "n"))
+(assert-eq "a commit by a rename" 301 (length (sql-select (sql-open tmp) "p")))
+(assert-true "nothing left beside the file" (every (# (nil? (pii-fstat (cat tmp %0)))) '("-cltmp" "-clbak" "-clok")))
 (defq other (sql-open tmp))
 (sql-insert db "p" (list :nil "one" 1 "n"))
 (assert-error "changed since read" (sql-insert other "p" (list :nil "two" 1 "n")) "SQLite file changed since it was read")
