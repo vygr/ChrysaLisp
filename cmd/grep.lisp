@@ -8,7 +8,7 @@
 
     options:
         -h --help: this help info.
-        -e --exp pattern: regular expression.
+        -e --exp pattern: the pattern, as an option.
         -f --file: file mode, default :nil.
         -w --words: whole words mode, default :nil.
         -x --regexp: regexp mode, default :nil.
@@ -26,7 +26,7 @@
         -o --only: only the text that matches, each match a line,
             default :nil.
 
-    pattern:
+    pattern, with -x, or with -w; else it is the text itself:
         ^  start of line
         $  end of line
         !  start/end of word

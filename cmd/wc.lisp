@@ -30,8 +30,8 @@
 				(task-slice)
 				(setq line_count (inc line_count))
 				;word count for the current line
-				(defq words_on_line (split line)
-					word_count (+ word_count (length words_on_line)))
+				(defq words_on_line (split line))
+				(setq word_count (+ word_count (length words_on_line)))
 				;paragraph count logic
 				(if (empty? words_on_line)
 					(setq in_paragraph_flag :nil)

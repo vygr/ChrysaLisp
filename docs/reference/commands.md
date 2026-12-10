@@ -78,9 +78,9 @@ Usage: check [options] [path] ...
     Each file is read as a tree, lib/text/tree.inc, so
     what is in a comment or a string is not looked at.
     Each thing found is a line: the file, the line, the
-    check and what it found. Nothing is said of a line
-    that has, or comes after, a comment that begins
-    ;check off
+    check and what it found. Nothing is said of the line
+    of a comment that begins ;check off, nor of the line
+    after it.
 
     progn   a (progn) where there is one already, round
             the else forms of an (if) or an (ifn), or as
@@ -101,7 +101,7 @@ Usage: check [options] [path] ...
             a language of its own.
     shadow  a variable with the name of a function or a
             macro of the system, as a test of an (and), an
-            (or) or a clause of a (cond): there it is taken
+            (or) or a clause of a (cond) or a (condn): there it is taken
             as the function, and is always true.
     const   a + constant given a list of strings or numbers
             quoted once: it is run as a form where the
@@ -309,7 +309,7 @@ Usage: check [options] [path] ...
             is called from, so it is the other's that is had.
 
     A path that is a folder is the source files in it,
-    .vp, .inc, .lisp and .shader, at any depth. If no
+    .vp, .inc, .lisp, .mtn and .shader, at any depth. If no
     paths given on command line then will test files
     from stdin. Of those, and of a folder given,
     the files of tests/scratch/ are left out: what is tried
@@ -356,7 +356,7 @@ Usage: ctf [options] [path] ...
 ```
 ## curl
 ```code
-Usage: curl [options] <url>
+Usage: curl [options] [url] ...
 
     options:
         -h --help: this help info.
@@ -369,6 +369,9 @@ Usage: curl [options] <url>
         -k --insecure: https, do not check who the server is.
 
     Fetch and display content from an HTTP URL.
+
+    If no urls given on command line
+    then will take urls from stdin.
 ```
 ## cwb
 ```code
@@ -671,7 +674,7 @@ Usage: fmt [options] [path] ...
     As a guard, the result must read as the same forms as the
     source, or the file is left alone.
 
-    Restricts targets to unique .lisp, .inc, and .vp files. If
+    Restricts targets to unique .lisp, .inc, .mtn and .vp files. If
     no paths are given on the command line, paths are read from
     stdin.
 ```
@@ -729,7 +732,7 @@ Usage: grep [options] [pattern] [path] ...
 
     options:
         -h --help: this help info.
-        -e --exp pattern: regular expression.
+        -e --exp pattern: the pattern, as an option.
         -f --file: file mode, default :nil.
         -w --words: whole words mode, default :nil.
         -x --regexp: regexp mode, default :nil.
@@ -747,7 +750,7 @@ Usage: grep [options] [pattern] [path] ...
         -o --only: only the text that matches, each match a line,
             default :nil.
 
-    pattern:
+    pattern, with -x, or with -w; else it is the text itself:
         ^  start of line
         $  end of line
         !  start/end of word
@@ -875,7 +878,7 @@ Usage: imports [options] [path] ...
         -j --jobs num: max jobs per batch, default 8.
         -w --write: write new file, default :nil.
 
-    Scan for import statements in .vp, .inc, .lisp files,
+    Scan for import statements in .vp, .inc, .lisp, .mtn files,
     replacing any import lines with an optimal relative or
     absolute file path.
 
@@ -937,10 +940,10 @@ Usage: input [options] action ...
             up, down, left or right.
         key name: a key down and up, by its name in
             lib/consts/scodes.inc, return, a, pagedown, with any
-            of shift+ ctrl+ alt+ cmd+ before it.
+            of shift+ ctrl+ alt+ cmd+ (or meta+) before it.
         type text: the keys of the text, as the keyboard map of
             the user has them.
-        finger n down x y, finger n to x y, finger n up: contact n
+        finger n down x y [barrel], finger n to x y, finger n up: contact n
             of a touch panel lands, moves there, lifts. Many may be
             down at once, each its own n.
         pen down x y [barrel], pen to x y, pen up: the pen, its tip
@@ -1037,7 +1040,7 @@ Usage: link [options] [host[:port] ...]
     sealed: each message on it encrypted and signed. One on the LAN is
     not, and costs nothing more, unless -s says it is to be.
 
-    If no host names given on command line and -l/-a/-m not passed,
+    If no host names given on command line and -l/-a/-m/-k not passed,
     then names are read from stdin.
 ```
 ## lint
@@ -1102,8 +1105,8 @@ Usage: lz4 [options] [file]
 ```
 ## make
 ```code
-Usage: make [options] [all] [boot] [platforms] [doc] [it] [apps]
-    [vp] [trace] [validate] [test] [fmt]
+Usage: make [options] [all] [boot] [platforms] [docs] [it] [apps]
+    [vp] [trace] [validate] [test] [fmt] [ai]
 
     options:
         -h --help: this help info.
@@ -1129,6 +1132,8 @@ Usage: make [options] [all] [boot] [platforms] [doc] [it] [apps]
     validate:   validate mode, more checks as it runs.
     test:       test make timings.
     fmt:        format all the source files, with the fmt command.
+    ai:         the source of each folder at the top of the tree
+                in one file, ai/<folder>.txt, for a model to read.
 
     validate goes with any build, and all that is built is
     built so, without it all is built in the normal mode.
@@ -1258,8 +1263,8 @@ Usage: nodes [options]
             one of it, and one link from here is the way in.
         -x --stop name: stop a network that was added with -s, all of
             its nodes at once, or all for every one there is.
-        -i --info: this node's process id, and the processors
-            and memory of its machine.
+        -i --info: this node's process id, the processors
+            and memory of its machine, and how many nodes it knows.
 
     List the nodes known to this node, and the networks added by name.
 
@@ -1274,6 +1279,11 @@ Usage: null [options]
 
     options:
         -h --help: this help info.
+        -e --example: say it was given, a handler of an option.
+        -x --xtra arg: say it was given and the arg after it, a
+            handler of an option that takes the next arg.
+
+    Read stdin and do nothing with it.
 ```
 ## onslaught
 ```code
@@ -1547,7 +1557,7 @@ Usage: split [options]
     options:
         -h --help: this help info.
         -s --sep separator: default {	 ,}.
-        -e --sel num: selected element, default :nil.
+        -e --elem num: selected element, default :nil.
 
     Split the lines from stdin to stdout.
 
@@ -2060,7 +2070,8 @@ Usage: zip [options] archive path ...
         -h --help: this help info.
 
     Make a .zip of files: each path a file, or a folder and all
-    in it, its files named in the zip as they are named here.
+    in it but obj, storage and what begins with a dot, its files
+    named in the zip as they are named here.
     Each is packed by DEFLATE, or stored as it is when that is
     no smaller. The archive is made new, what was there before
     is gone. unzip takes them out again.

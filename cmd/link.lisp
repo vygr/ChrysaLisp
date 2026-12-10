@@ -47,7 +47,7 @@
     sealed: each message on it encrypted and signed. One on the LAN is
     not, and costs nothing more, unless -s says it is to be.
 
-    If no host names given on command line and -l/-a/-m not passed,
+    If no host names given on command line and -l/-a/-m/-k not passed,
     then names are read from stdin.")
 (("-l" "--listen") ,(opt-listen 'opt_l))
 (("-a" "--auto") ,(opt-flag 'opt_a))

@@ -7,8 +7,8 @@
 
 (defq usage `(
 (("-h" "--help")
-"Usage: make [options] [all] [boot] [platforms] [doc] [it] [apps]
-    [vp] [trace] [validate] [test] [fmt]
+"Usage: make [options] [all] [boot] [platforms] [docs] [it] [apps]
+    [vp] [trace] [validate] [test] [fmt] [ai]
 
     options:
         -h --help: this help info.
@@ -34,6 +34,8 @@
     validate:   validate mode, more checks as it runs.
     test:       test make timings.
     fmt:        format all the source files, with the fmt command.
+    ai:         the source of each folder at the top of the tree
+                in one file, ai/<folder>.txt, for a model to read.
 
     validate goes with any build, and all that is built is
     built so, without it all is built in the normal mode.

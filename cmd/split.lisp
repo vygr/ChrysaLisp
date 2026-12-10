@@ -7,7 +7,7 @@
     options:
         -h --help: this help info.
         -s --sep separator: default {\t ,}.
-        -e --sel num: selected element, default :nil.
+        -e --elem num: selected element, default :nil.
 
     Split the lines from stdin to stdout.
 

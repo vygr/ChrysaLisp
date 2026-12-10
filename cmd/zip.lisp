@@ -10,7 +10,8 @@
         -h --help: this help info.
 
     Make a .zip of files: each path a file, or a folder and all
-    in it, its files named in the zip as they are named here.
+    in it but obj, storage and what begins with a dot, its files
+    named in the zip as they are named here.
     Each is packed by DEFLATE, or stored as it is when that is
     no smaller. The archive is made new, what was there before
     is gone. unzip takes them out again.")

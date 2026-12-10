@@ -22,8 +22,8 @@
             one of it, and one link from here is the way in.
         -x --stop name: stop a network that was added with -s, all of
             its nodes at once, or all for every one there is.
-        -i --info: this node's process id, and the processors
-            and memory of its machine.
+        -i --info: this node's process id, the processors
+            and memory of its machine, and how many nodes it knows.
 
     List the nodes known to this node, and the networks added by name.
 

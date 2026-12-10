@@ -111,7 +111,7 @@
     As a guard, the result must read as the same forms as the
     source, or the file is left alone.
 
-    Restricts targets to unique .lisp, .inc, and .vp files. If
+    Restricts targets to unique .lisp, .inc, .mtn and .vp files. If
     no paths are given on the command line, paths are read from
     stdin.")
 (("-j" "--jobs") ,(opt-num 'opt_j))

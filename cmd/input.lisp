@@ -35,10 +35,10 @@
             up, down, left or right.
         key name: a key down and up, by its name in
             lib/consts/scodes.inc, return, a, pagedown, with any
-            of shift+ ctrl+ alt+ cmd+ before it.
+            of shift+ ctrl+ alt+ cmd+ (or meta+) before it.
         type text: the keys of the text, as the keyboard map of
             the user has them.
-        finger n down x y, finger n to x y, finger n up: contact n
+        finger n down x y [barrel], finger n to x y, finger n up: contact n
             of a touch panel lands, moves there, lifts. Many may be
             down at once, each its own n.
         pen down x y [barrel], pen to x y, pen up: the pen, its tip

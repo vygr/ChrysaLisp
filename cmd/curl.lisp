@@ -4,7 +4,7 @@
 
 (defq usage `(
 (("-h" "--help")
-"Usage: curl [options] <url>
+"Usage: curl [options] [url] ...
 
     options:
         -h --help: this help info.
@@ -16,7 +16,10 @@
         -d --data str: HTTP POST data.
         -k --insecure: https, do not check who the server is.
 
-    Fetch and display content from an HTTP URL.")
+    Fetch and display content from an HTTP URL.
+
+    If no urls given on command line
+    then will take urls from stdin.")
 (("-i" "--include") ,(opt-flag 'opt_i))
 (("-I" "--head") ,(opt-flag 'opt_head))
 (("-s" "--silent") ,(opt-flag 'opt_s))

@@ -19,9 +19,9 @@
     Each file is read as a tree, lib/text/tree.inc, so
     what is in a comment or a string is not looked at.
     Each thing found is a line: the file, the line, the
-    check and what it found. Nothing is said of a line
-    that has, or comes after, a comment that begins
-    ;check off
+    check and what it found. Nothing is said of the line
+    of a comment that begins ;check off, nor of the line
+    after it.
 
     progn   a (progn) where there is one already, round
             the else forms of an (if) or an (ifn), or as
@@ -42,7 +42,7 @@
             a language of its own.
     shadow  a variable with the name of a function or a
             macro of the system, as a test of an (and), an
-            (or) or a clause of a (cond): there it is taken
+            (or) or a clause of a (cond) or a (condn): there it is taken
             as the function, and is always true.
     const   a + constant given a list of strings or numbers
             quoted once: it is run as a form where the
@@ -250,7 +250,7 @@
             is called from, so it is the other's that is had.
 
     A path that is a folder is the source files in it,
-    .vp, .inc, .lisp and .shader, at any depth. If no
+    .vp, .inc, .lisp, .mtn and .shader, at any depth. If no
     paths given on command line then will test files
     from stdin. Of those, and of a folder given,
     the files of tests/scratch/ are left out: what is tried

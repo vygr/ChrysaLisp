@@ -12,7 +12,7 @@
         -j --jobs num: max jobs per batch, default 8.
         -w --write: write new file, default :nil.
 
-    Scan for import statements in .vp, .inc, .lisp files,
+    Scan for import statements in .vp, .inc, .lisp, .mtn files,
     replacing any import lines with an optimal relative or
     absolute file path.
 
