@@ -58,7 +58,7 @@
 
 (defun notes-refresh ()
 	;the notes, newest first, as buttons, the one selected marked
-	(setq *note_files* (sort (files-all +folder '(".wav")) (# (cmp %1 %0))))
+	(setq *note_files* (reverse (sort (files-all +folder '(".wav")))))
 	(if (> (length *note_files*) +max_notes) (setq *note_files* (slice *note_files* 0 +max_notes)))
 	(unless (find *selected* *note_files*) (setq *selected* :nil))
 	(each (# (. %0 :sub)) (. *notes* :children))
