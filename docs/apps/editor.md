@@ -180,7 +180,9 @@ cluster-wide:
 	operations to the active cursor selection vertical range (`focus`).
 
 *	**Multi-Cursor Search Integration:**
+
 	*	`action-add-next` (`Ctrl+Shift+F`): Adds the next match occurrence as an active secondary cursor.
+
 	*	`action-set-cursors` (`Ctrl+G`) / `action-add-cursors` (`Ctrl+Shift+G`): Converts all matches
 		within the buffer (or selected region) into active multi-cursors.
 
@@ -291,13 +293,18 @@ The top header organizes actions into six functional toolbars:
 
 1.	`*main_toolbar*`: Edit actions (undo, redo, rewind, cut, copy, paste, split, reflow,
 	paragraph, indent/outdent, forms, case, sort, unique, reverse, comment).
+
 2.	`*macro_toolbar*`: Macro playback, playback to EOF, global playback, and record toggle.
+
 3.	`*debug_toolbar*`: Debugger launch with target auto-detection, toggle breakpoint,
 	remove breakpoint, enable all, disable all, and remove all breakpoints.
+
 4.	`*buffer_toolbar*`: Previous/next buffer, scratchpad, close, close all, save, save all,
 	load selected, load all dependencies, and new file textfield (`*name_text*`).
+
 5.	`*find_toolbar*`: Global search, region scope, whole words, regex, ignore case,
 	find down, find up, and find textfield (`*find_text*`).
+
 6.	`*replace_toolbar*`: Collect, collect global, replace, replace all, replace global,
 	and replace textfield (`*replace_text*`).
 

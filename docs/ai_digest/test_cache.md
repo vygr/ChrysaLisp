@@ -25,20 +25,25 @@ docs/diagrams/test_cache.cwb
 ## What A Module Stands On
 
 * The module itself.
+
 * Every file it imports or includes, and every file they do.
+
 * Every file any of those names, a shader, a data file, an app or a service
   it starts, wherever a line with a string on it has a word that is the path
   of a file.
+
 * Every command any of them runs, `cmd/<name>.lisp`, where a string starts
   with the name of a command, or has one after a `|`, on a line that runs a
   command line. A file that runs one it holds in a name, a helper of its
   own, has no string on that line, so every line of it is taken as running
   one.
+
 * The native functions it calls: a line with an `ffi` on it stands on the
   function it names, `lib/crypto/lisp.vp#aes_ctr_xor`, the block of that
   `def-func` and the head of its file, its includes and what is set up before
   the first function. Not the rest of the file: a change to AES is not a
   change to SHA-256.
+
 * And under every module, the core's native code by its source, the `.vp`
   of `sys/`, `class/`, `gui/` and `service/` and all they include, and what
   builds it, `lib/asm`, `lib/trans` and `lib/boot`; the host programs; the
@@ -94,8 +99,11 @@ again on the change back.
 ## The Options
 
 * `tests`, what has to be run, of all the modules.
+
 * `tests -m gpu`, the same, of the modules with `gpu` in their path.
+
 * `tests -s`, list what would be run, and run none.
+
 * `tests -a`, run every module whatever the cache has.
 
 **A release is tested with `tests -a`**, on every machine, with the install
@@ -108,17 +116,22 @@ All of this, from cold, on each machine there is, each CPU and each OS.
 
 * `make install`, from `snapshot.zip`, as a new user has it. If it fails,
   the snapshot is too old for the tree and a new one is wanted.
+
 * `tests -a`, every module.
+
 * `make it`, the boot images of all six CPUs, and the docs.
+
 * `tests -a` on the VP64 emulator, the launch scripts take `-e`. On a
   machine of four cores or fewer, `tests -a -j 500`, a module at a time.
   With them all at once a Raspberry Pi 4 is overrun, and a different test
   with a wait in it fails each time. A module at a time they all pass, in
   six and a half minutes.
+
 * `lint`, which must say `lint: clean`. It is `make`, `make apps`,
   `files obj/vp/ | trace -i -l`, `make trace validate`,
   `files obj/vp_validate/ | trace -i -l` and `relies -q`, all in the one
   session.
+
 * RISC-V and LoongArch under QEMU. The host program is built there first,
   from the source as it is, one left from an older tree has a shorter table
   of calls than the boot image expects and the node dies of it. Then, from

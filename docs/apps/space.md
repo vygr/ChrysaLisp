@@ -137,12 +137,16 @@ behind it.
 
 * The toolbar: Auto pilot and Mouse; the song before, play or pause and the
   song after, of the user's Jukebox favourites, the ones it has kept.
+
 * The window's max and min buttons: 1024 by 768 and 640 by 480.
+
 * In Mouse mode the pointer is the stick: left and right of the middle to
   turn, above and below to climb and dive, gently near the middle and hard
   at the edge, off the picture to fly straight.
+
 * A click on the picture fires a missile through where it is clicked, in
   either way of flying; three may be out at once.
+
 * The right button held over the picture is thrust, in either way of
   flying: the ship speeds up, a roar rising with it, and when it is let go
   drag slows it, the roar dying away.
@@ -159,9 +163,13 @@ the more of the frame, and one 40 across or more all the way, so a big rock
 in front never fades:
 
 0. All of it.
+
 1. The rocks drawn to 85% of the way.
+
 2. The same.
+
 3. The rocks drawn to 70% of the way.
+
 4. The rocks drawn to 55% of the way.
 
 The GPU has levels of its own, of how smooth the frame is, the mean of so
@@ -169,9 +177,13 @@ many sub-frames, lib/gpu/sub_frames.inc, and only the side that holds the
 frames back moves:
 
 0. Four sub-frames.
+
 1. Three.
+
 2. Two.
+
 3. One.
+
 4. No bump.
 
 Space starts at the least the first time. Each second how far its rate is
@@ -190,22 +202,28 @@ least, so the app has a third of its node and what is beside it the rest.
 `apps/demos/space/`:
 
 * `app.lisp`: the window, the flight, the sounds and the frame.
+
 * `field.inc`: the rocks and buoys and how they move, meet and are heard,
   and the way through them; no GUI, so it is tested on its own,
   `tests/math/test_space_field.lisp`.
+
 * `rock.inc` and `child.lisp`: the fields of the rocks and the buoy, and the
   child of a `Jobs` farm that makes each a mesh.
+
 * `sky.inc`: where the sun and the Pillars are in the sky, and their light.
+
 * The shaders: `sky_lit`, with the library's `sky_vertex`; `rock_` and
   `grain_`, each a `_vertex` and a `_lit`; `buoy_lit` with `rock_vertex`;
   and `glow_`, the light round a buoy's lamp. `sky_map` is the sky a way,
   imported by the sky, a buoy and a visitor alike: one map of all of the
   sky, the nebula, the Pillars and the stars, read where the way meets it.
+
 * `data/`: the pictures, and how each is made, its `README.md`, each but
   the Pillars made by a bake of its own: the nebula by `bake_nebula.lisp`,
   and the sky's one map of it and the stars by `bake_sky.lisp`, the shader
   `sky_bake` drawn over it, the stars drawn by `stars.inc` and kept only
   there.
+
 * The sounds are recordings of the tree's `media/sounds/`, credited there: the
   crunches of `media/sounds/impacts/`, the clunk its `thud.wav`, the boom and
   the blast of `media/sounds/explosions/`, the thrust and the launch of
@@ -224,22 +242,27 @@ the field's looks are asked of it:
   bound the child that made the mesh baked of it, `lib/physics/bake.inc`,
   the mesh put about the bound's middle. A rock resized is resized in
   place, `(:scale)`.
+
 * The world meets the rocks in twelve parts, a part a frame. Two rocks
   that touch are the handler of `:rock` and `:rock`, which crunches them
   by the Mover's hit; a pair is met once in twelve frames, so a shove out
   is eased in over the frames till it meets again, and a small rock
   resting on a big one does not judder.
+
 * A big rock's pull is a sense of kind `:pull` round it, looking once in
   three rounds, as a pull changes slowly. The pairs of `:pull` and
   `:rock` are gathered, and all of a frame's pulled in one call, `(.
   mover :attract)`.
+
 * A buoy is a thing of kind `:buoy`, as heavy as a big rock, with a pull
   of its own. It meets nothing till its mesh comes, then it is its baked
   shape hung from its lamp, turned as the buoy is, `(:follow)`. A rock
   and a buoy have no handler: the world bounces them itself.
+
 * What is at a place, in a nuke's core and round a buoy is `(:near)`,
   and the rocks the frame may see are `(:view)`, so no rock is scanned for
   any of them.
+
 * The ship's clunk is the `Touches` of `lib/physics/touch.inc`.
 
 The rocks' pixel shader has one list of inputs for all of them, so it is

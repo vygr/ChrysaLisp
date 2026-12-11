@@ -546,8 +546,11 @@ file, that the game then plays as any other.
 ### 9.9 Not here yet
 
 * Rates and channels other than 16000 mono through a pipeline, music.
+
 * The encoder and decoder of voice chat, and the network stages.
+
 * Filters of more kinds: a high pass, a gate, an echo.
+
 * A pipeline as a command line, as `pipe` commands join.
 
 The tests: `tests/system/test_sound_stages.lisp`, a tone through filters to

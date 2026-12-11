@@ -118,10 +118,15 @@ feedback.
 		horizontally and vertically.
 
 *	**Status Bar:** A `ui-flow` at the bottom displaying five real-time metrics:
+
 	*	`cx`: Cursor column (1-indexed).
+
 	*	`cy`: Cursor line (1-indexed).
+
 	*	`sw`: Selection width in characters (`|cx - ax|`).
+
 	*	`sh`: Selection height in lines (`|cy - ay|`).
+
 	*	`fc`: Search match count (`find-count`) matching the active query in the buffer.
 
 ### 3. Event Handling and Dispatch

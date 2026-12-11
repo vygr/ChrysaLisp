@@ -290,7 +290,9 @@ view wants to the picture on the screen.
   km/h in 2.1 s.
 
 * The user's car is driven in one of two ways:
+
   * By the autopilot, the roster's last driver, as the other cars are.
+
   * Manual, by hand: the car has two settings, its steering wheel and its
     foot, and the hand sets them, `(race-wheel)` of `race.inc` driving it
     by them. The wheel turns the car as a car's does: straight in the
@@ -480,6 +482,7 @@ sample by sample.
 1. The seed is the name in lower case, its CRC-32, (circuit-seed). Every
    pick after it is of the seed, (iso-picks), so "round the bend" is the
    same circuit everywhere.
+
 2. The plan is made with `lib/math/curve.inc`: control points round a
    loop, a knot or a ring, (curve-controls); a centripetal Catmull-Rom
    spline made dense, (curve-dense); samples every 2 m or a little less,
@@ -490,21 +493,25 @@ sample by sample.
    to bridge, (curve-crosses); and no two parts near each other that do not
    cross, (curve-clear?). A plan that fails is made again from the next
    picks, a knot stepping down a lobe.
+
 3. Each crossing is given its kind, (circuit-cross-kinds): a bridge, or a
    bridge over a short tunnel where the seed picks it and the crossing is
    near square.
+
 4. The height is the track's own, (profile-make) of
    `lib/math/profile.inc`: waves along it within its grade and with no
    crest or dip sharper than 600 m round; then the bumps that make the
    road over clear the road under by 7.5 m, or 10.5 m over a tunnel, with
    the waves made smaller until the result is not too steep. The land never
    moves the road, so the road's height is settled before any land.
+
 5. The road's dressing and structures follow: its bank, (circuit-banks);
    its kerbs, chevrons, traps and straights, (circuit-dress); the start;
    and its bridges and tunnels along the way, (circuit-structures), each
    clear of the crossings, the start, the traps and each other, on a
    stretch of the seed's length where the track is free, with no regard to
    the ground there.
+
 6. The ground is the noise of `land.shader`, moved by the seed,
    (circuit-land), and lifted so its mean along the track is the track's,
    (chunk-lift), so the land neither buries the track nor leaves it high.
@@ -520,17 +527,26 @@ it.
 
 1. The samples in a tunnel, and each tunnel's two portals,
    (chunk-tunnels).
+
 2. The samples on a bridge, and those with no column under them at a
    crossing, (chunk-bridges).
+
 3. Where a deck sits on a tunnel's roof, (chunk-seats).
+
 4. A bridge's parapet and girder rising from its ends, (chunk-ramps).
+
 5. The walls by the road under a crossing, their tops at the deck's
    underside, (chunk-underpasses).
+
 6. The traps, cut back from the bridges, (chunk-traps).
+
 7. The barriers, (chunk-barriers).
+
 8. The stands, (chunk-stands).
+
 9. Each portal's face, square to the road at the face as its block is,
    (chunk-faces).
+
 10. Each portal's wing walls, (chunk-wings). These come last, because a
     wing's end is where the hill behind meets the cutting in front, and the
     cutting's edge is the road's edge with its gravel, barrier and stand,
@@ -566,6 +582,7 @@ docs/diagrams/drive_land_stages.cwb
    +clay_reach, 32 m, bigger each way, each place at the ground's height.
    It is made bigger so that a road just past the chunk shapes it as it
    shapes the chunk next to it.
+
 2. The carve, (chunk-carve). Each sample whose slab across the road reaches
    the grid, (land-slabs), gives each place in its slab a soft ceiling, a
    cutting's, and a soft floor, a bank's. Both are level with the road, as
@@ -575,9 +592,11 @@ docs/diagrams/drive_land_stages.cwb
    ceiling rises at 1.2 and the floor falls at 0.7. A place takes the
    lowest ceiling and the highest floor of every slab that reaches it.
    Where the road is special:
+
    * Under a bridge's span there is a ceiling only, kept under its girder
      with room beneath, and no floor, so the land is a valley under it. A
      deck sitting on a tunnel keeps no room.
+
    * Over a tunnel is its earth: a hard floor over its roof within the tube
      and a berm, 9 m over the road (its crown 7 m, its cover 1.5 m and
      0.5 m more), the roof's height kept so that a skirt stops there, the
@@ -587,6 +606,7 @@ docs/diagrams/drive_land_stages.cwb
      raises the land to the floor, giving a bank of earth over the tube as
      long as the tunnel, its sides falling at the bank's slope to the
      noise, as a cut-and-cover tunnel is.
+
    * By a portal, the face's line divides the land: the tunnel's earth
      behind it and the cutting's land in front, with none of the cutting
      behind. Over the block is a hard ceiling at the earth over it. Behind
@@ -594,18 +614,23 @@ docs/diagrams/drive_land_stages.cwb
      thickness, and cut back from it at a cutting's slope, so no bank
      stands over the wall. Past the wings, the bank's end is cut back from
      the cutting in front as a slope, not a step.
+
    * Behind a wall by the road under a crossing, there is nothing of that
      road: the road over's bank is held by the wall.
+
 3. The spread, (land-spread), in VP: every ceiling is carried on from its
    seed rising at 1.2 a metre and every floor falling at 0.7, each place
    taking the lowest ceiling and the highest floor of all, so nowhere is
    the land steeper than its slopes.
+
 4. The fit, (land-fit), in VP: each height is held up to its floor and down
    to its ceiling, the ceiling winning; a cutting's top is eased onto the
    ground over a shoulder, (land-crease); and then each height is held
    between its hard bounds.
+
 5. The grid is cut back to the chunk, (land-crop), and the same is made for
    the level up, a grid of twice the cell.
+
 6. The normals, (land-normals), and the mesh, (land-mesh) of
    `lib/mesh/land.inc`: two triangles a cell, with the cells a portal's face
    crosses cut along it, as the next section describes, and a skirt hung
@@ -613,6 +638,7 @@ docs/diagrams/drive_land_stages.cwb
    triangles, (mesh-reduce) of `lib/mesh/reduce.inc`, each place kept
    within 5 cm of its height and of the level up's, with the chunk's border
    and every place where gravel or verge changes kept.
+
 7. The trees, (chunk-trees), on the levels that have them: a spot every
    13 m of the world, a tree there by chance of the woods' thickness, none
    on what the road carved, on steep land or by a portal, each tree's foot
@@ -638,17 +664,21 @@ docs/diagrams/drive_portal.cwb
 * Each cell that the face's cut crosses, 5 cm behind the face and out to
   its wings' reach, is cut along it into a front and a back, each a fan of
   its own corners and the points where the cut crosses its sides.
+
 * Each point's height is of the one grid on its side, along the cut,
   between that side's places next to it, so the land's edge along the cut
   is no staircase where the cut passes near a corner. Behind the cut, a
   point takes the top of what stands along the face there, the block or a
   wing, (land-edge), so the land meets the wall's top.
+
 * The step between front and back is closed by a wall of the land, which
   the block and its wings hide, and left open across the mouth.
+
 * Past the wings' ends nothing stands, the carve has the land run on from
   the cutting to the bank, and the cut makes no step there: its point lies
   on the cell's side as the grid has it. The same holds where the cut ends
   in a cell, and the next cell takes the point as a corner more.
+
 * No point is made a hair from another. A step of less than a centimetre
   is welded into one point, and a place of the grid within a centimetre of
   the cut is on it, with its two points there. Each face is also moved a
@@ -656,6 +686,7 @@ docs/diagrams/drive_portal.cwb
   the grid's places where it can: the least shift that leaves no place of
   the grid within 2 cm of its cut, else the one that clears the places of
   its mouth and leaves the rest clearest.
+
 * The walls of the cut are lit by their own normals. The cut's points keep
   their own height as the level up's, because that level has the same step
   along the same face.
@@ -669,10 +700,13 @@ Neighbouring chunks meet with no crack and no step, for four reasons:
   is made 32 m bigger and cut back, so a slope from a road outside the
   chunk is in it as it is in the next. The heights either side of a border
   are the same to the millimetre.
+
 * The reduce keeps every place on the chunk's border.
+
 * A cut's point on a cell's side is worked out from that side and the
   cells either side of it alone, so both chunks make it the same, the
   grid's place more all round reaching past the border.
+
 * Where a chunk meets a coarser one, its places between the coarse ones
   are not on the coarse edge. A skirt hangs from each edge, never into a
   tunnel's tube, so there is no crack to see through, and each vertex is
@@ -707,10 +741,12 @@ keeping the last eight.
   ones when its nearest edge is within 1.7 times its size of the eye, a
   figure the ladder of detail changes, so every place of its four is at
   least as far away.
+
 * A square is drawn by its four finer chunks if all of them have come,
   else by itself, else by the finer ones made already, (land-made). A chunk
   split but not yet whole is asked for too, from level 1 up, to cover the
   gap. There is never a hole.
+
 * Each vertex also carries the next coarser level's height and normal at
   its place: on one of that level's places its own, and between two of
   them along a row, a column or the diagonal its cells are cut on, their
@@ -719,11 +755,14 @@ keeping the last eight.
   (land-morphs), with `land_morph.shader`'s (morph-blend), (morph-place)
   and (morph-facing). So by the time the coarser chunk takes its four's
   place, they are its shape, and nothing pops.
+
 * Past the levels with trees, the land is eased flat to the track's mean
   height, (land-flat), and the sky has the rest.
+
 * The sun's shadow map draws the land brought to the next coarser level as
   the view does, as seen from the eye it was drawn from, so a shadow does
   not jump as a chunk changes level.
+
 * Trees are on levels 0 to 2. Each kind's mesh at each level is made once,
   (Mesh-iso), and every tree of a kind in a chunk is an instance of it.
 
@@ -750,6 +789,7 @@ library's.
   (mesh-hairs); points over or under their grid, (mesh-overshoot); holes,
   (mesh-open-inside); doubled edges, (mesh-edges); and triangles turned
   against their normals, (mesh-misturned).
+
 * The land scanner makes every land chunk along a circuit at levels 0 and
   2 and measures each one, writing a line for each fault: its kind, the
   circuit, the level, the chunk, the place and the value, the place
@@ -757,9 +797,11 @@ library's.
   on the slope. With them it checks for land in a tunnel's bore by its
   face, and compares the heights either side of each chunk border to the
   millimetre.
+
 * The scanner is run over thousands of circuits at once, in parallel
   sessions, overnight; a fault is looked into as it shows, and a fix is
   kept by its counts, `docs/ai_digest/land_and_structure.md`.
+
 * A place is seen as the app draws it. Drive saves what its last frame saw
   to `drive.tre`, :eye :look :up :right :spread :size :at :sample :land, so
   a view can be rebuilt; a circuit and a ride set there are opened on a
@@ -782,17 +824,20 @@ docs/diagrams/drive_frame.cwb
    behind and 2.1 m above the user's car, looking 20 m ahead of it; and the
    day's light, (day-now) of `lib/gpu/day.inc`, eight times slower than
    Flight's.
+
 2. The land's tree, (land-cover), is walked down from its four roots at the
    top level, every chunk whose nearest edge is within split_at times its
    size of the eye split into its four, (land-split?). It is then walked
    up, finest first, finding what draws each square: its four if all have
    come, else itself, else what of it has, (land-made). A chunk not known
    is asked for. Levels of detail, above, says why this leaves no hole.
+
 3. The farm's order is set each frame as the eye moves on, (job-far): the
    circuit first, then each kind of tree's meshes, then every piece of the
    road, few and wanted all the way round, asked for once as the circuit
    comes; then the land, all of it ahead of the eye, nearest first, before
    any behind it.
+
 4. The meshes kept are held under +cache_most, 160 MB, (chunks-trim): the
    land furthest from the eye that the view does not want is let go of,
    never a chunk it draws, or that chunk would be asked for again at once.
@@ -803,6 +848,7 @@ docs/diagrams/drive_frame.cwb
   (view-box?) of `lib/math/view.inc`, tested against the sides of the
   view, (view-sides). Its level of detail is its level, as Levels of
   detail, above, describes.
+
 * The trees: four kinds, conifer, broadleaf, poplar and bush, each a field
   made into a mesh by (Mesh-iso) at three levels, sampled 13, 5 and 3
   across, +tree_sizes, and made once a circuit by the farm. A chunk of
@@ -816,15 +862,18 @@ docs/diagrams/drive_frame.cwb
   distance, over the same stretch the land is brought to the next coarser
   level, so a chunk's trees are the shape of the coarser chunk's as they
   change places.
+
 * The road: no levels of detail. A piece of 64 samples, +road_piece, is one
   mesh, drawn whole when its box is in the view; there are few pieces, and
   the road near the eye is what is looked at.
+
 * The cars: each mesh, a body and a front and a rear wheel, at three
   levels, `car.inc`, +car_levels. A car is drawn within +cars_reach,
   1.5 km, and no more than 3.5 m outside a side of the view, +car_seen: its
   finest within +car_fine, 40 m, its next within +car_coarse, 160 m, and
   its coarsest past that; the user's car always at its finest. Every car's
   piece of a mesh is an instance of it, all of one mesh in one draw.
+
 * The sky and the moon are drawn last.
 
 ### The passes
@@ -853,6 +902,7 @@ docs/diagrams/drive_shadow_maps.cwb
    sun_eyes, the last four, so the view looks its shade up where that land
    was drawn and a chunk changing level does not move its shade. It is a
    pass of the frame, kept on the GPU, with nothing read back.
+
 2. The cars' shadow map, `near.shader`, each frame the sun's is on: the
    cars alone, 2048 pixels across 40 m, 2 cm a pixel, 120 m deep, its
    middle 18 m ahead of the eye and its back 2 m behind it, lit from the
@@ -863,8 +913,10 @@ docs/diagrams/drive_shadow_maps.cwb
    `(sun-lens)` with no texels to step by: given the nearest car, one
    close behind out of the picture took it, and the car seen had the
    cars' coarser map.
+
 3. The sub-frames, as many as the rung says, each the whole scene, sent
    once, `lib/gpu/sub_frames.inc`.
+
 4. Their mean, drawn over the frame, `lib/gpu/shaders/frames_mean.shader`.
 
 Within a sub-frame the scene is drawn in this order: the land, each
@@ -1023,17 +1075,20 @@ lisp -r (import {apps/demos/drive/train.lisp}) (train-run)
   few passes, looking 250 acts ahead, 25 s, a horizon of 0.996, at a rate
   of 0.001 that halves by its 300th lap, so it settles on what it has
   learnt.
+
 * A step is a job of a farm for each driver, a race, `train_child.lisp`,
   a child a node of the mesh but those that show a desktop, so the step's
   races run at once and the apps of the one at the machine keep their
   pace; the drivers' races of a step are on the same circuits. The farm
   is as quick as its slowest job, so a mesh of at least as many nodes as
   there are drivers runs a step in one wave.
+
 * A driver is its shape, (depth widths act), its hidden layers each of
   its own width, 2 to 5 of them of 8 to 64 units, relu, never past that
   floor and ceiling, its network and its bells' spreads; and a car's
   colour, black or a livery, the colour it is shown in everywhere. How it
   learns is the same for all, PPO's usual numbers.
+
 * The drivers are a population, 15 of them unless told, a race seating
   eight, each generation a round: each learns four steps, then each is
   measured alone on sixteen circuits none learnt on, time trials, a job a
@@ -1054,6 +1109,7 @@ lisp -r (import {apps/demos/drive/train.lisp}) (train-run)
   network is as it was. Each copy takes the colour of the one whose place
   it takes. So only the shape is evolved, and the weights are learnt, in
   real races.
+
 * The training keeps its own state, `training.tre`, git leaving it out,
   as a run starts, before each measure and after every round: every
   driver's shape, network, spreads, steps learnt, gain and colour, best
@@ -1063,6 +1119,7 @@ lisp -r (import {apps/demos/drive/train.lisp}) (train-run)
   what it last published, `trained.tre`, else the user's roster,
   `drivers.tre`, else from new drivers, so it is stopped and started at
   will, and its history goes on across runs.
+
 * `trained.tre` and `race.lz4` are only ever published to, and only with
   better drivers: after each round the new best eight and those last
   published are each timed alone on four circuits named of fixed seeds,

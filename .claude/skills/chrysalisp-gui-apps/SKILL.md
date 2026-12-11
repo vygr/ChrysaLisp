@@ -401,6 +401,7 @@ Key points:
 	(see `apps/desktop/docs/ui.inc` action-scale-up).
 
 *	**State persistence (`config-load` / `config-save`):** Save app state to a `.tre` file in `(get :home *env*)` with `tree-save`/`tree-load` on a file stream.
+
 	*	**Canonical `config-load`:**
 		```lisp
 		(defun config-load ()
@@ -414,11 +415,15 @@ Key points:
 				*selected_cat* (. *config* :find :selected_cat)
 				*search_query* (. *config* :find :search_query)))
 		```
+
 	*	**Single `setq` Statement (Zero Type Checks):** Always extract all configuration fields in a single multi-pair `setq` statement. Never write separate individual `setq` statements per field, and never write `(str? ...)`, `(sym? ...)`, or `(num? ...)` tests on loaded fields!
+
 	*	**`gather` with `bind` vs `setq`:**
 		To extract multiple values from a map into local variables, you can use `(gather map :k1 :k2 ...)` direct into `(bind '(v1 v2 ...) (gather map :k1 :k2 ...))`.
 		However, remember that **`(bind)` is doing `(def (env) ...)`, NOT `(set (env) ...)`**. It establishes *new* bindings in the local frame and will NOT update outer/global `*...*` variables. Thus, in `config-load` when updating global app variables, use a single multi-pair `setq`.
+
 	*	**No Redundant Guarding:** Never write paranoid checks like `(if (not (str? *selected_cat*)) (setq *selected_cat* "All"))`. The `*config_version*` check at the boundary guarantees schema integrity. If missing or invalid, `(config-default)` already provided valid defaults. Do not waste performance guarding against states that cannot happen!
+
 	*	**Lifecycle Placement:** Never call `(config-load)` at the top level of the file. `(config-load)` belongs strictly inside `(main)` at app startup, and `(config-save)` at app shutdown (and/or on user actions). Top-level execution runs prematurely before GUI initialization and can lead to duplicate loads or state corruption.
 
 *	**Sensible Wrapping for `(def)` and `(set)` Widget Configuration:**
@@ -444,24 +449,40 @@ Key points:
 
 *	**Widget Borders (`:border`):**
 	In ChrysaLisp, `:border` defines the 3D bevel/panel border thickness in pixels, *not* padding or margin!
+
 	*	**Buttons & TextFields:** Leave `:border` as the default (or use `1`), unless specifically needing `:border 0` for a flat look (e.g., flat list row items or link-style clickable buttons).
+
 	*	**Labels & Headers:** Labels default to `(get :border_label *env*)` (0 = flat text). Never assign arbitrary large values like `:border 4`, `:border 8`, or `:border 12` to labels or section headers—doing so draws an unsightly, heavy 3D beveled box and dark drop shadow around the text. Leave `:border` at default (or `:border 0`).
 
 *	**Typography & Font Hierarchy (`*env_` and Parent Property Lookups):**
 	Apps should **never** hardcode `(create-font "fonts/..." size)`. Instead, apps must respect user-configured environment fonts from `usr/env.inc` and leverage ChrysaLisp's dynamic parent property lookup:
+
 	*	**Parent Property Lookup (`raise`):** When a child widget (Button, Label, Textfield) does not have an explicit `:font` property defined, ChrysaLisp's `(raise :font ...)` mechanism dynamically climbs up the widget tree to find the parent container's font. Therefore:
+
 		- Containers (`ui-flow`, `ui-grid`, `ui-tool-bar`) establish the font context for their children. For example, `(ui-flow _ (:font :font_button) (ui-textfield ...) (ui-button ...))` allows text fields and buttons to inherit without individual font properties.
+
 		- Avoid setting hardcoded properties on raw class constructors (`Button`, `Textfield`), as that blocks `raise` from looking up parent properties.
+
 	*	**Standard Environment Font Definitions:**
+
 		- `(get :font_window *env*)` (18 Regular): Default window font inherited by views.
+
 		- `(get :font_title *env*)` (20 Bold): Window title bar text.
+
 		- `(get :font_sub_title *env*)` (16 Bold): Section headers, hero title labels.
+
 		- `(get :font_bold *env*)` (14 Bold): Emphasized labels, card badges.
+
 		- `(get :font_body *env*)` (14 Regular): Primary text, markdown documents.
+
 		- `(get :font_button *env*)` (18 Regular, 13 for the user Test): Interactive text buttons, inputs, category selectors.
+
 		- `(get :font_small *env*)` (12 Regular): Secondary info, timestamps, status bars, metadata.
+
 		- `(get :font_tiny *env*)` (10 Regular): Fine print, sub-labels, telemetry, attribution.
+
 		- `(get :font_display *env*)` (32 Bold): Hero metrics (temperatures, asset prices).
+
 		- `(get :font_terminal *env*)` / `(get :font_medium_terminal *env*)` / `(get :font_small_terminal *env*)`: Monospace code, terminals, hashes, hex values.
 
 *	**Music behind an app.** `(Music select slot)` of
@@ -509,6 +530,7 @@ Key points:
 	a name the method has, `out` `jobs` `gpu` `fn` `mode` `farm`, so keep
 	the answer and look at it after `(:read)`, as Digits does. What the
 	library does, and what goes wrong when it is done by hand:
+
 	*	The canvas is `(ifn (canvas-shared w h 1) (Canvas w h))`, its
 		key in every job, and the children draw on it. Pixels sent back
 		are the way back for a host with no shared memory, not the plan.
@@ -527,19 +549,24 @@ Key points:
 		back's, exchanged each frame and kept, a new texture each frame
 		cost Drive its 60 fps; a canvas with no pixmap takes its size
 		from its view, `(canvas-target)` and `:constraint`.
+
 	*	The app never calls the GPU. Its child does, on its own node's,
 		`lib/gpu/compute.inc`, and both kinds of farm are made with
 		`away`, off the app's node.
+
 	*	The farm is let go of, `(jobs-end)`, at every change of mode,
 		when the work stops, and at close. No test of whether an answer
 		is stale. The render's `(:mode)`, `(:tick)`, `(:stop)`.
+
 	*	The next frame is given when the last is whole, from the branch
 		of `(:read)` that is the render's mail, `(not idx)`, as well as
 		from the timer. The timer has `(. render :tick)`.
+
 	*	A GPU child answers when the GPU is done with the frame. An app
 		that draws now and then, Eyes, gives no frame while one is out,
 		and waits a few times as long as the last took: it never has
 		more than a share of a slow GPU.
+
 	*	Till the GPU has its shader ready the frames are the CPU's, by
 		the render itself: its first frame out past `:gpu_warm`, a
 		second, the GPU is set aside and goes on building, 20 s on the
@@ -551,10 +578,12 @@ Key points:
 		that was out when the GPU is set aside is drawn again by the CPU
 		at once: an app that draws now and then, the sun's map, waits on
 		that one (2026-12-03, Pi `gpu/test_sun_map` drew an empty map).
+
 	*	**A draw names exactly the pictures its pixel shader declares,**
 		in order. One more than its `deftexture`s and it is not drawn at
 		all, with no error: the land vanished so in an A/B that gave old
 		shaders a new picture list (2026-12-03).
+
 	*	**Pictures for surface detail are `(deftexture name :mip)`,** read
 		filtered by the GPU's mip copies, the CPU blending four pixels.
 		Measured 2026-12-03 on Drive: a texture standing in for each noise
@@ -565,10 +594,12 @@ Key points:
 		result, all layers baked, colour and slope, read once or twice a
 		pixel; per pixel noise as the demos use it, gated by distance,
 		stays computed. At most 8 textures a pair.
+
 	*	A draw of a `Render-tris` may name a shader pair of its own,
 		`(id vvals pvals [pictures [vfile pfile]])`, and a mesh of
 		another vertex shader is told with it, `(:mesh id verts vfile)`:
 		a sky behind and the land, as Flight.
+
 	*	**Every mesh is wound so it can be drawn culled** (the user's
 		standing rule, 2026-12-02): each triangle's corners go round
 		counter clockwise seen from the side its normal is out of, right
@@ -595,6 +626,7 @@ Key points:
 		their normals finds a fault, Drive's `tests/scratch/car_wind.lisp`
 		in the clone the pattern: a height field judged from above, a
 		skirt by the way out of its chunk, as their normals do not say.
+
 	*	A draw names a picture once. Drive's mean of two sub-frames named
 		`"p f1"` twice, its three textures from two passes: the GPU drew
 		none of that frame, the render took the GPU to be gone, `:no_gpu`,
@@ -603,6 +635,7 @@ Key points:
 		drive.tre had it start there again after a GUI restart
 		(2026-12-02). A texture not wanted reads another picture, its
 		weight 0, as `frames_mean.shader`'s `third` and `fourth`.
+
 	*	Sub-frames, the smoothing of all of a frame on the GPU, are
 		`lib/gpu/sub_frames.inc`, shared: `(sub-frames-frame)` in place
 		of `(. render :frame)`, a square mesh of `sky_vertex.shader` for
@@ -619,6 +652,7 @@ Key points:
 		a shader that reads such pictures and writes what it read, the
 		mean, divides its colour by its alpha first, else see-through is
 		darker by its alpha; writing alpha 1 hides the app's backdrop.
+
 	*	The GPU's targets take 4 samples a pixel where the driver has
 		them, so any frame the GPU draws has smooth edges. A switch to
 		the CPU has the GPU stand in till the CPU's children are ready:
@@ -630,19 +664,23 @@ Key points:
 		new size while the strips get ready: a mesh's vertices are
 		singles, 4 bytes a number, and counting them as doubles drew half
 		the triangles, unseen while the strips drew over it.
+
 	*	A line of status that says how the frames are drawn, by how many
 		nodes, and how long one took, as Flight and Mesh have: it is
 		how the user, and a hidden desktop's `widgets`, see which way it
 		went.
+
 	*	A window that is sized says so many times a second. Keep the
 		size that is wanted, make the canvas of it when the next frame
 		is given, `(. render :canvas canvas)`, and put it on show when
 		that frame is whole, the old one staying till then, as Mesh's
 		`(new-canvas)` and `(show-canvas)`. A canvas made at each event,
 		or shown before it has a frame, flickers or stalls.
+
 	*	The GPU never draws into a canvas that is on show. It draws into
 		one that is not, `(canvas-target)`, and they `:exchange` when the
 		frame is whole. The render does this.
+
 	*	The CPU's frames are no proof of the GPU's. A drawing right on
 		the CPU, a headless render, can be wrong on the GPU: Drive's
 		start line, in `road_lit.shader`, had its squares' black as a
@@ -651,17 +689,20 @@ Key points:
 		CPU drew the chequer; the same vec3 written in place drew it,
 		cause not found (2026-11-30). See it on the hidden desktop, its
 		`grab`; to hold a moving app still for one, a temporary change.
+
 	*	Shade of things that move is a sun map of their own, small and
 		near the eye, drawn each frame as a pass, read beside the sun's:
 		Drive's cars, `near.shader` and `car_sun.shader`, the four pixels
 		blended by `(sun-blend)` of `lib/gpu/shaders/sun.shader`. A
 		see through dark quad under each was tried and dropped, faint and
 		hidden under the car it was of.
+
 	*	A flat quad laid by its corners on land sinks under the land
 		where it rises between them, and is hidden there: pull each
 		vertex towards the eye along the way it is seen, which moves it by
 		depth alone, not on the screen. A lift of a few cm over the land
 		is not enough (2026-11-30).
+
 	*	A path things follow must be smooth where it is read. Drive's
 		circuit spline was cut into 40 steps a segment whatever its
 		length and its 2 m samples taken along the straights between
@@ -670,6 +711,7 @@ Key points:
 		thing only, the view steady, is the two riding a ripple out of
 		step: log both in the world on the user's desktop, as it happens,
 		before guessing.
+
 	*	A change to the shader compiler, `lib/gpu/shader.inc` or a back end,
 		changes the names of what it keeps in `lib/gpu/jit/`, so each app
 		compiles its CPU shaders again as it next starts. A desktop started
@@ -677,10 +719,12 @@ Key points:
 		`(slice seq start end) not_valid_index ... lib/gpu/jit/....vp(23)`
 		with `(lambda ...) not_a_function` inside it. Start the desktop again
 		(2026-12-01, Water and Flight).
+
 	*	A pointer that drives a thing in the world reads on a fixed scale of
 		the picture, never against what the view shows: the view turns after
 		the thing, what is under the pointer slides, and the thing chases it.
 		Drive's pointer pulled into every corner so (2026-12-01).
+
 	*	Help for a hand that is not the controls themselves, Drive's point,
 		is a plan the app drives exactly: the hand says where to be and how
 		fast, the app plans a path there from where the thing is, the near
@@ -726,16 +770,19 @@ Key points:
 *	**Non-Blocking Child Spawning (`open-task` & Trash Mailbox):**
 	`open-child` internally allocates a temporary mailbox and performs a **synchronous, blocking** `(mail-read mbox)` waiting for the kernel to return the child's `net_id`. In GUI apps, calling `open-child` in `trigger-fetch` functions stalls the event loop and freezes the UI!
 	When the spawn confirmation `net_id` is not needed:
+
 	1. Allocate a `trash` mailbox in `+select`:
 	   ```lisp
 	   (enums +select 0
 	       (enum main tip timer worker trash))
 	   ```
+
 	2. Spawn the child asynchronously using `open-task` with the trash mailbox:
 	   ```lisp
 	   (open-task task_code (task-nodeid) +kn_call_run 0 (elem-get select +select_trash))
 	   ```
 	   This sends the launch request to the kernel and returns **immediately** without waiting.
+
 	3. In the event loop `case`, because the message is already read by `(mail-read (elem-get select (defq idx (mail-select select))))`, you don't even need a clause for `+select_trash` if all other mailboxes are explicitly handled! It simply matches nothing and is automatically discarded:
 	   ```lisp
 	   (case idx
@@ -747,9 +794,13 @@ Key points:
 	   ```
 
 *	**Idiomatic Conditionals & Implicit Progn in Else Clauses:**
+
 	*	Never write `(if (not cond) ...)`. Always use `(ifn cond then [else ...])` or `(unless cond body ...)`.
+
 	*	Both `(if test then else_1 else_2 ...)` and `(ifn test then else_1 else_2 ...)` evaluate all forms after `then` as an **implicit `progn`**.
+
 	*	**NEVER wrap the `else` clause in `(progn ...)`** — it is completely redundant.
+
 	*	For UI switching (e.g. empty/fallback state vs populated detail pane), use `ifn`:
 		```lisp
 		(ifn entry

@@ -213,9 +213,13 @@ consecutive `(defq ...)` calls:
 	```
 
 *	*Monotonic Ordering:*
+
 	*	`(<= a b c)` tests `a <= b <= c`.
+
 	*	`(< a b c)` tests `a < b < c`.
+
 	*	`(= a b c)` tests `a = b = c`.
+
 	*	`(< -1 idx (length items))` tests `0 <= idx < (length items)` in one step!
 
 ## Dynamic Scoping (No Lexical Closures)
@@ -271,7 +275,9 @@ Never write multi-line ladders of `(elem-get seq 0)`, `(elem-get seq 1)` in a `d
 ```
 
 *	**`&` (Single Skip) vs `&ignore` (Trailing Discard):**
+
 	- `&` skips **exactly one** element (1-to-1 placeholder).
+
 	- `&ignore` terminates binding immediately and discards **all remaining** elements in the sequence.
 	If a sequence has trailing elements not accounted for in the pattern, omitting `&ignore` causes an `Error: (bind (param ...) seq) wrong_num_of_args !`.
 	```lisp
@@ -415,7 +421,9 @@ states from ever occurring, rather than catching errors after the fact.
 *	*Idiomatic Negative Conditionals (Never `(if (not ...))`):*
 	Never write `(if (not cond) ...)`. Always use ChrysaLisp's native negative
 	conditional forms:
+
 	*	Use `(ifn cond then [else ...])` when branching on a falsy condition.
+
 	*	Use `(unless cond body ...)` for single-branch side effects or guard clauses without an `else`.
 
 *	*Short True Branch on Same Line (Else Flows Below):*

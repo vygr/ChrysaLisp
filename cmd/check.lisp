@@ -218,6 +218,12 @@
             or a tab at the end of a line; a carriage return;
             a file that does not end with a line feed. A line
             begun or ended inside a string is the string's.
+    bullets in a .md, an item of a list, *, - or a number
+            and a point, a sub-item's too, with a line of
+            text straight above it: the tree's docs have a
+            blank line before each, a heading excepted. It
+            is all that is asked of a .md; a code block in
+            it is let be.
     override a (defun) or a (defmacro) of a name that every
             task has from root.inc, in a file root.inc does
             not import: the file is refused as it is read,
@@ -266,21 +272,24 @@
             is called from, so it is the other's that is had.
 
     A path that is a folder is the source files in it,
-    .vp, .inc, .lisp, .mtn and .shader, at any depth. If no
+    .vp, .inc, .lisp, .mtn and .shader, and the docs,
+    .md, at any depth. If no
     paths given on command line then will test files
     from stdin. Of those, and of a folder given,
     the files of tests/scratch/ are left out: what is tried
-    out there is not held to any of this. A file given by
+    out there is not held to any of this; nor are those of
+    deps/, other projects' sources and docs. A file given by
     its own path is looked at, wherever it is.")
 (("-j" "--jobs") ,(opt-num 'opt_j))
 (("-c" "--checks") ,(opt-str 'opt_c))
 ))
 
-(defq +check_names ''("global" "progn" "class" "zero" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "glyph" "unbound" "scan" "override" "places" "layout")
+(defq +check_names ''("global" "progn" "class" "zero" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "glyph" "unbound" "scan" "override" "places" "layout" "bullets")
 	+char_class_quote (char-class "'`,~") +char_class_nonzero (char-class "123456789")
 	+char_class_decimal (char-class "0123456789.")
-	;the source files, and what is asked of a shader, a language of its own
-	+check_exts ''(".vp" ".inc" ".lisp" ".mtn" ".shader") +check_shader ''("places" "bracket" "layout")
+	;the source files and the docs, what is asked of a shader, a language of
+	;its own, and a doc is asked only of its bullets
+	+check_exts ''(".vp" ".inc" ".lisp" ".mtn" ".shader" ".md") +check_shader ''("places" "bracket" "layout")
 	+char_class_opens (char-class "\q;{")
 	;the heads (tree-read) is given, by (files-scan), includes and make docs
 	+tree_heads (list quote (cat +scan_kinds '("defq" "defcvar" "defun" "defmacro" "enums" "bits"
@@ -1504,11 +1513,12 @@
 		("lib/trans/" "lib/asm/func.inc" "lib/asm/class.inc")
 		("apps/desktop/docs/handlers/" "apps/desktop/docs/app.lisp")
 		("apps/demos/flight/fleet.inc" "apps/demos/flight/app.lisp"))
-	+unbound_skip ''("tests/scratch/")
+	+unbound_skip ''("tests/scratch/" "deps/")
 	+unbound_methods ''("defmethod" "defabstractmethod" "deffimethod" "defgetmethod" "defsetmethod" "defproxymethod"))
 
 (defun scratch? (file)
-	;a file of a folder that is not held to the checks, tests/scratch/
+	;a file of a folder that is not held to the checks, tests/scratch/, and
+	;deps/, the sources and docs of other projects
 	(if (starts-with "./" file) (setq file (slice file 2 -1)))
 	(some (# (starts-with %0 file)) +unbound_skip))
 
@@ -1692,6 +1702,34 @@
 		(if (nql (last text) (const (char 10)))
 			(found file (list :layout line_count) "layout" "the file does not end with a line feed"))))
 
+(defun doc-bullet? (line i)
+	; (doc-bullet? line i) -> :t | :nil
+	;an item of a list at i of a doc's line: a * or a -, or a number and a
+	;point, then a space or a tab
+	(defq len (length line) j (bskip +char_class_digit line i))
+	(and (< (inc j) len)
+		(if (> j i) (eql (elem-get line j) ".") (find (elem-get line j) "*-"))
+		(bfind (elem-get line (inc j)) +char_class_white_space)
+		:t))
+
+(defun check-bullets (file)
+	;a doc's every item of a list, a sub-item's too, has a blank line
+	;before it, as the tree's docs are laid out; one that follows a heading
+	;may stand under it. Its code blocks are let be
+	(when (defq text (load file))
+		(defq code :nil prev "")
+		(lines! (lambda (line)
+				(defq i (bskip +char_class_white_space line 0))
+				(cond
+					((starts-with "```" (slice line i -1)) (setq code (not code)))
+					((and (not code) (doc-bullet? line i)
+							(< (bskip +char_class_white_space prev 0) (length prev)) (not (starts-with "#" prev)))
+						(found file (list :bullets (inc (!))) "bullets"
+							"an item of a list with no blank line before it, the tree's docs have one before each")))
+				(setq prev line)
+				:nil)
+			(string-stream text))))
+
 (defun check-scan (file top)
 	;a form at the top that (files-scan) looks for begins its line, and a
 	;( that begins a line inside a form is not of a head (tree-read) is
@@ -1732,7 +1770,19 @@
 					(push todo kids)))
 			nodes)))
 
-(defun work (file)
+(defun work-doc (file)
+	;a doc, its bullets alone asked of it, read under its lock as a source
+	;file is
+	(defq locked :nil)
+	(with-read-lock (file 60000000)
+		(setq locked :t)
+		(when (pfind checks "bullets")
+			(defq *found* (list))
+			(check-bullets file)
+			(each (# (print (second %0))) (sort *found* (# (- (first %0) (first %1)))))))
+	(unless locked (print file " (0) lock: not checked, its read lock was not had in a minute")))
+
+(defun work-source (file)
 	;The file is read as a tree, and every form of it looked at, those
 	;inside others too. A list of the lists of nodes still to look at, no
 	;function here calls itself. Read under its lock, waited for as long as a
@@ -1865,6 +1915,10 @@
 			(each (lambda ((line text)) (unless (. off :find line) (print text)))
 				(sort *found* (# (- (first %0) (first %1)))))))
 	(unless locked (print file " (0) lock: not checked, its read lock was not had in a minute")))
+
+(defun work (file)
+	;a doc, or a source file
+	(if (ends-with ".md" file) (work-doc file) (work-source file)))
 
 (defun main ()
 	;initialize pipe details and command args, abort on error

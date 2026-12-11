@@ -18,6 +18,7 @@ what happens; any that watch hear it. The Telemetry app,
   `*Telemetry`, its info its name, so every node of the mesh sees it. A
   name has no comma: a service's entry is `name,mailbox,system,info`, and
   a comma in the info is read as a fifth field, by the Services app too.
+
 * `(watch-say watch thing)`: a thing said, a list headed by a keyword, the
   kind of thing it is, as a tree, `lib/collections/tree.inc`. It goes to
   each that watches, and is kept, so one that comes late is told all that
@@ -25,6 +26,7 @@ what happens; any that watch hear it. The Telemetry app,
   and those of `+watch_until`, `(kind until)`, are kept only till a thing
   of the other kind is said: a step's races, many a second, till the next
   step starts, so one that joins in the middle of a step has all of it.
+
 * `(watch-poll watch)`: those that have come to watch since told all, now.
   `(watch-say)` does it first; a run quiet for long calls it now and then,
   so one that joins is not left waiting.
@@ -42,10 +44,12 @@ measures; each Drive says what its game shows, its race, by
 ## One that watches
 
 * `(watch-runs) -> ((name mbox) ...)`: each run there is to watch.
+
 * `(watch-join run mbox)`: told all a run says, to a mailbox. Sent again
   every `+watch_renew`, 5 s, while it watches, a lease: a run lets go of
   one it has not heard from in `+watch_lease`, 15 s, so one that died or
   was cut off is said no more to; leaving only shortens that.
+
 * `(watch-reader)` and `(watch-read reader msg) -> (bundle things)`: what
   comes to the mailbox, read in the order the run said it. Mail does not
   keep one message's place behind another's, so a run numbers each thing
@@ -56,23 +60,30 @@ measures; each Drive says what its game shows, its race, by
   what it showed of the run before. Nothing waits for ever: a gap in the
   numbers waited on `+watch_gap`, three seconds, the thing in it lost to
   a node gone or the mesh split, is given up and those after it read.
+
 * `(watch-stalled? reader)`: no bundle come, though things have, the
   oldest `+watch_gap` ago: the bundle lost, and the run, which counts the
   watcher in already, never sends another. The watcher lets its mailbox
   and reader go and joins again with fresh ones, so the run sends all
   again. Telemetry looks at each of its readers so every three seconds.
+
 * `(watch-heard text) -> thing`: a thing's text as the thing.
+
 * `(watch-ask run thing)`: a run asked a thing, a tree, `(:stop)` say. A
   run hears what it has been asked by `(watch-asked watch)`, and does as
   it does; a run asked to stop stops.
+
 * `(watch-stop name)`: every run of a name asked to stop, `(:stop)`,
   whoever started it.
+
 * `(watch-start task name)`: the run of a task started, on a node of the
   mesh that shows no desktop, unless a run of its name is going.
+
 * `(watch-alone name) -> :nil | watch`: a run of which there is one at a
   time declared, unless one of its name is going; of two started at once
   the one whose mailbox comes first goes on. Drive's training is so,
   whoever starts it.
+
 * `(watch-leave run mbox)`: the run told to say no more to a mailbox; one
   that stops watching, or watches another run, says so, so nothing piles
   up unread. A run hears it as it hears one join, its mailbox with a byte

@@ -60,6 +60,7 @@ The `tests/net/` directory contains three categories of network tests:
 These modules are part of the ChrysaLisp test suite, found automatically like any `tests/<category>/test_*.lisp` file:
 
 *	`test_url.lisp`: Tests URL encoding, decoding, path splitting, hex-escaping, and query parameter extraction.
+
 *	`test_json.lisp`: `json-parse` of scalars, escapes, arrays, objects and nested ones; `json-stringify`; parsing from a stream; `json-to-tre`/`json-from-tre`.
 
 ### Running via Test Harness
@@ -83,11 +84,17 @@ Validates TCP point-to-point network links (`service/net/link`), inter-node rout
 ### How It Works
 
 *	**Driver**: `tests/net/test_loopback.sh` orchestrates two independent ChrysaLisp VM instances on the local machine:
+
 	1. Launches the server, `tests/net/srv_loopback.lisp`, in the background, a session of its own, `-a -n 10`: ten nodes, alone, so it does not join the machine's mesh. Once its ten are up it listens on `:4567`.
+
 	2. Polls with `lsof` until port 4567 is active.
+
 	3. Launches the client, `tests/net/cli_loopback.lisp`, `-a -n 10` too, so the link it makes is the only way the two meet.
+
 	4. The client connects to `127.0.0.1:4567`, discovers all 10 remote server nodes (20 nodes total), and dispatches `(kernel-stats)` tasks to every remote node via `open-remote`.
+
 	5. Collects all responses within one 10 second timeout and verifies all results originated from remote nodes, then ends, and its session with it.
+
 	6. The server sees the client's nodes go and ends, and its session with it; one no client came to ends after a minute. The driver waits for it. No `stop.sh`, which would stop every node of the machine, a desktop of the user's too.
 
 ### How to Run
@@ -110,11 +117,17 @@ Inspects and verifies a live multi-machine ChrysaLisp cluster across local and r
 ### How It Works
 
 `tests/net/test_cluster.lisp`:
+
 1. **Starts `@Net` Service**: Checks `(mail-enquire "@Net,")` and automatically launches `(open-child "service/net/app.lisp" +kn_call_run)` if not already active.
+
 2. **Dynamically Stabilizes Local Nodes**: Calls `(net-quiet 500000 6)` to wait until all local CPU node background processes finish booting and settle (no hardcoded node counts).
+
 3. **Starts LAN Auto-Discovery**: Executes `(pipe-run "link -a" prin)` to listen for UDP broadcast beacons from network peers on port 3334.
+
 4. **Waits for Peers & Stabilizes**: Dynamically waits for peer nodes to appear (`(> (length (lisp-nodes)) (length local_nodes))`) and stabilizes cluster topology with `(net-quiet 500000 8)` (4 seconds of network silence).
+
 5. **Probes Entire Cluster**: Dispatches `cluster -v` to launch non-blocking asynchronous probes concurrently via `+kn_call_pin` across all nodes on all machines.
+
 6. **Reports Topology Summary**: Reports CPU/OS/ABI architecture per machine, task counts, memory usage, stack depth, and discovered services (`@Net`, `@Lock`, `Terminal`), validating zero bad task counts.
 
 ### How to Run

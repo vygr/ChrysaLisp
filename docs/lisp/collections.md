@@ -246,15 +246,21 @@ class made of it can keep more in the same place.
 ```
 
 * `:add_node` adds a child last, out of the parent it had.
+
 * `:sub_node` takes a node out of its parent.
+
 * `:set_children` sets all of its children, each given it as its parent.
+
 * `:root` is the top of the tree a node is in.
+
 * `:each_node` calls a function of a node and of every one under it, a parent
   before its children, they in order. What is still to come is a stack, the
   depth of the tree costs nothing.
+
 * `:walk_nodes` calls one function going in to a node and another coming out of
   it, so a walk can keep a state per level, a matrix say. The first giving
   anything but `:nil` does not step into that node's children.
+
 * `:find_nodes` is those whose names begin so.
 
 ```file

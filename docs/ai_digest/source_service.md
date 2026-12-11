@@ -60,9 +60,11 @@ as it would a file, a form at a time: each form is read after the one before
 has run.
 
 1. `service/source/app.inc` is imported, from this node's own tree.
+
 2. `(source-import sid svc)` defines, in the task's own environment, the
    sending system's id and service, and an `import` of its own. It shadows
    root's `import` for everything read after it.
+
 3. The file is imported by that `import`.
 
 The task's `import` is root's but for where it reads from. A module is
@@ -72,6 +74,7 @@ from the module that imports it, as before. It reads by
 
 * On the system that sent it, the ids are the same, and the file is read as a
   file, `file-stream`. Nothing is asked.
+
 * On another, the `@Source` of the system it runs on is asked, `%`, once,
   for the file and all it imports, all the way down. Each comes back as `L`,
   the copy there is the same, read as a file, `T` and the text, read as a
@@ -144,6 +147,7 @@ this system's own `@Source`, started if it has none:
    function, `#<mode> <path>`: its name and the hash of its VP, and the same
    of every function it calls, all the way, not the system's own, what a
    boot image has, which is each machine's own.
+
 2. Each line is looked at here. A hash this node's own VP has is the node's,
    server zero's, the waypoint of this machine, nothing is fetched for it; if
    the node has not built it, it is translated from the node's own VP into
@@ -152,12 +156,14 @@ this system's own `@Source`, started if it has none:
    of its files, so a translator changed is a miss. Not the build mode: VP
    that differs by mode has another hash, and what is the same in two modes,
    most below the Lisp bindings, is translated once.
+
 3. The VP of those not here is asked for at once, `$<mode> <path> ...`, only
    those functions. It comes as the text of their entries, each as its
    bundle has it with a newline after, [vp_translation.md](vp_translation.md),
    and is translated here from that text, each kept in the cache by the hash
    the manifest gave it. A system older than that, one that sends VP binary,
    is not understood.
+
 4. The natives not the node's own go back to the task, one after another,
    and it places them in its server, `(task-place)`, and binds.
 
@@ -195,13 +201,17 @@ of its own, so an answer that comes late goes to a mailbox nobody reads.
 
 * The node a task runs on needs `service/source/app.inc` itself, for the
   first line of what is sent.
+
 * Only `import` reads from the sender. A `load` or a `file-stream` in the task
   reads where it runs, and so does an `import` inside a function of a library
   that was read before the task's `import` was made.
+
 * An import made at run time, a path worked out as the task goes, is not
   in the tree its file names, and is asked for by itself.
+
 * The translator is this system's own, not the sender's: the same on one
   waypoint.
+
 * A manifest is asked for while the service waits for it, and natives are
   translated in its own loop: one task to a system doing that is serial,
   [code_delivery_design.md](code_delivery_design.md) moves it into jobs.

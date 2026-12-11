@@ -44,8 +44,11 @@ Jukebox favourites behind it.
 
 * The toolbar: Eight, Valleys and Mouse; the song before, play or pause and
   the song after, of the user's Jukebox favourites, the ones it has kept.
+
 * The slider under it: the time of day.
+
 * The window's max and min buttons: 1024 by 768 and 640 by 480.
+
 * In Mouse mode the pointer is the stick: left and right of the middle to
   turn, above and below to climb and dive, off the picture to fly level.
 
@@ -61,12 +64,19 @@ three levels are of how smooth the frame is, the mean of so many sub-frames
 when the GPU draws it, lib/gpu/sub_frames.inc:
 
 0. All of it, the mean of four sub-frames.
+
 1. Three.
+
 2. Two.
+
 3. One, and all the rest.
+
 4. A coarser land and fewer steps toward the sun.
+
 5. No shadow march and no bump.
+
 6. No clouds.
+
 7. Plain water and land, no stars.
 
 The status line says the rate, how frames are drawn, the detail if it is
@@ -78,12 +88,16 @@ draws them.
 `apps/demos/flight/`:
 
 * `app.lisp`: the window, the flight, the day and the frame.
+
 * `fleet.inc`: the craft, each a scene of `lib/math/scene.inc`, and their
   ways of flying, their lights and beams.
+
 * `craft.inc` and `child.lisp`: the fields of the craft's parts, and the
   child of a `Jobs` farm that makes each a mesh.
+
 * `land.shader`: the land's height and the noise, shared by the shaders and
   called from Lisp, `(shader-vp-func)`, so a craft knows where the land is.
+
 * The shaders, a pair for each kind of thing drawn: `land_`, `craft_`,
   `beam_` and `cloud_`, each a `_vertex` and a `_lit`. The day, the sky
   and the moon are the library's, which Drive shares: `lib/gpu/day.inc`,

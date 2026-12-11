@@ -14,20 +14,29 @@ kernels, what each does to the sums and why it was the one chosen.
 ## The files
 
 * `lib/nn/model.inc`, a model from a description, its forward and backward.
+
 * `lib/nn/lisp.vp`, `nn-scale-bytes`, a picture's bytes into doubles.
+
 * `lib/nn/gpu.inc`, a model trained on the GPU.
+
 * `lib/nn/shaders/`, its ten kernels: `gather`, `forward`, `loss`, `back` and
   `update` for dense layers, `conv`, `conv_back`, `conv_update`, `pool` and
   `pool_back` for the conv and pool layers.
+
 * `lib/nn/view.inc`, the picture of a network, on `lib/motion`.
+
 * `lib/nn/shape.inc`, a network changed in shape, what it learnt kept.
+
 * `lib/nn/adam.inc`, Adam, params down their gradients each by its own
   step.
+
 * `lib/nn/rl.inc`, reinforcement learning, PPO, an agent learnt from what
   its acts earn.
   The library's reference, every function of it, is `docs/lisp/nn.md`.
+
 * `apps/science/digits/`, the app, `child.lisp` a child of its farm and
   `gpu.lisp` the task that drives the GPU.
+
 * `tests/math/test_nn.lisp`, `test_nn_shape.lisp`, `test_nn_rl.lisp` and
   `tests/gpu/test_nn_gpu.lisp`: the gradients against the slope of the
   loss, shapes changed as they were, PPO, and the GPU against the Lisp.
@@ -330,12 +339,17 @@ million a second of the one core, and there are four.
 
 * Tiles and memory shared between the threads of a kernel, the next step for
   big layers, where each weight is read by every sample's thread.
+
 * The gradient of a layer of convolutions' weights as a thread for each weight
   of each sample, a sum over the places alone, then a sum over the batch: what
   would make `conv_update` many short threads, as the other kernels are.
+
 * The VP back end of the shader language keeping a kernel's loop in
   registers, what makes it 98us where Lisp is 65us.
+
 * Half floats, 16 bits, for the weights and data on the GPU, where it has
   them, half the memory read again.
+
 * Saving a trained model, and reading one in a format others write.
+
 * The farm across machines, the data set and params by mail between them.

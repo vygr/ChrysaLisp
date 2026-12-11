@@ -89,9 +89,13 @@ shape only moves, and meets nothing.
 | the rest | the Mover's numbers, `:mass` `:drag` `:bounce` and so on |
 
 *	`(. world :shape thing shape [scale])`, a new shape, as its mesh comes.
+
 *	`(. world :scale thing scale)`, a new size, made in place.
+
 *	`(. world :follow thing q)`, turned as `q` is from now.
+
 *	`(. world :info thing [info])`, what it carries, set or read.
+
 *	`(. world :kind thing)` `(. world :body thing)` `(. world :bound thing)`
 	`(. world :aabb thing)`.
 
@@ -238,10 +242,13 @@ The three demos are worked examples of a world:
 
 *	Flight, `docs/apps/flight.md`: craft that keep apart, by the bounce
 	alone.
+
 *	Space, `docs/apps/space.md`: rocks with a handler, pulls gathered,
 	buoys that follow a turn, and every look asked of the world.
+
 *	Water, `docs/apps/water.md`: things of no shape, and a static world of
 	stones in chunks, fixed and let go of together.
+
 *	Motion's Physics film, `apps/media/motion/films/physics.mtn`: a world on a
 	scene's stage, its things followed by figures, `docs/ai_digest/motion.md`,
 	each beat a part of this page, a hit, shapes with their baked bounds

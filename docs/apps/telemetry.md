@@ -33,6 +33,7 @@ whenever it is opened, and as many panels as like may watch one run.
   its drivers as at its last round; the third asks the training to clear
   its history, which it does, and every panel watching it clears its
   charts, the drivers and their networks left.
+
 * The training's record is kept here too, `telemetry.tre` in the user's
   home: its drivers, their last networks, the best, and its history, the
   last 16 steps, as the training keeps it. It is shown as the app opens,
@@ -87,10 +88,12 @@ A race said as it is run is shown as a timing screen:
 * The circuit's name, a lap's length, the laps, the race's clock, the
   leader's lap and the race's time of day, Drive's day as a clock,
   `lib/gpu/day.inc`'s `(day-clock)`: day 07:00 to 19:00, dusk, night, dawn.
+
 * A button for each car, filled with its colour, the leader's first; the
   car looked at is marked by its name. Pressing one, or a row of the
   tower, looks at that car. A run joined starts on the car the race says,
   the player's of a game.
+
 * The tower: each car by its place, places gained or lost since it was
   first heard, its lap, its interval to the car ahead and gap to the
   leader, its three sectors of the lap, the best of all purple and its own
@@ -99,16 +102,20 @@ A race said as it is run is shown as a timing screen:
   result. Drive times each lap line to line, never from the grid, and each
   third of a lap, and keeps them till its next race, so a Telemetry opened
   in the middle of a race has every lap and sector so far.
+
 * Two charts under the map, a line each car, the car looked at bright,
   the rest faint: its gap to the leader as it crossed the line, and its lap
   times, the last 16 laps, the lower the better, at the top.
+
 * At the window's foot the race's lap, leader, fastest lap and touches,
   and the bar how far round its lap the car looked at is.
+
 * The car looked at: its place, lap, speed, gap, last and best, how far it
   has gone and its touches, its laps, and traces of its last minute: its
   speed, braking marked red, the lane and foot its driver asks for, the
   foot 1 all the way on the throttle, -1 on the brake, 0 off both, and
   where it is across the road.
+
 * The map: the circuit's plan as the race sends it, `lib/race/plan.inc`,
   each car a dot of its colour eased between the race's frames, the car
   looked at larger and ringed white. It is the same plan, drawn by the same
@@ -126,15 +133,19 @@ its own tab:
   colours, so two charts to one scale, one of each colour on each: a
   driver dropped ends its line, faint, and the one that takes its colour
   goes on from it on the same chart.
+
 * Each round's test of the best eight against those published, the new
   mean time a race less the published's, the lower the higher: below
   nought, better, and published.
+
 * The step's races as they land, a tile each in the tried driver's colour,
   the brighter the higher it placed; the step's progress, and how many
   races a second.
+
 * A row each candidate: its shape of network, its steps learnt, its times
   and gain, and whether it is in, the best, copied from another, or given
   up.
+
 * The network of the driver pressed, else the best, every layer a column
   of its units, its outputs named lane, foot and value, the strongest
   weights into each unit, blue adding, red taking away, `lib/nn/view.inc`,
@@ -154,9 +165,12 @@ shape is black with a white rim, as Drive shows the user's car.
   record; `app_impl.lisp` the app: the window, its two tabs, and what each thing said does to
   them. A frame of a race comes four times a second; what it changes is
   drawn a few times a second, never at each message.
+
 * `draw.inc`: the charts, lines of `lib/motion`, eased as points come.
+
 * `race.inc`: the map, two canvases, the plan drawn once a race and the
   cars over it, and the traces.
+
 * A resize is drawn when its size has held for a moment, the new pictures
   made whole before they replace the old, so nothing is ever shown blank.
 

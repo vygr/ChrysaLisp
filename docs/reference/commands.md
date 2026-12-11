@@ -277,6 +277,12 @@ Usage: check [options] [path] ...
             or a tab at the end of a line; a carriage return;
             a file that does not end with a line feed. A line
             begun or ended inside a string is the string's.
+    bullets in a .md, an item of a list, *, - or a number
+            and a point, a sub-item's too, with a line of
+            text straight above it: the tree's docs have a
+            blank line before each, a heading excepted. It
+            is all that is asked of a .md; a code block in
+            it is let be.
     override a (defun) or a (defmacro) of a name that every
             task has from root.inc, in a file root.inc does
             not import: the file is refused as it is read,
@@ -325,11 +331,13 @@ Usage: check [options] [path] ...
             is called from, so it is the other's that is had.
 
     A path that is a folder is the source files in it,
-    .vp, .inc, .lisp, .mtn and .shader, at any depth. If no
+    .vp, .inc, .lisp, .mtn and .shader, and the docs,
+    .md, at any depth. If no
     paths given on command line then will test files
     from stdin. Of those, and of a folder given,
     the files of tests/scratch/ are left out: what is tried
-    out there is not held to any of this. A file given by
+    out there is not held to any of this; nor are those of
+    deps/, other projects' sources and docs. A file given by
     its own path is looked at, wherever it is.
 ```
 ## cluster

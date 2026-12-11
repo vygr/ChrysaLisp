@@ -33,27 +33,42 @@ rewrite of every shader.
 * `lib/gpu/shader.inc`, the reader, the type checker, and the inputs block,
   and what the back ends share: `(sh-fold)`, the walk of an expression, and
   `(sh-text-block)`, the lines of a block for the two of C like text.
+
 * `lib/gpu/glsl.inc`, the GLSL text back end.
+
 * `lib/gpu/msl.inc`, the Metal Shading Language text back end.
+
 * `lib/gpu/spirv.inc`, the SPIR-V binary back end, for Vulkan.
+
 * `lib/gpu/vp.inc`, the VP back end, native code.
+
 * `lib/gpu/render.inc`, a pair of shaders on the GPU of a node.
+
 * `lib/gpu/kernel.inc`, a kernel on the GPU, see Kernels below.
+
 * `src/host/gpu_sdl3.cpp`, the SDL3 GPU driver, which runs and draws them.
+
 * `apps/demos/surface/surface.shader`, the surface raymarch demo, a port of
   https://vygr.github.io/JS-Raymarch.
+
 * `apps/demos/surface/`, an app that runs that shader, on the GPU or with none.
+
 * `apps/demos/raymarch/`, a second shader, `film.shader`, and an app that
   draws a film with it, a farm of one task on the GPU or of a task a node
   with none, each frame saved from the pixels the children draw onto.
+
 * `lib/gpu/tile.inc` and `lib/gpu/tile_child.lisp`, a shader drawn with no
   GPU by the nodes, a tile each, as native code. Both apps use it.
+
 * `lib/gpu/shade.inc` and `lib/gpu/shade_child.lisp`, the same tile shaded
   on the GPU by a task, see A pixel shader as a kernel below.
+
 * `cmd/shader.lisp`, the `shader` command, a shader compiled from the command
   line.
+
 * `apps/science/mandelbrot/kernel.shader`, a kernel, the Mandelbrot app's
   picture, on the GPU or on the farm.
+
 * `tests/gpu/test_shader.lisp` and `tests/gpu/test_kernel.lisp`, the tests.
 
 ## A Shader
@@ -112,12 +127,15 @@ as there are: `(definput :vec3 sun daylight)`, a function's `(:vec3 p n
   vector. A float or int can have a default, and a range, which is there for
   the app to build a control from, one name to a declaration then. In GLSL an
   input is a uniform.
+
 * `(defconst name expr ...)`. Constants, from literals and other constants,
   a name and its value in pairs as `defq` has them, each able to use the
   names before it: `(defconst two 2.0 four (* two two))`.
+
 * `(defglobal name expr ...)`. Values worked out once a frame from the
   inputs, before any pixel is shaded, in pairs as `defconst`. They can not
   be set by a function.
+
 * `(defun name type (type param ... type param ...) body ...)`. A function,
   its params each type then the params of that type. It must be
   declared before it is called, so there is no recursion. Its value is its
@@ -128,6 +146,7 @@ as there are: `(definput :vec3 sun daylight)`, a function's `(:vec3 p n
   `(defvarying type name ...)`, of a vertex shader and of the pixel shader
   that goes with it, the type first and then each name of that type, see
   Vertex Shaders below.
+
 * `(deftexture name [:mip])`. A picture a pixel shader reads from, read
   filtered with `:mip`, see Textures below. A vertex shader has none.
 
@@ -175,18 +194,24 @@ raymarch, `sphere`, `box`, `rounded_cube` and `smin`, and noise, `hash`,
 ## Statements
 
 * `(defq name expr ...)`. New locals, the type is that of the expr.
+
 * `(setq name expr ...)`. Set a local or a parameter. A parameter is a copy,
   the caller's value does not change. `(setq (:w color) 1.0)` and
   `(setq (:xz p) (vec2 0.0 1.0))` set components of a vector.
+
 * `(if test then [else])`, `(when test body ...)` and `(progn body ...)`.
+
 * `(cond (test body ...) ... [(:t body ...)])`. The first clause whose test
   is true, its body run; a `:t` clause, which must be the last, if none is.
   The checker makes it the ifs it is, each body a `progn`, so the back ends
   never see it.
+
 * `(for (i start end) body ...)`. `i` is an int that counts from `start` up
   to, but not including, `end`. The bounds are int literals or constants, a
   shader loop must have a known limit. `i` can not be set.
+
 * `(break)`. Leave the loop.
+
 * `(return expr)`. Leave the function early, with this value. Can be
   anywhere, inside a loop too.
 
@@ -220,19 +245,27 @@ name.
 
 * `+ - * /` take any number of args. Vectors work by component, and a float
   with a vector applies to each component. `(- x)` is negate.
+
 * `< <= > >=` compare two floats or two ints. `=` and `/=` take bools as
   well. `and`, `or` and `not` work on bools.
+
 * `(vec2 ...)`, `(vec3 ...)` and `(vec4 ...)` build a vector from floats, ints
   and smaller vectors, or from a single number for every component.
+
 * `(:x v)`, `(:xy v)`, `(:zyx v)` pick components, `xyzw` or `rgba`.
+
 * `sin cos sqrt floor fract abs exp log tanh asin acos atan`, of a float, or of
   each component.
+
 * `min max mod`, of two the same, or of a vector and a float.
+
 * `(pow x y)`, `(atan2 y x)`, `(clamp x lo hi)`, `(mix a b t)`. GLSL has
   `atan2` as `atan` of two.
+
 * `(dot a b)`, `(cross a b)`, `(length v)`, `(normalize v)`, `(reflect i n)`.
 
 * `(texture name uv)`, the pixel of a texture at a `:vec2`, as a `:vec4`.
+
 * `(jitter)`, a `:vec2`, how far the frame being drawn is moved, a part of a
   pixel, x right and y up: a sub-frame of `lib/gpu/sub_frames.inc`, whose
   GPU moves all of it so. A pixel shader that reads a picture made for the
@@ -269,9 +302,11 @@ serves many pixel shaders.
 
 * The `main` of a vertex shader takes nothing, and that is what says it is
   one. Its value is where the vertex is, a `:vec4`, before the divide by w.
+
 * `(defattr type name ...)` is a value each vertex has, its position, its
   normal: `(defattr :vec3 position normal)`. A float or a vector. It is read
   and not set.
+
 * `(definstance type name ...)` is a value each instance has, read as an
   attr is. A vertex shader with them draws its mesh once for each instance
   of a second mesh, of the instances, each instance's values after the
@@ -280,11 +315,13 @@ serves many pixel shaders.
   themselves, a floats, carried in the frame for things that move. The GPU
   draws them as instances; the nodes, with no GPU, draw every vertex for
   each instance, the same.
+
 * `(defvarying type name ...)` is a value the vertex shader hands on. A float or
   a vector. A vertex shader sets it, with `setq`, in any of its functions,
   and one it does not set is 0. A pixel shader that declares a varying of
   the same name and type reads it, as a value spread over the triangle from
   what its three vertices set, and can not set it.
+
 * `:mat4` is the type of a matrix, and all a matrix does is multiply.
   `(* m m)` is a matrix, `(* m v)` with a `:vec4` is a `:vec4`, the vector on
   the right, and `(* a b c v)` is the three applied to the vector, the last
@@ -376,41 +413,53 @@ pixmap depth [vvals pvals cull tri_size x y x1 y1 depth_y])` draws.
 * `verts` is a `floats`, the attrs of a vertex one after another. `tris` is a
   `nums`, three numbers of vertices for each triangle, the first three of
   every `tri_size`, a mesh of `lib/mesh/mesh.inc` has 4.
+
 * Where the vertex shader puts a vertex, x and y of -1 to 1 are the edges of
   the pixmap, y up, as the frag coord has it, and z of -1 to 1 is in view,
   the nearest seen. That is where `(mat4x4-frustum)` puts things.
+
 * A varying is spread over a triangle with the perspective right.
+
 * With `cull`, a triangle whose vertices go round clockwise, as seen, faces
   away and is left out.
+
 * `x y x1 y1` is the part of the pixmap to draw, all of it if not given. So
   a frame can be drawn a part at a time, or by several tasks on a pixmap they
   share, each its own part, with a depth buffer each.
+
 * The alpha `main` gives is how much of the pixel there is. At 0 the pixel
   is not drawn, and the depth buffer is left alone. At 1 it is written. In
   between it goes over what is there, as a pixel that `:canvas :plot` plots
   does, its alpha multiplied in with `:pixmap :to_premul`, the pixmap taken
   to hold pixels that have had theirs multiplied in, as a canvas does. The
   two ends are tested for first, they are the quick ways.
+
 * A see through pixel is kept in the depth buffer as any other. So what is
   solid is drawn first, in any order, and then what is see through, the
   furthest first. `(. scene :draws ...)` gives its draws in that order.
+
 * An object is taken to be solid, a closed surface, drawn with what faces
   away left out. So a see through one shows what is behind it, and not its
   own back faces through its front. That is a rule, not a thing to be done,
   to be looked at again if there is ever a need to draw with no cull.
+
 * A triangle the near plane goes through, where z is -w, is cut by it, and
   what is in front is drawn, one triangle or two. The cut is made on the
   vertices as they were placed, before the divide by w, so the varyings of
   what is left are right. One wholly behind is left out.
+
 * Calls add up, the depth buffer is what is nearest so far.
 
 The spaces are those of OpenGL, which is what `lib/math/matrix.inc` makes
 matrices for, `(mat4x4-frustum)` is its `glFrustum`.
 
 * The eye is at the origin and looks down -z, x to the right, y up.
+
 * After the divide by w, x and y of -1 to 1 are the edges of the pixmap, y
   up, and z of -1 is the near plane, 1 the far.
+
 * The frag coord has its origin at the bottom left, y up.
+
 * The front of a triangle is the side its vertices go round counter
   clockwise from, and a normal points out of the front.
 
@@ -454,20 +503,25 @@ by `(canvas-attach)`.
   blocks of `(shader-pack)` for the two shaders, and, if the app knows, the
   rows of the frame the mesh may be on. A child whose strip is none of those
   rows does nothing for that mesh, it does not place its vertices.
+
 * A job does not carry the meshes. A child that has not got one asks the app
   for it, the once, at the mailbox the app gave, and the app answers with
   `(shader-mesh-send msg verts)`, the vertices as the bytes of
   `(shader-verts-str)`. So a frame is a few small messages.
+
 * A child has a depth buffer of its own, of just its rows. Only the pixels
   are shared.
+
 * The inputs travel as the blocks a GPU takes, 32 bit floats. An app that
   also draws a frame itself gives its own draw the values from the blocks,
   `(shader-unpack)`, and then a frame by the farm and a frame by one task are
   the same to the bit. That holds because a pixel is worked out from where
   it is, not stepped to from its neighbour, whichever strip it is in.
+
 * A strip for each child is the quickest, more strips than children is
   slower. Every strip has all the triangles of its meshes to look at before
   it draws a pixel.
+
 * The children are best kept off the node of the app, the last argument of
   `(Jobs)`.
 
@@ -624,6 +678,7 @@ given differs:
   code has four slots a texture after its inputs, where the pixels are, the
   width, the height and the bytes a row. A texture not given reads as
   nothing, black and clear.
+
 * On the GPU, `(gpu-draw)`: a list of pictures as the fifth thing of
   a draw, `(pair mesh vblock pblock pictures)`, each from `(gpu-picture
   pixels width height [mips])`, a copy on the GPU of the pixels of a
@@ -631,6 +686,7 @@ given differs:
   each half the size if mips. It is a copy: what is done to
   the pixels after is not seen, and it is let go of with
   `(gpu-picture-free)`.
+
 * By strips, `(shader-strip)`: a list of textures as the sixth thing of a
   draw, each from `(shader-strip-texture canvas)`, the key and size of a
   canvas whose pixels are in shared memory, `(canvas-shared)`. A child
@@ -691,10 +747,12 @@ args in place of a pixel or a vertex.
 * `(shader-vp-func program name) -> func`. It is assembled the first time a
   CPU meets it, kept under `obj/` by a hash of its source, and bound by
   name, as a shader is.
+
 * `(func arg ...)`. A `:float` is a double, an `:int` a num, a vector a doubles
   of its size, and a `:mat4` a doubles of 16, a row at a time, as
   `lib/math/matrix.inc` has a matrix. What comes back is one of those, made
   new. An arg is not changed.
+
 * `(shader-func program name)` is what a function gives and takes,
   `(shader-funcs program)` all of them, and `(shader-stage program)` is
   `:func`.
@@ -752,12 +810,16 @@ a loop, and on the nodes of a farm each child runs a part of it.
 * `(defbuffer name :float|:int :read|:write)`. A buffer, 4 bytes an
   element, a 32 bit float or int. A kernel writes only those it has as
   `:write`. A buffer is not a value, it is only read and written by these.
+
 * `(elem-get buf i)` is the element at i, `(elem-set buf i v)` sets it, a
   statement.
+
 * `main` is `(defun main :void (:int i) ...)`. It gives nothing, and a
   bare `(return)` leaves it early. `:void` is for a kernel's main only.
+
 * `logand`, `logior`, `logxor`, `<<` and `>>` are of ints. `>>` keeps the
   sign. `logand`, `logior` and `logxor` take two or more.
+
 * `definput`, `defconst`, `defglobal` and the functions are as a shader
   has them. A kernel has no attrs, varyings or textures.
 
@@ -777,6 +839,7 @@ GPU table, see [`docs/ai_digest/host_interface.md`](host_interface.md):
   and a kernel that does next to nothing 21ms, 5ms and 3ms. Vulkan promises
   no more than 128, so a GPU of that least builds no kernel, and what uses
   one falls back to the CPU.
+
 * `(shader-gpu-run program kernel block from to bufs) -> :t | :nil`. The
   range run and waited for, the node's other tasks have their turns
   meanwhile. block is `(shader-pack program vals)`, bufs a GPU buffer for each
@@ -788,6 +851,7 @@ On the CPU, `lib/gpu/vp.inc`:
 
 * `(shader-vp-kernel program) -> (kernel frame_size)`. Assembled the first
   time a CPU meets it and kept, as a shader is.
+
 * `(shader-vp-run program native frame from to bufs)`. frame is
   `(shader-vp-frame program native vals)`, bufs a str for each buffer. A float
   is a 32 bit float, as on the GPU, which writes the same bytes.
@@ -919,8 +983,8 @@ block, and the frag coord with y going up.
 `(shader-glsl-pair vertex pixel)` is the text of a vertex shader and a
 fragment shader that go together, `(vertex_text fragment_text)`. The attrs
 of a vertex are each an `attribute`, the varyings each a `varying`, by
-name, and a matrix is a `mat4`. A varying the vertex shader does not set is
-0. Where it puts a vertex is `gl_Position` as it is, z of -1 to 1 is what
+name, and a matrix is a `mat4`. A varying the vertex shader does not set is 0.
+Where it puts a vertex is `gl_Position` as it is, z of -1 to 1 is what
 GL has. The fragment shader has the varyings the pixel shader reads, the
 frag coord is GL's own, y up, a pixel whose alpha is under 1 in 255 is not
 drawn, and the color leaves with its alpha multiplied in, as the other back
@@ -1236,19 +1300,24 @@ How the code is laid out.
   every function is given a slot of its own in one frame, 8 bytes for each
   float or int. The frame is the string the caller gives, so none of it is on
   the task's stack. The frame for the raymarch shader is 2,072 bytes.
+
 * A function is a label, and a call is a `vp-call`. The args are stored to the
   parameter slots of the callee, and the result is read back from its result
   slot.
+
 * A value being worked on is held in registers, a float in each of `:f0` to
   `:f15`, an int or bool in `:r2` to `:r10`. A `vec3` is three registers. Any
   that are live over a call of a function of the program are saved on the
   stack around it; over a call of `sys/math`, only those of what it may
   trash, `sys/math/trashes.inc`, `:r0` to `:r2` and `:f0` to `:f3`.
+
 * `:r13` holds the frame and `:r12` the constants. A float literal is a
   constant in the function's table.
+
 * A `(break)` is a jump, a `(return)` is a store and a jump, a test is a
   branch on the float or int compare. `and` and `or` stop at the first arg
   that settles them.
+
 * `sin` `cos` `exp` `log`, `tanh` `asin` `acos` `atan` and `atan2` call the
   `:f_` functions of `:sys_math`, of the single as it is, the floats' own,
   so the two agree to the bit. `pow` alone is `:sys_math :d_pow`, of the
@@ -1301,19 +1370,25 @@ looks the same on both. The VP has single floats of their own, the `-ff` ops
 of `:f0` to `:f15`, the same registers as the doubles `:d0` to `:d15`.
 
 * Each op of a shader is a single op and gives the nearest single.
+
 * A float in the frame is a single, the first 4 bytes of its 8 byte slot,
   loaded and stored as it is. An input is written there as the nearest
   single to what it is given, `(shader-vp-frame)`.
+
 * What Lisp gives and is given, doubles reached by a register other than the
   frame's, the attrs and placed vertices of a vertex shader and the args and
   answer of a function for Lisp, stays doubles: a float of it is made the
   nearest single as it is loaded, and the double of the single as it is
   stored.
+
 * A constant is the nearest single, kept as one.
+
 * `sin`, `cos` and `pow` are the system's, of doubles, and the answer is made
   the nearest single.
+
 * A byte of a texture is the nearest single to it over 255, as a GPU reads
   one.
+
 * A byte of a pixel written is the nearest to 255 of the float, worked out in
   doubles where it is exact, as a GPU writes one. It had been the whole part,
   so the CPU picture was half a level darker than the GPU's.
@@ -1360,6 +1435,7 @@ bits, a vector is 2, 3 or 4 floats, with a `vec2` on an 8 byte boundary and a
 `vec3` or `vec4` on a 16 byte boundary.
 
 * `(shader-layout program)` gives `(size (name type offset) ...)`.
+
 * `(shader-pack program [vals])` gives the block, a string, from `(name
   value)` pairs, with the default for any input not named. A vector or a
   matrix given as a `doubles` or a `floats` is the quickest: it is made
@@ -1367,12 +1443,14 @@ bits, a vector is 2, 3 or 4 floats, with a `vec2` on an 8 byte boundary and a
   call, where a list of numbers goes in a number at a time. What packs a
   program, its defaults and where each input is, is made the first time
   and kept in the program.
+
 * `(shader-repack program block had vals)` gives what `(shader-pack
   program vals)` does, from the block `had` was packed to: when the two
   lists name the same inputs in the same order, only those whose values
   are not `eql` to `had`'s are packed, over a copy of the block, else it
   packs whole. Draws one after another whose inputs are mostly the very
   same, many rocks under one view and eye, are packed the quicker.
+
 * `(shader-unpack program block)` gives the `(name value)` pairs back.
 
 This is how the controls of an app reach a shader. Each frame the app reads
@@ -1415,18 +1493,23 @@ The app is in the Demos list of the launcher, as surface.
 * A kernel's native code is made on the machine that wants it, so a farm's
   children are kept to the nodes of its own machine. For a child on another
   machine the native is to come from the originator, by its @Source.
+
 * The VP back end has no register spill, an expression that needs more than
   16 float registers is refused.
+
 * The native functions are never removed from `obj/`, one is left for each
   version of each shader that has been run.
+
 * Tasks that ask for the same native function at the same moment are held
   apart by the lock service, as files the tasks of a machine share are. The
   login app, the TUI and the test suite start it. With no `@Lock` service
   running, 16 children starting together from a cold cache read each other's
   half written files.
+
 * A tile gives way to the other tasks of its node every 4,096 pixels, but a
   pixel that is a great deal of work is still a long time, so keep tiles
   small.
+
 * The VP code is plain scalar code. Nothing is kept in a register between
   statements, no common terms are shared, and there is no SIMD.
 
@@ -1436,18 +1519,26 @@ The app is in the Demos list of the launcher, as surface.
   desktop, SDL on the bare display. It has not been run on a Linux desktop,
   X11 or Wayland. On Windows, where SDL gives it Vulkan, it has been run by
   Martyn Blyss, and the surface demo draws on the GPU there.
+
 * Raylib is the fall back if SDL3 will not do for a host.
+
 * The GLSL back end does not guard names against the reserved words of GLSL.
+
 * Rendering as a service for a node with no GPU is deferred.
+
 * No host draws triangles with the GLSL pair. They are drawn as native
   code, and on the GPU through Metal and Vulkan.
+
 * A texture is read at its nearest pixel, or with `:mip` blended of the four
   round it; the native back end has no half-size copies.
+
 * The Mesh demo has no textures, and there is no viewer of `.obj` files with
   their maps.
+
 * Reading back a canvas the GPU has drawn triangles into,
   `(. canvas :swap +swap_read)`, ended the session of a test with no error.
   Not looked into.
+
 * A shader gives four channels. One that makes a single channel image, a
   greyscale or a glyph, gives a grey and the texture is made in that mode
   from the pixmap. On the GPU a shader draws into a texture that is not of

@@ -65,19 +65,24 @@ makes it worse.
 
 * Measure the cause to the line of code before naming it. A picture says
   where to look, not why.
+
 * Find faults by a scanner, not by driving: measures of a mesh,
   `lib/mesh/check.inc`, run over every chunk of thousands of circuits, a
   line a fault with where it is and how bad.
+
 * Look into a fault as soon as it shows, while the scan goes on. When the
   cause is found and the fix works, stop the scan and start it again with
   the fix.
+
 * Keep a fix only if its counts drop across the circuits and it is
   general, a technique that works over a wide area, not a one-off for one
   place. A change that does not fix what it was for comes out at once, so
   changes whose effect nobody knows do not pile up.
+
 * Not every count is a fault: a hill steeper than a threshold is a hill,
   and the aim is not flat land. A pop that comes of distance alone, what
   can not be drawn at that range, is a limit, said plainly.
+
 * See it as the app draws it: a view grabbed from the app on a hidden
   desktop, set up from the telemetry the app keeps of what it saw, not a
   picture drawn another way.

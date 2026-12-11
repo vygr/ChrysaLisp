@@ -229,14 +229,19 @@ round a `run` task stands.
   `/tmp`, so a rack run can be going inside a session of another, which is
   how `tests/solo/test_rack.lisp` tests it: a node with a system id of
   its own is the other machine, and a small tree is what is sent.
+
 * `lib/rack/session.lisp`, a session. `lib/rack/member.lisp`, a member.
+
 * `cmd/rack.lisp`, the command. `rack.sh`, the member from a shell.
 
 ## Not here yet
 
 * Windows. `rack.sh` is a shell script, and the files a session and a
   member are given their work in are under `/tmp`.
+
 * One rack run on a machine at a time, a session's files are the machine's.
+
 * A machine that does not come level is not run on, and says so. One that
   does not answer in about 30 minutes (1770 s) is `no reply`.
+
 * A test of it. It needs more than one machine.

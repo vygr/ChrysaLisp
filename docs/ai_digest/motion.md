@@ -14,12 +14,18 @@ A presentation is that with a story in it, a game is that with a player in it.
 ## The files
 
 * `lib/motion/ease.inc`, how a change goes over its time.
+
 * `lib/motion/morph.inc`, outlines from an SVG path or words, and one into another.
+
 * `lib/motion/figure.inc`, a node of the tree, `Figure`.
+
 * `lib/motion/comps.inc`, the components that change a figure.
+
 * `lib/motion/rostrum.inc`, the top of the tree and the camera, `Rostrum`: the
   tick, what meets what, and the drawing.
+
 * `lib/motion/chart.inc`, a line chart figure, `Chart`.
+
 * `lib/motion/iframe.inc`, a scene written to a stream, and read from one.
 
 ## Films
@@ -323,5 +329,7 @@ keeps the key for.
 ## What is not done
 
 * A children's farm, see above.
+
 * A native divide for tilted figures with a focus, if a scene needs it.
+
 * A figure's collision polygons are those it draws, there is no separate hull.

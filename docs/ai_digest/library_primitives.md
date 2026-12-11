@@ -1196,21 +1196,26 @@ Macros for assembling declarative widget hierarchies.
 		Lissajous figure of so many lobes, one crossing fewer) or a `:ring`
 		(twice round, crossing itself lobes times), each wandered by two picks
 		from 0 to 1, `(iso-picks)`.
+
 	*	`(curve-dense controls fine fine_most) -> (xs zs)`: the closed
 		centripetal Catmull-Rom spline through them, no loops or cusps.
+
 	*	`(curve-resample xs zs step_most) -> (xs zs step)` along the
 		straights, `(curve-resample-spline xs zs step_most)` along the
 		Catmull-Rom curve through the samples: a whole number round, each
 		step apart, a little over step_most.
+
 	*	`(curve-turn xs zs i) -> double`: how sharp it turns at sample i, 1
 		over the radius, plus to the left; `(curve-ways xs zs step smooth) ->
 		(txs tzs ks)`, its way along and its sharpness smoothed;
 		`(curve-smooth? xs zs kink)`, no step turning more than a cos from the
 		one before.
+
 	*	`(curve-round xs zs step step_most least span look passes) -> (xs zs
 		step)`: none turning tighter than least round, the stretch round
 		each that does eased, its turn spread along it, then resampled along
 		its spline; a curve with none as it was.
+
 	*	`(curve-grid xs zs cell)`, `(curve-near grid cell x z)`, `(curve-crosses
 		xs zs grid cell far) -> ((i j) ...)` where it crosses itself, `(curve-clear?
 		xs zs grid cell gap far crosses near)` whether parts far apart along it
@@ -1223,6 +1228,7 @@ Macros for assembling declarative widget hierarchies.
 		sharper than a radius, then the parts over and under each crossing
 		bumped apart by just its clear, all found at once; shape is `(waves
 		shortest radius crest less tries room share slope)`.
+
 	*	`(profile-steepest hs step)`, `(profile-sharpest hs step)`,
 		`(profile-box hs w)` the running mean, `(profile-solve rows wants)` a
 		few equations by elimination.
@@ -1310,6 +1316,7 @@ of the maths: a `+name` is put into the code where it is used.
 	*	`(iso-smooth-min a b k)`: the least of two distances blended over `k`,
 		so parts run together; `(iso-len2 a b)`, `(iso-len3 a b c)`,
 		`(iso-segment x y z ax ay az bx by bz)`, how far a place is from a line.
+
 	*	`(iso-picks seed n)`, n numbers from 0 to 1 of a seed, the same on every
 		node, of `(iso-rnd state) -> (number state)`; `(iso-way a b [r])`, a way
 		out of two of them, of length 1 or r.
@@ -1323,14 +1330,17 @@ of the maths: a `+name` is put into the code where it is used.
 		d across and drop under, banked, `(path-level spine i d rise)`,
 		`(path-way spine i)`, `(path-out spine i side)`, `(path-along spine i
 		t)`, `(path-lift spine i d)`, `(path-index spine i)`.
+
 	*	`solid.inc`: `(solid-make)`, `(solid-face s a b c d n0 n1 attrs_a
 		attrs_b attrs_c attrs_d [out])` two triangles turned as out says,
 		`(solid-prism s corners lo hi attrs)`, `(solid-verts s)`, `(solid-box
 		s)`.
+
 	*	`sweep.inc`: `(sweep-along s spine i0 i1 section attrs [open t0 t1])`,
 		`(section i) -> ((d drop kind [from to]) ...)` counter clockwise
 		looking back along, `(attrs along across kind) -> doubles`; `t0` and
 		`t1` begin and end it between samples; its caps as its sections lie.
+
 	*	`check.inc`: `(mesh-edges verts stride) -> (open doubled)`,
 		`(mesh-misturned verts stride) -> count`; and the land scanner's,
 		each of a fault a tool must not make: `(mesh-slope verts t
@@ -1347,15 +1357,18 @@ of the maths: a `+name` is put into the code where it is used.
 	*	`(land-slabs x0 z0 cell v xs zs txs tzs ks step spread inside reach_at
 		start visit)`: each sample of a line whose slab reaches the grid,
 		`(start i) -> ctx`, then `(visit ctx i q a d ad dx dz)` each place.
+
 	*	`(land-spread vals w cell slope up)`: seeds of a grid spread: each
 		place the lowest of every seed's value and slope a metre the way from
 		it, or with up the highest less it, a cutting's ceiling and a bank's
 		floor, nowhere steeper than slope. Its passes are the native
 		`(land-spread-grid vals base from w rise up)`, `lib/mesh/lisp.vp`.
 		`(land-crop a w m v)` a grid made m places bigger each way, cut back.
+
 	*	`(land-fit hs los his hlo hhi floors soft share)`: soft bounds, a
 		cutting's top eased, `(land-crease a b k)`, then hard;
 		`+land_no_lo` `+land_no_hi` none.
+
 	*	`(land-normals hs v cell)`, `(land-mesh fine rim coarse x0 z0 cell
 		cells extras floors faces face_near side_reach eps skirt flat) ->
 		(verts lo hi)`: the mesh, morphing to the level up, skirts, cut at

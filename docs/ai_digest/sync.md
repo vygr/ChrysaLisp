@@ -81,6 +81,7 @@ machine, `(sync-from)`:
 * `:rig`, anything: it is this machine, or one named in the file
   `sync_from` at the root of the tree, a system id a line. The machines the
   tests are run on name the one the work is on, it names none.
+
 * `:herd`: this tree has no `.git` and is not at that waypoint already,
   and either it is exactly at its own waypoint and the one pushing is at a
   newer one, another commit noted later, or it is already exactly the tree
@@ -90,6 +91,7 @@ machine, `(sync-from)`:
   one at that waypoint notes it as its own, from the herd or a machine it
   names. A push may ask to be taken only as the herd, a mode of 1 on its
   `+sync_type_from`, and then a machine it names is not let do more.
+
 * `:no`: refused, status -6, and `(sync-push)` gives `:refused`. A no is
   not kept, a machine just linked may not yet be known to be what it is.
 
@@ -142,9 +144,11 @@ times over.
   was launched from, or a folder inside it. `sync -a -r /somewhere` is
   refused by the command, and a service started some other way with a root
   outside takes nothing at all.
+
 * **A path can not be written to climb out.** One with a `..` in it, that
   starts with a `/` or a `~`, that has a `:` or a `\`, or a character below
   a space, is refused. So is one into `.git`.
+
 * **A link is never gone through.** Before a file is written or removed,
   each folder on the way to it is asked of the host. It has to be a double
   folder, and the file a real file or not there yet. A symbolic link is
@@ -208,27 +212,38 @@ to the Mac, till two faults in how mail goes over a TCP link were mended.
 `lib/sync/sync.inc`
 
 * `(sync-rules text) -> rules`, the rules of a `.gitignore`.
+
 * `(sync-walk root rules) -> paths`, the files of a tree.
+
 * `(sync-list root rules [kept live]) -> ((path size hash mode) ...)`.
+
 * `(sync-tree root rules [kept no_modes live]) -> tree`, the tree of hashes.
+
 * `(sync-root svc rules_text [no_modes wait]) -> :nil | :old | hash`, the
   top of the tree a service has.
+
 * `(sync-services [name]) -> ((mbox system_id machine root) ...)`, who will
   take a sync.
+
 * `(sync-push svc root rules_text [check remove kept no_modes herd_only])
   -> :nil | :old | :refused | (sent bytes removed failed send gone remoded)`.
 
 `lib/hash/tree.inc`
 
 * `(hash-tree things) -> tree`, of things each `(path hash [meta])`.
+
 * `(hash-tree-root tree) -> hash`, the top.
+
 * `(hash-tree-kids tree folder) -> kids`, what is in a folder, each
   `(name kind hash meta)`.
+
 * `(hash-tree-text kids) -> str` and `(hash-tree-read text) -> kids`, a
   folder as it goes in a message.
+
 * `(hash-tree-compare mine theirs)
   -> (differ meta gone into only_mine only_theirs)`, one folder against
   the same folder of another tree.
+
 * `(hash-tree-under tree folder) -> paths`, all that is below a folder.
 
 `service/sync/app_impl.lisp` is the service, `cmd/sync.lisp` the command.
@@ -256,5 +271,6 @@ alone.
 * Pull. A machine that sees a newer tree on a neighbour and fetches it, so
   an update spreads from machine to machine and nobody holds the list of
   who is to have it. This is the aim, push is the first step.
+
 * An older sync. One from before the tree of hashes is told apart, and
   nothing is sent to it. It has to be updated another way, once.

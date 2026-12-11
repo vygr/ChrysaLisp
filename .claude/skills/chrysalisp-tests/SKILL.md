@@ -320,11 +320,13 @@ frees all of it. Three checks, all from inside:
 
 *	`tests -e`: each module alone, twice, failing one that leaves its node
 	holding more after the second run.
+
 *	`tests -a -m app_leaks`, a release test: every app opened and closed
 	on a hidden desktop four times, failing one that leaves the desktop's
 	node holding more by over 4KB on each of the three after the first. It
 	waits for the tasks an app started there to end before it measures, and
 	asks one probe task it keeps on the node, not a new task each time.
+
 *	`(loops obj)` and `(view-loops view)`, `lib/debug/loops.inc`: each
 	place under obj that holds obj or what is between, a counted link back.
 
@@ -358,30 +360,38 @@ check and what it found. It must say nothing. `-c` names the checks to run:
 *	`progn`, a `(progn)` round the else forms of an `(if)` or an `(ifn)`, or
 	all the body of a `(when)`, `(unless)`, `(while)` or `(until)`: each of
 	those takes as many forms as it is given.
+
 *	`class`, a string of characters not in order given where a class of
 	them is looked up, `(bskip)`, `(bfind)`, `(trim)`, `(split)`: only some
 	of it is found. `(char-class)` puts one in order.
+
 *	`zero`, a number written with a point that is too small for a fixed,
 	`0.000001`, and so is 0.
+
 *	`places`, in a `.shader`, a number written with more than 4 places
 	after its point: a shader's number is rounded to 4, one that needs more
 	is a str. It and `bracket` are all that is asked of a `.shader`.
+
 *	`shadow`, a variable with the name of a function or macro of the system
 	as a test of an `(and)`, an `(or)` or a clause of a `(cond)`: there the
 	function is what is taken, and it is always true. `(and path x)`.
+
 *	`const`, a `+` constant given a list of strings or numbers quoted once.
+
 *	`style`, `(if tst (progn ...))` with no else, a `(when)`; `(if (not tst)
 	form else ...)`, an `(ifn)`, and with no else an `(unless)`, not an
 	`(ifn)`: `(ifn 7 1)` is 7 where `(if (not 7) 1)` is `:nil`; the same of
 	an `(ifn)`, the other way about; a `(cond)` or a `(condn)` of one
 	clause; and `(when (and a b) form)`, or an `(if)` of one with no else,
 	which is `(and a b form)`.
+
 *	`doc`, a `; (name args) -> result` comment under a `(defun)` or
 	`(defmacro)` that is of another name, or of more or fewer things than
 	it takes.
 
 *	`enum`, a field of an `(enums)` named `size`: `+name_size` is what the
 	`(enums)` makes for how many fields there are.
+
 *	`capture`, a `(lambda)` or `(#)` written where it is given to another
 	function of the same file, that uses a name the other has as a
 	parameter. A name is found where a function is called from, so it has
@@ -743,6 +753,7 @@ echo "locks" | ./run_tui.sh -f
 ```
 
 Options:
+
 *	`locks -h` / `locks --help`: display command usage.
 
 ### Inspecting via RPC in Tests and Code

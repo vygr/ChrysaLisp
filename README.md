@@ -79,7 +79,9 @@ Featured videos include:
 * **Shader Language and GPU**: Shaders are written as s-expressions and type checked in Lisp. One source goes to GLSL, to Metal, to SPIR-V for Vulkan, to native VP code that needs no GPU, and to a Lisp lambda the others are checked against. The SDL3 host draws shaders and lit meshes on the GPU, through Metal on a Mac and Vulkan on a Raspberry Pi. See `docs/ai_digest/shader_language.md` and `docs/intro/sdl3.md`.
 
 * **Flight**: A demo of the shaders on the GPU: a flight over a land made as it goes, a day and a night with a full moon, stars and clouds, and craft not of this world that come out of the haze, light the land in their colours, and now and then snatch a cow with a beam. Its detail goes to what the GPU keeps up with. See `docs/apps/flight.md`.
+
 * **Space**: A flight through a field of rocks in deep space, the Pillars of Creation behind it: rocks that drift, pull on one another and crunch together throwing out grains, marker buoys that flash the hazard round them and light the rocks, and an auto pilot that threads the tightest gaps. See `docs/apps/space.md`.
+
 * **Drive**: Race circuits in a land made as it is seen: any name makes a circuit, a loop, a figure of eight or a knot that crosses itself on bridges, with kerbs, gravel traps and woods, under a day and a night with headlights and a full moon. Its chunks of land and trees are made by a farm of children as they come into view. See `docs/apps/drive.md`.
 
 * **Water**: A dive through a reef that goes on every way, made a chunk at a time by marching cubes as the diver goes: caves with stalactites and stalagmites, stones and weed, schools of fish, a shark now and then, sunlight and caustics from above, and sonar. Flight, Space and Water all stand on the one physics world of `lib/physics`, `docs/lisp/physics.md`. See `docs/apps/water.md`.
@@ -294,9 +296,13 @@ storage -j
 That makes this machine's part of the store, `storage/store.img` in the ChrysaLisp folder, and starts it. The store is the one of the mesh: its id is made from `mesh_key`, so every machine with the same key that has been joined is a member of the same store, with nothing else to say. From then on the store starts by itself whenever the machine is up, from a desktop or a terminal session alike.
 
 *	**How big.** The file may hold up to 4GB, and takes only as much disk as is put in it. `storage -j -m 1024` makes one of 1GB. On a file system that can not leave holes in a file, a FAT or exFAT stick, it takes all of it at once.
+
 *	**How many copies.** Each block is kept by three members, or by all of them when there are fewer. `-k` says another number.
+
 *	**One at a time.** Only one session of a machine serves its store: the one that is the machine's member of the mesh. A second is told so.
+
 *	**To stop.** `storage -x` stops it now. `storage -f` and it no longer starts by itself. The file is left as it is.
+
 *	**Elsewhere.** `storage -s path` is `-j` with the file where you say, a disk of its own for one.
 
 Then:

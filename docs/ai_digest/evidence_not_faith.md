@@ -471,8 +471,8 @@ the raw kinds.
 ## A Network Learnt On The GPU
 
 Digits, `apps/science/digits`, learns MNIST's handwritten digits with a network of
-`lib/nn`, 784 inputs, 128 ReLU, 10 softmax, 101,770 params, a batch of
-512. Measured on an M4, sessions of 16 nodes, the kernel table on
+`lib/nn`, 784 inputs, 128 ReLU, 10 softmax, 101,770 params, a batch of 512.
+Measured on an M4, sessions of 16 nodes, the kernel table on
 2026-11-17, the epochs on 2026-11-18 from the app's own count of samples a
 second on a hidden desktop.
 

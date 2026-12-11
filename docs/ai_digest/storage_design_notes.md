@@ -21,25 +21,33 @@ services talk to each other and arrange to distribute, replicate and migrate
 what is stored, and to keep it available, with nobody asking them to.
 
 * An app sends a request to read or to write, and gets the data back.
+
 * An app can also send a query, code, a task, and it is sent to where the
   data is. The data is not brought to the asker. The reply goes straight back
   to the asker.
+
 * Each service keeps a file system image on its machine. It stands apart from
   the host's file system, though the image may be a file of the host, held
   with the exFAT driver.
+
 * It heals itself, blocks that are lost are made again from what is left.
+
 * Like Hadoop, in what it is for.
 
 ## What Chris Wants Of It
 
 * No primary and no secondary. Every service is able to carry on for any of
   the others.
+
 * It works when there is only the one service.
+
 * A new machine is plugged in, a new `@Storage` appears, blocks start to
   migrate to it, and the space and the speed of reading go up by what the
   machine brings. His example, the assets service of a games company.
+
 * A machine goes down, and what is left is copied till there are three
   copies of it again, say three, to bring the resilience back.
+
 * Encryption, probably. Error correction of blocks, maybe.
 
 ## An Object Is A File
@@ -52,6 +60,7 @@ It helps to see two maps, which need very different amounts of agreement.
 * Path to object. An object is the list of the blocks of a file. This map is
   small, and it is the one that needs real agreement, two machines must not
   differ on what a path is now.
+
 * Block to who holds it. This needs none. If a block is named by its content,
   see below, it never changes and it checks itself, so a wrong answer does no
   harm, the one asked says no, or sends what does not match its name, and
@@ -67,6 +76,7 @@ For the path map, two ways to agree.
   and every change to a path goes through it. A reader never sees two
   answers. Nothing can be written by a machine that can not reach most of
   the others, and two machines are an awkward number.
+
 * Versions, and no leader. Every service has the whole map, an entry has a
   version and who wrote it, and changes spread. A machine that is cut off
   can go on writing. When it is back there can be two versions of a path,
@@ -85,8 +95,10 @@ three things.
 
 * Deduplication. Two objects with a block the same have the one name in
   their lists, and it is stored once.
+
 * Integrity. The name is the checksum. A block that does not hash to its
   name is bad.
+
 * Cheap replication. Two services compare lists of names and send only what
   the other has not got. Migration is the same.
 
@@ -95,9 +107,12 @@ What it costs.
 * A block can only go when no object anywhere has it in its list. That is
   counts of references, or a sweep, over machines, and is likely the most
   work in the whole of it.
+
 * The hash has to be one that can be trusted to mean the same block, SHA-256
   or BLAKE2.
+
 * An index, from name to where the block is on the volume.
+
 * It pulls against encryption, see below.
 
 How blocks are cut. Of a set size is simple, and finds whole objects that
@@ -128,10 +143,13 @@ docs/diagrams/storage_blocks.cwb
 * A new machine comes out in the first three for its share of the blocks,
   and only those move. Rank with a weight for the size of the disk, and a
   bigger machine takes more.
+
 * A machine goes, and for each block it held the next service in that
   block's ranking is now one of the three, and fetches a copy.
+
 * With one service the first three of one is itself. The rule is three, or
   as many as there are.
+
 * A read can go to any that hold the block, the nearest, or the least busy.
   A query goes to one of them the same way. So three copies are three
   places a query can run, replication is speed as well as safety.
@@ -154,9 +172,12 @@ So there need not be the one timer.
 * Suspect soon, act late. After a few seconds of silence no reads are sent
   to the machine. That is cheap and undone at once. Copying is what costs,
   and waits longer. Hadoop waits about ten minutes.
+
 * The danger sets the hurry. A block with two copies can wait. A block down
   to its last copy is copied now.
+
 * A machine that is shut down on purpose says so, and there is no wait.
+
 * A machine that has come and gone a lot is waited for longer than one that
   was steady for weeks.
 
@@ -166,15 +187,19 @@ It is three copies that buy the slack. With two the same wait is a gamble.
 
 * A cipher that authenticates puts a tag on a block, and a block that fails
   its tag is known to be bad.
+
 * Correction goes outside the encryption, it is worked out over the blocks
   as they are stored, so a block can be mended before anything tries to
   read it.
+
 * The name, or the tag, says which block is bad, so correction is filling in
   a block that is missing, not hunting for a fault. One block of XOR parity
   for a group mends any one block of the group. Reed-Solomon is for more
   than one.
+
 * Replication mends from another machine. Correction mends on the one
   machine, with nobody to ask, which is what a system of one machine has.
+
 * Encryption and deduplication pull apart. A cipher makes two blocks that
   are the same look different. For them to be found the same, the key or
   the nonce of a block has to come from its content, and then whoever can
@@ -238,11 +263,13 @@ and transactions.
   when the lock of one that has died is no lock. It can be had with no
   primary, by most of the members saying yes, and then a machine that can
   not reach most of them can not write.
+
 * A time, from the clocks, no: they differ, and the later of two is a guess
   that throws a write away when it is wrong. A count, yes: how many times
   each member has written the path, as far as the writer knew. It says what
   no time can, whether one write was made knowing of the other, or the two
   were made apart.
+
 * A transaction, the path set to B provided it is A, stops a write being
   lost between machines that can reach each other, with no lock held. It
   does not settle the machine that is cut off.
@@ -258,15 +285,19 @@ So:
 
 * There is one way to write, a path is set to an object provided it is now
   what the writer says it is, and every entry has the counts.
+
 * The store always takes the write, and says how many members have it:
   seen by 1 of 5.
+
 * When members meet, an entry that most members had keeps the path over one
   that they had not. "so your going with the majority wins the write ?" Yes:
   at most one side of a split can have most of the members, so a writer who
   waited for most is promised its write stays. Between two that neither had,
   the counts, then the greater object name, only so that all choose the same.
+
 * The one that does not keep the path is kept under another name. It is
   never thrown away.
+
 * It only bites where both sides wrote the same path. "if I pull a laptop
   from the rack, and take it home, when I come back, I really ought to be on
   the losing side of any stuff I write locally", yes, and "I could work on my
@@ -284,20 +315,25 @@ condition".
   `storage/store.img`, 4096 MB at most, a file with holes that takes what is
   in it, and started. What was said is kept in `store_member` at the root of
   the tree, beside `mesh_key` and like it not in git. `storage -f` forgets.
+
 * The id of the store is made from the key, `(storage-key-id)`, a hash of
   it: the same key, the same store, nothing typed. The key can not be had
   from it.
+
 * It is started by `service/storage/auto.lisp`, which the Net service
   starts when its session becomes the machine's member of the mesh and
   tells to go when it is that no longer. Only one process can listen on a
   port, so only one session is the member, and that is the host's doing and
   can not be raced. The list of services could not settle it: two sessions
   can each look, see none, and each declare one.
+
 * A session started alone, a run of the tests, never asks for the port and
   so never starts the store.
+
 * Asked for by hand in another session, what holds two off the one image is
   a note beside it, `store.img.member`, the id of the process that has it:
   `(storage-claim)`. One of a process that has gone is nobody's.
+
 * Three keep a block, or all the members when there are fewer: that was so
   already, `(store-rank)`.
 
@@ -355,19 +391,24 @@ a plan ?" Yes.
   and put it back, take the lock of that path first, from the `@Lock` service
   that system has already, see [lock_service.md](lock_service.md). The key is
   `storage/` and the path in the store: `storage/tree/apps/edit/app.lisp`.
+
 * The keys are paths, so a lock of a folder holds all under it, and the
   `storage/` at the front keeps them apart from the locks of the host's
   files, which are keyed by their paths as they are.
+
 * It is `(with-read-lock)` and `(with-write-lock)` as for a file, and what
   was read is let go of before the lock is.
+
 * It is a courtesy between tasks, and it is this system's only: `@Lock` is
   not seen from another system, so a member on another machine, or a gopher
   that came from one, is not held by it. Nothing in the store asks for it.
+
 * What can be trusted is the store's own rule, above: a path is set to B
   provided it is A. Two tasks that both held the lock never see `:stale` of
   each other. A task that did not ask, or a write from another system, is
   still caught by the rule and by nothing else. So a writer says what the
   path was, lock or no, and reads the answer.
+
 * `(storage-put)`, `(storage-delete)` and `(storage-stream)` do not take the
   lock themselves. The task that holds a lock round a read and a write would
   then wait on itself, the lock is not one a task can take twice; and a
@@ -572,11 +613,13 @@ gopher is. Each time it looks, every two seconds, and at once when its member
 is written to:
 
 * It finds the other members, and tells its service who is there.
+
 * With each that is not as it is, by the one name of all it has,
   `(store-digest)`, it compares notes: what the other has is taken here, and
   what this one has, with that, is taken there. The two are then the same.
   Chris's picture of it, from the mesh: people with notepads who "just meet
   and compare what they have and swap some pages between them".
+
 * It asks its service for its share, `(store-share)`, among the members that
   are there: every manifest, the blocks it is one of the three keepers of,
   and all the blocks of what it has pinned. What it wants and has not, it
@@ -611,6 +654,7 @@ None of those, as it was. Now:
 
 * The one sent on says so, to the one that sent it, before anything else.
   The one that sent it is done only then.
+
 * If the node does not start a gopher in 2 seconds, one is started at the
   next member that has the block as well, longest run first, and so on.
   They all answer to the one mailbox, and the first to say it is there,
@@ -620,10 +664,13 @@ None of those, as it was. Now:
   sent anything, the rest go in their own time. If it does not say it has
   what it was sent in 2 more, the next to answer is sent it, till one has
   it or there are none.
+
 * Only then is "none" mailed to who asked, so they hear at once and do not
   wait out their own time.
+
 * A gopher that is started and sent nothing in 10 seconds goes. It waited
   for ever.
+
 * A member is given 1 second to say which blocks it has, it was 10. One
   that does not say, or does not take the gopher, is in a list that goes
   with the gopher, and is not asked again on that walk.
@@ -655,6 +702,7 @@ same sum. Three changes, his "yes, build those three":
   while a store is spreading, so a gopher that gets to a member that has
   not the block it came for asks, as it did, `(gopher-order)`, and only if
   nobody has it then is "none" said.
+
 * **One task for a member runs them.** It is up, with its files read, so
   to send a gopher on is a mail to the member's service, which passes it
   on. It does a block of each gopher it has in turn and reads its mail
@@ -665,6 +713,7 @@ same sum. Three changes, his "yes, build those three":
   first of them to say it has it is where it went, the rest are in skip.
   There is the one step now, not start and then send, so one that was slow
   to say so and had it all the same is a second gopher, as before.
+
 * **The list of blocks is kept, and it is of the one object.** A gopher
   carries the name of what the object was when it set out, and the task
   keeps the lists of the last 16 it read, by that name. So it is not read
@@ -743,6 +792,7 @@ What that run found, and it was the first with more than a few objects:
   not got. On the Pi its own share took 11.6 s to work out, the asking of
   it gave up at 10, and the Pi stopped taking blocks altogether. What is
   kept is held in memory: that is asked first. 89ms on the M4.
+
 * The tender fetched a block at a time, each asked of the peers in turn
   till one had it. Chris: "~10 blocks/sec; does that sound fast enough to
   you ? Are hitting the Wifi limit to the x64 ? or somthing deeper ?"
@@ -752,6 +802,7 @@ What that run found, and it was the first with more than a few objects:
   of what the link carries. Now 8 are asked for at once, each of a peer
   that has said it has it: 28 blocks a second to the x64 Mac, which is the
   link, and 18 to the Pi, which is its SD card, 0.45MB a second to write.
+
 * The digest of a store, asked for by every member each time it looks, was
   worked out from every path each time. It is held till something changes.
 
@@ -767,11 +818,13 @@ answer from them in 16 s. Three things, measured one after another.
   `(store-since)`, and gives what is new since the count it last gave. The
   counts are of the one opening of a store, which has a name: one asked
   with the count of another opening tells all.
+
 * What is learnt from another member is not written at once,
   `(store-meet store entries :t)`, `(store-later)`: it can be learnt
   again. The service writes it when nothing else is asked of it, or after
   2 s. What a writer was told is kept is written before it is told, as it
   was.
+
 * A member working out its share made a hash and a sort for every block
   it knew of, each time it looked. The keepers of a block are kept once
   worked out, for as long as they are asked of the same members.
@@ -902,17 +955,22 @@ only when told so that every step is done when it says:
 
 * Three members meet and each knows the three. An object of 20 blocks put at
   one is seen by 1 of 3, and when they have met by 3 of 3.
+
 * Two more members: every block is kept by three of the five, no more and no
   fewer, 60 copies of the 20; the manifest by all five; the member it was put
   at has let go of what is others' to keep; it is had whole from any of them.
+
 * A gopher sent to it from a member that has not all of it comes back with
   the right sum, having been to more than one member.
+
 * One member is cut off and writes a path of its own and one the rack also
   writes, twice: 1 of 5, and 4 of 5. It comes back: its own path is on the
   rack, the path both wrote is the rack's, and what it wrote last is under
   the other name on a member that was never away. The five are the same.
+
 * A member pins the object and has all 20 blocks, unpins and every block is
   back to three keepers.
+
 * A member is stopped: every block is kept by three of the four that are
   left, and it is still a member. Started again: three of the five.
 
@@ -922,14 +980,18 @@ of 64MB in a file of its own, the one store id, two copies a block so that no
 machine would have all of anything. Nothing else was done to join them.
 
 * Six seconds after they were started each listed the three as members.
+
 * The boot image, 250KB, and `STATUS.md`, 633KB, put at the M4: `1/3`. Eight
   seconds later `3/3` on all three, and 9, 12 and 13 blocks kept, 34, which is
   two copies of the 14 and the two manifests on each.
+
 * The boot image had from the Pi's store and `STATUS.md` from the x64's are
   the M4's files, by SHA-256.
+
 * A gopher sent from the Pi to count the lines of `STATUS.md` came back with
   13,881, which `wc -l` says too, by way of the Pi, the x64, the M4 and the
   x64 again.
+
 * The Pi's service stopped, a file put at the x64: `2/3`. The Pi's started
   again on its store: eight seconds later it has the path, `3/3`, and the
   file is had from it as it was put.
@@ -955,6 +1017,7 @@ storage -k 2 scratch/                   every object whose path begins so
 * It is a write of the path like any other: it is counted, told to the
   other members as they meet, and of two set apart the greater is kept.
   Written again, a path has the copies it had.
+
 * Nobody is asked who keeps a block still. The members have an order that
   is the block's own, `(store-rank)`, and the first so many keep it: three,
   or as many as its object says. So to ask for more adds keepers and moves
@@ -963,9 +1026,11 @@ storage -k 2 scratch/                   every object whose path begins so
   objects are made of has as many keepers as the one that asks for more:
   that the same bytes are kept the once is to save room, Chris, "not
   safety or speed", and how many keep them is another thing.
+
 * A gopher carries the number with what its object was, so its way is
   worked out among all that are to have the blocks: of an object every
   member keeps, it goes nowhere.
+
 * An entry is a line as it was, the number after the deleted, `0/5`, and
   one written before reads as not saying.
 
@@ -1162,13 +1227,18 @@ exported, and called above where they are made: `forward` says so.
 * `lib/fs/exfat.inc`, exFAT read, written and formatted, on a file of the
   host or a memory stream, with a cache of blocks, batches of writes, and a
   mark for a volume that was not let go of cleanly.
+
 * `lib/fs/fat32.inc`, FAT32, read only.
+
 * `lib/crypto/sha256.inc`, SHA-256, what would name a block by its content,
   and HMAC on it.
+
 * `lib/crypto/aead.inc`, ChaCha20 with Poly1305, to seal a block and open
   it.
+
 * The directory of services, `(mail-declare)` and `(mail-enquire)`, by which
   the services would find each other.
+
 * `lib/task/jobs.inc`, and `(open-task)`, tasks to a chosen node with the
   answer sent to the asker.
 
@@ -1176,44 +1246,60 @@ exported, and called above where they are made: `forward` says so.
 
 * It is not started by itself. On the three machines it was started by
   hand, in the standing nodes, and stopped after.
+
 * Two members that differ are told what of each other's path map is new
   since they last asked, see Built. One that has never asked, or asks a
   member that has been started again, is sent all of it.
+
 * A member is one by a store of that id being made on it. Retiring one is
   `(storage-members "-id")`, and what it kept is then others' to keep.
+
 * How a block that nothing refers to is found, over machines, while a write
   is on its way: a sweep is only when asked.
+
 * `(storage-wait)` is for how many members have the path. That its blocks
   are on three of them is not asked yet, they follow in a tender's own time.
+
 * Whether the store may show that two blocks are the same, and where the
   keys are kept, when there is encryption.
+
 * Cutting an object where its content says, not every 64KB.
+
 * A stream that is written sets its path whoever else has since. There is
   no way yet to say what the path was when it was opened.
+
 * How deep the stack is when a written stream is let go of is not
   measured. Its flush is Lisp, with all Lisp needs of the stack, and it is
   run wherever the last of the stream was dropped.
+
 * A service is one task. While it does a thing it answers nothing. Seen
   at 136 ms at most, see Built, and once 0.2 to 4 s, before the volume
   kept what it had read of its folders.
+
 * `(file-stream path)` of a path that is in a store is still a file of the
   host. That a path says where it is, is a thing for root.inc, and Chris.
+
 * `(lisp-stream)` is bound in a library and not root.inc, so that a boot
   image without it can build a tree with it. At a release, with a
   snapshot, it can go to root.inc.
+
 * A gopher's function can do anything a task can. What it may do is not
   fenced.
+
 * A gopher that became two, see Built, and writes. Blocks are safe, the
   same bytes have the same name. Anything else it does is done twice. What
   is to be thought through with Chris: a name for each walk, that a member
   can know it has seen; what a writer must promise; and how often it
   happens at all, which is to be measured and not guessed.
+
 * The tick is two calls of Lisp and one of the host each time round, 36ns
   on the M4. A function that looks at every byte of a block pays it for
   every byte, see Built. One native call, that gives way and knows when
   the time is up, would be a few ns: not written.
+
 * A second is by the clock, not of the function's own running. On a node
   with much else to do a function that gives way is away for some of it.
+
 * Run by a task that stays, a function could be kept compiled between
   gophers, and, Chris: "We can if requred, pass VP (progn ....) code out
   for go faster gopher's and Jit them, if we find we need that." Not

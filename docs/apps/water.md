@@ -56,10 +56,13 @@ always under the water, and the user's Jukebox favourites play behind it.
 
 * The toolbar: Auto pilot and Mouse; the song before, play or pause and the
   song after, of the user's Jukebox favourites.
+
 * The window's max and min buttons: 1024 by 768 and 640 by 480.
+
 * In Mouse mode the pointer is the stick: left and right of the middle to
   turn, above and below to climb and dive, off the picture to swim
   straight.
+
 * The right button held over the picture is the scooter at full, in
   either way of swimming, eased up to three times the speed and back as
   it is let go.
@@ -76,9 +79,13 @@ far enough over, lib/gpu/detail.inc. It keeps the level it was at. Less detail s
 makes its chunks of fewer cubes:
 
 0. All of it, to 90.
+
 1. To 80.
+
 2. To 70, chunks a little coarser.
+
 3. To 60, coarser.
+
 4. To 50, coarsest.
 
 All of a chunk's neighbours are made of as many cubes as it is, so they
@@ -94,9 +101,11 @@ and how many sub-frames, AA 4 to AA off, when the GPU draws them.
 
 * `app.lisp`: the window, the dive, the chunks wanted and let go of, the
   sounds and the frame.
+
 * `field.shader`: the reef, how much water there is at each place, called
   from Lisp too, `(shader-vp-func)`, so the diver and the auto pilot know
   where the rock is.
+
 * `chunk.inc` and `child.lisp`: a chunk, the job a child of a `Jobs` farm
   does to make one, kept in `cache/water/` by its place, `lib/files/cache.inc`,
   so it is made the once; a run starts the diver within 2 cells of a home
@@ -104,17 +113,22 @@ and how many sub-frames, AA 4 to AA off, when the GPU draws them.
   which cubes the surface goes through, and only those are marched, by
   the tables of `lib/mesh/surface.inc`. A chunk is marched a cube past each
   face, so it covers the seam with its neighbours.
+
 * `stones.inc` and `weeds.inc`: the shapes of the stones and weed, a few
   of each kind made once at three levels of detail; `chunk.inc` says where
   they lie. A stone's levels are 44, 22 and 11 samples across, the
   columns twice that, each morphing to the next as it goes further off,
   at 20 and 45 times its size, so none pops, `lib/mesh/morph.inc`.
+
 * `fish.inc`: the fish, their meshes and how the schools move.
+
 * `route.inc`: the job a child does for the auto pilot, the line down the
   middle of a tunnel from one junction to the next, or over the reef.
+
 * The shaders: `reef_`, `stone_`, `weed_` and `fish_`, each a `_vertex` and
   a `_lit`; `water_lit`, the water round and over; `light` and `look`,
   shared, the light at a place and how the water hides it.
+
 * The sounds are recordings of the tree's `media/sounds/`, credited there: the
   sonar's ping and echo of `media/sounds/sonar/`, the scooter's whine
   `media/sounds/engines/prop.wav`, the thud `media/sounds/impacts/thud.wav`.
@@ -132,6 +146,7 @@ into its box:
   `:flow`, the speed it would go, which its drag takes it to, eased up as
   the scooter is held and down after, and it turns its going to the way
   it faces, `:align`.
+
 * Each fish is a small ball of its kind's mask, the shark and the ray a
   box about the body, of its length, `(fish-box)`, turned as it swims by a
   quaternion it follows, `:follow`, set in place each frame, `(fish-turn)`.
@@ -139,14 +154,17 @@ into its box:
   kept, `(:keep)`, of the fish of its kind it sees, of any school. Its
   velocity is set each frame from `(:flock)` of them, and the schools
   join and split by what those senses hold.
+
 * The stones are a static world: each chunk's are fixed things of its
   group, `(:fix)`, of their kind's shape baked by the child that made the
   mesh, put in as the chunk comes and let go of with it, `(:unfix)`.
+
 * The sub is kept out of the stones, the shark and the ray by `(:near)` of
   their types, so it bumps off them and swims through the schools; a fish school steers
   round those near it, and the sonar hears the nearest of those in view
   by `(:view)`, of the frame's own sides, and `(:ways)`. The rock itself is the
   field, asked of directly.
+
 * The thud is the `Touches` of `lib/physics/touch.inc`, the rock given the
   way it faces, so a slide along the sand into a wall is heard.
 

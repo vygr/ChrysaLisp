@@ -132,15 +132,18 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	time,** a file as at the prompt. Prebind puts in the form what each
 	symbol is bound to now: every `+name`'s value, every function's
 	function. So:
+
 	*	A `+name` is a constant only to the forms read after the one that
 		makes it: declare it first, in a form of its own. In that same form
 		it is still looked up as it runs. Once bound, `(defq +a 2)` is read
 		`(defq 1 2)`, an error, `not_a_symbol`. A list constant is quoted
 		twice, `''(1 2 3)`, or it is put in as a call.
+
 	*	A call read after its function exists is bound to that function:
 		`redefun` does not reach it, a call read before the function
 		existed sees the new one. `defun` of a name already bound is an
 		error. A `defun` is at the top level, where prebind sees it.
+
 	*	A key of `case` that starts with `+` is that value. A name in a
 		parameter list must not be a macro's. In a module a function calls
 		only what is above it, and is given as a value by `(const f)`.
@@ -167,8 +170,11 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 
 *	**Layout: indent with tabs, never spaces,** in code and in a doc's code
 	blocks alike; no space or tab at a line's end; every file ends with a
-	line feed; `check -c layout` holds it. Change only the lines the job
-	is of: never re-indent, re-wrap or tidy one you were not asked to.
+	line feed; `check -c layout` holds it. In a doc, a blank line before
+	every item of a list, a sub-item's too, as the Docs app's reader needs
+	to show them as items; `check -c bullets` holds it. Change only the
+	lines the job is of: never re-indent, re-wrap or tidy one you were not
+	asked to.
 
 *	A VP class is written with its colon, `:fixeds`, `:list`, `:hmap`;
 	`(fixeds 1 2)` is the Lisp function that makes one, not the class.

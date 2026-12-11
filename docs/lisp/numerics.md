@@ -260,7 +260,9 @@ strategies, `docs/lisp/nn.md`.
 
 * `(rnd-next state) -> (number state)`: a number from 0 to 1 of a state,
   and the next state.
+
 * `(rnd-picks seed n) -> (number ...)`: n numbers from 0 to 1 of a seed.
+
 * `(rnd-normals seed n) -> doubles`: n numbers of a seed spread as a bell
   is, mean 0 and spread 1, by Box and Muller's way.
 

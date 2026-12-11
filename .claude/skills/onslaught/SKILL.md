@@ -473,18 +473,31 @@ ChrysaLisp compositor:
 6.	**Army Index Quick Reference:**
 
 	*	`0`: **HILLMEN** — Spearmen, Berserkers
+
 	*	`1`: **NECROMANTIC** — Wizards, Carpets
+
 	*	`2`: **ROBBER** — Footmen, Cannons
+
 	*	`3`: **BOARRIDER** — Boarriders, Monks, Spearmen
+
 	*	`4`: **MERCENARY** — Knights, Towers, Spearmen
+
 	*	`5`: **KNIGHTLY** — Horses, Knights, Boarriders, Spearmen
+
 	*	`6`: **BERSERKER** — Berserkers, Spearmen
+
 	*	`7`: **MYSTIC** — Carpets, Towers, Spearmen
+
 	*	`8`: **BALISTIC** — Balistas, Cannons, Footmen
+
 	*	`9`: **POWDER** — Cannons, Footmen
+
 	*	`10`: **CAULDRON** — Oil, Footmen, Horses, Knights
+
 	*	`11`: **MONASTIC** — Monks, Berserkers
+
 	*	`12`: **JUGGERNAUT** — Towers, Balistas, Oil, Spearmen
+
 	*	`13`: **PLAGUE** — Skeletons, Skeleton Horses, Skeleton Monks
 
 7.	**Feedback Loop:**

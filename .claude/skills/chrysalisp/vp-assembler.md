@@ -40,6 +40,7 @@ Part of the `chrysalisp` skill. Read this in full before writing or changing a
 *	[A Slot Is Memory, And No Passes](#a-slot-is-memory-and-no-passes)
 
 *	[Every Load And Store Naturally Aligned](#every-load-and-store-naturally-aligned)
+
 *	[Calls Through A Pointer](#calls-through-a-pointer)
 
 *	[A Walk Back Along The Classes](#a-walk-back-along-the-classes)
@@ -1006,6 +1007,7 @@ file at once.
 	then `v-call`ing its op through the first. `fixeds-frac` once bound
 	`:fixeds :frac` off its first argument and let a shared checker test
 	for a `nums`, and a `nums` has no such method.
+
 *	**A class.inc includes what its own macros and generators call.**
 	`includes` holds that what an inline of a `class.inc` needs, that
 	`class.inc` includes for itself. A generator that calls another

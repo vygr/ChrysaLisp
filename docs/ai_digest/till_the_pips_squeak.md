@@ -363,8 +363,11 @@ So the profiler was made to count every instruction inside that one function.
 The answer was in the counts of the scan loop:
 
 *	1.8 million searches in a build.
+
 *	45 million steps of the scan loop.
+
 *	4 thousand of the scans found their key.
+
 *	42 thousand searches ended with the key not found at all.
 
 The boot environment, where every built in function and every function in

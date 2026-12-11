@@ -20,17 +20,22 @@ door. This document is of version 1. See [Versions](#versions).
   runs on is little endian. Nothing is turned round on the way out. The only
   big endian numbers are the ports inside a socket address, which are the
   host's.
+
 * Sizes: byte 1, short 2, int and uint 4, long and ptr 8. A field is at an
   offset that is a whole number of its own size. A node id and a net id are
   bytes, and are not aligned.
+
 * A node id is 16 bytes, two longs, `node1` then `node2`, random, made as the
   node boots.
+
 * A system id is 16 bytes: the machine's id, `/etc/machine-id` taken from hex,
   or the file `.system_id`, or what `-sid` says, up to 16 bytes, the rest 0.
   Every node of one machine has the same one.
+
 * A net id is 24 bytes, a mailbox id, a long, then a node id. A mailbox id
   is a uint in the long's low half; only the low 32 bits are looked at as
   mail is given out.
+
 * The most a fragment carries, `lk_data_size`, is 6104 bytes
   (`sys/link/class.inc`): a heap cell of 6144 less what a string and the
   mail header take of it.
@@ -109,12 +114,15 @@ head and the first record not yet given back, and the whole ring when all
 are.
 
 * A ping record is 64 bytes: the header, then 56 bytes of `lk_node`.
+
 * A frag record is the header, the 64 byte fragment header, and the data,
   rounded up to a multiple of 8. The data may run round the end of the ring
   and on from its start.
+
 * A header never runs round. Where the 72 bytes of the two headers would, a
   skip record is written whose length is what is left to the end, and the
   frag starts at the ring's start.
+
 * A writer sends a ping only with 64 bytes free, and a fragment only with
   6184.
 
@@ -358,6 +366,7 @@ What the Net services say to find each other is not on a link.
   `CHRYSA_BEACON:<port>:<system id, 32 hex>:<instance, 32 hex>[:D][:B<boot id, up to 16 hex>][:P<version>]`.
   `D` if it can be dialled, `P` the version of the link it speaks. One with
   no `P` is of before there were versions.
+
 * A hello, mail to each `*Mesh` service every 2 seconds: a 24 byte reply net
   id, a uint type 6, then the text
   `CHRYSA_HELLO <system id>` and a line `<system id> <ip> <port>` for each
@@ -374,10 +383,13 @@ in the hello and closes. What says one build from another:
 * The version in the hello, after `CLDOOR3`. A v7.4 node says `CLDOOR2`, and
   one of v7.3 `CLDOOR1`, and neither links to a node of now. They are closed
   on as soon as their first 11 bytes are read.
+
 * The `P` field of a beacon, the same version, so a machine heard and not
   linked can be said to speak another, by `mesh`, before it is dialled. A
   beacon with no `P` is of before there were versions.
+
 * The `B` field of a beacon, the boot image's id, shown, not acted on.
+
 * "Net Service 0.1" and "Mesh 0.1", the info of two services.
 
 A shared memory link has no version. Two nodes of builds whose
@@ -399,11 +411,13 @@ it must take them:
   were never set. They carried what was in that memory before: on a shared
   memory link the ring's old data, on an unsealed TCP link stack bytes on the
   wire. They are 0 now. A reader is not to look at them.
+
 * **A TCP link with no door read a seal it was not given.** `:host_net :link`,
   the link made with no Net service (`net-link-rpc`, the loopback tests), sent
   its connection task a message of 16 bytes, the handle, and the task reads 80,
   the handle, a seal flag and two keys. It took for the seal what the rest of
   the message's cell had. It sends all 80 now, 0 but the handle: not sealed.
+
 * **A shared memory file was left behind.** `pii_close_shared` unlinked the
   name it was given, not `/tmp/<name>` where the file was made. A file left
   behind and opened again has the node ids of its last two ends in it, and the

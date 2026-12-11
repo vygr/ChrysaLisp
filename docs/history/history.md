@@ -278,8 +278,8 @@ and said in its editorial:
 > efforts of some corporate programming team."
 
 That was Edge of June 1994, issue 9. Taos had the front cover, the editorial,
-on page 3, and a four page article, "Taos: setting new standards", from page
-10. The cover line was "Taos: Edge reveals how this new system could change
+on page 3, and a four page article, "Taos: setting new standards", from page 10.
+The cover line was "Taos: Edge reveals how this new system could change
 the face of videogaming". The picture that fills the cover, and is at the
 head of the editorial, is the one that was on the cover of the IEE Review,
 two linked rings of open cubes with a coloured ball in each, over a chequered

@@ -118,12 +118,15 @@ The `env-push` execution lifecycle:
 	```
 
 3.	**Scoping & Shadowing:**
+
 	*	Parameters (`this`, `that`) and local `defq` variables sit at the top
 		of the scope. Scratch variables (`(defq f ...)`, `(bind '(x y) ...)`)
 		remain purely in the ephemeral handler frame and never pollute `comp`.
+
 	*	Component variables (`vx`, `speed`, `count`) are read directly as outer
 		variables. Mutating them via `(setq vx ...)`, `(++ count)`, or
 		`(-- spd)` traverses to `comp` and modifies component state in-place.
+
 	*	**Never use `defq` on a component variable inside a handler.** Doing
 		`(defq count 0)` creates a shadowed local variable in the handler
 		frame, leaving `comp`'s state unmutated. Use `(setq count 0)`.

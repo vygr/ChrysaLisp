@@ -27,10 +27,14 @@ service is not seen to have it everywhere at once, but a moment later,
 To find one, `sys/lisp.inc` has:
 
 * `(mail-first name)`, the first the list has.
+
 * `(mail-here name)`, one on this node, whose task is still there: the
   desktop's own.
+
 * `(mail-service name)`, the one on this node if it is there, else any.
+
 * `(mail-lowest name)`, the one with the lowest mailbox, of all those seen.
+
 * `(mail-single name mbox)`, `:nil` if the service of that mailbox is the one
   that stays, else the one it gives way to.
 
@@ -59,9 +63,11 @@ docs/diagrams/service_give_way.cwb
 * **The rule.** Of the copies listed, the one with the lowest mailbox stays.
   Each works that out from the list alone, `(mail-lowest)`, so all agree
   with no word between them.
+
 * **The check.** A copy asks `(mail-single name its_mailbox)` each time it
   wakes: when a task asks it something, and once a second. Till the other's
   name has come to it the answer is `:nil`, and it serves as normal.
+
 * **Giving way.** A copy told to give way forgets its name at once, so the
   list shows one from then on, and every task that looks finds the one that
   stays. A request that still comes to it, one sent before the sender saw
@@ -69,6 +75,7 @@ docs/diagrams/service_give_way.cwb
   to the sender: each request is answered once. It answers the tasks it was
   already working for, and goes when nothing has come to it for as long as
   a task waits for an answer, 10 seconds.
+
 * **Who finds it.** A task looks for the service by `(mail-lowest)`, so as
   soon as it sees both it uses the one that stays.
 

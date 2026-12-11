@@ -50,9 +50,11 @@ For what does not come all at once, a file read a part at a time.
 ```
 
 * `(sha256-start) -> ctx`, a hash with nothing in it yet.
+
 * `(sha256-add ctx data) -> ctx`, more of what is being hashed, of any
   length. What does not make a whole block of 64 bytes is kept for the next
   call.
+
 * `(sha256-end ctx) -> str`, the 32 bytes. The ctx is done with.
 
 The parts can be of any size, the hash is the same as that of the whole.
@@ -181,8 +183,10 @@ all can check. It is what would let a release be something only its
 publisher can issue.
 
 * `(ed25519-public seed) -> str`, 32 bytes, from a seed of 32 bytes.
+
 * `(ed25519-sign seed message) -> str`, 64 bytes. The same seed and message
   give the same signature every time, there is no chance in it.
+
 * `(ed25519-verify public message signature) -> :nil | :t`. `:nil` for
   anything that is not right, a wrong length, a key that is not a point of
   the curve, a signature written the long way round.
@@ -237,6 +241,7 @@ same 32 bytes, which nobody who saw only the two public halves has.
 
 * `(x25519-public secret) -> str`, 32 bytes, from a secret of 32 bytes.
   The public half, to give the other side.
+
 * `(x25519 secret point) -> str`, 32 bytes, the secret times the point,
   the u of a point of the curve, the low byte first; the other side's
   public half is just such a point.
@@ -264,6 +269,7 @@ guards it, what is opened is what was sealed or it does not open.
 
 * `(aead-seal key nonce aad data) -> str`, the data encrypted, with a tag
   of 16 bytes after it, so 16 bytes longer.
+
 * `(aead-open key nonce aad sealed) -> :nil | str`, the data, or `:nil` if
   the tag is not right. That is when any bit of what was sealed, of the aad,
   of the key or of the nonce is not what it was sealed with, or it is cut
@@ -338,8 +344,8 @@ are for what comes a part at a time.
 ```
 
 The native code. The tag is a sum, of each 16 bytes as a number, times a
-part of the key, and on, all less a multiple of the prime 2 to the 130 less
-5. The sum is a number of 130 bits, kept as five of 26, so that a product of
+part of the key, and on, all less a multiple of the prime 2 to the 130 less 5.
+The sum is a number of 130 bits, kept as five of 26, so that a product of
 two of them, and five such added, fits in 64 bits, VP has no way to get at
 the top half of a product. What would go above 130 bits comes back in at the
 bottom times 5. `top` is 1 for whole blocks and 0 for a last block that has
@@ -408,6 +414,8 @@ there, give it a `(slice)` of the data and an offset of 0.
 * The native code handling a start that is not a multiple of 4 or 8, on a
   CPU that can not load from one. See below, the library never gives it
   one.
+
 * Arithmetic on the small field of 256, for error correction. The field
   of a signature is here, see Ed25519.
+
 * A signature that takes the same time whatever the secret.

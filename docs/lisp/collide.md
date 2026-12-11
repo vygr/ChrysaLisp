@@ -56,9 +56,12 @@ A thing of the app's can have many bodies, an owner's:
 *	`(. world :attach owner centre offset bound type [sensor turn fit
 	mask])`, one at
 	an offset from its owner's centre.
+
 *	`(. world :move_owner owner centre [turn])`, all of them moved and
 	turned together, each offset turned with the owner.
+
 *	`(. world :aabb_owner owner)`, the box all of them are in.
+
 *	`(. world :detach owner)`, all of them gone.
 
 Bodies of one owner never meet each other. So a ship has a tight body to

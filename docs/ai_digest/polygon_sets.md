@@ -268,11 +268,13 @@ bytes of ARM64:
 
 * The box round each, and the box that is in both. None, and they do not
   touch.
+
 * Does an edge of the one meet an edge of the other. Only an edge of `a`
   that has a part in that box is taken, and against it only the edges of
   `b` whose own box meets its box. Which side of each line the ends of
   the other are on, in the whole numbers a path is held as, so there is
   no "nearly".
+
 * If none do, no line of either is on a line of the other, and each path
   is all in the other set or all out of it. Its first point says which,
   by how many times the other set is wound round it.

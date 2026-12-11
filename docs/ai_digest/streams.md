@@ -104,18 +104,23 @@ function, if given, is called for `(stream-seek)`.
 
 *   **Lisp Constructor**: `(lisp-stream fill [seek write])`, every task's,
     bound in `root.inc` since 8.0.
+
 *   `fill` is `(lambda () ...) -> str | :nil`. `seek` is
     `(lambda (offset whence) ...) -> pos`.
+
 *   A function has only what it is given, so the state goes in the
     functions as they are made:
     ``(lisp-stream `(lambda () (,my-fill ',state)))``.
+
 *   Anything `fill` gives but a str or `:nil` ends the stream of a fault, a
     keyword say or a list of why: the reads see the end, `:nil`, as at any
     end, and `(stream-fault stream)` gives what it was, `:nil` after a
     plain end, so a reader can tell the end of what it reads from a fault.
     A fault is a value to look at, not an error to catch.
+
 *   `:read_next` and `:seek` keep every register the file stream keeps, so
     VP that reads a stream reads one of these the same.
+
 *   Given a third function, `(lisp-stream fill [seek write])`, it is a
     stream to write to. `write` is a function of `(data flush)`: it is
     given each buffer of what is written, a str, and `:nil`, and at a
@@ -181,6 +186,7 @@ What is made of it now:
 
 *   `(storage-stream path [mode])`, an object of the store, read ahead a
     few blocks, `service/storage/app.inc`.
+
 *   The two ends of a TLS connection, `lib/net/tls.inc`: what is read is
     decrypted a record at a time as it is asked for, what is written is put
     in records and encrypted, and `http.inc` and `curl` read and write them

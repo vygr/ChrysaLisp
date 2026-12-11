@@ -437,6 +437,7 @@ Iterative sequence processors utilizing small, non-recursive stack allocations.
 *	**`rfilter`**: As `filter`, from the end back.
 
 	*	`(rfilter lambda seq) -> list`
+
 *	**`some` / `rsome`**: Finds the first truthy value forward or backward.
 
 	*	`(some lambda seq ...) -> :nil | form`
@@ -649,6 +650,7 @@ Type inspection and structural verification predicates.
 *	**`bytes?` / `shorts?` / `ints?`**: Raw storage vector type checks.
 
 	*	`(bytes? form) -> :t | :nil`
+
 *	**`func?` / `str?` / `str??` / `sym?` / `env?` / `seq?`**: Core object type
 	checks. A symbol is a str, `str??` is a str that is not one.
 
@@ -946,6 +948,7 @@ and from the others by `nums-convert`.
 	*	`(get-float str idx) -> float`
 
 	*	`(set-float str idx float) -> str`
+
 *	**`expand` / `compress`**: Tab expansion and space compression.
 
 	*	`(expand str tab_width idx) -> str`
@@ -992,6 +995,7 @@ and from the others by `nums-convert`.
 *	**`reflow`**: Words laid out as lines of a width.
 
 	*	`(reflow words line_width [indent tab_width]) -> lines`
+
 *	**`to-upper` / `to-lower`**: ASCII case conversion.
 
 	*	`(to-upper str) -> str`
@@ -1648,6 +1652,7 @@ Direct host operating system primitives provided by the host engine.
 	*	`(pii-host) -> str`
 
 	*	`(pii-chmod path mode) -> 0 | -1`
+
 *	**`pii-exit`**: Terminates the Virtual Processor node cleanly.
 
 	*	`(pii-exit)`
@@ -1748,6 +1753,7 @@ File path management, environment introspection, and timing helpers.
 *	**`time-as-clock`**: Seconds as a clock shows them, m:ss or h:mm:ss.
 
 	*	`(time-as-clock seconds [hours padded]) -> str`
+
 *	**`age`**: Returns the modification time of a file in seconds, 0 if it
 	is not there.
 
@@ -1769,6 +1775,7 @@ File path management, environment introspection, and timing helpers.
 *	**`folder-mode?`**: Is a mode, as `pii-fstat` gives it, a folder's.
 
 	*	`(folder-mode? mode) -> :nil | :t`
+
 *	**`path-to-file`**: Returns the enclosing directory path of the active
 	source file.
 
@@ -1804,6 +1811,7 @@ File path management, environment introspection, and timing helpers.
 *	**`lisp-systems`**: The system ids of the machines known, this one first.
 
 	*	`(lisp-systems) -> systems`
+
 *	**`type-to-size`**: Returns byte size for type specifiers.
 
 	*	`(type-to-size sym) -> num`

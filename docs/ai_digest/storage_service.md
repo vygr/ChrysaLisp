@@ -55,13 +55,19 @@ entry of it is:
 ```
 
 * `hash`, the name of the manifest, `""` for a path deleted.
+
 * `bytes`, how long the object is.
+
 * `vv`, how many times each member has written the path, as far as the
   writer knew: `((member count) ...)`.
+
 * `writer`, the member that made this entry.
+
 * `seen`, the members known to have it.
+
 * `deleted`, the path is deleted. The entry stays, so a member that was away
   does not bring the object back.
+
 * `copies`, how many members keep its blocks, 0 for as many as the store
   says.
 
@@ -179,8 +185,10 @@ first kind there is, is next:
 
 1. what an asker waits on to read: info, stat, list, has, a block, where
    a block is, pins;
+
 2. what is written: blocks, paths, deletes, copies, pins, snapshots, and
    the rest;
+
 3. what the members and the tender ask of each other: state, entries,
    merge, share, gophers, peers, members.
 
@@ -285,8 +293,10 @@ docs/diagrams/storage_members.cwb
 
 * A new member comes out in the first three for its share of the blocks, and
   only those move to it.
+
 * A member gone, for each block it kept the next in that block's order is
   now a keeper, and fetches a copy.
+
 * Every member keeps every manifest.
 
 ### How many copies
@@ -392,6 +402,7 @@ docs/diagrams/storage_put.cwb
 
 * It finds the other members that are there, and tells its service who they
   are.
+
 * With each whose digest, one name for its whole path map and members,
   `(store-digest)`, is not its own, it compares notes: what the other has is
   taken here, and what this one has, with that, is taken there. Only what is
@@ -402,6 +413,7 @@ docs/diagrams/storage_put.cwb
   written at the head of `paths` and read back as the store is opened.
   Made of every path each time something changed, it was 940 ms of a map
   of 220000 paths, at every look after a write.
+
 * A delete every member has seen is gone: out of the path map, kept by
   itself, `:gone`, and told on as an entry is. A member that is told late of
   it, or whose store was put back from before it, does not have the path
@@ -410,6 +422,7 @@ docs/diagrams/storage_put.cwb
   again. So the map has the paths there are, and a save, a list, a plan and
   a sweep are of them. The gone are written a file of those since the last
   save each time, and all as `gone` when those files have half as many.
+
 * It asks its service for its share, `(store-share)`, among the members that
   are there, 64 blocks of it at most. What it wants and has not got, it
   fetches, 32 at a time, `+tender_window`: each peer is asked at once which
@@ -418,6 +431,7 @@ docs/diagrams/storage_put.cwb
   while what it asked for comes. What it has that is others' to keep, it
   lets go of once each of those says it has it: each peer is asked the
   once of all of them, and those let go of are let go of at once.
+
 * What a member is to keep is worked out a walk at a time, `(store-plan-begin)`
   then `(store-plan-step)`, and kept as `:plan` till its path map, its pins or
   who is there change. What it wants and what is others' are kept as blocks
@@ -442,9 +456,12 @@ Two written apart, each with more of some member's writes:
 * The one most members have keeps the path. At most one side of a split can
   have most of the members, so a writer that waited for most is promised
   its write stays.
+
 * Between two that neither had, the one written more times, then the one
   whose manifest's name is greater, only so that all choose the same.
+
 * The one kept has the counts of both, so it comes after both.
+
 * The other, if it is an object and not a delete, is kept under another
   name, `path~` and 8 of its manifest's name in hex. It is never thrown
   away.
@@ -496,20 +513,25 @@ come back in the time. `storage -q` is the same from the command line.
 * The function is sent as text, quoted. What it has and that text are all
   there is of the gopher, which is what lets it be sent on. What it has must
   print as it reads: numbers, strs and lists of them.
+
 * It goes where the function says, not in order. A search by halves of a
   sorted object reads a few of its blocks and no more.
+
 * At a member it does the blocks that member keeps. For one it does not, its
   way is worked out, `(gopher-route)`, the members that are to keep the next
   32 blocks, by the same rule as where a block is kept, and it is sent to the
   one with the longest run of them. One that does not have the block after
   all asks the members which do, `(gopher-order)`.
+
 * Sending on is a mail. The one sent to says it has it before anything else.
   If it does not in 2 seconds, the next member that has the block is sent it
   as well, and the first of them to say so is where it went. One that does
   not answer goes in a list the gopher carries, and is not asked again on
   that walk.
+
 * It is of the object as it was when it set out: it carries the name of the
   manifest, though the path be written while it goes.
+
 * The last member mails the answer straight to who asked.
 
 One task at a member runs every gopher that is there, a block of each in
@@ -594,7 +616,9 @@ An object as a stream, for code written for a file. The modes are those of
   manifest is had when it is opened, the rest a block of 1000 names at a
   time as the blocks they name are wanted, so an object of any size opens
   at once, `(storage-pages)`.
+
 * `+file_open_write`, a new object, of nothing to begin with.
+
 * `+file_open_append`, on the end of the object that is there, or a new one.
   Its whole blocks are had by their names and not read.
 
@@ -837,29 +861,36 @@ played back, from a recording of it.
 
 * The scenes are a row of buttons, and Run runs the one chosen: its members
   are recorded from the first, and drawn as they go.
+
 * Live is the store this system is a member of: what it has, and then
   what it does. It is what the app opens on, and what live goes back to
   after a scene.
+
 * Record is whether all of what the store does is kept, and the timeline
   goes back to the start; off, the last 2,000 events. It is kept for the
   user, `usr/<user>/storage.tre`, with the scene chosen, trace and the
   object shown.
+
 * A scene that is run is all recorded, and stays to be gone over when it
   is done.
+
 * Join makes this machine a member, as `storage -j`, and is lit when it is
   one. Travels beside it, the laptop, says this machine is one that is
   taken away, as `storage -L`, and is lit when it is: it pins its user's
   area at once if its store is up.
+
 * Beside Run, Open and Save, with the Files app's picker. Save writes what
   is recorded, a line an event as a recorder says them, `(replay-line)`, so
   a file of `storage -r` and one saved here are the same, and either opens.
   Open plays one back from its start, and what was running stops.
+
 * The snapshots there are, at the event the store is drawn at, are names
   above the objects. A press on one lists its objects, and their blocks
   are drawn as any object's; on it again, the store's own. The bar under
   the toolbar takes a snapshot of the whole store, by the name written or
   the time, puts the store back as it was in the one picked, or drops it.
   Those are of the store of this system, live.
+
 * The members are down the side, the blocks of the object shown across, a
   square where a member keeps one, the first column the object's manifest.
   Under them the objects, a square for each member that has one, grey where
@@ -867,12 +898,15 @@ played back, from a recording of it.
   shown. Where the last gopher that was done of it went, or the last that
   set out to it if none was, is a line through the members, block by
   block.
+
 * Beside them, what was done, event by event, the one the store is drawn at
   marked, and above, what the scene last said.
+
 * A press on an event of a gopher picks that gopher: its object is shown,
   its way drawn through the members block by block, and the line above
   says which members it went by. With trace, only its events are listed.
   Another event, or the same again, and none is picked.
+
 * The timeline under the buttons is the whole of the recording. Dragged, the
   store is drawn as it was at that event. `<` and `>` go an event back or
   on, Play plays it at the speed it was made. Trace shows only what was done
@@ -905,18 +939,28 @@ app, and sends it what happens in batches.
   Poly1305, [crypto.md](crypto.md), and no field arithmetic. A cipher makes
   two blocks that are the same look different; whether the store may show
   that two blocks are the same, and where the keys are kept, is open.
+
 * A block nothing refers to is let go of only by a sweep, when asked.
+
 * `(storage-wait)` is of how many members have a path, not of how many have
   its blocks.
+
 * Blocks are cut every 64KB, not where their content says.
+
 * The manifest of a very long object is one long block.
+
 * A small object is a manifest and a block, two files of the volume.
+
 * A stream that is written sets its path whoever else has since.
+
 * A service is one task. While it writes a block it answers nothing.
+
 * A gopher's function can do anything a task can. A gopher that writes, and
   becomes two, would write twice.
+
 * A gopher that goes round for ever has its second at its member, and the
   gophers behind it there wait for it: 20 of them held the 280 good ones
   of the bots scene to 9 s.
+
 * A host path and a store path are apart on purpose: `(file-stream)` is of
   the host, `(storage-stream)` of the store.

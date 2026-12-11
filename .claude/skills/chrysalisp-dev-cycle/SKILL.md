@@ -350,6 +350,7 @@ From the machine the work is on:
 	2026-11-30. So write every fraction a .vp or `root.inc` uses as one
 	both readers take alike, and prove it by `/bin/rm -f obj/make_vp` and
 	a second `make all boot`: `make -v 1` then says all were assembled.
+
 2.	`echo "lint" | ./run_tui.sh -n 0 -f`, it must say `lint: clean`. A
 	mismatch in a function you changed on purpose is written back with
 	`files obj/vp/ | trace -i -l -w`, and `lint` again.
@@ -500,6 +501,7 @@ after it was let go of.
 	`make all boot validate` on the M4 adds the heap, dead object and
 	stack checks, then `make all boot` puts the normal image back.
 	Emulator runs are for overnight.
+
 2.	If it is only on the emulator, it reproduces in seconds when it is a
 	crash. A SIGSEGV handler put into `vp64()` in src/host/vp64.cpp for
 	the hunt, not committed, says the last pcs and every list form the VP
@@ -511,12 +513,14 @@ after it was let go of.
 	11, `sr` 12 to 15; at a call `[r15]` is the pushed pc. A virtual call
 	one slot past a short vtable is a primitive given the wrong type: the
 	fault is in Lisp, not vp64.cpp. Take the handler out after.
+
 3.	A native node that dies with no word on Linux: `sysctl -w
 	kernel.print-fatal-signals=1` puts the signal and registers in dmesg,
 	`ulimit -c unlimited` and a `kernel.core_pattern` give a core. In gdb
 	a frame of `??` is VP code: dump the memory round pc and the link
 	register, the nearest `path/name` string before each names the
 	function. Put both settings back after.
+
 4.	A guarded run that times out leaves its nodes up, and they take the
 	next run's batches. `pgrep -fl boot_image`, kill the VP64 and solo
 	ones, keep the standing member, `chrysalisp -shm_sweep`.

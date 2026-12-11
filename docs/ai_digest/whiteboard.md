@@ -462,22 +462,30 @@ time:
 * A tap toggles the one thing tapped, in any mode. A box in select mode
   replaces the user's own selection with what it touches; a tap on nothing
   is such a box.
+
 * Taps and presses are on ink only, `(cwb-hit)` with its slack. No box,
   bounds or broad phase takes a press.
+
 * A hand pressed on a thing its user holds has all they hold. Pressed on
   one they do not, it has that one alone, picked up only while held,
   `+stroke_solo`, and put down again unless it was a tap: a drag moves and
   selects nothing.
+
 * A loose group, several selected, is not a shape: a line round each and
   a square box round all, no handles, `(. handles :spots)` only for one
   thing. Two fingers on it only move it, by their middle.
+
 * A strong group is one thing: its own box and handles, no member lines.
+
 * A box is always a rectangle, turned and sized, never slanted: there is
   no handle for a slant, and a place has none, `(board-item-frame)`.
+
 * With angles that snap, a turn snaps the angle a thing is at, not how far
   it is turned: anything can be brought back to square.
+
 * An undo or redo is of the document, strong groups and all, and lets go
   of every selection.
+
 * A bite cuts all it goes over. What it leaves of a stroked shape is two
   polygons, no group; of a selected one, both selected.
 
@@ -1208,16 +1216,19 @@ joined holds the document to draw it.
 1. Who made a thing, kept on it, and what a user may do (item 59). Built:
 `:user` on an item, `(. board :user_of event)`, `(. board :appoint event)`,
 an eraser that keeps to its own, `tests/system/test_cwb_users.lisp`.
+
 2. Universal input: the canvas an object, input vectors, the pair rule in one
 place, tap and draw. Built so far: a pair is two contacts of one touch
 device, on an instrument, a shape and the board; an instrument's edge draws
 for any contact but the eraser and its body is the first device's; a tap,
 `+board_tap_time` and `+board_tap_near`, on a thing toggles its select mode
 whatever the contact draws, on nothing a dot.
+
 3. Select mode on things, and actions on a user's own. Built so far: a thing
 tapped remembers who, `(. board :selected_by user)`; drawing no longer lets
 go of what is selected. The actions still take all that is selected, till
 the binders say who pressed them.
+
 4. The binders: the toolbar and floating menus, bindings by device and
 buttons, saved by user. Built so far: a window keeps who pressed a view,
 `:pressed_by`; the ink, tool and width bars bind it, `(. bindings :set)`,
@@ -1228,11 +1239,14 @@ device in its own place on a floating menu and under each button of the
 bars, `(. board :device_slot)`, on what it uses, its own or the board's,
 `(. board :device_uses)`; the mouse's and touch's
 bindings kept with the app's state, a pen's not, its number is a sitting's.
+
 5. Two layers in flight. Built: each thing in flight is behind or in front as
 its own hand took it, `(. board :fly)`, `(. board :back?)`, and the app has
 a canvas for each, `*flight*` in front and `*flight_b*` behind, in an order
 that never changes.
+
 6. No layers in the document. Built: a file is one list of items.
+
 7. The shared board. Built, first stage: `lib/cwb/share.inc`, deltas by
 state for each board sent to, what is being drawn and what a hand holds
 going with them, first come first served for holds, the host's word final;
@@ -1242,6 +1256,7 @@ ids and users from bases of its own, a joined board may not save or undo,
 the title says shared, joined or invited. `tests/system/test_cwb_share.lisp`.
 Not yet: the host's switch to let a copy be saved, the session tried
 between two machines.
+
 8. The host change, with Chris's desktop free.
 
 ### Input as maps and handlers
@@ -1300,8 +1315,10 @@ do with a hand on them.
 **The flow.**
 
 * The events of every device come in at the top, as one vector.
+
 * The distributor, the `Stage`, gives each contact to what it lands on and
 keeps it there till it lifts, the landing lock. That is there now.
+
 * What no object takes is the canvas's, Chris: "Events in the input
 vector that miss all the objects, hit the canvas and stroke/erase etc...
 the canvas is just the backmost actor in the scene". That is the `Surface`.
@@ -1311,6 +1328,7 @@ a tap will bring up the menu, or a stroke will add a stroke or drag out a
 shape". A shape picks itself up: a drag on it held is a move, two a turn
 and a size, and its handles are its own. Today the `Surface` hit tests
 the shapes and turns a pen into a hand; that goes.
+
 * Each object turns its own contacts into what happens to the document:
 the paper into a stroke or a shape put in, a thing picked up into a move,
 a turn or a size, a ruler into a line along its edge, a menu into a pick,

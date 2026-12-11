@@ -188,14 +188,17 @@ a function named `handler`.
 		processed.
 
 	* **Tag boundaries (`^\\s*``` `):**
+
 		* For `:text`, encountering a fence tag flushes any accumulated prose lines
 			into an `Md` widget, extracts the new section type (e.g., `:vdu`, `:file`,
 			or defaulting to `:code` if no tag is specified), and returns that new state.
+
 		* For active block handlers (e.g. `:vdu`, `:code`, `:file`, `:widget`), the
 			closing fence tag finalizes any accumulated stream content or pending
 			widgets, adds them to `page`, resets working buffers, and returns `:text`.
 
 	* **Section content:**
+
 		* The handler processes or streams the incoming line (for example, into
 			`*mem_stream*` or a local list) and returns `current_state` to remain active.
 
@@ -323,9 +326,12 @@ The Docs application provides nine dedicated section handlers:
 
 * **Coordinated Event Multiplexing (`task-mboxes`):**
 	The main loop in `apps/desktop/docs/app.lisp` listens on three coordinated mailboxes:
+
 	* `+select_main`: Handles window events (resize, minimize, maximize, close), navigation
 		toolbar buttons, and file tree selections.
+
 	* `+select_tip`: Dispatches tooltip timers when hovering over views or controls.
+
 	* `+select_embedded`: Dedicated event routing for embedded interactive widgets,
 		ensuring embedded UI clicks and actions are processed internally without leaking into
 		the Docs window controls.
@@ -337,10 +343,12 @@ The Docs application provides nine dedicated section handlers:
 	the file's previous vertical scroll position is restored from the `scroll_pos` `Fmap`.
 
 * **Two-Tiered Distributed Search (`search.inc`):**
+
 	* **Global Cluster Document Search:** Entering text in `*find_text*` invokes
 		`find-global`, which runs a parallel `pipe-farm` of `cmd/grep.lisp` tasks across all
 		`.md` files in `docs/`. Matching documents are highlighted in the `*file_selector*`
 		tree in real-time.
+
 	* **In-Page Word Search:** `find-update` searches through `*search_widgets*`
 		(the list of `Text` word widgets gathered via `(. md :get_search_widgets)`
 		from all `Md` components on the page). It evaluates matches using `query`

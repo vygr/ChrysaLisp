@@ -23,6 +23,7 @@ Its width and height in metres, its corner at 0 0, and its layers in the
 order drawn, each one of:
 
 * `(:fill argb path)`: the path filled.
+
 * `(:stroke argb metres pixels least join cap path)`: the path stroked
   metres wide at the plan's scale, and pixels more, never less than least
   pixels, each a fixed; join `:round` or `:miter`, cap `:round`, `:butt` or
@@ -36,9 +37,12 @@ it.
 
 * `(plan-fit plan width height margin) -> fit`: the plan fitted into a
   canvas, its shape kept, in the middle, margin pixels round it.
+
 * `(plan-draw canvas plan fit)`: each layer drawn.
+
 * `(plan-point fit x y) -> (x y)`: a place on the plan, metres, on the
   canvas.
+
 * `(plan-dot canvas fit x y argb rim [size])`: a car, a dot of its colour
   ringed in rim, size times as big.
 

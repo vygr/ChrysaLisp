@@ -23,8 +23,10 @@ a record, and not used.
 A node runs 100% native code or 100% emulated, VP64. Never both at once.
 
 * A native node is as a node is now.
+
 * An emulated node runs the VP64 image, as `-e` does now. It is for install,
   and for a CPU we have no translator for, which runs as a VP64 node.
+
 * A network can have both kinds of node working together.
 
 ## The Baseline
@@ -75,6 +77,7 @@ Two separate things.
   translator, and nothing else, so its result is cached by those, in memory
   and on the machine's own storage where that is allowed, and the work can
   be shared out over the nodes of a machine.
+
 * Linking binds those names, in the context of a task: its own function
   server, then the node's. One translated function can be linked to
   different functions for different tasks. Linking is done on the node, in
@@ -109,12 +112,15 @@ no message.
 A bind looks for a function in this order:
 
 1. The function list: it is there, it is bound.
+
 2. A native on the machine: a translation cached for its CPU and ABI, or
    one made by hand for this CPU, loaded as a load from `obj/` is now. The
    translator is only ever called when there is none: a native made by hand
    is never replaced by one translated.
+
 3. Its VP on the machine: the loader translates it, in the bind, and places
    it.
+
 4. Its VP not on the machine, the code of another system: the task's
    `(ffi)` has it made ready first, by `@Source`, and waits for it, below.
 
@@ -178,9 +184,11 @@ give:
 
 * The task waits in its own bind: it asks its node's `@Source` and waits on
   its own mailbox, and nothing else of the node waits with it.
+
 * Closure first: `@Source` works from the originator's manifest, the whole
   chain, and gives every native the node has not; the task places them all
   in its server, `(task-place)`, and then binds.
+
 * Silence dissolves it: the ask gives up when nothing is heard for its
   time, and the `(ffi)` fails; one after asks again. Nothing waits for ever.
 
@@ -195,6 +203,7 @@ where a fault hangs the node. Not worth it.
 A task binds to two sources:
 
 1. Source 0, the baseline.
+
 2. Its originator, the system that sent it, with its own function list,
    named by its system id.
 
@@ -225,8 +234,10 @@ system as the originator.
   place a miss is caught: the bind is tried, and on a miss the local
   `@Source` is asked for the function, what it is given is placed, and the
   bind is tried again. No application changes for it.
+
 * `(source-task)` keeps one meaning: a task that may be sent to another
   system, whose code is read from home.
+
 * What a system has that is not the baseline is linked in the function
   server named by its system id, on each node, so every task of it there
   shares one copy. Server zero stays the baseline alone.
@@ -290,12 +301,15 @@ a file and all it imports and keeping the answers,
 emulator on every host, the Pi's had only stale files. The rest:
 
 * Compiling apart from translating and saving: done, `(vp-compile)`.
+
 * The kernel query for a system's `@Source`, and the retry by it: done,
   [source_service.md](source_service.md).
+
 * The translators in VP, VP binary in and native out: done,
   [vp_translation.md](vp_translation.md). The VP64 image carries all of
   them, so install translates with no Lisp. Since 2026-11-07 they take VP
   text, parsed by `lib/trans/vp_parse.vp`, which the VP64 image carries too.
+
 * The bind that translates, for server zero: done. A build keeps each
   function's VP binary beside its native, `obj/<cpu>/<abi>/<name>.vpb`;
   the translator has a call with no Lisp, `:r0` 0, the binary and its
@@ -305,18 +319,25 @@ emulator on every host, the Pi's had only stale files. The rest:
   `tests/system/test_bind_translate.lisp`. Since 2026-11-07 there is no
   `.vpb`: the loader finds the function's entry in a bundle of its folder in
   `obj/vp/`, `(:sys_load :vp_find)`, and the translator is given its text.
+
 * Install, and a build, translating no more than the native image holds,
   the rest left to the binds.
+
 * VP sent between systems as VP binary, not as text: done, `@Source`'s
   `$` answer, translated where it lands with no parse. Replaced 2026-11-07:
   VP text is the one form, the `$` answer is the text of the entries, and
   the translator parses it where it lands.
+
 * The bind that waits: not needed, `(ffi)`'s `(source-native)` does it, [A
   Bind That Waits](#a-bind-that-waits).
+
 * The jobs for compile, with their destinations, `@Source` only keeping the
   books.
+
 * Applications: `(ffi)` asks `@Source` on a miss, install and `make` build
   only the baseline, `make apps` and the applications' products in `obj/`
   go.
+
 * A translation cache in memory, for a machine that may not keep one on disk.
+
 * Network install.

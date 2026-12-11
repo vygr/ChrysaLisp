@@ -341,6 +341,7 @@ The client offers two versions to talk:
   `lib/crypto/chacha20.inc`, `poly1305.inc` and `aead.inc`, RFC 8439, and keys
   by HKDF over HMAC-SHA-256 (`lib/crypto/hkdf.inc`, RFC 5869) with the labels
   of RFC 8446 section 7.1.
+
 * **TLS 1.2** (RFC 5246): ECDHE, over X25519 or P-256, with
   ChaCha20-Poly1305 or AES-128-GCM (`lib/crypto/gcm.inc`), the server's key
   RSA or ECDSA, the 1.2 PRF of SHA-256, and the extended master secret of
@@ -359,12 +360,15 @@ ServerHello's share, and derives the handshake keys. Then, in the sealed
 records, it reads:
 
 1. **EncryptedExtensions**, added to the transcript.
+
 2. **Certificate**, the server's chain, each certificate read by
    `x509-parse`, and checked by `x509-chain-check` (section 5.3).
+
 3. **CertificateVerify**, a signature over the transcript so far by the key
    in the server's own certificate: proof the server holds the private key.
    ECDSA on P-256 and P-384, RSA-PSS and Ed25519 are understood
    (`tls-scheme`).
+
 4. **Finished**, an HMAC over the transcript, which proves both sides
    derived the same keys and saw the same handshake.
 
@@ -389,13 +393,17 @@ A connection is refused unless:
 
 * the first certificate is for the host asked for, by one of its names, a
   `*.` name covering one label more;
+
 * each certificate is issued by the next one sent, by name and by a
   signature that checks, up to one issued by a root (or itself a root);
+
 * the roots are those the host machine keeps, read once per task from the
   first of `/etc/ssl/cert.pem`, `/etc/ssl/certs/ca-certificates.crt` or
   `/etc/pki/tls/certs/ca-bundle.crt`;
+
 * every certificate on the way is in date, and every one above the server's
   may issue others;
+
 * the server signed the handshake with its certificate's key.
 
 The signatures are checked by `lib/crypto/ecdsa.inc` and `lib/crypto/rsa.inc`
@@ -442,6 +450,7 @@ not known.
   names are gone, the error goes into the form, and the stream says nothing.
   `tls-open` is therefore defined after the module's `env-pop`. `cmd/check.lisp`
   now reports this.
+
 * **What a server sends is not trusted.** Lengths in a certificate or a
   handshake message are checked before any index is taken.
 

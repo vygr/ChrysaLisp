@@ -26,9 +26,12 @@ c planes of h by w, and its loss last if it is not the one most are:
 
 * `(:dense width act [name])`: a layer of units, each of every number
   before it.
+
 * `(:conv filters k act [:pad p] [:stride s] [:name n])`: filters k by k
   across all the planes before.
+
 * `(:pool q [:name n])`: the average of each q by q block.
+
 * `(:loss kind)`: `:cross_entropy`, the default, of chances, softmax the
   last layer's and no other's; or `:mse`, half the sum of the squares of
   how far each output is from what it should be, of a last layer of any
@@ -45,24 +48,30 @@ there is none of, softmax anywhere but last of cross entropy, softmax of
   `:floats` as a GPU has them. `(nn-params model)` how many numbers it
   has, `(nn-ins)` `(nn-outs)`, `(nn-kind)`, `(nn-loss-kind)`,
   `(nn-description)` what it was made of.
+
 * `(nn-init model) -> params`: its numbers at random, one vector, each
   layer spread by how many feed a unit.
+
 * `(nn-net model params) -> net`: the params as each layer's rows, the
   shape the sums take. `(nn-flat net)` them as one vector again.
+
 * `(nn-scratch model)`: what a sample's sums are worked in, made once.
 
 ## Forward and back
 
 * `(nn-forward model net x scratch) -> outputs`: a sample through it.
+
 * `(nn-backward model net grads x scratch target) -> loss`: after its
   forward, the gradient of its loss added to grads, `(nn-zeros model)`
   made once and `(nn-clear grads)` between batches: the target a label,
   an index, of `:cross_entropy`, the numbers each output should be of
   `:mse`.
+
 * `(nn-backward-error model net grads x scratch e) -> grads`: the gradient
   of any loss at all, e how it grows with each output, taken back through
   the last layer's activation, not softmax. A loss of its own, or one of
   reinforcement learning, is given its gradients so.
+
 * `(nn-loss outputs label)`, `(nn-loss-mse outputs target)`: the losses.
 
 Training on a GPU, `lib/nn/gpu.inc`, sums the cross entropy only; a model

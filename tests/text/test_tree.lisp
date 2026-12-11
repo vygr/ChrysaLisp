@@ -83,8 +83,10 @@
 ;node has gone and starts it again beside itself, (test-farm-told). The
 ;paths as the files command prints them, with no ./ before: check knows
 ;what a file is given by another from its path
-(defq tt_said (list) tt_parts (partition (map (# (if (starts-with "./" %0) (slice %0 2 -1) %0))
-	(files-all "." '(".vp" ".inc" ".lisp" ".shader"))) 150))
+;and the docs, less those of deps/, other projects'
+(defq tt_said (list) tt_parts (partition (filter (# (not (starts-with "deps/" %0)))
+	(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0))
+		(files-all "." '(".vp" ".inc" ".lisp" ".shader" ".md")))) 150))
 (each (lambda (part)
 		(pipe-run (cat "check -j 40 " (join part " ")) (# (push tt_said %0)))
 		(test-note (cat "check, part " (str (inc (!))) " of " (str (length tt_parts)))))
@@ -203,6 +205,16 @@
 (assert-eq "layout: a file that does not end with a line feed"
 	(cat tt_file " (1) layout: the file does not end with a line feed")
 	(first (filter (const nempty?) (split (join tt_said "") tt_lf))))
+(defq tt_doc "tests/scratch/tmp_check_test.md" tt_said (list))
+(save (apply (const cat) (map (# (cat %0 tt_lf)) (list "# A heading" "*\tunder a heading" "" "Text."
+		"*\tafter text" "\tits second line" "\t*\ta sub-item" "" "*\tspaced" "1. a number" "- a dash"
+		"```" "*\tin code" "```" "*\tafter code" "**Bold** text"))) tt_doc)
+(pipe-run (cat "check -c bullets " tt_doc) (# (push tt_said %0)))
+(assert-list-eq "bullets: an item of a list, a sub-item, a number or a dash, after a line of text or code; not under a heading, after a blank line, in code, nor bold text"
+	(map (# (cat "(" (str %0) ") bullets: an item of a list with no blank line before it, the tree's docs have one before each"))
+		'(5 7 10 11 15))
+	(map (# (slice %0 (inc (length tt_doc)) -1)) (filter (const nempty?) (split (join tt_said "") tt_lf))))
+(pipe-run (cat "rm " tt_doc) (lambda (&ignore) :nil))
 (assert-list-eq "class: a string of characters not in order, given where a class is looked up; one in order, one of one, and a (char-class) are not"
 	(list "(2) class: \qba\q given to (bskip) is not in order, (char-class \qba\q)"
 		"(5) class: \q ;\\t\q given to (trim) is not in order, (char-class \q ;\\t\q)")

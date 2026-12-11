@@ -182,10 +182,13 @@ Drives multi-frame sprite atlas animations:
 *	**Local Variables:** `speed`, `table`, `count`, `index`, `loop`.
 
 *	**Termination Contract:**
+
 	*	Terminal `-1`: Automatically invokes `(. this :sp_kill)`.
+
 	*	Non-looping (`loop` is `:nil`): When the last frame is reached,
 		sets `speed` to `0` and `table` to `:nil`, allowing controllers to
 		detect completion via `(nil? (get 'table at_comp))`.
+
 	*	Looping (`loop` is `:t`): Automatically wraps `index` to 0.
 
 ```vdu
@@ -228,13 +231,16 @@ Executes collision checks at a specific point in the component pipeline:
 *	**Local Variables:** `layer`, `type`, `table`.
 
 *	**Collision Primitives:**
+
 	*	`(sprite-collide layer x y w h type &optional ignore)`: Scans `layer`
 		for the first live sprite overlapping bounding box `(x y w h)` matching
 		`type` mask.
 
 *	**Dispatch Logic:**
+
 	*	If `table` is a list, indexes by target type bit:
 		`(log2 (get :sp_type hit))`.
+
 	*	If `table` is a function, calls `(table this hit)` directly.
 
 ```vdu
