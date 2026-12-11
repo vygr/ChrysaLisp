@@ -26,9 +26,11 @@
 ;Not Raymarch: it makes its whole film, seconds of the GPU or every node,
 ;and its window draws only that. Not Benchmark: its work is a build of the
 ;whole system, as make test, which writes every native of the tree the
-;tests are running in
+;tests are running in. Not Telemetry: it gives each driver of the roster
+;the colour it races in as it opens, and writes apps/demos/drive/drivers.tre,
+;a file of the tree, when one differs
 (defq al_skip (cat (list "system/login" "system/logout" "system/launcher" "system/wallpaper" "demos/raymarch"
-			"tools/benchmark")
+			"tools/benchmark" "science/telemetry")
 		(get :launcher_auto_apps *env*))
 	al_apps (sort (filter (lambda (app) (not (find app al_skip)))
 			(map (# (slice %0 5 -10)) (filter (# (= (length (split %0 "/")) 4)) (files-all "apps" '("app.lisp"))))))
