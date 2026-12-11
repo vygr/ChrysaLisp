@@ -30,25 +30,43 @@ docs/diagrams/regexp_pipeline.cwb
 ### NFA Instructions
 
 The tokenizer's `:lit`, `:wild`, `:class` and `:assert` tokens are not
-instructions; `compile` turns each into one. The compiled "meta" object is a
-list of `(test offset ...)`: `test` is a form on `s`, the character at the
-position, and when it holds the character is taken and the offsets say
-where to go next. An offset can itself be a form, and one that gives `:nil`
-goes nowhere.
+instructions; `compile` turns each into one. The compiled graph is a list
+of elements, each its kind, `lib/text/regexp_ops.inc`, then what that kind
+takes:
 
-* `((bfind s char) 1)`: Match a literal character.
+* `(+rx_in class)`: Take a character of a `char-class`, a literal being a
+  class of one character, and `(+rx_out class)` one not in it.
 
-* `(:t 1)`: Match any character.
+* `(+rx_any)`: Take any character.
 
-* `((bfind s class) 1)`: Match a character of an optimized `char-class`,
-  and `((if (bfind s class) :nil :t) 1)` one that is not in it.
+* `(+rx_split offset1 [offset2])`: Take no character, a split or a jump to
+  the elements at those offsets, used for loops, branches and quantifiers.
 
-* `(:nil offset1 [offset2])`: A test of `:nil` takes no character: a split
-  or jump used to implement loops, branches, and quantifiers.
+* `(+rx_bol)`, `(+rx_eol)`, `(+rx_word)`: An anchor, `^` (start), `$` (end
+  of the text or of a line), or `!` (a whole word's edge), passed only where
+  it holds.
 
-* `(:nil (if test 1))`: An anchor, `^` (start), `$` (end), or `!` (word
-  boundary), a step taken only where its test holds. The capture brackets
-  are `:nil` steps too, whose offsets note the position.
+* `(+rx_open slot)` and `(+rx_close slot)`: A group's start and end, noting
+  the position in that slot of the way's trace.
+
+### The Run: A Native Over A Program
+
+The graph is made a program, four longs an element, a class as its place in
+a list of classes, and the run is one VP function of `lib/text/lisp.vp`,
+`regexp-search`, from one place of the text. Every thread of a step is
+tested against the character in order, and every way on from one that
+passes is followed to the tests it reaches, the threads of the next step,
+once each a step; a way that reaches the end of the program is a match,
+and the last found is the one given. Each way carries its own trace of the
+groups, so a way tried and given up leaves nothing in another's. The
+program is data, kept with the pattern and gone with the task: nothing is
+assembled for a pattern, and no file is made of one.
+
+Where a match may begin is worked out as the pattern compiles: every way
+out of the start that takes no character, to the tests it reaches, their
+classes together. One native skip, `bskipn`, takes a search to each place a
+match may begin, and only a pattern that may begin with any character, or
+take none, is tried at every place.
 
 ## Quantifiers: Greedy and Lazy
 
@@ -59,7 +77,7 @@ ChrysaLisp supports both greedy (matching as much as possible) and lazy
 
 * **Lazy:** `*?`, `+?`, `??`.
 
-The lazy behavior is achieved by the order of offsets in the `(:nil ...)` split
+The lazy behavior is achieved by the order of offsets in the `+rx_split`
 instructions during compilation. By swapping the priority of the loop vs. the
 exit branch in the NFA, the engine naturally finds the shortest or longest
 match.
