@@ -73,10 +73,14 @@
 		(write-line stream (cat "```" +LF))))
 
 (defun sanitize (_)
+	;each once, less the assembler's, the translators' and the keys', and
+	;what is tried out in tests/scratch/, not the tree's: its file named
+	;spread_lisp.inc was taken for a lisp.inc, and its functions put in
+	;functions.md
 	(defq out (cap (length _) (list)))
 	(. (reduce (# (. %0 :insert %1)) _ (Fset 31)) :each
 		(# (unless (some (lambda (_) (starts-with _ %0))
-					'("lib/asm/" "lib/trans/" "lib/keys/"))
+					'("lib/asm/" "lib/trans/" "lib/keys/" "tests/scratch/"))
 				(push out %0)))) out)
 
 (defq +field_types ''("byte" "ubyte" "short" "ushort" "int" "uint" "long" "ulong" "ptr" "pptr"

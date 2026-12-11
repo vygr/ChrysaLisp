@@ -8700,20 +8700,6 @@ for each place on to its neighbours, the way from it the true distance,
 corners and all; down and back, twice, in VP. In place
 ```
 
-### land-spread-lisp
-
-```code
-(land-spread vals w cell slope up)
-
-a grid of w by w values, cell apart, those set its seeds and the rest
-none, +land_no_hi, or with up +land_no_lo: each place given the lowest
-of every seed's value and slope a metre the way from it, or with up the
-highest less it, so nowhere is it steeper than slope, and the land of
-two lines meets with no step. Each pass carries the seed that is best
-for each place on to its neighbours, the way from it the true distance,
-corners and all; down and back, twice. In place
-```
-
 ### lay-all
 
 ```code
