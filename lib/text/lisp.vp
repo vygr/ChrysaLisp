@@ -224,8 +224,9 @@
 (defun rx-expand (target targetn ex)
 	;every way on from the records of the stack, last first, to the tests
 	;they reach, each a thread of target once a step, or to the end of the
-	;program, a match. A split's first way goes in the record's place and its
-	;second after it, so the second is taken first, as the Lisp engine had it
+	;program, a match. A record is the element it is at, where its match
+	;began, then its trace. A split's first way goes in the record's place and
+	;its second after it, so the second is taken first
 	(loop-start ex)
 		(assign '((:rsp slot_sp)) '(:r7))
 		(breakif '(:r7 = 0) ex)
@@ -236,9 +237,9 @@
 		(vp-add-rr :r9 :r8)
 		(assign '((:r8 0) (:rsp slot_len)) '(:r10 :r11))
 		(vpif '(:r10 = :r11))
-			;the end of the program, a match: its end and its groups, and no
-			;more ways of this one
-			(assign '((:rsp slot_si) (:rsp slot_endtr) (:rsp slot_slots)) '(:r12 :r13 :r14))
+			;the end of the program, a match: where it began, its end and its
+			;groups, and no more ways of this one
+			(assign '((:rsp slot_si) (:rsp slot_endtr) (:rsp slot_pay)) '(:r12 :r13 :r14))
 			(assign '(:r12) '((:rsp slot_end)))
 			(vp-add-cr +long_size :r8)
 			(rx-copy :r8 :r13 :r14 :r9)
@@ -268,7 +269,7 @@
 			(assign '(:r9 :r10) `((:rsp ,targetn) (:r11 0)))
 			(vp-add-cr +long_size :r8)
 			(vp-add-cr +long_size :r11)
-			(assign '((:rsp slot_slots)) '(:r14))
+			(assign '((:rsp slot_pay)) '(:r14))
 			(rx-copy :r8 :r11 :r14 :r9)
 		(elseif `(:r13 = ,+rx_split))
 			;a split: its first way in the record's place, its second after it
@@ -297,14 +298,14 @@
 			(assign '(:r7) '((:rsp slot_sp)))
 			(vp-add-cr +long_size :r8)
 			(vp-add-cr +long_size :r14)
-			(assign '((:rsp slot_slots)) '(:r11))
+			(assign '((:rsp slot_pay)) '(:r11))
 			(rx-copy :r8 :r14 :r11 :r9)
 		(elseif `(:r13 >= ,+rx_open))
 			;a group's edge: where it is, in its slot of this way's trace
 			(assign '((:r12 8) (:rsp slot_si)) '(:r9 :r11))
 			(vp-shl-cr 3 :r9)
 			(vp-add-rr :r8 :r9)
-			(assign '(:r11) '((:r9 8)))
+			(assign '(:r11) '((:r9 16)))
 			(rx-on)
 		(elseif `(:r13 = ,+rx_bol))
 			;^, at the start of the text
@@ -353,37 +354,46 @@
 	;trashes
 	;:r1-:r14, :d0-:d15
 
-	;a regexp's search from one place of a text, the engine of
-	;lib/text/regexp.inc: every thread of a step tested against the character,
-	;in order, and every way on from one that passes followed to the tests it
-	;reaches, the threads of the next step, until none is left or the text
-	;ends. A way that reaches the end of the program is a match, the last
-	;found the one given. Each way keeps its own trace of the groups' edges,
-	;a slot each, -1 a group not reached
+	;a regexp's search of a text from a place, the engine of
+	;lib/text/regexp.inc, in one pass: at each place a match may begin a
+	;thread of it starts, behind every thread already running, and each step
+	;every thread is tested against the character in order and every way on
+	;from one that passes is followed to the tests it reaches, the threads of
+	;the next step, once each a step. A way that reaches the end of the
+	;program is a match, and every thread behind it is let go, those of the
+	;places after its start too: the leftmost match, and of it the last
+	;found. Each way keeps where its match began and its own trace of the
+	;groups' edges, a slot each, -1 a group not reached. Where no thread is
+	;running, the places a match may not begin are passed over by the
+	;pattern's first set, way 1 a character in cls, 2 one not in it, 0 any
 
 	(structure slot 0
-		(ptr this args text prog cls block cur nxt stack endtr seen)
-		(long tl len slots rsize cap si s end step curn nxtn sp matched over i))
+		(ptr this args text prog cls block cur nxt stack endtr seen first)
+		(long tl len slots pay rsize cap si s end step curn nxtn sp matched over i way))
 
 	(entry '(:r0 :r1))
 
-	(gotoif-lisp-args-sig 'error :r1 5)
+	(gotoif-lisp-args-sig 'error :r1 7)
 
 	(vp-alloc slot_size)
 	(assign '(:r0 :r1) '((:rsp slot_this) (:rsp slot_args)))
-	(list-bind-args :r1 '(:r2 :r3 :r4 :r5 :r6) '(:obj :obj :obj :num :num))
-	(assign '(:r2 :r5 :r6) '((:rsp slot_text) (:rsp slot_si) (:rsp slot_slots)))
+	(list-bind-args :r1 '(:r2 :r3 :r4 :r5 :r6 :r7 :r8) '(:obj :obj :obj :num :num :num :obj))
+	(assign '(:r2 :r5 :r6 :r7 :r8)
+		'((:rsp slot_text) (:rsp slot_si) (:rsp slot_slots) (:rsp slot_way) (:rsp slot_first)))
 	(assign '((:r2 +str_length) (:r3 +array_length) (:r3 +array_begin) (:r4 +array_begin))
 		'(:r7 :r8 :r9 :r10))
 	(vp-shr-cr 2 :r8)
 	(assign '(:r7 :r8 :r9 :r10) '((:rsp slot_tl) (:rsp slot_len) (:rsp slot_prog) (:rsp slot_cls)))
-	(vp-lea-rcr :r6 1 :r11)
+	;a record: the element, where its match began, then the trace
+	(vp-lea-rcr :r6 1 :r12)
+	(assign '(:r12) '((:rsp slot_pay)))
+	(vp-lea-rcr :r6 2 :r11)
 	(vp-shl-cr 3 :r11)
 	(vp-lea-rrr :r8 :r8 :r12)
 	(vp-add-cr 4 :r12)
 	(assign '(:r11 :r12) '((:rsp slot_rsize) (:rsp slot_cap)))
-	;the two thread lists, the stack, the trace of a match, and the step
-	;each element was last made a thread at
+	;the two thread lists, the stack, the match kept, and the step each
+	;element was last made a thread at
 	(vp-lea-rrr :r8 :r8 :r13)
 	(vp-add-rr :r12 :r13)
 	(vp-add-cr 1 :r13)
@@ -415,40 +425,71 @@
 	(vp-cpy-cr 1 :r11)
 	(assign '(:r9 :r10 :r10 :r11 :r10 :r10)
 		'((:rsp slot_end) (:rsp slot_over) (:rsp slot_matched) (:rsp slot_step) (:rsp slot_curn) (:rsp slot_sp)))
-	;the character before the start, a space at the start of the text
-	(assign '((:rsp slot_si) (:rsp slot_text)) '(:r9 :r11))
-	(vp-cpy-cr 32 :r10)
-	(vpif '(:r9 > 0))
-		(vp-add-rr :r9 :r11)
-		(assign `((:r11 ,(dec +str_data) ub)) '(:r10))
-	(endif)
-	(assign '(:r10) '((:rsp slot_s)))
-	;the first element: a test is the one thread, else every way on from it
-	(assign '((:rsp slot_prog)) '(:r12))
-	(assign '((:r12 0)) '(:r13))
-	(vpif `(:r13 <= ,+rx_any))
-		(assign '((:rsp slot_cur)) '(:r8))
-		(vp-cpy-cr 1 :r9)
-		(assign '(:r9) '((:rsp slot_curn)))
-	(else)
-		(assign '((:rsp slot_stack)) '(:r8))
-		(vp-cpy-cr 1 :r9)
-		(assign '(:r9) '((:rsp slot_sp)))
-	(endif)
-	(vp-xor-rr :r9 :r9)
-	(assign '(:r9) '((:r8 0)))
-	(vp-cpy-cr -1 :r9)
-	(assign '((:rsp slot_slots)) '(:r11))
-	(loop-start)
-		(vp-add-cr +long_size :r8)
-		(assign '(:r9) '((:r8 0)))
-		(vp-sub-cr 1 :r11)
-	(loop-until '(:r11 = 0))
-	(rx-expand 'slot_cur 'slot_curn 'first)
-	;a step each character, while there are threads
-	(loop-start 'steps)
-		(assign '((:rsp slot_curn) (:rsp slot_si) (:rsp slot_tl)) '(:r7 :r9 :r11))
-		(breakif '(:r7 = 0) '(:r9 >= :r11) 'steps)
+	;a place each time round, a char each step
+	(loop-start 'places)
+		(assign '((:rsp slot_end)) '(:r9))
+		(vpif '(:r9 < 0))
+			;no match yet: a thread starts here, where one may
+			(assign '((:rsp slot_way) (:rsp slot_curn)) '(:r9 :r10))
+			(vpif '(:r9 /= 0) '(:r10 = 0))
+				;no thread running: on to the next place the first set allows
+				(loop-start 'skip)
+					(assign '((:rsp slot_si) (:rsp slot_tl)) '(:r9 :r11))
+					(breakif '(:r9 >= :r11) 'skip)
+					(assign '((:rsp slot_text)) '(:r12))
+					(vp-add-rr :r9 :r12)
+					(assign '((:r12 +str_data ub) (:rsp slot_first)) '(:r1 :r0))
+					(call :str :bfind '(:r0 :r1) '(& & :r2))
+					(assign '((:rsp slot_way)) '(:r9))
+					(vpif '(:r9 = 1))
+						(breakif '(:r2 >= 0) 'skip)
+					(else)
+						(breakif '(:r2 < 0) 'skip)
+					(endif)
+					(assign '((:rsp slot_si)) '(:r9))
+					(vp-add-cr 1 :r9)
+					(assign '(:r9) '((:rsp slot_si)))
+				(loop-end)
+				;the first set takes a character, so none at the end
+				(assign '((:rsp slot_si) (:rsp slot_tl)) '(:r9 :r11))
+				(breakif '(:r9 >= :r11) 'places)
+			(endif)
+			;the character before the place, a space at the start of the text
+			(assign '((:rsp slot_si) (:rsp slot_text)) '(:r9 :r11))
+			(vp-cpy-cr 32 :r10)
+			(vpif '(:r9 > 0))
+				(vp-add-rr :r9 :r11)
+				(assign `((:r11 ,(dec +str_data) ub)) '(:r10))
+			(endif)
+			(assign '(:r10) '((:rsp slot_s)))
+			;a thread of this place, behind the rest: from the first element,
+			;the place its start, every group not reached
+			(assign '((:rsp slot_stack) (:rsp slot_si)) '(:r8 :r10))
+			(vp-xor-rr :r9 :r9)
+			(assign '(:r9 :r10) '((:r8 0) (:r8 8)))
+			(vp-add-cr 8 :r8)
+			(vp-cpy-cr -1 :r9)
+			(assign '((:rsp slot_slots)) '(:r11))
+			(loop-start)
+				(vp-add-cr +long_size :r8)
+				(assign '(:r9) '((:r8 0)))
+				(vp-sub-cr 1 :r11)
+			(loop-until '(:r11 = 0))
+			(vp-cpy-cr 1 :r9)
+			(assign '(:r9) '((:rsp slot_sp)))
+			(rx-expand 'slot_cur 'slot_curn 'start)
+		(endif)
+		;stop at the end of the text, or with no thread and a match had
+		(assign '((:rsp slot_si) (:rsp slot_tl) (:rsp slot_curn) (:rsp slot_end)) '(:r9 :r11 :r7 :r12))
+		(breakif '(:r9 >= :r11) 'places)
+		(vpif '(:r7 = 0))
+			(breakif '(:r12 >= 0) 'places)
+			;none here, the next place
+			(vp-add-cr 1 :r9)
+			(assign '(:r9) '((:rsp slot_si)))
+			(continue 'places)
+		(endif)
+		;a step: the character, every thread in turn
 		(assign '((:rsp slot_text) (:rsp slot_step)) '(:r12 :r13))
 		(vp-add-rr :r9 :r12)
 		(assign '((:r12 +str_data ub)) '(:r10))
@@ -490,7 +531,7 @@
 			(assign '(:r9) '((:r11 0)))
 			(vp-add-cr +long_size :r8)
 			(vp-add-cr +long_size :r11)
-			(assign '((:rsp slot_slots)) '(:r14))
+			(assign '((:rsp slot_pay)) '(:r14))
 			(rx-copy :r8 :r11 :r14 :r9)
 			(vp-cpy-cr 1 :r9)
 			(assign '(:r9) '((:rsp slot_sp)))
@@ -499,20 +540,22 @@
 		(assign '((:rsp slot_cur) (:rsp slot_nxt) (:rsp slot_nxtn)) '(:r8 :r9 :r10))
 		(assign '(:r9 :r8 :r10) '((:rsp slot_cur) (:rsp slot_nxt) (:rsp slot_curn)))
 	(loop-end)
-	;the match, its end then its slots, or :nil
+	;the match, where it began, its end then its slots, or :nil
 	(assign '((:rsp slot_end) (:rsp slot_over)) '(:r9 :r10))
 	(vpif '(:r9 >= 0) '(:r10 = 0))
 		(call :nums :create :nil '(:r0))
 		(assign '((:rsp slot_slots)) '(:r1))
-		(vp-add-cr 1 :r1)
+		(vp-add-cr 2 :r1)
 		(call :nums :set_cap '(:r0 :r1) '(:r0) :r2)
 		(assign '((:rsp slot_slots)) '(:r1))
-		(vp-add-cr 1 :r1)
+		(vp-add-cr 2 :r1)
 		(call :nums :set_length '(:r0 :r1) '(:r0 &))
-		(assign '((:r0 +array_begin) (:rsp slot_end) (:rsp slot_endtr) (:rsp slot_slots))
-			'(:r1 :r2 :r3 :r4))
-		(assign '(:r2) '((:r1 0)))
-		(vp-add-cr +long_size :r1)
+		(assign '((:r0 +array_begin) (:rsp slot_endtr) (:rsp slot_end) (:rsp slot_slots))
+			'(:r1 :r3 :r2 :r4))
+		(assign '((:r3 0)) '(:r5))
+		(assign '(:r5 :r2) '((:r1 0) (:r1 8)))
+		(vp-add-cr 16 :r1)
+		(vp-add-cr 8 :r3)
 		(rx-copy :r3 :r1 :r4 :r2)
 	(else)
 		(assign '((:rsp slot_this)) '(:r0))
@@ -528,7 +571,7 @@
 	(vp-ret)
 
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(regexp-search text prog classes start slots)" +error_msg_wrong_types))
-	(signature '(:STR :NUMS :LIST :NUM :NUM))
+	(jump :lisp :repl_error '(:r1 "(regexp-search text prog classes start slots way first)" +error_msg_wrong_types))
+	(signature '(:STR :NUMS :LIST :NUM :NUM :NUM :STR))
 
 (def-func-end)

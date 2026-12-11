@@ -53,20 +53,24 @@ takes:
 
 The graph is made a program, four longs an element, a class as its place in
 a list of classes, and the run is one VP function of `lib/text/lisp.vp`,
-`regexp-search`, from one place of the text. Every thread of a step is
-tested against the character in order, and every way on from one that
-passes is followed to the tests it reaches, the threads of the next step,
-once each a step; a way that reaches the end of the program is a match,
-and the last found is the one given. Each way carries its own trace of the
-groups, so a way tried and given up leaves nothing in another's. The
-program is data, kept with the pattern and gone with the task: nothing is
-assembled for a pattern, and no file is made of one.
+`regexp-search`, which finds the leftmost match from a place of the text in
+one pass. At each place a match may begin a thread of it starts, behind
+every thread already running. Each step every thread is tested against the
+character in order, and every way on from one that passes is followed to
+the tests it reaches, the threads of the next step, once each a step. A way
+that reaches the end of the program is a match: every thread behind it is
+let go, those of later places too, so the match is the leftmost, and of the
+ways from its start the last found. Each way carries where its match began
+and its own trace of the groups, so a way tried and given up leaves nothing
+in another's. The program is data, kept with the pattern and gone with the
+task: nothing is assembled for a pattern, and no file is made of one.
 
 Where a match may begin is worked out as the pattern compiles: every way
 out of the start that takes no character, to the tests it reaches, their
-classes together. One native skip, `bskipn`, takes a search to each place a
-match may begin, and only a pattern that may begin with any character, or
-take none, is tried at every place.
+classes together. While no thread is running, the run passes over every
+place not in that set, and only a pattern that may begin with any
+character, or take none, starts a thread at every place. `:match?` is one
+run; `:search` is one run a match, each from the end of the last.
 
 ## Quantifiers: Greedy and Lazy
 

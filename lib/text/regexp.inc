@@ -210,13 +210,6 @@
 		graph)
 	(list prog classes))
 
-(defun search (native text prog classes start groups)
-	; (search native text prog classes start groups) -> (list submatches {-1 | end})
-	;each of the groups in a match, one that took no part in it (-1 -1)
-	(if (defq found (native text prog classes start (* groups 2)))
-		(list (partition (slice found 1 -1) 2) (first found))
-		(list (list) -1)))
-
 (defclass Regexp (&optional num_buckets) (Search)
 	; (Regexp [num_buckets]) -> regexp
 	(def this :meta_cache (Fmap num_buckets))
@@ -233,12 +226,17 @@
 			(setq meta (catch (progn (defq tokens (tokenize pattern)
 							graph (compile (postfix tokens)))
 						(bind '(prog classes) (program graph))
+						;where a match may begin, a way and a class for the native: 1
+						;a character in it, 2 one not in it, 0 anywhere
+						(defq first_set (first-set graph)
+							way (cond ((nil? first_set) 0) ((eql (first first_set) :in) 1) (2))
+							cls (if first_set (second first_set) ""))
 						;the native that runs the program, lib/text/lisp.vp, looked up
 						;here, when a pattern is first used, and not as this file is
 						;read: every task reads it, root.inc imports it, and an install
 						;runs before the native is made
-						(list (first-set graph) prog classes
-							(reduce (# (if (eql %1 :lrb) (inc %0) %0)) (second tokens) 0)
+						(list way cls prog classes
+							(* 2 (reduce (# (if (eql %1 :lrb) (inc %0) %0)) (second tokens) 0))
 							(ffi "lib/text/regexp_search"))) :t))
 			(. meta_cache :insert pattern meta))
 		(if (eql meta :t) :nil meta))
@@ -246,68 +244,26 @@
 	(defmethod :match? (text meta)
 		; (. regexp :match? text meta) -> :t | :nil
 		(if (str? meta) (setq meta (. this :compile meta)))
-		(defq out :nil)
 		(when meta
-			(bind '(first_set prog classes groups native) meta)
-			(cond
-				((eql text "")
-					(if (>= (second (search native "" prog classes 0 groups)) 0)
-						(setq out :t)))
-				(first_set
-					;only where a match may begin, found by one native skip
-					(bind '(way cls) first_set)
-					(defq j 0)
-					(while (< (defq i (if (eql way :in) (bskipn cls text j) (bskip cls text j))) (length text))
-						(if (>= (bind '(l j) (search native text prog classes i groups)) i)
-							(setq j (length text) out :t)
-							(setq j (inc i)))))
-				(:t ;do it the hard way :(
-					(defq i 0)
-					(while (< i (length text))
-						(cond
-							((>= (bind '(l j) (search native text prog classes i groups)) i)
-								(setq i +max_int out :t))
-							((++ i))))
-					;a pattern that needs no char can still match at the end, $ say
-					(unless out
-						(if (>= (second (search native text prog classes (length text) groups)) 0)
-							(setq out :t))))))
-		out)
+			(bind '(way cls prog classes slots native) meta)
+			(if (native text prog classes 0 slots way cls) :t)))
 
 	(defmethod :search (text meta)
 		; (. regexp :search text meta) -> matches
+		;each leftmost match from the end of the last, the native passing over
+		;where none may begin; an empty match at the end of the text only if no
+		;match ended there
 		(if (str? meta) (setq meta (. this :compile meta)))
 		(defq out (list))
 		(when meta
-			(bind '(first_set prog classes groups native) meta)
-			(cond
-				((eql text "")
-					(bind '(l j) (search native "" prog classes 0 groups))
-					(if (>= j 0)
-						(push out l)))
-				(first_set
-					;only where a match may begin, found by one native skip
-					(bind '(way cls) first_set)
-					(defq j 0)
-					(while (< (defq i (if (eql way :in) (bskipn cls text j) (bskip cls text j))) (length text))
-						(if (>= (bind '(l j) (search native text prog classes i groups)) i)
-							(progn
-								(push out l)
-								(setq j (if (= i j) (inc j) j)))
-							(setq j (inc i)))))
-				(:t ;do it the hard way :(
-					(defq i 0 tl (length text))
-					(while (< i tl)
-						(cond
-							((>= (bind '(l j) (search native text prog classes i groups)) i)
-								(push out l)
-								(setq i (if (= i j) (inc j) j)))
-							((++ i))))
-					;a pattern that needs no char can still match at the end, $ say,
-					;unless the last match already took the text up to there
-					(when (or (empty? out) (/= (second (first (last out))) tl))
-						(bind '(l j) (search native text prog classes tl groups))
-						(if (>= j tl) (push out l))))))
+			(bind '(way cls prog classes slots native) meta)
+			(defq tl (length text) j 0 last_end -1)
+			(while (and (<= j tl) (defq found (native text prog classes j slots way cls)))
+				(bind '(ms me &ignore) found)
+				(cond
+					((and (= ms tl) (= last_end tl)) (setq j (inc tl)))
+					(:t (push out (partition (slice found 2 -1) 2))
+						(setq last_end me j (if (= ms me) (inc me) me))))))
 		out))
 
 ;module
