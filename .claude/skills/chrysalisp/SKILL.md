@@ -34,8 +34,9 @@ Reference files, in this folder, `.claude/skills/chrysalisp/` of the tree,
 read on demand:
 
 *	**[lisp-disciplines.md](lisp-disciplines.md)**,
-	`.claude/skills/chrysalisp/lisp-disciplines.md`. Mandatory before writing or reviewing any Lisp code. The 23 Lisp rules in
-	full, each with its reason and examples.
+	`.claude/skills/chrysalisp/lisp-disciplines.md`. Mandatory before
+	writing or reviewing any Lisp code. The Lisp rules in full, each with
+	its reason and examples.
 
 *	**[vp-assembler.md](vp-assembler.md)**,
 	`.claude/skills/chrysalisp/vp-assembler.md`. Read before touching a `.vp` file. Registers, method boilerplate,
@@ -61,7 +62,7 @@ Sections of this file:
 	lookup. Read when performance or evaluation order matters.
 
 *	**[Core Lisp Disciplines (Must Follow)](#core-lisp-disciplines-must-follow)**
-	Mandatory for any Lisp code. A one line summary of each of the 23 rules.
+	Mandatory for any Lisp code. A one line summary of each rule.
 	The full text is in `lisp-disciplines.md`.
 
 *	**[Virtual Processor (VP) Assembler Guide](#virtual-processor-vp-assembler-guide)**
@@ -170,12 +171,12 @@ than engineering complex machinery to manage them:
 	completes in under 0.1 seconds on a modern laptop.
 
 *	**No Paranoid Guarding Against Things That Cannot Happen:** Validate
-	data strictly at the boundary (e.g. `*config_version*` when loading
-	persisted state, or protocol validation when receiving network packets).
-	Once verified at the boundary, trust internal invariants. Never sprinkle
-	defensive type checks like `(if (not (str? x)) ...)` on internally
-	produced or schema-guaranteed values; redundant checks waste performance
-	and clutter code.
+	data strictly at the boundary (e.g. `+config_version` when loading
+	persisted state, or protocol validation when receiving network
+	packets). Once verified at the boundary, trust internal invariants.
+	Never sprinkle defensive type checks like `(if (not (str? x)) ...)` on
+	internally produced or schema-guaranteed values; redundant checks
+	waste performance and clutter code.
 
 ### Philosophy 2: "Be Formless, Shapeless, Like Water"
 
@@ -208,8 +209,8 @@ execution model:
 *	**Cooperative Tasks and Small Stacks:** Tasks are cooperatively
 	scheduled and non-preemptible, yielding only at explicit points (e.g.
 	`task-sleep`, `mail-read`, `task-slice`). This guarantee allows tasks to
-	operate safely with small, fixed stacks (~8 KB), minimizing footprint
-	and enabling high concurrency.
+	operate safely with small, fixed stacks (6 KB, `tk_stack_size`),
+	minimizing footprint and enabling high concurrency.
 
 *	**The Iterative Idiom:** Deep recursion on machine stacks is strictly
 	prohibited by the small stack size. ChrysaLisp pervasively uses
@@ -252,13 +253,14 @@ Network identity is based on the tuple `(mailbox_id, node_id)`:
 	messages meant for a previous incarnation from ever delivering to the
 	new one.
 
-*	**`mailbox_id` (Disposable Mailbox Identity):** A 64-bit monotonically
-	increasing counter, a new one each `(mail-mbox)`, which gives it as a
-	`netid` object. **Mailbox IDs are never reused.** The mailbox is freed
-	when that object is let go of, its last reference gone: `:netid
-	:deinit` calls `:sys_mail :free_mbox`, and there is no Lisp call to
-	free one by hand. The ID is then permanently invalid; `mail:validate`
-	drops subsequent messages addressed to it.
+*	**`mailbox_id` (Disposable Mailbox Identity):** A 32 bit counter, a
+	new id each `(mail-mbox)`, which gives it as a `netid` object. The
+	counter steps past any id still in use and wraps, so an id is used
+	again only after 2^32 mailboxes. The mailbox is freed when that object
+	is let go of, its last reference gone: `:netid :deinit` calls
+	`:sys_mail :free_mbox`, and there is no Lisp call to free one by hand.
+	The ID is then invalid; `:sys_mail :validate` finds no mailbox of it,
+	and `:sys_mail :send` frees mail sent to it as junk.
 
 *	**Practical Pattern:** For any distinct conversation, transaction, or
 	request-response cycle, allocate a fresh mailbox. Freeing the mailbox
@@ -290,10 +292,9 @@ ChrysaLisp's interpreter is self-hosted (`class/lisp/`, root environment in
 		into the symbol's `str_hashslot`. Lookups do not perform initial
 		linear scans; they execute as direct indexed reads.
 
-	*	If shadowing invalidates a cached slot, `hmap:find` performs a
-		one-time linear recovery scan upon exiting the shadow, and
-		immediately rewrites `str_hashslot` with the recovered index to
-		resume O(1) performance.
+	*	On a miss of the cached slot, `:hmap :pfind` scans the bucket
+		once and writes the slot found back into `str_hashslot`; `:hmap
+		:cfind` scans the bucket on each lookup.
 
 *	**Linkerless VP Code Generation:** VP compilation emits symbolic
 	dependency paths in a links section. The `boot-image` tool resolves
@@ -370,7 +371,7 @@ each rule and worked examples of the right and wrong way. In short:
 	is an error.
 
 *	**DO NOT Shadow Built-in Function Names:**
-	Never name a variable `str`, `list`, `path`, `type`, `first` and so on,
+	Never name a variable `str`, `list`, `path`, `first` and so on,
 	variables and functions share one symbol space. Some look like plain
 	words: `path`, `reach`, `swap`, `most`. A call of one is bound to the
 	built-in as it is read, so `(defq reach (lambda ...))` then `(reach i)`
@@ -496,7 +497,7 @@ each rule and worked examples of the right and wrong way. In short:
 *	**`sort` Takes a Comparison, not a Test:** `(sort list fcmp)` goes by
 	the sign of what `fcmp` gives, as `cmp` does for strings: negative,
 	zero or positive. A test that gives `:t` or `:nil`, `(< (first a)
-	(first b))`, leaves the list as it came, with no error. Write `(if (<
+	(first b))`, leaves the list in no order, with no error. Write `(if (<
 	(first a) (first b)) -1 1)`, or `(- a b)` for numbers of one kind.
 	Water's sonar heard any six stones, not the nearest, and Space's
 	crunches not the loudest, so, till 2026-12-01.

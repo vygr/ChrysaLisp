@@ -81,8 +81,9 @@ marked mandatory apply to every session.
 	alone, and the same lint of `obj/vp_validate/`: a `(validatecase)`
 	must use no more registers. Then `relies`. It must say `lint: clean`.
 
-*	`relies`, `locals`, `cmd/`: what VP code leans on and what its locals
-	cost. `relies -s` finds a register saved round a call that leaves it.
+*	`relies`, `cmd/relies.lisp`: where VP code leans on a register a
+	call trashes. `relies -s` finds a register saved round a call that
+	leaves it.
 
 *	`bench`, `cmd/bench.lisp`: the benchmarks, `tests/bench/bench_*.lisp`.
 	`bench -s file` before a change, `bench -c file` after. Not tests. On
@@ -118,8 +119,9 @@ marked mandatory apply to every session.
 *	One host program, `obj/<cpu>/<abi>/<os>/chrysalisp`, `chrysalisp.exe`
 	on Windows: find nodes by `pgrep -x chrysalisp`. SDL3 is loaded as it
 	starts, not linked: with none it is a terminal's node, `(gui-info)` is
-	`(0 0 0 0)`, and `CL_SDL3=/nonexistent` tries that path. `GUI=none`
-	builds a host with no drivers at all.
+	`:nil`, and `CL_SDL3=/nonexistent` tries that path; `(0 0 0 0)` is a
+	host with SDL3 and no screen open. `GUI=none` builds a host with no
+	drivers at all.
 
 *	`docs/releases/vX.Y.md`, the notes of the tag to come: each change
 	worth a note goes in as it lands, under its heading, a line or a few,
@@ -305,8 +307,9 @@ From the machine the work is on:
 	same as this one, then runs what its own cache says is stale. A line a
 	machine comes back, the counts and how long.
 
-*	`-b` builds first on each, `make` then `make all boot`, in a session
-	before the one that tests. Use it after a change to any `.vp` file.
+*	`-b` builds first on each, `make`, `make all boot`, then `make
+	apps`, in a session before the one that tests. Use it after a change
+	to any `.vp` file.
 
 *	`tests -a` ignores the cache. For a tag, and when a result is doubted.
 
@@ -817,13 +820,12 @@ install` there stops no nodes of the machine.
 	session. `rack ... "lisp file"` hangs at the end, `lisp` waits on its
 	stdin: give rack the steps as commands.
 
-*	A command that takes file names from stdin when given none, `tests`,
-	`check`, `forward`, reads the lines after it as names and they never
-	run. Give it its own session, or its paths. `forward` and `shader`
-	took the lines after them given their paths too (2026-12-02): one such
-	command a session, or a `lisp` file that does them all, the shader
-	pairs by `shader-load`, `shader-msl-pair`, `shader-spirv-pair` and
-	`shader-vp-pipeline`.
+*	A line that comes while a command runs goes to that command's stdin
+	(`apps/tui/tui.lisp`, "Feed active pipe") and is never run, whatever
+	the command: one command a session, or a `lisp` file that does them
+	all, the shader pairs by `shader-load`, `shader-msl-pair`,
+	`shader-spirv-pair` and `shader-vp-pipeline`. `check` and `forward`,
+	given no paths, take those lines as their names.
 
 *	The static pass of a change, the fast loop's in place of the suite:
 	`check` and `forward` with the changed Lisp files' paths; `lint` when

@@ -60,11 +60,11 @@ The `tests/net/` directory contains three categories of network tests:
 These modules are part of the ChrysaLisp test suite, found automatically like any `tests/<category>/test_*.lisp` file:
 
 *	`test_url.lisp`: Tests URL encoding, decoding, path splitting, hex-escaping, and query parameter extraction.
-*	`test_json.lisp`: Tests JSON tokenization, nested objects, arrays, numbers, and string escaping.
+*	`test_json.lisp`: `json-parse` of scalars, escapes, arrays, objects and nested ones; `json-stringify`; parsing from a stream; `json-to-tre`/`json-from-tre`.
 
 ### Running via Test Harness
 
-From the host shell, `-m net` runs just these modules:
+Name the two to run just them, `tests tests/net/test_url.lisp tests/net/test_json.lisp`. From the host shell, `-m net` runs every module with `net` in its path, these and seven more:
 ```bash
 echo "tests -m net" | ./run_tui.sh -f
 ```
@@ -87,7 +87,7 @@ Validates TCP point-to-point network links (`service/net/link`), inter-node rout
 	2. Polls with `lsof` until port 4567 is active.
 	3. Launches the client, `tests/net/cli_loopback.lisp`, `-a -n 10` too, so the link it makes is the only way the two meet.
 	4. The client connects to `127.0.0.1:4567`, discovers all 10 remote server nodes (20 nodes total), and dispatches `(kernel-stats)` tasks to every remote node via `open-remote`.
-	5. Collects and validates all responses with rolling timeout and verifies all results originated from remote nodes, then ends, and its session with it.
+	5. Collects all responses within one 10 second timeout and verifies all results originated from remote nodes, then ends, and its session with it.
 	6. The server sees the client's nodes go and ends, and its session with it; one no client came to ends after a minute. The driver waits for it. No `stop.sh`, which would stop every node of the machine, a desktop of the user's too.
 
 ### How to Run

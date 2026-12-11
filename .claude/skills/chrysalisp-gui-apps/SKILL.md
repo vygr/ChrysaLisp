@@ -203,8 +203,10 @@ Key points:
 	gets a unique event symbol via its `:connect` property; that is the
 	key used in `*event_map*`.
 
-*	The first event passed to `ui-buttons` is the radio group: it
-	highlights which button in that toolbar is active.
+*	`ui-buttons` connects its buttons to the event given and the ones
+	after it, one each, or every button to the event if it is negative. A
+	bar that shows the one picked is `ui-radio-bar`; `toolbar-states`
+	lights buttons by their states.
 
 *	Named widgets become globals (`*b1*`); anonymous ones use `_`.
 
@@ -456,7 +458,7 @@ Key points:
 		- `(get :font_sub_title *env*)` (16 Bold): Section headers, hero title labels.
 		- `(get :font_bold *env*)` (14 Bold): Emphasized labels, card badges.
 		- `(get :font_body *env*)` (14 Regular): Primary text, markdown documents.
-		- `(get :font_button *env*)` (13 Regular): Interactive text buttons, inputs, category selectors.
+		- `(get :font_button *env*)` (18 Regular, 13 for the user Test): Interactive text buttons, inputs, category selectors.
 		- `(get :font_small *env*)` (12 Regular): Secondary info, timestamps, status bars, metadata.
 		- `(get :font_tiny *env*)` (10 Regular): Fine print, sub-labels, telemetry, attribution.
 		- `(get :font_display *env*)` (32 Bold): Hero metrics (temperatures, asset prices).
@@ -954,7 +956,8 @@ desktop of the agent's own:
 	where the one wanted is seen. `-f key=value` finds the first match only.
 	An app that changes its title by its state (the Whiteboard says shared,
 	joined, invited) can be told apart by it. Do not `rack.sh run` while a
-	soak is going, they share one job file.
+	soak is going: a run waits its turn behind the soak's job, each run its
+	own job file.
 
 *	**Run under the GUI boot image:** `./run.sh -n 1 -f` gives a single GUI
 	node with a TUI attached to the host, so piped `lisp -r` snippets can use
@@ -1154,12 +1157,12 @@ The launcher, run with `lisp -r (import {tests/scratch/gui_remote.lisp})`:
 	idle GUI node is about 10MB, most of it the backdrop. The figure is
 	`(elem-get (kernel-stats :t) 5)`, the cells in use, never total less
 	available, which moves with the heap blocks. `tests/release/test_app_leaks.lisp`
-	opens every app five times on a hidden desktop and fails four rises in
-	a row. To find one: open the app many times on one desktop, a leak
-	climbs where a cache levels off; run it off the GUI node, a leak only
-	there is in the shared root; cut it a call at a time. `(view-loops
-	view)` finds a view that holds its own frame. GPU memory is the host's,
-	`kernel-stats` does not see it: read the code.
+	opens every app four times on a hidden desktop and fails three rises
+	in a row, each over 4KB. To find one: open the app many times on one
+	desktop, a leak climbs where a cache levels off; run it off the GUI
+	node, a leak only there is in the shared root; cut it a call at a
+	time. `(view-loops view)` finds a view that holds its own frame. GPU
+	memory is the host's, `kernel-stats` does not see it: read the code.
 
 *	**The desktop still boots.** After a change to `class/lisp/root.inc`, or
 	to the imports of anything the GUI loads, `gui/`, `lib/text/syntax.inc`,

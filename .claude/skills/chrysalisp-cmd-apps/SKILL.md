@@ -137,10 +137,11 @@ Copy `cmd/template.lisp` as the starting point:
 	opt_j))`. Results come back as `((job result) ...)`; print each
 	result with `prin`.
 
-*	**Quoting:** Job paths arrive quoted; strip the surrounding quotes
-	with `(slice (str %0) 1 -2)` when rebuilding command lines. Encode
-	tricky arguments (e.g., patterns) with `hex-encode` and decode them
-	on the child side (see `cmd/grep.lisp`).
+*	**Quoting:** `(slice (str %0) 1 -2)` is a batch of paths printed
+	without its list's brackets. Each path stays quoted, so one with a
+	space is still one argument to the child. Encode tricky arguments
+	(e.g., patterns) with `hex-encode` and decode them on the child
+	side (see `cmd/grep.lisp`).
 
 *	**Cooperative scheduling:** Call `(task-slice)` periodically in
 	long loops (e.g., per line of a large file) so the scheduler can

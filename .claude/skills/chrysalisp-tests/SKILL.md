@@ -61,8 +61,8 @@ By default it prints only the failures and a summary, so the output needs no
 filtering:
 
 	=== Test Summary ===
-	Modules: 67
-	Passed: 3167
+	Modules: 239
+	Passed: 11187
 	Failed: 0
 	Skipped: 0
 	RESULT: SUCCESS
@@ -321,8 +321,8 @@ frees all of it. Three checks, all from inside:
 *	`tests -e`: each module alone, twice, failing one that leaves its node
 	holding more after the second run.
 *	`tests -a -m app_leaks`, a release test: every app opened and closed
-	on a hidden desktop five times, failing one that leaves the desktop's
-	node holding more by over 4KB on each of the four after the first. It
+	on a hidden desktop four times, failing one that leaves the desktop's
+	node holding more by over 4KB on each of the three after the first. It
 	waits for the tasks an app started there to end before it measures, and
 	asks one probe task it keeps on the node, not a new task each time.
 *	`(loops obj)` and `(view-loops view)`, `lib/debug/loops.inc`: each
@@ -395,9 +395,9 @@ check and what it found. It must say nothing. `-c` names the checks to run:
 A test of the very thing has a comment that begins `;check off` on its line,
 or on the line before, and nothing is said of it.
 
-`trace` runs on the normal VP objects, `obj/vp/`: `make vp` for the
-system, and `make apps` for the `apps/` VP functions. `lint` does both and
-runs it.
+`trace` runs on the normal VP objects, `obj/vp/`, which any build keeps:
+`make` and `make apps`, or `make trace` for the VP alone of both. `lint`
+runs `make`, `make apps`, then trace.
 
 ### How Piped Execution Works
 
@@ -405,12 +405,13 @@ Node 0 reads host stdin. When input is piped (e.g. `echo "tests" | ...`), host
 `read()` returns EOF (`-1`) once the input stream finishes. The TUI child task
 detects EOF and signals the main TUI loop (`*eof* :t`). Once the running command
 pipeline finishes, TUI detects `*eof*` and executes `(pii-exit)`, cleanly
-shutting down Node 0. Node 0's termination then triggers the launch script's
-`./stop.sh` cleanup, cleanly stopping all background worker nodes.
+shutting down Node 0. Node 0's end is the session's last front gone, so the
+launch script's `session_stop` (`funcs.sh`) kills that session's nodes and
+clears their files, no others.
 
-A clean run shows no `[FAIL]` lines and ends with `RESULT: SUCCESS`. Optional
-features that are not defined print `[SKIP] name not defined` instead of failing
-(see `tests/system/test_system.lisp`).
+A clean run shows no `[FAIL]` lines and ends with `RESULT: SUCCESS`. A test
+that cannot run here calls `(test-skip name why)`: counted in `Skipped:`,
+shown as `[SKIP] name, why` with `-v` only.
 
 ## Standard TUI Make Commands
 
@@ -431,7 +432,7 @@ identically for builds as they do for tests:
 	```
 
 	Recompiles all host `.vp` files and regenerates the platform native boot
-	image (`obj/<arch>/<OS>/sys/boot_image`).
+	image (`obj/<cpu>/<abi>/sys/boot_image`).
 
 *	**Canonical Multi-Platform Rebuild (`make it`):**
 
@@ -453,9 +454,12 @@ identically for builds as they do for tests:
 	their VP for register usage and clobber analysis, which by hand is:
 
 	```sh
-	echo "make vp" | ./run_tui.sh -f
+	echo "make" | ./run_tui.sh -f
 	echo "make apps" | ./run_tui.sh -f
 	echo "files obj/vp/ | trace -i -l" | ./run_tui.sh -f
+	echo "make trace validate" | ./run_tui.sh -f
+	echo "files obj/vp_validate/ | trace -i -l" | ./run_tui.sh -f
+	echo "relies -q" | ./run_tui.sh -f
 	```
 
 	Every function is linted, no filtering is needed. The generated
@@ -763,32 +767,51 @@ releases across CLI commands and libraries:
 	unlock events are recorded in `(lock-history-rpc)`:
 
 	```lisp
-	(pipe-run "echo data | save tmp_test.txt" (lambda (&ignore) :nil))
-	(pipe-run "cat tmp_test.txt" (lambda (&ignore) :nil))
-	(pipe-run "rm tmp_test.txt" (lambda (&ignore) :nil))
+	(pipe-run "echo lock_test_data | save tests/scratch/tmp_lock_test.txt" (lambda (&ignore) :nil))
+	(pipe-run "cat tests/scratch/tmp_lock_test.txt" (lambda (&ignore) :nil))
 
+	;the history read before the rm, which takes a write lock of its own
 	(defq hist (lock-history-rpc))
+	;each assert of the (some) alone: (nempty? :nil) is :t
 	(assert-true "save write lock"
-		(nempty? (some (# (if (eql %0 "tmp_test.txt (lock write)") %0)) hist)))
+		(some (# (if (eql %0 "tests/scratch/tmp_lock_test.txt (lock write)") %0)) hist))
 	(assert-true "save write unlock"
-		(nempty? (some (# (if (eql %0 "tmp_test.txt (unlock write)") %0)) hist)))
+		(some (# (if (eql %0 "tests/scratch/tmp_lock_test.txt (unlock write)") %0)) hist))
 	(assert-true "cat read lock"
-		(nempty? (some (# (if (eql %0 "tmp_test.txt (lock read)") %0)) hist)))
+		(some (# (if (eql %0 "tests/scratch/tmp_lock_test.txt (lock read)") %0)) hist))
 	(assert-true "cat read unlock"
-		(nempty? (some (# (if (eql %0 "tmp_test.txt (unlock read)") %0)) hist)))
+		(some (# (if (eql %0 "tests/scratch/tmp_lock_test.txt (unlock read)") %0)) hist))
+
+	(pipe-run "rm tests/scratch/tmp_lock_test.txt" (lambda (&ignore) :nil))
 	```
 
 2.	**Library Verification Pattern:**
-	Call scanning or dependency functions (e.g. `files-depends`, `files-scan`)
-	and check history for read lock claims and releases:
+	`with-write-lock` and `with-read-lock` claim and release the file's lock
+	around the code given to them, so check the history for their claims:
 
 	```lisp
-	(files-depends "tmp_test.lisp")
+	(defq res (with-write-lock "tests/scratch/tmp_macro_write.txt"
+			(save "macro_data" "tests/scratch/tmp_macro_write.txt")
+			42))
+	(assert-eq "with-write-lock returns body result" 42 res)
+
+	(defq res_read (with-read-lock "tests/scratch/tmp_macro_write.txt"
+			(load "tests/scratch/tmp_macro_write.txt")))
+	(assert-eq "with-read-lock returns body result" "macro_data" res_read)
+
+	;the history read before the rm, which takes a write lock of its own
 	(defq hist (lock-history-rpc))
-	(assert-true "files-depends read lock"
-		(nempty? (some (# (if (eql %0 "tmp_test.lisp (lock read)") %0)) hist)))
-	(assert-true "files-depends read unlock"
-		(nempty? (some (# (if (eql %0 "tmp_test.lisp (unlock read)") %0)) hist)))
+	;each assert of the (some) alone: (nempty? :nil) is :t
+	(assert-true "write lock"
+		(some (# (if (eql %0 "tests/scratch/tmp_macro_write.txt (lock write)") %0)) hist))
+	(assert-true "write unlock"
+		(some (# (if (eql %0 "tests/scratch/tmp_macro_write.txt (unlock write)") %0)) hist))
+	(assert-true "read lock"
+		(some (# (if (eql %0 "tests/scratch/tmp_macro_write.txt (lock read)") %0)) hist))
+	(assert-true "read unlock"
+		(some (# (if (eql %0 "tests/scratch/tmp_macro_write.txt (unlock read)") %0)) hist))
+
+	(pipe-run "rm tests/scratch/tmp_macro_write.txt" (lambda (&ignore) :nil))
 	```
 
 3.	**Stream Lifetime & Unlock Invariant:**
@@ -967,16 +990,16 @@ All checks should be performed using standard TUI pipeline commands:
 To test network links (`service/net/link`) or multi-instance server/client
 setups on a single machine, see the `chrysalisp-net-testing` skill. Key pattern:
 
-*	Launch the server in the background without `-b`:
+*	Launch the server in the background:
 
 	```sh
 	./run_tui.sh -n 1 -s path/to/server.lisp > server.log 2>&1 &
 	```
 
-*	Launch client sessions with `-b 10`:
+*	Launch each client as a session of its own:
 
 	```sh
-	./run_tui.sh -b 10 -n 1 -s path/to/client.lisp
+	./run_tui.sh -n 1 -s path/to/client.lisp
 	```
 
-	(which skips `./stop.sh`, keeping the background server alive).
+	A session stops only its own nodes, so the server's stay.
