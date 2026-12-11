@@ -237,7 +237,7 @@
 						;runs before the native is made
 						(list way cls prog classes
 							(* 2 (reduce (# (if (eql %1 :lrb) (inc %0) %0)) (second tokens) 0))
-							(ffi "lib/text/regexp_search"))) :t))
+							(ffi "lib/text/regexp_search") (ffi "lib/text/regexp_lines"))) :t))
 			(. meta_cache :insert pattern meta))
 		(if (eql meta :t) :nil meta))
 
@@ -245,7 +245,7 @@
 		; (. regexp :match? text meta) -> :t | :nil
 		(if (str? meta) (setq meta (. this :compile meta)))
 		(when meta
-			(bind '(way cls prog classes slots native) meta)
+			(bind '(way cls prog classes slots native &ignore) meta)
 			(if (native text prog classes 0 slots way cls) :t)))
 
 	(defmethod :search (text meta)
@@ -256,7 +256,7 @@
 		(if (str? meta) (setq meta (. this :compile meta)))
 		(defq out (list))
 		(when meta
-			(bind '(way cls prog classes slots native) meta)
+			(bind '(way cls prog classes slots native &ignore) meta)
 			(defq tl (length text) j 0 last_end -1)
 			(while (and (<= j tl) (defq found (native text prog classes j slots way cls)))
 				(bind '(ms me &ignore) found)
@@ -264,6 +264,22 @@
 					((and (= ms tl) (= last_end tl)) (setq j (inc tl)))
 					(:t (push out (partition (slice found 2 -1) 2))
 						(setq last_end me j (if (= ms me) (inc me) me))))))
+		out)
+
+	(defmethod :search_lines (lines meta)
+		; (. regexp :search_lines lines meta) -> (matches ...)
+		;the matches of each line, as :search gives them, every line searched
+		;in one native call: its matches in one nums, each its line, start,
+		;end and slots
+		(if (str? meta) (setq meta (. this :compile meta)))
+		(defq out (map (lambda (&ignore) (list)) lines))
+		(when meta
+			(bind '(way cls prog classes slots & native_lines) meta)
+			(defq found (native_lines lines prog classes slots way cls)
+				step (+ slots 3) k 0 n (length found))
+			(while (< k n)
+				(push (elem-get out (elem-get found k)) (partition (slice found (+ k 3) (+ k step)) 2))
+				(setq k (+ k step))))
 		out))
 
 ;module

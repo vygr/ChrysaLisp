@@ -1290,13 +1290,16 @@
 			(each (lambda (__) (elem-set buffer_found (!) :nil)) buffer_found))
 		(unless (eql pattern "")
 			(when (bind '(engine meta &ignore) (query pattern wmode xmode imode))
+				;the lines not searched since they changed, all in one call
+				(defq todo (list) at (list))
 				(each (lambda (line match)
 						(unless match
-							(task-slice)
-							(setq match (. engine :search (if imode (to-lower line) line) meta)))
-						(elem-set buffer_found (!) match)
-						(and match (nempty? match) (setq flag :t)))
-					(get :buffer_lines this) buffer_found)))
+							(push todo (if imode (to-lower line) line))
+							(push at (!))))
+					(get :buffer_lines this) buffer_found)
+				(each (lambda (i match) (elem-set buffer_found i match))
+					at (. engine :search_lines todo meta))
+				(setq flag (some (const nempty?) buffer_found))))
 		(if flag buffer_found :nil))
 
 	(defmethod :next_found_cursor (csr)

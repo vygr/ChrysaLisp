@@ -72,6 +72,14 @@ place not in that set, and only a pattern that may begin with any
 character, or take none, starts a thread at every place. `:match?` is one
 run; `:search` is one run a match, each from the end of the last.
 
+`:search_lines` gives the matches of every line of a list as `:search` gives
+them, in one call: `regexp-lines` makes the program's work once and runs
+each line in turn, every match in one nums, its line, start, end and slots.
+A buffer's find, the Editor's and the `edit` command's, is one such call for
+all the lines it has not searched since they changed, so a script over many
+files pays no Lisp for a line with no match. `Search` has it too, a `:search`
+each, for an engine with no native of its own.
+
 ## Quantifiers: Greedy and Lazy
 
 ChrysaLisp supports both greedy (matching as much as possible) and lazy
