@@ -3273,6 +3273,14 @@ a way of a thing turned by q as it is to the world
 what it was told to do when it is over
 ```
 
+### compile
+
+```code
+the graph, a list of elements, each its kind then what it takes: a test
+
+its class, a split the offsets of its ways on, a group's edge its slot
+```
+
 ### config-keep
 
 ```code
@@ -5916,6 +5924,19 @@ runs, it is not of the file. Only the first end lines, if given, and
 the forms of other heads, if given, ("def-class" "defun") say
 ```
 
+### first-set
+
+```code
+(first-set meta) -> :nil | (:in class) | (:out class)
+
+the characters a match can begin with: every way out of the start that
+takes no character, across splits, alternatives, groups and asserts,
+to the tests it reaches. Their classes together, :in, or the one class
+a [^...] is not, :out, so the places a match may start are found by
+one (bskipn) or (bskip). :nil when a match may begin with any
+character, . or a mix with a [^...], or may take none at all
+```
+
 ### first-string
 
 ```code
@@ -8316,6 +8337,19 @@ but a row's first, and fine at its first
 the semitones an instrument's map moves a key
 ```
 
+### item-start?
+
+```code
+(item-start? line lines) -> :nil | :t
+
+a line that begins an item of a list, in a block of lines already
+begun: it ends that block and begins its own, so a list with no blank
+line between its items, or none after the text before it, is drawn as
+a list all the same. A * or a - always; a number or a letter only after
+another item, or as a list's first, 0. or 1., so a line of wrapped text
+that happens to begin 5. is let be
+```
+
 ### job-child
 
 ```code
@@ -9052,12 +9086,6 @@ the one matrix that does what mb does and then what ma does
 
 where a flat thing is: scaled and turned about its pivot, px py, about
 x then y then z in radians, and its pivot put at x y z
-```
-
-### match
-
-```code
-(match text meta start) -> -1 | end
 ```
 
 ### match?
@@ -13519,6 +13547,15 @@ of a column the pivot; 0 for one that moves nothing
 the steepest grade of a profile
 ```
 
+### program
+
+```code
+(program graph) -> (prog classes)
+
+the graph as the native runs it, four longs an element, its kind and
+what it takes, a class as its place in the list of classes
+```
+
 ### ps-analysis
 
 ```code
@@ -15283,7 +15320,9 @@ no owner of its own, to be closed, told of a theme or a new size
 ### search
 
 ```code
-(search text meta start) -> (list submatches {-1 | end})
+(search native text prog classes start groups) -> (list submatches {-1 | end})
+
+each of the groups in a match, one that took no part in it (-1 -1)
 ```
 
 ### seq?
