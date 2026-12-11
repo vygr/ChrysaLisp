@@ -23,6 +23,19 @@
 	;. matches a line end too
 	(match? "a\nc" "a.c") :t)
 
+; --- a match is looked for only where it may begin: the characters every way
+;out of the start can take, across alternatives, optional groups and asserts,
+;one native skip to each; what is found is the same as at every place ---
+(test-cases
+	(matches "a nql b eql c" "(eql|nql)") '(((2 5) (2 5)) ((8 11) (8 11)))
+	(map (const first) (matches "xx ac bc c" "(a|b)?c")) '((3 5) (6 8) (9 10))
+	(matches "deflist lisf" "(de|li)(f|s)[a-z]*") '(((0 7) (0 2) (2 3)) ((8 12) (8 10) (10 11)))
+	(match? "a eql b" "!(eql|nql)!") :t
+	(match? "a eqlx b" "!(eql|nql)!") :nil
+	(matches "ab12cd" "[^a-z]+") '(((2 4)))
+	(match? "  (def x" "^\\s*\\(def") :t
+	(match? "x (def" "^\\s*\\(def") :nil)
+
 ; --- escaped special characters match themselves only ---
 (test-cases
 	(match? "a.b" "a\\.b") :t

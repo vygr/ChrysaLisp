@@ -162,6 +162,37 @@
 							("+?" (defq ob (neg (length a)))
 								(cat a (cache `((:nil ,ob 1)))))))))) postfix_output) (pop stack))
 
+(defun first-set (meta)
+	; (first-set meta) -> :nil | (:in class) | (:out class)
+	;the characters a match can begin with: every way out of the start that
+	;takes no character, across splits, alternatives, groups and asserts,
+	;to the tests it reaches. Their classes together, :in, or the one class
+	;a [^...] is not, :out, so the places a match may start are found by
+	;one (bskipn) or (bskip). :nil when a match may begin with any
+	;character, . or a mix with a [^...], or may take none at all
+	(defq todo (list 0) seen (list) ins (list) outs (list) ok :t l (length meta))
+	(while (and ok (defq i (pop todo)))
+		(cond
+			((find i seen))
+			((>= i l) (setq ok :nil))
+			(:t (push seen i)
+				(defq elem (elem-get meta i) test (first elem))
+				(cond
+					((nil? test)
+						;a split, an assert or a group's edge, every way on, one
+						;that is worked out as it runs taken as the 1 it gives
+						(each! (# (push todo (+ i (if (num? %0) %0 1)))) (list elem) 1))
+					((eql test :t) (setq ok :nil))
+					((eql (first test) (const bfind)) (push ins (third test)))
+					((push outs (third (second test))))))))
+	(cond
+		((not ok) :nil)
+		((empty? outs)
+			(defq chars (list))
+			(each (# (each (# (unless (find %0 chars) (push chars %0))) %0)) ins)
+			(list :in (apply (const cat) (sort chars))))
+		((and (empty? ins) (= (length outs) 1)) (list :out (first outs)))))
+
 (defun insertelem (meta next seen trace elem)
 	(defq stack (rest elem) index (last trace) matched :nil)
 	(while (defq offset (pop stack))
@@ -270,7 +301,9 @@
 		(raise :meta_cache)
 		(setq pattern (if whole_words (cat "!(" pattern ")!") (cat "(" pattern ")")))
 		(unless (defq meta (. meta_cache :find pattern))
-			(setq meta (catch (compile (postfix (tokenize pattern))) :t))
+			;the graph, and where in a text a match of it may start
+			(setq meta (catch (progn (defq graph (compile (postfix (tokenize pattern))))
+						(list (first-set graph) graph)) :t))
 			(. meta_cache :insert pattern meta))
 		(if (eql meta :t) :nil meta))
 
@@ -279,21 +312,16 @@
 		(if (str? meta) (setq meta (. this :compile meta)))
 		(defq out :nil)
 		(when meta
+			(bind '(first_set meta) meta)
 			(cond
 				((eql text "")
 					(if (>= (second (search "" meta 0)) 0)
 						(setq out :t)))
-				((eql (first (defq i (first (second meta)))) (const bfind))
-					;class first !
-					(defq cls (third i) j 0)
-					(while (< (defq i (bskipn cls text j)) (length text))
-						(if (>= (bind '(l j) (search text meta i)) i)
-							(setq j (length text) out :t)
-							(setq j (inc i)))))
-				((eql (first i) (const if))
-					;not class first !
-					(defq cls (third (second i)) j 0)
-					(while (< (defq i (bskip cls text j)) (length text))
+				(first_set
+					;only where a match may begin, found by one native skip
+					(bind '(way cls) first_set)
+					(defq j 0)
+					(while (< (defq i (if (eql way :in) (bskipn cls text j) (bskip cls text j))) (length text))
 						(if (>= (bind '(l j) (search text meta i)) i)
 							(setq j (length text) out :t)
 							(setq j (inc i)))))
@@ -315,24 +343,17 @@
 		(if (str? meta) (setq meta (. this :compile meta)))
 		(defq out (list))
 		(when meta
+			(bind '(first_set meta) meta)
 			(cond
 				((eql text "")
 					(bind '(l j) (search "" meta 0))
 					(if (>= j 0)
 						(push out l)))
-				((eql (first (defq i (first (second meta)))) (const bfind))
-					;class first !
-					(defq cls (third i) j 0)
-					(while (< (defq i (bskipn cls text j)) (length text))
-						(if (>= (bind '(l j) (search text meta i)) i)
-							(progn
-								(push out l)
-								(setq j (if (= i j) (inc j) j)))
-							(setq j (inc i)))))
-				((eql (first i) (const if))
-					;not class first !
-					(defq cls (third (second i)) j 0)
-					(while (< (defq i (bskip cls text j)) (length text))
+				(first_set
+					;only where a match may begin, found by one native skip
+					(bind '(way cls) first_set)
+					(defq j 0)
+					(while (< (defq i (if (eql way :in) (bskipn cls text j) (bskip cls text j))) (length text))
 						(if (>= (bind '(l j) (search text meta i)) i)
 							(progn
 								(push out l)
