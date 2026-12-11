@@ -728,7 +728,11 @@ run too far without a good known milestone."
 
 *	After any change under `src/host/`: `make` here, the host built on the
 	other machines too, and `make -f Makefile.mingw`, which builds the
-	Windows host here with mingw. Where Wine is installed it can be run
+	Windows host here with mingw. Its SDL packages go where
+	`CHRYSALISP_DEPS` says, one copy for every tree of the machine, else
+	`deps/` of the tree; on the M4 it is `~/Documents/Asm/deps`, set in
+	the shell's profile, so a build in a clone fetches nothing and keeps
+	no copy of its own. Where Wine is installed it can be run
 	there too, `make install` and `tests -a` have been. It is the one host
 	with no GUI functions, so it alone shows that kind of fault: it goes in
 	the overnight set. A Wine build for macOS is at
