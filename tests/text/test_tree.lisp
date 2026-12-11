@@ -83,8 +83,10 @@
 ;node has gone and starts it again beside itself, (test-farm-told). The
 ;paths as the files command prints them, with no ./ before: check knows
 ;what a file is given by another from its path
-;and the docs, less those of deps/, other projects'
-(defq tt_said (list) tt_parts (partition (filter (# (not (starts-with "deps/" %0)))
+;and the docs, less those of deps/, other projects', and of usr/, a
+;user's own, a chat's log among them
+(defq tt_said (list) tt_parts (partition (filter (# (nor (starts-with "deps/" %0)
+			(and (starts-with "usr/" %0) (ends-with ".md" %0))))
 	(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0))
 		(files-all "." '(".vp" ".inc" ".lisp" ".shader" ".md")))) 150))
 (each (lambda (part)
