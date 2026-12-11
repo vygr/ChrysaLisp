@@ -50,7 +50,6 @@
 (import "lib/mesh/surface.inc")
 (import "lib/math/curve.inc")
 (import "lib/math/profile.inc")
-(import "lib/math/trig.inc")
 (import "lib/hash/sums.inc")
 (import "lib/gpu/shader.inc")
 (import "lib/gpu/vp.inc")

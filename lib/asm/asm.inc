@@ -275,7 +275,7 @@
 				(push p (cat (list kind) names)))
 			(list d p))
 		(ifn scan (files-scan file))
-		(list (list "lib/asm/asm.inc" "class/lisp/root.inc" "class/lisp/task.inc" file) (list))))
+		(list (list "lib/asm/asm.inc" "class/lisp/root.inc" file) (list))))
 
 (defun make-products (p)
 	;the paths of the functions the lines of (make-scan) name

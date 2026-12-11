@@ -23,7 +23,7 @@
 					" (ui-tool-bar us_bar () (ui-buttons (+sym_undo) 1)))"
 					" (. us_win :theme {Bold})"
 					" (print (get :home *env*) { } (first (font-info (get :font us_bar)))))"
-					" (progn (print _) :t))")))
+					" (progn (print %0) :t))")))
 		(assert-eq (cat "the environment of " user " loads, and a window of theirs takes a theme")
 			(cat "usr/" user "/ fonts/Symbols-Bold.ctf\n") us_said))
 	us_users)

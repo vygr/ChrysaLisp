@@ -158,7 +158,7 @@
 	;what the measurer found: the song's length, told the window, and where
 	;its orders start, which a seek goes from. Its farm has no more to do
 	(when (and *measurer* (. *measurer* :answered msg))
-		(defq vals (map (const str-as-num) (split (slice msg +job_reply_size -1) " ")))
+		(defq vals (map (const str-to-num) (split (slice msg +job_reply_size -1) " ")))
 		(setq *length* (first vals) *starts* (partition (rest vals) 7))
 		(unless *quiet* (mail-send *app* (cat "I" (str *length*))))
 		(measure-end)))
@@ -198,7 +198,7 @@
 			;among them now and then
 			(defq end (ifn (find "\n" msg at) (length msg)) words (split (slice msg at end) " ")
 				flags (ifn (third words) ""))
-			(load-song id (first words) (str-as-num (second words)) (find "q" flags) (find "m" flags)
+			(load-song id (first words) (str-to-num (second words)) (find "q" flags) (find "m" flags)
 				(slice msg (min (length msg) (inc end)) -1)))
 		;of a song that is not the one played, not heard
 		((or (not *song*) (nql id *song_id*)))
@@ -216,7 +216,7 @@
 			(report))
 		((eql kind "G")
 			;only the last of a drag is done, (seek-now)
-			(setq *seek_to* (list (slice msg at (+ at +net_id_size)) (str-as-num (slice msg (+ at +net_id_size) -1))))))
+			(setq *seek_to* (list (slice msg at (+ at +net_id_size)) (str-to-num (slice msg (+ at +net_id_size) -1))))))
 	(nql kind "Q"))
 
 (defun seek-now ()

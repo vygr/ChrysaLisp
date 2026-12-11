@@ -69,7 +69,7 @@
 	(if (find func *find_actions*)
 		(push action *whole_words* *regexp* *ignore_case* (. *find_text* :get_text)))
 	(catch (eval action)
-		(progn (prin _) (print) (setq *refresh_mode* (list +refresh_mode_visible)) :t)))
+		(progn (prin %0) (print) (setq *refresh_mode* (list +refresh_mode_visible)) :t)))
 
 (defun main ()
 	(defq select (task-mboxes +select_size)

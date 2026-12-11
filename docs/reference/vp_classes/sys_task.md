@@ -6,7 +6,7 @@ docs/reference/vp_classes/sys_task.cwb
 
 ## Lisp Bindings
 
-### (task-apps?)
+### (task-apps?) -> :t | :nil
 
 ### (task-count bias) -> count
 
@@ -14,7 +14,7 @@ docs/reference/vp_classes/sys_task.cwb
 
 ### (task-mbox) -> netid
 
-### (task-band band)
+### (task-priority band) -> :t
 
 ### (task-sleep usec)
 

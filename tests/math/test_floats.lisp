@@ -1,6 +1,5 @@
 (report-header "Floats (32 bit Floating Point)")
 
-(import "lib/math/trig.inc")
 (import "lib/consts/numbers.inc")
 (defq +tf_m2_5f (n2f -2.5) +tf_1_5f (n2f 1.5))
 

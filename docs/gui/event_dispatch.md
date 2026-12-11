@@ -253,7 +253,7 @@ event and key dispatching code.
 
 (defun dispatch-action (&rest action)
 	...
-	(catch (eval action) (progn (prin _) (print) :t)))
+	(catch (eval action) (progn (prin %0) (print) :t)))
 
 (defun main ()
 	(defq select (task-mboxes +select_size))

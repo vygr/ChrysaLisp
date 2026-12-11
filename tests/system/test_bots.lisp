@@ -23,4 +23,4 @@
 
 ;it is told if an app is ready, this task is one and is running, not waiting
 (assert-true "there is a binding that says if an app of the node is ready"
-	(find ((ffi "sys/task/lisp_apps")) '(:t :nil)))
+	(find (task-apps?) '(:t :nil)))

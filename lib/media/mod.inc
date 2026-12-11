@@ -122,10 +122,10 @@
 		((find tag '("M.K." "M!K!" "M&K!" "FLT4" "4CHN" "N.T.")) 4)
 		((find tag '("8CHN" "OCTA" "CD81" "FLT8")) 8)
 		((and (find (first tag) digits) (eql (slice tag 1 4) "CHN"))
-			(str-as-num (slice tag 0 1)))
+			(str-to-num (slice tag 0 1)))
 		((and (find (first tag) digits) (find (second tag) digits)
 				(find (slice tag 2 4) '("CH" "CN")))
-			(str-as-num (slice tag 0 2)))))
+			(str-to-num (slice tag 0 2)))))
 
 (defun mod-tagged (data)
 	; (mod-tagged data) -> :nil | channels

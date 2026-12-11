@@ -209,5 +209,5 @@
 (test-cases
 	(catch 5 :t) 5
 	(catch (throw "x" 1) (progn 99)) 99
-	(catch (throw "x" 1) (found? _ "x")) :t
+	(catch (throw "x" 1) (found? %0 "x")) :t
 	(catch (progn (catch (throw "in" 1) :t) 7) :t) 7)

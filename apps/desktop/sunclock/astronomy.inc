@@ -1,7 +1,6 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/math/vector.inc")
-(import "lib/math/trig.inc")
 
 ; Fixed-point trigonometric helper constants
 (defq +geo_deg_to_rad+ (/ +fp_pi 180.0)
@@ -33,7 +32,7 @@
 	(defq wrapped (norm-angle-360 deg))
 	(if (>= wrapped 180.0) (- wrapped 360.0) wrapped))
 
-;the inverse turns are of doubles, lib/math/trig.inc: a fixed made a
+;the inverse turns are of doubles: a fixed made a
 ;double for one, and its answer the fixed again
 
 (defun tan (x)

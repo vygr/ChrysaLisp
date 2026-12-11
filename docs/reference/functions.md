@@ -15838,16 +15838,6 @@ of its attrs, (definstance): a draw of it is of a mesh and a mesh of
 its instances, each drawn as all of the mesh, (gpu-draw-frame)
 ```
 
-### shader-kept-text
-
-```code
-(shader-kept-text name lambda) -> str
-
-what a back end makes of a program, text or a module, kept in a
-file of that name beside the native code, and made only if it is
-not there
-```
-
 ### shader-key
 
 ```code
@@ -21061,14 +21051,6 @@ all kept here has those of it missing, what its other blocks are is
 not known
 ```
 
-### str-as-num
-
-```code
-(str-as-num str) -> num
-
-return as type num even for fixed point
-```
-
 ### str-to-double
 
 ```code
@@ -22415,9 +22397,7 @@ as fit. A comment, or a blank line, starts a row
 the band the task runs in. A bot is a task that works by itself for
 others, a Storage service, its tender, a gopher: one that is ready
 runs before any app, and after the GUI. sys/task/class.inc, where the
-numbers 4 and 5 are tk_bot_priority and tk_app_priority. The function
-is looked up when it is called, not in root.inc, so a boot image of
-before it was written still starts
+numbers 4 and 5 are tk_bot_priority and tk_app_priority
 ```
 
 ### task-breathe

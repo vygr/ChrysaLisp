@@ -125,7 +125,7 @@
 	(run-test)
 	(progn
 		;report error
-		(print "Test failed with error " _)
+		(print "Test failed with error " %0)
 		;signal to abort the catch
 		:t))
 

@@ -135,7 +135,7 @@
 	; (sqlite-host n) -> :t | :nil
 	;is the host at least n new, the fourth word of (pii-host)
 	(and (>= (length (defq host (split (pii-host) " "))) 4)
-		(>= (str-as-num (elem-get host 3)) n)))
+		(>= (str-to-num (elem-get host 3)) n)))
 
 (defun sqlite-journal-pages (journal)
 	; (sqlite-journal-pages journal) -> :nil | (old_pages page_size ((page str) ...))
@@ -1027,7 +1027,7 @@
 									(setq fault (cat "index " name " has " (length entries)
 										" entries, its table " count " rows")))))))
 				(get :schema db))
-			(progn (setq fault _) :t))
+			(progn (setq fault %0) :t))
 		(unless fault (setq fault (sqlite-page-faults data (get :ps db) (get :u db)))))
 	(ifn fault :t (str fault)))
 

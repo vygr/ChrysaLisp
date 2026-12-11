@@ -112,7 +112,7 @@
 							(stream-flush out_stream)
 							(setq out_stream :nil))))
 				(unless opt_q (print "Edited: " *file*)))
-			(unless opt_q (print "Error editing " *file* ": " _)))))
+			(unless opt_q (print "Error editing " *file* ": " %0)))))
 
 (defun main ()
 	; Initialize options

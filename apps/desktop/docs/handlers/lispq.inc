@@ -11,7 +11,7 @@
 					(static-qq (progn
 							(env-push)
 							(catch (defq *result* (repl ,ss "Lisp handler"))
-								(progn (prin _) (print) (defq result :nil) :t))
+								(progn (prin %0) (print) (defq result :nil) :t))
 							(export-symbols '(*result*))
 							(env-pop)
 							*result*))

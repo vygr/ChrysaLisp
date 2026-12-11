@@ -21,7 +21,7 @@
 	(run-server)
 	(progn
 		;report error
-		(print "Server failed with error " _)
+		(print "Server failed with error " %0)
 		;signal to abort the catch
 		:t))
 

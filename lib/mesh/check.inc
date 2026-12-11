@@ -170,7 +170,7 @@
 			(defq p (slice verts (* (!) stride) (+ (* (!) stride) 3)))
 			(. cells :update (key p) (# (push (ifn %0 (list)) p)))))
 	(. cells :each (lambda (k ps)
-		(bind '(gx gy gz) (map (const str-as-num) (split k " ")))
+		(bind '(gx gy gz) (map (const str-to-num) (split k " ")))
 		(each (lambda (p)
 				(each (lambda ((dx dy dz))
 						(each (lambda (q)

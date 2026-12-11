@@ -143,10 +143,11 @@
 		;local defines and symbols
 		(call 'create_env_info '((:rsp slot_this)))
 		(call 'lookup_env_funcs '((:rsp slot_this)))
-		;run any task.inc
-		(call 'import '((:rsp slot_this) "class/lisp/task.inc") '(:r0))
-		(assign '(:r0) '((:rsp slot_ok)))
-		(gotoif '(:r0 = 0) 'error)
+		;the task's own *stack_frame*, :nil, which an error's Frame: is read
+		;from, :repl_error, and lib/debug/frames.inc sets: made here, no file
+		;of each task's read for it
+		(assign '((:rsp slot_this)) '(:r0))
+		(call :hmap :pinsert '((:r0 +lisp_environment) (:r0 +lisp_sym_stack_frame) (:r0 +lisp_sym_nil)))
 		;run any script
 		(load-fields :rsp '(slot_this slot_script) '(:r0 :r1))
 		(vp-add-cr +str_data :r1)
@@ -310,7 +311,14 @@
 
 	(vp-align +short_size)
 (vp-label 'built_ins)
-	(built-in "_" +lisp_sym_underscore)
+	(built-in "%0" +lisp_sym_p0)
+	(built-in "%1" +lisp_sym_p1)
+	(built-in "%2" +lisp_sym_p2)
+	(built-in "%3" +lisp_sym_p3)
+	(built-in "%4" +lisp_sym_p4)
+	(built-in "%5" +lisp_sym_p5)
+	(built-in "%6" +lisp_sym_p6)
+	(built-in "%7" +lisp_sym_p7)
 	(built-in "&" +lisp_sym_ampersand)
 	(built-in "&optional" +lisp_sym_optional)
 	(built-in "&rest" +lisp_sym_rest)

@@ -30,7 +30,7 @@
 				(when (nempty? cmdline)
 					(pipe-run cmdline (const said))))
 			(split (ifn (load (cat +rack_cmds run)) "") "\n")))
-	(progn (said (cat "SESSION ERROR " (str _) "\n")) :t))
+	(progn (said (cat "SESSION ERROR " (str %0) "\n")) :t))
 (rack-session-clear)
 (task-sleep 200000)
 ;the last line, how long it took, is what says it is all there

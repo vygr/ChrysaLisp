@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
-	:width 403
-	:height 954
+	:width 385
+	:height 988
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 121
+	:next_id 128
 	:items
 	((:list 1)
 		((:list 7)
@@ -164,13 +164,13 @@
 							:id
 							10
 							:items
-							((:list 106)
+							((:list 113)
 								((:list 11)
 									:shape
 									:id
 									15
 									:d
-									"M 8 0 L 368.5708 0 A 8 8 0 0 1 376.5708 8 L 376.5708 880 A 8 8 0 0 1 368.5708 888 L 8 888 A 8 8 0 0 1 0 880 L 0 8 A 8 8 0 0 1 8 0 Z"
+									"M 8 0 L 350.48145 0 A 8 8 0 0 1 358.48145 8 L 358.48145 914 A 8 8 0 0 1 350.48145 922 L 8 922 A 8 8 0 0 1 0 914 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -183,7 +183,7 @@
 									:id
 									16
 									:d
-									"M 0 50 L 0 8 Q 0 0 8 0 L 368.5708 0 Q 376.5708 0 376.5708 8 L 376.5708 50 Z"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 350.48145 0 Q 358.48145 0 358.48145 8 L 358.48145 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -238,7 +238,7 @@
 									:id
 									19
 									:d
-									"M 0 50 L 376.5708 50"
+									"M 0 50 L 358.48145 50"
 									:stroke
 									4282140240
 									:width
@@ -315,7 +315,7 @@
 									:id
 									23
 									:d
-									"M 0 116 L 376.5708 116"
+									"M 0 116 L 358.48145 116"
 									:stroke
 									4282140240
 									:width
@@ -438,7 +438,7 @@
 									:stroke
 									0
 									:text
-									"ptr sym_underscore"
+									"ptr sym_p0"
 									:font_size
 									12
 									:pos
@@ -458,7 +458,7 @@
 									:stroke
 									0
 									:text
-									"ptr sym_optional"
+									"ptr sym_p1"
 									:font_size
 									12
 									:pos
@@ -478,7 +478,7 @@
 									:stroke
 									0
 									:text
-									"ptr sym_rest"
+									"ptr sym_p2"
 									:font_size
 									12
 									:pos
@@ -498,7 +498,7 @@
 									:stroke
 									0
 									:text
-									"ptr sym_ignore"
+									"ptr sym_p3"
 									:font_size
 									12
 									:pos
@@ -518,7 +518,7 @@
 									:stroke
 									0
 									:text
-									"ptr sym_most"
+									"ptr sym_p4"
 									:font_size
 									12
 									:pos
@@ -538,7 +538,7 @@
 									:stroke
 									0
 									:text
-									"ptr sym_ampersand"
+									"ptr sym_p5"
 									:font_size
 									12
 									:pos
@@ -558,7 +558,7 @@
 									:stroke
 									0
 									:text
-									"ptr sym_nil"
+									"ptr sym_p6"
 									:font_size
 									12
 									:pos
@@ -578,7 +578,7 @@
 									:stroke
 									0
 									:text
-									"ptr sym_t"
+									"ptr sym_p7"
 									:font_size
 									12
 									:pos
@@ -598,13 +598,13 @@
 									:stroke
 									0
 									:text
-									"ptr sym_lambda"
+									"ptr sym_optional"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										151.00000
+										12.00000
+										355.00000
 									)
 								)
 								((:list 15)
@@ -618,13 +618,13 @@
 									:stroke
 									0
 									:text
-									"ptr sym_macro"
+									"ptr sym_rest"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										168.00000
+										12.00000
+										372.00000
 									)
 								)
 								((:list 15)
@@ -638,13 +638,13 @@
 									:stroke
 									0
 									:text
-									"ptr sym_quote"
+									"ptr sym_ignore"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										185.00000
+										121.69141
+										151.00000
 									)
 								)
 								((:list 15)
@@ -658,13 +658,13 @@
 									:stroke
 									0
 									:text
-									"ptr sym_qquote"
+									"ptr sym_most"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										202.00000
+										121.69141
+										168.00000
 									)
 								)
 								((:list 15)
@@ -678,13 +678,13 @@
 									:stroke
 									0
 									:text
-									"ptr sym_unquote"
+									"ptr sym_ampersand"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										219.00000
+										121.69141
+										185.00000
 									)
 								)
 								((:list 15)
@@ -698,13 +698,13 @@
 									:stroke
 									0
 									:text
-									"ptr sym_trunc"
+									"ptr sym_nil"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										236.00000
+										121.69141
+										202.00000
 									)
 								)
 								((:list 15)
@@ -718,13 +718,13 @@
 									:stroke
 									0
 									:text
-									"ptr sym_splicing"
+									"ptr sym_t"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										253.00000
+										121.69141
+										219.00000
 									)
 								)
 								((:list 15)
@@ -738,13 +738,13 @@
 									:stroke
 									0
 									:text
-									"ptr sym_ffi"
+									"ptr sym_lambda"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										270.00000
+										121.69141
+										236.00000
 									)
 								)
 								((:list 15)
@@ -758,13 +758,13 @@
 									:stroke
 									0
 									:text
-									"ptr sym_stack_frame"
+									"ptr sym_macro"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										287.00000
+										121.69141
+										253.00000
 									)
 								)
 								((:list 15)
@@ -778,13 +778,13 @@
 									:stroke
 									0
 									:text
-									"ptr func_ffi"
+									"ptr sym_quote"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										304.00000
+										121.69141
+										270.00000
 									)
 								)
 								((:list 15)
@@ -798,13 +798,13 @@
 									:stroke
 									0
 									:text
-									"ptr func_lambda"
+									"ptr sym_qquote"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										321.00000
+										121.69141
+										287.00000
 									)
 								)
 								((:list 15)
@@ -818,13 +818,13 @@
 									:stroke
 									0
 									:text
-									"ptr func_macro"
+									"ptr sym_unquote"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										139.78076
-										338.00000
+										121.69141
+										304.00000
 									)
 								)
 								((:list 15)
@@ -838,13 +838,13 @@
 									:stroke
 									0
 									:text
-									"ptr func_quote"
+									"ptr sym_trunc"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										273.84717
-										151.00000
+										121.69141
+										321.00000
 									)
 								)
 								((:list 15)
@@ -858,13 +858,13 @@
 									:stroke
 									0
 									:text
-									"ptr func_qquote"
+									"ptr sym_splicing"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										273.84717
-										168.00000
+										121.69141
+										338.00000
 									)
 								)
 								((:list 15)
@@ -878,13 +878,13 @@
 									:stroke
 									0
 									:text
-									"ptr stream_name"
+									"ptr sym_ffi"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										273.84717
-										185.00000
+										121.69141
+										355.00000
 									)
 								)
 								((:list 15)
@@ -898,13 +898,13 @@
 									:stroke
 									0
 									:text
-									"ptr script_name"
+									"ptr sym_stack_frame"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										273.84717
-										202.00000
+										121.69141
+										372.00000
 									)
 								)
 								((:list 15)
@@ -918,13 +918,13 @@
 									:stroke
 									0
 									:text
-									"ptr error"
+									"ptr func_ffi"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										273.84717
-										219.00000
+										255.75781
+										151.00000
 									)
 								)
 								((:list 15)
@@ -938,13 +938,13 @@
 									:stroke
 									0
 									:text
-									"ptr args_pool"
+									"ptr func_lambda"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										273.84717
-										236.00000
+										255.75781
+										168.00000
 									)
 								)
 								((:list 15)
@@ -958,13 +958,13 @@
 									:stroke
 									0
 									:text
-									"ptr env_pool"
+									"ptr func_macro"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										273.84717
-										253.00000
+										255.75781
+										185.00000
 									)
 								)
 								((:list 15)
@@ -978,13 +978,13 @@
 									:stroke
 									0
 									:text
-									"int seq_idx"
+									"ptr func_quote"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										273.84717
-										270.00000
+										255.75781
+										202.00000
 									)
 								)
 								((:list 15)
@@ -998,13 +998,13 @@
 									:stroke
 									0
 									:text
-									"uint stream_line"
+									"ptr func_qquote"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										273.84717
-										287.00000
+										255.75781
+										219.00000
 									)
 								)
 								((:list 15)
@@ -1018,21 +1018,161 @@
 									:stroke
 									0
 									:text
+									"ptr stream_name"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										255.75781
+										236.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									59
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"ptr script_name"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										255.75781
+										253.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									60
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"ptr error"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										255.75781
+										270.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									61
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"ptr args_pool"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										255.75781
+										287.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									62
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"ptr env_pool"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										255.75781
+										304.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									63
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"int seq_idx"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										255.75781
+										321.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									64
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"uint stream_line"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										255.75781
+										338.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									65
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
 									"uint nextsym"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										273.84717
-										304.00000
+										255.75781
+										355.00000
 									)
 								)
 								((:list 13)
 									:shape
 									:id
-									59
+									66
 									:d
-									"M 0 352 L 376.5708 352"
+									"M 0 386 L 358.48145 386"
 									:stroke
 									4282140240
 									:width
@@ -1045,7 +1185,7 @@
 								((:list 17)
 									:shape
 									:id
-									60
+									67
 									:kind
 									:text
 									:fill
@@ -1061,13 +1201,13 @@
 									:pos
 									((:list 2)
 										12.00000
-										368.00000
+										402.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									61
+									68
 									:kind
 									:text
 									:fill
@@ -1081,15 +1221,15 @@
 									:pos
 									((:list 2)
 										12.00000
-										387.00000
+										421.00000
 									)
 								)
 								((:list 13)
 									:shape
 									:id
-									62
+									69
 									:d
-									"M 0 401 L 376.5708 401"
+									"M 0 435 L 358.48145 435"
 									:stroke
 									4282140240
 									:width
@@ -1102,7 +1242,7 @@
 								((:list 17)
 									:shape
 									:id
-									63
+									70
 									:kind
 									:text
 									:fill
@@ -1118,13 +1258,13 @@
 									:pos
 									((:list 2)
 										12.00000
-										417.00000
+										451.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									64
+									71
 									:kind
 									:text
 									:fill
@@ -1138,15 +1278,15 @@
 									:pos
 									((:list 2)
 										12.00000
-										436.00000
+										470.00000
 									)
 								)
 								((:list 13)
 									:shape
 									:id
-									65
+									72
 									:d
-									"M 0 450 L 376.5708 450"
+									"M 0 484 L 358.48145 484"
 									:stroke
 									4282140240
 									:width
@@ -1159,7 +1299,7 @@
 								((:list 17)
 									:shape
 									:id
-									66
+									73
 									:kind
 									:text
 									:fill
@@ -1175,147 +1315,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										466.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									67
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":create"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										485.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									68
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":env_args_match"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										502.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									69
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":env_args_sig"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										519.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									70
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":env_args_type"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										536.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									71
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":env_bind"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										553.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									72
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":env_pop"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										570.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									73
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":env_push"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										587.00000
+										500.00000
 									)
 								)
 								((:list 15)
@@ -1329,13 +1329,13 @@
 									:stroke
 									0
 									:text
-									":init"
+									":create"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										604.00000
+										519.00000
 									)
 								)
 								((:list 15)
@@ -1349,13 +1349,13 @@
 									:stroke
 									0
 									:text
-									":read"
+									":env_args_match"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										621.00000
+										536.00000
 									)
 								)
 								((:list 15)
@@ -1369,13 +1369,13 @@
 									:stroke
 									0
 									:text
-									":read_char"
+									":env_args_sig"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										638.00000
+										553.00000
 									)
 								)
 								((:list 15)
@@ -1389,13 +1389,13 @@
 									:stroke
 									0
 									:text
-									":read_num"
+									":env_args_type"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										655.00000
+										570.00000
 									)
 								)
 								((:list 15)
@@ -1409,13 +1409,13 @@
 									:stroke
 									0
 									:text
-									":read_quasi"
+									":env_bind"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										672.00000
+										587.00000
 									)
 								)
 								((:list 15)
@@ -1429,13 +1429,13 @@
 									:stroke
 									0
 									:text
-									":read_str"
+									":env_pop"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										119.42090
-										485.00000
+										12.00000
+										604.00000
 									)
 								)
 								((:list 15)
@@ -1449,13 +1449,13 @@
 									:stroke
 									0
 									:text
-									":read_sym"
+									":env_push"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										119.42090
-										502.00000
+										12.00000
+										621.00000
 									)
 								)
 								((:list 15)
@@ -1469,13 +1469,13 @@
 									:stroke
 									0
 									:text
-									":repl_apply"
+									":init"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										119.42090
-										519.00000
+										12.00000
+										638.00000
 									)
 								)
 								((:list 15)
@@ -1489,13 +1489,13 @@
 									:stroke
 									0
 									:text
-									":repl_bind"
+									":read"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										119.42090
-										536.00000
+										12.00000
+										655.00000
 									)
 								)
 								((:list 15)
@@ -1509,13 +1509,13 @@
 									:stroke
 									0
 									:text
-									":repl_error"
+									":read_char"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										119.42090
-										553.00000
+										12.00000
+										672.00000
 									)
 								)
 								((:list 15)
@@ -1529,13 +1529,13 @@
 									:stroke
 									0
 									:text
-									":repl_eval"
+									":read_num"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										119.42090
-										570.00000
+										12.00000
+										689.00000
 									)
 								)
 								((:list 15)
@@ -1549,13 +1549,13 @@
 									:stroke
 									0
 									:text
-									":repl_eval_list"
+									":read_quasi"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										119.42090
-										587.00000
+										12.00000
+										706.00000
 									)
 								)
 								((:list 15)
@@ -1569,13 +1569,13 @@
 									:stroke
 									0
 									:text
-									":repl_expand"
+									":read_str"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										119.42090
-										604.00000
+										519.00000
 									)
 								)
 								((:list 15)
@@ -1589,13 +1589,13 @@
 									:stroke
 									0
 									:text
-									":repl_print"
+									":read_sym"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										119.42090
-										621.00000
+										536.00000
 									)
 								)
 								((:list 15)
@@ -1609,13 +1609,13 @@
 									:stroke
 									0
 									:text
-									":repl_progn"
+									":repl_apply"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										119.42090
-										638.00000
+										553.00000
 									)
 								)
 								((:list 15)
@@ -1629,7 +1629,107 @@
 									:stroke
 									0
 									:text
-									":run"
+									":repl_bind"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										119.42090
+										570.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									90
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":repl_error"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										119.42090
+										587.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									91
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":repl_eval"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										119.42090
+										604.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									92
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":repl_eval_list"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										119.42090
+										621.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									93
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":repl_expand"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										119.42090
+										638.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									94
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":repl_print"
 									:font_size
 									12
 									:pos
@@ -1638,12 +1738,52 @@
 										655.00000
 									)
 								)
+								((:list 15)
+									:shape
+									:id
+									95
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":repl_progn"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										119.42090
+										672.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									96
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":run"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										119.42090
+										689.00000
+									)
+								)
 								((:list 13)
 									:shape
 									:id
-									90
+									97
 									:d
-									"M 0 686 L 376.5708 686"
+									"M 0 720 L 358.48145 720"
 									:stroke
 									4282140240
 									:width
@@ -1656,7 +1796,7 @@
 								((:list 17)
 									:shape
 									:id
-									91
+									98
 									:kind
 									:text
 									:fill
@@ -1672,147 +1812,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										702.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									92
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									"."
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										721.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									93
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									"apply"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										738.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									94
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									"bind"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										755.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									95
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									"catch"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										772.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									96
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									"cond"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										789.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									97
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									"condn"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										806.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									98
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									"env-pop"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										823.00000
+										736.00000
 									)
 								)
 								((:list 15)
@@ -1826,13 +1826,13 @@
 									:stroke
 									0
 									:text
-									"env-push"
+									"."
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										840.00000
+										755.00000
 									)
 								)
 								((:list 15)
@@ -1846,13 +1846,13 @@
 									:stroke
 									0
 									:text
-									"eval"
+									"apply"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										857.00000
+										772.00000
 									)
 								)
 								((:list 15)
@@ -1866,13 +1866,13 @@
 									:stroke
 									0
 									:text
-									"eval-list"
+									"bind"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										874.00000
+										789.00000
 									)
 								)
 								((:list 15)
@@ -1886,13 +1886,13 @@
 									:stroke
 									0
 									:text
-									"ffi"
+									"catch"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										81.51221
-										721.00000
+										12.00000
+										806.00000
 									)
 								)
 								((:list 15)
@@ -1906,13 +1906,13 @@
 									:stroke
 									0
 									:text
-									"identity"
+									"cond"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										81.51221
-										738.00000
+										12.00000
+										823.00000
 									)
 								)
 								((:list 15)
@@ -1926,13 +1926,13 @@
 									:stroke
 									0
 									:text
-									"if"
+									"condn"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										81.51221
-										755.00000
+										12.00000
+										840.00000
 									)
 								)
 								((:list 15)
@@ -1946,13 +1946,13 @@
 									:stroke
 									0
 									:text
-									"ifn"
+									"env-pop"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										81.51221
-										772.00000
+										12.00000
+										857.00000
 									)
 								)
 								((:list 15)
@@ -1966,13 +1966,13 @@
 									:stroke
 									0
 									:text
-									"lisp_lambda"
+									"env-push"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										81.51221
-										789.00000
+										12.00000
+										874.00000
 									)
 								)
 								((:list 15)
@@ -1986,13 +1986,13 @@
 									:stroke
 									0
 									:text
-									"lisp_macro"
+									"eval"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										81.51221
-										806.00000
+										12.00000
+										891.00000
 									)
 								)
 								((:list 15)
@@ -2006,13 +2006,13 @@
 									:stroke
 									0
 									:text
-									"macroexpand"
+									"eval-list"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										81.51221
-										823.00000
+										12.00000
+										908.00000
 									)
 								)
 								((:list 15)
@@ -2026,13 +2026,13 @@
 									:stroke
 									0
 									:text
-									"prebind"
+									"ffi"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										81.51221
-										840.00000
+										755.00000
 									)
 								)
 								((:list 15)
@@ -2046,13 +2046,13 @@
 									:stroke
 									0
 									:text
-									"prin"
+									"identity"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										81.51221
-										857.00000
+										772.00000
 									)
 								)
 								((:list 15)
@@ -2066,13 +2066,13 @@
 									:stroke
 									0
 									:text
-									"print"
+									"if"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										81.51221
-										874.00000
+										789.00000
 									)
 								)
 								((:list 15)
@@ -2086,13 +2086,13 @@
 									:stroke
 									0
 									:text
-									"progn"
+									"ifn"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										175.86816
-										721.00000
+										81.51221
+										806.00000
 									)
 								)
 								((:list 15)
@@ -2106,13 +2106,13 @@
 									:stroke
 									0
 									:text
-									"quasi-quote"
+									"lisp_lambda"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										175.86816
-										738.00000
+										81.51221
+										823.00000
 									)
 								)
 								((:list 15)
@@ -2126,13 +2126,13 @@
 									:stroke
 									0
 									:text
-									"quote"
+									"lisp_macro"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										175.86816
-										755.00000
+										81.51221
+										840.00000
 									)
 								)
 								((:list 15)
@@ -2146,13 +2146,13 @@
 									:stroke
 									0
 									:text
-									"read"
+									"macroexpand"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										175.86816
-										772.00000
+										81.51221
+										857.00000
 									)
 								)
 								((:list 15)
@@ -2166,13 +2166,13 @@
 									:stroke
 									0
 									:text
-									"repl"
+									"prebind"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										175.86816
-										789.00000
+										81.51221
+										874.00000
 									)
 								)
 								((:list 15)
@@ -2186,13 +2186,13 @@
 									:stroke
 									0
 									:text
-									"repl-info"
+									"prin"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										175.86816
-										806.00000
+										81.51221
+										891.00000
 									)
 								)
 								((:list 15)
@@ -2206,13 +2206,13 @@
 									:stroke
 									0
 									:text
-									"throw"
+									"print"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										175.86816
-										823.00000
+										81.51221
+										908.00000
 									)
 								)
 								((:list 15)
@@ -2226,13 +2226,13 @@
 									:stroke
 									0
 									:text
-									"until"
+									"progn"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										175.86816
-										840.00000
+										755.00000
 									)
 								)
 								((:list 15)
@@ -2246,13 +2246,153 @@
 									:stroke
 									0
 									:text
-									"while"
+									"quasi-quote"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										175.86816
+										772.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									121
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"quote"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										175.86816
+										789.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									122
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"read"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										175.86816
+										806.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									123
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"repl"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										175.86816
+										823.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									124
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"repl-info"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										175.86816
+										840.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									125
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"throw"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										175.86816
 										857.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									126
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"until"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										175.86816
+										874.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									127
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"while"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										175.86816
+										891.00000
 									)
 								)
 							)

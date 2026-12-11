@@ -43,7 +43,7 @@
 						(cond
 							((< (length parts) 2))
 							((eql (first parts) "link") (pii-remove (cat "/tmp/" (second parts))))
-							((find (first parts) '("pid" "front")) (push todo (str-as-num (second parts))))))
+							((find (first parts) '("pid" "front")) (push todo (str-to-num (second parts))))))
 					(split text "\n"))
 				(pii-remove file)))))
 

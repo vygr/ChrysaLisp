@@ -310,7 +310,7 @@
 
 (defun action-copies ()
 	;how many members are to keep what is taken, on the side last clicked
-	(defq side (elem-get *sides* *active*) copies (str-as-num (trim (. *copies* :get_text))))
+	(defq side (elem-get *sides* *active*) copies (str-to-num (trim (. *copies* :get_text))))
 	(setq *delete* :nil)
 	(cond
 		(*work* (. *status* :set_text "Busy: Cancel what is being done first."))

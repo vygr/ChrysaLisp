@@ -43,7 +43,7 @@
 (catch
 	(run-test)
 	(progn
-		(print "Test failed with error: " _)
+		(print "Test failed with error: " %0)
 		:t))
 
 (stream-flush (io-stream "stdout"))

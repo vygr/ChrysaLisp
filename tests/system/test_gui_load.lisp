@@ -27,7 +27,7 @@
 			" (if (canvas-load file +load_flag_noswap) {load} {no load})))"
 			" (list {apps/demos/boing/data/taoball_1.cpm} {media/images/wallpaper.tga}"
 			" {media/images/burger.svg} {apps/media/whiteboard/data/palette.cwb})))"
-			" (progn (print _) :t))"
+			" (progn (print %0) :t))"
 			" (env-pop)")))
 (assert-eq "every file of the GUI loads by itself, in the order the service has them, and a picture of each kind is loaded by it"
 	"loaded\ninfoload\ninfoload\ninfoload\ninfoload\n" gl_said)

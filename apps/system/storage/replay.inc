@@ -31,7 +31,7 @@
 		(defq at (. +replay_path_at :find kind) path :nil)
 		(and at (> (length words) at)
 			(setq path (join (slice words at -1) " ") words (slice words 0 at)))
-		(list (str-as-num time) member kind words path :nil)))
+		(list (str-to-num time) member kind words path :nil)))
 
 (defun replay-line (e)
 	; (replay-line event) -> line
@@ -104,7 +104,7 @@
 			("gopher-step"
 				(when (defq walk (. (. r :find :gophers) :find (third words)))
 					(. (. r :find :gophers) :insert (third words) (list (first walk)
-							(cat (second walk) (list (list member (str-as-num (first words)) (elem-get e +ev_time))))))
+							(cat (second walk) (list (list member (str-to-num (first words)) (elem-get e +ev_time))))))
 					:t))
 			;one that is done has its whole way, and is the one its object shows
 			;before one that set out after it: when the lines of a recording

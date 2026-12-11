@@ -1216,7 +1216,7 @@
 			;a car named for a candidate, "#id", in that one's colour
 			(setq race_info (rest thing))
 			(elem-set race_info 4 (map (lambda ((name colour))
-					(list name (if (and (starts-with "#" name) (defq c (. cands :find (str-as-num (rest name)))))
+					(list name (if (and (starts-with "#" name) (defq c (. cands :find (str-to-num (rest name)))))
 						(elem-get c 6) colour)))
 				(elem-get race_info 4)))
 			(defq n (length (elem-get race_info 4)))

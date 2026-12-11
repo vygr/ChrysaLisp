@@ -82,8 +82,8 @@ the environment chain is searched to see if a macro exists.
 ### Built in symbols
 
 ```vdu
-&ignore &most &optional &rest *stack_frame* :nil :t ffi lambda macro quasi-quote
-quote unquote unquote-splicing
+%0 %1 %2 %3 %4 %5 %6 %7 &ignore &most &optional &rest *stack_frame* :nil :t ffi
+lambda macro quasi-quote quote unquote unquote-splicing
 ```
 
 ### Built in functions

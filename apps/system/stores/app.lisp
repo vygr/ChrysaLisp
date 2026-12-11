@@ -23,7 +23,7 @@
 (import "./actions.inc")
 
 (defun dispatch-action (&rest action)
-	(catch (eval action) (progn (prin _) (print) :t)))
+	(catch (eval action) (progn (prin %0) (print) :t)))
 
 (defun main ()
 	;what each side can be, the two sides, the one last clicked, the rule for

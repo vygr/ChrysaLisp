@@ -72,7 +72,7 @@
 	;is the machine's affair
 	(defq pipe (Pipe (cat "lisp -r (progn (mail-send (hex-decode {" (hex-encode reply_mbox)
 				"}) {started}) (catch " body " (progn (mail-send (hex-decode {" (hex-encode reply_mbox)
-				"}) (if (found? (str _) {task_aborted}) {aborted} {other})) :nil)))")))
+				"}) (if (found? (str %0) {task_aborted}) {aborted} {other})) :nil)))")))
 	(assert-eq "the command starts" "started" (mail-read reply_mbox))
 	pipe)
 ;a task is stopped by an error

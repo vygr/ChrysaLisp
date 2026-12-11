@@ -179,7 +179,7 @@
 	;says how many frames it made, which is the result
 	(stream-flush (get :feed film))
 	(undef film :feed)
-	(defq frames (str-as-num (mail-read (get :handshake film))))
+	(defq frames (str-to-num (mail-read (get :handshake film))))
 	(undef film :stream)
 	frames)
 

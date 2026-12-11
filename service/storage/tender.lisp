@@ -164,7 +164,7 @@
 	;a bot, as its service is
 	(task-band :bot)
 	(bind '(svc group tick grace) (split (mail-read (task-mbox)) +storage_lf))
-	(defq svc (hex-decode svc) tick (str-as-num tick) grace (str-as-num grace)
+	(defq svc (hex-decode svc) tick (str-to-num tick) grace (str-to-num grace)
 		heard (Fmap 11) took (Fmap 11) gave (Fmap 11) running :t select (list (task-mbox) (mail-mbox))
 		;who it tells what it does, if anyone, and the peers it saw last
 		recorder (storage-record-new) seen (list))
@@ -184,7 +184,7 @@
 				(mail-send (hex-decode (slice msg 5 -1)) (join (map (const str) (if (list? did) did (list 0 0 0))) " ")))
 			((starts-with "pace " msg)
 				;how often it looks is changed, as it runs
-				(bind '(tick grace) (map (const str-as-num) (split (slice msg 5 -1) " ")))
+				(bind '(tick grace) (map (const str-to-num) (split (slice msg 5 -1) " ")))
 				(mail-timeout (second select) 0 0)
 				(if (> tick 0) (mail-timeout (second select) tick 0)))
 			((eql msg "kick")

@@ -86,7 +86,7 @@
 		(each! (lambda (line)
 				(when (= (length (defq parts (split line " "))) 3)
 					(bind '(sys ip port) parts)
-					(setq port (str-as-num port))
+					(setq port (str-to-num port))
 					(cond
 						((eql sys my_sys) (setq knows :t))
 						((> port 0)
@@ -160,9 +160,9 @@
 		(each! (# (cond
 					((eql %0 "D") (setq dials :t))
 					((starts-with "B" %0) (setq build (rest %0)))
-					((starts-with "P" %0) (setq link (str-as-num (rest %0))))))
+					((starts-with "P" %0) (setq link (str-to-num (rest %0))))))
 			(list parts) 4)
-		(list (str-as-num (second parts)) (third parts) (elem-get parts 3) dials build link)))
+		(list (str-to-num (second parts)) (third parts) (elem-get parts 3) dials build link)))
 
 (defun mesh-peers-text (peers linked my_build &optional my_link)
 	; (mesh-peers-text peers linked my_build [my_link]) -> str

@@ -15,7 +15,7 @@
 							(:class (diagram-save (apply (const dia-class) args) file))
 							(:tree (diagram-save (apply (const dia-hierarchy) args) file))
 							(:script (repl (file-stream file) file)))
-						(progn (push said (cat "Diagram " file ": " (str _))) :t)))
+						(progn (push said (cat "Diagram " file ": " (str %0))) :t)))
 				(first (read (string-stream (slice msg +job_size -1)))))
 			(mail-send (getf msg +job_reply)
 				(apply (const cat) (cat (list (setf-> (str-alloc +job_reply_size)

@@ -1202,11 +1202,12 @@ there the function is whole.
 something. It fills in the same program. A program from text,
 `(shader-compile forms)`, is all there from the start, and has a key too.
 
-What a back end makes of a file for the GPU is kept the same way,
-`(shader-kept-text name lambda)`. `(shader-gpu-pair)` and the kernels
-keep the Metal text or the SPIR-V modules of a file, or of a pair of files,
-under the hashes of the files and of the back end, and hand them to the
-driver the next time with nothing of the file read. What the driver then
+What a back end makes of a pair for the GPU is kept the same way.
+`(shader-gpu-pair)` keeps the Metal text or the SPIR-V modules of a vertex
+and a pixel shader, by `shader-pair-text` (`lib/gpu/render.inc`), under the
+hashes of the files and of the back end, and hands them to the driver the
+next time with nothing of the files read. A kernel's text is made each
+time it is asked for (`lib/gpu/kernel.inc`). What the driver then
 does with them, its own compile, is its own to keep.
 
 Everything works with `obj/<cpu>/<abi>/lib/gpu/jit/` cleared. It is slower

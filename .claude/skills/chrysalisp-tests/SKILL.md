@@ -685,7 +685,7 @@ What the runner itself stands on needs no plain check, if it breaks no
 module runs. What the runner judges by does, with a negative case, as a
 broken one makes the run lie: `eql` for `assert-eq`, `str` for
 `assert-list-eq`, `catch` and `found?` for `assert-error`, with a case of
-another error let go on in `test_error_checks`, `str-as-num` for the
+another error let go on in `test_error_checks`, `str-to-num` for the
 counts.
 
 ## Writing Standalone Test Scripts

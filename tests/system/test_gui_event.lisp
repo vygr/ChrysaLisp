@@ -101,7 +101,7 @@
 	;touches is from its down and up
 	(defq msg (setf-> (str-alloc +gui_event_size) (+gui_event_type type) (+gui_event_x x) (+gui_event_y y)
 			(+gui_event_id id) (+gui_event_kind +gui_kind_touch) (+gui_event_buttons 0) (+gui_event_pressure 65535)))
-	(defq threw (catch (progn ((. *event_map* :find type)) :nil) (str _)))
+	(defq threw (catch (progn ((. *event_map* :find type)) :nil) (str %0)))
 	(cond
 		(threw)
 		((mail-poll (list ga_mbox))

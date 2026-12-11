@@ -163,7 +163,7 @@
 		((eql kind "j")
 			(when keeper
 				(bind '(inbox svc rec who) (split rest ","))
-				(defq rec (str-as-num rec) old (. members :find inbox))
+				(defq rec (str-to-num rec) old (. members :find inbox))
 				(. members :insert inbox (list svc who (+ now +call_lease) rec))
 				(if (or (not old) (/= (elem-get old 3) rec)) (roster-send :t))))
 		((eql kind "l")

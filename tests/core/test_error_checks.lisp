@@ -56,7 +56,7 @@
 (assert-error "char str" (char "a") {(char num [width]) wrong_types})
 (assert-error "code num" (code 5) {(code str [width idx]) wrong_types})
 (assert-error "code empty" (code "") {(code str [width idx]) wrong_types})
-(assert-error "str-as-num num" (str-as-num 5) {(str-to-num str) wrong_types})
+(assert-error "str-to-num num" (str-to-num 5) {(str-to-num str) wrong_types})
 
 ; --- binding and calling ---
 (assert-error "bind too few" (bind '(a b) (list 1)) {(bind (param ...) seq) wrong_num_of_args !})
@@ -123,7 +123,7 @@
 ;and goes on up as it would anywhere, here to this catch
 (assert-eq "an assert-error given another error lets it go on" :t
 	(catch (progn (assert-error "inner" (elem-get (list) 0) {not this one}) :nil) ;check off, elem-get's own error
-		(found? (str _) {(elem-get seq idx) not_valid_index})))
+		(found? (str %0) {(elem-get seq idx) not_valid_index})))
 
 ;a splice's error of an index went with the args lost, what asked the
 ;lengths had taken their register, and the node with it

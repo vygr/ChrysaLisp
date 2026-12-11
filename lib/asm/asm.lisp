@@ -27,8 +27,6 @@
 
 (import "././boot/image.inc")
 (import "././crypto/sha256.inc")
-(ffi "sys/load/lisp_server" task-server)
-(ffi "sys/load/lisp_place" task-place)
 
 (defun place-translators (plats)
 	;the translators of the platforms this build makes code of, and the
@@ -130,7 +128,7 @@
 										(save text (cat *build_vp* file))
 										(print "=key= " file " " of))
 									(each (const print) coded)))
-							(progn (print _) :t))
+							(progn (print %0) :t))
 						;send reply, the key it was given, then what was said
 						(mail-send *reply_mbox* (apply (const cat)
 								(insert *msg* 0 (list (char *reply_key* +long_size)))))))))))

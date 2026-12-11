@@ -153,6 +153,29 @@
 	(catch (catch (throw "inner" 1) :nil) :outer))
 (assert-eq "one that gives :t ends it" :t (catch (throw "inner" 1) :t))
 
+;the handler has the error as %0, its text, and %1 to %7 its parts, in the
+;order the error holds them; there is no _
+(defq tr_parts (catch (+ 1 "a") (list %0 %1 %2 %3 %4 %5 %6 %7)))
+(assert-true "%0 is the whole text" (starts-with "Error: (+ num num ...) wrong_types !" (first tr_parts)))
+(assert-eq "%1 is the description, the call" "(+ num num ...)" (second tr_parts))
+(assert-eq "%2 is the name, the ! left off" "wrong_types" (third tr_parts))
+(assert-list-eq "%3 is the object itself" '(1 "a") (elem-get tr_parts 3))
+(assert-true "%4 is the script, a string" (str? (elem-get tr_parts 4)))
+(assert-true "%5 is the file, this one" (ends-with "test_traps.lisp" (elem-get tr_parts 5)))
+(assert-true "%6 is the line, a number" (num? (elem-get tr_parts 6)))
+(assert-true "%7 is the frame: :nil with none kept, a list with frames on, as tests -f has"
+	(or (eql (elem-get tr_parts 7) :nil) (list?? (elem-get tr_parts 7))))
+(defq tr_thrown (catch (throw "boom" 42) (list %1 %2 %3)))
+(assert-list-eq "a throw: its text, no name, its object" '("boom" :nil 42) tr_thrown)
+(assert-eq "an object a throw is given is had as itself" 2 (catch (throw "x" (list 1 2)) (length %3)))
+(assert-eq "a handler matches a native's error by its name" :matched
+	(catch (elem-get (list 1) 5) (if (eql %2 "not_valid_index") :matched)))
+(assert-eq "a handler reading _ has nothing of the error: its own error goes on" :outer
+	(catch (catch (+ 1 "a") _) :outer)) ;check off, _ read to show it is not bound
+(assert-list-eq "a handler inside a handler has its own, the outer's after it as before"
+	'("wrong_types" ("two" 2) "wrong_types")
+	(catch (+ 1 "a") (list %2 (catch (throw "two" 2) (list %1 %3)) %2)))
+
 ;what a function of a module keeps is not found when it is called later, unless it is exported too
 (env-push)
 (defq tr_kept 7 tr_shown 9)

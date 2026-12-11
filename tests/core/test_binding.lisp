@@ -5,8 +5,8 @@
 (catch
 	(throw "error message" 42)
 	(progn
-		; In catch handler, _ is the error string containing the object
-		(assert-true "catch object in msg" (found? _ "42"))
+		; In catch handler, %0 is the error string containing the object
+		(assert-true "catch object in msg" (found? %0 "42"))
 		"recovered"))
 
 ; --- bind options ---

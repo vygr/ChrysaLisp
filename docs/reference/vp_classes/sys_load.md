@@ -8,9 +8,9 @@ docs/reference/vp_classes/sys_load.cwb
 
 ### (load-path) -> path
 
-### (task-place natives)
+### (task-place natives) -> :t | :nil
 
-### (task-server [folder])
+### (task-server [folder]) -> :t | (folder ...)
 
 ## VP methods
 

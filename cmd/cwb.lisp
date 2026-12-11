@@ -129,7 +129,7 @@
 						(when text
 							(setq changed :t)
 							(catch (repl (string-stream text) "cwb")
-								(progn (print "Error: " (str _)) :t))))
+								(progn (print "Error: " (str %0)) :t))))
 					(list opt_e (if opt_s (load opt_s))))
 				(when opt_p
 					(setq changed :t)

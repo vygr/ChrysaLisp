@@ -234,7 +234,7 @@
 	(each! (lambda (file type)
 			(when (and (eql type "f") (starts-with "storage_scene_" file)
 					(or (ends-with ".img" file) (ends-with ".img.member" file))
-					(not (pii-alive (str-as-num (first (split (slice file 14 -1) "_"))))))
+					(not (pii-alive (str-to-num (first (split (slice file 14 -1) "_"))))))
 				(pii-remove (cat "tests/scratch/" file))
 				(++ gone)))
 		(dir-list "tests/scratch"))
@@ -275,7 +275,7 @@
 						(cond
 							((starts-with "say " scene_msg) (say (slice scene_msg 4 -1)))
 							((starts-with "done " scene_msg)
-								(setq scene_going :nil scene_result (map (const str-as-num) (split (slice scene_msg 5 -1) " "))))))
+								(setq scene_going :nil scene_result (map (const str-to-num) (split (slice scene_msg 5 -1) " "))))))
 					(1 (each record (split (mail-read scene_heard) +storage_lf)))
 					;nothing for a while, which a record that holds lines back is told
 					(:t (if record (record :nil))))))

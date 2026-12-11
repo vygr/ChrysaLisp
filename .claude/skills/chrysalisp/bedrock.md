@@ -149,8 +149,10 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 
 ## Errors
 
-*	`(catch form handler)`: a handler that gives `:nil` throws the error
-	on, any other value is the catch's. Every error's text holds `Repl:`
+*	`(catch form handler)`: the handler has the error as `%0`, its text,
+	and `%1` to `%7` its parts: description, name (`:nil` for a `throw`),
+	object, script, file, line, frame; there is no `_`. A handler that
+	gives `:nil` throws the error on, any other value is the catch's. Every error's text holds `Repl:`
 	and `Frame:`, so match an error by its own words.
 
 ## The tree

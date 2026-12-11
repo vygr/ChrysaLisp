@@ -89,7 +89,7 @@
 ;light, back to front; the scale of a file's places, 16.16; each atom's
 ;radius by its element, and of one not known; and the turn of the auto
 ;spin a tick about each way
-(defq +rot_steps (n2d 1000) +light_steps (n2d 15) +coord_scale (n2d 65536)
+(defq +rot_steps (n2d 1000) +light_steps (n2d 15)
 	+radius_c (n2d 70) +radius_h (n2d 25) +radius_o (n2d 60) +radius_n (n2d 65) +radius_f (n2d 50)
 	+radius_s (n2d 88) +radius_si (n2d 111) +radius_p (n2d 98) +radius_other (n2d 100)
 	+spin_x (n2d 0.01) +spin_y (n2d 0.02) +spin_z (n2d 0.03))
@@ -245,13 +245,13 @@
 		(. *title* :set_text (cat "Molecule -> " (path-name file)))
 		(clear *verts* *radii* *colors*)
 		(times 3 (read-line stream))
-		(setq *num_atoms* (str-as-num (slice (read-line stream) 0 3)))
+		(setq *num_atoms* (str-to-num (slice (read-line stream) 0 3)))
 		(times *num_atoms*
 			(defq line (split (read-line stream) +char_class_space))
 			(push *verts*
-				(/ (n2d (str-as-num (first line))) +coord_scale)
-				(/ (n2d (str-as-num (second line))) +coord_scale)
-				(/ (n2d (str-as-num (third line))) +coord_scale))
+				(n2d (str-to-num (first line)))
+				(n2d (str-to-num (second line)))
+				(n2d (str-to-num (third line))))
 			(case (elem-get line 3)
 				("C" (push *radii* +radius_c) (push *colors* 0))
 				("H" (push *radii* +radius_h) (push *colors* 1))

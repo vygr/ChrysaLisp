@@ -14,7 +14,7 @@
 (defun child-run (msg)
 	(defq key (slice msg 0 32)
 		what (split (slice msg 32 -1) " ")
-		port (str-as-num (first what)) listener (net-listen port)
+		port (str-to-num (first what)) listener (net-listen port)
 		select (list (task-mbox)))
 	(if (> (length what) 1) (mail-send (hex-decode (second what)) (if (> listener 0) "1" "0")))
 	(when (> listener 0)

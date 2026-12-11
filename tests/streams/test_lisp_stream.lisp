@@ -1,6 +1,5 @@
 (report-header "Streams: a stream read from Lisp functions, lisp-stream")
 
-(import "lib/streams/lisp_stream.inc")
 
 ;a stream of pieces, that a function gives one at a time, and of where it is
 (defq ls_parts (list "hello " "wor" "ld" "\nsecond line\n" "third")

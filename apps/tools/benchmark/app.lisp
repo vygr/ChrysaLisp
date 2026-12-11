@@ -84,7 +84,7 @@
 				(. *window* :tip msg))
 			((= idx +select_child_reply)
 				; Received a new benchmark result from the child
-				(defq duration (str-as-num msg))
+				(defq duration (str-to-num msg))
 				(when (> duration 0)
 					; Increment run counter
 					(++ *run_count*)

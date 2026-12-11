@@ -706,8 +706,8 @@ same. A block of the manifest that can not be had is the stream's fault,
 `(:lost hex)` with its name, as a lost block of the object is.
 
 It is made of a new VP class, `:lstream`, `class/lstream/`, a stream that
-is read from Lisp functions, `(lisp-stream fill [seek write])` in
-`lib/streams/lisp_stream.inc`. That is all the VP there is of it: how far
+is read from Lisp functions, `(lisp-stream fill [seek write])`, bound
+in `root.inc`. That is all the VP there is of it: how far
 ahead, of whom, and what is done about one that does not come is Lisp, to
 be changed and measured. `(read-line)` `(read-blk)` `(read-char)`
 `(stream-seek)` `(lines!)` and the VP that reads a stream all read it.

@@ -217,7 +217,7 @@
 		(each (lambda (line)
 				(when (>= (length (defq parts (split line " "))) 4)
 					(. cache :insert (join (slice parts 3 -1) " ")
-						(list (str-as-num (first parts)) (str-as-num (second parts)) (third parts)))))
+						(list (str-to-num (first parts)) (str-to-num (second parts)) (third parts)))))
 			(split text "\n")))
 	(defq lines (list) out (list))
 	(each (lambda (path)
@@ -254,7 +254,7 @@
 	(when (defq text (load (cat root "/waypoint")))
 		(defq lines (map (const trim) (split text "\n")))
 		(if (>= (length lines) 3)
-			(list (first lines) (str-as-num (second lines)) (third lines)))))
+			(list (first lines) (str-to-num (second lines)) (third lines)))))
 
 (defun sync-waypoint-text (commit time top)
 	; (sync-waypoint-text commit time top) -> str
@@ -329,7 +329,7 @@
 				(nql (first there) (first (sync-waypoint root)))
 				(or (eql (third there) top)
 					(and (defq here (sync-clean root kept top))
-						(> (str-as-num (second there)) (second here)))))
+						(> (str-to-num (second there)) (second here)))))
 			:herd)
 		(:no)))
 
@@ -405,7 +405,7 @@
 						(bind '(differ meta lost_there into only_mine only_theirs)
 							(hash-tree-compare (hash-tree-kids mine at) (hash-tree-read (second reply))))
 						(each (# (push send (cat pre %0))) differ)
-						(each (lambda ((name m)) (push remode (list (cat pre name) (str-as-num m)))) meta)
+						(each (lambda ((name m)) (push remode (list (cat pre name) (str-to-num m)))) meta)
 						(each (# (push gone (cat pre %0))) lost_there)
 						(each (# (push stack (cat pre %0))) into)
 						;a folder only here, all of it goes. One only there is

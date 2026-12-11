@@ -23,7 +23,7 @@
 	(each (# (mail-send %0 "stop")) tasks)
 	(defq worst 0)
 	(times (/ (length tasks) 3)
-		(setq worst (max worst (str-as-num (mail-read heard)))))
+		(setq worst (max worst (str-to-num (mail-read heard)))))
 	(/ worst 1000))
 
 (defun send-all (sc objects jobs late)

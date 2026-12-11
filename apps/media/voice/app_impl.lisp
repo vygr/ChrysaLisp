@@ -289,7 +289,7 @@
 					(and *tap* (not (call-in?)) (pipe-stop))
 					(call-show)))
 			((= idx +select_level)
-				(if *running_pipe* (level (/ (* (str-as-num *msg*) 100) 16384))))
+				(if *running_pipe* (level (/ (* (str-to-num *msg*) 100) 16384))))
 			((= idx +select_done)
 				(pipe-done))
 			((= (defq id (getf *msg* +ev_msg_target_id)) +event_close)

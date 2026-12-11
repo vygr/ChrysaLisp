@@ -1125,17 +1125,17 @@ See also: [Text Parsing](text_parsing.md).
 
 ## 9. Errors
 
-**The rule:** an error is text about an object; `throw` makes one,
-`catch` gives its text to a handler, and the truth of what the handler
-gives, family 1, decides: anything but `:nil` ends it there, `:nil` sends
-it on.
+**The rule:** an error is text about an object, and its parts; `throw`
+makes one, `catch` hands its text and its parts to a handler, and the
+truth of what the handler gives, family 1, decides: anything but `:nil`
+ends it there, `:nil` sends it on.
 
 ### What an Error Says
 
 ```vdu
-(catch (+ 1 "a") (progn (print _) :t))
+(catch (+ 1 "a") (progn (print %0) :t))
 ;Error: (+ num num ...) wrong_types ! Repl: ... file(line) Frame: :nil Obj: (1 "a")
-(catch (throw "boom" 42) (progn (print _) :t))
+(catch (throw "boom" 42) (progn (print %0) :t))
 ;Error: boom  Repl: ... file(line) Frame: :nil Obj: 42
 ```
 
@@ -1155,8 +1155,27 @@ A native's errors are a fixed list, `deferror` in `class/error/class.inc`:
 ### `catch` and What the Handler Gives
 
 `(catch form handler)` is the form's value if nothing goes wrong. If
-something does, the handler runs with `_` bound to the error's text, a
-string, and:
+something does, the handler runs in an environment of its own with the
+error bound as `%0` to `%7`: `%0` the whole of its text, as a regexp's
+`$0` is the whole of a match and `matches` gives the whole span first,
+then its parts in the order the error holds them
+(`class/lisp/lisp_catch.vp`):
+
+| | Holds | `(+ 1 "a")` | `(throw "boom" 42)` |
+|---|---|---|---|
+| `%0` | the whole text | `Error: (+ num num ...) wrong_types ! Repl: ...` | `Error: boom  Repl: ...` |
+| `%1` | the description | `"(+ num num ...)"`, the call's signature | `"boom"`, the throw's text |
+| `%2` | the name | `"wrong_types"` | `:nil`, a throw has none |
+| `%3` | the object, itself | `(1 "a")` | `42` |
+| `%4` | the script, what `Repl:` shows | | |
+| `%5` | the file | | |
+| `%6` | the line, a number | | |
+| `%7` | the frame | `:nil` if the run keeps none | |
+
+They are names like any `%n`, so a function the handler calls sees them
+too, scope being dynamic; and inside a `(# ...)` in the handler `%0` is
+the lambda's, so name a part first, `(defq err %2)`, to reach it there.
+And then:
 
 *	**Not `:nil`:** that is the value of the `catch`, the error ended.
 	`(catch (throw "boom" 42) :caught)` is `:caught`.
@@ -1168,17 +1187,20 @@ string, and:
 	error goes on as if nothing had caught it.
 
 ```lisp
-(list (catch (throw "boom" 42) (if (found? _ "boom") :caught))
-	(catch (catch (+ 1 "a") :nil) (if (found? _ "wrong_types") :passed_on))
+(list (catch (throw "boom" 42) (if (eql %1 "boom") :caught))
+	(catch (catch (+ 1 "a") :nil) (if (eql %2 "wrong_types") :passed_on))
+	(catch (throw "x" (list 1 2)) (length %3))
 	(catch (+ 1 2) :never))
 ```
 
 ### Matching an Error
 
-Every error's text has `Error:`, `Repl:`, `Frame:` and `Obj:` in it, so a
-handler, or a test's `assert-error`, that looks for one of those finds
-every error there is. Look for the error's own words: its name,
-`wrong_types`, or the text it was thrown with.
+Ask the part, not the text: `(eql %2 "wrong_types")` is the native's own
+name, exactly, and `(eql %2 :nil)` a `throw`; `%1` is what the `throw`
+said; `%3` the very object. Every error's text has `Error:`, `Repl:`,
+`Frame:` and `Obj:` in it, so a search of `%0` for one of those finds
+every error there is; a test's `assert-error` matches its text by the
+error's own words.
 
 ### Where It Breaks Its Pattern
 

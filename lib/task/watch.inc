@@ -152,7 +152,7 @@
 	(defq at (find ":" msg) things (list)
 		bundle (and at (> at 1) (starts-with "B" msg))
 		n (and at (> at 1) (not (some! (# (not (find %0 "0123456789"))) (list msg) :nil 1 at))
-			(str-as-num (slice msg 1 at))))
+			(str-to-num (slice msg 1 at))))
 	(cond
 		((not n) (setq bundle :nil))
 		(bundle

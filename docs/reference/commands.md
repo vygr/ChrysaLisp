@@ -252,7 +252,9 @@ Usage: check [options] [path] ...
             call, read as (key timeout): name the key first;
             (nempty? (some ...)) or (empty? ...) of a some,
             find, rfind, load or mail-read-timeout, which can
-            be :nil, a string: nempty? of it is :t.
+            be :nil, a string: nempty? of it is :t; a
+            (catch form handler) whose handler reads _, the
+            error being %0, its text, and %1 to %7 its parts.
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.

@@ -7,7 +7,7 @@
 ;who started it may be gone before it says which run
 (when (defq run (mail-read-timeout (task-mbox) 10000000))
 	(defq file (cat +rack_alive run))
-	(while (and (defq then (load file)) (< (- (pii-time) (str-as-num then)) +rack_stale))
+	(while (and (defq then (load file)) (< (- (pii-time) (str-to-num then)) +rack_stale))
 		(task-sleep 1000000))
 	(rack-session-clear)
 	;and the files of the run, as what waited would have

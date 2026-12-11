@@ -45,7 +45,7 @@
 	;they are now, (shader-strip-texture)
 	(defq parts (slice (split named " ") 0 3) named (join parts " "))
 	(unless (defq pixmap (. pictures :find named))
-		(bind '(key w h) (map (const str-as-num) parts))
+		(bind '(key w h) (map (const str-to-num) parts))
 		(. pictures :insert named (setq pixmap (ifn (and (/= key 0) (pixmap-shared w h key)) :none))))
 	(if (nql pixmap :none) pixmap))
 

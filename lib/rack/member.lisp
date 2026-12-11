@@ -97,7 +97,7 @@
 		(catch (each (lambda (cmdline)
 					(if (nempty? cmdline) (pipe-run cmdline (# (write-blk out %0) (stream-flush out)))))
 				(split text "\n"))
-			(progn (write-blk out (cat "JOB ERROR " (str _) "\n")) :t))
+			(progn (write-blk out (cat "JOB ERROR " (str %0) "\n")) :t))
 		(write-blk out "\nDONE\n")
 		(stream-flush out)
 		(setq out :nil))

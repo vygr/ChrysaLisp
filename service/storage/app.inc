@@ -14,7 +14,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/storage/store.inc")
-(import "lib/streams/lisp_stream.inc")
 
 (enums +storage_type 0
 	(enum info stat list has block_put block_get commit delete
@@ -123,7 +122,7 @@
 						((. info :insert key (cond
 									((eql key :members) (split val " "))
 									((find key '(:id :member)) val)
-									((str-as-num val))))))))
+									((str-to-num val))))))))
 			(split answer +storage_lf))
 		(. info :insert :pins pins)))
 
@@ -951,9 +950,9 @@
 					(defq key (slice line 0 at) val (slice line (inc at) -1))
 					(cond
 						((eql key "image") (. said :insert :image val))
-						((eql key "size") (. said :insert :size (str-as-num val)))
+						((eql key "size") (. said :insert :size (str-to-num val)))
 						((eql key "id") (. said :insert :id val))
-						((eql key "copies") (. said :insert :copies (str-as-num val)))
+						((eql key "copies") (. said :insert :copies (str-to-num val)))
 						((eql key "travels") (. said :insert :travels (eql val "yes"))))))
 			(split text +storage_lf))
 		(if (. said :find :image) said)))
@@ -1006,7 +1005,7 @@
 	(defq note (cat image ".member") me (str (pii-pid))
 		held (if (defq text (load note)) (trim text (const (char-class " \t\r\n"))) ""))
 	(cond
-		((and (nempty? held) (nql held me) (pii-alive (str-as-num held))) :nil)
+		((and (nempty? held) (nql held me) (pii-alive (str-to-num held))) :nil)
 		((eql (catch (save me note) :lost) me)
 			(task-sleep 50000)
 			(eql (if (defq text (load note)) (trim text (const (char-class " \t\r\n"))) "") me))))
@@ -1054,7 +1053,7 @@
 	; (storage-sweep [svc]) -> :nil | num
 	;the blocks no object is made of are let go of, how many. Waited for
 	;while the service is there, it reads every folder of blocks
-	(if (defq answer (storage-ask (ifn svc (storage-service)) +storage_type_sweep "" :t)) (str-as-num answer)))
+	(if (defq answer (storage-ask (ifn svc (storage-service)) +storage_type_sweep "" :t)) (str-to-num answer)))
 
 (defun storage-check (&optional mend svc)
 	; (storage-check [mend svc]) -> :nil | (name ...)
@@ -1234,7 +1233,7 @@
 		(defq mbox (mail-mbox))
 		(mail-send (hex-decode tender) (cat "pass " (hex-encode mbox)))
 		(if (defq answer (mail-read-timeout mbox (* (ifn wait 60) 1000000)))
-			(map (const str-as-num) (split answer " ")))))
+			(map (const str-to-num) (split answer " ")))))
 
 (defun storage-pace (tick grace &optional svc)
 	; (storage-pace tick grace [svc]) -> :nil | :t
@@ -1408,7 +1407,7 @@
 	;not empty, no / or space
 	(and (defq answer (storage-ask (ifn svc (storage-service)) +storage_type_snapshot
 				(cat name +storage_lf (ifn prefix "")) :t))
-		(nql answer "") (str-as-num answer)))
+		(nql answer "") (str-to-num answer)))
 
 (defun storage-snapshots (&optional svc)
 	; (storage-snapshots [svc]) -> :nil | ((name count) ...)
@@ -1431,7 +1430,7 @@
 	;left. :nil if there is no such snapshot
 	(and (defq answer (storage-ask (ifn svc (storage-service)) +storage_type_restore
 				(cat name +storage_lf (ifn prefix "")) :t))
-		(nql answer "") (map (const str-as-num) (split answer " "))))
+		(nql answer "") (map (const str-to-num) (split answer " "))))
 
 (defun storage-resized-name (image megabytes)
 	; (storage-resized-name image megabytes) -> path
@@ -1459,4 +1458,4 @@
 	;a snapshot is gone, how many paths it had. Its blocks are let go of by
 	;a sweep, if nothing else is made of them
 	(if (defq answer (storage-ask (ifn svc (storage-service)) +storage_type_snapshot_drop name :t))
-		(str-as-num answer)))
+		(str-to-num answer)))

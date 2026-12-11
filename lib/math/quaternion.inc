@@ -7,7 +7,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
-(import "./trig.inc")
 
 (ffi "class/doubles/lisp_quat_mul" quat-mul)
 ; (quat-mul qa qb [out]) -> doubles

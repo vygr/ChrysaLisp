@@ -1,6 +1,5 @@
 (report-header "Doubles (Floating Point)")
 
-(import "lib/math/trig.inc")
 
 (import "lib/consts/numbers.inc")
 (defq +td_16_0 (n2d 16.0))

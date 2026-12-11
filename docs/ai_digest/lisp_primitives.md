@@ -42,7 +42,8 @@ the interpreter and macro expander.
 
 *	**`catch`**: Evaluates a form within an exception handler block. If an
 	error or throw occurs, the fallback expression `eform` is evaluated with the
-	error payload bound to `_`.
+	error bound as `%0`, its text, and `%1` to `%7`, its description, name,
+	object, script, file, line and frame.
 
 	*	`(catch form eform) -> 'form`
 
@@ -918,11 +919,11 @@ and from the others by `nums-convert`.
 
 	*	`(str form) -> str`
 
-*	**`str-to-num` / `str-as-num` / `str-to-double`**: String numeric parsing.
+*	**`str-to-num` / `str-to-double`**: String numeric parsing.
 
-	*	`(str-to-num str) -> num`
-
-	*	`(str-as-num str) -> num`
+	*	`(str-to-num str) -> num | fixed`, as the reader reads a number:
+		`"42"` an integer, `"2.5"` a `:fixed`, `"0x1F"` and `"0b11"` by
+		their base, a word `0`
 
 	*	`(str-to-double str) -> double`
 

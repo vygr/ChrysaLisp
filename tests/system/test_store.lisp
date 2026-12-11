@@ -130,7 +130,7 @@
 	;the block of 512 numbers in order that a number is in: (found reads)
 	(first (store-walk so "a/sorted" (list :nil 0 0 7)
 			(lambda ((found reads lo hi) data at count)
-				(defq low (str-as-num (slice data 0 7)) high (str-as-num (slice data -9 -2)))
+				(defq low (str-to-num (slice data 0 7)) high (str-to-num (slice data -9 -2)))
 				(cond
 					((< want low) (list (list :nil (inc reads) lo (dec at)) (if (> at lo) (/ (+ lo (dec at)) 2))))
 					((> want high) (list (list :nil (inc reads) (inc at) hi) (if (< at hi) (/ (+ (inc at) hi) 2))))

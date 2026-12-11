@@ -152,7 +152,7 @@
 	(if (eql func action-insert)
 		(progn
 			(catch (eval action)
-				(progn (prin _) (print)
+				(progn (prin %0) (print)
 					(setq *refresh_mode* (list +refresh_mode_visible)) :t))
 			(show-matches))
 		(clear-matches)
@@ -161,7 +161,7 @@
 		(if (find func *replace_actions*)
 			(push action (. *replace_text* :get_text)))
 		(catch (eval action)
-			(progn (prin _) (print)
+			(progn (prin %0) (print)
 				(setq *refresh_mode* (list +refresh_mode_visible)) :t)))
 	(defq modified_files (list))
 	(each (lambda ((f old_mark))

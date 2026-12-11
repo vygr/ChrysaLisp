@@ -202,7 +202,7 @@
 						;how long its next step is first tried with
 						+gopher_first))
 				(:t (mail-send asker "none") :nil)))
-		(progn (print "Gopher: " _) (mail-send asker "none") :t)))
+		(progn (print "Gopher: " %0) (mail-send asker "none") :t)))
 
 (defun gopher-turn (svc member g)
 	; (gopher-turn svc member g) -> :keep | :back | :drop
@@ -322,7 +322,7 @@
 	(defun turn (g)
 		;a step of a gopher. One whose function throws is done with, and says so
 		(catch (gopher-turn svc member g)
-			(progn (print "Gopher: " _)
+			(progn (print "Gopher: " %0)
 				(storage-record recorder member "gopher-threw" (cat (elem-get g +gopher_tag) " " (elem-get g +gopher_name)))
 				(mail-send (elem-get g +gopher_asker) "none") :drop)))
 	(while running

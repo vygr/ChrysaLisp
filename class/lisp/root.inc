@@ -134,6 +134,14 @@
 ; (log double) -> double
 (ffi "class/double/lisp_tanh" tanh)
 ; (tanh double) -> double
+(ffi "class/double/lisp_atan" atan)
+; (atan double) -> double
+(ffi "class/double/lisp_asin" asin)
+; (asin double) -> double
+(ffi "class/double/lisp_acos" acos)
+; (acos double) -> double
+(ffi "class/double/lisp_atan2" atan2)
+; (atan2 y x) -> double
 (ffi "class/fixed/lisp_frac" frac)
 ; (frac fixed) -> fixed
 (ffi "class/fixed/lisp_floor" floor)
@@ -361,6 +369,15 @@
 ; (string-stream str) -> stream
 (ffi "class/stream/lisp_fstream" file-stream)
 ; (file-stream path [mode]) -> :nil | stream
+(ffi "class/lstream/lisp_create" lisp-stream)
+; (lisp-stream fill [seek write]) -> stream
+;a stream read from Lisp functions, or written to one: fill gives the next
+;str, :nil or "" at the end, anything else a fault; seek of (offset
+;whence) gives where it is; write of (data flush) makes it a stream to
+;write to. docs/ai_digest/streams.md
+(ffi "class/stream/lisp_fault" stream-fault)
+; (stream-fault stream) -> :nil | fault
+;what a stream's fill gave that ended it of a fault, :nil at a plain end
 (ffi "class/stream/lisp_readchar" read-char)
 ; (read-char stream [width]) -> :nil | num
 (ffi "class/stream/lisp_writechar" write-char)
@@ -503,6 +520,14 @@
 ;then what is held
 (ffi "sys/load/lisp_path" load-path)
 ; (load-path) -> path
+(ffi "sys/load/lisp_server" task-server)
+; (task-server [folder]) -> :t | (folder ...)
+;the task binds functions of the server of that folder under the load
+;path first, "" for none; with none given, the folders of the node's
+;servers
+(ffi "sys/load/lisp_place" task-place)
+; (task-place natives) -> :t | :nil
+;native functions put in the task's function server and bound
 
 ;;;;;;;;;;;;;;;;;;;;
 ; Task Management
@@ -517,6 +542,12 @@
 ; (task-sleep usec)
 (ffi "sys/task/lisp_timeslice" task-slice)
 ; (task-slice)
+(ffi "sys/task/lisp_priority" task-priority)
+; (task-priority band) -> :t
+;the band the task runs in, 4 a bot's, 5 an application's, (task-band)
+(ffi "sys/task/lisp_apps" task-apps?)
+; (task-apps?) -> :t | :nil
+;is an application task of this node ready to run
 
 ;;;;;;;;;;;;;;;;;;;;;;
 ; Mail & Messaging
@@ -1309,11 +1340,6 @@
 (export-symbols '(double-to-str))
 (env-pop)
 
-(defun str-as-num (%0)
-	; (str-as-num str) -> num
-	;return as type num even for fixed point
-	(logior (str-to-num %0)))
-
 (defun num-to-utf8 (%0)
 	; (num-to-utf8 num) -> str
 	(cond
@@ -1683,7 +1709,7 @@
 	;stopping, and the error was lost: once in a hundred or two
 	(static-qq (catch (import ,file)
 			(progn (when (defq *cmd_stdio* (create-stdio))
-					(write-line (io-stream 'stderr) _)
+					(write-line (io-stream 'stderr) %0)
 					(stream-flush (io-stream 'stderr)))
 				:t))))
 

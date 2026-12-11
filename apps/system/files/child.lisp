@@ -152,7 +152,7 @@
 	(when (and file (nempty? file) (defq size (name-size file)))
 		;a previewer that fails shows nothing, the picker goes on
 		(defq shown :nil)
-		(catch (setq shown (file-preview file 212 212)) (progn (prin _) (print) (setq shown :nil) :t))
+		(catch (setq shown (file-preview file 212 212)) (progn (prin %0) (print) (setq shown :nil) :t))
 		(unless shown
 			(def (setq shown (Label)) :text (cat (str size) " bytes")))
 		(. *preview* :add_child shown))

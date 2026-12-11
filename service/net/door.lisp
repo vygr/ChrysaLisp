@@ -16,11 +16,11 @@
 		what (slice msg 33 -1) handle 0 host "")
 	(when (= (length key) 32)
 		(cond
-			((eql kind "A") (setq handle (str-as-num what)))
+			((eql kind "A") (setq handle (str-to-num what)))
 			(:t ;dial, the port is after the last :
 				(defq at (rfind ":" what))
 				(setq host (if at (slice what 0 (dec at)) what))
-				(defq port (if at (str-as-num (slice what at -1)) 3333)
+				(defq port (if at (str-to-num (slice what at -1)) 3333)
 					until (+ (pii-time) +door_wait))
 				(setq handle (net-connect host port))
 				;wait for it to connect

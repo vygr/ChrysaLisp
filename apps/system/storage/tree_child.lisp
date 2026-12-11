@@ -22,6 +22,6 @@
 								(cat "0 the store said " (rest (str how)))))
 						((defq size (storage-same-file? path file svc)) (cat "1 " (str size)))
 						("0 it is not the same"))
-					(cat "0 " (slice (str _) 0 (min 120 (length (str _)))))))
+					(cat "0 " (slice (str %0) 0 (min 120 (length (str %0)))))))
 			(mail-send (getf msg +job_reply)
 				(cat (setf-> (str-alloc +job_reply_size) (+job_reply_key (getf msg +job_key))) answer)))))

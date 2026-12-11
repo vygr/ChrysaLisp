@@ -39,7 +39,7 @@
 	(reduce (lambda (out reg)
 			(defq ends (split (str reg) "-") kind (slice (first ends) 0 2)
 				kind (if (eql kind ":f") ":d" kind)
-				from (str-as-num (slice (first ends) 2 -1)) to (str-as-num (slice (last ends) 2 -1)))
+				from (str-to-num (slice (first ends) 2 -1)) to (str-to-num (slice (last ends) 2 -1)))
 			(each! (# (push out (sym (cat kind (str (!)))))) '() from (inc to))
 			out) %0 (list)))
 

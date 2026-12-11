@@ -18,5 +18,5 @@
 				cmd (slice msg +job_size -1) out (string-stream (cat "")))
 			(write-blk out (char reply_key +long_size))
 			(catch (pipe-run cmd (# (write-blk out (str %0))))
-				(progn (write-line out (str _ " " cmd)) :t))
+				(progn (write-line out (str %0 " " cmd)) :t))
 			(mail-send reply_mbox (str out)))))

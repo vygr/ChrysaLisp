@@ -31,7 +31,6 @@
 (import "././crypto/aead.inc")
 (import "././crypto/gcm.inc")
 (import "././crypto/random.inc")
-(import "././streams/lisp_stream.inc")
 (import "service/net/app.inc")
 
 ;module

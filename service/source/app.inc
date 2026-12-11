@@ -8,14 +8,6 @@
 (import "lib/asm/lisp.inc")
 (import "lib/crypto/sha256.inc")
 
-;a boot image from before function servers has no lisp_server, and every
-;session starts this service: there the name is not bound, and a task is
-;never given a server
-(catch (ffi "sys/load/lisp_server" task-server) :t)
-; (task-server [name]) -> :t | (name ...)
-(catch (ffi "sys/load/lisp_place" task-place) :t)
-; (task-place natives) -> :t | :nil
-
 (defq +source_wait 10 +source_seek 2)
 
 (structure +source_rpc 0
@@ -103,7 +95,7 @@
 	(defq out (list) at 0 lf "\n")
 	(while (< at (length data))
 		(defq a (find lf data at) b (find lf data (inc a)) c (find lf data (inc b))
-			n (str-as-num (slice data (inc b) c)))
+			n (str-to-num (slice data (inc b) c)))
 		(push out (list (slice data at a) (slice data (inc a) b) (slice data (inc c) (+ (inc c) n))))
 		(setq at (+ (inc c) n)))
 	out)

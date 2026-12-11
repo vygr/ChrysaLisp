@@ -66,7 +66,7 @@
 			((eql command "missile") (part-made (missile-mesh) :t))
 			((starts-with "(" command) (part-made (exec (first (read (string-stream command)))) :nil))
 			((cache-made "space" (cat "rock " command " " (str level)) (cache-imports "apps/demos/space/child.lisp")
-				(lambda () (rock-level (str-as-num command) level))))))))
+				(lambda () (rock-level (str-to-num command) level))))))))
 
 (defun main ()
 	(job-child 1000000 (lambda (msg mbox)

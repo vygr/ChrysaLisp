@@ -249,6 +249,11 @@
 		"(2) style: (with-write-lock (cat ...) body) reads the call as (key timeout): name the key first")
 	(tt-check "style" "(with-read-lock (second args) (f))" "(with-write-lock (cat a b) (f))"
 		"(with-read-lock (file 60000000) (f))" "(with-write-lock (\qle/m\q t) (f))" "(with-read-lock path (f))"))
+(assert-list-eq "style: a catch whose handler reads _, at its top and inside it; not one of %0, nor a _ of the form caught"
+	'("(1) style: a (catch form handler)'s handler reads _: the error is %0, its text, and %1 to %7 its parts"
+		"(2) style: a (catch form handler)'s handler reads _: the error is %0, its text, and %1 to %7 its parts")
+	(tt-check "style" "(catch (f) (print _))" "(catch (f) (progn (g (str _)) :t))"
+		"(catch (f) (progn (print %0) :t))" "(catch (ui-title-bar _ x) :t)"))
 (assert-list-eq "style: an elem-get of 0, 1, 2 and -2; not of 3, -1, a name, nor of three"
 	'("(1) style: (elem-get s 0) is (first s)" "(2) style: (elem-get s 1) is (second s)"
 		"(3) style: (elem-get s 2) is (third s)" "(4) style: (elem-get s -2) is (last s)")

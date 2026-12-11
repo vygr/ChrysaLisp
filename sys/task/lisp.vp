@@ -179,8 +179,7 @@
 	;:r1-:r6
 	;info
 	;the band of the task, a number. One there is not is the band of an
-	;application. Bound in sys/lisp.inc, (task-band), not in root.inc, so
-	;a boot image of before it was written still starts
+	;application. (task-priority), root.inc, used by (task-band)
 
 	(entry :sys_task :lisp_priority '(:r0 :r1))
 
@@ -203,7 +202,7 @@
 	(vp-ret)
 
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(task-band band)" +error_msg_wrong_types))
+	(jump :lisp :repl_error '(:r1 "(task-priority band)" +error_msg_wrong_types))
 	(signature '(:NUM))
 
 (def-func-end)
@@ -219,7 +218,7 @@
 	;:r1-:r3
 	;info
 	;is there an application task of this node ready to run: a bot rests
-	;only then, and not for nothing. Bound in sys/lisp.inc
+	;only then, and not for nothing. (task-apps?), root.inc
 
 	(entry :sys_task :lisp_apps '(:r0 :r1))
 

@@ -70,7 +70,7 @@
 			+stripe_width +stripe_height +stripe_y +stripe_y1 +stripe_gap +stripe_style
 			+stripe_m_a +stripe_m_b +stripe_m_tx +stripe_m_c +stripe_m_d +stripe_m_ty))
 	(defq
-		skip (cwb-id-set (map (const str-as-num) (split (slice msg +stripe_skip -1) " ")))
+		skip (cwb-id-set (map (const str-to-num) (split (slice msg +stripe_skip -1) " ")))
 		drawn (cond
 			;no rows at all is the app asking this child to be in step
 			((>= y y1)

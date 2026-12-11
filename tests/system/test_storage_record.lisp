@@ -61,7 +61,7 @@
 	(assert-true "and their tenders say whom they met" (nempty? (sr-did "r-b" "meet")))
 	(assert-true "a block one fetched it says it fetched, and from whom" (some (# (eql (last %0) "r-a"))
 			(cat (sr-did "r-b" "fetched") (sr-did "r-c" "fetched"))))
-	(assert-true "a line begins with a time" (every (# (> (str-as-num (first %0)) 0)) sr_lines))
+	(assert-true "a line begins with a time" (every (# (> (str-to-num (first %0)) 0)) sr_lines))
 	;a gopher
 	(setq sr_lines (list))
 	(storage-walk "doc/one" 0 '(lambda (state data at count) (list (+ state (length data)) (inc at))) :nil 30 (sr-of "r-b"))

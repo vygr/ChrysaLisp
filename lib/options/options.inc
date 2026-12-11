@@ -75,7 +75,7 @@
 (defun opt-num (opt_var)
 	; (opt-num 'opt_var) -> args
 	(static-qq (lambda (args arg)
-			(setq ,opt_var (str-as-num (first args))) (rest args))))
+			(setq ,opt_var (str-to-num (first args))) (rest args))))
 
 (defun opt-str (opt_var)
 	; (opt-str 'opt_var) -> args
@@ -95,7 +95,7 @@
 (defun opt-nums (cnt opt_var)
 	; (opt-nums cnt 'opt_var) -> args
 	(static-qq (lambda (args arg)
-			(push ,opt_var (map! (const str-as-num) (list args) 0 ,cnt))
+			(push ,opt_var (map! (const str-to-num) (list args) 0 ,cnt))
 			(slice args ,cnt -1))))
 
 (defun options-input (options_args options_fn)

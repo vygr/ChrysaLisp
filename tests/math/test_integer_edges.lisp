@@ -96,23 +96,23 @@
 (test-cases
 	0b101 5		0o17 15		-0x10 -16
 	(num 42) 42
-	(str-as-num "-5") -5
-	(str-as-num "0x1F") 31
-	(str-as-num "0b11") 3
-	(str-as-num "007") 7
-	(str-as-num "") 0
-	(str-as-num "9223372036854775807") edge_max)
+	(str-to-num "-5") -5
+	(str-to-num "0x1F") 31
+	(str-to-num "0b11") 3
+	(str-to-num "007") 7
+	(str-to-num "") 0
+	(str-to-num "9223372036854775807") edge_max)
 
 ;a number ends at the first char that is not a digit of its base: what
 ;follows it, a newline read with it from a file, a space, was taken as
 ;digits, "5\n" was 44
 (test-cases
-	(str-as-num "5\n") 5
-	(str-as-num "12\n") 12
-	(str-as-num "12 ") 12
-	(str-as-num "12:3") 12
-	(str-as-num "0x1Fg") 31
-	(str-as-num "0b102") 2
+	(str-to-num "5\n") 5
+	(str-to-num "12\n") 12
+	(str-to-num "12 ") 12
+	(str-to-num "12:3") 12
+	(str-to-num "0x1Fg") 31
+	(str-to-num "0b102") 2
 	(str-to-num "3.25\n") 3.25)
 
 ; --- a shift is by the low 6 bits of its count, on every CPU and on the emulator ---

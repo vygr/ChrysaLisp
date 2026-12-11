@@ -8,7 +8,7 @@
 
 (defun main ()
 	(bind '(said key node system) (map (# (hex-decode (to-upper %0))) (split (mail-read (task-mbox)) " ")))
-	(defq port (str-as-num (mail-read (task-mbox)))
+	(defq port (str-to-num (mail-read (task-mbox)))
 		h (net-connect "127.0.0.1" port)
 		;as long as it takes, longer than the suite waits for a module
 		until (+ (pii-time) 30000000))

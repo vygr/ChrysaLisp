@@ -129,8 +129,10 @@ from them:
 
 * If `form` results in an `:error` object being thrown, `catch` intercepts it.
 
-* It binds `_` to the error's text, a string, in a new environment pushed
-  for the handler.
+* It binds the error in a new environment pushed for the handler: `%0` its
+  whole text, a string, and its parts, `%1` the description, `%2` the
+  name (`:nil` for a `throw`), `%3` the object, `%4` the script, `%5` the
+  file, `%6` the line and `%7` the frame.
 
 * It then evaluates the `eform` (the error handler form).
 

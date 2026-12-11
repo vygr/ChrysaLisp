@@ -109,10 +109,13 @@ that is fundamental to the OS.
       bindings created by one task do not interfere with another, while still
       providing access to the shared global functions.
 
-    * **Automatic Imports**: Every task automatically imports
-      `class/lisp/task.inc` into its local environment, guaranteeing that
-      essential concurrency primitives like `(task-sleep)` are always
-      available.
+    * **What a Task Has of Its Own**: one name, `*stack_frame*`, `:nil`,
+      put in the task's environment as it starts (`:lisp :init`,
+      `class/lisp/class.vp`), the calls an error's `Frame:` is read from.
+      Everything else a task has is shared, from `root.inc`: a library
+      common enough for every task goes there, read once for all. There is
+      no file of each task's to read; `class/lisp/task.inc` is kept through
+      8.0 only for an older boot image, which reads it.
 
 *   **System Bootstrapping via Root Injection:** The GUI service is a prime
     example of this architecture in action. Upon initialization, it

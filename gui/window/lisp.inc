@@ -39,7 +39,7 @@
 	; (window-action func [arg ...]) -> val | :t
 	;an action of an app that says nothing of its own, (dispatch-action): an
 	;error is told of by (action-failed), and the app goes on
-	(catch (eval action) (progn ((get 'action-failed) _) :t)))
+	(catch (eval action) (progn ((get 'action-failed) %0) :t)))
 
 (defclass Window () (View)
 	; (Window) -> window

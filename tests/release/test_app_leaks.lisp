@@ -106,7 +106,7 @@
 (defun al-used ()
 	; (al-used) -> num
 	;what the desktop's node holds, once what a task's end lets go of is
-	(if (defq text (al-ask "u")) (str-as-num text) 0))
+	(if (defq text (al-ask "u")) (str-to-num text) 0))
 
 (defun al-settled ()
 	; (al-settled) -> num
@@ -121,7 +121,7 @@
 (defun al-tasks ()
 	; (al-tasks) -> num
 	;how many tasks the desktop's node has, the one that asks among them
-	(if (defq text (al-ask "t")) (str-as-num text) 0))
+	(if (defq text (al-ask "t")) (str-to-num text) 0))
 
 (defun al-alive (mbox)
 	; (al-alive mbox) -> :t | :nil

@@ -77,7 +77,7 @@
 												(third (split (slice job +job_size -1) +lf)) +lf (slice said 2 -1)))))
 								(putting (++ put))
 								(:t (++ same)
-									(setq byte_count (+ byte_count (str-as-num (slice said 2 -1))))))
+									(setq byte_count (+ byte_count (str-to-num (slice said 2 -1))))))
 							(and job (= 0 (% done 8))
 								(mail-send reply (cat (if putting "put " "read ") (str done) " " (str count) " "
 										(third (split (slice job +job_size -1) +lf)))))

@@ -465,7 +465,7 @@
 	(when *song*
 		(cond
 			((eql kind "I")
-				(setq *length* (str-as-num (first words)))
+				(setq *length* (str-to-num (first words)))
 				(def (. *seek* :dirty) :maximum (/ *length* +rate))
 				(song-status))
 			((eql kind "!")
@@ -475,16 +475,16 @@
 			((eql kind "T")
 				;the row and the samples shown again only when they change
 				(bind '(heard order row state &rest playing) words)
-				(setq *failed* 0 *heard* (str-as-num heard) *state* state)
+				(setq *failed* 0 *heard* (str-to-num heard) *state* state)
 				;while it plays it is owed the next of these
 				(task-heard +task_engine (eql state "p"))
 				(unless (eql *shown* (defq place (cat order " " row)))
-					(setq *shown* place *place* (list (str-as-num order) (str-as-num row)))
+					(setq *shown* place *place* (list (str-to-num order) (str-to-num row)))
 					(rows-show (first *place*) (second *place*)))
 				(unless (eql (join *playing* " ") (join playing " "))
 					(setq *playing* playing)
 					(samples-show))
-				(bars-show (map (const str-as-num) (split (slice msg (inc (find "|" msg)) -1) " ")))
+				(bars-show (map (const str-to-num) (split (slice msg (inc (find "|" msg)) -1) " ")))
 				;the bar left to the hand that drags it, a second after the last
 				(and (> (- (pii-time) *seek_at*) 1000000)
 					(/= (get :value *seek*) (defq at (/ (song-heard) +rate)))
@@ -730,7 +730,7 @@
 	;the search is
 	(defq lines (split msg "\n"))
 	(task-heard +task_indexer)
-	(setq *found_total* (str-as-num (slice (first lines) 1 -1))
+	(setq *found_total* (str-to-num (slice (first lines) 1 -1))
 		*found* (map! (# (list %0 (modland-url %0) :nil)) (list lines) 1 (length lines)))
 	(if (= *list_at* +tab_search) (list-show)))
 
@@ -754,7 +754,7 @@
 				;how far it has got, of how many, or of a megabyte if it is
 				;not said: and it is owed the rest from now
 				(task-heard which :t)
-				(bind '(got total) (map (const str-as-num) (split said " ")))
+				(bind '(got total) (map (const str-to-num) (split said " ")))
 				(loading (min 1000 (/ (* got 1000) (if (> total 0) total (max got 1048576))))))
 			(:t (task-heard which)
 				(loading :nil)

@@ -200,7 +200,7 @@
 	(defun sg-search (want)
 		(first (storage-walk "a/sorted" (list want :nil 0 0 7)
 				'(lambda ((want found reads lo hi) data at count)
-					(defq low (str-as-num (slice data 0 7)) high (str-as-num (slice data -9 -2)))
+					(defq low (str-to-num (slice data 0 7)) high (str-to-num (slice data -9 -2)))
 					(cond
 						((< want low) (list (list want :nil (inc reads) lo (dec at)) (if (> at lo) (/ (+ lo (dec at)) 2))))
 						((> want high) (list (list want :nil (inc reads) (inc at) hi) (if (< at hi) (/ (+ (inc at) hi) 2))))
@@ -241,7 +241,7 @@
 			(storage-send sg_svc +storage_type_snapshot (cat "two" +storage_lf)))))
 	(assert-true "two snapshots asked at once, each is made, of as many" (and (first sg_snaps) (nempty? (first sg_snaps)) (eql (first sg_snaps) (second sg_snaps))))
 	(assert-list-eq "and both are there" '("one" "two") (map (const first) (storage-snapshots sg_svc)))
-	(assert-list-eq "both dropped, of as many" (list (str-as-num (first sg_snaps)) (str-as-num (first sg_snaps)))
+	(assert-list-eq "both dropped, of as many" (list (str-to-num (first sg_snaps)) (str-to-num (first sg_snaps)))
 		(list (storage-snapshot-drop "one" sg_svc) (storage-snapshot-drop "two" sg_svc)))
 
 	;a has of a name and a byte more, as a peer of another build may send,

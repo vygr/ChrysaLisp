@@ -111,7 +111,7 @@
 			(if (nql (defq q (. pictures :find old)) :none) (gpu-picture-free q))
 			(. pictures :erase old))
 		(. picture_names :insert pixels kept_as)
-		(bind '(key w h) (map (const str-as-num) parts))
+		(bind '(key w h) (map (const str-to-num) parts))
 		(. pictures :insert kept_as (setq p (ifn (and (/= key 0) (defq pixmap (pixmap-shared w h key))
 				(gpu-picture (pixmap-buf pixmap) w h mips)) :none))))
 	(if (nql p :none) p))

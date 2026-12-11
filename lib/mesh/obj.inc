@@ -36,7 +36,7 @@
 	;a number of a corner as an index from 0, -1 if there is none
 	(cond
 		((empty? text) -1)
-		((> (defq n (str-as-num text)) 0) (dec n))
+		((> (defq n (str-to-num text)) 0) (dec n))
 		((< n 0) (+ count n))
 		(-1)))
 

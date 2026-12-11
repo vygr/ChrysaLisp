@@ -120,7 +120,7 @@
 (defq rp2 (replay-new) rp_box (mail-mbox) rp_end :nil rp_got 0
 	rp_run (open-child "apps/system/storage/run.lisp" +kn_call_run))
 (mail-send rp_run (cat (hex-encode rp_box) "\n" "stop"))
-(until (and rp_end (= rp_got (str-as-num (third rp_end))))
+(until (and rp_end (= rp_got (str-to-num (third rp_end))))
 	(defq rp_msg (mail-read rp_box))
 	(cond
 		((starts-with "lines" rp_msg)

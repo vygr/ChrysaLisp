@@ -789,8 +789,9 @@ doc.
 	names that bind, `(bind '(& b c) seq)`, `(lambda (& y) ...)`, and takes
 	exactly one there. Never `(lambda (_) ...)`, which binds a variable
 	named `_`. `&` is the wildcard of `lmatch?`'s pattern too, `(lmatch?
-	inst '(cpy-rr & :r1))`. A `_` that is read, the error `catch` binds,
-	a macro's body spliced as `~_`, is a name and stays.
+	inst '(cpy-rr & :r1))`. A `_` that is read, a macro's body spliced
+	as `~_`, is a name and stays. The error a `catch` hands its handler is
+	`%0` to `%7`, not `_`.
 	`(const identity)` passes its argument on.
 
 ## No Recursion, a `(list)` Is the Stack

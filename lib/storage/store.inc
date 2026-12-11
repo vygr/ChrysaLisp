@@ -206,7 +206,7 @@
 (defun store-vv-read (text)
 	(if (eql text "-") (list)
 		(map (lambda (part) (defq at (find ":" part))
-				(list (slice part 0 at) (str-as-num (slice part (inc at) -1))))
+				(list (slice part 0 at) (str-to-num (slice part (inc at) -1))))
 			(split text ","))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -241,9 +241,9 @@
 	(when (>= (length parts) 7)
 		;a path with no space in it, most, is had as it is: 1.17 -> 0.84 us
 		(bind '(hash size vv writer seen deleted &rest names) parts)
-		(list (if (= (length names) 1) (first names) (join names " ")) (if (eql hash "-") "" (hex-decode hash)) (str-as-num size)
+		(list (if (= (length names) 1) (first names) (join names " ")) (if (eql hash "-") "" (hex-decode hash)) (str-to-num size)
 			(store-vv-read vv) writer (if (eql seen "-") (list) (split seen ",")) (starts-with "1" deleted)
-			(if (defq at (find "/" deleted)) (str-as-num (slice deleted (inc at) -1)) 0))))
+			(if (defq at (find "/" deleted)) (str-to-num (slice deleted (inc at) -1)) 0))))
 
 (defun store-plan-let-go (store plan)
 	;a plan no longer wanted, kept to be let go of a part at a time by
@@ -289,7 +289,7 @@
 	(each (lambda (line)
 			(defq parts (split line " "))
 			(when (>= (length parts) 2)
-				(defq member (first parts) count (str-as-num (second parts))
+				(defq member (first parts) count (str-to-num (second parts))
 					row (ifn (. rows :find member) (list count)))
 				(if (> count (first row)) (setq row (list count)))
 				(and (= count (first row)) (> (length parts) 2) (push row (join (slice parts 2 -1) " ")))
@@ -531,7 +531,7 @@
 	(when (defq found (exfat-find vol name))
 		(bind '(& & size start no_fat &ignore) found)
 		(defq text (exfat-data vol start size no_fat) end (ifn (find +store_lf text) 0)
-			count (str-as-num (cat "0" (slice text 0 end))) at (min size (inc end)) more :t lines (list))
+			count (str-to-num (cat "0" (slice text 0 end))) at (min size (inc end)) more :t lines (list))
 		(while (and more (< at size) (defq end (find +store_lf text at)))
 			(defq line (slice text (+ at 9) end))
 			(cond
@@ -830,7 +830,7 @@
 	(defq parts (split (ifn at "") " ") revs (get :revs store) out (list))
 	(cond
 		((and (= (length parts) 2) (eql (first parts) (get :epoch store)))
-			(defq rev (str-as-num (second parts)))
+			(defq rev (str-to-num (second parts)))
 			(each (lambda (paths) (. paths :each (lambda (name entry)
 					(if (> (ifn (. revs :find name) 0) rev) (push out entry)))))
 				(list (get :map store) (get :gone store)))
@@ -921,7 +921,7 @@
 		(defq at (inc (length +store_held_magic)) out (list) total 0 whole :nil)
 		(while (and (not whole) (< at (length data)) (defq end (find +store_lf data at)))
 			(bind '(folder count) (split (slice data at end) " "))
-			(setq count (str-as-num (ifn count "-1")) at (inc end))
+			(setq count (str-to-num (ifn count "-1")) at (inc end))
 			(cond
 				((eql folder "end") (setq whole (if (= count total) :t :bad)))
 				((or (< count 0) (> (+ at (* count 32)) (length data))) (setq whole :bad))
@@ -983,11 +983,11 @@
 			(defq words (split name "."))
 			(cond
 				((and (= (length words) 3) (eql (first words) "paths"))
-					(defq g (str-as-num (second words)))
+					(defq g (str-to-num (second words)))
 					(setq most_gen (max most_gen g))
 					(if (/= g gen) (push (get :save_clean store) name)))
 				((and (= (length words) 2) (eql (first words) "gone"))
-					(setq most_gone (max most_gone (str-as-num (second words)))))))
+					(setq most_gone (max most_gone (str-to-num (second words)))))))
 		(ifn (exfat-list vol "") '()))
 	(def store :save_next most_gen :gone_next most_gone))
 
@@ -1014,8 +1014,8 @@
 				(cond
 					((eql key "store") (def store :id val))
 					((eql key "member") (setq had val))
-					((eql key "block") (def store :block_size (str-as-num val)))
-					((eql key "copies") (def store :copies (str-as-num val))))) (list head) 1 -1)
+					((eql key "block") (def store :block_size (str-to-num val)))
+					((eql key "copies") (def store :copies (str-to-num val))))) (list head) 1 -1)
 		(def store :members (store-lines (exfat-load vol "members"))
 			:retired (store-lines (exfat-load vol "retired"))
 			:pins (store-lines (exfat-load vol "pins")))
@@ -1032,12 +1032,12 @@
 		(each (lambda (line)
 				(defq words (split line " "))
 				(cond
-					((starts-with "digest " line) (setq sum (apply nums (map! (const str-as-num) (list words) 1 -1))))
-					((starts-with "parts " line) (setq gen (str-as-num (second words)) parts (str-as-num (third words)))
+					((starts-with "digest " line) (setq sum (apply nums (map! (const str-to-num) (list words) 1 -1))))
+					((starts-with "parts " line) (setq gen (str-to-num (second words)) parts (str-to-num (third words)))
 						;how many paths, the map big enough for them before they are
 						;read: grown as they were, 100k read 394 -> 296 ms
-						(if (> (length words) 3) (store-map-size store (str-as-num (elem-get words 3)))))
-					((starts-with "gone " line) (setq range (map! (const str-as-num) (list words) 1 -1)))))
+						(if (> (length words) 3) (store-map-size store (str-to-num (elem-get words 3)))))
+					((starts-with "gone " line) (setq range (map! (const str-to-num) (list words) 1 -1)))))
 			lines)
 		(store-open-leftovers store gen (if range (second range) 0))
 		(cond
@@ -1103,7 +1103,7 @@
 						(/ (get :cluster_count vol) +store_held_most))))
 				(each (lambda ((folder names))
 						(each (# (. held :insert %0 folder)) names)
-						(defq n (if (starts-with "blocks/w" folder) (str-as-num (slice folder (const (length "blocks/w")) -1)) -1))
+						(defq n (if (starts-with "blocks/w" folder) (str-to-num (slice folder (const (length "blocks/w")) -1)) -1))
 						(when (>= n 0)
 							(cond
 								((> n high) (setq high n in_last (length names)))
@@ -1227,9 +1227,9 @@
 	(defq lines (store-lines data))
 	(cond
 		((and (> (length lines) 1) (eql (first lines) +store_object_magic))
-			(list (str-as-num (second lines)) 0 (map! (const hex-decode) (list lines) 2 -1)))
+			(list (str-to-num (second lines)) 0 (map! (const hex-decode) (list lines) 2 -1)))
 		((and (> (length lines) 2) (eql (first lines) +store_tree_magic))
-			(list (str-as-num (second lines)) (str-as-num (third lines)) (map! (const hex-decode) (list lines) 3 -1)))))
+			(list (str-to-num (second lines)) (str-to-num (third lines)) (map! (const hex-decode) (list lines) 3 -1)))))
 
 (defun store-manifest-make (size names put)
 	; (store-manifest-make size names put) -> :nil | hash

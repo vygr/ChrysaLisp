@@ -108,10 +108,10 @@
 	ap_stopped (list) ap_reached 0 ap_laid 0 ap_not_laid (list))
 (each (lambda (file)
 		(defq ap_out (list))
-		(pipe-run (cat "lisp -r (defq ap_e {loaded}) (catch (import {" file "}) (progn (setq ap_e (str _)) :t)) (print ap_e)"
+		(pipe-run (cat "lisp -r (defq ap_e {loaded}) (catch (import {" file "}) (progn (setq ap_e (str %0)) :t)) (print ap_e)"
 				" (print (catch (if (def? (quote *window*))"
 				" (progn (bind (quote (w h)) (. *window* :pref_size)) (. *window* :change 0 0 w h) (. *window* :dirty_all)"
-				" (if (and (> w 0) (> h 0)) {LAID OUT} (str (list w h)))) {NO WINDOW}) (cat {LAYOUT THREW } (str _))))"
+				" (if (and (> w 0) (> h 0)) {LAID OUT} (str (list w h)))) {NO WINDOW}) (cat {LAYOUT THREW } (str %0))))"
 				;an app that keeps an environment of its own lets go of it, or its task never ends
 				" (defq ap_v (env)) (while ap_v (undef ap_v (quote *handler_env*)) (setq ap_v (penv ap_v)))")
 			(# (push ap_out %0)))

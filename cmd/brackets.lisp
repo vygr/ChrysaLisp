@@ -8,7 +8,7 @@
 	(static-qq (lambda (args arg)
 			(if (and (nempty? args)
 					(not (starts-with "-" (first args)))
-					(defq n (catch (str-as-num (first args)) :nil)))
+					(defq n (catch (str-to-num (first args)) :nil)))
 				(progn (setq ,opt_var n) (rest args))
 				(setq ,opt_var (if (num? ,opt_var) (max 1 (inc ,opt_var)) 1)) args))))
 

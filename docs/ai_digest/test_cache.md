@@ -42,8 +42,8 @@ docs/diagrams/test_cache.cwb
 * And under every module, the core's native code by its source, the `.vp`
   of `sys/`, `class/`, `gui/` and `service/` and all they include, and what
   builds it, `lib/asm`, `lib/trans` and `lib/boot`; the host programs; the
-  Lisp every task starts with, `class/lisp/root.inc` and
-  `class/lisp/task.inc`; and the suite itself, `tests/suite.inc` and
+  Lisp every task starts with, `class/lisp/root.inc`; and the suite itself,
+  `tests/suite.inc` and
   `cmd/tests.lisp`, with all they import.
 
 The native code of a library or an app is in the boot image too, but only

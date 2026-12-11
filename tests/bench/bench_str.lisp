@@ -12,6 +12,6 @@
 (bench "(split line \q \q), 8 words" (/ bs_n 10) (times (/ bs_n 10) (split bs_line " ")))
 (bench "(join words \q \q), 8 words" (/ bs_n 10) (times (/ bs_n 10) (join bs_words " ")))
 (bench "(str 123456)" bs_n (times bs_n (str bs_num)))
-(bench "(str-as-num \q123456\q)" bs_n (times bs_n (str-as-num "123456")))
+(bench "(str-to-num \q123456\q)" bs_n (times bs_n (str-to-num "123456")))
 (bench "(sym word), one that is there" bs_n (times bs_n (sym bs_word)))
 (bench "(code word 1 4)" bs_n (times bs_n (code bs_word 1 4)))

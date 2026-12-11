@@ -242,7 +242,7 @@
 				(files-all "./lib" '(".inc") 2)
 				;each service's calls for those that use it
 				(files-all "./service" '("app.inc") 2)
-				'("class/lisp/root.inc" "class/lisp/task.inc"))))
+				'("class/lisp/root.inc"))))
 	(pipe-run (cat "docs -j 8 " (join lisp_files " "))
 		(# (write-blk docs_map %0)))
 	(setq docs_map (tree-load (string-stream (str docs_map))))

@@ -81,5 +81,5 @@
 					(run-suite modules opt_v opt_f opt_j opt_c opt_a opt_s opt_w opt_e :t opt_r)
 					(progn
 						(print "CRITICAL ERROR: Test suite crashed or threw exception.")
-						(print "Error object: " _)
+						(print "Error object: " %0)
 						:t))))))

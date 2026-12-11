@@ -587,7 +587,7 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 
 *	**`double`, `doubles`:** 64 bit IEEE doubles, Lisp's general real
 	number, adding `exp` `log` `tanh`, the inverse turns `atan` `asin` `acos`
-	`atan2` (`lib/math/trig.inc`, till a release puts them in root.inc),
+	`atan2` (`root.inc` since 8.0),
 	and `quant`. Of a fixed these are an error, so a fixed made a
 	double for one, as Sunclock does. `sys/math` has each as `:d_` and `:f_`,
 	and holds to the shader compiler's contract: only `:r0`-`:r2` and

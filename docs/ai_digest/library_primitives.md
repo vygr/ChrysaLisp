@@ -1455,7 +1455,7 @@ matrices, and more vector helpers.
 	axes, and the turn of three axes.
 
 *	**`atan` / `asin` / `acos` / `atan2`**: The inverse turns of a double or
-	a float, `lib/math/trig.inc`.
+	a float, bound in `root.inc` since 8.0, every task's.
 
 	*	`(atan2 y x) -> double`
 
@@ -1961,7 +1961,7 @@ CPU of a node that has none.
 	Helpers for the size of a type, a number as a double, and a pixmap as a
 	picture.
 
-*	**`shader-key` / `shader-make` / `shader-sweep` / `shader-kept-text`**:
+*	**`shader-key` / `shader-make` / `shader-sweep`**:
 	The hashes made code is kept under, by its source and by the back end
 	that made it, and the clearing of what is out of date.
 

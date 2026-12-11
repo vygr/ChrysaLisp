@@ -24,6 +24,6 @@
 			(each (# (mail-send %0 (cat bl_mine bl_name))) bl_probes)
 			(times (length bl_probes) (mail-read bl_mine))
 			(defq bl_t0 (pii-time) bl_entry (mail-declare (mail-mbox) bl_name "bench")
-				bl_last (reduce (lambda (most &ignore) (max most (- (str-as-num (mail-read bl_mine)) bl_t0))) bl_probes 0))
+				bl_last (reduce (lambda (most &ignore) (max most (- (str-to-num (mail-read bl_mine)) bl_t0))) bl_probes 0))
 			(setq bl_entry :nil bl_best (min bl_best bl_last)))
 		(push *bench_results* (list "a name heard by every other node" (* bl_best 10000)))))

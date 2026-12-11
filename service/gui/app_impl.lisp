@@ -150,7 +150,7 @@
 	(defq area (cond
 			((empty? want) (list 0 0 sw sh))
 			((starts-with "mouse " want)
-				(bind '(w h) (map! (const str-as-num) (list (split want " ")) 1 -1))
+				(bind '(w h) (map! (const str-to-num) (list (split want " ")) 1 -1))
 				(setq w (min w sw) h (min h sh))
 				(list (max 0 (min (- sw w) (- *mouse_x* (/ w 2)))) (max 0 (min (- sh h) (- *mouse_y* (/ h 2)))) w h))
 			((starts-with "(" want) (first (read (string-stream want))))))

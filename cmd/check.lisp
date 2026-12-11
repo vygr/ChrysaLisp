@@ -193,7 +193,9 @@
             call, read as (key timeout): name the key first;
             (nempty? (some ...)) or (empty? ...) of a some,
             find, rfind, load or mail-read-timeout, which can
-            be :nil, a string: nempty? of it is :t.
+            be :nil, a string: nempty? of it is :t; a
+            (catch form handler) whose handler reads _, the
+            error being %0, its text, and %1 to %7 its parts.
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.
@@ -559,8 +561,8 @@
 			after (if point (slice digits (inc point) -1) ""))
 		(if (eql whole "") (setq whole "0"))
 		(cond
-			((and (= (bskip "0" after 0) (length after)) (<= (str-as-num whole) 10))
-				(cat kind (if (eql (str-as-num whole) 0) "" sign) (str (str-as-num whole))))
+			((and (= (bskip "0" after 0) (length after)) (<= (str-to-num whole) 10))
+				(cat kind (if (eql (str-to-num whole) 0) "" sign) (str (str-to-num whole))))
 			((and (eql whole "0") (defq at (find after '("5" "25" "2" "125" "1" "0625" "05"))))
 				(cat kind sign "1/" (elem-get '("2" "4" "5" "8" "10" "16" "20") at))))))
 
@@ -878,7 +880,7 @@
 	(and (eql head "slice") (= (length forms) 4)
 		(defq inner (tree-form? (second forms) "str"))
 		(eql (first (third forms)) :number) (eql (third (third forms)) "0")
-		(eql (first (elem-get forms 3)) :number) (> (str-as-num (third (elem-get forms 3))) 0)
+		(eql (first (elem-get forms 3)) :number) (> (str-to-num (third (elem-get forms 3))) 0)
 		(found file (second forms) "cut" "a (str ) cut to " (third (elem-get forms 3))
 			" is an error if it is shorter, (min " (third (elem-get forms 3)) " (length s))")))
 
@@ -923,7 +925,7 @@
 	(and (eql head "char") (= (length forms) 3)
 		(nempty? (defq text (node-text (third forms))))
 		(every (# (find %0 "0123456789")) text)
-		(not (<= 1 (str-as-num text) 8))
+		(not (<= 1 (str-to-num text) 8))
 		(found file (third forms) "width" "(char x " text
 			") makes no more than 8 bytes, of 1 to 8")))
 
@@ -1102,6 +1104,10 @@
 				(eql (first (first spec)) :symbol) (. *root_names* :find (third (first spec))))
 			(found file node "style" "(" head " (" (third (first spec))
 				" ...) body) reads the call as (key timeout): name the key first"))
+		;a catch's handler has the error as %0 to %7, there is no _ now
+		((and (eql head "catch") (= (length forms) 3) (has-symbol? (list (third forms)) "_"))
+			(found file node "style" "a (catch form handler)'s handler reads _: the error is %0,"
+				" its text, and %1 to %7 its parts"))
 		((and (find head '("cond" "condn")) (= (length forms) 2) (eql (first (second forms)) :form))
 			(found file node "style" "a (" head ") of one clause"))
 		;a lambda that gives a function its args as it has them, each in
@@ -1854,7 +1860,7 @@
 									(and prov (find head '("getf" "setf" "setf->")) (check-struct file forms head prov))
 									(and (pfind checks "struct") (eql head "structure") (check-root-struct file forms)))))
 						nodes)))
-				(progn (push *found* (list 0 (cat file " (0) fault: check stopped in this file, " (str _)))) :t))
+				(progn (push *found* (list 0 (cat file " (0) fault: check stopped in this file, " (str %0)))) :t))
 			;in the order of the lines they are on
 			(each (lambda ((line text)) (unless (. off :find line) (print text)))
 				(sort *found* (# (- (first %0) (first %1)))))))

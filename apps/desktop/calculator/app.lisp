@@ -201,7 +201,7 @@
 		*hex_buttons*)
 
 	(each (lambda (button)
-			(defq button_val (str-as-num (get :text button))
+			(defq button_val (str-to-num (get :text button))
 				is_enabled (< button_val *base*))
 			(def (. button :dirty) :disabled (not is_enabled)
 				:paper (if is_enabled (get :paper_toolbar *env*) +disabled_color)

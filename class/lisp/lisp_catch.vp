@@ -1,6 +1,9 @@
 (include "lib/asm/func.inc")
 (include "./class.inc")
 (include "././hmap/class.inc")
+(include "././error/class.inc")
+(include "././num/class.inc")
+(include "sys/str/class.inc")
 
 (def-method :lisp :lisp_throw)
 	;inputs
@@ -50,8 +53,11 @@
 	(call :lisp :repl_eval '(:r0 (:r1 +ptr_size)) '(:r0 :r1))
 	(assign '((:r1 +obj_vtable) (:r0 +lisp_error)) '(:r2 :r3))
 	(vpif '(:r2 = :r3))
-		;an error, so run the handler, in a new environment, with _ bound
-		;to the error as a string
+		;an error, so run the handler, in a new environment, with the error
+		;bound as %0 the whole of its text, as a regexp's $0 is the whole
+		;match, then its parts in the order the error holds them: %1 the
+		;description, %2 the name, :nil for a throw, %3 the object, %4 the
+		;script, %5 the file, %6 the line and %7 the frame
 		(vp-push :r1)
 		(call :lisp :env_push '(:r0))
 		(call :list :create :nil '(:r0))
@@ -62,9 +68,43 @@
 		(lisp-this :r0)
 		(call :str :lisp_str '(:r0 :r1) '(:r0 :r2))
 		(vp-push :r2)
-		(call :hmap :pinsert '((:r0 +lisp_environment) (:r0 +lisp_sym_underscore) :r2))
+		(call :hmap :pinsert '((:r0 +lisp_environment) (:r0 +lisp_sym_p0) :r2))
 		(vp-pop :r0)
 		(call :obj :deref '(:r0))
+		(vp-pop :r0)
+		(call :obj :deref '(:r0))
+		;the parts the error holds as objects, the insert takes its own ref
+		(each (lambda ((sym field))
+				(lisp-this :r0)
+				(assign '((:rsp 0)) '(:r2))
+				(assign `((:r2 ,field)) '(:r2))
+				(call :hmap :pinsert `((:r0 +lisp_environment) (:r0 ,sym) :r2)))
+			'((+lisp_sym_p1 +error_description) (+lisp_sym_p3 +error_object)
+				(+lisp_sym_p4 +error_script) (+lisp_sym_p5 +error_file)
+				(+lisp_sym_p7 +error_frame)))
+		;the name, its " !" left off, :nil if it has none, as a throw has not
+		(assign '((:rsp 0)) '(:r0))
+		(assign '((:r0 +error_msg ui)) '(:r1))
+		(vpif '(:r1 = 0))
+			(lisp-this :r0)
+			(call :hmap :pinsert '((:r0 +lisp_environment) (:r0 +lisp_sym_p2) (:r0 +lisp_sym_nil)))
+		(else)
+			(call :error :get_msg '(:r0) '(& :r0))
+			(call :sys_str :length '(:r0) '(:r0 :r1))
+			(vp-sub-cr 2 :r1)
+			(call :str :create_from_buffer '(:r0 :r1) '(:r0))
+			(vp-push :r0)
+			(lisp-this :r0)
+			(call :hmap :pinsert '((:r0 +lisp_environment) (:r0 +lisp_sym_p2) (:rsp 0)))
+			(vp-pop :r0)
+			(call :obj :deref '(:r0))
+		(endif)
+		;the line, a number made of it
+		(assign '((:rsp 0)) '(:r0))
+		(call :num :create '((:r0 +error_line ui)) '(:r0))
+		(vp-push :r0)
+		(lisp-this :r0)
+		(call :hmap :pinsert '((:r0 +lisp_environment) (:r0 +lisp_sym_p6) (:rsp 0)))
 		(vp-pop :r0)
 		(call :obj :deref '(:r0))
 		(lisp-this :r0)

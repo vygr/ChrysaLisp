@@ -20,7 +20,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "gui/canvas/lisp.inc")
-(import "././streams/lisp_stream.inc")
 (import "./bits.inc")
 
 ;module
@@ -87,7 +86,7 @@
 (defun avi-number (id)
 	; (avi-number id) -> :nil | num
 	;the stream a chunk of the movi is of, the two digits it begins with
-	(and (find (first id) "0123456789") (find (second id) "0123456789") (str-as-num (slice id 0 2))))
+	(and (find (first id) "0123456789") (find (second id) "0123456789") (str-to-num (slice id 0 2))))
 
 (defun avi-stream (s body stop)
 	; (avi-stream str body stop) -> track

@@ -1382,7 +1382,7 @@
 	;how big, as far as that is on the screen there now is
 	;the strips of the binders, before the window is sized
 	(binder-dots)
-	(defq config (catch (config-load) (progn (prin _) (print) :t))
+	(defq config (catch (config-load) (progn (prin %0) (print) :t))
 		;and no smaller than its bars ask, a window kept narrower than they
 		;have grown would have their ends cut off
 		place (if (list? config)
@@ -1459,7 +1459,7 @@
 	(share-leave)
 	(call-unwatch (elem-get select +select_call))
 	(share-forget)
-	(catch (progn (full-window) (config-save)) (progn (prin _) (print) :t))
+	(catch (progn (full-window) (config-save)) (progn (prin %0) (print) :t))
 	(if *picker_mbox* (mail-send *picker_mbox* ""))
 	(. *stripes* :close)
 	(. *window* :close)

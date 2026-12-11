@@ -91,11 +91,11 @@
 					(task-slice)
 					(catch (setq state ((handler-func state)
 								state page (trim-end line "\r")))
-						(progn (prin _) (print) (setq state :text) :t))
+						(progn (prin %0) (print) (setq state :text) :t))
 					:nil)
 				(file-stream file)))
 		(catch ((handler-func state) state page "```")
-			(progn (prin _) (print) (setq state :text) :t))
+			(progn (prin %0) (print) (setq state :text) :t))
 		(setq *search_widgets*
 				(reduce (# (cat %0 (. %1 :get_search_widgets)))
 					(filter (const Md?) (. page :children)) (list)))

@@ -100,7 +100,7 @@
 	;create list of all dependencies, with implicit options
 	(each-mergeable (# (task-slice) (each (lambda (&rest %0) (merge files %0)) (files-depends %0 end)))
 		(setq files (merge (merge (usort (cat files)) (ifn imps '()))
-				'("class/lisp/root.inc" "class/lisp/task.inc")))) files)
+				'("class/lisp/root.inc")))) files)
 
 ;module
 (export-symbols '(files-all files-dirs files-all-depends files-depends files-scan +scan_kinds))

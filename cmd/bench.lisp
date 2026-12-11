@@ -58,7 +58,7 @@
 				(and opt_c (defq stream (file-stream opt_c))
 					(lines! (lambda (line)
 							(when (= (length (defq parts (split line tab))) 3)
-								(. was :insert (cat (first parts) tab (second parts)) (str-as-num (third parts))))
+								(. was :insert (cat (first parts) tab (second parts)) (str-to-num (third parts))))
 							;(lines!) goes on while it is given :nil
 							:nil)
 						stream))

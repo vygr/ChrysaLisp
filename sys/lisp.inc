@@ -342,12 +342,12 @@
 							((empty? parts))
 							((eql (first parts) "net")
 								(setq net (if (>= (length parts) 4)
-										(list (second parts) (third parts) (str-as-num (elem-get parts 3)) (list) (list) file
+										(list (second parts) (third parts) (str-to-num (elem-get parts 3)) (list) (list) file
 											(if (> (length parts) 4) (elem-get parts 4)))))
 								(if net (push out net)))
 							((not net))
 							((eql (first parts) "link") (push (elem-get net 4) (second parts)))
-							(:t (push (elem-get net 3) (str-as-num (second parts))))))
+							(:t (push (elem-get net 3) (str-to-num (second parts))))))
 					(split (ifn (load file) "") "\n"))))
 		(dir-list "/tmp"))
 	out)
@@ -361,7 +361,7 @@
 	;looked up here, when it is called, and not in class/lisp/root.inc: a
 	;boot image of before it was written still starts
 	(and (>= (length (defq host (split (pii-host) " "))) 4)
-		(>= (str-as-num (elem-get host 3)) 2)
+		(>= (str-to-num (elem-get host 3)) 2)
 		((ffi "sys/pii/lisp_kill") pid)))
 
 (defun pii-rename (path new_path)
@@ -375,7 +375,7 @@
 	;it is called, and not in class/lisp/root.inc: a boot image of before it
 	;was written still starts
 	(and (>= (length (defq host (split (pii-host) " "))) 4)
-		(>= (str-as-num (elem-get host 3)) 4)
+		(>= (str-to-num (elem-get host 3)) 4)
 		(= 0 ((ffi "sys/pii/lisp_rename") path new_path))))
 
 (defun pii-fsync (path)
@@ -386,7 +386,7 @@
 	;the fourth word of (pii-host). Its native is looked up as it is called,
 	;as (pii-rename)'s is
 	(and (>= (length (defq host (split (pii-host) " "))) 4)
-		(>= (str-as-num (elem-get host 3)) 5)
+		(>= (str-to-num (elem-get host 3)) 5)
 		(= 0 ((ffi "sys/pii/lisp_fsync") path))))
 
 (defun node-leave ()
@@ -412,7 +412,7 @@
 							((< (length parts) 2))
 							((eql (first parts) "link") (push links (second parts)))
 							((find (first parts) '("pid" "front"))
-								(defq one (str-as-num (second parts)))
+								(defq one (str-to-num (second parts)))
 								(and (eql (first parts) "front") (pii-alive one) (setq front :t))
 								(push pids one)
 								(push todo one))))
@@ -437,21 +437,18 @@
 ;is of every bot of the node at once, one bot that rests while another
 ;works leaves the apps no turn. And the function that says if an app is
 ;ready, looked up the first time it is wanted
-(defq *bot_breaths* (Fmap 11) +bot_work 20000 +bot_rest 1000 *bot_next* 0 *bot_rest_end* 0
-	*bot_apps* :nil)
+(defq *bot_breaths* (Fmap 11) +bot_work 20000 +bot_rest 1000 *bot_next* 0 *bot_rest_end* 0)
 
 (defun task-band (band)
 	; (task-band :bot | :app) -> :t
 	;the band the task runs in. A bot is a task that works by itself for
 	;others, a Storage service, its tender, a gopher: one that is ready
 	;runs before any app, and after the GUI. sys/task/class.inc, where the
-	;numbers 4 and 5 are tk_bot_priority and tk_app_priority. The function
-	;is looked up when it is called, not in root.inc, so a boot image of
-	;before it was written still starts
+	;numbers 4 and 5 are tk_bot_priority and tk_app_priority
 	(if (eql band :bot)
 		(. *bot_breaths* :insert (task-mbox) (pii-time))
 		(. *bot_breaths* :erase (task-mbox)))
-	((ffi "sys/task/lisp_priority") (if (eql band :bot) 4 5)))
+	(task-priority (if (eql band :bot) 4 5)))
 
 (defun bot-breathe (now)
 	; (bot-breathe now)
@@ -462,9 +459,8 @@
 	(cond
 		((>= now *bot_next*)
 			(setq *bot_next* (+ now +bot_work))
-			(unless *bot_apps* (setq *bot_apps* (ffi "sys/task/lisp_apps")))
 			(cond
-				((*bot_apps*)
+				((task-apps?)
 					(setq *bot_rest_end* (+ now +bot_rest))
 					(task-sleep +bot_rest))
 				((task-slice))))
@@ -500,7 +496,7 @@
 					(defq net (some (# (if (eql (first %0) name) %0)) nets)))
 				(push found name)
 				(each (lambda ((other & & & & its_file &))
-						(if (find (str-as-num (slice its_file (const (length "/tmp/chrysalisp_"))
+						(if (find (str-to-num (slice its_file (const (length "/tmp/chrysalisp_"))
 										(- -1 (const (length ".session"))))) (elem-get net 3))
 							(push todo other)))
 					nets)))

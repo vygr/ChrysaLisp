@@ -573,7 +573,7 @@
 							:stroke
 							0
 							:text
-							"task-band"
+							"task-count"
 							:font_size
 							12
 							:pos
@@ -593,7 +593,7 @@
 							:stroke
 							0
 							:text
-							"task-count"
+							"task-flags"
 							:font_size
 							12
 							:pos
@@ -613,7 +613,7 @@
 							:stroke
 							0
 							:text
-							"task-flags"
+							"task-mbox"
 							:font_size
 							12
 							:pos
@@ -633,7 +633,7 @@
 							:stroke
 							0
 							:text
-							"task-mbox"
+							"task-priority"
 							:font_size
 							12
 							:pos

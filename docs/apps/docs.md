@@ -162,11 +162,11 @@ type being processed.
 			(task-slice)
 			(catch (setq state ((handler-func state)
 						state page (trim-end line "\r")))
-				(progn (prin _) (print) (setq state :text) :t))
+				(progn (prin %0) (print) (setq state :text) :t))
 			:nil)
 		(file-stream file))
 	(catch ((handler-func state) state page "```")
-		(progn (prin _) (print) (setq state :text) :t))
+		(progn (prin %0) (print) (setq state :text) :t))
 	; ...
 )
 ```

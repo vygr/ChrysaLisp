@@ -677,15 +677,6 @@
 				(dir-list folder))
 			:t) 11))
 
-(defun shader-kept-text (name make)
-	; (shader-kept-text name lambda) -> str
-	;what a back end makes of a program, text or a module, kept in a
-	;file of that name beside the native code, and made only if it is
-	;not there
-	(defq path (cat (load-path) "lib/gpu/jit/" name))
-	(or (load path)
-		(progn (defq text (make)) (save text path) text)))
-
 (defun shader-compile (forms &optional head_only)
 	; (shader-compile forms [head_only]) -> program
 	;with head_only only what a caller of a ready made function needs is

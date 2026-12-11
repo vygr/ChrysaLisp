@@ -195,7 +195,7 @@
 	;resized meanwhile, the new store has none. Those who asked while it was
 	;under way are the next, asked for opt if any of them asked for it
 	(unless (catch ((elem-get work +work_step) store (+ (pii-time) +plan_slice))
-			(progn (prin "Storage: " (elem-get work +work_name) ", " (slice (defq said_ (str _)) 0 (min 200 (length said_)))) (print) :nil))
+			(progn (prin "Storage: " (elem-get work +work_name) ", " (slice (defq said_ (str %0)) 0 (min 200 (length said_)))) (print) :nil))
 		(defq said (work-done work store) next (elem-get work +work_next))
 		(cond
 			((empty? next))
@@ -223,7 +223,7 @@
 		(split said +storage_lf))
 	(bind '(ready image name size id block force group member tick grace copies)
 		(gather opts :ready :image :name :size :id :block :force :group :member :tick :grace :copies))
-	(defq ready (hex-decode ready) size (if size (str-as-num size) 0) block (if block (str-as-num block) 0)
+	(defq ready (hex-decode ready) size (if size (str-to-num size) 0) block (if block (str-to-num block) 0)
 		id (ifn id "store") name (ifn name +storage_name) group (ifn group +storage_group)
 		member (ifn member (hex-encode (system-id)))
 		;the store that is there. One that can not be read, a file cut
@@ -238,7 +238,7 @@
 	(and (not store) (> size 0) (or (= (age image) 0) force)
 		;the volume has the store's id as its label, as much of it as a label holds
 		(store-make image size id member (if (> block 0) block) (slice id 0 (min 11 (length id)))
-			(if copies (str-as-num copies)))
+			(if copies (str-to-num copies)))
 		(setq store (store-open image member)))
 	(cond
 		((or (not store) (nempty? (mail-enquire (cat name ","))))
@@ -300,7 +300,7 @@
 						((store-save-busy? store)
 							(task-band :app)
 							(catch (store-save-step store (+ (pii-time) +plan_slice))
-								(progn (prin "Storage: save, " (slice (defq said_ (str _)) 0 (min 200 (length said_)))) (print)
+								(progn (prin "Storage: save, " (slice (defq said_ (str %0)) 0 (min 200 (length said_)))) (print)
 									(def store :save :nil) :t))
 							(task-breathe)
 							(task-band :bot))
@@ -318,7 +318,7 @@
 						((store-plan-busy? store)
 							(task-band :app)
 							(catch (store-plan-step store (+ (pii-time) +plan_slice))
-								(progn (prin "Storage: plan, " (slice (defq said_ (str _)) 0 (min 200 (length said_)))) (print)
+								(progn (prin "Storage: plan, " (slice (defq said_ (str %0)) 0 (min 200 (length said_)))) (print)
 									(store-plan-forget store) :t))
 							(task-breathe)
 							(task-band :bot))
@@ -391,7 +391,7 @@
 								result)
 							(+storage_type_copies
 								(defq at (find +storage_lf body)
-									result (wrote "copies" (store-copies store (slice body (inc at) -1) (str-as-num (slice body 0 at))) (slice body (inc at) -1)))
+									result (wrote "copies" (store-copies store (slice body (inc at) -1) (str-to-num (slice body 0 at))) (slice body (inc at) -1)))
 								(if (/= 0 (get-long tender 0)) (mail-send tender "kick"))
 								result)
 							(+storage_type_pin
@@ -485,7 +485,7 @@
 								;a copy of the store on a volume of that size, beside this one,
 								;and then that is the store: the old file is gone, and the
 								;machine whose member this is starts it from the new
-								(defq megabytes (str-as-num body) moved_to (storage-resized-name image megabytes))
+								(defq megabytes (str-to-num body) moved_to (storage-resized-name image megabytes))
 								;a copy of all of it is long work, not an answer: done in the
 								;apps' band, with the apps of the node, not before them, a
 								;bot gives them a moment only every 20ms
@@ -517,7 +517,7 @@
 								;remove it then: Windows removes no file that is open
 								(setq running :nil stopped reply) :nil)
 							(:t "error"))
-						(progn (prin "Storage: " (slice (defq said_ (str _)) 0 (min 200 (length said_)))) (print) "error")))
+						(progn (prin "Storage: " (slice (defq said_ (str %0)) 0 (min 200 (length said_)))) (print) "error")))
 				(if answer (mail-send reply answer))
 				(storage-record-send recorder)
 				;and the apps of the node have a turn, if it has been at it a while

@@ -150,7 +150,7 @@
 						;from a machine it does not trust
 						(-6 (setq status -6))
 						(:t (setq status -1)))
-					(progn (setq status -4 back (str _) out :nil out_path "") :t))
+					(progn (setq status -4 back (str %0) out :nil out_path "") :t))
 				(mail-send reply_id (cat (setf-> (str-alloc +sync_reply_size)
 							(+sync_reply_status status)) back))))
 		(mail-send spread "")))

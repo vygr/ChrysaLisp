@@ -217,7 +217,7 @@
 	;Any other error is not caught, the module stops with it and it is seen:
 	;an error expected never surfaces, and one not expected never passes
 	(defq where (test-where))
-	`(if (catch (progn ,form :nil) (found? (str _) ,expected))
+	`(if (catch (progn ,form :nil) (found? (str %0) ,expected))
 		(test-pass ,name ,where)
 		(test-fail ,name ,expected "no error" ,where)))
 
@@ -445,7 +445,7 @@
 	(test-hash-of (cat
 			(test-core)
 			(sort (files-all (slice (load-path) 0 -2) '("chrysalisp" "chrysalisp.exe")))
-			(test-stands-on (list "class/lisp/root.inc" "class/lisp/task.inc" "tests/suite.inc" "cmd/tests.lisp")))))
+			(test-stands-on (list "class/lisp/root.inc" "tests/suite.inc" "cmd/tests.lisp")))))
 
 (defun test-tree-files ()
 	; (test-tree-files) -> paths
@@ -495,12 +495,12 @@
 			(defq fields (split line tab))
 			(cond
 				((and scans (eql (first fields) "F") (>= (length fields) 4))
-					(. *test_files* :insert (second fields) (list (str-as-num (third fields))
+					(. *test_files* :insert (second fields) (list (str-to-num (third fields))
 							(elem-get fields 3) (if (> (length fields) 4) (split (elem-get fields 4) " ") (list)))))
 				((and (eql (first fields) "M") (<= 6 (length fields) 7))
 					;the key, then the three counts and the time, into the one list
 					(. kept :insert (second fields)
-						(map! (const str-as-num) (list fields) 3 -1 (list (third fields)))))))
+						(map! (const str-to-num) (list fields) 3 -1 (list (third fields)))))))
 		lines)
 	kept)
 
@@ -542,7 +542,7 @@
 	;calls, so an error says what was running, at some cost in speed
 	(if *test_frames* (import "lib/debug/frames.inc"))
 	(catch (import file)
-		(progn (test-fail "module" "to run to the end" _) :t))
+		(progn (test-fail "module" "to run to the end" %0) :t))
 	(env-pop))
 
 (defun test-collect (cmd out)
@@ -556,9 +556,9 @@
 			(each! (# (cond
 						((starts-with +test_module_counts %0)
 							(defq fields (split (slice %0 (length +test_module_counts) -1) " "))
-							(. *test_done* :insert (first fields) (map! (const str-as-num) (list fields) 1)))
+							(. *test_done* :insert (first fields) (map! (const str-to-num) (list fields) 1)))
 						((print %0)))) (list lines) 0 -2)
-			(bind '(passes failures skips) (map (const str-as-num)
+			(bind '(passes failures skips) (map (const str-to-num)
 					(split (slice counts (length +test_counts) -1) " ")))
 			(setq *test_passes* (+ *test_passes* passes)
 				*test_failures* (+ *test_failures* failures)
@@ -634,7 +634,7 @@
 	(defq moved (list))
 	(while (mail-poll (list *test_checks*))
 		(defq msg (mail-read *test_checks*) a (find " " msg) b (find " " msg (inc a)) c (find " " msg (inc b))
-			file (slice msg 0 a) n (str-as-num (slice msg (inc a) b)) at (. *test_at* :find file))
+			file (slice msg 0 a) n (str-to-num (slice msg (inc a) b)) at (. *test_at* :find file))
 		(when (or (not at) (>= n (first at)))
 			(. *test_at* :insert file (list n (slice msg (inc b) c) (slice msg (inc c) -1)))
 			(unless (find file moved) (push moved file))))
@@ -693,7 +693,7 @@
 			(each (lambda (line)
 					(when (starts-with +test_module_counts line)
 						(defq fields (split (slice line (length +test_module_counts) -1) " "))
-						(. *test_done* :insert (first fields) (map! (const str-as-num) (list fields) 1))
+						(. *test_done* :insert (first fields) (map! (const str-to-num) (list fields) 1))
 						(test-done-say (first fields))))
 				(split (ifn out "") "\n")))))
 
@@ -741,7 +741,7 @@
 	;the watchers are stopped, and the longest each was kept waiting
 	(bind '(stop back) watch)
 	(each (# (mail-send %0 "stop")) stop)
-	(sort (map (lambda (&ignore) (/ (str-as-num (ifn (mail-read-timeout back 5000000) "0")) 1000)) stop)
+	(sort (map (lambda (&ignore) (/ (str-to-num (ifn (mail-read-timeout back 5000000) "0")) 1000)) stop)
 		(# (- %1 %0))))
 
 (defun run-suite (modules &optional verbose frames jobs child all stale watch leaks progress report)

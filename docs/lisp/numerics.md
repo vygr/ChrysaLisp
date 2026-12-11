@@ -142,7 +142,7 @@ they are an error, fixed point is what drawing works in.
 `(exp) (log) (tanh)`
 
 `(atan) (asin) (acos)`, and `(atan2 y x)`, the angle of the point x y from
--pi to pi, of two doubles or two floats, by `(import "lib/math/trig.inc")`.
+-pi to pi, of two doubles or two floats, every task's from `root.inc`.
 Past 1 asin and acos are not a number.
 
 `(quant double tolerance)` rounds a double to the nearest whole number of the
