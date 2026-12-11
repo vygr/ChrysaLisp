@@ -72,6 +72,14 @@ place not in that set, and only a pattern that may begin with any
 character, or take none, starts a thread at every place. `:match?` is one
 run; `:search` is one run a match, each from the end of the last.
 
+A pattern that is nothing but characters, `defun` or `\(defq`, is a plain
+literal, and runs no program at all: the native finds its first byte and
+compares the rest, in registers, with no thread, the leftmost place it is the
+match and group 0 the match. It is the first tier of the compiler choosing
+the cheapest way to run a pattern, the program for the rest; what is found
+is the same, and a whole file's lines are searched for a literal many times
+as fast as the Substr engine searches them.
+
 `:search_lines` gives the matches of every line of a list as `:search` gives
 them, in one call: `regexp-lines` makes the program's work once and runs
 each line in turn, every match in one nums, its line, start, end and slots.

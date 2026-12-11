@@ -190,6 +190,22 @@
 			(list :in (apply (const cat) (sort chars))))
 		((and (empty? ins) (= (length outs) 1)) (list :out (first outs)))))
 
+(defun plain-literal (tokens)
+	; (plain-literal tokens) -> :nil | str
+	;the text of a pattern that is nothing but characters, as tokenize gives
+	;it inside the group of the whole: its brackets, then characters joined
+	;by concatenations, at least one
+	(bind '(toks types) tokens)
+	(defq inner (slice types 1 -2) chars (list))
+	(and (eql (first types) :lrb) (eql (last types) :rrb)
+		(every (lambda (tok type)
+				(cond
+					((eql type :lit) (push chars tok))
+					((eql type :op) (find tok (list +op_cat +op_tac)))))
+			(slice toks 1 -2) inner)
+		(nempty? chars)
+		(apply (const cat) chars)))
+
 (defun program (graph)
 	; (program graph) -> (prog classes)
 	;the graph as the native runs it, four longs an element, its kind and
@@ -226,11 +242,14 @@
 			(setq meta (catch (progn (defq tokens (tokenize pattern)
 							graph (compile (postfix tokens)))
 						(bind '(prog classes) (program graph))
-						;where a match may begin, a way and a class for the native: 1
-						;a character in it, 2 one not in it, 0 anywhere
+						;where a match may begin, a way and a class for the native, or
+						;a plain literal, which the native finds with no program
 						(defq first_set (first-set graph)
-							way (cond ((nil? first_set) 0) ((eql (first first_set) :in) 1) (2))
+							way (cond ((nil? first_set) +rx_way_any)
+								((eql (first first_set) :in) +rx_way_in) (+rx_way_out))
 							cls (if first_set (second first_set) ""))
+						(when (defq literal (and (not whole_words) (plain-literal tokens)))
+							(setq way +rx_way_literal cls literal))
 						;the native that runs the program, lib/text/lisp.vp, looked up
 						;here, when a pattern is first used, and not as this file is
 						;read: every task reads it, root.inc imports it, and an install
