@@ -213,7 +213,7 @@ it is bound to, `:mode`, or what the board is set to.
 *To change: no `:mode` of the board, select mode on things, the canvas an object, see [The board to come](#select-mode).*
 
 A `Board` is a document, a stage, bindings, what is selected, and steps to
-undo. It has two actors of its own.
+undo. It has three actors of its own: the `Surface`, `Things` and `Handles`.
 
 The `Surface` is at the back, and every point is on it. A pointer that goes
 down on it is the tool its binding says. `:pen` is whatever the board is set
@@ -556,8 +556,8 @@ with each ruling in the place of the one before. So it never ends.
 It is only right at rest. Chris: "you do need zoom magnets for that
 effect to work well", "you don't want to lave the board with all lines
 75% opaque !" The zooms it rests at are `+zooms`, each twice the last.
-Fingers that pinch feel one when they are within a sixteenth of it. Let
-go, the zoom goes to the nearest, a third of the way each tick,
+Fingers that pinch feel one when they are within 6 per cent of it. Let
+go, the zoom goes to the nearest, an eighth of the way each tick,
 `(zoom-go)` and `(zoom-tick)`: "ease to the magnet on release. it's
 better than a jump." The zoom buttons go to the next the same way.
 
@@ -730,8 +730,8 @@ the things to do: undo, redo, snap, duplicate, delete, a ruler, a
 protractor, a whole protractor, the two set squares, and the swatches. The
 swatches, `lib/cwb/swatches.inc`, are a panel too.
 
-In the app a menu floats, `(palette-float board x y)`, made by the dial,
-the last button of the instruments' bar, as many as are wanted, each
+In the app a menu floats, `(palette-float board x y)`, made by the menu
+button, the next to last of the instruments' bar, as many as are wanted, each
 dragged by its bar. It stays till its cross is tapped. A tap on it is a
 pick by what tapped it, `(. board :pick event what val)`, the one table the
 toolbar, the menus and the swatches all use: with things its user holds a
@@ -1327,11 +1327,10 @@ properties of the board beside them.
 | pens | pen, 0 to 15 | ink, an argb |
 | picked up | thing | the user that holds it, or anyone's, a box's |
 
-A slot holds the number of a pen, not its ink. Filling a pen is then one
-change to `pens`, and which pen a device holds is a number, not an ink to
-be looked for. A device pressed by nothing, a key or a script, is the
-`:default` row of `slots`, which is what the board's `:mode :color :width
-:snap` are now, and the app's `*snap*` and `*snap_angle*`.
+A slot holds the number of a pen, not its ink. Filling a pen is then one change
+to `pens`, and which pen a device holds is a number, not an ink to be looked
+for. A device pressed by nothing, a key or a script, is the `:default` row of
+`slots`, what the board's `:mode :color :width :snap :snap_angle` are now.
 
 **What is the maps', what is an object's own.** Chris: "Each object can
 do custom things with what a pressed button/contact means... it's not all
@@ -1361,12 +1360,10 @@ mouse, or a finger's one. Everything after asks that. Today about ten
 places each work out that the middle is both, that touch has no buttons,
 that buttons 0 is the left, or keep the buttons it went down with.
 
-**One target.** A pick of a colour, a pen, a width, from any of the
-toolbar, a ring or the swatches: if the user holds things it is theirs,
-the main role the outline, the second the fill, both both, a finger what a
-thing shows; if not it is the slot's. One function, where there are four
-now (`ink-bind`, `swatch-pick`, `action-radius`, `:bind_tapper`) that each
-decide it, and the rings' own way when not floating.
+**One target.** A pick of a colour, a pen, a width, from any of the toolbar, a
+ring or the swatches: if the user holds things it is theirs, the main role the
+outline, the second the fill, both both, a finger what a thing shows; if not it
+is the slot's. One function decides it, `(. board :pick event what val)`.
 
 **One pick table.** The toolbar, the rings and the swatches all make
 `(event what val)` and give it to one handler:
@@ -1389,22 +1386,19 @@ user holds; the eraser bites whatever it is on. One `tool-of`, the same for
 the paper, a ruler's edge and the hover catch, which today disagree.
 
 **What goes.** The board's `:pan`, never read, and the `:pan` rule; the
-board's `:fill`, from brushes; `:selecting?`'s and `:settle_select`'s user,
-never used; `:switch_of` beside `:pointer_settings`; the copies of what is
-picked up, `:selected` with `:selectors` that are never pruned; and in the
-library, the menu that a tap on nothing opens, which only `cwb` and the
-tests use, if Chris does not want it kept.
+board's `:fill`, from brushes; `:selecting?`'s and `:settle_select`'s
+user, never used; `:switch_of` beside `:pointer_settings`; the copies of
+what is picked up, `:selected` with `:selectors`; and in the library, the
+menu that a tap on nothing opens, which only `cwb` and the tests use, if
+Chris does not want it kept.
 
-**Wrong now, found by the review, to fix first.** A hand's press on
-nothing puts down what every user holds, not its own, `(:begin)`; a hand's
-press on a thing makes it the only thing anyone holds; `:selectors` keeps
-the owners of things no longer picked up, so a thing a box takes can still
-count as another's; a ruler's edge draws for any pointer but an eraser
-whatever it is bound to, while the hover catch shows only for a pen.
+**Wrong now, found by the review, to fix first.** A ruler's edge draws
+for any pointer but an eraser whatever it is bound to, while the hover
+catch shows for a pen or a mouse.
 
 **In the order it would be built,** each step with the tests as they are
-passing before the next: the four faults above; the resolve, in place of
-the ten; pens by number, with kept bindings of an ink read as the pen that
+passing before the next: the fault above; the resolve, in place of the
+ten; pens by number, with kept bindings of an ink read as the pen that
 has it; the picked up map; the target and the pick table, the toolbar,
 rings and swatches through it; `tool-of` and the paper's table; what goes.
 
@@ -1417,9 +1411,6 @@ and raw drivers give a mouse.
 
 * Stripes have not been seen on a screen, only in tests of the pixels. The
 nodes draw onto the canvas while it is shown, as the Canvas demo's do.
-
-* A whole draw is all of the canvas. Nothing draws only the part of it that
-changed, or only the part that shows in the window.
 
 * What is left of a line that was rubbed is straight pieces, its curve as
 it was flattened. It looks the same and is more points than it was.

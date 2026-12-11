@@ -26,8 +26,9 @@ A `netid` consists of `(mailbox_id, node_id)`.
    represents a specific *incarnation* of a node. If a node reboots, it is a
    new universe. The old node is gone. "Now" has reset.
 
-2. **The `mailbox_id`** is a monotonic sequence. It is never reused. Once
-   freed, it is entropy.
+2. **The `mailbox_id`** is a 32-bit count that skips the ids still in use;
+   it comes round only after 2^32 mailboxes, so in practice an old netid's
+   mailbox is gone.
 
 Therefore, when you hold a `netid` in a variable, you do not hold a reference
 to a "place." You hold a reference to a specific *context* that existed at a

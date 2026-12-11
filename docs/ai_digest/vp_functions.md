@@ -53,16 +53,18 @@ The architectural elegance of ChrysaLisp is revealed in its implementation of
 a class vtable. **A vtable is simply a VP function with a zero-length code
 section, where the `entry` offset points directly to the `links` table.**
 
-The `def-class` function in `lib/asm/class.inc` generates this structure:
+The `gen-vtable` function in `lib/asm/class.inc` generates this structure from
+what `def-class` recorded:
 
 1.  It calls `(def-func 'class/my_widget/vtable)` to begin creating a
     standard function block.
 
 2.  It emits **zero** VP instructions.
 
-3.  For each method (e.g., `:draw`), it adds the method's implementation
-    function path (e.g., `'gui/view/draw'`) to the `*links*` list and the
-    method's name (`":draw"`) to the `*paths*` list.
+3.  For each virtual or final method (e.g., `:draw`), `vtable-emit` adds the
+    method's implementation function path (e.g., `'gui/view/draw'`) to the
+    `*paths*` list and its index there to the `*links*` list; the first link
+    is the parent's vtable, or a `0` for the root class.
 
 4.  When `def-func-end` is called, it sets the `entry` offset in the header
     to be identical to the `links` offset.

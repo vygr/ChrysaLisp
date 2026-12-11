@@ -142,7 +142,7 @@ none
 
 ```code
 outputs
-:r0 = maximum task stack size (uint)
+:r0 = deepest stack any task but the kernel has used, by its canary (uint)
 trashes
 :r0-:r9
 ```

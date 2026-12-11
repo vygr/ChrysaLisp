@@ -22,7 +22,7 @@ function need not be the class's own. Inheritance says what a class is; its
 
 * **Behaviour shared across the tree.** `:hset` and `:hmap` name
   `class/obj/eql` for their `:eql`, the identity of `:obj`, where the
-  `:list` they come of compares by content.
+  `:list` they come of has `:array`'s test, the same object in each slot.
 
 * **Code shared across branches.** `:floats` comes of `:doubles`, for the
   maths and its place in the ladder of numbers, but its storage methods are
@@ -59,7 +59,7 @@ instance, whose header and 8 slots of short storage are as they were.
 	  is `virtual`, allowing subclasses to clean up their specific resources.
 
 	* `:type`: A `virtual` method that returns a `:list` of symbols representing
-	  the object's class hierarchy (e.g., `(:double :fixed :num :obj)`).
+	  the object's class hierarchy (e.g., `(:num :fixed :double)`).
 
 	* `:hash`: A `virtual` method for generating a hash value, essential for use in
 	  `:hset` and `:hmap`.
@@ -204,9 +204,9 @@ instance, whose header and 8 slots of short storage are as they were.
 	* `:create_from_cstr`, `:create_from_file`, `:create_from_long`: Constructors
 	  for various sources.
 
-	* `:append`, `:cat`: Creates new strings by concatenation.
+	* `:cat`: Creates a new string by concatenation.
 
-	* `:compare`, `:same`, `:starts_with`: String comparison utilities.
+	* `:compare`, `:starts_with`, `:ends_with`: String comparison utilities.
 
 	* `:split`: Tokenizes a string into a `:list` of new strings.
 
@@ -224,8 +224,8 @@ instance, whose header and 8 slots of short storage are as they were.
 
 * **Key Methods:**
 
-	* `:intern`, `:intern_cstr`, `:intern_str`: The core methods that find or
-	  create the unique instance of a symbol in a global hash set
+	* `:intern_str`, `:intern_cstr`, `:intern_pstr`: The core methods that find
+	  or create the unique instance of a symbol in a global hash set
 	  (`statics_sym_intern`).
 
 **`:nodeid`**
@@ -367,9 +367,9 @@ is true of a double and a float, `(fixed?? x)` only of a fixed.
 
 * **Key Methods:**
 
-	* Its storage methods are `:ints`', named by its `dec-method` lines, the
-	  same 4 byte code; its `:push` its own, and each arithmetic method of
-	  `:doubles` overridden with single ops.
+	* Its storage methods, `:push_raw` among them, are `:ints`', named by
+	  its `dec-method` lines, the same 4 byte code; its own are `:type`,
+	  `:create` and `:velement`, and `:doubles`' arithmetic with single ops.
 
 **`:bytes`**, **`:shorts`**, **`:ints`**
 
@@ -383,8 +383,8 @@ is true of a double and a float, `(fixed?? x)` only of a fixed.
 * **Key Methods:**
 
 	* The storage methods of `:array`, made at their width by its generators;
-	  each its own `:push`, which takes a number's low bits, one of its own
-	  kind's elements, and any other array's or a str's bytes, raw.
+	  each its own `:push_raw`, and `push` (`:array :lisp_push`) takes a
+	  number's low bits, or any array's or a str's bytes, raw.
 
 ### 5. I/O Stream Implementations
 
@@ -480,16 +480,16 @@ is true of a double and a float, `(fixed?? x)` only of a fixed.
 
 **`:func`** (Function)
 
-* **Inherits From:** `:num`
+* **Inherits From:** `:obj`
 
 * **Purpose:** Represents a callable function. Its underlying value is a raw
   pointer to the function's executable entry point. The Lisp interpreter uses
-  the `:func` vtable to distinguish it from a plain `:num`.
+  the `:func` vtable to tell it from any other object.
 
 * **Key Methods:**
 
 	* `:print`: Cleverly extracts the function's symbolic path for a readable
-	  representation (e.g., `#<sys/task/sleep>`).
+	  representation (e.g., `#print` for `print`).
 
 **`:hset`** / **`:hmap`** (Hash Set / Hash Map)
 

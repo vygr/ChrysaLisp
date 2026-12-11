@@ -191,9 +191,10 @@ This is the interactive controller.
 * **Initialization:** Creates an `Editor-edit` widget (subclass of `Edit`)
   and a `Document`.
 
-* **Event Handling:** `actions.inc` maps key presses (via `*key_map*`) to the
-  functions in `lib/text/edit.inc` (e.g., `Ctrl+C` -> `action-copy` ->
-  `edit-copy`).
+* **Event Handling:** `actions.inc` maps key presses to actions through
+  `*key_map*`, `*key_map_shift*` and `*key_map_control*` (e.g., `Ctrl+C`
+  -> `action-copy` -> `(. *edit* :copy)`); the `edit-*` functions of
+  `lib/text/edit.inc` are `cmd/edit.lisp`'s.
 
 * **Feedback Loop:** After an action changes the buffer, `(refresh)` is
   called. This triggers the `Edit` widget's `:underlay` method to update the
@@ -201,10 +202,10 @@ This is the interactive controller.
 
 ### 4.2. GUI Viewer (`apps/tools/viewer/`)
 
-Inherits `Edit` functionality via `Viewer-edit` but overrides mouse
-interactions to support read-only behaviors (clicking to follow links)
-rather than placing cursors for typing. It reuses the exact same display
-logic as the Editor.
+Inherits `Edit` functionality via `Viewer-edit`, which overrides the mouse
+methods: a double, triple or quadruple click selects a word, line or
+paragraph, and the wheel keeps the scroll in the file's meta data. It
+reuses the exact same display logic as the Editor.
 
 ### 4.3. CLI Editor (`cmd/edit.lisp`)
 

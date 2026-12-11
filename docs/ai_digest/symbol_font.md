@@ -63,18 +63,18 @@ same document everywhere.
 
 ## The media family
 
-The controls of a player, made to match each other: `media_play`,
-`media_pause`, `media_stop`, `media_start`, `media_back`, `media_on`,
-`media_end`, `media_record`, `media_live` and `media_join`. One solid
-triangle, one bar, all of them 14 high, from 5 to 19 of the grid, but the two
-triangles of start and end, 12. Each part stands apart from the next by
-a gap seen at the size of a toolbar in every theme, Light the thinnest:
-parts that touched read as one shape. The triangles are solid, `(s-fill)`:
-the outline of one beside a bar, on a toolbar of them, read as more bars. Each that goes back is the one that
-goes on, turned left for right, `(s-mirror)`. `media_join` is an arrow
-into what it joins. The Storage app's player is made of them. The older `play`, `pause`, `rewind`, `step` and
-`play_end` are the editor's, for its macros and its debugger, and are as
-they were.
+The controls of a player, made to match each other: `media_play`, `media_pause`,
+`media_stop`, `media_start`, `media_back`, `media_on`, `media_end`,
+`media_record`, `media_live` and `media_join`. One solid triangle, one bar,
+all of them 14 high, from 5 to 19 of the grid, but the two triangles of start
+and end, 12. Each part stands apart from the next by a gap seen at the size
+of a toolbar in every theme, Light the thinnest: parts that touched read as
+one shape. The triangles are solid, `(s-fill)`: the outline of one beside a
+bar, on a toolbar of them, read as more bars. Each that goes back is the one
+that goes on, turned left for right, `(s-mirror)`. `media_join` is an arrow
+into what it joins. The Storage app's player is made of them. The older
+`play`, `rewind` and `play_end` are the editor's, for its macros; `pause` and
+`step` are used by Digits, Sunclock and Stores.
 
 ## To change or add one
 
@@ -140,11 +140,12 @@ them together, till the biggest goes the way a stroke's does. A ring's
 inner outline is still the opposite of its outer, and still a hole.
 
 The font class drew glyphs by the odd even rule before, by which an
-overlap is a hole. Every glyph of every font in `fonts/`, 723 of them, is
-the same picture by either rule, so nothing else changed.
+overlap is a hole. Every glyph of every font in `fonts/`, the 723 of them
+there when this was tested, is the same picture by either rule, so nothing
+else changed.
 
 It is all fixed point, and the same bytes come out on an M4, an x86_64
-Mac, a Raspberry Pi and the emulator. Four fonts of 112 symbols are made
+Mac, a Raspberry Pi and the emulator. Four fonts of 149 symbols are made
 in well under a second.
 
 ## Where it came from

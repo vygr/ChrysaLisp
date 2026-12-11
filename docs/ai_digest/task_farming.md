@@ -54,7 +54,7 @@ docs/diagrams/task_farm.cwb
   move it is asked for.
 
 * The demos that draw, Raymarch, Mandelbrot and the rest, were farms of this
-  kind once. They are `Jobs` now, below, which is a `Local` farm and a queue.
+  kind once. They are `Jobs` now, below, a queue over a `Farm`.
 
 ## 2. The `Global` Class (Node Singleton Daemon)
 
@@ -127,20 +127,21 @@ local resources while still offering elastic scaling.
 
 ### How it operates
 
-It starts with `herd_init` workers confined to local nodes. When a worker
-successfully reports back, the application registers it via `(. farm :add_node
-node)`. If the farm determines it still has work to do and hasn't hit
-`herd_max`, it utilizes `herd_growth` to spawn more workers. This creates a pool
-that scales up to match local hardware capabilities without ever leaking
-file-dependent tasks to remote machines.
+The herd is sized at once from this machine's nodes: `herd_init` workers plus
+`herd_growth` for each node other than this one, no more than `herd_max`,
+each child on a node in turn. It grows by its `:grown` method as nodes join
+the machine. This creates a pool that scales up to match local hardware
+capabilities without ever leaking file-dependent tasks to remote machines.
 
 ### Double-World Examples
 
-* **`lib/task/jobs.inc` (`Jobs`)**: a queue of jobs handed out to a `Local`
-  farm of children, a child on each node of the machine. A task with nothing
-  else to do runs one to its end with `(jobs-farm path units size
-  retry_timeout on_reply [on_tries told])`: the mailboxes, the loop, a
-  `:refresh` each second, and a stop after a job has gone out three times.
+* **`lib/task/jobs.inc` (`Jobs`)**: a queue of jobs handed out to a `Farm`
+  of children, by default one for each node known, a `Local` herd on this
+  machine's nodes only when size is a list `(herd_max [herd_init
+  herd_growth])`. A task with nothing else to do runs one to its end with
+  `(jobs-farm path units size retry_timeout on_reply [on_tries told away])`:
+  the mailboxes, the loop, a `:refresh` each second, and a stop after a job
+  has gone out three times.
 
 * **An app's farm lasts while its work goes on.** `(jobs-end jobs select
   task_idx reply_idx)` lets one go when the work stops, a pause, a reset,
@@ -186,25 +187,15 @@ the Farms:
 * **`Global`**: `(create key now)` - `key` is actually the target Node ID string
   itself.
 
-### Strategy 1: Edge Biasing (Application-Directed)
+### Strategy 1: Filtering the Nodes (Application-Directed)
 
 When a `Farm` or `Local` pool calls your `create` function, you can slice or
 filter the `nodes` list before picking a destination.
 
-In `lib/asm/asm.inc` and `apps/science/mesh/app.lisp`, you will see this exact
-pattern:
-
-```vdu
-(defun create (key val nodes)
-    ; bias to go out to the edge nodes
-    (defq nodes (slice nodes (/ (length nodes) 2) -1))
-    (open-task "path/to/child.lisp" (elem-get nodes (random (length nodes)))
-        +kn_call_run key (elem-get select +select_task)))
-```
-
-By slicing the node list in half and taking the upper bound (`-1`), the
-application biases workloads (like compilation or rendering) to the outer
-"leaves" of the network topology.
+`create` in `lib/task/jobs.inc` does it by the `away` a `jobs-farm` was
+given: `:here` pins the child to this node, `:gui` keeps it off this
+machine's desktop nodes, and `:t` or a list of nodes to avoid puts it on
+the machine's other nodes, none of the list, each in turn.
 
 ### Strategy 2: ChrysaLisp "Downhill" Load Balancing (Kernel-Assisted)
 

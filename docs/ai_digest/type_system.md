@@ -107,7 +107,7 @@ images about 10% smaller. Not worth two builds that behave differently.
 
 When Lisp code queries an object's type using the `(type-of)` predicate, the
 system returns a list of static symbols representing the inheritance chain
-(e.g., `'(:obj :str :sym)`). In traditional Lisp runtimes, returning a dynamic
+(e.g., `'(:seq :str :sym)`). In traditional Lisp runtimes, returning a dynamic
 list requires hitting the heap allocator, generating memory fragmentation and
 triggering garbage collection.
 

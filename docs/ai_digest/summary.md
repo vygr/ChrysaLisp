@@ -17,8 +17,8 @@ custom Virtual Processor (VP64).
 
 ## 1. Core System and Kernel (`sys/` directory)
 
-* **Kernel (`sys/kernel/kernel.lisp`):** The central component responsible
-  for bootstrapping the system. It initializes static system resources, task
+* **Kernel (`sys/kernel/class.vp`):** The central component responsible for
+  bootstrapping the system. It initializes static system resources, task
   management, mail system, and memory management. It then processes
   command-line arguments, starts link drivers for inter-node communication,
   and enters a main loop to service kernel mail and manage task scheduling.
@@ -56,9 +56,9 @@ custom Virtual Processor (VP64).
   specific implementations exist for Linux, Windows, and Darwin.
 
 * **Statics (`sys/statics/class.inc`):** A global structure
-  (`@sys/statics/statics`) holding pointers to system-wide resources like
-  the kernel TCB, task lists, mail system structures, memory heaps, GUI
-  screen, and the Lisp root environment.
+  (`sys/statics/statics`) holding pointers to system-wide resources like the
+  kernel TCB, task lists, mail system structures, memory heaps, GUI screen,
+  and the Lisp root environment.
 
 ## 2. ChrysaLisp Language and Runtime (`class/` directory)
 
@@ -75,7 +75,7 @@ custom Virtual Processor (VP64).
 
     * **Sequences:** `Seq` (base class), `Str` (strings), `List` (dynamic
       lists/arrays of objects), `Array` (base for numeric arrays), `Nums`
-      (arrays of numbers), `Fixeds`, `Doubles`, `Path` (for 2D graphics).
+      (arrays of numbers), `Fixeds`, `Doubles`.
 
     * **Symbols:** `Sym` (interned symbols).
 
@@ -125,8 +125,8 @@ custom Virtual Processor (VP64).
 
     * **Widgets:** A rich set of widgets including `Label`, `Text`,
       `Button`, `Textfield`, `Slider`, `Scroll`, `Progress`, `Vdu` (virtual
-      display unit), `Canvas`, `Tree`, `Spinner`, `Hchart`, `Stroke` (for
-      drawing input), `Radiobar`, `Backdrop`, `Title`.
+      display unit), `Canvas`, `Spinner`, `Hchart`, `Stroke` (for drawing
+      input), `Radiobar`, `Backdrop`, `Title`.
 
 * **UI Definition:** `ui-*` macros (e.g., `ui-window`, `ui-button`) provide
   a declarative way to build UI trees.
@@ -171,10 +171,13 @@ custom Virtual Processor (VP64).
 
 * **Debugging and Profiling (`lib/debug/`):**
 
-    * `debug.inc`: A system for sending debug messages to the Debug
-      application.
+    * `frame_log.inc`: `FrameLog`, a frame log for tuning an app that
+      draws frames: the time of each part of a frame, counts of what
+      happened.
 
     * `frames.inc`: Provides stack frame information.
+
+    * `loops.inc`: Finds each counted link that holds an object round.
 
 * **Options Parsing (`lib/options/options.inc`):** A utility for parsing
   command-line arguments for applications.
@@ -183,11 +186,11 @@ custom Virtual Processor (VP64).
   timezone handling (using location-based timezones from `timezones.inc`).
 
 * **Math (`lib/math/`):** Vector math (`vector.inc`), matrix math
-  (`matrix.inc`), 3D mesh (`mesh.inc`, `surface.inc`), and scene graph
-  (`scene.inc`) libraries.
+  (`matrix.inc`), and scene graph (`scene.inc`). 3D mesh is in `lib/mesh/`
+  (`mesh.inc`, `surface.inc`, and the rest).
 
-* **XML/SVG Parsing (`lib/xml/`):** Basic XML/SVG parsing capabilities
-  (`XML-parse`, `SVG-load`, `SVG-info`).
+* **XML Parsing (`lib/xml/`):** Basic XML parsing capabilities
+  (`XML-parse`). SVG is in `lib/image/svg.inc` (`SVG-load`, `SVG-info`).
 
 * **Streams (`lib/streams/diff.inc`):** Text stream diffing and patching
   utilities.
@@ -212,9 +215,6 @@ capabilities:
     * `logout`: Allows users to log out or quit the GUI session.
 
 * **Development & System Tools:**
-
-    * `debug`: A graphical debugger that receives and displays messages from
-      instrumented code.
 
     * `terminal`: A command-line terminal application.
 
@@ -293,9 +293,9 @@ capabilities:
 
 * This build system compiles `.vp` (Virtual Processor assembly) files.
 
-* It uses translation modules in `lib/trans/` (e.g., `vp64.inc`,
-  `x86_64.inc`, `arm64.inc`, `riscv64.inc`) to convert VP assembly into
-  native machine code for different targets or into VP64 bytecode.
+* It uses translation modules in `lib/trans/` (`vp64.vp`, `x86_64.vp`,
+  `arm64.vp`, `riscv64.vp`, `la64.vp`) to convert VP assembly into native
+  machine code for different targets or into VP64 bytecode.
 
 * The build system handles dependencies between files and can create boot
   images (`lib/boot/image.inc`).

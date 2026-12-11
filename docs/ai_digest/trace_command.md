@@ -65,9 +65,11 @@ model:
   (`label`), the tracer merges their respective clobber sets (union) using
   `vpmap-merge`.
 
-* **Trace Termination:** Tracing along a path terminates when it reaches a
-  return (`ret`) or an unconditional jump (`jmp-p`), at which point
-  its final clobber state is merged into the function's overall clobber set.
+* **Trace Termination:** A path ends at a `ret` or `jmp-p` from the
+  function itself, at which point its final clobber state is merged into
+  the function's overall clobber set; inside a local subroutine both
+  return to its caller, and a `jmp-p` to a function that never returns
+  ends the path.
 
 * **Loop Stability and Back-Edges:** To prevent infinite tracing of loop
   back-edges where registers are restored or swapped inside the body, the tracer
@@ -77,7 +79,7 @@ model:
 
 	```vdu
 	(defmacro vpmap-changed? (%0 %1)
-		(static-qq (some (lambda (v0 v1) (and (nql v1 :nil) (nql v0 v1))) ,%0 ,%1)))
+		(static-qq (some (lambda (%0 %1) (and (nql %1 :nil) (nql %0 %1))) ,%0 ,%1)))
 	```
 
 ## In-Context Subroutine Evaluation (Local Calls)
@@ -166,8 +168,9 @@ during the lifetime of the command execution, accelerating the analysis.
 
 ### 3. Optimization: Selective Re-Analysis and Double-Buffering
 
-During the convergence loop, a function is only re-analyzed if at least one of
-its direct dependencies (its `call_list`) was updated in the previous pass.
+During the convergence loop, a function is only re-analyzed if it, or one
+of its direct dependencies (its `call_list`), was updated in the previous
+pass.
 
 To optimize memory usage, `changed_set` and `next_changed` are declared outside
 the loop, cleared in-place with `(. next_changed :empty)`, and swapped at the

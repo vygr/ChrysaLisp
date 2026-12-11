@@ -169,17 +169,17 @@ There is one translator for each target, `lib/trans/<cpu>.vp`:
 single VP function, built like any other into
 `obj/<cpu>/<abi>/lib/trans/`:
 
-* `vpb_arm64`
+* `lib/trans/arm64`
 
-* `vpb_x86_64_amd64` and `vpb_x86_64_win64`, from the one body in
-  `x86_64.vp`, made for each ABI: they differ only in where a host call has
-  its args.
+* `lib/trans/x86_64_amd64` and `lib/trans/x86_64_win64`, from the one body
+  in `x86_64.vp`, made for each ABI: they differ only in where a host call
+  has its args.
 
-* `vpb_riscv64`
+* `lib/trans/riscv64`
 
-* `vpb_la64`
+* `lib/trans/la64`
 
-* `vpb_vp64`, to VP64 code for the emulator.
+* `lib/trans/vp64`, to VP64 code for the emulator.
 
 `lib/trans/vp.inc` binds it with `ffi` and calls it with an entry's text.
 It gives back the native code as a string, or `:nil` if it cannot. The
@@ -595,7 +595,7 @@ There is no native CPU: the output is VP64 code for the emulator,
 `:r0` to `:r14` 0 to 14, `:rsp` 15, the floats 0 to 15. There is no
 prepass.
 
-The op numbers are the order of `enum Opcodes` in `vp64.cpp`, 215 of them,
+The op numbers are the order of `enum Opcodes` in `vp64.cpp`, 182 of them,
 which `vp64_ops` in `vp64.vp` follows by name, an op of 2 or 4 forms
 taking as many numbers. The first word is the op in its low 8 bits, then
 a register at bits 8 to 11 and another, or 4 bits of a constant, at bits
@@ -638,10 +638,10 @@ conditional branch is sized by the most it has reached; `call`, `jmp`,
 ## Binding a Translator, `lib/trans/vp.inc`
 
 `lib/trans/vp.inc` binds the translator of the target with `ffi`, from
-`obj/<running platform>/lib/trans/vpb_<cpu>`, with `_<abi>` for x86_64, or
-from the boot image if it has it, `image-has?` in `lib/boot/image.inc`. A
-dev tree that has neither gets `No translator to this CPU here, make
-install makes them !`. It has:
+`obj/<running platform>/lib/trans/<cpu>`, with `_<abi>` for x86_64, or from
+the boot image if it has it, `image-has?` in `lib/boot/image.inc`. A dev
+tree that has neither gets `No translator to this CPU here, make install
+makes them !`. It has:
 
 * `(emit-translate emit_code)`: a list of `(op ...)` with no name to
   native code, by the text it prints as.

@@ -48,8 +48,9 @@ sequences or final aggregate results.
 
     * **ChrysaLisp Pointer:** Lisp's functional heritage, with functions as
       first-class citizens, naturally supports this. Functions like `map`,
-      `filter` (or `remove-if-not`), `reduce` are the bread and butter of
-      sequence processing. ChrysaLisp, being a Lisp, inherently excels here.
+      `filter` (Common Lisp's `remove-if-not`), `reduce` are the bread and
+      butter of sequence processing. ChrysaLisp, being a Lisp, inherently
+      excels here.
 
 3. **Abstraction from Imperative Details:**
 
@@ -152,10 +153,11 @@ powerful operations, `each!`, `some!`, `map!` and `reduce!`, as
       directly in VP assembly for maximum speed, leveraging the explicit
       register control and minimizing memory access as we've discussed.
 
-    * Functions like `class/seq/lisp_map.vp`, `class/seq/lisp_filter.vp`
-      (hypothetical, but the pattern is clear from `class/seq/lisp_each.vp`
-      etc.) would be the VP implementations of these Lisp-level sequence
-      operators.
+    * The VP implementations of these operators are real, in
+      `class/seq/lisp_pling.vp`, which holds the `:seq` methods
+      `:lisp_each`, `:lisp_some`, `:lisp_map`, `:lisp_reduce` and
+      `:lisp_filter`: the natives `each!`, `some!`, `map!`, `reduce!` and
+      `filter!`.
 
 4. **Data Locality and Cache Efficiency:**
 
@@ -167,7 +169,7 @@ powerful operations, `each!`, `some!`, `map!` and `reduce!`, as
 
 5. **Potential for Parallelism/Concurrency (Multi-Node):**
 
-    * The `pipe-farm` (in `lib/task/pipe.inc`) and the general multi-node
+    * The `pipe-farm` (in `lib/task/cmd.inc`) and the general multi-node
       architecture suggest that ChrysaLisp might extend this sequence
       processing model to distributed data.
 

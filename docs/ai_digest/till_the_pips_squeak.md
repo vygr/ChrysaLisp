@@ -483,12 +483,11 @@ These are the things the new engine relies on, that the old one did not.
 	is freed. Each is one small cell. One that grew past its inline storage
 	is freed as before, not kept.
 
-*	**The stack figure is not a high water mark.** In a release build the
-	stack figure from `(kernel-stats)` is the depth of the tasks that are
-	parked, at the moment it is asked. It shows that the frames have shrunk.
-	It does not show the deepest any task has been. A debug build scans each
-	live task's stack for the canary, which is nearer, and a validate build
-	checks the margin on every function entry.
+*	**The stack figure is a high water mark.** Every build scans each live
+	task's stack for the canary it was filled with, and gives the deepest any
+	live task has been: the mark of the tasks alive now, and so it falls as
+	they end. A validate build also checks the margin on every function
+	entry.
 
 *	**The floor of the task stack is the host.** A host call runs the host's
 	C code on the stack of the task that made it. On the Mac, a task stack of
@@ -564,9 +563,9 @@ diary of that day says was in part luck. From what was committed:
 	line: 5.1 against 4.1 ns a time round for `each!` of one sequence, 8.1
 	against 7.1 for two. One ns, not five.
 
-*	The shape written by hand in arm64 assembly, a program of its own,
-	`tests/scratch/m4_shape/`: called or in line, its place on the stack or
-	in registers, 0.6 to 0.8 ns a call. A call is 0.45 of that.
+*	The shape written by hand in arm64 assembly, a program of its own, a
+	throwaway that was not kept: called or in line, its place on the stack
+	or in registers, 0.6 to 0.8 ns a call. A call is 0.45 of that.
 
 *	In that program, the two loads after the call made one load pair, as
 	the arm64 back end makes of two loads side by side, cost 1.2 to 1.3 ns
@@ -734,8 +733,8 @@ What held it to be the same picture: text, a star that crosses itself, 300
 boxes that overlap and 120 lines that cross, each with hard and soft edges
 and both rules, the paths in three orders, hashed with the fill of before
 and after. All the same. The orders are now a test,
-`tests/system/test_fpoly.lisp`, with a line of 2,000 characters that must
-fill in under a second.
+`tests/system/test_fpoly.lisp`, with a line of 2,000 characters that it
+fills; its time is a bench, `tests/bench/bench_fill.lisp`.
 
 A filled disc, which has two edges to a scan line, is as it was, 100 µs.
 The fill is in the benchmarks now, `tests/bench/bench_fill.lisp`, with

@@ -111,18 +111,23 @@ family.
         (slice s 0 (rbskip (ifn cls " ") s -1)))
     ```
 
-*   **`trim`**: This function perfectly combines the forward and reverse skip
-    functions into a single, elegant line. It uses `bskip` for the `start`
-    index of the slice and `rbskip` for the `end` index.
+*   **`trim`**: This function combines the forward and reverse skip functions
+    into one. It uses `bskip` for the `start` index of the slice and `rbskip`
+    for the `end` index; the `(max b ...)` keeps the end from coming before
+    the start when the string is all `cls`, which slice would reverse.
 
     ```vdu
     (defun trim (s &optional cls)
         ; (trim str [cls]) -> str
-        (slice s (bskip (setd cls " ") s 0) (rbskip cls s -1)))
+        ;when it is all cls the end is before the start, and slice would reverse
+        (defq b (bskip (setd cls " ") s 0))
+        (slice s b (max b (rbskip cls s -1))))
     ```
 
-*   **`split`**: This function masterfully combines `bskip` and `bskipn` to
-    break a string into a list of words, demonstrating a common parsing loop.
+*   **`split`**: `split` is a native, `class/str/lisp_split`, bound in
+    `class/lisp/root.inc` by `(ffi "class/str/lisp_split" split)`. The loop
+    below only shows how `bskip` and `bskipn` could break a string into a
+    list of words, a common parsing loop.
 
     ```vdu
     (defun split (s &optional cls)
@@ -164,11 +169,13 @@ other character classes.
 **Example 3: Command Line Options Parsing**
 
 The `options-split` function in the options library uses `bskip` and `bskipn`
-to tokenize the command line, correctly handling whitespace and quoted
-arguments.
+to tokenize the command line, correctly handling whitespace, quoted arguments,
+and a `|` or `!` as an argument of its own.
 
 ```vdu
 ; From lib/options/options.inc
+
+(defq +split_class_combo (char-class " \r\f\v\n\t|!"))
 
 (defun options-split (args)
 	; (options-split args) -> (a0 [a1] ...)
@@ -176,20 +183,18 @@ arguments.
 	(while (< i (length args))
 		(case state
 			(:space
-				; Consume whitespace
 				(when (< (setq i (bskip +char_class_white_space args i)) (length args))
 					(if (eql (elem-get args i) "\q")
 						(setq i (inc i) state :quote)
-						(setq state :normal))))
+						(if (bfind (elem-get args i) +split_class_combo)
+							(push out (slice args i (setq i (inc i))))
+							(setq state :normal)))))
 			(:normal
-				; Find the end of a non-quoted argument
 				(push out (slice args i (setq state :space i
-					(bskipn +char_class_white_space args i)))))
+								(bskipn +split_class_combo args i)))))
 			(:quote
-				; Find the closing quote
 				(push out (slice args i (setq i (bskipn "\q" args i))))
-				(setq i (inc i) state :space))))
-    out)
+				(setq i (inc i) state :space)))) out)
 ```
 
 By composing these fast, low-level primitives, ChrysaLisp achieves powerful

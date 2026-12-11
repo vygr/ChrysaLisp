@@ -78,11 +78,10 @@ Macros are used extensively to decode operands from the instruction stream:
   the instruction bits.
 
 * **`vd_c0()` / `vd_c1()` / `vd_c2()` / `vd_c3()`**: Decode constants of varying
-  sizes (4-bit, 8-bit, 32-bit, or 64-bit) embedded in or following the
-  instruction.
+  sizes (4, 20, 36, or 64 bits) embedded in or following the instruction.
 
-* **`vd_i()` / `vd_sc()`**: Fetch immediate 16-bit or 32-bit values from the
-  instruction stream, incrementing the `pc`.
+* **`vd_i()` / `vd_sc()`**: Fetch the next 16 bits from the instruction stream,
+  incrementing the `pc`; `vd_i()` reads them signed, `vd_sc()` unsigned.
 
 ## Instruction Categories
 
@@ -124,7 +123,7 @@ A key feature of the emulator is its ability to interact with the host
 environment through the `vp_call_abi` instruction.
 
 * **Host Function Pointers**: Upon startup, the emulator is provided with arrays
-  of function pointers for OS, GUI, and Audio services.
+  of function pointers for OS, GUI, Audio, Net and GPU services.
 
 * **ABI Bridge**: The `vp_call_abi` handler bridges the gap between VM registers
   and host C++ function calls, supporting up to 15 arguments passed in

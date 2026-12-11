@@ -418,10 +418,11 @@ docs/diagrams/storage_put.cwb
   while what it asked for comes. What it has that is others' to keep, it
   lets go of once each of those says it has it: each peer is asked the
   once of all of them, and those let go of are let go of at once.
-* What a member is to keep is worked out the once, `(store-plan)`, and kept
-  till its path map, its pins or who is there change. What it wants and
-  what is others' are kept as blocks come and go, and a manifest that comes
-  adds what its object is made of. So a share is asked in a few ms.
+* What a member is to keep is worked out a walk at a time, `(store-plan-begin)`
+  then `(store-plan-step)`, and kept as `:plan` till its path map, its pins or
+  who is there change. What it wants and what is others' are kept as blocks
+  come and go, and a manifest that comes adds what its object is made of.
+  So a share is asked in a few ms.
 
 Five members on the M4, the tree, 2015 files, 162 MB, put into them by a
 farm in 3 s: every member had its share 12.9 s after, with the tenders
@@ -722,7 +723,8 @@ storage -g file path          get, - for stdout
 storage -d path               delete
 storage -k n [path]           how many copies
 storage -P prefix, -U         pin, unpin
-storage -M [+id | -id]        the members, join or retire one
+storage -M [+id]              the members, or join one
+storage -e id                 retire one; the start of its id is enough
 storage -q "(lambda ...)" path   send a gopher
 storage -w                    sweep
 storage -c, -C                check, and mend

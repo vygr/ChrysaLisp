@@ -28,9 +28,10 @@ common operations.
 
 *   **`:write_char`**: Writes a single character to the stream.
 
-*   **`:read_bits` / `:write_bits` / `:fill_bits` / `:copy_bits`**: Methods for
-    reading, writing, filling, or copying a specified number of bits, using a
-    bit pool to handle operations that don't align to byte boundaries.
+*   **`:read_bits` / `:write_bits`**: Methods for reading or writing a
+    specified number of bits, using a bit pool to handle operations that
+    don't align to byte boundaries. Filling and copying bits are the Lisp
+    functions `fill-bits` and `copy-bits`.
 
 *   **`:read`**: Reads a block of bytes from the stream into a specified
     buffer.

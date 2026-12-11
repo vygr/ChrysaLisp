@@ -33,9 +33,9 @@ and property inheritance.
 These methods are used to construct and navigate the scene graph.
 
 *   **`(:add_child child)` / `(:add_front child)` / `(:add_back child)`**:
-    Adds a `child` view to this view's list of children. The child's `:parent`
-    property is set automatically. `:add_front` and `:add_back` control the
-    Z-order.
+    Adds a `child` view to this view's list of children. The child's parent
+    environment is set to this view, read with `(penv child)`. `:add_front`
+    and `:add_back` control the Z-order.
 
 *   **Parent**: The view's parent is obtained with `(penv view)`; View has
     no `:get_parent` method.
