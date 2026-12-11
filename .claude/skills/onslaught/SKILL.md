@@ -204,20 +204,15 @@ inheritance:
 	(when (/= (defq f (get :sp_frame this)) -1)
 		(when (defq c (. this :sp_get_canvas))
 			(when (defq texture (getf c +canvas_texture 0))
-				(bind '(tid tw th) (texture-metrics texture))
+				(bind '(tid tw th) (texture-sized texture))
 				(bind '(w h) (. this :get_size))
 				(when (and (> w 0) (> h 0))
-					(defq zoom (get :zoom this)
-						fw (get :sp_frame_w this)
-						fh (get :sp_frame_h this)
-						scaled_fh (* zoom fh)
-						scaled_fw (* zoom fw)
+					(defq zoom (get :zoom this) dir (get :sp_dir this)
+						scaled_fw (* zoom (get :sp_frame_w this))
+						scaled_fh (* zoom (get :sp_frame_h this))
 						raw_y (+ (* f scaled_fh) (* zoom (get :sp_oy this)))
-						col (/ raw_y th)
-						sy (% raw_y th)
-						sx (* col scaled_fw)
-						dir (get :sp_dir this))
-					(when (and (>= dir 0) (get :sp_canvas_r this))
+						sx (* (/ raw_y th) scaled_fw) sy (% raw_y th))
+					(and (>= dir 0) (get :sp_canvas_r this)
 						(setq sx (- tw (+ sx scaled_fw))))
 					(ifn (= (get :sp_h this) 48)
 						(. this :ctx_blit tid +argb_white 0 0 w h sx sy)
@@ -427,8 +422,8 @@ ChrysaLisp compositor:
 	than the real main loop does and can overflow the task stack by itself.
 	Call `(task-slice)` each frame so the host GUI stays responsive. To get
 	stack check errors rather than a VM crash, build with `make it validate`
-	first, and restore with `make it` afterwards. `(last (kernel-stats))`
-	gives the peak stack use.
+	first, and restore with `make it` afterwards. `(elem-get (kernel-stats) 3)`,
+	its max_stack, gives the peak stack use.
 
 	To exercise the `:draw` methods too, call `(config-load)` and
 	`(window-resize)`, open `*window*` with `:open :here`, run frames

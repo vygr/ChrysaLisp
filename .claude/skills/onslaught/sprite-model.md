@@ -30,7 +30,7 @@ core scene-graph node `View`:
 		:sp_frame_w width :sp_frame_h height
 		:sp_canvas_l canvas_l :sp_canvas_r canvas_r :sp_canvas_tag tag
 		:sp_frame 0 :sp_dir 1 :sp_oy 0 :sp_components (list)
-		:sp_death (ifn death :nil death) :sp_type 0 :sp_flags 0 :sp_dead :nil
+		:sp_death death :sp_type 0 :sp_flags 0 :sp_dead :nil
 		:sp_hitpnt 0 :sp_addon :nil)
 	(.-> this (:sp_set_pos 0 0) (:sp_set_size width height)))
 ```

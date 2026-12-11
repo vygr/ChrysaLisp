@@ -24,8 +24,10 @@ The why and more of each: `docs/ai_digest/lisp_traps.md` and
 *	**Only `:nil` is false.** `0`, `""`, `'()` and `(list)` are true: ask
 	`empty?` or `nempty?` of a sequence, never the value. But `:nil` is a
 	symbol, a symbol a string of four characters: `(nempty? :nil)` is
-	`:t`. Of what can be `:nil`, a `some`, a `find`, a `get`, a `first`,
-	ask the value itself, never `nempty?` of it.
+	`:t`, `(length :nil)` 4 and `(elem-get :nil 0)` `":"`, though `first`
+	to `last` give `:nil` of it and `rest` `()`. Of what can be `:nil`, a
+	`some`, a `find`, a `get`, a `first`, ask the value itself, never
+	`nempty?` of it.
 
 *	**`xxx?` is of the class or any built on it, `xxx??` of that class
 	only.** `xxx?` gives the depth in the type chain or `:nil`, and a depth

@@ -20,7 +20,8 @@ mind duel, save and load, or the remote play service and its bot.
 ## 8. Campaign Map (`campaign.inc`)
 
 `campaign.inc` is the port of the C++ `game_frame_map` family. It owns the
-map, mind and oracle game states, and is imported last, after `menu.inc`.
+map, mind and oracle game states, and is imported after `menu.inc` and
+`mind.inc`, only `remote.inc` after it.
 
 ### 8.1 Campaign State
 

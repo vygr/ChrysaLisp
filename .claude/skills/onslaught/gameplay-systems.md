@@ -24,9 +24,9 @@ Collision logic is decoupled from entities and centralized in
 	`cl-man-hits-enemy`, `cl-man-hits-dragging-enemy`, `cl-man-hits-monk`,
 	`cl-man-hits`, `cl-man-hits-banner`, `cl-man-missile-hits`).
 
-3.	**Dispatch Tables:** `*man_collision_table*` is a list of 21 function
-	references indexed directly by `(log2 type)` (matching C++
-	`man_collision_handlers[]`).
+3.	**Dispatch Tables:** `*man_collision_table*` is a list of 21, each a
+	handler or `:nil` (spearman and wizard are `:nil`), indexed directly by
+	`(log2 type)` (matching C++ `man_collision_handlers[]`).
 
 ---
 
@@ -182,16 +182,17 @@ player's **feet** (the ground plane) minus 16 units:
 
 ```vdu
 (defun update-camera (sprite)
-	; center camera on sprite using feet baseline anchor (+ y h -16)
 	(bind '(x y w h) (. sprite :sp_get_bounds))
 	(defq cam_x (- (+ x (/ w 2)) (const (/ +window_width 2)))
 		cam_y (- (+ y h -16) (const (/ +window_height 2)))
-		max_cam_x (- (* +map_width +tile_width) +window_width)
-		max_cam_y (- (* +map_height +tile_height) +window_height))
-	; scroll all world layers by negative camera offset
-	(set-world-layers-pos
-		(* *zoom* (neg (max 0 (min max_cam_x cam_x))))
-		(* *zoom* (neg (max 0 (min max_cam_y cam_y))))))
+		max_cam_x (const (- (* +map_width +tile_width) +window_width))
+		max_cam_y (const (- (* +map_height +tile_height) +window_height))
+		cx (clamp cam_x 0 max_cam_x)
+		cy (clamp cam_y 0 max_cam_y))
+	; store pure unscaled simulation coordinates
+	(setq *cam_x* cx *cam_y* cy)
+	; scroll GUI rendering layers
+	(set-world-layers-pos (* *zoom* (neg cx)) (* *zoom* (neg cy))))
 ```
 
 Because `(+ y h)` is identical whether standing (`y + 32`) or ducking

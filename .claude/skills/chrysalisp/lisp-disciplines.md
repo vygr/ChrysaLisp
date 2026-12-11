@@ -320,10 +320,9 @@ ladders (one pair per line) and sprawling multi-variable lines:
 
 ## Static `'()` vs Independent `(list)`
 
-`'()` evaluates to a shared,
-static empty list instance. Mutating `'()` (e.g. via `push`) corrupts
-every reference in the system. Always use `(list)` to create a fresh,
-independent, mutable empty list.
+A `'()` is one list, made when the form is read, and the same list every time
+that code runs: push to it and the next run starts with what was pushed.
+`(list)` for one to change.
 
 ## Control Flow and Error Prevention
 

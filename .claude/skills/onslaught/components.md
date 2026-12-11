@@ -121,7 +121,7 @@ coordinates:
 
 *	**Constructor:** `(ML [speed])`
 
-*	**Path Initialization:** `(init-ml this that x y x1 y1 [speed])`
+*	**Path Initialization:** `(init-ml this that x y x1 y1 speed)`
 
 *	**Local Variables:** `target_x`, `target_y`, `speed`, `count`, `slope`,
 	`dx`, `dy`, `d1x`, `d2x`, `d1y`, `d2y`.
@@ -148,9 +148,8 @@ coordinates:
 		(. this :sp_set_pos x y))
 	that)
 
-(defun init-ml (this that x y x1 y1 &optional speed)
-	; (init-ml sprite ml x y x1 y1 [speed]) -> ml
-	(when speed (set that 'speed speed))
+(defun init-ml (this that x y x1 y1 speed)
+	; (init-ml sprite ml x y x1 y1 speed) -> ml
 	(. this :sp_set_pos x y)
 	(defq dx (- x1 x) dy (- y1 y)
 		d1x (cond ((< dx 0) -1) ((> dx 0) 1) (:t 0)) d2x d1x
@@ -158,7 +157,7 @@ coordinates:
 		abs_dx (abs dx) abs_dy (abs dy) tmpi 0)
 	(when (< abs_dx abs_dy)
 		(setq d2y d1y d2x 0 tmpi abs_dx abs_dx abs_dy abs_dy tmpi))
-	(set that 'target_x x1 'target_y y1
+	(set that 'speed speed 'target_x x1 'target_y y1
 		'dx abs_dx 'dy abs_dy 'd1x d1x 'd2x d2x 'd1y d1y 'd2y d2y
 		'count abs_dx 'slope (>> abs_dx 1))
 	that)
@@ -166,7 +165,7 @@ coordinates:
 (defun ML (&optional speed)
 	; (ML [speed]) -> component
 	(def (defq that (env 1)) :update (const ml-update)
-		'speed (or speed 0) 'table :nil 'count -1 'index 0
+		'speed (ifn speed 0) 'table :nil 'count -1 'index 0
 		'target_x 0 'target_y 0 'slope 0 'dx 0 'dy 0
 		'd1x 0 'd2x 0 'd1y 0 'd2y 0)
 	that)

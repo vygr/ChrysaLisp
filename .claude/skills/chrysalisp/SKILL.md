@@ -741,11 +741,12 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 
 *	**Names:** a kind takes the letter of its VP ops: `f` a single, as
 	`vp-add-ff`, `d` a double, `q` fixed point, `i` an integer. So
-	`:sys_math` has `f_sin` `d_sin` `q_sin` `q_intersect`, the
-	conversions `n2i` `n2q` `n2d` `n2f`. A new numeric
-	routine or name takes its letter so. `+double_0` to `+double_10`, their
-	negatives and fractions, and `+float_` the same, are in
-	`lib/math/vector.inc`.
+	`:sys_math` has `f_sin` `d_sin` `q_sin` `q_intersect`, the conversions
+	`n2i` `n2q` `n2d` `n2f`. A new numeric routine or name takes its letter
+	so. `+double_0` to `+double_10`, `-1` to `-10`, `1/2` to `1/20` and
+	their negatives, `+double_pi` `+double_hpi` `+double_2pi`, and `+float_`
+	the same, are in `lib/consts/numbers.inc`; `lib/math/vector.inc` imports
+	it.
 
 *	**`nums-` and `vec-`** (Chris, 2026-12-08): `nums-` is the natives,
 	`nums-add` `nums-dot` `nums-scale`, bound by `ffi`, each of one class
@@ -822,12 +823,10 @@ seen:
 
 ### Distributed JIT Compilation Pipeline
 
-Dynamic VP compilation (`lisp.vp`) is protected by network locking:
-
-(lock-claim-rpc obj_prefix)
-(when (some (# (> file_age (age (cat obj_prefix %0)))) products)
-	(catch (within-compile-env (# (include file))) :nil))
-(lock-release-rpc obj_prefix)
+A shader's native is assembled at run time under a lock on its obj path,
+`sv-native` in `lib/gpu/vp.inc`: `(lock-claim-rpc obj)`, then if `(age obj)`
+is 0 its VP saved, `vp-compile`d and translated `(within-compile-env ...)`,
+the `ffi` bind under the same lock, `(lock-release-rpc obj)`.
 
 ### Streams Through a Pipeline of Stages
 
@@ -886,11 +885,12 @@ that lead again unwrapped.
 
 GUI rendering executes in two deterministic passes:
 
-1.	**Constraint Pass (`:constraint`):** Traverses top-down to compute
-	minimum bounding dimensions based on content.
+1.	**Constraint Pass (`:constraint`):** Over `(. this :flatten)`, which
+	gives children before their parent, so bottom-up: each view's least
+	size from its children's.
 
-2.	**Layout Pass (`:layout`):** Traverses bottom-up to assign final
-	coordinates and bounds to widgets.
+2.	**Layout Pass (`:layout`):** A `reach` of that same list, so parents
+	first, top-down: each parent sets its children's bounds.
 
 *	Flags like `+flow_stack_fill` and `+flow_down_fill` use `lastw` and
 	`lasth` to absorb remaining container dimensions.
@@ -998,7 +998,8 @@ sessions, developers and LLMs have direct access to the standard ChrysaLisp
 *	`make` — incremental compile of modified host `.vp` files.
 
 *	`make all boot` — recompile all host `.vp` files and regenerate the native
-	boot image (`obj/<arch>/<OS>/sys/boot_image`).
+	boot image (`obj/<cpu>/<abi>/sys/boot_image`,
+	`obj/arm64/ARM64/sys/boot_image` on Apple silicon).
 
 *	`make it` — canonical full multi-platform rebuild of all target platforms,
 	the natives (`AMD64`, `WIN64`, `ARM64`, `RISCV64`, `LA64`) and `VP64`, all

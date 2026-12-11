@@ -476,8 +476,8 @@ for them, the `vec-` macros of `sys/math/class.inc` went 2026-12-08.
 	*	Taken already: `(get 'name)` on a fresh node says, but not of the
 		assembler's own, `entry` and `call` among them: grep `lib/asm/`
 		for its `defun` and `defmacro` too. Names found taken so: `reach`
-		`every` `nums` `last` `args` `bits` `s` `floor` `fill` `pad`
-		`sign` `num` `code` `bytes` `clear`, and `tmp` as above.
+		`every` `nums` `last` `args` `bits` `floor` `fill` `pad` `sign`
+		`num` `code` `bytes` `clear`, and `tmp` as above.
 
 	*	`vp-rdef` in a branch of a `vpif` binds for the whole function,
 		not the branch: a branch of registers of its own is a function.
@@ -704,7 +704,7 @@ classes of numbers and the shader compiler call them directly.
 	that follows frees it before its jump. A callback run on the host's
 	stack, `:sys_task :callback`, is written in plain VP with the `slot`
 	structure of its caller, as the natives of `service/audio/lisp.vp` and
-	`:lisp_shade` in `gui/canvas/lisp.vp` are:
+	`:lisp_target` in `gui/canvas/lisp.vp` are:
 
 		(vp-label 'callback)
 			;inputs
@@ -745,10 +745,10 @@ last.
 	arm64 then runs the tail of the string as an instruction, a SIGILL at
 	boot, where x86 and the emulator, which do not care, run it fine.
 
-*	A `vpif` is a switch of its own: a `break`, `breakif` or `continue`
-	inside one inside a loop goes to the end of the `vpif`. Name the loop,
-	`(loop-start 'name)`, and `(break 'name)`, `(breakif c 'name)`,
-	`(continue 'name)`.
+*	A `vpif` is a switch of its own: a `break` or `breakif` inside one
+	inside a loop goes to the end of the `vpif`, a `continue` to a start
+	the `vpif` has not got. Name the loop, `(loop-start 'name)`, and
+	`(break 'name)`, `(breakif c 'name)`, `(continue 'name)`.
 
 *	A loop guarded by a `vpif` sits one level inside the `vpif`. A `vpif`
 	whose body is only a jump is a `gotoif`. A guard whose fall through
@@ -967,8 +967,8 @@ file at once.
 	which comes of `:doubles`. Shared so, a function's calls must dispatch
 	through the object; one that names a class's vtable itself is that
 	class's alone. The arrays' storage is made by width from the generators
-	of `class/array/class.inc`, `(array-slice :floats +int_size)` in a
-	`def-method`; the width is known there and nowhere else.
+	of `class/array/class.inc`, `(array-slice :ints 4)` in a `def-method`;
+	the width is known there and nowhere else.
 
 *	**Raw data is asked for, not known.** `(call :seq :get_raw ...)` gives
 	where a sequence's bytes are, how many elements and how wide, a width
@@ -1055,10 +1055,11 @@ validate` with no `boot` gives a system that works.
 	`+vp_emit_ops`, `lib/asm/ops.inc`. One make builds the new translators
 	with the old, whose dispatch tables are baked in: move an op the
 	translators use and they come out garbage. Rename an op in its slot,
-	reuse a retired slot, or append before `emit-vp-nop`. A slot may change
+	reuse a retired slot, or append before `vp-nop`. A slot may change
 	meaning only for ops no translator's code uses: check with
-	`grep -o "emit-[a-z-]*" obj/vp/lib/trans/*.vp`. A pure rename builds
-	every object byte identical but `sys/boot_id`.
+	`grep -ho "^([a-z-]*" obj/vp/lib/trans/*.vp | sort -u`, the ops the
+	translators' own code uses. A pure rename builds every object byte
+	identical but `sys/boot_id`.
 
 *	**VP64's opcodes** are one list, `VP64_OPS` in `src/host/vp64.cpp`, and
 	`vp64_ops` in `lib/trans/vp64.vp` follows it: renumber both together,
@@ -1079,9 +1080,10 @@ validate` with no `boot` gives a system that works.
 
 ## Two Traps In The Lisp Of The Assembler
 
-*	`:nil` is a symbol, and a symbol is a sequence: `(first :nil)` is ":"
-	and `(third :nil)` is "i", both true. Test a thing is there before
-	taking a part of it.
+*	`:nil` is a symbol, and a symbol a sequence: `first` to `last` give
+	`:nil` of it, but `(elem-get :nil 0)` is ":" and `(length :nil)` 4;
+	`(first :foo)` is ":", true. Test a thing is there before taking a
+	part of it.
 
 *	`ascii-code` is a macro, `(num (code %0))` of the form as written:
 	`(ascii-code "m")` is 109, but in `(# (gotoif (list r '= (ascii-code
