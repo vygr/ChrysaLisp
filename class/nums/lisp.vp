@@ -2,6 +2,7 @@
 (include "./class.inc")
 (include "././shorts/class.inc")
 (include "././lisp/class.inc")
+(include "./lisp_op.inc")
 (include "././ints/class.inc")
 (include "././bytes/class.inc")
 

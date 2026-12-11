@@ -1,6 +1,7 @@
 (include "lib/asm/func.inc")
 (include "./class.inc")
 (include "././lisp/class.inc")
+(include "././nums/lisp_op.inc")
 
 (def-method :fixeds :lisp_frac)
 	;inputs

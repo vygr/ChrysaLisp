@@ -3,7 +3,6 @@
 (include "class/lisp/class.inc")
 (include "class/doubles/class.inc")
 (include "class/double/class.inc")
-(include "sys/math/class.inc")
 
 ;an edge, as lib/math/polygon.inc has it, longs
 (structure +pe 0

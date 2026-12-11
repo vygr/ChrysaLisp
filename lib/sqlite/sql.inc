@@ -53,8 +53,8 @@
 (defun sql-number (v)
 	; (sql-number value) -> num | double
 	;a value as a number, as the sums take it, text not one 0
+	(if (bytes? v) (setq v (sqlite-bytes-str v)))
 	(cond
-		((bytes? v) (sql-number (sqlite-bytes-str v)))
 		((num? v) v)
 		((sqlite-text-number v))
 		(0)))

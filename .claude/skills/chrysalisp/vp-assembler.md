@@ -1001,11 +1001,19 @@ file at once.
 	be empty: `array-bind-args` reads where element 0 would be whatever
 	the length. Bindings alike are each made whole by a generator, not
 	sent through a shared routine with a method in a register: `(nums-lisp-op
-	cls op srcs usage)`, `class/nums/class.inc`, makes the eleven vector
+	cls op srcs usage)`, `class/nums/lisp_op.inc`, makes the eleven vector
 	op bindings, each checking its args against its own class and only
 	then `v-call`ing its op through the first. `fixeds-frac` once bound
 	`:fixeds :frac` off its first argument and let a shared checker test
 	for a `nums`, and a `nums` has no such method.
+*	**A class.inc includes what its own macros and generators call.**
+	`includes` holds that what an inline of a `class.inc` needs, that
+	`class.inc` includes for itself. A generator that calls another
+	class's methods, as `nums-lisp-op` calls `:lisp`'s, goes in a file of
+	its own, `class/nums/lisp_op.inc`, included by the `lisp.vp` files
+	that use it and include that class's `class.inc`; in `class.inc` it
+	would have `class/nums/class.inc` include `class/lisp/class.inc`, and
+	every file under `nums` with it. `make it` fails on either fault.
 	A count or size from Lisp is refused below nought before anything is
 	made of it: `:str :create_from_buffer` takes it unsigned. And above
 	what its field holds: a str's length and an array's length and

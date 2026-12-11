@@ -434,6 +434,14 @@
 	;after another in a step are seen as at one time
 	(if (> (elem-get o +car_steps) steps) (elem-get o +car_s) (+ (elem-get o +car_s) (* (elem-get o +car_v) dt))))
 
+(defun race-lock (v)
+	; (race-lock v) -> share
+	;how much of its full lock a car steered by its wheel has at speed v,
+	;all standing, half at +lock_fade, less the faster, as a car's
+	;steering at speed
+	(defq q (/ v +lock_fade))
+	(/ +double_1 (+ +double_1 (* q q))))
+
 (defun car-advance (race car dt)
 	; (car-advance race car dt)
 	;a car on along its path, at its speed, as far round as the path's
@@ -632,14 +640,6 @@
 	(elem-set car +car_braking (or (> stop +double_0) (> speed most)))
 	(elem-set car +car_v v)
 	v)
-
-(defun race-lock (v)
-	; (race-lock v) -> share
-	;how much of its full lock a car steered by its wheel has at speed v,
-	;all standing, half at +lock_fade, less the faster, as a car's
-	;steering at speed
-	(defq q (/ v +lock_fade))
-	(/ +double_1 (+ +double_1 (* q q))))
 
 (defun race-wheel (race car wheel)
 	; (race-wheel race car wheel) -> x

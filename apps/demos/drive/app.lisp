@@ -621,6 +621,11 @@
 		x0 (+ cx (* dx from)) y0 (+ cy (* dy from)) x1 (+ cx (* dx to)) y1 (+ cy (* dy to)))
 	(path (+ x0 nx) (+ y0 ny) (+ x1 nx) (+ y1 ny) (- x1 nx) (- y1 ny) (- x0 nx) (- y0 ny)))
 
+(defun hand-mode? ()
+	; (hand-mode?) -> :t | :nil
+	;this car driven by the user's hand, steered or driven
+	(eql mode :manual))
+
 (defun hands-draw ()
 	; (hands-draw)
 	;the hands driving this car, in the top left: the steering wheel, its
@@ -811,11 +816,6 @@
 		((or (not j) (= j 0)) +my_livery)
 		(:t (bind '(paint second) (elem-get +liveries (% (dec j) (length +liveries))))
 			(apply (const floats) (map (const n2f) (cat paint second))))))
-
-(defun hand-mode? ()
-	; (hand-mode?) -> :t | :nil
-	;this car driven by the user's hand, steered or driven
-	(eql mode :manual))
 
 (defun grid-argbs (n)
 	; (grid-argbs n) -> (mine (argb ...))

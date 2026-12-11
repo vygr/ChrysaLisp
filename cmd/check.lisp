@@ -1047,6 +1047,18 @@
 					" x), it is (defq " (first given) " (map ... " (node-text (third eforms)) "))")))
 		(list forms (slice forms 1 -1))))
 
+(defun has-symbol? (nodes name)
+	; (has-symbol? nodes name) -> :nil | :t
+	;is that name anywhere in these, in the forms in them too
+	(defq todo (list nodes) yes :nil)
+	(while (and (not yes) (defq nodes (pop todo)))
+		(each (lambda (node)
+				(cond
+					((and (eql (first node) :symbol) (eql (third node) name)) (setq yes :t))
+					((defq kids (tree-form? node)) (push todo kids))))
+			nodes))
+	yes)
+
 (defun check-style (file node forms head)
 	;an (ifn) has the test of an (if) the other way about, and a (condn)
 	;that of a (cond): what is said of the one is said of the other, with
@@ -1189,18 +1201,6 @@
 							(found file field "enum" "a field named size is the (enums)'s own count of its fields")))
 					(list (forms-of fields)) 1 -1)))
 		(list forms) 1 -1))
-
-(defun has-symbol? (nodes name)
-	; (has-symbol? nodes name) -> :nil | :t
-	;is that name anywhere in these, in the forms in them too
-	(defq todo (list nodes) yes :nil)
-	(while (and (not yes) (defq nodes (pop todo)))
-		(each (lambda (node)
-				(cond
-					((and (eql (first node) :symbol) (eql (third node) name)) (setq yes :t))
-					((defq kids (tree-form? node)) (push todo kids))))
-			nodes))
-	yes)
 
 (defun defuns-of (top)
 	; (defuns-of top)
