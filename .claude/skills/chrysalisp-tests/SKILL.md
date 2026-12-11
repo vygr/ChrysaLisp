@@ -725,8 +725,8 @@ under the TUI boot image. They must never import GUI modules (`apps/desktop/`,
 
 ChrysaLisp includes a distributed lock service (`@Lock`, defined in
 `service/lock/app.inc` and implemented in `service/lock/app_impl.lisp`).
-The lock service maintains a circular history buffer of the last 128
-lock and unlock actions (`+lock_max_history 128`), recording each operation
+The lock service maintains a circular history buffer of the last 256
+lock and unlock actions (`+lock_max_history 256`), recording each operation
 in `"key (action mode)"` format (e.g. `"tmp.txt (lock write)"` or
 `"src.vp (unlock read)"`).
 
@@ -785,7 +785,28 @@ releases across CLI commands and libraries:
 	(pipe-run "rm tests/scratch/tmp_lock_test.txt" (lambda (&ignore) :nil))
 	```
 
-2.	**Library Verification Pattern:**
+	The history is one list for the whole network, 256 long, and the
+	suite's other modules fill it: the lint of `test_tree` alone takes a
+	lock and an unlock of each of some 2,200 files. So read it at once
+	after the command, and never trust it for a command that runs a while.
+
+2.	**Held Up Pattern,** for a command that runs a while, `trace` say:
+	prove it waits for its lock. Run it once with nothing in its way to
+	time it, then hold the key, run it in a `Pipe`, and it must not have
+	ended by twice that time; let the key go, and wait for its end, an
+	event. `lt-held-up?` in `test_lock` does it, the hold at most 3
+	seconds, as other modules may want the key. A pipe has ended when
+	its `:state` is gone, which the read of its last turns off; a later
+	`:read` gives `:nil` with no mail, so a poll never sees it. Taking the
+	lock out of the command, `with-read-lock` made a `progn`, makes the
+	assert fail: try that, or the assert may be one that can not.
+
+	```lisp
+	(assert-true "trace waits for obj/vp/'s read lock"
+		(lt-held-up? "obj/vp/" +lock_mode_write "trace sys/task/dump"))
+	```
+
+3.	**Library Verification Pattern:**
 	`with-write-lock` and `with-read-lock` claim and release the file's lock
 	around the code given to them, so check the history for their claims:
 
@@ -814,7 +835,7 @@ releases across CLI commands and libraries:
 	(pipe-run "rm tests/scratch/tmp_macro_write.txt" (lambda (&ignore) :nil))
 	```
 
-3.	**Stream Lifetime & Unlock Invariant:**
+4.	**Stream Lifetime & Unlock Invariant:**
 	Before releasing any lock (`lock-release-rpc`), always ensure that any open
 	file stream is flushed (if writable via `stream-flush`) and cleared to
 	`:nil` (e.g. `(setq stream :nil)` or `(setq res (tree-load stream) stream :nil)`).

@@ -263,7 +263,7 @@ directly to fast list operations:
 	labels), `vpmap-merge` compares register states pairwise and conservatively
 	marks any mismatched registers as clobbered (`:nil`):
 
-```lisp
+```vdu
 (defmacro vpmap-merge (%0 %1)
 	(static-qq (reduce (lambda (%0 (%1 %2)) (if (nql (pfind %0 %1) %2) (pinsert %0 %1 :nil) %0)) (partition ,%1 2) ,%0)))
 ```
@@ -274,7 +274,7 @@ directly to fast list operations:
 	the active `trace_map`, `vpmap-clobber` marks each register of that list as
 	clobbered (`:nil`), with no compare of its state:
 
-```lisp
+```vdu
 (defmacro vpmap-clobber (%0 %1) (static-qq (reduce (# (pinsert %0 %1 :nil)) ,%1 ,%0)))
 ```
 
@@ -284,7 +284,7 @@ directly to fast list operations:
 	restored or swapped in the body, `vpmap-changed?` only triggers a loop
 	back-edge if the active state would further widen/degrade the label state:
 
-```lisp
+```vdu
 (defmacro vpmap-changed? (%0 %1)
 	(static-qq (some (lambda (v0 v1) (and (nql v1 :nil) (nql v0 v1))) ,%0 ,%1)))
 ```

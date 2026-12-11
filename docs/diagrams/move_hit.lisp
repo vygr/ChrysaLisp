@@ -1,6 +1,6 @@
 ;docs/lisp/move.md: two bodies meeting, what (:hit) is told and what it does to them
 (defq s (dia-scene) dim 0xff9aa4ae
- amber 0xffe0a030 deep 0xff5b8fc7)
+	amber 0xffe0a030 deep 0xff5b8fc7)
 
 (defun shape-put (d fill stroke &optional width)
 	(dia-shape s d :fill fill :stroke stroke :width (ifn width 1.2)))

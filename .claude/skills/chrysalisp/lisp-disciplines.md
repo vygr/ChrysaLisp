@@ -910,8 +910,13 @@ new trap there with its test. Others to know:
 	letting go does something, `(defq stdio (create-stdio))`.
 
 *	`(exec form)` and `(macrobind)` rewrite the form in place; `(exec (copy
-	form))` keeps the text to send on. A lambda made by `eval` of a
-	backquote is not macro expanded.
+	form))` keeps the text to send on. The expand and prebind steps never
+	go inside a `quote` or `quasi-quote`, so a lambda made by `eval` of one
+	is neither: a macro in it gives its expansion back as a list when
+	called, `(* 2 3)` not 6. `(exec form)` is `(eval (macrobind form))`,
+	so make such a lambda by `exec`, not `eval`. A quoted form written in
+	the code is expanded and prebound as it is read by `static-q` and
+	`static-qq`, and prebound only by `static-qqp`.
 
 *	A macro of a library imported in the same top level form is not a
 	macro yet when the form is made, and gives its expansion back as a

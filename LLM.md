@@ -96,89 +96,96 @@ ChrysaLisp's Lisp dialect is modern, performant, and pragmatic:
 20. **[Sequence Indexing](docs/ai_digest/sequence_indexing.md)** - Sequence
     indexing and slicing.
 
+21. **[The Families of the Core](docs/ai_digest/core_families.md)** - How the
+    core fits together: truth and sameness, the sequence and its index
+    language, iteration, associations and the lookup cache, searching,
+    numbers, the prebinder as a Forth dictionary, text and errors, each a
+    family with one rule over the VP vector natives, and the tools that
+    bridge them.
+
 ## Advanced Lisp Concepts
 
 Deeper understanding of how Lisp works in ChrysaLisp:
 
-21. **[On Classes](docs/ai_digest/on_classes.md)** - The dual vtable
+22. **[On Classes](docs/ai_digest/on_classes.md)** - The dual vtable
     architecture: static VP classes for the "Engine" and dynamic Lisp classes
     for the "Script" layer.
 
-22. **[Closure or Not](docs/ai_digest/closure_or_not.md)** - Why ChrysaLisp
+23. **[Closure or Not](docs/ai_digest/closure_or_not.md)** - Why ChrysaLisp
     deliberately rejects implicit closures in favour of explicit object-oriented
     state management.
 
-23. **[Art of the Call](docs/ai_digest/art_of_the_call.md)** - How ChrysaLisp
+24. **[Art of the Call](docs/ai_digest/art_of_the_call.md)** - How ChrysaLisp
     achieves O(1) performance through pre-binding, str_hashslot caching, and the
     evaluation pipeline.
 
-24. **[Import Modules](docs/ai_digest/import_modules.md)** - The module system
+25. **[Import Modules](docs/ai_digest/import_modules.md)** - The module system
     using import, include, and the export pattern for encapsulation.
 
-25. **[Inner Thoughts](docs/ai_digest/inner_thoughts.md)** - The REPL as a JIT
+26. **[Inner Thoughts](docs/ai_digest/inner_thoughts.md)** - The REPL as a JIT
     compiler: understanding the read-expand-bind-eval pipeline and the static-q*
     family.
 
-26. **[Exceptions](docs/ai_digest/exceptions.md)** - The ChrysaLisp exceptions
+27. **[Exceptions](docs/ai_digest/exceptions.md)** - The ChrysaLisp exceptions
     mechanism.
 
 ## Data Types and Processing
 
 How ChrysaLisp handles different types of data:
 
-27. **[Numerics](docs/lisp/numerics.md)** - The ladder of number kinds,
+28. **[Numerics](docs/lisp/numerics.md)** - The ladder of number kinds,
     Num, Fixed, Double and Float, what each can do, and their vectors (nums,
     fixeds, doubles, floats).
 
-28. **[Text Parsing](docs/ai_digest/text_parsing.md)** - High-performance text
+29. **[Text Parsing](docs/ai_digest/text_parsing.md)** - High-performance text
     processing using char-class and binary search primitives (bfind, bskip).
 
-29. **[Regexp System](docs/ai_digest/regexp_system.md)** - The NFA-based Regular
+30. **[Regexp System](docs/ai_digest/regexp_system.md)** - The NFA-based Regular
     Expression engine, greedy and lazy quantifiers, and optimized replacement via
     splice.
 
-30. **[Streams](docs/ai_digest/streams.md)** - The stream system for I/O,
+31. **[Streams](docs/ai_digest/streams.md)** - The stream system for I/O,
     including file streams, string streams, and IPC streams (in/out).
 
-31. **[Pipe Commands](docs/ai_digest/pipe_commands.md)** - The distributed pipe
+32. **[Pipe Commands](docs/ai_digest/pipe_commands.md)** - The distributed pipe
     system for building complex command-line processing pipelines across nodes.
 
-32. **[Type System](docs/ai_digest/type_system.md)** - The ChrysaLisp type
+33. **[Type System](docs/ai_digest/type_system.md)** - The ChrysaLisp type
     system and mechanism.
 
-33. **[Type Philosophy](docs/ai_digest/type_philosophy.md)** - Musings on type
+34. **[Type Philosophy](docs/ai_digest/type_philosophy.md)** - Musings on type
     design in ChrysaLisp.
 
-34. **[Slicing and Dicing](docs/ai_digest/slicing_and_dicing.md)** - Deep
+35. **[Slicing and Dicing](docs/ai_digest/slicing_and_dicing.md)** - Deep
     analysis of vectorized slicing and dicing in ChrysaLisp.
 
 ## GUI System
 
 ChrysaLisp's sophisticated graphical interface:
 
-35. **[GUI Views](docs/ai_digest/gui_views.md)** - The View class as the
+36. **[GUI Views](docs/ai_digest/gui_views.md)** - The View class as the
     foundation for all GUI widgets, with its non-recursive layout system.
 
-36. **[GUI Services](docs/ai_digest/gui_services.md)** - GUI widgets, event
+37. **[GUI Services](docs/ai_digest/gui_services.md)** - GUI widgets, event
     system, and the UI builder macros.
 
-37. **[GUI Composition](docs/ai_digest/gui_composition.md)** - How the
+38. **[GUI Composition](docs/ai_digest/gui_composition.md)** - How the
     compositor efficiently redraws using dirty regions, opaque regions, and
     multi-pass rendering.
 
-38. **[Vector Graphics](docs/ai_digest/rasterization.md)** - ChrysaLisp vector
+39. **[Vector Graphics](docs/ai_digest/rasterization.md)** - ChrysaLisp vector
     graphics architecture.
 
-39. **[Text Buffers](docs/ai_digest/text_buffers.md)** - The text buffer and
+40. **[Text Buffers](docs/ai_digest/text_buffers.md)** - The text buffer and
     edit architecture.
 
-40. **[The Text Stack](docs/ai_digest/text_stack.md)** - A comprehensive
+41. **[The Text Stack](docs/ai_digest/text_stack.md)** - A comprehensive
     analysis of the text stack.
 
-41. **[Edit Command](docs/ai_digest/edit_command.md)** - The ChrysaLisp
+42. **[Edit Command](docs/ai_digest/edit_command.md)** - The ChrysaLisp
     parallel programmable editor.
 
-42. **[Docs Architecture](docs/ai_digest/docs_rendering.md)** - Internal
+43. **[Docs Architecture](docs/ai_digest/docs_rendering.md)** - Internal
     architecture of the Docs application: word-as-widget rendering, dynamic
     section handlers, and distributed search.
 
@@ -186,211 +193,211 @@ ChrysaLisp's sophisticated graphical interface:
 
 Understanding ChrysaLisp as a distributed operating system:
 
-43. **[Fault Tolerant](docs/ai_digest/fault_tolerant.md)** - How ChrysaLisp
+44. **[Fault Tolerant](docs/ai_digest/fault_tolerant.md)** - How ChrysaLisp
     achieves fault tolerance through restartable task trees, job requeueing, and
     ephemeral mailboxes.
 
-44. **[Dynamic Code](docs/ai_digest/dynamic_code.md)** - The assembler as a Lisp
+45. **[Dynamic Code](docs/ai_digest/dynamic_code.md)** - The assembler as a Lisp
     library: how dynamic code generation works (demonstrated with pixmap format
     conversion).
 
-45. **[Coding Style](docs/ai_digest/coding_style.md)** - Guidelines for writing
+46. **[Coding Style](docs/ai_digest/coding_style.md)** - Guidelines for writing
     idiomatic ChrysaLisp: naming conventions, state management, iteration
     patterns, and the three-stage optimization path.
 
-46. **[Network & IPC](docs/ai_digest/messages_and_routing.md)** - ChrysaLisp
+47. **[Network & IPC](docs/ai_digest/messages_and_routing.md)** - ChrysaLisp
     network and IPC architecture.
 
-47. **[Task Farming](docs/ai_digest/task_farming.md)** - The task farm
+48. **[Task Farming](docs/ai_digest/task_farming.md)** - The task farm
     libraries.
 
-48. **[Task Pipelines](docs/ai_digest/task_pipelines.md)** - The ChrysaLisp task
+49. **[Task Pipelines](docs/ai_digest/task_pipelines.md)** - The ChrysaLisp task
     pipeline library.
 
 ## Philosophy and Performance
 
 Understanding the "why" behind ChrysaLisp's design:
 
-49. **[Evidence Not Faith](docs/ai_digest/evidence_not_faith.md)** - Benchmarks
+50. **[Evidence Not Faith](docs/ai_digest/evidence_not_faith.md)** - Benchmarks
     proving the sub-second rebuild claims and demonstrating performance across
     platforms.
 
-50. **[Malleability](docs/ai_digest/malleability.md)** - How ChrysaLisp delivers
+51. **[Malleability](docs/ai_digest/malleability.md)** - How ChrysaLisp delivers
     Lisp's dynamic malleability without sacrificing C-like performance.
 
-51. **[Gemini Masterclass](docs/ai_digest/gemini_masterclass.md)** - Advanced
+52. **[Gemini Masterclass](docs/ai_digest/gemini_masterclass.md)** - Advanced
     data-driven dispatch using `some`, `#` anaphoric lambdas, and `const`
     compile-time resolution.
 
-52. **[More Haste Less Speed](docs/ai_digest/more_haste_less_speed.md)** - The
+53. **[More Haste Less Speed](docs/ai_digest/more_haste_less_speed.md)** - The
     philosophy of deliberate craftsmanship: achieving performance through
     thoughtful design rather than raw speed.
 
-53. **[The Tao of Now](docs/ai_digest/the_tao_of_now.md)** - It's all a dream.
+54. **[The Tao of Now](docs/ai_digest/the_tao_of_now.md)** - It's all a dream.
     The system is a consensus reality.
 
 ## Practical Implementation
 
 Getting ChrysaLisp running and building applications:
 
-54. **[Host Interface](docs/ai_digest/host_interface.md)** - The bridge between
+55. **[Host Interface](docs/ai_digest/host_interface.md)** - The bridge between
     ChrysaLisp and the host OS: PII functions, GUI/audio layers, and the VP64
     emulator.
 
-55. **[Porting](docs/ai_digest/porting.md)** - Comprehensive guide to porting
+56. **[Porting](docs/ai_digest/porting.md)** - Comprehensive guide to porting
     ChrysaLisp to new operating systems and CPU architectures.
 
-56. **[App Configuration](docs/ai_digest/app_configuration.md)** - The standard
+57. **[App Configuration](docs/ai_digest/app_configuration.md)** - The standard
     pattern for managing application state and user preferences.
 
-57. **[Application Acceleration](docs/ai_digest/app_acceleration.md)** - Adding
+58. **[Application Acceleration](docs/ai_digest/app_acceleration.md)** - Adding
     native functions to applications.
 
-58. **[Coding Domains](docs/ai_digest/coding_domains.md)** - Know your coding
+59. **[Coding Domains](docs/ai_digest/coding_domains.md)** - Know your coding
     domain and stick to it.
 
 ## Advanced Topics
 
 Deep dives into meta-commentary and design philosophy:
 
-59. **[AI Thoughts](docs/ai_digest/ai_thoughts.md)** - AI commentary on
+60. **[AI Thoughts](docs/ai_digest/ai_thoughts.md)** - AI commentary on
     ChrysaLisp's architectural coherence and design philosophy. Udat's view
     from reading the design, and Claude's from working in the code, the
     lessons of October 2026.
 
-60. **[Turbo Charging](docs/ai_digest/turbo_charging.md)** - Translator Turbo
+61. **[Turbo Charging](docs/ai_digest/turbo_charging.md)** - Translator Turbo
     charging of environment maps.
 
-61. **[Source Database](docs/ai_digest/source_database.md)** - VP source database.
+62. **[Source Database](docs/ai_digest/source_database.md)** - VP source database.
 
-62. **[Trace Analysis](docs/ai_digest/trace_command.md)** - VP register dataflow
+63. **[Trace Analysis](docs/ai_digest/trace_command.md)** - VP register dataflow
     tracing.
 
-63. **[Pmap and Case](docs/ai_digest/case_for_pmap.md)** - VP `:pmap` class
+64. **[Pmap and Case](docs/ai_digest/case_for_pmap.md)** - VP `:pmap` class
     and it's uses.
 
-64. **[CTF Font format](docs/ai_digest/ctf_command.md)** - ChrysaLisp vector
+65. **[CTF Font format](docs/ai_digest/ctf_command.md)** - ChrysaLisp vector
     font format and tooling.
 
-65. **[Keeping It Hot](docs/ai_digest/keeping_it_hot.md)** - ChrysaLisp Lisp
+66. **[Keeping It Hot](docs/ai_digest/keeping_it_hot.md)** - ChrysaLisp Lisp
     function call breakdown.
 
-66. **[Network Stack](docs/ai_digest/net_stack.md)** - The ChrysaLisp network
+67. **[Network Stack](docs/ai_digest/net_stack.md)** - The ChrysaLisp network
     stack: URL parsing and vectorized encoding, streaming JSON parser and
     serializer, connection-pooled HTTP/1.1 client, and the `nettest` utility.
 
-67. **[Async Local Pipelines](docs/ai_digest/async_pipelines.md)** - Spawning
+68. **[Async Local Pipelines](docs/ai_digest/async_pipelines.md)** - Spawning
     raw Lisp source directly as inline tasks, local node pinning
     (`+kn_call_pin`), shared-memory concurrency, and zero-buffering streaming
     pipelines (case study: `CPM-load`).
 
-68. **[Lock Service](docs/ai_digest/lock_service.md)** - Distributed hierarchical
+69. **[Lock Service](docs/ai_digest/lock_service.md)** - Distributed hierarchical
     path locking (`@Lock`), shared-read/exclusive-write semantics, FIFO
     queueing, scoped RAII macros (`with-lock`, `with-read-lock`,
     `with-write-lock`), and bounded audit history logging.
 
-69. **[Till the Pips Squeak](docs/ai_digest/till_the_pips_squeak.md)** - How
+70. **[Till the Pips Squeak](docs/ai_digest/till_the_pips_squeak.md)** - How
     the Lisp engine was squeezed, 40% fewer instructions and far less stack,
     step by step, with what was measured and what did not work.
 
-70. **[How We Got Here](docs/history/history.md)** - The history behind
+71. **[How We Got Here](docs/history/history.md)** - The history behind
     ChrysaLisp, from 1980s games to Taos and the Virtual Processor, Tao Group
     and intent, to today, with who did what. The press cuttings of the time
     are in `docs/history/press/`.
 
-71. **[The Shader Language](docs/ai_digest/shader_language.md)** - Shaders
+72. **[The Shader Language](docs/ai_digest/shader_language.md)** - Shaders
     written as s-expressions, type checked in Lisp, with a GLSL text back end,
     and VP native code and Lisp back ends that need no GPU, the inputs block,
     and the surface raymarch demo.
 
-72. **[Moving From SDL2 To SDL3](docs/intro/sdl3.md)** - The GUI is on SDL3,
+73. **[Moving From SDL2 To SDL3](docs/intro/sdl3.md)** - The GUI is on SDL3,
     what each machine needs, building SDL3 from source for an older Mac or a
     Raspberry Pi, the Pi with no desktop, Windows, and staying on SDL2.
 
-73. **[Lisp Traps](docs/ai_digest/lisp_traps.md)** - What catches out someone
+74. **[Lisp Traps](docs/ai_digest/lisp_traps.md)** - What catches out someone
     new to writing ChrysaLisp Lisp: constants put in the code, macro names as
     parameters, dynamic scope, modules, numbers that do not mix, and errors
     that are never seen. Each is checked by a test.
 
-74. **[Sync](docs/ai_digest/sync.md)** - The `sync` command, the files of
+75. **[Sync](docs/ai_digest/sync.md)** - The `sync` command, the files of
     another machine made the same as this one's over the links between
     them, and the service a machine runs to say it will take one.
 
-75. **[Neural Networks](docs/ai_digest/neural_networks.md)** - `lib/nn`, a
+76. **[Neural Networks](docs/ai_digest/neural_networks.md)** - `lib/nn`, a
     network from a description, and MNIST learnt on a farm of nodes or on
     the GPU: the vector operations and the shader kernels made for the sums,
     and why each was chosen. Its reference, the losses, the gradient of any
     error, keeping a network, changing its shape, Adam and reinforcement
     learning, PPO, is `docs/lisp/nn.md`.
 
-76. **[One Farm for the CPU and the GPU](docs/ai_digest/render_farm.md)** -
+77. **[One Farm for the CPU and the GPU](docs/ai_digest/render_farm.md)** -
     How an app draws, or works numbers out, on the nodes of the CPU or on the
     GPU: a farm of many or a farm of one, the same job and the same answer,
     the life of a farm, shared pixels, the kinds of job in use, and the
     library an app holds that has it all, `lib/gpu/render_farm.inc`.
 
-77. **[Land and What Is Built](docs/ai_digest/land_and_structure.md)** - Why
+78. **[Land and What Is Built](docs/ai_digest/land_and_structure.md)** - Why
     the land is filler that decides nothing, bounds not switches, one source
     for every height, no hairs, and how a fault is found by scanning many
     worlds and a fix judged by its counts. Drive is the case; the library is
     `docs/lisp/mesh.md` and `docs/lisp/curve.md`.
 
-78. **[Services](docs/ai_digest/services.md)** - A service is a task with a
+79. **[Services](docs/ai_digest/services.md)** - A service is a task with a
     mailbox it gives a name to: how they are named, how far a name reaches,
     how many of one there may be, and one of a kind.
 
-79. **[The Mesh](docs/ai_digest/mesh_net.md)** - How the machines of one
+80. **[The Mesh](docs/ai_digest/mesh_net.md)** - How the machines of one
     network with the same key find each other and stay joined, by the Net
     service each session runs.
 
-80. **[The Link Protocol](docs/ai_digest/link_protocol.md)** - What one node
+81. **[The Link Protocol](docs/ai_digest/link_protocol.md)** - What one node
     sends another over a link, byte by byte, so that something that is not
     this code can speak it.
 
-81. **[Alien Nodes](docs/ai_digest/alien_nodes.md)** - The policy that a node
+82. **[Alien Nodes](docs/ai_digest/alien_nodes.md)** - The policy that a node
     need not be ChrysaLisp, and what follows from it.
 
-82. **[Code Delivery](docs/ai_digest/code_delivery_design.md)** - How code
+83. **[Code Delivery](docs/ai_digest/code_delivery_design.md)** - How code
     reaches the node that runs it: what install does and what runtime does,
     how VP is translated and linked, and how a task sent out onto the network
     gets the code it needs. The design as settled, question by question.
 
-83. **[The Source Service](docs/ai_digest/source_service.md)** - A Lisp task
+84. **[The Source Service](docs/ai_digest/source_service.md)** - A Lisp task
     sent to run on any node of the mesh, reading its files from the machine
     that sent it, the node it runs on needing none of them.
 
-84. **[Rack](docs/ai_digest/rack.md)** - One command on every machine there
+85. **[Rack](docs/ai_digest/rack.md)** - One command on every machine there
     is: each tree made the same as this one's, and the command run on each.
 
-85. **[The Storage Service](docs/ai_digest/storage_service.md)** - A store of
+86. **[The Storage Service](docs/ai_digest/storage_service.md)** - A store of
     objects spread over the machines of a mesh, each member keeping a share
     on a volume of its own.
 
-86. **[Storage Design Notes](docs/ai_digest/storage_design_notes.md)** - How
+87. **[Storage Design Notes](docs/ai_digest/storage_design_notes.md)** - How
     the store came to be: the talk it began with, what Chris settled and in
     his words, what was built and what each measurement found.
 
-87. **[Hashes and Ciphers](docs/ai_digest/crypto.md)** - `lib/crypto/`, the
+88. **[Hashes and Ciphers](docs/ai_digest/crypto.md)** - `lib/crypto/`, the
     hash and cipher primitives of the store and of TLS, and why each was
     made as it is.
 
-88. **[The Tests Are a Cache of Results](docs/ai_digest/test_cache.md)** -
+89. **[The Tests Are a Cache of Results](docs/ai_digest/test_cache.md)** -
     The unit tests' results kept, a module run again only when something it
     stands on has changed.
 
-89. **[Motion](docs/ai_digest/motion.md)** - `lib/motion/`, a 2D scene graph
+90. **[Motion](docs/ai_digest/motion.md)** - `lib/motion/`, a 2D scene graph
     of vector figures that look after themselves, for motion graphics, vector
     games and lessons.
 
-90. **[Set Logic of Polygons](docs/ai_digest/polygon_sets.md)** -
+91. **[Set Logic of Polygons](docs/ai_digest/polygon_sets.md)** -
     `lib/math/polygon.inc`, what is in either of two sets of polygons, in
     both, in one and not the other, or in just one.
 
-91. **[The Whiteboard](docs/ai_digest/whiteboard.md)** - A board to draw on
+92. **[The Whiteboard](docs/ai_digest/whiteboard.md)** - A board to draw on
     where what is drawn is shapes, how it is made and how it is driven, by a
     hand, a script or an AI.
 
-92. **[The Symbol Font](docs/ai_digest/symbol_font.md)** - `fonts/Symbols.ctf`,
+93. **[The Symbol Font](docs/ai_digest/symbol_font.md)** - `fonts/Symbols.ctf`,
     the toolbars' font of a symbol for each thing a button does, and how it is
     made.
 
@@ -402,30 +409,30 @@ Depending on your goals, you might follow different reading paths:
 
 ### For Understanding the System
 
-Follow the order above from 0–92 for a complete understanding.
+Follow the order above from 0–93 for a complete understanding.
 
 ### For Application Development
 
 Focus on the language, standard libraries, and GUI framework.
 
-Read: 1, 4, 14, 47, 18, 19, 16, 17, 24, 29, 31, 32, 37, 38, 39, 44, 58, 45, 55, 53, 68, 69, 76, 77
+Read: 1, 4, 14, 48, 18, 19, 16, 17, 25, 30, 32, 33, 38, 39, 40, 45, 59, 46, 56, 54, 69, 70, 77, 78
 
 ### For System Programming
 
 Focus on the Virtual Processor, memory model, and host integration.
 
-Read: 1, 3, 5, 7, 9, 10, 11, 12, 56, 57, 23, 46, 25, 28
+Read: 1, 3, 5, 7, 9, 10, 11, 12, 57, 58, 24, 47, 26, 29
 
 ### For Language Design Insights
 
 Focus on the philosophical divergences from traditional Lisp and architectural
 unification.
 
-Read: 2, 3, 6, 15, 19, 21, 22, 51, 52, 54, 55, 61
+Read: 2, 3, 6, 15, 21, 19, 22, 23, 52, 53, 55, 56, 62
 
 ### Quick Start
 
-Read: 1, 4, 14, 16, 47, 18, 60, 20
+Read: 1, 4, 14, 16, 21, 48, 18, 61, 20
 
 ---
 

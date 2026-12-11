@@ -87,15 +87,15 @@
 		; (. tree_node :each_node fnc) -> tree_node
 		; (fnc node)
 		;fnc of this node and of every one under it, a parent before its
-		;children and they in order. What is to come is a stack, the depth
-		;of the tree costs nothing. fnc is called from inside it, so the
-		;names it uses are not these: fnc stack node. The children are pushed
-		;last first, so the first comes off first, by (reduce!) of push,
-		;which gives back the stack to pop the next from: 10.9 us a walk of
-		;111, (reach) and a push 12.5, a loop of (elem-get) 18
-		(defq node this stack (list))
+		;children and they in order. fnc is called back in the caller's
+		;environment, as every :each is, so it sees the caller's names and
+		;none of these. What is to come is a stack, the depth of the tree
+		;costs nothing. The children are pushed last first, so the first
+		;comes off first, by (reduce!) of push, which gives back the stack to
+		;pop the next from
+		(defq node this stack (list) e (penv))
 		(while node
-			(fnc node)
+			(callback fnc e node)
 			(setq node (pop (reduce! (const push) (list (get :node_children node)) stack -1 0))))
 		this)
 

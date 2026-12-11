@@ -14604,7 +14604,7 @@ which is where it is, or a figure that is under none, placed by nothing
 (rostrum-sure-under figure) -> figure
 
 where a figure is now, and every one under it, a parent before its
-children. (:each_node) has a node of its own, so this is fig
+children
 ```
 
 ### rostrum-turn
@@ -17068,7 +17068,8 @@ low Hz, 40 if not said, to half the rate
 ```code
 the cells of a row. One with nothing in it is a cell, it keeps what
 
-comes after it in its own column
+comes after it in its own column. The row is trimmed of any white
+space, a table indented by a tab, in a list item, being a table too
 ```
 
 ### spv-block

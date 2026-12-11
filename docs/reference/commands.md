@@ -270,6 +270,11 @@ Usage: check [options] [path] ...
             that begins with a ( is a form at the top, as the
             source is laid out, to (tree-read) of heads, and
             so to (files-scan), includes and make docs.
+    layout  a line indented by spaces, or a space in its indent
+            after its tabs, the tree indents with tabs; a space
+            or a tab at the end of a line; a carriage return;
+            a file that does not end with a line feed. A line
+            begun or ended inside a string is the string's.
     override a (defun) or a (defmacro) of a name that every
             task has from root.inc, in a file root.inc does
             not import: the file is refused as it is read,

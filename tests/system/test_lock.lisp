@@ -26,6 +26,37 @@
 
 ; --- Test save and cat command locking ---
 (import "lib/task/pipe.inc")
+
+;a command proved to wait for the lock it takes: with the key held here it
+;has not ended by twice the time it takes with nothing in its way, and it
+;ends once the key is let go. The history can not prove it for a command
+;that runs a while: the suite's other modules fill it faster. The hold is
+;at most 3 seconds, other modules may want the key meanwhile
+(defun lt-ended? (pipe)
+	;what the command has said read away, :t once it has ended: the read
+	;that takes the last of it turns the pipe's state off
+	(while (and (get :state pipe) (. pipe :poll))
+		(. pipe :read))
+	(unless (get :state pipe)
+		(. pipe :close)
+		:t))
+
+(defun lt-held-up? (key mode cmd)
+	; (lt-held-up? key mode cmd) -> :t | :nil
+	(defq then (pii-time))
+	(pipe-run cmd (lambda (&ignore) :nil))
+	(defq free (- (pii-time) then) held (lock-claim-rpc key mode 30000000)
+		pipe (Pipe cmd) ended :nil then (+ (pii-time) (min 3000000 (+ (* 2 free) 100000))))
+	(. pipe :eof)
+	(while (and (not ended) (< (pii-time) then))
+		(task-sleep 10000)
+		(setq ended (lt-ended? pipe)))
+	(lock-release-rpc key)
+	;its end is waited for, not timed
+	(unless ended
+		(while (. pipe :read))
+		(. pipe :close))
+	(and held (not ended)))
 (pipe-run "echo lock_test_data | save tests/scratch/tmp_lock_test.txt" (lambda (&ignore) :nil))
 (pipe-run "cat tests/scratch/tmp_lock_test.txt" (lambda (&ignore) :nil))
 ;the history read before the rm, which takes a write lock of its own
@@ -42,7 +73,8 @@
 
 ; --- Test cp, mv, dump, rle, lz4, rm locking ---
 (pipe-run "echo cp_data | save tests/scratch/tmp_cp_src.txt" (lambda (&ignore) :nil))
-(pipe-run "cp tests/scratch/tmp_cp_src.txt tests/scratch/tmp_cp_dst.txt" (lambda (&ignore) :nil))
+(assert-true "cp waits for its source's read lock"
+	(lt-held-up? "tests/scratch/tmp_cp_src.txt" +lock_mode_write "cp tests/scratch/tmp_cp_src.txt tests/scratch/tmp_cp_dst.txt"))
 (pipe-run "mv tests/scratch/tmp_cp_dst.txt tests/scratch/tmp_mv_dst.txt" (lambda (&ignore) :nil))
 (pipe-run "dump tests/scratch/tmp_mv_dst.txt" (lambda (&ignore) :nil))
 (pipe-run "rle tests/scratch/tmp_mv_dst.txt" (lambda (&ignore) :nil))
@@ -51,8 +83,6 @@
 (pipe-run "rm tests/scratch/tmp_mv_dst.txt" (lambda (&ignore) :nil))
 
 (defq hist3 (lock-history-rpc))
-(assert-true "lock-history contains cp src read lock"
-	(some (# (if (eql %0 "tests/scratch/tmp_cp_src.txt (lock read)") %0)) hist3))
 (assert-true "lock-history contains cp dst and mv src write lock"
 	(some (# (if (eql %0 "tests/scratch/tmp_cp_dst.txt (lock write)") %0)) hist3))
 (assert-true "lock-history contains mv dst and its removal's write lock"
@@ -92,10 +122,8 @@
 (assert-true "tests/scratch/tmp_db.txt removed" (not (file-stream "tests/scratch/tmp_db.txt")))
 
 ; --- Test trace command locking ---
-(pipe-run "trace sys/task/dump" (lambda (&ignore) :nil))
-(defq hist6 (lock-history-rpc))
-(assert-true "lock-history contains trace read lock"
-	(some (# (if (eql %0 "obj/vp/ (lock read)") %0)) hist6))
+(assert-true "trace waits for obj/vp/'s read lock"
+	(lt-held-up? "obj/vp/" +lock_mode_write "trace sys/task/dump"))
 
 ; --- Test head and tail command locking ---
 (pipe-run "echo test_line | save tests/scratch/tmp_head_tail.txt" (lambda (&ignore) :nil))
@@ -296,7 +324,7 @@
 (assert-eq "with-lock lets go as an error passes" 42 (with-write-lock ("le/m4" le_long) 42))
 
 ; --- the history holds only the last +lock_max_history entries ---
-(times 100 (le-claim "le/h") (lock-release-rpc "le/h"))
+(times +lock_max_history (le-claim "le/h") (lock-release-rpc "le/h"))
 (le-claim "le/h_last")
 (lock-release-rpc "le/h_last")
 (defq le_history (lock-history-rpc))

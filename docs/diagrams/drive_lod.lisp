@@ -1,6 +1,6 @@
 ;docs/apps/drive.md: the land's chunks round the eye, each level twice the last, and how one is brought to the level up's shape
 (defq s (dia-scene)
- dim 0xff9aa4ae deep 0xff5b8fc7 amber 0xffe0a030
+	dim 0xff9aa4ae deep 0xff5b8fc7 amber 0xffe0a030
 	;metres to points, the eye's place, and the colour of each level
 	scale (/ 360.0 3072.0) ex 1660.0 ez 1730.0 top 30.0
 	fills (list +dia_gold +dia_green +dia_blue +dia_grey))

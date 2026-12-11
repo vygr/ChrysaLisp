@@ -62,10 +62,12 @@ they will immediately recognize a kindred spirit. The core tenets of the
     until it explicitly yields. It trades the safety net of preemption for
     the raw speed and simplicity that comes from trusting the developer.
 
-*   **Directness:** The `(!)` functions in ChrysaLisp are a direct homage to
-    Forth's `!` (store) and `@` (fetch). It is a syntactic signal of direct,
-    imperative intent-"get me the index now!"-that mirrors the spirit of
-    Forth's concise and powerful operators.
+*   **Directness:** `(!)` in ChrysaLisp is Forth's `I`: the index of the
+    loop it is in, here the walk of an iterator, asked for in one word as
+    Forth asks for it. The outer loop's index, Forth's `J`, is the outer
+    `(!)` named before going in. The prebinder is the rest of the likeness,
+    a Forth dictionary said in Lisp: see
+    [The Families of the Core](core_families.md), family 7.
 
 ### Section 2: The Challenge of Anonymity - Why Forth Can Feel "Too Abstract"
 

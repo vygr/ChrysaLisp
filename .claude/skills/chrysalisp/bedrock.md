@@ -3,7 +3,8 @@
 Read this before any work on the tree, by Claude or any other agent. Each
 fact here was tried in the REPL. Where you remember otherwise, this holds.
 The why and more of each: `docs/ai_digest/lisp_traps.md` and
-`lisp-disciplines.md`.
+`lisp-disciplines.md`; how the facts fit together, family by family, and
+the tools that bridge the families: `docs/ai_digest/core_families.md`.
 
 ## Never guess, run it
 
@@ -157,11 +158,15 @@ The why and more of each: `docs/ai_digest/lisp_traps.md` and
 	s)`, names, style. What it finds is put right, never argued with.
 
 *	Names: functions and macros `kebab-case`, variables `snake_case`,
-	`+constant`, `*global*`, `:key`; `.claude/rules/naming.md`.
-	Indent with tabs.
+	`+constant`, `*global*`, `:key`; the chrysalisp skill's naming rules.
+
+*	**Layout: indent with tabs, never spaces,** in code and in a doc's code
+	blocks alike; no space or tab at a line's end; every file ends with a
+	line feed; `check -c layout` holds it. Change only the lines the job
+	is of: never re-indent, re-wrap or tidy one you were not asked to.
 
 *	A VP class is written with its colon, `:fixeds`, `:list`, `:hmap`;
 	`(fixeds 1 2)` is the Lisp function that makes one, not the class.
 
 *	A test waits for the event it tests, never a time, and touches only
-	what it made; `.claude/rules/testing.md`.
+	what it made; the chrysalisp-tests skill.

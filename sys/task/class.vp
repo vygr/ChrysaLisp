@@ -576,7 +576,6 @@
 	(loop-start)
 		(loop-list-forward tasks 0 node next)
 			(continueif `(,node = ,kernel_tcb))
-			(assign `((,node +tk_node_stack)) `(,stack))
 			(assign `((& ,node +tk_node_size)) `(,stack))
 			(loop-start)
 				(vp-load-rcr stack +ptr_size statics)

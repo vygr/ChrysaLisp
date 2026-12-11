@@ -1,6 +1,6 @@
 ;docs/apps/drive.md: the sun's shadow map and the cars' shadow map seen from above, each to its own scale, both ahead of the eye
 (defq s (dia-scene)
- dim 0xff9aa4ae deep 0xff5b8fc7 amber 0xffe0a030
+	dim 0xff9aa4ae deep 0xff5b8fc7 amber 0xffe0a030
 	;the view's half width a metre ahead, +spread_y 0.42 of a 4 by 3 window
 	spread 0.56)
 

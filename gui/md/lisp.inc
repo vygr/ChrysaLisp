@@ -287,8 +287,9 @@
 
 (defun split-cells (line)
 	;the cells of a row. One with nothing in it is a cell, it keeps what
-	;comes after it in its own column
-	(map (const trim) (split (trim line) "|")))
+	;comes after it in its own column. The row is trimmed of any white
+	;space, a table indented by a tab, in a list item, being a table too
+	(map (const trim) (split (trim line +char_class_white_space) "|")))
 
 (defun parse-align (cell)
 	(defq c (trim cell))

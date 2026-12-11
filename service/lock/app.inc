@@ -1,6 +1,6 @@
 ;lock RPC calls
 
-(defq +lock_max_history 128)
+(defq +lock_max_history 256)
 
 (enums +lock_type 0
 	(enum claim release history cancel))

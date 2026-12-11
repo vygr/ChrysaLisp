@@ -188,6 +188,21 @@
 		"(7) scan: (import) at the top does not begin its line, (tree-read) of heads does not see it")
 	(tt-check "scan" "(defun f ()" "(defq a 1)" "(bind '(x) y)" "	(print \q" "(defq b 2)\q)" "	a)"
 		" (import \qx.inc\q)" "	(defq c 3)"))
+(assert-list-eq "layout: an indent of spaces, a space after the tabs, a space or a tab at the end, of code and of a comment, and a carriage return; not a line begun or ended inside a string, nor a comment after code"
+	'("(2) layout: indented by spaces, the tree indents with tabs"
+		"(3) layout: a space in the indent after its tabs, the tree indents with tabs"
+		"(4) layout: a space or a tab at the end of the line"
+		"(5) layout: a space or a tab at the end of the line"
+		"(9) layout: a space or a tab at the end of the line"
+		"(10) layout: a carriage return, the tree's lines end with a line feed alone")
+	(tt-check "layout" "(defun f ()" "  (print 1)" "\t (print 2)" "\t(print 3) " "\t(print 4)\t"
+		"\t(print {a" "  b " "c}))" "; a comment " (cat "(print 5)" (char 13)) "(print 6) ; said"))
+(save "(print 1)" tt_file)
+(defq tt_said (list))
+(pipe-run (cat "check -c layout " tt_file) (# (push tt_said %0)))
+(assert-eq "layout: a file that does not end with a line feed"
+	(cat tt_file " (1) layout: the file does not end with a line feed")
+	(first (filter (const nempty?) (split (join tt_said "") tt_lf))))
 (assert-list-eq "class: a string of characters not in order, given where a class is looked up; one in order, one of one, and a (char-class) are not"
 	(list "(2) class: \qba\q given to (bskip) is not in order, (char-class \qba\q)"
 		"(5) class: \q ;\\t\q given to (trim) is not in order, (char-class \q ;\\t\q)")

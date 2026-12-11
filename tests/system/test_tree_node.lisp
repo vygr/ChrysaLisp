@@ -28,6 +28,13 @@
 (setq tn_said (list))
 (. tn_top :each_node (lambda (node) (push tn_said (. node :get_name))))
 (assert-list-eq "each node, in walk order" '("top" "a" "a2" "b") tn_said)
+;the function is called back in the caller's environment: a name of the
+;caller's it uses is the caller's, not one of the walk's own, node say
+(defun tn-tag-all (top node)
+	(defq tags (list))
+	(. top :each_node (lambda (n) (push tags node)))
+	tags)
+(assert-list-eq "each node, the caller's names seen" '(:mine :mine :mine :mine) (tn-tag-all tn_top :mine))
 
 ;added to another, it leaves the one it was in
 (. tn_b :add_node tn_c)

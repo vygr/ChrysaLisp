@@ -176,7 +176,7 @@
 (defun rostrum-sure-under (fig)
 	; (rostrum-sure-under figure) -> figure
 	;where a figure is now, and every one under it, a parent before its
-	;children. (:each_node) has a node of its own, so this is fig
+	;children
 	(rostrum-sure fig)
 	(. fig :each_node (lambda (n)
 		(unless (eql n fig)

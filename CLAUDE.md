@@ -14,7 +14,3 @@ the tree goes into its skill, not into a private note.
 `AGENTS.md` is how any other agent takes part: it checks, asks and
 suggests in a report, and Claude, with Chris, decides and makes every
 change, answering each finding under it in that report.
-
-@.claude/rules/naming.md
-@.claude/rules/testing.md
-@.claude/rules/docs.md

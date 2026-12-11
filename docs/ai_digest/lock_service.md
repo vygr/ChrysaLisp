@@ -406,8 +406,8 @@ circular buffer:
 	for example `"docs/ai_digest/lock_service.md (lock write)"` or
 	`"fonts/OpenSans.ctf (unlock read)"`.
 
-*	Once the buffer reaches twice `+lock_max_history` (256 entries) it is cut
-	back in place to the last 128, the trim done only then, so it does not run
+*	Once the buffer reaches twice `+lock_max_history` (512 entries) it is cut
+	back in place to the last 256, the trim done only then, so it does not run
 	on every lock.
 
 *	**TUI `locks` Command:** The CLI tool `cmd/locks.lisp` queries

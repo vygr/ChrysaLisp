@@ -109,7 +109,9 @@ Sections of this file:
 ## Documentation Index & AI Digest
 
 For comprehensive architectural guides, design rationale, and system
-deep-dives, consult `LLM.md` in the workspace root. `LLM.md` is the master
+deep-dives, consult `LLM.md` in the workspace root. How the core of the
+language fits together, its families and the tools that bridge them, is
+`docs/ai_digest/core_families.md`: read it before writing much Lisp. `LLM.md` is the master
 index and reading guide for all the technical documents in `docs/ai_digest/`,
 organized by category:
 
@@ -926,6 +928,13 @@ GUI rendering executes in two deterministic passes:
 	*	**Globals:** Asterisk-wrapped (`*foo_bar*`).
 
 	*	**Properties and Keywords:** Colon prefix (`:foo_bar`).
+
+	*	**Checked:** `check -c names` finds a `_` in the name of a function
+		or a macro, a `-` in a parameter or in a variable a `(defq)` or
+		`(setq)` makes (not one given a callable), and camelCase anywhere.
+		Capitals are not faults: a class and what makes one (`Tween`), an
+		acronym (`PNG-load`), a flag letter (`opt_C`). A VP function's name
+		is a path and is not looked at.
 
 *	**Prebinder Constant Evaluation & AST Substitution (`+xxxxx` and `''(...)` vs `'(...)`):**
 	In the prebind stage of the REPL, any symbol beginning with `+` (`+xxxxx`) is evaluated in the current environment, and **what it evaluates to is directly substituted into the AST**:

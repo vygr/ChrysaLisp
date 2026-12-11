@@ -211,6 +211,11 @@
             that begins with a ( is a form at the top, as the
             source is laid out, to (tree-read) of heads, and
             so to (files-scan), includes and make docs.
+    layout  a line indented by spaces, or a space in its indent
+            after its tabs, the tree indents with tabs; a space
+            or a tab at the end of a line; a carriage return;
+            a file that does not end with a line feed. A line
+            begun or ended inside a string is the string's.
     override a (defun) or a (defmacro) of a name that every
             task has from root.inc, in a file root.inc does
             not import: the file is refused as it is read,
@@ -269,11 +274,11 @@
 (("-c" "--checks") ,(opt-str 'opt_c))
 ))
 
-(defq +check_names ''("global" "progn" "class" "zero" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "glyph" "unbound" "scan" "override" "places")
+(defq +check_names ''("global" "progn" "class" "zero" "shadow" "const" "style" "doc" "enum" "capture" "held" "stray" "bracket" "args" "early" "cut" "made" "inner" "eqlist" "again" "unquote" "ignore" "self" "copy" "index" "collect" "reverse" "width" "struct" "vpname" "param" "names" "called" "empty" "past" "shift" "def" "char" "conv" "glyph" "unbound" "scan" "override" "places" "layout")
 	+char_class_quote (char-class "'`,~") +char_class_nonzero (char-class "123456789")
 	+char_class_decimal (char-class "0123456789.")
 	;the source files, and what is asked of a shader, a language of its own
-	+check_exts ''(".vp" ".inc" ".lisp" ".mtn" ".shader") +check_shader ''("places" "bracket")
+	+check_exts ''(".vp" ".inc" ".lisp" ".mtn" ".shader") +check_shader ''("places" "bracket" "layout")
 	+char_class_opens (char-class "\q;{")
 	;the heads (tree-read) is given, by (files-scan), includes and make docs
 	+tree_heads (list quote (cat +scan_kinds '("defq" "defcvar" "defun" "defmacro" "enums" "bits"
@@ -1653,6 +1658,34 @@
 						" it is refused as the file is read: another name, or a redefun")))
 			top)))
 
+(defun check-layout (file)
+	;the tree's text is laid out one way: a line indented by tabs, never a
+	;space in place of one or after them, nothing after its last character
+	;but its line feed, no carriage return, and the file ended by a line
+	;feed. A line begun inside a string is the string's and its indent let
+	;be, and one that ends inside a string keeps its spaces. A line's
+	;string state is read as (check-scan) reads it
+	(when (and (defq text (load file)) (nempty? text))
+		(defq state :text line_count 0)
+		(lines! (lambda (line)
+				(defq at (list :layout (setq line_count (inc (!)))) len (length line))
+				(if (find (const (char 13)) line)
+					(found file at "layout" "a carriage return, the tree's lines end with a line feed alone"))
+				(and (eql state :text) (< (defq i (bskip (const (char 9)) line 0)) len)
+					(eql (elem-get line i) " ") (< (bskip (const (cat (char 9) " ")) line i) len)
+					(found file at "layout" (if (= i 0) "indented by spaces" "a space in the indent after its tabs")
+						", the tree indents with tabs"))
+				(and (or (nql state :text)
+						(and (< (defq c (bskipn +char_class_opens line 0)) len)
+							(nql (elem-get line c) ";")))
+					(setq state (third (tokenize-line line state))))
+				(and (eql state :text) (> len 0) (find (last line) (const (cat (char 9) " ")))
+					(found file at "layout" "a space or a tab at the end of the line"))
+				:nil)
+			(string-stream text))
+		(if (nql (last text) (const (char 10)))
+			(found file (list :layout line_count) "layout" "the file does not end with a line feed"))))
+
 (defun check-scan (file top)
 	;a form at the top that (files-scan) looks for begins its line, and a
 	;( that begins a line inside a form is not of a head (tree-read) is
@@ -1732,6 +1765,7 @@
 					(check-unbound file top))
 				(and (pfind checks "self") (ends-with ".vp" file) (check-self file top))
 				(if (pfind checks "scan") (check-scan file top))
+				(if (pfind checks "layout") (check-layout file))
 				(and (pfind checks "conv") (not (ends-with ".vp" file)) (check-conv file top))
 				(if (pfind checks "override") (check-override file top))
 				(and (pfind checks "vpname") (ends-with ".vp" file) (check-vpname file top))

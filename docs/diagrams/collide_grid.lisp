@@ -1,6 +1,6 @@
 ;docs/lisp/collide.md: the grid of the broad phase, and the three tests a pair goes through
 (defq s (dia-scene) dim 0xff9aa4ae
- deep 0xff5b8fc7 amber 0xffe0a030 cell 50 cols 7 rows 5 top 30)
+	deep 0xff5b8fc7 amber 0xffe0a030 cell 50 cols 7 rows 5 top 30)
 
 (defun shape-put (d fill stroke)
 	(dia-shape s d :fill fill :stroke stroke :width 1.2))
