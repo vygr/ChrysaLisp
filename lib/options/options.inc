@@ -105,8 +105,11 @@
 	;names here are long, fn is called with them about it
 	(cond
 		((> (length options_args) 1)
-			(with-read-lock (second options_args)
-				(when (defq options_stream (file-stream (second options_args)))
+			;the path named first: a form given as the key is read as (key
+			;timeout), (second options_args) as the key second
+			(defq options_file (second options_args))
+			(with-read-lock options_file
+				(when (defq options_stream (file-stream options_file))
 					(defq options_out (options_fn options_stream))
 					(setq options_stream :nil)
 					options_out)))

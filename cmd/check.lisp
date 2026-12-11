@@ -188,7 +188,9 @@
             (not (and ...)), a (nand), (not (eql a b)), a
             (nql a b), and (not (= a b)) of two, a (/= a b);
             (elem-get s 0), 1, 2 and -2, a (first s),
-            (second s), (third s) and (last s).
+            (second s), (third s) and (last s); a
+            (with-read-lock (f ...) body) or write lock of a
+            call, read as (key timeout): name the key first.
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.
@@ -1078,6 +1080,13 @@
 				(defq at (find (third (third forms)) '("0" "1" "2" "-2"))))
 			(found file node "style" "(elem-get s " (third (third forms)) ") is ("
 				(elem-get '("first" "second" "third" "last") at) " s)"))
+		;a lock's key given as a call is read as (key timeout): (with-read-lock
+		;(second args) ...) has the key second and the timeout args, and fails
+		((and (find head '("with-read-lock" "with-write-lock")) (> (length forms) 2)
+				(defq spec (tree-form? (second forms))) (nempty? spec)
+				(eql (first (first spec)) :symbol) (. *root_names* :find (third (first spec))))
+			(found file node "style" "(" head " (" (third (first spec))
+				" ...) body) reads the call as (key timeout): name the key first"))
 		((and (find head '("cond" "condn")) (= (length forms) 2) (eql (first (second forms)) :form))
 			(found file node "style" "a (" head ") of one clause"))
 		;a lambda that gives a function its args as it has them, each in

@@ -22,7 +22,10 @@
 		(defq opt_c 10 args (options stdio usage))
 		(if (<= (length args) 1)
 			(lines! print (io-stream 'stdin) 0 opt_c)
-			(with-read-lock (second args)
-				(when (defq stream (file-stream (second args)))
+			;the path named first: a form given as the key is read as (key
+			;timeout)
+			(defq file (second args))
+			(with-read-lock file
+				(when (defq stream (file-stream file))
 					(lines! print stream 0 opt_c)
 					(setq stream :nil))))))

@@ -25,4 +25,14 @@
 
 (assert-list-eq "split --elem: the element" '("b") (sc-run "echo a,b,c | split -s , --elem 1"))
 
+;a file named, not stdin, its lines as sc-run gives them, the empty left out: each reads it under a lock, and a key given as a
+;form, (second args), was read as (key timeout), the call failing
+(assert-list-eq "head -c 2 of a file" '("one two three" "four five") (sc-run (cat "head -c 2 " sc_txt)))
+(assert-list-eq "tail -c 2 of a file" '("six") (sc-run (cat "tail -c 2 " sc_txt)))
+(each (lambda ((pack unpack))
+		(assert-list-eq (cat pack " of a file, " unpack " of that, the file again")
+			'("one two three" "four five" "six")
+			(sc-run (cat pack " " sc_txt " | " unpack))))
+	'(("rle" "unrle") ("lz4" "unlz4") ("huff" "unhuff")))
+
 (pii-remove sc_txt)

@@ -22,7 +22,10 @@ The why and more of each: `docs/ai_digest/lisp_traps.md` and
 ## Values
 
 *	**Only `:nil` is false.** `0`, `""`, `'()` and `(list)` are true: ask
-	`empty?` or `nempty?`, never the value.
+	`empty?` or `nempty?` of a sequence, never the value. But `:nil` is a
+	symbol, a symbol a string of four characters: `(nempty? :nil)` is
+	`:t`. Of what can be `:nil`, a `some`, a `find`, a `get`, a `first`,
+	ask the value itself, never `nempty?` of it.
 
 *	**`xxx?` is of the class or any built on it, `xxx??` of that class
 	only.** `xxx?` gives the depth in the type chain or `:nil`, and a depth

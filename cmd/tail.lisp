@@ -28,8 +28,11 @@
 					stream)))
 		(if (<= (length args) 1)
 			(collect (io-stream 'stdin))
-			(with-read-lock (second args)
-				(when (defq stream (file-stream (second args)))
+			;the path named first: a form given as the key is read as (key
+			;timeout)
+			(defq file (second args))
+			(with-read-lock file
+				(when (defq stream (file-stream file))
 					(collect stream)
 					(setq stream :nil))))
 		(each (const print) lines)))

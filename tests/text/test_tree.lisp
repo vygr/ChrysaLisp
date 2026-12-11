@@ -223,6 +223,11 @@
 		"(3) style: (not (eql ...)) is a (nql ...)" "(4) style: (not (= a b)) is a (/= a b)")
 	(tt-check "style" "(not (or a b))" "(not (and a b))" "(not (eql a b))" "(not (= a b))" "(not (= a b c))"
 		"(nql a b)" "(not (eql a b) c)"))
+(assert-list-eq "style: a lock whose key is a call, read as (key timeout); not a name, a key and timeout, a string's"
+	'("(1) style: (with-read-lock (second ...) body) reads the call as (key timeout): name the key first"
+		"(2) style: (with-write-lock (cat ...) body) reads the call as (key timeout): name the key first")
+	(tt-check "style" "(with-read-lock (second args) (f))" "(with-write-lock (cat a b) (f))"
+		"(with-read-lock (file 60000000) (f))" "(with-write-lock (\qle/m\q t) (f))" "(with-read-lock path (f))"))
 (assert-list-eq "style: an elem-get of 0, 1, 2 and -2; not of 3, -1, a name, nor of three"
 	'("(1) style: (elem-get s 0) is (first s)" "(2) style: (elem-get s 1) is (second s)"
 		"(3) style: (elem-get s 2) is (third s)" "(4) style: (elem-get s -2) is (last s)")

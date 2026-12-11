@@ -247,7 +247,9 @@ Usage: check [options] [path] ...
             (not (and ...)), a (nand), (not (eql a b)), a
             (nql a b), and (not (= a b)) of two, a (/= a b);
             (elem-get s 0), 1, 2 and -2, a (first s),
-            (second s), (third s) and (last s).
+            (second s), (third s) and (last s); a
+            (with-read-lock (f ...) body) or write lock of a
+            call, read as (key timeout): name the key first.
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.
