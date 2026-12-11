@@ -45,8 +45,10 @@ that every search, every key and every `case` stops on.
 
 *	"Nothing found" is `:nil`, from `find`, `some`, `:find` of a map, `load`,
 	`mail-read-timeout` and the rest. Ask the value itself. `:nil` is a
-	symbol, a string of four characters, so `(nempty? (find ...))` is always
-	`:t`; `check` finds it.
+	symbol, a string of four characters, so `(nempty? (find ...))` says the
+	opposite of what it seems to ask: `:t` when nothing is found, `:nil`
+	when something is, a number not being a sequence with anything in it.
+	`check` finds it.
 
 ### The Tests of Sameness
 
@@ -981,8 +983,10 @@ a `pmap` or a `case`, is compared by: its address.
 *	A call read after its function exists is bound to it for good: a later
 	`redefun` does not reach it.
 
-*	A module's functions keep what they were bound to after its
-	`(env-pop)`; a name of the module's they look up as they run is gone.
+*	A module's environment goes at its `(env-pop)`, and with it every
+	name in it that was not exported. A function it exports keeps what
+	prebind laid into it, its calls and its `+name`s; a name of the
+	module's it looks up as it runs is gone.
 
 ### Quoted Code Is Not Bound
 

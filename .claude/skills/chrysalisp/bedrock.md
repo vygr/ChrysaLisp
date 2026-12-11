@@ -11,7 +11,10 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 *	What a form does or gives is settled by running it, never from memory
 	of other Lisps: `echo "lisp -r (print (find {b} {abc}))" | ./run_tui.sh
 	-n 1 -u Test -a -f`. A claim about the language not tried so is not a
-	finding.
+	finding. A command line is a pipe, cut at every `|`, the next command
+	given to any node, and every `!`, the next pinned to the same node
+	(`docs/ai_digest/task_pipelines.md`); so a form with `map!` or `(!)` in
+	it goes in a file, run by `lisp -r (import {tests/scratch/x.lisp})`.
 
 *	**`""` and `{}` both make a string,** each may hold the other, `"a {b}
 	c"`, `{x "y" z}`, and the reader does the same escapes in both: `\n`,
