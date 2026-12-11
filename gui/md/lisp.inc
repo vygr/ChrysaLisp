@@ -24,7 +24,10 @@
 	+md_terminal_font "fonts/Hack-Regular.ctf"
 	+md_symbol_font "fonts/Symbols.ctf"
 	+md_min_cell_width 96
-	+md_link_color +argb_green6)
+	+md_link_color +argb_green6
+	;an item of a list: a * or a -, or a letter or a digit and a point,
+	;1. or a. or 1.2., then a blank
+	+md_item "^\\s*((\\p\\.)+\\s+|[*-]\\s+)")
 
 (defun md-font-name (f)
 	(cond
@@ -360,11 +363,24 @@
 			(blank-line this)
 			:t)))
 
+(defun item-start? (line lines)
+	; (item-start? line lines) -> :nil | :t
+	;a line that begins an item of a list, in a block of lines already
+	;begun: it ends that block and begins its own, so a list with no blank
+	;line between its items, or none after the text before it, is drawn as
+	;a list all the same. A * or a - always; a number or a letter only after
+	;another item, or as a list's first, 0. or 1., so a line of wrapped text
+	;that happens to begin 5. is let be
+	(when (and (nempty? lines) (nempty? (defq match (matches line +md_item))))
+		(bind '((& (sx1 &ignore) &ignore)) match)
+		(defq mark (elem-get line sx1))
+		(if (or (find mark "*-01") (nempty? (matches (first lines) +md_item))) :t)))
+
 (defun flush-lines (this lines search_widgets)
 	(when (nempty? lines)
 		(when (nempty? (defq first_line (first lines) style ""
 					indent (slice first_line 0 (bskip +char_class_white_space first_line 0))
-					match (matches first_line "^\\s*((\\p\\.)+\\s+|[*-]\\s+)")))
+					match (matches first_line +md_item)))
 			(bind '(((& cx2) (sx1 sx2) &ignore)) match)
 			(setq style (slice first_line sx1 sx2))
 			(elem-set lines 0 (slice first_line cx2 -1)))
@@ -462,6 +478,9 @@
 						(paragraph this (parse-line h_text (get :link_event this)) "" "" search_widgets (- 4 (* indent 2)) (- 34 (* indent 4)))
 						(unless (some (# (eql (first %0) (md-anchor h_text))) anchors)
 							(push anchors (list (md-anchor h_text) (elem-get (. this :children) h_at)))))
+					((item-start? line lines)
+						(flush-lines this lines search_widgets)
+						(push lines line))
 					((push lines line)))) text_lines)
 		(flush-lines this lines search_widgets)
 		this)

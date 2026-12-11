@@ -185,3 +185,26 @@
 	(and md_pv (Md? (first (. md_pv :children)))
 		(Backdrop? (defq md_pv_paper (second (. md_pv :children))))
 		(= (get :paper md_pv_paper) +argb_white)))
+
+;a list with no blank line before its items is drawn as a list all the
+;same, each item a line of its own and a * its bullet, not one paragraph
+;with a * read as italic; a line of text that begins with a number and a
+;point is not taken for an item, unless after one or as a first, 0. or 1.
+(defun md-rows (lines)
+	;the lines an Md draws of these, each the text of its words
+	(def (defq md (Md)) :page_width 640)
+	(. md :populate_lines lines)
+	(map (# (apply (const cat) (md-texts %0))) (filter (const Flow?) (. md :children))))
+(defq md_bullet (cat (num-to-utf8 +sym_small) " "))
+(assert-list-eq "a packed list is drawn as the same list spaced"
+	(md-rows '("Text." "" "*	first" "" "*	second" "	its second line" "" "*	third"))
+	(md-rows '("Text." "*	first" "*	second" "	its second line" "*	third")))
+(assert-list-eq "each item its line and its bullet"
+	(list "Text. " (cat md_bullet "first ") (cat md_bullet "second its second line ") (cat md_bullet "third "))
+	(md-rows '("Text." "*	first" "*	second" "	its second line" "*	third")))
+(assert-list-eq "a numbered list after text, its items packed"
+	'("Text. " "1. one " "2. two " "3. three ")
+	(md-rows '("Text." "1. one" "2. two" "3. three")))
+(assert-list-eq "a line of text that begins 5. stays in its paragraph"
+	'("the prime 2 to the 130 less 5. The sum is a number. ")
+	(md-rows '("the prime 2 to the 130 less" "5. The sum is a number.")))

@@ -168,13 +168,13 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 *	Names: functions and macros `kebab-case`, variables `snake_case`,
 	`+constant`, `*global*`, `:key`; the chrysalisp skill's naming rules.
 
-*	**Layout: indent with tabs, never spaces,** in code and in a doc's code
-	blocks alike; no space or tab at a line's end; every file ends with a
-	line feed; `check -c layout` holds it. In a doc, a blank line before
-	every item of a list, a sub-item's too, as the Docs app's reader needs
-	to show them as items; `check -c bullets` holds it. Change only the
-	lines the job is of: never re-indent, re-wrap or tidy one you were not
-	asked to.
+*	**Layout: indent with tabs, never spaces,** in code and in a doc's
+	code blocks alike; no space or tab at a line's end; every file ends
+	with a line feed; `check -c layout` holds it. In a doc, a blank line
+	before every item of a list, a sub-item's too, the tree's style,
+	though the Docs app shows a packed list as a list; `check -c bullets`
+	holds it. Change only the lines the job is of: never re-indent,
+	re-wrap or tidy one you were not asked to.
 
 *	A VP class is written with its colon, `:fixeds`, `:list`, `:hmap`;
 	`(fixeds 1 2)` is the Lisp function that makes one, not the class.
