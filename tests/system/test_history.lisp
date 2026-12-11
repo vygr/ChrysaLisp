@@ -87,5 +87,6 @@
 (assert-eq "none kept, no history" 0 (hs-load))
 (assert-eq "and nothing to say" "" (config-note))
 (config-save)
-(assert-true "saved, there is one" (nempty? (load hs_key)))
+;load of no file is :nil, and nempty? of :nil is :t
+(assert-true "saved, there is one" (nempty? (ifn (load hs_key) "")))
 (pii-remove hs_key)

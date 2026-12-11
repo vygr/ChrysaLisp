@@ -223,6 +223,12 @@
 		"(3) style: (not (eql ...)) is a (nql ...)" "(4) style: (not (= a b)) is a (/= a b)")
 	(tt-check "style" "(not (or a b))" "(not (and a b))" "(not (eql a b))" "(not (= a b))" "(not (= a b c))"
 		"(nql a b)" "(not (eql a b) c)"))
+(assert-list-eq "style: nempty? and empty? of what can be :nil; not of a filter, a get, a name"
+	'("(1) style: (nempty? (some ...)) of :nil is :t, :nil a string: ask the value itself"
+		"(2) style: (empty? (load ...)) of :nil is :nil, :nil a string: ask the value itself"
+		"(3) style: (nempty? (mail-read-timeout ...)) of :nil is :t, :nil a string: ask the value itself")
+	(tt-check "style" "(nempty? (some f s))" "(empty? (load p))" "(nempty? (mail-read-timeout m 1))"
+		"(nempty? (filter f s))" "(nempty? (get :x m))" "(nempty? s)"))
 (assert-list-eq "style: a lock whose key is a call, read as (key timeout); not a name, a key and timeout, a string's"
 	'("(1) style: (with-read-lock (second ...) body) reads the call as (key timeout): name the key first"
 		"(2) style: (with-write-lock (cat ...) body) reads the call as (key timeout): name the key first")

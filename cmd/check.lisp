@@ -190,7 +190,10 @@
             (elem-get s 0), 1, 2 and -2, a (first s),
             (second s), (third s) and (last s); a
             (with-read-lock (f ...) body) or write lock of a
-            call, read as (key timeout): name the key first.
+            call, read as (key timeout): name the key first;
+            (nempty? (some ...)) or (empty? ...) of a some,
+            find, rfind, load or mail-read-timeout, which can
+            be :nil, a string: nempty? of it is :t.
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.
@@ -1080,6 +1083,13 @@
 				(defq at (find (third (third forms)) '("0" "1" "2" "-2"))))
 			(found file node "style" "(elem-get s " (third (third forms)) ") is ("
 				(elem-get '("first" "second" "third" "last") at) " s)"))
+		;(nempty? (some ...)) of what can be :nil: :nil is a symbol, a string of
+		;four characters, so nempty? of it is :t and empty? of it :nil
+		((and (find head '("empty?" "nempty?")) (= (length forms) 2)
+				(defq inner (tree-form? (second forms))) (nempty? inner) (eql (first (first inner)) :symbol)
+				(find (third (first inner)) '("some" "find" "rfind" "load" "mail-read-timeout")))
+			(found file node "style" "(" head " (" (third (first inner)) " ...)) of :nil is "
+				(if (eql head "empty?") ":nil" ":t") ", :nil a string: ask the value itself"))
 		;a lock's key given as a call is read as (key timeout): (with-read-lock
 		;(second args) ...) has the key second and the timeout args, and fails
 		((and (find head '("with-read-lock" "with-write-lock")) (> (length forms) 2)

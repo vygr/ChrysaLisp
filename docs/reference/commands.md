@@ -249,7 +249,10 @@ Usage: check [options] [path] ...
             (elem-get s 0), 1, 2 and -2, a (first s),
             (second s), (third s) and (last s); a
             (with-read-lock (f ...) body) or write lock of a
-            call, read as (key timeout): name the key first.
+            call, read as (key timeout): name the key first;
+            (nempty? (some ...)) or (empty? ...) of a some,
+            find, rfind, load or mail-read-timeout, which can
+            be :nil, a string: nempty? of it is :t.
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.

@@ -20,7 +20,8 @@
 		(assert-eq "it starts on the GPU" :gpu (. render :mode))
 		(assert-eq "the first frame is out with the GPU" :nil (. render :frame rp_vals))
 		(. render :tick)
-		(assert-true "looked at at once, the GPU is set aside" (nempty? (get :parked render)))
+		;the farm parked, or :nil: nempty? of :nil is :t
+		(assert-true "looked at at once, the GPU is set aside" (get :parked render))
 		(assert-eq "and the next frame may be given" :nil (. render :busy))
 		(assert-eq "it is drawn by the CPU, here" :t (. render :frame rp_vals))
 		(assert-eq "and said to be" :here (get :how render))

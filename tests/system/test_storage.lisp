@@ -239,7 +239,7 @@
 	(defq sg_snaps (map (# (mail-read-timeout %0 60000000))
 		(list (storage-send sg_svc +storage_type_snapshot (cat "one" +storage_lf))
 			(storage-send sg_svc +storage_type_snapshot (cat "two" +storage_lf)))))
-	(assert-true "two snapshots asked at once, each is made, of as many" (and (nempty? (first sg_snaps)) (eql (first sg_snaps) (second sg_snaps))))
+	(assert-true "two snapshots asked at once, each is made, of as many" (and (first sg_snaps) (nempty? (first sg_snaps)) (eql (first sg_snaps) (second sg_snaps))))
 	(assert-list-eq "and both are there" '("one" "two") (map (const first) (storage-snapshots sg_svc)))
 	(assert-list-eq "both dropped, of as many" (list (str-as-num (first sg_snaps)) (str-as-num (first sg_snaps)))
 		(list (storage-snapshot-drop "one" sg_svc) (storage-snapshot-drop "two" sg_svc)))
