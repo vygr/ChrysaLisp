@@ -944,7 +944,13 @@ file at once.
 	`ffi` line and build again. An `ffi` of a function with no native yet
 	throws at boot, every node stops, the builder too. If a build is stuck
 	on one, take the line out, let the node's timeout end it, build, put it
-	back.
+	back. A native of `lib/` that a file every task reads uses, as
+	`lib/text/regexp.inc` uses `regexp-search` and `root.inc` imports it,
+	is never bound as that file is read: an install from the snapshot
+	starts nodes that read it before the native is made, and every one
+	stops, `(ffi path [sym flags]) wrong_types`. It is looked up when it is
+	first wanted, `(ffi "lib/text/regexp_search")` as a pattern compiles,
+	and kept (2026-12-11, the x64 and the Pi stuck in `make install`).
 
 *	**A new host function** goes last in `host_os_funcs` of each
 	`src/host/pii_*.cpp`, its place its index, and last of the `:virtual`
