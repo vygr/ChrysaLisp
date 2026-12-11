@@ -415,27 +415,18 @@
 			;no match yet: a thread starts here, where one may
 			(assign '((:rsp slot_way) (:rsp slot_curn)) '(:r9 :r10))
 			(vpif '(:r9 /= 0) '(:r10 = 0))
-				;no thread running: on to the next place the first set allows
-				(loop-start 'skip)
-					(assign '((:rsp slot_si) (:rsp slot_tl)) '(:r9 :r11))
-					(breakif '(:r9 >= :r11) 'skip)
-					(assign '((:rsp slot_text)) '(:r12))
-					(vp-add-rr :r9 :r12)
-					(assign '((:r12 +str_data ub) (:rsp slot_first)) '(:r1 :r0))
-					(call :str :bfind '(:r0 :r1) '(& & :r2))
-					(assign '((:rsp slot_way)) '(:r9))
-					(vpif '(:r9 = 1))
-						(breakif '(:r2 >= 0) 'skip)
-					(else)
-						(breakif '(:r2 < 0) 'skip)
-					(endif)
-					(assign '((:rsp slot_si)) '(:r9))
-					(vp-add-cr 1 :r9)
-					(assign '(:r9) '((:rsp slot_si)))
-				(loop-end)
+				;no thread running: on to the next place the first set allows, by
+				;one native skip, a character in the class, or one not in it
+				(assign '((:rsp slot_text) (:rsp slot_first) (:rsp slot_si)) '(:r0 :r1 :r2))
+				(vpif '(:r9 = 1))
+					(call :str :bskipn '(:r0 :r1 :r2) '(& & :r2))
+				(else)
+					(call :str :bskip '(:r0 :r1 :r2) '(& & :r2))
+				(endif)
+				(assign '(:r2) '((:rsp slot_si)))
 				;the first set takes a character, so none at the end
-				(assign '((:rsp slot_si) (:rsp slot_tl)) '(:r9 :r11))
-				(breakif '(:r9 >= :r11) 'places)
+				(assign '((:rsp slot_tl)) '(:r11))
+				(breakif '(:r2 >= :r11) 'places)
 			(endif)
 			;the character before the place, a space at the start of the text
 			(assign '((:rsp slot_si) (:rsp slot_text)) '(:r9 :r11))
