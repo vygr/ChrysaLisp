@@ -114,8 +114,7 @@ that is fundamental to the OS.
       `class/lisp/class.vp`), the calls an error's `Frame:` is read from.
       Everything else a task has is shared, from `root.inc`: a library
       common enough for every task goes there, read once for all. There is
-      no file of each task's to read; `class/lisp/task.inc` is kept through
-      8.0 only for an older boot image, which reads it.
+      no file of each task's to read.
 
 *   **System Bootstrapping via Root Injection:** The GUI service is a prime
     example of this architecture in action. Upon initialization, it
