@@ -12,11 +12,15 @@ default: windows_all
 # The GUI driver, sdl3 unless told otherwise, make -f Makefile.mingw GUI=sdl
 GUI ?= sdl3
 
-# Dependencies
-SDL2_PATH := $(CURDIR)/deps/SDL2-2.30.3/x86_64-w64-mingw32
-SDL2_MIXER_PATH := $(CURDIR)/deps/SDL2_mixer-2.8.0/x86_64-w64-mingw32
+# Dependencies, the SDL packages for MinGW, each in a folder of its
+# version: in deps/ of the tree, or where CHRYSALISP_DEPS says, in the
+# environment or on the command line, so trees beside each other share one
+# copy, export CHRYSALISP_DEPS=$HOME/somewhere/deps
+CHRYSALISP_DEPS ?= $(CURDIR)/deps
+SDL2_PATH := $(CHRYSALISP_DEPS)/SDL2-2.30.3/x86_64-w64-mingw32
+SDL2_MIXER_PATH := $(CHRYSALISP_DEPS)/SDL2_mixer-2.8.0/x86_64-w64-mingw32
 SDL3_VERSION := 3.4.16
-SDL3_PATH := $(CURDIR)/deps/SDL3-$(SDL3_VERSION)/x86_64-w64-mingw32
+SDL3_PATH := $(CHRYSALISP_DEPS)/SDL3-$(SDL3_VERSION)/x86_64-w64-mingw32
 
 ifneq ($(filter sdl3 raw3,$(GUI)),)
 SDL_CFLAGS := -I$(SDL3_PATH)/include
@@ -43,13 +47,18 @@ $(HOST): LDFLAGS += -lmfuuid -lole32
 win_dirs:
 	@mkdir -p obj/$(CPU)/$(ABI)/$(OS) $(OBJ_DIRS)
 
+#a package, (call fetch,folder,url), fetched and unpacked once: under a
+#name of its own, then given its folder's, so two trees building at once
+#never unpack into the same one
+fetch = [ -d $(CHRYSALISP_DEPS)/$(1) ] || (t=$$(mktemp -d $(CHRYSALISP_DEPS)/.fetch.XXXXXX) && curl -fsSL $(2) -o $$t/p.tar.gz && tar -C $$t -xzf $$t/p.tar.gz && { [ -d $(CHRYSALISP_DEPS)/$(1) ] || mv $$t/$(1) $(CHRYSALISP_DEPS)/$(1); }; r=$$?; rm -rf $$t; exit $$r)
+
 #deps is a folder as well, so make has to be told this is not a file to check
 .PHONY: deps
 deps:
-	mkdir -p deps
-	[ -d $(SDL2_PATH) ] || (curl -L https://github.com/libsdl-org/SDL/releases/download/release-2.30.3/SDL2-devel-2.30.3-mingw.tar.gz -o deps/SDL2.tar.gz && tar -C deps -xzf deps/SDL2.tar.gz)
-	[ -d $(SDL2_MIXER_PATH) ] || (curl -L https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.0/SDL2_mixer-devel-2.8.0-mingw.tar.gz -o deps/SDL2_mixer.tar.gz && tar -C deps -xzf deps/SDL2_mixer.tar.gz)
-	[ -d $(SDL3_PATH) ] || (curl -L https://github.com/libsdl-org/SDL/releases/download/release-$(SDL3_VERSION)/SDL3-devel-$(SDL3_VERSION)-mingw.tar.gz -o deps/SDL3.tar.gz && tar -C deps -xzf deps/SDL3.tar.gz)
+	mkdir -p $(CHRYSALISP_DEPS)
+	$(call fetch,SDL2-2.30.3,https://github.com/libsdl-org/SDL/releases/download/release-2.30.3/SDL2-devel-2.30.3-mingw.tar.gz)
+	$(call fetch,SDL2_mixer-2.8.0,https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.0/SDL2_mixer-devel-2.8.0-mingw.tar.gz)
+	$(call fetch,SDL3-$(SDL3_VERSION),https://github.com/libsdl-org/SDL/releases/download/release-$(SDL3_VERSION)/SDL3-devel-$(SDL3_VERSION)-mingw.tar.gz)
 
 #hostenv notes which GUI driver this is, so a change of GUI= links the host again
 windows_all: deps win_dirs hostenv $(HOST)
