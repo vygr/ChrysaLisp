@@ -56,18 +56,19 @@ docs/diagrams/pipe_line.cwb
 The distributed pipe functionality is primarily managed by components found in
 `lib/task/pipe.inc` and `lib/task/cmd.inc`.
 
-1. **`pipe-split cmdline_string -> list_of_commands`** (from
+1. **`pipe-split cmdline_string -> ((mode cmd) ...)`** (from
    `lib/task/pipe.inc`):
 
     * This crucial Lisp function is responsible for parsing a raw command-line
-      string into a list of individual command segments.
+      string into a list of command segments, each with its mode (run or pin).
 
     * It correctly handles quoted arguments, ensuring that pipe symbols (`|`)
       or other special characters within quotes are treated as part of an
       argument and not as pipeline separators.
 
     * For example, `pipe-split "grep -e \"hello | world\" file.txt | sort"`
-      would likely produce `("grep -e \"hello | world\" file.txt" "sort")`.
+      produces `((4 "grep -e \"hello | world\" file.txt") (4 "sort"))`, with
+      the mode 4 for run and 3 for pin.
 
 2. **The `Pipe` Lisp Class** (from `lib/task/pipe.inc`):
 
@@ -128,13 +129,14 @@ The distributed pipe functionality is primarily managed by components found in
           *first* command in the pipeline.
 
         * `:close()`: Initiates a graceful shutdown of the pipeline, waiting
-          for all stderr streams to report they have stopped.
+          for the stdout and stderr streams to stop, with no time limit.
 
         A `Pipe` that is let go of without `:close()` ends its stdin and
         waits, with no time limit, for what the commands say to stop. That
         is at once for commands that end when their stdin does. For one
         that will not end, `:close()` or `:abort()` it, or the task waits
-        for ever. `pipe-run` closes its pipe if the output function throws.
+        for ever. If the output function throws, `pipe-run` aborts its pipe
+        and throws the error on.
 
 3. **`pipe-run cmdline_string [&optional output_function]`** (from
    `lib/task/pipe.inc`):
@@ -192,8 +194,8 @@ The distributed pipe functionality is primarily managed by components found in
     * It captures all output (stdout and stderr from `pipe-run` if it errors)
       into a string.
 
-    * It prepends the `reply_key` (followed by a newline) to this captured
-      output string.
+    * It writes the `reply_key` at the front of the output, as one long,
+      raw, then the captured output string.
 
     * It sends the combined string back to the specified reply mailbox.
 
@@ -269,8 +271,9 @@ options.
           pattern/metadata.
 
         * `grep-stream`: Reads a stream line by line, applies `(. search
-          :match? line pattern meta)`, and prints matching lines. Handles
-          `-m` (markdown mode) by skipping "```" code blocks.
+          :match? line meta)`, the line lowered with `-i`, and prints
+          matching lines. Handles `-m` (markdown mode) by skipping "```"
+          code blocks.
 
         * `grep-file`: Reads a file line by line. If a match is found,
           prints the filename and stops for that file. Also handles `-m`.
@@ -299,25 +302,27 @@ options.
 
         * Performs a two-pass scan of a single Lisp file.
 
-        * Pass 1: Collects all `(defun ...)` and `(defmacro ...)`
-          definitions into `defs_map` (name -> line number) and all
-          potential function/macro uses into `uses_map` (name -> list of
-          usage line numbers) using regex matching.
+        * Pass 1: Reads the file as a parsed tree, `(tree-read)`, so what is
+          in a comment or a string is not looked at, and collects all
+          `(defun ...)` and `(defmacro ...)` definitions into `defs_map`
+          (name -> line number) and every other use of a name into a list of
+          uses, each with its line, the definition it is in and whether it
+          heads its form.
 
-        * Pass 2: Iterates through `uses_map`. For each used name, if it's in
-          `defs_map`, it checks if any usage line number is less than its
-          definition line number. If so, it prints a forward reference
-          warning.
+        * Pass 2: Iterates through the uses. For each used name, if it's in
+          `defs_map`, a use above its definition line and heading its form
+          prints a forward reference warning, and a function in its own
+          definition is told it "calls itself".
 
     * **Distribution:**
 
         * If multiple files are specified (or read from stdin), `forward`
           uses `pipe-farm`.
 
-        * It constructs new `forward` command lines for each input file
-          (e.g., `forward <filepath>`).
+        * It constructs new `forward` command lines, each a batch of up to
+          `-j` files, e.g. `forward -j 8 "file1.lisp" "file2.lisp"`.
 
-        * Each worker `forward` instance processes its assigned file using
+        * Each worker `forward` instance processes its batch of files with
           the `work` function and prints any warnings. The main `forward`
           collects and prints this output.
 
@@ -349,8 +354,9 @@ options.
               -h`, `cat -h`, etc.) with the `-h` option to capture their
               help output for inclusion in the [`commands.md`](../reference/commands.md) documentation.
 
-            * The scanning of source files for doc strings is done
-              sequentially by the main `make-docs` process.
+            * The scanning of source files for doc strings is done by the
+              `docs` command, `docs -j 8` over all the files, which farms
+              the work in batches of 8 with `pipe-farm`.
 
         * **Cross-Platform Builds (`make-platforms`, etc.):** These
           functions iterate through supported CPU/ABI combinations and

@@ -4,9 +4,9 @@ An app that draws a picture, or works out a lot of numbers, can do it on the
 nodes of the CPU or on the GPU, and has a button to say which. There is one
 way to do that, and this is it. Sections 1 to 3 are the model, section 4 the
 kinds of job, and section 5 the library that has it all, which an app holds:
-no app writes a farm of its own. Eleven apps are on it: Surface, Raymarch,
-Eyes, Mandelbrot, Digits, Canvas, Bubbles, Opcodes, Mesh, Flight and the
-Network Map.
+no app writes a farm of its own. Fifteen apps are on it: Surface, Raymarch,
+Eyes, Mandelbrot, Digits, Canvas, Bubbles, Opcodes, Mesh, Flight, the
+Network Map, Drive, Water, Space and Motion.
 
 What it stands on is in other documents, and they are worth having read:
 
@@ -38,16 +38,17 @@ a child that has gone. The button changes which child the farm is made of and
 how many jobs a frame is cut into, and that is all it changes:
 
 ```vdu
-(setq jobs (if (eql mode :gpu)
-	(Jobs +shader_shade_child
-		(elem-get select +select_task) (elem-get select +select_reply) 1 :t)
-	(Jobs +shader_tile_child
-		(elem-get select +select_task) (elem-get select +select_reply) (list +max_int 1 1) :t)))
+(def this :kind :gpu :jobs (Jobs +shader_shade_child
+	(elem-get mboxes +rt_mbox_task) (elem-get mboxes +rt_mbox_reply) 1 :here))
+(def this :kind :cpu :ready :t :jobs (Jobs +shader_tile_child
+	(elem-get mboxes +rt_mbox_task) (elem-get mboxes +rt_mbox_reply)
+	(list +max_int 1 1) :t))
 ```
 
-That is from `apps/demos/raymarch/app.lisp`. The first is one child. The
-second is a herd, a child for each node of this machine. Both are given `:t`
-for `away`, of which more below.
+That is from `Render-shade` in `lib/gpu/render_farm.inc`. The first is one
+child, `:here` on this node, the whole frame given to it. The second is a
+herd, a child for each node of this machine. The herd's children are given
+`:t` for `away`, of which more below.
 
 Why only the one way:
 
@@ -496,9 +497,10 @@ kinds, and what they share is the class `Render`:
 * `(. render :how)` is a line of status: what drew the last frame, and how
   long it took.
 
-* `(. render :gpu?)` is `:t` when the next frame is the GPU's, the only one
-  that draws passes. `(. render :size)` is a frame's width and height in
-  pixels, and `(. render :files)` the render's own two shader files.
+* A `Render-tris` has three of its own: `(. render :gpu?)` is `:t` when the
+  next frame is the GPU's, the only one that draws passes; `(. render
+  :size)` is a frame's width and height in pixels; and `(. render :files)`
+  the render's own two shader files.
 
 ### Sub-frames
 

@@ -29,8 +29,10 @@
 ;   a ring has a point only where the edge it follows changes.
 ;
 ; The work of a band is native code, lib/math/lisp.vp: (poly-band),
-; (poly-cuts) and (poly-lines), each with the Lisp it was written from
-; beside it, a -ref, which a test holds it to. All else is Lisp. No function here calls itself.
+; (poly-cuts), (poly-lines), (poly-rings), (poly-scan), (poly-setup) and
+; (poly-hit). Each but (poly-setup) has the Lisp it was written from
+; beside it, a -ref, (poly-hit-ref?) for (poly-hit), which a test holds
+; it to. All else is Lisp. No function here calls itself.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./vector.inc")

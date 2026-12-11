@@ -91,6 +91,9 @@ The why and more of each: `docs/ai_digest/lisp_traps.md` and
 	{abcdef}) 4 1)` is `("d" "c" "b")`. `reduce` and `filter`, and
 	`filter!`, are of one sequence. The lambda takes one argument a
 	sequence: `(# (!))` takes none, and fails.
+	`(lines! f stream)` is a `some!` of a stream's lines: it stops at the
+	first line `f` gives other than `:nil`, and gives that; to walk every
+	line, `f` gives `:nil`.
 
 *	**`(slice s i j)` takes the same range, and copies.** The end not
 	taken, a negative index from the end, a start past the end backwards:

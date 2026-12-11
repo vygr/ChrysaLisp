@@ -168,8 +168,9 @@ will not take this one's sync says `refused`, and is not run on.
    machine, runs the command line, leaves what it said, stops the nodes it
    started and goes.
 
-3. With `-b` a session before that one runs `make` and `make all boot`, so
-   the one that follows is on the new boot image. For a change to VP code.
+3. With `-b` a session before that one runs `make`, `make all boot` and
+   `make apps`, so the one that follows is on the new boot image. For a
+   change to VP code.
 
 4. A line for each machine comes back.
 
@@ -222,7 +223,8 @@ round a `run` task stands.
 ## The parts
 
 * `lib/rack/rack.inc`: `(rack-run cmdline [make_first leave_out gone user
-  tree]) -> (line ...)`, and `(rack-fresh phases [user]) -> str`, the
+  tree gui all skip only said emu node_count]) -> (line ...)`, and
+  `(rack-fresh phases [user gui asker emu node_count]) -> str`, the
   sessions of one machine. Each session has a pair of files of its own in
   `/tmp`, so a rack run can be going inside a session of another, which is
   how `tests/solo/test_rack.lisp` tests it: a node with a system id of
@@ -236,5 +238,5 @@ round a `run` task stands.
   member are given their work in are under `/tmp`.
 * One rack run on a machine at a time, a session's files are the machine's.
 * A machine that does not come level is not run on, and says so. One that
-  does not answer in 6 minutes is `no reply`.
+  does not answer in about 30 minutes (1770 s) is `no reply`.
 * A test of it. It needs more than one machine.

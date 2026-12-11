@@ -371,7 +371,7 @@ on a pixmap, with a depth buffer.
 `(shader-vp-pipeline vertex pixel)` checks the two go together and gives the
 pipeline. `(shader-vp-depth width height)` is a depth buffer with nothing in
 it, a new one for each frame. `(shader-vp-draw-tris pipeline verts tris
-pixmap depth [vvals pvals cull tri_size x y x1 y1])` draws.
+pixmap depth [vvals pvals cull tri_size x y x1 y1 depth_y])` draws.
 
 * `verts` is a `floats`, the attrs of a vertex one after another. `tris` is a
   `nums`, three numbers of vertices for each triangle, the first three of
@@ -449,7 +449,8 @@ by `(canvas-attach)`.
 ```
 
 * A job is a strip. It names the two shader files, and lists what is drawn,
-  `draws`, each a `(mesh vblock pblock [y y1])`, the number of a mesh, the
+  `draws`, each a `(mesh vblock pblock [y y1 tfiles sfiles])`, the number of
+  a mesh, or `(mesh inst)` with the number of the mesh of its instances, the
   blocks of `(shader-pack)` for the two shaders, and, if the app knows, the
   rows of the frame the mesh may be on. A child whose strip is none of those
   rows does nothing for that mesh, it does not place its vertices.
@@ -479,10 +480,10 @@ children it is 8, 6 and 5ms, and 90, 73 and 64ms.
 A native function gives the other tasks of its node a turn as it goes, a
 shader does not hold a node for as long as it runs. The triangle fill counts
 its work, a pixel is 1 and a triangle 32, and gives way every 16,384. A tile
-of a pixel shader gives way every 4,096 pixels. The vertex function gives
-way every 2,048 vertices. It costs next to nothing, all that such a function
-keeps from one pixel to the next is in its frame, so at the top of a row
-there is nothing in a register to save.
+of a pixel shader gives way every 4,096 pixels. The vertex function looks
+at the clock every 256 vertices and gives way if its slice is up. It costs
+next to nothing, all that such a function keeps from one pixel to the next
+is in its frame, so at the top of a row there is nothing in a register to save.
 
 ### Triangles on the GPU
 
@@ -498,14 +499,14 @@ of `lib/gpu/compute.inc`.
 (defq pixels (gpu-take-pixels ticket (* width height 4)))
 ```
 
-`(shader-gpu-pair vertex pixel [cull])` gives a pair the GPU can draw with,
-`:nil` if this node has none. `(gpu-mesh verts)` puts the vertices of a mesh
-on the GPU, the once, and a frame names the mesh and sends none of it.
+`(shader-gpu-pair vertex pixel [cull flat])` gives a pair the GPU can draw
+with, `:nil` if this node has none. `(gpu-mesh verts)` puts the vertices of
+a mesh on the GPU, the once, and a frame names the mesh and sends none of it.
 `(gpu-draw-frame draws)` is a frame, a list of `(pair mesh vblock pblock
-[pictures])`, and `(gpu-frame-jitter frame jx jy)` the same frame moved a
-part of a pixel, 16.16, x right and y up: the GPU moves its viewport so and
-tells the pixel shader, `(jitter)`, so one frame made is given as several,
-each moved its own way. `(gpu-draw target frame)` draws it into a target of
+[pictures inst])`, and `(gpu-frame-jitter frame jx jy)` the same frame moved
+a part of a pixel, 16.16, x right and y up: the GPU moves its viewport so and
+tells the pixel shader, `(jitter)`, so one frame made is given as several, each
+moved its own way. `(gpu-draw target frame)` draws it into a target of
 `(gpu-target width height)`, cleared first, what is nearest is what is seen.
 It gives 0 while a pair is still being built, try again, `:nil` for a frame
 that can not be drawn, and a ticket, of which `(gpu-take-pixels ticket len
@@ -537,12 +538,13 @@ be a level out.
 The host has the calls for it in its GPU table,
 [`docs/ai_digest/host_interface.md`](host_interface.md). A pair is made from the code of the two
 stages and a layout, a byte for how many attrs a vertex has, a byte for the
-cull, and the pixel shader's blend, a byte for the floats of each attr, and a
-byte for how many pictures the pixel shader reads, and the driver makes a
-pipeline with a depth test, see Shades for the blends. A
-frame is given to it as the one block, a count, then for each thing drawn
-its pair, its mesh, the lengths of the two blocks, the blocks, and its
-pictures. `src/host/gpu_sdl3.cpp`.
+cull, and the pixel shader's blend, a byte for the floats of each attr, a
+byte for how many pictures the pixel shader reads, a byte for how many of
+the attrs are an instance's, and a bit for each picture it reads filtered,
+and the driver makes a pipeline with a depth test, see Shades for the
+blends. A frame is given to it as the one block, a count, then for each
+thing drawn its pair, its mesh, the lengths of the two blocks, the blocks,
+and its pictures. `src/host/gpu_sdl3.cpp`.
 
 The edges of triangles are smoothed by the GPU's own means. The driver
 draws a frame into a target with 4 samples a pixel, where the device has
@@ -581,13 +583,10 @@ This is `lib/gpu/shaders/moon_lit.shader`, less its comments.
 
 ```vdu
 (deftexture surface)
-(definput :vec3 sun)
-(definput :vec3 haze)
-(definput :vec3 above)
-(definput :float rise)
+(definput :vec3 sun haze above)
+(definput :float rise bright)
 (defvarying :vec2 uv)
 (defvarying :vec3 facing)
-(defconst bright 1.5)
 (defun main :vec4 (:vec2 frag)
 	(defq sky (mix haze above (pow rise 0.6))
 		tint (:xyz (texture surface uv))
@@ -858,7 +857,7 @@ and stops at a ring that is all inside the set. A CPU child reads the
 kernel's text from the app's system by its @Source, `(shader-from-text)`.
 Each child draws its square on the app's pixels, in shared memory. The farm
 is closed when the other takes over, and when the picture has stood still
-for 2 seconds, short of the 5 a child waits for work before it goes, so the
+for 3 seconds, short of the 5 a child waits for work before it goes, so the
 app never has a farm whose children may have gone; the next move makes a new
 one. On an Apple M4 Max, 800 by 800 at the start, a picture is 4 to 5.4ms by
 the GPU's child, 60ms the first, its kernel's build in that, and 54 to 57ms
@@ -881,9 +880,9 @@ the x64 by MSL and on the Pi by SPIR-V.
 the same for a list of forms, and `(shader-read stream)` gives the forms from
 a stream. A fault in the source is thrown as an error with the form at fault.
 
-The program is a list, `(inputs consts globals funcs)`, in which every
-expression carries its type. That tree is all a back end is given. The layout
-of it is in the comments at the head of `lib/gpu/shader.inc`.
+The program is a list, `(inputs consts globals funcs stage key text)`, in
+which every expression carries its type. That tree is all a back end is
+given. The layout of it is in the comments at the head of `lib/gpu/shader.inc`.
 
 ## The shader Command
 
@@ -901,8 +900,8 @@ shader -t spirv -o surface.spv apps/demos/surface/surface.shader
 ```
 
 The targets, `-t`, are `glsl`, the default, `msl`, `spirv`, `vp`, the VP
-assembler source of the native code back end, `cpu`, the Lisp the CPU back
-end runs, and `tree`, the checked and typed tree every back end is given.
+assembler source of the native code back end, and `tree`, the checked and
+typed tree every back end is given.
 `-v` gives the vertex shader that goes with every fragment shader, for `msl`
 and `spirv`. `-o file` writes to a file.
 
@@ -1099,10 +1098,10 @@ To get at the pixels the GPU drew into a texture, swap the other way,
 `(. canvas :swap +swap_read)`. A swap with a negative number reads the
 texture back into the pixmap.
 
-The driver of a GUI on SDL3 is `src/host/gui_sdl3.cpp`, built with `make gui
-GUI=sdl3`. `make gui` builds the SDL2 driver again, which has no texture the
-GPU can draw into, and an app's triangles are then read back, or drawn by
-the CPU.
+The driver of a GUI on SDL3 is `src/host/gui_sdl3.cpp`, built by `make` with
+SDL3 found on the machine, or `make GUI=sdl3`. `make GUI=sdl` builds the
+SDL2 driver, which has no texture the GPU can draw into, and an app's
+triangles are then read back, or drawn by the CPU.
 
 SDL2 and SDL3 share the names of their calls, so one program can not link
 both, and the sdl3 GUI driver comes with an AUDIO driver of its own,
@@ -1171,8 +1170,8 @@ system is written in, and the assembler turns it into code for the CPU of the
 node, ARM64, x86_64, RISC-V, or the VP64 of the emulator. The source and the
 function are kept under `obj/`, in `lib/gpu/jit/`, named by a hash of the
 source. The first task to ask for a program assembles it, under a lock, and
-every task on that machine after that just binds to it. The raymarch shader is
-2,460 lines of VP, assembles in 14ms, and is 10KB of ARM64 code.
+every task on that machine after that just binds to it. The raymarch shader
+is about 2,330 lines of VP, assembles in 14ms, and is 10KB of ARM64 code.
 
 ### A file is known by a hash of it
 
@@ -1235,7 +1234,7 @@ How the code is laid out.
 * There is no recursion in the language, so every parameter and local of
   every function is given a slot of its own in one frame, 8 bytes for each
   float or int. The frame is the string the caller gives, so none of it is on
-  the task's stack. The frame for the raymarch shader is 2,056 bytes.
+  the task's stack. The frame for the raymarch shader is 2,072 bytes.
 * A function is a label, and a call is a `vp-call`. The args are stored to the
   parameter slots of the callee, and the result is read back from its result
   slot.
@@ -1249,12 +1248,11 @@ How the code is laid out.
 * A `(break)` is a jump, a `(return)` is a store and a jump, a test is a
   branch on the float or int compare. `and` and `or` stop at the first arg
   that settles them.
-* `sin` and `cos` call `:sys_math :d_sin`, `exp` and `log` `:d_exp` and
-  `:d_log`, and `pow` `:sys_math :d_pow`, of the double of the single, and
-  the answer is made the nearest single. `tanh` calls `:sys_math :f_tanh`,
-  of the single as it is, and `asin` `acos` `atan` and `atan2` their own
-  `:f_` functions, the floats' own, so the two agree to the bit.
-  `floor`, `fract` and `mod` are built from a convert to int and back.
+* `sin` `cos` `exp` `log`, `tanh` `asin` `acos` `atan` and `atan2` call the
+  `:f_` functions of `:sys_math`, of the single as it is, the floats' own,
+  so the two agree to the bit. `pow` alone is `:sys_math :d_pow`, of the
+  double of the single, and the answer is made the nearest single. `floor`,
+  `fract` and `mod` are built from a convert to int and back.
 
 It has one limit the others do not. An expression that holds more than 16
 floats at once, counting each component, has no register for the next, and is
@@ -1289,7 +1287,7 @@ Floats below, and the Lisp back end that was the reference while the language
 was made is gone: the tests check the native code against what is worked out
 by hand, the matrix library, and itself drawn each way it can be.
 
-The test module, 157 tests, passes on ARM64 macOS, ARM64 Linux on a Pi 4,
+The test module, 397 tests, passes on ARM64 macOS, ARM64 Linux on a Pi 4,
 x86_64 macOS, RISC-V 64 and LoongArch 64 Linux under QEMU, and the VP64
 emulator, so the VP back end has made working code through all five
 translators.
@@ -1405,8 +1403,9 @@ sliders say by then.
 
 On an Apple M4 Max, 16 nodes, a 640 by 480 frame at the default settings takes
 from 76 to 96ms, 10 to 13 frames a second, with no GPU. The same demo on the
-interpreted CPU back end took about 550ms for a 320 by 240 frame. Reading and
-checking the shader, 205 lines, takes about a millisecond.
+interpreted CPU back end took about 550ms for a 320 by 240 frame. Reading
+and checking the shader, 212 lines with its import, 167 of its own, takes
+about a millisecond.
 
 The app is in the Demos list of the launcher, as surface.
 
@@ -1420,9 +1419,10 @@ The app is in the Demos list of the launcher, as surface.
 * The native functions are never removed from `obj/`, one is left for each
   version of each shader that has been run.
 * Tasks that ask for the same native function at the same moment are held
-  apart by the lock service, as `(jit)` is. The login app, the TUI and the
-  test suite start it. With no `@Lock` service running, 16 children starting
-  together from a cold cache read each other's half written files.
+  apart by the lock service, as files the tasks of a machine share are. The
+  login app, the TUI and the test suite start it. With no `@Lock` service
+  running, 16 children starting together from a cold cache read each other's
+  half written files.
 * A tile gives way to the other tasks of its node every 4,096 pixels, but a
   pixel that is a great deal of work is still a long time, so keep tiles
   small.
@@ -1440,8 +1440,8 @@ The app is in the Demos list of the launcher, as surface.
 * Rendering as a service for a node with no GPU is deferred.
 * No host draws triangles with the GLSL pair. They are drawn as native
   code, and on the GPU through Metal and Vulkan.
-* A texture is read at its nearest pixel. No blend of neighbours, no mip
-  levels.
+* A texture is read at its nearest pixel, or with `:mip` blended of the four
+  round it; the native back end has no half-size copies.
 * The Mesh demo has no textures, and there is no viewer of `.obj` files with
   their maps.
 * Reading back a canvas the GPU has drawn triangles into,

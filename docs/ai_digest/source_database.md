@@ -120,10 +120,10 @@ docs/diagrams/source_db_pipeline.cwb
 
 ### 1. Staleness Verification
 
-Before loading, `files-classes-info` checks if either `class_db.tre` or
-`func_db.tre` is older than any of the source files returned by
-`files-all-vp-source`. If either file is stale or missing, the rebuild pipeline
-is triggered.
+Before loading, `files-classes-info` checks whether `class_db.tre` is older
+than any of the `.vp` files returned by `files-all-vp-source`, the `class.inc`
+files, or the library file. If it is stale or missing, the rebuild pipeline is
+triggered, and `func_db.tre` is made with it.
 
 ```file
 lib/files/info.inc "(defun files-classes-info" ""
@@ -196,8 +196,9 @@ Loads the function database, returning the `func_db` `Fmap`.
 
 ### `(files-all-vp-source)`
 
-Collects and topologically sorts all non-app `.vp` source files based on their
-internal `include` and `import` dependencies, returning an ordered list.
+Collects and topologically sorts all the tree's `.vp` files, the apps' among
+them, based on their internal `include` and `import` dependencies, returning an
+ordered list.
 
 ```file
 lib/files/info.inc "(defun files-all-vp-source" ""

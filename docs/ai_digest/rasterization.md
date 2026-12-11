@@ -98,7 +98,9 @@ of "Edges". An `Edge` structure contains:
 
 * `ye`: End Y scanline.
 
-* `w`: Inverse slope (*dx/dy*).
+* `w`: Winding direction, +1 or -1.
+
+* `dda`: Inverse slope (*dx/dy*).
 
 **Clipping Logic:**
 
@@ -136,11 +138,11 @@ resolution. For every physical pixel row, it processes 8 "Virtual" rows.
 
 **Jittered Sampling:**
 
-It uses a look-up table (`sample_offsets`) containing 8 specific sub-pixel
-offsets (e.g., 0.25, 0.875). As the edges are processed on the virtual
-scanlines, their X positions are jittered by these offsets. This converts
-aliasing patterns (stair-steps) into noise, which looks smoother to the
-human eye.
+It uses a look-up table (`sample_offsets`) holding the eight sample
+positions across a pixel (0.25, 0.875, 0.5, ...) less 0.4375, in 16.16
+fixed. As the edges are processed on the virtual scanlines, their X
+positions are jittered by these offsets. This converts aliasing patterns
+(stair-steps) into noise, which looks smoother to the human eye.
 
 **The Coverage Buffer:**
 
@@ -173,7 +175,7 @@ The main loop iterates from the top of the dirty region to the bottom.
 
 	 * It applies the XOR bitmask to `canvas_coverage`.
 
-4. **DDA Step:** `x = x + w` (Move X by the slope) for all active edges.
+4. **DDA Step:** `x = x + dda` (Move X by the slope) for all active edges.
 
 5. **Retire:** Edges where `y == ye` are removed.
 

@@ -41,7 +41,7 @@ To find one, `sys/lisp.inc` has:
 | `@Lock`, `@Net` | one to a network: one machine may run several, a desktop and a rack member say, each with its own | if none is listed |
 | `@Source` | one to a system; two networks of one machine that are linked share one | if none is listed, giving way, below |
 | `@Audio`, `@Voice`, `@Clipboard` | one to a desktop: each desktop has its own screen, speaker and microphone | if this node has none, `(mail-here)` |
-| `@Gui` | one to a desktop: two desktops at once on a machine are allowed, for two screens, `run.sh -g`. Each also says `Gui`, which only its own node sees, so a task there finds its own desktop's | if this node has none |
+| `@Gui` | one to a desktop: two desktops at once on a machine are allowed, for two screens, `run.sh -g`. Each desktop's task finds its own by `(mail-here "@Gui")`, the `@Gui` on its node | if this node has none |
 | `*Mesh` | one to a machine's Net service | by the Net service |
 | `*Chat`, `*Call`, `*Whiteboard` | one to each that offers itself | by the app |
 

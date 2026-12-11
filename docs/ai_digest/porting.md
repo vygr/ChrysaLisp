@@ -112,7 +112,8 @@ audio) must be native to the new host.
       and `host_audio_funcs` arrays.
 
     * `host_os_funcs`: Core OS services like file I/O, memory mapping, time,
-      process exit (see [`host_os.md`](../reference/vp_classes/host_os.md), `sys_pii.md`).
+      process exit (see [`host_os.md`](../reference/vp_classes/host_os.md)
+      and the `src/host/pii_*.cpp` files).
 
     * `host_gui_funcs`: GUI operations like window creation, drawing
       primitives, event polling (see [`host_gui.md`](../reference/vp_classes/host_gui.md),
@@ -121,9 +122,9 @@ audio) must be native to the new host.
     * `host_audio_funcs`: Audio operations like init, play, stop (see
       [`host_audio.md`](../reference/vp_classes/host_audio.md), `service/audio/class.inc`).
 
-### 2.2. Makefile Adaptations (`src/host/Makefile`)
+### 2.2. Makefile Adaptations (`Makefile`)
 
-The `src/host/Makefile` needs to be modified:
+The root `Makefile` needs to be modified (`Makefile.mingw` for Windows):
 
 1. **OS and CPU Detection:**
 
@@ -174,8 +175,10 @@ files in `src/host/` for your target OS/architecture, or adapt existing ones.
 
 1. **Core OS Functions (`pii_myos_myarch.cpp`):**
 
-    * Implement all functions declared in `sys/pii.h` and exposed via the
-      `host_os_funcs` array (see [`host_os.md`](../reference/vp_classes/host_os.md), `sys_pii.md`). Examples:
+    * Implement the functions of the `host_os_funcs` array, as
+      `src/host/pii_linux.cpp` etc. do (see
+      [`host_os.md`](../reference/vp_classes/host_os.md)). `src/host/pii.h`
+      holds the shared structures. Examples:
 
         * `pii_open`, `pii_close`, `pii_read`, `pii_write`, `pii_seek`,
           `pii_stat`, `pii_remove`, `pii_unlink`, `pii_dirlist`: Use your
@@ -187,7 +190,9 @@ files in `src/host/` for your target OS/architecture, or adapt existing ones.
 
         * `pii_gettime`: Use host OS time functions.
 
-        * `pii_exit`: Use host OS process exit.
+        * The exit slot, first in `host_os_funcs`: the C library's `exit`,
+          `(void*)exit` in `src/host/pii_linux.cpp`, so there is nothing to
+          write for it.
 
         * `pii_open_shared`, `pii_close_shared`: For inter-process
           communication via shared memory, if this mechanism is used by link
@@ -266,17 +271,19 @@ files in `src/host/` for your target OS/architecture, or adapt existing ones.
 
     * For a new OS/ABI on a CPU there is already, add its case to that
       CPU's `e_call_abi`: its arg registers and the registers it trashes,
-      as `lib/trans/x86_64.vp` has AMD64 and WIN64, one body built as
-      `vpb_x86_64_amd64` and `vpb_x86_64_win64`. `lib/trans/vp.inc` binds
-      `vpb_<cpu>_<abi>` for x86_64, `vpb_<cpu>` for the rest, so a second
-      ABI of another CPU needs its name added there too.
+      as `lib/trans/x86_64.vp` has AMD64 and WIN64, one body, `(x64-body)`,
+      built as the two translators `lib/trans/x86_64_amd64` and
+      `lib/trans/x86_64_win64`. `lib/trans/vp.inc` binds the translator
+      `(trans-name)` names, in `lib/boot/image.inc`: `lib/trans/x86_64_<abi>`
+      for x86_64, `lib/trans/<cpu>` for the rest, so a second ABI of
+      another CPU needs a case added to `trans-name`.
 
     * The loader, `sys/load/init`, is called *by* the host, and starts with
       `vp-entry-abi`, the reverse: the translator's `e_entry_abi` moves
       the args from where the ABI has them to `:r0 :r1`, and sets up the VP
       stack if it is not the native one, as ARM64's is not.
 
-    * The VP64 emulator (`src/host/vp64.cpp`) in its `VP64_CALL_ABI` opcode
+    * The VP64 emulator (`src/host/vp64.cpp`) in its `call_abi` opcode
       handler performs the actual marshalling of arguments from VP
       registers to what a C function would expect, based on a generic
       understanding of C calling conventions (likely assuming a System V
@@ -355,8 +362,10 @@ translator works on those records.
   the translators.
 
 * **Translator Location:** Translators reside in `lib/trans/` as `.vp`
-  files, each a single VP function (e.g., `lib/trans/x86_64.vp`,
-  `lib/trans/arm64.vp`), built to `obj/<cpu>/<abi>/lib/trans/vpb_<cpu>`.
+  files (e.g., `lib/trans/x86_64.vp`, `lib/trans/arm64.vp`). The
+  translator is `lib/trans/<cpu>`, or `lib/trans/x86_64_amd64` and
+  `lib/trans/x86_64_win64` for x86_64, as `(trans-name)` names it, and is
+  built to `obj/<cpu>/<abi>/lib/trans/` under that name.
 
 * **Core Components of a Translator File:**
 
@@ -388,7 +397,8 @@ translator works on those records.
 1. **Copy an Existing Translator:** Start by copying the nearest translator
    (e.g., `lib/trans/arm64.vp` if your target is ARM-based, or
    `riscv64.vp` if RISC-V based, or for most load/store CPUs with a link
-   register) to `lib/trans/mycpu.vp`, and name its function `vpb_mycpu`.
+   register) to `lib/trans/mycpu.vp`, and name its function
+   `lib/trans/mycpu`, which `(trans-name)` gives for that CPU.
 
 2. **Define `reg_map`:**
 
@@ -491,10 +501,10 @@ translator works on those records.
       in `cmd/make.lisp` or `lib/asm/asm.inc` where these are defined (e.g.,
       `+supported_cpu`, `+supported_abi`).
 
-    * Add `lib/trans/vpb_mycpu` to `+boot_extras` in
+    * Add `lib/trans/mycpu` to `+boot_extras` in
       `lib/boot/image.inc`, so the VP64 boot image in `snapshot.zip`
       carries the translator and `make install` can translate to the new
-      CPU. `lib/trans/vp.inc` binds it by `*cpu*`, and the build counts
+      CPU. `lib/trans/vp.inc` binds it by `(trans-name)`, and the build counts
       `lib/trans/<cpu>.vp` among what that CPU's code depends on.
 
 2. **Compile VP Code:** Use `make CPU=mycpu ABI=myabi` to compile some
@@ -525,10 +535,11 @@ translator works on those records.
 
 * **`class/lisp/root.inc` (or similar startup file):**
 
-    * The Lisp environment often has global variables like `*os*`, `*cpu*`,
-      and `*abi*`. Ensure these are set correctly when ChrysaLisp starts on
-      the new platform. This might involve the bootstrap passing this
-      information or Lisp querying it via PII.
+    * `class/lisp/root.inc` has the functions `(os)`, `(cpu)` and `(abi)`,
+      which ask the host program what it was built for. `*cpu*` and
+      `*abi*` are the build's parameters, defaulting to those functions
+      (`compile` in `lib/asm/asm.inc`), so the build takes the new
+      platform's names from the host program it is built with.
 
 * **Conditional Code:** Review the Lisp codebase for any sections that are
   conditional on OS, CPU, or ABI, and add cases for your new platform if
@@ -541,7 +552,8 @@ As mentioned in 3.3.1, `cmd/make.lisp` needs to be aware of the new
 platform:
 
 * It uses the `*cpu*` and `*abi*` Lisp variables to determine output paths
-  and bind the correct translator, `vpb_<cpu>` from `lib/trans/`.
+  and bind the correct translator, `lib/trans/<cpu>` from `lib/trans/`, as
+  `(trans-name)` names it.
 
 * Ensure the `compile` function in `lib/asm/asm.inc` and the various
   `make-*` functions in `cmd/make.lisp` correctly handle the new platform

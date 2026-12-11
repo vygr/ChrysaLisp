@@ -81,7 +81,7 @@ lambda's arguments are populated directly with `(elem-get seq0 (!))`,
 
 (map! (lambda (name weight color) (list name weight color))
       (list names weights colors)
-      results)
+      0 -1 results)
 
 ;; results -> (("A" 10 :red) ("B" 20 :green) ("C" 30 :blue))
 ```
@@ -159,20 +159,20 @@ docs/diagrams/rocinante_slice.cwb
 
     ```vdu
     (defq results (list))
-    (defq stream (file-stream "data.log"))
 
-    ;; A two-stage pipeline with no intermediate lists:
+    ;; Two passes over the file, no intermediate lists:
     ;; 1. Collect all lines from the file that contain "ERROR".
-    (filter! (lambda (line) (found? "ERROR" line)) results 0 -1
-        (lines! (lambda (x) x) stream))
+    (lines! (lambda (line) (if (found? line "ERROR") (push results line)) :nil)
+        (file-stream "data.log"))
     ;; 2. Now, collect all lines that contain "CRITICAL".
-    (filter! (lambda (line) (found? "CRITICAL" line)) results 0 -1
-        (lines! (lambda (x) x) stream))
+    (lines! (lambda (line) (if (found? line "CRITICAL") (push results line)) :nil)
+        (file-stream "data.log"))
     ```
 
     This builds a single `results` list from two different filtering criteria
-    in two passes over the file, without ever holding the whole file or an
-    intermediate filtered list in memory.
+    in two passes over the file. Each `lines!` reads one line at a time and
+    keeps going while its function gives `:nil`, never holding the whole
+    file or an intermediate filtered list in memory.
 
 ### `reduce!`
 
@@ -199,10 +199,10 @@ and breakable loops.
 
 *   **Signature:** `(some! lambda seqs [mode start end])`
 
-*   **The "Continue-If-Eql" `mode`:** `some!` continues iterating as long as
-    the lambda's result is `eql` to `mode` (which defaults to `:nil`). The
-    moment a different value is returned, iteration stops and that value is
-    returned.
+*   **The `mode`:** With `mode` `:nil` (the default), `some!` goes on while
+    the lambda gives `:nil` and stops at the first other value, giving that
+    value back. With any other mode it goes on while the lambda gives
+    non-`:nil` and stops at the first `:nil`.
 
 *   **Replacing Predicates:** The standard Lisp predicate functions are
     trivial macros over `some!`:

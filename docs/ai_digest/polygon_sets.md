@@ -133,13 +133,13 @@ docs/diagrams/poly_sweep.cwb
 * `(poly-difference thing (poly-sweep shape points) rule 1)` is the thing
   with that rubbed out of it.
 
-The Whiteboard has this as a second way to rub out, `:rub_mode :bite` on a
-board, [`whiteboard.md`](whiteboard.md). Its default eraser still cuts a line
-where it is crossed and takes any other thing whole. What a bite does to a
-shape is as Chris told it: the shape becomes a flat polygon, the change
-is a step that undo takes back, and the shapes that are really touched are
-found by their boxes and then by what they draw. Giving each shape to a
-task of its own is not done, a bite is a millisecond or two.
+The Whiteboard rubs out this way, `:rub_mode :bite` on a board and its
+default, [`whiteboard.md`](whiteboard.md); `:rub_mode :lines` is the old
+way, a line cut where it is crossed and any other thing taken whole. What
+a bite does to a shape is as Chris told it: the shape becomes a flat
+polygon, the change is a step that undo takes back, and the shapes that are
+really touched are found by their boxes and then by what they draw. Giving
+each shape to a task of its own is not done, a bite is a millisecond or two.
 
 ## How long it takes
 
@@ -200,13 +200,13 @@ The edges are one array of whole numbers, ten to an edge, and so is all
 that passes between these, so nothing is made and thrown away for each
 band. All that is in Lisp now is `(poly-op)`, three calls.
 
-Each has the Lisp it was written from beside it in `polygon.inc`, with
-`-ref` on its name. That is not used. It is there to say what the native
-code does, and a test gives both the same bands at random, 800 of them
-with edges that end, cross, and lie along each other, and holds every
-number that comes back from one to what comes back from the other. It
-runs on every machine, so a translator that got a division or a compare
-wrong on one CPU would be seen.
+Five of the six have the Lisp they were written from beside them in
+`polygon.inc`, with `-ref` on the name; `poly-setup` has none. That is not
+used. It is there to say what the native code does, and a test gives both
+the same bands at random, 800 of them with edges that end, cross, and lie
+along each other, and holds every number that comes back from one to what
+comes back from the other. It runs on every machine, so a translator that
+got a division or a compare wrong on one CPU would be seen.
 
 How it got fast, in the order it was done:
 

@@ -53,10 +53,8 @@ requested range. The `start` is inclusive, and `end` is exclusive.
 
 ### The Optimization: Reference vs. Copy
 
-A critical feature of ChrysaLisp's `slice` implementation is **Identity
-Detection**.
-
-If you request a slice that covers the entire sequence range:
+Only a `:str` slice has **Identity Detection**. If you request a slice of a
+string that covers the entire string:
 
 ```vdu
 (slice seq 0 -1)
@@ -64,7 +62,8 @@ If you request a slice that covers the entire sequence range:
 
 The system detects that the result is identical to the source. Instead of
 allocating new memory and copying data, it simply **increments the reference
-count** of the original object and returns it.
+count** of the original object and returns it. A slice of a vector, a
+`:list` or a `:nums`, is always a new copy.
 
 ### Forcing a Copy
 
@@ -81,7 +80,7 @@ the same content.
 
 ### Common Slicing Idioms
 
-* **Identity (Ref):** `(slice seq 0 -1)`
+* **Identity (Ref, a `:str` only; a copy of anything else):** `(slice seq 0 -1)`
 
 * **Trim First/Last:** `(slice seq 1 -2)`
 

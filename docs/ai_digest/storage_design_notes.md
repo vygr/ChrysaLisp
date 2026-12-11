@@ -264,7 +264,7 @@ So:
   that they had not. "so your going with the majority wins the write ?" Yes:
   at most one side of a split can have most of the members, so a writer who
   waited for most is promised its write stays. Between two that neither had,
-  the counts, then the member's id, only so that all choose the same.
+  the counts, then the greater object name, only so that all choose the same.
 * The one that does not keep the path is kept under another name. It is
   never thrown away.
 * It only bites where both sides wrote the same path. "if I pull a laptop
@@ -430,7 +430,7 @@ always was. One of 1000 blocks or fewer is the one block it always was. An entry
 the path map is `(path hash bytes vv writer seen deleted)`.
 
 ```
-(store-make device size id member [block_size])   a new store
+(store-make device size id member [block_size label copies])  a new store
 (store-open device member) -> store               :was says who it was
 (store-put store path data [from])                (:ok entry) (:stale entry) (:full)
 (store-commit store path names bytes [from])      of blocks kept already
@@ -459,9 +459,9 @@ and a search by halves of an object of eight blocks reads four at most.
 **The service, and a gopher**, `service/storage/`, 2026-10-11. One of a name
 for a system, `@Storage` unless given another. It keeps one store and does
 what it is asked by mail, a thing at a time, so a write is all done or not
-begun as far as another asker can see. `(storage-start image [size id])`
-starts it on a file of the host or a disk, and it is not started by itself
-yet: nothing of a session changes till someone asks for it.
+begun as far as another asker can see. `(storage-start image [:size bytes
+:id str ...])` starts it on a file of the host or a disk, and it is not
+started by itself yet: nothing of a session changes till someone asks for it.
 
 An object goes to it a block at a time and comes from it so, and only the
 blocks it has not got are sent: a mail is never longer than a block and a
@@ -517,14 +517,14 @@ says the volume is OK.
 No mail yet: what one member does with what another tells it.
 
 ```
-(store-join store members [retired])   members only grow, and so do the retired
-(store-members store)                  who they are meant to be, away or not
-(store-meet store entries)             another's path map set against mine
-(store-keeps store a b)                of two written apart, which keeps the path
-(store-most? store entry)              do most members have it
-(store-other-name entry)               path~ and the start of its object's name
-(store-digest store)                   two with the same have nothing to tell
-(store-holders store name [among])     the members that keep a block
+(store-join store members [retired later])  members only grow, and so do the retired
+(store-members store)                       who they are meant to be, away or not
+(store-meet store entries)                  another's path map set against mine
+(store-keeps store a b)                     of two written apart, which keeps the path
+(store-most? store entry)                   do most members have it
+(store-other-name entry)                    path~ and the start of its object's name
+(store-digest store)                        two with the same have nothing to tell
+(store-holders store name [among copies])   the members that keep a block
 ```
 
 An entry's `seen` is the members known to have it. An entry of another's
@@ -1006,7 +1006,8 @@ Seen on the Pi's desktop: the five rows with three squares to a column,
 `5 of 5` against each object, a member that was stopped grey and "not
 there" with its blocks made up by the rest, and the line of a gopher through
 four members. Its buttons were not pressed by anyone, a copy of it on the Pi
-was made to send the gopher and stop the member by itself.
+was made to send the gopher and stop the member by itself. This was the first
+app, since replaced by the scene player, see "The app as a player" below.
 
 **A journal of the path map.** 2026-10-13, the night, Chris: "look into the
 first stage of the jornal work, so we can test and make a judgment call

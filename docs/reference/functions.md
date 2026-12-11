@@ -5897,7 +5897,7 @@ return all the dir paths
 ### files-function-info
 
 ```code
-(files-function-info [forced]) -> :nil | func_db
+(files-function-info [class_db]) -> :nil | func_db
 ```
 
 ### files-scan

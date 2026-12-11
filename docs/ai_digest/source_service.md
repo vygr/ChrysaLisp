@@ -39,7 +39,7 @@ Lisp:
 
 ```vdu
 (import {service/source/app.inc})
-(source-import {8921786E6C1619AE9B9398F23F3CD8F6} {6300000000000000DA2C6CF9EBB80719DCBD53AE46FD80D1})
+(source-import {8921786E6C1619AE9B9398F23F3CD8F6} {6300000000000000DA2C6CF9EBB80719DCBD53AE46FD80D1} {})
 (import {apps/system/netmon/child.lisp})
 ```
 
@@ -179,13 +179,13 @@ each time it is wanted, and the node's own are placed as the rest are.
 
 ## What the service gives
 
-Lisp that can be imported, `.lisp` and `.inc`, or a shader a task reads to
-run, `.shader`, by a path from the root of
-the tree, and the manifest and VP of functions. Not a path that starts with `/`
-or has `..` in it, and nothing in a user's own folder, `usr/<name>/`:
-`usr/env.inc` is the system's. The keys are files of the tree, `mesh_key` and
-`keys/`, and are never given. A request of a task for its natives starts with
-`+`, the sending system's id, its `@Source`, the build mode and the function.
+Lisp that can be imported, `.lisp`, `.inc` and a film, `.mtn`, or a shader a
+task reads to run, `.shader`, by a path from the root of the tree, and the
+manifest and VP of functions. Not a path that starts with `/` or has `..` in
+it, and nothing in a user's own folder, `usr/<name>/`: `usr/env.inc` is the
+system's. The keys are files of the tree, `mesh_key` and `keys/`, and are
+never given. A request of a task for its natives starts with `+`, the sending
+system's id, its `@Source`, the build mode and the function.
 
 A request is the mailbox to answer to and the path. The answer is `y` and the
 file's text, or `n`. The asker waits 10 seconds, `+source_wait`, on a mailbox

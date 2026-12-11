@@ -368,7 +368,7 @@
 			:nil)))
 
 (defun files-function-info (&optional class_db)
-	; (files-function-info [forced]) -> :nil | func_db
+	; (files-function-info [class_db]) -> :nil | func_db
 	(if (setd class_db (files-classes-info))
 		(with-read-lock +func_db_file
 			(tree-load (file-stream +func_db_file)))))

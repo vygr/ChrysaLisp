@@ -15,8 +15,9 @@ two trees, using them for different aspects of its existence.
 1.  **The Containment Hierarchy (The Scene Graph):** This is a *runtime* tree
     of **object instances**. It defines "what contains what" and governs the
     inheritance of properties like `:paper` and `:font`. An object finds its
-    properties by searching up its `:parent` chain. This is dynamic and
-    reflects the current state of the application.
+    properties by searching up the `:hmap`'s own parent field,
+    `+hmap_parent`, set when the view is added. This is dynamic and reflects
+    the current state of the application.
 
 2.  **The Inheritance Hierarchy (The Class VTables):** This is a
     *compile-time* tree of **class definitions**. It defines "what an object
@@ -24,17 +25,18 @@ two trees, using them for different aspects of its existence.
     copying its parent's `vtable` and then adding or overriding methods. This
     creates a complete, flattened map of all behaviors for that class.
 
-## The Nexus: The Object Instance and its Two "Magic Keys"
+## The Nexus: The Object Instance and its Two Pointers
 
 A ChrysaLisp object instance-say, a `Button` created with `(Button)`-is
 fundamentally just an `:hmap`. Its dual nature is enabled by two special,
-conventional keys that act as pointers:
+conventional pointers:
 
-*   **`:parent`**: This key is the object's link to the **Containment
-    Hierarchy**. Its value is a direct reference to *another object instance*
-    (e.g., the `Flow` widget that contains it). The `:hmap :search` function is
-    specifically aware of this key and will automatically traverse up the
-    `:parent` chain if a property isn't found locally.
+*   **`+hmap_parent`**: This is the `:hmap`'s own parent field, not a
+    `:parent` key, set when the view is added: the object's link to the
+    **Containment Hierarchy**. Its value is a direct reference to *another
+    object instance* (e.g., the `Flow` widget that contains it). The
+    `:hmap :search` function walks that field automatically if a property
+    isn't found locally.
 
 *   **`:vtable`**: This key is the object's link to the **Inheritance
     Hierarchy**. Its value is a direct reference to the *class's vtable* (e.g.,
@@ -60,13 +62,13 @@ a `(get :paper my_button)`.
 
 2.  `my_button` doesn't have a local `:paper` property set.
 
-3.  The `:hmap :search` implementation finds the `:parent` key. It
-    automatically follows this pointer to the containing `Flow` widget.
+3.  The `:hmap :search` implementation follows the object's `+hmap_parent`
+    field to the containing `Flow` widget.
 
 4.  It then recursively calls `:hmap :search` on the `Flow` for `:paper`.
 
 5.  The `Flow` also doesn't have a local `:paper`. It follows its own
-    `:parent` to the main `Window`.
+    `+hmap_parent` field to the main `Window`.
 
 6.  The `Window` has `:paper 0xffc0c0c0` defined. The search succeeds and
     returns this value.
@@ -79,14 +81,15 @@ special logic within `:hmap :search`.
 Now that the color is known, the GUI compositor must execute the button's
 draw logic via `(. my_button :draw)`.
 
-1.  The Lisp `.` macro first needs to find the correct function. It starts by
-    looking up the object's class definition: `(. my_button :vtable)`. This is
-    a direct `:hmap :pfind` on `my_button`.
+1.  The Lisp `.`, a native function, `class/lisp/lisp_mcall`, first needs to
+    find the correct function. It starts by looking up the object's class
+    definition: `(. my_button :vtable)`. This is a direct `:hmap :pfind` on
+    `my_button`.
 
 2.  This lookup immediately returns the value of the `:vtable` key, which is
     the `*class_Button*` hmap.
 
-3.  The macro then performs a second lookup: `(. *class_Button* :draw)`. This
+3.  The function then performs a second lookup: `(. *class_Button* :draw)`. This
     is a direct `:hmap :pfind` on the `*class_Button*` vtable for the `:draw`
     method.
 
@@ -101,14 +104,14 @@ operations are O(1).
 ## Conclusion: The Unifying Result
 
 A ChrysaLisp object is a simple `:hmap`. Its position in the visual scene is
-defined by its `:parent` pointer, which enables a dynamic, runtime
+defined by its `+hmap_parent` field, which enables a dynamic, runtime
 inheritance of properties. Its identity and capabilities are defined by its
 `:vtable` pointer, which enables a static, compile-time inheritance of
 behavior.
 
 The same highly optimized lookup mechanism serves both masters, demonstrating
-the power of the "Know Thyself" philosophy. The `:hmap` knows about `:parent`
-and treats it specially, while the Lisp `.` macro knows about `:vtable` and
-uses it for efficient method dispatch. This is how a single, simple structure
-elegantly and performantly participates in two distinct, powerful hierarchies
-simultaneously.
+the power of the "Know Thyself" philosophy. The `:hmap` follows its own
+parent field, `+hmap_parent`, while the Lisp `.` native function knows about
+`:vtable` and uses it for efficient method dispatch. This is how a single,
+simple structure elegantly and performantly participates in two distinct,
+powerful hierarchies simultaneously.

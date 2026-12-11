@@ -186,8 +186,11 @@ single allocation.
 Compiles a replacement template (e.g., `"Value: $1"`) into a vector
 "blueprint".
 
-* **Output:** A `z_nums` (Zero Nums) vector. This acts as a pre-allocated
-  structure for the `splice` index vector.
+* **Output:** A list, `(p_nums z_nums c_map rep_str)`: the template as splice
+  ranges with a hole at each capture group, the same vector zeroed, `z_nums`,
+  a map of each capture group's offset and group number, and the template
+  string itself. The `z_nums` (Zero Nums) is the pre-allocated structure for
+  the `splice` index vector.
 
 ### 3.2 `replace-matches`
 
@@ -232,7 +235,8 @@ designed to work over these contiguous memory blocks.
 In a traditional linked-list Lisp, `(rest list)` (or `cdr`) is O(1)-it just
 returns the pointer to the next cell.
 
-In ChrysaLisp, `(rest list)` calls `(slice list 1 -1)`.
+In ChrysaLisp, `rest` is native, `class/seq/lisp.vp`, and is a slice from
+index 1 to the length, the range `(slice list 1 -1)` takes.
 
 * **Cost:** O(N). It allocates a new vector and copies the data.
 

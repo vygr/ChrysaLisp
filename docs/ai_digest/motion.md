@@ -19,6 +19,8 @@ A presentation is that with a story in it, a game is that with a player in it.
 * `lib/motion/comps.inc`, the components that change a figure.
 * `lib/motion/rostrum.inc`, the top of the tree and the camera, `Rostrum`: the
   tick, what meets what, and the drawing.
+* `lib/motion/chart.inc`, a line chart figure, `Chart`.
+* `lib/motion/iframe.inc`, a scene written to a stream, and read from one.
 
 ## Films
 
@@ -167,16 +169,17 @@ Lisp, measured at about 17 times the cost for a line of big words.
 
 ## A chart
 
-`(Chart width height title [invert fmt window])`, `lib/motion/chart.inc`, is a
-figure that holds a line chart: a frame, a title, the range's words, the steps
-along the bottom and a zero line when nought is in range. `(. chart :set series
-[span range name])` gives it its lines, each `(id colour points [dim])`, points
-`((step value) ...)`. Each line goes to its new shape by `(Points)`, a new step
-growing out of its last; the range fits what is shown, or is given, so charts
-side by side read alike, `(chart-range series [first])`; at most its window of
-steps is shown, the newest last; a series not given again goes. Alone in a
-Rostrum of its size, `(. chart :draw canvas dt)` draws it only when it has
-something new or is still easing. Telemetry's training charts are three of them.
+`(Chart width height title [invert fmt window step_fmt])`,
+`lib/motion/chart.inc`, is a figure that holds a line chart: a frame, a title,
+the range's words, the steps along the bottom and a zero line when nought is
+in range. `(. chart :set series [span range name])` gives it its lines, each
+`(id colour points [dim])`, points `((step value) ...)`. Each line goes to its
+new shape by `(Points)`, a new step growing out of its last; the range fits
+what is shown, or is given, so charts side by side read alike, `(chart-range
+series [first])`; at most its window of steps is shown, the newest last; a
+series not given again goes. Alone in a Rostrum of its size, `(. chart :draw
+canvas dt)` draws it only when it has something new or is still easing.
+Telemetry's training charts are three of them.
 
 ## Morphing
 

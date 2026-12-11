@@ -16,8 +16,9 @@ kernels, what each does to the sums and why it was the one chosen.
 * `lib/nn/model.inc`, a model from a description, its forward and backward.
 * `lib/nn/lisp.vp`, `nn-scale-bytes`, a picture's bytes into doubles.
 * `lib/nn/gpu.inc`, a model trained on the GPU.
-* `lib/nn/shaders/`, its five kernels, `gather`, `forward`, `loss`, `back`
-  and `update`.
+* `lib/nn/shaders/`, its ten kernels: `gather`, `forward`, `loss`, `back` and
+  `update` for dense layers, `conv`, `conv_back`, `conv_update`, `pool` and
+  `pool_back` for the conv and pool layers.
 * `lib/nn/view.inc`, the picture of a network, on `lib/motion`.
 * `lib/nn/shape.inc`, a network changed in shape, what it learnt kept.
 * `lib/nn/adam.inc`, Adam, params down their gradients each by its own
@@ -45,8 +46,9 @@ params, 101,770 of them for MNIST: a layer's weights a row for each unit, a
 weight for each unit of the layer before, then its biases. One vector,
 because one vector is what goes into a shared buffer, a file or the GPU
 whole. `nn-init` spreads each layer's weights by how many feed a unit, He's
-uniform, so a deep layer starts neither dead nor saturated. `nn-net` gives the
-rows as vectors of their own, the shape the sums want.
+uniform for a ReLU layer, LeCun's for the others, so a deep layer starts
+neither dead nor saturated. `nn-net` gives the rows as vectors of their own,
+the shape the sums want.
 
 `nn-model` holds a description to what there is, and throws for one that is
 not: a kind of layer or an activation that is none, a filter or a block
@@ -185,15 +187,16 @@ gradient buf, and the app adds the slices up and moves the params down them.
 An epoch of 55,000 took 4.1s at first, 1.46s once the vectors went into the
 bufs whole, 1.15s with the dot of four sums and 0.90s with the scaled add.
 
-## On the GPU, five kernels
+## On the GPU, ten kernels
 
-`lib/nn/gpu.inc` trains a model on the GPU with five kernels of the shader
-language. The params stay there, in floats; the data set is put there once,
-as the bytes it is, a quarter of what it would be as floats. A step is the
-five, for each layer as it needs, given to the GPU's one queue with no wait
-between them: a GPU call has a wait of about 0.75ms however small the work,
-so the chain is waited for once, at its end, by a read of what it worked
-out, `shader-gpu-dispatch` and `gpu-take` beneath it.
+`lib/nn/gpu.inc` trains a model on the GPU with ten kernels of the shader
+language, five dense and five of the conv and pool layers. The params stay
+there, in floats; the data set is put there once, as the bytes it is, a
+quarter of what it would be as floats. A step is the kernels each layer needs,
+given to the GPU's one queue with no wait between them: a GPU call has a wait
+of about 0.75ms however small the work, so the chain is waited for once, at
+its end, by a read of what it worked out, `shader-gpu-dispatch` and `gpu-take`
+beneath it.
 
 Each kernel is one thread for each number it works out, and no more than
 that: no tiles, no memory shared between threads. That is the simplest form
@@ -225,7 +228,7 @@ not the 1.6MB of its pictures as floats.
 	(cond
 		((= act 1) (when (< acc 0.0) (setq acc 0.0)))
 		((= act 2) (setq acc (/ 1.0 (+ 1.0 (exp (- acc))))))
-		((= act 3) (setq acc (- (/ 2.0 (+ 1.0 (exp (* -2.0 acc)))) 1.0))))
+		((= act 3) (setq acc (tanh acc))))
 	(elem-set a i acc))
 ```
 
