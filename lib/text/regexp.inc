@@ -136,12 +136,14 @@
 							("!" (static-q ((:nil (if (or (<= si 0) (>= si tl)
 													(bfind s +char_class_not_whole_word)
 													(bfind (elem-get text si) +char_class_not_whole_word)) 1)))))))
+					;a group's edge writes to a copy of the way's trace, the one
+					;given it may be another way's too
 					(:lrb (cache (static-qq ((:nil
-										(progn (defq i (pop trace))
-											(while (<= (length trace) ,token) (push trace 0 0))
+										(progn (defq i (pop (setq trace (cat trace))))
+											(while (<= (length trace) ,token) (push trace -1 -1))
 											(elem-set (push trace i) ,token si) 1))))))
 					(:rrb (cache (static-qq ((:nil
-										(progn (elem-set trace ,token si) 1))))))
+										(progn (elem-set (setq trace (cat trace)) ,token si) 1))))))
 					(:op (defq a (pop stack))
 						(and (find (first token) +op_chars) (notany (const first) a)
 							(throw "Regexp bad operator !" token))
@@ -194,8 +196,11 @@
 		((and (empty? ins) (= (length outs) 1)) (list :out (first outs)))))
 
 (defun insertelem (meta next seen trace elem)
-	(defq stack (rest elem) index (last trace) matched :nil)
-	(while (defq offset (pop stack))
+	;each way on from elem carries its trace: a group's edge writes to a
+	;copy, so a way tried and given up leaves nothing in another's
+	(defq stack (map! (# (list %0 trace)) (list elem) 1) index (last trace) matched :nil)
+	(while (defq item (pop stack))
+		(bind '(offset trace) item)
 		;offsets can be expressions !
 		(if (setq offset (eval offset))
 			(if (= (defq new_index (+ index offset)) (length meta))
@@ -209,7 +214,7 @@
 						(push seen new_index)
 						(push next (push (most trace) new_index)))
 					;a split
-					(each! (# (if (setq %0 (eval %0)) (push stack (+ offset %0))))
+					(each! (# (if (setq %0 (eval %0)) (push stack (list (+ offset %0) trace))))
 						(list elem) 1))))) matched)
 
 (defun insertelem-no-trace (meta next index elem)
@@ -244,8 +249,9 @@
 		(insertelem-no-trace meta current 0 elem)
 		current))
 
-(defun search (text meta start)
-	; (search text meta start) -> (list submatches {-1 | end})
+(defun search (text meta start &optional groups)
+	; (search text meta start [groups]) -> (list submatches {-1 | end})
+	;each of the groups in a match, one that took no part in it (-1 -1)
 	(defq end -1 end_trace (nums 0) tl (length text)
 		si start s (if (<= si 0) " " (elem-get text (dec si)))
 		current (firstelem meta (list)) seen (list) next (list))
@@ -266,6 +272,7 @@
 			(= (length current) 0))
 		(list text) :nil start)
 	(pop end_trace)
+	(if (>= end 0) (while (< (length end_trace) (* (ifn groups 0) 2)) (push end_trace -1 -1)))
 	(list (partition end_trace 2) end))
 
 (defun match (text meta start)
@@ -302,8 +309,10 @@
 		(setq pattern (if whole_words (cat "!(" pattern ")!") (cat "(" pattern ")")))
 		(unless (defq meta (. meta_cache :find pattern))
 			;the graph, and where in a text a match of it may start
-			(setq meta (catch (progn (defq graph (compile (postfix (tokenize pattern))))
-						(list (first-set graph) graph)) :t))
+			(setq meta (catch (progn (defq tokens (tokenize pattern)
+							graph (compile (postfix tokens)))
+						(list (first-set graph) graph
+							(reduce (# (if (eql %1 :lrb) (inc %0) %0)) (second tokens) 0))) :t))
 			(. meta_cache :insert pattern meta))
 		(if (eql meta :t) :nil meta))
 
@@ -312,7 +321,7 @@
 		(if (str? meta) (setq meta (. this :compile meta)))
 		(defq out :nil)
 		(when meta
-			(bind '(first_set meta) meta)
+			(bind '(first_set meta &ignore) meta)
 			(cond
 				((eql text "")
 					(if (>= (second (search "" meta 0)) 0)
@@ -343,10 +352,10 @@
 		(if (str? meta) (setq meta (. this :compile meta)))
 		(defq out (list))
 		(when meta
-			(bind '(first_set meta) meta)
+			(bind '(first_set meta groups) meta)
 			(cond
 				((eql text "")
-					(bind '(l j) (search "" meta 0))
+					(bind '(l j) (search "" meta 0 groups))
 					(if (>= j 0)
 						(push out l)))
 				(first_set
@@ -354,7 +363,7 @@
 					(bind '(way cls) first_set)
 					(defq j 0)
 					(while (< (defq i (if (eql way :in) (bskipn cls text j) (bskip cls text j))) (length text))
-						(if (>= (bind '(l j) (search text meta i)) i)
+						(if (>= (bind '(l j) (search text meta i groups)) i)
 							(progn
 								(push out l)
 								(setq j (if (= i j) (inc j) j)))
@@ -363,14 +372,14 @@
 					(defq i 0 tl (length text))
 					(while (< i tl)
 						(cond
-							((>= (bind '(l j) (search text meta i)) i)
+							((>= (bind '(l j) (search text meta i groups)) i)
 								(push out l)
 								(setq i (if (= i j) (inc j) j)))
 							((++ i))))
 					;a pattern that needs no char can still match at the end, $ say,
 					;unless the last match already took the text up to there
 					(when (or (empty? out) (/= (second (first (last out))) tl))
-						(bind '(l j) (search text meta tl))
+						(bind '(l j) (search text meta tl groups))
 						(if (>= j tl) (push out l))))))
 		out))
 

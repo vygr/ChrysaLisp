@@ -77,8 +77,20 @@ list of all submatches (capture groups).
 ;  ^full  ^$1   ^$2   ^$3
 ```
 
+Every group of the pattern is in each match, in the order its `(` is written.
+A group that took no part in the match is `(-1 -1)`: an optional group that was
+skipped, or one in an alternative not taken. Each way the engine tries keeps its
+own record of the groups, so a way tried and given up leaves nothing in the one
+that matches, and a group inside a repeat is the last time it matched.
+
+```vdu
+(. regexp :search "c" "(a)?c")
+; (((0 1) (-1 -1)))
+```
+
 These submatches are essential for the `replace-regex` functionality, where they
-can be referenced in the replacement string as `$0`, `$1`, etc.
+can be referenced in the replacement string as `$0`, `$1`, etc. A `$n` of a
+group that took no part puts nothing in the replacement.
 
 ## Global Integration: `searching.inc`
 

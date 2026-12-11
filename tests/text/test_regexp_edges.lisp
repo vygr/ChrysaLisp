@@ -36,6 +36,17 @@
 	(match? "  (def x" "^\\s*\\(def") :t
 	(match? "x (def" "^\\s*\\(def") :nil)
 
+; --- every group of the pattern is in each match, one that took no part in
+;it (-1 -1): a way tried and given up writes nothing in the way that matched,
+;and a $n of it puts nothing in a replace ---
+(test-cases
+	(matches "xx ac bc c" "(a|b)?c") '(((3 5) (3 4)) ((6 8) (6 7)) ((9 10) (-1 -1)))
+	(matches "b" "(a)?(b)") '(((0 1) (-1 -1) (0 1)))
+	(matches "x" "(y)|x") '(((0 1) (-1 -1)))
+	(matches "ab" "(a(x)?)b") '(((0 2) (0 1) (-1 -1)))
+	(replace-regex "c" "(a)?c" "[$1]") "[]"
+	(replace-regex "ac" "(a)?c" "[$1]") "[a]")
+
 ; --- escaped special characters match themselves only ---
 (test-cases
 	(match? "a.b" "a\\.b") :t

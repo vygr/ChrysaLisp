@@ -107,11 +107,12 @@
 				(if (or (starts-with "---" p) (starts-with "+++" p)) :t (setq run :nil)))
 			(:t (bind '((& (x1 x2) (x3 x4) (x5 x6) (x7 x8) (x9 x10))) match)
 				(defq s1 (str-to-num (slice p x1 x2))
-					;a part of the header that is not there has an end before its start
-					e1 (if (<= x4 x3) s1 (str-to-num (slice p (inc x3) x4)))
+					;a part of the header that is not there, a group that took no
+					;part, is (-1 -1)
+					e1 (if (< x3 0) s1 (str-to-num (slice p (inc x3) x4)))
 					op (slice p x5 x6)
 					s2 (str-to-num (slice p x7 x8))
-					e2 (if (<= x10 x9) s2 (str-to-num (slice p (inc x9) x10)))
+					e2 (if (< x9 0) s2 (str-to-num (slice p (inc x9) x10)))
 					target_line (if (eql op "a") (inc s1) s1))
 				; advance original file output stream, up to the line the
 				; operation is at, and not that line itself
