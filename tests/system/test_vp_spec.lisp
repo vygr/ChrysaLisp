@@ -229,12 +229,12 @@
 ;each single op, of a and b made singles, the answer made an int toward 0.
 ;2^24 and 1 more are the one single, as they are not the one double
 (defq vs_s_ops (list
-		(list "add" "(vp-add-ff :f1 :f0)" (lambda (a b) (+ a b)))
-		(list "sub" "(vp-sub-ff :f1 :f0)" (lambda (a b) (- a b)))
-		(list "mul" "(vp-mul-ff :f1 :f0)" (lambda (a b) (* a b)))
-		(list "div" "(vp-div-ff :f1 :f0)" (lambda (a b) (/ a b)))
-		(list "min" "(vp-min-ff :f1 :f0)" (lambda (a b) (min a b)))
-		(list "max" "(vp-max-ff :f1 :f0)" (lambda (a b) (max a b)))
+		(list "add" "(vp-add-ff :f1 :f0)" (const +))
+		(list "sub" "(vp-sub-ff :f1 :f0)" (const -))
+		(list "mul" "(vp-mul-ff :f1 :f0)" (const *))
+		(list "div" "(vp-div-ff :f1 :f0)" (const /))
+		(list "min" "(vp-min-ff :f1 :f0)" (const min))
+		(list "max" "(vp-max-ff :f1 :f0)" (const max))
 		(list "sqrt" "(vp-mul-ff :f0 :f0) (vp-sqrt-ff :f0 :f2) (vp-cpy-ff :f2 :f0)" (lambda (a b) (abs a)))
 		(list "abs" "(vp-abs-ff :f0 :f0)" (lambda (a b) (abs a)))
 		(list "neg" "(vp-neg-ff :f0 :f3) (vp-cpy-ff :f3 :f0)" (lambda (a b) (neg a)))

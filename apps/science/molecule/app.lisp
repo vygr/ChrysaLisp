@@ -32,7 +32,7 @@
 	atom_waiting (Fmap 31) jobs :nil +patience 10000000
 	;the atoms in view by depth, near to far, a bucket for each 1024th of it,
 	;kept from frame to frame
-	depth_buckets (map! (lambda () (list)) '() 0 1024)
+	depth_buckets (map! (const list) '() 0 1024)
 	+bucket_scale (/ (n2d 1023) (- +far +near))
 	sdf_files (sort (files-all (cat *app_root* "data") '(".sdf")))
 	*mol_index* 0 *auto_mode* :nil *dirty* :t

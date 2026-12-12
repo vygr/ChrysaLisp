@@ -149,7 +149,7 @@
 	;(node-nets) and (node-stop). sid is a system id for them, in place
 	;of this machine's, 16 characters, the kernel's -sid option.
 	(setd fronts total)
-	(defq links (map! (lambda () (list)) '() 0 total) names (list)
+	(defq links (map! (const list) '() 0 total) names (list)
 		chars "0123456789abcdefghijklmnopqrstuvwxyz"
 		;a GUI that is never seen, its window hidden, -hidden, for a test
 		host (if (eql kind :gui_hidden) "-hidden " "")

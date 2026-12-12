@@ -370,12 +370,12 @@
 		:snr (map! (lambda () 0) '() 0 n) :fgain (map! (lambda () 0) '() 0 n)
 		:dba (map! (lambda () :nil) '() 0 n) :dither (map! (lambda () 1) '() 0 n)
 		:in_cpl (map! (lambda () 0) '() 0 n) :first_coords (map! (lambda () 1) '() 0 n)
-		:coords (map! (lambda () (list)) '() 0 n) :phase (list) :cpl_sizes (list) :cpl_struct (list)
+		:coords (map! (const list) '() 0 n) :phase (list) :cpl_sizes (list) :cpl_struct (list)
 		:first_cpl_leak 1 :cpl_fast_leak 0 :cpl_slow_leak 0 :seed 1 :blksw (map! (lambda () 0) '() 0 n) :shorts 0
 		;spectral extension, in use, each channel using it, its first
 		;coordinates still to come, and its blend of noise and signal a band
 		:spx 0 :spx_uses (map! (lambda () 0) '() 0 n) :spx_first (map! (lambda () 1) '() 0 n)
-		:spx_blend (map! (lambda () (list)) '() 0 n)
+		:spx_blend (map! (const list) '() 0 n)
 		:spx_struct (list) :spx_sizes (list) :spx_dst 0 :spx_src 0 :spx_end 0
 		;the 6 blocks' mantissas of each channel of AHT, and the noise made
 		;for the bins of a channel that are dither or extension

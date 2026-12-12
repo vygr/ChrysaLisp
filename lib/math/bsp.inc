@@ -120,7 +120,7 @@
 	;x y, counter clockwise, or empty where a leaf has none in the box
 	(bind '(lines kids root) bsp)
 	(bind '(x0 y0 x1 y1) box)
-	(defq cells (map! (lambda () (doubles)) '() 0
+	(defq cells (map! (const doubles) '() 0
 			(neg (reduce (const min) kids -1)))
 		stack (list root (doubles x0 y0 x1 y0 x1 y1 x0 y1)))
 	(while (nempty? stack)

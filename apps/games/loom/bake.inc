@@ -216,7 +216,7 @@
 	; (bake-atlas pictures pack) -> str
 	;the atlas's pixels, its rows one after another, each pixel 4 bytes
 	(bind '(width height places) pack)
-	(defq idx_rows (map! (lambda () (list)) '() 0 height) mask_rows (map! (lambda () (list)) '() 0 height)
+	(defq idx_rows (map! (const list) '() 0 height) mask_rows (map! (const list) '() 0 height)
 		alpha (fill (nums) width 0xff000000) out (string-stream (str-alloc (* width height 4))))
 	(. places :each (lambda (name (x y &ignore))
 		;a picture of a turn has the box of its group, which is laid in

@@ -38,11 +38,11 @@
 
 ; --- several sequences, stops at the shortest ---
 (test-cases
-	(map (lambda (a b) (+ a b)) (list 1 2 3) (list 10 20)) '(11 22)
-	(map (lambda (a b) (+ a b)) (list) (list 10 20)) '()
+	(map (const +) (list 1 2 3) (list 10 20)) '(11 22)
+	(map (const +) (list) (list 10 20)) '()
 	(map list (list 1 2) "ab") '((1 "a") (2 "b"))
 	(some (lambda (x y) (if (= x y) x)) (list 1 2 3) (list 3 2 1)) 2
-	(every (lambda (x y) (< x y)) (list 1 2) (list 2 3 4)) :t)
+	(every (const <) (list 1 2) (list 2 3 4)) :t)
 
 ; --- the loop index (!), in forward and reverse iteration ---
 (test-cases
@@ -91,7 +91,7 @@
 	(map! (# (* %0 2)) (list (list 1 2 3 4)) 2 2) '()
 	;the output list can be given, and is appended to
 	(map! (# (* %0 2)) (list (list 1 2 3 4)) 0 -1 (list 0)) '(0 2 4 6 8)
-	(map! (lambda (a b) (+ a b)) (list (list 1 2 3) (nums 10 20 30)) 1) '(22 33)
+	(map! (const +) (list (list 1 2 3) (nums 10 20 30)) 1) '(22 33)
 	(some! (# (if (> %0 2) %0)) (list (list 1 2 3 4))) 3
 	(some! (# (if (> %0 2) %0)) (list (list 1 2 3 4)) :nil 0 2) :nil
 	(some! (# (if (> %0 2) %0)) (list (list 1 2 3 4)) :nil 4 0) 4

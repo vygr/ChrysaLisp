@@ -159,7 +159,7 @@
 	; (train-order seed n) -> (i ...)
 	;0 to n, in an order of a seed
 	(defq picks (rnd-picks seed n))
-	(sort (map! (lambda () (!)) '() 0 n) (lambda (a b) (if (< (elem-get picks a) (elem-get picks b)) -1 1))))
+	(sort (map! (const !) '() 0 n) (lambda (a b) (if (< (elem-get picks a) (elem-get picks b)) -1 1))))
 
 (defun train-seats (c seed n)
 	; (train-seats c seed n) -> seats

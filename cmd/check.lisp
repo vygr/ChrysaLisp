@@ -195,7 +195,10 @@
             find, rfind, load or mail-read-timeout, which can
             be :nil, a string: nempty? of it is :t; a
             (catch form handler) whose handler reads _, the
-            error being %0, its text, and %1 to %7 its parts.
+            error being %0, its text, and %1 to %7 its parts;
+            a (# (f %0 ... %n)), (# (f)) or (lambda (a b)
+            (f a b)) that gives a function of the system its
+            args in order and no more, a (const f).
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.
@@ -1068,6 +1071,23 @@
 			nodes))
 	yes)
 
+(defun passes-on (body names)
+	; (passes-on body names) -> :nil | name
+	;the function a call gives these names, each in order and no more, if
+	;one of the system, a native or a Lisp function bound as this is read:
+	;not a macro or a special form, which are no function to be given, nor
+	;one defined later, where a lambda's late look up is wanted
+	(and (nempty? body) (eql (first (first body)) :symbol)
+		(= (length body) (inc (length names)))
+		(every (lambda (arg name) (and (eql (first arg) :symbol) (eql (third arg) name)))
+			(rest body) names)
+		(defq f (third (first body)))
+		(not (find f '("if" "cond" "condn" "while" "until" "case" "progn" "quote" "catch"
+			"setq" "defq" "bind" "lambda" "macro")))
+		(defq v (get (sym f)))
+		(or (func? v) (and (list? v) (nempty? v) (eql (first v) (first (get 'swap)))))
+		f))
+
 (defun check-style (file node forms head)
 	;an (ifn) has the test of an (if) the other way about, and a (condn)
 	;that of a (cond): what is said of the one is said of the other, with
@@ -1132,23 +1152,24 @@
 		((and (find head '("cond" "condn")) (= (length forms) 2) (eql (first (second forms)) :form))
 			(found file node "style" "a (" head ") of one clause"))
 		;a lambda that gives a function its args as it has them, each in
-		;order, is that function, called for each element once more, and a
-		;function of any number of args held to that number. Only of one of
-		;the system, a native or a Lisp function, bound as this is read: not
-		;a macro or a special form, which are no function to be given, nor
-		;one defined later, where the lambda's late look up is wanted
+		;order and no more, is that function, called for each element once
+		;more, and a function of any number of args held to that number. Its
+		;caller gives it as many as it takes, and the function itself is
+		;given the same, however many it takes: (passes-on). One that gives
+		;fewer than it is given is left, the function may take more
 		((and (eql head "#") (= (length forms) 2) (defq body (tree-form? (second forms)))
-				(nempty? body) (eql (first (first body)) :symbol)
-				(or (= (length body) 1)
-					(some! (lambda (arg) (and (eql (first arg) :symbol) (eql (third arg) (cat "%" (str (dec (!)))))))
-						(list body) :t 1 -1))
-				(defq f (third (first body)))
-				(not (find f '("if" "cond" "condn" "while" "until" "case" "progn" "quote" "catch"
-					"setq" "defq" "bind" "lambda" "macro" "!")))
-				(defq v (get (sym f)))
-				(or (func? v) (and (list? v) (nempty? v) (eql (first v) (first (get 'swap))))))
+				(defq f (passes-on body (map! (lambda (&ignore) (cat "%" (str (!)))) '() 0 (max 0 (dec (length body)))))))
 			(found file node "style" "(# (" f
-				(if (> (length body) 1) (apply (const cat) (map! (lambda (_) (cat " %" (str (dec (!))))) (list body) 1 -1)) "")
+				(apply (const cat) (push (map! (lambda (&ignore) (cat " %" (str (!)))) '() 0 (dec (length body))) ""))
+				")) is (const " f "), or " f " where it is a local"))
+		;the same written longhand, (lambda (a b) (f a b)), its parameters plain
+		;names, given each in order and no more
+		((and (eql head "lambda") (= (length forms) 3) (defq params (tree-form? (second forms)))
+				(every (lambda (p) (and (eql (first p) :symbol) (not (starts-with "&" (third p))))) params)
+				(defq body (tree-form? (third forms)))
+				(defq f (passes-on body (map (const third) params))))
+			(defq said (apply (const cat) (push (map (lambda (p) (cat " " (third p))) params) "")))
+			(found file node "style" "(lambda (" (trim said) ") (" f said
 				")) is (const " f "), or " f " where it is a local"))))
 
 (defun doc-words (text)

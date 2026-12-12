@@ -26,7 +26,7 @@
 	;draws nothing is in no band
 	(defq count (inc (n2i (/ (n2q (. doc :find :height)) +band))))
 	(map (lambda ((name flags layer_items))
-			(defq rows (map! (lambda () (list)) '() 0 count))
+			(defq rows (map! (const list) '() 0 count))
 			(each (lambda (item)
 					;every shape is flattened here, the first time, which is a
 					;while. The other tasks of the node are given a turn

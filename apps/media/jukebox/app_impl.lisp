@@ -405,7 +405,7 @@
 (defun queue-set (entries at)
 	;the list next and prev go through, in its order, or shuffled with the
 	;one at at first, there now
-	(setq *queue* entries *order* (map! (lambda () (!)) '() 0 (length entries)))
+	(setq *queue* entries *order* (map! (const !) '() 0 (length entries)))
 	(if *shuffled* (setq *order* (cat (list at) (shuffle (filter (# (/= %0 at)) *order*)))))
 	(setq *queue_at* (ifn (find at *order*) 0)))
 

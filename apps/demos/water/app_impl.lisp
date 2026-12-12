@@ -812,7 +812,7 @@
 (defun stereo (l r)
 	; (stereo l r) -> doubles
 	;two channels as a stream takes them, a frame each, left first
-	(apply (const doubles) (reduce! (lambda (out a b) (push out a b)) (list l r) (list))))
+	(apply (const doubles) (reduce! (const push) (list l r) (list))))
 
 (defun ping-make ()
 	; (ping-make) -> :nil | (ping echo_left echo_right quiet)

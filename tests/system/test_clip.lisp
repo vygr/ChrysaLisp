@@ -125,7 +125,7 @@
 (assert-true "spread out past it" (< 0 (elem-get cl_row 5) 32))
 (assert-true "the same each side" (= (elem-get cl_row 12) (elem-get cl_row 27)))
 (assert-true "rising to the middle"
-	(every (lambda (a b) (<= a b)) (slice cl_row 0 20) (slice cl_row 1 21)))
+	(every (const <=) (slice cl_row 0 20) (slice cl_row 1 21)))
 (assert-true "the coverage all kept, near enough"
 	(< (abs (- (cl-total cl_soft) (cl-total cl_box))) (/ (cl-total cl_box) 100)))
 (assert-true "more rows than it had" (> (second cl_soft) cl_rows))

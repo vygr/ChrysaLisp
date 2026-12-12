@@ -56,7 +56,7 @@
 	(defq c (elem-get race +race_circuit) cars (elem-get race +race_cars) plan (circuit-plan c)
 		lap_len (. c :find :length) none (map (lambda (&ignore) 0) cars))
 	(cast-say voice (cat (list :race_start name laps (n2i lap_len) (slice plan 0 4)
-		(map (lambda (car_name argb) (list car_name argb)) names argbs))
+		(map (const list) names argbs))
 		(cond (race_code (list (ifn look 0) race_code)) (look (list look)) ('()))))
 	(list voice names laps lap_len (* (n2d (. c :find :start)) (. c :find :step))
 		(first (elem-get plan 4)) (second (elem-get plan 4))

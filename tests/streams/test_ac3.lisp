@@ -23,7 +23,7 @@
 	(mp4-tables track)
 	(defq packet (lambda (i) (stream-seek stream (elem-get (. track :find :offsets) i) 0)
 			(read-blk stream (elem-get (. track :find :sizes) i)))
-		h (ac3-header (bits-of (packet 0))) d (ac3-decoder h) chans (map! (lambda () (list)) '() 0 (+ (. h :find :fbw) (. h :find :lfe))) bad 0)
+		h (ac3-header (bits-of (packet 0))) d (ac3-decoder h) chans (map! (const list) '() 0 (+ (. h :find :fbw) (. h :find :lfe))) bad 0)
 	(each! (lambda () (defq i (!)) (defq got (catch (ac3-frame d (packet i)) (progn (++ bad) :t)))
 			(if (list? got) (each (# (push %1 %0)) got chans))) '() 0 (. track :find :samples))
 	(list h (. track :find :samples) bad (map (# (apply (const cat) %0)) chans) d))

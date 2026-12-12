@@ -473,7 +473,7 @@
 		;two on a side with a gap of no more than +barrier_join between
 		;joined, one barrier on through it at its full height
 		(each (lambda (at)
-				(defq full (filter (# (>= (elem-get at %0) +double_1)) (map! (lambda () (!)) '() 0 n)))
+				(defq full (filter (# (>= (elem-get at %0) +double_1)) (map! (const !) '() 0 n)))
 				(when (nempty? full)
 					(each (lambda (a b)
 							(defq gap (% (+ (- b a) n) n))
@@ -482,7 +482,7 @@
 						full (cat (rest full) (list (first full))))
 					;then none shorter than +barrier_least, a stub that never
 					;stands to its height
-					(defq from (some (# (if (= (elem-get at %0) +double_0) %0)) (map! (lambda () (!)) '() 0 n)) run_at :nil)
+					(defq from (some (# (if (= (elem-get at %0) +double_0) %0)) (map! (const !) '() 0 n)) run_at :nil)
 					(when from
 						(each! (lambda ()
 								(defq k (% (!) n) on (> (elem-get at k) +double_0))
@@ -496,7 +496,7 @@
 					;none in a tunnel, then every run, however it came to be,
 					;eased down to the track at each end, never a block's end
 					(each! (lambda (in_tube) (if (> in_tube +double_0) (elem-set at (!) +double_0))) (list tunnels))
-					(when (defq from (some (# (if (= (elem-get at %0) +double_0) %0)) (map! (lambda () (!)) '() 0 n)))
+					(when (defq from (some (# (if (= (elem-get at %0) +double_0) %0)) (map! (const !) '() 0 n)))
 						(defq run_at :nil)
 						(each! (lambda ()
 								(defq on (> (elem-get at (% (!) n)) +double_0))
@@ -951,7 +951,7 @@
 						(< (abs (- (* dx tz) (* dz tx))) wide)))
 				portals)))
 	(defq land (. c :find :land) seed (. c :find :seed) gx (- x0 cell) gz (- z0 cell) last (- v 2)
-		places (map! (lambda () (floats)) '() 0 +tree_kinds) top +no_lo
+		places (map! (const floats) '() 0 +tree_kinds) top +no_lo
 		i0 (n2i (ceil (/ x0 +tree_cell))) i1 (n2i (ceil (/ (+ x0 size) +tree_cell)))
 		j0 (n2i (ceil (/ z0 +tree_cell))) j1 (n2i (ceil (/ (+ z0 size) +tree_cell))))
 	(each! (lambda ()
@@ -1139,7 +1139,7 @@
 		ramps (chunk-ramps c) seats (chunk-seats c)
 		s0 (* piece +road_piece) s1 (min n (+ s0 +road_piece))
 		spine (path-make xs zs hs txs tzs banks step hw) solids (list)
-		kit-attrs (lambda (along across kind) (doubles along across kind))
+		kit-attrs (const doubles)
 		;each run of segments in this piece the test holds for, swept along
 		;the road, banked, or the path given
 		runs (lambda (seg? section &optional along)

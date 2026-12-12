@@ -536,12 +536,28 @@ states from ever occurring, rather than catching errors after the fact.
 	each element, 2 to 2.6 times as long, measured 2026-11-24, and it
 	narrows the function: `(# (+ %0 %1))` is a `+` of two, where `+`, as
 	most of the system's functions, takes any number, so `(const +)` walks
-	as many sequences as it is given. Not of a
-	macro, `inc` or `not`, nor a special form, `if`: they are no function to
-	give. Nor of a function defined later than where the wrapper is made:
-	`(def *board* :on_pens (# (pens-shown)))` as an app loads looks
-	`pens-shown` up when it is called, a bare `pens-shown` there and then,
-	before it is defined. `check` says it of a function of the system only.
+	as many sequences as it is given.
+
+	So a function that takes any number, `print`, `prin`, `str`, `cat`,
+	`list`, `+`, or exactly the number the caller gives, an iterator one an
+	element of each sequence, `reduce` two, a callback what it is called
+	with, needs no wrapper at all: `(each (const print) lines)`, `(map
+	(const str) nums)`, `(reduce (const push) forms todo)`, and `(map
+	(const list) as bs)`, the zip, as many sequences as it is given (Chris,
+	2026-12-12). A `(#)` takes exactly the `%n` it names, so where one works
+	its caller gives that many, and the function itself is given the same;
+	`(lambda (x) (str x))` is the same wrapper written longhand.
+
+	Not of a macro, `inc` or `not`, nor a special form, `if`: they are no
+	function to give. Nor of a function defined later than where the
+	wrapper is made: `(def *board* :on_pens (# (pens-shown)))` as an app
+	loads looks `pens-shown` up when it is called, a bare `pens-shown`
+	there and then, before it is defined. `check` says it of a function of
+	the system only, of `(# (f %0 ... %n))`, `(# (f))` and `(lambda (a b)
+	(f a b))`, each arg given in order and no more. A wrapper that gives
+	fewer than it is given, `(lambda (k v) (print k))`, it leaves: whether
+	the function takes the rest, a native of optional args say, is not to
+	be told from the source.
 
 *	**NEVER** use `(bind ...)` inside an anaphoric `#` lambda
 	(anti-pattern: `(# (bind '(k v) %0) ...)`). Doing so introduces

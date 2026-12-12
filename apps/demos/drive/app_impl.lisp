@@ -1766,7 +1766,7 @@
 		draws (list))
 	;the land and its trees by level, each level's draws together, so its
 	;list of inputs is packed the once, (:frame)
-	(defq lands (map! (lambda () (list)) '() 0 +chunk_levels) groves (map! (lambda () (list)) '() 0 +chunk_levels))
+	(defq lands (map! (const list) '() 0 +chunk_levels) groves (map! (const list) '() 0 +chunk_levels))
 	(each (lambda (key)
 			(bind '(& mid & level & & box & has) (. chunks :find key))
 			(when (view-box? sides eye (slice box 0 3) (slice box 3 6))

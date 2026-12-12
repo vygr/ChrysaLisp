@@ -39,6 +39,7 @@
 (assert-eq "apply + of a doubles" 3.0 (n2q (apply (const +) (doubles +double_1 +double_2))))
 (assert-eq "apply cat of a str, its chars" "abc" (apply (const cat) "abc"))
 (assert-true "apply list of a nums, a list" (list? (apply (const list) (nums 4 5))))
+;check off, a lambda is what is applied
 (assert-eq "apply a lambda of a nums" 3 (apply (lambda (a b) (+ a b)) (nums 1 2)))
 (assert-eq "apply a lambda of a str" "b" (apply (lambda (a b) b) "ab"))
 

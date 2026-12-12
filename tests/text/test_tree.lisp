@@ -273,6 +273,16 @@
 		"(3) style: (elem-get s 2) is (third s)" "(4) style: (elem-get s -2) is (last s)")
 	(tt-check "style" "(elem-get a 0)" "(elem-get a 1)" "(elem-get a 2)" "(elem-get a -2)"
 		"(elem-get a 3)" "(elem-get a -1)" "(elem-get a i)" "(elem-get a 0 b)"))
+(assert-list-eq "style: a lambda that gives a function of the system its args in order and no more, short and long, ! too; not one that gives another order, fewer, the same twice or more, nor of a macro"
+	'("(1) style: (# (print %0)) is (const print), or print where it is a local"
+		"(2) style: (# (list %0 %1)) is (const list), or list where it is a local"
+		"(3) style: (# (!)) is (const !), or ! where it is a local"
+		"(4) style: (lambda (x) (str x)) is (const str), or str where it is a local"
+		"(5) style: (lambda (a b) (list a b)) is (const list), or list where it is a local")
+	(tt-check "style" "(each (# (print %0)) l)" "(map (# (list %0 %1)) a b)" "(map! (# (!)) '() 0 3)"
+		"(map (lambda (x) (str x)) l)" "(map (lambda (a b) (list a b)) a b)"
+		"(map (lambda (a b) (list b a)) a b)" "(map (lambda (a &ignore) (str a)) a b)"
+		"(map (lambda (x) (str x x)) l)" "(each (# (prin %0 \q \q)) l)" "(map (lambda (x) (inc x)) l)"))
 (assert-list-eq "and they are the same thing: what each gives, with every test so, with one not, and with the form :nil"
 	'((3 3 3) (:nil :nil :nil) (:nil :nil :nil) (:nil :nil :nil))
 	;check off, the forms themselves are what is tried
