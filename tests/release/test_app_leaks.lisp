@@ -28,9 +28,11 @@
 ;whole system, as make test, which writes every native of the tree the
 ;tests are running in. Not Telemetry: it gives each driver of the roster
 ;the colour it races in as it opens, and writes apps/demos/drive/drivers.tre,
-;a file of the tree, when one differs
+;a file of the tree, when one differs. Not Loom: on a machine that has no
+;WAD kept it fetches Freedoom as it opens, 24MB from the net, into the
+;tree's downloads/
 (defq al_skip (cat (list "system/login" "system/logout" "system/launcher" "system/wallpaper" "demos/raymarch"
-			"tools/benchmark" "science/telemetry")
+			"tools/benchmark" "science/telemetry" "games/loom")
 		(get :launcher_auto_apps *env*))
 	al_apps (sort (filter (lambda (app) (not (find app al_skip)))
 			(map (# (slice %0 5 -10)) (filter (# (= (length (split %0 "/")) 4)) (files-all "apps" '("app.lisp"))))))

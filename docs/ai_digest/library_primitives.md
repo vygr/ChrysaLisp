@@ -1241,6 +1241,21 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(profile-bumped hs step slope grade share crosses clears) -> doubles`
 
+*	**Binary space partitions**, `lib/math/bsp.inc`: a tree of lines on a
+	plane, `(lines kids root)`, each node's line a point and a way, its
+	front its right, down to the leaves, each a convex cell. A level of a
+	game of the WAD kind is one, its nodes as they are. `docs/lisp/bsp.md`.
+
+	*	`(bsp-leaf bsp x y) -> leaf`: the leaf a point is in.
+
+	*	`(bsp-order bsp x y) -> nums`: every leaf, in the order a point
+		sees them, none behind one after it; not by how far.
+
+	*	`(bsp-cells bsp box) -> (doubles ...)`: each leaf's cell, the box cut
+		by the lines down to it; `(bsp-cut poly x y dx dy)`, a convex
+		polygon cut by a line, its front kept; `(bsp-front? lines node x
+		y)`, `(bsp-leaf-kid leaf)`, `(bsp-kid-leaf kid)`.
+
 ## Number Constants
 
 The constants of the two real kinds, the same set of each, a double's and a
