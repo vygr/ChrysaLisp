@@ -224,9 +224,8 @@ currently open document and the entire file system.
       `:literal` takes a text to be found as it is.
 
     * The `query` function looks at the user's UI toggles (Regex, Whole
-      Words) and returns the engine and the compiled pattern, and the rest of
-      the application passes them to `:search` and `:match?`, unaware of how
-      the pattern was made.
+      Words) and returns the compiled pattern, and the rest of the application
+      passes it to `match?` and `matches`, unaware of how it was made.
 
     * Search patterns are compiled and kept in the engine's `:meta_cache`
       Fmap, so repeating a search is an O(1) cache lookup rather than a

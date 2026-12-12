@@ -20,16 +20,16 @@
 (defun name-filter (pattern)
 	; (name-filter pattern) -> filter
 	;what a filter's text leaves of names: a regexp, ignoring case, or plain
-	;text if it is not one, (pattern engine meta)
+	;text if it is not one, (pattern meta)
 	(defq found (query pattern :nil :t :t))
-	(unless (second found) (setq found (query pattern :nil :nil :t)))
-	(list pattern (first found) (second found)))
+	(unless (first found) (setq found (query pattern :nil :nil :t)))
+	(list pattern (first found)))
 
 (defun name-filter? (leaves name)
 	; (name-filter? leaves name) -> :t | :nil
 	;does a filter leave a name: any, if its text is none
-	(bind '(pattern engine meta) leaves)
-	(or (eql pattern "") (. engine :match? (to-lower name) meta)))
+	(bind '(pattern meta) leaves)
+	(or (eql pattern "") (match? (to-lower name) meta)))
 
 (defun kept-path (url)
 	; (kept-path url) -> path
@@ -249,10 +249,10 @@
 			(if (empty? near) (setq near all))
 			(if (= (length near) 1) (first near)
 				;each word of its folders a whole word query, ignoring case
-				(defq words (map (# (slice (query %0 :t :nil :t) 0 2)) (path-words path))
+				(defq words (map (# (first (query %0 :t :nil :t))) (path-words path))
 					scores (map (lambda (p)
 						(defq folders (to-lower (slice p 0 (ifn (rfind "/" p) 0))))
-						(length (filter (lambda ((engine meta)) (. engine :match? folders meta)) words))) near)
+						(length (filter (# (match? folders %0)) words))) near)
 					best (reduce (const max) scores 0))
 				(and (> best 0) (= (length (filter (# (= %0 best)) scores)) 1)
 					(elem-get near (find best scores)))))))

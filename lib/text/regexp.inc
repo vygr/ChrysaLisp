@@ -436,13 +436,17 @@
 		(if (eql meta :t) :nil meta))
 
 	(defmethod :literal (text)
-		; (. regexp :literal text) -> :nil | meta
+		; (. regexp :literal text) -> meta
 		;the compiled pattern that finds a text as it is, every character
-		;itself, cached by the text; :nil of an empty one, which finds nothing
+		;itself, cached by the text. An empty text is never found: its meta is
+		;the empty pattern's told it may begin only with a character of no
+		;class, so the first skip of a run goes to the end of every text
 		(raise :literal_cache)
-		(defq meta :nil)
-		(unless (or (eql text "") (setq meta (. literal_cache :find text)))
-			(. literal_cache :insert text (setq meta (. this :compile (escape-regexp text)))))
+		(unless (defq meta (. literal_cache :find text))
+			(setq meta (if (eql text "")
+					(cat (slice (defq empty (. this :compile "")) 0 2) (list +rx_way_in "") (slice empty 4 -1))
+					(. this :compile (escape-regexp text))))
+			(. literal_cache :insert text meta))
 		meta)
 
 	(defmethod :match? (text meta)

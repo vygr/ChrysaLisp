@@ -1289,7 +1289,7 @@
 			(lower (:last_key key :last_find (list pattern wmode xmode imode)))
 			(each (lambda (__) (elem-set buffer_found (!) :nil)) buffer_found))
 		(unless (eql pattern "")
-			(when (bind '(engine meta &ignore) (query pattern wmode xmode imode))
+			(when (bind '(meta &ignore) (query pattern wmode xmode imode))
 				;the lines not searched since they changed, all in one call
 				(defq todo (list) at (list))
 				(each (lambda (line match)
@@ -1298,7 +1298,7 @@
 							(push at (!))))
 					(get :buffer_lines this) buffer_found)
 				(each (lambda (i match) (elem-set buffer_found i match))
-					at (. engine :search_lines todo meta))
+					at (matches-lines todo meta))
 				(setq flag (some (const nempty?) buffer_found))))
 		(if flag buffer_found :nil))
 

@@ -117,12 +117,12 @@
 ; --- query, a search built from the find options ---
 (defun re-find (text pattern whole_words regexp)
 	; the spans a query finds
-	(bind '(engine meta &ignore) (query pattern whole_words regexp :nil))
-	(map (const first) (. engine :search text meta)))
+	(bind '(meta &ignore) (query pattern whole_words regexp :nil))
+	(map (const first) (matches text meta)))
 
 (defun re-swap (text pattern rep whole_words regexp)
-	(bind '(engine meta &ignore) (query pattern whole_words regexp :nil))
-	(replace-matches text (. engine :search text meta) rep))
+	(bind '(meta &ignore) (query pattern whole_words regexp :nil))
+	(replace-matches text (matches text meta) rep))
 
 ;whole words, a plain pattern
 (test-cases
@@ -161,14 +161,21 @@
 
 ;an empty pattern stays empty, whole words or not, and ignore case lowers the pattern
 (test-cases
-	(third (query "" :t :nil :nil)) ""
-	(third (query "" :t :t :nil)) ""
-	(third (query "" :nil :nil :nil)) ""
-	(third (query "FOX" :nil :nil :t)) "fox"
-	(re-find "The FOX" "fox" :t :nil) '())
+	(second (query "" :t :nil :nil)) ""
+	(second (query "" :t :t :nil)) ""
+	(second (query "" :nil :nil :nil)) ""
+	(second (query "FOX" :nil :nil :t)) "fox"
+	(re-find "The FOX" "fox" :t :nil) '()
+	;plain text that is empty is never found, its meta there and finding nothing
+	(nil? (first (query "" :nil :nil :nil))) :nil
+	(re-find "abc" "" :nil :nil) '()
+	(match? "abc" (first (query "" :nil :nil :nil))) :nil
+	(matches-lines '("ab" "") (first (query "" :nil :nil :nil))) '(() ())
+	;an empty regexp matches, taking nothing, at every place
+	(re-find "ab" "" :nil :t) '((0 0) (1 1) (2 2)))
 
-(bind '(re_engine re_meta &ignore) (query "FOX" :t :nil :t))
-(assert-list-eq "ignore case, on lowered text" '(((4 7))) (. re_engine :search (to-lower "The FOX") re_meta))
+(bind '(re_meta &ignore) (query "FOX" :t :nil :t))
+(assert-list-eq "ignore case, on lowered text" '(((4 7))) (matches (to-lower "The FOX") re_meta))
 
 ; --- a chain, a pattern each of whose repeats nothing after it can take
 ;a character of, runs its steps in turn and takes none back: the same matches

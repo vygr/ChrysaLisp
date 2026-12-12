@@ -24,19 +24,19 @@
 (("-i" "--ignore-case") ,(opt-flag 'opt_i))
 ))
 
-(defun process (stream engine find_meta rep_meta global opt_i)
+(defun process (stream find_meta rep_meta global opt_i)
 	(lines! (lambda (line) (task-slice)
 			(defq sline (if opt_i (to-lower line) line))
 			(print (cond
-					((empty? (defq match (. engine :search sline find_meta))) line)
+					((empty? (defq match (matches sline find_meta))) line)
 					(:t (unless global (setq match (slice match 0 1)))
 						(replace-matches line match rep_meta)))))
 		stream))
 
-(defun process-file (file_path engine find_meta rep_meta global opt_i)
+(defun process-file (file_path find_meta rep_meta global opt_i)
 	(with-read-lock file_path
 		(when (defq stream (file-stream file_path))
-			(process stream engine find_meta rep_meta global opt_i)
+			(process stream find_meta rep_meta global opt_i)
 			(setq stream :nil))))
 
 (defun main ()
@@ -46,8 +46,8 @@
 		(defq opt_w :nil opt_e :nil opt_r "" opt_g :nil opt_x :nil opt_i :nil
 			args (options stdio usage))
 		opt_e
-		(when (bind '(engine find_meta &ignore) (query opt_e opt_w opt_x opt_i))
+		(when (bind '(find_meta &ignore) (query opt_e opt_w opt_x opt_i))
 			(defq rep_meta (replace-compile opt_r))
 			(if (empty? (defq files (rest args)))
-				(process (io-stream 'stdin) engine find_meta rep_meta opt_g opt_i)
-				(each (# (process-file %0 engine find_meta rep_meta opt_g opt_i)) files)))))
+				(process (io-stream 'stdin) find_meta rep_meta opt_g opt_i)
+				(each (# (process-file %0 find_meta rep_meta opt_g opt_i)) files)))))

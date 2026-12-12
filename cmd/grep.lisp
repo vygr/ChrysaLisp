@@ -86,7 +86,7 @@
 	(cond
 		((and opt_m (starts-with "```" line)) (setq state (not state)) :nil)
 		((and opt_m state) :nil)
-		(:t (defq hit (. search :match? (if opt_i (to-lower line) line) meta))
+		(:t (defq hit (match? (if opt_i (to-lower line) line) meta))
 			(if opt_v (not hit) hit))))
 
 ;a line to stdout, its number first if -n, : after it if a match, - if
@@ -100,7 +100,7 @@
 		(each (lambda (match)
 				(bind '((i j) &ignore) match)
 				(grep-print at (slice line i j) ":"))
-			(. search :search (if opt_i (to-lower line) line) meta))
+			(matches (if opt_i (to-lower line) line) meta))
 		(grep-print at line ":")))
 
 ;grep a stream to stdout, how many lines match if -k, the name of what it
@@ -164,7 +164,7 @@
 		(and (eql pattern "") (> (length args) 1)
 			(defq pattern (second args) args (erase args 1 2)))
 		(if opt_c (setq pattern (hex-decode pattern)))
-		(when (bind '(search meta &ignore) (query pattern opt_w opt_x opt_i))
+		(when (bind '(meta &ignore) (query pattern opt_w opt_x opt_i))
 			(cond
 				(opt_f
 					;from args ?

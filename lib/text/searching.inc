@@ -28,16 +28,22 @@
 	; (matches text regexp) -> matches
 	(. +regexp :search _t _p))
 
+(defun matches-lines (_l _p)
+	; (matches-lines lines regexp) -> (matches ...)
+	;the matches of each line, as matches gives them, every line in one call
+	(. +regexp :search_lines _l _p))
+
 (defun query (_p _w _x _i)
-	; (query pattern whole_words regexp ignore_case) -> (engine meta pattern)
-	;the one engine for all: a regexp compiled, whole words a plain pattern
-	;escaped for it, a plain one as it is by :literal. An empty pattern stays
+	; (query pattern whole_words regexp ignore_case) -> (meta pattern)
+	;the pattern made ready for match?, matches and matches-lines: a regexp
+	;compiled, whole words a plain pattern escaped and compiled with its
+	;word edges, plain text as it is by :literal. An empty pattern stays
 	;empty, as a regexp it matches as it would without, as plain text nothing
 	(if _i (setq _p (to-lower _p)))
 	(if (eql _p "") (setq _w :nil))
 	(and _w (not _x)
 		(setq _p (escape-regexp _p)))
-	(list +regexp
+	(list
 		(cond
 			(_w (. +regexp :compile _p :t))
 			(_x (. +regexp :compile _p))
@@ -137,7 +143,7 @@
 	(replace-matches text (substr text pattern) compiled))
 
 ;module
-(export-symbols '(found? match? substr matches query replace-compile
+(export-symbols '(found? match? substr matches matches-lines query replace-compile
 		replace-matches replace-edits replace-regex-edits replace-str-edits
 		replace-regex replace-str))
 (env-pop)

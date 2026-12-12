@@ -81,12 +81,12 @@
 		((or (eql folder "/") (eql folder (name-store-top folder))) folder)
 		((cat folder "/"))))
 
-(defun wanted? (name engine meta)
+(defun wanted? (name meta)
 	;a file of the kinds, that the filter finds if there is one
 	(and (or (empty? *exts*) (some (# (ends-with %0 name)) *exts*))
-		(or (not meta) (. engine :match? name meta))))
+		(or (not meta) (match? name meta))))
 
-(defun folder-has? (folder engine meta)
+(defun folder-has? (folder meta)
 	;anything wanted in a folder, or a folder in it, and so on down: the
 	;first found ends the look. Not hidden folders, nor what is built. Once
 	;the listing has looked at so many, *seen*, a folder is said to have
@@ -98,7 +98,7 @@
 					((starts-with "." name))
 					((> (++ *seen*) +filter_most) (setq found :t))
 					((eql type "d") (unless (eql name "obj") (push stack (path-in at name))))
-					((wanted? name engine meta) (setq found :t))))
+					((wanted? name meta) (setq found :t))))
 			(name-list at)))
 	found)
 
@@ -106,17 +106,17 @@
 	;the drawer open at a folder: its folders, then its files of the kinds,
 	;of those the filter finds
 	(setq *folder* folder *replace* :nil)
-	(defq folders (list) files (list) engine :nil meta :nil *seen* 0)
+	(defq folders (list) files (list) meta :nil *seen* 0)
 	;the filter as grep and the editor take one, (query), a regexp
-	(if (nempty? *pattern*) (bind '(engine meta &ignore) (query *pattern* :nil :t :nil)))
+	(if (nempty? *pattern*) (bind '(meta &ignore) (query *pattern* :nil :t :nil)))
 	(each! (lambda (name type)
 			(unless (starts-with "." name)
 				(cond
 					;of kinds, or a filter, a folder only if there is something in it
 					;of them, the filter finds
-					((eql type "d") (if (or (and (not meta) (empty? *exts*)) (folder-has? (path-in folder name) engine meta))
+					((eql type "d") (if (or (and (not meta) (empty? *exts*)) (folder-has? (path-in folder name) meta))
 							(push folders (cat name "/"))))
-					((wanted? name engine meta) (push files name)))))
+					((wanted? name meta) (push files name)))))
 		(name-list folder))
 	(setq *items* (cat (sort folders) (sort files)))
 	(each (# (. %0 :sub)) (. *list* :children))
