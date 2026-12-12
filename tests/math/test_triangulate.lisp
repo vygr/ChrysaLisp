@@ -41,7 +41,7 @@
 (assert-list-eq "a corner in a line kept a corner, so a neighbour meets it" '(3 200 :t) (tt-cut (list (tt-ring 0 0 5 0 10 0 10 10 0 10))))
 (assert-list-eq "a hole in no outer, left out" '(2 200 :t)
 	(tt-cut (list (tt-ring 0 0 10 0 10 10 0 10) (tt-ring 20 20 20 30 30 30 30 20))))
-(assert-list-eq "a hole touching its outer at a corner of it, no flat triangle" '(6 3000 :t)
+(assert-list-eq "a hole with a corner on its outer's edge, no flat triangle" '(6 3000 :t)
 	(tt-cut (list (tt-ring 0 0 40 0 40 40 0 40) (tt-ring 30 10 30 30 40 20))))
 (assert-list-eq "a second hole bridged to where the first bridge left the ring, the side it is on" '(13 19360 :t)
 	(tt-cut (list (tt-ring 0 0 100 0 100 100 0 100) (tt-ring 60 50 80 60 80 40) (tt-ring 20 52 20 58 40 58 40 52))))
@@ -49,3 +49,5 @@
 	(second (tt-cut (list (tt-ring 0 0 100 0 100 50 100 100 0 100 0 60 10 50 0 40) (tt-ring 40 50 50 60 60 50 50 40)))))
 (assert-eq "a hole touching its outer at the outer's corner, its rightmost" 2800
 	(second (tt-cut (list (tt-ring 0 0 40 0 40 40 0 40) (tt-ring 20 20 40 40 40 20)))))
+(assert-eq "a square hole sharing its outer's top right corner, a worker's case" 2400
+	(second (tt-cut (list (tt-ring 0 0 40 0 40 40 0 40) (tt-ring 20 20 20 40 40 40 40 20)))))

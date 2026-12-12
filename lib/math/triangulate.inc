@@ -101,7 +101,7 @@
 	;one nearest the line right; the ring goes to p, to m, round the hole,
 	;back to m and to p again. The ring as it was if no edge is met
 	(defq h (tri-right xs hole) m (elem-get hole h) mx (elem-get xs m) my (elem-get ys m)
-		n (length outer) best :nil best_x +double_0 ix +double_0 hn (length hole) touch :nil)
+		n (length outer) best :nil best_x +double_0 hn (length hole) touch :nil)
 	;a hole touching the ring at a corner of both is joined there, no
 	;bridge: where the corner is in the ring more than once, at the one
 	;whose corner the hole's next point is inside
@@ -121,7 +121,12 @@
 	(unless touch (each! (lambda (a)
 			(defq b (elem-get outer (% (inc (!)) n)) ay (elem-get ys a) by (elem-get ys b))
 			(when (and (<= (min ay by) my) (>= (max ay by) my) (/= ay by))
-				(defq x (+ (elem-get xs a) (/ (* (- (elem-get xs b) (elem-get xs a)) (- my ay)) (- by ay))))
+				;where it crosses, an end's own x where it is at the line's height,
+				;so a corner met is met exactly
+				(defq x (cond
+					((= ay my) (elem-get xs a))
+					((= by my) (elem-get xs b))
+					((+ (elem-get xs a) (/ (* (- (elem-get xs b) (elem-get xs a)) (- my ay)) (- by ay))))))
 				(and (>= x mx) (or (not best) (< x best_x)) (setq best (!) best_x x))))
 		(list outer)))
 	(cond
