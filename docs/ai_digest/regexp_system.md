@@ -106,7 +106,11 @@ whichever runs it:
   run that is the first thing a try takes, and fails, fails the same from any
   place inside it, so the next try starts past it.
 
-* **The program**, the one pass above, for the rest.
+* **The program**, the one pass above, for the rest. What every match of it
+  holds, the longest run of characters at the top of the pattern each taken
+  at least once, `lock` of `.*lock`, `_` of `(\w+)_(\d+)`, none of an
+  alternative at the top, `required-literal`, is looked for first, in
+  registers, and a text or a line without it is not run at all.
 
 A tier that runs no threads keeps its match in the native's frame and makes
 no work. `^\S+`, a pattern `pipe.inc` once used, `\(defq [a-z_]+ ` and

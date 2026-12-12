@@ -206,6 +206,33 @@
 		(nempty? chars)
 		(apply (const cat) chars)))
 
+(defun required-literal (tokens)
+	; (required-literal tokens) -> str
+	;the longest run of characters every match of the pattern holds, "" if
+	;none: characters joined at the top of the pattern, inside the group of
+	;the whole, each taken at least once, a run ended by one repeated, a
+	;class, any, an assert or a group, and none at all if the top is an
+	;alternative
+	(bind '(toks types) tokens)
+	(defq depth 0 run "" best "" alt :nil n (length toks) i 0)
+	(while (< i n)
+		(defq tok (elem-get toks i) type (elem-get types i)
+			next (if (< (inc i) n) (elem-get toks (inc i)) ""))
+		(case type
+			(:lrb (++ depth) (setq run ""))
+			(:rrb (-- depth) (setq run ""))
+			(:lit
+				(when (= depth 1)
+					(cond
+						((find next '("*" "?" "*?" "??")) (setq run ""))
+						(:t (setq run (cat run tok))
+							(if (> (length run) (length best)) (setq best run))
+							(if (find next '("+" "+?")) (setq run ""))))))
+			(:op (and (= depth 1) (eql tok "|") (setq alt :t)))
+			(:t (if (= depth 1) (setq run ""))))
+		(++ i))
+	(if alt "" best))
+
 (defun class-at (cls classes)
 	; (class-at cls classes) -> index
 	;the place of a class in the list of classes, put on its end if new
@@ -392,6 +419,9 @@
 							;a chain, its steps run in turn and none taken back
 							((defq steps (chain graph classes))
 								(setq tier +rx_tier_chain prog steps)))
+						;what every match holds, that a text must hold to be run, of a
+						;pattern that runs its program
+						(defq need (if (= tier +rx_tier_program) (required-literal tokens) ""))
 						;the natives that run it, lib/text/lisp.vp, looked up here, when
 						;a pattern is first used, and not as this file is read: every
 						;task reads it, root.inc imports it, and an install runs before
@@ -399,7 +429,7 @@
 						(list (ffi "lib/text/regexp_search") (ffi "lib/text/regexp_lines")
 							way cls prog classes
 							(* 2 (reduce (# (if (eql %1 :lrb) (inc %0) %0)) (second tokens) 0))
-							tier)) :t))
+							tier need)) :t))
 			(. meta_cache :insert pattern meta))
 		(if (eql meta :t) :nil meta))
 

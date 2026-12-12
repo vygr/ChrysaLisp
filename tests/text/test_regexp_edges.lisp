@@ -191,6 +191,17 @@
 	(matches "a b\nc" "[a-z]+$") '(((2 3)) ((4 5)))
 	(matches "a b\nc d" "[^ ]+$") '(((2 3)) ((6 7))))
 
+; --- a pattern that runs its program is run only on a text that holds what
+;every match holds, characters at the top of it each taken at least once ---
+(test-cases
+	(matches "a lock b" ".*lock") '(((0 6)))
+	(matches "a b" ".*lock") '()
+	(match? "a b" ".*lock") :nil
+	(matches "x_1 y z_22" "(\\w+)_(\\d+)") '(((0 3) (0 1) (2 3)) ((6 10) (6 7) (8 10)))
+	(matches "a eql b" "(eql|nql) ") '(((2 6) (2 5)))
+	(matches "eql" "(eql|nql) ") '()
+	(. (Regexp 11) :search_lines '("a lock" "none" "lock lock") ".*lock") '((((0 6))) () (((0 9)))))
+
 ; --- substr and replace-str take the pattern as plain text ---
 (test-cases
 	(substr "aaa" "a") '(((0 1)) ((1 2)) ((2 3)))

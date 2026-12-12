@@ -351,16 +351,17 @@
 ;the frame of the regexp natives: the program and its work, the text of a
 ;run, what a run of lines keeps, and the list the matches go in
 (structure slot 0
-	(ptr this args text prog cls block cur nxt stack endtr seen first lines out ml)
+	(ptr this args text prog cls block cur nxt stack endtr seen first lines out ml need)
 	(long tl len slots pay rsize cap si s end step curn nxtn sp matched over i way li j last mode tier skip)
 	(struct rec (* +rx_rec_longs +long_size)))
 
 (defun rx-check-meta ()
 	;a compiled pattern, :r3, to 'error unless it is one: a list of the
 	;natives, then the way, the first set, the program, the classes, the
-	;count of slots and the tier, each of its class; :r0 and :r1 kept
+	;count of slots, the tier and the text a match must hold, each of its
+	;class; :r0 and :r1 kept
 	(assign '((:r3 +array_length)) '(:r4))
-	(gotoif '(:r4 < 8) 'error)
+	(gotoif '(:r4 < 9) 'error)
 	(assign '((:r3 +array_begin)) '(:r4))
 	(each (lambda (e)
 			(bind '(i cls) e)
@@ -368,11 +369,13 @@
 			(assign '((:r5 +obj_vtable)) '(:r5))
 			(f-bind cls :vtable :r6)
 			(gotoif '(:r5 /= :r6) 'error))
-		'((2 :num) (3 :str) (4 :nums) (5 :list) (6 :num) (7 :num))))
+		'((2 :num) (3 :str) (4 :nums) (5 :list) (6 :num) (7 :num) (8 :str))))
 
 (defun rx-meta ()
 	;a compiled pattern's parts, :r3, to the frame, then its work made
 	(assign '((:r3 +array_begin)) '(:r9))
+	(assign '((:r9 64)) '(:r5))
+	(assign '(:r5) '((:rsp slot_need)))
 	(assign '((:r9 16) (:r9 24) (:r9 32) (:r9 40) (:r9 48) (:r9 56)) '(:r7 :r8 :r3 :r4 :r6 :r10))
 	(assign '((:r7 +num_value) (:r6 +num_value) (:r10 +num_value)) '(:r7 :r6 :r5))
 	(assign '(:r7 :r8 :r6 :r5) '((:rsp slot_way) (:rsp slot_first) (:rsp slot_slots) (:rsp slot_tier)))
@@ -753,6 +756,42 @@
 	(endif))
 
 
+(defun rx-need ()
+	;:r0 1 if slot_text, slot_tl long, holds slot_need, or none is needed, 0
+	;if a match can not be in it: its first byte found, the rest compared, in
+	;registers
+	(assign '((:rsp slot_need) (:rsp slot_text) (:rsp slot_tl)) '(:r4 :r1 :r2))
+	(assign '((:r4 +str_length)) '(:r5))
+	(vp-cpy-cr 1 :r0)
+	(vpif '(:r5 /= 0))
+		(vp-xor-rr :r0 :r0)
+		(vp-add-cr +str_data :r4)
+		(vp-add-cr +str_data :r1)
+		(vp-sub-rr :r5 :r2)
+		(assign '((:r4 0 ub)) '(:r3))
+		(vp-xor-rr :r6 :r6)
+		(loop-start 'need)
+			(breakif '(:r6 > :r2) 'need)
+			(vp-load-rrr-ub :r1 :r6 :r7)
+			(vpif '(:r7 = :r3))
+				(vp-cpy-cr 1 :r8)
+				(loop-start 'held)
+					(breakif '(:r8 >= :r5) 'held)
+					(vp-lea-rrr :r6 :r8 :r9)
+					(vp-load-rrr-ub :r1 :r9 :r9)
+					(vp-load-rrr-ub :r4 :r8 :r10)
+					(breakif '(:r9 /= :r10) 'held)
+					(vp-add-cr 1 :r8)
+				(loop-end)
+				(vpif '(:r8 >= :r5))
+					(vp-cpy-cr 1 :r0)
+					(break 'need)
+				(endif)
+			(endif)
+			(vp-add-cr 1 :r6)
+		(loop-end)
+	(endif))
+
 (defun rx-match ()
 	;the match of the last run as Lisp has it, a list of its groups, each a
 	;nums of its start and end, (-1 -1) a group that took no part, put on
@@ -844,10 +883,17 @@
 	(rx-meta)
 	(assign '((:rsp slot_mode)) '(:r0))
 	(vpif '(:r0 = 0))
-		;:t if a match is in the text, :nil if not
-		(vp-xor-rr :r0 :r0)
-		(assign '(:r0) '((:rsp slot_si)))
-		(rx-run)
+		;:t if a match is in the text, :nil if not, or if what a match must
+		;hold is not
+		(vp-cpy-cr -1 :r9)
+		(vp-xor-rr :r10 :r10)
+		(assign '(:r9 :r10) '((:rsp slot_end) (:rsp slot_over)))
+		(rx-need)
+		(vpif '(:r0 /= 0))
+			(vp-xor-rr :r0 :r0)
+			(assign '(:r0) '((:rsp slot_si)))
+			(rx-run)
+		(endif)
 		(assign '((:rsp slot_end) (:rsp slot_over) (:rsp slot_this)) '(:r9 :r10 :r0))
 		(vpif '(:r9 >= 0) '(:r10 = 0))
 			(assign '((:r0 +lisp_sym_t)) '(:r0))
@@ -856,10 +902,14 @@
 		(endif)
 		(class/obj/ref :r0 :r1)
 	(else)
-		;every match, a list of each's groups
+		;every match, a list of each's groups, none if what a match must hold
+		;is not in the text
 		(call :list :create :nil '(:r0))
 		(assign '(:r0) '((:rsp slot_ml)))
-		(rx-all)
+		(rx-need)
+		(vpif '(:r0 /= 0))
+			(rx-all)
+		(endif)
 		(assign '((:rsp slot_ml)) '(:r0))
 	(endif)
 	(assign '(:r0) '((:rsp slot_out)))
@@ -937,7 +987,10 @@
 		(assign '((:rsp slot_out)) '(:r0))
 		(assign '(:r1) '((:rsp slot_ml)))
 		(call :list :push_back '(:r0 :r1) '(& & & &))
-		(rx-all)
+		(rx-need)
+		(vpif '(:r0 /= 0))
+			(rx-all)
+		(endif)
 		(assign '((:rsp slot_li)) '(:r1))
 		(vp-add-cr 1 :r1)
 		(assign '(:r1) '((:rsp slot_li)))
