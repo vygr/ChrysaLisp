@@ -1,7 +1,8 @@
 ;strs: made, cut, joined, searched and turned into other things
 (defq bs_n 1000000 bs_word "the quick brown fox" bs_long (pad "" 1000 "abcdefghij")
 	bs_line "one two three four five six seven eight" bs_words (split bs_line " ")
-	bs_num 123456)
+	bs_num 123456 bs_far (cat bs_long "(") bs_one (char-class "(") bs_three (char-class "(xy")
+	bs_space (char-class " ") bs_pad (cat (pad "" 100 " ") "x") bs_tail (cat "x" (pad "" 100 " ")) bs_spaced (cat "    " bs_line "    "))
 
 (bench "(cat word word)" bs_n (times bs_n (cat bs_word bs_word)))
 (bench "(slice word 4 9)" bs_n (times bs_n (slice bs_word 4 9)))
@@ -9,6 +10,12 @@
 (bench "(find \qb\q word), a char" bs_n (times bs_n (find "b" bs_word)))
 (bench "(starts-with \qthe\q word)" bs_n (times bs_n (starts-with "the" bs_word)))
 (bench "(found? long \qjab\q), in 1,000 bytes" (/ bs_n 10) (times (/ bs_n 10) (found? bs_long "jab")))
+(bench "(find \q(\q long), the end of 1,001 bytes" (/ bs_n 10) (times (/ bs_n 10) (find "(" bs_far)))
+(bench "(bskipn one long 0), one character, 1,001 bytes" (/ bs_n 10) (times (/ bs_n 10) (bskipn bs_one bs_far 0)))
+(bench "(bskipn three long 0), three characters, 1,001 bytes" (/ bs_n 10) (times (/ bs_n 10) (bskipn bs_three bs_far 0)))
+(bench "(bskip space pad 0), 100 spaces" bs_n (times bs_n (bskip bs_space bs_pad 0)))
+(bench "(rbskip space tail -1), 100 spaces at the end" bs_n (times bs_n (rbskip bs_space bs_tail -1)))
+(bench "(trim line), 4 spaces each end" bs_n (times bs_n (trim bs_spaced)))
 (bench "(split line \q \q), 8 words" (/ bs_n 10) (times (/ bs_n 10) (split bs_line " ")))
 (bench "(join words \q \q), 8 words" (/ bs_n 10) (times (/ bs_n 10) (join bs_words " ")))
 (bench "(str 123456)" bs_n (times bs_n (str bs_num)))

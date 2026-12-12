@@ -713,6 +713,7 @@
 	;:r1-:r9, :r14, :d0-:d15
 
 	(vp-rdef (src len idx this args) '(:r7 :r8 :r9))
+	(vp-rdef (cls_len cls_char text_char) '(:r3 :r3 :r4))
 
 	(entry :str :lisp_rbskip `(,this ,args))
 
@@ -725,11 +726,22 @@
 	(gotoif `(,idx > ,len) 'error)
 	(vpif `(,idx /= 0))
 		(assign `((& ,src ,(dec +str_data))) `(,src))
-		(loop-start)
-			(call :str :bfind `(,this (,src ,idx ub)) `(,this & tmp))
-			(breakif `(,tmp = -1))
-			(vp-sub-cr 1 idx)
-		(loop-until `(,idx = 0))
+		(assign `((,this +str_length)) `(,cls_len))
+		(vpif `(,cls_len = 1))
+			;a class of one character, a compare a byte, no search of the class
+			(assign `((,this +str_data ub)) `(,cls_char))
+			(loop-start)
+				(vp-load-rrr-ub src idx text_char)
+				(breakif `(,text_char /= ,cls_char))
+				(vp-sub-cr 1 idx)
+			(loop-until `(,idx = 0))
+		(else)
+			(loop-start)
+				(call :str :bfind `(,this (,src ,idx ub)) `(,this & tmp))
+				(breakif `(,tmp = -1))
+				(vp-sub-cr 1 idx)
+			(loop-until `(,idx = 0))
+		(endif)
 	(endif)
 	(call :num :create `(,idx) `(,args))
 	(vp-pop this)
@@ -755,6 +767,7 @@
 	;:r1-:r9, :r14, :d0-:d15
 
 	(vp-rdef (src len idx this args) '(:r7 :r8 :r9))
+	(vp-rdef (cls_len cls_char text_char) '(:r3 :r3 :r4))
 
 	(entry :str :lisp_rbskipn `(,this ,args))
 
@@ -767,11 +780,22 @@
 	(gotoif `(,idx > ,len) 'error)
 	(vpif `(,idx /= 0))
 		(assign `((& ,src ,(dec +str_data))) `(,src))
-		(loop-start)
-			(call :str :bfind `(,this (,src ,idx ub)) `(,this & tmp))
-			(breakif `(,tmp /= -1))
-			(vp-sub-cr 1 idx)
-		(loop-until `(,idx = 0))
+		(assign `((,this +str_length)) `(,cls_len))
+		(vpif `(,cls_len = 1))
+			;a class of one character, a compare a byte, no search of the class
+			(assign `((,this +str_data ub)) `(,cls_char))
+			(loop-start)
+				(vp-load-rrr-ub src idx text_char)
+				(breakif `(,text_char = ,cls_char))
+				(vp-sub-cr 1 idx)
+			(loop-until `(,idx = 0))
+		(else)
+			(loop-start)
+				(call :str :bfind `(,this (,src ,idx ub)) `(,this & tmp))
+				(breakif `(,tmp /= -1))
+				(vp-sub-cr 1 idx)
+			(loop-until `(,idx = 0))
+		(endif)
 	(endif)
 	(call :num :create `(,idx) `(,args))
 	(vp-pop this)

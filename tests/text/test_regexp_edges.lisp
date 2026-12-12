@@ -241,3 +241,20 @@
 	(rbskip re_cls "abcx" -1) 4
 	(rbskipn re_cls "abxy" -1) 2
 	(rbskipn re_cls "xy" -1) 0)
+
+; --- a class of one character, scanned a compare a byte, as any class ---
+(defq re_one (char-class "a"))
+(test-cases
+	(bskip re_one "aab" 0) 2
+	(bskip re_one "baa" 0) 0
+	(bskip re_one "aaa" 1) 3
+	(bskipn re_one "bba" 0) 2
+	(bskipn re_one "bbb" 0) 3
+	(bskipn re_one "abb" 0) 0
+	(rbskip re_one "baa" -1) 1
+	(rbskip re_one "aaa" -1) 0
+	(rbskip re_one "aab" -1) 3
+	(rbskipn re_one "abb" -1) 1
+	(rbskipn re_one "bbb" -1) 0
+	(trim "  x  ") "x"
+	(trim-end "x   ") "x")

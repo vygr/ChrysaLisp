@@ -721,17 +721,29 @@
 	;:r2-:r10
 
 	(vp-rdef (this idx len data cls) '(:r7 :r8 :r9 :r10))
+	(vp-rdef (cls_len cls_char text_char) '(:r3 :r3 :r4))
 
 	(entry :str :bskip `(,this ,cls ,idx))
 
 	(assign `((,this +str_length)) `(,len))
 	(vpif `(,idx /= ,len))
 		(assign `((& ,this +str_data)) `(,data))
-		(loop-start)
-			(call :str :bfind `(,cls (,data ,idx ub)) `(,cls & tmp))
-			(breakif `(,tmp = -1))
-			(vp-add-cr 1 idx)
-		(loop-until `(,idx = ,len))
+		(assign `((,cls +str_length)) `(,cls_len))
+		(vpif `(,cls_len = 1))
+			;a class of one character, a compare a byte, no search of the class
+			(assign `((,cls +str_data ub)) `(,cls_char))
+			(loop-start)
+				(vp-load-rrr-ub data idx text_char)
+				(breakif `(,text_char /= ,cls_char))
+				(vp-add-cr 1 idx)
+			(loop-until `(,idx = ,len))
+		(else)
+			(loop-start)
+				(call :str :bfind `(,cls (,data ,idx ub)) `(,cls & tmp))
+				(breakif `(,tmp = -1))
+				(vp-add-cr 1 idx)
+			(loop-until `(,idx = ,len))
+		(endif)
 	(endif)
 
 	(exit :str :bskip `(,this ,cls ,idx))
@@ -752,17 +764,29 @@
 	;:r2-:r10
 
 	(vp-rdef (this idx len data cls) '(:r7 :r8 :r9 :r10))
+	(vp-rdef (cls_len cls_char text_char) '(:r3 :r3 :r4))
 
 	(entry :str :bskipn `(,this ,cls ,idx))
 
 	(assign `((,this +str_length)) `(,len))
 	(vpif `(,idx /= ,len))
 		(assign `((& ,this +str_data)) `(,data))
-		(loop-start)
-			(call :str :bfind `(,cls (,data ,idx ub)) `(,cls & tmp))
-			(breakif `(,tmp /= -1))
-			(vp-add-cr 1 idx)
-		(loop-until `(,idx = ,len))
+		(assign `((,cls +str_length)) `(,cls_len))
+		(vpif `(,cls_len = 1))
+			;a class of one character, a compare a byte, no search of the class
+			(assign `((,cls +str_data ub)) `(,cls_char))
+			(loop-start)
+				(vp-load-rrr-ub data idx text_char)
+				(breakif `(,text_char = ,cls_char))
+				(vp-add-cr 1 idx)
+			(loop-until `(,idx = ,len))
+		(else)
+			(loop-start)
+				(call :str :bfind `(,cls (,data ,idx ub)) `(,cls & tmp))
+				(breakif `(,tmp /= -1))
+				(vp-add-cr 1 idx)
+			(loop-until `(,idx = ,len))
+		(endif)
 	(endif)
 
 	(exit :str :bskipn `(,this ,cls ,idx))
