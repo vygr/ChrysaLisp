@@ -54,10 +54,10 @@
 	;one is, and a square's x and y made one number
 	+bake_weld_snap (n2d 1.5) +bake_weld_cell (n2d 64) +bake_weld_round (doubles (n2d -64) +double_0 (n2d 64))
 	+bake_weld_near (n2d 1.5) +bake_weld_whole (n2d 0.001) +bake_weld_half 1048576 +bake_weld_span 4194304
-	;a thing's flags, of the middle skill, and only of a game of many; and
-	;how far round a thing that stands about may be, things.inc, one
-	;further a thing that moves
-	+bake_skill_mid 2 +bake_many 16 +bake_stands 16
+	;a thing's flags, of the middle skill, only of a game of many, and deaf,
+	;waking only by sight; and how far round a thing that stands about may
+	;be, things.inc, one further a thing that moves
+	+bake_skill_mid 2 +bake_many 16 +bake_stands 16 +bake_deaf 8
 	;the flats and walls that are each of so many pictures in turn, the
 	;first and the last of them, a flat's of F_START to F_END and a wall's
 	;of TEXTURE1 and TEXTURE2, as the game has them
@@ -636,9 +636,10 @@
 (defun bake-things (wad level leaf_sectors pictures)
 	; (bake-things wad level leaf_sectors pictures) -> (things frames shot)
 	;the things of a level shown, each (x y z light keys angle radius
-	;taken falls moves gone), keys its frames in turn, (bake-turn), falls
+	;taken falls moves gone deaf), keys its frames in turn, (bake-turn), falls
 	;those it falls by, (bake-falls), moves of one that falls those seen
-	;from round it, (bake-moves), gone if it is gone after its fall, z
+	;from round it, (bake-moves), gone if it is gone after its fall, deaf
+	;if the level has it wake only by seeing the player, its ambush flag, z
 	;where its place is,
 	;on the floor or, of one that hangs, its picture's top at the
 	;ceiling; and frames an Fmap of each frame shown to its 9 rotations,
@@ -661,7 +662,8 @@
 						pic (. pictures :find (cat "S:" (first (some (const identity) (. frames :find (first keys)))))))
 					(when pic
 						(push out (list x y (if hangs (- (second sector) (elem-get pic 3)) (first sector))
-							(elem-get sector 4) keys (elem-get things (+ at 2)) radius taken falls moves gone))))))
+							(elem-get sector 4) keys (elem-get things (+ at 2)) radius taken falls moves gone
+							(bits? flags +bake_deaf)))))))
 		'() 0 (/ (length things) 5))
 	(defq shot (map (# (bake-letters names %0)) +bake_shot_sprites))
 	(each (lambda (keys) (each (# (bake-frame wad names frames pictures %0)) keys)) shot)

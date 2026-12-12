@@ -1,5 +1,6 @@
 (import "apps/games/loom/bake.inc")
 (import "apps/games/loom/walk.inc")
+(import "apps/games/loom/hunt.inc")
 (import "lib/consts/numbers.inc")
 
 (report-header "Loom: a WAD read, a level of it baked, its doors moving")
@@ -105,6 +106,7 @@
 (assert-list-eq "where the player starts" '(128 128 0 90) (. tl_baked :find :start))
 (assert-eq "the barrel, the one thing shown" 1 (length (. tl_baked :find :things)))
 (assert-list-eq "its frames, the one it has" '("BAR1A") (elem-get (first (. tl_baked :find :things)) 4))
+(assert-eq "not deaf, no ambush flag" :nil (last (first (. tl_baked :find :things))))
 (bind '(aw ah pixels) (. tl_baked :find :atlas))
 (assert-eq "the atlas's pixels" (* aw ah 4) (length pixels))
 (assert-eq "the colormap's" (* 34 256 4) (length (. tl_baked :find :colormap)))
@@ -114,9 +116,13 @@
 ;room's ceiling, the room's upper of it and its walls then of the moving mesh
 (defq tl_movers (movers-make) tl_moved (. tl_baked :find :level) tl_sectors (. tl_moved :find :sectors))
 (assert-eq "the moving, shut" 6 (/ (length (bake-moving tl_baked)) 45))
+(defq tl_links (hunt-links tl_moved))
+(assert-list-eq "a noise in the room, the door shut, the room only" '(0 :nil)
+	(list (. (hunt-noise tl_moved tl_links 0) :find 0) (. (hunt-noise tl_moved tl_links 0) :find 1)))
 (assert-eq "the door used, facing it" :t (movers-use tl_movers tl_moved (const (n2d 230)) +tl_middle +double_1 +double_0))
 (times 40 (movers-step tl_movers tl_moved +double_1/10 :nil))
 (assert-eq "the door open" 124 (second (second tl_sectors)))
+(assert-eq "open, the noise goes through it" 0 (. (hunt-noise tl_moved tl_links 0) :find 1))
 (assert-eq "its walls now there, the upper left over it" 12 (/ (length (bake-moving tl_baked)) 45))
 (assert-eq "heard going up" :door_open (first (first (movers-heard tl_movers))))
 

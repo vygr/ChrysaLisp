@@ -35,7 +35,9 @@
 	;how long it aims, how long it rests after a shot at least and more at
 	;random, the chance a shot hits at no distance, and what one takes off
 	+hunt_aim_for (n2d 0.4) +hunt_rest_least (n2d 1.2) +hunt_rest_more (n2d 1.6) +hunt_hit (n2d 0.7)
-	+hunt_hurt_least 3 +hunt_hurt_more 10 +hunt_rnd_of (n2d 1000))
+	+hunt_hurt_least 3 +hunt_hurt_more 10 +hunt_rnd_of (n2d 1000)
+	;a line's flag that it blocks sound, and how many such a noise passes
+	+hunt_sound_block 64 +hunt_sound_most 1)
 
 (defun hunt-open? (level leaf x y)
 	; (hunt-open? level leaf x y) -> :t | :nil
@@ -133,6 +135,47 @@
 	(list g (eval (list 'lambda '(g a b)
 		(list (const hunt-cost) (list 'quote (. level :find :sectors)) (hunt-doors level) node_sectors 'g 'a 'b)))))
 
+(defun hunt-links (level)
+	; (hunt-links level) -> (((sector line) ...) ...)
+	;of each sector, the sectors next to it across a line of two sides, and
+	;that line, as a noise goes from it, (hunt-noise)
+	(bind '(lines sides sectors) (gather level :lines :sides :sectors))
+	(defq out (map (lambda (&ignore) (list)) sectors))
+	(each! (lambda ()
+			(defq at (* (!) 7) right (elem-get lines (+ at 5)) left (elem-get lines (+ at 6)))
+			(when (and (< right (length sides)) (< left (length sides)))
+				(defq a (last (elem-get sides right)) b (last (elem-get sides left)))
+				(when (/= a b)
+					(push (elem-get out a) (list b (!)))
+					(push (elem-get out b) (list a (!))))))
+		'() 0 (/ (length lines) 7))
+	out)
+
+(defun hunt-noise (level links from)
+	; (hunt-noise level links from) -> Fmap
+	;the sectors a noise in a sector reaches, as the game had it: on to
+	;each next to it across a line it is open at, a floor and ceiling of
+	;room between, so not through a shut door, and through no more than
+	;+hunt_sound_most lines flagged to block sound, however far. Each
+	;reached to the fewest of those it passed, its key
+	(bind '(lines sectors) (gather level :lines :sectors))
+	(defq best (Fmap 101) todo (list (list from 0)))
+	(. best :insert from 0)
+	(while (nempty? todo)
+		(bind '(s blocks) (pop todo))
+		;one reached since by fewer is gone on from then
+		(when (= (. best :find s) blocks)
+			(bind '(floor ceiling &ignore) (elem-get sectors s))
+			(each (lambda ((other line))
+					(bind '(other_floor other_ceiling &ignore) (elem-get sectors other))
+					(when (> (min ceiling other_ceiling) (max floor other_floor))
+						(defq passed (+ blocks (if (bits? (elem-get lines (+ (* line 7) 2)) +hunt_sound_block) 1 0)))
+						(and (<= passed +hunt_sound_most)
+							(or (not (defq had (. best :find other))) (< passed had))
+							(progn (. best :insert other passed) (push todo (list other passed))))))
+				(elem-get links s))))
+	best)
+
 (defun hunt-move (nav to dt)
 	; (hunt-move nav to dt) -> place
 	;a Nav's move: where it would go, the way there of the map at no more
@@ -224,5 +267,5 @@
 	(and (< (nav-far from to) far) (walk-sees walk from to)))
 
 ;module
-(export-symbols '(hunt-make hunt-wake hunt-step hunt-sees? hunt-graph hunt-open?))
+(export-symbols '(hunt-make hunt-wake hunt-step hunt-sees? hunt-graph hunt-open? hunt-links hunt-noise))
 (env-pop)

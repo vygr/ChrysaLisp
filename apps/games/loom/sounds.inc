@@ -5,9 +5,11 @@
 ; player dying and sent by a teleport, a punch, a shotgun, a weapon picked
 ; up, a door of a key not held, what flies fired and bursting, the
 ; chainsaw, the super shotgun and a power picked up. A lump is a recording of bytes,
-; a head of its rate and length, and 16 bytes of nothing each end; kept
-; the once as a .wav of it, 8 bits a sample, under the tree's cache/loom/,
-; and given to the audio service. Played from where it is: from its side
+; a head of its rate and length; the game's own had 16 bytes each end, the
+; first and last again, but Freedoom's are of the sound, so all are kept,
+; its ends faded to nothing, never a click; kept the once as a .wav of it,
+; 8 bits a sample, under the tree's cache/loom/, and given to the audio
+; service. Played from where it is: from its side
 ; of the eye, and fainter further off.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -18,8 +20,9 @@
 ;module
 (env-push)
 
-;what is heard, and the lump of each; a lump's head and the nothing at
-;each end of it, bytes; where they are kept; how near a sound is all of it,
+;what is heard, and the lump of each; a lump's head, bytes, how many
+;samples each end are faded, and the silence of a sample; where they are
+;kept, by a name of this way of making them; how near a sound is all of it,
 ;and how much further off it is gone; how far a sound pans
 (defq +sounds_lumps ''((:door_open "DSDOROPN") (:door_shut "DSDORCLS") (:fast_open "DSBDOPN")
 		(:fast_shut "DSBDCLS") (:lift_start "DSPSTART") (:lift_stop "DSPSTOP") (:switch "DSSWTCHN") (:taken "DSITEMUP")
@@ -27,19 +30,24 @@
 		(:punch "DSPUNCH") (:shotgun "DSSHOTGN") (:weapon "DSWPNUP") (:locked "DSOOF")
 		(:rocket "DSRLAUNC") (:boom "DSBAREXP") (:plasma "DSPLASMA") (:zap "DSFIRXPL") (:bfg "DSBFG") (:bfg_boom "DSRXPLOD")
 		(:saw "DSSAWFUL") (:ssg "DSDSHTGN") (:power "DSGETPOW"))
-	+sounds_head 8 +sounds_pad 16 +sounds_folder "cache/loom/"
+	+sounds_head 8 +sounds_fade_ends 32 +sounds_silence 128 +sounds_folder "cache/loom/" +sounds_made "_whole"
 	+sounds_near (n2d 200) +sounds_fade (n2d 1000) +sounds_pan (n2d 255))
 
 (defun sounds-wav (data)
 	; (sounds-wav data) -> :nil | str
-	;a lump as a .wav, its bytes as they are, 8 bits a sample, one channel
-	(when (and (>= (length data) (+ +sounds_head (* 2 +sounds_pad))) (= (code data 2 0) 3))
-		(defq rate (code data 2 2) n (- (code data 4 4) (* 2 +sounds_pad))
-			from (+ +sounds_head +sounds_pad))
-		(and (> n 0) (<= (+ from n) (length data))
+	;a lump as a .wav, 8 bits a sample, one channel: all of its samples,
+	;the first and last +sounds_fade_ends of them eased from and to silence
+	(when (and (> (length data) +sounds_head) (= (code data 2 0) 3))
+		(defq rate (code data 2 2) n (min (code data 4 4) (- (length data) +sounds_head))
+			samples (slice data +sounds_head (+ +sounds_head n)) ends (min +sounds_fade_ends (/ n 2)))
+		(when (> n 0)
+			(defq head (apply (const cat) (map! (lambda () (char (+ +sounds_silence
+						(/ (* (- (code samples 1 (!)) +sounds_silence) (!)) ends)) 1)) '() 0 ends))
+				tail (apply (const cat) (map! (lambda () (char (+ +sounds_silence
+						(/ (* (- (code samples 1 (+ (- n ends) (!))) +sounds_silence) (- ends 1 (!))) ends)) 1)) '() 0 ends)))
 			(cat "RIFF" (char (+ 36 n) 4) "WAVEfmt " (char 16 4) (char 1 2) (char 1 2)
 				(char rate 4) (char rate 4) (char 1 2) (char 8 2) "data" (char n 4)
-				(slice data from (+ from n))))))
+				head (slice samples ends (- n ends)) tail))))
 
 (defun sounds-make (wad name)
 	; (sounds-make wad name) -> Fmap
@@ -48,7 +56,7 @@
 	(defq out (Fmap 11))
 	(each (lambda ((what lump_name))
 			(when (defq lump (wad-find wad lump_name))
-				(defq path (cat +sounds_folder name "_" lump_name ".wav"))
+				(defq path (cat +sounds_folder name "_" lump_name +sounds_made ".wav"))
 				(unless (pii-fstat path)
 					(if (defq wav (sounds-wav (wad-lump wad lump)))
 						(save wav path)))

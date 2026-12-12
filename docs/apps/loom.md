@@ -34,8 +34,13 @@ games: what is built on it is the author's.
 	ammo, to be picked up, weapons.inc.
 
 *	What moves hunts: our own, not the game's. Seeing the player, or
-	hearing a shot near it, it wakes; those asleep look in turn, a sixteenth of them a frame,
-	so their sight is spread over the frames. Awake, it goes the way of least cost to
+	hearing a shot, it wakes; those asleep look in turn, a sixteenth of
+	them a frame, so their sight is spread over the frames. A shot is heard
+	as the game had it: from the player's sector on into each next to it
+	across a line open between them, not through a shut door, past no
+	more than one line flagged to block sound, however far, hunt.inc's
+	(hunt-noise); one the level says lies in ambush wakes only by seeing
+	the player. Awake, it goes the way of least cost to
 	where the player is, through the subsectors of the level, a graph of
 	`lib/nav`, round what is in its way, up no step higher than a player
 	climbs, opening a plain door in its way, as the game let it, not one
@@ -81,8 +86,9 @@ games: what is built on it is the author's.
 	paused or going, and paused a step of it, a tic of the game's, 1/35
 	of a second, to look at a frame at a time.
 
-*	The mouse dragged over the picture looks about, and its left button
-	clicked fires, a shot the way the eye looks, with its sound; its wheel
+*	The mouse over the picture: its left button held fires, as often as
+	the weapon may, so the chaingun's stream goes on; its right button
+	dragged looks about; its wheel
 	turned down goes forward and up goes back, and turned to the side
 	looks left and right.
 
@@ -93,8 +99,8 @@ games: what is built on it is the author's.
 	walls and over it, to look a level over, what moves not hunting and
 	nothing hurting the player; walking is the game.
 
-*	The space fires, as the left button's click does, and held fires as
-	often as the weapon may.
+*	The space fires, as the left button does, and held fires as often as
+	the weapon may.
 
 *	The number keys choose a weapon, if it is had: 1 the fist, 2 the
 	pistol, 3 the shotgun, 4 the chaingun, 5 the rocket launcher, 6 the
@@ -128,7 +134,7 @@ games: what is built on it is the author's.
 	weapons had, the face, hurt as the health goes, the armour, the
 	keys picked up, and each ammo and its most.
 
-*	E or the right button uses what is in front:
+*	E or the right button clicked, not dragged, uses what is in front:
 	a door, a switch.
 
 *	The window's max and min buttons: 1024 by 768 and 640 by 480.

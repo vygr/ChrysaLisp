@@ -97,7 +97,7 @@
 	+take_near (n2d 32) +take_high (n2d 64) +frame_rate (n2d 4) +fall_rate (n2d 8)
 	;how far a shot goes, and how far the mouse may go between its
 	;button's press and let go for a click, not a drag, and the press
-	+shot_far (n2d 4096) +click_slop 4 pressed :nil
+	+shot_far (n2d 4096) +click_slop 4 pressed :nil firing :nil
 	;how far across the way the eye faces a thing may be and be aimed at,
 	;the width of one that moves, and up or down how much of how far, the
 	;game's 100 over its lens of 160
@@ -107,7 +107,10 @@
 	;the middle of one is over its feet, its frames a second walking, the
 	;part of its aim the last frame of it shows; the player's weapons, its
 	;ammo and its health, weapons.inc, and whether it has died
-	hunt :nil +wake_sight (n2d 2048) +wake_hear (n2d 1024) +look_share 16 look_turn 0
+	hunt :nil +wake_sight (n2d 2048) +look_share 16 look_turn 0
+	;the level's sectors as a noise goes between them, (hunt-links), and
+	;the numbers of the things that wake only by seeing the player
+	noise_links (list) deaf (Fset 31)
 	+thing_middle (n2d 40) +walk_rate (n2d 6) +aim_last (n2d 0.2)
 	weapons (weapons-make) died :nil +thousand (n2d 1000)
 	;the powers the player has, each to when, of the game's seconds, the
@@ -528,11 +531,16 @@
 				(push flights (list (nums-add eye (nums-scale way +flight_start))
 					(nums-scale way (n2d (elem-get (defq flight (weapons-flight kind)) 3))) flight now))
 				(times pellets (pellet way (/ (n2d spread) +thousand) (n2d reach) now)))))
-	;those asleep near enough hear it, and wake
+	;those asleep it reaches hear it, and wake: the sectors the noise goes
+	;to from the player's, (hunt-noise), the deaf not
 	(when walk
+		(defq level (. baked :find :level) bsp (. level :find :bsp) leaf_sectors (. baked :find :leaf_sectors)
+			heard (hunt-noise level noise_links (elem-get leaf_sectors (bsp-leaf bsp (first eye) (neg (third eye))))))
 		(each (lambda (thing)
 				(bind '(spot & & & & & fell moves hunter &ignore) thing)
-				(and (not fell) (not hunter) (nempty? moves) (< (far-of spot eye) +wake_hear) (wake thing (!))))
+				(and (not fell) (not hunter) (nempty? moves) (not (. deaf :find (!)))
+					(. heard :find (elem-get leaf_sectors (bsp-leaf bsp (first spot) (neg (third spot)))))
+					(wake thing (!))))
 			all_things)))
 
 (defun gun-picture (out key lit)
@@ -717,7 +725,7 @@
 			sky_bottom (n2d (. baked :find :sky_bottom)))
 		(. render :mesh mesh_id (nums-convert verts (floats)))
 		(defq frames (. baked :find :frames))
-		(setq things (map (lambda ((x y z light keys angle & taken falls moves gone))
+		(setq things (map (lambda ((x y z light keys angle & taken falls moves gone &ignore))
 				(list (doubles (n2d x) (n2d z) (neg (n2d y))) (* (n2d light) +light_scale)
 					;one taken, by the name of its sprite, weapons.inc
 					(map (# (. frames :find %0)) keys) (/ (* (n2d angle) +double_pi) +half_turn)
@@ -731,7 +739,9 @@
 			all_things (cat things) keys_had (list) visited (Fset 101)
 			;the computer map is the level's
 			powers (progn (. powers :erase :map) powers)
-			hunt (hunt-make (. baked :find :level) (. baked :find :cells) (. baked :find :leaf_sectors)))
+			hunt (hunt-make (. baked :find :level) (. baked :find :cells) (. baked :find :leaf_sectors))
+			noise_links (hunt-links (. baked :find :level)) deaf (Fset 31))
+		(each (lambda ((& & & & & & & & & & & of_deaf)) (if of_deaf (. deaf :insert (!)))) (. baked :find :things))
 		(bind '(x y z angle) start)
 		(setq eye (doubles (n2d x) (+ (n2d z) +eye_high) (neg (n2d y)))
 			yaw (/ (* (n2d angle) +double_pi) +half_turn) pitch +double_0
@@ -805,7 +815,7 @@
 				(and hurts (not (power? :suit)) (<= (- (second eye) +eye_high) (+ (n2d (first sector)) +double_1))
 					(hurt hurts)))
 			;the space held, the weapon fires as often as it may
-			(if (find +sc_space held) (fire))
+			(if (or firing (find +sc_space held)) (fire))
 			(hunting dt))
 		(defq step (* +speed dt))
 		(setq eye (doubles (+ (first eye) (* step (+ (* go fx) (* side fy))))
@@ -1062,26 +1072,31 @@
 
 (defun mouse (msg)
 	; (mouse msg)
-	;the mouse over the picture: dragged with a button down it turns the
-	;eye, round by across and up by down; the left button clicked, let go
-	;where it was pressed, fires
+	;the mouse over the picture: the left button held fires, as often as
+	;the weapon may, as the space does; the right dragged turns the eye,
+	;round by across and up by down, and clicked, let go where it was
+	;pressed, uses what is in front
 	(defq x (getf msg +ev_msg_mouse_rx) y (getf msg +ev_msg_mouse_ry))
 	(cond
 		((= (getf msg +ev_msg_mouse_buttons) 0)
 			(when pressed
 				(bind '(px py button) pressed)
-				(and (= button 1) (<= (+ (abs (- x px)) (abs (- y py))) +click_slop) (fire)))
-			(setq drag :nil pressed :nil))
-		(drag
-			(bind '(dx dy) drag)
-			(setq yaw (- yaw (* (n2d (- x dx)) +drag_turn))
-				pitch (max (neg +pitch_most) (min +pitch_most (- pitch (* (n2d (- y dy)) +drag_turn))))
-				drag (list x y)))
-		(:t ;a first press says its button by its number, 1 the left, 3 the
-			;right, which uses
+				(and (= button 3) (<= (+ (abs (- x px)) (abs (- y py))) +click_slop) (use-front)))
+			(setq drag :nil pressed :nil firing :nil))
+		(pressed
+			;a move with a button down, the right's turning the eye
+			(when drag
+				(bind '(dx dy) drag)
+				(setq yaw (- yaw (* (n2d (- x dx)) +drag_turn))
+					pitch (max (neg +pitch_most) (min +pitch_most (- pitch (* (n2d (- y dy)) +drag_turn))))
+					drag (list x y))))
+		(:t ;a first press says its button by its number, 1 the left, which
+			;fires from the next frame on, 3 the right, which turns or uses
 			(defq button (getf msg +ev_msg_mouse_buttons))
-			(if (= button 3) (use-front))
-			(setq drag (list x y) pressed (list x y button)))))
+			(cond
+				((= button 1) (setq firing :t) (fire))
+				((= button 3) (setq drag (list x y))))
+			(setq pressed (list x y button)))))
 
 (defun fetch-start ()
 	; (fetch-start)
@@ -1196,6 +1211,10 @@
 						(if (defq at (find key held)) (setq held (erase held at (inc at)))))
 					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= type +ev_type_mouse))
 						(mouse msg)
+						(. *window* :event msg))
+					;the mouse gone off the picture, its buttons as let go
+					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= type +ev_type_exit))
+						(setq drag :nil pressed :nil firing :nil)
 						(. *window* :event msg))
 					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= type +ev_type_wheel))
 						;the wheel up goes back and down forward; no more than a
