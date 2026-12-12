@@ -170,6 +170,27 @@
 (bind '(re_engine re_meta &ignore) (query "FOX" :t :nil :t))
 (assert-list-eq "ignore case, on lowered text" '(((4 7))) (. re_engine :search (to-lower "The FOX") re_meta))
 
+; --- a chain, a pattern each of whose repeats nothing after it can take
+;a character of, runs its steps in turn and takes none back: the same matches
+;as every way tried; a lazy repeat at the end takes fewest, one before a
+;character it can not take as many as there are; a run that fails fails as
+;from any place in it; and a pattern that is not a chain, a repeat of a line
+;feed before $, as before ---
+(test-cases
+	(matches "x12.5 y3.25 7." "[0-9]+\\.([0-9]+)") '(((1 5) (4 5)) ((7 11) (9 11)))
+	(matches "aab ab b" "a+?b") '(((0 3)) ((4 6)))
+	(matches "ab abb" "ab??") '(((0 1)) ((3 4)))
+	(matches "abc" "a*?") '(((0 0)) ((1 1)) ((2 2)) ((3 3)))
+	(matches "ab-cd-ef gh-ij" "\\w+-\\w+-\\w+") '(((0 8)))
+	(matches "aaaa-b" "a+-") '(((0 5)))
+	(matches "  (defq x 1)" "^\\s*\\(def") '(((0 6)))
+	(matches "lock) x lock)" "lock\\)$") '(((8 13)))
+	(matches "first second" "^\\S+") '(((0 5)))
+	(matches "x;  ; y ;" "\\s+;") '(((2 5)) ((7 9)))
+	(matches "AB-cd" "[^a-z]+[a-z]") '(((0 4)))
+	(matches "a b\nc" "[a-z]+$") '(((2 3)) ((4 5)))
+	(matches "a b\nc d" "[^ ]+$") '(((2 3)) ((6 7))))
+
 ; --- substr and replace-str take the pattern as plain text ---
 (test-cases
 	(substr "aaa" "a") '(((0 1)) ((1 2)) ((2 3)))

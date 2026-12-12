@@ -206,21 +206,159 @@
 		(nempty? chars)
 		(apply (const cat) chars)))
 
+(defun class-at (cls classes)
+	; (class-at cls classes) -> index
+	;the place of a class in the list of classes, put on its end if new
+	(ifn (find cls classes) (dec (length (push classes cls)))))
+
+(defun split-is? (elem a &optional b)
+	; (split-is? elem a [b]) -> :t | :nil
+	;the element a split of these ways on, one or two
+	(and (= (first elem) +rx_split)
+		(if b
+			(and (= (length elem) 3) (= (second elem) a) (= (third elem) b))
+			(and (= (length elem) 2) (= (second elem) a)))))
+
+(defun chain-steps (graph)
+	; (chain-steps graph) -> :nil | steps
+	;the graph as a chain of steps, each (kind arg min max lazy), when it is
+	;nothing but tests, each once or repeated by +, *, ? or their lazy
+	;forms, asserts and groups' edges: no alternative, no group repeated
+	(defq steps (list) i 0 l (length graph) none '(-1))
+	(while (and steps (< i l))
+		(defq elem (elem-get graph i) kind (first elem)
+			n1 (if (< (inc i) l) (elem-get graph (inc i)) none)
+			n2 (if (< (+ i 2) l) (elem-get graph (+ i 2)) none))
+		(cond
+			((<= kind +rx_any)
+				(defq cls (if (= kind +rx_any) "" (second elem)))
+				(cond
+					((split-is? n1 1 -1) (push steps (list kind cls 1 -1 :nil)) (setq i (+ i 2)))
+					((split-is? n1 -1 1) (push steps (list kind cls 1 -1 :t)) (setq i (+ i 2)))
+					((push steps (list kind cls 1 1 :nil)) (++ i))))
+			((or (split-is? elem 3 1) (split-is? elem 1 3))
+				(cond
+					((and (<= (first n1) +rx_any) (split-is? n2 -2))
+						(push steps (list (first n1) (if (= (first n1) +rx_any) "" (second n1))
+							0 -1 (= (second elem) 1)))
+						(setq i (+ i 3)))
+					((setq steps :nil))))
+			((or (split-is? elem 2 1) (split-is? elem 1 2))
+				(cond
+					((<= (first n1) +rx_any)
+						(push steps (list (first n1) (if (= (first n1) +rx_any) "" (second n1))
+							0 1 (= (second elem) 1)))
+						(setq i (+ i 2)))
+					((setq steps :nil))))
+			((= kind +rx_split) (setq steps :nil))
+			((>= kind +rx_open) (push steps (list kind (second elem) 0 0 :nil)) (++ i))
+			((push steps (list kind "" 0 0 :nil)) (++ i))))
+	steps)
+
+(defun chain-disjoint? (a b)
+	; (chain-disjoint? a b) -> :t | :nil
+	;two tests that no character passes both of
+	(bind '(ka ca &ignore) a)
+	(bind '(kb cb &ignore) b)
+	(cond
+		((or (= ka +rx_any) (= kb +rx_any)) :nil)
+		((and (= ka +rx_in) (= kb +rx_in)) (notany (# (find %0 cb)) ca))
+		((= ka +rx_in) (every (# (find %0 cb)) ca))
+		((= kb +rx_in) (every (# (find %0 ca)) cb))))
+
+(defun chain-follow (steps i)
+	; (chain-follow steps i) -> :nil | :t | :end | :assert
+	;what follows step i, a test taking a count of characters it chooses:
+	;:t a test that must take one, :end the end with only groups' edges
+	;between, :assert the end past an assert; :nil if a shorter count could
+	;let a match on that the longest would not, a test it is not disjoint
+	;from, ^, $ of a test that takes a line feed, or a word's edge of one
+	;that takes other than a word's characters or none
+	(defq x (elem-get steps i) j (inc i) n (length steps) out :none pure :t)
+	(bind '(xk xc xmin &ignore) x)
+	(while (eql out :none)
+		(cond
+			((>= j n) (setq out (if pure :end :assert)))
+			(:t (bind '(k c mn &ignore) (elem-get steps j))
+				(cond
+					((>= k +rx_open) (++ j))
+					((= k +rx_bol) (setq out :nil))
+					((= k +rx_eol)
+						(setq pure :nil)
+						(if (cond ((= xk +rx_any)) ((= xk +rx_in) (find "\n" xc)) ((not (find "\n" xc))))
+							(setq out :nil) (++ j)))
+					((= k +rx_word)
+						(setq pure :nil)
+						(if (and (= xk +rx_in) (> xmin 0)
+								(notany (# (find %0 +char_class_not_whole_word)) xc))
+							(++ j) (setq out :nil)))
+					((not (chain-disjoint? x (elem-get steps j))) (setq out :nil))
+					((= mn 0) (++ j))
+					((setq out :t))))))
+	out)
+
+(defun chain (graph classes)
+	; (chain graph classes) -> :nil | prog
+	;the graph as a chain the native runs with no thread and no step taken
+	;back, four longs a step: a test its class, then the fewest and most it
+	;takes, -1 no most; a literal of two or more characters its class, the
+	;text; a group's edge its slot; a word's edge the class of no word. :nil
+	;unless every test that chooses its count is followed by what makes its
+	;longest count the only one that can match, chain-follow, a lazy one by
+	;a test that must take a character, or by the end, where it takes fewest
+	(when (defq steps (chain-steps graph))
+		(each (lambda (step)
+				(bind '(k c mn mx lazy) step)
+				(when (and steps (<= k +rx_any) (/= mn mx))
+					(defq f (chain-follow steps (!)))
+					(cond
+						((nil? f) (setq steps :nil))
+						((not lazy))
+						((eql f :t))
+						((eql f :end) (elem-set step 3 mn))
+						((setq steps :nil)))))
+			steps))
+	(when steps
+		;runs of single characters a literal each
+		(defq out (list) run (list))
+		(each (lambda (step)
+				(bind '(k c mn mx &ignore) step)
+				(cond
+					((and (= k +rx_in) (= mn mx 1) (= (length c) 1)) (push run c))
+					(:t (if (nempty? run) (push out (list :lit (apply (const cat) run) 1 1)))
+						(clear run)
+						(push out step))))
+			steps)
+		(if (nempty? run) (push out (list :lit (apply (const cat) run) 1 1)))
+		(defq prog (nums))
+		(each (lambda (step)
+				(bind '(k c mn mx &ignore) step)
+				(cond
+					((eql k :lit)
+						(if (= (length c) 1)
+							(push prog +rx_in (class-at c classes) 1 1)
+							(push prog +rx_lit (class-at c classes) 0 0)))
+					;a test that takes none is no step
+					((<= k +rx_any) (if (/= mx 0) (push prog k (if (= k +rx_any) 0 (class-at c classes)) mn mx)))
+					((= k +rx_word) (push prog k (class-at +char_class_not_whole_word classes) 0 0))
+					((>= k +rx_open) (push prog k c 0 0))
+					((push prog k 0 0 0))))
+			out)
+		prog))
+
 (defun program (graph)
 	; (program graph) -> (prog classes)
 	;the graph as the native runs it, four longs an element, its kind and
 	;what it takes, a class as its place in the list of classes
 	(defq prog (nums) classes (list))
-	(defun class-at (cls)
-		(ifn (find cls classes) (dec (length (push classes cls)))))
 	(each (lambda (elem)
 			(defq kind (first elem) a 0 b 0 c 0)
 			(cond
-				((<= kind +rx_out) (setq a (class-at (second elem))))
+				((<= kind +rx_out) (setq a (class-at (second elem) classes)))
 				((= kind +rx_split)
 					(setq a (dec (length elem)) b (second elem))
 					(if (= a 2) (setq c (third elem))))
-				((= kind +rx_word) (setq a (class-at +char_class_not_whole_word)))
+				((= kind +rx_word) (setq a (class-at +char_class_not_whole_word classes)))
 				((>= kind +rx_open) (setq a (second elem))))
 			(push prog kind a b c))
 		graph)
@@ -244,28 +382,31 @@
 						(bind '(prog classes) (program graph))
 						;where a match may begin, a way and a class for the native, or
 						;a plain literal, which the native finds with no program
-						(defq first_set (first-set graph)
+						(defq first_set (first-set graph) tier +rx_tier_program
 							way (cond ((nil? first_set) +rx_way_any)
 								((eql (first first_set) :in) +rx_way_in) (+rx_way_out))
 							cls (if first_set (second first_set) ""))
-						(when (defq literal (and (not whole_words) (plain-literal tokens)))
-							(setq way +rx_way_literal cls literal))
-						;the native that runs the program, lib/text/lisp.vp, looked up
-						;here, when a pattern is first used, and not as this file is
-						;read: every task reads it, root.inc imports it, and an install
-						;runs before the native is made
-						(list way cls prog classes
+						(cond
+							((defq literal (and (not whole_words) (plain-literal tokens)))
+								(setq tier +rx_tier_literal cls literal))
+							;a chain, its steps run in turn and none taken back
+							((defq steps (chain graph classes))
+								(setq tier +rx_tier_chain prog steps)))
+						;the natives that run it, lib/text/lisp.vp, looked up here, when
+						;a pattern is first used, and not as this file is read: every
+						;task reads it, root.inc imports it, and an install runs before
+						;the natives are made. They are given the whole of it
+						(list (ffi "lib/text/regexp_search") (ffi "lib/text/regexp_lines")
+							way cls prog classes
 							(* 2 (reduce (# (if (eql %1 :lrb) (inc %0) %0)) (second tokens) 0))
-							(ffi "lib/text/regexp_search") (ffi "lib/text/regexp_lines"))) :t))
+							tier)) :t))
 			(. meta_cache :insert pattern meta))
 		(if (eql meta :t) :nil meta))
 
 	(defmethod :match? (text meta)
 		; (. regexp :match? text meta) -> :t | :nil
 		(if (str? meta) (setq meta (. this :compile meta)))
-		(when meta
-			(bind '(way cls prog classes slots native &ignore) meta)
-			(if (native text prog classes 0 slots way cls) :t)))
+		(if meta ((first meta) text meta 0)))
 
 	(defmethod :search (text meta)
 		; (. regexp :search text meta) -> matches
@@ -273,33 +414,14 @@
 		;where none may begin; an empty match at the end of the text only if no
 		;match ended there
 		(if (str? meta) (setq meta (. this :compile meta)))
-		(defq out (list))
-		(when meta
-			(bind '(way cls prog classes slots native &ignore) meta)
-			(defq tl (length text) j 0 last_end -1)
-			(while (and (<= j tl) (defq found (native text prog classes j slots way cls)))
-				(bind '(ms me &ignore) found)
-				(cond
-					((and (= ms tl) (= last_end tl)) (setq j (inc tl)))
-					(:t (push out (partition (slice found 2 -1) 2))
-						(setq last_end me j (if (= ms me) (inc me) me))))))
-		out)
+		(if meta ((first meta) text meta 1) (list)))
 
 	(defmethod :search_lines (lines meta)
 		; (. regexp :search_lines lines meta) -> (matches ...)
 		;the matches of each line, as :search gives them, every line searched
-		;in one native call: its matches in one nums, each its line, start,
-		;end and slots
+		;in one native call
 		(if (str? meta) (setq meta (. this :compile meta)))
-		(defq out (map (lambda (&ignore) (list)) lines))
-		(when meta
-			(bind '(way cls prog classes slots & native_lines) meta)
-			(defq found (native_lines lines prog classes slots way cls)
-				step (+ slots 3) k 0 n (length found))
-			(while (< k n)
-				(push (elem-get out (elem-get found k)) (partition (slice found (+ k 3) (+ k step)) 2))
-				(setq k (+ k step))))
-		out))
+		(if meta ((second meta) lines meta) (map (lambda (&ignore) (list)) lines))))
 
 ;module
 (export-classes '(Regexp))

@@ -69,24 +69,56 @@ Where a match may begin is worked out as the pattern compiles: every way
 out of the start that takes no character, to the tests it reaches, their
 classes together. While no thread is running, the run passes over every
 place not in that set, and only a pattern that may begin with any
-character, or take none, starts a thread at every place. `:match?` is one
-run; `:search` is one run a match, each from the end of the last.
+character, or take none, starts a thread at every place.
 
-A pattern that is nothing but characters, `defun` or `\(defq`, is a plain
-literal, and runs no program at all: the native finds its first byte and
-compares the rest, in registers, with no thread, the leftmost place it is the
-match and group 0 the match. It is the first tier of the compiler choosing
-the cheapest way to run a pattern, the program for the rest; what is found
-is the same, and a whole file's lines are searched for a literal many times
-as fast as the Substr engine searches them.
+The native is given the text, the compiled pattern whole, and a mode, and
+gives back what the method does: mode 0, `:match?`, `:t` or `:nil` from one
+run; mode 1, `:search`, every match, each the leftmost from the end of the
+last, an empty one at the end only if none ended there, each match the list
+of its groups, each group a nums of its start and end. Nothing of a match is
+made in Lisp, and the compiled pattern is checked by the native as it is
+taken, each part of its class.
+
+### Tiers: The Cheapest Way To Run A Pattern
+
+The compiler chooses how a pattern is run, and what is found is the same
+whichever runs it:
+
+* **A plain literal**, nothing but characters, `defun` or `\(defq`, runs no
+  program at all: the native finds its first byte and compares the rest, in
+  registers, with no thread, the leftmost place it is the match and group 0
+  the match. A whole file's lines are searched for a literal many times as
+  fast as the Substr engine searches them.
+
+* **A chain**, `chain` in `lib/text/regexp.inc`, a pattern of tests each once
+  or repeated, asserts and groups' edges, no alternative and no group
+  repeated, where each test that chooses how many it takes is followed by
+  what makes its longest count the only one that can match: a test it shares
+  no character with, `[0-9]+\.`, `\w+-`, `[^a-z]+[a-z]`, or the end; `$` only
+  after one that takes no line feed, a word's edge only after one that takes
+  only a word's characters, and at least one. Such a pattern never needs a
+  way taken back, so it runs as steps in turn, `rx-chain` in
+  `lib/text/lisp.vp`: a run of a class by one `bskip` or `bskipn`, a literal
+  of two or more characters compared, a test of one character, an assert, a
+  group's edge noted, from each place the first set allows, the first place
+  every step passes the match. A lazy repeat before a character it can not
+  take takes as many as the greedy one, and one at the end takes fewest. A
+  run that is the first thing a try takes, and fails, fails the same from any
+  place inside it, so the next try starts past it.
+
+* **The program**, the one pass above, for the rest.
+
+A tier that runs no threads keeps its match in the native's frame and makes
+no work. `^\S+`, a pattern `pipe.inc` once used, `\(defq [a-z_]+ ` and
+`\w+-\w+-\w+` are chains; `(eql|nql)` and `.*lock` run the program.
 
 `:search_lines` gives the matches of every line of a list as `:search` gives
 them, in one call: `regexp-lines` makes the program's work once and runs
-each line in turn, every match in one nums, its line, start, end and slots.
-A buffer's find, the Editor's and the `edit` command's, is one such call for
-all the lines it has not searched since they changed, so a script over many
-files pays no Lisp for a line with no match. `Search` has it too, a `:search`
-each, for an engine with no native of its own.
+each line in turn, a list for each line of its matches. A buffer's find, the
+Editor's and the `edit` command's, is one such call for all the lines it has
+not searched since they changed, so a script over many files pays no Lisp
+for a line with no match. `Search` has it too, a `:search` each, for an
+engine with no native of its own.
 
 ## Quantifiers: Greedy and Lazy
 
@@ -156,10 +188,9 @@ copying.
 
 The engine includes several optimizations:
 
-1. **Fast Path Scanning:** Before running the full NFA, the `:match?` and
-   `:search` methods check if the pattern starts with a literal or a character
-   class. If so, they use the high-speed `bskipn` or `bskip` primitives to
-   rapidly skip over text that cannot possibly match.
+1. **Fast Path Scanning:** The places a match may begin, the pattern's first
+   set, are passed over by one `bskipn` or `bskip`, and a plain literal or a
+   chain runs no threads at all, the tiers above.
 
 2. **Meta-Data Caching:** Compiled NFA objects are cached in an `Fmap` keyed by
    the pattern string, ensuring that the compilation step only happens once per
