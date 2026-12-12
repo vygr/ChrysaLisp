@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
-	:width 776
-	:height 227
+	:width 746
+	:height 466
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 53
+	:next_id 86
 	:items
 	((:list 1)
 		((:list 7)
@@ -13,7 +13,7 @@
 			:id
 			1
 			:items
-			((:list 12)
+			((:list 21)
 				((:list 5)
 					:group
 					:id
@@ -23,9 +23,9 @@
 						((:list 13)
 							:shape
 							:id
-							14
+							23
 							:d
-							"M 130 22 L 170 22"
+							"M 130 31 L 170 31"
 							:stroke
 							4282140240
 							:width
@@ -38,9 +38,9 @@
 						((:list 9)
 							:shape
 							:id
-							15
+							24
 							:d
-							"M 170 22 L 161 26 161 18 Z"
+							"M 170 31 L 161 35 161 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -57,9 +57,9 @@
 						((:list 13)
 							:shape
 							:id
-							16
+							25
 							:d
-							"M 320 22 L 360 22"
+							"M 320 31 L 360 31"
 							:stroke
 							4282140240
 							:width
@@ -72,9 +72,9 @@
 						((:list 9)
 							:shape
 							:id
-							17
+							26
 							:d
-							"M 360 22 L 351 26 351 18 Z"
+							"M 360 31 L 351 35 351 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -91,9 +91,9 @@
 						((:list 13)
 							:shape
 							:id
-							18
+							27
 							:d
-							"M 510 22 L 550 22"
+							"M 510 31 L 550 31"
 							:stroke
 							4282140240
 							:width
@@ -106,9 +106,9 @@
 						((:list 9)
 							:shape
 							:id
-							19
+							28
 							:d
-							"M 550 22 L 541 26 541 18 Z"
+							"M 550 31 L 541 35 541 27 Z"
 							:fill
 							4282140240
 							:stroke
@@ -125,9 +125,9 @@
 						((:list 13)
 							:shape
 							:id
-							20
+							29
 							:d
-							"M 650 53 L 650 100"
+							"M 550 31 L 445 132"
 							:stroke
 							4282140240
 							:width
@@ -140,9 +140,9 @@
 						((:list 9)
 							:shape
 							:id
-							21
+							30
 							:d
-							"M 650 100 L 646 91 654 91 Z"
+							"M 445 132 L 448.71324 122.87811 454.25914 128.64362 Z"
 							:fill
 							4282140240
 							:stroke
@@ -159,9 +159,9 @@
 						((:list 13)
 							:shape
 							:id
-							22
+							31
 							:d
-							"M 550 131 L 510 131"
+							"M 275 132 L 200 241"
 							:stroke
 							4282140240
 							:width
@@ -174,9 +174,9 @@
 						((:list 9)
 							:shape
 							:id
-							23
+							32
 							:d
-							"M 510 131 L 519 127 519 135 Z"
+							"M 200 241 L 201.80641 231.31834 208.39687 235.85313 Z"
 							:fill
 							4282140240
 							:stroke
@@ -189,17 +189,187 @@
 					:id
 					7
 					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							33
+							:d
+							"M 360 154 L 360 210"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							34
+							:d
+							"M 360 210 L 356 201 364 201 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					8
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							35
+							:d
+							"M 445 132 L 520 241"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							36
+							:d
+							"M 520 241 L 511.60313 235.85313 518.19359 231.31834 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					9
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							37
+							:d
+							"M 200 241 L 275 361"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							38
+							:d
+							"M 275 361 L 266.83804 355.48807 273.62198 351.24808 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					10
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							39
+							:d
+							"M 360 272 L 360 330"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							40
+							:d
+							"M 360 330 L 356 321 364 321 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					11
+					:items
+					((:list 2)
+						((:list 13)
+							:shape
+							:id
+							41
+							:d
+							"M 520 241 L 445 361"
+							:stroke
+							4282140240
+							:width
+							1.39999
+							:cap1
+							:butt
+							:cap2
+							:butt
+						)
+						((:list 9)
+							:shape
+							:id
+							42
+							:d
+							"M 445 361 L 446.37802 351.24808 453.16196 355.48807 Z"
+							:fill
+							4282140240
+							:stroke
+							0
+						)
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					12
+					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							24
+							43
 							:items
 							((:list 3)
 								((:list 11)
 									:shape
 									:id
-									30
+									52
 									:d
 									"M 6 0 L 124 0 A 6 6 0 0 1 130 6 L 130 38 A 6 6 0 0 1 124 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -212,7 +382,7 @@
 								((:list 17)
 									:shape
 									:id
-									31
+									53
 									:kind
 									:text
 									:fill
@@ -234,7 +404,7 @@
 								((:list 15)
 									:shape
 									:id
-									32
+									54
 									:kind
 									:text
 									:fill
@@ -254,23 +424,28 @@
 							)
 						)
 					)
+					:pos
+					((:list 2)
+						0.00000
+						9.00000
+					)
 				)
 				((:list 7)
 					:group
 					:id
-					8
+					13
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							25
+							44
 							:items
 							((:list 4)
 								((:list 11)
 									:shape
 									:id
-									33
+									55
 									:d
 									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -283,7 +458,7 @@
 								((:list 17)
 									:shape
 									:id
-									34
+									56
 									:kind
 									:text
 									:fill
@@ -305,7 +480,7 @@
 								((:list 15)
 									:shape
 									:id
-									35
+									57
 									:kind
 									:text
 									:fill
@@ -313,19 +488,19 @@
 									:stroke
 									0
 									:text
-									"literals, operators,"
+									"characters, classes,"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										32.43475
+										28.92810
 										35.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									36
+									58
 									:kind
 									:text
 									:fill
@@ -333,12 +508,12 @@
 									:stroke
 									0
 									:text
-									"character classes"
+									"asserts, operators"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										33.78491
+										30.78851
 										51.00000
 									)
 								)
@@ -348,25 +523,25 @@
 					:pos
 					((:list 2)
 						170.00000
-						-9.00000
+						0.00000
 					)
 				)
 				((:list 7)
 					:group
 					:id
-					9
+					14
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							26
+							45
 							:items
 							((:list 4)
 								((:list 11)
 									:shape
 									:id
-									37
+									59
 									:d
 									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -379,7 +554,7 @@
 								((:list 17)
 									:shape
 									:id
-									38
+									60
 									:kind
 									:text
 									:fill
@@ -401,7 +576,7 @@
 								((:list 15)
 									:shape
 									:id
-									39
+									61
 									:kind
 									:text
 									:fill
@@ -421,7 +596,7 @@
 								((:list 15)
 									:shape
 									:id
-									40
+									62
 									:kind
 									:text
 									:fill
@@ -444,29 +619,29 @@
 					:pos
 					((:list 2)
 						360.00000
-						-9.00000
+						0.00000
 					)
 				)
 				((:list 7)
 					:group
 					:id
-					10
+					15
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							27
+							46
 							:items
 							((:list 4)
 								((:list 11)
 									:shape
 									:id
-									41
+									63
 									:d
-									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
-									4294961320
+									4292339447
 									:stroke
 									4282140240
 									:width
@@ -475,7 +650,7 @@
 								((:list 17)
 									:shape
 									:id
-									42
+									64
 									:kind
 									:text
 									:fill
@@ -483,21 +658,21 @@
 									:stroke
 									0
 									:text
-									"NFA instructions"
+									"the graph"
 									:font
 									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										56.43976
+										59.62494
 										19.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									43
+									65
 									:kind
 									:text
 									:fill
@@ -505,19 +680,19 @@
 									:stroke
 									0
 									:text
-									"(:lit c) (:class s) (:wild)"
+									"tests, splits, asserts,"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										53.63336
+										36.62457
 										35.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									44
+									66
 									:kind
 									:text
 									:fill
@@ -525,12 +700,12 @@
 									:stroke
 									0
 									:text
-									"(:nil offset ...) (:assert)"
+									"groups' edges"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										49.81519
+										51.57233
 										51.00000
 									)
 								)
@@ -540,25 +715,101 @@
 					:pos
 					((:list 2)
 						550.00000
-						-9.00000
+						0.00000
 					)
 				)
 				((:list 7)
 					:group
 					:id
-					11
+					16
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							28
+							47
+							:items
+							((:list 3)
+								((:list 11)
+									:shape
+									:id
+									67
+									:d
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 38 A 6 6 0 0 1 164 44 L 6 44 A 6 6 0 0 1 0 38 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4294112502
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									68
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"the compiler chooses"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										28.96338
+										18.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									69
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"how to run it"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										55.00378
+										34.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						275.00000
+						110.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					17
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							48
 							:items
 							((:list 4)
 								((:list 11)
 									:shape
 									:id
-									45
+									70
 									:d
 									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
@@ -571,7 +822,7 @@
 								((:list 17)
 									:shape
 									:id
-									46
+									71
 									:kind
 									:text
 									:fill
@@ -579,21 +830,21 @@
 									:stroke
 									0
 									:text
-									"the search"
+									"a plain literal"
 									:font
 									"fonts/OpenSans-Bold.ctf"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										72.36572
+										67.25916
 										19.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									47
+									72
 									:kind
 									:text
 									:fill
@@ -601,19 +852,19 @@
 									:stroke
 									0
 									:text
-									"every state it could be in,"
+									"its first byte found, the"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										40.74744
+										44.68243
 										35.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									48
+									73
 									:kind
 									:text
 									:fill
@@ -621,12 +872,12 @@
 									:stroke
 									0
 									:text
-									"stepped a character at a time"
+									"rest compared, in registers"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										30.06567
+										36.11823
 										51.00000
 									)
 								)
@@ -635,28 +886,220 @@
 					)
 					:pos
 					((:list 2)
-						550.00000
-						100.00000
+						0.00000
+						210.00000
 					)
 				)
 				((:list 7)
 					:group
 					:id
-					12
+					18
 					:items
 					((:list 1)
 						((:list 5)
 							:group
 							:id
-							29
+							49
 							:items
 							((:list 4)
 								((:list 11)
 									:shape
 									:id
-									49
+									74
 									:d
-									"M 6 0 L 144 0 A 6 6 0 0 1 150 6 L 150 56 A 6 6 0 0 1 144 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4292866264
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									75
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"a chain"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										82.11896
+										19.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									76
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"steps in turn, a run by one"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										38.72791
+										35.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									77
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"native skip, none taken back"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										33.16211
+										51.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						260.00000
+						210.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					19
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							50
+							:items
+							((:list 4)
+								((:list 11)
+									:shape
+									:id
+									78
+									:d
+									"M 6 0 L 194 0 A 6 6 0 0 1 200 6 L 200 56 A 6 6 0 0 1 194 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4294961320
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									79
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"the program"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										67.22559
+										19.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									80
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"every way at once, in"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										49.84943
+										35.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									81
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"one pass of the text"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										51.77698
+										51.00000
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						520.00000
+						210.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					20
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							51
+							:items
+							((:list 4)
+								((:list 11)
+									:shape
+									:id
+									82
+									:d
+									"M 6 0 L 164 0 A 6 6 0 0 1 170 6 L 170 56 A 6 6 0 0 1 164 62 L 6 62 A 6 6 0 0 1 0 56 L 0 6 A 6 6 0 0 1 6 0 Z"
 									:fill
 									4294112502
 									:stroke
@@ -667,7 +1110,7 @@
 								((:list 17)
 									:shape
 									:id
-									50
+									83
 									:kind
 									:text
 									:fill
@@ -682,14 +1125,14 @@
 									11
 									:pos
 									((:list 2)
-										52.23999
+										62.23999
 										19.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									51
+									84
 									:kind
 									:text
 									:fill
@@ -697,19 +1140,19 @@
 									:stroke
 									0
 									:text
-									"where each is, and each"
+									"each the leftmost, and"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										18.90430
+										31.00909
 										35.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									52
+									85
 									:kind
 									:text
 									:fill
@@ -717,12 +1160,12 @@
 									:stroke
 									0
 									:text
-									"group within it"
+									"each of its groups"
 									:font_size
 									11
 									:pos
 									((:list 2)
-										40.50348
+										42.23804
 										51.00000
 									)
 								)
@@ -731,14 +1174,14 @@
 					)
 					:pos
 					((:list 2)
-						360.00000
-						100.00000
+						275.00000
+						330.00000
 					)
 				)
 				((:list 15)
 					:shape
 					:id
-					13
+					21
 					:kind
 					:text
 					:fill
@@ -746,20 +1189,40 @@
 					:stroke
 					0
 					:text
-					"No going back over the text: the time it takes does not blow up on a hard pattern."
+					"The compiler chooses the cheapest way to run each pattern; what is found is the same whichever runs it."
 					:font_size
 					12
 					:pos
 					((:list 2)
 						0.00000
-						190.00000
+						420.00000
+					)
+				)
+				((:list 15)
+					:shape
+					:id
+					22
+					:kind
+					:text
+					:fill
+					4280296488
+					:stroke
+					0
+					:text
+					"Each starts only where the pattern's first set says a match may begin, and never goes back over the text."
+					:font_size
+					12
+					:pos
+					((:list 2)
+						0.00000
+						438.00000
 					)
 				)
 			)
 			:pos
 			((:list 2)
 				13.00000
-				22.00000
+				13.00000
 			)
 		)
 	)
