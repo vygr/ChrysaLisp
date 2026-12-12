@@ -1241,6 +1241,19 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(profile-bumped hs step slope grade share crosses clears) -> doubles`
 
+*	**Triangulate**, `lib/math/triangulate.inc`: a polygon with holes cut
+	into triangles of its own points, holes bridged into their outer as
+	Eberly has it, then ears. `docs/lisp/triangulate.md`.
+
+	*	`(tri-rings xs ys rings) -> nums`: rings of point indices, outers
+		counter clockwise, holes clockwise, cut to triangles, three
+		indices each, counter clockwise.
+
+	*	`(tri-area xs ys ring) -> double`: twice a ring's area, over 0
+		counter clockwise.
+
+	*	`(tri-turn xs ys a b c) -> double`: twice a triangle's area.
+
 *	**Binary space partitions**, `lib/math/bsp.inc`: a tree of lines on a
 	plane, `(lines kids root)`, each node's line a point and a way, its
 	front its right, down to the leaves, each a convex cell. A level of a

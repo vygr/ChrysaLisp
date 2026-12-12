@@ -23377,6 +23377,119 @@ its lead's, no overlong form, surrogate or past 0x10FFFF, the rest
 how many bytes an element of an array of numbers is
 ```
 
+### tri-area
+
+```code
+(tri-area xs ys ring) -> double
+
+twice the area of a ring, more than 0 if it goes counter clockwise
+```
+
+### tri-bridge
+
+```code
+(tri-bridge xs ys outer hole) -> nums
+
+a hole joined to the ring it is in, as one ring: from the hole's
+rightmost point m a line right meets the ring's nearest edge at i, the
+point of that edge furthest right, p, is seen from m, unless a corner
+of the ring that turns in is in the triangle m i p, then of those the
+one nearest the line right; the ring goes to p, to m, round the hole,
+back to m and to p again. The ring as it was if no edge is met
+```
+
+### tri-crossed?
+
+```code
+(tri-crossed? xs ys ring a c) -> :t | :nil
+
+does an edge of a ring cross the line from a to c, through it, not at
+a place of a or c: where a ring touches itself, a corner in it twice,
+a triangle may reach past the touch with no corner inside it
+```
+
+### tri-ears
+
+```code
+(tri-ears xs ys ring out) -> out
+
+a ring, counter clockwise, cut into triangles by its ears, pushed to
+out, three indices each: a corner that turns left with no other point
+inside its triangle, but one at the same place as a corner of it, is
+cut off; if none is, one in a line, then the one that turns the most
+```
+
+### tri-holds?
+
+```code
+(tri-holds? xs ys ring x y) -> :t | :nil
+
+is a place inside a ring, by how many of its edges a line to the right
+of it crosses
+```
+
+### tri-in-at?
+
+```code
+(tri-in-at? (ax ay bx by cx cy) x y) -> :t | :nil
+
+is a place in a counter clockwise triangle of places, or on its edge
+```
+
+### tri-in?
+
+```code
+(tri-in? xs ys p a b c) -> :t | :nil
+
+is point p in the counter clockwise triangle a b c, or on its edge
+```
+
+### tri-right
+
+```code
+(tri-right xs ring) -> num
+
+where in a ring its rightmost point is
+```
+
+### tri-rings
+
+```code
+(tri-rings xs ys rings) -> nums
+
+rings of points, outers counter clockwise and holes clockwise, cut
+into triangles, three indices each: each hole bridged into the outer
+it is in, the least such, those rightmost first, (tri-bridge), each
+outer then cut by its ears, (tri-ears). A hole in no outer is left out
+```
+
+### tri-same?
+
+```code
+(tri-same? xs ys a b) -> :t | :nil
+
+two indices of the one place
+```
+
+### tri-turn
+
+```code
+(tri-turn xs ys a b c) -> double
+
+twice the area of the triangle of points a b c, more than 0 if it goes
+counter clockwise
+```
+
+### tri-wedge?
+
+```code
+(tri-wedge? xs ys a b c p) -> :t | :nil
+
+is point p inside the corner at b of a counter clockwise ring, its
+edges a to b and b to c: left of both if it turns left, of either if
+it turns right
+```
+
 ### trim
 
 ```code
