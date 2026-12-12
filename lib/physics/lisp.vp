@@ -3478,6 +3478,245 @@
 
 (def-func-end)
 
+;the frame of cast: within's, for the candidates, then its own: the way,
+;three, how far the best is yet, the reach of what goes along it, and the
+;best body, -1 for none
+(structure cast within_size
+	(long way way1 way2 far r best))
+
+(defun cast-way ()
+	;where the body is nearest the place round the world, c, the place and
+	;the way to it brought round the world, and the place less it, o, to
+	;meet_d, as collide-ray has them
+	(vp-rdef (centre p wrap whole) '(:r3 :r4 :r5 :r14))
+	(vp-ddef (d from w q fl zero half one) '(:d0 :d1 :d2 :d3 :d4 :d13 :d14 :d15))
+	(assign '((:rsp within_p) (:rsp pairs_wrap_obj)) `(,p ,wrap))
+	(assign `((,wrap +array_begin)) `(,wrap))
+	(meet-const (n2d 0) zero)
+	(meet-const (n2d 0.5) half)
+	(meet-const (n2d 1) one)
+	(each (lambda (i)
+			(vp-load-rcd centre (* i +long_size) d)
+			(vp-load-rcd p (* i +long_size) from)
+			(vp-sub-dd from d)
+			(vp-load-rcd wrap (* i +long_size) w)
+			(round-world d w q fl whole)
+			(vp-add-dd from d)
+			(vp-sub-dd d from)
+			(vp-store-drc from :rsp (meet-at meet_d i)))
+		'(0 1 2)))
+
+(defun cast-ray ()
+	;how far along the way the body is first met, to t, :d0, as collide-ray
+	;has it: a ball grown by the reach, a box grown by it each way, in its
+	;own frame, the place and the way turned back by its turn; on to miss if
+	;it is not met, or not nearer than the best yet
+	(vp-rdef (kind on) '(:r10 :r11))
+	(vp-ddef (t a b c h o w lo hi zero tiny r) '(:d0 :d1 :d2 :d3 :d4 :d5 :d6 :d7 :d8 :d9 :d10 :d11))
+	(assign '((:rsp meet_kb)) `(,kind))
+	(vpif `(,kind = 0))
+		;a ball: its reach and r, rr; b the way along o, c o along itself less
+		;rr rr; met at once if inside, never if going away, or if it misses
+		(meet-dot meet_d cast_way b)
+		(meet-dot meet_d meet_d c)
+		(vp-load-rcd :rsp meet_rb a)
+		(vp-load-rcd :rsp cast_r r)
+		(vp-add-dd r a)
+		(vp-mul-dd a a)
+		(vp-sub-dd a c)
+		(meet-const (n2d 0) zero)
+		(vpif `(,c <= ,zero))
+			(vp-cpy-dd zero t)
+		(else)
+			(gotoif `(,b > ,zero) 'miss)
+			(vp-cpy-dd b a)
+			(vp-mul-dd b a)
+			(vp-sub-dd c a)
+			(gotoif `(,a < ,zero) 'miss)
+			(vp-sqrt-dd a a)
+			(vp-cpy-dd b t)
+			(vp-neg-dd t t)
+			(vp-sub-dd a t)
+		(endif)
+	(else)
+		;a box: o and the way in its frame, then each way of it, the slab
+		;between its sides grown by r, the part of the way inside them all
+		(assign '((:rsp meet_qb_on)) `(,on))
+		(vpif `(,on = 0))
+			(meet-copy meet_d meet_p 3)
+			(meet-copy cast_way meet_w 3)
+		(else)
+			(meet-rot meet_qb :t meet_d meet_p)
+			(meet-rot meet_qb :t cast_way meet_w)
+		(endif)
+		(meet-const (n2d 0) lo)
+		(meet-const (/ (n2d 1) (n2d 1000000000)) tiny)
+		(vp-load-rcd :rsp cast_far hi)
+		(vp-load-rcd :rsp cast_r r)
+		(each (lambda (i)
+				(vp-load-rcd :rsp (meet-at meet_hb i) h)
+				(vp-add-dd r h)
+				(vp-load-rcd :rsp (meet-at meet_p i) o)
+				(vp-load-rcd :rsp (meet-at meet_w i) w)
+				(vp-abs-dd w a)
+				(vpif `(,a < ,tiny))
+					;along the slab, missed if outside it
+					(vp-abs-dd o a)
+					(gotoif `(,a > ,h) 'miss)
+				(else)
+					;where it goes in and out, the nearer first
+					(vp-cpy-dd h a)
+					(vp-neg-dd a a)
+					(vp-sub-dd o a)
+					(vp-div-dd w a)
+					(vp-cpy-dd h b)
+					(vp-sub-dd o b)
+					(vp-div-dd w b)
+					(vpif `(,a > ,b))
+						(vp-cpy-dd a c)
+						(vp-cpy-dd b a)
+						(vp-cpy-dd c b)
+					(endif)
+					(vp-max-dd a lo)
+					(vp-min-dd b hi)
+					(gotoif `(,lo > ,hi) 'miss)
+				(endif))
+			'(0 1 2))
+		(vp-cpy-dd lo t)
+	(endif)
+	;nearer than the best yet
+	(vp-load-rcd :rsp cast_far a)
+	(gotoif `(,t >= ,a) 'miss))
+
+
+(def-func (path-to-absolute "./cast"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :r8-:r14, :d0-:d15
+	;info
+	;(collide-cast cands from way far r mask centres reaches ranks types halfs
+	;	turns turned wrap) -> :nil | (id t)
+	;the cast of a Collide, lib/physics/collide.inc, all of its candidates
+	;in one go: of the bodies of cands, in their order, what a ball of r,
+	;0 a ray, going a way of length 1 from a place meets first, nearer than
+	;far, and how far along, as collide-ray has it, of the candidates the
+	;first if two are as near. One gone is passed over, a sense, and one of
+	;no type mask has, -1 for all; the way to it round the world where it
+	;wraps. The bodies as the pairs have them, flat, the centres each
+	;body's own doubles
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 14)
+
+	(vp-alloc cast_size)
+	(assign '(:r0 :r1) '((:rsp pairs_this) (:rsp pairs_args)))
+	(assign '((:r1 +array_begin)) '(:r14))
+	(assign `((@ ,(f-path :doubles :vtable))) '(:r8))
+	(assign '(:r8) '((:rsp within_vt)))
+	;the candidates
+	(vp-load-rcr :r14 0 :r2)
+	(assign '((:r2 +array_begin) (:r2 +array_length)) '(:r3 :r4))
+	(vp-shl-cr (log2 +long_size) :r4)
+	(vp-add-rr :r3 :r4)
+	(assign '(:r3 :r4) '((:rsp within_cand_at) (:rsp within_cand_end)))
+	;the place, three, and the way, three, to the frame
+	(vp-load-rcr :r14 +long_size :r2)
+	(assign '((:r2 +array_length)) '(:r3))
+	(gotoif '(:r3 < 3) 'error_frame)
+	(assign '((:r2 +array_begin)) '(:r2))
+	(assign '(:r2) '((:rsp within_p)))
+	(vp-load-rcr :r14 (* 2 +long_size) :r2)
+	(assign '((:r2 +array_length)) '(:r3))
+	(gotoif '(:r3 < 3) 'error_frame)
+	(assign '((:r2 +array_begin)) '(:r2))
+	(each (lambda (i)
+			(vp-load-rcr :r2 (* i +long_size) :r3)
+			(assign '(:r3) `((:rsp ,(meet-at cast_way i)))))
+		'(0 1 2))
+	;how far, the reach, the mask; no senses, and no best yet
+	(each (lambda (i field)
+			(vp-load-rcr :r14 (* i +long_size) :r2)
+			(assign '((:r2 +num_value)) '(:r2))
+			(assign '(:r2) `((:rsp ,field))))
+		'(3 4 5) '(cast_far cast_r within_mask))
+	(vp-xor-rr :r3 :r3)
+	(assign '(:r3) '((:rsp within_senses)))
+	(vp-cpy-cr -1 :r3)
+	(assign '(:r3) '((:rsp cast_best)))
+	;as many of each as the ranks, a reach, a type and a turned a body,
+	;three half sizes and four of a turn, a centre each at the least, a
+	;wrap of three
+	(vp-load-rcr :r14 (* 8 +long_size) :r5)
+	(assign '((:r5 +array_length)) '(:r6))
+	(assign '(:r6) '((:rsp pairs_n)))
+	(each (lambda (i k)
+			(vp-load-rcr :r14 (* i +long_size) :r2)
+			(assign '((:r2 +array_length)) '(:r3))
+			(vp-cpy-rr :r6 :r4)
+			(vp-mul-cr k :r4)
+			(gotoif '(:r3 /= :r4) 'error_frame))
+		'(7 9 10 11 12) '(1 1 3 4 1))
+	(vp-load-rcr :r14 (* 6 +long_size) :r2)
+	(assign '((:r2 +array_length)) '(:r3))
+	(gotoif '(:r3 < :r6) 'error_frame)
+	(vp-load-rcr :r14 (* 13 +long_size) :r2)
+	(assign '((:r2 +array_length)) '(:r3))
+	(gotoif '(:r3 /= 3) 'error_frame)
+	(assign '(:r2) '((:rsp pairs_wrap_obj)))
+	(each (lambda (i field)
+			(vp-load-rcr :r14 (* i +long_size) :r2)
+			(assign '((:r2 +array_begin)) '(:r2))
+			(assign '(:r2) `((:rsp ,field))))
+		'(6 7 8 9 10 11 12)
+		'(within_centres_list pairs_reaches pairs_ranks pairs_types pairs_halfs pairs_turns pairs_turned))
+
+	(loop-start 'cand)
+		(within-cand)
+		(cast-way)
+		(assign '((:rsp within_id)) '(:r9))
+		(pairs-body :r9 meet_kb meet_rb meet_hb meet_qb_on meet_qb)
+		(cast-ray)
+		;the best yet
+		(vp-store-drc :d0 :rsp cast_far)
+		(assign '((:rsp within_id)) '(:r0))
+		(assign '(:r0) '((:rsp cast_best)))
+	(vp-label 'miss)
+	(loop-end)
+
+	(assign '((:rsp cast_best)) '(:r0))
+	(vpif '(:r0 < 0))
+		(assign '((:rsp pairs_this)) '(:r0))
+		(assign '((:r0 +lisp_sym_nil)) '(:r1))
+		(class/obj/ref :r1 :r2)
+	(else)
+		;(id t)
+		(call :list :create :nil '((:rsp meet_out1)))
+		(pairs-num cast_best)
+		(assign '(:r0) '((:rsp meet_out2)))
+		(vp-load-rcd :rsp cast_far :d0)
+		(call :double :create '(:d0) '(:r0))
+		(call :list :push_back2 '((:rsp meet_out1) (:rsp meet_out2) :r0) '(:r1 & & & &))
+	(endif)
+	(exit '((:rsp pairs_this) :r1))
+	(vp-free cast_size)
+	(vp-ret)
+
+(vp-label 'error_out)
+(vp-label 'error_frame)
+	(assign '((:rsp pairs_this) (:rsp pairs_args)) '(:r0 :r1))
+	(vp-free cast_size)
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(collide-cast cands from way far r mask centres reaches ranks types halfs turns turned wrap)" +error_msg_wrong_types))
+	(signature '(:NUMS :DOUBLES :DOUBLES :DOUBLE :DOUBLE :NUM :list :DOUBLES :NUMS :NUMS :DOUBLES :DOUBLES :NUMS :DOUBLES))
+
+(def-func-end)
+
 ;the frame of view
 (structure view 0
 	(ptr this args out ways vt things)

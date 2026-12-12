@@ -705,8 +705,10 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	what a body touches, never as one goes. The heavy parts are natives
 	of `lib/physics/lisp.vp`: `move-step`, `move-hit`, all of the Mover's
 	`:hit`, `move-attract`, the pulls of a step; `collide-file`, the grid,
-	`collide-pairs`, the sweep, `collide-look`, `collide-within` and
-	`collide-view`, the looks, `collide-meet`, `collide-extent`,
+	`collide-pairs`, the sweep, `collide-look`, `collide-within`,
+	`collide-cast` and `collide-view`, the looks, a cast in pieces of
+	four cells, the nearest first, done at the first its best is met in,
+	so a long ray costs what is near it, `collide-meet`, `collide-extent`,
 	`collide-turns`. Its macros share one frame, each structure on the
 	one before, `meet`, `pairs`, `grid`, `hit`; a new native that needs
 	the grid binds it by `(grid-bind)` `(grid-read)`, a Mover by

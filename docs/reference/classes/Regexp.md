@@ -30,5 +30,19 @@ just to its first and last alternatives.
 
 ```code
 (. regexp :search text meta) -> matches
+
+each leftmost match from the end of the last, the native passing over
+where none may begin; an empty match at the end of the text only if no
+match ended there
+```
+
+### :search_lines
+
+```code
+(. regexp :search_lines lines meta) -> (matches ...)
+
+the matches of each line, as :search gives them, every line searched
+in one native call: its matches in one nums, each its line, start,
+end and slots
 ```
 

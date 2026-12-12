@@ -1697,10 +1697,12 @@ shoves, not a solver; what two things do as they meet is the app's.
 	`:view` `:ways` `:keep` `:routes` `:bounces`.
 
 *	**`collide-bits` / `collide-after` / `collide-reach` / `collide-near-of`
-	/ `collide-local` / `collide-world` / `collide-ray` / `collide-holds`**:
+	/ `collide-local` / `collide-world` / `collide-holds`**:
 	Its helpers; the natives `collide-extent` `collide-meet`
 	`collide-pairs` `collide-file` `collide-look` `collide-view`
-	`collide-turns` `collide-within`, `lib/physics/lisp.vp`.
+	`collide-turns` `collide-within` `collide-cast`, `lib/physics/lisp.vp`;
+	`:cast` in pieces of four cells, the nearest first, done at the first
+	its best is met in.
 
 *	**`bound-bake` / `bake-place` / `bake-mesh` / `bake-of` / `bake-str` /
 	`+bake_bytes`**: The bound of a mesh made once, the least of two boxes and

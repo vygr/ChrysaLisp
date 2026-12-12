@@ -163,7 +163,12 @@ sees. It never scans its own list of things.
 	`(thing depth way)`.
 
 *	`(. world :cast from way far [r mask]) -> (thing t) | :nil`, what a ray,
-	or a ball swept along it, meets first.
+	or a ball swept along it, meets first. It goes in pieces of the way,
+	the nearest first, each four cells long: the grid gives the bodies in
+	the cells round a piece, `collide-look`, they are met in VP,
+	`collide-cast`, and it is done at the first piece its best is met in,
+	so a long ray that soon meets a wall looks at the bodies near it only.
+	Of two met as near, either may be said.
 
 *	`(. world :view eye sides far [mask sensors]) -> nums`, the things an
 	eye sees any of: no further than `far`, and not out past any of

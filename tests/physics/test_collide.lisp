@@ -18,7 +18,12 @@
 	c_box (lambda (x y z) (list :box (n2d x) (n2d y) (n2d z)))
 	c_ids (lambda (found) (sort (map (const first) found) (const -)))
 	c_meet (lambda (a b d) (collide-meet a :nil b :nil d))
-	c_ray (lambda (b c from way far r) (collide-ray b :nil c from way far r))
+	;how far along a ray, or a ball swept, meets a bound at c, turned by q,
+	;as the cast of a world of it alone has it, collide-cast
+	c_ray (lambda (b c from way far r &optional q)
+		(defq w (Collide +double_4))
+		(. w :add c b +type_a :nil q)
+		(if (defq hit (. w :cast from way far r)) (second hit)))
 	c_eighth (quat-axis-angle (doubles +double_0 +double_1 +double_0) (/ +double_pi +double_4)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;
@@ -200,8 +205,17 @@
 (assert-error "a bound of neither length, not a ball nor a box" (collide-extent (list :box +double_1 +double_1) :nil)
 	{(collide-extent bound q [frame])})
 (assert-true "a ray to a turned box, at its edge"
-	(c_near (collide-ray (c_box 1 1 1) c_eighth (c_at 0 0 0) (doubles (c_d 12 10) +double_0 +double_10) (c_at 0 0 -1) +c_100 +double_0)
+	(c_near (c_ray (c_box 1 1 1) (c_at 0 0 0) (doubles (c_d 12 10) +double_0 +double_10) (c_at 0 0 -1) +c_100 +double_0 c_eighth)
 		(- +double_10 (- (sqrt +double_2) (c_d 12 10)))))
+
+;a cast in pieces of the way, the nearest first: a body many cells off, the
+;nearer of two whichever was made first, a box long across the pieces
+(defq c_far (Collide +double_4) c_far_b (. c_far :add (c_at 60 0 0) (c_ball 1) +type_a)
+	c_far_a (. c_far :add (c_at 30 0 0) (c_ball 1) +type_a))
+(assert-list-eq "a cast meets the nearer, cells off" (list c_far_a (const (n2d 29))) (. c_far :cast (c_at 0 0 0) (c_at 1 0 0) +c_100))
+(assert-list-eq "past it, the further" (list c_far_b (const (n2d 24))) (. c_far :cast (c_at 35 0 0) (c_at 1 0 0) +c_100))
+(defq c_long (Collide +double_4) c_long_a (. c_long :add (c_at 50 0 0) (c_box 50 1 1) +type_a))
+(assert-list-eq "a box long across the pieces" (list c_long_a +double_10) (. c_long :cast (c_at -10 0 0) (c_at 1 0 0) +c_100))
 
 ;a world of turned boxes, asked their boxes square to it
 (defq c_w (Collide +double_4) c_t (. c_w :add (c_at 0 0 0) (c_box 1 1 1) +type_a :nil c_eighth))

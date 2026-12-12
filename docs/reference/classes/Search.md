@@ -26,3 +26,11 @@ docs/reference/classes/Search.cwb
 (. search :search text meta) -> matches
 ```
 
+### :search_lines
+
+```code
+(. search :search_lines lines meta) -> (matches ...)
+
+the matches of each line, a :search each
+```
+

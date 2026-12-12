@@ -74,6 +74,9 @@
 (ffi (path-to-absolute "./within") collide-within)
 ; (collide-within cands region turn extent p mask senses centres sizes reaches ranks types halfs turns turned wrap)
 ;	-> ((id depth way) ...)
+;the cast of a world, all of its candidates in one go, in VP
+(ffi (path-to-absolute "./cast") collide-cast)
+; (collide-cast cands from way far r mask centres reaches ranks types halfs turns turned wrap) -> :nil | (id t)
 ; (collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits
 ;	kinds nk routes gathers things grid kept block movers masks) -> ((a b depth way stands) ...)
 
@@ -99,7 +102,9 @@
 	;made again; the most cells a way of a world whose cells may each have
 	;a slot of their own, and the least slots of the grid's table, a power
 	;of two
-	+collide_wide_cells 125 +collide_fresh_most 64 +collide_count_most 0x100000 +collide_slots_least 1024)
+	+collide_wide_cells 125 +collide_fresh_most 64 +collide_count_most 0x100000 +collide_slots_least 1024
+	;how many cells long each piece of a cast is
+	+collide_cast_cells (n2d 4))
 
 (defun collide-reach (bound)
 	; (collide-reach bound) -> double
@@ -124,35 +129,6 @@
 	; (collide-world q v) -> doubles
 	;a way of a thing turned by q as it is to the world
 	(if q (quat-vec3-rot q v) v))
-
-(defun collide-ray (bound q c from way far r)
-	; (collide-ray bound q c from way far r) -> :nil | t
-	;how far along a way, of length 1, from a place a ball of r first meets
-	;a bound turned by q at c, no further than far; 0 if it starts in it. A
-	;box is met as one grown by r each way, in its own frame, near enough a
-	;box with round edges
-	(defq o (nums-sub from c))
-	(cond
-		((eql (first bound) :sphere)
-			(defq rr (+ (second bound) r) b (nums-dot o way) cc (- (nums-dot o o) (* rr rr)))
-			(cond
-				((<= cc +double_0) +double_0)
-				((> b +double_0) :nil)
-				((< (defq disc (- (* b b) cc)) +double_0) :nil)
-				((<= (defq t (- (neg b) (sqrt disc))) far) t)))
-		(:t (defq lo +double_0 hi far out :nil)
-			(each (lambda (h oi wi)
-					(unless out
-						(defq h (+ h r))
-						(cond
-							((< (abs wi) +collide_tiny)
-								(if (> (abs oi) h) (setq out :t)))
-							(:t (defq t0 (/ (- (neg h) oi) wi) t1 (/ (- h oi) wi))
-								(if (> t0 t1) (defq t2 t0 t0 t1 t1 t2))
-								(setq lo (max lo t0) hi (min hi t1))
-								(if (> lo hi) (setq out :t))))))
-				(rest bound) (collide-local q o) (collide-local q way))
-			(unless out lo))))
 
 (defun collide-holds (region qr b qb d)
 	; (collide-holds region qr b qb d) -> :t | :nil
@@ -647,20 +623,25 @@
 		;what a ball of r, 0 if not said, going a way of length 1 from a place
 		;meets first, no further than far, and how far along: a ray, or a
 		;thing of a size swept along it, of those of a type mask has, all if
-		;not said, -1. Sensors it passes through
-		(defq r (ifn r +double_0) mask (collide-bits (ifn mask -1)) half (* far +double_1/2) mid (nums-add from (nums-scale way half))
-			best :nil best_t far centres (get :centres this) bounds (get :bounds this) turns (get :turns this)
-			types (get :types this) sensor_of (get :sensors this) wrap (get :wrap this) reach (+ half r))
-		;those in the cells of the grid a box round all of its way covers
-		(each (lambda (id)
-				(when (and (bits? mask (elem-get types id)) (not (elem-get sensor_of id)))
-					;the body where it is nearest from, round the world
-					(defq c (nums-add from (collide-near-of (nums-sub (elem-get centres id) from) wrap)))
-					(and (defq t (collide-ray (elem-get bounds id) (elem-get turns id) c from way best_t r))
-						(< t best_t) (setq best id best_t t))))
-			(collide-look (collide-broad this :nil) mid (doubles reach reach reach) (get :flat_ranks this)
-				(get :fresh this) (get :cands this)))
-		(if best (list best best_t)))
+		;not said, -1. Sensors it passes through. In pieces of the way, the
+		;nearest first, each +collide_cast_cells long: the broad phase gives
+		;those in the cells of the grid a box round the piece covers,
+		;collide-look, and their bounds are met in VP, collide-cast; done at
+		;the first piece the best yet is met in, as what is met nearer is
+		;in a piece before it
+		(defq r (ifn r +double_0) mask (collide-bits (ifn mask -1)) piece (* (get :cell this) +collide_cast_cells)
+			grid (collide-broad this :nil) across (nums-abs way) grow (doubles r r r) best :nil at +double_0
+			ranks (get :flat_ranks this))
+		(while (< at far)
+			(defq end (min far (+ at piece)) half (* (- end at) +double_1/2)
+				hit (collide-cast (collide-look grid (nums-add from (nums-scale way (+ at half)))
+						(nums-add (nums-scale across half) grow) ranks (get :fresh this) (get :cands this))
+					from way (if best (second best) far) r mask (get :flat_centres this) (get :flat_reaches this)
+					ranks (get :flat_types this) (get :flat_halfs this) (get :flat_turns this) (get :flat_turned this)
+					(get :wrap this)))
+			(if hit (setq best hit))
+			(setq at (if (and best (<= (second best) end)) far end)))
+		best)
 
 	(defmethod :pairs (&optional narrow_fn)
 		; (. collide :pairs [narrow_fn]) -> ((a b depth way stands) ...)
@@ -748,5 +729,5 @@
 ;module
 (export-classes '(Collide))
 (export-symbols
-	'(collide-bits collide-after collide-reach collide-near-of collide-local collide-world collide-ray collide-holds))
+	'(collide-bits collide-after collide-reach collide-near-of collide-local collide-world collide-holds))
 (env-pop)

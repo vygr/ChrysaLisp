@@ -2425,6 +2425,93 @@ we bracket the range by including one extra cursor before and after
 to ensure merges are handled correctly.
 ```
 
+### bsp-cells
+
+```code
+(bsp-cells bsp (x0 y0 x1 y1)) -> (doubles ...)
+
+the cell of every leaf, by its index: the box cut by each line on the
+way down to it, the side the leaf is on, a convex polygon of corners
+x y, counter clockwise, or empty where a leaf has none in the box
+```
+
+### bsp-corner
+
+```code
+(bsp-corner out x y) -> out
+
+a corner put on the end of a polygon made, unless it is the one before
+```
+
+### bsp-cut
+
+```code
+(bsp-cut poly x y dx dy) -> doubles
+
+what of a convex polygon, the doubles of its corners, x y, is in front
+of a line, of a point x y and a way dx dy: a corner within +bsp_on of
+the line is kept, one a line crosses made where it crosses, and two
+within +bsp_on of each other are the one. Empty if less than three
+corners are left, or it was empty
+```
+
+### bsp-cut-poly
+
+```code
+(bsp-cut-poly poly x y dx dy) -> doubles
+
+(bsp-cut) of a polygon with corners
+```
+
+### bsp-front?
+
+```code
+(bsp-front? lines node x y) -> :t | :nil
+
+a point in front of a node's line, on its right
+```
+
+### bsp-kid-leaf
+
+```code
+(bsp-kid-leaf kid) -> leaf
+
+the leaf a kid under 0 is
+```
+
+### bsp-leaf
+
+```code
+(bsp-leaf bsp x y) -> leaf
+
+the leaf a point is in, x and y doubles
+```
+
+### bsp-leaf-kid
+
+```code
+(bsp-leaf-kid leaf) -> kid
+
+a leaf as a kid of a node, a number under 0
+```
+
+### bsp-near?
+
+```code
+(bsp-near? ax ay bx by) -> :t | :nil
+```
+
+### bsp-order
+
+```code
+(bsp-order bsp x y) -> nums
+
+every leaf, in the order a point sees them: at each node the side the
+point is on before the other, so a leaf is never behind one after it,
+as seen from there. Not by how far: a leaf far off on the point's side
+of a line comes before one just over it
+```
+
 ### buckets-empty
 
 ```code
@@ -3236,17 +3323,6 @@ a way of the world as it is to a thing turned by q
 a way from one place to another, the shortest round a world that
 wraps, in place: each number less the nearest whole of the world's
 widths, a way it does not wrap, a width of 0, as it is
-```
-
-### collide-ray
-
-```code
-(collide-ray bound q c from way far r) -> :nil | t
-
-how far along a way, of length 1, from a place a ball of r first meets
-a bound turned by q at c, no further than far; 0 if it starts in it. A
-box is met as one grown by r each way, in its own frame, near enough a
-box with round edges
 ```
 
 ### collide-reach
@@ -13100,6 +13176,16 @@ out in doubles: a fixed cos and sin are a turn that is a little too
 small, and that, a thousand times, is a thing that creeps
 ```
 
+### plain-literal
+
+```code
+(plain-literal tokens) -> :nil | str
+
+the text of a pattern that is nothing but characters, as tokenize gives
+it inside the group of the whole: its brackets, then characters joined
+by concatenations, at least one
+```
+
 ### plan-cap
 
 ```code
@@ -15315,14 +15401,6 @@ that stands where a view was hidden, (. view :hide), in gui/view: a
 plain View, hidden, there till the frame is drawn so what was under the
 view is drawn again, and freed with the frame. It is no window and has
 no owner of its own, to be closed, told of a theme or a new size
-```
-
-### search
-
-```code
-(search native text prog classes start groups) -> (list submatches {-1 | end})
-
-each of the groups in a match, one that took no part in it (-1 -1)
 ```
 
 ### seq?
