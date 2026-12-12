@@ -33,9 +33,9 @@
 ;if each is of a type the other's mask has; and what a shot meets
 (defq +walk_meets (logior +walk_type_player +walk_type_thing)
 	+walk_shot_meets (logior +walk_type_wall +walk_type_thing)
-	;what a missile of one that moves meets, walls and the player, past
-	;the others that move
-	+walk_missile_meets (logior +walk_type_wall +walk_type_player))
+	;what a missile of one that moves meets, walls, the player and the
+	;others that move
+	+walk_missile_meets (logior +walk_type_wall +walk_type_player +walk_type_thing))
 
 ;the player: as wide as it is, the step it climbs, the least room it
 ;needs, so the ball's middle over the floor and how far it reaches, and
@@ -190,10 +190,11 @@
 	; (walk-missile walk from way far) -> :nil | (what along)
 	;what a missile of one that moves, from a place of the world its way,
 	;of length 1, meets first, no further than far, and how far along:
-	;:player, or :wall; :nil if it meets nothing
-	(bind '(world player &ignore) walk)
-	(if (defq hit (. world :cast from way far +double_0 +walk_missile_meets))
-		(list (if (eql (first hit) player) :player :wall) (second hit))))
+	;:player, a thing by its number, or :wall; :nil if it meets nothing
+	(bind '(world player & & & & & bodies &ignore) walk)
+	(when (defq hit (. (. world :collide) :cast from way far +double_0 +walk_missile_meets))
+		(list (cond ((= (first hit) (. world :body player)) :player) ((. bodies :find (first hit))) (:wall))
+			(second hit))))
 
 (defun walk-gone (walk thing)
 	; (walk-gone walk thing)

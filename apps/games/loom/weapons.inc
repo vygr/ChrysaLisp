@@ -17,26 +17,27 @@
 ;each weapon: its number, the sprites of it held and of its flash, its
 ;name, its sound, the milliseconds between shots, its pellets a shot,
 ;their spread either way in milliradians, how far it reaches, its ammo and
-;how much of it a shot takes, what it fires that flies, if it does, and
-;the number key it is chosen by: the chainsaw the fist's and the super
-;shotgun the shotgun's, the key again the other of them
+;how much of it a shot takes, what it fires that flies, if it does, the
+;least and most a pellet or a punch takes off what it hits, and the number
+;key it is chosen by: the chainsaw the fist's and the super shotgun the
+;shotgun's, the key again the other of them
 (defq +weapons ''(
-		(1 "PUNG" :nil "fist" :punch 500 1 0 64 :nil 0 :nil 1)
-		(2 "PISG" "PISF" "pistol" :shot 400 1 20 4096 :bullets 1 :nil 2)
-		(3 "SHTG" "SHTF" "shotgun" :shotgun 900 7 100 4096 :shells 1 :nil 3)
-		(4 "CHGG" "CHGF" "chaingun" :shot 125 1 40 4096 :bullets 1 :nil 4)
-		(5 "MISG" "MISF" "rocket launcher" :rocket 800 1 0 4096 :rockets 1 :rocket 5)
-		(6 "PLSG" "PLSF" "plasma gun" :plasma 120 1 0 4096 :cells 1 :plasma 6)
-		(7 "BFGG" "BFGF" "BFG" :bfg 1500 1 0 4096 :cells 40 :bfg 7)
-		(8 "SAWG" :nil "chainsaw" :saw 120 1 0 64 :nil 0 :nil 1)
-		(9 "SHT2" :nil "super shotgun" :ssg 1400 20 200 4096 :shells 2 :nil 3))
+		(1 "PUNG" :nil "fist" :punch 500 1 0 64 :nil 0 :nil 2 20 1)
+		(2 "PISG" "PISF" "pistol" :shot 400 1 20 4096 :bullets 1 :nil 5 15 2)
+		(3 "SHTG" "SHTF" "shotgun" :shotgun 900 7 100 4096 :shells 1 :nil 5 15 3)
+		(4 "CHGG" "CHGF" "chaingun" :shot 125 1 40 4096 :bullets 1 :nil 5 15 4)
+		(5 "MISG" "MISF" "rocket launcher" :rocket 800 1 0 4096 :rockets 1 :rocket 0 0 5)
+		(6 "PLSG" "PLSF" "plasma gun" :plasma 120 1 0 4096 :cells 1 :plasma 0 0 6)
+		(7 "BFGG" "BFGF" "BFG" :bfg 1500 1 0 4096 :cells 40 :bfg 0 0 7)
+		(8 "SAWG" :nil "chainsaw" :saw 120 1 0 64 :nil 0 :nil 2 20 1)
+		(9 "SHT2" :nil "super shotgun" :ssg 1400 20 200 4096 :shells 2 :nil 5 15 3))
 	;what flies: its kind, the frames it flies by, those it bursts by, how
 	;fast it goes, how far round its burst reaches, 0 if only what it hits,
-	;and the sound of its burst
+	;the sound of its burst, and the least and most it takes off what it hits
 	+weapons_flights ''(
-		(:rocket ("MISLA") ("MISLB" "MISLC" "MISLD") 700 128 :boom)
-		(:plasma ("PLSSA" "PLSSB") ("PLSEA" "PLSEB" "PLSEC" "PLSED" "PLSEE") 875 0 :zap)
-		(:bfg ("BFS1A" "BFS1B") ("BFE1A" "BFE1B" "BFE1C" "BFE1D" "BFE1E" "BFE1F") 875 256 :bfg_boom))
+		(:rocket ("MISLA") ("MISLB" "MISLC" "MISLD") 700 128 :boom 20 160)
+		(:plasma ("PLSSA" "PLSSB") ("PLSEA" "PLSEB" "PLSEC" "PLSED" "PLSEE") 875 0 :zap 5 40)
+		(:bfg ("BFS1A" "BFS1B") ("BFE1A" "BFE1B" "BFE1C" "BFE1D" "BFE1E" "BFE1F") 875 256 :bfg_boom 100 800))
 	;what a thing picked up gives, by its sprite: a weapon by its number,
 	;and so much of an ammo, or of health, no more than its most or the
 	;most said
@@ -145,7 +146,8 @@
 				((eql power :berserk)
 					(. stock :insert :health (max 100 (. stock :find :health)))
 					(elem-set weapons 0 1)
-					:taken)
+					;a power of the level, the fist ten times as hard
+					(list :berserk 0))
 				((list power seconds))))
 		((defq got (some (# (if (eql (first %0) sprite) %0)) +weapons_armours))
 			(bind '(& least takes) got)

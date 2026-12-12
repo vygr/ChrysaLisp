@@ -6,7 +6,8 @@
 ; down. Its own: where it stands, spot, its picture's shape, how far its
 ; place is from the picture's left and below its top, and its width and
 ; height, its box of the atlas, and how lit and whether it is turned
-; over, the picture of the other side of it. Handed on as a level's
+; over, the picture of the other side of it, 2 more of a spectre's, a
+; shadow. Handed on as a level's
 ; vertex hands on its own, so the level's pixel shader draws it, but
 ; clipped to its picture, not repeated, clip.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -27,8 +28,9 @@
 (defvarying :float lit sky frames dark fx slide clip)
 
 (defun main :vec4 ()
-	(defq across (* (:x corner) (:z shape)) down (* (:y corner) (:w shape)))
+	(defq across (* (:x corner) (:z shape)) down (* (:y corner) (:w shape))
+		shadow (floor (* (:y look) 0.5)) flip (- (:y look) (* shadow 2.0)))
 	(setq place (+ spot (* right (- across (:x shape))) (vec3 0.0 (- (:y shape) down) 0.0))
-		at (vec2 down (mix across (- (:z shape) across) (:y look)))
-		frame box lit (:x look) sky 0.0 frames 1.0 dark (:x look) fx 0.0 slide 0.0 clip 1.0)
+		at (vec2 down (mix across (- (:z shape) across) flip))
+		frame box lit (:x look) sky 0.0 frames 1.0 dark (:x look) fx (* shadow 9.0) slide 0.0 clip 1.0)
 	(* lens (vec4 place 1.0)))

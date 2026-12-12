@@ -87,7 +87,7 @@ draws them.
 
 `apps/demos/flight/`:
 
-* `app.lisp`: the window, the flight, the day and the frame.
+* `app.lisp`: one Flight on the system, else none; `app_impl.lisp`: the window, the flight, the day and the frame.
 
 * `fleet.inc`: the craft, each a scene of `lib/math/scene.inc`, and their
   ways of flying, their lights and beams.

@@ -106,7 +106,9 @@
 (assert-list-eq "where the player starts" '(128 128 0 90) (. tl_baked :find :start))
 (assert-eq "the barrel, the one thing shown" 1 (length (. tl_baked :find :things)))
 (assert-list-eq "its frames, the one it has" '("BAR1A") (elem-get (first (. tl_baked :find :things)) 4))
-(assert-eq "not deaf, no ambush flag" :nil (last (first (. tl_baked :find :things))))
+(assert-eq "not deaf, no ambush flag" :nil (elem-get (first (. tl_baked :find :things)) 11))
+(assert-eq "no shadow, not a spectre" :nil (elem-get (first (. tl_baked :find :things)) 12))
+(assert-eq "no pain elemental, no lost soul to make" :nil (. (. tl_baked :find :spawns) :find 3006))
 (bind '(aw ah pixels) (. tl_baked :find :atlas))
 (assert-eq "the atlas's pixels" (* aw ah 4) (length pixels))
 (assert-eq "the colormap's" (* 34 256 4) (length (. tl_baked :find :colormap)))
@@ -137,3 +139,9 @@
 (assert-eq "once it is gone, the room's wall" :nil (first (walk-shot tl_walk tl_from tl_way +tl_far)))
 
 (pii-remove tl_file)
+
+;a switch's other picture, and the health of what may be shot
+(assert-list-eq "a switch's pictures each the other's" '("SW2GRAY" "SW1BRN1" :nil :nil)
+	(map (const bake-switch) '("SW1GRAY" "SW2BRN1" "STARTAN3" "-")))
+(assert-list-eq "health by sprite, 20 if not said" '(1000 20 250 20)
+	(map (const hunt-health) '("BOSS" "BAR1" "BBRN" "XXXX")))

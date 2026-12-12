@@ -810,7 +810,7 @@ library's.
 
 ## How a frame is drawn, in order
 
-What is built is drawn by `app.lisp` a frame at a time, on the GPU or by
+What is built is drawn by `app_impl.lisp` a frame at a time, on the GPU or by
 the nodes, `lib/gpu/render_farm.inc`, `docs/ai_digest/render_farm.md`.
 Each step uses what the one before it found.
 

@@ -4,7 +4,8 @@
 ; shown by, whether it hangs from the ceiling, how far round it nothing
 ; may pass, 0 if anything may, whether it is taken by walking over it,
 ; and of one that moves the first and last frame of it falling, the last
-; how it lies, and :gone if it is gone after it, burst into nothing. As a map's editor knows them, by the number of its kind;
+; how it lies, and :gone if it is gone after it, burst into nothing; the
+; frames of another sprite if they are said first, "BEXP:AE" a barrel's. As a map's editor knows them, by the number of its kind;
 ; only how it looks and stands, nothing of what it does. A kind not here
 ; is not shown: where a player starts, a place to be sent to.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -19,7 +20,7 @@
 	(69 "BOS2" "A" :nil 20 :nil "IO") (68 "BSPI" "A" :nil 20 :nil "JP") (71 "PAIN" "A" :nil 20 :nil "HM" :gone)
 	(66 "SKEL" "A" :nil 20 :nil "MQ") (67 "FATT" "A" :nil 20 :nil "KT") (64 "VILE" "A" :nil 20 :nil "QZ")
 	(16 "CYBR" "A" :nil 20 :nil "HP") (7 "SPID" "A" :nil 20 :nil "KS") (84 "SSWV" "A" :nil 20 :nil "IM")
-	(72 "KEEN" "A" :t 20 :nil "BL")
+	(72 "KEEN" "A" :t 20 :nil "BL") (88 "BBRN" "A" :nil 16 :nil "BB")
 	;what is picked up
 	(2001 "SHOT" "A" :nil 0 :t) (82 "SGN2" "A" :nil 0 :t) (2002 "MGUN" "A" :nil 0 :t) (2003 "LAUN" "A" :nil 0 :t)
 	(2004 "PLAS" "A" :nil 0 :t) (2005 "CSAW" "A" :nil 0 :t) (2006 "BFUG" "A" :nil 0 :t)
@@ -38,7 +39,7 @@
 	(46 "TRED" "A" :nil 16) (47 "SMIT" "A" :nil 16) (48 "ELEC" "A" :nil 16) (54 "TRE2" "A" :nil 16)
 	(55 "SMBT" "A" :nil 16) (56 "SMGT" "A" :nil 16) (57 "SMRT" "A" :nil 16) (34 "CAND" "A" :nil 0)
 	(35 "CBRA" "A" :nil 16) (85 "TLMP" "A" :nil 16) (86 "TLP2" "A" :nil 16) (70 "FCAN" "A" :nil 16)
-	(2035 "BAR1" "A" :nil 16) (24 "POL5" "A" :nil 0) (25 "POL1" "A" :nil 16) (26 "POL6" "A" :nil 16)
+	(2035 "BAR1" "A" :nil 16 :nil "BEXP:AE" :gone) (24 "POL5" "A" :nil 0) (25 "POL1" "A" :nil 16) (26 "POL6" "A" :nil 16)
 	(27 "POL4" "A" :nil 16) (28 "POL2" "A" :nil 16) (29 "POL3" "A" :nil 16) (79 "POB1" "A" :nil 0)
 	(80 "POB2" "A" :nil 0) (81 "BRS1" "A" :nil 0)
 	;what lies dead

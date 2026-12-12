@@ -25,13 +25,24 @@ games: what is built on it is the author's.
 
 *	Their things: what stands about, what lies, what hangs, what may be
 	picked up and what moves, each a picture stood up facing the eye, the
-	one of the way it is seen from, those that move standing breathing,
+	one of the way it is seen from, a spectre's a shadow, dark and half
+	its pixels gone, others each tic, so it shimmers, those that move standing breathing,
 	torches and keys and the rest going round their pictures. What stands
 	in the way is not walked through, and what may be picked up is, walked
-	over, with its sound. What moves, shot, falls with its cry, frame by
-	frame, and lies where it fell, in the way no longer, or, of those
+	over, with its sound and a message, top left, in the WAD's font. What
+	moves has the health the game gave it, hunt.inc's table, each shot
+	taking what the weapon does, and at none it falls with its cry, frame
+	by frame, and lies where it fell, in the way no longer, or, of those
 	that burst, is gone; one that carries a weapon drops it, or its
-	ammo, to be picked up, weapons.inc.
+	ammo, to be picked up, weapons.inc. A barrel shot bursts, hurting
+	what is near it the nearer the more, other barrels too. Hurt by
+	another that moves, not of its own kind, one turns on it, as the
+	game's did, and its shots and missiles hurt it; their missiles meet
+	what moves. When the last of a kind falls, what the game did on its
+	levels: E1M8's barons, the walls of tag 666 down; the cyberdemon of
+	E2M8 and the spider of E3M8, the level over; E4M6's cyberdemon, 666
+	open; E4M8's spider, 666 down; MAP07's mancubi, 666 down, and its
+	arachnotrons, 667 up; the boss brain of MAP30, the end.
 
 *	What moves hunts: our own, not the game's. Seeing the player, or
 	hearing a shot, it wakes; those asleep look in turn, a sixteenth of
@@ -52,7 +63,15 @@ games: what is built on it is the author's.
 	arachnotron, the revenant, the mancubus and the cyberdemon fire what
 	flies, the WAD's fireballs, plasma and rockets, that the player may
 	step from, past the others that move, and claw or bite close; the
-	arch-vile burns at once. Awake, it goes the way of least cost to
+	arch-vile burns at once and raises the dead near it, but those the
+	game's would not; the lost soul flies at what it hunts, hurting it if
+	it meets it; the pain elemental spits a lost soul, no more than 20 of
+	them in a level, and three as it dies; the revenant's missile turns
+	to the player as it flies. MAP30's eye sends a cube to each of its
+	places in turn, and in its fire there what moves of a kind by the
+	game's chances. Stuck, not moved in half a second and far from what
+	it hunts, it goes a way clear of walls for a moment, at random, as
+	the game's turned. Awake, it goes the way of least cost to
 	where the player is, through the subsectors of the level, a graph of
 	`lib/nav`, round what is in its way, up no step higher than a player
 	climbs, opening a plain door in its way, as the game let it, not one
@@ -62,7 +81,8 @@ games: what is built on it is the author's.
 	again.
 
 *	The gun: the WAD's pistol, in front of the eye where the game drew it
-	on its screen, going through its frames as it fires, its flash for a
+	on its screen, bobbing as the player walks, lowered and the new one
+	raised as a weapon is changed, going through its frames as it fires, its flash for a
 	moment; a puff where a shot meets a wall, blood where it meets what
 	moves. It aims as the game did, not up or down with the eye: at the
 	nearest thing that moves in line with the way the eye faces round,
@@ -77,7 +97,8 @@ games: what is built on it is the author's.
 	its bottom its bottom row's.
 
 *	Doors and lifts: set going as the lines of a level say, used, a door's
-	own or a switch's, a door of a key only with a key of its colour held, or walked over, a door opening and shutting again
+	own or a switch's, the switch's picture its other, back after a second
+	if it may be used again, a door of a key only with a key of its colour held, or walked over, a door opening and shutting again
 	after a while, a lift going down and coming back up, each with its own
 	sound from where it is.
 
@@ -88,6 +109,17 @@ games: what is built on it is the author's.
 *	Walking: the player bounced off the lines in its way and sliding along
 	them, up a step of no more than 24 and under no ceiling lower than 56,
 	on the floor under it, falling to a floor below.
+
+*	The end of a level: its tally, on the WAD's own picture, the level's
+	name, finished, the part of those that moved killed, of the things
+	counted taken and of its secret sectors found, and its time, till a
+	key or a click; then the next.
+
+*	The skill, on the toolbar, Easy, Normal or Hard: the things of the
+	level of it, and on Easy the player hurt half as much and given twice
+	the ammo, as the game's easiest. A new one begins the level again.
+
+*	One Loom on the system: launched again, none.
 
 ## Using it
 
@@ -171,7 +203,7 @@ too, put beside them.
 
 `apps/games/loom/`:
 
-*	`app.lisp`: the window, the eye, walking and flying, and the frame.
+*	`app.lisp`: one Loom on the system, else none; `app_impl.lisp`: the window, the eye, walking and flying, and the frame.
 
 *	`wad.inc`: a WAD read, its directory and its lumps as wanted; a level's
 	things, lines, sides, corners, sectors and its tree, a bsp of

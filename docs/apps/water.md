@@ -99,7 +99,7 @@ and how many sub-frames, AA 4 to AA off, when the GPU draws them.
 
 `apps/demos/water/`:
 
-* `app.lisp`: the window, the dive, the chunks wanted and let go of, the
+* `app.lisp`: one Water on the system, else none; `app_impl.lisp`: the window, the dive, the chunks wanted and let go of, the
   sounds and the frame.
 
 * `field.shader`: the reef, how much water there is at each place, called
@@ -177,5 +177,5 @@ A frame is a list of draws given to a `(Render-tris)`,
 the eye sees with their stones and weed, the fish, and last the water
 round and over, behind all of it, after what hides it.
 
-`+frame_log` in `app.lisp` logs each second its rate, its detail and the
+`+frame_log` in `app_impl.lisp` logs each second its rate, its detail and the
 time a frame of each part of its work and the GPU's, for tuning.

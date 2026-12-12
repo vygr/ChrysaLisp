@@ -27,6 +27,8 @@
 ;once; speed a quarter of the map's units a tic
 (defq +movers_specials ''(
 	;doors
+	;the donut, a pillar down and the ring round it up, at half a floor's
+	(9 :use1 :donut 2)
 	(1 :door :open_shut 8) (26 :door :open_shut 8) (27 :door :open_shut 8) (28 :door :open_shut 8)
 	(31 :door :open 8) (32 :door :open 8) (33 :door :open 8) (34 :door :open 8)
 	(117 :door :open_shut 32) (118 :door :open 32)
@@ -146,6 +148,15 @@
 			((setq going :nil))))
 	out)
 
+(defun movers-donut (level sector)
+	; (movers-donut level sector) -> :nil | (ring outside)
+	;of a donut's pillar, the ring across its first line of two sides, and
+	;the sector across the ring's first such line that is not the pillar
+	;nor the ring, as the game found them
+	(and (defq ring (first (movers-round level sector)))
+		(defq outside (some (# (and (/= %0 sector) (/= %0 ring) %0)) (movers-round level ring)))
+		(list ring outside)))
+
 (defun movers-targets (level line)
 	; (movers-targets level line) -> (sector ...)
 	;the sectors a line sets going: a door's own, behind it, else those of
@@ -162,15 +173,19 @@
 (defun movers-sectors (level)
 	; (movers-sectors level) -> nums
 	;of each sector, 1 if any line may set it going, or change its light,
-	;those of stairs it starts too, else 0
+	;those of stairs it starts too, or a boss's death, its tag 666 or 667,
+	;else 0
 	(bind '(lines sectors) (gather level :lines :sectors))
 	(defq out (fill (nums) (length sectors) 0))
+	(each (lambda (s) (if (find (last s) '(666 667)) (elem-set out (!) 1))) sectors)
 	(each! (lambda ()
 			(defq special (movers-special (elem-get lines (+ (* (!) 7) 3))))
 			(each (lambda (s)
 					(elem-set out s 1)
 					(if (find (second special) '(:stairs8 :stairs16))
-						(each (# (elem-set out (first %0) 1)) (movers-stairs level s 8))))
+						(each (# (elem-set out (first %0) 1)) (movers-stairs level s 8)))
+					(and (eql (second special) :donut) (defq donut (movers-donut level s))
+						(elem-set out (first donut) 1)))
 				(movers-targets level (!))))
 		'() 0 (/ (length lines) 7))
 	out)
@@ -257,6 +272,17 @@
 			(when (and (not busy_floor) (< low most))
 				(movers-move movers sector 0 (if (= floor low) most low) speed (if (= floor low) low most) :nil (n2d floor) :perpetual)
 				(movers-hear movers :lift_start sector)))
+		;the pillar down to the floor outside the ring, the ring up to it,
+		;taking its floor's picture, its special none
+		((eql what :donut)
+			(when (and (not busy_floor) (defq donut (movers-donut level sector)))
+				(bind '(ring outside) donut)
+				(defq to (first (elem-get sectors outside)) rs (elem-get sectors ring))
+				(unless (. moves :find (* ring 2))
+					(movers-move movers ring 0 to speed :nil :nil (n2d (first rs)) :once :nil
+						(list (third (elem-get sectors outside)) 0)))
+				(movers-move movers sector 0 to speed :nil :nil (n2d floor) :once)
+				(movers-hear movers :lift_start sector)))
 		((eql what :stop)
 			(and busy_floor (eql (elem-get busy_floor 8) :perpetual) (. moves :erase (* sector 2))))
 		((eql what :floor_ceiling) (floor-to (min ceil_low ceiling)))
@@ -303,14 +329,21 @@
 				(:light_least (reduce (lambda (least r) (min least (elem-get r 4))) round (elem-get s 4)))))
 			(push (third movers) sector))))
 
+(defun movers-tag (movers level tag what speed)
+	; (movers-tag movers level tag what speed)
+	;the sectors of a tag set going, as a line of no front would
+	(each (# (movers-start movers level %0 what speed :nil)) (movers-tagged (. level :find :sectors) tag)))
+
 (defun movers-line (movers level line)
 	; (movers-line movers level line) -> :t | :nil
 	;what a line sets going set going, and a line of once made plain; one
-	;that ends the level heard so, :exit or :secret
+	;that ends the level heard so, :exit or :secret; one used or shot heard
+	;as :pressed, (line again), again if it may be again
 	(defq lines (. level :find :lines) at (* line 7))
 	(when (defq special (movers-special (elem-get lines (+ at 3))))
 		(bind '(how what speed) special)
 		(if (find how '(:use :use1)) (movers-hear movers :switch :nil))
+		(if (find how '(:use :use1 :shoot :shoot1)) (movers-hear movers :pressed (list line (find how '(:use :shoot)))))
 		(if (find what '(:exit :secret)) (movers-hear movers what :nil))
 		(each (# (movers-start movers level %0 what speed line)) (movers-targets level line))
 		(if (find how '(:use1 :walk1 :shoot1)) (elem-set lines (+ at 3) 0))
@@ -490,5 +523,5 @@
 
 ;module
 (export-symbols '(movers-sectors movers-make movers-use movers-walk movers-shoot movers-step movers-heard movers-stairs
-	movers-monster-walk))
+	movers-monster-walk movers-tag))
 (env-pop)

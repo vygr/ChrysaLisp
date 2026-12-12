@@ -201,7 +201,7 @@ least, so the app has a third of its node and what is beside it the rest.
 
 `apps/demos/space/`:
 
-* `app.lisp`: the window, the flight, the sounds and the frame.
+* `app.lisp`: one Space on the system, else none; `app_impl.lisp`: the window, the flight, the sounds and the frame.
 
 * `field.inc`: the rocks and buoys and how they move, meet and are heard,
   and the way through them; no GUI, so it is tested on its own,
@@ -276,11 +276,11 @@ light, the buoys' glows and the grains. A rock is drawn where it is nearest
 the eye of all the places it is, the field going on every way. The auto
 pilot looks at seven headings a frame, so its looking holds no frame up.
 
-`+frame_log` in `app.lisp` logs each second its rate, its detail, the time a
+`+frame_log` in `app_impl.lisp` logs each second its rate, its detail, the time a
 frame of each part of the app's work and the GPU's, the rocks drawn, the time
 its nukes took and the time it paces by, for tuning.
 
-`+bench` in `app.lisp` is a benchmark: the field is made in the view ahead,
+`+bench` in `app_impl.lisp` is a benchmark: the field is made in the view ahead,
 every cluster's middle and every loose rock somewhere in it, the ship still,
 the detail held, the music off and nothing saved, the frame log kept, and the
 app gone after `+bench_secs`. All the field is seen for the first seconds,

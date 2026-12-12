@@ -32,7 +32,7 @@
 		(:rocket "DSRLAUNC") (:boom "DSBAREXP") (:plasma "DSPLASMA") (:zap "DSFIRXPL") (:bfg "DSBFG") (:bfg_boom "DSRXPLOD")
 		(:saw "DSSAWFUL") (:ssg "DSDSHTGN") (:power "DSGETPOW")
 		(:fireball "DSFIRSHT") (:claw "DSCLAW") (:bite "DSSGTATK") (:skull "DSSKLATK") (:skel_fire "DSSKEATK")
-		(:man_fire "DSMANATK"))
+		(:man_fire "DSMANATK") (:raise "DSSLOP") (:brain_spit "DSBOSPIT") (:brain_death "DSBOSDTH"))
 	+sounds_head 8 +sounds_fade_ends 32 +sounds_silence 128 +sounds_folder "cache/loom/" +sounds_made "_whole"
 	+sounds_near (n2d 200) +sounds_fade (n2d 1000) +sounds_pan (n2d 255))
 

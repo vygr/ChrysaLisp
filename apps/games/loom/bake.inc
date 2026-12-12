@@ -134,12 +134,20 @@
 		(if (defq lump (. flats :find name)) (wad-flat (wad-lump wad lump)))
 		(if (defq tex (. textures :find name)) (wad-texture wad tex))))
 
+(defun bake-switch (name)
+	; (bake-switch name) -> :nil | str
+	;the other picture of a switch, SW1 to SW2 and back, :nil if not one
+	(and (str? name) (> (length name) 3)
+		(cond
+			((starts-with "SW1" name) (cat "SW2" (slice name 3 -1)))
+			((starts-with "SW2" name) (cat "SW1" (slice name 3 -1))))))
+
 (defun bake-pictures (wad level sky anims)
 	; (bake-pictures wad level sky anims) -> Fmap
 	;every picture a level uses, by its key, its name, a flat's with "F:"
-	;before it: the walls' textures of its sides, the flats of its
-	;sectors, and its sky; one of a turn of them, anims, all of the turn
-	;as the one picture, its group's
+	;before it: the walls' textures of its sides, and of a switch its
+	;other, (bake-switch), the flats of its sectors, and its sky; one of a
+	;turn of them, anims, all of the turn as the one picture, its group's
 	(defq out (Fmap 101) textures (wad-textures wad) flats (wad-range wad "F_START" "F_END"))
 	(each (lambda (key)
 			(cond
@@ -151,7 +159,9 @@
 						(if (every (const identity) pics) (. out :insert group (bake-group pics)))))
 				((defq pic (bake-picture wad textures flats key)) (. out :insert key pic))))
 		(cat (reduce (lambda (names (& & upper lower middle &ignore))
-				(push names upper lower middle))
+				(push names upper lower middle)
+				(each (# (if (defq other (bake-switch %0)) (push names other))) (list upper lower middle))
+				names)
 			(. level :find :sides) (list sky))
 			(reduce (lambda (names (& & floor ceiling &ignore))
 				(push names (cat "F:" floor) (cat "F:" ceiling)))
@@ -326,7 +336,8 @@
 	; (bake-walls out level places sky_place moving pick) -> out
 	;the walls of every line, each side of it there is: of pick :still
 	;those of no sector that moves, of :moving those of one that does, by
-	;moving, of each sector 1 if it may move
+	;moving, of each sector 1 if it may move, and those of a switch, as its
+	;picture changes
 	(bind '(lines sides sectors corners looks) (gather level :lines :sides :sectors :corners :looks))
 	(each! (lambda ()
 			(defq at (* (!) 7) v1 (* 2 (elem-get lines at)) v2 (* 2 (elem-get lines (inc at)))
@@ -338,7 +349,8 @@
 				back (if (< left (length sides)) (elem-get sides left))
 				front_sector (if front (elem-get sectors (last front)))
 				back_sector (if back (elem-get sectors (last back)))
-				moves (or (and front (/= 0 (elem-get moving (last front)))) (and back (/= 0 (elem-get moving (last back))))))
+				moves (or (and front (/= 0 (elem-get moving (last front)))) (and back (/= 0 (elem-get moving (last back))))
+					(and front (some! (const bake-switch) (list front) :nil 2 5) :t)))
 			(when (eql moves (eql pick :moving))
 				(if front (bake-side out ax ay bx by flags special front front_sector back_sector places sky_place
 					(elem-get looks (last front))))
@@ -692,6 +704,13 @@
 ;meets a wall and blood where it meets what moves; the fog where a teleport
 ;sends the player; the other weapons held and their flashes, weapons.inc;
 ;and what falling things drop, weapons.inc; every frame of each the WAD has
+;what may come of what is in a level, by the sprite there: the kinds of
+;what moves that may be made, and the sprites of what else is shown; a
+;pain elemental's lost souls, and what the boss brain's eye sends, with
+;its cube and the fire it makes them in
+(defq +bake_spectre 58)
+(defq +bake_spawns ''(("PAIN" (3006) ())
+	("BBRN" (3001 3002 58 71 3005 64 66 68 67 69 3003 3006) ("BOSF" "FIRE"))))
 (defq +bake_shot_sprites ''("PISG" "PISF" "PUFF" "BLUD" "TFOG" "PUNG" "SHTG" "SHTF" "CHGG" "CHGF"
 	"CLIP" "SHOT" "MGUN" "MISG" "MISF" "PLSG" "PLSF" "BFGG" "BFGF" "MISL" "PLSS" "PLSE" "BFS1" "BFE1"
 	"SAWG" "SHT2" "BAL1" "BAL2" "BAL7" "APLS" "APBX" "FATB" "FBXP" "MANF"))
@@ -728,6 +747,23 @@
 	"STFST22" "STFST30" "STFST31" "STFST32" "STFST40" "STFST41" "STFST42" "STFDEAD0"
 	"STKEYS0" "STKEYS1" "STKEYS2" "STKEYS3" "STKEYS4" "STKEYS5"))
 
+(defun bake-hud-names ()
+	; (bake-hud-names) -> (name ...)
+	;those of the status bar, and the font of its messages, the tally's
+	;pictures and its levels' names, and the face's looks to the side,
+	;hurt, grinning and invulnerable
+	(cat +bake_hud_lumps
+		(map! (lambda () (cat "STCFN0" (str (!)))) '() 33 96)
+		'("WIOSTK" "WIOSTI" "WISCRT2" "WIPCNT" "WIF" "WITIME" "WICOLON" "INTERPIC")
+		(map! (lambda () (cat "WINUM" (str (!)))) '() 0 10)
+		(map! (lambda () (cat "WILV" (str (/ (!) 9)) (str (% (!) 9)))) '() 0 36)
+		(map! (lambda () (cat "CWILV" (if (< (!) 10) "0" "") (str (!)))) '() 0 32)
+		(map! (lambda () (cat "STFTL" (str (!)) "0")) '() 0 5)
+		(map! (lambda () (cat "STFTR" (str (!)) "0")) '() 0 5)
+		(map! (lambda () (cat "STFOUCH" (str (!)))) '() 0 5)
+		(map! (lambda () (cat "STFEVL" (str (!)))) '() 0 5)
+		'("STFGOD0")))
+
 (defun bake-hud-pictures (wad pictures)
 	; (bake-hud-pictures wad pictures)
 	;the status bar's pictures in pictures, "H:" and the name, those the WAD
@@ -735,7 +771,7 @@
 	(each (lambda (name)
 			(if (defq lump (wad-find wad name))
 				(. pictures :insert (cat "H:" name) (wad-picture (wad-lump wad lump)))))
-		+bake_hud_lumps))
+		(bake-hud-names)))
 
 (defun bake-hud (pictures places)
 	; (bake-hud pictures places) -> Fmap
@@ -749,7 +785,7 @@
 				(bind '(bx by bw bh) (. places :find pname))
 				(. out :insert name (doubles (n2d left) (n2d top) (n2d w) (n2d h)
 					(n2d bx) (n2d by) (n2d bw) (n2d bh) +double_0))))
-		+bake_hud_lumps)
+		(bake-hud-names))
 	out)
 
 (defun bake-moves (names sprite)
@@ -768,15 +804,16 @@
 	; (bake-falls names sprite falls) -> (key ...)
 	;the frames a thing that moves falls by, from the first letter of falls
 	;to the last, those the sprite has; none if no falls
+	(and falls (> (length falls) 2) (setq sprite (slice falls 0 4) falls (slice falls 5 7)))
 	(if falls
 		(filter (# (. names :find %0))
 			(map! (# (cat sprite (char (!) 1))) '() (code falls 1 0) (inc (code falls 1 1))))
 		'()))
 
-(defun bake-things (wad level leaf_sectors pictures)
-	; (bake-things wad level leaf_sectors pictures) -> (things frames shot)
+(defun bake-things (wad level leaf_sectors pictures skill)
+	; (bake-things wad level leaf_sectors pictures skill) -> (things frames shot spawns)
 	;the things of a level shown, each (x y z light keys angle radius
-	;taken falls moves gone deaf), keys its frames in turn, (bake-turn), falls
+	;taken falls moves gone deaf shadow), shadow of a spectre, keys its frames in turn, (bake-turn), falls
 	;those it falls by, (bake-falls), moves of one that falls those seen
 	;from round it, (bake-moves), gone if it is gone after its fall, deaf
 	;if the level has it wake only by seeing the player, its ambush flag, z
@@ -785,12 +822,12 @@
 	;ceiling; and frames an Fmap of each frame shown to its 9 rotations,
 	;(bake-rotations), those of +bake_shot_sprites too, and shot the frames
 	;of each of those. Their pictures put in pictures, "S:" and the name.
-	;Those of the middle skill, not only of a game of many
+	;Those of the skill, its flag, not only of a game of many
 	(bind '(things sectors bsp) (gather level :things :sectors :bsp))
 	(defq names (bake-sprite-names wad) frames (Fmap 31) out (list))
 	(each! (lambda ()
 			(defq at (* (!) 5) flags (elem-get things (+ at 4)))
-			(when (and (/= 0 (logand flags +bake_skill_mid)) (= 0 (logand flags +bake_many))
+			(when (and (/= 0 (logand flags skill)) (= 0 (logand flags +bake_many))
 					(defq look (things-look (elem-get things (+ at 3)))))
 				(bind '(sprite frame hangs radius &optional taken falls gone) look)
 				(when (nempty? (defq keys (bake-turn names sprite frame radius)))
@@ -803,11 +840,26 @@
 					(when pic
 						(push out (list x y (if hangs (- (second sector) (elem-get pic 3)) (first sector))
 							(elem-get sector 4) keys (elem-get things (+ at 2)) radius taken falls moves gone
-							(bits? flags +bake_deaf)))))))
+							(bits? flags +bake_deaf) (= (elem-get things (+ at 3)) +bake_spectre)))))))
 		'() 0 (/ (length things) 5))
-	(defq shot (map (# (bake-letters names %0)) +bake_shot_sprites))
+	(defq shot (map (# (bake-letters names %0)) +bake_shot_sprites) spawns (Fmap 7))
 	(each (lambda (keys) (each (# (bake-frame wad names frames pictures %0)) keys)) shot)
-	(list out frames shot))
+	;what may come of what is here, +bake_spawns: each kind's sprite, keys,
+	;falls, moves and if gone after its fall, by its number
+	(each (lambda ((of kinds extras))
+			(when (some (# (eql (slice (first (elem-get %0 4)) 0 4) of)) out)
+				(each (lambda (kind)
+						(bind '(sprite frame & radius &optional & falls gone) (things-look kind))
+						(when (and (not (. spawns :find kind)) (nempty? (defq keys (bake-turn names sprite frame radius))))
+							(setq falls (bake-falls names sprite falls))
+							(defq moves (bake-moves names sprite))
+							(each (# (bake-frame wad names frames pictures %0)) (cat keys falls moves))
+							(. spawns :insert kind (list sprite keys falls moves gone))))
+					kinds)
+				(each (lambda (sprite) (each (# (bake-frame wad names frames pictures %0)) (bake-letters names sprite)))
+					extras)))
+		+bake_spawns)
+	(list out frames shot spawns))
 
 (defun bake-frames (frames pictures places)
 	; (bake-frames frames pictures places) -> Fmap
@@ -839,8 +891,8 @@
 	(each! (lambda (n) (if (> n (elem-get counts best)) (setq best (!)))) (list counts))
 	best)
 
-(defun bake-level (wad name)
-	; (bake-level wad name) -> :nil | Fmap
+(defun bake-level (wad name &optional skill)
+	; (bake-level wad name [skill]) -> :nil | Fmap
 	;a level baked: :verts a doubles of every vertex, 15 a vertex, three
 	;a triangle, :atlas (width height pixels), :colormap its pixels, 256
 	;by 34, :start as (bake-start), :things and :frames as (bake-things)
@@ -858,7 +910,7 @@
 		(defq sky (bake-sky-name name) anims (bake-anims wad) pictures (bake-pictures wad level sky anims)
 			pack :nil places :nil sky_place :nil
 			leaf_sectors (bake-leaf-sectors level) out (doubles)
-			things (bake-things wad level leaf_sectors pictures))
+			things (bake-things wad level leaf_sectors pictures (ifn skill +bake_skill_mid)))
 		(bake-hud-pictures wad pictures)
 		(setq pack (bake-pack pictures) places (bake-alias (third pack) anims) sky_place (. places :find sky))
 		(defq moving (movers-sectors level) cells (bake-weld (bake-cells level)) flats (bake-sector-flats level cells leaf_sectors))
@@ -870,6 +922,7 @@
 			(:insert :colormap (bake-colormap (wad-palette wad) (wad-colormap wad)))
 			(:insert :start (bake-start level leaf_sectors))
 			(:insert :things (first things))
+			(:insert :spawns (elem-get things 3))
 			(:insert :frames (bake-frames (second things) pictures places))
 			(:insert :hud (bake-hud pictures places))
 			(:insert :puff (third (third things)))
@@ -898,5 +951,5 @@
 	(bake-flats out level cells leaf_sectors flats places sky_place moving :moving))
 
 ;module
-(export-symbols '(bake-level bake-moving bake-sky-name bake-cells bake-leaf-sectors bake-pictures))
+(export-symbols '(bake-level bake-moving bake-switch bake-sky-name bake-cells bake-leaf-sectors bake-pictures))
 (env-pop)
