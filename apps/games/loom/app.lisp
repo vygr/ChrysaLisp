@@ -108,7 +108,6 @@
 	;part of its aim the last frame of it shows; the player's weapons, its
 	;ammo and its health, weapons.inc, and whether it has died
 	hunt :nil +wake_sight (n2d 2048) +wake_hear (n2d 1024) +look_share 16 look_turn 0
-	+look_beside (n2d 64)
 	+thing_middle (n2d 40) +walk_rate (n2d 6) +aim_last (n2d 0.2)
 	weapons (weapons-make) died :nil +thousand (n2d 1000)
 	;the powers the player has, each to when, of the game's seconds, the
@@ -378,10 +377,8 @@
 	;it faces from it, its route asked again tries a door in front of it,
 	;its shot heard and the player hurt; one asleep looks for the player,
 	;and wakes seeing it: a share of them a frame, in turn, so the casts of
-	;sight are spread over the frames, each looking every +look_share, and
-	;as the game had it, none sees the player behind it but beside it
-	(defq now (seconds-now) player (walk-at walk) level (. baked :find :level)
-		px (first player) py (neg (third player)))
+	;sight are spread over the frames, each looking every +look_share
+	(defq now (seconds-now) player (walk-at walk) level (. baked :find :level))
 	(setq look_turn (% (inc look_turn) +look_share))
 	(each (lambda (thing)
 			(bind '(spot & & & & & fell moves hunter &ignore) thing)
@@ -401,9 +398,6 @@
 								(sounds-play sounds :shot (first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
 								(if (> event 0) (hurt event))))))
 				((and (= (% (!) +look_share) look_turn)
-						(defq dx (- px (first spot)) dy (- py (neg (third spot))) angle (elem-get thing 3))
-						(or (>= (+ (* dx (cos angle)) (* dy (sin angle))) +double_0)
-							(< (+ (* dx dx) (* dy dy)) (const (* +look_beside +look_beside))))
 						(hunt-sees? walk (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) player +wake_sight))
 					(wake thing (!)))))
 		all_things))

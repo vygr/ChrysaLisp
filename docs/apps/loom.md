@@ -33,9 +33,8 @@ games: what is built on it is the author's.
 	that burst, is gone; one that carries a weapon drops it, or its
 	ammo, to be picked up, weapons.inc.
 
-*	What moves hunts: our own, not the game's. Seeing the player, not
-	behind it unless beside it, as the game had it, or hearing a shot near
-	it, it wakes; those asleep look in turn, a sixteenth of them a frame,
+*	What moves hunts: our own, not the game's. Seeing the player, or
+	hearing a shot near it, it wakes; those asleep look in turn, a sixteenth of them a frame,
 	so their sight is spread over the frames. Awake, it goes the way of least cost to
 	where the player is, through the subsectors of the level, a graph of
 	`lib/nav`, round what is in its way, up no step higher than a player
