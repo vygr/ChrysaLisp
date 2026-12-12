@@ -422,7 +422,7 @@
 			(ui-buttons (+sym_filled_circle) +event_ride))
 		;who drives: the auto pilot, the hand steering, or the hand all of it
 		(. (ui-radio-bar *mode* (+sym_auto +sym_route +sym_media_live) (:paper :paper_toolbar2)) :connect +event_mode)
-		(ui-tool-bar *music* ()
+		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar :font :font_symbol)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
 	;the time of day, which goes on, and is dragged to another
