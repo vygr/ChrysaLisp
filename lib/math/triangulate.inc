@@ -20,6 +20,9 @@
 
 (import "lib/consts/numbers.inc")
 
+;how far inside a hole the place is that says which ring it is in
+(defq +tri_in (/ +double_1 (n2d 1024)))
+
 ;module
 (env-push)
 
@@ -201,6 +204,20 @@
 		(push out (first left) (second left) (third left)))
 	out)
 
+(defun tri-inside (xs ys hole)
+	; (tri-inside xs ys hole) -> (x y)
+	;a place just inside a hole, clockwise: off the middle of its longest
+	;edge to its right, never on the ring it is in, as a corner of it may be
+	(defq n (length hole) best +double_0 at (list +double_0 +double_0))
+	(each! (lambda (a)
+			(defq b (elem-get hole (% (inc (!)) n)) ax (elem-get xs a) ay (elem-get ys a)
+				dx (- (elem-get xs b) ax) dy (- (elem-get ys b) ay) len (sqrt (+ (* dx dx) (* dy dy))))
+			(when (> len best)
+				(setq best len at (list (+ ax (* dx +double_1/2) (* (/ dy len) +tri_in))
+					(- (+ ay (* dy +double_1/2)) (* (/ dx len) +tri_in))))))
+		(list hole))
+	at)
+
 (defun tri-rings (xs ys rings)
 	; (tri-rings xs ys rings) -> nums
 	;rings of points, outers counter clockwise and holes clockwise, cut
@@ -217,8 +234,8 @@
 		(defq xa (elem-get xs (elem-get a (tri-right xs a))) xb (elem-get xs (elem-get b (tri-right xs b))))
 		(cond ((> xa xb) -1) ((< xa xb) 1) (0))))
 	(each (lambda (hole)
-			(defq m (elem-get hole (tri-right xs hole)) x (elem-get xs m) y (elem-get ys m)
-				x (- x (const (/ +double_1 (n2d 1024)))) home :nil)
+			(bind '(x y) (tri-inside xs ys hole))
+			(defq home :nil)
 			(each (lambda (outer)
 					(and (tri-holds? xs ys (first outer) x y)
 						(or (not home) (< (second outer) (second home)))

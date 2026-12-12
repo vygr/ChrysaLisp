@@ -47,3 +47,5 @@
 	(tt-cut (list (tt-ring 0 0 100 0 100 100 0 100) (tt-ring 60 50 80 60 80 40) (tt-ring 20 52 20 58 40 58 40 52))))
 (assert-eq "a line right from a hole meeting a corner, a corner turning in on the line behind" 19400
 	(second (tt-cut (list (tt-ring 0 0 100 0 100 50 100 100 0 100 0 60 10 50 0 40) (tt-ring 40 50 50 60 60 50 50 40)))))
+(assert-eq "a hole touching its outer at the outer's corner, its rightmost" 2800
+	(second (tt-cut (list (tt-ring 0 0 40 0 40 40 0 40) (tt-ring 20 20 40 40 40 20)))))
