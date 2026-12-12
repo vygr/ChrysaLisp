@@ -97,7 +97,7 @@
 	+take_near (n2d 32) +take_high (n2d 64) +frame_rate (n2d 4) +fall_rate (n2d 8)
 	;how far a shot goes, and how far the mouse may go between its
 	;button's press and let go for a click, not a drag, and the press
-	+shot_far (n2d 4096) +click_slop 4 pressed :nil firing :nil
+	+shot_far (n2d 4096) +click_slop 4 pressed :nil firing :nil mouse_held (list)
 	;how far across the way the eye faces a thing may be and be aimed at,
 	;the width of one that moves, and up or down how much of how far, the
 	;game's 100 over its lens of 160
@@ -297,6 +297,18 @@
 		(push out (path (n2q (+ ax nx)) (n2q (+ ay ny)) (n2q (+ bx nx)) (n2q (+ by ny))
 			(n2q (- bx nx)) (n2q (- by ny)) (n2q (- ax nx)) (n2q (- ay ny))))))
 
+(defun automap-canvas (w h)
+	; (automap-canvas w h) -> canvas
+	;the automap's canvas, w by h, in front of the view: made again, and put
+	;in front again, if the view is another size, as a new canvas of the
+	;view, made at a new size, goes in front of the old
+	(unless (and *automap* (eql (. *automap* :get_size) (list w h)))
+		(if *automap* (. *automap* :sub))
+		(setq *automap* (.-> (Canvas w h 1) (:set_canvas_flags +canvas_flag_antialias)))
+		(. *backdrop* :add_front *automap*)
+		(. *automap* :change 0 0 w h))
+	*automap*)
+
 (defun automap-draw ()
 	; (automap-draw)
 	;the automap over the view, north up, the player in the middle of the
@@ -306,7 +318,7 @@
 	(bind '(w h) size)
 	(setq h (/ (* h 168) 200))
 	(bind '(lines sides sectors corners) (gather (. baked :find :level) :lines :sides :sectors :corners))
-	(defq c *automap* cx (n2d (/ w 2)) cy (n2d (/ h 2)) px (first eye) py (neg (third eye))
+	(defq c (automap-canvas w h) cx (n2d (/ w 2)) cy (n2d (/ h 2)) px (first eye) py (neg (third eye))
 		full (power? :map) walls (list) steps (list) ceilings (list) known (list) far (n2d (+ w h)))
 	(each! (lambda ()
 			(defq at (* (!) 7) v1 (* 2 (elem-get lines at)) v2 (* 2 (elem-get lines (inc at)))
@@ -350,20 +362,11 @@
 (defun automap-show (show)
 	; (automap-show show)
 	;the automap shown in place of the view, black, as the game had it, a
-	;canvas of the part over the status bar, made again if the view is
-	;another size, or put away
+	;canvas of the part over the status bar, (automap-canvas), or put away
 	(setq mapping show)
-	(bind '(w h) size)
-	(setq h (/ (* h 168) 200))
 	(cond
-		(show
-			(unless (and *automap* (eql (. *automap* :get_size) (list w h)))
-				(if *automap* (. *automap* :sub))
-				(setq *automap* (.-> (Canvas w h 1) (:set_canvas_flags +canvas_flag_antialias))))
-			(. *backdrop* :add_front *automap*)
-			(. *automap* :change 0 0 w h)
-			(automap-draw))
-		(*automap* (. *automap* :sub))))
+		(show (automap-draw))
+		(*automap* (. *automap* :sub) (setq *automap* :nil))))
 
 (defun hurt (n)
 	; (hurt n)
@@ -592,7 +595,7 @@
 		'() 0 6)
 	(when (>= seconds face_until)
 		(setq face_look (random 3) face_until (+ seconds +double_1 (/ (n2d (random 1000)) +thousand))))
-	(hud-picture out (if (> health 0) (cat "STFST" (str (min 4 (/ (* (- 100 health) 5) 101))) (str face_look)) "STFDEAD0")
+	(hud-picture out (if (> health 0) (cat "STFST" (str (max 0 (min 4 (/ (* (- 100 health) 5) 101)))) (str face_look)) "STFDEAD0")
 		143 168)
 	(hud-number out "STTNUM" (weapons-stock weapons :armour) 221 171)
 	(hud-picture out "STTPRCNT" 221 171)
@@ -1075,28 +1078,38 @@
 	;the mouse over the picture: the left button held fires, as often as
 	;the weapon may, as the space does; the right dragged turns the eye,
 	;round by across and up by down, and clicked, let go where it was
-	;pressed, uses what is in front
-	(defq x (getf msg +ev_msg_mouse_rx) y (getf msg +ev_msg_mouse_ry))
+	;pressed, uses what is in front. A press says its button by its
+	;number, 1 the left, 2 the middle, 3 the right; a move says those held
+	;as bits, 1, 2 and 4; a letting go says none, whichever it was, so
+	;those still held are known again at the next move. All come to the
+	;picture pressed on, wherever the mouse goes, till let go
+	(defq x (getf msg +ev_msg_mouse_rx) y (getf msg +ev_msg_mouse_ry)
+		buttons (getf msg +ev_msg_mouse_buttons))
 	(cond
-		((= (getf msg +ev_msg_mouse_buttons) 0)
-			(when pressed
-				(bind '(px py button) pressed)
-				(and (= button 3) (<= (+ (abs (- x px)) (abs (- y py))) +click_slop) (use-front)))
-			(setq drag :nil pressed :nil firing :nil))
-		(pressed
-			;a move with a button down, the right's turning the eye
-			(when drag
-				(bind '(dx dy) drag)
-				(setq yaw (- yaw (* (n2d (- x dx)) +drag_turn))
-					pitch (max (neg +pitch_most) (min +pitch_most (- pitch (* (n2d (- y dy)) +drag_turn))))
-					drag (list x y))))
-		(:t ;a first press says its button by its number, 1 the left, which
-			;fires from the next frame on, 3 the right, which turns or uses
-			(defq button (getf msg +ev_msg_mouse_buttons))
+		((= (getf msg +ev_msg_mouse_count) 0)
+			;a move: the left held fires, the right held turns the eye
+			(setq firing (bits? buttons 1)
+				mouse_held (filter (# (bits? buttons (<< 1 (dec %0)))) '(1 2 3)))
 			(cond
-				((= button 1) (setq firing :t) (fire))
-				((= button 3) (setq drag (list x y))))
-			(setq pressed (list x y button)))))
+				((not (bits? buttons 4)) (setq drag :nil))
+				(drag
+					(bind '(dx dy) drag)
+					(setq yaw (- yaw (* (n2d (- x dx)) +drag_turn))
+						pitch (max (neg +pitch_most) (min +pitch_most (- pitch (* (n2d (- y dy)) +drag_turn))))
+						drag (list x y)))
+				((setq drag (list x y)))))
+		((= buttons 0)
+			;let go: a use, if the right was the one held and was let go
+			;where it was pressed
+			(and pressed (= (length mouse_held) 1) (= (first mouse_held) 3)
+				(<= (+ (abs (- x (first pressed))) (abs (- y (second pressed)))) +click_slop)
+				(use-front))
+			(setq drag :nil pressed :nil firing :nil mouse_held (list)))
+		(:t ;a press, of its button
+			(unless (find buttons mouse_held) (push mouse_held buttons))
+			(cond
+				((= buttons 1) (setq firing :t) (fire))
+				((= buttons 3) (setq drag (list x y) pressed (list x y)))))))
 
 (defun fetch-start ()
 	; (fetch-start)
@@ -1196,25 +1209,21 @@
 								(wad-load))))
 					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
 						(defq key (getf msg +ev_msg_key_scode))
-						;E uses, the space fires, once a press: a key held
-						;down comes again and again
-						(if (= key +sc_e) (use-front))
-						;Tab, the automap shown or put away
-						(if (= key +sc_tab) (automap-show (not mapping)))
-						;a number key, the weapon of it, if had
-						(if (<= +sc_1 key +sc_9) (weapons-choose weapons (inc (- key +sc_1))))
+						;each once a press, as a key held down comes again
+						;and again: E uses, the space fires, Tab shows the
+						;automap or puts it away, a number key chooses the
+						;weapon of it, if had
 						(unless (find key held)
+							(if (= key +sc_e) (use-front))
 							(if (= key +sc_space) (fire))
+							(if (= key +sc_tab) (automap-show (not mapping)))
+							(if (<= +sc_1 key +sc_9) (weapons-choose weapons (inc (- key +sc_1))))
 							(push held key)))
 					((= type +ev_type_key_up)
 						(defq key (getf msg +ev_msg_key_scode))
 						(if (defq at (find key held)) (setq held (erase held at (inc at)))))
 					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= type +ev_type_mouse))
 						(mouse msg)
-						(. *window* :event msg))
-					;the mouse gone off the picture, its buttons as let go
-					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= type +ev_type_exit))
-						(setq drag :nil pressed :nil firing :nil)
 						(. *window* :event msg))
 					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= type +ev_type_wheel))
 						;the wheel up goes back and down forward; no more than a

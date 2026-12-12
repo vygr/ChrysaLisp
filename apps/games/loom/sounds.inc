@@ -36,11 +36,12 @@
 (defun sounds-wav (data)
 	; (sounds-wav data) -> :nil | str
 	;a lump as a .wav, 8 bits a sample, one channel: all of its samples,
-	;the first and last +sounds_fade_ends of them eased from and to silence
+	;the first and last +sounds_fade_ends of them eased from and to silence,
+	;or half of them each if fewer; none of one sample
 	(when (and (> (length data) +sounds_head) (= (code data 2 0) 3))
 		(defq rate (code data 2 2) n (min (code data 4 4) (- (length data) +sounds_head))
 			samples (slice data +sounds_head (+ +sounds_head n)) ends (min +sounds_fade_ends (/ n 2)))
-		(when (> n 0)
+		(when (> n 1)
 			(defq head (apply (const cat) (map! (lambda () (char (+ +sounds_silence
 						(/ (* (- (code samples 1 (!)) +sounds_silence) (!)) ends)) 1)) '() 0 ends))
 				tail (apply (const cat) (map! (lambda () (char (+ +sounds_silence
