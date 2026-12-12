@@ -133,11 +133,13 @@
 				(. *window* :tip *msg*))
 			((= idx +select_embedded)
 				;embedded event, only process internal events, not actions
-				;and don't allow window events
-				(and (neg? (defq id (getf *msg* +ev_msg_target_id)))
-					(not (Window? (defq view (. *window* :find_id id))))
-					(not (Title? view))
-					(. *window* :event *msg*)))
+				;and don't allow window events, but the wheel, which moves no
+				;window: over a title or border it goes up to the page's scroll
+				(when (neg? (defq id (getf *msg* +ev_msg_target_id)))
+					(defq view (. *window* :find_id id))
+					(if (or (= (getf *msg* +ev_msg_type) +ev_type_wheel)
+							(nor (Window? view) (Title? view)))
+						(. *window* :event *msg*))))
 			;must be +select_main
 			((. *window* :dispatch *msg*))
 			(:t (. *window* :event *msg*)
