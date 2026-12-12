@@ -97,7 +97,11 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	(list s ...) [start end out])`: the end not taken, a negative index
 	from the end, and a start past the end walks back, `-1 0` all of it
 	last first, which is what `reach` and `rmap` are; `(map! f (list
-	{abcdef}) 4 1)` is `("d" "c" "b")`. `reduce` and `filter`, and
+	{abcdef}) 4 1)` is `("d" "c" "b")`. `some!` alone has a mode before
+	its range, `(some! f seqs [mode start end])`, `:nil` as `some`, `:t`
+	as `every`: `(some! f '() :nil 0 n)`, never `(some! f '() 0 n)`, which
+	takes 0 for the mode and n for the start, walks nothing and gives
+	`:nil`, no error. `reduce` and `filter`, and
 	`filter!`, are of one sequence. The lambda takes one argument a
 	sequence: `(# (!))` takes none, and fails.
 	`(lines! f stream)` is a `some!` of a stream's lines: it stops at the

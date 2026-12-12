@@ -432,7 +432,7 @@ takes exactly the `%n` it names, so over two sequences it names `%0` and
 	`(lines! (# (if (eql %0 "b") (!))) (string-stream "a\nb\nc\n"))` is `1`.
 
 *	**A counted loop** is an iterator given no sequence, only its range:
-	`(map! (# (!)) '() 3 7)` is `(3 4 5 6)`, `(map! (# (!)) '() 7 3)` is
+	`(map! (const !) '() 3 7)` is `(3 4 5 6)`, `(map! (const !) '() 7 3)` is
 	`(6 5 4 3)`, and `(reduce! (# (+ %0 (!))) '() 0 1 5)` is `10`. The
 	function takes no element, as there is none, and `(!)` is the count.
 
@@ -937,7 +937,7 @@ evaluator walks that, as a Forth's inner loop walks its calls.
 | `[ ... ] LITERAL`, worked out as it compiles | `(const form)`: worked out as it is read | `(defun h () (const (* 6 7)))` holds `42` |
 | an `IMMEDIATE` word, run as it compiles | a macro, run as it is expanded | family 2's standard forms |
 | `I`, the index of the loop it is in | `(!)`, the index of the walk it is in | `(map (lambda (x) (!)) "abc")` is `(0 1 2)` |
-| `DO ... LOOP`, a counted loop | an iterator over no sequence, given a range | `(map! (# (!)) '() 3 7)` is `(3 4 5 6)` |
+| `DO ... LOOP`, a counted loop | an iterator over no sequence, given a range | `(map! (const !) '() 3 7)` is `(3 4 5 6)` |
 | `J`, the index of the loop outside | the outer `(!)` named before going in | `(map (lambda (x) (defq j (!)) (map (lambda (y) (list j (!))) "ab")) "xy")` is `(((0 0) (0 1)) ((1 0) (1 1)))` |
 | a word defined again: what was compiled before keeps the old one | `redefun`: what was read before keeps the old one | after `(redefun g () :new)`, `(f)` is still `:old`; an `f2` read after gives `:new` |
 | a word not yet defined | a name not yet bound stays a name, looked up as it runs | `(defun a () (b))` before `b`: `a` holds `(b)`, and finds it when it runs |

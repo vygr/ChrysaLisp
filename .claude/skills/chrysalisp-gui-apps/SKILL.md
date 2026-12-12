@@ -167,6 +167,11 @@ Key points:
 	number: a fixed 4 held Drive and Flight to 30 a second on the x64
 	when the GPU drew them, its pace half, whatever their detail.
 
+*	An app's `+config_version` is 100 or more: `(config-kept)`,
+	`lib/files/config.inc`, reads back no file older than `+config_since`,
+	100, `lib/collections/tree.inc`, so an app at 1 writes its `.tre`
+	but never gets it back, and opens at its defaults every time.
+
 *	A demo looked at on a hidden desktop starts at the detail the Test
 	user's `usr/Test/<app>.tre` keeps, and a file older than
 	`+config_since` is not read, so it starts at its least: for a look at
