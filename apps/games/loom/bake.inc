@@ -30,6 +30,7 @@
 (import "./things.inc")
 (import "./movers.inc")
 (import "lib/math/bsp.inc")
+(import "lib/math/triangulate.inc")
 (import "lib/consts/numbers.inc")
 
 ;module
@@ -58,6 +59,9 @@
 	;waking only by sight; and how far round a thing that stands about may
 	;be, things.inc, one further a thing that moves
 	+bake_skill_mid 2 +bake_many 16 +bake_stands 16 +bake_deaf 8
+	;how much less than its cells a sector's triangles may cover, a part
+	;of them and twice an area, (bake-sector-flats)
+	+bake_flat_short (n2d 0.02) +bake_flat_least (n2d 256)
 	;the flats and walls that are each of so many pictures in turn, the
 	;first and the last of them, a flat's of F_START to F_END and a wall's
 	;of TEXTURE1 and TEXTURE2, as the game has them
@@ -352,17 +356,41 @@
 			(last (elem-get sides (elem-get lines (+ line 5 (elem-get segs (+ seg 4)))))))
 		'() 0 (/ (length leaves) 2))))
 
+(defun bake-area (poly)
+	; (bake-area poly) -> double
+	;twice the area of a polygon of corners x y, counter clockwise above 0
+	(defq n (/ (length poly) 2) sum +double_0)
+	(each! (lambda ()
+			(defq i (* (!) 2) j (* (% (inc (!)) n) 2))
+			(setq sum (+ sum (- (* (elem-get poly i) (elem-get poly (inc j)))
+				(* (elem-get poly j) (elem-get poly (inc i)))))))
+		'() 0 n)
+	sum)
+
 (defun bake-cells (level)
 	; (bake-cells level) -> (doubles ...)
 	;the floor of every subsector, its leaf's cell cut by each of its segs,
-	;the side its sector is on, a convex polygon counter clockwise, x y
-	(bind '(segs leaves corners bsp) (gather level :segs :leaves :corners :bsp))
+	;the side its sector is on, a convex polygon counter clockwise, x y.
+	;A seg's ends where the node builder split a line are rounded to whole
+	;units, so the way between two near ends of a short one, stretched
+	;across a cell, may shave a sliver off it no cell has, a crack the sky
+	;shows through; and the line it is of may be the way its node cut,
+	;or not. So it is cut along both, the seg's own way and its line's,
+	;through the line's corners, of its left side the other way, and the
+	;cut that leaves the more of it kept: a sliver too much lies under a
+	;floor beside it, one too little is a crack
+	(bind '(segs leaves corners lines bsp) (gather level :segs :leaves :corners :lines :bsp))
 	(map (lambda (cell)
 			(defq leaf (* (!) 2) count (elem-get leaves leaf) first_seg (elem-get leaves (inc leaf)))
 			(each! (lambda ()
-					(defq s (* (!) 6) v1 (* 2 (elem-get segs s)) v2 (* 2 (elem-get segs (inc s)))
-						x1 (elem-get corners v1) y1 (elem-get corners (inc v1)))
-					(setq cell (bsp-cut cell x1 y1 (- (elem-get corners v2) x1) (- (elem-get corners (inc v2)) y1))))
+					(defq s (* (!) 6) a (* 2 (elem-get segs s)) b (* 2 (elem-get segs (inc s)))
+						at (* 7 (elem-get segs (+ s 3))) v1 (* 2 (elem-get lines at)) v2 (* 2 (elem-get lines (inc at))))
+					(if (= (elem-get segs (+ s 4)) 1) (defq v v1 v1 v2 v2 v))
+					(defq ax (elem-get corners a) ay (elem-get corners (inc a))
+						lx (elem-get corners v1) ly (elem-get corners (inc v1))
+						by_seg (bsp-cut cell ax ay (- (elem-get corners b) ax) (- (elem-get corners (inc b)) ay))
+						by_line (bsp-cut cell lx ly (- (elem-get corners v2) lx) (- (elem-get corners (inc v2)) ly)))
+					(setq cell (if (> (bake-area by_line) (bake-area by_seg)) by_line by_seg)))
 				'() first_seg (+ first_seg count))
 			cell)
 		(bsp-cells bsp (list (neg +bake_far) (neg +bake_far) +bake_far +bake_far))))
@@ -460,34 +488,146 @@
 			(if (< (length flat) 6) (doubles) flat))
 		cells))
 
-(defun bake-flats (out level cells leaf_sectors places sky_place moving pick)
-	; (bake-flats out level cells leaf_sectors places sky_place moving pick) -> out
-	;the floor and the ceiling of every subsector, of its cell, (bake-cells),
-	;a fan of triangles, the floor counter clockwise seen from above, the
-	;ceiling from below: of the sectors pick has, as (bake-walls)
-	(defq sectors (. level :find :sectors) looks (. level :find :looks))
+(defun bake-key (x y)
+	; (bake-key x y) -> num
+	;a place of the map, whole numbers, as one number
+	(+ (* (+ (n2i x) 65536) 262144) (+ (n2i y) 65536)))
+
+(defun bake-sector-rings (level)
+	; (bake-sector-rings level) -> (:nil | (nums ...) ...)
+	;of each sector, the rings of the corners round it, outers counter
+	;clockwise and holes clockwise, as (tri-rings) takes them, or :nil if
+	;they do not close. A line is an edge of the sector its right side is
+	;of, corner 1 to 2, and of its left side's, 2 to 1, so the sector is
+	;on the right going round, a line of the one sector both sides of
+	;none; going round, at a corner more go on from, the one that turns
+	;most to the right, round the sector the tightest. Corners at the one
+	;place are the one
+	(bind '(lines sides sectors corners) (gather level :lines :sides :sectors :corners))
+	(defq n (length sectors) edges (map (lambda (&ignore) (list)) sectors) out (list))
+	(each! (lambda ()
+			(defq at (* (!) 7) v1 (elem-get lines at) v2 (elem-get lines (inc at))
+				right (elem-get lines (+ at 5)) left (elem-get lines (+ at 6))
+				sr (if (< right (length sides)) (last (elem-get sides right)))
+				sl (if (< left (length sides)) (last (elem-get sides left))))
+			(unless (or (eql sr sl)
+					(and (= (elem-get corners (* 2 v1)) (elem-get corners (* 2 v2)))
+						(= (elem-get corners (inc (* 2 v1))) (elem-get corners (inc (* 2 v2))))))
+				(if sr (push (elem-get edges sr) (list v1 v2)))
+				(if sl (push (elem-get edges sl) (list v2 v1)))))
+		'() 0 (/ (length lines) 7))
+	(each (lambda (own)
+			(defq from (Fmap 31) used (Fset 31) rings (list) whole :t)
+			(each (lambda ((a b)) (defq k (bake-key (elem-get corners (* 2 a)) (elem-get corners (inc (* 2 a)))))
+					(. from :insert k (cat (ifn (. from :find k) '()) (list (!))))) own)
+			(each (lambda (&ignore)
+					(unless (. used :find (!))
+						(defq start (!) e (!) ring (nums) going :t)
+						(while going
+							(. used :insert e)
+							(bind '(a b) (elem-get own e))
+							(push ring a)
+							(defq ax (elem-get corners (* 2 a)) ay (elem-get corners (inc (* 2 a)))
+								bx (elem-get corners (* 2 b)) by (elem-get corners (inc (* 2 b)))
+								way (atan2 (- by ay) (- bx ax)) next :nil least +double_0)
+							;on from b, the edge that turns most to the right
+							(each (lambda (f)
+									(unless (. used :find f)
+										(bind '(& c) (elem-get own f))
+										(defq turn (- (atan2 (- (elem-get corners (inc (* 2 c))) by) (- (elem-get corners (* 2 c)) bx)) way))
+										(while (> turn +double_pi) (setq turn (- turn +double_2pi)))
+										(while (<= turn (neg +double_pi)) (setq turn (+ turn +double_2pi)))
+										(when (or (not next) (< turn least)) (setq next f least turn))))
+								(ifn (. from :find (bake-key bx by)) '()))
+							(cond
+								((= (bake-key bx by) (bake-key (elem-get corners (* 2 (first ring))) (elem-get corners (inc (* 2 (first ring))))))
+									(setq going :nil))
+								(next (setq e next))
+								((setq going :nil whole :nil))))
+						;round the sector clockwise, the outers; turned to go
+						;counter clockwise
+						(and (>= (length ring) 3) (push rings (reverse ring)))))
+				own)
+			(push out (and whole (nempty? rings) rings)))
+		edges)
+	out)
+
+(defun bake-sector-flats (level cells leaf_sectors)
+	; (bake-sector-flats level cells leaf_sectors) -> (xs ys (:nil | nums ...))
+	;the corners of the map, xs and ys, and of each sector the triangles
+	;of its floor, three corners each, counter clockwise from above,
+	;(tri-rings) of its rings, (bake-sector-rings): none for a sector of
+	;no subsector, as the game drew none; :nil, its subsectors' cells
+	;drawn in its place, for one whose rings do not close, or cover less
+	;than its cells by more than +bake_flat_short of them, a floor its
+	;lines do not go round, a line of it both sides
+	(defq corners (. level :find :corners) xs (doubles) ys (doubles)
+		cell_area (map (lambda (&ignore) +double_0) (. level :find :sectors)))
+	(each! (lambda () (push xs (elem-get corners (* 2 (!)))) (push ys (elem-get corners (inc (* 2 (!))))))
+		'() 0 (/ (length corners) 2))
 	(each (lambda (cell sector)
-			(when (and (nempty? cell) (eql (/= 0 (elem-get moving sector)) (eql pick :moving)))
-				(bind '(floor ceiling floor_flat ceiling_flat &ignore) (elem-get sectors sector))
-				(defq lit (bake-look (elem-get looks sector)) n (/ (length cell) 2)
-					fz (n2d floor) cz (n2d ceiling)
-					fplace (. places :find (cat "F:" floor_flat)) cplace (. places :find (cat "F:" ceiling_flat))
-					fsky (eql floor_flat +bake_sky_flat) csky (eql ceiling_flat +bake_sky_flat))
-				(if fsky (setq fplace sky_place))
-				(if csky (setq cplace sky_place))
+			(if (nempty? cell) (elem-set cell_area sector (+ (elem-get cell_area sector) (bake-area cell)))))
+		cells leaf_sectors)
+	(list xs ys (map (lambda (rings area)
+			(cond
+				((<= area +double_0) (nums))
+				((not rings) :nil)
+				(:t (defq tris (tri-rings xs ys rings) got +double_0)
+					(each! (lambda () (setq got (+ got (tri-turn xs ys (elem-get tris (* 3 (!)))
+						(elem-get tris (inc (* 3 (!)))) (elem-get tris (+ 2 (* 3 (!))))))))
+						'() 0 (/ (length tris) 3))
+					(if (and (< got area) (> (- area got) (* area +bake_flat_short)) (> (- area got) +bake_flat_least))
+						:nil tris))))
+		(bake-sector-rings level) cell_area)))
+
+(defun bake-flat-tri (out x0 y0 x1 y1 x2 y2 fz cz fplace cplace lit fsky csky)
+	; (bake-flat-tri out x0 y0 x1 y1 x2 y2 fz cz fplace cplace lit fsky csky)
+	;a triangle of a floor, counter clockwise from above, and of the
+	;ceiling over it, the other way, from below
+	(when fplace
+		(bake-vertex out x0 y0 fz x0 (neg y0) fplace lit (if fsky +bake_sky +bake_surface))
+		(bake-vertex out x1 y1 fz x1 (neg y1) fplace lit (if fsky +bake_sky +bake_surface))
+		(bake-vertex out x2 y2 fz x2 (neg y2) fplace lit (if fsky +bake_sky +bake_surface)))
+	(when cplace
+		(bake-vertex out x0 y0 cz x0 (neg y0) cplace lit (if csky +bake_sky +bake_surface))
+		(bake-vertex out x2 y2 cz x2 (neg y2) cplace lit (if csky +bake_sky +bake_surface))
+		(bake-vertex out x1 y1 cz x1 (neg y1) cplace lit (if csky +bake_sky +bake_surface))))
+
+(defun bake-flats (out level cells leaf_sectors flats places sky_place moving pick)
+	; (bake-flats out level cells leaf_sectors flats places sky_place moving pick) -> out
+	;the floor and the ceiling of every sector, of its triangles, flats as
+	;(bake-sector-flats) made them, so two sectors meet along their line
+	;whole, at its own corners; a sector of none, of the cells of its
+	;subsectors, (bake-cells), a fan each: of the sectors pick has, as
+	;(bake-walls)
+	(bind '(xs ys tris) flats)
+	(defq sectors (. level :find :sectors) looks (. level :find :looks))
+	(defq look-of (lambda (sector)
+		(bind '(floor ceiling floor_flat ceiling_flat &ignore) (elem-get sectors sector))
+		(defq fplace (. places :find (cat "F:" floor_flat)) cplace (. places :find (cat "F:" ceiling_flat))
+			fsky (eql floor_flat +bake_sky_flat) csky (eql ceiling_flat +bake_sky_flat))
+		(list (n2d floor) (n2d ceiling) (if fsky sky_place fplace) (if csky sky_place cplace)
+			(bake-look (elem-get looks sector)) fsky csky)))
+	(each (lambda (sector_tris moves)
+			(when (and sector_tris (eql (/= 0 moves) (eql pick :moving)))
+				(bind '(fz cz fplace cplace lit fsky csky) (look-of (!)))
+				(each! (lambda ()
+						(defq a (elem-get sector_tris (* 3 (!))) b (elem-get sector_tris (inc (* 3 (!))))
+							c (elem-get sector_tris (+ 2 (* 3 (!)))))
+						(bake-flat-tri out (elem-get xs a) (elem-get ys a) (elem-get xs b) (elem-get ys b)
+							(elem-get xs c) (elem-get ys c) fz cz fplace cplace lit fsky csky))
+					'() 0 (/ (length sector_tris) 3))))
+		tris moving)
+	(each (lambda (cell sector)
+			(when (and (nempty? cell) (not (elem-get tris sector))
+					(eql (/= 0 (elem-get moving sector)) (eql pick :moving)))
+				(bind '(fz cz fplace cplace lit fsky csky) (look-of sector))
 				(defq x0 (first cell) y0 (second cell))
 				(each! (lambda ()
-						(defq i (* (!) 2) x1 (elem-get cell i) y1 (elem-get cell (inc i))
-							x2 (elem-get cell (+ i 2)) y2 (elem-get cell (+ i 3)))
-						(when fplace
-							(bake-vertex out x0 y0 fz x0 (neg y0) fplace lit (if fsky +bake_sky +bake_surface))
-							(bake-vertex out x1 y1 fz x1 (neg y1) fplace lit (if fsky +bake_sky +bake_surface))
-							(bake-vertex out x2 y2 fz x2 (neg y2) fplace lit (if fsky +bake_sky +bake_surface)))
-						(when cplace
-							(bake-vertex out x0 y0 cz x0 (neg y0) cplace lit (if csky +bake_sky +bake_surface))
-							(bake-vertex out x2 y2 cz x2 (neg y2) cplace lit (if csky +bake_sky +bake_surface))
-							(bake-vertex out x1 y1 cz x1 (neg y1) cplace lit (if csky +bake_sky +bake_surface))))
-					'() 1 (dec n))))
+						(defq i (* (!) 2))
+						(bake-flat-tri out x0 y0 (elem-get cell i) (elem-get cell (inc i))
+							(elem-get cell (+ i 2)) (elem-get cell (+ i 3)) fz cz fplace cplace lit fsky csky))
+					'() 1 (dec (/ (length cell) 2)))))
 		cells leaf_sectors)
 	out)
 
@@ -554,7 +694,7 @@
 ;and what falling things drop, weapons.inc; every frame of each the WAD has
 (defq +bake_shot_sprites ''("PISG" "PISF" "PUFF" "BLUD" "TFOG" "PUNG" "SHTG" "SHTF" "CHGG" "CHGF"
 	"CLIP" "SHOT" "MGUN" "MISG" "MISF" "PLSG" "PLSF" "BFGG" "BFGF" "MISL" "PLSS" "PLSE" "BFS1" "BFE1"
-	"SAWG" "SHT2"))
+	"SAWG" "SHT2" "BAL1" "BAL2" "BAL7" "APLS" "APBX" "FATB" "FBXP" "MANF"))
 
 (defun bake-frame (wad names frames pictures key)
 	; (bake-frame wad names frames pictures key)
@@ -721,9 +861,9 @@
 			things (bake-things wad level leaf_sectors pictures))
 		(bake-hud-pictures wad pictures)
 		(setq pack (bake-pack pictures) places (bake-alias (third pack) anims) sky_place (. places :find sky))
-		(defq moving (movers-sectors level) cells (bake-weld (bake-cells level)))
+		(defq moving (movers-sectors level) cells (bake-weld (bake-cells level)) flats (bake-sector-flats level cells leaf_sectors))
 		(bake-walls out level places sky_place moving :still)
-		(bake-flats out level cells leaf_sectors places sky_place moving :still)
+		(bake-flats out level cells leaf_sectors flats places sky_place moving :still)
 		(.-> (Fmap 17)
 			(:insert :verts out)
 			(:insert :atlas (list (first pack) (second pack) (bake-atlas pictures pack)))
@@ -741,6 +881,7 @@
 			(:insert :leaf_sectors leaf_sectors)
 			(:insert :moving moving)
 			(:insert :cells cells)
+			(:insert :flats flats)
 			(:insert :places places)
 			(:insert :sky_place sky_place)
 			(:insert :sky_top (if (defq sky_picture (. pictures :find sky)) (bake-sky-row sky_picture 0) 0))
@@ -750,11 +891,11 @@
 	; (bake-moving baked) -> doubles
 	;the walls, floors and ceilings of the sectors that may move, as they
 	;are now, as the rest are in :verts
-	(bind '(level leaf_sectors moving cells places sky_place)
-		(gather baked :level :leaf_sectors :moving :cells :places :sky_place))
+	(bind '(level leaf_sectors moving cells flats places sky_place)
+		(gather baked :level :leaf_sectors :moving :cells :flats :places :sky_place))
 	(defq out (doubles))
 	(bake-walls out level places sky_place moving :moving)
-	(bake-flats out level cells leaf_sectors places sky_place moving :moving))
+	(bake-flats out level cells leaf_sectors flats places sky_place moving :moving))
 
 ;module
 (export-symbols '(bake-level bake-moving bake-sky-name bake-cells bake-leaf-sectors bake-pictures))

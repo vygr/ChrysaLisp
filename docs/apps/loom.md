@@ -40,7 +40,19 @@ games: what is built on it is the author's.
 	across a line open between them, not through a shut door, past no
 	more than one line flagged to block sound, however far, hunt.inc's
 	(hunt-noise); one the level says lies in ambush wakes only by seeing
-	the player. Awake, it goes the way of least cost to
+	the player. A teleport it may take, the player's and those of what
+	moves only, a link of its graph, so one waiting in a closet comes out
+	as the level meant, taken when it comes to the line. Where the graph
+	has no way to the player, a step too high, a lift up, a door of a key,
+	it goes straight at it, as the game's always went. Each attacks as the
+	game's did, hunt.inc's table: the zombieman, the shotgunner, the
+	chaingunner, the spider mastermind and the SS shoot, hitting at once, the
+	shotgunners three pellets; the demon, the spectre and the lost soul only
+	bite, coming close to; the imp, the cacodemon, the baron and knight, the
+	arachnotron, the revenant, the mancubus and the cyberdemon fire what
+	flies, the WAD's fireballs, plasma and rockets, that the player may
+	step from, past the others that move, and claw or bite close; the
+	arch-vile burns at once. Awake, it goes the way of least cost to
 	where the player is, through the subsectors of the level, a graph of
 	`lib/nav`, round what is in its way, up no step higher than a player
 	climbs, opening a plain door in its way, as the game let it, not one
@@ -167,9 +179,15 @@ too, put beside them.
 	flat, a patch and a wall's texture of its patches, each as columns.
 
 *	`bake.inc`: a level made what is drawn. A floor or a ceiling is a
-	subsector's, the cell of its leaf cut by its segs, a fan of triangles,
-	the cells welded first so neighbours share their corners exactly, with
-	no hairline between;
+	sector's: the rings of the corners round it, from its lines, cut into
+	triangles of those corners, `lib/math/triangulate.inc`, so two sectors
+	meet along their line whole with no crack between. The game drew floors
+	a column of the screen at a time and never needed their outlines; a
+	subsector's cell, cut by its segs, shaved slivers where the node
+	builder rounded a split to a whole unit, the sky through them. A sector
+	of no subsector is drawn as none was; one whose lines do not go round
+	all of its floor, a line of it both sides, is drawn of its subsectors'
+	cells, welded so neighbours share their corners exactly;
 	a wall is a line's, a middle, a lower, an upper and a middle seen
 	through. Every picture is a box of the one atlas, a picture's columns
 	its rows, so a run of a column is one copy into it; a turn of pictures
@@ -181,9 +199,21 @@ too, put beside them.
 	how far round it stands in the way, whether it is taken, and of one
 	that moves the frames it falls by.
 
-*	`movers.inc`: the doors and lifts, what sets each going and how it
-	moves. A sector's height is its own in the level, so what is drawn and
-	what is walked on are the one.
+*	`movers.inc`: what a line sets going, by the specials the game had:
+	used, walked over or shot, once or every time. Doors open and shut,
+	some for a key, a switch of a key's door too, and one shut to open
+	again after 30 seconds; lifts go down and back; floors go to the
+	lowest, the highest or the next higher floor round them, 8 over the
+	highest, the lowest ceiling round them, or up by 24, 32 or 512, some
+	taking another floor's texture and kind as they go, so nukage made
+	plain; ceilings rise or come down; crushers go and come back till
+	stopped, hurting the player under them; platforms too; stairs rise a
+	sector after another of the same floor; lights change; and a line
+	ends the level, to the next, or to the secret one, as the game went
+	on, the weapons, ammo, health and armour taken on, the keys and powers
+	not. A floor and a ceiling of a sector move at once. A sector's height
+	and light are its own in the level, so what is drawn and what is
+	walked on are the one.
 
 *	`walk.inc`: the player of a world of `lib/physics`, `docs/lisp/physics.md`,
 	its lines in the way fixed boxes along them, and what moves when it

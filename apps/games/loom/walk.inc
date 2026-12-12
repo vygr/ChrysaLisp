@@ -32,7 +32,10 @@
 ;what a fixed body meets, the player and things, two bodies meeting only
 ;if each is of a type the other's mask has; and what a shot meets
 (defq +walk_meets (logior +walk_type_player +walk_type_thing)
-	+walk_shot_meets (logior +walk_type_wall +walk_type_thing))
+	+walk_shot_meets (logior +walk_type_wall +walk_type_thing)
+	;what a missile of one that moves meets, walls and the player, past
+	;the others that move
+	+walk_missile_meets (logior +walk_type_wall +walk_type_player))
 
 ;the player: as wide as it is, the step it climbs, the least room it
 ;needs, so the ball's middle over the floor and how far it reaches, and
@@ -183,6 +186,15 @@
 	(if (defq hit (. (. world :collide) :cast from way far +double_0 +walk_shot_meets))
 		(list (. bodies :find (first hit)) (second hit))))
 
+(defun walk-missile (walk from way far)
+	; (walk-missile walk from way far) -> :nil | (what along)
+	;what a missile of one that moves, from a place of the world its way,
+	;of length 1, meets first, no further than far, and how far along:
+	;:player, or :wall; :nil if it meets nothing
+	(bind '(world player &ignore) walk)
+	(if (defq hit (. world :cast from way far +double_0 +walk_missile_meets))
+		(list (if (eql (first hit) player) :player :wall) (second hit))))
+
 (defun walk-gone (walk thing)
 	; (walk-gone walk thing)
 	;a thing no longer in the way, fixed or moving
@@ -208,6 +220,18 @@
 	(elem-set walk 2 floor)
 	(elem-set walk 3 +double_0)
 	(doubles x (+ floor +walk_eye) (neg y)))
+
+(defun walk-run-place (walk thing x y)
+	; (walk-run-place walk thing x y)
+	;a thing that moves put at x y of the map, still, on the floor there,
+	;as a teleport sends it
+	(bind '(world & & & level leaf_sectors & & runners) walk)
+	(when (defq run (. runners :find thing))
+		(defq mover (. world :mover) at (. mover :place (first run)) v (. mover :velocity (first run)))
+		(elem-set at 0 x)
+		(elem-set at 1 (+ (walk-ground level leaf_sectors x y) +walk_middle))
+		(elem-set at 2 (neg y))
+		(each (# (elem-set v %0 +double_0)) '(0 1 2))))
 
 (defun walk-wake (walk thing x y)
 	; (walk-wake walk thing x y)
@@ -280,5 +304,5 @@
 
 ;module
 (export-symbols '(walk-make walk-step walk-moved walk-ground walk-shot walk-gone walk-wake walk-run walk-at
-	walk-sees walk-place))
+	walk-sees walk-place walk-run-place walk-missile))
 (env-pop)

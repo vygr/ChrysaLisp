@@ -35,7 +35,41 @@
 	;how long it aims, how long it rests after a shot at least and more at
 	;random, the chance a shot hits at no distance, and what one takes off
 	+hunt_aim_for (n2d 0.4) +hunt_rest_least (n2d 1.2) +hunt_rest_more (n2d 1.6) +hunt_hit (n2d 0.7)
-	+hunt_hurt_least 3 +hunt_hurt_more 10 +hunt_rnd_of (n2d 1000)
+	+hunt_rnd_of (n2d 1000)
+	;what each that moves does, by its sprite, as the game had it: (kind
+	;least most pellets sound missile melee_least melee_most melee_sound),
+	;kind :hit, a shot that hits at once, pellets of least to most each;
+	;:missile, what flies, (hunt-missile); :melee, only a bite or a claw
+	;close; :none, nothing; a melee of least to most close for those of
+	;a missile that have one
+	+hunt_attacks ''(
+		("POSS" :hit 3 15 1 :shot :nil 0 0 :nil) ("SPOS" :hit 3 15 3 :shotgun :nil 0 0 :nil)
+		("CPOS" :hit 3 15 1 :shot :nil 0 0 :nil) ("SSWV" :hit 3 15 1 :shot :nil 0 0 :nil)
+		("SPID" :hit 3 15 3 :shotgun :nil 0 0 :nil) ("VILE" :hit 20 90 1 :boom :nil 0 0 :nil)
+		("TROO" :missile 0 0 0 :fireball :imp_ball 3 24 :claw)
+		("SARG" :melee 4 40 0 :nil :nil 4 40 :bite) ("SKUL" :melee 3 24 0 :nil :nil 3 24 :skull)
+		("HEAD" :missile 0 0 0 :fireball :caco_ball 10 60 :bite)
+		("BOSS" :missile 0 0 0 :fireball :baron_ball 10 80 :claw) ("BOS2" :missile 0 0 0 :fireball :baron_ball 10 80 :claw)
+		("BSPI" :missile 0 0 0 :plasma :plasma_ball 0 0 :nil) ("SKEL" :missile 0 0 0 :skel_fire :tracer 6 60 :claw)
+		("FATT" :missile 0 0 0 :man_fire :mancubus 0 0 :nil) ("CYBR" :missile 0 0 0 :rocket :rocket_m 0 0 :nil)
+		("PAIN" :none 0 0 0 :nil :nil 0 0 :nil) ("KEEN" :none 0 0 0 :nil :nil 0 0 :nil))
+	;what flies of one that moves: (kind flies bursts speed reach sound
+	;least most), as the player's of weapons.inc, and what it takes off
+	+hunt_missiles ''(
+		(:imp_ball ("BAL1A" "BAL1B") ("BAL1C" "BAL1D" "BAL1E") 350 0 :zap 3 24)
+		(:caco_ball ("BAL2A" "BAL2B") ("BAL2C" "BAL2D" "BAL2E") 350 0 :zap 5 40)
+		(:baron_ball ("BAL7A" "BAL7B") ("BAL7C" "BAL7D" "BAL7E") 525 0 :zap 8 64)
+		(:plasma_ball ("APLSA" "APLSB") ("APBXA" "APBXB" "APBXC" "APBXD" "APBXE") 875 0 :zap 5 40)
+		(:tracer ("FATBA" "FATBB") ("FBXPA" "FBXPB" "FBXPC") 350 0 :boom 10 80)
+		(:mancubus ("MANFA" "MANFB") ("MISLB" "MISLC" "MISLD") 700 0 :zap 8 64)
+		(:rocket_m ("MISLA") ("MISLB" "MISLC" "MISLD") 700 128 :boom 20 160))
+	;how near one that bites or claws must be, middle to middle, and how
+	;near one of only that comes
+	+hunt_melee (n2d 60) +hunt_bite_close (n2d 44)
+	;the teleports one that moves takes, the thing a teleport sends to, how
+	;far in front of its line the place a route goes to it is, twice, and what the
+	;jump costs a route
+	+hunt_teleports ''(39 97 125 126) +hunt_teleport_thing 14 +hunt_past (n2d 16) +hunt_jump (n2d 64)
 	;a line's flag that it blocks sound, and how many such a noise passes
 	+hunt_sound_block 64 +hunt_sound_most 1)
 
@@ -61,7 +95,7 @@
 		'() :nil first_seg (+ first_seg count))))
 
 (defun hunt-graph (level cells leaf_sectors)
-	; (hunt-graph level cells leaf_sectors) -> (graph node_sectors)
+	; (hunt-graph level cells leaf_sectors) -> (graph node_sectors jumps)
 	;a node each leaf with a floor, (bake-cells), at the middle of it on its
 	;floor, a place of the world, x up and minus y, linked to each leaf a
 	;place just past the middle of an edge of it is in, if it is open
@@ -94,7 +128,39 @@
 							(and (>= b 0) (/= a b) (hunt-open? level leaf mx my) (graph-link g a b))))
 					'() 0 n)))
 		cells)
-	(list g node_sectors))
+	;through each teleport one that moves takes: a node just in front of
+	;its line, where one that comes to it is taken, to and from what is in
+	;front, and from it one way to where it sends to, a jump; not past it,
+	;as what is behind may be a step too high
+	(bind '(lines corners things) (gather level :lines :corners :things))
+	(defq jumps (Fset 31))
+	(each! (lambda ()
+			(defq at (* (!) 7) tag (elem-get lines (+ at 4)))
+			(when (and (find (elem-get lines (+ at 3)) +hunt_teleports) (/= tag 0))
+				(defq v1 (* 2 (elem-get lines at)) v2 (* 2 (elem-get lines (inc at)))
+					ax (elem-get corners v1) ay (elem-get corners (inc v1))
+					dx (- (elem-get corners v2) ax) dy (- (elem-get corners (inc v2)) ay)
+					len (sqrt (+ (* dx dx) (* dy dy))) mx (+ ax (* dx +double_1/2)) my (+ ay (* dy +double_1/2)))
+				(when (> len +double_0)
+					;the front its right
+					(defq rx (/ (* dy +hunt_past) len) ry (/ (* (neg dx) +hunt_past) len)
+						a (elem-get leaf_nodes (bsp-leaf bsp (+ mx rx) (+ my ry)))
+						front_sector (elem-get leaf_sectors (bsp-leaf bsp (+ mx rx) (+ my ry)))
+						dest (some! (lambda ()
+								(defq t (* (!) 5) x (n2d (elem-get things t)) y (n2d (elem-get things (inc t))))
+								(and (= (elem-get things (+ t 3)) +hunt_teleport_thing)
+									(= (last (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp x y)))) tag)
+									(elem-get leaf_nodes (bsp-leaf bsp x y))))
+							'() :nil 0 (/ (length things) 5)))
+					(when (and (>= a 0) dest (>= dest 0))
+						(defq c (graph-node g (doubles (+ mx (* rx +double_1/2)) (n2d (first (elem-get sectors front_sector)))
+							(neg (+ my (* ry +double_1/2))))))
+						(push node_sectors front_sector)
+						(graph-link g a c)
+						(graph-link g c dest :t)
+						(. jumps :insert (+ (* c 65536) dest))))))
+		'() 0 (/ (length lines) 7))
+	(list g node_sectors jumps))
 
 (defun hunt-doors (level)
 	; (hunt-doors level) -> nums
@@ -110,8 +176,8 @@
 		'() 0 (/ (length lines) 7))
 	out)
 
-(defun hunt-cost (sectors doors node_sectors g a b)
-	; (hunt-cost sectors doors node_sectors g a b) -> :nil | double
+(defun hunt-cost (sectors doors node_sectors jumps g a b)
+	; (hunt-cost sectors doors node_sectors jumps g a b) -> :nil | double
 	;what the link from node a to b costs now: how far, in one sector; into
 	;or out of a plain door, (hunt-doors), twice that, as one that hunts
 	;opens it; across two others, :nil if the step between their floors is
@@ -120,6 +186,8 @@
 	(defq far (nav-far (graph-place g a) (graph-place g b))
 		sa (elem-get node_sectors a) sb (elem-get node_sectors b))
 	(cond
+		;a teleport's jump, (hunt-graph)
+		((. jumps :find (+ (* a 65536) b)) +hunt_jump)
 		((= sa sb) far)
 		((or (/= 0 (elem-get doors sa)) (/= 0 (elem-get doors sb))) (* far +double_2))
 		(:t (bind '(fa ca &ignore) (elem-get sectors sa))
@@ -131,9 +199,9 @@
 	;a level's hunt: (graph cost_fn), the cost of a link as (hunt-cost) has
 	;it of the level's sectors as they are when it is asked, and its plain
 	;doors, (hunt-doors)
-	(bind '(g node_sectors) (hunt-graph level cells leaf_sectors))
+	(bind '(g node_sectors jumps) (hunt-graph level cells leaf_sectors))
 	(list g (eval (list 'lambda '(g a b)
-		(list (const hunt-cost) (list 'quote (. level :find :sectors)) (hunt-doors level) node_sectors 'g 'a 'b)))))
+		(list (const hunt-cost) (list 'quote (. level :find :sectors)) (hunt-doors level) node_sectors jumps 'g 'a 'b)))))
 
 (defun hunt-links (level)
 	; (hunt-links level) -> (((sector line) ...) ...)
@@ -187,16 +255,26 @@
 	(walk-run (get :walk nav) (get :thing nav) (/ dx dt) (neg (/ dz dt)))
 	to)
 
+(defun hunt-route (nav from to via)
+	; (hunt-route nav from to via) -> path
+	;the route of least cost, (nav-route-graph); or, if the graph has none,
+	;a step too high in the way, a lift up, a door of a key, straight at
+	;it, as the game's went with no route at all, sliding along what is in
+	;the way, so one that hunts never stands still for want of a way
+	(defq path (nav-route-graph nav from to via))
+	(if (> (length path) 1) path (list (cat from) (cat to))))
+
 (defun hunt-wake (hunt walk thing at way)
 	; (hunt-wake hunt walk thing at way) -> hunter
 	;a thing of (bake-things) awake, at a place of the world facing a way: a
 	;body of the walk's world, and a Nav routed by the hunt's graph, moving
 	;it by its body; (nav mode until next_route), mode :chase or :aim,
-	;until when it aims or rests, and when it asks its route again
+	;until when it aims or rests, and when it asks its route again; the app
+	;puts what it does after, (hunt-attack), for (hunt-step)
 	(walk-wake walk thing (first at) (neg (third at)))
 	(bind '(g cost_fn) hunt)
 	(defq nav (Nav at way))
-	(def nav :graph g :cost_fn cost_fn :route_fn (const nav-route-graph) :move_fn (const hunt-move)
+	(def nav :graph g :cost_fn cost_fn :route_fn (const hunt-route) :move_fn (const hunt-move)
 		:walk walk :thing thing :cruise +hunt_cruise :step +hunt_spacing :smooth 1 :near +hunt_near
 		:stop :t :slow_from +hunt_spacing
 		:steer :lerp :rate +double_10 :turn_most +double_10 :predict +double_0 :speed_k +double_8
@@ -213,33 +291,61 @@
 	;the way of the map from one place of the world to another, an angle
 	(atan2 (neg (- (third to) (third from))) (- (first to) (first from))))
 
-(defun hunt-hurt (far aim)
-	; (hunt-hurt far aim) -> num
-	;what a shot from so far off takes off the player, 0 if it misses: the
-	;nearer, the likelier it hits, aim times as likely, less than 1 if the
-	;player is hard to see
-	(if (< (hunt-random) (* +hunt_hit aim (- +double_1 (/ far +hunt_reach))))
-		(+ +hunt_hurt_least (random (inc (- +hunt_hurt_more +hunt_hurt_least)))) 0))
+(defun hunt-attack (sprite)
+	; (hunt-attack sprite) -> :nil | (kind least most pellets sound missile melee_least melee_most melee_sound)
+	;what one that moves of a sprite does, (+hunt_attacks)
+	(some (# (if (eql (first %0) sprite) (rest %0))) +hunt_attacks))
+
+(defun hunt-missile (kind)
+	; (hunt-missile kind) -> :nil | (kind flies bursts speed reach sound least most)
+	(some (# (if (eql (first %0) kind) %0)) +hunt_missiles))
+
+(defun hunt-roll (least most)
+	; (hunt-roll least most) -> num
+	(+ least (random (inc (- most least)))))
+
+(defun hunt-hurt (far aim least most pellets)
+	; (hunt-hurt far aim least most pellets) -> num
+	;what a shot from so far off takes off the player, each of its pellets,
+	;0 if all miss: the nearer, the likelier each hits, aim times as
+	;likely, less than 1 if the player is hard to see
+	(defq out 0)
+	(times pellets
+		(if (< (hunt-random) (* +hunt_hit aim (- +double_1 (/ far +hunt_reach))))
+			(setq out (+ out (hunt-roll least most)))))
+	out)
 
 (defun hunt-step (walk hunter thing at spot now dt player aim)
 	; (hunt-step walk hunter thing at spot now dt player aim) -> (angle event)
 	;a step of a thing that hunts, at a place of the world, its middle, spot
 	;its feet, now the seconds, the player's middle where it is: chasing,
 	;its Nav on along its route, asked again every +hunt_route_every, and
-	;seeing the player near enough, rested, stopped to aim; aiming, a shot
-	;once it has, then resting a while. The way it faces, an angle of the
-	;map, and what came of the step: :nil, :route as its route was asked
-	;again, the time to try a door in front of it, or a shot, what it took
-	;off the player, 0 if it missed, (hunt-hurt)
-	(bind '(nav mode until next_route) hunter)
+	;seeing the player near enough, rested, stopped to aim, by its attack,
+	;(hunt-attack): one that only bites when close enough to, one that
+	;does nothing never; aiming, its attack once it has, then resting a
+	;while. The way it faces, an angle of the map, and what came of the
+	;step: :nil, :route as its route was asked again, the time to try a
+	;door in front of it, or its attack: a shot, what it took off the
+	;player, 0 if it missed, (hunt-hurt); (:melee hurt sound) close; or
+	;(:missile kind sound), what it fires
+	(bind '(nav mode until next_route &optional attack) hunter)
+	(bind '(kind least most pellets sound missile melee_least melee_most melee_sound)
+		(ifn attack '(:hit 3 15 1 :shot :nil 0 0 :nil)))
 	(def nav :at spot)
-	(defq sees (hunt-sees? walk at player +hunt_reach) angle :nil event :nil)
+	(defq far (nav-far at player) close (< far +hunt_melee)
+		sees (and (nql kind :none) (hunt-sees? walk at player +hunt_reach) (or (nql kind :melee) close))
+		angle :nil event :nil)
 	(cond
 		((eql mode :aim)
 			(walk-run walk thing +double_0 +double_0)
 			(setq angle (hunt-face at player))
 			(when (>= now until)
-				(setq event (if sees (hunt-hurt (nav-far at player) aim) 0))
+				(setq event (cond
+					((not sees) 0)
+					((and close (> melee_most 0)) (list :melee (hunt-roll melee_least melee_most) melee_sound))
+					((eql kind :missile) (list :missile missile sound))
+					((eql kind :hit) (hunt-hurt far aim least most pellets))
+					(0)))
 				(elem-set hunter 1 :chase)
 				(elem-set hunter 2 (+ now +hunt_rest_least (* +hunt_rest_more (hunt-random))))))
 		((and sees (>= now until))
@@ -247,8 +353,9 @@
 			(setq angle (hunt-face at player))
 			(elem-set hunter 1 :aim)
 			(elem-set hunter 2 (+ now +hunt_aim_for)))
-		;near enough, it stands and faces the player, resting till it shoots
-		((< (nav-far at player) +hunt_close)
+		;near enough, it stands and faces the player, resting till it shoots,
+		;one that only bites nearer
+		((< far (if (eql kind :melee) +hunt_bite_close +hunt_close))
 			(walk-run walk thing +double_0 +double_0)
 			(setq angle (hunt-face at player)))
 		(:t (when (>= now next_route)
@@ -267,5 +374,6 @@
 	(and (< (nav-far from to) far) (walk-sees walk from to)))
 
 ;module
-(export-symbols '(hunt-make hunt-wake hunt-step hunt-sees? hunt-graph hunt-open? hunt-links hunt-noise))
+(export-symbols '(hunt-make hunt-wake hunt-step hunt-sees? hunt-graph hunt-open? hunt-links hunt-noise
+	hunt-attack hunt-missile))
 (env-pop)

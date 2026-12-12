@@ -4,7 +4,8 @@
 ; a shot and a thing that moves falling, one waking, the player hurt, the
 ; player dying and sent by a teleport, a punch, a shotgun, a weapon picked
 ; up, a door of a key not held, what flies fired and bursting, the
-; chainsaw, the super shotgun and a power picked up. A lump is a recording of bytes,
+; chainsaw, the super shotgun and a power picked up, and what those that
+; move fire, claw, bite and charge with. A lump is a recording of bytes,
 ; a head of its rate and length; the game's own had 16 bytes each end, the
 ; first and last again, but Freedoom's are of the sound, so all are kept,
 ; its ends faded to nothing, never a click; kept the once as a .wav of it,
@@ -29,7 +30,9 @@
 		(:shot "DSPISTOL") (:fall "DSPODTH1") (:wake "DSPOSIT1") (:pain "DSPLPAIN") (:death "DSPLDETH") (:teleport "DSTELEPT")
 		(:punch "DSPUNCH") (:shotgun "DSSHOTGN") (:weapon "DSWPNUP") (:locked "DSOOF")
 		(:rocket "DSRLAUNC") (:boom "DSBAREXP") (:plasma "DSPLASMA") (:zap "DSFIRXPL") (:bfg "DSBFG") (:bfg_boom "DSRXPLOD")
-		(:saw "DSSAWFUL") (:ssg "DSDSHTGN") (:power "DSGETPOW"))
+		(:saw "DSSAWFUL") (:ssg "DSDSHTGN") (:power "DSGETPOW")
+		(:fireball "DSFIRSHT") (:claw "DSCLAW") (:bite "DSSGTATK") (:skull "DSSKLATK") (:skel_fire "DSSKEATK")
+		(:man_fire "DSMANATK"))
 	+sounds_head 8 +sounds_fade_ends 32 +sounds_silence 128 +sounds_folder "cache/loom/" +sounds_made "_whole"
 	+sounds_near (n2d 200) +sounds_fade (n2d 1000) +sounds_pan (n2d 255))
 

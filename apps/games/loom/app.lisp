@@ -118,6 +118,10 @@
 	;player half invisible; and the floors that hurt, by their sector's
 	;special, how much, every 32 of the game's tics, when next
 	powers (Fmap 7) +forever (n2d 1000000) +invis_aim +double_1/4
+	;the level a line has ended this one for, :exit or :secret, gone to
+	;after the frame; when a crusher next hurts, and how much, 10 every
+	;4 of the game's tics as the game had it
+	attacks_of (list) exiting :nil crush_next +double_0 +crush_hurt 10 +crush_every (/ +double_4 (n2d 35))
 	;the sectors the player has been in, the automap's, whether it shows,
 	;its canvas, and how many of its pixels a unit of the map is, how wide
 	;its lines, its back and the colours of its lines: of one side, a step,
@@ -129,7 +133,7 @@
 	;how long ago a thing fell that fell before the game was gone on with
 	+long_ago (n2d 1000)
 	;the kind of thing a teleport sends the player to
-	+teleport_thing 14
+	+teleport_thing 14 +teleport_touch (n2d 24)
 	;the gun: when it last fired, the seconds of (seconds-now), its frames
 	;of firing a second, how long its flash shows; and what a shot has
 	;left, a puff or blood, each (spot keys when), and their frames a second
@@ -137,6 +141,8 @@
 	;front of the eye it starts, how long it flies at most, and how much a
 	;burst hurts the player for each unit nearer than its reach
 	flights (list) +flight_start (n2d 24) +flight_most (n2d 10) +burst_hurt +double_1/2
+	;how far ahead of one that moves its missile starts, past its body
+	+missile_start (n2d 32)
 	shot_at :nil +gun_rate (n2d 12) +flash_for (n2d 0.1) marks (list) +mark_rate (n2d 10)
 	;the gun is drawn as the game drew it on a screen 320 by 200, its
 	;pixels taller than wide, in front of the eye, nearer than any wall;
@@ -234,20 +240,24 @@
 		all_things)
 	out)
 
+(defun teleport-to (tag)
+	; (teleport-to tag) -> :nil | (x y angle)
+	;where a teleport sends to: the place of the first thing of the
+	;teleport's kind in a sector of its tag, and its way
+	(bind '(things sectors bsp) (gather (. baked :find :level) :things :sectors :bsp))
+	(defq leaf_sectors (. baked :find :leaf_sectors))
+	(some! (lambda ()
+			(defq at (* (!) 5) x (n2d (elem-get things at)) y (n2d (elem-get things (inc at))))
+			(and (= (elem-get things (+ at 3)) +teleport_thing)
+				(= (last (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp x y)))) tag)
+				(list x y (elem-get things (+ at 2)))))
+		'() :nil 0 (/ (length things) 5)))
+
 (defun teleport (tag)
 	; (teleport tag)
-	;the player sent where a teleport says: the place of the first thing
-	;of the teleport's kind in a sector of its tag, facing its way, heard
-	;there, and the fog where it is; nowhere, if there is none
-	(bind '(things sectors bsp) (gather (. baked :find :level) :things :sectors :bsp))
-	(defq leaf_sectors (. baked :find :leaf_sectors)
-		to (some! (lambda ()
-				(defq at (* (!) 5) x (n2d (elem-get things at)) y (n2d (elem-get things (inc at))))
-				(and (= (elem-get things (+ at 3)) +teleport_thing)
-					(= (last (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp x y)))) tag)
-					(list x y (elem-get things (+ at 2)))))
-			'() :nil 0 (/ (length things) 5)))
-	(when to
+	;the player sent where a teleport says, (teleport-to), facing its way,
+	;heard there, and the fog where it is; nowhere, if there is none
+	(when (defq to (teleport-to tag))
 		(bind '(x y angle) to)
 		(setq eye (walk-place walk x y) yaw (/ (* (n2d angle) +double_pi) +half_turn))
 		(push marks (list (doubles x (- (second eye) +eye_high) (neg y)) (. baked :find :fog) (seconds-now)))
@@ -260,9 +270,10 @@
 (defun wake (thing at)
 	; (wake thing at)
 	;a thing that moves, of all_things at its number, awake and hunting,
-	;heard from where it is
+	;what it does as it hunts with it, (hunt-attack), heard from where it is
 	(bind '(spot & & angle &ignore) thing)
-	(elem-set thing 8 (hunt-wake hunt walk at spot (doubles (cos angle) +double_0 (neg (sin angle)))))
+	(elem-set thing 8 (cat (hunt-wake hunt walk at spot (doubles (cos angle) +double_0 (neg (sin angle))))
+		(list (if (< at (length attacks_of)) (elem-get attacks_of at)))))
 	(sounds-play sounds :wake (first spot) (neg (third spot)) (first eye) (neg (third eye)) yaw))
 
 (defun power? (kind)
@@ -392,6 +403,14 @@
 				((or fell (empty? moves)))
 				(hunter
 					(when (defq at (walk-at walk (!)))
+						;a teleport it crossed, from its last place to this, takes it
+						(when (defq tag (movers-monster-walk level (first spot) (neg (third spot)) (first at) (neg (third at)) +teleport_touch))
+							(when (defq to (teleport-to tag))
+								(bind '(tx ty &ignore) to)
+								(walk-run-place walk (!) tx ty)
+								(setq at (walk-at walk (!)))
+								(push marks (list (doubles tx (- (second at) +thing_middle) (neg ty)) (. baked :find :fog) now))
+								(sounds-play sounds :teleport tx ty (first eye) (neg (third eye)) yaw)))
 						(setq spot (doubles (first at) (- (second at) +thing_middle) (third at)))
 						(elem-set thing 0 spot)
 						(bind '(angle event) (hunt-step walk hunter (!) at spot now dt player
@@ -401,8 +420,20 @@
 							((eql event :route)
 								(movers-use movers level (first at) (neg (third at)) (cos angle) (sin angle) '(1)))
 							((num? event)
-								(sounds-play sounds :shot (first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
-								(if (> event 0) (hurt event))))))
+								(sounds-play sounds (if (defq attack (last hunter)) (elem-get attack 4) :shot)
+									(first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
+								(if (> event 0) (hurt event)))
+							((eql (first event) :melee)
+								(bind '(& harm sound) event)
+								(sounds-play sounds sound (first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
+								(hurt harm))
+							((eql (first event) :missile)
+								(bind '(& kind sound) event)
+								(when (defq flight (hunt-missile kind))
+									(sounds-play sounds sound (first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
+									(defq d (nums-sub player at) way (nums-scale d (recip (max (sqrt (nums-dot d d)) +double_1))))
+									(push flights (list (nums-add at (nums-scale way +missile_start))
+										(nums-scale way (n2d (elem-get flight 3))) flight now :monster)))))))
 				((and (= (% (!) +look_share) look_turn)
 						(hunt-sees? walk (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) player +wake_sight))
 					(wake thing (!)))))
@@ -476,6 +507,18 @@
 		(and (nql kind :bfg) (< (defq near (far-of at eye)) far) (walk-sees walk at eye)
 			(hurt (n2i (* (- far near) +burst_hurt))))))
 
+(defun missile-burst (at flight hit now)
+	; (missile-burst at flight hit now)
+	;what one that moves fired bursting at a place of the world: its frames
+	;and sound there, the player hurt if hit, as much as it takes, and in
+	;reach of a burst the nearer the more; those that move it passes
+	(bind '(kind & bursts & reach sound least most) flight)
+	(push marks (list at bursts now))
+	(sounds-play sounds sound (first at) (neg (third at)) (first eye) (neg (third eye)) yaw)
+	(if hit (hurt (+ least (random (inc (- most least))))))
+	(and (> reach 0) (< (defq near (far-of at eye)) (defq far (n2d reach))) (walk-sees walk at eye)
+		(hurt (n2i (* (- far near) +burst_hurt)))))
+
 (defun flying (dt)
 	; (flying dt)
 	;each thing flying on by its velocity for a time: what it meets first on
@@ -485,17 +528,21 @@
 	(defq now (seconds-now) level (. baked :find :level) sectors (. level :find :sectors) bsp (. level :find :bsp)
 		leaf_sectors (. baked :find :leaf_sectors))
 	(setq flights (filter (lambda (flight)
-			(bind '(at v kind born) flight)
+			(bind '(at v kind born &optional owner) flight)
 			(defq speed (sqrt (nums-dot v v)) step (* speed dt) way (nums-scale v (recip speed))
 				to (nums-add at (nums-scale v dt))
 				sector (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp (first to) (neg (third to))))))
 			(cond
 				((> (- now born) +flight_most) :nil)
-				((defq hit (walk-shot walk at way step))
+				;one that moves fired it: walls and the player, past the others
+				((and owner (defq hit (walk-missile walk at way step)))
+					(missile-burst (nums-add at (nums-scale way (- (second hit) +double_2))) kind (eql (first hit) :player) now)
+					:nil)
+				((and (not owner) (defq hit (walk-shot walk at way step)))
 					(burst (nums-add at (nums-scale way (- (second hit) +double_2))) kind (first hit) now)
 					:nil)
 				((or (< (second to) (n2d (first sector))) (> (second to) (n2d (second sector))))
-					(burst at kind :nil now)
+					(if owner (missile-burst at kind :nil now) (burst at kind :nil now))
 					:nil)
 				(:t (elem-set flight 0 to) :t)))
 		flights)))
@@ -529,6 +576,11 @@
 		(unless way (setq way (doubles (* cp cy) (sin pitch) (neg (* cp sy)))))
 		(setq shot_at now)
 		(sounds-play sounds sound ex ey ex ey yaw)
+		;a line of a shot its way sets going, a shot not of what flies
+		(when (and walk (not kind))
+			(defq flat (sqrt (+ (* (first way) (first way)) (* (third way) (third way)))))
+			(if (> flat +double_0)
+				(movers-shoot movers (. baked :find :level) ex ey (/ (first way) flat) (/ (neg (third way)) flat) (n2d reach))))
 		(when walk
 			(if kind
 				(push flights (list (nums-add eye (nums-scale way +flight_start))
@@ -706,9 +758,49 @@
 	;from the eye
 	(defq ex (first eye) ey (neg (third eye)))
 	(each (lambda ((what sector))
-			(bind '(x y) (if sector (elem-get middles sector) (list ex ey)))
-			(sounds-play sounds what x y ex ey yaw))
+			(cond
+				((find what '(:exit :secret)) (setq exiting what))
+				((eql what :crush)
+					(when (>= clock crush_next)
+						(setq crush_next (+ clock +crush_every))
+						(hurt +crush_hurt)))
+				(:t (bind '(x y) (if sector (elem-get middles sector) (list ex ey)))
+					(sounds-play sounds what x y ex ey yaw))))
 		(movers-heard movers)))
+
+(defun level-after (name how)
+	; (level-after name how) -> str
+	;the level after one by its name, as the game went on: ExMy to the
+	;next of the episode, after 8 the next episode's first, a secret exit
+	;to ExM9 and from 9 back to where the game went, M4, M6, M7 or M3 of
+	;episodes 1 to 4; MAPxx to the next, a secret exit from 15 to 31 and
+	;31 to 32, and from either back to 16
+	(cond
+		((and (= (length name) 4) (eql (first name) "E") (eql (third name) "M"))
+			(defq e (str-to-num (second name)) m (str-to-num (elem-get name 3)))
+			(cond
+				((eql how :secret) (cat "E" (str e) "M9"))
+				((= m 9) (cat "E" (str e) "M" (str (elem-get '(4 6 7 3) (dec (max 1 (min e 4)))))))
+				((= m 8) (cat "E" (str (inc e)) "M1"))
+				((cat "E" (str e) "M" (str (inc m))))))
+		((starts-with "MAP" name)
+			(defq m (str-to-num (slice name 3 -1)))
+			(defq to (cond
+				((and (eql how :secret) (= m 15)) 31)
+				((and (eql how :secret) (= m 31)) 32)
+				((find m '(31 32)) 16)
+				((inc m))))
+			(cat "MAP" (if (< to 10) "0" "") (str to)))
+		(name)))
+
+(defun level-next (how)
+	; (level-next how) -> :t | :nil
+	;the level a line ended this one for gone to, :exit or :secret, the
+	;next in the WAD if that one is not in it; the weapons, ammo, health
+	;and armour taken on, the keys and powers not, as the game had it
+	(defq at (find (level-after (elem-get levels level_at) how) levels))
+	(setq level_at (if at at (% (inc level_at) (length levels))) powers (Fmap 7))
+	(level-load))
 
 (defun level-load ()
 	; (level-load)
@@ -743,7 +835,9 @@
 			;the computer map is the level's
 			powers (progn (. powers :erase :map) powers)
 			hunt (hunt-make (. baked :find :level) (. baked :find :cells) (. baked :find :leaf_sectors))
-			noise_links (hunt-links (. baked :find :level)) deaf (Fset 31))
+			noise_links (hunt-links (. baked :find :level)) deaf (Fset 31)
+			;what each that moves does, by its sprite, (hunt-attack)
+			attacks_of (map (lambda ((& & & & keys &ignore)) (hunt-attack (slice (first keys) 0 4))) (. baked :find :things)))
 		(each (lambda ((& & & & & & & & & & & of_deaf)) (if of_deaf (. deaf :insert (!)))) (. baked :find :things))
 		(bind '(x y z angle) start)
 		(setq eye (doubles (n2d x) (+ (n2d z) +eye_high) (neg (n2d y)))
@@ -832,7 +926,11 @@
 		(walk-moved walk moved))
 	;what flies, on
 	(if walk (flying dt))
-	(heard))
+	(heard)
+	(when exiting
+		(defq how exiting)
+		(setq exiting :nil)
+		(level-next how)))
 
 (defun things-seen (seconds)
 	; (things-seen seconds) -> floats
