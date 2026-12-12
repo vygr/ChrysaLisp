@@ -3,7 +3,8 @@
 ; down, fast or not, a lift going and stopping, a switch, a thing taken,
 ; a shot and a thing that moves falling, one waking, the player hurt, the
 ; player dying and sent by a teleport, a punch, a shotgun, a weapon picked
-; up, a door of a key not held, and what flies fired and bursting. A lump is a recording of bytes,
+; up, a door of a key not held, what flies fired and bursting, the
+; chainsaw, the super shotgun and a power picked up. A lump is a recording of bytes,
 ; a head of its rate and length, and 16 bytes of nothing each end; kept
 ; the once as a .wav of it, 8 bits a sample, under the tree's cache/loom/,
 ; and given to the audio service. Played from where it is: from its side
@@ -24,7 +25,8 @@
 		(:fast_shut "DSBDCLS") (:lift_start "DSPSTART") (:lift_stop "DSPSTOP") (:switch "DSSWTCHN") (:taken "DSITEMUP")
 		(:shot "DSPISTOL") (:fall "DSPODTH1") (:wake "DSPOSIT1") (:pain "DSPLPAIN") (:death "DSPLDETH") (:teleport "DSTELEPT")
 		(:punch "DSPUNCH") (:shotgun "DSSHOTGN") (:weapon "DSWPNUP") (:locked "DSOOF")
-		(:rocket "DSRLAUNC") (:boom "DSBAREXP") (:plasma "DSPLASMA") (:zap "DSFIRXPL") (:bfg "DSBFG") (:bfg_boom "DSRXPLOD"))
+		(:rocket "DSRLAUNC") (:boom "DSBAREXP") (:plasma "DSPLASMA") (:zap "DSFIRXPL") (:bfg "DSBFG") (:bfg_boom "DSRXPLOD")
+		(:saw "DSSAWFUL") (:ssg "DSDSHTGN") (:power "DSGETPOW"))
 	+sounds_head 8 +sounds_pad 16 +sounds_folder "cache/loom/"
 	+sounds_near (n2d 200) +sounds_fade (n2d 1000) +sounds_pan (n2d 255))
 

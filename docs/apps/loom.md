@@ -33,8 +33,10 @@ games: what is built on it is the author's.
 	that burst, is gone; one that carries a weapon drops it, or its
 	ammo, to be picked up, weapons.inc.
 
-*	What moves hunts: our own, not the game's. Seeing the player, or
-	hearing a shot near it, it wakes, and goes the way of least cost to
+*	What moves hunts: our own, not the game's. Seeing the player, not
+	behind it unless beside it, as the game had it, or hearing a shot near
+	it, it wakes; those asleep look in turn, a sixteenth of them a frame,
+	so their sight is spread over the frames. Awake, it goes the way of least cost to
 	where the player is, through the subsectors of the level, a graph of
 	`lib/nav`, round what is in its way, up no step higher than a player
 	climbs, opening a plain door in its way, as the game let it, not one
@@ -97,15 +99,30 @@ games: what is built on it is the author's.
 
 *	The number keys choose a weapon, if it is had: 1 the fist, 2 the
 	pistol, 3 the shotgun, 4 the chaingun, 5 the rocket launcher, 6 the
-	plasma gun, 7 the BFG. The last three fire what flies, on till it
+	plasma gun, 7 the BFG. The chainsaw is 1 too and the super shotgun,
+	of the second game's WAD, 3, the key again the other of the two. The last three fire what flies, on till it
 	meets a wall, a thing, a floor or a ceiling, and bursts: a rocket's
 	burst reaches round it, the player too, the BFG's further, and a
 	plasma bolt's only what it hits. The fist and the pistol are had
 	from the start, the others picked up, each then held; ammo, of
 	bullets, shells, rockets and cells, health and armour are picked up
-	too, each no
-	more than its most. Green armour, 100, takes a third of each hurt, off
-	itself, blue, 200, a half, and a bonus adds 1. The status line says the health, the weapon and its ammo.
+	too, each no more than its most, a health bonus and the soul sphere
+	to 200. Green armour, 100, takes a third of each hurt, off itself,
+	blue, 200, a half, and a bonus adds 1. The backpack doubles the most
+	of each ammo and gives some of each; the megasphere, health and armour
+	of 200; berserk, health of 100 at least and the fist held. And for a
+	while: invulnerability, 30 seconds, nothing hurting, the view in the
+	WAD's own grey map for it; partial invisibility, 60, what moves a
+	quarter as likely to hit; the radiation suit, 60, the floors that hurt
+	not hurting; light amplification, 120, every place lit full; and the
+	computer map, the level's every line on the automap, for the level.
+	The floors that hurt do so as the WAD's sectors say, 5, 10 or 20 a
+	little under every second. The status line says the health, the weapon and its ammo.
+
+*	Tab shows the automap in place of the view, north up, the player in
+	its middle an arrow its way, the lines of the sectors it has been in:
+	walls red, steps brown, a ceiling's height yellow, and with the
+	computer map the rest grey.
 
 *	The status bar: the WAD's own, laid out as the game had it, under the
 	view, whose middle is that of the part over the bar, as the game's, the held weapon's ammo, the health, the
@@ -121,7 +138,7 @@ The WAD and the level, by name, walking or flying, the nodes or the GPU,
 the music on or off and the size are kept in the user's `loom.tre`, each
 as it is chosen, and the game as it is, gone on with when Loom is opened
 again on that level: where the player is and looks, its health, armour,
-weapons, ammo and keys, what has fallen, been taken and been dropped,
+weapons, ammo, keys and powers, what has fallen, been taken and been dropped,
 what is awake and where, and how far each door and lift has moved.
 
 ## The levels
@@ -170,7 +187,7 @@ too, put beside them.
 *	`weapons.inc`: the weapons and what is picked up, our own: how often
 	each fires, its pellets and their spread, how far it reaches and its
 	ammo, the pictures and sounds the WAD's; what each thing picked up
-	gives.
+	gives, the powers too, the app keeping those of a while.
 
 *	`hunt.inc`: the hunt: the level's floor a graph of `lib/nav/graph.inc`,
 	a node each subsector, linked across its edges where they may be

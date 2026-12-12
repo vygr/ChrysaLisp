@@ -553,7 +553,8 @@
 ;sends the player; the other weapons held and their flashes, weapons.inc;
 ;and what falling things drop, weapons.inc; every frame of each the WAD has
 (defq +bake_shot_sprites ''("PISG" "PISF" "PUFF" "BLUD" "TFOG" "PUNG" "SHTG" "SHTF" "CHGG" "CHGF"
-	"CLIP" "SHOT" "MGUN" "MISG" "MISF" "PLSG" "PLSF" "BFGG" "BFGF" "MISL" "PLSS" "PLSE" "BFS1" "BFE1"))
+	"CLIP" "SHOT" "MGUN" "MISG" "MISF" "PLSG" "PLSF" "BFGG" "BFGF" "MISL" "PLSS" "PLSE" "BFS1" "BFE1"
+	"SAWG" "SHT2"))
 
 (defun bake-frame (wad names frames pictures key)
 	; (bake-frame wad names frames pictures key)

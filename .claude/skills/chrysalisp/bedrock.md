@@ -79,6 +79,9 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	the end, -2 the last element: `(slice s 1 -1)` is all but the first.
 	`bind` is strict too: the count must be exact, `wrong_num_of_args`,
 	unless `&optional` (those missing `:nil`) or `&rest`; `&` skips one.
+	And `:nil` is a symbol, a string: `(each f :nil)` calls f on `":"`
+	`"n"` `"i"` `"l"`, `(length :nil)` is 4. An optional list missing is
+	walked as `(ifn x '())`.
 
 *	**`(length)` of an `Fmap` or `Fset` is its buckets,** whatever it
 	holds; `(. m :size)` is how many it holds. A map gives its entries in

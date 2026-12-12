@@ -36,8 +36,10 @@
 ;the size of the atlas, and the eye
 (definput :vec2 atlas_size)
 (definput :vec3 eye)
-;seconds since the level began, and the colours over the sky and under
-(definput :float time sky_top sky_bottom)
+;seconds since the level began, the colours over the sky and under, and
+;the powers the player has: light made full, the brightest of the maps,
+;and invulnerable, the map of it, the 33rd, its picture grey and pale
+(definput :float time sky_top sky_bottom amp invul)
 
 (defvarying :vec3 place)
 (defvarying :vec2 at)
@@ -48,7 +50,7 @@
 ;maps a step, how many maps nearness takes off, the sky's turn and
 ;its horizon, a pixel less than a box's edge, and an index's middle
 (defconst maps 34.0 darkest 31.0 steps 16.0 step_maps 4.0 near 1280.0
-	sky_turn 162.9747 sky_horizon 100.0 sky_lens 160.0 sky_fade 24.0 inside 0.01 half 0.5)
+	sky_turn 162.9747 sky_horizon 100.0 sky_lens 160.0 sky_fade 24.0 inside 0.01 half 0.5 invul_map 32.0)
 ;pictures of a turn a second; a quick blink's and a slow one's time and
 ;how much of it lit, a glow's time, how often a light that goes dark now
 ;and then may, and how much of the time it is
@@ -84,6 +86,8 @@
 		;a surface: the map of its light, and less for how near
 		(setq level (clamp (floor (- (* step_maps (- (- steps 1.0) (floor (/ (* (light) 255.0) steps))))
 				(/ near (max (length (- place eye)) 1.0)))) 0.0 darkest)))
+	;light made full, the brightest map, or invulnerable, its own
+	(setq level (mix (mix level 0.0 amp) invul_map invul))
 	;the middle of the texel, never its edge, where a box of the atlas meets
 	;the next and the one read might be the next's; a wall's or a flat's
 	;repeated, a thing's, clip, held to its picture, so at its very edge it

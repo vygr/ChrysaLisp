@@ -170,15 +170,16 @@
 	;the way of the map from one place of the world to another, an angle
 	(atan2 (neg (- (third to) (third from))) (- (first to) (first from))))
 
-(defun hunt-hurt (far)
-	; (hunt-hurt far) -> num
+(defun hunt-hurt (far aim)
+	; (hunt-hurt far aim) -> num
 	;what a shot from so far off takes off the player, 0 if it misses: the
-	;nearer, the likelier it hits
-	(if (< (hunt-random) (* +hunt_hit (- +double_1 (/ far +hunt_reach))))
+	;nearer, the likelier it hits, aim times as likely, less than 1 if the
+	;player is hard to see
+	(if (< (hunt-random) (* +hunt_hit aim (- +double_1 (/ far +hunt_reach))))
 		(+ +hunt_hurt_least (random (inc (- +hunt_hurt_more +hunt_hurt_least)))) 0))
 
-(defun hunt-step (walk hunter thing at spot now dt player)
-	; (hunt-step walk hunter thing at spot now dt player) -> (angle event)
+(defun hunt-step (walk hunter thing at spot now dt player aim)
+	; (hunt-step walk hunter thing at spot now dt player aim) -> (angle event)
 	;a step of a thing that hunts, at a place of the world, its middle, spot
 	;its feet, now the seconds, the player's middle where it is: chasing,
 	;its Nav on along its route, asked again every +hunt_route_every, and
@@ -195,7 +196,7 @@
 			(walk-run walk thing +double_0 +double_0)
 			(setq angle (hunt-face at player))
 			(when (>= now until)
-				(setq event (if sees (hunt-hurt (nav-far at player)) 0))
+				(setq event (if sees (hunt-hurt (nav-far at player) aim) 0))
 				(elem-set hunter 1 :chase)
 				(elem-set hunter 2 (+ now +hunt_rest_least (* +hunt_rest_more (hunt-random))))))
 		((and sees (>= now until))
