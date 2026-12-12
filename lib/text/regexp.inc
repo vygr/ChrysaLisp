@@ -2,7 +2,6 @@
 ; regexp search class
 ;;;;;;;;;;;;;;;;;;;;;
 
-(import "./search.inc")
 (import "./regexp_ops.inc")
 
 ;module
@@ -391,9 +390,12 @@
 		graph)
 	(list prog classes))
 
-(defclass Regexp (&optional num_buckets) (Search)
+(defclass Regexp (&optional num_buckets) :nil
 	; (Regexp [num_buckets]) -> regexp
-	(def this :meta_cache (Fmap num_buckets))
+	;the engine of every search of a text: a pattern compiled, :compile, or
+	;a text found as it is, :literal, its meta given to :match?, :search and
+	;:search_lines; a meta of :nil finds nothing
+	(def this :meta_cache (Fmap num_buckets) :literal_cache (Fmap num_buckets))
 
 	(defmethod :compile (pattern &optional whole_words)
 		; (. regexp :compile pattern [whole_words]) -> :nil | meta
@@ -433,9 +435,19 @@
 			(. meta_cache :insert pattern meta))
 		(if (eql meta :t) :nil meta))
 
+	(defmethod :literal (text)
+		; (. regexp :literal text) -> :nil | meta
+		;the compiled pattern that finds a text as it is, every character
+		;itself, cached by the text; :nil of an empty one, which finds nothing
+		(raise :literal_cache)
+		(defq meta :nil)
+		(unless (or (eql text "") (setq meta (. literal_cache :find text)))
+			(. literal_cache :insert text (setq meta (. this :compile (escape-regexp text)))))
+		meta)
+
 	(defmethod :match? (text meta)
 		; (. regexp :match? text meta) -> :t | :nil
-		(if (str? meta) (setq meta (. this :compile meta)))
+		(if (str?? meta) (setq meta (. this :compile meta)))
 		(if meta ((first meta) text meta 0)))
 
 	(defmethod :search (text meta)
@@ -443,14 +455,14 @@
 		;each leftmost match from the end of the last, the native passing over
 		;where none may begin; an empty match at the end of the text only if no
 		;match ended there
-		(if (str? meta) (setq meta (. this :compile meta)))
+		(if (str?? meta) (setq meta (. this :compile meta)))
 		(if meta ((first meta) text meta 1) (list)))
 
 	(defmethod :search_lines (lines meta)
 		; (. regexp :search_lines lines meta) -> (matches ...)
 		;the matches of each line, as :search gives them, every line searched
 		;in one native call
-		(if (str? meta) (setq meta (. this :compile meta)))
+		(if (str?? meta) (setq meta (. this :compile meta)))
 		(if meta ((second meta) lines meta) (map (lambda (&ignore) (list)) lines))))
 
 ;module

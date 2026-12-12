@@ -3,21 +3,22 @@
 ;;;;;;;;;;;;;;;;;;;
 
 (import "./charclass.inc")
-(import "./substr.inc")
 (import "./regexp.inc")
 
 ;module
 (env-push)
 
-(defq +substr (Substr 11) +regexp (Regexp 11))
+(defq +regexp (Regexp 11))
 
 (defun found? (_t _p)
 	; (found? text substr) -> :t | :nil
-	(. +substr :match? _t _p))
+	;the text as it is, every character itself; an empty one is never found
+	(. +regexp :match? _t (. +regexp :literal _p)))
 
 (defun substr (_t _p)
 	; (substr text substr) -> matches
-	(. +substr :search _t _p))
+	;the text as it is, every character itself; an empty one is never found
+	(. +regexp :search _t (. +regexp :literal _p)))
 
 (defun match? (_t _p)
 	; (match? text regexp) -> :t | :nil
@@ -29,14 +30,18 @@
 
 (defun query (_p _w _x _i)
 	; (query pattern whole_words regexp ignore_case) -> (engine meta pattern)
-	;whole words is done by the regexp engine, a plain pattern is escaped
-	;for it. An empty pattern stays empty, and matches as it would without.
+	;the one engine for all: a regexp compiled, whole words a plain pattern
+	;escaped for it, a plain one as it is by :literal. An empty pattern stays
+	;empty, as a regexp it matches as it would without, as plain text nothing
 	(if _i (setq _p (to-lower _p)))
 	(if (eql _p "") (setq _w :nil))
 	(and _w (not _x)
 		(setq _p (escape-regexp _p)))
-	(defq _e (if (or _w _x) +regexp +substr))
-	(list _e (if _w (. _e :compile _p :t) (. _e :compile _p))
+	(list +regexp
+		(cond
+			(_w (. +regexp :compile _p :t))
+			(_x (. +regexp :compile _p))
+			((. +regexp :literal _p)))
 		(if _w (cat "!(" _p ")!") _p)))
 
 (defun replace-compile (rep_str)

@@ -155,8 +155,8 @@ custom Virtual Processor (VP64).
 
 * **Text Processing (`lib/text/`):** Includes `Buffer` for text
   manipulation, `Syntax` for syntax highlighting, `Dictionary` for spell-
-  checking/completions, and `Search` classes (`Substr`, `Regexp`) for pattern
-  matching. `charclass.inc` defines character classes.
+  checking/completions, and the `Regexp` engine for pattern
+  matching, plain text and regular expressions. `charclass.inc` defines character classes.
 
 * **File Utilities (`lib/files/`):** Functions for listing files and
   directories (`files-all`, `files-dirs`), managing dependencies

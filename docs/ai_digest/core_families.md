@@ -716,15 +716,15 @@ in the index language, so what is found is cut by `slice` or rewritten by
 | a character of a class | `(bfind "c" (char-class "a-z"))` | `2`, by a binary search of the class; `:nil` if not in it | native |
 | the end of a run of a class | `(bskip (char-class "a-z") "abc12" 0)` | `3`, the start past the run; `bskipn` past a run of what is not in it | native |
 | the start of a run, from the end | `(rbskip (char-class "0-9") "abc12" -1)` | `3`, an end, as `rfind` gives | native |
-| a substring | `(found? "abcabc" "bc")`, `(substr "abcabc" "bc")` | `:t`; `(((1 3)) ((4 6)))`, every match | the `Substr` engine |
+| a substring | `(found? "abcabc" "bc")`, `(substr "abcabc" "bc")` | `:t`; `(((1 3)) ((4 6)))`, every match | the `Regexp` engine, the text as it is |
 | a pattern | `(match? "abc12" "[0-9]+")`, `(matches "a1b22" "[0-9]+")` | `:t`; `(((1 2)) ((3 5)))` | the `Regexp` engine |
 | groups of a pattern | `(matches "key=val" "(\\w+)=(\\w+)")` | `(((0 7) (0 3) (4 7)))`, the whole then each group | the `Regexp` engine |
 | a whole word | `(match? "the cat" "!cat!")` | `:t` | the `Regexp` engine |
 | how a string begins or ends | `(starts-with "ab" "abc")`, `ends-with` | `:t`, the part first and the string after | native |
 
 Each match of `substr` and `matches` is a list of spans, a span a start
-and an end, the same shape from both engines: one can stand for the
-other, and a span is `slice`'s two indexes, `(slice line x1 x2)`.
+and an end, the same shape from both, and a span is `slice`'s two
+indexes, `(slice line x1 x2)`.
 
 ### Classes of Characters
 
@@ -742,20 +742,19 @@ over no sequence at all, its range a counted loop.
 
 ### The Engines
 
-`Substr` and `Regexp` (`lib/text/substr.inc`, `lib/text/regexp.inc`) are
-two of the one class `Search` (`lib/text/search.inc`): `:compile` a
-pattern, kept compiled in the engine's `Fmap` by the pattern, `:search`
-for every match, `:match?` for whether there is one. `found?` and `substr`
-are a `Substr`'s, `match?` and `matches` a `Regexp`'s, each one made once
-in `lib/text/searching.inc`. `query` gives the engine a search wants by its
-words and modes:
+There is one engine, `Regexp` (`lib/text/regexp.inc`): `:compile` a
+pattern, `:literal` a text to be found as it is, each kept compiled in the
+engine's `Fmap`s, `:search` for every match, `:match?` for whether there
+is one. `found?` and `substr` are its `:literal`, `match?` and `matches`
+its `:compile`, of the one engine made in `lib/text/searching.inc`.
+`query` gives the compiled pattern a search wants by its words and modes:
 
-| `(query pattern whole_words regexp ignore_case)` | Engine | Pattern |
+| `(query pattern whole_words regexp ignore_case)` | Made by | Pattern |
 |---|---|---|
-| `(query "cat" :t :nil :nil)` | `Regexp` | `!(cat)!` |
-| `(query "c.t" :nil :t :nil)` | `Regexp` | `c.t` |
-| `(query "Cat" :nil :nil :t)` | `Substr` | `cat`, the text lowered by the caller |
-| `(query "cat" :nil :nil :nil)` | `Substr` | `cat` |
+| `(query "cat" :t :nil :nil)` | `:compile` | `!(cat)!` |
+| `(query "c.t" :nil :t :nil)` | `:compile` | `c.t` |
+| `(query "Cat" :nil :nil :t)` | `:literal` | `cat`, the text lowered by the caller |
+| `(query "cat" :nil :nil :nil)` | `:literal` | `cat` |
 
 `grep` (`cmd/grep.lisp`), the text buffer's find (`lib/text/buffer.inc`)
 and the editor (`lib/text/edit.inc`) each search by `query`: one search,

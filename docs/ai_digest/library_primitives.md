@@ -2357,7 +2357,7 @@ Multi-cursor text engine, syntax coloring, pattern queries, and regex substituti
 
 *	**`Dictionary`**: Prefix-indexed dictionary with auto-complete support.
 
-*	**`Search` / `Substr` / `Regexp`**: Text search engines.
+*	**`Regexp`**: The text search engine, plain text and regular expressions.
 
 *	**`found?` / `match?` / `matches` / `substr`**: Pattern searching.
 

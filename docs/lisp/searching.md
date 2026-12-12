@@ -5,12 +5,9 @@ regular expressions. You can access the classes if required, although this is
 normally done through a set of provided functions that will build a query given
 your requirements.
 
-These classes, `Substr` and `Regexp` follow a common API defined in the search
-base class, `lib/text/search.inc`.
-
-```file
-lib/text/search.inc
-```
+One class, `Regexp`, `lib/text/regexp.inc`, does both: `:compile` makes a
+regular expression ready to run, `:literal` a text to be found as it is, and
+`:match?`, `:search` and `:search_lines` run either.
 
 The syntax for regular expressions is similar to that used in the VIM text
 editor. Escape shortcuts are provided for many common character classes. Please

@@ -266,9 +266,8 @@ options.
 
     * **Core Logic:**
 
-        * Uses `(query pattern opt_w opt_x opt_i)` to get a search
-          engine instance (`Substr` or `Regexp`) and processed
-          pattern/metadata.
+        * Uses `(query pattern opt_w opt_x opt_i)` to get the search
+          engine and the pattern compiled.
 
         * `grep-stream`: Reads a stream line by line, applies `(. search
           :match? line meta)`, the line lowered with `-i`, and prints

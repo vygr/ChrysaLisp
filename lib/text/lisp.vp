@@ -924,7 +924,7 @@
 
 (vp-label 'error)
 	(jump :lisp :repl_error '(:r1 "(regexp-search text meta mode)" +error_msg_wrong_types))
-	(signature '(:STR :LIST :NUM))
+	(signature '(:str :LIST :NUM))
 
 (def-func-end)
 

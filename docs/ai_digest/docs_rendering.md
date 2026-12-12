@@ -217,18 +217,18 @@ currently open document and the entire file system.
               (filter (const Md?) (. page :children)) (list)))
       ```
 
-* **Polymorphic Search Engines**
+* **One Search Engine**
 
-    * Searching utilizes two distinct classes: `Substr` (for simple text
-      matching) and `Regexp` (for complex pattern matching).
+    * Searching uses one class, `Regexp`, for plain text and patterns alike:
+      `:compile` takes a pattern, with an optional `whole_words`, and
+      `:literal` takes a text to be found as it is.
 
-    * Both classes share `:search` and `:match?`, and a `:compile` that takes
-      the pattern, Regexp's taking an optional `whole_words`. The `query`
-      function looks at the user's UI toggles (Regex, Whole Words) and returns
-      the correct engine instance. The rest of the application remains entirely
-      unaware of which engine is doing the work.
+    * The `query` function looks at the user's UI toggles (Regex, Whole
+      Words) and returns the engine and the compiled pattern, and the rest of
+      the application passes them to `:search` and `:match?`, unaware of how
+      the pattern was made.
 
-    * Search patterns are compiled and kept in each engine's `:meta_cache`
+    * Search patterns are compiled and kept in the engine's `:meta_cache`
       Fmap, so repeating a search is an O(1) cache lookup rather than a
       recompilation of the regex state machine.
 

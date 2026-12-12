@@ -87,8 +87,8 @@ whichever runs it:
 * **A plain literal**, nothing but characters, `defun` or `\(defq`, runs no
   program at all: the native finds its first byte and compares the rest, in
   registers, with no thread, the leftmost place it is the match and group 0
-  the match. A whole file's lines are searched for a literal many times as
-  fast as the Substr engine searches them.
+  the match. `found?`, `substr` and a plain `query` are such a literal,
+  `:literal` the text escaped, one engine for plain text and patterns.
 
 * **A chain**, `chain` in `lib/text/regexp.inc`, a pattern of tests each once
   or repeated, asserts and groups' edges, no alternative and no group
@@ -121,8 +121,7 @@ them, in one call: `regexp-lines` makes the program's work once and runs
 each line in turn, a list for each line of its matches. A buffer's find, the
 Editor's and the `edit` command's, is one such call for all the lines it has
 not searched since they changed, so a script over many files pays no Lisp
-for a line with no match. `Search` has it too, a `:search` each, for an
-engine with no native of its own.
+for a line with no match.
 
 ## Quantifiers: Greedy and Lazy
 

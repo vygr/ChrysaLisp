@@ -3104,6 +3104,51 @@ on to the next after cols of them, from 0 0
 (chacha20 key nonce counter data) -> str
 ```
 
+### chain
+
+```code
+(chain graph classes) -> :nil | prog
+
+the graph as a chain the native runs with no thread and no step taken
+back, four longs a step: a test its class, then the fewest and most it
+takes, -1 no most; a literal of two or more characters its class, the
+text; a group's edge its slot; a word's edge the class of no word. :nil
+unless every test that chooses its count is followed by what makes its
+longest count the only one that can match, chain-follow, a lazy one by
+a test that must take a character, or by the end, where it takes fewest
+```
+
+### chain-disjoint?
+
+```code
+(chain-disjoint? a b) -> :t | :nil
+
+two tests that no character passes both of
+```
+
+### chain-follow
+
+```code
+(chain-follow steps i) -> :nil | :t | :end | :assert
+
+what follows step i, a test taking a count of characters it chooses:
+:t a test that must take one, :end the end with only groups' edges
+between, :assert the end past an assert; :nil if a shorter count could
+let a match on that the longest would not, a test it is not disjoint
+from, ^, $ of a test that takes a line feed, or a word's edge of one
+that takes other than a word's characters or none
+```
+
+### chain-steps
+
+```code
+(chain-steps graph) -> :nil | steps
+
+the graph as a chain of steps, each (kind arg min max lazy), when it is
+nothing but tests, each once or repeated by +, *, ? or their lazy
+forms, asserts and groups' edges: no alternative, no group repeated
+```
+
 ### chan-delay-due
 
 ```code
@@ -3233,6 +3278,14 @@ O(1) arithmetic calendar conversion (month 0..11, day 1..31)
 (clamp x lo hi) -> x
 
 x, no lower than lo and no higher than hi
+```
+
+### class-at
+
+```code
+(class-at cls classes) -> index
+
+the place of a class in the list of classes, put on its end if new
 ```
 
 ### classify
@@ -6471,6 +6524,8 @@ default 120
 
 ```code
 (found? text substr) -> :t | :nil
+
+the text as it is, every character itself; an empty one is never found
 ```
 
 ### frame-forget
@@ -14089,8 +14144,9 @@ the turn that is none
 ```code
 (query pattern whole_words regexp ignore_case) -> (engine meta pattern)
 
-whole words is done by the regexp engine, a plain pattern is escaped
-for it. An empty pattern stays empty, and matches as it would without.
+the one engine for all: a regexp compiled, whole words a plain pattern
+escaped for it, a plain one as it is by :literal. An empty pattern stays
+empty, as a regexp it matches as it would without, as plain text nothing
 ```
 
 ### quote?
@@ -14397,6 +14453,18 @@ this works perfectly with $0 in replace-matches
 
 ```code
 (replace-str-edits text pattern compiled|rep_str) -> ((start end rep_str) ...)
+```
+
+### required-literal
+
+```code
+(required-literal tokens) -> str
+
+the longest run of characters every match of the pattern holds, "" if
+none: characters joined at the top of the pattern, inside the group of
+the whole, each taken at least once, a run ended by one repeated, a
+class, any, an assert or a group, and none at all if the top is an
+alternative
 ```
 
 ### restart
@@ -17163,6 +17231,14 @@ the cells of a row. One with nothing in it is a cell, it keeps what
 
 comes after it in its own column. The row is trimmed of any white
 space, a table indented by a tab, in a list item, being a table too
+```
+
+### split-is?
+
+```code
+(split-is? elem a [b]) -> :t | :nil
+
+the element a split of these ways on, one or two
 ```
 
 ### spv-block
@@ -21337,6 +21413,8 @@ frames, whose oddness turns them half the way between two
 
 ```code
 (substr text substr) -> matches
+
+the text as it is, every character itself; an empty one is never found
 ```
 
 ### sun-lens
@@ -23442,6 +23520,15 @@ is a place in a counter clockwise triangle of places, or on its edge
 (tri-in? xs ys p a b c) -> :t | :nil
 
 is point p in the counter clockwise triangle a b c, or on its edge
+```
+
+### tri-inside
+
+```code
+(tri-inside xs ys hole) -> (x y)
+
+a place just inside a hole, clockwise: off the middle of its longest
+edge to its right, never on the ring it is in, as a corner of it may be
 ```
 
 ### tri-right
