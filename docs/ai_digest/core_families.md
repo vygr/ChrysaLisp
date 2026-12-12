@@ -399,18 +399,90 @@ of sequences, of any kinds, and give the function an element of each,
 stopping at the end of the shortest:
 
 ```lisp
-(map (# (cat %0 %1)) "abc" "de")
+(map (const cat) "abc" "de")
 ```
 
 ```vdu
-(map (# (cat %0 %1)) "abc" "de")		;("ad" "be")
-(map (# (list %0 %1)) (list 1 2 3) (nums 4 5 6))	;((1 4) (2 5) (3 6))
-(map (# (+ %0 %1 %2)) (nums 1 2) (nums 3 4) (nums 5 6))	;(9 12)
+(map (const cat) "abc" "de")		;("ad" "be")
+(map (const list) (list 1 2 3) (nums 4 5 6))	;((1 4) (2 5) (3 6))
+(map (const +) (nums 1 2) (nums 3 4) (nums 5 6))	;(9 12)
 ```
 
-The function takes as many arguments as there are sequences. A `(# ...)`
-takes exactly the `%n` it names, so over two sequences it names `%0` and
-`%1`, even if it uses only one.
+The function is given as many arguments as there are sequences. One that
+takes any number is given as it is, `(const f)`, and walks as many
+sequences as there are; a `(# ...)` takes exactly the `%n` it names, so
+over two sequences it names `%0` and `%1`, even if it uses only one, and
+`(# (+ %0 %1))` is a `+` of two.
+
+### A Column at a Time
+
+Every standard operator takes any number of arguments: `+ - * / %`, `min`
+and `max`, `logand logior logxor`, and the compares, `= < <= > >= /=`, a
+compare of many a chain, `(< 1 2 3)` rising, `(/= 1 2 3)` all different.
+They are seldom written so, out of habit from languages whose operators
+take two: `(<= 0 x 10)` is the within test, x from 0 to 10, in one call,
+where `(and (<= 0 x) (<= x 10))` makes two and an `and`; `(+ a b c d)` is
+one call, not `(+ (+ (+ a b) c) d)`; `(max a b c)` the largest of three;
+`(= a b c)` all three the same.
+
+```lisp
+(list (<= 0 5 10) (<= 0 15 10) (+ 1 2 3 4) (max 3 9 4) (= 2 2 2) (/= 1 2 1))
+```
+
+Given the sequences as a list, `map!` and its kind take any number of
+them, thousands, and give the function a column, the element at one index
+of every one. So each operator folds across the sequences, where `reduce`
+folds along one, as wide as there are sequences, with no loop and no
+lambda.
+
+A transpose by `list`, the columns of the rows:
+
+```lisp
+(map! (const list) '((1 2 3) (4 5 6) (7 8 9)))
+```
+
+The widest cell of each column of a table, by `max`:
+
+```lisp
+(map! (const max) (map (# (map (const length) %0)) '(("a" "bbb") ("cc" "d") ("eeee" "ff"))))
+```
+
+Where copies agree, column by column, by `=`, a scrub of mirrors:
+
+```lisp
+(map! (const =) '((1 2 3 4) (1 2 9 4) (1 2 3 4)))
+```
+
+RAID 5's parity: the `logxor` of a column of the bytes of N blocks is a
+block of parity, and the `logxor` of the blocks left and the parity is a
+block lost, made again:
+
+```lisp
+(defq blocks (map (# (map (const code) %0)) '("Hello, ChrysaLisp" "parity by map!..." "and a third block"))
+	parity (map! (const logxor) blocks)
+	again (map! (const logxor) (list (first blocks) (third blocks) parity)))
+(apply (const cat) (map (const char) again))
+```
+
+RAID 10, striped and mirrored: the data dealt out over the stripes, a lost
+stripe read from its mirror, and the stripes read back a column at a time
+by `cat`. A column walk stops at the end of the shortest sequence, so the
+data is padded to a whole number of stripes, as a RAID pads its last one;
+without it the last column, part of one, is not read:
+
+```lisp
+(defq n 4 data "striped, mirrored, and read back a column at a time"
+	data (cat data (pad "" (- (* n (/ (+ (length data) (dec n)) n)) (length data)) "."))
+	stripes (map! (const list) '() 0 n))
+(each (# (push (elem-get stripes (% (!) n)) %0)) data)
+(defq mirrors (map (const copy) stripes))
+(elem-set stripes 2 :nil)
+(apply (const cat) (map! (const cat) (map (# (ifn %0 %1)) stripes mirrors)))
+```
+
+A column of N is made at each step and given to the operator; over 1000
+elements, 10 sequences take 4 ns an element, 1000 sequences 7, 10000
+sequences 13.
 
 ### What Each Gives
 
