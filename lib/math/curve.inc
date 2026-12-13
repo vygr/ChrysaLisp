@@ -109,6 +109,11 @@
 ;real, wrapped round: the Catmull-Rom curve through its samples vs, a
 ;doubles, of the four about it, native, lib/math/lisp.vp
 
+(ffi (path-to-absolute "./curve_mixes") curve-mixes)
+; (curve-mixes curves at out) -> out
+;each of a list of closed curves, all of as many samples, so far round,
+;at: its value to out, a doubles of as many, each as (curve-mix) gives
+;it, the place and the weights worked the once for them all
 (ffi (path-to-absolute "./curve_angle") curve-angle)
 ; (curve-angle xs zs at) -> double
 ;the angle of the point of two closed curves of as many samples so far
@@ -350,6 +355,6 @@
 	ok)
 
 ;module
-(export-symbols '(curve-mix curve-angle curve-hermite curve-controls curve-dense curve-resample curve-resample-spline curve-turn curve-round
+(export-symbols '(curve-mix curve-mixes curve-angle curve-hermite curve-controls curve-dense curve-resample curve-resample-spline curve-turn curve-round
 	curve-ways curve-smooth? curve-apart curve-grid curve-near curve-sine curve-crosses curve-clear?))
 (env-pop)

@@ -38,6 +38,23 @@
 (assert-eq "curve-mix half a sample before the first, the last's half way" +tc_1_5 (curve-mix tc_mix +double_-1/2))
 (assert-eq "curve-mix past the end, round again" (const (n2d 6.5)) (curve-mix tc_mix (const (n2d 5.5))))
 (assert-eq "curve-mix of one sample, that sample" +double_7 (curve-mix (doubles +double_7) (const (n2d 2.25))))
+
+;several curves at the one place, in one call: each as (curve-mix) gives
+;it, to the bit, at places before the first, between and past the end
+(defq tc_mix2 (doubles +double_3 +double_-2 +double_5 +double_1) tc_mix3 (doubles +double_9 +double_9 +double_0 +double_-4)
+	tc_curves (list tc_mix tc_mix2 tc_mix3) tc_mixes_sig {(curve-mixes curves at out) wrong_types})
+(assert-true "each as curve-mix has it, every place"
+	(every (lambda (at)
+			(eql (curve-mixes tc_curves at (doubles +double_0 +double_0 +double_0))
+				(apply (const doubles) (map (# (curve-mix %0 at)) tc_curves))))
+		(list +double_0 +double_1 +double_1/2 +tc_1_5 +double_-1/2 (const (n2d 5.5)) (const (n2d -7.3)) (const (n2d 2.999)))))
+(assert-true "into an out longer than the curves, the rest as it was"
+	(= (last (curve-mixes tc_curves +double_1 (doubles +double_0 +double_0 +double_0 +double_7))) +double_7))
+(assert-error "no curves" (curve-mixes (list) +double_1 (doubles +double_0)) tc_mixes_sig)
+(assert-error "an out too short" (curve-mixes tc_curves +double_1 (doubles +double_0 +double_0)) tc_mixes_sig)
+(assert-error "curves not as long as each other" (curve-mixes (list tc_mix (doubles +double_1)) +double_1 (doubles +double_0 +double_0)) tc_mixes_sig)
+(assert-error "a curve that is a nums" (curve-mixes (list (nums 1 2 3 4)) +double_1 (doubles +double_0)) tc_mixes_sig)
+(assert-error "a curve of no samples" (curve-mixes (list (doubles)) +double_1 (doubles +double_0)) tc_mixes_sig)
 (assert-error "curve-mix of no samples" (curve-mix (doubles) +double_1) {(curve-mix vs at) wrong_types})
 (assert-error "curve-mix at a fixed" (curve-mix tc_mix 1.0) {(curve-mix vs at) wrong_types})
 (assert-error "curve-mix of floats" (curve-mix (floats +float_1) +double_1) {(curve-mix vs at) wrong_types})

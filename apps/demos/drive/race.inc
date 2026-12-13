@@ -191,15 +191,22 @@
 	;curve through them, not a line from each to the next, (curve-mix)
 	(curve-mix vs (/ s (. (elem-get race +race_circuit) :find :step))))
 
+;the circuit (race-at) was last asked of, and what it reads of it: its
+;six curves, its step and half its width
+(defq race_at_circuit :nil race_at_curves :nil race_at_step :nil race_at_half :nil)
+
 (defun race-at (race s across)
 	; (race-at race s across) -> doubles
 	;where on the road so far round, so far across from its middle, on the
-	;road's bank there, no further out than its edge
-	(defq c (elem-get race +race_circuit) at (/ s (. c :find :step)))
-	(bind '(xs zs hs txs tzs banks) (map (# (. c :find %0)) '(:xs :zs :hs :txs :tzs :banks)))
-	(defq tx (curve-mix txs at) tz (curve-mix tzs at) hw (* (. c :find :width) +double_1/2))
-	(doubles (- (curve-mix xs at) (* tz across)) (+ (curve-mix hs at) (* (curve-mix banks at) (max (neg hw) (min hw across))))
-		(+ (curve-mix zs at) (* tx across))))
+	;road's bank there, no further out than its edge: the six curves of
+	;it at the one place, in one call, (curve-mixes), what is read of the
+	;circuit read the once, till another circuit is asked of
+	(unless (eql (defq c (elem-get race +race_circuit)) race_at_circuit)
+		(setq race_at_circuit c race_at_curves (map (# (. c :find %0)) '(:xs :zs :hs :txs :tzs :banks))
+			race_at_step (. c :find :step) race_at_half (* (. c :find :width) +double_1/2)))
+	(bind '(x z h tx tz bank) (curve-mixes race_at_curves (/ s race_at_step)
+		(doubles +double_0 +double_0 +double_0 +double_0 +double_0 +double_0)))
+	(doubles (- x (* tz across)) (+ h (* bank (max (neg race_at_half) (min race_at_half across)))) (+ z (* tx across))))
 
 (defun race-angle (race s)
 	; (race-angle race s) -> double
