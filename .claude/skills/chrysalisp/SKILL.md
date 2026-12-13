@@ -713,7 +713,13 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	`collide-turns`. Its macros share one frame, each structure on the
 	one before, `meet`, `pairs`, `grid`, `hit`; a new native that needs
 	the grid binds it by `(grid-bind)` `(grid-read)`, a Mover by
-	`(hit-bind)`. `lib/physics/lisp.vp` is one of the boot id's files:
+	`(hit-bind)`. The sums of a quaternion, its product and its turn of
+	a vec3, are `(quat-mul-sums)` and `(quat-v3-rot-sums)` of
+	`class/doubles/class.inc`, generators on the caller's registers, the
+	one source of the `:doubles` methods and of every native; and what a
+	binding asks of a doubles it is given, its class and length, is
+	`(doubles-vec)` there: a native calls those, never its own copy.
+	`lib/physics/lisp.vp` is one of the boot id's files:
 	after a change to it, `make all boot` and the members started again.
 	What VP does has no Lisp of it beside: each is held by a test to what
 	the Lisp it took over gave, those answers written in the test

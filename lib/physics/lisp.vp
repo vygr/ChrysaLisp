@@ -16,14 +16,6 @@
 	(ptr drags tops cruises rates takes aligns follow_rates follows kin live)
 	(long wrap wx wy wz))
 
-(defun step-vec (obj len)
-	;obj a doubles of at least len, else the error, then its data
-	(assign `((,obj +obj_vtable)) '(:r10))
-	(gotoif `(:r10 /= ,vtable) 'error_frame)
-	(assign `((,obj +array_length)) '(:r10))
-	(gotoif `(:r10 < ,len) 'error_frame)
-	(assign `((,obj +array_begin)) `(,obj)))
-
 (defun step-get (field obj)
 	;the element of the body of a list or a nums, its object or long
 	(assign `((:rsp ,field)) `(,obj))
@@ -204,18 +196,18 @@
 		(step-get 'slot_live :r1)
 		(gotoif '(:r1 /= 1) 'next)
 		(step-get 'slot_places places)
-		(step-vec places 3)
+		(doubles-vec places 3 'error_frame :r10 vtable)
 		(step-get 'slot_vels vels)
-		(step-vec vels 3)
+		(doubles-vec vels 3 'error_frame :r10 vtable)
 		(step-get 'slot_shoves shoves)
-		(step-vec shoves 3)
+		(doubles-vec shoves 3 'error_frame :r10 vtable)
 		(step-get 'slot_kin :r5)
 		(vpif '(:r5 = 0))
 			;as much of its kick taken up as it takes in the time
 			(step-num 'slot_takes rate)
 			(vpif `(,rate > ,zero))
 				(step-get 'slot_kicks :r6)
-				(step-vec :r6 3)
+				(doubles-vec :r6 3 'error_frame :r10 vtable)
 				(step-share share rate)
 				(step-load :r6 `(,ax ,ay ,az))
 				(step-scale `(,ax ,ay ,az) share)
@@ -231,7 +223,7 @@
 				(gotoif `(:r5 >= ,index_end) 'error_frame)
 				(assign '((:rsp slot_vels)) '(:r6))
 				(vp-load-rrr :r6 :r5 :r6)
-				(step-vec :r6 3)
+				(doubles-vec :r6 3 'error_frame :r10 vtable)
 				(step-load :r6 `(,ax ,ay ,az))
 				(step-load vels `(,bx ,by ,bz))
 				(vp-simd vp-sub-dd `(,bx ,by ,bz) `(,ax ,ay ,az))
@@ -250,7 +242,7 @@
 					(step-load vels `(,bx ,by ,bz))
 					(step-speed `(,bx ,by ,bz) speed)
 					(vpif `(,speed > ,eps))
-						(step-vec :r6 3)
+						(doubles-vec :r6 3 'error_frame :r10 vtable)
 						(step-load :r6 `(,ax ,ay ,az))
 						(step-scale `(,ax ,ay ,az) speed)
 						(vp-simd vp-sub-dd `(,bx ,by ,bz) `(,ax ,ay ,az))
@@ -270,7 +262,7 @@
 			;its steady acceleration
 			(step-get 'slot_accels :r6)
 			(vpif `(:r6 /= ,none))
-				(step-vec :r6 3)
+				(doubles-vec :r6 3 'error_frame :r10 vtable)
 				(step-load :r6 `(,ax ,ay ,az))
 				(step-scale `(,ax ,ay ,az) dt)
 				(step-add-to vels `(,ax ,ay ,az))
@@ -300,7 +292,7 @@
 				(else)
 					(step-get 'slot_flows :r6)
 					(vpif `(:r6 /= ,none))
-						(step-vec :r6 3)
+						(doubles-vec :r6 3 'error_frame :r10 vtable)
 						(step-load :r6 `(,ay ,az ,speed))
 						(vp-simd vp-sub-dd `(,ay ,az ,speed) `(,bx ,by ,bz))
 						(step-scale `(,bx ,by ,bz) ax)
@@ -354,7 +346,7 @@
 		(endif)
 		(step-get 'slot_spins :r6)
 		(vpif `(:r6 /= ,none))
-			(step-vec :r6 7)
+			(doubles-vec :r6 7 'error_frame :r10 vtable)
 			(step-tumble :r6)
 		(endif)
 	(vp-label 'next)
@@ -405,15 +397,6 @@
 	(ptr at end places vels kicks takes kin pulls both)
 	(long n tiny))
 
-(defun pull-vec (obj)
-	;obj a doubles of at least three, else the error, then its data. vtable
-	;that of a doubles; trashes check
-	(assign `((,obj +obj_vtable)) `(,check))
-	(gotoif `(,check /= ,vtable) 'error_frame)
-	(assign `((,obj +array_length)) `(,check))
-	(gotoif `(,check < 3) 'error_frame)
-	(assign `((,obj +array_begin)) `(,obj)))
-
 (defun pull-add (off out k)
 	;the body at off, its place in the parts, a long each, pulled along the
 	;way, dx dy dz, by k: its velocity made more by the way times k, or its
@@ -429,7 +412,7 @@
 		(assign '((:rsp pull_kicks)) `(,base))
 	(vp-label out)
 		(vp-load-rrr base off base)
-		(pull-vec base)
+		(doubles-vec base 3 'error_frame check vtable)
 		(each (lambda (d)
 				(vp-cpy-dd d work1)
 				(vp-mul-dd k work1)
@@ -552,8 +535,8 @@
 		(assign '((:rsp pull_places)) `(,base))
 		(vp-load-rrr base a_at obj_a)
 		(vp-load-rrr base b_at obj_b)
-		(pull-vec obj_a)
-		(pull-vec obj_b)
+		(doubles-vec obj_a 3 'error_frame check vtable)
+		(doubles-vec obj_b 3 'error_frame check vtable)
 		(each (lambda (d w)
 				(vp-load-rcd obj_b (* (!) +long_size) d)
 				(vp-load-rcd obj_a (* (!) +long_size) work)
@@ -669,7 +652,7 @@
 	(vp-cpy-rr thing other)
 	(vp-shl-cr (log2 +long_size) other)
 	(vp-load-rrr places other at_p)
-	(pull-vec at_p)
+	(doubles-vec at_p 3 'error_frame check vtable)
 	(vp-xor-rr n n)
 	(vp-cvt-rd n zero)
 	(vp-simd vp-cpy-dd `(,zero) `(,mx ,my ,mz ,vx ,vy ,vz ,px ,py ,pz))
@@ -686,7 +669,7 @@
 		(vp-shl-cr (log2 +long_size) other)
 		;the way from it, and its place to the middle
 		(vp-load-rrr places other obj)
-		(pull-vec obj)
+		(doubles-vec obj 3 'error_frame check vtable)
 		(each (lambda (d m)
 				(vp-load-rcd at_p (* (!) +long_size) d)
 				(vp-load-rcd obj (* (!) +long_size) w)
@@ -704,7 +687,7 @@
 		(vp-add-dd w dd)
 		;its velocity to the mean
 		(vp-load-rrr vels other obj)
-		(pull-vec obj)
+		(doubles-vec obj 3 'error_frame check vtable)
 		(each (lambda (v)
 				(vp-load-rcd obj (* (!) +long_size) w)
 				(vp-add-dd w v))
@@ -729,7 +712,7 @@
 	(endif)
 	(each (lambda (i sums)
 			(vp-load-rcr argv (* i +long_size) obj)
-			(pull-vec obj)
+			(doubles-vec obj 3 'error_frame check vtable)
 			(vp-simd vp-store-drc sums `(,obj) `(0 ,+long_size ,(* 2 +long_size))))
 		'(5 6 7) (list (list mx my mz) (list vx vy vz) (list px py pz)))
 
@@ -787,12 +770,6 @@
 			(assign `(,value) `((:rsp ,(meet-at to (!))))))
 		'() 0 n))
 
-(defun cross-row (to a b c d)
-	;to = a b - c d, through work
-	(vp-cpy-dd a to) (vp-mul-dd b to)
-	(vp-cpy-dd c work) (vp-mul-dd d work)
-	(vp-sub-dd work to))
-
 (defun meet-bound (b k r h)
 	;a bound, (:sphere r) or (:box hx hy hz), by its length, each number
 	;of it a double, dvtable the vtable of one: its kind, and its reach or
@@ -843,23 +820,14 @@
 
 (defun meet-rot (q conj v o)
 	;the vec3 at v turned by the quaternion at q, by the turn back if conj,
-	;to o: the sums of :doubles :quat_v3_rot in its order, so the same
-	;doubles as quat-vec3-rot. Trashes :d0-:d13
+	;to o: the sums of :doubles :quat_v3_rot, (quat-v3-rot-sums) of
+	;class/doubles/class.inc, the one source, so the same doubles as
+	;quat-vec3-rot. Trashes :d0-:d13
 	(vp-ddef (qw qx qy qz vx vy vz tx ty tz cx cy cz work))
 	(vp-simd vp-load-rcd '(:rsp) (meet-ats q 4) `(,qw ,qx ,qy ,qz))
 	(when conj (vp-simd vp-neg-dd `(,qx ,qy ,qz) `(,qx ,qy ,qz)))
 	(vp-simd vp-load-rcd '(:rsp) (meet-ats v 3) `(,vx ,vy ,vz))
-	;t = 2 (u x v)
-	(each (lambda (row) (apply cross-row row))
-		`((,tx ,qy ,vz ,qz ,vy) (,ty ,qz ,vx ,qx ,vz) (,tz ,qx ,vy ,qy ,vx)))
-	(vp-simd vp-add-dd `(,tx ,ty ,tz) `(,tx ,ty ,tz))
-	;c = u x t
-	(each (lambda (row) (apply cross-row row))
-		`((,cx ,qy ,tz ,qz ,ty) (,cy ,qz ,tx ,qx ,tz) (,cz ,qx ,ty ,qy ,tx)))
-	;v + w t + c
-	(vp-simd vp-mul-dd `(,qw) `(,tx ,ty ,tz))
-	(vp-simd vp-add-dd `(,tx ,ty ,tz) `(,vx ,vy ,vz))
-	(vp-simd vp-add-dd `(,cx ,cy ,cz) `(,vx ,vy ,vz))
+	(quat-v3-rot-sums qw qx qy qz vx vy vz tx ty tz cx cy cz work)
 	(vp-simd vp-store-drc `(,vx ,vy ,vz) '(:rsp) (meet-ats o 3)))
 
 (defun meet-dot (a b d)
@@ -902,7 +870,7 @@
 	(vp-simd vp-load-rcd '(:rsp) (meet-ats a 3) `(,ax ,ay ,az))
 	(vp-simd vp-load-rcd '(:rsp) (meet-ats b 3) `(,bx ,by ,bz))
 	(each (lambda (row o_i)
-			(apply cross-row (cat `(,to) row))
+			(apply quat-cross-row (cat `(,to) row `(,work)))
 			(vp-store-drc to :rsp (meet-at o o_i)))
 		`((,ay ,bz ,az ,by) (,az ,bx ,ax ,bz) (,ax ,by ,ay ,bx)) '(0 1 2)))
 
@@ -1024,33 +992,13 @@
 	(ptr srcs fits bounds tlist elist fturns fsizes offsets bases centres)
 	(long at end id n))
 
-(defun meet-vec (obj n err &optional keep)
-	;obj a doubles of at least n, else the error, then its data, or obj
-	;still if keep. Trashes :r13 :r14
-	(vp-rdef (work want) '(:r13 :r14))
-	(assign `((,obj +obj_vtable) (@ ,(f-path :doubles :vtable))) `(,work ,want))
-	(gotoif `(,work /= ,want) err)
-	(assign `((,obj +array_length)) `(,work))
-	(gotoif `(,work < ,n) err)
-	(unless keep (assign `((,obj +array_begin)) `(,obj))))
-
 (defun turns-quat (r o)
-	;the quaternion of aw ax ay az after the one at r, (quat-mul a b), in
-	;the sums of :doubles :quat_mul in its order, to the frame at o.
-	;Trashes :d4-:d12
+	;the quaternion of aw ax ay az after the one at r, (quat-mul a b), the
+	;sums of :doubles :quat_mul, (quat-mul-sums) of class/doubles/class.inc,
+	;the one source, to the frame at o. Trashes :d4-:d12
 	(vp-ddef (aw ax ay az bw bx by bz w x y z work))
 	(vp-simd vp-load-rcd `(,r) (step-at '(0 0 0 0)) `(,bw ,bx ,by ,bz))
-	;w = aw bw - ax bx - ay by - az bz, x = aw bx + ax bw + ay bz - az by,
-	;y = aw by - ax bz + ay bw + az bx, z = aw bz + ax by - ay bx + az bw
-	(each (lambda ((to b0 op1 b1 op2 b2 op3 b3))
-			(vp-cpy-dd aw to) (vp-mul-dd b0 to)
-			(vp-cpy-dd ax work) (vp-mul-dd b1 work) (op1 work to)
-			(vp-cpy-dd ay work) (vp-mul-dd b2 work) (op2 work to)
-			(vp-cpy-dd az work) (vp-mul-dd b3 work) (op3 work to))
-		`((,w ,bw ,vp-sub-dd ,bx ,vp-sub-dd ,by ,vp-sub-dd ,bz)
-		(,x ,bx ,vp-add-dd ,bw ,vp-add-dd ,bz ,vp-sub-dd ,by)
-		(,y ,by ,vp-sub-dd ,bz ,vp-add-dd ,bw ,vp-add-dd ,bx)
-		(,z ,bz ,vp-add-dd ,by ,vp-sub-dd ,bx ,vp-add-dd ,bw)))
+	(quat-mul-sums aw ax ay az bw bx by bz w x y z work)
 	(vp-simd vp-store-drc `(,w ,x ,y ,z) '(:rsp) (meet-ats o 4)))
 
 (defun turns-out (from slot k n)
@@ -1066,7 +1014,7 @@
 	(vp-add-rr id base)
 	(unless k
 		(assign `((,base 0)) `(,base))
-		(meet-vec base n 'error_frame))
+		(doubles-vec base n 'error_frame :r13))
 	(each! (lambda ()
 			(assign `((:rsp ,(meet-at from (!)))) `(,value))
 			(assign `(,value) `((,base ,(* (!) +long_size)))))
@@ -1149,7 +1097,7 @@
 		(assign '((:rsp turns_srcs)) `(,base))
 		(vp-add-rr id base)
 		(assign `((,base 0)) `(,base))
-		(meet-vec base 4 'error_frame :t)
+		(doubles-vec base 4 'error_frame :r13 :nil :t)
 		(assign `((,base +array_length) (,base +array_begin)) `(,other ,base))
 		(vp-shl-cr 3 other)
 		(vp-add-rr other base)
@@ -1164,7 +1112,7 @@
 		(vpif `(,base = ,none))
 			(vp-simd vp-store-drc `(,qw ,qx ,qy ,qz) '(:rsp) (meet-ats meet_qa 4))
 		(else)
-			(meet-vec base 4 'error_frame)
+			(doubles-vec base 4 'error_frame :r13)
 			(turns-quat base meet_qa)
 		(endif)
 		;its centre, of an offset, the thing's place and the offset turned
@@ -1173,7 +1121,7 @@
 		(vp-add-rr id base)
 		(assign `((,base 0)) `(,base))
 		(vpif `(,base /= ,none))
-			(meet-vec base 3 'error_frame)
+			(doubles-vec base 3 'error_frame :r13)
 			(each (lambda (i) (assign `((,base ,(* i +long_size))) `(,value)) (assign `(,value) `((:rsp ,(meet-at meet_d i)))))
 				'(0 1 2))
 			(meet-rot meet_qb :nil meet_d meet_p)
@@ -1181,8 +1129,8 @@
 			(vp-shl-cr 3 id)
 			(vp-simd vp-add-rr `(,id) `(,base ,other))
 			(assign `((,base 0) (,other 0)) `(,base ,other))
-			(meet-vec base 3 'error_frame)
-			(meet-vec other 3 'error_frame)
+			(doubles-vec base 3 'error_frame :r13)
+			(doubles-vec other 3 'error_frame :r13)
 			(each (lambda (i)
 					(vp-load-rcd base (* i +long_size) centre)
 					(vp-load-rcd :rsp (meet-at meet_p i) turned)
@@ -2223,16 +2171,6 @@
 		'(:list :list :list :doubles :nums :doubles :doubles :doubles :doubles :doubles))
 	(assign `(,n) '((:rsp hit_n))))
 
-(defun hit-vec (obj err)
-	;obj a doubles of at least three, else the error, then its data.
-	;Trashes :r13 :r14
-	(vp-rdef (work want) '(:r13 :r14))
-	(assign `((,obj +obj_vtable) (@ ,(f-path :doubles :vtable))) `(,work ,want))
-	(gotoif `(,work /= ,want) err)
-	(assign `((,obj +array_length)) `(,work))
-	(gotoif `(,work < 3) err)
-	(assign `((,obj +array_begin)) `(,obj)))
-
 (defun hit-spin (off err)
 	;the body at off, its place in the parts, a long each, spun faster by
 	;the frame's hit_dw, no faster than its top spin if it has one, as (.
@@ -2412,9 +2350,9 @@
 	(vp-mul-dd share_b push_b)
 	(assign '((:rsp hit_shoves)) `(,shoves))
 	(vp-load-rrr shoves a shove_a)
-	(hit-vec shove_a err)
+	(doubles-vec shove_a 3 err :r13)
 	(vp-load-rrr shoves b shove_b)
-	(hit-vec shove_b err)
+	(doubles-vec shove_b 3 err :r13)
 	(each (lambda (i n)
 			(vp-cpy-dd n work)
 			(vp-mul-dd push_a work)
@@ -2471,9 +2409,9 @@
 		;their velocities, the way, and how fast they close along it
 		(assign '((:rsp hit_vels)) `(,base))
 		(vp-load-rrr base a vel_a)
-		(hit-vec vel_a err)
+		(doubles-vec vel_a 3 err :r13)
 		(vp-load-rrr base b vel_b)
-		(hit-vec vel_b err)
+		(doubles-vec vel_b 3 err :r13)
 		(vp-simd vp-load-rcd '(:rsp) (meet-ats meet_w 3) `(,wx ,wy ,wz))
 		(hit-closing)
 		(vpif `(,closing < ,zero))
@@ -3090,7 +3028,7 @@
 			(vp-load-rcr argv (* i +long_size) item)
 			(vp-xor-rr on on)
 			(vpif `(,item /= ,none))
-				(hit-vec item 'error_frame)
+				(doubles-vec item 3 'error_frame :r13)
 				(each (lambda (k)
 						(vp-load-rcr item (* k +long_size) value)
 						(assign `(,value) `((:rsp ,(meet-at arm k)))))
