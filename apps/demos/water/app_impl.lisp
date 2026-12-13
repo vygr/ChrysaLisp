@@ -4,6 +4,7 @@
 (import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
 (import "lib/math/vector.inc")
+(import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
@@ -818,18 +819,6 @@
 		(list (stereo ping ping) (stereo echo none) (stereo none echo)
 			(nums-scale (stereo (defq all (apply (const doubles) (map! (# +double_0) '() 0 frames))) all) +double_0))))
 
-(defun view-spread ()
-	; (view-spread) -> double
-	;how far across the frame sees at a distance of 1, of its size
-	(/ (* +spread_y (n2d (first size))) (n2d (second size))))
-
-(defun view-sides (right up spread_x)
-	; (view-sides right up spread_x) -> (side ...)
-	;the four sides of what the frame sees, each the way in
-	(map (lambda ((s across)) (vec-norm (nums-add (nums-scale forward s) across)))
-		(list (list spread_x (nums-scale right +double_-1)) (list spread_x right)
-			(list +spread_y (nums-scale up +double_-1)) (list +spread_y up))))
-
 (defun ping-stones (right)
 	; (ping-stones right) -> ((d side loud) ...)
 	;the stones the frame sees within the ping's reach, the view of the
@@ -839,7 +828,8 @@
 	;it, near, ahead and big, so small stones near drown no big one; each
 	;how far to its near side, where across the frame it is, -1 its left
 	;edge to 1 its right, and how loud, as much as it is ahead and big
-	(defq spread (view-spread) seen (. stone_world :view eye (apply (const cat) (view-sides right up spread)) +ping_reach +type_stone)
+	(defq spread (view-spread +spread_y (first size) (second size))
+		seen (. stone_world :view eye (view-sides forward right up spread +spread_y) +ping_reach +type_stone)
 		ways (. stone_world :ways) heard (list))
 	(each (lambda (id)
 			(defq i (* (!) 4) far (elem-get ways (+ i 3)) reach (collide-reach (. stone_world :bound id))
@@ -1232,7 +1222,7 @@
 				(push group own (floats (n2f sx) (n2f sy) (n2f sz)))
 				(++ shown))))
 	(each (lambda (id) (if (defq stone (. stone_of :find id)) (lay stone)))
-		(. stone_world :view eye (apply (const cat) sides) reach (const (bit-mask +type_stone +type_weed))))
+		(. stone_world :view eye sides reach (const (bit-mask +type_stone +type_weed))))
 	(. chunks :each (lambda (key (state mid cx cy cz &ignore))
 			(when (eql state :mesh)
 				(bind '(rx ry rz) (nums-sub (chunk-centre cx cy cz) eye))
@@ -1309,22 +1299,20 @@
 	(if (= (% frames +want_every) 0) (chunks-want))
 	(frame-mark 2)
 	(defq right (vec-cross-3d forward up) seconds (/ (n2d (- (pii-time) began)) +second)
-		spread_x (view-spread)
-		look (cat right (const (doubles +double_0)) up (const (doubles +double_0))
-			(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1)))
+		spread_x (view-spread +spread_y (first size) (second size))
+		look (view-look right up forward)
 		;the frustum's sides are at the near plane, the frame's at a distance of 1
-		lens (mat4x4-frustum (neg (* spread_x +near)) (* spread_x +near) (const (* +spread_y +near))
-			(const (neg (* +spread_y +near))) +near (+ view +chunk_reach))
+		lens (view-lens spread_x +spread_y +near (+ view +chunk_reach))
 		;the view's turn only: what is drawn is placed from the eye, in doubles,
 		;so the GPU's singles have small numbers anywhere round the world, the
 		;depth of a stone and the sand under it kept apart
-		view_mat (mat4x4-mul lens look)
+		view_mat (view-matrix lens look)
 		pvals (list (list 'eye eye) (list 'forward forward) (list 'time seconds) (list 'lamp +lamp) (list 'murk murk)
 			(list 'open open)))
 	(defq fish (fish-draws schools fish_had +mesh_fish (list 'lens view_mat) (list 'eye eye) pvals fish_files
 		seconds eye forward view))
 	(setq fish_drawn (length fish))
-	(defq draws (cat (chunk-draws view_mat (view-sides right up spread_x) pvals) fish
+	(defq draws (cat (chunk-draws view_mat (view-sides forward right up spread_x +spread_y) pvals) fish
 		;the water, behind all the reef, after it
 		(list (list +mesh_water '()
 			(list (list 'forward forward) (list 'right right) (list 'up up)

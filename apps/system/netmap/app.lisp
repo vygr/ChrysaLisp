@@ -205,11 +205,7 @@
 				;a machine to machine link is twice as thick
 				(unless (eql (get :system a) (get :system b))
 					(nums-scale u +double_2 u) (nums-scale v +double_2 v))
-				(def bar :dirty :nil :matrix (doubles
-						(first u) (first d) (first v) (first mid)
-						(second u) (second d) (second v) (second mid)
-						(third u) (third d) (third v) (third mid)
-						+double_0 +double_0 +double_0 +double_1)
+				(def bar :dirty :nil :matrix (mat4x4-axes u d v mid)
 					:color (fixeds 1.0
 						(n2q (+ (* cool +double_1/4) red))
 						(n2q (+ (* cool +cool_green) (* red +double_1/5) (* white +white_green)))

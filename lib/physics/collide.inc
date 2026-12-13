@@ -572,7 +572,8 @@
 		; (. collide :view eye sides far [mask sensors things p half]) -> nums
 		;the bodies an eye sees any of, each as far as it reaches, a ball its
 		;reach, a box to its corner: no further than far, if over 0, and not
-		;out past any of the sides, a doubles, three numbers each, the way in
+		;out past any of the sides, as (view-sides) gives them, or a doubles,
+		;three numbers each, the way in
 		;of a plane through the eye, of length 1; of those of a type mask
 		;has, all if not said, -1, and not sensors unless asked. Each
 		;body's number, or its thing's, of things, a nums, if given; the same
@@ -584,7 +585,7 @@
 		(defq far_out (if (> far +double_0) far (neg +collide_gone)))
 		(collide-view (collide-look (collide-broad this :nil) (ifn p eye) (ifn half (doubles far_out far_out far_out))
 				(get :flat_ranks this) (get :fresh this) (get :cands this))
-			eye sides far (collide-bits (ifn mask -1)) sensors (get :flat_centres this) (get :flat_reaches this) (get :flat_halfs this)
+			eye (if (nums? sides) sides (apply (const cat) sides)) far (collide-bits (ifn mask -1)) sensors (get :flat_centres this) (get :flat_reaches this) (get :flat_halfs this)
 			(get :flat_ranks this) (get :flat_types this) (get :wrap this) things (get :seen this) (get :seen_ways this)))
 
 	(defmethod :ways ()

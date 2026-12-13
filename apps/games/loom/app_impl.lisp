@@ -3,6 +3,7 @@
 (import "gui/lisp.inc")
 (import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
+(import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/consts/scodes.inc")
 (import "lib/consts/numbers.inc")
@@ -125,7 +126,7 @@
 	;the health left of each thing hurt, by its number; the thing each that
 	;moves hunts if not the player, as one hurt by another turns on it; each
 	;thing's sprite; how far a barrel's burst reaches
-	healths (Fmap 101) targets (Fmap 31) sprite_at (Fmap 101) +barrel_reach 128
+	healths (Fmap 101) targets (Fmap 31) sprite_at (Fmap 101) bursts (list) +barrel_reach 128
 	;lost souls flying, each (vx vy until least most) by its number, how
 	;fast and for how long, how near meets; the most lost souls, how far in
 	;front a pain elemental spits one; how near an arch-vile raises the
@@ -313,6 +314,11 @@
 				(= (last (elem-get sectors (elem-get leaf_sectors (bsp-leaf bsp x y)))) tag)
 				(list x y (elem-get things (+ at 2)))))
 		'() :nil 0 (/ (length things) 5)))
+
+(defun seconds-now ()
+	; (seconds-now) -> double
+	;the game's seconds, the time of the frames, (draw-frame)
+	clock)
 
 (defun teleport (tag)
 	; (teleport tag)
@@ -573,6 +579,128 @@
 		(sounds-play sounds (if (> left 0) :pain :death) (first eye) (neg (third eye)) (first eye) (neg (third eye)) yaw)
 		(if (<= left 0) (setq died :t))))
 
+(defun wandering (at place to now)
+	; (wandering at place to now) -> :nil | (angle :nil)
+	;one that moves, of all_things at its number, its middle at a place of
+	;the world, hunting at another: stuck, chasing yet not moved as far as
+	;+stuck_moved in +stuck_every and further off than +stuck_far, it goes
+	;a way of +wander_ways clear of walls, at random, for +wander_for, as
+	;the game's turned to a new way; :nil if it does not
+	(cond
+		((not (defq st (. stuck :find at)))
+			(. stuck :insert at (list place (+ now +stuck_every) :nil +double_0 +double_0))
+			:nil)
+		(:t (bind '(was check wander_to vx vy) st)
+			(cond
+				((and wander_to (< now wander_to))
+					(walk-run walk at vx vy)
+					(list (atan2 vy vx) :nil))
+				((>= now check)
+					(elem-set st 0 place)
+					(elem-set st 1 (+ now +stuck_every))
+					(elem-set st 2 :nil)
+					(when (and (< (far-of was place) +stuck_moved) (> (far-of place to) +stuck_far)
+							(eql (second (elem-get (elem-get all_things at) 8)) :chase)
+							(nempty? (defq ways (filter (lambda (a)
+								(walk-sees walk place (nums-add place
+									(doubles (* (cos a) +wander_look) +double_0 (neg (* (sin a) +wander_look))))))
+								*wander_ways*))))
+						(defq a (elem-get ways (random (length ways))))
+						(elem-set st 2 (+ now +wander_for))
+						(elem-set st 3 (* (cos a) +wander_speed))
+						(elem-set st 4 (* (sin a) +wander_speed))
+						(walk-run walk at (elem-get st 3) (elem-get st 4))
+						(list a :nil)))))))
+
+(defun boss-dead (sprite)
+	; (boss-dead sprite)
+	;the last of a kind dead, what the game did then, on its levels: the
+	;barons of E1M8, the floors of 666 down; the cyberdemon of E2M8 and the
+	;spider of E3M8, the level ended; the cyberdemon of E4M6, the doors of
+	;666 open; the spider of E4M8, 666 down; MAP07's mancubi, 666 down, its
+	;arachnotrons, 667 up; the brain of MAP30, the end
+	(defq name (elem-get levels level_at) level (. baked :find :level))
+	(when (notany (lambda (thing) (and (eql (. sprite_at :find (!)) sprite) (not (elem-get thing 6)))) all_things)
+		(cond
+			((eql sprite "BBRN")
+				(sounds-play sounds :brain_death (first eye) (neg (third eye)) (first eye) (neg (third eye)) yaw)
+				(setq exiting :exit))
+			((and (eql name "E1M8") (eql sprite "BOSS")) (movers-tag movers level 666 :floor_lowest 4))
+			((and (eql name "E2M8") (eql sprite "CYBR")) (setq exiting :exit))
+			((and (eql name "E3M8") (eql sprite "SPID")) (setq exiting :exit))
+			((and (eql name "E4M6") (eql sprite "CYBR")) (movers-tag movers level 666 :open 32))
+			((and (eql name "E4M8") (eql sprite "SPID")) (movers-tag movers level 666 :floor_lowest 4))
+			((and (eql name "MAP07") (eql sprite "FATT")) (movers-tag movers level 666 :floor_lowest 4))
+			((and (eql name "MAP07") (eql sprite "BSPI")) (movers-tag movers level 667 :floor_24 4)))))
+
+(defun topple (at now)
+	; (topple at now)
+	;a thing that moves, of all_things at its number, hit: it falls, heard
+	;from where it is, and is in the way no longer, and what it drops lies
+	;where it fell, to be picked up; nothing if it cannot fall, or has
+	(defq thing (elem-get all_things at))
+	(when (and (nempty? (elem-get thing 5)) (not (elem-get thing 6)))
+		(elem-set thing 6 now)
+		(walk-gone walk at)
+		(when (defq drop (elem-get thing 9))
+			(defq dropped (list (cat (first thing)) (second thing)
+				(list (. (. baked :find :frames) :find (cat drop "A"))) (elem-get thing 3) drop '() :nil '() :nil :nil))
+			(push things dropped)
+			(push all_things dropped))
+		(sounds-play sounds :fall (first (first thing)) (neg (third (first thing))) (first eye) (neg (third eye)) yaw)
+		(defq sprite (. sprite_at :find at))
+		;a barrel bursts, the player its cause: its burst waits its turn,
+		;(bursts-run), a list the stack of a chain of them, no function
+		;calling round to itself
+		(when (eql sprite "BAR1")
+			(defq spot (first thing))
+			(sounds-play sounds :boom (first spot) (neg (third spot)) (first eye) (neg (third eye)) yaw)
+			(push bursts (list (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) +barrel_reach :barrel)))
+		;a pain elemental's last, three lost souls, round it
+		(when (eql sprite "PAIN")
+			(defq spot (first thing) from (doubles (first spot) (+ (second spot) +thing_middle) (third spot)))
+			(each (# (spit at from (+ (elem-get thing 3) %0) (second thing) now)) *souls_round*))
+		(boss-dead sprite)))
+
+(defun damage (at n by now)
+	; (damage at n by now)
+	;a thing, of all_things at its number, hit for n: its health less, of
+	;its sprite's, (hunt-health), at none it falls, (topple); one that
+	;moves hurt wakes, and turns on what hurt it, by: :player, or another
+	;that moves by its number, not one of its own kind
+	(defq thing (elem-get all_things at) sprite (. sprite_at :find at))
+	(when (and (nempty? (elem-get thing 5)) (not (elem-get thing 6)))
+		(defq left (- (ifn (. healths :find at) (hunt-health sprite)) n))
+		(cond
+			((<= left 0)
+				(. healths :erase at)
+				(. charges :erase at)
+				(topple at now))
+			(:t (. healths :insert at left)
+				(when (nempty? (elem-get thing 7))
+					(unless (elem-get thing 8) (wake thing at))
+					(cond
+						((eql by :player) (. targets :erase at))
+						((and (num? by) (/= by at) (nql (. sprite_at :find by) sprite)) (. targets :insert at by))))))))
+
+(defun charging (at flying from to prey now)
+	; (charging at flying from to prey now) -> (angle event)
+	;a step of a lost soul flying, of all_things at its number, from its
+	;middle at a place at another, what it hunts: meeting it, what it takes
+	;off, the player or prey, and it stops, as it does after a while
+	(bind '(vx vy until least most) flying)
+	(cond
+		((< (far-of from to) +charge_meet)
+			(defq n (+ least (random (inc (- most least)))))
+			(if prey (damage prey n at now) (hurt n from))
+			(. charges :erase at)
+			(walk-run walk at +double_0 +double_0))
+		((>= now until)
+			(. charges :erase at)
+			(walk-run walk at +double_0 +double_0))
+		((walk-run walk at vx vy)))
+	(list (atan2 vy vx) :nil))
+
 (defun hunting (dt)
 	; (hunting dt)
 	;those that move: one awake hunts, (hunt-step), its place and the way
@@ -639,62 +767,6 @@
 	(raising now)
 	(brain-step now))
 
-(defun wandering (at place to now)
-	; (wandering at place to now) -> :nil | (angle :nil)
-	;one that moves, of all_things at its number, its middle at a place of
-	;the world, hunting at another: stuck, chasing yet not moved as far as
-	;+stuck_moved in +stuck_every and further off than +stuck_far, it goes
-	;a way of +wander_ways clear of walls, at random, for +wander_for, as
-	;the game's turned to a new way; :nil if it does not
-	(cond
-		((not (defq st (. stuck :find at)))
-			(. stuck :insert at (list place (+ now +stuck_every) :nil +double_0 +double_0))
-			:nil)
-		(:t (bind '(was check wander_to vx vy) st)
-			(cond
-				((and wander_to (< now wander_to))
-					(walk-run walk at vx vy)
-					(list (atan2 vy vx) :nil))
-				((>= now check)
-					(elem-set st 0 place)
-					(elem-set st 1 (+ now +stuck_every))
-					(elem-set st 2 :nil)
-					(when (and (< (far-of was place) +stuck_moved) (> (far-of place to) +stuck_far)
-							(eql (second (elem-get (elem-get all_things at) 8)) :chase)
-							(nempty? (defq ways (filter (lambda (a)
-								(walk-sees walk place (nums-add place
-									(doubles (* (cos a) +wander_look) +double_0 (neg (* (sin a) +wander_look))))))
-								*wander_ways*))))
-						(defq a (elem-get ways (random (length ways))))
-						(elem-set st 2 (+ now +wander_for))
-						(elem-set st 3 (* (cos a) +wander_speed))
-						(elem-set st 4 (* (sin a) +wander_speed))
-						(walk-run walk at (elem-get st 3) (elem-get st 4))
-						(list a :nil)))))))
-
-(defun charging (at flying from to prey now)
-	; (charging at flying from to prey now) -> (angle event)
-	;a step of a lost soul flying, of all_things at its number, from its
-	;middle at a place at another, what it hunts: meeting it, what it takes
-	;off, the player or prey, and it stops, as it does after a while
-	(bind '(vx vy until least most) flying)
-	(cond
-		((< (far-of from to) +charge_meet)
-			(defq n (+ least (random (inc (- most least)))))
-			(if prey (damage prey n at now) (hurt n from))
-			(. charges :erase at)
-			(walk-run walk at +double_0 +double_0))
-		((>= now until)
-			(. charges :erase at)
-			(walk-run walk at +double_0 +double_0))
-		((walk-run walk at vx vy)))
-	(list (atan2 vy vx) :nil))
-
-(defun seconds-now ()
-	; (seconds-now) -> double
-	;the game's seconds, the time of the frames, (draw-frame)
-	clock)
-
 (defun time-show ()
 	; (time-show)
 	;the pause button a play while paused, to go on
@@ -722,54 +794,6 @@
 		all_things)
 	(if best (nums-scale (defq d (nums-sub best eye)) (recip (sqrt (nums-dot d d))))))
 
-(defun topple (at now)
-	; (topple at now)
-	;a thing that moves, of all_things at its number, hit: it falls, heard
-	;from where it is, and is in the way no longer, and what it drops lies
-	;where it fell, to be picked up; nothing if it cannot fall, or has
-	(defq thing (elem-get all_things at))
-	(when (and (nempty? (elem-get thing 5)) (not (elem-get thing 6)))
-		(elem-set thing 6 now)
-		(walk-gone walk at)
-		(when (defq drop (elem-get thing 9))
-			(defq dropped (list (cat (first thing)) (second thing)
-				(list (. (. baked :find :frames) :find (cat drop "A"))) (elem-get thing 3) drop '() :nil '() :nil :nil))
-			(push things dropped)
-			(push all_things dropped))
-		(sounds-play sounds :fall (first (first thing)) (neg (third (first thing))) (first eye) (neg (third eye)) yaw)
-		(defq sprite (. sprite_at :find at))
-		;a barrel bursts, the player its cause
-		(when (eql sprite "BAR1")
-			(defq spot (first thing))
-			(sounds-play sounds :boom (first spot) (neg (third spot)) (first eye) (neg (third eye)) yaw)
-			(blast (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) +barrel_reach :barrel now))
-		;a pain elemental's last, three lost souls, round it
-		(when (eql sprite "PAIN")
-			(defq spot (first thing) from (doubles (first spot) (+ (second spot) +thing_middle) (third spot)))
-			(each (# (spit at from (+ (elem-get thing 3) %0) (second thing) now)) *souls_round*))
-		(boss-dead sprite)))
-
-(defun damage (at n by now)
-	; (damage at n by now)
-	;a thing, of all_things at its number, hit for n: its health less, of
-	;its sprite's, (hunt-health), at none it falls, (topple); one that
-	;moves hurt wakes, and turns on what hurt it, by: :player, or another
-	;that moves by its number, not one of its own kind
-	(defq thing (elem-get all_things at) sprite (. sprite_at :find at))
-	(when (and (nempty? (elem-get thing 5)) (not (elem-get thing 6)))
-		(defq left (- (ifn (. healths :find at) (hunt-health sprite)) n))
-		(cond
-			((<= left 0)
-				(. healths :erase at)
-				(. charges :erase at)
-				(topple at now))
-			(:t (. healths :insert at left)
-				(when (nempty? (elem-get thing 7))
-					(unless (elem-get thing 8) (wake thing at))
-					(cond
-						((eql by :player) (. targets :erase at))
-						((and (num? by) (/= by at) (nql (. sprite_at :find by) sprite)) (. targets :insert at by))))))))
-
 (defun blast (at reach by now)
 	; (blast at reach by now)
 	;a burst at a place of the world reaching so far: each thing it sees
@@ -783,26 +807,13 @@
 		all_things)
 	(and (nql by :player) (< (defq near (far-of at eye)) far) (walk-sees walk at eye) (hurt (n2i (- far near)) at)))
 
-(defun boss-dead (sprite)
-	; (boss-dead sprite)
-	;the last of a kind dead, what the game did then, on its levels: the
-	;barons of E1M8, the floors of 666 down; the cyberdemon of E2M8 and the
-	;spider of E3M8, the level ended; the cyberdemon of E4M6, the doors of
-	;666 open; the spider of E4M8, 666 down; MAP07's mancubi, 666 down, its
-	;arachnotrons, 667 up; the brain of MAP30, the end
-	(defq name (elem-get levels level_at) level (. baked :find :level))
-	(when (notany (lambda (thing) (and (eql (. sprite_at :find (!)) sprite) (not (elem-get thing 6)))) all_things)
-		(cond
-			((eql sprite "BBRN")
-				(sounds-play sounds :brain_death (first eye) (neg (third eye)) (first eye) (neg (third eye)) yaw)
-				(setq exiting :exit))
-			((and (eql name "E1M8") (eql sprite "BOSS")) (movers-tag movers level 666 :floor_lowest 4))
-			((and (eql name "E2M8") (eql sprite "CYBR")) (setq exiting :exit))
-			((and (eql name "E3M8") (eql sprite "SPID")) (setq exiting :exit))
-			((and (eql name "E4M6") (eql sprite "CYBR")) (movers-tag movers level 666 :open 32))
-			((and (eql name "E4M8") (eql sprite "SPID")) (movers-tag movers level 666 :floor_lowest 4))
-			((and (eql name "MAP07") (eql sprite "FATT")) (movers-tag movers level 666 :floor_lowest 4))
-			((and (eql name "MAP07") (eql sprite "BSPI")) (movers-tag movers level 667 :floor_24 4)))))
+(defun bursts-run (now)
+	; (bursts-run now)
+	;each burst that waits, a barrel's, (topple), and each those set off
+	;in turn, till none is left
+	(while (nempty? bursts)
+		(bind '(at reach by) (pop bursts))
+		(blast at reach by now)))
 
 (defun burst (at flight thing now)
 	; (burst at flight thing now)
@@ -978,17 +989,6 @@
 		w (n2i (third (. (. baked :find :hud) :find (cat font "0")))) x (- right (* w (length s))))
 	(each (lambda (c) (hud-picture out (cat font c) (+ x (* w (!))) y)) s))
 
-(defun hud-seen (seconds)
-	; (hud-seen seconds) -> floats
-	;the status bar, as the game laid it out: the held weapon's ammo, the
-	;health and its percent, the weapons had of 2 to 7, yellow, and not,
-	;grey, the face, hurt as the health is low and looking round now and
-	;then, the armour, the keys had, and each ammo and its most
-	(defq out (doubles) health (weapons-stock weapons :health)
-		ammo (elem-get (weapons-of (first weapons)) 9))
-	(if tally (tally-seen out) (hud-bar out seconds health ammo))
-	(nums-convert out (floats)))
-
 (defun hud-bar (out seconds health ammo)
 	; (hud-bar out seconds health ammo)
 	;the status bar, and a message over the picture if one is shown
@@ -1071,6 +1071,17 @@
 	(defq colon (- 144 (* 2 w) (n2i (third (ifn (. (. baked :find :hud) :find "WICOLON") (doubles +double_0 +double_0 +double_0))))))
 	(hud-picture out "WICOLON" colon 168)
 	(hud-number out "WINUM" (/ secs 60) colon 168))
+
+(defun hud-seen (seconds)
+	; (hud-seen seconds) -> floats
+	;the status bar, as the game laid it out: the held weapon's ammo, the
+	;health and its percent, the weapons had of 2 to 7, yellow, and not,
+	;grey, the face, hurt as the health is low and looking round now and
+	;then, the armour, the keys had, and each ammo and its most
+	(defq out (doubles) health (weapons-stock weapons :health)
+		ammo (elem-get (weapons-of (first weapons)) 9))
+	(if tally (tally-seen out) (hud-bar out seconds health ammo))
+	(nums-convert out (floats)))
 
 (defun gun-seen (seconds)
 	; (gun-seen seconds) -> floats
@@ -1269,15 +1280,6 @@
 			(cat "MAP" (if (< to 10) "0" "") (str to)))
 		(name)))
 
-(defun level-next (how)
-	; (level-next how) -> :t | :nil
-	;the level a line ended this one for gone to, :exit or :secret, the
-	;next in the WAD if that one is not in it; the weapons, ammo, health
-	;and armour taken on, the keys and powers not, as the game had it
-	(defq at (find (level-after (elem-get levels level_at) how) levels))
-	(setq level_at (if at at (% (inc level_at) (length levels))) powers (Fmap 7))
-	(level-load))
-
 (defun level-load ()
 	; (level-load)
 	;the level that is wanted baked, its mesh and pictures given to the
@@ -1312,7 +1314,7 @@
 			powers (progn (. powers :erase :map) powers)
 			hunt (hunt-make (. baked :find :level) (. baked :find :cells) (. baked :find :leaf_sectors))
 			noise_links (hunt-links (. baked :find :level)) deaf (Fset 31)
-			healths (Fmap 101) targets (Fmap 31) sprite_at (Fmap 101) charges (Fmap 7) raise_next +double_0 stuck (Fmap 31) pressed_switches (list)
+			healths (Fmap 101) targets (Fmap 31) sprite_at (Fmap 101) bursts (list) charges (Fmap 7) raise_next +double_0 stuck (Fmap 31) pressed_switches (list)
 			brain_eye :nil brain_spots (list) brain_turn 0 brain_next (+ clock +brain_every)
 			items_got 0 secrets_got 0 level_began clock message :nil tally :nil gun_before :nil bob +double_0
 			items_total (reduce (lambda (n (& & & & keys &ignore)) (if (find (slice (first keys) 0 4) +count_items) (inc n) n))
@@ -1332,6 +1334,15 @@
 		(moving-mesh)
 		(. *title* :set_text (cat "Loom " name))
 		(. *window* :layout)))
+
+(defun level-next (how)
+	; (level-next how) -> :t | :nil
+	;the level a line ended this one for gone to, :exit or :secret, the
+	;next in the WAD if that one is not in it; the weapons, ammo, health
+	;and armour taken on, the keys and powers not, as the game had it
+	(defq at (find (level-after (elem-get levels level_at) how) levels))
+	(setq level_at (if at at (% (inc level_at) (length levels))) powers (Fmap 7))
+	(level-load))
 
 (defun wad-load ()
 	; (wad-load)
@@ -1441,8 +1452,10 @@
 			(elem-get (. baked :find :leaf_sectors) (bsp-leaf (. level :find :bsp) (first eye) (neg (third eye)))))))
 		(moving-mesh)
 		(walk-moved walk moved))
-	;what flies, on
-	(if walk (flying dt))
+	;what flies, on; then the barrels that were burst, each in its turn
+	(when walk
+		(flying dt)
+		(bursts-run (seconds-now)))
 	(heard)
 	(switches-back)
 	(when exiting
@@ -1512,17 +1525,16 @@
 		forward (doubles (* cp cy) sp (neg (* cp sy)))
 		right (doubles sy +double_0 cy)
 		up (doubles (neg (* sp cy)) cp (* sp sy))
-		look (cat right (const (doubles +double_0)) up (const (doubles +double_0))
-			(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1)))
-		spread_y (/ (* +spread_x (n2d (second size))) (n2d (first size)))
+		look (view-look right up forward)
+		spread_y (view-spread +spread_x (second size) (first size))
 		;the frustum's edges are at its near plane, the frame's at 1 times it;
 		;the view's middle not the frame's but that of the part over the
 		;status bar, as the game had it, so the bar hides only what is
 		;under it, and the status bar's own lens the frame's
 		lens (mat4x4-frustum (neg (* +spread_x +near)) (* +spread_x +near) (* spread_y +near +view_above)
 			(neg (* spread_y +near +view_below)) +near +far)
-		flat (mat4x4-frustum (neg (* +spread_x +near)) (* +spread_x +near) (* spread_y +near) (neg (* spread_y +near)) +near +far)
-		view (mat4x4-mul lens (mat4x4-mul look (mat4x4-translate (neg (first eye)) (neg (second eye)) (neg (third eye))))))
+		flat (view-lens +spread_x spread_y +near +far)
+		view (view-matrix lens look eye))
 	(defq seconds clock pvals (frame-pvals eye) pictures (list atlas_picture palette_picture))
 	;the sector the player is in, been in, and the automap, if it shows
 	(. visited :insert (elem-get (. baked :find :leaf_sectors)

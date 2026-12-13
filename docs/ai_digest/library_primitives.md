@@ -1306,6 +1306,9 @@ of the maths: a `+name` is put into the code where it is used.
 
 	*	`(mat4x4-frustum left right top bottom near far) -> doubles`
 
+	*	`(mat4x4-axes x y z at) -> matrix`, a thing by its three ways of
+		the world and a place.
+
 *	**`Mesh` / `Mesh-sphere` / `Mesh-cylinder` / `Mesh-torus` / `Mesh-iso` / `Mesh-obj` / `Mesh-data`**:
 	3D triangle mesh representations.
 
@@ -1489,9 +1492,12 @@ matrices, and more vector helpers.
 
 	*	`(quat-toward q b most) -> doubles`
 
-*	**`quat-conj` / `quat-unit` / `quat-mat4x4` / `quat-axes` /
-	`quat-axes-turn`**: The turn back, made of length 1, its matrix and
+*	**`quat-conj` / `quat-unit` / `quat-mat4x4` / `quat-model` /
+	`quat-axes` / `quat-axes-turn`**: The turn back, made of length 1, its
+	matrix, the model matrix of a thing so turned, so big, at a place, its
 	axes, and the turn of three axes.
+
+	*	`(quat-model q size x y z) -> doubles`
 
 *	**`atan` / `asin` / `acos` / `atan2`**: The inverse turns of a double or
 	a float, bound in `root.inc` since 8.0, every task's.
@@ -1507,6 +1513,21 @@ matrices, and more vector helpers.
 	*	`(view-box? sides eye lo hi) -> :t | :nil`
 
 	*	`(view-ball? sides eye centre radius) -> :t | :nil`
+
+	*	`(view-way? sides way radius) -> :t | :nil`
+
+*	**`view-look` / `view-lens` / `view-spread` / `view-matrix`**: An eye's
+	matrices: how it looks, its rows the eye's ways; its lens, a frame so
+	wide and high at a distance of 1; the frame's width of the shape of a
+	canvas; and the two as one, through an eye at a place.
+
+	*	`(view-look right up forward) -> mat4x4`
+
+	*	`(view-lens spread_x spread_y near far) -> mat4x4`
+
+	*	`(view-spread spread_y w h) -> double`
+
+	*	`(view-matrix lens look [eye]) -> mat4x4`
 
 *	**`rnd-next` / `rnd-picks` / `rnd-normals`**: Numbers at random of a
 	seed, the same on every node, `lib/math/random.inc`.

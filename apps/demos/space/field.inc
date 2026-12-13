@@ -208,32 +208,6 @@
 		(doubles (rnd-unit) (rnd-unit) (+ +patch_least (* +patch_spread (rnd-unit))))
 		(doubles +double_0 +double_0 +double_0)))
 
-(defun rock-turned (spin)
-	; (rock-turned spin) -> mat4x4
-	;how a rock is turned now, the matrix of its quaternion
-	(bind '(& & & w x y z) spin)
-	(doubles (- +double_1 (* +double_2 (+ (* y y) (* z z)))) (* +double_2 (- (* x y) (* w z)))
-			(* +double_2 (+ (* x z) (* w y))) +double_0
-		(* +double_2 (+ (* x y) (* w z))) (- +double_1 (* +double_2 (+ (* x x) (* z z))))
-			(* +double_2 (- (* y z) (* w x))) +double_0
-		(* +double_2 (- (* x z) (* w y))) (* +double_2 (+ (* y z) (* w x)))
-			(- +double_1 (* +double_2 (+ (* x x) (* y y)))) +double_0
-		+double_0 +double_0 +double_0 +double_1))
-
-(defun rock-model (spin bulk x y z)
-	; (rock-model spin bulk x y z) -> mat4x4
-	;a rock's model matrix: turned as far as it has tumbled, as big as its
-	;bulk, at x y z; what (mat4x4-mul (mat4x4-translate x y z) (mat4x4-mul
-	;(rock-turned spin) (mat4x4-scale bulk bulk bulk))) is, made in one
-	(bind '(& & & w qx qy qz) spin)
-	(doubles (* bulk (- +double_1 (* +double_2 (+ (* qy qy) (* qz qz))))) (* bulk +double_2 (- (* qx qy) (* w qz)))
-			(* bulk +double_2 (+ (* qx qz) (* w qy))) x
-		(* bulk +double_2 (+ (* qx qy) (* w qz))) (* bulk (- +double_1 (* +double_2 (+ (* qx qx) (* qz qz)))))
-			(* bulk +double_2 (- (* qy qz) (* w qx))) y
-		(* bulk +double_2 (- (* qx qz) (* w qy))) (* bulk +double_2 (+ (* qy qz) (* w qx)))
-			(* bulk (- +double_1 (* +double_2 (+ (* qx qx) (* qy qy))))) z
-		+double_0 +double_0 +double_0 +double_1))
-
 (defun orbit-at (middle drift big small)
 	; (orbit-at middle drift big small) -> (at drift)
 	;a place and a drift for a small rock in orbit round a big one at
@@ -1174,6 +1148,6 @@
 	+buoys +station_reach +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +nuke_hazard +rim_most +spin_most
 	+blast_front +blast_reach +blast_strength +blast_kick_most +nuke_kick_most
 	field-physics field-mover rnd rnd-way way-from-eye field-apart out-of-sight? cluster-mass cluster-of clusters-summarise clusters-merge clusters-reseed clusters-tend make-rocks make-buoys rock-at rock-spin rock-strike
-	rock-turned rock-model rocks-blast rocks-damage rocks-in-core rocks-pool rocks-world rocks-shaped buoys-shaped rocks-collide rocks-move clusters-refresh
+	rocks-blast rocks-damage rocks-in-core rocks-pool rocks-world rocks-shaped buoys-shaped rocks-collide rocks-move clusters-refresh
 	cluster-again buoy-follow buoy-look buoys-move buoys-bring buoys-restation thread-start thread-step))
 (env-pop)

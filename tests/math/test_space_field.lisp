@@ -148,7 +148,7 @@
 (bind '(& & & qw qx qy qz) (elem-get (first rocks) 4))
 (assert-true "it has turned, about x" (and (< qw (const (n2d 0.99))) (> (abs qx) +double_1/10) (< (abs qy) +sf_0_001)))
 (assert-true "its quaternion of length 1" (< (abs (- (+ (* qw qw) (* qx qx) (* qy qy) (* qz qz)) +double_1)) (const (/ +double_1 (n2d 1000000)))))
-(assert-true "the matrix of it turns up about x" (< (abs (elem-get (rock-turned (elem-get (first rocks) 4)) 4)) +sf_0_001))
+(assert-true "the matrix of it turns up about x" (< (abs (elem-get (quat-mat4x4 (slice (elem-get (first rocks) 4) 3 7)) 4)) +sf_0_001))
 
 ;a buoy at a swarm calm long enough goes to a cluster with none, and one
 ;in open space stays, however calm
@@ -434,7 +434,7 @@
 (defq sf_spin (cat (doubles +double_0 +double_0 +double_0) (quat-axis-angle (doubles +double_1 +double_1 +double_0) (const (n2d 0.7)))))
 (assert-true "a rock's model matrix, as the three of it multiplied"
 	(< (reduce max (map (# (abs (- %0 %1)))
-			(rock-model sf_spin +double_7 +double_10 +sf_20 (const (n2d 30)))
+			(quat-model (slice sf_spin 3 7) +double_7 +double_10 +sf_20 (const (n2d 30)))
 			(mat4x4-mul (mat4x4-translate +double_10 +sf_20 (const (n2d 30)))
-				(mat4x4-mul (rock-turned sf_spin) (mat4x4-scale +double_7 +double_7 +double_7))))
+				(mat4x4-mul (quat-mat4x4 (slice sf_spin 3 7)) (mat4x4-scale +double_7 +double_7 +double_7))))
 		+double_0) (const (/ +double_1 (n2d 1000000)))))

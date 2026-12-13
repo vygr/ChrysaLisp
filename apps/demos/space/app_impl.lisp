@@ -4,6 +4,7 @@
 (import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
 (import "lib/math/quaternion.inc")
+(import "lib/math/view.inc")
 (import "lib/nav/nav.inc")
 (import "lib/debug/frame_log.inc")
 (import "lib/gpu/render_farm.inc")
@@ -480,26 +481,11 @@
 	(setq forward (get :way pilot) up (get :up pilot))
 	dt)
 
-(defun view-sides (right up spread_x)
-	; (view-sides right up spread_x) -> (side ...)
-	;the four sides of what the frame sees, each the way in, square to a
-	;plane through the eye, of length 1: a place is seen if it is not out
-	;past any of them
-	(map (lambda ((s across)) (vec-norm (nums-add (nums-scale forward s) across)))
-		(list (list spread_x (nums-scale right +double_-1)) (list spread_x right)
-			(list +spread_y (nums-scale up +double_-1)) (list +spread_y up))))
-
-(defun seen? (r reach sides)
-	; (seen? r reach sides) -> :t | :nil
-	;a ball so far from the eye, r the way to it, of so much reach, is it
-	;in what the frame sees, any of it
-	(every (# (> (nums-dot r %0) (neg reach))) sides))
-
 (defun drawn? (r reach sides)
 	; (drawn? r reach sides) -> :t | :nil
 	;is a ball so far from the eye, r the way to it, near enough to be
 	;drawn, and any of it in what the frame sees
-	(and (< (nums-dot r r) (* rock_far rock_far)) (seen? r reach sides)))
+	(and (< (nums-dot r r) (* rock_far rock_far)) (view-way? sides r reach)))
 
 (defun rock-view (bulk)
 	; (rock-view bulk) -> double
@@ -580,18 +566,18 @@
 			(defq r (way-from-eye at eye) far (sqrt (nums-dot r r)))
 			(when (and (< (- far bulk) (* +rock_far (rock-view bulk)))
 					(defq lod (rock-level kind (/ far bulk)))
-					(seen? r (* bulk (elem-get kind_reach kind)) sides))
+					(view-way? sides r (* bulk (elem-get kind_reach kind))))
 				(bind '(level morph) lod)
 				(bind '(nx ny nz) (nums-add r eye r))
 				(push out (list (+ (elem-get +mesh_rocks level) kind)
-					(cat (list (list 'model (rock-model spin bulk nx ny nz))
+					(cat (list (list 'model (quat-model (slice spin 3 7) bulk nx ny nz))
 						(list 'lens view) (list 'eye eye) (list 'rock_patch patch) (list 'rock_bulk bulk)
 						(list 'morph morph))
 						(rock-buoy nx ny nz))
 					pvals pictures rock_files))))
 		;the rocks are the world's first things, the buoys after them
 		(sort (reduce (lambda (seen i) (if (< i count) (push seen i) seen))
-			(. (field-physics) :view eye (apply (const cat) sides) +rock_seen) (list)) (const -)))
+			(. (field-physics) :view eye sides +rock_seen) (list)) (const -)))
 	out)
 
 (defun crunch-load (name)
@@ -666,7 +652,7 @@
 	(setq sprays (filter (lambda ((& born &ignore)) (< (- now born) +spray_life)) sprays))
 	(each (lambda ((at born throw kind grain))
 			(defq since (/ (n2d (- now born)) +second) r (way-from-eye at eye))
-			(if (seen? r (+ (* throw since) +double_1) sides)
+			(if (view-way? sides r (+ (* throw since) +double_1))
 				(push out (list (+ +mesh_spray kind)
 					(list (list 'middle (nums-add r eye))
 						(list 'seconds since) (list 'throw throw) (list 'grain grain)
@@ -1193,13 +1179,12 @@
 	(setq ship_speed (sqrt (nums-dot (defq v (. mover :velocity ship)) v)))
 	(defq right (vec-cross-3d forward up)
 		;the frame's width at a distance of 1, of the shape of the canvas
-		spread_x (/ (* +spread_y (n2d (first size))) (n2d (second size)))
+		spread_x (view-spread +spread_y (first size) (second size))
 		;how it looks, its rows the eye's ways, it looks along minus z
-		look (cat right (const (doubles +double_0)) up (const (doubles +double_0))
-			(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1)))
-		lens (mat4x4-frustum (neg spread_x) spread_x +spread_y (neg +spread_y) +near +far)
-		view (mat4x4-mul lens (mat4x4-mul look (mat4x4-translate (neg (first eye)) (neg (second eye)) (neg (third eye))))))
-	(defq sides (view-sides right up spread_x))
+		look (view-look right up forward)
+		lens (view-lens spread_x +spread_y +near +far)
+		view (view-matrix lens look eye))
+	(defq sides (view-sides forward right up spread_x +spread_y))
 	;the ship's ping where it is now, and as bright as it is
 	(setq ping_at (nums-add eye (nums-add (nums-scale up +ping_top) (nums-scale forward (neg +ping_back))))
 		ping (if (< (% (pii-time) +ping_round) +ping_long) +ping_flash +dark))

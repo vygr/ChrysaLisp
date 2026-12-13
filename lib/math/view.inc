@@ -1,13 +1,20 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; What an eye sees, for a 3D app to draw only what is in its view. The
+; What an eye sees, for a 3D app to draw it and only what is in its view.
+; The eye is a place and three ways, forward, right and up, each of length
+; 1: how it looks, a matrix whose rows are its ways, (view-look), it looks
+; along minus z; its lens, the frame so wide and high at a distance of 1,
+; (view-lens), the width of the shape of the canvas, (view-spread); and
+; the two as one, (view-matrix), a place of the world to the frame. The
 ; view is the four sides of the frame, each a plane through the eye, as
 ; the way into the view from it, (view-sides); a box or a ball whose
 ; bounds are all outside one side is not seen, and is not drawn,
-; (view-box?) and (view-ball?). A side is a doubles x y z, so is a place.
+; (view-box?) (view-ball?) (view-way?). A side is a doubles x y z, so is
+; a place. The sides are what a world's view takes, (. physics :view).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
 (import "./vector.inc")
+(import "./matrix.inc")
 
 ;module
 (env-push)
@@ -33,12 +40,44 @@
 				(* sz (if (> sz +double_0) hz lz))) +double_0))
 		sides))
 
+(defun view-way? (sides way radius)
+	; (view-way? sides way radius) -> :t | :nil
+	;is any of a ball seen, way the way to it from the eye, no further
+	;outside any side than its radius, as a world's view has it
+	(defq r (neg radius))
+	(every (# (> (nums-dot way %0) r)) sides))
+
 (defun view-ball? (sides eye centre radius)
 	; (view-ball? sides eye centre radius) -> :t | :nil
-	;is any of a ball seen, no further outside any side than its radius
-	(defq d (nums-sub centre eye) r (neg radius))
-	(every (# (>= (nums-dot d %0) r)) sides))
+	;is any of a ball seen, (view-way?)
+	(view-way? sides (nums-sub centre eye) radius))
+
+(defun view-spread (spread_y w h)
+	; (view-spread spread_y w h) -> double
+	;how far across the frame sees at a distance of 1, of its shape, w by
+	;h, and how far up
+	(/ (* spread_y (n2d w)) (n2d h)))
+
+(defun view-look (right up forward)
+	; (view-look right up forward) -> mat4x4
+	;how an eye looks, its rows the eye's ways, it looks along minus z
+	(cat right (const (doubles +double_0)) up (const (doubles +double_0))
+		(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1))))
+
+(defun view-lens (spread_x spread_y near far)
+	; (view-lens spread_x spread_y near far) -> mat4x4
+	;the lens of a frame spread_x wide either way and spread_y high at a
+	;distance of 1, the frustum's edges at its near plane
+	(defq edge_x (* spread_x near) edge_y (* spread_y near))
+	(mat4x4-frustum (neg edge_x) edge_x edge_y (neg edge_y) near far))
+
+(defun view-matrix (lens look &optional eye)
+	; (view-matrix lens look [eye]) -> mat4x4
+	;a place of the world to the frame, through an eye at a place; of no
+	;eye, its turn only, for what is placed from the eye
+	(if eye (mat4x4-mul lens (mat4x4-mul look (mat4x4-translate (neg (first eye)) (neg (second eye)) (neg (third eye)))))
+		(mat4x4-mul lens look)))
 
 ;module
-(export-symbols '(view-sides view-box? view-ball?))
+(export-symbols '(view-sides view-box? view-ball? view-way? view-spread view-look view-lens view-matrix))
 (env-pop)

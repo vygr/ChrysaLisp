@@ -24,6 +24,7 @@
 
 (import "lib/consts/numbers.inc")
 (import "lib/math/vector.inc")
+(import "lib/math/matrix.inc")
 (import "lib/math/random.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/physics/world.inc")
@@ -544,11 +545,7 @@
 	; (fish-matrix at way long) -> mat4x4
 	;a fish where it is, its x the way it swims, its y up, of its length
 	(bind '(up side) (fish-axes way))
-	(bind '(fx fy fz) (nums-scale way long))
-	(bind '(ux uy uz) (nums-scale up long))
-	(bind '(sx sy sz) (nums-scale side long))
-	(bind '(x y z) at)
-	(doubles fx ux sx x fy uy sy y fz uz sz z +double_0 +double_0 +double_0 +double_1))
+	(mat4x4-axes (nums-scale way long) (nums-scale up long) (nums-scale side long) at))
 
 (defun fish-draws (schools had mesh_base lens eye_val pvals files seconds eye forward view)
 	; (fish-draws schools had mesh_base lens eye_val pvals files seconds eye forward view) -> draws

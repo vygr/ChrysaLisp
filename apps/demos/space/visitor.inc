@@ -232,11 +232,7 @@
 	(defq y visit_up x (vec-cross-3d y visit_way))
 	(if (< (nums-dot x x) +turn_least) (setq x (vec-cross-3d y (doubles +double_1 +double_0 +double_0))))
 	(defq x (vec-norm x) z (vec-cross-3d x y) s (get :size visitor))
-	(bind '(xx xy xz) (nums-scale x s))
-	(bind '(yx yy yz) (nums-scale y s))
-	(bind '(zx zy zz) (nums-scale z s))
-	(bind '(px py pz) visit_at)
-	(doubles xx yx zx px xy yy zy py xz yz zz pz +double_0 +double_0 +double_0 +double_1))
+	(mat4x4-axes (nums-scale x s) (nums-scale y s) (nums-scale z s) visit_at))
 
 (defun visitor-placed ()
 	; (visitor-placed) -> mat4x4
@@ -432,12 +428,8 @@
 				;square to it, as the tube's own are, not its mirror, so its faces
 				;face out
 				z (vec-cross-3d d x) wide (* (get :size visitor) +visit_beam_wide))
-			(bind '(xx xy xz) (nums-scale x wide))
-			(bind '(yx yy yz) (nums-scale d (neg long)))
-			(bind '(zx zy zz) (nums-scale z wide))
-			(bind '(px py pz) from)
 			(list (list mesh
-				(list (list 'model (doubles xx yx zx px xy yy zy py xz yz zz pz +double_0 +double_0 +double_0 +double_1))
+				(list (list 'model (mat4x4-axes (nums-scale x wide) (nums-scale d (neg long)) (nums-scale z wide) from))
 					(list 'lens view) (list 'eye eye))
 				(list (list 'colour (nums-scale (rgb 0.7 0.9 1.0) (* visit_beam +beam_bright))) (list 'eye eye) (list 'time seconds))
 				;open, both its walls glow, every triangle drawn

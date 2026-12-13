@@ -101,6 +101,20 @@
 		(* +double_2 (- xz wy)) (* +double_2 (+ yz wx)) (- +double_1 (* +double_2 (+ xx yy))) +double_0
 		+double_0 +double_0 +double_0 +double_1))
 
+(defun quat-model (q size x y z)
+	; (quat-model q size x y z) -> doubles
+	;the model matrix of a thing turned as q, so big, at x y z: what
+	;(mat4x4-mul (mat4x4-translate x y z) (mat4x4-mul (quat-mat4x4 q)
+	;(mat4x4-scale size size size))) is, made in one
+	(bind '(w qx qy qz) q)
+	(doubles (* size (- +double_1 (* +double_2 (+ (* qy qy) (* qz qz))))) (* size +double_2 (- (* qx qy) (* w qz)))
+			(* size +double_2 (+ (* qx qz) (* w qy))) x
+		(* size +double_2 (+ (* qx qy) (* w qz))) (* size (- +double_1 (* +double_2 (+ (* qx qx) (* qz qz)))))
+			(* size +double_2 (- (* qy qz) (* w qx))) y
+		(* size +double_2 (- (* qx qz) (* w qy))) (* size +double_2 (+ (* qy qz) (* w qx)))
+			(* size (- +double_1 (* +double_2 (+ (* qx qx) (* qy qy))))) z
+		+double_0 +double_0 +double_0 +double_1))
+
 (defun quat-axes (q)
 	; (quat-axes q) -> (x y z)
 	;the three axes of the turn, the turned x, y and z, each a vec3
@@ -154,5 +168,5 @@
 ;module
 (export-symbols
 	'(quat-unity quat-axis-angle quat-conj quat-unit quat-between quat-slerp
-	quat-angle quat-toward quat-mat4x4 quat-axes quat-axes-turn quat-frame))
+	quat-angle quat-toward quat-mat4x4 quat-model quat-axes quat-axes-turn quat-frame))
 (env-pop)

@@ -44,6 +44,16 @@
 		+double_0 +double_0 z +double_0
 		+double_0 +double_0 +double_0 +double_1))
 
+(defun mat4x4-axes (x y z at)
+	; (mat4x4-axes x y z at) -> matrix
+	;the matrix of a thing whose own x, y and z are these ways of the world,
+	;each as long as the thing is big that way, at a place: its columns
+	(bind '(xx xy xz) x)
+	(bind '(yx yy yz) y)
+	(bind '(zx zy zz) z)
+	(bind '(px py pz) at)
+	(doubles xx yx zx px xy yy zy py xz yz zz pz +double_0 +double_0 +double_0 +double_1))
+
 (defun mat4x4-frustum (left right top bottom near far)
 	(defq rl (recip (- right left))
 		tb (recip (- top bottom))

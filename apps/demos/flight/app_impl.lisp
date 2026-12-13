@@ -3,6 +3,7 @@
 (import "gui/lisp.inc")
 (import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
+(import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
@@ -566,12 +567,11 @@
 		right (blend level upward lean_cos (neg lean_sin)) up (blend upward level lean_cos lean_sin)
 		eye (doubles (first place) height (second place))
 		;how it looks, its rows the eye's ways, it looks along minus z
-		look (cat right (const (doubles +double_0)) up (const (doubles +double_0))
-			(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1)))
+		look (view-look right up forward)
 		;the frame's width at a distance of 1, of the shape of the canvas
-		spread_x (/ (* +spread_y (n2d (first size))) (n2d (second size)))
-		lens (mat4x4-frustum (neg spread_x) spread_x +spread_y (neg +spread_y) +near +far)
-		view (mat4x4-mul lens (mat4x4-mul look (mat4x4-translate (neg (first eye)) (neg (second eye)) (neg (third eye)))))
+		spread_x (view-spread +spread_y (first size) (second size))
+		lens (view-lens spread_x +spread_y +near +far)
+		view (view-matrix lens look eye)
 		seconds (/ (n2d (- moved began)) +second)
 		;the GPU's land, or the CPU's of bigger cells, moved under the eye by
 		;whole cells of it

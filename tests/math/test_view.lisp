@@ -1,0 +1,38 @@
+(report-header "View: an eye's look, lens, sides and what they see")
+
+(import "lib/math/view.inc")
+
+;an eye at a place looking along minus z, x to its right, y up; a frame
+;1 wide either way and 1/2 high at a distance of 1
+(defq tv_eye (doubles +double_1 +double_2 +double_3) tv_forward (doubles +double_0 +double_0 +double_-1)
+	tv_right (doubles +double_1 +double_0 +double_0) tv_up (doubles +double_0 +double_1 +double_0)
+	tv_near +double_1/2 tv_far (const (n2d 100))
+	tv_sides (view-sides tv_forward tv_right tv_up +double_1 +double_1/2))
+(defun tv-at (x y z) (doubles (n2d x) (n2d y) (n2d z)))
+(defun tv-same? (a b) (every (const =) a b))
+
+(assert-true "the frame's width of its shape" (= (view-spread +double_1/2 640 320) +double_1))
+(assert-true "the look of an eye square to the world is no turn" (tv-same? (view-look tv_right tv_up tv_forward) (mat4x4-unity)))
+(assert-true "the lens, the frustum with its edges at the near plane"
+	(tv-same? (view-lens +double_1 +double_1/2 tv_near tv_far)
+		(mat4x4-frustum +double_-1/2 +double_1/2 +double_1/4 +double_-1/4 tv_near tv_far)))
+(defq tv_lens (view-lens +double_1 +double_1/2 tv_near tv_far) tv_look (view-look tv_right tv_up tv_forward))
+(assert-true "the view of no eye, its turn alone" (tv-same? (view-matrix tv_lens tv_look) (mat4x4-mul tv_lens tv_look)))
+(assert-true "the view, the world moved to the eye first"
+	(tv-same? (view-matrix tv_lens tv_look tv_eye)
+		(mat4x4-mul tv_lens (mat4x4-translate +double_-1 +double_-2 +double_-3))))
+;a place ahead of the eye, at the frame's edge: x of w is 1
+(defq tv_p (mat4x4-vec4-mul (view-matrix tv_lens tv_look tv_eye) (doubles +double_3 +double_2 +double_1 +double_1)))
+(assert-true "a place at the frame's right edge" (= (first tv_p) (elem-get tv_p 3)))
+
+;four sides, each the way in; what is seen is not out past any of them
+(assert-eq "four sides" 4 (length tv_sides))
+(assert-true "each of length 1" (every (# (< (abs (- (vec-dot %0 %0) +double_1)) (const (n2d 0.0001)))) tv_sides))
+(assert-true "a ball ahead, seen" (view-ball? tv_sides tv_eye (tv-at 1 2 -7) +double_1))
+(assert-true "one behind, not" (not (view-ball? tv_sides tv_eye (tv-at 1 2 13) +double_1)))
+(assert-true "one out past the right side, not" (not (view-ball? tv_sides tv_eye (tv-at 41 2 -7) +double_1)))
+(assert-true "but big enough, any of it" (view-ball? tv_sides tv_eye (tv-at 41 2 -7) (const (n2d 40))))
+(assert-true "by its way from the eye" (view-way? tv_sides (tv-at 0 0 -10) +double_1))
+(assert-true "a box ahead, seen" (view-box? tv_sides tv_eye (tv-at 0 1 -8) (tv-at 2 3 -6)))
+(assert-true "a box above the frame, not" (not (view-box? tv_sides tv_eye (tv-at 0 30 -8) (tv-at 2 32 -6))))
+(assert-true "a box across a side, seen" (view-box? tv_sides tv_eye (tv-at 5 1 -8) (tv-at 30 3 -6)))
