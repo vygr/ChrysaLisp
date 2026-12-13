@@ -61,8 +61,7 @@
 			(defq w (nums-scale c (recip (sqrt (nums-dot c c)))))
 			(bind '(wx wy wz) w)
 			(doubles +double_0 wx wy wz))
-		((quat-unit (doubles (+ +double_1 d)
-			(- (* ay bz) (* az by)) (- (* az bx) (* ax bz)) (- (* ax by) (* ay bx)))))))
+		((quat-unit (cat (doubles (+ +double_1 d)) (vec-cross-3d a b))))))
 
 (defun quat-slerp (a b t)
 	; (quat-slerp a b t) -> doubles
@@ -159,11 +158,9 @@
 				(nums-sub (doubles +double_0 +double_1 +double_0) (nums-scale forward fy)))
 			uu (nums-dot up up)))
 	(setq up (nums-scale up (recip (sqrt uu))))
-	(bind '(ux uy uz) up)
 	;back, -forward, and right, up across back
-	(defq bx (neg fx) by (neg fy) bz (neg fz))
-	(quat-axes-turn (doubles (- (* uy bz) (* uz by)) (- (* uz bx) (* ux bz)) (- (* ux by) (* uy bx)))
-		up (doubles bx by bz)))
+	(defq back (nums-scale forward +double_-1))
+	(quat-axes-turn (vec-cross-3d up back) up back))
 
 ;module
 (export-symbols

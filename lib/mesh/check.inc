@@ -41,9 +41,7 @@
 	(defq b (* t 3 stride)
 		p0 (slice verts b (+ b 3)) e1 (nums-sub (slice verts (+ b stride) (+ b stride 3)) p0)
 		e2 (nums-sub (slice verts (+ b stride stride) (+ b stride stride 3)) p0))
-	(doubles (- (* (second e1) (third e2)) (* (third e1) (second e2)))
-		(- (* (third e1) (first e2)) (* (first e1) (third e2)))
-		(- (* (first e1) (second e2)) (* (second e1) (first e2)))))
+	(vec-cross-3d e1 e2))
 
 (defun mesh-flat? (verts t stride)
 	; (mesh-flat? verts t stride) -> :t | :nil

@@ -19,6 +19,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
+(import "././math/vector.inc")
 (import "././collections/fmap.inc")
 
 ;module
@@ -76,9 +77,7 @@
 		(cond
 			((not was) (def this :was (cat forward)))
 			((> (sqrt (nums-dot (defq d (nums-sub forward was)) d)) +frame_log_turn)
-				(bind '(fx fy fz) forward)
-				(bind '(ux uy uz) up)
-				(defq n (nums-dot d up) w (nums-dot d (doubles (- (* fy uz) (* fz uy)) (- (* fz ux) (* fx uz)) (- (* fx uy) (* fy ux)))))
+				(defq n (nums-dot d up) w (nums-dot d (vec-cross-3d forward up)))
 				(if (< (* n (get :nod_way this)) +double_0) (. this :add :nods))
 				(if (< (* w (get :sway_way this)) +double_0) (. this :add :sways))
 				(def this :nod_way n :sway_way w :was (cat forward))))

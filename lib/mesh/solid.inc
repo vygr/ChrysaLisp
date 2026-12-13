@@ -49,10 +49,7 @@
 	;points, by the cross of their diagonals, so a face with a corner of
 	;its own twice, a triangle, is known as well
 	(defq e (nums-sub c a) g (nums-sub d b))
-	(>= (+ (* (first out) (- (* (second e) (third g)) (* (third e) (second g))))
-			(* (second out) (- (* (third e) (first g)) (* (first e) (third g))))
-			(* (third out) (- (* (first e) (second g)) (* (second e) (first g)))))
-		+double_0))
+	(>= (vec-dot out (vec-cross-3d e g)) +double_0))
 
 (defun solid-face (s a b c d n0 n1 attrs_a attrs_b attrs_c attrs_d &optional out)
 	; (solid-face s a b c d n0 n1 attrs_a attrs_b attrs_c attrs_d [out])

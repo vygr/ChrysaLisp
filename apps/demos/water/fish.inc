@@ -136,9 +136,7 @@
 	;a fish's up and its side, swimming a way of length 1: level across,
 	;its up the world's side of it, so way, up and side are its x, y and z
 	(defq side (vec-unit (doubles (neg (third way)) +double_0 (first way)) +fish_ahead)
-		up (vec-unit (doubles (- (* (second side) (third way)) (* (third side) (second way)))
-			(- (* (third side) (first way)) (* (first side) (third way)))
-			(- (* (first side) (second way)) (* (second side) (first way)))) +fish_ahead))
+		up (vec-unit (vec-cross-3d side way) +fish_ahead))
 	(if (< (second up) +double_0) (list (nums-scale up +double_-1) (nums-scale side +double_-1)) (list up side)))
 
 (defun fish-turn (turn way)
@@ -201,9 +199,7 @@
 	; (ray-corner s t e) -> doubles
 	;a corner of a ray's sheet, its normal of the slope there
 	(defq p (ray-at s t) a (nums-sub (ray-at (+ s e) t) p) b (nums-sub (ray-at s (+ t e)) p))
-	(bind '(ax ay az) a)
-	(bind '(bx by bz) b)
-	(defq n (vec-unit (doubles (- (* ay bz) (* az by)) (- (* az bx) (* ax bz)) (- (* ax by) (* ay bx))) +fish_ahead))
+	(defq n (vec-unit (vec-cross-3d a b) +fish_ahead))
 	(if (< (second n) +double_0) (setq n (nums-scale n +double_-1)))
 	(fish-corner p n))
 
