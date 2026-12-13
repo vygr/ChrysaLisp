@@ -39,7 +39,7 @@
 ;nearest place being its own corner, the grid round it of a mesh's
 ;triangles of many sizes; and its own normal, but for the rounding of
 ;making one already whole whole again
-(defq ball (push (floats) (mesh-corners-smooth (Mesh-sphere +double_1 12))) on_itself (mesh-morph ball ball))
+(defq ball (mesh-corners-smooth (Mesh-sphere +double_1 12)) on_itself (mesh-morph ball ball))
 (assert-true "a mesh morphed onto itself, each corner its own place and normal"
 	(not (some! (lambda ()
 			(defq at (* (!) 13))

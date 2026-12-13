@@ -89,21 +89,22 @@
 	(memoize count (reduce! (# (push %0 (!))) '() (nums) 0 count) 11))
 
 (defun mesh-corners (mesh)
-	; (mesh-corners mesh) -> str
+	; (mesh-corners mesh) -> floats
 	;a mesh as the shaders want it. A face is lit flat, so a vertex that
 	;faces share is a vertex of its own for each of them, where it is and
 	;then the normal of that face, 7 numbers. The triangles are then just
-	;the vertices in the order they come. It is the bytes of the numbers,
-	;as they go in a message to a child that draws.
+	;the vertices in the order they come. A floats, as every mesh tool
+	;takes it; its bytes for a message are (shader-verts-str) of it, made
+	;where it is sent.
 	(defq verts (. mesh :get_verts) norms (. mesh :get_norms) out (list (slice verts 0 0)))
 	(each (lambda ((i0 i1 i2 in))
 			(defq n (slice norms (* in +vec3_size) (* (inc in) +vec3_size)))
 			(each (# (push out (slice verts (* %0 +vec4_size) (* (inc %0) +vec4_size)) n))
 				(list i0 i1 i2))) (partition (. mesh :get_tris) +tri_size))
-	(shader-verts-str (apply (const cat) out)))
+	(shader-verts (apply (const cat) out)))
 
 (defun mesh-corners-smooth (mesh)
-	; (mesh-corners-smooth mesh) -> str
+	; (mesh-corners-smooth mesh) -> floats
 	;a mesh as the shaders want it, lit smooth. The normal at a vertex is
 	;that of all the faces that share it, taken together, so a face shades
 	;from corner to corner and a ball of faces is round
@@ -121,17 +122,14 @@
 	(each (lambda ((i0 i1 i2 in))
 			(each (# (push out (slice verts (* %0 +vec4_size) (* (inc %0) +vec4_size)) (elem-get sums %0)))
 				(list i0 i1 i2))) tris)
-	(shader-verts-str (apply (const cat) out)))
+	(shader-verts (apply (const cat) out)))
 
 (defun mesh-ball (mesh)
 	; (mesh-ball mesh) -> (centre radius)
 	;a ball that the mesh is inside, the middle of its box and how far
 	;the furthest vertex is from there
-	(defq verts (partition (nums-convert (. mesh :get_verts) (doubles)) +vec4_size)
-		lo (reduce (const nums-min) verts) hi (reduce (const nums-max) verts)
-		centre (nums-scale (nums-add lo hi) +double_1/2) far +double_0)
-	(each (# (defq d (nums-sub %0 centre)) (setq far (max far (nums-dot d d)))) verts)
-	(list (cat (slice centre 0 3) (doubles +double_1)) (sqrt far)))
+	(bind '(centre far) (vec-bounds-ball (partition (nums-convert (. mesh :get_verts) (doubles)) +vec4_size)))
+	(list (cat (slice centre 0 3) (doubles +double_1)) far))
 
 (defun ball-rows (centre radius mat4x4_obj mat4x4_frust height)
 	; (ball-rows centre radius mat4x4_obj mat4x4_frust height) -> (y y1)
@@ -260,7 +258,7 @@
 					(unless (eql (get :corners_of object) (defq mesh (. object :get_mesh)))
 						(def object :corners_of mesh :corners_id (length meshes)
 							:ball (mesh-ball mesh))
-						(push meshes (if (def? :smooth object) (mesh-corners-smooth mesh) (mesh-corners mesh))))
+						(push meshes (shader-verts-str (if (def? :smooth object) (mesh-corners-smooth mesh) (mesh-corners mesh)))))
 					(bind '(centre radius) (get :ball object))
 					;its color, then how much of it there is, as the pixel
 					;shader has it

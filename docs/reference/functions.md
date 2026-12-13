@@ -1709,7 +1709,8 @@ three turn as the world's do
 (bake-ball points verts stride) -> (centre radius volume)
 
 the less of two balls the points are in: round the middle of their
-box out to the furthest, and Ritter's, (vec-bounds-sphere)
+box out to the furthest, (vec-bounds-ball), and Ritter's,
+(vec-bounds-sphere)
 ```
 
 ### bake-box
@@ -1724,14 +1725,15 @@ sizes, none less than +bake_thin of the most, and its volume
 ### bake-mesh
 
 ```code
-(bake-mesh verts stride [centred]) -> str
+(bake-mesh verts stride [centred shape]) -> str
 
 a mesh's shape baked where the mesh is made, its bytes, (bake-str),
 to send with the mesh: verts a floats, stride the numbers of a vertex,
 its x y z first, and how far the mesh reaches from the middle of its
 bound. centred, the mesh is moved, in place, so the middle of its
 bound is its own, a thing of it then tumbling about its middle, the
-shape's middle 0
+shape's middle 0. shape, what (bound-bake) gave of these vertices
+already, not baked again
 ```
 
 ### bake-mul
@@ -9625,19 +9627,20 @@ the furthest vertex is from there
 ### mesh-corners
 
 ```code
-(mesh-corners mesh) -> str
+(mesh-corners mesh) -> floats
 
 a mesh as the shaders want it. A face is lit flat, so a vertex that
 faces share is a vertex of its own for each of them, where it is and
 then the normal of that face, 7 numbers. The triangles are then just
-the vertices in the order they come. It is the bytes of the numbers,
-as they go in a message to a child that draws.
+the vertices in the order they come. A floats, as every mesh tool
+takes it; its bytes for a message are (shader-verts-str) of it, made
+where it is sent.
 ```
 
 ### mesh-corners-smooth
 
 ```code
-(mesh-corners-smooth mesh) -> str
+(mesh-corners-smooth mesh) -> floats
 
 a mesh as the shaders want it, lit smooth. The normal at a vertex is
 that of all the faces that share it, taken together, so a face shades
@@ -23849,6 +23852,15 @@ an angle as one of more than -pi and no more than pi
 
 ```code
 (vec-bounds-3d verts [stride]) -> (min_v3 max_v3)
+```
+
+### vec-bounds-ball
+
+```code
+(vec-bounds-ball points) -> (centre radius)
+
+a ball a list of points is in, each a vector, doubles or floats: the
+middle of their box, out to the furthest of them
 ```
 
 ### vec-bounds-sphere

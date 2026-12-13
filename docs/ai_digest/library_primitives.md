@@ -1137,12 +1137,15 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(path-svg d) -> commands`
 
-*	**`vec-bounds-2d` / `vec-bounds-3d` / `vec-bounds-sphere`**: Bounding
+*	**`vec-bounds-2d` / `vec-bounds-3d` / `vec-bounds-ball` /
+	`vec-bounds-sphere`**: Bounding
 	volume calculations.
 
 	*	`(vec-bounds-2d paths) -> (min_v2 max_v2)`
 
 	*	`(vec-bounds-3d verts [stride]) -> (min_v3 max_v3)`
+
+	*	`(vec-bounds-ball points) -> (centre radius)`
 
 	*	`(vec-bounds-sphere verts [stride]) -> (center_v3 radius)`
 
@@ -1609,7 +1612,7 @@ matrices, and more vector helpers.
 *	**`mesh-corners` / `mesh-corners-smooth`**: A mesh as the shaders want
 	it, lit flat or smooth, `lib/math/scene.inc`.
 
-	*	`(mesh-corners mesh) -> str`
+	*	`(mesh-corners mesh) -> floats`
 
 *	**`Scene` methods**: `(. scene :render canvas size left right top bottom
 	near far mode)`, `:draw` `:draws` `:mesh` `:set_shaders`; a node's

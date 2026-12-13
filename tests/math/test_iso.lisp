@@ -37,4 +37,4 @@
 (assert-eq "a rock, so many vertices and triangles" "3440 6864"
 	(str (length (. rock :get_verts)) " " (length (. rock :get_tris))))
 (assert-eq "a rock, its mesh to the bit" "ed5dc49659f148e18a054213d45c987743471b4cf1ce13fc7eab5f598ed5abca"
-	(iso-test-hex (sha256 (mesh-corners-smooth rock))))
+	(iso-test-hex (sha256 (shader-verts-str (mesh-corners-smooth rock)))))

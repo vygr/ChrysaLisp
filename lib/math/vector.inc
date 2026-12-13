@@ -246,6 +246,15 @@
 			(vec-max %0 max_v max_v)) (partition verts stride))
 	(list min_v max_v))
 
+(defun vec-bounds-ball (points)
+	; (vec-bounds-ball points) -> (centre radius)
+	;a ball a list of points is in, each a vector, doubles or floats: the
+	;middle of their box, out to the furthest of them
+	(defq lo (reduce (const nums-min) points) hi (reduce (const nums-max) points)
+		centre (vec-scale (vec-add lo hi) (if (floats?? lo) +float_1/2 +double_1/2)) far (- (first lo) (first lo)))
+	(each (# (defq d (vec-sub %0 centre)) (setq far (max far (vec-dot d d)))) points)
+	(list centre (sqrt far)))
+
 (defun vec-bounds-sphere (verts &optional stride)
 	; (vec-bounds-sphere verts [stride]) -> (center_v3 radius)
 	;of the class of verts, doubles or floats, a half of that class

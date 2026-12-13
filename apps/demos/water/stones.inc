@@ -214,10 +214,10 @@
 	;a kind of stone at a level of detail, its corners, each where it is
 	;and its normal, lit smooth; fine, 0 near to, 1 further off, 2 far off
 	(defq picks (iso-picks (+ 7919 (* kind 104729)) 80) size (elem-get +stone_sizes fine))
-	(push (floats) (mesh-corners-smooth (Mesh-iso (cond
+	(mesh-corners-smooth (Mesh-iso (cond
 		((< kind +sandstones) (Iso-sandstone size picks (>= kind +slabs)))
 		((< kind (+ +sandstones +boulders)) (boulder-iso size picks))
-		((Iso-columns (* size 2) picks))) +double_0))))
+		((Iso-columns (* size 2) picks))) +double_0)))
 
 (defun stone-mesh (kind fine)
 	; (stone-mesh kind fine) -> floats

@@ -97,7 +97,7 @@
 	; (crown-corners kind fine) -> floats
 	;a kind's crown at a level of detail, its triangles' corners, each x y
 	;z w and a normal, seven
-	(push (floats) (mesh-corners-smooth (Mesh-iso (tree-crown kind (elem-get +tree_sizes fine)) +double_0))))
+	(mesh-corners-smooth (Mesh-iso (tree-crown kind (elem-get +tree_sizes fine)) +double_0)))
 
 (defun tree-unit (kind fine)
 	; (tree-unit kind fine) -> floats

@@ -108,11 +108,9 @@
 (defun bake-ball (points verts stride)
 	; (bake-ball points verts stride) -> (centre radius volume)
 	;the less of two balls the points are in: round the middle of their
-	;box out to the furthest, and Ritter's, (vec-bounds-sphere)
-	(defq lo (reduce (const nums-min) points) hi (reduce (const nums-max) points)
-		mid (nums-scale (nums-add lo hi) +double_1/2) far +double_0)
-	(each (# (defq d (nums-sub %0 mid)) (setq far (max far (nums-dot d d)))) points)
-	(setq far (sqrt far))
+	;box out to the furthest, (vec-bounds-ball), and Ritter's,
+	;(vec-bounds-sphere)
+	(bind '(mid far) (vec-bounds-ball points))
 	(bind '(ritter_mid ritter_r) (vec-bounds-sphere verts stride))
 	(if (< ritter_r far) (setq mid (apply (const doubles) ritter_mid) far ritter_r))
 	(list mid far (* +bake_ball far far far)))
@@ -181,15 +179,16 @@
 				(list :box (elem-get v 9) (elem-get v 10) (elem-get v 11))))
 		(elem-get v 12)))
 
-(defun bake-mesh (verts stride &optional centred)
-	; (bake-mesh verts stride [centred]) -> str
+(defun bake-mesh (verts stride &optional centred shape)
+	; (bake-mesh verts stride [centred shape]) -> str
 	;a mesh's shape baked where the mesh is made, its bytes, (bake-str),
 	;to send with the mesh: verts a floats, stride the numbers of a vertex,
 	;its x y z first, and how far the mesh reaches from the middle of its
 	;bound. centred, the mesh is moved, in place, so the middle of its
 	;bound is its own, a thing of it then tumbling about its middle, the
-	;shape's middle 0
-	(bind '(mid turn bound) (defq shape (bound-bake verts stride)))
+	;shape's middle 0. shape, what (bound-bake) gave of these vertices
+	;already, not baked again
+	(bind '(mid turn bound) (setd shape (bound-bake verts stride)))
 	(bind '(mx my mz) mid)
 	(defq d (nums-convert verts (doubles)) far +double_0)
 	(each! (lambda ()

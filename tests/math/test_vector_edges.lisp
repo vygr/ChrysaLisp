@@ -219,3 +219,9 @@
 (assert-true "a copy of it" (nql (weak-ref (vec-unit (doubles +double_0 +double_0 +double_0) ve_up)) (weak-ref ve_up)))
 (assert-true "lerp a quarter" (eql (vec-lerp ve_x ve_y +double_1/4) (doubles (const (n2d 0.75)) +double_1/4 +double_0)))
 (assert-true "lerp into its own first" (eql (vec-lerp (defq ve_in (cat ve_x)) ve_y +double_1/4 ve_in) (vec-lerp ve_x ve_y +double_1/4)))
+
+;a ball a list of points is in: the middle of their box, out to the furthest
+(defq ve_ball (vec-bounds-ball (list (doubles +double_0 +double_0 +double_0) (doubles +double_4 +double_0 +double_0)
+	(doubles +double_2 +double_3 +double_0))))
+(assert-true "its middle the box's" (every (const =) (first ve_ball) (doubles +double_2 (const (n2d 1.5)) +double_0)))
+(assert-true "out to the furthest" (= (second ve_ball) (const (n2d 2.5))))

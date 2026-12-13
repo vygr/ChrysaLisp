@@ -8,7 +8,7 @@
 
 (defun make-part (key mbox num flat command)
 	(defq mesh (exec (first (read (string-stream command))))
-		verts (if flat (mesh-corners mesh) (mesh-corners-smooth mesh))
+		verts (shader-verts-str (if flat (mesh-corners mesh) (mesh-corners-smooth mesh)))
 		reply (setf-> (str-alloc (+ +part_reply_size (length verts)))
 			(+job_reply_key key)
 			(+part_reply_num num)))
