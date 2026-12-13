@@ -1989,7 +1989,7 @@
 	;that way, under 0 if apart, to overlap, :d12, if it is the first way,
 	;else the less of it and overlap; and how far apart they are, squared,
 	;added to dist2, :d14. No branch but for one over half round the world,
-	;as :doubles :box_near has it, seldom so. half a half, zero 0; trashes
+	;seldom so. half a half, zero 0; trashes
 	;:r10, :d11 :d13
 	(vp-rdef (whole) '(:r10))
 	(vp-ddef (half zero gap overlap work dist2) '(:d9 :d10 :d11 :d12 :d13 :d14))
@@ -2504,19 +2504,14 @@
 (defun pairs-sweep ()
 	;the bodies whose boxes meet the body due's, a, that it leads, to
 	;pairs_hit_at and pairs_hit_end: one in the grid looks only in its own
-	;cells and at the wide ones, one that is wide, or with no grid, at
-	;every body. The registers of (pairs-cand)
+	;cells and at the wide ones, one that is wide at every body, each by
+	;the one test, (pairs-cand). The registers of (pairs-cand)
 	(vp-rdef (out centres halfs ranks stamps wrap due) '(:r0 :r1 :r2 :r3 :r4 :r5 :r11))
-	(vp-rdef (a base at box) '(:r0 :r1 :r0 :r3))
-	(vp-rdef (hits hit_at hit_end) '(:r0 :r1 :r2))
+	(vp-rdef (at box) '(:r0 :r3))
+	(vp-rdef (hit_at) '(:r1))
+	(vp-rdef (flags wide item n) '(:r8 :r9 :r7 :r11))
 	(vp-ddef (cx cy cz ex ey ez wx wy wz half zero))
 	(vp-ddef (reaches) '(:d15))
-	(assign '((:rsp grid_on)) `(,base))
-	(gotoif `(,base = 0) 'sweep_all)
-	(assign '((:rsp grid_flags)) `(,base))
-	(vp-shl-cr (log2 +long_size) a)
-	(vp-load-rrr base a base)
-	(gotoif `(,base /= 0) 'sweep_all)
 	(grid-stamp)
 	;its box, the wrap, a half and 0
 	(assign '((:rsp pairs_centres) (:rsp grid_g_sizes) (:rsp pairs_a) (:rsp pairs_wrap_obj)) `(,centres ,halfs ,due ,wrap))
@@ -2533,25 +2528,34 @@
 	(meet-const (n2d 0.5) half)
 	(meet-const (n2d 0) zero)
 	(pairs-round due reaches)
-	(grid-range due)
-	(assign '((:rsp pairs_hits) (:rsp pairs_ranks) (:rsp grid_stamps)) `(,out ,ranks ,stamps))
-	(assign `((,out +array_begin)) `(,out))
-	(grid-cells 'sweep_x 'sweep_y 'sweep_z (lambda ()
-		(grid-run 'sweep_run 'sweep_next (lambda () (pairs-cand 'sweep_next "sweep")) (const pairs-own))))
-	(grid-each 'sweep_wide 'sweep_wide_next 'grid_wide 'grid_wides (lambda () (pairs-cand 'sweep_wide_next "wide"))
-		(const pairs-own))
+	;is it wide, filed in no cell
+	(assign '((:rsp grid_flags)) `(,flags))
+	(vp-cpy-rr due wide)
+	(vp-shl-cr (log2 +long_size) wide)
+	(vp-load-rrr flags wide wide)
+	(vpif `(,wide /= 0))
+		;every body there is, in turn
+		(assign '((:rsp pairs_hits) (:rsp pairs_ranks) (:rsp grid_stamps)) `(,out ,ranks ,stamps))
+		(assign `((,out +array_begin)) `(,out))
+		(pairs-own)
+		(vp-xor-rr item item)
+		(loop-start)
+			(pairs-cand 'sweep_all_next "all")
+		(vp-label 'sweep_all_next)
+			(vp-add-cr 1 item)
+		(loop-until `(,item = ,n))
+	(else)
+		(grid-range due)
+		(assign '((:rsp pairs_hits) (:rsp pairs_ranks) (:rsp grid_stamps)) `(,out ,ranks ,stamps))
+		(assign `((,out +array_begin)) `(,out))
+		(grid-cells 'sweep_x 'sweep_y 'sweep_z (lambda ()
+			(grid-run 'sweep_run 'sweep_next (lambda () (pairs-cand 'sweep_next "sweep")) (const pairs-own))))
+		(grid-each 'sweep_wide 'sweep_wide_next 'grid_wide 'grid_wides (lambda () (pairs-cand 'sweep_wide_next "wide"))
+			(const pairs-own))
+	(endif)
 	(assign '((:rsp pairs_hits)) `(,hit_at))
 	(assign `((,hit_at +array_begin)) `(,hit_at))
-	(assign `(,hit_at ,out) '((:rsp pairs_hit_at) (:rsp pairs_hit_end)))
-	(goto 'swept)
-(vp-label 'sweep_all)
-	;one that is wide, or with no grid, at every body
-	(call :doubles :box_near '((:rsp pairs_hits) (:rsp pairs_centres_obj) (:rsp pairs_sizes_obj) (:rsp pairs_wrap_obj) (:rsp pairs_a)) `(,hits))
-	(assign `((,hits +array_begin) (,hits +array_length)) `(,hit_at ,hit_end))
-	(vp-shl-cr (log2 +long_size) hit_end)
-	(vp-add-rr hit_at hit_end)
-	(assign `(,hit_at ,hit_end) '((:rsp pairs_hit_at) (:rsp pairs_hit_end)))
-(vp-label 'swept))
+	(assign `(,hit_at ,out) '((:rsp pairs_hit_at) (:rsp pairs_hit_end))))
 
 (defun pairs-next ()
 	;the next of the hits, b, on to the end of hit_loop if none are left;
@@ -2780,8 +2784,8 @@
 	;box square to the world meets its, that it leads, its rank the
 	;greater: of those in its own cells of the grid and the wide ones, the
 	;grid as (collide-file) made it of these bodies, or, one that is wide
-	;itself, and all with no grid, :nil, of every body, by :doubles
-	;:box_near; each of a type the other's mask has, a sense's
+	;itself, of every body, by the same test; each of a type the other's
+	;mask has, a sense's
 	;alone, as a sense is met by nothing, not of one owner, not both
 	;sensors; the way between them round the world where it
 	;wraps; their bounds met by meet-core, a the less, b the greater, how
@@ -2869,24 +2873,22 @@
 	;room in hits for every body the sweep may find, and what is found
 	(call :nums :set_cap '(:r13 :r14) '(:r0) :r2)
 	(call :list :create :nil '((:rsp pairs_out)))
-	;the grid, if there is one, as made of these bodies, and a stamp each
+	;the grid, as made of these bodies, and a stamp each: there is no
+	;sweep without one
 	(assign '((:rsp pairs_args) (:rsp pairs_this)) '(:r1 :r0))
 	(assign '((:r1 +array_begin)) '(:r1))
 	(vp-load-rcr :r1 (* 17 +long_size) :r2)
 	(assign '((:r0 +lisp_sym_nil)) '(:r3))
-	(vp-xor-rr :r4 :r4)
-	(assign '(:r4) '((:rsp grid_on)))
-	(vpif '(:r2 /= :r3))
-		(grid-bind :r2 'error_out)
-		(grid-read 'error_out)
-		(assign '((:rsp grid_built) (:rsp pairs_n)) '(:r1 :r2))
-		(gotoif '(:r1 /= :r2) 'error_out)
-		(grid-stamps)
-		(assign '((:rsp pairs_sizes_obj)) '(:r1))
-		(assign '((:r1 +array_begin)) '(:r1))
-		(vp-cpy-cr 1 :r2)
-		(assign '(:r1 :r2) '((:rsp grid_g_sizes) (:rsp grid_on)))
-	(endif)
+	(gotoif '(:r2 = :r3) 'error_out)
+	(grid-bind :r2 'error_out)
+	(grid-read 'error_out)
+	(assign '((:rsp grid_built) (:rsp pairs_n)) '(:r1 :r2))
+	(gotoif '(:r1 /= :r2) 'error_out)
+	(grid-stamps)
+	(assign '((:rsp pairs_sizes_obj)) '(:r1))
+	(assign '((:r1 +array_begin)) '(:r1))
+	(vp-cpy-cr 1 :r2)
+	(assign '(:r1 :r2) '((:rsp grid_g_sizes) (:rsp grid_on)))
 	;what is kept, if any is: a nums a body, or not, as many as the bodies
 	(assign '((:rsp pairs_args) (:rsp pairs_this)) '(:r1 :r0))
 	(assign '((:r1 +array_begin)) '(:r1))

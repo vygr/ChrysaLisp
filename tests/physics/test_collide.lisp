@@ -597,7 +597,12 @@
 (assert-error "kept that is no list"
 	(collide-pairs (get :flat c_k) (get :flat_sizes c_k) (get :flat_reaches c_k) (get :flat_ranks c_k) (get :wrap c_k) 0
 		(get :flat_types c_k) (get :flat_owners c_k) (get :flat_halfs c_k) (get :flat_turns c_k) (get :flat_turned c_k)
-		(get :hits c_k) (nums) 0 (nums) (list) (nums) :nil (nums) :nil :nil (get :flat_masks c_k))
+		(get :hits c_k) (nums) 0 (nums) (list) (nums) (get :broad c_k) (nums) :nil :nil (get :flat_masks c_k))
+	{(collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits kinds nk routes gathers things grid kept block movers masks)})
+(assert-error "no grid, there is no sweep without one"
+	(collide-pairs (get :flat c_k) (get :flat_sizes c_k) (get :flat_reaches c_k) (get :flat_ranks c_k) (get :wrap c_k) 0
+		(get :flat_types c_k) (get :flat_owners c_k) (get :flat_halfs c_k) (get :flat_turns c_k) (get :flat_turned c_k)
+		(get :hits c_k) (nums) 0 (nums) (list) (nums) :nil :nil :nil :nil (get :flat_masks c_k))
 	{(collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits kinds nk routes gathers things grid kept block movers masks)})
 
 ;a look is one call in VP, collide-within: what Lisp gives it checked
