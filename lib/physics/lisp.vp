@@ -610,6 +610,144 @@
 
 (def-func-end)
 
+;the frame of flock: near squared
+(structure flock 0
+	(ptr this args)
+	(long nn))
+
+(def-func (path-to-absolute "./flock"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;(move-flock kept thing near places vels middle velocity push) -> num
+	;what a flock steers by, lib/physics/world.inc's (:flock), in one go:
+	;of the things kept, thing itself not one of them, how many, their
+	;middle and their mean velocity, and the push away from those nearer
+	;than near, each the way from it times near over the square of how
+	;far, the sums as the Lisp had them. To middle, velocity and push,
+	;each a doubles of three; the count given, the three left 0 of none
+
+	(vp-rdef (argv k_at k_end thing places vels bodies other obj n at_p vtable check)
+		'(:r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11 :r12 :r13 :r14))
+	(vp-ddef (mx my mz vx vy vz px py pz dx dy dz dd w zero near))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 8)
+
+	(vp-alloc flock_size)
+	(assign '(:r0 :r1) '((:rsp flock_this) (:rsp flock_args)))
+	(assign '((:r1 +array_begin)) `(,argv))
+	;those kept, the thing, and near squared
+	(vp-load-rcr argv 0 obj)
+	(assign `((,obj +array_begin) (,obj +array_length)) `(,k_at ,k_end))
+	(vp-shl-cr (log2 +long_size) k_end)
+	(vp-add-rr k_at k_end)
+	(vp-load-rcr argv +long_size obj)
+	(assign `((,obj +num_value)) `(,thing))
+	(vp-load-rcr argv (* 2 +long_size) obj)
+	(assign `((,obj +num_value)) `(,near))
+	(vp-cpy-dd near w)
+	(vp-mul-dd near w)
+	(vp-store-drc w :rsp flock_nn)
+	;the places and the velocities, a velocity for each place
+	(vp-load-rcr argv (* 3 +long_size) places)
+	(vp-load-rcr argv (* 4 +long_size) vels)
+	(assign `((,places +array_length) (,vels +array_length)) `(,bodies ,obj))
+	(gotoif `(,obj < ,bodies) 'error_frame)
+	(assign `((,places +array_begin) (,vels +array_begin)) `(,places ,vels))
+	(assign `((@ ,(f-path :doubles :vtable))) `(,vtable))
+	;the thing's own place
+	(gotoif `(,thing < 0) 'error_frame)
+	(gotoif `(,thing >= ,bodies) 'error_frame)
+	(vp-cpy-rr thing other)
+	(vp-shl-cr (log2 +long_size) other)
+	(vp-load-rrr places other at_p)
+	(pull-vec at_p)
+	(vp-xor-rr n n)
+	(vp-cvt-rd n zero)
+	(vp-simd vp-cpy-dd `(,zero) `(,mx ,my ,mz ,vx ,vy ,vz ,px ,py ,pz))
+
+	(loop-start 'each_kept)
+		(breakif `(,k_at = ,k_end) 'each_kept)
+		(vp-load-rcr k_at 0 other)
+		(vp-add-cr +long_size k_at)
+		(continueif `(,other = ,thing) 'each_kept)
+		;a body there is
+		(gotoif `(,other < 0) 'error_frame)
+		(gotoif `(,other >= ,bodies) 'error_frame)
+		(vp-add-cr 1 n)
+		(vp-shl-cr (log2 +long_size) other)
+		;the way from it, and its place to the middle
+		(vp-load-rrr places other obj)
+		(pull-vec obj)
+		(each (lambda (d m)
+				(vp-load-rcd at_p (* (!) +long_size) d)
+				(vp-load-rcd obj (* (!) +long_size) w)
+				(vp-sub-dd w d)
+				(vp-add-dd w m))
+			`(,dx ,dy ,dz) `(,mx ,my ,mz))
+		;how far, squared
+		(vp-cpy-dd dx dd)
+		(vp-mul-dd dx dd)
+		(vp-cpy-dd dy w)
+		(vp-mul-dd dy w)
+		(vp-add-dd w dd)
+		(vp-cpy-dd dz w)
+		(vp-mul-dd dz w)
+		(vp-add-dd w dd)
+		;its velocity to the mean
+		(vp-load-rrr vels other obj)
+		(pull-vec obj)
+		(each (lambda (v)
+				(vp-load-rcd obj (* (!) +long_size) w)
+				(vp-add-dd w v))
+			`(,vx ,vy ,vz))
+		;nearer than near, and not where the thing is: the push away
+		(vp-load-rcd :rsp flock_nn w)
+		(vpif `(,dd > ,zero) `(,dd < ,w))
+			(vp-cpy-dd near w)
+			(vp-div-dd dd w)
+			(vp-simd vp-mul-dd `(,w) `(,dx ,dy ,dz))
+			(vp-simd vp-add-dd `(,dx ,dy ,dz) `(,px ,py ,pz))
+		(endif)
+	(loop-end)
+
+	;the middle and the mean, over how many
+	(vpif `(,n /= 0))
+		(vp-cvt-rd n w)
+		(vp-cpy-cr 1 other)
+		(vp-cvt-rd other dd)
+		(vp-div-dd w dd)
+		(vp-simd vp-mul-dd `(,dd) `(,mx ,my ,mz ,vx ,vy ,vz))
+	(endif)
+	(each (lambda (i sums)
+			(vp-load-rcr argv (* i +long_size) obj)
+			(pull-vec obj)
+			(vp-simd vp-store-drc sums `(,obj) `(0 ,+long_size ,(* 2 +long_size))))
+		'(5 6 7) (list (list mx my mz) (list vx vy vz) (list px py pz)))
+
+	(call :num :create `(,n) '(:r1))
+	(assign '((:rsp flock_this)) '(:r0))
+	(exit '(:r0 :r1))
+	(vp-free flock_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp flock_this) (:rsp flock_args)) '(:r0 :r1))
+	(vp-free flock_size)
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(move-flock kept thing near places vels middle velocity push)" +error_msg_wrong_types))
+	(signature '(:NUMS :NUM :DOUBLE :LIST :LIST :DOUBLES :DOUBLES :DOUBLES))
+
+(def-func-end)
+
 ;the frame of extent and meet, lib/physics/collide.inc: of each of two
 ;bounds, its kind, 0 a ball, 1 a box, its reach or its half sizes, and its
 ;turn, if it has one; the way from the first to the second; what one ball

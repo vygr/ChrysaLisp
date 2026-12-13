@@ -704,7 +704,8 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	by `Touches`, `lib/physics/touch.inc`: only as a new thing comes in to
 	what a body touches, never as one goes. The heavy parts are natives
 	of `lib/physics/lisp.vp`: `move-step`, `move-hit`, all of the Mover's
-	`:hit`, `move-attract`, the pulls of a step; `collide-file`, the grid,
+	`:hit`, `move-attract`, the pulls of a step, `move-flock`, what a
+	flock steers by, of a kept sense; `collide-file`, the grid,
 	`collide-pairs`, the sweep, `collide-look`, `collide-within`,
 	`collide-cast` and `collide-view`, the looks, a cast in pieces of
 	four cells, the nearest first, done at the first its best is met in,

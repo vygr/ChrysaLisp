@@ -279,21 +279,12 @@
 		;itself not one of them, the middle of them, their mean velocity,
 		;and the push away from those nearer than near, each the more the
 		;nearer, near at a touch. :nil with none. A boid turns to the mean
-		;velocity, toward the middle, and along the push, by weights its own
-		(defq mover (get :mover this) at (. mover :place thing) n 0 nn (* near near)
-			middle (doubles +double_0 +double_0 +double_0) velocity (doubles +double_0 +double_0 +double_0)
-			push (doubles +double_0 +double_0 +double_0))
-		(each (lambda (other)
-				(unless (= other thing)
-					(++ n)
-					(defq p (. mover :place other) d (nums-sub at p) dd (nums-dot d d))
-					(nums-add middle p middle)
-					(nums-add velocity (. mover :velocity other) velocity)
-					(and (> dd +double_0) (< dd nn) (nums-add push (nums-scale d (/ near dd)) push))))
-			kept)
-		(when (> n 0)
-			(defq k (recip (n2d n)))
-			(list n (nums-scale middle k middle) (nums-scale velocity k velocity) push)))
+		;velocity, toward the middle, and along the push, by weights its
+		;own. All of it in VP, (move-flock)
+		(defq mover (get :mover this) middle (doubles +double_0 +double_0 +double_0)
+			velocity (doubles +double_0 +double_0 +double_0) away (doubles +double_0 +double_0 +double_0)
+			n (move-flock kept thing near (get :places mover) (get :vels mover) middle velocity away))
+		(if (> n 0) (list n middle velocity away)))
 
 	(defmethod :fix (group kind place shape &rest props)
 		; (. physics :fix group kind place shape :type t [:mask m :scale s :turn q]) -> id
@@ -424,6 +415,12 @@
 	(defmethod :bound (thing)
 		; (. physics :bound thing) -> bound
 		(. (get :collide this) :bound (elem-get (get :bodies this) thing)))
+
+	(defmethod :reach (thing)
+		; (. physics :reach thing) -> double
+		;how far a thing's bound reaches round its middle at most, however
+		;it is turned: what a handler gives the Mover's hit of each
+		(. (get :collide this) :reach (elem-get (get :bodies this) thing)))
 
 	(defmethod :aabb (thing)
 		; (. physics :aabb thing) -> (lo hi)

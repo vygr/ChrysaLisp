@@ -166,6 +166,40 @@
 	;a turn of its own, fit, after another, either :nil for none
 	(cond ((not fit) turn) ((not turn) fit) ((quat-mul turn fit))))
 
+(defun collide-body (this centre bound type sensor turn mask)
+	; (collide-body collide centre bound type sensor turn mask) -> id
+	;a body made, (:add), not yet filed for the sweep: what makes it files
+	;it the once, (:reflat), when all of it is said
+	(defq id (if (nempty? (get :free this)) (pop (get :free this))
+			(each (# (push (get %0 this) :nil))
+				'(:centres :bounds :turns :extents :types :masks :owners :offsets :sensors :narrows :shapes :everys :fits :srcs :bases :kept))
+			(dec (length (get :centres this)))))
+	(elem-set (get :centres this) id centre)
+	(elem-set (get :bounds this) id bound)
+	(elem-set (get :turns this) id turn)
+	(elem-set (get :extents this) id (collide-extent bound turn))
+	(elem-set (get :types this) id (collide-bits type))
+	(elem-set (get :masks this) id (collide-bits (ifn mask -1)))
+	(elem-set (get :sensors this) id sensor)
+	(elem-set (get :narrows this) id :nil)
+	(elem-set (get :shapes this) id :nil)
+	(elem-set (get :everys this) id (get :every this))
+	id)
+
+(defun collide-attach (this owner centre offset bound type sensor turn fit mask)
+	; (collide-attach collide owner centre offset bound type sensor turn fit mask) -> id
+	;a body of an owner made, (:attach), not yet filed for the sweep
+	(defq id (collide-body this (if offset (nums-add centre (collide-world turn offset)) centre) bound type sensor
+		(collide-after turn fit) mask))
+	(elem-set (get :owners this) id owner)
+	(elem-set (get :offsets this) id (if offset (cat offset)))
+	(elem-set (get :fits this) id fit)
+	(if turn (. (get :owner_turns this) :insert owner turn))
+	(defq owned (get :owned this) ids (get :owner_ids this))
+	(push (. owned :memoize owner (const list)) id)
+	(unless (. ids :find owner) (. ids :insert owner (def this :owner_next (inc (get :owner_next this)))))
+	id)
+
 (defclass Collide (cell &optional wrap) :nil
 	; (Collide cell [wrap]) -> collide
 	;a world with a grid of cells so big, round so far each way if it wraps
@@ -198,11 +232,12 @@
 		:every 1 :call 0
 		;for the native pairs, collide-pairs: each body's centre, held, and
 		;the half sizes of its box square to the world, flat, three a body;
-		;its reach if it is a ball, -1 if not; its rank, which leads; its
+		;its reach if it is a ball, -1 if not,
+		;and how far its bound reaches round its middle, (:reach); its rank, which leads; its
 		;type and mask, 0 one gone; its owner's number, 0 none; a box's half
 		;sizes, three; its turn, four, and is it turned; and what the sweep
 		;finds, reused
-		:flat_centres (list) :flat_sizes (doubles) :flat_reaches (doubles) :flat_ranks (nums)
+		:flat_centres (list) :flat_sizes (doubles) :flat_reaches (doubles) :flat_rounds (doubles) :flat_ranks (nums)
 		:flat_types (nums) :flat_masks (nums) :flat_owners (nums) :flat_halfs (doubles) :flat_turns (doubles) :flat_turned (nums)
 		:hits (nums) :owner_ids (Fmap 31) :owner_next 0
 		;the routes of a world of kinds, (:routes): each body's kind, how
@@ -223,6 +258,7 @@
 		;a body's centre and half sizes for the native sweep as they are now,
 		;one gone no box meets
 		(defq src (get :flat_centres this) sizes (get :flat_sizes this) reaches (get :flat_reaches this)
+			rounds (get :flat_rounds this)
 			ranks (get :flat_ranks this) types (get :flat_types this) masks (get :flat_masks this) owners (get :flat_owners this)
 			halfs (get :flat_halfs this) turns (get :flat_turns this) turned (get :flat_turned this)
 			c (elem-get (get :centres this) id) e (elem-get (get :extents this) id)
@@ -232,6 +268,7 @@
 			(push src +collide_none)
 			(push sizes +collide_gone +collide_gone +collide_gone)
 			(push reaches +double_-1)
+			(push rounds +double_0)
 			(push ranks 0)
 			(push types 0)
 			(push masks 0)
@@ -249,6 +286,7 @@
 		(elem-set turned id (if (and c turn) 1 0))
 		(elem-set src id (ifn c +collide_none))
 		(elem-set reaches id (if (and c (eql (first bound) :sphere)) (second bound) +double_-1))
+		(elem-set rounds id (if c (collide-reach bound) +double_0))
 		;its rank: a leads b if a's is the less, as :leads? has it, a sensor
 		;first, then the one tested more often, then a big one, then the less;
 		;one gone none
@@ -258,15 +296,21 @@
 		(each! (lambda (v) (elem-set sizes (+ (* id 3) (!)) (if c v +collide_gone))) (list (ifn e +collide_none)))
 		;what the grid has of it is old: a look takes it as fresh, till there
 		;are too many, then the grid is
-		(unless (get :dirty this)
-			(if (> (length (push (get :fresh this) id)) +collide_fresh_most) (def this :dirty :t)))
+		(unless (or (get :dirty this) (find id (defq fresh (get :fresh this))))
+			(if (> (length (push fresh id)) +collide_fresh_most) (def this :dirty :t)))
 		this)
 
 	(defmethod :big? (id)
 		; (. collide :big? id) -> :t | :nil
 		;does a body reach more than half a cell: a big one leads a pair
 		;with a small one tested as often, (:leads?)
-		(> (collide-reach (elem-get (get :bounds this) id)) (* (get :cell this) +double_1/2)))
+		(> (elem-get (get :flat_rounds this) id) (* (get :cell this) +double_1/2)))
+
+	(defmethod :reach (id)
+		; (. collide :reach id) -> double
+		;how far from its centre a body's bound reaches at most, however
+		;turned, kept as it is shaped, (collide-reach) of its bound
+		(elem-get (get :flat_rounds this) id))
 
 	(defmethod :add (centre bound type &optional sensor turn mask)
 		; (. collide :add centre bound type [sensor turn mask]) -> id
@@ -275,21 +319,7 @@
 		;world if not said, and its mask, the types it meets, all if not
 		;said, -1. The centre is held, not copied: an app may move it in
 		;place, then (:refile)
-		(defq id (if (nempty? (get :free this)) (pop (get :free this))
-				(each (# (push (get %0 this) :nil))
-					'(:centres :bounds :turns :extents :types :masks :owners :offsets :sensors :narrows :shapes :everys :fits :srcs :bases :kept))
-				(dec (length (get :centres this)))))
-		(elem-set (get :centres this) id centre)
-		(elem-set (get :bounds this) id bound)
-		(elem-set (get :turns this) id turn)
-		(elem-set (get :extents this) id (collide-extent bound turn))
-		(elem-set (get :types this) id (collide-bits type))
-		(elem-set (get :masks this) id (collide-bits (ifn mask -1)))
-		(elem-set (get :sensors this) id sensor)
-		(elem-set (get :narrows this) id :nil)
-		(elem-set (get :shapes this) id :nil)
-		(elem-set (get :everys this) id (get :every this))
-		(. this :reflat id)
+		(. this :reflat (defq id (collide-body this centre bound type sensor turn mask)))
 		id)
 
 	(defmethod :attach (owner centre offset bound type &optional sensor turn fit mask)
@@ -299,16 +329,7 @@
 		;meeting its others; a box of a turn of its own in the owner, fit, as
 		;(bound-bake) gives, after the owner's. Of no offset, :nil, its centre
 		;is the owner's, held as it is
-		(defq id (. this :add (if offset (nums-add centre (collide-world turn offset)) centre) bound type sensor
-			(collide-after turn fit) mask))
-		(elem-set (get :owners this) id owner)
-		(elem-set (get :offsets this) id (if offset (cat offset)))
-		(elem-set (get :fits this) id fit)
-		(if turn (. (get :owner_turns this) :insert owner turn))
-		(defq owned (get :owned this) ids (get :owner_ids this))
-		(push (. owned :memoize owner (const list)) id)
-		(unless (. ids :find owner) (. ids :insert owner (def this :owner_next (inc (get :owner_next this)))))
-		(. this :reflat id)
+		(. this :reflat (defq id (collide-attach this owner centre offset bound type sensor turn fit mask)))
 		id)
 
 	(defmethod :remove (id)
@@ -430,7 +451,7 @@
 			;a ball about the thing's middle is the same however it is turned,
 			;and is not held
 			((and spin (or off (eql (first bound) :box)))
-				(defq id (. this :attach owner place :nil bound type sensor :nil :nil mask))
+				(defq id (collide-attach this owner place :nil bound type sensor :nil :nil mask))
 				(. this :hold id spin fit off)
 				id)
 			((. this :attach owner place off bound type sensor turn fit mask))))

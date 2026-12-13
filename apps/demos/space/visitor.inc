@@ -330,11 +330,11 @@
 						(defq arm (nums-sub centre visit_at) part_reach (collide-reach bound))
 						(each (lambda ((id depth way &ignore))
 								(. mover :hit visit_body (elem-get owners id) way depth part_reach
-									(collide-reach (. world :bound id)) :nil arm))
+									(. world :reach id) :nil arm))
 							(. world :within bound centre :nil :nil turn)))
 					parts)
 				(each (lambda ((id depth way &ignore))
-						(. mover :hit visit_body (elem-get owners id) way depth reach (collide-reach (. world :bound id))))
+						(. mover :hit visit_body (elem-get owners id) way depth reach (. world :reach id)))
 					(. world :near visit_at reach)))
 			(visitor-calm dt)
 			;its up eased toward what it wants: away from the rock it looks at, its

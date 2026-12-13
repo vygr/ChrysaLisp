@@ -124,7 +124,8 @@ docs/diagrams/move_hit.cwb
 A step is one loop over all the bodies, a native, `(move-step)`,
 `lib/physics/lisp.vp`, work skipped for numbers left as they were. Only a
 `:flow_fn` is Lisp, asked first of the bodies that want it. A hit,
-`(move-hit)`, and the pulls, `(move-attract)`, are natives too, so a
-world's bounce is never a call from Lisp. Each is held by
+`(move-hit)`, the pulls, `(move-attract)`, and what a flock steers by,
+`(move-flock)`, are natives too, so a world's bounce is never a call from
+Lisp. Each is held by
 `physics/test_move` to the sums of the Lisp it took over, to the bit. 450
 tumbling bodies are stepped in 6 microseconds on an M4, 0.12ms on a Pi 4.

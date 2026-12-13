@@ -239,6 +239,12 @@
 (defq +tw_close (n2d 0.0001))
 (defun tw-near? (a b) (< (reduce (lambda (m x) (max m (abs x))) (nums-sub a b) +double_0) +tw_close))
 (assert-eq "the two near it, not itself, the far one nor the stone" 2 (first tw_flock))
+;the native refuses what is no flock of this world
+(defq tw_flock_sig {(move-flock kept thing near places vels middle velocity push) wrong_types})
+(assert-error "a thing there is not" (. tw :flock 99999 tw_kept +double_3) tw_flock_sig)
+(assert-error "one kept there is not" (. tw :flock tw_f1 (nums 99999) +double_3) tw_flock_sig)
+(assert-error "nor one under 0" (. tw :flock tw_f1 (nums -1) +double_3) tw_flock_sig)
+(assert-error "kept that is a list" (. tw :flock tw_f1 (list tw_f1) +double_3) tw_flock_sig)
 (assert-true "their middle" (tw-near? (second tw_flock) (nums-scale (nums-add tw_p2 tw_p3) +double_1/2)))
 (assert-true "their mean velocity" (tw-near? (third tw_flock) (tw-at 0 0.5 0.5)))
 (defq tw_away (nums-sub (. tw_mover :place tw_f1) tw_p2))
@@ -258,3 +264,12 @@
 (defq tw_sense (. tw :sense tw_mid :heap +double_4))
 (. tw :remove tw_mid)
 (assert-eq "a thing gone, its senses with it" 0 (get :bodied tw))
+
+;how far a thing's bound reaches round its middle, kept as it is shaped
+(defq tw (Physics (tw-at 100 100 100) +double_8)
+	tw_a (. tw :add :rock (tw-at 10 10 10) tw_ball :scale +double_3 :type +type_a)
+	tw_b (. tw :add :rock (tw-at 30 10 10) (list :box +double_3 +double_4 (const (n2d 12))) :type +type_a))
+(assert-true "a ball's reach its size" (= (. tw :reach tw_a) +double_3))
+(assert-true "a box's its corner" (= (. tw :reach tw_b) (const (n2d 13))))
+(. tw :scale tw_a +double_2)
+(assert-true "kept as it is shaped again" (= (. tw :reach tw_a) +double_2))

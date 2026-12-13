@@ -32,6 +32,11 @@
 (ffi (path-to-absolute "./attract") move-attract)
 ; (move-attract pairs places vels kicks takes kin pulls both wrap reach soft k) -> :nil
 ;two bodies meeting, the bounce, grind, grip and shove of it, in VP
+(ffi (path-to-absolute "./flock") move-flock)
+; (move-flock kept thing near places vels middle velocity push) -> num
+;what a flock steers by, (. physics :flock), in VP: of the things kept,
+;thing not one of them, how many, and to the three doubles given their
+;middle, their mean velocity and the push away from those nearer than near
 (ffi (path-to-absolute "./hit") move-hit)
 ; (move-hit block a b way depth ra rb ease arm_a arm_b) -> closing
 

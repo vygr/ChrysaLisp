@@ -35,7 +35,7 @@
 	;how they all move and meet, lib/physics: the world of them, each rock
 	;a thing of it, its number its own, each buoy one after them, what the
 	;world was made of, its mover, and a frame's seconds for its pulls
-	physics :nil physics_of :nil mover :nil pull_pairs :nil meet_bounds :nil meet_bodies :nil meet_now 0
+	physics :nil physics_of :nil mover :nil pull_pairs :nil meet_now 0
 	+buoys 32 +buoys_at_swarms 20 +buoy_round (n2d 100) +buoy_close (n2d 24) +buoy_ease (n2d 1.5)
 	;how fast a rock's shove out of another is eased in, of what is left of
 	;it a second, so most of it in the frames before the pair meets again
@@ -399,8 +399,7 @@
 	;two rocks the world says touch, rocks-touch, each as far as its bound
 	;reaches: the pieces of a rock just broken parting, slowly, shoved
 	;apart but a little each time
-	(rocks-touch i (collide-reach (elem-get meet_bounds (elem-get meet_bodies i)))
-		j (collide-reach (elem-get meet_bounds (elem-get meet_bodies j))) way depth
+	(rocks-touch i (. physics :reach i) j (. physics :reach j) way depth
 		(if (or (> (elem-get rock_parting i) meet_now) (> (elem-get rock_parting j) meet_now)) +part_ease)))
 
 (defun field-physics (&optional again)
@@ -1136,14 +1135,14 @@
 	;seconds, a pair's for as many frames as its test stands for. A rock
 	;and a buoy, the buoy the lighter shoved off it, the world's own
 	(field-physics)
-	(setq meet_now (pii-time) meet_bounds (get :bounds (. physics :collide)) meet_bodies (get :bodies physics))
+	(setq meet_now (pii-time))
 	(. physics :meet)
 	(. mover :attract pull_pairs +pull_reach +pull_soft (* +pull dt)))
 
 ;module, what the app and the tests use: its own numbers, prebound into
 ;its functions as they are made, go with it
 (export-symbols
-	'(rocks clusters cluster_info buoys buoy_turns physics physics_of mover pull_pairs meet_bounds meet_bodies meet_now hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start rock_pool rock_pool_of rock_place thread_offsets
+	'(rocks clusters cluster_info buoys buoy_turns physics physics_of mover pull_pairs meet_now hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start rock_pool rock_pool_of rock_place thread_offsets
 	+rock_kinds +rock_count +field +clusters +meet_parts +rock_far +fade_near +fade_far
 	+buoys +station_reach +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +nuke_hazard +rim_most +spin_most
 	+blast_front +blast_reach +blast_strength +blast_kick_most +nuke_kick_most

@@ -1726,8 +1726,8 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 *	**`:push` / `:spin` / `:face` / `:attract` / `:remove` / `:place` /
 	`:velocity` / `:mass` / `:block`**: The Mover's other methods; with
-	`move-add-to`, and the natives `move-step`, `move-attract` and
-	`move-hit`.
+	`move-add-to`, and the natives `move-step`, `move-attract`,
+	`move-flock` and `move-hit`.
 
 *	**`Collide`**: Bodies in a grid of space with no edge,
 	`lib/physics/collide.inc`: a ball `(:sphere r)` or a turned box `(:box hx

@@ -1172,7 +1172,7 @@
 	(defq owners (get :owners world) touching (. world :near eye +ship_reach))
 	(ship-clunk touching)
 	(each (lambda ((id depth way &ignore))
-			(. mover :hit ship (elem-get owners id) way depth +ship_reach (collide-reach (. world :bound id)))
+			(. mover :hit ship (elem-get owners id) way depth +ship_reach (. world :reach id))
 			(and (eql mode :auto) (> (nums-dot forward way) +bump_head_on)
 				(setq bumped (pii-time) bump_way way visit :nil visit_since 0 thread :nil)))
 		touching)

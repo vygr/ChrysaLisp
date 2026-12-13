@@ -3332,12 +3332,29 @@ A task on a node with no desktop has any one there is on the machine
 a turn of its own, fit, after another, either :nil for none
 ```
 
+### collide-attach
+
+```code
+(collide-attach collide owner centre offset bound type sensor turn fit mask) -> id
+
+a body of an owner made, (:attach), not yet filed for the sweep
+```
+
 ### collide-bits
 
 ```code
 (collide-bits given) -> given
 
 a type or a mask as given, of a bit at least, never none or 0
+```
+
+### collide-body
+
+```code
+(collide-body collide centre bound type sensor turn mask) -> id
+
+a body made, (:add), not yet filed for the sweep: what makes it files
+it the once, (:reflat), when all of it is said
 ```
 
 ### collide-broad
@@ -9201,6 +9218,15 @@ where a flat thing is: scaled and turned about its pivot, px py, about
 x then y then z in radians, and its pivot put at x y z
 ```
 
+### mat4x4-axes
+
+```code
+(mat4x4-axes x y z at) -> matrix
+
+the matrix of a thing whose own x, y and z are these ways of the world,
+each as long as the thing is big that way, at a place: its columns
+```
+
 ### match?
 
 ```code
@@ -14072,6 +14098,16 @@ is along forward; the turn of the three axes, back, up and right
 
 the matrix of the turn, as lib/math/matrix.inc has them, rows, the
 columns the turned axes
+```
+
+### quat-model
+
+```code
+(quat-model q size x y z) -> doubles
+
+the model matrix of a thing turned as q, so big, at x y z: what
+(mat4x4-mul (mat4x4-translate x y z) (mat4x4-mul (quat-mat4x4 q)
+(mat4x4-scale size size size))) is, made in one
 ```
 
 ### quat-slerp
@@ -23908,7 +23944,7 @@ p made of length 1, or a copy of none where p has no length
 ```code
 (view-ball? sides eye centre radius) -> :t | :nil
 
-is any of a ball seen, no further outside any side than its radius
+is any of a ball seen, (view-way?)
 ```
 
 ### view-box?
@@ -23930,10 +23966,27 @@ as far as the screen lets it, and as it is with no screen to fit, a node
 with no GUI, whose (gui-info) is :nil, or a GUI with no screen open
 ```
 
+### view-lens
+
+```code
+(view-lens spread_x spread_y near far) -> mat4x4
+
+the lens of a frame spread_x wide either way and spread_y high at a
+distance of 1, the frustum's edges at its near plane
+```
+
 ### view-locate
 
 ```code
 (view-locate w h [flag]) -> (x y w h)
+```
+
+### view-look
+
+```code
+(view-look right up forward) -> mat4x4
+
+how an eye looks, its rows the eye's ways, it looks along minus z
 ```
 
 ### view-loops
@@ -23944,6 +23997,15 @@ with no GUI, whose (gui-info) is :nil, or a GUI with no screen open
 (loops) of a tree of views, a view's children under it. An app's
 window should have none
 check off, View? is the GUI's, there when there are views to look at
+```
+
+### view-matrix
+
+```code
+(view-matrix lens look [eye]) -> mat4x4
+
+a place of the world to the frame, through an eye at a place; of no
+eye, its turn only, for what is placed from the eye
 ```
 
 ### view-resolve
@@ -23969,6 +24031,15 @@ high at a distance of 1 along forward, each side the way into the view
 across it, of length 1: left, right, bottom, top
 ```
 
+### view-spread
+
+```code
+(view-spread spread_y w h) -> double
+
+how far across the frame sees at a distance of 1, of its shape, w by
+h, and how far up
+```
+
 ### view-variant
 
 ```code
@@ -23978,6 +24049,15 @@ a plain property of a view made by hand, not by a ui- form, given its
 variant's value, the user's, as a ui- form gives it, and which variant
 it was kept, :variants, so a theme or a user finds it again by it,
 (view-resolve). (view-variant label :font :font_small)
+```
+
+### view-way?
+
+```code
+(view-way? sides way radius) -> :t | :nil
+
+is any of a ball seen, way the way to it from the eye, no further
+outside any side than its radius, as a world's view has it
 ```
 
 ### voice-duplex

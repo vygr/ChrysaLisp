@@ -97,7 +97,9 @@ shape only moves, and meets nothing.
 *	`(. world :info thing [info])`, what it carries, set or read.
 
 *	`(. world :kind thing)` `(. world :body thing)` `(. world :bound thing)`
-	`(. world :aabb thing)`.
+	`(. world :aabb thing)`, and `(. world :reach thing)`, how far its
+	bound reaches round its middle at most, kept as it is shaped: what a
+	handler gives the Mover's hit of each of its two.
 
 ## Meeting
 

@@ -99,7 +99,8 @@ thing's whose mask senses only things that move: how many, thing
 itself not one of them, the middle of them, their mean velocity,
 and the push away from those nearer than near, each the more the
 nearer, near at a touch. :nil with none. A boid turns to the mean
-velocity, toward the middle, and along the push, by weights its own
+velocity, toward the middle, and along the push, by weights its
+own. All of it in VP, (move-flock)
 ```
 
 ### :follow
@@ -203,6 +204,15 @@ what a thing of kind_a and one of kind_b do as they meet,
 and how many steps the test stands for, the author's kicks and
 shoves; :nil the Mover's hit, a bounce and a shove apart, as for two
 kinds with no handler. A kind may be a sense's
+```
+
+### :reach
+
+```code
+(. physics :reach thing) -> double
+
+how far a thing's bound reaches round its middle at most, however
+it is turned: what a handler gives the Mover's hit of each
 ```
 
 ### :remove

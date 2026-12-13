@@ -832,7 +832,7 @@
 		seen (. stone_world :view eye (view-sides forward right up spread +spread_y) +ping_reach +type_stone)
 		ways (. stone_world :ways) heard (list))
 	(each (lambda (id)
-			(defq i (* (!) 4) far (elem-get ways (+ i 3)) reach (collide-reach (. stone_world :bound id))
+			(defq i (* (!) 4) far (elem-get ways (+ i 3)) reach (. stone_world :reach id)
 				way (nums-scale (slice ways i (+ i 3)) (recip (max far +ping_near)))
 				d (max +ping_near (- far reach)))
 			(and (< d +ping_reach) (> (defq ahead (nums-dot way forward)) +double_0)
@@ -1284,7 +1284,7 @@
 		(if (in-caves?) (. frame_log :add :caves)))
 	(frame-mark 0)
 	(setq schools (schools-move schools field_water eye forward view dt +surface prop_gain physics
-		(lambda (p r) (map (lambda ((id &ignore)) (list (. stone_world :centre id) (collide-reach (. stone_world :bound id))))
+		(lambda (p r) (map (lambda ((id &ignore)) (list (. stone_world :centre id) (. stone_world :reach id)))
 			(. stone_world :near p r +type_stone)))))
 	(. physics :step dt)
 	;the eye under the surface
