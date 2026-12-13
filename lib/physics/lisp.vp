@@ -375,19 +375,27 @@
 	;d, a way across a world w wide if w is over 0, brought round it to
 	;the nearest: d less w times the floor of d over w and a half. q and fl
 	;doubles and whole a register it trashes; zero, half and one the
-	;caller's
+	;caller's. Most ways are of two that are near: one within a quarter
+	;of the world is itself, to the bit, the floor 0, and is left with no
+	;divide
 	(vpif `(,w > ,zero))
-		(vp-cpy-dd d q)
-		(vp-div-dd w q)
-		(vp-add-dd half q)
-		;its floor, the whole number not over it
-		(vp-cvt-dr q whole)
-		(vp-cvt-rd whole fl)
-		(vpif `(,fl > ,q))
-			(vp-sub-dd one fl)
+		(vp-abs-dd d q)
+		(vp-cpy-dd w fl)
+		(vp-mul-dd half fl)
+		(vp-mul-dd half fl)
+		(vpif `(,q >= ,fl))
+			(vp-cpy-dd d q)
+			(vp-div-dd w q)
+			(vp-add-dd half q)
+			;its floor, the whole number not over it
+			(vp-cvt-dr q whole)
+			(vp-cvt-rd whole fl)
+			(vpif `(,fl > ,q))
+				(vp-sub-dd one fl)
+			(endif)
+			(vp-mul-dd w fl)
+			(vp-sub-dd fl d)
 		(endif)
-		(vp-mul-dd w fl)
-		(vp-sub-dd fl d)
 	(endif))
 
 ;the frame of attract: the pairs yet to do, and the parts of the mover,
