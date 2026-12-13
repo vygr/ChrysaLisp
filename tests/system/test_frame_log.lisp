@@ -32,5 +32,7 @@
 (assert-true "the first, its fields, parts and counts"
 	(and (starts-with "0s 60 fps detail 2 | eye " (first fl_lines)) (found? (first fl_lines) "rocks 6 | nods 1")))
 (assert-true "a second on" (starts-with "1s 59 fps | eye 0.0 draws 0.0" (second fl_lines)))
+(assert-true "each ends with the longest a frame was from the one before"
+	(some! (# (and (found? %0 " | worst ") (ends-with " ms" %0))) (list fl_lines) :t 0 2))
 (assert-eq "quit, and why" "QUIT done" (third fl_lines))
 (pii-remove fl_path)

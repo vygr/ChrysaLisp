@@ -24,7 +24,8 @@ n more of a count, 1 if not said
 ```code
 (. log :frame) -> log
 
-a frame begun
+a frame begun; the longest from one beginning to the next kept, the
+second's worst
 ```
 
 ### :got

@@ -12,8 +12,10 @@
 ;
 ; A line: the seconds since the first, the rate, the fields before the
 ; parts, " |" and each part's milliseconds a frame, then the fields after;
-; a field a name and its value, or a str as it is, "|". Its counts are
-; let go after each line.
+; a field a name and its value, or a str as it is, "|"; and last the
+; longest any frame was from the one before, "worst", in milliseconds: a
+; halt, that the rate, a mean, does not show. Its counts are let go after
+; each line.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
@@ -30,12 +32,18 @@
 	;a log to a file, written from the first line, of the parts of a frame
 	;named, in the order they end
 	(def this :file file :parts parts :times (fill (nums) (length parts) 0) :at 0 :frames 0
-		:stream :nil :began 0 :counts (Fmap 7) :was :nil :nod_way +double_0 :sway_way +double_0)
+		:stream :nil :began 0 :counts (Fmap 7) :was :nil :nod_way +double_0 :sway_way +double_0
+		;when the last frame began, and the longest from one frame's start to
+		;the next this second, a halt
+		:last 0 :worst 0)
 
 	(defmethod :frame ()
 		; (. log :frame) -> log
-		;a frame begun
-		(def this :at (pii-time) :frames (inc (get :frames this)))
+		;a frame begun; the longest from one beginning to the next kept, the
+		;second's worst
+		(defq now (pii-time) last (get :last this))
+		(if (> last 0) (def this :worst (max (get :worst this) (- now last))))
+		(def this :at now :last now :frames (inc (get :frames this)))
 		this)
 
 	(defmethod :mark (part)
@@ -96,9 +104,12 @@
 			(push out "|")
 			(each (lambda (name us) (push out (cat name " " (. this :ms us)))) (get :parts this) (get :times this)))
 		(each (# (push out (if (str? %0) %0 (cat (first %0) " " (str (second %0)))))) tail)
+		;the longest a frame was from the one before, a halt shows here
+		;where the rate, a mean, hides it
+		(push out (cat "| worst " (str (/ (get :worst this) 1000)) " ms"))
 		(write-line (get :stream this) (join out " "))
 		(stream-flush (get :stream this))
-		(def this :times (fill (nums) (length (get :parts this)) 0) :frames 0 :counts (Fmap 7))
+		(def this :times (fill (nums) (length (get :parts this)) 0) :frames 0 :counts (Fmap 7) :worst 0)
 		(/ (- now (get :began this)) +frame_log_second))
 
 	(defmethod :quit (why)
