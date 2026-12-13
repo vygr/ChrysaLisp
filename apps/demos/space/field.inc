@@ -566,11 +566,15 @@
 	;spin down to +blast_calm of it, so a heap it breaks settles. The pieces
 	;of a rock just broken, parting, a missile's passes over, left to be hit
 	;again; a nuke's throws them out with the rest
-	(defq moved 0 reach (ifn reach +blast_reach) strength (ifn strength +blast_strength) now (pii-time))
-	(each (lambda ((at drift bulk & spin &ignore))
+	(defq moved 0 reach (ifn reach +blast_reach) strength (ifn strength +blast_strength) now (pii-time)
+		count (length rocks))
+	;only the rocks the front can have come to, those the world has near
+	;the place, in their order, not every rock there is
+	(each (lambda (i)
+			(bind '(at drift bulk & spin &ignore) (elem-get rocks i))
 			(defq out (way-from-eye at place) d (sqrt (+ (nums-dot out out) +double_1)))
 			;the pieces of a rock just broken left by a missile's, to be hit again
-			(when (and (>= d from) (< d to) (< d reach) (or calm (not (rock-parting? (!) now))))
+			(when (and (>= d from) (< d to) (< d reach) (or calm (not (rock-parting? i now))))
 				;a missile's pressure falling off as the square of how far out, and
 				;no faster a kick than +blast_kick_most, so a small rock by a big
 				;one struck is knocked about, not out of its cluster; a nuke's
@@ -578,7 +582,7 @@
 				;+nuke_kick_most, so its smallest pieces are seen to fly
 				(defq k (- +double_1 (/ d reach))
 					by (min (/ (* strength (if calm k (* k k))) bulk) (if calm +nuke_kick_most +blast_kick_most)))
-				(. (field-mover) :push (!) out (/ by d))
+				(. (field-mover) :push i out (/ by d))
 				(if calm (each! (lambda (v) (elem-set spin (!) (* v +blast_calm))) (list spin) 0 3))
 				;its tumble along the spin it has, so blast on blast spins it
 				;up, and only one all but still is set going about a way
@@ -588,9 +592,10 @@
 					(doubles (/ (first spin) w) (/ (second spin) w) (/ (third spin) w))
 					(vec-norm (vec-cross-3d out (rnd-way)))))
 				(defq turn (* (min by +blast_turn_most) +blast_spin))
-				(rock-spin (!) (* ax turn) (* ay turn) (* az turn))
+				(rock-spin i (* ax turn) (* ay turn) (* az turn))
 				(++ moved)))
-		rocks)
+		(sort (filter (# (< %0 count)) (map (const first) (. (field-physics) :near place (min reach to) +type_rock)))
+			(const -)))
 	moved)
 
 (defun rock-at (place)
@@ -615,13 +620,16 @@
 	;the rocks near enough to the eye to matter to its way, and not behind
 	;it, ahead its way, each where it is from the eye, nearest, its drift,
 	;and how far it reaches
-	(defq out (list))
-	(each (lambda ((at drift bulk kind &ignore))
+	;those the world has in the box that far round the eye, in their order
+	(defq out (list) count (length rocks))
+	(each (lambda (i)
+			(bind '(at drift bulk kind &ignore) (elem-get rocks i))
 			(bind '(rx ry rz) (defq r (way-from-eye at eye)))
 			(and (< (abs rx) +look_far) (< (abs ry) +look_far) (< (abs rz) +look_far)
 				(> (nums-dot r ahead) (neg (* bulk +behind_bulks)))
 				(push out (list rx ry rz (first drift) (second drift) (third drift) (* bulk (elem-get kind_reach kind))))))
-		rocks)
+		(sort (filter (# (< %0 count)) (map (const first)
+			(. (field-physics) :within (list :box +look_far +look_far +look_far) eye +type_rock))) (const -)))
 	out)
 
 (defun way-clear (near vx vy vz)
