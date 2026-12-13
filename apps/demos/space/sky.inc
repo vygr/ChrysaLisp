@@ -13,31 +13,13 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/vector.inc")
+(import "lib/math/random.inc")
 (import "lib/consts/numbers.inc")
-
-;the steps of (rnd), as many as (random) is asked for
-(defq +sky_steps 1000000 +sky_steps_d (n2d 1000000))
-
-(defun rnd ()
-	; (rnd) -> double
-	;0 to 1, of (random), the field's and the stars', one for both
-	(/ (n2d (random +sky_steps)) +sky_steps_d))
-
-(defun sky-unit (v)
-	; (sky-unit v) -> doubles
-	;the way of v, made of length 1
-	(nums-scale v (/ +double_1 (sqrt (nums-dot v v)))))
 
 (defun sky-way (x y z)
 	; (sky-way x y z) -> doubles
 	;a way, of numbers given, made of length 1
-	(sky-unit (doubles (n2d x) (n2d y) (n2d z))))
-
-(defun sky-cross (a b)
-	; (sky-cross a b) -> doubles
-	(bind '(ax ay az) a)
-	(bind '(bx by bz) b)
-	(doubles (- (* ay bz) (* az by)) (- (* az bx) (* ax bz)) (- (* ax by) (* ay bx))))
+	(vec-norm (doubles (n2d x) (n2d y) (n2d z))))
 
 ;the Pillars: the way to their middle, ahead of the eye at first, a little
 ;to the right and up; their across, level, and their up; and how far they
@@ -45,8 +27,8 @@
 ;they fill, 51 degrees up and Hubble's picture's shape across, 6780 by
 ;7071, whatever size the texture made of it is
 (defq pillars_at (sky-way 0.25 0.12 -1.0)
-	pillars_across (sky-unit (sky-cross pillars_at (doubles +double_0 +double_1 +double_0)))
-	pillars_up (sky-cross pillars_across pillars_at)
+	pillars_across (vec-norm (vec-cross-3d pillars_at (doubles +double_0 +double_1 +double_0)))
+	pillars_up (vec-cross-3d pillars_across pillars_at)
 	+pillars_tall (n2d 0.4770)
 	pillars_size (doubles (* +pillars_tall (/ (const (n2d 6780)) (const (n2d 7071)))) +pillars_tall)
 	;the sun, off to one side and behind, so it lights what is seen from

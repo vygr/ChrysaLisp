@@ -101,6 +101,16 @@
 		`(vec-scale ,p1 (recip (sqrt (vec-dot ,p ,p))) ,_)
 		`(vec-scale ,p1 (recip (sqrt (vec-dot ,p ,p))))))
 
+(defun vec-lerp (p1 p2 t &optional out)
+	; (vec-lerp p1 p2 t [out]) -> vec
+	;the place t of the way from p1 to p2, p1 + (p2 - p1) t
+	(if out (nums-add-scaled p1 (nums-sub p2 p1) t out) (nums-add-scaled p1 (nums-sub p2 p1) t)))
+
+(defun vec-unit (p none)
+	; (vec-unit p none) -> vec
+	;p made of length 1, or a copy of none where p has no length
+	(if (> (defq d (vec-dot p p)) (- d d)) (vec-scale p (recip (sqrt d))) (cat none)))
+
 (defun vec-sdist (p1 p2)
 	(vec-dot (defq p1 (vec-sub p2 p1)) p1))
 
@@ -143,18 +153,23 @@
 (defun vec-det ((x1 y1) (x2 y2))
 	(- (* x1 y2) (* y1 x2)))
 
-(defun vec-cross-3d ((x1 y1 z1) (x2 y2 z2))
-	(list (- (* y1 z2) (* z1 y2))
-		(- (* z1 x2) (* x1 z2))
-		(- (* x1 y2) (* y1 x2))))
+(ffi "class/nums/lisp_cross" nums-cross)
+; (nums-cross nums nums [nums]) -> nums
+;the cross product of each vec3 of the first with that of the second, a
+;run of whole vec3s, as many of each, of any kind of number vector, both
+;of the one kind; the out, if given, as long, and may be either
+
+(defmacro vec-cross-3d (p1 p2 &optional _)
+	; (vec-cross-3d p1 p2 [out]) -> vec3
+	;p1 cross p2, a vector of their class
+	(if _ `(nums-cross ,p1 ,p2 ,_) `(nums-cross ,p1 ,p2)))
 
 (defun vec-face-normal (p0 p1 p2 none)
 	; (vec-face-normal p0 p1 p2 none) -> vec3
 	;the normal of a triangle, the way it faces when its corners go round
 	;counter clockwise, none if it has no area and faces no way. Of the
 	;class of none, its corners of that class too, doubles or floats
-	(bind '(x y z) (vec-cross-3d (vec-sub p1 p0) (vec-sub p2 p0)))
-	(defq n (push (slice none 0 0) x y z) d (vec-dot n n))
+	(defq n (vec-cross-3d (vec-sub p1 p0) (vec-sub p2 p0)) d (vec-dot n n))
 	(if (= d (first none)) none (vec-scale n (recip (sqrt d)))))
 
 (defun vec-intersect-2d (l1_p1 av l2_p1 bv)

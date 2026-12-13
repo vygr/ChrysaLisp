@@ -3,6 +3,7 @@
 (import "gui/lisp.inc")
 (import "lib/files/config.inc")
 (import "lib/math/matrix.inc")
+(import "lib/math/vector.inc")
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
@@ -309,16 +310,6 @@
 (ui-tool-tips *mode* '("auto pilot" "mouse"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
-(defun unit (v)
-	; (unit v) -> doubles
-	(nums-scale v (recip (sqrt (nums-dot v v)))))
-
-(defun cross (a b)
-	; (cross a b) -> doubles
-	(bind '(ax ay az) a)
-	(bind '(bx by bz) b)
-	(doubles (- (* ay bz) (* az by)) (- (* az bx) (* ax bz)) (- (* ax by) (* ay bx))))
-
 (defun at-cell (c)
 	; (at-cell c) -> doubles
 	;a cell of the lattice, (x level z), as the field takes it
@@ -589,7 +580,7 @@
 		keen (> (- (pii-time) cave_left) +cave_rest))
 	(each (lambda (option)
 			(bind '((& l &ignore) &ignore) option)
-			(defq way (nums-sub (junction-of (first option)) a) score (+ (nums-dot (unit way) forward)
+			(defq way (nums-sub (junction-of (first option)) a) score (+ (nums-dot (vec-norm way) forward)
 				(* (n2d (random 1000)) +choose_chance)
 				(cond
 					((not keen) +double_0)
@@ -715,7 +706,7 @@
 	;same down a shaft as level, and never left upside down. The eye is
 	;where the Nav is, it swims as it did, swim
 	(defq aim (pilot-avoid pilot (pilot-aim pilot dt)) cave (elem-get (first legs) 3))
-	(setq aim_way (unit (nums-sub aim eye)))
+	(setq aim_way (vec-norm (nums-sub aim eye)))
 	;as nimble the faster it goes, so it follows a curve as well at speed:
 	;stiffer and no less fast to turn, by how much faster than it swims
 	(defq faster (max +double_1 (/ speed +swim)))
@@ -835,7 +826,7 @@
 (defun view-sides (right up spread_x)
 	; (view-sides right up spread_x) -> (side ...)
 	;the four sides of what the frame sees, each the way in
-	(map (lambda ((s across)) (unit (nums-add (nums-scale forward s) across)))
+	(map (lambda ((s across)) (vec-norm (nums-add (nums-scale forward s) across)))
 		(list (list spread_x (nums-scale right +double_-1)) (list spread_x right)
 			(list +spread_y (nums-scale up +double_-1)) (list +spread_y up))))
 
@@ -886,7 +877,7 @@
 		(unless sonar_stream (setq sonar_stream (audio-stream-open-rpc +prop_rate 2)))
 		(when sonar_stream
 			(setq echoes 0)
-			(defq all (length ping_quiet) echo_n (length echo_left) right (cross forward up)
+			(defq all (length ping_quiet) echo_n (length echo_left) right (vec-cross-3d forward up)
 				out (cat ping_pcm (slice ping_quiet 0 (- all (length ping_pcm)))))
 			;an echo d away, of side -1 left to 1 right, loud as much of the
 			;nearest as it is
@@ -1170,7 +1161,7 @@
 			(bind '(x y z ux uy uz yaw bulk kind sun sky basalt floor)
 				(slice data (* i +stone_size) (* (inc i) +stone_size)))
 			(defq up (doubles ux uy uz) a (doubles (cos yaw) +double_0 (sin yaw))
-				a (unit (nums-sub a (nums-scale up (nums-dot a up)))) b (cross a up))
+				a (vec-norm (nums-sub a (nums-scale up (nums-dot a up)))) b (vec-cross-3d a up))
 			(bind '(ax ay az) (nums-scale a bulk))
 			(bind '(vx vy vz) (nums-scale up bulk))
 			(bind '(bx by bz) (nums-scale b bulk))
@@ -1317,7 +1308,7 @@
 			(field_lit eye (const (doubles +double_0 +double_1 +double_0)) +double_2))) open) (min +double_1 (* dt +open_ease)))))
 	(if (= (% frames +want_every) 0) (chunks-want))
 	(frame-mark 2)
-	(defq right (cross forward up) seconds (/ (n2d (- (pii-time) began)) +second)
+	(defq right (vec-cross-3d forward up) seconds (/ (n2d (- (pii-time) began)) +second)
 		spread_x (view-spread)
 		look (cat right (const (doubles +double_0)) up (const (doubles +double_0))
 			(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1)))

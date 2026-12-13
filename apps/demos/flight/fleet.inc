@@ -35,9 +35,8 @@
 ;panels, how they spin and tumble, their sizes and where they are; a
 ;darter's ease, its waits between darts and its colours' rate; a blob's
 ;breath; a triangle's show; a jelly's tentacles, their sway, its rate and
-;lag down the chain, and how they fade; and the steps of (rand-d)
-(defq +rand_steps (n2d 1000)
-	+scout_spin (n2d 0.6) +scout_cruise (n2d 55) +scout_dash (n2d 130) +scout_turn_most (n2d 1.1)
+;lag down the chain, and how they fade
+(defq +scout_spin (n2d 0.6) +scout_cruise (n2d 55) +scout_dash (n2d 130) +scout_turn_most (n2d 1.1)
 	+scout_pull (n2d 30) +scout_film +double_1/2 +scout_panels +double_4 +scout_ring_film (n2d 0.9)
 	+scout_ring_panels +double_6 +scout_ring_spin (n2d 1.5) +scout_ring_scale (n2d 1.25)
 	+scout_lamp_scale (n2d 0.09) +scout_lamp_drop (n2d -0.12) +scout_lamp_out (n2d 0.6)
@@ -133,10 +132,6 @@
 	+pool_size (n2d 0.4) +beam_least_power (n2d 0.02) +beam_top (n2d 0.12) +beam_wide (n2d 0.33)
 	+cow_ground (n2d 1.2) +cow_size (n2d 1.6) +cow_shrink_at (n2d 0.8) +cow_shrink_rate +double_5
 	+cow_spin (n2d 1.3) +cow_tumble (n2d 0.6) +seen_cone (n2d 0.9) +seen_reach (n2d 1.4))
-
-(defun rand-d (lo hi)
-	; (rand-d lo hi) -> double
-	(+ lo (* (- hi lo) (/ (n2d (random 1000)) +rand_steps))))
 
 (defun rgb (r g b)
 	; (rgb r g b) -> doubles
@@ -295,7 +290,7 @@
 	;has its craft seen from high and the sky its seen from low
 	(defq over (- height (land-at (first place) (second place)))
 		chance (max +double_1/4 (min +skim_most (- +skim_low (/ over +skim_fall)))))
-	(< (rand-d +double_0 +double_1) chance))
+	(< (rnd-between +double_0 +double_1) chance))
 
 (defun fleet-world ()
 	; (fleet-world) -> physics
@@ -325,8 +320,8 @@
 	(bind '(px pz) place)
 	(bind '(fx fz) way)
 	(defq side (if (= (random 2) 0) +double_1 (neg +double_1))
-		far (rand-d (- +come_far +come_nearer) (+ +come_far +come_further))
-		off (* side (rand-d (* +come_aside +double_1/2) (* +come_aside +come_aside_most)))
+		far (rnd-between (- +come_far +come_nearer) (+ +come_far +come_further))
+		off (* side (rnd-between (* +come_aside +double_1/2) (* +come_aside +come_aside_most)))
 		x (+ px (* fx far) (* (neg fz) off)) z (+ pz (* fz far) (* fx off)))
 	;low over the land this time, its light on it, or up with the flight,
 	;the more of them up the higher the flight is
@@ -334,9 +329,9 @@
 		;a beam on the land, now and then, from one that comes in low to stop
 		;and use it, whatever the height of the flight
 		:beam (defq beam (and (find (get :kind craft) '(:scout :triangle :blob)) (< (random 6) 5)))
-		:skim (or beam (skim?)) :up (rand-d +up_least +up_most)
-		:until (+ (pii-time) (n2i (rand-d +ahead_least +ahead_most)))
-		:at (doubles x (+ (max height (land-at x z)) (rand-d +come_over_least +come_over_most)) z)
+		:skim (or beam (skim?)) :up (rnd-between +up_least +up_most)
+		:until (+ (pii-time) (n2i (rnd-between +ahead_least +ahead_most)))
+		:at (doubles x (+ (max height (land-at x z)) (rnd-between +come_over_least +come_over_most)) z)
 		:head (doubles (neg fx) (neg fz)) :speed (ifn (get :cruise craft) +double_0)
 		:lean +double_0 :turn +double_0 :climb +double_0)
 	;how it turns, a Nav's spring, damped just enough never to swing past
@@ -352,7 +347,7 @@
 	;gone into the haze, out of the fleet's world, and back after a while,
 	;sooner after a snatch
 	(def craft :live :nil :wait (+ (pii-time) (n2i (if (get :beam craft)
-		(rand-d +gone_snatch_least +gone_snatch_most) (rand-d +gone_least +gone_most)))))
+		(rnd-between +gone_snatch_least +gone_snatch_most) (rnd-between +gone_least +gone_most)))))
 	(when (defq thing (get :thing craft))
 		(. fleet_world :remove thing)
 		(def craft :thing :nil)))
@@ -485,15 +480,15 @@
 				;ground; over water nothing does, and it gives up the sooner
 				(unless (get :wet craft) (push moos (apply (const doubles) (get :stop craft))))
 				(def craft :phase :beam :beamed now
-					:until (+ now (n2i (if (get :wet craft) (rand-d +wet_beam_least +wet_beam_most)
-						(rand-d +beam_least +beam_most)))))))
+					:until (+ now (n2i (if (get :wet craft) (rnd-between +wet_beam_least +wet_beam_most)
+						(rnd-between +beam_least +beam_most)))))))
 		(:beam
 			;a cow had, it is away at speed; nothing had, over the water, it
 			;flies on as it would have, ahead a while, then past and away
 			(when (> now (get :until craft))
 				(if (get :wet craft)
 					(def craft :phase :pace :beam :nil :speed +wet_pace_speed
-						:until (+ now (n2i (rand-d +wet_pace_least +wet_pace_most))))
+						:until (+ now (n2i (rnd-between +wet_pace_least +wet_pace_most))))
 					(def craft :phase :out :speed +away_speed))))))
 
 (defun swoop-move (craft dt)
@@ -566,16 +561,16 @@
 	;close, then straight up and gone
 	(defq now (pii-time) hops (get :hops craft) most (get :hops_most craft))
 	(when (> now (get :next craft))
-		(def craft :next (+ now (n2i (if (= hops most) +last_wait (rand-d (get :wait_lo craft) (get :wait_hi craft)))))
+		(def craft :next (+ now (n2i (if (= hops most) +last_wait (rnd-between (get :wait_lo craft) (get :wait_hi craft)))))
 			:hops (inc hops)
 			:goal (cond
 				;each hop low over the land or high in the sky
 				((< hops most)
 					(if (skim?)
-						(near-land (rand-d +dart_ahead_least +dart_ahead_most) (rand-d +dart_aside_least +dart_aside_most)
-							(rand-d +dart_low_least +dart_low_most))
-						(near-flight (rand-d +dart_ahead_least +dart_ahead_most) (rand-d +dart_aside_least +dart_aside_most)
-							(rand-d +up_least +up_most))))
+						(near-land (rnd-between +dart_ahead_least +dart_ahead_most) (rnd-between +dart_aside_least +dart_aside_most)
+							(rnd-between +dart_low_least +dart_low_most))
+						(near-flight (rnd-between +dart_ahead_least +dart_ahead_most) (rnd-between +dart_aside_least +dart_aside_most)
+							(rnd-between +up_least +up_most))))
 				((= hops most) (near-flight +dart_pass_ahead (* (get :side craft) +dart_pass_aside) +dart_pass_up))
 				((near-flight +dart_gone_ahead +double_0 +dart_gone_up)))))
 	(bind '(cx cy cz) (get :at craft))

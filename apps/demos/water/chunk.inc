@@ -15,6 +15,7 @@
 
 (import "lib/task/jobs.inc")
 (import "lib/consts/numbers.inc")
+(import "lib/math/random.inc")
 (import "lib/mesh/surface.inc")
 (import "lib/gpu/vp.inc")
 (import "./stones.inc")
@@ -60,7 +61,7 @@
 	;and how much of that it may be, and the least it may be; how far up is
 	;looked for open water, and how open, that wants no room counted
 	+stone_grid 8 +stone_d (/ (n2d +chunk_side) (n2d 8)) +floor_step +double_1 +grid_round 8704
-	+hash_range (n2d 16777216) +stones_most (n2d 0.2) +clump_scale (n2d 0.06) +region_scale (n2d 0.025)
+	+stones_most (n2d 0.2) +clump_scale (n2d 0.06) +region_scale (n2d 0.025)
 	+basalt_from (n2d 0.55) +facing_up (n2d 0.5) +room +double_2 +room_share (n2d 0.7) +bulk_least (n2d 0.25)
 	+room_probe (n2d 6) +room_open +double_4
 	+slope_e +double_1/4
@@ -95,21 +96,6 @@
 	(list grid_prog (shader-vp-kernel grid_prog) case_prog (shader-vp-kernel case_prog)
 		light_prog (shader-vp-kernel light_prog) (shader-vp-func field 'water) (shader-vp-func field 'noise3)
 		(shader-vp-func field 'cave_near)))
-
-(defun hash-on (h)
-	; (hash-on h) -> num
-	;the next hash of a hash
-	(logand (+ (* (logand h 0x7fffffff) 1103515245) 12345) 0x7fffffff))
-
-(defun hash-of (a b c)
-	; (hash-of a b c) -> num
-	;a hash of three whole numbers, 0 to 0x7fffffff
-	(hash-on (logxor (* a 73856093) (* b 19349663) (* c 83492791))))
-
-(defun hash-unit (h)
-	; (hash-unit h) -> double
-	;a hash as a number from 0 to 1
-	(/ (n2d (>> h 7)) +hash_range))
 
 (defun light-at (light k x y z)
 	; (light-at light k x y z) -> doubles
@@ -150,11 +136,11 @@
 	;the slab of a whole bed of a place of the coarse grid, if it has one,
 	;where its middle is and how big, of a hash of the place alone, so the
 	;smaller stones round it know where it is, whichever chunk it is in
-	(defq h (hash-of (wrap-of ci +slab_round) (wrap-of cj +slab_round) 7))
-	(when (< (hash-unit h) +slab_chance)
-		(defq h (hash-on h) x (* +slab_d (+ (n2d ci) (hash-unit h)))
-			h (hash-on h) z (* +slab_d (+ (n2d cj) (hash-unit h)))
-			h (hash-on h) r (hash-unit h))
+	(defq h (rnd-hash (wrap-of ci +slab_round) (wrap-of cj +slab_round) 7))
+	(when (< (rnd-hash-unit h) +slab_chance)
+		(defq h (rnd-hash-next h) x (* +slab_d (+ (n2d ci) (rnd-hash-unit h)))
+			h (rnd-hash-next h) z (* +slab_d (+ (n2d cj) (rnd-hash-unit h)))
+			h (rnd-hash-next h) r (rnd-hash-unit h))
 		(unless (basalt-at? noise x z)
 			(bind '(kind bulk) (stone-slab h r))
 			(list x z kind bulk h))))
@@ -199,8 +185,8 @@
 	; (stone-at water light light_k p n kind bulk h basalt ox oy oz) -> doubles
 	;a stone lying on a floor at p, up n, as its kind lies, turned and
 	;leaning by its hash, no bigger than the water over it has room for
-	(defq h (hash-on h) yaw (* (hash-unit h) +double_2pi) h (hash-on h) lx (- (* +double_2 (hash-unit h)) +double_1)
-		h (hash-on h) lz (- (* +double_2 (hash-unit h)) +double_1))
+	(defq h (rnd-hash-next h) yaw (* (rnd-hash-unit h) +double_2pi) h (rnd-hash-next h) lx (- (* +double_2 (rnd-hash-unit h)) +double_1)
+		h (rnd-hash-next h) lz (- (* +double_2 (rnd-hash-unit h)) +double_1))
 	(bind '(up sink) (stone-lie kind n lx lz))
 	(bind '(px py pz) p)
 	;open water over it, or so much room
@@ -226,7 +212,7 @@
 	; (weed-at water light light_k p n kind bulk h grass ox oy oz) -> doubles
 	;a clump of weed growing on a floor at p, up n, near upright, turned by
 	;its hash, no taller than the water over it has room for
-	(defq h (hash-on h) yaw (* (hash-unit h) +double_2pi) up (weed-lie n))
+	(defq h (rnd-hash-next h) yaw (* (rnd-hash-unit h) +double_2pi) up (weed-lie n))
 	(bind '(px py pz) p)
 	(defq bulk (if (> (water (nums-add p (nums-scale n +room_probe))) +room_open) bulk
 		(max +bulk_least (min bulk (* +room_share (water (nums-add p (nums-scale n +room))))))))
@@ -262,20 +248,20 @@
 			(each! (lambda ()
 					(defq gx (!) wx (wrap-of (+ (* cx +stone_grid) gx) +grid_round)
 						inside (and (< -1 gx +stone_grid) (< -1 gz +stone_grid))
-						h (hash-of wx wz 0) px (+ ox (* +stone_d (+ (n2d gx) (hash-unit h))))
-						h (hash-on h) pz (+ oz (* +stone_d (+ (n2d gz) (hash-unit h)))))
+						h (rnd-hash wx wz 0) px (+ ox (* +stone_d (+ (n2d gx) (rnd-hash-unit h))))
+						h (rnd-hash-next h) pz (+ oz (* +stone_d (+ (n2d gz) (rnd-hash-unit h)))))
 					(each (lambda ((py n))
-							(defq p (doubles px py pz) h (hash-of wx wz (+ 1000 (n2i (floor py)))))
+							(defq p (doubles px py pz) h (rnd-hash wx wz (+ 1000 (n2i (floor py)))))
 							;a patch of weed grows thicker than one of stones
-							(when (and (< (hash-unit h) (* +stones_most (defq c (* +double_2 (noise (nums-scale p +clump_scale)))) c c
+							(when (and (< (rnd-hash-unit h) (* +stones_most (defq c (* +double_2 (noise (nums-scale p +clump_scale)))) c c
 										(+ +double_1 (* +weed_thicker (weedy noise px pz)))))
 									(not (under-slab? noise px pz)))
-								(defq basalt (basalt-at? noise px pz) h (hash-on h) pick (hash-unit h) h (hash-on h) r (hash-unit h)
-									h (hash-on h) sky (second (light-at light light_k (- px ox) (- py oy) (- pz oz))))
+								(defq basalt (basalt-at? noise px pz) h (rnd-hash-next h) pick (rnd-hash-unit h) h (rnd-hash-next h) r (rnd-hash-unit h)
+									h (rnd-hash-next h) sky (second (light-at light light_k (- px ox) (- py oy) (- pz oz))))
 								(cond
 									;in a patch of weed, where the sky reaches, a clump
-									((and (> sky +weed_sky) (< (hash-unit h) (weedy noise px pz)))
-										(bind '(kind bulk grass) (weed-pick pick (hash-on h) r))
+									((and (> sky +weed_sky) (< (rnd-hash-unit h) (weedy noise px pz)))
+										(bind '(kind bulk grass) (weed-pick pick (rnd-hash-next h) r))
 										(and inside (clear-of-caves? cave p n bulk)
 											(push weeds (weed-at water light light_k p n (+ +stone_kinds kind) bulk h grass ox oy oz))))
 									(:t (bind '(kind bulk) (stone-pick basalt pick h r))
@@ -348,7 +334,7 @@
 									t (/ va (- va vb)))
 								(bind '((ax ay az) (bx by bz)) (list (elem-get at a) (elem-get at b)))
 								(defq na (slope grid ga side s2) nb (slope grid gb side s2)
-									nn (nums-add na (nums-scale (nums-sub nb na) t)) d (nums-dot nn nn))
+									nn (vec-lerp na nb t) d (nums-dot nn nn))
 								(if (> d +double_0) (nums-scale nn (recip (sqrt d)) nn))
 								(defq px (* step (+ fx ax (* (- bx ax) t))) py (* step (+ fy ay (* (- by ay) t)))
 									pz (* step (+ fz az (* (- bz az) t))))

@@ -16,6 +16,7 @@
 (import "lib/consts/numbers.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/math/random.inc")
+(import "lib/math/vector.inc")
 (import "lib/mesh/morph.inc")
 
 ;module
@@ -47,9 +48,7 @@
 (defun cross-of (a b)
 	; (cross-of a b) -> doubles
 	;a cross b, of length 1
-	(bind '(ax ay az) a)
-	(bind '(bx by bz) b)
-	(defq c (doubles (- (* ay bz) (* az by)) (- (* az bx) (* ax bz)) (- (* ax by) (* ay bx))) cc (nums-dot c c))
+	(defq c (vec-cross-3d a b) cc (nums-dot c c))
 	(if (> cc +double_0) (nums-scale c (recip (sqrt cc))) (doubles +double_0 +double_1 +double_0)))
 
 (defun weed-blade (out picks at form steps)

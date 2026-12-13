@@ -146,7 +146,7 @@
 		visit_side (if (bits? pick 2) +double_1 +double_-1) visit_across (bits? pick 4)
 		visit_at (nums-add eye (nums-add (nums-scale forward (* +visit_from +come_from))
 			(nums-scale (if visit_across right up) (* visit_side +visit_from +come_from))))
-		visit_way (sky-unit (nums-sub eye visit_at)) visit_phase :come visit_beam +double_0 visit_alarm 0 visit_goal :nil
+		visit_way (vec-norm (nums-sub eye visit_at)) visit_phase :come visit_beam +double_0 visit_alarm 0 visit_goal :nil
 		visit_until (+ (pii-time) +come_long)
 		visit_up (cat up)
 		;its body of the field's mover, moved as it steers, set wobbling by a
@@ -222,16 +222,16 @@
 	; (visit-away eye right up) -> doubles
 	;the way it leaves, away from the ship, and out to the side it came in
 	;from, so it is seen to go and not just to shrink down the line of sight
-	(sky-unit (nums-add (sky-unit (nums-sub visit_at eye))
+	(vec-norm (nums-add (vec-norm (nums-sub visit_at eye))
 		(nums-scale (if visit_across right up) (* visit_side +leave_aside)))))
 
 (defun visitor-matrix ()
 	; (visitor-matrix) -> mat4x4
 	;the visitor where it is, its y its up, visitor-step, its z the way it
 	;goes made square to that, its size
-	(defq y visit_up x (sky-cross y visit_way))
-	(if (< (nums-dot x x) +turn_least) (setq x (sky-cross y (doubles +double_1 +double_0 +double_0))))
-	(defq x (sky-unit x) z (sky-cross x y) s (get :size visitor))
+	(defq y visit_up x (vec-cross-3d y visit_way))
+	(if (< (nums-dot x x) +turn_least) (setq x (vec-cross-3d y (doubles +double_1 +double_0 +double_0))))
+	(defq x (vec-norm x) z (vec-cross-3d x y) s (get :size visitor))
 	(bind '(xx xy xz) (nums-scale x s))
 	(bind '(yx yy yz) (nums-scale y s))
 	(bind '(zx zy zz) (nums-scale z s))
@@ -314,13 +314,13 @@
 					(when (> far +double_0)
 						(defq step (min (* far (min +double_1 (* dt +visit_ease))) (* speed dt)))
 						(setq visit_at (nums-add visit_at (nums-scale to (/ step far))))
-						(if (> step (* +come_speed dt +turn_least)) (setq visit_way (sky-unit to))))))
+						(if (> step (* +come_speed dt +turn_least)) (setq visit_way (vec-norm to))))))
 			;keeping station it turns its nose to the ship, curious; looking at a
 			;rock, to the rock, and once on it, kept on it as it moves
 			(when (find visit_phase '(:pace :probe :startled))
 				(defq look (if (and visit_rock (eql visit_phase :probe))
 						(nums-sub (visit-rock-at eye) visit_at) (nums-sub eye visit_at)))
-				(setq visit_way (sky-unit (nums-add visit_way (nums-scale (nums-sub (sky-unit look) visit_way) (min +double_1 (* dt ease)))))))
+				(setq visit_way (vec-norm (nums-add visit_way (nums-scale (nums-sub (vec-norm look) visit_way) (min +double_1 (* dt ease)))))))
 			;where it would be its body's velocity, the mover's to move it; and
 			;off the rocks it meets, a hit of the mover each, the lighter by far,
 			;so it slides round them
@@ -344,9 +344,9 @@
 			;its up eased toward what it wants: away from the rock it looks at, its
 			;underside to it, else the ship's tipped toward the eye, its top seen
 			(defq want_up (if (and visit_rock (eql visit_phase :probe))
-					(sky-unit (nums-sub visit_at (visit-rock-at eye)))
-					(sky-unit (nums-add up (nums-scale (sky-unit (nums-sub eye visit_at)) +tip_to_eye)))))
-			(setq visit_up (sky-unit (nums-add visit_up (nums-scale (nums-sub want_up visit_up) (min +double_1 (* dt ease))))))
+					(vec-norm (nums-sub visit_at (visit-rock-at eye)))
+					(vec-norm (nums-add up (nums-scale (vec-norm (nums-sub eye visit_at)) +tip_to_eye)))))
+			(setq visit_up (vec-norm (nums-add visit_up (nums-scale (nums-sub want_up visit_up) (min +double_1 (* dt ease))))))
 			;its beam eased on as it looks at a rock with its underside turned to
 			;it, and held on unless it is turned well off; off at once else, as
 			;it leaves or is hit
@@ -426,12 +426,12 @@
 			(defq at (visit-rock-at eye))
 			(defq from (nums-sub visit_at (nums-scale visit_up (* (get :size visitor) +belly))) d (nums-sub at from)
 				long (* (max +double_1 (- (sqrt (nums-dot d d)) (* bulk (elem-get kind_reach kind) +double_1/2))) visit_beam)
-				d (sky-unit d)
-				x (sky-unit (sky-cross d (if (> (abs (second d)) +beam_steep) (doubles +double_1 +double_0 +double_0)
+				d (vec-norm d)
+				x (vec-norm (vec-cross-3d d (if (> (abs (second d)) +beam_steep) (doubles +double_1 +double_0 +double_0)
 					(doubles +double_0 +double_1 +double_0))))
 				;square to it, as the tube's own are, not its mirror, so its faces
 				;face out
-				z (sky-cross d x) wide (* (get :size visitor) +visit_beam_wide))
+				z (vec-cross-3d d x) wide (* (get :size visitor) +visit_beam_wide))
 			(bind '(xx xy xz) (nums-scale x wide))
 			(bind '(yx yy yz) (nums-scale d (neg long)))
 			(bind '(zx zy zz) (nums-scale z wide))

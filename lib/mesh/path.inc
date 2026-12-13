@@ -101,7 +101,7 @@
 	; (path-between a b t) -> (p up)
 	;the place t of the way from place a to place b, each (p up), the up of
 	;the nearer
-	(list (nums-add (first a) (nums-scale (nums-sub (first b) (first a)) t))
+	(list (vec-lerp (first a) (first b) t)
 		(second (if (< t +double_1/2) a b))))
 
 ;module

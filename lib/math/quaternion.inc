@@ -7,6 +7,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
+(import "./vector.inc")
 
 (ffi "class/doubles/lisp_quat_mul" quat-mul)
 ; (quat-mul qa qb [out]) -> doubles
@@ -71,7 +72,7 @@
 	(when (< d +double_0)
 		(setq b (nums-scale b +double_-1) d (neg d)))
 	(if (> d +quat_close)
-		(quat-unit (nums-add a (nums-scale (nums-sub b a) t)))
+		(quat-unit (vec-lerp a b t))
 		(defq th (acos d) s (recip (sin th)))
 		(nums-add (nums-scale a (* (sin (* (- +double_1 t) th)) s))
 			(nums-scale b (* (sin (* t th)) s)))))

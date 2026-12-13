@@ -24,6 +24,8 @@
 ; message as it is, its functions do not, a child has its own
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "././math/vector.inc")
+(import "././math/random.inc")
 (import "././math/quaternion.inc")
 (import "./graph.inc")
 (import "./path.inc")
@@ -34,7 +36,7 @@
 
 (defq +nav_y (doubles +double_0 +double_1 +double_0) +nav_back (doubles +double_0 +double_0 +double_-1)
 	+nav_none (doubles +double_0 +double_0 +double_0) +nav_tiny (/ +double_1 (n2d 1000000))
-	+nav_dt_most +double_1/10 +nav_rnd_of (n2d 1000000) +nav_most_of (/ (n2d 99) (n2d 100))
+	+nav_dt_most +double_1/10 +nav_most_of (/ (n2d 99) (n2d 100))
 	;where on the way to its aim a field is looked at
 	+nav_looks (doubles (n2d 0.35) (n2d 0.7) +double_1))
 
@@ -46,20 +48,9 @@
 	(defq dt (min dt +nav_dt_most) v (+ v (* (- (* k k (- to x)) (* +double_2 zeta k v)) dt)))
 	(list (+ x (* v dt)) v))
 
-(defun nav-cross (a b)
-	; (nav-cross a b) -> doubles
-	(bind '(ax ay az) a)
-	(bind '(bx by bz) b)
-	(doubles (- (* ay bz) (* az by)) (- (* az bx) (* ax bz)) (- (* ax by) (* ay bx))))
-
 (defun nav-far (a b)
 	; (nav-far a b) -> double
 	(sqrt (nums-dot (defq d (nums-sub b a)) d)))
-
-(defun nav-rnd ()
-	; (nav-rnd) -> double
-	;0 to 1
-	(/ (n2d (random 1000000)) +nav_rnd_of))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;
 ; routes, and on arrival
@@ -102,8 +93,8 @@
 	(defq home (get :home nav) far (get :wander nav) ok (get :wander_ok nav) out :nil)
 	(times 8
 		(unless out
-			(defq p (nums-add home (doubles (* (- (nav-rnd) +double_1/2) +double_2 far) +double_0
-				(* (- (nav-rnd) +double_1/2) +double_2 far))))
+			(defq p (nums-add home (doubles (* (- (rnd-unit) +double_1/2) +double_2 far) +double_0
+				(* (- (rnd-unit) +double_1/2) +double_2 far))))
 			(if (or (not ok) (ok nav p)) (setq out p))))
 	out)
 
@@ -160,7 +151,7 @@
 	(defq way (get :way nav) at (nums-add (get :at nav) way))
 	(if (defq stick (get :stick nav))
 		(defq dead (get :stick_dead nav) bend (get :stick_bend nav) reach (get :stick_reach nav)
-			at (nums-add at (nums-add (nums-scale (nav-cross way (get :up nav)) (* (nav-stick (first stick) dead bend) reach))
+			at (nums-add at (nums-add (nums-scale (vec-cross-3d way (get :up nav)) (* (nav-stick (first stick) dead bend) reach))
 				(nums-scale (get :up nav) (* (nav-stick (second stick) dead bend) reach))))))
 	at)
 
@@ -168,9 +159,9 @@
 	; (nav-field-slope field p e) -> doubles
 	;the way a field grows at a place, of length 1
 	(defq h (field p))
-	(nav-path-unit (doubles (- (field (nums-add p (doubles e +double_0 +double_0))) h)
+	(vec-unit (doubles (- (field (nums-add p (doubles e +double_0 +double_0))) h)
 		(- (field (nums-add p (doubles +double_0 e +double_0))) h)
-		(- (field (nums-add p (doubles +double_0 +double_0 e))) h))))
+		(- (field (nums-add p (doubles +double_0 +double_0 e))) h)) +nav_up))
 
 (defun nav-field-clear (field p clear_by e)
 	; (nav-field-clear field p clear e) -> (p moved)
@@ -197,7 +188,7 @@
 (defun nav-side (want way)
 	; (nav-side want way) -> way
 	;which side of want a way is, across it, of length 1
-	(nav-path-unit (nums-sub way (nums-scale want (nums-dot way want)))))
+	(vec-unit (nums-sub way (nums-scale want (nums-dot way want))) +nav_up))
 
 (defun nav-avoid-cone (nav aim)
 	; (nav-avoid-cone nav aim) -> place
@@ -208,19 +199,19 @@
 	;so it keeps to one side, not sliding round nor flipping from side to
 	;side; with none that do, the one that clears it the most, less as
 	;much again for its side
-	(defq at (get :at nav) to (nums-sub aim at) far (sqrt (nums-dot to to)) want (nav-path-unit to)
+	(defq at (get :at nav) to (nums-sub aim at) far (sqrt (nums-dot to to)) want (vec-unit to +nav_up)
 		clear_fn (get :clear_fn nav) clear_by (get :clear nav))
 	(cond
 		((>= (clear_fn nav want) clear_by) (def nav :cone_side :nil) aim)
-		(:t (defq across (nav-path-unit (nav-cross want (get :up nav))) up (nav-cross across want)
+		(:t (defq across (vec-unit (vec-cross-3d want (get :up nav)) +nav_up) up (vec-cross-3d across want)
 				last_side (get :cone_side nav) keep (get :cone_keep nav)
 				best :nil best_score :nil top :nil most_way want rings (get :cone_rings nav) count (get :cone_count nav))
 			(each! (lambda ()
 					(defq off (* (get :cone nav) (/ (n2d (inc (!))) (n2d rings))))
 					(each! (lambda ()
 							(defq a (/ (* +double_2pi (n2d (!))) (n2d count))
-								way (nav-path-unit (nums-add want (nums-add (nums-scale across (* off (cos a)))
-									(nums-scale up (* off (sin a))))))
+								way (vec-unit (nums-add want (nums-add (nums-scale across (* off (cos a)))
+									(nums-scale up (* off (sin a))))) +nav_up)
 								c (clear_fn nav way))
 							(defq turned (if last_side (* keep (- +double_1 (nums-dot (nav-side want way) last_side))) +double_0))
 							(if (or (not top) (> (- c turned) top)) (setq top (- c turned) most_way way))
@@ -260,17 +251,17 @@
 	(defq world_up (get :world_up nav) along (nums-dot way world_up)
 		across (sqrt (max +double_0 (- +double_1 (* along along))))
 		world (max +double_0 (min +double_1 (/ (- across (get :upright_from nav)) (get :upright_over nav)))))
-	(nav-path-unit (nums-add (nums-scale (get :up nav) (- +double_1 world)) (nums-scale world_up world))))
+	(vec-unit (nums-add (nums-scale (get :up nav) (- +double_1 world)) (nums-scale world_up world)) +nav_up))
 
 (defun nav-up-lean (nav way dt)
 	; (nav-up-lean nav way dt) -> way
 	;level, nav-up-level, and leant into a turn, as a plane, a bird or a
 	;ship does: by :lean times how far across it is turning, no more than
 	;:lean_most
-	(defq level (nav-up-level nav way dt) across (nav-cross way level)
+	(defq level (nav-up-level nav way dt) across (vec-cross-3d way level)
 		lean (max (neg (get :lean_most nav)) (min (get :lean_most nav)
-			(* (get :lean nav) (nums-dot way (nav-cross (get :way nav) (get :up nav)))))))
-	(nav-path-unit (nums-add (nums-scale level (cos lean)) (nums-scale across (sin lean)))))
+			(* (get :lean nav) (nums-dot way (vec-cross-3d (get :way nav) (get :up nav)))))))
+	(vec-unit (nums-add (nums-scale level (cos lean)) (nums-scale across (sin lean))) +nav_up))
 
 (defun nav-move-field (nav to dt)
 	; (nav-move-field nav to dt) -> place
@@ -315,7 +306,7 @@
 	;so it stops as the stick is let go and never swings past; its up level
 	;and leant into the turn, nav-up-lean. Its spring's spin let go, so the
 	;auto pilot's turn starts from rest
-	(defq way (nav-path-unit (nums-sub (nav-aim-pointer nav dt) (get :at nav)))
+	(defq way (vec-unit (nums-sub (nav-aim-pointer nav dt) (get :at nav)) +nav_up)
 		now (get :turn nav) want (quat-frame way (nav-up-lean nav way dt)) dt (min dt +nav_dt_most)
 		turn (quat-unit (quat-toward now want (min (* (get :point_most nav) dt)
 			(* (- +double_1 (exp (neg (* dt (get :point_rate nav))))) (quat-angle now want))))))
@@ -328,8 +319,8 @@
 (defclass Nav (at way &optional up) :nil
 	; (Nav at way [up]) -> nav
 	;at a place, facing a way, its up the world's if not said
-	(defq up (nav-path-unit (ifn up +nav_y)) way (nav-path-unit way)
-		up (nav-path-unit (nav-cross (nav-cross way up) way)))
+	(defq up (vec-unit (ifn up +nav_y) +nav_up) way (vec-unit way +nav_up)
+		up (vec-unit (vec-cross-3d (vec-cross-3d way up) way) +nav_up))
 	(def this :at (cat at) :way way :up up :turn (quat-frame way up) :spin +nav_none
 		:speed +double_0 :speed_v +double_0
 		;where it is going, by where, its path and how far along it, waiting
@@ -397,7 +388,7 @@
 		;it would go, and on; there, or stuck, told so
 		(defq at (get :at this) aim ((get :aim_fn this) this dt))
 		(and aim (defq fn (get :avoid_fn this)) (setq aim (fn this aim)))
-		(defq way (if (and aim (> (nav-far at aim) +nav_tiny)) (nav-path-unit (nums-sub aim at)) (get :way this)))
+		(defq way (if (and aim (> (nav-far at aim) +nav_tiny)) (vec-unit (nums-sub aim at) +nav_up) (get :way this)))
 		(nav-turn-to this (quat-frame way ((get :up_fn this) this way dt)) dt)
 		(bind '(speed speed_v) (nav-spring (get :speed this) (get :speed_v this) ((get :speed_fn this) this dt)
 			dt (get :speed_k this) +double_1))
@@ -431,7 +422,7 @@
 
 	(defmethod :right ()
 		; (. nav :right) -> way
-		(nav-cross (get :way this) (get :up this)))
+		(vec-cross-3d (get :way this) (get :up this)))
 
 	(defmethod :matrix ()
 		; (. nav :matrix) -> mat4x4
@@ -453,7 +444,7 @@
 ;module
 (export-classes '(Nav))
 (export-symbols
-	'(nav-spring nav-cross nav-far nav-rnd nav-turn-to
+	'(nav-spring nav-far nav-turn-to
 	nav-settle nav-route-line nav-route-graph nav-next-tour nav-next-wander
 	nav-aim-follow nav-aim-seek nav-stick nav-aim-pointer nav-turn-pointer
 	nav-field-slope nav-field-clear nav-avoid-field nav-side nav-avoid-cone

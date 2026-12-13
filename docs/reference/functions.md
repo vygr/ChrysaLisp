@@ -11090,12 +11090,6 @@ what is in the way, :field_fn of a place how clear it is, moved clear,
 the aim, so it steers round or over it
 ```
 
-### nav-cross
-
-```code
-(nav-cross a b) -> doubles
-```
-
 ### nav-far
 
 ```code
@@ -11198,28 +11192,12 @@ each place the mean of itself twice and its neighbours, the ends kept,
 so many times, once if not said
 ```
 
-### nav-path-unit
-
-```code
-(nav-path-unit v) -> doubles
-
-a way of length 1; up, of none
-```
-
 ### nav-path-way-at
 
 ```code
 (nav-path-way-at pts i) -> doubles
 
 the way along a path at its place i, of length 1
-```
-
-### nav-rnd
-
-```code
-(nav-rnd) -> double
-
-0 to 1
 ```
 
 ### nav-route-graph
@@ -14618,6 +14596,40 @@ a number from 0 to 1 of the agent's seed, its state moved on
 (rle-decompress in_stream out_stream [token_bits run_bits max_tokens])
 ```
 
+### rnd-between
+
+```code
+(rnd-between lo hi) -> double
+
+a number from lo to hi, (rnd-unit)
+```
+
+### rnd-hash
+
+```code
+(rnd-hash a b c) -> num
+
+a hash of three whole numbers, a cell of a grid, 0 to 0x7fffffff
+```
+
+### rnd-hash-next
+
+```code
+(rnd-hash-next h) -> num
+
+the next hash of a hash, 0 to 0x7fffffff: what a place of a world
+that is made as it is wanted is made of, the same every time and on
+every node
+```
+
+### rnd-hash-unit
+
+```code
+(rnd-hash-unit h) -> double
+
+a hash as a number from 0 to 1
+```
+
 ### rnd-next
 
 ```code
@@ -14641,6 +14653,14 @@ spread 1, two of each two from 0 to 1 by Box and Muller's way
 (rnd-picks seed n) -> (number ...)
 
 n numbers from 0 to 1 of a seed, (rnd-next)
+```
+
+### rnd-unit
+
+```code
+(rnd-unit) -> double
+
+a number from 0 to 1 of (random), the system's, of no seed
 ```
 
 ### room
@@ -23837,6 +23857,14 @@ counter clockwise, none if it has no area and faces no way. Of the
 class of none, its corners of that class too, doubles or floats
 ```
 
+### vec-lerp
+
+```code
+(vec-lerp p1 p2 t [out]) -> vec
+
+the place t of the way from p1 to p2, p1 + (p2 - p1) t
+```
+
 ### vec-nearest-on-line-2d
 
 ```code
@@ -23859,6 +23887,14 @@ first used, first, and read by that name after
 
 ```code
 (vec-point-in-polygon p paths winding_mode) -> :t | :nil
+```
+
+### vec-unit
+
+```code
+(vec-unit p none) -> vec
+
+p made of length 1, or a copy of none where p has no length
 ```
 
 ### vertex-interp

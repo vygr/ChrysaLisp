@@ -16,6 +16,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/consts/numbers.inc")
+(import "lib/math/vector.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/mesh/morph.inc")
 
@@ -117,20 +118,9 @@
 	;and how far the hub stands out of the spokes, of their depth
 	+tyre_mid (n2d 0.3) +hub_out (n2d 1.5))
 
-;each part's number as a vertex carries it
-(defq +p_paint (n2d +part_paint) +p_accent (n2d +part_accent) +p_carbon (n2d +part_carbon)
+;each part's number as a vertex carries it; the way of what has none
+(defq +car_none (doubles +double_0 +double_0 +double_0) +p_paint (n2d +part_paint) +p_accent (n2d +part_accent) +p_carbon (n2d +part_carbon)
 	+p_rubber (n2d +part_rubber) +p_alloy (n2d +part_alloy) +p_dark (n2d +part_dark) +p_lamp (n2d +part_lamp))
-
-(defun car-cross (a b)
-	; (car-cross a b) -> doubles
-	(bind '(ax ay az) a)
-	(bind '(bx by bz) b)
-	(doubles (- (* ay bz) (* az by)) (- (* az bx) (* ax bz)) (- (* ax by) (* ay bx))))
-
-(defun car-unit (v)
-	; (car-unit v) -> doubles
-	(defq l (sqrt (nums-dot v v)))
-	(if (> l +double_0) (nums-scale v (recip l)) v))
 
 (defun car-pow (v e)
 	; (car-pow v e) -> double
@@ -188,10 +178,10 @@
 (defun car-rod (out a b part)
 	; (car-rod out a b part)
 	;a rod from a to b, +rod thick
-	(defq d (nums-sub b a) u (car-unit d)
-		v (car-unit (car-cross u (if (> (abs (second u)) +double_1/2)
-			(const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0))))))
-	(car-box out (nums-scale (nums-add a b) +double_1/2) u v (car-cross u v)
+	(defq d (nums-sub b a) u (vec-unit d +car_none)
+		v (vec-unit (vec-cross-3d u (if (> (abs (second u)) +double_1/2)
+			(const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0)))) +car_none))
+	(car-box out (nums-scale (nums-add a b) +double_1/2) u v (vec-cross-3d u v)
 		(* (sqrt (nums-dot d d)) +double_1/2) +rod +rod part))
 
 (defun car-sheet (out outline z thick part)
@@ -205,7 +195,7 @@
 	(car-flat out near (const (doubles +double_0 +double_0 +double_1)) part)
 	(car-flat out (reverse far) (const (doubles +double_0 +double_0 +double_-1)) part)
 	(each! (lambda (a b c d)
-			(defq e (nums-sub b a) n (car-unit (doubles (second e) (neg (first e)) +double_0)))
+			(defq e (nums-sub b a) n (vec-unit (doubles (second e) (neg (first e)) +double_0) +car_none))
 			(if (< (nums-dot n (nums-sub a mid)) +double_0) (setq n (nums-scale n +double_-1)))
 			(car-flat out (list a d c b) n part))
 		(list near (cat (slice near 1 -1) (list (first near))) (cat (slice far 1 -1) (list (first far))) far)))
@@ -220,7 +210,7 @@
 	(car-flat out (reverse top) (const (doubles +double_0 +double_1 +double_0)) part)
 	(car-flat out bottom (const (doubles +double_0 +double_-1 +double_0)) part)
 	(each! (lambda (a b c d)
-			(defq e (nums-sub b a) n (car-unit (doubles (third e) +double_0 (neg (first e)))))
+			(defq e (nums-sub b a) n (vec-unit (doubles (third e) +double_0 (neg (first e))) +car_none))
 			(if (< (nums-dot n (nums-sub a mid)) +double_0) (setq n (nums-scale n +double_-1)))
 			(car-flat out (list a b c d) n part))
 		(list top (cat (slice top 1 -1) (list (first top))) (cat (slice bottom 1 -1) (list (first bottom))) bottom)))
@@ -273,8 +263,8 @@
 					ra (elem-get rings (max 0 (dec i))) rb (elem-get rings (min (dec n) (inc i))))
 				(map! (lambda ()
 						(defq j (!) p (elem-get r j)
-							v (car-unit (car-cross (nums-sub (elem-get r (% (inc j) m)) (elem-get r (% (+ j (dec m)) m)))
-								(nums-sub (elem-get rb j) (elem-get ra j)))))
+							v (vec-unit (vec-cross-3d (nums-sub (elem-get r (% (inc j) m)) (elem-get r (% (+ j (dec m)) m)))
+								(nums-sub (elem-get rb j) (elem-get ra j))) +car_none))
 						(if (< (nums-dot v (nums-sub p c)) +double_0) (nums-scale v +double_-1) v))
 					'() 0 m))
 			'() 0 n))
@@ -286,8 +276,8 @@
 						na (elem-get n1 j) nc (elem-get n0 k) (part_of (nums-add na nc) (first (elem-get r0 j)))))
 				'() 0 m))
 		'() 0 (dec n))
-	(car-flat out (first rings) (car-unit (nums-sub (first mids) (second mids))) front)
-	(car-flat out (reverse (last rings)) (car-unit (nums-sub (last mids) (elem-get mids (- n 2)))) back))
+	(car-flat out (first rings) (vec-unit (nums-sub (first mids) (second mids)) +car_none) front)
+	(car-flat out (reverse (last rings)) (vec-unit (nums-sub (last mids) (elem-get mids (- n 2))) +car_none) back))
 
 (defun car-body-at (x)
 	; (car-body-at x) -> (w y0 y1)

@@ -1031,6 +1031,14 @@ screen, which draws itself by its own
 (unless tst body ...) -> :nil | 'form
 ```
 
+### vec-cross-3d
+
+```code
+(vec-cross-3d p1 p2 [out]) -> vec3
+
+p1 cross p2, a vector of their class
+```
+
 ### vec-reflect
 
 ```code

@@ -170,7 +170,7 @@
 (defun rnd-way ()
 	; (rnd-way) -> doubles
 	;a way at random, of length 1, as likely any way
-	(defq y (- (* +double_2 (rnd)) +double_1) c (sqrt (- +double_1 (* y y))) a (* +double_2pi (rnd)))
+	(defq y (- (* +double_2 (rnd-unit)) +double_1) c (sqrt (- +double_1 (* y y))) a (* +double_2pi (rnd-unit)))
 	(doubles (* c (cos a)) y (* c (sin a))))
 
 (defun rock-tumble ()
@@ -178,7 +178,7 @@
 	;a rock's tumble, (wx wy wz qw qx qy qz): how fast it turns, about which
 	;way, radians a second along it, and how it is turned now, a quaternion,
 	;both at random, slow
-	(defq way (nums-scale (rnd-way) (* (rnd) +tumble_most)) axis (rnd-way) half (* (rnd) +double_pi)
+	(defq way (nums-scale (rnd-way) (* (rnd-unit) +tumble_most)) axis (rnd-way) half (* (rnd-unit) +double_pi)
 		s (sin half))
 	(cat way (doubles (cos half) (* s (first axis)) (* s (second axis)) (* s (third axis)))))
 
@@ -190,10 +190,10 @@
 	;near to as far as far, as wide as spread each way, as likely anywhere
 	;in it, so all the field is seen
 	(ifn rock_place
-		(doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field))
+		(doubles (* (rnd-unit) +field) (* (rnd-unit) +field) (* (rnd-unit) +field))
 		(bind '(eye ahead right up near far spread) rock_place)
-		(defq d (+ near (* (- far near) (pow (rnd) +third)))
-			a (* spread (- (* +double_2 (rnd)) +double_1)) b (* spread (- (* +double_2 (rnd)) +double_1))
+		(defq d (+ near (* (- far near) (pow (rnd-unit) +third)))
+			a (* spread (- (* +double_2 (rnd-unit)) +double_1)) b (* spread (- (* +double_2 (rnd-unit)) +double_1))
 			way (nums-add ahead (nums-add (nums-scale right a) (nums-scale up b)))
 			at (nums-add eye (nums-scale way (/ d (sqrt (nums-dot way way))))))
 		(apply (const doubles) (map (lambda (v) (- v (* +field (floor (/ v +field))))) at))))
@@ -205,7 +205,7 @@
 	;on it, where and how much, at random, and the shove that is still to
 	;move it out of another it has sunk into, none
 	(list at drift bulk (random +rock_kinds) (rock-tumble)
-		(doubles (rnd) (rnd) (+ +patch_least (* +patch_spread (rnd))))
+		(doubles (rnd-unit) (rnd-unit) (+ +patch_least (* +patch_spread (rnd-unit))))
 		(doubles +double_0 +double_0 +double_0)))
 
 (defun rock-turned (spin)
@@ -241,14 +241,14 @@
 	;the speed the big one's pull holds it there, with its softness, a
 	;little more or less, so its orbit is an ellipse, some of them dipping
 	;close, and their orbits crossing, so they meet and crunch
-	(defq way (rnd-way) out_by (+ big small +orbit_gap (* +orbit_spread (rnd)))
-		round (sky-unit (sky-cross way (rnd-way)))
+	(defq way (rnd-way) out_by (+ big small +orbit_gap (* +orbit_spread (rnd-unit)))
+		round (vec-norm (vec-cross-3d way (rnd-way)))
 		hold (sqrt (/ (* +pull big big big out_by) (+ (* out_by out_by) +pull_soft))))
 	(list (apply (const doubles) (map (lambda (m w)
 				(defq v (+ m (* w out_by)))
 				(cond ((< v +double_0) (+ v +field)) ((>= v +field) (- v +field)) (v))) middle way))
-		(nums-add (nums-add drift (nums-scale round (* hold (+ +orbit_hold_least (* +orbit_hold_spread (rnd))))))
-			(nums-scale way (* (- (rnd) +double_1/2) +orbit_wander)))))
+		(nums-add (nums-add drift (nums-scale round (* hold (+ +orbit_hold_least (* +orbit_hold_spread (rnd-unit))))))
+			(nums-scale way (* (- (rnd-unit) +double_1/2) +orbit_wander)))))
 
 (defun make-rocks ()
 	; (make-rocks) -> rocks
@@ -261,12 +261,12 @@
 	(setq clusters (list) cluster_info (list))
 	(times +clusters
 		(defq middle (field-place)
-			drift (nums-scale (rnd-way) (* +drift_most (rnd)))
-			big (+ +big_least (* +big_spread (rnd))) members (list (length out)))
+			drift (nums-scale (rnd-way) (* +drift_most (rnd-unit)))
+			big (+ +big_least (* +big_spread (rnd-unit))) members (list (length out)))
 		(push out (make-rock middle (cat drift) big))
 		(push starts +start_big)
 		(times (+ 5 (random 7))
-			(defq small (+ +small_least (* +small_spread (rnd) (rnd))))
+			(defq small (+ +small_least (* +small_spread (rnd-unit) (rnd-unit))))
 			(bind '(at go) (orbit-at middle drift big small))
 			(push members (length out))
 			(push out (make-rock at go small))
@@ -276,8 +276,8 @@
 	(while (< (length out) +rock_count)
 		(push starts +start_loner)
 		(push out (make-rock (field-place)
-			(nums-scale (rnd-way) (* +drift_most (+ +loner_drift_least (* +loner_drift_spread (rnd)))))
-			(+ +loner_least (* +loner_spread (rnd) (rnd))))))
+			(nums-scale (rnd-way) (* +drift_most (+ +loner_drift_least (* +loner_drift_spread (rnd-unit)))))
+			(+ +loner_least (* +loner_spread (rnd-unit) (rnd-unit))))))
 	(setq rock_start starts)
 	out)
 
@@ -288,9 +288,9 @@
 	;keeps the field's sizes as it began, and its mass
 	(defq start (elem-get rock_start i))
 	(cond
-		((= start +start_big) (+ +big_least (* +big_spread (rnd))))
-		((= start +start_small) (+ +small_least (* +small_spread (rnd) (rnd))))
-		((+ +loner_least (* +loner_spread (rnd) (rnd))))))
+		((= start +start_big) (+ +big_least (* +big_spread (rnd-unit))))
+		((= start +start_small) (+ +small_least (* +small_spread (rnd-unit) (rnd-unit))))
+		((+ +loner_least (* +loner_spread (rnd-unit) (rnd-unit))))))
 
 (defun way-from-eye (at eye)
 	; (way-from-eye at eye) -> doubles
@@ -492,7 +492,7 @@
 			(when (and (/= i heavy) (out-of-sight? rock_at eye far) (out-of-sight? new_at eye far))
 				(each! (lambda (v) (elem-set rock_at (!) v)) (list new_at))
 				(each! (lambda (v) (elem-set rock_drift (!) v)) (list new_drift))
-				(each! (lambda (v) (elem-set spin (!) v)) (list (nums-scale (rnd-way) (* (rnd) +tumble_most))))))
+				(each! (lambda (v) (elem-set spin (!) v)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))))
 		members))
 
 (defun buoy-station (c)
@@ -501,7 +501,7 @@
 	;its mass and the swarm round it, and its drift, its mass's, so it goes
 	;along with the cluster, of its account
 	(bind '(at drift big &ignore) (cluster-of c))
-	(defq way (rnd-way) out_by (+ (* big +station_reach) +station_gap (* +station_spread (rnd))))
+	(defq way (rnd-way) out_by (+ (* big +station_reach) +station_gap (* +station_spread (rnd-unit))))
 	(list (apply (const doubles) (map (lambda (m w) (field-wrap (+ m (* w out_by)))) at way)) (cat drift)))
 
 (defun buoy-again (cluster eye far)
@@ -613,7 +613,7 @@
 				(defq w (sqrt (+ (* (first spin) (first spin)) (* (second spin) (second spin)) (* (third spin) (third spin)))))
 				(bind '(ax ay az) (if (> w +double_1/20)
 					(doubles (/ (first spin) w) (/ (second spin) w) (/ (third spin) w))
-					(sky-unit (sky-cross out (rnd-way)))))
+					(vec-norm (vec-cross-3d out (rnd-way)))))
 				(defq turn (* (min by +blast_turn_most) +blast_spin))
 				(rock-spin (!) (* ax turn) (* ay turn) (* az turn))
 				(++ moved)))
@@ -633,7 +633,7 @@
 	;way, as hard as it was struck off its middle, the smaller the faster;
 	;struck through its middle, not spun
 	(bind '(at & bulk kind spin &ignore) rock)
-	(bind '(ax ay az) (nums-scale (sky-cross (way-from-eye place at) way)
+	(bind '(ax ay az) (nums-scale (vec-cross-3d (way-from-eye place at) way)
 		(/ +strike_spin (* bulk bulk (elem-get kind_reach kind)))))
 	(rock-spin (find rock rocks) ax ay az))
 
@@ -690,7 +690,7 @@
 	;tried, the way chosen
 	(bind '(near speed want right up thrill at best best_score most most_way last) thread)
 	(each! (lambda ((across upward))
-			(defq way (sky-unit (nums-add want (nums-add (nums-scale right across) (nums-scale up upward))))
+			(defq way (vec-norm (nums-add want (nums-add (nums-scale right across) (nums-scale up upward))))
 				off (+ (abs across) (abs upward)))
 			(bind '(least next) (way-clear near (* speed (first way)) (* speed (second way)) (* speed (third way))))
 			(when (> least most) (setq most least most_way way))
@@ -735,14 +735,10 @@
 			(push out (list at drift +double_0 (cat +buoy_green) (!) 0 0 0 0 (doubles +double_0 +double_0 +double_0))))
 		(list clusters) 0 (min +buoys_at_swarms (length clusters)))
 	(while (< (length out) +buoys)
-		(push out (list (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field))
-			(nums-scale (rnd-way) (+ +buoy_drift_least (rnd))) +double_0 (cat +buoy_blue) :nil 0 0 0 0
+		(push out (list (doubles (* (rnd-unit) +field) (* (rnd-unit) +field) (* (rnd-unit) +field))
+			(nums-scale (rnd-way) (+ +buoy_drift_least (rnd-unit))) +double_0 (cat +buoy_blue) :nil 0 0 0 0
 			(doubles +double_0 +double_0 +double_0))))
 	out)
-
-(defun rgb-mix (a b t)
-	; (rgb-mix a b t) -> doubles
-	(nums-add a (nums-scale (nums-sub b a) t)))
 
 (defun buoys-move (dt)
 	;each buoy's light's colour eased toward the colour of its hazard, calm
@@ -756,8 +752,8 @@
 				(field-mover)
 				(buoy-follow (!)))
 			(defq want (if (< hazard +double_1/2)
-					(rgb-mix (if station +buoy_green +buoy_blue) +buoy_yellow (* hazard +double_2))
-					(rgb-mix +buoy_yellow +buoy_red (* (- hazard +double_1/2) +double_2))))
+					(vec-lerp (if station +buoy_green +buoy_blue) +buoy_yellow (* hazard +double_2))
+					(vec-lerp +buoy_yellow +buoy_red (* (- hazard +double_1/2) +double_2))))
 			(each! (lambda (w c) (elem-set colour (!) (+ c (* k (- w c))))) (list want colour)))
 		buoys buoys))
 
@@ -932,12 +928,12 @@
 	;rock i out of sight, further from the eye than far, drifting and
 	;tumbling a way of its own, no hits taken, its shove gone
 	(bind '(at drift & & spin & shove) (elem-get rocks i))
-	(defq to (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field)) tries 10)
+	(defq to (doubles (* (rnd-unit) +field) (* (rnd-unit) +field) (* (rnd-unit) +field)) tries 10)
 	(while (and (> (-- tries) 0) (not (out-of-sight? to eye far)))
-		(setq to (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field))))
+		(setq to (doubles (* (rnd-unit) +field) (* (rnd-unit) +field) (* (rnd-unit) +field))))
 	(each! (lambda (v) (elem-set at (!) v)) (list to))
-	(each! (lambda (v) (elem-set drift (!) v)) (list (nums-scale (rnd-way) (* +drift_most (rnd)))))
-	(each! (lambda (v) (elem-set spin (!) v)) (list (nums-scale (rnd-way) (* (rnd) +tumble_most))))
+	(each! (lambda (v) (elem-set drift (!) v)) (list (nums-scale (rnd-way) (* +drift_most (rnd-unit)))))
+	(each! (lambda (v) (elem-set spin (!) v)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))
 	(each! (lambda () (elem-set shove (!) +double_0)) '() 0 3)
 	(elem-set rock_hits i 0))
 
@@ -1014,7 +1010,7 @@
 			(elem-set sized j 1)
 			(each! (lambda (c w) (elem-set at_j (!) (+ c (* w off)))) (list at way))
 			(each! (lambda (d w) (elem-set drift_j (!) (+ d (* w +split_kick)))) (list drift way))
-			(each! (lambda (v) (elem-set spin_j (!) v)) (list (nums-scale (rnd-way) (* (rnd) +tumble_most))))
+			(each! (lambda (v) (elem-set spin_j (!) v)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))
 			(each! (lambda () (elem-set shove_j (!) +double_0)) '() 0 3)
 			(elem-set rock_hits j 0)
 			(elem-set rock_parting j (+ (pii-time) +part_long))
@@ -1093,16 +1089,16 @@
 	;orbit-at, as the field began; so it keeps its clusters and its sizes
 	;and never peters out. None if too few rocks are out of sight
 	(defq empty (filter (const empty?) clusters))
-	(when (and (nempty? empty) (< (rnd) (* (n2d (length empty)) +reseed_chance)))
+	(when (and (nempty? empty) (< (rnd-unit) (* (n2d (length empty)) +reseed_chance)))
 		(defq c (some (# (if (empty? %0) (!))) clusters) tries 10
-			middle (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field)))
+			middle (doubles (* (rnd-unit) +field) (* (rnd-unit) +field) (* (rnd-unit) +field)))
 		;out of sight by as far as its rocks may orbit, so none is seen to come
 		(defq far (+ far (const (+ +big_least +big_spread +small_least +small_spread +orbit_gap +orbit_spread))))
 		(while (and (> (-- tries) 0) (not (out-of-sight? middle eye far)))
-			(setq middle (doubles (* (rnd) +field) (* (rnd) +field) (* (rnd) +field))))
+			(setq middle (doubles (* (rnd-unit) +field) (* (rnd-unit) +field) (* (rnd-unit) +field))))
 		(when (and (out-of-sight? middle eye far)
 				(>= (length (defq donors (rock-donors (+ 6 (random 7)) eye far))) +interest_least))
-			(defq drift (nums-scale (rnd-way) (* +drift_most (rnd))) big (+ +big_least (* +big_spread (rnd))))
+			(defq drift (nums-scale (rnd-way) (* +drift_most (rnd-unit))) big (+ +big_least (* +big_spread (rnd-unit))))
 			(each (lambda (j)
 					(defq n (!))
 					(bind '(at_j drift_j small & spin_j & shove_j) (elem-get rocks j))
@@ -1111,7 +1107,7 @@
 					(bind '(new_at new_drift) (if (= n 0) (list middle drift) (orbit-at middle drift big small)))
 					(each! (lambda (v) (elem-set at_j (!) v)) (list new_at))
 					(each! (lambda (v) (elem-set drift_j (!) v)) (list new_drift))
-					(each! (lambda (v) (elem-set spin_j (!) v)) (list (nums-scale (rnd-way) (* (rnd) +tumble_most))))
+					(each! (lambda (v) (elem-set spin_j (!) v)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))
 					(each! (lambda () (elem-set shove_j (!) +double_0)) '() 0 3)
 					(elem-set rock_hits j 0))
 				donors)

@@ -1313,7 +1313,7 @@
 	;bank, up from the road and to its right
 	(defq at (road-at ride across) way (doubles (cos angle) +double_0 (sin angle))
 		up (road-up ride across) forward (vec-norm (nums-sub way (nums-scale up (nums-dot way up)))))
-	(list at forward up (vec-norm (apply (const doubles) (vec-cross-3d forward up)))))
+	(list at forward up (vec-norm (vec-cross-3d forward up))))
 
 (defun car-piece (groups id a u b spot colours)
 	; (car-piece groups id a u b spot colours)
@@ -1679,7 +1679,7 @@
 	(setq eye (nums-add at (nums-sub (nums-scale u +chase_over) (nums-scale heading +chase_back)))
 		forward (vec-norm (nums-sub ahead eye))
 		right (vec-norm (doubles (neg (third forward)) +double_0 (first forward)))
-		up (apply (const doubles) (vec-cross-3d right forward))))
+		up (vec-cross-3d right forward)))
 
 (defun draw-frame ()
 	; (draw-frame)

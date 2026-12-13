@@ -1150,13 +1150,11 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(vec-point-in-polygon p paths winding_mode) -> :t | :nil`
 
-*	**`vec-perp-2d` / `vec-det` / `vec-cross-3d`**: Vector products.
+*	**`vec-perp-2d` / `vec-det`**: Vector products of the plane.
 
 	*	`(vec-perp-2d (x y)) -> list`
 
 	*	`(vec-det (x1 y1) (x2 y2)) -> num`
-
-	*	`(vec-cross-3d (x1 y1 z1) (x2 y2 z2)) -> list`
 
 *	**`vec-intersect-2d` / `vec-intersect-lines-2d`**: 2D line
 	intersection solvers.
@@ -1517,6 +1515,18 @@ matrices, and more vector helpers.
 
 	*	`(rnd-normals seed n) -> doubles`
 
+*	**`rnd-unit` / `rnd-between`**: A number of `(random)`, of no seed,
+	from 0 to 1, or between two.
+
+	*	`(rnd-between lo hi) -> double`
+
+*	**`rnd-hash` / `rnd-hash-next` / `rnd-hash-unit`**: A hash of a cell
+	of a grid, the next of one, and one as a number from 0 to 1: what a
+	place of a world made as it is wanted is made of, the same every
+	time.
+
+	*	`(rnd-hash a b c) -> num`
+
 *	**`mat3x2` / `mat3x2-translate` / `mat3x2-scale` / `mat3x2-rot` /
 	`mat3x2-skew` / `+mat3x2_unity`**: 3x2 matrices of the plane, fixeds.
 
@@ -1543,6 +1553,22 @@ matrices, and more vector helpers.
 	optional output; also `vec-min` `vec-max` `vec-mul`
 	`vec-div` `vec-mod` `vec-abs` `vec-frac` `vec-floor`
 	`vec-ceil` `vec-quant` `vec-sum`.
+
+*	**`vec-cross-3d` / `nums-cross`**: The cross product, native, of
+	any vector class, a vector of that class: of two vec3s, or of each
+	vec3 of a run with that of another.
+
+	*	`(vec-cross-3d p1 p2 [out]) -> vec3`
+
+	*	`(nums-cross nums nums [nums]) -> nums`
+
+*	**`vec-unit` / `vec-lerp`**: A vector made of length 1, or a copy of
+	another where it has none; and the place part of the way from one
+	vector to another.
+
+	*	`(vec-unit p none) -> vec`
+
+	*	`(vec-lerp p1 p2 t [out]) -> vec`
 
 *	**`vec-face-normal`**: The normal of a triangle.
 
@@ -1781,8 +1807,8 @@ its own.
 *	**`nav-speed-cruise` / `nav-up-free` / `nav-up-level` / `nav-up-lean`**:
 	How fast, and which way is up: free, level, or leant into a turn.
 
-*	**`nav-turn-to` / `nav-spring` / `nav-settle` / `nav-cross` / `nav-far`
-	/ `nav-rnd`**: Turning as a thing of weight does, a damped spring.
+*	**`nav-turn-to` / `nav-spring` / `nav-settle` / `nav-far`**:
+	Turning as a thing of weight does, a damped spring.
 
 	*	`(nav-spring x v to dt k zeta) -> (x v)`
 
@@ -1810,8 +1836,8 @@ its own.
 
 	*	`(nav-path-ahead pts cursor far) -> doubles`
 
-*	**`nav-path-unit` / `nav-path-way-at` / `nav-path-length` /
-	`nav-path-past`**: Path helpers.
+*	**`nav-path-way-at` / `nav-path-length` / `nav-path-past`**: Path
+	helpers.
 
 Detail: `docs/lisp/nav.md`.
 

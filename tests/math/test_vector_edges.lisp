@@ -191,3 +191,31 @@
 (assert-eq "length squared" (const (n2d 25)) (vec-length-squared (ve_once ve_v)))
 (assert-true "reflect" (eql (str (vec-reflect (ve_once ve_v) (ve_once ve_up))) (str (doubles +double_3 +double_-4 +double_0))))
 (assert-eq "each the once" 5 ve_calls)
+
+;the cross product, native, of each kind of vector, a vector of its kind:
+;of two vec3s, of a run of them, into an out and in place
+(defq ve_x (doubles +double_1 +double_0 +double_0) ve_y (doubles +double_0 +double_1 +double_0)
+	ve_z (doubles +double_0 +double_0 +double_1) ve_cross_sig {(nums-cross nums nums [nums]) wrong_types})
+(assert-true "x cross y is z" (eql (vec-cross-3d ve_x ve_y) ve_z))
+(assert-true "a run of two" (eql (nums-cross (cat ve_x ve_y) (cat ve_y ve_x)) (doubles +double_0 +double_0 +double_1 +double_0 +double_0 +double_-1)))
+(assert-true "into an out" (eql (vec-cross-3d ve_x ve_y (cat ve_x)) ve_z))
+(assert-true "in place, its first" (eql (vec-cross-3d (defq ve_in (cat ve_x)) ve_y ve_in) ve_z))
+(assert-true "in place, its second" (eql (vec-cross-3d ve_x (defq ve_in (cat ve_y)) ve_in) ve_z))
+(assert-true "of nums" (eql (nums-cross (nums 1 2 3) (nums 4 5 6)) (nums -3 6 -3)))
+(assert-true "of fixeds, each product shifted down" (eql (nums-cross (fixeds 1.5 0.0 0.0) (fixeds 0.0 2.5 0.0)) (fixeds 0.0 0.0 3.75)))
+(assert-true "of floats" (eql (nums-cross (floats +float_1 +float_2 +float_3) (floats +float_4 +float_5 +float_6))
+	(floats +float_-3 +float_6 +float_-3)))
+(assert-error "vec3s of two numbers" (nums-cross ve_x (doubles +double_1 +double_0)) ve_cross_sig)
+(assert-error "a run not whole vec3s" (nums-cross (cat ve_x ve_x) (cat ve_x (doubles +double_1 +double_0))) ve_cross_sig)
+(assert-error "of two kinds" (nums-cross ve_x (floats +float_1 +float_1 +float_1)) ve_cross_sig)
+(assert-error "an out too short" (nums-cross ve_x ve_y (doubles +double_1)) ve_cross_sig)
+(assert-error "an out of another kind" (nums-cross ve_x ve_y (floats +float_1 +float_1 +float_1)) ve_cross_sig)
+(assert-error "a list" (nums-cross ve_x (list 1 2 3)) ve_cross_sig)
+
+;a vector of length 1, or a copy of another where it has none; and the
+;place part of the way from one to another
+(assert-true "unit" (eql (vec-unit ve_v ve_up) (vec-norm ve_v)))
+(assert-true "unit of none, the other" (eql (vec-unit (doubles +double_0 +double_0 +double_0) ve_up) ve_up))
+(assert-true "a copy of it" (nql (weak-ref (vec-unit (doubles +double_0 +double_0 +double_0) ve_up)) (weak-ref ve_up)))
+(assert-true "lerp a quarter" (eql (vec-lerp ve_x ve_y +double_1/4) (doubles (const (n2d 0.75)) +double_1/4 +double_0)))
+(assert-true "lerp into its own first" (eql (vec-lerp (defq ve_in (cat ve_x)) ve_y +double_1/4 ve_in) (vec-lerp ve_x ve_y +double_1/4)))

@@ -384,7 +384,7 @@
 		:turn (quat-frame (doubles fx +double_0 fz) +valley_up))
 	(defq aim (nav-aim-follow path_nav dt) to (nums-sub aim (get :at path_nav)))
 	(elem-set to 1 +double_0)
-	(nav-turn-to path_nav (quat-frame (nav-path-unit to) +valley_up) dt)
+	(nav-turn-to path_nav (quat-frame (vec-unit to +nav_up) +valley_up) dt)
 	(bind '(wx & wz) (get :way path_nav))
 	(defq wl (sqrt (+ (* wx wx) (* wz wz))) nx (/ wx wl) nz (/ wz wl))
 	(setq turning (second (get :spin path_nav)) way (doubles nx nz)

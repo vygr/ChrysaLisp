@@ -400,14 +400,14 @@
 	(cond
 		((< (- now bumped) +bump_long)
 			;bumped a rock head on: away from it, back and aside, a while
-			(sky-unit (nums-sub forward (nums-scale bump_way +bump_back))))
+			(vec-norm (nums-sub forward (nums-scale bump_way +bump_back))))
 		((and visit (cluster-of visit))
 			;toward a place just beside it, out from it across the ship's way,
 			;so the ship goes through the swarm round it
 			(bind '(at & bulk &ignore) (cluster-of visit))
 			(defq r (way-from-eye at eye) side (if (>= (nums-dot r right) +double_0) +double_-1 +double_1))
-			(sky-unit (nums-add r (nums-scale right (* side (+ (* bulk +station_reach) +visit_side))))))
-		((sky-unit (nums-add forward (nums-add (nums-scale right +drift)
+			(vec-norm (nums-add r (nums-scale right (* side (+ (* bulk +station_reach) +visit_side))))))
+		((vec-norm (nums-add forward (nums-add (nums-scale right +drift)
 			(nums-scale up (* +bob (sin (/ (n2d now) +bob_long))))))))))
 
 (defun place-near (at)
@@ -424,7 +424,7 @@
 	; (debris at [small])
 	;a shower of debris born at a place, thrown out as hard as by chance,
 	;its pieces as big as a few pixels however far off, or the least, small
-	(push sprays (list at (pii-time) (+ +shatter_throw_least (* +shatter_throw (rnd))) (random +spray_kinds)
+	(push sprays (list at (pii-time) (+ +shatter_throw_least (* +shatter_throw (rnd-unit))) (random +spray_kinds)
 		(if small +debris_least (max +debris_least (* (place-distance at) +debris_far))))))
 
 (defun ship-burn (dt)
@@ -452,7 +452,7 @@
 	;square and of length 1 again, so they do not drift. The seconds since
 	;last time
 	(defq now (pii-time) dt (min (/ (n2d (- now turned)) +second) +dt_most)
-		right (sky-cross forward up))
+		right (vec-cross-3d forward up))
 	(setq turned now)
 	;the pilot, a Nav, lib/nav, turns it: toward the pointer, a player's
 	;turn, gentle near the middle and still as it is let go; or the auto
@@ -485,7 +485,7 @@
 	;the four sides of what the frame sees, each the way in, square to a
 	;plane through the eye, of length 1: a place is seen if it is not out
 	;past any of them
-	(map (lambda ((s across)) (sky-unit (nums-add (nums-scale forward s) across)))
+	(map (lambda ((s across)) (vec-norm (nums-add (nums-scale forward s) across)))
 		(list (list spread_x (nums-scale right +double_-1)) (list spread_x right)
 			(list +spread_y (nums-scale up +double_-1)) (list +spread_y up))))
 
@@ -614,7 +614,7 @@
 	;further off, as loud as the hit was hard and the rock that hit big, the
 	;less the further, from the side of the eye it is on, behind as well as
 	;ahead. Those not heard are let go of
-	(defq right (sky-cross forward up) heard (list))
+	(defq right (vec-cross-3d forward up) heard (list))
 	(each (lambda ((x y z speed size))
 			(when (> speed +hit_least)
 				(defq r (way-from-eye (doubles x y z) eye) d (sqrt (+ (nums-dot r r) +double_1)))
@@ -651,7 +651,7 @@
 	;way, a few fast and most slower
 	(defq out (cap (* +spray_grains 30) (doubles)))
 	(times +spray_grains
-		(defq way (nums-scale (rnd-way) (+ +grain_least (* +grain_spread (rnd) (rnd)))))
+		(defq way (nums-scale (rnd-way) (+ +grain_least (* +grain_spread (rnd-unit) (rnd-unit)))))
 		(bind '(wx wy wz) way)
 		(each (lambda ((cx cy)) (push out cx cy wx wy wz))
 			(const `'((,+double_-1 ,+double_-1) (,+double_1 ,+double_-1) (,+double_1 ,+double_1)
@@ -777,7 +777,7 @@
 	;the pan of a sound at a place, -255 full left to 255 full right, by
 	;the side of the eye it is on
 	(defq r (way-from-eye at eye))
-	(n2i (* +pan_most (/ (nums-dot r (sky-cross forward up)) (sqrt (+ (nums-dot r r) +double_1))))))
+	(n2i (* +pan_most (/ (nums-dot r (vec-cross-3d forward up)) (sqrt (+ (nums-dot r r) +double_1))))))
 
 (defun buoy-dive (i buoy now)
 	; (buoy-dive i buoy now)
@@ -873,8 +873,8 @@
 	;a bomb fired from the ship, through where the picture was clicked, sx
 	;and sy -1 to 1 across and up it, going with the ship as well
 	(bind '(w h) size)
-	(defq right (sky-cross forward up) spread_x (/ (* +spread_y (n2d w)) (n2d h))
-		way (sky-unit (nums-add forward (nums-add (nums-scale right (* sx spread_x)) (nums-scale up (* sy +spread_y))))))
+	(defq right (vec-cross-3d forward up) spread_x (/ (* +spread_y (n2d w)) (n2d h))
+		way (vec-norm (nums-add forward (nums-add (nums-scale right (* sx spread_x)) (nums-scale up (* sy +spread_y))))))
 	;a body of the field's mover, flying on as it was fired
 	(when (< (length bombs) +bombs_most)
 		(defq at (nums-add eye (nums-scale way +missile_ahead))
@@ -888,11 +888,11 @@
 	;buoy i knocked going way: its lamp tipped over along the way, a spin
 	;of its way up across the way, dying away, buoys-face; hit along its
 	;way up, not tipped
-	(defq axis (elem-get buoy_axes i) across (sky-cross axis (sky-unit way)))
+	(defq axis (elem-get buoy_axes i) across (vec-cross-3d axis (vec-norm way)))
 	(when (> (sqrt (nums-dot across across)) +buoy_tip_least)
 		(defq wobble (elem-get buoy_wobbles i))
 		(each! (lambda (v) (elem-set wobble (!) v))
-			(list (nums-add wobble (nums-scale (sky-unit across) +buoy_tip))))))
+			(list (nums-add wobble (nums-scale (vec-norm across) +buoy_tip))))))
 
 (defun bomb-buoy (at)
 	; (bomb-buoy at) -> :nil | num
@@ -920,7 +920,7 @@
 					;a buoy hit: it takes the missile, no blast, knocked along the
 					;missile's way, its lamp rocked over, sparks and a clunk heard
 					;as a crunch is, the less the further off, none past +hear_far
-					(. mover :push knocked (nums-scale (sky-unit way) +buoy_knock))
+					(. mover :push knocked (nums-scale (vec-norm way) +buoy_knock))
 					(buoy-tip (- knocked (length rocks)) way)
 					(debris (cat at) :t)
 					(defq near (hear-near at +hear_far))
@@ -936,7 +936,7 @@
 							;the rock it hits spun by where it is struck, debris thrown
 							;off it there, and after enough hits broken, or the
 							;smallest shattered, its one hit, rocks-damage
-							(rock-strike struck at (sky-unit way))
+							(rock-strike struck at (vec-norm way))
 							(debris (cat at))
 							(defq middle (cat (first struck))
 								broke (nempty? (rocks-damage (list (list (find struck rocks) 1)) eye (+ +rock_far +out_of_sight))))
@@ -975,7 +975,7 @@
 					(defq near (place-near at)
 						;its nozzle's glow, as big as a few pixels however far,
 						;and a trail behind along its way, fading
-						nozzle (nums-sub near (nums-scale (sky-unit way) (* +missile_size +nozzle_back)))
+						nozzle (nums-sub near (nums-scale (vec-norm way) (* +missile_size +nozzle_back)))
 						far (sqrt (nums-dot (nums-sub near eye) (nums-sub near eye)))
 						size (+ +bomb_glow_least (* far +bomb_glow_far)) bright (nums-scale +bomb_light +bomb_bright))
 					(push glows (list nozzle bright size))
@@ -1023,14 +1023,14 @@
 	(each (lambda ((at &ignore) axis turn wobble)
 			(defq moved :nil spin (sqrt (nums-dot wobble wobble)))
 			(when (> spin +buoy_tip_least)
-				(defq tipped (sky-unit (quat-vec3-rot (quat-axis-angle (nums-scale wobble (/ +double_1 spin)) (* spin dt)) axis)))
+				(defq tipped (vec-norm (quat-vec3-rot (quat-axis-angle (nums-scale wobble (/ +double_1 spin)) (* spin dt)) axis)))
 				(each! (lambda (v) (elem-set axis (!) v)) (list tipped))
 				(nums-scale wobble (if (> (* spin fade) +buoy_tip_least) fade +double_0) wobble)
 				(setq moved :t))
-			(defq to (sky-unit (nums-sub eye at))
+			(defq to (vec-norm (nums-sub eye at))
 				t (max +double_0 (min +double_1 (/ (- +face_from (nums-dot axis to)) (const (- +face_from +face_least))))))
 			(when (and (< spin +buoy_tip_calm) (> t +double_0))
-				(defq turned (sky-unit (nums-add axis (nums-scale to
+				(defq turned (vec-norm (nums-add axis (nums-scale to
 					(min +double_1 (* dt +face_rate t t (- +double_3 (* +double_2 t))))))))
 				(each! (lambda (v) (elem-set axis (!) v)) (list turned))
 				(setq moved :t))
@@ -1049,7 +1049,7 @@
 				(and (drawn? r +missile_size sides)
 					(push out (list +mesh_missile
 						(list (list 'model (mat4x4-mul (apply (const mat4x4-translate) (map (# %0) near))
-								(mat4x4-mul (buoy-tilt (sky-unit way)) (mat4x4-scale +missile_size +missile_size +missile_size))))
+								(mat4x4-mul (buoy-tilt (vec-norm way)) (mat4x4-scale +missile_size +missile_size +missile_size))))
 							(list 'lens view) (list 'eye eye))
 						(list (list 'sun sun_at) (list 'eye eye) (list 'sun_light sun_light) (list 'pillars_at pillars_at)
 							(list 'pillars_light pillars_light) (list 'nebula_pixels nebula_pixels))
@@ -1191,7 +1191,7 @@
 				(setq bumped (pii-time) bump_way way visit :nil visit_since 0 thread :nil)))
 		touching)
 	(setq ship_speed (sqrt (nums-dot (defq v (. mover :velocity ship)) v)))
-	(defq right (sky-cross forward up)
+	(defq right (vec-cross-3d forward up)
 		;the frame's width at a distance of 1, of the shape of the canvas
 		spread_x (/ (* +spread_y (n2d (first size))) (n2d (second size)))
 		;how it looks, its rows the eye's ways, it looks along minus z
@@ -1326,9 +1326,9 @@
 	; (bench-place) -> (eye forward right up near far spread)
 	;the view the benchmark's field is made in, field-place: the eye's at
 	;first, toward the Pillars, level
-	(defq ahead (sky-unit (doubles (first pillars_at) +double_0 (third pillars_at)))
+	(defq ahead (vec-norm (doubles (first pillars_at) +double_0 (third pillars_at)))
 		up (doubles +double_0 +double_1 +double_0))
-	(list (doubles +double_0 +double_0 +double_0) ahead (sky-cross ahead up) up
+	(list (doubles +double_0 +double_0 +double_0) ahead (vec-cross-3d ahead up) up
 		+bench_near +bench_far +bench_spread))
 
 (defun pace ()
@@ -1393,7 +1393,7 @@
 	(setq draw_share (elem-get +view_of detail)
 		mode (if +bench :mouse (. *config* :find :mode))
 		;the Pillars ahead, level, at first
-		forward (sky-unit (doubles (first pillars_at) +double_0 (third pillars_at)))
+		forward (vec-norm (doubles (first pillars_at) +double_0 (third pillars_at)))
 		up (doubles +double_0 +double_1 +double_0) turned (pii-time))
 	;the ship a body of the field's mover, the eye its place, damped by its
 	;drag, going where it faces

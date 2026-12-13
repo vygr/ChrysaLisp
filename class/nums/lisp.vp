@@ -363,3 +363,144 @@
 	(jump :lisp :repl_error '(:r1 "(nums-dot nums nums)" +error_msg_wrong_types))
 
 (def-func-end)
+
+(defun cross-rows ()
+	;the three rows of a cross, each (to a1 b2 a2 b1): to = a1 b2 - a2 b1
+	'((0 1 2 2 1) (1 2 0 0 2) (2 0 1 1 0)))
+
+(defun cross-ints (shift)
+	;the loop of nums, or of fixeds, each product shifted down: each vec3 at
+	;pa crossed with that at pb to po, all three made before any is put, so
+	;po may be either. Of lisp_cross's names
+	(vp-shl-cr (log2 +long_size) end)
+	(vp-add-rr pa end)
+	(loop-start)
+		(each (lambda ((to a1 b2 a2 b1))
+				(setq to (elem-get (list x y z) to))
+				(vp-load-rcr pa (* a1 +long_size) to)
+				(vp-load-rcr pb (* b2 +long_size) t0)
+				(vp-mul-rr t0 to)
+				(if shift (vp-asr-cr shift to))
+				(vp-load-rcr pa (* a2 +long_size) t0)
+				(vp-load-rcr pb (* b1 +long_size) t1)
+				(vp-mul-rr t1 t0)
+				(if shift (vp-asr-cr shift t0))
+				(vp-sub-rr t0 to))
+			(cross-rows))
+		(vp-store-rrc x po 0)
+		(vp-store-rrc y po +long_size)
+		(vp-store-rrc z po (* 2 +long_size))
+		(vp-simd vp-add-cr `(,(* 3 +long_size)) `(,pa ,pb ,po))
+	(loop-until `(,pa = ,end)))
+
+(defun cross-reals (single)
+	;the loop of doubles, or of floats, singles worked as singles: as
+	;(cross-ints), the sums in the order (- (* ay bz) (* az by)) has them
+	(defq size (if single +int_size +long_size)
+		as (list ax ay az) bs (list bx by bz) ds (list dx dy dz) us (list u0 u1 u2))
+	(if single (setq as (map (const vp-reg-single) as) bs (map (const vp-reg-single) bs)
+		ds (map (const vp-reg-single) ds) us (map (const vp-reg-single) us)))
+	(vp-shl-cr (log2 size) end)
+	(vp-add-rr pa end)
+	(loop-start)
+		(each (lambda (a b)
+				(cond
+					(single (vp-load-rcf pa (* (!) size) a) (vp-load-rcf pb (* (!) size) b))
+					(:t (vp-load-rcd pa (* (!) size) a) (vp-load-rcd pb (* (!) size) b))))
+			as bs)
+		(each (lambda ((to a1 b2 a2 b1))
+				(defq d (elem-get ds to) u (elem-get us to))
+				(cond
+					(single
+						(vp-cpy-ff (elem-get as a1) d) (vp-mul-ff (elem-get bs b2) d)
+						(vp-cpy-ff (elem-get as a2) u) (vp-mul-ff (elem-get bs b1) u)
+						(vp-sub-ff u d))
+					(:t
+						(vp-cpy-dd (elem-get as a1) d) (vp-mul-dd (elem-get bs b2) d)
+						(vp-cpy-dd (elem-get as a2) u) (vp-mul-dd (elem-get bs b1) u)
+						(vp-sub-dd u d))))
+			(cross-rows))
+		(each (lambda (d)
+				(if single (vp-store-frc d po (* (!) size)) (vp-store-drc d po (* (!) size))))
+			ds)
+		(vp-simd vp-add-cr `(,(* 3 size)) `(,pa ,pb ,po))
+	(loop-until `(,pa = ,end)))
+
+(def-method :nums :lisp_cross)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r13, :d0-:d15
+	;info
+	;(nums-cross nums nums [nums]) -> nums, the cross product of each vec3
+	;of the first with that of the second, x y z a vector: whole vectors,
+	;as many of each, and of the out if given, which may be either; of any
+	;kind of number vector, all of the one kind, a fixeds' products shifted
+	;down as its (*) is
+
+	(vp-rdef (dst iter_begin nums1 nums2 out this args argc len1 len2)
+		'(:r0 :r1 :r6 :r7 :r8 :r9 :r10 :r11 :r12 :r13))
+
+	(entry :nums :lisp_cross `(,this ,args))
+
+	(gotoif-lisp-args-sig 'error args 2 3)
+
+	(assign `((,args +array_length) (,args +array_begin)) `(,argc ,iter_begin))
+	(array-get-args iter_begin `(,nums1 ,nums2))
+	;whole vec3s, as many of each
+	(assign `((,nums1 +array_length) (,nums2 +array_length)) `(,len1 ,len2))
+	(gotoif `(,len1 < 3) 'error)
+	(gotoif `(,len1 /= ,len2) 'error)
+	(vp-cpy-rr len1 dst)
+	(vp-cpy-cr 3 len2)
+	(vp-rem-rr-u len2 dst)
+	(gotoif `(,dst /= 0) 'error)
+	;all of one kind, a floats' numbers are half the size of the others'
+	(assign `((,nums1 +obj_vtable) (,nums2 +obj_vtable)) `(,dst ,len2))
+	(gotoif `(,dst /= ,len2) 'error)
+	(vpif `(,argc = 2))
+		(v-call :nums :vcreate `(,dst) `(,dst) nums1 iter_begin)
+		(call :nums :set_cap `(,dst ,len1) `(,dst) :r2)
+		(call :nums :set_length `(,dst ,len1) `(,dst &))
+	(else)
+		(vp-load-rcr iter_begin (* +ptr_size 2) dst)
+		(assign `((,dst +array_length)) `(,len2))
+		(gotoif `(,len1 /= ,len2) 'error)
+		(assign `((,nums1 +obj_vtable) (,dst +obj_vtable)) `(,argc ,len2))
+		(gotoif `(,argc /= ,len2) 'error)
+		(call :obj :ref `(,dst) `(,dst))
+	(endif)
+	(vp-cpy-rr dst out)
+	(call :nums :kind `(,nums1) '(& :r1))
+
+	;the loop of its kind, the names of the loops
+	(vp-rdef (kind x y z t0 t1 pa pb po end) '(:r1 :r1 :r2 :r3 :r4 :r5 :r6 :r7 :r11 :r12))
+	(vp-ddef (ax ay az bx by bz dx dy dz u0 u1 u2))
+	(assign `((,nums2 +array_begin) (,out +array_begin)) `(,pb ,po))
+	(assign `((,nums1 +array_begin)) `(,pa))
+	(switch)
+	(vpcase `(,kind = 2))
+		(cross-reals :nil)
+		(break)
+	(vpcase `(,kind = 3))
+		(cross-reals :t)
+		(break)
+	(vpcase `(,kind = 1))
+		(cross-ints +fp_shift)
+		(break)
+	(default)
+		(cross-ints :nil)
+	(endswitch)
+
+	(exit :nums :lisp_cross `(,this ,out))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error `(,args "(nums-cross nums nums [nums])" +error_msg_wrong_types))
+	(signature '(:nums :nums :nums))
+
+(def-func-end)

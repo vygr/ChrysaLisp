@@ -172,7 +172,7 @@
 	;are from and how quickly, how likely a tree where they are thickest and
 	;where there are none, how steep a slope may be, how far its foot is
 	;sunk, and how tall each kind is, least and most
-	+tree_cell (n2d 13) +tree_jitter (n2d 0.1) +tree_spread (n2d 0.8) +hash_range (n2d 16777216)
+	+tree_cell (n2d 13) +tree_jitter (n2d 0.1) +tree_spread (n2d 0.8)
 	+woods_from (n2d 0.42) +woods_gain (n2d 5) +woods_most (n2d 0.85) +lone_trees (n2d 0.02)
 	+tree_steep (n2d 0.6) +tree_sink (n2d 0.3) +tree_heights ''((10 20) (8 15) (14 22) (2 7))
 	;how wide a tree of each kind is, of its kind's mesh at its height, at
@@ -923,11 +923,6 @@
 						(elem-set ceils q (min (elem-get ceils q) (+ level (* off +cut_slope))))
 						(unless bridge (elem-set floors q (max (elem-get floors q) (- level (* off +fill_slope)))))))))))
 
-(defun chunk-hash (h)
-	; (chunk-hash h) -> num
-	;the next hash of a hash, 0 to 0x7fffffff
-	(logand (+ (* (logand h 0x7fffffff) 1103515245) 12345) 0x7fffffff))
-
 (defun chunk-trees (c x0 z0 size cell v hs los his)
 	; (chunk-trees c x0 z0 size cell v hs los his) -> (places top)
 	;the trees of a chunk of land, each kind's a floats, (x y z size cos sin
@@ -957,8 +952,8 @@
 	(each! (lambda ()
 			(defq j (!))
 			(each! (lambda ()
-					(defq h (chunk-hash (logxor (* (!) 73856093) (* j 19349663) seed)) picks (list))
-					(times 9 (push picks (/ (n2d (>> (setq h (chunk-hash h)) 7)) +hash_range)))
+					(defq h (rnd-hash-next (logxor (* (!) 73856093) (* j 19349663) seed)) picks (list))
+					(times 9 (push picks (rnd-hash-unit (setq h (rnd-hash-next h)))))
 					(bind '(rx rz rt rk rs ry rw ra rb) picks)
 					(defq px (* (+ (n2d (!)) +tree_jitter (* rx +tree_spread)) +tree_cell)
 						pz (* (+ (n2d j) +tree_jitter (* rz +tree_spread)) +tree_cell)

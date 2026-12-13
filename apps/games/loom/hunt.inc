@@ -35,7 +35,6 @@
 	;how long it aims, how long it rests after a shot at least and more at
 	;random, the chance a shot hits at no distance, and what one takes off
 	+hunt_aim_for (n2d 0.4) +hunt_rest_least (n2d 1.2) +hunt_rest_more (n2d 1.6) +hunt_hit (n2d 0.7)
-	+hunt_rnd_of (n2d 1000)
 	;what each that moves does, by its sprite, as the game had it: (kind
 	;least most pellets sound missile melee_least melee_most melee_sound),
 	;kind :hit, a shot that hits at once, pellets of least to most each;
@@ -286,11 +285,6 @@
 		:lead +double_1/4 :lead_least +hunt_spacing)
 	(list nav :chase +double_0 +double_0))
 
-(defun hunt-random ()
-	; (hunt-random) -> double
-	;0 to 1, at random
-	(/ (n2d (random 1000)) +hunt_rnd_of))
-
 (defun hunt-face (from to)
 	; (hunt-face from to) -> double
 	;the way of the map from one place of the world to another, an angle
@@ -321,7 +315,7 @@
 	;likely, less than 1 if the player is hard to see
 	(defq out 0)
 	(times pellets
-		(if (< (hunt-random) (* +hunt_hit aim (- +double_1 (/ far +hunt_reach))))
+		(if (< (rnd-unit) (* +hunt_hit aim (- +double_1 (/ far +hunt_reach))))
 			(setq out (+ out (hunt-roll least most)))))
 	out)
 
@@ -360,7 +354,7 @@
 					((eql kind :hit) (hunt-hurt far aim least most pellets))
 					(0)))
 				(elem-set hunter 1 :chase)
-				(elem-set hunter 2 (+ now +hunt_rest_least (* +hunt_rest_more (hunt-random))))))
+				(elem-set hunter 2 (+ now +hunt_rest_least (* +hunt_rest_more (rnd-unit))))))
 		((and sees (>= now until))
 			(walk-run walk thing +double_0 +double_0)
 			(setq angle (hunt-face at player))

@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 91
+	:next_id 92
 	:items
 	((:list 1)
 		((:list 7)
@@ -340,7 +340,7 @@
 							:id
 							22
 							:items
-							((:list 55)
+							((:list 56)
 								((:list 11)
 									:shape
 									:id
@@ -1242,7 +1242,7 @@
 									:stroke
 									0
 									:text
-									"nums-div"
+									"nums-cross"
 									:font_size
 									12
 									:pos
@@ -1262,7 +1262,7 @@
 									:stroke
 									0
 									:text
-									"nums-dot"
+									"nums-div"
 									:font_size
 									12
 									:pos
@@ -1282,7 +1282,7 @@
 									:stroke
 									0
 									:text
-									"nums-max"
+									"nums-dot"
 									:font_size
 									12
 									:pos
@@ -1302,7 +1302,7 @@
 									:stroke
 									0
 									:text
-									"nums-min"
+									"nums-max"
 									:font_size
 									12
 									:pos
@@ -1322,7 +1322,7 @@
 									:stroke
 									0
 									:text
-									"nums-mod"
+									"nums-min"
 									:font_size
 									12
 									:pos
@@ -1342,7 +1342,7 @@
 									:stroke
 									0
 									:text
-									"nums-mul"
+									"nums-mod"
 									:font_size
 									12
 									:pos
@@ -1362,7 +1362,7 @@
 									:stroke
 									0
 									:text
-									"nums-scale"
+									"nums-mul"
 									:font_size
 									12
 									:pos
@@ -1382,7 +1382,7 @@
 									:stroke
 									0
 									:text
-									"nums-sub"
+									"nums-scale"
 									:font_size
 									12
 									:pos
@@ -1402,13 +1402,33 @@
 									:stroke
 									0
 									:text
-									"nums-sum"
+									"nums-sub"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										122.80029
 										670.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									87
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									"nums-sum"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										122.80029
+										687.00000
 									)
 								)
 							)
@@ -1457,19 +1477,19 @@
 								((:list 5)
 									:group
 									:id
-									87
+									88
 									:items
 									((:list 1)
 										((:list 5)
 											:group
 											:id
-											88
+											89
 											:items
 											((:list 2)
 												((:list 11)
 													:shape
 													:id
-													89
+													90
 													:d
 													"M 6 0 L 48.49268 0 A 6 6 0 0 1 54.49268 6 L 54.49268 18 A 6 6 0 0 1 48.49268 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
@@ -1482,7 +1502,7 @@
 												((:list 15)
 													:shape
 													:id
-													90
+													91
 													:kind
 													:text
 													:fill

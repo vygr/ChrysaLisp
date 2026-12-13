@@ -82,7 +82,7 @@
 	;the place d across and drop under the path t of the way from sample k
 	;to the next, (path-at) at each, the straight between
 	(defq p (first (path-at spine k d drop)))
-	(if (= t +double_0) p (nums-add p (nums-scale (nums-sub (first (path-at spine (inc k) d drop)) p) t))))
+	(if (= t +double_0) p (vec-lerp p (first (path-at spine (inc k) d drop)) t)))
 
 (defun sweep-section (section k t)
 	; (sweep-section section k t) -> ((d drop kind [from to]) ...)

@@ -84,7 +84,7 @@
 			'((0 1) (0 2) (1 2))))
 	(defq x (doubles (first v) (elem-get v 3) (elem-get v 6))
 		y (doubles (second v) (elem-get v 4) (elem-get v 7)))
-	(list x y (apply (const doubles) (vec-cross-3d x y))))
+	(list x y (vec-cross-3d x y)))
 
 (defun bake-box (points axes)
 	; (bake-box points axes) -> (centre half volume)

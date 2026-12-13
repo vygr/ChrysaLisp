@@ -16,6 +16,8 @@ docs/reference/vp_classes/nums.cwb
 
 ### (nums-convert src dst [signed]) -> dst
 
+### (nums-cross nums nums [nums]) -> nums
+
 ### (nums-div nums nums [nums]) -> nums
 
 ### (nums-dot nums nums) -> num

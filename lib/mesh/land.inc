@@ -289,7 +289,7 @@
 			;(cut-smooth), the one behind of what stands along the face there
 			;if anything does, (land-edge), the one height where they are
 			;less than +land_weld apart
-			(defq t (/ sa (- sa sb)) m (nums-add a (nums-scale (nums-sub b a) t))
+			(defq t (/ sa (- sa sb)) m (vec-lerp a b t)
 				x (first m) z (third m) lm (- (* (- z fz) wx) (* (- x fx) wz))
 				ai (n2i (floor (+ (/ (- (first a) x0) cell) +double_1/2))) aj (n2i (floor (+ (/ (- (third a) z0) cell) +double_1/2)))
 				bi (n2i (floor (+ (/ (- (first b) x0) cell) +double_1/2))) bj (n2i (floor (+ (/ (- (third b) z0) cell) +double_1/2)))
@@ -364,7 +364,7 @@
 					;x into poly between u and v, next to each other in it
 					(defq iu (find u poly) iv (find v poly) after (if (= iv (% (inc iu) (length poly))) iu iv))
 					(cat (slice poly 0 (inc after)) (list x) (slice poly (inc after) -1)))
-				between (lambda (a b t) (nums-add a (nums-scale (nums-sub b a) t)))
+				between (lambda (a b t) (vec-lerp a b t))
 				wall-over (lambda (fa ba fc bc)
 					;the wall of the cut from fa ba to fc bc, front and back; a
 					;turn over within +land_weld of an end none, so no point is

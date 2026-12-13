@@ -7,16 +7,13 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
+(import "././math/vector.inc")
+
+;up, the way of a thing of no way
+(defq +nav_up (doubles +double_0 +double_1 +double_0))
 
 ;module
 (env-push)
-
-(defun nav-path-unit (v)
-	; (nav-path-unit v) -> doubles
-	;a way of length 1; up, of none
-	(if (> (defq vv (nums-dot v v)) +double_0)
-		(nums-scale v (recip (sqrt vv)))
-		(doubles +double_0 +double_1 +double_0)))
 
 (defun nav-path-resample (pts step)
 	; (nav-path-resample pts step) -> (doubles ...)
@@ -45,7 +42,7 @@
 (defun nav-path-way-at (pts i)
 	; (nav-path-way-at pts i) -> doubles
 	;the way along a path at its place i, of length 1
-	(nav-path-unit (nums-sub (elem-get pts (min (dec (length pts)) (inc i))) (elem-get pts (max 0 (dec i))))))
+	(vec-unit (nums-sub (elem-get pts (min (dec (length pts)) (inc i))) (elem-get pts (max 0 (dec i)))) +nav_up))
 
 (defun nav-path-length (pts)
 	; (nav-path-length pts) -> double
@@ -93,5 +90,5 @@
 
 ;module
 (export-symbols
-	'(nav-path-unit nav-path-resample nav-path-smooth nav-path-way-at nav-path-length nav-path-on nav-path-past nav-path-ahead))
+	'(nav-path-resample nav-path-smooth nav-path-way-at nav-path-length nav-path-on nav-path-past nav-path-ahead))
 (env-pop)
