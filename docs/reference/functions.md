@@ -7087,14 +7087,6 @@ elements, in order after what was given before, not waited for
 a graph with no places
 ```
 
-### graph-distance
-
-```code
-(graph-distance a b) -> double
-
-how far apart two places are
-```
-
 ### graph-link
 
 ```code
@@ -11119,12 +11111,6 @@ what is in the way, :field_fn of a place how clear it is, moved clear,
 the aim, so it steers round or over it
 ```
 
-### nav-far
-
-```code
-(nav-far a b) -> double
-```
-
 ### nav-field-clear
 
 ```code
@@ -12280,9 +12266,10 @@ part of a//c, so the slashes are found
 ### obj-fit
 
 ```code
-(obj-fit obj) -> mat4x4
+(obj-fit obj [fours]) -> mat4x4
 
-the matrix that puts the whole of it in a ball of radius 1 about 0
+the matrix that puts the whole of it in a ball of radius 1 about 0;
+fours its positions each x y z 1, (obj-fours), if they are made already
 ```
 
 ### obj-flat
@@ -12296,6 +12283,14 @@ on the picture, two, across and down, and its normal, three. A place
 of an .obj goes up from the bottom, a picture's down from the top, so
 down is 1 less it. A corner with no place is at 0 0, and a triangle
 whose corners have no normal is given the one of its face
+```
+
+### obj-fours
+
+```code
+(obj-fours obj) -> doubles
+
+its positions each x y z 1, as a matrix takes them
 ```
 
 ### obj-index

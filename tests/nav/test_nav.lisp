@@ -38,7 +38,7 @@
 
 ;a wall: the links of the middle row shut, by the cost now, or gone
 (defq n_shut (lambda (g a b) (if (and (/= (/ a 3) (/ b 3)) (or (= (/ a 3) 1) (= (/ b 3) 1)) (/= (% a 3) 2)) :nil
-		(graph-distance (graph-place g a) (graph-place g b)))))
+		(vec-dist (graph-place g a) (graph-place g b)))))
 (assert-true "round the wall, by the gap" (find 5 (graph-route n_g 0 6 n_shut)))
 (assert-eq "round the wall, the least" 7 (length (graph-route n_g 0 6 n_shut)))
 (assert-eq "no way, :nil" :nil (graph-route n_g 0 6 (lambda (g a b) (if (/= (/ a 3) (/ b 3)) :nil +double_1))))
@@ -114,7 +114,7 @@
 (times 600 (. n_nav :step +n_dt))
 (assert-eq "got there" :t (get :arrived n_nav))
 (assert-true "and stopped" (< (abs (get :speed n_nav)) (n_d 1 10)))
-(assert-true "there" (< (nav-far (get :at n_nav) (n_at 0 0 -20)) (n_d 15 10)))
+(assert-true "there" (< (vec-dist (get :at n_nav) (n_at 0 0 -20)) (n_d 15 10)))
 
 ;a tour, round and round, each stop told
 (defq n_nav (Nav (n_at 0 0 0) (n_at 0 0 -1)))
@@ -144,7 +144,7 @@
 (assert-eq "more of it on the end" 3 (length (get :path n_nav)))
 
 ;a rock on its way, a ball: round it, never into it
-(defq n_rock (n_at 0 0 -15) n_ball (lambda (p) (- (nav-far p n_rock) +double_3)) n_close (const (n2d 100)))
+(defq n_rock (n_at 0 0 -15) n_ball (lambda (p) (- (vec-dist p n_rock) +double_3)) n_close (const (n2d 100)))
 (defq n_nav (Nav (n_at 0 0 0) (n_at 0 0 -1)))
 (def n_nav :cruise +double_4 :field_fn n_ball :clear +double_2 :body +double_1
 	:avoid_fn nav-avoid-field :move_fn nav-move-field)

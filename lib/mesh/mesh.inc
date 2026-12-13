@@ -278,9 +278,7 @@
 	; (Mesh-obj stream) -> mesh
 	;the positions and faces of an .obj, (obj-read), in a ball of radius 1,
 	;its normals worked out from its faces
-	(defq obj (obj-read stream) positions (. obj :find :positions) verts (doubles) tris (nums))
-	(each! (# (push verts (elem-get positions (* (!) 3)) (elem-get positions (inc (* (!) 3)))
-				(elem-get positions (+ (* (!) 3) 2)) +double_1)) '() 0 (/ (length positions) 3))
+	(defq obj (obj-read stream) verts (obj-fours obj) tris (nums))
 	;a corner is three numbers, a triangle nine, the first of each corner
 	;its position
 	(each (lambda ((material corners))
@@ -289,14 +287,7 @@
 					(push tris (elem-get corners at) (elem-get corners (+ at 3)) (elem-get corners (+ at 6)) 0))
 				'() 0 (/ (length corners) 9)))
 		(. obj :find :groups))
-	(bind '((cx cy cz) scale) (vec-bounds-sphere verts +vec4_size))
-	(defq scale (if (> scale +double_0) (recip scale) +double_1)
-		matrix (doubles
-			scale +double_0 +double_0 (* scale (neg cx))
-			+double_0 scale +double_0 (* scale (neg cy))
-			+double_0 +double_0 scale (* scale (neg cz))
-			+double_0 +double_0 +double_0 +double_1))
-	(bind '(norms tris) (gen-norms (mat4x4-vec4-mul matrix verts verts) tris))
+	(bind '(norms tris) (gen-norms (mat4x4-vec4-mul (obj-fit obj verts) verts verts) tris))
 	(bind '(verts norms tris) (opt-mesh verts norms tris))
 	(setq verts (mesh-singles verts) norms (mesh-singles norms))
 	(lower :verts :norms :tris))

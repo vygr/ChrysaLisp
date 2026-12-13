@@ -187,7 +187,7 @@
 	;opens it; across two others, :nil if the step between their floors is
 	;more than a thing climbs or falls, or the room between them less than
 	;it needs, a door of a key shut, a lift up
-	(defq far (nav-far (graph-place g a) (graph-place g b))
+	(defq far (vec-dist (graph-place g a) (graph-place g b))
 		sa (elem-get node_sectors a) sb (elem-get node_sectors b))
 	(cond
 		;a teleport's jump, (hunt-graph)
@@ -337,7 +337,7 @@
 	(bind '(kind least most pellets sound missile melee_least melee_most melee_sound)
 		(ifn attack '(:hit 3 15 1 :shot :nil 0 0 :nil)))
 	(def nav :at spot)
-	(defq far (nav-far at player) close (< far +hunt_melee)
+	(defq far (vec-dist at player) close (< far +hunt_melee)
 		sees (and (nql kind :none) (hunt-sees? walk at player +hunt_reach) (or (nql kind :melee) close))
 		angle :nil event :nil)
 	(cond
@@ -378,7 +378,7 @@
 	; (hunt-sees? walk from to far) -> :t | :nil
 	;from one place of the world to another no further than far, nothing of
 	;the walk's world in the way
-	(and (< (nav-far from to) far) (walk-sees walk from to)))
+	(and (< (vec-dist from to) far) (walk-sees walk from to)))
 
 ;module
 (export-symbols '(hunt-make hunt-wake hunt-step hunt-sees? hunt-graph hunt-open? hunt-links hunt-noise

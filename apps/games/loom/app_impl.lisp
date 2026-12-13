@@ -330,10 +330,6 @@
 		(push marks (list (doubles x (- (second eye) +eye_high) (neg y)) (. baked :find :fog) (seconds-now)))
 		(sounds-play sounds :teleport x y x y yaw)))
 
-(defun far-of (a b)
-	; (far-of a b) -> double
-	(sqrt (nums-dot (defq d (nums-sub b a)) d)))
-
 (defun wake (thing at)
 	; (wake thing at)
 	;a thing that moves, of all_things at its number, awake and hunting,
@@ -394,8 +390,8 @@
 						(eql (second hunter) :chase) (defq at (walk-at walk (!)))
 						(defq dead (some (lambda (th)
 							(and (elem-get th 6) (nempty? (elem-get th 7)) (not (find (. sprite_at :find (!)) +unraised))
-								(< (far-of (first th) (doubles (first at) (second (first th)) (third at))) +raise_near)
-								(> (far-of (first th) (doubles (first eye) (second (first th)) (third eye))) +raise_near)
+								(< (vec-dist (first th) (doubles (first at) (second (first th)) (third at))) +raise_near)
+								(> (vec-dist (first th) (doubles (first eye) (second (first th)) (third eye))) +raise_near)
 								(!)))
 							all_things)))
 					(defq th (elem-get all_things dead) spot (first th))
@@ -599,7 +595,7 @@
 					(elem-set st 0 place)
 					(elem-set st 1 (+ now +stuck_every))
 					(elem-set st 2 :nil)
-					(when (and (< (far-of was place) +stuck_moved) (> (far-of place to) +stuck_far)
+					(when (and (< (vec-dist was place) +stuck_moved) (> (vec-dist place to) +stuck_far)
 							(eql (second (elem-get (elem-get all_things at) 8)) :chase)
 							(nempty? (defq ways (filter (lambda (a)
 								(walk-sees walk place (nums-add place
@@ -690,7 +686,7 @@
 	;off, the player or prey, and it stops, as it does after a while
 	(bind '(vx vy until least most) flying)
 	(cond
-		((< (far-of from to) +charge_meet)
+		((< (vec-dist from to) +charge_meet)
 			(defq n (+ least (random (inc (- most least)))))
 			(if prey (damage prey n at now) (hurt n from))
 			(. charges :erase at)
@@ -802,10 +798,10 @@
 	(defq far (n2d reach))
 	(each (lambda ((spot & & & & falls fell &ignore))
 			(when (and (nempty? falls) (not fell))
-				(defq mid (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) d (far-of mid at))
+				(defq mid (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) d (vec-dist mid at))
 				(and (< d far) (walk-sees walk at mid) (damage (!) (n2i (- far d)) by now))))
 		all_things)
-	(and (nql by :player) (< (defq near (far-of at eye)) far) (walk-sees walk at eye) (hurt (n2i (- far near)) at)))
+	(and (nql by :player) (< (defq near (vec-dist at eye)) far) (walk-sees walk at eye) (hurt (n2i (- far near)) at)))
 
 (defun bursts-run (now)
 	; (bursts-run now)
@@ -829,10 +825,10 @@
 		(defq far (n2d reach))
 		(each (lambda ((spot & & & & falls fell &ignore))
 				(when (and (nempty? falls) (not fell))
-					(defq mid (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) d (far-of mid at))
+					(defq mid (doubles (first spot) (+ (second spot) +thing_middle) (third spot)) d (vec-dist mid at))
 					(and (< d far) (walk-sees walk at mid) (damage (!) (n2i (- far d)) :player now))))
 			all_things)
-		(and (nql kind :bfg) (< (defq near (far-of at eye)) far) (walk-sees walk at eye)
+		(and (nql kind :bfg) (< (defq near (vec-dist at eye)) far) (walk-sees walk at eye)
 			(hurt (n2i (* (- far near) +burst_hurt))))))
 
 (defun missile-burst (at flight hit owner now)
@@ -876,7 +872,7 @@
 				;a cube of the eye passes through all, to its place
 				((eql (first kind) :cube)
 					(cond
-						((<= (far-of at place) step) (cube-lands place now) :nil)
+						((<= (vec-dist at place) step) (cube-lands place now) :nil)
 						(:t (elem-set flight 0 to) :t)))
 				((> (- now born) +flight_most) :nil)
 				;one that moves fired it: walls, the player and others that move

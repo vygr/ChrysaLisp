@@ -1598,9 +1598,8 @@ matrices, and more vector helpers.
 
 	*	`(vec-face-normal p0 p1 p2 none) -> vec3`
 
-*	**`vec-manhattan-distance` / `vec-euclidean-distance` /
-	`vec-squared-euclidean-distance` / `vec-chebyshev-distance`**:
-	Distance measures.
+*	**`vec-manhattan-distance` / `vec-chebyshev-distance`**: Distance
+	measures.
 
 *	**`vec-box-join-2d` / `vec-collide-boxes-2d` /
 	`vec-collide-line-box-2d` / `vec-nearest-on-line-2d` /
@@ -1829,7 +1828,7 @@ its own.
 *	**`nav-speed-cruise` / `nav-up-free` / `nav-up-level` / `nav-up-lean`**:
 	How fast, and which way is up: free, level, or leant into a turn.
 
-*	**`nav-turn-to` / `nav-spring` / `nav-settle` / `nav-far`**:
+*	**`nav-turn-to` / `nav-spring` / `nav-settle`**:
 	Turning as a thing of weight does, a damped spring.
 
 	*	`(nav-spring x v to dt k zeta) -> (x v)`
@@ -1846,7 +1845,7 @@ its own.
 	*	`(graph-nearest g at [ok_fn]) -> :nil | node`
 
 *	**`graph-unlink` / `graph-place` / `graph-links` / `graph-size` /
-	`graph-places` / `graph-distance`**: Graph helpers.
+	`graph-places`**: Graph helpers.
 
 *	**`nav-path-resample` / `nav-path-smooth` / `nav-path-on` /
 	`nav-path-ahead`**: Paths, `lib/nav/path.inc`: made even, smoothed, and a

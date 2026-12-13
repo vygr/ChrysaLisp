@@ -139,13 +139,19 @@
 		(setq at (+ at 9)))
 	out)
 
-(defun obj-fit (obj)
-	; (obj-fit obj) -> mat4x4
-	;the matrix that puts the whole of it in a ball of radius 1 about 0
+(defun obj-fours (obj)
+	; (obj-fours obj) -> doubles
+	;its positions each x y z 1, as a matrix takes them
 	(defq positions (. obj :find :positions) fours (doubles))
 	(each! (# (push fours (elem-get positions (* (!) 3)) (elem-get positions (inc (* (!) 3)))
 				(elem-get positions (+ (* (!) 3) 2)) +double_1)) '() 0 (/ (length positions) 3))
-	(bind '((cx cy cz) scale) (vec-bounds-sphere fours +vec4_size))
+	fours)
+
+(defun obj-fit (obj &optional fours)
+	; (obj-fit obj [fours]) -> mat4x4
+	;the matrix that puts the whole of it in a ball of radius 1 about 0;
+	;fours its positions each x y z 1, (obj-fours), if they are made already
+	(bind '((cx cy cz) scale) (vec-bounds-sphere (ifn fours (obj-fours obj)) +vec4_size))
 	(defq scale (if (> scale +double_0) (recip scale) +double_1))
 	(doubles
 		scale +double_0 +double_0 (* scale (neg cx))
@@ -154,5 +160,5 @@
 		+double_0 +double_0 +double_0 +double_1))
 
 ;module
-(export-symbols '(obj-read mtl-read obj-flat obj-fit))
+(export-symbols '(obj-read mtl-read obj-flat obj-fours obj-fit))
 (env-pop)

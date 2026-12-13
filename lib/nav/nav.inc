@@ -48,10 +48,6 @@
 	(defq dt (min dt +nav_dt_most) v (+ v (* (- (* k k (- to x)) (* +double_2 zeta k v)) dt)))
 	(list (+ x (* v dt)) v))
 
-(defun nav-far (a b)
-	; (nav-far a b) -> double
-	(sqrt (nums-dot (defq d (nums-sub b a)) d)))
-
 ;;;;;;;;;;;;;;;;;;;;;;;;
 ; routes, and on arrival
 ;;;;;;;;;;;;;;;;;;;;;;;;
@@ -127,7 +123,7 @@
 			(defq lead (max (get :lead_least nav) (* (get :speed nav) (get :lead nav)))
 				aim (nav-path-ahead pts cursor (+ (nav-path-past pts cursor from) lead)))
 			;near the end, the end itself
-			(if (< (nav-far from aim) (* lead +nav_most_of)) aim (nums-add at (nums-sub aim from))))
+			(if (< (vec-dist from aim) (* lead +nav_most_of)) aim (nums-add at (nums-sub aim from))))
 		((get :goal nav))))
 
 (defun nav-aim-seek (nav dt)
@@ -234,7 +230,7 @@
 	(defq cruise (get :cruise nav) goal (get :goal nav))
 	(cond
 		((nand (get :stop nav) (not (get :next_fn nav))) cruise)
-		(goal (* cruise (min +double_1 (/ (nav-far (get :at nav) goal) (get :slow_from nav)))))
+		(goal (* cruise (min +double_1 (/ (vec-dist (get :at nav) goal) (get :slow_from nav)))))
 		((get :arrived nav) +double_0)
 		(cruise)))
 
@@ -388,7 +384,7 @@
 		;it would go, and on; there, or stuck, told so
 		(defq at (get :at this) aim ((get :aim_fn this) this dt))
 		(and aim (defq fn (get :avoid_fn this)) (setq aim (fn this aim)))
-		(defq way (if (and aim (> (nav-far at aim) +nav_tiny)) (vec-unit (nums-sub aim at) +nav_up) (get :way this)))
+		(defq way (if (and aim (> (vec-dist at aim) +nav_tiny)) (vec-unit (nums-sub aim at) +nav_up) (get :way this)))
 		(nav-turn-to this (quat-frame way ((get :up_fn this) this way dt)) dt)
 		(bind '(speed speed_v) (nav-spring (get :speed this) (get :speed_v this) ((get :speed_fn this) this dt)
 			dt (get :speed_k this) +double_1))
@@ -405,8 +401,8 @@
 		;:stuck_least of how far its :cruise goes
 		(defq at (get :at this) goal (get :goal this) pts (get :path this))
 		(when (and goal (not (get :pending this))
-				(if pts (and (>= (get :cursor this) (- (length pts) 2)) (< (nav-far at (last pts)) (get :near this)))
-					(< (nav-far at goal) (get :near this))))
+				(if pts (and (>= (get :cursor this) (- (length pts) 2)) (< (vec-dist at (last pts)) (get :near this)))
+					(< (vec-dist at goal) (get :near this))))
 			(def this :arrived :t)
 			(if (defq fn (get :arrive_fn this)) (fn this))
 			(cond
@@ -415,7 +411,7 @@
 		(def this :stuck_for (+ (get :stuck_for this) dt))
 		(when (>= (get :stuck_for this) (get :stuck_secs this))
 			(and aim (defq fn (get :stuck_fn this))
-				(< (nav-far (get :stuck_at this) at) (* (get :stuck_least this) (get :cruise this) (get :stuck_for this)))
+				(< (vec-dist (get :stuck_at this) at) (* (get :stuck_least this) (get :cruise this) (get :stuck_for this)))
 				(fn this))
 			(def this :stuck_at (cat at) :stuck_for +double_0))
 		this)
@@ -444,7 +440,7 @@
 ;module
 (export-classes '(Nav))
 (export-symbols
-	'(nav-spring nav-far nav-turn-to
+	'(nav-spring nav-turn-to
 	nav-settle nav-route-line nav-route-graph nav-next-tour nav-next-wander
 	nav-aim-follow nav-aim-seek nav-stick nav-aim-pointer nav-turn-pointer
 	nav-field-slope nav-field-clear nav-avoid-field nav-side nav-avoid-cone

@@ -367,7 +367,7 @@
 	(each! (lambda (p) (if (< (second p) (second (graph-place g goal))) (setq goal (+ far_row (!)))))
 		(list (slice (first g) far_row -1)))
 	(defq nodes (graph-route g half goal (lambda (g a b)
-			(* (graph-distance (graph-place g a) (graph-place g b))
+			(* (vec-dist (graph-place g a) (graph-place g b))
 				(+ +double_1 (/ (- (second (graph-place g b)) low) +route_rise))))))
 	(nav-path-smooth (nav-path-resample
 		(map (lambda (p) (doubles (first p) +double_0 (third p))) (cat (list (doubles px +double_0 pz)) (graph-places g (rest nodes))))

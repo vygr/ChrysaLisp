@@ -10,6 +10,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
+(import "././math/vector.inc")
 
 ;module
 (env-push)
@@ -63,11 +64,6 @@
 	;the places of a route
 	(map (# (elem-get (first g) %0)) nodes))
 
-(defun graph-distance (a b)
-	; (graph-distance a b) -> double
-	;how far apart two places are
-	(sqrt (nums-dot (defq d (nums-sub b a)) d)))
-
 (defun graph-nearest (g at &optional ok_fn)
 	; (graph-nearest g at [ok_fn]) -> :nil | node
 	;the node nearest a place, of those (ok_fn g node) says will do
@@ -119,7 +115,7 @@
 		end (elem-get places to) cost (list) came (list) done (list) heap (list) out :nil)
 	(times n (push cost :nil) (push came :nil) (push done :nil))
 	(elem-set cost from +double_0)
-	(heap-push heap (graph-distance (elem-get places from) end) from)
+	(heap-push heap (vec-dist (elem-get places from) end) from)
 	(while (and (not out) (nempty? heap))
 		(defq node (second (heap-pop heap)))
 		(cond
@@ -132,18 +128,18 @@
 				(defq here (elem-get cost node) at (elem-get places node))
 				(each (lambda (next)
 						(unless (elem-get done next)
-							(defq step (if cost_fn (cost_fn g node next) (graph-distance at (elem-get places next))))
+							(defq step (if cost_fn (cost_fn g node next) (vec-dist at (elem-get places next))))
 							(when step
 								(defq c (+ here step) was (elem-get cost next))
 								(when (or (not was) (< c was))
 									(elem-set cost next c)
 									(elem-set came next node)
-									(heap-push heap (+ c (graph-distance (elem-get places next) end)) next)))))
+									(heap-push heap (+ c (vec-dist (elem-get places next) end)) next)))))
 					(elem-get links node)))))
 	out)
 
 ;module
 (export-symbols
 	'(graph graph-node graph-link graph-unlink graph-place graph-links graph-size
-	graph-places graph-distance graph-nearest graph-route))
+	graph-places graph-nearest graph-route))
 (env-pop)

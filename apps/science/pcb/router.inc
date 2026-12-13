@@ -422,7 +422,7 @@
 					(setq path_node (elem-get nearer_nodes best)))
 				(:t ;sort nodes and take the first
 					(setq path_node (second (first (sort
-									(map (# (list (vec-squared-euclidean-distance path_node %0) %0))
+									(map (# (list (vec-sdist path_node %0) %0))
 										(filter (# (= (. pcb :get_node %0) (. pcb :get_node (first nearer_nodes))))
 											(sort nearer_nodes (# (- (. pcb :get_node %0) (. pcb :get_node %1))))))
 									(# (- (first %0) (first %1))))))))))
@@ -446,7 +446,7 @@
 							(+ (get :vias_cost pcb) (. pcb :step_delay node
 									(. soft :count_line (push (slice nnp +vec3_x +vec3_z) depth)
 										(push (slice np +vec3_x +vec3_z) 0.0) via gap)))))
-					dist (vec-squared-euclidean-distance node n))
+					dist (vec-sdist node n))
 				(when (or (not best) (< cost best_cost) (and (= cost best_cost) (< dist best_dist)))
 					(setq best n best_cost cost best_dist dist)))
 			nears)
