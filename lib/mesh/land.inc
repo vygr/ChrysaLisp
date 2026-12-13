@@ -95,9 +95,7 @@
 	;two lines meets with no step. Each pass carries the seed that is best
 	;for each place on to its neighbours, the way from it the true distance,
 	;corners and all; down and back, twice, in VP. In place
-	(defq none (if up +land_no_lo +land_no_hi) from (nums))
-	(times (* w w) (push from (if (= (elem-get vals (!)) none) -1 (!))))
-	(land-spread-grid vals (cat vals) from w (* (if up (neg slope) slope) cell) up))
+	(land-spread-grid vals (cat vals) (fill (nums) (* w w) 0) w (* (if up (neg slope) slope) cell) up))
 
 (defun land-edge (edges across)
 	; (land-edge edges across) -> :nil | height

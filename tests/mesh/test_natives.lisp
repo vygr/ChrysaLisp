@@ -38,7 +38,6 @@
 (assert-true "two seeds, up, the highest of each less the way from it"
 	(eql tn_vals (doubles +double_4 +double_3 +double_3 +double_3 +tn_mid +double_4 +double_3 +double_4 +double_5)))
 (defq tn_grid_sig {(land-spread-grid vals base from w rise up) wrong_types} tn_four (tn-d 1.0 1.0 1.0 1.0))
-(assert-error "a seed past the grid" (land-spread-grid (cat tn_four) tn_four (nums 0 4 -1 -1) 2 +double_1 :nil) tn_grid_sig)
 (assert-error "a grid not w by w" (land-spread-grid (cat tn_four) tn_four (nums 0 -1 -1) 2 +double_1 :nil) tn_grid_sig)
 (assert-error "a width of 0" (land-spread-grid (cat tn_four) tn_four (nums 0 -1 -1 -1) 0 +double_1 :nil) tn_grid_sig)
 

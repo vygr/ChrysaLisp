@@ -139,10 +139,13 @@
 		(vp-shl-cr (log2 +long_size) seed)
 		(vp-load-rrr from seed seed)
 		(vpif `(,seed >= 0))
-			;the seed's column and row, and the square of its distance in cells
+			;the seed's column and row, the one divide, its column the seed
+			;less the rows before it, and the square of its distance in cells
 			(vp-simd vp-cpy-rr `(,seed) `(,col ,row))
-			(vp-rem-rr-u w col)
 			(vp-div-rr-u w row)
+			(vp-cpy-rr row dist)
+			(vp-mul-rr w dist)
+			(vp-sub-rr dist col)
 			(vp-simd vp-cpy-rr `(,i ,j) `(,dist ,dist_j))
 			(vp-simd vp-sub-rr `(,col ,row) `(,dist ,dist_j))
 			(vp-simd vp-mul-rr `(,dist ,dist_j) `(,dist ,dist_j))
@@ -188,11 +191,12 @@
 	;info
 	;(land-spread-grid vals base from w rise up) -> :nil
 	;a grid of w by w values spread, as lib/mesh/land.inc's (land-spread)
-	;has it: base the seeds' values, from each place's best seed, -1 none,
-	;rise how much a seed's value changes a cell away, up :nil to take the
-	;lowest, else the highest. Each pass carries each place's best seed
-	;on to its neighbours, down and back, twice. Each of the three w by w
-	;long, each seed a place of them
+	;has it: base the seeds' values, as vals came; from, a nums to work in,
+	;each place's best seed, made here, a place with a value its own, one
+	;of none, +land_no_hi or with up +land_no_lo, none; rise how much a
+	;seed's value changes a cell away, up :nil to take the lowest, else
+	;the highest. Each pass carries each place's best seed on to its
+	;neighbours, down and back, twice. Each of the three w by w long
 
 	(vp-rdef (this args vals base from w up i j q cells arg len w1))
 	(vp-rdef (argv none passes) '(:r9 :r12 :r1))
@@ -226,16 +230,25 @@
 			(vp-load-rcr argv (* n +long_size) r)
 			(assign `((,r +array_begin)) `(,r)))
 		'(0 1 2) `(,vals ,base ,from))
-	;each seed of from a place of the grid, or none, under 0
-	(vp-cpy-rr cells j)
-	(vp-shl-cr (log2 +long_size) j)
-	(vp-cpy-rr from i)
-	(vp-add-rr from j)
+	;from made here: each place with a value its own seed, one of none,
+	;+land_no_hi, or up +land_no_lo, none, -1
+	(vp-lea-pr 'fn_consts arg)
+	(assign `((,arg ,(fn-const (n2d 1000000)))) '(:d0))
+	(vpif `(,up /= 0))
+		(assign `((,arg ,(fn-const (n2d -1000000)))) '(:d0))
+	(endif)
+	(vp-xor-rr i i)
 	(loop-start)
-		(vp-load-rcr i 0 arg)
-		(gotoif `(,arg >= ,cells) 'error)
-		(vp-add-cr +long_size i)
-	(loop-until `(,i = ,j))
+		(vp-cpy-rr i j)
+		(vp-shl-cr (log2 +long_size) j)
+		(vp-load-rrd vals j :d1)
+		(vp-cpy-rr i arg)
+		(vpif '(:d1 = :d0))
+			(vp-cpy-cr -1 arg)
+		(endif)
+		(vp-store-rrr arg from j)
+		(vp-add-cr 1 i)
+	(loop-until `(,i = ,cells))
 	(vp-cpy-rr w w1)
 	(vp-sub-cr 1 w1)
 	(vp-push this)
@@ -648,7 +661,6 @@
 					(breakif `(,at >= ,left) 'shift)
 					(vp-shl-cr (log2 +long_size) at)
 					(vp-load-rrr ring at moved)
-					(vp-shr-cr (log2 +long_size) at)
 					(vp-cpy-rr idx at)
 					(vp-shl-cr (log2 +long_size) at)
 					(vp-store-rrr moved ring at)
