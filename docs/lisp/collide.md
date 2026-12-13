@@ -88,11 +88,9 @@ sound.
 *	`(. world :cast from way far [r mask]) -> (id t) | :nil`, what a ray, or
 	a ball of r swept along it, meets first. The way is of length 1.
 
-*	`(. world :pairs)`, every pair that touches, once, `(a b depth way)`,
-	the way from a to b.
-
-*	`(. world :touches)`, the pairs since it was last asked as `(began held
-	ended)`, each `(a b)`.
+*	`(. world :pairs)`, every pair that touches, once, `(a b depth way
+	stands)`, the way from a to b, and how many calls its test stands
+	for.
 
 *	`(. world :keep id) -> nums`, what a sensor has in it, kept by the sweep.
 

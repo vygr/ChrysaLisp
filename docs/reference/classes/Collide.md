@@ -89,7 +89,7 @@ x y z first, 3 if not said
 (. collide :big? id) -> :t | :nil
 
 does a body reach more than half a cell: a big one leads a pair
-with a small one tested as often, (:leads?)
+with a small one tested as often, by its rank
 ```
 
 ### :bodies
@@ -148,20 +148,12 @@ in a piece before it
 all the bodies of an owner gone
 ```
 
-### :due?
-
-```code
-(. collide :due? id) -> :t | :nil
-
-is a body tested this call, staggered by its id
-```
-
 ### :every
 
 ```code
 (. collide :every id n) -> collide
 
-a body tested every n calls of :pairs or :touches, 1 each call
+a body tested every n calls of :pairs, 1 each call
 ```
 
 ### :every_new
@@ -217,25 +209,6 @@ it, in VP, whatever else is done with its pairs. The same nums if
 asked again; a sense gone, its nums is left as it was
 ```
 
-### :leader
-
-```code
-(. collide :leader a b) -> id
-
-of a pair, the one whose being due tests it, (:leads?)
-```
-
-### :leads?
-
-```code
-(. collide :leads? a b) -> :t | :nil
-
-does a lead a pair with b, its being due testing it: a sensor, as
-often as it asks; else the one tested more often; else a big one,
-so a small one need not look at the big ones it is tested as often
-as; else the less
-```
-
 ### :move
 
 ```code
@@ -282,7 +255,7 @@ the bodies a ball of r at a place meets, :within
 (. collide :pairs [narrow_fn]) -> ((a b depth way stands) ...)
 
 the bodies that touch, of the pairs whose leader is due this call,
-(:leads?), each pair once, a the less, how deep, the way from a to b,
+by their ranks, each pair once, a the less, how deep, the way from a to b,
 and how many calls its test stands for, its leader's :every; of
 those that may meet: each of a type the other's mask has, a sense's
 alone, not of one owner, not both sensors. The grid of the broad phase made of
@@ -369,17 +342,6 @@ kinds and things at the least as many as the bodies
 
 bodies were moved in place: the grid of the broad phase is old, and
 is made again before the next look. The sweep makes it every time
-```
-
-### :touches
-
-```code
-(. collide :touches [narrow_fn]) -> (began held ended)
-
-the pairs touching now, as :pairs, split into those that began
-touching since last asked, those that still do, and the ones that
-ended, each of those (a b): a pair not tested this call, its leader
-not due, as it was
 ```
 
 ### :turn

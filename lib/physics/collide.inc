@@ -204,7 +204,7 @@
 	; (Collide cell [wrap]) -> collide
 	;a world with a grid of cells so big, round so far each way if it wraps
 	(def this :cell cell :wrap (ifn wrap +collide_none) :free (list)
-		:touching (Fmap 31) :owned (Fmap 31)
+		:owned (Fmap 31)
 		;the broad phase, a grid of cells the bodies are filed in, each in
 		;every cell its box square to the world covers, all of it in VP,
 		;lib/physics/lisp.vp: made in one go, collide-file, by the sweep each
@@ -287,7 +287,7 @@
 		(elem-set src id (ifn c +collide_none))
 		(elem-set reaches id (if (and c (eql (first bound) :sphere)) (second bound) +double_-1))
 		(elem-set rounds id (if c (collide-reach bound) +double_0))
-		;its rank: a leads b if a's is the less, as :leads? has it, a sensor
+		;its rank: a leads b, its being due testing the pair, if a's is the less: a sensor
 		;first, then the one tested more often, then a big one, then the less;
 		;one gone none
 		(elem-set ranks id (if c (+ (<< (+ (<< (+ (<< (if (elem-get (get :sensors this) id) 0 1) +collide_every_bits)
@@ -303,7 +303,7 @@
 	(defmethod :big? (id)
 		; (. collide :big? id) -> :t | :nil
 		;does a body reach more than half a cell: a big one leads a pair
-		;with a small one tested as often, (:leads?)
+		;with a small one tested as often, by its rank
 		(> (elem-get (get :flat_rounds this) id) (* (get :cell this) +double_1/2)))
 
 	(defmethod :reach (id)
@@ -486,7 +486,7 @@
 
 	(defmethod :every (id n)
 		; (. collide :every id n) -> collide
-		;a body tested every n calls of :pairs or :touches, 1 each call
+		;a body tested every n calls of :pairs, 1 each call
 		(elem-set (get :everys this) id n)
 		(. this :reflat id))
 
@@ -495,31 +495,6 @@
 		;bodies added from now tested every n calls
 		(def this :every n)
 		this)
-
-	(defmethod :due? (id)
-		; (. collide :due? id) -> :t | :nil
-		;is a body tested this call, staggered by its id
-		(= (% (+ (get :call this) id) (elem-get (get :everys this) id)) 0))
-
-	(defmethod :leads? (a b)
-		; (. collide :leads? a b) -> :t | :nil
-		;does a lead a pair with b, its being due testing it: a sensor, as
-		;often as it asks; else the one tested more often; else a big one,
-		;so a small one need not look at the big ones it is tested as often
-		;as; else the less
-		(defq sa (elem-get (get :sensors this) a) sb (elem-get (get :sensors this) b)
-			ea (elem-get (get :everys this) a) eb (elem-get (get :everys this) b)
-			ba (. this :big? a) bb (. this :big? b))
-		(cond
-			((nql sa sb) sa)
-			((/= ea eb) (< ea eb))
-			((nql ba bb) ba)
-			((< a b))))
-
-	(defmethod :leader (a b)
-		; (. collide :leader a b) -> id
-		;of a pair, the one whose being due tests it, (:leads?)
-		(if (. this :leads? a b) a b))
 
 	(defmethod :shape (id)
 		; (. collide :shape id) -> :nil | shape
@@ -667,7 +642,7 @@
 	(defmethod :pairs (&optional narrow_fn)
 		; (. collide :pairs [narrow_fn]) -> ((a b depth way stands) ...)
 		;the bodies that touch, of the pairs whose leader is due this call,
-		;(:leads?), each pair once, a the less, how deep, the way from a to b,
+		;by their ranks, each pair once, a the less, how deep, the way from a to b,
 		;and how many calls its test stands for, its leader's :every; of
 		;those that may meet: each of a type the other's mask has, a sense's
 		;alone, not of one owner, not both sensors. The grid of the broad phase made of
@@ -721,31 +696,7 @@
 		;body of the Mover, as many as the bodies at the least. A narrow test
 		;is not asked of them
 		(def this :bounce_block block :bounce_movers movers)
-		this)
-
-	(defmethod :touches (&optional narrow_fn)
-		; (. collide :touches [narrow_fn]) -> (began held ended)
-		;the pairs touching now, as :pairs, split into those that began
-		;touching since last asked, those that still do, and the ones that
-		;ended, each of those (a b): a pair not tested this call, its leader
-		;not due, as it was
-		(defq was (get :touching this) now (Fmap 31) began (list) held (list) ended (list)
-			call (get :call this) centres (get :centres this))
-		(each (lambda (pair)
-				(bind '(a b &ignore) pair)
-				(. now :insert (defq key (+ a (<< b 32))) :t)
-				(push (if (. was :find key) held began) pair))
-			(. this :pairs narrow_fn))
-		;which were tested: those with one due on the call just made
-		(def this :call call)
-		(. was :each (lambda (key &ignore)
-			(defq a (logand key 0xffffffff) b (>> key 32))
-			(unless (. now :find key)
-				(if (and (elem-get centres a) (elem-get centres b) (not (. this :due? (. this :leader a b))))
-					(. now :insert key :t)
-					(push ended (list a b))))))
-		(def this :call (inc call) :touching now)
-		(list began held ended)))
+		this))
 
 ;module
 (export-classes '(Collide))

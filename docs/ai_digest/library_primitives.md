@@ -1746,8 +1746,6 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 	*	`(. collide :move id centre) -> collide`
 
-	*	`(. collide :touches [narrow_fn]) -> (began held ended)`
-
 	*	`(. collide :pairs [narrow_fn]) -> ((a b depth way stands) ...)`
 
 	*	`(. collide :cast from way far [r mask]) -> :nil | (id t)`
@@ -1755,7 +1753,7 @@ shoves, not a solver; what two things do as they meet is the app's.
 *	**`Collide` methods**: `:remove` `:detach` `:bodies` `:owner` `:sensor?`
 	`:big?` `:turn` `:move_owner` `:hold` `:turn_held` `:reshape` `:reflat`
 	`:refile` `:stale` `:bake` `:add_shape` `:narrow` `:shape` `:exact?`
-	`:every` `:every_new` `:due?` `:leads?` `:leader` `:centre` `:bound`
+	`:every` `:every_new` `:centre` `:bound` `:reach`
 	`:turned` `:aabb` `:aabb_owner` `:apart` `:near` `:within` `:holds?`
 	`:view` `:ways` `:keep` `:routes` `:bounces`.
 

@@ -79,16 +79,6 @@
 (assert-list-eq "gone" '() (c_ids (. c_w :near (c_at 18 0 0) +double_1 +type_a)))
 (assert-eq "its id had again" c_big (. c_w :add (c_at 50 50 50) (c_ball 1) +type_a))
 
-;touches begun, held and ended
-(defq c_w (Collide +double_4) c_a (. c_w :add (c_at 0 0 0) (c_ball 1) +type_a) c_b (. c_w :add (c_at 5 0 0) (c_ball 1) +type_a))
-(assert-list-eq "nothing begun" '(0 0 0) (map (const length) (. c_w :touches)))
-(. c_w :move c_b (c_at 1 0 0))
-(assert-list-eq "begun" '(1 0 0) (map (const length) (. c_w :touches)))
-(assert-list-eq "held" '(0 1 0) (map (const length) (. c_w :touches)))
-(. c_w :move c_b (c_at 5 0 0))
-(assert-eq "ended" (str (list (list c_a c_b))) (str (third (. c_w :touches))))
-(assert-list-eq "and no more" '(0 0 0) (map (const length) (. c_w :touches)))
-
 ;made exact by the app: these two only meet when much nearer
 (. c_w :move c_b (doubles (c_d 3 2) +double_0 +double_0))
 (assert-eq "an exact shape says not yet" 0
@@ -119,16 +109,15 @@
 (assert-list-eq "an owner's bodies" (list c_hull c_zone) (. c_w :bodies :buoy))
 (assert-eq "never meeting each other" 0 (length (. c_w :pairs)))
 (assert-eq "its sensor" :t (. c_w :sensor? c_zone))
-(. c_w :touches)
 (. c_w :move c_rock (c_at 8 0 0))
 (assert-eq "a rock come into the zone" (str (list (list c_zone c_rock)))
-	(str (map (# (slice %0 0 2)) (first (. c_w :touches)))))
+	(str (map (# (slice %0 0 2)) (. c_w :pairs))))
 (. c_w :move c_rock (c_at (/ 3 2) 0 0))
-(assert-eq "into the hull too, the zone still held" "(1 1 0)" (str (map (const length) (. c_w :touches))))
+(assert-eq "into the hull too, the zone still met" 2 (length (. c_w :pairs)))
 (. c_w :move_owner :buoy (c_at 0 0 50))
 (assert-true "the owner moved, its bodies with it"
 	(and (c_near (third (. c_w :centre c_hull)) (const (n2d 50))) (c_near (third (. c_w :centre c_zone)) (const (n2d 50)))))
-(assert-eq "and the rock left behind, both ended" 2 (length (third (. c_w :touches))))
+(assert-eq "and the rock left behind, neither met" 0 (length (. c_w :pairs)))
 (defq c_other (. c_w :add (c_at 0 15 50) (c_ball 10) +type_a :t))
 (assert-eq "two sensors never meet" 0 (length (. c_w :pairs)))
 (assert-eq "a ray goes through a sensor" :nil (. c_w :cast (c_at 0 5 45) (c_at 0 0 1) (const (n2d 20))))
@@ -280,17 +269,16 @@
 (assert-eq "the player's for 1" 1
 	(elem-get (first (filter (# (= (second %0) c_me)) (first c_calls))) 4))
 
-;touches: a rock's touch held over the calls it is not tested, ended only
-;when it is tested and does not
+;bodies tested every fourth call: two that touch are met the once in a
+;round of four, by the one that leads
 (defq c_w (Collide +double_4))
 (. c_w :every_new 4)
 (defq c_r1 (. c_w :add (c_at 0 0 0) (c_ball 1) +type_a) c_r2 (. c_w :add (c_at 1 0 0) (c_ball 1) +type_a))
-(defq c_seen (map (lambda (_) (map (const length) (. c_w :touches))) (list 0 1 2 3)))
-(assert-eq "begun once in a round" 1 (reduce (lambda (n s) (+ n (first s))) c_seen 0))
-(assert-eq "never ended while touching" 0 (reduce (lambda (n s) (+ n (third s))) c_seen 0))
+(defq c_seen (map (lambda (_) (length (. c_w :pairs))) (list 0 1 2 3)))
+(assert-eq "met once in a round" 1 (reduce (const +) c_seen 0))
 (. c_w :move c_r2 (c_at 9 0 0))
-(defq c_seen (map (lambda (_) (map (const length) (. c_w :touches))) (list 0 1 2 3)))
-(assert-eq "ended once, when tested" 1 (reduce (lambda (n s) (+ n (third s))) c_seen 0))
+(defq c_seen (map (lambda (_) (length (. c_w :pairs))) (list 0 1 2 3)))
+(assert-eq "apart, not met" 0 (reduce (const +) c_seen 0))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; centres held, moved in place, and a sensor's rate
@@ -352,15 +340,32 @@
 	(and (or (elem-get sensors b) (bits? (elem-get types b) (elem-get masks a)))
 		(or (elem-get sensors a) (bits? (elem-get types a) (elem-get masks b)))))
 
+;the rule of the sweep, as the ranks hold it: is a body tested this call,
+;staggered by its number; and does a lead a pair with b, its being due
+;testing it: a sensor, as often as it asks; else the one tested more
+;often; else a big one; else the less
+(defun c-due? (w id)
+	(= (% (+ (get :call w) id) (elem-get (get :everys w) id)) 0))
+
+(defun c-leads? (w a b)
+	(defq sa (elem-get (get :sensors w) a) sb (elem-get (get :sensors w) b)
+		ea (elem-get (get :everys w) a) eb (elem-get (get :everys w) b)
+		ba (. w :big? a) bb (. w :big? b))
+	(cond
+		((nql sa sb) sa)
+		((/= ea eb) (< ea eb))
+		((nql ba bb) ba)
+		((< a b))))
+
 (defun c-pairs-by-hand (w)
 	; (c-pairs-by-hand w) -> ((a b depth way stands) ...)
 	(defq out (list) call (get :call w) centres (get :centres w) everys (get :everys w) wrap (get :wrap w))
 	(each (lambda (ca)
 			(defq a (!))
-			(and ca (. w :due? a)
+			(and ca (c-due? w a)
 				(each (lambda (cb)
 						(defq b (!))
-						(and cb (/= a b) (. w :leads? a b)
+						(and cb (/= a b) (c-leads? w a b)
 							(c-meet? w a b)
 							(nand (elem-get (get :sensors w) a) (elem-get (get :sensors w) b))
 							(defq lo (min a b) hi (max a b)
@@ -412,12 +417,12 @@
 	(c-pairs-same (c-fill (Collide (/ +c_least +double_10) (doubles +c_side +c_side +c_side))) (list 0 1 2)))
 (assert-true "one of a single cell" (c-pairs-same (c-fill (Collide +c_side (doubles +c_side +c_side +c_side))) (list 0 1 2)))
 (defq c_ranks (get :flat_ranks c_w))
-(assert-true "the ranks lead as :leads? does, every pair"
+(assert-true "the ranks lead as the rule has it, every pair"
 	(every (lambda (_)
 			(defq a (!))
 			(every (lambda (_)
 					(defq b (!))
-					(or (= a b) (eql (. c_w :leads? a b) (< (elem-get c_ranks a) (elem-get c_ranks b)))))
+					(or (= a b) (eql (c-leads? c_w a b) (< (elem-get c_ranks a) (elem-get c_ranks b)))))
 				c_ranks))
 		c_ranks))
 
