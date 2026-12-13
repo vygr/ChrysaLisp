@@ -25,10 +25,12 @@ just to its first and last alternatives.
 ### :literal
 
 ```code
-(. regexp :literal text) -> :nil | meta
+(. regexp :literal text) -> meta
 
 the compiled pattern that finds a text as it is, every character
-itself, cached by the text; :nil of an empty one, which finds nothing
+itself, cached by the text. An empty text is never found: its meta is
+the empty pattern's told it may begin only with a character of no
+class, so the first skip of a run goes to the end of every text
 ```
 
 ### :match?

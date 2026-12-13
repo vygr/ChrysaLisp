@@ -114,17 +114,22 @@
 	(assign `((,doubles1 +array_length)) `(,len))
 	(gotoif `(,len /= 16) 'error)
 
+	;whole vec4s, at least one
 	(assign `((,doubles2 +array_length)) `(,len))
 	(gotoif `(,len < 4) 'error)
+	(vp-cpy-rr len dst)
+	(vp-and-cr 3 dst)
+	(gotoif `(,dst /= 0) 'error)
 
 	(vpif `(,argc = 2))
 		(call :doubles :create :nil `(,dst))
 		(call :doubles :set_cap `(,dst ,len) `(,dst) :r2)
 		(assign `(,len) `((,dst +array_length)))
 	(else)
+		;an out as long as the vector
 		(vp-load-rcr iter_begin (* +ptr_size 2) dst)
-		(assign `((,dst +array_length)) `(,len))
-		(gotoif `(,len < 4) 'error)
+		(assign `((,dst +array_length)) `(,argc))
+		(gotoif `(,argc /= ,len) 'error)
 		(call :obj :ref `(,dst) `(,dst))
 	(endif)
 	(call :doubles :mat4x4_v4_mul `(,dst ,doubles1 ,doubles2) `(,dst))
@@ -161,17 +166,24 @@
 	(assign `((,doubles1 +array_length)) `(,len))
 	(gotoif `(,len /= 16) 'error)
 
+	;whole vec3s, at least one, argc lent to the divide and read again
 	(assign `((,doubles2 +array_length)) `(,len))
 	(gotoif `(,len < 3) 'error)
+	(vp-cpy-rr len dst)
+	(vp-cpy-cr 3 argc)
+	(vp-rem-rr-u argc dst)
+	(gotoif `(,dst /= 0) 'error)
+	(assign `((,args +array_length)) `(,argc))
 
 	(vpif `(,argc = 2))
 		(call :doubles :create :nil `(,dst))
 		(call :doubles :set_cap `(,dst ,len) `(,dst) :r2)
 		(assign `(,len) `((,dst +array_length)))
 	(else)
+		;an out as long as the vector
 		(vp-load-rcr iter_begin (* +ptr_size 2) dst)
-		(assign `((,dst +array_length)) `(,len))
-		(gotoif `(,len < 3) 'error)
+		(assign `((,dst +array_length)) `(,argc))
+		(gotoif `(,argc /= ,len) 'error)
 		(call :obj :ref `(,dst) `(,dst))
 	(endif)
 	(call :doubles :mat4x4_v3_mul `(,dst ,doubles1 ,doubles2) `(,dst))

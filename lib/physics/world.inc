@@ -42,9 +42,10 @@
 
 (defun physics-things (physics met)
 	; (physics-things physics met) -> ((thing depth way) ...)
-	;what the Collide met, by the things it is of
-	(defq owners (get :owners (get :collide physics)))
-	(map (lambda ((id &rest more)) (cat (list (elem-get owners id)) more)) met))
+	;what the Collide met, by the things it is of, a fixed thing its own
+	;number, (:fix), as a handler, (:view) and (:keep) say it
+	(defq things (get :things physics))
+	(map (lambda ((id &rest more)) (cat (list (elem-get things id)) more)) met))
 
 (defun physics-table (physics)
 	; (physics-table physics)
@@ -192,9 +193,11 @@
 
 	(defmethod :remove (thing)
 		; (. physics :remove thing) -> physics
+		;its body and its senses no longer of those that are swept
+		(def this :bodied (- (get :bodied this) (length (. this :senses thing))
+			(if (elem-get (get :bodies this) thing) 1 0)))
 		(. (get :collide this) :detach thing)
 		(. (get :mover this) :remove thing)
-		(if (elem-get (get :bodies this) thing) (def this :bodied (dec (get :bodied this))))
 		(elem-set (get :kinds this) thing :nil)
 		(elem-set (get :bodies this) thing :nil)
 		(elem-set (get :forms this) thing :nil)
@@ -255,6 +258,8 @@
 				(elem-get (elem-get (get :forms this) thing) 5) :t :nil :nil mask))
 		(if every (. world :every id every))
 		(physics-body-kind this id (physics-kind this kind) thing)
+		;a sense is swept as a body is, round a thing of no shape too
+		(def this :bodied (inc (get :bodied this)))
 		id)
 
 	(defmethod :keep (sense)
@@ -328,6 +333,7 @@
 		; (. physics :unsense sense) -> physics
 		;a sense let go of, its body's number as (:sense) gave it
 		(. (get :collide this) :remove sense)
+		(def this :bodied (dec (get :bodied this)))
 		this)
 
 	(defmethod :senses (thing)
@@ -369,7 +375,7 @@
 		; (. physics :move dt) -> physics
 		;all moved on by dt, and the world's bounds kept as they move and
 		;turn, turned again every so many steps as the world was made, if any
-		;thing that moves has a body
+		;thing that moves has a body or a sense
 		(. (get :mover this) :step dt)
 		(when (> (get :bodied this) 0)
 			(if (= (% (get :steps this) (get :every this)) 0) (. (get :collide this) :refile)
@@ -386,7 +392,8 @@
 		;gathered, or kept, (:keep). The sweep itself gathers, keeps and
 		;bounces, in VP, (. collide :routes) (:keep) (:bounces): only what a
 		;handler is to be told comes back to be told here. Nothing to meet,
-		;with no thing that moves of a body: the fixed never meet each other
+		;with no thing that moves of a body or a sense: the fixed never meet
+		;each other
 		(defq table (get :table this) body_kinds (get :body_kinds this) things (get :things this)
 			nk (length (get :names this)))
 		(each (const clear) (get :gathers this))
@@ -424,6 +431,9 @@
 
 	(defmethod :near (p r &optional mask)
 		; (. physics :near p r [mask]) -> ((thing depth way) ...)
+		;the things a ball meets, each by its number, a fixed thing the number
+		;(:fix) gave: a look that may meet both kinds of thing is told which
+		;by its mask
 		(physics-things this (. (get :collide this) :near p r mask)))
 
 	(defmethod :within (region p &optional mask sensors turn)
@@ -448,7 +458,7 @@
 	(defmethod :cast (from way far &optional r mask)
 		; (. physics :cast from way far [r mask]) -> :nil | (thing t)
 		(if (defq hit (. (get :collide this) :cast from way far r mask))
-			(list (elem-get (get :owners (get :collide this)) (first hit)) (second hit))))
+			(list (elem-get (get :things this) (first hit)) (second hit))))
 	)
 
 ;module

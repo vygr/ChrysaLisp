@@ -1346,8 +1346,8 @@ of the maths: a `+name` is put into the code where it is used.
 		`(iso-segment x y z ax ay az bx by bz)`, how far a place is from a line.
 
 	*	`(iso-picks seed n)`, n numbers from 0 to 1 of a seed, the same on every
-		node, of `(iso-rnd state) -> (number state)`; `(iso-way a b [r])`, a way
-		out of two of them, of length 1 or r.
+		node, `(rnd-picks)` of `lib/math/random.inc`; `(iso-way a b [r])`, a
+		way out of two of them, of length 1 or r.
 
 *	**Solids along a line**, `lib/mesh/`: a kit whose every solid is
 	closed and wound right.
@@ -1394,7 +1394,7 @@ of the maths: a `+name` is put into the code where it is used.
 		`(land-crop a w m v)` a grid made m places bigger each way, cut back.
 
 	*	`(land-fit hs los his hlo hhi floors soft share)`: soft bounds, a
-		cutting's top eased, `(land-crease a b k)`, then hard;
+		cutting's top eased over a shoulder, then hard;
 		`+land_no_lo` `+land_no_hi` none.
 
 	*	`(land-normals hs v cell)`, `(land-mesh fine rim coarse x0 z0 cell

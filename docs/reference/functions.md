@@ -7927,15 +7927,6 @@ sum and length at its end are not read, what was written is not to hand
 n numbers from 0 to 1 of a seed, (rnd-picks)
 ```
 
-### iso-rnd
-
-```code
-(iso-rnd state) -> (number state)
-
-a number from 0 to 1 of a state, and the next state: the same numbers
-of the same seed, every time and on every node, (rnd-next)
-```
-
 ### iso-segment
 
 ```code
@@ -8768,15 +8759,6 @@ for the switch that k is a case or the end of
 (lambda? form) -> :t | :nil
 ```
 
-### land-crease
-
-```code
-(land-crease a b k) -> double
-
-the lower of two heights, eased from one to the other where they are
-within k, so never higher than either and no crease where they cross
-```
-
 ### land-crop
 
 ```code
@@ -9229,6 +9211,14 @@ x then y then z in radians, and its pivot put at x y z
 
 ```code
 (matches text regexp) -> matches
+```
+
+### matches-lines
+
+```code
+(matches-lines lines regexp) -> (matches ...)
+
+the matches of each line, as matches gives them, every line in one call
 ```
 
 ### max-length
@@ -13014,7 +13004,8 @@ swap), swap if its kinds are the other way about
 ```code
 (physics-things physics met) -> ((thing depth way) ...)
 
-what the Collide met, by the things it is of
+what the Collide met, by the things it is of, a fixed thing its own
+number, (:fix), as a handler, (:view) and (:keep) say it
 ```
 
 ### pii-fsync
@@ -14142,10 +14133,11 @@ the turn that is none
 ### query
 
 ```code
-(query pattern whole_words regexp ignore_case) -> (engine meta pattern)
+(query pattern whole_words regexp ignore_case) -> (meta pattern)
 
-the one engine for all: a regexp compiled, whole words a plain pattern
-escaped for it, a plain one as it is by :literal. An empty pattern stays
+the pattern made ready for match?, matches and matches-lines: a regexp
+compiled, whole words a plain pattern escaped and compiled with its
+word edges, plain text as it is by :literal. An empty pattern stays
 empty, as a regexp it matches as it would without, as plain text nothing
 ```
 
@@ -23851,6 +23843,16 @@ class of none, its corners of that class too, doubles or floats
 (vec-nearest-on-line-2d x y x0 y0 x1 y1) -> (px py t)
 
 the point of a line nearest a point, and how far along it that is, 0 to 1
+```
+
+### vec-once
+
+```code
+(vec-once p) -> (name first)
+
+an argument a macro uses more than once, worked out the once: a name
+is used as it is, anything else is bound to a new name where it is
+first used, first, and read by that name after
 ```
 
 ### vec-point-in-polygon

@@ -69,3 +69,16 @@
 (assert-error "mul of three" (quat-mul q_x q_odd) {(quat-mul qa qb [out]) wrong_types})
 (assert-error "rot of four" (quat-vec3-rot q_odd (doubles +double_0 +double_0 +double_0 +double_0)) {(quat-vec3-rot q v [out]) wrong_types})
 (assert-error "rot into short" (quat-vec3-rot q_odd q_v (doubles +double_0)) {(quat-vec3-rot q v [out]) wrong_types})
+
+;a matrix times a run of vectors: whole vectors, and an out as long
+(defq q_v4 (doubles +double_2 +double_-1 +double_3 +double_1) q_move (mat4x4-translate +double_1 +double_2 +double_3))
+(assert-true "a buffer of two vec4s, into an out"
+	(q_near (mat4x4-vec4-mul q_move (cat q_v4 q_v4) (cat q_v4 q_v4))
+		(doubles +double_3 +double_1 +double_6 +double_1 +double_3 +double_1 +double_6 +double_1)))
+(assert-true "a buffer of two vec3s, into an out"
+	(q_near (mat4x4-vec3-mul (quat-mat4x4 q_quarter_z) (cat q_x q_y) (cat q_x q_y))
+		(doubles +double_0 +double_1 +double_0 +double_-1 +double_0 +double_0)))
+(assert-error "vec4s and a half" (mat4x4-vec4-mul q_move (cat q_v4 q_x)) {(mat4x4-v4-mul ma v [out]) wrong_types})
+(assert-error "vec4s into short" (mat4x4-vec4-mul q_move (cat q_v4 q_v4) (cat q_v4)) {(mat4x4-v4-mul ma v [out]) wrong_types})
+(assert-error "vec3s and a third" (mat4x4-vec3-mul q_move q_v4) {(mat4x4-v3-mul ma v [out]) wrong_types})
+(assert-error "vec3s into short" (mat4x4-vec3-mul q_move (cat q_x q_y) (cat q_x)) {(mat4x4-v3-mul ma v [out]) wrong_types})

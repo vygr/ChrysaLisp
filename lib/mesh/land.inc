@@ -26,7 +26,9 @@
 ;each height of hs fitted to its bounds, each a doubles of a height a
 ;place, none +land_no_lo or +land_no_hi: held up to its soft floor, los,
 ;a bank's, and down to its soft ceiling, his, a cutting's, that crease
-;eased over a shoulder, (land-crease), soft at most and no more than share
+;eased over a shoulder k, the land lower by the square of how far it is
+;into it over 4 k, so never higher than either and no crease where they
+;cross, k soft at most and no more than share
 ;of how far the two are apart, only ever lowering the land, and not where
 ;a hard bound or a floor of floors is, so no land is eased up into what is
 ;there; then between its hard bounds, hlo and hhi, the ceiling last so
@@ -40,13 +42,6 @@
 (defq +land_far (n2d 1000000000)
 	;a step of a cut less than this, a centimetre, is welded, the one point
 	+land_weld (/ +double_1 (n2d 100)) +land_no_lo (n2d -1000000) +land_no_hi (n2d 1000000))
-
-(defun land-crease (a b k)
-	; (land-crease a b k) -> double
-	;the lower of two heights, eased from one to the other where they are
-	;within k, so never higher than either and no crease where they cross
-	(defq d (max +double_0 (- k (abs (- a b)))))
-	(if (> d +double_0) (- (min a b) (/ (* d d) (* +double_4 k))) (min a b)))
 
 (defun land-slabs (x0 z0 cell v line_xs line_zs line_txs line_tzs line_ks line_step line_spread line_inside reach_at start visit)
 	; (land-slabs x0 z0 cell v line_xs line_zs line_txs line_tzs line_ks line_step line_spread line_inside reach_at start visit)
@@ -551,5 +546,5 @@
 	(list out lo hi))
 
 ;module
-(export-symbols '(+land_no_lo +land_no_hi land-crease land-slabs land-spread land-edge land-crop land-normals land-mesh))
+(export-symbols '(+land_no_lo +land_no_hi land-slabs land-spread land-edge land-crop land-normals land-mesh))
 (env-pop)

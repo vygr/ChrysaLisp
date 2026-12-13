@@ -167,7 +167,8 @@ the Mover's nothing moves; what a sense has in it only told, or
 gathered, or kept, (:keep). The sweep itself gathers, keeps and
 bounces, in VP, (. collide :routes) (:keep) (:bounces): only what a
 handler is to be told comes back to be told here. Nothing to meet,
-with no thing that moves of a body: the fixed never meet each other
+with no thing that moves of a body or a sense: the fixed never meet
+each other
 ```
 
 ### :move
@@ -177,7 +178,7 @@ with no thing that moves of a body: the fixed never meet each other
 
 all moved on by dt, and the world's bounds kept as they move and
 turn, turned again every so many steps as the world was made, if any
-thing that moves has a body
+thing that moves has a body or a sense
 ```
 
 ### :mover
@@ -186,6 +187,10 @@ thing that moves has a body
 
 ```code
 (. physics :near p r [mask]) -> ((thing depth way) ...)
+
+the things a ball meets, each by its number, a fixed thing the number
+(:fix) gave: a look that may meet both kinds of thing is told which
+by its mask
 ```
 
 ### :on
@@ -204,6 +209,8 @@ kinds with no handler. A kind may be a sense's
 
 ```code
 (. physics :remove thing) -> physics
+
+its body and its senses no longer of those that are swept
 ```
 
 ### :scale

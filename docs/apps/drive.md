@@ -625,7 +625,7 @@ docs/diagrams/drive_land_stages.cwb
 
 4. The fit, (land-fit), in VP: each height is held up to its floor and down
    to its ceiling, the ceiling winning; a cutting's top is eased onto the
-   ground over a shoulder, (land-crease); and then each height is held
+   ground over a shoulder; and then each height is held
    between its hard bounds.
 
 5. The grid is cut back to the chunk, (land-crop), and the same is made for

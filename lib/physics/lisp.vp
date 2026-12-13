@@ -884,7 +884,17 @@
 ;is in the bodies held, and the body
 (structure turns +meet_frame
 	(ptr srcs fits bounds tlist elist fturns fsizes offsets bases centres)
-	(long at end id))
+	(long at end id n))
+
+(defun meet-vec (obj n err &optional keep)
+	;obj a doubles of at least n, else the error, then its data, or obj
+	;still if keep. Trashes :r13 :r14
+	(vp-rdef (work want) '(:r13 :r14))
+	(assign `((,obj +obj_vtable) (@ ,(f-path :doubles :vtable))) `(,work ,want))
+	(gotoif `(,work /= ,want) err)
+	(assign `((,obj +array_length)) `(,work))
+	(gotoif `(,work < ,n) err)
+	(unless keep (assign `((,obj +array_begin)) `(,obj))))
 
 (defun turns-quat (r o)
 	;the quaternion of aw ax ay az after the one at r, (quat-mul a b), in
@@ -907,7 +917,8 @@
 
 (defun turns-out (from slot k n)
 	;n longs of the frame at from to the doubles of the body's slot of a
-	;list, or, k not :nil, to its k of a flat doubles. Trashes :r4 :r5 :r13
+	;list, a doubles of as many at least, or, k not :nil, to its k of a
+	;flat doubles. Trashes :r4 :r5 :r13 :r14
 	(vp-rdef (id base value) '(:r4 :r5 :r13))
 	(assign '((:rsp turns_id)) `(,id))
 	(assign `((:rsp ,slot)) `(,base))
@@ -917,7 +928,7 @@
 	(vp-add-rr id base)
 	(unless k
 		(assign `((,base 0)) `(,base))
-		(assign `((,base +array_begin)) `(,base)))
+		(meet-vec base n 'error_frame))
 	(each! (lambda ()
 			(assign `((:rsp ,(meet-at from (!)))) `(,value))
 			(assign `(,value) `((,base ,(* (!) +long_size)))))
@@ -941,7 +952,10 @@
 	;bound so turned, (collide-extent); each to its own and to the flat
 	;arrays of the native pairs, four and three a body; and of one with an
 	;offset in the thing, its centre the thing's place, its base, and the
-	;offset turned as the thing is, (quat-vec3-rot), written in place
+	;offset turned as the thing is, (quat-vec3-rot), written in place. As
+	;many of each list as the sources, the flat four and three a body; a
+	;body held one of them, each of its vectors a doubles as long as is
+	;read or written
 
 	(vp-rdef (at end id base other dvtable none kind on_b on_a value) '(:r2 :r3 :r4 :r5 :r6 :r7 :r9 :r10 :r11 :r12 :r13))
 	;bound the at, once the body is taken from it
@@ -957,6 +971,19 @@
 	(assign '(:r0 :r1) '((:rsp meet_this) (:rsp meet_args)))
 	(list-bind-args :r1 '(:r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11 :r12)
 		'(:obj :obj :obj :obj :obj :obj :obj :obj :obj :obj :obj))
+	;as many of each as the sources, the flat four and three a body
+	(assign '((:r3 +array_length)) '(:r13))
+	(each (lambda (r)
+			(assign `((,r +array_length)) '(:r14))
+			(gotoif '(:r14 /= :r13) 'error_frame))
+		'(:r4 :r5 :r6 :r7 :r10 :r11 :r12))
+	(assign '(:r13) '((:rsp turns_n)))
+	(assign '((:r8 +array_length)) '(:r14))
+	(vp-shl-cr 2 :r13)
+	(gotoif '(:r14 < :r13) 'error_frame)
+	(assign '((:rsp turns_n) (:r9 +array_length)) '(:r13 :r14))
+	(vp-mul-cr 3 :r13)
+	(gotoif '(:r14 < :r13) 'error_frame)
 	;the first of each, and the end of those held
 	(each (lambda (r slot)
 			(assign `((,r +array_begin)) `(,r))
@@ -975,11 +1002,16 @@
 		(assign `((,at 0)) `(,id))
 		(vp-add-cr +long_size at)
 		(assign `(,at ,id) '((:rsp turns_at) (:rsp turns_id)))
+		;a body there is
+		(assign '((:rsp turns_n)) `(,other))
+		(gotoif `(,id < 0) 'error_frame)
+		(gotoif `(,id >= ,other) 'error_frame)
 		(vp-shl-cr 3 id)
 		;the quaternion, the last four of the source
 		(assign '((:rsp turns_srcs)) `(,base))
 		(vp-add-rr id base)
 		(assign `((,base 0)) `(,base))
+		(meet-vec base 4 'error_frame :t)
 		(assign `((,base +array_length) (,base +array_begin)) `(,other ,base))
 		(vp-shl-cr 3 other)
 		(vp-add-rr other base)
@@ -994,7 +1026,7 @@
 		(vpif `(,base = ,none))
 			(vp-simd vp-store-drc `(,qw ,qx ,qy ,qz) '(:rsp) (meet-ats meet_qa 4))
 		(else)
-			(assign `((,base +array_begin)) `(,base))
+			(meet-vec base 4 'error_frame)
 			(turns-quat base meet_qa)
 		(endif)
 		;its centre, of an offset, the thing's place and the offset turned
@@ -1003,7 +1035,7 @@
 		(vp-add-rr id base)
 		(assign `((,base 0)) `(,base))
 		(vpif `(,base /= ,none))
-			(assign `((,base +array_begin)) `(,base))
+			(meet-vec base 3 'error_frame)
 			(each (lambda (i) (assign `((,base ,(* i +long_size))) `(,value)) (assign `(,value) `((:rsp ,(meet-at meet_d i)))))
 				'(0 1 2))
 			(meet-rot meet_qb :nil meet_d meet_p)
@@ -1011,7 +1043,8 @@
 			(vp-shl-cr 3 id)
 			(vp-simd vp-add-rr `(,id) `(,base ,other))
 			(assign `((,base 0) (,other 0)) `(,base ,other))
-			(assign `((,base +array_begin) (,other +array_begin)) `(,base ,other))
+			(meet-vec base 3 'error_frame)
+			(meet-vec other 3 'error_frame)
 			(each (lambda (i)
 					(vp-load-rcd base (* i +long_size) centre)
 					(vp-load-rcd :rsp (meet-at meet_p i) turned)
@@ -1025,6 +1058,8 @@
 		(vp-shl-cr 3 id)
 		(vp-add-rr id base)
 		(assign `((,base 0)) `(,bound))
+		(assign `((,bound +obj_vtable) (@ ,(f-path :list :vtable))) '(:r13 :r14))
+		(gotoif '(:r13 /= :r14) 'error_frame)
 		(meet-bound bound meet_ka meet_ra meet_ha)
 		(vp-cpy-cr 1 on_a)
 		(vp-xor-rr on_b on_b)
@@ -1049,7 +1084,7 @@
 	(vp-free turns_size)
 (vp-label 'error)
 	(jump :lisp :repl_error '(:r1 "(collide-turns held srcs fits bounds turns extents flat_turns flat_sizes offsets bases centres)" +error_msg_wrong_types))
-	(signature '(:nums :list :list :list :list :list :doubles :doubles :list :list :list))
+	(signature '(:NUMS :LIST :LIST :LIST :LIST :LIST :DOUBLES :DOUBLES :LIST :LIST :LIST))
 
 (def-func-end)
 

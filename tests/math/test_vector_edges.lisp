@@ -180,3 +180,14 @@
 (assert-eq "nums-convert into a longer, made the source's length" 2
 	(length (nums-convert (floats +float_1 +float_2) (doubles +double_9 +double_9 +double_9))))
 (assert-error "nums-convert of a list" (nums-convert (list 1) (nums)) {(nums-convert src dst [signed]) wrong_types})
+
+;a macro that uses an argument more than once works it out the once
+(import "lib/math/vector.inc")
+(defq ve_calls 0 ve_v (doubles +double_3 +double_4 +double_0) ve_up (doubles +double_0 +double_1 +double_0)
+	ve_once (lambda (v) (++ ve_calls) v))
+(assert-true "norm of an expression" (eql (str (vec-norm (ve_once ve_v))) (str (vec-scale ve_v (recip +double_5)))))
+(assert-eq "worked out once" 1 ve_calls)
+(assert-true "norm into an out" (eql (vec-norm (ve_once ve_v) (cat ve_v)) (vec-norm ve_v)))
+(assert-eq "length squared" (const (n2d 25)) (vec-length-squared (ve_once ve_v)))
+(assert-true "reflect" (eql (str (vec-reflect (ve_once ve_v) (ve_once ve_up))) (str (doubles +double_3 +double_-4 +double_0))))
+(assert-eq "each the once" 5 ve_calls)

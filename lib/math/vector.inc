@@ -73,23 +73,33 @@
 		`(nums-min (nums-max ,p1 ,p2 ,_) ,p3 ,_)
 		`(nums-min (nums-max ,p1 ,p2) ,p3)))
 
+(defun vec-once (p)
+	; (vec-once p) -> (name first)
+	;an argument a macro uses more than once, worked out the once: a name
+	;is used as it is, anything else is bound to a new name where it is
+	;first used, first, and read by that name after
+	(if (sym? p) (list p p) (list (defq v (gensym)) (list 'defq v p))))
+
 (defmacro vec-reflect (p n &optional _)
 	;twice the dot, added to itself, of the class of the vectors
 	(defq d (gensym))
+	(bind '((p p1) (n n1)) (list (vec-once p) (vec-once n)))
 	(if _
-		`(progn (defq ,d (vec-dot ,p ,n)) (vec-sub ,p (vec-scale ,n (+ ,d ,d) ,_) ,_))
-		`(progn (defq ,d (vec-dot ,p ,n)) (vec-sub ,p (vec-scale ,n (+ ,d ,d))))))
+		`(progn (defq ,d (vec-dot ,p1 ,n1)) (vec-sub ,p (vec-scale ,n (+ ,d ,d) ,_) ,_))
+		`(progn (defq ,d (vec-dot ,p1 ,n1)) (vec-sub ,p (vec-scale ,n (+ ,d ,d))))))
 
 (defmacro vec-length-squared (p)
-	`(vec-dot ,p ,p))
+	(bind '(p p1) (vec-once p))
+	`(vec-dot ,p1 ,p))
 
 (defun vec-length (p)
 	(sqrt (vec-dot p p)))
 
 (defmacro vec-norm (p &optional _)
+	(bind '(p p1) (vec-once p))
 	(if _
-		`(vec-scale ,p (recip (sqrt (vec-dot ,p ,p))) ,_)
-		`(vec-scale ,p (recip (sqrt (vec-dot ,p ,p))))))
+		`(vec-scale ,p1 (recip (sqrt (vec-dot ,p ,p))) ,_)
+		`(vec-scale ,p1 (recip (sqrt (vec-dot ,p ,p))))))
 
 (defun vec-sdist (p1 p2)
 	(vec-dot (defq p1 (vec-sub p2 p1)) p1))

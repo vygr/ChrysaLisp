@@ -139,6 +139,12 @@
 (assert-true "a group gone, its things gone" (not (. (. tw :collide) :centre tw_s1)))
 (assert-true "the other group there" (. (. tw :collide) :centre tw_s3))
 (assert-true "what looks finds only what is there" (eql (str (map (const first) (. (. tw :collide) :near (tw-at 40 10 10) +double_1))) (str (list tw_s3))))
+;the world's own looks say a fixed thing by its number too, as a handler does
+(assert-true "the world's look, a fixed thing by its own number"
+	(eql (str (map (const first) (. tw :near (tw-at 40 10 10) +double_1))) (str (list tw_s3))))
+(assert-true "the world's region, the same"
+	(eql (str (map (const first) (. tw :within (list :sphere +double_1) (tw-at 40 10 10)))) (str (list tw_s3))))
+(assert-eq "the world's cast, the same" tw_s3 (first (. tw :cast (tw-at 40 10 20) (tw-at 0 0 -1) (const (n2d 20)))))
 
 ;pairs of two kinds gathered, not told one at a time: each (:meet) the
 ;nums holds them, three numbers a pair, the thing of the first kind, of
@@ -238,3 +244,17 @@
 (defq tw_away (nums-sub (. tw_mover :place tw_f1) tw_p2))
 (assert-true "pushed from the one nearer than near, near over how near, not from the other"
 	(tw-near? (elem-get tw_flock 3) (nums-scale tw_away (/ +double_3 (nums-dot tw_away tw_away)))))
+
+;a world whose only bodies are a sense and what is fixed: a place that
+;knows what is near it, with no shaped thing that moves, is swept too
+(defq tw (Physics (tw-at 100 100 100) +double_8)
+	tw_stone (. tw :fix :here :stone (tw-at 50 50 52) tw_ball :type +type_a)
+	tw_mid (. tw :add :middle (tw-at 50 50 50) :nil :type +type_b)
+	tw_sense (. tw :sense tw_mid :heap +double_4) tw_held (. tw :keep tw_sense))
+(. tw :step +tw_dt)
+(assert-true "a sense alone with the fixed, filled" (eql (str tw_held) (str (list tw_stone))))
+(. tw :unsense tw_sense)
+(assert-eq "a sense gone, nothing left to sweep" 0 (get :bodied tw))
+(defq tw_sense (. tw :sense tw_mid :heap +double_4))
+(. tw :remove tw_mid)
+(assert-eq "a thing gone, its senses with it" 0 (get :bodied tw))

@@ -53,6 +53,28 @@
 (assert-eq "one gone, three held" 3 (length (get :held th_held)))
 (. th_held :refile)
 (assert-true "and the others still followed" (eql (str (. th_held :turned 3)) (str (. th_hand :turned 3))))
+;the native refuses what is not a world's: a body there is not, lists not
+;as long as each other, a vector not a doubles or too short to read or
+;write
+(defun th-turns (ids &optional th_key th_val)
+	(apply (const collide-turns) (cat (list ids) (map (# (if (eql %0 th_key) th_val (get %0 th_held)))
+		'(:srcs :fits :bounds :turns :extents :flat_turns :flat_sizes :offsets :bases :centres)))))
+(defq th_sig {(collide-turns held srcs fits bounds turns extents flat_turns flat_sizes offsets bases centres)})
+(assert-true "its own lists, as (:refile) gives them" (not (th-turns (nums 0 2 3))))
+(assert-error "a body there is not" (th-turns (nums 99999)) th_sig)
+(assert-error "nor one under 0" (th-turns (nums -1)) th_sig)
+(assert-error "held that is a list" (th-turns (list 0)) th_sig)
+(assert-error "fits not as many as the sources" (th-turns (nums 0) :fits (list)) th_sig)
+(assert-error "flat turns not four a body" (th-turns (nums 0) :flat_turns (doubles +double_0)) th_sig)
+(assert-error "flat sizes not three a body" (th-turns (nums 0) :flat_sizes (doubles +double_0)) th_sig)
+(assert-error "a source that is a nums"
+	(th-turns (nums 0) :srcs (cat (list (nums 1 2 3 4)) (rest (get :srcs th_held)))) th_sig)
+(assert-error "a turn too short to write to"
+	(th-turns (nums 0) :turns (cat (list (doubles +double_0 +double_0 +double_0)) (rest (get :turns th_held)))) th_sig)
+(assert-error "an extent too short to write to"
+	(th-turns (nums 0) :extents (cat (list (doubles +double_0)) (rest (get :extents th_held)))) th_sig)
+(assert-error "a bound that is no list"
+	(th-turns (nums 0) :bounds (cat (list (doubles +double_0 +double_0)) (rest (get :bounds th_held)))) th_sig)
 (assert-error "a bound not of doubles" (progn (elem-set (get :bounds th_held) 0 '(:box 1 2 3)) (. th_held :refile))
 	{(collide-turns held srcs fits bounds turns extents flat_turns flat_sizes offsets bases centres)})
 

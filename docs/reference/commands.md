@@ -254,7 +254,10 @@ Usage: check [options] [path] ...
             find, rfind, load or mail-read-timeout, which can
             be :nil, a string: nempty? of it is :t; a
             (catch form handler) whose handler reads _, the
-            error being %0, its text, and %1 to %7 its parts.
+            error being %0, its text, and %1 to %7 its parts;
+            a (# (f %0 ... %n)), (# (f)) or (lambda (a b)
+            (f a b)) that gives a function of the system its
+            args in order and no more, a (const f).
     doc     a ; (name args) -> result comment under a
             (defun) or (defmacro) that is of another name,
             or of more or fewer things than it takes.

@@ -89,7 +89,6 @@
 	(if (and (num? given) (/= given 0)) given (throw "Collide, a type or a mask, not none or 0 !" given)))
 
 (defq +collide_none (doubles +double_0 +double_0 +double_0)
-	+collide_tiny (/ +double_1 (n2d 1000000000))
 	;the least a world's width is taken as, of a way it does not wrap
 	+collide_width_least (doubles (/ +double_1 (* (n2d 1000000000) (n2d 1000000000)))
 		(/ +double_1 (* (n2d 1000000000) (n2d 1000000000))) (/ +double_1 (* (n2d 1000000000) (n2d 1000000000))))

@@ -160,7 +160,9 @@ sees. It never scans its own list of things.
 
 *	`(. world :near place r [mask])` and `(. world :within region place
 	[mask sensors turn])`, the things a ball or a region meets, each
-	`(thing depth way)`.
+	`(thing depth way)`. A fixed thing is said by the number `:fix` gave,
+	here as to a handler, by `:view` and by `:keep`: a look that may meet
+	both kinds of thing tells them apart by its mask.
 
 *	`(. world :cast from way far [r mask]) -> (thing t) | :nil`, what a ray,
 	or a ball swept along it, meets first. It goes in pieces of the way,

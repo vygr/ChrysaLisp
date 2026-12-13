@@ -191,7 +191,8 @@
 	;has it: base the seeds' values, from each place's best seed, -1 none,
 	;rise how much a seed's value changes a cell away, up :nil to take the
 	;lowest, else the highest. Each pass carries each place's best seed
-	;on to its neighbours, down and back, twice
+	;on to its neighbours, down and back, twice. Each of the three w by w
+	;long, each seed a place of them
 
 	(vp-rdef (this args vals base from w up i j q cells arg len w1))
 	(vp-rdef (argv none passes) '(:r9 :r12 :r1))
@@ -225,6 +226,16 @@
 			(vp-load-rcr argv (* n +long_size) r)
 			(assign `((,r +array_begin)) `(,r)))
 		'(0 1 2) `(,vals ,base ,from))
+	;each seed of from a place of the grid, or none, under 0
+	(vp-cpy-rr cells j)
+	(vp-shl-cr (log2 +long_size) j)
+	(vp-cpy-rr from i)
+	(vp-add-rr from j)
+	(loop-start)
+		(vp-load-rcr i 0 arg)
+		(gotoif `(,arg >= ,cells) 'error)
+		(vp-add-cr +long_size i)
+	(loop-until `(,i = ,j))
 	(vp-cpy-rr w w1)
 	(vp-sub-cr 1 w1)
 	(vp-push this)
@@ -311,6 +322,25 @@
 	(vp-add-rr start stop)
 	(assign `(,start ,stop) `((:rsp ,at_slot) (:rsp ,end_slot))))
 
+(defun reduce-verts (n count len)
+	;each of the nums that is argument n, of the caller's argv, a vertex,
+	;one of count, else the error; its length left in len. Trashes :r7 :r8
+	;:r13
+	(vp-rdef (at stop vertex) '(:r7 :r8 :r13))
+	(vp-load-rcr argv (* n +long_size) at)
+	(assign `((,at +array_length) (,at +array_begin)) `(,len ,at))
+	(vpif `(,len > 0))
+		(vp-cpy-rr len stop)
+		(vp-shl-cr (log2 +long_size) stop)
+		(vp-add-rr at stop)
+		(loop-start)
+			(vp-load-rcr at 0 vertex)
+			(gotoif `(,vertex < 0) 'error)
+			(gotoif `(,vertex >= ,count) 'error)
+			(vp-add-cr +long_size at)
+		(loop-until `(,at = ,stop))
+	(endif))
+
 (def-func (path-to-absolute "./reduce_fits"))
 	;inputs
 	;:r0 = lisp object (ptr)
@@ -327,7 +357,9 @@
 	;it, and each held value of hs, a list of doubles, of the place within
 	;tol of what the triangle has there. out[0] 1 and out[1 + i] the
 	;triangle holding place i, or out[0] 0 if a place is held by none or
-	;is not within tol
+	;is not within tol. us and ws as long as each other, each of hs a
+	;doubles as long, each of places and of made a vertex of them, made
+	;whole triangles, and out a number more than the places
 
 	(structure fits 0
 		(ptr this hs_at hs_end places_at places_end made_end)
@@ -342,9 +374,43 @@
 
 	(gotoif-lisp-args-sig 'error args 8)
 
+	;what it is given, before a frame is made
+	(assign `((,args +array_begin)) `(,argv))
+	(vp-rdef (n_verts len each_h each_end want) '(:r11 :r12 :r4 :r5 :r6))
+	(vp-load-rcr argv 0 arg)
+	(assign `((,arg +array_length)) `(,n_verts))
+	(vp-load-rcr argv +long_size arg)
+	(assign `((,arg +array_length)) `(,len))
+	(gotoif `(,len /= ,n_verts) 'error)
+	(vp-load-rcr argv (* 2 +long_size) arg)
+	(assign `((,arg +array_length) (,arg +array_begin)) `(,len ,each_h))
+	(vpif `(,len > 0))
+		(vp-cpy-rr len each_end)
+		(vp-shl-cr (log2 +ptr_size) each_end)
+		(vp-add-rr each_h each_end)
+		(assign `((@ ,(f-path :doubles :vtable))) `(,want))
+		(loop-start)
+			(vp-load-rcr each_h 0 arg)
+			(assign `((,arg +obj_vtable)) `(,len))
+			(gotoif `(,len /= ,want) 'error)
+			(assign `((,arg +array_length)) `(,len))
+			(gotoif `(,len /= ,n_verts) 'error)
+			(vp-add-cr +ptr_size each_h)
+		(loop-until `(,each_h = ,each_end))
+	(endif)
+	;made whole triangles
+	(reduce-verts 4 n_verts len)
+	(vp-cpy-cr 3 want)
+	(vp-rem-rr-u want len)
+	(gotoif `(,len /= 0) 'error)
+	;out a number more than the places
+	(reduce-verts 3 n_verts len)
+	(vp-load-rcr argv (* 7 +long_size) arg)
+	(assign `((,arg +array_length)) `(,want))
+	(gotoif `(,want <= ,len) 'error)
+
 	(vp-alloc fits_size)
 	(assign `(,this) '((:rsp fits_this)))
-	(assign `((,args +array_begin)) `(,argv))
 	(each (lambda (n r)
 			(vp-load-rcr argv (* n +long_size) r)
 			(assign `((,r +array_begin)) `(,r)))
@@ -437,7 +503,7 @@
 
 (vp-label 'error)
 	(jump :lisp :repl_error `(,args "(reduce-fits us ws hs places made tiny tol out)" +error_msg_wrong_types))
-	(signature '(:DOUBLES :DOUBLES :list :NUMS :NUMS :DOUBLE :DOUBLE :NUMS))
+	(signature '(:DOUBLES :DOUBLES :LIST :NUMS :NUMS :DOUBLE :DOUBLE :NUMS))
 
 (def-func-end)
 
@@ -482,7 +548,8 @@
 	;into triangles by its ears as seen from above, us ws, each going round
 	;as s0 says, the first ear from the ring's start each time, the ring cut
 	;as it goes; out[0] how many triangles, and three vertices each after,
-	;or -1 if it will not cut
+	;or -1 if it will not cut. us and ws as long as each other, each of the
+	;ring a vertex of them
 
 	(vp-rdef (this args us ws ring left out tries k tris idx va vb vc vd))
 	(vp-rdef (argv len arg consts put need moved at count) '(:r9 :r10 :r10 :r10 :r1 :r11 :r1 :r14 :r1))
@@ -504,6 +571,14 @@
 	(vp-add-cr 1 need)
 	(gotoif `(,len < ,need) 'error)
 	(assign `((,out +array_begin)) `(,out))
+	;us and ws as long as each other, each of the ring a vertex of them
+	(vp-rdef (n_verts n_ring) '(:r11 :r12))
+	(vp-load-rcr argv +long_size arg)
+	(assign `((,arg +array_length)) `(,n_verts))
+	(vp-load-rcr argv (* 2 +long_size) arg)
+	(assign `((,arg +array_length)) `(,n_ring))
+	(gotoif `(,n_ring /= ,n_verts) 'error)
+	(reduce-verts 0 n_verts n_ring)
 	(each (lambda (n r)
 			(vp-load-rcr argv (* n +long_size) r)
 			(assign `((,r +array_begin)) `(,r)))

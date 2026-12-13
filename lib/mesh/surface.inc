@@ -325,12 +325,6 @@
 		t (max +double_0 (min +double_1 (/ (+ (* px ux) (* py uy) (* pz uz)) (+ (* ux ux) (* uy uy) (* uz uz))))))
 	(iso-len3 (- px (* ux t)) (- py (* uy t)) (- pz (* uz t))))
 
-(defun iso-rnd (state)
-	; (iso-rnd state) -> (number state)
-	;a number from 0 to 1 of a state, and the next state: the same numbers
-	;of the same seed, every time and on every node, (rnd-next)
-	(rnd-next state))
-
 (defun iso-picks (seed n)
 	; (iso-picks seed n) -> (number ...)
 	;n numbers from 0 to 1 of a seed, (rnd-picks)
@@ -345,6 +339,6 @@
 
 ;module
 (export-symbols '(iso-surface +edge_table +tri_edges +tri_start
-	iso-len2 iso-len3 iso-smooth-min iso-segment iso-rnd iso-picks iso-way))
+	iso-len2 iso-len3 iso-smooth-min iso-segment iso-picks iso-way))
 (export-classes '(Iso Iso-sphere Iso-tetra Iso-capsule Iso-cube Iso-field))
 (env-pop)

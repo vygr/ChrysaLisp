@@ -114,8 +114,9 @@ gives them slopes, fits the heights to them and makes the mesh.
 
 *	`(land-fit hs los his hlo hhi floors soft share)`, native, each height
 	held up to its soft floor, los, and down to its soft ceiling, his, the
-	ceiling winning, a cutting's top eased over a shoulder,
-	`(land-crease a b k)`, then between its hard bounds, hlo and hhi.
+	ceiling winning, a cutting's top eased over a shoulder, lower by the
+	square of how far it is into it over four shoulders, then between its
+	hard bounds, hlo and hhi.
 	`+land_no_lo` and `+land_no_hi` are no bound.
 
 *	`(land-crop a w m v)`, the v by v grid of a w by w grid made m places
