@@ -25,6 +25,18 @@
 (assert-error "a shift takes two"
 	(kt-src "(defbuffer b :int :write) (defun main :void (:int i) (elem-set b i (<< i 1 2)))") {Shader, wrong types !})
 
+;(neg x) is (- x), as Lisp has it, of a float, an int and a vector: the
+;one program, so the one code on every back end
+(defun kt-neg (way)
+	(kt-src "(defbuffer b :float :write) (defbuffer c :int :write)"
+		"(defun main :void (:int i)"
+		(cat "	(defq v (" way " (vec3 (float i) 1.0 2.0)))")
+		(cat "	(elem-set b i (+ (:x v) (" way " (float i))))")
+		(cat "	(elem-set c i (" way " i)))")))
+(assert-eq "(neg x) the same code as (- x)" (shader-msl-kernel (kt-neg "-")) (shader-msl-kernel (kt-neg "neg")))
+(assert-error "neg takes one"
+	(kt-src "(defbuffer b :float :write) (defun main :void (:int i) (elem-set b i (neg 1.0 2.0)))") {Shader, wrong number of args !})
+
 ;the buffers are given in an order that is not reads then writes, a GPU
 ;binds them that way round, and it is sorted out
 (defq kt_prog (kt-src

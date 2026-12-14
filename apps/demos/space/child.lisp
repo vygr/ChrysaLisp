@@ -43,11 +43,11 @@
 			((< level (dec +rock_levels)) (rock-moved (rock-seeded seed (inc level)) mid))))
 	(cat baked (shader-verts-str (mesh-morph own coarse))))
 
-(defun part-made (mesh morphs)
-	; (part-made mesh morphs) -> str
+(defun part-made (verts morphs)
+	; (part-made verts morphs) -> str
 	;the buoy, the missile, as a rock is, at its one level; or a part of
-	;the visitor, as Flight's shaders want it: its shape baked, then its mesh
-	(defq verts (mesh-corners-smooth mesh))
+	;the visitor, as Flight's shaders want it: its shape baked, then its
+	;corners
 	(cat (bake-mesh verts 7) (shader-verts-str (if morphs (mesh-morph verts :nil) verts))))
 
 (defun make-rock (key mbox which level command)

@@ -1,0 +1,10 @@
+;balls that have run into each other, a craft that is grown, not made
+(import "apps/demos/flight/parts/craft.shader")
+(defconst squash 1.3)
+(defun field :float (:vec3 p)
+	(defq d (- (length (vec3 (:x p) (* (:y p) squash) (:z p))) 0.5))
+	(setq d (smin d (- (length (- p (vec3 0.55 0.1 0.0))) 0.3) 0.25)
+		d (smin d (- (length (- p (vec3 -0.3 0.05 0.5))) 0.28) 0.25)
+		d (smin d (- (length (- p (vec3 -0.3 -0.1 -0.5))) 0.3) 0.25)
+		d (smin d (- (length (- p (vec3 0.0 0.45 0.0))) 0.22) 0.25))
+	d)

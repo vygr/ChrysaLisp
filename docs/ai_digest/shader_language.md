@@ -244,7 +244,7 @@ name.
 ## Expressions
 
 * `+ - * /` take any number of args. Vectors work by component, and a float
-  with a vector applies to each component. `(- x)` is negate.
+  with a vector applies to each component. `(- x)` is negate, and so is `(neg x)`, as Lisp has it.
 
 * `< <= > >=` compare two floats or two ints. `=` and `/=` take bools as
   well. `and`, `or` and `not` work on bools.

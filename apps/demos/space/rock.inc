@@ -17,6 +17,7 @@
 
 (import "lib/task/jobs.inc")
 (import "lib/mesh/rock.inc")
+(import "lib/mesh/field.inc")
 (import "lib/mesh/mesh.inc")
 (import "lib/gpu/shader.inc")
 (import "lib/gpu/vp.inc")
@@ -46,23 +47,13 @@
 ;their least size, and how far out its cuts are and their spread; its
 ;chips, how many, how far out, of its squashed size, their least size
 ;and spread, how far their face is tilted off the way out, and how deep
-;they go at least and the spread. The
-;buoy: how far down its float is and its size, its ring's thickness, its
-;mast's thickness, middle and half height, where its lamp is and its size,
-;and how they are run together. The missile: its radius and half length,
-;where its nose starts and how long it is, the square of its radius over
-;the nose's, where its tail is and its half length, the span of its fins
-;and how they are run on
+;they go at least and the spread. The buoy's and the missile's are in
+;their shaders, parts/
 (defq +rock_sizes ''(64 32 16) +lumps_spread (n2d 50)
 	+squash_x_least (n2d 0.75) +squash_z_least (n2d 0.7) +squash_spread (n2d 0.4)
 	+squash_y_spread (n2d 0.35) +bite_out (n2d 0.85) +bite_least (n2d 0.15) +cut_least (n2d 0.32)
 	+cut_spread (n2d 0.28) +chips 6 +chip_out (n2d 0.62) +chip_least (n2d 0.1) +chip_spread (n2d 0.12)
-	+chip_tilt (n2d 0.6) +chip_deep_least (n2d 0.04) +chip_deep_spread (n2d 0.06) +buoy_drop (n2d 0.3) +buoy_float (n2d 0.42) +buoy_ring (n2d 0.08)
-	+buoy_mast (n2d 0.06) +buoy_mast_mid (n2d 0.35) +buoy_mast_half (n2d 0.3)
-	+buoy_lamp_at (n2d 0.72) +buoy_lamp (n2d 0.16) +buoy_ring_blend (n2d 0.06)
-	+buoy_mast_blend (n2d 0.08) +missile_radius (n2d 0.16) +missile_half (n2d 0.55)
-	+nose_at (n2d 0.35) +nose_long (n2d 0.55) +nose_r2 (n2d 0.0256) +tail_at (n2d 0.6)
-	+tail_half (n2d 0.16) +fin_span (n2d 0.4) +fin_blend (n2d 0.03))
+	+chip_tilt (n2d 0.6) +chip_deep_least (n2d 0.04) +chip_deep_spread (n2d 0.06))
 
 (defun rock-seeded (seed level)
 	; (rock-seeded seed level) -> floats
@@ -99,50 +90,17 @@
 			'() 0 +chips))
 	(rock-corners (elem-get +rock_sizes level) lumps_at squash cuts bites :nil chips))
 
-(defclass Iso-buoy (size) (Iso-field size)
-	; (Iso-buoy size) -> iso
-	;a marker buoy: a round float, a fender ring round its middle, a mast
-	;up from it and a lamp on top, run together, upright along y
-
-	(defmethod :field (px py pz)
-		; (. iso :field x y z) -> double
-		(defq r (sqrt (+ (* px px) (* pz pz)))
-			float (- (sqrt (+ (* px px) (* (+ py +buoy_drop) (+ py +buoy_drop)) (* pz pz))) +buoy_float)
-			ring (- (sqrt (+ (* (- r +double_1/2) (- r +double_1/2)) (* (+ py +buoy_drop) (+ py +buoy_drop))))
-				+buoy_ring)
-			mast (max (- r +buoy_mast) (- (abs (- py +buoy_mast_mid)) +buoy_mast_half))
-			lamp (- (sqrt (+ (* px px) (* (- py +buoy_lamp_at) (- py +buoy_lamp_at)) (* pz pz))) +buoy_lamp))
-		(iso-smooth-min (iso-smooth-min (iso-smooth-min float ring +buoy_ring_blend) mast +buoy_mast_blend) lamp +double_1/20)))
-
 (defun buoy-mesh ()
-	; (buoy-mesh) -> mesh
-	(Mesh-iso (Iso-buoy 20) +double_0))
-
-(defclass Iso-missile (size) (Iso-field size)
-	; (Iso-missile size) -> iso
-	;a missile: a round body along y, a pointed nose up, and four fins at
-	;its tail, run together
-
-	(defmethod :field (px py pz)
-		; (. iso :field x y z) -> double
-		(defq r (sqrt (+ (* px px) (* pz pz)))
-			body (max (- r +missile_radius) (- (abs (+ py +double_1/5)) +missile_half))
-			;the nose, a long half ball, near enough a distance
-			ny (/ (- py +nose_at) +nose_long)
-			nose (* (- (sqrt (+ (/ (* r r) +nose_r2) (* ny ny))) +double_1) +missile_radius)
-			;the fins, two thin blades across each other at the tail
-			tail (- (abs (+ py +tail_at)) +tail_half)
-			fins (min (max (- (abs px) +double_1/20) (- (abs pz) +fin_span) tail)
-				(max (- (abs pz) +double_1/20) (- (abs px) +fin_span) tail)))
-		(iso-smooth-min (iso-smooth-min body nose +double_1/20) fins +fin_blend)))
+	; (buoy-mesh) -> floats
+	;a marker buoy, its field parts/buoy.shader, its corners smooth
+	(field-corners (field-load "apps/demos/space/parts/buoy.shader") 20))
 
 (defun missile-mesh ()
-	; (missile-mesh) -> mesh
-	(Mesh-iso (Iso-missile 28) +double_0))
+	; (missile-mesh) -> floats
+	;a missile, its field parts/missile.shader, its corners smooth
+	(field-corners (field-load "apps/demos/space/parts/missile.shader") 28))
 
-;module, the meshes and their classes: the numbers of the shapes,
-;prebound into them as they are made, go with it
+;module
 (export-symbols
 	'(rock-seeded buoy-mesh missile-mesh))
-(export-classes '(Iso-buoy Iso-missile))
 (env-pop)

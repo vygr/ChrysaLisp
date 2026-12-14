@@ -1433,7 +1433,8 @@ of the maths: a `+name` is put into the code where it is used.
 
 *	**A field as a shader**, `lib/mesh/field.inc`: a shape's field written in
 	the shader language, `(defun field :float (:vec3 p) ...)`, run as a
-	kernel over its whole grid on the CPU and marched, in VP,
+	kernel over its whole grid, on the GPU of the node, or on a machine with
+	none on the CPU, never some of each, `(shader-run)`, and marched, in VP,
 	`(field-march-cubes)` of `lib/mesh/lisp.vp`. `docs/lisp/mesh.md`.
 
 	*	`(field-load file) -> field`.
@@ -2215,6 +2216,30 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 	*	`(shader-gpu-kernel program) -> :nil | kernel`
 
 	*	`(shader-gpu-run program kernel block from to (buffer ...)) -> :t | :nil`
+
+*	**`shader-gpu-kernel-tried`**: The kernel for this node's GPU if this
+	machine's GPU builds it in a while, else `:nil` and it is run on the
+	CPU. The first time a machine meets a kernel one node builds it in a
+	process of its own, `lib/gpu/kernel_trial.lisp`, under a lock, killed
+	if not done in 60 s, what was found kept in `cache/gpu_ways/` of the
+	kernel's code and the kind of GPU, and every node goes by it. A
+	build in a node can not be stopped, and the Pi 4's driver took 19
+	minutes and all the memory for the reef's field. The fields of
+	`lib/mesh/field.inc` and Water's reef are made so.
+
+	*	`(shader-gpu-kernel-tried program) -> :nil | kernel`
+
+*	**`shader-run`**: A kernel run over a range on the GPU of the node if
+	it has a kernel for it, a piece at a time sized to a tick of the GUI,
+	which shares the GPU, the pace of each kernel kept; else native on the
+	CPU a slice at a time, the node's other tasks given a turn between. Its
+	buffers Lisp vectors in the program's order, those it writes written
+	back. A machine runs its kernels one way: the GPU's floats are its own
+	to the last places, and the one GPU gives the one numbers every time,
+	so chunks meet. The fields of `lib/mesh/field.inc` and Water's reef,
+	whose 48 chunks are 0.8 s on the M4's GPU where the CPU was 4.1.
+
+	*	`(shader-run program native kernel ((name val) ...) from to (vector ...) [slice]) -> :t`
 
 *	**`shader-pixel-kernel`**: A pixel shader's file made a kernel over the
 	pixels of a tile.

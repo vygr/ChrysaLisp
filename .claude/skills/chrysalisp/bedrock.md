@@ -131,6 +131,15 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 *	**Scope is dynamic.** A function runs in its caller's environment and
 	keeps nothing: no closures. Pass what it needs.
 
+*	**So a local hides a function from everything called under it.** A
+	parameter named `num`, `str`, `list` or the like is found first by any
+	library code the function calls that uses that function, however deep:
+	Flight's child had `(defun make-part (key mbox num ...))`, a field made
+	in it assembled its native code the first time, and the assembler's
+	`(num (!))` called the part's number, 9, and the child died. It shows
+	only the first time the deep code runs, so a warm cache hides it. Name
+	locals so they are no built in function.
+
 *	**`defq` makes a local of the function it runs in,** even with the
 	name of one outside; `setq` sets the binding already there, outside
 	too. A `defq` meant to add to an outer count counts nothing.

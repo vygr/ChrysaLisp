@@ -531,7 +531,7 @@
 	words (spvt-words module) insts (spvt-insts module))
 (assert-true "SPIR-V raymarch stream" insts)
 (assert-list-eq "SPIR-V raymarch ids" (map! (const !) '() 1 (elem-get words 3)) (spvt-ids insts))
-(assert-eq "SPIR-V raymarch functions" 20 (length (filter (# (= (first %0) 54)) insts)))
+(assert-eq "SPIR-V raymarch functions" 21 (length (filter (# (= (first %0) 54)) insts)))
 
 (report-header "GPU: shader language, the inputs block")
 
@@ -617,7 +617,7 @@
 (assert-eq "inputs block size" 64 (first (shader-layout prog)))
 (assert-list-eq "inputs" '(time resolution arg_aa arg_aa_adaptive arg_aa_debug arg_depth
 		arg_aa_limit arg_ao arg_ref arg_shadow arg_bump arg_dis arg_march) (map (const first) (first prog)))
-(assert-eq "functions" 19 (length (elem-get prog 3)))
+(assert-eq "functions" 20 (length (elem-get prog 3)))
 (assert-true "GLSL scene" (found? text (join '(
 				"float scene(vec3 p)"
 				"{"

@@ -367,6 +367,10 @@
 					((eql (first op) ":")
 						(unless (= (length form) 2) (sh-err "wrong number of args" form))
 						(push stack (list :swz form op) (list :expr (second form))))
+					;(neg x) is (- x), as Lisp has it
+					((eql op 'neg)
+						(unless (= (length form) 2) (sh-err "wrong number of args" form))
+						(push stack (list :expr (list '- (second form)))))
 					((defq f (sh-func op))
 						(if const_only (sh-err "not a constant" form))
 						;the args are done first, in order, the first is put on last

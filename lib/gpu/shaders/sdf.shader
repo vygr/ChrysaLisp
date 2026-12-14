@@ -43,3 +43,8 @@
 (defun smin :float (:float a b k)
 	(defq h (clamp (+ 0.5 (/ (* 0.5 (- b a)) k)) 0.0 1.0))
 	(- (mix b a h) (* k h (- 1.0 h))))
+
+;how far a point is from the line from a to b
+(defun segment :float (:vec3 p a b)
+	(defq u (- b a) q (- p a) t (clamp (/ (dot q u) (dot u u)) 0.0 1.0))
+	(length (- q (* u t))))

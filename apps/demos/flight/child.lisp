@@ -1,17 +1,18 @@
-(import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
 (import "./craft.inc")
 
-;a child of Flight's farm: it makes a part of a craft, a mesh of its
-;field, and sends it back as the shaders want it, a vertex where it is
-;and its normal, smooth or of its face
+;a child of Flight's farm: it makes a part of a craft, the corners of its
+;form, and sends them back as the shaders want them, a vertex where it is
+;and its normal, smooth or of its face as the form makes them
 
-(defun make-part (key mbox num flat command)
-	(defq mesh (exec (first (read (string-stream command))))
-		verts (shader-verts-str (if flat (mesh-corners mesh) (mesh-corners-smooth mesh)))
+;the part's number is part, not num: a field made in this call assembles
+;its native code the first time, and the assembler calls (num), which a
+;local num of this call would be found as first, our scope being dynamic
+(defun make-part (key mbox part flat command)
+	(defq verts (shader-verts-str (exec (first (read (string-stream command)))))
 		reply (setf-> (str-alloc (+ +part_reply_size (length verts)))
 			(+job_reply_key key)
-			(+part_reply_num num)))
+			(+part_reply_num part)))
 	(mail-send mbox (cat (slice reply 0 +part_reply_size) verts)))
 
 (defun main ()
