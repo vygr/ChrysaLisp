@@ -263,6 +263,11 @@ the field's looks are asked of it:
   and the rocks the frame may see are `(:view)`, so no rock is scanned for
   any of them.
 
+* The ship is a thing of the field's world as the rocks and buoys are, a
+  ball, of `:every 1`, so it is met every step where they are met a part
+  a step: the world's sweep tells its handler of each rock and buoy it
+  touches, and the frame hits it off them, the Mover's hit.
+
 * The ship's clunk is the `Touches` of `lib/physics/touch.inc`.
 
 The rocks' pixel shader has one list of inputs for all of them, so it is

@@ -328,8 +328,9 @@
 						speed (+ (n2d slow) (* (rnd-unit) (- (n2d fast) (n2d slow))))
 						turn (if solid (fish-turn (doubles +double_1 +double_0 +double_0 +double_0) heading))
 						body (if solid
+							;solid to the diver, the sub's thing of the world met with it
 							(. world :add :fish p (fish-box kind) :scale long :follow turn
-								:drift (nums-scale heading speed) :rate +stone_rate :type type :mask type)
+								:drift (nums-scale heading speed) :rate +stone_rate :type type :mask (logior type +type_sub))
 							(. world :add :fish p ball :drift (nums-scale heading speed) :rate +stone_rate :type type :mask type)))
 					(list p heading speed (* (rnd-unit) +double_2pi) body
 						(. world :keep (. world :sense body :mates (* +sees long) type)) turn))

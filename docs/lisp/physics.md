@@ -85,8 +85,17 @@ shape only moves, and meets nothing.
 | `:follow` | a quaternion of the author's it is turned as |
 | `:type` | what it is, its bits, always said |
 | `:mask` | the types it meets, -1 all if not said |
+| `:every` | how many steps between its tests, the world's if not said |
 | `:info` | anything the author has it carry |
 | the rest | the Mover's numbers, `:mass` `:drag` `:bounce` and so on |
+
+A player in a world of many slow things, one made with an `every` of 12
+say, is a thing of `:every 1`: it is met every step with what it touches,
+each test standing for 1, as of two things the one tested more often is
+the one whose being due tests them. So a player is kept out of the
+world's things by the world's own sweep, a thing of a shape and a kind as
+any other, its handler told of each it touches, and no look round it is
+made each frame beside the sweep.
 
 *	`(. world :shape thing shape [scale])`, a new shape, as its mesh comes.
 

@@ -24,7 +24,7 @@ chunks come round again
 ### :add
 
 ```code
-(. physics :add kind place shape :type t [:mask m :scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...]) -> thing
+(. physics :add kind place shape :type t [:mask m :every n :scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...]) -> thing
 
 a thing of a kind, the author's, at its place, held, of a shape,
 (:bake), or a bound alone, (:sphere r) or (:box hx hy hz), or of
@@ -35,7 +35,11 @@ author's own to share, as :drift and :shove may be; or :follow a
 quaternion of the author's it is turned as, held, turned in place by
 the author; else :turn still, or not turned; :type what it is, the
 author's bits, always said, and :mask the types it meets, all if not
-said, -1, never 0, as the Collide has them; :info what the author
+said, -1, never 0, as the Collide has them; :every how many steps
+between its tests, the world's if not said, 1 a thing met every
+step in a world of slow things met a part a step, a player: the
+one of two tested more often is the one whose being due tests
+them, (. collide :every); :info what the author
 has it carry, (:info); and any of the
 Mover's numbers, :mass :drag :bounce :grind :grip :gyre and the rest,
 (. mover :set). Its number, the Mover's body's

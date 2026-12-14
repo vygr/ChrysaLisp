@@ -111,6 +111,18 @@
 (. tw :on :rock :rock (lambda (a b way depth stands) (push tw_met stands)))
 (times 8 (. tw :step +tw_dt))
 (assert-true "met every fourth step, each test standing for four" (eql (str tw_met) "(4 4)"))
+;a thing of its own every in such a world, a player met every step: it
+;and a slow one that touch are told each step, each test standing for 1,
+;as it is the one tested more often
+(defq tw (Physics (tw-at 100 100 100) +double_8 4) tw_met (list)
+	tw_slow (. tw :add :rock (tw-at 50 50 50) tw_ball :type +type_a)
+	tw_quick (. tw :add :ship (tw-at 51 50 50) tw_ball :type +type_a :every 1))
+(. tw :on :ship :rock (lambda (a b way depth stands) (push tw_met (list a b stands))))
+(times 8 (. tw :move +double_0) (. tw :meet))
+(assert-eq "a thing of every 1 in a world of every 4 is met each step" 8 (length tw_met))
+(assert-true "the thing first, its test standing for 1"
+	(every (lambda ((a b stands)) (and (= a tw_quick) (= b tw_slow) (= stands 1))) tw_met))
+(undef (env) 'tw_slow 'tw_quick)
 
 ;a static environment: fixed things, in groups, a chunk of it made as it
 ;is wanted and let go of together. A thing that meets one is bounced and

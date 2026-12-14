@@ -101,12 +101,13 @@
 	; (physics-body physics thing) -> id
 	;a thing's body in the Collide made, of its shape, so big, as it is
 	;turned, its number kept and what kind it is
-	(bind '(shape scale mask turn follow type) (elem-get (get :forms physics) thing))
+	(bind '(shape scale mask turn follow type every) (elem-get (get :forms physics) thing))
 	(defq mover (get :mover physics) spin (ifn follow (elem-get (get :spins mover) thing))
 		body (if spin
 			(. (get :collide physics) :add_shape thing (. mover :place thing) shape :scale scale :spin spin :type type :mask mask)
 			(. (get :collide physics) :add_shape thing (. mover :place thing) shape :scale scale :turn turn :type type :mask mask))
 		)
+	(if every (. (get :collide physics) :every body every))
 	(physics-body-kind physics body (elem-get (get :kinds physics) thing) thing)
 	(unless (elem-get (get :bodies physics) thing) (def physics :bodied (inc (get :bodied physics))))
 	(elem-set (get :bodies physics) thing body)
@@ -149,7 +150,7 @@
 		(bound-bake verts stride))
 
 	(defmethod :add (kind place shape &rest props)
-		; (. physics :add kind place shape :type t [:mask m :scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...]) -> thing
+		; (. physics :add kind place shape :type t [:mask m :every n :scale s :drift v :tumble :t :spin spin :shove d :turn q :follow q :mass m :info x ...]) -> thing
 		;a thing of a kind, the author's, at its place, held, of a shape,
 		;(:bake), or a bound alone, (:sphere r) or (:box hx hy hz), or of
 		;none, :nil, one that only moves, and meets nothing:
@@ -159,11 +160,15 @@
 		;quaternion of the author's it is turned as, held, turned in place by
 		;the author; else :turn still, or not turned; :type what it is, the
 		;author's bits, always said, and :mask the types it meets, all if not
-		;said, -1, never 0, as the Collide has them; :info what the author
+		;said, -1, never 0, as the Collide has them; :every how many steps
+		;between its tests, the world's if not said, 1 a thing met every
+		;step in a world of slow things met a part a step, a player: the
+		;one of two tested more often is the one whose being due tests
+		;them, (. collide :every); :info what the author
 		;has it carry, (:info); and any of the
 		;Mover's numbers, :mass :drag :bounce :grind :grip :gyre and the rest,
 		;(. mover :set). Its number, the Mover's body's
-		(defq scale +double_1 drift :nil spin :nil shove :nil turn :nil follow :nil type :nil mask -1 info :nil sets (list))
+		(defq scale +double_1 drift :nil spin :nil shove :nil turn :nil follow :nil type :nil mask -1 info :nil every :nil sets (list))
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
@@ -177,6 +182,7 @@
 					(:follow (setq follow val))
 					(:type (setq type val))
 					(:mask (setq mask val))
+					(:every (setq every val))
 					(:t (push sets key val))))
 			(partition props 2))
 		(collide-bits type)
@@ -187,7 +193,7 @@
 				(defq l (get key this))
 				(while (<= (length l) thing) (push l :nil))
 				(elem-set l thing v))
-			'(:kinds :bodies :forms :infos) (list (physics-kind this kind) :nil (list shape scale mask turn follow type) info))
+			'(:kinds :bodies :forms :infos) (list (physics-kind this kind) :nil (list shape scale mask turn follow type every) info))
 		(if shape (physics-body this thing))
 		thing)
 

@@ -331,11 +331,11 @@
 						(each (lambda ((id depth way &ignore))
 								(. mover :hit visit_body (elem-get owners id) way depth part_reach
 									(. world :reach id) :nil arm))
-							(. world :within bound centre :nil :nil turn)))
+							(. world :within bound centre (const (bit-mask +type_rock +type_buoy)) :nil turn)))
 					parts)
 				(each (lambda ((id depth way &ignore))
 						(. mover :hit visit_body (elem-get owners id) way depth reach (. world :reach id)))
-					(. world :near visit_at reach)))
+					(. world :near visit_at reach (const (bit-mask +type_rock +type_buoy)))))
 			(visitor-calm dt)
 			;its up eased toward what it wants: away from the rock it looks at, its
 			;underside to it, else the ship's tipped toward the eye, its top seen

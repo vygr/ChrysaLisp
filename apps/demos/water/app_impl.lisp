@@ -177,7 +177,7 @@
 	;what it touches, the rock and each stone by its number, a Touches of
 	;lib/physics, which says what comes in, the rock with the way it faces
 	thud :nil +thud_level (n2d 0.54) +thud_least (n2d 0.2) +thud_most +double_4
-	touches (Touches)
+	touches (Touches) sub_met (list)
 	;how loud the softest bump is, of the loudest, and the least step of time
 	+thud_soft (n2d 0.3) +dt_least (n2d 0.001)
 	;the sub's sonar, in stereo: its ping's samples, its echo's in the left
@@ -924,6 +924,14 @@
 					(setq prop_at (% end long))
 					(audio-stream-write-rpc prop_stream (obj-set (str-alloc bytes) +str_data bytes pcm)))))))
 
+(defun sub-met (key s thing way depth)
+	; (sub-met key s thing way depth)
+	;a stone, a shark or a ray the world says the sub touches this step,
+	;how deep and the way to it, kept for the frame to move it out of,
+	;swim: key what it is known by to what tells a new touch, a stone its
+	;number, a fixed thing's, a fish its own, a thing's, apart from those
+	(push sub_met (list key depth way)))
+
 (defun swim (dt)
 	; (swim dt)
 	;the eye on along its way, kept off the rock, and under the surface, by
@@ -950,7 +958,15 @@
 		(setq hard (max +double_0 (neg (nums-dot v (defq way (rock-way eye))))))
 		(push keys :rock)
 		(push ways way))
-	(bind '(p moved ids) (clear-of-stones (defq q (clear-of-rock eye)) +stone_clear))
+	;the stones, sharks and rays the world's sweep found the sub meets, a
+	;ball of the world as far clear of them as it keeps, sub-met: out of
+	;each, as deep as it is in it
+	(defq q (clear-of-rock eye) p q moved +double_0 ids (list))
+	(each (lambda ((id depth way))
+			(push ids id)
+			(setq p (nums-sub p (nums-scale way depth)) moved (+ moved depth)))
+		sub_met)
+	(setq sub_met (list))
 	(. mover :shove sub (nums-sub p eye) :t)
 	(when (> moved +double_0)
 		(if frame_log (. frame_log :add :touches))
@@ -1432,8 +1448,14 @@
 		going (launch-cell) eye (clear-of-rock (junction-of going))
 		forward (launch-way eye) up (doubles +double_0 +double_1 +double_0)
 		turned (pii-time) cave_left (pii-time))
-	;the sub a body of the mover, the eye its place, going where it faces
-	(setq sub (. physics :add :sub eye :nil :type +type_sub :drift (nums-scale forward speed) :align +sub_align :rate +sub_shove))
+	;the sub a thing of the world, the eye its place, going where it faces:
+	;a ball as far clear of the stones as it keeps, met by the world's
+	;sweep with each stone, shark and ray it touches, sub-met
+	(setq sub (. physics :add :sub eye (list :sphere +stone_clear) :type +type_sub
+		:mask (const (bit-mask +type_stone +type_shark +type_ray))
+		:drift (nums-scale forward speed) :align +sub_align :rate +sub_shove))
+	(. physics :on :sub :stone (lambda (s stone way depth stands) (sub-met stone s stone way depth)))
+	(. physics :on :sub :fish (lambda (s fish way depth stands) (sub-met (- -1 fish) s fish way depth)))
 	(. *mode* :set_selected (find mode '(:auto :mouse)))
 	(head-out)
 	;the meshes of the kinds, and the first sweep's chunks: the kinds are

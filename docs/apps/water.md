@@ -159,8 +159,10 @@ into its box:
   group, `(:fix)`, of their kind's shape baked by the child that made the
   mesh, put in as the chunk comes and let go of with it, `(:unfix)`.
 
-* The sub is kept out of the stones, the shark and the ray by `(:near)` of
-  their types, so it bumps off them and swims through the schools; a fish school steers
+* The sub is a thing of the world, a ball as far clear of the stones as it
+  keeps, of a mask of the stones, the shark and the ray: the world's sweep
+  tells its handlers of each it touches, and it is moved out of them, so
+  it bumps off them and swims through the schools; a fish school steers
   round those near it, and the sonar hears the nearest of those in view
   by `(:view)`, of the frame's own sides, and `(:ways)`. The rock itself is the
   field, asked of directly.

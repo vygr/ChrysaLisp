@@ -268,7 +268,7 @@
 	;the ship's clunk on a rock, Water's bump, and the rocks it touches, a
 	;Touches of lib/physics; as loud as it was closing on it, from the
 	;softest to the hardest, the softest as loud as
-	clunk :nil ship_touches (Touches) +clunk_least +double_2 +clunk_most (n2d 30) +clunk_soft (n2d 0.3)
+	clunk :nil ship_touches (Touches) ship_met (list) +clunk_least +double_2 +clunk_most (n2d 30) +clunk_soft (n2d 0.3)
 	;the big rocks visited, by number, and when, so the tour moves on
 	visited (Fmap 31)
 	;the ship's ping, a short sharp flash of white light now and then: where
@@ -842,9 +842,15 @@
 					(clusters-summarise))))
 		buoys))
 
+(defun ship-met (s thing way depth stands)
+	; (ship-met s thing way depth stands)
+	;a rock or a buoy the world says the ship touches this step, how deep
+	;and the way to it: kept for the frame to act on, draw-frame
+	(push ship_met (list thing depth way)))
+
 (defun ship-clunk (touching)
 	; (ship-clunk touching)
-	;the clunk of the ship on a rock, (id depth way) each of those it
+	;the clunk of the ship on a rock, (thing depth way) each of those it
 	;touches now: heard as a rock comes in to those it touches, never as
 	;one goes, from the side of the one come, as loud as the ship was
 	;closing on it, before it is stopped
@@ -853,7 +859,7 @@
 		(bind '(id & way &ignore) (some (# (if (= (first %0) (first come)) %0)) touching))
 		(defq closing (nums-dot (. mover :velocity ship) way)
 			loud (max +double_0 (min +double_1 (/ (- closing +clunk_least) (- +clunk_most +clunk_least)))))
-		(audio-play-rpc clunk (side-of (. world :centre id)) (+ +clunk_soft (* (- +double_1 +clunk_soft) loud)))))
+		(audio-play-rpc clunk (side-of (. mover :place id)) (+ +clunk_soft (* (- +double_1 +clunk_soft) loud)))))
 
 (defun bomb-fire (sx sy)
 	;a bomb fired from the ship, through where the picture was clicked, sx
@@ -1166,13 +1172,16 @@
 	(cracks-due)
 	(hear-hits)
 	(frame-mark 3)
-	;never into a rock: each it meets a hit of the mover, the ship the
-	;lighter by far, stopped and shoved out. The auto pilot, bumped head
-	;on, turns away, and gives up the rock it visits for another
-	(defq owners (get :owners world) touching (. world :near eye +ship_reach))
+	;never into a rock: the ship a thing of the field's world, a ball, met
+	;every step, and each rock and buoy the world's sweep found it meets
+	;this step, ship-met, a hit of the mover, the ship the lighter by far,
+	;stopped and shoved out. The auto pilot, bumped head on, turns away,
+	;and gives up the rock it visits for another
+	(defq touching ship_met)
+	(setq ship_met (list))
 	(ship-clunk touching)
-	(each (lambda ((id depth way &ignore))
-			(. mover :hit ship (elem-get owners id) way depth +ship_reach (. world :reach id))
+	(each (lambda ((id depth way))
+			(. mover :hit ship id way depth +ship_reach (. (field-physics) :reach id))
 			(and (eql mode :auto) (> (nums-dot forward way) +bump_head_on)
 				(setq bumped (pii-time) bump_way way visit :nil visit_since 0 thread :nil)))
 		touching)
@@ -1380,10 +1389,16 @@
 		;the Pillars ahead, level, at first
 		forward (vec-norm (doubles (first pillars_at) +double_0 (third pillars_at)))
 		up (doubles +double_0 +double_1 +double_0) turned (pii-time))
-	;the ship a body of the field's mover, the eye its place, damped by its
-	;drag, going where it faces
-	(setq ship (. (field-mover) :add eye (nums-scale forward (if +bench +double_0 ship_speed))))
-	(. mover :set ship :mass +ship_mass :drag +drag :align +ship_align :rate +ship_shove)
+	;the ship a thing of the field's world, the eye its place, damped by its
+	;drag, going where it faces: a ball as far as it reaches, met every
+	;step, as the rocks, met a part a step, are not, with each rock and
+	;buoy it touches, which the world's sweep tells of, ship-met
+	(setq ship (. (field-physics) :add :ship eye (list :sphere +ship_reach)
+		:drift (nums-scale forward (if +bench +double_0 ship_speed))
+		:type +type_ship :mask (const (bit-mask +type_rock +type_buoy)) :every 1
+		:mass +ship_mass :drag +drag :align +ship_align :rate +ship_shove))
+	(. (field-physics) :on :ship :rock (const ship-met))
+	(. (field-physics) :on :ship :buoy (const ship-met))
 	(. *mode* :set_selected (find mode '(:auto :mouse)))
 	;the size it was closed at
 	(if (. *config* :find :large) (set-size +large))
