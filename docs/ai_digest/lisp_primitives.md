@@ -1556,13 +1556,27 @@ Task concurrency, cooperative scheduling, and process spawning.
 
 	*	`(task-slice)`
 
-*	**`task-band`**: The band a task runs in, `:bot` or `:app`. A task runs
-	only when no task of a band before its own is ready, and the tasks of a
-	band take turns: the kernel, the links, the GUI, then bots, then apps.
-	A bot is a task that works by itself for others, the Storage services,
-	their tenders and gophers. Bound in `sys/lisp.inc`.
+*	**`task-band`**: The band a task runs in, `:bot`, `:app` or
+	`:background`. A task runs only when no task of a band before its own
+	is ready, and the tasks of a band take turns: the kernel, the links,
+	the GUI, then bots, then apps and background tasks, which share what is
+	left by time. A bot is a task that works by itself for others, the
+	Storage services, their tenders and gophers. A background task is work
+	done ahead of need, a farm's children making a world a chunk at a time,
+	Water's, Space's, Drive's and Flight's. With apps and background tasks
+	both ready the background has 1 part in 5 of the node, the apps 4, by
+	the time each turn took, `tk_background_shift` of `sys/task/class.inc`;
+	with one waiting the other has all of it, and a band that has waited
+	comes back with no time saved up. So an app's frames have the most of a
+	node they share and the making is never starved: Water on one node 46
+	to 60 frames a second while its reef is made, where it was 7 to 9, and
+	under the emulator 9 to 10 with every chunk made in time, where a band
+	strictly after the apps made half as many. The kernel's choice,
+	`sys/kernel/class.vp`, and the charge of each turn in `:sys_task
+	:defer`, of the clock it reads already for the slice. Bound in
+	`sys/lisp.inc`.
 
-	*	`(task-band :bot | :app) -> :t`
+	*	`(task-band :bot | :app | :background) -> :t`
 
 *	**`task-breathe`**: `(task-slice)`, and for a bot, every 20ms,
 	`+bot_work`, a rest of 1ms, `+bot_rest`, of all the bots of the node

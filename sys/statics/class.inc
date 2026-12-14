@@ -105,4 +105,11 @@
 	;sys/load/class.vp (:load). Last, so no field before it moves: code kept
 	;from before it knows them where they were
 	(long sys_load_trust)
+
+	;the share of the node between the apps and the background: when the
+	;turn the kernel last gave began, which band it was, 0 for one of the
+	;bands always first or for none, the band of the turn being begun, and
+	;each band's pass, the time it has had over its weight. :sys_task
+	;:defer, sys/kernel/class.vp. Last, as the field before
+	(long sys_task_turn sys_task_turn_band sys_task_turn_next sys_task_app_pass sys_task_background_pass)
 	(align))

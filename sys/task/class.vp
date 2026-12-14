@@ -141,14 +141,18 @@
 (def-method :sys_task :defer)
 	;inputs
 	;:r0 = task control node to defer to (ptr)
+	;:r1 = its band if it is the apps' or the background's, else 0 (uint)
 	;trashes
 	;:r0-:r14, :d0-:d15
 	;info
 	;restore task
 	;the task deferred to runs before this comes back, so whoever calls
-	;has nothing left in a register, whatever these few instructions use
+	;has nothing left in a register, whatever these few instructions use.
+	;The time of the turn before, to now, is charged to its band, if the
+	;apps' or the background's, as the kernel shares the node between
+	;them by time: one clock read a turn for the slice and the share
 
-	(entry :sys_task :defer '(:r0))
+	(entry :sys_task :defer '(:r0 :r1))
 
 	;push task state
 	(vp-save-state)
@@ -156,8 +160,12 @@
 	;the slice of the task deferred to starts now, (task-slice) measures
 	;from here, so a task coming in after one that waited on mail has the
 	;whole of its slice, as one coming in after a (task-slice)
+	;the band of the turn kept in the statics, not on the stack: the
+	;host is called with the stack as it is aligned for one push
 	(vp-push :r0)
+	(vp-cpy-rr :r1 :r3)
 	(fn-bind 'sys/statics/statics :r1)
+	(assign '(:r3) '((:r1 statics_sys_task_turn_next)))
 	(assign '((:r1 statics_sys_task_tick)) '(:r2))
 	(vpif '(:r2 /= 0))
 		(call :host_os :pii_tick :nil '(:r0))
@@ -165,7 +173,21 @@
 		(call :host_os :pii_time :nil '(:r0))
 	(endif)
 	(fn-bind 'sys/statics/statics :r1)
-	(assign '(:r0) '((:r1 statics_sys_task_then)))
+	(assign '((:r1 statics_sys_task_turn) (:r1 statics_sys_task_turn_band)) '(:r2 :r3))
+	(vpif `(:r3 = ,tk_app_priority))
+		(vp-sub-rr :r0 :r2)
+		(assign '((:r1 statics_sys_task_app_pass)) '(:r3))
+		(vp-sub-rr :r2 :r3)
+		(assign '(:r3) '((:r1 statics_sys_task_app_pass)))
+	(elseif `(:r3 = ,tk_background_priority))
+		(vp-sub-rr :r0 :r2)
+		(vp-shl-cr tk_background_shift :r2)
+		(assign '((:r1 statics_sys_task_background_pass)) '(:r3))
+		(vp-sub-rr :r2 :r3)
+		(assign '(:r3) '((:r1 statics_sys_task_background_pass)))
+	(endif)
+	(assign '((:r1 statics_sys_task_turn_next)) '(:r3))
+	(assign '(:r0 :r0 :r3) '((:r1 statics_sys_task_then) (:r1 statics_sys_task_turn) (:r1 statics_sys_task_turn_band)))
 	(vp-pop :r0)
 
 	;save stack pointer

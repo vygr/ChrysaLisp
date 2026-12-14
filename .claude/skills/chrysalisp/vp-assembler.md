@@ -936,6 +936,30 @@ library natives an image holds are the same, `lib/streams/lisp.vp`,
 edited one is tested only after `make all boot`; a new one runs from its
 file at once.
 
+## A New Static Goes Last
+
+A field added to `sys/statics/class.inc` goes at its end, after
+`sys_load_trust`, never among the others: code kept from before, the
+translator's, knows each field where it was, and a field put in the middle
+moves every one after it under that code. Four longs put after
+`sys_task_then` booted, five a bus error, then a hang: what crashes is far
+from what moved.
+
+And the statics grown at all want a new `snapshot.zip` with the images
+made again, `make all boot platforms`: an old image's loader maps the
+statics at their old size, and a function of the new build it loads from
+its file writes the new fields past that end. The M4's pages are 16 KB
+and the end has room to spare, so it builds and runs there; the x64 and
+the Pi, 4 KB pages, segfault in the first `make` of a gate. Given the new
+image they build and run (2026-12-14, the share of the node).
+
+## The Kernel's Loop Keeps The Time In `:r0`
+
+After `(call :sys_task :timer)` the kernel's loop has the time now in
+`:r0`, and the idle sleep is worked out from it. Code put between the two
+that uses `:r0` sleeps the node for nonsense: a node that boots, prints its
+prompt and runs nothing.
+
 ## A New Native And Its `ffi`
 
 *	**Build, then bind.** A new native bound by `(ffi ...)` in

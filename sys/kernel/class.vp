@@ -498,22 +498,54 @@
 		;resume any ready tasks and timeouts on the timer lists
 		(call :sys_task :timer :nil '(:r0))
 
-		;find next task we could defer to
+		;find next task we could defer to: the links, the GUI and the bots
+		;strictly by band, one before another's always first
 		(assign '((:rsp slot_statics)) '(:r3))
 		(assign '((& :r3 (+ statics_sys_task_task_lists +lh_list_size))) '(:r1))
-		(assign '((& :r3 (+ statics_sys_task_task_lists (* tk_num_task_lists +lh_list_size)))) '(:r2))
+		(assign '((& :r3 (+ statics_sys_task_task_lists (* tk_app_priority +lh_list_size)))) '(:r2))
 		(loop-start)
 			(lh-get-head :r1 0 :r4)
 			(ln-get-succ :r4 0 :r5)
 			(breakif '(:r5 /= 0))
 			(vp-add-cr +lh_list_size :r1)
 		(loop-until '(:r1 = :r2))
-
-		;defer to task if available
 		(vpif '(:r5 /= 0))
-			(call :sys_task :defer '(:r4))
+			(call :sys_task :defer '(:r4 0))
 			(continue 'kernel_loop)
 		(endif)
+
+		;then the apps and the background by their shares: of those ready,
+		;the band that has had the less time over its weight, the apps if
+		;the same. One that waits keeps up with the other, so it comes
+		;back with no time saved up to take all at once
+		(lh-get-head :r1 0 :r4)
+		(ln-get-succ :r4 0 :r5)
+		(lh-get-head :r1 +lh_list_size :r6)
+		(ln-get-succ :r6 0 :r7)
+		(assign '((:r3 statics_sys_task_app_pass) (:r3 statics_sys_task_background_pass)) '(:r8 :r9))
+		(vp-cpy-cr tk_app_priority :r10)
+		(vpif '(:r5 = 0))
+			(vp-cpy-rr :r6 :r4)
+			(vp-cpy-rr :r7 :r5)
+			(vp-cpy-cr tk_background_priority :r10)
+			(assign '(:r9) '((:r3 statics_sys_task_app_pass)))
+		(elseif '(:r7 = 0))
+			(assign '(:r8) '((:r3 statics_sys_task_background_pass)))
+		(elseif '(:r9 < :r8))
+			(vp-cpy-rr :r6 :r4)
+			(vp-cpy-cr tk_background_priority :r10)
+		(endif)
+		(vpif '(:r5 /= 0))
+			;its turn charged to its band by :defer, at the next
+			(call :sys_task :defer '(:r4 :r10))
+			(continue 'kernel_loop)
+		(endif)
+
+		;none ready, so none is waiting on the other: the turn before is
+		;charged to no band, nor the time asleep. Not :r0, the time now
+		;from :timer, which the sleep is worked out from
+		(vp-xor-rr :r1 :r1)
+		(assign '(:r1) '((:r3 statics_sys_task_turn_band)))
 
 		;no other task ready to run so
 		;exit if no tasks waiting for timers

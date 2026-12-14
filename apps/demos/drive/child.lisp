@@ -107,7 +107,11 @@
 
 (defun main ()
 	;a child waits for its next chunk, keeping what it has made, the
-	;circuits and the trees' meshes, while it has work
+	;circuits and the trees' meshes, while it has work. Work done ahead of
+	;need, in the band after the apps', (task-band :background): on a node
+	;it shares with the app's frames, they come first and it fills what is
+	;left
+	(task-band :background)
 	(job-child +child_waits (lambda (msg mbox)
 			(bind '(key reply id kind level seed x z) (getf-> msg +job_key +job_reply +chunk_id
 				+chunk_kind +chunk_level +chunk_seed +chunk_x +chunk_z))

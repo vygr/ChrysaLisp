@@ -1163,7 +1163,7 @@ measured, "yes, build the bots band, and lets give it a good thrashing."
 Measured first, with the gopher runner raised to the GUI's band as a stand
 in: 300 gophers on eight nodes each busy with apps, 16 s all at app
 priority, 3.4 s with the runners raised, 0.19 s with the services too,
-every hand on goes by a service. Built: band 4 of 6, `(task-band)`. The
+every hand on goes by a service. Built: band 4 of 7, `(task-band)`. The
 thrashing found what was feared: a bot gives way only to its own band and
 those before it, so 20 gophers that went round for ever held the apps of
 their nodes 9.1 s. A bot now rests 1ms every 20ms of work,

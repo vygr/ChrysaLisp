@@ -68,14 +68,15 @@
 	;stride on from the last, a place those times step. vals the field's
 	;inputs, ((name val) ...), bufs its buffers, a floats or a str each,
 	;in the order it has them
-	;a plane of the grid at a time, the node's other tasks given a turn
-	;between, (shader-vp-run-slices)
+	;a row of the grid at a time, the node's other tasks given a turn
+	;between, (shader-vp-run-slices): a node is shared a turn of 1 ms at a
+	;time
 	(bind '(program native) field)
 	(defq n (* side side side) grid (fill (floats) n +float_0))
 	(shader-vp-run-slices program native (shader-vp-frame program native (cat (list
 			(list 'field_x x) (list 'field_y y) (list 'field_z z) (list 'field_stride stride)
 			(list 'field_side side) (list 'field_step step)) (ifn vals '())))
-		0 n (cat (ifn bufs '()) (list grid)) (* side side))
+		0 n (cat (ifn bufs '()) (list grid)) side)
 	grid)
 
 (defun field-march (grid side x y z stride step &optional flat)

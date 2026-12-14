@@ -70,7 +70,10 @@
 
 (defun main ()
 	;a child waits a while for its next chunk, they are wanted now and then
-	;as the diver goes on, not all at once
+	;as the diver goes on, not all at once. Work done ahead of need, in the
+	;band after the apps', (task-band :background): on a node it shares
+	;with the app's frames, they come first and it fills what is left
+	(task-band :background)
 	(job-child 30000000 (lambda (msg mbox)
 			(bind '(key reply id x y z cubes) (getf-> msg +job_key +job_reply +chunk_id
 				+chunk_x +chunk_y +chunk_z +chunk_cubes))

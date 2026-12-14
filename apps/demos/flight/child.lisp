@@ -15,6 +15,10 @@
 	(mail-send mbox (cat (slice reply 0 +part_reply_size) verts)))
 
 (defun main ()
+	;work done ahead of need, in the band after the apps', (task-band
+	;:background): on a node it shares with the app's frames, they come
+	;first and it fills what is left
+	(task-band :background)
 	(job-child 1000000 (lambda (msg mbox)
 			(make-part (getf msg +job_key) (getf msg +job_reply)
 				(getf msg +part_num) (/= (getf msg +part_flat) 0) (slice msg +part_command -1)))))

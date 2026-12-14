@@ -440,15 +440,18 @@
 (defq *bot_breaths* (Fmap 11) +bot_work 20000 +bot_rest 1000 *bot_next* 0 *bot_rest_end* 0)
 
 (defun task-band (band)
-	; (task-band :bot | :app) -> :t
+	; (task-band :bot | :app | :background) -> :t
 	;the band the task runs in. A bot is a task that works by itself for
 	;others, a Storage service, its tender, a gopher: one that is ready
-	;runs before any app, and after the GUI. sys/task/class.inc, where the
-	;numbers 4 and 5 are tk_bot_priority and tk_app_priority
+	;runs before any app, and after the GUI. A background task is work
+	;done ahead of need, a farm's child making a world a chunk at a time:
+	;it runs only when no app is ready, so an app's frames never wait on
+	;it. sys/task/class.inc, where the numbers 4, 5 and 6 are
+	;tk_bot_priority, tk_app_priority and tk_background_priority
 	(if (eql band :bot)
 		(. *bot_breaths* :insert (task-mbox) (pii-time))
 		(. *bot_breaths* :erase (task-mbox)))
-	(task-priority (if (eql band :bot) 4 5)))
+	(task-priority (case band (:bot 4) (:background 6) (:t 5))))
 
 (defun bot-breathe (now)
 	; (bot-breathe now)

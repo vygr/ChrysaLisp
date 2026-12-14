@@ -19,7 +19,7 @@
 	(dec-method :slice sys/task/slice)
 	(dec-method :suspend sys/task/suspend)
 	(dec-method :resume sys/task/resume :static (:r0) (:r0))
-	(dec-method :defer sys/task/defer :static (:r0))
+	(dec-method :defer sys/task/defer :static (:r0 :r1))
 	(dec-method :set_priority sys/task/set_priority :static (:r0))
 	(dec-method :timer sys/task/timer :static :nil (:r0))
 	(dec-method :wake_links sys/task/wake_links)
@@ -51,10 +51,20 @@
 ;  the band of apps, 0.19 s in this one, as with no apps at all.
 ;  (task-band :bot), sys/lisp.inc
 ;5 Application tasks
+;6 Background tasks, work done ahead of need: a farm's children making a
+;  world a chunk at a time. (task-band :background), sys/lisp.inc
+;
+;The kernel, the links, the GUI and the bots run strictly by band, one of
+;a band before another's always first. The apps and the background share
+;what is left by time, not by turn: with both ready the background has
+;1 of 2^tk_background_shift + 1 of the node, so an app's frames have the
+;most of it and the background is never starved; with one waiting the
+;other has all of it. sys/kernel/class.vp
 
-(defq tk_num_task_lists 6 tk_kernel_priority 0
+(defq tk_num_task_lists 7 tk_kernel_priority 0
 	tk_out_link_priority 1 tk_in_link_priority 2
-	tk_gui_priority 3 tk_bot_priority 4 tk_app_priority (dec tk_num_task_lists)
+	tk_gui_priority 3 tk_bot_priority 4 tk_app_priority 5 tk_background_priority 6
+	tk_background_shift 2
 	tk_stack_size (* 1024 6) tk_stack_margin (* 512 1)
 	;with less of its stack left than this, a task does not destroy an
 	;object there and then: (:obj :destroy)

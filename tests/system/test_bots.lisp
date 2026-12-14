@@ -1,4 +1,4 @@
-(report-header "System: the bots band, a task that works by itself for others runs before apps, and the bots of a node rest together so apps have a turn")
+(report-header "System: the bots band, a task that works by itself for others runs before apps, and the bots of a node rest together so apps have a turn; the background band after apps")
 
 ;a bot, a task in the band of bots, (task-band :bot)
 (assert-eq "this task is not a bot to begin with" :nil (. *bot_breaths* :find (task-mbox)))
@@ -24,3 +24,11 @@
 ;it is told if an app is ready, this task is one and is running, not waiting
 (assert-true "there is a binding that says if an app of the node is ready"
 	(find (task-apps?) '(:t :nil)))
+
+;a background task, work done ahead of need, in the band after the apps':
+;it is set, is no bot, and runs, this task being the only one ready
+(assert-eq "a task is made one of the background" :t (task-band :background))
+(assert-eq "it is not known as a bot" :nil (. *bot_breaths* :find (task-mbox)))
+(task-sleep 1000)
+(assert-true "and runs when no app is ready, as this one has" :t)
+(assert-eq "and is an app again" :t (task-band :app))

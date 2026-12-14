@@ -65,6 +65,10 @@
 				(lambda () (rock-level (str-to-num command) level))))))))
 
 (defun main ()
+	;work done ahead of need, in the band after the apps', (task-band
+	;:background): on a node it shares with the app's frames, they come
+	;first and it fills what is left
+	(task-band :background)
 	(job-child 1000000 (lambda (msg mbox)
 			(make-rock (getf msg +job_key) (getf msg +job_reply) (getf msg +rock_num) (getf msg +rock_level)
 				(slice msg +rock_command -1)))))
