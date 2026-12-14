@@ -2061,6 +2061,21 @@
 		(sh-err "a str or a vector for each buffer" 'main))
 	((first native) from to frame bufs))
 
+(defun shader-vp-run-slices (program native frame from to bufs slice)
+	; (shader-vp-run-slices program native frame from to bufs slice) -> :nil
+	;as (shader-vp-run), the range run slice indexes at a time and the
+	;other tasks of the node given a turn between, (task-slice): a kernel
+	;over a grid, a plane of it at a time, the plane its natural piece. Its
+	;native code looks at the clock only every so many indexes, and a
+	;kernel whose index is heavy, the light at a place, would hold a node
+	;that may be a desktop's for tens of ms. The same numbers to the bit,
+	;each index run once
+	(while (< from to)
+		(defq end (min to (+ from slice)))
+		(shader-vp-run program native frame from end bufs)
+		(setq from end)
+		(if (< from to) (task-slice))))
+
 (defun shader-vp-func (program name)
 	; (shader-vp-func program name) -> func
 	;a function of a file of functions, as a native function Lisp calls,

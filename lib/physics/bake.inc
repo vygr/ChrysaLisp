@@ -121,12 +121,17 @@
 	;numbers a vertex is, its x y z first, 3 if not said. The vertices
 	;singles, as a mesh holds them, or doubles; the bound doubles, as the
 	;world is
+	;the other tasks of the node given a turn between each of its parts,
+	;(task-slice): a stone's mesh is 60,000 points, and a farm's child
+	;baking one may be on a desktop's node
 	(setd stride 3)
 	(if (floats?? verts) (setq verts (nums-convert verts (doubles))))
-	(defq points (bake-points verts stride) n (n2d (length points))
-		own (bake-box points (list (doubles +double_1 +double_0 +double_0)
-			(doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1)))
-		mean (nums-scale (reduce (const nums-add) points) (recip n))
+	(defq points (bake-points verts stride) n (n2d (length points)))
+	(task-slice)
+	(defq own (bake-box points (list (doubles +double_1 +double_0 +double_0)
+			(doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))))
+	(task-slice)
+	(defq mean (nums-scale (reduce (const nums-add) points) (recip n))
 		cov (map (const n2d) '(0 0 0 0 0 0 0 0 0)))
 	;the moments of the spread round its mean
 	(each (lambda (p)
@@ -135,8 +140,10 @@
 					(* (elem-get d (/ rc 3)) (elem-get d (% rc 3))))))
 				'(0 1 2 3 4 5 6 7 8)))
 		points)
-	(defq axes (bake-axes cov) spread (bake-box points axes) ball (bake-ball points verts stride)
-		box own turn :nil)
+	(task-slice)
+	(defq axes (bake-axes cov) spread (bake-box points axes))
+	(task-slice)
+	(defq ball (bake-ball points verts stride) box own turn :nil)
 	(when (< (third spread) (* (third own) +bake_spread_win))
 		(setq box spread turn (apply (const quat-axes-turn) axes)))
 	(bind '(box_mid half box_volume) box)
@@ -189,6 +196,7 @@
 	;shape's middle 0. shape, what (bound-bake) gave of these vertices
 	;already, not baked again
 	(bind '(mid turn bound) (setd shape (bound-bake verts stride)))
+	(task-slice)
 	(bind '(mx my mz) mid)
 	(defq d (nums-convert verts (doubles)) far +double_0)
 	(each! (lambda ()

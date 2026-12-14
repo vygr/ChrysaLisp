@@ -39,8 +39,10 @@
 						(setq reach (max reach (nums-dot v v))))
 					(list a b c))
 				mid)
-			'() 0 tris)
-		lo (reduce (lambda (lo p) (nums-min lo p lo)) mids (cat (first mids)))
+			'() 0 tris))
+	;the other tasks of the node given a turn between each part, (task-slice)
+	(task-slice)
+	(defq lo (reduce (lambda (lo p) (nums-min lo p lo)) mids (cat (first mids)))
 		hi (reduce (lambda (hi p) (nums-max hi p hi)) mids (cat (first mids)))
 		reach (sqrt reach) span (nums-sub hi lo)
 		cell (max (* reach +double_2) (/ (reduce (const max) span +double_0) (n2d (dec +morph_cells)))
@@ -51,6 +53,7 @@
 				(+ ix (* (first dims) (+ iy (* (second dims) iz)))))
 			mids)
 		cells (apply (const *) dims) counts (fill (nums) cells 0) order (fill (nums) tris 0))
+	(task-slice)
 	;how many in each cell, then where each cell starts, then each put
 	(each (# (elem-set counts %0 (inc (elem-get counts %0)))) keys)
 	(defq starts (reduce (# (push %0 (+ (last %0) %1))) counts (nums 0)) put (slice starts 0 cells))
@@ -77,6 +80,10 @@
 			(defq c (slice fine (defq at (* (!) stride)) (+ at stride)))
 			(push out c (slice c 0 3) (slice c normal_at (+ normal_at 3))))
 		'() 0 (/ (length fine) stride))
+	;the other tasks of the node given a turn between each part, (task-slice):
+	;a fine stone is 60,000 corners, and a farm's child making one may be
+	;on a desktop's node
+	(task-slice)
 	(when coarse
 		;the coarser mesh's corners as the grid wants them, x y z w and the
 		;normal, of one of another layout
@@ -88,6 +95,7 @@
 				'() 0 (/ (length coarse) stride))
 			(setq coarse corners))
 		(bind '(starts order place dims) (mesh-grid coarse))
+		(task-slice)
 		(mesh-nearest out (+ stride 6) stride coarse starts order place dims))
 	out)
 

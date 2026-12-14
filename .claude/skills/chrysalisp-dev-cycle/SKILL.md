@@ -814,6 +814,19 @@ not run on it as a gate, five minutes of it a batch (2026-12-14).
 	the clone has become meanwhile. The clone's later edits wait for the
 	next gate.
 
+*	The suite's cache of results does not see a change to a `.shader`
+	alone: a gate of one says "1 run, 246 as they were" and has tested
+	nothing of it. Force the modules that stand on it, by their paths
+	with `-a`, on the M4 and by `CL_TREE=<clone> ~/.ssh/cl_test.sh -a
+	<paths>` on the other two: `tests/gpu/`, and those of the app or
+	library whose shader it is (2026-12-14, the shared noise).
+
+*	Nothing heavy on the M4 while the user is testing on it: no hidden
+	desktop, no forced modules. A streamed sound fed a frame at a time
+	crackles when its app is starved, and a run of six apps beside the
+	user's desktop is heard (2026-12-14). Ask if they are testing, or
+	wait to be told they are done.
+
 *	A `(some! f '() 0 n)` is a test that tests nothing, bedrock: the mode
 	comes before the range, `(some! f '() :nil 0 n)`. Two asserts of
 	tests/mesh passed so for a commit (2026-12-14), found when a third

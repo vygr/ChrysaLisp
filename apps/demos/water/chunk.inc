@@ -197,7 +197,9 @@
 	(defq ci (n2i (floor (/ x +slab_d))) cj (n2i (floor (/ z +slab_d))) under :nil
 		reach (ifn reach +slab_clear) more (ifn more +double_0))
 	(each! (lambda ()
+			;a row at a time the node's other tasks given a turn, (task-slice)
 			(defq j (!))
+			(task-slice)
 			(each! (lambda ()
 					(when (defq slab (slab-at noise (!) j))
 						(bind '(sx sz & bulk &ignore) slab)
@@ -275,7 +277,9 @@
 	(defq out (list (doubles)) ox (* (n2d cx) +chunk_d) oy (* (n2d cy) +chunk_d) oz (* (n2d cz) +chunk_d)
 		top (+ oy +chunk_d) ci (* cx +slabs_across) cj (* cz +slabs_across))
 	(each! (lambda ()
+			;a row at a time the node's other tasks given a turn, (task-slice)
 			(defq j (!))
+			(task-slice)
 			(each! (lambda ()
 					(when (defq slab (slab-at noise (!) j))
 						(bind '(x z kind bulk h) slab)
@@ -290,6 +294,7 @@
 	(defq weeds (list) stones (list))
 	(each! (lambda ()
 			(defq gz (!) wz (wrap-of (+ (* cz +stone_grid) gz) +grid_round))
+			(task-slice)
 			(each! (lambda ()
 					(defq gx (!) wx (wrap-of (+ (* cx +stone_grid) gx) +grid_round)
 						inside (and (< -1 gx +stone_grid) (< -1 gz +stone_grid))
@@ -353,22 +358,28 @@
 		(- (* (n2d cx) +chunk_d) (* +double_2 step)) (+ (* (n2d (inc cx)) +chunk_d) (* +double_3 step))
 		(- (* (n2d cz) +chunk_d) (* +double_2 step)) (+ (* (n2d (inc cz)) +chunk_d) (* +double_3 step))))
 	(defq reef (list (list 'reef_x0 tx) (list 'reef_z0 tz) (list 'reef_nx tnx) (list 'reef_nz tnz)))
-	(shader-vp-run grid_prog grid_native (shader-vp-frame grid_prog grid_native (cat (list
+	;a plane of the grid at a time, the node's other tasks given a turn
+	;between, (shader-vp-run-slices): the field is 3 us a place
+	(shader-vp-run-slices grid_prog grid_native (shader-vp-frame grid_prog grid_native (cat (list
 			(list 'origin (doubles (- (* (n2d cx) +chunk_d) (* +double_2 step)) (- (* (n2d cy) +chunk_d) (* +double_2 step))
 				(- (* (n2d cz) +chunk_d) (* +double_2 step))))
-			(list 'step step) (list 'side side)) reef)) 0 n (list table grid))
+			(list 'step step) (list 'side side)) reef)) 0 n (list table grid) s2)
 	(shader-vp-run case_prog case_native (shader-vp-frame case_prog case_native (list
 			(list 'side side) (list 'cubes marched))) 0 nc (list grid cases))
 	(each! (lambda ()
+			;the node's other tasks given a turn a plane of cubes at a time:
+			;a chunk's march is tens of ms of a node that may be a desktop's
+			(if (= (% (!) (* marched marched)) 0) (task-slice))
 			(defq c (get-uint cases (* (!) 4)))
 			(when (< 0 c 255)
 				;the light worked out at the first cube with a surface, a chunk
 				;all rock or all water has none
 				(unless lit
 					(setq lit :t)
-					(shader-vp-run light_prog light_native (shader-vp-frame light_prog light_native (cat (list
+					;a plane at a time too, the light is 60 us a place
+					(shader-vp-run-slices light_prog light_native (shader-vp-frame light_prog light_native (cat (list
 							(list 'origin (doubles (* (n2d cx) +chunk_d) (* (n2d cy) +chunk_d) (* (n2d cz) +chunk_d)))
-							(list 'step light_k) (list 'side light_side)) reef)) 0 (* light_side light_side light_side) (list table light)))
+							(list 'step light_k) (list 'side light_side)) reef)) 0 (* light_side light_side light_side) (list table light) (* light_side light_side)))
 				;a cube's place in the chunk, the first one a cube before it
 				(defq i (!) z (/ i (* marched marched)) rest (- i (* z marched marched)) y (/ rest marched)
 					x (- rest (* y marched)) base (+ (inc x) (* side (inc y)) (* s2 (inc z)))

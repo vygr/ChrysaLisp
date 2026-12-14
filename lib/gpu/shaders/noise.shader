@@ -22,21 +22,33 @@
 (defun lattice3 :float (:vec3 i)
 	(/ (permute (+ (permute (+ (permute (mod (:x i) 289.0)) (mod (:y i) 289.0))) (mod (:z i) 289.0))) 289.0))
 
-;value noise, smooth from 0 to 1, across the land and through space
+;value noise, smooth from 0 to 1, across the land and through space: the
+;numbers of the corners of the lattice round a place, (lattice2) and
+;(lattice3) of each, mixed. A corner's number is the permute of its x,
+;then of that and its y, then of that and its z: the corners that share
+;an x, or an x and a y, share that much of it, so it is worked out the
+;once for them, 6 permutes where four of (lattice2) are 8, 14 where eight
+;of (lattice3) are 24, every number the same to the bit
 (defun noise2 :float (:vec2 p)
 	(defq i (floor p) f (fract p))
 	(setq f (* f f (- 3.0 (* 2.0 f))))
-	(mix (mix (lattice2 i) (lattice2 (+ i (vec2 1.0 0.0))) (:x f))
-		(mix (lattice2 (+ i (vec2 0.0 1.0))) (lattice2 (+ i (vec2 1.0 1.0))) (:x f)) (:y f)))
+	(defq x0 (permute (mod (:x i) 289.0)) x1 (permute (mod (+ (:x i) 1.0) 289.0))
+		y0 (mod (:y i) 289.0) y1 (mod (+ (:y i) 1.0) 289.0))
+	(mix (mix (/ (permute (+ x0 y0)) 289.0) (/ (permute (+ x1 y0)) 289.0) (:x f))
+		(mix (/ (permute (+ x0 y1)) 289.0) (/ (permute (+ x1 y1)) 289.0) (:x f)) (:y f)))
 
 (defun noise3 :float (:vec3 p)
 	(defq i (floor p) f (fract p))
 	(setq f (* f f (- 3.0 (* 2.0 f))))
+	(defq x0 (permute (mod (:x i) 289.0)) x1 (permute (mod (+ (:x i) 1.0) 289.0))
+		y0 (mod (:y i) 289.0) y1 (mod (+ (:y i) 1.0) 289.0)
+		z0 (mod (:z i) 289.0) z1 (mod (+ (:z i) 1.0) 289.0)
+		a00 (permute (+ x0 y0)) a10 (permute (+ x1 y0)) a01 (permute (+ x0 y1)) a11 (permute (+ x1 y1)))
 	(mix
-		(mix (mix (lattice3 i) (lattice3 (+ i (vec3 1.0 0.0 0.0))) (:x f))
-			(mix (lattice3 (+ i (vec3 0.0 1.0 0.0))) (lattice3 (+ i (vec3 1.0 1.0 0.0))) (:x f)) (:y f))
-		(mix (mix (lattice3 (+ i (vec3 0.0 0.0 1.0))) (lattice3 (+ i (vec3 1.0 0.0 1.0))) (:x f))
-			(mix (lattice3 (+ i (vec3 0.0 1.0 1.0))) (lattice3 (+ i (vec3 1.0 1.0 1.0))) (:x f)) (:y f))
+		(mix (mix (/ (permute (+ a00 z0)) 289.0) (/ (permute (+ a10 z0)) 289.0) (:x f))
+			(mix (/ (permute (+ a01 z0)) 289.0) (/ (permute (+ a11 z0)) 289.0) (:x f)) (:y f))
+		(mix (mix (/ (permute (+ a00 z1)) 289.0) (/ (permute (+ a10 z1)) 289.0) (:x f))
+			(mix (/ (permute (+ a01 z1)) 289.0) (/ (permute (+ a11 z1)) 289.0) (:x f)) (:y f))
 		(:z f)))
 
 ;0 below lo, 1 above hi, and smooth between
