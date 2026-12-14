@@ -30,7 +30,7 @@
 	(bind '(cmdmodes cmdpipe args) (reduce (#
 				(bind '(mode cmd_str) %1)
 				;the command is the first word, to the first blank, found by a
-				;native skip: no regexp, whose native an install has not yet made
+				;native skip
 				(push (first %0) mode)
 				(push (second %0) (cat "cmd/" (slice cmd_str 0 (bskipn +char_class_white_space cmd_str 0)) ".lisp"))
 				(push (third %0) cmd_str) %0) (pipe-split cmdline) (lists 3)))

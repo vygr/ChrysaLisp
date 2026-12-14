@@ -16,9 +16,17 @@
 ;before it has built anything:
 ;the kernel and Lisp, in these folders, and these few besides, the font,
 ;pixmap and path classes Lisp's boot asks for, the crypto a machine's key is
-;made with and the Net service's sockets, and the translators to each CPU
-;and the parser of VP text, so an install translates with them. What they
-;call comes in with them
+;made with and the Net service's sockets, the regexp's two, which cut a
+;command line at its | and find a build's errors, the sums and the packers
+;the waypoint an install notes is worked out with, and the translators to
+;each CPU and the parser of VP text, so an install translates with them.
+;What they call comes in with them. Every function an install binds is
+;here: one that is not is made from whatever VP text of it lies under
+;obj/, of a build before on a machine that had one, and of other
+;arguments than this source gives it if that was old. A function added
+;here goes with a new snapshot.zip, tests/system/test_snapshot.lisp, and
+;a new clone of the tree must install, with no function file left under
+;obj/vp64/VP64/ but the apps' own
 (defq +boot_folders ''("sys/" "class/")
 	+boot_extras ''(gui/font/flush gui/path/create gui/path/type gui/path/vtable
 		gui/pixmap/as_argb gui/pixmap/deinit gui/pixmap/from_argb32 gui/pixmap/lisp_as_argb
@@ -28,6 +36,10 @@
 		lib/crypto/gf25519_mul lib/crypto/random_bytes lib/crypto/sha256_blocks lib/crypto/sha512_blocks
 		service/net/lisp_accept service/net/lisp_close service/net/lisp_connect service/net/lisp_listen
 		service/net/lisp_poll service/net/lisp_recv service/net/lisp_send
+		lib/text/regexp_search lib/text/regexp_lines
+		lib/hash/adler32 lib/hash/crc32
+		lib/streams/deflate_fixed lib/streams/huffman_symbol lib/streams/inflate_codes
+		lib/streams/lz4_read lib/streams/lz4_write
 		lib/trans/arm64 lib/trans/la64 lib/trans/riscv64
 		lib/trans/vp64 lib/trans/x86_64_amd64 lib/trans/x86_64_win64
 		lib/trans/vp_parse))
@@ -149,5 +161,5 @@
 	:nil)
 
 ;module
-(export-symbols '(boot-image boot-funcs image-funcs image-has? trans-name func-obj-path))
+(export-symbols '(boot-image boot-funcs image-funcs image-has? trans-name func-obj-path +boot_extras))
 (env-pop)

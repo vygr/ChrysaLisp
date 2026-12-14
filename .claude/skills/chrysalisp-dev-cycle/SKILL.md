@@ -793,6 +793,41 @@ for i in $(seq 1 20); do <the test wrapper> -a | tail -4; done
 
 *	For "none since the fix", count the runs after the fix.
 
+## Before Any Push: Does It Install From Clean
+
+`~/.ssh/cl_install.sh` after the last commit of a batch, before it is said
+ready to push: a new clone of HEAD outside the tree and `make install` in
+it from the snapshot it carries, what a stranger does first, 25 s on the
+M4. It says `INSTALL: OK` or `INSTALL: FAILED`. The mesh's tests and
+`cl_test.sh -b` do not show it: they build with each machine's own native
+image, never with the snapshot's.
+
+*	Every function an install binds is in the VP64 boot image,
+	`+boot_extras` of `lib/boot/image.inc` beside `sys/` and `class/`. An
+	install runs this tree's Lisp on the snapshot's image before it has
+	built anything. A function not in it is made from whatever VP text of
+	it lies under `obj/vp/`: none on a new clone, so the call does nothing
+	or fails, and on a machine built before an old one, of other
+	arguments, `wrong_types`, and the install waits at a REPL for ever.
+
+*	It broke on 2026-12-12 and was pushed for two days: the Substr engine
+	went, `pipe-split` and `found?` became the regexp, its natives were
+	not in the image, and `make` was given `| time -s`. A library the
+	path of an install reads, `lib/task/pipe.inc`, `lib/options/`,
+	`lib/text/`, `cmd/make.lisp`, `lib/asm/`, `lib/boot/`,
+	`lib/sync/sync.inc`, `service/net/keys.inc`, `cmd/waypoint.lisp`,
+	`class/lisp/root.inc`, that comes to call a native outside `sys/` and
+	`class/` needs it in `+boot_extras` and a new snapshot: `make it` in
+	the clone, `make snapshot`, and `tests/system/test_snapshot.lisp`
+	fails while the snapshot's image lacks one of the list.
+
+*	The helper fails too if the install's node bound a function from
+	outside the image: a function file left under `obj/vp64/VP64/` that
+	is not `sys/`'s or an app's. To find what binds it, the install on
+	the Pi under `strace -f -e trace=openat`: a read of
+	`obj/vp/<path>.vp` followed by a write of `obj/vp64/VP64/<function>`
+	is a bind, and the Lisp file read before it is what asked.
+
 ## Before A First Push To A Public Place
 
 A new clone of what is to be pushed, somewhere outside the tree, `make
