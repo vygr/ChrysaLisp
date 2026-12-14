@@ -7,8 +7,6 @@
 ; the grid, between its places. An index is a place, x fastest.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/water/field.shader")
-
 (defbuffer light :float :write)
 
 ;the first place of the grid, how far apart its places are, and how

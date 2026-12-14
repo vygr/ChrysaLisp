@@ -63,6 +63,9 @@
 					(push out (path-to-absolute (first (split (slice part 8 -1) "\q")) file)))
 				((starts-with "shader-load \q" part)
 					(push out (path-to-absolute (first (split (slice part 13 -1) "\q")) file)))
+				;a shader's text, taken to be made one of several
+				((starts-with "shader-text \q" part)
+					(push out (path-to-absolute (first (split (slice part 13 -1) "\q")) file)))
 				;a field of lib/mesh/field.inc, a shader too
 				((starts-with "field-load \q" part)
 					(push out (path-to-absolute (first (split (slice part 12 -1) "\q")) file)))

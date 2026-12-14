@@ -5,8 +5,6 @@
 ; An index is a place, x fastest, then y, then z.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/water/field.shader")
-
 (defbuffer grid :float :write)
 
 ;the first place of the grid, how far apart its places are, and how

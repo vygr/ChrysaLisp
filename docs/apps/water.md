@@ -104,7 +104,16 @@ and how many sub-frames, AA 4 to AA off, when the GPU draws them.
 
 * `field.shader`: the reef, how much water there is at each place, called
   from Lisp too, `(shader-vp-func)`, so the diver and the auto pilot know
-  where the rock is.
+  where the rock is. It is three files: `reef_cells.shader`, the reef's
+  numbers and what is of a cell of its caves and nothing else, its
+  junction, its tunnels and their bends, its chamber; `reef_hash.shader`,
+  what the caves ask of a cell, worked out of its hash as it is asked;
+  and `reef_body.shader`, the field. A kernel run over a chunk's grid has
+  the middle one from `reef_table.shader` in its place: the same numbers
+  read from a table of the cells near the chunk, which `chunk.inc` makes
+  the once a chunk, where every place of the grid worked out the same
+  nine junctions again, most of the field's time. The field by the table
+  is the field by the hash to the bit, `tests/math/test_water_reef.lisp`.
 
 * `chunk.inc` and `child.lisp`: a chunk, the job a child of a `Jobs` farm
   does to make one, kept in `cache/water/` by its place, `lib/files/cache.inc`,
