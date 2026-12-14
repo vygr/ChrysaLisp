@@ -84,10 +84,6 @@
 			(shader-load (if files (first files) +scene_vertex_file))
 			(shader-load (if files (second files) +scene_pixel_file))) 3))
 
-(defun scene-order (count)
-	;the triangles of count vertices taken three at a time
-	(memoize count (reduce! (# (push %0 (!))) '() (nums) 0 count) 11))
-
 (defun mesh-corners (mesh)
 	; (mesh-corners mesh) -> floats
 	;a mesh as the shaders want it. A face is lit flat, so a vertex that
@@ -303,7 +299,7 @@
 		(task-slice)
 		(each (lambda ((id vblock pblock &optional y y1 pictures files))
 				(defq verts (elem-get meshes id) with (if files (scene-pipeline files) pipeline))
-				(shader-vp-draw-tris with verts (scene-order (/ (length verts) +scene_vertex_bytes)) pixmap depth
+				(shader-vp-draw-tris with verts (shader-vp-order (/ (length verts) +scene_vertex_bytes)) pixmap depth
 					(shader-unpack (first with) vblock) (shader-unpack (second with) pblock) :t)
 				(task-slice)) draws)
 		this)

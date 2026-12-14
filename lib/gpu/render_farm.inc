@@ -66,7 +66,7 @@
 	;the triangles of a mesh, its vertices three at a time, made when first
 	;wanted: only a frame drawn in this task wants them, a child has its own
 	(if (num? (defq tris (second m)))
-		(elem-set m 1 (setq tris (reduce! (# (push %0 (!))) '() (cap tris (nums)) 0 tris))))
+		(elem-set m 1 (setq tris (shader-vp-order tris))))
 	tris)
 
 (defun farm-end ()
@@ -500,7 +500,7 @@
 							(defq verts (first m) tris (mesh-tris m))
 							(when inst
 								(setq verts (shader-instance-expand (first pair) verts (first im))
-									tris (reduce! (# (push %0 (!))) '() (nums) 0
+									tris (shader-vp-order
 										(/ (length verts) (+ (shader-vertex-floats (first pair)) (shader-instance-floats (first pair)))))))
 							(shader-vp-draw-tris pipeline verts tris pixmap depth vvals
 								;each picture under the name the pixel shader has it by

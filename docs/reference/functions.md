@@ -15495,12 +15495,6 @@ scatter a list of [key]|[key val]
 a new place, as that one with those parts set
 ```
 
-### scene-order
-
-```code
-the triangles of count vertices taken three at a time
-```
-
 ### scene-pipeline
 
 ```code
@@ -16590,6 +16584,18 @@ time this CPU meets it, and kept.
 
 the native function for a kernel, (shader-vp-run) runs it. It is
 assembled the first time this CPU meets it, and kept.
+```
+
+### shader-vp-order
+
+```code
+(shader-vp-order count) -> nums
+
+the triangles of a mesh that is its vertices three at a time, as
+(shader-vp-draw-tris) takes them: 0 to count less 1, in order. Kept
+by how many, for every mesh of as many, each a piece of the longest
+made yet, so only what is longer than any before is counted out. Not
+to be changed
 ```
 
 ### shader-vp-pipeline

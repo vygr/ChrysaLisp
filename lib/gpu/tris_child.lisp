@@ -17,12 +17,12 @@
 		(. pipelines :insert files (setq with (list vertex pixel (shader-vp-pipeline vertex pixel)))))
 	with)
 
-;the meshes it has been sent, by their numbers, and the triangles of a
-;mesh of that many vertices, which are just the vertices in order; when
+;the meshes it has been sent, by their numbers, a mesh's triangles just
+;its vertices in order, (shader-vp-order); when
 ;each mesh was last drawn, and when they were last looked over. One not
 ;drawn for a while is let go of, an app whose meshes come and go has them
 ;asked for again if it draws them again
-(defq meshes (Fmap 31) orders (Fmap 11) drawn_at (Fmap 31) swept 0
+(defq meshes (Fmap 31) drawn_at (Fmap 31) swept 0
 	+mesh_idle 10000000 +sweep_every 2000000)
 
 (defun sweep ()
@@ -66,12 +66,6 @@
 			(setq verts :gone)))
 	(unless (eql verts :gone) (. drawn_at :insert id (pii-time)))
 	verts)
-
-(defun order (count)
-	;the triangles of count vertices taken three at a time
-	(unless (defq tris (. orders :find count))
-		(. orders :insert count (setq tris (reduce! (# (push %0 (!))) '() (nums) 0 count))))
-	tris)
 
 (defun strip (msg main)
 	;draw the strip, and say it is done. Every mesh of it is got, even if
@@ -123,7 +117,7 @@
 				(cond
 					((eql all :gone) (setq gone :t verts :nil))
 					(:t (. drawn_at :insert key (pii-time)) (setq verts all)))))
-			(and verts (not gone) (shader-vp-draw-tris pipeline verts (order (/ (length verts) (third (third pipeline)))) pixmap depth
+			(and verts (not gone) (shader-vp-draw-tris pipeline verts (shader-vp-order (/ (length verts) (third (third pipeline)))) pixmap depth
 				(shader-unpack vertex (slice msg blocks (+ blocks vlen)))
 				;the inputs of the pixel shader, and each of its textures
 				;under its name, the picture it was named as. One that is

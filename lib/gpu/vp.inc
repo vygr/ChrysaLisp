@@ -2203,6 +2203,21 @@
 				(setq offset (+ offset 32))) (shader-textures program)))
 	frame)
 
+;the longest run of vertices in order made yet, 0 on up
+(defq sv_order_all (nums))
+
+(defun shader-vp-order (count)
+	; (shader-vp-order count) -> nums
+	;the triangles of a mesh that is its vertices three at a time, as
+	;(shader-vp-draw-tris) takes them: 0 to count less 1, in order. Kept
+	;by how many, for every mesh of as many, each a piece of the longest
+	;made yet, so only what is longer than any before is counted out. Not
+	;to be changed
+	(memoize count (progn
+		(if (< (length sv_order_all) count)
+			(reduce! (# (push %0 (!))) '() sv_order_all (length sv_order_all) count))
+		(slice sv_order_all 0 count)) 31))
+
 (defun shader-vp-draw-tris (pipeline verts tris pixmap depth &optional vvals pvals cull tri_size x y x1 y1 depth_y)
 	; (shader-vp-draw-tris pipeline verts tris pixmap depth [vvals pvals cull tri_size x y x1 y1 depth_y]) -> pixmap
 	;draw triangles on a 32 bit pixmap. verts is a floats, the attrs of a

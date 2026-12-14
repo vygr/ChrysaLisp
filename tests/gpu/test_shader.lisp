@@ -928,6 +928,13 @@
 	pipe_solid (shader-vp-pipeline tvert tsolid)
 	solid (tri-draw pipe_solid ttris))
 (defq canvas (Canvas 20 20) pixmap (getf canvas +canvas_pixmap 0) depth (shader-vp-depth 20 20))
+;the triangles of a mesh that is its vertices three at a time, in order,
+;kept by how many: a shorter after a longer, and the same again
+(assert-eq "six vertices in order" (nums 0 1 2 3 4 5) (shader-vp-order 6))
+(assert-eq "three after, of the same run" (nums 0 1 2) (shader-vp-order 3))
+(assert-eq "nine, longer than any before" (nums 0 1 2 3 4 5 6 7 8) (shader-vp-order 9))
+(assert-true "the same nums each time it is asked of as many" (eql (shader-vp-order 6) (shader-vp-order 6)))
+(assert-eq "none" (nums) (shader-vp-order 0))
 (shader-vp-draw-tris pipe_solid tverts (nums 3 4 5 0 1 2) pixmap depth tvv tpv)
 (shader-vp-draw-tris pipe_solid tverts (nums 6 7 8 0 1 9) pixmap depth tvv tpv)
 (assert-eq "solid, the order they are drawn in does not matter, nor how many calls"
