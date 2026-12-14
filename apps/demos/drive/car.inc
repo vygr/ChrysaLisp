@@ -434,23 +434,9 @@
 	; (car-morphed fine coarse) -> floats
 	;a mesh of the car's, a vertex where it is, its normal and its part,
 	;each with its place and normal on the surface of coarse, the mesh a
-	;level coarser, (mesh-nearest), thirteen floats; coarse :nil, the
-	;coarsest, its own. Both strs as the shaders want them
-	(defq fine (push (floats) fine) out (floats))
-	(each! (lambda ()
-			(defq v (slice fine (defq at (* (!) 7)) (+ at 7)))
-			(push out v (slice v 0 6)))
-		'() 0 (/ (length fine) 7))
-	(when coarse
-		;its corners as the morph wants them, x y z w and the normal
-		(defq coarse (push (floats) coarse) corners (floats) w (floats +float_1))
-		(each! (lambda ()
-				(defq at (* (!) 7))
-				(push corners (slice coarse at (+ at 3)) w (slice coarse (+ at 3) (+ at 6))))
-			'() 0 (/ (length coarse) 7))
-		(bind '(starts order place dims) (mesh-grid corners))
-		(mesh-nearest out 13 7 corners starts order place dims))
-	out)
+	;level coarser, thirteen floats; coarse :nil, the coarsest, its own:
+	;(mesh-morph) of the car's layout. Both strs as the shaders want them
+	(mesh-morph (push (floats) fine) (if coarse (push (floats) coarse)) 7 3))
 
 ;module
 (export-symbols

@@ -185,25 +185,34 @@
 ; the road
 ;;;;;;;;;;;;;;;;
 
+;the circuit the road was last asked of, and what is read of it: its six
+;curves, its step, half its width and how sharp it bends at each sample.
+;A car asks where the road is many times a step, and a look up of a field
+;of the circuit is half the cost of the asking, so what is read is read
+;the once, till another circuit is asked of
+(defq race_at_circuit :nil race_at_curves :nil race_at_step :nil race_at_half :nil race_at_ks :nil)
+
+(defmacro race-read (race)
+	; (race-read race)
+	;what is read of a race's circuit, read if it is not the one last asked of
+	(static-qq (unless (eql (defq c (elem-get ,race +race_circuit)) race_at_circuit)
+		(setq race_at_circuit c race_at_curves (map (# (. c :find %0)) '(:xs :zs :hs :txs :tzs :banks))
+			race_at_step (. c :find :step) race_at_half (* (. c :find :width) +double_1/2)
+			race_at_ks (. c :find :ks)))))
+
 (defun race-mix (race vs s)
 	; (race-mix race vs s) -> double
 	;a value of each sample, vs, so far round, s, between the samples on a
 	;curve through them, not a line from each to the next, (curve-mix)
-	(curve-mix vs (/ s (. (elem-get race +race_circuit) :find :step))))
-
-;the circuit (race-at) was last asked of, and what it reads of it: its
-;six curves, its step and half its width
-(defq race_at_circuit :nil race_at_curves :nil race_at_step :nil race_at_half :nil)
+	(race-read race)
+	(curve-mix vs (/ s race_at_step)))
 
 (defun race-at (race s across)
 	; (race-at race s across) -> doubles
 	;where on the road so far round, so far across from its middle, on the
 	;road's bank there, no further out than its edge: the six curves of
-	;it at the one place, in one call, (curve-mixes), what is read of the
-	;circuit read the once, till another circuit is asked of
-	(unless (eql (defq c (elem-get race +race_circuit)) race_at_circuit)
-		(setq race_at_circuit c race_at_curves (map (# (. c :find %0)) '(:xs :zs :hs :txs :tzs :banks))
-			race_at_step (. c :find :step) race_at_half (* (. c :find :width) +double_1/2)))
+	;it at the one place, in one call, (curve-mixes)
+	(race-read race)
 	(bind '(x z h tx tz bank) (curve-mixes race_at_curves (/ s race_at_step)
 		(doubles +double_0 +double_0 +double_0 +double_0 +double_0 +double_0)))
 	(doubles (- x (* tz across)) (+ h (* bank (max (neg race_at_half) (min race_at_half across)))) (+ z (* tx across))))
@@ -212,8 +221,8 @@
 	; (race-angle race s) -> double
 	;the way the road goes so far round, from the world's x, turning to the
 	;right as it grows, of its way's samples, (curve-angle)
-	(defq c (elem-get race +race_circuit))
-	(curve-angle (. c :find :txs) (. c :find :tzs) (/ s (. c :find :step))))
+	(race-read race)
+	(curve-angle (elem-get race_at_curves 3) (elem-get race_at_curves 4) (/ s race_at_step)))
 
 (defun race-field (race cars)
 	; (race-field race cars) -> cars
@@ -229,7 +238,8 @@
 	;middle of its half of the road, so a field starts across the width of
 	;the track; never nearer the other column than a car's width, so no car
 	;starts touching another, the slots of a column two car lengths apart
-	(max (* (. (elem-get race +race_circuit) :find :width) +double_1/4) (* (+ +car_wide +touch_near) +double_1/2)))
+	(race-read race)
+	(max (* race_at_half +double_1/2) (* (+ +car_wide +touch_near) +double_1/2)))
 
 (defun race-wrap (turn)
 	; (race-wrap turn) -> radians
@@ -258,7 +268,8 @@
 (defun race-edge (race)
 	; (race-edge race) -> double
 	;how far out from the road's middle a car's middle may go
-	(- (* (. (elem-get race +race_circuit) :find :width) +double_1/2) +car_half))
+	(race-read race)
+	(- race_at_half +car_half))
 
 ;;;;;;;;;;;;;;;;
 ; a car's lane
@@ -713,7 +724,8 @@
 	;the sharpest the road bends between so far round from and to, of the
 	;circuit's samples, (circuit :ks), and how far round that is, so a
 	;hairpin between two places a car looks is seen as sharp as it is
-	(defq c (elem-get race +race_circuit) ks (. c :find :ks) n (length ks) step (. c :find :step)
+	(race-read race)
+	(defq ks race_at_ks n (length ks) step race_at_step
 		i0 (n2i (ceil (/ from step))) len (max 1 (- (n2i (floor (/ to step))) i0)) at (% (+ (% i0 n) n) n)
 		seg (if (<= (+ at len) n) (slice ks at (+ at len)) (cat (slice ks at n) (slice ks 0 (- (+ at len) n))))
 		a (nums-abs seg) i (find (apply (const max) a) a))

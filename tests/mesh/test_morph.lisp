@@ -56,6 +56,28 @@
 
 ;what the native is given, checked: a vertex of 7 has no room for the
 ;six after its x y z, nor any six before its x y z; the others of 13
+;corners of an app's own layout, x y z, the normal and a part, 7 and 3:
+;each as it was, then the six the same mesh gives as x y z w and the normal
+(defq tm_own (floats) tm_fine (slice ball 0 (* 7 30)) tm_std (mesh-morph tm_fine ball))
+(each! (lambda ()
+		(defq at (* (!) 7))
+		(push tm_own (slice tm_fine at (+ at 3)) (slice tm_fine (+ at 4) (+ at 7)) (floats (n2f (!)))))
+	'() 0 30)
+(defq tm_ball_own (floats))
+(each! (lambda ()
+		(defq at (* (!) 7))
+		(push tm_ball_own (slice ball at (+ at 3)) (slice ball (+ at 4) (+ at 7)) (floats +float_0)))
+	'() 0 (/ (length ball) 7))
+(defq tm_got (mesh-morph tm_own tm_ball_own 7 3))
+(assert-eq "an own layout: thirteen floats a corner" (* 13 30) (length tm_got))
+(assert-true "each corner as it was given, its part too, then the six of the mesh as x y z w and its normal"
+	(not (some! (lambda ()
+			(defq at (* (!) 13))
+			(nand (eql (slice tm_got at (+ at 7)) (slice tm_own (* (!) 7) (+ (* (!) 7) 7)))
+				(eql (slice tm_got (+ at 7) (+ at 13)) (slice tm_std (+ at 7) (+ at 13)))))
+		'() 0 30)))
+(undef (env) 'tm_own 'tm_fine 'tm_std 'tm_ball_own 'tm_got)
+
 (defq seven (tm-corners '((1 1 1) (2 2 2))) thirteen (mesh-morph seven :nil))
 (assert-error "no room for the six" (mesh-nearest seven 7 3 ball starts order place dims)
 	{(mesh-nearest verts stride at corners starts order place dims) wrong_types})

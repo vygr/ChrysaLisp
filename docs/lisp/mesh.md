@@ -227,13 +227,16 @@ mesh of the same thing, and the normal there, for the vertex shader to
 mix toward as it goes further off.
 
 ```vdu
-(mesh-morph fine coarse) -> floats
+(mesh-morph fine coarse [stride normal_at]) -> floats
 ```
 
 A mesh is its corners as the shaders want them, `(mesh-corners-smooth)`,
 seven floats each, x y z w and the normal, three a triangle; out comes
 each corner of fine followed by its place and normal on coarse, thirteen
 floats. coarse `:nil` is the coarsest, each corner its own place again.
+Corners of an app's own layout are morphed so too, `stride` floats each,
+the place the first three and the normal the three at `normal_at`, six
+more after each: Drive's car, x y z, its normal and its part, is 7 and 3.
 The coarser's triangles are put in a grid of cells by their middles,
 `(mesh-grid)`, and `(mesh-nearest)`, native, looks for each corner in rings
 of cells round its own till no triangle further off could be nearer: a

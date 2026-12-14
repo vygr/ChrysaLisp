@@ -1437,9 +1437,10 @@ of the maths: a `+name` is put into the code where it is used.
 	normal, three a triangle. Drive's trees and cars, Space's rocks,
 	Water's stones and weed. `docs/lisp/mesh.md`.
 
-	*	`(mesh-morph fine coarse) -> floats`, each corner of fine then its
-		place and normal on coarse, thirteen floats; coarse `:nil`, the
-		coarsest, its own.
+	*	`(mesh-morph fine coarse [stride normal_at]) -> floats`, each
+		corner of fine then its place and normal on coarse, thirteen
+		floats; coarse `:nil`, the coarsest, its own. Of an app's own
+		layout with `stride` and where its normal is, `normal_at`.
 
 	*	`(mesh-grid corners) -> (starts order place dims)`, the triangles
 		in a grid of cells by their middles, for `(mesh-nearest)`.

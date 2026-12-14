@@ -9716,12 +9716,16 @@ area is not counted
 ### mesh-morph
 
 ```code
-(mesh-morph fine coarse) -> floats
+(mesh-morph fine coarse [stride normal_at]) -> floats
 
 a mesh's corners, seven floats each, x y z w and the normal, each
 followed by the nearest place to it of the surface of coarse's, a
 coarser mesh of the same thing, and the normal there, thirteen; coarse
-:nil, the coarsest, each its own place and normal again
+:nil, the coarsest, each its own place and normal again. Corners of
+an app's own layout, stride floats each, its place the first three
+and its normal the three at normal_at, are followed so too, six more
+each, whatever else a corner carries left as it is: a car's, x y z,
+its normal and its part, is 7 and 3
 ```
 
 ### mesh-of
