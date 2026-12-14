@@ -4,6 +4,7 @@
 
 (import "lib/mesh/field.inc")
 (import "lib/mesh/rock.inc")
+(import "lib/mesh/surface.inc")
 (import "lib/crypto/sha256.inc")
 (import "lib/consts/numbers.inc")
 
@@ -75,4 +76,25 @@
 	(rock-form (doubles +double_0 +double_0 +double_0) (list +double_1 +double_1 +double_1)
 		(map (lambda (&ignore) (list +double_1 +double_0 +double_0 +double_1)) '(1 2 3 4 5 6 7 8 9)) '())
 	{rock-form: more cuts, bites or chips than its field takes})
+;the march is native, lib/mesh/lisp.vp: what it is given is checked
+(defq fd_g (field-grid fd_ball -5 -5 -5 2 +double_1/4 6 fd_vals (list fd_none))
+	fd_starts (apply (const nums) (map (const identity) +tri_start))
+	fd_edges (apply (const nums) (map (const identity) +tri_edges))
+	fd_sig {(field-march-cubes grid side bx by bz sk flat starts edges) wrong_types})
+(assert-eq "a grid of 6 each way, marched: whole triangles" 0
+	(% (length (field-march-cubes fd_g 6 +double_0 +double_0 +double_0 +double_1 :nil fd_starts fd_edges)) 21))
+(assert-error "a grid that is not its side cubed"
+	(field-march-cubes fd_g 5 +double_0 +double_0 +double_0 +double_1 :nil fd_starts fd_edges) fd_sig)
+(assert-error "a side under 4, no cube to march"
+	(field-march-cubes (floats +float_0 +float_0 +float_0 +float_0 +float_0 +float_0 +float_0 +float_0) 2
+		+double_0 +double_0 +double_0 +double_1 :nil fd_starts fd_edges) fd_sig)
+(assert-error "starts not a case each and one more"
+	(field-march-cubes fd_g 6 +double_0 +double_0 +double_0 +double_1 :nil (slice fd_starts 0 256) fd_edges) fd_sig)
+(assert-error "edges not as long as starts says"
+	(field-march-cubes fd_g 6 +double_0 +double_0 +double_0 +double_1 :nil fd_starts (slice fd_edges 0 -4)) fd_sig)
+(defq fd_bad (cat fd_edges))
+(elem-set fd_bad 7 12)
+(assert-error "an edge a cube has not"
+	(field-march-cubes fd_g 6 +double_0 +double_0 +double_0 +double_1 :nil fd_starts fd_bad) fd_sig)
+(undef (env) 'fd_g 'fd_starts 'fd_edges 'fd_sig 'fd_bad)
 (undef (env) 'fd_ball 'fd_none 'fd_vals 'fd_c 'fd_n 'fd_a 'fd_b 'fd_dent 'fd_d 'fd_f 'fd_picks 'fd_rock)

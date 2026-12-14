@@ -231,7 +231,8 @@ field: a near distance to its surface at every place, less than 0 inside.
 
 and what inputs and buffers it reads of its own, the numbers of a shape.
 It makes it a kernel and runs it over a whole grid of places in one call
-of native code, then marches the cubes the surface goes through.
+of native code, then marches the cubes the surface goes through, in VP,
+`(field-march-cubes)` of `lib/mesh/lisp.vp`.
 
 ```vdu
 (import "lib/mesh/field.inc")
@@ -279,10 +280,11 @@ has a fixed end, so the field loops to the most it takes and an input says
 how many there are.
 
 A stone of Water 44 samples across, some 26,000 corners, is made in
-96 ms, where a field in Lisp asked a place at a time, `(Mesh-iso)` of an
-`(Iso-field)`, took 342: its 97,000 places 52 ms where they were 229 to
-290, and the march 44 where the cube loop and the weld were 100. Its
-basalt columns, 88 across, 300 ms where they were 2400.
+52 ms, where a field in Lisp asked a place at a time, `(Mesh-iso)` of an
+`(Iso-field)`, took 342: its 97,000 places 51 ms where they were 229 to
+290, and the march 0.6 where the cube loop and the weld were 100. Its
+basalt columns, 88 across, with their coarser level and their morph,
+125 ms where they were 2400; a rock of Space 64 across 122 where 1420.
 
 ## Levels of detail that morph
 

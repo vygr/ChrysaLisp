@@ -1,0 +1,281 @@
+---
+name: chrysalisp-consolidation
+display-name: ChrysaLisp Consolidation and Optimisation
+description: Use when asked to review, consolidate or optimise a part of the ChrysaLisp tree — a library, a family of classes, an app's use of them — or when a piece of work turns up the same facility written twice, or code whose speed matters. The goal, the survey, the rules for what is shared and what is deleted, how a change is proved the same, where the time is found, and how the part that takes it is made VP.
+---
+
+# ChrysaLisp Consolidation and Optimisation Skill
+
+## The Goal
+
+**A thing is done once, and done well, and then shared and optimised.**
+
+The user's words, 2026-12-13 and 14:
+
+*	"A thing should be done once, and done well, and all should share it.
+	If a general routine can't do all its uses efficiently, then it may be
+	split into specialist methods or loops. But apps should not roll their
+	own code for common ideas. VP optimisations target these common code
+	libs, giving everyone the benefit of the extra performance."
+
+*	"50,000 ft view, then consolidate all that is needed, and optimise the
+	code to VP that takes most of the time."
+
+So a run of this work has three parts, in this order:
+
+1.	**The view from 50,000 ft.** All of the area read before any of it is
+	changed, and what was found given to the user as a numbered list.
+
+2.	**Consolidation.** Each facility that is in two places made one, in the
+	library, and every user of it put on the one.
+
+3.	**Optimisation.** What takes the time found by measuring, and that made
+	fast: by not doing it, by doing it once, and then in VP.
+
+The order matters. A thing made fast before it is made one is made fast
+in one of its places. A thing made one before the area is read is made
+one of two when there were five.
+
+The general disciplines, the build, the tests and the commit are the
+`chrysalisp`, `chrysalisp-dev-cycle` and `chrysalisp-tests` skills. This
+skill is the method of the run itself.
+
+## 1. The View From 50,000 Ft
+
+*	**Read the whole area first.** Several readers at once, each a part of
+	it and nothing else, read only: the library's Lisp, its VP, each family
+	of classes, each app that uses it. Each gives back what it found with
+	file and line.
+
+*	**Check the leading claims yourself**, by reading or by `grep`, before
+	any of it is given to the user. A reader's finding comes back as sure
+	as its mistakes do.
+
+*	**What is looked for**, and the survey's headings:
+
+	*	**Faults.** A binding that trusts its arguments, a macro that
+		evaluates one twice, two maps of one thing that can disagree.
+
+	*	**Done twice.** A facility that is in A and in B. It is the
+		facility that is counted, never the lines: a cross product in
+		eleven places, the same eye matrix made by hand in five apps, two
+		marchers, a craft built in two demos.
+
+	*	**Unused.** What nothing calls, and what only its tests call.
+
+	*	**To measure.** What looks slow, said as a guess and marked so.
+
+	*	**Rule against practice.** Where the tree says one thing and does
+		another.
+
+*	**Give it numbered**, with an order to do it in, and wait for the
+	user's marks. The numbers are how the items are spoken of for the rest
+	of the run. A running record of the run is kept, each item as it is
+	done, held back, or asked about.
+
+*	**The order that has worked:** faults and the deletions agreed; the
+	core facility the rest stand on; then each area that uses it; then
+	what was measured.
+
+## 2. Consolidation
+
+### What Is Shared
+
+*	**The library has it, the apps call it.** An app's own copy of a
+	common idea is the thing being removed. An app keeps only what is its
+	own: its numbers, its shapes, its game.
+
+*	**Improve the core.** A speed-up goes into the shared primitive, so
+	every user has it, not into the one caller that was measured.
+
+*	**A general routine may be split** where it can not serve all its uses
+	well: a specialist method beside the general one, both in the library.
+	`curve-mixes` beside `curve-mix`, several curves at one place in one
+	call.
+
+*	**A library facility takes the app's own shape of data** by an option,
+	rather than the app keeping a copy for its layout: `(mesh-morph fine
+	coarse stride normal_at)`.
+
+*	**A second name for one thing goes.** `nav-far`, `graph-distance` and
+	an app's `far-of` were each `vec-dist`.
+
+### What Is Deleted
+
+The user's rule: "if nobody uses a thing AND there is no logical reason
+for the call being present, due to being redundant or superseded, then
+we remove it."
+
+*	Both halves. A thing nothing calls yet, that is a real part of its
+	library's surface, stays. A thing made redundant by the work, its
+	callers moved to the one, goes in the same commit, with its tests, its
+	docs and its reference pages. `make docs` writes a page for each class
+	there is and takes none away.
+
+*	**A native keeps no Lisp twin.** The Lisp it replaced is the reference
+	it is proved against, and then it is deleted.
+
+### What Is The User's To Decide
+
+Ask, with a recommendation, and carry on with what does not depend on
+the answer:
+
+*	A change of design: which of two systems the players are things of,
+	whether a field is written as a shader.
+
+*	A change of how a thing feels or looks: a bounce, a wobble, how a rock
+	is lit. Build it, prove what can be proved, say plainly what is
+	different, and name what is the user's to try.
+
+*	A change of bits that others depend on. Ask what must be kept: "meshes
+	need to be the same, deterministic, on the same machine, so edges of
+	chunks line up" was the answer, not bit-equal across machines.
+
+*	A measured gain that is small against a deep change. Give the figure
+	and do not do it: the per-body state kept twice cost 4 to 7 percent of
+	a step.
+
+## 3. Proving A Change The Same
+
+A consolidation changes where code is, not what it does. Each is proved,
+by the strongest of these that fits, and the proof is what the commit
+message says.
+
+*	**The same bits on many inputs.** Old and new over thousands of cases
+	at random, a digest of every answer, `(hash)` over their `str`. The
+	random numbers of a seed, so it runs again the same.
+
+*	**The same assembled code.** For a VP generator pulled out of two
+	functions, `obj/vp/...` of both before and after, byte for byte.
+
+*	**The same whole run.** A harness that runs a real thing to its end
+	and prints every result exactly: three races of eight trained cars.
+
+*	**Both side by side in the real app.** For a behaviour moved from an
+	app's own code to the library's, keep the old beside the new on a
+	hidden desktop and log each frame's answer of both: the ship met by
+	the sweep where the app had looked round it, 764 frames, the same
+	things, depths and ways. A probe goes into the clone only and comes
+	out before anything is staged.
+
+*	**A frozen answer.** A count, a hash, in a test, where the old is gone.
+
+*	**Where the bits may change,** by the user's word, say how much did:
+	"of six meshes five have the corners they had and one is four
+	triangles fewer of 25,660".
+
+Traps met:
+
+*	`eql` is the bits, `=` the value. A proof of a native is `eql`; a
+	test of a value is `=`, of vectors `(every (const =) a b)`.
+
+*	`(some! f '() 0 n)` tests nothing, the mode comes first: `(some! f
+	'() :nil 0 n)`. A new assert is seen to fail before it is trusted.
+
+*	A probe that can not be reached in a hidden run, an auto pilot that
+	never touches a stone, proves nothing: prove it at the library, at
+	random places, in its stead, and say which was done.
+
+## 4. Finding Where The Time Is
+
+**Measure before a line is changed.** What was guessed slow in the
+survey was wrong more often than right:
+
+*	Six native calls a place were 0.12 microseconds of 1.8. The lookups of
+	the circuit's fields beside them were 0.6. The call was made one and
+	gained nothing; the fields read once gained a third.
+
+*	"The marcher is slow" was the field, asked a place at a time in Lisp:
+	229 ms of 335. The cube loop was 81.
+
+*	"The reef arrives slowly" was not its march, 52 ms of 380, but its own
+	field, already native, 3 microseconds a place, and most of that the
+	same nine junctions of a cell worked out again for every place.
+
+How:
+
+*	**Time the stages apart**, each alone, in a scratch file, on one node:
+	`(pii-time)` round each, the whole beside the sum.
+
+*	**A part of a native field or shader apart**, `(shader-vp-func program
+	'name)`, called from Lisp at many places, less the cost of the call.
+
+*	**A/B by turns** for a figure to be believed: old and new in fresh
+	sessions, one after the other, three times, every run on its side.
+
+*	**Count as well as time** where the cost is how often: what is worked
+	out again for every place that is the same for the whole grid.
+
+*	**Know what a figure stands for.** An app's loop may tick on time
+	while the picture waits elsewhere: a measure of one does not clear
+	the other.
+
+## 5. Making It Fast
+
+In this order, each measured before the next:
+
+1.	**Do not do it.** The value read once and kept while what it is of is
+	the same; the table made once for a grid, not for each place of it;
+	the list every caller made for itself, kept in the one place.
+
+2.	**Do it in one call.** A loop of Lisp round a native, each call a
+	place, made one call over all of them: a vector op over the column, a
+	native given the list, a kernel run over the grid.
+
+3.	**Write it as a shader, for work that is all numbers at each of many
+	places.** `lib/gpu/vp.inc` makes it native code on the CPU: a field,
+	`lib/mesh/field.inc`. It stays readable and is the same on every CPU.
+
+4.	**Write it in VP,** for what is left and is the library's:
+
+	*	Write it in Lisp first, in the library, working and tested. That
+		is the reference.
+
+	*	The native makes each sum **in the order the Lisp made it**: the
+		same adds in the same order, singles where the Lisp had singles.
+		Read the natives the Lisp called, a dot's four running sums, an
+		add-scaled's multiply then add, and do as they do.
+
+	*	Run both over real and random inputs and compare **every byte**.
+		The march's native gave the Lisp's floats to the bit in ten cases
+		the first time it ran, because of the line above.
+
+	*	Then the Lisp is deleted, and a test holds the native: its
+		answers, and each thing its binding refuses.
+
+	*	The `vp-assembler` rules of the `chrysalisp` skill: generators
+		shared, not copied; the binding checks every argument, the method
+		none; lint clean, its trashes as `trace -w` says.
+
+5.	**Say what remains.** After each step, where the time is now. The
+	next thing to do is read off that, not off the plan.
+
+## 6. The Run, A Piece At A Time
+
+*	One piece, proved, noted, committed, then the next. Never a batch of
+	unrelated changes waiting on one test run.
+
+*	All of it in the clone. On the M4, of what changed: `check`,
+	`forward` and `brackets` over **every file changed, the shaders and
+	the docs among them**, lint, its test modules, a hidden desktop run of
+	each app touched. `tests/text/test_tree.lisp` runs `check` over the
+	whole tree and will fail on a doc.
+
+*	The whole suite on the other machines, `chrysalisp-dev-cycle`, "The
+	Whole Suite Runs On The Other Machines", while the next piece is
+	begun; what was staged is what is committed.
+
+*	With each piece, in its commit: the release note, the docs of the
+	library and of each app, the skill if a rule was learnt, and the
+	reference by `make docs`.
+
+*	The commit message: what was in two places and is now in one, or what
+	took the time and what it takes now; how it was proved, with the
+	figures; what was run and where; what the user has not seen, and what
+	is theirs to try.
+
+*	A clean install checked before a batch is said ready to push,
+	`chrysalisp-dev-cycle`, "Before Any Push".
+
+*	When fix follows fix on one thing, stop, and set the rule with the
+	user.

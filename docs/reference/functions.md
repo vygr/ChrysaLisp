@@ -6000,14 +6000,6 @@ every file and directory under a path, a directory before what is in it
 the boot sectors, 12 of them, and the same again as a spare
 ```
 
-### field-cases
-
-```code
-(field-cases) -> (program native)
-
-the kernel of the cases, made the once by a task
-```
-
 ### field-corners
 
 ```code
@@ -6052,15 +6044,7 @@ the surface through a grid, (field-grid) of the same numbers, where
 its field is 0: its triangles, each corner x y z 1 and its normal,
 seven floats, as the shaders want them. The cubes marched are those
 of the grid but for the one all round, kept for the slopes; flat,
-each triangle's own normal at its three corners
-```
-
-### field-slope
-
-```code
-(field-slope grid g side s2) -> doubles
-
-the slope of the field at a place of the grid, of its neighbours
+each triangle's own normal at its three corners. In VP
 ```
 
 ### figure-tree-changed

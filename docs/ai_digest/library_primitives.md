@@ -1433,7 +1433,8 @@ of the maths: a `+name` is put into the code where it is used.
 
 *	**A field as a shader**, `lib/mesh/field.inc`: a shape's field written in
 	the shader language, `(defun field :float (:vec3 p) ...)`, run as a
-	kernel over its whole grid on the CPU and marched. `docs/lisp/mesh.md`.
+	kernel over its whole grid on the CPU and marched, in VP,
+	`(field-march-cubes)` of `lib/mesh/lisp.vp`. `docs/lisp/mesh.md`.
 
 	*	`(field-load file) -> field`.
 
