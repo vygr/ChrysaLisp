@@ -3646,6 +3646,17 @@ host runs under, the terminal, has to be let use the microphone.
 
 	*	`(audio-stream-write-rpc handle data)`
 
+*	**`audio-ramp`**: A piece of a stream made as loud as a gain that goes
+	in a straight line from `from`, at its first sample, toward `to`, which
+	the next piece begins at: a loop of an engine fed a piece a frame, its
+	loudness set each piece, follows on from one piece to the next, where a
+	piece scaled by the one gain steps, a click, a crackle as the engine
+	comes up or dies away. Doubles or floats; one gain is `(nums-scale)`.
+	The feeder keeps the gain its last piece ended at. Space's thrust,
+	Water's prop and Drive's engine.
+
+	*	`(audio-ramp piece from to) -> piece`
+
 *	**`audio-stream-close-rpc`**: The stream stopped and forgotten.
 
 	*	`(audio-stream-close-rpc handle)`

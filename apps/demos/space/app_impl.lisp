@@ -192,7 +192,7 @@
 	;ahead of what is heard it is kept, how loud at most, how loud now, eased up as the
 	;ship thrusts and dying away as it stops, how fast up, a second, and how
 	;fast it dies, a share a second, as a sound does
-	thrust_pcm :nil thrust_stream :nil thrust_at 0 thrust_fed 0 +thrust_rate 22050 +thrust_ahead 1100
+	thrust_pcm :nil thrust_stream :nil thrust_at 0 thrust_fed 0 thrust_said +double_0 +thrust_rate 22050 +thrust_ahead 1100
 	+thrust_loud (n2d 0.8) thrust_gain +double_0 +thrust_up +double_6 +thrust_down (n2d 1.7)
 	boosting :nil burning :nil +thrust_push (n2d 24) +drag (n2d 0.4)
 	+left_button 1 +right_button 4
@@ -723,7 +723,7 @@
 (defun thrust-feed (dt)
 	;the roar as the right button is held, quickly up, and as it is let go
 	;dying away as a sound does, the less the quieter, a tail of a second
-	;or so, from a place at random in its loop each boost:
+	;or so, from a place at random in its loop each boost, from silence:
 	;written to its stream ahead of what is heard, two frames at the least,
 	;(audio-stream-lead), none when it has died away. A stream not written to for a
 	;while is let go of by the audio service, and is opened again
@@ -732,13 +732,13 @@
 	(setq thrust_fed now)
 	(defq thrusting (or boosting burning))
 	(and thrusting (< thrust_gain +thrust_quiet) thrust_pcm
-		(setq thrust_at (random (length thrust_pcm))))
+		(setq thrust_at (random (length thrust_pcm)) thrust_said +double_0))
 	(setq thrust_gain (if thrusting
 		(min +double_1 (+ thrust_gain (* dt +thrust_up)))
 		(* thrust_gain (- +double_1 (min +double_1 (* dt +thrust_down))))))
 	(defq loud thrust_gain)
 	(when (and thrust_pcm (> loud +thrust_quiet))
-		(unless thrust_stream (setq thrust_stream (audio-stream-open-rpc +thrust_rate 1)))
+		(unless thrust_stream (setq thrust_stream (audio-stream-open-rpc +thrust_rate 1) thrust_said +double_0))
 		(when thrust_stream
 			(cond
 				((not (defq left (audio-stream-left-rpc thrust_stream)))
@@ -748,9 +748,13 @@
 					(defq count (- (* 2 ahead) left) long (length thrust_pcm) end (+ thrust_at count)
 						part (if (<= end long) (slice thrust_pcm thrust_at end)
 							(cat (slice thrust_pcm thrust_at -1) (slice thrust_pcm 0 (- end long))))
-						pcm (nums-convert (nums-scale part (* +thrust_loud loud loud)) (shorts))
+						;as loud as it is now, eased from as loud as the piece before
+						;ended, (audio-ramp), so a burn coming up or dying away
+						;does not step at each piece, a crackle
+						said (* +thrust_loud loud loud)
+						pcm (nums-convert (audio-ramp part thrust_said said) (shorts))
 						bytes (* (length pcm) 2))
-					(setq thrust_at (% end long))
+					(setq thrust_at (% end long) thrust_said said)
 					(audio-stream-write-rpc thrust_stream (obj-set (str-alloc bytes) +str_data bytes pcm)))))))
 
 (defun in-view? (at sides)

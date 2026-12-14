@@ -167,7 +167,7 @@
 	;away after, how fast up, a second, and how fast it dies, a share a
 	;second; how loud the loop is made as it loads, and the loudness of the
 	;sounds loaded, the thud's and the sonar's
-	prop_pcm :nil prop_stream :nil prop_at 0 prop_fed 0 +prop_rate 22050 +prop_ahead 1100
+	prop_pcm :nil prop_stream :nil prop_at 0 prop_fed 0 prop_said +double_0 +prop_rate 22050 +prop_ahead 1100
 	+prop_loud (n2d 0.7) prop_gain +double_0 +prop_up +double_4 +prop_down (n2d 1.5) +prop_quiet (n2d 0.01)
 	+prop_peak (n2d 21000) +prop_scale (n2d 14000)
 	;a bump into the rock: its thud, media/sounds/impacts/thud.wav, played by the
@@ -910,7 +910,7 @@
 		(min +double_1 (+ prop_gain (* dt +prop_up)))
 		(* prop_gain (- +double_1 (min +double_1 (* dt +prop_down))))))
 	(when (and prop_pcm (> prop_gain +prop_quiet))
-		(unless prop_stream (setq prop_stream (audio-stream-open-rpc +prop_rate 1)))
+		(unless prop_stream (setq prop_stream (audio-stream-open-rpc +prop_rate 1) prop_said +double_0))
 		(when prop_stream
 			(cond
 				((not (defq left (audio-stream-left-rpc prop_stream)))
@@ -919,9 +919,11 @@
 					(defq count (- (* 2 ahead) left) long (length prop_pcm) end (+ prop_at count)
 						part (if (<= end long) (slice prop_pcm prop_at end)
 							(cat (slice prop_pcm prop_at -1) (slice prop_pcm 0 (- end long))))
-						pcm (nums-convert (nums-scale part (* +prop_loud prop_gain prop_gain)) (shorts))
+						;eased from as loud as the piece before ended, (audio-ramp)
+						said (* +prop_loud prop_gain prop_gain)
+						pcm (nums-convert (audio-ramp part prop_said said) (shorts))
 						bytes (* (length pcm) 2))
-					(setq prop_at (% end long))
+					(setq prop_at (% end long) prop_said said)
 					(audio-stream-write-rpc prop_stream (obj-set (str-alloc bytes) +str_data bytes pcm)))))))
 
 (defun sub-met (key s thing way depth)

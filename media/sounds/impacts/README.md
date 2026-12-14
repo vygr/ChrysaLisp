@@ -17,8 +17,11 @@
 	pixabay.com/sound-effects/film-special-effects-dramatic-thud-stinger-631487/,
 	under the Pixabay Content License. Its first 1.2 seconds, the thud and
 	the start of its ring, faded in over 5ms and its ring faded away over its
-	last half second, so it dies sooner than it would. The apps play it as
-	loud as the bump was hard.
+	last half second, so it dies sooner than it would. A break in the
+	recording at 0.551 s, a click, its wave jumping from -7500 to +700 in
+	three samples, is bridged by a curve that meets it either side, its
+	value and its slope, over 2.7 ms. The apps play it as loud as the bump
+	was hard.
 
 *	`boing.wav`: a ball bouncing, the crunch of the Boing demo's ball on the
 	floor and the walls, the demo's own since the audio service's sound

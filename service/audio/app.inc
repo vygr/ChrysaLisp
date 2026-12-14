@@ -206,6 +206,29 @@
 	;gap of more than a second, the first feed, says nothing, least
 	(if (> gap 1000000) least (max least (min (/ rate 2) (/ (* rate gap) 500000)))))
 
+;0 1 2 ..., as long as the longest ramp made yet, (audio-ramp)
+(defq audio_ramp_base (doubles))
+
+(defun audio-ramp (piece from to)
+	; (audio-ramp piece from to) -> piece
+	;a piece of a sound, doubles or floats, made as loud as a gain that
+	;goes in a straight line from from, at its first sample, toward to,
+	;which the next piece begins at: a stream fed a piece at a time, its
+	;loudness set each piece, a loop of an engine, follows on from one
+	;piece to the next. Each piece scaled by the one gain steps where the
+	;gain changed, a click, a crackle as an engine comes up or dies away.
+	;A gain that does not change is the one scale, (nums-scale). The gains
+	;are doubles; a floats is scaled by floats, the nearest single of each
+	(defq n (length piece) single (floats? piece) k (if single (n2f from) from))
+	(cond
+		((= n 0) piece)
+		((= from to) (nums-scale piece k))
+		(:t (if (< (length audio_ramp_base) n)
+				(reduce! (# (push %0 (n2d (!)))) '() audio_ramp_base (length audio_ramp_base) n))
+			(defq r (nums-scale (slice audio_ramp_base 0 n) (/ (- to from) (n2d n))))
+			(if single (setq r (nums-convert r (floats))))
+			(nums-add-scaled (nums-mul piece r) piece k))))
+
 (defun audio-stream-close-rpc (handle)
 	; (audio-stream-close-rpc handle)
 	(when (defq service (audio-service))

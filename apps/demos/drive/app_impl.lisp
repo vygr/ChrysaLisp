@@ -385,6 +385,7 @@
 	;its place, how loud it is there, how loud it was last made and its
 	;kind, and when they were last changed
 	sound_stream :nil sound_fed 0 engine_pcm :nil resampler :nil engine_at +double_0 engine_gain +double_0
+	engine_said (list +double_0 +double_0 +double_0)
 	wobble_at +double_0 heads_at +double_0
 	cheers (list) crowds (list) spots (list) spots_changed 0
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "drive.tre")
@@ -1252,7 +1253,8 @@
 		(setq engine_gain (+ engine_gain (* (min +double_1 (* dt +sfx_follow)) (- loud engine_gain)))
 			wobble_at (+ wobble_at (* dt +wobble_rate)) heads_at (+ heads_at (* dt +heads_rate)))
 		(spots-move inside)
-		(unless sound_stream (setq sound_stream (audio-stream-open-rpc +sfx_rate 1)))
+		(unless sound_stream (setq sound_stream (audio-stream-open-rpc +sfx_rate 1)
+			engine_said (list +double_0 +double_0 +double_0)))
 		(when sound_stream
 			(cond
 				((not (defq left (audio-stream-left-rpc sound_stream)))
@@ -1262,10 +1264,19 @@
 					(defq count (- (* 2 ahead) left) long (n2d (length engine_pcm))
 						step (* pitch (+ +double_1 (* +wobble (sin wobble_at))))
 						fade (* +double_1/2 (+ +double_1 (sin heads_at)))
-						mix (nums-add (engine-part engine_at step (* engine_gain (sqrt fade)) count)
-							(engine-part (+ engine_at (* long +double_1/2)) step (* engine_gain (sqrt (- +double_1 fade))) count)))
-					;in a tunnel the engine heard again off its walls, a little late
-					(if inside (setq mix (nums-add mix (engine-part (- engine_at (* +echo_late step)) step (* engine_gain +echo_loud) count))))
+						;each head as loud as it is now, eased from as loud as it was
+						;as the piece before ended, (audio-ramp), so a change of the
+						;engine's loudness does not step at each piece, a crackle
+						gains (list (* engine_gain (sqrt fade)) (* engine_gain (sqrt (- +double_1 fade)))
+							;in a tunnel the engine heard again off its walls, a little
+							;late, eased in and out as the tunnel comes and goes
+							(if inside (* engine_gain +echo_loud) +double_0))
+						mix (nums-add (audio-ramp (engine-part engine_at step +double_1 count) (first engine_said) (first gains))
+							(audio-ramp (engine-part (+ engine_at (* long +double_1/2)) step +double_1 count) (second engine_said) (second gains))))
+					(if (or (> (third gains) +double_0) (> (third engine_said) +double_0))
+						(setq mix (nums-add mix (audio-ramp (engine-part (- engine_at (* +echo_late step)) step +double_1 count)
+							(third engine_said) (third gains)))))
+					(setq engine_said gains)
 					(setq engine_at (+ engine_at (* (n2d count) step)) engine_at (- engine_at (* long (floor (/ engine_at long)))))
 					(defq pcm (nums-convert mix (shorts)) bytes (* (length pcm) 2))
 					(audio-stream-write-rpc sound_stream (obj-set (str-alloc bytes) +str_data bytes pcm)))))))

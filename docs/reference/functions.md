@@ -1282,6 +1282,20 @@ all if not said: the voice it plays on, for (audio-change-rpc), above
 0, or 0 or less if none
 ```
 
+### audio-ramp
+
+```code
+(audio-ramp piece from to) -> piece
+
+a piece of a sound, doubles or floats, made as loud as a gain that
+goes in a straight line from from, at its first sample, toward to,
+which the next piece begins at: a stream fed a piece at a time, its
+loudness set each piece, a loop of an engine, follows on from one
+piece to the next. Each piece scaled by the one gain steps where the
+gain changed, a click, a crackle as an engine comes up or dies away.
+A gain that does not change is the one scale, (nums-scale)
+```
+
 ### audio-remove-rpc
 
 ```code
