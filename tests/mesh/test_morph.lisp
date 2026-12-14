@@ -30,6 +30,20 @@
 		(500 1500 0 0 0 1000) (2000 2000 0 0 0 1000) (1000 0 0 0 0 1000))
 	(tm-targets (mesh-morph (tm-corners '((1 1 5) (3 1 1) (-1 -1 0) (0.5 1.5 -2) (5 5 5) (1 -3 0))) square)))
 
+;a place met again, a mesh's corner in each triangle round it, is given
+;what the first vertex there was: the same as each alone, in any order,
+;and a place that differs only in the sign of a 0 looked for as its own
+(assert-list-eq "a place met again, as when alone"
+	(cat (tm-targets (mesh-morph (tm-corners '((3 1 1))) square))
+		(tm-targets (mesh-morph (tm-corners '((-1 -1 0))) square))
+		(tm-targets (mesh-morph (tm-corners '((3 1 1))) square))
+		(tm-targets (mesh-morph (tm-corners '((-1 -1 0))) square))
+		(tm-targets (mesh-morph (tm-corners '((3 1 1))) square)))
+	(tm-targets (mesh-morph (tm-corners '((3 1 1) (-1 -1 0) (3 1 1) (-1 -1 0) (3 1 1))) square)))
+(assert-list-eq "a 0 of either sign"
+	(tm-targets (mesh-morph (tm-corners '((0 1 1))) square))
+	(slice (tm-targets (mesh-morph (tm-corners (list '(0 1 1) (list (neg +double_0) 1 1))) square)) 1 2))
+
 ;the coarsest, no coarser: its own place and normal
 (assert-list-eq "the coarsest morphs to itself"
 	'((1000 1000 5000 0 0 1000))

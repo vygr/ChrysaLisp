@@ -886,10 +886,15 @@
 	;triangle reaches from its middle at most, dims how many cells each
 	;way, starts each cell's first of order, one more, and order the
 	;triangles cell by cell. Rings of cells round the vertex's, out till
-	;no triangle further could be nearer
+	;no triangle further could be nearer. A place met before, the same
+	;bits of x y z, a mesh's corner in each of the triangles round it, is
+	;given what the first vertex at it was, not looked for again: a table
+	;of the vertices done, by a hash of their places, twice as many as
+	;the vertices and a power of two
 
 	(structure slot 0
-		(ptr this args vert vert_end corners starts order best_tri)
+		(ptr this args vert vert_end corners starts order best_tri table)
+		(long mask)
 		(long stride at tris nx ny nz cx cy cz ring y z y_end z_end)
 		(int ox oy oz cell reach one best_v best_w))
 
@@ -989,11 +994,60 @@
 	(vp-cpy-cr 1 work)
 	(vp-cvt-rf work best)
 	(vp-store-frc best :rsp slot_one)
+	;the table of places done, at least twice the vertices, a power of two
+	(assign '((:rsp slot_vert_end) (:rsp slot_vert) (:rsp slot_stride)) `(,x ,y ,z))
+	(vp-sub-rr y x)
+	(vp-div-rr-u z x)
+	(vp-add-rr x x)
+	(vp-cpy-cr 16 y)
+	(loop-while `(,y < ,x))
+		(vp-add-rr y y)
+	(loop-end)
+	(vp-sub-cr 1 y)
+	(assign `(,y) '((:rsp slot_mask)))
+	(vp-add-cr 1 y)
+	(vp-shl-cr (log2 +ptr_size) y)
+	(call :sys_mem :calloc `(,y) '((:rsp slot_table) &))
 
-	(assign '((:rsp slot_vert) (:rsp slot_corners)) `(,vert ,corners))
+	(assign '((:rsp slot_vert) (:rsp slot_corners) (:rsp slot_starts) (:rsp slot_order))
+		`(,vert ,corners ,starts ,order))
 	(loop-start 'verts)
 		(assign '((:rsp slot_vert_end)) `(,work))
 		(breakif `(,vert = ,work) 'verts)
+		;a place met before: its six as that vertex's, else it goes in
+		(vp-load-rcr-ui vert 0 x)
+		(vp-load-rcr-ui vert 4 y)
+		(vp-load-rcr-ui vert 8 z)
+		(vp-cpy-rr x work)
+		(vp-mul-cr 73856093 work)
+		(vp-mul-cr 19349663 y)
+		(vp-xor-rr y work)
+		(vp-mul-cr 83492791 z)
+		(vp-xor-rr z work)
+		(assign '((:rsp slot_table) (:rsp slot_mask)) `(,iptr ,iend))
+		(loop-start 'probe)
+			(vp-and-rr iend work)
+			(vp-cpy-rr work tri)
+			(vp-shl-cr (log2 +ptr_size) tri)
+			(vp-add-rr iptr tri)
+			(assign `((,tri 0)) `(,y))
+			(vpif `(,y = 0))
+				(assign `(,vert) `((,tri 0)))
+				(break 'probe)
+			(endif)
+			(vp-load-rcr-ui y 0 x)
+			(vp-load-rcr-ui vert 0 z)
+			(vpif `(,x = ,z))
+				(vp-load-rcr-ui y 4 x)
+				(vp-load-rcr-ui vert 4 z)
+				(vpif `(,x = ,z))
+					(vp-load-rcr-ui y 8 x)
+					(vp-load-rcr-ui vert 8 z)
+					(gotoif `(,x = ,z) 'same)
+				(endif)
+			(endif)
+			(vp-add-cr 1 work)
+		(loop-end)
 		;its cell, in the grid
 		(each (lambda (off o n c)
 				(vp-load-rcf vert off best)
@@ -1114,9 +1168,11 @@
 			(vp-simd vp-div-ff `(,s3) `(,s0 ,s1 ,s2))
 		(endif)
 		(vp-simd vp-store-frc `(,s0 ,s1 ,s2) `(,work) '(12 16 20))
+	(vp-label 'next)
 		(assign '((:rsp slot_stride)) `(,work))
 		(vp-add-rr work vert)
 	(loop-end)
+	(call :sys_mem :free '((:rsp slot_table)))
 
 	(assign '((:rsp slot_this) (:rsp slot_args)) `(,this ,args))
 	(assign `((,args +array_begin)) `(,args))
@@ -1125,6 +1181,16 @@
 	(exit `(,this ,args))
 	(vp-free slot_size)
 	(vp-ret)
+
+(vp-label 'same)
+	;the six of the vertex at y, the first at this place, the same bits
+	(assign '((:rsp slot_at)) `(,work))
+	(vp-add-rr work y)
+	(vp-add-rr vert work)
+	(vp-simd vp-load-rcr `(,y) `(0 ,+long_size ,(* 2 +long_size)) `(,x ,z ,iend))
+	(vp-simd vp-store-rrc `(,x ,z ,iend) `(,work) `(0 ,+long_size ,(* 2 +long_size)))
+	(vp-sub-rr vert work)
+	(goto 'next)
 
 (vp-label 'error)
 	(assign '((:rsp slot_this) (:rsp slot_args)) `(,this ,args))
