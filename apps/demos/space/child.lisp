@@ -19,10 +19,6 @@
 ;kept, lib/files/cache.inc, by its seed, its level and the files whose
 ;code makes it, this file and all it imports, so it is made the once
 
-(defun rock-corners (seed level)
-	; (rock-corners seed level) -> floats
-	(mesh-corners-smooth (rock-mesh seed level)))
-
 (defun rock-moved (verts mid)
 	; (rock-moved verts mid) -> verts
 	;a mesh's corners, seven floats each, moved so mid is their middle
@@ -39,12 +35,12 @@
 	; (rock-level seed level) -> str
 	;a rock at a level of detail, morphing to the level coarser, its shape
 	;baked and then its mesh
-	(bind '(mid &ignore) (defq shape (bound-bake (defq middle (rock-corners seed 1)) 7)))
+	(bind '(mid &ignore) (defq shape (bound-bake (defq middle (rock-seeded seed 1)) 7)))
 	(defq baked (bake-mesh middle 7 :t shape)
-		own (if (= level 1) middle (rock-moved (rock-corners seed level) mid))
+		own (if (= level 1) middle (rock-moved (rock-seeded seed level) mid))
 		coarse (cond
 			((= level 0) middle)
-			((< level (dec +rock_levels)) (rock-moved (rock-corners seed (inc level)) mid))))
+			((< level (dec +rock_levels)) (rock-moved (rock-seeded seed (inc level)) mid))))
 	(cat baked (shader-verts-str (mesh-morph own coarse))))
 
 (defun part-made (mesh morphs)

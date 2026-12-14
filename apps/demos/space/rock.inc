@@ -1,8 +1,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Space's rocks, the shapes they are and the farm that makes them.
 ;
-; A rock is an Iso-rock of lib/mesh/rock.inc made a mesh by (Mesh-iso) at
-; 0, its corners smooth, as the shaders want it, (mesh-corners-smooth),
+; A rock is the rock of lib/mesh/rock.inc, a field written as a shader,
+; run over its whole grid in native code and marched, lib/mesh/field.inc,
+; its corners as the shaders want them, lit smooth by the field's slope,
 ; all its numbers of its seed: lumps, ridges, the planes it is broken by
 ; and its craters. The buoy and the missile are Iso-fields of
 ; lib/mesh/surface.inc, their parts run together. The app gives a child of its farm a
@@ -63,9 +64,10 @@
 	+nose_at (n2d 0.35) +nose_long (n2d 0.55) +nose_r2 (n2d 0.0256) +tail_at (n2d 0.6)
 	+tail_half (n2d 0.16) +fin_span (n2d 0.4) +fin_blend (n2d 0.03))
 
-(defun rock-mesh (seed level)
-	; (rock-mesh seed level) -> mesh
-	;the mesh of a rock, all its numbers of its seed: where in the noise its
+(defun rock-seeded (seed level)
+	; (rock-seeded seed level) -> floats
+	;the mesh of a rock, its corners as the shaders want them, lit smooth
+	;by its field's own slope, all its numbers of its seed: where in the noise its
 	;lumps are, its three axes squashed, four planes it is broken by, two
 	;bites out of it at its surface, each a ball of its own size, and its
 	;chips, each a ball at its squashed surface and a face across it,
@@ -95,7 +97,7 @@
 				(list cx cy cz (+ +chip_least (* (elem-get picks (+ at 2)) +chip_spread)) nx ny nz
 					(- (nums-dot face at_surface) (+ +chip_deep_least (* (elem-get picks (+ at 5)) +chip_deep_spread)))))
 			'() 0 +chips))
-	(Mesh-iso (Iso-rock (elem-get +rock_sizes level) lumps_at squash cuts bites :nil chips) +double_0))
+	(rock-corners (elem-get +rock_sizes level) lumps_at squash cuts bites :nil chips))
 
 (defclass Iso-buoy (size) (Iso-field size)
 	; (Iso-buoy size) -> iso
@@ -141,6 +143,6 @@
 ;module, the meshes and their classes: the numbers of the shapes,
 ;prebound into them as they are made, go with it
 (export-symbols
-	'(rock-mesh buoy-mesh missile-mesh))
+	'(rock-seeded buoy-mesh missile-mesh))
 (export-classes '(Iso-buoy Iso-missile))
 (env-pop)

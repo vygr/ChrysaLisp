@@ -54,7 +54,7 @@
 ;least and their spread, how far a bed is set in or out at most, how
 ;square it is, how far in its cuts are and their spread, and how steep
 ;they may be from upright, 1 any way; a boulder's lumps, how far out,
-;its cuts and its pits, Iso-rock's of lib/mesh/rock.inc; a cluster's
+;its cuts and its pits, the rock's of lib/mesh/rock.inc; a cluster's
 ;columns, how far apart, how high at most and least, and how
 ;askew their tops, which of those at the rim are kept, how much the tops
 ;rise to the high side and how much each is its own

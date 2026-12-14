@@ -1424,13 +1424,12 @@ of the maths: a `+name` is put into the code where it is used.
 	a hole and its cut by ears are natives, `(reduce-fits)` and
 	`(reduce-ears)`, `lib/mesh/lisp.vp`.
 
-*	**`Iso-rock`**: A rock, `lib/mesh/rock.inc`, `(Iso-rock size seed squash cuts
-	bites [mid chips])`: a ball squashed along its axes, lumped and ridged by the
-	shaders' own noise, cut by planes and bitten by balls. Space's rocks.
-	`(rock-corners size seed squash cuts bites [mid chips]) -> floats` is
-	the same rock as a field of `lib/mesh/field.inc`, `lib/mesh/rock.shader`,
-	its corners as the shaders want them; `(rock-form ...)` its inputs and
-	buffers. Water's boulders.
+*	**A rock**, `lib/mesh/rock.inc`, `(rock-corners size seed squash cuts
+	bites [mid chips]) -> floats`: a ball squashed along its axes, lumped and
+	ridged by the shaders' own noise, cut by planes, bitten by balls and
+	chipped, a field of `lib/mesh/field.inc`, `lib/mesh/rock.shader`, its
+	corners as the shaders want them; `(rock-form ...)` its inputs and
+	buffers. Space's rocks and Water's boulders.
 
 *	**A field as a shader**, `lib/mesh/field.inc`: a shape's field written in
 	the shader language, `(defun field :float (:vec3 p) ...)`, run as a
