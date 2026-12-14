@@ -72,8 +72,10 @@
 (defun sounds-play (sounds what x y eye_x eye_y yaw)
 	; (sounds-play sounds what x y eye_x eye_y yaw)
 	;a sound heard from x y of the map, by the eye at eye_x eye_y facing
-	;yaw: panned to its side, fainter as it is further
-	(when (defq handle (. sounds :find what))
+	;yaw: panned to its side, fainter as it is further. None before there
+	;are sounds, :nil: the pistol is held from the start, and a click on the
+	;window while Freedoom is still being fetched fires it
+	(when (and sounds (defq handle (. sounds :find what)))
 		(defq dx (- x eye_x) dy (- y eye_y) far (sqrt (+ (* dx dx) (* dy dy)))
 			loud (max +double_0 (min +double_1 (- +double_1 (/ (- far +sounds_near) +sounds_fade)))))
 		(when (> loud +double_0)
