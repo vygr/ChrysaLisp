@@ -352,6 +352,14 @@
 		(dir-list "/tmp"))
 	out)
 
+(defun host-new? (n)
+	; (host-new? n) -> :t | :nil
+	;is the host program of this node n or newer, as it says in the fourth
+	;word of (pii-host): one older has none of what came after, and one of
+	;before there was a fourth word is older than any
+	(and (>= (length (defq host (split (pii-host) " "))) 4)
+		(>= (str-to-num (elem-get host 3)) n)))
+
 (defun pii-kill (pid)
 	; (pii-kill pid) -> :t | :nil
 	;end a process that can not be asked to go, a node that does not
@@ -360,9 +368,7 @@
 	;and with one that is older nothing is done. The native function is
 	;looked up here, when it is called, and not in class/lisp/root.inc: a
 	;boot image of before it was written still starts
-	(and (>= (length (defq host (split (pii-host) " "))) 4)
-		(>= (str-to-num (elem-get host 3)) 2)
-		((ffi "sys/pii/lisp_kill") pid)))
+	(and (host-new? 2) ((ffi "sys/pii/lisp_kill") pid)))
 
 (defun pii-rename (path new_path)
 	; (pii-rename path new_path) -> :t | :nil
@@ -374,9 +380,7 @@
 	;fourth word of (pii-host). The native function is looked up here, when
 	;it is called, and not in class/lisp/root.inc: a boot image of before it
 	;was written still starts
-	(and (>= (length (defq host (split (pii-host) " "))) 4)
-		(>= (str-to-num (elem-get host 3)) 4)
-		(= 0 ((ffi "sys/pii/lisp_rename") path new_path))))
+	(and (host-new? 4) (= 0 ((ffi "sys/pii/lisp_rename") path new_path))))
 
 (defun pii-fsync (path)
 	; (pii-fsync path) -> :t | :nil
@@ -385,9 +389,18 @@
 	;:nil if not, a path not there or a host older than 5, which says so in
 	;the fourth word of (pii-host). Its native is looked up as it is called,
 	;as (pii-rename)'s is
-	(and (>= (length (defq host (split (pii-host) " "))) 4)
-		(>= (str-to-num (elem-get host 3)) 5)
-		(= 0 ((ffi "sys/pii/lisp_fsync") path))))
+	(and (host-new? 5) (= 0 ((ffi "sys/pii/lisp_fsync") path))))
+
+(defun pii-post (mbox value)
+	; (pii-post mbox value) -> :t | :nil
+	;value mailed to mbox, a mailbox of this node, by the kernel the next
+	;round of its loop: what the host's own threads do to say a job is
+	;done, src/host/events.h, here from a task. :t if posted, :nil if too
+	;many wait, mbox is not of this node, or the host is older than 6. The
+	;mail is a long, the value
+	(and (host-new? 6) (= (length mbox) +net_id_size)
+		(eql (slice mbox +mailbox_id_size -1) (slice (task-mbox) +mailbox_id_size -1))
+		(= 0 ((ffi "sys/pii/lisp_post") mbox value))))
 
 (defun node-leave ()
 	; (node-leave) -> :nil | num

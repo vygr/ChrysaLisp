@@ -81,7 +81,12 @@ docs/diagrams/host_layers.cwb
           `(abi)` and `(os)` are its three words. It is the host's own, on
           the emulator the boot image is VP64 and this is still the
           machine's. There were three files, `cpu`, `abi` and `os`, that the
-          `Makefile` wrote and these read, they are gone.
+          `Makefile` wrote and these read, they are gone. A fourth word says
+          how new the host is, each call after the first set raising it by
+          one: 2 `pii_kill`, 3 `pii_tick`, 4 `pii_rename`, 5 `pii_fsync`, 6
+          `pii_post` and `pii_events`. The kernel keeps it as it boots, and
+          `(host-new? n)` asks it, so an older host is never called past
+          the end of its table.
 
         * `pii_chmod`: Set the mode of a file, who may read, write and run
           it. On Windows only the owner's write bit counts: read only or
@@ -98,7 +103,23 @@ docs/diagrams/host_layers.cwb
 
         * `pii_random`: Get cryptographically secure random bytes.
 
-        * `pii_sleep`: Sleep for a specified number of microseconds.
+        * `pii_sleep`: Sleep for a specified number of microseconds, or till
+          a thread of the host posts, whichever is first: the kernel sleeps
+          here when it has nothing to run, and a post wakes it at once.
+
+        * `pii_post`, `pii_events`: what the host's own threads have to say
+          to the tasks of the node, `src/host/events.h`. The host can not
+          interrupt a task, it has no way into the VP but the calls it is
+          made, so a thread with something to say, a fence passed, a pair
+          built, posts a mailbox id of this node and a value to a ring,
+          `pii_post`, from any thread, -1 if the ring is full. The kernel
+          takes what is in the ring each round of its loop, `pii_events`,
+          as many as it asks into a buffer of two longs each, and mails
+          each value to its mailbox, which the task waiting there reads as
+          any mail. With the sleep above, it is as near an interrupt from
+          the host as there is, and a job the host does for a task is said
+          done without the task asking again and again. `(pii-post mbox
+          value)` posts from a task.
 
 2. **`host_gui_funcs` (GUI Layer):**
 
@@ -313,6 +334,20 @@ docs/diagrams/host_layers.cwb
 
         * `host_gpu_done`: 1 if a ticket's work is over.
 
+        * `host_gpu_notify`: a mailbox of this node told by a post,
+          `pii_post`, when what a handle is of is over, by its kind: 0 a
+          ticket's work, 1 a kernel built, and 2 the pair that kept the last
+          draw from being drawn, built. A ticket's fence is waited for by a
+          thread of its own; a draw
+          into the GUI driver's texture, whose fence the driver keeps for
+          its own turns, has an empty command buffer given after it on the
+          same queue, and that one's fence waited for and let go of by the
+          thread; a kernel or a pair is posted by the thread that builds
+          it, an atomic exchange of who is to be told so the builder or the
+          asker posts, never both. 0 if it can not be: a draw that was kept
+          by the GUI's texture, not by a pair. `(gpu-notify)`, which
+          `(gpu-wait)`, `(gpu-dispatch)` and the GPU child's draws wait on.
+
         * `host_gpu_take`: a ticket let go of, waited for if not over, and
           what a read read copied out, to a str, a vector of numbers, or a
           place in the block of a buf, shared memory, `(gpu-read)`.
@@ -358,7 +393,8 @@ docs/diagrams/host_layers.cwb
           host whose GUI draws with this device: the frame is drawn where
           it is shown, nothing is read back, and its ticket has no pixels,
           `host_gpu_done` of it says when the GPU is over the draw, asked of
-          the GUI driver, whose texture and fence it is. 0 is nothing
+          the GUI driver, whose texture and fence it is, and
+          `host_gpu_notify` tells. 0 is nothing
           drawn, a pair is still being built or the GUI's texture is not
           yet to be drawn into, and -1 a frame that can not be. A frame of
           flat pairs can be drawn the rows y to y1 of it only, the last two

@@ -2160,9 +2160,25 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 	*	`(gpu-read buffer offset len | nums [buf at]) -> :nil | str | nums | buf`
 
 *	**`gpu-wait` / `gpu-take`**: A ticket of a dispatch or a draw waited
-	for, giving way to the node's other tasks, and let go of.
+	for, giving way to the node's other tasks, and let go of. Waited for
+	on mail, `(gpu-notify)`, or on a host older than 6 asked every 0.5 ms.
 
 	*	`(gpu-wait ticket) -> ticket`
+
+*	**`gpu-notify`**: A mailbox of this node told when what a handle is of
+	is over: kind 0 a ticket, its work, 1 a kernel, built or failed, 2 the
+	pair that kept the task's last `(gpu-draw)` from drawing, handle 0. A thread of the host waits for the GPU's fence, or the
+	builder says as it finishes, and posts, `src/host/events.h`; the kernel
+	mails the task a long, which waits on its mail and asks nothing. A
+	ticket is not taken till its mail comes. A draw into the GUI's texture
+	has its fence kept by the GUI driver, so an empty command buffer is
+	given after it and its fence waited for. `(gpu-wait)`,
+	`(gpu-dispatch)` and the GPU child's draws wait so: Water on one node,
+	every wait told, none asked. `:nil` if it can not be: a host older than
+	6, or a draw kept by the GUI's texture and not by a pair, which is
+	asked.
+
+	*	`(gpu-notify handle kind mbox) -> :t | :nil`
 
 *	**`gpu-kernel` / `gpu-kernel-free` / `gpu-dispatch` / `gpu-run`**:
 	Compute kernels, given to the GPU's one queue or run and waited for.

@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 31
+	:next_id 32
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,7 +19,7 @@
 					:id
 					2
 					:items
-					((:list 28)
+					((:list 29)
 						((:list 11)
 							:shape
 							:id
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							":pair_create"
+							":notify"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							":pair_destroy"
+							":pair_create"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							":picture_create"
+							":pair_destroy"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							":picture_destroy"
+							":picture_create"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							":take"
+							":picture_destroy"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							":target_create"
+							":take"
 							:font_size
 							12
 							:pos
@@ -496,7 +496,7 @@
 							:stroke
 							0
 							:text
-							":target_destroy"
+							":target_create"
 							:font_size
 							12
 							:pos
@@ -505,10 +505,30 @@
 								221.00000
 							)
 						)
-						((:list 13)
+						((:list 15)
 							:shape
 							:id
 							28
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":target_destroy"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								114.03027
+								238.00000
+							)
+						)
+						((:list 13)
+							:shape
+							:id
+							29
 							:d
 							"M 0 252 L 210.79932 252"
 							:stroke
@@ -523,7 +543,7 @@
 						((:list 17)
 							:shape
 							:id
-							29
+							30
 							:kind
 							:text
 							:fill
@@ -545,7 +565,7 @@
 						((:list 15)
 							:shape
 							:id
-							30
+							31
 							:kind
 							:text
 							:fill

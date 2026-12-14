@@ -1293,7 +1293,8 @@ which the next piece begins at: a stream fed a piece at a time, its
 loudness set each piece, a loop of an engine, follows on from one
 piece to the next. Each piece scaled by the one gain steps where the
 gain changed, a click, a crackle as an engine comes up or dies away.
-A gain that does not change is the one scale, (nums-scale)
+A gain that does not change is the one scale, (nums-scale). The gains
+are doubles; a floats is scaled by floats, the nearest single of each
 ```
 
 ### audio-remove-rpc
@@ -1320,16 +1321,17 @@ no desktop has any one there is on the machine
 (audio-stream-close-rpc handle)
 ```
 
-### audio-stream-lead
+### audio-stream-full
 
 ```code
-(audio-stream-lead rate least gap) -> frames
+(audio-stream-full rate gap) -> frames
 
-how far ahead of what is heard a stream fed once a frame is kept: two
-of the gaps between its feeds, gap microseconds the last, so a slow
-frame, the emulator's, never lets it run dry and click; least at the
-least, a fast frame's lead as it was, and half a second at the most. A
-gap of more than a second, the first feed, says nothing, least
+how far ahead of what is heard a stream fed once a frame is kept full,
+gap microseconds since its last feed: twice the lead, the lead two of
+the gaps between feeds, 75 ms at the least and half a second at the
+most. Filled at every feed, a frame that comes late, three times or
+more the last and the least, finds it still playing, not run dry, a
+click. A gap of more than a second, the first feed, says nothing
 ```
 
 ### audio-stream-left-rpc
@@ -1341,6 +1343,17 @@ how many frames of a stream are still to be played, what was written
 less what has been heard: a player keeps its pictures to its sound so
 ```
 
+### audio-stream-need
+
+```code
+(audio-stream-need handle rate gap) -> :nil | frames
+
+how many frames a stream fed once a frame wants now to be full,
+(audio-stream-full), gap microseconds since its last feed: 0 if it is,
+:nil if it is gone, no answer or none of it, when it is closed, so it is
+not kept for nothing
+```
+
 ### audio-stream-open-rpc
 
 ```code
@@ -1349,6 +1362,15 @@ less what has been heard: a player keeps its pictures to its sound so
 a stream to play as it comes, :nil if there is no room or no sound. Of
 16 bit samples, 1 or 2 channels, left first, at a rate of 8000 to
 48000; 16000 mono, +sound_rate, if not said
+```
+
+### audio-stream-put
+
+```code
+(audio-stream-put handle piece)
+
+a piece of a sound, doubles or floats, one channel or its channels'
+samples in turn, written to a stream as its 16 bit samples
 ```
 
 ### audio-stream-write-rpc
@@ -2429,6 +2451,9 @@ the least of the three fits, in the mesh's own space, stride how many
 numbers a vertex is, its x y z first, 3 if not said. The vertices
 singles, as a mesh holds them, or doubles; the bound doubles, as the
 world is
+the other tasks of the node given a turn between each of its parts,
+(task-slice): a stone's mesh is 60,000 points, and a farm's child
+baking one may be on a desktop's node
 ```
 
 ### bracket-cursors
@@ -6037,6 +6062,9 @@ fastest, then y, then z: the first at x y z, whole numbers, each
 stride on from the last, a place those times step. vals the field's
 inputs, ((name val) ...), bufs its buffers, a floats or a str each,
 in the order it has them
+a row of the grid at a time, the node's other tasks given a turn
+between, (shader-vp-run-slices): a node is shared a turn of 1 ms at a
+time
 ```
 
 ### field-load
@@ -7004,6 +7032,21 @@ or its bytes, the attrs of a vertex one after another
 (gpu-mesh-free mesh) -> :nil
 ```
 
+### gpu-notify
+
+```code
+(gpu-notify handle kind mbox) -> :t | :nil
+
+mbox, a mailbox of this node, told when what handle is of is over:
+kind 0 a ticket, its work, 1 a kernel, built or failed, 2 the pair
+that kept the last (gpu-draw) of this task from drawing, handle 0,
+asked straight after it. Each is told by a thread of the
+host, src/host/events.h, and mailed by the kernel, a long, so the task
+waits on its mail and does not ask again and again. :nil if it can not
+be: a host older than 6, or a draw kept by the GUI's texture and not by
+a pair, which is asked
+```
+
 ### gpu-pad8
 
 ```code
@@ -7128,7 +7171,8 @@ buffer, and what is drawn is read back from it
 ```code
 (gpu-wait ticket) -> ticket
 
-once the work of the ticket is over, giving way to other tasks till then
+once the work of the ticket is over, giving way to other tasks till
+then: told by the host, (gpu-notify), or else asked
 ```
 
 ### gpu-write
@@ -7451,6 +7495,16 @@ how many workers a herd of these nodes is to have
 the hash of a str with a key, HMAC of RFC 2104, 32 bytes. Only one
 who has the key can make it, or check it. A key longer than a block
 is hashed first, and one that is shorter is made up with 0.
+```
+
+### host-new?
+
+```code
+(host-new? n) -> :t | :nil
+
+is the host program of this node n or newer, as it says in the fourth
+word of (pii-host): one older has none of what came after, and one of
+before there was a fourth word is older than any
 ```
 
 ### http-body-str
@@ -13100,6 +13154,18 @@ looked up here, when it is called, and not in class/lisp/root.inc: a
 boot image of before it was written still starts
 ```
 
+### pii-post
+
+```code
+(pii-post mbox value) -> :t | :nil
+
+value mailed to mbox, a mailbox of this node, by the kernel the next
+round of its loop: what the host's own threads do to say a job is
+done, src/host/events.h, here from a task. :t if posted, :nil if too
+many wait, mbox is not of this node, or the host is older than 6. The
+mail is a long, the value
+```
+
 ### pii-rename
 
 ```code
@@ -16726,6 +16792,20 @@ made. The bufs are a str or a vector, a floats for a :float buffer,
 for each buffer, in the order the program has them, 4 bytes to an
 element, a 32 bit float or int. Nothing is bounds checked, as on a
 GPU, so each must be long enough
+```
+
+### shader-vp-run-slices
+
+```code
+(shader-vp-run-slices program native frame from to bufs slice) -> :nil
+
+as (shader-vp-run), the range run slice indexes at a time and the
+other tasks of the node given a turn between, (task-slice): a kernel
+over a grid, a plane of it at a time, the plane its natural piece. Its
+native code looks at the clock only every so many indexes, and a
+kernel whose index is heavy, the light at a place, would hold a node
+that may be a desktop's for tens of ms. The same numbers to the bit,
+each index run once
 ```
 
 ### shader-vp-vertex
@@ -22716,12 +22796,15 @@ as fit. A comment, or a blank line, starts a row
 ### task-band
 
 ```code
-(task-band :bot | :app) -> :t
+(task-band :bot | :app | :background) -> :t
 
 the band the task runs in. A bot is a task that works by itself for
 others, a Storage service, its tender, a gopher: one that is ready
-runs before any app, and after the GUI. sys/task/class.inc, where the
-numbers 4 and 5 are tk_bot_priority and tk_app_priority
+runs before any app, and after the GUI. A background task is work
+done ahead of need, a farm's child making a world a chunk at a time:
+it runs only when no app is ready, so an app's frames never wait on
+it. sys/task/class.inc, where the numbers 4, 5 and 6 are
+tk_bot_priority, tk_app_priority and tk_background_priority
 ```
 
 ### task-breathe

@@ -74,6 +74,14 @@
 				(assert-eq "each one times 3 and plus 1"
 					(gc-floats (map! (# (n2d (+ 1 (* 3 (- (!) 100))))) '() 0 gc_n))
 					(gpu-read gc_dst 0 (fill (floats) gc_n +float_0)))
+;a ticket's work said over by mail, (gpu-notify), on a host of 6
+				(when (host-new? 6)
+					(defq gc_mbox (mail-mbox) gc_t (gpu-dispatch gc_double (list gc_src gc_dst) :nil (list (/ gc_n 64) 1 1)))
+					(assert-true "the host will say when a ticket's work is over" (gpu-notify gc_t 0 gc_mbox))
+					(assert-eq "and does, by mail, a long, 1" 1 (get-long (mail-read gc_mbox) 0))
+					(gpu-take gc_t)
+					(assert-true "a kernel built, said at once" (gpu-notify gc_double 1 gc_mbox))
+					(assert-eq "by mail" 1 (get-long (mail-read gc_mbox) 0)))
 				(gpu-buffer-free gc_src)
 				(gpu-buffer-free gc_dst)
 				(gpu-kernel-free gc_double)

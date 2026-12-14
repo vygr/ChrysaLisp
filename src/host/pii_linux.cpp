@@ -24,6 +24,8 @@
 #include <spawn.h>
 #include <signal.h>
 #include <errno.h>
+//after the system headers and their defines, as in pii_windows.cpp
+#include "events.h"
 
 static char pii_path_buf[4096];
 static char pii_rmdir_buf[4096];
@@ -500,7 +502,10 @@ void pii_random(char* addr, size_t len)
 
 void pii_sleep(uint64_t usec)
 {
-	usleep(usec > 0 ? usec : 1);
+	//asleep for usec, or till a thread of the host posts, events.h: the
+	//kernel sleeps here when it has nothing to run, and a post wakes it
+	if (ev_any()) return;
+	ev_wait(usec > 0 ? usec : 1);
 }
 
 uint64_t pii_close(uint64_t fd)
@@ -618,9 +623,10 @@ int64_t pii_host(char *buf, size_t len)
 {
 	//what this host program is, "cpu abi os", as the build names them
 	//and a fourth word, how new it is: 2 has pii_kill, 3 pii_tick, 4
-	//pii_rename, 5 pii_fsync. One with no fourth word is from before there
+	//pii_rename, 5 pii_fsync, 6 pii_post and pii_events, events.h, and a
+	//sleep a post wakes. One with no fourth word is from before there
 	//was one
-	const char *s = PII_HOST_CPU " " PII_HOST_ABI " " PII_HOST_OS " 5";
+	const char *s = PII_HOST_CPU " " PII_HOST_ABI " " PII_HOST_OS " 6";
 	size_t n = strlen(s);
 	if (len == 0) return 0;
 	if (n >= len) n = len - 1;
@@ -755,6 +761,8 @@ void (*host_os_funcs[]) = {
 	(void*)pii_save,
 	(void*)pii_rename,
 	(void*)pii_fsync,
+	(void*)pii_post,
+	(void*)pii_events,
 };
 
 #endif

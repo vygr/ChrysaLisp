@@ -140,4 +140,8 @@ struct lk_shmem
 static_assert(sizeof(lk_shmem) % lk_page_size == 0, "lk_shmem size must be a multiple of lk_page_size");
 static_assert(offsetof(lk_shmem, m_chan_2) % lk_page_size == 0, "lk_shmem::m_chan_2 must be page aligned");
 
+//a value mailed to a mailbox of this node, from any thread of the host,
+//events.h: 0, or -1 if too many wait
+int64_t pii_post(uint64_t mbox, int64_t value);
+
 #endif

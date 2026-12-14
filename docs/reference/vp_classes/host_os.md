@@ -28,6 +28,8 @@ docs/reference/vp_classes/host_os.cwb
 
 ### (pii-pid) -> pid
 
+### (pii-post mbox value)
+
 ### (pii-read-char fd) -> char
 
 ### (pii-remove path)
@@ -55,6 +57,8 @@ docs/reference/vp_classes/host_os.cwb
 ### :cpus -> :nil
 
 ### :dirlist -> :nil
+
+### :events -> :nil
 
 ### :exit -> :nil
 
@@ -164,6 +168,22 @@ outputs
 :r0 = buffer length (long)
 trashes
 :r0, :d0-:d15
+```
+
+### :pii_events -> sys/pii/events
+
+```code
+inputs
+:r0 = buffer, a mailbox id and a value each (plong)
+:r1 = how many at most (ulong)
+outputs
+:r0 = how many (long)
+trashes
+:r0, :d0-:d15
+info
+the posts that wait, oldest first, taken: the kernel's each round of
+its loop, which mails each. Only a host that says it is new enough
+has this, 6, statics_sys_task_tick
 ```
 
 ### :pii_exit -> sys/pii/exit
@@ -302,6 +322,22 @@ trashes
 :r0, :d0-:d15
 info
 the process id of this node
+```
+
+### :pii_post -> sys/pii/post
+
+```code
+inputs
+:r0 = mailbox id of this node (ulong)
+:r1 = value (long)
+outputs
+:r0 = 0 if posted, else -1, too many wait (long)
+trashes
+:r0, :d0-:d15
+info
+value mailed to the mailbox by the kernel the next round of its loop,
+as the host's own threads post what they have to say, src/host/
+events.h. Only a host that says it is new enough has this, 6
 ```
 
 ### :pii_rand -> sys/pii/rand
@@ -547,6 +583,8 @@ outputs
 trashes
 :r0, :d0-:d15
 ```
+
+### :post -> :nil
 
 ### :rand -> :nil
 

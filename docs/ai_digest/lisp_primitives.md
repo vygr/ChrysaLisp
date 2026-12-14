@@ -1655,6 +1655,25 @@ Direct host operating system primitives provided by the host engine.
 
 	*	`(pii-fsync path) -> :t | :nil`
 
+*	**`pii-post`**: A value mailed to a mailbox of this node by the kernel
+	the next round of its loop, a long, as the host's own threads say a
+	job is done: a ring in the host, `src/host/events.h`, that any thread
+	posts to and the kernel takes each round, `pii_events`. A node asleep
+	with nothing to run is woken by a post at once, the host's sleep waits
+	on the ring: as near an interrupt from the host as there is. `:nil` if
+	too many wait, the mailbox is another node's, or the host is older
+	than 6.
+
+	*	`(pii-post mbox value) -> :t | :nil`
+
+*	**`host-new?`**: Is the host program of this node `n` or newer, the
+	fourth word of `(pii-host)`: 2 `pii_kill`, 3 `pii_tick`, 4
+	`pii_rename`, 5 `pii_fsync`, 6 `pii_post` and `pii_events`. What
+	`(pii-kill)`, `(pii-rename)`, `(pii-fsync)`, `(pii-post)` and
+	`(gpu-notify)` ask.
+
+	*	`(host-new? n) -> :t | :nil`
+
 *	**`pii-time`**: Reads the host high-resolution timer in microseconds.
 
 	*	`(pii-time) -> us`

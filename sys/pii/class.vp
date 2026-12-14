@@ -217,6 +217,32 @@
 	;Only a host that says it is new enough has this, 5: (pii-fsync) of
 	;sys/lisp.inc asks
 
+(gen-host-call :host_os :pii_post :post)
+	;inputs
+	;:r0 = mailbox id of this node (ulong)
+	;:r1 = value (long)
+	;outputs
+	;:r0 = 0 if posted, else -1, too many wait (long)
+	;trashes
+	;:r0, :d0-:d15
+	;info
+	;value mailed to the mailbox by the kernel the next round of its loop,
+	;as the host's own threads post what they have to say, src/host/
+	;events.h. Only a host that says it is new enough has this, 6
+
+(gen-host-call :host_os :pii_events :events)
+	;inputs
+	;:r0 = buffer, a mailbox id and a value each (plong)
+	;:r1 = how many at most (ulong)
+	;outputs
+	;:r0 = how many (long)
+	;trashes
+	;:r0, :d0-:d15
+	;info
+	;the posts that wait, oldest first, taken: the kernel's each round of
+	;its loop, which mails each. Only a host that says it is new enough
+	;has this, 6, statics_sys_task_tick
+
 (gen-host-call :host_os :pii_rand :rand)
 	;inputs
 	;:r0 = data buffer pointer (pubyte)

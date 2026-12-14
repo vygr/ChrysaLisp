@@ -17,6 +17,7 @@
 #include <SDL3/SDL.h>
 #include "sdl3_load.h"
 #include "gpu_sdl3.h"
+#include "pii.h"
 #include <stdint.h>
 #include <string.h>
 
@@ -246,6 +247,65 @@ void host_gpu_take(void *handle, void *data, uint64_t len)
 	SDL_free(t);
 }
 
+// who is told when a kernel or a pair is built, or a ticket's work is
+// over, by a post to its mailbox, pii_post of events.h, which the kernel
+// of the node mails it: the task that waits for it reads its mail, and
+// does not ask again and again. The builder posts as it finishes; one asked
+// after it has finished is posted at once. Either takes the mailbox from
+// the notify field, so the one or the other posts, never both
+
+static void notify_built(SDL_AtomicInt *notify, int64_t value)
+{
+	auto mbox = SDL_SetAtomicInt(notify, 0);
+	if (mbox) pii_post((uint64_t)(Uint32)mbox, value);
+}
+
+static void notify_when_built(SDL_AtomicInt *state, int building, SDL_AtomicInt *notify,
+	int64_t *notify_value, uint64_t mbox, int64_t value)
+{
+	// one task waits on a kernel or a pair, the one that made it
+	*notify_value = value;
+	SDL_SetAtomicInt(notify, (int)(Uint32)mbox);
+	// built already, or as this was said
+	if (SDL_GetAtomicInt(state) != building) notify_built(notify, value);
+}
+
+struct Notify
+{
+	SDL_GPUFence *fence;
+	bool own;
+	uint64_t mbox;
+	int64_t value;
+};
+
+static int SDLCALL notify_fence(void *data)
+{
+	auto n = (Notify*)data;
+	SDL_WaitForGPUFences(device, true, &n->fence, 1);
+	// a fence of its own, behind a draw into the GUI's texture, let go of
+	if (n->own) SDL_ReleaseGPUFence(device, n->fence);
+	pii_post(n->mbox, n->value);
+	SDL_free(n);
+	return 0;
+}
+
+static void notify_thread(SDL_GPUFence *fence, bool own, uint64_t mbox, int64_t value)
+{
+	auto n = (Notify*)SDL_malloc(sizeof(Notify));
+	n->fence = fence;
+	n->own = own;
+	n->mbox = mbox;
+	n->value = value;
+	auto props = SDL_CreateProperties();
+	SDL_SetPointerProperty(props, SDL_PROP_THREAD_CREATE_ENTRY_FUNCTION_POINTER, (void*)notify_fence);
+	SDL_SetStringProperty(props, SDL_PROP_THREAD_CREATE_NAME_STRING, "notify");
+	SDL_SetPointerProperty(props, SDL_PROP_THREAD_CREATE_USERDATA_POINTER, n);
+	auto thread = SDL_CreateThreadWithProperties(props);
+	SDL_DestroyProperties(props);
+	if (thread) SDL_DetachThread(thread);
+	else notify_fence(n);
+}
+
 // a kernel, built on a thread of its own
 
 enum
@@ -260,6 +320,10 @@ struct Kernel
 {
 	SDL_GPUComputePipeline *pipeline;
 	SDL_AtomicInt state;
+	// who is to be told when it is built, host_gpu_notify, a mailbox id, 0
+	// none, and the value
+	SDL_AtomicInt notify;
+	int64_t notify_value;
 	SDL_GPUComputePipelineCreateInfo info;
 	Uint8 *code;
 };
@@ -277,7 +341,9 @@ static int SDLCALL build_kernel(void *data)
 		// it was destroyed while it was being built
 		if (pipeline) SDL_ReleaseGPUComputePipeline(device, pipeline);
 		SDL_free(k);
+		return 0;
 	}
+	notify_built(&k->notify, k->notify_value);
 	return 0;
 }
 
@@ -309,6 +375,8 @@ void *host_gpu_kernel_create(const char *code, uint64_t size, const uint32_t *la
 	k->info.threadcount_y = layout[4];
 	k->info.threadcount_z = layout[5];
 	SDL_SetAtomicInt(&k->state, kernel_building);
+	SDL_SetAtomicInt(&k->notify, 0);
+	k->notify_value = 0;
 	// a driver's compiler can want a deep stack
 	auto props = SDL_CreateProperties();
 	SDL_SetPointerProperty(props, SDL_PROP_THREAD_CREATE_ENTRY_FUNCTION_POINTER, (void*)build_kernel);
@@ -480,6 +548,10 @@ struct Pair
 {
 	SDL_GPUGraphicsPipeline *pipeline;
 	SDL_AtomicInt state;
+	// who is to be told when it is built, host_gpu_notify, a mailbox id, 0
+	// none, and the value
+	SDL_AtomicInt notify;
+	int64_t notify_value;
 	SDL_GPUShaderFormat format;
 	Uint8 *vertex;
 	Uint8 *fragment;
@@ -505,6 +577,12 @@ struct Pair
 	// is drawn with, and it can be drawn some rows at a time
 	Uint8 flat;
 };
+
+// the pair that kept the last draw from being drawn, still being built, for
+// host_gpu_notify of kind 2: the task that drew asks straight after, with
+// nothing of the node's run between, so it is the one its draw met
+
+static Pair *draw_building = nullptr;
 
 static SDL_GPUShader *pair_stage(const Uint8 *code, size_t size, SDL_GPUShaderFormat format,
 	SDL_GPUShaderStage stage, const char *entry, Uint32 uniforms, Uint32 samplers)
@@ -607,7 +685,9 @@ static int SDLCALL build_pair(void *data)
 		// it was destroyed while it was being built
 		if (pipeline) SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
 		SDL_free(pair);
+		return 0;
 	}
+	notify_built(&pair->notify, pair->notify_value);
 	return 0;
 }
 
@@ -662,6 +742,8 @@ void *host_gpu_pair_create(const char *vertex, uint64_t vertex_size, const char 
 	pair->vertex_size = vertex_size;
 	pair->fragment_size = fragment_size;
 	SDL_SetAtomicInt(&pair->state, pair_building);
+	SDL_SetAtomicInt(&pair->notify, 0);
+	pair->notify_value = 0;
 	// a driver's compiler can want a deep stack
 	auto props = SDL_CreateProperties();
 	SDL_SetPointerProperty(props, SDL_PROP_THREAD_CREATE_ENTRY_FUNCTION_POINTER, (void*)build_pair);
@@ -679,6 +761,7 @@ void host_gpu_pair_destroy(void *handle)
 {
 	auto pair = (Pair*)handle;
 	if (!pair) return;
+	if (draw_building == pair) draw_building = nullptr;
 	// still being built, the thread that is building it frees it
 	if (SDL_CompareAndSwapAtomicInt(&pair->state, pair_building, pair_dropped)) return;
 	if (pair->pipeline) SDL_ReleaseGPUGraphicsPipeline(device, pair->pipeline);
@@ -927,6 +1010,7 @@ static void order_draw(SDL_GPUCommandBuffer *cmd)
 void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui, uint64_t y, uint64_t y1)
 {
 	auto failed = (void*)-1;
+	draw_building = nullptr;
 	if (!host_gpu_device() || !handle || size < 16 || gui > 2 || (gui == 1 && !gui_hooks)
 		|| host_gpu_depth_format() == SDL_GPU_TEXTUREFORMAT_INVALID) return failed;
 	struct Draw { Pair *pair; Mesh *mesh; uint64_t vlen, plen; Mesh *inst; const Uint8 *vblock, *pblock, *textures; };
@@ -955,7 +1039,11 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 		// every pair of the frame has to be built before any of it is drawn
 		auto state = d->pair ? SDL_GetAtomicInt(&d->pair->state) : pair_failed;
 		if (state != pair_building && state != pair_ready) { result = failed; break; }
-		if (state == pair_building) building = true;
+		if (state == pair_building)
+		{
+			if (!building) draw_building = d->pair;
+			building = true;
+		}
 		if (d->pair->flat) ++flats;
 		d->textures = at;
 		if ((uint64_t)(end - at) < 8 * (uint64_t)d->pair->num_textures) { result = failed; break; }
@@ -1146,6 +1234,65 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 	return result;
 }
 
+// mbox, the net id of a mailbox of this node, told value by the node's
+// kernel when what handle is of is over: kind 0 a ticket, its work, 1 a
+// kernel, built, or failed to be, 2 the pair that kept the last draw from
+// being drawn, handle unused. 1 if it will be, 0 if it can not be: of kind
+// 2, a last draw that was kept by the GUI's texture, not by a pair.
+// A ticket is not taken till its mail has come, the thread that waits for
+// it holds its fence till then. A ticket of a draw into the GUI driver's
+// texture has its fence kept by the driver, for its own turns: an empty
+// command buffer is given after it, on the same queue, done once the draw
+// is, and its fence is the one waited for, and let go of by the thread
+
+uint64_t host_gpu_notify(void *handle, uint64_t kind, const uint64_t *mbox, int64_t value)
+{
+	if (!mbox || (!handle && kind != 2)) return 0;
+	auto id = mbox[0];
+	switch (kind)
+	{
+	case 0:
+	{
+		auto t = (Ticket*)handle;
+		if (t->gui)
+		{
+			if (gui_done(t->gui))
+			{
+				pii_post(id, value);
+				return 1;
+			}
+			auto cmd = SDL_AcquireGPUCommandBuffer(device);
+			auto fence = cmd ? SDL_SubmitGPUCommandBufferAndAcquireFence(cmd) : nullptr;
+			if (!fence) return 0;
+			notify_thread(fence, true, id, value);
+			return 1;
+		}
+		if (SDL_QueryGPUFence(device, t->fence))
+		{
+			pii_post(id, value);
+			return 1;
+		}
+		notify_thread(t->fence, false, id, value);
+		return 1;
+	}
+	case 1:
+	{
+		auto k = (Kernel*)handle;
+		notify_when_built(&k->state, kernel_building, &k->notify, &k->notify_value, id, value);
+		return 1;
+	}
+	case 2:
+	{
+		if (!draw_building) return 0;
+		auto p = draw_building;
+		draw_building = nullptr;
+		notify_when_built(&p->state, pair_building, &p->notify, &p->notify_value, id, value);
+		return 1;
+	}
+	}
+	return 0;
+}
+
 void (*host_gpu_funcs[]) = {
 	(void*)host_gpu_format,
 	(void*)host_gpu_buffer_create,
@@ -1166,6 +1313,7 @@ void (*host_gpu_funcs[]) = {
 	(void*)host_gpu_target_create,
 	(void*)host_gpu_target_destroy,
 	(void*)host_gpu_draw,
+	(void*)host_gpu_notify,
 };
 
 #endif

@@ -23,6 +23,9 @@
 #include <tchar.h>
 #include <direct.h>
 #include <conio.h>
+//after the system headers and their defines: first, it put mingw's own
+//stdio in the program, 38 KB, in place of the C runtime's
+#include "events.h"
 #undef max
 
 static char pii_path_buf[4096];
@@ -473,6 +476,9 @@ void pii_random(char* addr, size_t len)
 
 void pii_sleep(uint64_t usec)
 {
+	//asleep for usec, or till a thread of the host posts, events.h: the
+	//kernel sleeps here when it has nothing to run, and a post wakes it
+	if (ev_any()) return;
 	if (usec < 300) {
 		SwitchToThread();
 		return;
@@ -488,14 +494,17 @@ void pii_sleep(uint64_t usec)
 	QueryPerformanceCounter(&start);
 	uint64_t wait_ticks = (usec * freq.QuadPart) / 1000000;
 
-	while (true) {
+	while (!ev_any()) {
 		QueryPerformanceCounter(&current);
 		uint64_t elapsed = current.QuadPart - start.QuadPart;
 		if (elapsed >= wait_ticks) break;
 
 		uint64_t remaining_usec = ((wait_ticks - elapsed) * 1000000) / freq.QuadPart;
 		if (remaining_usec > 2000) {
-			Sleep(1);
+			//a ms, or till a post
+			EV_LOCK();
+			if (!ev_count) SleepConditionVariableSRW(&ev_cond, &ev_lock, 1, 0);
+			EV_UNLOCK();
 		} else {
 			SwitchToThread();
 		}
@@ -628,9 +637,10 @@ int64_t pii_host(char *buf, size_t len)
 {
 	//what this host program is, "cpu abi os", as the build names them
 	//and a fourth word, how new it is: 2 has pii_kill, 3 pii_tick, 4
-	//pii_rename, 5 pii_fsync. One with no fourth word is from before there
+	//pii_rename, 5 pii_fsync, 6 pii_post and pii_events, events.h, and a
+	//sleep a post wakes. One with no fourth word is from before there
 	//was one
-	const char *s = PII_HOST_CPU " " PII_HOST_ABI " " PII_HOST_OS " 5";
+	const char *s = PII_HOST_CPU " " PII_HOST_ABI " " PII_HOST_OS " 6";
 	size_t n = strlen(s);
 	if (len == 0) return 0;
 	if (n >= len) n = len - 1;
@@ -745,6 +755,8 @@ void (*host_os_funcs[]) = {
 	(void*)pii_save,
 	(void*)pii_rename,
 	(void*)pii_fsync,
+	(void*)pii_post,
+	(void*)pii_events,
 };
 
 #endif

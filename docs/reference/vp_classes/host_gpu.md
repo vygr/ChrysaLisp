@@ -34,6 +34,8 @@ docs/reference/vp_classes/host_gpu.cwb
 
 ### :mesh_destroy -> :nil
 
+### :notify -> :nil
+
 ### :pair_create -> :nil
 
 ### :pair_destroy -> :nil

@@ -261,6 +261,41 @@
 
 (def-func-end)
 
+(def-method :host_os :lisp_post)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :r14, :d0-:d15
+	;info
+	;(pii-post mbox value) -> 0 | -1, value mailed to mbox, a mailbox of
+	;this node, by the kernel, as the host's own threads post. mbox is
+	;its net id, its id the first long of it, which (pii-post) of
+	;sys/lisp.inc checks is of this node
+
+	(entry :host_os :lisp_post '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 2)
+
+	(vp-push :r0)
+	(list-bind-args :r1 '(:r0 :r1) '(:str :num))
+	(assign `((:r0 ,+net_id_mbox_id)) '(:r0))
+	(call :host_os :pii_post '(:r0 :r1) '(:r0))
+	(call :num :create '(:r0) '(:r1))
+	(vp-pop :r0)
+
+	(exit :host_os :lisp_post '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(pii-post mbox value)" +error_msg_wrong_types))
+	(signature '(:str :num))
+
+(def-func-end)
+
 (def-method :host_os :lisp_exit)
 	;inputs
 	;:r0 = lisp object (ptr)

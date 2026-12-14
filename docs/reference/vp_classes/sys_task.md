@@ -48,12 +48,16 @@ trashes
 ```code
 inputs
 :r0 = task control node to defer to (ptr)
+:r1 = its band if it is the apps' or the background's, else 0 (uint)
 trashes
 :r0-:r14, :d0-:d15
 info
 restore task
 the task deferred to runs before this comes back, so whoever calls
-has nothing left in a register, whatever these few instructions use
+has nothing left in a register, whatever these few instructions use.
+The time of the turn before, to now, is charged to its band, if the
+apps' or the background's, as the kernel shares the node between
+them by time: one clock read a turn for the slice and the share
 ```
 
 ### :dump -> sys/task/dump

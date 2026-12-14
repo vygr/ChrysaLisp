@@ -141,7 +141,10 @@
 		(struct held held_size)
 		(uint ping_func held_hash)
 		;what the host says it is
-		(struct host 64))
+		(struct host 64)
+		;what the host's threads have posted, taken a few at a time
+		(struct events (* kn_events 2 +long_size))
+		(long events_n events_i))
 
 	(vp-alloc slot_size)
 	(entry :sys_kernel :kernel '((:rsp slot_argv)))
@@ -184,8 +187,9 @@
 	(call :host_os :pii_sysid `(:r0 ,+node_id_size))
 
 	;has the host the clock that is cheap to ask ? It says what it is in
-	;four words, and the fourth is how new: 3 has :pii_tick. One of
-	;fewer words is from before there was a fourth
+	;four words, and the fourth is how new: 3 has :pii_tick, 6 :pii_events.
+	;One of fewer words is from before there was a fourth. How new is kept,
+	;0 for older than 3
 	(call :host_os :pii_host '((& :rsp slot_host) 64) '(:r0))
 	(vp-lea-rcr :rsp slot_host :r2)
 	(vp-add-rr :r2 :r0)
@@ -209,7 +213,7 @@
 	(vp-xor-rr :r0 :r0)
 	(vpif '(:r4 = 3))
 		(vpif '(:r1 >= 3))
-			(vp-cpy-cr 1 :r0)
+			(vp-cpy-rr :r1 :r0)
 		(endif)
 	(endif)
 	(assign '((:rsp slot_statics)) '(:r2))
@@ -494,6 +498,35 @@
 				(call :sys_mail :free '((:rsp slot_msg)))
 			(endswitch)
 		(loop-end)
+
+		;what the host's own threads have posted, src/host/events.h, each
+		;value mailed to its mailbox of this node: a job the host did for a
+		;task said done, a frame drawn, a read made, and the task waiting on
+		;that mailbox is ready. A host older than 6 has none
+		(assign '((:rsp slot_statics)) '(:r0))
+		(assign '((:r0 statics_sys_task_tick)) '(:r0))
+		(vpif '(:r0 >= 6))
+			(loop-start)
+				(call :host_os :pii_events `((& :rsp slot_events) ,kn_events) '(:r0))
+				(breakif '(:r0 <= 0))
+				(vp-xor-rr :r1 :r1)
+				(assign '(:r0 :r1) '((:rsp slot_events_n) (:rsp slot_events_i)))
+				(loop-start)
+					(call :sys_mail :alloc `(,+long_size) '(:r0 :r1))
+					(assign '((:rsp slot_events_i)) '(:r2))
+					(vp-shl-cr 4 :r2)
+					(vp-add-rr :rsp :r2)
+					(assign `((:r2 ,slot_events) (:r2 ,(+ slot_events +long_size))) '(:r3 :r4))
+					(assign '(:r4 :r3) `((:r1 0) (:r0 ,(+ +msg_dest +net_id_mbox_id))))
+					(assign-node-id :rsp slot_node_id :r0 (+ +msg_dest +net_id_node_id) :r3 :r4)
+					(call :sys_mail :send '(:r0))
+					(assign '((:rsp slot_events_i) (:rsp slot_events_n)) '(:r0 :r1))
+					(vp-add-cr 1 :r0)
+					(assign '(:r0) '((:rsp slot_events_i)))
+				(loop-until '(:r0 >= :r1))
+				(breakif `(:r1 < ,kn_events))
+			(loop-end)
+		(endif)
 
 		;resume any ready tasks and timeouts on the timer lists
 		(call :sys_task :timer :nil '(:r0))

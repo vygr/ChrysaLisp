@@ -983,11 +983,16 @@ prompt and runs nothing.
 	count of arguments and needs nothing more. A host built before it has
 	no such entry, so the host says how new it is, the fourth word of
 	`(pii-host)`, raised by one: 2 `pii_kill`, 3 `pii_tick`, 4
-	`pii_rename`, 5 `pii_fsync`. Its Lisp is a function of `sys/lisp.inc`
-	that asks that and looks its native up as it is called,
-	`((ffi "sys/pii/lisp_rename") ...)`, as `(pii-kill)`, `(pii-rename)`
-	and `(pii-fsync)` are, not an `ffi` line of `root.inc`, so an older
-	host gives `:nil` and an image of before still starts. Then `make` in
+	`pii_rename`, 5 `pii_fsync`, 6 `pii_post` and `pii_events`. Its Lisp
+	is a function of `sys/lisp.inc` that asks `(host-new? n)` and looks
+	its native up as it is called, `((ffi "sys/pii/lisp_rename") ...)`, as
+	`(pii-kill)`, `(pii-rename)`, `(pii-fsync)` and `(pii-post)` are, not an
+	`ffi` line of `root.inc`, so an older host gives `:nil` and an image of
+	before still starts. The kernel keeps how new the host is,
+	`statics_sys_task_tick`, 0 below 3, and takes the posts only of a 6.
+	A host's thread that has something to say posts to the ring of
+	`src/host/events.h`, `pii_post`, which the GPU's file sees through
+	`pii.h`; it never calls into the VP. Then `make` in
 	the shell, `make -f Makefile.mingw`, `make all platforms boot` in one
 	session, `make docs` (and put back what it remakes of other work),
 	`make snapshot`, 2026-12-10.

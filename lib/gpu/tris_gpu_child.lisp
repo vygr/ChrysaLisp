@@ -126,10 +126,16 @@
 	; (drawn handle frame gui main) -> :nil | :gone | ticket
 	;the frame given to the GPU, tried again while a pair is being built
 	;or the GUI's texture is not yet to be drawn into. :gone if the child
-	;is told to go meanwhile, it stops waiting
+	;is told to go meanwhile, it stops waiting. Told by the host when the
+	;pair that kept it is built, (gpu-notify) of kind 2, waiting on that
+	;and on main together; the GUI's texture is asked again in a while
 	(defq out 0)
 	(while (eql 0 (setq out (gpu-draw handle frame gui)))
-		(if (mail-poll (list main)) (setq out :gone) (task-sleep 500)))
+		(cond
+			((mail-poll (list main)) (setq out :gone))
+			((gpu-notify 0 2 (defq mbox (mail-mbox)))
+				(if (= (mail-select (list main mbox)) 0) (setq out :gone) (mail-read mbox)))
+			((task-sleep 500))))
 	out)
 
 ;n draws of a job from at, each its pair, its mesh and its pictures on

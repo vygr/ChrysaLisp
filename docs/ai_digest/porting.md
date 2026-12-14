@@ -203,8 +203,19 @@ files in `src/host/` for your target OS/architecture, or adapt existing ones.
 
         * `pii_random`, `pii_sleep`.
 
+        * `pii_post`, `pii_events`, the ring of `src/host/events.h`: the
+          host file includes it once, after its system headers and their
+          defines (on Windows, first, it put mingw's own stdio in the
+          program), and its `pii_sleep` returns at once if `ev_any()`, and
+          otherwise waits on the ring, `ev_wait`, or on Windows the
+          condition variable, so a post wakes a node asleep. It uses
+          pthread, or SRWLOCK and CONDITION_VARIABLE on Windows: a new OS
+          gives its lock and wait in the same few lines.
+
+        * `pii_host`, its fourth word how new the host is, 6 with the ring.
+
     * Populate the `host_os_funcs` array with pointers to these
-      implementations.
+      implementations, in the order of `sys/pii/class.inc`, a new one last.
 
 2. **GUI Functions (`gui_myos_myarch.cpp` - Optional):**
 

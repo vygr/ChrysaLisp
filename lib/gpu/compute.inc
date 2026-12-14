@@ -25,7 +25,11 @@
 	(enum format buffer_create buffer_destroy buffer_write buffer_read done take
 		kernel_create kernel_destroy dispatch
 		pair_create pair_destroy mesh_create mesh_destroy picture_create picture_destroy
-		target_create target_destroy draw))
+		target_create target_destroy draw notify))
+
+;does the host say when the GPU is done, by mail, src/host/events.h: 6 or
+;newer. The once, it is the host the node runs on
+(defq +gpu_notifies (host-new? 6))
 
 (defun gpu-format ()
 	; (gpu-format) -> 0 | 1 | 2
@@ -56,10 +60,25 @@
 	;elements, in order after what was given before, not waited for
 	(= (gpu-call +gpu_buffer_write b offset data (gpu-bytes data) 0 0 0) 1))
 
+(defun gpu-notify (handle kind mbox)
+	; (gpu-notify handle kind mbox) -> :t | :nil
+	;mbox, a mailbox of this node, told when what handle is of is over:
+	;kind 0 a ticket, its work, 1 a kernel, built or failed, 2 the pair
+	;that kept the last (gpu-draw) of this task from drawing, handle 0,
+	;asked straight after it. Each is told by a thread of the
+	;host, src/host/events.h, and mailed by the kernel, a long, so the task
+	;waits on its mail and does not ask again and again. :nil if it can not
+	;be: a host older than 6, or a draw kept by the GUI's texture and not by
+	;a pair, which is asked
+	(and +gpu_notifies (= (gpu-call +gpu_notify handle kind mbox 1 0 0 0) 1)))
+
 (defun gpu-wait (ticket)
 	; (gpu-wait ticket) -> ticket
-	;once the work of the ticket is over, giving way to other tasks till then
-	(until (= (gpu-call +gpu_done ticket 0 0 0 0 0 0) 1) (task-sleep 500))
+	;once the work of the ticket is over, giving way to other tasks till
+	;then: told by the host, (gpu-notify), or else asked
+	(if (gpu-notify ticket 0 (defq mbox (mail-mbox)))
+		(mail-read mbox)
+		(until (= (gpu-call +gpu_done ticket 0 0 0 0 0 0) 1) (task-sleep 500)))
 	ticket)
 
 (defun gpu-take (ticket)
@@ -107,8 +126,10 @@
 	(defq bs (str-alloc (* 8 (max 1 (length buffers)))) gs (str-alloc 12))
 	(each (# (set-long bs (* (!) 8) %0)) buffers)
 	(each (# (set-int gs (* (!) 4) %0)) groups)
+	;a kernel still being built gives 0: told when it is, (gpu-notify), or
+	;else asked
 	(while (= 0 (defq ticket (gpu-call +gpu_dispatch k bs (ifn uniforms 0) (if uniforms (gpu-bytes uniforms) 0) gs 0 0)))
-		(task-sleep 500))
+		(if (gpu-notify k 1 (defq mbox (mail-mbox))) (mail-read mbox) (task-sleep 500)))
 	(if (> ticket 0) ticket))
 
 (defun gpu-run (k buffers uniforms groups)
@@ -240,7 +261,7 @@
 	data)
 
 ;module
-(export-symbols '(gpu-call gpu-format gpu-buffer gpu-buffer-free gpu-bytes gpu-write gpu-read gpu-wait gpu-take
+(export-symbols '(gpu-call gpu-format gpu-buffer gpu-buffer-free gpu-bytes gpu-write gpu-read gpu-notify gpu-wait gpu-take
 		gpu-kernel gpu-kernel-free gpu-dispatch gpu-run
 		gpu-pair gpu-pair-free gpu-mesh gpu-mesh-free gpu-picture gpu-picture-free
 		gpu-target gpu-target-free gpu-draw-frame gpu-frame-jitter gpu-draw gpu-take-pixels))
