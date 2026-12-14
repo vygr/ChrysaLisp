@@ -638,7 +638,10 @@ is done:
 	clean if VP changed, the release notes have the change, and any doc
 	that describes what changed is brought up to it. `make docs` if a
 	function's signature or a command's help changed: the documents and
-	the class diagrams, quick. `make all docs` if a diagram's script, or
+	the class diagrams, quick. It reads every `.vp` under the tree,
+	`tests/scratch` too: a copy of one kept there includes its classes by
+	paths beside itself, that are not there, and `make docs` stops on a
+	`lines!` of no stream. Keep no `.vp` in `tests/scratch` (2026-12-14). `make all docs` if a diagram's script, or
 	what a baked diagram is drawn from, changed: every diagram of
 	`docs/diagrams/`, after the bakes of their data. A diagram's script
 	draws in `lib/cwb/diagram.inc`'s palette, `+dia_blue` `+dia_green`
