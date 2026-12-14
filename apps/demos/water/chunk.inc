@@ -92,8 +92,9 @@
 
 (defun chunk-kernels ()
 	; (chunk-kernels) -> kernels
-	;the kernels, each its program and native code, for a child to make
-	;the once and keep. The field of a grid and its light are the reef's
+	;the kernels, each its program, native code and its kernel for the
+	;GPU of the node if the machine's GPU builds it in a while, else run on
+	;the CPU, (shader-gpu-kernel-tried), for a child to make the once and keep. The field of a grid and its light are the reef's
 	;field with what its caves ask of a cell read from a table of the
 	;cells near the chunk, reef_table.shader, (reef-table): each is the
 	;text of the reef's files and then its own, its main. And the
@@ -105,8 +106,10 @@
 		case_prog (shader-load "apps/demos/water/cases.shader")
 		light_prog (shader-from-text (cat reef (shader-text "apps/demos/water/light.shader")))
 		field (shader-load "apps/demos/water/field.shader"))
-	(list grid_prog (shader-vp-kernel grid_prog) case_prog (shader-vp-kernel case_prog)
-		light_prog (shader-vp-kernel light_prog) (shader-vp-func field 'water) (shader-vp-func field 'noise3)
+	(list grid_prog (shader-vp-kernel grid_prog) (shader-gpu-kernel-tried grid_prog)
+		case_prog (shader-vp-kernel case_prog)
+		light_prog (shader-vp-kernel light_prog) (shader-gpu-kernel-tried light_prog)
+		(shader-vp-func field 'water) (shader-vp-func field 'noise3)
 		(shader-vp-func field 'cave_near)
 		(list (shader-vp-func field 'junction) (shader-vp-func field 'link_open) (shader-vp-func field 'bend)
 			(shader-vp-func field 'chamber_there) (shader-vp-func field 'chamber_size))))
@@ -339,7 +342,8 @@
 	;the triangles of the surface in a chunk, cubes of them each way, each
 	;corner x y z 1, its normal, and its sun and sky, in the chunk; and the
 	;stones on its floors, none if it has no surface
-	(bind '(grid_prog grid_native case_prog case_native light_prog light_native water noise cave cells) kernels)
+	(bind '(grid_prog grid_native grid_gpu case_prog case_native light_prog light_native light_gpu
+		water noise cave cells) kernels)
 	;the edges of the triangles of the cases, to walk a span of them
 	(defq tri_seqs (list +tri_edges))
 	;the grid two places past each face, one for the cubes marched past it
@@ -358,13 +362,14 @@
 		(- (* (n2d cx) +chunk_d) (* +double_2 step)) (+ (* (n2d (inc cx)) +chunk_d) (* +double_3 step))
 		(- (* (n2d cz) +chunk_d) (* +double_2 step)) (+ (* (n2d (inc cz)) +chunk_d) (* +double_3 step))))
 	(defq reef (list (list 'reef_x0 tx) (list 'reef_z0 tz) (list 'reef_nx tnx) (list 'reef_nz tnz)))
-	;a row of the grid at a time, the node's other tasks given a turn
-	;between, (shader-vp-run-slices): the field is 3 us a place, and a
-	;node is shared a turn of 1 ms at a time
-	(shader-vp-run-slices grid_prog grid_native (shader-vp-frame grid_prog grid_native (cat (list
+;on the GPU of the node, or with none on the CPU a row of the grid at a
+	;time, the node's other tasks given a turn between, (shader-run): the
+	;field is 3 us a place on the CPU, and a node is shared a turn of 1 ms
+	;at a time
+	(shader-run grid_prog grid_native grid_gpu (cat (list
 			(list 'origin (doubles (- (* (n2d cx) +chunk_d) (* +double_2 step)) (- (* (n2d cy) +chunk_d) (* +double_2 step))
 				(- (* (n2d cz) +chunk_d) (* +double_2 step))))
-			(list 'step step) (list 'side side)) reef)) 0 n (list table grid) side)
+			(list 'step step) (list 'side side)) reef) 0 n (list table grid) side)
 	(shader-vp-run case_prog case_native (shader-vp-frame case_prog case_native (list
 			(list 'side side) (list 'cubes marched))) 0 nc (list grid cases))
 	(each! (lambda ()
@@ -378,10 +383,11 @@
 				;all rock or all water has none
 				(unless lit
 					(setq lit :t)
-					;a row at a time too, the light is 60 us a place
-					(shader-vp-run-slices light_prog light_native (shader-vp-frame light_prog light_native (cat (list
+;on the GPU too, or a row at a time on the CPU, where the light
+					;is 60 us a place
+					(shader-run light_prog light_native light_gpu (cat (list
 							(list 'origin (doubles (* (n2d cx) +chunk_d) (* (n2d cy) +chunk_d) (* (n2d cz) +chunk_d)))
-							(list 'step light_k) (list 'side light_side)) reef)) 0 (* light_side light_side light_side) (list table light) light_side))
+							(list 'step light_k) (list 'side light_side)) reef) 0 (* light_side light_side light_side) (list table light) light_side))
 				;a cube's place in the chunk, the first one a cube before it
 				(defq i (!) z (/ i (* marched marched)) rest (- i (* z marched marched)) y (/ rest marched)
 					x (- rest (* y marched)) base (+ (inc x) (* side (inc y)) (* s2 (inc z)))

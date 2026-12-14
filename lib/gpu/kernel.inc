@@ -6,19 +6,65 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././text/searching.inc")
+(import "./vp.inc")
 (import "./msl.inc")
 (import "./spirv.inc")
 (import "./compute.inc")
+(import "service/lock/app.inc")
+
+(defun shader-gpu-code (program)
+	; (shader-gpu-code program) -> :nil | (code layout)
+	;the kernel's code for this node's GPU, MSL or SPIR-V, and its layout
+	;as (gpu-kernel) takes it, :nil if it has none
+	(defq bufs (shader-buffers program) reads (length (filter (# (eql (third %0) :read)) bufs))
+		layout (list reads (- (length bufs) reads) 1 +sh_kernel_threads 1 1))
+	(case (gpu-format)
+		(1 (list (shader-msl-kernel program) layout))
+		(2 (list (shader-spirv-kernel program) layout))))
 
 (defun shader-gpu-kernel (program)
 	; (shader-gpu-kernel program) -> :nil | kernel
 	;the kernel for this node's GPU, :nil if it has none. It is built on
 	;a thread of the host, (shader-gpu-run) waits for that
-	(defq bufs (shader-buffers program) reads (length (filter (# (eql (third %0) :read)) bufs))
-		layout (list reads (- (length bufs) reads) 1 +sh_kernel_threads 1 1))
-	(case (gpu-format)
-		(1 (gpu-kernel (shader-msl-kernel program) layout))
-		(2 (gpu-kernel (shader-spirv-kernel program) layout))))
+	(if (defq code (shader-gpu-code program)) (apply (const gpu-kernel) code)))
+
+;where what each kernel tried is found out to be kept, of the machine, and
+;how long a trial of one is given, in us
+(defq +sh_ways "cache/gpu_ways/" +sh_trial_budget 60000000)
+
+(defun shader-gpu-kernel-tried (program)
+	; (shader-gpu-kernel-tried program) -> :nil | kernel
+	;the kernel for this node's GPU, if this machine's GPU builds it in a
+	;while, else :nil, and it is run on the CPU, (shader-run). A GPU's
+	;driver may take minutes and all the memory there is to build a big
+	;kernel, the Pi 4's the reef's field, and the build of it in a node can
+	;not be stopped. So the first time a machine meets a kernel it is built
+	;in a process of its own, lib/gpu/kernel_trial.lisp, one node of the
+	;machine at a time, under a lock, and that process is killed if it is
+	;not done in +sh_trial_budget: what was found is kept, of the kernel's
+	;code and the kind of GPU, cache/gpu_ways/, and every node of the
+	;machine goes by it, so a kernel is run the one way on a machine. One
+	;that was built is in the driver's own cache, and quick to build again
+	(when (defq code (shader-gpu-code program))
+		(bind '(text layout) code)
+		(defq at (cat +sh_ways (str (gpu-format)) "_" (str (hash text))) way_file (cat at ".way"))
+		(unless (pii-fstat way_file)
+			(with-lock at
+				(unless (pii-fstat way_file)
+					(save text (cat at ".code"))
+					(save (str layout) (cat at ".layout"))
+					(defq built (cat at ".built") until (+ (pii-time) +sh_trial_budget))
+					(pii-remove built)
+					;the words of the form split by tabs, as the args of a process are
+					;split at its spaces, (rack-fresh)
+					(defq tab "\t"
+						pid (pii-spawn (cat "-run (progn" tab "(def" tab "*root_env*" tab "'*env_node_solo*" tab ":t)"
+							tab "(def" tab "*root_env*" tab "'*sh_trial*" tab "{" at "})"
+							tab "(import" tab "{lib/gpu/kernel_trial.lisp}))")))
+					(while (and (> pid 0) (pii-alive pid) (< (pii-time) until)) (task-sleep 100000))
+					(and (> pid 0) (pii-alive pid) (pii-kill pid))
+					(save (if (pii-fstat built) "gpu" "cpu") way_file))))
+		(if (eql (load way_file) "gpu") (apply (const gpu-kernel) code))))
 
 (defun shader-gpu-dispatch (program kernel block from to bufs)
 	; (shader-gpu-dispatch program kernel block from to (buffer ...)) -> :nil | ticket
@@ -74,6 +120,39 @@
 				(setq from next))
 			((setq ok :nil))))
 	ok)
+
+;the pace of each kernel run by (shader-run), how many indices a piece
+(defq sh_paces (Fmap 11))
+
+(defun shader-run (program native kernel vals from to bufs &optional slice)
+	; (shader-run program native kernel ((name val) ...) from to (vector ...) [slice]) -> :t
+	;the kernel run for each index from to to, on the GPU of the node if
+	;kernel, (shader-gpu-kernel), a piece at a time, each sized to about a
+	;tick of the GUI, which shares the GPU, (shader-gpu-run-paced), the pace
+	;of each kernel kept from run to run; else native on the CPU,
+	;(shader-vp-kernel), slice indices at a time, the node's other tasks
+	;given a turn between.
+	;bufs a Lisp vector each, a floats or the like, in the order the program
+	;has its buffers: those it reads given it, those it writes written by it.
+	;A machine runs its kernels on its GPU, or on its CPU if it has none,
+	;never some of each: the two are not the same in the last places of a
+	;float, but each gives the one numbers every time
+	(defq gbufs (list) pace :nil)
+	(and kernel (not (setq pace (. sh_paces :find kernel)))
+		(. sh_paces :insert kernel (setq pace (list +sh_piece_least))))
+	(cond
+		((and kernel (progn
+				(setq gbufs (map (lambda (b) (defq g (gpu-buffer (max 4 (gpu-bytes b)))) (if g (gpu-write g 0 b)) g) bufs))
+				(every (const identity) gbufs))
+				(shader-gpu-run-paced program kernel (shader-pack program vals) from to gbufs
+					pace))
+			(each (lambda (g b (& & access)) (if (eql access :write) (gpu-read g 0 b)))
+				gbufs bufs (shader-buffers program))
+			(each (const gpu-buffer-free) gbufs))
+		(:t (each (# (if %0 (gpu-buffer-free %0))) gbufs)
+			(shader-vp-run-slices program native (shader-vp-frame program native vals) from to bufs
+				(ifn slice (- to from)))))
+	:t)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; a pixel shader as a kernel

@@ -7,7 +7,7 @@
 ;a chunk with the surface through it, 8 cubes each way: its grid 13
 (defq wr_k (chunk-kernels) +wr_d (n2d 17) wr_cubes 8 wr_side 13 wr_step (/ +wr_d (n2d wr_cubes))
 	wr_lo (# (- (* (n2d %0) +wr_d) (* +double_2 wr_step))) wr_hi (# (+ (* (n2d (inc %0)) +wr_d) (* +double_3 wr_step))))
-(bind '(wr_grid_prog wr_grid_native & & wr_light_prog wr_light_native & & & wr_cells) wr_k)
+(bind '(wr_grid_prog wr_grid_native & & & wr_light_prog wr_light_native & & & & wr_cells) wr_k)
 (bind '(wr_table wr_x0 wr_z0 wr_nx wr_nz) (reef-table wr_cells (wr_lo 4) (wr_hi 4) (wr_lo 11) (wr_hi 11)))
 (assert-true "a table of the cells round a chunk, 27 numbers a cell and level"
 	(and (> wr_nx 2) (> wr_nz 2) (= (length wr_table) (* 27 3 wr_nx wr_nz))))

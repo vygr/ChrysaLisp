@@ -5,12 +5,15 @@
 ; function (defun field :float (:vec3 p) ...), a near distance to a
 ; surface, less than 0 inside it, with what inputs and buffers it reads
 ; of its own, the numbers of a shape. It is made a kernel here, run over
-; a whole grid of places in one call of native code, lib/gpu/vp.inc, on
-; the CPU, never the GPU: the same code on every node of a machine, so a
-; place has the one value whichever task asks and whenever, and two grids
-; that share a face have the same numbers on it. A place is so many whole
-; steps from 0, worked out as the one product each way, never an origin
-; and a sum, so a place two grids share is the one sum in both.
+; a whole grid of places at once: on the GPU of the node, lib/gpu/kernel.inc,
+; and on a machine with none on the CPU, native code, lib/gpu/vp.inc, never
+; some of each. A GPU's sums are its own, quick, and differ from the CPU's
+; in the last places of a float, but the one GPU gives the one numbers
+; every time: a place has the one value whichever task asks and whenever,
+; and two grids that share a face have the same numbers on it,
+; tests/gpu/test_field_gpu.lisp. A place is so many whole steps from 0,
+; worked out as the one product each way, never an origin and a sum, so a
+; place two grids share is the one sum in both.
 ;
 ; The cubes the surface goes through, those whose corners are not all
 ; inside nor all out, are marched by the tables of surface.inc, in VP,
@@ -26,6 +29,7 @@
 
 (import "././consts/numbers.inc")
 (import "././gpu/vp.inc")
+(import "././gpu/kernel.inc")
 (import "./surface.inc")
 
 ;module
@@ -55,11 +59,13 @@
 	; (field-load file) -> field
 	;a field of a file of the shader language, and what it imports, made
 	;the kernel of a grid of it: its native code assembled the first time
-	;this CPU meets it, and kept. The once a file by a task
+	;this CPU meets it, and kept, and the kernel for the GPU of the node if
+	;it has one and the machine's GPU builds it in a while, else its grids
+	;are run on the CPU, (shader-gpu-kernel-tried). The once a file by a task
 	(defq text +field_grid_text)
 	(memoize (sym file) (progn
 		(defq program (shader-from-text (cat (shader-text file) text)))
-		(list program (shader-vp-kernel program))) 11))
+		(list program (shader-vp-kernel program) (shader-gpu-kernel-tried program))) 11))
 
 (defun field-grid (field x y z stride step side &optional vals bufs)
 	; (field-grid field x y z stride step side [vals bufs]) -> floats
@@ -68,14 +74,13 @@
 	;stride on from the last, a place those times step. vals the field's
 	;inputs, ((name val) ...), bufs its buffers, a floats or a str each,
 	;in the order it has them
-	;a row of the grid at a time, the node's other tasks given a turn
-	;between, (shader-vp-run-slices): a node is shared a turn of 1 ms at a
-	;time
-	(bind '(program native) field)
+;on the GPU of the node, or with none on the CPU a row of the grid at
+	;a time, the node's other tasks given a turn between, (shader-run)
+	(bind '(program native kernel) field)
 	(defq n (* side side side) grid (fill (floats) n +float_0))
-	(shader-vp-run-slices program native (shader-vp-frame program native (cat (list
-			(list 'field_x x) (list 'field_y y) (list 'field_z z) (list 'field_stride stride)
-			(list 'field_side side) (list 'field_step step)) (ifn vals '())))
+	(shader-run program native kernel
+		(cat (list (list 'field_x x) (list 'field_y y) (list 'field_z z) (list 'field_stride stride)
+			(list 'field_side side) (list 'field_step step)) (ifn vals '()))
 		0 n (cat (ifn bufs '()) (list grid)) side)
 	grid)
 
