@@ -197,15 +197,6 @@
 					(+audio_rpc_type +audio_type_stream_write)
 					(+audio_stream_handle handle)) data))))
 
-(defun audio-stream-lead (rate least gap)
-	; (audio-stream-lead rate least gap) -> frames
-	;how far ahead of what is heard a stream fed once a frame is kept: two
-	;of the gaps between its feeds, gap microseconds the last, so a slow
-	;frame, the emulator's, never lets it run dry and click; least at the
-	;least, a fast frame's lead as it was, and half a second at the most. A
-	;gap of more than a second, the first feed, says nothing, least
-	(if (> gap 1000000) least (max least (min (/ rate 2) (/ (* rate gap) 500000)))))
-
 ;0 1 2 ..., as long as the longest ramp made yet, (audio-ramp)
 (defq audio_ramp_base (doubles))
 
@@ -238,3 +229,32 @@
 				(+audio_rpc_type +audio_type_stream_close)
 				(+audio_remove_handle handle)))
 		(mail-read-timeout mbox)))
+
+(defun audio-stream-full (rate gap)
+	; (audio-stream-full rate gap) -> frames
+	;how far ahead of what is heard a stream fed once a frame is kept full,
+	;gap microseconds since its last feed: twice the lead, the lead two of
+	;the gaps between feeds, 75 ms at the least and half a second at the
+	;most. Filled at every feed, a frame that comes late, three times or
+	;more the last and the least, finds it still playing, not run dry, a
+	;click. A gap of more than a second, the first feed, says nothing
+	(defq least (/ (* rate 3) 40))
+	(* 2 (if (> gap 1000000) least (max least (min (/ rate 2) (/ (* rate gap) 500000))))))
+
+(defun audio-stream-need (handle rate gap)
+	; (audio-stream-need handle rate gap) -> :nil | frames
+	;how many frames a stream fed once a frame wants now to be full,
+	;(audio-stream-full), gap microseconds since its last feed: 0 if it is,
+	;:nil if it is gone, no answer or none of it, when it is closed, so it is
+	;not kept for nothing
+	(cond
+		((not (defq left (audio-stream-left-rpc handle)))
+			(audio-stream-close-rpc handle) :nil)
+		((max 0 (- (audio-stream-full rate gap) left)))))
+
+(defun audio-stream-put (handle piece)
+	; (audio-stream-put handle piece)
+	;a piece of a sound, doubles or floats, one channel or its channels'
+	;samples in turn, written to a stream as its 16 bit samples
+	(defq pcm (nums-convert piece (shorts)) bytes (* (length pcm) 2))
+	(audio-stream-write-rpc handle (obj-set (str-alloc bytes) +str_data bytes pcm)))

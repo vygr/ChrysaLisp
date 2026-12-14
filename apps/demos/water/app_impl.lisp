@@ -160,14 +160,13 @@
 	sprinting :nil pressed 0 +right_button 4 +lamp (n2d 2.4)
 	;the scooter's whine as the right button is held: its loop's samples,
 	;loaded at the start, media/sounds/engines/prop.wav, the stream it is played
-	;on, where in the loop it is, when it was last fed, its rate, the least
-	;ahead of what is heard it is kept, more as the frames are slower,
-	;(audio-stream-lead),
+	;on, where in the loop it is, when it was last fed, its rate, kept full
+	;ahead of what is heard, (audio-stream-need),
 	;how loud at most and now, eased up as the button is held and dying
 	;away after, how fast up, a second, and how fast it dies, a share a
 	;second; how loud the loop is made as it loads, and the loudness of the
 	;sounds loaded, the thud's and the sonar's
-	prop_pcm :nil prop_stream :nil prop_at 0 prop_fed 0 prop_said +double_0 +prop_rate 22050 +prop_ahead 1100
+	prop_pcm :nil prop_stream :nil prop_at 0 prop_fed 0 prop_said +double_0 +prop_rate 22050
 	+prop_loud (n2d 0.7) prop_gain +double_0 +prop_up +double_4 +prop_down (n2d 1.5) +prop_quiet (n2d 0.01)
 	+prop_peak (n2d 21000) +prop_scale (n2d 14000)
 	;a bump into the rock: its thud, media/sounds/impacts/thud.wav, played by the
@@ -903,8 +902,8 @@
 	;the scooter's whine as the right button is held, quickly up, and dying
 	;away as it is let go: written to its stream ahead of what is heard,
 	;none when it has died away, as Space's boost
-	;the lead kept, of the gap since the last frame's feed
-	(defq now (pii-time) ahead (audio-stream-lead +prop_rate +prop_ahead (- now prop_fed)))
+	;filled at every frame, (audio-stream-need)
+	(defq now (pii-time) gap (- now prop_fed))
 	(setq prop_fed now)
 	(setq prop_gain (if sprinting
 		(min +double_1 (+ prop_gain (* dt +prop_up)))
@@ -913,18 +912,16 @@
 		(unless prop_stream (setq prop_stream (audio-stream-open-rpc +prop_rate 1) prop_said +double_0))
 		(when prop_stream
 			(cond
-				((not (defq left (audio-stream-left-rpc prop_stream)))
-					(audio-stream-close-rpc prop_stream) (setq prop_stream :nil))
-				((< left ahead)
-					(defq count (- (* 2 ahead) left) long (length prop_pcm) end (+ prop_at count)
+				((not (defq count (audio-stream-need prop_stream +prop_rate gap)))
+					(setq prop_stream :nil))
+				((> count 0)
+					(defq long (length prop_pcm) end (+ prop_at count)
 						part (if (<= end long) (slice prop_pcm prop_at end)
 							(cat (slice prop_pcm prop_at -1) (slice prop_pcm 0 (- end long))))
 						;eased from as loud as the piece before ended, (audio-ramp)
-						said (* +prop_loud prop_gain prop_gain)
-						pcm (nums-convert (audio-ramp part prop_said said) (shorts))
-						bytes (* (length pcm) 2))
-					(setq prop_at (% end long) prop_said said)
-					(audio-stream-write-rpc prop_stream (obj-set (str-alloc bytes) +str_data bytes pcm)))))))
+						said (* +prop_loud prop_gain prop_gain))
+					(audio-stream-put prop_stream (audio-ramp part prop_said said))
+					(setq prop_at (% end long) prop_said said))))))
 
 (defun sub-met (key s thing way depth)
 	; (sub-met key s thing way depth)
@@ -1266,7 +1263,7 @@
 ;eye is, to tests/scratch/water/frames.log. For the Test user, a session
 ;of a test's, the app quits after a minute, to look at the log of it. The
 ;log, and the stucks so far
-(defq +frame_log :nil frame_log (if +frame_log
+(defq +frame_log :t frame_log (if +frame_log
 		(FrameLog "tests/scratch/water/frames.log" '("eye" "fish" "chunks" "draws" "render")))
 	stucks 0)
 

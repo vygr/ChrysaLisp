@@ -3657,6 +3657,28 @@ host runs under, the terminal, has to be let use the microphone.
 
 	*	`(audio-ramp piece from to) -> piece`
 
+*	**`audio-stream-need`**: How many frames a stream fed once a frame wants
+	now to be full, `gap` microseconds since its last feed: 0 if it is,
+	`:nil` if it is gone, no answer or none of it, when it is closed. The
+	feeder makes that many and writes them, `(audio-stream-put)`, at every
+	frame. Space's thrust, Water's prop and Drive's engine.
+
+	*	`(audio-stream-need handle rate gap) -> :nil | frames`
+
+*	**`audio-stream-full`**: How far ahead of what is heard a stream fed
+	once a frame is kept full: twice the lead, the lead two of the gaps
+	between feeds, 75 ms at the least, half a second at the most. Filled at
+	every feed, a frame three times late or more, 98 ms after a run of 16,
+	finds it still playing with 57 ms left, where a stream topped up only
+	below its lead ran within 9 ms of dry, a click, 14 to 20 times a minute.
+
+	*	`(audio-stream-full rate gap) -> frames`
+
+*	**`audio-stream-put`**: A piece of a sound, doubles or floats, written
+	to a stream as its 16 bit samples.
+
+	*	`(audio-stream-put handle piece)`
+
 *	**`audio-stream-close-rpc`**: The stream stopped and forgotten.
 
 	*	`(audio-stream-close-rpc handle)`

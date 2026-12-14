@@ -238,8 +238,7 @@
 	;km/h in a m/s, for the line of status
 	+kmh (n2d 3.6)
 	;the sounds, media/sounds/engines/race_*.wav and media/sounds/crowds/: their rate,
-	;the least ahead of what is heard their stream is written, more as the
-	;frames are slower, (audio-stream-lead), how loud the
+	;their stream kept full ahead of what is heard, (audio-stream-need), how loud the
 	;engine's loop is made as it loads; the engine going, how much quieter
 	;with the clutch out, how much louder in a tunnel, its echo off the
 	;walls there, how much and how many samples late; how fast its loudness
@@ -252,7 +251,7 @@
 	;edge and how high up its steps its crowd is heard from, how many
 	;samples long a stand with the longest cheer is, as long as the start's,
 	;and how many seconds the quick cheers take to rise to half as loud
-	+sfx_rate 22050 +sfx_ahead 1100 +sfx_peak (n2d 14000)
+	+sfx_rate 22050 +sfx_peak (n2d 14000)
 	+engine_loud (n2d 0.45) +engine_clutch (n2d 0.55) +engine_tunnel (n2d 1.6)
 	+echo_loud (n2d 0.45) +echo_late (n2d 1300) +sfx_follow (n2d 6)
 	+wobble (n2d 0.012) +wobble_rate (n2d 4.4) +heads_rate (n2d 1.4)
@@ -1240,8 +1239,8 @@
 	;pitch of its revs, quieter with the clutch out, at its idle as the ride
 	;is held, louder in a tunnel with its echo off the walls. Read by two
 	;heads half the loop apart, fading from one to the other, and its revs
-	;wobbling a little, so the loop is never heard come round; kept two
-	;frames ahead, of the gap since the last feed, (audio-stream-lead)
+	;wobbling a little, so the loop is never heard come round; filled at
+	;every frame, of the gap since the last feed, (audio-stream-need)
 	(defq now (pii-time) gap (- now sound_fed))
 	(setq sound_fed now)
 	(when (and engine_pcm circuit)
@@ -1257,11 +1256,10 @@
 			engine_said (list +double_0 +double_0 +double_0)))
 		(when sound_stream
 			(cond
-				((not (defq left (audio-stream-left-rpc sound_stream)))
-					;no answer, or none of it: let go of, so it is not kept for nothing
-					(audio-stream-close-rpc sound_stream) (setq sound_stream :nil))
-				((< left (defq ahead (audio-stream-lead +sfx_rate +sfx_ahead gap)))
-					(defq count (- (* 2 ahead) left) long (n2d (length engine_pcm))
+				((not (defq count (audio-stream-need sound_stream +sfx_rate gap)))
+					(setq sound_stream :nil))
+				((> count 0)
+					(defq long (n2d (length engine_pcm))
 						step (* pitch (+ +double_1 (* +wobble (sin wobble_at))))
 						fade (* +double_1/2 (+ +double_1 (sin heads_at)))
 						;each head as loud as it is now, eased from as loud as it was
@@ -1278,8 +1276,7 @@
 							(third engine_said) (third gains)))))
 					(setq engine_said gains)
 					(setq engine_at (+ engine_at (* (n2d count) step)) engine_at (- engine_at (* long (floor (/ engine_at long)))))
-					(defq pcm (nums-convert mix (shorts)) bytes (* (length pcm) 2))
-					(audio-stream-write-rpc sound_stream (obj-set (str-alloc bytes) +str_data bytes pcm)))))))
+					(audio-stream-put sound_stream mix))))))
 
 (defun gear-pitch (v g)
 	; (gear-pitch v g) -> double

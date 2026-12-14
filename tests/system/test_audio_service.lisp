@@ -40,4 +40,15 @@
 ;a longer piece after a shorter, the ramp grown for it
 (defq as_long (audio-ramp (fill (doubles) 10 +double_1) +double_0 +double_10))
 (assert-true "a longer piece after a shorter" (every (const =) as_long (map! (# (n2d (!))) '() 0 10)))
+;a stream fed once a frame kept full, (audio-stream-full): 75 ms each way
+;at the least, two gaps each way as the frames are slower, half a second
+;each way at the most, the first feed the least
+(assert-eq "a fast frame's stream full at 150 ms" 3306 (audio-stream-full 22050 16000))
+(assert-eq "a slow frame's, two gaps each way" 8820 (audio-stream-full 22050 100000))
+(assert-eq "a very slow frame's, a second at the most" 22050 (audio-stream-full 22050 900000))
+(assert-eq "the first feed's, the least" 3306 (audio-stream-full 22050 5000000))
+;a stream with no service to answer is gone, and nothing is written to it
+(defq as_before (audio-service))
+(when (not as_before)
+	(assert-eq "no service, no stream" :nil (audio-stream-need 1 22050 16000)))
 (undef (env) 'as_before 'as_key 'as_four 'as_f 'as_long)
