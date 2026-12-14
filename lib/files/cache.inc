@@ -54,15 +54,18 @@
 
 (defun cache-uses (file text)
 	; (cache-uses file text) -> paths
-	;the files a file's text imports, the shaders it loads, and the
-	;natives of the folder of one it binds them from, its lisp.vp, any
-	;form so begun, a comment's too
+	;the files a file's text imports, the shaders it loads, the fields
+	;among them, and the natives of the folder of one it binds them from,
+	;its lisp.vp, any form so begun, a comment's too
 	(reduce (lambda (out part)
 			(cond
 				((starts-with "import \q" part)
 					(push out (path-to-absolute (first (split (slice part 8 -1) "\q")) file)))
 				((starts-with "shader-load \q" part)
 					(push out (path-to-absolute (first (split (slice part 13 -1) "\q")) file)))
+				;a field of lib/mesh/field.inc, a shader too
+				((starts-with "field-load \q" part)
+					(push out (path-to-absolute (first (split (slice part 12 -1) "\q")) file)))
 				((starts-with "path-to-absolute \q" part)
 					(push out (cat (path-dir file) "/lisp.vp"))))
 			out)

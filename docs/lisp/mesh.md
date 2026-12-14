@@ -28,6 +28,7 @@ draws it with, as `lib/gpu/` draws triangles, three vertices a triangle.
 | land | `lib/mesh/land.inc` | one height a place: bounds, slopes, a mesh |
 | reduce | `lib/mesh/reduce.inc` | a height field made of fewer triangles |
 | morph | `lib/mesh/morph.inc` | levels of detail that become one another |
+| a field | `lib/mesh/field.inc` | the surface of a field written as a shader |
 | checks | `lib/mesh/check.inc` | measures of what no tool may make |
 
 Drive builds its whole world with these, `docs/apps/drive.md`, "How the
@@ -216,6 +217,72 @@ and write a line a fault, its kind, where, and how bad. A fix is judged by
 the counts across them all, kept only if they drop and it is general.
 Drive's land scanner, over thousands of circuits, is
 `docs/apps/drive.md`, "How its meshes are checked".
+
+## The surface of a field
+
+A shape that is grown, not built, a rock, a stone, a crown of leaves, is a
+field: a near distance to its surface at every place, less than 0 inside.
+`lib/mesh/field.inc` takes a field written in the shader language,
+`docs/ai_digest/shader_language.md`, a file with
+
+```vdu
+(defun field :float (:vec3 p) ...)
+```
+
+and what inputs and buffers it reads of its own, the numbers of a shape.
+It makes it a kernel and runs it over a whole grid of places in one call
+of native code, then marches the cubes the surface goes through.
+
+```vdu
+(import "lib/mesh/field.inc")
+(defq field (field-load "apps/demos/water/sandstone.shader"))
+(field-corners field size vals bufs) -> floats
+```
+
+*	`(field-load file) -> field`, the kernel of a field, its native code
+	assembled the first time a CPU meets it and kept.
+
+*	`(field-corners field size [vals bufs flat]) -> floats`, the mesh of a
+	shape in the cube -1 to 1 at `size` samples each way: its corners, x y
+	z 1 and the normal, three a triangle, as the shaders want them. `vals`
+	are the field's inputs, `((name val) ...)`, `bufs` its buffers, a floats
+	each, in the order it has them. A normal is the slope of the field at
+	the corner, of the grid, so the mesh is lit smooth with nothing welded;
+	`flat`, each triangle's own.
+
+*	`(field-grid field x y z stride step side [vals bufs]) -> floats` and
+	`(field-march grid side x y z stride step [flat]) -> floats`, the two
+	halves, for a world made a chunk at a time: the field's values at
+	`side` places each way, the first at `x y z`, whole numbers, each
+	`stride` on, a place those times `step`; and the surface through them,
+	the cubes of the grid but for the one all round, kept for the slopes.
+
+It is the same on the same machine, every node and every run, so what two
+chunks share lines up:
+
+*	The kernel is run on the CPU, by the VP back end, the same native code
+	on every node, never on the GPU, whose last bits are its own.
+
+*	A field is a function of the place and the shape's numbers alone.
+
+*	A place is so many whole steps from 0, the one product each way, never
+	an origin and a sum: a place two grids share is the one sum in both,
+	and they have the same numbers there to the bit.
+
+*	What is random of a shape, its picks, is made by Lisp of a seed,
+	`(iso-picks)`, and given to the field as its inputs and buffers; the
+	noise of a place is `lib/gpu/shaders/noise.shader`'s, whole numbers
+	permuted, exact everywhere.
+
+A buffer carries a list, a rock's cuts, a stone's beds; a shader's loop
+has a fixed end, so the field loops to the most it takes and an input says
+how many there are.
+
+A stone of Water 44 samples across, some 26,000 corners, is made in
+96 ms, where a field in Lisp asked a place at a time, `(Mesh-iso)` of an
+`(Iso-field)`, took 342: its 97,000 places 52 ms where they were 229 to
+290, and the march 44 where the cube loop and the weld were 100. Its
+basalt columns, 88 across, 300 ms where they were 2400.
 
 ## Levels of detail that morph
 

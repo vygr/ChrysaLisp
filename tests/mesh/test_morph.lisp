@@ -75,7 +75,7 @@
 			(defq at (* (!) 13))
 			(nand (eql (slice tm_got at (+ at 7)) (slice tm_own (* (!) 7) (+ (* (!) 7) 7)))
 				(eql (slice tm_got (+ at 7) (+ at 13)) (slice tm_std (+ at 7) (+ at 13)))))
-		'() 0 30)))
+		'() :nil 0 30)))
 (undef (env) 'tm_own 'tm_fine 'tm_std 'tm_ball_own 'tm_got)
 
 (defq seven (tm-corners '((1 1 1) (2 2 2))) thirteen (mesh-morph seven :nil))

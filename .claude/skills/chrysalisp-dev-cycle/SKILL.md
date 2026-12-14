@@ -793,6 +793,32 @@ for i in $(seq 1 20); do <the test wrapper> -a | tail -4; done
 
 *	For "none since the fix", count the runs after the fix.
 
+## The Whole Suite Runs On The Other Machines
+
+The M4 is for the work, and for the user's desktop: the whole suite is
+not run on it as a gate, five minutes of it a batch (2026-12-14).
+
+*	On the M4, of what changed: `check`, `forward`, `brackets`, lint, its
+	modules, `tests -a <paths>`, a hidden desktop run, and
+	`~/.ssh/cl_install.sh`.
+
+*	The whole suite, of the clone, on the x64 and the Pi:
+	`~/.ssh/cl_gate.sh [-b]`, in the background, and the work goes on. It
+	sets aside what differs between the clone and the tree, `/tmp/cl_stage`,
+	sends the clone to the two, `cl_test.sh` by `CL_TREE`, and each runs the
+	suite; `-b` when VP changed. The x64, a minute or two, is the gate, the
+	Pi follows. Its lines are in `/tmp/cl_gate.log`.
+
+*	`~/.ssh/cl_land.sh` then copies the files that were set aside to the
+	tree, for the commit: what is committed is what was tested, whatever
+	the clone has become meanwhile. The clone's later edits wait for the
+	next gate.
+
+*	A `(some! f '() 0 n)` is a test that tests nothing, bedrock: the mode
+	comes before the range, `(some! f '() :nil 0 n)`. Two asserts of
+	tests/mesh passed so for a commit (2026-12-14), found when a third
+	that should have failed did not.
+
 ## Before Any Push: Does It Install From Clean
 
 `~/.ssh/cl_install.sh` after the last commit of a batch, before it is said

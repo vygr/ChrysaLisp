@@ -116,7 +116,10 @@ and how many sub-frames, AA 4 to AA off, when the GPU draws them.
 
 * `stones.inc` and `weeds.inc`: the shapes of the stones and weed, a few
   of each kind made once at three levels of detail; `chunk.inc` says where
-  they lie. A stone's levels are 44, 22 and 11 samples across, the
+  they lie. A stone is a field written as a shader, `sandstone.shader`,
+  `columns.shader` and the library's `lib/mesh/rock.shader`, run over its
+  grid and marched by `lib/mesh/field.inc`; `stones.inc` makes its numbers
+  of its picks. A stone's levels are 44, 22 and 11 samples across, the
   columns twice that, each morphing to the next as it goes further off,
   at 20 and 45 times its size, so none pops, `lib/mesh/morph.inc`.
 

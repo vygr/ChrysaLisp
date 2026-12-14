@@ -2662,9 +2662,9 @@ written: a file's age is in seconds, so many are as old as it
 ```code
 (cache-uses file text) -> paths
 
-the files a file's text imports, the shaders it loads, and the
-natives of the folder of one it binds them from, its lisp.vp, any
-form so begun, a comment's too
+the files a file's text imports, the shaders it loads, the fields
+among them, and the natives of the folder of one it binds them from,
+its lisp.vp, any form so begun, a comment's too
 ```
 
 ### call-ask-up
@@ -5998,6 +5998,69 @@ every file and directory under a path, a directory before what is in it
 
 ```code
 the boot sectors, 12 of them, and the same again as a spare
+```
+
+### field-cases
+
+```code
+(field-cases) -> (program native)
+
+the kernel of the cases, made the once by a task
+```
+
+### field-corners
+
+```code
+(field-corners field size [vals bufs flat]) -> floats
+
+the mesh of a shape, a field in the cube -1 to 1, at size samples
+each way, as (Iso-field size) has them: its corners, x y z 1 and the
+normal, as (mesh-corners-smooth) gives those of a (Mesh-iso), or
+flat, as (mesh-corners). A sample is an odd number of steps of one
+over size from the middle, a grid of two more each way round it for
+the slopes
+```
+
+### field-grid
+
+```code
+(field-grid field x y z stride step side [vals bufs]) -> floats
+
+the field's value at each place of a grid, side of them each way, x
+fastest, then y, then z: the first at x y z, whole numbers, each
+stride on from the last, a place those times step. vals the field's
+inputs, ((name val) ...), bufs its buffers, a floats or a str each,
+in the order it has them
+```
+
+### field-load
+
+```code
+(field-load file) -> field
+
+a field of a file of the shader language, and what it imports, made
+the kernel of a grid of it: its native code assembled the first time
+this CPU meets it, and kept. The once a file by a task
+```
+
+### field-march
+
+```code
+(field-march grid side x y z stride step [flat]) -> floats
+
+the surface through a grid, (field-grid) of the same numbers, where
+its field is 0: its triangles, each corner x y z 1 and its normal,
+seven floats, as the shaders want them. The cubes marched are those
+of the grid but for the one all round, kept for the slopes; flat,
+each triangle's own normal at its three corners
+```
+
+### field-slope
+
+```code
+(field-slope grid g side s2) -> doubles
+
+the slope of the field at a place of the grid, of its neighbours
 ```
 
 ### figure-tree-changed
@@ -14699,6 +14762,32 @@ n numbers from 0 to 1 of a seed, (rnd-next)
 (rnd-unit) -> double
 
 a number from 0 to 1 of (random), the system's, of no seed
+```
+
+### rock-corners
+
+```code
+(rock-corners size seed squash cuts bites [mid chips]) -> floats
+
+the mesh of a rock, (rock-form), at size samples each way: its
+corners, x y z 1 and the normal, as the shaders want them
+```
+
+### rock-form
+
+```code
+(rock-form seed squash cuts bites [mid chips]) -> (vals bufs)
+
+a rock as its field has it, rock.shader, lib/mesh/field.inc, its
+inputs and its buffers: seed where in the noise its lumps are, a
+doubles, squash its three axes, (x y z), cuts a list of (x y z d) of
+the planes it is broken by, each a way out and how far, (iso-way), no
+more than 8, bites a list of (x y z r) of the balls taken out of it,
+no more than 8, mid how far out its lumps are, 0.55 if not said, and
+chips a list of (x y z r nx ny nz d) of the chunks cracked out of it,
+each a ball, where and how big, and a plane, a way out and how far,
+what is past the plane and in the ball taken away, no more than 16,
+none if not said
 ```
 
 ### room

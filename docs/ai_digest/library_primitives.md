@@ -1426,8 +1426,26 @@ of the maths: a `+name` is put into the code where it is used.
 
 *	**`Iso-rock`**: A rock, `lib/mesh/rock.inc`, `(Iso-rock size seed squash cuts
 	bites [mid chips])`: a ball squashed along its axes, lumped and ridged by the
-	shaders' own noise, cut by planes and bitten by balls. Space's rocks and
-	Water's boulders.
+	shaders' own noise, cut by planes and bitten by balls. Space's rocks.
+	`(rock-corners size seed squash cuts bites [mid chips]) -> floats` is
+	the same rock as a field of `lib/mesh/field.inc`, `lib/mesh/rock.shader`,
+	its corners as the shaders want them; `(rock-form ...)` its inputs and
+	buffers. Water's boulders.
+
+*	**A field as a shader**, `lib/mesh/field.inc`: a shape's field written in
+	the shader language, `(defun field :float (:vec3 p) ...)`, run as a
+	kernel over its whole grid on the CPU and marched. `docs/lisp/mesh.md`.
+
+	*	`(field-load file) -> field`.
+
+	*	`(field-corners field size [vals bufs flat]) -> floats`, the mesh
+		of a shape in the cube -1 to 1, its corners x y z 1 and the
+		normal, the field's slope, or flat.
+
+	*	`(field-grid field x y z stride step side [vals bufs]) -> floats`
+		and `(field-march grid side x y z stride step [flat]) -> floats`,
+		for a world of chunks: a place two grids share has the one value
+		in both.
 
 *	**Morph**, `lib/mesh/morph.inc`: levels of detail of one thing, each
 	corner of a finer mesh given the nearest place to it of a coarser one
