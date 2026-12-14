@@ -1941,3 +1941,322 @@
 	(signature '(:DOUBLE :DOUBLE :DOUBLE :DOUBLE :DOUBLE :DOUBLE))
 
 (def-func-end)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; points a stride apart in a doubles, their x y z the first three of each:
+; their mean and moments, their extents along three axes, and the furthest
+; of them from a place, lib/math/vector.inc. Each sum in the order the Lisp
+; it was made one with made it, a dot of three as the doubles' dot sums it
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun pts-args (points stride n end bad)
+	;the points of a doubles and its stride, a num at least 3, of the args
+	;at the regs given: n how many, end past the last, stride in bytes;
+	;to bad if not whole points or none. Trashes :r0
+	(assign `((,stride +num_value)) `(,stride))
+	(gotoif `(,stride < 3) bad)
+	(assign `((,points +array_length) (,points +array_begin)) `(,n ,points))
+	(gotoif `(,n = 0) bad)
+	(vp-cpy-rr n :r0)
+	(vp-rem-rr-u stride :r0)
+	(gotoif '(:r0 /= 0) bad)
+	(vp-div-rr-u stride n)
+	(vp-shl-cr (log2 +long_size) stride)
+	(vp-cpy-rr n end)
+	(vp-mul-rr stride end)
+	(vp-add-rr points end))
+
+(defun pts-dot (dst ax ay az bx by bz tmp)
+	;dst the dot of a and b as the doubles' dot of three sums it: 0, then
+	;each product added in turn, then its other running sums, 0, twice
+	(vp-xor-rr :r0 :r0)
+	(vp-cvt-rd :r0 dst)
+	(each (lambda (a b)
+			(vp-cpy-dd a tmp)
+			(vp-mul-dd b tmp)
+			(vp-add-dd tmp dst))
+		(list ax ay az) (list bx by bz))
+	(vp-cvt-rd :r0 tmp)
+	(vp-add-dd tmp dst)
+	(vp-add-dd tmp dst))
+
+(def-func (path-to-absolute "./vec_moments"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r7, :r13-:r14, :d0-:d15
+	;info
+	;(vec-moments points stride out) -> out
+	;the mean of the points' places and the moments of their spread round
+	;it, the 3x3 rows first, to out, a doubles of 12 or more: the first
+	;place and then each next added, times one over how many; each place
+	;less the mean, and each of the nine products of that added in turn
+
+	(vp-rdef (this args points stride out n end at) '(:r13 :r14 :r2 :r3 :r4 :r5 :r6 :r7))
+	(vp-ddef (mx my mz dx dy dz c0 c1 c2 c3 c4 c5 c6 c7 c8 t))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 3)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) `(0 ,+ptr_size ,(* 2 +ptr_size)) `(,points ,stride ,out))
+	(assign `((,out +array_length)) `(,n))
+	(gotoif `(,n < 12) 'error)
+	(pts-args points stride n end 'error)
+	(assign `((,out +array_begin)) `(,at))
+
+	;the sum of the places, the first and then each next added
+	(vp-simd vp-load-rcd `(,points) '(0 8 16) `(,mx ,my ,mz))
+	(vp-cpy-rr points out)
+	(loop-start)
+		(vp-add-rr stride out)
+		(breakif `(,out = ,end))
+		(vp-simd vp-load-rcd `(,out) '(0 8 16) `(,dx ,dy ,dz))
+		(vp-simd vp-add-dd `(,dx ,dy ,dz) `(,mx ,my ,mz))
+	(loop-end)
+	;times one over how many
+	(vp-cvt-rd n dx)
+	(vp-cpy-cr 1 n)
+	(vp-cvt-rd n t)
+	(vp-div-dd dx t)
+	(vp-simd vp-mul-dd `(,t ,t ,t) `(,mx ,my ,mz))
+	(vp-simd vp-store-drc `(,mx ,my ,mz) `(,at) '(0 8 16))
+
+	;the moments, each place less the mean, each product added in turn
+	(vp-xor-rr n n)
+	(vp-cvt-rd n c0)
+	(vp-simd vp-cpy-dd `(,c0 ,c0 ,c0 ,c0 ,c0 ,c0 ,c0 ,c0) `(,c1 ,c2 ,c3 ,c4 ,c5 ,c6 ,c7 ,c8))
+	(loop-start)
+		(vp-simd vp-load-rcd `(,points) '(0 8 16) `(,dx ,dy ,dz))
+		(vp-simd vp-sub-dd `(,mx ,my ,mz) `(,dx ,dy ,dz))
+		(each (lambda (c a b)
+				(vp-cpy-dd a t)
+				(vp-mul-dd b t)
+				(vp-add-dd t c))
+			(list c0 c1 c2 c3 c4 c5 c6 c7 c8)
+			(list dx dx dx dy dy dy dz dz dz)
+			(list dx dy dz dx dy dz dx dy dz))
+		(vp-add-rr stride points)
+	(loop-until `(,points = ,end))
+	(vp-simd vp-store-drc `(,c0 ,c1 ,c2 ,c3 ,c4 ,c5 ,c6 ,c7 ,c8) `(,at) '(24 32 40 48 56 64 72 80 88))
+
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-load-rcr :r1 (* 2 +ptr_size) :r1)
+	(class/obj/ref :r1 :r2)
+	(exit `(,this :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(vec-moments points stride out)" +error_msg_wrong_types))
+	(signature '(:doubles :num :doubles))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./vec_extents"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r7, :r13-:r14, :d0-:d13
+	;info
+	;(vec-extents points stride axes out) -> out
+	;the least and the most of the points along three axes, axes a doubles
+	;of the three, x y z each, to out, a doubles of 6 or more, the three
+	;least and the three most: of each point the dot of it with each axis,
+	;the first point's the least and most to begin with
+
+	(vp-rdef (this args points stride axes out n end) '(:r13 :r14 :r2 :r3 :r4 :r5 :r6 :r7))
+	(vp-ddef (px py pz ax ay az lx ly lz hx hy hz t d))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 4)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) `(0 ,+ptr_size ,(* 2 +ptr_size) ,(* 3 +ptr_size)) `(,points ,stride ,axes ,out))
+	(assign `((,out +array_length)) `(,n))
+	(gotoif `(,n < 6) 'error)
+	(assign `((,axes +array_length)) `(,n))
+	(gotoif `(,n < 9) 'error)
+	(pts-args points stride n end 'error)
+	(assign `((,out +array_begin) (,axes +array_begin)) `(,out ,axes))
+
+	;of the first point, the least and the most to begin with
+	(vp-simd vp-load-rcd `(,points) '(0 8 16) `(,px ,py ,pz))
+	(each (lambda (k lo hi)
+			(vp-simd vp-load-rcd `(,axes) (map (# (* (+ (* k 3) %0) 8)) '(0 1 2)) `(,ax ,ay ,az))
+			(pts-dot lo px py pz ax ay az t)
+			(vp-cpy-dd lo hi))
+		'(0 1 2) (list lx ly lz) (list hx hy hz))
+	;and of each next, the least and the most kept
+	(loop-start)
+		(vp-add-rr stride points)
+		(breakif `(,points = ,end))
+		(vp-simd vp-load-rcd `(,points) '(0 8 16) `(,px ,py ,pz))
+		(each (lambda (k lo hi)
+				(vp-simd vp-load-rcd `(,axes) (map (# (* (+ (* k 3) %0) 8)) '(0 1 2)) `(,ax ,ay ,az))
+				(pts-dot d px py pz ax ay az t)
+				(vp-min-dd d lo)
+				(vp-max-dd d hi))
+			'(0 1 2) (list lx ly lz) (list hx hy hz))
+	(loop-end)
+	(vp-simd vp-store-drc `(,lx ,ly ,lz ,hx ,hy ,hz) `(,out) '(0 8 16 24 32 40))
+
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-load-rcr :r1 (* 3 +ptr_size) :r1)
+	(class/obj/ref :r1 :r2)
+	(exit `(,this :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(vec-extents points stride axes out)" +error_msg_wrong_types))
+	(signature '(:doubles :num :doubles :doubles))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./vec_far"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :r10, :r13-:r14, :d0-:d15
+	;info
+	;(vec-far points stride at) -> double
+	;the square of the distance of the furthest of the points from at, a
+	;doubles of its x y z: of each, its way from at, the dot of that with
+	;itself, the most kept, from 0
+
+	(vp-rdef (this args points stride at n end) '(:r13 :r14 :r2 :r3 :r4 :r5 :r6))
+	(vp-ddef (ax ay az px py pz far t d))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 3)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) `(0 ,+ptr_size ,(* 2 +ptr_size)) `(,points ,stride ,at))
+	(assign `((,at +array_length)) `(,n))
+	(gotoif `(,n < 3) 'error)
+	(pts-args points stride n end 'error)
+	(assign `((,at +array_begin)) `(,at))
+	(vp-simd vp-load-rcd `(,at) '(0 8 16) `(,ax ,ay ,az))
+
+	(vp-xor-rr n n)
+	(vp-cvt-rd n far)
+	(loop-start)
+		(vp-simd vp-load-rcd `(,points) '(0 8 16) `(,px ,py ,pz))
+		(vp-simd vp-sub-dd `(,ax ,ay ,az) `(,px ,py ,pz))
+		(pts-dot d px py pz px py pz t)
+		(vp-max-dd d far)
+		(vp-add-rr stride points)
+	(loop-until `(,points = ,end))
+
+;this over the make, in a register it leaves, as curve_mix keeps it
+	(vp-cpy-rr this :r10)
+	(call :double :create `(,far) '(:r1))
+	(exit '(:r10 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(vec-far points stride at)" +error_msg_wrong_types))
+	(signature '(:doubles :num :doubles))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./vec_ritter"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r7, :r13-:r14, :d0-:d15
+	;info
+	;(vec-ritter points stride out) -> out
+	;Ritter's ball the points are in, its middle and radius to out, a
+	;doubles of 4: their box, the least and the most of each, its middle,
+	;and half its widest side; then each point in turn, one further than
+	;the radius takes the ball out to it, half the sum the radius, the
+	;middle the point less the way to it of that length. As (vec-bounds-
+	;sphere) of lib/math/vector.inc made it in Lisp
+
+	(vp-rdef (this args points stride out n end p) '(:r13 :r14 :r2 :r3 :r4 :r5 :r6 :r7))
+	(vp-ddef (lx ly lz hx hy hz cx cy cz r half px py pz rv t))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 3)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) `(0 ,+ptr_size ,(* 2 +ptr_size)) `(,points ,stride ,out))
+	(assign `((,out +array_length)) `(,n))
+	(gotoif `(,n < 4) 'error)
+	(pts-args points stride n end 'error)
+	(assign `((,out +array_begin)) `(,out))
+
+	;the box, the first point and then each, the least and the most
+	(vp-simd vp-load-rcd `(,points) '(0 8 16) `(,lx ,ly ,lz))
+	(vp-simd vp-cpy-dd `(,lx ,ly ,lz) `(,hx ,hy ,hz))
+	(vp-cpy-rr points p)
+	(loop-start)
+		(vp-simd vp-load-rcd `(,p) '(0 8 16) `(,px ,py ,pz))
+		(vp-simd vp-min-dd `(,px ,py ,pz) `(,lx ,ly ,lz))
+		(vp-simd vp-max-dd `(,px ,py ,pz) `(,hx ,hy ,hz))
+		(vp-add-rr stride p)
+	(loop-until `(,p = ,end))
+	;its middle, and half its widest side
+	(vp-cpy-cr 1 n)
+	(vp-cvt-rd n half)
+	(vp-cpy-cr 2 n)
+	(vp-cvt-rd n t)
+	(vp-div-dd t half)
+	(vp-simd vp-cpy-dd `(,lx ,ly ,lz) `(,cx ,cy ,cz))
+	(vp-simd vp-add-dd `(,hx ,hy ,hz) `(,cx ,cy ,cz))
+	(vp-simd vp-mul-dd `(,half ,half ,half) `(,cx ,cy ,cz))
+	(vp-simd vp-sub-dd `(,lx ,ly ,lz) `(,hx ,hy ,hz))
+	(vp-cpy-dd hx r)
+	(vp-max-dd hy r)
+	(vp-max-dd hz r)
+	(vp-mul-dd half r)
+
+	;each point in turn
+	(loop-start)
+		(vp-simd vp-load-rcd `(,points) '(0 8 16) `(,px ,py ,pz))
+		(vp-simd vp-sub-dd `(,cx ,cy ,cz) `(,px ,py ,pz))
+		(pts-dot rv px py pz px py pz t)
+		(vp-sqrt-dd rv rv)
+		(vpif `(,rv > ,r))
+			(vp-add-dd rv r)
+			(vp-mul-dd half r)
+			;one over the length, the way of that length, the middle
+			(vp-cpy-cr 1 n)
+			(vp-cvt-rd n t)
+			(vp-div-dd rv t)
+			(vp-simd vp-mul-dd `(,t ,t ,t) `(,px ,py ,pz))
+			(vp-simd vp-mul-dd `(,r ,r ,r) `(,px ,py ,pz))
+			(vp-simd vp-load-rcd `(,points) '(0 8 16) `(,cx ,cy ,cz))
+			(vp-simd vp-sub-dd `(,px ,py ,pz) `(,cx ,cy ,cz))
+		(endif)
+		(vp-add-rr stride points)
+	(loop-until `(,points = ,end))
+	(vp-simd vp-store-drc `(,cx ,cy ,cz ,r) `(,out) '(0 8 16 24))
+
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-load-rcr :r1 (* 2 +ptr_size) :r1)
+	(class/obj/ref :r1 :r2)
+	(exit `(,this :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(vec-ritter points stride out)" +error_msg_wrong_types))
+	(signature '(:doubles :num :doubles))
+
+(def-func-end)

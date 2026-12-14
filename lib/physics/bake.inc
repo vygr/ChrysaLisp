@@ -40,10 +40,6 @@
 	+bake_tiny (/ +double_1 (n2d 1000000000000)) +bake_sweeps 16
 	+bake_ball (* (n2d 4) (/ +double_pi (n2d 3))))
 
-(defun bake-points (verts stride)
-	; (bake-points verts stride) -> (vec3 ...)
-	(map (# (slice %0 0 3)) (partition verts stride)))
-
 (defun bake-mul (a b)
 	; (bake-mul a b) -> mat3
 	;two 3x3 matrices, rows first, multiplied
@@ -86,31 +82,27 @@
 		y (doubles (second v) (elem-get v 4) (elem-get v 7)))
 	(list x y (vec-cross-3d x y)))
 
-(defun bake-box (points axes)
-	; (bake-box points axes) -> (centre half volume)
-	;the box square to three axes the points are in: its middle, its half
-	;sizes, none less than +bake_thin of the most, and its volume
+(defun bake-box (verts stride axes)
+	; (bake-box verts stride axes) -> (centre half volume)
+	;the box square to three axes the vertices are in: its middle, its half
+	;sizes, none less than +bake_thin of the most, and its volume. Their
+	;least and most along the axes, (vec-extents)
 	(bind '(x y z) axes)
-	(defq lo (doubles +double_0 +double_0 +double_0) hi (cat lo) first_point :t)
-	(each (lambda (p)
-			(defq at (doubles (nums-dot p x) (nums-dot p y) (nums-dot p z)))
-			(cond
-				(first_point (setq lo (cat at) hi (cat at) first_point :nil))
-				(:t (nums-min lo at lo) (nums-max hi at hi))))
-		points)
-	(defq mid (nums-scale (nums-add lo hi) +double_1/2) half (nums-scale (nums-sub hi lo) +double_1/2)
+	(defq ext (vec-extents verts stride (cat x y z) (fill (doubles) 6 +double_0))
+		lo (slice ext 0 3) hi (slice ext 3 6)
+		mid (nums-scale (nums-add lo hi) +double_1/2) half (nums-scale (nums-sub hi lo) +double_1/2)
 		least (* (reduce max half +double_0) +bake_thin)
 		half (map (# (max %0 least)) half)
 		centre (nums-add (nums-add (nums-scale x (first mid)) (nums-scale y (second mid)))
 			(nums-scale z (third mid))))
 	(list centre half (* +double_8 (first half) (second half) (third half))))
 
-(defun bake-ball (points verts stride)
-	; (bake-ball points verts stride) -> (centre radius volume)
-	;the less of two balls the points are in: round the middle of their
+(defun bake-ball (verts stride)
+	; (bake-ball verts stride) -> (centre radius volume)
+	;the less of two balls the vertices are in: round the middle of their
 	;box out to the furthest, (vec-bounds-ball), and Ritter's,
 	;(vec-bounds-sphere)
-	(bind '(mid far) (vec-bounds-ball points))
+	(bind '(mid far) (vec-bounds-ball verts stride))
 	(bind '(ritter_mid ritter_r) (vec-bounds-sphere verts stride))
 	(if (< ritter_r far) (setq mid (apply (const doubles) ritter_mid) far ritter_r))
 	(list mid far (* +bake_ball far far far)))
@@ -126,24 +118,15 @@
 	;baking one may be on a desktop's node
 	(setd stride 3)
 	(if (floats?? verts) (setq verts (nums-convert verts (doubles))))
-	(defq points (bake-points verts stride) n (n2d (length points)))
-	(task-slice)
-	(defq own (bake-box points (list (doubles +double_1 +double_0 +double_0)
+	(defq own (bake-box verts stride (list (doubles +double_1 +double_0 +double_0)
 			(doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))))
 	(task-slice)
-	(defq mean (nums-scale (reduce (const nums-add) points) (recip n))
-		cov (map (const n2d) '(0 0 0 0 0 0 0 0 0)))
-	;the moments of the spread round its mean
-	(each (lambda (p)
-			(defq d (nums-sub p mean))
-			(each (lambda (rc) (elem-set cov rc (+ (elem-get cov rc)
-					(* (elem-get d (/ rc 3)) (elem-get d (% rc 3))))))
-				'(0 1 2 3 4 5 6 7 8)))
-		points)
+	;the moments of the spread round its mean, (vec-moments)
+	(defq moments (vec-moments verts stride (fill (doubles) 12 +double_0))
+		cov (map (# (elem-get moments (+ 3 %0))) '(0 1 2 3 4 5 6 7 8))
+		axes (bake-axes cov) spread (bake-box verts stride axes))
 	(task-slice)
-	(defq axes (bake-axes cov) spread (bake-box points axes))
-	(task-slice)
-	(defq ball (bake-ball points verts stride) box own turn :nil)
+	(defq ball (bake-ball verts stride) box own turn :nil)
 	(when (< (third spread) (* (third own) +bake_spread_win))
 		(setq box spread turn (apply (const quat-axes-turn) axes)))
 	(bind '(box_mid half box_volume) box)
@@ -198,15 +181,15 @@
 	(bind '(mid turn bound) (setd shape (bound-bake verts stride)))
 	(task-slice)
 	(bind '(mx my mz) mid)
-	(defq d (nums-convert verts (doubles)) far +double_0)
-	(each! (lambda ()
-			(defq i (* (!) stride) x (- (elem-get d i) mx) y (- (elem-get d (inc i)) my) z (- (elem-get d (+ i 2)) mz))
-			(setq far (max far (+ (* x x) (* y y) (* z z))))
-			(when centred
-				(elem-set verts i (n2f x))
-				(elem-set verts (inc i) (n2f y))
-				(elem-set verts (+ i 2) (n2f z))))
-		'() 0 (/ (length verts) stride))
+	;how far it reaches from its bound's middle, (vec-far)
+	(defq d (nums-convert verts (doubles)) far (vec-far d stride mid))
+	(when centred
+		(each! (lambda ()
+				(defq i (* (!) stride))
+				(elem-set verts i (n2f (- (elem-get d i) mx)))
+				(elem-set verts (inc i) (n2f (- (elem-get d (inc i)) my)))
+				(elem-set verts (+ i 2) (n2f (- (elem-get d (+ i 2)) mz))))
+			'() 0 (/ (length verts) stride)))
 	(bake-str (if centred (list (doubles +double_0 +double_0 +double_0) turn bound) shape) (sqrt far)))
 
 ;module

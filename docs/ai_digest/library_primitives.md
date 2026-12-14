@@ -1137,17 +1137,33 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(path-svg d) -> commands`
 
-*	**`vec-bounds-2d` / `vec-bounds-3d` / `vec-bounds-ball` /
-	`vec-bounds-sphere`**: Bounding
-	volume calculations.
+*	**`vec-bounds-2d` / `vec-bounds-ball` / `vec-bounds-sphere`**: Bounding
+	volume calculations. A ball of vertices a stride apart in a doubles:
+	the middle of their box out to the furthest, or Ritter's, each in VP
+	below. The bake's ball, `lib/physics/bake.inc`, and the scene's.
 
 	*	`(vec-bounds-2d paths) -> (min_v2 max_v2)`
 
-	*	`(vec-bounds-3d verts [stride]) -> (min_v3 max_v3)`
-
-	*	`(vec-bounds-ball points) -> (centre radius)`
+	*	`(vec-bounds-ball verts [stride]) -> (centre radius)`
 
 	*	`(vec-bounds-sphere verts [stride]) -> (center_v3 radius)`
+
+*	**`vec-moments` / `vec-extents` / `vec-far` / `vec-ritter`**: Points a
+	stride apart in a doubles, their x y z the first three of each, in VP,
+	`lib/math/lisp.vp`, each sum in the order the Lisp they replaced made
+	it: their mean and the moments of their spread, the 3x3 whose axes
+	they spread along most; their least and most along three axes, the
+	dot of each with each; the square of the furthest from a place; and
+	Ritter's ball. The bake of a mesh is made of them, the columns stone's
+	141 ms in 20 where it was Lisp.
+
+	*	`(vec-moments points stride out) -> out`, 12: the mean, the nine
+
+	*	`(vec-extents points stride axes out) -> out`, 6: least, most
+
+	*	`(vec-far points stride at) -> double`
+
+	*	`(vec-ritter points stride out) -> out`, 4: middle, radius
 
 *	**`vec-point-in-polygon`**: Tests if a 2D point is enclosed by a polygon.
 

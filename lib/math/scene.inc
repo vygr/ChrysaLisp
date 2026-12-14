@@ -124,7 +124,7 @@
 	; (mesh-ball mesh) -> (centre radius)
 	;a ball that the mesh is inside, the middle of its box and how far
 	;the furthest vertex is from there
-	(bind '(centre far) (vec-bounds-ball (partition (nums-convert (. mesh :get_verts) (doubles)) +vec4_size)))
+	(bind '(centre far) (vec-bounds-ball (nums-convert (. mesh :get_verts) (doubles)) +vec4_size))
 	(list (cat (slice centre 0 3) (doubles +double_1)) far))
 
 (defun ball-rows (centre radius mat4x4_obj mat4x4_frust height)

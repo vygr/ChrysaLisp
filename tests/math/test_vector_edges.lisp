@@ -220,8 +220,34 @@
 (assert-true "lerp a quarter" (eql (vec-lerp ve_x ve_y +double_1/4) (doubles (const (n2d 0.75)) +double_1/4 +double_0)))
 (assert-true "lerp into its own first" (eql (vec-lerp (defq ve_in (cat ve_x)) ve_y +double_1/4 ve_in) (vec-lerp ve_x ve_y +double_1/4)))
 
-;a ball a list of points is in: the middle of their box, out to the furthest
-(defq ve_ball (vec-bounds-ball (list (doubles +double_0 +double_0 +double_0) (doubles +double_4 +double_0 +double_0)
-	(doubles +double_2 +double_3 +double_0))))
+;a ball points are in: the middle of their box, out to the furthest
+(defq ve_ball (vec-bounds-ball (doubles +double_0 +double_0 +double_0 +double_4 +double_0 +double_0
+	+double_2 +double_3 +double_0)))
 (assert-true "its middle the box's" (every (const =) (first ve_ball) (doubles +double_2 (const (n2d 1.5)) +double_0)))
 (assert-true "out to the furthest" (= (second ve_ball) (const (n2d 2.5))))
+
+;the natives of points a stride apart, lib/math/lisp.vp: of three points,
+;two numbers more each, their mean and moments, extents, furthest and ball
+(defq ve_pts (doubles +double_0 +double_0 +double_0 +double_1 +double_1
+	+double_4 +double_0 +double_0 +double_1 +double_1
+	+double_2 +double_3 +double_0 +double_1 +double_1))
+(defq ve_m (vec-moments ve_pts 5 (fill (doubles) 12 +double_0)))
+(assert-true "the mean of the places" (every (const =) (slice ve_m 0 3) (doubles +double_2 +double_1 +double_0)))
+(assert-true "the moments round it, x x the spread of x" (= (elem-get ve_m 3) +double_8))
+(assert-true "x y and y x the same" (= (elem-get ve_m 4) (elem-get ve_m 6)))
+(defq ve_e (vec-extents ve_pts 5 (doubles +double_1 +double_0 +double_0 +double_0 +double_1 +double_0
+	+double_0 +double_0 +double_1) (fill (doubles) 6 +double_0)))
+(assert-true "the least and most each way" (every (const =) ve_e
+	(doubles +double_0 +double_0 +double_0 +double_4 +double_3 +double_0)))
+(assert-true "the furthest from a place, squared" (= (vec-far ve_pts 5 (doubles +double_0 +double_0 +double_0)) (const (n2d 16))))
+(assert-true "Ritter's ball holds them all"
+	(every (lambda (i) (<= (vec-length (vec-sub (slice ve_pts (* i 5) (+ (* i 5) 3)) (first (vec-bounds-sphere ve_pts 5))))
+			(+ (second (vec-bounds-sphere ve_pts 5)) (const (/ +double_1 (n2d 1000000))))))
+		'(0 1 2)))
+;each refuses what is not whole points, a stride under 3, an out too short
+(assert-error "a stride under three" (vec-moments ve_pts 2 (fill (doubles) 12 +double_0)) {wrong_types})
+(assert-error "not whole points" (vec-far ve_pts 4 (doubles +double_0 +double_0 +double_0)) {wrong_types})
+(assert-error "none" (vec-ritter (doubles) 3 (fill (doubles) 4 +double_0)) {wrong_types})
+(assert-error "an out too short" (vec-extents ve_pts 5 ve_pts (fill (doubles) 5 +double_0)) {wrong_types})
+(assert-error "axes too few" (vec-extents ve_pts 5 (doubles +double_1) (fill (doubles) 6 +double_0)) {wrong_types})
+(undef (env) 've_pts 've_m 've_e)

@@ -147,6 +147,31 @@
 (defun vec-det ((x1 y1) (x2 y2))
 	(- (* x1 y2) (* y1 x2)))
 
+(ffi "lib/math/vec_moments" vec-moments)
+; (vec-moments points stride out) -> out
+;of points a stride apart in a doubles, their x y z the first three of
+;each: the mean of their places and the moments of their spread round it,
+;the 3x3 rows first, to out, a doubles of 12, the mean and then the nine.
+;The axes they spread along most are those of the nine, lib/physics/
+;bake.inc. In VP, lib/math/lisp.vp
+
+(ffi "lib/math/vec_extents" vec-extents)
+; (vec-extents points stride axes out) -> out
+;the least and the most of points a stride apart in a doubles along three
+;axes, axes a doubles of the three, x y z each: the dot of each point with
+;each axis, to out, a doubles of 6, the three least and the three most.
+;In VP, lib/math/lisp.vp
+
+(ffi "lib/math/vec_far" vec-far)
+; (vec-far points stride at) -> double
+;the square of the distance of the furthest of points a stride apart in a
+;doubles from at, a doubles of x y z, 0 for none further. In VP
+
+(ffi "lib/math/vec_ritter" vec-ritter)
+; (vec-ritter points stride out) -> out
+;Ritter's ball points a stride apart in a doubles are in, its middle and
+;radius to out, a doubles of 4, (vec-bounds-sphere). In VP
+
 (ffi "class/nums/lisp_cross" nums-cross)
 ; (nums-cross nums nums [nums]) -> nums
 ;the cross product of each vec3 of the first with that of the second, a
@@ -230,41 +255,30 @@
 					(vec-max %0 max_v max_v)) (partition %0 2))) paths)
 	(list min_v max_v))
 
-(defun vec-bounds-3d (verts &optional stride)
-	; (vec-bounds-3d verts [stride]) -> (min_v3 max_v3)
+(defun vec-bounds-ball (verts &optional stride)
+	; (vec-bounds-ball verts [stride]) -> (centre radius)
+	;a ball vertices a stride apart in a doubles are in, x y z the first
+	;three of each: the middle of their box, out to the furthest of them,
+	;(vec-extents) and (vec-far)
 	(setd stride +vec3_size)
-	(defq min_v (slice verts 0 +vec3_size) max_v (cat min_v))
-	(each (# (if (> stride +vec3_size)
-				(setq %0 (slice %0 0 +vec3_size)))
-			(vec-min %0 min_v min_v)
-			(vec-max %0 max_v max_v)) (partition verts stride))
-	(list min_v max_v))
-
-(defun vec-bounds-ball (points)
-	; (vec-bounds-ball points) -> (centre radius)
-	;a ball a list of points is in, each a vector, doubles or floats: the
-	;middle of their box, out to the furthest of them
-	(defq lo (reduce (const nums-min) points) hi (reduce (const nums-max) points)
-		centre (vec-scale (vec-add lo hi) (if (floats?? lo) +float_1/2 +double_1/2)) far (- (first lo) (first lo)))
-	(each (# (defq d (vec-sub %0 centre)) (setq far (max far (vec-dot d d)))) points)
-	(list centre (sqrt far)))
+	(defq ext (vec-extents verts stride (const (doubles +double_1 +double_0 +double_0 +double_0 +double_1
+			+double_0 +double_0 +double_0 +double_1)) (fill (doubles) 6 +double_0))
+		centre (vec-scale (vec-add (slice ext 0 3) (slice ext 3 6)) +double_1/2))
+	(list centre (sqrt (vec-far verts stride centre))))
 
 (defun vec-bounds-sphere (verts &optional stride)
 	; (vec-bounds-sphere verts [stride]) -> (center_v3 radius)
-	;of the class of verts, doubles or floats, a half of that class
+	;Ritter's ball the vertices are in, of the class of verts: their box's
+	;middle and half its widest side, then each in turn, one further out
+	;taking the ball out to it, (vec-ritter), in doubles, a floats made
+	;doubles first and its answer singles
 	(setd stride +vec3_size)
-	(bind '(min_v max_v) (vec-bounds-3d verts stride))
-	(defq half (if (floats?? verts) +float_1/2 +double_1/2)
-		center (vec-scale (vec-add min_v max_v) half)
-		radius (* (reduce max (vec-sub max_v min_v)) half))
-	(each (# (if (> stride +vec3_size)
-				(setq %0 (slice %0 0 +vec3_size)))
-			(defq pv (vec-sub %0 center) rv (vec-length pv))
-			(when (> rv radius)
-				(setq radius (* (+ radius rv) half))
-				(vec-sub %0 (vec-scale (vec-norm pv) radius pv) center)))
-		(partition verts stride))
-	(list center radius))
+	(defq single (floats?? verts)
+		out (vec-ritter (if single (nums-convert verts (doubles)) verts) stride (fill (doubles) 4 +double_0))
+		center (slice out 0 3))
+	(if single
+		(list (nums-convert center (floats)) (n2f (elem-get out 3)))
+		(list center (elem-get out 3))))
 
 (defun vec-point-in-polygon (p paths winding_mode)
 	; (vec-point-in-polygon p paths winding_mode) -> :t | :nil
