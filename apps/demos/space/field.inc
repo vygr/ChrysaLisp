@@ -17,7 +17,7 @@
 ;the buoys. A rock meets both, a buoy only the rocks, a rock's pull finds
 ;the rocks
 (bits +type 0
-	(bit rock buoy ship))
+	(bit rock buoy ship visitor))
 
 ;module
 (env-push)
@@ -416,7 +416,8 @@
 	;buoys-shaped. Two rocks that touch are the field's,
 	;rocks-met, and what is in a pull gathered, rocks-collide; a rock and a buoy the
 	;world's own bounce and shove. Both meet a thing of +type_ship too, the
-	;app's ship, a thing of this world of a kind and a handler of the app's
+	;app's ship, and of +type_visitor, its visitor, things of this world of
+	;kinds and handlers of the app's
 	(unless (and physics (not again) (eql (first physics_of) rocks) (eql (second physics_of) buoys))
 		(setq physics (Physics +field_round (/ +field (n2d +fine_side)) +meet_parts)
 			physics_of (list rocks buoys) mover (. physics :mover))
@@ -425,13 +426,13 @@
 		(setq pull_pairs (. physics :gather :pull :rock))
 		(each (lambda ((at drift bulk kind spin & shove))
 				(defq i (. physics :add :rock at (rock-shape kind) :scale bulk :drift drift :spin spin :shove shove
-					:type +type_rock :mask (const (bit-mask +type_rock +type_buoy +type_ship))))
+					:type +type_rock :mask (const (bit-mask +type_rock +type_buoy +type_ship +type_visitor))))
 				(rock-body i bulk)
 				(if (>= bulk +pull_least) (rock-pull i)))
 			rocks)
 		(each (lambda ((at drift &ignore) buoy)
 				(. physics :add :buoy at (list :sphere +double_1) :drift drift :shove (elem-get buoy 9)
-					:mass (* +big_least +big_least +big_least) :type +type_buoy :mask (const (bit-mask +type_rock +type_ship))
+					:mass (* +big_least +big_least +big_least) :type +type_buoy :mask (const (bit-mask +type_rock +type_ship +type_visitor))
 					:pull (* +buoy_pull +buoy_pull +buoy_pull))
 				(buoy-follow (!)))
 			buoys buoys))

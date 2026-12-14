@@ -137,7 +137,9 @@
 		:fixed (Fmap 31) :ground :nil :gathers (list) :every (ifn every 1) :steps 0
 		;what the author has a thing carry, (:info); each body's body of the
 		;Mover, for the sweep to bounce what meets with no handler
-		:infos (list) :movers (nums))
+		:infos (list) :movers (nums)
+		;the two bodies of the Collide a handler is being told of, (:met)
+		:met (nums 0 0))
 	(.-> (get :collide this) (:every_new (get :every this)) (:bounces (. (get :mover this) :block) (get :movers this)))
 
 	(defmethod :mover () (get :mover this))
@@ -199,9 +201,8 @@
 
 	(defmethod :remove (thing)
 		; (. physics :remove thing) -> physics
-		;its body and its senses no longer of those that are swept
-		(def this :bodied (- (get :bodied this) (length (. this :senses thing))
-			(if (elem-get (get :bodies this) thing) 1 0)))
+		;its body, its parts and its senses no longer of those that are swept
+		(def this :bodied (- (get :bodied this) (length (. (get :collide this) :bodies thing))))
 		(. (get :collide this) :detach thing)
 		(. (get :mover this) :remove thing)
 		(elem-set (get :kinds this) thing :nil)
@@ -250,6 +251,52 @@
 					(cat (list (first bound)) (map! (# (* %0 scale)) (list bound) 1 -1))))
 			((. this :shape thing shape scale)))
 		this)
+
+	(defmethod :part (thing bound &optional turn)
+		; (. physics :part thing bound [turn]) -> part
+		;one more body of a thing, a bound, (:sphere r) or (:box hx hy hz),
+		;turned if said, that the author places, (:part_at): a thing of
+		;several shapes that move within it, a craft's hull and its rings,
+		;each where its own matrix has it, the thing itself of no shape,
+		;:nil, or of one. Of the thing's kind, type, mask and every: what
+		;meets a part meets the thing, the handler of its kind told, and
+		;which part it was is (:met), for a hit off the thing's middle to
+		;turn it; its parts never meet each other. At the thing's place
+		;till it is placed. Its body's number, to place it by and (:unpart)
+		(defq form (elem-get (get :forms this) thing) world (get :collide this)
+			id (. world :attach thing (cat (. (get :mover this) :place thing)) :nil bound
+				(elem-get form 5) :nil turn :nil (third form)))
+		(if (elem-get form 6) (. world :every id (elem-get form 6)))
+		(physics-body-kind this id (elem-get (get :kinds this) thing) thing)
+		(def this :bodied (inc (get :bodied this)))
+		id)
+
+	(defmethod :part_at (part centre &optional turn bound)
+		; (. physics :part_at part centre [turn bound]) -> physics
+		;a part where it is now, its middle, held, and its turn, a
+		;quaternion, if it has one, and of another bound, if said: placed
+		;by the author each step it moves, as its matrix has it
+		(defq world (get :collide this))
+		(if bound (. world :reshape part bound))
+		(if turn (. world :turn part turn))
+		(. world :move part centre)
+		this)
+
+	(defmethod :unpart (part)
+		; (. physics :unpart part) -> physics
+		;a part let go of, its body's number as (:part) gave it
+		(. (get :collide this) :remove part)
+		(def this :bodied (dec (get :bodied this)))
+		this)
+
+	(defmethod :met ()
+		; (. physics :met) -> nums
+		;asked by a handler, (:on), as it is told: the two bodies of the
+		;Collide that met, its first thing's first, a thing's own, a
+		;sense's, or a part's, (:part), to tell which part of a thing it
+		;was, and where it is, (. collide :centre), and how far it
+		;reaches, (. collide :reach). The same nums each time
+		(get :met this))
 
 	(defmethod :sense (thing kind reach &optional mask every)
 		; (. physics :sense thing kind reach [mask every]) -> id
@@ -392,13 +439,18 @@
 		;with no thing that moves of a body or a sense: the fixed never meet
 		;each other
 		(defq table (get :table this) body_kinds (get :body_kinds this) things (get :things this)
-			nk (length (get :names this)))
+			nk (length (get :names this)) met (get :met this))
 		(each (const clear) (get :gathers this))
 		(each (lambda ((a b depth way stands))
-				;each by its thing, a fixed thing its own number, its body's
+				;each by its thing, a fixed thing its own number, its body's;
+				;and the bodies themselves kept, the handler's first first,
+				;for one that asks which part of a thing it was, (:met)
 				(bind '(fnc other) (elem-get table (+ (* (elem-get body_kinds a) nk) (elem-get body_kinds b))))
-				(if other (fnc (elem-get things b) (elem-get things a) (nums-scale way +double_-1) depth stands)
-					(fnc (elem-get things a) (elem-get things b) way depth stands)))
+				(cond
+					(other (elem-set met 0 b) (elem-set met 1 a)
+						(fnc (elem-get things b) (elem-get things a) (nums-scale way +double_-1) depth stands))
+					(:t (elem-set met 0 a) (elem-set met 1 b)
+						(fnc (elem-get things a) (elem-get things b) way depth stands))))
 			(if (> (get :bodied this) 0) (. (get :collide this) :pairs) '()))
 		this)
 

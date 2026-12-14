@@ -176,6 +176,18 @@ with no thing that moves of a body or a sense: the fixed never meet
 each other
 ```
 
+### :met
+
+```code
+(. physics :met) -> nums
+
+asked by a handler, (:on), as it is told: the two bodies of the
+Collide that met, its first thing's first, a thing's own, a
+sense's, or a part's, (:part), to tell which part of a thing it
+was, and where it is, (. collide :centre), and how far it
+reaches, (. collide :reach). The same nums each time
+```
+
 ### :move
 
 ```code
@@ -210,6 +222,32 @@ shoves; :nil the Mover's hit, a bounce and a shove apart, as for two
 kinds with no handler. A kind may be a sense's
 ```
 
+### :part
+
+```code
+(. physics :part thing bound [turn]) -> part
+
+one more body of a thing, a bound, (:sphere r) or (:box hx hy hz),
+turned if said, that the author places, (:part_at): a thing of
+several shapes that move within it, a craft's hull and its rings,
+each where its own matrix has it, the thing itself of no shape,
+:nil, or of one. Of the thing's kind, type, mask and every: what
+meets a part meets the thing, the handler of its kind told, and
+which part it was is (:met), for a hit off the thing's middle to
+turn it; its parts never meet each other. At the thing's place
+till it is placed. Its body's number, to place it by and (:unpart)
+```
+
+### :part_at
+
+```code
+(. physics :part_at part centre [turn bound]) -> physics
+
+a part where it is now, its middle, held, and its turn, a
+quaternion, if it has one, and of another bound, if said: placed
+by the author each step it moves, as its matrix has it
+```
+
 ### :reach
 
 ```code
@@ -224,7 +262,7 @@ it is turned: what a handler gives the Mover's hit of each
 ```code
 (. physics :remove thing) -> physics
 
-its body and its senses no longer of those that are swept
+its body, its parts and its senses no longer of those that are swept
 ```
 
 ### :scale
@@ -281,6 +319,14 @@ the handler of their kinds, (:meet)
 (. physics :unfix group) -> physics
 
 all the fixed things of a group gone, a chunk let go of
+```
+
+### :unpart
+
+```code
+(. physics :unpart part) -> physics
+
+a part let go of, its body's number as (:part) gave it
 ```
 
 ### :unsense

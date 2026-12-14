@@ -79,9 +79,13 @@
 	;it looks at, how bright its beam, till when it flashes red, the side it
 	;keeps station on, where it made for last, its up, whether it came from
 	;a side or above or below, the size of its rock when it chose it, and
-	;its body of the field's mover
+	;its thing of the field's world; its parts' bodies there, how many of
+	;its parts had come when they were made, what the world's sweep has
+	;told it touches since it was last hit off them, and the world its
+	;handlers are of
 	visitor :nil visit_phase :away visit_next 0 visit_at :nil visit_way :nil visit_until 0 visit_rock :nil
-	visit_beam +double_0 visit_alarm 0 visit_side +double_1 visit_goal :nil visit_up :nil visit_across :t visit_bulk +double_0 visit_body :nil)
+	visit_beam +double_0 visit_alarm 0 visit_side +double_1 visit_goal :nil visit_up :nil visit_across :t visit_bulk +double_0 visit_body :nil
+	visit_bodies (list) visit_parts_had -1 visit_met (list) visit_world :nil)
 
 (defun rgb (r g b)
 	; (rgb r g b) -> doubles
@@ -136,6 +140,17 @@
 	;so long from now, at random
 	(+ (pii-time) least (random more)))
 
+(defun visit-met (v thing way depth stands)
+	; (visit-met v thing way depth stands)
+	;a rock or a buoy the world says a part of the visitor touches this
+	;step, how deep and the way to it: kept for the frame to hit it off,
+	;visitor-step, with how far the part reaches and where it is from the
+	;visitor's middle, the arm of the hit, none of the ball it is till its
+	;parts have come
+	(defq collide (. (field-physics) :collide) part (first (. (field-physics) :met)))
+	(push visit_met (list thing depth way (. collide :reach part)
+		(if (> visit_parts_had 0) (nums-sub (. collide :centre part) visit_at)))))
+
 (defun visit-start (eye forward right up)
 	; (visit-start eye forward right up)
 	;a visitor out of the dark, far ahead and off to a side
@@ -149,11 +164,34 @@
 		visit_way (vec-norm (nums-sub eye visit_at)) visit_phase :come visit_beam +double_0 visit_alarm 0 visit_goal :nil
 		visit_until (+ (pii-time) +come_long)
 		visit_up (cat up)
-		;its body of the field's mover, moved as it steers, set wobbling by a
-		;hit off its middle
-		visit_body (. (field-mover) :add (cat visit_at) :nil
-			(doubles +double_0 +double_0 +double_0 +double_1 +double_0 +double_0 +double_0)))
-	(. mover :set visit_body :mass +visitor_mass :rate +visitor_shove :gyre (* (get :size visitor) +visitor_gyre)))
+		;a thing of the field's world, moved as it steers, set wobbling by a
+		;hit off its middle: of no shape of its own, its parts bodies of it,
+		;visit-place, met every step with the rocks and buoys they touch,
+		;which the world's sweep tells of, visit-met
+		visit_body (. (field-physics) :add :visitor (cat visit_at) :nil
+			:spin (doubles +double_0 +double_0 +double_0 +double_1 +double_0 +double_0 +double_0)
+			:type +type_visitor :mask (const (bit-mask +type_rock +type_buoy)) :every 1
+			:mass +visitor_mass :rate +visitor_shove :gyre (* (get :size visitor) +visitor_gyre))
+		visit_bodies (list) visit_parts_had -1 visit_met (list))
+	(unless (eql visit_world (field-physics))
+		(setq visit_world (field-physics))
+		(. visit_world :on :visitor :rock (const visit-met))
+		(. visit_world :on :visitor :buoy (const visit-met))))
+
+(defun visit-place (parts reach)
+	; (visit-place parts reach)
+	;its parts in the world, each a part of its thing, lib/physics, where
+	;it is now and as it is turned, (visit-parts), for the world's sweep
+	;to meet; a ball round it, as far as reach, till its parts' meshes
+	;have come. Made again when how many have come changes
+	(defq world (field-physics))
+	(unless (= visit_parts_had (length parts))
+		(each (# (. world :unpart %0)) visit_bodies)
+		(setq visit_parts_had (length parts)
+			visit_bodies (if (empty? parts) (list (. world :part visit_body (list :sphere reach)))
+				(map (lambda ((centre turn bound)) (. world :part visit_body bound turn)) parts))))
+	(if (empty? parts) (. world :part_at (first visit_bodies) (cat visit_at))
+		(each (lambda ((centre turn bound) body) (. world :part_at body centre turn)) parts visit_bodies)))
 
 (defun visit-goal (eye forward right up spread_x spread_y)
 	; (visit-goal eye forward right up spread_x spread_y) -> doubles
@@ -321,21 +359,15 @@
 			;off the rocks it meets, a hit of the mover each, the lighter by far,
 			;so it slides round them
 			(if (> dt +double_0) (nums-scale (nums-sub visit_at from) (recip dt) (. mover :velocity visit_body)))
-			;each of its parts off what it meets, by its own bound, of the one
-			;body, a hit off its middle setting it wobbling; a ball round it till
-			;its parts' meshes have come
-			(defq owners (get :owners world) reach (* (get :size visitor) +visitor_reach) parts (visit-parts))
-			(if (nempty? parts)
-				(each (lambda ((centre turn bound))
-						(defq arm (nums-sub centre visit_at) part_reach (collide-reach bound))
-						(each (lambda ((id depth way &ignore))
-								(. mover :hit visit_body (elem-get owners id) way depth part_reach
-									(. world :reach id) :nil arm))
-							(. world :within bound centre (const (bit-mask +type_rock +type_buoy)) :nil turn)))
-					parts)
-				(each (lambda ((id depth way &ignore))
-						(. mover :hit visit_body (elem-get owners id) way depth reach (. world :reach id)))
-					(. world :near visit_at reach (const (bit-mask +type_rock +type_buoy)))))
+			;off each rock and buoy the world's sweep found a part of it meets,
+			;visit-met, by the part's own bound, of the one body, a hit off its
+			;middle setting it wobbling; then its parts where they are now, for
+			;the sweep of the next step
+			(each (lambda ((thing depth way part_reach arm))
+					(. mover :hit visit_body thing way depth part_reach (. (field-physics) :reach thing) :nil arm))
+				visit_met)
+			(setq visit_met (list))
+			(visit-place (visit-parts) (* (get :size visitor) +visitor_reach))
 			(visitor-calm dt)
 			;its up eased toward what it wants: away from the rock it looks at, its
 			;underside to it, else the ship's tipped toward the eye, its top seen
@@ -370,8 +402,8 @@
 						(> (sqrt (nums-dot (defq d (nums-sub (visit-rock-at eye) eye)) d)) rock_far))
 					(setq visit_phase :leave visit_beam +double_0 visit_way (visit-away eye right up))))
 				(:leave (when (> (sqrt (nums-dot (defq d (nums-sub visit_at eye)) d)) +visit_gone)
-					(. mover :remove visit_body)
-					(setq visitor :nil visit_body :nil visit_phase :away visit_next (visit-time +visit_least +visit_more))))))))
+					(. (field-physics) :remove visit_body)
+					(setq visitor :nil visit_body :nil visit_bodies (list) visit_met (list) visit_phase :away visit_next (visit-time +visit_least +visit_more))))))))
 
 (defun visitor-hit? (at)
 	; (visitor-hit? at) -> :t | :nil
@@ -439,5 +471,6 @@
 ;module
 (export-symbols
 	'(visitor visit_phase visit_next visit_at visit_way visit_until visit_rock visit_beam visit_alarm visit_side visit_goal visit_up visit_across visit_bulk visit_body
+	visit_bodies visit_parts_had visit_met visit_world
 	visitor_parts visitor_shapes +tube_flare visit-parts visitor-step visitor-hit? visitor-draws visitor-beam))
 (env-pop)

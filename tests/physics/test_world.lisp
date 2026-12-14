@@ -123,6 +123,43 @@
 (assert-true "the thing first, its test standing for 1"
 	(every (lambda ((a b stands)) (and (= a tw_quick) (= b tw_slow) (= stands 1))) tw_met))
 (undef (env) 'tw_slow 'tw_quick)
+;a thing of parts: bodies of a thing of no shape of its own, each placed
+;by the author. What meets a part meets the thing, its handler told, and
+;which part it was is (:met); its parts do not meet each other
+(defq tw (Physics (tw-at 100 100 100) +double_8) tw_met (list) tw_turn (doubles +double_1 +double_0 +double_0 +double_0)
+	tw_craft (. tw :add :craft (tw-at 50 50 50) :nil :type +type_a)
+	tw_left (. tw :part tw_craft (list :sphere +double_1))
+	tw_right (. tw :part tw_craft (list :box +double_1 +double_1 +double_1) tw_turn)
+	tw_rock (. tw :add :rock (tw-at 60 50 50) tw_ball :type +type_a))
+(. tw :on :craft :rock (lambda (a b way depth stands)
+	(push tw_met (list a b (first (. tw :met)) (second (. tw :met)) (first way)))))
+(. tw :on :rock :rock (lambda (a b way depth stands) (push tw_met :rocks)))
+(. tw :move +double_0)
+(. tw :meet)
+(assert-eq "parts at their thing's place, two of one thing, meet nothing" '() tw_met)
+(. tw :part_at tw_left (tw-at 40 50 50))
+(. tw :part_at tw_right (tw-at 59 50 50) tw_turn)
+(. tw :move +double_0)
+(. tw :meet)
+(assert-eq "a part placed by a rock: the thing's handler told the once" 1 (length tw_met))
+(bind '(tw_a tw_b tw_ba tw_bb tw_wx) (first tw_met))
+(assert-true "of the thing and the rock, the way from the part to it" (and (= tw_a tw_craft) (= tw_b tw_rock) (> tw_wx +double_0)))
+(assert-true "and (:met) says which part, and the rock's body" (and (= tw_ba tw_right) (= tw_bb (. tw :body tw_rock))))
+(assert-true "the part where it was placed, as far as it reaches"
+	(and (= (first (. (. tw :collide) :centre tw_right)) (const (n2d 59))) (> (. (. tw :collide) :reach tw_right) +double_1)))
+(clear tw_met)
+(. tw :unpart tw_right)
+(. tw :part_at tw_left (tw-at 61 50 50))
+(. tw :move +double_0)
+(. tw :meet)
+(assert-true "a part let go of meets no more, the other moved there does"
+	(and (= (length tw_met) 1) (= (third (first tw_met)) tw_left)))
+(clear tw_met)
+(. tw :remove tw_craft)
+(. tw :move +double_0)
+(. tw :meet)
+(assert-eq "a thing gone, its parts with it" '() tw_met)
+(undef (env) 'tw_turn 'tw_craft 'tw_left 'tw_right 'tw_rock 'tw_a 'tw_b 'tw_ba 'tw_bb 'tw_wx)
 
 ;a static environment: fixed things, in groups, a chunk of it made as it
 ;is wanted and let go of together. A thing that meets one is bounced and

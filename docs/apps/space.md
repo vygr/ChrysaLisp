@@ -268,6 +268,14 @@ the field's looks are asked of it:
   a step: the world's sweep tells its handler of each rock and buoy it
   touches, and the frame hits it off them, the Mover's hit.
 
+* The visitor is a thing of the field's world too, of no shape of its
+  own: each part of it whose mesh has come is a part of the thing,
+  `(:part)`, placed each frame where the craft's own matrices have it,
+  `(:part_at)`, and the sweep tells its handler of each rock and buoy a
+  part touches. The handler asks which part, `(:met)`, and the hit is
+  given how far that part is from the craft's middle, so a knock on a
+  ring sets it wobbling. A ball round it till its parts' meshes come.
+
 * The ship's clunk is the `Touches` of `lib/physics/touch.inc`.
 
 The rocks' pixel shader has one list of inputs for all of them, so it is

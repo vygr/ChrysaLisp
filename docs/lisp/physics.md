@@ -99,6 +99,15 @@ made each frame beside the sweep.
 
 *	`(. world :shape thing shape [scale])`, a new shape, as its mesh comes.
 
+*	`(. world :part thing bound [turn]) -> part`, one more body of a thing,
+	a bound the author places: a thing of several shapes that move within
+	it, a craft's hull and its rings, each where its own matrix has it. The
+	thing may be of no shape itself, `:nil`. A part is of the thing's kind,
+	type, mask and every: what meets it meets the thing, and its parts
+	never meet each other. `(. world :part_at part centre [turn bound])`
+	places it, each step it moves; `(. world :unpart part)` lets it go,
+	and `(:remove)` of the thing takes its parts with it.
+
 *	`(. world :scale thing scale)`, a new size, made in place.
 
 *	`(. world :follow thing q)`, turned as `q` is from now.
@@ -116,6 +125,12 @@ made each frame beside the sweep.
 	`(fnc a b way depth stands)`: `a` of the first kind, `way` from a to b,
 	of length 1, `depth` how far one is in the other, and `stands` how many
 	steps the test stands for. `:nil` for `fnc` is the bounce.
+
+*	`(. world :met) -> nums`, asked by a handler as it is told: the two
+	bodies of the Collide that met, its first thing's first. For a thing
+	of parts it says which part, where that is, `(. collide :centre
+	part)`, and how far it reaches, `(. collide :reach part)`: a hit off
+	the thing's middle, the arm of it given to `(. mover :hit)`, turns it.
 
 *	`(. world :gather kind_a kind_b) -> nums`, the pairs of two kinds not
 	told one at a time but gathered, for what is done to all of them
@@ -262,7 +277,8 @@ The three demos are worked examples of a world:
 	alone.
 
 *	Space, `docs/apps/space.md`: rocks with a handler, pulls gathered,
-	buoys that follow a turn, and every look asked of the world.
+	buoys that follow a turn, the ship a thing met every step, the
+	visitor a thing of parts, and every look asked of the world.
 
 *	Water, `docs/apps/water.md`: things of no shape, and a static world of
 	stones in chunks, fixed and let go of together.
