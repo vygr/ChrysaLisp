@@ -1600,9 +1600,13 @@ matrices, and more vector helpers.
 	*	`(mat3x2-box box m) -> (x y x1 y1)`
 
 *	**`mat3x4-place` / `mat3x4-mul`**: The 3x4 matrix of a flat thing in
-	space.
+	space, twelve fixeds by rows. Its multiply native, as `mat3x2-mul` is,
+	`gui/path/matrix.vp`, 30 ns where the Lisp was 1 us, the Rostrum's
+	walk of a scene of figures, `lib/motion/rostrum.inc`.
 
 	*	`(mat3x4-place x y z rx ry rz sx sy px py) -> matrix`
+
+	*	`(mat3x4-mul ma mb [out]) -> out`
 
 *	**`Vec2-q` / `Vec3-q` / `Vec4-q` / `Vec3-d` / `Vec4-d`**: Vectors of
 	fixeds and doubles; `+doubles_zero3`, `+fixeds_zero2` and the like.

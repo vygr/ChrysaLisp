@@ -71,3 +71,23 @@
 ;minus pi wraps by a whole turn, +fp_2pi, each the fixed nearest its own
 ;value, so the two are not one twice the other and it lands within a step
 (assert-true "minus pi is pi" (mx-near? (list (vec-angle-wrap (neg +fp_pi))) (list +fp_pi)))
+
+;the 3x4 matrix of a flat thing in space, its multiply native, (mat3x4-mul):
+;a place by a place is the one place, a turn then a shift; the no change
+;matrix either side the other; out either of the two; and what it refuses
+(defq mx_p (mat3x4-place 1.0 2.0 3.0 0.3 0.2 0.1 1.5 1.5 0.5 0.5)
+	mx_i (fixeds 1.0 0.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0 0.0))
+(assert-eq "no change and a place is that place" (str mx_p) (str (mat3x4-mul mx_i mx_p)))
+(assert-eq "a place and no change is that place" (str mx_p) (str (mat3x4-mul mx_p mx_i)))
+(defq mx_q (mat3x4-place 4.0 5.0 6.0 0.0 0.0 0.0 1.0 1.0 0.0 0.0))
+(assert-eq "a shift after a place shifts it" (str (fixeds (elem-get mx_p 3) (elem-get mx_p 7) (elem-get mx_p 11)))
+	(str (fixeds (- (elem-get (mat3x4-mul mx_q mx_p) 3) 4.0) (- (elem-get (mat3x4-mul mx_q mx_p) 7) 5.0)
+		(- (elem-get (mat3x4-mul mx_q mx_p) 11) 6.0))))
+(defq mx_r (mat3x4-mul mx_q mx_p) mx_a (cat mx_q) mx_b (cat mx_p))
+(mat3x4-mul mx_a mx_p mx_a)
+(mat3x4-mul mx_q mx_b mx_b)
+(assert-eq "out the first" (str mx_r) (str mx_a))
+(assert-eq "out the second" (str mx_r) (str mx_b))
+(assert-error "a 3x2 is not a 3x4" (mat3x4-mul mx_t mx_p) {(mat3x4-mul ma mb [out]) wrong_types})
+(assert-error "nor an out too short" (mat3x4-mul mx_p mx_p (fixeds 1.0)) {(mat3x4-mul ma mb [out]) wrong_types})
+(undef (env) 'mx_p 'mx_i 'mx_q 'mx_r 'mx_a 'mx_b)

@@ -17,6 +17,10 @@
 ; (path-stroke-polyline path radius join cap1 cap2) -> path
 (ffi "gui/path/lisp_mat3x2_mul" mat3x2-mul)
 ; (mat3x2-mul ma mb [out]) -> out
+(ffi "gui/path/lisp_mat3x4_mul" mat3x4-mul)
+; (mat3x4-mul ma mb [out]) -> out
+;the 3x4 matrix of a flat thing in space, twelve fixeds by rows, that does
+;what mb does and then what ma does, lib/math/matrix.inc; out may be either
 (ffi "gui/path/lisp_mat3x2_v2_mul" mat3x2-vec2-mul)
 ; (mat3x2-vec2-mul m3x2 src dst) -> dst
 (ffi "gui/path/lisp_svg" path-svg)

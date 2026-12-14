@@ -22,7 +22,7 @@ docs/diagrams/raster_pipeline.cwb
 Before a line can be drawn, it must be "stroked." A mathematical line has zero
 width. The stroking system expands this line into a polygon that has width,
 specific corners (joins), and endpoints (caps). This logic is primarily
-contained in `gui/path/stroke_joints.vp` and `gui/path/stroke_polyline.vp`.
+contained in `gui/path/stroke.vp`, `:stroke_joints` and `:stroke_polyline`.
 
 ### 1. Vector Geometry Engine
 
