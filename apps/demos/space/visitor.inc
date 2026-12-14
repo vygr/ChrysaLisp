@@ -45,17 +45,11 @@
 	+leave_aside (n2d 0.8) +track_ease (n2d 8) +startle_long 2000000
 	+alarm_long 2500000 +bolt_speed (n2d 380) +near_enough (n2d 6) +come_long 8000000
 	;the parts it is made of, of Flight's: the saucer, the ring, the lamp
-	;ball and the triangle; and the scout's and the triangle's numbers
+	;ball and the triangle; the craft themselves are craft.inc's
 	visitor_parts (list +craft_saucer +craft_ring +craft_ball +craft_delta)
 	;each part's shape, its bound baked of its mesh as it comes, :nil till
 	;then, lib/physics/bake.inc
 	visitor_shapes (list :nil :nil :nil :nil)
-	+scout_spin (n2d 0.6) +scout_film +double_1/2 +scout_panels +double_4 +scout_ring_film (n2d 0.9)
-	+scout_ring_panels +double_6 +scout_ring_spin (n2d 1.5) +scout_ring_scale (n2d 1.25)
-	+scout_lamp_scale (n2d 0.09) +scout_lamp_drop (n2d -0.12) +scout_lamp_out (n2d 0.6)
-	+tri_film +double_1 +tri_panels +double_7 +tri_ring_film (n2d 0.6) +tri_ring_spin (n2d -2.5)
-	+tri_ring_scale (n2d 0.32) +tri_ring_height +double_1/2 +tri_ring_drop (n2d -0.06) +tri_lamp_scale (n2d 0.08)
-	+tri_lamp_rise (n2d 0.02) +tri_nose (n2d 0.8) +tri_wing_x (n2d 0.7) +tri_wing_z (n2d -0.4)
 	+tube_flare (n2d 1.15) +triangle_size (n2d 11)
 	;where it comes from, of how far off, ahead and aside, and how much of
 	;its speed it moves it at least to turn it
@@ -87,53 +81,17 @@
 	visit_beam +double_0 visit_alarm 0 visit_side +double_1 visit_goal :nil visit_up :nil visit_across :t visit_bulk +double_0 visit_body :nil
 	visit_bodies (list) visit_parts_had -1 visit_met (list) visit_world :nil)
 
-(defun rgb (r g b)
-	; (rgb r g b) -> doubles
-	(doubles (n2d r) (n2d g) (n2d b)))
-
-(defun part-node (part tint glow film &optional panels lamps)
-	; (part-node part tint glow film [panels lamps]) -> scene_node
-	;a part of the craft, as Flight's are
-	(def (defq node (Scene-node)) :part part :tint tint :glow glow :film film
-		:panels (ifn panels +double_0) :lamps (ifn lamps (rgb 0 0 0)))
-	node)
-
 (defun make-scout ()
 	; (make-scout) -> scene_node
-	;Flight's scout: a saucer, a ring that turns round it, and four lamps
-	;under it, the whole of it turning slowly
+	;Flight's scout, (craft-scout), so big, the whole of it turning slowly
 	(def (defq scout (Scene-node "scout")) :size +double_8 :spin +scout_spin)
-	(defq dark (rgb 0 0 0))
-	(. scout :add_node (part-node +craft_saucer (rgb 0.55 0.58 0.62) dark +scout_film
-		+scout_panels (rgb 1.0 0.55 0.2)))
-	(def (defq ring (part-node +craft_ring (rgb 0.3 0.32 0.36) (rgb 0.05 0.15 0.2) +scout_ring_film
-		+scout_ring_panels (rgb 1.0 0.55 0.2))) :spin +scout_ring_spin)
-	(. scout :add_node (. ring :set_scale +scout_ring_scale +scout_ring_scale +scout_ring_scale))
-	(each (lambda ((x z))
-			(. scout :add_node (.-> (part-node +craft_ball (rgb 0.2 0.2 0.2) (rgb 0.45 1.0 0.8) +double_0)
-				(:set_scale +scout_lamp_scale +scout_lamp_scale +scout_lamp_scale)
-				(:set_translation x +scout_lamp_drop z))))
-		(list (list +scout_lamp_out +double_0) (list (neg +scout_lamp_out) +double_0)
-			(list +double_0 +scout_lamp_out) (list +double_0 (neg +scout_lamp_out))))
-	scout)
+	(craft-scout scout))
 
 (defun make-triangle ()
 	; (make-triangle) -> scene_node
-	;Flight's triangle: gunmetal, its nose ahead, a ring of light turning
-	;under its middle and a ball of light at each corner
+	;Flight's triangle, (craft-triangle), so big
 	(def (defq tri (Scene-node "triangle")) :size +triangle_size)
-	(. tri :add_node (part-node +craft_delta (rgb 0.34 0.36 0.4) (rgb 0 0 0) +tri_film
-		+tri_panels (rgb 0.3 0.9 1.4)))
-	(def (defq ring (part-node +craft_ring (rgb 0.1 0.1 0.12) (rgb 0.2 0.9 1.3) +tri_ring_film))
-		:spin +tri_ring_spin)
-	(. tri :add_node (.-> ring (:set_scale +tri_ring_scale +tri_ring_height +tri_ring_scale)
-		(:set_translation +double_0 +tri_ring_drop +double_0)))
-	(each (lambda ((x z))
-			(. tri :add_node (.-> (part-node +craft_ball (rgb 0.3 0.3 0.3) (rgb 1.8 1.8 1.6) +double_0)
-				(:set_scale +tri_lamp_scale +tri_lamp_scale +tri_lamp_scale)
-				(:set_translation x +tri_lamp_rise z))))
-		(list (list +double_0 +tri_nose) (list +tri_wing_x +tri_wing_z) (list (neg +tri_wing_x) +tri_wing_z)))
-	tri)
+	(craft-triangle tri))
 
 (defun visit-time (least more)
 	; (visit-time least more) -> num

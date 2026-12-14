@@ -30,17 +30,15 @@
 	;it, and how near it may ever be, should that not be in time
 	+craft_floor +double_8 +craft_last +double_3)
 
-;the crafts, each its own: how it turns, how fast it cruises and dashes,
+;the crafts, each its own, but the parts of the scout and the triangle,
+;which are craft.inc's, (craft-scout) (craft-triangle): how it turns, how fast it cruises and dashes,
 ;how hard it turns and is pulled, how much film its parts have, how many
 ;panels, how they spin and tumble, their sizes and where they are; a
 ;darter's ease, its waits between darts and its colours' rate; a blob's
 ;breath; a triangle's show; a jelly's tentacles, their sway, its rate and
 ;lag down the chain, and how they fade
-(defq +scout_spin (n2d 0.6) +scout_cruise (n2d 55) +scout_dash (n2d 130) +scout_turn_most (n2d 1.1)
-	+scout_pull (n2d 30) +scout_film +double_1/2 +scout_panels +double_4 +scout_ring_film (n2d 0.9)
-	+scout_ring_panels +double_6 +scout_ring_spin (n2d 1.5) +scout_ring_scale (n2d 1.25)
-	+scout_lamp_scale (n2d 0.09) +scout_lamp_drop (n2d -0.12) +scout_lamp_out (n2d 0.6)
-	+scout_lamp_out_neg (n2d -0.6)
+(defq +scout_cruise (n2d 55) +scout_dash (n2d 130) +scout_turn_most (n2d 1.1)
+	+scout_pull (n2d 30)
 	+orb_ease +double_3 +orb_wait_lo (n2d 1300000) +orb_wait_hi (n2d 2400000)
 	+orb_light_hues (n2d 1.3) +orb_shell_film (n2d 1.3) +orb_shell_spin (n2d 0.4)
 	+orb_shell_tumble +double_1/4 +orb_core_hues (n2d 1.3) +orb_core_scale (n2d 0.42)
@@ -52,10 +50,7 @@
 	+blob_ball_1_x (n2d 0.75) +blob_ball_1_y (n2d 0.15) +blob_ball_2_x (n2d -0.4)
 	+blob_ball_2_y +double_1/10 +blob_ball_2_z (n2d 0.65)
 	+tri_cruise (n2d 28) +tri_dash (n2d 170) +tri_turn_most (n2d 0.6) +tri_pull (n2d 14)
-	+tri_show (n2d 0.7) +tri_film +double_1 +tri_panels +double_7 +tri_ring_film (n2d 0.6)
-	+tri_ring_spin (n2d -2.5) +tri_ring_scale (n2d 0.32) +tri_ring_height +double_1/2
-	+tri_ring_drop (n2d -0.06) +tri_lamp_scale (n2d 0.08) +tri_lamp_rise (n2d 0.02)
-	+tri_nose (n2d 0.8) +tri_wing_x (n2d 0.7) +tri_wing_x_neg (n2d -0.7) +tri_wing_z (n2d -0.4)
+	+tri_show (n2d 0.7)
 	+jelly_ease (n2d 0.6) +jelly_wait_lo (n2d 2500000) +jelly_wait_hi (n2d 4000000)
 	+jelly_spin +double_1/5 +jelly_bell_film (n2d 1.5) +jelly_core_hues (n2d 0.8)
 	+jelly_core_scale (n2d 0.3) +jelly_core_rise +double_1/4 +jelly_hem_drop (n2d -0.12)
@@ -133,19 +128,6 @@
 	+cow_ground (n2d 1.2) +cow_size (n2d 1.6) +cow_shrink_at (n2d 0.8) +cow_shrink_rate +double_5
 	+cow_spin (n2d 1.3) +cow_tumble (n2d 0.6) +seen_cone (n2d 0.9) +seen_reach (n2d 1.4))
 
-(defun rgb (r g b)
-	; (rgb r g b) -> doubles
-	(doubles (n2d r) (n2d g) (n2d b)))
-
-(defun part-node (part tint glow film &optional panels lamps)
-	; (part-node part tint glow film [panels lamps]) -> scene_node
-	;a part of a craft: the farm's mesh of it, the colour of its metal,
-	;the light it gives, how much of the film it has, how many panels
-	;across, and the colour of the lamps round its rim
-	(def (defq node (Scene-node)) :part part :tint tint :glow glow :film film
-		:panels (ifn panels +double_0) :lamps (ifn lamps (rgb 0 0 0)))
-	node)
-
 (defun craft-node (kind size wait)
 	; (craft-node kind size wait) -> scene_node
 	;a craft, its kind, how big, and when it first comes, in microseconds
@@ -157,23 +139,12 @@
 (defun make-scout ()
 	; (make-scout) -> scene_node
 	;a saucer, a ring of blobs that turns round it, and four lights under it,
-	;the whole of it turning slowly
-	(defq scout (craft-node :scout 8 1000000) dark (rgb 0 0 0))
+	;the whole of it turning slowly: the scout of craft.inc, as it flies here
+	(defq scout (craft-node :scout 8 1000000))
 	(def scout :spin +scout_spin :cruise +scout_cruise :dash +scout_dash :turn_most +scout_turn_most
 		:pull +scout_pull
 		:light (rgb 1.0 0.6 0.25))
-	(. scout :add_node (part-node +craft_saucer (rgb 0.55 0.58 0.62) dark +scout_film
-		+scout_panels (rgb 1.0 0.55 0.2)))
-	(def (defq ring (part-node +craft_ring (rgb 0.3 0.32 0.36) (rgb 0.05 0.15 0.2) +scout_ring_film
-		+scout_ring_panels (rgb 1.0 0.55 0.2))) :spin +scout_ring_spin)
-	(. scout :add_node (. ring :set_scale +scout_ring_scale +scout_ring_scale +scout_ring_scale))
-	(each (lambda ((x z))
-			(. scout :add_node (.-> (part-node +craft_ball (rgb 0.2 0.2 0.2) (rgb 0.45 1.0 0.8) +double_0)
-				(:set_scale +scout_lamp_scale +scout_lamp_scale +scout_lamp_scale)
-				(:set_translation x +scout_lamp_drop z))))
-		(list (list +scout_lamp_out +double_0) (list +scout_lamp_out_neg +double_0)
-			(list +double_0 +scout_lamp_out) (list +double_0 +scout_lamp_out_neg)))
-	scout)
+	(craft-scout scout))
 
 (defun make-orb ()
 	; (make-orb) -> scene_node
@@ -220,25 +191,14 @@
 (defun make-triangle ()
 	; (make-triangle) -> scene_node
 	;a triangle of gunmetal, its nose ahead, ridged, a ring of light that
-	;turns under its middle and a ball of light at each corner. It glides,
-	;tipping slowly one way and the other to show itself, leans hard into
-	;its turns, and goes as no aircraft can
+	;turns under its middle and a ball of light at each corner, the
+	;triangle of craft.inc. It glides, tipping slowly one way and the other
+	;to show itself, leans hard into its turns, and goes as no aircraft can
 	(defq tri (craft-node :triangle 11 25000000))
 	(def tri :cruise +tri_cruise :dash +tri_dash :turn_most +tri_turn_most :pull +tri_pull
 		:show +tri_show
 		:light (rgb 0.35 0.9 1.3))
-	(. tri :add_node (part-node +craft_delta (rgb 0.34 0.36 0.4) (rgb 0 0 0) +tri_film
-		+tri_panels (rgb 0.3 0.9 1.4)))
-	(def (defq ring (part-node +craft_ring (rgb 0.1 0.1 0.12) (rgb 0.2 0.9 1.3) +tri_ring_film))
-		:spin +tri_ring_spin)
-	(. tri :add_node (.-> ring (:set_scale +tri_ring_scale +tri_ring_height +tri_ring_scale)
-		(:set_translation +double_0 +tri_ring_drop +double_0)))
-	(each (lambda ((x z))
-			(. tri :add_node (.-> (part-node +craft_ball (rgb 0.3 0.3 0.3) (rgb 1.8 1.8 1.6) +double_0)
-				(:set_scale +tri_lamp_scale +tri_lamp_scale +tri_lamp_scale)
-				(:set_translation x +tri_lamp_rise z))))
-		(list (list +double_0 +tri_nose) (list +tri_wing_x +tri_wing_z) (list +tri_wing_x_neg +tri_wing_z)))
-	tri)
+	(craft-triangle tri))
 
 (defun make-jelly ()
 	; (make-jelly) -> scene_node

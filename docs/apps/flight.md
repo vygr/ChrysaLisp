@@ -93,7 +93,9 @@ draws them.
   ways of flying, their lights and beams.
 
 * `craft.inc` and `child.lisp`: the fields of the craft's parts, and the
-  child of a `Jobs` farm that makes each a mesh.
+  child of a `Jobs` farm that makes each a mesh; and the scout and the
+  triangle themselves, each a node of parts, `(craft-scout)` and
+  `(craft-triangle)`, which Space's visitor is built by too.
 
 * `land.shader`: the land's height and the noise, shared by the shaders and
   called from Lisp, `(shader-vp-func)`, so a craft knows where the land is.
