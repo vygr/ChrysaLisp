@@ -10,6 +10,7 @@
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
+(import "lib/gpu/particles.inc")
 (import "lib/gpu/shapes.inc")
 (import "lib/gpu/space_sky.inc")
 (import "./rock.inc")
@@ -109,7 +110,7 @@
 	+head_turn (n2d 1.4) +choose_count 7 +stick_reach (n2d 0.6)
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/space_sky.shader")
 	rock_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "rock_lit.shader"))
-	grain_files (list (cat *app_root* "grain_vertex.shader") (cat *app_root* "grain_lit.shader"))
+	grain_files (list +particle_vertex (cat *app_root* "grain_lit.shader"))
 	buoy_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "buoy_lit.shader"))
 	missile_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "missile_lit.shader"))
 	glow_files (list (cat *app_root* "glow_vertex.shader") (cat *app_root* "glow_lit.shader"))
@@ -143,11 +144,10 @@
 	;the rocks a nuke shatters heard cracking, a few, each (due x y z),
 	;how many at least and more, and over how long, microseconds
 	cracks (list) +cracks_least 3 +cracks_more 2 +crack_spread 700000
-	;the sprays of grains hits throw out, each (at born throw kind grain),
-	;how big its grains, a hit's or a shattered rock's debris; the meshes of
-	;them from +mesh_spray on, how many kinds, grains in each, how big a
-	;hit's grain, how long a spray lasts, and how many at most
-	sprays (list) +mesh_spray 3 +spray_kinds 3 +spray_grains 64 +grain_size (n2d 0.35)
+	;the grains hits throw out, lib/gpu/particles.inc, a hit's or a
+	;shattered rock's debris, all of them the one draw of specks; the mesh
+	;of a grain, grains in a spray, how big a hit's grain
+	sprays :nil +mesh_spray 3 +spray_grains 64 +grain_size (n2d 0.35)
 	;bombs, a click fires one: each (at way born), where it is, how fast
 	;which way, and when it was fired; how fast it goes out from the ship,
 	;how long its fuse, as long as it takes to go as far as a rock is seen,
@@ -196,7 +196,7 @@
 	+thrust_loud (n2d 0.8) thrust_gain +double_0 +thrust_up +double_6 +thrust_down (n2d 1.7)
 	boosting :nil burning :nil +thrust_push (n2d 24) +drag (n2d 0.4)
 	+left_button 1 +right_button 4
-	+spray_life 2500000 +spray_most 128
+	+spray_life (n2d 2.5) +spray_most 128
 	;the auto pilot's speed, a second, its speed as a visitor is watched,
 	;the share of it it lets the ship slow to before it burns again, and the
 	;least speed the way through the rocks is looked for at; how near a rock
@@ -421,12 +421,24 @@
 	;how near a sound at a place is, 1 at the eye to 0 as far as far or more
 	(max +double_0 (- +double_1 (/ (place-distance at) far))))
 
+(defun spray (at throw grain)
+	; (spray at throw grain)
+	;a spray of grains thrown out from a place, each its own way, as fast as
+	;throw a few and most slower, as big as grain, the oldest let go of if
+	;there are too many
+	(defq now (/ (n2d (- (pii-time) began)) +second) grains (list))
+	(times +spray_grains
+		(push grains (particle-piece at (nums-scale (rnd-way) (* throw (+ +grain_least (* +grain_spread (rnd-unit) (rnd-unit)))))
+			(rnd-way) +double_0 grain now)))
+	(. sprays :add 0 now grains)
+	(. sprays :trim now (const (* +spray_most +spray_grains))))
+
 (defun debris (at &optional small)
 	; (debris at [small])
 	;a shower of debris born at a place, thrown out as hard as by chance,
 	;its pieces as big as a few pixels however far off, or the least, small
-	(push sprays (list at (pii-time) (+ +shatter_throw_least (* +shatter_throw (rnd-unit))) (random +spray_kinds)
-		(if small +debris_least (max +debris_least (* (place-distance at) +debris_far))))))
+	(spray at (+ +shatter_throw_least (* +shatter_throw (rnd-unit)))
+		(if small +debris_least (max +debris_least (* (place-distance at) +debris_far)))))
 
 (defun ship-burn (dt)
 	; (ship-burn dt)
@@ -606,10 +618,8 @@
 				(defq r (way-from-eye (doubles x y z) eye) d (sqrt (+ (nums-dot r r) +double_1)))
 				;near enough to see and ahead of the eye, and hard enough, a spray
 				;of grains thrown out, as fast as it was hard
-				(when (and (< d +fx_far) (> speed +fx_least) (> (nums-dot r forward) +behind_most))
-					(push sprays (list (doubles x y z) (pii-time) (+ +spray_throw_least (* +double_2 speed))
-						(random +spray_kinds) +grain_size))
-					(if (> (length sprays) +spray_most) (setq sprays (slice sprays 1 -1))))
+				(and (< d +fx_far) (> speed +fx_least) (> (nums-dot r forward) +behind_most)
+					(spray (doubles x y z) (+ +spray_throw_least (* +double_2 speed)) +grain_size))
 				(when (< d +hear_far)
 					(defq near (- +double_1 (/ d +hear_far))
 						loud (* (min +double_1 (/ speed +loud_speed)) (/ size (+ size +crunch_size)) near near))
@@ -630,38 +640,14 @@
 						(n2i (* side +pan_most)) (if near loud (min loud +far_most)))))
 			(list (sort heard (lambda (a b) (if (> (first a) (first b)) -1 1)))) 0 (min +hear_most (length heard)))))
 
-(defun spray-verts ()
-	; (spray-verts) -> floats
-	;the grains of a spray, each a little square of two triangles, every
-	;corner of it its corner and its grain's way and speed, -1 to 1 each
-	;way, a few fast and most slower
-	(defq out (cap (* +spray_grains 30) (doubles)))
-	(times +spray_grains
-		(defq way (nums-scale (rnd-way) (+ +grain_least (* +grain_spread (rnd-unit) (rnd-unit)))))
-		(bind '(wx wy wz) way)
-		(each (lambda ((cx cy)) (push out cx cy wx wy wz))
-			(const `'((,+double_-1 ,+double_-1) (,+double_1 ,+double_-1) (,+double_1 ,+double_1)
-				(,+double_-1 ,+double_-1) (,+double_1 ,+double_1) (,+double_-1 ,+double_1)))))
-	(nums-convert out (floats)))
-
-(defun spray-draws (view right up sides)
-	; (spray-draws view right up sides) -> draws
-	;the sprays still going, their grains where the GPU has taken them;
-	;those gone let go of
-	(defq now (pii-time) out (list))
-	(setq sprays (filter (lambda ((& born &ignore)) (< (- now born) +spray_life)) sprays))
-	(each (lambda ((at born throw kind grain))
-			(defq since (/ (n2d (- now born)) +second) r (way-from-eye at eye))
-			(if (view-way? sides r (+ (* throw since) +double_1))
-				(push out (list (+ +mesh_spray kind)
-					(list (list 'middle (nums-add r eye))
-						(list 'seconds since) (list 'throw throw) (list 'grain grain)
-						(list 'right right) (list 'up up) (list 'lens view))
-					(list (list 'age (/ (* since +second) (n2d +spray_life)))
-						(list 'sun_light sun_light) (list 'pillars_light pillars_light))
-					'() grain_files))))
-		sprays)
-	out)
+(defun spray-draws (view right up seconds)
+	; (spray-draws view right up seconds) -> draws
+	;the grains still flying, where the GPU has taken them, each where it
+	;is nearest the eye as the field wraps; those gone let go of
+	(. sprays :draws seconds
+		(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'wrap +field_round))
+		(list (list 'sun_light sun_light) (list 'pillars_light pillars_light))
+		'() grain_files))
 
 (defun lamp-spans (v cell)
 	; (lamp-spans v cell) -> (v0 v v1)
@@ -822,7 +808,6 @@
 					;as big as a few pixels however far off; those out of view would
 					;not be seen
 					(each (# (if (in-view? %0 sides) (debris %0))) shattered)
-					(if (> (length sprays) +spray_most) (setq sprays (slice sprays (- (length sprays) +spray_most) -1)))
 					(push blasts (list (cat at) now +double_0 +nuke_reach +nuke_strength +nuke_life +nuke_light +nuke_glow :t))
 					;its boom, from the side it is on, as loud wherever, and the rocks
 					;crunching
@@ -1229,7 +1214,7 @@
 			(list sky_map) sky_files))
 		;the buoys' lamps' glows and the grains hits throw out, over what is
 		;behind
-		(glow-draws view right up sides) (bomb-glow-draws view right up sides) (spray-draws view right up sides)
+		(glow-draws view right up sides) (bomb-glow-draws view right up sides) (spray-draws view right up seconds)
 		;the visitor's beam, added to all else, last
 		(visitor-beam +mesh_beam view eye beam_files seconds))
 		'() sub_frames frames +mesh_sky)
@@ -1341,7 +1326,8 @@
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
 	(. render :mesh +mesh_glow (sky-verts) (first glow_files))
 	(. render :mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
-	(each! (lambda () (. render :mesh (+ +mesh_spray (!)) (spray-verts) (first grain_files))) '() 0 +spray_kinds)
+	(. render :mesh +mesh_spray (particle-speck-mesh) +particle_vertex)
+	(setq sprays (Particles (list +mesh_spray) +spray_life))
 	(setq nebula_map (picture "lib/gpu/data/space_nebula.cpm")
 		nebula_pixels (apply (const doubles) (map (const n2d) (. nebula_map :pref_size)))
 		sky_map (picture "lib/gpu/data/space_sky.cpm")

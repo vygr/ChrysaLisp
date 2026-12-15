@@ -142,6 +142,16 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   shards, spinning triangles of bright metal that glint as they turn, and
   sparks. One that hits the craft flashes its shield.
 
+* Debris, all of it, is two draws, the library's particles,
+  `lib/gpu/particles.inc`: every shard flying an instance of the one
+  shard, every spark of the one streak, the library's vertex shader moving
+  each from where, how fast and when it was thrown, a shard turned by its
+  spin, a spark a streak along its way that fades, `debris_lit.shader`
+  lighting them; the app only adds a blast's pieces. A thousand pieces were a
+  thousand draws, a frame's CPU 12 ms of their packing and the rate in the
+  20s and 30s on an Apple M4 at 1024 by 768 when targets fell; they are now
+  two, and the rate holds near 60.
+
 * Blown up: flown by hand into what crosses the trench, or hit six times,
   the craft is thrown out as debris, the camera pulls out back and up over
   the trench as the wreck slows, and the run goes on from 400 m back. The
@@ -211,8 +221,8 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   the other from the row's.
 
 * Not yet: the tree of levels and the morph, the rim, the bake of light
-  and the beacons' shadows, the particles of the library, Space's sprays
-  shared, what the fighters and rocks are to be, and the dive.
+  and the beacons' shadows, what the fighters and rocks are to be, and the
+  dive.
 
 ## The large picture
 
@@ -370,9 +380,9 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   head turned, its barrels raised and kicked; the morph; the fade at a
   quarter of the ring; flames and the fields of gates rippled by noise.
 
-* Particles: Space's grain sprays made the library's, `lib/gpu`, one draw
-  a spray, the GPU moving each grain from where and when it was thrown, the
-  CPU only adding them. Kinds: Space's grains; sparks, hot streaks drawn
+* Particles: the library's, `lib/gpu/particles.inc`, Space's grains made
+  of it too, all of a kind one draw, the GPU moving each piece from where
+  and when it was thrown, the CPU only adding them. Kinds: Space's grains; sparks, hot streaks drawn
   added; shards, spinning lit triangles of shiny metal that catch the sun,
   the sky and the lights as they turn.
 

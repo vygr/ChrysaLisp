@@ -541,6 +541,49 @@ alpha: given the mean as it is, the alpha is in it twice and what is see
 through is darker. Where nothing was drawn the alpha is 0, no pixel is
 drawn, and the app's backdrop is seen.
 
+### Particles
+
+`lib/gpu/particles.inc` is many small pieces thrown out, all of a kind the
+one draw however many there are: each piece an instance, `(definstance)`,
+of its kind's mesh, and `lib/gpu/shaders/particle_vertex.shader`,
+`+particle_vertex`, moves it from where, how fast and when it was thrown,
+pulled by a `gravity` if the draw gives one. The app only adds pieces and
+lets them go.
+
+* `(Particles meshes life)`: a kind for each mesh number, each piece lasting
+  `life` seconds. `(. parts :add kind born pieces)` adds pieces born at
+  `born`, seconds, no sooner than the last; `(. parts :trim seconds
+  [upto])` lets go of those older than `life`, and of the oldest more while
+  there are more than `upto`; `(. parts :draws seconds vvals pvals pictures
+  files)` trims and gives a draw for each kind that has any, `((mesh
+  pieces) vvals pvals pictures files)`, `seconds` and `life` put before the
+  app's `vvals`; `:count` and `:clear`.
+
+* `(particle-piece from vel axis spin size born)`, a piece's 12 numbers:
+  where from, its velocity, its spin's unit axis, radians a second, its
+  size, and when born.
+
+* Three shapes, each a mesh for `(. render :mesh id mesh +particle_vertex)`:
+  `(particle-shard-mesh)`, a thin triangle tumbling about its axis, its
+  size its scale; `(particle-streak-mesh)`, a box drawn out along its way,
+  square to the line from the eye, its size its width, `long` long and
+  shorter as it fades; `(particle-speck-mesh)`, a square facing the eye,
+  along `right` and `up`, its size its half width. A streak's or speck's
+  width is no less than `pixels` pixels, `pixel` how wide one is a metre
+  off. A world that wraps, `wrap` how wide each way, has a piece where it
+  is nearest the `eye`.
+
+* The pixel shader is the app's, to light the pieces its own way. It reads
+  the varyings `place`, `facing`, `local`, the corner of the mesh, `fade`, 1
+  new to 0 gone, `shade`, the piece's own from 0 to 1, and `form`, 0 a
+  shard, 1 a streak, 2 a speck.
+
+Trench's debris is its shards and sparks, lit as its metal and glowing as
+its bolts, 1000 pieces two draws where they were 1000; Space's grains are
+specks, a spray 64, all of them one draw where a spray was one, placed
+round the field as it wraps. `tests/gpu/test_particles.lisp` places each
+shape by the vertex shader on the CPU.
+
 ### A pixel shader over a frame
 
 `(Render-shade canvas file [lines])`. A frame is the inputs of the shader, a

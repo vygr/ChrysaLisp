@@ -1153,7 +1153,7 @@
 ;its functions as they are made, go with it
 (export-symbols
 	'(rocks clusters cluster_info buoys buoy_turns physics physics_of mover pull_pairs meet_now hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start rock_pool rock_pool_of rock_place thread_offsets
-	+rock_kinds +rock_count +field +clusters +meet_parts +rock_far +fade_near +fade_far
+	+rock_kinds +rock_count +field +field_round +clusters +meet_parts +rock_far +fade_near +fade_far
 	+buoys +station_reach +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +nuke_hazard +rim_most +spin_most
 	+blast_front +blast_reach +blast_strength +blast_kick_most +nuke_kick_most
 	field-physics field-mover rnd rnd-way way-from-eye field-apart out-of-sight? cluster-mass cluster-of clusters-summarise clusters-merge clusters-reseed clusters-tend make-rocks make-buoys rock-at rock-spin rock-strike

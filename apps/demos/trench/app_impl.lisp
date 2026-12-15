@@ -7,6 +7,8 @@
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
+(import "lib/gpu/particles.inc")
+(import "lib/debug/frame_log.inc")
 (import "lib/gpu/sun.inc")
 (import "lib/gpu/shapes.inc")
 (import "lib/gpu/space_sky.inc")
@@ -246,9 +248,9 @@
 	+mesh_shard 7 +shards 22 +sparks 14 +debris_least (n2d 12) +debris_more (n2d 45) +spin_most (n2d 14)
 	+shard_least (n2d 0.4) +shard_more (n2d 1.1) +debris_life (n2d 1.8) +spark_long +double_3 +spark_wide (n2d 0.18)
 	+shard_tone (doubles (n2d 0.85) (n2d 0.86) (n2d 0.88)) +spark_colour (doubles +double_1 (n2d 0.62) (n2d 0.2))
-	;the debris flying, each (kind from velocity axis spin size born): a
-	;shard or a spark
-	debris (list)
+	;the debris flying, lib/gpu/particles.inc, the shards and the sparks,
+	;all of each the one draw, the mesh of a spark, and the shaders
+	debris :nil +mesh_spark 2 debris_files (list +particle_vertex (cat *app_root* "debris_lit.shader"))
 	;blown up: when, :nil if not, how many hits taken, how many it takes,
 	;how long till the run goes on, how far back from the wreck it goes on,
 	;how far the camera pulls out, back and up, and how fast the wreck slows
@@ -863,27 +865,21 @@
 	(bind '(from bway bspeed born &ignore) bolt)
 	(nums-add from (nums-scale bway (* bspeed (- seconds born)))))
 
-(defun shard-verts ()
-	; (shard-verts) -> floats
-	;a shard, a thin triangle of metal, both its faces, each corner where it
-	;is, 1 and its normal
-	(defq a (list +float_0 +float_1 +float_0) b (list (const (n2f (n2d -0.87))) +float_-1/2 +float_0)
-		c (list (const (n2f (n2d 0.87))) +float_-1/2 +float_0) up (list +float_0 +float_0 +float_1) down (list +float_0 +float_0 +float_-1)
-		corner (lambda (p n) (cat p (list +float_1) n)))
-	(apply (const floats) (cat (corner a up) (corner b up) (corner c up) (corner a down) (corner c down) (corner b down))))
-
 (defun blast (at seconds &optional shards sparks scale)
 	; (blast at seconds [shards sparks scale])
 	;debris thrown out from a place, shards and sparks, so many of each,
 	;each its own way and speed, a shard its own spin and size, of numbers
 	;at random, both so many times as fast and big
 	(setd shards +shards sparks +sparks scale +double_1)
+	(defq pieces (list))
 	(times (+ shards sparks)
 		(defq way (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)))
-			fast (* scale (+ +debris_least (* +debris_more (rnd-unit)))))
-		(push debris (list (if (< (!) shards) :shard :spark) at (nums-scale way fast)
-			(vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)))
-			(* +spin_most (rnd-unit)) (* scale (+ +shard_least (* +shard_more (rnd-unit)))) seconds))))
+			fast (* scale (+ +debris_least (* +debris_more (rnd-unit))))
+			axis (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)))
+			spin (* +spin_most (rnd-unit)) size (* scale (+ +shard_least (* +shard_more (rnd-unit)))))
+		(push pieces (particle-piece at (nums-scale way fast) axis spin (if (< (!) shards) size +spark_wide) seconds)))
+	(. debris :add 0 seconds (slice pieces 0 shards))
+	(. debris :add 1 seconds (slice pieces shards -1)))
 
 (defun spin-axes (axis angle)
 	; (spin-axes axis angle) -> (x y z)
@@ -897,25 +893,14 @@
 
 (defun debris-draws (view eye pixel seconds metal_in sun_world)
 	; (debris-draws view eye pixel seconds metal_in sun_world) -> draws
-	;the debris still flying: a shard turned by its spin, lit as metal and so
-	;glinting as it turns; a spark a hot streak along its way, fading
-	(setq debris (filter (# (< (- seconds (elem-get %0 6)) +debris_life)) debris))
-	(map (lambda ((kind from vel axis spin size born))
-			(defq t (- seconds born) at (nums-add from (nums-scale vel t)))
-			(cond
-				((eql kind :shard)
-					(bind '(x y z) (spin-axes axis (* spin t)))
-					(list +mesh_shard (list (list 'model (mat4x4-axes (nums-scale x size) (nums-scale y size) (nums-scale z size) at))
-							(list 'lens view))
-						(cat (list (list 'sun sun_world) (list 'tone +shard_tone) (list 'heat +double_0) (list 'glare +double_0)) metal_in)
-						(list sky_map) turret_files))
-				(:t (defq way (vec-norm vel) fade (- +double_1 (/ t +debris_life))
-						wide (max +spark_wide (* (vec-length (nums-sub at eye)) pixel +bolt_pixels))
-						side (streak-side (nums-sub at eye) way) up (vec-cross-3d way side))
-					(list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale side (* wide +double_1/2)) (nums-scale up (* wide +double_1/2))
-							(nums-scale way (* +spark_long fade)) at)) (list 'lens view))
-						(list (list 'colour (nums-scale +spark_colour fade)) (list 'eye eye)) '() bolt_files))))
-		debris))
+	;the debris still flying, the shards one draw and the sparks another,
+	;the GPU moving each piece, lib/gpu/particles.inc: a shard turned by its
+	;spin, lit as metal and so glinting as it turns; a spark a hot streak
+	;along its way, fading
+	(. debris :draws seconds
+		(list (list 'lens view) (list 'eye eye) (list 'pixel pixel) (list 'pixels +bolt_pixels) (list 'long +spark_long))
+		(cat (list (list 'sun sun_world) (list 'tone +shard_tone) (list 'hot +spark_colour)) metal_in)
+		(list sky_map) debris_files))
 
 (defun crossed? (p)
 	; (crossed? p) -> :t | :nil
@@ -1768,13 +1753,37 @@
 			(list (list +double_1 +double_1) (list +double_1 +double_-1) (list +double_-1 +double_1) (list +double_-1 +double_-1))))
 	out)
 
+;the frame log, for tuning, on with +frame_log, lib/debug/frame_log.inc:
+;each second its rate, detail and sub-frames, the milliseconds a frame of
+;each part of it, of all of it on the CPU and of the GPU, how many draws
+;and of what, to tests/scratch/trench/frames.log
+(defq +frame_log :nil frame_log (if +frame_log
+	(FrameLog "tests/scratch/trench/frames.log" '("fly" "view" "chunks" "fight" "parts" "render"))))
+
+(defun frame-mark (part)
+	; (frame-mark part)
+	;a part of the frame ended, for the frame log
+	(if frame_log (. frame_log :mark part)))
+
+(defun frame-log (rate now)
+	; (frame-log rate now)
+	;a second's line of the frame log
+	(defq frames (max (get :frames frame_log) 1))
+	(. frame_log :line now rate (list (list "detail" detail) (list "aa" sub_frames) (list "along" (n2i along)))
+		(list (list "cpu" (/ (. frame_log :got :cpu) frames 1000)) (list "gpu" (. frame_log :ms (get :took render)))
+			(list "draws" (/ (. frame_log :got :draws) frames)) (list "sun" (/ (. frame_log :got :sun) frames))
+			(list "chunks" (/ (. frame_log :got :chunks) frames)) (list "turrets" (/ (. frame_log :got :turrets) frames))
+			(list "debris" (/ (. frame_log :got :debris) frames)) (list "bolts" (/ (. frame_log :got :bolts) frames)))))
+
 (defun draw-frame ()
 	;the trench as the craft sees it, and the sky
+	(if frame_log (. frame_log :frame))
 	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now frame_last)) +second)))
 	;held, nothing moves and the clock waits
 	(unless flying (setq began (+ began (- now frame_last)) dt +double_0))
 	(setq frame_last now)
 	(fly dt)
+	(frame-mark 0)
 	(bind '(o way ring_up across) (ring-frame along))
 	(defq craft (nums-add o (nums-add (nums-scale across cx) (nums-scale ring_up (neg cy))))
 		;blown up, the camera pulled out, back and up on the trench's own
@@ -1833,6 +1842,7 @@
 	(unless wreck (setq draws (cat draws (charge-draws view eye right up forward pixel spread_x))))
 	;the chunks made, from a couple behind to a quarter of the ring ahead,
 	;and those near drawn from the sun into its map
+	(frame-mark 1)
 	(defq sun_draws (list) sun_vals (list (list 'sun_lens sun_lens)))
 	(each! (lambda ()
 			(defq k (% (+ here (!) +ring_chunks) +ring_chunks))
@@ -1845,6 +1855,7 @@
 		'() (neg +behind) +ahead)
 	;the fight: the turrets near, where they are and what they aim at,
 	;who fires, the bolts on their way and what they hit
+	(frame-mark 2)
 	(defq near_turrets (turrets-near craft) seconds (/ (n2d (- now began)) +second))
 	(turrets-turn near_turrets dt)
 	;flown by hand into what crosses the trench, or hit too often, it blows
@@ -1872,6 +1883,7 @@
 	(bind '(c_draws c_sun) (collapses-step vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint) sun_vals seconds eye right))
 	(setq draws (cat draws c_draws))
 	(if gpu (setq sun_draws (cat sun_draws c_sun)))
+	(frame-mark 3)
 	;the bolts' light on the trench, the nearest four bolts and flashes
 	(setq pixel_in (cat pixel_in (bolt-lights eye seconds)))
 	;the wall turrets near, each its base square to the wall and its head
@@ -1933,6 +1945,12 @@
 			(if gpu (push sun_draws (list (+ +mesh_shaft (!)) sun_vals '() '() sun_files)))))
 		shafts_had)
 	(if hub_had (push draws (list +mesh_hub vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint))))
+	(when frame_log
+		(frame-mark 4)
+		(. frame_log :add :draws (length draws)) (. frame_log :add :sun (length sun_draws))
+		(. frame_log :add :turrets (length near_turrets)) (. frame_log :add :debris (. debris :count))
+		(. frame_log :add :bolts (length bolts))
+		(. frame_log :add :chunks (reduce (lambda (n d) (if (and (num? (first d)) (>= (first d) chunk_ids)) (inc n) n)) draws 0)))
 	(sub-frames-frame render (cat draws
 		;the sky, at the back, after all that hides it
 		(list (list +mesh_sky '()
@@ -1944,6 +1962,7 @@
 		;glow
 		(bolt-draws view eye pixel seconds) (port-draws view eye seconds))
 		(if gpu (list (list "sun" +sun_texels +sun_texels :t sun_draws)) '()) sub_frames frames +mesh_sky)
+	(frame-mark 5)
 	(++ frames))
 
 (defun set-size (wanted)
@@ -2019,7 +2038,8 @@
 		(if shown (show-canvas))
 		(new-canvas)
 		(draw-frame)
-		(setq given start frame_took (- (pii-time) start))))
+		(setq given start frame_took (- (pii-time) start))
+		(if frame_log (. frame_log :add :cpu frame_took))))
 
 (defun detail-set ()
 	;the sub-frames of the GPU's rung
@@ -2039,7 +2059,9 @@
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
 	(. render :mesh +mesh_bolt (bolt-verts) (first bolt_files))
 	(. render :mesh +mesh_bomb (bomb-verts) (first bolt_files))
-	(. render :mesh +mesh_shard (shard-verts) (first turret_files))
+	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_vertex)
+	(. render :mesh +mesh_spark (particle-streak-mesh) +particle_vertex)
+	(setq debris (Particles (list +mesh_shard +mesh_spark) +debris_life))
 	(setq sky_map (. (shader-strip-picture (canvas-load "lib/gpu/data/space_sky.cpm"
 			(+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
@@ -2191,6 +2213,7 @@
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)) made (reduce (# (if %1 (inc %0) %0)) had 0))
 					(if (. ladder :fit rate) (detail-set))
+					(if frame_log (frame-log rate now))
 					(. *status* :set_text (cat (str rate) " frames a second, " (str (n2i speed)) " m/s, ports hit " (str ports_hit)
 							(if (and (not port_done) (< (port-ahead) +port_warn)) (cat ", PORT " (str (n2i (port-ahead))) " m") "") ", " (. render :how)
 							(if (< made +ring_chunks) (cat ", " (str made) " of " (str +ring_chunks) " made") "")

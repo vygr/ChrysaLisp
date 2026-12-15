@@ -1,0 +1,102 @@
+(report-header "GPU: particles, pieces thrown out and moved by the vertex shader, all of a kind the one draw")
+
+(import "lib/gpu/particles.inc")
+(import "lib/gpu/render_farm.inc")
+(import "lib/math/matrix.inc")
+
+;the class: pieces of each kind kept together, the oldest let go of first
+;once older than life, a draw of each kind that has any
+(defq tp_parts (Particles '(7 8) +double_2)
+	tp_piece (lambda (born) (particle-piece (doubles +double_1 +double_2 +double_3) (doubles +double_0 +double_0 +double_1)
+		(doubles +double_0 +double_0 +double_1) +double_1 +double_1 born)))
+(assert-eq "a piece is so many numbers" +particle_floats (length (tp_piece +double_0)))
+(assert-eq "none at first" 0 (. tp_parts :count))
+(assert-list-eq "no draws with none" '() (. tp_parts :draws +double_0 '() '() '() '()))
+(. tp_parts :add 0 +double_0 (list (tp_piece +double_0) (tp_piece +double_0)))
+(. tp_parts :add 1 +double_1 (list (tp_piece +double_1)))
+(. tp_parts :add 0 +double_1 (list (tp_piece +double_1)))
+(. tp_parts :add 1 +double_1 '())
+(assert-eq "all added" 4 (. tp_parts :count))
+(defq tp_draws (. tp_parts :draws +double_1 '((lens 1)) '((tint 2)) '() '("v" "p")))
+(assert-eq "a draw for each kind with any" 2 (length tp_draws))
+(assert-list-eq "a draw names its kind's mesh" '(7 8) (map (# (first (first %0))) tp_draws))
+(assert-eq "its pieces, a floats of them" (* 3 +particle_floats) (length (second (first (first tp_draws)))))
+(assert-list-eq "seconds and life given the vertex shader before the app's"
+	(list 'seconds 'life 'lens) (map (const first) (second (first tp_draws))))
+(assert-true "the pixel shader's, pictures and files as given"
+	(every (lambda (d) (and (eql (str (third d)) "((tint 2))") (eql (str (elem-get d 4)) (str '("v" "p"))))) tp_draws))
+(. tp_parts :draws +double_2 '() '() '() '())
+(assert-eq "those older than life let go of, the oldest" 2 (. tp_parts :count))
+(defq tp_left (second (first (first (. tp_parts :draws +double_2 '() '() '() '())))))
+(assert-true "those left the younger" (= (n2d (elem-get tp_left 11)) +double_1))
+(. tp_parts :clear)
+(assert-eq "none once cleared" 0 (. tp_parts :count))
+(. tp_parts :add 0 +double_0 (list (tp_piece +double_0) (tp_piece +double_0)))
+(. tp_parts :add 1 +double_0 (list (tp_piece +double_0)))
+(. tp_parts :add 0 +double_0 (list (tp_piece +double_0)))
+(. tp_parts :trim +double_0 2)
+(assert-eq "no more than so many kept, the oldest let go of" 2 (. tp_parts :count))
+(. tp_parts :clear)
+
+;the meshes, each corner where it is, its normal and its form
+(defq tp_shard (particle-shard-mesh) tp_streak (particle-streak-mesh) tp_speck (particle-speck-mesh))
+(assert-eq "a shard, a triangle each face, 7 numbers a corner" 42 (length tp_shard))
+(assert-eq "a speck, two triangles" 42 (length tp_speck))
+(assert-true "a streak, a box, whole corners" (and (> (length tp_streak) 0) (= (% (length tp_streak) 7) 0)))
+(each (lambda (mesh form)
+		(assert-true (cat "each corner of form " (str form))
+			(every (# (= (n2i (n2d (last %0))) form)) (partition mesh 7))))
+	(list tp_shard tp_streak tp_speck) (list +particle_shard +particle_streak +particle_speck))
+
+;the vertex shader, on the CPU, as the nodes draw: where a piece is after
+;so long, by a lens that leaves a place as it is
+(defq tp_vert (shader-load +particle_vertex) tp_native (shader-vp-vertex tp_vert)
+	tp_out_floats (elem-get tp_native 3))
+(assert-eq "an instance is a piece" +particle_floats (shader-instance-floats tp_vert))
+
+(defun tp-place (mesh piece vals)
+	; (tp-place mesh piece vals) -> list of (x y z fade)
+	(defq out (shader-vp-place tp_native (shader-vp-frame tp_vert tp_native
+			(cat (list (list 'lens (mat4x4-unity)) (list 'life +double_2)) vals))
+		(shader-instance-expand tp_vert mesh (nums-convert piece (floats)))))
+	(map (lambda (v) (list (n2d (first v)) (n2d (second v)) (n2d (third v)) (n2d (elem-get v 13))))
+		(partition out tp_out_floats)))
+
+(defun tp-near? (a b)
+	(every (# (< (abs (- %0 %1)) (const (n2d 0.001)))) a b))
+
+;a shard, thrown at 2 a second along x from 1 2 3, spinning about z a
+;quarter turn a second, twice its size: a second on, its top corner, 0 1
+;0, turned to -1 0 0, so 2 back from where it has gone
+(defq tp_shard_at (first (tp-place tp_shard
+		(particle-piece (doubles +double_1 +double_2 +double_3) (doubles +double_2 +double_0 +double_0)
+			(doubles +double_0 +double_0 +double_1) +double_hpi +double_2 +double_0)
+		(list (list 'seconds +double_1)))))
+(assert-true "a shard gone on and turned by its spin" (tp-near? (slice tp_shard_at 0 3) (list +double_1 +double_2 +double_3)))
+(assert-true "faded by half at half its life" (tp-near? (list (elem-get tp_shard_at 3)) (list +double_1/2)))
+
+;a speck with gravity: a second on it has fallen half of g, its corner 1 1
+;its size each way along the eye's right and up
+(defq tp_speck_at (third (tp-place tp_speck
+		(particle-piece (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)
+			(doubles +double_1 +double_0 +double_0) +double_0 +double_1/2 +double_0)
+		(list (list 'seconds +double_1) (list 'gravity (doubles +double_0 +double_-2 +double_0))
+			(list 'right (doubles +double_1 +double_0 +double_0)) (list 'up (doubles +double_0 +double_1 +double_0))
+			(list 'eye (doubles +double_0 +double_0 +double_10))))))
+(assert-true "a speck fallen by gravity, facing the eye" (tp-near? (slice tp_speck_at 0 3) (list +double_1/2 +double_-1/2 +double_0)))
+
+;in a world 10 wide that wraps, a piece at 9 is at -1 from an eye at 0
+(defq tp_wrapped (first (tp-place tp_shard
+		(particle-piece (doubles +double_9 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)
+			(doubles +double_0 +double_0 +double_1) +double_0 +double_1 +double_0)
+		(list (list 'seconds +double_0) (list 'wrap (doubles +double_10 +double_10 +double_10))))))
+(assert-true "where it is nearest the eye round a world that wraps" (tp-near? (slice tp_wrapped 0 3) (list +double_-1 +double_1 +double_0)))
+
+;a streak flying away from the eye down z, its tail as long as long by how
+;much is left of it
+(defq tp_tails (filter (# (< (abs (- (third %0) +double_-2)) (const (n2d 0.001))))
+	(tp-place tp_streak
+		(particle-piece (doubles +double_0 +double_0 +double_-2) (doubles +double_0 +double_0 +double_-1)
+			(doubles +double_0 +double_0 +double_1) +double_0 +double_1/2 +double_0)
+		(list (list 'seconds +double_1) (list 'long +double_2) (list 'eye (doubles +double_0 +double_0 +double_0))))))
+(assert-true "a streak's tail a long behind, by its fade" (nempty? tp_tails))

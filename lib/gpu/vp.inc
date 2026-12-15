@@ -2199,7 +2199,10 @@
 				((eql type :int) (set-long frame offset (n2i val)))
 				;a float is the nearest single, the first 4 bytes of its slot
 				((eql type :float) (set-float frame offset (sh-float val)))
-				((seq? val) (each (# (set-float frame (+ offset (* (!) 8)) (sh-float %0))) val)))
+				((seq? val) (each (# (set-float frame (+ offset (* (!) 8)) (sh-float %0))) val))
+				;a vector not given is 0, as the GPU's block has it, the frame not
+				;being made clear
+				(:t (times (shader-size type) (set-long frame (+ offset (* (!) 8)) 0))))
 			(setq offset (+ offset (* (shader-size type) 8)))) (first program))
 	;then the textures of a pixel shader, each the pixmap given under its
 	;name: where its pixels are, its width, its height, and the bytes of

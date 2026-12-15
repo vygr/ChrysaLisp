@@ -210,8 +210,14 @@ least, so the app has a third of its node and what is beside it the rest.
 * `rock.inc` and `child.lisp`: the fields of the rocks and the buoy, and the
   child of a `Jobs` farm that makes each a mesh.
 
-* The shaders: `rock_` and `grain_`, each a `_vertex` and a `_lit`;
-  `buoy_lit` with `rock_vertex`; and `glow_`, the light round a buoy's lamp.
+* The shaders: `rock_`, a `_vertex` and a `_lit`; `buoy_lit` with
+  `rock_vertex`; `glow_`, the light round a buoy's lamp; and `grain_lit`,
+  a grain lit and fading, with the library's particles' vertex shader.
+
+* The grains are the library's particles, `lib/gpu/particles.inc`: each a
+  speck, an instance, all of them the one draw, the GPU moving each from
+  where and when it was thrown, where it is nearest the eye as the field
+  wraps; a spray 64, at most 128 sprays' worth, the oldest let go of.
 
 * The sky is the library's, the sky of deep space Space and Trench share:
   `lib/gpu/space_sky.inc`, where the sun and the Pillars are in it and their
