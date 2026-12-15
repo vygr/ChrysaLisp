@@ -14,7 +14,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
-(import "apps/demos/space/sky_map.shader")
+(import "lib/gpu/shaders/space_sky_map.shader")
 
 ;the way to the sun and its light, the Pillars' light, where the eye is,
 ;the way to the Pillars; the ship's ping, where and as bright as it is;

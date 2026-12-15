@@ -1,0 +1,67 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; The sounds of Trench, the tree's own recordings, media/sounds/: the
+; craft's laser, the turrets' zap, the salvoes' coming in, the bomb's
+; launch, hits and blasts, and explosions of three sizes, five of each,
+; one picked at random each time, given to the audio service.
+;
+; Each heard from where it is, panned to its side and fainter as it is
+; further, (sounds-play).
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/consts/numbers.inc")
+(import "lib/math/vector.inc")
+(import "lib/math/random.inc")
+(import "service/audio/app.inc")
+
+;module
+(env-push)
+
+;the recordings, each its name and its file or files, one picked at
+;random as it is played, quoted twice, a list kept being put where it is
+;used as a form; how near a sound is heard all of it and
+;over how far it fades, and how far to a side it is panned at most
+(defq +sounds_kept ''(("shot" "media/sounds/weapons/laser.wav") ("gun" "media/sounds/weapons/zap.wav")
+		("incoming" "media/sounds/weapons/incoming.wav")
+		("launch" "media/sounds/engines/launch.wav")
+		("hit" "media/sounds/impacts/crunch_3.wav") ("blast" "media/sounds/explosions/blast.wav")
+		("boom" "media/sounds/explosions/boom.wav")
+		("big" "media/sounds/explosions/big_1.wav" "media/sounds/explosions/big_2.wav" "media/sounds/explosions/big_3.wav"
+			"media/sounds/explosions/big_4.wav" "media/sounds/explosions/big_5.wav")
+		("mid" "media/sounds/explosions/mid_1.wav" "media/sounds/explosions/mid_2.wav" "media/sounds/explosions/mid_3.wav"
+			"media/sounds/explosions/mid_4.wav" "media/sounds/explosions/mid_5.wav")
+		("small" "media/sounds/explosions/small_1.wav" "media/sounds/explosions/small_2.wav" "media/sounds/explosions/small_3.wav"
+			"media/sounds/explosions/small_4.wav" "media/sounds/explosions/small_5.wav"))
+	+sounds_near (n2d 40) +sounds_fade (n2d 600) +sounds_pan (n2d 255))
+
+(defun sounds-make ()
+	; (sounds-make) -> Fmap
+	;each sound, of its name to its handles, one a file; none with no audio
+	;service
+	(defq out (Fmap 11))
+	(each (lambda ((name &rest paths))
+			(defq handles (filter (const num?) (map (lambda (path) (audio-add-rpc path)) paths)))
+			(if (nempty? handles) (. out :insert name handles)))
+		+sounds_kept)
+	out)
+
+(defun sounds-play (sounds what at eye right &optional fade)
+	; (sounds-play sounds what at eye right [fade])
+	;a sound heard from at by the eye, right its way to the right: panned
+	;to its side, fainter as it is further, gone so far past +sounds_near,
+	;else +sounds_fade; one of its files at random
+	(setd fade +sounds_fade)
+	(when (and sounds (defq handles (. sounds :find what)))
+		(defq v (nums-sub at eye) far (vec-length v)
+			loud (max +double_0 (min +double_1 (- +double_1 (/ (- far +sounds_near) fade)))))
+		(when (> loud +double_0)
+			(defq side (if (> far +double_1) (/ (nums-dot v right) far) +double_0))
+			(audio-play-rpc (elem-get handles (random (length handles))) (n2i (* side +sounds_pan)) loud))))
+
+(defun sounds-close (sounds)
+	; (sounds-close sounds)
+	;the handles let go of
+	(if sounds (. sounds :each (lambda (& handles) (each (const audio-remove-rpc) handles)))))
+
+;module
+(export-symbols '(sounds-make sounds-play sounds-close))
+(env-pop)

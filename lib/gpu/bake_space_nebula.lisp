@@ -1,18 +1,20 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Space's nebula, made once and kept: data/nebula.cpm, the map of all of
+; The nebula of deep space's sky, made once and kept:
+; lib/gpu/data/space_nebula.cpm, the map of all of
 ; the sky behind the Pillars and their stars, of the sky's one map,
-; bake_sky.lisp, and the light of the sky on the rocks. Run it again after a
-; change to where the Pillars are, sky.inc, or to the picture, then the
+; bake_space_sky.lisp, and the light of the sky on the rocks. Run it again after a
+; change to where the Pillars are, space_sky.inc, or to the picture, then the
 ; sky's bake, which draws the stars. Both read the Pillars' picture,
-; data/pillars.cpm, made first from Hubble's, data/README.md:
+; lib/gpu/data/space_pillars.cpm, made first from Hubble's,
+; lib/gpu/data/README.md:
 ;
-;	lisp -r (import "apps/demos/space/bake_nebula.lisp")
+;	lisp -r (import "lib/gpu/bake_space_nebula.lisp")
 ;
 ; The picture is made very small, a blur of it, and each way of the sky
 ; given the colour of the picture where that way meets it, at its edge if
 ; it is outside it: so the picture's own nebula is carried out past its edges
 ; in their colours, thinning out into the dark, more in some ways than
-; others, in clouds and strands, nebula.shader, and a faint glow of its
+; others, in clouds and strands, space_nebula.shader, and a faint glow of its
 ; colours over all of the sky, more on the side the Pillars are. Within
 ; the picture it is the blur of it, which the picture itself is laid over.
 ; Round all of the sky the galaxy's band, its glow and the dark lanes of
@@ -24,7 +26,7 @@
 (import "lib/image/cpm.inc")
 (import "lib/gpu/shader.inc")
 (import "lib/gpu/vp.inc")
-(import "./sky.inc")
+(import "./space_sky.inc")
 
 
 ;the map's size, twice as wide as it is high, the picture, and the map
@@ -32,7 +34,7 @@
 ;the picture is, behind it, and a coarse one, of the colours its nebula is
 ;carried out in, so they are not streaks of the edge's detail
 (defq +map_w 512 +map_h 256
-	+source "apps/demos/space/data/pillars.cpm" +out "apps/demos/space/data/nebula.cpm")
+	+source "lib/gpu/data/space_pillars.cpm" +out "lib/gpu/data/space_nebula.cpm")
 
 ;the numbers of the bake: the most of a colour's channel; how much
 ;brighter a vivid colour is; where on the coarse blur the far nebula's
@@ -111,7 +113,7 @@
 	; (bake) -> :t
 	(defq picture (canvas-load +source +load_flag_noswap)
 		fine (blur-of picture 40 64) coarse (blur-of picture 10 16)
-		program (shader-load "apps/demos/space/nebula.shader")
+		program (shader-load "lib/gpu/shaders/space_nebula.shader")
 		wisp (shader-vp-func program 'wisp) dust (shader-vp-func program 'dust)
 		;the far nebula's two colours, the picture's amber and its teal, their
 		;colour made stronger, a blur greys it

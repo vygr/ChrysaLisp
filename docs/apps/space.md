@@ -210,19 +210,19 @@ least, so the app has a third of its node and what is beside it the rest.
 * `rock.inc` and `child.lisp`: the fields of the rocks and the buoy, and the
   child of a `Jobs` farm that makes each a mesh.
 
-* `sky.inc`: where the sun and the Pillars are in the sky, and their light.
+* The shaders: `rock_` and `grain_`, each a `_vertex` and a `_lit`;
+  `buoy_lit` with `rock_vertex`; and `glow_`, the light round a buoy's lamp.
 
-* The shaders: `sky_lit`, with the library's `sky_vertex`; `rock_` and
-  `grain_`, each a `_vertex` and a `_lit`; `buoy_lit` with `rock_vertex`;
-  and `glow_`, the light round a buoy's lamp. `sky_map` is the sky a way,
-  imported by the sky, a buoy and a visitor alike: one map of all of the
-  sky, the nebula, the Pillars and the stars, read where the way meets it.
-
-* `data/`: the pictures, and how each is made, its `README.md`, each but
-  the Pillars made by a bake of its own: the nebula by `bake_nebula.lisp`,
-  and the sky's one map of it and the stars by `bake_sky.lisp`, the shader
-  `sky_bake` drawn over it, the stars drawn by `stars.inc` and kept only
-  there.
+* The sky is the library's, the sky of deep space Space and Trench share:
+  `lib/gpu/space_sky.inc`, where the sun and the Pillars are in it and their
+  light; the shaders `space_sky`, with `sky_vertex`, and `space_sky_map`,
+  the sky a way, imported by the sky, a buoy and a visitor alike, one map of
+  all of the sky, the nebula, the Pillars and the stars, read where the way
+  meets it; and its pictures, `lib/gpu/data/`, and how each is made, its
+  `README.md`, each but the Pillars made by a bake of its own: the nebula by
+  `bake_space_nebula.lisp`, and the sky's one map of it and the stars by
+  `bake_space_sky.lisp`, the shader `space_sky_bake` drawn over it, the
+  stars drawn by `space_stars.inc` and kept only there.
 
 * The sounds are recordings of the tree's `media/sounds/`, credited there: the
   crunches of `media/sounds/impacts/`, the clunk its `thud.wav`, the boom and

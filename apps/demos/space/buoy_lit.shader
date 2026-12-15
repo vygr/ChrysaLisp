@@ -16,7 +16,7 @@
 ; middle at the top of its mast, lighting it from there as it flashes.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/space/sky_map.shader")
+(import "lib/gpu/shaders/space_sky_map.shader")
 
 ;the way to the sun, where the eye is, the sun's light and the
 ;Pillars', and the way to their middle; the lamp's colour, as bright as

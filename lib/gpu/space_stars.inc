@@ -1,12 +1,12 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Space's stars, drawn by the sky's bake, bake_sky.lisp, and kept only in
-; the sky's one map, data/sky.cpm: a map of all of the sky as the nebula's
+; Space's stars, drawn by the sky's bake, bake_space_sky.lisp, and kept only in
+; the sky's one map, lib/gpu/data/space_sky.cpm: a map of all of the sky as the nebula's
 ; but of the size they are seen at, 11 pixels a degree, black but for them,
 ; added over the nebula there. At random, so a bake is new stars.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "gui/lisp.inc")
-(import "./sky.inc")
+(import "./space_sky.inc")
 
 
 ;the stars, a map of all of the sky as the nebula's but of the size they

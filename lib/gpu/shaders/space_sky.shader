@@ -11,11 +11,11 @@
 ; another the sun, its disc and the glow round it.
 ;
 ; The sky's map, one picture of all of the sky made once and kept,
-; bake_sky.lisp, the nebula, the Pillars and the stars, sky_map.shader,
+; bake_space_sky.lisp, the nebula, the Pillars and the stars, space_sky_map.shader,
 ; as a visitor and a buoy see it in their metal.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/space/sky_map.shader")
+(import "./space_sky_map.shader")
 
 ;the eye's ways, and the way to the sun
 (definput :vec3 forward right up sun)

@@ -11,18 +11,18 @@
 ;starting on a bank by a bridge; speedway, a loop; blue, a ring of three;
 ;gamma, a knot whose tree stood through a portal's face
 (defq dr_names '("Round the Bend" "Hairpin Hill" "Ridge" "boring" "albert" "albert1" "speedway" "blue" "gamma")
-	dr_circuits (map (# (circuit-make (circuit-seed %0))) dr_names))
+	dr_circuits (map (# (circuit-make (rnd-name-seed %0))) dr_names))
 
 (defun dr-near (a b tol)
 	(<= (abs (- a b)) tol))
 
 (assert-true "every name makes a circuit" (every (const identity) dr_circuits))
 (assert-eq "a name is its key, so the case and spaces of it do not matter"
-	(circuit-seed "Round the Bend") (circuit-seed "  round   THE bend "))
+	(rnd-name-seed "Round the Bend") (rnd-name-seed "  round   THE bend "))
 
 ;the same name, the same circuit, as a child of the farm makes it
 (each (lambda (name c)
-		(defq again (circuit-make (circuit-seed name)))
+		(defq again (circuit-make (rnd-name-seed name)))
 		(assert-true (cat name " is made the same again")
 			(and (= (. c :find :n) (. again :find :n)) (= (. c :find :tries) (. again :find :tries))
 				(= +double_0 (nums-dot (defq d (nums-sub (. c :find :hs) (. again :find :hs))) d)))))
@@ -137,7 +137,7 @@
 ;turned as its normal says: the track's bed, its kerbs and gravel, the
 ;barriers. Every piece of three that have all of it
 (each (lambda (name)
-		(defq c (circuit-make (circuit-seed name)) n (. c :find :n) p 0 bad (list))
+		(defq c (circuit-make (rnd-name-seed name)) n (. c :find :n) p 0 bad (list))
 		(while (< (* p +road_piece) n)
 			(each (lambda ((kit &ignore))
 					(defq verts (solid-verts kit))
@@ -153,7 +153,7 @@
 ;run, a block, a column, over the end of one piece is made a part by each,
 ;never whole by both, and nothing is made twice
 (each (lambda (name)
-		(defq c (circuit-make (circuit-seed name)) n (. c :find :n) p 0 bad (list))
+		(defq c (circuit-make (rnd-name-seed name)) n (. c :find :n) p 0 bad (list))
 		(while (< (* p +road_piece) n)
 			(defq s0 (* p +road_piece) s1 (min n (+ s0 +road_piece)))
 			(each (lambda ((& from to))
@@ -186,7 +186,7 @@
 ;border or along a portal's face within its block's width, none doubled,
 ;and no triangle facing down, the step cut along a portal's face past the
 ;mouth closed by a wall of the land
-(defq dr_c (circuit-make (circuit-seed "boring")) dr_xs (. dr_c :find :xs) dr_zs (. dr_c :find :zs) dr_seen (Fset 11) dr_bad (list)
+(defq dr_c (circuit-make (rnd-name-seed "boring")) dr_xs (. dr_c :find :xs) dr_zs (. dr_c :find :zs) dr_seen (Fset 11) dr_bad (list)
 	dr_faces (chunk-faces dr_c) dr_mouth (+ (chunk-mouth dr_c) +dr_cm)
 	;an edge along a portal's face, its cut, within its mouth
 	dr_hole (lambda (a b)

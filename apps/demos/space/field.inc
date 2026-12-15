@@ -10,7 +10,7 @@
 
 (import "lib/math/vector.inc")
 (import "lib/physics/world.inc")
-(import "./sky.inc")
+(import "lib/gpu/space_sky.inc")
 (import "lib/consts/numbers.inc")
 
 ;the types of the things of the world, each its own bit: the rocks and

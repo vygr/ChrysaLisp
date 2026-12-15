@@ -347,7 +347,7 @@
 	;that hangs back behind another, or runs into it, is measured so
 	(defq n (length cands) jobs (list) keys (list) grids (list))
 	(times *train_measures*
-		(defq c (!) seed (circuit-seed (trial-name (+ +train_measure_seed (* round *train_measures*) (!)))))
+		(defq c (!) seed (rnd-name-seed (trial-name (+ +train_measure_seed (* round *train_measures*) (!)))))
 		(push keys (map! (lambda ()
 				(defq key (list :m seed (!)))
 				(push jobs (train-job key seed +train_measure_laps (list (!)) :nil :nil :t))
@@ -501,7 +501,7 @@
 	;a race of the best +trial_cars, the first of the drivers as kept, on
 	;the round's first circuit measured on, recorded, to be published with
 	;them if they are, (train-publish), the race the app's live mode plays
-	(defq name (trial-name (+ +train_measure_seed (* round *train_measures*))) seed (circuit-seed name)
+	(defq name (trial-name (+ +train_measure_seed (* round *train_measures*))) seed (rnd-name-seed name)
 		key (list :s seed))
 	(defq answers (train-farm (list (train-job key seed +train_measure_laps (map! (const !) '() 0 (min n +trial_cars)) :nil (list name)))
 		+train_measure_laps))
@@ -518,7 +518,7 @@
 	(when (> m 0)
 		(defq seats (cat (map! (const !) '() 0 n) (map! (# (+ p (!))) '() 0 m)))
 		(times *train_bench*
-			(defq seed (circuit-seed (trial-name (+ +train_bench_seed (!)))))
+			(defq seed (rnd-name-seed (trial-name (+ +train_bench_seed (!)))))
 			(each (lambda (seat)
 					(push keys (list (defq key (list :b seed seat)) seat))
 					(push jobs (train-job key seed +train_measure_laps (list seat) :nil :nil :t)))

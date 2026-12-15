@@ -1,0 +1,2208 @@
+(defq *app_root* (path-to-file))
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+(import "lib/files/config.inc")
+(import "lib/math/matrix.inc")
+(import "lib/math/view.inc")
+(import "lib/gpu/render_farm.inc")
+(import "lib/gpu/detail.inc")
+(import "lib/gpu/sub_frames.inc")
+(import "lib/gpu/sun.inc")
+(import "lib/gpu/shapes.inc")
+(import "lib/gpu/space_sky.inc")
+(import "apps/media/jukebox/music.inc")
+(import "lib/consts/numbers.inc")
+(import "lib/consts/scodes.inc")
+(import "lib/audio/loop.inc")
+(import "./sounds.inc")
+(import "lib/mesh/member.inc")
+(import "./ring.inc")
+(import "./jobs.inc")
+
+;A run down a trench round the inside of a ring battle station, drawn by a
+;(Render-tris), lib/gpu/render_farm.inc. The trench is made from the name
+;typed, its seed, ring.inc: its path round the ring first, then a chunk at a
+;time by a farm of children, the nearest ahead first. The sky is the sky of
+;deep space, Space's, lib/gpu/space_sky.inc, the sun the seed's. The craft
+;is flown down the trench by its autopilot, or about the trench's section
+;by the pointer, its sight, and seen from its cockpit; blown up, the camera
+;pulls back from it, up and back along the trench. docs/apps/trench.md
+
+(enums +event +event_user
+	(enum name fly mode level prev music next))
+
+;the timer is last, what is first in the list is what is read first, and
+;a frame can take longer than a tick
+(enums +select 0
+	(enum main tip task reply music music_song music_tick timer))
+
+;the frame's two sizes, the min and max buttons
+;the sky fixed in the world, so it goes by as the run goes round the
+;ring, set once so the Pillars are in the ring's plane but a little to the
+;left: at the start of a lap they are ahead and up, +pillars_rise, and
+;+pillars_aside to the left, and each lap they rise ahead, go over and
+;set behind. The world's way that is the Pillars', and two square to it,
+;and the sky's three they are, (sky-to) and (sky-from)
+(defq +pillars_rise (n2d 0.35) +pillars_aside (n2d 0.2))
+(defq *sky_frame* (progn
+	(defq e (doubles (neg (sin +pillars_rise)) (cos +pillars_rise) +double_0)
+		d (vec-norm (nums-add (nums-scale e (cos +pillars_aside)) (doubles +double_0 +double_0 (neg (sin +pillars_aside)))))
+		u3 (vec-norm (nums-sub (const (doubles +double_0 +double_0 +double_1)) (nums-scale d (third d))))
+		u2 (vec-cross-3d u3 d)
+		c (vec-norm (vec-cross-3d pillars_at (const (doubles +double_0 +double_1 +double_0))))
+		b (vec-cross-3d c pillars_at))
+	(list d u2 u3 pillars_at b c)))
+
+(defun sky-to (v)
+	; (sky-to v) -> doubles
+	;a way in the world as the sky has it
+	(bind '(u1 u2 u3 a b c) *sky_frame*)
+	(nums-add (nums-add (nums-scale a (nums-dot u1 v)) (nums-scale b (nums-dot u2 v))) (nums-scale c (nums-dot u3 v))))
+
+(defun sky-from (v)
+	; (sky-from v) -> doubles
+	;a way in the sky as the world has it
+	(bind '(u1 u2 u3 a b c) *sky_frame*)
+	(nums-add (nums-add (nums-scale u1 (nums-dot a v)) (nums-scale u2 (nums-dot b v))) (nums-scale u3 (nums-dot c v))))
+
+;the world's three axes in the sky, for the shaders to turn a way to it
+(defq *sky_axes* (list (list 'sky_x (sky-to (const (doubles +double_1 +double_0 +double_0))))
+	(list 'sky_y (sky-to (const (doubles +double_0 +double_1 +double_0))))
+	(list 'sky_z (sky-to (const (doubles +double_0 +double_0 +double_1))))))
+
+(defq +small ''(640 480) +large ''(1024 768))
+
+(defq +timer_rate (/ 1000000 60) +three_fifths (n2d 0.6)
+	;how many times what this task took over a frame till the next, so it
+	;has a quarter of its node at most, half when the GPU draws the frames
+	+pace 4 +pace_gpu 2
+	;how high the frame is at a distance of 1, and how near and far it sees;
+	;where the trench fades into the dark, out to a quarter of the ring
+	+spread_y +double_1/2 +near +double_1 +far (n2d 16000)
+	+fade_near (n2d 3800) +fade_far (* +ring_radius (const (n2d 1.41)))
+	;how fast the craft goes, how deep in the trench it flies, how far it may
+	;go to a side or up or down of that, and how far from the walls; how
+	;stiff the spring that takes it where it is steered
+	+cruise (n2d 170) +speed_least (n2d 140) +speed_most (n2d 200)
+	;how fast the throttle moves the speed, a second, held, a turn of the
+	;wheel's worth, and how fast it eases back to cruise let go
+	+throttle_rate (n2d 60) +wheel_step (n2d 12) +throttle_ease (n2d 0.6) +fly_drop (* +trench_deep (const (n2d 0.55))) +keep_off (n2d 4) +spring_k (n2d 4)
+	;how high over the lip the craft may climb, to fly over what crosses
+	+fly_high (n2d 14)
+	;the autopilot's wander about all the section, across and from low in
+	;the trench to over the lip, two swings each of so many metres along
+	;the ring, the seed's, and how much of each
+	+wander_long (n2d 2900) +wander_short (n2d 1100) +wander_long_part (n2d 0.6) +wander_short_part (n2d 0.55)
+	;how much it flies, you shoot draws the wander to where the sight
+	;would steer by hand
+	+aim_pull (n2d 0.6)
+	;the camera pulled back when blown up, before it pulls out further: how
+	;far back along the trench, how far up from the craft, how far ahead of
+	;it it looks; and how fast it flies from the cockpit to there, of the
+	;way a second; and how far ahead the far point is, the trench's middle
+	;at the craft's usual depth, held where it is in the view as the craft
+	;moves about the trench, and where the fighters come from
+	+behind_back (n2d 30) +behind_up (n2d 11) +behind_look (n2d 70) +view_fly (n2d 2.5)
+	+view_far (n2d 1300)
+	;how many chunks ahead are asked for and drawn, a quarter of the ring
+	;and one more, and behind
+	+ahead (inc (/ +ring_chunks 4)) +behind 2
+	+trench_vertex (cat *app_root* "trench_vertex.shader") +trench_lit (cat *app_root* "trench_lit.shader")
+	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/space_sky.shader")
+	;the sun's map, lib/gpu/sun.inc, a pass of each frame the GPU draws, of
+	;what stands in the trench and on the face for their shade: its files,
+	;how many pixels across, how many chunks ahead are drawn into it and how
+	;far ahead a part, how far across, how deep along the sun's way, and
+	;how far ahead of the craft its middle is, of its size; how far out
+	;from a face it is looked up, in its pixels; a picture of none for the
+	;frames not the GPU's
+	sun_files (list (cat *app_root* "trench_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	+sun_texels 4096 +sun_chunks 5 +sun_reach (n2d 640) +sun_size (n2d 600) +sun_deep (n2d 1200) +sun_ahead (n2d 0.4) +sun_push (n2d 1.5)
+	sun_blank :nil
+	turret_files (list (cat *app_root* "part_vertex.shader") (cat *app_root* "turret_lit.shader"))
+	;a part placed by its matrix drawn from the sun into its map
+	part_sun_files (list (cat *app_root* "part_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	;the meshes, by their numbers, the chunks from +mesh_chunk on, and
+	;those of this trench from chunk_ids: a number is the render's for one
+	;mesh as long as it lasts, lib/gpu/render_farm.inc, so each trench's
+	;chunks have numbers of their own, those of the last let go of; the
+	;buildings beside a chunk each time they are made a number of their own
+	;from +mesh_build on, mesh_next the next
+	+mesh_sky 1 +mesh_hub 3 +mesh_turret_base 4 +mesh_turret_head 5 +mesh_shaft 10 +mesh_chunk 100
+	+mesh_build 0x10000 chunk_ids :nil mesh_next +mesh_build
+	;the buildings beside each chunk, ring.inc's (ring-buildings), the
+	;number of the mesh of each chunk's, :nil till it comes, the hits each
+	;has taken and those blown up, a list a chunk
+	build_list :nil build_ids :nil build_hits :nil build_fallen :nil
+	;a target falling, each (mesh foot up across high born next): sunk into
+	;the face in so many seconds, shaking so far, blasts up what stands
+	;each so often till it is down
+	;how much longer and brighter the flash of one blown up is than a
+	;bolt's, how many bursts more it makes, and how much bigger and faster
+	;its debris, and how far off it is heard
+	+fall_flash_life +double_6 +fall_flash_bright +double_8 +fall_bursts 10 +fall_scale +double_3 +fall_heard (n2d 2000)
+	collapses (list) +collapse_time (n2d 1.2) +collapse_shake (n2d 0.35) +collapse_every (n2d 0.06)
+	;the wall turrets of the trench, ring.inc's (ring-turrets), whether
+	;their two meshes have come; how big, how far out from the wall its
+	;middle is, its base's plate on the wall, and the head from that, the
+	;range they are drawn in, behind and ahead, and they
+	;track the craft in; their tones
+	turrets :nil turret_had (list :nil :nil) +turret_size +double_5 +turret_mount (n2d 0.9) +turret_out (n2d 0.05)
+	;how high one on the floor stands and how far either side, to fly round,
+	;and how high its base, all that is left once it is blown up
+	+floor_turret_high (n2d 8) +floor_turret_half (n2d 3.5) +floor_base_high +double_4
+	+turret_behind (n2d -80) +turret_ahead (n2d 900) +track_near (n2d 15) +track_far (n2d 650)
+	;how fast a head turns, a second, how near its aim it must be to fire,
+	;and how far back up the trench one at rest looks
+	+turret_turn (n2d 0.9) +turret_true (n2d 0.9975) +turret_rest_back (n2d 0.4)
+	+base_tone (doubles (n2d 0.5) (n2d 0.52) (n2d 0.55)) +head_tone (doubles (n2d 0.42) (n2d 0.44) (n2d 0.47))
+	+wreck_tone (doubles (n2d 0.08) (n2d 0.07) (n2d 0.07))
+	;the warning beacons shot out this lap, left row's then right's; how near
+	;a bolt puts one out; drawn from so far behind to so far ahead; the
+	;window of each row the shaders are told of, how many and from how many
+	;behind; the reflector's tone, the lamp's colour and how it flares as
+	;its beam comes round to the eye; by hand, the cone ahead a shot is
+	;bent to a target in
+	beacons_dark :nil +hit_beacon (n2d 1.8) +beacon_behind (n2d 60) +beacon_ahead (n2d 420)
+	+beacon_window 20 +window_behind 6 +reflector_tone (doubles (n2d 0.75) (n2d 0.74) (n2d 0.7))
+	+beacon_lamp (doubles +double_1 (n2d 0.5) (n2d 0.08)) +flare_tight (n2d 12)
+	+lamp_half +double_1 +reflector_half (n2d 1.7) +reflector_thick (n2d 0.25) +reflector_back (n2d 1.35)
+	;by hand, the sight: the pointer's way from the eye and the place it
+	;points at, where a bolt is fired to; how far that is at most, past the
+	;ring, as far as a bolt goes; how far from the eye the sight is drawn,
+	;its arms' gap, length and thickness in pixels, and its colour
+	sight :nil +sight_far (n2d 1400) +sight_at +double_6
+	;a hit on the craft: the edges of the view flare red, so many pixels
+	;deep at the hit, fading as the shield's flash does
+	+hit_edge (n2d 12) +hit_colour (doubles (n2d 0.7) (n2d 0.07) (n2d 0.03))
+	;the charges of the guns and the bombs, 0 to 1: what a shot takes of
+	;its charge, how long after the last it begins to come back and how
+	;fast then, a second, the guns' far sooner; their bars along the top of
+	;the view, the guns' in from the left, the bombs' from the right, so
+	;long of its width, so thick and so far in from its edges, pixels, red
+	;to a quarter, amber to a half, green over, dark where it is spent
+	laser_charge +double_1 bomb_charge +double_1
+	+laser_cost (n2d 0.06) +laser_pause (n2d 0.25) +laser_back (n2d 0.35)
+	+bomb_cost (n2d 0.34) +bomb_pause +double_1/2 +bomb_back (n2d 0.08)
+	+bar_long (n2d 0.3) +bar_thick (n2d 7) +bar_in (n2d 18)
+	+bar_red (doubles +double_1 (n2d 0.1) (n2d 0.05)) +bar_amber (doubles +double_1 (n2d 0.6) (n2d 0.05))
+	+bar_green (doubles (n2d 0.15) +double_1 (n2d 0.25)) +bar_spent (doubles (n2d 0.07) (n2d 0.07) (n2d 0.09))
+	+sight_gap +double_10 +sight_arm (n2d 14) +sight_thick +double_2 +sight_colour (doubles (n2d 0.35) +double_1 (n2d 0.55))
+	;each turret's state, alive, when it last fired, seconds, and how hot
+	turret_state :nil
+	;the catwalks, ring.inc's (ring-catwalks), each (along top bottom
+	;standing), to be blown up, marked so in their tones, the deck amber
+	;and the rails pale; how far behind and ahead they are drawn, how thick
+	;a rail is drawn, and how many bursts along one blown up
+	catwalks (list) +catwalk_behind (n2d 60) +catwalk_ahead (n2d 1600) +rail_seen (n2d 0.12)
+	+catwalk_tone (doubles (n2d 0.85) (n2d 0.58) (n2d 0.12)) +rail_tone (doubles (n2d 0.8) (n2d 0.8) (n2d 0.76))
+	+catwalk_bursts 5
+	;the bolts flying, each (from way speed born kind): where it was fired
+	;from, its way, how fast, when, seconds, :craft or :turret; the flashes
+	;of turrets blown up, each (at born); the shield's flash, 0 to 1; when
+	;the craft last fired, and from which of its guns; the sounds, sounds.inc's
+	bolts (list) flashes (list) shield +double_0 craft_fired +double_0 craft_gun 0 sounds :nil
+	;the buttons held over the picture, the left firing by hand; a first
+	;press says which by its number, 3 the right, a move with them down by
+	;bits, as the window gives them
+	firing :nil pressed 0 +left_button 1 +right_button 4
+	;how hard the fight is, 0 easy, 1 normal, 2 hard: how much more or less
+	;often the turrets fire, the fighters come and the salvoes come, and
+	;how many hits the craft takes
+	level 1 *level_fire* (list (const (n2d 1.6)) +double_1 +three_fifths)
+	*level_waves* (list +double_2 +double_1 +three_fifths)
+	*level_salvo* (list (const (n2d 1.7)) +double_1 (const (n2d 0.55))) *level_hits* '(10 6 4)
+	+mesh_bolt 6 bolt_files (list (cat *app_root* "part_vertex.shader") (cat *app_root* "bolt_lit.shader"))
+	lamp_files (list (cat *app_root* "part_vertex.shader") (cat *app_root* "beacon_lit.shader"))
+	;the bolts: the craft's and a turret's speed, how long a bolt flies,
+	;seconds, how long and wide each is drawn, its colour; how often the
+	;craft fires and how far out its wings' guns are; how near and far a
+	;turret fires from and how often; how near a bolt must pass to hit a
+	;turret's head and the craft; a flash's life and brightness, a bolt's
+	;light, the shield's fade, a second, and a turret's cooling
+	+craft_bolt_speed (n2d 900) +turret_bolt_speed (n2d 420) +bolt_life (n2d 1.6)
+	+craft_bolt_long (n2d 24) +turret_bolt_long (n2d 16) +craft_bolt_wide +double_1/2 +turret_bolt_wide (n2d 0.7)
+	+craft_bolt_colour (doubles (n2d 0.35) +double_1 (n2d 0.85)) +turret_bolt_colour (doubles +double_1 (n2d 0.25) (n2d 0.12))
+	+craft_fire_every (n2d 0.14) +aim_near (n2d 30) +aim_far (n2d 420)
+	;the autopilot's pick of a marked building: how far ahead it aims at
+	;one, and how much further off one counts than it is, the least, at the
+	;lip or over it, and the more to the most, so deep or deeper
+	+build_aim_far (n2d 800) +build_pick_least +double_1/2 +build_pick_more (n2d 2.5) +build_pick_deep (n2d 20)
+	;the craft's four guns, one at each wing tip, each how far to the right
+	;of the cockpit and how far up, in the order they fire, crossing over
+	+gun_out (n2d 5.5) +gun_up (n2d 3.5)
+	*craft_guns* (list (doubles +gun_out +gun_up) (doubles (neg +gun_out) (neg +gun_up))
+		(doubles +gun_out (neg +gun_up)) (doubles (neg +gun_out) +gun_up))
+	+fire_near (n2d 70) +fire_far (n2d 520) +turret_fire_every (n2d 1.1)
+	+hit_turret (n2d 4.7) +hit_craft (n2d 3.2) +flash_life (n2d 0.3) +flash_bright +double_8 +bolt_bright (n2d 2.5)
+	+shield_fade +double_3 +cool_rate +double_2 +bolt_pixels +double_4
+	;how far along either way of its middle a crossing stops a bolt, and an
+	;impact's flash, how long and how bright
+	+cross_thick +double_4 +impact_life (n2d 0.15) +impact_bright +double_3
+	;a blast's debris: how many shards and sparks, how fast they fly at
+	;least and how much more, how fast a shard spins, how big at least and
+	;how much more, how long they last, a spark's length and width, and the
+	;shards' metal
+	+mesh_shard 7 +shards 22 +sparks 14 +debris_least (n2d 12) +debris_more (n2d 45) +spin_most (n2d 14)
+	+shard_least (n2d 0.4) +shard_more (n2d 1.1) +debris_life (n2d 1.8) +spark_long +double_3 +spark_wide (n2d 0.18)
+	+shard_tone (doubles (n2d 0.85) (n2d 0.86) (n2d 0.88)) +spark_colour (doubles +double_1 (n2d 0.62) (n2d 0.2))
+	;the debris flying, each (kind from velocity axis spin size born): a
+	;shard or a spark
+	debris (list)
+	;blown up: when, :nil if not, how many hits taken, how many it takes,
+	;how long till the run goes on, how far back from the wreck it goes on,
+	;how far the camera pulls out, back and up, and how fast the wreck slows
+	wreck :nil hits 0 +wreck_time (n2d 3.5) +restart_back (n2d 400)
+	;come back over the lip, clear of all that crosses, and by hand held
+	;there till the pointer moves
+	held_up :nil
+	+pull_back (n2d 80) +pull_up (n2d 30) +wreck_slow (n2d 0.8)
+	;the port and the bomb: the bomb flying, (at velocity born turn), when
+	;it was launched and which way it spins, 1 or -1, each the other way to
+	;the last, :nil if none, when the last was, and one asked for by the
+	;right button; has the port been hit this lap, and how many ports in
+	;all; how fast a bomb, how fast it falls to the ring, its length, width
+	;and colour, how often one may
+	;be launched, how long it flies at most, how far above where it is sent
+	;it is aimed at most, how near it bursts by what it passes, and how far
+	;its blast reaches, how many more bursts of debris it makes and their
+	;shards and sparks; from how
+	;near and far ahead the port is
+	;made for, and the autopilot launches; how near it must come to hit;
+	;the port's glow, its colour and how fast it pulses
+	bomb :nil bomb_turn_way +double_1 bomb_fired +double_0 bomb_asked :nil port_done :nil ports_hit 0 +bomb_speed (n2d 240) +bomb_fall (n2d 45)
+	+mesh_bomb 8 +bomb_spin (n2d 9) +bomb_body (n2d -0.3) +bomb_tail (n2d -0.85) +bomb_end (n2d 0.55)
+	+bomb_long +double_5 +bomb_wide (n2d 1.2) +bomb_colour (doubles +double_1 (n2d 0.55) (n2d 0.15))
+	+bomb_every +double_1 +bomb_life +double_6 +bomb_lob_most (n2d 40) +bomb_near +double_6 +bomb_reach (n2d 70) +bomb_bursts 6 +burst_shards 6 +burst_sparks 4
+	+launch_near (n2d 150) +launch_far (n2d 300) +port_hit (n2d 7)
+	;the turret the autopilot keeps for a bomb, its guns leaving it be, how
+	;near and far ahead one it bombs is, and the bombs it keeps for the
+	;port; only one of a cluster, so many live within so far of it, the bomb
+	;sent at their middle
+	bomb_mark :nil +bomb_auto_near (n2d 120) +bomb_auto_far (n2d 300) +bomb_kept +double_1
+	+cluster_least 3 +cluster_reach (n2d 30)
+	+port_colour (doubles +double_1 (n2d 0.35) (n2d 0.1)) +port_pulse +double_4
+	;the port shown as it comes: from how far ahead, its beam of light up
+	;from it, how high, wide and bright, and its mark on the view, so many
+	;pixels out from it and its corners' arms so long
+	+port_warn (n2d 2000) +beam_high (n2d 500) +beam_wide (n2d 2.5) +beam_bright (n2d 0.85) +port_mark (n2d 24) +port_tick (n2d 12)
+	;the barrages from out of view: the strikes coming, each (at across
+	;along due from): where, across the trench and along it, when it lands,
+	;and where in the sky it came from; how high over the face that is and
+	;how far to the side; when the next is fired; how long a salvo takes to
+	;come down, how far ahead it falls and how much further, how spread
+	;along, the places across it may fall, how long between salvoes and how
+	;much more, how near a strike hurts, its bolt's length and width and
+	;colour, the mark's radius and colour, how far ahead the autopilot
+	;slides to the gap and how hard by hand
+	+salvo_high (n2d 1400) +salvo_side (n2d 700)
+	strikes (list) next_salvo +double_10 +salvo_time +double_3 +salvo_ahead (n2d 650) +salvo_more (n2d 300)
+	+salvo_spread (n2d 40) *salvo_lanes* (list (* +trench_wide (const (n2d -0.36))) (* +trench_wide (const (n2d -0.18))) +double_0
+		(* +trench_wide (const (n2d 0.18))) (* +trench_wide (const (n2d 0.36))))
+	+salvo_every (n2d 18) +salvo_every_more (n2d 12) +strike_near +double_8
+	+strike_long (n2d 60) +strike_wide +double_3 +hit_strike (n2d 7) +strike_colour (doubles +double_1 (n2d 0.2) (n2d 0.06))
+	;the fighters: each (along across depth phase born), :nil once gone;
+	;their mesh and whether it has come; when the next pair comes, how
+	;often and how much more, how far ahead they come from, how fast, how
+	;far they weave across and up and down and how fast, how big, how near
+	;and far they fire from and how often, how near a bolt must pass to hit
+	;one, its metal's tone
+	fighters (list) +mesh_fighter 9 fighter_had :nil next_wave (const (n2d 14)) +wave_every (n2d 22) +wave_more (n2d 10)
+	+wave_ahead +view_far +fighter_speed (n2d 120) +weave_across +double_7 +weave_rate (n2d 1.3)
+	+weave_depth +double_8 +weave_depth_rate (n2d 0.9) +fighter_mid (n2d 18) +fighter_size (n2d 4.5)
+	+fighter_fire_near (n2d 80) +fighter_fire_far (n2d 600) +fighter_fire_every (n2d 0.8) +hit_fighter (n2d 4.5)
+	+fighter_tone (doubles (n2d 0.2) (n2d 0.21) (n2d 0.24))
+	;the stray rocks: each (from velocity axis spin radius shape born), :nil
+	;once gone; their meshes, which have come; when the next drifts in, how
+	;often and how much more, how far ahead it comes in, how fast it drifts,
+	;how big at least and more, how far a hit reaches past its radius, its
+	;tone
+	rocks (list) +mesh_rock 30 rock_had (list :nil :nil :nil) next_rock +double_9 +rock_every (n2d 15)
+	+rock_more +double_10 +rock_ahead (n2d 600) +rock_drift (n2d 14) +rock_least +double_3 +rock_more_r +double_3
+	+rock_reach +double_3 +rock_tone (doubles (n2d 0.46) (n2d 0.41) (n2d 0.36))
+	+mark_radius +double_4 +mark_colour (doubles +double_1 (n2d 0.08) (n2d 0.04)) +gap_look (n2d 450) +gap_hand +double_1/2
+	+second (n2d 1000000) +channel_most (n2d 255)
+	;the trench: its name and seed, its sun; which chunks of it have come;
+	;the farm making them
+	name "first light" seed 0 sun :nil had :nil jobs :nil
+	;the spokes' shafts and the hub, which have come, and what crosses the
+	;trench, ring.inc's (ring-crossings); how far ahead what crosses is
+	;kept out of, and behind, from how far it is eased away from by hand,
+	;and how far its middle is kept from, above and under and either side,
+	;past its wings' tips and fins, +gun_out and +gun_up; how far across or
+	;up it can move for each metre on, to dodge, how far ahead the autopilot
+	;looks, and how near along what crosses is one group
+	shafts_had :nil hub_had :nil crossings :nil +cross_look (n2d 240) +cross_behind (n2d -12)
+	+cross_ease (n2d 90) +cross_keep +double_4 +cross_side (n2d 7) +dodge_reach (n2d 0.07)
+	+plan_look (n2d 480) +group_gap (n2d 30)
+	;how hard flying by hand is eased into the free depth at most, gently,
+	;so the hand can still fly into what crosses
+	+hand_ease (n2d 0.7)
+	;how far past the face the ring's band reaches, for the station in its
+	;own metal
+	+band_more (n2d 50)
+	;the sky's map, its size, and the sheets of the plates' designs, the bump
+	;and the paint
+	sky_map :nil sky_pixels :nil panel_bump :nil panel_paint :nil
+	;the run: how far along the ring, where in the section, across and down,
+	;and how fast that moves, the view, cockpit or behind, and how far the
+	;camera is from the one to the other, 0 the cockpit to 1 behind; who
+	;flies and shoots, the modes in the order of their buttons: :auto the
+	;autopilot both, :aim it flies and the pointer shoots, :hand the
+	;pointer both; and where the pointer is
+	along +double_0 cx +double_0 cy +fly_drop cvx +double_0 cvy +double_0
+	;whether it flies, or is held where it is, its clock stopped too
+	flying :t
+	;how fast it goes, the keys held, and how long since the throttle was
+	;touched, seconds
+	speed +cruise held (list) touched +double_0
+	;the engine, a loop of a recording played at the pitch of the speed,
+	;lib/audio/loop.inc, louder and echoing down in the trench: its file,
+	;rate, peak, how loud, how much echo, and how its pitch goes with speed
+	engine :nil +engine_file "media/sounds/engines/thrust.wav" +engine_rate 22050 +engine_peak (n2d 14000)
+	+engine_loud (n2d 0.5) +engine_echo (n2d 0.35) +engine_cockpit (n2d 0.7)
+	;the surge as the speed changes: how loud more at most, and how fast it
+	;follows and fades
+	surge +double_0 +surge_most +double_1/2 +surge_follow +double_6
+	view_at +double_0 mode :auto modes '(:auto :aim :hand) stick :nil
+	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
+	given 0 frame_took 0 due 0
+	want +small size +small shown :nil
+	sub_frames 1 ladder :nil detail 0 +rate_least 28 +rate_most 50
+	music :nil music_on :t
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "trench.tre"))
+
+(defun make-canvas (size)
+	; (make-canvas size) -> canvas
+	;only ever shown, every frame of it the render's, so it has no pixmap,
+	;+canvas_flag_free; opaque, black till the first
+	(bind '(w h) size)
+	(.-> (Canvas w h 1 +canvas_flag_free)
+		(:set_flags +view_flag_opaque +view_flag_opaque)))
+
+(ui-window *window* (:resizable :nil)
+	(ui-title-bar _ "Trench" (+sym_close +sym_max +sym_min) +event_close)
+	;the trench by its name, any name; the flight, held and let go; who
+	;flies; the music, the song last, cut off where the row ends; the bars
+	;of tools each the other toolbar colour from the last, the first the
+	;other from the row's
+	(ui-flow _ (:flow_flags +flow_right_fill)
+		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
+		(ui-tool-bar *fly* (:paper :paper_toolbar2)
+			(ui-buttons (+sym_filled_circle) +event_fly))
+		(. (ui-radio-bar *mode* (+sym_auto +sym_circle +sym_select)) :connect +event_mode)
+		(. (ui-radio-bar *level* (+sym_small +sym_medium +sym_large) (:paper :paper_toolbar2)) :connect +event_level)
+		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar :font :font_symbol)
+			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
+		(ui-label *status* (:text "..." :font :font_body)))
+	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
+		(ui-element *canvas* (make-canvas +small))))
+
+(ui-tool-tips *mode* '("autopilot" "it flies, you shoot" "by hand"))
+(ui-tool-tips *level* '("easy" "normal" "hard"))
+(ui-tool-tips *music* '("prev" "play" "next"))
+
+(defun blend (a b t)
+	; (blend a b t) -> doubles
+	;the way t of the way from a to b
+	(nums-add (nums-scale a (- +double_1 t)) (nums-scale b t)))
+
+(defun streak-side (to way)
+	; (streak-side to way) -> doubles
+	;the unit side of a streak along way seen from the eye, square to both
+	;the line to it and its way; any side square to way where the two are one
+	;line, a bolt of your own seen from the cockpit
+	(vec-unit (vec-cross-3d to way)
+		(vec-unit (vec-cross-3d way (const (doubles +double_1 +double_0 +double_0)))
+			(const (doubles +double_0 +double_1 +double_0)))))
+
+(defun chunk-ahead (k)
+	; (chunk-ahead k) -> num
+	;how many chunks chunk k is ahead of the craft, round the ring
+	(defq here (n2i (/ along +chunk_long)))
+	(% (+ (- k here) +ring_chunks +behind) +ring_chunks))
+
+(defun jobs-order ()
+	;the chunks not yet made, the nearest ahead first
+	(. jobs :order (# (if (>= (defq k (getf %0 +chunk_num)) +shaft_job) -1 (chunk-ahead k)))))
+
+(defun turrets-set ()
+	;the trench's turrets at the level, all standing, none kept for a bomb;
+	;those on the floor among what crosses, so they are flown round, and
+	;a catwalk blown up not
+	(setq turrets (ring-turrets seed level) bomb_mark :nil
+		turret_state (map (lambda (&ignore) (list :t +double_0 +double_0 :nil :nil)) turrets)
+		crossings (filter (lambda ((a t &ignore))
+				(notany (lambda ((at top & standing)) (and (not standing) (= a at) (= t top))) catwalks))
+			(ring-crossings seed)))
+	(each (lambda ((at side depth across))
+			(if (= side +double_0)
+				(push crossings (list at (- depth +floor_turret_high) depth
+					(- across +floor_turret_half) (+ across +floor_turret_half)))))
+		turrets)
+	(setq crossings (sort crossings (lambda (a b) (if (< (first a) (first b)) -1 1)))))
+
+(defun trench-set (new_name)
+	;the trench of a name: its seed and sun, the chunks it has none
+	;of yet, numbers of their own, the last's let go of, and a farm to
+	;make them, the nearest ahead first
+	(when chunk_ids
+		(each (lambda (got) (if got (. render :unmesh (+ chunk_ids (!))))) had)
+		(each (lambda (id) (if id (. render :unmesh id))) build_ids)
+		(each (lambda (c) (. render :unmesh (first c))) collapses))
+	(setq chunk_ids (if chunk_ids (+ chunk_ids +ring_chunks) +mesh_chunk))
+	(setq name new_name seed (rnd-name-seed name) sun (ring-sun seed)
+		had (map! (const (lambda () :nil)) '() 0 +ring_chunks)
+		build_ids (map! (const (lambda () :nil)) '() 0 +ring_chunks)
+		build_list (map! (lambda () (ring-buildings seed (!))) '() 0 +ring_chunks)
+		build_hits (map (lambda (b) (map (const (lambda (&ignore) 0)) b)) build_list)
+		build_fallen (map! (const list) '() 0 +ring_chunks) collapses (list)
+		strikes (list) fighters (list) rocks (list) bolts (list) flashes (list)
+		shafts_had (map! (const (lambda () :nil)) '() 0 +spokes) hub_had :nil
+		beacons_dark (beacons-lit) catwalks (map (lambda ((at top bottom)) (list at top bottom :t)) (ring-catwalks seed)))
+	(turrets-set)
+	(. *name* :set_text name)
+	;the farm, made the first time; after it the same farm, its jobs
+	;dropped and its answers sent to a new mailbox, (:reply_to), so nothing
+	;it was making for the last trench comes in as this one's, and its
+	;children started again, as Drive's
+	(cond
+		(jobs
+			(elem-set select +select_reply (mail-mbox))
+			(. (. jobs :reply_to (elem-get select +select_reply)) :restart))
+		((setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
+			(elem-get select +select_reply) '(8 2) :t))))
+	(. jobs :add (map! (lambda ()
+			(setf-> (str-alloc +chunk_size) (+chunk_seed seed) (+chunk_num (!))))
+		'() 0 +ring_chunks))
+	;the spokes' shafts and the hub
+	(. jobs :add (cat (map! (lambda () (setf-> (str-alloc +chunk_size) (+chunk_seed seed) (+chunk_num (+ +shaft_job (!)))))
+			'() 0 +spokes)
+		(list (setf-> (str-alloc +chunk_size) (+chunk_seed seed) (+chunk_num +hub_job)))))
+	;the turret's two parts, the fighter and the rocks, those not yet come,
+	;first: a new trench's restart drops any being made
+	(defq parts (list))
+	(each (lambda (k had) (unless had (push parts k)))
+		(list +turret_job (inc +turret_job) +fighter_job +rock_job (+ +rock_job 1) (+ +rock_job 2))
+		(cat turret_had (list fighter_had) rock_had))
+	(if (nempty? parts)
+		(. jobs :add (map (# (setf-> (str-alloc +chunk_size) (+chunk_seed 0) (+chunk_num %0))) parts)))
+	(jobs-order))
+
+(defun wander (at n)
+	; (wander at n) -> -1 to 1
+	;the autopilot's wander at so far along the ring, n the way of it, two
+	;swings of the seed's phases, the long and the short, eased out at the
+	;ends so it rests a while at the walls, the floor and over the lip
+	(defq w (+ (* +wander_long_part (sin (+ (/ (* at +double_2pi) +wander_long) (* +double_2pi (rnd-hash-unit (rnd-hash seed n 71))))))
+			(* +wander_short_part (sin (+ (/ (* at +double_2pi) +wander_short) (* +double_2pi (rnd-hash-unit (rnd-hash seed n 72))))))))
+	(max +double_-1 (min +double_1 w)))
+
+(defun spring (x v want dt)
+	; (spring x v want dt) -> (x v)
+	;x and how fast it moves, sprung to want, damped just enough
+	(defq a (- (* +spring_k +spring_k (- want x)) (* +double_2 +spring_k v)) v (+ v (* a dt)))
+	(list (+ x (* v dt)) v))
+
+(defun salvo-gap ()
+	; (salvo-gap) -> :nil | (across near)
+	;the lane across the trench the nearest salvo coming leaves clear, and
+	;how near it is, 0 far to 1 here
+	(defq best :nil)
+	(each (lambda ((at lane al &ignore))
+			(defq ahead (- al along))
+			(and (> ahead +double_0) (< ahead +gap_look) (or (not best) (< ahead (second best)))
+				(setq best (list al ahead))))
+		strikes)
+	(when best
+		(defq al (first best) taken (map (const second) (filter (lambda (s) (< (abs (- (third s) al)) +salvo_spread)) strikes))
+			lanes (filter (lambda (lane) (notany (# (< (abs (- %0 lane)) +double_1)) taken)) *salvo_lanes*))
+		(if (nempty? lanes) (list (first lanes) (- +double_1 (/ (second best) +gap_look))))))
+
+(defun free-of (free c)
+	; (free-of free c) -> ((left right top bottom) ...)
+	;the boxes of the section free less what crosses, c, kept clear of by
+	;so much above and under and so much either side: each box it meets cut to the parts above, under and either
+	;side of it
+	(bind '(& top bottom from to) c)
+	(defq a (- top +cross_keep) b (+ bottom +cross_keep) l (- from +cross_side) r (+ to +cross_side))
+	(reduce (lambda (out box)
+			(bind '(x0 x1 y0 y1) box)
+			(cond
+				((or (>= a y1) (<= b y0) (>= l x1) (<= r x0)) (push out box))
+				(:t (if (> a y0) (push out (list x0 x1 y0 a)))
+					(if (< b y1) (push out (list x0 x1 b y1)))
+					(defq m0 (max y0 a) m1 (min y1 b))
+					(if (> l x0) (push out (list x0 l m0 m1)))
+					(if (< r x1) (push out (list r x1 m0 m1)))
+					out)))
+		free (list)))
+
+(defun free-room? (box)
+	; (free-room? box) -> :t | :nil
+	;is a free box room enough for the craft, a little more than it is
+	(bind '(x0 x1 y0 y1) box)
+	(and (> (- x1 x0) +double_2) (> (- y1 y0) +double_2)))
+
+(defun box-nearest (boxes x y)
+	; (box-nearest boxes x y) -> box
+	;the box nearest x y, of some
+	(defq best :nil far +double_0)
+	(each (lambda (box)
+			(defq d (box-far box x y))
+			(when (or (not best) (< d far)) (setq best box far d)))
+		boxes)
+	best)
+
+(defun box-between (boxes x y cx cy)
+	; (box-between boxes x y cx cy) -> box
+	;the box as near x y and the craft at cx cy as can be, of some: so a
+	;plan holds while the craft is where it was, not turned over by where
+	;it would wander to
+	(defq best :nil far +double_0)
+	(each (lambda (box)
+			(defq d (+ (box-far box x y) (box-far box cx cy)))
+			(when (or (not best) (< d far)) (setq best box far d)))
+		boxes)
+	best)
+
+(defun crossing-groups (ahead_of full)
+	; (crossing-groups ahead_of full) -> ((ahead free) ...)
+	;what crosses ahead, ((ahead crossing) ...) nearest first, in groups of
+	;those close together along, each how far ahead its nearest is and the
+	;boxes of the section, full, free of all of it: one that leaves no way
+	;past all of a group starts a group of its own, so none is passed by
+	(defq out (list) g :nil prev :nil)
+	(each (lambda ((ahead c))
+			(defq less (and prev (< (- ahead prev) +group_gap) (free-of (second g) c)))
+			(if (and less (some (const free-room?) less))
+				(elem-set g 1 less)
+				(push out (setq g (list ahead (free-of (list full) c)))))
+			(setq prev ahead))
+		ahead_of)
+	out)
+
+(defun box-in (box x y)
+	; (box-in box x y) -> (x y)
+	;the place in a free box nearest x y, kept a metre in from its sides
+	(bind '(x0 x1 y0 y1) box)
+	(list (max (+ x0 +double_1) (min (- x1 +double_1) x)) (max (+ y0 +double_1) (min (- y1 +double_1) y))))
+
+(defun box-far (box x y)
+	; (box-far box x y) -> metres
+	;how far x y is from a free box, 0 in it
+	(bind '(bx by) (box-in box x y))
+	(vec-length (doubles (- bx x) (- by y))))
+
+(defun fly (dt)
+	;the craft along the ring at cruise, and about the section: the
+	;autopilot wandering all of it, (wander), the pointer where it points, kept off the
+	;walls and the floor, and no higher than so far over the lip
+	;the throttle: held up or down, or a turn of the wheel, moves the speed
+	;within its range; let go, back to cruise
+	(cond
+		((or (find +sc_up held) (find +sc_w held))
+			(setq speed (+ speed (* +throttle_rate dt)) touched +double_0))
+		((or (find +sc_down held) (find +sc_s held))
+			(setq speed (- speed (* +throttle_rate dt)) touched +double_0))
+		((> (setq touched (+ touched dt)) +double_1/2)
+			(setq speed (+ speed (* (- +cruise speed) (min +double_1 (* dt +throttle_ease)))))))
+	(defq was speed)
+	(setq speed (if wreck (* speed (- +double_1 (min +double_1 (* dt +wreck_slow))))
+			(max +speed_least (min +speed_most speed)))
+		along (+ along (* speed dt))
+		;the engine surges as the speed changes, quickening or slowing
+		surge (+ surge (* (min +double_1 (* dt +surge_follow))
+			(- (min +double_1 (/ (abs (- speed was)) (max (* dt +throttle_rate) +double_1/10))) surge))))
+	;a lap done, the port there again, and the beacons lit
+	(when (>= along +ring_round) (setq along (- along +ring_round) port_done :nil beacons_dark (beacons-lit)))
+	(defq half (- (* +trench_wide +double_1/2) +keep_off) want_x +double_0 want_y +fly_drop
+		hand (and (eql mode :hand) stick)
+		;the whole of the section, across and deep, and what crosses the
+		;trench a little behind to a way ahead, the autopilot's further than
+		;the hand is eased, and how near the nearest of it is, 0 far to 1
+		;here
+		full (list (neg half) half (neg +fly_high) (- +trench_deep +keep_off)) near +double_0
+		ahead_of (list))
+	(when hand
+		(bind '(sx sy) stick)
+		(setq want_x (* sx half)
+			;the middle of the picture and above as high as it goes, the
+			;bottom as low
+			want_y (if held_up (neg +fly_high) (- (* (max +double_0 (neg sy)) (+ (- +trench_deep +keep_off) +fly_high)) +fly_high))))
+	(when (nql mode :hand)
+		(defq wx (* half (wander along 0)) wy (+ (* (+ (wander along 2) +double_1) +double_1/2
+			(+ (- +trench_deep +keep_off) +fly_high)) (neg +fly_high)))
+		;it flies, you shoot: drawn toward where the sight would steer it by
+		;hand, the side and the height aimed at
+		(when (and (eql mode :aim) stick)
+			(bind '(sx sy) stick)
+			(setq wx (+ (* wx (- +double_1 +aim_pull)) (* +aim_pull sx half))
+				wy (+ (* wy (- +double_1 +aim_pull)) (* +aim_pull
+					(- (* (max +double_0 (neg sy)) (+ (- +trench_deep +keep_off) +fly_high)) +fly_high)))))
+		(setq want_x wx want_y wy))
+	(each (lambda (c)
+			(bind '(at &ignore) c)
+			(defq ahead (- at along))
+			(if (< ahead (- +cross_behind (* +ring_round +double_1/2))) (setq ahead (+ ahead +ring_round)))
+			(when (and (> ahead +cross_behind) (< ahead (if hand +cross_look +plan_look)))
+				(setq near (max near (- +double_1 (max +double_0 (min +double_1 (/ (- ahead +cross_ease) (- +cross_look +cross_ease)))))))
+				(push ahead_of (list ahead c))))
+		crossings)
+	;to the lane a salvo coming leaves clear
+	(when (defq gap (salvo-gap))
+		(bind '(lane gnear) gap)
+		(setq want_x (if hand (+ (* want_x (- +double_1 (* gnear +gap_hand))) (* lane gnear +gap_hand)) lane)))
+	;what crosses ahead in groups, those close together along one; from the
+	;furthest back to the nearest, where it would be moved into the free box
+	;of each nearest it, so it lines up for what is further while it clears
+	;what is nearer, each box as near that and where it is now as can be,
+	;(box-between); for the nearest only a box it can get to before it
+	;meets it, else the one nearest where it is. By hand eased gently to it
+	;the nearer it is
+	(when (nempty? ahead_of)
+		(defq groups (crossing-groups (sort ahead_of (lambda (a b) (if (< (first a) (first b)) -1 1))) full)
+			tx want_x ty want_y)
+		(reach (lambda (g)
+				(bind '(ahead room) g)
+				(defq boxes (filter (const free-room?) room) pick :nil)
+				(when (nempty? boxes)
+					(when (eql g (first groups))
+						(defq can (filter (lambda (b) (<= (box-far b cx cy) (max +double_2 (* +dodge_reach (max +double_0 ahead))))) boxes))
+						(setq pick (if (nempty? can) (box-nearest can tx ty) (box-nearest boxes cx cy))))
+					(bind '(x y) (box-in (ifn pick (box-between boxes tx ty cx cy)) tx ty))
+					(setq tx x ty y)))
+			groups)
+		(setq want_x (if hand (+ (* want_x (- +double_1 (* near +hand_ease))) (* tx near +hand_ease)) tx)
+			want_y (if hand (+ (* want_y (- +double_1 (* near +hand_ease))) (* ty near +hand_ease)) ty)))
+	(bind '(x v) (spring cx cvx want_x dt))
+	(setq cx (max (neg half) (min half x)) cvx v)
+	(bind '(y v) (spring cy cvy want_y dt))
+	(setq cy (max (neg +fly_high) (min (- +trench_deep +keep_off) y)) cvy v)
+	;the engine at the pitch of the speed, its echo off the trench's walls,
+	;quieter in the cockpit
+	(if engine (. engine :feed (* +engine_loud (+ (* view_at (- +double_1 +engine_cockpit)) +engine_cockpit)
+			(+ +double_1 (* surge +surge_most)))
+		(/ speed +cruise) +engine_echo dt))
+	;the camera in the cockpit, pulled back from it while blown up
+	(defq goal (if wreck +double_1 +double_0) step (* +view_fly dt))
+	(setq view_at (if (< view_at goal) (min goal (+ view_at step)) (max goal (- view_at step)))))
+
+(defun building-falls (k j seconds eye right)
+	; (building-falls k j seconds eye right)
+	;target j beside chunk k blown up: a flash greater than a bomb's that
+	;lights all about it a while, booms heard far off, blasts up its height and bursts
+	;all through it and above, as far out as it is big, and it falls,
+	;(collapses-step), sunk into the face, as its stump is left: the mesh
+	;of the chunk's made again, a number of its own, the last let go of
+	(push (elem-get build_fallen k) j)
+	(bind '(at across wide long high &ignore) (elem-get (elem-get build_list k) j))
+	(bind '(o & u x) (ring-frame at))
+	(defq foot (nums-add o (nums-scale x across)) mid (nums-add foot (nums-scale u (* high +double_1/2))))
+	(push flashes (list mid seconds (* +fall_flash_life +flash_life) (* +fall_flash_bright +flash_bright)))
+	(each (lambda (h) (blast (nums-add foot (nums-scale u (* high h))) seconds +shards +sparks +fall_scale))
+		(const (doubles +double_0 +double_1/4 +double_1/2 (n2d 0.75) +double_1)))
+	(defq size (* (max wide long high) +double_1/2))
+	(times +fall_bursts
+		(blast (nums-add mid (nums-add (nums-scale u (* high +double_1/2 (rnd-unit)))
+			(nums-scale (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)))
+				(* size (rnd-unit))))) seconds +burst_shards +burst_sparks +fall_scale))
+	;its boom the orbital strike's, and its blast, heard from where it
+	;stands, far further off than others
+	(sounds-play sounds "boom" mid eye right +fall_heard)
+	(sounds-play sounds "big" foot eye right +fall_heard)
+	(. render :mesh mesh_next (ring-building-mesh seed k j) +trench_vertex)
+	(push collapses (list mesh_next foot u x high seconds seconds))
+	(setq mesh_next (inc mesh_next))
+	(buildings-remesh k))
+
+(defun buildings-remesh (k)
+	; (buildings-remesh k)
+	;the mesh of the buildings beside chunk k made again, as they stand
+	;now, a number of its own, the last let go of; none till it has come
+	(when (defq old (elem-get build_ids k))
+		(. render :unmesh old)
+		(. render :mesh mesh_next (ring-buildings-mesh seed k (elem-get build_fallen k) (elem-get build_hits k)) +trench_vertex)
+		(elem-set build_ids k mesh_next)
+		(setq mesh_next (inc mesh_next))))
+
+(defun collapses-step (vertex_in pixel_in textures sun_vals seconds eye right)
+	; (collapses-step vertex_in pixel_in textures sun_vals seconds eye right) -> (draws sun_draws)
+	;the targets falling: each sunk the more the longer it has fallen,
+	;quicker as it goes, shaken side to side, fire bursting up what still
+	;stands, a boom now and then, and once down a last blast at its foot
+	;and its mesh let go of; the draws of those still falling
+	(defq draws (list) sun_draws (list))
+	(setq collapses (filter (lambda (c)
+			(bind '(id foot u x high born next) c)
+			(defq t (/ (- seconds born) +collapse_time))
+			(cond
+				((>= t +double_1)
+					(blast foot seconds +burst_shards +burst_sparks)
+					(push flashes (list foot seconds +flash_life +flash_bright))
+					(sounds-play sounds "big" foot eye right)
+					(. render :unmesh id) :nil)
+				(:t
+					(defq sunk (* high t t) shift (nums-add (nums-scale u (neg sunk))
+						(nums-scale x (* +collapse_shake (sin (* seconds (const (n2d 41))))))))
+					(when (>= seconds next)
+						(defq p (nums-add foot (nums-scale u (* (- high sunk) (rnd-unit)))))
+						(blast p seconds 4 8)
+						(push flashes (list p seconds +flash_life +flash_bright))
+						(if (< (rnd-unit) +double_1/4) (sounds-play sounds "mid" p eye right))
+						(elem-set c 6 (+ seconds +collapse_every)))
+					(defq sh (list (list 'shift shift)))
+					(push draws (list id (cat vertex_in sh) pixel_in textures))
+					(push sun_draws (list id (cat sun_vals sh) '() '() sun_files))
+					:t)))
+		collapses))
+	(list draws sun_draws))
+
+(defun building-at (p)
+	; (building-at p) -> :nil | (k j)
+	;the building standing at a place, of the chunk it is beside or either
+	;next to it, which and of which chunk
+	(bind '(along across depth) (ring-place p))
+	(when (< depth +double_0)
+		(defq c (n2i (floor (/ along +chunk_long))))
+		(some (lambda (dk)
+				(defq k (% (+ c dk +ring_chunks) +ring_chunks) fallen (elem-get build_fallen k))
+				(some (lambda ((at bx wide long high &ignore))
+						(and (not (find (!) fallen)) (< (abs (- along at)) (* long +double_1/2))
+							(< (abs (- across bx)) (* wide +double_1/2)) (< (neg depth) high) (list k (!))))
+					(elem-get build_list k)))
+			'(0 -1 1))))
+
+(defun building-hit (was_at now_at seconds eye right)
+	; (building-hit was_at now_at seconds eye right) -> :t | :nil
+	;a bolt from was_at to now_at into a building, checked at quarters of
+	;its way: it ends there as on a wall, but on a target sparks and is
+	;counted, a ring of its marks gone, enough of them blowing it up, more
+	;the higher it is
+	(when (defq got (some (lambda (t) (building-at (nums-add was_at (nums-scale (nums-sub now_at was_at) t))))
+			(const (doubles +double_1/4 +double_1/2 (n2d 0.75) +double_1))))
+		(bind '(k j) got)
+		(bind '(& & & & high target) (elem-get (elem-get build_list k) j))
+		(push flashes (list was_at seconds +impact_life +impact_bright))
+		(when target
+			(blast now_at seconds 2 4)
+			(sounds-play sounds "small" now_at eye right)
+			(defq hits (elem-get build_hits k) n (inc (elem-get hits j)))
+			(elem-set hits j n)
+			(if (>= n (ring-target-hits high))
+				(building-falls k j seconds eye right)
+				(buildings-remesh k)))
+		:t))
+
+(defun turret-falls (i)
+	; (turret-falls i)
+	;turret i blown up, its base left: one on the floor flown over low,
+	;what crosses there no higher than the base
+	(elem-set (elem-get turret_state i) 0 :nil)
+	(bind '(at side depth across) (elem-get turrets i))
+	(when (= side +double_0)
+		(defq from (- across +floor_turret_half))
+		(each (lambda (c)
+				(and (= (first c) at) (= (elem-get c 3) from) (elem-set c 1 (- depth +floor_base_high))))
+			crossings)))
+
+(defun turrets-near (craft)
+	; (turrets-near craft) -> ((i ahead mid head aim way up into frame) ...)
+	;the turrets near enough to draw, each its number, how far ahead, its
+	;middle and its head's, the way its head would aim, at the craft as it
+	;comes, else out and a little back up the trench, and the frame of the
+	;trench there
+	(defq out (list))
+	(each (lambda ((at side depth across))
+			(defq ahead (- at along))
+			(if (< ahead (- +turret_behind (* +ring_round +double_1/2))) (setq ahead (+ ahead +ring_round)))
+			(when (and (> ahead +turret_behind) (< ahead +turret_ahead))
+				(defq frame (ring-frame at)) (bind '(to tw tu tx) frame)
+				;out of the wall, or up from the floor
+				(defq into (if (= side +double_0) tu (nums-scale tx (neg side)))
+					wall (nums-add to (nums-add (nums-scale tx across) (nums-scale tu (neg depth))))
+					mid (nums-add wall (nums-scale into (* +turret_size +turret_mount)))
+					head (nums-add mid (nums-scale into (* +turret_size +turret_out)))
+					aim (if (and (> ahead +track_near) (< ahead +track_far))
+						;at where the craft will be when a bolt gets there
+						(vec-norm (nums-sub (nums-add craft (nums-scale tw (* speed
+							(/ (vec-length (nums-sub craft head)) +turret_bolt_speed)))) head))
+						(vec-norm (nums-sub into (nums-scale tw +turret_rest_back)))))
+				(push out (list (!) ahead mid head aim tw tu into frame))))
+		turrets)
+	out)
+
+(defun turrets-turn (near dt)
+	; (turrets-turn near dt)
+	;the live heads of the turrets near, (turrets-near), each turned from
+	;where it points toward where it would aim, so fast at most, and its aim
+	;made where it points; whether it is on its mark kept, it fires only then
+	(each (lambda (t)
+			(bind '(i & & & want &ignore) t)
+			(defq st (elem-get turret_state i) held (ifn (elem-get st 3) want)
+				c (max +double_-1 (min +double_1 (nums-dot held want)))
+				turn (* +turret_turn dt) gap (acos c))
+			(setq held (if (<= gap turn) want
+				(vec-norm (nums-add (nums-scale held (cos turn))
+					(nums-scale (vec-unit (nums-sub want (nums-scale held c)) want) (sin turn))))))
+			(elem-set st 3 held)
+			(elem-set st 4 (>= (nums-dot held want) +turret_true))
+			(elem-set t 4 held))
+		near))
+
+(defun seg-near (p a b)
+	; (seg-near p a b) -> double
+	;how near place p is to the line from a to b
+	(defq ab (nums-sub b a) ll (nums-dot ab ab)
+		t (if (> ll +double_0) (max +double_0 (min +double_1 (/ (nums-dot (nums-sub p a) ab) ll))) +double_0))
+	(vec-length (nums-sub p (nums-add a (nums-scale ab t)))))
+
+(defun bolt-at (bolt seconds)
+	; (bolt-at bolt seconds) -> doubles
+	;where a bolt is now
+	(bind '(from bway bspeed born &ignore) bolt)
+	(nums-add from (nums-scale bway (* bspeed (- seconds born)))))
+
+(defun shard-verts ()
+	; (shard-verts) -> floats
+	;a shard, a thin triangle of metal, both its faces, each corner where it
+	;is, 1 and its normal
+	(defq a (list +float_0 +float_1 +float_0) b (list (const (n2f (n2d -0.87))) +float_-1/2 +float_0)
+		c (list (const (n2f (n2d 0.87))) +float_-1/2 +float_0) up (list +float_0 +float_0 +float_1) down (list +float_0 +float_0 +float_-1)
+		corner (lambda (p n) (cat p (list +float_1) n)))
+	(apply (const floats) (cat (corner a up) (corner b up) (corner c up) (corner a down) (corner c down) (corner b down))))
+
+(defun blast (at seconds &optional shards sparks scale)
+	; (blast at seconds [shards sparks scale])
+	;debris thrown out from a place, shards and sparks, so many of each,
+	;each its own way and speed, a shard its own spin and size, of numbers
+	;at random, both so many times as fast and big
+	(setd shards +shards sparks +sparks scale +double_1)
+	(times (+ shards sparks)
+		(defq way (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)))
+			fast (* scale (+ +debris_least (* +debris_more (rnd-unit)))))
+		(push debris (list (if (< (!) shards) :shard :spark) at (nums-scale way fast)
+			(vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)))
+			(* +spin_most (rnd-unit)) (* scale (+ +shard_least (* +shard_more (rnd-unit)))) seconds))))
+
+(defun spin-axes (axis angle)
+	; (spin-axes axis angle) -> (x y z)
+	;the ways a thing turned by angle about axis has for its own x, y and z,
+	;Rodrigues' turn of each
+	(defq c (cos angle) s (sin angle) k (- +double_1 c))
+	(map (lambda (e)
+			(nums-add (nums-add (nums-scale e c) (nums-scale (vec-cross-3d axis e) s)) (nums-scale axis (* k (nums-dot axis e)))))
+		(list (const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0))
+			(const (doubles +double_0 +double_0 +double_1)))))
+
+(defun debris-draws (view eye pixel seconds metal_in sun_world)
+	; (debris-draws view eye pixel seconds metal_in sun_world) -> draws
+	;the debris still flying: a shard turned by its spin, lit as metal and so
+	;glinting as it turns; a spark a hot streak along its way, fading
+	(setq debris (filter (# (< (- seconds (elem-get %0 6)) +debris_life)) debris))
+	(map (lambda ((kind from vel axis spin size born))
+			(defq t (- seconds born) at (nums-add from (nums-scale vel t)))
+			(cond
+				((eql kind :shard)
+					(bind '(x y z) (spin-axes axis (* spin t)))
+					(list +mesh_shard (list (list 'model (mat4x4-axes (nums-scale x size) (nums-scale y size) (nums-scale z size) at))
+							(list 'lens view))
+						(cat (list (list 'sun sun_world) (list 'tone +shard_tone) (list 'heat +double_0) (list 'glare +double_0)) metal_in)
+						(list sky_map) turret_files))
+				(:t (defq way (vec-norm vel) fade (- +double_1 (/ t +debris_life))
+						wide (max +spark_wide (* (vec-length (nums-sub at eye)) pixel +bolt_pixels))
+						side (streak-side (nums-sub at eye) way) up (vec-cross-3d way side))
+					(list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale side (* wide +double_1/2)) (nums-scale up (* wide +double_1/2))
+							(nums-scale way (* +spark_long fade)) at)) (list 'lens view))
+						(list (list 'colour (nums-scale +spark_colour fade)) (list 'eye eye)) '() bolt_files))))
+		debris))
+
+(defun crossed? (p)
+	; (crossed? p) -> :t | :nil
+	;is a place in what crosses the trench, a brace, a bridge, a catwalk or
+	;a jut
+	(bind '(along across depth) (ring-place p))
+	(some (lambda ((at top bottom from to))
+			(and (< (abs (- at along)) +cross_thick) (> depth top) (< depth bottom) (> across from) (< across to)))
+		crossings))
+
+(defun port-at ()
+	; (port-at) -> doubles
+	;the middle of the port, in the trench's floor
+	(bind '(o & up &ignore) (ring-frame (ring-port)))
+	(nums-add o (nums-scale up (neg (- +trench_deep +rim_high)))))
+
+(defun trench-at (along across depth)
+	; (trench-at along across depth) -> doubles
+	;the place in the world so far along the ring, across and deep
+	(bind '(o & up x) (ring-frame along))
+	(nums-add o (nums-add (nums-scale x across) (nums-scale up (neg depth)))))
+
+(defun catwalk-on? (cw along across depth)
+	; (catwalk-on? cw along across depth) -> :t | :nil
+	;is a place in a standing catwalk, its deck and rails
+	(bind '(at top bottom standing) cw)
+	(and standing (< (abs (- along at)) (+ (* +catwalk_wide +double_1/2) +double_1/2))
+		(< (abs across) (* +trench_wide +double_1/2)) (< (- top +double_1/2) depth (+ bottom +double_1/2))))
+
+(defun catwalk-crossed (from to)
+	; (catwalk-crossed from to) -> catwalk | :nil
+	;the standing catwalk a line from a place to a place meets, if any: a
+	;bolt goes further in a frame than a catwalk is wide, so not only
+	;where it is now
+	(bind '(a0 x0 d0) (ring-place from))
+	(bind '(a1 x1 d1) (ring-place to))
+	(defq lo (- (min a0 a1) +catwalk_wide) hi (+ (max a0 a1) +catwalk_wide) span (- a1 a0))
+	(some (lambda (cw)
+			(defq at (first cw))
+			(when (and (elem-get cw 3) (< lo at hi))
+				(defq t (if (> (abs span) +hit_least) (max +double_0 (min +double_1 (/ (- at a0) span))) +double_0))
+				(if (catwalk-on? cw at (+ x0 (* t (- x1 x0))) (+ d0 (* t (- d1 d0)))) cw)))
+		catwalks))
+
+(defun catwalk-break (cw seconds eye right)
+	; (catwalk-break cw seconds eye right)
+	;a catwalk blown up: bursts along it, a flash and a bang, and no longer
+	;what crosses the trench
+	(bind '(at top bottom &ignore) cw)
+	(elem-set cw 3 :nil)
+	(setq crossings (filter (lambda ((a t &ignore)) (nand (= a at) (= t top))) crossings))
+	(defq hw (* +trench_wide +double_1/2) mid (trench-at at +double_0 bottom))
+	(each! (lambda ()
+			(blast (trench-at at (+ (neg hw) (* (/ (n2d (!)) (n2d (dec +catwalk_bursts))) +trench_wide)) bottom)
+				seconds +burst_shards +burst_sparks))
+		'() 0 +catwalk_bursts)
+	(blast mid seconds)
+	(push flashes (list mid seconds +flash_life +flash_bright))
+	(sounds-play sounds "mid" mid eye right))
+
+(defun catwalk-draws (view eye seconds metal_in sun_lens gpu)
+	; (catwalk-draws view eye seconds metal_in sun_lens gpu) -> (draws sun_draws)
+	;the standing catwalks near, each its deck and two rails, and those in
+	;the sun's map drawn from it into it
+	(defq out (list) sun_out (list) reach (second (ring-wall-span)))
+	(each (lambda (cw)
+			(bind '(at top bottom standing) cw)
+			(defq ahead (- at along))
+			(if (< ahead (- +catwalk_behind (* +ring_round +double_1/2))) (setq ahead (+ ahead +ring_round)))
+			(when (and standing (> ahead (neg +catwalk_behind)) (< ahead +catwalk_ahead))
+				(bind '(o way up x) (ring-frame at))
+				;about the trench's middle, from past the one wall to past the
+				;other, ring.inc's (ring-wall-span), its length along x so way
+				;up and x are of the hand the mesh is, not turned inside out
+				(defq msun (list 'sun (ring-sun-at sun (list o way up x))) deck (- bottom (* +catwalk_thick +double_1/2))
+					span (nums-scale x (* reach +double_2)))
+				(each (lambda ((half_x half_y mid tone))
+						(defq m (box-at half_x half_y span mid))
+						(push out (list +mesh_bolt (list (list 'model m) (list 'lens view))
+							(cat (list msun (list 'tone tone) (list 'heat +double_0) (list 'glare +double_0)) metal_in)
+							(list sky_map) turret_files))
+						(and gpu (< ahead +sun_reach)
+							(push sun_out (list +mesh_bolt (list (list 'model m) (list 'sun_lens sun_lens)) '() '() part_sun_files))))
+					(list (list (nums-scale way (* +catwalk_wide +double_1/2)) (nums-scale up (* +catwalk_thick +double_1/2))
+							(trench-at at +double_0 deck) +catwalk_tone)
+						(list (nums-scale way +rail_seen) (nums-scale up +rail_seen)
+							(trench-at (- at (* +catwalk_wide +double_1/2)) +double_0 top) +rail_tone)
+						(list (nums-scale way +rail_seen) (nums-scale up +rail_seen)
+							(trench-at (+ at (* +catwalk_wide +double_1/2)) +double_0 top) +rail_tone)))))
+		catwalks)
+	(list out sun_out))
+
+(defun bomb-burst (at seconds eye right)
+	; (bomb-burst at seconds eye right)
+	;a bomb goes off: a great flash and blast, Space's great boom heard, and
+	;all within its reach blown up, turrets, beacons, catwalks, fighters,
+	;rocks and salvoes' bolts, and the port if it is
+	(push flashes (list at seconds (* +double_4 +flash_life) (* +double_4 +flash_bright)))
+	(blast at seconds) (blast at seconds) (blast at seconds)
+	;more bursts about it, out to half its reach, so it is seen as big as
+	;it reaches
+	(times +bomb_bursts
+		(blast (nums-add at (nums-scale (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)
+			(- (rnd-unit) +double_1/2))) (* +bomb_reach +double_1/2 (rnd-unit)))) seconds +burst_shards +burst_sparks))
+	(sounds-play sounds "boom" at eye right)
+	(defq in (lambda (p) (< (vec-length (nums-sub p at)) +bomb_reach)))
+	(each (lambda ((i & mid head &ignore))
+			(defq st (elem-get turret_state i))
+			(when (and (first st) (in head))
+				(turret-falls i)
+				(blast head seconds)))
+		(turrets-near at))
+	;the target buildings, each by the nearest of it to the bomb, the
+	;ring's bend not minded over so short a way
+	(bind '(b_along b_across b_depth) (ring-place at))
+	(defq c (n2i (floor (/ b_along +chunk_long))))
+	(each (lambda (dk)
+			(defq k (% (+ c dk +ring_chunks) +ring_chunks))
+			(each (lambda ((bat bx wide long high target))
+					(defq j (!) da (max +double_0 (- (abs (- b_along bat)) (* long +double_1/2)))
+						dx (max +double_0 (- (abs (- b_across bx)) (* wide +double_1/2)))
+						dd (max +double_0 b_depth (- (neg high) b_depth)))
+					(and target (not (find j (elem-get build_fallen k))) (< (+ (* da da) (* dx dx) (* dd dd)) (const (* +bomb_reach +bomb_reach)))
+						(building-falls k j seconds eye right)))
+				(elem-get build_list k)))
+		'(-1 0 1))
+	(each (lambda ((row n & b))
+			(defq i (+ n (* row +beacon_count)))
+			(when (and (not (elem-get beacons_dark i)) (in (first b)))
+				(elem-set beacons_dark i :t)
+				(blast (first b) seconds)))
+		(beacons-near (neg +bomb_reach) (+ (- (first (ring-place at)) along) +bomb_reach)))
+	;a catwalk if its nearest along it is in reach
+	(bind '(bat bx &ignore) (ring-place at))
+	(defq hw (* +trench_wide +double_1/2))
+	(each (lambda (cw)
+			(bind '(cat_at & bottom standing) cw)
+			(and standing (< (abs (- cat_at bat)) +bomb_reach)
+				(in (trench-at cat_at (max (neg hw) (min hw bx)) bottom))
+				(catwalk-break cw seconds eye right)))
+		catwalks)
+	(setq fighters (filter (lambda (f) (if (in (defq p (first (fighter-at f seconds)))) (progn (blast p seconds) :nil) :t)) fighters)
+		rocks (filter (lambda (r) (if (in (defq p (rock-at r seconds))) (progn (blast p seconds) :nil) :t)) rocks)
+		strikes (filter (lambda (st) (not (in (first (strike-at st seconds))))) strikes))
+	(when (and (not port_done) (< (vec-length (nums-sub (port-at) at)) (+ +bomb_reach +port_hit)))
+		(setq port_done :t ports_hit (inc ports_hit))
+		(defq port (port-at))
+		(blast port seconds) (blast port seconds) (blast port seconds)
+		(push flashes (list port seconds (* +double_4 +flash_life) (* +double_4 +flash_bright)))
+		(sounds-play sounds "boom" port eye right)))
+
+(defun bomb-close? (at seconds)
+	; (bomb-close? at seconds) -> :t | :nil
+	;is a bomb at a place near enough a turret, a fighter, a rock or a
+	;salvo's bolt to go off
+	(defq near (lambda (p) (< (vec-length (nums-sub p at)) +bomb_near)))
+	(or (some (lambda ((i & & head &ignore)) (and (first (elem-get turret_state i)) (near head))) (turrets-near at))
+		(some (lambda (f) (near (first (fighter-at f seconds)))) fighters)
+		(some (lambda (r) (near (rock-at r seconds))) rocks)
+		(some (lambda (st) (near (first (strike-at st seconds)))) strikes)))
+
+(defun bomb-lob (from to)
+	; (bomb-lob from to) -> doubles
+	;the way to launch a bomb from a place so its fall brings it through
+	;another: aimed above it by as far as it falls on the way, how long
+	;that is from how far, worked out twice, the second from the first; but
+	;never more than +bomb_lob_most above it, so one sent far falls short
+	(defq down (vec-norm (doubles (first to) (second to) +double_0)) aim to)
+	(times 2
+		(defq t (/ (vec-length (nums-sub aim from)) +bomb_speed))
+		(setq aim (nums-sub to (nums-scale down (min +bomb_lob_most (* +double_1/2 +bomb_fall t t))))))
+	(vec-norm (nums-sub aim from)))
+
+(defun turret-cluster (i near)
+	; (turret-cluster i near) -> (count middle)
+	;the live turrets near, (turrets-near), within +cluster_reach of turret
+	;i, it too, how many and their middle
+	(defq at :nil n 0 sum (doubles +double_0 +double_0 +double_0))
+	(each (lambda ((j & mid &ignore)) (if (= j i) (setq at mid))) near)
+	(when at
+		(each (lambda ((j & mid &ignore))
+				(and (first (elem-get turret_state j)) (< (vec-length (nums-sub mid at)) +cluster_reach)
+					(setq n (inc n) sum (nums-add sum mid))))
+			near))
+	(list n (if (> n 0) (nums-scale sum (/ +double_1 (n2d n))))))
+
+(defun port-fight (near craft way up eye right seconds dt)
+	; (port-fight near craft way up eye right seconds dt)
+	;the bomb: launched from under the nose by the right button or M by
+	;hand, lobbed so its fall brings it through where the sight is,
+	;(bomb-lob), else straight on, one at a time and not too often; by the
+	;autopilot at the port as it comes in range, and at a turret ahead it
+	;keeps for one while it has a bomb to spare for the port. It falls to the ring as it
+	;goes, curving down, and lands where it was sent, going off as it comes
+	;nearest it; with the port ahead in range it turns into it, the port's
+	;weapon. It goes off sooner where it hits, passing near something, or at
+	;the end of its flight, (bomb-burst). The autopilot's at the port is
+	;sent at it
+	(defq port (port-at) ahead (- (ring-port) along) asked bomb_asked)
+	(setq bomb_asked :nil)
+	(if (< ahead (neg +double_10)) (setq ahead (+ ahead +ring_round)))
+	;the autopilot's: the port in range, else the turret it keeps for a bomb,
+	;the nearest live one ahead its guns could take of a cluster of
+	;+cluster_least or more, (turret-cluster), chosen while it has a bomb
+	;to spare for the port, let go once it is gone, behind, or the bomb is
+	;not to be had, and bombed at the cluster's middle as it comes in range
+	;and in sight
+	(defq at_port (and (not port_done) (> ahead +launch_near) (< ahead +launch_far))
+		spare (>= bomb_charge (* +bomb_cost (+ +double_1 +bomb_kept))) mark :nil kept :nil)
+	(each (lambda ((i at &ignore)) (if (eql i bomb_mark) (setq kept (list at (second (turret-cluster i near)))))) near)
+	(unless (or bomb (and kept (first (elem-get turret_state bomb_mark)) (> (first kept) +bomb_auto_near) spare (not at_port)))
+		(setq bomb_mark :nil kept :nil))
+	(and (eql mode :auto) (not bomb_mark) (not bomb) spare (not at_port)
+		(each (lambda ((i at &ignore))
+				(and (first (elem-get turret_state i)) (> at +bomb_auto_near) (< at +aim_far)
+					(or (not kept) (< at (first kept))) (>= (first (turret-cluster i near)) +cluster_least)
+					(setq bomb_mark i kept (list at))))
+			near))
+	(and kept (not bomb) (< (first kept) +bomb_auto_far) (second kept) (ring-sight? craft (second kept))
+		(setq mark (second kept)))
+	(and (not bomb) (not wreck) (> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
+		(if (eql mode :auto) (or at_port mark) (or asked (find +sc_m held)))
+		(progn
+			(defq from (nums-sub craft (nums-scale up +double_2))
+				to (cond (mark) ((and (eql mode :auto) at_port) port) ((and (nql mode :auto) sight) (second sight))
+					((nums-add from (nums-scale way +sight_far)))))
+			(setq bomb_turn_way (neg bomb_turn_way)
+				bomb (list from (nums-scale (bomb-lob from to) +bomb_speed) seconds bomb_turn_way to) bomb_fired seconds
+				bomb_charge (- bomb_charge +bomb_cost))
+			(sounds-play sounds "launch" craft eye right)))
+	(when bomb
+		(bind '(at vel born turn_way to) bomb)
+		;down, out from the ring's axis, the way it falls, never steered: it
+		;lands where it was thrown, the port missed as easily as anything
+		(setq vel (nums-add vel (nums-scale (vec-norm (doubles (first at) (second at) +double_0)) (* +bomb_fall dt))))
+		;where it was sent, landed on as it comes nearest it
+		(defq was at at (nums-add at (nums-scale vel dt)))
+		(cond
+			((>= (vec-length (nums-sub at to)) (vec-length (nums-sub was to)))
+				(bomb-burst was seconds eye right) (setq bomb :nil))
+			((or (> (- seconds born) +bomb_life) (< (vec-length (nums-sub at port)) +port_hit)
+					(ring-solid? at) (crossed? at) (building-at at) (bomb-close? at seconds))
+				(bomb-burst at seconds eye right) (setq bomb :nil))
+			((setq bomb (list at vel born turn_way to))))))
+
+(defun salvo (craft eye right seconds)
+	; (salvo craft eye right seconds)
+	;now and then a salvo is fired at the trench a way ahead from out of
+	;view, high over the face to one side, its bolts coming down out of the
+	;sky, each to a place marked on the floor
+	;as it comes, one lane across left clear; each strike as it lands a
+	;blast, near the craft a hit
+	(and (not wreck) (> seconds next_salvo) (progn
+		(defq u (lambda () (rnd-unit)) at_along (+ along +salvo_ahead (* +salvo_more (u)))
+			gap (random (length *salvo_lanes*))
+			from (bind '(fo & fu fa) (ring-frame (+ at_along +salvo_ahead)))
+			from (nums-add fo (nums-add (nums-scale fu +salvo_high)
+				(nums-scale fa (* +salvo_side (if (< (u) +double_1/2) +double_1 +double_-1))))))
+		(each (lambda (lane)
+				(unless (= (!) gap)
+					(defq al (+ at_along (* +salvo_spread (- (u) +double_1/2))))
+					(bind '(o & up across) (ring-frame al))
+					(push strikes (list (nums-add o (nums-add (nums-scale across lane) (nums-scale up (neg +trench_deep))))
+						lane al (+ seconds +salvo_time) from))))
+			*salvo_lanes*)
+		(sounds-play sounds "incoming" eye eye right)
+		(setq next_salvo (+ seconds (* (elem-get *level_salvo* level) (+ +salvo_every (* +salvo_every_more (u))))))))
+	(setq strikes (filter (lambda ((at lane al due from))
+			(cond
+				((> seconds due)
+					(blast at seconds)
+					(push flashes (list at seconds (* +double_2 +flash_life) (* +double_2 +flash_bright)))
+					(sounds-play sounds "boom" at eye right)
+					(and (not wreck) (< (vec-length (nums-sub at craft)) +strike_near)
+						(setq shield +double_1 hits (inc hits)))
+					:nil)
+				(:t)))
+		strikes)))
+
+(defun lead-at (target gun)
+	; (lead-at target gun) -> doubles
+	;where to aim from gun at a target (at ahead [velocity]): where it is,
+	;or for one that moves where it will be as a bolt gets there, twice
+	;worked out, the second from the first
+	(bind '(at & &optional vel) target)
+	(if vel
+		(defq t (/ (vec-length (nums-sub at gun)) +craft_bolt_speed)
+			at (nums-add at (nums-scale vel t))
+			t (/ (vec-length (nums-sub at gun)) +craft_bolt_speed)
+			at (nums-add (first target) (nums-scale vel t))))
+	at)
+
+(defun strike-at (strike seconds)
+	; (strike-at strike seconds) -> (head way)
+	;a salvo's bolt now, on its way from the sky to its mark: where its head
+	;is and the way it goes
+	(bind '(at & & due from) strike)
+	(defq t (- +double_1 (/ (- due seconds) +salvo_time)) to (nums-sub at from))
+	(list (nums-add from (nums-scale to (max +double_0 (min +double_1 t)))) (vec-norm to)))
+
+(defun strike-hit? (strike seconds was_at now_at)
+	; (strike-hit? strike seconds was_at now_at) -> :nil | head
+	;does a bolt of the craft's, from was_at to now_at, meet a salvo's bolt,
+	;near its head or anywhere along its streak; where its head is if so
+	(bind '(head way) (strike-at strike seconds))
+	(defq step (* +strike_long +double_1/4))
+	(if (some (lambda (k) (< (seg-near (nums-sub head (nums-scale way (* step (n2d k)))) was_at now_at) +hit_strike))
+			'(0 1 2 3 4))
+		head))
+
+(defun fighter-at (f seconds)
+	; (fighter-at f seconds) -> (place frame across depth)
+	;where a fighter is now, weaving across the trench and up and down
+	(bind '(al & & phase born &ignore) f)
+	(defq t (- seconds born) across (* +weave_across (sin (+ (* t +weave_rate) phase)))
+		depth (+ +fighter_mid (* +weave_depth (sin (+ (* t +weave_depth_rate) phase phase))))
+		frame (ring-frame al))
+	(bind '(o & up x) frame)
+	(list (nums-add o (nums-add (nums-scale x across) (nums-scale up (neg depth)))) frame across depth))
+
+(defun fighters-step (craft eye right seconds dt)
+	; (fighters-step craft eye right seconds dt)
+	;now and then a pair of fighters comes head on down the trench from a
+	;way ahead, weaving, firing at the craft as it closes while it can see
+	;it; one gone behind is let go of
+	(and fighter_had (not wreck) (> seconds next_wave) (progn
+		(each (lambda (gap) (push fighters (list (+ along +wave_ahead gap) +double_0 +double_0 (* +double_2pi (rnd-unit)) seconds +double_0)))
+			(list +double_0 (const (n2d 90))))
+		(setq next_wave (+ seconds (* (elem-get *level_waves* level) (+ +wave_every (* +wave_more (rnd-unit))))))))
+	(setq fighters (filter (lambda (f)
+			(elem-set f 0 (- (first f) (* +fighter_speed dt)))
+			(defq ahead (- (first f) along))
+			(when (and (> ahead +fighter_fire_near) (< ahead +fighter_fire_far) (> (- seconds (elem-get f 5)) +fighter_fire_every))
+				(defq at (first (fighter-at f seconds)))
+				(when (ring-sight? at craft)
+					(elem-set f 5 seconds)
+					(push bolts (list at (vec-norm (nums-sub craft at)) +turret_bolt_speed seconds :turret))
+					(sounds-play sounds "gun" at eye right)))
+			(> ahead (const (n2d -200))))
+		fighters)))
+
+(defun rock-at (r seconds)
+	; (rock-at r seconds) -> doubles
+	;where a stray rock is now, drifting straight
+	(bind '(from vel &ignore) r)
+	(nums-add from (nums-scale vel (- seconds (elem-get r 6)))))
+
+(defun rocks-step (craft eye right seconds)
+	; (rocks-step craft eye right seconds)
+	;now and then a stray rock drifts in over the trench a way ahead,
+	;sinking into it and across, tumbling; one that reaches the craft is a
+	;hit, one gone through the floor or long behind is let go of
+	(and (every (const identity) rock_had) (not wreck) (> seconds next_rock) (progn
+		(defq at (+ along +rock_ahead (* +double_2 +rock_ahead (rnd-unit) +double_1/5)) side (if (< (rnd-unit) +double_1/2) +double_1 +double_-1)
+			frame (ring-frame at))
+		(bind '(o w u x) frame)
+		(defq from (nums-add o (nums-add (nums-scale x (* side (const (n2d 22)))) (nums-scale u (const (n2d 25)))))
+			to (nums-add o (nums-add (nums-scale x (* side +double_-8)) (nums-scale u (neg +fly_drop))))
+			vel (nums-scale (vec-norm (nums-sub to from)) +rock_drift))
+		(push rocks (list from vel (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2) (rnd-unit)))
+			(rnd-unit) (+ +rock_least (* +rock_more_r (rnd-unit))) (random 3) seconds))
+		(setq next_rock (+ seconds +rock_every (* +rock_more (rnd-unit))))))
+	(setq rocks (filter (lambda (r)
+			(defq at (rock-at r seconds) far (vec-length (nums-sub at craft)))
+			(cond
+				((and (not wreck) (< far (+ (elem-get r 4) +rock_reach)))
+					(setq shield +double_1 hits (inc hits))
+					(blast at seconds)
+					(sounds-play sounds "hit" at eye right) :nil)
+				((> (- seconds (elem-get r 6)) (const (n2d 40))) :nil)
+				(:t)))
+		rocks)))
+
+(defun beacons-lit ()
+	; (beacons-lit) -> list
+	;every beacon of both rows lit, none shot out
+	(map! (const (lambda () :nil)) '() 0 (* 2 +beacon_count)))
+
+(defun beacon-mask ()
+	; (beacon-mask) -> doubles
+	;which beacons are out as the shaders are told: the first of a window of
+	;each row, from a few behind the craft, and a bit for each of the window
+	;of the left row, then the right
+	(defq base (% (+ (n2i (/ along +beacon_apart)) (- +beacon_count +window_behind)) +beacon_count) m0 0 m1 0)
+	(times +beacon_window
+		(defq n (% (+ base (!)) +beacon_count))
+		(if (elem-get beacons_dark n) (setq m0 (+ m0 (<< 1 (!)))))
+		(if (elem-get beacons_dark (+ n +beacon_count)) (setq m1 (+ m1 (<< 1 (!))))))
+	(doubles (n2d base) (n2d m0) (n2d m1)))
+
+(defun beacons-near (from to)
+	; (beacons-near from to) -> ((row n ahead beacon) ...)
+	;the beacons of both rows from so far behind the craft to so far ahead
+	(defq out (list))
+	(each (lambda (row)
+			(defq n (ring-beacon-near row (+ along from)))
+			(while (<= (defq ahead (beacon-ahead (defq b (ring-beacon row n)))) to)
+				(if (>= ahead from) (push out (list row n ahead b)))
+				(setq n (% (inc n) +beacon_count))))
+		'(0 1))
+	out)
+
+(defun beacon-ahead (b)
+	; (beacon-ahead b) -> double
+	;how far ahead of the craft a beacon is, round the ring
+	(defq ahead (- (elem-get b 5) along))
+	(cond
+		((< ahead (neg (* +ring_round +double_1/2))) (+ ahead +ring_round))
+		((> ahead (* +ring_round +double_1/2)) (- ahead +ring_round))
+		(ahead)))
+
+(defun beacon-hit (was_at now_at seconds eye right)
+	; (beacon-hit was_at now_at seconds eye right) -> :t | :nil
+	;does a bolt from was_at to now_at put out the lit beacon nearest it:
+	;sparks, a pop and its light gone
+	(defq al (first (ring-place (nums-scale (nums-add was_at now_at) +double_1/2))) hit :nil)
+	(each (lambda (row)
+			(defq n (ring-beacon-near row al) i (+ n (* row +beacon_count)) at (first (ring-beacon row n)))
+			(when (and (not hit) (not (elem-get beacons_dark i)) (< (seg-near at was_at now_at) +hit_beacon))
+				(elem-set beacons_dark i :t)
+				(push flashes (list at seconds +flash_life +flash_bright))
+				(blast at seconds)
+				(sounds-play sounds "small" at eye right)
+				(setq hit :t)))
+		'(0 1))
+	hit)
+
+(defun box-at (x y z mid)
+	; (box-at x y z mid) -> mat4x4
+	;the matrix of a bolt's box, its half widths x and y and its whole
+	;length z, about its middle
+	(mat4x4-axes x y z (nums-add mid (nums-scale z +double_1/2))))
+
+(defun beacon-draws (view eye seconds metal_in)
+	; (beacon-draws view eye seconds metal_in) -> draws
+	;the beacons near: each a bracket from the wall, its lamp, flaring as its
+	;beam comes round to the eye, and the reflector behind it turning with
+	;the beam; one shot out its bracket black and nothing more
+	(defq out (list))
+	(each (lambda ((row n ahead b))
+			(bind '(at way up across side &ignore) b)
+			(defq lit (not (elem-get beacons_dark (+ n (* row +beacon_count))))
+				msun (list 'sun (ring-sun-at sun (slice b 0 4))) in_x (nums-scale across side))
+			(push out (list +mesh_bolt (list (list 'model (box-at (nums-scale way +double_1/2) (nums-scale up (* (neg side) +double_1/2))
+					(nums-scale in_x (neg (+ +beacon_in +double_1))) (nums-add at (nums-add (nums-scale in_x (* +beacon_in +double_1/2))
+						(nums-scale up (neg (+ +lamp_half +double_1/2))))))) (list 'lens view))
+				(cat (list msun (list 'tone (if lit +base_tone +wreck_tone)) (list 'heat +double_0) (list 'glare +double_0)) metal_in)
+				(list sky_map) turret_files))
+			(when lit
+				(defq beam (ring-beam b seconds)
+					flare (pow (max +double_0 (nums-dot beam (vec-norm (nums-sub eye at)))) +flare_tight)
+					rx (vec-norm (vec-cross-3d up beam)) ry (vec-cross-3d beam rx))
+				(push out (list +mesh_bolt (list (list 'model (box-at (nums-scale way +lamp_half) (nums-scale up (* (neg side) +lamp_half))
+						(nums-scale in_x (* +lamp_half +double_-2)) at)) (list 'lens view))
+					(list (list 'colour +beacon_lamp) (list 'eye eye) (list 'flare flare)) '() lamp_files))
+				(push out (list +mesh_bolt (list (list 'model (box-at (nums-scale rx +reflector_half) (nums-scale ry +reflector_half)
+						(nums-scale beam +reflector_thick) (nums-sub at (nums-scale beam +reflector_back)))) (list 'lens view))
+					(cat (list msun (list 'tone +reflector_tone) (list 'heat +double_0) (list 'glare +double_0)) metal_in)
+					(list sky_map) turret_files))))
+		(beacons-near (neg +beacon_behind) +beacon_ahead))
+	out)
+
+(defun sight-pick (eye ray)
+	; (sight-pick eye ray) -> doubles
+	;the place a way from the eye points at: where it first meets the ring,
+	;(ring-hit), or what crosses the trench, else as far as a bolt goes
+	(defq best (ring-hit eye ray +sight_far) hw (* +trench_wide +double_1/2))
+	;what crosses, each a flat slice through the ring's axis where it is
+	(each (lambda ((at top bottom from to))
+			(defq ahead (- at along))
+			(if (< ahead (neg (* +ring_round +double_1/2))) (setq ahead (+ ahead +ring_round)))
+			(when (< (neg +cross_thick) ahead +sight_far)
+				(defq a (/ at +ring_radius) nx (neg (sin a)) ny (cos a)
+					across (+ (* nx (first ray)) (* ny (second ray))))
+				(when (> (abs across) +hit_least)
+					(defq t (/ (neg (+ (* nx (first eye)) (* ny (second eye)))) across))
+					(when (< +hit_least t best)
+						(bind '(& side depth) (ring-place (nums-add eye (nums-scale ray t))))
+						(and (< (abs side) hw) (< from side to) (< top depth bottom) (setq best t))))))
+		crossings)
+	(nums-add eye (nums-scale ray best)))
+
+(defun sight-of (eye ray)
+	; (sight-of eye ray) -> (ray at)
+	;the sight along a way from the eye, and the place it points at
+	(list ray (sight-pick eye ray)))
+
+(defun sight-lead (gun eye way)
+	; (sight-lead gun eye way) -> doubles
+	;where a bolt from the gun is to go, to meet what will be under the
+	;sight when it gets there: the craft flies on as it goes, the sight with
+	;it, so the place it points at then is found again, twice, from where
+	;the eye will be
+	(defq at (second sight) took (/ (vec-length (nums-sub at gun)) +craft_bolt_speed))
+	(times 2
+		(setq at (sight-pick (nums-add eye (nums-scale way (* speed took))) (first sight))
+			took (/ (vec-length (nums-sub at gun)) +craft_bolt_speed)))
+	at)
+
+(defun charge-step (seconds dt)
+	; (charge-step seconds dt)
+	;the charges come back, each a while after its last shot
+	(if (> (- seconds craft_fired) +laser_pause) (setq laser_charge (min +double_1 (+ laser_charge (* +laser_back dt)))))
+	(if (> (- seconds bomb_fired) +bomb_pause) (setq bomb_charge (min +double_1 (+ bomb_charge (* +bomb_back dt))))))
+
+(defun charge-draws (view eye right up forward pixel spread_x)
+	; (charge-draws view eye right up forward pixel spread_x) -> draws
+	;the guns' charge and the bombs' as bars along the top of the view,
+	;the guns' growing in from the left, the bombs' from the right: red to
+	;a quarter, amber to a half, green over, the rest dark
+	(defq d +sight_at wx (* d spread_x) wy (* d +spread_y) px (* d pixel) h (* px +bar_thick +double_1/2)
+		long (* +double_2 wx +bar_long) top (- wy (* px (+ +bar_in +bar_thick)))
+		ahead (nums-add eye (nums-scale forward d)) out (list))
+	(each (lambda (level s)
+			;the edge the bar grows in from, and the way in
+			(defq edge (* s (- wx (* px +bar_in))))
+			(each (lambda ((from to colour))
+					(defq a (* long from) b (* long (min to level)))
+					(if (eql colour +bar_spent) (setq a (* long level) b long))
+					(when (> b a)
+						(push out (list +mesh_bolt (list (list 'model (box-at (nums-scale up h) (nums-scale forward (neg h))
+									(nums-scale right (- b a))
+									(nums-add ahead (nums-add (nums-scale up top) (nums-scale right (- edge (* s (+ a (* (- b a) +double_1/2)))))))))
+								(list 'lens view))
+							(list (list 'colour colour) (list 'eye eye) (list 'flare +double_0)) '() lamp_files))))
+				(list (list +double_0 +double_1/4 +bar_red) (list +double_1/4 +double_1/2 +bar_amber)
+					(list +double_1/2 +double_1 +bar_green) (list +double_0 +double_1 +bar_spent))))
+		(list laser_charge bomb_charge) (list +double_-1 +double_1))
+	out)
+
+(defun hit-draws (view eye right up forward pixel spread_x)
+	; (hit-draws view eye right up forward pixel spread_x) -> draws
+	;the craft hit: a red bar along each edge of the view, as deep as the
+	;flash is bright
+	(defq d +sight_at wx (* d spread_x) wy (* d +spread_y) h (* d pixel +hit_edge shield +double_1/2)
+		ahead (nums-add eye (nums-scale forward d)) bars (list))
+	(each (lambda (s)
+			(push bars (list (nums-scale up h) (nums-scale forward (neg h)) (nums-scale right (* wx +double_2))
+				(nums-add ahead (nums-scale up (* s (- wy h))))))
+			(push bars (list (nums-scale right h) (nums-scale forward h) (nums-scale up (* wy +double_2))
+				(nums-add ahead (nums-scale right (* s (- wx h)))))))
+		(list +double_1 +double_-1))
+	(map (lambda ((x y z mid))
+			(list +mesh_bolt (list (list 'model (box-at x y z mid)) (list 'lens view))
+				(list (list 'colour +hit_colour) (list 'eye eye) (list 'flare +double_0)) '() lamp_files))
+		bars))
+
+(defun sight-draws (view eye right up forward pixel)
+	; (sight-draws view eye right up forward pixel) -> draws
+	;the sight where the pointer is, four arms round a gap, the same size
+	;in pixels wherever it is
+	(defq out (list) mid (nums-add eye (nums-scale (first sight) +sight_at)) k (* +sight_at pixel)
+		len (* k +sight_arm) th (* k +sight_thick +double_1/2) from (* k (+ +sight_gap +sight_arm)))
+	(each (lambda ((ax side))
+			(defq z (nums-scale ax (* side len)) start (nums-add mid (nums-scale ax (* side from)))
+				x (if (eql ax right) (nums-scale up th) (nums-scale right th))
+				y (nums-scale forward (if (eql ax right) (neg th) th)))
+			(if (< side +double_0) (setq y (nums-scale y +double_-1)))
+			(push out (list +mesh_bolt (list (list 'model (mat4x4-axes x y z start)) (list 'lens view))
+				(list (list 'colour +sight_colour) (list 'eye eye)) '() bolt_files)))
+		(list (list right +double_1) (list right +double_-1) (list up +double_1) (list up +double_-1)))
+	out)
+
+(defun fight (near craft way up eye right seconds dt)
+	; (fight near craft way up eye right seconds dt)
+	;the turrets near that are alive fire at the craft as it comes, each so
+	;often, hotter as they do; the craft at the nearest ahead, by itself on
+	;the autopilot, by hand while the space or the button is held, from each
+	;wing in turn; the bolts on their way: one that passes near a turret's
+	;head blows it up, one that passes near the craft flashes its shield,
+	;one gone far enough is let go of
+	(setq shield (max +double_0 (- shield (* dt +shield_fade))))
+	(each (lambda (st) (elem-set st 2 (max +double_0 (- (third st) (* dt +cool_rate))))) turret_state)
+	(defq target :nil cands (list))
+	(each (lambda ((i ahead mid head aim &ignore))
+			(defq st (elem-get turret_state i))
+			(when (first st)
+				(and (> ahead +fire_near) (< ahead +fire_far) (elem-get st 4) (ring-sight? head craft)
+					(> (- seconds (second st)) (* +turret_fire_every (elem-get *level_fire* level)
+						(+ +double_1/2 (rnd-hash-unit (rnd-hash seed i (n2i seconds))))))
+					(progn
+						(elem-set st 1 seconds)
+						(elem-set st 2 +double_1)
+						(push bolts (list (nums-add head (nums-scale aim (* +turret_size +double_1))) aim +turret_bolt_speed seconds :turret))
+						(sounds-play sounds "gun" head eye right)))
+				(and (> ahead +aim_near) (< ahead +aim_far) (nql i bomb_mark) (ring-sight? craft head)
+					(push cands (list head ahead)))))
+		near)
+	(each (lambda (f)
+			(defq ahead (- (first f) along) at (first (fighter-at f seconds)))
+			(and (> ahead +aim_near) (< ahead +aim_far) (ring-sight? craft at)
+				(push cands (list at ahead))))
+		fighters)
+	(each (lambda (r)
+			(defq at (rock-at r seconds) ahead (first (ring-place at)))
+			(setq ahead (- ahead along))
+			(and (> ahead +aim_near) (< ahead +aim_far) (ring-sight? craft at)
+				(push cands (list at ahead))))
+		rocks)
+	;a salvo's bolt, and how fast it comes, to be led
+	(each (lambda (strike)
+			(bind '(at sway) (strike-at strike seconds))
+			(defq ahead (- (first (ring-place at)) along))
+			(and (> ahead +aim_near) (< ahead +aim_far) (ring-sight? craft at)
+				(push cands (list at ahead (nums-scale sway (/ (vec-length (nums-sub (first strike) (elem-get strike 4))) +salvo_time))))))
+		strikes)
+	;the standing catwalks, in the trench as the turrets are
+	(each (lambda ((at top bottom standing))
+			(defq ahead (- at along))
+			(if (< ahead (neg +aim_far)) (setq ahead (+ ahead +ring_round)))
+			(when (and standing (> ahead +aim_near) (< ahead +aim_far))
+				(defq p (trench-at at +double_0 (* (+ top bottom) +double_1/2)))
+				(if (ring-sight? craft p) (push cands (list p ahead)))))
+		catwalks)
+	;the marked buildings standing ahead, beside the trench: each counted
+	;further off than it is the deeper the craft, nearer over the lip, so
+	;down in the trench it picks what is there, above it the buildings
+	(defq pick (+ +build_pick_least (* +build_pick_more (max +double_0 (min +double_1 (/ cy +build_pick_deep)))))
+		c (n2i (floor (/ along +chunk_long))))
+	(each! (lambda ()
+			(defq k (% (+ c (!)) +ring_chunks))
+			(each (lambda ((at bx wide long high target))
+					(defq ahead (- at along))
+					(if (< ahead (neg +aim_far)) (setq ahead (+ ahead +ring_round)))
+					(when (and target (> ahead +aim_near) (< ahead +build_aim_far) (not (find (!) (elem-get build_fallen k))))
+						(defq p (trench-at at bx (* high +double_-1/2)))
+						(if (ring-sight? craft p) (push cands (list p (* ahead pick))))))
+				(elem-get build_list k)))
+		'() 0 (+ 2 (n2i (/ +build_aim_far +chunk_long))))
+	;the nearest ahead of them all the autopilot's target, a building
+	;counted as above
+	(each (lambda (c) (if (or (not target) (< (second c) (second target))) (setq target c))) cands)
+	(when (and (not wreck) (or (and (eql mode :auto) target) (and (nql mode :auto) (or (find +sc_space held) firing)))
+			(> (- seconds craft_fired) +craft_fire_every) (>= laser_charge +laser_cost))
+		(defq side_way (vec-norm (vec-cross-3d way up))
+			at (elem-get *craft_guns* craft_gun)
+			gun (nums-add craft (nums-add (nums-scale side_way (first at)) (nums-scale up (second at))))
+			aim (cond
+				((and (eql mode :auto) target) (vec-norm (nums-sub (lead-at target gun) gun)))
+				(sight (vec-norm (nums-sub (sight-lead gun eye way) gun)))
+				(way)))
+		(setq craft_fired seconds craft_gun (% (inc craft_gun) (length *craft_guns*)) laser_charge (- laser_charge +laser_cost))
+		(push bolts (list gun aim +craft_bolt_speed seconds :craft))
+		(sounds-play sounds "shot" gun eye right))
+	;each bolt on its way, from where it was a frame ago to where it is now;
+	;one that hits a wall, the floor or what crosses the trench flashes there
+	(setq bolts (filter (lambda (bolt)
+			(bind '(from bway bspeed born kind) bolt)
+			(defq age (- seconds born) now_at (bolt-at bolt seconds)
+				was_at (nums-add from (nums-scale bway (* bspeed (max +double_0 (- age dt))))) keep (< age +bolt_life))
+			(cond
+				((not keep))
+				;the craft's that meets a catwalk blows it up
+				((and (eql kind :craft) (defq cw (catwalk-crossed was_at now_at)))
+					(catwalk-break cw seconds eye right)
+					(setq keep :nil))
+				;one that has left the trench has hit its walls, or gone out,
+				;or has met what crosses it
+				((and (> age +double_1/10) (or (ring-solid? now_at) (crossed? now_at)))
+					(if (eql kind :craft) (beacon-hit was_at now_at seconds eye right))
+					(push flashes (list was_at seconds +impact_life +impact_bright))
+					(setq keep :nil))
+				((eql kind :craft)
+					(if (beacon-hit was_at now_at seconds eye right) (setq keep :nil))
+					(setq rocks (filter (lambda (r)
+							(defq at (rock-at r seconds))
+							(cond
+								((and keep (< (seg-near at was_at now_at) (elem-get r 4)))
+									(blast at seconds)
+									(sounds-play sounds "hit" at eye right)
+									(setq keep :nil) :nil)
+								(:t)))
+						rocks))
+					;a salvo's bolt shot down blows up in the air, its mark gone
+					(setq strikes (filter (lambda (strike)
+							(cond
+								((and keep (defq head (strike-hit? strike seconds was_at now_at)))
+									(push flashes (list head seconds +flash_life +flash_bright))
+									(blast head seconds)
+									(sounds-play sounds "small" head eye right)
+									(setq keep :nil) :nil)
+								(:t)))
+						strikes))
+					(setq fighters (filter (lambda (f)
+							(defq at (first (fighter-at f seconds)))
+							(cond
+								((and keep (< (seg-near at was_at now_at) +hit_fighter))
+									(push flashes (list at seconds +flash_life +flash_bright))
+									(blast at seconds)
+									(sounds-play sounds "mid" at eye right)
+									(setq keep :nil) :nil)
+								(:t)))
+						fighters))
+					(each (lambda ((i & mid head &ignore))
+							(defq st (elem-get turret_state i))
+							(when (and keep (first st) (< (seg-near head was_at now_at) +hit_turret))
+								(turret-falls i)
+								(push flashes (list head seconds +flash_life +flash_bright))
+								(blast head seconds)
+								(sounds-play sounds "mid" head eye right)
+								(setq keep :nil)))
+						near)
+					(and keep (building-hit was_at now_at seconds eye right) (setq keep :nil)))
+				((and (not wreck) (< (seg-near craft was_at now_at) +hit_craft))
+					(setq shield +double_1 keep :nil hits (inc hits))
+					(sounds-play sounds "hit" craft eye right)))
+			keep)
+		bolts)
+		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes)))
+
+(defun bolt-lights (eye seconds)
+	; (bolt-lights eye seconds) -> ((bolt0 v) ... (bolt3 v))
+	;the four bolts and flashes nearest the eye as lights, each where and
+	;how bright, more than 0 the craft's, less a turret's or a flash's
+	(defq lights (sort (cat (map (lambda (bolt) (defq at (bolt-at bolt seconds))
+				(list (vec-length (nums-sub at eye)) at (if (eql (elem-get bolt 4) :craft) +bolt_bright (neg +bolt_bright)))) bolts)
+			(map (lambda ((at born life bright)) (list (vec-length (nums-sub at eye)) at
+				(neg (* bright (- +double_1 (/ (- seconds born) life)))))) flashes))
+		(lambda (a b) (if (< (first a) (first b)) -1 1))))
+	(map (lambda (name j)
+			(list name (cond
+				((< j (length lights))
+					(bind '(& at k) (elem-get lights j))
+					(doubles (first at) (second at) (third at) k))
+				((const (doubles +double_0 +double_0 +double_0 +double_0))))))
+		'(bolt0 bolt1 bolt2 bolt3) '(0 1 2 3)))
+
+(defun bolt-draws (view eye pixel seconds)
+	; (bolt-draws view eye pixel seconds) -> draws
+	;each bolt a streak from its tail to its head, its colour, never thinner
+	;than a few pixels, so one far off is still seen
+	(map (lambda (bolt)
+			(defq bway (second bolt) at (bolt-at bolt seconds) craft_kind (eql (elem-get bolt 4) :craft)
+				long (if craft_kind +craft_bolt_long +turret_bolt_long)
+				wide (max (if craft_kind +craft_bolt_wide +turret_bolt_wide) (* (vec-length (nums-sub at eye)) pixel +bolt_pixels))
+				;its own x y z the world's way round, so its faces are not turned
+				;inside out
+				side (streak-side (nums-sub at eye) bway) up (vec-cross-3d bway side))
+			(list +mesh_bolt
+				(list (list 'model (mat4x4-axes (nums-scale side (* wide +double_1/2)) (nums-scale up (* wide +double_1/2))
+						(nums-scale bway long) at))
+					(list 'lens view))
+				(list (list 'colour (if craft_kind +craft_bolt_colour +turret_bolt_colour)) (list 'eye eye)) '() bolt_files))
+		bolts))
+
+(defun bolt-verts ()
+	; (bolt-verts) -> floats
+	;a bolt, a box a unit across and up, along from 0 to minus 1, each
+	;corner where it is, 1 and its normal, lib/mesh/member.inc's
+	(defq s (solid-make))
+	(member-box s (const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_0 +double_0 +double_-1))
+		+double_2 +double_2 (const (doubles +double_0 +double_1 +double_0)) +double_0 (const (lambda (&ignore) (doubles))))
+	(nums-convert (solid-verts s) (floats)))
+
+(defun bomb-verts ()
+	; (bomb-verts) -> floats
+	;the bomb, six sided, a unit round, its nose's point at 0, the body
+	;from +bomb_body to +bomb_tail and the tail narrowed to +bomb_end at
+	;minus 1, closed; each face flat, a corner where it is, 1 and its
+	;normal, three to a triangle, counter clockwise from outside
+	(defq out (list) rings (list (list +double_0 +double_0) (list +bomb_body +double_1)
+			(list +bomb_tail +double_1) (list +double_-1 +bomb_end))
+		ring (lambda ((z r) j) (defq a (+ (/ (* +double_2pi (n2d j)) +double_6) (const (/ +double_pi (n2d 6)))))
+			(doubles (* r (cos a)) (* r (sin a)) z))
+		tri (lambda (a b c)
+			;the normal, turned out from the axis if it is not
+			(defq n (vec-unit (vec-cross-3d (nums-sub b a) (nums-sub c a)) (const (doubles +double_0 +double_0 +double_-1)))
+				mid (nums-scale (nums-add a (nums-add b c)) (const (/ +double_1 +double_3))))
+			(defq order (list a b c))
+			(when (< (nums-dot n (doubles (first mid) (second mid) (+ (third mid) +double_1/2))) +double_0)
+				(setq n (nums-scale n +double_-1) order (list a c b)))
+			(each (lambda (p) (push out (first p) (second p) (third p) +double_1 (first n) (second n) (third n))) order)))
+	(each (lambda (r0 r1)
+			(times 6
+				(defq j (!) p0 (ring r0 j) p1 (ring r0 (inc j)) q0 (ring r1 j) q1 (ring r1 (inc j)))
+				(if (> (second r0) +double_0) (tri p0 q0 p1))
+				(tri p1 q0 q1)))
+		(slice rings 0 3) (slice rings 1 -1))
+	;the tail's end
+	(times 6 (tri (doubles +double_0 +double_0 +double_-1) (ring (last rings) (inc (!))) (ring (last rings) (!))))
+	(nums-convert (apply (const doubles) out) (floats)))
+
+(defun port-draws (view eye seconds)
+	; (port-draws view eye seconds) -> draws
+	;the bomb, a fat orange streak, and the port's heart glowing, pulsing,
+	;till it is hit
+	(defq out (list))
+	(when bomb
+		(bind '(at vel born turn_way &ignore) bomb)
+		;turning about the way it flies as it goes, its own way round
+		(defq mway (vec-norm vel)
+			side0 (vec-unit (vec-cross-3d mway (vec-norm (doubles (neg (first at)) (neg (second at)) +double_0)))
+				(const (doubles +double_0 +double_0 +double_1)))
+			up0 (vec-cross-3d mway side0)
+			spin (* +bomb_spin turn_way (- seconds born)) sc (cos spin) ss (sin spin)
+			side (nums-add (nums-scale side0 sc) (nums-scale up0 ss)) up (nums-sub (nums-scale up0 sc) (nums-scale side0 ss)))
+		(push out (list +mesh_bomb (list (list 'model (mat4x4-axes (nums-scale side +bomb_wide) (nums-scale up +bomb_wide)
+				(nums-scale mway +bomb_long) at)) (list 'lens view))
+			(list (list 'colour +bomb_colour) (list 'eye eye)) '() bolt_files)))
+	;the salvoes coming down, fat red streaks, and their marks on the floor
+	(each (lambda (strike)
+			(bind '(at & al &ignore) strike)
+			(bind '(head bway) (strike-at strike seconds))
+			(defq side (streak-side (nums-sub head eye) bway) up2 (vec-cross-3d bway side)
+				glow (+ (const (n2d 0.55)) (* (const (n2d 0.45)) (sin (* seconds +port_pulse +double_2)))))
+			(bind '(o2 w2 u2 x2) (ring-frame al))
+			(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale side +strike_wide) (nums-scale up2 +strike_wide)
+					(nums-scale bway +strike_long) head)) (list 'lens view))
+				(list (list 'colour +strike_colour) (list 'eye eye)) '() bolt_files))
+			(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale x2 +mark_radius) (nums-scale w2 +mark_radius)
+					(nums-scale u2 +double_1/10) (nums-add at (nums-scale u2 +double_1/5)))) (list 'lens view))
+				(list (list 'colour (nums-scale +mark_colour glow)) (list 'eye eye)) '() bolt_files)))
+		strikes)
+	(unless port_done
+		(bind '(o way up across) (ring-frame (ring-port)))
+		(defq glow (+ +three_fifths (* (const (n2d 0.4)) (sin (* seconds +port_pulse)))) heart (port-at))
+		(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale across +port_radius) (nums-scale way +port_radius)
+				(nums-scale up +double_1/5) (nums-add heart (nums-scale up +double_1/4)))) (list 'lens view))
+			(list (list 'colour (nums-scale +port_colour glow)) (list 'eye eye)) '() bolt_files))
+		;its beam, up out of the trench, as it comes
+		(if (< (port-ahead) +port_warn)
+			(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale across +beam_wide) (nums-scale way +beam_wide)
+					(nums-scale up (neg +beam_high)) heart)) (list 'lens view))
+				(list (list 'colour (nums-scale +port_colour (* glow +beam_bright))) (list 'eye eye)) '() bolt_files))))
+	out)
+
+(defun port-ahead ()
+	; (port-ahead) -> metres
+	;how far ahead the port is, round the ring
+	(defq ahead (- (ring-port) along))
+	(if (< ahead (neg +double_10)) (+ ahead +ring_round) ahead))
+
+(defun port-mark-draws (view eye right up forward pixel seconds)
+	; (port-mark-draws view eye right up forward pixel seconds) -> draws
+	;the port's mark on the view as it comes, ahead and not yet hit: a
+	;corner at each side of it, the same size in pixels however far
+	(defq out (list) to (vec-norm (nums-sub (port-at) eye)))
+	(when (and (not port_done) (< (port-ahead) +port_warn) (> (nums-dot to forward) +double_0))
+		(defq k (* +sight_at pixel) mid (nums-add eye (nums-scale to (/ +sight_at (nums-dot to forward))))
+			m (* k +port_mark) len (* k +port_tick) th (* k +sight_thick +double_1/2)
+			colour (nums-scale +port_colour (+ +three_fifths (* (const (n2d 0.4)) (sin (* seconds +port_pulse))))))
+		(each (lambda ((sx sy))
+				(defq corner (nums-add mid (nums-add (nums-scale right (* sx m)) (nums-scale up (* sy m)))))
+				(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale up th) (nums-scale forward th)
+						(nums-scale right (* sx len)) corner)) (list 'lens view))
+					(list (list 'colour colour) (list 'eye eye)) '() bolt_files))
+				(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale right th) (nums-scale forward th)
+						(nums-scale up (* sy len)) corner)) (list 'lens view))
+					(list (list 'colour colour) (list 'eye eye)) '() bolt_files)))
+			(list (list +double_1 +double_1) (list +double_1 +double_-1) (list +double_-1 +double_1) (list +double_-1 +double_-1))))
+	out)
+
+(defun draw-frame ()
+	;the trench as the craft sees it, and the sky
+	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now frame_last)) +second)))
+	;held, nothing moves and the clock waits
+	(unless flying (setq began (+ began (- now frame_last)) dt +double_0))
+	(setq frame_last now)
+	(fly dt)
+	(bind '(o way ring_up across) (ring-frame along))
+	(defq craft (nums-add o (nums-add (nums-scale across cx) (nums-scale ring_up (neg cy))))
+		;blown up, the camera pulled out, back and up on the trench's own
+		;frame, as the wreck slows
+		pull (if wreck (min +double_1 (/ (- (/ (n2d (- now began)) +second) wreck) +double_2)) +double_0)
+		back (ring-frame (- along +behind_back (* pull +pull_back)))
+		high (+ +behind_up (* pull +pull_up))
+		back_eye (nums-add (first back) (nums-add (nums-scale (elem-get back 3) cx) (nums-scale (third back) (- high cy))))
+		back_way (vec-norm (nums-sub (nums-add o (nums-add (nums-scale way +behind_look) (nums-scale ring_up (neg cy)))) back_eye))
+		;the camera t of the way from the cockpit to pulled back, eased
+		t (* view_at view_at (- +double_3 (* +double_2 view_at)))
+		;the far point held in the view: turned from straight on by as much as
+		;the way to it from the craft is from the way to it from the usual
+		;place, so it stays put on the screen
+		far (ring-frame (+ along +view_far))
+		far (nums-add (first far) (nums-scale (third far) (neg +fly_drop)))
+		fore (vec-norm (nums-add way (nums-sub (vec-norm (nums-sub far craft))
+			(vec-norm (nums-sub far (nums-add o (nums-scale ring_up (neg +fly_drop))))))))
+		eye (blend craft back_eye t) forward (vec-norm (blend fore back_way t))
+		right (vec-norm (vec-cross-3d forward ring_up)) up (vec-cross-3d right forward)
+		look (view-look right up forward)
+		spread_x (view-spread +spread_y (first size) (second size))
+		lens (view-lens spread_x +spread_y +near +far)
+		view (view-matrix lens look eye)
+		pixel (/ (* +double_2 +spread_y) (n2d (second size)))
+		here (n2i (/ along +chunk_long))
+		;the sun's map, if the GPU draws the frame: its middle ahead on the
+		;trench's middle, half way down, the sun's way there
+		gpu (. render :gpu?)
+		sun_frame (ring-frame (+ along (* +sun_size +sun_ahead)))
+		sun_lens (if gpu (sun-lens (nums-add (first sun_frame) (nums-scale (third sun_frame) (neg (* +trench_deep +double_1/2))))
+			(ring-sun-at sun sun_frame) +sun_size +sun_deep :nil) (mat4x4-unity))
+		sun_pic (if gpu "p sun" sun_blank)
+		vertex_in (list (list 'lens view) (list 'eye eye) (list 'sun_lens sun_lens)
+			(list 'sun_push (/ (* +sun_push +sun_size) (n2d +sun_texels))))
+		pixel_in (list (list 'sun sun) (list 'sun_light sun_light) (list 'pillars_at (sky-from pillars_at))
+			(list 'pillars_light pillars_light) (list 'eye eye) (list 'sky_pixels sky_pixels)
+			(first *sky_axes*) (second *sky_axes*) (third *sky_axes*)
+			(list 'fade (doubles +fade_near +fade_far)) (list 'pixel pixel)
+			(list 'seconds (/ (n2d (- now began)) +second))
+			(list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (n2d +sun_texels))
+			(list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep))))
+		;what ./trench.shader is given, the ring and the trench
+		trench_in (list (list 'ring_radius +ring_radius) (list 'half_wide (* +trench_wide +double_1/2))
+			(list 'band (+ +face_wide +band_more)) (list 'beacons_off (beacon-mask)))
+		draws (list))
+	(setq pixel_in (cat pixel_in trench_in))
+	;by hand, the sight where the pointer is over the picture, its way from
+	;the eye through it and the place it points at
+	(setq sight (and (nql mode :auto) stick (not wreck)
+		(sight-of eye (vec-norm (nums-add forward (nums-add (nums-scale right (* (first stick) spread_x))
+			(nums-scale up (* (second stick) +spread_y))))))))
+	(if sight (setq draws (cat draws (sight-draws view eye right up forward pixel))))
+	(setq draws (cat draws (port-mark-draws view eye right up forward pixel (/ (n2d (- now began)) +second))))
+	(and (> shield +double_0) (not wreck) (setq draws (cat draws (hit-draws view eye right up forward pixel spread_x))))
+	(unless wreck (setq draws (cat draws (charge-draws view eye right up forward pixel spread_x))))
+	;the chunks made, from a couple behind to a quarter of the ring ahead,
+	;and those near drawn from the sun into its map
+	(defq sun_draws (list) sun_vals (list (list 'sun_lens sun_lens)))
+	(each! (lambda ()
+			(defq k (% (+ here (!) +ring_chunks) +ring_chunks))
+			(when (elem-get had k)
+				(push draws (list (+ chunk_ids k) vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint)))
+				(and gpu (<= (!) +sun_chunks) (push sun_draws (list (+ chunk_ids k) sun_vals '() '() sun_files))))
+			(when (defq id (elem-get build_ids k))
+				(push draws (list id vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint)))
+				(and gpu (<= (!) +sun_chunks) (push sun_draws (list id sun_vals '() '() sun_files)))))
+		'() (neg +behind) +ahead)
+	;the fight: the turrets near, where they are and what they aim at,
+	;who fires, the bolts on their way and what they hit
+	(defq near_turrets (turrets-near craft) seconds (/ (n2d (- now began)) +second))
+	(turrets-turn near_turrets dt)
+	;flown by hand into what crosses the trench, or hit too often, it blows
+	;up: the wreck thrown out, the camera pulled out, and a while after the
+	;run goes on from a way back
+	(cond
+		(wreck (when (> (- seconds wreck) +wreck_time)
+			(setq wreck :nil hits 0 shield +double_0 speed +cruise cx +double_0 cvx +double_0 cy (neg +fly_high) cvy +double_0 held_up :t
+				along (- along +restart_back))
+			(if (< along +double_0) (setq along (+ along +ring_round)))))
+		((and (eql mode :hand) (or (crossed? craft) (>= hits (elem-get *level_hits* level))))
+			(setq wreck seconds)
+			(blast craft seconds) (blast craft seconds)
+			(push flashes (list craft seconds (* +double_2 +flash_life) (* +double_2 +flash_bright)))
+			(sounds-play sounds "boom" craft eye right)))
+	;the fighters and the rocks left out till it is decided what they are
+	;to be
+	;(fighters-step craft eye right seconds dt)
+	;(rocks-step craft eye right seconds)
+	(charge-step seconds dt)
+	(fight near_turrets craft way ring_up eye right seconds dt)
+	(port-fight near_turrets craft way ring_up eye right seconds dt)
+	(salvo craft eye right seconds)
+	;the targets falling
+	(bind '(c_draws c_sun) (collapses-step vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint) sun_vals seconds eye right))
+	(setq draws (cat draws c_draws))
+	(if gpu (setq sun_draws (cat sun_draws c_sun)))
+	;the bolts' light on the trench, the nearest four bolts and flashes
+	(setq pixel_in (cat pixel_in (bolt-lights eye seconds)))
+	;the wall turrets near, each its base square to the wall and its head
+	;turned to the craft as it comes, else looking back up the trench; one
+	;blown up its base blackened, its head gone
+	(defq metal_in (cat (list (list 'sun_light sun_light) (list 'pillars_at (sky-from pillars_at))
+				(list 'pillars_light pillars_light) (list 'eye eye) (list 'sky_pixels sky_pixels)
+				(list 'seconds seconds)) *sky_axes*
+			trench_in))
+	;the fighters coming, each banked as it weaves, its red eye bright
+	(when fighter_had
+		(each (lambda (f)
+				(bind '(at frame across &ignore) (fighter-at f seconds))
+				(bind '(& fw fu fx) frame)
+				(defq bank (* (const (n2d 0.06)) +weave_across +weave_rate (cos (+ (* (- seconds (elem-get f 4)) +weave_rate) (elem-get f 3))))
+					bc (cos bank) bs (sin bank) side (vec-cross-3d fu fw)
+					f_right (nums-add (nums-scale side bc) (nums-scale fu bs)) f_up (nums-sub (nums-scale fu bc) (nums-scale side bs)))
+				(push draws (list +mesh_fighter (list (list 'model (mat4x4-axes (nums-scale f_right +fighter_size)
+						(nums-scale f_up +fighter_size) (nums-scale fw +fighter_size) at)) (list 'lens view))
+					(cat (list (list 'sun (ring-sun-at sun frame)) (list 'tone +fighter_tone) (list 'heat +double_0) (list 'glare +double_1))
+						metal_in) (list sky_map) turret_files)))
+			fighters))
+	;the stray rocks, tumbling as they drift
+	(each (lambda (r)
+			(defq at (rock-at r seconds) size (elem-get r 4))
+			(bind '(x y z) (spin-axes (third r) (* (elem-get r 3) (- seconds (elem-get r 6)))))
+			(push draws (list (+ +mesh_rock (elem-get r 5)) (list (list 'model (mat4x4-axes (nums-scale x size) (nums-scale y size)
+					(nums-scale z size) at)) (list 'lens view))
+				(cat (list (list 'sun (ring-sun-at sun (list o way ring_up across))) (list 'tone +rock_tone) (list 'heat +double_0)
+					(list 'glare +double_0)) metal_in) (list sky_map) turret_files)))
+		rocks)
+	;the beacons near, their brackets, lamps and turning reflectors
+	(setq draws (cat draws (beacon-draws view eye seconds metal_in)))
+	(bind '(cw_draws cw_sun) (catwalk-draws view eye seconds metal_in sun_lens gpu))
+	(setq draws (cat draws cw_draws) sun_draws (cat sun_draws cw_sun))
+	;the debris of blasts, shards glinting as they tumble and sparks
+	(setq draws (cat draws (debris-draws view eye pixel seconds metal_in (ring-sun-at sun (list o way ring_up across)))))
+	(when (every (const identity) turret_had)
+		(each (lambda ((i ahead mid head aim tw tu into frame))
+				(bind '(alive & heat &ignore) (elem-get turret_state i))
+				(defq tsun (list 'sun (ring-sun-at sun frame))
+					h_up (vec-unit (nums-sub tu (nums-scale aim (nums-dot tu aim))) tw)
+					h_back (nums-scale aim +double_-1) h_x (vec-cross-3d h_up h_back))
+				(push draws (list +mesh_turret_base
+					(list (list 'model (mat4x4-axes (nums-scale tw +turret_size) (nums-scale into +turret_size)
+						(nums-scale (vec-cross-3d tw into) +turret_size) mid)) (list 'lens view))
+					(cat (list tsun (list 'tone (if alive +base_tone +wreck_tone)) (list 'heat +double_0) (list 'glare +double_0))
+						metal_in) (list sky_map) turret_files))
+				(if alive (push draws (list +mesh_turret_head
+					(list (list 'model (mat4x4-axes (nums-scale h_x +turret_size) (nums-scale h_up +turret_size)
+						(nums-scale h_back +turret_size) head)) (list 'lens view))
+					(cat (list tsun (list 'tone +head_tone) (list 'heat heat)
+						(list 'glare (if (and (> ahead +track_near) (< ahead +track_far)) +double_1 +double_1/5))) metal_in)
+					(list sky_map) turret_files))))
+			near_turrets))
+	;the spokes' shafts and the hub, seen from all round the ring
+	(each (lambda (made) (when made
+			(push draws (list (+ +mesh_shaft (!)) vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint)))
+			(if gpu (push sun_draws (list (+ +mesh_shaft (!)) sun_vals '() '() sun_files)))))
+		shafts_had)
+	(if hub_had (push draws (list +mesh_hub vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint))))
+	(sub-frames-frame render (cat draws
+		;the sky, at the back, after all that hides it
+		(list (list +mesh_sky '()
+			(list (list 'forward (sky-to forward)) (list 'right (sky-to right)) (list 'up (sky-to up))
+				(list 'spread (doubles spread_x +spread_y)) (list 'sun (sky-to (ring-sun-at sun (list o way ring_up across))))
+				(list 'sky_pixels sky_pixels))
+			(list sky_map) sky_files))
+		;the bolts, added to what is behind them, the bomb and the port's
+		;glow
+		(bolt-draws view eye pixel seconds) (port-draws view eye seconds))
+		(if gpu (list (list "sun" +sun_texels +sun_texels :t sun_draws)) '()) sub_frames frames +mesh_sky)
+	(++ frames))
+
+(defun set-size (wanted)
+	;the window the size of the frame wanted, now; the canvas of it is made
+	;when the next frame is given
+	(bind '(w h) wanted)
+	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
+	(bind '(x y) (. *window* :get_pos))
+	(bind '(& wh) (. *window* :want_size))
+	(bind '(x y ww wh) (view-fit x y (+ w (* 2 (+ (abs (get :border *window*)) (get :shadow *window*)))) wh))
+	(. *window* :change_dirty x y ww wh)
+	(. (ifn shown *canvas*) :change 0 0 w h)
+	(. *window* :layout)
+	(setq want wanted))
+
+(defun new-canvas ()
+	;a canvas of the size wanted, if that is not the size there is, not on
+	;show till a frame of it is whole
+	(unless (eql want size)
+		(unless shown (setq shown *canvas*))
+		(setq *canvas* (make-canvas want) size want)
+		(. render :canvas *canvas*)))
+
+(defun show-canvas ()
+	;a frame of the new canvas is whole: it goes on show, the old let go of
+	(.-> shown :sub :free)
+	(. *backdrop* :add_child *canvas*)
+	(bind '(w h) size)
+	(. *canvas* :change 0 0 w h)
+	(. *window* :layout)
+	(setq shown :nil))
+
+(defun fly-show ()
+	;the flight's button a filled circle while it flies, to hold it, a
+	;circle while it is held
+	(defq button (first (. *fly* :children)))
+	(. button :set_text (num-to-utf8 (if flying +sym_filled_circle +sym_circle)))
+	(def button :tip_text (if flying "hold the flight" "fly on"))
+	(.-> *window* :layout :dirty_all))
+
+(defun place-start ()
+	;the craft back at the start of the ring, whole and flying straight
+	(setq along +double_0 cx +double_0 cy +fly_drop cvx +double_0 cvy +double_0 speed +cruise
+		wreck :nil hits 0 shield +double_0 held_up :nil port_done :nil bomb :nil))
+
+(defun music-show ()
+	;the play button a pause while the music is on
+	(defq play (second (. *music* :children)) on (. music :title))
+	(. play :set_text (num-to-utf8 (if on +sym_media_pause +sym_media_play)))
+	(def play :tip_text (if on "pause" "play")))
+
+(defun config-default ()
+	(scatter (Emap) :version +config_version :name name :mode :auto :level 1 :large :nil :music :t
+		:gpu_rung +sub_frames_rungs :place :nil :flying :t))
+
+(defun config-load ()
+	;the defaults with what was kept laid over them,
+	;docs/ai_digest/app_configuration.md
+	(setq *config* (config-kept +config_file +config_version (config-default))))
+
+(defun config-save ()
+	;the place, how far along, across and down, how fast across and down,
+	;and the speed, in thousandths, so the same name goes on from there
+	(scatter *config* :name name :mode mode :level level :large (eql want +large) :music music_on
+		:gpu_rung (. (. ladder :gpu) :rung) :flying flying
+		:place (map (# (n2i (* %0 (const (n2d 1000))))) (list along cx cy cvx cvy speed)))
+	(config-keep +config_file *config*))
+
+(defun next-frame ()
+	;the next frame, if the last is whole
+	(unless (. render :busy)
+		(defq start (pii-time))
+		(if shown (show-canvas))
+		(new-canvas)
+		(draw-frame)
+		(setq given start frame_took (- (pii-time) start))))
+
+(defun detail-set ()
+	;the sub-frames of the GPU's rung
+	(defq rung (. (. ladder :gpu) :rung))
+	(setq detail (sub-frames-past rung) sub_frames (sub-frames-rung rung)))
+
+(defun pace ()
+	(if (eql (get :kind render) :gpu) +pace_gpu +pace))
+
+(defun main ()
+	;one of it on this system, ./app.lisp: what is sent to it is not read
+	(defq service (mail-declare (mail-mbox) "@Trench" "Trench 1.0"))
+	(setq select (task-mboxes +select_size)
+		render (Render-tris *canvas* +trench_vertex +trench_lit))
+	(def render :clear +argb_black)
+	(setq sun_blank (sun-picture 1))
+	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
+	(. render :mesh +mesh_bolt (bolt-verts) (first bolt_files))
+	(. render :mesh +mesh_bomb (bomb-verts) (first bolt_files))
+	(. render :mesh +mesh_shard (shard-verts) (first turret_files))
+	(setq sky_map (. (shader-strip-picture (canvas-load "lib/gpu/data/space_sky.cpm"
+			(+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)
+		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
+		panel_bump (. (shader-strip-picture (canvas-load (cat *app_root* "data/panel_bump.cpm")
+			(+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)
+		panel_paint (. (shader-strip-picture (canvas-load (cat *app_root* "data/panel_paint.cpm")
+			(+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
+	(config-load)
+	(setq ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
+		mode (. *config* :find :mode) level (ifn (. *config* :find :level) 1))
+	(detail-set)
+	(. *mode* :set_selected (ifn (find mode modes) 0))
+	(. *level* :set_selected level)
+	(trench-set (. *config* :find :name))
+	(when (defq place (. *config* :find :place))
+		(bind '(a x y vx vy v) (map (# (/ (n2d %0) (const (n2d 1000)))) place))
+		(setq along a cx x cy y cvx vx cvy vy speed v))
+	(setq flying (. *config* :find :flying))
+	(fly-show)
+	(if (. *config* :find :large) (set-size +large))
+	;the user's Jukebox favourites behind it, if it had them on
+	(setq music (Music select +select_music) music_on (. *config* :find :music))
+	(if music_on (. music :start))
+	(music-show)
+	;the engine, silent if there is no audio service or recording, and the
+	;guns' and blasts' sounds
+	(setq engine (Loop +engine_file +engine_rate +engine_peak) sounds (sounds-make))
+	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
+	(def *window* :tip_mbox (elem-get select +select_tip))
+	(. *window* :open)
+	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
+	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(while id
+		(bind '(idx msg) (. render :read select +select_timer))
+		(cond
+			((not idx)
+				;a frame that was out is whole: the next at once if it took a
+				;tick or more
+				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took (pace))))
+					(next-frame)))
+			((. music :mail idx msg))
+			((= idx +select_task)
+				(if jobs (. jobs :launched msg)))
+			((= idx +select_reply)
+				;a chunk made, of this trench, its mesh given to the render
+				;and drawn from the next frame; the rest put in order again
+				(when (and jobs (defq out (. jobs :answered msg)))
+					(when (<= +rock_job (defq k (getf msg +chunk_reply_num)) (+ +rock_job 2))
+						(. render :mesh (+ +mesh_rock (- k +rock_job)) (push (floats) (slice msg +chunk_reply_data -1)) (first turret_files))
+						(elem-set rock_had (- k +rock_job) :t))
+					(when (= (getf msg +chunk_reply_num) +fighter_job)
+						(. render :mesh +mesh_fighter (push (floats) (slice msg +chunk_reply_data -1)) (first turret_files))
+						(setq fighter_had :t))
+					(when (<= +turret_job (defq k (getf msg +chunk_reply_num)) (inc +turret_job))
+						(. render :mesh (+ +mesh_turret_base (- k +turret_job)) (push (floats) (slice msg +chunk_reply_data -1))
+							(first turret_files))
+						(elem-set turret_had (- k +turret_job) :t))
+					(when (and (= (getf msg +chunk_reply_seed) seed) (>= (defq k (getf msg +chunk_reply_num)) +shaft_job)
+							(< k +turret_job))
+						(defq mesh (push (floats) (slice msg +chunk_reply_data -1)))
+						(cond
+							((= k +hub_job) (. render :mesh +mesh_hub mesh +trench_vertex) (setq hub_had :t))
+							(:t (. render :mesh (+ +mesh_shaft (- k +shaft_job)) mesh +trench_vertex)
+								(elem-set shafts_had (- k +shaft_job) :t))))
+					(when (and (= (getf msg +chunk_reply_seed) seed) (< (getf msg +chunk_reply_num) +shaft_job))
+						(defq k (getf msg +chunk_reply_num))
+						(defq split (+ +chunk_reply_data (getf msg +chunk_reply_split)))
+						(. render :mesh (+ chunk_ids k) (push (floats) (slice msg +chunk_reply_data split)) +trench_vertex)
+						(elem-set had k :t)
+						;its buildings, as they stand unless some were hit before
+						;they came
+						(. render :mesh mesh_next (if (or (nempty? (elem-get build_fallen k)) (some (# (> %0 0)) (elem-get build_hits k)))
+							(ring-buildings-mesh seed k (elem-get build_fallen k) (elem-get build_hits k)) (push (floats) (slice msg split -1)))
+							+trench_vertex)
+						(elem-set build_ids k mesh_next)
+						(setq mesh_next (inc mesh_next)))
+					(jobs-order)
+					(when (= out 0) (. jobs :close) (setq jobs :nil))))
+			((= idx +select_tip) (. *window* :tip msg))
+			((= idx +select_main)
+				(cond
+					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
+						(setq id :nil))
+					((= id +event_max) (set-size +large))
+					((= id +event_min) (set-size +small))
+					((= id +event_name)
+						;a new name from its start, the same name goes on
+						(defq typed (get :clear_text *name*))
+						(when (and (nempty? (rnd-name-key typed)) (nql typed name))
+							(place-start)
+							(trench-set typed)))
+					((= id +event_fly)
+						;held or let go, and the place kept at once
+						(setq flying (not flying))
+						(fly-show)
+						(config-save))
+					((= id +event_mode)
+						(setq mode (elem-get modes (. *mode* :get_selected))))
+					((= id +event_level)
+						(setq level (. *level* :get_selected))
+						(turrets-set))
+					;the keys held, for the throttle, and passed on, to the name
+					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
+						(defq key (getf msg +ev_msg_key_scode))
+						(unless (find key held) (push held key))
+						(. *window* :event msg))
+					((= type +ev_type_key_up)
+						(defq key (getf msg +ev_msg_key_scode))
+						(if (defq at (find key held)) (setq held (erase held at (inc at))))
+						(. *window* :event msg))
+					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)) (= type +ev_type_wheel))
+						;the wheel up faster, down slower
+						(setq speed (max +speed_least (min +speed_most (+ speed (* (n2d (getf msg +ev_msg_wheel_y)) +wheel_step))))
+							touched +double_0))
+					((= id +event_prev) (. music :move -1))
+					((= id +event_next) (. music :move 1))
+					((= id +event_music)
+						(setq music_on (not (. music :title)))
+						(if music_on (. music :start) (. music :stop))
+						(music-show))
+					;the pointer over the picture is the stick, and off it, none
+					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
+							(= (getf msg +ev_msg_type) +ev_type_mouse))
+						(bind '(w h) size)
+						(defq was stick)
+						(setq stick (list (- (/ (n2d (* 2 (getf msg +ev_msg_mouse_rx))) (n2d w)) +double_1)
+							(- +double_1 (/ (n2d (* 2 (getf msg +ev_msg_mouse_ry))) (n2d h)))))
+						;the left fires the guns, a press of the right a bomb
+						(defq buttons (getf msg +ev_msg_mouse_buttons))
+						(and (= pressed 0) (/= buttons 0)
+							(setq buttons (case buttons (2 2) (3 +right_button) (:t +left_button))))
+						(and (bits? buttons +right_button) (not (bits? pressed +right_button)) (setq bomb_asked :t))
+						(setq pressed buttons firing (bits? buttons +left_button))
+						(and held_up was (or (/= (first was) (first stick)) (/= (second was) (second stick))) (setq held_up :nil))
+						(. *window* :event msg))
+					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
+							(= (getf msg +ev_msg_type) +ev_type_exit))
+						(setq stick :nil firing :nil pressed 0)
+						(. *window* :event msg))
+					((. *window* :event msg))))
+			(:t ;the timer, a frame a tick, if the last frame is not still out
+				(defq start (pii-time))
+				(next-frame)
+				(defq took (- (pii-time) start))
+				(. ladder :frame (* took (pace)) (get :took render))
+				(setq due (max (+ due (max +timer_rate (* took (pace)))) (pii-time)))
+				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
+				(. render :tick)
+				(when (>= (- (defq now (pii-time)) since) 1000000)
+					(defq rate (/ (* frames 1000000) (- now since)) made (reduce (# (if %1 (inc %0) %0)) had 0))
+					(if (. ladder :fit rate) (detail-set))
+					(. *status* :set_text (cat (str rate) " frames a second, " (str (n2i speed)) " m/s, ports hit " (str ports_hit)
+							(if (and (not port_done) (< (port-ahead) +port_warn)) (cat ", PORT " (str (n2i (port-ahead))) " m") "") ", " (. render :how)
+							(if (< made +ring_chunks) (cat ", " (str made) " of " (str +ring_chunks) " made") "")
+							(sub-frames-status render sub_frames)
+							(if (defq song (. music :title)) (cat ", " song) "")))
+					(setq frames 0 since now)
+					(if jobs (. jobs :refresh 30000000))))))
+	(config-save)
+	(. music :stop)
+	(if engine (. engine :close))
+	(sounds-close sounds)
+	(if jobs (. jobs :close))
+	(. render :close)
+	(setq service :nil)
+	(. *window* :close))

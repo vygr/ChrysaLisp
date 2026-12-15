@@ -5,6 +5,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
+(import "././hash/sums.inc")
 
 ;the range of (rnd-next), and the least a number from it is taken as for a
 ;log, so none is of 0
@@ -65,3 +66,15 @@
 		(push out (* r (cos a)))
 		(if (< (length out) n) (push out (* r (sin a)))))
 	out)
+
+(defun rnd-name-key (name)
+	; (rnd-name-key name) -> str
+	;a name as its seed is made of: in lower case, one space between words,
+	;so a name typed with other spaces or capitals is the same
+	(join (split (to-lower name) " ") " "))
+
+(defun rnd-name-seed (name)
+	; (rnd-name-seed name) -> num
+	;the seed of a name, the CRC-32 of its key: a world made of a name, a
+	;Drive circuit or a Trench, is the same for anyone given the name
+	(crc32 (rnd-name-key name)))

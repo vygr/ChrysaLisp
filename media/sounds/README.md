@@ -8,8 +8,9 @@ clicks. An app makes one as loud as it wants it as it loads or plays it.
 | Folder | What is in it |
 |---|---|
 | `impacts/` | things hitting things: rock on rock, a thud, a bounce |
-| `explosions/` | a blast, a boom |
+| `explosions/` | a blast, a boom, explosions big, mid and small |
 | `engines/` | what drives a thing: thrusters, a propeller, a launch, a race car |
+| `weapons/` | lasers fired and coming in |
 | `alarms/` | warnings |
 | `sonar/` | a ping and its echo |
 | `animals/` | a cow |

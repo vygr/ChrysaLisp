@@ -899,11 +899,11 @@
 	;(circuit-came). The circuit it is on again, or is being made, only
 	;back to its start, all of it kept
 	(cond
-		((= (circuit-seed name) seed)
+		((= (rnd-name-seed name) seed)
 			(when circuit
 				(setq ride (ride-start circuit))
 				(grid)))
-		(:t (setq circuit :nil seed (circuit-seed name))
+		(:t (setq circuit :nil seed (rnd-name-seed name))
 			(chunks-forget)
 			(farm-new)
 			;its name in the field, and kept, to start on it next time,
@@ -921,7 +921,7 @@
 	;circuit, the first of the app's in its place
 	(cond
 		((empty? sent)
-			(unless (= seed (circuit-seed +circuit_first))
+			(unless (= seed (rnd-name-seed +circuit_first))
 				(circuit-set +circuit_first)))
 		(:t (defq c (tree-load (string-stream sent)))
 			(bind '(shift hills) (. c :find :land_of))
@@ -1211,7 +1211,7 @@
 	;the audio service, the cheers shortest first, 8.7 s, 14.7 s, 16.8 s,
 	;each with how many seconds it takes to rise to half as loud as it gets,
 	;so it is started that long before the car comes to its stand
-	(defq prog (shader-load (cat *app_root* "resample.shader")))
+	(defq prog (shader-load "lib/audio/resample.shader"))
 	(setq engine_pcm (if (defq pcm (sound-load "media/sounds/engines/race_mid.wav")) (nums-convert pcm (floats)))
 		resampler (list prog (shader-vp-kernel prog))
 		cheers (filter (# (num? (first %0)))
@@ -1529,7 +1529,7 @@
 		(:race_start
 			(bind '(& name & & & race_cars) thing)
 			(setq live_names (map (const first) race_cars) live_argbs (map (const second) race_cars)
-				live_frames (list) live_play :nil live_seed (circuit-seed name))
+				live_frames (list) live_play :nil live_seed (rnd-name-seed name))
 			(unless (= live_seed seed) (circuit-set name)))
 		;a frame kept, at its race time, the last few
 		(:race
@@ -2060,7 +2060,7 @@
 					;trained left
 					((= id +event_name)
 						(defq name (get :clear_text *name*))
-						(when (nempty? (circuit-key name))
+						(when (nempty? (rnd-name-key name))
 							(mode-set :auto)
 							(. *mode* :set_selected (find :auto +modes))
 							(circuit-set name)))

@@ -3,7 +3,7 @@
 ; sees it so, and a visitor and a buoy in their metal.
 ;
 ; The sky's map, (deftexture sky), of all of the sky, made once and kept,
-; bake_sky.lisp: the nebula, the Pillars and the stars, all of it fixed
+; bake_space_sky.lisp: the nebula, the Pillars and the stars, all of it fixed
 ; on the sky. Where on the map a way is, sphere_uv.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -12,7 +12,7 @@
 (deftexture sky)
 
 ;a pixel of the sky's map as it is: each is kept as the root of half of
-;it, sky_bake.shader, so a star on the galaxy's band, brighter than
+;it, space_sky_bake.shader, so a star on the galaxy's band, brighter than
 ;white, is not cut off at white, and the dark of the nebula has more
 ;steps of it
 (defun sky-texel :vec3 (:vec2 uv)

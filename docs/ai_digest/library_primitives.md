@@ -1389,6 +1389,13 @@ of the maths: a `+name` is put into the code where it is used.
 		looking back along, `(attrs along across kind) -> doubles`; `t0` and
 		`t1` begin and end it between samples; its caps as its sections lie.
 
+	*	`member.inc`: the straight pieces a structure is made of, swept
+		from one place to another, capped, faced with panels laid in metres,
+		`(attrs along d kind)` along its length and round its section:
+		`(member-box s from to wide deep up kind attrs)`, a box section,
+		and `(member-tube s from to radius sides up kind attrs)`. Bridges,
+		braces, legs and Trench's spokes.
+
 	*	`check.inc`: `(mesh-edges verts stride) -> (open doubled)`,
 		`(mesh-misturned verts stride) -> count`; and the land scanner's,
 		each of a fault a tool must not make: `(mesh-slope verts t
@@ -1586,6 +1593,23 @@ matrices, and more vector helpers.
 	time.
 
 	*	`(rnd-hash a b c) -> num`
+
+*	**`Loop`**: A loop of a recording played through a stream of the
+	audio service at a pitch, an engine, `lib/audio/loop.inc`: two heads
+	half the loop apart fading from one to the other, its pitch wobbling a
+	little, an echo a little late, each eased from the last piece's
+	loudness, read at the pitch by `lib/audio/resample.shader`. Trench's
+	engine; Drive's reads its loop by the same kernel.
+
+	*	`(Loop file rate peak) -> loop`
+
+	*	`(. loop :feed gain pitch echo dt) -> loop`
+
+*	**`rnd-name-seed` / `rnd-name-key`**: The seed of a name, the CRC-32
+	of it in lower case with one space between words, so a world made of a
+	name, a Drive circuit or a Trench, is the same for anyone told it.
+
+	*	`(rnd-name-seed name) -> num`
 
 *	**`mat3x2` / `mat3x2-translate` / `mat3x2-scale` / `mat3x2-rot` /
 	`mat3x2-skew` / `+mat3x2_unity`**: 3x2 matrices of the plane, fixeds.

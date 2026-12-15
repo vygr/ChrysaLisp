@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Where things are on Space's sky, for the app and for bake_nebula.lisp, which
+; Where things are on Space's sky, for the app and for bake_space_nebula.lisp, which
 ; makes the nebula round the Pillars from these: the nebula is made for the
 ; picture where it is, so a move of it is a bake again.
 ;

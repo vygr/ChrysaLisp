@@ -1,6 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Space, where the Pillars are on the sky and how much of a way they
-; are, for a pixel shader to import: sky_bake.shader lays them on the
+; are, for a pixel shader to import: space_sky_bake.shader lays them on the
 ; sky's map so. No textures, the importer's are its own.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 

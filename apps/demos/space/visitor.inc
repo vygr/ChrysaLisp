@@ -15,7 +15,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/scene.inc")
-(import "./sky.inc")
+(import "lib/gpu/space_sky.inc")
 (import "././flight/craft.inc")
 (import "./field.inc")
 

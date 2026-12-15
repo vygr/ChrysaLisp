@@ -1,18 +1,18 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Space, the sky's map, a pixel shader, drawn once by bake_sky.lisp with
+; Space, the sky's map, a pixel shader, drawn once by bake_space_sky.lisp with
 ; the library's sky_vertex.shader over all of a picture of the map's
 ; size: each pixel a way, by where it is on it, as sphere_uv has it.
 ;
-; The nebula of all of the sky, bake_nebula.lisp, and the stars,
-; stars.inc, the map being of the stars' size and their pixels its
+; The nebula of all of the sky, bake_space_nebula.lisp, and the stars,
+; space_stars.inc, the map being of the stars' size and their pixels its
 ; own, so a star is as sharp as it was. Where the Pillars are their
 ; picture is laid over the nebula, as much as they are seen there, their
-; edge uneven, pillars.shader, and the stars few in them, as their
+; edge uneven, space_pillars.shader, and the stars few in them, as their
 ; picture has its own. Each pixel is kept as the root of half of what it
-; is, sky_map.shader.
+; is, space_sky_map.shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "apps/demos/space/pillars.shader")
+(import "./space_pillars.shader")
 
 (deftexture nebula)
 (deftexture stars)
@@ -59,7 +59,7 @@
 		(setq seen (pillars-seen d xy))
 		(if (> seen 0.0)
 			(setq picture (smooth 0 (vec2 (+ 0.5 (* 0.5 (:x xy))) (- 0.5 (* 0.5 (:y xy)))) pillars_pixels))))
-	;kept as the root of half of it, sky_map.shader: a star on the band
+	;kept as the root of half of it, space_sky_map.shader: a star on the band
 	;goes over white, and the dark of the nebula has more steps
 	(defq c (* 0.5 (+ (mix (smooth 1 at nebula_pixels) picture seen) (* (smooth 2 at stars_pixels) (- 1.0 (* 0.85 seen))))))
 	(vec4 (sqrt (:x c)) (sqrt (:y c)) (sqrt (:z c)) 1.0))

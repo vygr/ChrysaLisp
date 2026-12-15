@@ -50,7 +50,7 @@
 (import "lib/mesh/surface.inc")
 (import "lib/math/curve.inc")
 (import "lib/math/profile.inc")
-(import "lib/hash/sums.inc")
+(import "lib/math/random.inc")
 (import "lib/gpu/shader.inc")
 (import "lib/gpu/vp.inc")
 
@@ -289,20 +289,10 @@
 ; a circuit
 ;;;;;;;;;;;;;;;;
 
-(defun circuit-key (name)
-	; (circuit-key name) -> str
-	;a name as its seed is made of: in lower case, one space between words
-	(join (split (to-lower name) " ") " "))
-
 (defun circuit-pick (range u)
 	;a number of a range (lo hi) of how far along it u is, 0 to 1
 	(bind '(lo hi) range)
 	(+ (n2d lo) (* u (- (n2d hi) (n2d lo)))))
-
-(defun circuit-seed (name)
-	; (circuit-seed name) -> num
-	;the seed of a name, the CRC-32 of its key
-	(crc32 (circuit-key name)))
 
 (defun circuit-size (shape lobes)
 	; (circuit-size shape lobes) -> double
@@ -405,7 +395,7 @@
 
 (defun circuit-make (seed)
 	; (circuit-make seed) -> :nil | circuit
-	;the circuit of a seed, a name's, (circuit-seed), of its picks or of
+	;the circuit of a seed, a name's, (rnd-name-seed), of its picks or of
 	;the next picks that make one as it should be; :nil if none of
 	;+circuit_tries does. A knot that +lobe_tries picks have not made
 	;steps down a lobe, to a figure of eight, then to a loop, which is
@@ -473,5 +463,5 @@
 	out)
 
 ;module
-(export-symbols '(+cross_clear +stack_clear +clear_far +kink_cos +stack_span +structure_clear circuit-structures circuit-crossings circuit-make circuit-land circuit-key circuit-seed circuit-spec circuit-gravel-depth circuit-ground circuit-woods +kerb_wide))
+(export-symbols '(+cross_clear +stack_clear +clear_far +kink_cos +stack_span +structure_clear circuit-structures circuit-crossings circuit-make circuit-land circuit-spec circuit-gravel-depth circuit-ground circuit-woods +kerb_wide))
 (env-pop)

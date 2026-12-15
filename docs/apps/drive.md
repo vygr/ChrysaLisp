@@ -426,9 +426,9 @@ Drive's sources are in `apps/demos/drive/`:
   place across the road until the line bends there as the mean of the
   bends either side, Remi Coulom's K1999, a kernel run on the CPU.
 
-* `resample.shader`: the engine's loop read at a step, a kernel run on the
-  CPU, so its pitch is the revs', each sample the mean of four across the
-  step.
+* `lib/audio/resample.shader`: the engine's loop read at a step, a kernel
+  run on the CPU, so its pitch is the revs', each sample the mean of four
+  across the step.
 
 * `land.shader`: the land's height and its woods, shared by the shaders and
   called from Lisp, `(shader-vp-func)`.

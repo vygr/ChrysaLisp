@@ -18,7 +18,7 @@
 (import "./circuit.inc")
 (import "./chunk.inc")
 (import "lib/consts/numbers.inc")
-(defq st_c (circuit-make (circuit-seed "lion")) st_f (first (chunk-faces st_c)) st_w (first (chunk-wings st_c))
+(defq st_c (circuit-make (rnd-name-seed "lion")) st_f (first (chunk-faces st_c)) st_w (first (chunk-wings st_c))
 	st_v 25 st_cell +double_4 st_fx (first st_f) st_fz (second st_f) st_wx (third st_f) st_wz (elem-get st_f 3)
 	st_gx (* st_cell (floor (/ (- st_fx (* st_wx +double_10) (const (n2d 48))) st_cell)))
 	st_gz (* st_cell (floor (/ (- st_fz (* st_wz +double_10) (const (n2d 48))) st_cell)))

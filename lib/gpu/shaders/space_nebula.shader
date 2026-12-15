@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Space, the nebula round the Pillars, functions for bake_nebula.lisp, which
+; Space, the nebula round the Pillars, functions for bake_space_nebula.lisp, which
 ; calls them from Lisp as it makes the map of the nebula. No inputs, no
 ; main.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

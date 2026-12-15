@@ -1,8 +1,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Drive's engine, a kernel: a loop of a sound played at another pitch,
-; a sample out for each index, read from the loop at so far on and so
-; much further each time, round its end to its start, between its two
-; samples there, as loud as gain. The engine's revs are the step. Played
+; A loop of a sound played at another pitch, a kernel, of lib/audio/loop.inc
+; and Drive's engine: a sample out for each index, read from the loop at so
+; far on and so much further each time, round its end to its start,
+; between its two samples there, as loud as gain. An engine's revs are the
+; step. Played
 ; faster than it was made, each sample out is the mean of four read
 ; across the step, so what is too high to be played at that rate is
 ; taken out, not folded back down as a whine.

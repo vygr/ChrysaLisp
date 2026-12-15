@@ -11,7 +11,7 @@
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shapes.inc")
-(import "./sky.inc")
+(import "lib/gpu/space_sky.inc")
 (import "./rock.inc")
 (import "./field.inc")
 (import "lib/physics/touch.inc")
@@ -107,7 +107,7 @@
 	;how hard it turns for the heading it has chosen, how many headings it
 	;tries a frame, and how far the pointer at an edge turns the way wanted
 	+head_turn (n2d 1.4) +choose_count 7 +stick_reach (n2d 0.6)
-	sky_files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "sky_lit.shader"))
+	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/space_sky.shader")
 	rock_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "rock_lit.shader"))
 	grain_files (list (cat *app_root* "grain_vertex.shader") (cat *app_root* "grain_lit.shader"))
 	buoy_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "buoy_lit.shader"))
@@ -355,7 +355,7 @@
 	;has it, so the nodes that draw a strip each all read the one copy;
 	;rescaled to a square of side pixels if that is given, as a GPU likes
 	;a picture best
-	(defq canvas (canvas-load (cat *app_root* "data/" file) (+ +load_flag_noswap +load_flag_nodes)))
+	(defq canvas (canvas-load file (+ +load_flag_noswap +load_flag_nodes)))
 	(when side
 		(defq square (Canvas side side))
 		(. square :resize canvas)
@@ -1342,9 +1342,9 @@
 	(. render :mesh +mesh_glow (sky-verts) (first glow_files))
 	(. render :mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
 	(each! (lambda () (. render :mesh (+ +mesh_spray (!)) (spray-verts) (first grain_files))) '() 0 +spray_kinds)
-	(setq nebula_map (picture "nebula.cpm")
+	(setq nebula_map (picture "lib/gpu/data/space_nebula.cpm")
 		nebula_pixels (apply (const doubles) (map (const n2d) (. nebula_map :pref_size)))
-		sky_map (picture "sky.cpm")
+		sky_map (picture "lib/gpu/data/space_sky.cpm")
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
 		;the moon's map, the library's, lib/gpu/data, for the rocks' faces
 		moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)
