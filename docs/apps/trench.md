@@ -96,23 +96,43 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   what is nearer, each box the one nearest both that and where the craft
   is now, so a plan holds while the craft wanders; at the nearest only a
   box it can get to before it is there, 7 m across or up for each 100 m
-  on. By hand, the
-  pointer moves it about the section and where it would put it is eased
-  so, from 240 m, as a crossing nears. The
+  on. On rails, while you shoot, the height is yours: three trails, 8 m
+  over the lip, 7 m under it and 6 m off the floor, the one the pointer
+  stays in for 0.6 s picks, the top half of the picture over the lip, so
+  a far shot lined up up the curve keeps it there, the quarter below
+  under it, the bottom quarter the floor; while the guns are held, a bomb
+  is launched or for 0.5 s after either the pointer picks none, so
+  shooting never takes it off its trail. Across it is the wander, drawn
+  0.6 of the way to where the pointer has been across over the last
+  second, firing or not; what crosses is cleared first, the box nearest
+  the trail. The
   throttle, the arrow keys, W and S, or the wheel, 140 to 200 m/s, back to
   cruise let go. Seen from the cockpit, which holds the far point, the
   trench's middle 1300 m ahead at the craft's usual depth, where it is in
   the view, so moving changes only where the craft is in the trench. The
   toolbar's first button holds the flight and lets it go; where the craft
   is, how fast and whether it is held are kept with the name, so the app
-  opens there, and a new name starts the run again.
+  opens there, and a new name starts the run again. So is the station:
+  the turrets blown up, the catwalks broken, the targets fallen and the
+  hits on those standing, the ports hit, `(station-saved)`, put back only
+  for the same name and level; Enter on the name, the same or new, starts
+  that station again from the start with all of it whole.
 
 * The station's face either side, blocks and towers of the seed, standing
   over the walls ahead as the ring rises, a city up the arch, a mesh of
-  their own beside each chunk's. One in ten is a target, its sides banded
-  in pulsing red, a band for each hit it has left, one and one more for
-  each 12 m of its height; each hit sparks and takes a band, remaking that chunk's
-  buildings. The rest stand, a bolt ending on them as on a wall. Its last
+  their own beside each chunk's. One in five is marked, half of them a
+  target, its sides banded in pulsing red, a band for each hit it has
+  left, one and one more for each 12 m of its height; each hit sparks and
+  takes a band, remaking that chunk's buildings, and what it has taken is
+  kept, lap after lap. The other half are marked green, two bands, never
+  brought down by the guns or a bomb but painted for our orbital fire: a
+  hit takes a band only while the fire called then would be seen landing,
+  0.8 s later, 150 m ahead at least and within 0.7 of that to the side,
+  `(call-seen?)`, else it only sparks; the last band taken, or a bomb
+  landing near while it would be seen, calls it down, `(orbit-call)`, its
+  bands gone: four green bolts from 1 km up and 300 m aside that bring it
+  down as a bomb does. One passed with bands taken has them back once it
+  is behind. The rest stand, a bolt ending on them as on a wall. Its last
   hit, or a bomb within 70 m, blows a target up: a flash eight times a
   bolt's that lights all round it a while, blasts up its height and ten
   more through it and above, their debris three times as big and fast,
@@ -131,7 +151,7 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   from 650 m it turns to the craft, at 50 degrees a second, leading it,
   and fires only on its mark, within 4 degrees, from 520 m to 70 m, while
   it can see the craft down the trench, `(ring-sight?)`, its muzzles hot
-  after. The craft fires back by hand with the space bar or a button held,
+  after. The craft fires back, yours with the space bar or a button held,
   from each wing in turn; on the autopilot at the nearest it can see of
   the turrets, the catwalks and the targets ahead, a target counted 0.3
   as far as it is over the lip, 0.8 as far 20 m down or deeper, so it
@@ -140,7 +160,8 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   60, so it fires in bursts; and what is within a bomb's reach of where
   a bomb is sent, or is kept for one, it leaves to the bomb. A target
   building with another standing before it on the line to it,
-  `(sight-building)`, is passed over for the next. A
+  `(sight-building)`, is passed over for the next; a green one it paints
+  only from 500 m and while its hits would count. A
   bolt is a streak never thinner than a few pixels, the nearest four light
   the walls as they pass, and the trench's walls stop them,
   `(ring-solid?)`, and what crosses it; each flashes where it hits. One
@@ -159,11 +180,10 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   20s and 30s on an Apple M4 at 1024 by 768 when targets fell; they are now
   two, and the rate holds near 60.
 
-* Blown up: flown by hand into what crosses the trench, or hit six times,
-  the craft is thrown out as debris, the camera pulls out back and up over
-  the trench as the wreck slows, and the run goes on from 400 m back. The
-  autopilot is never blown up; by hand the easing into the free box is
-  gentle, so the hand can fly into a brace.
+* Blown up: nothing blows the craft up now flying by hand is gone; the
+  wreck, thrown out as debris, the camera pulled out back and up, the run
+  going on from 400 m back, waits on what is to become of it, a hull for
+  when you shoot or nothing.
 
 * The guns and the bomb each have a charge, a shot taking 6 in a hundred
   of the guns' and a bomb a third of the bombs', coming back only once
@@ -217,8 +237,7 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   sky above and to a side: fat red bolts coming down to places marked red
   on the floor, pulsing as they come, one lane across left clear; each a
   blast as it lands, a hit near the craft, and each to be shot down on its
-  way. The autopilot slides over to the clear lane; by hand it is eased
-  half way there.
+  way. The autopilot slides over to the clear lane, on rails too.
 
 * Fighters, of our own design, `parts/fighter.shader`, and the stray
   rocks, are made but left out of the run, `(fighters-step)` and
@@ -288,23 +307,19 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
 
 * Stray rocks, Space's, drift across the trench now and then, to shoot.
 
-* The craft is held in the trench by its autopilot. Three modes, the
+* The craft is held in the trench by its autopilot. Two modes, the
   buttons in that order:
 
 	* the autopilot flies it all, and picks targets and fires: the demo
 	  playing itself, a fish tank;
 
-	* it flies, you shoot: the autopilot flies it, wandering the section,
-	  its wander drawn most of the way to where the sight would steer it
-	  by hand, still taking the free depth through what crosses, and the
-	  player aims with the pointer, the left button firing and the
-	  right a bomb; never blown up, as it can not dodge, a hit only
-	  flashing its shield;
+	* it flies, you shoot, on rails: the autopilot flies it on the trail
+	  you pick, over the lip, under it or on the floor, clearing what
+	  crosses, and the player aims with the pointer, the left button
+	  firing and the right a bomb; a hit only flashing its shield.
 
-	* by hand: the player moves the craft about the trench's section and
-	  aims and fires, and the autopilot keeps it off the walls and eases it
-	  toward the gaps of what crosses the trench, gently in the open, firmer
-	  as a bridge or a ledge comes.
+	Flying by hand was tried and taken out: down a trench at 170 m/s with
+	what crosses it every few hundred metres it could not be flown.
 
 	The throttle is limited, 140 to 200 m/s, back to cruise when let go:
 	slow to drop under a bridge, quick to clear a burst or a barrage.
@@ -454,4 +469,4 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
 
 4. Bolts, particles, hits, wrecks; sounds.
 
-5. Fighters, big ships, rocks; flying by hand; the port.
+5. Fighters, big ships, rocks; the port; our orbital fire.

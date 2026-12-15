@@ -41,7 +41,7 @@
 	+ring_radius (/ (* (n2d 192) (n2d 128)) +double_2pi)
 	+trench_wide (n2d 37.5) +trench_deep (n2d 35) +face_wide (n2d 250) +slab_deep (n2d 60)
 	;the kinds of face, as the shaders know them, a target building's last
-	+kind_face +double_0 +kind_wall +double_1 +kind_floor +double_2 +kind_under +double_3 +kind_target +double_4
+	+kind_face +double_0 +kind_wall +double_1 +kind_floor +double_2 +kind_under +double_3 +kind_target +double_4 +kind_green (n2d 20)
 	;how the section varies along: a stretch, how long its start eases from
 	;the last, how deep a gutter is and half its width, a rib's depth and
 	;how many samples apart, and the shares of stretches with a set back
@@ -101,10 +101,11 @@
 	;the buildings on the face either side: so many a chunk a side, how
 	;near the trench's lip and how far out, the share that are towers, a
 	;block's least and most footprint and height, a tower's, how far from a
-	;spoke's foot they keep, the share that are targets, marked, the only
-	;ones that can be blown up, the hits one takes, so many and one more
+	;spoke's foot they keep, the share that are marked, and of those the
+	;part green, the rest targets, marked red, the only ones that can be
+	;blown up, the hits one takes, so many and one more
 	;each so high, and how high what is left of one that is
-	+target_share +double_1/10 +target_hits_least 1 +target_hits_high (n2d 12) +stump_high +double_3 +buildings 5 +build_near (n2d 14) +build_far (- +face_wide (n2d 40)) +tower_share (n2d 0.08)
+	+marked_share (n2d 0.2) +green_part +double_1/2 +green_paint 2 +target_hits_least 1 +target_hits_high (n2d 12) +stump_high +double_3 +buildings 5 +build_near (n2d 14) +build_far (- +face_wide (n2d 40)) +tower_share (n2d 0.08)
 	+block_least +double_8 +block_more (n2d 34) +block_low +double_5 +block_high (n2d 28)
 	+tower_least +double_6 +tower_more +double_8 +tower_low (n2d 40) +tower_high (n2d 60) +build_clear (n2d 70)
 	;the wall turrets: of each level, easy, normal and hard, the shares of
@@ -488,11 +489,12 @@
 		(ring-furniture seed k)))
 
 (defun ring-buildings (seed k)
-	; (ring-buildings seed k) -> ((along across wide long high target) ...)
+	; (ring-buildings seed k) -> ((along across wide long high target green) ...)
 	;the buildings on the face beside chunk k, each where along and across
-	;its middle is, its width across, length along and height, and whether
-	;it is a target: blocks, most near the trench, and now and then a tower;
-	;none on a spoke's foot
+	;its middle is, its width across, length along and height, whether it
+	;is a target, and whether, not a target, it is marked green, for the
+	;orbital fire it calls down: blocks, most near the trench, and now and
+	;then a tower; none on a spoke's foot
 	(defq out (list) foot (= (% k +spoke_every) +spoke_foot))
 	(each! (lambda ()
 			(defq j (!) u (lambda (n) (rnd-hash-unit (rnd-hash seed k (+ 900 (* j 8) n))))
@@ -503,8 +505,10 @@
 				long (if tower wide (+ +block_least (* +block_more (u 4))))
 				high (if tower (+ +tower_low (* +tower_high (u 5))) (+ +block_low (* +block_high (u 5) (u 5)))))
 			(unless (and foot (< out_at +build_clear))
+				;of those marked, so many green, the rest targets
+				(defq target (< (u 7) (const (* +marked_share (- +double_1 +green_part)))))
 				(push out (list (* (+ (n2d k) (u 6)) +chunk_long) (* side (+ out_at (* wide +double_1/2))) wide long high
-					(< (u 7) +target_share)))))
+					target (and (not target) (< (u 7) +marked_share))))))
 		'() 0 (* 2 +buildings))
 	out)
 
@@ -650,18 +654,26 @@
 	;know it: +kind_target and the hits, its height in thousandths after
 	(+ +kind_target (n2d left) (* high (const (n2d 0.001)))))
 
+(defun ring-green-kind (high left)
+	; (ring-green-kind high left) -> double
+	;the kind of a green building so high with so many hits left to call
+	;the orbital fire, as the shaders know it: +kind_green and the hits,
+	;its height in thousandths after
+	(+ +kind_green (n2d left) (* high (const (n2d 0.001)))))
+
 (defun ring-buildings-mesh (seed k fallen &optional hits)
 	; (ring-buildings-mesh seed k fallen [hits]) -> floats
 	;the corners of the buildings beside chunk k, (ring-buildings), standing
-	;up from the face, a target marked with the hits it has left, of those
-	;taken, hits, a list, else none, but those of numbers in fallen, a list,
-	;only their stumps, dark, +stump_high at most
+	;up from the face, a target or a green one marked with the hits it has
+	;left, of those taken, hits, a list, else none, but those of numbers in
+	;fallen, a list, only their stumps, dark, +stump_high at most
 	(defq s (solid-make) buildings (ring-buildings seed k))
-	(each (lambda ((at across wide long high target) taken)
+	(each (lambda ((at across wide long high target green) taken)
 			(defq down (find (!) fallen))
 			(ring-building-box s at across wide long (if down (min high +stump_high) high)
 				(cond (down +kind_under)
 					(target (ring-target-kind high (- (ring-target-hits high) taken)))
+					(green (ring-green-kind high (max 0 (- +green_paint taken))))
 					(+kind_wall))))
 		buildings (ifn hits (map (const (lambda (&ignore) 0)) buildings)))
 	(nums-convert (solid-verts s) (floats)))
@@ -669,15 +681,15 @@
 (defun ring-building-mesh (seed k j)
 	; (ring-building-mesh seed k j) -> floats
 	;the corners of building j beside chunk k alone, (ring-buildings), a
-	;target as it stands, no hits left
+	;target or a green one as it stands, no hits left
 	(defq s (solid-make))
-	(bind '(at across wide long high &ignore) (elem-get (ring-buildings seed k) j))
-	(ring-building-box s at across wide long high (ring-target-kind high 0))
+	(bind '(at across wide long high & green) (elem-get (ring-buildings seed k) j))
+	(ring-building-box s at across wide long high (if green (ring-green-kind high 0) (ring-target-kind high 0)))
 	(nums-convert (solid-verts s) (floats)))
 
 ;module
 (export-symbols '(+ring_chunks +chunk_long +chunk_steps +ring_round +ring_radius +trench_wide +trench_deep
 	+face_wide +beacon_apart +beacon_count +beacon_in ring-beacon ring-beam ring-beacon-near ring-sun ring-sun-at ring-place ring-solid? +hit_least ring-hit ring-sight? ring-frame ring-spine ring-stretch ring-shape ring-section ring-chunk
-	+spokes +slot_tall ring-spoke-along ring-slot ring-braces ring-wall-span ring-furniture ring-catwalks ring-crossings ring-buildings ring-turret-count ring-turrets ring-buildings-mesh ring-building-mesh ring-target-hits ring-shaft ring-hub ring-port ring-near-port?
+	+spokes +slot_tall ring-spoke-along ring-slot ring-braces ring-wall-span ring-furniture ring-catwalks ring-crossings ring-buildings ring-turret-count ring-turrets ring-buildings-mesh ring-building-mesh ring-target-hits +green_paint ring-shaft ring-hub ring-port ring-near-port?
 	+port_radius +rim_high +catwalk_wide +catwalk_thick +rail_high +rail_thick))
 (env-pop)

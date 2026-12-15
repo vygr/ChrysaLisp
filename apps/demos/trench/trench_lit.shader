@@ -88,10 +88,11 @@
 	designs 4.0 bump_bend 3.2 tarnish_big 9.0 tarnish_much 0.5 streak_wide 0.7 streak_long 5.0 streak_much 0.22
 	;the lit windows, their share of the wall's plates, warm
 	window_share 0.06 window_colour (vec3 1.0 0.78 0.5)
-	;a target's bands round its sides, red, one a hit it has left, how far
+	;a target's bands round its sides, red, a green building's green, one
+	;a hit it has left, how far
 	;from its middle a band reaches, metres, how bright and how fast they
 	;beat
-	target_colour (vec3 1.0 0.16 0.06) target_half 0.7 target_bright 1.8 target_beat 4.0
+	target_colour (vec3 1.0 0.16 0.06) green_colour (vec3 0.15 1.0 0.3) target_half 0.7 target_bright 1.8 target_beat 4.0
 	;the bolts' light, how far it reaches, the craft's and a turret's colour
 	bolt_reach 12.0 craft_bolt (vec3 0.35 1.0 0.85) turret_bolt (vec3 1.0 0.25 0.12))
 
@@ -270,14 +271,15 @@
 	(if (< (abs (- kind 3.0)) 0.5) (setq colour (* dark light 4.0)))
 	;a target's bands, glowing on its sides, as many as the hits it has
 	;left, evenly up its height: its kind 4 and the hits, its height in
-	;thousandths after
-	(defq marked_left (floor (- kind 3.999)) marked_high (max (* (fract (- kind 3.999)) 1000.0) 1.0)
+	;thousandths after; a green one's the same from its kind 20, green
+	(defq green (clamp (- kind 19.0) 0.0 1.0) marks_kind (- kind (* 16.0 green))
+		marked_left (floor (- marks_kind 3.999)) marked_high (max (* (fract (- marks_kind 3.999)) 1000.0) 1.0)
 		marked_n (max marked_left 1.0) marked_rise (- depth)
 		marked_mid (* (+ (floor (* (/ marked_rise marked_high) marked_n)) 0.5) (/ marked_high marked_n))
-		marked (* (clamp (- kind 3.0) 0.0 1.0) (clamp marked_left 0.0 1.0)
+		marked (* (clamp (- marks_kind 3.0) 0.0 1.0) (clamp marked_left 0.0 1.0)
 			(- 1.0 (ease (- target_half 0.15) target_half (abs (- marked_rise marked_mid))))
 			(- 1.0 (abs (dot n up)))))
-	(setq colour (mix colour (* target_colour (* target_bright (+ 0.75 (* 0.25 (sin (* seconds target_beat)))))) marked))
+	(setq colour (mix colour (* (mix target_colour green_colour green) (* target_bright (+ 0.75 (* 0.25 (sin (* seconds target_beat)))))) marked))
 	;the lamps' fittings and the windows glow of themselves
 	(setq colour (mix (mix (mix colour (* window_colour (+ 0.6 (* 0.4 h2))) window) (* lamp_colour 1.4) fitting)
 		(* beacon_colour 1.6) (:w lit_beacons)))
