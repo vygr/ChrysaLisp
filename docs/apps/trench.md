@@ -58,8 +58,13 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   the sun's map, `lib/gpu/sun.inc`, a pass of each frame the GPU draws,
   600 m across and 4096 pixels, from 60 m behind the craft, where its
   shade fades in, to 540 m ahead, the chunks
-  near and the shafts drawn into it by `trench_sun.shader`, none on the
-  CPU; the sun off the lit wall on the shaded one;
+  near and the shafts drawn into it by `trench_sun.shader`, and the
+  catwalks, turrets, fighters and rocks from 100 m behind to 640 m ahead
+  by `part_sun.shader`, none on the CPU. The parts, turrets, fighters,
+  rocks, catwalks and the beacons' brackets, are shaded by the map too,
+  `part_shade_vertex.shader` giving `turret_lit.shader` where each is in
+  it: a turret's head shades its base, and a fighter passing a building
+  goes into its shade; the sun off the lit wall on the shaded one;
   rows of wall lamps and their pools; lit windows; amber warning beacons
   whose beams turn, their light sweeping the walls and floor, not yet
   their shadows. Plates of a hash of their number, seams faded to their
@@ -260,9 +265,11 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
 * Stray rocks, two to four together, come in now and then out of space
   and cross the ring straight in 16 s, tumbling, over the station 150 to
   500 m ahead of where the craft will be, mostly low; 20 to 60 m across,
-  pale, a glowing trail behind each. Two in five dive at it, and one that
-  comes down on the face, a building or into the trench bursts, a blast as
-  big as it is, nothing of the station hurt, `(rock-burst)`; shot, the
+  pale, a glowing trail behind each, set apart across, along and up,
+  never down, and each its own size higher, so none passes into the
+  station. Two in five dive at it, and one that touches the face, a
+  building, the trench's walls or floor, `(rock-down?)`, bursts, a blast
+  as big as it is, nothing of the station hurt, `(rock-burst)`; shot, the
   same.
 
 * How hard, the toolbar's easy, normal and hard, kept: how often the
