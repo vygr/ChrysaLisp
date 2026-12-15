@@ -1,14 +1,14 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Trench, a fighter of the station's, a field in the cube -1 to 1, its
 ; nose to minus z, made a mesh by lib/mesh/field.inc. Of our own design: a
-; dark core, a ring of a wing round it facing ahead, three struts from
-; the one to the other, and over its nose its one eye, where the turrets'
+; core, a thick ring of a wing round it facing ahead, three stout struts
+; from the one to the other, bold enough to be seen from far off, and over its nose its one eye, where the turrets'
 ; shader draws a sensor's red.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/sdf.shader")
 
-(defconst core_r 0.34 ring_r 0.82 ring_tube 0.07 ring_deep 0.16 strut_r 0.05
+(defconst core_r 0.42 ring_r 0.78 ring_tube 0.15 ring_deep 0.3 strut_r 0.12
 	eye_at (vec3 0.0 0.3 -0.3) eye_r 0.12 blend 0.05)
 
 (defun field :float (:vec3 p)

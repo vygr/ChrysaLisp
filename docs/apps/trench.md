@@ -206,7 +206,7 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   ring curves up ahead, and none at all at what is further or at the sky.
   Its arc is worked out to land there, `(bomb-arc)`, the fall's pull out
   from the ring's axis, never steered: the port is missed as easily as
-  anything. It is thrown at 240 m a second, faster beyond 600 m, so one
+  anything. It is thrown at 300 m a second, faster beyond 600 m, so one
   sent far is not lobbed too high nor long. The autopilot flies one at a
   time: as the port comes 300 m to 150 m ahead; while it has a bomb to
   spare for the port, at a turret ahead with two more within 30 m of it,
@@ -239,25 +239,47 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   blast as it lands, a hit near the craft, and each to be shot down on its
   way. The autopilot slides over to the clear lane, on rails too.
 
-* Fighters, of our own design, `parts/fighter.shader`, and the stray
-  rocks, are made but left out of the run, `(fighters-step)` and
-  `(rocks-step)` not called, till what they are to be is decided.
+* Fighters, of our own design, `parts/fighter.shader`: a core, a thick
+  ring of a wing round it and three stout struts, pale and lit a little of
+  themselves, `own` of `turret_lit.shader`, so they are seen in the
+  trench's shade, each leaving a trail of glowing specks, the library's
+  particles. Now and then a wave comes from 3 km ahead, more often the
+  harder: a pair head on down the trench, weaving, or two to four low over
+  the face on a side, 28 m out from the lip and 16 m up, among the
+  buildings, more often so while the craft is over the lip. Those over the
+  face mostly go over the lip into the trench one after another as they
+  near, 600 to 1100 m ahead, if the craft is in it then; else they pass
+  beside it. Each finds its way as the craft does, `(plan-way)`, the
+  craft's planner made a function both use: down the trench past what
+  crosses it, over the face past the buildings ahead, 600 m on, each a
+  thing that crosses from its roof down; they turn more stiffly than the
+  craft, and one that would still be in a building is lifted over its
+  roof. They fire at the craft while they can see it; shot or caught by a
+  bomb one goes up in a great blast, `(fighter-burst)`.
+
+* Stray rocks, two to four together, come in now and then out of space
+  and cross the ring straight in 16 s, tumbling, over the station 150 to
+  500 m ahead of where the craft will be, mostly low; 20 to 60 m across,
+  pale, a glowing trail behind each. Two in five dive at it, and one that
+  comes down on the face, a building or into the trench bursts, a blast as
+  big as it is, nothing of the station hurt, `(rock-burst)`; shot, the
+  same.
 
 * How hard, the toolbar's easy, normal and hard, kept: how often the
-  turrets fire and the salvoes come, and how many hits the craft takes,
-  ten, six or four, and how many turrets: of the seed's chunks with
+  turrets fire and the salvoes and the fighters come, and how many
+  turrets: of the seed's chunks with
   turrets, more with two the harder, and clusters of three, a quarter of
   them on the floor, and more batteries, `(ring-turret-count)`; for the
   seed "101" 94, 179 and 401, its batteries 8, 23 and 49.
-  A change of level makes the turrets again, all standing. The trench of
-  a seed, its shape and what crosses it, is the same at every one.
+  A level picked is taken up when the run is next started, the station
+  from its start, all of it whole. The trench of a seed, its shape and
+  what crosses it, is the same at every one.
 
 * The toolbar's bars each the other colour from the one before, the first
   the other from the row's.
 
 * Not yet: the tree of levels and the morph, the rim, the bake of light
-  and the beacons' shadows, what the fighters and rocks are to be, and the
-  dive.
+  and the beacons' shadows, and the dive.
 
 ## The large picture
 
@@ -305,7 +327,7 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   slow enough to see that strike the trench ahead, the places marked as
   they come down.
 
-* Stray rocks, Space's, drift across the trench now and then, to shoot.
+* Stray rocks out of space, now and then, to shoot.
 
 * The craft is held in the trench by its autopilot. Two modes, the
   buttons in that order:

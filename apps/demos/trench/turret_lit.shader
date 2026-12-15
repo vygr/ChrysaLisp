@@ -5,7 +5,8 @@
 ; Gunmetal, of its tone, lit as all the trench's metal is, ./trench.shader,
 ; the sky and the sun's glint seen in it; its muzzles hot after it fires,
 ; the hotter the more it has; its sensor's eye red, as bright as it is
-; told, 0 for its base.
+; told, 0 for its base. A fighter, drawn by it too, is painted pale and
+; given light of its own, so it is seen in the trench's shade.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/space_sky_map.shader")
@@ -14,11 +15,12 @@
 
 ;the way to the sun here, in the world, its light, the nebula's way and
 ;light, the eye, the metal's tone; the sky's map's size and its turn; how
-;hot its muzzles are, 0 to 1, how bright its sensor's eye, and the time
+;hot its muzzles are, 0 to 1, how bright its sensor's eye, the light of
+;its own, 0 for a turret, and the time
 (definput :vec3 sun sun_light pillars_at pillars_light eye tone)
 (definput :vec2 sky_pixels)
 (definput :vec3 sky_x sky_y sky_z)
-(definput :float heat glare seconds)
+(definput :float heat glare own seconds)
 
 ;what ./trench.shader is given: the ring's radius, the half width of the
 ;trench and of the ring's band; which beacons are out
@@ -40,7 +42,7 @@
 		;the muzzles, the ends of the barrels, hot as it fires
 		muzzle (* (- 1.0 (ease -0.85 -0.78 (:z local)))
 			(- 1.0 (ease 0.1 0.13 (length (vec2 (- (abs (:x local)) 0.17) (:y local))))))
-		colour (+ (* tone light) (* seen (+ 0.05 (* 0.25 (pow (- 1.0 face) 4.0))))))
+		colour (+ (* tone (+ light (vec3 own))) (* seen (+ 0.05 (* 0.25 (pow (- 1.0 face) 4.0))))))
 	(setq colour (mix colour (mix hot white_hot heat) (* muzzle heat))
 		;the sensor's eye over the barrels, red, brighter as it tracks
 		colour (mix colour (* eye_red (+ 0.6 glare)) (* glare (- 1.0 (ease 0.1 0.13 (length (- local (vec3 0.0 0.3 -0.3))))))))
