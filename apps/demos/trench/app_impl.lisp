@@ -228,8 +228,11 @@
 	+craft_fire_every (n2d 0.14) +aim_near (n2d 30) +aim_far (n2d 420)
 	;the autopilot's pick of a marked building: how far ahead it aims at
 	;one, and how much further off one counts than it is, the least, at the
-	;lip or over it, and the more to the most, so deep or deeper
-	+build_aim_far (n2d 800) +build_pick_least +double_1/2 +build_pick_more (n2d 2.5) +build_pick_deep (n2d 20)
+	;lip or over it, and the more to the most, so deep or deeper; and its
+	;laser saved up: once the charge is under the least it fires at
+	;nothing but a salvo till it is back to the most, so it fires in bursts
+	+build_aim_far (n2d 800) +build_pick_least (n2d 0.3) +build_pick_more +double_1/2 +build_pick_deep (n2d 20)
+	+auto_save_least (n2d 0.15) +auto_save_most (n2d 0.6) auto_saving :nil
 	;the craft's four guns, one at each wing tip, each how far to the right
 	;of the cockpit and how far up, in the order they fire, crossing over
 	+gun_out (n2d 5.5) +gun_up (n2d 3.5)
@@ -1182,10 +1185,10 @@
 
 (defun lead-at (target gun)
 	; (lead-at target gun) -> doubles
-	;where to aim from gun at a target (at ahead [velocity]): where it is,
-	;or for one that moves where it will be as a bolt gets there, twice
+	;where to aim from gun at a target (at ahead [velocity spare]): where it
+	;is, or for one that moves where it will be as a bolt gets there, twice
 	;worked out, the second from the first
-	(bind '(at & &optional vel) target)
+	(defq at (first target) vel (third target))
 	(if vel
 		(defq t (/ (vec-length (nums-sub at gun)) +craft_bolt_speed)
 			at (nums-add at (nums-scale vel t))
@@ -1474,7 +1477,11 @@
 	;one gone far enough is let go of
 	(setq shield (max +double_0 (- shield (* dt +shield_fade))))
 	(each (lambda (st) (elem-set st 2 (max +double_0 (- (third st) (* dt +cool_rate))))) turret_state)
-	(defq target :nil cands (list))
+	;what a bomb is sent at, or is to be, the middle of the cluster of the
+	;turret it keeps for one: what is within its reach left to it
+	(defq target :nil cands (list)
+		bombed (cond (bomb (elem-get bomb 4)) (bomb_mark (second (turret-cluster bomb_mark near))))
+		left? (lambda (p) (and bombed (< (vec-length (nums-sub p bombed)) +bomb_reach))))
 	(each (lambda ((i ahead mid head aim &ignore))
 			(defq st (elem-get turret_state i))
 			(when (first st)
@@ -1486,8 +1493,8 @@
 						(elem-set st 2 +double_1)
 						(push bolts (list (nums-add head (nums-scale aim (* +turret_size +double_1))) aim +turret_bolt_speed seconds :turret))
 						(sounds-play sounds "gun" head eye right)))
-				(and (> ahead +aim_near) (< ahead +aim_far) (nql i bomb_mark) (ring-sight? craft head)
-					(push cands (list head ahead)))))
+				(and (> ahead +aim_near) (< ahead +aim_far) (not (left? mid)) (ring-sight? craft head)
+					(push cands (list head ahead :nil :t)))))
 		near)
 	(each (lambda (f)
 			(defq ahead (- (first f) along) at (first (fighter-at f seconds)))
@@ -1513,7 +1520,7 @@
 			(if (< ahead (neg +aim_far)) (setq ahead (+ ahead +ring_round)))
 			(when (and standing (> ahead +aim_near) (< ahead +aim_far))
 				(defq p (trench-at at +double_0 (* (+ top bottom) +double_1/2)))
-				(if (ring-sight? craft p) (push cands (list p ahead)))))
+				(and (not (left? p)) (ring-sight? craft p) (push cands (list p ahead :nil :t)))))
 		catwalks)
 	;the marked buildings standing ahead, beside the trench: each counted
 	;further off than it is the deeper the craft, nearer over the lip, so
@@ -1527,12 +1534,17 @@
 					(if (< ahead (neg +aim_far)) (setq ahead (+ ahead +ring_round)))
 					(when (and target (> ahead +aim_near) (< ahead +build_aim_far) (not (find (!) (elem-get build_fallen k))))
 						(defq p (trench-at at bx (* high +double_-1/2)))
-						(if (ring-sight? craft p) (push cands (list p (* ahead pick))))))
+						(and (not (left? p)) (ring-sight? craft p) (push cands (list p (* ahead pick) :nil :t)))))
 				(elem-get build_list k)))
 		'() 0 (+ 2 (n2i (/ +build_aim_far +chunk_long))))
 	;the nearest ahead of them all the autopilot's target, a building
-	;counted as above
-	(each (lambda (c) (if (or (not target) (< (second c) (second target))) (setq target c))) cands)
+	;counted as above; saving up, only a salvo's, (at ahead vel), the rest
+	;(at ahead :nil :t)
+	(cond
+		((< laser_charge +auto_save_least) (setq auto_saving :t))
+		((>= laser_charge +auto_save_most) (setq auto_saving :nil)))
+	(each (lambda (c) (and (or (not auto_saving) (< (length c) 4))
+			(or (not target) (< (second c) (second target))) (setq target c))) cands)
 	(when (and (not wreck) (or (and (eql mode :auto) target) (and (nql mode :auto) (or (find +sc_space held) firing)))
 			(> (- seconds craft_fired) +craft_fire_every) (>= laser_charge +laser_cost))
 		(defq side_way (vec-norm (vec-cross-3d way up))

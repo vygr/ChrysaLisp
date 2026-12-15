@@ -85,7 +85,7 @@
 	;what they mirror, and how much they mirror; the dull plates' polish,
 	;and how much of the glancing sheen they keep
 	shiny_share 0.0625 shiny_dark 0.45 shiny_mirror 0.9 dull_polish 0.06 dull_glance 0.45
-	designs 4.0 bump_bend 1.6 tarnish_big 9.0 tarnish_much 0.5 streak_wide 0.7 streak_long 5.0 streak_much 0.22
+	designs 4.0 bump_bend 3.2 tarnish_big 9.0 tarnish_much 0.5 streak_wide 0.7 streak_long 5.0 streak_much 0.22
 	;the lit windows, their share of the wall's plates, warm
 	window_share 0.06 window_colour (vec3 1.0 0.78 0.5)
 	;a target's bands round its sides, red, one a hit it has left, how far
@@ -220,7 +220,7 @@
 		nb (normalize (- n (+ (* tu (:x slope)) (* tv (:y slope)))))
 		;its family of colour, and the tarnish over it
 		metal (* steel (family (hash (+ (* (:x cell) 5.71) (* (:y cell) 17.9) (* kind 3.0) 13.0))) paint
-			(tarnish (:xy marks) foot kind) (mix (+ 0.8 (* 0.2 (:z bump))) 1.0 pane)
+			(tarnish (:xy marks) foot kind) (mix (+ 0.65 (* 0.35 (:z bump))) 1.0 pane)
 			(- 1.0 (* frame_dark pane (min in_u in_v))) (mix 1.0 shiny_dark shiny))
 		;the seams, so wide a metre, fading as a pixel grows past them
 		edge (min (* (min (:x f) (- 1.0 (:x f))) (:x size)) (* (min (:y f) (- 1.0 (:y f))) (:y size)))
@@ -249,9 +249,15 @@
 		lit_beacons (beacons (:x marks) across depth half_wide seconds beacons_off nb way up)
 		;a lit window, a plate of a wall now and then
 		window (* pane (ease (- gu 0.02) gu (min u0 u1)) (ease (- gv 0.02) gv (min v0 v1)))
-		bounced (* (- 1.0 lit) (ease 0.5 6.0 depth) (abs (:x sun)) 0.22)
+		;the bounce coming from the lit wall, the one facing the sun, and up it,
+		;the more on what faces it, so a plate's bumps show in the shade
+		lit_wall (normalize (+ (vec3 0.0 0.0 (- (* 2.0 (clamp (* -1000.0 (:x sun)) 0.0 1.0)) 1.0)) (* up 0.6)))
+		bounced (* (- 1.0 lit) (ease 0.5 6.0 depth) (abs (:x sun)) 0.22 (+ 0.1 (* 1.4 (max (dot nb lit_wall) 0.0))))
+		;the fill of what is all round, more from the opening above than from
+		;the trench below, as much on a plain wall as it was
+		shade_fill (* (vec3 0.06 0.063 0.075) (+ 0.2 (* 0.8 (+ 1.0 (dot nb up)))))
 		light (+ (* sun_light (+ (* lit (max (dot nb sun_here) 0.0)) bounced)) (* pillars_light (* 0.5 (max (dot nb pillars_at) 0.0)))
-			(vec3 0.06 0.063 0.075) lamp_light (:xyz lit_beacons)
+			shade_fill lamp_light (:xyz lit_beacons)
 			(bolt_light bolt0 place nb) (bolt_light bolt1 place nb) (bolt_light bolt2 place nb) (bolt_light bolt3 place nb))
 		;the sky in the metal, less in the trench than on the face
 		colour (+ (* metal tint light) (* seen (+ (* polish 0.6 (- 1.0 plain)) (* glance 0.35 (mix dull_glance 1.0 shiny))) (- 1.0 seam)

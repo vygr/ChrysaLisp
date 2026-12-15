@@ -68,7 +68,9 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   `panels_bake.shader`, `data/panel_bump.cpm` and `data/panel_paint.cpm`:
   bevels, recesses, vents, hatches, bolts, rivet rows, scratches and
   warning stripes, mirrored or not by the hash; the bump bends the face
-  every light sees, the paint tints it, and the GPU's smaller copies of
+  every light sees, the sun's bounce off the lit wall and the shade's
+  fill too, brighter facing up out of the trench, so the plates show
+  their relief in shade, the paint tints it, and the GPU's smaller copies of
   the sheet fade both to a flat plate far off. Each plate of a family of
   colour, the steel, bluer, warmer, darker or lighter; over them all
   tarnish by noise of the place, never repeating, as Drive's trees are
@@ -131,9 +133,12 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   it can see the craft down the trench, `(ring-sight?)`, its muzzles hot
   after. The craft fires back by hand with the space bar or a button held,
   from each wing in turn; on the autopilot at the nearest it can see of
-  the turrets, the catwalks and the targets ahead, a target counted half
-  as far as it is over the lip, three times as far 20 m down or deeper, so
-  low in the trench it takes what is there and above it the buildings. A
+  the turrets, the catwalks and the targets ahead, a target counted 0.3
+  as far as it is over the lip, 0.8 as far 20 m down or deeper, so it
+  takes the buildings most of the time. It saves its charge: under 15 in
+  a hundred it fires only at salvoes' bolts till the charge is back to
+  60, so it fires in bursts; and what is within a bomb's reach of where
+  a bomb is sent, or is kept for one, it leaves to the bomb. A
   bolt is a streak never thinner than a few pixels, the nearest four light
   the walls as they pass, and the trench's walls stop them,
   `(ring-solid?)`, and what crosses it; each flashes where it hits. One
