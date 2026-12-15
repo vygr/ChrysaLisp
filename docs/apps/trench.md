@@ -138,7 +138,9 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   takes the buildings most of the time. It saves its charge: under 15 in
   a hundred it fires only at salvoes' bolts till the charge is back to
   60, so it fires in bursts; and what is within a bomb's reach of where
-  a bomb is sent, or is kept for one, it leaves to the bomb. A
+  a bomb is sent, or is kept for one, it leaves to the bomb. A target
+  building with another standing before it on the line to it,
+  `(sight-building)`, is passed over for the next. A
   bolt is a streak never thinner than a few pixels, the nearest four light
   the walls as they pass, and the trench's walls stop them,
   `(ring-solid?)`, and what crosses it; each flashes where it hits. One
@@ -176,17 +178,26 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   kept clear of it. From 2 km out it shows as it comes: a beam of its
   light 500 m up out of the trench, four corners round it on the view,
   the same size however far, and how far it is on the status line. The
-  bomb is its weapon: launched from under the nose by
-  the right button or M, lobbed so its fall lands it where the sight was,
-  going off as it comes nearest it, but thrown no more than 40 m above
-  that, so one sent further than about 320 m falls short, one at a time
-  and not more than once a second. Slower than a bolt, it falls to the
-  ring as it goes, curving down, never steered: the port is missed as
-  easily as anything. The autopilot launches one as the port comes 300 m
-  to 150 m ahead, and while it has a bomb to spare for the port, at a
-  turret ahead with two more within 30 m of it, a cluster, aimed at their
-  middle, its guns leaving that turret be. It goes off where it hits,
-  reaching a building, passing near a target, or after 6 s, a great
+  bomb is its weapon: launched from under the nose by a press of the
+  right button or by M, one a press, a quarter of a second apart at
+  least, as many flying as the bombs' charge pays for. It lands where the
+  sight is, or on the building nearer on the sight's way, never further
+  than 1.9 km, about three quarters of the way up the view where the
+  ring curves up ahead, and none at all at what is further or at the sky.
+  Its arc is worked out to land there, `(bomb-arc)`, the fall's pull out
+  from the ring's axis, never steered: the port is missed as easily as
+  anything. It is thrown at 240 m a second, faster beyond 600 m, so one
+  sent far is not lobbed too high nor long. The autopilot flies one at a
+  time: as the port comes 300 m to 150 m ahead; while it has a bomb to
+  spare for the port, at a turret ahead with two more within 30 m of it,
+  a cluster, aimed at their middle; and over the trench at the nearest
+  target building it can see from 800 m, beyond its guns, out to the
+  bomb's reach, aimed at its face a third of the way up so the lob is
+  seen. Either it launches only on an arc clear of the walls, the
+  buildings but the one it is sent at, and what crosses the trench where
+  it passes it, `(bomb-clear?)`, and its guns leave what is within a
+  bomb's reach of where one is sent. It goes off where it lands, or
+  sooner where it hits or passes near a target, a great
   blast that blows up all within 70 m, its debris thrown from all over
   it: turrets, lamps, catwalks, targets and salvoes' bolts, and the
   port, which is counted. Its launch is Space's, `media/sounds/engines/launch.wav`, its

@@ -173,7 +173,7 @@
 	;points at, where a bolt is fired to; how far that is at most, past the
 	;ring, as far as a bolt goes; how far from the eye the sight is drawn,
 	;its arms' gap, length and thickness in pixels, and its colour
-	sight :nil +sight_far (n2d 1400) +sight_at +double_6
+	sight :nil +sight_far (n2d 4000) +sight_at +double_6
 	;a hit on the craft: the edges of the view flare red, so many pixels
 	;deep at the hit, fading as the shield's flash does
 	+hit_edge (n2d 12) +hit_colour (doubles (n2d 0.7) (n2d 0.07) (n2d 0.03))
@@ -262,23 +262,28 @@
 	;there till the pointer moves
 	held_up :nil
 	+pull_back (n2d 80) +pull_up (n2d 30) +wreck_slow (n2d 0.8)
-	;the port and the bomb: the bomb flying, (at velocity born turn), when
-	;it was launched and which way it spins, 1 or -1, each the other way to
-	;the last, :nil if none, when the last was, and one asked for by the
+	;the port and the bombs: those flying, each (at velocity born turn to
+	;from launched fall took), where it is, how fast, when it was launched,
+	;which way it spins, 1 or -1, each the other way to the last, where it
+	;is sent, from where, how, and how long it takes, (bomb-arc); when the
+	;last was, and one asked for by the
 	;right button; has the port been hit this lap, and how many ports in
 	;all; how fast a bomb, how fast it falls to the ring, its length, width
 	;and colour, how often one may
-	;be launched, how long it flies at most, how far above where it is sent
-	;it is aimed at most, how near it bursts by what it passes, and how far
+	;be launched, how far off it may be sent at most, short of the sight's
+	;reach so one is never sent at the sky, and how far it goes at its own
+	;speed, sent faster beyond, how near ahead the autopilot bombs a target
+	;building, beyond its guns', when it last looked for one, how near it bursts by what it passes, and
+	;how far
 	;its blast reaches, how many more bursts of debris it makes and their
 	;shards and sparks; from how
 	;near and far ahead the port is
 	;made for, and the autopilot launches; how near it must come to hit;
 	;the port's glow, its colour and how fast it pulses
-	bomb :nil bomb_turn_way +double_1 bomb_fired +double_0 bomb_asked :nil port_done :nil ports_hit 0 +bomb_speed (n2d 240) +bomb_fall (n2d 45)
+	bombs (list) bomb_turn_way +double_1 bomb_fired +double_0 bomb_looked +double_0 bomb_asked :nil port_done :nil ports_hit 0 +bomb_speed (n2d 240) +bomb_fall (n2d 22)
 	+mesh_bomb 8 +bomb_spin (n2d 9) +bomb_body (n2d -0.3) +bomb_tail (n2d -0.85) +bomb_end (n2d 0.55)
 	+bomb_long +double_5 +bomb_wide (n2d 1.2) +bomb_colour (doubles +double_1 (n2d 0.55) (n2d 0.15))
-	+bomb_every +double_1 +bomb_life +double_6 +bomb_lob_most (n2d 40) +bomb_near +double_6 +bomb_reach (n2d 70) +bomb_bursts 6 +burst_shards 6 +burst_sparks 4
+	+bomb_every +double_1/4 +bomb_far (n2d 1900) +bomb_lob_far (n2d 600) +bomb_build_near (n2d 800) +bomb_near +double_6 +bomb_reach (n2d 70) +bomb_bursts 6 +burst_shards 6 +burst_sparks 4
 	+launch_near (n2d 150) +launch_far (n2d 300) +port_hit (n2d 7)
 	;the turret the autopilot keeps for a bomb, its guns leaving it be, how
 	;near and far ahead one it bombs is, and the bombs it keeps for the
@@ -1065,17 +1070,68 @@
 		(some (lambda (r) (near (rock-at r seconds))) rocks)
 		(some (lambda (st) (near (first (strike-at st seconds)))) strikes)))
 
-(defun bomb-lob (from to)
-	; (bomb-lob from to) -> doubles
-	;the way to launch a bomb from a place so its fall brings it through
-	;another: aimed above it by as far as it falls on the way, how long
-	;that is from how far, worked out twice, the second from the first; but
-	;never more than +bomb_lob_most above it, so one sent far falls short
-	(defq down (vec-norm (doubles (first to) (second to) +double_0)) aim to)
-	(times 2
-		(defq t (/ (vec-length (nums-sub aim from)) +bomb_speed))
-		(setq aim (nums-sub to (nums-scale down (min +bomb_lob_most (* +double_1/2 +bomb_fall t t))))))
-	(vec-norm (nums-sub aim from)))
+(defun bomb-arc (from to)
+	; (bomb-arc from to) -> (vel fall took)
+	;the arc of a bomb from a place that lands on another: as long in the
+	;air as that is far at its speed, faster beyond +bomb_lob_far by the
+	;root of how much further, so one sent far up the ring's curve is not
+	;lobbed too high nor long, launched so it falls through the place then,
+	;the pull of its fall the way out from the ring's axis midway between
+	;the two, held for all its flight; the further, the higher it is lobbed
+	(defq how_far (vec-length (nums-sub to from))
+		took (/ how_far +bomb_speed (sqrt (max +double_1 (/ how_far +bomb_lob_far))))
+		mid (nums-scale (nums-add from to) +double_1/2)
+		fall (nums-scale (vec-norm (doubles (first mid) (second mid) +double_0)) +bomb_fall))
+	(list (nums-scale (nums-sub (nums-sub to from) (nums-scale fall (* +double_1/2 took took))) (/ +double_1 took))
+		fall took))
+
+(defun bomb-clear? (from vel fall took &optional skip)
+	; (bomb-clear? from vel fall took [skip]) -> :t | :nil
+	;is a bomb's arc, (bomb-arc), clear of the walls and the buildings but
+	;the one it is sent at, skip (k j), at tenths of its flight short of its
+	;end, and of what crosses the trench
+	;where it passes each, found from how far along the trench that is,
+	;the bomb's way along near enough even over so short a flight
+	(defq at_along (lambda (t) (nums-add from (nums-add (nums-scale vel t) (nums-scale fall (* +double_1/2 t t)))))
+		start (first (ring-place from)) way_along (- (first (ring-place (at_along took))) start)
+		half (* +ring_round +double_1/2))
+	(cond ((> way_along half) (setq way_along (- way_along +ring_round)))
+		((< way_along (neg half)) (setq way_along (+ way_along +ring_round))))
+	(and (notany (lambda (f)
+				(defq p (at_along (* f took)))
+				(or (ring-solid? p)
+					(and (defq b (building-at p)) (nand skip (= (first b) (first skip)) (= (second b) (second skip))))))
+			(const (doubles (n2d 0.1) (n2d 0.2) (n2d 0.3) (n2d 0.4) (n2d 0.5) (n2d 0.6) (n2d 0.7) (n2d 0.8) (n2d 0.9))))
+		(or (< (abs way_along) +double_1)
+			(notany (lambda ((at &ignore))
+					(defq ahead (- at start))
+					(cond ((> ahead half) (setq ahead (- ahead +ring_round)))
+						((< ahead (neg half)) (setq ahead (+ ahead +ring_round))))
+					(defq f (/ ahead way_along))
+					(and (> f +double_0) (< f +double_1) (crossed? (at_along (* f took)))))
+				crossings))))
+
+(defun bomb-building (from)
+	; (bomb-building from) -> :nil | (to vel fall took k j)
+	;the nearest standing target building, +bomb_build_near ahead or more
+	;and in a bomb's reach, seen from a place and with a clear arc to its
+	;face toward it a third of the way up, (bomb-clear?), so a lob at a
+	;tall one is seen all the way, and that arc, (bomb-arc)
+	(defq start (first (ring-place from)) half (* +ring_round +double_1/2) got :nil
+		c (n2i (floor (/ (+ start +bomb_build_near) +chunk_long))) last_c (n2i (floor (/ (+ start +bomb_far) +chunk_long))))
+	(while (and (not got) (<= c last_c))
+		(defq k (% c +ring_chunks) fallen (elem-get build_fallen k))
+		(each (lambda ((bat bx & long high target))
+				(defq ahead (- bat start))
+				(if (< ahead (neg half)) (setq ahead (+ ahead +ring_round)))
+				(when (and (not got) target (> ahead +bomb_build_near) (not (find (!) fallen)))
+					(defq to (trench-at (- bat (* long +double_1/2)) bx (* high (const (n2d -0.33)))))
+					(when (and (<= (vec-length (nums-sub to from)) +bomb_far) (ring-sight? from to))
+						(bind '(vel fall took) (bomb-arc from to))
+						(if (bomb-clear? from vel fall took (list k (!))) (setq got (list to vel fall took k (!)))))))
+			(elem-get build_list k))
+		(setq c (inc c)))
+	got)
 
 (defun turret-cluster (i near)
 	; (turret-cluster i near) -> (count middle)
@@ -1093,15 +1149,14 @@
 (defun port-fight (near craft way up eye right seconds dt)
 	; (port-fight near craft way up eye right seconds dt)
 	;the bomb: launched from under the nose by the right button or M by
-	;hand, lobbed so its fall brings it through where the sight is,
-	;(bomb-lob), else straight on, one at a time and not too often; by the
+	;hand at where the sight is, or the building nearer on its way,
+	;(sight-building), else straight ahead, one at a time and not
+	;too often, and none at a place further than +bomb_far; by the
 	;autopilot at the port as it comes in range, and at a turret ahead it
-	;keeps for one while it has a bomb to spare for the port. It falls to the ring as it
-	;goes, curving down, and lands where it was sent, going off as it comes
-	;nearest it; with the port ahead in range it turns into it, the port's
-	;weapon. It goes off sooner where it hits, passing near something, or at
-	;the end of its flight, (bomb-burst). The autopilot's at the port is
-	;sent at it
+	;keeps for one while it has a bomb to spare for the port. It is lobbed
+	;on an arc that falls to the ring and lands on the place it was sent
+	;at, (bomb-arc), and goes off there, or sooner where it hits or passes
+	;near something, (bomb-burst)
 	(defq port (port-at) ahead (- (ring-port) along) asked bomb_asked)
 	(setq bomb_asked :nil)
 	(if (< ahead (neg +double_10)) (setq ahead (+ ahead +ring_round)))
@@ -1114,40 +1169,56 @@
 	(defq at_port (and (not port_done) (> ahead +launch_near) (< ahead +launch_far))
 		spare (>= bomb_charge (* +bomb_cost (+ +double_1 +bomb_kept))) mark :nil kept :nil)
 	(each (lambda ((i at &ignore)) (if (eql i bomb_mark) (setq kept (list at (second (turret-cluster i near)))))) near)
-	(unless (or bomb (and kept (first (elem-get turret_state bomb_mark)) (> (first kept) +bomb_auto_near) spare (not at_port)))
+	(unless (or (nempty? bombs) (and kept (first (elem-get turret_state bomb_mark)) (> (first kept) +bomb_auto_near) spare (not at_port)))
 		(setq bomb_mark :nil kept :nil))
-	(and (eql mode :auto) (not bomb_mark) (not bomb) spare (not at_port)
+	(and (eql mode :auto) (not bomb_mark) (empty? bombs) spare (not at_port)
 		(each (lambda ((i at &ignore))
 				(and (first (elem-get turret_state i)) (> at +bomb_auto_near) (< at +aim_far)
 					(or (not kept) (< at (first kept))) (>= (first (turret-cluster i near)) +cluster_least)
 					(setq bomb_mark i kept (list at))))
 			near))
-	(and kept (not bomb) (< (first kept) +bomb_auto_far) (second kept) (ring-sight? craft (second kept))
+	(and kept (empty? bombs) (< (first kept) +bomb_auto_far) (second kept) (ring-sight? craft (second kept))
 		(setq mark (second kept)))
-	(and (not bomb) (not wreck) (> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
+	;over the trench, the autopilot's at a target building further than its
+	;guns take, (bomb-building), with none at a cluster, the port in range
+	;nor flying, looked for no more often than +bomb_every
+	(defq built :nil)
+	(and (eql mode :auto) (not mark) (not at_port) spare (empty? bombs) (not wreck)
+			(> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
+			(> (- seconds bomb_looked) +bomb_every) (setq bomb_looked seconds)
+			(< (third (ring-place craft)) +double_0)
+			(setq built (bomb-building (nums-sub craft (nums-scale up +double_2))))
+		(setq mark (first built)))
+	;by hand as many flying as the charge pays for, the autopilot one
+	(and (or (nql mode :auto) (empty? bombs)) (not wreck) (> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
 		(if (eql mode :auto) (or at_port mark) (or asked (find +sc_m held)))
 		(progn
 			(defq from (nums-sub craft (nums-scale up +double_2))
-				to (cond (mark) ((and (eql mode :auto) at_port) port) ((and (nql mode :auto) sight) (second sight))
-					((nums-add from (nums-scale way +sight_far)))))
-			(setq bomb_turn_way (neg bomb_turn_way)
-				bomb (list from (nums-scale (bomb-lob from to) +bomb_speed) seconds bomb_turn_way to) bomb_fired seconds
-				bomb_charge (- bomb_charge +bomb_cost))
-			(sounds-play sounds "launch" craft eye right)))
-	(when bomb
-		(bind '(at vel born turn_way to) bomb)
-		;down, out from the ring's axis, the way it falls, never steered: it
-		;lands where it was thrown, the port missed as easily as anything
-		(setq vel (nums-add vel (nums-scale (vec-norm (doubles (first at) (second at) +double_0)) (* +bomb_fall dt))))
-		;where it was sent, landed on as it comes nearest it
-		(defq was at at (nums-add at (nums-scale vel dt)))
-		(cond
-			((>= (vec-length (nums-sub at to)) (vec-length (nums-sub was to)))
-				(bomb-burst was seconds eye right) (setq bomb :nil))
-			((or (> (- seconds born) +bomb_life) (< (vec-length (nums-sub at port)) +port_hit)
-					(ring-solid? at) (crossed? at) (building-at at) (bomb-close? at seconds))
-				(bomb-burst at seconds eye right) (setq bomb :nil))
-			((setq bomb (list at vel born turn_way to))))))
+				to (cond (mark) ((and (eql mode :auto) at_port) port) ((and (nql mode :auto) sight) (sight-building eye (first sight) (second sight)))
+					((nums-add from (nums-scale way (const (* (n2d 0.99) +bomb_far)))))))
+			;none sent further than it reaches, nor by the autopilot at a
+			;cluster on an arc that meets something on its way, (bomb-clear?)
+			(bind '(vel fall took) (if built (slice built 1 4) (bomb-arc from to)))
+			(when (and (<= (vec-length (nums-sub to from)) +bomb_far)
+					(or (nql mode :auto) (not mark) built (bomb-clear? from vel fall took)))
+				(setq bomb_turn_way (neg bomb_turn_way)
+					bomb_fired seconds
+					bomb_charge (- bomb_charge +bomb_cost))
+				(push bombs (list from vel seconds bomb_turn_way to from vel fall took))
+				(sounds-play sounds "launch" craft eye right))))
+	;each on its arc, (bomb-arc), never steered: it lands where it was
+	;aimed, the port missed as easily as anything, unless it meets
+	;something on the way
+	(setq bombs (filter (lambda (b)
+			(bind '(& & born & to from vel0 fall took) b)
+			(defq t (- seconds born) at (nums-add from (nums-add (nums-scale vel0 t) (nums-scale fall (* +double_1/2 t t)))))
+			(cond
+				((>= t took) (bomb-burst to seconds eye right) :nil)
+				((or (< (vec-length (nums-sub at port)) +port_hit)
+						(ring-solid? at) (crossed? at) (building-at at) (bomb-close? at seconds))
+					(bomb-burst at seconds eye right) :nil)
+				((elem-set b 0 at) (elem-set b 1 (nums-add vel0 (nums-scale fall t))))))
+		bombs)))
 
 (defun salvo (craft eye right seconds)
 	; (salvo craft eye right seconds)
@@ -1386,6 +1457,43 @@
 		crossings)
 	(nums-add eye (nums-scale ray best)))
 
+(defun sight-building (eye ray at)
+	; (sight-building eye ray at) -> doubles
+	;where a way from the eye first meets a standing building before at,
+	;else at: each building of the chunks from the eye's to at's a box
+	;square to the ring where it stands, the ring's bend not minded over so
+	;short a way
+	(defq best (vec-length (nums-sub at eye)) from_along (first (ring-place eye))
+		to_along (- (first (ring-place at)) from_along) half (* +ring_round +double_1/2))
+	(cond ((> to_along half) (setq to_along (- to_along +ring_round)))
+		((< to_along (neg half)) (setq to_along (+ to_along +ring_round))))
+	(defq c (dec (n2i (floor (/ (+ from_along (min to_along +double_0)) +chunk_long))))
+		last_c (inc (n2i (floor (/ (+ from_along (max to_along +double_0)) +chunk_long))))
+		across_way (const (doubles +double_0 +double_0 +double_1)))
+	(while (<= c last_c)
+		(defq k (% (+ c +ring_chunks +ring_chunks) +ring_chunks) fallen (elem-get build_fallen k))
+		(each (lambda ((bat bx wide long high &ignore))
+				(unless (find (!) fallen)
+					(defq a (/ bat +ring_radius) out (doubles (cos a) (sin a) +double_0)
+						o (nums-sub eye (nums-add (nums-scale out (- +ring_radius (* high +double_1/2)))
+							(doubles +double_0 +double_0 bx)))
+						lo +double_0 hi best)
+					;the line's way in and out of each pair of faces of the box
+					(each (lambda (e h)
+							(when lo
+								(defq oe (nums-dot o e) de (nums-dot ray e))
+								(cond
+									((< (abs de) +hit_least) (if (> (abs oe) h) (setq lo :nil)))
+									((defq t1 (/ (- (neg h) oe) de) t2 (/ (- h oe) de))
+										(setq lo (max lo (min t1 t2)) hi (min hi (max t1 t2)))
+										(if (> lo hi) (setq lo :nil))))))
+						(list (doubles (neg (sin a)) (cos a) +double_0) across_way out)
+						(list (* long +double_1/2) (* wide +double_1/2) (* high +double_1/2)))
+					(if lo (setq best lo))))
+			(elem-get build_list k))
+		(setq c (inc c)))
+	(nums-add eye (nums-scale ray best)))
+
 (defun sight-of (eye ray)
 	; (sight-of eye ray) -> (ray at)
 	;the sight along a way from the eye, and the place it points at
@@ -1477,11 +1585,11 @@
 	;one gone far enough is let go of
 	(setq shield (max +double_0 (- shield (* dt +shield_fade))))
 	(each (lambda (st) (elem-set st 2 (max +double_0 (- (third st) (* dt +cool_rate))))) turret_state)
-	;what a bomb is sent at, or is to be, the middle of the cluster of the
-	;turret it keeps for one: what is within its reach left to it
-	(defq target :nil cands (list)
-		bombed (cond (bomb (elem-get bomb 4)) (bomb_mark (second (turret-cluster bomb_mark near))))
-		left? (lambda (p) (and bombed (< (vec-length (nums-sub p bombed)) +bomb_reach))))
+	;where the bombs are sent, and the middle of the cluster of the turret
+	;the autopilot keeps one for: what is within reach of them left to them
+	(defq target :nil cands (list) bombed (map (# (elem-get %0 4)) bombs))
+	(and bomb_mark (defq kept_mid (second (turret-cluster bomb_mark near))) (push bombed kept_mid))
+	(defq left? (lambda (p) (some (lambda (at) (< (vec-length (nums-sub p at)) +bomb_reach)) bombed)))
 	(each (lambda ((i ahead mid head aim &ignore))
 			(defq st (elem-get turret_state i))
 			(when (first st)
@@ -1534,17 +1642,28 @@
 					(if (< ahead (neg +aim_far)) (setq ahead (+ ahead +ring_round)))
 					(when (and target (> ahead +aim_near) (< ahead +build_aim_far) (not (find (!) (elem-get build_fallen k))))
 						(defq p (trench-at at bx (* high +double_-1/2)))
-						(and (not (left? p)) (ring-sight? craft p) (push cands (list p (* ahead pick) :nil :t)))))
+						(and (not (left? p)) (ring-sight? craft p) (push cands (list p (* ahead pick) :nil :t k (!))))))
 				(elem-get build_list k)))
 		'() 0 (+ 2 (n2i (/ +build_aim_far +chunk_long))))
 	;the nearest ahead of them all the autopilot's target, a building
 	;counted as above; saving up, only a salvo's, (at ahead vel), the rest
-	;(at ahead :nil :t)
+	;(at ahead :nil :t), a building's (at ahead :nil :t k j); a building
+	;with another standing before it on the way, (sight-building), passed
+	;over for the next
 	(cond
 		((< laser_charge +auto_save_least) (setq auto_saving :t))
 		((>= laser_charge +auto_save_most) (setq auto_saving :nil)))
-	(each (lambda (c) (and (or (not auto_saving) (< (length c) 4))
-			(or (not target) (< (second c) (second target))) (setq target c))) cands)
+	(defq choosing :t)
+	(while choosing
+		(setq target :nil)
+		(each (lambda (c) (and (or (not auto_saving) (< (length c) 4))
+				(or (not target) (< (second c) (second target))) (setq target c))) cands)
+		(setq choosing (and target (> (length target) 4)
+			(progn
+				(defq to_way (vec-norm (nums-sub (first target) craft))
+					in (building-at (nums-add (sight-building craft to_way (first target)) (nums-scale to_way +double_1/2))))
+				(nand in (= (first in) (elem-get target 4)) (= (second in) (elem-get target 5))))))
+		(if choosing (setq cands (filter (# (nql %0 target)) cands))))
 	(when (and (not wreck) (or (and (eql mode :auto) target) (and (nql mode :auto) (or (find +sc_space held) firing)))
 			(> (- seconds craft_fired) +craft_fire_every) (>= laser_charge +laser_cost))
 		(defq side_way (vec-norm (vec-cross-3d way up))
@@ -1697,11 +1816,10 @@
 
 (defun port-draws (view eye seconds)
 	; (port-draws view eye seconds) -> draws
-	;the bomb, a fat orange streak, and the port's heart glowing, pulsing,
-	;till it is hit
+	;the bombs, each a fat orange streak, and the port's heart glowing,
+	;pulsing, till it is hit
 	(defq out (list))
-	(when bomb
-		(bind '(at vel born turn_way &ignore) bomb)
+	(each (lambda ((at vel born turn_way &ignore))
 		;turning about the way it flies as it goes, its own way round
 		(defq mway (vec-norm vel)
 			side0 (vec-unit (vec-cross-3d mway (vec-norm (doubles (neg (first at)) (neg (second at)) +double_0)))
@@ -1712,6 +1830,7 @@
 		(push out (list +mesh_bomb (list (list 'model (mat4x4-axes (nums-scale side +bomb_wide) (nums-scale up +bomb_wide)
 				(nums-scale mway +bomb_long) at)) (list 'lens view))
 			(list (list 'colour +bomb_colour) (list 'eye eye)) '() bolt_files)))
+		bombs)
 	;the salvoes coming down, fat red streaks, and their marks on the floor
 	(each (lambda (strike)
 			(bind '(at & al &ignore) strike)
@@ -2018,7 +2137,7 @@
 (defun place-start ()
 	;the craft back at the start of the ring, whole and flying straight
 	(setq along +double_0 cx +double_0 cy +fly_drop cvx +double_0 cvy +double_0 speed +cruise
-		wreck :nil hits 0 shield +double_0 held_up :nil port_done :nil bomb :nil))
+		wreck :nil hits 0 shield +double_0 held_up :nil port_done :nil bombs (list)))
 
 (defun music-show ()
 	;the play button a pause while the music is on
