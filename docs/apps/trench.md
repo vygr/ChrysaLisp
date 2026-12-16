@@ -236,7 +236,13 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   the salvoes' coming in; a turret or fighter blown up one of five
   explosions of the middle size at random, a lamp or a salvo's bolt one of
   the small; hits and
-  blasts the tree's recordings too, `sounds.inc`. The music
+  blasts the tree's recordings too, `sounds.inc`. Each fighter a fly-by,
+  `media/sounds/engines/flyby_1.wav` to `flyby_3.wav`, the next of the
+  three to each so those of a wave differ, `(fighter-flyby)`: started as
+  long before it passes the craft as the fly-by takes to be loudest, by
+  how fast the two close, 250 to 720 m ahead, as loud as it is near the
+  craft as it passes, moved to its side as it goes, `(fighter-heard)`, and
+  stopped as it blows up. The music
   toolbar, the user's Jukebox favourites.
 
 * Now and then a salvo comes at the trench a way ahead, from out of the
@@ -260,8 +266,9 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   crosses it, over the face past the buildings ahead, 600 m on, each a
   thing that crosses from its roof down; they turn more stiffly than the
   craft, and one that would still be in a building is lifted over its
-  roof. They fire at the craft while they can see it; shot or caught by a
-  bomb one goes up in a great blast, `(fighter-burst)`.
+  roof. They fire at the craft while they can see it, and are heard
+  coming, each its fly-by; shot or caught by a bomb one goes up in a great
+  blast, `(fighter-burst)`, its fly-by cut off.
 
 * Stray rocks, two to four together, come in now and then out of space
   and cross the ring straight in 16 s, tumbling, over the station 150 to

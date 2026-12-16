@@ -320,9 +320,11 @@
 	+call_colour (doubles (n2d 0.55) +double_1 (n2d 0.7)) +call_seen (n2d 150) +call_spread (n2d 0.7)
 	+call_paint_near (n2d 500)
 	;the fighters: each (along across depth across_speed depth_speed phase
-	;born fired kind side drop), kind :trench down it, :face low over the
-	;station's face, among its buildings, on a side, or :drop going over the
-	;lip into the trench, how far ahead of the craft it does, :nil never;
+	;born fired kind side drop flyby pass), kind :trench down it, :face low
+	;over the station's face, among its buildings, on a side, or :drop going
+	;over the lip into the trench, how far ahead of the craft it does, :nil
+	;never; flyby which of the three fly-bys it is heard by, and pass :nil
+	;before it is heard, (voice loud pan) while it is, :t after;
 	;their mesh and whether it has come; when the next wave comes, how
 	;often and how much more, how far ahead they come from and how far
 	;apart, how fast; down the trench how far they weave across and up and
@@ -345,6 +347,11 @@
 	+fighter_look (n2d 300) +face_look (n2d 600) +fighter_spring +double_7 +drop_least (n2d 600) +drop_more (n2d 500) +fighter_size +double_6
 	+fighter_fire_near (n2d 80) +fighter_fire_far (n2d 600) +fighter_fire_every (n2d 0.8) +hit_fighter +double_6
 	+fighter_tone (doubles (n2d 0.95) (n2d 0.95) (n2d 0.97)) +fighter_own (n2d 0.35)
+	;how far into each fly-by it is loudest, seconds, so it is started that
+	;long before its fighter passes the craft, how far its fighter moves
+	;across the ears, of 255, before its voice is moved, and the fly-by the
+	;next fighter has, each the next in turn, so a wave's all differ
+	+flyby_loudest (doubles (n2d 1.36) (n2d 0.97) (n2d 2.26)) +flyby_pan_step 8 flyby_next 0
 	;the stray rocks out of space: each (from velocity axis spin radius
 	;shape born), :nil once gone; their meshes, which have come; when the
 	;next strays in, how often and how much more, how long one takes to
@@ -1101,7 +1108,7 @@
 				(in (trench-at cat_at (max (neg hw) (min hw bx)) bottom))
 				(catwalk-break cw seconds eye right)))
 		catwalks)
-	(setq fighters (filter (lambda (f) (if (in (defq p (first (fighter-at f seconds)))) (progn (fighter-burst p seconds eye right) :nil) :t)) fighters)
+	(setq fighters (filter (lambda (f) (if (in (defq p (first (fighter-at f seconds)))) (progn (fighter-burst f p seconds eye right) :nil) :t)) fighters)
 		rocks (filter (lambda (r) (if (in (defq p (rock-at r seconds))) (progn (blast p seconds) :nil) :t)) rocks)
 		strikes (filter (lambda (st) (not (in (first (strike-at st seconds))))) strikes))
 	(when (and (not port_done) (< (vec-length (nums-sub (port-at) at)) (+ +bomb_reach +port_hit)))
@@ -1450,7 +1457,7 @@
 	;it, as the craft flies, (plan-way); over the face weaving low among the
 	;buildings, past them the same way, and never into one; going over the
 	;lip, held over it till it is over the trench
-	(bind '(al x y vx vy phase born & kind side drop) f)
+	(bind '(al x y vx vy phase born & kind side drop &ignore) f)
 	(defq t (- seconds born) half (- (* +trench_wide +double_1/2) +keep_off)
 		hw (* +trench_wide +double_1/2) ahead (ring-ahead (- al along)) want_x +double_0 want_y +double_0
 		full :nil ahead_of (list))
@@ -1490,10 +1497,37 @@
 	(elem-set f 4 nvy)
 	(elem-set f 8 kind))
 
-(defun fighter-burst (at seconds eye right)
-	; (fighter-burst at seconds eye right)
+(defun fighter-flyby ()
+	; (fighter-flyby) -> num
+	;the fly-by of a fighter come, the next of them in turn
+	(setq flyby_next (% (inc flyby_next) (length +flyby_loudest))))
+
+(defun fighter-heard (f ahead eye right)
+	; (fighter-heard f ahead eye right)
+	;a fighter's pass heard: its fly-by started as long before it passes
+	;the craft as the fly-by takes to be loudest, by how fast the two
+	;close, as loud as it is near the craft as it passes; then moved to its
+	;side as it goes, till it ends
+	(bind '(& x y &ignore) f)
+	(defq which (elem-get f 11) pass (elem-get f 12))
+	(cond
+		((eql pass :t))
+		(pass
+			(bind '(voice loud was) pass)
+			(defq pan (first (sounds-heard (first (fighter-at f)) eye right)))
+			(when (>= (abs (- pan was)) +flyby_pan_step)
+				(if (eql (sounds-pan voice pan loud) -2) (elem-set f 12 :t) (elem-set pass 2 pan))))
+		((and (> ahead +double_0) (< ahead (* (+ speed +fighter_speed) (elem-get +flyby_loudest which))))
+			(defq loud (second (sounds-heard (first (fighter-at (list along x y))) eye right))
+				pan (first (sounds-heard (first (fighter-at f)) eye right))
+				voice (sounds-voice sounds "flyby" which pan loud))
+			(elem-set f 12 (if (and voice (> voice 0)) (list voice loud pan) :t)))))
+
+(defun fighter-burst (f at seconds eye right)
+	; (fighter-burst f at seconds eye right)
 	;a fighter blown up: its pieces thrown out, many and far, a great flash
-	;and the big explosion
+	;and the big explosion, its fly-by ended with it
+	(if (list? (defq pass (elem-get f 12))) (sounds-stop (first pass)))
 	(blast at seconds (* 3 +shards) (* 3 +sparks) +double_2)
 	(push flashes (list at seconds (* +double_3 +flash_life) (* +double_4 +flash_bright)))
 	(sounds-play sounds "boom" at eye right))
@@ -1513,7 +1547,7 @@
 			((< (rnd-unit) (if (< cy +double_0) +double_1/5 +double_1/2))
 				(each (lambda (gap)
 						(push fighters (list (+ from gap) +double_0 +fighter_mid +double_0 +double_0
-							(* +double_2pi (rnd-unit)) seconds +double_0 :trench +double_1 :nil)))
+							(* +double_2pi (rnd-unit)) seconds +double_0 :trench +double_1 :nil (fighter-flyby) :nil)))
 					(list +double_0 +fighter_apart)))
 			(:t (defq side (if (< (rnd-unit) +double_1/2) +double_1 +double_-1)
 					drop (if (< (rnd-unit) (const (n2d 0.6))) (+ +drop_least (* +drop_more (rnd-unit)))))
@@ -1524,7 +1558,7 @@
 							(defq try (* side (+ (* +trench_wide +double_1/2) +face_out (* +face_weave (rnd-unit)))))
 							(unless (building-at (trench-at al try (+ +face_low +double_4))) (setq x try)))
 						(push fighters (list al (ifn x (* side (+ (* +trench_wide +double_1/2) +face_out))) (if x +face_low +face_roof)
-							+double_0 +double_0 (* +double_2pi (rnd-unit)) seconds +double_0 :face side drop)))
+							+double_0 +double_0 (* +double_2pi (rnd-unit)) seconds +double_0 :face side drop (fighter-flyby) :nil)))
 					'() 0 (+ 2 (n2i (floor (* +double_3 (rnd-unit))))))))
 		(setq next_wave (+ seconds (* (elem-get *level_waves* level) (+ +wave_every (* +wave_more (rnd-unit))))))))
 	(defq trails (list))
@@ -1535,6 +1569,7 @@
 			(push trails (particle-piece (nums-add at (nums-scale (second frame) +fighter_size)) (const (doubles +double_0 +double_0 +double_0))
 				(const (doubles +double_0 +double_0 +double_1)) +double_0 +trail_size seconds))
 			(defq ahead (ring-ahead (- (first f) along)))
+			(fighter-heard f ahead eye right)
 			(when (and (> ahead +fighter_fire_near) (< ahead +fighter_fire_far) (> (- seconds (elem-get f 7)) +fighter_fire_every))
 				(defq at (first (fighter-at f)))
 				(when (ring-sight? at craft)
@@ -1980,7 +2015,7 @@
 							(defq at (first (fighter-at f seconds)))
 							(cond
 								((and keep (< (seg-near at was_at now_at) +hit_fighter))
-									(fighter-burst at seconds eye right)
+									(fighter-burst f at seconds eye right)
 									(setq keep :nil) :nil)
 								(:t)))
 						fighters))

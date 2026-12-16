@@ -1,11 +1,14 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; The sounds of Trench, the tree's own recordings, media/sounds/: the
 ; craft's laser, the turrets' zap, the salvoes' coming in, the bomb's
-; launch, hits and blasts, and explosions of three sizes, five of each,
-; one picked at random each time, given to the audio service.
+; launch, hits and blasts, explosions of three sizes, five of each, one
+; picked at random each time, and the fighters' fly-bys, three, cut from
+; RescopicSound's recording on Pixabay, media/sounds/engines/README.md,
+; given to the audio service.
 ;
 ; Each heard from where it is, panned to its side and fainter as it is
-; further, (sounds-play).
+; further, (sounds-heard), (sounds-play); a voice that plays on moved to
+; its side as it goes, (sounds-pan), or stopped, (sounds-stop).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/consts/numbers.inc")
@@ -23,6 +26,7 @@
 (defq +sounds_kept ''(("shot" "media/sounds/weapons/laser.wav") ("gun" "media/sounds/weapons/zap.wav")
 		("incoming" "media/sounds/weapons/incoming.wav")
 		("launch" "media/sounds/engines/launch.wav")
+		("flyby" "media/sounds/engines/flyby_1.wav" "media/sounds/engines/flyby_2.wav" "media/sounds/engines/flyby_3.wav")
 		("hit" "media/sounds/impacts/crunch_3.wav") ("blast" "media/sounds/explosions/blast.wav")
 		("boom" "media/sounds/explosions/boom.wav")
 		("big" "media/sounds/explosions/big_1.wav" "media/sounds/explosions/big_2.wav" "media/sounds/explosions/big_3.wav"
@@ -44,18 +48,41 @@
 		+sounds_kept)
 	out)
 
-(defun sounds-play (sounds what at eye right &optional fade)
-	; (sounds-play sounds what at eye right [fade])
-	;a sound heard from at by the eye, right its way to the right: panned
-	;to its side, fainter as it is further, gone so far past +sounds_near,
-	;else +sounds_fade; one of its files at random
+(defun sounds-heard (at eye right &optional fade)
+	; (sounds-heard at eye right [fade]) -> (pan loud)
+	;how a sound from at is heard by the eye, right its way to the right:
+	;panned to its side, -255 left to 255 right, and fainter as it is
+	;further, 1 to 0, gone so far past +sounds_near, else +sounds_fade
 	(setd fade +sounds_fade)
-	(when (and sounds (defq handles (. sounds :find what)))
-		(defq v (nums-sub at eye) far (vec-length v)
-			loud (max +double_0 (min +double_1 (- +double_1 (/ (- far +sounds_near) fade)))))
-		(when (> loud +double_0)
-			(defq side (if (> far +double_1) (/ (nums-dot v right) far) +double_0))
-			(audio-play-rpc (elem-get handles (random (length handles))) (n2i (* side +sounds_pan)) loud))))
+	(defq v (nums-sub at eye) far (vec-length v))
+	(list (n2i (* (if (> far +double_1) (/ (nums-dot v right) far) +double_0) +sounds_pan))
+		(max +double_0 (min +double_1 (- +double_1 (/ (- far +sounds_near) fade))))))
+
+(defun sounds-voice (sounds what which pan loud)
+	; (sounds-voice sounds what which pan loud) -> :nil | voice
+	;which of a sound's files, or one at random if :nil, played from pan
+	;as loud as loud: the voice it plays on, above 0, or :nil, 0 or less if
+	;none
+	(when (and sounds (> loud +double_0) (defq handles (. sounds :find what)))
+		(audio-play-rpc (elem-get handles (if which (min which (dec (length handles))) (random (length handles))))
+			pan loud)))
+
+(defun sounds-play (sounds what at eye right &optional fade)
+	; (sounds-play sounds what at eye right [fade]) -> :nil | voice
+	;a sound heard from at by the eye, (sounds-heard), one of its files at
+	;random
+	(bind '(pan loud) (sounds-heard at eye right fade))
+	(sounds-voice sounds what :nil pan loud))
+
+(defun sounds-pan (voice pan loud)
+	; (sounds-pan voice pan loud) -> :nil | 0 | -2
+	;a voice playing moved to pan, as loud as loud; -2 once it has ended
+	(audio-change-rpc voice 0 pan loud))
+
+(defun sounds-stop (voice)
+	; (sounds-stop voice)
+	;a voice playing stopped
+	(audio-change-rpc voice -1))
 
 (defun sounds-close (sounds)
 	; (sounds-close sounds)
@@ -63,5 +90,5 @@
 	(if sounds (. sounds :each (lambda (& handles) (each (const audio-remove-rpc) handles)))))
 
 ;module
-(export-symbols '(sounds-make sounds-play sounds-close))
+(export-symbols '(sounds-make sounds-heard sounds-voice sounds-play sounds-pan sounds-stop sounds-close))
 (env-pop)

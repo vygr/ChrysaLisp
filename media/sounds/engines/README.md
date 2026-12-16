@@ -26,6 +26,16 @@
 	20ms and out over 30ms. `../explosions/blast.wav` is the same
 	recording's bang.
 
+*	`flyby_1.wav`, `flyby_2.wav`, `flyby_3.wav`: a craft flying past, Trench's
+	fighters, three of "Cinematic Designed Sci-Fi Whoosh - Transition -
+	NexaWave" by RescopicSound, published on Pixabay on 31 July 2024,
+	pixabay.com/sound-effects/film-special-effects-cinematic-designed-sci-fi-whoosh-transition-nexawave-228295/,
+	under the Pixabay Content License: its three passes, each from where it
+	starts out of the silence before it to where it ends in the silence
+	after, 3.50, 2.58 and 6.15 seconds, loudest 1.36, 0.97 and 2.26 seconds
+	in, faded in over 30ms and out over 200ms. Trench starts one that long
+	before its fighter passes the craft, so it is loudest as it passes.
+
 *	A race car, five sounds of the one recording, "Race Car" by
 	u_xg7ssi08yr, published on Pixabay on 20 June 2025,
 	pixabay.com/sound-effects/race-car-362035/, under the Pixabay Content
