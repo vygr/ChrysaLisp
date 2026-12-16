@@ -185,10 +185,8 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   20s and 30s on an Apple M4 at 1024 by 768 when targets fell; they are now
   two, and the rate holds near 60.
 
-* Blown up: nothing blows the craft up now flying by hand is gone; the
-  wreck, thrown out as debris, the camera pulled out back and up, the run
-  going on from 400 m back, waits on what is to become of it, a hull for
-  when you shoot or nothing.
+* Nothing blows the craft up, a framework with no score nor shields: a
+  hit flashes the view, and the run goes on.
 
 * The guns and the bomb each have a charge, a shot taking 6 in a hundred
   of the guns' and a bomb a third of the bombs', coming back only once
@@ -365,9 +363,7 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
 	The throttle is limited, 140 to 200 m/s, back to cruise when let go:
 	slow to drop under a bridge, quick to clear a burst or a barrage.
 
-* The view is the cockpit's, its far point fixed in the view. Blown up,
-  the camera pulls out of the cockpit to behind and the craft breaks apart
-  in front of it, its parts tumbling away.
+* The view is the cockpit's, its far point fixed in the view.
 
 * The craft is seen only from its cockpit, its four guns at its wing tips.
   The fighters, of our own design, meshes of fields of the shader language

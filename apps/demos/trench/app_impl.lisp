@@ -27,8 +27,7 @@
 ;time by a farm of children, the nearest ahead first. The sky is the sky of
 ;deep space, Space's, lib/gpu/space_sky.inc, the sun the seed's. The craft
 ;is flown down the trench by its autopilot, or about the trench's section
-;by the pointer, its sight, and seen from its cockpit; blown up, the camera
-;pulls back from it, up and back along the trench. docs/apps/trench.md
+;by the pointer, its sight, and seen from its cockpit. docs/apps/trench.md
 
 (enums +event +event_user
 	(enum name fly mode level prev music next))
@@ -106,13 +105,9 @@
 	aim_third :nil aim_third_time +double_0 +aim_third_hold (n2d 0.6) +aim_let_go (n2d 0.5)
 	+aim_bombed +double_1 aim_quiet +double_0 aim_across :nil +aim_across_ease +double_1 +aim_lean (n2d 0.6)
 	+aim_stay (n2d 0.25)
-	;the camera pulled back when blown up, before it pulls out further: how
-	;far back along the trench, how far up from the craft, how far ahead of
-	;it it looks; and how fast it flies from the cockpit to there, of the
-	;way a second; and how far ahead the far point is, the trench's middle
-	;at the craft's usual depth, held where it is in the view as the craft
-	;moves about the trench, and where the fighters come from
-	+behind_back (n2d 30) +behind_up (n2d 11) +behind_look (n2d 70) +view_fly (n2d 2.5)
+	;how far ahead the far point is, the trench's middle at the craft's
+	;usual depth, held where it is in the view as the craft moves about the
+	;trench
 	+view_far (n2d 1300)
 	;how many chunks ahead are asked for and drawn, a quarter of the ring
 	;and one more, and behind
@@ -220,12 +215,11 @@
 	;bits, as the window gives them
 	firing :nil pressed 0 +left_button 1 +right_button 4
 	;how hard the fight is, 0 easy, 1 normal, 2 hard: how much more or less
-	;often the turrets fire, the fighters come and the salvoes come, and
-	;how many hits the craft takes; and the one picked, taken up when the
-	;run is next started
+	;often the turrets fire, the fighters come and the salvoes come; and
+	;the one picked, taken up when the run is next started
 	level 1 level_picked 1 *level_fire* (list (const (n2d 1.6)) +double_1 +three_fifths)
 	*level_waves* (list +double_2 +double_1 +three_fifths)
-	*level_salvo* (list (const (n2d 1.7)) +double_1 (const (n2d 0.55))) *level_hits* '(10 6 4)
+	*level_salvo* (list (const (n2d 1.7)) +double_1 (const (n2d 0.55)))
 	+mesh_bolt 6 bolt_files (list (cat *app_root* "part_vertex.shader") (cat *app_root* "bolt_lit.shader"))
 	lamp_files (list (cat *app_root* "part_vertex.shader") (cat *app_root* "beacon_lit.shader"))
 	;the bolts: the craft's and a turret's speed, how long a bolt flies,
@@ -266,11 +260,6 @@
 	;the debris flying, lib/gpu/particles.inc, the shards and the sparks,
 	;all of each the one draw, the mesh of a spark, and the shaders
 	debris :nil +mesh_spark 2 debris_files (list +particle_vertex (cat *app_root* "debris_lit.shader"))
-	;blown up: when, :nil if not, how many hits taken, how many it takes,
-	;how long till the run goes on, how far back from the wreck it goes on,
-	;how far the camera pulls out, back and up, and how fast the wreck slows
-	wreck :nil hits 0 +wreck_time (n2d 3.5) +restart_back (n2d 400)
-	+pull_back (n2d 80) +pull_up (n2d 30) +wreck_slow (n2d 0.8)
 	;the port and the bombs: those flying, each (at velocity born turn to
 	;from launched fall took), where it is, how fast, when it was launched,
 	;which way it spins, 1 or -1, each the other way to the last, where it
@@ -406,13 +395,14 @@
 	speed +cruise held (list) touched +double_0
 	;the engine, a loop of a recording played at the pitch of the speed,
 	;lib/audio/loop.inc, louder and echoing down in the trench: its file,
-	;rate, peak, how loud, how much echo, and how its pitch goes with speed
+	;rate, peak, how loud in the cockpit, how much echo, and how its pitch
+	;goes with speed
 	engine :nil +engine_file "media/sounds/engines/thrust.wav" +engine_rate 22050 +engine_peak (n2d 14000)
-	+engine_loud (n2d 0.5) +engine_echo (n2d 0.35) +engine_cockpit (n2d 0.7)
+	+engine_loud (n2d 0.35) +engine_echo (n2d 0.35)
 	;the surge as the speed changes: how loud more at most, and how fast it
 	;follows and fades
 	surge +double_0 +surge_most +double_1/2 +surge_follow +double_6
-	view_at +double_0 mode :auto modes '(:auto :aim) stick :nil
+	mode :auto modes '(:auto :aim) stick :nil
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	given 0 frame_took 0 due 0
 	want +small size +small shown :nil
@@ -453,11 +443,6 @@
 (ui-tool-tips *mode* '("autopilot" "it flies, you shoot"))
 (ui-tool-tips *level* '("easy" "normal" "hard"))
 (ui-tool-tips *music* '("prev" "play" "next"))
-
-(defun blend (a b t)
-	; (blend a b t) -> doubles
-	;the way t of the way from a to b
-	(nums-add (nums-scale a (- +double_1 t)) (nums-scale b t)))
 
 (defun streak-side (to way)
 	; (streak-side to way) -> doubles
@@ -694,8 +679,7 @@
 		((> (setq touched (+ touched dt)) +double_1/2)
 			(setq speed (+ speed (* (- +cruise speed) (min +double_1 (* dt +throttle_ease)))))))
 	(defq was speed)
-	(setq speed (if wreck (* speed (- +double_1 (min +double_1 (* dt +wreck_slow))))
-			(max +speed_least (min +speed_most speed)))
+	(setq speed (max +speed_least (min +speed_most speed))
 		along (+ along (* speed dt))
 		;the engine surges as the speed changes, quickening or slowing
 		surge (+ surge (* (min +double_1 (* dt +surge_follow))
@@ -751,12 +735,8 @@
 	(setq cy (max (neg +fly_high) (min (- +trench_deep +keep_off) y)) cvy v)
 	;the engine at the pitch of the speed, its echo off the trench's walls,
 	;quieter in the cockpit
-	(if engine (. engine :feed (* +engine_loud (+ (* view_at (- +double_1 +engine_cockpit)) +engine_cockpit)
-			(+ +double_1 (* surge +surge_most)))
-		(/ speed +cruise) +engine_echo dt))
-	;the camera in the cockpit, pulled back from it while blown up
-	(defq goal (if wreck +double_1 +double_0) step (* +view_fly dt))
-	(setq view_at (if (< view_at goal) (min goal (+ view_at step)) (max goal (- view_at step)))))
+	(if engine (. engine :feed (* +engine_loud (+ +double_1 (* surge +surge_most)))
+		(/ speed +cruise) +engine_echo dt)))
 
 (defun building-falls (k j seconds eye right)
 	; (building-falls k j seconds eye right)
@@ -1262,14 +1242,14 @@
 	;guns take, (bomb-building), with none at a cluster, the port in range
 	;nor flying, looked for no more often than +bomb_every
 	(defq built :nil)
-	(and (eql mode :auto) (not mark) (not port_soon) spare (empty? bombs) (not wreck)
+	(and (eql mode :auto) (not mark) (not port_soon) spare (empty? bombs)
 			(> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
 			(> (- seconds bomb_looked) +bomb_every) (setq bomb_looked seconds)
 			(< (third (ring-place craft)) +double_0)
 			(setq built (bomb-building (nums-sub craft (nums-scale up +double_2))))
 		(setq mark (first built)))
 	;yours as many flying as the charge pays for, the autopilot one
-	(and (or (nql mode :auto) (empty? bombs) at_port) (not wreck) (> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
+	(and (or (nql mode :auto) (empty? bombs) at_port) (> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
 		(if (eql mode :auto) (or at_port mark) (or asked (find +sc_m held)))
 		(progn
 			(defq from (nums-sub craft (nums-scale up +double_2))
@@ -1381,7 +1361,7 @@
 	;sky, each to a place marked on the floor
 	;as it comes, one lane across left clear; each strike as it lands a
 	;blast, near the craft a hit
-	(and (not wreck) (> seconds next_salvo) (progn
+	(and (> seconds next_salvo) (progn
 		(defq u (lambda () (rnd-unit)) at_along (+ along +salvo_ahead (* +salvo_more (u)))
 			gap (random (length *salvo_lanes*))
 			from (bind '(fo & fu fa) (ring-frame (+ at_along +salvo_ahead)))
@@ -1402,8 +1382,8 @@
 					(blast at seconds)
 					(push flashes (list at seconds (* +double_2 +flash_life) (* +double_2 +flash_bright)))
 					(sounds-play sounds "boom" at eye right)
-					(and (not wreck) (< (vec-length (nums-sub at craft)) +strike_near)
-						(setq shield +double_1 hits (inc hits)))
+					(and (< (vec-length (nums-sub at craft)) +strike_near)
+						(setq shield +double_1))
 					:nil)
 				(:t)))
 		strikes)))
@@ -1527,7 +1507,7 @@
 	;near if the craft is in it then, else passing beside it; each flies its
 	;way, (fighter-fly), firing at the craft as it closes while it can see
 	;it; one gone behind is let go of
-	(and fighter_had (not wreck) (> seconds next_wave) (progn
+	(and fighter_had (> seconds next_wave) (progn
 		(defq from (+ along +fighter_from))
 		(cond
 			((< (rnd-unit) (if (< cy +double_0) +double_1/5 +double_1/2))
@@ -1946,7 +1926,7 @@
 					in (building-at (nums-add (sight-building craft to_way (first target)) (nums-scale to_way +double_1/2))))
 				(nand in (= (first in) (elem-get target 4)) (= (second in) (elem-get target 5))))))
 		(if choosing (setq cands (filter (# (nql %0 target)) cands))))
-	(when (and (not wreck) (or (and (eql mode :auto) target) (and (nql mode :auto) (or (find +sc_space held) firing)))
+	(when (and (or (and (eql mode :auto) target) (and (nql mode :auto) (or (find +sc_space held) firing)))
 			(> (- seconds craft_fired) +craft_fire_every) (>= laser_charge +laser_cost))
 		(defq side_way (vec-norm (vec-cross-3d way up))
 			at (elem-get *craft_guns* craft_gun)
@@ -2014,8 +1994,8 @@
 								(setq keep :nil)))
 						near)
 					(and keep (building-hit was_at now_at seconds eye right) (setq keep :nil)))
-				((and (not wreck) (< (seg-near craft was_at now_at) +hit_craft))
-					(setq shield +double_1 keep :nil hits (inc hits))
+				((< (seg-near craft was_at now_at) +hit_craft)
+					(setq shield +double_1 keep :nil)
 					(sounds-play sounds "hit" craft eye right)))
 			keep)
 		bolts)
@@ -2206,23 +2186,14 @@
 	(frame-mark 0)
 	(bind '(o way ring_up across) (ring-frame along))
 	(defq craft (nums-add o (nums-add (nums-scale across cx) (nums-scale ring_up (neg cy))))
-		;blown up, the camera pulled out, back and up on the trench's own
-		;frame, as the wreck slows
-		pull (if wreck (min +double_1 (/ (- (/ (n2d (- now began)) +second) wreck) +double_2)) +double_0)
-		back (ring-frame (- along +behind_back (* pull +pull_back)))
-		high (+ +behind_up (* pull +pull_up))
-		back_eye (nums-add (first back) (nums-add (nums-scale (elem-get back 3) cx) (nums-scale (third back) (- high cy))))
-		back_way (vec-norm (nums-sub (nums-add o (nums-add (nums-scale way +behind_look) (nums-scale ring_up (neg cy)))) back_eye))
-		;the camera t of the way from the cockpit to pulled back, eased
-		t (* view_at view_at (- +double_3 (* +double_2 view_at)))
 		;the far point held in the view: turned from straight on by as much as
 		;the way to it from the craft is from the way to it from the usual
 		;place, so it stays put on the screen
 		far (ring-frame (+ along +view_far))
 		far (nums-add (first far) (nums-scale (third far) (neg +fly_drop)))
-		fore (vec-norm (nums-add way (nums-sub (vec-norm (nums-sub far craft))
+		;the eye the cockpit's
+		eye craft forward (vec-norm (nums-add way (nums-sub (vec-norm (nums-sub far craft))
 			(vec-norm (nums-sub far (nums-add o (nums-scale ring_up (neg +fly_drop))))))))
-		eye (blend craft back_eye t) forward (vec-norm (blend fore back_way t))
 		right (vec-norm (vec-cross-3d forward ring_up)) up (vec-cross-3d right forward)
 		look (view-look right up forward)
 		spread_x (view-spread +spread_y (first size) (second size))
@@ -2254,13 +2225,13 @@
 		part_maps (list sky_map sun_pic) part_lens (third vertex_in) part_push (elem-get vertex_in 3))
 	;when you shoot, the sight where the pointer is over the picture, its way from
 	;the eye through it and the place it points at
-	(setq sight (and (nql mode :auto) stick (not wreck)
+	(setq sight (and (nql mode :auto) stick
 		(sight-of eye (vec-norm (nums-add forward (nums-add (nums-scale right (* (first stick) spread_x))
 			(nums-scale up (* (second stick) +spread_y))))))))
 	(if sight (setq draws (cat draws (sight-draws view eye right up forward pixel))))
 	(setq draws (cat draws (port-mark-draws view eye right up forward pixel (/ (n2d (- now began)) +second))))
-	(and (> shield +double_0) (not wreck) (setq draws (cat draws (hit-draws view eye right up forward pixel spread_x))))
-	(unless wreck (setq draws (cat draws (charge-draws view eye right up forward pixel spread_x))))
+	(and (> shield +double_0) (setq draws (cat draws (hit-draws view eye right up forward pixel spread_x))))
+	(setq draws (cat draws (charge-draws view eye right up forward pixel spread_x)))
 	;the chunks made, from a couple behind to a quarter of the ring ahead,
 	;and those near drawn from the sun into its map
 	(frame-mark 1)
@@ -2279,11 +2250,6 @@
 	(frame-mark 2)
 	(defq near_turrets (turrets-near craft) seconds (/ (n2d (- now began)) +second))
 	(turrets-turn near_turrets dt)
-	;blown up, a while after the run goes on from a way back
-	(when (and wreck (> (- seconds wreck) +wreck_time))
-		(setq wreck :nil hits 0 shield +double_0 speed +cruise cx +double_0 cvx +double_0 cy (neg +fly_high) cvy +double_0
-			along (- along +restart_back))
-		(if (< along +double_0) (setq along (+ along +ring_round))))
 	(fighters-step craft eye right seconds dt)
 	(rocks-step eye right seconds)
 	(charge-step seconds dt)
@@ -2444,7 +2410,7 @@
 (defun place-start ()
 	;the craft back at the start of the ring, whole and flying straight
 	(setq along +double_0 cx +double_0 cy +fly_drop cvx +double_0 cvy +double_0 speed +cruise aim_band :nil aim_across :nil
-		wreck :nil hits 0 shield +double_0 port_done :nil bombs (list)))
+		shield +double_0 port_done :nil bombs (list)))
 
 (defun music-show ()
 	;the play button a pause while the music is on
