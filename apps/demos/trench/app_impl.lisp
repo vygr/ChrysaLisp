@@ -322,7 +322,7 @@
 	;those part painted, each (k j), their bands back once so far behind
 	;with none called; how far ahead at least the autopilot paints one
 	calls (list) painting (list) +paint_behind (n2d -30) +call_time (n2d 0.8) +call_bolts 4 +call_high (n2d 1000) +call_side (n2d 300)
-	+call_colour (doubles +double_1 (n2d 0.85) (n2d 0.2)) +call_seen (n2d 150) +call_spread (n2d 0.7)
+	+call_colour (doubles +double_1 (n2d 0.85) (n2d 0.2)) +call_bright +double_5 +call_seen (n2d 150) +call_spread (n2d 0.7)
 	+call_paint_near (n2d 500)
 	;the fighters: each (along across depth across_speed depth_speed phase
 	;born fired kind side drop flyby pass), kind :trench down it, :face low
@@ -2114,10 +2114,11 @@
 
 (defun bolt-lights (eye seconds)
 	; (bolt-lights eye seconds) -> ((bolt0 v) ... (bolt7 v) (hue0 c) ... (hue7 c))
-	;the four bolts nearest the eye and the four flashes as lights, each
-	;where and how bright, 0 none, and its colour, a bolt's its own, a
-	;flash's a turret's: the flashes apart, so a blast far off is lit
-	;however many bolts fly near
+	;the four bolts nearest the eye and the four flashes and bolts of our
+	;orbital fire as lights, each where and how bright, 0 none, and its
+	;colour, a bolt's its own, a flash's a turret's, the orbital fire's
+	;yellow: those apart, so a blast or the fire far off is lit however
+	;many bolts fly near
 	(defq four (lambda (lights)
 			;the nearest four, each (far at bright colour), none as many as short
 			(setq lights (slice (sort lights (lambda (a b) (if (< (first a) (first b)) -1 1))) 0 (min 4 (length lights))))
@@ -2127,8 +2128,12 @@
 		lights (cat
 			(four (map (lambda (bolt) (defq at (bolt-at bolt seconds))
 				(list (vec-length (nums-sub at eye)) at +bolt_bright (bolt-colour bolt))) bolts))
-			(four (map (lambda ((at born life bright)) (list (vec-length (nums-sub at eye)) at
-				(* bright (- +double_1 (/ (- seconds born) life))) +turret_bolt_colour)) flashes))))
+			(four (cat (map (lambda ((at born life bright)) (list (vec-length (nums-sub at eye)) at
+					(* bright (- +double_1 (/ (- seconds born) life))) +turret_bolt_colour)) flashes)
+				(reduce (lambda (out (& & due bolts))
+						(each (lambda ((to from)) (defq at (first (call-head to from due seconds)))
+							(push out (list (vec-length (nums-sub at eye)) at +call_bright +call_colour))) bolts)
+						out) calls (list))))))
 	(cat (map (lambda (name (& at k &ignore)) (list name (doubles (first at) (second at) (third at) k)))
 			'(bolt0 bolt1 bolt2 bolt3 bolt4 bolt5 bolt6 bolt7) lights)
 		(map (lambda (name (& & & colour)) (list name colour))

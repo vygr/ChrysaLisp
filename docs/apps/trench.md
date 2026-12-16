@@ -170,8 +170,9 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   bolt is a streak never thinner than a few pixels, white hot at its
   head, and the nearest four light what they pass in their own colour,
   the trench, the ring's face and its buildings, and the nearest four
-  flashes and blasts theirs, apart so a bomb's far off is lit however
-  many bolts fly near, `(bolt-lights)`,
+  flashes and blasts and bolts of our orbital fire theirs, apart so a
+  bomb's or the fire far off is lit however many bolts fly near,
+  `(bolt-lights)`,
   `(bolt-colour)`; the trench's walls stop them,
   `(ring-solid?)`, and what crosses it; each flashes where it hits. One
   that hits a turret's head blows it up, its base left blackened, one on
