@@ -207,7 +207,7 @@
 	+catwalk_tone (doubles (n2d 0.85) (n2d 0.58) (n2d 0.12)) +rail_tone (doubles (n2d 0.8) (n2d 0.8) (n2d 0.76))
 	+catwalk_bursts 5
 	;the bolts flying, each (from way speed born kind): where it was fired
-	;from, its way, how fast, when, seconds, :craft or :turret; the flashes
+	;from, its way, how fast, when, seconds, :craft, :turret or :fighter; the flashes
 	;of turrets blown up, each (at born); the shield's flash, 0 to 1; when
 	;the craft last fired, and from which of its guns; the sounds, sounds.inc's
 	bolts (list) flashes (list) shield +double_0 craft_fired +double_0 craft_gun 0 sounds :nil
@@ -224,14 +224,16 @@
 	+mesh_bolt 6 bolt_files (list (cat *app_root* "part_vertex.shader") (cat *app_root* "bolt_lit.shader"))
 	lamp_files (list (cat *app_root* "part_vertex.shader") (cat *app_root* "beacon_lit.shader"))
 	;the bolts: the craft's and a turret's speed, how long a bolt flies,
-	;seconds, how long and wide each is drawn, its colour; how often the
+	;seconds, how long and wide each is drawn, its colour, a fighter's its
+	;own, green; how often the
 	;craft fires and how far out its wings' guns are; how near and far a
 	;turret fires from and how often; how near a bolt must pass to hit a
 	;turret's head and the craft; a flash's life and brightness, a bolt's
 	;light, the shield's fade, a second, and a turret's cooling
 	+craft_bolt_speed (n2d 1000) +turret_bolt_speed (n2d 420) +bolt_life (n2d 1.6)
 	+craft_bolt_long (n2d 24) +turret_bolt_long (n2d 16) +craft_bolt_wide +double_1/2 +turret_bolt_wide (n2d 0.7)
-	+craft_bolt_colour (doubles (n2d 0.35) +double_1 (n2d 0.85)) +turret_bolt_colour (doubles +double_1 (n2d 0.25) (n2d 0.12))
+	+craft_bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +turret_bolt_colour (doubles +double_1 (n2d 0.25) (n2d 0.12))
+	+fighter_bolt_colour (doubles (n2d 0.3) +double_1 (n2d 0.15))
 	+craft_fire_every (n2d 0.14) +aim_near (n2d 30) +aim_far (n2d 420)
 	;the autopilot's pick of a marked building: how far ahead it aims at
 	;one, and how much further off one counts than it is, the least, at the
@@ -318,7 +320,7 @@
 	;those part painted, each (k j), their bands back once so far behind
 	;with none called; how far ahead at least the autopilot paints one
 	calls (list) painting (list) +paint_behind (n2d -30) +call_time (n2d 0.8) +call_bolts 4 +call_high (n2d 1000) +call_side (n2d 300)
-	+call_colour (doubles (n2d 0.55) +double_1 (n2d 0.7)) +call_seen (n2d 150) +call_spread (n2d 0.7)
+	+call_colour (doubles +double_1 (n2d 0.85) (n2d 0.2)) +call_seen (n2d 150) +call_spread (n2d 0.7)
 	+call_paint_near (n2d 500)
 	;the fighters: each (along across depth across_speed depth_speed phase
 	;born fired kind side drop flyby pass), kind :trench down it, :face low
@@ -334,7 +336,8 @@
 	;high going over the lip, how far ahead they look, in the trench and
 	;over the face, how stiffly they turn, and how far ahead of
 	;the craft they drop at least and how much more; how big, how near and
-	;far they fire from and how often, how near a bolt must pass to hit
+	;far they fire from and how often, how far straight on ahead of the
+	;craft they aim at least, how many aim at it, how near a bolt must pass to hit
 	;one, its metal's tone and the light of its own; the trails of their engines, specks left behind
 	;them, lib/gpu/particles.inc, faint and seen through: their mesh, how
 	;long one lasts, how big, the least pixels across, so a speck is seen
@@ -348,7 +351,7 @@
 	+weave_depth +double_8 +weave_depth_rate (n2d 0.9) +fighter_mid (n2d 18)
 	+face_out (n2d 28) +face_weave (n2d 15) +face_low (n2d -16) +face_roof (n2d -45) +fighter_over (n2d -8)
 	+fighter_look (n2d 300) +face_look (n2d 600) +fighter_spring +double_7 +drop_least (n2d 600) +drop_more (n2d 500) +fighter_size +double_6
-	+fighter_fire_near (n2d 80) +fighter_fire_far (n2d 600) +fighter_fire_every (n2d 0.8) +hit_fighter +double_6
+	+fighter_fire_near (n2d 80) +fighter_fire_far (n2d 900) +fighter_past (n2d 25) +fighter_true +double_1/8 +fighter_fire_every (n2d 0.8) +hit_fighter +double_6
 	+fighter_tone (doubles (n2d 0.95) (n2d 0.95) (n2d 0.97)) +fighter_own (n2d 0.35)
 	;how far into each fly-by it is loudest, seconds, so it is started that
 	;long before its fighter passes the craft, how far its fighter moves
@@ -451,9 +454,9 @@
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
 		(ui-tool-bar *fly* (:paper :paper_toolbar2)
-			(ui-buttons (+sym_filled_circle) +event_fly))
-		(. (ui-radio-bar *mode* (+sym_auto +sym_circle)) :connect +event_mode)
-		(. (ui-radio-bar *level* (+sym_small +sym_medium +sym_large) (:paper :paper_toolbar2)) :connect +event_level)
+			(ui-buttons (+sym_run_hold) +event_fly))
+		(. (ui-radio-bar *mode* (+sym_full_auto +sym_semi_auto)) :connect +event_mode)
+		(. (ui-radio-bar *level* (+sym_level_easy +sym_level_normal +sym_level_hard) (:paper :paper_toolbar2)) :connect +event_level)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar :font :font_symbol)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
@@ -1545,6 +1548,31 @@
 	(push flashes (list at seconds (* +double_3 +flash_life) (* +double_4 +flash_bright)))
 	(sounds-play sounds "boom" at eye right))
 
+(defun craft-lead (from speed_of ahead)
+	; (craft-lead from speed_of ahead) -> place
+	;where a bolt as fast as speed_of fired from a place meets a point
+	;ahead of the craft, straight on: where that point will be when the
+	;bolt gets there, round the ring at the craft's speed and drifting
+	;across and up as it does, found again from how long the bolt takes to
+	;that place, three times
+	(defq to :nil t +double_0)
+	(times 3
+		(bind '(o way ring_up x) (ring-frame (+ along (* speed t))))
+		(setq to (nums-add (nums-add o (nums-scale way ahead))
+				(nums-add (nums-scale x (+ cx (* cvx t))) (nums-scale ring_up (neg (+ cy (* cvy t))))))
+			t (/ (vec-length (nums-sub to from)) speed_of)))
+	to)
+
+(defun fighter-aim (at)
+	; (fighter-aim at) -> doubles
+	;the way a fighter at a place fires: at a point straight on ahead of
+	;the craft as the bolt gets there, +fighter_past and up to as far
+	;again, so wherever the fighter is, left, right, above or below, its
+	;bolt cuts across the craft's sight in front of it, green along its
+	;length; now and then, +fighter_true of them, at the craft itself
+	(vec-norm (nums-sub (craft-lead at +turret_bolt_speed
+		(if (< (rnd-unit) +fighter_true) +double_0 (* +fighter_past (+ +double_1 (rnd-unit))))) at)))
+
 (defun fighters-step (craft eye right seconds dt)
 	; (fighters-step craft eye right seconds dt)
 	;now and then a wave of fighters comes from far ahead: a pair head on
@@ -1553,7 +1581,9 @@
 	;time going over the lip into the trench one after the other as they
 	;near if the craft is in it then, else passing beside it; each flies its
 	;way, (fighter-fly), firing at the craft as it closes while it can see
-	;it; one gone behind is let go of
+	;it, past where it will be as the bolt gets there, across its sight,
+	;(fighter-aim); one gone
+	;behind is let go of
 	(and fighter_had (> seconds next_wave) (progn
 		(defq from (+ along +fighter_from))
 		(cond
@@ -1587,7 +1617,7 @@
 				(defq at (first (fighter-at f)))
 				(when (ring-sight? at craft)
 					(elem-set f 7 seconds)
-					(push bolts (list at (vec-norm (nums-sub craft at)) +turret_bolt_speed seconds :turret))
+					(push bolts (list at (fighter-aim at) +turret_bolt_speed seconds :fighter))
 					(sounds-play sounds "gun" at eye right)))
 			(> ahead (const (n2d -200))))
 		fighters))
@@ -2082,8 +2112,9 @@
 
 (defun bolt-draws (view eye pixel seconds)
 	; (bolt-draws view eye pixel seconds) -> draws
-	;each bolt a streak from its tail to its head, its colour, never thinner
-	;than a few pixels, so one far off is still seen
+	;each bolt a streak from its tail to its head, its colour, white hot at
+	;its head, never thinner than a few pixels, so one far off is still
+	;seen
 	(map (lambda (bolt)
 			(defq bway (second bolt) at (bolt-at bolt seconds) craft_kind (eql (elem-get bolt 4) :craft)
 				long (if craft_kind +craft_bolt_long +turret_bolt_long)
@@ -2095,7 +2126,8 @@
 				(list (list 'model (mat4x4-axes (nums-scale side (* wide +double_1/2)) (nums-scale up (* wide +double_1/2))
 						(nums-scale bway long) at))
 					(list 'lens view))
-				(list (list 'colour (if craft_kind +craft_bolt_colour +turret_bolt_colour)) (list 'eye eye)) '() bolt_files))
+				(list (list 'colour (case (elem-get bolt 4) (:craft +craft_bolt_colour) (:fighter +fighter_bolt_colour) (:t +turret_bolt_colour)))
+					(list 'eye eye) (list 'tip +double_1)) '() bolt_files))
 		bolts))
 
 (defun bolt-verts ()
@@ -2152,17 +2184,19 @@
 				(nums-scale mway +bomb_long) at)) (list 'lens view))
 			(list (list 'colour +bomb_colour) (list 'eye eye)) '() bolt_files)))
 		bombs)
-	;our orbital fire coming down, fat green streaks
+	;our orbital fire coming down, fat yellow streaks white hot at their
+	;heads
 	(each (lambda ((& & due bolts))
 			(each (lambda ((to from))
 					(bind '(head bway) (call-head to from due seconds))
 					(defq side (streak-side (nums-sub head eye) bway) up2 (vec-cross-3d bway side))
 					(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale side +strike_wide) (nums-scale up2 +strike_wide)
 							(nums-scale bway +strike_long) head)) (list 'lens view))
-						(list (list 'colour +call_colour) (list 'eye eye)) '() bolt_files)))
+						(list (list 'colour +call_colour) (list 'eye eye) (list 'tip +double_1)) '() bolt_files)))
 				bolts))
 		calls)
-	;the salvoes coming down, fat red streaks, and their marks on the floor
+	;the salvoes coming down, fat red streaks white hot at their heads, and
+	;their marks on the floor
 	(each (lambda (strike)
 			(bind '(at & al &ignore) strike)
 			(bind '(head bway) (strike-at strike seconds))
@@ -2171,7 +2205,7 @@
 			(bind '(o2 w2 u2 x2) (ring-frame al))
 			(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale side +strike_wide) (nums-scale up2 +strike_wide)
 					(nums-scale bway +strike_long) head)) (list 'lens view))
-				(list (list 'colour +strike_colour) (list 'eye eye)) '() bolt_files))
+				(list (list 'colour +strike_colour) (list 'eye eye) (list 'tip +double_1)) '() bolt_files))
 			(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale x2 +mark_radius) (nums-scale w2 +mark_radius)
 					(nums-scale u2 +double_1/10) (nums-add at (nums-scale u2 +double_1/5)))) (list 'lens view))
 				(list (list 'colour (nums-scale +mark_colour glow)) (list 'eye eye)) '() bolt_files)))
@@ -2468,7 +2502,7 @@
 	;the flight's button a filled circle while it flies, to hold it, a
 	;circle while it is held
 	(defq button (first (. *fly* :children)))
-	(. button :set_text (num-to-utf8 (if flying +sym_filled_circle +sym_circle)))
+	(. button :set_text (num-to-utf8 (if flying +sym_run_hold +sym_run_go)))
 	(def button :tip_text (if flying "hold the flight" "fly on"))
 	(.-> *window* :layout :dirty_all))
 

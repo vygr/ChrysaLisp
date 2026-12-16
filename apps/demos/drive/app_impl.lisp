@@ -419,9 +419,9 @@
 		;tools each the other toolbar colour from the last, so each stands
 		;out as a tool of its own
 		(ui-tool-bar *ride* ()
-			(ui-buttons (+sym_filled_circle) +event_ride))
+			(ui-buttons (+sym_run_hold) +event_ride))
 		;who drives: the auto pilot, the hand steering, or the hand all of it
-		(. (ui-radio-bar *mode* (+sym_auto +sym_route +sym_media_live) (:paper :paper_toolbar2)) :connect +event_mode)
+		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual +sym_media_live) (:paper :paper_toolbar2)) :connect +event_mode)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar :font :font_symbol)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
@@ -887,7 +887,7 @@
 	;the ride's button a filled circle while it goes, to hold it, a circle
 	;while it is held: not the music's play and pause
 	(defq button (first (. *ride* :children)))
-	(. button :set_text (num-to-utf8 (if riding +sym_filled_circle +sym_circle)))
+	(. button :set_text (num-to-utf8 (if riding +sym_run_hold +sym_run_go)))
 	(def button :tip_text (if riding "hold the ride" "ride on"))
 	(bar-show))
 

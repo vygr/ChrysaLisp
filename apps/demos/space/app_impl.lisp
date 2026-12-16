@@ -336,7 +336,7 @@
 	(ui-title-bar _ "Space" (+sym_close +sym_max +sym_min) +event_close)
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		;the way of flying, the auto pilot or the pointer
-		(. (ui-radio-bar *mode* (+sym_auto +sym_select)) :connect +event_mode)
+		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual)) :connect +event_mode)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))

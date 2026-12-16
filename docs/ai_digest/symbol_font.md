@@ -76,6 +76,18 @@ into what it joins. The Storage app's player is made of them. The older
 `play`, `rewind` and `play_end` are the editor's, for its macros; `pause` and
 `step` are used by Digits, Sunclock and Stores.
 
+## The demos' controls
+
+The 3D demos' toolbars, Trench, Drive, Space, Water and Flight, have
+their own: `run_hold`, an arrow stopped at a wall, while the demo runs,
+to hold it, and `run_go`, the arrow gone through the wall, while it
+is held, to run it on, the one button showing
+what a press does; `level_easy`,
+`level_normal` and `level_hard`, one, two and three chevrons, a rank; and
+who flies, `full_auto`, the arrows of `auto` round a core, all of it by
+itself, `semi_auto`, half of them over a stick, it flies and you shoot,
+and `manual`, a stick.
+
 ## To change or add one
 
 Change it in `lib/font/symbol_set.inc`, look at it with `symbols -p

@@ -94,7 +94,7 @@
 	;beat
 	target_colour (vec3 1.0 0.16 0.06) green_colour (vec3 0.15 1.0 0.3) target_half 0.7 target_bright 1.8 target_beat 4.0
 	;the bolts' light, how far it reaches, the craft's and a turret's colour
-	bolt_reach 12.0 craft_bolt (vec3 0.35 1.0 0.85) turret_bolt (vec3 1.0 0.25 0.12))
+	bolt_reach 12.0 craft_bolt (vec3 0.3 0.6 1.0) turret_bolt (vec3 1.0 0.25 0.12))
 
 ;the light of a bolt on a place of its normal, the craft's or a turret's
 (defun bolt_light :vec3 (:vec4 b :vec3 p n)

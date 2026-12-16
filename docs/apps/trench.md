@@ -135,7 +135,7 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   0.8 s later, 150 m ahead at least and within 0.7 of that to the side,
   `(call-seen?)`, else it only sparks; the last band taken, or a bomb
   landing near while it would be seen, calls it down, `(orbit-call)`, its
-  bands gone: four green bolts from 1 km up and 300 m aside that bring it
+  bands gone: four yellow bolts, white hot at their heads, from 1 km up and 300 m aside that bring it
   down as a bomb does, once called, seen or not as it lands. One passed
   with bands taken and none called has them back once it is behind. The rest stand, a bolt ending on them as on a wall. Its last
   hit, or a bomb within 70 m, blows a target up: a flash eight times a
@@ -266,7 +266,14 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   crosses it, over the face past the buildings ahead, 600 m on, each a
   thing that crosses from its roof down; they turn more stiffly than the
   craft, and one that would still be in a building is lifted over its
-  roof. They fire at the craft while they can see it, and are heard
+  roof. They fire at the craft from 900 m in while they can see it,
+  green bolts, the craft's blue and the turrets' red, all white hot at
+  their heads, each aimed at a
+  point 25 to 50 m straight on ahead of the craft, where that will be as
+  the bolt gets there, round the ring, so wherever the fighter is, left,
+  right, above or below, its bolt cuts across the craft's sight in front
+  of it, `(fighter-aim)`, one in eight at the craft itself; they are
+  heard
   coming, each its fly-by; shot or caught by a bomb one goes up in a great
   blast, `(fighter-burst)`, its fly-by cut off.
 

@@ -271,7 +271,21 @@
 		(list "unpin" (cat (s-loop 5 3 11 3 11 9 14 13 2 13 5 9) (s-line 8 13 8 21)
 				(s-line 17.5 2.5 22 7) (s-line 22 2.5 17.5 7)))
 		;a figure eight on its side, for what goes round it, Flight's eight
-		(list "infinity" s_infinity)))
+		(list "infinity" s_infinity)
+		;a demo run on, an arrow gone through a wall, and held, the arrow
+		;stopped at the wall
+		(list "run_go" (cat (s-arrow 2 12 21 12) (s-box 8 4 11 20)))
+		(list "run_hold" (cat (s-arrow 3 12 14 12) (s-box 18 4 21 20)))
+		;how hard, one, two or three chevrons, a rank
+		(list "level_easy" (s-line 6 14.5 12 8.5 18 14.5))
+		(list "level_normal" (cat (s-line 6 12 12 6 18 12) (s-line 6 18 12 12 18 18)))
+		(list "level_hard" (cat (s-line 6 9.5 12 3.5 18 9.5) (s-line 6 15 12 9 18 15) (s-line 6 20.5 12 14.5 18 20.5)))
+		;who flies: all of it by itself, the arrows of auto round a core; by
+		;itself with you on the stick, half the arrows over a stick; and you,
+		;a stick
+		(list "full_auto" (cat (s-arc-arrow 12 12 9 160 20) (s-arc-arrow 12 12 9 340 200) (s-disc 12 12 3.2)))
+		(list "semi_auto" (cat (s-arc-arrow 12 12 9 160 20) (s-line 12 21 12 15) (s-disc 12 12.5 2.6) (s-line 7 21 17 21)))
+		(list "manual" (cat (s-rrect 5 17 19 21 1.5) (s-line 12 17 12 9.5) (s-disc 12 6.5 3.2)))))
 
 ;;;;;;;;;;;;
 ; the themes
