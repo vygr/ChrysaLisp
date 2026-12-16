@@ -15,12 +15,14 @@
 ;	input, (name type default min max)
 ;	const and global, (name type expr)
 ;	func, (name type ((name type) ...) block)
-;	stage, (kind attrs varyings textures buffers instances mips), kind is
+;	stage, (kind attrs varyings textures buffers instances mips seen),
+;	kind is
 ;	:pixel, :vertex, :func or :kernel, an attr and a varying are (name
 ;	type), a texture is (name), a buffer is (name type access), access
 ;	:read or :write, instances how many of the attrs, the last, are
 ;	each instance's, not each vertex's, (definstance), and mips a bit
-;	for each texture read filtered, (deftexture name :mip)
+;	for each texture read filtered, (deftexture name :mip), seen :t for
+;	a pixel shader seen through, (defseen)
 ;
 ;a file with no main is not a shader, it is functions, kind :func. Each
 ;can be made into a native function that Lisp calls, with numbers,
@@ -90,7 +92,7 @@
 	*sh_others* '(not float int pow atan2 clamp mix dot cross length normalize reflect texture elem-get jitter)
 	;of ints, and >> keeps the sign, as a GPU's does
 	*sh_bits* '(logand logior logxor << >>)
-	*sh_words* '(definput defconst defglobal defattr definstance defvarying deftexture defbuffer defun
+	*sh_words* '(definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defun
 		defq setq if when cond progn for break return elem-set))
 
 (defun sh-err (msg form)
@@ -163,6 +165,15 @@
 	;pixels round a place. The rest are read the one pixel a place is in
 	(defq stage (elem-get program 4))
 	(if (> (length stage) 6) (elem-get stage 6) 0))
+
+(defun shader-seen (program)
+	; (shader-seen program) -> :t | :nil
+	;is a pixel shader seen through, (defseen): on the GPU what it draws is
+	;hidden by what is nearer, drawn before, but hides nothing drawn after
+	;it, so specks seen through, a trail, blend whichever order they are
+	;drawn in, back to front or front to back
+	(defq stage (elem-get program 4))
+	(if (> (length stage) 7) (elem-get stage 7)))
 
 (defun shader-buffers (program)
 	; (shader-buffers program) -> ((name type access) ...)
@@ -688,7 +699,7 @@
 	;function gives and takes. No body is read or checked, and the consts
 	;and globals are :lazy. (shader-full) reads the rest when it is wanted.
 	(defq syms (list) funcs (list) inputs (list) consts (list) globals (list)
-		attrs (list) instances (list) varyings (list) textures (list) mips 0 buffers (list) sets_varying :nil
+		attrs (list) instances (list) varyings (list) textures (list) mips 0 seen :nil buffers (list) sets_varying :nil
 		const_only :nil ret_type :nil loop_depth 0)
 	(each (lambda (form)
 			(unless (and (list? form) (nempty? form)) (sh-err "not a declaration" form))
@@ -740,6 +751,10 @@
 					(if (= n 2) (setq mips (logior mips (<< 1 (length textures)))))
 					(push syms (list name :texture :texture (length textures)))
 					(push textures (list name)))
+				((eql op 'defseen)
+					;a pixel shader seen through, (shader-seen)
+					(unless (= n 0) (sh-err "wrong number of args" form))
+					(setq seen :t))
 				((eql op 'defbuffer)
 					;an array of a kernel, of 32 bit floats or ints, that it reads,
 					;or reads and writes, given beside the inputs
@@ -820,9 +835,10 @@
 	(when (eql kind :pixel)
 		(if (nempty? attrs) (sh-err "a pixel shader has no attrs" (first (first attrs))))
 		(if sets_varying (sh-err "a pixel shader can not set a varying" 'main)))
+	(and seen (nql kind :pixel) (sh-err "only a pixel shader is seen through" 'defseen))
 	(if head_only
-		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers instance_count mips) :nil :nil :nil)
-		(list inputs consts globals funcs (list kind attrs varyings textures buffers instance_count mips) (shader-key (str forms)) :nil :nil)))
+		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers instance_count mips seen) :nil :nil :nil)
+		(list inputs consts globals funcs (list kind attrs varyings textures buffers instance_count mips seen) (shader-key (str forms)) :nil :nil)))
 
 (defun shader-read (stream)
 	; (shader-read stream) -> forms

@@ -576,6 +576,10 @@ struct Pair
 	// goes, not over what is there. What a frame that is all a pixel shader
 	// is drawn with, and it can be drawn some rows at a time
 	Uint8 flat;
+	// seen through: hidden by what is nearer, drawn before, but its depth
+	// not kept, so it hides nothing drawn after it, and specks seen through
+	// blend whichever order they are drawn in
+	Uint8 seen;
 };
 
 // the pair that kept the last draw from being drawn, still being built, for
@@ -665,7 +669,7 @@ static int SDLCALL build_pair(void *data)
 		if (!pair->flat)
 		{
 			info.depth_stencil_state.enable_depth_test = true;
-			info.depth_stencil_state.enable_depth_write = true;
+			info.depth_stencil_state.enable_depth_write = !pair->seen;
 			info.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;
 			info.target_info.has_depth_stencil_target = true;
 			info.target_info.depth_stencil_format = tris_depth;
@@ -723,6 +727,7 @@ void *host_gpu_pair_create(const char *vertex, uint64_t vertex_size, const char 
 	pair->num_attrs = layout[0] > max_pair_attrs ? max_pair_attrs : layout[0];
 	pair->cull = layout[1] & 3;
 	pair->flat = (layout[1] & 4) ? 1 : 0;
+	pair->seen = (layout[1] & 8) ? 1 : 0;
 	auto textures = layout[2 + layout[0]];
 	pair->num_textures = textures > max_pair_textures ? max_pair_textures : textures;
 	auto instance = layout[3 + layout[0]];

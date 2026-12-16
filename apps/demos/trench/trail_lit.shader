@@ -9,6 +9,9 @@
 
 (import "lib/gpu/shaders/noise.shader")
 
+;seen through, so specks blend whichever order they are drawn in
+(defseen)
+
 ;its colour, and how much of what is behind it it hides at its middle
 ;when new
 (definput :vec3 hot)

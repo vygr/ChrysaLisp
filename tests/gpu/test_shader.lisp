@@ -67,6 +67,15 @@
 (assert-list-eq "decimal literals" '("0.0010" "-43758.5453" "3.1415926535898" "7.0")
 	(map (# (third (third %0))) (second prog)))
 
+;a pixel shader seen through, (defseen), and one not
+(assert-eq "seen through" :t (shader-seen (sh-src "(defseen)" "(defun main :vec4 (:vec2 frag) (return (vec4 1.0)))")))
+(assert-eq "not seen through" :nil (shader-seen (sh-main "(return (vec4 1.0))")))
+(assert-error "only a pixel shader is seen through"
+	(sh-src "(defseen)" "(defvarying :float v)" "(defun main :vec4 () (setq v 1.0) (return (vec4 1.0)))")
+	{Shader, only a pixel shader is seen through !})
+(assert-error "defseen takes nothing" (sh-src "(defseen 1)" "(defun main :vec4 (:vec2 frag) (return (vec4 1.0)))")
+	{Shader, wrong number of args !})
+
 ;types of the ops
 (defun sh-local-type (program)
 	;the type of the first local of main

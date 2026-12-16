@@ -150,6 +150,14 @@ as there are: `(definput :vec3 sun daylight)`, a function's `(:vec3 p n
 * `(deftexture name [:mip])`. A picture a pixel shader reads from, read
   filtered with `:mip`, see Textures below. A vertex shader has none.
 
+* `(defseen)`. A pixel shader seen through, a speck of a trail, a grain
+  of dust: on the GPU what it draws is hidden by what is nearer and drawn
+  before it, but its depth is not kept, so it hides nothing drawn after
+  it, and specks seen through blend whichever order they are drawn in,
+  back to front or front to back, `(shader-seen)`. Without it a speck
+  drawn first and nearer cuts off the parts of those behind it drawn
+  after, each a disc of its own. A vertex shader is never seen through.
+
 All of them share one set of names, the shader's and its imports': a
 function can not be called what an input, a constant or a varying is, nor
 the other way, `name is already in use`. In a render's GPU child that error

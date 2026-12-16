@@ -346,6 +346,10 @@
 	trail :nil +mesh_trail 40 +trail_life (n2d 0.6) +trail_size (n2d 0.9) +trail_pixels +double_3 +trail_most +double_1
 	trail_files (list +particle_vertex (cat *app_root* "trail_lit.shader"))
 	+trail_colour (doubles (n2d 0.55) (n2d 0.75) +double_1)
+	;the bomb's motor's trail, the fighters' but half as long, its specks
+	;so close they make one line however far off it is seen, and so many a
+	;frame at most
+	bomb_trail :nil +bomb_trail_life (* +trail_life +double_1/2) +bomb_trail_apart (* +trail_size +double_1/2) +bomb_trail_most 24
 	fighters (list) +mesh_fighter 9 fighter_had :nil next_wave (const (n2d 14)) +wave_every (n2d 22) +wave_more (n2d 10)
 	+fighter_from (n2d 3000) +fighter_apart (n2d 80) +fighter_speed (n2d 120) +weave_across +double_7 +weave_rate (n2d 1.3)
 	+weave_depth +double_8 +weave_depth_rate (n2d 0.9) +fighter_mid (n2d 18)
@@ -1291,7 +1295,11 @@
 				(sounds-play sounds "launch" craft eye right))))
 	;each on its arc, (bomb-arc), never steered: it lands where it was
 	;aimed, the port missed as easily as anything, unless it meets
-	;something on the way
+	;something on the way; its motor's trail as the fighters' are, specks
+	;left behind its tail, +bomb_trail_apart, so as many a frame as it
+	;goes that far, back along its arc to where it was the frame before,
+	;each born as it was there
+	(defq puffs (list))
 	(setq bombs (filter (lambda (b)
 			(bind '(& & born & to from vel0 fall took) b)
 			(defq t (- seconds born) at (nums-add from (nums-add (nums-scale vel0 t) (nums-scale fall (* +double_1/2 t t)))))
@@ -1300,8 +1308,17 @@
 				((or (< (vec-length (nums-sub at port)) +port_hit)
 						(ring-solid? at) (crossed? at) (building-at at) (bomb-close? at seconds))
 					(bomb-burst at seconds eye right) :nil)
-				((elem-set b 0 at) (elem-set b 1 (nums-add vel0 (nums-scale fall t))))))
-		bombs)))
+				(:t (elem-set b 0 at) (elem-set b 1 (defq vel (nums-add vel0 (nums-scale fall t))))
+					(defq n (max 1 (min +bomb_trail_most (n2i (/ (* (vec-length vel) dt) +bomb_trail_apart)))) back (/ dt (n2d n)))
+					(times n
+						(defq b_t (- t (* back (n2d (!)))) b_vel (nums-add vel0 (nums-scale fall b_t)))
+						(push puffs (particle-piece
+							(nums-sub (nums-add from (nums-add (nums-scale vel0 b_t) (nums-scale fall (* +double_1/2 b_t b_t))))
+								(nums-scale (vec-norm b_vel) +bomb_long))
+							(const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_0 +double_0 +double_1))
+							+double_0 +trail_size (- seconds (* back (n2d (!))))))))))
+		bombs))
+	(if (nempty? puffs) (. bomb_trail :add 0 seconds puffs)))
 
 (defun called? (k j)
 	; (called? k j) -> :t | :nil
@@ -2169,7 +2186,7 @@
 
 (defun port-draws (view eye seconds)
 	; (port-draws view eye seconds) -> draws
-	;the bombs, each a fat orange streak, and the port's heart glowing,
+	;the bombs, each a fat orange streak white hot at its tail, its motor, and the port's heart glowing,
 	;pulsing, till it is hit
 	(defq out (list))
 	(each (lambda ((at vel born turn_way &ignore))
@@ -2182,7 +2199,7 @@
 			side (nums-add (nums-scale side0 sc) (nums-scale up0 ss)) up (nums-sub (nums-scale up0 sc) (nums-scale side0 ss)))
 		(push out (list +mesh_bomb (list (list 'model (mat4x4-axes (nums-scale side +bomb_wide) (nums-scale up +bomb_wide)
 				(nums-scale mway +bomb_long) at)) (list 'lens view))
-			(list (list 'colour +bomb_colour) (list 'eye eye)) '() bolt_files)))
+			(list (list 'colour +bomb_colour) (list 'eye eye) (list 'tip +double_-1)) '() bolt_files)))
 		bombs)
 	;our orbital fire coming down, fat yellow streaks white hot at their
 	;heads
@@ -2461,6 +2478,9 @@
 		(. trail :draws seconds
 			(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +trail_pixels))
 			(list (list 'hot +trail_colour) (list 'most +trail_most)) '() trail_files)
+		(. bomb_trail :draws seconds
+			(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +trail_pixels))
+			(list (list 'hot +trail_colour) (list 'most +trail_most)) '() trail_files)
 		;the bolts, added to what is behind them, the bomb and the port's
 		;glow
 		(bolt-draws view eye pixel seconds) (port-draws view eye seconds))
@@ -2600,7 +2620,7 @@
 	(. render :mesh +mesh_spark (particle-streak-mesh) +particle_vertex)
 	(setq debris (Particles (list +mesh_shard +mesh_spark) +debris_life))
 	(. render :mesh +mesh_trail (particle-speck-mesh) +particle_vertex)
-	(setq trail (Particles (list +mesh_trail) +trail_life))
+	(setq trail (Particles (list +mesh_trail) +trail_life) bomb_trail (Particles (list +mesh_trail) +bomb_trail_life))
 	(. render :mesh +mesh_grain (particle-speck-mesh) +particle_vertex)
 	(setq grains (Particles (list +mesh_grain) +grain_life) rock_dust (Particles (list +mesh_grain) +dust_life))
 	(setq sky_map (. (shader-strip-picture (canvas-load "lib/gpu/data/space_sky.cpm"

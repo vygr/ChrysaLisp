@@ -10,6 +10,9 @@
 
 (import "lib/gpu/shaders/noise.shader")
 
+;seen through, so grains blend whichever order they are drawn in
+(defseen)
+
 ;the light
 (definput :vec3 sun_light pillars_light)
 

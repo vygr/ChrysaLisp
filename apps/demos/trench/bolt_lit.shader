@@ -7,13 +7,13 @@
 ; beam, keeps its hue. A bolt in flight, tip 1, is white hot at its
 ; head, the front of the box, fading to its colour along to its tail,
 ; whichever way it is seen, with a little of the white where it faces
-; the eye.
+; the eye; the bomb, tip -1, at its tail, its motor.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
 
-;its colour, and the eye; 1 if a bolt in flight, white at its head, 0
-;all else the box is
+;its colour, and the eye; 1 if a bolt in flight, white at its head, -1
+;white at its tail, 0 all else the box is
 (definput :vec3 colour eye)
 (definput :float tip)
 
@@ -24,5 +24,7 @@
 	(defq most (max (max (:x colour) (:y colour)) (:z colour))
 		hot (mix (* colour 1.3) (vec3 1.0) (* most most most most)))
 	(defq white (* face face))
-	(if (> tip 0.0) (setq white (max (ease -0.35 0.0 (:z local)) (* 0.25 white))))
+	(cond
+		((> tip 0.0) (setq white (max (ease -0.35 0.0 (:z local)) (* 0.25 white))))
+		((< tip 0.0) (setq white (max (- 1.0 (ease -1.0 -0.65 (:z local))) (* 0.25 white)))))
 	(vec4 (min (mix (* colour 1.3) hot white) (vec3 1.0)) 1.0))
