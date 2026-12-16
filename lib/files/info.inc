@@ -343,7 +343,7 @@
 
 (defun files-all-vp-source ()
 	; (files-all-vp-source) -> ordered_files
-	(tsort (files-all "." '(".vp") 2) (const files-depends)))
+	(tsort (files-all-source '(".vp") 2) (const files-depends)))
 
 (defun database-stale? (cache_file lib_file vp_files)
 	;the time of a file is to the second. A source written in the second
@@ -362,7 +362,7 @@
 				;the methods are declared in the class.inc files, which are not
 				;among the .vp: one changed is as much a reason to read it all again
 				(if (or forced (database-stale? +class_db_file +lib_file
-							(cat vp_files (files-all "." '("class.inc") 2))))
+							(cat vp_files (files-all-source '("class.inc") 2))))
 					(build-and-save-databases vp_files))
 				(tree-load (file-stream +class_db_file)))
 			:nil)))

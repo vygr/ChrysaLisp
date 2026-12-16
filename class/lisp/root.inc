@@ -1832,6 +1832,15 @@
 	; (abi) -> sym
 	(sym (second (split (pii-host) " "))))
 
+;where the source of what is built lies: the top folders of the tree that
+;hold its .vp files and the .inc files they include, and the only ones the
+;make, the source info of lib/files/info.inc and the reference documents
+;look in for them, (files-all-source) of lib/files/files.inc. What an app
+;keeps or fetches, cache/ and downloads/, media, documents and tests are
+;never listed for source, whatever they come to hold. A new top folder of
+;source is named here
+(defq +source_roots ''("./apps" "./class" "./gui" "./lib" "./service" "./sys"))
+
 (defun within-compile-env (_f)
 	; (within-compile-env lambda)
 	(defq *compile_env* (env-resize 1999))

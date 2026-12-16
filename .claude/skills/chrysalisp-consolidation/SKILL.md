@@ -212,6 +212,17 @@ How:
 	turns. Slower in the control by as much: position, not the change.
 	56 bytes did it to `(pfind)` and `(case)` on the Pi 4, 2026-12-16.
 
+*	**A clean copy of the same source,** when a figure is worse than the
+	record and no change accounts for it. The tree a figure is taken in
+	holds more than source: what its apps keep under `cache/`, what
+	tests left in `tests/scratch`. Copy the source and `obj/` alone to
+	`/tmp`, time the two by turns, and delete the copy. `make all
+	platforms` was 0.14 seconds in a clone of 35,000 files and 0.08 in a
+	copy of the same source, 2026-12-16: the make listed `cache/`,
+	19,000 files, for source. It lists only `+source_roots` of
+	`class/lisp/root.inc` since; a tool that looks for source takes its
+	files by `(files-all-source)`, never `(files-all ".")`.
+
 *	**Many keys, not one,** for a bench of a hash table. One name's time
 	is its bucket's neighbours, and a change to the number of buckets
 	gives it others: `(sym str)` of one name 18% slower on the Pi 4, of

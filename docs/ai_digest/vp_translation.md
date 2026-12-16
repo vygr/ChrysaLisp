@@ -722,14 +722,22 @@ again, and one written in the second the keep is saved is not kept at all.
 
 What a make does before it knows there is nothing to do is kept as well:
 
-* The source files of the tree. A walk of it lists 3,000 files to find the
-  500 that matter. What each folder holds, its folders and its `.vp` and
-  `.inc` files, is kept in `obj/make_walk` with the folder's age, which moves
-  when something is put in it, taken out or named again. A make asks each
-  folder its age and lists only one whose age is not the one kept, so a new
-  file anywhere is found by the next make, and nothing is listed when no
-  folder has changed. A folder listed in the second it was last changed is
-  not kept. `all` lists every folder.
+* The source files of the tree. A make looks for them in the folders named
+  to hold them and in no other, `+source_roots` of `class/lisp/root.inc`:
+  `apps`, `class`, `gui`, `lib`, `service` and `sys`. What an app keeps
+  or fetches, media, documents and tests are never listed, whatever
+  they come to hold; a new top folder of source is added to that list.
+  The source info of `lib/files/info.inc`, `make docs`, `includes` and
+  the lint's scan of the `.vp` files look in the same folders,
+  `(files-all-source)` of `lib/files/files.inc`. A walk of the roots lists
+  1,300 files to find the 800 that matter. What each folder holds, its
+  folders and its `.vp` and `.inc` files, is kept in `obj/make_walk` with
+  the folder's age, which moves when something is put in it, taken out or
+  named again. A make asks each folder its age and lists only one whose
+  age is not the one kept, so a new file anywhere under the roots is found
+  by the next make, and nothing is listed when no folder has changed. A
+  folder listed in the second it was last changed is not kept. `all` lists
+  every folder under the roots.
 
 * The functions the tree makes, which a boot image takes its own from. To
   work them out every class is declared and the lines of every file that

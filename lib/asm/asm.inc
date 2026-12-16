@@ -180,45 +180,47 @@
 ; make system
 ;;;;;;;;;;;;;
 
-;what is kept of the folders of the tree, each with its age, the folders
-;in it and its source files, those that end .vp or .inc
+;what is kept of each folder under the source roots, +source_roots of
+;class/lisp/root.inc, its age, the folders in it and its source files,
+;those that end .vp or .inc
 (defq +make_walk "obj/make_walk")
 
 (defun walk-tree (&optional force)
 	; (walk-tree [force]) -> paths
-	;the source files of the tree, every .vp and .inc file, in the order a
-	;walk of it has them. A walk lists every folder, 3,000 files to find the
-	;500 that matter, and was 4.5 ms of every make on the M4 and 15 on a Pi
-	;4, half of a make with nothing to do. So what each folder holds is
-	;kept, +make_walk, with the folder's age, which moves when something is
-	;put in it, taken out or named again: a make asks each folder its age
-	;and lists only one whose age is not the one kept. A new file anywhere
-	;is found by the next make, with nothing to be told. A folder listed in
-	;the second it was last changed is not kept, more may come in that
-	;second. With force every folder is listed. Not what is built, nor this
-	;machine's store, nor tests/scratch, whose files are never source and
-	;whose age moves at every test run, nor a folder whose name begins
-	;with a dot
+	;the source files of what is built, every .vp and .inc file under
+	;+source_roots, in the order a walk of them has them. No other folder
+	;is looked at: what the apps keep and fetch, cache/ and downloads/,
+	;was 19,000 files on a machine the demos had run on, and 50 ms of
+	;every make that lists every folder, as much as the rest of it; and
+	;media/, docs/, tests/, what is built and a machine's store hold none
+	;of its source. What each folder holds is kept, +make_walk, with the
+	;folder's age, which moves when something is put in it, taken out or
+	;named again: a make asks each folder its age and lists only one whose
+	;age is not the one kept, where to list them all was 4.5 ms of every
+	;make on the M4 and 15 on a Pi 4, half of a make with nothing to do. A
+	;new file anywhere under the roots is found by the next make, with
+	;nothing to be told. A folder listed in the second it was last changed
+	;is not kept, more may come in that second. With force every folder
+	;under the roots is listed. Not a folder whose name begins with a dot
 	(defq kept (if force (env 1) (manifest-load +make_walk)) seen (env 401)
-		now (/ (pii-time) 1000000) stack (list ".") paths (list) dirty :nil)
+		now (/ (pii-time) 1000000) stack (cat +source_roots) paths (list) dirty :nil)
 	(while (defq dir (pop stack))
-		(unless (or (starts-with "./obj" dir) (starts-with "./storage" dir) (starts-with "./tests/scratch" dir))
-			(defq k (sym dir) a (age dir) was (get k kept))
-			(unless (and was (= (first was) a))
-				(defq subs (list) fs (list))
-				(each! (lambda (file type)
-						(cond
-							((or (eql type "f") (eql type "l"))
-								(if (or (ends-with ".vp" file) (ends-with ".inc" file)) (push fs file)))
-							((not (starts-with "." file)) (push subs file))))
-					(dir-list dir))
-				(def kept k (setq was (list (if (< a now) a 0) subs fs)))
-				(setq dirty :t))
-			(def seen k :t)
-			(each (# (push stack (cat dir "/" %0))) (second was))
-			(each (# (push paths (cat dir "/" %0))) (third was))))
+		(defq k (sym dir) a (age dir) was (get k kept))
+		(unless (and was (= (first was) a))
+			(defq subs (list) fs (list))
+			(each! (lambda (file type)
+					(cond
+						((or (eql type "f") (eql type "l"))
+							(if (or (ends-with ".vp" file) (ends-with ".inc" file)) (push fs file)))
+						((not (starts-with "." file)) (push subs file))))
+				(dir-list dir))
+			(def kept k (setq was (list (if (< a now) a 0) subs fs)))
+			(setq dirty :t))
+		(def seen k :t)
+		(each (# (push stack (cat dir "/" %0))) (second was))
+		(each (# (push paths (cat dir "/" %0))) (third was)))
 	(when dirty
-		;folders that have gone are forgotten
+		;folders that have gone, or are no longer walked, are forgotten
 		(each (lambda ((k &ignore)) (unless (get k seen) (undef kept k))) (tolist kept))
 		(manifest-save kept +make_walk))
 	(map (# (slice %0 2 -1)) paths))

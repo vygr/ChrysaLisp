@@ -1053,8 +1053,8 @@ Against the tree as the mask left it, turn about:
 
 The 65 lines of the map benchmarks, as one figure, are 6% faster on the M4
 and 9% on the Pi 4. A symbol found three lambdas up went from 8.4 ns to 6.1
-on the M4. A symbol of the boot environment went from 200 ns to 145 on the Pi
-4. `(. obj :method)` went from 57 ns to 47 on the x64.
+on the M4. A symbol of the boot environment went from 200 ns to 145 on the
+Pi 4. `(. obj :method)` went from 57 ns to 47 on the x64.
 
 ### One loop, three speeds
 

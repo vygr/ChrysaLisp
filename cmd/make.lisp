@@ -242,7 +242,7 @@
 	;scan for Lisp functions, macros, classes, ffi and keys info
 	(defq docs_map (string-stream ""))
 	(defq lisp_files (sanitize (cat
-				(files-all "." '("lisp.inc" "actions.inc") 2)
+				(files-all-source '("lisp.inc" "actions.inc") 2)
 				(files-all "./lib" '(".inc") 2)
 				;each service's calls for those that use it
 				(files-all "./service" '("app.inc") 2)

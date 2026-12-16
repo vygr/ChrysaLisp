@@ -1459,7 +1459,7 @@
 								((not had) (. *vp_plus* :insert name (list file)))
 								((not (find file had)) (push had file))))
 						(plus-made (first (tree-read in))))))
-			(files-all "." '(".vp"))))
+			(files-all-source '(".vp"))))
 	*vp_plus*)
 
 (defun check-vpname (file top)

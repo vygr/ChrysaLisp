@@ -32,6 +32,12 @@
 		(map (# (slice %0 cut_start cut_end)) paths)
 		paths))
 
+(defun files-all-source (&optional exts cut_start cut_end)
+	; (files-all-source [exts cut_start cut_end]) -> paths
+	;the source files of what is built, (files-all) of each of the source
+	;roots, +source_roots of class/lisp/root.inc, and of no other folder
+	(reduce (# (cat %0 (files-all %1 exts cut_start cut_end))) +source_roots (list)))
+
 (defun files-dirs (paths)
 	; (files-dirs paths) -> paths
 	;return all the dir paths
@@ -103,5 +109,5 @@
 				'("class/lisp/root.inc")))) files)
 
 ;module
-(export-symbols '(files-all files-dirs files-all-depends files-depends files-scan +scan_kinds))
+(export-symbols '(files-all files-all-source files-dirs files-all-depends files-depends files-scan +scan_kinds))
 (env-pop)

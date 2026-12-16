@@ -277,7 +277,7 @@
 								(if (or (eql kind "def-class") (not (starts-with "lib/asm/" file)))
 									(. defs_map :insert name file)))
 							(with-read-lock file (files-scan file :nil +defs_heads))))
-					(files-all "." '("class.inc") 2))
+					(files-all-source '("class.inc") 2))
 
 				(setq opt_d (list))
 				(. defs_map :each (# (push opt_d (cat "[" %0 "|" %1 "]"))))
