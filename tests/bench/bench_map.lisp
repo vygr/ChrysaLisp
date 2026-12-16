@@ -1,6 +1,6 @@
 ;maps and sets: a thing put in, found and taken out, of each kind there is,
 ;with a symbol for a key and with a str
-(defq bm_n 1000000 bm_keys (map! (# (sym (cat "bm_key_" (str (!))))) '() 0 64)
+(defq bm_n 100000 bm_keys (map! (# (sym (cat "bm_key_" (str (!))))) '() 0 64)
 	bm_strs (map! (# (cat "bm_str_" (str (!)))) '() 0 64)
 	bm_key (elem-get bm_keys 37) bm_str (elem-get bm_strs 37)
 	bm_fmap (Fmap 31) bm_emap (Emap 31) bm_lmap (Lmap) bm_fset (Fset 31)
@@ -21,7 +21,7 @@
 (bench "(. fmap :insert sym num), one that is there" bm_n (times bm_n (. bm_fmap :insert bm_key 1)))
 (bench "(pinsert pmap sym num), one that is there" bm_n (times bm_n (pinsert bm_pmap bm_key 1)))
 (bench "(def env sym num), one that is there" bm_n (times bm_n (def bm_env bm_key 1)))
-(bench "an Fmap made, 64 put in it, each" (* 64 10000)
-	(times 10000 (defq m (Fmap 31)) (each (# (. m :insert %0 1)) bm_keys)))
-(bench "(. fmap :each), 64 in it, each" (* 64 20000)
-	(times 20000 (. bm_fmap :each (lambda (k v)))))
+(bench "an Fmap made, 64 put in it, each" (* 64 1000)
+	(times 1000 (defq m (Fmap 31)) (each (# (. m :insert %0 1)) bm_keys)))
+(bench "(. fmap :each), 64 in it, each" (* 64 2000)
+	(times 2000 (. bm_fmap :each (lambda (k v)))))

@@ -17,7 +17,7 @@
 		(bind '(canvas paths y) (bf-line len))
 		(bench (cat "a line of " (str len) " characters, soft, non zero, each character") (* runs len)
 			(times runs (.-> canvas (:set_color +argb_white) (:fpoly 0.0 y +winding_none_zero paths)))))
-	'(5 20 80 400 1000) '(2000 1000 400 100 40))
+	'(5 20 80 400 1000) '(200 100 40 10 4))
 
 (bench "the paths of 80 characters made, each character" (* 2000 80)
 	(times 2000 (font-glyph-paths bf_font (slice bf_text 0 80))))
@@ -28,19 +28,19 @@
 	bf_box (list (path 56.0 56.0 456.0 56.0 456.0 456.0 56.0 456.0)))
 (each (lambda (name flags)
 		(. bf_canvas :set_canvas_flags flags)
-		(bench (cat "a disc of 400 across, " name ", odd even") 500
-			(times 500 (.-> bf_canvas (:set_color +argb_white) (:fpoly 0.0 0.0 +winding_odd_even bf_disc))))
-		(bench (cat "a disc of 400 across, " name ", non zero") 500
-			(times 500 (.-> bf_canvas (:set_color +argb_white) (:fpoly 0.0 0.0 +winding_none_zero bf_disc))))
-		(bench (cat "a box of 400 across, " name ", odd even") 500
-			(times 500 (.-> bf_canvas (:set_color +argb_white) (:fpoly 0.0 0.0 +winding_odd_even bf_box)))))
+		(bench (cat "a disc of 400 across, " name ", odd even") 50
+			(times 50 (.-> bf_canvas (:set_color +argb_white) (:fpoly 0.0 0.0 +winding_odd_even bf_disc))))
+		(bench (cat "a disc of 400 across, " name ", non zero") 50
+			(times 50 (.-> bf_canvas (:set_color +argb_white) (:fpoly 0.0 0.0 +winding_none_zero bf_disc))))
+		(bench (cat "a box of 400 across, " name ", odd even") 50
+			(times 50 (.-> bf_canvas (:set_color +argb_white) (:fpoly 0.0 0.0 +winding_odd_even bf_box)))))
 	'("hard" "soft") (list 0 +canvas_flag_antialias))
 
 ;the box fill, :fbox, a row at a time to the span with no :fpoly: one
 ;big box, and many small ones, where the span is called for few pixels
 (. bf_canvas :set_canvas_flags 0)
-(bench "a box of 400 across, :fbox" 500
-	(times 500 (.-> bf_canvas (:set_color +argb_white) (:fbox 56 56 400 400))))
+(bench "a box of 400 across, :fbox" 50
+	(times 50 (.-> bf_canvas (:set_color +argb_white) (:fbox 56 56 400 400))))
 (bench "boxes of 4 across, :fbox, each box" (* 50 1024)
 	(times 50 (. bf_canvas :set_color +argb_white)
 		(each! (# (. bf_canvas :fbox (* 16 (logand (!) 31)) (* 16 (>> (!) 5)) 4 4)) '() 0 1024)))
@@ -64,12 +64,12 @@
 (each (lambda (name flags)
 		(. bf_canvas :set_canvas_flags flags)
 		(. bf_canvas :set_linear 56.0 56.0 456.0 456.0 bf_stops)
-		(bench (cat "a disc of 400 across, " name ", a linear gradient") 500
-			(times 500 (. bf_canvas :fpoly 0.0 0.0 +winding_odd_even bf_disc)))
-		(bench (cat "a box of 400 across, " name ", :fbox, a linear gradient") 500
-			(times 500 (. bf_canvas :fbox 56 56 400 400)))
+		(bench (cat "a disc of 400 across, " name ", a linear gradient") 50
+			(times 50 (. bf_canvas :fpoly 0.0 0.0 +winding_odd_even bf_disc)))
+		(bench (cat "a box of 400 across, " name ", :fbox, a linear gradient") 50
+			(times 50 (. bf_canvas :fbox 56 56 400 400)))
 		(. bf_canvas :set_radial 256.0 256.0 200.0 bf_stops)
-		(bench (cat "a disc of 400 across, " name ", a radial gradient") 500
-			(times 500 (. bf_canvas :fpoly 0.0 0.0 +winding_odd_even bf_disc))))
+		(bench (cat "a disc of 400 across, " name ", a radial gradient") 50
+			(times 50 (. bf_canvas :fpoly 0.0 0.0 +winding_odd_even bf_disc))))
 	'("hard" "soft") (list 0 +canvas_flag_antialias))
 (. bf_canvas :set_color +argb_white)

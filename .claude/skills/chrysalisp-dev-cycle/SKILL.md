@@ -92,6 +92,25 @@ marked mandatory apply to every session.
 	the file it saves to: `bench -s before.txt tests/bench/bench_x.lisp`,
 	never the module path after `-s`, which it writes over.
 
+	A go is timed with nothing given way in it, so it holds its node:
+	`(bench)` calls `(task-slice)` before each go, outside what is timed,
+	and a go is kept short, under 100 ms on the Pi. `bench` says `a go of
+	N ms` beside one of 100 ms or more: cut its count, and ask for more
+	goes with `-r`, never a longer one. A module that held its node for
+	seconds ran out the time limits of what ran beside it (Chris,
+	2026-12-16).
+
+	On the x64 a line moves 10 to 20% with where the code lands, nothing
+	else changed: no loop or branch is aligned, a function's entry only
+	to 8 bytes, and a change of size moves all that follows it in the
+	image. Before a slower line there is believed, build the same code
+	moved a few bytes, `(goto 'l) (vp-long 0) (vp-label 'l)` after the
+	entry of the function the line runs in: a symbol found in the task's
+	map was 42 ns as built, 34 moved by 2 bytes and 43 by 26, and the old
+	code 36 (2026-12-16). The first run after a build there is hot, and
+	old against new is built in turn on the machine itself, never set
+	against figures of another session.
+
 *	**Counting VP instructions**, exact where a timer is noise (the SVG
 	blur, 2026-12-03): in the clone only, a debug host whose
 	`src/host/vp64.cpp` `NEXT` adds one to a global `vp64_icount`, and
@@ -381,6 +400,15 @@ From the machine the work is on:
 	"The code kept for this boot image is of another translator" at each
 	start, and `tests/system/test_bind_translate.lisp` fails two checks.
 	`rack -b` does both.
+
+	A `.vp` file that is not the tree's, a probe in `tests/scratch/` made
+	while a translator was being changed, is in `obj/make_<cpu>_<abi>`
+	by the id of the translator that made it and no make makes it again:
+	`natives_trans` is then never written, whatever is built, and the
+	two checks fail with nothing else wrong. Two probes left from a
+	layout experiment did it on three machines, 2026-12-16. Take such a
+	file away, its source too, from every machine it was sent to, when
+	the experiment ends, then `make all boot` and `make apps`.
 
 5.	A change to a translator, `lib/trans/`, or to what the VP means, runs
 	`tests/system/test_vp_spec.lisp` natively, on `-e` and on `-V`, and on

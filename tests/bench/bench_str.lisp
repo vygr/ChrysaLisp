@@ -1,5 +1,5 @@
 ;strs: made, cut, joined, searched and turned into other things
-(defq bs_n 1000000 bs_word "the quick brown fox" bs_long (pad "" 1000 "abcdefghij")
+(defq bs_n 100000 bs_word "the quick brown fox" bs_long (pad "" 1000 "abcdefghij")
 	bs_line "one two three four five six seven eight" bs_words (split bs_line " ")
 	bs_num 123456 bs_far (cat bs_long "(") bs_one (char-class "(") bs_three (char-class "(xy")
 	bs_space (char-class " ") bs_pad (cat (pad "" 100 " ") "x") bs_tail (cat "x" (pad "" 100 " ")) bs_spaced (cat "    " bs_line "    "))

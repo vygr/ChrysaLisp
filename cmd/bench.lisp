@@ -26,7 +26,11 @@
 
     A time is of this machine, as loaded as it is. Run them on
     a quiet one, with one node, and a change of a few percent
-    in a time of a few ns is as likely the machine as the code.")
+    in a time of a few ns is as likely the machine as the code.
+
+    Way is given to the other tasks of the node before each go,
+    never in one, so a go that waits for nothing holds its node.
+    A go of 100 ms or more is said: its count is to be cut.")
 (("-m" "--match") ,(opt-str 'opt_m))
 (("-l" "--list") ,(opt-flag 'opt_l))
 (("-r" "--runs") ,(opt-num 'opt_r))
@@ -69,7 +73,7 @@
 						(stream-flush (io-stream 'stdout))
 						(import module)
 						(defq width (+ 2 (max-length (map (const first) *bench_results*))))
-						(each (lambda ((name tenths))
+						(each (lambda ((name tenths &optional held))
 								(push saved (cat module tab name tab (str tenths)))
 								(defq then (. was :find (cat module tab name)))
 								(print "  " (rpad name width)
@@ -78,6 +82,9 @@
 									(if (and then (> then 0))
 										(cat "  " (if (>= tenths then) "+" "-")
 											(ns (/ (* (abs (- tenths then)) 1000) then)) "%")
+										"")
+									(if (and held (>= held 100000))
+										(cat "  a go of " (str (/ held 1000)) " ms")
 										"")))
 							*bench_results*)
 						(stream-flush (io-stream 'stdout)))
