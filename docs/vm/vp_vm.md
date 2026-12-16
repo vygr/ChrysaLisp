@@ -352,6 +352,7 @@ Of singles, the same with `f` for `d`:
 ```vdu
 (vp-label label)
 (vp-align align [byte])
+(vp-calign [byte])
 (vp-string string)
 (vp-cstr string)
 (vp-byte byte ...)
@@ -359,6 +360,28 @@ Of singles, the same with `f` for `d`:
 (vp-int int ...)
 (vp-long long ...)
 ```
+
+`(vp-calign)` makes the pc a whole number of the CPU's code alignment, with
+the fill byte if one is given, as `(vp-align)` does of the number it is
+given. What that alignment is the source does not say: `(code-align cpu)`,
+`lib/asm/lisp.inc`, is 32 for an x86_64 and a pointer's size for every other
+CPU, and each translator makes the op its own, so the VP of a function is one
+VP for all of them. `(def-func)` has a function's entry on it, the fill the
+offset back to the function's name, and `(def-func-end)` its length a whole
+number of it.
+
+Code that packs functions, the loader, needs that alignment as a number in a
+register. Three emitters write an add, an and and a lea of a constant, m of
+the code alignment and k more, which the translator of each CPU reads as the
+number it comes to there:
+
+```vdu
+(vp-add-ar m k rd)
+(vp-and-ar m k rd)
+(vp-lea-rar rb m k rd)
+```
+
+So `(vp-add-ar 1 -1 :r0)` then `(vp-and-ar -1 0 :r0)` rounds `:r0` up to it.
 
 ```vdu
 (vp-simd op rsv rdv)
@@ -505,7 +528,7 @@ sees a register whole, a trash list, `trace`, the translators, takes it so;
 a copy of a single, `(vp-cpy-ff)`, is of the whole register, `(cpy-dd)`. Labels are symbols, `_0` and
 on, set by `(label)` and used before or after it. The header and the
 tail are in it too, as data: `byte`, `short`, `int`,
-`long`, `string` and `align`, so that a translator makes the
+`long`, `string`, `align` and `calign`, so that a translator makes the
 layout above by doing nothing more than its instructions say.
 
 An operand is one of these, and nothing else:
@@ -518,6 +541,9 @@ An operand is one of these, and nothing else:
 
 * the distance between two places, `(- _4 *pc*)`, `(- *pc* _4)` or
 `(- _4 _2)`.
+
+* a constant of the code alignment, `(calign 1 -1)`, m of it and k more: a
+number to the translator that reads it, 31 on an x86_64 and 7 on the others.
 
 * a string, its bytes.
 

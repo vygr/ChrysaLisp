@@ -387,7 +387,7 @@ translator works on those records.
     * **`reg_map`:** the target CPU's number of each VP register, `:r0` to
       `:rsp` then `:d0` to `:d15`, a byte each.
 
-    * **A routine for each VP op:** registered with `(handler 'add-rr
+    * **A routine for each VP op:** registered with `(trans-handler 'add-rr
       'e_add_rr)` and so on. It gets its operands in `:r0` to `:r3`, the
       registers already in the CPU's numbers, and writes the native bytes
       with `emit8`, `emit16`, `emit32` or `emit64`.
@@ -423,15 +423,20 @@ translator works on those records.
 
     * This is the most intensive part. For *each* VP op in `+vp_emit_ops`
       of `lib/asm/ops.inc` (see [`vp_vm.md`](../vm/vp_vm.md)), write a
-      routine and register it with `(handler)`. One with none makes the
+      routine and register it with `(trans-handler)`. One with none makes the
       translator fail on any function that uses it.
 
     * A routine may trash `:r0` to `:r13`, never `:r14`, the state.
 
     * Write Lisp helpers that build the instruction encodings, as
-      `rv-r` and the rest in `riscv64.vp` do with `trans-emit`: the fixed
+      `rv64-r` and the rest in `riscv64.vp` do with `trans-emit`: the fixed
       fields are added up when the translator is built, the register and
       constant fields when it runs.
+
+    * Every function a translator's file defines carries its prefix,
+      `x64-`, `arm64-`, `rv64-`, `la64-`, `vp64-`, and the shared
+      driver's `trans-`. A build worker keeps the functions of one file
+      for the files it assembles after it.
 
     * A constant or an offset may be any 64 bit value: make one that does
       not fit an instruction some other way, a temp register say. Go to

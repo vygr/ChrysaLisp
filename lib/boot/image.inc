@@ -101,11 +101,19 @@
 		(progn
 			(unless (defq fobj (load (func-obj-path name)))
 				(throw "No such file !" (func-obj-path name)))
+			;its length in the image a whole number of the CPU's code
+			;alignment, dead space after its links, so the next starts on
+			;it too: its paths, which made its file one, are dropped. And
+			;:sys_load :init, the first of the image and with no paths,
+			;finds the one after it by its own end, (def-func-end)'s
+			;(vp-calign): this and that are the one figure, or no boot
 			(defq links_offset (get-short fobj +fn_header_links)
 				paths_offset (get-short fobj +fn_header_paths)
-				body (cat (char -1 +ptr_size) (char paths_offset +short_size)
+				image_len (align paths_offset (code-align *cpu*))
+				body (cat (char -1 +ptr_size) (char image_len +short_size)
 					(slice fobj +fn_header_entry links_offset))
-				links (slice fobj links_offset paths_offset))
+				links (cat (slice fobj links_offset paths_offset)
+					(pad "" (- image_len paths_offset) (char 0 +byte_size))))
 			(def *blob_map* name (list body links (func-refs fobj))))))
 
 (defun boot-image (&optional *funcs* *abi* *cpu*)
@@ -146,7 +154,9 @@
 			(elem-set blob +blob_links (apply (const cat) (push (map
 							(# (char (-
 										(+ (elem-get header_offsets (find %0 boot_funcs)) +fn_header_pathname)
-										(+ u (* (!) +ptr_size))) +ptr_size)) (elem-get blob +blob_refs)) "")))) blobs links_offsets)
+										(+ u (* (!) +ptr_size))) +ptr_size)) (elem-get blob +blob_refs))
+							;the dead space the old links ended with
+							(slice (elem-get blob +blob_links) (* (length (elem-get blob +blob_refs)) +ptr_size) -1))))) blobs links_offsets)
 	;build list of all sections of boot image
 	(defq stream (file-stream (func-obj-path 'sys/boot_image) +file_open_write)
 		blobs (push (reduce (# (push %0

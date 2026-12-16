@@ -9,16 +9,16 @@ These are not aspirations; they are the measured results of a system designed
 from first principles. This document presents the concrete evidence for these
 claims, derived directly from the system's own build and diagnostic tools.
 
-## The Anatomy of a 40ms Build: What Actually Happens
+## The Anatomy of a 50ms Build: What Actually Happens
 
-When a benchmark reports an entire operating system rebuild in **0.043 seconds
-(43 ms)** on an Apple Silicon M4 Max processor booted with 16 VP nodes, one
+When a benchmark reports an entire operating system rebuild in **0.051 seconds
+(51 ms)** on an Apple Silicon M4 Max processor booted with 16 VP nodes, one
 for each of its processors, which is what `./run_tui.sh -n 0` gives, it is
 natural to assume it is merely compiling a few differential modules using a
 pre-warmed, monolithic compiler cached in memory. That is the figure of
-the evening of 2026-11-24, of 1,240 functions; it was 41 ms that morning,
-of 1,192, 39 ms on 2026-11-11, of 1,067, and 53 ms on 2026-10-06, and how
-it came down is below.
+2026-12-16, of 1,328 functions; it was 43 ms on the evening of 2026-11-24,
+of 1,240, 41 ms that morning, of 1,192, 39 ms on 2026-11-11, of 1,067,
+53 ms on 2026-10-06 and 70 ms before that, and how it has gone is below.
 
 In ChrysaLisp, that is not what happens. Every build cycle executes a complete,
 cold, and hermetic lifecycle across a shared-nothing cluster:
@@ -157,18 +157,18 @@ down all compiler environments.
 
 | Machine | Nodes | Mean | Best | Worst | On one node, mean |
 |---|---|---|---|---|---|
-| Apple M4 Max | 16 | 0.042 to 0.044 | 0.039 to 0.040 | 0.045 to 0.051 | 0.274 to 0.276 |
-| Intel i9-8950HK | 12 | 0.163 to 0.168 | 0.141 to 0.155 | 0.173 to 0.201 | 0.584 to 0.589 |
-| Raspberry Pi 4 | 4 | 1.00 to 1.01 | 0.90 to 0.92 | 1.05 to 1.08 | 2.75 to 2.88 |
+| Apple M4 Max | 16 | 0.051 to 0.052 | 0.046 to 0.049 | 0.055 to 0.056 | 0.325 to 0.327 |
+| Intel i9-8950HK | 12 | 0.176 to 0.181 | 0.157 to 0.166 | 0.187 to 0.200 | 0.699 to 0.706 |
+| Raspberry Pi 4 | 4 | 1.24 to 1.32 | 1.15 to 1.21 | 1.30 to 1.54 | 3.52 to 3.53 |
 
-All times are seconds, of 1,240 functions.
+All times are seconds, of 1,328 functions, on 2026-12-16.
 
 * **Evidence:** On the M4 the best and worst cycle of a run are within 6 to
-  8 ms of each other, with no GC pause spikes, allocator fragmentation, or
-  JIT de-optimization penalties behind them. At ~40ms, the system can execute
-  this complete birth-to-death compilation cycle **25 times per second**. On
-  one node, one core, it does so 4 times a second. A Raspberry Pi 4 builds
-  the whole system from source once a second.
+  10 ms of each other, with no GC pause spikes, allocator fragmentation, or
+  JIT de-optimization penalties behind them. At ~50ms, the system can execute
+  this complete birth-to-death compilation cycle **20 times per second**. On
+  one node, one core, it does so 3 times a second. A Raspberry Pi 4 builds
+  the whole system from source in a second and a third.
 
 How the mean has come down, seconds:
 
@@ -181,6 +181,7 @@ How the mean has come down, seconds:
 | 2026-11-11 | 0.038 to 0.040 | 0.241 to 0.243 | 0.143 to 0.147 | 0.519 to 0.523 | 0.93 to 0.94 | 2.51 to 2.80 | The make by content and as one farm; a herd of more workers than nodes where they are few |
 | 2026-11-24, morning | 0.041 | 0.260 to 0.261 | 0.149 to 0.157 | 0.574 to 0.582 | 0.97 to 0.99 | 2.71 to 2.76 | More source: 1,192 functions, 1,067 before |
 | 2026-11-24, evening | 0.042 to 0.044 | 0.274 to 0.276 | 0.163 to 0.168 | 0.584 to 0.589 | 1.00 to 1.01 | 2.75 to 2.88 | The raw kinds, 48 functions more; and the M4 of the evening, see above |
+| 2026-12-16 | 0.051 to 0.052 | 0.325 to 0.327 | 0.176 to 0.181 | 0.699 to 0.706 | 1.24 to 1.32 | 3.52 to 3.53 | More source: 1,328 functions, 1,240 before |
 
 What changed for each record:
 
@@ -236,9 +237,21 @@ What changed for each record:
   more for the same code, which is not the raw kinds; the i9 and the Pi,
   taken in one session each, 1 to 7% and 1 to 4%.
 
-On the evening of 2026-11-24 each machine ran `tests -a` on its own build
-as its figures were taken: 202 modules and 9,422 tests on each, none
-failed, in 298 seconds on the M4, 315 on the i9 and 537 on the Pi. That
+* **2026-12-16, more source.** 88 functions more, 7%, and more in the
+  files there were: the natives of the physics and mesh libraries, of
+  `lib/math` and `sys/math`, of the canvas, of SQLite and the regexp, and
+  more methods of the floats and doubles. A build on one node is 18 to
+  28% more. In the same weeks the
+  maps the assembler looks every symbol up in were given a mask for a
+  divide, a scope of buckets for each function, one search in line and,
+  on the x86_64, code no branch of which lies on a 32 byte boundary:
+  [`till_the_pips_squeak.md`](till_the_pips_squeak.md), section 14, has
+  each against the tree before it, 2% a time on one node.
+
+On 2026-12-16 each machine ran `tests -a` on its own build: 252 modules and
+11,632 tests on each, none failed, in 343 seconds on the M4, 372 on the i9
+and 781 on the Pi. On the evening of 2026-11-24 it was 202 modules and 9,422
+tests, in 298 seconds on the M4, 315 on the i9 and 537 on the Pi. That
 morning it was 201 modules and 9,318 tests, in 297, 313 and 514; on
 2026-11-10, 187 modules and 8,255, in 286, 289 and 493.
 
@@ -249,9 +262,9 @@ six different target architectures at once.
 
 * **Command:** `make all platforms | time`
 
-* **Action:** Makes the code of every function, 1,240 of them, for
+* **Action:** Makes the code of every function, 1,328 of them, for
   `x86_64/AMD64`, `x86_64/WIN64`, `arm64/ARM64`, `riscv64/RISCV64`,
-  `la64/LA64`, and `vp64/VP64`: 7,440 files. Since 2026-11-11 it is made
+  `la64/LA64`, and `vp64/VP64`: 7,968 files. Since 2026-11-11 it is made
   from the VP that is kept. The VP of a function is the same for every
   platform, a source file is assembled to it only when the file or
   something it includes has changed, and `all` makes all the code again
@@ -260,24 +273,32 @@ six different target architectures at once.
 
 | Machine | Nodes | Result | With the six boot images, `make all platforms boot` |
 |---|---|---|---|
-| Apple M4 Max | 16 | 0.077 seconds | 0.091 to 0.105 |
-| Intel i9-8950HK | 12 | 0.159 to 0.161 seconds | 0.187 to 0.200 |
-| Raspberry Pi 4 | 4 | 0.44 to 0.49 seconds | 0.53 to 0.56 |
+| Apple M4 Max | 16 | 0.075 to 0.082 seconds | 0.109 to 0.120 |
+| Intel i9-8950HK | 12 | 0.206 to 0.228 seconds | 0.236 to 0.251 |
+| Raspberry Pi 4 | 4 | 0.63 to 0.67 seconds | 0.77 to 1.92 |
 
-The M4's 0.077 is its slow mode, see above: that morning it was 0.065 to
-0.066 with 1,192 functions, and in the afternoon the same code as the evening's
-gave 0.063 in one run of three. The first run of each machine's three was
-slower: 0.211 on the M4, 0.247 on the i9, 0.49 on the Pi; in the morning
-0.196, 0.216 and 2.72. Some later runs are too, and by a step, not a
-spread: of 43 runs of the M4's `make all platforms boot`, alone or joined,
-8 were 0.22 to 0.25 and the rest 0.085 to 0.145; of 10 of `make all
-platforms` alone, the first three after a pause were 0.16 to 0.25. One of
-the Pi's was 1.14 in the morning, one 2.38 in the evening. Spotlight was
-busiest in fast runs of these; what it is was not found. `make test`, which keeps nothing, has none.
+Those are of 2026-12-16. Till that day a make that lists every folder of
+the tree, as `all` does, listed what the demos keep under `cache/` as
+well, 19,000 files on the M4 by then, and was 0.133 to 0.141 seconds
+there for this command, and 0.075 to 0.084 once it listed only the
+folders named to hold source, `+source_roots` of `class/lisp/root.inc`.
+The figures of 2026-11-24 were taken before there was a `cache/`.
+
+On the evening of 2026-11-24 the M4's 0.077 was its slow mode, see above:
+that morning it was 0.065 to 0.066 with 1,192 functions, and in the
+afternoon the same code as the evening's gave 0.063 in one run of three. The
+first run of each machine's three was slower: 0.211 on the M4, 0.247 on the
+i9, 0.49 on the Pi; in the morning 0.196, 0.216 and 2.72. Some later runs
+are too, and by a step, not a spread: of 43 runs of the M4's `make all
+platforms boot`, alone or joined, 8 were 0.22 to 0.25 and the rest 0.085 to
+0.145; of 10 of `make all platforms` alone, the first three after a pause
+were 0.16 to 0.25. One of the Pi's was 1.14 in the morning, one 2.38 in the
+evening. Spotlight was busiest in fast runs of these; what it is was not
+found. `make test`, which keeps nothing, has none.
 
 * **Evidence:** The code of the entire operating system is made for six
-  architectures in under 70 ms on the M4, and in under half a second on a
-  Raspberry Pi 4. Two thirds of that is the saving of the 7,440 files.
+  architectures in about 80 ms on the M4. Two thirds of that is the
+  saving of the 7,968 files.
 
 How it has come down, seconds:
 
@@ -289,6 +310,7 @@ How it has come down, seconds:
 | 2026-11-11 | 0.063 to 0.068 | 0.135 to 0.172 | 0.40 to 0.51 | The VP is kept and not assembled again; one farm, where each platform had a herd of its own, one after another, and each read the file again |
 | 2026-11-24, morning | 0.065 to 0.066 | 0.149 to 0.157 | 0.43 to 0.46 | 1,192 functions, 1,067 before |
 | 2026-11-24, evening | 0.077 | 0.159 to 0.161 | 0.44 to 0.49 | The raw kinds, 1,240 functions; the M4 in its slow mode |
+| 2026-12-16 | 0.075 to 0.082 | 0.206 to 0.228 | 0.63 to 0.67 | 1,328 functions; only the folders of source listed |
 
 ### Test 2a: A Make With Little To Do
 
@@ -300,18 +322,19 @@ content and all it includes, and makes only what is not as its key says.
 
 | Machine | Nodes | `make`, nothing to do | `make`, one function changed | `make platforms boot`, nothing to do | `make platforms boot`, one function changed |
 |---|---|---|---|---|---|
-| Apple M4 Max | 16 | 0.005 to 0.007 | 0.016 to 0.018 | 0.008 to 0.009 | 0.039 to 0.041 |
-| Intel i9-8950HK | 12 | 0.014 to 0.016 | 0.032 to 0.041 | 0.014 to 0.028 | 0.076 to 0.103 |
-| Raspberry Pi 4 | 4 | 0.035 to 0.036 | 0.11 to 0.14 | 0.062 | 0.18 to 0.23 |
+| Apple M4 Max | 16 | 0.005 to 0.006 | 0.016 to 0.019 | 0.008 to 0.010 | 0.046 to 0.051 |
+| Intel i9-8950HK | 12 | 0.012 to 0.014 | 0.037 to 0.040 | 0.019 to 0.021 | 0.083 to 0.093 |
+| Raspberry Pi 4 | 4 | 0.033 | 0.11 to 0.13 | 0.062 | 0.19 to 0.27 |
 
-All times are seconds, measured on the evening of 2026-11-24; that
-morning the M4's were 0.006 to 0.007, 0.016 to 0.017, 0.008 to 0.009 and
-0.036 to 0.040, and on 2026-11-11
-0.004 to 0.006, 0.015 to 0.018, 0.008 to 0.009 and 0.038 to 0.045. The
-change is `(vp-cpy-cr 0 tmp)` put into `:num :hash` before `tmp` is first
-written, so its VP and code are new and what it does is not. The file
-is one that every boot image holds, so the last column is its code for six
-platforms and six boot images. On the morning of 2026-11-11, before the
+All times are seconds, measured on 2026-12-16; on the evening of 2026-11-24
+the M4's were 0.005 to 0.007, 0.016 to 0.018, 0.008 to 0.009 and 0.039 to
+0.041, that morning 0.006 to 0.007, 0.016 to 0.017, 0.008 to 0.009 and they
+were 0.006 to 0.007, 0.016 to 0.017, 0.008 to 0.009 and 0.036 to 0.040, and
+on 2026-11-11 0.004 to 0.006, 0.015 to 0.018, 0.008 to 0.009 and 0.038 to
+0.045. The change is `(vp-cpy-cr 0 tmp)` put into `:num :hash` before `tmp`
+is first written, so its VP and code are new and what it does is not. The
+file is one that every boot image holds, so the last column is its code for
+six platforms and six boot images. On the morning of 2026-11-11, before the
 make went by content, the M4 on 19 nodes took 0.015 to find it had nothing
 to do, 0.204 for `make platforms boot` with nothing to do and 0.254 after
 one file was touched.
@@ -330,19 +353,20 @@ while running entirely inside the portable C++ software emulator.
 
 | Machine | Nodes | `make all boot` | `make apps` |
 |---|---|---|---|
-| Apple M4 Max | 16 | 1.22 to 1.29 seconds | 0.31 to 0.33 |
-| Intel i9-8950HK | 12 | 4.22 to 4.32 seconds | 0.77 to 0.82 |
-| Raspberry Pi 4 | 4 | 30.6 to 32.6 seconds | 5.8 to 6.5 |
+| Apple M4 Max | 16 | 1.71 to 1.78 seconds | 0.40 to 0.44 |
+| Intel i9-8950HK | 12 | 4.80 to 5.27 seconds | 0.78 to 1.20 |
+| Raspberry Pi 4 | 4 | 36.3 to 37.1 seconds | 5.1 to 6.7 |
 
-Each run was from a copy of the tree with only the host program and the
-unpacked `snapshot.zip` under `obj/`. The native image each install built
-was the size of its tree's own every time, 72,908 bytes on the M4 and the
-Pi, 69,852 on the i9. The snapshot is the one made with the raw kinds,
-170,785 bytes; an install from the one before stops at their natives.
+Each run, on 2026-12-16, was from a copy of the tree with only the host
+program and the unpacked `snapshot.zip` under `obj/`. The native image
+each install built was the size of its tree's own every time, 74,020
+bytes on the M4 and the Pi, 85,132 on the i9. The snapshot is the one
+made with the code alignment of each CPU, 185,489 bytes; an install from
+the one before stops at the first function made with it.
 
 * **Evidence:** Even when executing inside a portable C++ software emulator,
-  ChrysaLisp can compile and link its entire native environment in a little
-  over a second on an M4 laptop, and in about 30 seconds on a low-power
+  ChrysaLisp can compile and link its entire native environment in under
+  two seconds on an M4 laptop, and in under 40 seconds on a low-power
   Raspberry Pi 4.
 
 How it has gone, seconds:
@@ -357,6 +381,8 @@ How it has gone, seconds:
 | 2026-11-24, `make apps` | 0.32 to 0.33 | 0.78 to 0.83 | 4.6 to 5.5 | Half what it was, not looked into |
 | 2026-11-24, evening, `make all boot` | 1.22 to 1.29 | 4.22 to 4.32 | 30.6 to 32.6 | The raw kinds, a new snapshot |
 | 2026-11-24, evening, `make apps` | 0.31 to 0.33 | 0.77 to 0.82 | 5.8 to 6.5 | |
+| 2026-12-16, `make all boot` | 1.71 to 1.78 | 4.80 to 5.27 | 36.3 to 37.1 | 1,328 functions, and an emulator image of 308,196 bytes, 270,780 before |
+| 2026-12-16, `make apps` | 0.40 to 0.44 | 0.78 to 1.20 | 5.1 to 6.7 | |
 
 **The rows till 2026-11-10 are of the second step, not the first.** The
 installer prints two times, and the last was the one read: `make apps`,
@@ -382,20 +408,25 @@ to gain from the second, is 0.15 to 0.2 seconds slower.
 
 ChrysaLisp's "linkerless" direct-offset architecture produces self-contained,
 minimal `boot_image` binaries across all supported architectures. Bytes,
-on 2026-11-24 and before, the same to the byte on each of the three
-machines that made them:
+the same to the byte on each of the three machines that made them:
 
-| Image | 2026-10-06 | 2026-10-11 | 2026-10-21 | 2026-10-21 | 2026-11-10 | 2026-11-24 | 2026-11-24, evening |
-|---|---|---|---|---|---|---|---|
-| What it holds | Every function | Every function | Every function | What an install needs | See below | See below | See below |
-| `vp64/VP64` | 160,764 | 178,004 | 217,308 | 129,844 | 243,372 | 261,940 | **270,780** |
-| `x86_64/AMD64` | 218,524 | 242,380 | 303,908 | 173,900 | 68,588 | 69,844 | **69,852** |
-| `x86_64/WIN64` | 219,076 | 242,956 | 304,532 | 174,108 | 68,172 | 69,428 | **69,436** |
-| `arm64/ARM64` | 233,164 | 255,868 | 312,732 | 187,940 | 71,444 | 72,900 | **72,908** |
-| `riscv64/RISCV64` | 270,540 | 298,036 | 360,684 | 218,556 | 76,756 | 78,500 | **78,508** |
-| `la64/LA64` | 270,108 | 297,156 | 359,460 | 218,052 | 76,300 | 78,044 | **78,052** |
+| Image | 2026-10-06 | 2026-10-11 | 2026-10-21 | 2026-10-21 | 2026-11-10 | 2026-11-24 | 2026-11-24, evening | 2026-12-16 |
+|---|---|---|---|---|---|---|---|---|
+| What it holds | Every function | Every function | Every function | What an install needs | See below | See below | See below | See below |
+| `vp64/VP64` | 160,764 | 178,004 | 217,308 | 129,844 | 243,372 | 261,940 | 270,780 | **308,196** |
+| `x86_64/AMD64` | 218,524 | 242,380 | 303,908 | 173,900 | 68,588 | 69,844 | 69,852 | **85,132** |
+| `x86_64/WIN64` | 219,076 | 242,956 | 304,532 | 174,108 | 68,172 | 69,428 | 69,436 | **84,716** |
+| `arm64/ARM64` | 233,164 | 255,868 | 312,732 | 187,940 | 71,444 | 72,900 | 72,908 | **74,020** |
+| `riscv64/RISCV64` | 270,540 | 298,036 | 360,684 | 218,556 | 76,756 | 78,500 | 78,508 | **79,540** |
+| `la64/LA64` | 270,108 | 297,156 | 359,460 | 218,052 | 76,300 | 78,044 | 78,052 | **79,060** |
 
-The evening's VP64 image is 8,840 bytes more, of the three raw kinds it
+On 2026-12-16 the two images of the x86_64, one CPU and two ABIs, are
+15 KB more and the other native images 1 KB: on that CPU a function
+begins on 32 bytes and no jump, call or return lies across or ends on a
+32 byte boundary, kept off it by no-ops, see
+[`till_the_pips_squeak.md`](till_the_pips_squeak.md), section 14.
+
+The VP64 image of the evening of 2026-11-24 is 8,840 bytes more, of the three raw kinds it
 holds as it holds every function of `class/`; a native one 8 bytes, the
 three new symbols.
 
@@ -448,7 +479,8 @@ not in it.
 
 **It runs.** `tests -a` on 2026-11-24, on the native images of three
 machines: 202 modules and 9,422 tests on each, none failed, everything
-they use bound as it was asked for. That includes the module that starts
+they use bound as it was asked for, and on 2026-12-16 252 modules and
+11,632. That includes the module that starts
 a hidden desktop and opens every application on it. A one node session on
 the M4, started, given `echo up` and ended, timed from outside: 36 to 37
 ms, five runs after the first, on the evening of 2026-11-24; 32 to 35 on
@@ -464,9 +496,9 @@ path functions Lisp's boot asks for, the crypto a machine's key is made
 with, the Net service's sockets, and the translators and the parser of VP
 text. A new function in `sys/` or `class/` is in it without anyone saying
 so. One elsewhere that an install binds too soon, and is not named, stops
-the install with `Bind error:` and its name. `snapshot.zip` is 170,785
-bytes, the VP64 image and the host program for Windows, made again for
-the raw kinds.
+the install with `Bind error:` and its name. `snapshot.zip` is 185,489
+bytes on 2026-12-16, the VP64 image and the host program for Windows,
+made again for the code alignment; it was 170,785 on 2026-11-24.
 
 ## A Network Learnt On The GPU
 

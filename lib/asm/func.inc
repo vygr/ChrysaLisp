@@ -70,7 +70,7 @@
 (vp-label 'fn_name_start)
 	(vp-cstr (str *func_name*))
 	(vp-byte (list '- (label-sym 'fn_entry) (label-sym 'fn_name_start)))
-	(vp-align +ptr_size (list '- (label-sym 'fn_entry) (label-sym 'fn_name_start)))
+	(vp-calign (list '- (label-sym 'fn_entry) (label-sym 'fn_name_start)))
 (vp-label 'fn_entry)
 	(defq *emit_start* (length *emit_list*))
 	(def *compile_env* '*func_env* (env))
@@ -93,9 +93,13 @@
 	(each (# (vp-label (link-sym (!)))
 			(vp-long (list '- (label-sym (path-sym %0)) '*pc*))) *links*)
 (vp-label 'fn_paths)
-	(when (nempty? *paths*)
-		(each (# (vp-label (path-sym (!))) (vp-cstr (str %0))) *paths*)
-		(vp-align +ptr_size))
+	(each (# (vp-label (path-sym (!))) (vp-cstr (str %0))) *paths*)
+	;a function is a whole number of the CPU's code alignment long, so the
+	;one packed after it starts on it. Its links end where they fall: a
+	;vtable's are the table itself, from its entry, and nothing can go
+	;before them. A boot image, which drops the paths, makes each up
+	;itself, lib/boot/image.inc
+	(vp-calign)
 (vp-label 'fn_end)
 	(opt-emit-list *emit_list* *emit_start* *emit_end*)
 	;the function's VP, the same for every platform, all a compile gives:

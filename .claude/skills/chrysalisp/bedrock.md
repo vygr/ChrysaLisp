@@ -160,6 +160,13 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 		existed sees the new one. `defun` of a name already bound is an
 		error. A `defun` is at the top level, where prebind sees it.
 
+	*	A local called as a function, `(lambda (op) (op a b))`, is not the
+		local if a function of that name is bound as the form is read: the
+		head of the form is that function by then, and the local is never
+		looked at. Give such a local a name no function has, or call it by
+		`(apply op (list a b))`. A file's short helper names are the ones
+		that do it, see the VP assembler's notes on a file's prefix.
+
 	*	A key of `case` that starts with `+` is that value. A name in a
 		parameter list must not be a macro's. In a module a function calls
 		only what is above it, and is given as a value by `(const f)`.

@@ -31,8 +31,14 @@ memory space.
 docs/diagrams/vp_function.cwb
 ```
 
-The total size of a function and the start of the code, constant pool and
-Vtable sections are aligned to a `+ptr_size`. The offsets in the header are 16
+The total size of a function and the start of its code are aligned to the
+CPU's code alignment, `(vp-calign)`: `(code-align cpu)`, 32 for an x86_64 and
+a `+ptr_size` for every other CPU. The constant pool and Vtable sections are
+aligned to a `+ptr_size`. An x86_64 translator lets no branch, nor a compare
+and the branch after it, cross a 32 byte boundary or end on one, by no-ops
+before it, and that holds only if each function starts on such a boundary
+wherever it is put: in its file, in a boot image and in a block of the
+loader's. The offsets in the header are 16
 bits, so a function is at most 64KB, and the translator throws at one larger.
 
 ### Header fields
@@ -91,7 +97,9 @@ again, and nothing in it runs while it is: what runs during a load is the
 loader and what it calls, and a boot image always holds those. A function in
 it may be waiting further up the stack, and is runnable again before it is
 returned to. So loads are packed one after another, as they were when every
-block was made writable for each.
+block was made writable for each. Each starts on the CPU's code alignment,
+the first of a block too: its path string pool goes once it is bound, so the
+next is put where this one's Vtable ends, made up to that alignment.
 
 There are two boot images. The VP64 one is what an install runs, and what a
 node of a CPU with no translator runs: it holds what an install binds before
@@ -104,8 +112,11 @@ is asked for. `image-funcs` in `lib/boot/image.inc` says which.
 The boot image, `obj/<cpu>/<abi>/sys/boot_image`, made by `lib/boot/image.inc`,
 is the functions the kernel needs end to end, `sys/load/init` first and
 `sys/statics/statics` second. Each is kept without its path string pool: its
-`length` is where the pool would have started, and each Vtable entry holds the
-offset to the `pathname` of the function it names, in the image. The first
+`length` is where the pool would have started, made up to the CPU's code
+alignment so that the next starts on it, and each Vtable entry holds the
+offset to the `pathname` of the function it names, in the image. `sys/load/init`
+finds the function after it by its own end, which `(def-func-end)` aligns the
+same. The first
 word of the image, the first function's `ln_fnode`, is the length of the whole
 image, and after the last function a `length` of 0 ends it.
 

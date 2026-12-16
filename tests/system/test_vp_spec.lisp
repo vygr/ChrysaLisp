@@ -52,6 +52,27 @@
 			(vs-long-want a b) (vs_long a b)))
 	vs_pairs)
 
+;the code alignment, (vp-calign): a label after it is a whole number of
+;the CPU's, (code-align), as the function is loaded, so the loader packs on
+;it too; a constant of it is that number, m of it and k more, by an add, an
+;and and a lea; and the function's entry is on it, the byte before the entry
+;the way back to the name, the fill (def-func) gives it. The figure said
+;here again, not asked of (code-align): 32 on an x86_64, a pointer's size
+;on every other CPU
+(defq vs_ca (if (starts-with "obj/x86_64/" (load-path)) 32 +ptr_size) vs_calign (vs-native "tests/vp_spec_calign" (cat (vs-head "tests/vp_spec_calign")
+			"(vp-jmp 'over)" vs_lf "(vp-byte 1)" vs_lf "(vp-calign)" vs_lf "(vp-label 'over)" vs_lf
+			"(vp-lea-pr 'over :r5)" vs_lf "(vp-cpy-rr :r5 :r6)" vs_lf "(vp-and-ar -1 0 :r6)" vs_lf
+			"(vp-bne-rr :r5 :r6 'off1)" vs_lf "(vp-or-cr 1 :r4)" vs_lf "(vp-label 'off1)" vs_lf
+			"(assign '(($ fn_entry)) '(:r5))" vs_lf "(vp-lea-rar :r5 1 -1 :r6)" vs_lf "(vp-and-ar -1 0 :r6)" vs_lf
+			"(vp-bne-rr :r5 :r6 'off2)" vs_lf "(vp-or-cr 2 :r4)" vs_lf "(vp-label 'off2)" vs_lf
+			"(vp-load-rcr-ub :r5 -1 :r6)" vs_lf "(vp-sub-rr :r6 :r5)" vs_lf "(vp-load-rcr-ub :r5 0 :r6)" vs_lf
+			"(vp-bne-cr (ascii-code {t}) :r6 'off3)" vs_lf "(vp-or-cr 4 :r4)" vs_lf "(vp-label 'off3)" vs_lf
+			"(vp-xor-rr :r5 :r5)" vs_lf "(vp-add-ar 1 0 :r5)" vs_lf "(vp-shl-cr 8 :r5)" vs_lf "(vp-add-rr :r5 :r4)" vs_lf
+			"(vp-xor-rr :r5 :r5)" vs_lf "(vp-add-ar -2 3 :r5)" vs_lf "(vp-shl-cr 16 :r5)" vs_lf "(vp-add-rr :r5 :r4)" vs_lf
+			(vs-tail))))
+(assert-eq "a label after (vp-calign), the entry and the byte before it, a constant of it"
+	(+ 7 (<< vs_ca 8) (<< (- 3 (* 2 vs_ca)) 16)) (vs_calign 0 0))
+
 ;each float branch of a and b as floats, a 999 made a NaN, 0.0 / 0.0: of a
 ;NaN, as IEEE has it, every compare is false but bne
 (defq vs_ff (vs-native "tests/vp_spec_ff" (cat (vs-head "tests/vp_spec_ff")

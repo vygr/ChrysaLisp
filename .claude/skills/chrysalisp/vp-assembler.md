@@ -1106,6 +1106,50 @@ validate` with no `boot` gives a system that works.
 	translators' own code uses. A pure rename builds every object byte
 	identical but `sys/boot_id`.
 
+*	**A new op is two stages, on every machine.** The translator a machine
+	has kept must know an op before any VP holds it, and the VP of the
+	translators themselves is among what it translates. So first the op,
+	its emitter, the parser and the translators, with nothing using it:
+	`make all boot` twice, `make apps`. Then what uses it, the same again.
+	Two commits, the snapshot made again with the second, its translators
+	being the ones an install starts with. `(vp-calign)` went in so,
+	2026-12-16.
+
+*	**The code alignment is `(vp-calign [fill])`, never a number.** Where a
+	function starts, its entry and its end are on `(code-align cpu)`,
+	`lib/asm/lisp.inc`, 32 for an x86_64 and `+ptr_size` for the rest, and
+	the translator of each CPU makes the op its own. Three places hold
+	that figure and must move together or no node boots: `(def-func-end)`,
+	the padding of `lib/boot/image.inc`, and the loader's packing,
+	`sys/load/class.vp`, which has it in a register by `(vp-add-ar m k
+	d)`, `(vp-and-ar m k d)`, `(vp-lea-rar b m k d)`, a constant of m of
+	it and k more. `:sys_load :init` finds the function after it in a boot
+	image by its own end: the image padded to 32 with the end still on 8
+	took an x64's node down in init, 2026-12-16, and an arm64, where both
+	are 8, showed nothing. A change to code layout is tried on the x64.
+
+*	**An x86_64 has no branch on a 32 byte boundary.** A jump, a call, a
+	return, or a compare and the branch after it, that would cross one or
+	end on one is moved past it by no-ops, `lib/trans/x86_64.vp`, since
+	an Intel CPU from Skylake on does not keep such a one in its decoded
+	cache. It holds because every function starts on 32. So on an x64 a
+	function's speed no longer moves with what was built before it.
+
+*	**A function a `.vp` file defines carries its file's prefix.** A build
+	worker keeps one file's top level functions for the files it assembles
+	after it, and the prebinder puts a function in place of any symbol at
+	the head of a form that is bound to one as a `defun` is read. So a
+	short name left by one file takes the place of a local of the same
+	name, called as a function, in an emitter another file includes
+	later: the x86_64 translator's `op2` took `(op2 t to)` of
+	`quat-mul-sums`, `class/doubles/class.inc`, `(<< num cnt)
+	wrong_types` at `class/doubles/class.vp(844)`, 2026-12-16. Only when
+	one worker has both files, so at 3 or 4 nodes, a Pi, in half the runs
+	of `make test`, and at 16 never. Every local held the right value;
+	`(str quat-mul-sums)` in a `catch` showed the body. The translators'
+	are `x64-`, `arm64-`, `rv64-`, `la64-`, `vp64-`, the shared driver's
+	`trans-`. And a build is tried at `-n 3` as well as on every core.
+
 *	**VP64's opcodes** are one list, `VP64_OPS` in `src/host/vp64.cpp`, and
 	`vp64_ops` in `lib/trans/vp64.vp` follows it: renumber both together,
 	with a new host and snapshot, then `make all boot platforms` and `make

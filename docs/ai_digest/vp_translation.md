@@ -193,7 +193,7 @@ parse, the prepass, the passes and the output are all in VP.
   instruction and its operands, `lib/trans/vp_parse.vp`, the call of the translator's `prepass`,
   then the passes, and the output as a string.
 
-* `(handler op label)`: registers the routine at `label` as the one of
+* `(trans-handler op label)`: registers the routine at `label` as the one of
   `op`. An op with no routine goes to `h_none`, which marks the function as
   one the translator cannot do.
 
@@ -209,7 +209,7 @@ A routine of an op is called with `:r0` to `:r3` its first operands' values,
 `:r4` the first's value with each next `+tro_size` on, in the operands
 themselves, `:r5` how many, `:r6` the operands as parsed and `:r7` its
 record. A routine that gives another values of its own lays them out the
-same, `(vals-table)` or a list on the stack. A register operand comes to it
+same, `(trans-vals-table)` or a list on the stack. A register operand comes to it
 already in the CPU's own number, from the translator's `reg_map`, 16 bytes
 for `:r0` to `:rsp` then 16 for `:d0` to `:d15`. A routine may trash `:r0` to `:r13`, never `:r14`, the
 state, which has `+trs_pc` where the output is and `+trs_pass` the pass.
@@ -222,13 +222,13 @@ For example, the riscv64 routines of the register to register ALU ops:
 		;(s d), d = d op s
 		(vp-label label)
 		(when test (vpif '(:r0 = :r1)) (vp-ret) (endif))
-		(rv-r 0x33 :r1 :r1 :r0 f3 f7)
+		(rv64-r 0x33 :r1 :r1 :r0 f3 f7)
 		(vp-ret)
-		(handler op label))
+		(trans-handler op label))
 	'(... (add-rr e_add_rr 0 0 :nil) ...))
 ```
 
-`rv-r` adds up the fixed fields of the instruction when the translator is
+`rv64-r` adds up the fixed fields of the instruction when the translator is
 built, and the register fields when it runs, then calls `emit32`.
 `(vp-add-rr :r1 :r0)` comes to `e_add_rr` as `:r0` = 11 and `:r1` = 10,
 a1 and a0, and makes `add a0, a0, a1`.

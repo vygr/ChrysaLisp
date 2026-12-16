@@ -3635,8 +3635,9 @@ Virtual Processor compilation pipeline, code generation, and make engine.
 
 	*	`(vp-bundle-read file dir) -> ((name text) ...)`
 
-*	**`trans-driver` / `trans-helpers` / `trans-tables` / `handler` /
-	`trans-emit` / `ew` / `vals-table` / `range?` / `within12?`**: What
+*	**`trans-driver` / `trans-helpers` / `trans-tables` / `trans-handler` /
+	`trans-emit` / `trans-emit32` / `trans-vals-table` / `trans-range?` /
+	`trans-within12?`**: What
 	each CPU's translator is built of, `lib/trans/trans.inc`: the driver,
 	its passes, and a routine for each op.
 

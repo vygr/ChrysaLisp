@@ -1080,9 +1080,72 @@ One loop is 45, 58 or 72 ns by where it lies. In four places of six the new
 code is level with the old where it misses and a tenth faster through a
 `(case)`. A sweep of another scan loop on that CPU, a byte at a time, had
 found it slow where a compare and its branch cross a 32 byte boundary or end
-on one, and where the loop lies across a 64 byte line. The code is not
-aligned for either today. The build as a whole, thousands
+on one, and where the loop lies across a 64 byte line. The code was not
+aligned for either. The build as a whole, thousands
 of loops each where it fell, was faster in every run all the same.
+
+### No branch on a boundary
+
+An Intel CPU from Skylake on does not keep, in its cache of decoded
+instructions, a jump, a call or a return that crosses a 32 byte boundary or
+ends on one, nor a compare and the branch fused to it. It decodes them again
+each time round. That is the 45 and the 72.
+
+So the x86_64 translator does not make one. The routine of each op that ends
+in a branch is called through a wrapper: if what it made lies across a
+boundary or ends on one, the output is put back to where the op started, made
+up to the boundary with no-ops, and the routine called again. The translator
+goes over a function till its labels stop moving anyway, so the no-ops are
+only more bytes for the passes to settle.
+
+That works only if the translator knows where a boundary is, and it sees a
+function from its own first byte. So a function has to start on 32 wherever
+it is put: in its file, in a boot image and in a block the loader packs. And
+only on an x86_64. `(vp-calign)` is an op that says align to the code
+alignment of the CPU and does not say what that is: the x86_64 translator
+makes it 32 and every other one a pointer's size, as it was. `(def-func)` has
+the entry and the end of a function on it, the maker of a boot image pads by
+the same figure, and the loader has it in a register by a constant the
+translator fills in. The VP of a function is still one VP for every CPU, and
+on an arm64, a RISC-V, a LoongArch and the VP64 every function file a build
+makes, the loader's too, is byte for byte what it was, the translators
+themselves apart.
+
+The two parts were tried apart on the x64, each against the build before:
+
+| The build                         | Boot image | Full build | Map benchmarks |
+|-----------------------------------|------------|------------|----------------|
+| Before                            | 70.8 KB    | 0.7215 s   |                |
+| Functions on 32                   | 79.1 KB    | 0.7172 s   | 1.8% faster    |
+| Functions on 64                   | 84.2 KB    | 0.7172 s   | the same       |
+| On 32, and no branch on a boundary | 84.9 KB    | 0.7047 s   | 11.7% faster   |
+
+Putting functions on a boundary gains nothing by itself. The rule is the
+gain, and 32 is all it asks. As it was landed, turn about with the build
+before, a full build went from 0.7195 s to 0.7038, 2.2% faster and every run
+of six better, and the map benchmarks came out 15.6% faster as one figure, 52
+of their 65 lines faster in every round and 2 slower. On the Pi 4 a build is
+3.56 s before and 3.54 after and the benchmarks the same to half a percent.
+
+And the binding moved the same six ways again, without the rule and with it:
+
+| Moved by | Found, 64 in it | `(case)`, no key of 8 | Not there, 64 in it |
+|----------|-----------------|-----------------------|---------------------|
+| 0 bytes  | 29 ns, 22 ns    | 43 ns, 34 ns          | 72 ns, 48 ns        |
+| 4 bytes  | 28 ns, 22 ns    | 39 ns, 36 ns          | 45 ns, 49 ns        |
+| 10 bytes | 29 ns, 22 ns    | 41 ns, 34 ns          | 58 ns, 49 ns        |
+| 16 bytes | 30 ns, 23 ns    | 39 ns, 34 ns          | 45 ns, 49 ns        |
+| 22 bytes | 29 ns, 22 ns    | 39 ns, 34 ns          | 46 ns, 36 ns        |
+| 28 bytes | 29 ns, 22 ns    | 40 ns, 34 ns          | 45 ns, 36 ns        |
+
+A lookup that finds its key no longer has a place it is slow at. The scan
+loop still has two speeds, 36 ns and 49: that is the other effect, a loop of
+four instructions lying across a 64 byte line, and no rule for it has been
+tried yet.
+
+A build makes more bytes for it, a fifth more in the boot image, no-ops and
+the space before each function's entry and after its end. On an x64 a
+function's speed no longer moves with what was built before it.
 
 ### What was learned
 
@@ -1110,6 +1173,14 @@ of loops each where it fell, was faster in every run all the same.
 
 *	Ask what the hash is before masking it. A count that is a prime
 	forgives a poor hash and a power of two does not.
+
+*	Try the parts of a fix apart. Aligning every function cost a tenth
+	more bytes and gained nothing. The rule for a branch, which needs the
+	alignment to stand on, was the whole of the gain.
+
+*	An op that does not say its number. The alignment an x86_64 needs is
+	not what an arm64 needs, and the VP is made once for both. So the op
+	names what is wanted and each translator gives its own figure.
 
 ## 15. Where to Look
 

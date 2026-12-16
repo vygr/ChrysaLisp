@@ -401,6 +401,13 @@ From the machine the work is on:
 	start, and `tests/system/test_bind_translate.lisp` fails two checks.
 	`rack -b` does both.
 
+	A machine whose native boot image no longer starts, a layout change
+	gone wrong, is put right as an install does it, with no host built:
+	delete `obj/vp64/VP64`, `obj/make_vp64_VP64` and
+	`obj/make_vp64_VP64_names`, `unzip -oq snapshot.zip`, `./run_tui.sh -n
+	0 -i -e -f`, then `make all boot` twice and `make apps`. The x64 was,
+	2026-12-16, in two minutes.
+
 	A `.vp` file that is not the tree's, a probe in `tests/scratch/` made
 	while a translator was being changed, is in `obj/make_<cpu>_<abi>`
 	by the id of the translator that made it and no make makes it again:
