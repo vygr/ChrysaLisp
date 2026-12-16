@@ -37,7 +37,6 @@ outputs
 :r0 = pmap object (ptr)
 :r1 = 0 if not found, else iter (pptr)
 :r7 = iter_begin (pptr)
-:r8 = iter_end (pptr)
 trashes
 :r1-:r10
 ```

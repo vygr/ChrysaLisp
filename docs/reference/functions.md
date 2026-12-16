@@ -1742,9 +1742,9 @@ three turn as the world's do
 ### bake-ball
 
 ```code
-(bake-ball points verts stride) -> (centre radius volume)
+(bake-ball verts stride) -> (centre radius volume)
 
-the less of two balls the points are in: round the middle of their
+the less of two balls the vertices are in: round the middle of their
 box out to the furthest, (vec-bounds-ball), and Ritter's,
 (vec-bounds-sphere)
 ```
@@ -1752,10 +1752,11 @@ box out to the furthest, (vec-bounds-ball), and Ritter's,
 ### bake-box
 
 ```code
-(bake-box points axes) -> (centre half volume)
+(bake-box verts stride axes) -> (centre half volume)
 
-the box square to three axes the points are in: its middle, its half
-sizes, none less than +bake_thin of the most, and its volume
+the box square to three axes the vertices are in: its middle, its half
+sizes, none less than +bake_thin of the most, and its volume. Their
+least and most along the axes, (vec-extents)
 ```
 
 ### bake-mesh
@@ -1801,12 +1802,6 @@ the shape of the bytes of (bake-str), and how far its mesh reaches
 
 where a thing's bound is in the world, and its turn, the thing at at,
 turned by turn, :nil if not
-```
-
-### bake-points
-
-```code
-(bake-points verts stride) -> (vec3 ...)
 ```
 
 ### bake-str
@@ -6062,9 +6057,8 @@ fastest, then y, then z: the first at x y z, whole numbers, each
 stride on from the last, a place those times step. vals the field's
 inputs, ((name val) ...), bufs its buffers, a floats or a str each,
 in the order it has them
-a row of the grid at a time, the node's other tasks given a turn
-between, (shader-vp-run-slices): a node is shared a turn of 1 ms at a
-time
+on the GPU of the node, or with none on the CPU a row of the grid at
+a time, the node's other tasks given a turn between, (shader-run)
 ```
 
 ### field-load
@@ -6074,7 +6068,9 @@ time
 
 a field of a file of the shader language, and what it imports, made
 the kernel of a grid of it: its native code assembled the first time
-this CPU meets it, and kept. The once a file by a task
+this CPU meets it, and kept, and the kernel for the GPU of the node if
+it has one and the machine's GPU builds it in a while, else its grids
+are run on the CPU, (shader-gpu-kernel-tried). The once a file by a task
 ```
 
 ### field-march
@@ -6109,6 +6105,15 @@ all source files from root downwards, none recursive
 (files-all-depends paths [imps end]) -> paths
 
 create list of all dependencies, with implicit options
+```
+
+### files-all-source
+
+```code
+(files-all-source [exts cut_start cut_end]) -> paths
+
+the source files of what is built, (files-all) of each of the source
+roots, +source_roots of class/lisp/root.inc, and of no other folder
 ```
 
 ### files-all-vp-source
@@ -9103,6 +9108,15 @@ heard from has no system id, all zero.
 (long-to-hex-str num) -> str
 ```
 
+### loop-load
+
+```code
+(loop-load file rate peak) -> :nil | floats
+
+a sound, 16 bit mono at rate, its samples as numbers as loud as peak at
+the most; :nil if it is not there or not that
+```
+
 ### loops
 
 ```code
@@ -9308,14 +9322,6 @@ default 0, as svg's skewX and skewY: x' = x + tan(ax)*y
 
 ```code
 (mat3x2-translate tx ty) -> matrix
-```
-
-### mat3x4-mul
-
-```code
-(mat3x4-mul ma mb) -> matrix
-
-the one matrix that does what mb does and then what ma does
 ```
 
 ### mat3x4-place
@@ -9720,6 +9726,42 @@ i k/n) as cos and sin, n/2 of them: stages of 2, 4 ... n, a twiddle
 every so many of the table, len the length of a stage, half half of it
 in bytes, step the step through the table in bytes. Trashes :r1 :r2
 :r6 :r10-:r14, :d0-:d9
+```
+
+### member-box
+
+```code
+(member-box s from to wide deep up kind attrs)
+
+a box section from to to, so wide across and deep up, its ends capped,
+into the solid s
+```
+
+### member-round
+
+```code
+(member-round pts kind) -> ((d drop kind from to) ...)
+
+a section of points (d drop), counter clockwise across and up, each
+its kind and how far round it its edge goes from and to
+```
+
+### member-spine
+
+```code
+(member-spine from to up) -> spine
+
+the path of a member, its two ends, way along from to to, up made
+square to it, across along across up
+```
+
+### member-tube
+
+```code
+(member-tube s from to radius sides up kind attrs)
+
+a tube from to to, of a section of so many sides round, its ends
+capped, into the solid s
 ```
 
 ### mesh-ball
@@ -12782,6 +12824,51 @@ an Md that was given no :link_event, nothing would follow one, and it
 is shown as it is written, with where it goes to be read
 ```
 
+### particle-mesh
+
+```code
+(particle-mesh verts form) -> floats
+
+a mesh of corners each where it is, 1 and its normal, as the vertex
+shader has it, each corner where it is, its normal and its form
+```
+
+### particle-piece
+
+```code
+(particle-piece from vel axis spin size born) -> doubles
+
+a piece as the vertex shader has it: where from, its velocity, its
+spin's unit axis, how fast it spins, radians a second, how big, and
+when it was born, seconds
+```
+
+### particle-shard-mesh
+
+```code
+(particle-shard-mesh) -> floats
+
+a shard, a thin triangle a unit from its middle to each corner, both
+its faces
+```
+
+### particle-speck-mesh
+
+```code
+(particle-speck-mesh) -> floats
+
+a speck, a square from -1 to 1 across and up, facing the eye
+```
+
+### particle-streak-mesh
+
+```code
+(particle-streak-mesh) -> floats
+
+a streak, a box from -1 to 1 across and up, along from 0 back to -1,
+lib/mesh/member.inc's
+```
+
 ### path-along
 
 ```code
@@ -14795,6 +14882,24 @@ every node
 a hash as a number from 0 to 1
 ```
 
+### rnd-name-key
+
+```code
+(rnd-name-key name) -> str
+
+a name as its seed is made of: in lower case, one space between words,
+so a name typed with other spaces or capitals is the same
+```
+
+### rnd-name-seed
+
+```code
+(rnd-name-seed name) -> num
+
+the seed of a name, the CRC-32 of its key: a world made of a name, a
+Drive circuit or a Trench, is the same for anyone given the name
+```
+
 ### rnd-next
 
 ```code
@@ -16123,6 +16228,15 @@ An input the two both have, of the one name, is the one uniform, as
 GL links them, and both are given the same precision so that it can.
 ```
 
+### shader-gpu-code
+
+```code
+(shader-gpu-code program) -> :nil | (code layout)
+
+the kernel's code for this node's GPU, MSL or SPIR-V, and its layout
+as (gpu-kernel) takes it, :nil if it has none
+```
+
 ### shader-gpu-dispatch
 
 ```code
@@ -16143,6 +16257,24 @@ for no indices, or a kernel that did not build. block, bufs as
 
 the kernel for this node's GPU, :nil if it has none. It is built on
 a thread of the host, (shader-gpu-run) waits for that
+```
+
+### shader-gpu-kernel-tried
+
+```code
+(shader-gpu-kernel-tried program) -> :nil | kernel
+
+the kernel for this node's GPU, if this machine's GPU builds it in a
+while, else :nil, and it is run on the CPU, (shader-run). A GPU's
+driver may take minutes and all the memory there is to build a big
+kernel, the Pi 4's the reef's field, and the build of it in a node can
+not be stopped. So the first time a machine meets a kernel it is built
+in a process of its own, lib/gpu/kernel_trial.lisp, one node of the
+machine at a time, under a lock, and that process is killed if it is
+not done in +sh_trial_budget: what was found is kept, of the kernel's
+code and the kind of GPU, cache/gpu_ways/, and every node of the
+machine goes by it, so a kernel is run the one way on a machine. One
+that was built is in the driver's own cache, and quick to build again
 ```
 
 ### shader-gpu-pair
@@ -16378,6 +16510,24 @@ whole. Draws one after another, as many rocks, most of whose inputs
 are the very same, the view, the eye, are packed the quicker. An
 input whose name is given again before it packed, the one before is
 packed again, so the first still wins
+```
+
+### shader-run
+
+```code
+(shader-run program native kernel ((name val) ...) from to (vector ...) [slice]) -> :t
+
+the kernel run for each index from to to, on the GPU of the node if
+kernel, (shader-gpu-kernel), a piece at a time, each sized to about a
+tick of the GUI, which shares the GPU, (shader-gpu-run-paced), the pace
+of each kernel kept from run to run; else native on the CPU,
+(shader-vp-kernel), slice indices at a time, the node's other tasks
+given a turn between.
+bufs a Lisp vector each, a floats or the like, in the order the program
+has its buffers: those it reads given it, those it writes written by it.
+A machine runs its kernels on its GPU, or on its CPU if it has none,
+never some of each: the two are not the same in the last places of a
+float, but each gives the one numbers every time
 ```
 
 ### shader-size
@@ -16993,6 +17143,14 @@ v, the low bits of a number of two's complement, as that number
 (sky-verts) -> floats
 
 two triangles over all of the frame, by its corners
+```
+
+### sky-way
+
+```code
+(sky-way x y z) -> doubles
+
+a way, of numbers given, made of length 1
 ```
 
 ### slices
@@ -19055,6 +19213,45 @@ and saying when it is done, and the stream to the first the caller's;
 the CPU's children are ready: the GPU that stood in for them is let go
 
 of, and a frame it had out is not waited for
+```
+
+### star-argb
+
+```code
+(star-argb (r g b) a) -> argb
+```
+
+### star-at
+
+```code
+(star-at pu pv bright_band) -> (x y stretch way lon lat)
+
+a way at random, as many to an area of sky anywhere, more of them in
+the galaxy's band if bright_band; where it is on the map, pu and pv its
+pixels to a radian, and how much the map stretches the sky across there
+```
+
+### star-draw
+
+```code
+(star-draw fn x reach)
+
+fn draws a star at x across the map, and again a map's width over if it
+reaches past an edge
+```
+
+### star-shape
+
+```code
+(star-shape cx cy rx ry) -> path
+
+an ellipse of eight sides, enough for a dot a pixel or two across
+```
+
+### stars-draw
+
+```code
+(stars-draw) -> canvas
 ```
 
 ### start
@@ -24023,19 +24220,14 @@ an angle as one of more than -pi and no more than pi
 (vec-bounds-2d paths) -> (min_v2 max_v2)
 ```
 
-### vec-bounds-3d
-
-```code
-(vec-bounds-3d verts [stride]) -> (min_v3 max_v3)
-```
-
 ### vec-bounds-ball
 
 ```code
-(vec-bounds-ball points) -> (centre radius)
+(vec-bounds-ball verts [stride]) -> (centre radius)
 
-a ball a list of points is in, each a vector, doubles or floats: the
-middle of their box, out to the furthest of them
+a ball vertices a stride apart in a doubles are in, x y z the first
+three of each: the middle of their box, out to the furthest of them,
+(vec-extents) and (vec-far)
 ```
 
 ### vec-bounds-sphere
@@ -24043,7 +24235,10 @@ middle of their box, out to the furthest of them
 ```code
 (vec-bounds-sphere verts [stride]) -> (center_v3 radius)
 
-of the class of verts, doubles or floats, a half of that class
+Ritter's ball the vertices are in, of the class of verts: their box's
+middle and half its widest side, then each in turn, one further out
+taking the ball out to it, (vec-ritter), in doubles, a floats made
+doubles first and its answer singles
 ```
 
 ### vec-box-join-2d

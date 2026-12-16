@@ -6,7 +6,7 @@
 ; killed, it leaves no .built, and its kernel is run on the CPU.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/compute.inc")
+(import "./compute.inc")
 
 (defq at *sh_trial* mbox (mail-mbox))
 (when (defq k (gpu-kernel (load (cat at ".code")) (first (read (string-stream (load (cat at ".layout")))))))

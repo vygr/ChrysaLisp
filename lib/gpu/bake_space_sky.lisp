@@ -13,9 +13,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "gui/lisp.inc")
-(import "lib/image/cpm.inc")
-(import "lib/gpu/render_farm.inc")
-(import "lib/gpu/shapes.inc")
+(import "././image/cpm.inc")
+(import "./render_farm.inc")
+(import "./shapes.inc")
 (import "./space_sky.inc")
 (import "./space_stars.inc")
 

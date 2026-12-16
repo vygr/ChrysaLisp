@@ -18,7 +18,7 @@
 ; always the right ones. No function here calls itself.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
+(import "././consts/numbers.inc")
 
 ;how far inside a hole the place is that says which ring it is in
 (defq +tri_in (/ +double_1 (n2d 1024)))

@@ -23,9 +23,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "gui/lisp.inc")
-(import "lib/image/cpm.inc")
-(import "lib/gpu/shader.inc")
-(import "lib/gpu/vp.inc")
+(import "././image/cpm.inc")
+(import "./shader.inc")
+(import "./vp.inc")
 (import "./space_sky.inc")
 
 

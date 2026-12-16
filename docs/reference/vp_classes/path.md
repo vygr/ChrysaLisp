@@ -20,6 +20,8 @@ docs/reference/vp_classes/path.cwb
 
 ### (mat3x2-vec2-mul m3x2 src dst) -> dst
 
+### (mat3x4-mul ma mb [out]) -> out
+
 ### (path-simplify tol src dst) -> dst
 
 ### (path-stroke-polygon path radius join) -> paths
@@ -163,6 +165,24 @@ outputs
 :r0 = path object (ptr)
 trashes
 :r1-:r13
+```
+
+### :mat3x4_mul -> gui/path/mat3x4_mul
+
+```code
+inputs
+:r0 = output fixeds object, can be ma or mb (ptr)
+:r1 = ma fixeds object (ptr)
+:r2 = mb fixeds object (ptr)
+outputs
+:r0 = output fixeds object (ptr)
+trashes
+:r1-:r12
+info
+the matrix of a flat thing in space, twelve fixeds by rows, that does
+what mb does and then what ma does, each product shifted as (:fixeds
+:dot) shifts it, as mat3x2_mul's are. mb is copied first, and a row
+of ma read before that row is written, so out can be either
 ```
 
 ### :simplify -> gui/path/simplify

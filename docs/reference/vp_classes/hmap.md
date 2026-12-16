@@ -169,7 +169,7 @@ outputs
 :r1 = iterator (pptr)
 :r2 = bucket list (ptr)
 trashes
-:r1-:r11, :d0-:d15
+:r1-:r7, :r9-:r10, :d0-:d15
 ```
 
 ### :resize -> class/hmap/resize
@@ -209,7 +209,7 @@ outputs
 :r0 = hmap object (ptr)
 :r1 = 0 if not found, else value object (ptr)
 trashes
-:r1-:r8, :r10-:r12, :d0-:d15
+:r1-:r8, :r10-:r11, :d0-:d15
 ```
 
 ### :set_parent -> class/hmap/set_parent

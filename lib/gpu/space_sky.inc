@@ -12,9 +12,9 @@
 ; down, lib/gpu/shaders/sphere.shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/vector.inc")
-(import "lib/math/random.inc")
-(import "lib/consts/numbers.inc")
+(import "././math/vector.inc")
+(import "././math/random.inc")
+(import "././consts/numbers.inc")
 
 (defun sky-way (x y z)
 	; (sky-way x y z) -> doubles
