@@ -1181,22 +1181,26 @@
 
 (defun bomb-building (from)
 	; (bomb-building from) -> :nil | (to vel fall took k j)
-	;the nearest standing target building, +bomb_build_near ahead or more
+	;the nearest standing marked building, +bomb_build_near ahead or more
 	;and in a bomb's reach, seen from a place and with a clear arc to its
 	;face toward it a third of the way up, (bomb-clear?), so a lob at a
-	;tall one is seen all the way, and that arc, (bomb-arc)
+	;tall one is seen all the way, and that arc, (bomb-arc); a green one
+	;only not yet called and far enough off that our orbital fire, called
+	;as the bomb lands, is seen landing, (call-seen?)
 	(defq start (first (ring-place from)) half (* +ring_round +double_1/2) got :nil
 		c (n2i (floor (/ (+ start +bomb_build_near) +chunk_long))) last_c (n2i (floor (/ (+ start +bomb_far) +chunk_long))))
 	(while (and (not got) (<= c last_c))
 		(defq k (% c +ring_chunks) fallen (elem-get build_fallen k))
-		(each (lambda ((bat bx & long high target &ignore))
+		(each (lambda ((bat bx & long high target green))
 				(defq ahead (- bat start))
 				(if (< ahead (neg half)) (setq ahead (+ ahead +ring_round)))
-				(when (and (not got) target (> ahead +bomb_build_near) (not (find (!) fallen)))
+				(when (and (not got) (or target (and green (not (called? k (!))))) (> ahead +bomb_build_near) (not (find (!) fallen)))
 					(defq to (trench-at (- bat (* long +double_1/2)) bx (* high (const (n2d -0.33)))))
 					(when (and (<= (vec-length (nums-sub to from)) +bomb_far) (ring-sight? from to))
 						(bind '(vel fall took) (bomb-arc from to))
-						(if (bomb-clear? from vel fall took (list k (!))) (setq got (list to vel fall took k (!)))))))
+						(and (or target (call-seen? k (!) (+ took +call_time)))
+							(bomb-clear? from vel fall took (list k (!)))
+							(setq got (list to vel fall took k (!)))))))
 			(elem-get build_list k))
 		(setq c (inc c)))
 	got)
@@ -1233,13 +1237,17 @@
 	;+cluster_least or more, (turret-cluster), chosen while it has a bomb
 	;to spare for the port, let go once it is gone, behind, or the bomb is
 	;not to be had, and bombed at the cluster's middle as it comes in range
-	;and in sight
-	(defq at_port (and (not port_done) (> ahead +launch_near) (< ahead +launch_far))
-		spare (>= bomb_charge (* +bomb_cost (+ +double_1 +bomb_kept))) mark :nil kept :nil)
+	;and in sight; from where the port is shown, +port_warn, none sent at
+	;anything else, so none is still flying as it comes in range, and the
+	;port bombed even so, while none flying is sent at it
+	(defq port_soon (and (not port_done) (< ahead +port_warn))
+		at_port (and port_soon (> ahead +launch_near) (< ahead +launch_far)
+			(notany (lambda (b) (< (vec-length (nums-sub (elem-get b 4) port)) +double_1)) bombs)))
+	(defq spare (>= bomb_charge (* +bomb_cost (+ +double_1 +bomb_kept))) mark :nil kept :nil)
 	(each (lambda ((i at &ignore)) (if (eql i bomb_mark) (setq kept (list at (second (turret-cluster i near)))))) near)
-	(unless (or (nempty? bombs) (and kept (first (elem-get turret_state bomb_mark)) (> (first kept) +bomb_auto_near) spare (not at_port)))
+	(unless (or (nempty? bombs) (and kept (first (elem-get turret_state bomb_mark)) (> (first kept) +bomb_auto_near) spare (not port_soon)))
 		(setq bomb_mark :nil kept :nil))
-	(and (eql mode :auto) (not bomb_mark) (empty? bombs) spare (not at_port)
+	(and (eql mode :auto) (not bomb_mark) (empty? bombs) spare (not port_soon)
 		(each (lambda ((i at &ignore))
 				(and (first (elem-get turret_state i)) (> at +bomb_auto_near) (< at +aim_far)
 					(or (not kept) (< at (first kept))) (>= (first (turret-cluster i near)) +cluster_least)
@@ -1251,14 +1259,14 @@
 	;guns take, (bomb-building), with none at a cluster, the port in range
 	;nor flying, looked for no more often than +bomb_every
 	(defq built :nil)
-	(and (eql mode :auto) (not mark) (not at_port) spare (empty? bombs) (not wreck)
+	(and (eql mode :auto) (not mark) (not port_soon) spare (empty? bombs) (not wreck)
 			(> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
 			(> (- seconds bomb_looked) +bomb_every) (setq bomb_looked seconds)
 			(< (third (ring-place craft)) +double_0)
 			(setq built (bomb-building (nums-sub craft (nums-scale up +double_2))))
 		(setq mark (first built)))
 	;yours as many flying as the charge pays for, the autopilot one
-	(and (or (nql mode :auto) (empty? bombs)) (not wreck) (> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
+	(and (or (nql mode :auto) (empty? bombs) at_port) (not wreck) (> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
 		(if (eql mode :auto) (or at_port mark) (or asked (find +sc_m held)))
 		(progn
 			(defq from (nums-sub craft (nums-scale up +double_2))

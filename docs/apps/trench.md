@@ -213,12 +213,15 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   from the ring's axis, never steered: the port is missed as easily as
   anything. It is thrown at 300 m a second, faster beyond 600 m, so one
   sent far is not lobbed too high nor long. The autopilot flies one at a
-  time: as the port comes 300 m to 150 m ahead; while it has a bomb to
-  spare for the port, at a turret ahead with two more within 30 m of it,
-  a cluster, aimed at their middle; and over the trench at the nearest
-  target building it can see from 800 m, beyond its guns, out to the
-  bomb's reach, aimed at its face a third of the way up so the lob is
-  seen. Either it launches only on an arc clear of the walls, the
+  time, but at the port even with one flying: as the port comes 300 m to
+  150 m ahead; while it has a bomb to spare for the port, and not from
+  2 km before it, where the port is shown, so none is still flying as it
+  comes, at a turret ahead with two more within 30 m of it, a cluster,
+  aimed at their middle; and over the trench at the nearest marked
+  building it can see from 800 m, beyond its guns, out to the bomb's
+  reach, aimed at its face a third of the way up so the lob is seen, a
+  green one only if our orbital fire it calls as the bomb lands will be
+  seen landing, so far off. Either it launches only on an arc clear of the walls, the
   buildings but the one it is sent at, and what crosses the trench where
   it passes it, `(bomb-clear?)`, and its guns leave what is within a
   bomb's reach of where one is sent. It goes off where it lands, or
