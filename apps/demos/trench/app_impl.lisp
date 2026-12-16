@@ -234,6 +234,8 @@
 	+craft_bolt_long (n2d 24) +turret_bolt_long (n2d 16) +craft_bolt_wide +double_1/2 +turret_bolt_wide (n2d 0.7)
 	+craft_bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +turret_bolt_colour (doubles +double_1 (n2d 0.25) (n2d 0.12))
 	+fighter_bolt_colour (doubles (n2d 0.3) +double_1 (n2d 0.15))
+	;a light of the trench that is none, (bolt-lights), a list, so no +name
+	light_none (list +double_0 (doubles +double_0 +double_0 +double_0) +double_0 +turret_bolt_colour)
 	+craft_fire_every (n2d 0.14) +aim_near (n2d 30) +aim_far (n2d 420)
 	;the autopilot's pick of a marked building: how far ahead it aims at
 	;one, and how much further off one counts than it is, the least, at the
@@ -373,7 +375,7 @@
 	+rock_more +double_8 +rock_life (n2d 16) +rock_ahead (n2d 150) +rock_ahead_more (n2d 350) +rock_across (n2d 60)
 	+rock_high +double_10 +rock_high_more (n2d 110) +rock_divers (n2d 0.4) +rock_dive (n2d 0.35) +rock_speed (n2d 70) +rock_speed_more (n2d 110)
 	+rock_least +double_10 +rock_more_r (n2d 20) +rock_apart (n2d 90)
-	+rock_tone (doubles (n2d 0.66) (n2d 0.6) (n2d 0.52)) +rock_own (n2d 0.25)
+	+rock_tone (doubles (n2d 0.55) (n2d 0.5) (n2d 0.43)) +rock_own (n2d 0.25)
 	;the dust a rock sheds as it flies, grains as those it breaks into:
 	;how long one lasts, how likely a rock sheds one a frame, how much of the
 	;rock's speed it keeps, so it falls behind, how fast it drifts off,
@@ -2111,21 +2113,32 @@
 		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes)))
 
 (defun bolt-lights (eye seconds)
-	; (bolt-lights eye seconds) -> ((bolt0 v) ... (bolt3 v))
-	;the four bolts and flashes nearest the eye as lights, each where and
-	;how bright, more than 0 the craft's, less a turret's or a flash's
-	(defq lights (sort (cat (map (lambda (bolt) (defq at (bolt-at bolt seconds))
-				(list (vec-length (nums-sub at eye)) at (if (eql (elem-get bolt 4) :craft) +bolt_bright (neg +bolt_bright)))) bolts)
-			(map (lambda ((at born life bright)) (list (vec-length (nums-sub at eye)) at
-				(neg (* bright (- +double_1 (/ (- seconds born) life)))))) flashes))
-		(lambda (a b) (if (< (first a) (first b)) -1 1))))
-	(map (lambda (name j)
-			(list name (cond
-				((< j (length lights))
-					(bind '(& at k) (elem-get lights j))
-					(doubles (first at) (second at) (third at) k))
-				((const (doubles +double_0 +double_0 +double_0 +double_0))))))
-		'(bolt0 bolt1 bolt2 bolt3) '(0 1 2 3)))
+	; (bolt-lights eye seconds) -> ((bolt0 v) ... (bolt7 v) (hue0 c) ... (hue7 c))
+	;the four bolts nearest the eye and the four flashes as lights, each
+	;where and how bright, 0 none, and its colour, a bolt's its own, a
+	;flash's a turret's: the flashes apart, so a blast far off is lit
+	;however many bolts fly near
+	(defq four (lambda (lights)
+			;the nearest four, each (far at bright colour), none as many as short
+			(setq lights (slice (sort lights (lambda (a b) (if (< (first a) (first b)) -1 1))) 0 (min 4 (length lights))))
+			(while (< (length lights) 4)
+				(push lights light_none))
+			lights)
+		lights (cat
+			(four (map (lambda (bolt) (defq at (bolt-at bolt seconds))
+				(list (vec-length (nums-sub at eye)) at +bolt_bright (bolt-colour bolt))) bolts))
+			(four (map (lambda ((at born life bright)) (list (vec-length (nums-sub at eye)) at
+				(* bright (- +double_1 (/ (- seconds born) life))) +turret_bolt_colour)) flashes))))
+	(cat (map (lambda (name (& at k &ignore)) (list name (doubles (first at) (second at) (third at) k)))
+			'(bolt0 bolt1 bolt2 bolt3 bolt4 bolt5 bolt6 bolt7) lights)
+		(map (lambda (name (& & & colour)) (list name colour))
+			'(hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7) lights)))
+
+(defun bolt-colour (bolt)
+	; (bolt-colour bolt) -> doubles
+	;a bolt's colour by its kind: the craft's blue, a fighter's green, a
+	;turret's red
+	(case (elem-get bolt 4) (:craft +craft_bolt_colour) (:fighter +fighter_bolt_colour) (:t +turret_bolt_colour)))
 
 (defun bolt-draws (view eye pixel seconds)
 	; (bolt-draws view eye pixel seconds) -> draws
@@ -2143,7 +2156,7 @@
 				(list (list 'model (mat4x4-axes (nums-scale side (* wide +double_1/2)) (nums-scale up (* wide +double_1/2))
 						(nums-scale bway long) at))
 					(list 'lens view))
-				(list (list 'colour (case (elem-get bolt 4) (:craft +craft_bolt_colour) (:fighter +fighter_bolt_colour) (:t +turret_bolt_colour)))
+				(list (list 'colour (bolt-colour bolt))
 					(list 'eye eye) (list 'tip +double_1)) '() bolt_files))
 		bolts))
 
@@ -2375,8 +2388,11 @@
 	(setq draws (cat draws c_draws))
 	(if gpu (setq sun_draws (cat sun_draws c_sun)))
 	(frame-mark 3)
-	;the bolts' light on the trench, the nearest four bolts and flashes
-	(setq pixel_in (cat pixel_in (bolt-lights eye seconds)))
+	;the bolts' light on the trench, the nearest four bolts and flashes,
+	;put on the end of the list the ring's chunks and buildings, those
+	;falling, the spokes and the hub are drawn with, those made before as
+	;much as after
+	(each (# (push pixel_in %0)) (bolt-lights eye seconds))
 	;the wall turrets near, each its base square to the wall and its head
 	;turned to the craft as it comes, else looking back up the trench; one
 	;blown up its base blackened, its head gone; each's shadow cast in the

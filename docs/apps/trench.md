@@ -167,8 +167,12 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   building with another standing before it on the line to it,
   `(sight-building)`, is passed over for the next; a green one it paints
   only from 500 m and while its hits would count. A
-  bolt is a streak never thinner than a few pixels, the nearest four light
-  the walls as they pass, and the trench's walls stop them,
+  bolt is a streak never thinner than a few pixels, white hot at its
+  head, and the nearest four light what they pass in their own colour,
+  the trench, the ring's face and its buildings, and the nearest four
+  flashes and blasts theirs, apart so a bomb's far off is lit however
+  many bolts fly near, `(bolt-lights)`,
+  `(bolt-colour)`; the trench's walls stop them,
   `(ring-solid?)`, and what crosses it; each flashes where it hits. One
   that hits a turret's head blows it up, its base left blackened, one on
   the floor then flown over as low as its base, a flash, and its debris:
