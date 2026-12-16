@@ -324,11 +324,10 @@
 	;(k j due bolts), each bolt (to from); how long it takes to land, how
 	;many bolts, how high over the building they come from and how far to
 	;the side, and their colour; and seen landing only so far ahead at
-	;least and so far to the side for how far ahead, else none called, the
-	;building's bands back for the next lap, and it spent till then, each
-	;(k j); those part painted, each (k j), their bands back once so far
-	;behind; how far ahead at least the autopilot paints one
-	calls (list) calls_spent (list) painting (list) +paint_behind (n2d -30) +call_time (n2d 0.8) +call_bolts 4 +call_high (n2d 1000) +call_side (n2d 300)
+	;least and so far to the side for how far ahead, else none called;
+	;those part painted, each (k j), their bands back once so far behind
+	;with none called; how far ahead at least the autopilot paints one
+	calls (list) painting (list) +paint_behind (n2d -30) +call_time (n2d 0.8) +call_bolts 4 +call_high (n2d 1000) +call_side (n2d 300)
 	+call_colour (doubles (n2d 0.55) +double_1 (n2d 0.7)) +call_seen (n2d 150) +call_spread (n2d 0.7)
 	+call_paint_near (n2d 500)
 	;the fighters: each (along across depth across_speed depth_speed phase
@@ -418,6 +417,10 @@
 	given 0 frame_took 0 due 0
 	want +small size +small shown :nil
 	sub_frames 1 ladder :nil detail 0 +rate_least 28 +rate_most 50
+	;the GPU's ladder below the sub-frames' rungs, how many rungs of its
+	;own, detail 1 down, and from which the parts are no longer shaded by
+	;the sun's map, though they still cast their shadows
+	+detail_rungs 1 +parts_plain 1
 	music :nil music_on :t
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "trench.tre"))
 
@@ -506,7 +509,7 @@
 		build_list (map! (lambda () (ring-buildings seed (!))) '() 0 +ring_chunks)
 		build_hits (map (lambda (b) (map (const (lambda (&ignore) 0)) b)) build_list)
 		build_fallen (map! (const list) '() 0 +ring_chunks) collapses (list)
-		strikes (list) calls (list) calls_spent (list) painting (list) fighters (list) rocks (list) bolts (list) flashes (list) ports_hit 0
+		strikes (list) calls (list) painting (list) fighters (list) rocks (list) bolts (list) flashes (list) ports_hit 0
 		shafts_had (map! (const (lambda () :nil)) '() 0 +spokes) hub_had :nil
 		beacons_dark (beacons-lit) catwalks (map (lambda ((at top bottom)) (list at top bottom :t)) (ring-catwalks seed)))
 	(turrets-set)
@@ -698,7 +701,7 @@
 		surge (+ surge (* (min +double_1 (* dt +surge_follow))
 			(- (min +double_1 (/ (abs (- speed was)) (max (* dt +throttle_rate) +double_1/10))) surge))))
 	;a lap done, the port there again, and the beacons lit
-	(when (>= along +ring_round) (setq along (- along +ring_round) port_done :nil beacons_dark (beacons-lit) calls_spent (list)))
+	(when (>= along +ring_round) (setq along (- along +ring_round) port_done :nil beacons_dark (beacons-lit)))
 	(defq half (- (* +trench_wide +double_1/2) +keep_off) want_x +double_0 want_y +fly_drop
 		;the whole of the section, across and deep, and what crosses the
 		;trench a little behind to as far as the autopilot looks
@@ -1299,10 +1302,8 @@
 
 (defun called? (k j)
 	; (called? k j) -> :t | :nil
-	;is our orbital fire called down on building j beside chunk k, or was
-	;it reset this lap, (call-reset), so not to be painted till the next
-	(or (some (lambda ((ck cj &ignore)) (and (= ck k) (= cj j))) calls)
-		(some (lambda ((ck cj)) (and (= ck k) (= cj j))) calls_spent)))
+	;is our orbital fire called down on building j beside chunk k
+	(some (lambda ((ck cj &ignore)) (and (= ck k) (= cj j))) calls))
 
 (defun call-seen? (k j later)
 	; (call-seen? k j later) -> :t | :nil
@@ -1313,14 +1314,6 @@
 	(defq ahead (- at along (* speed later)))
 	(if (< ahead (neg (* +ring_round +double_1/2))) (setq ahead (+ ahead +ring_round)))
 	(and (> ahead +call_seen) (< (- (abs (- across cx)) (* wide +double_1/2)) (* ahead +call_spread))))
-
-(defun call-reset (k j)
-	; (call-reset k j)
-	;green building j beside chunk k passed while our fire fell, out of
-	;view: its bands back, and spent till the next lap
-	(push calls_spent (list k j))
-	(elem-set (elem-get build_hits k) j 0)
-	(buildings-remesh k))
 
 (defun orbit-call (k j seconds eye right)
 	; (orbit-call k j seconds eye right)
@@ -1357,9 +1350,9 @@
 (defun orbit-calls-step (seconds eye right)
 	; (orbit-calls-step seconds eye right)
 	;our orbital fire that has landed: the building brought down,
-	;(building-falls), and a great blast at its foot, (bomb-burst); or,
-	;passed while it fell, out of view, none, its bands back; and those
-	;part painted and passed, their bands back
+	;(building-falls), and a great blast at its foot, (bomb-burst), seen or
+	;not, once called; and those part painted and passed, none called,
+	;their bands back
 	(setq painting (filter (lambda ((k j))
 			(defq ahead (- (first (elem-get (elem-get build_list k) j)) along))
 			(if (< ahead (neg (* +ring_round +double_1/2))) (setq ahead (+ ahead +ring_round)))
@@ -1374,12 +1367,9 @@
 	(setq calls (filter (lambda ((k j due bolts))
 			(cond
 				((> seconds due)
-					(cond
-						((find j (elem-get build_fallen k)))
-						((call-seen? k j +double_0)
-							(building-falls k j seconds eye right)
-							(bomb-burst (first (first bolts)) seconds eye right))
-						((call-reset k j)))
+					(unless (find j (elem-get build_fallen k))
+						(building-falls k j seconds eye right)
+						(bomb-burst (first (first bolts)) seconds eye right))
 					:nil)
 				(:t)))
 		calls)))
@@ -2314,7 +2304,7 @@
 	;sun's map while it is near enough to fall in it
 	(defq metal_in (cat (list (list 'sun_light sun_light) (list 'pillars_at (sky-from pillars_at))
 				(list 'pillars_light pillars_light) (list 'eye eye) (list 'sky_pixels sky_pixels)
-				(list 'seconds seconds) (list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (n2d +sun_texels))
+				(list 'seconds seconds) (list 'sun_on (if (and gpu (< detail +parts_plain)) +double_1 +double_0)) (list 'sun_texels (n2d +sun_texels))
 				(list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep)))) *sky_axes*
 			trench_in))
 	;the fighters coming, each turned to its way and banked as it turns
@@ -2556,7 +2546,7 @@
 		panel_paint (. (shader-strip-picture (canvas-load (cat *app_root* "data/panel_paint.cpm")
 			(+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
 	(config-load)
-	(setq ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
+	(setq ladder (Details 0 (+ +sub_frames_rungs +detail_rungs) 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		mode (if (eql (defq kept_mode (. *config* :find :mode)) :hand) :aim kept_mode) level (ifn (. *config* :find :level) 1))
 	(detail-set)
 	(. *mode* :set_selected (ifn (find mode modes) 0))
@@ -2710,6 +2700,7 @@
 					(. *status* :set_text (cat (str rate) " frames a second, " (str (n2i speed)) " m/s, ports hit " (str ports_hit)
 							(if (and (not port_done) (< (port-ahead) +port_warn)) (cat ", PORT " (str (n2i (port-ahead))) " m") "") ", " (. render :how)
 							(if (< made +ring_chunks) (cat ", " (str made) " of " (str +ring_chunks) " made") "")
+							(if (> detail 0) (cat ", less " (str detail)) "")
 							(sub-frames-status render sub_frames)
 							(if (defq song (. music :title)) (cat ", " song) "")))
 					(setq frames 0 since now)

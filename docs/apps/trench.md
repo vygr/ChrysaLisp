@@ -136,8 +136,8 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   `(call-seen?)`, else it only sparks; the last band taken, or a bomb
   landing near while it would be seen, calls it down, `(orbit-call)`, its
   bands gone: four green bolts from 1 km up and 300 m aside that bring it
-  down as a bomb does. One passed with bands taken has them back once it
-  is behind. The rest stand, a bolt ending on them as on a wall. Its last
+  down as a bomb does, once called, seen or not as it lands. One passed
+  with bands taken and none called has them back once it is behind. The rest stand, a bolt ending on them as on a wall. Its last
   hit, or a bomb within 70 m, blows a target up: a flash eight times a
   bolt's that lights all round it a while, blasts up its height and ten
   more through it and above, their debris three times as big and fast,
@@ -287,6 +287,15 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
 
 * The toolbar's bars each the other colour from the one before, the first
   the other from the row's.
+
+* The GPU's ladder of detail, `lib/gpu/detail.inc`, stepped each second
+  to keep the frames between 28 and 50 a second and kept: four sub-frames
+  at the top, `lib/gpu/sub_frames.inc`, then three, two and one; below
+  them, `+detail_rungs` of its own, the first, `+parts_plain`, the parts no
+  longer shaded by the sun's map though they still cast their shadows,
+  shown on the status line as less 1. An Apple M4 holds four sub-frames
+  at 1024 by 768 on hard; an Intel MacBook's GPU one or two. A CPU alone is
+  not what this is for: the shaders run on one, but a 3D demo is the GPU's.
 
 * Not yet: the tree of levels and the morph, the rim, the bake of light
   and the beacons' shadows, and the dive.
