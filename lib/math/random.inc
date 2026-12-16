@@ -24,6 +24,12 @@
 	;a number from lo to hi, (rnd-unit)
 	(+ lo (* (- hi lo) (rnd-unit))))
 
+(defun rnd-way ()
+	; (rnd-way) -> doubles
+	;a way at random, of length 1, as likely any way
+	(defq y (- (* +double_2 (rnd-unit)) +double_1) c (sqrt (- +double_1 (* y y))) a (* +double_2pi (rnd-unit)))
+	(doubles (* c (cos a)) y (* c (sin a))))
+
 (defun rnd-hash-next (h)
 	; (rnd-hash-next h) -> num
 	;the next hash of a hash, 0 to 0x7fffffff: what a place of a world

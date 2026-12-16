@@ -9,6 +9,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/vector.inc")
+(import "lib/math/random.inc")
 (import "lib/physics/world.inc")
 (import "lib/gpu/space_sky.inc")
 (import "lib/consts/numbers.inc")
@@ -166,12 +167,6 @@
 	+buoy_drift_least (n2d 0.4) +buoy_near +double_4 +crowd_hazard (n2d 0.65) +crowd_full +double_5
 	+close_hazard (n2d 100))
 
-
-(defun rnd-way ()
-	; (rnd-way) -> doubles
-	;a way at random, of length 1, as likely any way
-	(defq y (- (* +double_2 (rnd-unit)) +double_1) c (sqrt (- +double_1 (* y y))) a (* +double_2pi (rnd-unit)))
-	(doubles (* c (cos a)) y (* c (sin a))))
 
 (defun rock-tumble ()
 	; (rock-tumble) -> doubles
@@ -1156,7 +1151,7 @@
 	+rock_kinds +rock_count +field +field_round +clusters +meet_parts +rock_far +fade_near +fade_far
 	+buoys +station_reach +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +nuke_hazard +rim_most +spin_most
 	+blast_front +blast_reach +blast_strength +blast_kick_most +nuke_kick_most
-	field-physics field-mover rnd rnd-way way-from-eye field-apart out-of-sight? cluster-mass cluster-of clusters-summarise clusters-merge clusters-reseed clusters-tend make-rocks make-buoys rock-at rock-spin rock-strike
+	field-physics field-mover rnd way-from-eye field-apart out-of-sight? cluster-mass cluster-of clusters-summarise clusters-merge clusters-reseed clusters-tend make-rocks make-buoys rock-at rock-spin rock-strike
 	rocks-blast rocks-damage rocks-in-core rocks-pool rocks-world rocks-shaped buoys-shaped rocks-collide rocks-move clusters-refresh
 	cluster-again buoy-follow buoy-look buoys-move buoys-bring buoys-restation thread-start thread-step))
 (env-pop)

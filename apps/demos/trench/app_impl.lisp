@@ -8,6 +8,7 @@
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/particles.inc")
+(import "lib/math/random.inc")
 (import "lib/debug/frame_log.inc")
 (import "lib/gpu/sun.inc")
 (import "lib/gpu/shapes.inc")
@@ -335,10 +336,12 @@
 	;the craft they drop at least and how much more; how big, how near and
 	;far they fire from and how often, how near a bolt must pass to hit
 	;one, its metal's tone and the light of its own; the trails of their engines, specks left behind
-	;them, lib/gpu/particles.inc, never less than a few pixels across so
-	;seen from far off, their mesh, how long one lasts, how big and its
-	;colour
-	trail :nil +mesh_trail 40 +trail_life (n2d 0.6) +trail_size (n2d 0.6)
+	;them, lib/gpu/particles.inc, faint and seen through: their mesh, how
+	;long one lasts, how big, the least pixels across, so a speck is seen
+	;far off, how much of what is behind it one hides at most, their
+	;shaders and their colour
+	trail :nil +mesh_trail 40 +trail_life (n2d 0.6) +trail_size (n2d 0.9) +trail_pixels +double_3 +trail_most +double_1
+	trail_files (list +particle_vertex (cat *app_root* "trail_lit.shader"))
 	+trail_colour (doubles (n2d 0.55) (n2d 0.75) +double_1)
 	fighters (list) +mesh_fighter 9 fighter_had :nil next_wave (const (n2d 14)) +wave_every (n2d 22) +wave_more (n2d 10)
 	+fighter_from (n2d 3000) +fighter_apart (n2d 80) +fighter_speed (n2d 120) +weave_across +double_7 +weave_rate (n2d 1.3)
@@ -358,16 +361,26 @@
 	;cross, how far ahead of the craft it crosses the ring at least and how
 	;much more, how far across, how high at least and how much more, how
 	;many dive and how steeply at most, how fast at least and more, how big at least and
-	;more, how far apart those of a group, its tone and light of its own;
-	;the trails they leave, specks as the fighters' are, their mesh, how
-	;long one lasts, how big and its colour
+	;more, how far apart those of a group, its tone and light of its own
 	rocks (list) +mesh_rock 30 rock_had (list :nil :nil :nil) next_rock +double_9 +rock_every +double_8
 	+rock_more +double_8 +rock_life (n2d 16) +rock_ahead (n2d 150) +rock_ahead_more (n2d 350) +rock_across (n2d 60)
 	+rock_high +double_10 +rock_high_more (n2d 110) +rock_divers (n2d 0.4) +rock_dive (n2d 0.35) +rock_speed (n2d 70) +rock_speed_more (n2d 110)
 	+rock_least +double_10 +rock_more_r (n2d 20) +rock_apart (n2d 90)
 	+rock_tone (doubles (n2d 0.66) (n2d 0.6) (n2d 0.52)) +rock_own (n2d 0.25)
-	rock_trail :nil +mesh_rock_trail 41 +rock_trail_life (n2d 1.5) +rock_trail_size +double_2
-	+rock_trail_colour (doubles +double_1 (n2d 0.55) (n2d 0.25))
+	;the dust a rock sheds as it flies, grains as those it breaks into:
+	;how long one lasts, how likely a rock sheds one a frame, how much of the
+	;rock's speed it keeps, so it falls behind, how fast it drifts off,
+	;how big, of a rock's size over 10, and the least pixels across it is,
+	;half
+	rock_dust :nil +dust_life (n2d 2.5) +dust_shed +double_1/2 +dust_keep (n2d 0.6) +dust_drift +double_2 +dust_size (n2d 0.55) +dust_pixels +double_1/2
+	;the grains a rock breaks into, Space's, specks of rock,
+	;lib/gpu/particles.inc, all the one draw: their mesh, shaders, how
+	;long they last and how many of a rock; how fast they are thrown out
+	;at least and how much more, a few that fast and most slower, and how
+	;big, all of a rock's size over 3
+	grains :nil +mesh_grain 42 grain_files (list +particle_vertex +particle_grain) +grain_life (n2d 2.5)
+	+rock_grains 160 +grain_throw +double_4 +grain_throw_more +double_6 +grain_least +double_1/5
+	+grain_spread (n2d 0.8) +grain_size (n2d 0.25)
 	+mark_radius +double_4 +mark_colour (doubles +double_1 (n2d 0.08) (n2d 0.04)) +gap_look (n2d 450)
 	+second (n2d 1000000) +channel_most (n2d 255)
 	;the trench: its name and seed, its sun; which chunks of it have come;
@@ -1588,10 +1601,17 @@
 
 (defun rock-burst (r at seconds eye right)
 	; (rock-burst r at seconds eye right)
-	;a rock broken up, shot or come down on the station: a blast as big as
-	;it is and a flash, nothing of the station hurt
-	(defq size (elem-get r 4) scale (/ size +double_3))
-	(blast at seconds :nil :nil scale)
+	;a rock broken up, shot or come down on the station: a spray of grains
+	;of rock as big as it is, going on the way it went, thrown out each
+	;its own way, a few fast and most slower, and a flash, nothing of the
+	;station hurt
+	(defq size (elem-get r 4) scale (/ size +double_3) vel (second r) pieces (list)
+		throw (* scale (+ +grain_throw (* +grain_throw_more (rnd-unit)))) grain (* scale +grain_size))
+	(times +rock_grains
+		(push pieces (particle-piece at
+			(nums-add vel (nums-scale (rnd-way) (* throw (+ +grain_least (* +grain_spread (rnd-unit) (rnd-unit))))))
+			(rnd-way) +double_0 grain seconds)))
+	(. grains :add 0 seconds pieces)
 	(push flashes (list at seconds (* scale +flash_life) (* scale +flash_bright)))
 	(sounds-play sounds (if (> size +double_4) "boom" "mid") at eye right))
 
@@ -1632,18 +1652,25 @@
 			(push rocks (list (nums-add from off) vel (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2) (rnd-unit)))
 				(rnd-unit) size (n2i (floor (* +double_3 (rnd-unit)))) seconds)))
 		(setq next_rock (+ seconds +rock_every (* +rock_more (rnd-unit))))))
-	(defq trails (list))
+	(defq dust (list))
 	(setq rocks (filter (lambda (r)
-			(defq at (rock-at r seconds))
-			(push trails (particle-piece at (const (doubles +double_0 +double_0 +double_0))
-				(const (doubles +double_0 +double_0 +double_1)) +double_0 (* +rock_trail_size (/ (elem-get r 4) +double_10)) seconds))
+			(defq at (rock-at r seconds) size (elem-get r 4) keep (nums-scale (second r) +dust_keep)
+				way (vec-norm (second r)) back (nums-sub at (nums-scale way size)))
+			;now and then a grain of dust shed from behind it, half its width
+			;back from its middle, its size, and across it no further than
+			;half that
+			(when (< (rnd-unit) +dust_shed)
+				(defq w (rnd-way) w (nums-sub w (nums-scale way (nums-dot w way))))
+				(push dust (particle-piece (nums-add back (nums-scale w (* size +double_1/2 (rnd-unit))))
+					(nums-add keep (nums-scale (rnd-way) (* +dust_drift (rnd-unit))))
+					(rnd-way) +double_0 (* +dust_size (/ size +double_10)) seconds)))
 			(cond
 				((rock-down? at (elem-get r 4))
 					(rock-burst r at seconds eye right) :nil)
 				((> (- seconds (elem-get r 6)) (+ +rock_life +double_4)) :nil)
 				(:t)))
 		rocks))
-	(if (nempty? trails) (. rock_trail :add 0 seconds trails)))
+	(if (nempty? dust) (. rock_dust :add 0 seconds dust)))
 
 (defun beacons-lit ()
 	; (beacons-lit) -> list
@@ -2343,16 +2370,6 @@
 	(setq draws (cat draws (beacon-draws view eye seconds metal_in)))
 	(bind '(cw_draws cw_sun) (catwalk-draws view eye seconds metal_in sun_lens gpu))
 	(setq draws (cat draws cw_draws) sun_draws (cat sun_draws cw_sun))
-	;the rocks' trails, glowing as they fade
-	(setq draws (cat draws (. rock_trail :draws seconds
-		(list (list 'lens view) (list 'eye eye) (list 'pixel pixel) (list 'pixels +bolt_pixels) (list 'long +double_0))
-		(cat (list (list 'sun (ring-sun-at sun (list o way ring_up across))) (list 'tone +shard_tone) (list 'hot +rock_trail_colour)) metal_in)
-		(list sky_map) debris_files)))
-	;the fighters' trails, specks glowing as they fade
-	(setq draws (cat draws (. trail :draws seconds
-		(list (list 'lens view) (list 'eye eye) (list 'pixel pixel) (list 'pixels +bolt_pixels) (list 'long +double_0))
-		(cat (list (list 'sun (ring-sun-at sun (list o way ring_up across))) (list 'tone +shard_tone) (list 'hot +trail_colour)) metal_in)
-		(list sky_map) debris_files)))
 	;the debris of blasts, shards glinting as they tumble and sparks
 	(setq draws (cat draws (debris-draws view eye pixel seconds metal_in (ring-sun-at sun (list o way ring_up across)))))
 	(when (every (const identity) turret_had)
@@ -2397,6 +2414,19 @@
 				(list 'spread (doubles spread_x +spread_y)) (list 'sun (sky-to (ring-sun-at sun (list o way ring_up across))))
 				(list 'sky_pixels sky_pixels))
 			(list sky_map) sky_files))
+		;the grains of rocks broken up and the dust they shed, over what is
+		;behind them
+		(. grains :draws seconds
+			(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +bolt_pixels))
+			metal_in '() grain_files)
+		(. rock_dust :draws seconds
+			(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +dust_pixels))
+			metal_in '() grain_files)
+		;the fighters' trails, faint and seen through, so a fighter behind
+		;one shows
+		(. trail :draws seconds
+			(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +trail_pixels))
+			(list (list 'hot +trail_colour) (list 'most +trail_most)) '() trail_files)
 		;the bolts, added to what is behind them, the bomb and the port's
 		;glow
 		(bolt-draws view eye pixel seconds) (port-draws view eye seconds))
@@ -2537,8 +2567,8 @@
 	(setq debris (Particles (list +mesh_shard +mesh_spark) +debris_life))
 	(. render :mesh +mesh_trail (particle-speck-mesh) +particle_vertex)
 	(setq trail (Particles (list +mesh_trail) +trail_life))
-	(. render :mesh +mesh_rock_trail (particle-speck-mesh) +particle_vertex)
-	(setq rock_trail (Particles (list +mesh_rock_trail) +rock_trail_life))
+	(. render :mesh +mesh_grain (particle-speck-mesh) +particle_vertex)
+	(setq grains (Particles (list +mesh_grain) +grain_life) rock_dust (Particles (list +mesh_grain) +dust_life))
 	(setq sky_map (. (shader-strip-picture (canvas-load "lib/gpu/data/space_sky.cpm"
 			(+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write)
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))

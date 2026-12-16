@@ -110,7 +110,7 @@
 	+head_turn (n2d 1.4) +choose_count 7 +stick_reach (n2d 0.6)
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/space_sky.shader")
 	rock_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "rock_lit.shader"))
-	grain_files (list +particle_vertex (cat *app_root* "grain_lit.shader"))
+	grain_files (list +particle_vertex +particle_grain)
 	buoy_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "buoy_lit.shader"))
 	missile_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "missile_lit.shader"))
 	glow_files (list (cat *app_root* "glow_vertex.shader") (cat *app_root* "glow_lit.shader"))

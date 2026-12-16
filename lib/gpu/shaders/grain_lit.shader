@@ -1,5 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Space, the grains a hit throws out, a pixel shader. It goes with
+; Grains of rock, a pixel shader, +particle_grain: what a hit throws
+; out, or a rock as it breaks up, Space's and Trench's. It goes with
 ; lib/gpu/shaders/particle_vertex.shader, specks of lib/gpu/particles.inc.
 ;
 ; A grain is a speck of rock, round and soft edged, lit by the sun and

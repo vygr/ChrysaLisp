@@ -33,7 +33,8 @@
 
 ;the vertex shader, how many numbers a piece is, and the shapes, each
 ;vertex's form
-(defq +particle_vertex "lib/gpu/shaders/particle_vertex.shader" +particle_floats 12
+(defq +particle_vertex "lib/gpu/shaders/particle_vertex.shader"
+	+particle_grain "lib/gpu/shaders/grain_lit.shader" +particle_floats 12
 	+particle_shard 0 +particle_streak 1 +particle_speck 2)
 
 (defun particle-piece (from vel axis spin size born)
@@ -140,6 +141,6 @@
 
 ;module
 (export-symbols '(particle-piece particle-mesh particle-shard-mesh particle-streak-mesh particle-speck-mesh))
-(export-symbols '(+particle_vertex +particle_floats +particle_shard +particle_streak +particle_speck))
+(export-symbols '(+particle_vertex +particle_grain +particle_floats +particle_shard +particle_streak +particle_speck))
 (export-classes '(Particles))
 (env-pop)

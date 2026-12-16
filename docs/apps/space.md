@@ -211,8 +211,9 @@ least, so the app has a third of its node and what is beside it the rest.
   child of a `Jobs` farm that makes each a mesh.
 
 * The shaders: `rock_`, a `_vertex` and a `_lit`; `buoy_lit` with
-  `rock_vertex`; `glow_`, the light round a buoy's lamp; and `grain_lit`,
-  a grain lit and fading, with the library's particles' vertex shader.
+  `rock_vertex`; and `glow_`, the light round a buoy's lamp. A grain is
+  lit and fading by `lib/gpu/shaders/grain_lit.shader`, `+particle_grain`,
+  with the library's particles' vertex shader, Trench's rocks' grains too.
 
 * The grains are the library's particles, `lib/gpu/particles.inc`: each a
   speck, an instance, all of them the one draw, the GPU moving each from

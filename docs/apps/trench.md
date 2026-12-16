@@ -273,12 +273,19 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
 * Stray rocks, two to four together, come in now and then out of space
   and cross the ring straight in 16 s, tumbling, over the station 150 to
   500 m ahead of where the craft will be, mostly low; 20 to 60 m across,
-  pale, a glowing trail behind each, set apart across, along and up,
+  pale, shedding dust as they go, Space's grains of rock, small, now and
+  then one from half the rock's width behind its middle, falling behind
+  and fading over 2.5 s, set apart across, along and up,
   never down, and each its own size higher, so none passes into the
   station. Two in five dive at it, and one that touches the face, a
-  building, the trench's walls or floor, `(rock-down?)`, bursts, a blast
-  as big as it is, nothing of the station hurt, `(rock-burst)`; shot, the
-  same.
+  building, the trench's walls or floor, `(rock-down?)`, bursts into
+  grains of rock as Space's rocks do, `+particle_grain` of
+  `lib/gpu/particles.inc`, 160 of them as big as it is, going on the way
+  it went and thrown out each its own way, a few fast and most slower,
+  and a flash, nothing of the station hurt, `(rock-burst)`; shot, the
+  same. The fighters' trails are specks facing the eye, drawn by its
+  right and up, soft glows seen through, `trail_lit.shader`, so a fighter
+  behind one shows.
 
 * How hard, the toolbar's easy, normal and hard, kept: how often the
   turrets fire and the salvoes and the fighters come, and how many
