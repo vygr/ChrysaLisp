@@ -52,7 +52,8 @@
 	(enum main tip task reply music music_song music_tick timer))
 
 ;the frame's two sizes, the min and max buttons
-(defq +small ''(640 480) +large ''(1024 768))
+;the sizes of the view, max a size up, min a size down
+(defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480))
 
 (defq +timer_rate (/ 1000000 60)
 	;how many times what this task took over a frame till the next, so it
@@ -292,7 +293,7 @@
 	sun sun_at haze (doubles +double_1 +double_1 +double_1) above haze daylight haze shine haze night +double_0
 	select :nil id :t render :nil jobs :nil frames 0 since (pii-time) began (pii-time) moved (pii-time)
 	given 0 frame_took 0 due 0
-	want +small size +small shown :nil
+	want +small size +small shown :nil zoom 0
 	music :nil music_on :t
 	;is the ride held still
 	riding :t
@@ -1829,23 +1830,36 @@
 ; the window
 ;;;;;;;;;;;;;;;;
 
+(defun set-zoom (at)
+	; (set-zoom at)
+	;the view the size of +sizes at, a size up or down, none past the ends
+	(setq zoom (max 0 (min (dec (length +sizes)) at)))
+	(set-size (elem-get +sizes zoom)))
+
 (defun set-size (wanted)
 	; (set-size wanted)
 	;the window the size of the frame wanted, now; the canvas of it is made
 	;when the next frame is given, and the one there is shown the size
 	;till then
 	(bind '(w h) wanted)
+	;no bigger than the screen has room for with the window's title and
+	;toolbars, its shape kept, (view-room); its border and shadow may be
+	;off the screen
+	(defq edge (+ (abs (get :border *window*)) (get :shadow *window*)))
+	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
+	(bind '(& wh) (. *window* :want_size))
+	(bind '(w h) (view-room w h 0 (- wh h edge edge)))
 	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
 	;the window the frame's width and its edges, known, not asked of its
 	;views, so the line of status in it, a long song's name, is cut off
 	;where the row ends; its height theirs, where it is, on the screen
 	(bind '(x y) (. *window* :get_pos))
 	(bind '(& wh) (. *window* :want_size))
-	(bind '(x y ww wh) (view-fit x y (+ w (* 2 (+ (abs (get :border *window*)) (get :shadow *window*)))) wh))
+	(bind '(x y ww wh) (view-fit x y (+ w edge edge) wh edge))
 	(. *window* :change_dirty x y ww wh)
 	(. (ifn shown *canvas*) :change 0 0 w h)
 	(. *window* :layout)
-	(setq want wanted))
+	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
 
 (defun new-canvas ()
 	; (new-canvas)
@@ -1923,7 +1937,7 @@
 		:size (cat (str (first size)) " " (str (second size))) :at (config-metres me_at)
 		:sample (if circuit (config-sample circuit) -1)
 		:land (join land_drawn ",")
-		:large (eql want +large) :music music_on :day (n2i day_at)
+		:zoom zoom :music music_on :day (n2i day_at)
 		:ride (if circuit (n2i (- ride (* (. circuit :find :length) (floor (/ ride (. circuit :find :length)))))) -1)
 		:riding riding :mode mode :detail_cpu (. (. detail :cpu) :rung) :detail_gpu (. (. detail :gpu) :rung))
 	(config-keep +config_file *config*))
@@ -1999,8 +2013,8 @@
 	;the size it was, its canvas made that size and on show at once, black,
 	;before the window opens: a canvas the size before, under a view made
 	;bigger, would leave what is past it to be seen through till a frame
-	(when (. *config* :find :large)
-		(set-size +large)
+	(when (> (defq at (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0))) 0)
+		(set-zoom at)
 		(new-canvas)
 		(show-canvas))
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
@@ -2055,8 +2069,10 @@
 				(cond
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-size +large))
-					((= id +event_min) (set-size +small))
+					((= id +event_max) (set-zoom (inc zoom)))
+					((= id +event_min) (set-zoom (dec zoom)))
+					;the GUI resized, the size it is set to fitted again, (view-room)
+					((= id +event_layout) (set-zoom zoom))
 					;a circuit typed in, driven by the auto pilot from its start,
 					;whatever the way of driving was, watching the drivers
 					;trained left

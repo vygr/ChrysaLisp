@@ -2,15 +2,30 @@
 (import "service/gui/lisp.inc")
 (import "./struct.inc")
 
-(defun view-fit (x y w h)
-	; (view-fit x y w h) -> (x y w h)
+(defun view-fit (x y w h &optional edge)
+	; (view-fit x y w h [edge]) -> (x y w h)
 	;as far as the screen lets it, and as it is with no screen to fit, a node
-	;with no GUI, whose (gui-info) is :nil, or a GUI with no screen open
+	;with no GUI, whose (gui-info) is :nil, or a GUI with no screen open.
+	;With edge so much of each side may be off it, a window's border and
+	;shadow, what is within them on it
+	(setd edge 0)
 	(bind '(& & sw sh) (ifn (gui-info) '(0 0 0 0)))
 	(cond
 		((or (<= sw 0) (<= sh 0)) (list x y w h))
-		(:t (setq x (max 0 (min x (- sw w))) y (max 0 (min y (- sh h))))
-			(list x y (min w sw) (min h sh)))))
+		(:t (setq x (max (neg edge) (min x (- (+ sw edge) w))) y (max (neg edge) (min y (- (+ sh edge) h))))
+			(list x y (min w (+ sw edge edge)) (min h (+ sh edge edge))))))
+
+(defun view-room (w h fw fh &optional screen)
+	; (view-room w h fw fh [screen]) -> (w h)
+	;a view of w by h with fw by fh round it, a window's title and
+	;toolbars, as big as the screen, (gui-info) or (x y w h), has room for,
+	;no bigger than w by h and of its shape; as it is with no screen to
+	;fit, as (view-fit)
+	(bind '(& & sw sh) (ifn (ifn screen (gui-info)) '(0 0 0 0)))
+	(cond
+		((or (<= sw 0) (<= sh 0) (and (<= (+ w fw) sw) (<= (+ h fh) sh))) (list w h))
+		(:t (defq th (max 1 (min h (- sh fh) (/ (* (- sw fw) h) w))))
+			(list (max 1 (/ (* th w) h)) th))))
 
 (defun view-locate (w h &optional p)
 	; (view-locate w h [flag]) -> (x y w h)

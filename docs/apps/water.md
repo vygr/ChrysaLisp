@@ -57,7 +57,10 @@ always under the water, and the user's Jukebox favourites play behind it.
 * The toolbar: Auto pilot and Mouse; the song before, play or pause and the
   song after, of the user's Jukebox favourites.
 
-* The window's max and min buttons: 1024 by 768 and 640 by 480.
+* The window's max and min buttons: a size up or down of three, 640 by
+  480, 1024 by 768 and 1280 by 960, the one it was left at kept; one
+  the screen has no room for made smaller, its shape kept, and fitted
+  again as the GUI is resized, `(view-room)`.
 
 * In Mouse mode the pointer is the stick: left and right of the middle to
   turn, above and below to climb and dive, off the picture to swim

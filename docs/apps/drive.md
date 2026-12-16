@@ -389,7 +389,10 @@ view wants to the picture on the screen.
 
 * The slider under the toolbar is the time of day.
 
-* The window's max and min buttons give 1024 by 768 and 640 by 480.
+* The window's max and min buttons give a size up or down of three, 640
+  by 480, 1024 by 768 and 1280 by 960, the one it was left at kept; one
+  the screen has no room for made smaller, its shape kept, and fitted
+  again as the GUI is resized, `(view-room)`.
 
 The circuit's name, where round it the car is and whether it is held there,
 who drives, the size, the music and the time of day are kept in the user's

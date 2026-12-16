@@ -57,7 +57,8 @@
 	(enum main tip task reply music music_song music_tick timer))
 
 ;the frame's two sizes, the min and max buttons
-(defq +small ''(640 480) +large ''(1024 768))
+;the sizes of the view, max a size up, min a size down
+(defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480))
 
 (defq +timer_rate (/ 1000000 60)
 	;how many times what this task took over a frame till the next, so it
@@ -234,7 +235,7 @@
 	+under_bed +double_2
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time)
 	given 0 frame_took 0 due 0 jobs :nil
-	want +small size +small shown :nil
+	want +small size +small shown :nil zoom 0
 	music :nil music_on :t
 	;the way of flying, :auto or :mouse
 	mode :auto
@@ -1341,21 +1342,34 @@
 	(frame-mark 4)
 	(++ frames))
 
+(defun set-zoom (at)
+	; (set-zoom at)
+	;the view the size of +sizes at, a size up or down, none past the ends
+	(setq zoom (max 0 (min (dec (length +sizes)) at)))
+	(set-size (elem-get +sizes zoom)))
+
 (defun set-size (wanted)
 	;the window the size of the frame wanted, now; the canvas of it is made
 	;when the next frame is given, (new-canvas)
 	(bind '(w h) wanted)
+	;no bigger than the screen has room for with the window's title and
+	;toolbars, its shape kept, (view-room); its border and shadow may be
+	;off the screen
+	(defq edge (+ (abs (get :border *window*)) (get :shadow *window*)))
+	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
+	(bind '(& wh) (. *window* :want_size))
+	(bind '(w h) (view-room w h 0 (- wh h edge edge)))
 	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
 	;the window the frame's width and its edges, known, not asked of its
 	;views, so the line of status in it, a long song's name, is cut off
 	;where the row ends; its height theirs, where it is, on the screen
 	(bind '(x y) (. *window* :get_pos))
 	(bind '(& wh) (. *window* :want_size))
-	(bind '(x y ww wh) (view-fit x y (+ w (* 2 (+ (abs (get :border *window*)) (get :shadow *window*)))) wh))
+	(bind '(x y ww wh) (view-fit x y (+ w edge edge) wh edge))
 	(. *window* :change_dirty x y ww wh)
 	(. (ifn shown *canvas*) :change 0 0 w h)
 	(. *window* :layout)
-	(setq want wanted))
+	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
 
 (defun new-canvas ()
 	;a canvas of the size that is wanted, if that is not the size there is,
@@ -1391,7 +1405,7 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :mode mode :large (eql want +large) :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung))
+	(scatter *config* :mode mode :zoom zoom :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
 
 (defun next-frame ()
@@ -1462,7 +1476,8 @@
 	(stones-ask)
 	(fishes-ask)
 	(chunks-want)
-	(if (. *config* :find :large) (set-size +large))
+	;the size it was left at, or the large of before
+	(if (> (defq at (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0))) 0) (set-zoom at))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
@@ -1487,13 +1502,15 @@
 				(cond
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-size +large))
+					((= id +event_max) (set-zoom (inc zoom)))
 					((= id +event_mode)
 						(setq mode (elem-get '(:auto :mouse) (. *mode* :get_selected)))
 						;the auto pilot taken on finds its way from where the eye is,
 						;out of the caves if it is in them
 						(if (eql mode :auto) (head-out)))
-					((= id +event_min) (set-size +small))
+					((= id +event_min) (set-zoom (dec zoom)))
+					;the GUI resized, the size it is set to fitted again, (view-room)
+					((= id +event_layout) (set-zoom zoom))
 					((= id +event_prev) (. music :move -1))
 					((= id +event_next) (. music :move 1))
 					((= id +event_music)

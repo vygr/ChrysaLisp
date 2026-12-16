@@ -72,7 +72,9 @@
 	(list 'sky_y (sky-to (const (doubles +double_0 +double_1 +double_0))))
 	(list 'sky_z (sky-to (const (doubles +double_0 +double_0 +double_1))))))
 
-(defq +small ''(640 480) +large ''(1024 768))
+;the sizes of the view, max a size up, min a size down
+;16 by 9, as tall as 4 by 3 of 640, 1024 and 1280 wide
+(defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
 
 (defq +timer_rate (/ 1000000 60) +three_fifths (n2d 0.6)
 	;how many times what this task took over a frame till the next, so it
@@ -434,7 +436,7 @@
 	mode :auto modes '(:auto :aim) stick :nil
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	given 0 frame_took 0 due 0
-	want +small size +small shown :nil
+	want +small size +small shown :nil zoom 0
 	sub_frames 1 ladder :nil detail 0 +rate_least 28 +rate_most 50
 	;the GPU's ladder below the sub-frames' rungs, how many rungs of its
 	;own, detail 1 down, and from which the parts are no longer shaded by
@@ -2509,18 +2511,31 @@
 	(frame-mark 5)
 	(++ frames))
 
+(defun set-zoom (at)
+	; (set-zoom at)
+	;the view the size of +sizes at, a size up or down, none past the ends
+	(setq zoom (max 0 (min (dec (length +sizes)) at)))
+	(set-size (elem-get +sizes zoom)))
+
 (defun set-size (wanted)
 	;the window the size of the frame wanted, now; the canvas of it is made
 	;when the next frame is given
 	(bind '(w h) wanted)
+	;no bigger than the screen has room for with the window's title and
+	;toolbars, its shape kept, (view-room); its border and shadow may be
+	;off the screen
+	(defq edge (+ (abs (get :border *window*)) (get :shadow *window*)))
+	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
+	(bind '(& wh) (. *window* :want_size))
+	(bind '(w h) (view-room w h 0 (- wh h edge edge)))
 	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
 	(bind '(x y) (. *window* :get_pos))
 	(bind '(& wh) (. *window* :want_size))
-	(bind '(x y ww wh) (view-fit x y (+ w (* 2 (+ (abs (get :border *window*)) (get :shadow *window*)))) wh))
+	(bind '(x y ww wh) (view-fit x y (+ w edge edge) wh edge))
 	(. *window* :change_dirty x y ww wh)
 	(. (ifn shown *canvas*) :change 0 0 w h)
 	(. *window* :layout)
-	(setq want wanted))
+	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
 
 (defun new-canvas ()
 	;a canvas of the size wanted, if that is not the size there is, not on
@@ -2603,7 +2618,7 @@
 	;the place, how far along, across and down, how fast across and down,
 	;and the speed, in thousandths, so the same name goes on from there,
 	;and what of the station is blown up, (station-saved)
-	(scatter *config* :name name :mode mode :level level :large (eql want +large) :music music_on
+	(scatter *config* :name name :mode mode :level level :zoom zoom :music music_on
 		:gpu_rung (. (. ladder :gpu) :rung) :flying flying
 		:place (map (# (n2i (* %0 (const (n2d 1000))))) (list along cx cy cvx cvy speed))
 		:station (station-saved))
@@ -2665,7 +2680,8 @@
 	(if (defq saved (. *config* :find :station)) (station-restore saved))
 	(setq flying (. *config* :find :flying))
 	(fly-show)
-	(if (. *config* :find :large) (set-size +large))
+	;the size it was left at, or the large of before
+	(if (> (defq at (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0))) 0) (set-zoom at))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
@@ -2729,8 +2745,10 @@
 				(cond
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-size +large))
-					((= id +event_min) (set-size +small))
+					((= id +event_max) (set-zoom (inc zoom)))
+					((= id +event_min) (set-zoom (dec zoom)))
+					;the GUI resized, the size it is set to fitted again, (view-room)
+					((= id +event_layout) (set-zoom zoom))
 					((= id +event_name)
 						;a name from its start, all of it whole again, the same
 						;name too

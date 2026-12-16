@@ -321,6 +321,13 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   at 1024 by 768 on hard; an Intel MacBook's GPU one or two. A CPU alone is
   not what this is for: the shaders run on one, but a 3D demo is the GPU's.
 
+* The window's max and min buttons: a size up or down of three, 16 by 9,
+  854 by 480, 1366 by 768 and 1706 by 960, the one it was left at kept;
+  a wider view sees more to the sides, as tall, nothing stretched. A
+  size the screen has no room for is made smaller, its shape kept, the
+  title and toolbar on it and its border off, `(view-room)`, and fitted
+  again as the GUI is resized.
+
 * Not yet: the tree of levels and the morph, the rim, the bake of light
   and the beacons' shadows, and the dive.
 
