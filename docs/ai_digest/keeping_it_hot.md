@@ -89,6 +89,12 @@ ChrysaLisp completely circumvents this overhead for execution scopes:
 *	All local bindings reside in a single contiguous list of `(key, value)`
 	pairs within the inline storage of the cell.
 
+A map that does have many buckets, the boot environment, the table of
+interned symbols, has no divide either. Its count of buckets is made up to a
+power of two as the buckets are made, and a key's bucket is the low bits of
+its hash, one AND. [Till the Pips Squeak](till_the_pips_squeak.md), section
+14, has what that was worth.
+
 ## 4. Proactive Slot Caching: `str_hashslot` and Direct O(1) Access
 
 A single bucket with linear scanning would typically degrade performance to

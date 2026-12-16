@@ -208,7 +208,9 @@
 	(assign `(,this) `(,saved_this))
 	(call :obj :hash `(,key) `(& ,this) bucket)
 	(vp-cpy-rr this bucket)
-	(vp-rem-rr-u num_buckets bucket)
+	;the buckets are a power of two, class/hset/class.inc, so the low bits
+	(vp-sub-cr 1 num_buckets)
+	(vp-and-rr num_buckets bucket)
 	(vp-shl-cr (log2 +long_size) bucket)
 	(assign `((,saved_this +array_begin)) `(,key))
 	(assign `((,key ,bucket)) `(,bucket))

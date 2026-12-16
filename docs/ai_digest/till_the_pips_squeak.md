@@ -388,8 +388,9 @@ The fix is one line at the end of `class/lisp/root.inc`:
 (env-resize 509)
 ```
 
-The boot environment still loads as one bucket, and is then spread over 509. A
-symbol that is not there now costs a look at one short bucket. A full build
+The boot environment still loads as one bucket, and is then spread over 509,
+512 since section 14 made every count a power of two. A symbol that is not
+there now costs a look at one short bucket. A full build
 runs 4.4% fewer instructions, and `:hmap :search` went from 198 instructions a
 call to 86.
 
@@ -920,7 +921,118 @@ What did it, biggest first:
 	was found by building an old commit to time it. A cache needs to know
 	its files are its own: here by the age of each, noted with it.
 
-## 14. Where to Look
+## 14. A Third Day: the Scans Counted Again, and a Bucket by a Mask
+
+Section 8 counted the scan loop once and found the boot environment. It was
+counted again, over a full build, with a counter for each way the search of
+one scope ends:
+
+*	13.5 million lookups, and 20.9 million scopes searched for them, 1.55 a
+	lookup.
+
+*	88.1% of the scopes searched gave the key at its slot hint. 0.14% gave
+	it by a scan.
+
+*	7.6 million scans, and 99.75% of them found nothing: a name that is not
+	of that scope, scanned past on the way up to the scope that holds it.
+
+*	55 million steps of the scan loop.
+
+So a scan is not how a key is found. It is how a scope says no. And the steps
+were not spread evenly over the scopes that said it:
+
+| The scope scanned               | Scans  | Steps  | Steps a scan |
+|---------------------------------|--------|--------|--------------|
+| One bucket, 14 names or fewer   | 6.40 M | 16.4 M | 2.6          |
+| One bucket, 15 names or more    | 0.56 M | 35.3 M | 62.7         |
+| A bucket of a map of many       | 0.62 M | 3.2 M  | 5.1          |
+
+One scope in 23 held 15 names or more, and those took 64% of the steps. They
+are two scopes. One is the boot environment while `class/lisp/root.inc` loads,
+once a node as it starts. The other is that of `(def-func)`, the function
+being assembled. It holds the names of its registers and its labels, 16 to 84
+of them, and every name the function's code uses that is not one of them is
+looked for there on its way up.
+
+### The assembler's scope in buckets
+
+One line at the top of `(def-func)`, `lib/asm/func.inc`:
+
+```vdu
+(env-resize 7)
+```
+
+Counts from 3 to 61 were timed. On the M4 every one of them beat one bucket,
+by 1.5 to 3%, and 7 was within 3 milliseconds of the best. On a Pi 4 31 and
+61 timed slower than one bucket: the scope is made for every function, and
+each bucket is a list to make and to free. So 7. Every file the
+build makes, for every platform, is the same byte for byte with it and
+without.
+
+### The bucket by a mask
+
+A map of many buckets chose a key's bucket by the remainder of its hash by
+the number of buckets, a divide, in `:hset :bucket`, which `(hmap-search)`
+calls, and in `:sym :intern_pstr`, which every symbol the reader reads goes
+through.
+
+The count is now made up to a power of two where the buckets are made,
+`(hset-buckets)` of `class/hset/class.inc`: 7 asked for is 8, 509 is 512. The
+bucket is then the low bits of the hash, a subtract and an AND. No field is
+added, the count less one is the mask.
+
+That stands on the low bits of the hash being good ones, so they were counted
+before any code was changed. A string's hash, with its last mix, spreads the
+boot environment's 1,190 names over 512, 32 and 8 buckets as evenly as chance
+would, and so the assembler's counted labels and the names of the registers.
+A number's is a full mix. An object with no hash of its own gives its address,
+whose low three bits are 0: a map of many buckets keyed by such objects would
+use an eighth of them. Nothing does that today, and it is a care point.
+
+### The results
+
+A full build on one node, before and after, turn about, each built twice
+first:
+
+| Machine | Before  | After   | Change                              |
+|---------|---------|---------|-------------------------------------|
+| M4      | 0.336 s | 0.329 s | 2.0% faster, every run of 9 better  |
+| x64     | 0.752 s | 0.734 s | 2.4% faster, every run of 6 better  |
+| Pi 4    | 3.53 s  | 3.52 s  | none proven, the runs overlap       |
+
+On the M4, where a divide is about a nanosecond, most of the gain is the
+assembler's scope. On the x64 it is the mask, and the scope's buckets paid
+there only once choosing one cost no divide: with the divide 7 buckets timed
+the same as 1. `(get sym env)` of a map of 31 buckets went
+from 35.6 ns to 29.2, a symbol of the boot environment from 41.4 to 28.8, and
+`(sym str)` of a name that is there, over the 27,177 words of seven of the
+tree's source files, from 59.2 ns to 48.8. The same on the M4 is 26.5 to
+24.9, and on the Pi 4 237 to 235, no change.
+
+### What was learned
+
+*	Count the ways out, not the calls. Section 8's count said the scan was
+	long. This one said who it was long for: a search that does not find,
+	in one kind of scope.
+
+*	A control that moves the code and changes nothing else. On the Pi 4
+	twenty benchmark lines of code the change does not touch, `(pfind)`
+	and `(case)` among them, came out 10 to 20% slower, twice. The old
+	code was built again with the new code's extra bytes in it, run and
+	thrown away, so that every function after them sat where the new
+	build puts it. It was slower on the same lines by the same amount.
+	The cost was 56 bytes of position, not the change, and without the
+	control it would have been charged to the change.
+
+*	One name is not a measure. `(sym str)` of one name was 18% slower on
+	the Pi 4 after the change and the control did not explain it. With
+	512 buckets where there were 499 that name has other neighbours in
+	its bucket. Over 27,177 names it is the same.
+
+*	Ask what the hash is before masking it. A count that is a prime
+	forgives a poor hash and a power of two does not.
+
+## 15. Where to Look
 
 | What                                         | Where                            |
 |----------------------------------------------|----------------------------------|
@@ -932,6 +1044,8 @@ What did it, biggest first:
 | `(hmap-search)`                              | `class/hmap/class.inc`           |
 | `(class/obj/deref-live)`                     | `class/obj/class.inc`            |
 | The boot environment's buckets               | the end of `class/lisp/root.inc` |
+| The assembler's function scope in buckets    | `(def-func)`, `lib/asm/func.inc` |
+| A count of buckets made a power of two       | `(hset-buckets)`, `class/hset/class.inc` |
 | The optimiser's stack slot tracking          | `lib/asm/vpopt.inc`              |
 | The iterators                                | `class/seq/lisp_pling.vp`        |
 | `:list :clear`                               | `class/list/class.vp`            |

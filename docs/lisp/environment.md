@@ -209,6 +209,11 @@ The optional parameter, to `(env)`, is used to create a new isolated
 environment, ie. no parent. You can increase the number of buckets in the
 current environment by use of the `(env-resize num [e])` function.
 
+A number of buckets more than 1 is made up to the next power of two, 7 asked
+for is 8 and 509 is 512, so that a key's bucket is the low bits of its hash
+and no divide. Ask for the number wanted, a prime of old habit or not, it
+makes no difference.
+
 You may wish to increase the number of buckets in the current environment,
 beyond the default of 1, if it's going to contain an extremely large number of
 symbol bindings ! Environments are just a chain of hash maps, and there is a

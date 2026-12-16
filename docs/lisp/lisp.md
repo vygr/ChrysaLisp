@@ -55,7 +55,8 @@ dereferenced on exit.
 
 The `(env [num])` function can be used to return the current hash map or create
 a new one, the `(env-resize num [e])` function can resize the number of buckets
-for an existing environment. This proves very effective for storing large
+for an existing environment. A number more than 1 is made up to the next
+power of two. This proves very effective for storing large
 numbers of symbols and objects for the assembler as well as creating caches.
 Make sure to `(setq)` the symbol you bind to the result of `(env)` to `:nil`
 before returning from the function if you do this, else you will create a cycle

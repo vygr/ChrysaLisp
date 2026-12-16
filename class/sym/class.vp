@@ -124,7 +124,9 @@
 	(fn-bind 'sys/statics/statics :r0)
 	(assign '((:r0 statics_sym_intern)) '(:r0))
 	(assign '((:r0 +array_num_buckets)) '(:r2))
-	(vp-rem-rr-u :r2 :r1)
+	;the buckets are a power of two, class/hset/class.inc, so the low bits
+	(vp-sub-cr 1 :r2)
+	(vp-and-rr :r2 :r1)
 	(call :hset :get_elem '(:r0 :r1) `(& ,bucket))
 
 	(class/array/get_both bucket iter_begin iter_end)

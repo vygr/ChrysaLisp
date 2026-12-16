@@ -155,8 +155,9 @@ The global root environment, containing all built-in Lisp primitives, is one
 bucket while boot loads, each symbol found at its cached slot. But one bucket
 is the end of every search, and a symbol that is not bound at all, as the
 first of most lists the reader expands and binds is not, was a scan of all of
-it, every time. So at the end of `class/lisp/root.inc` it is spread over 509
-buckets, and a symbol that is not there costs a look at one short bucket.
+it, every time. So at the end of `class/lisp/root.inc` it is spread over 512
+buckets, the 509 it asks for made up to a power of two, and a symbol that is
+not there costs a look at one short bucket.
 
 * **How it Stays Fast:**
 

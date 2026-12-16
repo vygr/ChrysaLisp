@@ -203,6 +203,20 @@ How:
 *	**A/B by turns** for a figure to be believed: old and new in fresh
 	sessions, one after the other, three times, every run on its side.
 
+*	**A control that moves the code,** when a change to the boot image
+	makes lines it does not touch slower. A few bytes added early in the
+	image move every function after them, and on the Pi 4 and the x64
+	that alone is 10 to 20% of a short path. Build the OLD code with the
+	new code's extra bytes in it, run and thrown away, so the functions
+	sit where the new build puts them, and time old, new and control by
+	turns. Slower in the control by as much: position, not the change.
+	56 bytes did it to `(pfind)` and `(case)` on the Pi 4, 2026-12-16.
+
+*	**Many keys, not one,** for a bench of a hash table. One name's time
+	is its bucket's neighbours, and a change to the number of buckets
+	gives it others: `(sym str)` of one name 18% slower on the Pi 4, of
+	27,000 names the same.
+
 *	**Count as well as time** where the cost is how often: what is worked
 	out again for every place that is the same for the whole grid.
 

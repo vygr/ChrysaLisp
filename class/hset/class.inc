@@ -26,6 +26,14 @@
 	;init: of num_buckets more than 1, that many lists, its length that
 	(assign `((,this +array_num_buckets)) `(,num))
 	(vpif `(,num /= 1))
+		;more than one, so made up to a power of two: a key's bucket is
+		;then the low bits of its hash, a mask and no divide, :hset :bucket
+		(vp-cpy-cr 1 iter_begin)
+		(loop-while `(,iter_begin < ,num))
+			(vp-shl-cr 1 iter_begin)
+		(loop-end)
+		(vp-cpy-rr iter_begin num)
+		(assign `(,num) `((,this +array_num_buckets)))
 		(assign `(,num) `((,this +array_length)))
 		(call :hset :set_cap `(,this ,num) `(,this) :r2)
 		(class/array/get_both this iter_begin iter_end)

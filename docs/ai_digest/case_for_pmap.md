@@ -206,7 +206,7 @@ identical.
 * **Single-Bucket Structure**:
 
 	When a local environment is created via `(env 1)`, the system instantiates a
-	single-bucket `:hmap`. This eliminates the modulo math of bucket selection,
+	single-bucket `:hmap`. This eliminates the hash and the choice of a bucket,
 	making the lookup path functionally identical to a flat `:pmap` scan.
 
 ### Differences
