@@ -3,7 +3,7 @@
 ;
 ; A translator is a .vp of lib/trans/ of one function: VP text in, to its
 ; records by lib/trans/vp_parse.vp, native out. It calls (trans-driver) first, then has a
-; routine for each op it knows, given to (handler), then (trans-helpers),
+; routine for each op it knows, given to (trans-handler), then (trans-helpers),
 ; (trans-tables) and its own data, a reg_map of the VP's registers in its
 ; own numbers among them, and its prepass, the routine 'prepass.
 ;
@@ -20,7 +20,8 @@
 	(long pc err nlabels ninsts pass pi pend pend_op nadj lim)
 	(ptr next b1 d1 d2 fs)
 	(long fj plim s0 s1 s2 s3)
-	(ptr strs rmap oend))
+	(ptr strs rmap oend)
+	(long calign))
 
 ;an instruction, and an operand of one. lab is not 0 if an operand is a
 ;label's, and an operand's v its value: a register as this CPU's, by the
@@ -43,7 +44,7 @@
 	+rsp 15
 	*trans_handlers* (list))
 
-(defun handler (op label)
+(defun trans-handler (op label)
 	;the routine of an op, in the table the passes go by
 	(push *trans_handlers* (list op label)))
 
@@ -63,25 +64,29 @@
 		fields)
 	(vp-call label))
 
-(defun range? (r lo hi l)
+(defun trans-range? (r lo hi l)
 	;goto l if r is not lo to hi
 	(gotoif `(,r < ,lo) l)
 	(gotoif `(,r > ,hi) l))
 
 ;goto l if r is not a signed field of 12 or 32 bits
-(defun within12? (r l) (range? r -0x800 0x7ff l))
-(defun within32? (r l) (range? r -0x80000000 0x7fffffff l))
+(defun trans-within12? (r l) (trans-range? r -0x800 0x7ff l))
+(defun trans-within32? (r l) (trans-range? r -0x80000000 0x7fffffff l))
 
-(defun vals-table (&rest vs)
+(defun trans-vals-table (&rest vs)
 	;values as a routine is given them, each +tro_size on, for a routine of
 	;the translator to give another
 	(each (# (vp-long %0) (times (dec (/ +tro_size +long_size)) (vp-long 0))) vs))
 
 ;an instruction of 32 bits, of its fields
-(defun ew (&rest parts) (apply (const trans-emit) (cat (list 'emit32) parts)))
+(defun trans-emit32 (&rest parts) (apply (const trans-emit) (cat (list 'emit32) parts)))
 
-(defun trans-driver ()
-	;the entry, the decode, the passes and the output, and the data
+(defun trans-driver (&optional calign)
+	;the entry, the decode, the passes and the output, and the data.
+	;calign is what this CPU's code is aligned to, (code-align), what
+	;(vp-calign) makes the pc a whole number of and the parser a constant
+	;of it a number by: a pointer's size if not given
+	(setd calign +ptr_size)
 	(setq *trans_handlers* (list))
 	(entry '(:r0 :r1))
 	;the loader's call, no Lisp: :r0 = 0, :r1 = the VP text, :r2 = its
@@ -141,7 +146,10 @@
 	(vp-call 'alloc1)
 	(assign '(:r0) '((:r14 +trs_buf)))
 	;the VP text, ("name" and on, to the records, lib/trans/vp_parse.vp,
-	;the registers by this CPU's numbers
+	;the registers by this CPU's numbers, a constant of its code
+	;alignment by this
+	(vp-cpy-cr calign :r0)
+	(assign '(:r0) '((:r14 +trs_calign)))
 	(vp-lea-pr 'reg_map :r0)
 	(assign '(:r0) '((:r14 +trs_rmap)))
 	(assign '((:rsp 0) (:rsp +ptr_size)) '(:r1 :r0))
@@ -349,8 +357,8 @@
 
 (vp-label 'h_nop)
 	(vp-ret)
-	(handler 'nop 'h_nop)
-	(handler 'trash 'h_nop)
+	(trans-handler 'nop 'h_nop)
+	(trans-handler 'trash 'h_nop)
 
 	;;;;;;;;;;;;;;;;;;
 	; data and padding
@@ -368,7 +376,7 @@
 				(loop-until '(:r5 = 0))
 			(endif)
 			(vp-ret)
-			(handler op label))
+			(trans-handler op label))
 		'((byte h_byte emit8) (short h_short emit16)
 			(int h_int emit32) (long h_long emit64)))
 
@@ -384,7 +392,7 @@
 		(loop-until '(:r5 = 0))
 	(endif)
 	(vp-ret)
-	(handler 'string 'h_string)
+	(trans-handler 'string 'h_string)
 
 (vp-label 'h_align)
 	;:r0 = size, :r1 = fill if given, the pc made a whole number of size
@@ -405,7 +413,19 @@
 		(loop-until '(:r2 >= :r3))
 	(endif)
 	(vp-ret)
-	(handler 'align 'h_align)
+	(trans-handler 'align 'h_align)
+
+(vp-label 'h_calign)
+	;:r0 = fill if given, the pc made a whole number of this CPU's code
+	;alignment
+	(vpif '(:r5 < 1))
+		(vp-xor-rr :r0 :r0)
+	(endif)
+	(vp-cpy-rr :r0 :r1)
+	(vp-cpy-cr calign :r0)
+	(vp-cpy-cr 2 :r5)
+	(vp-jmp 'h_align)
+	(trans-handler 'calign 'h_calign)
 
 )
 

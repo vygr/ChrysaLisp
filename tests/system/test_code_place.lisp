@@ -30,6 +30,10 @@
 						((eql head 'align)
 							(defq n (second op))
 							(setq at (* n (/ (+ at (dec n)) n))))
+						;the CPU's code alignment, a whole number of a pointer's
+						;size whatever the CPU, (code-align)
+						((eql head 'calign)
+							(setq at (* +ptr_size (/ (+ at (dec +ptr_size)) +ptr_size))))
 						(:t (and after_data (/= 0 (% at 4))
 								(push cp_found (cat (first entry) " op " (str (!)) ", " (str (% at 4)) " past")))
 							(setq at 0 after_data :nil))))

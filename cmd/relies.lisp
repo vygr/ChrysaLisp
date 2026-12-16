@@ -79,7 +79,7 @@
 	+get2_ops ''(load-rrr load-rrr-b load-rrr-s load-rrr-i load-rrr-ub load-rrr-us load-rrr-ui lea-rrr)
 	+put2_ops ''(store-rrr store-rrr-b store-rrr-s store-rrr-i)
 	;nothing of a general register in them
-	+none_ops ''(label tlabel align string byte short int long
+	+none_ops ''(label tlabel align calign string byte short int long
 		alloc free ret sync nop vp-nop jmp
 		cpy-dd add-dd sub-dd mul-dd div-dd min-dd max-dd sqrt-dd
 		abs-dd neg-dd beq-dd bne-dd blt-dd bgt-dd ble-dd bge-dd

@@ -152,7 +152,7 @@
 		; stack / helpers
 		'push '(&rest :reg) 'pop '(&rest :reg) 'trash '(&rest :reg) 'alloc '(:c)
 		'free '(:c) 'ret '() 'sync '(&optional :c)
-		'stack-init '(:r :r :r) 'save-state '() 'load-state '() 'entry-abi '(:c) 'label '(:label) 'tlabel '(:label) 'align '(:c &optional :c)
+		'stack-init '(:r :r :r) 'save-state '() 'load-state '() 'entry-abi '(:c) 'label '(:label) 'tlabel '(:label) 'align '(:c &optional :c) 'calign '(&optional :c)
 		'string '(:str) 'byte '(&rest :c) 'short '(&rest :c) 'int '(&rest :c)
 		'long '(&rest :c) 'nop '() 'vp-nop '()))
 

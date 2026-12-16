@@ -24,7 +24,7 @@
 	+leave_ops ''(ret jmp-p jmp-r jmp-rc)
 	+call_ops ''(call call-p call-r call-rc call-abi)
 	;what is not an instruction of the function at all
-	+data_ops ''(label tlabel align string byte short int long))
+	+data_ops ''(label tlabel align calign string byte short int long))
 
 (defun vp-root (functions)
 	; (vp-root functions) -> path

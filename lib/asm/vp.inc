@@ -60,6 +60,16 @@
 (defun label-sym (s) (sym (cat "_l_" s)))
 (defun vp-label (l) (setq l (label-sym l)) (emit `(label ',l)))
 (defun vp-align (a &optional b) (if b (emit `(align ,a ,b)) (emit `(align ,a))))
+;the pc made a whole number of the CPU's code alignment, (code-align), with
+;the fill b if given: where a function starts, its entry, and where it ends.
+;Each CPU's translator makes it its own, so the VP is the one VP
+(defun vp-calign (&optional b) (if b (emit `(calign ,b)) (emit '(calign))))
+;and a constant of that alignment, m of it and k more, for code that packs
+;functions on it, the loader: an add, an and and a lea of one. A
+;translator reads it as the number it is for its CPU
+(defun vp-add-ar (m k d) (emit `(add-cr (calign ,m ,k) ,d)))
+(defun vp-and-ar (m k d) (emit `(and-cr (calign ,m ,k) ,d)))
+(defun vp-lea-rar (b m k d) (emit `(lea-rcr ,b (calign ,m ,k) ,d)))
 (defun vp-string (s) (emit `(string ,s)))
 (defun vp-byte (&rest b) (emit `(byte ~b)))
 (defun vp-short (&rest b) (emit `(short ~b)))

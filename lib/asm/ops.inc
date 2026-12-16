@@ -27,6 +27,8 @@
 		;the single float ops, a register given as the double it is of, the
 		;others in the places of ops that went, an op's place is its number
 		add-ff sub-ff mul-ff div-ff min-ff max-ff
+		;(vp-calign), the pc made a whole number of the CPU's code alignment
+		calign
 		;the nop the VP optimiser puts in place of an instruction it removes. It
 		;is never emitted, but it is looked up, so it has its slot in every map
 		;of the ops, or each lookup of it would search the whole map, and miss.
