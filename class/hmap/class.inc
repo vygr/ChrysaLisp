@@ -39,49 +39,88 @@
 ; inline methods
 ;;;;;;;;;;;;;;;;
 
-(defun hmap-search (this key iter bucket)
-	;emit the search of an hmap, and then of its parents, for a key, as
-	;:hmap :pfind and :hset :bucket do it, but in line, it is the hot path
-	;of every symbol lookup. Falls out the end not found, with iter 0, and
-	;jumps to the 'found label if it is.
+(defun hmap-search (env key iter bucket begin end off tmp found not_found parents keep n)
+	;inputs
+	;env = hmap object (reg)
+	;key = key str object (reg)
+	;found = label to jump to with the key found
+	;not_found = label to jump to if it is not there
+	;parents = :t to go on to each parent of the hmap in turn, env walked
+	;keep = registers the caller wants past a call that trashes :r0-:r6
+	;n = number of this use in the function, for its labels
+	;outputs
+	;iter = found iterator (reg)
+	;bucket = bucket list object (reg)
 	;trashes
-	;:r3-:r7, and what :hset :bucket does, :r1-:r6
-	(vp-rdef (iter_end iter_begin slot num saved_key) '(:r3 :r4 :r5 :r6 :r7))
-	(assign `(,key) `(,saved_key))
-	(loop-start)
+	;iter bucket begin end off tmp, and env with parents
+	;info
+	;emit the search of an hmap for a key, a sym or a str, in line, it is
+	;the hot path of every symbol lookup and makes no call. The code that
+	;follows it is the found label's: a key found by its slot jumps there,
+	;one found by a scan falls into it. Not found, iter and bucket are
+	;nothing.
+	;
+	;A map of one bucket, as a call environment is, is itself the bucket.
+	;Of more, the bucket is chosen by the hash the key keeps, as :hset
+	;:bucket has it, which is called only for a key not hashed yet, round
+	;a push of those of env, key, off and keep it trashes.
+	;
+	;The key's slot, where it was last found, is tried first, as an
+	;offset in bytes, made once for all the maps walked, against the bytes
+	;the bucket holds: no end is made till a scan wants one.
+	(defq have (sym (cat "hmap_have_" (str n))) multi (sym (cat "hmap_multi_" (str n)))
+		slow (sym (cat "hmap_slow_" (str n))) scan_found (sym (cat "hmap_scan_" (str n)))
+		keep (filter (# (find %0 '(:r0 :r1 :r2 :r3 :r4 :r5 :r6))) (cat (list env key off) keep)))
+	(assign `((,key +str_hashslot)) `(,off))
+	(vp-shl-cr (log2 (* +ptr_size 2)) off)
+	(if parents (loop-start))
 		;most are a single bucket, the hmap itself
-		(assign `((,this +array_num_buckets)) `(,num))
-		(vp-cpy-rr this bucket)
-		(vpif `(,num /= 1))
-			(call :hset :bucket `(,this ,saved_key) `(,this ,bucket))
+		(assign `((,env +array_num_buckets)) `(,tmp))
+		(vp-cpy-rr env bucket)
+		(gotoif `(,tmp /= 1) multi)
+	(vp-label have)
+		(assign `((,bucket +array_length) (,bucket +array_begin)) `(,end ,begin))
+		(vp-shl-cr (log2 +ptr_size) end)
+		(vpif `(,off < ,end))
+			;the key's last known slot
+			(vp-lea-rrr begin off iter)
+			(assign `((,iter 0)) `(,tmp))
+			(gotoif `(,tmp = ,key) found)
 		(endif)
-		(class/array/get_both bucket iter_begin iter_end)
-		(vpif `(,iter_begin /= ,iter_end))
-			;use the key address, and last known slot
-			(vp-cpy-rr iter_begin iter)
-			(assign `((,saved_key +str_hashslot)) `(,slot))
-			(vp-shl-cr (log2 (* +ptr_size 2)) slot)
-			(vp-add-rr slot iter)
-			(vpif `(,iter < ,iter_end))
-				(assign `((,iter 0)) `(,slot))
-				(gotoif `(,saved_key = ,slot) 'found)
-			(endif)
-			;cache miss, so scan the bucket
-			(vp-cpy-rr iter_begin iter)
+		(vpif `(,end /= 0))
+			;not it, so scan the bucket
+			(vp-add-rr begin end)
+			(vp-cpy-rr begin iter)
 			(loop-start)
-				(assign `((,iter 0)) `(,slot))
-				(gotoif `(,saved_key = ,slot) 'scan_found)
+				(assign `((,iter 0)) `(,tmp))
+				(gotoif `(,tmp = ,key) scan_found)
 				(vp-add-cr (* +ptr_size 2) iter)
-			(loop-until `(,iter = ,iter_end))
+			(loop-until `(,iter = ,end))
 		(endif)
+	(when parents
 		;not here, so on to the parent
-		(assign `((,this +hmap_parent)) `(,this))
-	(loop-until `(,this = 0))
-	(vp-xor-rr iter iter)
-	(goto 'not_found)
-(vp-label 'scan_found)
+		(assign `((,env +hmap_parent)) `(,env))
+		(loop-until `(,env = 0)))
+	(goto not_found)
+(vp-label multi)
+	;the bucket of the key, by the hash it keeps
+	(assign `((,key +str_hashcode)) `(,bucket))
+	(gotoif `(,bucket = 0) slow)
+	(vp-sub-cr 1 tmp)
+	(vp-and-rr tmp bucket)
+	(assign `((,env +array_begin)) `(,begin))
+	(vp-shl-cr (log2 +ptr_size) bucket)
+	(vp-load-rrr begin bucket bucket)
+	(goto have)
+(vp-label slow)
+	;a key not hashed yet, so the call
+	(apply (const vp-push) keep)
+	(call :hset :bucket `(,env ,key) `(& ,bucket))
+	(apply (const vp-pop) keep)
+	(goto have)
+(vp-label scan_found)
 	;note the slot for next time
-	(vp-cpy-rr iter slot)
-	(vp-sub-rr iter_begin slot)
-	(vp-shr-cr (log2 (* +ptr_size 2)) slot)
-	(assign `(,slot) `((,saved_key +str_hashslot))))
+	(vp-cpy-rr iter tmp)
+	(vp-sub-rr begin tmp)
+	(vp-shr-cr (log2 (* +ptr_size 2)) tmp)
+	(assign `(,tmp) `((,key +str_hashslot))))

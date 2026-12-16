@@ -46,15 +46,43 @@
 
 	(vp-rdef (this args))
 	(vp-rdef (lst key) (method-input :pmap :pfind))
-	(vp-rdef (tmp saved_this) '(:r10 :r11))
+	(vp-rdef (f_lst f_key vt1 vt2 vt3 vt4 off scratch begin end iter work saved_this)
+		'(:r3 :r4 :r5 :r6 :r7 :r8 :r5 :r6 :r7 :r8 :r9 :r10 :r11))
 
 	(entry :pmap :lisp_pfind `(,this ,args))
 
 	(gotoif-lisp-args-sig 'error args 2)
 
+	;a pmap and a sym, the usual case and every (case), so in line, no
+	;call, and the lisp object left where it came: the sym where it was
+	;last found, or a scan for it by its address, which is how a (case)
+	;with none of its keys ends
+	(array-bind-args args `(,f_lst ,f_key))
+	(assign `((,f_lst +obj_vtable) (@ ,(f-path :pmap :vtable)) (,f_key +obj_vtable) (@ ,(f-path :sym :vtable)))
+		`(,vt1 ,vt2 ,vt3 ,vt4))
+	(gotoif `(,vt1 /= ,vt2) 'general)
+	(gotoif `(,vt3 /= ,vt4) 'general)
+	(pset-slot f_lst f_key begin end off iter scratch 'scan (* +ptr_size 2))
+(vp-label 'hit)
+	(assign `((,iter +ptr_size)) `(,args))
+	(class/obj/ref args scratch)
+	(exit :pmap :lisp_pfind `(,this ,args))
+	(vp-ret)
+
+(vp-label 'scan)
+	(pset-scan f_key begin end iter scratch 'found (* +ptr_size 2))
+	(assign `((,this +lisp_sym_nil)) `(,args))
+	(class/obj/ref args scratch)
+	(exit :pmap :lisp_pfind `(,this ,args))
+	(vp-ret)
+
+(vp-label 'found)
+	(pset-note f_key begin iter scratch (* +ptr_size 2))
+	(goto 'hit)
+
+(vp-label 'general)
 	(vp-cpy-rr this saved_this)
-	(list-bind-args args `(,lst ,key) '(:pset :obj))
-	(call :pset :pfind `(,lst ,key) `(,lst ,args vt1 vt2) tmp)
+	(call :pset :pfind `(,f_lst ,f_key) `(,lst ,args &) work)
 	(vpif `(,args = 0))
 		(assign `((,saved_this +lisp_sym_nil)) `(,args))
 	(else)
@@ -175,7 +203,7 @@
 	(gotoif `(,match = 0) 'error2)
 	(loop-start)
 		(assign `((,iter 0)) `(,key))
-		(call :pset :pfind `(,lst ,key) `(,lst ,found_iter & &) :r2)
+		(call :pset :pfind `(,lst ,key) `(,lst ,found_iter &) :r2)
 		(vpif `(,found_iter /= 0))
 			(assign `((@ ,(f-path :pset :vtable)) (,lst +obj_vtable)) `(,vt1 ,vt2))
 			(vpif `(,vt1 = ,vt2))

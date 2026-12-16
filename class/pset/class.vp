@@ -24,81 +24,10 @@
 	;:r0 = pset object (ptr)
 	;:r1 = 0 if not found, else iter (pptr)
 	;:r7 = iter_begin (pptr)
-	;:r8 = iter_end (pptr)
 	;trashes
 	;:r1-:r10
 
-	(vp-rdef (slot iter_begin iter_end iter this) '(:r6 :r7 :r8 :r9 :r10))
-	(vp-rdef (key1 key2) (method-input :obj :eql))
-
-	(entry :pset :pfind `(,this ,key1))
-
-	(class/array/get_both this iter_begin iter_end)
-	(vpif `(,iter_begin /= ,iter_end))
-		;key a symbol?
-		(f-bind :sym :vtable key2)
-		(switch)
-		(assign `((,key1 +obj_vtable)) `(,iter))
-		(nextcaseif `(,key2 /= ,iter))
-		;:sym with str_hashslot cache
-		(assign `((,key1 +str_hashslot)) `(,key2))
-		(vp-cpy-rr iter_begin iter)
-		(vp-shl-cr (log2 +ptr_size) key2)
-		(vp-add-rr key2 iter)
-		(vpif `(,iter < ,iter_end))
-			(assign `((,iter 0)) `(,key2))
-			(gotoif `(,key1 = ,key2) 'slot_hit)
-		(endif)
-		;cache miss, so scan the bucket with address
-		(vp-cpy-rr iter_begin iter)
-		(loop-start)
-			(assign `((,iter 0)) `(,key2))
-			(gotoif `(,key1 = ,key2) 'scan_hit)
-			(vp-add-cr +ptr_size iter)
-		(loop-until `(,iter = ,iter_end))
-		(else)
-			;:sym inherits from :str !
-			(assign `((,key2 +obj_vtable)) `(,key2))
-			(nextcaseif `(,key2 /= ,iter))
-			;:str with str_hashslot cache
-			(assign `((,key1 +str_hashslot)) `(,key2))
-			(vp-cpy-rr iter_begin iter)
-			(vp-shl-cr (log2 +ptr_size) key2)
-			(vp-add-rr key2 iter)
-			(vpif `(,iter < ,iter_end))
-				(call :obj :eql `(,key1 (,iter 0)) `(,key1 tmp) :r2)
-				(gotoif `(,tmp = 0) 'slot_hit)
-			(endif)
-			;cache miss, so scan the bucket with :eql virtual method
-			(vp-cpy-rr iter_begin iter)
-			(loop-start)
-				(call :obj :eql `(,key1 (,iter 0)) `(,key1 tmp) :r2)
-				(gotoif `(,tmp = 0) 'scan_hit)
-				(vp-add-cr +ptr_size iter)
-			(loop-until `(,iter = ,iter_end))
-		(else)
-			;scan the bucket with :eql virtual method
-			(vp-cpy-rr iter_begin iter)
-			(loop-start)
-				(call :obj :eql `(,key1 (,iter 0)) `(,key1 tmp) :r2)
-				(gotoif `(,tmp = 0) 'slot_hit)
-				(vp-add-cr +ptr_size iter)
-			(loop-until `(,iter = ,iter_end))
-		(endswitch)
-	(endif)
-
-	(exit :pset :pfind `(,this 0 ,iter_begin ,iter_end))
-	(vp-ret)
-
-(vp-label 'scan_hit)
-	(vp-cpy-rr iter slot)
-	(vp-sub-rr iter_begin slot)
-	(vp-shr-cr (log2 +ptr_size) slot)
-	(assign `(,slot) `((,key1 +str_hashslot)))
-
-(vp-label 'slot_hit)
-	(exit :pset :pfind `(,this ,iter ,iter_begin ,iter_end))
-	(vp-ret)
+	(pset-find :pset +ptr_size)
 
 (def-func-end)
 
@@ -120,7 +49,7 @@
 	(entry :pset :pinsert `(,this ,key))
 	(assign `(,key) `(,saved_key))
 
-	(call :pset :pfind `(,this ,key) `(,this ,iter & &) tmp)
+	(d-call :pset :pfind `(,this ,key) `(,this ,iter &))
 	(vpif `(,iter /= 0))
 		;have old key
 		(exit :pset :pinsert  `(,this ,iter))

@@ -193,45 +193,20 @@
 	;trashes
 	;:r1-:r7
 
-	(vp-rdef (key this iter buckets iter_end iter_begin slot) '(:r7))
+	(vp-rdef (this key) (method-input :hmap :pfind))
+	(vp-rdef (& & bucket) (method-output :hmap :pfind))
+	(vp-rdef (iter begin end off tmp) '(:r3 :r4 :r5 :r6 :r7))
 
-	;save inputs
-	(entry :hmap :pfind `(,this ,iter))
+	(entry :hmap :pfind `(,this ,key))
 
-	;search hash bucket
-	(assign `(,iter) `(,key))
-	(call :hset :bucket `(,this ,iter) `(,this ,buckets))
-	(class/array/get_both buckets iter_begin iter_end)
-	(vpif `(,iter_begin /= ,iter_end))
-		;use the key address, and last known slot
-		(vp-cpy-rr iter_begin iter)
-		(assign `((,key +str_hashslot)) `(,slot))
-		(vp-shl-cr (log2 (* +ptr_size 2)) slot)
-		(vp-add-rr slot iter)
-		(vpif `(,iter < ,iter_end))
-			(assign `((,iter 0)) `(,slot))
-			(gotoif `(,key = ,slot) 'slot_hit)
-		(endif)
-		;cache miss, so scan the bucket
-		(vp-cpy-rr iter_begin iter)
-		(loop-start)
-			(assign `((,iter 0)) `(,slot))
-			(gotoif `(,key = ,slot) 'scan_hit)
-			(vp-add-cr (* +ptr_size 2) iter)
-		(loop-until `(,iter = ,iter_end))
-	(endif)
-	(vp-xor-rr iter iter)
-
-(vp-label 'slot_hit)
-	(exit :hmap :pfind `(,this ,iter ,buckets))
+	;the search of this hmap alone, in line
+	(hmap-search this key iter bucket begin end off tmp 'found 'not_found :nil '() 0)
+(vp-label 'found)
+	(exit :hmap :pfind `(,this ,iter ,bucket))
 	(vp-ret)
 
-(vp-label 'scan_hit)
-	(vp-cpy-rr iter slot)
-	(vp-sub-rr iter_begin slot)
-	(vp-shr-cr (log2 (* +ptr_size 2)) slot)
-	(assign `(,slot) `((,key +str_hashslot)))
-	(exit :hmap :pfind `(,this ,iter ,buckets))
+(vp-label 'not_found)
+	(exit :hmap :pfind `(,this 0 ,bucket))
 	(vp-ret)
 
 (def-func-end)
@@ -246,48 +221,47 @@
 	;:r1 = iterator (pptr)
 	;:r2 = bucket list (ptr)
 	;trashes
-	;:r1-:r11, :d0-:d15
+	;:r1-:r7, :r9-:r10, :d0-:d15
 
 	(vp-rdef (this key) (method-input :hmap :pinsert))
-	(vp-rdef (& iter bucket) (method-output :hmap :pinsert))
-	(vp-rdef (saved_key saved_value old_value tmp) '(:r8 :r9 :r10 :r11))
+	(vp-rdef (& & bucket) (method-output :hmap :pinsert))
+	(vp-rdef (iter begin end off tmp saved_value old_value)
+		'(:r3 :r4 :r5 :r6 :r7 :r9 :r10))
 
-	;save inputs
 	(entry :hmap :pinsert `(,this ,key ,saved_value))
-	(assign `(,key) `(,saved_key))
 
-	;search hash bucket
-	(call :hmap :pfind `(,this ,key) `(,this ,iter ,bucket))
-	(vpif `(,iter /= 0))
-		;have old key
-		(assign `((,iter +ptr_size)) `(,old_value))
-		(vpif `(,old_value /= ,saved_value))
-			;have new value
-			(vp-push this iter bucket)
+	;the search of this hmap alone, in line, the key left where it came
+	(hmap-search this key iter bucket begin end off tmp 'found 'not_found :nil `(,saved_value) 0)
+(vp-label 'found)
+	;have old key
+	(assign `((,iter +ptr_size)) `(,old_value))
+	(vpif `(,old_value /= ,saved_value))
+		;have new value
+		(vp-push this iter bucket)
 
-			(assign `(,saved_value) `((,iter +ptr_size)))
-			(class/obj/ref saved_value tmp)
-			(call :obj :deref `(,old_value))
+		(assign `(,saved_value) `((,iter +ptr_size)))
+		(class/obj/ref saved_value tmp)
+		(call :obj :deref `(,old_value))
 
-			(vp-pop this iter bucket)
-		(endif)
-		(exit :hmap :pinsert `(,this ,iter ,bucket))
-		(vp-ret)
+		(vp-pop this iter bucket)
 	(endif)
+	(exit :hmap :pinsert `(,this ,iter ,bucket))
+	(vp-ret)
 
+(vp-label 'not_found)
 	;new key, (key could be same as value !)
 	(vp-push this)
 
-	(class/obj/ref saved_key tmp)
+	(class/obj/ref key tmp)
 	(class/obj/ref saved_value tmp)
-	(call :list :push_back2 `(,bucket ,saved_key ,saved_value) `(,bucket ,iter & iter_s iter_e))
+	(call :list :push_back2 `(,bucket ,key ,saved_value) `(,bucket new_key & iter_s iter_e))
 
 	;initial known slot
 	(vp-sub-cr (* +ptr_size 2) iter_e)
 	(vp-sub-rr iter_e iter_s)
 	(vp-mul-cr -1 iter_s)
 	(vp-shr-cr (log2 (* +ptr_size 2)) iter_s)
-	(assign `(,iter_s) `((,iter +str_hashslot)))
+	(assign `(,iter_s) `((,new_key +str_hashslot)))
 
 	(vp-pop this)
 	(exit :hmap :pinsert `(,this ,iter_e ,bucket))
@@ -346,16 +320,20 @@
 	;:r1-:r8
 
 	(vp-rdef (this key) (method-input :hmap :search))
-	(vp-rdef (& iter bucket) (method-output :hmap :search))
-	(vp-rdef (saved_this) '(:r8))
+	(vp-rdef (& & bucket) (method-output :hmap :search))
+	(vp-rdef (iter env begin end off tmp) '(:r3 :r4 :r5 :r6 :r7 :r8))
 
 	(entry :hmap :search `(,this ,key))
-	(assign `(,this) `(,saved_this))
 
-	(hmap-search this key iter bucket)
+	;this hmap and then its parents, this left where it came
+	(assign `(,this) `(,env))
+	(hmap-search env key iter bucket begin end off tmp 'found 'not_found :t `(,this) 0)
 (vp-label 'found)
+	(exit :hmap :search `(,this ,iter ,bucket))
+	(vp-ret)
+
 (vp-label 'not_found)
-	(exit :hmap :search `(,saved_this ,iter ,bucket))
+	(exit :hmap :search `(,this 0 ,bucket))
 	(vp-ret)
 
 (def-func-end)
@@ -369,20 +347,21 @@
 	;:r0 = hmap object (ptr)
 	;:r1 = 0 if not found, else value object (ptr)
 	;trashes
-	;:r1-:r8, :r10-:r12, :d0-:d15
+	;:r1-:r8, :r10-:r11, :d0-:d15
 
 	(vp-rdef (this key) (method-input :hmap :set))
-	(vp-rdef (& iter) (method-output :hmap :set))
-	(vp-rdef (saved_value old_value tmp) '(:r10 :r11 :r12))
+	(vp-rdef (bucket iter env begin end off tmp saved_value old_value)
+		'(:r2 :r3 :r4 :r5 :r6 :r7 :r8 :r10 :r11))
 
 	(entry :hmap :set `(,this ,key ,saved_value))
 
-	(call :hmap :search `(,this ,key) `(,this ,iter &))
-	(vpif `(,iter /= 0))
-		;have old key
-		(assign `((,iter +ptr_size)) `(,old_value))
-		(breakif `(,old_value = ,saved_value))
-
+	;this hmap and then its parents, in line, this left where it came
+	(assign `(,this) `(,env))
+	(hmap-search env key iter bucket begin end off tmp 'found 'not_found :t `(,this ,saved_value) 0)
+(vp-label 'found)
+	;have old key
+	(assign `((,iter +ptr_size)) `(,old_value))
+	(vpif `(,old_value /= ,saved_value))
 		;have new value
 		(vp-push this saved_value)
 
@@ -390,10 +369,13 @@
 		(class/obj/ref saved_value tmp)
 		(call :obj :deref `(,old_value))
 
-		(vp-pop this iter)
+		(vp-pop this saved_value)
 	(endif)
+	(exit :hmap :set `(,this ,saved_value))
+	(vp-ret)
 
-	(exit :hmap :set `(,this ,iter))
+(vp-label 'not_found)
+	(exit :hmap :set `(,this 0))
 	(vp-ret)
 
 (def-func-end)
@@ -409,20 +391,23 @@
 	;:r1-:r8
 
 	(vp-rdef (this key) (method-input :hmap :get))
-	(vp-rdef (& iter) (method-output :hmap :get))
-	(vp-rdef (bucket) '(:r2))
-	(vp-rdef (saved_this) '(:r8))
+	(vp-rdef (& value) (method-output :hmap :get))
+	(vp-rdef (bucket iter env begin end off tmp) '(:r2 :r3 :r4 :r5 :r6 :r7 :r8))
 
 	(entry :hmap :get `(,this ,key))
-	(assign `(,this) `(,saved_this))
 
-	(hmap-search this key iter bucket)
+	;this hmap and then its parents, this left where it came
+	(assign `(,this) `(,env))
+	(hmap-search env key iter bucket begin end off tmp 'found 'not_found :t `(,this) 0)
 (vp-label 'found)
 	;have the key, so a ref of its value
-	(assign `((,iter +ptr_size)) `(,iter))
-	(class/obj/ref iter bucket)
+	(assign `((,iter +ptr_size)) `(,value))
+	(class/obj/ref value tmp)
+	(exit :hmap :get `(,this ,value))
+	(vp-ret)
+
 (vp-label 'not_found)
-	(exit :hmap :get `(,saved_this ,iter))
+	(exit :hmap :get `(,this 0))
 	(vp-ret)
 
 (def-func-end)

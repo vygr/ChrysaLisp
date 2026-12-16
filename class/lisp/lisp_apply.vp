@@ -79,35 +79,48 @@
 	;trashes
 	;:r1-:r14, :d0-:d15
 
-	(vp-rdef (this args mth) '(:r8 :r9 :r10))
-	(vp-rdef (obj vt1 vt2))
+	;the lisp object and the args stay where they came, and where the
+	;apply takes them: the two searches are in line and make no call
+	(vp-rdef (this args tmp obj key bucket iter begin end off mth)
+		'(:r0 :r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10))
+	(vp-rdef (vt1 vt2) '(:r4 :r5))
 
-	(entry :lisp :lisp_mcall '(:r0 :r1))
-	(assign '(:r0 :r1) `(,this ,args))
+	(entry :lisp :lisp_mcall `(,this ,args))
 
-	(gotoif-lisp-args-len 'error :r1 < 2)
-	(array-bind-args :r1 `(,obj ,mth))
+	(gotoif-lisp-args-len 'error args < 2)
+	(array-bind-args args `(,obj ,mth))
 
-	(call :obj :inst_of `(,obj (@ ,(f-path :hmap :vtable))) `(,obj tmp))
-	(gotoif `(,tmp = 0) 'error)
+	;an object is an hmap, nearly always that and nothing built on it
+	(assign `((,obj +obj_vtable) (@ ,(f-path :hmap :vtable))) `(,vt1 ,vt2))
+	(gotoif `(,vt1 /= ,vt2) 'inst_of)
+(vp-label 'is_hmap)
 	(assign `((,mth +obj_vtable) (@ ,(f-path :sym :vtable))) `(,vt1 ,vt2))
 	(gotoif `(,vt1 /= ,vt2) 'error)
 
-	(fn-bind 'sys/statics/statics vt1)
-	(call :hmap :pfind `(,obj (,vt1 ,(+ statics_static_syms static_sym_vtable))) '(& tmp &))
-	(gotoif `(,tmp = 0) 'error2)
-	(call :hmap :pfind `((,tmp +ptr_size) ,mth) '(& tmp &))
-	(gotoif `(,tmp = 0) 'error1)
+	;its class, then the method of that
+	(fn-bind 'sys/statics/statics key)
+	(assign `((,key ,(+ statics_static_syms static_sym_vtable))) `(,key))
+	(hmap-search obj key iter bucket begin end off tmp 'found_class 'error2 :nil `(,this ,args) 1)
+(vp-label 'found_class)
+	(assign `((,iter +ptr_size)) `(,obj))
+	(hmap-search obj mth iter bucket begin end off tmp 'found_method 'error1 :nil `(,this ,args) 2)
+(vp-label 'found_method)
+	(jump :lisp :repl_apply `(,this ,args (,iter +ptr_size)))
 
-	(jump :lisp :repl_apply `(,this ,args (,tmp +ptr_size)))
+(vp-label 'inst_of)
+	;of some class built on an hmap ?
+	(vp-push this args)
+	(call :obj :inst_of `(,obj (@ ,(f-path :hmap :vtable))) `(,obj ,tmp))
+	(vp-pop this args)
+	(gotoif `(,tmp /= 0) 'is_hmap)
 
+(vp-label 'error)
+	(jump :lisp :repl_error `(,args "(. env sym [...])" +error_msg_wrong_types))
 (vp-label 'error2)
 	(fn-bind 'sys/statics/statics args)
 	(assign `((,args ,(+ statics_static_syms static_sym_vtable))) `(,args))
 	(jump :lisp :repl_error `(,args "(. env sym [...])" +error_msg_symbol_not_bound))
 (vp-label 'error1)
 	(jump :lisp :repl_error `(,mth "(. env sym [...])" +error_msg_symbol_not_bound))
-(vp-label 'error)
-	(jump :lisp :repl_error `(,args "(. env sym [...])" +error_msg_wrong_types))
 
 (def-func-end)

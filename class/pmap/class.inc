@@ -6,7 +6,7 @@
 	(dec-method :type class/pmap/type :override)
 	(dec-method :create class/pmap/create)
 	(dec-method :vcreate class/pmap/create :final)
-	(dec-method :pfind class/pmap/find :final (:r0 :r1) (:r0 :r1 :r7 :r8))
+	(dec-method :pfind class/pmap/find :final (:r0 :r1) (:r0 :r1 :r7))
 	(dec-method :pinsert class/pmap/insert :final (:r0 :r1 :r2) (:r0 :r1))
 	(dec-method :lisp_pmap class/pmap/lisp_pmap :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_pfind class/pmap/lisp_pfind :static (:r0 :r1) (:r0 :r1))

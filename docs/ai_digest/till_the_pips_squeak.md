@@ -107,7 +107,8 @@ A symbol lookup was `:hmap :get`, calling `:hmap :search`, calling `:hmap
 
 The search is now one emitter, `(hmap-search)`, in `class/hmap/class.inc`. It
 holds the loop over the parents, the slot test, and the scan, and only calls
-`:hset :bucket` for a map of more than one bucket, which a call environment
+`:hset :bucket` for a map of more than one bucket (till section 14 put that
+in line as well), which a call environment
 never is. `:hmap :get` and `:hmap :search` use it, and so does `:lisp
 :repl_eval` itself, so evaluating a symbol makes no call at all.
 
@@ -1009,6 +1010,80 @@ from 35.6 ns to 29.2, a symbol of the boot environment from 41.4 to 28.8, and
 tree's source files, from 59.2 ns to 48.8. The same on the M4 is 26.5 to
 24.9, and on the Pi 4 237 to 235, no change.
 
+### The search makes no call
+
+Section 4.2's `(hmap-search)` kept to fixed registers and called `:hset
+:bucket` for a map of many buckets. So each user of it moved the lisp object
+and its args out of the way first, and a lookup that reached the boot
+environment made a call. The emitter now takes its registers, and the labels
+for found and not found, from the code that uses it:
+
+*	The bucket of a map of many is chosen in line, by the hash the key
+	keeps: a load, a subtract and an AND. `:hset :bucket` is called only
+	for a key not hashed yet, round a push of what it trashes.
+
+*	The key's slot is made an offset in bytes once, for all the scopes
+	walked, and tried against the bytes a bucket holds. No end pointer is
+	made till a scan wants one.
+
+*	Found and not found are the user's own labels, so nothing is tested
+	again on the way out.
+
+`:lisp :repl_eval` leaves the lisp object and the form where they came.
+`(. obj :method)`, two lookups, the class and then the method of it, leaves
+the lisp object and the args where the apply takes them, and asks `:obj
+:inst_of` only of an object whose vtable is not `:hmap`'s own. `:hmap :pfind`,
+`:pinsert`, `:search`, `:get` and `:set`, and the bindings of `(get)`,
+`(def?)`, `(defq)` and `(setq)`, are the same emitter, in line.
+
+`:pset :pfind` and `:pmap :pfind` were two copies of 73 lines that differed
+in the size of an entry. They are one emitter, `(pset-find)` of
+`class/pset/class.inc`, made of three smaller: the look at the slot, the scan
+by address, the note of where the key was found. `(pfind)` of a `:pmap` by a
+symbol, which is every `(case)`, is those three in line in its binding: the
+slot, once, then the scan, and no call for either.
+
+Against the tree as the mask left it, turn about:
+
+| Machine | Before  | After   | Change                              |
+|---------|---------|---------|-------------------------------------|
+| M4      | 0.330 s | 0.322 s | 2.5% faster, every run of 9 better  |
+| x64     | 0.737 s | 0.721 s | 2.2% faster, every run of 6 better  |
+| Pi 4    | 3.52 s  | 3.54 s  | none proven, the runs overlap       |
+
+The 65 lines of the map benchmarks, as one figure, are 6% faster on the M4
+and 9% on the Pi 4. A symbol found three lambdas up went from 8.4 ns to 6.1
+on the M4. A symbol of the boot environment went from 200 ns to 145 on the Pi
+4. `(. obj :method)` went from 57 ns to 47 on the x64.
+
+### One loop, three speeds
+
+On the x64 the same benchmarks were 2% faster as one figure, and a dozen of
+their lines were slower, in every round. The worst was `(pfind)` of a symbol that is
+not in a map of 64: 45 ns before, 72 after. That is the scan loop, four
+instructions, and they are the same four as before.
+
+So the binding was built moved, by a jump over a few bytes at its entry, and
+nothing else changed:
+
+| Moved by   | Not there, 64 in it | Not there, 16 in it | `(case)`, no key of 8 |
+|------------|---------------------|---------------------|-----------------------|
+| (before)   | 45 ns               | 34 ns               | 44 ns                 |
+| 0 bytes    | 72 ns               | 39 ns               | 43 ns                 |
+| 4 bytes    | 45 ns               | 34 ns               | 39 ns                 |
+| 10 bytes   | 58 ns               | 36 ns               | 41 ns                 |
+| 16 bytes   | 45 ns               | 33 ns               | 39 ns                 |
+| 22 bytes   | 46 ns               | 34 ns               | 39 ns                 |
+| 28 bytes   | 45 ns               | 33 ns               | 40 ns                 |
+
+One loop is 45, 58 or 72 ns by where it lies. In four places of six the new
+code is level with the old where it misses and a tenth faster through a
+`(case)`. A sweep of another scan loop on that CPU, a byte at a time, had
+found it slow where a compare and its branch cross a 32 byte boundary or end
+on one, and where the loop lies across a 64 byte line. The code is not
+aligned for either today. The build as a whole, thousands
+of loops each where it fell, was faster in every run all the same.
+
 ### What was learned
 
 *	Count the ways out, not the calls. Section 8's count said the scan was
@@ -1029,6 +1104,10 @@ tree's source files, from 59.2 ns to 48.8. The same on the M4 is 26.5 to
 	512 buckets where there were 499 that name has other neighbours in
 	its bucket. Over 27,177 names it is the same.
 
+*	On the x64, move it before believing it. A line slower there after a
+	change is the change, or its place: built again a few bytes along,
+	the same code was 45 ns, 58 and 72.
+
 *	Ask what the hash is before masking it. A count that is a prime
 	forgives a poor hash and a power of two does not.
 
@@ -1042,6 +1121,7 @@ tree's source files, from 59.2 ns to 48.8. The same on the M4 is 26.5 to
 | `(lisp-this)`, `(lisp-bind-fresh)`           | `class/lisp/class.inc`           |
 | The two chains, `+lisp_args_pool`, `+lisp_env_pool` | `class/lisp/struct.inc`   |
 | `(hmap-search)`                              | `class/hmap/class.inc`           |
+| `(pset-find)`, `(pset-slot)`, `(pset-scan)`  | `class/pset/class.inc`           |
 | `(class/obj/deref-live)`                     | `class/obj/class.inc`            |
 | The boot environment's buckets               | the end of `class/lisp/root.inc` |
 | The assembler's function scope in buckets    | `(def-func)`, `lib/asm/func.inc` |

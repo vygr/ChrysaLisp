@@ -45,7 +45,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r11, :d0-:d15
+	;:r1-:r7, :r9-:r10, :d0-:d15
 
 	(defset :lisp_def
 		'(progn
@@ -74,7 +74,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r8, :r10-:r12, :d0-:d15
+	;:r1-:r8, :r10-:r11, :d0-:d15
 
 	(defset :lisp_set
 		'(progn
@@ -108,40 +108,102 @@
 	(ptr this args)
 	(pptr iter_begin iter_end))
 
-(defun defsetq (%0 p iter)
-	;the frame is what the eval, which keeps nothing, is called over. The
-	;value is in :r13 and the place in iter, registers the insert or the
-	;set, p, leaves
+(defun defsetq (mth parents usage)
+	;emit (defq), or with parents (setq): each value evaluated and then
+	;bound to its symbol, in the environment, or for (setq) where it is
+	;bound already, there or in a parent. The frame is what the eval, which
+	;keeps nothing, is called over. The search is in line, so nothing else
+	;is called but for a new key, or to let go of the last ref of what was
+	;bound before.
+	;
+	;The ref the eval gave with the value is the binding's: none is taken
+	;for it, and none let go of after. Only the last value, which is given
+	;back as well, has a ref of its own.
+	(vp-rdef (this key bucket iter env begin end off tmp value pair old)
+		'(:r0 :r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11))
+	(vp-rdef (vt1 vt2 msg) '(:r5 :r6 :r12))
+	(defq arg_list key)
+
 	(vp-alloc slot_size)
-	(entry :hmap %0 '(:r0 :r1))
-	(save-fields :rsp '(slot_this slot_args) '(:r0 :r1))
-	(assign '((:r1 +array_length)) '(:r2))
-	(gotoif '(:r2 < 3) 'error1)
-	(vp-and-cr 1 :r2)
-	(gotoif '(:r2 = 0) 'error1)
-	(class/array/get_both :r1 iter :r2)
-	(vp-xor-rr :r13 :r13)
-	(vp-add-cr +ptr_size iter)
-	(assign '(:r2) '((:rsp slot_iter_end)))
+	(entry :hmap mth `(,this ,arg_list))
+	(save-fields :rsp '(slot_this slot_args) `(,this ,arg_list))
+	(assign `((,arg_list +array_length)) `(,tmp))
+	(gotoif `(,tmp < 3) 'error1)
+	(vp-and-cr 1 tmp)
+	(gotoif `(,tmp = 0) 'error1)
+	(class/array/get_both arg_list pair end)
+	(vp-add-cr +ptr_size pair)
+	(assign `(,end) '((:rsp slot_iter_end)))
 	(loop-start)
-		(call :obj :deref_if '(:r13))
-		(assign `(,iter) '((:rsp slot_iter_begin)))
-		(call :lisp :repl_eval `((:rsp slot_this) (,iter +ptr_size)) '(:r0 :r13))
-		(assign '((:r13 +obj_vtable) (:r0 +lisp_error)) '(:r3 :r4))
-		(breakif '(:r3 = :r4))
-		(assign '((:rsp slot_iter_begin)) `(,iter))
-		(assign `((,iter 0)) '(:r1))
-		(assign '((:r1 +obj_vtable)) '(:r3))
-		(f-bind :sym :vtable :r4)
-		(gotoif '(:r3 /= :r4) 'error2)
-		(assign '((:r0 +lisp_environment) :r13) '(:r0 :r2))
-		(exec p)
-		(vp-add-cr (* +ptr_size 2) iter)
-		(assign '((:rsp slot_iter_end)) '(:r2))
-	(loop-until `(,iter = :r2))
-	(exit :hmap %0 '((:rsp slot_this) :r13))
+		(assign `(,pair) '((:rsp slot_iter_begin)))
+		(call :lisp :repl_eval `(,this (,pair +ptr_size)) `(,this ,value))
+		(assign `((,value +obj_vtable) (,this +lisp_error)) `(,vt1 ,vt2))
+		(gotoif `(,vt1 = ,vt2) 'funcexit)
+		(assign '((:rsp slot_iter_begin)) `(,pair))
+		(assign `((,pair 0)) `(,key))
+		(assign `((,key +obj_vtable) (@ ,(f-path :sym :vtable))) `(,vt1 ,vt2))
+		(gotoif `(,vt1 /= ,vt2) 'error2)
+		(when parents
+			(assign `((,key +str_data ub)) `(,tmp))
+			(gotoif `(,tmp = +char_plus) 'error4))
+		(assign `((,this +lisp_environment)) `(,env))
+		(hmap-search env key iter bucket begin end off tmp 'found (if parents 'error3 'new_key) parents `(,this) 0)
+	(vp-label 'found)
+		;the value's ref is now the binding's, what was bound is let go of
+		(assign `((,iter +ptr_size)) `(,old))
+		(assign `(,value) `((,iter +ptr_size)))
+		(class/obj/deref-live old tmp 'last_ref)
+	(vp-label 'next_pair)
+		(vp-add-cr (* +ptr_size 2) pair)
+		(assign '((:rsp slot_iter_end)) `(,tmp))
+	(loop-until `(,pair = ,tmp))
+	;the last value is given back as well, so a ref of its own
+	(class/obj/ref value tmp)
+(vp-label 'funcexit)
+	(exit :hmap mth `(,this ,value))
 	(vp-free slot_size)
-	(vp-ret))
+	(vp-ret)
+
+(vp-label 'last_ref)
+	;the last ref of what was bound, so a call, which may trash every
+	;register
+	(vp-push value)
+	(call :obj :deref `(,old))
+	(vp-pop value)
+	(load-fields :rsp '(slot_this slot_iter_begin) `(,this ,pair))
+	(goto 'next_pair)
+
+	(unless parents
+	(vp-label 'new_key)
+		;a new key, and its slot, the value's ref the binding's
+		(class/obj/ref key tmp)
+		(call :list :push_back2 `(,bucket ,key ,value) '(& pushed_key & pushed_begin pushed_end))
+		(vp-sub-cr (* +ptr_size 2) pushed_end)
+		(vp-sub-rr pushed_begin pushed_end)
+		(vp-shr-cr (log2 (* +ptr_size 2)) pushed_end)
+		(assign `(,pushed_end) `((,pushed_key +str_hashslot)))
+		(assign '((:rsp slot_this)) `(,this))
+		(goto 'next_pair))
+
+	(when parents
+	(vp-label 'error4)
+		(assign '(+error_msg_rebind_constant) `(,msg))
+		(goto 'error_value)
+	(vp-label 'error3)
+		(assign '(+error_msg_symbol_not_bound) `(,msg))
+		(goto 'error_value))
+(vp-label 'error2)
+	(assign '(+error_msg_not_a_symbol) `(,msg))
+(vp-label 'error_value)
+	;the value is bound to nothing, so let go of
+	(call :obj :deref `(,value))
+	(goto 'error)
+(vp-label 'error1)
+	(assign '(+error_msg_wrong_num_of_args) `(,msg))
+(vp-label 'error)
+	(load-fields :rsp '(slot_this slot_args) `(,this ,arg_list))
+	(vp-free slot_size)
+	(jump :lisp :repl_error `(,arg_list ,usage ,msg)))
 
 (def-method :hmap :lisp_defq)
 	;inputs
@@ -153,20 +215,7 @@
 	;trashes
 	;:r1-:r14, :d0-:d15
 
-	(defsetq :lisp_defq
-		'(progn
-			(call :hmap :pinsert '(:r0 :r1 :r2)))
-		:r12)
-
-(vp-label 'error1)
-	(assign '(+error_msg_wrong_num_of_args) '(:r3))
-	(goto 'error)
-(vp-label 'error2)
-	(assign '(+error_msg_not_a_symbol) '(:r3))
-(vp-label 'error)
-	(load-fields :rsp '(slot_this slot_args) '(:r0 :r1))
-	(vp-free slot_size)
-	(jump :lisp :repl_error '(:r1 "(defq sym val [sym val] ...)" :r3))
+	(defsetq :lisp_defq :nil "(defq sym val [sym val] ...)")
 
 (def-func-end)
 
@@ -180,29 +229,7 @@
 	;trashes
 	;:r1-:r14, :d0-:d15
 
-	(defsetq :lisp_setq
-		'(progn
-			(assign '((:r1 +str_data ub)) '(:r3))
-			(gotoif '(:r3 = +char_plus) 'error4)
-			(call :hmap :set '(:r0 :r1 :r2) '(& :r1))
-			(gotoif '(:r1 = 0) 'error3))
-		:r9)
-
-(vp-label 'error1)
-	(assign '(+error_msg_wrong_num_of_args) '(:r3))
-	(goto 'error)
-(vp-label 'error2)
-	(assign '(+error_msg_not_a_symbol) '(:r3))
-	(goto 'error)
-(vp-label 'error3)
-	(assign '(+error_msg_symbol_not_bound) '(:r3))
-	(goto 'error)
-(vp-label 'error4)
-	(assign '(+error_msg_rebind_constant) '(:r3))
-(vp-label 'error)
-	(load-fields :rsp '(slot_this slot_args) '(:r0 :r1))
-	(vp-free slot_size)
-	(jump :lisp :repl_error '(:r1 "(setq sym val [sym val] ...)" :r3))
+	(defsetq :lisp_setq :t "(setq sym val [sym val] ...)")
 
 (def-func-end)
 
@@ -221,22 +248,24 @@
 	(gotoif-lisp-args-sig 'error :r1 1 2)
 
 	(assign '((:r1 +array_length)) '(:r2))
-	(vp-push :r0)
 	(vpif '(:r2 = 1))
-		(assign '((:r0 +lisp_environment)) '(:r0))
+		(assign '((:r0 +lisp_environment)) '(:r4))
 		(array-bind-args :r1 '(:r1))
 	(else)
-		(array-bind-args :r1 '(:r1 :r0))
+		(array-bind-args :r1 '(:r1 :r4))
 	(endif)
-	(call :hmap :search '(:r0 :r1) '(& :r1 &))
-	(vp-pop :r0)
-	(vpif '(:r1 /= 0))
-		(assign '((:r1 +ptr_size)) '(:r1))
-	(else)
-		(assign '((:r0 +lisp_sym_nil)) '(:r1))
-	(endif)
+	;the search, of it and its parents, in line: no call, and the lisp
+	;object left where it came
+	(hmap-search :r4 :r1 :r3 :r2 :r5 :r6 :r7 :r8 'found 'not_found :t '(:r0) 0)
+(vp-label 'found)
+	(assign '((:r3 +ptr_size)) '(:r1))
 	(class/obj/ref :r1 :r2)
+	(exit :hmap :lisp_get '(:r0 :r1))
+	(vp-ret)
 
+(vp-label 'not_found)
+	(assign '((:r0 +lisp_sym_nil)) '(:r1))
+	(class/obj/ref :r1 :r2)
 	(exit :hmap :lisp_get '(:r0 :r1))
 	(vp-ret)
 
@@ -254,29 +283,31 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r7
+	;:r1-:r8
 
 	(entry :hmap :lisp_defx '(:r0 :r1))
 
 	(gotoif-lisp-args-sig 'error :r1 1 2)
 
 	(assign '((:r1 +array_length)) '(:r2))
-	(vp-push :r0)
 	(vpif '(:r2 = 1))
-		(assign '((:r0 +lisp_environment)) '(:r0))
+		(assign '((:r0 +lisp_environment)) '(:r4))
 		(array-bind-args :r1 '(:r1))
 	(else)
-		(array-bind-args :r1 '(:r1 :r0))
+		(array-bind-args :r1 '(:r1 :r4))
 	(endif)
-	(call :hmap :pfind '(:r0 :r1) '(& :r1 &))
-	(vp-pop :r0)
-	(vpif '(:r1 /= 0))
-		(assign '((:r1 +ptr_size)) '(:r1))
-	(else)
-		(assign '((:r0 +lisp_sym_nil)) '(:r1))
-	(endif)
+	;the search, of it alone, in line: no call, and the lisp object left
+	;where it came
+	(hmap-search :r4 :r1 :r3 :r2 :r5 :r6 :r7 :r8 'found 'not_found :nil '(:r0) 0)
+(vp-label 'found)
+	(assign '((:r3 +ptr_size)) '(:r1))
 	(class/obj/ref :r1 :r2)
+	(exit :hmap :lisp_defx '(:r0 :r1))
+	(vp-ret)
 
+(vp-label 'not_found)
+	(assign '((:r0 +lisp_sym_nil)) '(:r1))
+	(class/obj/ref :r1 :r2)
 	(exit :hmap :lisp_defx '(:r0 :r1))
 	(vp-ret)
 
