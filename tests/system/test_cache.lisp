@@ -5,7 +5,8 @@
 ;a folder of this run's own under cache/, gone at the end, and what is
 ;made counted
 (defq tc_app (cat "test_cache_" (str (pii-time)) "_" (str (random 1000000000)))
-	tc_folder (cat "cache/" tc_app) tc_made 0 tc_sources '("lib/files/cache.inc" "tests/system/test_cache.lisp"))
+	tc_folder (cat "cache/" tc_app) tc_made 0 tc_sources '("lib/files/cache.inc" "tests/system/test_cache.lisp")
+	tc_most 1000000)
 
 (defun tc-make (text)
 	(++ tc_made)
@@ -13,19 +14,19 @@
 
 ;on disk: made the once, then read back as it was, a thing of its own
 ;made again
-(assert-eq "made the first time" "bytes of a" (cache-made tc_app "a" tc_sources (# (tc-make "bytes of a"))))
-(assert-eq "read back the second" "bytes of a" (cache-made tc_app "a" tc_sources (# (tc-make "other"))))
+(assert-eq "made the first time" "bytes of a" (cache-made tc_app "a" tc_sources (# (tc-make "bytes of a")) tc_most))
+(assert-eq "read back the second" "bytes of a" (cache-made tc_app "a" tc_sources (# (tc-make "other")) tc_most))
 (assert-eq "made the once" 1 tc_made)
-(assert-eq "another thing made" "bytes of b" (cache-made tc_app "b" tc_sources (# (tc-make "bytes of b"))))
+(assert-eq "another thing made" "bytes of b" (cache-made tc_app "b" tc_sources (# (tc-make "bytes of b")) tc_most))
 (assert-eq "and only it" 2 tc_made)
-(assert-eq "nothing kept of nothing made" "" (cache-made tc_app "empty" tc_sources (# (tc-make ""))))
-(assert-eq "and read back" "" (cache-made tc_app "empty" tc_sources (# (tc-make "not empty"))))
+(assert-eq "nothing kept of nothing made" "" (cache-made tc_app "empty" tc_sources (# (tc-make "")) tc_most))
+(assert-eq "and read back" "" (cache-made tc_app "empty" tc_sources (# (tc-make "not empty")) tc_most))
 
 ;a file cut short, as one half written, is made again
 (defq tc_file (cat tc_folder "/" (cache-key "a" tc_sources)))
 (save (slice (load tc_file) 0 12) tc_file)
-(assert-eq "a file cut short made again" "made again" (cache-made tc_app "a" tc_sources (# (tc-make "made again"))))
-(assert-eq "and kept whole" "made again" (cache-made tc_app "a" tc_sources (# (tc-make "other"))))
+(assert-eq "a file cut short made again" "made again" (cache-made tc_app "a" tc_sources (# (tc-make "made again")) tc_most))
+(assert-eq "and kept whole" "made again" (cache-made tc_app "a" tc_sources (# (tc-make "other")) tc_most))
 
 ;the key: by what, and by the text of each source
 (assert-true "a key of other sources is other" (nql (cache-key "a" tc_sources) (cache-key "a" (rest tc_sources))))
@@ -61,3 +62,13 @@
 (assert-true "kept to what it may keep" (<= (length tc_names) 8))
 (assert-true "the newest kept" (find (cache-key "t19" tc_sources) tc_names))
 (pii-remove (cat "cache/" tc_trim))
+
+;a folder over its most when the run starts, as one left by nodes that
+;each wrote too little to trim it, is trimmed at this node's first write
+(defq tc_over (cat tc_app "_over") tc_over_folder (cat "cache/" tc_over))
+(times 10 (save tc_big (cat tc_over_folder "/old" (str (!)))))
+(cache-made tc_over "new" tc_sources (# (cat tc_big)) 5000)
+(bind '(tc_names &ignore) (dir-list tc_over_folder))
+(assert-true "trimmed at the first write" (<= (length tc_names) 5))
+(assert-true "what was written kept" (find (cache-key "new" tc_sources) tc_names))
+(pii-remove tc_over_folder)

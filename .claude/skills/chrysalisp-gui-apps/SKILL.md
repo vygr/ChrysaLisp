@@ -931,9 +931,14 @@ Key points:
 	file and all it imports on through and the natives they bind, never a
 	list kept by hand, which goes stale without a word. A thing is made
 	with no lock, so a farm's children make side by side, and written under
-	the lock of the app's folder, looked for again first; `[keep_most]`
-	bytes the folder is trimmed to, the oldest written first: Drive keeps
-	1 GB, a minute of driving some 180 MB. A change to any of a thing's
+	the lock of the app's folder, looked for again first; `keep_most`
+	bytes the folder is trimmed to, the oldest written first, given at
+	every call: Drive keeps 1 GB, a minute of driving some 180 MB. Every
+	app that keeps files under `cache/` says how much, by `(cache-made)`
+	or by `(cache-trim)` before it writes its own (Chris, 2026-12-16):
+	without one, and with each node trimming only after an eighth of it,
+	Water and Drive had come to 1.4 and 1.7 GB, and the make, then walking
+	the whole tree, listed their 19,000 files. A change to any of a thing's
 	sources makes it again, as `make` does: a change to a library every
 	child imports remakes all of an app's at its next run, which is right,
 	not a fault (Chris, 2026-12-08). `system/test_cache`.

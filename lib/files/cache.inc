@@ -17,7 +17,9 @@
 ; children of a farm make theirs side by side, and written under the lock
 ; of the app's folder, service/lock, looked for again first, so it is
 ; written the once; and the folder is trimmed under it to what the app
-; keeps at most, if it says, the oldest written first.
+; keeps at most, the oldest written first. Every app that keeps files
+; under cache/ says how much it keeps: one that did not, and one whose
+; nodes each wrote too little to be trimmed, had come to 1.7 GB.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././crypto/sha256.inc")
@@ -28,13 +30,15 @@
 
 ;where what is made is kept, how long a file's hash is kept before it is
 ;trusted, as a file changed in the second it was hashed would keep its
-;age, seconds, the bytes of a kept file's length, and how much of the
-;most is written by a node between trims of a folder
-(defq +cache_root "cache/" +cache_settle 2 +cache_head 8 +cache_trim 8)
+;age, seconds, the bytes of a kept file's length, and the part of the
+;most a trim leaves free, a quarter, which the nodes of the machine share
+;between trims
+(defq +cache_root "cache/" +cache_settle 2 +cache_head 8 +cache_trim 4)
 
 ;the hashes of the files of the node, (age hash), what is kept in its
-;memory, and how much each app has written since its folder was trimmed,
-;each made once for all the node's tasks
+;memory, and how much each app has written since this node last trimmed
+;its folder, none before its first write, each made once for all the
+;node's tasks
 (unless (get '*cache_hashes* *root_env*) (def *root_env* '*cache_hashes* (Fmap 31)))
 (unless (get '*cache_written* *root_env*) (def *root_env* '*cache_written* (Fmap 11)))
 (unless (get '*cache_imports* *root_env*) (def *root_env* '*cache_imports* (Fmap 11)))
@@ -108,7 +112,9 @@
 	; (cache-trim folder keep_most [spare])
 	;a folder's files over keep_most bytes in all let go of, the oldest
 	;first, till they are three quarters of it, but spare, the file just
-	;written: a file's age is in seconds, so many are as old as it
+	;written: a file's age is in seconds, so many are as old as it. The
+	;folder with or without a / on its end
+	(if (ends-with "/" folder) (setq folder (slice folder 0 -2)))
 	(bind '(names kinds) (dir-list folder))
 	(defq files (list) total 0)
 	(each (lambda (name kind)
@@ -123,13 +129,18 @@
 				(<= (setq total (- total size)) want))
 			(sort files (# (- (first %0) (first %1)))))))
 
-(defun cache-made (app what sources make &optional keep_most)
-	; (cache-made app what sources make [keep_most]) -> str
+(defun cache-made (app what sources make keep_most)
+	; (cache-made app what sources make keep_most) -> str
 	;the bytes of a thing an app makes, kept under cache/ and the app's
 	;name, "space": what it is, a str, sources the files whose code makes
 	;it, and make, a function of none, that makes the bytes if they are
-	;not kept or are of other sources; keep_most the bytes the app keeps,
-	;all if not said
+	;not kept or are of other sources; keep_most the bytes the app keeps
+	;there, the same at every call of the app. A node trims the folder at
+	;its first write, and again after it has written its share of the
+	;quarter a trim leaves free, so all the nodes of the machine together
+	;take it no further than its most. It was each node's eighth of the
+	;most, counted from the node's start: nodes that each wrote less in a
+	;run never trimmed, and 16 of them could take it to three times it
 	(defq folder (cat +cache_root app) file (cat folder "/" (cache-key what sources)))
 	(cond
 		((cache-read file))
@@ -137,12 +148,13 @@
 			(with-lock folder
 				(unless (cache-read file)
 					(save (cat (char (length data) +cache_head) data) file)
-					(when keep_most
-						(defq written (+ (ifn (. *cache_written* :find app) 0) (length data)))
-						(when (> written (/ keep_most +cache_trim))
-							(cache-trim folder keep_most file)
-							(setq written 0))
-						(. *cache_written* :insert app written))))
+					(defq written (. *cache_written* :find app))
+					(. *cache_written* :insert app
+						(cond
+							((and written (<= (setq written (+ written (length data)))
+									(/ keep_most (* +cache_trim (length (lisp-nodes :t))))))
+								written)
+							(:t (cache-trim folder keep_most file) 0)))))
 			data)))
 
 (defun cache-find (what sources)

@@ -19,8 +19,8 @@
 ;a chunk, and a stone's mesh, are kept, lib/files/cache.inc, by its place
 ;and how fine, or its kind and how fine, and the files whose code makes
 ;it, this file and all it imports and the shaders they load, so each is
-;made the once, Water keeping +cache_most bytes of them
-(defq kernels :nil funcs :nil +cache_most (* 1024 1024 1024))
+;made the once, Water keeping +cache_kept bytes of them
+(defq kernels :nil funcs :nil +cache_kept (* 1024 1024 1024))
 
 (defun make-route (key mbox id cave data)
 	(unless funcs (setq funcs (route-funcs)))
@@ -42,7 +42,7 @@
 
 (defun make-chunk (key mbox id x y z cubes)
 	(defq sent (cache-made "water" (cat "chunk " (str x) " " (str y) " " (str z) " " (str cubes))
-			(cache-imports "apps/demos/water/child.lisp") (# (chunk-sent x y z cubes)) +cache_most)
+			(cache-imports "apps/demos/water/child.lisp") (# (chunk-sent x y z cubes)) +cache_kept)
 		reply (setf-> (str-alloc +chunk_reply_size)
 			(+job_reply_key key)
 			(+chunk_reply_id id)
@@ -59,7 +59,8 @@
 			(mail-send mbox (cat reply (cache-made "water" (cat "stone " (str kind) " " (str fine)) (cache-imports "apps/demos/water/child.lisp")
 				(lambda ()
 					(defq mesh (stone-mesh kind fine))
-					(cat (if (= fine 0) (bake-mesh mesh 13) "") (shader-verts-str mesh)))))))
+					(cat (if (= fine 0) (bake-mesh mesh 13) "") (shader-verts-str mesh)))
+				+cache_kept))))
 		((mail-send mbox (cat reply (weed-mesh (- kind +stone_kinds) fine))))))
 
 (defun make-fish (key mbox id kind)

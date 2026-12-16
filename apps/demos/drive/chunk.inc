@@ -38,6 +38,10 @@
 (import "lib/mesh/sweep.inc")
 (import "lib/mesh/land.inc")
 
+;the bytes Drive keeps of what it makes under cache/drive/, its
+;circuits, chunks and cars, lib/files/cache.inc
+(defq +cache_kept (* 1024 1024 1024))
+
 ;a chunk for a child to make: the app's number of it, a land or a road
 ;piece, the level of a land, the circuit's seed, and where: a land's
 ;place in its level's grid, or the number of a road piece; or the mesh of

@@ -1976,12 +1976,14 @@
 			(defq up (if (< level 2) (inc level)))
 			(. render :mesh (+ +mesh_body level)
 				(cache-made "drive" (cat "car body " (str level)) sources
-					(# (shader-verts-str (car-morphed (car-body-verts level) (if up (car-body-verts up))))))
+					(# (shader-verts-str (car-morphed (car-body-verts level) (if up (car-body-verts up)))))
+					+cache_kept)
 				(first car_files))
 			(each (lambda (id wide)
 					(. render :mesh (+ id level)
 						(cache-made "drive" (cat "car wheel " (str level) " " (str wide)) sources
-							(# (shader-verts-str (car-morphed (car-wheel-verts level wide) (if up (car-wheel-verts up wide))))))
+							(# (shader-verts-str (car-morphed (car-wheel-verts level wide) (if up (car-wheel-verts up wide)))))
+							+cache_kept)
 						(first car_files)))
 				(list +mesh_front +mesh_rear) (list +tyre_front +tyre_rear)))
 		'(0 1 2))

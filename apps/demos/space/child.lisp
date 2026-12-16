@@ -17,7 +17,10 @@
 ;of the bound of its middle level, so they are the one rock and it
 ;tumbles about it, its shape that level's at every level. A rock's is
 ;kept, lib/files/cache.inc, by its seed, its level and the files whose
-;code makes it, this file and all it imports, so it is made the once
+;code makes it, this file and all it imports, so it is made the once,
+;Space keeping +cache_kept bytes of them, a version of its code's rocks
+;26 MB
+(defq +cache_kept (* 256 1024 1024))
 
 (defun rock-moved (verts mid)
 	; (rock-moved verts mid) -> verts
@@ -62,7 +65,8 @@
 			((eql command "missile") (part-made (missile-mesh) :t))
 			((starts-with "(" command) (part-made (exec (first (read (string-stream command)))) :nil))
 			((cache-made "space" (cat "rock " command " " (str level)) (cache-imports "apps/demos/space/child.lisp")
-				(lambda () (rock-level (str-to-num command) level))))))))
+				(lambda () (rock-level (str-to-num command) level))
+				+cache_kept))))))
 
 (defun main ()
 	;work done ahead of need, in the band after the apps', (task-band

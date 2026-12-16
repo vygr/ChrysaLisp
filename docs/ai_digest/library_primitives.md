@@ -431,12 +431,18 @@ Filesystem traversal, dependency analysis, and path resolution.
 	by the hash of what it is and the text of the files whose code makes
 	it, so a change to that code finds nothing kept and it is made again;
 	in a node's memory, an object for all its tasks. Made with no lock,
-	written under the lock of the app's folder, the folder trimmed to a
-	size, the oldest first. Space's rocks, Water's stones and chunks,
-	Drive's circuit, chunks and cars, Molecule's atoms.
+	written under the lock of the app's folder, the folder trimmed to the
+	size the app says, the oldest first. Space's rocks, Water's stones and
+	chunks, Drive's circuit, chunks and cars, Molecule's atoms.
 
-	*	`(cache-made app what sources make [keep_most]) -> str`, the bytes
-		kept, or made by make, a function of none, and kept.
+	*	`(cache-made app what sources make keep_most) -> str`, the bytes
+		kept, or made by make, a function of none, and kept; keep_most the
+		bytes the app keeps in its folder, the same at every call of it. A
+		node trims the folder at its first write and again after each
+		share of the quarter of keep_most a trim leaves free, the quarter
+		divided among the nodes of the machine, so together they take it
+		no further than keep_most. Water and Drive keep 1 GB, Space 256
+		MB.
 
 	*	`(cache-imports file) -> paths`, a file and all it imports on
 		through, the shaders they load and the natives they bind: the
@@ -448,7 +454,10 @@ Filesystem traversal, dependency analysis, and path resolution.
 		holds.
 
 	*	`(cache-key what sources) -> str`, `(cache-read file) -> :nil |
-		str`, `(cache-trim folder keep_most [spare])`.
+		str`, `(cache-trim folder keep_most [spare])`, which a writer of
+		its own files under `cache/` calls too: the GPU's kernel trials,
+		`cache/gpu_ways/`, 1 MB, before a kernel is tried, and Loom's
+		sounds, `cache/loom/`, 16 MB, before a WAD's are made.
 
 *	**`config-kept` / `config-keep`**: An app's settings in a `.tre` of
 	the user's home, `lib/files/config.inc`, read and written under the

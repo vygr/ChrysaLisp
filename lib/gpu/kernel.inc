@@ -11,6 +11,7 @@
 (import "./spirv.inc")
 (import "./compute.inc")
 (import "service/lock/app.inc")
+(import "././files/cache.inc")
 
 (defun shader-gpu-code (program)
 	; (shader-gpu-code program) -> :nil | (code layout)
@@ -28,9 +29,10 @@
 	;a thread of the host, (shader-gpu-run) waits for that
 	(if (defq code (shader-gpu-code program)) (apply (const gpu-kernel) code)))
 
-;where what each kernel tried is found out to be kept, of the machine, and
-;how long a trial of one is given, in us
-(defq +sh_ways "cache/gpu_ways/" +sh_trial_budget 60000000)
+;where what each kernel tried is found out to be kept, of the machine, the
+;bytes kept there, a kernel's four files 4 KB, and how long a trial of one
+;is given, in us
+(defq +sh_ways "cache/gpu_ways/" +sh_ways_kept (* 1024 1024) +sh_trial_budget 60000000)
 
 (defun shader-gpu-kernel-tried (program)
 	; (shader-gpu-kernel-tried program) -> :nil | kernel
@@ -51,6 +53,9 @@
 		(unless (pii-fstat way_file)
 			(with-lock at
 				(unless (pii-fstat way_file)
+					;the oldest let go of before a new one is tried, one in use
+					;by another node then tried again by it
+					(cache-trim +sh_ways +sh_ways_kept)
 					(save text (cat at ".code"))
 					(save (str layout) (cat at ".layout"))
 					(defq built (cat at ".built") until (+ (pii-time) +sh_trial_budget))

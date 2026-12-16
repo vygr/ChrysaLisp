@@ -19,9 +19,10 @@
 ;road, as sent, are kept, lib/files/cache.inc, by the seed and the place
 ;and the files whose code makes them, this file and all it imports, so
 ;each is made the once, by one child of all of them, and read back by
-;the rest and in every run after, Drive keeping +cache_most bytes of them
+;the rest and in every run after, Drive keeping +cache_kept bytes of
+;them, chunk.inc
 
-(defq +circuits_kept 8 circuits (list) units (Fmap 11) +cache_most (* 1024 1024 1024)
+(defq +circuits_kept 8 circuits (list) units (Fmap 11)
 	+chunk_head (* 5 +long_size))
 
 (defun child-sources ()
@@ -46,7 +47,7 @@
 					(stream-seek stream 0 0)
 					(read-blk stream size))
 				("")))
-		+cache_most))
+		+cache_kept))
 
 (defun circuit-of (seed)
 	; (circuit-of seed) -> :nil | circuit
@@ -103,7 +104,7 @@
 	(if (= kind +chunk_unit)
 		(chunk-sent kind level seed x z)
 		(cache-made "drive" (cat (if (= kind +chunk_road) "road " "land ") (str seed) " " (str level) " " (str x) " " (str z))
-			(child-sources) (# (chunk-sent kind level seed x z)) +cache_most)))
+			(child-sources) (# (chunk-sent kind level seed x z)) +cache_kept)))
 
 (defun main ()
 	;a child waits for its next chunk, keeping what it has made, the

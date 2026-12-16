@@ -17,13 +17,15 @@
 (import "service/audio/app.inc")
 (import "./wad.inc")
 (import "lib/consts/numbers.inc")
+(import "lib/files/cache.inc")
 
 ;module
 (env-push)
 
 ;what is heard, and the lump of each; a lump's head, bytes, how many
 ;samples each end are faded, and the silence of a sample; where they are
-;kept, by a name of this way of making them; how near a sound is all of it,
+;kept, by a name of this way of making them, and the bytes kept there, a
+;WAD's 700 KB; how near a sound is all of it,
 ;and how much further off it is gone; how far a sound pans
 (defq +sounds_lumps ''((:door_open "DSDOROPN") (:door_shut "DSDORCLS") (:fast_open "DSBDOPN")
 		(:fast_shut "DSBDCLS") (:lift_start "DSPSTART") (:lift_stop "DSPSTOP") (:switch "DSSWTCHN") (:taken "DSITEMUP")
@@ -33,7 +35,7 @@
 		(:saw "DSSAWFUL") (:ssg "DSDSHTGN") (:power "DSGETPOW")
 		(:fireball "DSFIRSHT") (:claw "DSCLAW") (:bite "DSSGTATK") (:skull "DSSKLATK") (:skel_fire "DSSKEATK")
 		(:man_fire "DSMANATK") (:raise "DSSLOP") (:brain_spit "DSBOSPIT") (:brain_death "DSBOSDTH"))
-	+sounds_head 8 +sounds_fade_ends 32 +sounds_silence 128 +sounds_folder "cache/loom/" +sounds_made "_whole"
+	+sounds_head 8 +sounds_fade_ends 32 +sounds_silence 128 +sounds_folder "cache/loom/" +sounds_kept (* 16 1024 1024) +sounds_made "_whole"
 	+sounds_near (n2d 200) +sounds_fade (n2d 1000) +sounds_pan (n2d 255))
 
 (defun sounds-wav (data)
@@ -56,8 +58,10 @@
 (defun sounds-make (wad name)
 	; (sounds-make wad name) -> Fmap
 	;each sound the WAD has, of what is heard to its handle, the WAD by a
-	;name of its own for where they are kept; none with no audio service
+	;name of its own for where they are kept; none with no audio service.
+	;The folder trimmed first, so what this WAD has is never let go of
 	(defq out (Fmap 11))
+	(cache-trim +sounds_folder +sounds_kept)
 	(each (lambda ((what lump_name))
 			(when (defq lump (wad-find wad lump_name))
 				(defq path (cat +sounds_folder name "_" lump_name +sounds_made ".wav"))
