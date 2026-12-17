@@ -26,3 +26,11 @@
 *	`boing.wav`: a ball bouncing, the crunch of the Boing demo's ball on the
 	floor and the walls, the demo's own since the audio service's sound
 	effects came in, in December 2024. Stereo, 16 bits at 22050 a second.
+
+*	`collapse.wav`: a building coming down, Armour's, 5.41 seconds of a
+	steady roar of falling concrete, from "building collapse" by eco-art,
+	pixabay.com/sound-effects/film-special-effects-building-collapse-384812/,
+	under the Pixabay Content License, all of it, faded in over 30ms and
+	out over 200ms. Armour plays a stretch of it from a place at random,
+	risen, held and dying away, at a pitch of its own, for each building
+	that falls, so no two sound the same.

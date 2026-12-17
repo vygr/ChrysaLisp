@@ -62,3 +62,11 @@
 
 	The three moments faded in over 30ms and out over 200ms.
 
+
+*	`tank_tracks.wav`: a tank on the move, its engine and its tracks'
+	clatter, Armour's tanks, 30 seconds from 10 seconds into the two
+	minutes of "Tank Moving SFX" by kave_msri, published on Pixabay,
+	pixabay.com/sound-effects/film-special-effects-tank-moving-sfx-319878/,
+	under the Pixabay Content License, faded in and out over 200ms. Steady
+	all through, so a tank plays a stretch of it from a place at random,
+	risen and dying away, as Space's thrust is played.

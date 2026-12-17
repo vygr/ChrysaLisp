@@ -20,3 +20,20 @@
 	Pixabay Content License: from 0.18 seconds in, just before its crack,
 	1.42 seconds of it, faded in over 20ms and out over its last 600ms, the
 	rest of its long tail left off.
+
+*	`tank_large_1.wav` to `tank_large_4.wav` and `tank_small_1.wav` to
+	`tank_small_3.wav`: a tank's gun fired, Armour's tanks, the seven shots
+	of "tanks shooting" via freesound_community on Pixabay,
+	pixabay.com/sound-effects/film-special-effects-tanks-shooting-33651/,
+	under the Pixabay Content License, each from its bang to where its
+	rumble dies away, 1.6 to 2.1 seconds, cut before the voices talking in
+	the recording after each. Large the deeper four, small the sharper
+	three, a small gun's. Faded in over 5ms and out over 250ms.
+
+*	`beam_1.wav` to `beam_4.wav`: an energy beam fired, Armour's lasers,
+	cut from "Short Energy Beam Shot" 1 to 4 by yodguard, published on
+	Pixabay, pixabay.com/sound-effects/film-special-effects-short-energy-beam-shot-1-482495/,
+	-shot-2-482496/, -shot-3-482517/ and -shot-4-482500/, under the
+	Pixabay Content License: made one channel, the silence before each and
+	its long quiet tail left off, 1.0 to 1.7 seconds, faded in over 4ms and
+	out over 300ms.
