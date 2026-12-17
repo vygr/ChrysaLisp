@@ -1,0 +1,57 @@
+(report-header "Armour: the city of a seed, its roads and blocks the same every time, each face turned right, the badlands meeting it")
+
+(import "apps/demos/armour/city.inc")
+
+(defq ta_seed (rnd-name-seed "first light") ta_plan (city-plan ta_seed))
+
+(defun ta-wrong (v up)
+	; (ta-wrong v up) -> num
+	;how many triangles of a mesh, corners of 12, go round against their
+	;normal, or against up if it is given
+	(defq v (nums-convert v (doubles)) bad 0)
+	(each! (lambda ()
+			(defq i (* (!) 36)
+				a (slice v i (+ i 3)) b (slice v (+ i 12) (+ i 15)) c (slice v (+ i 24) (+ i 27))
+				n (if up up (slice v (+ i 4) (+ i 7))))
+			(if (<= (nums-dot (vec-cross-3d (nums-sub b a) (nums-sub c a)) n) +double_0) (++ bad)))
+		'() 0 (/ (length v) 36))
+	bad)
+
+;the plan is the seed's: the same twice, the city's edge a road of two
+;lanes, an avenue of six every +avenue_every lines
+(bind '(ta_lx ta_lz ta_ds ta_gs _) ta_plan)
+(assert-true "the plan made twice is the same" (eql (str ta_plan) (str (city-plan ta_seed))))
+(assert-list-eq "the edges' roads" '(2 2 2 2) (list (first ta_lx) (last ta_lx) (first ta_lz) (last ta_lz)))
+(assert-eq "an avenue" 6 (elem-get ta_lx +avenue_every))
+(assert-eq "a block on the edge is ruins" +district_ruins (first ta_ds))
+(assert-eq "every block a district" (* +blocks +blocks) (length ta_ds))
+
+;a tile is the same however often it is made, by any child, its faces each
+;turned the way its normal is
+(defq ta_a (city-tile ta_plan 27))
+(assert-true "a tile made twice is the same" (eql ta_a (city-tile ta_plan 27)))
+(assert-true "a tile has triangles" (and (> (length ta_a) 0) (= (% (length ta_a) 36) 0)))
+(assert-eq "a tile's faces turned right" 0 (ta-wrong ta_a :nil))
+;every corner of a tile on the ground, or a kerb above it, and the
+;ground level at the city's edge and not all level within
+(defq ta_ad (nums-convert ta_a (doubles)) ta_off 0)
+(each! (lambda ()
+		(defq i (* (!) 12) y (- (elem-get ta_ad (inc i)) (city-height ta_plan (elem-get ta_ad i) (elem-get ta_ad (+ i 2)))))
+		(unless (or (< (abs y) (const (n2d 0.001))) (< (abs (- y +kerb)) (const (n2d 0.001)))) (++ ta_off)))
+	'() 0 (/ (length ta_ad) 12))
+(assert-eq "a tile's corners on the ground" 0 ta_off)
+(assert-true "the ground level at the edge" (= (city-height ta_plan (neg +city_half) +double_0) +double_0))
+(assert-true "the ground not level within" (/= (city-height ta_plan (const (n2d 100)) (const (n2d 300))) +double_0))
+(bind '(ta_lo0 ta_hi0) (city-tile-box 0))
+(bind '(ta_lo1 ta_hi1) (city-tile-box 1))
+(assert-true "tiles side by side meet" (= (first ta_hi0) (first ta_lo1)))
+
+;the badlands all face up, and meet the city's edge at the road's height
+(defq ta_b (city-badlands ta_seed) ta_bd (nums-convert ta_b (doubles)) ta_off 0)
+(assert-eq "the badlands face up" 0 (ta-wrong ta_b (doubles +double_0 +double_1 +double_0)))
+(each! (lambda ()
+		(defq i (* (!) 12) x (elem-get ta_bd i) z (elem-get ta_bd (+ i 2)))
+		(and (or (= (abs x) +city_half) (= (abs z) +city_half)) (<= (abs x) +city_half) (<= (abs z) +city_half)
+			(/= (elem-get ta_bd (inc i)) +double_0) (++ ta_off)))
+	'() 0 (/ (length ta_bd) 12))
+(assert-eq "the badlands meet the city's edge level" 0 ta_off)

@@ -1,0 +1,138 @@
+# Armour
+
+`Armour`, in the demos, is a walking machine fighting in a city, drawn by
+the GPU through shaders written in ChrysaLisp's own shader language. A
+framework for a mech and tank game: a seeded city that can be blown apart,
+machines that walk on jointed legs, tanks, and the fight between them, each
+a piece to take and build on. Its new library is the bones: a skeleton, the
+moves that drive it and the vertex shaders that bend a mesh by it and morph
+it, for anything that walks or moves by its joints.
+
+This is its design, agreed step by step with the checklist of a 3D demo:
+the large picture, the base and how it is drawn, what is put on it, how it
+is loaded, its levels of detail, the vertex and pixel shaders, the switches
+and the textures. What is built is marked as it comes.
+
+## What is built
+
+Stage 1, the ground of the city and the walk over it:
+
+* The city of the name typed, its seed, `city.inc`: 32 by 32 blocks of
+  128 m, 4 km a side, the roads on the lines between them, an avenue of
+  six lanes every fourth line and streets of two or four between, the
+  city's edge a road of two. Each block's district by how far it is from
+  the middle, wavering by the seed: the core, offices and shops, flats,
+  depots, and the ruins at the edge, a square or a park here and there.
+  A block holds half of each road round it, so two blocks meet on a road's
+  middle line, every edge the same: the carriageway, the kerb, 15 cm, the
+  pavement, 4 m, then the block's own ground; its corners a quarter of each
+  junction. A tile of 4 by 4 blocks is one mesh, some 4,200 triangles, made
+  in 20 ms by a farm of children, the nearest first, `child.lisp`,
+  `jobs.inc`, and kept by its seed and number, `lib/files/cache.inc`.
+
+* The ground rises and falls, up to 3 m either way over some hundreds of
+  metres, four waves of the seed's, eased level over the last 320 m to the
+  city's edge, `(city-height)`. Every face lies on it, cut at most every
+  32 m and at the same lines across a column of blocks or a row, the
+  road's middle, the kerb, the pavement, the end of a junction's approach,
+  so the faces either side of every edge meet corner to corner, no
+  cracks; each corner's normal from the slope, so the light follows it.
+
+* The badlands round the city out to 7 km, low hills and craters of the
+  seed's, eased flat to meet the city's edge, four sides of a grid that
+  bunches to the city, 12,288 triangles, seen and never walked on.
+
+* The ground, `ground_vertex.shader` and `ground_lit.shader`: the roads'
+  asphalt and paint, the lines between the lanes dashed, two yellow down
+  the middle of a wide road, the edges, and near each junction its stop
+  line and crossing; the kerbs' stone, the pavement's flags, the squares'
+  slabs, the yards' concrete, the grass, the dirt and the badlands; each
+  slab its own shade of a hash of which it is, every line and joint drawn
+  as much as it covers of the pixel and faded to its ground's mean as the
+  pixel grows, so none shimmers. Lit by the day going round,
+  `lib/gpu/day.inc`, sun or moon, the sky above, and the haze far off, the
+  sky of `lib/gpu/shaders/day_sky.shader`, the time of day on a slider.
+
+* The walk, from the cockpit 10 m up: the arrow keys walk the legs forward
+  and back and turn them, and the body turns from the hip to face where the
+  pointer is over the picture, slowly, faster the further it is off, to
+  120 degrees from the legs, which then step round to follow; it looks down
+  and up as far. Walking forward or back with no turn held, the legs step
+  round to line up with the body, so where you go to, or back away from,
+  comes to the middle of the view; left and right turn them by hand. Each step dips and sways the eye, which rides the ground.
+  A step's sound, the left foot's `media/sounds/mechs/step_1.wav` and the
+  right's `step_2.wav`, the two of the recording, is begun as the next foot
+  is 0.44 s off, where its thump is, and the rest of that step is paced to
+  it whatever the speed, so the foot comes down, and the eye jolts, on the
+  thump; each foot to its side. A step under way is always finished, the
+  walker stopping only with a foot set down. Kept inside the city.
+
+* Three modes, as the toolbar has them: the autopilot walks from junction
+  to junction, a way at random, and looks about; it walks, you aim; and
+  manual, you walk and aim. The walk held and let go, the music, the name
+  and where the walker was, its ways and the time of day kept in the
+  user's settings; the GPU's ladder of sub-frames, as Trench's.
+
+## The large picture
+
+* A city of limits, 4 km a side, its edge district thinning to ruins and a
+  barrier you can not cross, tank traps, broken wall and wire, low enough
+  to see over; badlands beyond to the horizon, seen, never entered. The
+  enemy comes in through gaps in it.
+
+* You ride a two legged mech, one of the seeded kinds picked at random, in
+  its cockpit; a slow, steady, crunching walk that levels itself, each foot
+  set on the ground under it and the body kept level, so it never falls.
+  The arrow keys walk, the pointer aims, the body turning slowly to face it.
+
+* Enemy mechs walk the same way, of a seeded variety: their legs'
+  proportions, knees forward or back, the body's shape, its armour and arm
+  pods, light, medium or heavy. Tanks on tracks, real tanks, of a seeded
+  variety: hull, skirts, road wheels, a round or an angular turret, one
+  that turns or a gun fixed in the hull, cannon, twin guns, rockets, a
+  laser or missiles. Batteries fixed on the ground and the roofs, guns,
+  missiles and lasers. The designs are our own.
+
+* As much of the city as can be is destroyed by what is shot or blasted.
+  A building is a kit of pieces, columns, slabs, wall panels, windows, by
+  storey and bay, each with its hit points; a laser chips and breaks one, a
+  blast takes all within its reach; what is left with no way down to the
+  ground falls as a body, a column overloaded fails and brings down what it
+  holds, and what falls breaks where it lands into rubble that settles and
+  stays. Elevated rail lines on pillars, their spans and pillars pieces as
+  well, trains on them that brake at a gap or go off the end; cars, lamps,
+  trees, shelters and signs; craters in the roads. Each piece of a
+  material: concrete, brick, glass, metal, asphalt, wood and earth, each
+  throwing its own debris. A tank or mech comes apart at its joints.
+
+* Weapons as Trench's: the left button fires the kinds that fire on,
+  beams, bolts, streams of small missiles, one at a time picked in turn,
+  drawing on a charge; the right fires one shot a press, heavy missiles,
+  shells, rockets, picked in turn, from packs. You start full; packs come
+  from wrecks and ammunition dumps, which blow up when hit; the charge from
+  stations about the city, which can be destroyed, and slowly from the sun,
+  by day only.
+
+* The light: the day going round with the sun's and the moon's shadows;
+  street lamps, lit windows and neon by night baked into each block, made
+  again when one is shot out; the nearest moving lights, bolts, flashes,
+  blasts, fires and trains, lighting what is round them as Trench's do; the
+  mech's floodlights casting shadows; less of it further off, to the glow
+  alone and the sun's shadow. Glass on a few towers, shop fronts, stations
+  and shelters, and pools of water, clean puddles and muddy craters, show
+  the sky, the city round them by a map of its heights and colours, and
+  every bolt and flash.
+
+## Stages
+
+1. The city's ground, the badlands and the sky by day and night; the walk
+   from the cockpit, its three modes.
+
+2. Buildings of pieces, the rail, the street's things, placed by the seed.
+
+3. The bones library: skeletons, moves, the walk that sets its feet, the
+   vertex shaders; the mechs and tanks.
+
+4. Weapons, hits and destruction, debris and dust; sound.
+
+5. Light: lamps baked, the moving lights, floodlights; glass and water.
