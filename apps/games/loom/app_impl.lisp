@@ -96,9 +96,10 @@
 	;and it falls by
 	things (list) all_things (list) +rotation (/ +double_pi +double_4) +rotation_half (/ +double_pi +double_8)
 	+take_near (n2d 32) +take_high (n2d 64) +frame_rate (n2d 4) +fall_rate (n2d 8)
-	;how far a shot goes, and how far the mouse may go between its
-	;button's press and let go for a click, not a drag, and the press
-	+shot_far (n2d 4096) +click_slop 4 pressed :nil firing :nil mouse_held (list)
+	;how far a shot goes, the tics since a gun fired that has not, and how
+	;far the mouse may go between its button's press and let go for a
+	;click, not a drag, and the press
+	+shot_far (n2d 4096) +shot_tics 1000000 +click_slop 4 pressed :nil firing :nil mouse_held (list)
 	;how far across the way the eye faces a thing may be and be aimed at,
 	;the width of one that moves, and up or down how much of how far, the
 	;game's 100 over its lens of 160
@@ -190,8 +191,8 @@
 	+long_ago (n2d 1000)
 	;the kind of thing a teleport sends the player to
 	+teleport_thing 14 +teleport_touch (n2d 24)
-	;the gun: when it last fired, the seconds of (seconds-now), its frames
-	;of firing a second, how long its flash shows; and what a shot has
+	;the gun: when it last fired, the seconds of (seconds-now), and which
+	;fired, how each is seen as it fires is weapons.inc's; and what a shot has
 	;left, a puff or blood, each (spot keys when), and their frames a second
 	;what flies, each (at velocity flight born), weapons.inc, how far in
 	;front of the eye it starts, how long it flies at most, and how much a
@@ -199,7 +200,7 @@
 	flights (list) +flight_start (n2d 24) +flight_most (n2d 10) +burst_hurt +double_1/2
 	;how far ahead of one that moves its missile starts, past its body
 	+missile_start (n2d 32)
-	shot_at :nil +gun_rate (n2d 12) +flash_for (n2d 0.1) marks (list) +mark_rate (n2d 10)
+	shot_at :nil shot_gun :nil marks (list) +mark_rate (n2d 10)
 	;the gun is drawn as the game drew it on a screen 320 by 200, its
 	;pixels taller than wide, in front of the eye, nearer than any wall;
 	;the middle of that screen across and down, its height over the
@@ -918,7 +919,7 @@
 		(defq ex (first eye) ey (neg (third eye)) cy (cos yaw) sy (sin yaw) cp (cos pitch)
 			way (if walk (aim)))
 		(unless way (setq way (doubles (* cp cy) (sin pitch) (neg (* cp sy)))))
-		(setq shot_at now)
+		(setq shot_at now shot_gun key)
 		(sounds-play sounds sound ex ey ex ey yaw)
 		;a line of a shot its way sets going, a shot not of what flies
 		(when (and walk (not kind))
@@ -1081,11 +1082,11 @@
 
 (defun gun-seen (seconds)
 	; (gun-seen seconds) -> floats
-	;the gun, its frame now, its first or, just fired, those after it in
-	;turn, and its flash for a moment as it fires, at full light, else in
-;the light of the sector the eye is in; bobbing as the player walks, as
-	;the game's did, and a weapon changed the one before lowered and the
-	;new raised
+	;the gun, its frame now, its first or, just fired, those of its firing
+	;in turn, and its flash as it fires, at full light, else in the light of
+	;the sector the eye is in, (weapons-firing): the gun that fired, not
+	;one changed to since; bobbing as the player walks, as the game's did,
+	;and a weapon changed the one before lowered and the new raised
 	(cond
 		((not gun_now) (setq gun_now (first weapons)))
 		((/= gun_now (first weapons)) (setq gun_before gun_now gun_now (first weapons) chose_at clock)))
@@ -1096,20 +1097,18 @@
 			(setq dy (+ dy (* +gun_drop (/ changing +gun_change)))))
 		((< changing (const (* +double_2 +gun_change)))
 			(setq dy (+ dy (* +gun_drop (- +double_2 (/ changing +gun_change)))))))
-	(bind '(& held flash &ignore) (weapons-of (if (and gun_before (< changing +gun_change)) gun_before gun_now)))
-	(defq sprites (. baked :find :sprites) out (doubles) keys (. sprites :find held)
-		since (if shot_at (- seconds shot_at) +shot_far)
-		at (inc (n2i (* since +gun_rate)))
-		lit (if (< since +flash_for) +gun_lit
+	(bind '(key held flash &ignore) (weapons-of (if (and gun_before (< changing +gun_change)) gun_before gun_now)))
+	(bind '(letter flashing) (weapons-firing key (if (and shot_at (eql shot_gun key)) (n2i (/ (- seconds shot_at) +tic)) +shot_tics)))
+	(defq out (doubles) frames (. baked :find :frames)
+		lit (if flashing +gun_lit
 			(* (n2d (elem-get (elem-get (. (. baked :find :level) :find :sectors)
 				(elem-get (. baked :find :leaf_sectors) (bsp-leaf (. (. baked :find :level) :find :bsp) (first eye) (neg (third eye))))) 4))
 				+light_scale)))
-	;a WAD may lack a weapon's pictures, the super shotgun's not of the first
+	;a WAD may lack a weapon's pictures, the super shotgun's not of the
+	;first, or a frame of its firing, its first then
 	(when (not tally)
-		(if keys (gun-picture out (elem-get keys (if (< at (length keys)) at 0)) lit dx dy))
-		(and flash (< since +flash_for)
-			(gun-picture out (elem-get (defq fk (. sprites :find flash)) (min (dec (length fk)) (n2i (* since +gun_rate))))
-				+gun_lit dx dy)))
+		(gun-picture out (if (. frames :find (defq gun_key (cat held letter))) gun_key (cat held "A")) lit dx dy)
+		(and flash flashing (gun-picture out (cat flash flashing) +gun_lit dx dy)))
 	(nums-convert out (floats)))
 
 (defun sky-box ()

@@ -82,13 +82,17 @@ games: what is built on it is the author's.
 
 *	The gun: the WAD's pistol, in front of the eye where the game drew it
 	on its screen, bobbing as the player walks, lowered and the new one
-	raised as a weapon is changed, going through its frames as it fires, its flash for a
-	moment; a puff where a shot meets a wall, blood where it meets what
-	moves. It aims as the game did, not up or down with the eye: at the
-	nearest thing that moves in line with the way the eye faces round,
-	seen, up or down to it as far as the game's view was high; if there
-	is none, the way the eye looks. A line flagged to keep the player out
-	is seen and shot through.
+	raised as a weapon is changed, going through its frames as it fires,
+	each weapon's own and each frame for its own time from the shot, and
+	its flash with its first, `+weapons_firing` of `weapons.inc`: the
+	shotgun fires upright with its flash, then pumps down and back over
+	nearly a second; the super shotgun breaks open, loads and shuts. Only
+	the gun that fired goes through them, not one changed to since; a puff
+	where a shot meets a wall, blood where it meets what moves. It aims as
+	the game did, not up or down with the eye: at the nearest thing that
+	moves in line with the way the eye faces round, seen, up or down to it
+	as far as the game's view was high; if there is none, the way the eye
+	looks. A line flagged to keep the player out is seen and shot through.
 
 *	The sky: the WAD's, wrapped round the eye as the game had it, with no
 	top, so what nothing nearer covers is sky, over the walls round an

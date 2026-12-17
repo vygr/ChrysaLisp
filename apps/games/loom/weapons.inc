@@ -30,7 +30,22 @@
 		(6 "PLSG" "PLSF" "plasma gun" :plasma 120 1 0 4096 :cells 1 :plasma 0 0 6)
 		(7 "BFGG" "BFGF" "BFG" :bfg 1500 1 0 4096 :cells 40 :bfg 0 0 7)
 		(8 "SAWG" :nil "chainsaw" :saw 120 1 0 64 :nil 0 :nil 2 20 1)
-		(9 "SHT2" :nil "super shotgun" :ssg 1400 20 200 4096 :shells 2 :nil 5 15 3))
+		(9 "SHT2" "SHT2" "super shotgun" :ssg 1400 20 200 4096 :shells 2 :nil 5 15 3))
+	;how each is seen as it fires, by its number, from the shot: the letters
+	;of the frames of it held, each for so many tics, 35 a second, then its
+	;first again; and of its flash, each so long, then none. The shotgun
+	;fires upright with its flash, then pumps down and back; the super
+	;shotgun breaks open, loads and shuts, its flash frames of its own
+	+weapons_firing ''(
+		(1 (("B" 4) ("C" 4) ("D" 5) ("C" 4) ("B" 5)) ())
+		(2 (("B" 6) ("C" 4) ("B" 5)) (("A" 7)))
+		(3 (("A" 7) ("B" 5) ("C" 5) ("D" 4) ("C" 5) ("B" 5)) (("A" 4) ("B" 3)))
+		(4 (("B" 4)) (("A" 5)))
+		(5 (("B" 20)) (("A" 3) ("B" 4) ("C" 4) ("D" 4)))
+		(6 (("A" 3)) (("A" 4)))
+		(7 (("A" 30) ("B" 20)) (("A" 11) ("B" 6)))
+		(8 (("A" 4) ("B" 4)) ())
+		(9 (("A" 7) ("B" 6) ("C" 6) ("D" 6) ("E" 6) ("F" 6) ("G" 5) ("H" 5)) (("I" 4) ("J" 3))))
 	;what flies: its kind, the frames it flies by, those it bursts by, how
 	;fast it goes, how far round its burst reaches, 0 if only what it hits,
 	;the sound of its burst, and the least and most it takes off what it hits
@@ -72,6 +87,23 @@
 (defun weapons-of (key)
 	; (weapons-of key) -> :nil | (key held flash name sound gap pellets spread reach ammo cost flight)
 	(some (# (if (= (first %0) key) %0)) +weapons))
+
+(defun weapons-letter (frames tic)
+	; (weapons-letter frames tic) -> :nil | letter
+	;the letter of the frame so many tics into frames, ((letter tics) ...),
+	;:nil past their end
+	(some (lambda ((letter tics))
+			(if (< tic tics) letter (setq tic (- tic tics)) :nil))
+		frames))
+
+(defun weapons-firing (key tic)
+	; (weapons-firing key tic) -> (letter flash)
+	;how a weapon of a number is seen so many tics after its shot, never
+	;before: the letter of the frame of it held, A once it is done, and of
+	;its flash, :nil if none is then
+	(bind '(& gun flash) (some (# (if (= (first %0) key) %0)) +weapons_firing))
+	(if (< tic 0) (list "A" :nil)
+		(list (ifn (weapons-letter gun tic) "A") (weapons-letter flash tic))))
 
 (defun weapons-flight (kind)
 	; (weapons-flight kind) -> :nil | (kind flies bursts speed reach sound)
@@ -191,6 +223,6 @@
 	(. stock :find :health))
 
 ;module
-(export-symbols '(weapons-of weapons-of-key weapons-flight weapons-drop weapons-make weapons-choose weapons-give
+(export-symbols '(weapons-of weapons-of-key weapons-firing weapons-flight weapons-drop weapons-make weapons-choose weapons-give
 	weapons-most weapons-pickup weapons-spend weapons-stock weapons-hurt))
 (env-pop)
