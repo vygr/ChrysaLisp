@@ -136,10 +136,11 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   their own beside each chunk's. One in five is marked, half of them a
   target, its sides banded in pulsing red, a band for each hit it has
   left, one and one more for each 12 m of its height; each hit sparks and
-  takes a band, remaking that chunk's buildings, and what it has taken is
-  kept, lap after lap. The other half are marked green, two bands, never
-  brought down by the guns or a bomb but painted for our orbital fire: a
-  hit sparks and takes a band at any range, and the last band taken, or a
+  takes a band, remaking that chunk's buildings, and one passed not blown
+  up has all its bands back once it is behind, however many it takes. The
+  other half are marked green, two bands, never brought down by the guns
+  or a bomb but painted for our orbital fire: a hit sparks and takes a
+  band at any range, and the last band taken, or a
   bomb landing near, calls it down, `(orbit-call)`, its bands gone, once
   the fire called would be seen landing, 0.8 s later, from where the
   craft will be then at its speed now: the building's near end ahead, the
@@ -173,13 +174,18 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   from each wing in turn; on the autopilot at the nearest it can see of
   the turrets, the catwalks and the targets ahead, a target counted 0.3
   as far as it is over the lip, 0.8 as far 20 m down or deeper, so it
-  takes the buildings most of the time. It saves its charge: under 15 in
+  takes the buildings most of the time, and a building counts as near as
+  its hits left of all it takes, and one more, so it finishes those it
+  has hit; the one it last fired at counts nearest of all, so it is
+  finished before any other while it is in sight. A stray rock and a
+  salvo's bolt it leads, aimed where each will be as the bolt gets there,
+  `(lead-at)`. It saves its charge: under 15 in
   a hundred it fires only at salvoes' bolts till the charge is back to
   60, so it fires in bursts; and what is within a bomb's reach of where
   a bomb is sent, or is kept for one, it leaves to the bomb. A target
   building with another standing before it on the line to it,
   `(sight-building)`, is passed over for the next; a green one it paints
-  only from 500 m and while its hits would count. A
+  only from 500 m and while its fire called would be seen landing. A
   bolt is a streak never thinner than a few pixels, white hot at its
   head, and the nearest four light what they pass in their own colour,
   the trench, the ring's face and its buildings, and the nearest four

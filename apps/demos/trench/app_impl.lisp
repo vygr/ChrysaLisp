@@ -255,6 +255,8 @@
 	;nothing but a salvo till it is back to the most, so it fires in bursts
 	+build_aim_far (n2d 800) +build_pick_least (n2d 0.3) +build_pick_more +double_1/2 +build_pick_deep (n2d 20)
 	+auto_save_least (n2d 0.15) +auto_save_most (n2d 0.6) auto_saving :nil
+	;the building the autopilot last fired at, (k j), finished before any other
+	auto_mark :nil
 	;the craft's four guns, one at each wing tip, each how far to the right
 	;of the cockpit and how far up, in the order they fire, crossing over
 	+gun_out (n2d 5.5) +gun_up (n2d 3.5)
@@ -330,8 +332,9 @@
 	;many bolts, how high over the building they come from and how far to
 	;the side, and their colour; called only if it will be seen landing,
 	;(call-seen?), else not yet;
-	;those part painted, each (k j), their bands back once so far behind
-	;with none called; how far ahead at least the autopilot paints one
+	;those hit, a target or green, each (k j), their bands back once so far
+	;behind and not brought down; how far ahead at least the autopilot
+	;paints one
 	calls (list) painting (list) +paint_behind (n2d -30) +call_time (n2d 0.8) +call_bolts 4 +call_high (n2d 1000) +call_side (n2d 300)
 	+call_colour (doubles +double_1 (n2d 0.85) (n2d 0.2)) +call_bright +double_5
 	+call_paint_near (n2d 500)
@@ -933,9 +936,12 @@
 			(sounds-play sounds "small" now_at eye right)
 			(defq hits (elem-get build_hits k) n (inc (elem-get hits j)))
 			(elem-set hits j n)
-			(if (>= n (ring-target-hits high))
-				(building-falls k j seconds eye right)
-				(buildings-remesh k)))
+			(cond
+				((>= n (ring-target-hits high))
+					(building-falls k j seconds eye right))
+				(:t (buildings-remesh k)
+					;its bands back once passed, (orbit-calls-step)
+					(unless (some (lambda ((pk pj)) (and (= pk k) (= pj j))) painting) (push painting (list k j))))))
 		:t))
 
 (defun turret-falls (i)
@@ -1431,15 +1437,15 @@
 	;our orbital fire that has landed: the building brought down,
 	;(building-falls), and a great blast at its foot, (bomb-burst), seen or
 	;not, once called; those painted, waiting till it would be seen landing,
-	;(call-seen?), called then; and those painted or part painted and
-	;passed, none called, their bands back, all of them, so only those our
-	;fire has brought down stay down
+	;(call-seen?), called then; and those hit, a target or green, passed and
+	;not brought down, their bands back, all of them, so only those blown
+	;up or our fire has brought down stay down
 	(setq painting (filter (lambda ((k j))
-			(defq ahead (- (first (elem-get (elem-get build_list k) j)) along))
+			(defq ahead (- (first (defq b (elem-get (elem-get build_list k) j))) along))
 			(if (< ahead (neg (* +ring_round +double_1/2))) (setq ahead (+ ahead +ring_round)))
 			(cond
-				((called? k j) :nil)
-				((and (>= (elem-get (elem-get build_hits k) j) +green_paint) (call-seen? k j +call_time))
+				((or (called? k j) (find j (elem-get build_fallen k))) :nil)
+				((and (elem-get b 6) (>= (elem-get (elem-get build_hits k) j) +green_paint) (call-seen? k j +call_time))
 					(orbit-call k j seconds eye right) :nil)
 				((< ahead +paint_behind)
 					(elem-set (elem-get build_hits k) j 0)
@@ -2043,11 +2049,12 @@
 			(and (> ahead +aim_near) (< ahead +aim_far) (ring-sight? craft at)
 				(push cands (list at ahead))))
 		fighters)
+	;a stray rock, and how fast it drifts, to be led
 	(each (lambda (r)
 			(defq at (rock-at r seconds) ahead (first (ring-place at)))
 			(setq ahead (- ahead along))
 			(and (> ahead +aim_near) (< ahead +aim_far) (ring-sight? craft at)
-				(push cands (list at ahead))))
+				(push cands (list at ahead (second r)))))
 		rocks)
 	;a salvo's bolt, and how fast it comes, to be led
 	(each (lambda (strike)
@@ -2071,16 +2078,22 @@
 		c (n2i (floor (/ along +chunk_long))))
 	(each! (lambda ()
 			(defq k (% (+ c (!)) +ring_chunks))
-			(each (lambda ((at bx wide long high target green))
+			(each (lambda ((at bx wide long high target green) taken)
 					(defq ahead (- at along))
 					(if (< ahead (neg +aim_far)) (setq ahead (+ ahead +ring_round)))
 					(when (and (or target (and green (> ahead +call_paint_near) (not (called? k (!))) (call-seen? k (!) +call_time))) (> ahead +aim_near) (< ahead +build_aim_far) (not (find (!) (elem-get build_fallen k))))
-						(defq p (trench-at at bx (* high +double_-1/2)))
-						(and (not (left? p)) (ring-sight? craft p) (push cands (list p (* ahead pick) :nil :t k (!))))))
-				(elem-get build_list k)))
+						;the one it last fired at first, else nearer the fewer
+						;hits it has left of all it takes
+						(defq p (trench-at at bx (* high +double_-1/2)) all (if target (ring-target-hits high) +green_paint)
+							left (max 0 (- all taken))
+							rank (if (and auto_mark (= (first auto_mark) k) (= (second auto_mark) (!))) +double_0
+								(/ (* ahead pick (n2d (inc left))) (n2d (inc all)))))
+						(and (not (left? p)) (ring-sight? craft p) (push cands (list p rank :nil :t k (!))))))
+				(elem-get build_list k) (elem-get build_hits k)))
 		'() 0 (+ 2 (n2i (/ +build_aim_far +chunk_long))))
 	;the nearest ahead of them all the autopilot's target, a building
-	;counted as above; saving up, only a salvo's, (at ahead vel), the rest
+	;counted as above, the one it last fired at first and the fewer hits
+	;one has left the nearer; saving up, only a salvo's, (at ahead vel), the rest
 	;(at ahead :nil :t), a building's (at ahead :nil :t k j); a building
 	;with another standing before it on the way, (sight-building), passed
 	;over for the next
@@ -2108,6 +2121,7 @@
 				(sight (vec-norm (nums-sub (sight-lead gun eye way) gun)))
 				(way)))
 		(setq craft_fired seconds craft_gun (% (inc craft_gun) (length *craft_guns*)) laser_charge (- laser_charge +laser_cost))
+		(and (eql mode :auto) target (> (length target) 4) (setq auto_mark (slice target 4 6)))
 		(push bolts (list gun aim +craft_bolt_speed seconds :craft))
 		(sounds-play sounds "shot" gun eye right))
 	;each bolt on its way, from where it was a frame ago to where it is now;
@@ -2623,7 +2637,7 @@
 
 (defun place-start ()
 	;the craft back at the start of the ring, whole and flying straight
-	(setq along +double_0 cx +double_0 cy +fly_drop cvx +double_0 cvy +double_0 speed +cruise aim_band :nil aim_across :nil auto_left +double_0
+	(setq along +double_0 cx +double_0 cy +fly_drop cvx +double_0 cvy +double_0 speed +cruise aim_band :nil aim_across :nil auto_left +double_0 auto_mark :nil
 		shield +double_0 port_done :nil bombs (list)))
 
 (defun music-show ()

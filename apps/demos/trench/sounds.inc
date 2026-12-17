@@ -63,7 +63,7 @@
 	;which of a sound's files, or one at random if :nil, played from pan
 	;as loud as loud: the voice it plays on, above 0, or :nil, 0 or less if
 	;none
-	(when (and sounds (> loud +double_0) (defq handles (. sounds :find what)))
+	(and sounds (> loud +double_0) (defq handles (. sounds :find what))
 		(audio-play-rpc (elem-get handles (if which (min which (dec (length handles))) (random (length handles))))
 			pan loud)))
 
