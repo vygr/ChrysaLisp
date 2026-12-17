@@ -105,6 +105,60 @@
 	(defq side (+ size 2) x (neg (inc size)) step (recip (n2d size)))
 	(field-march (field-grid field x x x 2 step side vals bufs) side x x x 2 step flat))
 
+(defun mainland-root (up i)
+	; (mainland-root up i) -> num
+	;the island place i is of, the place its links up end at, each link it
+	;passes made to skip the next on the way, so the next look is shorter
+	(while (/= (elem-get up i) i)
+		(elem-set up i (elem-get up (elem-get up i)))
+		(setq i (elem-get up i)))
+	i)
+
+(defun mesh-islands (corners &optional stride)
+	; (mesh-islands corners [stride]) -> (floats ...)
+	;a mesh's corners, (field-corners), as its islands, each the triangles
+	;that share corners: one that touches the rest at no corner is an
+	;island of its own. A corner is the one place by its bits, as the march
+	;makes one two triangles share; stride the floats of a corner, its
+	;place the first three, 7 if not said. The corners as they were, the
+	;one island, if they are all the one
+	(setd stride 7)
+	(defq bytes (* (length corners) 4) raw (obj-set (str-alloc bytes) +str_data bytes corners)
+		span (* stride 4) places (Fmap 4093) ids (nums) up (nums) tris (/ (length corners) (* stride 3)))
+	;each corner's place a number, from 0, each its own island to start
+	(each! (lambda ()
+			(defq at (* (!) span) key (slice raw at (+ at 12)))
+			(unless (defq id (. places :find key))
+				(. places :insert key (setq id (length up)))
+				(push up id))
+			(push ids id))
+		'() 0 (* tris 3))
+	;the islands of each triangle's corners made the one
+	(each! (lambda ()
+			(defq at (* (!) 3) a (mainland-root up (elem-get ids at)))
+			(elem-set up (mainland-root up (elem-get ids (inc at))) a)
+			(elem-set up (mainland-root up (elem-get ids (+ at 2))) a))
+		'() 0 tris)
+	;the one island as it is, else each triangle put with its island's
+	(defq first_root (mainland-root up (first ids)))
+	(if (some! (lambda () (= (mainland-root up (elem-get ids (* (!) 3))) first_root)) '() :t 0 tris)
+		(list corners)
+		(defq slots (fill (nums) (length up) -1) islands (list))
+		(each! (lambda ()
+				(defq r (mainland-root up (elem-get ids (* (!) 3))) at (* (!) 3 stride))
+				(when (< (elem-get slots r) 0)
+					(elem-set slots r (length islands))
+					(push islands (floats)))
+				(push (elem-get islands (elem-get slots r)) (slice corners at (+ at (* 3 stride)))))
+			'() 0 tris)
+		islands))
+
+(defun mesh-mainland (corners &optional stride)
+	; (mesh-mainland corners [stride]) -> floats
+	;a mesh's corners with only its biggest island kept, (mesh-islands),
+	;sorted by size: every other is dropped, whatever its size
+	(first (sort (mesh-islands corners stride) (lambda (a b) (- (length b) (length a))))))
+
 ;module
-(export-symbols '(field-load field-grid field-march field-corners field-march-cubes))
+(export-symbols '(field-load field-grid field-march field-corners field-march-cubes mesh-islands mesh-mainland))
 (env-pop)

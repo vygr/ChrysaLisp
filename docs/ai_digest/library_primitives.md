@@ -1461,7 +1461,11 @@ of the maths: a `+name` is put into the code where it is used.
 	ridged by the shaders' own noise, cut by planes, bitten by balls and
 	chipped, a field of `lib/mesh/field.inc`, `lib/mesh/rock.shader`, its
 	corners as the shaders want them; `(rock-form ...)` its inputs and
-	buffers. Space's rocks and Water's boulders.
+	buffers. Space's rocks, Trench's and Water's boulders. Its field is how
+	far the rock goes along each way out from its middle, so every way out
+	leaves it the once and it is the one closed piece of any numbers, no
+	lump or flake apart; then its biggest island kept, `(mesh-mainland)`,
+	for a speck finer than its grid.
 
 *	**A field as a shader**, `lib/mesh/field.inc`: a shape's field written in
 	the shader language, `(defun field :float (:vec3 p) ...)`, run as a
@@ -1479,6 +1483,14 @@ of the maths: a `+name` is put into the code where it is used.
 		and `(field-march grid side x y z stride step [flat]) -> floats`,
 		for a world of chunks: a place two grids share has the one value
 		in both.
+
+	*	`(mesh-islands corners [stride]) -> (floats ...)`, a mesh's
+		islands, the triangles that share corners, a corner the one place
+		by its bits as the march makes it; and `(mesh-mainland corners
+		[stride]) -> floats`, its biggest, every other dropped. A field is
+		written so its shape is the one piece, how far it goes along each
+		way out from its middle, the rock's and the sandstone's; the
+		mainland only takes off a speck the grid makes of it.
 
 *	**Morph**, `lib/mesh/morph.inc`: levels of detail of one thing, each
 	corner of a finer mesh given the nearest place to it of a coarser one

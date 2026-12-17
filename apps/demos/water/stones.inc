@@ -187,7 +187,7 @@
 		;sandstone, its field a shader's, run over the grid in one, lib/mesh/field.inc
 		((< kind +sandstones)
 			(bind '(vals bufs) (sandstone-form picks (>= kind +slabs)))
-			(field-corners (field-load "apps/demos/water/sandstone.shader") size vals bufs))
+			(mesh-mainland (field-corners (field-load "apps/demos/water/sandstone.shader") size vals bufs)))
 		((< kind (+ +sandstones +boulders)) (boulder-corners size picks))
 		((bind '(vals bufs) (columns-form picks))
 			(field-corners (field-load "apps/demos/water/columns.shader") (* size 2) vals bufs))))
@@ -200,5 +200,5 @@
 	(mesh-morph (stone-corners kind fine) (if (< fine (dec +stone_fines)) (stone-corners kind (inc fine)))))
 
 ;module
-(export-symbols '(stone-mesh stone-slab stone-pick stone-lie +stone_kinds +stone_fines))
+(export-symbols '(sandstone-form stone-mesh stone-slab stone-pick stone-lie +stone_kinds +stone_fines))
 (env-pop)

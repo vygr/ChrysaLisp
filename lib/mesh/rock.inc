@@ -49,9 +49,10 @@
 (defun rock-corners (size seed squash cuts bites &optional mid chips)
 	; (rock-corners size seed squash cuts bites [mid chips]) -> floats
 	;the mesh of a rock, (rock-form), at size samples each way: its
-	;corners, x y z 1 and the normal, as the shaders want them
+	;corners, x y z 1 and the normal, as the shaders want them, the one
+	;piece, (mesh-mainland), no speck of a part of it finer than the grid
 	(bind '(vals bufs) (rock-form seed squash cuts bites mid chips))
-	(field-corners (field-load "lib/mesh/rock.shader") size vals bufs))
+	(mesh-mainland (field-corners (field-load "lib/mesh/rock.shader") size vals bufs)))
 
 ;module
 (export-symbols '(rock-form rock-corners))

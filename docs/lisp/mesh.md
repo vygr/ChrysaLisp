@@ -258,6 +258,24 @@ of native code, then marches the cubes the surface goes through, in VP,
 	`stride` on, a place those times `step`; and the surface through them,
 	the cubes of the grid but for the one all round, kept for the slopes.
 
+*	`(mesh-islands corners [stride]) -> (floats ...)`, the islands of a
+	mesh, each the triangles that share corners with each other and with
+	no other, a corner the one place by its bits, as the march gives two
+	triangles the same; `stride` the floats of a corner, 7 if not said.
+	The corners as they were, a list of the one, if they are all the one
+	island. `(mesh-mainland corners [stride]) -> floats` sorts them by size
+	and keeps the biggest, every other dropped, whatever its size.
+
+A field marches every place it goes under 0, so a part of it apart from
+the rest is a piece of the mesh floating apart. The rock's field,
+`lib/mesh/rock.shader`, and Water's sandstone are written so it cannot
+be: each is how far the shape goes along each way out from its middle,
+its cuts, bites, beds, ledges and wear all taking from that, so every
+way out leaves it the once and it is the one closed piece. They stay
+inside the cube they are made in, so the coarsest grid never cuts them
+open. `(mesh-mainland)` takes off only a speck the grid makes of a part
+finer than it.
+
 It is the same on the same machine, every node and every run, so what two
 chunks share lines up:
 

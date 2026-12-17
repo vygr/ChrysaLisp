@@ -135,9 +135,14 @@ and how many sub-frames, AA 4 to AA off, when the GPU draws them.
   they lie. A stone is a field written as a shader, `sandstone.shader`,
   `columns.shader` and the library's `lib/mesh/rock.shader`, run over its
   grid and marched by `lib/mesh/field.inc`; `stones.inc` makes its numbers
-  of its picks. A stone's levels are 44, 22 and 11 samples across, the
-  columns twice that, each morphing to the next as it goes further off,
-  at 20 and 45 times its size, so none pops, `lib/mesh/morph.inc`.
+  of its picks. The sandstone and the boulder are each the one closed
+  piece of any picks, their fields how far they go along each way out
+  from the middle, the sandstone bed by bed, its top eaten down in steps
+  toward its edge, and each kept to its biggest island,
+  `(mesh-mainland)`; the columns are pieces apart, as they are meant. A
+  stone's levels are 44, 22 and 11 samples across, the columns twice
+  that, each morphing to the next as it goes further off, at 20 and 45
+  times its size, so none pops, `lib/mesh/morph.inc`.
 
 * `fish.inc`: the fish, their meshes and how the schools move.
 
