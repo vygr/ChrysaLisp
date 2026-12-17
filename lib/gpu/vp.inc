@@ -1108,7 +1108,14 @@
 	(each! (lambda ()
 		(vp-store-rrc :r3 :r10 (+ 32 (* (!) 8)))) '() 0 } (str vary_slots) {)
 	(vp-call 'vf_main)
-	(vp-add-cr } (str (* attr_slots 4)) { :r11)
+	} (if (shader-reversed program) {;its depth reversed, (shader-reversed), 1 near to 0 far, made
+	;-1 near to 1 far as the triangles are clipped and drawn by: w - 2z
+	(vp-load-rcd :r10 16 :d0)
+	(vp-load-rcd :r10 24 :d1)
+	(vp-add-dd :d0 :d0)
+	(vp-sub-dd :d0 :d1)
+	(vp-store-drc :d1 :r10 16)
+	} "") {(vp-add-cr } (str (* attr_slots 4)) { :r11)
 	(vp-add-cr } (str (+ 32 (* vary_slots 8))) { :r10)
 	(vp-jmp 'sh_vloop)
 (vp-label 'sh_vdone)

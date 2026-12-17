@@ -158,6 +158,17 @@ as there are: `(definput :vec3 sun daylight)`, a function's `(:vec3 p n
   drawn first and nearer cuts off the parts of those behind it drawn
   after, each a disc of its own. A vertex shader is never seen through.
 
+* `(defreversed)`. A vertex shader whose depth is reversed: z over w is 1
+  at the near plane and 0 at the far, the lens of `(view-lens ...
+  :reversed)`, and goes to the depth buffer as it is, nearer greater, the
+  buffer starting at 0, `(shader-reversed)`. A float depth buffer then
+  keeps about the same share of a distance near and far, some 0.1 mm at
+  1 km with the near plane 1 m off, where the other way, -1 near to 1
+  far, has steps of 6 cm there, and faces a few cm apart, a sill on a
+  wall, fight far off. Every pair of a frame drawn by depth is the one
+  way or every the other, or the frame is not drawn; one with no GPU
+  draws it the same. A pixel shader is never reversed.
+
 All of them share one set of names, the shader's and its imports': a
 function can not be called what an input, a constant or a varying is, nor
 the other way, `name is already in use`. In a render's GPU child that error

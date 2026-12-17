@@ -15,14 +15,16 @@
 ;	input, (name type default min max)
 ;	const and global, (name type expr)
 ;	func, (name type ((name type) ...) block)
-;	stage, (kind attrs varyings textures buffers instances mips seen),
+;	stage, (kind attrs varyings textures buffers instances mips seen
+;	reversed),
 ;	kind is
 ;	:pixel, :vertex, :func or :kernel, an attr and a varying are (name
 ;	type), a texture is (name), a buffer is (name type access), access
 ;	:read or :write, instances how many of the attrs, the last, are
 ;	each instance's, not each vertex's, (definstance), and mips a bit
 ;	for each texture read filtered, (deftexture name :mip), seen :t for
-;	a pixel shader seen through, (defseen)
+;	a pixel shader seen through, (defseen), reversed :t for a vertex
+;	shader whose depth is reversed, (defreversed)
 ;
 ;a file with no main is not a shader, it is functions, kind :func. Each
 ;can be made into a native function that Lisp calls, with numbers,
@@ -92,7 +94,7 @@
 	*sh_others* '(not float int pow atan2 clamp mix dot cross length normalize reflect texture elem-get jitter)
 	;of ints, and >> keeps the sign, as a GPU's does
 	*sh_bits* '(logand logior logxor << >>)
-	*sh_words* '(definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defun
+	*sh_words* '(definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defun
 		defq setq if when cond progn for break return elem-set))
 
 (defun sh-err (msg form)
@@ -174,6 +176,18 @@
 	;drawn in, back to front or front to back
 	(defq stage (elem-get program 4))
 	(if (> (length stage) 7) (elem-get stage 7)))
+
+(defun shader-reversed (program)
+	; (shader-reversed program) -> :t | :nil
+	;is a vertex shader's depth reversed, (defreversed): what it gives as
+	;z over w is 1 at the near plane and 0 at the far, (view-lens) with
+	;:reversed, and is handed on as it is, so a float depth buffer keeps
+	;near the same share of a distance near and far, where the other way
+	;round, -1 near to 1 far, leaves far off with steps of centimetres.
+	;Nearer is greater, the depth buffer starts at 0, and every pair of a
+	;frame that is drawn by depth is the one way or every the other
+	(defq stage (elem-get program 4))
+	(if (> (length stage) 8) (elem-get stage 8)))
 
 (defun shader-buffers (program)
 	; (shader-buffers program) -> ((name type access) ...)
@@ -699,7 +713,7 @@
 	;function gives and takes. No body is read or checked, and the consts
 	;and globals are :lazy. (shader-full) reads the rest when it is wanted.
 	(defq syms (list) funcs (list) inputs (list) consts (list) globals (list)
-		attrs (list) instances (list) varyings (list) textures (list) mips 0 seen :nil buffers (list) sets_varying :nil
+		attrs (list) instances (list) varyings (list) textures (list) mips 0 seen :nil reversed :nil buffers (list) sets_varying :nil
 		const_only :nil ret_type :nil loop_depth 0)
 	(each (lambda (form)
 			(unless (and (list? form) (nempty? form)) (sh-err "not a declaration" form))
@@ -755,6 +769,10 @@
 					;a pixel shader seen through, (shader-seen)
 					(unless (= n 0) (sh-err "wrong number of args" form))
 					(setq seen :t))
+				((eql op 'defreversed)
+					;a vertex shader whose depth is reversed, (shader-reversed)
+					(unless (= n 0) (sh-err "wrong number of args" form))
+					(setq reversed :t))
 				((eql op 'defbuffer)
 					;an array of a kernel, of 32 bit floats or ints, that it reads,
 					;or reads and writes, given beside the inputs
@@ -836,9 +854,10 @@
 		(if (nempty? attrs) (sh-err "a pixel shader has no attrs" (first (first attrs))))
 		(if sets_varying (sh-err "a pixel shader can not set a varying" 'main)))
 	(and seen (nql kind :pixel) (sh-err "only a pixel shader is seen through" 'defseen))
+	(and reversed (nql kind :vertex) (sh-err "only a vertex shader has its depth reversed" 'defreversed))
 	(if head_only
-		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers instance_count mips seen) :nil :nil :nil)
-		(list inputs consts globals funcs (list kind attrs varyings textures buffers instance_count mips seen) (shader-key (str forms)) :nil :nil)))
+		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers instance_count mips seen reversed) :nil :nil :nil)
+		(list inputs consts globals funcs (list kind attrs varyings textures buffers instance_count mips seen reversed) (shader-key (str forms)) :nil :nil)))
 
 (defun shader-read (stream)
 	; (shader-read stream) -> forms

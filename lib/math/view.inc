@@ -64,12 +64,20 @@
 	(cat right (const (doubles +double_0)) up (const (doubles +double_0))
 		(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1))))
 
-(defun view-lens (spread_x spread_y near far)
-	; (view-lens spread_x spread_y near far) -> mat4x4
+(defun view-lens (spread_x spread_y near far &optional reversed)
+	; (view-lens spread_x spread_y near far [reversed]) -> mat4x4
 	;the lens of a frame spread_x wide either way and spread_y high at a
-	;distance of 1, the frustum's edges at its near plane
-	(defq edge_x (* spread_x near) edge_y (* spread_y near))
-	(mat4x4-frustum (neg edge_x) edge_x edge_y (neg edge_y) near far))
+	;distance of 1, the frustum's edges at its near plane. Its depth, z
+	;over w, -1 at the near plane to 1 at the far; or with :reversed 1 at
+	;the near to 0 at the far, for a vertex shader with (defreversed),
+	;which keeps the same share of a distance near and far
+	(defq edge_x (* spread_x near) edge_y (* spread_y near)
+		lens (mat4x4-frustum (neg edge_x) edge_x edge_y (neg edge_y) near far))
+	(when reversed
+		(defq k (/ near (- far near)))
+		(elem-set lens 10 k)
+		(elem-set lens 11 (* k far)))
+	lens)
 
 (defun view-matrix (lens look &optional eye)
 	; (view-matrix lens look [eye]) -> mat4x4

@@ -537,9 +537,12 @@
 			(defq p (spv-emit :vec4 57 (. spv_fmap :find 'main))
 				z (spv-emit :float 81 p 2) w (spv-emit :float 81 p 3)
 				half (spv-const :float 0x3f000000))
-			(spv-op spv_body 62 position_out (spv-emit :vec4 80
+			;its depth -1 to 1 made 0 to 1, or as it is if it is reversed,
+			;(shader-reversed)
+			(spv-op spv_body 62 position_out (if (shader-reversed vertex) p
+				(spv-emit :vec4 80
 					(spv-emit :float 81 p 0) (spv-emit :float 81 p 1)
-					(spv-emit :float 133 (spv-emit :float 129 z w) half) w))
+					(spv-emit :float 133 (spv-emit :float 129 z w) half) w)))
 			(spv-op spv_body 253)))
 	(defq vertex_module (spv-module 0 entry "vertex_main" (cat (list position_out) ports)))
 	;the fragment module

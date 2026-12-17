@@ -219,8 +219,11 @@
 			(push lines (cat "\ts." (msl-name name) " = in." (msl-name name) ";"))) (shader-attrs vertex))
 	(each (lambda ((name type))
 			(push lines (cat "\ts." (msl-name name) " = " (msl-type type) "(0.0);"))) varyings)
+	;its depth -1 to 1 made 0 to 1, or as it is if it is reversed,
+	;(shader-reversed)
 	(push lines "\ts.shader_init();" "\tfloat4 p = s.shader_main();" "\tVertexOut out;"
-		"\tout.position = float4(p.x, p.y, (p.z + p.w) * 0.5, p.w);")
+		(if (shader-reversed vertex) "\tout.position = p;"
+			"\tout.position = float4(p.x, p.y, (p.z + p.w) * 0.5, p.w);"))
 	(each (lambda ((name type))
 			(push lines (cat "\tout." (msl-name name) " = s." (msl-name name) ";"))) varyings)
 	(push lines "\treturn out;" "}" "")

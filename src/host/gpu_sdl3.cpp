@@ -580,6 +580,8 @@ struct Pair
 	// not kept, so it hides nothing drawn after it, and specks seen through
 	// blend whichever order they are drawn in
 	Uint8 seen;
+	// its depth reversed, 1 near to 0 far, so nearer is greater
+	Uint8 reversed;
 };
 
 // the pair that kept the last draw from being drawn, still being built, for
@@ -670,7 +672,9 @@ static int SDLCALL build_pair(void *data)
 		{
 			info.depth_stencil_state.enable_depth_test = true;
 			info.depth_stencil_state.enable_depth_write = !pair->seen;
-			info.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;
+			// nearer is less, or greater if its depth is reversed, 1 near and
+			// 0 far, (shader-reversed)
+			info.depth_stencil_state.compare_op = pair->reversed ? SDL_GPU_COMPAREOP_GREATER : SDL_GPU_COMPAREOP_LESS;
 			info.target_info.has_depth_stencil_target = true;
 			info.target_info.depth_stencil_format = tris_depth;
 			info.multisample_state.sample_count = tris_samples;
@@ -728,6 +732,7 @@ void *host_gpu_pair_create(const char *vertex, uint64_t vertex_size, const char 
 	pair->cull = layout[1] & 3;
 	pair->flat = (layout[1] & 4) ? 1 : 0;
 	pair->seen = (layout[1] & 8) ? 1 : 0;
+	pair->reversed = (layout[1] & 16) ? 1 : 0;
 	auto textures = layout[2 + layout[0]];
 	pair->num_textures = textures > max_pair_textures ? max_pair_textures : textures;
 	auto instance = layout[3 + layout[0]];
@@ -1030,7 +1035,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 	uint64_t good = 0;
 	void *result = nullptr;
 	bool building = false;
-	uint64_t flats = 0;
+	uint64_t flats = 0, reversed = 0;
 	for (; good < count && at + 40 <= end; ++good)
 	{
 		auto d = &draws[good];
@@ -1050,6 +1055,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 			building = true;
 		}
 		if (d->pair->flat) ++flats;
+		else if (d->pair->reversed) ++reversed;
 		d->textures = at;
 		if ((uint64_t)(end - at) < 8 * (uint64_t)d->pair->num_textures) { result = failed; break; }
 		at += 8 * (uint64_t)d->pair->num_textures;
@@ -1058,6 +1064,9 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 	// flat or not, all of a frame, and only a flat one a part at a time
 	bool flat = flats != 0, band = y1 > y;
 	if (result != failed && ((flat && flats != good) || (band && !flat))) result = failed;
+	// every pair drawn by depth the one way or every the other
+	bool deep = reversed != 0;
+	if (result != failed && deep && reversed != good) result = failed;
 	// the target, this driver's or the GUI's, and what goes with it
 	SDL_GPUTexture *color = nullptr, *depth = nullptr, *samples = nullptr;
 	Uint32 w = 0, h = 0;
@@ -1148,7 +1157,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 		}
 		SDL_GPUDepthStencilTargetInfo depth_info = {};
 		depth_info.texture = depth;
-		depth_info.clear_depth = 1.0f;
+		depth_info.clear_depth = deep ? 0.0f : 1.0f;
 		depth_info.load_op = SDL_GPU_LOADOP_CLEAR;
 		depth_info.store_op = SDL_GPU_STOREOP_DONT_CARE;
 		depth_info.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE;
