@@ -64,11 +64,11 @@
 (env-push)
 
 (defun city-plan (seed)
-	; (city-plan seed) -> (lanes_x lanes_z districts grounds waves)
+	; (city-plan seed) -> (lanes_x lanes_z districts grounds waves seed)
 	;the lanes of each line across x, then across z, +blocks + 1 each, the
 	;edge's of two; each block's district and the kind of its ground, a
 	;list of +blocks * +blocks, a row of x a z; the phases of the ground's
-	;waves
+	;waves; and the seed
 	(defq picks (rnd-picks seed (* 4 (inc +blocks)))
 		lanes (lambda (k at)
 			(cond
@@ -102,7 +102,7 @@
 				((= district +district_flats) (if (< odd +three_tenths) +kind_grass +kind_yard))
 				(+kind_plaza))))
 		'() 0 (* +blocks +blocks))
-	(list lanes_x lanes_z districts grounds waves))
+	(list lanes_x lanes_z districts grounds waves seed))
 
 (defun city-height (plan x z)
 	; (city-height plan x z) -> double
@@ -192,7 +192,7 @@
 	;block bi bj into the solid s: half of each road round it, its
 	;junctions' quarters, its kerbs, its pavement and its own ground, all
 	;on the ground's waves
-	(bind '(lanes_x lanes_z _ grounds _) plan)
+	(bind '(lanes_x lanes_z _ grounds _ _) plan)
 	(bind '(x0 z0) (city-block-at bi bj))
 	(defq x3 (+ x0 +block) z3 (+ z0 +block)
 		lw (elem-get lanes_x bi) le (elem-get lanes_x (inc bi))
@@ -318,5 +318,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(city-plan city-height city-ground city-block-at city-half-road city-tile city-tile-box city-bad-height city-badlands))
+(export-symbols '(city-plan city-height city-ground city-block-at city-half-road city-quad city-tile city-tile-box city-bad-height city-badlands))
 (env-pop)

@@ -7,19 +7,30 @@
 ; its normal, its marks and how far it is from the eye.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+;its depth reversed, (view-lens) :reversed
+(defreversed)
+
 (definput :mat4 lens)
 (definput :vec3 eye)
+;the views of the light's two maps, wide and near, shade.shader, and how
+;far out from a face, along its normal, each is looked up, a pixel of it
+;and a half, so a face slanted to the light is not in its own shade
+(definput :mat4 sun_lens near_lens)
+(definput :float sun_push 0.0)
+(definput :float near_push 0.0)
 
 (defattr :vec4 position)
 (defattr :vec3 normal)
 (defattr :vec4 mark)
 (defattr :float away)
 
-(defvarying :vec3 place facing)
+(defvarying :vec3 place facing sun_at near_at)
 (defvarying :vec4 marks)
 (defvarying :float apart far)
 
 (defun main :vec4 ()
 	(defq at (:xyz position))
-	(setq place at facing normal marks mark apart away far (length (- at eye)))
+	(setq place at facing normal marks mark apart away far (length (- at eye))
+		sun_at (:xyz (* sun_lens (vec4 (+ at (* normal sun_push)) 1.0)))
+		near_at (:xyz (* near_lens (vec4 (+ at (* normal near_push)) 1.0))))
 	(* lens (vec4 at 1.0)))

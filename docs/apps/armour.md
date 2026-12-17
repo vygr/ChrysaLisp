@@ -53,8 +53,46 @@ Stage 1, the ground of the city and the walk over it:
   `lib/gpu/day.inc`, sun or moon, the sky above, and the haze far off, the
   sky of `lib/gpu/shaders/day_sky.shader`, the time of day on a slider.
 
-* The walk, from the cockpit 10 m up: the arrow keys walk the legs forward
-  and back and turn them, and the body turns from the hip to face where the
+* The buildings, `buildings.inc`: each block split into lots by its
+  district, the core a podium and a tower of glass or offices, offices
+  set back at the top, brick blocks, flats with balconies, depots' sheds in
+  their yards, ruins; a park or a square left open. Far off each is a box,
+  its windows drawn by the pixel shader, lit at night. The 3 by 3 blocks
+  round the walker are their kits, of real pieces, made by the farm and
+  let go further off: each storey's wall bay by bay round its openings,
+  set back in their reveals, the glass and doors in them, frames and bars
+  drawn on the pane; sills and lintels, cornices, floor bands, string
+  courses, parapets, plant and lift rooms on the roof, glass towers' fins,
+  balconies with their railings round three sides, shop fronts with a sign
+  over each bay, now and then an awning, a step at each door, gutters and
+  downpipes, sheds' gables and roller doors; a ruin's top storey broken
+  off, its walls at heights of their own, its columns standing within
+  them, rubble about. A roof near is a slab with its underside; each stands
+  on the highest of the ground under it with a plinth down to the lowest,
+  so no window is in the pavement. Each face is a little way from any
+  other, so none fights another for the pixel. The far boxes are let go by
+  their vertex shader where the kits are, `building_vertex.shader`.
+
+* The glass shows the sky above the horizon and below it the street it
+  looks down on, painted as the ground is, `ground_paint.shader`, found by
+  a map of the plan, each road's lanes and each block's ground, and the
+  ground's height, `building_lit.shader`; more of it the flatter it is
+  seen.
+
+* The shade of the sun or moon, `shade.shader`: two maps of it as passes
+  of the GPU before the frame, `lib/gpu/sun.inc`, the wide one 2 km
+  across of all the buildings, and a near one 400 m across ahead of the
+  walker, some 10 cm a pixel, so a sill's, a balcony's and an awning's
+  shade are as sharp as they are, eased to the wide one at its edge. Drawn
+  again as the walker goes 40 m, the light turns, every 3 s, or the kits
+  change; the ground and the buildings take it.
+
+* The depth of a frame reversed, 1 near to 0 far,
+  `(defreversed)` and `(view-lens ... :reversed)`, so a sill a few
+  centimetres off a wall is told from it hundreds of metres off.
+
+* The walk, from the cockpit 10 m up: the arrow keys, or W A S D, walk the
+  legs forward and back and turn them, and the body turns from the hip to face where the
   pointer is over the picture, slowly, faster the further it is off, to
   120 degrees from the legs, which then step round to follow; it looks down
   and up as far. Walking forward or back with no turn held, the legs step
