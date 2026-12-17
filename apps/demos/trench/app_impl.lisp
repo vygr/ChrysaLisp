@@ -97,6 +97,15 @@
 	;the trench to over the lip, two swings each of so many metres along
 	;the ring, the seed's, and how much of each
 	+wander_long (n2d 2900) +wander_short (n2d 1100) +wander_long_part (n2d 0.6) +wander_short_part (n2d 0.55)
+	;over the face or in the trench, by what is left to shoot ahead, (auto-over?):
+	;how far ahead it looks, how much more a turret or catwalk counts than a
+	;marked building, so a lap of none blown up is flown as long over as in at
+	;the normal level, how sure it may be at most of either, how far it keeps to
+	;its pick at least and how much more by chance, and the wander's span in
+	;each, from so much of the way over the lip and from so far under it;
+	;which, and how far yet till it picks again
+	+half_look (n2d 800) +half_trench (n2d 2.2) +half_sure (n2d 0.85) +half_hold (n2d 400) +half_hold_more (n2d 400)
+	+half_lip (n2d 0.35) +half_under (n2d 7) auto_over :nil auto_left +double_0
 	;on rails, you shoot: the band flown in, 0 over the lip, 1 under it, 2
 	;on the floor, each's height; the third of the picture the
 	;pointer is in, and how long it has been there, the band it picks once
@@ -319,12 +328,12 @@
 	;our orbital fire, called down on a green building painted: each call
 	;(k j due bolts), each bolt (to from); how long it takes to land, how
 	;many bolts, how high over the building they come from and how far to
-	;the side, and their colour; and seen landing only so far ahead at
-	;least and so far to the side for how far ahead, else none called;
+	;the side, and their colour; called only if it will be seen landing,
+	;(call-seen?), else not yet;
 	;those part painted, each (k j), their bands back once so far behind
 	;with none called; how far ahead at least the autopilot paints one
 	calls (list) painting (list) +paint_behind (n2d -30) +call_time (n2d 0.8) +call_bolts 4 +call_high (n2d 1000) +call_side (n2d 300)
-	+call_colour (doubles +double_1 (n2d 0.85) (n2d 0.2)) +call_bright +double_5 +call_seen (n2d 150) +call_spread (n2d 0.7)
+	+call_colour (doubles +double_1 (n2d 0.85) (n2d 0.2)) +call_bright +double_5
 	+call_paint_near (n2d 500)
 	;the fighters: each (along across depth across_speed depth_speed phase
 	;born fired kind side drop flyby pass), kind :trench down it, :face low
@@ -566,6 +575,46 @@
 			(* +wander_short_part (sin (+ (/ (* at +double_2pi) +wander_short) (* +double_2pi (rnd-hash-unit (rnd-hash seed n 72))))))))
 	(max +double_-1 (min +double_1 w)))
 
+(defun targets-ahead ()
+	; (targets-ahead) -> (face trench)
+	;what is left to shoot ahead, out to +half_look, each the nearer the
+	;more: on the face the marked buildings standing, a green one not
+	;called; in the trench the live turrets and standing catwalks,
+	;+half_trench each as much
+	(defq face +double_0 trench +double_0 c (n2i (floor (/ along +chunk_long)))
+		near (lambda (at)
+			(defq ahead (- at along))
+			(if (< ahead (neg (* +ring_round +double_1/2))) (setq ahead (+ ahead +ring_round)))
+			(if (< +aim_near ahead +half_look) (- +double_1 (/ ahead +half_look)) +double_0)))
+	(each! (lambda ()
+			(defq k (% (+ c (!)) +ring_chunks) fallen (elem-get build_fallen k))
+			(each (lambda ((at & & & & target green))
+					(and (or target (and green (not (called? k (!))))) (not (find (!) fallen))
+						(setq face (+ face (near at)))))
+				(elem-get build_list k)))
+		'() 0 (+ 2 (n2i (/ +half_look +chunk_long))))
+	(each (lambda ((at &ignore) st)
+			(if (first st) (setq trench (+ trench (near at)))))
+		turrets turret_state)
+	(each (lambda ((at & & standing))
+			(if standing (setq trench (+ trench (near at)))))
+		catwalks)
+	(list face (* trench +half_trench)))
+
+(defun auto-over? (dt)
+	; (auto-over? dt) -> :t | :nil
+	;is the autopilot over the face, not in the trench: picked again each
+	;time it has flown as far as it keeps to it, over the more likely the
+	;more is left to shoot there than in the trench, (targets-ahead), half
+	;and half if nothing is, never quite sure, so it goes where things
+	;stand, the more so as the rest are blown up
+	(when (<= (setq auto_left (- auto_left (* speed dt))) +double_0)
+		(bind '(face trench) (targets-ahead))
+		(defq all (+ face trench) p (if (> all +double_0) (/ face all) +double_1/2))
+		(setq auto_over (< (rnd-unit) (max (- +double_1 +half_sure) (min +half_sure p)))
+			auto_left (+ +half_hold (* +half_hold_more (rnd-unit)))))
+	auto_over)
+
 (defun spring (x v want dt &optional k)
 	; (spring x v want dt [k]) -> (x v)
 	;x and how fast it moves, sprung to want, damped just enough, so stiff,
@@ -722,8 +771,11 @@
 		;trench a little behind to as far as the autopilot looks
 		full (list (neg half) half (neg +fly_high) (- +trench_deep +keep_off))
 		ahead_of (list))
-	(defq wx (* half (wander along 0)) wy (+ (* (+ (wander along 2) +double_1) +double_1/2
-		(+ (- +trench_deep +keep_off) +fly_high)) (neg +fly_high)))
+	;over the face or in the trench by what is left to shoot ahead, and the
+	;wander up and down in that
+	(defq wx (* half (wander along 0)) t (* (+ (wander along 2) +double_1) +double_1/2)
+		wy (if (auto-over? dt) (neg (* +fly_high (+ +half_lip (* (- +double_1 +half_lip) t))))
+			(+ +half_under (* (- +trench_deep +keep_off +half_under) t))))
 	;on rails, you shoot: the band yours, the place across the wander's
 	;leaning to where the pointer has been across lately, firing or not;
 	;not firing, the part of the picture the pointer stays in picks the
@@ -865,13 +917,13 @@
 		(bind '(k j) got)
 		(bind '(& & & & high target green) (elem-get (elem-get build_list k) j))
 		(push flashes (list was_at seconds +impact_life +impact_bright))
-		;a green one painted while the orbital fire called down then would
-		;be seen landing, (call-seen?), called once it has taken enough,
-		;(orbit-call)
-		(when (and green (not (called? k j)) (call-seen? k j +call_time))
+		;a green one painted, seen at any range, a band gone each hit till
+		;none is left, its orbital fire called once it has taken enough,
+		;(orbit-call), now or as soon as it would be seen landing
+		(when (and green (not (called? k j)))
 			(blast now_at seconds 2 4)
 			(sounds-play sounds "small" now_at eye right)
-			(defq hits (elem-get build_hits k) n (inc (elem-get hits j)))
+			(defq hits (elem-get build_hits k) n (min +green_paint (inc (elem-get hits j))))
 			(elem-set hits j n)
 			(buildings-remesh k)
 			(unless (some (lambda ((pk pj)) (and (= pk k) (= pj j))) painting) (push painting (list k j)))
@@ -1331,24 +1383,31 @@
 
 (defun call-seen? (k j later)
 	; (call-seen? k j later) -> :t | :nil
-	;will building j beside chunk k be in view so many seconds later, at
-	;the speed now: far enough ahead and its nearer side not too far to the
-	;side for it, the view's width with its blast's to spare
-	(bind '(at across wide &ignore) (elem-get (elem-get build_list k) j))
-	(defq ahead (- at along (* speed later)))
+	;will building j beside chunk k be in view so many seconds later, from
+	;where the craft will be then at the speed now: its near end ahead, and
+	;the nearest of it to the side and up or down within the view's spread
+	;for how far ahead that is, the view as wide as the frame's shape, so
+	;whatever the speed, it is called only if it will be seen
+	(bind '(at across wide long high &ignore) (elem-get (elem-get build_list k) j))
+	(defq ahead (- at (* long +double_1/2) along (* speed later)))
 	(if (< ahead (neg (* +ring_round +double_1/2))) (setq ahead (+ ahead +ring_round)))
-	(and (> ahead +call_seen) (< (- (abs (- across cx)) (* wide +double_1/2)) (* ahead +call_spread))))
+	(and (> ahead +double_0)
+		(< (- (abs (- across cx)) (* wide +double_1/2)) (* ahead (view-spread +spread_y (first size) (second size))))
+		(< (max +double_0 cy (- (neg high) cy)) (* ahead +spread_y))))
 
 (defun orbit-call (k j seconds eye right)
 	; (orbit-call k j seconds eye right)
-	;green building j beside chunk k painted: our orbital fire called down
-	;on it, +call_bolts bolts out of the sky high over it, landing on it
-	;together after +call_time, (orbit-calls-step); but none if it will
-	;not be seen landing, (call-seen?)
-	(cond
-		((called? k j))
-		((not (call-seen? k j +call_time)))
-		(:t
+	;green building j beside chunk k painted, its bands gone, by a bomb as
+	;by the guns: our orbital fire called down on it, +call_bolts bolts out
+	;of the sky high over it, landing on it together after +call_time,
+	;(orbit-calls-step); but none yet if it will not be seen landing,
+	;(call-seen?), it waits painted, (orbit-calls-step)
+	(unless (called? k j)
+		(when (< (elem-get (defq hits (elem-get build_hits k)) j) +green_paint)
+			(elem-set hits j +green_paint)
+			(buildings-remesh k)
+			(unless (some (lambda ((pk pj)) (and (= pk k) (= pj j))) painting) (push painting (list k j))))
+		(when (call-seen? k j +call_time)
 			(bind '(at across wide long high &ignore) (elem-get (elem-get build_list k) j))
 			(bind '(o & u x) (ring-frame at))
 			(defq foot (nums-add o (nums-scale x across)) bolts (list))
@@ -1358,10 +1417,6 @@
 				(push bolts (list to (nums-add to (nums-add (nums-scale u +call_high)
 					(nums-scale x (* +call_side (- (rnd-unit) +double_1/2))))))))
 			(push calls (list k j (+ seconds +call_time) bolts))
-			;its bands gone, painted, by a bomb as by the guns
-			(when (< (elem-get (defq hits (elem-get build_hits k)) j) +green_paint)
-				(elem-set hits j +green_paint)
-				(buildings-remesh k))
 			(sounds-play sounds "incoming" foot eye right))))
 
 (defun call-head (to from due seconds)
@@ -1375,13 +1430,17 @@
 	; (orbit-calls-step seconds eye right)
 	;our orbital fire that has landed: the building brought down,
 	;(building-falls), and a great blast at its foot, (bomb-burst), seen or
-	;not, once called; and those part painted and passed, none called,
-	;their bands back
+	;not, once called; those painted, waiting till it would be seen landing,
+	;(call-seen?), called then; and those painted or part painted and
+	;passed, none called, their bands back, all of them, so only those our
+	;fire has brought down stay down
 	(setq painting (filter (lambda ((k j))
 			(defq ahead (- (first (elem-get (elem-get build_list k) j)) along))
 			(if (< ahead (neg (* +ring_round +double_1/2))) (setq ahead (+ ahead +ring_round)))
 			(cond
 				((called? k j) :nil)
+				((and (>= (elem-get (elem-get build_hits k) j) +green_paint) (call-seen? k j +call_time))
+					(orbit-call k j seconds eye right) :nil)
 				((< ahead +paint_behind)
 					(elem-set (elem-get build_hits k) j 0)
 					(buildings-remesh k)
@@ -2564,7 +2623,7 @@
 
 (defun place-start ()
 	;the craft back at the start of the ring, whole and flying straight
-	(setq along +double_0 cx +double_0 cy +fly_drop cvx +double_0 cvy +double_0 speed +cruise aim_band :nil aim_across :nil
+	(setq along +double_0 cx +double_0 cy +fly_drop cvx +double_0 cvy +double_0 speed +cruise aim_band :nil aim_across :nil auto_left +double_0
 		shield +double_0 port_done :nil bombs (list)))
 
 (defun music-show ()

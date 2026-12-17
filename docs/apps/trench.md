@@ -91,7 +91,15 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
 * The craft is not drawn: the view is its cockpit's.
   The autopilot wanders all of the section, wall to wall and from low in
   the trench to over the lip, two swings of the seed's along the ring,
-  `(wander)`. What crosses the trench ahead, `(ring-crossings)`, 480 m on
+  `(wander)`. Over the face or in the trench it picks by what is left to
+  shoot ahead, out to 800 m, each the nearer the more, `(targets-ahead)`:
+  the marked buildings standing, a green one not called, against the live
+  turrets and standing catwalks, each 2.2 times as much, so a lap of none
+  blown up is flown as long over the face as in the trench at the normal
+  level, 61% over on easy and 29% on hard. It picks by chance as they
+  weigh, never more than 85% sure, and keeps to it for 400 m to 800 m,
+  `(auto-over?)`, so the denser parts ahead are attacked first, and as
+  they are blown up it comes back on later laps to where things stand. What crosses the trench ahead, `(ring-crossings)`, 480 m on
   the autopilot, is put in groups, those within 30 m along one, and each
   group cut out of the section, leaving boxes free above, under and
   either side of it, kept 4 m above or under and 7 m beside; one that
@@ -131,13 +139,18 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   takes a band, remaking that chunk's buildings, and what it has taken is
   kept, lap after lap. The other half are marked green, two bands, never
   brought down by the guns or a bomb but painted for our orbital fire: a
-  hit takes a band only while the fire called then would be seen landing,
-  0.8 s later, 150 m ahead at least and within 0.7 of that to the side,
-  `(call-seen?)`, else it only sparks; the last band taken, or a bomb
-  landing near while it would be seen, calls it down, `(orbit-call)`, its
-  bands gone: four yellow bolts, white hot at their heads, from 1 km up and 300 m aside that bring it
-  down as a bomb does, once called, seen or not as it lands. One passed
-  with bands taken and none called has them back once it is behind. The rest stand, a bolt ending on them as on a wall. Its last
+  hit sparks and takes a band at any range, and the last band taken, or a
+  bomb landing near, calls it down, `(orbit-call)`, its bands gone, once
+  the fire called would be seen landing, 0.8 s later, from where the
+  craft will be then at its speed now: the building's near end ahead, the
+  nearest of it to the side and up or down within the view's spread for
+  how far ahead that is, the frame's shape, `(call-seen?)`, so whatever
+  the speed it is called only to be seen; then or as soon as it
+  would be while it is ahead: four yellow bolts, white hot at their heads,
+  from 1 km up and 300 m aside that bring it down as a bomb does, once
+  called, seen or not as it lands. One passed with bands taken and none
+  called, part painted or painted and never seen, has them all back once
+  it is behind; only those the fire brought down stay down. The rest stand, a bolt ending on them as on a wall. Its last
   hit, or a bomb within 70 m, blows a target up: a flash eight times a
   bolt's that lights all round it a while, blasts up its height and ten
   more through it and above, their debris three times as big and fast,
