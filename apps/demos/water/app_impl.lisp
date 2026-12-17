@@ -49,7 +49,7 @@
 ;All under the Pixabay Content License, media/sounds/README.md.
 
 (enums +event +event_user
-	(enum mode prev music next))
+	(enum swim mode prev music next))
 
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
@@ -237,8 +237,8 @@
 	given 0 frame_took 0 due 0 jobs :nil
 	want +small size +small shown :nil zoom 0
 	music :nil music_on :t
-	;the way of flying, :auto or :mouse
-	mode :auto
+	;the way of flying, :auto or :mouse; whether it swims on or is held
+	mode :auto swimming :t
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "water.tre"))
 
 ;the numbers of the functions below: a second, of (pii-time); the longest
@@ -299,8 +299,12 @@
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Water" (+sym_close +sym_max +sym_min) +event_close)
+	;the swim, held and let go; the way of swimming, the auto pilot or the
+	;pointer; the music: the bars of tools each the other toolbar colour
+	;from the last, the first the other from the row's
 	(ui-flow _ (:flow_flags +flow_right_fill)
-		;the way of swimming, the auto pilot or the pointer
+		(ui-tool-bar *swim* (:paper :paper_toolbar2)
+			(ui-buttons (+sym_run_hold) +event_swim))
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual)) :connect +event_mode)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
@@ -740,6 +744,15 @@
 			(nav-turn-pointer pilot dt)
 			(setq forward (get :way pilot) up (get :up pilot))))
 	dt)
+
+(defun hold-still ()
+	; (hold-still) -> dt
+	;held, nothing moves and the clocks wait: the time since the last frame
+	;added to each, so all goes on from where it was as it is let go
+	(defq gone (- (pii-time) turned))
+	(setq turned (+ turned gone) began (+ began gone) was_at (+ was_at gone) ping_at (+ ping_at gone)
+		prop_fed (+ prop_fed gone) cave_left (+ cave_left gone))
+	+double_0)
 
 (defun stone-attach (key stone)
 	; (stone-attach key stone)
@@ -1291,18 +1304,21 @@
 	;the eye turned and on, the chunks it wants asked for, and the frame of
 	;it, the reef and the water behind it
 	(if frame_log (. frame_log :frame))
-	(defq dt (turn-eye))
-	(swim dt)
-	(prop-feed dt)
-	(sonar-feed)
+	;held, the eye, the fish and the clock still, the frame drawn as it is
+	(defq dt (if swimming (turn-eye) (hold-still)))
+	(when swimming
+		(swim dt)
+		(prop-feed dt)
+		(sonar-feed))
 	(when frame_log
 		(. frame_log :turn forward up)
 		(if (in-caves?) (. frame_log :add :caves)))
 	(frame-mark 0)
-	(setq schools (schools-move schools field_water eye forward view dt +surface prop_gain physics
-		(lambda (p r) (map (lambda ((id &ignore)) (list (. stone_world :centre id) (. stone_world :reach id)))
-			(. stone_world :near p r +type_stone)))))
-	(. physics :step dt)
+	(when swimming
+		(setq schools (schools-move schools field_water eye forward view dt +surface prop_gain physics
+			(lambda (p r) (map (lambda ((id &ignore)) (list (. stone_world :centre id) (. stone_world :reach id)))
+				(. stone_world :near p r +type_stone)))))
+		(. physics :step dt))
 	;the eye under the surface
 	(if (> (second eye) (const (- +surface +under_surface))) (elem-set eye 1 (const (- +surface +under_surface))))
 	(frame-mark 1)
@@ -1395,9 +1411,18 @@
 	(. play :set_text (num-to-utf8 (if on +sym_media_pause +sym_media_play)))
 	(def play :tip_text (if on "pause" "play")))
 
+(defun swim-show ()
+	;the swim's button what a press does: held, an arrow stopped at a wall,
+	;while it swims, gone through it, while it is held
+	(defq button (first (. *swim* :children)))
+	(. button :set_text (num-to-utf8 (if swimming +sym_run_hold +sym_run_go)))
+	(def button :tip_text (if swimming "hold the swim" "swim on"))
+	(.-> *window* :layout :dirty_all))
+
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4 :gpu_rung +sub_frames_rungs))
+	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4 :gpu_rung +sub_frames_rungs
+		:swimming :t :place :nil))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -1405,7 +1430,11 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :mode mode :zoom zoom :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung))
+	;the place, where the eye is and the way it faces and its up, in
+	;thousandths, and whether the swim is held, kept to say where a run
+	;was left, each run starting swimming at a place of its own
+	(scatter *config* :mode mode :zoom zoom :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung)
+		:swimming swimming :place (map (# (n2i (* %0 (const (n2d 1000))))) (cat eye forward up)))
 	(config-keep +config_file *config*))
 
 (defun next-frame ()
@@ -1482,6 +1511,7 @@
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(music-show)
+	(swim-show)
 	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(. *window* :open)
@@ -1503,6 +1533,11 @@
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
 						(setq id :nil))
 					((= id +event_max) (set-zoom (inc zoom)))
+					((= id +event_swim)
+						;held or let go, and the place kept at once
+						(setq swimming (not swimming))
+						(swim-show)
+						(config-save))
 					((= id +event_mode)
 						(setq mode (elem-get '(:auto :mouse) (. *mode* :get_selected)))
 						;the auto pilot taken on finds its way from where the eye is,
