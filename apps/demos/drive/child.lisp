@@ -15,8 +15,8 @@
 ;them; each kind of tree's mesh at each level of detail is made the first
 ;time it is wanted, and kept. A child goes when it has had nothing to do
 ;for +child_waits, and the farm starts another; the app starts them all
-;again for a new circuit. The circuit, and each chunk of land and piece of
-;road, as sent, are kept, lib/files/cache.inc, by the seed and the place
+;again for a new circuit. The circuit, each chunk of land and piece of
+;road, and each kind of tree's mesh, as sent, are kept, lib/files/cache.inc, by the seed and the place
 ;and the files whose code makes them, this file and all it imports, so
 ;each is made the once, by one child of all of them, and read back by
 ;the rest and in every run after, Drive keeping +cache_kept bytes of
@@ -99,12 +99,12 @@
 
 (defun chunk-kept (kind level seed x z)
 	; (chunk-kept kind level seed x z) -> str
-	;a chunk of land or a piece of road as sent, kept, so made the once;
-	;a kind of tree's mesh, quick to make, kept by the child alone
-	(if (= kind +chunk_unit)
-		(chunk-sent kind level seed x z)
-		(cache-made "drive" (cat (if (= kind +chunk_road) "road " "land ") (str seed) " " (str level) " " (str x) " " (str z))
-			(child-sources) (# (chunk-sent kind level seed x z)) +cache_kept)))
+	;a chunk of land, a piece of road or a kind of tree's mesh as sent,
+	;kept, so made the once, a tree's by its kind and level alone
+	(cache-made "drive" (cond
+			((= kind +chunk_unit) (cat "tree " (str x) " " (str level)))
+			((cat (if (= kind +chunk_road) "road " "land ") (str seed) " " (str level) " " (str x) " " (str z))))
+		(child-sources) (# (chunk-sent kind level seed x z)) +cache_kept))
 
 (defun main ()
 	;a child waits for its next chunk, keeping what it has made, the

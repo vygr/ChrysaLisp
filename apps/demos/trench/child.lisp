@@ -6,11 +6,16 @@
 (import "./jobs.inc")
 (import "lib/math/random.inc")
 (import "lib/math/vector.inc")
+(import "lib/files/cache.inc")
 
 ;a child of Trench's farm: it makes a chunk of the trench of a seed,
 ;ring.inc, and the buildings beside it, a spoke's shaft or the hub, or the
 ;craft, the mesh of its field, its corners as the shaders want them, and
-;sends them back
+;sends them back. Each is kept, lib/files/cache.inc, a chunk by its seed
+;and number, the rest by their number alone, and the files whose code
+;makes them, this file and all it imports, so each is made the once,
+;Trench keeping +cache_kept bytes of them
+(defq +cache_kept (* 1024 1024 1024))
 
 (defun make-rock (n)
 	; (make-rock n) -> floats
@@ -24,24 +29,32 @@
 			(list a c e))
 		(list (list (- h +double_1/2) +double_1/2 +double_0 (const (n2d 0.3))) (list +double_0 (- b +double_1/2) +double_1/2 +double_1/4))))
 
-(defun make-chunk (key mbox seed k)
+(defun chunk-made (seed k)
+	; (chunk-made seed k) -> str
+	;chunk k of the trench of a seed and the buildings beside it, or the
+	;shaft, the hub, a turret's part, the fighter or a rock of its number,
+	;as sent: how long its mesh is, a long, then its mesh, then a chunk's
+	;buildings
 	(defq verts (shader-verts-str (cond
 			((= k +fighter_job) (field-corners (field-load "apps/demos/trench/parts/fighter.shader") 48))
 			((>= k +rock_job) (make-rock (- k +rock_job)))
-			((>= k +turret_job) (field-corners (field-load (cat "apps/demos/trench/parts/turret_"
-				(if (= k +turret_job) "base" "head") ".shader")) 40))
+			((= k +turret_job) (field-corners (field-load "apps/demos/trench/parts/turret_base.shader") 40))
+			((> k +turret_job) (field-corners (field-load "apps/demos/trench/parts/turret_head.shader") 40))
 			((= k +hub_job) (ring-hub))
 			((>= k +shaft_job) (ring-shaft (- k +shaft_job)))
-			((ring-chunk seed k))))
-		split (length verts)
+			((ring-chunk seed k)))))
+	(cat (char (length verts) +long_size) verts
+		(if (< k +shaft_job) (shader-verts-str (ring-buildings-mesh seed k '())) "")))
+
+(defun make-chunk (key mbox seed k)
+	(defq made (cache-made "trench" (if (< k +shaft_job) (cat "chunk " (str seed) " " (str k)) (cat "part " (str k)))
+			(cache-imports "apps/demos/trench/child.lisp") (# (chunk-made seed k)) +cache_kept)
 		reply (setf-> (str-alloc +chunk_reply_size)
 			(+job_reply_key key)
 			(+chunk_reply_seed seed)
 			(+chunk_reply_num k)
-			(+chunk_reply_split split)))
-	(mail-send mbox (if (< k +shaft_job)
-		(cat reply verts (shader-verts-str (ring-buildings-mesh seed k '())))
-		(cat reply verts))))
+			(+chunk_reply_split (get-long made 0))))
+	(mail-send mbox (cat reply (slice made +long_size -1))))
 
 (defun main ()
 	;work done ahead of need, in the band after the apps', (task-band

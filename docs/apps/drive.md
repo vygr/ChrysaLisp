@@ -412,8 +412,10 @@ Drive's sources are in `apps/demos/drive/`:
 * `chunk.inc` and `child.lisp`: a chunk of land at a level of detail,
   fitted to the track, with its trees, or a piece of the track with all its
   furniture, `(chunk-swept)`, each a closed solid of `lib/mesh/sweep.inc`;
-  and the child of a `Jobs` farm that makes one. How the world is built, in
-  order, below, gives how and in what order.
+  and the child of a `Jobs` farm that makes one, kept,
+  `lib/files/cache.inc`, as each kind of tree's mesh is at each level, so
+  each is made the once. How the world is built, in order, below, gives
+  how and in what order.
 
 * `trees.inc`: the kinds of tree, fields made into meshes by `(Mesh-iso)`,
   each kind's mesh at each level made once; a chunk gives the places of its

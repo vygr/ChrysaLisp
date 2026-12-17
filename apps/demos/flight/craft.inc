@@ -16,6 +16,7 @@
 (import "lib/mesh/field.inc")
 (import "lib/consts/numbers.inc")
 (import "lib/math/scene.inc")
+(import "lib/files/cache.inc")
 
 ;a part for a child to make, its number, whether its faces are lit flat,
 ;and the form that makes it
@@ -37,12 +38,26 @@
 ;a shard's corner, the parts' numbers are in their shaders
 (defq +shard_corner (n2d 0.6) +shard_corner_neg (n2d -0.6))
 
+(defun part-shader (name)
+	; (part-shader name) -> path
+	;the file of the field of a part of a craft, parts/name.shader
+	(cat "apps/demos/flight/parts/" name ".shader"))
+
 (defun part-corners (name size)
 	; (part-corners name size) -> floats
 	;a part of a craft, the field of parts/name.shader, its mesh at size
 	;samples each way in the cube -1 to 1, its corners smooth, x y z 1 and
 	;the normal, (field-corners)
-	(field-corners (field-load (cat "apps/demos/flight/parts/" name ".shader")) size))
+	(field-corners (field-load (part-shader name)) size))
+
+(defun part-sources (file command)
+	; (part-sources file command) -> paths
+	;the files whose code makes a part a child file makes by the form
+	;command: the file and all it imports, lib/files/cache.inc, and the
+	;field of the part, (part-corners), which is named in the form, not
+	;written in a file
+	(defq form (first (read (string-stream command))) files (cache-imports file))
+	(if (eql (first form) 'part-corners) (cat files (list (part-shader (second form)))) files))
 
 (defclass Mesh-shard () (Mesh)
 	; (Mesh-shard) -> mesh
@@ -133,7 +148,7 @@
 		(list (list +double_0 +tri_nose) (list +tri_wing_x +tri_wing_z) (list +tri_wing_x_neg +tri_wing_z)))
 	tri)
 
-(export-symbols '(craft_parts part-corners
+(export-symbols '(craft_parts part-corners part-sources
 	rgb part-node craft-scout craft-triangle +scout_spin))
 (export-classes '(Mesh-shard))
 (env-pop)

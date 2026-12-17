@@ -211,7 +211,10 @@ least, so the app has a third of its node and what is beside it the rest.
   `tests/math/test_space_field.lisp`.
 
 * `rock.inc` and `child.lisp`: the fields of the rocks and the buoy, and the
-  child of a `Jobs` farm that makes each a mesh.
+  child of a `Jobs` farm that makes each a mesh, kept, `lib/files/cache.inc`,
+  a rock by its seed and level, the buoy, the missile and the visitor's
+  parts by what they are, with the files whose code makes them, so each
+  is made the once, Space keeping 256 MB under `cache/space/`.
 
 * The shaders: `rock_`, a `_vertex` and a `_lit`; `buoy_lit` with
   `rock_vertex`; and `glow_`, the light round a buoy's lamp. A grain is

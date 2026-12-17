@@ -15,9 +15,11 @@
 ;own at the coarsest. And before it its shape in the world, baked here
 ;of it, lib/physics/bake.inc: each level of a rock put about the middle
 ;of the bound of its middle level, so they are the one rock and it
-;tumbles about it, its shape that level's at every level. A rock's is
-;kept, lib/files/cache.inc, by its seed, its level and the files whose
-;code makes it, this file and all it imports, so it is made the once,
+;tumbles about it, its shape that level's at every level. Each is kept,
+;lib/files/cache.inc, a rock by its seed and its level, the buoy, the
+;missile and a part by what they are, and the files whose code makes
+;them, this file and all it imports, and a part's field, (part-sources),
+;so each is made the once,
 ;Space keeping +cache_kept bytes of them, a version of its code's rocks
 ;26 MB
 (defq +cache_kept (* 256 1024 1024))
@@ -61,9 +63,12 @@
 			(+rock_reply_num which)
 			(+rock_reply_level level))
 		(cond
-			((eql command "buoy") (part-made (buoy-mesh) :t))
-			((eql command "missile") (part-made (missile-mesh) :t))
-			((starts-with "(" command) (part-made (exec (first (read (string-stream command)))) :nil))
+			((eql command "buoy") (cache-made "space" "buoy" (cache-imports "apps/demos/space/child.lisp")
+				(# (part-made (buoy-mesh) :t)) +cache_kept))
+			((eql command "missile") (cache-made "space" "missile" (cache-imports "apps/demos/space/child.lisp")
+				(# (part-made (missile-mesh) :t)) +cache_kept))
+			((starts-with "(" command) (cache-made "space" (cat "part " command) (part-sources "apps/demos/space/child.lisp" command)
+				(# (part-made (exec (first (read (string-stream command)))) :nil)) +cache_kept))
 			((cache-made "space" (cat "rock " command " " (str level)) (cache-imports "apps/demos/space/child.lisp")
 				(lambda () (rock-level (str-to-num command) level))
 				+cache_kept))))))

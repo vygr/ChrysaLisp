@@ -48,9 +48,12 @@
 	; (crown-corners kind fine) -> floats
 	;a kind's crown at a level of detail, its triangles' corners, each x y
 	;z w and a normal, seven: the field of its shader, parts/, a bush's a
-	;broadleaf's crown, lib/mesh/field.inc
-	(field-corners (field-load (cat "apps/demos/drive/parts/"
-			(case kind (+tree_conifer "conifer") (+tree_poplar "poplar") (:t "crown")) ".shader"))
+	;broadleaf's crown, lib/mesh/field.inc, each written whole so what
+	;keeps the mesh, lib/files/cache.inc, knows it as a source
+	(field-corners (case kind
+			(+tree_conifer (field-load "apps/demos/drive/parts/conifer.shader"))
+			(+tree_poplar (field-load "apps/demos/drive/parts/poplar.shader"))
+			(:t (field-load "apps/demos/drive/parts/crown.shader")))
 		(elem-get +tree_sizes fine)))
 
 (defun tree-unit (kind fine)

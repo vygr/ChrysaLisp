@@ -23,6 +23,12 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   floor, ribs every 16 m; each edge's plates counted from its own end, a
   wall's by its depth and a floor's by across, so where one stretch meets
   the next the plates meet square. A chunk is some 2,000 triangles, 9 ms.
+  Each chunk with its buildings, by its seed and number, and the shafts,
+  the hub, the turrets, the fighter and the rocks, by what they are, is
+  kept, `lib/files/cache.inc`, with the files whose code makes it, their
+  shaders too, so it is made the once, by one child, and read back by the
+  rest and every run after: a chunk 264 KB, a trench some 50 MB, Trench
+  keeping 1 GB under `cache/trench/`.
   A new name has the farm's answers sent to a new mailbox and its children
   started again, as Drive's, and its chunks numbers of their own, so none
   of the last trench is drawn in it. No tree of levels yet: every chunk is

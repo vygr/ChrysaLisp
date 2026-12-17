@@ -96,7 +96,10 @@ draws them.
   ways of flying, their lights and beams.
 
 * `craft.inc` and `child.lisp`: the fields of the craft's parts, and the
-  child of a `Jobs` farm that makes each a mesh; and the scout and the
+  child of a `Jobs` farm that makes each a mesh, kept,
+  `lib/files/cache.inc`, by the form that makes it and the files whose
+  code makes it, the part's shader too, `(part-sources)`, so it is made
+  the once, Flight keeping 64 MB under `cache/flight/`; and the scout and the
   triangle themselves, each a node of parts, `(craft-scout)` and
   `(craft-triangle)`, which Space's visitor is built by too.
 
