@@ -1505,8 +1505,9 @@
 	(stones-ask)
 	(fishes-ask)
 	(chunks-want)
-	;the size it was left at, or the large of before
-	(if (> (defq at (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0))) 0) (set-zoom at))
+	;the size it was left at, or the large of before, fitted to the room
+	;the screen has, the smallest too, (view-room)
+	(set-zoom (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))

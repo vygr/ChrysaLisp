@@ -765,8 +765,9 @@
 	(path-set (. *config* :find :path))
 	(. *path* :set_selected (find path '(:eight :valleys :mouse)))
 	;the size it was closed at
-	;the size it was left at, or the large of before
-	(if (> (defq at (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0))) 0) (set-zoom at))
+	;the size it was left at, or the large of before, fitted to the room
+	;the screen has, the smallest too, (view-room)
+	(set-zoom (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music)
 		;the moos of a cow, handles of the audio service, none with no service

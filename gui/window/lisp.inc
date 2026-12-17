@@ -268,11 +268,13 @@
 
 	(defmethod :open (&optional place)
 		; (. window :open [place]) -> window
-		;on the screen, at the front, the size it wants where view-locate says.
+		;on the screen, at the front, the size it wants where view-locate says,
+		;its border and shadow free to be off the screen, so one as big as
+		;the screen has all within them on it, not made smaller by them.
 		;One that has placed itself, a place of its own to go back to, says :here
 		(unless (eql place :here)
 			(bind '(w h) (. this :want_size))
-			(bind '(x y w h) (view-locate w h place))
+			(bind '(x y w h) (view-locate w h place (+ (abs (get :border this)) (get :shadow this))))
 			(. this :change x y w h))
 		(gui-add-front-rpc this)
 		this)

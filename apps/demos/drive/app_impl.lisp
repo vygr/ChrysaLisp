@@ -2010,13 +2010,13 @@
 		detail (Details (dec (length +cpu_rungs)) (dec (length +gpu_rungs))
 			(. *config* :find :detail_cpu) (. *config* :find :detail_gpu) +detail_under +detail_over))
 	(detail-set)
-	;the size it was, its canvas made that size and on show at once, black,
+	;the size it was, fitted to the room the screen has, the smallest too,
+	;(view-room), its canvas made that size and on show at once, black,
 	;before the window opens: a canvas the size before, under a view made
 	;bigger, would leave what is past it to be seen through till a frame
-	(when (> (defq at (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0))) 0)
-		(set-zoom at)
-		(new-canvas)
-		(show-canvas))
+	(set-zoom (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
+	(new-canvas)
+	(show-canvas)
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(music-show)

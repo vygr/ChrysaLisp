@@ -20,16 +20,23 @@
 	;a view of w by h with fw by fh round it, a window's title and
 	;toolbars, as big as the screen, (gui-info) or (x y w h), has room for,
 	;no bigger than w by h and of its shape; as it is with no screen to
-	;fit, as (view-fit)
+	;fit, as (view-fit). The side that is the limit is all the room there
+	;is, the other of the shape, rounded down: the other worked out from
+	;it, and it again from that, rounded down twice, could be a pixel short
 	(bind '(& & sw sh) (ifn (ifn screen (gui-info)) '(0 0 0 0)))
 	(cond
 		((or (<= sw 0) (<= sh 0) (and (<= (+ w fw) sw) (<= (+ h fh) sh))) (list w h))
-		(:t (defq th (max 1 (min h (- sh fh) (/ (* (- sw fw) h) w))))
-			(list (max 1 (/ (* th w) h)) th))))
+		(:t (defq tw (max 1 (min w (- sw fw))) th (max 1 (min h (- sh fh))))
+			(if (<= (* tw h) (* th w))
+				(list tw (max 1 (/ (* tw h) w)))
+				(list (max 1 (/ (* th w) h)) th)))))
 
-(defun view-locate (w h &optional p)
-	; (view-locate w h [flag]) -> (x y w h)
-	(setd p :center)
+(defun view-locate (w h &optional p edge)
+	; (view-locate w h [flag edge]) -> (x y w h)
+	;where w by h goes about the pointer, :center, or with its :top, :left,
+	;:bottom or :right there, as far as the screen lets it, (view-fit),
+	;with edge so much of each side may be off it
+	(setd p :center edge 0)
 	(bind '(mx my sw sh) (ifn (gui-info) '(0 0 0 0)))
 	(defq x (- mx (/ w 2)) y (- my (/ h 2)))
 	(case p
@@ -37,7 +44,7 @@
 		(:left (setq x mx))
 		(:bottom (setq y (- my h -1)))
 		(:right (setq x (- mx w -1))))
-	(view-fit x y w h))
+	(view-fit x y w h edge))
 
 (defclass View () :nil
 	; (View) -> view
