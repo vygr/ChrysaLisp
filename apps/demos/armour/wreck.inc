@@ -47,6 +47,8 @@
 ;(:effects) says
 (defq +patch_side (n2d 8) +patch_least 12
 	+tidy_far (/ (* +city_half +double_2) (n2d 25))
+	;how far out of its box a mass's details stand, at most
+	+box_pad (doubles +double_2 +double_2 +double_2)
 	+tidy_most 8 +wreck_cell +double_4 +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
 	+type_part 1 +type_ground 2 +type_whole 4
 	+gravity (doubles +double_0 (n2d -9.8) +double_0) +still_spin (doubles +double_0 +double_0 +double_0)
@@ -303,17 +305,22 @@
 (defun wreck-tree-rest (this thing rec)
 	; (wreck-tree-rest this thing rec)
 	;a section or leaf come to rest: its leaves placed where it lies, among
-	;the rubble's buffers, each key's in parts of +rubble_most at most
-	(bind '(p q) (wreck-pose (. (get :world this) :mover) thing rec))
-	(defq rubble (get :rubble this))
+	;the rubble's buffers, each key's in parts of +rubble_most at most, each
+	;part (floats mesh dirty box), its box grown round each come to it,
+	;never shrunk, (:draws)
+	(defq mover (. (get :world this) :mover) mid (. mover :place thing))
+	(bind '(p q) (wreck-pose mover thing rec))
+	(defq rubble (get :rubble this) r (* (vec-length (elem-get rec +rec_dims)) +double_1/2)
+		lo (nums-sub mid (doubles r r r)) hi (nums-add mid (doubles r r r)))
 	(elem-set rec +rec_rubble (map (lambda ((key src))
 			(defq n (/ (length src) +leaf_inst) parts (. rubble :find key))
 			(unless parts (. rubble :insert key (setq parts (list))))
 			(defq c (if (nempty? parts) (last parts)))
-			(if (or (not c) (> (+ (/ (length (first c)) +leaf_inst) n) +rubble_most)) (push parts (setq c (list (floats) :nil :t))))
+			(if (or (not c) (> (+ (/ (length (first c)) +leaf_inst) n) +rubble_most)) (push parts (setq c (list (floats) :nil :t :nil))))
 			(defq at (/ (length (first c)) +leaf_inst))
 			(elem-set c 0 (cat (first c) (wreck-place src p q)))
 			(elem-set c 2 :t)
+			(elem-set c 3 (if (defq box (elem-get c 3)) (list (nums-min (first box) lo) (nums-max (second box) hi)) (list lo hi)))
 			(list c at n))
 		(wreck-groups this rec))))
 
@@ -826,6 +833,9 @@
 							(bind '(a b) box)
 							(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b))))
 					sboxes)
+				;the mass's box, its leaves' as they stand, out as far as a
+				;balcony or an awning, (:draws)
+				(push det (if lo (list (nums-sub lo +box_pad) (nums-add hi +box_pad))))
 				(wreck-whole-stand this det mass -1 id (apply (const cat) srows) 6 (if lo (list lo hi))))
 			ms masses)
 		this)
@@ -1050,7 +1060,9 @@
 		;this frame's instances, by their meshes: the plinths', each mass's
 		;standing, by its leaves' shapes, and the rubble's, each a mesh of
 		;the render's made again only as it changes, so the GPU is given it
-		;the once; and what moves, shakes and flies, carried by the draw
+		;the once; and what moves, shakes and flies, carried by the draw.
+		;Each (mesh inst leaf box), box what it is all in, (lo hi), or :nil
+		;for what moves, its box not known
 		(defq world (get :world this) mover (. world :mover) recs (get :recs this) out (list) render (get :render this)
 			shape (get :shape this) vertex (get :vertex this)
 			;a mesh of instances, its last let go
@@ -1066,19 +1078,28 @@
 		(unless (get :standing this)
 			(def this :standing (list (mesh_of (first (get :old_standing this))
 				(if (nempty? (get :plinths this)) (apply (const cat) (get :plinths this)) (floats)) (first (get :box_files this)))))
-			(def this :old_standing (get :standing this)))
-		(if (first (get :standing this)) (push out (list (get :mesh this) (first (get :standing this)) :nil)))
+			(def this :old_standing (get :standing this))
+			;the box round the plinths, each its middle and its size
+			(defq lo :nil hi :nil)
+			(each (lambda (f)
+					(defq d (nums-convert f (doubles)) m (slice d 0 3) e (nums-scale (slice d 8 11) +double_1/2)
+						a (nums-sub m e) b (nums-add m e))
+					(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b)))
+				(get :plinths this))
+			(def this :plinths_box (if lo (list lo hi))))
+		(if (first (get :standing this)) (push out (list (get :mesh this) (first (get :standing this)) :nil (get :plinths_box this))))
 		;each mass's leaves as they stand, a storey changed shown again
 		(each (lambda (det)
 				(defq d (!) rows (elem-get det 4))
 				(each (lambda (got) (unless got (wreck-show this d (!)) (elem-set rows (!) :t))) rows)
 				(bind '(_ keys _ _ _ _ work meshes dirty &ignore) det)
+				(defq box (elem-get det 21))
 				(each (lambda (key)
 						(defq k (!))
 						(when (elem-get dirty k)
 							(elem-set meshes k (mesh_of (elem-get meshes k) (elem-get work k) vertex))
 							(elem-set dirty k :nil))
-						(if (defq m (elem-get meshes k)) (push out (list (shape key) m :t))))
+						(if (defq m (elem-get meshes k)) (push out (list (shape key) m :t box))))
 					keys))
 			(get :details this))
 		;the rubble's, each buffer made again as it changes
@@ -1087,7 +1108,7 @@
 					(when (third c)
 						(elem-set c 1 (mesh_of (second c) (first c) vertex))
 						(elem-set c 2 :nil))
-					(if (second c) (push out (list (shape key) (second c) :t))))
+					(if (second c) (push out (list (shape key) (second c) :t (elem-get c 3)))))
 				parts)))
 		;what moves and shakes, its leaves placed as it now is, carried
 		(defq carried (Fmap 31) order (list) now (get :now this)
@@ -1107,7 +1128,7 @@
 					(carry rec (wreck-pose mover thing rec
 						(doubles (rnd-between (neg k) k) (rnd-between (neg k) k) (rnd-between (neg k) k))))))
 			(get :shakes this))
-		(each (# (push out (list (shape %0) (apply (const cat) (. carried :find %0)) :t))) order)
+		(each (# (push out (list (shape %0) (apply (const cat) (. carried :find %0)) :t :nil))) order)
 		;the shards, boxes
 		(defq moving_boxes (list))
 		(each (lambda ((p v q axis spin born dims kind off))
@@ -1115,18 +1136,22 @@
 				(push moving_boxes (nums-convert (cat p (doubles +double_0 (second turn) (third turn) (elem-get turn 3) (first turn))
 					dims (doubles kind) off) (floats))))
 			(get :shards this))
-		(if (nempty? moving_boxes) (push out (list (get :mesh this) (apply (const cat) moving_boxes) :nil)))
+		(if (nempty? moving_boxes) (push out (list (get :mesh this) (apply (const cat) moving_boxes) :nil :nil)))
 		(def this :batches out)
 		this)
 
-	(defmethod :draws (vals pvals pics files box_files)
-		; (. wreck :draws vals pvals pics files box_files) -> draws
+	(defmethod :draws (vals pvals pics files box_files &optional seen)
+		; (. wreck :draws vals pvals pics files box_files [seen]) -> draws
 		;this frame's batches as draws of the render, (:batches), each its
 		;mesh and its instances, a mesh's number or carried, the leaves with
-		;the shaders of files, the boxes of box_files
-		(map (lambda ((mesh inst leaf))
-				(list (list mesh inst) vals pvals pics (if leaf files box_files)))
-			(get :batches this)))
+		;the shaders of files, the boxes of box_files; only those whose box
+		;(seen lo hi) says is seen, if it is given, and those of no box
+		(defq out (list))
+		(each (lambda ((mesh inst leaf box))
+				(if (or (not seen) (not box) (seen (first box) (second box)))
+					(push out (list (list mesh inst) vals pvals pics (if leaf files box_files)))))
+			(get :batches this))
+		out)
 
 	(defmethod :dusted ()
 		; (. wreck :dusted) -> ((at size vel) ...)

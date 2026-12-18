@@ -90,9 +90,8 @@ Stage 1, the ground of the city and the walk over it:
   much as the shots have opened. What a blast reaches breaks and is
   thrown, what is further off is shaken, and what is left with nothing
   under it or beside it held up falls whole, its lights out, every piece
-  of it, no window lit by night, no sign aglow and its glass not bright of
-  itself, lit as its walls are with the sky still seen in it,
-  `(. wreck :blast)` saying
+  of it, no window lit by night and no sign aglow, its glass still
+  showing the sky, `(. wreck :blast)` saying
   how many it broke and how many fell. Each heard as a grain of the
   collapse, `media/sounds/impacts/collapse.wav`, from a place in it at
   random, from the blast's side and the quieter the further off: what
@@ -141,8 +140,12 @@ Stage 1, the ground of the city and the walk over it:
   to the coarser at its edge, each read as a soft box of three pixels.
   Drawn every frame, by the light's way held still till it has turned
   some 0.0005 radians, so no face in view shimmers as the light turns,
-  the shade moving on in small steps. The ground and the buildings take
-  it.
+  the shade moving on in small steps. A map is given only what is in it,
+  `(sun-box?)`: the tiles, the blocks near, and what is broken, each of
+  its batches with the box it is all in, `(. wreck :batches)`, a mass's
+  standing round it and out as far as its balconies, a buffer of rubble
+  grown round each piece come to rest in it; what moves always. The
+  ground and the buildings take it.
 
 * The street lamps, `lamps.shader`: along each side of each block at the
   kerb, some 30 m apart, 8 m up, found by the shaders from the city's

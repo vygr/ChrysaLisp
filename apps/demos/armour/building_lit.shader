@@ -48,10 +48,9 @@
 (definput :vec4 waves)
 (definput :float lamps_on 0.0)
 
-;whether the building's own lights are on, its windows lit by night,
-;its signs aglow and its glass bright of itself, 0 once it is broken,
-;wreck.inc's draws, its glass then lit as its walls are, its sky seen in it
-;still
+;whether the building's own lights are on by night, its windows lit and
+;its signs aglow, 0 once it is broken, wreck.inc's draws, its glass's sky
+;seen in it as ever
 (definput :float lights 1.0)
 
 
@@ -234,6 +233,6 @@
 		on (* (* night lights) (* window (clamp (* (- lit_most lit) 8.0) 0.0 1.0))))
 	;and the street lamps' by night
 	(if (> lamps_on 0.0) (setq all (+ all (* lamps_on (lamps place n waves)))))
-	(setq colour (+ (* (mix wall glass window) (mix all (vec3 1.0) (* window (* lights 0.5))))
+	(setq colour (+ (* (mix wall glass window) (mix all (vec3 1.0) (* window 0.5)))
 		(* lamp (+ (* on (+ 0.6 (* 0.4 (fract (* lit 17.0))))) glow))))
 	(vec4 (mix colour haze (ease haze_near haze_far far)) 1.0))

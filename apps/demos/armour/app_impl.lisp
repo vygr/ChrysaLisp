@@ -723,10 +723,10 @@
 (defun sun-casts (lens hole near)
 	; (sun-casts lens hole near) -> draws
 	;the buildings made into a map of the light of this view: those far
-	;off, let go in the hole, and if near the objects there; only those
-	;in the map, (sun-box?)
+	;off, let go in the hole, and if near the objects there, and what is
+	;broken; only those in the map, (sun-box?)
 	(defq vals (list (list 'sun_lens lens) (list 'hole hole))
-		out (. wreck :draws (list (list 'sun_lens lens)) '() '() leaf_sun_files box_sun_files))
+		out (. wreck :draws (list (list 'sun_lens lens)) '() '() leaf_sun_files box_sun_files (# (sun-box? lens %0 %1))))
 	(each (lambda (got)
 			(when got
 				(bind '(lo hi) (city-buildings-box (!)))
