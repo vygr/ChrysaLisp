@@ -4,7 +4,10 @@
 ;
 ; Each kind of ground painted as ground_paint.shader has it, and marked
 ; by the battle, damage.inc's map of it: burnt black, strewn with grit, a
-; crater's bowl shading as its slope turns it to the light.
+; crater's bowl shading as its slope turns it to the light, and the
+; deepest of most craters holding water, each its own, from clear to
+; muddy, the sky in it and the sun's glint, the more as it is seen
+; slantwise, a wet rim round it.
 ;
 ; Lit by the day, lib/gpu/day.inc: the light the land is lit by from its
 ; way, the sun's or the moon's, the sky's from above, and into the haze
@@ -48,11 +51,18 @@
 ;size, a 5th of a metre
 (defconst haze_near 1500.0 haze_far 7500.0 damage_texels 1024.0 crater_deep 1.0
 	burnt (vec3 0.025 0.022 0.02) grit (vec3 0.40 0.38 0.35) grain 5.0)
+;a crater's water: how deep a crater is, of the map's 1, where it holds
+;water and how far its wet rim reaches above that; how far across the
+;ground its craters' water changes, and how much deeper one must be
+;where they are driest; the water's colour clear and muddy
+(defconst pool_level 0.5 pool_rim 0.1 pool_patch 12.0 pool_dry 0.6
+	clear_water (vec3 0.04 0.06 0.07) muddy_water (vec3 0.17 0.13 0.08))
 
 (defun main :vec4 (:vec2 frag)
 	(defq kind (:x marks) foot (* pixel far)
 		colour (ground-colour kind (:yzw marks) apart foot) n (normalize facing)
-		at (vec2 (:x place) (:z place)) uv (/ (+ at (vec2 damage_half damage_half)) (* 2.0 damage_half)))
+		at (vec2 (:x place) (:z place)) uv (/ (+ at (vec2 damage_half damage_half)) (* 2.0 damage_half))
+		water 0.0 clear 0.0)
 	;the battle's marks, in the city: burnt, the more the blacker, a little
 	;each way of its own; grit, grains of it as much as there is, their mean
 	;as a pixel grows wider than they are; a crater darker, its slope
@@ -70,7 +80,16 @@
 				n (normalize (+ n (vec3
 					(* tilt (- (:z (texture damage_map (+ uv (vec2 step 0.0)))) (:z (texture damage_map (- uv (vec2 step 0.0))))))
 					0.0
-					(* tilt (- (:z (texture damage_map (+ uv (vec2 0.0 step)))) (:z (texture damage_map (- uv (vec2 0.0 step))))))))))))
+					(* tilt (- (:z (texture damage_map (+ uv (vec2 0.0 step)))) (:z (texture damage_map (- uv (vec2 0.0 step))))))))))
+			;the water in its deepest, flat, and its wet rim, its shore
+			;ragged; drier ground holding less, none where driest, and the
+			;water from clear to muddy, each changing smoothly across it
+			(defq across (/ at pool_patch)
+				level (+ pool_level (* 0.12 (- (noise2 (* at 1.3)) 0.5)) (* pool_dry (ease 0.45 0.7 (noise2 across)))))
+			(setq clear (ease 0.25 0.75 (noise2 (+ across (vec2 37.0 91.0))))
+				water (clamp (* (- dent level) 30.0) 0.0 1.0)
+				colour (* colour (- 1.0 (* 0.45 (clamp (/ (- dent (- level pool_rim)) pool_rim) 0.0 1.0))))
+				n (normalize (mix n (vec3 0.0 1.0 0.0) water)))))
 	;lit by the day: the light from its way, the sky's from above, a little
 	;thrown back off the ground, and into the haze
 	(defq lit_by (* (max (dot n sun) 0.0)
@@ -79,4 +98,16 @@
 		all (+ (* daylight (* 0.9 lit_by)) (* grey (* 0.7 (+ 0.55 (* 0.45 (:y n))))) (vec3 0.04)))
 	;and the street lamps' by night
 	(if (> lamps_on 0.0) (setq all (+ all (* lamps_on (lamps place n waves)))))
-	(vec4 (mix (* colour all) haze (ease haze_near haze_far far)) 1.0))
+	;a pool's water, its own colour lit, and the sky in it, the more as it
+	;is seen slantwise, from the haze at the horizon to the sky above, the
+	;sun's glint where the sun is on it, the less the muddier
+	(defq seen (* colour all))
+	(cond
+		((> water 0.0)
+			(defq bounce (reflect (normalize (- place eye)) (vec3 0.0 1.0 0.0))
+				sheen (+ 0.04 (* 0.96 (pow (- 1.0 (max (:y bounce) 0.0)) 5.0)))
+				sky (+ (mix haze above (clamp (* (:y bounce) 3.0) 0.0 1.0))
+					(* daylight (* lit_by (pow (max (dot bounce sun) 0.0) 300.0) 4.0))))
+			(setq seen (mix seen (+ (* (mix muddy_water clear_water clear) all (- 1.0 sheen))
+				(* sky sheen (+ 0.55 (* 0.45 clear)))) water))))
+	(vec4 (mix seen haze (ease haze_near haze_far far)) 1.0))

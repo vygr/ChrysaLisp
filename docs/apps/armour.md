@@ -130,7 +130,12 @@ Stage 1, the ground of the city and the walk over it:
   and left is still strewn when the walker comes back. The ground's
   shader, ground_lit.shader, blackens the burnt, scatters grains of
   grit, a 5th of a metre, as much as there is, their mean far off, and
-  darkens a crater, its slope turning the ground to the light. A shot
+  darkens a crater, its slope turning the ground to the light. Most
+  craters hold water in their deepest, flat, its shore ragged, a wet rim
+  round it, less on drier ground and none where driest, the water from
+  clear and dark to muddy, each changing smoothly across the city: the sky in it, the haze toward the horizon, and the sun's glint
+  where the sun is on it, the more as it is seen slantwise, the less
+  the muddier. A shot
   meets the ground as it is drawn, where it rises and falls, if that is
   nearer than any building.
   The walker cannot pass through what stands: a ball round its body
