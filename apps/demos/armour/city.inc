@@ -38,7 +38,7 @@
 ;blocks and how many tiles a side; a lane's width, an avenue every so many
 ;lines, the kerb's height and the pavement's width, and how far from a
 ;junction its approach is marked
-(defq +blocks 12 +block (n2d 128) +city_half (n2d 768) +tile_blocks 4 +tiles 3
+(defq +blocks 10 +block (n2d 128) +city_half (n2d 640) +tile_blocks 5 +tiles 2
 	+lane (n2d 3.5) +avenue_every 4 +kerb (n2d 0.15) +pavement +double_4 +approach (n2d 12))
 
 ;the kinds of ground, as the shaders know them

@@ -22,7 +22,7 @@
 
 ;a value of the city's map, at texel i j, as it was put in
 (defun map-at :float (:float i j)
-	(floor (+ (/ (* (:x (texture city_map (vec2 (/ (+ i 0.5) 13.0) (/ (+ j 0.5) 14.0)))) 255.0) 16.0) 0.5)))
+	(floor (+ (/ (* (:x (texture city_map (vec2 (/ (+ i 0.5) 11.0) (/ (+ j 0.5) 12.0)))) 255.0) 16.0) 0.5)))
 
 ;1 if a is under b, else 0
 (defun step-of :float (:float a b)
@@ -31,7 +31,7 @@
 ;the ground's height at p, as city.inc has it: four waves, their phases
 ;waves, eased level over the last 320 m to the city's edge, level beyond
 (defun ground-y :float (:vec2 p :vec4 waves)
-	(defq in (clamp (/ (- 768.0 (max (abs (:x p)) (abs (:y p)))) 320.0) 0.0 1.0))
+	(defq in (clamp (/ (- 640.0 (max (abs (:x p)) (abs (:y p)))) 320.0) 0.0 1.0))
 	(* 3.0 in in (- 3.0 (* 2.0 in))
 		(+ (* 0.55 (sin (+ (* (:x p) "0.0069813") (:x waves))) (cos (+ (* (:y p) "0.005712") (:y waves))))
 			(* 0.3 (sin (+ (* (+ (* (:x p) 0.8) (* (:y p) 0.6)) "0.012083") (:z waves))))
@@ -65,8 +65,8 @@
 ;its block and the four across its roads, the lamps' heads all at the
 ;height of the ground under p; those past the city's edge none
 (defun lamps :vec3 (:vec3 p n :vec4 waves)
-	(defq bi (clamp (floor (/ (+ (:x p) 768.0) 128.0)) 0.0 11.0) bj (clamp (floor (/ (+ (:z p) 768.0) 128.0)) 0.0 11.0)
-		x0 (- (* bi 128.0) 768.0) z0 (- (* bj 128.0) 768.0) x1 (+ x0 128.0) z1 (+ z0 128.0)
+	(defq bi (clamp (floor (/ (+ (:x p) 640.0) 128.0)) 0.0 9.0) bj (clamp (floor (/ (+ (:z p) 640.0) 128.0)) 0.0 9.0)
+		x0 (- (* bi 128.0) 640.0) z0 (- (* bj 128.0) 640.0) x1 (+ x0 128.0) z1 (+ z0 128.0)
 		lw (* 1.75 (map-at bi 0.0)) le (* 1.75 (map-at (+ bi 1.0) 0.0))
 		ln (* 1.75 (map-at bj 1.0)) ls (* 1.75 (map-at (+ bj 1.0) 1.0))
 		y (+ (ground-y (:xz p) waves) lamp_high) along_z (:z p) along_x (:x p)

@@ -17,8 +17,8 @@ and the textures. What is built is marked as it comes.
 
 Stage 1, the ground of the city and the walk over it:
 
-* The city of the name typed, its seed, `city.inc`: 12 by 12 blocks of
-  128 m, 1.5 km a side, an arena, the roads on the lines between them, an avenue of
+* The city of the name typed, its seed, `city.inc`: 10 by 10 blocks of
+  128 m, 1.28 km a side, an arena, the roads on the lines between them, an avenue of
   six lanes every fourth line and streets of two or four between, the
   city's edge a road of two. Each block's district by how far it is from
   the middle, wavering by the seed: the core, offices and shops, flats,
@@ -89,7 +89,10 @@ Stage 1, the ground of the city and the walk over it:
   under it or beside it held up falls whole. Two that
   meet are kicked apart at their corners, `(. mover :boxes)`, in VP, so a
   pile settles on its faces; one at rest a while sleeps, drawn with the
-  pieces still standing. The tree of a building's sub-objects is made by
+  pieces still standing. Rubble far off is let go of, a few pieces each
+  half second, what lay on them woken: a piece, what a blast makes dust
+  of, at rest a 25th of the city's side from the walker, 51 m, and
+  anything at rest out in the badlands a 50th, 26 m, `(. wreck :tidy)`. The tree of a building's sub-objects is made by
   the farm with the building, its numbers flat, and kept in the cache, so
   a shot is answered at once, a tower's 5 MB read in 2 ms. A tower falling
   costs its physics less than a millisecond a frame.
@@ -143,7 +146,7 @@ Stage 1, the ground of the city and the walk over it:
 
 ## The large picture
 
-* A city of limits, 1.5 km a side, its edge district thinning to ruins and a
+* A city of limits, 1.28 km a side, its edge district thinning to ruins and a
   barrier you can not cross, tank traps, broken wall and wire, low enough
   to see over; badlands beyond to the horizon, seen, never entered. The
   enemy comes in through gaps in it.

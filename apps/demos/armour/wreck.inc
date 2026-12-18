@@ -41,8 +41,13 @@
 ;heavy a cubic metre; a part's box of its cell, so none touches its
 ;neighbour; how far under its ground a thing is lost; how fast at most a
 ;broken piece tumbles; the side of a patch of a storey's sections, and
-;the most a storey has that opens into them, not patches
-(defq +patch_side (n2d 8) +patch_least 12 +wreck_cell +double_4 +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
+;the most a storey has that opens into them, not patches; how far from
+;the walker a leaf at rest is let go of, a 25th of the city's side,
+;anything at rest out in the badlands, a 50th, and how many at most at a
+;time, (:tidy)
+(defq +patch_side (n2d 8) +patch_least 12
+	+tidy_far (/ (* +city_half +double_2) (n2d 25)) +tidy_bad_far (/ (* +city_half +double_2) (n2d 50))
+	+tidy_most 8 +wreck_cell +double_4 +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
 	+type_part 1 +type_ground 2 +type_whole 4
 	+gravity (doubles +double_0 (n2d -9.8) +double_0) +still_spin (doubles +double_0 +double_0 +double_0)
 	+blast_reach (n2d 7) +blast_break (n2d 0.5) +blast_shake (n2d 1.8) +blast_speed (n2d 18) +blast_lift (n2d 0.4)
@@ -758,8 +763,9 @@
 		;srows each storey's sections that have leaves, (wreck-row), sboxes
 		;the box round them, (wreck-box); the
 		;buildings' hashes, the parts blasted to dust, the things that move,
-		;shake and the shards
-		:masses (list) :details (list) :dusted (list) :ids (list) :moving (list) :shakes (list) :shards (list)
+		;shake and the shards, and the loose at rest to be let go of when the
+		;walker is far, (:tidy)
+		:masses (list) :details (list) :dusted (list) :ids (list) :moving (list) :shakes (list) :shards (list) :loose (list)
 		;the clock, the ground's height of the last made live, this frame's
 		;batches, (mesh floats part), part :t for a part's mesh, else a box's
 		:now +double_0 :ground +double_0 :batches (list)
@@ -947,7 +953,12 @@
 					(defq rec (elem-get recs thing) spin (elem-get (get :spins mover) thing))
 					(elem-set spin 0 +double_0) (elem-set spin 1 +double_0) (elem-set spin 2 +double_0)
 					(. world :sleep thing)
-					(wreck-still this thing rec :tree))
+					(wreck-still this thing rec :tree)
+					;a leaf at rest, what a blast would make dust of, or anything
+					;out in the badlands, let go of when the walker is far
+					(defq p (. mover :place thing))
+					(if (or (= (first rec) 5) (> (max (abs (first p)) (abs (third p))) +city_half))
+						(push (get :loose this) thing)))
 				rested))
 		;the shaken, still again
 		(def this :shakes (filter (lambda ((thing until))
@@ -971,6 +982,26 @@
 					:t))
 			(get :shards this)))
 		this)
+
+	(defmethod :tidy (x z)
+		; (. wreck :tidy x z) -> count
+		;the loose at rest let go of, +tidy_most at most, as if blasted to
+		;nothing, and what lay on them woken: a leaf further than +tidy_far
+		;from x z, anything out in the badlands further than
+		;+tidy_bad_far; those that have moved since they came to rest no
+		;longer looked at. How many
+		(defq recs (get :recs this) mover (. (get :world this) :mover) gone 0)
+		(def this :loose (filter (lambda (thing)
+				(defq rec (elem-get recs thing) p (. mover :place thing))
+				(cond
+					((nql (elem-get rec +rec_state) :still) :nil)
+					((>= gone +tidy_most))
+					((> (vec-length (doubles (- (first p) x) (- (third p) z)))
+							(if (> (max (abs (first p)) (abs (third p))) +city_half) +tidy_bad_far +tidy_far))
+						(wreck-gone this thing rec) (++ gone) :nil)
+					(:t)))
+			(get :loose this)))
+		gone)
 
 	(defmethod :batches ()
 		; (. wreck :batches) -> wreck

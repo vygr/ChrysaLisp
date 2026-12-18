@@ -28,8 +28,8 @@
 
 ;a tile is the same however often it is made, by any child, its faces each
 ;turned the way its normal is
-(defq ta_a (city-tile ta_plan 4))
-(assert-true "a tile made twice is the same" (eql ta_a (city-tile ta_plan 4)))
+(defq ta_a (city-tile ta_plan 3))
+(assert-true "a tile made twice is the same" (eql ta_a (city-tile ta_plan 3)))
 (assert-true "a tile has triangles" (and (> (length ta_a) 0) (= (% (length ta_a) 36) 0)))
 (assert-eq "a tile's faces turned right" 0 (ta-wrong ta_a :nil))
 ;every corner of a tile on the ground, or a kerb above it, and the
