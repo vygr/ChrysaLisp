@@ -20,8 +20,11 @@
 ; facing z along x and y, as the details and walls mark theirs.
 ;
 ; An instance: where its corner is and the building's hash, its turn, a
-; quaternion x y z w as the GPU has it, its size and kind, its start on each axis, and its own
-; start of each mark and its bay and storey. (leaf-expand) makes its
+; quaternion x y z w as the GPU has it, its size and kind, its start on
+; each axis and the faces of its shape it hides, a bit each, (leaf-hide),
+; and its own start of each mark and its bay and storey. So a shape is
+; one mesh, drawn of all its instances at once, whichever of its faces
+; each shows; a vertex's place is marked with its face's bit. (leaf-expand) makes its
 ; vertices as the leaf's vertex shader does.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -46,6 +49,7 @@
 		(elem-set v (+ i 9) (n2d (+ (* m 4) va)))
 		(elem-set v (+ i 10) +double_0)
 		(elem-set v (+ i 11) +double_2)
+		(elem-set v (+ i 3) (n2d (<< 1 (/ i +leaf_face))))
 		(setq i (+ i +leaf_vert)))
 	v)
 
@@ -92,33 +96,20 @@
 		(setq i (+ i +leaf_face) f (inc f)))
 	(if (nempty? out) (apply (const cat) out) (doubles)))
 
-(defun leaf-key (key mask)
-	; (leaf-key key mask) -> key
-	;the key of a shape with only some of its faces, (leaf-masked)
-	(cat key "/" (str mask)))
-
-(defun leaf-base (key)
-	; (leaf-base key) -> key
-	;the key of the whole shape a shape of some of its faces is of
-	(if (defq at (find "/" key)) (slice key 0 at) key))
-
-(defun leaf-whole (key)
-	; (leaf-whole key) -> doubles
-	;a whole shape by its key, made the first time it is wanted
-	(unless (defq v (. *leaf_shapes* :find key))
-		(. *leaf_shapes* :insert key (setq v (leaf-make key))))
-	v)
+(defun leaf-hide (inst shown)
+	; (leaf-hide inst shown) -> doubles
+	;an instance of a shape hiding its faces not of the bits of shown, 0
+	;none, as its vertex shaders and (leaf-expand) do
+	(defq out (cat inst))
+	(elem-set out 15 (n2d (logand (lognot shown) 63)))
+	out)
 
 (defun leaf-shape (key)
 	; (leaf-shape key) -> doubles
-	;a shape by its key, made the first time it is wanted: one of some of
-	;its faces, (leaf-key), of the whole shape's
-	(cond
-		((defq at (find "/" key))
-			(unless (defq v (. *leaf_shapes* :find key))
-				(. *leaf_shapes* :insert key (setq v (leaf-masked (leaf-whole (slice key 0 at)) (str-to-num (slice key (inc at) -1))))))
-			v)
-		((leaf-whole key))))
+	;a shape by its key, made the first time it is wanted
+	(unless (defq v (. *leaf_shapes* :find key))
+		(. *leaf_shapes* :insert key (setq v (leaf-make key))))
+	v)
 
 (defun leaf-sheet (v lo hi)
 	; (leaf-sheet v lo hi) -> key
@@ -166,7 +157,8 @@
 	; (leaf-expand key inst) -> doubles
 	;an instance of a shape made into its vertices, as its vertex shader
 	;makes them
-	(defq v (leaf-shape key) out (cat v) n (length v) turn (doubles (elem-get inst 7) (elem-get inst 4) (elem-get inst 5) (elem-get inst 6)) size (slice inst 8 11)
+	(defq hide (n2i (elem-get inst 15)) v (leaf-shape key)
+		v (if (= hide 0) v (leaf-masked v (logand (lognot hide) 63))) out (cat v) n (length v) turn (doubles (elem-get inst 7) (elem-get inst 4) (elem-get inst 5) (elem-get inst 6)) size (slice inst 8 11)
 		at (slice inst 0 3) start (slice inst 12 15) ps (list) ns (list) i 0
 		div (nums-max size (const (doubles +leaf_tiny +leaf_tiny +leaf_tiny))))
 	(while (< i n)
@@ -181,6 +173,7 @@
 			(elem-set out (+ i 7) (if (> k +double_0) k (elem-get inst 11)))
 			(elem-set out (+ i 8) (leaf-mark (n2i (elem-get v (+ i 8))) l p start (elem-get inst 16) (elem-get inst 18)))
 			(elem-set out (+ i 9) (leaf-mark (n2i (elem-get v (+ i 9))) l p start (elem-get inst 17) (elem-get inst 19)))
+			(elem-set out (+ i 3) +double_1)
 			(elem-set out (+ i 10) (elem-get inst 3))
 			(setq i (+ i +leaf_vert)))
 		ps wps wns)

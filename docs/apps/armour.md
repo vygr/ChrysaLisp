@@ -81,8 +81,12 @@ Stage 1, the ground of the city and the walk over it:
 
 * The pieces are the library's leaves, `leaves.inc`: each shape made the
   once at a unit size, a piece an instance of it, placed, turned and
-  sized, so the pieces near the walker of one shape are one draw, some
-  96 draws for them all. A building is one object till it is shot, then
+  sized, so the pieces near the walker of one shape are one draw. A
+  piece hides the faces of its shape a neighbour hides, a bit each in
+  its instance, the vertex shader drawing them nowhere, so a shape is one
+  mesh whichever faces each piece shows: some 8 draws a block near the
+  walker where with a mesh for each set of faces there were 72, and 12 a
+  broken tower's where there were 44. A building is one object till it is shot, then
   its sub-objects, `wreck.inc`: its masses, a mass hit its storeys, a
   storey hit its patches, its sections some 8 m square together, a patch
   hit its sections, and a section broken its pieces, each a body

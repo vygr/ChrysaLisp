@@ -471,10 +471,10 @@
 										((= mask 0)
 											(push places (list -1 (length hidden)))
 											(push hidden inst))
-										(:t (defq k (key-of (leaf-key base mask)))
+										(:t (defq k (key-of base))
 											(unless (defq g (. groups :find k)) (push order k) (. groups :insert k (setq g (list))))
 											(push places (list k (length g)))
-											(push g inst))))
+											(push g (leaf-hide inst mask)))))
 								(elem-get sec 5) (elem-get sec 7))
 							;its leaves' instances in their keys' buffers, a run each
 							(defq slots (nums) starts (Fmap 11))
@@ -503,7 +503,7 @@
 				(nums-convert (if (nempty? boxes) (apply (const cat) boxes) (doubles)) (floats)) lkeys lplaces))
 		ms (elem-get tree 5)))
 	(list keys names (map (# (list %0 (nums-convert (leaf-shape %0) (floats))))
-		(filter (# (and (starts-with "sheet" %0) (not (find "/" %0)))) keys)) masses snames))
+		(filter (# (starts-with "sheet" %0)) keys)) masses snames))
 
 (defun parts-tree-str (plan ms tree)
 	; (parts-tree-str plan ms tree) -> str

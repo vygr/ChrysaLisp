@@ -47,4 +47,8 @@
 		sun_at (:xyz (* sun_lens (vec4 (+ world (* n sun_push)) 1.0)))
 		near_at (:xyz (* near_lens (vec4 (+ world (* n near_push)) 1.0)))
 		close_at (:xyz (* close_lens (vec4 (+ world (* n close_push)) 1.0))))
-	(* lens (vec4 world 1.0)))
+	(defq out (* lens (vec4 world 1.0)))
+	;its faces hidden, (leaf-hide), each its bit in its vertices' places,
+	;drawn nowhere
+	(if (> (mod (floor (/ (:w start) (:w position))) 2.0) 0.5) (setq out (vec4 2.0 2.0 2.0 1.0)))
+	out)

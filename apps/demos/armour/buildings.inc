@@ -924,5 +924,5 @@
 (export-symbols '(city-parcels city-masses city-buildings city-buildings-box box-plinth
 	facade box-roof box-details wall-furniture storey-of base-of foot-of mass-top city-live
 	parts-building parts-node parts-meet live-frame parts-ids parts-tree parts-tree-str
-	parts-kept leaf-shape leaf-expand leaf-inst leaf-key leaf-base))
+	parts-kept leaf-shape leaf-expand leaf-inst leaf-hide))
 (env-pop)

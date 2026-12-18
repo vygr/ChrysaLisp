@@ -18,4 +18,8 @@
 (defun main :vec4 ()
 	(defq p (* sun_lens (vec4 (+ (:xyz at) (quat-turn turn (* (:xyz position) (:xyz size)))) 1.0)))
 	(setq sun_depth (:z p))
-	p)
+	(defq out p)
+	;its faces hidden, (leaf-hide), each its bit in its vertices' places,
+	;drawn nowhere
+	(if (> (mod (floor (/ (:w start) (:w position))) 2.0) 0.5) (setq out (vec4 2.0 2.0 2.0 1.0)))
+	out)

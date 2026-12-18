@@ -53,18 +53,18 @@
 	;each with only the faces its building drawn whole has of it, none if
 	;it has none
 	(each (lambda (leaf mask)
-			(and (/= mask 0) (defq lk (elem-get leaf 7)) (add (leaf-key (first lk) mask) (second lk))))
+			(and (/= mask 0) (defq lk (elem-get leaf 7)) (add (first lk) (leaf-hide (second lk) mask))))
 		leaves (parts-kept leaves ms))
 	(setq *leaf_box* (lambda (x0 y0 z0 x1 y1 z1 kind id _)
 		(defq lo (doubles x0 y0 z0))
-		(add (const (leaf-key "box" +plinth_faces)) (leaf-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
-			+double_0 +double_0 +double_0 +double_0))))
+		(add "box" (leaf-hide (leaf-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
+			+double_0 +double_0 +double_0 +double_0) +plinth_faces))))
 	(each (# (box-plinth :nil %0)) ms)
 	(setq *leaf_box* hook)
 	(defq groups (map (# (. groups :find %0)) keys))
 	(list keys (map (const length) groups) (nums-convert (apply (const cat) (map (# (apply (const cat) %0)) groups)) (floats))
 		(map (# (list %0 (nums-convert (leaf-shape %0) (floats))))
-			(reduce (lambda (out k) (if (and (starts-with "sheet" k) (not (find (leaf-base k) out))) (push out (leaf-base k)) out)) keys (list)))))
+			(filter (# (starts-with "sheet" %0)) keys))))
 
 (defun object-made (seed k code)
 	; (object-made seed k code) -> str

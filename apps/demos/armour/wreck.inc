@@ -82,9 +82,9 @@
 	+under_gap (n2d 0.25) +tip_most 3 +tip_push +double_1
 	+dust_bits 6 +dust_for (n2d 1.2) +dust_burst (n2d 3)
 	+kind_shard (n2d 22) +bounce (n2d 0.15) +grind (n2d 0.6) +gyre (n2d 0.3) +drag (n2d 0.05)
-	;where an instance's size is, and its kind, (leaf-inst); a crumb of
-	;dust's place on a face
-	+inst_size 8 +inst_kind 11 +dust_off (doubles +double_0 +double_0 +double_0 +double_0))
+	;where an instance's size is, its kind and the faces it hides,
+	;(leaf-inst), (leaf-hide); a crumb of dust's place on a face
+	+inst_size 8 +inst_kind 11 +inst_hide 15 +dust_off (doubles +double_0 +double_0 +double_0 +double_0))
 
 ;a thing's record, by its number: its rung, a mass whole 6, a storey
 ;whole 7, a patch whole 8, a section 3 of its walls and 4 of its floors,
@@ -303,10 +303,12 @@
 	(unless (defq got (elem-get rec +rec_groups))
 		(defq slot (elem-get rec +rec_slot) dets (get :details this))
 		(setq got (case (first rec)
+			;a leaf alone, all its faces shown
 			(5 (defq det (elem-get dets (third slot)) place (elem-get (elem-get det 14) (second slot))
 					buf (if (< place +parts_at) (elem-get det 9) (elem-get (elem-get det 5) (dec (/ place +parts_at))))
-					i (* (% place +parts_at) +leaf_inst))
-				(list (list (elem-get (second det) (elem-get slot 5)) (slice buf i (+ i +leaf_inst)))))
+					i (* (% place +parts_at) +leaf_inst) one (slice buf i (+ i +leaf_inst)))
+				(elem-set one +inst_hide +float_0)
+				(list (list (elem-get (second det) (elem-get slot 5)) one)))
 			((3 4) (wreck-slots (elem-get dets (third slot)) (list slot)))
 			(:t (wreck-slots (elem-get dets (elem-get slot 5)) (wreck-row-nodes this slot)))))
 		(elem-set rec +rec_groups got))
