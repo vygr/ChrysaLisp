@@ -300,13 +300,14 @@
 ;the details: the slab line's band, how far it stands out, a cornice's
 ;and a plinth's height and how far out, a parapet's thickness, a fin's
 ;width and depth, a balcony's depth, slab and railing, a shed's eaves and
-;its roof's pitch
+;its roof's pitch; a ruin's column, half its side, and how far it stands
+;out of its wall and past a corner, so no face of it is in a wall's
 (defq +band (n2d 0.15) +band_out (n2d 0.12) +cornice_high (n2d 0.7) +cornice_out (n2d 0.4)
 	+plinth_high (n2d 1.2) +plinth_out (n2d 0.15) +parapet (n2d 0.3) +fin (n2d 0.15) +fin_out (n2d 0.5)
 	+balcony_out (n2d 1.3) +balcony_slab (n2d 0.15) +railing (n2d 1.0) +eaves (n2d 0.5) +pitch (n2d 0.18)
 	+post (n2d 0.4) +lift_high (n2d 3.5) +plant_room (n2d 10) +mast_least (n2d 12) +mast_more (n2d 24)
 	+parapet_tower (n2d 1.5) +parapet_wall (n2d 0.9) +parapet_flats (n2d 0.6) +brick_cornice (n2d 0.9)
-	+stub (n2d 0.35)
+	+stub (n2d 0.35) +stub_proud (n2d 0.05)
 	;what an id is scaled by to be hashed, for a building's own rolls
 	+hash_scale (n2d 1000000)
 	;a ruin's top storey, a half bay of it gone at a roll under this, else
@@ -595,9 +596,11 @@
 			(each (lambda ((ax az bx bz nx nz))
 					(defq wide (+ (abs (- bx ax)) (abs (- bz az))) bays (max 1 (n2i (floor (+ (/ wide bay) +double_1/2)))))
 					(each! (lambda ()
-							;within the wall, its face the wall's, clear of the corners
-							(defq t (max +stub (min (- wide +stub) (/ (* wide (n2d (!))) (n2d bays))))
-								cx (- (+ ax (* (- bx ax) (/ t wide))) (* nx +stub)) cz (- (+ az (* (- bz az) (/ t wide))) (* nz +stub)))
+							;in the wall, standing out of it, those at the corners past
+							;them, +stub_proud, so no face of it fights the wall's
+							(defq t (max (- +stub +stub_proud) (min (+ (- wide +stub) +stub_proud) (/ (* wide (n2d (!))) (n2d bays))))
+								in (- +stub +stub_proud)
+								cx (- (+ ax (* (- bx ax) (/ t wide))) (* nx in)) cz (- (+ az (* (- bz az) (/ t wide))) (* nz in)))
 							(if (or (= (!) 0) (< (roll) +two_fifths))
 								(trim-box s (- cx +stub) (- y1 storey) (- cz +stub) (+ cx +stub) (+ y1 (* storey (- (roll) +double_1/2))) (+ cz +stub) +kind_trim id)))
 						'() 0 bays))

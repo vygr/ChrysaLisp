@@ -696,8 +696,9 @@
 
 (defun fire (across up)
 	;a bolt from the next gun, at what is under the view's point across and
-	;up, -1 to 1 of the frame, 0 0 its middle, as far as a shot reaches
-	(when aim_eye
+	;up, -1 to 1 of the frame, 0 0 its middle, as far as a shot reaches;
+	;none while the walk is held, its clock stopped
+	(when (and walking aim_eye)
 		(defq way (vec-norm (nums-add aim_way (nums-add (nums-scale aim_right (* across aim_wide)) (nums-scale aim_up (* up +spread_y)))))
 			hit (aim-at aim_eye way)
 			to (nums-add aim_eye (nums-scale way (if hit (first hit) +aim_far)))
