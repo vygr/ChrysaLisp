@@ -343,7 +343,9 @@
 (defun trim-gable (s x0 z0 x1 z1 y id)
 	; (trim-gable s x0 z0 x1 z1 y id)
 	;a gabled roof on a box at y, its ridge along its longer way, its eaves
-	;out past the walls, its two ends closed
+	;out past the walls, its two ends closed, each in halves either side
+	;of the ridge, a corner of each twice at its eave, so a half is cut
+	;upright as a wall is, (parts-sheet)
 	(defq along_x (>= (- x1 x0) (- z1 z0))
 		a0 (if along_x x0 z0) a1 (if along_x x1 z1) b0 (if along_x z0 x0) b1 (if along_x z1 x1)
 		half (* (- b1 b0) +double_1/2) bm (+ b0 half) rise (* (- b1 b0) +pitch) ridge (+ y rise)
@@ -354,8 +356,17 @@
 		(way +double_0 half (neg rise)) 0 +kind_metal id)
 	(trim-face s (list (at (+ a1 e) y (+ b1 e)) (at (- a0 e) y (+ b1 e)) (at (- a0 e) ridge bm) (at (+ a1 e) ridge bm))
 		(way +double_0 half rise) 0 +kind_metal id)
-	(trim-face s (list (at a0 y b1) (at a0 y b0) (at a0 ridge bm) (at a0 ridge bm)) (way +double_-1 +double_0 +double_0) (if along_x 1 2) +kind_shed id)
-	(trim-face s (list (at a1 y b0) (at a1 y b1) (at a1 ridge bm) (at a1 ridge bm)) (way +double_1 +double_0 +double_0) (if along_x 1 2) +kind_shed id))
+	(each (lambda ((a o b c))
+			(defq n (way o +double_0 +double_0))
+			(trim-face s (list (at a y b) (at a y bm) (at a ridge bm) (at a y b)) n (if along_x 1 2) +kind_shed id)
+			(trim-face s (list (at a y bm) (at a y c) (at a y c) (at a ridge bm)) n (if along_x 1 2) +kind_shed id))
+		(list (list a0 +double_-1 b1 b0) (list a1 +double_1 b0 b1))))
+
+(defun mass-top (m)
+	; (mass-top m) -> double
+	;how high a building's mass is, to a shed's ridge, (trim-gable)
+	(bind '(x0 z0 x1 z1 _ y1 kind &ignore) m)
+	(if (= kind +kind_shed) (+ y1 (* (min (- x1 x0) (- z1 z0)) +pitch)) y1))
 
 (defun on-face (s face f0 f1 ya yb o0 o1 kind id &optional under)
 	; (on-face s face f0 f1 ya yb o0 o1 kind id [under])
@@ -947,7 +958,7 @@
 
 ;module
 (export-symbols '(city-parcels city-masses city-buildings city-buildings-box box-plinth
-	facade box-roof box-details wall-furniture storey-of base-of foot-of city-live
+	facade box-roof box-details wall-furniture storey-of base-of foot-of mass-top city-live
 	parts-building parts-node parts-meet live-frame parts-ids parts-tree parts-tree-str
 	parts-kept leaf-shape leaf-expand leaf-inst leaf-key leaf-base))
 (env-pop)

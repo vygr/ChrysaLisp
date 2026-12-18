@@ -23,11 +23,12 @@
 ;where it is let go, 2 nowhere; a face, two triangles, of 6 vertices; how
 ;near two faces are to meet, and how near a face's normal is to an axis;
 ;a slab's pieces either way
-;how deep behind a detail's face a leaf of it is, a sheet; the side of a
+;how deep behind a detail's face a leaf of it is, a sheet, and how long
+;a piece of one may be where no line cuts it; the side of a
 ;square of a plane faces are filed under to meet, and how many squares
 ;there may be either way of 0
 (defq +parts_vert 12 +parts_quad 72 +parts_near (n2d 0.002) +parts_axis (n2d 0.99) +slab_pieces 2
-	+parts_far (n2d 1000000000) +parts_mm (n2d 1000) +sheet_thick (n2d 0.05)
+	+parts_far (n2d 1000000000) +parts_mm (n2d 1000) +sheet_thick (n2d 0.05) +sheet_most (n2d 4)
 	+meet_cell +double_2 +meet_half 8192 +meet_span 16384 +top_near (n2d 0.05))
 
 ;the library of leaves, each leaf a shape of it and an instance
@@ -151,19 +152,41 @@
 	(parts-leaf (n2i kind) s (leaf-sheet (solid-verts s) lo hi)
 		(leaf-inst lo (quat-unity) (nums-sub hi lo) kind id lo +double_0 +double_0 +double_0 +double_0)))
 
+(defun parts-sheet-cuts (p e r f cuts)
+	; (parts-sheet-cuts p e r f cuts) -> :nil | (0 ... 1)
+	;where a sheet is cut across, as shares of its two edges from p along e
+	;and from r along f: at the lines of the bays and storeys that e is
+	;along, if f is along the same span; else into even pieces no longer
+	;than +sheet_most, a roof's slope, a gable; :nil if not cut
+	(cond
+		((and (defq lines (cut-along p e cuts))
+				(defq a (some (# (if (> (abs %0) +cut_tiny) (!))) e))
+				(<= (abs (- (elem-get r a) (elem-get p a))) +cut_tiny)
+				(<= (abs (- (elem-get f a) (elem-get e a))) +cut_tiny))
+			lines)
+		((> (defq n (n2i (ceil (/ (max (vec-length e) (vec-length f)) +sheet_most)))) 1)
+			(defq out (list) i -1)
+			(while (<= (setq i (inc i)) n) (push out (/ (n2d i) (n2d n))))
+			out)))
+
 (defun parts-sheet (ps n plane kind id)
 	; (parts-sheet ps n plane kind id)
 	;*leaf_face*, a detail's face of no box as a tree is made, a railing, a
 	;shed's roof and its gable ends: cut at the lines of the bays and
-	;storeys where it is square to them, each piece a leaf of the section
-	;its middle is on, (live-part), a sheet +sheet_thick deep behind it,
-	;closed, its face as the building has it
+	;storeys where it is square to them, else into even pieces, each piece
+	;a leaf of the section its middle is on, (live-part), a sheet
+	;+sheet_thick deep behind it, closed, its face as the building has it.
+	;A face not square, half a gable, is cut by shares of its edges
 	(bind '(cuts frame sections) *parts_making*)
 	(bind '(p0 p1 p2 p3) ps)
-	(defq e1 (nums-sub p1 p0) e2 (nums-sub p3 p0) whole (list +double_0 +double_1)
-		ss (ifn (cut-along p0 e1 cuts) whole) ts (ifn (cut-along p0 e2 cuts) whole)
-		at (lambda (a b) (nums-add p0 (nums-add (nums-scale e1 a) (nums-scale e2 b)))))
-	(unless (< (vec-dist (nums-add p1 e2) p2) +cut_square) (setq ss whole ts whole))
+	(defq e1 (nums-sub p1 p0) e2 (nums-sub p3 p0) e3 (nums-sub p2 p3) e4 (nums-sub p2 p1) whole (list +double_0 +double_1)
+		square (< (vec-dist (nums-add p1 e2) p2) +cut_square)
+		ss (ifn (parts-sheet-cuts p0 e1 p3 e3 cuts) whole) ts (ifn (parts-sheet-cuts p0 e2 p1 e4 cuts) whole)
+		at (if square
+			(lambda (a b) (nums-add p0 (nums-add (nums-scale e1 a) (nums-scale e2 b))))
+			(lambda (a b)
+				(defq lo (nums-add p0 (nums-scale e1 a)))
+				(nums-add lo (nums-scale (nums-sub (nums-add p3 (nums-scale e3 a)) lo) b)))))
 	(each! (lambda (b0 b1)
 			(each! (lambda (a0 a1)
 					(defq q (if (and (eql ss whole) (eql ts whole)) ps (list (at a0 b0) (at a1 b0) (at a1 b1) (at a0 b1))))

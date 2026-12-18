@@ -746,11 +746,13 @@
 	(defmethod :whole (id b n ms)
 		; (. wreck :whole id b n ms) -> wreck
 		;a building whole, one object of the world: its masses' boxes fixed,
-		;from a metre under their foot, which another meets and a shot hits,
+		;from a metre under their foot to their top, a shed's ridge,
+		;(mass-top), which another meets and a shot hits,
 		;(:aim), its block and place in it, (b n id)
 		(defq world (get :world this) bodies (list) group (cat "whole " (str id)))
-		(each (lambda ((x0 z0 x1 z1 y0 y1 &ignore))
-				(defq y0 (- y0 +double_1) body (. world :fix group :whole
+		(each (lambda (m)
+				(bind '(x0 z0 x1 z1 y0 &ignore) m)
+				(defq y0 (- y0 +double_1) y1 (mass-top m) body (. world :fix group :whole
 						(doubles (* (+ x0 x1) +double_1/2) (* (+ y0 y1) +double_1/2) (* (+ z0 z1) +double_1/2))
 						(list :box (* (- x1 x0) +double_1/2) (* (- y1 y0) +double_1/2) (* (- z1 z0) +double_1/2)) :type +type_whole))
 				(push bodies body)
