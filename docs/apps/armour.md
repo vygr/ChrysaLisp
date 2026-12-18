@@ -92,7 +92,23 @@ Stage 1, the ground of the city and the walk over it:
   pieces still standing. Rubble far off is let go of, a few pieces each
   half second, what lay on them woken: a piece, what a blast makes dust
   of, at rest a 25th of the city's side from the walker, 51 m, and
-  anything at rest out in the badlands a 50th, 26 m, `(. wreck :tidy)`. The tree of a building's sub-objects is made by
+  anything at rest out in the badlands a 50th, 26 m, `(. wreck :tidy)`.
+  The walker cannot pass through what stands: a ball round its body
+  ahead of it meets a building whole or a part still in its building,
+  `(. wreck :crash)`, and it pushes through at 1.5 m/s at most, what it
+  meets broken by a blast every 0.3 s, as a shot breaks it; a thud as it
+  first meets a building whole, not yet broken,
+  `media/sounds/impacts/thud.wav`, and its rubble
+  heard: a grain of the collapse, `media/sounds/impacts/collapse.wav`, a
+  section of it from a place at random, risen, held and dying away, a
+  little to a side and softer or louder, played through, and the next
+  begun as it dies away so long as the walker crashes on,
+  `lib/audio/grains.inc`, its own stream fed each frame, so no two sound
+  the same. Rubble it walks over, and each foot as it comes down
+  crushes what is under it a rung down its tree, `(. wreck :crush)`, a
+  piece to dust, so rubble trodden on is ground away, a crunch heard from
+  the foot's side, `media/sounds/impacts/crunch_1.wav` to 7, one at
+  random, the louder the more it crushed. The tree of a building's sub-objects is made by
   the farm with the building, its numbers flat, and kept in the cache, so
   a shot is answered at once, a tower's 5 MB read in 2 ms. A tower falling
   costs its physics less than a millisecond a frame.

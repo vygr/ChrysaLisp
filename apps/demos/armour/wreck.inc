@@ -862,6 +862,35 @@
 				(list (second whole) (. (get :whole_bodies this) :find (first whole))))
 			(hit (list (second hit) :nil))))
 
+	(defmethod :crash (at r)
+		; (. wreck :crash at r) -> :nil | :t | (b n id)
+		;what standing a ball at a place meets: a building whole, (b n id),
+		;else :t for a part still held in its cells; what has fallen or come
+		;to rest, rubble, :nil, passed through
+		(defq world (get :world this) recs (get :recs this) wholes (get :whole_bodies this) got :nil)
+		(each (lambda ((thing &ignore)) (setq got (. wholes :find thing)))
+			(. world :near at r (const (bit-mask +type_whole))))
+		(unless got
+			(each (lambda ((thing &ignore))
+					(and (defq rec (elem-get recs thing)) (elem-get rec +rec_mass) (setq got :t)))
+				(. world :near at r (const (bit-mask +type_part)))))
+		got)
+
+	(defmethod :crush (at r)
+		; (. wreck :crush at r) -> count
+		;what is underfoot crushed: each part a ball at a place meets that
+		;no longer stands in its building, rubble, broken a rung down where
+		;it is, a piece to dust, (wreck-break); what stands left to (:crash).
+		;How many
+		(defq world (get :world this) recs (get :recs this) n 0)
+		(each (lambda ((thing &ignore))
+				(when (and (< thing (length recs)) (defq rec (elem-get recs thing))
+						(nql (elem-get rec +rec_state) :gone) (not (elem-get rec +rec_mass)))
+					(wreck-break this thing at)
+					(++ n)))
+			(. world :near at r +type_part))
+		n)
+
 	(defmethod :blast (at)
 		; (. wreck :blast at) -> count
 		;a blast at a place: the wholes near it opened, the sections near it

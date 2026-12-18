@@ -1633,6 +1633,26 @@ matrices, and more vector helpers.
 
 	*	`(. loop :feed gain pitch echo dt) -> loop`
 
+*	**`Grains`**: Sections of a recording played through a stream of the
+	audio service, `lib/audio/grains.inc`: each a grain, from where it is
+	said, as long as said, risen over its attack, held and dying away over
+	its release, as loud as said, from a side, so many sounds are made of
+	one long recording and no two the same; all those sounding summed into
+	the one stereo stream a frame at a time, each piece eased by
+	`(audio-ramp)` and split where its envelope turns, so it is the envelope
+	to the sample, no click, the sum held to a 16 bit sample's. Armour's
+	rubble as its walker crashes through what stands, grains of a building
+	coming down. The recording read by `(wav-load file rate peak)`,
+	`lib/audio/wav.inc`, as `Loop` reads its own.
+
+	*	`(Grains file rate peak) -> grains`
+
+	*	`(. grains :play start length attack release gain pan) -> grains`
+
+	*	`(. grains :mix count) -> floats`
+
+	*	`(. grains :feed) -> grains`
+
 *	**`rnd-name-seed` / `rnd-name-key`**: The seed of a name, the CRC-32
 	of it in lower case with one space between words, so a world made of a
 	name, a Drive circuit or a Trench, is the same for anyone told it.

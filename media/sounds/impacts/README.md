@@ -2,7 +2,8 @@
 
 *	`crunch_1.wav` to `crunch_7.wav` and `crunch_far.wav`: rock hitting
 	rock, Space's rocks, a near one picked at random and the far one further
-	off, each played as loud as a hit is heard. Cut from "Impacts 01" by
+	off, each played as loud as a hit is heard; and Armour's walker's foot
+	come down on rubble, a near one at random. Cut from "Impacts 01" by
 	aglinder (Freesound), via freesound_community on Pixabay, published there
 	on 27 July 2022,
 	pixabay.com/sound-effects/film-special-effects-impacts-01-73737/, under
@@ -21,7 +22,7 @@
 	recording at 0.551 s, a click, its wave jumping from -7500 to +700 in
 	three samples, is bridged by a curve that meets it either side, its
 	value and its slope, over 2.7 ms. The apps play it as loud as the bump
-	was hard.
+	was hard; Armour's walker as it first crashes into what stands.
 
 *	`boing.wav`: a ball bouncing, the crunch of the Boing demo's ball on the
 	floor and the walls, the demo's own since the audio service's sound
@@ -31,6 +32,7 @@
 	steady roar of falling concrete, from "building collapse" by eco-art,
 	pixabay.com/sound-effects/film-special-effects-building-collapse-384812/,
 	under the Pixabay Content License, all of it, faded in over 30ms and
-	out over 200ms. Armour plays a stretch of it from a place at random,
-	risen, held and dying away, at a pitch of its own, for each building
-	that falls, so no two sound the same.
+	out over 200ms. Armour plays it all as a building falls, and a stretch
+	of it from a place at random, risen, held and dying away, a grain, as
+	its walker crashes through what stands, one played through and the next
+	as it dies away, lib/audio/grains.inc, so no two sound the same.

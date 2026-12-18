@@ -31,24 +31,13 @@
 (defq +loop_wobble (n2d 0.012) +loop_wobble_rate (n2d 4.4) +loop_heads_rate (n2d 1.4)
 	+loop_echo_late (n2d 1300) +loop_second (n2d 1000000))
 
-(defun loop-load (file rate peak)
-	; (loop-load file rate peak) -> :nil | floats
-	;a sound, 16 bit mono at rate, its samples as numbers as loud as peak at
-	;the most; :nil if it is not there or not that
-	(when (defq in (file-stream file))
-		(bind '(r channels bits bytes) (WAV-info in))
-		(when (and (= r rate) (= channels 1) (= bits 16) (defq data (read-blk in bytes)))
-			(defq pcm (nums-convert (push (shorts) data) (doubles) :t)
-				most (reduce (lambda (m v) (max m (abs v))) pcm +double_1))
-			(nums-convert (nums-scale pcm (/ peak most)) (floats)))))
-
 (defclass Loop (file rate peak) :nil
 	; (Loop file rate peak) -> loop
 	;a loop of a recording, 16 bit mono at rate, made as loud as peak at
 	;the most, and the kernel that reads it at a pitch; one of no recording,
 	;not there or not that, is silent, (:feed) writing nothing
 	(defq prog (shader-load "lib/audio/resample.shader"))
-	(def this :pcm (loop-load file rate peak) :rate rate :kernel (list prog (shader-vp-kernel prog))
+	(def this :pcm (wav-load file rate peak) :rate rate :kernel (list prog (shader-vp-kernel prog))
 		:stream :nil :at +double_0 :said (list +double_0 +double_0 +double_0)
 		:wobble_at +double_0 :heads_at +double_0 :fed (pii-time))
 
@@ -98,6 +87,5 @@
 		this))
 
 ;module
-(export-symbols '(loop-load))
 (export-classes '(Loop))
 (env-pop)

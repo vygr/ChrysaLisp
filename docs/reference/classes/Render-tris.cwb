@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 94
+	:next_id 95
 	:items
 	((:list 1)
 		((:list 7)
@@ -164,7 +164,7 @@
 							:id
 							10
 							:items
-							((:list 79)
+							((:list 80)
 								((:list 11)
 									:shape
 									:id
@@ -1438,7 +1438,7 @@
 									:stroke
 									0
 									:text
-									":took"
+									":strides"
 									:font_size
 									12
 									:pos
@@ -1458,7 +1458,7 @@
 									:stroke
 									0
 									:text
-									":vertex"
+									":took"
 									:font_size
 									12
 									:pos
@@ -1478,7 +1478,7 @@
 									:stroke
 									0
 									:text
-									":vfile"
+									":vertex"
 									:font_size
 									12
 									:pos
@@ -1487,10 +1487,30 @@
 										423.00000
 									)
 								)
-								((:list 13)
+								((:list 15)
 									:shape
 									:id
 									82
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":vfile"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										147.14844
+										440.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									83
 									:d
 									"M 0 471 L 251.61816 471"
 									:stroke
@@ -1505,7 +1525,7 @@
 								((:list 17)
 									:shape
 									:id
-									83
+									84
 									:kind
 									:text
 									:fill
@@ -1527,7 +1547,7 @@
 								((:list 15)
 									:shape
 									:id
-									84
+									85
 									:kind
 									:text
 									:fill
@@ -1547,7 +1567,7 @@
 								((:list 15)
 									:shape
 									:id
-									85
+									86
 									:kind
 									:text
 									:fill
@@ -1567,7 +1587,7 @@
 								((:list 15)
 									:shape
 									:id
-									86
+									87
 									:kind
 									:text
 									:fill
@@ -1587,7 +1607,7 @@
 								((:list 15)
 									:shape
 									:id
-									87
+									88
 									:kind
 									:text
 									:fill
@@ -1607,7 +1627,7 @@
 								((:list 15)
 									:shape
 									:id
-									88
+									89
 									:kind
 									:text
 									:fill
@@ -1627,7 +1647,7 @@
 								((:list 15)
 									:shape
 									:id
-									89
+									90
 									:kind
 									:text
 									:fill
@@ -1647,7 +1667,7 @@
 								((:list 15)
 									:shape
 									:id
-									90
+									91
 									:kind
 									:text
 									:fill
@@ -1667,7 +1687,7 @@
 								((:list 15)
 									:shape
 									:id
-									91
+									92
 									:kind
 									:text
 									:fill
@@ -1687,7 +1707,7 @@
 								((:list 15)
 									:shape
 									:id
-									92
+									93
 									:kind
 									:text
 									:fill
@@ -1707,7 +1727,7 @@
 								((:list 15)
 									:shape
 									:id
-									93
+									94
 									:kind
 									:text
 									:fill

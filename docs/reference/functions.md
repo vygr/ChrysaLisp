@@ -7263,6 +7263,24 @@ the bytes of data into the buffer at offset, a str's or a vector's
 elements, in order after what was given before, not waited for
 ```
 
+### grains-gain
+
+```code
+(grains-gain at b e attack release) -> gain
+
+a grain's envelope at a sample: risen from b over attack, dying away to
+e over release, 1 between
+```
+
+### grains-stereo
+
+```code
+(grains-stereo mono left right) -> stereo
+
+a piece as loud as left on the left and right on the right, each
+sample once for each side in turn
+```
+
 ### graph
 
 ```code
@@ -9180,15 +9198,6 @@ heard from has no system id, all zero.
 
 ```code
 (long-to-hex-str num) -> str
-```
-
-### loop-load
-
-```code
-(loop-load file rate peak) -> :nil | floats
-
-a sound, 16 bit mono at rate, its samples as numbers as loud as peak at
-the most; :nil if it is not there or not that
 ```
 
 ### loops
@@ -24958,6 +24967,15 @@ every run of a name asked to stop, whoever started it and wherever
 (watch-text thing) -> str
 
 a thing said as a tree's text
+```
+
+### wav-load
+
+```code
+(wav-load file rate peak) -> :nil | floats
+
+a sound, 16 bit mono at rate, its samples as numbers as loud as peak at
+the most; :nil if it is not there or not that
 ```
 
 ### wheel-push?

@@ -14,6 +14,7 @@
 (import "lib/math/random.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
+(import "lib/audio/grains.inc")
 (import "lib/consts/numbers.inc")
 (import "lib/consts/scodes.inc")
 (import "./buildings.inc")
@@ -67,6 +68,14 @@
 	;how near the edge it may go, and how near a junction the autopilot
 	;counts as there
 	+edge_keep (n2d 10) +auto_there (n2d 6)
+	;crashing through what stands: the ball of its body that meets it, how
+	;far ahead of its feet its middle and how high, how big; how fast it
+	;goes at most as it pushes through, and how often it breaks what it
+	;meets, in seconds
+	+crash_ahead (n2d 1.5) +crash_high (n2d 5) +crash_reach (n2d 3.5) +crash_speed (n2d 1.5) +crash_every (n2d 0.3)
+	;a foot come down on rubble: how far to the side of the middle, and the
+	;ball round it that crushes what it meets, how high and how big
+	+foot_apart (n2d 2.5) +foot_high +double_1 +foot_crush (n2d 2.5)
 	;the day: how many times slower it goes than lib/gpu/day.inc's, its 11
 	;minutes, so the light and the shade move slowly as a fight goes on, the
 	;day 50 minutes, all of it 1 hour 50; and the steps of its slider
@@ -149,8 +158,10 @@
 	step_sounds :nil step_said 0 fall_at :nil fall_from +double_0 fall_start +double_0 fell_at (const (n2d -1000))
 	mode :auto modes '(:auto :semi :manual) auto_to :nil auto_from :nil
 	;whether it walks, or is held where it is, its clock stopped too; the
-	;keys held; the pointer over the picture
-	walking :t held (list) stick :nil
+	;keys held; the pointer over the picture; when it last broke what it
+	;crashed into, when the next grain of its rubble is heard, and when it
+	;last met what stands
+	walking :t held (list) stick :nil crash_at +double_0 crash_heard +double_0 crash_met (const (n2d -1000))
 	;the day: where in it it started, where it is, when a hand last had its
 	;slider, and what it is, (day-state)
 	day_start +double_0 day_at +double_0 day_dragged 0
@@ -201,7 +212,27 @@
 	+beam_files ''("media/sounds/weapons/laser.wav")
 	+shot_files ''("media/sounds/weapons/tank_large_1.wav" "media/sounds/weapons/tank_large_2.wav"
 		"media/sounds/weapons/tank_large_3.wav" "media/sounds/weapons/tank_large_4.wav")
-	+fall_file "media/sounds/impacts/collapse.wav" beam_sounds :nil shot_sounds :nil fall_sound :nil +fall_heard 3)
+	+fall_file "media/sounds/impacts/collapse.wav" beam_sounds :nil shot_sounds :nil fall_sound :nil +fall_heard 3
+	;the rubble crunching as the walker crashes through what stands, grains
+	;of the collapse, lib/audio/grains.inc, a section of it from a place at
+	;random, one played through and the next begun as it dies away so long
+	;as the walker crashes on: its file, rate and peak; a crash's grain as
+	;long as +crash_long and up to +crash_longer more, risen over
+	;+crash_rise and dying away over +crash_die, as loud as
+	;+crash_loud less up to +crash_softer, from up to +crash_pan to either
+	;side; the thud of the walker first meeting a building whole, not yet
+	;broken, once it has met nothing for +thud_after seconds, as loud as
+	;+thud_loud, under the rubble's; and the crunch of the rubble a foot comes down on, one of
+	;+crush_files at random, as loud as +crush_loud and +crush_more for each
+	;thing crushed, to +crush_most, from the foot's side, +step_pan
+	rubble :nil +rubble_file "media/sounds/impacts/collapse.wav" +rubble_rate 22050 +rubble_peak (n2d 12000)
+	+crash_long (n2d 1.8) +crash_longer (n2d 1.2) +crash_rise (n2d 0.015) +crash_die (n2d 1.2)
+	+thud_file "media/sounds/impacts/thud.wav" thud_sound :nil +thud_after (n2d 0.6) +thud_loud (n2d 0.4)
+	+crash_loud (n2d 0.9) +crash_softer (n2d 0.35) +crash_pan (n2d 0.25)
+	+crush_files ''("media/sounds/impacts/crunch_1.wav" "media/sounds/impacts/crunch_2.wav"
+		"media/sounds/impacts/crunch_3.wav" "media/sounds/impacts/crunch_4.wav" "media/sounds/impacts/crunch_5.wav"
+		"media/sounds/impacts/crunch_6.wav" "media/sounds/impacts/crunch_7.wav")
+	crush_sounds :nil +crush_loud (n2d 0.35) +crush_more (n2d 0.05) +crush_most (n2d 0.75))
 
 (defun make-canvas (size)
 	; (make-canvas size) -> canvas
@@ -751,11 +782,10 @@
 			(jobs-order))
 		(each (# (blast-at (second %0))) shots)))
 
-(defun bolt-hit (to best)
-	;a bolt come to where it was aimed, heard, and a blast there; a building
-	;it hit still one object broken first into its sub-objects, asked of
-	;the farm, the blast once they come, (tree-come)
-	(if shot_sounds (audio-play-rpc (elem-get shot_sounds (random (length shot_sounds))) 0 +double_1))
+(defun hit-at (to best)
+	;a blast at a place, by a bolt or the walker crashing; a building hit
+	;still one object broken first into its sub-objects, asked of the
+	;farm, the blast once they come, (tree-come)
 	(cond
 		((and best (not (. wreck :live? (third best))))
 			(bind '(b n _) best)
@@ -766,6 +796,50 @@
 				(jobs-order))
 			(push tree_shots (list k to)))
 		((blast-at to))))
+
+(defun bolt-hit (to best)
+	;a bolt come to where it was aimed, heard, and a blast there, (hit-at)
+	(if shot_sounds (audio-play-rpc (elem-get shot_sounds (random (length shot_sounds))) 0 +double_1))
+	(hit-at to best))
+
+(defun rubble-grain (long rise die loud pan)
+	;a grain of the rubble's recording as long as long, from a place in it
+	;at random, (. rubble :play)
+	(. rubble :play (* (rnd-unit) (max +double_0 (- (. rubble :seconds) long))) long rise die loud pan))
+
+(defun walk-crash (seconds)
+	;what stands ahead of the walker pushed through, slowly, broken where it
+	;is met, a building still one object as a bolt breaks it, its rubble heard;
+	;rubble passed through, (. wreck :crash)
+	(unless (= speed +double_0)
+		(defq ahead (if (< speed +double_0) (neg +crash_ahead) +crash_ahead) gx (sin legs) gz (neg (cos legs))
+			at (doubles (+ wx (* gx ahead)) (+ (city-height plan wx wz) +crash_high) (+ wz (* gz ahead))))
+		(when (defq met (. wreck :crash at +crash_reach))
+			(setq speed (max (neg +crash_speed) (min +crash_speed speed)))
+			;the thud of its first meeting a building whole, and its rubble
+			;heard, a grain played through, the next begun as it dies away, so
+			;long as it crashes on
+			(and (num? thud_sound) (list? met) (> (- seconds crash_met) +thud_after) (audio-play-rpc thud_sound 0 +thud_loud))
+			(setq crash_met seconds)
+			(when (>= seconds crash_heard)
+				(defq long (+ +crash_long (* +crash_longer (rnd-unit))))
+				(setq crash_heard (+ seconds (- long +crash_die)))
+				(rubble-grain long +crash_rise +crash_die
+					(- +crash_loud (* +crash_softer (rnd-unit))) (* +crash_pan (- (* +double_2 (rnd-unit)) +double_1))))
+			(when (> (- seconds crash_at) +crash_every)
+				(setq crash_at seconds)
+				(defq out (if (< speed +double_0) (neg +crash_reach) +crash_reach))
+				(hit-at (doubles (+ (first at) (* gx out)) (second at) (+ (third at) (* gz out))) (if (list? met) met))))))
+
+(defun foot-crush ()
+	;the foot just come down crushing the rubble under it, (. wreck :crush),
+	;heard from its side, the louder the more it crushed
+	(defq side (if (odd? step_said) (neg +foot_apart) +foot_apart)
+		fx (+ wx (* (cos legs) side)) fz (+ wz (* (sin legs) side))
+		n (. wreck :crush (doubles fx (+ (city-height plan fx fz) +foot_high) fz) +foot_crush))
+	(and crush_sounds (> n 0)
+		(audio-play-rpc (elem-get crush_sounds (random (length crush_sounds)))
+			(if (odd? step_said) (neg +step_pan) +step_pan) (min +crush_most (+ +crush_loud (* +crush_more (n2d n)))))))
 
 (defun bolts-fly ()
 	; (bolts-fly) -> floats
@@ -796,7 +870,9 @@
 	(unless walking (setq began (+ began (- now frame_last)) dt +double_0))
 	(setq frame_last now)
 	(defq seconds (/ (n2d (- now began)) +second))
+	(if walking (walk-crash seconds))
 	(walk dt seconds)
+	(if (= fell_at seconds) (foot-crush))
 	(day-now seconds)
 	;the near buildings' leaves
 	(leaf-update)
@@ -810,6 +886,8 @@
 		(setq tidy_at seconds)
 		(. wreck :tidy wx wz))
 	(each (lambda ((at size vel)) (dust-puff at size vel seconds)) (. wreck :dusted))
+	;the rubble's crunching written ahead of what is heard
+	(. rubble :feed)
 	;the eye in the cockpit, dipping and swaying as the steps go, jolted as
 	;each foot comes down
 	(defq step (- pace_at (floor pace_at)) foot (- +double_1 (abs (- (* step +double_2) +double_1)))
@@ -1000,6 +1078,10 @@
 		beam_sounds (if (every (const num?) beam_sounds) beam_sounds)
 		shot_sounds (map (const audio-add-rpc) +shot_files)
 		shot_sounds (if (every (const num?) shot_sounds) shot_sounds)
+		rubble (Grains +rubble_file +rubble_rate +rubble_peak)
+		thud_sound (audio-add-rpc +thud_file)
+		crush_sounds (map (const audio-add-rpc) +crush_files)
+		crush_sounds (if (every (const num?) crush_sounds) crush_sounds)
 		fall_sound (audio-add-rpc +fall_file))
 	(def render :clear +argb_black)
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
@@ -1160,6 +1242,9 @@
 	(config-save)
 	(if step_sounds (each (const audio-remove-rpc) step_sounds))
 	(if shot_sounds (each (const audio-remove-rpc) shot_sounds))
+	(. rubble :close)
+	(if crush_sounds (each (const audio-remove-rpc) crush_sounds))
+	(if (num? thud_sound) (audio-remove-rpc thud_sound))
 	(if beam_sounds (each (const audio-remove-rpc) beam_sounds))
 	(if (num? fall_sound) (audio-remove-rpc fall_sound))
 	(. music :stop)
