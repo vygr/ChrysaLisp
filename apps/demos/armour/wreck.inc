@@ -472,6 +472,14 @@
 			(when (< (abs c) (const (cos +topple_from)))
 				(list (acos (abs c)) (vec-norm (vec-cross-3d a (const (doubles +double_0 +double_1 +double_0)))))))))
 
+(defun wreck-sweep (this thing rec)
+	; (wreck-sweep this thing rec)
+	;a thing at rest swept away, where it lay and how big kept for the app,
+	;(:swept), the grit it leaves
+	(defq p (. (. (get :world this) :mover) :place thing))
+	(push (get :swept this) (list (first p) (third p) (reduce max (elem-get rec +rec_dims))))
+	(wreck-gone this thing rec))
+
 (defun wreck-far? (this thing rec)
 	; (wreck-far? this thing rec) -> :t | :nil
 	;is a leaf or a section further from the walker than one at rest is
@@ -888,7 +896,7 @@
 		;buildings' hashes, the parts blasted to dust, the things that move,
 		;shake and the shards, and the loose at rest to be let go of when the
 		;walker is far, (:tidy)
-		:masses (list) :details (list) :dusted (list) :ids (list) :moving (list) :shakes (list) :shards (list) :loose (list)
+		:masses (list) :details (list) :dusted (list) :swept (list) :ids (list) :moving (list) :shakes (list) :shards (list) :loose (list)
 		;its effects, all of them, (:effects)
 		:shard_most +shard_most :tidy_far +tidy_far :tidy_behind (* +tidy_far +double_1/2) :tidy_near +double_1
 			:tidy_most +tidy_most :tidy_at 0
@@ -1125,7 +1133,7 @@
 						;of as it comes to rest, never asleep among the rubble
 						((and small (wreck-far? this thing rec))
 							(elem-set rec +rec_state :still)
-							(wreck-gone this thing rec))
+							(wreck-sweep this thing rec))
 						(:t (defq spin (elem-get (get :spins mover) thing))
 							(elem-set spin 0 +double_0) (elem-set spin 1 +double_0) (elem-set spin 2 +double_0)
 							(. world :sleep thing)
@@ -1194,7 +1202,7 @@
 				(cond
 					((nql (elem-get rec +rec_state) :still) :nil)
 					((>= gone most))
-					((wreck-far? this thing rec) (wreck-gone this thing rec) (++ gone) :nil)
+					((wreck-far? this thing rec) (wreck-sweep this thing rec) (++ gone) :nil)
 					(:t)))
 			loose at end))
 		(def this :loose (cat (slice loose 0 at) kept (slice loose end n))
@@ -1305,6 +1313,14 @@
 		;was, how big and how fast it went
 		(defq out (get :dusted this))
 		(def this :dusted (list))
+		out)
+
+	(defmethod :swept ()
+		; (. wreck :swept) -> ((x z size) ...)
+		;the things at rest swept away since this was last asked, (:tidy),
+		;where each lay and how big it was
+		(defq out (get :swept this))
+		(def this :swept (list))
 		out)
 
 	)

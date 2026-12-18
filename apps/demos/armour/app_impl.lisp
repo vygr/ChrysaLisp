@@ -20,6 +20,7 @@
 (import "./buildings.inc")
 (import "./jobs.inc")
 (import "./wreck.inc")
+(import "./damage.inc")
 
 ;A walking machine in a city made from the name typed, its seed, city.inc:
 ;its blocks and roads a tile at a time by a farm of children, the nearest
@@ -151,6 +152,8 @@
 	;has been let go of, and when it last had work; when the small rubble
 	;far off was last let go of
 	city_pic :nil waves :nil jobs :nil jobs_at 0
+	;the battle's marks on the ground, damage.inc
+	damage :nil
 	;the walker: where it is, the way its legs face and its body, and how far
 	;up it looks, 0 north, a turn to the right more; how fast it walks, how
 	;far through its steps; who walks and who aims, :auto the autopilot
@@ -255,6 +258,9 @@
 	+broke_long (n2d 0.5) +broke_longer (n2d 0.12) +broke_most (n2d 2.5) +broke_loud (n2d 0.35) +broke_louder (n2d 0.05)
 	+fell_long (n2d 1.5) +fell_longer (n2d 0.4) +fell_loud (n2d 0.5) +fell_louder (n2d 0.08)
 	+blast_die +double_1/2 +blast_heard (n2d 60)
+	;how high above the ground a blast marks it, damage.inc, the nearer the
+	;more, and how high a part blasted to dust leaves its grit
+	+scorch_high (n2d 8) +grit_high +double_2
 	+crush_files ''("media/sounds/impacts/crunch_1.wav" "media/sounds/impacts/crunch_2.wav"
 		"media/sounds/impacts/crunch_3.wav" "media/sounds/impacts/crunch_4.wav" "media/sounds/impacts/crunch_5.wav"
 		"media/sounds/impacts/crunch_6.wav" "media/sounds/impacts/crunch_7.wav")
@@ -595,6 +601,7 @@
 	;full, the middle of the blocks +object_near either way, a block and
 	;a half
 	(. wreck :sweep (const (* (+ (n2d +object_near) +double_1/2) +block)))
+	(setq damage (Damage))
 	(effects-set)
 	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed)
 		city_pic (city-map) waves (apply (const doubles) (elem-get plan 4))
@@ -763,8 +770,16 @@
 (defun aim-at (eye way)
 	; (aim-at eye way) -> :nil | (along whole)
 	;how far along a way from the eye the first object of the world it
-	;meets is, and if a building whole, (b n id), (. wreck :aim)
-	(. wreck :aim eye way +aim_far))
+	;meets is, and if a building whole, (b n id), (. wreck :aim), or the
+	;ground itself if that is nearer, found again where it was last
+	;thought to be, as it rises and falls, (city-height)
+	(defq hit (. wreck :aim eye way +aim_far) down (neg (second way)))
+	(when (> down +double_0)
+		(defq along (/ (- (second eye) (city-height plan (first eye) (third eye))) down))
+		(times 3 (setq along (/ (- (second eye) (city-height plan (+ (first eye) (* (first way) along))
+			(+ (third eye) (* (third way) along)))) down)))
+		(and (< along +aim_far) (or (not hit) (< along (first hit))) (setq hit (list along :nil))))
+	hit)
 
 (defun fire (across up)
 	;a bolt from the next gun, at what is under the view's point across and
@@ -801,6 +816,11 @@
 	;what fell of it heard, grains of the rubble's recording from the
 	;blast's side, the quieter the further off; none if quiet
 	(bind '(broke fell) (. wreck :blast to))
+	;the ground under it marked, burnt, strewn and dug, if it is near
+	(unless quiet
+		(defq high (- (second to) (city-height plan (first to) (third to))))
+		(if (< high +scorch_high)
+			(. damage :blast (first to) (third to) (- +double_1 (/ (max +double_0 high) +scorch_high)))))
 	(when (and (not quiet) (> (+ broke fell) 0))
 		(defq dx (- (first to) wx) dz (- (third to) wz) far (sqrt (+ (* dx dx) (* dz dz)))
 			pan (if (> far +double_1) (/ (+ (* dx (cos body)) (* dz (sin body))) far) +double_0)
@@ -940,7 +960,14 @@
 	;the small rubble far off let go of, a few of it a frame, nearer out of
 	;the walker's view
 	(. wreck :tidy wx wz (doubles (sin body) (neg (cos body))) (view-spread +spread_y (first size) (second size)))
-	(each (lambda ((at size vel)) (dust-puff at size vel seconds)) (. wreck :dusted))
+	;what is blasted to dust puffed, its grit left on the ground if it was
+	;near it, and the grit of the rubble swept
+	(each (lambda ((at size vel))
+			(dust-puff at size vel seconds)
+			(if (< (- (second at) (city-height plan (first at) (third at))) +grit_high)
+				(. damage :grit (first at) (third at) size)))
+		(. wreck :dusted))
+	(each (lambda ((x z size)) (. damage :grit x z size)) (. wreck :swept))
 	;the rubble's crunching written ahead of what is heard
 	(. rubble :feed)
 	;the eye in the cockpit, dipping and swaying as the steps go, jolted as
@@ -987,13 +1014,16 @@
 	;the pictures of the ground and the buildings: the light's maps and
 	;the city's, for the lamps and what the glass sees
 	(defq pics (cat spics (list city_pic)))
-	;the tiles come, those in view, and the badlands
+	;the tiles come, those in view, and the badlands, the ground with the
+	;battle's marks on it
+	(defq gvals (cat pvals (list (list 'damage_half +city_half)))
+		gpics (cat pics (list (. damage :picture seconds))))
 	(each (lambda (got)
 			(when got
 				(bind '(lo hi) (city-tile-box (!)))
-				(if (view-box? sides eye lo hi) (push draws (list (+ city_ids (!)) vvals pvals pics)))))
+				(if (view-box? sides eye lo hi) (push draws (list (+ city_ids (!)) vvals gvals gpics)))))
 		had)
-	(if bad_had (push draws (list (+ city_ids (* +tiles +tiles)) vvals pvals pics)))
+	(if bad_had (push draws (list (+ city_ids (* +tiles +tiles)) vvals gvals gpics)))
 	;the buildings of the tiles in view
 	(each (lambda (got)
 			(when got

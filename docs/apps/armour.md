@@ -119,6 +119,20 @@ Stage 1, the ground of the city and the walk over it:
   drawn, made once a block and kept;
   it ends at the city's edge: what is thrown out into the badlands falls
   into their hills, toxic sludge, and is gone 60 m down.
+  The battle leaves its marks on the ground for good, damage.inc, never
+  a body of the world nor a draw of its own: a picture of all the city,
+  1024 texels across, a texel 1.25 m, its red how burnt, its green how
+  much grit, its blue how deep a crater, drawn into the once and given
+  the GPU again at most four times a second as it is marked. A blast
+  within 8 m of the ground burns it, strews grit and digs a crater, the
+  nearer the more; a piece blasted to dust near it, and every piece of
+  rubble swept, leaves its grit where it was, so a street fought over
+  and left is still strewn when the walker comes back. The ground's
+  shader, ground_lit.shader, blackens the burnt, scatters grains of
+  grit, a 5th of a metre, as much as there is, their mean far off, and
+  darkens a crater, its slope turning the ground to the light. A shot
+  meets the ground as it is drawn, where it rises and falls, if that is
+  nearer than any building.
   The walker cannot pass through what stands: a ball round its body
   ahead of it meets a building whole or a part still in its building,
   `(. wreck :crash)`, and it pushes through at 1.5 m/s at most, what it
