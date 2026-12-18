@@ -213,7 +213,15 @@ Stage 1, the ground of the city and the walk over it:
 * The street lamps, `lamps.shader`: along each side of each block at the
   kerb, some 30 m apart, 8 m up, found by the shaders from the city's
   map, so each street, near or far, has its pools of warm light by night,
-  on the road, the pavement and the fronts; on as the light goes.
+  on the road, the pavement and the fronts; on as the light goes. Each
+  lamp stands where its light comes from, `trees.inc`'s `(block-lamps)`:
+  a painted post, an arm out over the road and a head of glass aglow by
+  night, 1600 in all, planted and felled as the trees are, a shot or the
+  walker bringing one down into its post, its arm and its head, gone
+  dark. Its light goes with it: the shaders light a place only from the
+  lamps still standing, a picture of them all, a texel each, `lamps_map`,
+  white while it stands, given the GPU again as one falls. A road at the
+  city's edge has lamps on its city side only.
 
 * The depth of a frame reversed, 1 near to 0 far,
   `(defreversed)` and `(view-lens ... :reversed)`, so a sill a few

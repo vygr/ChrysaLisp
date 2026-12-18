@@ -153,6 +153,9 @@
 	;has been let go of, and when it last had work; when the small rubble
 	;far off was last let go of
 	city_pic :nil waves :nil jobs :nil jobs_at 0
+	;the lamps' picture, lamps.shader's lamps_map, which stand lit, and its
+	;generation, trees.inc
+	lamp_pic :nil lamp_gen 0
 	;the battle's marks on the ground, damage.inc
 	damage :nil
 	;the walker: where it is, the way its legs face and its body, and how far
@@ -476,26 +479,40 @@
 	;the city's trees, the last's let go of, each tile's shapes' instances
 	;one mesh each, each tree planted in the wreck, standing till felled
 	(each (lambda ((& & & bufs &ignore)) (each (# (. render :unmesh (third %0))) bufs)) tree_tiles)
-	(setq tree_tiles (list) tree_parts (Fmap 101))
-	(defq n 0)
+	(setq tree_tiles (list) tree_parts (Fmap 101) lamp_gen 0)
+	;the lamps' picture, lamps.shader's lamps_map, each lamp's texel white
+	;while it stands
+	(defq n 0 c (Canvas +lamp_texels +lamp_texels 1))
+	(.-> c (:set_color 0xff000000) (:fbox 0 0 +lamp_texels +lamp_texels))
+	(setq lamp_pic (shader-strip-picture c))
+	(. lamp_pic :set_color 0xffffffff)
 	(times (* +tiles +tiles)
 		(when (defq got (city-trees plan (!)))
 			(bind '(groups lo hi trees) got)
 			(defq tile (list :nil lo hi (map (lambda ((key insts)) (list key insts :nil)) groups) :nil))
 			(tree-meshes tile)
 			(push tree_tiles tile)
-			(each (lambda (parts)
-					(. tree_parts :insert n (list tile parts))
+			(each (lambda ((parts slot))
+					(. tree_parts :insert n (list tile parts slot))
 					(. wreck :plant plan n parts)
+					(when slot
+						(bind '(i j) (lamp-texel slot))
+						(. lamp_pic :plot i j))
 					(++ n))
 				trees))))
 
 (defun trees-felled ()
 	;the trees felled since last, (. wreck :felled): each its stump left,
 	;the rest of it gone from its tile's instances, each tile changed made
-	;into meshes again
+	;into meshes again; a lamp's light out, its texel black, the lamps'
+	;picture given the GPU again, a generation on
+	(defq dark :nil)
 	(each (lambda (id)
-			(bind '(tile parts) (. tree_parts :find id))
+			(bind '(tile parts slot) (. tree_parts :find id))
+			(when slot
+				(bind '(i j) (lamp-texel slot))
+				(.-> lamp_pic (:set_color 0xff000000) (:plot i j))
+				(setq dark :t))
 			(. tree_parts :erase id)
 			(each (lambda ((key at &))
 					(defq insts (second (some (# (if (eql (first %0) key) %0)) (elem-get tile 3))) i (+ (* at +leaf_inst) +inst_size))
@@ -505,7 +522,8 @@
 				parts)
 			(elem-set tile 4 :t))
 		(. wreck :felled))
-	(each (lambda (tile) (if (elem-get tile 4) (tree-meshes tile))) tree_tiles))
+	(each (lambda (tile) (if (elem-get tile 4) (tree-meshes tile))) tree_tiles)
+	(when dark (def lamp_pic :picture_gen (setq lamp_gen (inc lamp_gen)))))
 
 (defun tree-draws (vals pvals pics files &optional sides eye lens)
 	; (tree-draws vals pvals pics files [sides eye lens]) -> draws
@@ -1092,7 +1110,7 @@
 		draws (list))
 	;the pictures of the ground and the buildings: the light's maps and
 	;the city's, for the lamps and what the glass sees
-	(defq pics (cat spics (list city_pic)))
+	(defq pics (cat spics (list city_pic lamp_pic)))
 	;the tiles come, those in view, and the badlands, the ground with the
 	;battle's marks on it
 	(defq gvals (cat pvals (list (list 'damage_half +city_half)))

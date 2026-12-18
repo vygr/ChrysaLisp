@@ -18,6 +18,13 @@
 ; instances a shape, (city-trees), each tree its instances and where they
 ; are in them, so one felled is taken out of them, its stump left,
 ; wreck.inc's (:fell).
+;
+; The street lamps stand with them, where lamps.shader lights them from:
+; along each side of each block at the kerb, so many to a side as are
+; nearest +lamp_apart apart, each in the middle of its share, (block-lamps):
+; a post, an arm out over the road and a head +lamp_high up, felled as a
+; tree is, its head going dark. Each its texel of the lamps' picture,
+; lamps.shader's lamps_map, white while it stands, (lamp-texel).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./buildings.inc")
@@ -35,6 +42,70 @@
 	+tree_kept (doubles (n2d 0.35) (n2d 0.45) (n2d 0.7) (n2d 0.25) +double_0)
 	+tree_sink (n2d 0.3) +park_clumps ''(3 4 5 9) +yard_clumps ''(1 3 3 5)
 	+park_in (n2d 10) +tree_gap (n2d 4.5) +tree_clear +double_3 +tree_round +double_8 +tree_high (n2d 20))
+
+;a lamp's post's kind and its head's, lit and broken, building_lit.shader;
+;how far in from the kerb its post, how high its head and how far out
+;over the road, as lamps.shader has them; how wide its post and its arm,
+;its head's size along the road's way, up and across; the lamps' picture's
+;side, of 4 sides of each block one way and 4 lamps the other
+(defq +kind_post (n2d 38) +kind_head (n2d 39) +kind_head_dark (n2d 40)
+	+post_in (n2d 0.3) +lamp_high +double_8 +lamp_out +double_1 +post_wide (n2d 0.22) +arm_wide (n2d 0.12)
+	+head_long (n2d 0.7) +head_high (n2d 0.2) +head_across (n2d 0.4) +lamp_texels (* +blocks 4))
+
+(defun tree-leafy? (kind)
+	; (tree-leafy? kind) -> :t | :nil
+	;a kind a tree's leaves
+	(and (>= kind +kind_leaves) (< kind +kind_post)))
+
+(defun lamp-texel (slot)
+	; (lamp-texel slot) -> (i j)
+	;where a lamp's texel is in the lamps' picture of its slot
+	(list (% slot +lamp_texels) (/ slot +lamp_texels)))
+
+(defun lamp-insts (plan x z dx dz id)
+	; (lamp-insts plan x z dx dz id) -> ((key inst) ...)
+	;a lamp at x z on the pavement, its arm out along dx dz over the road:
+	;its post first, as a tree's trunk, its arm and its head
+	(defq g (city-height plan x z) y (+ g +kerb) head_y (+ g +lamp_high) top (+ head_y +double_1/4)
+		reach (+ +post_in +lamp_out +double_1/4)
+		q (quat-axis-angle (doubles dz +double_0 (neg dx)) +double_hpi)
+		arm_at (nums-sub (doubles x (- top (const (n2d 0.06))) z) (quat-vec3-rot q (doubles (* +arm_wide +double_1/2) +double_0 (* +arm_wide +double_1/2))))
+		dims (if (= dx +double_0) (doubles +head_across +head_high +head_long) (doubles +head_long +head_high +head_across))
+		head_at (nums-sub (doubles (+ x (* dx (+ +post_in +lamp_out))) (- head_y (* +head_high +double_1/2)) (+ z (* dz (+ +post_in +lamp_out))))
+			(doubles (* (first dims) +double_1/2) +double_0 (* (third dims) +double_1/2)))
+		post_at (doubles (- x (* +post_wide +double_1/2)) (- y +tree_sink) (- z (* +post_wide +double_1/2))))
+	(list (list "trunk" (leaf-inst post_at (quat-unity) (doubles +post_wide (- top (second post_at)) +post_wide) +kind_post id
+			post_at +double_0 +double_0 +double_0 +double_0))
+		(list "trunk" (leaf-inst arm_at q (doubles +arm_wide reach +arm_wide) +kind_post id arm_at +double_0 +double_0 +double_0 +double_0))
+		(list "box" (leaf-inst head_at (quat-unity) dims +kind_head id head_at +double_0 +double_0 +double_0 +double_0))))
+
+(defun lamp-side (out slot a0 a1 c along in)
+	; (lamp-side out slot a0 a1 c along in)
+	;the lamps along a side of a block from a0 to a1, its kerb c across it,
+	;along x if along is 0 else z, the pavement in from the kerb the way
+	;in, each (x z dx dz slot), its slot the side's first lamp's, the next
+	;a row of the picture on
+	(defq len (- a1 a0) k (max 1 (n2i (floor (+ (/ len +lamp_apart) +double_1/2)))) s (/ len (n2d k))
+		c (+ c (* in +post_in)))
+	(times (min k 4)
+		(defq a (+ a0 (* s (+ (n2d (!)) +double_1/2))) slot (+ slot (* (!) +lamp_texels)))
+		(push out (if (= along 0) (list a c +double_0 (neg in) slot) (list c a (neg in) +double_0 slot)))))
+
+(defun block-lamps (plan bi bj)
+	; (block-lamps plan bi bj) -> ((x z dx dz slot) ...)
+	;where block bi bj's lamps stand, its west side's, east, north and
+	;south, as lamps.shader has them, each its slot of the lamps' picture,
+	;(lamp-texel)
+	(bind '(lanes_x lanes_z &ignore) plan)
+	(bind '(x0 z0) (city-block-at bi bj))
+	(defq out (list) slot (+ (* bi 4) (* bj 4 +lamp_texels))
+		x1 (+ x0 (city-half-road (elem-get lanes_x bi))) x2 (- (+ x0 +block) (city-half-road (elem-get lanes_x (inc bi))))
+		z1 (+ z0 (city-half-road (elem-get lanes_z bj))) z2 (- (+ z0 +block) (city-half-road (elem-get lanes_z (inc bj)))))
+	(lamp-side out slot z1 z2 x1 1 +double_1)
+	(lamp-side out (+ slot 1) z1 z2 x2 1 +double_-1)
+	(lamp-side out (+ slot 2) x1 x2 z1 0 +double_1)
+	(lamp-side out (+ slot 3) x1 x2 z2 0 +double_-1)
+	out)
 
 (defun tree-pick (h n)
 	; (tree-pick h n) -> num
@@ -129,22 +200,26 @@
 
 (defun city-trees (plan tile)
 	; (city-trees plan tile) -> (((key insts) ...) lo hi trees) | :nil
-	;the trees of a tile's blocks: each shape's instances, one floats, the
-	;box round them all, and each tree its instances, its trunk first,
-	;each (key at inst), at where it is among its shape's
+	;the trees and lamps of a tile's blocks: each shape's instances, one
+	;floats, the box round them all, and each tree its instances, its trunk
+	;first, each (key at inst), at where it is among its shape's, and a
+	;lamp's slot, :nil a tree's, (parts slot)
 	(defq groups (Fmap 11) keys (list) lo :nil hi :nil trees (list)
 		ti (% tile +tiles) tj (/ tile +tiles))
 	(each! (lambda ()
 			(defq bi (+ (* ti +tile_blocks) (% (!) +tile_blocks)) bj (+ (* tj +tile_blocks) (/ (!) +tile_blocks)))
-			(each (lambda ((x z h big))
-					(push trees (map (lambda ((key inst))
+			(defq plant (lambda (x z insts slot)
+					(push trees (list (map (lambda ((key inst))
 							(unless (defq g (. groups :find key)) (push keys key) (. groups :insert key (setq g (list))))
 							(push g inst)
 							(list key (dec (length g)) inst))
-						(tree-insts plan x z big h)))
+						insts) slot))
 					(defq y (city-height plan x z) a (doubles (- x +tree_round) (- y +double_1) (- z +tree_round))
 						b (doubles (+ x +tree_round) (+ y +tree_high) (+ z +tree_round)))
-					(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b)))
-				(block-trees plan bi bj)))
+					(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b))))
+			(each (lambda ((x z h big)) (plant x z (tree-insts plan x z big h) :nil)) (block-trees plan bi bj))
+			(each (lambda ((x z dx dz slot))
+					(plant x z (lamp-insts plan x z dx dz (rnd-hash-unit (rnd-hash slot 7001 7013))) slot))
+				(block-lamps plan bi bj)))
 		'() 0 (* +tile_blocks +tile_blocks))
 	(if lo (list (map (# (list %0 (nums-convert (apply (const cat) (. groups :find %0)) (floats)))) keys) lo hi trees)))

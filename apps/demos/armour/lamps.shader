@@ -2,18 +2,23 @@
 ; Armour, the street lamps' light, for a pixel shader to import: the
 ; city's map, the plan as a picture, each road's lanes and each block's
 ; ground, the ground's height, and where the lamps are by them, as
-; buildings.inc's (block-lamps) stands them: along each side of each
+; trees.inc's (block-lamps) stands them: along each side of each
 ; block at the edge of its road, so many to a side as are nearest
 ; lamp_apart apart, each in the middle of its share of the side, its head
 ; lamp_out over the road and lamp_high up. A place is lit by the two
 ; lamps nearest it along each side of its own block and the side across
-; each road from it, the four lines round its block all it needs.
+; each road from it, the four lines round its block all it needs, each
+; lamp only while it stands, its texel of lamps_map white, (lamp-texel).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;the city's map: its first row the lanes of each line across x, its
 ;second those across z, then a row of blocks a row, each its ground's
 ;kind; each 16 a step of its red
 (deftexture city_map)
+
+;which lamps stand: a texel each, white while it stands, across 4 sides
+;of each block, west, east, north and south, down its side's 4 lamps
+(deftexture lamps_map)
 
 ;how far apart the lamps are near, how high their heads and how far out
 ;over the road; how far a lamp's light reaches, how bright and its colour
@@ -27,6 +32,10 @@
 ;1 if a is under b, else 0
 (defun step-of :float (:float a b)
 	(clamp (* (- b a) 1000000.0) 0.0 1.0))
+
+;1 if lamp i of side s of block bx bz stands, else 0
+(defun lamp-lit :float (:float bx bz s i)
+	(:x (texture lamps_map (vec2 (/ (+ (* bx 4.0) s 0.5) 40.0) (/ (+ (* bz 4.0) i 0.5) 40.0)))))
 
 ;the ground's height at p, as city.inc has it: four waves, their phases
 ;waves, eased level over the last 320 m to the city's edge, level beyond
@@ -51,14 +60,15 @@
 	(lamp-one p n (vec3 (mix h c ax) y (mix c h ax))))
 
 ;the light of the two lamps nearest a along a side from a0 to a1, its
-;heads at h across, y up, on p facing n; none if on is 0
-(defun lamp-side :float (:vec3 p n :float a a0 a1 h y ax on)
-	(if (< on 0.5) (return 0.0))
+;heads at h across, y up, on p facing n, those of side side of block bx bz
+;that stand; none past the city's edge
+(defun lamp-side :float (:vec3 p n :float a a0 a1 h y ax bx bz side)
+	(if (< (* (step-of -0.5 bx) (step-of bx 9.5) (step-of -0.5 bz) (step-of bz 9.5)) 0.5) (return 0.0))
 	(defq len (max 1.0 (- a1 a0)) k (max 1.0 (floor (+ (/ len lamp_apart) 0.5))) s (/ len k)
 		t (/ (- a a0) s) i (clamp (floor t) 0.0 (- k 1.0))
 		j (clamp (+ i (- (* 2.0 (step-of 0.5 (- t i))) 1.0)) 0.0 (- k 1.0)))
-	(+ (lamp-at p n (+ a0 (* s (+ i 0.5))) h y ax)
-		(* (step-of 0.5 (abs (- j i))) (lamp-at p n (+ a0 (* s (+ j 0.5))) h y ax))))
+	(+ (* (lamp-lit bx bz side i) (lamp-at p n (+ a0 (* s (+ i 0.5))) h y ax))
+		(* (step-of 0.5 (abs (- j i))) (lamp-lit bx bz side j) (lamp-at p n (+ a0 (* s (+ j 0.5))) h y ax))))
 
 ;the lamps' light on a place p facing n, its colour, the ground's waves
 ;waves: of the four sides of
@@ -72,11 +82,11 @@
 		y (+ (ground-y (:xz p) waves) lamp_high) along_z (:z p) along_x (:x p)
 		za (+ z0 ln) zb (- z1 ls) xa (+ x0 lw) xb (- x1 le))
 	(* lamp_colour (+
-		(lamp-side p n along_z za zb (- (+ x0 lw) lamp_out) y 0.0 1.0)
-		(lamp-side p n along_z za zb (+ (- x0 lw) lamp_out) y 0.0 (step-of 0.5 bi))
-		(lamp-side p n along_z za zb (+ (- x1 le) lamp_out) y 0.0 1.0)
-		(lamp-side p n along_z za zb (- (+ x1 le) lamp_out) y 0.0 (step-of bi 30.5))
-		(lamp-side p n along_x xa xb (- (+ z0 ln) lamp_out) y 1.0 1.0)
-		(lamp-side p n along_x xa xb (+ (- z0 ln) lamp_out) y 1.0 (step-of 0.5 bj))
-		(lamp-side p n along_x xa xb (+ (- z1 ls) lamp_out) y 1.0 1.0)
-		(lamp-side p n along_x xa xb (- (+ z1 ls) lamp_out) y 1.0 (step-of bj 30.5)))))
+		(lamp-side p n along_z za zb (- (+ x0 lw) lamp_out) y 0.0 bi bj 0.0)
+		(lamp-side p n along_z za zb (+ (- x0 lw) lamp_out) y 0.0 (- bi 1.0) bj 1.0)
+		(lamp-side p n along_z za zb (+ (- x1 le) lamp_out) y 0.0 bi bj 1.0)
+		(lamp-side p n along_z za zb (- (+ x1 le) lamp_out) y 0.0 (+ bi 1.0) bj 0.0)
+		(lamp-side p n along_x xa xb (- (+ z0 ln) lamp_out) y 1.0 bi bj 2.0)
+		(lamp-side p n along_x xa xb (+ (- z0 ln) lamp_out) y 1.0 bi (- bj 1.0) 3.0)
+		(lamp-side p n along_x xa xb (+ (- z1 ls) lamp_out) y 1.0 bi bj 3.0)
+		(lamp-side p n along_x xa xb (- (+ z1 ls) lamp_out) y 1.0 bi (+ bj 1.0) 2.0))))
