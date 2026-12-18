@@ -53,6 +53,21 @@
 (assert-eq "one gone, three held" 3 (length (get :held th_held)))
 (. th_held :refile)
 (assert-true "and the others still followed" (eql (str (. th_held :turned 3)) (str (. th_hand :turned 3))))
+
+;one still is held no more till it wakes: not turned as the world
+;refiles, then turned as its thing is now
+(. th_held :still 0 :t)
+(assert-eq "one still, two held" 2 (length (get :held th_held)))
+(defq th_was (str (. th_held :turned 0)) th_q (quat-axis-angle (th-at 1 0 0) +th_tumble))
+(each! (lambda (v) (elem-set (first th_spins) (+ 3 (!)) v)) (list th_q))
+(. th_held :refile)
+(assert-true "still, not turned as it refiles" (eql th_was (str (. th_held :turned 0))))
+(assert-true "the others followed" (eql (str (. th_held :turned 3)) (str (. th_hand :turned 3))))
+(. th_held :still 0 :nil)
+(assert-eq "woken, three held" 3 (length (get :held th_held)))
+(assert-true "woken, turned as its thing is now" (eql (str (. th_held :turned 0)) (str (quat-mul th_q th_fit))))
+(assert-true "each held where it is kept"
+	(every (# (= (!) (elem-get (get :held_at th_held) %0))) (get :held th_held)))
 ;the native refuses what is not a world's: a body there is not, lists not
 ;as long as each other, a vector not a doubles or too short to read or
 ;write

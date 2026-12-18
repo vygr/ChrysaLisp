@@ -201,7 +201,7 @@
 	;it the once, (:reflat), when all of it is said
 	(defq id (if (nempty? (get :free this)) (pop (get :free this))
 			(each (# (push (get %0 this) :nil))
-				'(:centres :bounds :turns :extents :types :masks :owners :offsets :sensors :stills :narrows :shapes :everys :fits :srcs :bases :kept))
+				'(:centres :bounds :turns :extents :types :masks :owners :offsets :sensors :stills :narrows :shapes :everys :fits :srcs :bases :kept :held_at))
 			(dec (length (get :centres this)))))
 	(elem-set (get :centres this) id centre)
 	(elem-set (get :bounds this) id bound)
@@ -215,6 +215,22 @@
 	(elem-set (get :shapes this) id :nil)
 	(elem-set (get :everys this) id (get :every this))
 	id)
+
+(defun collide-held (this id held)
+	; (collide-held collide id held)
+	;a body among those turned as it refiles, :t, or not, :nil: each held
+	;one awake, where it is in them kept, so it comes and goes at once
+	(defq at (get :held_at this) i (elem-get at id))
+	(cond
+		((and held (not i))
+			(elem-set at id (length (get :held this)))
+			(push (get :held this) id))
+		((and i (not held))
+			(defq ids (get :held this) moved (last ids))
+			(elem-set ids i moved)
+			(elem-set at moved i)
+			(pop ids)
+			(elem-set at id :nil))))
 
 (defun collide-rank (this id)
 	; (collide-rank collide id) -> num
@@ -272,7 +288,7 @@
 		;each part's own turn in its owner, its fit, :nil none, and each
 		;owner's turn; each body's held turn, what it follows, :nil none, and
 		;the numbers of those held
-		:fits (list) :owner_turns (Fmap 31) :srcs (list) :held (nums) :bases (list)
+		:fits (list) :owner_turns (Fmap 31) :srcs (list) :held (nums) :held_at (list) :bases (list)
 		;how many calls apart a new body is tested, and the calls so far
 		:every 1 :call 0
 		;for the native pairs, collide-pairs: each body's centre, held, and
@@ -357,6 +373,11 @@
 		(defq stills (get :stills this) still (if still :t :nil))
 		(when (and (elem-get (get :centres this) id) (nql still (elem-get stills id)))
 			(elem-set stills id still)
+			;a held one asleep not turned as the world refiles, nor did what
+			;it follows turn; woken, turned as that is now, and so on
+			(when (elem-get (get :srcs this) id)
+				(collide-held this id (not still))
+				(unless still (. this :turn_held (nums id))))
 			(elem-set (get :flat_ranks this) id (collide-rank this id))
 			(cond
 				(still
@@ -410,10 +431,8 @@
 			(pop l)
 			(if (empty? l) (. (get :owned this) :erase owner)))
 		(defq still (elem-get (get :stills this) id))
+		(collide-held this id :nil)
 		(each (# (elem-set (get %0 this) id :nil)) '(:centres :turns :extents :owners :offsets :sensors :stills :narrows :shapes :everys :fits :srcs :bases :kept))
-		(when (defq held (get :held this) i (find id held))
-			(elem-set held i (last held))
-			(pop held))
 		(. this :reflat id)
 		;a still one's number not taken again till its grid is made again
 		(cond
@@ -448,8 +467,9 @@
 
 	(defmethod :refile ()
 		; (. collide :refile) -> collide
-		;after bodies were moved in place: each body held turned as what it
-		;follows is now, (:hold), and the grid old, (:stale)
+		;after bodies were moved in place: each body held and awake turned
+		;as what it follows is now, (:hold) (:still), and the grid old,
+		;(:stale)
 		(. this :turn_held (get :held this))
 		(def this :dirty :t)
 		this)
@@ -469,7 +489,8 @@
 		;world as it refiles; fit a turn of its own after it, as
 		;(bound-bake) gives; and offset, of a bound whose middle is not the
 		;thing's, where it is in the thing, its centre then the thing's place,
-		;held, and that turned as the thing is
+		;held, and that turned as the thing is. One still is turned once
+		;here, and again as it wakes, (:still)
 		(elem-set (get :srcs this) id src)
 		(elem-set (get :fits this) id fit)
 		(elem-set (get :turns this) id (doubles +double_1 +double_0 +double_0 +double_0))
@@ -478,7 +499,7 @@
 			(elem-set (get :bases this) id (elem-get centres id))
 			(elem-set centres id (cat (elem-get centres id)))
 			(elem-set (get :offsets this) id (cat offset)))
-		(unless (find id (get :held this)) (push (get :held this) id))
+		(collide-held this id (not (elem-get (get :stills this) id)))
 		(. this :reflat id)
 		(. this :turn_held (nums id)))
 
