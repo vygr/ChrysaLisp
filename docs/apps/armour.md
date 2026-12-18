@@ -96,7 +96,15 @@ Stage 1, the ground of the city and the walk over it:
   its instance, the vertex shader drawing them nowhere, so a shape is one
   mesh whichever faces each piece shows: some 8 draws a block near the
   walker where with a mesh for each set of faces there were 72, and 12 a
-  broken tower's where there were 44. A building is one object till it is shot, then
+  broken tower's where there were 44. A building broken far off, further
+  than the buildings round are drawn in full, 192 m, is drawn of what
+  stands of it, not its pieces, `(wreck-far-insts)`: each thing still
+  standing in its cells, the mass whole, a storey, a patch or a section,
+  a box in its footprint, its walls painted as a mass's far off are,
+  windows by bays and storeys from its corner, `stand_vertex.shader`, its
+  floors and tops as roofs. The tallest tower broken is some 5,500
+  triangles so, where its pieces were 680,000, in the view and each map
+  of the light. A building is one object till it is shot, then
   its sub-objects, `wreck.inc`: its masses, a mass hit its storeys, a
   storey hit its patches, its sections some 8 m square together, a patch
   hit its sections, and a section broken its pieces, each a body

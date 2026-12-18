@@ -25,6 +25,14 @@
 ; buffers. Every part is placed where it was in its parent, its faces as
 ; they were, so nothing jumps as it breaks.
 ;
+; A mass far from the walker, further than the app draws the buildings
+; round in full, (:sweep), is drawn of what stands of it, not its leaves:
+; each thing standing in its cells, the mass whole, a storey, a patch or a
+; section, a box in its footprint, painted as the mass's walls far off
+; are, its windows by bays and storeys, stand_vertex.shader, its floors
+; and tops as roofs, (wreck-far-insts), so a tower broken far off costs
+; little more than one whole.
+;
 ; A tree, trees.inc, stands fixed, its trunk and its crown each a box a
 ; shot meets, (:plant). Blasted or walked into it is felled, (:fell): its
 ; stump left standing as the app draws it, (:felled), the rest a part,
@@ -953,6 +961,40 @@
 					dims (doubles +kind_trim mx0 foot +double_0 +double_0)) (floats)))))
 		ms))
 
+(defun wreck-mass-far? (this box)
+	; (wreck-mass-far? this box) -> :t | :nil
+	;is a mass's box further across from the walker than the app draws
+	;the buildings round in full, (:sweep)
+	(when box
+		(bind '(lo hi) box)
+		(defq x (get :tidy_x this) z (get :tidy_z this)
+			dx (max +double_0 (- (first lo) x) (- x (first hi))) dz (max +double_0 (- (third lo) z) (- z (third hi))))
+		(> (+ (* dx dx) (* dz dz)) (get :stand_far2 this))))
+
+(defun wreck-far-insts (this det mass)
+	; (wreck-far-insts this det mass) -> floats
+	;what stands of a mass as boxes, stand_vertex.shader's instances: each
+	;thing still standing in its cells, once, its box in the mass's
+	;footprint, its kind the mass's, or a roof's if it is of its floors
+	;alone
+	(bind '(x0 z0 x1 z1 y0 kind h storey bayx bayz) (elem-get det 22))
+	(defq recs (get :recs this) seen (Fset 101) out (list)
+		grid (doubles x0 z0 y0 storey) bays (doubles bayx bayz +double_0 +double_0)
+		add (lambda (thing k)
+			(when (and (>= thing 0) (not (. seen :find thing)))
+				(. seen :insert thing)
+				(defq rec (elem-get recs thing))
+				(when (and rec (eql (elem-get rec +rec_state) :still))
+					(defq slot (elem-get rec +rec_slot) lo (elem-get slot 3) hi (elem-get slot 4)
+						a (doubles (max (first lo) x0) (second lo) (max (third lo) z0))
+						b (doubles (min (first hi) x1) (second hi) (min (third hi) z1)))
+					(when (and (< (first a) (first b)) (< (third a) (third b)))
+						(defq mid (nums-scale (nums-add a b) +double_1/2) size (nums-sub b a))
+						(push out (cat mid (doubles h) size (doubles k) grid bays)))))))
+	(each (# (add %0 kind)) (third mass))
+	(each (# (add %0 +kind_roof)) (elem-get mass 3))
+	(nums-convert (if (nempty? out) (apply (const cat) out) (doubles)) (floats)))
+
 (defun wreck-show (this d j)
 	; (wreck-show this d j)
 	;storey j of mass d drawn as it stands: each section's leaves shown if
@@ -974,14 +1016,16 @@
 					(elem-set dirty k :t))))
 		(elem-get (elem-get det 19) j)))
 
-(defclass Wreck (render box_files ids &optional vertex shape) :nil
-	; (Wreck render box_files ids [vertex shape]) -> wreck
+(defclass Wreck (render box_files ids &optional vertex shape stand) :nil
+	; (Wreck render box_files ids [vertex shape stand]) -> wreck
 	;the buildings made live, none yet, their parts drawn by the render, if
 	;any: their leaves as the library's, of each shape's mesh, (shape key),
 	;their instances' meshes with the vertex shader, vertex; a box, a shard
-	;or a plinth, of box_files; their meshes numbered from ids, a box's
-	;first, never one a wreck before had
-	(def this :render render :box_files box_files :mesh ids :vertex vertex :shape (ifn shape (# %0))
+	;or a plinth, of box_files; what stands of a mass far off with the
+	;vertex shader stand, (wreck-far-insts); their meshes numbered from ids,
+	;a box's first, never one a wreck before had
+	(def this :render render :box_files box_files :mesh ids :vertex vertex :shape (ifn shape (# %0)) :stand stand
+		:stand_far2 (* +tidy_far +tidy_far)
 		:world (defq world (Physics (doubles +double_0 +double_0 +double_0) +wreck_cell))
 		;each thing's record, by its number
 		:recs (list)
@@ -1067,8 +1111,17 @@
 							(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b))))
 					sboxes)
 				;the mass's box, its leaves' as they stand, out as far as a
-				;balcony or an awning, (:draws)
+				;balcony or an awning, (:draws); its footprint, foot, kind and
+				;hash, its storey and its bays' widths along x and z, as
+				;(box-faces) cuts them, and what stands of it far off,
+				;(wreck-far-insts), its mesh and whether to be made again
 				(push det (if lo (list (nums-sub lo +box_pad) (nums-add hi +box_pad))))
+				(bind '(x0 z0 x1 z1 y0 & kind h) m)
+				(bind '(storey bay) (storey-of kind))
+				(push det (doubles x0 z0 x1 z1 y0 kind h storey
+						(/ (- x1 x0) (max +double_1 (floor (+ (/ (- x1 x0) bay) +double_1/2))))
+						(/ (- z1 z0) (max +double_1 (floor (+ (/ (- z1 z0) bay) +double_1/2)))))
+					(list :nil :t))
 				(wreck-whole-stand this det mass -1 id (apply (const cat) srows) 6 (if lo (list lo hi))))
 			ms masses)
 		this)
@@ -1343,7 +1396,7 @@
 		;how far from the walker the debris at rest in its view is let go
 		;of, as far as the app draws the buildings round in full, and out
 		;of view half as far, nearer as (:effects) says
-		(def this :tidy_far far :tidy_behind (* far +double_1/2 (get :tidy_near this)))
+		(def this :tidy_far far :tidy_behind (* far +double_1/2 (get :tidy_near this)) :stand_far2 (* far far))
 		this)
 
 	(defmethod :tidy (x z way spread)
@@ -1405,19 +1458,27 @@
 				(get :plinths this))
 			(def this :plinths_box (if lo (list lo hi))))
 		(if (first (get :standing this)) (push out (list (get :mesh this) (first (get :standing this)) :nil (get :plinths_box this))))
-		;each mass's leaves as they stand, a storey changed shown again
+		;each mass's leaves as they stand, a storey changed shown again; or
+		;far off what stands of it, (wreck-far-insts)
+		(defq masses (get :masses this))
 		(each (lambda (det)
-				(defq d (!) rows (elem-get det 4))
-				(each (lambda (got) (unless got (wreck-show this d (!)) (elem-set rows (!) :t))) rows)
+				(defq d (!) rows (elem-get det 4) far (elem-get det 23))
+				(each (lambda (got) (unless got (wreck-show this d (!)) (elem-set rows (!) :t) (elem-set far 1 :t))) rows)
 				(bind '(& keys & & & & work meshes dirty &ignore) det)
 				(defq box (elem-get det 21))
-				(each (lambda (key)
-						(defq k (!))
-						(when (elem-get dirty k)
-							(elem-set meshes k (mesh_of (elem-get meshes k) (elem-get work k) vertex))
-							(elem-set dirty k :nil))
-						(if (defq m (elem-get meshes k)) (push out (list (shape key) m :t box))))
-					keys))
+				(cond
+					((wreck-mass-far? this box)
+						(when (second far)
+							(elem-set far 0 (mesh_of (first far) (wreck-far-insts this det (elem-get masses d)) (get :stand this)))
+							(elem-set far 1 :nil))
+						(if (first far) (push out (list (get :mesh this) (first far) :far box))))
+					((each (lambda (key)
+							(defq k (!))
+							(when (elem-get dirty k)
+								(elem-set meshes k (mesh_of (elem-get meshes k) (elem-get work k) vertex))
+								(elem-set dirty k :nil))
+							(if (defq m (elem-get meshes k)) (push out (list (shape key) m :t box))))
+						keys))))
 			(get :details this))
 		;the rubble's, each buffer made again as it changes
 		(. (get :rubble this) :each (lambda (key parts)
@@ -1457,16 +1518,18 @@
 		(def this :batches out)
 		this)
 
-	(defmethod :draws (vals pvals pics files box_files &optional seen)
-		; (. wreck :draws vals pvals pics files box_files [seen]) -> draws
+	(defmethod :draws (vals pvals pics files box_files stand_files &optional seen)
+		; (. wreck :draws vals pvals pics files box_files stand_files [seen]) -> draws
 		;this frame's batches as draws of the render, (:batches), each its
 		;mesh and its instances, a mesh's number or carried, the leaves with
-		;the shaders of files, the boxes of box_files; only those whose box
-		;(seen lo hi) says is seen, if it is given, and those of no box
+		;the shaders of files, the boxes of box_files, what stands far off of
+		;stand_files; only those whose box (seen lo hi) says is seen, if it
+		;is given, and those of no box
 		(defq out (list))
 		(each (lambda ((mesh inst leaf box))
 				(if (or (not seen) (not box) (seen (first box) (second box)))
-					(push out (list (list mesh inst) vals pvals pics (if leaf files box_files)))))
+					(push out (list (list mesh inst) vals pvals pics
+						(cond ((eql leaf :far) stand_files) (leaf files) (box_files))))))
 			(get :batches this))
 		out)
 

@@ -204,6 +204,9 @@
 	;be heard
 	box_files (list (cat *app_root* "box_vertex.shader") (cat *app_root* "building_lit.shader"))
 	box_sun_files (list (cat *app_root* "box_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	;what stands of a building broken far off, wreck.inc's (wreck-far-insts)
+	stand_files (list (cat *app_root* "stand_vertex.shader") (cat *app_root* "building_lit.shader"))
+	stand_sun_files (list (cat *app_root* "stand_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	wreck :nil wreck_ids 20000000 +aim_far (n2d 600)
 	;each block's masses and its buildings' numbers as a shot looks for
 	;them, (block-masses), and how far a shot looks on at a time, under a
@@ -689,7 +692,7 @@
 		(setq object_leaves (Fmap 101))
 		(if bad_had (. render :unmesh (+ city_ids (* +tiles +tiles)))))
 	(setq city_ids (if city_ids (+ city_ids +city_meshes) +mesh_city))
-	(setq wreck (Wreck render box_files wreck_ids (first leaf_files) (const leaf-mesh)) wreck_ids (+ wreck_ids +wreck_meshes))
+	(setq wreck (Wreck render box_files wreck_ids (first leaf_files) (const leaf-mesh) (first stand_files)) wreck_ids (+ wreck_ids +wreck_meshes))
 	;its rubble kept in view as far as the buildings round are drawn in
 	;full, the middle of the blocks +object_near either way, a block and
 	;a half
@@ -833,7 +836,7 @@
 	;off, let go in the hole, and if near the objects there, and what is
 	;broken; only those in the map, (sun-box?)
 	(defq vals (list (list 'sun_lens lens) (list 'hole hole))
-		out (. wreck :draws (list (list 'sun_lens lens)) '() '() leaf_sun_files box_sun_files (# (sun-box? lens %0 %1))))
+		out (. wreck :draws (list (list 'sun_lens lens)) '() '() leaf_sun_files box_sun_files stand_sun_files (# (sun-box? lens %0 %1))))
 	(each (lambda (got)
 			(when got
 				(bind '(lo hi) (city-buildings-box (!)))
@@ -1179,7 +1182,7 @@
 	(setq draws (cat draws (leaf-draws wvals pvals pics leaf_files sides eye)
 		(tree-draws wvals pvals pics leaf_files sides eye)))
 	;what is shot down, its lights out, and where a shot goes
-	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files))
+	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files stand_files))
 		aim_eye eye aim_way forward aim_right right aim_up up aim_wide spread_x)
 	(if flying (push draws (list (list (get :mesh wreck) flying) wvals pvals pics box_files)))
 	;the dust, over what is behind it
