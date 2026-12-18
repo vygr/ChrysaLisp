@@ -99,10 +99,14 @@ Stage 1, the ground of the city and the walk over it:
   longer and louder the more, to all of it. Two that
   meet are kicked apart at their corners, `(. mover :boxes)`, in VP, so a
   pile settles on its faces; one at rest a while sleeps, drawn with the
-  pieces still standing. Rubble far off is let go of, a few pieces each
-  half second, what lay on them woken: a piece, what a blast makes dust
-  of, at rest a 25th of the city's side from the walker, 51 m,
-  `(. wreck :tidy)`. The ground under the rubble ends at the city's edge:
+  pieces still standing. Rubble far off is let go of, what lay on it
+  woken, never seen to go: a piece, what a blast makes dust of, at rest
+  in the walker's view a quarter of the city's side from it, 320 m,
+  where it is a few pixels, out of its view a 64th, 20 m, a section
+  twice as far, let go of as it comes to rest, and those the walker
+  leaves or turns from a few a frame, a slice of those at rest looked at
+  each, `(. wreck :tidy)`; a patch, a storey or a mass fallen is kept,
+  the ruin to come back to and to fight among. The ground under the rubble ends at the city's edge:
   what is thrown out into the badlands falls into their hills, toxic
   sludge, and is gone 60 m down.
   The walker cannot pass through what stands: a ball round its body

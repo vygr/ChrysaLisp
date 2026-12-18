@@ -42,14 +42,18 @@
 ;neighbour; how far under its ground a thing is lost; how fast at most a
 ;broken piece tumbles; the side of a patch of a storey's sections, and
 ;the most a storey has that opens into them, not patches; how far from
-;the walker a leaf at rest is let go of, a 25th of the city's side, and
-;how many at most at a time, (:tidy), each the most, nearer and fewer as
-;(:effects) says
+;the walker a leaf at rest is let go of, in view a quarter of the city's
+;side, where it is a few pixels, out of view a 64th, a section at rest as
+;many times as far, how many at most at a time, (:tidy), each the most,
+;nearer and fewer as (:effects) says; how far out of the view's sides it
+;is still in it, as big as a leaf; and how many of those at rest are
+;looked at a time
 (defq +patch_side (n2d 8) +patch_least 12
-	+tidy_far (/ (* +city_half +double_2) (n2d 25))
+	+tidy_far (/ (* +city_half +double_2) (n2d 4)) +tidy_behind (/ (* +city_half +double_2) (n2d 64))
+	+tidy_section +double_2 +tidy_edge +double_4
 	;how far out of its box a mass's details stand, at most
 	+box_pad (doubles +double_2 +double_2 +double_2)
-	+tidy_most 8 +wreck_cell +double_4 +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
+	+tidy_most 4 +tidy_look 256 +wreck_cell +double_4 +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
 	+type_part 1 +type_ground 2 +type_whole 4
 	+gravity (doubles +double_0 (n2d -9.8) +double_0) +still_spin (doubles +double_0 +double_0 +double_0)
 	+blast_reach (n2d 7) +blast_break (n2d 0.5) +blast_shake (n2d 1.8) +blast_speed (n2d 18) +blast_lift (n2d 0.4)
@@ -432,6 +436,19 @@
 	(elem-set rec +rec_state :gone)
 	(. (get :world this) :remove thing))
 
+(defun wreck-far? (this thing rec)
+	; (wreck-far? this thing rec) -> :t | :nil
+	;is a leaf or a section further from the walker than one at rest is
+	;kept, a section the further, nearer if it is out of the walker's view
+	;across, (:tidy) (:effects)
+	(defq p (. (. (get :world this) :mover) :place thing) way (get :tidy_way this)
+		dx (- (first p) (get :tidy_x this)) dz (- (third p) (get :tidy_z this))
+		ahead (+ (* dx (first way)) (* dz (second way))))
+	(> (/ (vec-length (doubles dx dz)) (if (= (first rec) 5) +double_1 +tidy_section))
+		(if (and (> ahead (const (neg +tidy_edge)))
+				(<= (abs (- (* dx (second way)) (* dz (first way)))) (+ (* ahead (get :tidy_spread this)) +tidy_edge)))
+			(get :tidy_far this) (get :tidy_behind this))))
+
 (defun wreck-shatter (this at q dims vel blast)
 	; (wreck-shatter this at q dims vel blast)
 	;a pane burst into shards, the more the bigger, each flying from where
@@ -779,7 +796,8 @@
 		;walker is far, (:tidy)
 		:masses (list) :details (list) :dusted (list) :ids (list) :moving (list) :shakes (list) :shards (list) :loose (list)
 		;its effects, all of them, (:effects)
-		:shard_most +shard_most :tidy_far +tidy_far :tidy_most +tidy_most
+		:shard_most +shard_most :tidy_far +tidy_far :tidy_behind +tidy_behind :tidy_most +tidy_most :tidy_at 0
+			:tidy_x +double_0 :tidy_z +double_0 :tidy_way (doubles +double_0 +double_-1) :tidy_spread +double_1
 		;the clock, the ground's height of the last made live, this frame's
 		;batches, (mesh floats part), part :t for a part's mesh, else a box's
 		:now +double_0 :ground +double_0 :batches (list)
@@ -997,13 +1015,20 @@
 					(unless (wreck-break this thing :nil) (push (get :moving this) thing)))
 				broke)
 			(each (lambda (thing)
-					(defq rec (elem-get recs thing) spin (elem-get (get :spins mover) thing))
-					(elem-set spin 0 +double_0) (elem-set spin 1 +double_0) (elem-set spin 2 +double_0)
-					(. world :sleep thing)
-					(wreck-still this thing rec :tree)
-					;a leaf at rest, what a blast would make dust of, let go of
-					;when the walker is far
-					(if (= (first rec) 5) (push (get :loose this) thing)))
+					(defq rec (elem-get recs thing) small (<= 3 (first rec) 5))
+					(cond
+						;a leaf or a section at rest far from the walker let go
+						;of as it comes to rest, never asleep among the rubble
+						((and small (wreck-far? this thing rec))
+							(elem-set rec +rec_state :still)
+							(wreck-gone this thing rec))
+						(:t (defq spin (elem-get (get :spins mover) thing))
+							(elem-set spin 0 +double_0) (elem-set spin 1 +double_0) (elem-set spin 2 +double_0)
+							(. world :sleep thing)
+							(wreck-still this thing rec :tree)
+							;a leaf or a section at rest, let go of when the
+							;walker is far; what is bigger kept, the ruin
+							(if small (push (get :loose this) thing)))))
 				rested))
 		;the shaken, still again
 		(def this :shakes (filter (lambda ((thing until))
@@ -1032,27 +1057,35 @@
 		; (. wreck :effects shards near most) -> wreck
 		;how much of its effects: the most shards a pane bursts into, how
 		;near the debris at rest is let go of, a share of the furthest, 1
-		;as far, and how many at most at a time, (:tidy)
-		(def this :shard_most shards :tidy_far (* +tidy_far near) :tidy_most most)
+		;as far, in view and out of it, and how many at most at a time,
+		;(:tidy)
+		(def this :shard_most shards :tidy_far (* +tidy_far near) :tidy_behind (* +tidy_behind near) :tidy_most most)
 		this)
 
-	(defmethod :tidy (x z)
-		; (. wreck :tidy x z) -> count
+	(defmethod :tidy (x z way spread)
+		; (. wreck :tidy x z way spread) -> count
 		;the loose at rest let go of, so many at most, as if blasted to
-		;nothing, and what lay on them woken: a leaf further than so far
-		;from x z, as (:effects) says; those that have moved since they came
-		;to rest no longer looked at. How many
-		(defq recs (get :recs this) mover (. (get :world this) :mover) gone 0
-			most (get :tidy_most this) far (get :tidy_far this))
-		(def this :loose (filter (lambda (thing)
-				(defq rec (elem-get recs thing) p (. mover :place thing))
+		;nothing, and what lay on them woken: a leaf or a section further
+		;than so far from the walker at x z, as (:effects) says, nearer if
+		;it is out of its view across, way the doubles x z it faces, spread
+		;its view's either side at a distance of 1, (wreck-far?); those that
+		;have moved since they came to rest no longer looked at. Only so many looked at a call, the
+		;next so many the next, round them all, so the time it takes does
+		;not grow with them: one far as it comes to rest is let go of then,
+		;(:step), so these are those the walker has left. How many
+		(def this :tidy_x x :tidy_z z :tidy_way way :tidy_spread spread)
+		(defq recs (get :recs this) gone 0 most (get :tidy_most this) loose (get :loose this)
+			n (length loose) at (min (get :tidy_at this) n) end (min n (+ at +tidy_look))
+			kept (filter! (lambda (thing)
+				(defq rec (elem-get recs thing))
 				(cond
 					((nql (elem-get rec +rec_state) :still) :nil)
 					((>= gone most))
-					((> (vec-length (doubles (- (first p) x) (- (third p) z))) far)
-						(wreck-gone this thing rec) (++ gone) :nil)
+					((wreck-far? this thing rec) (wreck-gone this thing rec) (++ gone) :nil)
 					(:t)))
-			(get :loose this)))
+			loose at end))
+		(def this :loose (cat (slice loose 0 at) kept (slice loose end n))
+			:tidy_at (if (< end n) (+ at (length kept)) 0))
 		gone)
 
 	(defmethod :batches ()

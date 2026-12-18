@@ -86,8 +86,6 @@
 	;how long the farm is kept with nothing to do before it is let go of,
 	;in us: less than its children's orphan time, child.lisp
 	+farm_idle 10000000
-	;how often the small rubble far off is let go of, in seconds, (:tidy)
-	+tidy_every +double_1/2
 	;the meshes by their numbers: the sky, the moon, then the city's from
 	;+mesh_city,
 	;+city_meshes a city, its tiles and its badlands last, and the far
@@ -152,7 +150,7 @@
 	;phases of its ground's waves; the farm making its meshes, :nil when it
 	;has been let go of, and when it last had work; when the small rubble
 	;far off was last let go of
-	city_pic :nil waves :nil jobs :nil jobs_at 0 tidy_at +double_0
+	city_pic :nil waves :nil jobs :nil jobs_at 0
 	;the walker: where it is, the way its legs face and its body, and how far
 	;up it looks, 0 north, a turn to the right more; how fast it walks, how
 	;far through its steps; who walks and who aims, :auto the autopilot
@@ -186,10 +184,10 @@
 	;the CPU's rungs, the effects only, never the battle, each (dust shards
 	;near tidy): the share of the dust's specks, the most shards a pane
 	;bursts into, how near debris at rest is let go of, a share of the
-	;furthest, and how many at most at a time; rung 0 all of them, the last
+	;furthest, and how many at most a frame; rung 0 all of them, the last
 	;the least, a slow machine's, to be tuned
-	cpu_rungs (list (list +double_1 10 +double_1 8) (list (const (n2d 0.65)) 6 (const (n2d 0.75)) 8)
-		(list (const (n2d 0.35)) 3 +double_1/2 16) (list +double_1/5 1 (const (n2d 0.35)) 16))
+	cpu_rungs (list (list +double_1 10 +double_1 4) (list (const (n2d 0.65)) 6 (const (n2d 0.75)) 4)
+		(list (const (n2d 0.35)) 3 +double_1/2 8) (list +double_1/5 1 (const (n2d 0.35)) 8))
 	music :nil music_on :t
 	*config* :nil +config_version 101 +config_file (cat (get :home *env*) "armour.tre")
 	;what is shot down, wreck.inc: its parts' shaders, as seen and in the
@@ -935,10 +933,9 @@
 	;broken is drawn of its sub-objects the frame it is let go
 	(defq flying (bolts-fly))
 	(.-> wreck (:step dt seconds) (:batches))
-	;the small rubble far off let go of, now and then
-	(when (> (- seconds tidy_at) +tidy_every)
-		(setq tidy_at seconds)
-		(. wreck :tidy wx wz))
+	;the small rubble far off let go of, a few of it a frame, nearer out of
+	;the walker's view
+	(. wreck :tidy wx wz (doubles (sin body) (neg (cos body))) (view-spread +spread_y (first size) (second size)))
 	(each (lambda ((at size vel)) (dust-puff at size vel seconds)) (. wreck :dusted))
 	;the rubble's crunching written ahead of what is heard
 	(. rubble :feed)
