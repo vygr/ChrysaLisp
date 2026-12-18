@@ -42,15 +42,16 @@
 ;neighbour; how far under its ground a thing is lost; how fast at most a
 ;broken piece tumbles; the side of a patch of a storey's sections, and
 ;the most a storey has that opens into them, not patches; how far from
-;the walker a leaf at rest is let go of, in view a 6th of the city's
-;side, where it is a few pixels, out of view half as far, so what is
-;thrown aside is not missed as the walker turns, a section at rest as
+;the walker a leaf at rest is let go of, in view an 8th of the city's
+;side till the app says, (:sweep), where it is a few pixels, out of view
+;half as far, so what is thrown aside is not missed as the walker turns,
+;a section at rest as
 ;many times as far, how many at most at a time, (:tidy), each the most,
 ;out of view nearer and fewer as (:effects) says; how much wider than the
 ;view it is taken to be, and how far out of its sides it is still in it,
 ;as big as a leaf; and how many of those at rest are looked at a time
 (defq +patch_side (n2d 8) +patch_least 12
-	+tidy_far (/ (* +city_half +double_2) (n2d 6)) +tidy_behind (/ (* +city_half +double_2) (n2d 12))
+	+tidy_far (/ (* +city_half +double_2) (n2d 8))
 	+tidy_section +double_2 +tidy_wider (n2d 1.5) +tidy_edge +double_4
 	;how far out of its box a mass's details stand, at most
 	+box_pad (doubles +double_2 +double_2 +double_2)
@@ -476,7 +477,7 @@
 	(> (/ (vec-length (doubles dx dz)) (if (= (first rec) 5) +double_1 +tidy_section))
 		(if (and (> ahead (const (neg +tidy_edge)))
 				(<= (abs (- (* dx (second way)) (* dz (first way)))) (+ (* ahead (get :tidy_spread this) +tidy_wider) +tidy_edge)))
-			+tidy_far (get :tidy_behind this))))
+			(get :tidy_far this) (get :tidy_behind this))))
 
 (defun wreck-shatter (this at q dims vel blast)
 	; (wreck-shatter this at q dims vel blast)
@@ -883,7 +884,8 @@
 		;walker is far, (:tidy)
 		:masses (list) :details (list) :dusted (list) :ids (list) :moving (list) :shakes (list) :shards (list) :loose (list)
 		;its effects, all of them, (:effects)
-		:shard_most +shard_most :tidy_behind +tidy_behind :tidy_most +tidy_most :tidy_at 0
+		:shard_most +shard_most :tidy_far +tidy_far :tidy_behind (* +tidy_far +double_1/2) :tidy_near +double_1
+			:tidy_most +tidy_most :tidy_at 0
 			:tidy_x +double_0 :tidy_z +double_0 :tidy_way (doubles +double_0 +double_-1) :tidy_spread +double_1
 		;the clock, the ground's height of the last made live, this frame's
 		;batches, (mesh floats part), part :t for a part's mesh, else a box's
@@ -1153,7 +1155,16 @@
 		;near the debris at rest out of the walker's view is let go of, a
 		;share of the furthest, 1 as far, and how many at most at a time,
 		;(:tidy); in view always as far, so none is seen to go
-		(def this :shard_most shards :tidy_behind (* +tidy_behind near) :tidy_most most)
+		(def this :shard_most shards :tidy_near near :tidy_most most
+			:tidy_behind (* (get :tidy_far this) +double_1/2 near))
+		this)
+
+	(defmethod :sweep (far)
+		; (. wreck :sweep far) -> wreck
+		;how far from the walker the debris at rest in its view is let go
+		;of, as far as the app draws the buildings round in full, and out
+		;of view half as far, nearer as (:effects) says
+		(def this :tidy_far far :tidy_behind (* far +double_1/2 (get :tidy_near this)))
 		this)
 
 	(defmethod :tidy (x z way spread)

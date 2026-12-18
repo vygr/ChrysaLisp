@@ -105,8 +105,8 @@ Stage 1, the ground of the city and the walk over it:
   topples as its turns, not of its true inertia, would not let it, and
   none is left standing on an edge. Rubble far off is let go of, what lay on it
   woken, never seen to go: a piece, what a blast makes dust of, at rest
-  in the walker's view a 6th of the city's side from it, 213 m,
-  where it is a few pixels, out of its view, half as wide again, half
+  in the walker's view as far as the buildings round are drawn in
+  full, a block and a half, 192 m, where it is a few pixels, out of its view, half as wide again, half
   as far, a section twice as far, let go of as it comes to rest,
   and those the walker leaves or turns from a few a frame, a slice of
   those at rest looked at each, `(. wreck :tidy)`; a patch, a storey or

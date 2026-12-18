@@ -591,6 +591,10 @@
 		(if bad_had (. render :unmesh (+ city_ids (* +tiles +tiles)))))
 	(setq city_ids (if city_ids (+ city_ids +city_meshes) +mesh_city))
 	(setq wreck (Wreck render box_files wreck_ids (first leaf_files) (const leaf-mesh)) wreck_ids (+ wreck_ids +wreck_meshes))
+	;its rubble kept in view as far as the buildings round are drawn in
+	;full, the middle of the blocks +object_near either way, a block and
+	;a half
+	(. wreck :sweep (const (* (+ (n2d +object_near) +double_1/2) +block)))
 	(effects-set)
 	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed)
 		city_pic (city-map) waves (apply (const doubles) (elem-get plan 4))
