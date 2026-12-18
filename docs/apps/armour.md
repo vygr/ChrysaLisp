@@ -100,10 +100,11 @@ Stage 1, the ground of the city and the walk over it:
   meet are kicked apart at their corners, `(. mover :boxes)`, in VP, so a
   pile settles on its faces; one at rest a while sleeps, drawn with the
   pieces still standing. A section or a piece slowed on the ground but
-  leaning more than 3 degrees is turned over toward lying flat, the
-  faster the more it leans, and not let rest till it does, so it
+  leaning more than 3 degrees is turned over toward lying flat on its
+  largest face, unless it is near enough a cube, the faster the more it
+  leans, and not let rest till it does, or till it has moved 12 s, so it
   topples as its turns, not of its true inertia, would not let it, and
-  none is left standing on an edge. Rubble far off is let go of, what lay on it
+  none is left standing on an edge or an end. Rubble far off is let go of, what lay on it
   woken, never seen to go: a piece, what a blast makes dust of, at rest
   in the walker's view as far as the buildings round are drawn in
   full, a block and a half, 192 m, where it is a few pixels, out of its view, half as wide again, half

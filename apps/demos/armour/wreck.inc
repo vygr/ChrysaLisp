@@ -72,8 +72,10 @@
 	;kerb's and more, for it to be on the ground and topple flat, (wreck-lean);
 	;how far it may lean and rest, in radians, 3 degrees, more than the
 	;ground slopes; how fast it is turned over for each radian it leans,
-	;a second, and how fast at most
+	;a second, and how fast at most; how much thicker than it is thin a
+	;thing is that is laid on its largest face, not its nearest
 	+flat_near (n2d 0.3) +topple_from (n2d 0.052) +topple_rate +double_4 +topple_most +double_2
+	+topple_thick (n2d 1.25)
 	+ground_deep +double_5 +plinth_near +double_5 +sunk_up (n2d 0.3)
 	+break_turn +double_1 +strike_turn +double_1/2
 	+settle_most (n2d 6) +settle_speed +double_2 +unsettle_deep 1
@@ -453,7 +455,9 @@
 	;a section or a leaf slowed on the ground, its lowest corner near it,
 	;leaning more than it may rest: how far, and the way to turn it about
 	;to bring the axis of its box nearest up to up, so it topples flat as
-	;its turns, not of its true inertia, would not; :nil if not
+	;its turns, not of its true inertia, would not, or if that is a deal
+	;longer than its thinnest, that to lie on its largest face, never
+	;left standing on an end; :nil if not
 	(when (<= 3 (first rec) 5)
 		(defq p (. (. (get :world this) :mover) :place thing)
 			axes (quat-axes (slice (elem-get (get :spins (. (get :world this) :mover)) thing) 3 7))
@@ -462,7 +466,9 @@
 				(* (abs (third ups)) (third half))))
 		(when (< (- (second p) reach (city-height (get :plan this) (first p) (third p))) +flat_near)
 			(defq i (reduce (# (if (> (abs (elem-get ups %1)) (abs (elem-get ups %0))) %1 %0)) '(1 2) 0)
-				c (elem-get ups i) a (if (< c +double_0) (nums-scale (elem-get axes i) +double_-1) (elem-get axes i)))
+				thin (reduce (# (if (< (elem-get half %1) (elem-get half %0)) %1 %0)) '(1 2) 0))
+			(if (> (elem-get half i) (* (elem-get half thin) +topple_thick)) (setq i thin))
+			(defq c (elem-get ups i) a (if (< c +double_0) (nums-scale (elem-get axes i) +double_-1) (elem-get axes i)))
 			(when (< (abs c) (const (cos +topple_from)))
 				(list (acos (abs c)) (vec-norm (vec-cross-3d a (const (doubles +double_0 +double_1 +double_0)))))))))
 
@@ -1089,17 +1095,19 @@
 					(cond
 						((> jolt (if (= (first rec) 5) +break_piece +break_section)) (push broke thing))
 						((< (second (. mover :place thing)) lost) (wreck-gone this thing rec))
-						;moving a long while and slow, rocking or rolling on a pile
-						;that holds it, settled where it is
-						((and (> (- now (elem-get rec +rec_moved)) +settle_most) (< (vec-length v) +settle_speed))
-							(push rested thing))
 						;slowed on the ground leaning, turned over toward lying
-						;flat, not at rest till it does
-						((and (< (vec-length v) +rest_speed) (defq lean (wreck-lean this thing rec)))
+						;flat, not at rest till it does, or till it has been
+						;moving twice as long as a thing rocking is let
+						((and (< (vec-length v) +rest_speed) (< (- now (elem-get rec +rec_moved)) (* +settle_most +double_2))
+								(defq lean (wreck-lean this thing rec)))
 							(bind '(angle way) lean)
 							(defq spin (elem-get (get :spins mover) thing) w (min +topple_most (* angle +topple_rate)))
 							(elem-set spin 0 (* (first way) w)) (elem-set spin 1 (* (second way) w)) (elem-set spin 2 (* (third way) w))
 							(elem-set rec +rec_rest +double_0) (push going thing))
+						;moving a long while and slow, rocking or rolling on a pile
+						;that holds it, settled where it is
+						((and (> (- now (elem-get rec +rec_moved)) +settle_most) (< (vec-length v) +settle_speed))
+							(push rested thing))
 						((< (vec-length v) +rest_speed)
 							(elem-set rec +rec_rest (+ (elem-get rec +rec_rest) dt))
 							(if (and (> (elem-get rec +rec_rest) +rest_for) (wreck-held? this thing rec)) (push rested thing) (push going thing)))
