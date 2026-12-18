@@ -21,6 +21,7 @@
 (import "./jobs.inc")
 (import "./wreck.inc")
 (import "./damage.inc")
+(import "./trees.inc")
 
 ;A walking machine in a city made from the name typed, its seed, city.inc:
 ;its blocks and roads a tile at a time by a farm of children, the nearest
@@ -210,6 +211,11 @@
 	leaf_files (list (cat *app_root* "leaf_vertex.shader") (cat *app_root* "building_lit.shader"))
 	leaf_sun_files (list (cat *app_root* "leaf_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	object_leaves (Fmap 101) leaf_meshes (Fmap 101) leaf_next 10000000 block_leaves (Fmap 31) +leaf_group 0
+	;the city's trees, trees.inc, each tile's (draws lo hi bufs dirty), its
+	;shapes' instances each one mesh, bufs each (key insts mesh); each
+	;tree's tile and instances, by its number, and a stump's height, its
+	;trunk's size up from its foot sunk in the ground
+	tree_tiles (list) tree_parts (Fmap 101) +stump_size (n2f (+ +tree_sink +stump_high))
 	;the view a shot is aimed by, as the last frame had it: the eye, its
 	;way, its right and up, and how wide and high the frame is at a
 	;distance of 1
@@ -223,6 +229,9 @@
 	;most, how big, how little gravity pulls them and the least pixels one
 	;is across
 	dust :nil +mesh_dust 2 dust_files (list +particle_reversed_vertex (cat *app_root* "dust_lit.shader"))
+	;the dust's colours, of concrete and plaster, and of a tree's leaves,
+	;each its own specks
+	leaf_dust :nil +dust_grey (doubles (n2d 0.78) (n2d 0.75) (n2d 0.7)) +dust_green (doubles (n2d 0.2) (n2d 0.32) (n2d 0.1))
 	+dust_life (n2d 2.2) +dust_specks (n2d 14) +dust_least 6 +dust_throw (n2d 3.5) +dust_size (n2d 0.45)
 	dust_specks +dust_specks dust_least +dust_least
 	+dust_fall (doubles +double_0 (n2d -0.6) +double_0) +dust_pixels +double_2
@@ -396,7 +405,7 @@
 	;one mesh, and the box of them all
 	(defq groups (Fmap 101) keys (list) lo :nil hi :nil)
 	(each (lambda ((b objects))
-			(each (lambda ((n olo ohi _))
+			(each (lambda ((n olo ohi &))
 					(setq lo (if lo (nums-min lo olo) olo) hi (if hi (nums-max hi ohi) ohi))
 					(when (defq got (. object_leaves :find (object-key b n)))
 						(bind '(ks counts insts) got)
@@ -444,15 +453,77 @@
 				(leaf-forget g)
 				(. block_leaves :insert g (leaf-block members))))
 		shown)
-	(. block_leaves :each (lambda (g _) (unless (find g shown) (push gone g))))
+	(. block_leaves :each (lambda (g &) (unless (find g shown) (push gone g))))
 	(each (const leaf-forget) gone))
+
+(defun tree-meshes (tile)
+	; (tree-meshes tile)
+	;a tile's trees' instances made into meshes again, their last let go
+	;of, and its draws of them
+	(bind '(& & & bufs &ignore) tile)
+	(elem-set tile 0 (map (lambda (buf)
+			(bind '(key insts old) buf)
+			(if old (. render :unmesh old))
+			(defq id leaf_next)
+			(setq leaf_next (inc leaf_next))
+			(. render :mesh id insts (first leaf_files))
+			(elem-set buf 2 id)
+			(list (leaf-mesh key) id))
+		bufs))
+	(elem-set tile 4 :nil))
+
+(defun trees-set ()
+	;the city's trees, the last's let go of, each tile's shapes' instances
+	;one mesh each, each tree planted in the wreck, standing till felled
+	(each (lambda ((& & & bufs &ignore)) (each (# (. render :unmesh (third %0))) bufs)) tree_tiles)
+	(setq tree_tiles (list) tree_parts (Fmap 101))
+	(defq n 0)
+	(times (* +tiles +tiles)
+		(when (defq got (city-trees plan (!)))
+			(bind '(groups lo hi trees) got)
+			(defq tile (list :nil lo hi (map (lambda ((key insts)) (list key insts :nil)) groups) :nil))
+			(tree-meshes tile)
+			(push tree_tiles tile)
+			(each (lambda (parts)
+					(. tree_parts :insert n (list tile parts))
+					(. wreck :plant plan n parts)
+					(++ n))
+				trees))))
+
+(defun trees-felled ()
+	;the trees felled since last, (. wreck :felled): each its stump left,
+	;the rest of it gone from its tile's instances, each tile changed made
+	;into meshes again
+	(each (lambda (id)
+			(bind '(tile parts) (. tree_parts :find id))
+			(. tree_parts :erase id)
+			(each (lambda ((key at &))
+					(defq insts (second (some (# (if (eql (first %0) key) %0)) (elem-get tile 3))) i (+ (* at +leaf_inst) +inst_size))
+					(cond
+						((= (!) 0) (elem-set insts (inc i) +stump_size))
+						(:t (elem-set insts i +float_0) (elem-set insts (inc i) +float_0) (elem-set insts (+ i 2) +float_0))))
+				parts)
+			(elem-set tile 4 :t))
+		(. wreck :felled))
+	(each (lambda (tile) (if (elem-get tile 4) (tree-meshes tile))) tree_tiles))
+
+(defun tree-draws (vals pvals pics files &optional sides eye lens)
+	; (tree-draws vals pvals pics files [sides eye lens]) -> draws
+	;the trees' draws, with those shaders, those in view if sides, in a
+	;sun's map's if lens, (sun-box?)
+	(defq out (list))
+	(each (lambda ((draws lo hi &ignore))
+			(and (or (not sides) (view-box? sides eye lo hi)) (or (not lens) (sun-box? lens lo hi))
+				(each (# (push out (list %0 vals pvals pics files))) draws)))
+		tree_tiles)
+	out)
 
 (defun leaf-draws (vals pvals pics files &optional sides eye lens)
 	; (leaf-draws vals pvals pics files [sides eye lens]) -> draws
 	;the near blocks' draws of leaves, with those shaders, those in view
 	;if sides, in a sun's map's if lens, (sun-box?)
 	(defq out (list))
-	(. block_leaves :each (lambda (_ (_ draws lo hi))
+	(. block_leaves :each (lambda (& (& draws lo hi))
 		(and lo (or (not sides) (view-box? sides eye lo hi)) (or (not lens) (sun-box? lens lo hi))
 			(each (# (push out (list %0 vals pvals pics files))) draws))))
 	out)
@@ -477,7 +548,7 @@
 					(:t (and (<= bi0 bi bi1) (<= bj0 bj bj1) (setq all :nil))
 						(unless got
 							(defq left 0)
-							(each (lambda (_)
+							(each (lambda (&)
 									(unless (broken? b (!))
 										(setq left (inc left))
 										(push asks (setf-> (str-alloc +city_job_size) (+city_job_seed seed)
@@ -485,7 +556,7 @@
 								(parts-ids plan b))
 							(elem-set nears b (list left (list)))))))
 			(when (and got (or (< bi (- bi0 +object_keep)) (> bi (+ bi1 +object_keep)) (< bj (- bj0 +object_keep)) (> bj (+ bj1 +object_keep))))
-				(each (lambda ((n _ _ id)) (object-forget b n) (. wreck :unwhole id)) (second got))
+				(each (lambda ((n & & id)) (object-forget b n) (. wreck :unwhole id)) (second got))
 				(elem-set nears b :nil)))
 		(list nears))
 	(when (nempty? asks) (jobs-open) (. jobs :add asks) (jobs-order))
@@ -512,7 +583,7 @@
 		(elem-set got 0 (dec (first got)))
 		(unless (broken? b n)
 			(defq id (elem-get (parts-ids plan b) n) lo :nil hi :nil)
-			(each (lambda ((x0 z0 x1 z1 _ y1 &ignore))
+			(each (lambda ((x0 z0 x1 z1 & y1 &ignore))
 					(setq lo (if lo (doubles (min (first lo) x0) (neg +wave_high) (min (third lo) z0)) (doubles x0 (neg +wave_high) z0))
 						hi (if hi (doubles (max (first hi) x1) (max (second hi) y1) (max (third hi) z1)) (doubles x1 y1 z1))))
 				(filter (# (= (elem-get %0 7) id)) (city-masses plan (% b +blocks) (/ b +blocks))))
@@ -526,7 +597,7 @@
 (defun tile-ask (t)
 	; (tile-ask t) -> str
 	;the job of tile t's buildings as seen far off, but those broken
-	(defq gone (map (const first) (filter (lambda ((_ b _))
+	(defq gone (map (const first) (filter (lambda ((& b &))
 			(and (= (/ (% b +blocks) +tile_blocks) (% t +tiles)) (= (/ (/ b +blocks) +tile_blocks) (/ t +tiles))))
 		broken)))
 	(cat (setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num (+ +build_job t)))
@@ -565,7 +636,7 @@
 	;the plan as a picture for the glass to see the streets by: its first
 	;row the lanes of each line across x, its second those across z, then a
 	;row of blocks a row, each its ground's kind, each in 16 steps of grey
-	(bind '(lanes_x lanes_z _ grounds _ _) plan)
+	(bind '(lanes_x lanes_z & grounds &ignore) plan)
 	(defq c (Canvas (inc +blocks) (+ +blocks 2) 1)
 		put (lambda (x y v) (. c :set_color (+ 0xff000000 (* (* v 16) 0x10101))) (. c :plot x y)))
 	(each (lambda (v) (put (!) 0 v)) lanes_x)
@@ -591,7 +662,7 @@
 		(each (lambda (got) (if got (. render :unmesh (+ city_ids (!))))) had)
 		(each (lambda (got) (if got (. render :unmesh got))) built)
 		(defq gone (list))
-		(. block_leaves :each (lambda (b _) (push gone b)))
+		(. block_leaves :each (lambda (b &) (push gone b)))
 		(each (const leaf-forget) gone)
 		(setq object_leaves (Fmap 101))
 		(if bad_had (. render :unmesh (+ city_ids (* +tiles +tiles)))))
@@ -604,7 +675,9 @@
 	(setq damage (Damage))
 	(effects-set)
 	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed)
-		city_pic (city-map) waves (apply (const doubles) (elem-get plan 4))
+		city_pic (city-map) waves (apply (const doubles) (elem-get plan 4)))
+	(trees-set)
+	(setq
 		had (map! (const (lambda () :nil)) '() 0 (* +tiles +tiles)) built (cat had) bad_had :nil
 		nears (map! (const (lambda () :nil)) '() 0 (* +blocks +blocks)) near_shown :nil
 		tree_shots (list) broken (list))
@@ -745,7 +818,7 @@
 				(if (sun-box? lens lo hi) (push out (list got vals '() '() sun_files)))))
 		built)
 	(if near (setq out (cat out (leaf-draws (list (list 'sun_lens lens)) '() '() leaf_sun_files :nil :nil lens))))
-	out)
+	(cat out (tree-draws (list (list 'sun_lens lens)) '() '() leaf_sun_files :nil :nil lens)))
 
 (defun sun-passes (eye forward hole)
 	; (sun-passes eye forward hole) -> passes
@@ -794,17 +867,17 @@
 		(push bolts (list from to (vec-norm (nums-sub to from)) (pii-time) (if hit (second hit)) +double_0))
 		(if beam_sounds (audio-play-rpc (elem-get beam_sounds (random (length beam_sounds))) (* gun -60) (const (n2d 0.6))))))
 
-(defun dust-puff (at size vel seconds)
-	; (dust-puff at size vel seconds)
+(defun dust-puff (at size vel seconds &optional leafy)
+	; (dust-puff at size vel seconds [leafy])
 	;a part blasted out of being: a puff of dust where it was, the more
-	;the bigger it was, going on as it went, thrown out each its own way;
-	;as many as the CPU's rung says, (effects-set)
+	;the bigger it was, going on as it went, thrown out each its own way,
+	;green if leafy; as many as the CPU's rung says, (effects-set)
 	(defq pieces (list))
 	(times (max dust_least (n2i (* size dust_specks)))
 		(push pieces (particle-piece at
 			(nums-add (nums-scale vel +double_1/4) (nums-scale (rnd-way) (* +dust_throw (rnd-unit))))
 			(rnd-way) +double_0 (* +dust_size (+ +double_1/2 (rnd-unit))) seconds)))
-	(. dust :add 0 seconds pieces))
+	(. (if leafy leaf_dust dust) :add 0 seconds pieces))
 
 (defun rubble-grain (long rise die loud pan)
 	;a grain of the rubble's recording as long as long, from a place in it
@@ -869,7 +942,7 @@
 	;once they come, (tree-come)
 	(cond
 		((and best (not (. wreck :live? (third best))))
-			(bind '(b n _) best)
+			(bind '(b n &ignore) best)
 			(defq k (+ +tree_job (* b +tree_block) n))
 			(unless (some (# (= (first %0) k)) tree_shots)
 				(jobs-open)
@@ -884,12 +957,16 @@
 	(hit-at to best))
 
 (defun walk-crash (seconds)
-	;what stands ahead of the walker pushed through, slowly, broken where it
+	;a tree ahead of the walker pushed over, (. wreck :fell); what stands
+	;ahead of it pushed through, slowly, broken where it
 	;is met, a building still one object as a bolt breaks it, its rubble heard;
 	;rubble passed through, (. wreck :crash)
 	(unless (= speed +double_0)
 		(defq ahead (if (< speed +double_0) (neg +crash_ahead) +crash_ahead) gx (sin legs) gz (neg (cos legs))
 			at (doubles (+ wx (* gx ahead)) (+ (city-height plan wx wz) +crash_high) (+ wz (* gz ahead))))
+		;a tree walked into felled, pushed over the way the walker goes
+		(defq back (if (< speed +double_0) +double_-1 +double_1))
+		(. wreck :fell at +crash_reach (doubles (* gx back) +double_0 (* gz back)))
 		(when (defq met (. wreck :crash at +crash_reach))
 			(setq speed (max (neg +crash_speed) (min +crash_speed speed)))
 			;the thud of its first meeting a building whole, and its rubble
@@ -957,14 +1034,16 @@
 	;broken is drawn of its sub-objects the frame it is let go
 	(defq flying (bolts-fly))
 	(.-> wreck (:step dt seconds) (:batches))
+	;the trees felled, their stumps left
+	(trees-felled)
 	;the small rubble far off let go of, a few of it a frame, nearer out of
 	;the walker's view
 	(. wreck :tidy wx wz (doubles (sin body) (neg (cos body))) (view-spread +spread_y (first size) (second size)))
 	;what is blasted to dust puffed, its grit left on the ground if it was
 	;near it, and the grit of the rubble swept
-	(each (lambda ((at size vel))
-			(dust-puff at size vel seconds)
-			(if (< (- (second at) (city-height plan (first at) (third at))) +grit_high)
+	(each (lambda ((at size vel leafy))
+			(dust-puff at size vel seconds leafy)
+			(and (not leafy) (< (- (second at) (city-height plan (first at) (third at))) +grit_high)
 				(. damage :grit (first at) (third at) size)))
 		(. wreck :dusted))
 	(each (lambda ((x z size)) (. damage :grit x z size)) (. wreck :swept))
@@ -1031,16 +1110,18 @@
 				(if (view-box? sides eye lo hi) (push draws (list got bvals pvals pics *built_files*)))))
 		built)
 	;the buildings of the blocks round as objects, their leaves
-	(setq draws (cat draws (leaf-draws wvals pvals pics leaf_files sides eye)))
+	(setq draws (cat draws (leaf-draws wvals pvals pics leaf_files sides eye)
+		(tree-draws wvals pvals pics leaf_files sides eye)))
 	;what is shot down, its lights out, and where a shot goes
 	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files))
 		aim_eye eye aim_way forward aim_right right aim_up up aim_wide spread_x)
 	(if flying (push draws (list (list (get :mesh wreck) flying) wvals pvals pics box_files)))
 	;the dust, over what is behind it
-	(setq draws (cat draws (. dust :draws seconds
-		(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel)
+	(defq dvals (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel)
 			(list 'pixels +dust_pixels) (list 'gravity +dust_fall))
-		(list (list 'sun sun) (list 'daylight daylight) (list 'above above)) '() dust_files)))
+		dpvals (list (list 'sun sun) (list 'daylight daylight) (list 'above above)))
+	(setq draws (cat draws (. dust :draws seconds dvals (cat dpvals (list (list 'dust +dust_grey))) '() dust_files)
+		(. leaf_dust :draws seconds dvals (cat dpvals (list (list 'dust +dust_green))) '() dust_files)))
 	(def render :clear (argb haze))
 	(sub-frames-frame render (cat draws
 		;the moon, the eye's way to it the same however far the eye goes, as
@@ -1185,7 +1266,7 @@
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
 	(. render :mesh +mesh_dust (particle-speck-mesh) +particle_reversed_vertex)
-	(setq dust (Particles (list +mesh_dust) +dust_life))
+	(setq dust (Particles (list +mesh_dust) +dust_life) leaf_dust (Particles (list +mesh_dust) +dust_life))
 	(setq sun_blank (shader-strip-picture (.-> (Canvas 1 1 1) (:fill +argb_black) (:swap +swap_write))))
 	(config-load)
 	;the ladders, the CPU's of the effects, the GPU's of the sub-frames,

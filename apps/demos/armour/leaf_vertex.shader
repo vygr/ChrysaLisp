@@ -33,6 +33,8 @@
 (definstance :vec4 at turn size start own)
 
 (defvarying :vec3 place facing sun_at near_at close_at)
+;where it is as it stood, so a pattern on it moves and turns with it
+(defvarying :vec3 stood)
 (defvarying :vec4 marks)
 (defvarying :float apart far)
 
@@ -41,7 +43,7 @@
 		n (normalize (quat-turn turn (/ normal (max (:xyz size) (vec3 0.0001)))))
 		k (:x mark))
 	(if (< k 0.5) (setq k (:w size)))
-	(setq place world facing n apart away far (length (- world eye))
+	(setq place world stood (+ (:xyz start) p) facing n apart away far (length (- world eye))
 		marks (vec4 k (leaf-mark (:y mark) l p (:xyz start) (:x own) (:z own))
 			(leaf-mark (:z mark) l p (:xyz start) (:y own) (:w own)) (:w at))
 		sun_at (:xyz (* sun_lens (vec4 (+ world (* n sun_push)) 1.0)))

@@ -33,6 +33,8 @@
 (definstance :vec4 at turn dims off)
 
 (defvarying :vec3 place facing sun_at near_at close_at)
+;where it is as it stood, so a pattern on it moves and turns with it
+(defvarying :vec3 stood)
 (defvarying :vec4 marks)
 (defvarying :float apart far)
 
@@ -44,7 +46,7 @@
 	(if (> k 21.5)
 		(if (< k 29.5)
 			(setq along (+ (:z off) (* (:x across) 0.999)) high (+ (:w off) (* (:y across) 0.999)))))
-	(setq place world facing n marks (vec4 k along high (:w at)) apart 0.0 far (length (- world eye))
+	(setq place world stood world facing n marks (vec4 k along high (:w at)) apart 0.0 far (length (- world eye))
 		sun_at (:xyz (* sun_lens (vec4 (+ world (* n sun_push)) 1.0)))
 		near_at (:xyz (* near_lens (vec4 (+ world (* n near_push)) 1.0)))
 		close_at (:xyz (* close_lens (vec4 (+ world (* n close_push)) 1.0))))

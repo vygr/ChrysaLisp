@@ -89,7 +89,7 @@
 (defun parts-face-turn (fc)
 	; (parts-face-turn fc) -> quaternion
 	;the turn of a wall's face, (face-of): along it, up, and out
-	(bind '(_ _ tx tz nx nz _) fc)
+	(bind '(& & tx tz nx nz &ignore) fc)
 	(quat-axes-turn (doubles tx +double_0 tz) (const (doubles +double_0 +double_1 +double_0)) (doubles nx +double_0 nz)))
 
 (defun parts-box-leaf (name x0 y0 z0 x1 y1 z1 kind id)
@@ -229,13 +229,13 @@
 	;glass, or its door. A face's walls stop short of its far corner by
 	;their depth, where the next face's start, so no two are in each other
 	(bind '(x0 z0 x1 z1 y0 y1 kind id) m)
-	(bind '(_ _ _ _ _ _ r _ _ _ _ _ _ _ _ offs perim) frame)
+	(bind '(& & & & & & r & & & & & & & & offs perim) frame)
 	(defq k (n2i kind) ir (neg r) all '(:front :back :left :right :top :bottom) inner '(:back :left :right :top :bottom)
 		wall (case k (11 +wall_panel) (12 +wall_brick) (13 +wall_render) (14 +wall_clad) (:t +wall_ruin))
 		frame_kind (if (= k 11) +kind_frame_dark +kind_frame_light)
 		fcs (map (# (face-of %0)) (list (list x0 z1 x1 z1 +double_0 +double_1) (list x1 z1 x1 z0 +double_1 +double_0)
 			(list x1 z0 x0 z0 +double_0 +double_-1) (list x0 z0 x0 z1 +double_-1 +double_0))))
-	(each (lambda ((_ part storey shop door _ _ at) leaves)
+	(each (lambda ((& part storey shop door & & at) leaves)
 			;the system let breathe as a tree is made, a cell at a time
 			(task-slice)
 			(bind '(cs0 cy0 ci cj) at)
@@ -276,9 +276,9 @@
 	; (parts-floors m frame slabs sections)
 	;the leaves of each bay square of a building's floors, (city-live): its
 	;slab in pieces, +slab_pieces either way, the top floor's its roof
-	(bind '(_ _ _ _ _ _ _ _ _ ni nj floors &ignore) frame)
+	(bind '(& & & & & & & & & ni nj floors &ignore) frame)
 	(defq id (elem-get m 7) roof (* ni nj (dec floors)))
-	(each (lambda ((mid dims _) leaves)
+	(each (lambda ((mid dims &) leaves)
 			(task-slice)
 			(defq kind (if (>= (!) roof) +kind_roof +kind_trim)
 				wx (/ (first dims) (n2d +slab_pieces)) wz (/ (third dims) (n2d +slab_pieces))
@@ -308,10 +308,10 @@
 	;wider than their walls. Each is filed in its plane
 	;under each square it reaches, facing its way; one is hidden by one
 	;facing back filed under the square of its middle, which it must cover
-	(defq outs (map (lambda ((_ _ _ lo hi _ fs &ignore))
+	(defq outs (map (lambda ((& & & lo hi & fs &ignore))
 			(if outside
 				(map (lambda (f)
-						(and f (bind '(_ _ _ _ _ _ axis at) f)
+						(and f (bind '(& & & & & & axis at) f)
 							(or (< (abs (- at (elem-get lo axis))) +parts_near) (< (abs (- at (elem-get hi axis))) +parts_near))
 							f))
 					fs)
@@ -361,7 +361,7 @@
 	;hides each of its faces
 	(defq out (list) recs (list) hidden 0 bys (parts-meet parts outside))
 	(task-slice)
-	(each (lambda ((_ v _ _ _ _ fs &ignore) by)
+	(each (lambda ((& v & & & & fs &ignore) by)
 			(each (lambda (p f)
 					(cond
 						((>= p 0) (++ hidden))
@@ -384,14 +384,14 @@
 			(defq capped (some (# (if (= (elem-get %0 4) (elem-get m 5)) :t)) ms))
 			(bind '(cuts frame) (live-frame m))
 			(bind '(floors perim cells slabs ni nj) (city-live plan m))
-			(defq sections (list (counted (* perim floors) (lambda (_) (list))) (counted (* ni nj floors) (lambda (_) (list))))
+			(defq sections (list (counted (* perim floors) (lambda (&) (list))) (counted (* ni nj floors) (lambda (&) (list))))
 				awnings (list) s (solid-make))
 			(parts-walls m frame cells sections)
 			(parts-floors m frame slabs sections)
 			;its details, each box a leaf, (parts-detail); a sign's and an
 			;awning's turned, the face of any other loose
 			(setq *plan_making* plan *far_mark* +double_2 *parts_making* (list cuts frame sections) *parts_loose* s
-				*leaf_box* (const parts-detail) *leaf_face* (const parts-sheet) *live_cut* (list cuts (lambda (_) *parts_loose*) awnings frame :nil))
+				*leaf_box* (const parts-detail) *leaf_face* (const parts-sheet) *live_cut* (list cuts (lambda (&) *parts_loose*) awnings frame :nil))
 			(box-details s m capped)
 			(wall-furniture s m capped)
 			(setq *far_mark* +double_0 *parts_making* :nil *parts_loose* :nil *leaf_box* :nil *leaf_face* :nil *live_cut* :nil
@@ -452,7 +452,7 @@
 			(unless (defq i (. sname_at :find k)) (. sname_at :insert k (setq i (length snames))) (push snames k))
 			i))
 	(defq masses (map (lambda (m node)
-			(bind '(floors perim _ _ ni nj) (city-live plan m))
+			(bind '(floors perim & & ni nj) (city-live plan m))
 			(defq n (* ni nj) walls (* perim floors) total (+ walls (* n floors)) bufs (list) hidden (list) boxes (list)
 				secs (fill (nums) (* total +parts_sec) 0) sl (nums) lohi (fill (doubles) (* total 6) +double_0)
 				lkeys (nums) lplaces (nums) count 0)
@@ -538,7 +538,7 @@
 	;drawn, a bit each: those no other leaf's face hides, (parts-meet), and
 	;that may be seen from outside, (parts-seen?)
 	(defq boxes (parts-inner ms))
-	(map (lambda ((_ v &ignore) by)
+	(map (lambda ((& v &ignore) by)
 			(defq mask 0)
 			(each (lambda (p)
 					(and (< p 0) (parts-seen? boxes v (* (!) +parts_quad)) (setq mask (logior mask (<< 1 (!))))))

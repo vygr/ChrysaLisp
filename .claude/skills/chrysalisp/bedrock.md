@@ -78,7 +78,10 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	`(elem-get s 0)` `1` `2` or `-2`: natives, and they say more. Index -1 is
 	the end, -2 the last element: `(slice s 1 -1)` is all but the first.
 	`bind` is strict too: the count must be exact, `wrong_num_of_args`,
-	unless `&optional` (those missing `:nil`) or `&rest`; `&` skips one.
+	unless `&optional` (those missing `:nil`) or `&rest`; `&` skips one,
+	in a `bind` and in any lambda's parameters, nested or not, `(lambda
+	(& (& b &ignore)) b)`; never `_`, which binds a symbol named `_` and
+	is no skip. A pattern ending in skips ends in `&ignore`.
 	And `:nil` is a symbol, a string: `(each f :nil)` calls f on `":"`
 	`"n"` `"i"` `"l"`, `(length :nil)` is 4. An optional list missing is
 	walked as `(ifn x '())`.

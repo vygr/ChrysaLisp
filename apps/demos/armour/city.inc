@@ -192,7 +192,7 @@
 	;block bi bj into the solid s: half of each road round it, its
 	;junctions' quarters, its kerbs, its pavement and its own ground, all
 	;on the ground's waves
-	(bind '(lanes_x lanes_z _ grounds _ _) plan)
+	(bind '(lanes_x lanes_z & grounds &ignore) plan)
 	(bind '(x0 z0) (city-block-at bi bj))
 	(defq x3 (+ x0 +block) z3 (+ z0 +block)
 		lw (elem-get lanes_x bi) le (elem-get lanes_x (inc bi))

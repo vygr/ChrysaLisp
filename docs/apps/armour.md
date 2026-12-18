@@ -184,6 +184,32 @@ Stage 1, the ground of the city and the walk over it:
   grown round each piece come to rest in it; what moves always. The
   ground and the buildings take it.
 
+* The trees, `trees.inc`: dotted along the pavements, 1.2 m in from the
+  kerb, a quarter of the way along each share of a block's side a lamp
+  stands in the middle of, so between the lamps, more kept the leafier
+  the district, none in the ruins; and clumps on each block of grass, a
+  park's more and bigger, flats' in their yards clear of the buildings.
+  Each is the library's leaves, a trunk of seven sides narrowing up it
+  and a crown of three or four clumps of a lumpy twenty sided shape cut
+  in four, each turned its own way, the bark furrowed and the leaves in
+  clumps of their own shade of green, the light broken through them.
+  Some 1,100 trees of the first city made in 15 ms, each tile's of a
+  shape one draw, seen and in the sun's maps, so they cast their shade.
+  Each stands fixed in the physics world, its trunk and its crown a box
+  each, planted in 36 ms, which a shot meets. A blast within 7 m fells
+  it, as does the walker walking into it: its stump left, 60 cm high,
+  the rest one body falling over away from the blast or the way the
+  walker goes, which breaks as it leans past 60 degrees, or a blast
+  reaches it, into its trunk and each clump of its crown, each landing
+  for itself, so none is propped up off the ground by a box round it
+  all; a blast within 3.5 m tears it apart at once, its leaves blown off
+  in green dust. A clump meets only the ground, the buildings and the
+  trees standing, not another clump nor the trunk, so they lie together
+  as the crown fell; one blasted is green dust, never crumbs. The pieces
+  come to rest and are swept as the buildings' leaves are. A tree felled
+  5 ms, most of it the ground's tiles of the world made there the first
+  time.
+
 * The street lamps, `lamps.shader`: along each side of each block at the
   kerb, some 30 m apart, 8 m up, found by the shaders from the city's
   map, so each street, near or far, has its pools of warm light by night,

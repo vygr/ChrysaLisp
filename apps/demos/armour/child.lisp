@@ -33,7 +33,7 @@
 	(defq plan (city-plan seed) b (/ k +tree_block)
 		id (elem-get (parts-ids plan b) (% k +tree_block))
 		ms (filter (# (= (elem-get %0 7) id)) (city-masses plan (% b +blocks) (/ b +blocks))))
-	(bind '(tree _) (parts-building plan ms))
+	(bind '(tree &ignore) (parts-building plan ms))
 	(list plan ms tree))
 
 (defun object-leaves (ms tree)
@@ -55,7 +55,7 @@
 	(each (lambda (leaf mask)
 			(and (/= mask 0) (defq lk (elem-get leaf 7)) (add (first lk) (leaf-hide (second lk) mask))))
 		leaves (parts-kept leaves ms))
-	(setq *leaf_box* (lambda (x0 y0 z0 x1 y1 z1 kind id _)
+	(setq *leaf_box* (lambda (x0 y0 z0 x1 y1 z1 kind id &)
 		(defq lo (doubles x0 y0 z0))
 		(add "box" (leaf-hide (leaf-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
 			+double_0 +double_0 +double_0 +double_0) +plinth_faces))))

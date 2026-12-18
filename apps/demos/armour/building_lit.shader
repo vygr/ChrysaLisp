@@ -6,7 +6,9 @@
 ; where it is, brick laid in courses, an office's panels, flats' render,
 ; a shed's cladding, a ruin's concrete; a window's glass with its frame and bars drawn on it,
 ; lit by night as far off; a door, its frame and its glass; the trim, the
-; metal, the railings, a shop's sign and its awning.
+; metal, the railings, a shop's sign and its awning; and a tree's bark
+; and its leaves, trees.inc, in clumps of their own shade, the light
+; broken through them.
 ;
 ; A wall's marks are how many bays along it is and storeys up, so each
 ; bay of each storey is a cell and its window drawn in it, by its kind:
@@ -55,6 +57,8 @@
 
 
 (defvarying :vec3 place facing sun_at near_at close_at)
+;where it is as it stood, so a pattern on it moves and turns with it
+(defvarying :vec3 stood)
 (defvarying :vec4 marks)
 (defvarying :float apart far)
 
@@ -66,7 +70,8 @@
 	roof (vec3 0.30 0.30 0.30) frame (vec3 0.12 0.13 0.14) dark_glass (vec3 0.05 0.07 0.09)
 	sill (vec3 0.70 0.68 0.64) warm (vec3 1.0 0.78 0.50) cool (vec3 0.75 0.85 1.0)
 	trim_stone (vec3 0.62 0.60 0.56) metal (vec3 0.42 0.44 0.45) mortar (vec3 0.62 0.60 0.55)
-	wood (vec3 0.34 0.20 0.11) paint_light (vec3 0.86 0.85 0.82) paint_dark (vec3 0.16 0.17 0.18))
+	wood (vec3 0.34 0.20 0.11) paint_light (vec3 0.86 0.85 0.82) paint_dark (vec3 0.16 0.17 0.18)
+	bark (vec3 0.24 0.19 0.14) leaf_dark (vec3 0.08 0.16 0.05) leaf_light (vec3 0.24 0.34 0.09))
 
 (defun span :float (:float x a b foot)
 	(defq cover (* (clamp (+ (/ (- x a) foot) 0.5) 0.0 1.0) (clamp (+ (/ (- b x) foot) 0.5) 0.0 1.0)))
@@ -222,8 +227,20 @@
 		((< kind 34.5) ;a ruin's concrete, its shuttering's lines and stains
 			(setq wall (* ruin_wall (+ 0.85 (* 0.2 (lattice2 (floor (vec2 (/ u 1.2) (/ v 0.6))))))
 				(- 1.0 (* 0.35 (lines v 0.6 0.02 (:y foot))))) window 0.0))
-		(:t ;a bolt, its own light, wreck.inc
-			(setq wall (vec3 0.0) window 0.0 lamp (vec3 1.0 0.3 0.15) glow 2.0)))
+		((< kind 35.5) ;a bolt, its own light, wreck.inc
+			(setq wall (vec3 0.0) window 0.0 lamp (vec3 1.0 0.3 0.15) glow 2.0))
+		((< kind 36.5) ;a tree's bark, its furrows up it
+			(setq wall (* bark (+ 0.85 (* 0.3 (fract (* id 7.0)))) (- 1.0 (* 0.35 (lines u 0.09 0.03 (:x foot))))) window 0.0))
+		(:t ;a tree's leaves, its shade of green in its kind, trees.inc: in
+			;clumps, lighter and darker, the light broken through them, its
+			;speckle faded as the pixel grows wider than a leaf, each where it
+			;was as it stood, so it moves with the clump thrown
+			(defq hue (* (- kind 37.0) 2.5) fine (clamp (- 1.5 (* pixel far 8.0)) 0.0 1.0)
+				clump (noise3 (* stood 0.9)) speck (noise3 (* stood 7.0)))
+			(setq wall (* (mix leaf_dark leaf_light (clamp (+ (* hue 0.7) (* clump 0.5) -0.1) 0.0 1.0))
+					(+ 0.75 (* 0.5 (mix 0.5 speck fine))))
+				window 0.0
+				n (normalize (+ n (* 0.7 (- (vec3 (noise3 (* stood 2.1)) (noise3 (+ (* stood 2.1) 17.0)) (noise3 (+ (* stood 2.1) 31.0))) 0.5)))))))
 	;lit by the day: the light from its way, the sky's, and the windows as
 	;they are, then the lit ones by night
 	(defq lit_by (* (max (dot n sun) 0.0)

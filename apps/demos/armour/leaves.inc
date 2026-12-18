@@ -8,7 +8,8 @@
 ; winding are those of every leaf of it: a box of a detail, (trim-box),
 ; :box; a box on a wall, (f-part), of the sides seen, :face; an opening,
 ; its reveal and its pane, (f-pane), :open; a sign or an awning, turned,
-; :turned; and a sheet, a railing or a roof, its own shape, :sheet.
+; :turned; a sheet, a railing or a roof, its own shape, :sheet; and a
+; tree's, trees.inc, its trunk, :trunk, and a clump of its crown, :crown.
 ;
 ; A vertex of a shape is as a building's, (solid-put), its marks codes:
 ; its kind, 0 the instance's, and of each of its two face marks where it
@@ -69,6 +70,60 @@
 		(list (list z x y) (list (nums-scale z +double_-1) x y) (list x z y) (list (nums-scale x +double_-1) z y)
 			(list y x z) (list (nums-scale y +double_-1) x z))))
 
+;a tree's trunk: its sides, how wide its top is of its foot; a clump of
+;its crown: how far in its lumps come of its middle, and the faces of a
+;twenty sided shape, by its corners, (leaf-crown-faces)
+(defq +trunk_sides 7 +trunk_top (n2d 0.64) +crown_lump (n2d 0.2)
+	+crown_faces ''((0 11 5) (0 5 1) (0 1 7) (0 7 10) (0 10 11) (1 5 9) (5 11 4) (11 10 2) (10 7 6) (7 1 8)
+		(3 9 4) (3 4 2) (3 2 6) (3 6 8) (3 8 9) (4 9 5) (2 4 11) (6 2 10) (8 6 7) (9 8 1)))
+
+(defun leaf-tri (s a b c na nb nc)
+	; (leaf-tri s a b c na nb nc)
+	;a triangle, its corners and their normals, going round counter
+	;clockwise seen from the way they face
+	(defq m (const (doubles +double_0 +double_0 +double_0 +double_0 +double_2)))
+	(if (>= (vec-dot (vec-cross-3d (nums-sub b a) (nums-sub c a)) (nums-add na (nums-add nb nc))) +double_0)
+		(each (lambda (p n) (solid-put s p n m)) (list a b c) (list na nb nc))
+		(each (lambda (p n) (solid-put s p n m)) (list a c b) (list na nc nb))))
+
+(defun leaf-trunk-faces (s)
+	; (leaf-trunk-faces s)
+	;a tree's trunk at unit size, its sides narrowing to its top, open at
+	;each end, its normals out from its middle
+	(defq mid (const (doubles +double_1/2 +double_0 +double_1/2)) up (const (doubles +double_0 +double_1 +double_0))
+		m (const (doubles +double_0 +double_0 +double_0 +double_0 +double_2))
+		ways (map! (lambda () (defq a (/ (* (n2d (!)) +double_2pi) (n2d +trunk_sides))) (doubles (sin a) +double_0 (cos a)))
+			'() 0 (inc +trunk_sides)))
+	(each (lambda (a b)
+			(defq foot_a (nums-add mid (nums-scale a +double_1/2)) foot_b (nums-add mid (nums-scale b +double_1/2))
+				top_a (nums-add (nums-add mid up) (nums-scale a (* +double_1/2 +trunk_top)))
+				top_b (nums-add (nums-add mid up) (nums-scale b (* +double_1/2 +trunk_top))))
+			(city-quad s (list foot_a foot_b top_b top_a) (list a b b a) (list m m m m) (nums-add a b)))
+		(slice ways 0 -2) (rest ways)))
+
+(defun leaf-crown-faces (s)
+	; (leaf-crown-faces s)
+	;a clump of a tree's crown at unit size: the twenty sided shape's
+	;faces each cut in four, each corner in from the round by how lumpy it
+	;is there, of its way, so the corners it shares are the same; its
+	;normals out from its middle
+	(defq mid (const (doubles +double_1/2 +double_1/2 +double_1/2))
+		g (/ (+ +double_1 (sqrt +double_5)) +double_2) o +double_1 z +double_0
+		corners (map (# (vec-norm (apply (const doubles) %0)))
+			(list (list (neg o) g z) (list o g z) (list (neg o) (neg g) z) (list o (neg g) z)
+				(list z (neg o) g) (list z o g) (list z (neg o) (neg g)) (list z o (neg g))
+				(list g z (neg o)) (list g z o) (list (neg g) z (neg o)) (list (neg g) z o)))
+		at (lambda (d)
+			(defq lump (* (sin (+ (* (first d) +double_3) +double_1)) (sin (+ (* (second d) +double_2) +double_2))
+					(cos (* (third d) +double_3))))
+			(nums-add mid (nums-scale d (* +double_1/2 (- +double_1 (* +crown_lump (+ +double_1/2 (* lump +double_1/2)))))))))
+	(each (lambda ((i j k))
+			(defq a (elem-get corners i) b (elem-get corners j) c (elem-get corners k)
+				ab (vec-norm (nums-add a b)) bc (vec-norm (nums-add b c)) ca (vec-norm (nums-add c a)))
+			(each (lambda ((x y z)) (leaf-tri s (at x) (at y) (at z) x y z))
+				(list (list a ab ca) (list b bc ab) (list c ca bc) (list ab bc ca))))
+		+crown_faces))
+
 (defun leaf-make (key)
 	; (leaf-make key) -> doubles
 	;a shape by its key, made at unit size: "box", "face" and its sides,
@@ -83,7 +138,9 @@
 		((eql what "open")
 			(f-part s *leaf_frame* +double_0 +double_1 +double_0 +double_1 +double_0 +double_1 +double_0 +double_0 +leaf_inner)
 			(f-pane s *leaf_frame* +double_0 +double_1 +double_0 +double_1 +double_1 (n2d (str-to-num (second words))) +double_0 +double_0 +double_0))
-		((eql what "turned") (setq mode 1) (leaf-turned-faces s)))
+		((eql what "turned") (setq mode 1) (leaf-turned-faces s))
+		((eql what "trunk") (leaf-trunk-faces s))
+		((eql what "crown") (leaf-crown-faces s)))
 	(bind '(*leaf_box* *leaf_face* *live_cut*) hooks)
 	(leaf-codes (solid-verts s) mode))
 

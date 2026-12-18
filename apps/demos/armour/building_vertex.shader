@@ -30,6 +30,8 @@
 (defattr :float away)
 
 (defvarying :vec3 place facing sun_at near_at close_at)
+;where it is as it stood, so a pattern on it moves and turns with it
+(defvarying :vec3 stood)
 (defvarying :vec4 marks)
 (defvarying :float apart far)
 
@@ -42,7 +44,7 @@
 				(if (> (:z at) (:y hole))
 					(if (< (:z at) (:w hole))
 						(setq at (vec3 0.0 -10000.0 0.0))))))))
-	(setq place at facing normal marks mark apart away far (length (- at eye))
+	(setq place at stood at facing normal marks mark apart away far (length (- at eye))
 		sun_at (:xyz (* sun_lens (vec4 (+ at (* normal sun_push)) 1.0)))
 		near_at (:xyz (* near_lens (vec4 (+ at (* normal near_push)) 1.0)))
 		close_at (:xyz (* close_lens (vec4 (+ at (* normal close_push)) 1.0))))
