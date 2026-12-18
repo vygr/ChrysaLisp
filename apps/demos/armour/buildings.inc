@@ -201,27 +201,10 @@
 
 (defun trim-face (s ps n plane kind id)
 	; (trim-face s ps n plane kind id)
-	;a face of a detail, as (trim-quad); of a building made live, cut at
-	;the lines of its bays and storeys if square to them, each piece into
-	;the solid of the part it is on, *live_cut*; given to *leaf_face* if it
-	;is set, a leaf of a tree of parts
+	;a face of a detail, as (trim-quad), or given to *leaf_face* if it is
+	;set, a leaf of a tree of parts, (parts-sheet)
 	(cond
 		(*leaf_face* (*leaf_face* ps n plane kind id))
-		(*live_cut*
-			(bind '(cuts part-of &ignore) *live_cut*)
-			(bind '(p0 p1 p2 p3) ps)
-			(defq e1 (nums-sub p1 p0) e2 (nums-sub p3 p0)
-				ss (cut-along p0 e1 cuts) ts (cut-along p0 e2 cuts))
-			(cond
-				((and ss ts (< (vec-dist (nums-add p1 e2) p2) +cut_square))
-					(defq at (lambda (a b) (nums-add p0 (nums-add (nums-scale e1 a) (nums-scale e2 b)))))
-					(each! (lambda (b0 b1)
-							(each! (lambda (a0 a1)
-									(defq q (list (at a0 b0) (at a1 b0) (at a1 b1) (at a0 b1)))
-									(trim-quad (part-of (nums-scale (nums-add (first q) (third q)) +double_1/2)) q n plane kind id))
-								(list ss (slice ss 1 -1))))
-						(list ts (slice ts 1 -1))))
-				((trim-quad (part-of (nums-scale (reduce nums-add ps) +double_1/4)) ps n plane kind id))))
 		((trim-quad s ps n plane kind id))))
 
 (defun box-roof (s m far)
@@ -310,9 +293,6 @@
 	+stub (n2d 0.35) +stub_proud (n2d 0.05)
 	;what an id is scaled by to be hashed, for a building's own rolls
 	+hash_scale (n2d 1000000)
-	;a ruin's top storey, a half bay of it gone at a roll under this, else
-	;broken off at that roll of this much of the storey
-	+ruin_gone (n2d 0.25) +ruin_most (n2d 0.9)
 	;a shop front: its fascia, how high, how far under the floor's band
 	;and how far out; an awning's top, how far down the fascia and how far
 	;into it, its foot, of a storey, how far out and thick, and half the
@@ -820,26 +800,6 @@
 							(f-wall sv fc cs0 (+ cs0 part) cy0 (+ cy0 storey) ops wall id)
 							(each (lambda (op) (f-opening sv fc op r wall frame (n2d i) (n2d j) id)) ops))
 						'() 0 (* bays floors)))))
-		(list (list x0 z1 x1 z1 +double_0 +double_1) (list x1 z1 x1 z0 +double_1 +double_0)
-			(list x1 z0 x0 z0 +double_0 +double_-1) (list x0 z0 x0 z1 +double_-1 +double_0))))
-
-(defun ruin-top (sv m)
-	; (ruin-top sv m)
-	;a ruin's top storey, its roof gone: each bay of each wall broken off,
-	;each half of it at a height of its own, some to nothing, seen from
-	;without and within, its top and its broken ends
-	(bind '(x0 z0 x1 z1 _ y1 kind id) m)
-	(bind '(storey bay) (storey-of kind))
-	(defq yb (- y1 storey) hh (rnd-hash (n2i (* id +hash_scale)) (n2i x0) (n2i z1))
-		roll (lambda () (setq hh (rnd-hash-next hh)) (rnd-hash-unit hh)))
-	(each (lambda (face)
-			(defq fc (face-of face) wide (elem-get fc 6) bays (max 1 (n2i (floor (+ (/ wide bay) +double_1/2)))))
-			(each! (lambda ()
-					(defq a (/ (* wide (n2d (!))) (n2d (* bays 2))) b (/ (* wide (n2d (inc (!)))) (n2d (* bays 2))) r (roll))
-					(if (> r +ruin_gone)
-						(f-part sv fc a b yb (+ yb (* storey r +ruin_most)) (neg +reveal_ruin) +double_0 +wall_ruin id
-							'(:front :back :top :left :right))))
-				'() 0 (* bays 2)))
 		(list (list x0 z1 x1 z1 +double_0 +double_1) (list x1 z1 x1 z0 +double_1 +double_0)
 			(list x1 z0 x0 z0 +double_0 +double_-1) (list x0 z0 x0 z1 +double_-1 +double_0))))
 

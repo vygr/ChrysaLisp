@@ -136,7 +136,7 @@
 	;block, its bounds and its number; and those all come, (bi0 bj0 bi1 bj1)
 	nears :nil near_shown :nil
 	;the shots at buildings waiting for their sub-objects from the farm,
-	;each (job at), and the buildings broken into them, (id b n)
+	;each (job at quiet), and the buildings broken into them, (id b n)
 	tree_shots (list) broken (list)
 	;the city's map for the glass, building_lit.shader's city_map, and the
 	;phases of its ground's waves; the farm making its meshes, :nil when it
@@ -212,7 +212,7 @@
 	+beam_files ''("media/sounds/weapons/laser.wav")
 	+shot_files ''("media/sounds/weapons/tank_large_1.wav" "media/sounds/weapons/tank_large_2.wav"
 		"media/sounds/weapons/tank_large_3.wav" "media/sounds/weapons/tank_large_4.wav")
-	+fall_file "media/sounds/impacts/collapse.wav" beam_sounds :nil shot_sounds :nil fall_sound :nil +fall_heard 3
+	beam_sounds :nil shot_sounds :nil
 	;the rubble crunching as the walker crashes through what stands, grains
 	;of the collapse, lib/audio/grains.inc, a section of it from a place at
 	;random, one played through and the next begun as it dies away so long
@@ -225,10 +225,20 @@
 	;+thud_loud, under the rubble's; and the crunch of the rubble a foot comes down on, one of
 	;+crush_files at random, as loud as +crush_loud and +crush_more for each
 	;thing crushed, to +crush_most, from the foot's side, +step_pan
-	rubble :nil +rubble_file "media/sounds/impacts/collapse.wav" +rubble_rate 22050 +rubble_peak (n2d 12000)
+	rubble :nil +rubble_file "media/sounds/impacts/collapse.wav" +rubble_rate 22050 +rubble_peak (n2d 20000)
 	+crash_long (n2d 1.8) +crash_longer (n2d 1.2) +crash_rise (n2d 0.015) +crash_die (n2d 1.2)
 	+thud_file "media/sounds/impacts/thud.wav" thud_sound :nil +thud_after (n2d 0.6) +thud_loud (n2d 0.4)
-	+crash_loud (n2d 0.9) +crash_softer (n2d 0.35) +crash_pan (n2d 0.25)
+	+crash_loud +double_1 +crash_softer (n2d 0.2) +crash_pan (n2d 0.25)
+	;a blast's rubble heard, a grain of what it broke, as long as
+	;+broke_long and +broke_longer for each thing, to +broke_most, as loud
+	;as +broke_loud and +broke_louder each, to a whole; and of what fell of
+	;it, as long as +fell_long and +fell_longer each, to all of the
+	;recording, as loud as +fell_loud and +fell_louder each, to a whole;
+	;each dying away over +blast_die of it, from the blast's side, the
+	;quieter the further off, half as loud at +blast_heard
+	+broke_long (n2d 0.5) +broke_longer (n2d 0.12) +broke_most (n2d 2.5) +broke_loud (n2d 0.35) +broke_louder (n2d 0.05)
+	+fell_long (n2d 1.5) +fell_longer (n2d 0.4) +fell_loud (n2d 0.5) +fell_louder (n2d 0.08)
+	+blast_die +double_1/2 +blast_heard (n2d 60)
 	+crush_files ''("media/sounds/impacts/crunch_1.wav" "media/sounds/impacts/crunch_2.wav"
 		"media/sounds/impacts/crunch_3.wav" "media/sounds/impacts/crunch_4.wav" "media/sounds/impacts/crunch_5.wav"
 		"media/sounds/impacts/crunch_6.wav" "media/sounds/impacts/crunch_7.wav")
@@ -749,10 +759,28 @@
 			(rnd-way) +double_0 (* +dust_size (+ +double_1/2 (rnd-unit))) seconds)))
 	(. dust :add 0 seconds pieces))
 
-(defun blast-at (to)
-	;a blast where a bolt came, what falls of it heard
-	(defq fell (. wreck :blast to))
-	(and (num? fall_sound) (>= fell +fall_heard) (audio-play-rpc fall_sound 0 (const (n2d 0.7)))))
+(defun rubble-grain (long rise die loud pan)
+	;a grain of the rubble's recording as long as long, from a place in it
+	;at random, (. rubble :play)
+	(. rubble :play (* (rnd-unit) (max +double_0 (- (. rubble :seconds) long))) long rise die loud pan))
+
+(defun blast-at (to &optional quiet)
+	;a blast where a bolt came, or the walker crashed, what it broke and
+	;what fell of it heard, grains of the rubble's recording from the
+	;blast's side, the quieter the further off; none if quiet
+	(bind '(broke fell) (. wreck :blast to))
+	(when (and (not quiet) (> (+ broke fell) 0))
+		(defq dx (- (first to) wx) dz (- (third to) wz) far (sqrt (+ (* dx dx) (* dz dz)))
+			pan (if (> far +double_1) (/ (+ (* dx (cos body)) (* dz (sin body))) far) +double_0)
+			heard (/ +blast_heard (+ +blast_heard far)) whole (. rubble :seconds))
+		(when (> broke 0)
+			(defq long (min +broke_most (+ +broke_long (* +broke_longer (n2d broke)))))
+			(rubble-grain long +crash_rise (* long +blast_die)
+				(* heard (min +double_1 (+ +broke_loud (* +broke_louder (n2d broke))))) pan))
+		(when (> fell 0)
+			(defq long (min whole (+ +fell_long (* +fell_longer (n2d fell)))))
+			(rubble-grain long +crash_rise (* long +blast_die)
+				(* heard (min +double_1 (+ +fell_loud (* +fell_louder (n2d fell))))) pan))))
 
 (defun tree-job (k)
 	; (tree-job k) -> (id ms)
@@ -780,12 +808,13 @@
 			(jobs-open)
 			(. jobs :add (list (tile-ask (+ (/ bi +tile_blocks) (* (/ bj +tile_blocks) +tiles)))))
 			(jobs-order))
-		(each (# (blast-at (second %0))) shots)))
+		(each (# (blast-at (second %0) (third %0))) shots)))
 
-(defun hit-at (to best)
-	;a blast at a place, by a bolt or the walker crashing; a building hit
-	;still one object broken first into its sub-objects, asked of the
-	;farm, the blast once they come, (tree-come)
+(defun hit-at (to best &optional quiet)
+	;a blast at a place, by a bolt or the walker crashing, quiet if the
+	;crash's, its rubble heard as the crash's own; a building hit still one
+	;object broken first into its sub-objects, asked of the farm, the blast
+	;once they come, (tree-come)
 	(cond
 		((and best (not (. wreck :live? (third best))))
 			(bind '(b n _) best)
@@ -794,18 +823,13 @@
 				(jobs-open)
 				(. jobs :add (list (setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num k))))
 				(jobs-order))
-			(push tree_shots (list k to)))
-		((blast-at to))))
+			(push tree_shots (list k to quiet)))
+		((blast-at to quiet))))
 
 (defun bolt-hit (to best)
 	;a bolt come to where it was aimed, heard, and a blast there, (hit-at)
 	(if shot_sounds (audio-play-rpc (elem-get shot_sounds (random (length shot_sounds))) 0 +double_1))
 	(hit-at to best))
-
-(defun rubble-grain (long rise die loud pan)
-	;a grain of the rubble's recording as long as long, from a place in it
-	;at random, (. rubble :play)
-	(. rubble :play (* (rnd-unit) (max +double_0 (- (. rubble :seconds) long))) long rise die loud pan))
 
 (defun walk-crash (seconds)
 	;what stands ahead of the walker pushed through, slowly, broken where it
@@ -829,7 +853,7 @@
 			(when (> (- seconds crash_at) +crash_every)
 				(setq crash_at seconds)
 				(defq out (if (< speed +double_0) (neg +crash_reach) +crash_reach))
-				(hit-at (doubles (+ (first at) (* gx out)) (second at) (+ (third at) (* gz out))) (if (list? met) met))))))
+				(hit-at (doubles (+ (first at) (* gx out)) (second at) (+ (third at) (* gz out))) (if (list? met) met) :t)))))
 
 (defun foot-crush ()
 	;the foot just come down crushing the rubble under it, (. wreck :crush),
@@ -1081,8 +1105,7 @@
 		rubble (Grains +rubble_file +rubble_rate +rubble_peak)
 		thud_sound (audio-add-rpc +thud_file)
 		crush_sounds (map (const audio-add-rpc) +crush_files)
-		crush_sounds (if (every (const num?) crush_sounds) crush_sounds)
-		fall_sound (audio-add-rpc +fall_file))
+		crush_sounds (if (every (const num?) crush_sounds) crush_sounds))
 	(def render :clear +argb_black)
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
 	(. render :mesh +mesh_dust (particle-speck-mesh) +particle_reversed_vertex)
@@ -1246,7 +1269,6 @@
 	(if crush_sounds (each (const audio-remove-rpc) crush_sounds))
 	(if (num? thud_sound) (audio-remove-rpc thud_sound))
 	(if beam_sounds (each (const audio-remove-rpc) beam_sounds))
-	(if (num? fall_sound) (audio-remove-rpc fall_sound))
 	(. music :stop)
 	(if jobs (. jobs :close))
 	(. render :close)

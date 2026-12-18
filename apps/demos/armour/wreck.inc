@@ -892,11 +892,11 @@
 		n)
 
 	(defmethod :blast (at)
-		; (. wreck :blast at) -> count
+		; (. wreck :blast at) -> (broke fell)
 		;a blast at a place: the wholes near it opened, the sections near it
 		;broken, further off knocked loose, further again shaken; then what
-		;has nothing to stand on falls. How many fell
-		(defq world (get :world this) mover (. world :mover) recs (get :recs this) opened :t)
+		;has nothing to stand on falls. How many it broke, and how many fell
+		(defq world (get :world this) mover (. world :mover) recs (get :recs this) opened :t broke 0)
 		;the wholes it reaches standing in their cells opened, a mass into its
 		;storeys, a storey into its patches and they into sections, till none
 		;it reaches is whole; a whole fallen or at rest is as any other part
@@ -913,6 +913,7 @@
 					(defq d (/ (vec-dist at (. mover :place thing)) +blast_reach))
 					(cond
 						((< d +blast_break)
+							(++ broke)
 							(unless (wreck-break this thing at)
 								(defq v (. mover :velocity thing) kick (wreck-kick v (. mover :place thing) at))
 								(wreck-move this thing rec kick (wreck-turn (elem-get rec +rec_dims) (nums-sub kick v)))))
@@ -925,7 +926,7 @@
 						((eql (elem-get rec +rec_state) :still)
 							(wreck-shake this thing rec)))))
 			(. world :near at (* +blast_reach +blast_shake) +type_part))
-		(. this :support))
+		(list broke (. this :support)))
 
 	(defmethod :support ()
 		; (. wreck :support) -> count

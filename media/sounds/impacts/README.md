@@ -32,7 +32,8 @@
 	steady roar of falling concrete, from "building collapse" by eco-art,
 	pixabay.com/sound-effects/film-special-effects-building-collapse-384812/,
 	under the Pixabay Content License, all of it, faded in over 30ms and
-	out over 200ms. Armour plays it all as a building falls, and a stretch
-	of it from a place at random, risen, held and dying away, a grain, as
-	its walker crashes through what stands, one played through and the next
-	as it dies away, lib/audio/grains.inc, so no two sound the same.
+	out over 200ms. Armour plays stretches of it, each from a place at
+	random, risen, held and dying away, a grain, lib/audio/grains.inc: as a
+	blast breaks a building and what is left falls, the longer and louder
+	the more, and as its walker crashes through what stands, one played
+	through and the next as it dies away, so no two sound the same.

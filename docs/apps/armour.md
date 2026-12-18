@@ -68,9 +68,9 @@ Stage 1, the ground of the city and the walk over it:
   courses, parapets, plant and lift rooms on the roof, glass towers' fins,
   balconies with their railings round three sides, shop fronts with a sign
   over each bay, now and then an awning, a step at each door, gutters and
-  downpipes, sheds' gables and roller doors; a ruin's top storey broken
-  off, its walls at heights of their own, its columns standing within
-  them, rubble about. A roof near is a slab with its underside; each stands
+  downpipes, sheds' gables and roller doors; a ruin's columns broken off
+  at its corners and here and there along its walls, from its top
+  storey's floor, rubble about it and on that floor. A roof near is a slab with its underside; each stands
   on the highest of the ground under it with a plinth down to the lowest,
   so no window is in the pavement. Each face is a little way from any
   other, so none fights another for the pixel. The far boxes are let go by
@@ -86,7 +86,12 @@ Stage 1, the ground of the city and the walk over it:
   of the physics world asleep where it stands, so the world holds only as
   much as the shots have opened. What a blast reaches breaks and is
   thrown, what is further off is shaken, and what is left with nothing
-  under it or beside it held up falls whole. Two that
+  under it or beside it held up falls whole, `(. wreck :blast)` saying
+  how many it broke and how many fell. Each heard as a grain of the
+  collapse, `media/sounds/impacts/collapse.wav`, from a place in it at
+  random, from the blast's side and the quieter the further off: what
+  it broke the longer and louder the more, to 2.5 s, what fell the
+  longer and louder the more, to all of it. Two that
   meet are kicked apart at their corners, `(. mover :boxes)`, in VP, so a
   pile settles on its faces; one at rest a while sleeps, drawn with the
   pieces still standing. Rubble far off is let go of, a few pieces each
