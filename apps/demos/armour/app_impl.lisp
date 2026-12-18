@@ -88,10 +88,11 @@
 	+farm_idle 10000000
 	;how often the small rubble far off is let go of, in seconds, (:tidy)
 	+tidy_every +double_1/2
-	;the meshes by their numbers: the sky, then the city's from +mesh_city,
+	;the meshes by their numbers: the sky, the moon, then the city's from
+	;+mesh_city,
 	;+city_meshes a city, its tiles and its badlands last, and the far
 	;buildings, the last city's let go of
-	+mesh_sky 1 +mesh_city 100 +mesh_built (inc (* +tiles +tiles))
+	+mesh_sky 1 +mesh_moon 3 +mesh_city 100 +mesh_built (inc (* +tiles +tiles))
 	+city_meshes (inc (* 2 +tiles +tiles))
 	;the blocks round the walker's own whose buildings are drawn as objects,
 	;each the top of its tree, so many either way, those whose objects are
@@ -99,6 +100,12 @@
 	;way those made are let go
 	+object_near 1 +object_ahead 2 +object_keep 3
 	sky_files (list "lib/gpu/shaders/sky_reversed_vertex.shader" "lib/gpu/shaders/day_sky.shader")
+	moon_files (list "lib/gpu/shaders/moon_reversed_vertex.shader" "lib/gpu/shaders/moon_lit.shader")
+	;the moon, opposite the sun, lib/gpu/day.inc: how far, in front of the
+	;sky and behind all the city, how big, how it leans and how fast it
+	;turns, a second, its map, and the sky's brightness it is seen through
+	+moon_far (n2d 4000) +moon_size (n2d 306) +moon_lean (n2d 0.12) +moon_turn (n2d 0.02) moon_map :nil
+	+sky_bright (n2d 0.7)
 	+ground_vertex (cat *app_root* "ground_vertex.shader") +ground_lit (cat *app_root* "ground_lit.shader")
 	+building_vertex (cat *app_root* "building_vertex.shader")
 	*built_files* (list +building_vertex (cat *app_root* "building_lit.shader"))
@@ -971,8 +978,8 @@
 		built)
 	;the buildings of the blocks round as objects, their leaves
 	(setq draws (cat draws (leaf-draws wvals pvals pics leaf_files sides eye)))
-	;what is shot down, and where a shot goes
-	(setq draws (cat draws (. wreck :draws wvals pvals pics leaf_files box_files))
+	;what is shot down, its lights out, and where a shot goes
+	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files))
 		aim_eye eye aim_way forward aim_right right aim_up up aim_wide spread_x)
 	(if flying (push draws (list (list (get :mesh wreck) flying) wvals pvals pics box_files)))
 	;the dust, over what is behind it
@@ -982,8 +989,19 @@
 		(list (list 'sun sun) (list 'daylight daylight) (list 'above above)) '() dust_files)))
 	(def render :clear (argb haze))
 	(sub-frames-frame render (cat draws
-		;the sky, at the back, after all that hides it
-		(list (list +mesh_sky '()
+		;the moon, the eye's way to it the same however far the eye goes, as
+		;anything in the sky, turning slowly on its leaning axis; then the
+		;sky, at the back, after all that hides them
+		(list (list +mesh_moon (list (list 'model (mat4x4-mul (mat4x4-translate
+						(+ (first eye) (* (first moon_way) +moon_far)) (+ (second eye) (* (second moon_way) +moon_far))
+						(+ (third eye) (* (third moon_way) +moon_far)))
+					(mat4x4-mul (const (mat4x4-scale +moon_size +moon_size +moon_size))
+						(defq spin (mat4x4-mul (const (mat4x4-rotz +moon_lean)) (mat4x4-roty (* seconds +moon_turn)))))))
+				(list 'spin spin) (list 'lens view))
+			(list (list 'sun sun_at) (list 'haze haze) (list 'above above) (list 'rise (second moon_way))
+				(list 'bright (+ +sky_bright (* +double_3 night))))
+			(list moon_map) moon_files)
+		(list +mesh_sky '()
 			(list (list 'forward forward) (list 'right right) (list 'up up)
 				(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_at) (list 'haze haze) (list 'above above)
 				(list 'moon moon_way) (list 'night night) (list 'time seconds) (list 'starry +double_1))
@@ -1108,6 +1126,10 @@
 		crush_sounds (if (every (const num?) crush_sounds) crush_sounds))
 	(def render :clear +argb_black)
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
+	(. render :mesh +mesh_moon (globe-verts 48 24) (first moon_files))
+	;the moon's map, its pixels in shared memory if the host has it, so the
+	;nodes that draw a strip each all read the one copy of it
+	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
 	(. render :mesh +mesh_dust (particle-speck-mesh) +particle_reversed_vertex)
 	(setq dust (Particles (list +mesh_dust) +dust_life))
 	(setq sun_blank (shader-strip-picture (.-> (Canvas 1 1 1) (:fill +argb_black) (:swap +swap_write))))

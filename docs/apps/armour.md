@@ -51,7 +51,10 @@ Stage 1, the ground of the city and the walk over it:
   as much as it covers of the pixel and faded to its ground's mean as the
   pixel grows, so none shimmers. Lit by the day going round,
   `lib/gpu/day.inc`, sun or moon, the sky above, and the haze far off, the
-  sky of `lib/gpu/shaders/day_sky.shader`, the time of day on a slider. The
+  sky of `lib/gpu/shaders/day_sky.shader`, the moon in it opposite the
+  sun, a ball with its map turning slowly, as Drive's, of
+  `lib/gpu/shaders/moon_reversed_vertex.shader`, the time of day on a
+  slider. The
   day goes round ten times slower than `day.inc`'s, the daylight 50
   minutes and all of it 1 hour 50, so the light and the shade move slowly.
 
@@ -86,7 +89,10 @@ Stage 1, the ground of the city and the walk over it:
   of the physics world asleep where it stands, so the world holds only as
   much as the shots have opened. What a blast reaches breaks and is
   thrown, what is further off is shaken, and what is left with nothing
-  under it or beside it held up falls whole, `(. wreck :blast)` saying
+  under it or beside it held up falls whole, its lights out, every piece
+  of it, no window lit by night, no sign aglow and its glass not bright of
+  itself, lit as its walls are with the sky still seen in it,
+  `(. wreck :blast)` saying
   how many it broke and how many fell. Each heard as a grain of the
   collapse, `media/sounds/impacts/collapse.wav`, from a place in it at
   random, from the blast's side and the quieter the further off: what

@@ -48,6 +48,12 @@
 (definput :vec4 waves)
 (definput :float lamps_on 0.0)
 
+;whether the building's own lights are on, its windows lit by night,
+;its signs aglow and its glass bright of itself, 0 once it is broken,
+;wreck.inc's draws, its glass then lit as its walls are, its sky seen in it
+;still
+(definput :float lights 1.0)
+
 
 (defvarying :vec3 place facing sun_at near_at close_at)
 (defvarying :vec4 marks)
@@ -178,7 +184,7 @@
 			(defq hue (* (- kind 20.0) 2.5))
 			(setq wall (+ (vec3 0.25) (* 0.6 (+ (vec3 0.5) (* 0.5 (cos (* 6.283 (+ (vec3 hue) (vec3 0.0 0.33 0.67))))))))
 				window 0.0 lamp wall)
-			(setq glow (* night 0.5)))
+			(setq glow (* (* night lights) 0.5)))
 		((< kind 21.5) ;an awning, striped of its colour, in its kind, and white
 			(defq hue (* (- kind 21.0) 2.5))
 			(setq wall (mix (+ (vec3 0.2) (* 0.5 (+ (vec3 0.5) (* 0.5 (cos (* 6.283 (+ (vec3 hue) (vec3 0.1 0.43 0.77)))))))) paint_light
@@ -225,9 +231,9 @@
 			(shade sun_at near_at close_at n sun sun_on sun_texels sun_bias near_texels near_bias close_texels close_bias))
 		grey (mix (vec3 (dot above (vec3 0.3 0.59 0.11))) above 0.4)
 		all (+ (* daylight (* 0.9 lit_by)) (* grey (* 0.7 (+ 0.55 (* 0.45 (:y n))))) (vec3 0.04))
-		on (* night (* window (clamp (* (- lit_most lit) 8.0) 0.0 1.0))))
+		on (* (* night lights) (* window (clamp (* (- lit_most lit) 8.0) 0.0 1.0))))
 	;and the street lamps' by night
 	(if (> lamps_on 0.0) (setq all (+ all (* lamps_on (lamps place n waves)))))
-	(setq colour (+ (* (mix wall glass window) (mix all (vec3 1.0) (* window 0.5)))
+	(setq colour (+ (* (mix wall glass window) (mix all (vec3 1.0) (* window (* lights 0.5))))
 		(* lamp (+ (* on (+ 0.6 (* 0.4 (fract (* lit 17.0))))) glow))))
 	(vec4 (mix colour haze (ease haze_near haze_far far)) 1.0))

@@ -1,6 +1,6 @@
-(report-header "Armour: the city of a seed, its roads and blocks the same every time, each face turned right, the badlands meeting it")
+(report-header "Armour: the city of a seed, its roads and blocks the same every time, each face turned right, the badlands meeting it, a building of each kind made as the farm makes it")
 
-(import "apps/demos/armour/city.inc")
+(import "apps/demos/armour/buildings.inc")
 
 (defq ta_seed (rnd-name-seed "first light") ta_plan (city-plan ta_seed))
 
@@ -55,3 +55,19 @@
 			(/= (elem-get ta_bd (inc i)) +double_0) (++ ta_off)))
 	'() 0 (/ (length ta_bd) 12))
 (assert-eq "the badlands meet the city's edge level" 0 ta_off)
+
+;a building of each kind made into its tree of sub-objects, its details
+;with it, as a child of the farm makes it, (parts-building), with only
+;buildings.inc read
+(defq ta_kinds (list) ta_failed (list))
+(each! (lambda ()
+		(defq ta_ms (city-masses ta_plan (% (!) +blocks) (/ (!) +blocks)))
+		(each (lambda (m)
+				(defq k (n2i (elem-get m 6)) id (elem-get m 7))
+				(unless (find k ta_kinds)
+					(push ta_kinds k)
+					(catch (parts-building ta_plan (filter (# (= (elem-get %0 7) id)) ta_ms)) (progn (push ta_failed k) :t))))
+			ta_ms))
+	'() 0 (* +blocks +blocks))
+(assert-list-eq "a building of every kind" '(10 11 12 13 14 15) (sort ta_kinds (const -)))
+(assert-list-eq "every kind made" '() ta_failed)

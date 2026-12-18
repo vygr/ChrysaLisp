@@ -75,6 +75,23 @@
 ;module
 (env-push)
 
+;the near buildings' own kinds, as building_lit.shader knows them: a pane of
+;glass, a door, the dark behind an empty opening, a light frame and a
+;dark one, and each wall's: brick, an office's panels, flats' render, a
+;shed's cladding, a ruin's concrete
+(defq +kind_pane (n2d 22) +kind_door (n2d 23) +kind_dark (n2d 24) +kind_frame_light (n2d 26)
+	+kind_frame_dark (n2d 27) +wall_brick (n2d 30) +wall_panel (n2d 31) +wall_render (n2d 32)
+	+wall_clad (n2d 33) +wall_ruin (n2d 34)
+	;how deep an opening is in brick and in the rest, and a ruin's; a
+	;frame's width and depth, a glazing bar's, a door's frame and how far
+	;its leaf is in front of the back; a tower's transom
+	+reveal_brick (n2d 0.25) +reveal (n2d 0.2) +reveal_ruin (n2d 0.3) +frame_w (n2d 0.07)
+	+frame_d (n2d 0.08) +glazing (n2d 0.035) +door_frame (n2d 0.1) +leaf (n2d 0.03) +transom (n2d 0.15)
+	+transom_out (n2d 0.25) +roller_wide (n2d 5) +roller_high (n2d 4.5) +hundredth (n2d 0.01)
+	;a window's kinds, plain, a sash's bar across, a mullion up, and how
+	;far over a window its marks go
+	+pane_plain (n2d 22) +pane_sash (n2d 25) +pane_mullion (n2d 29) +pane_most (n2d 0.999))
+
 (defun storey-of (kind)
 	; (storey-of kind) -> (storey bay)
 	;a kind's storey and the width of bay its walls are cut to near
@@ -326,7 +343,8 @@
 	;a gabled roof on a box at y, its ridge along its longer way, its eaves
 	;out past the walls, its two ends closed, each in halves either side
 	;of the ridge, a corner of each twice at its eave, so a half is cut
-	;upright as a wall is, (parts-sheet)
+	;upright as a wall is, (parts-sheet), of the cladding of a shed's walls
+	;near, its marks metres
 	(defq along_x (>= (- x1 x0) (- z1 z0))
 		a0 (if along_x x0 z0) a1 (if along_x x1 z1) b0 (if along_x z0 x0) b1 (if along_x z1 x1)
 		half (* (- b1 b0) +double_1/2) bm (+ b0 half) rise (* (- b1 b0) +pitch) ridge (+ y rise)
@@ -339,8 +357,8 @@
 		(way +double_0 half rise) 0 +kind_metal id)
 	(each (lambda ((a o b c))
 			(defq n (way o +double_0 +double_0))
-			(trim-face s (list (at a y b) (at a y bm) (at a ridge bm) (at a y b)) n (if along_x 1 2) +kind_shed id)
-			(trim-face s (list (at a y bm) (at a y c) (at a y c) (at a ridge bm)) n (if along_x 1 2) +kind_shed id))
+			(trim-face s (list (at a y b) (at a y bm) (at a ridge bm) (at a y b)) n (if along_x 1 2) +wall_clad id)
+			(trim-face s (list (at a y bm) (at a y c) (at a y c) (at a ridge bm)) n (if along_x 1 2) +wall_clad id))
 		(list (list a0 +double_-1 b1 b0) (list a1 +double_1 b0 b1))))
 
 (defun mass-top (m)
@@ -604,23 +622,6 @@
 				pz (+ z0 +double_2 size (* (roll) (- d (* size +double_2) +double_4))) high (+ +double_1 (* (roll) +double_2)))
 			(and (> w +plant_room) (> d +plant_room)
 				(trim-box s (- px size) y1 (- pz size) (+ px size) (+ y1 high) (+ pz size) +kind_metal id)))))
-
-;the near buildings' own kinds, as building_lit.shader knows them: a pane of
-;glass, a door, the dark behind an empty opening, a light frame and a
-;dark one, and each wall's: brick, an office's panels, flats' render, a
-;shed's cladding, a ruin's concrete
-(defq +kind_pane (n2d 22) +kind_door (n2d 23) +kind_dark (n2d 24) +kind_frame_light (n2d 26)
-	+kind_frame_dark (n2d 27) +wall_brick (n2d 30) +wall_panel (n2d 31) +wall_render (n2d 32)
-	+wall_clad (n2d 33) +wall_ruin (n2d 34)
-	;how deep an opening is in brick and in the rest, and a ruin's; a
-	;frame's width and depth, a glazing bar's, a door's frame and how far
-	;its leaf is in front of the back; a tower's transom
-	+reveal_brick (n2d 0.25) +reveal (n2d 0.2) +reveal_ruin (n2d 0.3) +frame_w (n2d 0.07)
-	+frame_d (n2d 0.08) +glazing (n2d 0.035) +door_frame (n2d 0.1) +leaf (n2d 0.03) +transom (n2d 0.15)
-	+transom_out (n2d 0.25) +roller_wide (n2d 5) +roller_high (n2d 4.5) +hundredth (n2d 0.01)
-	;a window's kinds, plain, a sash's bar across, a mullion up, and how
-	;far over a window its marks go
-	+pane_plain (n2d 22) +pane_sash (n2d 25) +pane_mullion (n2d 29) +pane_most (n2d 0.999))
 
 (defun face-of (face)
 	; (face-of face) -> (ax az tx tz nx nz wide)

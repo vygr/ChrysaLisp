@@ -153,7 +153,12 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 		makes it: declare it first, in a form of its own. In that same form
 		it is still looked up as it runs. Once bound, `(defq +a 2)` is read
 		`(defq 1 2)`, an error, `not_a_symbol`. A list constant is quoted
-		twice, `''(1 2 3)`, or it is put in as a call.
+		twice, `''(1 2 3)`, or it is put in as a call. `(const f)` only
+		evaluates f at macro expansion and puts its value in its place, so
+		the same holds of it: a list it makes is run as a call,
+		`(const (list (list 'a 0)))` as `((a 0))`, `symbol_not_bound` `a`
+		as it runs, past the lint; write `'((a 0))`. A `doubles` or `nums`
+		it makes is its own value.
 
 	*	A call read after its function exists is bound to that function:
 		`redefun` does not reach it, a call read before the function
