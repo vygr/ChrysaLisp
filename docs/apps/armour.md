@@ -99,16 +99,25 @@ Stage 1, the ground of the city and the walk over it:
   longer and louder the more, to all of it. Two that
   meet are kicked apart at their corners, `(. mover :boxes)`, in VP, so a
   pile settles on its faces; one at rest a while sleeps, drawn with the
-  pieces still standing. Rubble far off is let go of, what lay on it
+  pieces still standing. A section or a piece slowed on the ground but
+  leaning more than 3 degrees is turned over toward lying flat, the
+  faster the more it leans, and not let rest till it does, so it
+  topples as its turns, not of its true inertia, would not let it, and
+  none is left standing on an edge. Rubble far off is let go of, what lay on it
   woken, never seen to go: a piece, what a blast makes dust of, at rest
-  in the walker's view a quarter of the city's side from it, 320 m,
-  where it is a few pixels, out of its view a 64th, 20 m, a section
-  twice as far, let go of as it comes to rest, and those the walker
-  leaves or turns from a few a frame, a slice of those at rest looked at
-  each, `(. wreck :tidy)`; a patch, a storey or a mass fallen is kept,
-  the ruin to come back to and to fight among. The ground under the rubble ends at the city's edge:
-  what is thrown out into the badlands falls into their hills, toxic
-  sludge, and is gone 60 m down.
+  in the walker's view a 6th of the city's side from it, 213 m,
+  where it is a few pixels, out of its view, half as wide again, half
+  as far, a section twice as far, let go of as it comes to rest,
+  and those the walker leaves or turns from a few a frame, a slice of
+  those at rest looked at each, `(. wreck :tidy)`; a patch, a storey or
+  a mass fallen is kept, the ruin to come back to and to fight among.
+  The ground under the rubble is tiles round each building broken, the
+  faces of each block as it is drawn, its roads at the ground and inside
+  its kerbs a kerb up, each tilted as the ground is at its corners, so
+  what slides over it rests on the road and the pavement as they are
+  drawn, made once a block and kept;
+  it ends at the city's edge: what is thrown out into the badlands falls
+  into their hills, toxic sludge, and is gone 60 m down.
   The walker cannot pass through what stands: a ball round its body
   ahead of it meets a building whole or a part still in its building,
   `(. wreck :crash)`, and it pushes through at 1.5 m/s at most, what it
@@ -181,7 +190,8 @@ Stage 1, the ground of the city and the walk over it:
   user's settings; the GPU's ladder of sub-frames, as Trench's, and the
   CPU's of the effects, never the battle, `cpu_rungs`: on each rung down
   fewer specks of dust a puff, fewer shards a pane, and the pieces at
-  rest let go of nearer and more at a time, `(. wreck :effects)`, so a
+  rest out of view let go of nearer and more at a time, those in view
+  never nearer, `(. wreck :effects)`, so a
   slow machine keeps the battle with less to see of it; the rung shown on
   the status line, the numbers to be tuned.
 

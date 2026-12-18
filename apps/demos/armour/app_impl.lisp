@@ -183,8 +183,8 @@
 	sub_frames 1 ladder :nil +rate_least 28 +rate_most 50
 	;the CPU's rungs, the effects only, never the battle, each (dust shards
 	;near tidy): the share of the dust's specks, the most shards a pane
-	;bursts into, how near debris at rest is let go of, a share of the
-	;furthest, and how many at most a frame; rung 0 all of them, the last
+	;bursts into, how near debris at rest out of view is let go of, a
+	;share of the furthest, and how many at most a frame; rung 0 all of them, the last
 	;the least, a slow machine's, to be tuned
 	cpu_rungs (list (list +double_1 10 +double_1 4) (list (const (n2d 0.65)) 6 (const (n2d 0.75)) 4)
 		(list (const (n2d 0.35)) 3 +double_1/2 8) (list +double_1/5 1 (const (n2d 0.35)) 8))

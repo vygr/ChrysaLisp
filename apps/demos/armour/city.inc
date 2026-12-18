@@ -318,5 +318,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(city-plan city-height city-ground city-block-at city-half-road city-quad city-tile city-tile-box city-bad-height city-badlands))
+(export-symbols '(city-plan city-height city-ground city-block-at city-half-road city-cuts city-quad city-tile city-tile-box city-bad-height city-badlands))
 (env-pop)

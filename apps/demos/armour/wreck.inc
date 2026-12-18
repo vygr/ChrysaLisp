@@ -42,15 +42,16 @@
 ;neighbour; how far under its ground a thing is lost; how fast at most a
 ;broken piece tumbles; the side of a patch of a storey's sections, and
 ;the most a storey has that opens into them, not patches; how far from
-;the walker a leaf at rest is let go of, in view a quarter of the city's
-;side, where it is a few pixels, out of view a 64th, a section at rest as
+;the walker a leaf at rest is let go of, in view a 6th of the city's
+;side, where it is a few pixels, out of view half as far, so what is
+;thrown aside is not missed as the walker turns, a section at rest as
 ;many times as far, how many at most at a time, (:tidy), each the most,
-;nearer and fewer as (:effects) says; how far out of the view's sides it
-;is still in it, as big as a leaf; and how many of those at rest are
-;looked at a time
+;out of view nearer and fewer as (:effects) says; how much wider than the
+;view it is taken to be, and how far out of its sides it is still in it,
+;as big as a leaf; and how many of those at rest are looked at a time
 (defq +patch_side (n2d 8) +patch_least 12
-	+tidy_far (/ (* +city_half +double_2) (n2d 4)) +tidy_behind (/ (* +city_half +double_2) (n2d 64))
-	+tidy_section +double_2 +tidy_edge +double_4
+	+tidy_far (/ (* +city_half +double_2) (n2d 6)) +tidy_behind (/ (* +city_half +double_2) (n2d 12))
+	+tidy_section +double_2 +tidy_wider (n2d 1.5) +tidy_edge +double_4
 	;how far out of its box a mass's details stand, at most
 	+box_pad (doubles +double_2 +double_2 +double_2)
 	+tidy_most 4 +tidy_look 256 +wreck_cell +double_4 +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
@@ -62,7 +63,17 @@
 	+shake_for (n2d 0.5) +shake_most (n2d 0.06)
 	+shard_life (n2d 3) +shard_area (n2d 0.3) +shard_burst (n2d 5) +shard_thin (n2d 0.01) +shard_most 10
 	+density +double_2 +shrink (n2d 0.97) +lost (n2d 60) +tumble_most +double_3
-	+ground_half (n2d 120) +ground_deep +double_5 +plinth_near +double_5 +sunk_up (n2d 0.3)
+	;the ground round a building made live, how far, how far each of its
+	;tiles reaches over its neighbours, how far up it is, as much as what
+	;rests on it sinks in, and how deep it is
+	+ground_half (n2d 120) +ground_seam (n2d 0.05) +ground_up (n2d 0.01)
+	;how near the road's height the lowest corner of a thing slowed is, the
+	;kerb's and more, for it to be on the ground and topple flat, (wreck-lean);
+	;how far it may lean and rest, in radians, 3 degrees, more than the
+	;ground slopes; how fast it is turned over for each radian it leans,
+	;a second, and how fast at most
+	+flat_near (n2d 0.3) +topple_from (n2d 0.052) +topple_rate +double_4 +topple_most +double_2
+	+ground_deep +double_5 +plinth_near +double_5 +sunk_up (n2d 0.3)
 	+break_turn +double_1 +strike_turn +double_1/2
 	+settle_most (n2d 6) +settle_speed +double_2 +unsettle_deep 1
 	+under_gap (n2d 0.25) +tip_most 3 +tip_push +double_1
@@ -436,6 +447,24 @@
 	(elem-set rec +rec_state :gone)
 	(. (get :world this) :remove thing))
 
+(defun wreck-lean (this thing rec)
+	; (wreck-lean this thing rec) -> :nil | (angle way)
+	;a section or a leaf slowed on the ground, its lowest corner near it,
+	;leaning more than it may rest: how far, and the way to turn it about
+	;to bring the axis of its box nearest up to up, so it topples flat as
+	;its turns, not of its true inertia, would not; :nil if not
+	(when (<= 3 (first rec) 5)
+		(defq p (. (. (get :world this) :mover) :place thing)
+			axes (quat-axes (slice (elem-get (get :spins (. (get :world this) :mover)) thing) 3 7))
+			half (nums-scale (elem-get rec +rec_dims) +double_1/2) ups (map (const second) axes)
+			reach (+ (* (abs (first ups)) (first half)) (* (abs (second ups)) (second half))
+				(* (abs (third ups)) (third half))))
+		(when (< (- (second p) reach (city-height (get :plan this) (first p) (third p))) +flat_near)
+			(defq i (reduce (# (if (> (abs (elem-get ups %1)) (abs (elem-get ups %0))) %1 %0)) '(1 2) 0)
+				c (elem-get ups i) a (if (< c +double_0) (nums-scale (elem-get axes i) +double_-1) (elem-get axes i)))
+			(when (< (abs c) (const (cos +topple_from)))
+				(list (acos (abs c)) (vec-norm (vec-cross-3d a (const (doubles +double_0 +double_1 +double_0)))))))))
+
 (defun wreck-far? (this thing rec)
 	; (wreck-far? this thing rec) -> :t | :nil
 	;is a leaf or a section further from the walker than one at rest is
@@ -446,8 +475,8 @@
 		ahead (+ (* dx (first way)) (* dz (second way))))
 	(> (/ (vec-length (doubles dx dz)) (if (= (first rec) 5) +double_1 +tidy_section))
 		(if (and (> ahead (const (neg +tidy_edge)))
-				(<= (abs (- (* dx (second way)) (* dz (first way)))) (+ (* ahead (get :tidy_spread this)) +tidy_edge)))
-			(get :tidy_far this) (get :tidy_behind this))))
+				(<= (abs (- (* dx (second way)) (* dz (first way)))) (+ (* ahead (get :tidy_spread this) +tidy_wider) +tidy_edge)))
+			+tidy_far (get :tidy_behind this))))
 
 (defun wreck-shatter (this at q dims vel blast)
 	; (wreck-shatter this at q dims vel blast)
@@ -716,23 +745,81 @@
 				(setq fell (+ fell f) under h))))
 	fell)
 
+(defun wreck-tile (world plan ax az bx bz off)
+	; (wreck-tile world plan ax az bx bz off)
+	;a tile of the ground of the world from ax az to bx bz, a box, its top
+	;off above the ground and tilted as the ground is at its corners,
+	;(city-height), so what slides over it rests on the ground as it is
+	;drawn, neither in it nor off it
+	(defq h00 (city-height plan ax az) h10 (city-height plan bx az)
+		h01 (city-height plan ax bz) h11 (city-height plan bx bz)
+		up (vec-norm (doubles (/ (- (+ h00 h01) (+ h10 h11)) (* +double_2 (- bx ax))) +double_1
+			(/ (- (+ h00 h10) (+ h01 h11)) (* +double_2 (- bz az)))))
+		top (doubles (* (+ ax bx) +double_1/2) (+ (* (+ h00 h10 h01 h11) +double_1/4) off +ground_up) (* (+ az bz) +double_1/2)))
+	(. world :fix :ground :ground (nums-sub top (nums-scale up +ground_deep))
+		(list :box (+ (* (- bx ax) +double_1/2) +ground_seam) +ground_deep (+ (* (- bz az) +double_1/2) +ground_seam))
+		:turn (quat-between (const (doubles +double_0 +double_1 +double_0)) up) :type +type_ground))
+
+(defun wreck-tiles (world plan xs zs x0 z0 x1 z1 off)
+	; (wreck-tiles world plan xs zs x0 z0 x1 z1 off)
+	;the ground of the world from x0 z0 to x1 z1, off above it, in tiles
+	;cut at the xs and zs within it, (wreck-tile), each a face of the
+	;ground as (city-drape) draws it, corner to corner
+	(defq cx (filter (# (and (>= %0 x0) (<= %0 x1))) xs) cz (filter (# (and (>= %0 z0) (<= %0 z1))) zs))
+	(each (lambda (az bz)
+			(each (lambda (ax bx) (wreck-tile world plan ax az bx bz off)) (slice cx 0 -2) (rest cx)))
+		(slice cz 0 -2) (rest cz)))
+
+(defun wreck-land-block (this plan bi bj)
+	; (wreck-land-block this plan bi bj)
+	;block bi bj's ground in the world, as city.inc draws it: half of each
+	;road round it and its junctions' quarters at the ground, and all
+	;inside its kerbs, its pavement and its own ground, a kerb up
+	(bind '(lanes_x lanes_z &ignore) plan)
+	(bind '(x0 z0) (city-block-at bi bj))
+	(defq world (get :world this) x3 (+ x0 +block) z3 (+ z0 +block)
+		lw (elem-get lanes_x bi) le (elem-get lanes_x (inc bi)) ln (elem-get lanes_z bj) ls (elem-get lanes_z (inc bj))
+		x1 (+ x0 (city-half-road lw)) x2 (- x3 (city-half-road le))
+		z1 (+ z0 (city-half-road ln)) z2 (- z3 (city-half-road ls))
+		xs (city-cuts x0 lw le) zs (city-cuts z0 ln ls))
+	(wreck-tiles world plan xs zs x0 z0 x1 z3 +double_0)
+	(wreck-tiles world plan xs zs x2 z0 x3 z3 +double_0)
+	(wreck-tiles world plan xs zs x1 z0 x2 z1 +double_0)
+	(wreck-tiles world plan xs zs x1 z2 x2 z3 +double_0)
+	(wreck-tiles world plan xs zs x1 z1 x2 z2 +kerb))
+
+(defun wreck-land (this plan x0 z0 x1 z1)
+	; (wreck-land this plan x0 z0 x1 z1)
+	;the ground of the world under the blocks from x0 z0 to x1 z1, each
+	;block not yet made, (wreck-land-block); kept for good, of all the
+	;buildings
+	(defq made (get :ground_blocks this)
+		bi0 (max 0 (n2i (floor (/ (+ x0 +city_half) +block)))) bi1 (min (dec +blocks) (n2i (floor (/ (+ x1 +city_half) +block))))
+		bj (max 0 (n2i (floor (/ (+ z0 +city_half) +block)))) bj1 (min (dec +blocks) (n2i (floor (/ (+ z1 +city_half) +block)))))
+	(while (<= bj bj1)
+		(defq bi bi0)
+		(while (<= bi bi1)
+			(when (= (elem-get made (defq k (+ bi (* bj +blocks)))) 0)
+				(elem-set made k 1)
+				(wreck-land-block this plan bi bj))
+			(++ bi))
+		(++ bj)))
+
 (defun wreck-footing (this plan ms)
 	; (wreck-footing this plan ms)
 	;a building made live, ms its masses: its hash among the live, the
-	;ground round it, as far as the city's edge, so what is thrown out into
-	;the badlands falls into their hills and is gone, +lost under, and each
-	;mass's plinth that stands on the ground, from the ground to its foot
+	;ground round it, (wreck-land), as far as the city's edge, so what is
+	;thrown out into the badlands falls into their hills and is gone,
+	;+lost under, and each mass's plinth that stands on the ground, from
+	;the ground to its foot
 	(defq world (get :world this) id (elem-get (first ms) 7)
 		x0 (reduce min (map (const first) ms)) z0 (reduce min (map (const second) ms))
 		x1 (reduce max (map (const third) ms)) z1 (reduce max (map (# (elem-get %0 3)) ms))
 		foot (foot-of plan x0 z0 x1 z1) top (+ foot +sunk_up))
 	(push (get :ids this) id)
-	(def this :ground top)
-	(defq cx (* (+ x0 x1) +double_1/2) cz (* (+ z0 z1) +double_1/2)
-		gx0 (max (- cx +ground_half) (neg +city_half)) gx1 (min (+ cx +ground_half) +city_half)
-		gz0 (max (- cz +ground_half) (neg +city_half)) gz1 (min (+ cz +ground_half) +city_half))
-	(. world :fix id :ground (doubles (* (+ gx0 gx1) +double_1/2) (- top +ground_deep) (* (+ gz0 gz1) +double_1/2))
-		(list :box (* (- gx1 gx0) +double_1/2) +ground_deep (* (- gz1 gz0) +double_1/2)) :type +type_ground)
+	(def this :ground top :plan plan)
+	(defq cx (* (+ x0 x1) +double_1/2) cz (* (+ z0 z1) +double_1/2))
+	(wreck-land this plan (- cx +ground_half) (- cz +ground_half) (+ cx +ground_half) (+ cz +ground_half))
 	(each (lambda (m)
 			(bind '(mx0 mz0 mx1 mz1 y0 &ignore) m)
 			(when (< (- y0 top) +plinth_near)
@@ -779,7 +866,7 @@
 		;the plinths, and their batch, (inst), its instances a mesh of the
 		;render's by its number, or a floats with none, :nil to be made
 		;again; the next mesh's number
-		:plinths (list) :standing :nil :old_standing :nil :next (+ ids +wreck_batch)
+		:plinths (list) :plan :nil :ground_blocks (fill (nums) (* +blocks +blocks) 0) :standing :nil :old_standing :nil :next (+ ids +wreck_batch)
 		;the buildings whole, and each body of them, (:whole)
 	:wholes (Fmap 101) :whole_bodies (Fmap 101)
 		;the masses made live, each (perim floors cells slabs ni nj n dirty),
@@ -796,7 +883,7 @@
 		;walker is far, (:tidy)
 		:masses (list) :details (list) :dusted (list) :ids (list) :moving (list) :shakes (list) :shards (list) :loose (list)
 		;its effects, all of them, (:effects)
-		:shard_most +shard_most :tidy_far +tidy_far :tidy_behind +tidy_behind :tidy_most +tidy_most :tidy_at 0
+		:shard_most +shard_most :tidy_behind +tidy_behind :tidy_most +tidy_most :tidy_at 0
 			:tidy_x +double_0 :tidy_z +double_0 :tidy_way (doubles +double_0 +double_-1) :tidy_spread +double_1
 		;the clock, the ground's height of the last made live, this frame's
 		;batches, (mesh floats part), part :t for a part's mesh, else a box's
@@ -1004,6 +1091,13 @@
 						;that holds it, settled where it is
 						((and (> (- now (elem-get rec +rec_moved)) +settle_most) (< (vec-length v) +settle_speed))
 							(push rested thing))
+						;slowed on the ground leaning, turned over toward lying
+						;flat, not at rest till it does
+						((and (< (vec-length v) +rest_speed) (defq lean (wreck-lean this thing rec)))
+							(bind '(angle way) lean)
+							(defq spin (elem-get (get :spins mover) thing) w (min +topple_most (* angle +topple_rate)))
+							(elem-set spin 0 (* (first way) w)) (elem-set spin 1 (* (second way) w)) (elem-set spin 2 (* (third way) w))
+							(elem-set rec +rec_rest +double_0) (push going thing))
 						((< (vec-length v) +rest_speed)
 							(elem-set rec +rec_rest (+ (elem-get rec +rec_rest) dt))
 							(if (and (> (elem-get rec +rec_rest) +rest_for) (wreck-held? this thing rec)) (push rested thing) (push going thing)))
@@ -1056,10 +1150,10 @@
 	(defmethod :effects (shards near most)
 		; (. wreck :effects shards near most) -> wreck
 		;how much of its effects: the most shards a pane bursts into, how
-		;near the debris at rest is let go of, a share of the furthest, 1
-		;as far, in view and out of it, and how many at most at a time,
-		;(:tidy)
-		(def this :shard_most shards :tidy_far (* +tidy_far near) :tidy_behind (* +tidy_behind near) :tidy_most most)
+		;near the debris at rest out of the walker's view is let go of, a
+		;share of the furthest, 1 as far, and how many at most at a time,
+		;(:tidy); in view always as far, so none is seen to go
+		(def this :shard_most shards :tidy_behind (* +tidy_behind near) :tidy_most most)
 		this)
 
 	(defmethod :tidy (x z way spread)
