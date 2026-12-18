@@ -180,6 +180,13 @@
 	given 0 frame_took 0 due 0
 	want +small size +small shown :nil zoom 0
 	sub_frames 1 ladder :nil +rate_least 28 +rate_most 50
+	;the CPU's rungs, the effects only, never the battle, each (dust shards
+	;near tidy): the share of the dust's specks, the most shards a pane
+	;bursts into, how near debris at rest is let go of, a share of the
+	;furthest, and how many at most at a time; rung 0 all of them, the last
+	;the least, a slow machine's, to be tuned
+	cpu_rungs (list (list +double_1 10 +double_1 8) (list (const (n2d 0.65)) 6 (const (n2d 0.75)) 8)
+		(list (const (n2d 0.35)) 3 +double_1/2 16) (list +double_1/5 1 (const (n2d 0.35)) 16))
 	music :nil music_on :t
 	*config* :nil +config_version 101 +config_file (cat (get :home *env*) "armour.tre")
 	;what is shot down, wreck.inc: its parts' shaders, as seen and in the
@@ -212,7 +219,8 @@
 	;most, how big, how little gravity pulls them and the least pixels one
 	;is across
 	dust :nil +mesh_dust 2 dust_files (list +particle_reversed_vertex (cat *app_root* "dust_lit.shader"))
-	+dust_life (n2d 2.2) +dust_specks 14 +dust_least 6 +dust_throw (n2d 3.5) +dust_size (n2d 0.45)
+	+dust_life (n2d 2.2) +dust_specks (n2d 14) +dust_least 6 +dust_throw (n2d 3.5) +dust_size (n2d 0.45)
+	dust_specks +dust_specks dust_least +dust_least
 	+dust_fall (doubles +double_0 (n2d -0.6) +double_0) +dust_pixels +double_2
 	bolts (list) +bolt_speed (n2d 400) +bolt_long +double_8 +bolt_wide (n2d 0.3) +kind_bolt (n2d 35)
 	gun 1 +gun_out (n2d 2.5) +gun_down +double_2 mouse_was 0
@@ -558,6 +566,16 @@
 	(each (lambda (g) (put (% (!) +blocks) (+ 2 (/ (!) +blocks)) (n2i g))) grounds)
 	(. (shader-strip-picture c) :swap +swap_write))
 
+(defun effects-set ()
+	; (effects-set)
+	;the effects as the CPU's rung says, cpu_rungs: the dust's specks, and
+	;the wreck's shards and debris let go of, once there are a ladder and a
+	;wreck
+	(when ladder
+		(bind '(share shards near most) (elem-get cpu_rungs (. (. ladder :cpu) :rung)))
+		(setq dust_specks (* +dust_specks share) dust_least (max 1 (n2i (* (const (n2d +dust_least)) share))))
+		(if wreck (. wreck :effects shards near most))))
+
 (defun city-set (new_name)
 	;the city of a name: its seed and plan, the tiles it has none of yet,
 	;numbers of their own, the last's let go of, and a farm to make them,
@@ -572,6 +590,7 @@
 		(if bad_had (. render :unmesh (+ city_ids (* +tiles +tiles)))))
 	(setq city_ids (if city_ids (+ city_ids +city_meshes) +mesh_city))
 	(setq wreck (Wreck render box_files wreck_ids (first leaf_files) (const leaf-mesh)) wreck_ids (+ wreck_ids +wreck_meshes))
+	(effects-set)
 	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed)
 		city_pic (city-map) waves (apply (const doubles) (elem-get plan 4))
 		had (map! (const (lambda () :nil)) '() 0 (* +tiles +tiles)) built (cat had) bad_had :nil
@@ -758,9 +777,10 @@
 (defun dust-puff (at size vel seconds)
 	; (dust-puff at size vel seconds)
 	;a part blasted out of being: a puff of dust where it was, the more
-	;the bigger it was, going on as it went, thrown out each its own way
+	;the bigger it was, going on as it went, thrown out each its own way;
+	;as many as the CPU's rung says, (effects-set)
 	(defq pieces (list))
-	(times (max +dust_least (n2i (* size (n2d +dust_specks))))
+	(times (max dust_least (n2i (* size dust_specks)))
 		(push pieces (particle-piece at
 			(nums-add (nums-scale vel +double_1/4) (nums-scale (rnd-way) (* +dust_throw (rnd-unit))))
 			(rnd-way) +double_0 (* +dust_size (+ +double_1/2 (rnd-unit))) seconds)))
@@ -1068,7 +1088,7 @@
 
 (defun config-default ()
 	(scatter (Emap) :version +config_version :name name :mode :auto :music :t
-		:gpu_rung +sub_frames_rungs :place :nil :walking :t :day 60000))
+		:gpu_rung +sub_frames_rungs :cpu_rung (dec (length cpu_rungs)) :place :nil :walking :t :day 60000))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -1085,7 +1105,7 @@
 	;the place, so the same name goes on from there, and the time of day,
 	;in thousandths, so a view halted and quit comes back as it was
 	(scatter *config* :name name :mode mode :zoom zoom :music music_on
-		:gpu_rung (. (. ladder :gpu) :rung) :walking walking :day (n2i (* day_at +thousand))
+		:gpu_rung (. (. ladder :gpu) :rung) :cpu_rung (. (. ladder :cpu) :rung) :walking walking :day (n2i (* day_at +thousand))
 		:place (defq place (place-now)))
 	(setq kept (str place) kept_at (pii-time))
 	(config-keep +config_file *config*))
@@ -1134,10 +1154,13 @@
 	(setq dust (Particles (list +mesh_dust) +dust_life))
 	(setq sun_blank (shader-strip-picture (.-> (Canvas 1 1 1) (:fill +argb_black) (:swap +swap_write))))
 	(config-load)
-	;the GPU's ladder, the sub-frames' rungs only, from where it was left
-	(setq ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
+	;the ladders, the CPU's of the effects, the GPU's of the sub-frames,
+	;from where they were left
+	(setq ladder (Details (dec (length cpu_rungs)) +sub_frames_rungs (. *config* :find :cpu_rung) (. *config* :find :gpu_rung)
+			+rate_least +rate_most)
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)) day_start (/ (n2d (. *config* :find :day)) +thousand)
 		mode (if (find (. *config* :find :mode) modes) (. *config* :find :mode) :auto))
+	(effects-set)
 	(. *mode* :set_selected (find mode modes))
 	(city-set (. *config* :find :name))
 	(place-start)
@@ -1273,12 +1296,14 @@
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)) made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
 						clock (n2i (day-clock day_at)))
-					(if (. ladder :fit rate) (setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
+					(case (. ladder :fit rate)
+						(:gpu (setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
+						(:cpu (effects-set)))
 					(near-update)
 					(jobs-idle)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(pad (str (/ clock 60)) 2 "0") ":" (pad (str (% clock 60)) 2 "0") ", "
-							(str (n2i (abs speed))) " m/s, " (. render :how)
+							(str (n2i (abs speed))) " m/s, " (. render :how) ", effects " (str (. (. ladder :cpu) :rung))
 							(if (< made (const (* 2 +tiles +tiles))) (cat ", " (str made) " of " (str (const (* 2 +tiles +tiles))) " made") "")
 							(sub-frames-status render sub_frames)
 							(if (defq song (. music :title)) (cat ", " song) "")))

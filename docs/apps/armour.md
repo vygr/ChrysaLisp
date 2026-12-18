@@ -102,8 +102,10 @@ Stage 1, the ground of the city and the walk over it:
   pile settles on its faces; one at rest a while sleeps, drawn with the
   pieces still standing. Rubble far off is let go of, a few pieces each
   half second, what lay on them woken: a piece, what a blast makes dust
-  of, at rest a 25th of the city's side from the walker, 51 m, and
-  anything at rest out in the badlands a 50th, 26 m, `(. wreck :tidy)`.
+  of, at rest a 25th of the city's side from the walker, 51 m,
+  `(. wreck :tidy)`. The ground under the rubble ends at the city's edge:
+  what is thrown out into the badlands falls into their hills, toxic
+  sludge, and is gone 60 m down.
   The walker cannot pass through what stands: a ball round its body
   ahead of it meets a building whole or a part still in its building,
   `(. wreck :crash)`, and it pushes through at 1.5 m/s at most, what it
@@ -169,7 +171,12 @@ Stage 1, the ground of the city and the walk over it:
   to junction, a way at random, and looks about; it walks, you aim; and
   manual, you walk and aim. The walk held and let go, the music, the name
   and where the walker was, its ways and the time of day kept in the
-  user's settings; the GPU's ladder of sub-frames, as Trench's.
+  user's settings; the GPU's ladder of sub-frames, as Trench's, and the
+  CPU's of the effects, never the battle, `cpu_rungs`: on each rung down
+  fewer specks of dust a puff, fewer shards a pane, and the pieces at
+  rest let go of nearer and more at a time, `(. wreck :effects)`, so a
+  slow machine keeps the battle with less to see of it; the rung shown on
+  the status line, the numbers to be tuned.
 
 ## The large picture
 

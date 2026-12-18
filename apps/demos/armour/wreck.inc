@@ -42,11 +42,11 @@
 ;neighbour; how far under its ground a thing is lost; how fast at most a
 ;broken piece tumbles; the side of a patch of a storey's sections, and
 ;the most a storey has that opens into them, not patches; how far from
-;the walker a leaf at rest is let go of, a 25th of the city's side,
-;anything at rest out in the badlands, a 50th, and how many at most at a
-;time, (:tidy)
+;the walker a leaf at rest is let go of, a 25th of the city's side, and
+;how many at most at a time, (:tidy), each the most, nearer and fewer as
+;(:effects) says
 (defq +patch_side (n2d 8) +patch_least 12
-	+tidy_far (/ (* +city_half +double_2) (n2d 25)) +tidy_bad_far (/ (* +city_half +double_2) (n2d 50))
+	+tidy_far (/ (* +city_half +double_2) (n2d 25))
 	+tidy_most 8 +wreck_cell +double_4 +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
 	+type_part 1 +type_ground 2 +type_whole 4
 	+gravity (doubles +double_0 (n2d -9.8) +double_0) +still_spin (doubles +double_0 +double_0 +double_0)
@@ -428,8 +428,9 @@
 (defun wreck-shatter (this at q dims vel blast)
 	; (wreck-shatter this at q dims vel blast)
 	;a pane burst into shards, the more the bigger, each flying from where
-	;it was on the pane, spinning, gone after a while
-	(defq n (max 2 (min +shard_most (n2i (/ (* (first dims) (second dims)) +shard_area))))
+	;it was on the pane, spinning, gone after a while; no more than
+	;(:effects) says
+	(defq n (min (get :shard_most this) (max 2 (n2i (/ (* (first dims) (second dims)) +shard_area))))
 		shards (get :shards this) now (get :now this) ground (get :ground this))
 	(times n
 		(defq p (nums-add at (quat-vec3-rot q (doubles (* (first dims) (rnd-between +double_-1/2 +double_1/2))
@@ -694,16 +695,20 @@
 (defun wreck-footing (this plan ms)
 	; (wreck-footing this plan ms)
 	;a building made live, ms its masses: its hash among the live, the
-	;ground round it, and each mass's plinth that stands on the ground, from
-	;the ground to its foot
+	;ground round it, as far as the city's edge, so what is thrown out into
+	;the badlands falls into their hills and is gone, +lost under, and each
+	;mass's plinth that stands on the ground, from the ground to its foot
 	(defq world (get :world this) id (elem-get (first ms) 7)
 		x0 (reduce min (map (const first) ms)) z0 (reduce min (map (const second) ms))
 		x1 (reduce max (map (const third) ms)) z1 (reduce max (map (# (elem-get %0 3)) ms))
 		foot (foot-of plan x0 z0 x1 z1) top (+ foot +sunk_up))
 	(push (get :ids this) id)
 	(def this :ground top)
-	(. world :fix id :ground (doubles (* (+ x0 x1) +double_1/2) (- top +ground_deep) (* (+ z0 z1) +double_1/2))
-		(list :box +ground_half +ground_deep +ground_half) :type +type_ground)
+	(defq cx (* (+ x0 x1) +double_1/2) cz (* (+ z0 z1) +double_1/2)
+		gx0 (max (- cx +ground_half) (neg +city_half)) gx1 (min (+ cx +ground_half) +city_half)
+		gz0 (max (- cz +ground_half) (neg +city_half)) gz1 (min (+ cz +ground_half) +city_half))
+	(. world :fix id :ground (doubles (* (+ gx0 gx1) +double_1/2) (- top +ground_deep) (* (+ gz0 gz1) +double_1/2))
+		(list :box (* (- gx1 gx0) +double_1/2) +ground_deep (* (- gz1 gz0) +double_1/2)) :type +type_ground)
 	(each (lambda (m)
 			(bind '(mx0 mz0 mx1 mz1 y0 &ignore) m)
 			(when (< (- y0 top) +plinth_near)
@@ -766,6 +771,8 @@
 		;shake and the shards, and the loose at rest to be let go of when the
 		;walker is far, (:tidy)
 		:masses (list) :details (list) :dusted (list) :ids (list) :moving (list) :shakes (list) :shards (list) :loose (list)
+		;its effects, all of them, (:effects)
+		:shard_most +shard_most :tidy_far +tidy_far :tidy_most +tidy_most
 		;the clock, the ground's height of the last made live, this frame's
 		;batches, (mesh floats part), part :t for a part's mesh, else a box's
 		:now +double_0 :ground +double_0 :batches (list)
@@ -984,11 +991,9 @@
 					(elem-set spin 0 +double_0) (elem-set spin 1 +double_0) (elem-set spin 2 +double_0)
 					(. world :sleep thing)
 					(wreck-still this thing rec :tree)
-					;a leaf at rest, what a blast would make dust of, or anything
-					;out in the badlands, let go of when the walker is far
-					(defq p (. mover :place thing))
-					(if (or (= (first rec) 5) (> (max (abs (first p)) (abs (third p))) +city_half))
-						(push (get :loose this) thing)))
+					;a leaf at rest, what a blast would make dust of, let go of
+					;when the walker is far
+					(if (= (first rec) 5) (push (get :loose this) thing)))
 				rested))
 		;the shaken, still again
 		(def this :shakes (filter (lambda ((thing until))
@@ -1013,21 +1018,28 @@
 			(get :shards this)))
 		this)
 
+	(defmethod :effects (shards near most)
+		; (. wreck :effects shards near most) -> wreck
+		;how much of its effects: the most shards a pane bursts into, how
+		;near the debris at rest is let go of, a share of the furthest, 1
+		;as far, and how many at most at a time, (:tidy)
+		(def this :shard_most shards :tidy_far (* +tidy_far near) :tidy_most most)
+		this)
+
 	(defmethod :tidy (x z)
 		; (. wreck :tidy x z) -> count
-		;the loose at rest let go of, +tidy_most at most, as if blasted to
-		;nothing, and what lay on them woken: a leaf further than +tidy_far
-		;from x z, anything out in the badlands further than
-		;+tidy_bad_far; those that have moved since they came to rest no
-		;longer looked at. How many
-		(defq recs (get :recs this) mover (. (get :world this) :mover) gone 0)
+		;the loose at rest let go of, so many at most, as if blasted to
+		;nothing, and what lay on them woken: a leaf further than so far
+		;from x z, as (:effects) says; those that have moved since they came
+		;to rest no longer looked at. How many
+		(defq recs (get :recs this) mover (. (get :world this) :mover) gone 0
+			most (get :tidy_most this) far (get :tidy_far this))
 		(def this :loose (filter (lambda (thing)
 				(defq rec (elem-get recs thing) p (. mover :place thing))
 				(cond
 					((nql (elem-get rec +rec_state) :still) :nil)
-					((>= gone +tidy_most))
-					((> (vec-length (doubles (- (first p) x) (- (third p) z)))
-							(if (> (max (abs (first p)) (abs (third p))) +city_half) +tidy_bad_far +tidy_far))
+					((>= gone most))
+					((> (vec-length (doubles (- (first p) x) (- (third p) z))) far)
 						(wreck-gone this thing rec) (++ gone) :nil)
 					(:t)))
 			(get :loose this)))
