@@ -28,6 +28,12 @@
 ;	(. world :fix chunk :stone place stone_shape :scale 2.0 :turn q)
 ;	(. world :unfix chunk)
 ;
+; A thing may sleep, still where it is, never due, met only by what
+; moves, till it is woken, a building's parts till a blast reaches them:
+;
+;	(. world :sleep part)
+;	(. world :wake part)
+;
 ; and looks when it wants, by the things' numbers: (:near) (:within)
 ; (:cast) give the things met, (:view) those an eye sees, (:aabb) (:bound)
 ; (:kind) of each, and the Mover and the Collide themselves, (:mover)
@@ -113,6 +119,13 @@
 	(elem-set (get :bodies physics) thing body)
 	body)
 
+(defun physics-still (physics thing still)
+	; (physics-still physics thing still)
+	;a thing's bodies and parts still, or not, (. collide :still), its
+	;senses as they were, a sense sensing on round a thing asleep
+	(defq collide (get :collide physics))
+	(each (lambda (id) (unless (. collide :sensor? id) (. collide :still id still))) (. collide :bodies thing)))
+
 (defun physics-ground (physics)
 	; (physics-ground physics) -> id
 	;the body of the mover that stands for every fixed thing, kinematic,
@@ -138,6 +151,8 @@
 		;what the author has a thing carry, (:info); each body's body of the
 		;Mover, for the sweep to bounce what meets with no handler
 		:infos (list) :movers (nums)
+		;each thing's kinematic as it went to sleep, (:sleep)
+		:asleep (nums)
 		;the two bodies of the Collide a handler is being told of, (:met)
 		:met (nums 0 0))
 	(.-> (get :collide this) (:every_new (get :every this)) (:bounces (. (get :mover this) :block) (get :movers this)))
@@ -339,6 +354,39 @@
 			n (move-flock kept thing near (get :places mover) (get :vels mover) middle velocity away))
 		(if (> n 0) (list n middle velocity away)))
 
+	(defmethod :sleep (thing)
+		; (. physics :sleep thing) -> physics
+		;a thing asleep, where it is, at rest: not moved, as heavy as can be
+		;to what meets it, its bodies still, (. collide :still), so never
+		;due nor filed again each step, met only by what moves, and two
+		;asleep never meeting: a building's parts till they are wanted, the
+		;rubble that has come to rest. Woken by (:wake)
+		(defq mover (get :mover this) live (get :live mover) asleep (get :asleep this))
+		(when (and (elem-get (get :kinds this) thing) (= (elem-get live thing) 1))
+			(while (<= (length asleep) thing) (push asleep 0))
+			(elem-set asleep thing (elem-get (get :kinematic mover) thing))
+			(elem-set (get :kinematic mover) thing 1)
+			(elem-set live thing 2)
+			(defq v (elem-get (get :vels mover) thing))
+			(nums-sub v v v)
+			(physics-still this thing :t))
+		this)
+
+	(defmethod :wake (thing)
+		; (. physics :wake thing) -> physics
+		;a thing asleep, (:sleep), woken where it is, at rest, moved and met
+		;from the next step as before it slept
+		(defq mover (get :mover this) live (get :live mover))
+		(when (and (elem-get (get :kinds this) thing) (= (elem-get live thing) 2))
+			(elem-set (get :kinematic mover) thing (elem-get (get :asleep this) thing))
+			(elem-set live thing 1)
+			(physics-still this thing :nil))
+		this)
+
+	(defmethod :asleep? (thing)
+		; (. physics :asleep? thing) -> :t | :nil
+		(= (elem-get (get :live (get :mover this)) thing) 2))
+
 	(defmethod :fix (group kind place shape &rest props)
 		; (. physics :fix group kind place shape :type t [:mask m :scale s :turn q]) -> id
 		;a thing that never moves, of the world's static environment, a
@@ -359,7 +407,7 @@
 					(:type (setq type val))
 					(:mask (setq mask val))))
 			(partition props 2))
-		(defq id (. (get :collide this) :add_shape :fixed place shape :scale scale :turn turn :type type :mask mask))
+		(defq id (. (get :collide this) :add_shape :fixed place shape :scale scale :turn turn :type type :mask mask :still :t))
 		(physics-body-kind this id (physics-kind this kind) id (physics-ground this))
 		(push (. (get :fixed this) :memoize group (const list)) id)
 		id)
@@ -427,8 +475,8 @@
 		(def this :steps (inc (get :steps this)))
 		this)
 
-	(defmethod :meet ()
-		; (. physics :meet) -> physics
+	(defmethod :meet (&optional env)
+		; (. physics :meet [env]) -> physics
 		;each two that meet this step handed to the handler of their kinds,
 		;or gathered, (:gather), or bounced and shoved apart, the Mover's hit,
 		;if neither, off a fixed thing all of the way, the ground a body of
@@ -437,7 +485,9 @@
 		;bounces, in VP, (. collide :routes) (:keep) (:bounces): only what a
 		;handler is to be told comes back to be told here. Nothing to meet,
 		;with no thing that moves of a body or a sense: the fixed never meet
-		;each other
+		;each other. A handler is run in the env of who asked, env, the
+		;caller's if not said, (callback), so it sees its own, not these
+		(setd env (penv))
 		(defq table (get :table this) body_kinds (get :body_kinds this) things (get :things this)
 			nk (length (get :names this)) met (get :met this))
 		(each (const clear) (get :gathers this))
@@ -448,17 +498,18 @@
 				(bind '(fnc other) (elem-get table (+ (* (elem-get body_kinds a) nk) (elem-get body_kinds b))))
 				(cond
 					(other (elem-set met 0 b) (elem-set met 1 a)
-						(fnc (elem-get things b) (elem-get things a) (nums-scale way +double_-1) depth stands))
+						(callback fnc env (elem-get things b) (elem-get things a) (nums-scale way +double_-1) depth stands))
 					(:t (elem-set met 0 a) (elem-set met 1 b)
-						(fnc (elem-get things a) (elem-get things b) way depth stands))))
+						(callback fnc env (elem-get things a) (elem-get things b) way depth stands))))
 			(if (> (get :bodied this) 0) (. (get :collide this) :pairs) '()))
 		this)
 
 	(defmethod :step (dt)
 		; (. physics :step dt) -> physics
 		;all moved on by dt, (:move), and each two things that meet handed to
-		;the handler of their kinds, (:meet)
-		(.-> this (:move dt) :meet))
+		;the handler of their kinds, (:meet), in the caller's env
+		(. this :move dt)
+		(. this :meet (penv)))
 
 	(defmethod :kind (thing)
 		; (. physics :kind thing) -> kind

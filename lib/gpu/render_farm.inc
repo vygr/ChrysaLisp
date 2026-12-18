@@ -404,8 +404,9 @@
 		:vertex vertex :pixel (shader-load pfile) :pipeline :nil
 		;how many numbers a vertex is, of the vertex attrs of the vertex shader
 		:stride (shader-vertex-floats vertex)
-		;the pairs of the draws that have their own, by their two files
-		:pairs (Fmap 7)
+		;the pairs of the draws that have their own, by their two files, and
+		;the strides of the meshes that have, by their vertex file
+		:pairs (Fmap 7) :strides (Fmap 7)
 		;the frame that is out, and the meshes, by their numbers
 		:draws :nil :meshes (Fmap 31) :mesh_fn :nil :here_fn :nil
 		;the CPU has the frames while the GPU gets its pair ready, and the GPU
@@ -451,8 +452,12 @@
 		;to another while this render lasts, even after (:unmesh): verts a
 		;floats, the numbers of a vertex one after another as the vertex
 		;shader has its attrs, the render's, or that of vfile for a mesh
-		;drawn with a pair of its own
-		(defq stride (if vfile (shader-vertex-floats (shader-load vfile)) (get :stride this)))
+		;drawn with a pair of its own, read the once
+		(defq stride (cond
+			((not vfile) (get :stride this))
+			((. (get :strides this) :find (defq key (sym vfile))))
+			(:t (. (get :strides this) :insert key (defq stride (shader-vertex-floats (shader-load vfile))))
+				stride)))
 		(defq verts (shader-verts verts))
 		(. (get :meshes this) :insert id (list verts (sv-verts-count verts stride) :nil))
 		this)

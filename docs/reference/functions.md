@@ -2596,6 +2596,15 @@ initialize :overrides as an empty list for ALL existing method entries
 (bytes? form) -> :t | :nil
 ```
 
+### cache-file
+
+```code
+(cache-file app what sources) -> path
+
+the file a thing is kept in: its key, (cache-key), then what it is,
+each letter and digit of the first +cache_what of it, any other a _
+```
+
 ### cache-find
 
 ```code
@@ -2655,13 +2664,20 @@ hex
 ### cache-made
 
 ```code
-(cache-made app what sources make [keep_most]) -> str
+(cache-made app what sources make keep_most [rank]) -> str
 
 the bytes of a thing an app makes, kept under cache/ and the app's
 name, "space": what it is, a str, sources the files whose code makes
 it, and make, a function of none, that makes the bytes if they are
-not kept or are of other sources; keep_most the bytes the app keeps,
-all if not said
+not kept or are of other sources; keep_most the bytes the app keeps
+there, the same at every call of the app. A node trims the folder at
+its first write, and again after it has written its share of the
+quarter a trim leaves free, so all the nodes of the machine together
+take it no further than its most. It was each node's eighth of the
+most, counted from the node's start: nodes that each wrote less in a
+run never trimmed, and 16 of them could take it to three times it. A
+file read is written again if it is not fresh, (cache-used), and the
+folder trimmed by rank if given, (cache-trim), the same at every call
 ```
 
 ### cache-read
@@ -2684,11 +2700,25 @@ of a file older than when it was hashed by +cache_settle
 ### cache-trim
 
 ```code
-(cache-trim folder keep_most [spare])
+(cache-trim folder keep_most [spare rank])
 
-a folder's files over keep_most bytes in all let go of, the oldest
-first, till they are three quarters of it, but spare, the file just
-written: a file's age is in seconds, so many are as old as it
+a folder's files over keep_most bytes in all let go of till they are
+three quarters of it, but spare, the file just written: the least by
+rank first, a function (what time size) -> num, what a file is,
+(cache-what), and when it was last written, seconds, and its size,
+by default its time, the least lately used first; a file's time is in
+seconds, so many are as old as it. The folder with or without a / on
+its end
+```
+
+### cache-used
+
+```code
+(cache-used folder file data)
+
+a file read written again, under the lock of its folder, if it was
+last written more than *cache_fresh* seconds ago, so its time is when
+it was last used
 ```
 
 ### cache-uses
@@ -2699,6 +2729,15 @@ written: a file's age is in seconds, so many are as old as it
 the files a file's text imports, the shaders it loads, the fields
 among them, and the natives of the folder of one it binds them from,
 its lisp.vp, any form so begun, a comment's too
+```
+
+### cache-what
+
+```code
+(cache-what name) -> str
+
+what a kept file is, by its name, (cache-file): the part after its
+key, or all of a name of no key
 ```
 
 ### call-ask-up
@@ -3401,7 +3440,21 @@ it the once, (:reflat), when all of it is said
 the grid of the broad phase, made again if it is old, in VP,
 collide-file: the bodies were moved in place, (:refile) (:stale), or
 more were made or moved one by one than a look takes as fresh; or, the
-sweep's, all, every time, as every body must be in it where it is
+sweep's, all, every time, as every body must be in it where it is.
+With still bodies, (:add_shape) :still, it holds only the rest, and
+the still ones are in a grid of their own, (:broad_still), made again
+only as one is made or moved; one let go of is not taken again till
+then, as that grid still has its number
+```
+
+### collide-cands
+
+```code
+(collide-cands collide p half) -> nums
+
+the bodies that may be in a box square to the world, p its centre and
+half its half sizes, by the grid, and the grid of the still ones if
+there are any, collide-look
 ```
 
 ### collide-holds
@@ -3431,12 +3484,33 @@ wraps, in place: each number less the nearest whole of the world's
 widths, a way it does not wrap, a width of 0, as it is
 ```
 
+### collide-rank
+
+```code
+(collide-rank collide id) -> num
+
+a body's rank: a leads b, its being due testing the pair, if a's is
+the less: a sensor first, then the one tested more often, then a big
+one, then the less; a still one last of all, never due, as the one it
+meets leads
+```
+
 ### collide-reach
 
 ```code
 (collide-reach bound) -> double
 
 how far from its centre a bound reaches at most, however turned
+```
+
+### collide-slots
+
+```code
+(collide-slots grid cells n) -> grid
+
+as many slots as twice the bodies it holds, a power of two the cells
+are hashed to; a slot a cell if the world wraps every way and has no
+more cells than that
 ```
 
 ### collide-world
@@ -9252,6 +9326,15 @@ need do, each seek of a drag, each search as it is typed, does only the
 last: what it is asked is kept, and done once none is waiting
 ```
 
+### mainland-root
+
+```code
+(mainland-root up i) -> num
+
+the island place i is of, the place its links up end at, each link it
+passes made to skip the next on the way, so the next look is shorter
+```
+
 ### mark-alone
 
 ```code
@@ -9857,6 +9940,28 @@ said by a desktop as it goes: the session that gave it the port is to
 take it back. Nothing is waiting if none gave it, and nothing is said
 to the others, the port is not this one's to give if it has it not.
 port is where it is said, +mesh_take_port if not given
+```
+
+### mesh-islands
+
+```code
+(mesh-islands corners [stride]) -> (floats ...)
+
+a mesh's corners, (field-corners), as its islands, each the triangles
+that share corners: one that touches the rest at no corner is an
+island of its own. A corner is the one place by its bits, as the march
+makes one two triangles share; stride the floats of a corner, its
+place the first three, 7 if not said. The corners as they were, the
+one island, if they are all the one
+```
+
+### mesh-mainland
+
+```code
+(mesh-mainland corners [stride]) -> floats
+
+a mesh's corners with only its biggest island kept, (mesh-islands),
+sorted by size: every other is dropped, whatever its size
 ```
 
 ### mesh-misturned
@@ -13198,6 +13303,15 @@ made again for one more kind: a pair's handler is then one look up,
 by the numbers of what its two bodies are
 ```
 
+### physics-still
+
+```code
+(physics-still physics thing still)
+
+a thing's bodies and parts still, or not, (. collide :still), its
+senses as they were, a sense sensing on round a thing asleep
+```
+
 ### physics-table
 
 ```code
@@ -14933,13 +15047,22 @@ n numbers from 0 to 1 of a seed, (rnd-next)
 a number from 0 to 1 of (random), the system's, of no seed
 ```
 
+### rnd-way
+
+```code
+(rnd-way) -> doubles
+
+a way at random, of length 1, as likely any way
+```
+
 ### rock-corners
 
 ```code
 (rock-corners size seed squash cuts bites [mid chips]) -> floats
 
 the mesh of a rock, (rock-form), at size samples each way: its
-corners, x y z 1 and the normal, as the shaders want them
+corners, x y z 1 and the normal, as the shaders want them, the one
+piece, (mesh-mainland), no speck of a part of it finer than the grid
 ```
 
 ### rock-form
@@ -16287,8 +16410,11 @@ triangles with, (gpu-draw). :nil if it has none. With cull a triangle
 that faces away is left out, :front those that face us. A flat pair
 has no depth buffer and puts what it draws where it goes, not over
 what is there: for a frame that is all a pixel shader, which can then
-be drawn some rows at a time. The host builds it on a thread of its
-own. It is let go of with (gpu-pair-free)
+be drawn some rows at a time. A pixel shader seen through, (defseen),
+is hidden by what is nearer but hides nothing, (shader-seen). A vertex
+shader whose depth is reversed, (defreversed), has nearer greater,
+(shader-reversed). The host builds it on a thread of its own. It is let go of with
+(gpu-pair-free)
 ```
 
 ### shader-gpu-run
@@ -16512,6 +16638,20 @@ input whose name is given again before it packed, the one before is
 packed again, so the first still wins
 ```
 
+### shader-reversed
+
+```code
+(shader-reversed program) -> :t | :nil
+
+is a vertex shader's depth reversed, (defreversed): what it gives as
+z over w is 1 at the near plane and 0 at the far, (view-lens) with
+:reversed, and is handed on as it is, so a float depth buffer keeps
+near the same share of a distance near and far, where the other way
+round, -1 near to 1 far, leaves far off with steps of centimetres.
+Nearer is greater, the depth buffer starts at 0, and every pair of a
+frame that is drawn by depth is the one way or every the other
+```
+
 ### shader-run
 
 ```code
@@ -16528,6 +16668,17 @@ has its buffers: those it reads given it, those it writes written by it.
 A machine runs its kernels on its GPU, or on its CPU if it has none,
 never some of each: the two are not the same in the last places of a
 float, but each gives the one numbers every time
+```
+
+### shader-seen
+
+```code
+(shader-seen program) -> :t | :nil
+
+is a pixel shader seen through, (defseen): on the GPU what it draws is
+hidden by what is nearer, drawn before, but hides nothing drawn after
+it, so specks seen through, a trail, blend whichever order they are
+drawn in, back to front or front to back
 ```
 
 ### shader-size
@@ -24342,25 +24493,34 @@ it is
 ### view-fit
 
 ```code
-(view-fit x y w h) -> (x y w h)
+(view-fit x y w h [edge]) -> (x y w h)
 
 as far as the screen lets it, and as it is with no screen to fit, a node
-with no GUI, whose (gui-info) is :nil, or a GUI with no screen open
+with no GUI, whose (gui-info) is :nil, or a GUI with no screen open.
+With edge so much of each side may be off it, a window's border and
+shadow, what is within them on it
 ```
 
 ### view-lens
 
 ```code
-(view-lens spread_x spread_y near far) -> mat4x4
+(view-lens spread_x spread_y near far [reversed]) -> mat4x4
 
 the lens of a frame spread_x wide either way and spread_y high at a
-distance of 1, the frustum's edges at its near plane
+distance of 1, the frustum's edges at its near plane. Its depth, z
+over w, -1 at the near plane to 1 at the far; or with :reversed 1 at
+the near to 0 at the far, for a vertex shader with (defreversed),
+which keeps the same share of a distance near and far
 ```
 
 ### view-locate
 
 ```code
-(view-locate w h [flag]) -> (x y w h)
+(view-locate w h [flag edge]) -> (x y w h)
+
+where w by h goes about the pointer, :center, or with its :top, :left,
+:bottom or :right there, as far as the screen lets it, (view-fit),
+with edge so much of each side may be off it
 ```
 
 ### view-look
@@ -24401,6 +24561,19 @@ kept, :variants, with the value it gave, so a new theme or user can be
 found again by it. A value given by hand since, not the one it gave,
 is the view's own, the variant is let go. Those above first, a
 composite says what a role is for those in it
+```
+
+### view-room
+
+```code
+(view-room w h fw fh [screen]) -> (w h)
+
+a view of w by h with fw by fh round it, a window's title and
+toolbars, as big as the screen, (gui-info) or (x y w h), has room for,
+no bigger than w by h and of its shape; as it is with no screen to
+fit, as (view-fit). The side that is the limit is all the room there
+is, the other of the shape, rounded down: the other worked out from
+it, and it again from that, rounded down twice, could be a pixel short
 ```
 
 ### view-sides

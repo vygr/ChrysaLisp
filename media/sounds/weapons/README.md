@@ -30,10 +30,12 @@
 	the recording after each. Large the deeper four, small the sharper
 	three, a small gun's. Faded in over 5ms and out over 250ms.
 
-*	`beam_1.wav` to `beam_4.wav`: an energy beam fired, Armour's lasers,
-	cut from "Short Energy Beam Shot" 1 to 4 by yodguard, published on
-	Pixabay, pixabay.com/sound-effects/film-special-effects-short-energy-beam-shot-1-482495/,
-	-shot-2-482496/, -shot-3-482517/ and -shot-4-482500/, under the
-	Pixabay Content License: made one channel, the silence before each and
-	its long quiet tail left off, 1.0 to 1.7 seconds, faded in over 4ms and
-	out over 300ms.
+*	`beam_2.wav` to `beam_4.wav`: an energy beam fired, cut from "Short
+	Energy Beam Shot" 2 to 4 by yodguard, published on Pixabay,
+	pixabay.com/sound-effects/film-special-effects-short-energy-beam-shot-2-482496/,
+	-shot-3-482517/ and -shot-4-482500/, under the Pixabay Content License:
+	made one channel, the silence before each and its long quiet tail left
+	off, 1.0 to 1.7 seconds, faded in over 4ms and out over 300ms. Heard
+	so: beam_2 a heavy energy gun's shot, artillery, its tail long; beam_3
+	a disruptor, shorter range and faster, less energy; beam_4 a very fast
+	double shot, an energy pulse trailing off.

@@ -45,6 +45,23 @@ gravity, the further the less. Done in VP, move-attract
 what a hit reads and changes of the bodies, for the native of it
 ```
 
+### :boxes
+
+```code
+(. mover :boxes a b way depth ha hb bounce grind) -> mover
+
+two boxes meeting, a and b, b :nil for a fixed thing, way of length
+1 from a to b, depth how far one is in the other, ha and hb their
+half sizes: kicked apart at the corners of each in the other, those
+as deep as the deepest less depth, a few rounds over them, as a
+solver does, each point closing kicked to part, the more by bounce
+if it came in faster than 0.5, and its slide taken by grind as far
+as the kick allows, each turned as hard as a box its size, a
+kinematic one not at all, as heavy as can be; then shoved apart by
+all the shove still owed, the lighter the more, off a fixed thing
+all of it. All of it in VP, move-boxes, lib/physics/lisp.vp
+```
+
 ### :face
 
 ```code

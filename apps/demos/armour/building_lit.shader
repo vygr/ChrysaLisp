@@ -2,9 +2,9 @@
 ; Armour, the city's buildings, a pixel shader. It goes with
 ; building_vertex.shader, its corners as buildings.inc makes them.
 ;
-; Near, a block's kit: each wall's material by where it is, brick laid
-; in courses, an office's panels, flats' render, a shed's cladding, a
-; ruin's concrete; a window's glass with its frame and bars drawn on it,
+; Near, a building as one object or its parts: each wall's material by
+; where it is, brick laid in courses, an office's panels, flats' render,
+; a shed's cladding, a ruin's concrete; a window's glass with its frame and bars drawn on it,
 ; lit by night as far off; a door, its frame and its glass; the trim, the
 ; metal, the railings, a shop's sign and its awning.
 ;
@@ -27,11 +27,12 @@
 (import "lib/gpu/shaders/noise.shader")
 (import "apps/demos/armour/ground_paint.shader")
 (import "apps/demos/armour/shade.shader")
+(import "apps/demos/armour/lamps.shader")
 
 ;the way the light comes from and its colour, the sky above, the haze and
 ;the eye; how big a pixel is at a distance of 1; how much it is night;
-;the phases of the ground's waves, city.inc's (city-height)
 (definput :vec3 sun daylight above haze eye)
+(definput :float pixel night)
 ;the light's maps, shade.shader: on or not, and each one's pixels across
 ;and bias
 (definput :float sun_on 0.0)
@@ -39,15 +40,16 @@
 (definput :float sun_bias 0.0001)
 (definput :float near_texels 4096.0)
 (definput :float near_bias 0.0001)
-(definput :float pixel night)
+(definput :float close_texels 4096.0)
+(definput :float close_bias 0.0001)
+
+;the phases of the ground's waves, city.inc's (city-height), for
+;lamps.shader; how much the lamps are on, 0 by day to 1 by night
 (definput :vec4 waves)
+(definput :float lamps_on 0.0)
 
-;the city's map, city.inc's plan: its first row the lanes of each line
-;across x, its second those across z, then a row of blocks a row, each
-;its ground's kind; each 16 a step of its red
-(deftexture city_map)
 
-(defvarying :vec3 place facing sun_at near_at)
+(defvarying :vec3 place facing sun_at near_at close_at)
 (defvarying :vec4 marks)
 (defvarying :float apart far)
 
@@ -68,23 +70,6 @@
 ;how much of a cell at c is the window from lo to hi, its pixel foot f
 (defun pane :float (:vec2 c lo hi f)
 	(* (span (:x c) (:x lo) (:x hi) (:x f)) (span (:y c) (:y lo) (:y hi) (:y f))))
-
-;a value of the city's map, at texel i j, as it was put in
-(defun map-at :float (:float i j)
-	(floor (+ (/ (* (:x (texture city_map (vec2 (/ (+ i 0.5) 33.0) (/ (+ j 0.5) 34.0)))) 255.0) 16.0) 0.5)))
-
-;the ground's height at p, as city.inc has it: four waves, eased level
-;over the last 320 m to the city's edge, level beyond
-(defun ground-y :float (:vec2 p)
-	(defq in (clamp (/ (- 2048.0 (max (abs (:x p)) (abs (:y p)))) 320.0) 0.0 1.0))
-	(* 3.0 in in (- 3.0 (* 2.0 in))
-		(+ (* 0.55 (sin (+ (* (:x p) 0.0069813) (:x waves))) (cos (+ (* (:y p) 0.0057120) (:y waves))))
-			(* 0.3 (sin (+ (* (+ (* (:x p) 0.8) (* (:y p) 0.6)) 0.0120830) (:z waves))))
-			(* 0.15 (cos (+ (* (- (* (:x p) 0.6) (* (:y p) 0.8)) 0.0190400) (:w waves)))))))
-
-;1 if a is under b, else 0
-(defun step-of :float (:float a b)
-	(clamp (* (- b a) 1000000.0) 0.0 1.0))
 
 ;the street at p, painted as the ground is, ground_paint.shader, a pixel
 ;foot across: which block it is of, and in it which road, junction,
@@ -118,8 +103,8 @@
 	(when (< (:y r) -0.02)
 		;where the look meets the ground, found again from its height there
 		(defq t (/ (- 0.0 (:y p)) (:y r)) hit (+ (:xz p) (* (:xz r) t)))
-		(setq t (/ (- (ground-y hit) (:y p)) (:y r)) hit (+ (:xz p) (* (:xz r) t)))
-		(setq t (/ (- (ground-y hit) (:y p)) (:y r)) hit (+ (:xz p) (* (:xz r) t)))
+		(setq t (/ (- (ground-y hit waves) (:y p)) (:y r)) hit (+ (:xz p) (* (:xz r) t)))
+		(setq t (/ (- (ground-y hit waves) (:y p)) (:y r)) hit (+ (:xz p) (* (:xz r) t)))
 		(defq grey (mix (vec3 (dot above (vec3 0.3 0.59 0.11))) above 0.4)
 			lit (+ (* daylight (* 0.9 (max (:y sun) 0.0))) (* grey 0.7) (vec3 0.04)))
 		(setq seen (mix sky (mix (* (street hit (* pixel (+ dist t))) lit) haze (ease haze_near haze_far (+ dist t))) down)))
@@ -189,11 +174,14 @@
 		((< kind 19.5) ;a railing, dark glass in a frame
 			(setq wall (mix (* glass 0.6) paint_dark (lines v 0.5 0.06 (:y foot))) window 0.0))
 		((< kind 20.5) ;a shop's sign, its colour of its hash, lit by night
-			(setq wall (+ (vec3 0.25) (* 0.6 (+ (vec3 0.5) (* 0.5 (cos (* 6.283 (+ (vec3 id) (vec3 0.0 0.33 0.67))))))))
+			;its colour in its kind, buildings.inc
+			(defq hue (* (- kind 20.0) 2.5))
+			(setq wall (+ (vec3 0.25) (* 0.6 (+ (vec3 0.5) (* 0.5 (cos (* 6.283 (+ (vec3 hue) (vec3 0.0 0.33 0.67))))))))
 				window 0.0 lamp wall)
 			(setq glow (* night 0.5)))
-		((< kind 21.5) ;an awning, striped of its hash and white
-			(setq wall (mix (+ (vec3 0.2) (* 0.5 (+ (vec3 0.5) (* 0.5 (cos (* 6.283 (+ (vec3 id) (vec3 0.1 0.43 0.77)))))))) paint_light
+		((< kind 21.5) ;an awning, striped of its colour, in its kind, and white
+			(defq hue (* (- kind 21.0) 2.5))
+			(setq wall (mix (+ (vec3 0.2) (* 0.5 (+ (vec3 0.5) (* 0.5 (cos (* 6.283 (+ (vec3 hue) (vec3 0.1 0.43 0.77)))))))) paint_light
 				(span (fract (/ u 0.6)) 0.5 1.0 (/ (:x foot) 0.17))) window 0.0))
 		((< kind 23.5) ;a pane, or a door's
 			(defq p (vec2 (fract u) (fract v)) pf (vec2 0.02 0.02) fr (frame-of p pf kind)
@@ -226,16 +214,20 @@
 				window 0.0))
 		((< kind 33.5) ;a shed's cladding in ribs
 			(setq wall (* cladding (+ 0.8 (* 0.3 (fract (* id 5.0)))) (- 1.0 (* 0.3 (lines u 0.3 0.06 (:x foot))))) window 0.0))
-		(:t ;a ruin's concrete, its shuttering's lines and stains
+		((< kind 34.5) ;a ruin's concrete, its shuttering's lines and stains
 			(setq wall (* ruin_wall (+ 0.85 (* 0.2 (lattice2 (floor (vec2 (/ u 1.2) (/ v 0.6))))))
-				(- 1.0 (* 0.35 (lines v 0.6 0.02 (:y foot))))) window 0.0)))
+				(- 1.0 (* 0.35 (lines v 0.6 0.02 (:y foot))))) window 0.0))
+		(:t ;a bolt, its own light, wreck.inc
+			(setq wall (vec3 0.0) window 0.0 lamp (vec3 1.0 0.3 0.15) glow 2.0)))
 	;lit by the day: the light from its way, the sky's, and the windows as
 	;they are, then the lit ones by night
 	(defq lit_by (* (max (dot n sun) 0.0)
-			(shade sun_at near_at n sun sun_on sun_texels sun_bias near_texels near_bias))
+			(shade sun_at near_at close_at n sun sun_on sun_texels sun_bias near_texels near_bias close_texels close_bias))
 		grey (mix (vec3 (dot above (vec3 0.3 0.59 0.11))) above 0.4)
 		all (+ (* daylight (* 0.9 lit_by)) (* grey (* 0.7 (+ 0.55 (* 0.45 (:y n))))) (vec3 0.04))
 		on (* night (* window (clamp (* (- lit_most lit) 8.0) 0.0 1.0))))
+	;and the street lamps' by night
+	(if (> lamps_on 0.0) (setq all (+ all (* lamps_on (lamps place n waves)))))
 	(setq colour (+ (* (mix wall glass window) (mix all (vec3 1.0) (* window 0.5)))
 		(* lamp (+ (* on (+ 0.6 (* 0.4 (fract (* lit 17.0))))) glow))))
 	(vec4 (mix colour haze (ease haze_near haze_far far)) 1.0))

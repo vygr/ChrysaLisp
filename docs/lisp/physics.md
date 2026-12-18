@@ -179,6 +179,27 @@ comes and let go of together. Fixed things never meet each other. What
 meets one is bounced off it, all of the way, or told to the handler of
 their kinds.
 
+A fixed thing is still: it is never due, so it never looks for what it
+meets, and what moves finds it. The still are in a grid of their own,
+filed only as one is made or let go of, so a step costs what moves, not
+how big the world is.
+
+## Asleep
+
+*	`(. world :sleep thing)`, a thing asleep where it is, at rest.
+
+*	`(. world :wake thing)`, woken, moved and met from the next step.
+
+*	`(. world :asleep? thing) -> :t | :nil`
+
+A thing asleep is still as a fixed one is: not moved, as heavy as can be
+to what meets it, and two asleep never meet. What moves meets it, and
+looks find it. It is a part of a building till it is wanted, or rubble
+that has come to rest, woken as a blast reaches it. One gone to sleep is
+looked at by every thing due till enough have, then the grid of the still
+is filed again; one woken is passed over there and found where it is in
+the grid of what moves, so a few a step cost little.
+
 ## Looking
 
 An app asks the world what is near, what is in a blast, what the frame
@@ -266,6 +287,10 @@ On an M4, the microseconds a frame:
 | balls filling a fifth of it, bouncing, its meet | 500 | 90 |
 | | 2,000 | 476 |
 | | 8,000 | 2,134 |
+| fixed parts, towers of walls and floors, with 1,000 thrown among them, its step | 8,000 | 370 |
+| | 75,000 | 1,350 |
+| the same parts asleep | 75,000 | 1,500 |
+| and 20 woken and 20 put to sleep each step | 75,000 | 1,900 |
 
 A look with a ball of 40 in the sparse worlds takes under a microsecond.
 

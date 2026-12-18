@@ -1,17 +1,21 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; The jobs of Armour's farm: a tile of a seed's city to make, by its
-; number, its buildings, +build_job on, a block's buildings near, their
-; kit, +kit_job on, or the badlands round it, +bad_job, and the answer,
-; its corners as the shaders want them.
+; number, its buildings as seen far off, +build_job on, those let go as
+; the job's data, their numbers, or the badlands round it, +bad_job; or a
+; building, by its block and its place in it, +tree_block a block: as one
+; object, the top of its tree, +object_job on, or its tree's sub-objects
+; as it breaks, +tree_job on. The answer is its corners as the shaders
+; want them, or the sub-objects, (parts-tree-str).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/task/jobs.inc")
 
-(defq +bad_job 0x1000 +build_job 0x100 +kit_job 0x400)
+(defq +bad_job 0x1000 +build_job 0x100 +tree_job 0x100000 +object_job 0x200000 +tree_block 256)
 
 (structure +city_job +job_size
-	(uint seed num))
+	(uint seed num)
+	(offset data))
 
 (structure +city_reply +job_reply_size
-	(uint seed num)
+	(uint num)
 	(offset data))

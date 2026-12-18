@@ -176,6 +176,16 @@ Traps met:
 	never touches a stone, proves nothing: prove it at the library, at
 	random places, in its stead, and say which was done.
 
+*	A native matches the Lisp to the sign of a 0 only if each sum is done
+	as the Lisp's primitive does it. `nums-dot` of doubles sums from +0,
+	so it never gives -0; the frame's `meet-dot` of `lib/physics/lisp.vp`
+	starts at the first product and may. `(nums-scale v k)` is `v k`,
+	not `0 + v k`, which makes a -0 +0. The order of the two numbers of
+	one add or multiply never matters, the order of a run of adds does:
+	`(+ a b c d)` is `((a + b) + c) + d`. `move-boxes`, 2026-12-18, was
+	written so and was bit-identical at its first run: Armour's collapse
+	of 1,175 bodies, 600 steps, the same hash.
+
 ## 4. Finding Where The Time Is
 
 **Measure before a line is changed.** What was guessed slow in the

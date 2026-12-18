@@ -7,6 +7,8 @@
 ; many pixels, as long as long and shorter as it fades; a speck a square
 ; facing the eye, its size its half width, no less than so many pixels.
 ; In a world that wraps, a piece is where it is nearest the eye.
+; particle_reversed_vertex.shader is this in a frame whose depth is
+; reversed: a change to the one is made to the other.
 ;
 ; The pixel shader is the app's: it reads place, facing, local, the
 ; corner of the mesh, fade, 1 new to 0 gone, shade, a number of the

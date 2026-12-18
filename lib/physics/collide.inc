@@ -78,7 +78,7 @@
 (ffi (path-to-absolute "./cast") collide-cast)
 ; (collide-cast cands from way far r mask centres reaches ranks types halfs turns turned wrap) -> :nil | (id t)
 ; (collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits
-;	kinds nk routes gathers things grid kept block movers masks) -> ((a b depth way stands) ...)
+;	kinds nk routes gathers things grid kept block movers masks still) -> ((a b depth way stands) ...)
 
 ;module
 (env-push)
@@ -141,25 +141,54 @@
 				(rest region) (collide-local qr d) (collide-extent b qb qr))
 			out)))
 
+(defun collide-slots (grid cells n)
+	; (collide-slots grid cells n) -> grid
+	;as many slots as twice the bodies it holds, a power of two the cells
+	;are hashed to; a slot a cell if the world wraps every way and has no
+	;more cells than that
+	(defq slots +collide_slots_least)
+	(while (< slots (* 2 n)) (setq slots (* slots 2)))
+	(elem-set (second grid) 3 (if (and cells (<= cells slots)) cells slots))
+	grid)
+
 (defun collide-broad (collide all)
 	; (collide-broad collide all) -> grid
 	;the grid of the broad phase, made again if it is old, in VP,
 	;collide-file: the bodies were moved in place, (:refile) (:stale), or
 	;more were made or moved one by one than a look takes as fresh; or, the
-	;sweep's, all, every time, as every body must be in it where it is
-	(defq grid (get :broad collide))
-	(when (or all (get :dirty collide))
-		(defq centres (get :flat_centres collide) cells (get :direct collide) slots +collide_slots_least)
-		;as many slots as twice the bodies, a power of two the cells are
-		;hashed to; a slot a cell if the world wraps every way and has no
-		;more cells than that
-		(while (< slots (* 2 (length centres))) (setq slots (* slots 2)))
-		(elem-set (second grid) 3 (if (and cells (<= cells slots)) cells slots))
-		(collide-file grid (def collide :flat (if (empty? centres) (doubles) (apply (const cat) centres)))
+	;sweep's, all, every time, as every body must be in it where it is.
+	;With still bodies, (:add_shape) :still, it holds only the rest, and
+	;the still ones are in a grid of their own, (:broad_still), made again
+	;only as one is made or moved; one let go of is not taken again till
+	;then, as that grid still has its number
+	(defq grid (get :broad collide) still_n (get :still_n collide) dirty_still (get :dirty_still collide))
+	(when (or all dirty_still (get :dirty collide))
+		(defq centres (get :flat_centres collide))
+		(elem-set (second grid) 6 (if (> still_n 0) 1 0))
+		(collide-file (collide-slots grid (get :direct collide) (- (length centres) still_n))
+			(def collide :flat (if (empty? centres) (doubles) (apply (const cat) centres)))
 			(get :flat_sizes collide) (get :flat_ranks collide))
 		(clear (get :fresh collide))
 		(def collide :dirty :nil))
+	(when dirty_still
+		(collide-file (collide-slots (get :broad_still collide) (get :direct collide) still_n)
+			(get :flat collide) (get :flat_sizes collide) (get :flat_ranks collide))
+		(defq free (get :free collide))
+		(each (# (push free %0)) (get :free_still collide))
+		(clear (get :free_still collide))
+		(def collide :dirty_still :nil))
 	grid)
+
+(defun collide-cands (this p half)
+	; (collide-cands collide p half) -> nums
+	;the bodies that may be in a box square to the world, p its centre and
+	;half its half sizes, by the grid, and the grid of the still ones if
+	;there are any, collide-look
+	(defq ranks (get :flat_ranks this)
+		cands (collide-look (collide-broad this :nil) p half ranks (get :fresh this) (get :cands this)))
+	(if (> (get :still_n this) 0)
+		(cat cands (collide-look (get :broad_still this) p half ranks (const (nums)) (get :cands_still this)))
+		cands))
 
 (defun collide-after (turn fit)
 	; (collide-after turn fit) -> :nil | quaternion
@@ -172,7 +201,7 @@
 	;it the once, (:reflat), when all of it is said
 	(defq id (if (nempty? (get :free this)) (pop (get :free this))
 			(each (# (push (get %0 this) :nil))
-				'(:centres :bounds :turns :extents :types :masks :owners :offsets :sensors :narrows :shapes :everys :fits :srcs :bases :kept))
+				'(:centres :bounds :turns :extents :types :masks :owners :offsets :sensors :stills :narrows :shapes :everys :fits :srcs :bases :kept))
 			(dec (length (get :centres this)))))
 	(elem-set (get :centres this) id centre)
 	(elem-set (get :bounds this) id bound)
@@ -181,10 +210,22 @@
 	(elem-set (get :types this) id (collide-bits type))
 	(elem-set (get :masks this) id (collide-bits (ifn mask -1)))
 	(elem-set (get :sensors this) id sensor)
+	(elem-set (get :stills this) id :nil)
 	(elem-set (get :narrows this) id :nil)
 	(elem-set (get :shapes this) id :nil)
 	(elem-set (get :everys this) id (get :every this))
 	id)
+
+(defun collide-rank (this id)
+	; (collide-rank collide id) -> num
+	;a body's rank: a leads b, its being due testing the pair, if a's is
+	;the less: a sensor first, then the one tested more often, then a big
+	;one, then the less; a still one last of all, never due, as the one it
+	;meets leads
+	(+ (<< (+ (<< (+ (<< (+ (if (elem-get (get :stills this) id) 2 0)
+			(if (elem-get (get :sensors this) id) 0 1)) +collide_every_bits)
+			(min (elem-get (get :everys this) id) +collide_every_most)) 1)
+		(if (. this :big? id) 0 1)) +collide_id_bits) id))
 
 (defun collide-attach (this owner centre offset bound type sensor turn fit mask)
 	; (collide-attach collide owner centre offset bound type sensor turn fit mask) -> id
@@ -212,6 +253,9 @@
 		;one by one since, :fresh, that a look takes as they are; what a look
 		;finds, reused; and the centres as one doubles, as it was made of
 		:dirty :t :fresh (nums) :cands (nums) :flat (doubles)
+		;how many still bodies, is their grid old, and those of them let go
+		;of, not taken again till it is made again
+		:still_n 0 :dirty_still :nil :free_still (list) :cands_still (nums)
 		;what the last view saw, (:view), and where each is, reused
 		:seen (nums) :seen_ways (doubles)
 		;each body's nums of what it meets, kept by the sweep, (:keep), :nil
@@ -221,9 +265,10 @@
 		;bounces what meets with no handler, (:bounces), :nil none
 		:bounce_block :nil :bounce_movers :nil
 		;each body's centre, bound, turn, the half sizes of its box square to
-		;the world, type, mask, owner, offset from it, and is it a sensor
+		;the world, type, mask, owner, offset from it, is it a sensor, and is
+		;it still, one that never moves of itself, so never due, (:add_shape)
 		:centres (list) :bounds (list) :turns (list) :extents (list) :types (list) :masks (list)
-		:owners (list) :offsets (list) :sensors (list) :narrows (list) :shapes (list) :everys (list)
+		:owners (list) :offsets (list) :sensors (list) :stills (list) :narrows (list) :shapes (list) :everys (list)
 		;each part's own turn in its owner, its fit, :nil none, and each
 		;owner's turn; each body's held turn, what it follows, :nil none, and
 		;the numbers of those held
@@ -250,8 +295,11 @@
 	;cells of a world that wraps every way, :direct, :nil one that does not
 	(bind '(nx ny nz) (map (lambda (w) (if (> w +double_0) (max 1 (n2i (/ w cell))) 0)) (get :wrap this)))
 	(def this :direct (and (> nx 0) (> ny 0) (> nz 0) (<= (max nx ny nz) +collide_count_most) (* nx ny nz)))
-	(def this :broad (list (doubles cell) (nums nx ny nz +collide_slots_least +collide_wide_cells 0)
-		(nums) (nums) (nums) (nums) (nums) (nums) (nums)))
+	;the stamp, and which it holds, 0 all, 1 those not still, 2 those still
+	(def this :broad (list (doubles cell) (nums nx ny nz +collide_slots_least +collide_wide_cells 0 0)
+			(nums) (nums) (nums) (nums) (nums) (nums) (nums))
+		:broad_still (list (doubles cell) (nums nx ny nz +collide_slots_least +collide_wide_cells 0 2)
+			(nums) (nums) (nums) (nums) (nums) (nums) (nums)))
 
 	(defmethod :reflat (id)
 		; (. collide :reflat id) -> collide
@@ -287,17 +335,39 @@
 		(elem-set src id (ifn c +collide_none))
 		(elem-set reaches id (if (and c (eql (first bound) :sphere)) (second bound) +double_-1))
 		(elem-set rounds id (if c (collide-reach bound) +double_0))
-		;its rank: a leads b, its being due testing the pair, if a's is the less: a sensor
-		;first, then the one tested more often, then a big one, then the less;
-		;one gone none
-		(elem-set ranks id (if c (+ (<< (+ (<< (+ (<< (if (elem-get (get :sensors this) id) 0 1) +collide_every_bits)
-				(min (elem-get (get :everys this) id) +collide_every_most)) 1)
-			(if (. this :big? id) 0 1)) +collide_id_bits) id) 0))
+		;its rank, (collide-rank), one gone none
+		(elem-set ranks id (if c (collide-rank this id) 0))
 		(each! (lambda (v) (elem-set sizes (+ (* id 3) (!)) (if c v +collide_gone))) (list (ifn e +collide_none)))
 		;what the grid has of it is old: a look takes it as fresh, till there
-		;are too many, then the grid is
-		(unless (or (get :dirty this) (find id (defq fresh (get :fresh this))))
-			(if (> (length (push fresh id)) +collide_fresh_most) (def this :dirty :t)))
+		;are too many, then the grid is; a still one's grid is made again
+		(cond
+			((elem-get (get :stills this) id) (def this :dirty_still :t))
+			((or (get :dirty this) (find id (defq fresh (get :fresh this)))))
+			((> (length (push fresh id)) +collide_fresh_most) (def this :dirty :t)))
+		this)
+
+	(defmethod :still (id still)
+		; (. collide :still id still) -> collide
+		;a body still from now, :t, asleep, or not, :nil, woken, where it
+		;is: its rank so, (collide-rank), each grid passing over one it no
+		;longer holds. One gone to sleep is looked at by every body due
+		;with the wide ones of the still grid, till there are too many, then
+		;that grid is made again; one woken is in the grid as it is made
+		;again, by the next sweep or look
+		(defq stills (get :stills this) still (if still :t :nil))
+		(when (and (elem-get (get :centres this) id) (nql still (elem-get stills id)))
+			(elem-set stills id still)
+			(elem-set (get :flat_ranks this) id (collide-rank this id))
+			(cond
+				(still
+					(defq grid (get :broad_still this) wide (elem-get grid 7))
+					;the first still one, the grid that held all holds the rest
+					(if (= (get :still_n this) 0) (def this :dirty :t))
+					(def this :still_n (inc (get :still_n this)))
+					(if (or (get :dirty_still this) (empty? (elem-get grid 6)) (>= (length wide) +collide_fresh_most))
+						(def this :dirty_still :t)
+						(push wide id)))
+				(:t (def this :still_n (dec (get :still_n this)) :dirty :t))))
 		this)
 
 	(defmethod :big? (id)
@@ -339,12 +409,17 @@
 			(elem-set l i (last l))
 			(pop l)
 			(if (empty? l) (. (get :owned this) :erase owner)))
-		(each (# (elem-set (get %0 this) id :nil)) '(:centres :turns :extents :owners :offsets :sensors :narrows :shapes :everys :fits :srcs :bases :kept))
+		(defq still (elem-get (get :stills this) id))
+		(each (# (elem-set (get %0 this) id :nil)) '(:centres :turns :extents :owners :offsets :sensors :stills :narrows :shapes :everys :fits :srcs :bases :kept))
 		(when (defq held (get :held this) i (find id held))
 			(elem-set held i (last held))
 			(pop held))
 		(. this :reflat id)
-		(push (get :free this) id)
+		;a still one's number not taken again till its grid is made again
+		(cond
+			(still (def this :still_n (dec (get :still_n this)))
+				(push (get :free_still this) id))
+			((push (get :free this) id)))
 		this)
 
 	(defmethod :detach (owner)
@@ -424,16 +499,18 @@
 		(bound-bake verts stride))
 
 	(defmethod :add_shape (owner place shape &rest props)
-		; (. collide :add_shape owner place shape :type t [:scale s :spin spin :turn q :mask m :sensor :t]) -> id
+		; (. collide :add_shape owner place shape :type t [:scale s :spin spin :turn q :mask m :sensor :t :still :t]) -> id
 		;a thing of a shape, (:bake), its body an owner's, at its place,
 		;held: its bound the shape's, scaled by :scale, 1 if not said; turned
 		;as :spin is, a Mover's spin held, (:hold), a box or a bound off the
 		;thing's middle, or by :turn, still, or not at all; its :type, its
-		;:mask, all if not said, and is it a :sensor, as (:add). The world
+		;:mask, all if not said, is it a :sensor, as (:add), and is it :still,
+		;never moving of itself, so never due in the sweep, what it meets
+		;leading the pair, and two still ones never meeting. The world
 		;keeps its bound and its box square to the world from then on. A
 		;shape may be a bound alone, (:sphere r) or (:box hx hy hz), about
 		;the thing's place, not turned in it
-		(defq scale +double_1 spin :nil turn :nil type :nil mask :nil sensor :nil)
+		(defq scale +double_1 spin :nil turn :nil type :nil mask :nil sensor :nil still :nil)
 		(if (sym? (first shape)) (setq shape (list (const (doubles +double_0 +double_0 +double_0)) :nil shape)))
 		(each (lambda ((key val))
 				(case key
@@ -442,19 +519,22 @@
 					(:turn (setq turn val))
 					(:type (setq type val))
 					(:mask (setq mask val))
-					(:sensor (setq sensor val))))
+					(:sensor (setq sensor val))
+					(:still (setq still val))))
 			(partition props 2))
 		(bind '(mid fit bound) shape)
 		(defq off (nums-scale mid scale) bound (cat (list (first bound)) (map! (# (* %0 scale)) (list bound) 1 -1))
 			off (if (> (nums-dot off off) +double_0) off))
-		(cond
-			;a ball about the thing's middle is the same however it is turned,
-			;and is not held
-			((and spin (or off (eql (first bound) :box)))
-				(defq id (collide-attach this owner place :nil bound type sensor :nil :nil mask))
-				(. this :hold id spin fit off)
-				id)
-			((. this :attach owner place off bound type sensor turn fit mask))))
+		;a ball about the thing's middle is the same however it is turned,
+		;and is not held; filed the once, all of it said
+		(defq held (and spin (or off (eql (first bound) :box)))
+			id (if held (collide-attach this owner place :nil bound type sensor :nil :nil mask)
+				(collide-attach this owner place off bound type sensor turn fit mask)))
+		(when still
+			(elem-set (get :stills this) id :t)
+			(def this :still_n (inc (get :still_n this))))
+		(if held (. this :hold id spin fit off) (. this :reflat id))
+		id)
 
 	(defmethod :turn (id turn)
 		; (. collide :turn id turn) -> collide
@@ -557,8 +637,7 @@
 		;of the grid the region's box covers; then the boxes square to the
 		;world and the bounds, collide-within
 		(defq extent (collide-extent region turn))
-		(collide-within (collide-look (collide-broad this :nil) p extent (get :flat_ranks this) (get :fresh this)
-				(get :cands this))
+		(collide-within (collide-cands this p extent)
 			region turn extent p (collide-bits (ifn mask -1)) sensors
 			(get :flat_centres this) (get :flat_sizes this) (get :flat_reaches this) (get :flat_ranks this)
 			(get :flat_types this) (get :flat_halfs this) (get :flat_turns this) (get :flat_turned this)
@@ -579,8 +658,7 @@
 		;given, p its middle and half its half sizes, of a view that is less
 		;of it, collide-look; then each against the view, collide-view
 		(defq far_out (if (> far +double_0) far (neg +collide_gone)))
-		(collide-view (collide-look (collide-broad this :nil) (ifn p eye) (ifn half (doubles far_out far_out far_out))
-				(get :flat_ranks this) (get :fresh this) (get :cands this))
+		(collide-view (collide-cands this (ifn p eye) (ifn half (doubles far_out far_out far_out)))
 			eye (if (nums? sides) sides (apply (const cat) sides)) far (collide-bits (ifn mask -1)) sensors (get :flat_centres this) (get :flat_reaches this) (get :flat_halfs this)
 			(get :flat_ranks this) (get :flat_types this) (get :wrap this) things (get :seen this) (get :seen_ways this)))
 
@@ -626,12 +704,12 @@
 		;the first piece the best yet is met in, as what is met nearer is
 		;in a piece before it
 		(defq r (ifn r +double_0) mask (collide-bits (ifn mask -1)) piece (* (get :cell this) +collide_cast_cells)
-			grid (collide-broad this :nil) across (nums-abs way) grow (doubles r r r) best :nil at +double_0
+			across (nums-abs way) grow (doubles r r r) best :nil at +double_0
 			ranks (get :flat_ranks this))
 		(while (< at far)
 			(defq end (min far (+ at piece)) half (* (- end at) +double_1/2)
-				hit (collide-cast (collide-look grid (nums-add from (nums-scale way (+ at half)))
-						(nums-add (nums-scale across half) grow) ranks (get :fresh this) (get :cands this))
+				hit (collide-cast (collide-cands this (nums-add from (nums-scale way (+ at half)))
+						(nums-add (nums-scale across half) grow))
 					from way (if best (second best) far) r mask (get :flat_centres this) (get :flat_reaches this)
 					ranks (get :flat_types this) (get :flat_halfs this) (get :flat_turns this) (get :flat_turned this)
 					(get :wrap this)))
@@ -659,7 +737,7 @@
 				(get :flat_turned this) (get :hits this)
 				(get :route_kinds this) (get :route_nk this) (get :routes this) (get :route_gathers this)
 				(get :route_things this) grid (get :kept this) (get :bounce_block this) (get :bounce_movers this)
-				(get :flat_masks this))
+				(get :flat_masks this) (if (> (get :still_n this) 0) (get :broad_still this)))
 			narrows (get :narrows this))
 		(def this :call (inc (get :call this)))
 		(if (or narrow_fn (some (const identity) narrows))

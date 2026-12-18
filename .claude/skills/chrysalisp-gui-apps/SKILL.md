@@ -517,6 +517,14 @@ Key points:
 	over, the farm never done and a hole where it is. Drive's
 	`chunks-trim` keeps every chunk of its land's tree.
 
+	What a child sends is read on the app's task, so send it flat. A
+	`tree-load` of the binary form reads a vector at the speed of memory
+	but makes each list, number and small vector of the tree one at a
+	time, some 9 microseconds a little list of six: Armour's tower of
+	7,500 sections as lists was 66 ms of a 73 ms read, as columns, nums
+	and doubles of so many numbers each, 2 ms, each section's list made
+	the first time it is wanted, `wreck-node`, 2026-12-18.
+
 *	**Work on the CPU or the GPU, a CPU/GPU button.** Read
 	`docs/ai_digest/render_farm.md` first, it has the model and an app
 	to start from: a `Jobs` farm of many children for the CPU and of
@@ -932,7 +940,10 @@ Key points:
 	list kept by hand, which goes stale without a word. A thing is made
 	with no lock, so a farm's children make side by side, and written under
 	the lock of the app's folder, looked for again first; `keep_most`
-	bytes the folder is trimmed to, the oldest written first, given at
+	bytes the folder is trimmed to, the least lately used first (a file
+	read is written again once it is ten minutes old, 2026-12-18: by the
+	time made, what an app makes first, near where it starts, went first),
+	or by the app's rule, `rank`, of what a file is, (cache-what), given at
 	every call: Drive keeps 1 GB, a minute of driving some 180 MB. Every
 	app that keeps files under `cache/` says how much, by `(cache-made)`
 	or by `(cache-trim)` before it writes its own (Chris, 2026-12-16):
@@ -942,6 +953,14 @@ Key points:
 	sources makes it again, as `make` does: a change to a library every
 	child imports remakes all of an app's at its next run, which is right,
 	not a fault (Chris, 2026-12-08). `system/test_cache`.
+	The key is of the sources as they are on disk when the thing is
+	written, not as they were when the child loaded its code: a child
+	still running old code, of an app open while its files are changed,
+	writes what the old code made under the new code's key, and every run
+	after reads it, wrong. Armour's objects so came in the old form after
+	its files were copied in mid game (2026-12-18), and only emptying
+	`cache/armour/` mended it. Change an app's files with the app closed,
+	or empty its folder after.
 
 ## Running GUI Code & Inspecting View Trees
 

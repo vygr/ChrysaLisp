@@ -51,15 +51,18 @@ Stage 1, the ground of the city and the walk over it:
   as much as it covers of the pixel and faded to its ground's mean as the
   pixel grows, so none shimmers. Lit by the day going round,
   `lib/gpu/day.inc`, sun or moon, the sky above, and the haze far off, the
-  sky of `lib/gpu/shaders/day_sky.shader`, the time of day on a slider.
+  sky of `lib/gpu/shaders/day_sky.shader`, the time of day on a slider. The
+  day goes round ten times slower than `day.inc`'s, the daylight 50
+  minutes and all of it 1 hour 50, so the light and the shade move slowly.
 
 * The buildings, `buildings.inc`: each block split into lots by its
   district, the core a podium and a tower of glass or offices, offices
   set back at the top, brick blocks, flats with balconies, depots' sheds in
   their yards, ruins; a park or a square left open. Far off each is a box,
-  its windows drawn by the pixel shader, lit at night. The 3 by 3 blocks
-  round the walker are their kits, of real pieces, made by the farm and
-  let go further off: each storey's wall bay by bay round its openings,
+  its windows drawn by the pixel shader, lit at night. In the 3 by 3
+  blocks round the walker each is one object of real pieces, made by the
+  farm a block ahead of the walker, so each is there before it is needed, and let
+  go further off: each storey's wall bay by bay round its openings,
   set back in their reveals, the glass and doors in them, frames and bars
   drawn on the pane; sills and lintels, cornices, floor bands, string
   courses, parapets, plant and lift rooms on the roof, glass towers' fins,
@@ -71,7 +74,24 @@ Stage 1, the ground of the city and the walk over it:
   on the highest of the ground under it with a plinth down to the lowest,
   so no window is in the pavement. Each face is a little way from any
   other, so none fights another for the pixel. The far boxes are let go by
-  their vertex shader where the kits are, `building_vertex.shader`.
+  their vertex shader where the objects are, `building_vertex.shader`.
+
+* The pieces are the library's leaves, `leaves.inc`: each shape made the
+  once at a unit size, a piece an instance of it, placed, turned and
+  sized, so the pieces near the walker of one shape are one draw, some
+  96 draws for them all. A building is one object till it is shot, then
+  its sub-objects, `wreck.inc`: its masses, a mass hit its storeys, a
+  storey hit its sections, and a section broken its pieces, each a body
+  of the physics world asleep where it stands, so the world holds only as
+  much as the shots have opened. What a blast reaches breaks and is
+  thrown, what is further off is shaken, and what is left with nothing
+  under it or beside it held up falls whole. Two that
+  meet are kicked apart at their corners, `(. mover :boxes)`, in VP, so a
+  pile settles on its faces; one at rest a while sleeps, drawn with the
+  pieces still standing. The tree of a building's sub-objects is made by
+  the farm with the building, its numbers flat, and kept in the cache, so
+  a shot is answered at once, a tower's 5 MB read in 2 ms. A tower falling
+  costs its physics less than a millisecond a frame.
 
 * The glass shows the sky above the horizon and below it the street it
   looks down on, painted as the ground is, `ground_paint.shader`, found by
@@ -79,13 +99,22 @@ Stage 1, the ground of the city and the walk over it:
   ground's height, `building_lit.shader`; more of it the flatter it is
   seen.
 
-* The shade of the sun or moon, `shade.shader`: two maps of it as passes
-  of the GPU before the frame, `lib/gpu/sun.inc`, the wide one 2 km
-  across of all the buildings, and a near one 400 m across ahead of the
-  walker, some 10 cm a pixel, so a sill's, a balcony's and an awning's
-  shade are as sharp as they are, eased to the wide one at its edge. Drawn
-  again as the walker goes 40 m, the light turns, every 3 s, or the kits
-  change; the ground and the buildings take it.
+* The shade of the sun or moon, `shade.shader`: three maps of it as
+  passes of the GPU before the frame, `lib/gpu/sun.inc`: the wide one 2 km
+  across, of the far boxes alone, the objects' own shapes; the near one 400 m
+  across ahead of the walker, some 10 cm a pixel, and the close one 120 m
+  across round it, some 3 cm a pixel, so the shade in a window's reveal a
+  few cm deep is right; each of the objects and the boxes round them, eased
+  to the coarser at its edge, each read as a soft box of three pixels.
+  Drawn every frame, by the light's way held still till it has turned
+  some 0.0005 radians, so no face in view shimmers as the light turns,
+  the shade moving on in small steps. The ground and the buildings take
+  it.
+
+* The street lamps, `lamps.shader`: along each side of each block at the
+  kerb, some 30 m apart, 8 m up, found by the shaders from the city's
+  map, so each street, near or far, has its pools of warm light by night,
+  on the road, the pavement and the fronts; on as the light goes.
 
 * The depth of a frame reversed, 1 near to 0 far,
   `(defreversed)` and `(view-lens ... :reversed)`, so a sill a few
@@ -132,7 +161,8 @@ Stage 1, the ground of the city and the walk over it:
   missiles and lasers. The designs are our own.
 
 * As much of the city as can be is destroyed by what is shot or blasted.
-  A building is a kit of pieces, columns, slabs, wall panels, windows, by
+  A building is an object of sub-objects, its masses, storeys and
+  sections, down to its pieces, columns, slabs, wall panels, windows, by
   storey and bay, each with its hit points; a laser chips and breaks one, a
   blast takes all within its reach; what is left with no way down to the
   ground falls as a body, a column overloaded fails and brings down what it

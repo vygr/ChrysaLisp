@@ -41,13 +41,15 @@ place, then (:refile)
 ### :add_shape
 
 ```code
-(. collide :add_shape owner place shape :type t [:scale s :spin spin :turn q :mask m :sensor :t]) -> id
+(. collide :add_shape owner place shape :type t [:scale s :spin spin :turn q :mask m :sensor :t :still :t]) -> id
 
 a thing of a shape, (:bake), its body an owner's, at its place,
 held: its bound the shape's, scaled by :scale, 1 if not said; turned
 as :spin is, a Mover's spin held, (:hold), a box or a bound off the
 thing's middle, or by :turn, still, or not at all; its :type, its
-:mask, all if not said, and is it a :sensor, as (:add). The world
+:mask, all if not said, is it a :sensor, as (:add), and is it :still,
+never moving of itself, so never due in the sweep, what it meets
+leading the pair, and two still ones never meeting. The world
 keeps its bound and its box square to the world from then on. A
 shape may be a bound alone, (:sphere r) or (:box hx hy hz), about
 the thing's place, not turned in it
@@ -342,6 +344,19 @@ kinds and things at the least as many as the bodies
 
 bodies were moved in place: the grid of the broad phase is old, and
 is made again before the next look. The sweep makes it every time
+```
+
+### :still
+
+```code
+(. collide :still id still) -> collide
+
+a body still from now, :t, asleep, or not, :nil, woken, where it
+is: its rank so, (collide-rank), each grid passing over one it no
+longer holds. One gone to sleep is looked at by every body due
+with the wide ones of the still grid, till there are too many, then
+that grid is made again; one woken is in the grid as it is made
+again, by the next sweep or look
 ```
 
 ### :turn

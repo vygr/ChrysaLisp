@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 56
+	:next_id 57
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,7 +19,7 @@
 					:id
 					2
 					:items
-					((:list 53)
+					((:list 54)
 						((:list 11)
 							:shape
 							:id
@@ -833,7 +833,7 @@
 							:stroke
 							0
 							:text
-							:face
+							:boxes
 							:font_size
 							12
 							:pos
@@ -853,7 +853,7 @@
 							:stroke
 							0
 							:text
-							:hit
+							:face
 							:font_size
 							12
 							:pos
@@ -873,7 +873,7 @@
 							:stroke
 							0
 							:text
-							:impulse
+							:hit
 							:font_size
 							12
 							:pos
@@ -893,7 +893,7 @@
 							:stroke
 							0
 							:text
-							:mass
+							:impulse
 							:font_size
 							12
 							:pos
@@ -913,7 +913,7 @@
 							:stroke
 							0
 							:text
-							:place
+							:mass
 							:font_size
 							12
 							:pos
@@ -933,7 +933,7 @@
 							:stroke
 							0
 							:text
-							:push
+							:place
 							:font_size
 							12
 							:pos
@@ -953,7 +953,7 @@
 							:stroke
 							0
 							:text
-							:remove
+							:push
 							:font_size
 							12
 							:pos
@@ -973,7 +973,7 @@
 							:stroke
 							0
 							:text
-							:set
+							:remove
 							:font_size
 							12
 							:pos
@@ -993,7 +993,7 @@
 							:stroke
 							0
 							:text
-							:shove
+							:set
 							:font_size
 							12
 							:pos
@@ -1013,7 +1013,7 @@
 							:stroke
 							0
 							:text
-							:spin
+							:shove
 							:font_size
 							12
 							:pos
@@ -1033,7 +1033,7 @@
 							:stroke
 							0
 							:text
-							:step
+							:spin
 							:font_size
 							12
 							:pos
@@ -1053,13 +1053,33 @@
 							:stroke
 							0
 							:text
-							:velocity
+							:step
 							:font_size
 							12
 							:pos
 							((:list 2)
 								75.86523
 								389.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							56
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:velocity
+							:font_size
+							12
+							:pos
+							((:list 2)
+								75.86523
+								406.00000
 							)
 						)
 					)

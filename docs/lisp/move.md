@@ -92,6 +92,17 @@ there, or `:nil`, a current that changes from place to place.
 	and `arm_b`, the way from a body's middle to where they meet, spin it
 	by its `:gyre`. It gives how fast they were closing, under 0, or 0.
 
+*	`(. mover :boxes a b way depth ha hb bounce grind)`, two boxes meeting,
+	`b` `:nil` for a fixed thing, the ground, `ha` and `hb` their half
+	sizes. Each is kicked at the corners of it in the other, those as deep
+	as the deepest less `depth`, a few rounds over them as a solver does:
+	a point closing is kicked to part, the more by `bounce` if it came in
+	faster than 0.5, its slide taken by `grind` as far as the kick allows,
+	each box turned as hard as a box its size, one the app moves not at
+	all. Then they are shoved apart by all the shove still owed, the
+	lighter the more, off a fixed thing all of it. A pile of broken parts
+	settles by it, standing on its corners, not rolling as balls do.
+
 *	`(. mover :attract pairs reach soft k)`, the pulls of a step in one go:
 	`pairs` three numbers a pair, two bodies and how many steps, as `(.
 	physics :gather)` gives them. Each two no further apart than `reach`
@@ -124,8 +135,8 @@ docs/diagrams/move_hit.cwb
 A step is one loop over all the bodies, a native, `(move-step)`,
 `lib/physics/lisp.vp`, work skipped for numbers left as they were. Only a
 `:flow_fn` is Lisp, asked first of the bodies that want it. A hit,
-`(move-hit)`, the pulls, `(move-attract)`, and what a flock steers by,
-`(move-flock)`, are natives too, so a world's bounce is never a call from
+`(move-hit)`, two boxes, `(move-boxes)`, the pulls, `(move-attract)`, and
+what a flock steers by, `(move-flock)`, are natives too, so a world's bounce is never a call from
 Lisp. Each is held by
 `physics/test_move` to the sums of the Lisp it took over, to the bit. 450
 tumbling bodies are stepped in 6 microseconds on an M4, 0.12ms on a Pi 4.

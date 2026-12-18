@@ -429,15 +429,20 @@ Filesystem traversal, dependency analysis, and path resolution.
 *	**Cache**, `lib/files/cache.inc`: what an app makes at run time and
 	keeps, so it is made the once. On disk in `cache/<app>/`, a file named
 	by the hash of what it is and the text of the files whose code makes
-	it, so a change to that code finds nothing kept and it is made again;
-	in a node's memory, an object for all its tasks. Made with no lock,
-	written under the lock of the app's folder, the folder trimmed to the
-	size the app says, the oldest first. Space's rocks, Water's stones and
+	it, so a change to that code finds nothing kept and it is made again,
+	then what it is, `(cache-file)`; in a node's memory, an object for all
+	its tasks. Made with no lock, written under the lock of the app's
+	folder, the folder trimmed to the size the app says, the least lately
+	used first, or by a rule of the app's: a file read is written again if
+	it was last written more than `*cache_fresh*` seconds before, 600, so
+	its time is when it was last used. Space's rocks, Water's stones and
 	chunks, Drive's circuit, chunks and cars, Molecule's atoms.
 
-	*	`(cache-made app what sources make keep_most) -> str`, the bytes
-		kept, or made by make, a function of none, and kept; keep_most the
-		bytes the app keeps in its folder, the same at every call of it. A
+	*	`(cache-made app what sources make keep_most [rank]) -> str`, the
+		bytes kept, or made by make, a function of none, and kept;
+		keep_most the bytes the app keeps in its folder, and rank, a
+		function `(what time size) -> num`, the least let go of first, by
+		default the time, the same at every call of it. A
 		node trims the folder at its first write and again after each
 		share of the quarter of keep_most a trim leaves free, the quarter
 		divided among the nodes of the machine, so together they take it
@@ -453,8 +458,10 @@ Filesystem traversal, dependency analysis, and path resolution.
 		kept in the node's memory; `(cache-flush)` lets go of those nothing
 		holds.
 
-	*	`(cache-key what sources) -> str`, `(cache-read file) -> :nil |
-		str`, `(cache-trim folder keep_most [spare])`, which a writer of
+	*	`(cache-key what sources) -> str`, `(cache-file app what sources)
+		-> path`, `(cache-what name) -> str`, what a file is by its name,
+		`(cache-read file) -> :nil | str`, `(cache-trim folder keep_most
+		[spare rank])`, which a writer of
 		its own files under `cache/` calls too: the GPU's kernel trials,
 		`cache/gpu_ways/`, 1 MB, before a kernel is tried, and Loom's
 		sounds, `cache/loom/`, 16 MB, before a WAD's are made.
@@ -1809,12 +1816,14 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 	*	`(. mover :hit a b way depth ra rb [ease arm_a arm_b]) -> closing`
 
+	*	`(. mover :boxes a b way depth ha hb bounce grind) -> mover`
+
 	*	`(. mover :step dt) -> mover`
 
 *	**`:push` / `:spin` / `:face` / `:attract` / `:remove` / `:place` /
 	`:velocity` / `:mass` / `:block`**: The Mover's other methods; with
 	`move-add-to`, and the natives `move-step`, `move-attract`,
-	`move-flock` and `move-hit`.
+	`move-flock`, `move-hit` and `move-boxes`.
 
 *	**`Collide`**: Bodies in a grid of space with no edge,
 	`lib/physics/collide.inc`: a ball `(:sphere r)` or a turned box `(:box hx

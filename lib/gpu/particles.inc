@@ -11,7 +11,8 @@
 ; piece's size is a shard's scale, a streak's width and a speck's half
 ; width, a streak's and a speck's no less than so many pixels if the app
 ; says. Gravity pulls them if the app gives one, and a world that wraps
-; has them where they are nearest the eye.
+; has them where they are nearest the eye. In a frame whose depth is
+; reversed, (defreversed), +particle_reversed_vertex draws them.
 ;
 ; The pixel shader is the app's, to light them its own way: it reads the
 ; varyings place, facing, local, the corner of the mesh, fade, 1 new to 0
@@ -34,6 +35,7 @@
 ;the vertex shader, how many numbers a piece is, and the shapes, each
 ;vertex's form
 (defq +particle_vertex "lib/gpu/shaders/particle_vertex.shader"
+	+particle_reversed_vertex "lib/gpu/shaders/particle_reversed_vertex.shader"
 	+particle_grain "lib/gpu/shaders/grain_lit.shader" +particle_floats 12
 	+particle_shard 0 +particle_streak 1 +particle_speck 2)
 
@@ -141,6 +143,6 @@
 
 ;module
 (export-symbols '(particle-piece particle-mesh particle-shard-mesh particle-streak-mesh particle-speck-mesh))
-(export-symbols '(+particle_vertex +particle_grain +particle_floats +particle_shard +particle_streak +particle_speck))
+(export-symbols '(+particle_vertex +particle_reversed_vertex +particle_grain +particle_floats +particle_shard +particle_streak +particle_speck))
 (export-classes '(Particles))
 (env-pop)

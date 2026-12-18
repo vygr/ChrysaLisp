@@ -82,6 +82,13 @@
 		(def rp_here :no_farm :t)
 		(. rp_here :mode :cpu)
 		(assert-eq "a frame in this task is drawn at once" :t (. rp_here :frame rp_draws))
+		;a mesh of its own vertex shader, its stride found from the file the
+		;once, however many such meshes
+		(. rp_here :mesh 3 (third rp_meshes) (first rp_flat))
+		(assert-eq "two meshes of a vertex file, one stride kept" 1 (. (get :strides rp_here) :size))
+		(assert-eq "as many vertices as by the stride of its file"
+			(/ (length (third rp_meshes)) (shader-vertex-floats (shader-load (first rp_flat))))
+			(second (. (get :meshes rp_here) :find 3)))
 		(defq rp_here_pixels (rp-pixels rp_canvas rp_size))
 		(bind '(r g b) (rp-rgb rp_here_pixels 80 13 rp_size))
 		(assert-true "the square is drawn, by the pair it names, of the colour given it"

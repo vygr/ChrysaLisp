@@ -1,0 +1,58 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Particles, a vertex shader, in a frame whose depth is reversed,
+; (defreversed), for an app whose lens is (view-lens ... :reversed),
+; Armour's: particle_vertex.shader's pieces, the same in every way. A
+; shader is reversed by its own file and imports none that has inputs,
+; so this is that file again with the mark: a change to the one is made
+; to the other.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;its depth reversed, (view-lens) :reversed
+(defreversed)
+
+;how the world is seen, the eye and its right and up, gravity, and how
+;wide the world is each way if it wraps, 0 a way it does not; the time,
+;seconds, how long a piece lasts, how wide a pixel is a metre off, the
+;least pixels across a streak or a speck is, and how long a streak is
+(definput :mat4 lens)
+(definput :vec3 eye right up gravity wrap)
+(definput :float seconds life pixel pixels long)
+
+;a corner of the shape, its normal, and the shape's form
+(defattr :vec3 corner normal)
+(defattr :float shape)
+
+;a piece: where it was thrown from, its velocity, its spin's axis, and
+;how fast it spins, how big it is and when it was thrown
+(definstance :vec3 from vel axis more)
+
+(defvarying :vec3 place facing local)
+(defvarying :float fade shade form)
+
+(defun turned :vec3 (:vec3 v k :float c s)
+	;v turned about the unit k by the angle of cosine c and sine s
+	(+ (* v c) (* (cross k v) s) (* k (* (dot k v) (- 1.0 c)))))
+
+(defun main :vec4 ()
+	(defq age (- seconds (:z more)) at (+ from (* vel age) (* gravity (* 0.5 age age))) to (- at eye))
+	;where it is nearest the eye, round a world that wraps
+	(when (> (dot wrap wrap) 0.0)
+		(setq to (- to (* wrap (floor (+ (/ to (max wrap (vec3 0.0001))) 0.5)))) at (+ eye to)))
+	(setq fade (- 1.0 (/ age life)) form shape local corner
+		shade (fract (* 37.0 (+ (:x axis) (:y axis) (:z axis)))))
+	(defq wide (max (:y more) (* (length to) pixel pixels)))
+	(cond
+		((< shape 0.5)
+			(defq turn (* (:x more) age) c (cos turn) s (sin turn))
+			(setq place (+ at (* (turned corner axis c s) (:y more))) facing (turned normal axis c s)))
+		((< shape 1.5)
+			;square to the line from the eye and its way now
+			(defq way (normalize (+ vel (* gravity age))) square (cross to way))
+			(if (< (dot square square) 0.0001) (setq square (cross way (vec3 1.0 0.0 0.0))))
+			(defq side (normalize square) lift (cross way side) half (* 0.5 wide))
+			(setq place (+ at (* side (* (:x corner) half)) (* lift (* (:y corner) half))
+					(* way (* (:z corner) long fade)))
+				facing (+ (* side (:x normal)) (* lift (:y normal)) (* way (:z normal)))))
+		(:t
+			(setq place (+ at (* (+ (* right (:x corner)) (* up (:y corner))) wide)) facing (normalize (- eye at)))))
+	(* lens (vec4 place 1.0)))

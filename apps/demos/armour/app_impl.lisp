@@ -10,6 +10,7 @@
 (import "lib/gpu/shapes.inc")
 (import "lib/gpu/day.inc")
 (import "lib/gpu/sun.inc")
+(import "lib/gpu/particles.inc")
 (import "lib/math/random.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
@@ -17,6 +18,7 @@
 (import "lib/consts/scodes.inc")
 (import "./buildings.inc")
 (import "./jobs.inc")
+(import "./wreck.inc")
 
 ;A walking machine in a city made from the name typed, its seed, city.inc:
 ;its blocks and roads a tile at a time by a farm of children, the nearest
@@ -49,9 +51,11 @@
 	+eye_high +double_10 +walk_most (n2d 8) +walk_back +double_3 +walk_up (n2d 2.5) +walk_down +double_5
 	+leg_turn (n2d 0.45)
 	;its body: how fast it turns at most, a second, and how fast for each of
-	;the angle to where it is to face, how far it turns from its legs before
-	;they step round to follow, and how far it looks down and up
-	+body_turn (n2d 0.9) +body_follow +double_2 +twist_most (n2d 2.09) +look_down (n2d -0.4) +look_up (n2d 0.6)
+	;the angle to where it is to face, the share of the picture's half
+	;either side of its middle in which the pointer turns it not, how far it
+	;turns from its legs before they step round to follow, and how far it
+	;looks down and up
+	+body_turn (n2d 0.9) +body_follow +double_2 +stick_dead (n2d 0.3) +twist_most (n2d 2.09) +look_down (n2d -0.4) +look_up (n2d 0.6)
 	;a step: how far, how far the eye dips and sways as it goes, and how
 	;hard the view is jolted as a foot comes down
 	+stride (n2d 6.5) +dip (n2d 0.22) +sway (n2d 0.12) +jolt (n2d 0.012)
@@ -63,45 +67,70 @@
 	;how near the edge it may go, and how near a junction the autopilot
 	;counts as there
 	+edge_keep (n2d 10) +auto_there (n2d 6)
-	;the day: how many times slower it goes than lib/gpu/day.inc's, and the
-	;steps of its slider
-	+day_slow +double_2
+	;the day: how many times slower it goes than lib/gpu/day.inc's, its 11
+	;minutes, so the light and the shade move slowly as a fight goes on, the
+	;day 50 minutes, all of it 1 hour 50; and the steps of its slider
+	+day_slow +double_10
 	+second (n2d 1000000) +thousand (n2d 1000)
+	;how often the place is kept if it has changed, in us
+	+keep_every 5000000
+	;how long the farm is kept with nothing to do before it is let go of,
+	;in us: less than its children's orphan time, child.lisp
+	+farm_idle 10000000
 	;the meshes by their numbers: the sky, then the city's from +mesh_city,
-	;+city_meshes a city, its tiles and its badlands last, the last city's
-	;let go of
-	+mesh_sky 1 +mesh_city 100 +mesh_built (inc (* +tiles +tiles)) +mesh_kit (inc (* 2 +tiles +tiles))
-	+city_meshes (+ (inc (* 2 +tiles +tiles)) (* +blocks +blocks))
-	;the blocks round the walker's own whose buildings are drawn as their
-	;kits, so many either way, and from how many either way those made are
-	;let go
-	+kit_near 1 +kit_keep 3
+	;+city_meshes a city, its tiles and its badlands last, and the far
+	;buildings, the last city's let go of
+	+mesh_sky 1 +mesh_city 100 +mesh_built (inc (* +tiles +tiles))
+	+city_meshes (inc (* 2 +tiles +tiles))
+	;the blocks round the walker's own whose buildings are drawn as objects,
+	;each the top of its tree, so many either way, those whose objects are
+	;made ahead, before the walker comes to them, and from how many either
+	;way those made are let go
+	+object_near 1 +object_ahead 2 +object_keep 3
 	sky_files (list "lib/gpu/shaders/sky_reversed_vertex.shader" "lib/gpu/shaders/day_sky.shader")
 	+ground_vertex (cat *app_root* "ground_vertex.shader") +ground_lit (cat *app_root* "ground_lit.shader")
 	+building_vertex (cat *app_root* "building_vertex.shader")
 	*built_files* (list +building_vertex (cat *app_root* "building_lit.shader"))
-	;the light's two maps, lib/gpu/sun.inc, shade.shader: the wide one, of
-	;all the buildings, round the walker, and the near one, much finer, of
-	;those near, ahead of it, each so many pixels across, so many metres
-	;across and deep along the light, the near one's middle so far of its
-	;size ahead; how far out from a face each is looked up, of a pixel;
-	;drawn again as the walker goes so far, the light turns, or so long
-	;goes, or the kits change; none with the light this low, or by the
-	;nodes
+	;the light's three maps, lib/gpu/sun.inc, shade.shader: the wide one,
+	;of all the buildings, round the walker, the near one, much finer, of
+	;those near, ahead of it, and the close one, finer again, round it,
+	;each so many pixels across, so many metres across and deep along the
+	;light, the near and close ones' middles so far of their size ahead; how far out from a face each is looked up, of a pixel;
+	;none with the light this low, or by the nodes
 	sun_files (list (cat *app_root* "building_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	+sun_texels 4096 +sun_size (n2d 2000) +sun_deep (n2d 3000)
 	+near_texels 4096 +near_size (n2d 400) +near_deep (n2d 1200) +near_ahead (n2d 0.3)
-	+sun_push (n2d 1.5) +sun_moved (n2d 40) +sun_turned (n2d 0.99996) +sun_every 3000000 +sun_low (n2d 0.08)
-	;the views the maps were last drawn with, (wide near), and where from,
-	;the light's way, when, and the kits' hole; a picture for a map that is
-	;not drawn
-	sun_drawn :nil sun_from :nil sun_way :nil sun_time 0 sun_hole :nil sun_blank :nil
+	+close_texels 4096 +close_size (n2d 120) +close_deep (n2d 600) +close_ahead (n2d 0.25)
+	+sun_push +double_2 +sun_low (n2d 0.08)
+	;how many of a map's pixels deep a face may be under its own, so it is
+	;not in its own shade
+	+bias_texels +double_4
+	;the light's way the maps are drawn by, held till the light has turned
+	;so far, some 0.0005 radians, that the shade of a thing 100 m tall
+	;moves less than half a pixel of the near map: held still between, the
+	;maps' pixels do not turn under the shade, so no face shimmers in view;
+	;the shade moves on in small steps
+	+sun_turned (- +double_1 (/ +double_1 (n2d 8000000)))
+	;the street lamps, lamps.shader: on from so much night, all on so much
+	;more on
+	+lamps_from (n2d 0.15) +lamps_rise +double_3
+	;the views the maps were drawn with, (wide near close), and the light's
+	;way they were, held, +sun_turned; a picture for a map that is not drawn
+	sun_drawn :nil sun_way :nil sun_blank :nil
 	;the city: its name and seed, its plan, the numbers of its meshes, which
-	;tiles have come and whether the badlands have; the farm making them
-	name "first light" seed 0 plan :nil city_ids :nil had :nil built :nil kits :nil kit_shown :nil bad_had :nil
+	;tiles have come and whether the badlands have
+	name "first light" seed 0 plan :nil city_ids :nil had :nil built :nil bad_had :nil
+	;the blocks near: of each, :nil, or how many of its buildings' objects
+	;are still to come and those come, each (n lo hi id), its place in its
+	;block, its bounds and its number; and those all come, (bi0 bj0 bi1 bj1)
+	nears :nil near_shown :nil
+	;the shots at buildings waiting for their sub-objects from the farm,
+	;each (job at), and the buildings broken into them, (id b n)
+	tree_shots (list) broken (list)
 	;the city's map for the glass, building_lit.shader's city_map, and the
-	;phases of its ground's waves
-	city_pic :nil waves :nil jobs :nil
+	;phases of its ground's waves; the farm making its meshes, :nil when it
+	;has been let go of, and when it last had work
+	city_pic :nil waves :nil jobs :nil jobs_at 0
 	;the walker: where it is, the way its legs face and its body, and how far
 	;up it looks, 0 north, a turn to the right more; how fast it walks, how
 	;far through its steps; who walks and who aims, :auto the autopilot
@@ -109,6 +138,8 @@
 	;the junction the autopilot walks to and the one it came from, (i j)
 	;each
 	wx +double_0 wz +double_0 legs +double_0 body +double_0 pitch +double_0 speed +double_0 pace_at +double_0
+	;the place as it was last kept, and when
+	kept "" kept_at 0
 	;the step sounds' handles; the step whose sound has played, and its foot
 	;coming down: when, from where in the pace and when it began; when the
 	;last came down
@@ -129,7 +160,45 @@
 	want +small size +small shown :nil zoom 0
 	sub_frames 1 ladder :nil +rate_least 28 +rate_most 50
 	music :nil music_on :t
-	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "armour.tre"))
+	*config* :nil +config_version 101 +config_file (cat (get :home *env*) "armour.tre")
+	;what is shot down, wreck.inc: its parts' shaders, as seen and in the
+	;light's maps; the wreck of this city and the first number of its
+	;meshes, a wreck's own; how far a shot reaches, the eye and way it was
+	;last aimed, the shots' sounds and a fall's, and how many must fall to
+	;be heard
+	box_files (list (cat *app_root* "box_vertex.shader") (cat *app_root* "building_lit.shader"))
+	box_sun_files (list (cat *app_root* "box_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	wreck :nil wreck_ids 20000000 +aim_far (n2d 600)
+	;the near buildings, each an object drawn as its leaves of the library,
+	;leaves.inc: their shaders, as seen and in the light's maps; each
+	;object's leaves, (keys counts insts) by its key, (object-key); each
+	;shape's mesh, by its key, and the next number of a mesh of theirs;
+	;each group of near blocks' draws, (shown draws lo hi) by its number,
+	;(leaf-group), (leaf-block)
+	leaf_files (list (cat *app_root* "leaf_vertex.shader") (cat *app_root* "building_lit.shader"))
+	leaf_sun_files (list (cat *app_root* "leaf_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	object_leaves (Fmap 101) leaf_meshes (Fmap 101) leaf_next 10000000 block_leaves (Fmap 31) +leaf_group 0
+	;the view a shot is aimed by, as the last frame had it: the eye, its
+	;way, its right and up, and how wide and high the frame is at a
+	;distance of 1
+	aim_eye :nil aim_way :nil aim_right :nil aim_up :nil aim_wide +double_1
+	;the bolts in flight, each (from to way born hit flown), how fast, how long
+	;and how wide one is, its kind, building_lit.shader's, which gun fires
+	;next and where the guns are, right and down from the eye
+	;the dust a part blasted out of being leaves, lib/gpu/particles.inc,
+	;specks, the one draw: its mesh, shaders, how long a speck lasts, how
+	;many a metre of the part, at least, how fast they are thrown out at
+	;most, how big, how little gravity pulls them and the least pixels one
+	;is across
+	dust :nil +mesh_dust 2 dust_files (list +particle_reversed_vertex (cat *app_root* "dust_lit.shader"))
+	+dust_life (n2d 2.2) +dust_specks 14 +dust_least 6 +dust_throw (n2d 3.5) +dust_size (n2d 0.45)
+	+dust_fall (doubles +double_0 (n2d -0.6) +double_0) +dust_pixels +double_2
+	bolts (list) +bolt_speed (n2d 400) +bolt_long +double_8 +bolt_wide (n2d 0.3) +kind_bolt (n2d 35)
+	gun 1 +gun_out (n2d 2.5) +gun_down +double_2 mouse_was 0
+	+beam_files ''("media/sounds/weapons/laser.wav")
+	+shot_files ''("media/sounds/weapons/tank_large_1.wav" "media/sounds/weapons/tank_large_2.wav"
+		"media/sounds/weapons/tank_large_3.wav" "media/sounds/weapons/tank_large_4.wav")
+	+fall_file "media/sounds/impacts/collapse.wav" beam_sounds :nil shot_sounds :nil fall_sound :nil +fall_heard 3)
 
 (defun make-canvas (size)
 	; (make-canvas size) -> canvas
@@ -189,45 +258,213 @@
 		dz (- (+ (line-at (/ b +blocks)) (const (* +block +double_1/2))) wz))
 	(sqrt (+ (* dx dx) (* dz dz))))
 
-(defun kits-want ()
-	; (kits-want) -> (bi0 bj0 bi1 bj1)
-	;the blocks round the walker's own, +kit_near either way, whose kits
-	;are wanted
+(defun near-want (n)
+	; (near-want n) -> (bi0 bj0 bi1 bj1)
+	;the blocks round the walker's own, n either way
 	(defq bi (max 0 (min (dec +blocks) (n2i (floor (/ (+ wx +city_half) +block)))))
 		bj (max 0 (min (dec +blocks) (n2i (floor (/ (+ wz +city_half) +block))))))
-	(list (max 0 (- bi +kit_near)) (max 0 (- bj +kit_near))
-		(min (dec +blocks) (+ bi +kit_near)) (min (dec +blocks) (+ bj +kit_near))))
+	(list (max 0 (- bi n)) (max 0 (- bj n)) (min (dec +blocks) (+ bi n)) (min (dec +blocks) (+ bj n))))
+
+(defun jobs-open ()
+	;the farm, made if there is none: a herd of children on the nodes of
+	;this machine, as there is work, let go of when there has been none for
+	;+farm_idle, (jobs-idle), the next work making a new one
+	(unless jobs
+		(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
+			(elem-get select +select_reply) '(8 2) :t)))
+	(setq jobs_at (pii-time)))
+
+(defun jobs-idle ()
+	;the farm let go of if it has had nothing to do for +farm_idle: every
+	;child told to go, each of them with an orphan time longer than that,
+	;child.lisp, so none goes of its own accord while the farm is open
+	(and jobs (= (. jobs :out) 0) (> (- (pii-time) jobs_at) +farm_idle)
+		(setq jobs (jobs-end jobs select +select_task +select_reply))))
 
 (defun jobs-order ()
-	;the tiles not yet made, the nearest first, the badlands after the
-	;nearest few
-	(. jobs :order (# (cond
-		((= (defq k (getf %0 +city_job_num)) +bad_job) (const (n2d 600)))
-		((>= k +kit_job) (block-near (- k +kit_job)))
+	;what is not yet made, the nearest first: what a shot changed before
+	;all, the sub-objects it waits for and a far tile without what it
+	;broke, the badlands after the nearest few
+	(if jobs (. jobs :order (# (cond
+		((>= (defq k (getf %0 +city_job_num)) +object_job) (block-near (/ (- k +object_job) +tree_block)))
+		((>= k +tree_job) +double_0)
+		((> (length %0) +city_job_size) +double_0)
+		((= k +bad_job) (const (n2d 600)))
 		((>= k +build_job) (+ (tile-near (- k +build_job)) +double_1))
-		((tile-near k))))))
+		((tile-near k)))))))
 
-(defun kits-update ()
-	;the kits of the blocks wanted asked for if not yet; once they are all
-	;made, they are those drawn; those made far off let go
-	(bind '(bi0 bj0 bi1 bj1) (defq want (kits-want)))
+(defun object-key (b n)
+	; (object-key b n) -> num
+	;the key of building n of block b as one object
+	(+ (* b +tree_block) n))
+
+(defun object-forget (b n)
+	;building n of block b as one object let go of, its leaves
+	(. object_leaves :erase (object-key b n)))
+
+(defun leaf-mesh (key)
+	; (leaf-mesh key) -> num
+	;the number of the mesh of a shape of the library, made the first time
+	(unless (defq id (. leaf_meshes :find key))
+		(. render :mesh (setq id leaf_next) (nums-convert (leaf-shape key) (floats)) (first leaf_files))
+		(. leaf_meshes :insert key id)
+		(setq leaf_next (inc leaf_next)))
+	id)
+
+(defun leaf-group (b)
+	; (leaf-group b) -> num
+	;the group a block's leaves are drawn in, +leaf_group blocks a side,
+	;all one group if 0
+	(if (= +leaf_group 0) 0
+		(+ (/ (% b +blocks) +leaf_group) (* (/ (/ b +blocks) +leaf_group) +blocks))))
+
+(defun leaf-shown (members)
+	; (leaf-shown members) -> str
+	;which buildings of which blocks a group's draws are of
+	(str (map (lambda ((b objects)) (list b (map (const first) objects))) members)))
+
+(defun leaf-block (members)
+	; (leaf-block members) -> (shown draws lo hi)
+	;the draws of the leaves of some blocks' buildings as objects, each
+	;member (b objects), each object (n lo hi id), a shape's instances all
+	;one mesh, and the box of them all
+	(defq groups (Fmap 101) keys (list) lo :nil hi :nil)
+	(each (lambda ((b objects))
+			(each (lambda ((n olo ohi _))
+					(setq lo (if lo (nums-min lo olo) olo) hi (if hi (nums-max hi ohi) ohi))
+					(when (defq got (. object_leaves :find (object-key b n)))
+						(bind '(ks counts insts) got)
+						(defq at 0)
+						(each (lambda (key count)
+								(defq n (* count +leaf_inst))
+								(unless (defq g (. groups :find key)) (push keys key) (. groups :insert key (setq g (list))))
+								(push g (slice insts at (+ at n)))
+								(setq at (+ at n)))
+							ks counts)))
+				objects))
+		members)
+	(list (leaf-shown members)
+		(map (lambda (key)
+				(defq id leaf_next)
+				(setq leaf_next (inc leaf_next))
+				(. render :mesh id (apply (const cat) (. groups :find key)) (first leaf_files))
+				(list (leaf-mesh key) id))
+			keys)
+		lo hi))
+
+(defun leaf-forget (g)
+	;a group's draws of leaves let go of
+	(when (defq got (. block_leaves :find g))
+		(each (# (. render :unmesh (second %0))) (second got))
+		(. block_leaves :erase g)))
+
+(defun leaf-update ()
+	;the draws of the leaves of each group of the blocks shown near, made
+	;again only as the buildings shown of it change, those of groups no
+	;longer shown let go of
+	(defq groups (Fmap 31) shown (list) gone (list))
+	(when near_shown
+		(bind '(bi0 bj0 bi1 bj1) near_shown)
+		(each (lambda (got)
+				(defq b (!))
+				(when (and got (<= bi0 (% b +blocks) bi1) (<= bj0 (/ b +blocks) bj1))
+					(defq g (leaf-group b))
+					(unless (defq members (. groups :find g)) (push shown g) (. groups :insert g (setq members (list))))
+					(push members (list b (second got)))))
+			nears))
+	(each (lambda (g)
+			(defq members (. groups :find g) kept (. block_leaves :find g))
+			(unless (and kept (eql (first kept) (leaf-shown members)))
+				(leaf-forget g)
+				(. block_leaves :insert g (leaf-block members))))
+		shown)
+	(. block_leaves :each (lambda (g _) (unless (find g shown) (push gone g))))
+	(each (const leaf-forget) gone))
+
+(defun leaf-draws (vals pvals pics files &optional sides eye)
+	; (leaf-draws vals pvals pics files [sides eye]) -> draws
+	;the near blocks' draws of leaves, with those shaders, those in view
+	;if sides
+	(defq out (list))
+	(. block_leaves :each (lambda (_ (_ draws lo hi))
+		(and lo (or (not sides) (view-box? sides eye lo hi))
+			(each (# (push out (list %0 vals pvals pics files))) draws))))
+	out)
+
+(defun broken? (b n)
+	; (broken? b n) -> :t | :nil
+	(some (# (and (= (second %0) b) (= (third %0) n) :t)) broken))
+
+(defun near-update ()
+	;the buildings of the blocks round, +object_ahead either way, each asked
+	;for as one object if not yet, so each is made before the walker comes
+	;to it, those broken not; once those +object_near either way all have
+	;come, they are those drawn; those of blocks far off let go
+	(bind '(bi0 bj0 bi1 bj1) (defq want (near-want +object_near)))
+	(bind '(ai0 aj0 ai1 aj1) (near-want +object_ahead))
 	(defq asks (list) all :t)
 	(each! (lambda (got)
-			(defq bi (% (!) +blocks) bj (/ (!) +blocks))
-			(and (<= bi0 bi bi1) (<= bj0 bj bj1)
+			(defq b (!) bi (% b +blocks) bj (/ b +blocks))
+			(and (<= ai0 bi ai1) (<= aj0 bj aj1)
 				(cond
-					((eql got :t))
-					((eql got :asked) (setq all :nil))
-					(:t (setq all :nil)
-						(elem-set kits (!) :asked)
-						(push asks (setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num (+ +kit_job (!))))))))
-				(when (and (eql got :t)
-						(or (< bi (- bi0 +kit_keep)) (> bi (+ bi1 +kit_keep)) (< bj (- bj0 +kit_keep)) (> bj (+ bj1 +kit_keep))))
-					(. render :unmesh (+ city_ids +mesh_kit (!)))
-					(elem-set kits (!) :nil)))
-		(list kits))
-	(when (nempty? asks) (. jobs :add asks) (jobs-order))
-	(if all (setq kit_shown want)))
+					((and got (= (first got) 0)))
+					(:t (and (<= bi0 bi bi1) (<= bj0 bj bj1) (setq all :nil))
+						(unless got
+							(defq left 0)
+							(each (lambda (_)
+									(unless (broken? b (!))
+										(setq left (inc left))
+										(push asks (setf-> (str-alloc +city_job_size) (+city_job_seed seed)
+											(+city_job_num (+ +object_job (* b +tree_block) (!)))))))
+								(parts-ids plan b))
+							(elem-set nears b (list left (list)))))))
+			(when (and got (or (< bi (- bi0 +object_keep)) (> bi (+ bi1 +object_keep)) (< bj (- bj0 +object_keep)) (> bj (+ bj1 +object_keep))))
+				(each (lambda ((n _ _ id)) (object-forget b n) (. wreck :unwhole id)) (second got))
+				(elem-set nears b :nil)))
+		(list nears))
+	(when (nempty? asks) (jobs-open) (. jobs :add asks) (jobs-order))
+	(if all (setq near_shown want)))
+
+(defun leaf-sheets (sheets)
+	;the whole shapes of a building's own, a sheet's, as the library has
+	;them, those not yet had
+	(each (lambda ((key v)) (unless (. *leaf_shapes* :find key) (. *leaf_shapes* :insert key (nums-convert v (doubles))))) sheets))
+
+(defun leaf-tree (data)
+	; (leaf-tree data) -> (keys names sheets masses)
+	;a building's tree as it came from the farm, (parts-tree), its sheets
+	;the library's
+	(defq tree (tree-load (string-stream data)))
+	(leaf-sheets (third tree))
+	tree)
+
+(defun object-come (k data)
+	;a building as one object come from the farm: drawn if its block is
+	;still near and it is not broken
+	(defq t (- k +object_job) b (/ t +tree_block) n (% t +tree_block) got (elem-get nears b))
+	(when got
+		(elem-set got 0 (dec (first got)))
+		(unless (broken? b n)
+			(defq id (elem-get (parts-ids plan b) n) lo :nil hi :nil)
+			(each (lambda ((x0 z0 x1 z1 _ y1 &ignore))
+					(setq lo (if lo (doubles (min (first lo) x0) (neg +wave_high) (min (third lo) z0)) (doubles x0 (neg +wave_high) z0))
+						hi (if hi (doubles (max (first hi) x1) (max (second hi) y1) (max (third hi) z1)) (doubles x1 y1 z1))))
+				(filter (# (= (elem-get %0 7) id)) (city-masses plan (% b +blocks) (/ b +blocks))))
+			(bind '(keys counts insts sheets) (tree-load (string-stream data)))
+			(leaf-sheets sheets)
+			(. object_leaves :insert (object-key b n) (list keys counts insts))
+			(. wreck :whole id b n (filter (# (= (elem-get %0 7) id)) (city-masses plan (% b +blocks) (/ b +blocks))))
+			(push (second got) (list n lo hi id)))
+		(if (= (first got) 0) (near-update))))
+
+(defun tile-ask (t)
+	; (tile-ask t) -> str
+	;the job of tile t's buildings as seen far off, but those broken
+	(defq gone (map (const first) (filter (lambda ((_ b _))
+			(and (= (/ (% b +blocks) +tile_blocks) (% t +tiles)) (= (/ (/ b +blocks) +tile_blocks) (/ t +tiles))))
+		broken)))
+	(cat (setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num (+ +build_job t)))
+		(if (nempty? gone) (doubles-str (apply (const doubles) gone)) "")))
 
 (defun auto-next ()
 	;the junction the autopilot walks to next from the one it is at, any
@@ -242,11 +479,16 @@
 	(bind '(di dj) (elem-get ways (random (length ways))))
 	(setq auto_from auto_to auto_to (list (+ i di) (+ j dj))))
 
+(defun start-junction ()
+	; (start-junction) -> (i j)
+	;the junction the walker starts at, near the middle of the seed's
+	(bind '(a b) (rnd-picks (+ seed 1) 2))
+	(list (+ (/ +blocks 4) (n2i (* a (const (n2d (/ +blocks 2)))))) (+ (/ +blocks 4) (n2i (* b (const (n2d (/ +blocks 2))))))))
+
 (defun place-start ()
 	;the walker at a junction near the middle of the seed's, still, facing
 	;the way it walks first
-	(bind '(a b) (rnd-picks (+ seed 1) 2))
-	(defq i (+ (/ +blocks 4) (n2i (* a (const (n2d (/ +blocks 2)))))) j (+ (/ +blocks 4) (n2i (* b (const (n2d (/ +blocks 2)))))))
+	(bind '(i j) (start-junction))
 	(setq wx (line-at i) wz (line-at j) speed +double_0 pace_at +double_0 fall_at :nil step_said 0 pitch +double_0
 		auto_from :nil auto_to (list i j))
 	(auto-next)
@@ -272,29 +514,30 @@
 	(when city_ids
 		(each (lambda (got) (if got (. render :unmesh (+ city_ids (!))))) had)
 		(each (lambda (got) (if got (. render :unmesh (+ city_ids +mesh_built (!))))) built)
-		(each (lambda (got) (if (eql got :t) (. render :unmesh (+ city_ids +mesh_kit (!))))) kits)
+		(defq gone (list))
+		(. block_leaves :each (lambda (b _) (push gone b)))
+		(each (const leaf-forget) gone)
+		(setq object_leaves (Fmap 101))
 		(if bad_had (. render :unmesh (+ city_ids (* +tiles +tiles)))))
 	(setq city_ids (if city_ids (+ city_ids +city_meshes) +mesh_city))
+	(setq wreck (Wreck render box_files wreck_ids (first leaf_files) (const leaf-mesh)) wreck_ids (+ wreck_ids +wreck_meshes))
 	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed)
 		city_pic (city-map) waves (apply (const doubles) (elem-get plan 4))
 		had (map! (const (lambda () :nil)) '() 0 (* +tiles +tiles)) built (cat had) bad_had :nil
-		kits (map! (const (lambda () :nil)) '() 0 (* +blocks +blocks)) kit_shown :nil)
+		nears (map! (const (lambda () :nil)) '() 0 (* +blocks +blocks)) near_shown :nil
+		tree_shots (list) broken (list))
 	(. *name* :set_text name)
-	;the farm, made the first time; after it the same farm, its jobs
-	;dropped and its answers sent to a new mailbox, (:reply_to), so nothing
-	;it was making for the last city comes in as this one's
-	(cond
-		(jobs
-			(elem-set select +select_reply (mail-mbox))
-			(. (. jobs :reply_to (elem-get select +select_reply)) :restart))
-		((setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
-			(elem-get select +select_reply) '(8 2) :t))))
+	;the farm's answers to a new mailbox, (:reply_to), its queue emptied,
+	;so nothing it was making for the last city comes in; this one's sent
+	;to the farm that is open, or a new one
+	(when jobs
+		(elem-set select +select_reply (mail-mbox))
+		(. jobs :reply_to (elem-get select +select_reply)))
+	(jobs-open)
 	(. jobs :add (map! (lambda ()
 			(setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num (!))))
 		'() 0 (* +tiles +tiles)))
-	(. jobs :add (map! (lambda ()
-			(setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num (+ +build_job (!)))))
-		'() 0 (* +tiles +tiles)))
+	(. jobs :add (map! (lambda () (tile-ask (!))) '() 0 (* +tiles +tiles)))
 	(. jobs :add (list (setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num +bad_job))))
 	(jobs-order))
 
@@ -355,16 +598,18 @@
 		wz (max (neg edge) (min edge (- wz (* (cos legs) speed dt)))))
 	(walk-steps dt seconds want)
 	;the body: to the pointer, so long as it is over the picture, faster the
-	;further it is off, else the autopilot's look about, either side of the
-	;legs' way
+	;further it is off, still while it is near the middle, within
+	;+stick_dead of it either way, else the autopilot's look about, either
+	;side of the legs' way
 	(defq to_yaw +double_0 to_pitch +double_0)
 	(cond
 		((eql mode :auto)
 			(setq to_yaw (angle-near (- (+ legs (* (const (n2d 0.6)) (sin (* seconds (const (n2d 0.21)))))) body))
 				to_pitch (- (* (const (n2d -0.06)) (+ +double_1 (sin (* seconds (const (n2d 0.13)))))) pitch)))
 		(stick
-			(defq spread_x (view-spread +spread_y (first size) (second size)))
-			(setq to_yaw (atan2 (* (first stick) spread_x) +double_1) to_pitch (atan2 (* (second stick) +spread_y) +double_1))))
+			(defq spread_x (view-spread +spread_y (first size) (second size))
+				out (# (defq a (abs %0)) (if (> a +stick_dead) (* (if (< %0 +double_0) +double_-1 +double_1) (/ (- a +stick_dead) (const (- +double_1 +stick_dead)))) +double_0)))
+			(setq to_yaw (atan2 (* (out (first stick)) spread_x) +double_1) to_pitch (atan2 (* (out (second stick)) +spread_y) +double_1))))
 	(defq most (* +body_turn dt))
 	(setq body (angle-near (+ body (max (neg most) (min most (* to_yaw +body_follow dt)))))
 		pitch (max +look_down (min +look_up (+ pitch (max (neg most) (min most (* to_pitch +body_follow dt)))))))
@@ -389,13 +634,13 @@
 	(bind '(s m l h a d & n) (day-state at))
 	(setq sun_at s moon_way m sun l haze h above a daylight d night n))
 
-(defun kit-hole ()
-	; (kit-hole) -> doubles
-	;where the kits are drawn, (x0 z0 x1 z1), and the far buildings not;
-	;none, a hole the wrong way round, if none are
+(defun near-hole ()
+	; (near-hole) -> doubles
+	;where the buildings are drawn as objects, (x0 z0 x1 z1), and the far
+	;buildings not; none, a hole the wrong way round, if none are
 	(cond
-		(kit_shown
-			(bind '(bi0 bj0 bi1 bj1) kit_shown)
+		(near_shown
+			(bind '(bi0 bj0 bi1 bj1) near_shown)
 			(doubles (line-at bi0) (line-at bj0) (line-at (inc bi1)) (line-at (inc bj1))))
 		((const (doubles +double_1 +double_1 +double_0 +double_0)))))
 
@@ -405,35 +650,135 @@
 	(and (eql (. render :mode) :gpu) (eql (get :kind render) :gpu)
 		(not (get :parked render)) (not (get :no_gpu render)) :t))
 
-(defun sun-casts (lens hole)
-	; (sun-casts lens hole) -> draws
-	;every building made into a map of the light of this view: those far
-	;off, let go in the hole, and the kits
-	(defq vals (list (list 'sun_lens lens) (list 'hole hole)) out (list))
+(defun sun-casts (lens hole near)
+	; (sun-casts lens hole near) -> draws
+	;the buildings made into a map of the light of this view: those far
+	;off, let go in the hole, and if near the objects there
+	(defq vals (list (list 'sun_lens lens) (list 'hole hole))
+		out (. wreck :draws (list (list 'sun_lens lens)) '() '() leaf_sun_files box_sun_files))
 	(each (lambda (got) (if got (push out (list (+ city_ids +mesh_built (!)) vals '() '() sun_files)))) built)
-	(each (lambda (got) (if (eql got :t) (push out (list (+ city_ids +mesh_kit (!)) vals '() '() sun_files)))) kits)
+	(if near (setq out (cat out (leaf-draws (list (list 'sun_lens lens)) '() '() leaf_sun_files))))
 	out)
 
 (defun sun-passes (eye forward hole)
 	; (sun-passes eye forward hole) -> passes
-	;the light's two maps as passes before the frame, if they are to be
-	;drawn again: the light's way not low, the frames the GPU's, and the
-	;walker gone +sun_moved, the light turned, +sun_every gone or the kits
-	;changed. Else none, and sun_drawn :nil if they are off
-	(defq now (pii-time))
+	;the light's three maps as passes before the frame, every frame, by the
+	;light's way held, +sun_turned: the wide one of the far boxes alone,
+	;the near objects' own shapes, cheap, the near and close ones of them where
+	;they are and the far boxes round them. None if the light is low or the
+	;frames are not the GPU's, sun_drawn :nil
 	(cond
 		((nand (sun-on-gpu?) (> (second sun) +sun_low))
 			(setq sun_drawn :nil) '())
-		((or (not sun_drawn) (nql hole sun_hole) (> (- now sun_time) +sun_every)
-				(< (nums-dot sun sun_way) +sun_turned)
-				(> (nums-dot (defq moved (nums-sub eye sun_from)) moved) (* +sun_moved +sun_moved)))
+		(:t (if (or (not sun_way) (< (nums-dot sun sun_way) +sun_turned)) (setq sun_way (cat sun)))
 			(defq level (vec-norm (doubles (first forward) +double_0 (third forward)))
-				wide (sun-lens eye sun +sun_size +sun_deep +sun_texels)
-				near (sun-lens (nums-add eye (nums-scale level (* +near_size +near_ahead))) sun +near_size +near_deep +near_texels))
-			(setq sun_drawn (list wide near) sun_from (cat eye) sun_way (cat sun) sun_time now sun_hole hole)
-			(list (list "sun" +sun_texels +sun_texels :nil (sun-casts wide hole))
-				(list "near" +near_texels +near_texels :nil (sun-casts near hole))))
-		('())))
+				wide (sun-lens eye sun_way +sun_size +sun_deep +sun_texels)
+				near (sun-lens (nums-add eye (nums-scale level (* +near_size +near_ahead))) sun_way +near_size +near_deep +near_texels)
+				close (sun-lens (nums-add eye (nums-scale level (* +close_size +close_ahead))) sun_way +close_size +close_deep +close_texels))
+			(setq sun_drawn (list wide near close))
+			(list (list "sun" +sun_texels +sun_texels :nil (sun-casts wide (const (doubles +double_1 +double_1 +double_0 +double_0)) :nil))
+				(list "near" +near_texels +near_texels :nil (sun-casts near hole :t))
+				(list "close" +close_texels +close_texels :nil (sun-casts close hole :t))))))
+
+(defun aim-at (eye way)
+	; (aim-at eye way) -> :nil | (along whole)
+	;how far along a way from the eye the first object of the world it
+	;meets is, and if a building whole, (b n id), (. wreck :aim)
+	(. wreck :aim eye way +aim_far))
+
+(defun fire (across up)
+	;a bolt from the next gun, at what is under the view's point across and
+	;up, -1 to 1 of the frame, 0 0 its middle, as far as a shot reaches
+	(when aim_eye
+		(defq way (vec-norm (nums-add aim_way (nums-add (nums-scale aim_right (* across aim_wide)) (nums-scale aim_up (* up +spread_y)))))
+			hit (aim-at aim_eye way)
+			to (nums-add aim_eye (nums-scale way (if hit (first hit) +aim_far)))
+			from (nums-sub (nums-add aim_eye (nums-scale aim_right (* (n2d gun) +gun_out))) (nums-scale aim_up +gun_down)))
+		(setq gun (neg gun))
+		(push bolts (list from to (vec-norm (nums-sub to from)) (pii-time) (if hit (second hit)) +double_0))
+		(if beam_sounds (audio-play-rpc (elem-get beam_sounds (random (length beam_sounds))) (* gun -60) (const (n2d 0.6))))))
+
+(defun dust-puff (at size vel seconds)
+	; (dust-puff at size vel seconds)
+	;a part blasted out of being: a puff of dust where it was, the more
+	;the bigger it was, going on as it went, thrown out each its own way
+	(defq pieces (list))
+	(times (max +dust_least (n2i (* size (n2d +dust_specks))))
+		(push pieces (particle-piece at
+			(nums-add (nums-scale vel +double_1/4) (nums-scale (rnd-way) (* +dust_throw (rnd-unit))))
+			(rnd-way) +double_0 (* +dust_size (+ +double_1/2 (rnd-unit))) seconds)))
+	(. dust :add 0 seconds pieces))
+
+(defun blast-at (to)
+	;a blast where a bolt came, what falls of it heard
+	(defq fell (. wreck :blast to))
+	(and (num? fall_sound) (>= fell +fall_heard) (audio-play-rpc fall_sound 0 (const (n2d 0.7)))))
+
+(defun tree-job (k)
+	; (tree-job k) -> (id ms)
+	;the building of a tree job, its number and masses
+	(defq b (/ (- k +tree_job) +tree_block) id (elem-get (parts-ids plan b) (% (- k +tree_job) +tree_block)))
+	(list id (filter (# (= (elem-get %0 7) id)) (city-masses plan (% b +blocks) (/ b +blocks)))))
+
+(defun tree-come (k data)
+	;a building's sub-objects come from the farm: the building as one
+	;object let go of, they in its place, its far tile made again without
+	;it, and each shot that waited for them blasted
+	(defq shots (filter (# (= (first %0) k)) tree_shots))
+	(when (nempty? shots)
+		(setq tree_shots (filter (# (/= (first %0) k)) tree_shots))
+		(bind '(id ms) (tree-job k))
+		(unless (. wreck :live? id)
+			(defq t (- k +tree_job) b (/ t +tree_block) n (% t +tree_block) bi (% b +blocks) bj (/ b +blocks))
+			(. wreck :unwhole id)
+			(. wreck :make-tree plan ms (leaf-tree data))
+			(push broken (list id b n))
+			(when (defq got (elem-get nears b))
+				(when (some (# (= (first %0) n)) (second got))
+					(object-forget b n)
+					(elem-set got 1 (filter (# (/= (first %0) n)) (second got)))))
+			(jobs-open)
+			(. jobs :add (list (tile-ask (+ (/ bi +tile_blocks) (* (/ bj +tile_blocks) +tiles)))))
+			(jobs-order))
+		(each (# (blast-at (second %0))) shots)))
+
+(defun bolt-hit (to best)
+	;a bolt come to where it was aimed, heard, and a blast there; a building
+	;it hit still one object broken first into its sub-objects, asked of
+	;the farm, the blast once they come, (tree-come)
+	(if shot_sounds (audio-play-rpc (elem-get shot_sounds (random (length shot_sounds))) 0 +double_1))
+	(cond
+		((and best (not (. wreck :live? (third best))))
+			(bind '(b n _) best)
+			(defq k (+ +tree_job (* b +tree_block) n))
+			(unless (some (# (= (first %0) k)) tree_shots)
+				(jobs-open)
+				(. jobs :add (list (setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num k))))
+				(jobs-order))
+			(push tree_shots (list k to)))
+		((blast-at to))))
+
+(defun bolts-fly ()
+	; (bolts-fly) -> floats
+	;the bolts flown on, each that meets a live building's part on the way,
+	;one flying too, or comes to where it was aimed, hitting there; those
+	;still in flight as boxes, their instances
+	(defq now (pii-time) out (list))
+	(setq bolts (filter (lambda (bolt)
+			(bind '(from to way born best flown) bolt)
+			(defq far (/ (* +bolt_speed (n2d (- now born))) +second) all (vec-dist from to)
+				met (if (> (min far all) flown) (. wreck :aim (nums-add from (nums-scale way flown)) way (- (min far all) flown))))
+			(elem-set bolt 5 far)
+			(cond
+				(met (bolt-hit (nums-add from (nums-scale way (+ flown (first met)))) (second met)) :nil)
+				((>= far all) (bolt-hit to best) :nil)
+				(:t (defq mid (nums-add from (nums-scale way (max +double_0 (- far (* +bolt_long +double_1/2)))))
+						turn (quat-between (const (doubles +double_0 +double_0 +double_1)) way))
+					(push out (nums-convert (cat mid (doubles +double_0 (second turn) (third turn) (elem-get turn 3) (first turn)
+						+bolt_wide +bolt_wide (min +bolt_long far) +kind_bolt +double_0 +double_0 +double_0 +double_0)) (floats)))
+					:t)))
+		bolts))
+	(if (nempty? out) (apply (const cat) out)))
 
 (defun draw-frame ()
 	;the city as the walker sees it, and the sky
@@ -444,6 +789,14 @@
 	(defq seconds (/ (n2d (- now began)) +second))
 	(walk dt seconds)
 	(day-now seconds)
+	;the near buildings' leaves
+	(leaf-update)
+	;the bolts in flight, first, as one that hits makes a building live,
+	;then what is shot down moved on and its instances made, so a building
+	;broken is drawn of its sub-objects the frame it is let go
+	(defq flying (bolts-fly))
+	(.-> wreck (:step dt seconds) (:batches))
+	(each (lambda ((at size vel)) (dust-puff at size vel seconds)) (. wreck :dusted))
 	;the eye in the cockpit, dipping and swaying as the steps go, jolted as
 	;each foot comes down
 	(defq step (- pace_at (floor pace_at)) foot (- +double_1 (abs (- (* step +double_2) +double_1)))
@@ -462,50 +815,56 @@
 		sides (view-sides forward right up spread_x +spread_y)
 		pixel (/ (* +double_2 +spread_y) (n2d (second size)))
 		vvals (list (list 'lens view) (list 'eye eye))
-		;the hole the kits are drawn in, where the far buildings are not
-		hole (kit-hole)
+		;the hole the near objects are drawn in, where the far buildings are not
+		hole (near-hole)
 		;the light's maps, drawn again first if they are to be, and their
 		;views, pictures and how they are read
 		passes (sun-passes eye forward hole)
-		lenses (ifn sun_drawn (list (mat4x4-unity) (mat4x4-unity)))
-		spics (if sun_drawn '("p sun" "p near") (list sun_blank sun_blank))
-		svals (list (list 'sun_lens (first lenses)) (list 'near_lens (second lenses))
+		lenses (ifn sun_drawn (list (mat4x4-unity) (mat4x4-unity) (mat4x4-unity)))
+		spics (if sun_drawn '("p sun" "p near" "p close") (list sun_blank sun_blank sun_blank))
+		svals (list (list 'sun_lens (first lenses)) (list 'near_lens (second lenses)) (list 'close_lens (third lenses))
 			(list 'sun_push (/ (* +sun_push +sun_size) (n2d +sun_texels)))
-			(list 'near_push (/ (* +sun_push +near_size) (n2d +near_texels))))
+			(list 'near_push (/ (* +sun_push +near_size) (n2d +near_texels)))
+			(list 'close_push (/ (* +sun_push +close_size) (n2d +close_texels))))
 		vvals (cat vvals svals)
 		bvals (cat (list (list 'lens view) (list 'eye eye) (list 'hole hole)) svals)
+		wvals (cat (list (list 'lens view) (list 'eye eye)) svals)
 		pvals (list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'haze haze)
 			(list 'eye eye) (list 'pixel pixel) (list 'night night)
 			(list 'sun_on (if sun_drawn +double_1 +double_0))
-			(list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ +sun_size (* (n2d +sun_texels) +sun_deep)))
-			(list 'near_texels (n2d +near_texels)) (list 'near_bias (/ +near_size (* (n2d +near_texels) +near_deep))))
+			(list 'sun_texels (n2d +sun_texels)) (list 'sun_bias (/ (* +bias_texels +sun_size) (* (n2d +sun_texels) +sun_deep)))
+			(list 'near_texels (n2d +near_texels)) (list 'near_bias (/ (* +bias_texels +near_size) (* (n2d +near_texels) +near_deep)))
+			(list 'close_texels (n2d +close_texels)) (list 'close_bias (/ (* +bias_texels +close_size) (* (n2d +close_texels) +close_deep)))
+			;the ground's waves, and the street lamps, on as the light goes
+			(list 'waves waves) (list 'lamps_on (max +double_0 (min +double_1 (* (- night +lamps_from) +lamps_rise)))))
 		draws (list))
-	;the buildings' own: the waves of the ground the glass sees, and the
-	;city's map
-	(defq bpvals (cat pvals (list (list 'waves waves))) bpics (cat spics (list city_pic)))
+	;the pictures of the ground and the buildings: the light's maps and
+	;the city's, for the lamps and what the glass sees
+	(defq pics (cat spics (list city_pic)))
 	;the tiles come, those in view, and the badlands
 	(each (lambda (got)
 			(when got
 				(bind '(lo hi) (city-tile-box (!)))
-				(if (view-box? sides eye lo hi) (push draws (list (+ city_ids (!)) vvals pvals spics)))))
+				(if (view-box? sides eye lo hi) (push draws (list (+ city_ids (!)) vvals pvals pics)))))
 		had)
-	(if bad_had (push draws (list (+ city_ids (* +tiles +tiles)) vvals pvals spics)))
+	(if bad_had (push draws (list (+ city_ids (* +tiles +tiles)) vvals pvals pics)))
 	;the buildings of the tiles in view
 	(each (lambda (got)
 			(when got
 				(bind '(lo hi) (city-buildings-box (!)))
-				(if (view-box? sides eye lo hi) (push draws (list (+ city_ids +mesh_built (!)) bvals bpvals bpics *built_files*)))))
+				(if (view-box? sides eye lo hi) (push draws (list (+ city_ids +mesh_built (!)) bvals pvals pics *built_files*)))))
 		built)
-	;the kits of the blocks round, those in view
-	(when kit_shown
-		(bind '(bi0 bj0 bi1 bj1) kit_shown)
-		(each! (lambda ()
-				(defq bi (+ bi0 (% (!) (inc (- bi1 bi0)))) bj (+ bj0 (/ (!) (inc (- bi1 bi0)))) b (+ bi (* bj +blocks))
-					lo (doubles (line-at bi) (neg +wave_high) (line-at bj))
-					hi (doubles (line-at (inc bi)) +tallest (line-at (inc bj))))
-				(and (eql (elem-get kits b) :t) (view-box? sides eye lo hi)
-					(push draws (list (+ city_ids +mesh_kit b) bvals bpvals bpics *built_files*))))
-			'() 0 (* (inc (- bi1 bi0)) (inc (- bj1 bj0)))))
+	;the buildings of the blocks round as objects, their leaves
+	(setq draws (cat draws (leaf-draws wvals pvals pics leaf_files sides eye)))
+	;what is shot down, and where a shot goes
+	(setq draws (cat draws (. wreck :draws wvals pvals pics leaf_files box_files))
+		aim_eye eye aim_way forward aim_right right aim_up up aim_wide spread_x)
+	(if flying (push draws (list (list (get :mesh wreck) flying) wvals pvals pics box_files)))
+	;the dust, over what is behind it
+	(setq draws (cat draws (. dust :draws seconds
+		(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel)
+			(list 'pixels +dust_pixels) (list 'gravity +dust_fall))
+		(list (list 'sun sun) (list 'daylight daylight) (list 'above above)) '() dust_files)))
 	(def render :clear (argb haze))
 	(sub-frames-frame render (cat draws
 		;the sky, at the back, after all that hides it
@@ -576,21 +935,33 @@
 
 (defun config-default ()
 	(scatter (Emap) :version +config_version :name name :mode :auto :music :t
-		:gpu_rung +sub_frames_rungs :place :nil :walking :t :day 60))
+		:gpu_rung +sub_frames_rungs :place :nil :walking :t :day 60000))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
 	;docs/ai_digest/app_configuration.md
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
-(defun config-save ()
+(defun place-now ()
+	; (place-now) -> (x z legs body pitch i j)
 	;where the walker is, the ways its legs and body face and how far up it
-	;looks, in thousandths, so the same name goes on from there, the junction
-	;the autopilot walks to, and the time of day
+	;looks, in thousandths, and the junction the autopilot walks to
+	(cat (map (# (n2i (* %0 +thousand))) (list wx wz legs body pitch)) auto_to))
+
+(defun config-save ()
+	;the place, so the same name goes on from there, and the time of day,
+	;in thousandths, so a view halted and quit comes back as it was
 	(scatter *config* :name name :mode mode :zoom zoom :music music_on
-		:gpu_rung (. (. ladder :gpu) :rung) :walking walking :day (n2i day_at)
-		:place (cat (map (# (n2i (* %0 +thousand))) (list wx wz legs body pitch)) auto_to))
+		:gpu_rung (. (. ladder :gpu) :rung) :walking walking :day (n2i (* day_at +thousand))
+		:place (defq place (place-now)))
+	(setq kept (str place) kept_at (pii-time))
 	(config-keep +config_file *config*))
+
+(defun place-keep ()
+	;the config kept every +keep_every the place has changed, so where the
+	;walker stands and the view are kept as it goes, not only as it quits
+	(when (> (- (pii-time) kept_at) +keep_every)
+		(if (eql (str (place-now)) kept) (setq kept_at (pii-time)) (config-save))))
 
 (defun next-frame ()
 	;the next frame, if the last is whole
@@ -599,7 +970,8 @@
 		(if shown (show-canvas))
 		(new-canvas)
 		(draw-frame)
-		(setq given start frame_took (- (pii-time) start))))
+		(setq given start frame_took (- (pii-time) start))
+		(place-keep)))
 
 (defun pace ()
 	(if (eql (get :kind render) :gpu) +pace_gpu +pace))
@@ -610,14 +982,21 @@
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +ground_vertex +ground_lit)
 		step_sounds (map (const audio-add-rpc) +step_files)
-		step_sounds (if (every (const num?) step_sounds) step_sounds))
+		step_sounds (if (every (const num?) step_sounds) step_sounds)
+		beam_sounds (map (const audio-add-rpc) +beam_files)
+		beam_sounds (if (every (const num?) beam_sounds) beam_sounds)
+		shot_sounds (map (const audio-add-rpc) +shot_files)
+		shot_sounds (if (every (const num?) shot_sounds) shot_sounds)
+		fall_sound (audio-add-rpc +fall_file))
 	(def render :clear +argb_black)
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
+	(. render :mesh +mesh_dust (particle-speck-mesh) +particle_reversed_vertex)
+	(setq dust (Particles (list +mesh_dust) +dust_life))
 	(setq sun_blank (shader-strip-picture (.-> (Canvas 1 1 1) (:fill +argb_black) (:swap +swap_write))))
 	(config-load)
 	;the GPU's ladder, the sub-frames' rungs only, from where it was left
 	(setq ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
-		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)) day_start (n2d (. *config* :find :day))
+		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)) day_start (/ (n2d (. *config* :find :day)) +thousand)
 		mode (if (find (. *config* :find :mode) modes) (. *config* :find :mode) :auto))
 	(. *mode* :set_selected (find mode modes))
 	(city-set (. *config* :find :name))
@@ -654,27 +1033,24 @@
 			((= idx +select_task)
 				(if jobs (. jobs :launched msg)))
 			((= idx +select_reply)
-				;a tile made, of this city, its mesh given to the render and
-				;drawn from the next frame; the rest put in order again
+				;a tile made, its mesh given to the render and drawn from the next
+				;frame; the rest put in order again. Those of a city before come to
+				;a mailbox let go of, (:reply_to), and are not seen
 				(when (and jobs (defq out (. jobs :answered msg)))
-					(when (= (getf msg +city_reply_seed) seed)
-						(defq k (getf msg +city_reply_num) mesh (push (floats) (slice msg +city_reply_data -1)))
-						(cond
-							((= k +bad_job)
-								(. render :mesh (+ city_ids (* +tiles +tiles)) mesh +ground_vertex)
-								(setq bad_had :t))
-							((>= k +kit_job)
-								;a block's kit, meshed only if it is still wanted
-								(defq b (- k +kit_job))
-								(when (eql (elem-get kits b) :asked)
-									(. render :mesh (+ city_ids +mesh_kit b) mesh +building_vertex)
-									(elem-set kits b :t)
-									(kits-update)))
-							((>= k +build_job)
-								(. render :mesh (+ city_ids +mesh_built (- k +build_job)) mesh +building_vertex)
-								(elem-set built (- k +build_job) :t))
-							(:t (. render :mesh (+ city_ids k) mesh +ground_vertex)
-								(elem-set had k :t))))
+					(setq jobs_at (pii-time))
+					(defq k (getf msg +city_reply_num) data (slice msg +city_reply_data -1) mesh :nil)
+					(if (< k +tree_job) (setq mesh (push (floats) data)))
+					(cond
+						((>= k +object_job) (object-come k data))
+						((>= k +tree_job) (tree-come k data))
+						((= k +bad_job)
+							(. render :mesh (+ city_ids (* +tiles +tiles)) mesh +ground_vertex)
+							(setq bad_had :t))
+						((>= k +build_job)
+							(. render :mesh (+ city_ids +mesh_built (- k +build_job)) mesh +building_vertex)
+							(elem-set built (- k +build_job) :t))
+						(:t (. render :mesh (+ city_ids k) mesh +ground_vertex)
+							(elem-set had k :t)))
 					(jobs-order)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
@@ -712,6 +1088,8 @@
 					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
 						(defq key (getf msg +ev_msg_key_scode))
 						(unless (find key held) (push held key))
+						;F fires where the view looks
+						(if (= key +sc_f) (fire +double_0 +double_0))
 						(. *window* :event msg))
 					((= type +ev_type_key_up)
 						(defq key (getf msg +ev_msg_key_scode))
@@ -730,6 +1108,10 @@
 						(bind '(w h) size)
 						(setq stick (list (- (/ (n2d (* 2 (getf msg +ev_msg_mouse_rx))) (n2d w)) +double_1)
 							(- +double_1 (/ (n2d (* 2 (getf msg +ev_msg_mouse_ry))) (n2d h)))))
+						;the left button pressed fires at the pointer
+						(defq buttons (getf msg +ev_msg_mouse_buttons))
+						(and (bits? buttons 1) (not (bits? mouse_was 1)) (fire (first stick) (second stick)))
+						(setq mouse_was buttons)
 						(. *window* :event msg))
 					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
 							(= (getf msg +ev_msg_type) +ev_type_exit))
@@ -748,7 +1130,8 @@
 					(defq rate (/ (* frames 1000000) (- now since)) made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
 						clock (n2i (day-clock day_at)))
 					(if (. ladder :fit rate) (setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
-					(if jobs (kits-update))
+					(near-update)
+					(jobs-idle)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(pad (str (/ clock 60)) 2 "0") ":" (pad (str (% clock 60)) 2 "0") ", "
 							(str (n2i (abs speed))) " m/s, " (. render :how)
@@ -759,6 +1142,9 @@
 					(if jobs (. jobs :refresh 30000000))))))
 	(config-save)
 	(if step_sounds (each (const audio-remove-rpc) step_sounds))
+	(if shot_sounds (each (const audio-remove-rpc) shot_sounds))
+	(if beam_sounds (each (const audio-remove-rpc) beam_sounds))
+	(if (num? fall_sound) (audio-remove-rpc fall_sound))
 	(. music :stop)
 	(if jobs (. jobs :close))
 	(. render :close)

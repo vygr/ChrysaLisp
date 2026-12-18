@@ -23,7 +23,7 @@
 (assert-eq "and read back" "" (cache-made tc_app "empty" tc_sources (# (tc-make "not empty")) tc_most))
 
 ;a file cut short, as one half written, is made again
-(defq tc_file (cat tc_folder "/" (cache-key "a" tc_sources)))
+(defq tc_file (cache-file tc_app "a" tc_sources))
 (save (slice (load tc_file) 0 12) tc_file)
 (assert-eq "a file cut short made again" "made again" (cache-made tc_app "a" tc_sources (# (tc-make "made again")) tc_most))
 (assert-eq "and kept whole" "made again" (cache-made tc_app "a" tc_sources (# (tc-make "other")) tc_most))
@@ -60,7 +60,7 @@
 (times 20 (cache-made tc_trim (str "t" (!)) tc_sources (# (cat tc_big)) 8000))
 (bind '(tc_names &ignore) (dir-list (cat "cache/" tc_trim)))
 (assert-true "kept to what it may keep" (<= (length tc_names) 8))
-(assert-true "the newest kept" (find (cache-key "t19" tc_sources) tc_names))
+(assert-true "the newest kept" (find (cache-what (path-name (cache-file tc_trim "t19" tc_sources))) (map (const cache-what) tc_names)))
 (pii-remove (cat "cache/" tc_trim))
 
 ;a folder over its most when the run starts, as one left by nodes that
@@ -70,5 +70,38 @@
 (cache-made tc_over "new" tc_sources (# (cat tc_big)) 5000)
 (bind '(tc_names &ignore) (dir-list tc_over_folder))
 (assert-true "trimmed at the first write" (<= (length tc_names) 5))
-(assert-true "what was written kept" (find (cache-key "new" tc_sources) tc_names))
+(assert-true "what was written kept" (find "new" (map (const cache-what) tc_names)))
 (pii-remove tc_over_folder)
+
+;a file's name says what it is, each letter and digit, any other a _
+(assert-eq "what a file is, by its name" "object_12_3_x" (cache-what (path-name (cache-file "x" "object 12 3+x" tc_sources))))
+(assert-eq "a name of no key is all what" "old" (cache-what "old"))
+
+;by a rule of the app's: here the least numbered what let go of first,
+;made most first, then trimmed to 6 of 10
+(defq tc_rule (cat tc_app "_rule") tc_rank (lambda (what time size) (str-to-num (slice what 1 -1))))
+(times 10 (cache-made tc_rule (str "r" (- 9 (!))) tc_sources (# (cat tc_big)) 100000))
+(cache-trim (cat "cache/" tc_rule) 6000 :nil tc_rank)
+(bind '(tc_names &ignore) (dir-list (cat "cache/" tc_rule)))
+(defq tc_whats (map (const cache-what) tc_names))
+(assert-true "the rule's most kept, though made first" (find "r9" tc_whats))
+(assert-true "the rule's least let go of" (not (find "r1" tc_whats)))
+(pii-remove (cat "cache/" tc_rule))
+
+;the least lately used let go of first: a file read is written again,
+;so it is kept though made first, a second or more after, as a file's
+;time is in seconds
+(defq tc_lru (cat tc_app "_lru") tc_fresh *cache_fresh*)
+(times 4 (cache-made tc_lru (str "u" (!)) tc_sources (# (cat tc_big)) 100000))
+(task-sleep 2100000)
+(def *root_env* '*cache_fresh* -1)
+(cache-made tc_lru "u0" tc_sources (# (tc-make "other")) 100000)
+(def *root_env* '*cache_fresh* tc_fresh)
+(task-sleep 1100000)
+(times 4 (cache-made tc_lru (str "v" (!)) tc_sources (# (cat tc_big)) 100000))
+(cache-trim (cat "cache/" tc_lru) 7000)
+(bind '(tc_names &ignore) (dir-list (cat "cache/" tc_lru)))
+(defq tc_whats (map (const cache-what) tc_names))
+(assert-true "the one used kept, though made first" (find "u0" tc_whats))
+(assert-true "one made with it and not used let go of" (not (find "u1" tc_whats)))
+(pii-remove (cat "cache/" tc_lru))

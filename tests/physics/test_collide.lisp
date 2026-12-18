@@ -495,7 +495,7 @@
 (assert-error "a cell of 0" (collide-look (c-grid 0 (doubles +double_0)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
 (assert-error "dims of five" (collide-look (c-grid 1 (nums 20 20 20 8000 125)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
 (assert-error "slots that are neither the cells nor a power of two"
-	(collide-look (c-grid 1 (nums 20 20 20 7999 125 0)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
+	(collide-look (c-grid 1 (nums 20 20 20 7999 125 0 0)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
 (assert-error "a grid not made, its starts not one more than the slots"
 	(collide-look (c-grid 2 (nums)) c_three c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
 (assert-error "a place of two numbers" (collide-look c_grid (doubles +double_1 +double_1) c_three (get :flat_ranks c_h) (nums) (nums)) c_look_sig)
@@ -597,13 +597,13 @@
 (assert-error "kept that is no list"
 	(collide-pairs (get :flat c_k) (get :flat_sizes c_k) (get :flat_reaches c_k) (get :flat_ranks c_k) (get :wrap c_k) 0
 		(get :flat_types c_k) (get :flat_owners c_k) (get :flat_halfs c_k) (get :flat_turns c_k) (get :flat_turned c_k)
-		(get :hits c_k) (nums) 0 (nums) (list) (nums) (get :broad c_k) (nums) :nil :nil (get :flat_masks c_k))
-	{(collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits kinds nk routes gathers things grid kept block movers masks)})
+		(get :hits c_k) (nums) 0 (nums) (list) (nums) (get :broad c_k) (nums) :nil :nil (get :flat_masks c_k) :nil)
+	{(collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits kinds nk routes gathers things grid kept block movers masks still)})
 (assert-error "no grid, there is no sweep without one"
 	(collide-pairs (get :flat c_k) (get :flat_sizes c_k) (get :flat_reaches c_k) (get :flat_ranks c_k) (get :wrap c_k) 0
 		(get :flat_types c_k) (get :flat_owners c_k) (get :flat_halfs c_k) (get :flat_turns c_k) (get :flat_turned c_k)
-		(get :hits c_k) (nums) 0 (nums) (list) (nums) :nil :nil :nil :nil (get :flat_masks c_k))
-	{(collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits kinds nk routes gathers things grid kept block movers masks)})
+		(get :hits c_k) (nums) 0 (nums) (list) (nums) :nil :nil :nil :nil (get :flat_masks c_k) :nil)
+	{(collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits kinds nk routes gathers things grid kept block movers masks still)})
 
 ;a look is one call in VP, collide-within: what Lisp gives it checked
 (defun c-look (cands p)

@@ -39,6 +39,8 @@
 ;middle, their mean velocity and the push away from those nearer than near
 (ffi (path-to-absolute "./hit") move-hit)
 ; (move-hit block a b way depth ra rb ease arm_a arm_b) -> closing
+(ffi (path-to-absolute "./boxes") move-boxes)
+; (move-boxes block places a b way depth ha hb bounce grind) -> :nil
 
 ;module
 (env-push)
@@ -203,6 +205,21 @@
 		;under 0, or 0. All of it in VP, move-hit, lib/physics/lisp.vp, as a
 		;world's sweep has it of what meets with no handler
 		(move-hit (get :block this) a b way depth ra rb ease arm_a arm_b))
+
+	(defmethod :boxes (a b way depth ha hb bounce grind)
+		; (. mover :boxes a b way depth ha hb bounce grind) -> mover
+		;two boxes meeting, a and b, b :nil for a fixed thing, way of length
+		;1 from a to b, depth how far one is in the other, ha and hb their
+		;half sizes: kicked apart at the corners of each in the other, those
+		;as deep as the deepest less depth, a few rounds over them, as a
+		;solver does, each point closing kicked to part, the more by bounce
+		;if it came in faster than 0.5, and its slide taken by grind as far
+		;as the kick allows, each turned as hard as a box its size, a
+		;kinematic one not at all, as heavy as can be; then shoved apart by
+		;all the shove still owed, the lighter the more, off a fixed thing
+		;all of it. All of it in VP, move-boxes, lib/physics/lisp.vp
+		(move-boxes (get :block this) (get :places this) a (ifn b -1) way depth ha (ifn hb ha) bounce grind)
+		this)
 
 	(defmethod :attract (pairs reach soft k)
 		; (. mover :attract pairs reach soft k) -> mover

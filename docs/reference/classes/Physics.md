@@ -45,6 +45,12 @@ Mover's numbers, :mass :drag :bounce :grind :grip :gyre and the rest,
 (. mover :set). Its number, the Mover's body's
 ```
 
+### :asleep?
+
+```code
+(. physics :asleep? thing) -> :t | :nil
+```
+
 ### :bake
 
 ```code
@@ -163,7 +169,7 @@ same nums if asked again
 ### :meet
 
 ```code
-(. physics :meet) -> physics
+(. physics :meet [env]) -> physics
 
 each two that meet this step handed to the handler of their kinds,
 or gathered, (:gather), or bounced and shoved apart, the Mover's hit,
@@ -173,7 +179,8 @@ gathered, or kept, (:keep). The sweep itself gathers, keeps and
 bounces, in VP, (. collide :routes) (:keep) (:bounces): only what a
 handler is to be told comes back to be told here. Nothing to meet,
 with no thing that moves of a body or a sense: the fixed never meet
-each other
+each other. A handler is run in the env of who asked, env, the
+caller's if not said, (callback), so it sees its own, not these
 ```
 
 ### :met
@@ -304,13 +311,25 @@ a thing of another shape from now, its mesh come, or as big as scale,
 as it was if not said; its body made again of it, what it senses kept
 ```
 
+### :sleep
+
+```code
+(. physics :sleep thing) -> physics
+
+a thing asleep, where it is, at rest: not moved, as heavy as can be
+to what meets it, its bodies still, (. collide :still), so never
+due nor filed again each step, met only by what moves, and two
+asleep never meeting: a building's parts till they are wanted, the
+rubble that has come to rest. Woken by (:wake)
+```
+
 ### :step
 
 ```code
 (. physics :step dt) -> physics
 
 all moved on by dt, (:move), and each two things that meet handed to
-the handler of their kinds, (:meet)
+the handler of their kinds, (:meet), in the caller's env
 ```
 
 ### :unfix
@@ -346,6 +365,15 @@ the things an eye sees any of, no further than far and not out past
 any of the sides, (. collide :view): each thing's number, a fixed
 thing its own, a thing of several bodies once for each seen; the
 same nums each time, and where each is from the eye, (:ways)
+```
+
+### :wake
+
+```code
+(. physics :wake thing) -> physics
+
+a thing asleep, (:sleep), woken where it is, at rest, moved and met
+from the next step as before it slept
 ```
 
 ### :ways
