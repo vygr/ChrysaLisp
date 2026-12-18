@@ -6,6 +6,8 @@
 (import "apps/demos/armour/live.shader")
 
 (definput :mat4 sun_lens)
+;how far it is brought to what stands far off, (leaf-morphed)
+(definput :float morph 0.0)
 
 (defattr :vec4 position)
 (defattr :vec3 normal)
@@ -16,7 +18,7 @@
 (defvarying :float sun_depth)
 
 (defun main :vec4 ()
-	(defq p (* sun_lens (vec4 (+ (:xyz at) (quat-turn turn (* (:xyz position) (:xyz size)))) 1.0)))
+	(defq p (* sun_lens (vec4 (+ (:xyz at) (quat-turn turn (* (leaf-morphed (:xyz position) (:xyz size) morph) (:xyz size)))) 1.0)))
 	(setq sun_depth (:z p))
 	(defq out p)
 	;its faces hidden, (leaf-hide), each its bit in its vertices' places,

@@ -586,6 +586,17 @@ Beside them, raw storage with no maths, `(bytes ...)`, `(shorts ...)` and
 `(ints ...)`: an element its bits, read never sign extended, written its low
 bits; `(nums-convert src dst [signed])` to and from numbers.
 
+*	**One transform of many records, in columns, not a loop of them.**
+	`(mat4x4-vec3-mul m v)` and `(mat4x4-vec4-mul m v)`, `class/lisp/root.inc`,
+	take a packed run of vec3s or vec4s, as `(quat-vec3-rot q v)` does;
+	vec3-mul turns, it does not move: add the move as a run of it.
+	`(splice src (floats) idxs)` gathers fields of strided records into
+	a run, each range a field then `0 0` of the empty second, and
+	puts them back from `(cat new_fields src)`, the ranges made once for
+	each count. A quaternion on the left is a 4x4 matrix. Armour's
+	`(wreck-place)`, 1,700 instances turned and moved, 1071 us a leaf
+	at a time, 192 us so, bit-identical.
+
 *	**`num`:** 64 bit signed integers.
 
 *	**`fixed`, `fixeds`:** 48.16 fixed point, what drawing works in, the
@@ -699,9 +710,23 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	`(:gather)`, or kept, a nums of what is in it, `(:keep)`; fixed things
 	in groups, `(:fix)` `(:unfix)`, a chunk of a static world; `(:info)`,
 	what a thing carries, a thing of no shape a place; and looks,
-	`(:near)` `(:within)` `(:cast)` and `(:view)`, what an eye sees. An
-	app asks the world what is near, in a blast or in the frame, and never
-	scans its own things for it. The broad phase is a grid, all in VP,
+	`(:near)` `(:within)` `(:cast)` and `(:view)`, what an eye sees. A
+	look gives a fixed thing by its body's number in the Collide, not a
+	thing's: never hand it to `(:aabb)` `(:bound)` `(:kind)`, which take
+	things; look for fixed things by a mask of their types apart. Two
+	asleep never meet, so no flag says a contact has ended: the app knows
+	it as it moves or removes a thing. An app asks the world what is
+	near, in a blast or in the frame, and never scans its own things for
+	it. The library is the broad phase and the push apart of what meets;
+	it solves no contact, damps no spin, knows nothing of balance, so
+	what an app needs of that, what holds what up, when a thing may
+	rest, is its own, run only where it needs it, never laid on every
+	app; each body's box is the Collide's, `(. collide :centre)`
+	`(:bound)` `(:turned)`, fixed or not. A game rigs what falls and fakes
+	the rest cheaply: Armour's narrow phase of touching boxes, hulls and
+	tipping, 2026-12-18, looked truer and took a shot from 60 frames a
+	second to 28, more awake for longer; it went back to its rules.
+	The broad phase is a grid, all in VP,
 	made by a counting sort before each sweep; the sweep walks each due
 	body's own cells, tests boxes then how far both reach then bounds,
 	and gathers, keeps and bounces what it finds itself: only a pair with

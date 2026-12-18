@@ -226,8 +226,10 @@
 	;the leaves of each cell of a building's walls, (city-live): the wall
 	;round its openings, in pieces as (facade) cuts it, each a box
 	;as deep as its reveals, and in each opening its window, frame and
-	;glass, or its door. A face's walls stop short of its far corner by
-	;their depth, where the next face's start, so no two are in each other
+	;glass, or its door; a glass tower's cell its pane, flush, and its
+	;half of the transom at each floor, as (facade) has them. A face's
+	;walls stop short of its far corner by their depth, where the next
+	;face's start, so no two are in each other
 	(bind '(x0 z0 x1 z1 y0 y1 kind id) m)
 	(bind '(& & & & & & r & & & & & & & & offs perim) frame)
 	(defq k (n2i kind) ir (neg r) all '(:front :back :left :right :top :bottom) inner '(:back :left :right :top :bottom)
@@ -257,8 +259,22 @@
 					(f-pane s fc a0 a1 b0 b1 o front ci cj id)
 					(push leaves (parts-leaf name s (cat "open " (str (n2i front)))
 						(leaf-inst (fp fc a0 b0 ir) turn (doubles (- a1 a0) (- b1 b0) deep) side id (doubles a0 b0 ir)
-							+double_0 +double_0 ci cj)))))
-			(each (lambda ((a0 a1 b0 b1 back bars))
+							+double_0 +double_0 ci cj))))
+				band (lambda (b0 b1)
+					(defq s (solid-make) s1 (min cs1 end))
+					(f-part s fc cs0 s1 b0 b1 ir +transom_out +kind_metal id all)
+					(push leaves (parts-leaf :band s "face all"
+						(leaf-inst (fp fc cs0 b0 ir) turn (doubles (- s1 cs0) (- b1 b0) (+ r +transom_out)) +kind_metal id
+							(doubles cs0 b0 ir) +double_0 +double_0 +double_0 +double_0)))))
+			(cond
+				((= k 10)
+					;a glass tower: its pane, flush, and its half of the transom
+					;at the floor below and above it, but at its foot and its top
+					(defq g0 (if (> cy0 (+ y0 +cut_near)) (+ cy0 +transom) cy0) g1 (if (< cy1 (- y1 +cut_near)) (- cy1 +transom) cy1))
+					(if (> g0 cy0) (band cy0 g0))
+					(if (< g1 cy1) (band g1 cy1))
+					(in :window cs0 (min cs1 end) g0 g1 r +kind_metal +pane_plain))
+				(:t (each (lambda ((a0 a1 b0 b1 back bars))
 					(if (> a0 along) (piece along a0 cy0 cy1))
 					(if (> b0 cy0) (piece a0 a1 cy0 b0))
 					(if (< b1 cy1) (piece a0 a1 b1 cy1))
@@ -268,8 +284,8 @@
 						(:door (in :door a0 a1 b0 b1 +leaf +kind_door +kind_door))
 						(:t (in :blank a0 a1 b0 b1 +leaf (if (eql back :shutter) +kind_metal +kind_dark) (if (eql back :shutter) +kind_metal +kind_dark))))
 					(setq along a1))
-				(cell-openings k cs0 cs1 cy0 cy1 shop door))
-			(if (< along cs1) (piece along cs1 cy0 cy1)))
+					(cell-openings k cs0 cs1 cy0 cy1 shop door))
+				(if (< along cs1) (piece along cs1 cy0 cy1)))))
 		cells (first sections)))
 
 (defun parts-floors (m frame slabs sections)

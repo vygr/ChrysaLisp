@@ -2,9 +2,9 @@
 
 (report-header "Media: Grains, sections of a recording played through a stream")
 
-;the recording of a building coming down, read: 5.41 seconds
+;the recording of a building coming down, cut to loop, read: 4.64 seconds
 (defq tg_g (Grains "media/sounds/impacts/collapse.wav" 22050 (const (n2d 12000))))
-(assert-true "a recording read, as long as it is" (< (const (n2d 5.4)) (. tg_g :seconds) (const (n2d 5.42))))
+(assert-true "a recording read, as long as it is" (< (const (n2d 4.63)) (. tg_g :seconds) (const (n2d 4.65))))
 
 ;one not there, or not 16 bit mono at the rate said, is silent
 (defq tg_none (Grains "media/sounds/impacts/collapse.wav" 44100 (const (n2d 12000))))
@@ -47,12 +47,23 @@
 	(and (tg-near (elem-get tg_m 60) +double_1) (tg-near (elem-get tg_m 61) +double_0)))
 (assert-true "the first ended too" (and (= (elem-get tg_m 110) +float_0) (= (elem-get tg_m 111) +float_0)))
 
-;one asked to run past the end of the recording is cut there, and still dies
-;away to nothing by its last sample
-(. tg_g :play (const (n2d 9.5)) +double_2 +double_0 +double_1/10 +double_1 +double_0)
-(defq tg_end (. tg_g :mix 60))
-(assert-true "cut at the end, 50 samples" (and (> (elem-get tg_end 98) +float_0) (= (elem-get tg_end 100) +float_0)))
-(assert-true "dying away to its last" (tg-near (elem-get tg_end 98) (* tg_side (tg-env 49 0 50 0 10))))
+;one asked to run past the end of the recording runs round to its start,
+;a recording each sample its number, so what is mixed says where it read,
+;and still dies away to nothing by its last sample, near as a float holds
+;numbers so large
+(defun tg-close (got want)
+	(< (abs (- (n2d got) want)) (const (/ +double_1 (n2d 100)))))
+(defq tg_p (floats))
+(times 1000 (push tg_p (n2f (!))))
+(set tg_g :pcm tg_p)
+(. tg_g :play (const (n2d 9.5)) +double_1 +double_0 +double_1/10 +double_1 +double_0)
+(defq tg_end (. tg_g :mix 120))
+(assert-true "the last of the recording, then its start"
+	(and (tg-close (first tg_end) (* tg_side (const (n2d 950)))) (tg-close (elem-get tg_end 98) (* tg_side (const (n2d 999))))
+		(tg-close (elem-get tg_end 100) +double_0) (tg-close (elem-get tg_end 120) (* tg_side +double_10))))
+(assert-true "dying away to its last" (tg-close (elem-get tg_end 190) (* tg_side (const (n2d 45)) (tg-env 95 0 100 0 10))))
+(assert-true "nothing after its length" (= (elem-get tg_end 200) +float_0))
+(set tg_g :pcm (fill (floats) 1000 +float_1))
 
 ;many at once loud held to what a 16 bit sample holds
 (set tg_g :pcm (fill (floats) 1000 (const (n2f 30000))))

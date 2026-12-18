@@ -96,38 +96,80 @@ Stage 1, the ground of the city and the walk over it:
   its instance, the vertex shader drawing them nowhere, so a shape is one
   mesh whichever faces each piece shows: some 8 draws a block near the
   walker where with a mesh for each set of faces there were 72, and 12 a
-  broken tower's where there were 44. A building broken far off, further
-  than the buildings round are drawn in full, 192 m, is drawn of what
-  stands of it, not its pieces, `(wreck-far-insts)`: each thing still
-  standing in its cells, the mass whole, a storey, a patch or a section,
-  a box in its footprint, its walls painted as a mass's far off are,
-  windows by bays and storeys from its corner, `stand_vertex.shader`, its
-  floors and tops as roofs. The tallest tower broken is some 5,500
-  triangles so, where its pieces were 680,000, in the view and each map
-  of the light. A building is one object till it is shot, then
+  broken tower's where there were 44. A broken building is drawn of its
+  pieces as they stand however far off, only those still there given
+  the GPU, `(wreck-drawn)`; a floor's bay squares, four pieces each, of
+  each storey as few boxes as cover the slabs of those that stand,
+  `(wreck-floor)`, made again only as one of them goes, so a whole
+  floor is one box and a blasted one has its holes where its pieces
+  were. The tallest tower broken is some 175,000 triangles so, where it
+  was 680,000, 36,400 of its pieces 58 boxes. From 0.6 to 0.95 of the
+  way to where the buildings round are drawn in full a mass's pieces
+  thin both ways, under half a metre in their middle size, frames,
+  bars, sills and bands, shrink to nothing, `(wreck-morph)` and
+  `live.shader`'s `(leaf-morphed)`. A building is one object till it is shot, then
   its sub-objects, `wreck.inc`: its masses, a mass hit its storeys, a
   storey hit its patches, its sections some 8 m square together, a patch
   hit its sections, and a section broken its pieces, each a body
   of the physics world asleep where it stands, so the world holds only as
   much as the shots have opened. What a blast reaches breaks and is
-  thrown, what is further off is shaken, and what is left with nothing
-  under it or beside it held up falls whole, its lights out, every piece
-  of it, no window lit by night and no sign aglow, its glass still
-  showing the sky, `(. wreck :blast)` saying
-  how many it broke and how many fell. Each heard as a grain of the
-  collapse, `media/sounds/impacts/collapse.wav`, from a place in it at
-  random, from the blast's side and the quieter the further off: what
-  it broke the longer and louder the more, to 2.5 s, what fell the
-  longer and louder the more, to all of it. Two that
-  meet are kicked apart at their corners, `(. mover :boxes)`, in VP, so a
-  pile settles on its faces; one at rest a while sleeps, drawn with the
-  pieces still standing. A section or a piece slowed on the ground but
+  thrown, a whole, a storey or a patch reached by how near its box is,
+  so one fallen whole is broken where it is hit, a smaller thing by its
+  middle, what is further off is shaken, `(. wreck :blast)` saying how
+  many it broke. A thing is held, `(wreck-on?)`, by what is under its box: in a
+  slab a little in from its sides, 0.25 m over its foot to 0.5 m under,
+  the ground, a plinth, a tree, a building whole by its top only, never
+  against its side, or parts still reaching lower than its foot, not
+  those beside it nor those falling past; held only if its middle is
+  over the span of those under it, as its weight is. One on nothing
+  falls whole, its lights out, every piece of it, no window lit by night
+  and no sign aglow, its glass still showing the sky; one whose middle is
+  off that span is set turning over its edge, the way its middle is off.
+  When a still thing wakes or goes, `(wreck-wake)`, `(wreck-gone)`, the
+  still things touching its box are looked at, as only they can have
+  stood on it, the lowest first, no more than 48 a step, the rest the
+  next, `(wreck-stands)`, so the looking costs as much as falls, not as
+  stands, and a fall goes up from where it began. A thing's box is its
+  box as it was built while it stands there, its body's once it has
+  moved, for a body is 3% smaller than its part, `(wreck-bbox)`. Each heard as a grain of the collapse,
+  `media/sounds/impacts/collapse.wav`, from a place in it at random,
+  from its side and the quieter the further off: what a blast broke
+  the longer and louder the more, to 2.5 s, from the blast; what crashes, meeting what it falls on or into, its
+  velocity jolted more than 3 m/s in a step, `(. wreck :crashed)`,
+  heard as the buildings' crashing, sections of 2 to 4 s of the
+  collapse, cut to loop, each from a place at random and running round
+  from its end to its start, each played through and the next begun as
+  it dies away so long as anything crashes on, from where, 2.5 times as
+  loud of 30 crashes since the last or more, fewer the quieter, so a
+  tower coming down is loud and its last few pieces die away with it,
+  `(building-crash)`; what the walker
+  breaks is heard so as it falls, the walker itself only a thud. No
+  more than 750 things move at once, as more lie on one another in a
+  pile and the pairs that meet grow as their square: a part broken
+  falling or landing is broken into only as many as there is room for,
+  the rest one puff of dust as big as it, `(wreck-tree-break)`, never
+  made only to go, a puff no more than 24 specks, each so big that they
+  cover it, from all over where it was, so what went is hidden,
+  `(dust-puff)`; over that, a section a blast or a landing breaks
+  goes to dust instead, and the most over, 256 a frame at most, of those
+  moving go to dust, the lowest and longest moving first and those out of view before
+  those in it, `(wreck-thin)`, so a tower coming down is mostly dust and
+  no top part is seen to go. Two that
+  meet are kicked apart at their corners, `(. mover :boxes)`, in VP,
+  the way the least they are in each other says, unless that leans more
+  than 45 degrees, they close more up and down than across and they are
+  in each other up and down less than three times as far, then up or
+  down, `(wreck-way)`, so one that lands on another is held up by it,
+  never pushed out across and slid down past it, and wall panels do not
+  close up together. A section or a piece slowed on the ground but
   leaning more than 3 degrees is turned over toward lying flat on its
   largest face, unless it is near enough a cube, the faster the more it
-  leans, and not let rest till it does, or till it has moved 12 s, so it
-  topples as its turns, not of its true inertia, would not let it, and
-  none is left standing on an edge or an end. Rubble far off is let go of, what lay on it
-  woken, never seen to go: a piece, what a blast makes dust of, at rest
+  leans, and not let rest till it does, or till it has moved 12 s,
+  `(wreck-lean)`, so none is left standing on an edge or an end. One
+  slow 0.6 s comes to rest, or moving 6 s and slower than 2 m/s, then
+  looked at itself, as what it came to rest on may be moving yet; at
+  rest it sleeps, drawn with the pieces still standing. Rubble far off is let go of, what lay on it
+  then standing on nothing, never seen to go: a piece, what a blast makes dust of, at rest
   in the walker's view as far as the buildings round are drawn in
   full, a block and a half, 192 m, where it is a few pixels, out of its view, half as wide again, half
   as far, a section twice as far, let go of as it comes to rest,
@@ -168,11 +210,10 @@ Stage 1, the ground of the city and the walk over it:
   `(. wreck :crash)`, and it pushes through at 1.5 m/s at most, what it
   meets broken by a blast every 0.3 s, as a shot breaks it; a thud as it
   first meets a building whole, not yet broken,
-  `media/sounds/impacts/thud.wav`, and its rubble
-  heard: a grain of the collapse, `media/sounds/impacts/collapse.wav`, a
-  section of it from a place at random, risen, held and dying away, a
-  little to a side and softer or louder, played through, and the next
-  begun as it dies away so long as the walker crashes on,
+  `media/sounds/impacts/thud.wav`; what it breaks heard as it falls and
+  crashes, the buildings' crashing, `(building-crash)`: a grain of the
+  collapse, `media/sounds/impacts/collapse.wav`, a section of it from a
+  place at random, risen, held and dying away, softer or louder,
   `lib/audio/grains.inc`, its own stream fed each frame, so no two sound
   the same. Rubble it walks over, and each foot as it comes down
   crushes what is under it a rung down its tree, `(. wreck :crush)`, a

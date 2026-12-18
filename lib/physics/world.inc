@@ -486,7 +486,9 @@
 		;handler is to be told comes back to be told here. Nothing to meet,
 		;with no thing that moves of a body or a sense: the fixed never meet
 		;each other. A handler is run in the env of who asked, env, the
-		;caller's if not said, (callback), so it sees its own, not these
+		;caller's if not said, (callback), so it sees its own, not these.
+		;The other tasks of the node given a turn between pairs,
+		;(task-slice): a heap of thousands meeting is many each step
 		(setd env (penv))
 		(defq table (get :table this) body_kinds (get :body_kinds this) things (get :things this)
 			nk (length (get :names this)) met (get :met this))
@@ -500,7 +502,8 @@
 					(other (elem-set met 0 b) (elem-set met 1 a)
 						(callback fnc env (elem-get things b) (elem-get things a) (nums-scale way +double_-1) depth stands))
 					(:t (elem-set met 0 a) (elem-set met 1 b)
-						(callback fnc env (elem-get things a) (elem-get things b) way depth stands))))
+						(callback fnc env (elem-get things a) (elem-get things b) way depth stands)))
+				(task-slice))
 			(if (> (get :bodied this) 0) (. (get :collide this) :pairs) '()))
 		this)
 

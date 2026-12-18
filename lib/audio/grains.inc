@@ -3,7 +3,9 @@
 ; a section of it from where it is said, as loud as said, from a side,
 ; risen over its attack, held, and dying away over its release, so many
 ; sounds are made of one long recording, rubble falling, tracks running, and
-; no two the same. All those sounding at once are summed into the one
+; no two the same. A section runs round from the end of the recording to
+; its start, as long as it is said, so a recording cut to loop without a
+; click gives one from anywhere in it, of any length. All those sounding at once are summed into the one
 ; stream, stereo, written ahead of what is heard a frame at a time,
 ; (audio-stream-need), and it is let run dry when none sound; the sum held
 ; to what a 16 bit sample holds. Each piece of
@@ -65,13 +67,13 @@
 	(defmethod :play (start length attack release gain pan)
 		; (. grains :play start length attack release gain pan) -> grains
 		;a grain: the section of the recording from start, seconds, as long
-		;as length, risen over attack and dying away over release, as loud
-		;as gain, from pan, -1 the left to 1 the right, as loud either side
-		;together whatever it is
-		(when (defq pcm (get :pcm this))
-			(defq rate (n2d (get :rate this)) n (length pcm)
+		;as length, round from its end to its start, risen over attack and
+		;dying away over release, as loud as gain, from pan, -1 the left to
+		;1 the right, as loud either side together whatever it is
+		(when (and (defq pcm (get :pcm this)) (> (defq n (length pcm)) 0))
+			(defq rate (n2d (get :rate this))
 				samples (# (max 0 (n2i (floor (+ (* %0 rate) +double_1/2)))))
-				b (min n (samples start)) e (min n (+ b (samples length)))
+				b (% (samples start) n) e (+ b (samples length))
 				turn (* (+ (max +double_-1 (min +double_1 pan)) +double_1) (const (/ +double_pi +double_4)))
 				grains (get :grains this))
 			(when (> e b)
@@ -85,17 +87,19 @@
 		;the next count frames of the grains sounding, summed, stereo, each
 		;sample of the left then the right, held to what a 16 bit sample
 		;holds; those that have ended let go of
-		(defq pcm (get :pcm this) grains (get :grains this) out (fill (floats) (* count 2) +float_0))
+		(defq pcm (get :pcm this) n (length pcm) grains (get :grains this) out (fill (floats) (* count 2) +float_0))
 		(each (lambda (grain)
 				(bind '(at b e attack release left right) grain)
 				(defq k (min count (- e at)) mono (list) i at)
 				;the piece in pieces, each from i to where the envelope next
-				;turns, its attack over or its release begun, or the piece ends
+				;turns, its attack over or its release begun, the recording
+				;ends and runs round to its start, or the piece ends
 				(while (< i (+ at k))
-					(defq j (+ at k))
+					(defq j (+ at k) round (* (inc (/ i n)) n) from (% i n))
 					(if (< i (+ b attack) j) (setq j (+ b attack)))
 					(if (< i (- e release) j) (setq j (- e release)))
-					(push mono (audio-ramp (slice pcm i j) (grains-gain i b e attack release) (grains-gain j b e attack release)))
+					(if (< i round j) (setq j round))
+					(push mono (audio-ramp (slice pcm from (+ from (- j i))) (grains-gain i b e attack release) (grains-gain j b e attack release)))
 					(setq i j))
 				(defq both (grains-stereo (apply (const cat) mono) left right))
 				(setq out (if (< k count)

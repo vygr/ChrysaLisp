@@ -174,8 +174,8 @@
 	mode :auto modes '(:auto :semi :manual) auto_to :nil auto_from :nil
 	;whether it walks, or is held where it is, its clock stopped too; the
 	;keys held; the pointer over the picture; when it last broke what it
-	;crashed into, when the next grain of its rubble is heard, and when it
-	;last met what stands
+	;crashed into, when the next grain of the rubble crashing may begin,
+	;(building-crash), and when it last met what stands
 	walking :t held (list) stick :nil crash_at +double_0 crash_heard +double_0 crash_met (const (n2d -1000))
 	;the day: where in it it started, where it is, when a hand last had its
 	;slider, and what it is, (day-state)
@@ -204,9 +204,6 @@
 	;be heard
 	box_files (list (cat *app_root* "box_vertex.shader") (cat *app_root* "building_lit.shader"))
 	box_sun_files (list (cat *app_root* "box_sun.shader") "lib/gpu/shaders/sun_depth.shader")
-	;what stands of a building broken far off, wreck.inc's (wreck-far-insts)
-	stand_files (list (cat *app_root* "stand_vertex.shader") (cat *app_root* "building_lit.shader"))
-	stand_sun_files (list (cat *app_root* "stand_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	wreck :nil wreck_ids 20000000 +aim_far (n2d 600)
 	;each block's masses and its buildings' numbers as a shot looks for
 	;them, (block-masses), and how far a shot looks on at a time, under a
@@ -242,7 +239,7 @@
 	;the dust's colours, of concrete and plaster, and of a tree's leaves,
 	;each its own specks
 	leaf_dust :nil +dust_grey (doubles (n2d 0.78) (n2d 0.75) (n2d 0.7)) +dust_green (doubles (n2d 0.2) (n2d 0.32) (n2d 0.1))
-	+dust_life (n2d 2.2) +dust_specks (n2d 14) +dust_least 6 +dust_throw (n2d 3.5) +dust_size (n2d 0.45)
+	+dust_life (n2d 2.2) +dust_specks (n2d 14) +dust_least 6 +dust_most 24 +dust_throw (n2d 3.5) +dust_size (n2d 0.45)
 	dust_specks +dust_specks dust_least +dust_least
 	+dust_fall (doubles +double_0 (n2d -0.6) +double_0) +dust_pixels +double_2
 	bolts (list) +bolt_speed (n2d 400) +bolt_long +double_8 +bolt_wide (n2d 0.3) +kind_bolt (n2d 35)
@@ -251,31 +248,27 @@
 	+shot_files ''("media/sounds/weapons/tank_large_1.wav" "media/sounds/weapons/tank_large_2.wav"
 		"media/sounds/weapons/tank_large_3.wav" "media/sounds/weapons/tank_large_4.wav")
 	beam_sounds :nil shot_sounds :nil
-	;the rubble crunching as the walker crashes through what stands, grains
-	;of the collapse, lib/audio/grains.inc, a section of it from a place at
-	;random, one played through and the next begun as it dies away so long
-	;as the walker crashes on: its file, rate and peak; a crash's grain as
-	;long as +crash_long and up to +crash_longer more, risen over
-	;+crash_rise and dying away over +crash_die, as loud as
-	;+crash_loud less up to +crash_softer, from up to +crash_pan to either
-	;side; the thud of the walker first meeting a building whole, not yet
+	;the buildings crashing, grains of the collapse, lib/audio/grains.inc,
+	;(building-crash), a section of it from a place at random, running
+	;round from its end to its start, cut to loop, one played through and
+	;the next begun as it dies away so long as what falls crashes onto
+	;what it meets: its file, rate and peak; a grain as long as +crash_long and up to +crash_longer more,
+	;risen over +crash_rise and dying away over +crash_die, as loud as
+	;+crash_loud less up to +crash_softer; the thud of the walker first meeting a building whole, not yet
 	;broken, once it has met nothing for +thud_after seconds, as loud as
-	;+thud_loud, under the rubble's; and the crunch of the rubble a foot comes down on, one of
+	;+thud_loud, all of it; and the crunch of the rubble a foot comes down on, one of
 	;+crush_files at random, as loud as +crush_loud and +crush_more for each
 	;thing crushed, to +crush_most, from the foot's side, +step_pan
 	rubble :nil +rubble_file "media/sounds/impacts/collapse.wav" +rubble_rate 22050 +rubble_peak (n2d 20000)
-	+crash_long (n2d 1.8) +crash_longer (n2d 1.2) +crash_rise (n2d 0.015) +crash_die (n2d 1.2)
-	+thud_file "media/sounds/impacts/thud.wav" thud_sound :nil +thud_after (n2d 0.6) +thud_loud (n2d 0.4)
-	+crash_loud +double_1 +crash_softer (n2d 0.2) +crash_pan (n2d 0.25)
+	+crash_long +double_2 +crash_longer +double_2 +crash_rise (n2d 0.015) +crash_die (n2d 0.6)
+	+thud_file "media/sounds/impacts/thud.wav" thud_sound :nil +thud_after (n2d 0.6) +thud_loud +double_1
+	+crash_loud +double_1 +crash_softer (n2d 0.2) +crash_many (n2d 30) +crash_louder (n2d 2.5) +crash_loudest (n2d 1.6)
 	;a blast's rubble heard, a grain of what it broke, as long as
 	;+broke_long and +broke_longer for each thing, to +broke_most, as loud
-	;as +broke_loud and +broke_louder each, to a whole; and of what fell of
-	;it, as long as +fell_long and +fell_longer each, to all of the
-	;recording, as loud as +fell_loud and +fell_louder each, to a whole;
-	;each dying away over +blast_die of it, from the blast's side, the
+	;as +broke_loud and +broke_louder each, to a whole, dying away over
+	;+blast_die of it, from the blast's side; it and what crashes the
 	;quieter the further off, half as loud at +blast_heard
 	+broke_long (n2d 0.5) +broke_longer (n2d 0.12) +broke_most (n2d 2.5) +broke_loud (n2d 0.35) +broke_louder (n2d 0.05)
-	+fell_long (n2d 1.5) +fell_longer (n2d 0.4) +fell_loud (n2d 0.5) +fell_louder (n2d 0.08)
 	+blast_die +double_1/2 +blast_heard (n2d 60)
 	;how high above the ground a blast marks it, damage.inc, the nearer the
 	;more, and how high a part blasted to dust leaves its grit
@@ -692,7 +685,7 @@
 		(setq object_leaves (Fmap 101))
 		(if bad_had (. render :unmesh (+ city_ids (* +tiles +tiles)))))
 	(setq city_ids (if city_ids (+ city_ids +city_meshes) +mesh_city))
-	(setq wreck (Wreck render box_files wreck_ids (first leaf_files) (const leaf-mesh) (first stand_files)) wreck_ids (+ wreck_ids +wreck_meshes))
+	(setq wreck (Wreck render box_files wreck_ids (first leaf_files) (const leaf-mesh)) wreck_ids (+ wreck_ids +wreck_meshes))
 	;its rubble kept in view as far as the buildings round are drawn in
 	;full, the middle of the blocks +object_near either way, a block and
 	;a half
@@ -836,7 +829,7 @@
 	;off, let go in the hole, and if near the objects there, and what is
 	;broken; only those in the map, (sun-box?)
 	(defq vals (list (list 'sun_lens lens) (list 'hole hole))
-		out (. wreck :draws (list (list 'sun_lens lens)) '() '() leaf_sun_files box_sun_files stand_sun_files (# (sun-box? lens %0 %1))))
+		out (. wreck :draws (list (list 'sun_lens lens)) '() '() leaf_sun_files box_sun_files (# (sun-box? lens %0 %1))))
 	(each (lambda (got)
 			(when got
 				(bind '(lo hi) (city-buildings-box (!)))
@@ -939,42 +932,65 @@
 (defun dust-puff (at size vel seconds &optional leafy)
 	; (dust-puff at size vel seconds [leafy])
 	;a part blasted out of being: a puff of dust where it was, the more
-	;the bigger it was, going on as it went, thrown out each its own way,
-	;green if leafy; as many as the CPU's rung says, (effects-set)
-	(defq pieces (list))
-	(times (max dust_least (n2i (* size dust_specks)))
-		(push pieces (particle-piece at
+	;the bigger it was, as many as the CPU's rung says, (effects-set), but
+	;no more than +dust_most, the specks then bigger, so many as big as it
+	;covering it, from all over where it was, so what went is hidden by
+	;it, going on as it went, thrown out each its own way, green if leafy
+	(defq pieces (list) n (min +dust_most (max dust_least (n2i (* size dust_specks))))
+		speck (max +dust_size (/ size (sqrt (n2d n)))) spread (* size +double_1/2))
+	(times n
+		(push pieces (particle-piece (nums-add at (nums-scale (rnd-way) (* spread (rnd-unit))))
 			(nums-add (nums-scale vel +double_1/4) (nums-scale (rnd-way) (* +dust_throw (rnd-unit))))
-			(rnd-way) +double_0 (* +dust_size (+ +double_1/2 (rnd-unit))) seconds)))
+			(rnd-way) +double_0 (* speck (+ +double_1/2 (rnd-unit))) seconds)))
 	(. (if leafy leaf_dust dust) :add 0 seconds pieces))
 
 (defun rubble-grain (long rise die loud pan)
 	;a grain of the rubble's recording as long as long, from a place in it
-	;at random, (. rubble :play)
-	(. rubble :play (* (rnd-unit) (max +double_0 (- (. rubble :seconds) long))) long rise die loud pan))
+	;at random, running round from its end to its start, cut to loop,
+	;(. rubble :play)
+	(. rubble :play (* (rnd-unit) (. rubble :seconds)) long rise die loud pan))
+
+(defun heard-at (to)
+	; (heard-at to) -> (heard pan)
+	;how loud a sound at a place is heard, the further off the quieter, and
+	;from which side of the walker
+	(defq dx (- (first to) wx) dz (- (third to) wz) far (sqrt (+ (* dx dx) (* dz dz))))
+	(list (/ +blast_heard (+ +blast_heard far))
+		(if (> far +double_1) (/ (+ (* dx (cos body)) (* dz (sin body))) far) +double_0)))
+
+(defun building-crash ()
+	;the buildings crashing: what crashed since the last grain, meeting
+	;what it fell on or into, (. wreck :crashed), heard from where, a
+	;section of the collapse from a place at random played through, never
+	;over one playing, the next begun as it dies away, so long as anything crashes
+	;on, as loud as +crash_loud less up to +crash_softer, the quieter the
+	;further off, +crash_louder that of +crash_many crashes or more, fewer
+	;the quieter, so a tower coming down is loud and the last few of it die
+	;away, to +crash_loudest at most
+	(when (and (>= seconds crash_heard) (defq fell (. wreck :crashed)))
+		(bind '(n at) fell)
+		(bind '(heard pan) (heard-at at))
+		(defq long (+ +crash_long (* +crash_longer (rnd-unit))))
+		(setq crash_heard (+ seconds (- long +crash_die)))
+		(rubble-grain long +crash_rise +crash_die
+			(min +crash_loudest (* heard +crash_louder (min +double_1 (/ (n2d n) +crash_many)) (- +crash_loud (* +crash_softer (rnd-unit)))))
+			pan)))
 
 (defun blast-at (to &optional quiet)
-	;a blast where a bolt came, or the walker crashed, what it broke and
-	;what fell of it heard, grains of the rubble's recording from the
-	;blast's side, the quieter the further off; none if quiet
-	(bind '(broke fell) (. wreck :blast to))
+	;a blast where a bolt came, or the walker crashed, what it broke heard,
+	;grains of the rubble's recording from the blast's side, the quieter
+	;the further off; none if quiet
+	(defq broke (. wreck :blast to))
 	;the ground under it marked, burnt, strewn and dug, if it is near
 	(unless quiet
 		(defq high (- (second to) (city-height plan (first to) (third to))))
 		(if (< high +scorch_high)
 			(. damage :blast (first to) (third to) (- +double_1 (/ (max +double_0 high) +scorch_high)))))
-	(when (and (not quiet) (> (+ broke fell) 0))
-		(defq dx (- (first to) wx) dz (- (third to) wz) far (sqrt (+ (* dx dx) (* dz dz)))
-			pan (if (> far +double_1) (/ (+ (* dx (cos body)) (* dz (sin body))) far) +double_0)
-			heard (/ +blast_heard (+ +blast_heard far)) whole (. rubble :seconds))
-		(when (> broke 0)
-			(defq long (min +broke_most (+ +broke_long (* +broke_longer (n2d broke)))))
-			(rubble-grain long +crash_rise (* long +blast_die)
-				(* heard (min +double_1 (+ +broke_loud (* +broke_louder (n2d broke))))) pan))
-		(when (> fell 0)
-			(defq long (min whole (+ +fell_long (* +fell_longer (n2d fell)))))
-			(rubble-grain long +crash_rise (* long +blast_die)
-				(* heard (min +double_1 (+ +fell_loud (* +fell_louder (n2d fell))))) pan))))
+	(when (and (not quiet) (> broke 0))
+		(bind '(heard pan) (heard-at to))
+		(defq long (min +broke_most (+ +broke_long (* +broke_longer (n2d broke)))))
+		(rubble-grain long +crash_rise (* long +blast_die)
+			(* heard (min +double_1 (+ +broke_loud (* +broke_louder (n2d broke))))) pan)))
 
 (defun tree-job (k)
 	; (tree-job k) -> (id ms)
@@ -1038,16 +1054,10 @@
 		(. wreck :fell at +crash_reach (doubles (* gx back) +double_0 (* gz back)))
 		(when (defq met (. wreck :crash at +crash_reach))
 			(setq speed (max (neg +crash_speed) (min +crash_speed speed)))
-			;the thud of its first meeting a building whole, and its rubble
-			;heard, a grain played through, the next begun as it dies away, so
-			;long as it crashes on
+			;the thud of its first meeting a building whole; what it breaks
+			;heard as it falls and crashes, (building-crash)
 			(and (num? thud_sound) (list? met) (> (- seconds crash_met) +thud_after) (audio-play-rpc thud_sound 0 +thud_loud))
 			(setq crash_met seconds)
-			(when (>= seconds crash_heard)
-				(defq long (+ +crash_long (* +crash_longer (rnd-unit))))
-				(setq crash_heard (+ seconds (- long +crash_die)))
-				(rubble-grain long +crash_rise +crash_die
-					(- +crash_loud (* +crash_softer (rnd-unit))) (* +crash_pan (- (* +double_2 (rnd-unit)) +double_1))))
 			(when (> (- seconds crash_at) +crash_every)
 				(setq crash_at seconds)
 				(defq out (if (< speed +double_0) (neg +crash_reach) +crash_reach))
@@ -1103,6 +1113,7 @@
 	;broken is drawn of its sub-objects the frame it is let go
 	(defq flying (bolts-fly))
 	(.-> wreck (:step dt seconds) (:batches))
+	(building-crash)
 	;the trees felled, their stumps left
 	(trees-felled)
 	;the small rubble far off let go of, a few of it a frame, nearer out of
@@ -1182,7 +1193,7 @@
 	(setq draws (cat draws (leaf-draws wvals pvals pics leaf_files sides eye)
 		(tree-draws wvals pvals pics leaf_files sides eye)))
 	;what is shot down, its lights out, and where a shot goes
-	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files stand_files))
+	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files))
 		aim_eye eye aim_way forward aim_right right aim_up up aim_wide spread_x)
 	(if flying (push draws (list (list (get :mesh wreck) flying) wvals pvals pics box_files)))
 	;the dust, over what is behind it

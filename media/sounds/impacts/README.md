@@ -28,12 +28,15 @@
 	floor and the walls, the demo's own since the audio service's sound
 	effects came in, in December 2024. Stereo, 16 bits at 22050 a second.
 
-*	`collapse.wav`: a building coming down, Armour's, 5.41 seconds of a
+*	`collapse.wav`: a building coming down, Armour's, 4.64 seconds of a
 	steady roar of falling concrete, from "building collapse" by eco-art,
 	pixabay.com/sound-effects/film-special-effects-building-collapse-384812/,
-	under the Pixabay Content License, all of it, faded in over 30ms and
-	out over 200ms. Armour plays stretches of it, each from a place at
-	random, risen, held and dying away, a grain, lib/audio/grains.inc: as a
-	blast breaks a building and what is left falls, the longer and louder
-	the more, and as its walker crashes through what stands, one played
-	through and the next as it dies away, so no two sound the same.
+	under the Pixabay Content License, all of it but its fades, 70ms from
+	its start and 200ms from its end, cut to loop: its last 0.5 s faded
+	out over its first faded in, equal power, so its end runs on into its
+	start with no click. Armour plays stretches of it, each from a place
+	at random, running round from its end to its start, risen, held and
+	dying away, a grain, lib/audio/grains.inc: as a blast breaks a
+	building, the longer and louder the more, and as what falls crashes,
+	one played through and the next as it dies away, so no two sound the
+	same.
