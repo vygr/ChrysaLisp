@@ -205,6 +205,10 @@
 	box_files (list (cat *app_root* "box_vertex.shader") (cat *app_root* "building_lit.shader"))
 	box_sun_files (list (cat *app_root* "box_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	wreck :nil wreck_ids 20000000 +aim_far (n2d 600)
+	;each block's masses and its buildings' numbers as a shot looks for
+	;them, (block-masses), and how far a shot looks on at a time, under a
+	;block's corner past its roads
+	block_masses (Fmap 101) +aim_step (n2d 16)
 	;the near buildings, each an object drawn as its leaves of the library,
 	;leaves.inc: their shaders, as seen and in the light's maps; each
 	;object's leaves, (keys counts insts) by its key, (object-key); each
@@ -692,7 +696,7 @@
 	(. wreck :sweep (const (* (+ (n2d +object_near) +double_1/2) +block)))
 	(setq damage (Damage))
 	(effects-set)
-	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed)
+	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed) block_masses (Fmap 101)
 		city_pic (city-map) waves (apply (const doubles) (elem-get plan 4)))
 	(trees-set)
 	(setq
@@ -858,13 +862,57 @@
 				(list "near" +near_texels +near_texels :nil (sun-casts near hole :t))
 				(list "close" +close_texels +close_texels :nil (sun-casts close hole :t))))))
 
+(defun block-masses (b)
+	; (block-masses b) -> (masses ids)
+	;block b's masses and its buildings' numbers, (parts-ids), kept
+	(unless (defq got (. block_masses :find b))
+		(. block_masses :insert b (setq got (list (city-masses plan (% b +blocks) (/ b +blocks)) (parts-ids plan b)))))
+	got)
+
+(defun ray-box (o d lo hi)
+	; (ray-box o d lo hi) -> :nil | along
+	;how far along a way d from o it meets the box lo to hi, if it does
+	(defq near +double_0 far +aim_far)
+	(each (lambda (a)
+			(defq oa (elem-get o a) da (elem-get d a) la (elem-get lo a) ha (elem-get hi a))
+			(cond
+				((< (abs da) (const (/ +double_1 (n2d 1000000)))) (if (or (< oa la) (> oa ha)) (setq far +double_-1)))
+				(:t (defq s0 (/ (- la oa) da) s1 (/ (- ha oa) da))
+					(setq near (max near (min s0 s1)) far (min far (max s0 s1))))))
+		'(0 1 2))
+	(if (<= near far) near))
+
+(defun far-aim (eye way far)
+	; (far-aim eye way far) -> :nil | (along (b n id))
+	;the first building not broken a way from the eye meets before far,
+	;of the masses of the blocks it passes over, so one far off, not an
+	;object of the world, is hit as one near is, (. wreck :whole)
+	(defq best :nil seen (list) s +double_0)
+	(while (and (< s far) (or (not best) (< s (+ (first best) +block))))
+		(defq x (+ (first eye) (* (first way) s)) z (+ (third eye) (* (third way) s))
+			bi (n2i (floor (/ (+ x +city_half) +block))) bj (n2i (floor (/ (+ z +city_half) +block))) b (+ bi (* bj +blocks)))
+		(when (and (< -1 bi +blocks) (< -1 bj +blocks) (not (find b seen)))
+			(push seen b)
+			(bind '(ms ids) (block-masses b))
+			(each (lambda (m)
+					(bind '(x0 z0 x1 z1 y0 & & id) m)
+					(and (not (. wreck :live? id))
+						(defq a (ray-box eye way (doubles x0 (- y0 +double_1) z0) (doubles x1 (mass-top m) z1)))
+						(< a far) (or (not best) (< a (first best)))
+						(setq best (list a (list b (find id ids) id)))))
+				ms))
+		(setq s (+ s +aim_step)))
+	best)
+
 (defun aim-at (eye way)
 	; (aim-at eye way) -> :nil | (along whole)
 	;how far along a way from the eye the first object of the world it
-	;meets is, and if a building whole, (b n id), (. wreck :aim), or the
-	;ground itself if that is nearer, found again where it was last
-	;thought to be, as it rises and falls, (city-height)
+	;meets is, and if a building whole, (b n id), (. wreck :aim), or one
+	;not an object of the world, far off, (far-aim), or the ground itself
+	;if that is nearer, found again where it was last thought to be, as it
+	;rises and falls, (city-height)
 	(defq hit (. wreck :aim eye way +aim_far) down (neg (second way)))
+	(if (defq far (far-aim eye way (if hit (first hit) +aim_far))) (setq hit far))
 	(when (> down +double_0)
 		(defq along (/ (- (second eye) (city-height plan (first eye) (third eye))) down))
 		(times 3 (setq along (/ (- (second eye) (city-height plan (+ (first eye) (* (first way) along))

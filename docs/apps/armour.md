@@ -141,7 +141,10 @@ Stage 1, the ground of the city and the walk over it:
   where the sun is on it, the more as it is seen slantwise, the less
   the muddier. A shot
   meets the ground as it is drawn, where it rises and falls, if that is
-  nearer than any building.
+  nearer than any building. It meets a building far off as it meets one
+  near, though only those near are objects of the world: the masses of
+  the blocks it passes over, out to its 600 m, `(far-aim)`, some 0.2 ms
+  a shot, the first not yet broken broken as one near is.
   The walker cannot pass through what stands: a ball round its body
   ahead of it meets a building whole or a part still in its building,
   `(. wreck :crash)`, and it pushes through at 1.5 m/s at most, what it
