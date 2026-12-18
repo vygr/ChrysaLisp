@@ -6,9 +6,18 @@
 ; The plan, (city-plan seed): how many lanes each road has, the lines
 ; across x and those across z, an avenue every +avenue_every and the
 ; streets between of two or four, the city's edge a road of two; and each
-; block's district, by how far it is from the middle, the core, offices
+; block's district, by how far it is from its middle, the core, offices
 ; and shops, flats, depots and the ruins by the edge, a park or a square
 ; here and there of the seed.
+;
+; A name is a kind of place, (city-place): a city of towers; an urban
+; quarter of brick, offices and shops round its middle and flats in their
+; grounds out to the edge, no towers; a town, low brick round its middle,
+; flats, then yards and greens; or a village, a green at its middle, a
+; few low brick houses round it and fields beyond, a farm's shed here
+; and there. Each its rings of districts, its share of grass in each, how
+; far its middle wanders from the square's, how wide its roads, and how
+; tall and how much of brick its buildings, (place-sets).
 ;
 ; A block holds half of each road round it, so two blocks meet on a
 ; road's middle line and every edge is the same, its carriageway, then the
@@ -60,8 +69,53 @@
 (defq +wave_high +double_3 +wave_in (n2d 320) +cut_most (n2d 32) +slope_step +double_1
 	+three_tenths (n2d 0.3))
 
+;the kinds of place, and the share of names each is, all those before
+;it with it
+(defq +place_city 0 +place_urban 1 +place_town 2 +place_village 3
+	+place_shares (doubles (n2d 0.35) (n2d 0.6) (n2d 0.85)))
+
 ;module
 (env-push)
+
+(defun city-place (seed)
+	; (city-place seed) -> num
+	;the kind of place of a seed: a city, urban, a town or a village
+	(defq r (rnd-hash-unit (rnd-hash seed 117 119)) place +place_city)
+	(while (and (< place +place_village) (>= r (elem-get +place_shares place))) (++ place))
+	place)
+
+(defun place-sets (place)
+	; (place-sets place) -> doubles
+	;a kind of place's numbers: how far out, the middle 0 to the edge 1,
+	;its core, offices, flats and depots reach, ruins beyond, and always
+;the blocks of the square's edge; the share of
+	;each's blocks of grass; how far its middle wanders, in blocks; an
+	;avenue's lanes and the chance a street has four; its offices' floors
+	;at least and more, and their share of brick; its flats' the same
+	(case place
+		(0 (const (doubles (n2d 0.25) (n2d 0.5) (n2d 0.75) (n2d 0.9) (n2d 0.08) (n2d 0.08) (n2d 0.3) (n2d 0)
+			(n2d 1) (n2d 6) (n2d 0.55) (n2d 4) (n2d 8) (n2d 0.5) (n2d 3) (n2d 7) (n2d 0.35))))
+		(1 (const (doubles (n2d 0) (n2d 0.2) (n2d 1) (n2d 2) (n2d 0) (n2d 0.1) (n2d 0.35) (n2d 0.1)
+			(n2d 2) (n2d 4) (n2d 0.3) (n2d 3) (n2d 3) (n2d 0.85) (n2d 3) (n2d 3) (n2d 0.8))))
+		(2 (const (doubles (n2d 0) (n2d 0.3) (n2d 0.6) (n2d 2) (n2d 0) (n2d 0.12) (n2d 0.35) (n2d 0.4)
+			(n2d 2.5) (n2d 4) (n2d 0.2) (n2d 2) (n2d 3) (n2d 0.85) (n2d 2) (n2d 3) (n2d 0.7))))
+		(:t (const (doubles (n2d 0) (n2d 0.1) (n2d 0.3) (n2d 2) (n2d 0) (n2d 1) (n2d 0.3) (n2d 0.75)
+			(n2d 2.5) (n2d 2) (n2d 0) (n2d 2) (n2d 1) (n2d 1) (n2d 2) (n2d 1) (n2d 0.9))))))
+
+(defun city-middle (seed spread)
+	; (city-middle seed spread) -> (x z)
+	;where a place's middle is, twice in blocks, so the square's middle is
+	;+blocks - 1 each way, wandering so far either way
+	(defq h (rnd-hash seed 107 109) w (* spread +double_2))
+	(list (+ (const (n2d (dec +blocks))) (* w (- (* (rnd-hash-unit h) +double_2) +double_1)))
+		(+ (const (n2d (dec +blocks))) (* w (- (* (rnd-hash-unit (rnd-hash-next h)) +double_2) +double_1)))))
+
+(defun city-out (seed spread bi bj)
+	; (city-out seed spread bi bj) -> double
+	;how far out block bi bj is from the place's middle, the middle 0 and
+	;the square's edge from the square's middle 1
+	(bind '(mx mz) (city-middle seed spread))
+	(/ (max (abs (- (n2d (* bi 2)) mx)) (abs (- (n2d (* bj 2)) mz))) (const (n2d +blocks))))
 
 (defun city-plan (seed)
 	; (city-plan seed) -> (lanes_x lanes_z districts grounds waves seed)
@@ -69,12 +123,13 @@
 	;edge's of two; each block's district and the kind of its ground, a
 	;list of +blocks * +blocks, a row of x a z; the phases of the ground's
 	;waves; and the seed
-	(defq picks (rnd-picks seed (* 4 (inc +blocks)))
+	(bind '(l0 l1 l2 l3 g0 g1 g2 g3 spread avenue streets &ignore) (place-sets (city-place seed)))
+	(defq picks (rnd-picks seed (* 4 (inc +blocks))) avenue (n2i avenue)
 		lanes (lambda (k at)
 			(cond
 				((or (= at 0) (= at +blocks)) 2)
-				((= (% at +avenue_every) 0) 6)
-				((< (elem-get picks (+ (* k (inc +blocks)) at)) (const (n2d 0.55))) 4)
+				((= (% at +avenue_every) 0) avenue)
+				((< (elem-get picks (+ (* k (inc +blocks)) at)) streets) 4)
 				(2)))
 		lanes_x (map! (lambda () (lanes 0 (!))) '() 0 (inc +blocks))
 		lanes_z (map! (lambda () (lanes 1 (!))) '() 0 (inc +blocks))
@@ -82,24 +137,23 @@
 		waves (map (# (* %0 +double_2pi)) (rnd-picks (rnd-hash seed 7 7) 4)))
 	(each! (lambda ()
 			(defq bi (% (!) +blocks) bj (/ (!) +blocks)
-				;how far out, the edge 1, the middle 0, wavering by the seed
+				;how far out from the place's middle, wavering by the seed
 				h (rnd-hash seed bi bj) r (rnd-hash-unit h)
-				out (/ (n2d (max (abs (- (* bi 2) (dec +blocks))) (abs (- (* bj 2) (dec +blocks))))) (const (n2d +blocks)))
-				out (+ out (* (- r +double_1/2) (const (n2d 0.18))))
+				out (max +double_0 (+ (city-out seed spread bi bj) (* (- r +double_1/2) (const (n2d 0.18)))))
 				district (cond
 					((or (= bi 0) (= bj 0) (= bi (dec +blocks)) (= bj (dec +blocks))) +district_ruins)
-					((< out +double_1/4) +district_core)
-					((< out +double_1/2) +district_offices)
-					((< out (const (n2d 0.75))) +district_flats)
-					((< out (const (n2d 0.9))) +district_depots)
+					((< out l0) +district_core)
+					((< out l1) +district_offices)
+					((< out l2) +district_flats)
+					((< out l3) +district_depots)
 					(+district_ruins))
 				odd (rnd-hash-unit (rnd-hash-next h)))
 			(push districts district)
 			(push grounds (cond
 				((= district +district_ruins) +kind_dirt)
+				((< odd (elem-get (list g0 g1 g2 g3) district)) +kind_grass)
 				((= district +district_depots) +kind_yard)
-				((< odd (const (n2d 0.08))) +kind_grass)
-				((= district +district_flats) (if (< odd +three_tenths) +kind_grass +kind_yard))
+				((= district +district_flats) +kind_yard)
 				(+kind_plaza))))
 		'() 0 (* +blocks +blocks))
 	(list lanes_x lanes_z districts grounds waves seed))
@@ -318,5 +372,5 @@
 	(nums-convert out (floats)))
 
 ;module
-(export-symbols '(city-plan city-height city-ground city-block-at city-half-road city-cuts city-quad city-tile city-tile-box city-bad-height city-badlands))
+(export-symbols '(city-place place-sets city-out city-plan city-height city-ground city-block-at city-half-road city-cuts city-quad city-tile city-tile-box city-bad-height city-badlands))
 (env-pop)

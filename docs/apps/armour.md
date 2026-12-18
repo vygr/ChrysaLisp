@@ -20,9 +20,19 @@ Stage 1, the ground of the city and the walk over it:
 * The city of the name typed, its seed, `city.inc`: 10 by 10 blocks of
   128 m, 1.28 km a side, an arena, the roads on the lines between them, an avenue of
   six lanes every fourth line and streets of two or four between, the
-  city's edge a road of two. Each block's district by how far it is from
-  the middle, wavering by the seed: the core, offices and shops, flats,
-  depots, and the ruins at the edge, a square or a park here and there.
+  city's edge a road of two. A name is a kind of place, `(city-place)`,
+  each its own rings of districts round its own middle, which wanders a
+  block or more from the square's, its share of grass, its roads and how
+  tall and how much of brick its buildings, `(place-sets)`: a city of
+  towers, some 35 of names, first light one; an urban quarter of brick,
+  offices and shops round its middle and flats out to the edge, no
+  towers, 25; a town, low brick round its middle, flats, then yards and
+  greens, 25; a village, a green at its middle, a few low brick houses
+  round it and fields beyond, a farm's shed here and there, its roads all
+  of two lanes, 15. Each block's district by how far it is from the
+  middle, wavering by the seed: the core, offices and shops, flats,
+  depots, and the ruins at the edge, always the blocks of the square's
+  edge, a square or a park here and there.
   A block holds half of each road round it, so two blocks meet on a road's
   middle line, every edge the same: the carriageway, the kerb, 15 cm, the
   pavement, 4 m, then the block's own ground; its corners a quarter of each

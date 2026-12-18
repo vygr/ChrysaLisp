@@ -19,7 +19,7 @@
 
 ;the plan is the seed's: the same twice, the city's edge a road of two
 ;lanes, an avenue of six every +avenue_every lines
-(bind '(ta_lx ta_lz ta_ds ta_gs _ _) ta_plan)
+(bind '(ta_lx ta_lz ta_ds ta_gs &ignore) ta_plan)
 (assert-true "the plan made twice is the same" (eql (str ta_plan) (str (city-plan ta_seed))))
 (assert-list-eq "the edges' roads" '(2 2 2 2) (list (first ta_lx) (last ta_lx) (first ta_lz) (last ta_lz)))
 (assert-eq "an avenue" 6 (elem-get ta_lx +avenue_every))

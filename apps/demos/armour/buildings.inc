@@ -149,10 +149,12 @@
 	; (city-masses plan bi bj) -> ((x0 z0 x1 z1 y0 y1 kind h) ...)
 	;the boxes of block bi bj's buildings, a parcel's one or two
 	(bind '(& & districts & & seed) plan)
+	(bind '(& & & & & & & & spread & & office_least office_more office_brick flats_least flats_more flats_brick)
+		(place-sets (city-place seed)))
 	(defq district (elem-get districts (+ bi (* bj +blocks))) out (list)
 		;how far out, the middle 0 and the edge 1, the core's towers the
 		;taller the nearer the middle
-		in (- +double_1 (/ (n2d (max (abs (- (* bi 2) (dec +blocks))) (abs (- (* bj 2) (dec +blocks))))) (const (n2d +blocks)))))
+		in (max +double_0 (- +double_1 (city-out seed spread bi bj))))
 	(each (lambda ((x0 z0 x1 z1))
 			(defq h (rnd-hash seed (n2i x0) (n2i z0)) r0 (rnd-hash-unit h) h (rnd-hash-next h) r1 (rnd-hash-unit h)
 				h (rnd-hash-next h) r2 (rnd-hash-unit h) h (rnd-hash-next h) r3 (rnd-hash-unit h) id (rnd-hash-next h)
@@ -169,15 +171,15 @@
 						(push out (mass tx0 tz0 tx1 tz1 (elem-get (last out) 5) floors kind tint))))
 				(1 ;offices and shops: to the pavement, now and then a storey or
 					;two set back on top
-					(defq kind (if (< r0 +double_1/2) +kind_office +kind_brick) y0 (base-of plan x0 z0 x1 z1)
-						floors (+ 4 (n2i (* r1 +double_8))))
+					(defq kind (if (< r0 (- +double_1 office_brick)) +kind_office +kind_brick) y0 (base-of plan x0 z0 x1 z1)
+						floors (n2i (+ office_least (* r1 office_more))))
 					(push out (mass x0 z0 x1 z1 y0 floors kind tint))
 					(when (< r2 +three_tenths)
 						(defq inset +double_3)
 						(push out (mass (+ x0 inset) (+ z0 inset) (- x1 inset) (- z1 inset) (elem-get (last out) 5) (+ 1 (n2i (* r3 +double_2))) kind tint))))
 				(2 ;flats: a slab set back from the pavement in its grounds
-					(defq kind (if (< r0 (const (n2d 0.65))) +kind_flats +kind_brick)
-						inset (+ +double_3 (* r1 +double_3)) floors (+ 3 (n2i (* r2 +double_7))))
+					(defq kind (if (< r0 (- +double_1 flats_brick)) +kind_flats +kind_brick)
+						inset (+ +double_3 (* r1 +double_3)) floors (n2i (+ flats_least (* r2 flats_more))))
 					(defq a0 (+ x0 inset) c0 (+ z0 inset) a1 (- x1 inset) c1 (- z1 inset))
 					(push out (mass a0 c0 a1 c1 (base-of plan a0 c0 a1 c1) floors kind tint)))
 				(3 ;depots: a shed in its yard, or the yard alone
