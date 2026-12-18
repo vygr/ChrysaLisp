@@ -21988,6 +21988,16 @@ frames, whose oddness turns them half the way between two
 the text as it is, every character itself; an empty one is never found
 ```
 
+### sun-box?
+
+```code
+(sun-box? lens lo hi) -> :t | :nil
+
+is any of a box from lo to hi in a sun's view, (sun-lens): within -1
+to 1 across and up it and 0 to 1 deep. What is not would be clipped
+by the GPU, so a draw of it into the map may be left out
+```
+
 ### sun-lens
 
 ```code

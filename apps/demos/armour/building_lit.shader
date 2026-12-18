@@ -75,8 +75,8 @@
 ;foot across: which block it is of, and in it which road, junction,
 ;pavement or the block's own ground, as city.inc lays them
 (defun street :vec3 (:vec2 p :float foot)
-	(defq bi (clamp (floor (/ (+ (:x p) 2048.0) 128.0)) 0.0 31.0) bj (clamp (floor (/ (+ (:y p) 2048.0) 128.0)) 0.0 31.0)
-		x0 (- (* bi 128.0) 2048.0) z0 (- (* bj 128.0) 2048.0) u (- (:x p) x0) w (- (:y p) z0)
+	(defq bi (clamp (floor (/ (+ (:x p) 768.0) 128.0)) 0.0 11.0) bj (clamp (floor (/ (+ (:y p) 768.0) 128.0)) 0.0 11.0)
+		x0 (- (* bi 128.0) 768.0) z0 (- (* bj 128.0) 768.0) u (- (:x p) x0) w (- (:y p) z0)
 		lw (map-at bi 0.0) le (map-at (+ bi 1.0) 0.0) ln (map-at bj 1.0) ls (map-at (+ bj 1.0) 1.0)
 		x1 (* lw 1.75) x2 (- 128.0 (* le 1.75)) z1 (* ln 1.75) z2 (- 128.0 (* ls 1.75))
 		kind (map-at bi (+ bj 2.0)) m (vec3 (:x p) (:y p) 0.0) away 100.0)

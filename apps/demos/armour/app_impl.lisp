@@ -381,13 +381,13 @@
 	(. block_leaves :each (lambda (g _) (unless (find g shown) (push gone g))))
 	(each (const leaf-forget) gone))
 
-(defun leaf-draws (vals pvals pics files &optional sides eye)
-	; (leaf-draws vals pvals pics files [sides eye]) -> draws
+(defun leaf-draws (vals pvals pics files &optional sides eye lens)
+	; (leaf-draws vals pvals pics files [sides eye lens]) -> draws
 	;the near blocks' draws of leaves, with those shaders, those in view
-	;if sides
+	;if sides, in a sun's map's if lens, (sun-box?)
 	(defq out (list))
 	(. block_leaves :each (lambda (_ (_ draws lo hi))
-		(and lo (or (not sides) (view-box? sides eye lo hi))
+		(and lo (or (not sides) (view-box? sides eye lo hi)) (or (not lens) (sun-box? lens lo hi))
 			(each (# (push out (list %0 vals pvals pics files))) draws))))
 	out)
 
@@ -653,11 +653,16 @@
 (defun sun-casts (lens hole near)
 	; (sun-casts lens hole near) -> draws
 	;the buildings made into a map of the light of this view: those far
-	;off, let go in the hole, and if near the objects there
+	;off, let go in the hole, and if near the objects there; only those
+	;in the map, (sun-box?)
 	(defq vals (list (list 'sun_lens lens) (list 'hole hole))
 		out (. wreck :draws (list (list 'sun_lens lens)) '() '() leaf_sun_files box_sun_files))
-	(each (lambda (got) (if got (push out (list (+ city_ids +mesh_built (!)) vals '() '() sun_files)))) built)
-	(if near (setq out (cat out (leaf-draws (list (list 'sun_lens lens)) '() '() leaf_sun_files))))
+	(each (lambda (got)
+			(when got
+				(bind '(lo hi) (city-buildings-box (!)))
+				(if (sun-box? lens lo hi) (push out (list (+ city_ids +mesh_built (!)) vals '() '() sun_files)))))
+		built)
+	(if near (setq out (cat out (leaf-draws (list (list 'sun_lens lens)) '() '() leaf_sun_files :nil :nil lens))))
 	out)
 
 (defun sun-passes (eye forward hole)
@@ -1001,7 +1006,11 @@
 	(. *mode* :set_selected (find mode modes))
 	(city-set (. *config* :find :name))
 	(place-start)
-	(when (defq place (. *config* :find :place))
+	;where it was left, if that is in the city, as it may not be of a
+	;bigger one before
+	(when (and (defq place (. *config* :find :place))
+			(< (/ (n2d (max (abs (first place)) (abs (second place)))) +thousand) +city_half)
+			(<= (max (elem-get place 5) (elem-get place 6)) +blocks))
 		(bind '(x z l b p i j) place)
 		(setq wx (/ (n2d x) +thousand) wz (/ (n2d z) +thousand)
 			legs (/ (n2d l) +thousand) body (/ (n2d b) +thousand) pitch (/ (n2d p) +thousand)

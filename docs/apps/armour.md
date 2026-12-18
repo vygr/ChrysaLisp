@@ -17,8 +17,8 @@ and the textures. What is built is marked as it comes.
 
 Stage 1, the ground of the city and the walk over it:
 
-* The city of the name typed, its seed, `city.inc`: 32 by 32 blocks of
-  128 m, 4 km a side, the roads on the lines between them, an avenue of
+* The city of the name typed, its seed, `city.inc`: 12 by 12 blocks of
+  128 m, 1.5 km a side, an arena, the roads on the lines between them, an avenue of
   six lanes every fourth line and streets of two or four between, the
   city's edge a road of two. Each block's district by how far it is from
   the middle, wavering by the seed: the core, offices and shops, flats,
@@ -81,7 +81,8 @@ Stage 1, the ground of the city and the walk over it:
   sized, so the pieces near the walker of one shape are one draw, some
   96 draws for them all. A building is one object till it is shot, then
   its sub-objects, `wreck.inc`: its masses, a mass hit its storeys, a
-  storey hit its sections, and a section broken its pieces, each a body
+  storey hit its patches, its sections some 8 m square together, a patch
+  hit its sections, and a section broken its pieces, each a body
   of the physics world asleep where it stands, so the world holds only as
   much as the shots have opened. What a blast reaches breaks and is
   thrown, what is further off is shaken, and what is left with nothing
@@ -142,7 +143,7 @@ Stage 1, the ground of the city and the walk over it:
 
 ## The large picture
 
-* A city of limits, 4 km a side, its edge district thinning to ruins and a
+* A city of limits, 1.5 km a side, its edge district thinning to ruins and a
   barrier you can not cross, tank traps, broken wall and wire, low enough
   to see over; badlands beyond to the horizon, seen, never entered. The
   enemy comes in through gaps in it.

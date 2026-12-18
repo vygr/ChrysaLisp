@@ -2439,10 +2439,13 @@ goes round, and stock shapes.
 	`:close`**: The map that is whole, the view it was drawn with, and its
 	render.
 
-*	**`sun-lens` / `sun-picture`**: The sun's view of a square of the world,
-	and a blank map.
+*	**`sun-lens` / `sun-box?` / `sun-picture`**: The sun's view of a square
+	of the world, whether any of a box is in it, so a draw into the map
+	of what is not may be left out, and a blank map.
 
 	*	`(sun-lens centre way size deep texels) -> mat4`
+
+	*	`(sun-box? lens lo hi) -> :t | :nil`
 
 	*	`(sun-picture texels) -> canvas`
 

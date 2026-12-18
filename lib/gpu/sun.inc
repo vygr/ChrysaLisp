@@ -57,6 +57,18 @@
 		(/ fx deep) (/ fy deep) (/ fz deep) (- +double_1/2 (/ cf deep))
 		+double_0 +double_0 +double_0 +double_1))
 
+(defun sun-box? (lens lo hi)
+	; (sun-box? lens lo hi) -> :t | :nil
+	;is any of a box from lo to hi in a sun's view, (sun-lens): within -1
+	;to 1 across and up it and 0 to 1 deep. What is not would be clipped
+	;by the GPU, so a draw of it into the map may be left out
+	(defq m (nums-scale (nums-add lo hi) +double_1/2) e (nums-scale (nums-sub hi lo) +double_1/2) r 0 in :t)
+	(while (and in (< r 3))
+		(defq o (* r 4) row (slice lens o (+ o 3))
+			c (+ (nums-dot row m) (elem-get lens (+ o 3))) d (nums-dot (nums-abs row) e))
+		(setq in (and (>= (+ c d) (if (= r 2) +double_0 +double_-1)) (<= (- c d) +double_1)) r (inc r)))
+	in)
+
 (defun sun-picture (texels)
 	; (sun-picture texels) -> canvas
 	;a map, texels square, its pixels in shared memory where the host has
@@ -137,6 +149,6 @@
 		this))
 
 ;module
-(export-symbols '(sun-lens sun-picture))
+(export-symbols '(sun-lens sun-box? sun-picture))
 (export-classes '(Sun-map))
 (env-pop)

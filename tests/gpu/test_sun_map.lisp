@@ -118,6 +118,27 @@
 	(sm-check (sm-pass-shot canvas frame 2) how :br)
 	(. frame :close))
 
+;a box in a sun's view or not, (sun-box?): of a square 100 across round
+;the middle, from 100 nearer the sun to 100 further, the light straight
+;down and leaning; a box over its edge is in it, one past it or past its
+;depth not
+(defq sm_down (sun-lens (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_-1 +double_0) (const (n2d 100)) (const (n2d 200)) :nil)
+	sm_lean (sun-lens (doubles +double_0 +double_0 +double_0) (vec-norm (doubles (const (n2d 0.6)) (const (n2d -0.8)) +double_0)) (const (n2d 100)) (const (n2d 200)) :nil))
+(defun sm-box (x0 y0 z0 x1 y1 z1)
+	(list (doubles (n2d x0) (n2d y0) (n2d z0)) (doubles (n2d x1) (n2d y1) (n2d z1))))
+(each (lambda ((what lens box in))
+		(assert-eq (cat "sun-box? " what) in (apply (const sun-box?) (cat (list lens) box))))
+	(list (list "in the middle" sm_down (sm-box -1 -1 -1 1 1 1) :t)
+		(list "over the edge" sm_down (sm-box 45 -1 -1 55 1 1) :t)
+		(list "past the edge across" sm_down (sm-box 60 -1 -1 70 1 1) :nil)
+		(list "past the edge up the map" sm_down (sm-box -1 -1 60 1 1 70) :nil)
+		(list "over its far depth" sm_down (sm-box -1 -105 -1 1 -95 1) :t)
+		(list "past its far depth" sm_down (sm-box -1 -150 -1 1 -140 1) :nil)
+		(list "past its near depth" sm_down (sm-box -1 140 -1 1 150 1) :nil)
+		(list "leaning, under the middle" sm_lean (sm-box -1 -1 -1 1 1 1) :t)
+		(list "leaning, its shadow's way in" sm_lean (sm-box 30 -40 -1 32 -38 1) :t)
+		(list "leaning, across past the edge" sm_lean (sm-box -1 -1 60 1 1 70) :nil)))
+
 (cond
 	((not (canvas-shared 4 4 1)) (test-skip "the sun's map" "this host has no shared memory"))
 	((= (gpu-format) 0)
