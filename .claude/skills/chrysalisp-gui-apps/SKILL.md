@@ -534,7 +534,11 @@ Key points:
 	child mailbox or GPU call of its own: `:frame`, `:busy`, `:read`,
 	`:tick`, `:mode`, `:how`, `:close`. `(Render-shade canvas file)` for a
 	pixel shader over a frame, as Surface; `(Render-tris canvas vfile
-	pfile)` for triangles, `:mesh` as Flight has it, or `:mesh_fn` and
+	pfile)` for triangles, `:mesh` as Flight has it, a mesh's number
+	never given to another, even after `:unmesh`: the children keep a mesh
+	by its number, so one made again under its old number is drawn as it
+	was, the two at once where it changed; Armour's far tiles made again
+	take a new one, or `:mesh_fn` and
 	`:here_fn` for a scene of `lib/math/scene.inc`, as Mesh;
 	`(Render-work canvas child [gpu_child])` for children and jobs of the
 	app's own, as Canvas and Mandelbrot, and with no canvas for work that

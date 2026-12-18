@@ -136,8 +136,11 @@
 	;way they were, held, +sun_turned; a picture for a map that is not drawn
 	sun_drawn :nil sun_way :nil sun_blank :nil
 	;the city: its name and seed, its plan, the numbers of its meshes, which
-	;tiles have come and whether the badlands have
-	name "first light" seed 0 plan :nil city_ids :nil had :nil built :nil bad_had :nil
+	;tiles have come, each tile's buildings' mesh, :nil till it has, and
+	;whether the badlands have; a tile's buildings made again without what
+	;is broken given a new number, never one before, as the render's
+	;children keep a mesh by its number, (. render :mesh), from built_next
+	name "first light" seed 0 plan :nil city_ids :nil had :nil built :nil bad_had :nil built_next 5000000
 	;the blocks near: of each, :nil, or how many of its buildings' objects
 	;are still to come and those come, each (n lo hi id), its place in its
 	;block, its bounds and its number; and those all come, (bi0 bj0 bi1 bj1)
@@ -582,7 +585,7 @@
 	;the nearest first
 	(when city_ids
 		(each (lambda (got) (if got (. render :unmesh (+ city_ids (!))))) had)
-		(each (lambda (got) (if got (. render :unmesh (+ city_ids +mesh_built (!))))) built)
+		(each (lambda (got) (if got (. render :unmesh got))) built)
 		(defq gone (list))
 		(. block_leaves :each (lambda (b _) (push gone b)))
 		(each (const leaf-forget) gone)
@@ -730,7 +733,7 @@
 	(each (lambda (got)
 			(when got
 				(bind '(lo hi) (city-buildings-box (!)))
-				(if (sun-box? lens lo hi) (push out (list (+ city_ids +mesh_built (!)) vals '() '() sun_files)))))
+				(if (sun-box? lens lo hi) (push out (list got vals '() '() sun_files)))))
 		built)
 	(if near (setq out (cat out (leaf-draws (list (list 'sun_lens lens)) '() '() leaf_sun_files :nil :nil lens))))
 	out)
@@ -994,7 +997,7 @@
 	(each (lambda (got)
 			(when got
 				(bind '(lo hi) (city-buildings-box (!)))
-				(if (view-box? sides eye lo hi) (push draws (list (+ city_ids +mesh_built (!)) bvals pvals pics *built_files*)))))
+				(if (view-box? sides eye lo hi) (push draws (list got bvals pvals pics *built_files*)))))
 		built)
 	;the buildings of the blocks round as objects, their leaves
 	(setq draws (cat draws (leaf-draws wvals pvals pics leaf_files sides eye)))
@@ -1214,8 +1217,11 @@
 							(. render :mesh (+ city_ids (* +tiles +tiles)) mesh +ground_vertex)
 							(setq bad_had :t))
 						((>= k +build_job)
-							(. render :mesh (+ city_ids +mesh_built (- k +build_job)) mesh +building_vertex)
-							(elem-set built (- k +build_job) :t))
+							(defq t (- k +build_job) old (elem-get built t)
+								id (if old (++ built_next) (+ city_ids +mesh_built t)))
+							(if old (. render :unmesh old))
+							(. render :mesh id mesh +building_vertex)
+							(elem-set built t id))
 						(:t (. render :mesh (+ city_ids k) mesh +ground_vertex)
 							(elem-set had k :t)))
 					(jobs-order)))
