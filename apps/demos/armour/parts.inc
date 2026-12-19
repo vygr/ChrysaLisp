@@ -92,8 +92,8 @@
 	(bind '(& & tx tz nx nz &ignore) fc)
 	(quat-axes-turn (doubles tx +double_0 tz) (const (doubles +double_0 +double_1 +double_0)) (doubles nx +double_0 nz)))
 
-(defun parts-box-leaf (name x0 y0 z0 x1 y1 z1 kind id)
-	; (parts-box-leaf name x0 y0 z0 x1 y1 z1 kind id) -> node
+(defun parts-box-made (name x0 y0 z0 x1 y1 z1 kind id)
+	; (parts-box-made name x0 y0 z0 x1 y1 z1 kind id) -> node
 	;a leaf of a box, closed, as (trim-box) makes it
 	(defq s (solid-make) hook *leaf_box* face *leaf_face* cut *live_cut*)
 	(setq *leaf_box* :nil *leaf_face* :nil *live_cut* :nil)
@@ -102,6 +102,37 @@
 	(defq lo (doubles x0 y0 z0))
 	(parts-leaf name s "box" (leaf-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
 		+double_0 +double_0 +double_0 +double_0)))
+
+(defun parts-box-gather ()
+	; (parts-box-gather) -> nums
+	;where each field of a box leaf's vertices is in (x0 y0 z0 x1 y1 z1 kind
+	;id 0 1 -1 2), as (splice) gathers them: found of one made of numbers
+	;all different, so it is as (trim-box) has it, whatever that does
+	(defq from (const (doubles (n2d 11) (n2d 12) (n2d 13) (n2d 14) (n2d 15) (n2d 16) (n2d 17) (n2d 18) +double_0 +double_1 +double_-1 +double_2))
+		v (second (apply (const parts-box-made) (cat '(:slab) (map! (const identity) (list from) 0 8)))) out (nums))
+	(each (lambda (x)
+			(defq i (some (# (if (= %0 x) (!))) from))
+			(push out i (inc i) 0 0)) v)
+	out)
+
+(defun parts-box-leaf (name x0 y0 z0 x1 y1 z1 kind id)
+	; (parts-box-leaf name x0 y0 z0 x1 y1 z1 kind id) -> node
+	;as (parts-box-made), its vertices gathered in one go,
+	;(parts-box-gather), and its faces, (parts-face), known from its box, a
+	;tower being some 37,000 of them; one no size one way, or the other
+	;way round, made as any other
+	(cond
+		((and (< x0 x1) (< y0 y1) (< z0 z1) (not *leaf_proof*))
+			(unless *parts_box* (setq *parts_box* (parts-box-gather)))
+			(defq lo (doubles x0 y0 z0) at (# (+ (* (n2i (floor (+ (* %0 +parts_mm) +double_1/2))) 3) %1)))
+			(list name (splice (doubles x0 y0 z0 x1 y1 z1 kind id +double_0 +double_1 +double_-1 +double_2) (doubles) *parts_box*)
+				0 lo (doubles x1 y1 z1) '()
+				(list (list (at y1 1) 1 x0 x1 z0 z1 1 y1) (list (at y0 1) 0 x0 x1 z0 z1 1 y0)
+					(list (at x1 0) 1 y0 y1 z0 z1 0 x1) (list (at x0 0) 0 y0 y1 z0 z1 0 x0)
+					(list (at z1 2) 1 x0 x1 y0 y1 2 z1) (list (at z0 2) 0 x0 x1 y0 y1 2 z0))
+				(list "box" (leaf-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
+					+double_0 +double_0 +double_0 +double_0))))
+		((parts-box-made name x0 y0 z0 x1 y1 z1 kind id))))
 
 (defun parts-spans (a b lines)
 	; (parts-spans a b lines) -> ((a0 a1) ...)
@@ -314,25 +345,14 @@
 	;one way
 	(+ (* (+ (* (+ (* plane 2) sign) +meet_span) ca +meet_half) +meet_span) cb +meet_half))
 
-(defun parts-meet (parts &optional outside)
-	; (parts-meet parts [outside]) -> (nums ...)
+(defun parts-meet (parts)
+	; (parts-meet parts) -> (nums ...)
 	;of each of some parts, each of its faces, which other part hides it,
 	;meeting it with a face facing it as big or more, -1 if none: faces
-	;square to an axis, (parts-face), and if outside only those on the
-	;outside of their own part's box, as of parts of whole storeys only
-	;those may meet another's, not of sections a sign or an awning makes
-	;wider than their walls. Each is filed in its plane
+	;square to an axis, (parts-face). Each is filed in its plane
 	;under each square it reaches, facing its way; one is hidden by one
 	;facing back filed under the square of its middle, which it must cover
-	(defq outs (map (lambda ((& & & lo hi & fs &ignore))
-			(if outside
-				(map (lambda (f)
-						(and f (bind '(& & & & & & axis at) f)
-							(or (< (abs (- at (elem-get lo axis))) +parts_near) (< (abs (- at (elem-get hi axis))) +parts_near))
-							f))
-					fs)
-				fs))
-		parts)
+	(defq outs (map (# (elem-get %0 6)) parts)
 		cells (Fmap (max 101 (/ (reduce + (map (const length) outs) 0) 2))))
 	(each (lambda (fs)
 			(defq part (!))
@@ -369,25 +389,31 @@
 				fs)))
 		outs))
 
-(defun parts-node (name parts &optional outside)
-	; (parts-node name parts [outside]) -> node
-	;a part of parts, its mesh all of theirs but the faces where two of
-	;them meet, (parts-meet), and of each face kept what (parts-face) has
-	;of it, worked out once, at its leaf, and of each part which other
-	;hides each of its faces
-	(defq out (list) recs (list) hidden 0 bys (parts-meet parts outside))
-	(task-slice)
-	(each (lambda ((& v & & & & fs &ignore) by)
-			(each (lambda (p f)
-					(cond
-						((>= p 0) (++ hidden))
-						(:t (push out (slice v (* (!) +parts_quad) (* (inc (!)) +parts_quad)))
-							(push recs f))))
-				by fs))
-		parts bys)
-	(defq v (if (nempty? out) (apply (const cat) out) (doubles)))
-	(bind '(lo hi) (parts-bounds v))
-	(list name v hidden lo hi parts recs bys))
+(defun parts-node (name parts &optional bys)
+	; (parts-node name parts [bys]) -> node
+	;a section of its leaves: its box round them all, and of each which
+	;other hides each of its faces, (parts-meet), unless known
+	(setd bys (parts-meet parts))
+	(defq lo (doubles +parts_far +parts_far +parts_far) hi (doubles (neg +parts_far) (neg +parts_far) (neg +parts_far)))
+	(each (lambda ((& & & a b &ignore)) (setq lo (nums-min lo a) hi (nums-max hi b))) parts)
+	(list name '() 0 lo hi parts '() bys))
+
+(defun parts-whole (name parts)
+	; (parts-whole name parts) -> node
+	;a storey of its sections, a mass of its storeys, a building of its
+	;masses: only what it is made of
+	(list name '() 0 :nil :nil parts))
+
+(defun parts-floor (leaves)
+	; (parts-floor leaves) -> node
+	;a bay square of a floor's section: one of only its slab's pieces is as
+	;every other of its mass, which of them hides which worked out the
+	;once, slab_bys, reset a mass
+	(cond
+		((and (= (length leaves) (const (* +slab_pieces +slab_pieces))) (every (# (eql (first %0) :slab)) leaves))
+			(unless slab_bys (setq slab_bys (parts-meet leaves)))
+			(parts-node :floor leaves slab_bys))
+		((parts-node :floor leaves))))
 
 (defun parts-building (plan ms)
 	; (parts-building plan ms) -> (node loose)
@@ -417,15 +443,15 @@
 					(elem-set (first sections) c (cat (list (parts-turned mid dims turn kind off (elem-get m 7))) (elem-get (first sections) c))))
 				awnings)
 			;the sections, and each storey of them
-			(defq storeys (list))
+			(defq storeys (list) slab_bys :nil)
 			(times floors
 				(defq j (!))
-				(push storeys (parts-node :storey
+				(push storeys (parts-whole :storey
 					(cat (map! (# (parts-node :wall %0)) (list (first sections)) (* j perim) (* (inc j) perim))
-						(map! (# (parts-node :floor %0)) (list (second sections)) (* j ni nj) (* (inc j) ni nj))))))
-			(push masses (parts-node :mass storeys :t)))
+						(map! (# (parts-floor %0)) (list (second sections)) (* j ni nj) (* (inc j) ni nj))))))
+			(push masses (parts-whole :mass storeys)))
 		ms)
-	(list (parts-node :building masses :t) loose))
+	(list (parts-whole :building masses) loose))
 
 (defun parts-ids (plan b)
 	; (parts-ids plan b) -> (id ...)

@@ -69,7 +69,7 @@
 ;numbers of an instance; of a tree sent, (parts-tree), how many names a
 ;leaf may have, its key's step past them, where an instance is in its
 ;key's buffer, its key's step past it, and the numbers of a section
-(defq *leaf_shapes* (Fmap 101) *leaf_proof* :nil +leaf_inst 20 +parts_names 256 +parts_at 0x100000000 +parts_sec 5
+(defq *leaf_shapes* (Fmap 101) *leaf_proof* :nil *parts_box* :nil +leaf_inst 20 +parts_names 256 +parts_at 0x100000000 +parts_sec 5
 	*leaf_frame* (list +double_0 +double_0 +double_1 +double_0 +double_0 +double_1 +double_1))
 
 ;module

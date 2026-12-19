@@ -12,7 +12,13 @@
 ; (:answered). A child that dies, or takes too long, is started again
 ; by (:refresh), and its job goes back on the queue. A child that goes of
 ; its own accord, (job-child), says so on the reply mailbox, and a job
-; given it as it went goes back on the queue at once.
+; given it as it went goes back on the queue at once. One that comes up
+; with no job waiting is sent a +job alone, its key marked +job_hello, so
+; it knows whose it is and can say so before it has had a job: one that
+; could not was given jobs long after it had gone, each waiting out the
+; farm's patience. With no job waiting as it goes none is started in its
+; place, till there is one for it: a farm with nothing to do dissolves, if
+; it is let go of or not, and comes back as its work does.
 ;
 ; How long is too long slides. The timeout (:refresh) is given is the
 ; patience to start with, a few times a job of the slowest machine. A job
@@ -39,19 +45,25 @@
 ;a reply whose key has this in it is a child saying it has gone
 (defq +job_going 0x4000000000000000)
 
+;a job whose key has this in it is no job, but a farm saying whose a child is
+(defq +job_hello 0x2000000000000000)
+
 (defun job-child (timeout fn_work)
 	; (job-child timeout fn_work)
 	;the loop of a child of a farm. Each job that comes is given to
 	;fn_work, (fn_work msg mbox), with the mailbox it came to, till the
 	;child is told to go, an empty message, or has had nothing for
-	;timeout. Going of its own accord, a child that has had a job tells
-	;its farm, so a job sent to it as it went is not lost
+	;timeout. Going of its own accord, a child tells its farm, which it
+	;knows by the last job it had, or by its hello, +job_hello, so a job
+	;sent to it as it went is not lost
 	(defq job_select (task-mboxes 2) job_running :t job_last :nil job_idx 0)
 	(while job_running
 		(mail-timeout (second job_select) timeout 0)
 		(defq job_msg (mail-read (elem-get job_select (setq job_idx (mail-select job_select)))))
 		(cond
 			((or (= job_idx 1) (eql job_msg "")) (setq job_running :nil))
+			((/= 0 (logand (getf job_msg +job_key) +job_hello))
+				(setq job_last (setf-> job_msg (+job_key (logxor (getf job_msg +job_key) +job_hello)))))
 			(:t (mail-timeout (second job_select) 0 0)
 				(setq job_last job_msg)
 				(fn_work job_msg (first job_select)))))
@@ -126,21 +138,33 @@
 
 (defun going (msg)
 	;a child has said it has gone, :t if msg is that. The job it had is
-	;put back on the queue, not counted as tried, and it is started again
+	;put back on the queue, not counted as tried, and it is started again,
+	;or let go of if there is no job waiting, (idle)
 	(when (/= 0 (logand (getf msg +job_reply_key) +job_going))
 		(defq key (logxor (getf msg +job_reply_key) +job_going) farm (get :farm this))
 		(when (defq val (. farm :find key))
 			(when (defq job (get :job val))
 				(push (get :queue this) job)
 				(undef val :job :timestamp))
-			(. farm :restart key val))
+			(if (empty? (get :queue this)) (. farm :let_go key) (. farm :restart key val)))
 		:t))
 
+(defun hello (key val)
+	;a child told whose it is, with no job to do, so it can say it goes
+	(mail-send (get :child val)
+		(setf-> (str-alloc +job_size)
+			(+job_key (logior key +job_hello))
+			(+job_reply (get :reply_mbox this)))))
+
 (defun idle ()
-	;every child that is up and has no job is given one
-	(. (get :farm this) :each (lambda (key val)
-			(and (get :child val) (not (get :job val))
-				(. this :give key val)))))
+	;every child that is up and has no job is given one, and of those let
+	;go of as many started as there are jobs for, but for those coming up
+	(defq farm (get :farm this) coming 0)
+	(. farm :each (lambda (key val)
+			(cond
+				((not (get :child val)) (++ coming))
+				((not (get :job val)) (. this :give key val)))))
+	(. farm :back (- (length (get :queue this)) coming)))
 
 (defclass Jobs (path task_mbox reply_mbox &optional size away) :nil
 	; (Jobs path task_mbox reply_mbox [size away]) -> jobs
@@ -230,7 +254,9 @@
 		;leaves the node that could not, and asks for the child of another
 		(when (defq val (. (get :farm this) :reply msg))
 			(def val :child (getf msg +kn_msg_reply_id))
-			(. this :give (getf msg +kn_msg_key) val))
+			(. this :give (defq key (getf msg +kn_msg_key)) val)
+			;none for it yet, it is told whose it is, so it can say it goes
+			(unless (get :job val) (hello key val)))
 		this)
 
 	(defmethod :answered (msg)
@@ -274,6 +300,8 @@
 		;late can come in, and nothing has to be looked at to see if it is
 		(. (get :farm this) :each (lambda (key val) (undef val :job :timestamp)))
 		(def this :reply_mbox reply_mbox :queue (list) :out 0 :tried (Fmap) :tries 0)
+		;and each that is up told where to say it goes
+		(. (get :farm this) :each (lambda (key val) (if (get :child val) (hello key val))))
 		this)
 
 	(defmethod :clear ()
@@ -345,8 +373,9 @@
 
 	(defmethod :size ()
 		; (. jobs :size) -> num
-		;how many children there are
-		(defq n 0)
+		;how many children there are, those gone for want of work and not
+		;started again yet among them: how many its work is for
+		(defq n (get :gone (get :farm this)))
 		(. (get :farm this) :each (lambda (key val) (setq n (inc n))))
 		n)
 

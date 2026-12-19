@@ -155,7 +155,9 @@ render's list it is read from.
 A child goes of its own accord when it has had nothing to do for a while, 5
 seconds in the library's children, `(job-child timeout fn)`. It says so as it
 goes, and a job that was sent to it as it went is put back on the queue, not
-lost.
+lost. None is started in its place till there is a job for it, and `(. jobs
+:size)` is how many the farm's work is for, those gone among them, so a frame
+is cut in as many strips as before.
 
 Two more words a child can say, for the app to pass on:
 

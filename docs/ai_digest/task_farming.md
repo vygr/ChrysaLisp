@@ -145,11 +145,16 @@ capabilities without ever leaking file-dependent tasks to remote machines.
 
 * **An app's farm lasts while its work goes on.** `(jobs-end jobs select
   task_idx reply_idx)` lets one go when the work stops, a pause, a reset,
-  another way of doing the work taking over: its children are told to go
-  and the two mailboxes of the app's select that it had are made new, so
-  nothing late comes in. The next work makes a new farm. A child with
-  nothing to do goes of its own accord, and there is no telling which have,
-  so a farm is never kept across a pause.
+  another way of doing the work taking over: its children are told to go and
+  the two mailboxes of the app's select that it had are made new, so nothing
+  late comes in. The next work makes a new farm. A child with nothing to do
+  goes of its own accord, one that never had a job too: it is told whose it is
+  as it comes up, `+job_hello`, and says it goes, `+job_going`. With no job
+  waiting the farm starts none in its place, `(. farm :let_go key)`, till there
+  is one for it, `(. farm :back n)`, as many as there are jobs for: a farm with
+  nothing to do dissolves, open or not, and comes back as its work does. These
+  words only make it quick. One lost costs a job the farm's patience, so a farm
+  is still let go of when its work stops, not kept across a pause.
 
 * **The CPU or the GPU, one model.** Surface, Raymarch and Mandelbrot draw
   by a farm either way: of many children on the CPU, `lib/gpu/tile.inc`, or

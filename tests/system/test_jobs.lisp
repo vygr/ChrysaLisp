@@ -171,10 +171,10 @@
 ;a child that goes of its own accord says so, and a job given to it as it
 ;went is not lost: it goes to another as soon as the farm is told. One
 ;child, so it is the one each job goes to. Neither side can know the
-;other is there: should the child go before its first job reaches it, a
-;busy machine, it can not say so, and the job is put back when the farm
-;has heard nothing of it for its patience, a short one here. That is
-;counted as a try, and the count is let go of after, it is the job
+;other is there: should the child go before its first job or the farm's
+;hello reaches it, a busy machine, it can not say so, and the job is put
+;back when the farm has heard nothing of it for its patience, a short one
+;here. That is counted as a try, and the count is let go of after, it is the job
 ;given as the child went that is to be not counted
 (defq jt_select (list (mail-mbox) (mail-mbox) (mail-mbox)))
 (defq jobs (Jobs "tests/system/data/jobs_going_child.lisp"
@@ -193,11 +193,49 @@
 (assert-eq "what it said is no answer" :nil (. jobs :answered jt_going))
 (assert-eq "the job given to the child that went was not counted as tried" 0 (. jobs :tries))
 ;the one started after it may go too before its job comes, on a busy
-;machine, having had nothing for its 2s, and say nothing, as it had no job:
+;machine, having had nothing for its 2s, and say nothing, as it has heard
+;nothing:
 ;then the job's time is up, and it is given again, counted. It was a wait of
 ;the patience of the farm, once 600s and on the emulator 6000s, every node
 ;idle
 (assert-list-eq "and the job it was given is done by the one started after it" '(14) (jt-run (list)))
+(. jobs :close)
+
+;a child that has never had a job says it goes as well, told whose it is
+;as it came up, so the farm gives it no job once it has gone: of two, the
+;one the work never came to, and the job after it has gone done at once,
+;with none given again. That one was given it, and it waited the farm's
+;patience, 30s in Armour, all but the first of its children long gone
+(defq jt_select (list (mail-mbox) (mail-mbox) (mail-mbox)))
+(defq jobs (Jobs "tests/system/data/jobs_going_child.lisp"
+		(elem-get jt_select +jt_task) (elem-get jt_select +jt_reply) 1))
+(. jobs :launched (mail-read (elem-get jt_select +jt_task)))
+(defq jt_going (mail-read-timeout (elem-get jt_select +jt_reply) 20000000))
+(assert-true "a child that had no job goes, and says it has"
+	(and jt_going (/= 0 (logand (getf jt_going +job_reply_key) +job_going))))
+(assert-eq "what it said is no answer" :nil (. jobs :answered jt_going))
+;with nothing for one to do none is started in its place, refreshed or
+;not, till there is: then it is, and does it, with none given again
+(. jobs :refresh 10000000)
+(assert-eq "none is there" 0 (. (get :farm jobs) :size))
+(assert-eq "the farm is for as many as it was" 1 (. jobs :size))
+(assert-list-eq "work brings one back" '(10) (jt-run (list (jt-work 5)) :nil 10000000))
+(. jobs :close)
+
+;a herd the same: each goes, and as many come back as there are jobs for,
+;no more than it had
+(defq jt_select (list (mail-mbox) (mail-mbox) (mail-mbox)))
+(defq jobs (Jobs "tests/system/data/jobs_going_child.lisp"
+		(elem-get jt_select +jt_task) (elem-get jt_select +jt_reply) '(3 3)))
+(times 3 (. jobs :launched (mail-read (elem-get jt_select +jt_task))))
+(times 3 (. jobs :answered (mail-read (elem-get jt_select +jt_reply))))
+(. jobs :refresh 10000000)
+(assert-eq "a herd with nothing to do dissolves" 0 (. (get :farm jobs) :size))
+(. jobs :add (list (jt-work 1) (jt-work 2)))
+(assert-eq "two jobs bring two back" 2 (. (get :farm jobs) :size))
+(. jobs :add (list (jt-work 3) (jt-work 4) (jt-work 5) (jt-work 6)))
+(assert-eq "more than it had, all of it" 3 (. (get :farm jobs) :size))
+(assert-list-eq "and the work is done" '(2 4 6 8 10 12) (sort (jt-run (list) :nil 10000000) (const -)))
 (. jobs :close)
 
 ;a child that says it can not do the work where it is: the node is left out,

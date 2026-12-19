@@ -60,7 +60,9 @@
 	;runs what it is sent, see docs/ai_digest/alien_nodes.md
 	;the children started again before they were up, and when they were,
 	;each doubles how long the next of its kind is given
-	(def this :create create :destroy destroy :key -1 :refused (list) :up_misses 0 :late 0)
+	(def this :create create :destroy destroy :key -1 :refused (list) :up_misses 0 :late 0
+		;how many were let go of for want of work, (:let_go)
+		:gone 0)
 	; merge local node to bypass eventual consistency delay
 	(defq network_nodes (lisp-nodes) now (pii-time) e (penv))
 	(times size (start))
@@ -128,6 +130,25 @@
 			create (get :create this) destroy (get :destroy this))
 		(restart) this)
 
+	(defmethod :let_go (key)
+		; (. farm :let_go key) -> farm
+		;a child that has gone of its own accord, and there is nothing for
+		;one to do: none is started in its place till there is, (:back)
+		(when (. this :find key)
+			(. this :erase key)
+			(def this :gone (inc (get :gone this))))
+		this)
+
+	(defmethod :back (n)
+		; (. farm :back n) -> farm
+		;so many started of those let go of, or as many as there are
+		(defq n (min n (get :gone this)) network_nodes (. this :nodes) mutated :nil now (pii-time) e (penv)
+			create (get :create this) destroy (get :destroy this))
+		(when (> n 0)
+			(def this :gone (- (get :gone this) n))
+			(times n (start)))
+		this)
+
 	(defmethod :reply (msg)
 		; (. farm :reply msg) -> :nil | val
 		;what a kernel answers when it is asked to start a child. If it
@@ -161,6 +182,7 @@
 		; (. farm :close) -> farm
 		;close tasks
 		(defq e (penv) destroy (get :destroy this))
+		(def this :gone 0)
 		(.-> this (:each (lambda (key val) (callback destroy e key val))) :empty)))
 
 ;module

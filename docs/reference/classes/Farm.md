@@ -16,6 +16,14 @@ the children started again before they were up, and when they were,
 each doubles how long the next of its kind is given
 ```
 
+### :back
+
+```code
+(. farm :back n) -> farm
+
+so many started of those let go of, or as many as there are
+```
+
 ### :close
 
 ```code
@@ -38,6 +46,15 @@ children started till there are want
 (. farm :grown) -> farm
 
 after a refresh, a farm stays the size it was made
+```
+
+### :let_go
+
+```code
+(. farm :let_go key) -> farm
+
+a child that has gone of its own accord, and there is nothing for
+one to do: none is started in its place till there is, (:back)
 ```
 
 ### :nodes

@@ -38,9 +38,10 @@
 
 	(defmethod :grown ()
 		; (. local :grown) -> local
-		;more nodes may have joined, the herd grown to what they call for
+		;more nodes may have joined, the herd grown to what they call for,
+		;less those let go of for want of work, (:let_go)
 		(raise :herd_max :herd_init :herd_growth)
-		(. this :grow_to (herd-want herd_max herd_init herd_growth network_nodes)))
+		(. this :grow_to (- (herd-want herd_max herd_init herd_growth network_nodes) (get :gone this))))
 
 	(defmethod :reply (msg)
 		; (. local :reply msg) -> :nil | val

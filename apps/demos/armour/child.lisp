@@ -88,8 +88,10 @@
 				(defq t (- k +tree_job))
 				(cache-made "armour" (cat "tree " (str seed) " " (str t)) code
 					(# (bind '(plan ms tree) (tree-of seed t)) (parts-tree-str plan ms tree)) +cache_kept))
-			((cache-made "armour" (cat "tile " (str seed) " " (str k) (if (nempty? gone) (cat " less " (str gone)) ""))
-				code (# (tile-made seed k gone)) +cache_kept)))
+			;one without what was broken is of this battle alone, not kept: they
+			;had come to near half of what is, and put the buildings out of it
+			((nempty? gone) (tile-made seed k gone))
+			((cache-made "armour" (cat "tile " (str seed) " " (str k)) code (# (tile-made seed k gone)) +cache_kept)))
 		reply (setf-> (str-alloc +city_reply_size)
 			(+job_reply_key key)
 			(+city_reply_num k)))

@@ -1175,10 +1175,19 @@ not arrive; an answer may not come back.
 	`lib/task/jobs.inc`, is the letting go, and every app with a farm
 	uses it. Chess does it for each game, Digits for each run, Surface at
 	each change of mode, Mandelbrot and Mesh when the picture has stood
-	still a few seconds, less than the 5 a child waits for work. A farm
-	kept across a pause gives its next jobs to children that have gone,
-	and waits out its patience for each. No `:restart`, and no time kept
-	to guess by whether they went.
+	still a few seconds, less than the 5 a child waits for work. No
+	`:restart`, and no time kept to guess by whether they went.
+
+*	A farm open with nothing to do dissolves too: each child goes at its
+	idle time and says so, and none is started in its place till there is
+	a job for it, `lib/task/jobs.inc`. Two faults it had, 2026-12-19: a
+	child that had never had a job could not say it went, as it knew its
+	farm only by a job, so Armour's shots, the first past what one child
+	could do in half a minute, went to seven long gone and waited out 30
+	s each; now it is told whose it is as it comes up, `+job_hello`. And
+	each that went was started again with no work for it, for as long as
+	the farm was open. A child with a loop of its own, not
+	`(job-child)`, passes a message marked `+job_hello` by.
 
 *	One model for work that the CPU or the GPU may do: a farm either way,
 	of many children for the CPU, of one for the GPU, the same job and

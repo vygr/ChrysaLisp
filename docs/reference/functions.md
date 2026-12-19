@@ -7077,7 +7077,8 @@ of a program, onto the lines of whoever calls
 ```code
 a child has said it has gone, :t if msg is that. The job it had is
 
-put back on the queue, not counted as tried, and it is started again
+put back on the queue, not counted as tried, and it is started again,
+or let go of if there is no job waiting, (idle)
 ```
 
 ### gpu-buffer
@@ -7645,6 +7646,12 @@ went down on, a window being dragged can lag behind the pointer, and
 to look under the pointer again would let go of it
 ```
 
+### hello
+
+```code
+a child told whose it is, with no job to do, so it can say it goes
+```
+
 ### herd-want
 
 ```code
@@ -7908,7 +7915,9 @@ the order of their codes
 ### idle
 
 ```code
-every child that is up and has no job is given one
+every child that is up and has no job is given one, and of those let
+
+go of as many started as there are jobs for, but for those coming up
 ```
 
 ### iframe-array-kind
@@ -8794,8 +8803,9 @@ that happens to begin 5. is let be
 the loop of a child of a farm. Each job that comes is given to
 fn_work, (fn_work msg mbox), with the mailbox it came to, till the
 child is told to go, an empty message, or has had nothing for
-timeout. Going of its own accord, a child that has had a job tells
-its farm, so a job sent to it as it went is not lost
+timeout. Going of its own accord, a child tells its farm, which it
+knows by the last job it had, or by its hello, +job_hello, so a job
+sent to it as it went is not lost
 ```
 
 ### jobs-end

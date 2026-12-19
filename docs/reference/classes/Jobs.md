@@ -197,7 +197,8 @@ through a job that is no longer wanted is told to stop.
 ```code
 (. jobs :size) -> num
 
-how many children there are
+how many children there are, those gone for want of work and not
+started again yet among them: how many its work is for
 ```
 
 ### :tries

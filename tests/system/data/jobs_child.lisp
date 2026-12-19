@@ -14,6 +14,8 @@
 		(defq msg (mail-read-timeout (task-mbox) 10000000))
 		(cond
 			((or (not msg) (eql msg "")) (setq running :nil))
+			;its farm saying whose it is, (. jobs :launched)
+			((/= 0 (logand (getf msg +job_key) +job_hello)))
 			((/= (getf msg +work_die) 0) (setq running :nil))
 			(:t (if (> (getf msg +work_wait) 0) (task-sleep (getf msg +work_wait)))
 				(mail-send (getf msg +job_reply)

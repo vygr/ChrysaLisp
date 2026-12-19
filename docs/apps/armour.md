@@ -292,10 +292,12 @@ Stage 1, the ground of the city and the walk over it:
   it crushed. The tree of a building's sub-objects is made by the farm with the
   building, its numbers flat, and kept in the cache, so a shot is answered at
   once, a tower's 5 MB read in 2 ms. One not yet made goes before all else the
-  farm has to make, `(jobs-order)`, and its tile of the far buildings is made
-  again without it once at a time, `(tile-again)`, what is broken meanwhile all
-  in the next, not a job for each. A tower falling costs its physics less than
-  a millisecond a frame.
+  farm has to make, `(jobs-order)`, the tallest tower's in 0.8 s, its floors'
+  37,000 pieces of slab each gathered from its box in one go,
+  `(parts-box-leaf)`, and its tile of the far buildings is made again without
+  it once at a time, `(tile-again)`, what is broken meanwhile all in the next,
+  not a job for each. A tower falling costs its physics less than a millisecond
+  a frame.
 
 * The glass shows the sky above the horizon and below it the street it
   looks down on, painted as the ground is, `ground_paint.shader`, found by

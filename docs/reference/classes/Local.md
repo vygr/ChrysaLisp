@@ -20,7 +20,8 @@ started at once, on each node in turn.
 ```code
 (. local :grown) -> local
 
-more nodes may have joined, the herd grown to what they call for
+more nodes may have joined, the herd grown to what they call for,
+less those let go of for want of work, (:let_go)
 ```
 
 ### :nodes
