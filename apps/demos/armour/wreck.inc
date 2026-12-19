@@ -35,7 +35,8 @@
 ; fallen breaks when it lands or is struck again. A clump meets only the
 ; ground, the buildings and the trees standing, not another clump nor
 ; the trunk, so they lie together as the crown fell, each on the ground;
-; one blasted is green dust, (:dusted).
+; one blasted is green dust, (:dusted). A missile's blast makes dust of
+; all it reaches, (wreck-felled-dust).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/physics/world.inc")
@@ -53,8 +54,9 @@
 ;shard's life, the glass to a shard, how fast they burst, how thin; how
 ;heavy a cubic metre; a part's box of its cell, so none touches its
 ;neighbour; how far under its ground a thing is lost; how fast at most a
-;broken piece tumbles; the side of a patch of a storey's sections, and
-;the most a storey has that opens into them, not patches; how far from
+;broken piece tumbles; the side of a patch of a storey's sections, and of
+;a big one, what a storey opens into out of a blast's reach, and the most
+;sections that open as they are, not in patches, (wreck-parts); how far from
 ;the walker a leaf at rest is let go of, in view an 8th of the city's
 ;side till the app says, (:sweep), where it is a few pixels, out of view
 ;half as far, so what is thrown aside is not missed as the walker turns,
@@ -63,7 +65,7 @@
 ;out of view nearer and fewer as (:effects) says; how much wider than the
 ;view it is taken to be, and how far out of its sides it is still in it,
 ;as big as a leaf; and how many of those at rest are looked at a time
-(defq +patch_side (n2d 8) +patch_least 12
+(defq +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
 	+tidy_far (/ (* +city_half +double_2) (n2d 8))
 	+tidy_section +double_2 +tidy_wider (n2d 1.5) +tidy_edge +double_4
 	;the most things moving at once, those over puffed to dust, out of the
@@ -395,15 +397,15 @@
 	(defq det (elem-get (get :details this) d) mass (elem-get (get :masses this) d))
 	(map (# (wreck-node det mass %0)) ps))
 
-(defun wreck-patches (det ps)
-	; (wreck-patches det ps) -> ((p ...) ...)
+(defun wreck-patches (det ps side)
+	; (wreck-patches det ps side) -> ((p ...) ...)
 	;sections ps of a storey in patches, those whose middles are in the
-	;same square +patch_side a side, in the order first met
-	(defq lohi (elem-get det 17) keys (list) out (list))
+	;same square so big a side, in the order first met
+	(defq lohi (elem-get det 17) keys (list) out (list) side (+ side side))
 	(each (lambda (p)
 			(defq o (* p 6)
-				k (+ (n2i (floor (/ (+ (elem-get lohi o) (elem-get lohi (+ o 3))) (const (* +double_2 +patch_side)))))
-					(* 65536 (n2i (floor (/ (+ (elem-get lohi (+ o 2)) (elem-get lohi (+ o 5))) (const (* +double_2 +patch_side))))))))
+				k (+ (n2i (floor (/ (+ (elem-get lohi o) (elem-get lohi (+ o 3))) side)))
+					(* 65536 (n2i (floor (/ (+ (elem-get lohi (+ o 2)) (elem-get lohi (+ o 5))) side))))))
 			(cond
 				((defq i (find k keys)) (push (elem-get out i) p))
 				(:t (push keys k) (push out (list p)))))
@@ -855,11 +857,57 @@
 	;how many sections or leaves a part is of, a whole its own
 	(if (>= (first rec) 6) (length (elem-get (elem-get rec +rec_slot) 7)) 1))
 
-(defun wreck-open (this thing rec)
-	; (wreck-open this thing rec)
+(defun wreck-pulverise? (this blast)
+	; (wreck-pulverise? this blast) -> :t | :nil
+	;is this a blast bigger than a shot's, a missile's, which makes dust of
+	;what it breaks, and not parts that would break again as they land
+	(and blast (> (get :blast_reach this) +blast_reach)))
+
+(defun wreck-loose-dust? (cell)
+	; (wreck-loose-dust? cell) -> :t | :nil
+	;is a section of a cell, knocked loose by a missile's blast, dust, not
+	;thrown whole, one in +pulverise_loose of them: the same each time it
+	;is asked, as it is opened and as it is blasted
+	(/= (% (>>> (* (+ cell 11) 40503) 5) +pulverise_loose) 0))
+
+(defun wreck-section-open (this det mass p id blast)
+	; (wreck-section-open this det mass p id blast)
+	;section p of a whole just opened standing in its cell, but one a
+	;missile's blast, at blast, would knock loose and make dust of a puff
+	;of it at once, its cell left empty, never made a body to be gone the
+	;same step
+	(defq walls (* (first mass) (second mass)) lohi (elem-get det 17) o (* p 6))
+	(cond
+		((and (wreck-pulverise? this blast) (wreck-loose-dust? (if (< p walls) p (- p walls)))
+				(defq lo (slice lohi o (+ o 3)) hi (slice lohi (+ o 3) (+ o 6)) mid (nums-scale (nums-add lo hi) +double_1/2))
+				(<= +blast_break (/ (vec-dist blast mid) (get :blast_reach this)) +double_1))
+			(push (get :dusted this) (list mid (reduce max (nums-sub hi lo)) (doubles +double_0 +double_0 +double_0) :nil :nil)))
+		(:t (wreck-section-stand this det mass p id))))
+
+(defun wreck-parts (this det ps at)
+	; (wreck-parts this det ps at) -> ((p ...) ...)
+	;what sections ps of a storey, or of a patch of it, open into: big
+	;patches, +patch_big a side, and only those of them a blast at a place
+	;reaches, if one does, or if there is but one, small ones, +patch_side:
+	;so the far side of a storey hit is a few things, not hundreds
+	(defq big (wreck-patches det ps +patch_big))
+	(if (= (length big) 1)
+		(wreck-patches det ps +patch_side)
+		(reduce (lambda (out part)
+				(if (and at (progn (bind '(lo hi) (wreck-box det part))
+						(< (vec-length (nums-max (nums-max (nums-sub lo at) (nums-sub at hi)) (const (doubles +double_0 +double_0 +double_0))))
+							(get :blast_reach this))))
+					(cat out (wreck-patches det part +patch_side))
+					(push out part)))
+			big (list))))
+
+(defun wreck-open (this thing rec &optional blast)
+	; (wreck-open this thing rec [blast])
 	;a whole standing broken open where it stands, each part whole and
 	;asleep: a mass into its storeys, a storey into its patches, or its
-	;sections if it has few, a patch into its sections, (wreck-patches)
+	;sections if it has few, a big patch into small ones, a small one into
+	;its sections, (wreck-parts); by a blast, at blast, the finer near it,
+	;and a missile's, some of those sections dust, (wreck-section-open)
 	(defq mass (elem-get rec +rec_mass) id (elem-get rec +rec_id) j (elem-get rec +rec_cell)
 		det (elem-get (get :details this) (elem-get mass 6)) ps (elem-get (elem-get rec +rec_slot) 7))
 	(wreck-hand this thing)
@@ -868,12 +916,12 @@
 		((= (first rec) 6)
 			(bind '(rows boxes) (slice det 19 21))
 			(times (second mass) (wreck-whole-stand this det mass (!) id (elem-get rows (!)) 7 (elem-get boxes (!)))))
-		((and (= (first rec) 7) (> (length ps) +patch_least))
+		((and (> (length ps) +patch_least) (> (length (defq parts (wreck-parts this det ps blast))) 1))
 			(each (# (if (> (length %0) 1)
 					(wreck-whole-stand this det mass j id %0 8)
-					(wreck-section-stand this det mass (first %0) id)))
-				(wreck-patches det ps)))
-		((each (# (wreck-section-stand this det mass %0 id)) ps))))
+					(wreck-section-open this det mass (first %0) id blast)))
+				parts))
+		((each (# (wreck-section-open this det mass %0 id blast)) ps))))
 
 (defun wreck-wall-bay (ni nj k)
 	; (wreck-wall-bay ni nj k) -> c
@@ -1284,19 +1332,27 @@
 				(list key inst (nums-add (slice d 0 3) (quat-vec3-rot q (nums-scale dims +double_1/2))) dims kind))
 			(list parts) 1)))
 
+(defun wreck-felled-dust (this p q o v specs)
+	; (wreck-felled-dust this p q o v specs)
+	;a tree's or a lamp's pieces, as (wreck-pieces) has them, all dust: each
+	;clump of a crown a puff of green, its trunk or a lamp's post one all
+	;along it
+	(each (lambda ((& & mid dims kind))
+			(defq leafy (tree-leafy? kind))
+			(push (get :dusted this) (list (nums-add p (quat-vec3-rot q (nums-sub mid o))) (reduce max dims) (cat v) leafy
+				(unless leafy (list dims q)))))
+		specs))
+
 (defun wreck-felled-break (this thing rec blast)
 	; (wreck-felled-break this thing rec blast)
-	;a tree fallen broken, its trunk and each clump of its crown a piece
+	;a tree fallen broken, its trunk and each clump of its crown a piece, or
+	;by a missile's blast dust
 	(defq mover (. (get :world this) :mover) p (cat (. mover :place thing))
 		q (slice (elem-get (get :spins mover) thing) 3 7) v (cat (. mover :velocity thing)))
 	(wreck-gone this thing rec)
-	(wreck-pieces this p q (elem-get rec +rec_origin) v (second (elem-get rec +rec_slot)) blast))
-
-(defun wreck-pulverise? (this blast)
-	; (wreck-pulverise? this blast) -> :t | :nil
-	;is this a blast bigger than a shot's, a missile's, which makes dust of
-	;what it breaks, and not parts that would break again as they land
-	(and blast (> (get :blast_reach this) +blast_reach)))
+	(if (wreck-pulverise? this blast)
+		(wreck-felled-dust this p q (elem-get rec +rec_origin) v (second (elem-get rec +rec_slot)))
+		(wreck-pieces this p q (elem-get rec +rec_origin) v (second (elem-get rec +rec_slot)) blast)))
 
 (defun wreck-pulverise (this thing rec blast)
 	; (wreck-pulverise this thing rec blast)
@@ -1986,7 +2042,8 @@
 	; (wreck-fell this id from way blast)
 	;tree id felled from a place: its stump left for the app, (:felled),
 	;the ground round made, and the rest falling over away from it, along
-	;way if given, else from the place, or torn apart if a blast is near
+	;way if given, else from the place, or torn apart if a blast is near,
+	;or all dust if a missile's reaches it
 	(defq world (get :world this))
 	(bind '(parts bodies) (. (get :trees this) :find id))
 	;what lay on it asked again what holds it
@@ -1999,6 +2056,8 @@
 		low (- (second mid) (* (second (elem-get trunk 3)) +double_1/2)) lamp (= (elem-get trunk 4) +kind_post))
 	(wreck-land this (get :plan this) (- x +tree_land) (- z +tree_land) (+ x +tree_land) (+ z +tree_land))
 	(cond
+		((wreck-pulverise? this blast)
+			(wreck-felled-dust this mid (quat-unity) mid (const (doubles +double_0 +double_0 +double_0)) specs))
 		((and blast (< (vec-length (doubles (- x (first from)) (- z (third from)))) (* (get :blast_reach this) +blast_break)))
 			;its leaves blown off in green dust
 			(each! (lambda ((& & at dims kind))
@@ -2445,8 +2504,9 @@
 			(each (lambda ((thing &ignore))
 					(and (< thing (length recs)) (defq rec (elem-get recs thing)) (>= (first rec) 6)
 						(eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass) (< (wreck-box-near this thing rec at) blast_reach)
-						(setq opened :t) (wreck-open this thing rec)))
+						(setq opened :t) (wreck-open this thing rec at)))
 				(. world :near at (* blast_reach +blast_shake) +type_part)))
+		(setq broke (- (length (get :dusted this)) dusted))
 		(each (lambda ((thing &ignore))
 				(when (and (< thing (length recs)) (defq rec (elem-get recs thing)) (nql (elem-get rec +rec_state) :gone)
 						(nand (>= (first rec) 6) (eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass)))
@@ -2467,7 +2527,7 @@
 						;a missile's throws one in +pulverise_loose of those it
 						;knocks loose, as there is room, the rest dust
 						((and (< d +double_1) (wreck-pulverise? this at)
-								(or (/= (random +pulverise_loose) 0) (>= (length (get :moving this)) +moving_most)))
+								(or (wreck-loose-dust? (if (>= (elem-get rec +rec_cell) 0) (elem-get rec +rec_cell) thing)) (>= (length (get :moving this)) +moving_most)))
 							(++ broke)
 							(wreck-puff this thing rec))
 						((< d +double_1)
@@ -2476,8 +2536,8 @@
 						((eql (elem-get rec +rec_state) :still)
 							(wreck-shake this thing rec)))))
 			(. world :near at (* blast_reach +blast_shake) (const (bit-mask +type_part +type_leafy))))
-		;the trees it reaches felled, after, so the pieces of one torn are
-		;not blasted again
+		;the trees it reaches felled, or dust, after, so the pieces of one
+		;torn are not blasted again
 		(. this :fell at blast_reach :nil at)
 		;what is falling as one, cut where it is hit
 		(setq broke (+ broke (wreck-isles-blast this at) (wreck-clumps-blast this at)))

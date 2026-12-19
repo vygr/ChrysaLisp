@@ -150,7 +150,7 @@
 	nears :nil near_shown :nil
 	;the shots at buildings waiting for their sub-objects from the farm,
 	;each (job at quiet), and the buildings broken into them, (id b n)
-	tree_shots (list) broken (list)
+	tree_shots (list) broken (list) tiles_out (Fmap 11)
 	;the city's map for the glass, building_lit.shader's city_map, and the
 	;phases of its ground's waves; the farm making its meshes, :nil when it
 	;has been let go of, and when it last had work; when the small rubble
@@ -417,12 +417,12 @@
 		(setq jobs (jobs-end jobs select +select_task +select_reply))))
 
 (defun jobs-order ()
-	;what is not yet made, the nearest first: what a shot changed before
-	;all, the sub-objects it waits for and a far tile without what it
-	;broke, the badlands after the nearest few
+	;what is not yet made, the nearest first: before all the sub-objects
+	;a shot waits for, then a far tile without what shots broke, the
+	;badlands after the nearest few
 	(if jobs (. jobs :order (# (cond
 		((>= (defq k (getf %0 +city_job_num)) +object_job) (block-near (/ (- k +object_job) +tree_block)))
-		((>= k +tree_job) +double_0)
+		((>= k +tree_job) +double_-1)
 		((> (length %0) +city_job_size) +double_0)
 		((= k +bad_job) (const (n2d 600)))
 		((>= k +build_job) (+ (tile-near (- k +build_job)) +double_1))
@@ -756,7 +756,7 @@
 	(setq
 		had (map! (const (lambda () :nil)) '() 0 (* +tiles +tiles)) built (cat had) bad_had :nil
 		nears (map! (const (lambda () :nil)) '() 0 (* +blocks +blocks)) near_shown :nil
-		tree_shots (list) broken (list))
+		tree_shots (list) broken (list) tiles_out (Fmap 11))
 	(. *name* :set_text name)
 	;the farm's answers to a new mailbox, (:reply_to), its queue emptied,
 	;so nothing it was making for the last city comes in; this one's sent
@@ -1130,6 +1130,25 @@
 		(rubble-grain long +crash_rise (* long +blast_die)
 			(* heard (min +double_1 (+ +broke_loud (* +broke_louder (n2d broke))))) pan)))
 
+(defun tile-again (t)
+	; (tile-again t)
+	;tile t's buildings as seen far off asked for again, without those
+	;broken: once at a time, what is broken while it is made asked for as
+	;it comes, (tile-came), not a job for each
+	(cond
+		((. tiles_out :find t) (. tiles_out :insert t :again))
+		(:t (. tiles_out :insert t :out)
+			(jobs-open)
+			(. jobs :add (list (tile-ask t)))
+			(jobs-order))))
+
+(defun tile-came (t)
+	; (tile-came t)
+	;tile t's buildings come, asked for again if more were broken since
+	(defq again (eql (. tiles_out :find t) :again))
+	(. tiles_out :erase t)
+	(if again (tile-again t)))
+
 (defun tree-job (k)
 	; (tree-job k) -> (id ms)
 	;the building of a tree job, its number and masses
@@ -1153,9 +1172,7 @@
 				(when (some (# (= (first %0) n)) (second got))
 					(object-forget b n)
 					(elem-set got 1 (filter (# (/= (first %0) n)) (second got)))))
-			(jobs-open)
-			(. jobs :add (list (tile-ask (+ (/ bi +tile_blocks) (* (/ bj +tile_blocks) +tiles)))))
-			(jobs-order))
+			(tile-again (+ (/ bi +tile_blocks) (* (/ bj +tile_blocks) +tiles))))
 		(each (# (blast-at (second %0) (third %0) (elem-get %0 3))) shots)))
 
 (defun hit-at (to best &optional quiet reaches)
@@ -1640,7 +1657,8 @@
 								id (if old (++ built_next) (+ city_ids +mesh_built t)))
 							(if old (. render :unmesh old))
 							(. render :mesh id mesh +building_vertex)
-							(elem-set built t id))
+							(elem-set built t id)
+							(tile-came t))
 						(:t (. render :mesh (+ city_ids k) mesh +ground_vertex)
 							(elem-set had k :t)))
 					(jobs-order)))

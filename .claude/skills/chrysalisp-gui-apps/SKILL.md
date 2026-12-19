@@ -517,6 +517,13 @@ Key points:
 	over, the farm never done and a hole where it is. Drive's
 	`chunks-trim` keeps every chunk of its land's tree.
 
+	A thing made again at each change, a far tile without what was just
+	broken, is asked for once at a time, what changes meanwhile all in
+	the next: Armour asked for one a building broken, some forty in a
+	battle of minutes, in the queue level with the building shot at and
+	each kept in the cache for nothing. What the user waits on goes first
+	in `(. jobs :order)`, by itself, `(tile-again)`, 2026-12-19.
+
 	What a child sends is read on the app's task, so send it flat. A
 	`tree-load` of the binary form reads a vector at the speed of memory
 	but makes each list, number and small vector of the tree one at a

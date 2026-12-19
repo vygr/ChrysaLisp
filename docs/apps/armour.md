@@ -107,38 +107,39 @@ Stage 1, the ground of the city and the walk over it:
   middle size, frames, bars, sills and bands, shrink to nothing,
   `(wreck-morph)` and `live.shader`'s `(leaf-morphed)`. A building is one
   object till it is shot, then its sub-objects, `wreck.inc`: its masses, a mass
-  hit its storeys, a storey hit its patches, its sections some 8 m square
-  together, a patch hit its sections, and a section broken its pieces, each a
-  body of the physics world asleep where it stands, so the world holds only as
-  much as the shots have opened. What a blast reaches breaks and is thrown, a
-  whole, a storey or a patch reached by how near its box is, so one fallen
-  whole is broken where it is hit, a smaller thing by its middle, what is
-  further off is shaken, `(. wreck :blast)` saying how many it broke. What
-  stands as built is held by the rigging of its mass, `(wreck-carried?)`, never
-  by what boxes are under it: each cell of a mass, a wall section round a
-  storey or a bay square of its floor, holds the thing standing in it; a wall
-  stands on the wall under it, the first storey's on the ground or the roof of
-  the mass under it, `(wreck-foot?)`; a floor on its storey's walls at its
-  edges, and it carries nothing. Of the cells of a part joined to any outside
-  it, those still carried, from under or beside one no further from what is
-  carried from under than 2 cells round the ring, `(wreck-reach)`, or one bay
-  across a floor, must be 0.3 of them, a run of a floor's bays unbroken the
-  short way, walls under both its ends, carried all along, so a floor spans its
-  building whole but overhangs no more than two bays past its edge with a side
-  of it gone, some 11 m, and a storey on two corners falls and one a shot took
-  a few walls from stands; a wall over a hole more than a storey deep hangs
-  only right beside one carried from under, so no facade bridges a tall hole. A
-  storey or patch whole carried with some of it neither on nor near what
-  carries it is opened into its parts, each then asked, so what hangs falls and
-  the rest stands. Each mass has its weakest storey, `(wreck-weak)`: the lowest
-  whose ring cannot carry what stands over it, of its own storeys and those of
-  a mass on it, too little of it standing, 0.3 and 0.005 more for each storey
-  over it, to 0.6, or what stands bunched to one side, its middle further than
-  half the ring's half width from the ring's; it and all over it, and any mass
-  on it, falls as one, an island, `(wreck-drop)`, so a tower mined through a
-  band comes down whole from there. An island is a mass of its own, its parts
-  no bodies of the world as it falls straight down and its leaves meshes the
-  GPU keeps, each draw of them only told how far it has fallen, `drop` of
+  hit its storeys, a storey hit its big patches, its sections some 24 m square
+  together, those the blast reaches small ones, 8 m, a small patch hit its
+  sections, `(wreck-parts)`, and a section broken its pieces, each a body of
+  the physics world asleep where it stands, so the world holds only as much as
+  the shots have opened. What a blast reaches breaks and is thrown, a whole, a
+  storey or a patch reached by how near its box is, so one fallen whole is
+  broken where it is hit, a smaller thing by its middle, what is further off is
+  shaken, `(. wreck :blast)` saying how many it broke. What stands as built is
+  held by the rigging of its mass, `(wreck-carried?)`, never by what boxes are
+  under it: each cell of a mass, a wall section round a storey or a bay square
+  of its floor, holds the thing standing in it; a wall stands on the wall under
+  it, the first storey's on the ground or the roof of the mass under it,
+  `(wreck-foot?)`; a floor on its storey's walls at its edges, and it carries
+  nothing. Of the cells of a part joined to any outside it, those still
+  carried, from under or beside one no further from what is carried from under
+  than 2 cells round the ring, `(wreck-reach)`, or one bay across a floor, must
+  be 0.3 of them, a run of a floor's bays unbroken the short way, walls under
+  both its ends, carried all along, so a floor spans its building whole but
+  overhangs no more than two bays past its edge with a side of it gone, some 11
+  m, and a storey on two corners falls and one a shot took a few walls from
+  stands; a wall over a hole more than a storey deep hangs only right beside
+  one carried from under, so no facade bridges a tall hole. A storey or patch
+  whole carried with some of it neither on nor near what carries it is opened
+  into its parts, each then asked, so what hangs falls and the rest stands.
+  Each mass has its weakest storey, `(wreck-weak)`: the lowest whose ring
+  cannot carry what stands over it, of its own storeys and those of a mass on
+  it, too little of it standing, 0.3 and 0.005 more for each storey over it, to
+  0.6, or what stands bunched to one side, its middle further than half the
+  ring's half width from the ring's; it and all over it, and any mass on it,
+  falls as one, an island, `(wreck-drop)`, so a tower mined through a band
+  comes down whole from there. An island is a mass of its own, its parts no
+  bodies of the world as it falls straight down and its leaves meshes the GPU
+  keeps, each draw of them only told how far it has fallen, `drop` of
   `leaf_vertex.shader` and `leaf_sun.shader`, so its thousands of parts cost a
   frame next to nothing, `(wreck-drops)`. As its lowest storey comes down to
   where the weak one stood it is crushed, `(wreck-crushed)`: up to 120 of its
@@ -290,8 +291,11 @@ Stage 1, the ground of the city and the walk over it:
   `media/sounds/impacts/crunch_1.wav` to 7, one at random, the louder the more
   it crushed. The tree of a building's sub-objects is made by the farm with the
   building, its numbers flat, and kept in the cache, so a shot is answered at
-  once, a tower's 5 MB read in 2 ms. A tower falling costs its physics less
-  than a millisecond a frame.
+  once, a tower's 5 MB read in 2 ms. One not yet made goes before all else the
+  farm has to make, `(jobs-order)`, and its tile of the far buildings is made
+  again without it once at a time, `(tile-again)`, what is broken meanwhile all
+  in the next, not a job for each. A tower falling costs its physics less than
+  a millisecond a frame.
 
 * The glass shows the sky above the horizon and below it the street it
   looks down on, painted as the ground is, `ground_paint.shader`, found by
@@ -325,16 +329,18 @@ Stage 1, the ground of the city and the walk over it:
   bolt cuts, a missile pulverises, `(wreck-pulverise)`: what it breaks goes to
   dust at once, one in six of its parts thrown, and of what it knocks loose
   further off one in four is thrown whole, the rest dust, parts that would have
-  broken again as they landed never made; its dust is a cloud for each 6 m of
-  what went, `(wreck-puffs-join)`. The tallest tower hit by three had 143, 288
-  and 493 things moving after each where it had 605, 791 and 867. How they look
-  and fly is the library's, `lib/gpu/bolts.inc`, `(bolts-fly)`. Each is heard
-  where it hits, from its side and the quieter the further off, half as loud
-  120 m away for a bolt and 250 for a missile, `(hit-heard)`. The nearest four
-  of them, and the nearest four flashes where they go off, light the ground,
-  the buildings and the rubble round them by day and night, `(bolts-lights)`,
-  `lib/gpu/lights.inc`. What is seen through, dust, fire and trails, is drawn
-  after the sky, or the sky would cover it.
+  broken again as they landed never made, nor a section of a whole it opens
+  that it would make dust of, `(wreck-section-open)`; the first at the tallest
+  tower makes 721 things of it where it made 1281; its dust is a cloud for each
+  6 m of what went, `(wreck-puffs-join)`. The tallest tower hit by three had
+  143, 288 and 493 things moving after each where it had 605, 791 and 867. How
+  they look and fly is the library's, `lib/gpu/bolts.inc`, `(bolts-fly)`. Each
+  is heard where it hits, from its side and the quieter the further off, half
+  as loud 120 m away for a bolt and 250 for a missile, `(hit-heard)`. The
+  nearest four of them, and the nearest four flashes where they go off, light
+  the ground, the buildings and the rubble round them by day and night,
+  `(bolts-lights)`, `lib/gpu/lights.inc`. What is seen through, dust, fire and
+  trails, is drawn after the sky, or the sky would cover it.
 
 * The fires left burning, `lib/gpu/fires.inc`, `(fires-light)`: a missile
   throws sparks, embers glowing behind them, each a fire where it lands, and
@@ -350,31 +356,31 @@ Stage 1, the ground of the city and the walk over it:
   a light wind, the same over all the city, gone in 6 s, so where the fight was
   is seen from blocks away.
 
-* The trees, `trees.inc`: dotted along the pavements, 1.2 m in from the
-  kerb, a quarter of the way along each share of a block's side a lamp
-  stands in the middle of, so between the lamps, more kept the leafier
-  the district, none in the ruins; and clumps on each block of grass, a
-  park's more and bigger, flats' in their yards clear of the buildings.
-  Each is the library's leaves, a trunk of seven sides narrowing up it
-  and a crown of three or four clumps of a lumpy twenty sided shape cut
-  in four, each turned its own way, the bark furrowed and the leaves in
-  clumps of their own shade of green, the light broken through them.
-  Some 1,100 trees of the first city made in 15 ms, each tile's of a
-  shape one draw, seen and in the sun's maps, so they cast their shade.
-  Each stands fixed in the physics world, its trunk and its crown a box
-  each, planted in 36 ms, which a shot meets. A blast within 7 m fells
-  it, as does the walker walking into it: its stump left, 60 cm high,
-  the rest one body falling over away from the blast or the way the
-  walker goes, which breaks as it leans past 60 degrees, or a blast
-  reaches it, into its trunk and each clump of its crown, each landing
-  for itself, so none is propped up off the ground by a box round it
-  all; a blast within 3.5 m tears it apart at once, its leaves blown off
-  in green dust. A clump meets only the ground, the buildings and the
-  trees standing, not another clump nor the trunk, so they lie together
-  as the crown fell; one blasted is green dust, never crumbs. The pieces
-  come to rest and are swept as the buildings' leaves are. A tree felled
-  5 ms, most of it the ground's tiles of the world made there the first
-  time.
+* The trees, `trees.inc`: dotted along the pavements, 1.2 m in from the kerb, a
+  quarter of the way along each share of a block's side a lamp stands in the
+  middle of, so between the lamps, more kept the leafier the district, none in
+  the ruins; and clumps on each block of grass, a park's more and bigger,
+  flats' in their yards clear of the buildings. Each is the library's leaves, a
+  trunk of seven sides narrowing up it and a crown of three or four clumps of a
+  lumpy twenty sided shape cut in four, each turned its own way, the bark
+  furrowed and the leaves in clumps of their own shade of green, the light
+  broken through them. Some 1,100 trees of the first city made in 15 ms, each
+  tile's of a shape one draw, seen and in the sun's maps, so they cast their
+  shade. Each stands fixed in the physics world, its trunk and its crown a box
+  each, planted in 36 ms, which a shot meets. A blast within 7 m fells it, as
+  does the walker walking into it: its stump left, 60 cm high, the rest one
+  body falling over away from the blast or the way the walker goes, which
+  breaks as it leans past 60 degrees, or a blast reaches it, into its trunk and
+  each clump of its crown, each landing for itself, so none is propped up off
+  the ground by a box round it all; a blast within 3.5 m tears it apart at
+  once, its leaves blown off in green dust. A clump meets only the ground, the
+  buildings and the trees standing, not another clump nor the trunk, so they
+  lie together as the crown fell; one blasted is green dust, never crumbs. A
+  missile makes dust of every tree and lamp its blast reaches, standing or
+  down, its trunk or post a column of it, its stump left,
+  `(wreck-felled-dust)`. The pieces come to rest and are swept as the
+  buildings' leaves are. A tree felled 5 ms, most of it the ground's tiles of
+  the world made there the first time.
 
 * The street lamps, `lamps.shader`: along each side of each block at the
   kerb, some 30 m apart, 8 m up, found by the shaders from the city's
