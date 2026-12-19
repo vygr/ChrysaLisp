@@ -2295,9 +2295,10 @@ CPU of a node that has none.
 	*	`(sparks-throw sparks at seconds shards streaks [scale away small]) ->
 		sparks`
 
-*	**`Charge`** / **`charge-bars`**: What limits how fast a gun fires, a shot
-	taking so much of it and it coming back once the gun is still, and the
-	gauges of a pair along the top of the view, `lib/gpu/charge.inc`.
+*	**`Charge`** / **`charge-bars`** / **`gun-sight`**: What limits how fast a
+	gun fires, a shot taking so much of it and it coming back once the gun is
+	still, the gauges of a pair along the top of the view, and the sight, four
+	arms round where a shot goes, `lib/gpu/charge.inc`.
 
 	*	`(Charge cost every pause back) -> charge`, `(. charge :ready? seconds
 		[shots])`, `(. charge :spend seconds)`, `(. charge :step seconds dt)`
@@ -2305,11 +2306,16 @@ CPU of a node that has none.
 	*	`(charge-bars levels mesh files lens eye right up forward pixel
 		spread_x spread_y at) -> draws`
 
+	*	`(gun-sight way mesh files lens eye right up forward pixel at) ->
+		draws`
+
 *	**`Fires`**: Fires left burning on what was hit, sparks and their
 	embers till they land, all one draw, and their light,
 	`lib/gpu/fires.inc`.
 
 	*	`(. fires :add at size life seconds key [vel]) -> fires`
+
+	*	`(. fires :douse at r [spared]) -> fires`
 
 Detail: `docs/ai_digest/shader_language.md`.
 

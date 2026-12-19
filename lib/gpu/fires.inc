@@ -133,10 +133,11 @@
 		;what the last step's sparks left behind them, (particle-piece)s
 		(get :embers this))
 
-	(defmethod :douse (at r)
-		; (. fires :douse at r) -> fires
-		;those within r of a place put out for good, stamped on
-		(def this :all (filter (lambda ((from &ignore)) (> (vec-dist from at) r)) (get :all this)))
+	(defmethod :douse (at r &optional spared)
+		; (. fires :douse at r [spared]) -> fires
+		;those within r of a place put out for good, stamped on, but those
+		;whose key is spared, (spared key), on what walks about
+		(def this :all (filter (lambda ((from & & & & key &ignore)) (or (> (vec-dist from at) r) (and spared (spared key)))) (get :all this)))
 		this)
 
 	(defmethod :clear ()

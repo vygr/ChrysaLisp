@@ -23,7 +23,7 @@
 	;tile k of the city of a seed, or its buildings but those gone, or its
 	;badlands, as sent
 	(shader-verts-str (cond
-		((= k +bad_job) (city-badlands seed))
+		((= k +bad_job) (city-badlands (city-plan seed)))
 		((>= k +build_job) (city-buildings (city-plan seed) (- k +build_job) gone))
 		((city-tile (city-plan seed) k)))))
 

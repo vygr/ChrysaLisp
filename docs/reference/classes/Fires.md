@@ -37,9 +37,10 @@ given, till it is on something; the first lit let go of if there are too many
 ### :douse
 
 ```code
-(. fires :douse at r) -> fires
+(. fires :douse at r [spared]) -> fires
 
-those within r of a place put out for good, stamped on
+those within r of a place put out for good, stamped on, but those
+whose key is spared, (spared key), on what walks about
 ```
 
 ### :draws

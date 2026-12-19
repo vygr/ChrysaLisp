@@ -7582,6 +7582,17 @@ only the properties keys, a list, :nil for all
 is no such window, an app just opened has not made it yet
 ```
 
+### gun-sight
+
+```code
+(gun-sight way mesh files lens eye right up forward pixel at) -> draws
+
+a sight on the view where a way from the eye goes, at times the way in
+front of it, so a way one long ahead, not of length one, keeps it as
+far ahead at the view's edges; pixel how big one is at 1 from the eye;
+files lib/gpu/bolts.inc's, and the mesh its box
+```
+
 ### handler
 
 ```code

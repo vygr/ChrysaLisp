@@ -24,13 +24,13 @@
 (defq ;each design's bolts: how many a burst, how long between two of it and
 	;from one burst to the next, how hard one hits, the player's being 1,
 	;and how wide of its mark it may go, for each metre off
-	*gun_bolts* (map (const (# (cat (list (first %0)) (map (const n2d) (rest %0)))))
+	*gun_bolts* (map (const (# (cat (list (first %0)) (map! (const n2d) (list %0) 1 -1))))
 		'((1 2.2 2.2 0.667 0.08) (3 0.44 3.0 1.0 0.05) (6 0.28 2.6 1.0 0.05) (2 0.24 3.2 1.0 0.035)))
 	;how wide its bolts are, about its barrel's opening
 	*gun_widths* (map (const n2d) '(0.12 0.2 0.52 0.25))
 	;its missiles: one for how many bolts, how hard in the player's bolts
 	;and how far one reaches, half the player's reaching less; :nil none
-	*gun_missiles* (map (const (# (if %0 (cat (list (first %0)) (map (const n2d) (rest %0)))))) '(:nil (8 4.5 14) (8 9 18) :nil))
+	*gun_missiles* (map (const (# (if %0 (cat (list (first %0)) (map! (const n2d) (list %0) 1 -1))))) '(:nil (8 4.5 14) (8 9 18) :nil))
 	;do its missiles break what stands, buildings, trees and the ground, as
 	;the player's do: a brawler's only, and no bolt of any of them, so a
 	;battle is not a city gone by their misses

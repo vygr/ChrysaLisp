@@ -26,3 +26,16 @@
 (assert-eq "full" 6 (length (ch_bars +double_1 +double_1)))
 (assert-eq "empty" 2 (length (ch_bars +double_0 +double_0)))
 (assert-eq "a third, and full" 6 (length (ch_bars +double_1/3 +double_1)))
+
+;the sight: four arms round where a way goes, none over it, as far ahead
+;at the view's edge as in its middle
+(defq ch_places (lambda (way)
+	(map (# (defq m (second (first (second %0)))) (doubles (elem-get m 3) (elem-get m 7) (elem-get m 11)))
+		(gun-sight way 1 +bar_files :nil (const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_1 +double_0 +double_0))
+			(const (doubles +double_0 +double_1 +double_0)) (const (doubles +double_0 +double_0 +double_-1)) (const (n2d 0.001)) +double_2)))
+	ch_mid (ch_places (const (doubles +double_0 +double_0 +double_-1)))
+	ch_edge (ch_places (const (doubles +double_1 +double_1/2 +double_-1))))
+(assert-eq "four arms" 4 (length ch_mid))
+(assert-true "round the middle, not over it" (every (# (> (+ (abs (first %0)) (abs (second %0))) (const (n2d 0.02)))) ch_mid))
+(assert-true "each as far ahead at the edge" (every (# (= (third %0) +double_-2)) (cat ch_mid ch_edge)))
+(assert-true "where the way goes" (< (abs (- (* (+ (first (first ch_edge)) (first (second ch_edge))) +double_1/2) +double_2)) (const (n2d 0.0001))))

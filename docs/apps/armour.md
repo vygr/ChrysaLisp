@@ -48,9 +48,12 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   so the faces either side of every edge meet corner to corner, no
   cracks; each corner's normal from the slope, so the light follows it.
 
-* The badlands round the city out to 7 km, low hills and craters of the
-  seed's, eased flat to meet the city's edge, four sides of a grid that
-  bunches to the city, 12,288 triangles, seen and never walked on.
+* The badlands round the city out to 7 km, low hills and craters of the seed's,
+  four sides of a grid that bunches to the city, 12,288 triangles, seen and
+  never walked on. The city's edge is the middle of the road round it, so its
+  outer half, the kerb and the pavement beyond are the rim, `(city-rim)`, 3,256
+  triangles of the same mesh, and the badlands begin where that ends, 7.5 m out,
+  level with the road.
 
 * The ground, `ground_vertex.shader` and `ground_lit.shader`: the roads'
   asphalt and paint, the lines between the lanes dashed, two yellow down
@@ -254,7 +257,7 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   broken, the faces of each block as it is drawn, its roads at the ground and
   inside its kerbs a kerb up, each tilted as the ground is at its corners, so
   what slides over it rests on the road and the pavement as they are drawn,
-  made once a block and kept; it ends at the city's edge: what is thrown out
+  made once a block and kept; it ends at the rim's edge: what is thrown out
   into the badlands falls into their hills, toxic sludge, and is gone 60 m
   down. The battle leaves its marks on the ground for good, damage.inc, never a
   body of the world nor a draw of its own: a picture of all the city, 1024
@@ -422,13 +425,16 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   `lib/gpu/sparks.inc`, and darkens and smokes the more it is hurt. A full
   charge of your bolts does what one missile does: 30 bolts or one missile for a
   scout, 90 or three for a walker, 150 or five for a tank, 180 or six for a
-  brawler, `*unit_tough*`. With none left it blows up, its bones flung tumbling
-  about, on fire and smoking, coming to rest as wreckage that a shot breaks to
-  shards.
+  brawler, `*unit_tough*`. Past two thirds gone it is on fire as well, burning
+  as it goes, `(unit-burns)`, a fire of its own that no foot nor blast puts out.
+  With none left it blows up, that fire left burning on the ground, its bones
+  flung tumbling about, on fire and smoking, coming to rest as wreckage that a
+  shot breaks to shards.
 
 * Your own lamp, white, turns over the cockpit, lighting what is round you to 60
   m; it and the nearest three of their beacons light the ground, the buildings
-  and the machines.
+  and the machines, at full by night and a tenth of it by day, coming up through
+  the dusk, so they never drown the sun and its shadows.
 
 * The trees, `trees.inc`: dotted along the pavements, 1.2 m in from the kerb, a
   quarter of the way along each share of a block's side a lamp stands in the
@@ -487,22 +493,25 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   thump; each foot to its side. A step under way is always finished, the
   walker stopping only with a foot set down. Kept inside the city.
 
-* Three modes, as the toolbar has them: the autopilot walks from junction
-  to junction, a way at random, and looks about; it walks, you aim; and
-  manual, you walk and aim. The walk held and let go, the music, the name
-  and where the walker was, its ways and the time of day kept in the
-  user's settings; the GPU's ladder of sub-frames, as Trench's, and the
-  CPU's of the effects, never the battle, `cpu_rungs`: on each rung down
-  fewer specks of dust a puff, fewer shards a pane, and the pieces at
-  rest out of view let go of nearer and more at a time, those in view
-  never nearer, `(. wreck :effects)`, so a
-  slow machine keeps the battle with less to see of it; the rung shown on
-  the status line, the numbers to be tuned. A ladder takes some
-  seconds to move and a tower is down by then, so as things fall and a
-  frame runs over 22 ms it has fewer sub-frames at once, as many less
-  as would have kept it to that, `(smooth-fit)`, and one more each half
-  a second as there is room for it or all is still again, the ladder
-  held meanwhile unless the frames are slow even so.
+* Three modes, as the toolbar has them: the autopilot walks from junction to
+  junction, a way at random, and looks about; it walks, you aim, its legs
+  keeping to their way whatever you do and its body turning any way round over
+  them, as a gun on a mount that moves; and manual, you walk and aim, its body
+  turned no further than 120 degrees from its legs before they step round after
+  it. The sight, Trench's, `(gun-sight)`, is where the next shot goes, at the
+  pointer or the middle of the view, `(aim-way)`. The walk held and let go, the
+  music, the name and where the walker was, its ways and the time of day kept in
+  the user's settings; the GPU's ladder of sub-frames, as Trench's, and the
+  CPU's of the effects, never the battle, `cpu_rungs`: on each rung down fewer
+  specks of dust a puff, fewer shards a pane, and the pieces at rest out of view
+  let go of nearer and more at a time, those in view never nearer, `(. wreck
+  :effects)`, so a slow machine keeps the battle with less to see of it; the
+  rung shown on the status line, the numbers to be tuned. A ladder takes some
+  seconds to move and a tower is down by then, so as things fall and a frame
+  runs over 22 ms it has fewer sub-frames at once, as many less as would have
+  kept it to that, `(smooth-fit)`, and one more each half a second as there is
+  room for it or all is still again, the ladder held meanwhile unless the frames
+  are slow even so.
 
 ## The large picture
 

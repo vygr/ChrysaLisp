@@ -194,7 +194,7 @@
 	;when you shoot, the sight: the pointer's way from the eye and the place it
 	;points at, where a bolt is fired to; how far that is at most, past the
 	;ring, as far as a bolt goes; how far from the eye the sight is drawn,
-	;its arms' gap, length and thickness in pixels, and its colour
+	;(gun-sight)
 	sight :nil +sight_far (n2d 4000) +sight_at +double_6
 	;a hit on the craft: the edges of the view flare red, so many pixels
 	;deep at the hit, fading as the shield's flash does
@@ -204,7 +204,6 @@
 	;and how fast then, a second, the guns' far sooner
 	+laser_cost (n2d 0.06) +laser_pause (n2d 0.25) +laser_back (n2d 0.35)
 	+bomb_cost (n2d 0.34) +bomb_pause +double_1/2 +bomb_back (n2d 0.08)
-	+sight_gap +double_10 +sight_arm (n2d 14) +sight_thick +double_2 +sight_colour (doubles (n2d 0.35) +double_1 (n2d 0.55))
 	;each turret's state, alive, when it last fired, seconds, and how hot
 	turret_state :nil
 	;the catwalks, ring.inc's (ring-catwalks), each (along top bottom
@@ -1928,22 +1927,6 @@
 				(list (list 'colour +hit_colour) (list 'eye eye) (list 'flare +double_0)) '() lamp_files))
 		bars))
 
-(defun sight-draws (view eye right up forward pixel)
-	; (sight-draws view eye right up forward pixel) -> draws
-	;the sight where the pointer is, four arms round a gap, the same size
-	;in pixels wherever it is
-	(defq out (list) mid (nums-add eye (nums-scale (first sight) +sight_at)) k (* +sight_at pixel)
-		len (* k +sight_arm) th (* k +sight_thick +double_1/2) from (* k (+ +sight_gap +sight_arm)))
-	(each (lambda ((ax side))
-			(defq z (nums-scale ax (* side len)) start (nums-add mid (nums-scale ax (* side from)))
-				x (if (eql ax right) (nums-scale up th) (nums-scale right th))
-				y (nums-scale forward (if (eql ax right) (neg th) th)))
-			(if (< side +double_0) (setq y (nums-scale y +double_-1)))
-			(push out (list +mesh_bolt (list (list 'model (mat4x4-axes x y z start)) (list 'lens view))
-				(list (list 'colour +sight_colour) (list 'eye eye)) '() +bolt_files)))
-		(list (list right +double_1) (list right +double_-1) (list up +double_1) (list up +double_-1)))
-	out)
-
 (defun fight (near craft way up eye right seconds dt)
 	; (fight near craft way up eye right seconds dt)
 	;the turrets near that are alive fire at the craft as it comes, each so
@@ -2298,7 +2281,7 @@
 	(setq sight (and (nql mode :auto) stick
 		(sight-of eye (vec-norm (nums-add forward (nums-add (nums-scale right (* (first stick) spread_x))
 			(nums-scale up (* (second stick) +spread_y))))))))
-	(if sight (setq draws (cat draws (sight-draws view eye right up forward pixel))))
+	(if sight (setq draws (cat draws (gun-sight (first sight) +mesh_bolt +bolt_files view eye right up forward pixel +sight_at))))
 	(setq draws (cat draws (port-mark-draws view eye right up forward pixel (/ (n2d (- now began)) +second))))
 	(and (> shield +double_0) (setq draws (cat draws (hit-draws view eye right up forward pixel spread_x))))
 	(setq draws (cat draws (charge-bars (list (get :level laser_charge) (get :level bomb_charge)) +mesh_bolt +bar_files

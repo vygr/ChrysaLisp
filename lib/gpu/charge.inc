@@ -1,6 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; the charge of a gun, what limits how fast it fires, and the gauges of
-; a pair of them
+; the charge of a gun, what limits how fast it fires, the gauges of a
+; pair of them, and the sight they are aimed by
 ;
 ; A gun's charge is 0 to 1: a shot takes so much of it, and it comes back
 ; only once the gun has been still a while, so held down it is soon
@@ -20,6 +20,9 @@
 ;	(. render :mesh +mesh_bar (bolt-verts) (first +bar_files))
 ;	(charge-bars (list (get :level bolts) (get :level missiles)) +mesh_bar
 ;		+bar_files lens eye right up forward pixel spread_x spread_y at)
+;
+; (gun-sight) is the mark on the view of where a shot goes, four arms
+; round a gap, the same size in pixels wherever it is, of the same box.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
@@ -36,6 +39,9 @@
 	+bar_long (n2d 0.3) +bar_thick (n2d 7) +bar_in (n2d 18)
 	+bar_red (doubles +double_1 (n2d 0.1) (n2d 0.05)) +bar_amber (doubles +double_1 (n2d 0.6) (n2d 0.05))
 	+bar_green (doubles (n2d 0.15) +double_1 (n2d 0.25)) +bar_spent (doubles (n2d 0.07) (n2d 0.07) (n2d 0.09))
+	;a sight's arms, how far from its middle they begin, how long and how
+	;thick, pixels, and its colour
+	+sight_gap +double_10 +sight_arm (n2d 14) +sight_thick +double_2 +sight_colour (doubles (n2d 0.35) +double_1 (n2d 0.55))
 	;a gun not fired yet last was so long ago
 	+charge_never (n2d -1000))
 
@@ -94,7 +100,25 @@
 		levels (list +double_-1 +double_1))
 	out)
 
+(defun gun-sight (way mesh files lens eye right up forward pixel at)
+	; (gun-sight way mesh files lens eye right up forward pixel at) -> draws
+	;a sight on the view where a way from the eye goes, at times the way in
+	;front of it, so a way one long ahead, not of length one, keeps it as
+	;far ahead at the view's edges; pixel how big one is at 1 from the eye;
+	;files lib/gpu/bolts.inc's, and the mesh its box
+	(defq out (list) mid (nums-add eye (nums-scale way at)) k (* at pixel)
+		len (* k +sight_arm) th (* k +sight_thick +double_1/2) from (* k (+ +sight_gap +sight_arm)))
+	(each (lambda ((ax side))
+			(defq z (nums-scale ax (* side len)) start (nums-add mid (nums-scale ax (* side from)))
+				x (if (eql ax right) (nums-scale up th) (nums-scale right th))
+				y (nums-scale forward (if (eql ax right) (neg th) th)))
+			(if (< side +double_0) (setq y (nums-scale y +double_-1)))
+			(push out (list mesh (list (list 'model (mat4x4-axes x y z start)) (list 'lens lens))
+				(list (list 'colour +sight_colour) (list 'eye eye)) '() files)))
+		(list (list right +double_1) (list right +double_-1) (list up +double_1) (list up +double_-1)))
+	out)
+
 ;module
-(export-symbols '(charge-bars +bar_files +bar_reversed_files))
+(export-symbols '(charge-bars gun-sight +bar_files +bar_reversed_files +sight_thick))
 (export-classes '(Charge))
 (env-pop)

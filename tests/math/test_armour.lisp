@@ -46,15 +46,22 @@
 (bind '(ta_lo1 ta_hi1) (city-tile-box 1))
 (assert-true "tiles side by side meet" (= (first ta_hi0) (first ta_lo1)))
 
-;the badlands all face up, and meet the city's edge at the road's height
-(defq ta_b (city-badlands ta_seed) ta_bd (nums-convert ta_b (doubles)) ta_off 0)
-(assert-eq "the badlands face up" 0 (ta-wrong ta_b (doubles +double_0 +double_1 +double_0)))
+;the rim, the outer half of the road round the city, its kerb and its
+;pavement, and the badlands from its edge: each face turned right, the
+;badlands level with the road where they begin, and none of them inside it
+(defq ta_b (city-badlands ta_plan) ta_bd (nums-convert ta_b (doubles)) ta_off 0 ta_in 0 ta_edge (list +double_0 +double_0 +double_0 +double_0))
+(assert-eq "the rim and the badlands face the way their normals say" 0 (ta-wrong ta_b :nil))
 (each! (lambda ()
-		(defq i (* (!) 12) x (elem-get ta_bd i) z (elem-get ta_bd (+ i 2)))
-		(and (or (= (abs x) +city_half) (= (abs z) +city_half)) (<= (abs x) +city_half) (<= (abs z) +city_half)
-			(/= (elem-get ta_bd (inc i)) +double_0) (++ ta_off)))
+		(defq i (* (!) 12) x (elem-get ta_bd i) z (elem-get ta_bd (+ i 2)) far (max (abs x) (abs z)) kind (elem-get ta_bd (+ i 7)))
+		(when (= kind +kind_bad)
+			(if (< far +rim_out) (++ ta_in))
+			(and (= far +rim_out) (/= (elem-get ta_bd (inc i)) +double_0) (++ ta_off)))
+		;how far the road and its pavement come, each side
+		(if (< kind +double_4) (setq ta_edge (map (const max) ta_edge (list x (neg x) z (neg z))))))
 	'() 0 (/ (length ta_bd) 12))
-(assert-eq "the badlands meet the city's edge level" 0 ta_off)
+(assert-eq "the badlands begin level" 0 ta_off)
+(assert-eq "no badlands over the road" 0 ta_in)
+(assert-true "the road round the city is whole, to its far pavement" (every (# (= %0 +rim_out)) ta_edge))
 
 ;a building of each kind made into its tree of sub-objects, its details
 ;with it, as a child of the farm makes it, (parts-building), with only

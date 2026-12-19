@@ -997,7 +997,7 @@
 		(each (lambda (up)
 				(when (eql (elem-get up 7) d)
 					(bind '(up_perim up_floors up_wcells &ignore) up)
-					(if (some (# (/= %0 -1)) (slice up_wcells 0 up_perim))
+					(if (some! (# (/= %0 -1)) (list up_wcells) :nil 0 up_perim)
 						(setq extra (+ extra up_floors) top floors))))
 			(get :masses this))
 		(defq j -1)
@@ -1075,8 +1075,8 @@
 						(when (<= long (min ni nj))
 							(times n
 								(defq from (* (!) apart) to (+ from (* (dec long) along)))
-								(when (and (= (elem-get ends from) 0) (= (elem-get ends to) 0)
-										(some! (lambda () (/= (elem-get bcells (+ at from (* (!) along))) -1)) '() :t 0 long))
+								(and (= (elem-get ends from) 0) (= (elem-get ends to) 0)
+										(some! (lambda () (/= (elem-get bcells (+ at from (* (!) along))) -1)) '() :t 0 long)
 									(times long
 										(defq c (+ from (* (!) along)))
 										(when (/= (elem-get got c) 0)
@@ -1119,7 +1119,7 @@
 			(bind '(perim floors & & ni nj d low &ignore) mass)
 			(defq walls (* perim floors) n (* ni nj))
 			(. reach :erase (- -1 d))
-			(if (and low (>= low 0)) (. reach :erase (- -1 low)))
+			(and low (>= low 0) (. reach :erase (- -1 low)))
 			(unless (. seen :find d)
 				(. seen :insert d)
 				(each (lambda (up) (when (eql (elem-get up 7) d) (drop (elem-get up 6) 0 0) (drop (elem-get up 6) 0 1) (. reach :erase (- -1 (elem-get up 6))))) masses))
@@ -1275,7 +1275,7 @@
 	(wreck-gone this thing rec)
 	(defq room (- +moving_most (length (get :moving this))) n (length parts))
 	;few are the caller's to have made room for
-	(when (and few (< (setq room few) n))
+	(and few (< (setq room few) n)
 		(setq parts (filter (lambda (&) (/= (/ (* (!) room) n) (/ (* (inc (!)) room) n))) parts)))
 	(if (< room (length parts))
 		(push (get :dusted this) (list p (reduce max (elem-get rec +rec_dims)) v :nil (if storey (list (elem-get rec +rec_dims) q)))))
@@ -1633,7 +1633,7 @@
 							(elem-set clump 7 :nil)
 							(setq far (+ dy (wreck-gap this lows dy))))
 						(setq vel (+ vel (* (neg (second +gravity)) dt)) dy (+ dy (* vel dt)))
-						(if (and (>= dy far) (> (defq more (wreck-gap this lows far)) (const (n2d 0.3)))) (setq far (+ far more)))
+						(and (>= dy far) (> (defq more (wreck-gap this lows far)) (const (n2d 0.3))) (setq far (+ far more)))
 						(elem-set clump 0 (min dy far)) (elem-set clump 1 vel) (elem-set clump 2 far)
 						(if (>= dy far) (wreck-landed this clump) (push (get :clumps this) clump)))))
 			clumps)))
@@ -1671,7 +1671,7 @@
 					(cond
 						((nempty? by) (. on :insert o by) (push (get :fresh this) o))
 						(:t (. on :erase o)
-							(if (and rec (find (elem-get rec +rec_state) '(:still :shake))) (wreck-fall this o rec))))))
+							(and rec (find (elem-get rec +rec_state) '(:still :shake)) (wreck-fall this o rec))))))
 			got)
 		(task-slice)))
 
@@ -1730,7 +1730,7 @@
 		(bind '(perim floors wcells & & & d &ignore) m)
 		(defq h (if (< low floors) (elem-get wcells (* low perim)) -1))
 		;one whole opened first into its storeys
-		(if (and (/= h -1) (= (first (defq rec (elem-get recs h))) 6)) (wreck-open this h rec))
+		(and (/= h -1) (= (first (defq rec (elem-get recs h))) 6) (wreck-open this h rec))
 		(defq m1 (wreck-cut this m low isle))
 		(each! (lambda (box) (if box (push bands (list (second (first box)) (second (second box)) m1 (!)))))
 			(list (elem-get (elem-get (get :details this) d) 20)) low floors)
@@ -1810,7 +1810,7 @@
 		(each (# (if (eql (elem-get %0 4) isle) (elem-set %0 4 isle1))) (get :isles this))
 		;and what lies on it rides it, (wreck-clump)
 		(defq low (- (first (last over)) +double_1/2))
-		(each (# (if (and (eql (elem-get %0 7) isle) (> (second (first (elem-get %0 6))) low)) (elem-set %0 7 isle1))) (get :clumps this))
+		(each (# (and (eql (elem-get %0 7) isle) (> (second (first (elem-get %0 6))) low) (elem-set %0 7 isle1))) (get :clumps this))
 		(push (get :isles this) isle1)))
 
 (defun wreck-isle-box (this isle band)
@@ -1874,7 +1874,7 @@
 		(def this :isles (filter (lambda (isle)
 				(bind '(dy vel front bands under) isle)
 				;one cut from another falls on its top, or on its pile
-				(if under (setq front (max front (elem-get under 2)
+				(if under (setq front (max front (third under)
 					(if (nempty? (elem-get under 3)) (- (second (first (elem-get under 3))) (first under)) front))))
 				(setq vel (+ vel (* (neg (second +gravity)) dt)) dy (+ dy (* vel dt)))
 				(elem-set isle 0 dy) (elem-set isle 1 vel)
@@ -2004,6 +2004,28 @@
 			(each (lambda (ax bx) (wreck-tile world plan ax az bx bz off)) (slice cx 0 -2) (rest cx)))
 		(slice cz 0 -2) (rest cz)))
 
+(defun wreck-land-rim (world plan bi bj x0 z0 x3 z3 xs zs)
+	; (wreck-land-rim world plan bi bj x0 z0 x3 z3 xs zs)
+	;the rim of the city outside a block at its edge, (city-rim), in the
+	;world: the outer half of the road at the ground, its pavement a kerb up,
+	;those across x out to the corners
+	(defq end (const (dec +blocks)) west (= bi 0) east (= bi end)
+		xs (cat (list (neg +rim_out) (neg +rim_kerb)) xs (list +rim_kerb +rim_out))
+		zs (cat (list (neg +rim_out) (neg +rim_kerb)) zs (list +rim_kerb +rim_out)))
+	(when west
+		(wreck-tiles world plan xs zs (neg +rim_kerb) z0 x0 z3 +double_0)
+		(wreck-tiles world plan xs zs (neg +rim_out) z0 (neg +rim_kerb) z3 +kerb))
+	(when east
+		(wreck-tiles world plan xs zs x3 z0 +rim_kerb z3 +double_0)
+		(wreck-tiles world plan xs zs +rim_kerb z0 +rim_out z3 +kerb))
+	(defq from (if west (neg +rim_out) x0) to (if east +rim_out x3))
+	(when (= bj 0)
+		(wreck-tiles world plan xs zs from (neg +rim_kerb) to z0 +double_0)
+		(wreck-tiles world plan xs zs from (neg +rim_out) to (neg +rim_kerb) +kerb))
+	(when (= bj end)
+		(wreck-tiles world plan xs zs from z3 to +rim_kerb +double_0)
+		(wreck-tiles world plan xs zs from +rim_kerb to +rim_out +kerb)))
+
 (defun wreck-land-block (this plan bi bj)
 	; (wreck-land-block this plan bi bj)
 	;block bi bj's ground in the world, as city.inc draws it: half of each
@@ -2020,7 +2042,8 @@
 	(wreck-tiles world plan xs zs x2 z0 x3 z3 +double_0)
 	(wreck-tiles world plan xs zs x1 z0 x2 z1 +double_0)
 	(wreck-tiles world plan xs zs x1 z2 x2 z3 +double_0)
-	(wreck-tiles world plan xs zs x1 z1 x2 z2 +kerb))
+	(wreck-tiles world plan xs zs x1 z1 x2 z2 +kerb)
+	(if (or (= bi 0) (= bj 0) (= bi (dec +blocks)) (= bj (dec +blocks))) (wreck-land-rim world plan bi bj x0 z0 x3 z3 xs zs)))
 
 (defun wreck-land (this plan x0 z0 x1 z1)
 	; (wreck-land this plan x0 z0 x1 z1)
@@ -2494,10 +2517,11 @@
 						(> (reduce max (elem-get rec +rec_dims)) +kindle_least)))
 				(. (get :world this) :near at r +type_part))
 			all (length got) n (min n all))
-		(map (lambda (&)
-				(defq thing (first (elem-get got (/ (* (!) all) n))))
-				(list (cat (. mover :place thing)) (list thing (elem-get recs thing))))
-			(slice got 0 n)))
+		(if (= n 0) (list)
+			(map! (lambda ()
+					(defq thing (first (elem-get got (/ (* (!) all) n))))
+					(list (cat (. mover :place thing)) (list thing (elem-get recs thing))))
+				'() 0 n)))
 
 	(defmethod :burning (key)
 		; (. wreck :burning key) -> :nil | (at rests)
@@ -2816,7 +2840,7 @@
 				(bind '(& keys & & & & & meshes dirty &ignore) det)
 				;an island's, (wreck-drop), as far down as it has fallen
 				(defq drop (if isle (first isle) +double_0) box (elem-get det 21) fl (elem-get det 22) fm (elem-get det 23))
-				(if (and isle box) (setq box (map (# (nums-sub %0 (doubles +double_0 drop +double_0))) box)))
+				(and isle box (setq box (map (# (nums-sub %0 (doubles +double_0 drop +double_0))) box)))
 				(each (lambda (key)
 						(defq k (!))
 						(when (elem-get dirty k)
@@ -2830,7 +2854,7 @@
 					(elem-set fm 1 :nil))
 				(if (first fm) (push out (list (shape (elem-get keys (third fm))) (first fm) :t box drop)))
 				;all of it crushed, never drawn again
-				(if (and isle (empty? (elem-get isle 3))) (elem-set det 24 :done)))
+				(and isle (empty? (elem-get isle 3)) (elem-set det 24 :done)))
 				(task-slice))
 			(get :details this))
 		;the rubble's, each buffer made again as it changes

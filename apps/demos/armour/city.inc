@@ -27,8 +27,9 @@
 ;
 ; The ground is not quite flat, (city-height): it rises and falls a few
 ; metres over some hundreds, waves of the seed's, and eases level over the
-; last blocks to the city's edge, where the badlands begin. Every face
-; follows it, cut at the same lines across a column of blocks and a row,
+; last blocks to the city's edge. That is the middle of the road round it,
+; whose outer half, its kerb and its pavement are the rim, (city-rim), and
+; the badlands begin where that ends, +rim_out. Every face follows it, cut at the same lines across a column of blocks and a row,
 ; (city-cuts), so the faces either side of an edge meet corner to corner.
 ;
 ; A corner is where it is, 1, its normal and its marks, five, the
@@ -49,6 +50,10 @@
 ;junction its approach is marked
 (defq +blocks 10 +block (n2d 128) +city_half (n2d 640) +tile_blocks 5 +tiles 2
 	+lane (n2d 3.5) +avenue_every 4 +kerb (n2d 0.15) +pavement +double_4 +approach (n2d 12))
+
+;the rim of the city, outside the middle of the road round it, which has two
+;lanes: its kerb, and where its pavement ends and the badlands begin
+(defq +rim_kerb (+ +city_half +lane) +rim_out (+ +rim_kerb +pavement))
 
 ;the kinds of ground, as the shaders know them
 (defq +kind_road +double_0 +kind_junction +double_1 +kind_kerb +double_2 +kind_pave +double_3
@@ -329,14 +334,68 @@
 		((< r +double_2) (* +three_tenths (sin (* (- r +double_1) +double_pi))))
 		(+double_0)))))
 
-(defun city-badlands (seed)
-	; (city-badlands seed) -> floats
-	;the badlands round the city, four sides each a grid from the city's
-	;edge out to +bad_far, its rows bunched to the edge, each side's ends
+(defun city-rim (s plan)
+	; (city-rim s plan)
+	;the rim into the solid s: the outer half of the road round the city, a
+	;junction's where a road meets it, then its kerb and its pavement and
+	;the drop from that to the badlands, cut as the blocks inside are; and
+	;the four corners
+	(bind '(lanes_x lanes_z &ignore) plan)
+	(defq kind :nil marks (lambda (x z) (doubles kind x z +double_0 +double_0))
+		way (lambda (along out) (if (= along 0) (doubles +double_0 +double_0 out) (doubles out +double_0 +double_0))))
+	(each (lambda ((along side))
+			(defq lines (if (= along 0) lanes_x lanes_z) mid (* side +city_half) lanes 2
+				across (map (# (* side %0)) (if (> side +double_0) (list +city_half +rim_kerb +rim_out) (list +rim_out +rim_kerb +city_half)))
+				;a face from a0 to a1 along it, and from c0 to c1 out
+				strip (lambda (a0 a1 c0 c1 rise mark)
+					(defq lo (min (* side c0) (* side c1)) hi (max (* side c0) (* side c1)))
+					(if (= along 0) (city-drape s plan cuts across a0 lo a1 hi rise mark)
+						(city-drape s plan across cuts lo a0 hi a1 rise mark)))
+				road-marks (lambda (x z)
+					(defq a (if (= along 0) x z))
+					(doubles +kind_road a (- (if (= along 0) z x) mid) (n2d lanes) (min (- a r0) (- r1 a)))))
+			(each! (lambda (w e)
+					(defq b0 (first (city-block-at (!) 0)) b1 (+ b0 +block)
+						cuts (city-cuts b0 w e) r0 (+ b0 (city-half-road w)) r1 (- b1 (city-half-road e)))
+					(setq kind +kind_junction)
+					(strip b0 r0 +city_half +rim_kerb +double_0 marks)
+					(strip r1 b1 +city_half +rim_kerb +double_0 marks)
+					(strip r0 r1 +city_half +rim_kerb +double_0 road-marks)
+					(setq kind +kind_pave)
+					(strip b0 b1 +rim_kerb +rim_out +kerb marks)
+					(city-kerb s plan cuts along (* side +rim_kerb) b0 b1 (way along (neg side)))
+					(city-kerb s plan cuts along (* side +rim_out) b0 b1 (way along side)))
+				(list lines (rest lines)) 0 +blocks))
+		(list (list 0 +double_-1) (list 0 +double_1) (list 1 +double_-1) (list 1 +double_1)))
+	;a corner: the junction's quarter outside, the pavement round it, its
+	;kerb in, and the drop out
+	(each (lambda ((sx sz))
+			(defq in_x (* sx +city_half) kerb_x (* sx +rim_kerb) out_x (* sx +rim_out)
+				in_z (* sz +city_half) kerb_z (* sz +rim_kerb) out_z (* sz +rim_out)
+				span (lambda (a b) (list (min a b) (max a b)))
+				patch (lambda (xa za xb zb rise)
+					(bind '(x0 x1) (span xa xb)) (bind '(z0 z1) (span za zb))
+					(city-drape s plan (list x0 x1) (list z0 z1) x0 z0 x1 z1 rise marks))
+				edge (lambda (along at a b out)
+					(bind '(lo hi) (span a b))
+					(city-kerb s plan (list lo hi) along at lo hi (way along out))))
+			(setq kind +kind_junction)
+			(patch in_x in_z kerb_x kerb_z +double_0)
+			(setq kind +kind_pave)
+			(patch kerb_x in_z out_x kerb_z +kerb)
+			(patch in_x kerb_z out_x out_z +kerb)
+			(edge 1 kerb_x in_z kerb_z (neg sx)) (edge 0 kerb_z in_x kerb_x (neg sz))
+			(edge 1 out_x in_z out_z sx) (edge 0 out_z in_x out_x sz))
+		(list (list +double_-1 +double_-1) (list +double_1 +double_-1) (list +double_-1 +double_1) (list +double_1 +double_1))))
+
+(defun city-badlands (plan)
+	; (city-badlands plan) -> floats
+	;the rim of the city, (city-rim), and the badlands round it, four
+	;sides each a grid from the rim's edge out to +bad_far, its rows bunched to the edge, each side's ends
 	;its neighbours', so they meet; each corner's normal of the heights
 	;either side of it
-	(defq out (cap (* 4 +bad_along +bad_out 72) (doubles))
-		half_at (lambda (r) (+ +city_half (* (- +bad_far +city_half) (pow r +bad_bunch))))
+	(defq seed (last plan) rim (solid-make) out (cap (* 4 +bad_along +bad_out 72) (doubles))
+		half_at (lambda (r) (+ +rim_out (* (const (- +bad_far +rim_out)) (pow r +bad_bunch))))
 		at (lambda (side s r)
 			(defq hh (half_at r) a (* s hh))
 			(case side
@@ -369,7 +428,8 @@
 							(list a b c) (list a c b))))
 				'((0 1 2) (0 2 3))))
 		'() 0 (* 4 +bad_along +bad_out))
-	(nums-convert out (floats)))
+	(city-rim rim plan)
+	(nums-convert (cat (solid-verts rim) out) (floats)))
 
 ;module
 (export-symbols '(city-place place-sets city-out city-plan city-height city-ground city-block-at city-half-road city-cuts city-quad city-tile city-tile-box city-bad-height city-badlands))

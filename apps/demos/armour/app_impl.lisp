@@ -48,7 +48,9 @@
 	(enum main tip task reply way_task way_reply music music_song music_tick timer))
 
 ;the frame's sizes, the min and max buttons
-(defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
+(defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480)
+	;a share of the CPU's rungs, cpu_rungs
+	+rung_third (n2d 0.35))
 
 (defq +timer_rate (/ 1000000 60)
 	;how many times what this task took over a frame till the next, so it
@@ -165,8 +167,10 @@
 	unit_sun_files (list (cat *app_root* "mech_sun.shader") "lib/gpu/shaders/sun_depth.shader")
 	+unit_meshes 30000000 +unit_crowd ''((:mech 0 3) (:mech 1 2) (:mech 2 1) (:tank 3 14)) +unit_clear (n2d 200) +unit_nearest (n2d 125) +unit_by (n2d 200) +unit_behind (n2d 90)
 	;how bright a mech's beam is as it looks about, and held on the walker,
-	;and how far it reaches, by its design
-	+beacon_bright (n2d 2.5) +beacon_held (n2d 1.5) *beacon_reach* (map (const n2d) '(10 15 20))
+	;and how far it reaches, by its design; and how much of all that, and
+	;of the walker's own light, there is by day, all of it by night, or
+	;they drown the sun and the shade
+	+beacon_day +double_1/10 +beacon_bright (n2d 2.5) +beacon_held (n2d 1.5) *beacon_reach* (map (const n2d) '(10 15 20))
 	;the walker's own light, which reaches furthest and is always one of
 	;those drawn, how bright, white, how fast it turns, and where it is
 	;from the eye
@@ -197,6 +201,9 @@
 	clang_sounds :nil burst_sounds :nil +clang_files ''("media/sounds/explosions/small_1.wav" "media/sounds/explosions/small_2.wav" "media/sounds/explosions/small_3.wav"
 		"media/sounds/explosions/small_4.wav" "media/sounds/explosions/small_5.wav")
 	+burst_files ''("media/sounds/explosions/big_1.wav" "media/sounds/explosions/big_2.wav" "media/sounds/explosions/big_3.wav")
+	;one hurt past this is on fire as well, how big, by its design, and
+	;how long that lasts if it does
+	+hurt_burns (n2d 0.65) *unit_flame* (map (const n2d) '(1.4 2.0 3.0 2.4)) +unit_burns (n2d 600)
 	;one hurt past this smokes, puffs a second at most, so big; those blown
 	;up to come again, (at kind design squad), and how long after; how many
 	;have been
@@ -254,7 +261,7 @@
 	;share of the furthest, and how many at most a frame; rung 0 all of them, the last
 	;the least, a slow machine's, to be tuned
 	cpu_rungs (list (list +double_1 10 +double_1 4) (list (const (n2d 0.65)) 6 (const (n2d 0.75)) 4)
-		(list (const (n2d 0.35)) 3 +double_1/2 8) (list +double_1/5 1 (const (n2d 0.35)) 8))
+		(list +rung_third 3 +double_1/2 8) (list +double_1/5 1 +rung_third 8))
 	music :nil music_on :t
 	*config* :nil +config_version 101 +config_file (cat (get :home *env*) "armour.tre")
 	;what is shot down, wreck.inc: its parts' shaders, as seen and in the
@@ -924,14 +931,14 @@
 	(defq most (* +body_turn dt))
 	(setq body (angle-near (+ body (max (neg most) (min most (* to_yaw +body_follow dt)))))
 		pitch (max +look_down (min +look_up (+ pitch (max (neg most) (min most (* to_pitch +body_follow dt)))))))
-	;turned too far from the legs, the body held and the legs stepping round
-	;to follow
+	;turned too far from the legs by the arrow keys, the body held and the
+	;legs stepping round to follow; the autopilot's keep to its way, and the
+	;body turns any way round over them
 	(defq twist (angle-near (- body legs)))
-	(when (> (abs twist) +twist_most)
+	(when (and (eql mode :manual) (> (abs twist) +twist_most))
 		(defq over (if (> twist +double_0) (- twist +twist_most) (+ twist +twist_most)))
 		(setq body (angle-near (- body over)))
-		(unless (eql mode :manual) (setq legs (angle-near (+ legs (* over +double_1/2)))))
-		(if (eql mode :manual) (setq legs (angle-near (+ legs (* (if (> twist +double_0) +leg_turn (neg +leg_turn)) dt)))))))
+		(setq legs (angle-near (+ legs (* (if (> twist +double_0) +leg_turn (neg +leg_turn)) dt))))))
 
 (defun day-now (seconds)
 	; (day-now seconds)
@@ -1055,6 +1062,13 @@
 	;place on the ground are, (. wreck :posts)
 	(. wreck :posts (doubles x (+ (city-height plan x z) +double_2) z) r))
 
+(defun aim-way ()
+	; (aim-way) -> doubles
+	;the way from the eye a shot is aimed along, one long ahead: through the
+	;pointer, or the view's middle if it is off the picture
+	(bind '(across up) (ifn stick (list +double_0 +double_0)))
+	(nums-add aim_way (nums-add (nums-scale aim_right (* across aim_wide)) (nums-scale aim_up (* up +spread_y)))))
+
 (defun fire (&optional missile)
 	;a bolt, or a missile, from the next gun, at what is under the pointer,
 	;or the view's middle if it is off the picture, as far as a shot
@@ -1064,8 +1078,7 @@
 	(defq seconds (/ (n2d (- (pii-time) began)) +second) charge (if missile missile_charge bolt_charge))
 	(when (and walking aim_eye (. charge :ready? seconds))
 		(. charge :spend seconds)
-		(bind '(across up) (ifn stick (list +double_0 +double_0)))
-		(defq way (vec-norm (nums-add aim_way (nums-add (nums-scale aim_right (* across aim_wide)) (nums-scale aim_up (* up +spread_y)))))
+		(defq way (vec-norm (aim-way))
 			hit (aim-at aim_eye way missile) mark (. units :aim aim_eye way (if hit (first hit) +aim_far)) hit (if mark (list (first mark) :nil) hit)
 			to (nums-add aim_eye (nums-scale way (if hit (first hit) +aim_far)))
 			from (nums-sub (nums-add aim_eye (nums-scale aim_right (* (n2d gun) +gun_out))) (nums-scale aim_up +gun_down)))
@@ -1220,7 +1233,9 @@
 		(shards-throw (tail-tone (. unit :tail)) at seconds (many (first +sparks_burst)) (many (second +sparks_burst)) big)
 		(fireball at foot big seconds)
 		(if burst_sounds (hit-heard (elem-get burst_sounds (random (length burst_sounds))) at +burst_heard))
+		;its own fire falls where it was, and burns on there a while; and
 		;sparks of fire thrown out, each a fire where it lands
+		(if (defq fire (get :fire unit)) (elem-set fire 3 (+ (- seconds (third fire)) +fire_long)))
 		(times (n2i (* big +double_4))
 			(defq way (rnd-way))
 			(. fires :add at (rnd-between +fire_big +fire_bigger) (rnd-between +fire_long +fire_longer) seconds :nil
@@ -1243,6 +1258,22 @@
 	(if clang_sounds (hit-heard (elem-get clang_sounds (random (length clang_sounds))) to +clang_heard))
 	;one another's do them no harm
 	(unless foe (unit-hurt unit +double_1 seconds)))
+
+(defun unit-flame (unit)
+	; (unit-flame unit) -> :nil | (at rests)
+	;where one on fire burns, at its top as it goes, till it blows up
+	(if (> (get :life unit) +double_0) (list (nums-sub (. unit :eye) (const (doubles +double_0 +double_1/2 +double_0))) :t)))
+
+(defun unit-burns (unit seconds)
+	;one nearly done for is on fire, lit again if that was let go of for
+	;others
+	(and (> (n2d (get :hurt unit)) +hurt_burns) (nand (defq fire (get :fire unit)) (find fire (get :all fires)))
+		(progn (. fires :add (first (unit-flame unit)) (elem-get *unit_flame* (get :design unit)) +unit_burns seconds unit)
+			(def unit :fire (last (get :all fires))))))
+
+(defun fires-stamp (at)
+	;the fires about a place stamped out, but a machine's own
+	(. fires :douse at +fire_stamped (const env?)))
 
 (defun unit-smokes (unit dt seconds)
 	;one hurt smokes, the more the worse it is
@@ -1355,7 +1386,7 @@
 			(landed
 				(bind '(side at) landed)
 				(. wreck :crush (nums-add at (const (doubles +double_0 +double_1 +double_0))) +unit_crush)
-				(. fires :douse at +fire_stamped)
+				(fires-stamp at)
 				;a brawler goes through trees and lamps, felling them
 				(if (= (get :design unit) 2) (. wreck :fell (nums-add at (const (doubles +double_0 +double_2 +double_0))) +unit_fells
 					(doubles (sin (get :yaw unit)) +double_0 (neg (cos (get :yaw unit))))))
@@ -1365,7 +1396,7 @@
 					(def unit :crushed (get :gone unit))
 					(. wreck :crush (doubles (+ ux (* +double_3 (sin (get :yaw unit)))) (+ (ground ux uz) +double_1) (- uz (* +double_3 (cos (get :yaw unit))))) +double_2))
 				(if (num? track_sound) (tank-heard unit seconds))))))
-	(. units :each (# (unit-smokes %0 dt seconds)))
+	(. units :each (# (unit-smokes %0 dt seconds) (unit-burns %0 seconds)))
 	(. units :each (# (unit-fires %0 seconds)))
 	(if (> (- seconds struck_at) +armour_rest) (setq armour (min +armour_full (+ armour (* +armour_mend dt)))))
 	(and walker_mortal (<= armour +double_0) (walker-falls seconds))
@@ -1422,7 +1453,7 @@
 	;to rest, one with nothing under it out, falling to the rubble next
 	;below or the ground to catch there, so none is seen in the air but as
 	;a spark, its embers behind it
-	(. fires :step seconds dt (lambda (key) (. wreck :burning key))
+	(. fires :step seconds dt (lambda (key) (if (env? key) (unit-flame key) (. wreck :burning key)))
 		(lambda (at)
 			(cond
 				((nempty? (defq on (. wreck :kindle at +fire_on 1))) (first on))
@@ -1436,7 +1467,7 @@
 	;grains of the rubble's recording from the blast's side, the quieter
 	;the further off; none if quiet; a missile's reaches further
 	(defq broke (. wreck :blast to reaches))
-	(if quiet (. fires :douse to +fire_stamped) (fires-light to reaches))
+	(if quiet (fires-stamp to) (fires-light to reaches))
 	;the ground under it marked, burnt, strewn and dug, if it is near
 	(unless quiet
 		(defq high (- (second to) (city-height plan (first to) (third to))))
@@ -1615,7 +1646,7 @@
 		fx (+ wx (* (cos legs) side)) fz (+ wz (* (sin legs) side))
 		at (doubles fx (+ (city-height plan fx fz) +foot_high) fz) n (. wreck :crush at +foot_crush))
 	;and any fire there stamped out
-	(. fires :douse at +fire_stamped)
+	(fires-stamp at)
 	(and crush_sounds (> n 0)
 		(audio-play-rpc (elem-get crush_sounds (random (length crush_sounds)))
 			(if (odd? step_said) (neg +step_pan) +step_pan) (min +crush_most (+ +crush_loud (* +crush_more (n2d n)))))))
@@ -1704,14 +1735,14 @@
 	;the beacons, lib/gpu/lights.inc, on by day and night: the walker's own,
 	;white, turning over its cockpit as theirs do, and the three mechs'
 	;nearest
-	(defq out (list) a (* seconds +own_spin))
+	(defq out (list) a (* seconds +own_spin) dim (+ +beacon_day (* night (const (- +double_1 +beacon_day)))))
 	(. units :each (lambda (unit)
 		(when (defq lamp (. unit :beacon))
 			(defq held (get :was_sure unit))
-			(push out (push (light-of eye (first lamp) (if held +beacon_held +beacon_bright)
+			(push out (push (light-of eye (first lamp) (* dim (if held +beacon_held +beacon_bright))
 					(nums-scale (vec-norm (second lamp)) (elem-get *beacon_reach* (get :design unit))))
 				(if held +seen_colour +scan_colour))))))
-	(beacons-vals (cat (list (push (light-of eye (nums-add eye +own_lamp) +own_bright
+	(beacons-vals (cat (list (push (light-of eye (nums-add eye +own_lamp) (* dim +own_bright)
 			(nums-scale (vec-norm (doubles (sin a) +double_-1/4 (neg (cos a)))) +own_reach)) +own_colour))
 		(lights-near out 3))))
 
@@ -1841,7 +1872,9 @@
 	(setq draws (cat draws (bolts-draws view eye pixel seconds)
 		;the guns' gauges, the bolts' from the left, the missiles' the right
 		(charge-bars (list (get :level bolt_charge) (get :level missile_charge)) +mesh_bar +bar_reversed_files
-			view eye right up forward pixel spread_x +spread_y +bar_at)))
+			view eye right up forward pixel spread_x +spread_y +bar_at)
+		;the sight, where the next shot goes, (fire), whoever walks
+		(gun-sight (aim-way) +mesh_bolt +bolt_reversed_files view eye right up forward pixel +bar_at)))
 	;what is seen through, the dust, over what is behind it, so after the
 	;sky: it hides nothing, and a sky drawn after it would cover it
 	(defq spot_vals (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +dust_pixels))
