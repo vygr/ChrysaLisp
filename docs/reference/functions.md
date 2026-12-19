@@ -1215,6 +1215,46 @@ the Amiga's period of a note, 0 C-0 and on, and so many 128ths more, 64
 times libxmp's, 13696 at C-0
 ```
 
+### arc-at
+
+```code
+(arc-at from vel pull t) -> doubles
+
+where one launched from a place is after t seconds, pull :nil if
+straight
+```
+
+### arc-to
+
+```code
+(arc-to from to speed [pull far]) -> (vel took)
+
+the flight from a place to another, how fast it is launched and how
+long it takes: straight at a speed, or lobbed if pulled all the way by
+pull, a velocity a second, launched so it lands there, the further the
+higher; as long in the air as that is far, faster beyond far, if
+given, by the root of how much further, so one sent a long way is not
+lobbed too high nor long
+```
+
+### arc-trail
+
+```code
+(arc-trail from vel pull t dt seconds long apart most size) -> pieces
+
+the specks its motor leaves in the last dt of the t it has flown,
+behind its tail, long from its nose, so far apart back along its arc,
+no more than most, each born as it was there, so big
+```
+
+### arc-vel
+
+```code
+(arc-vel vel pull t) -> doubles
+
+how fast it goes then
+```
+
 ### array?
 
 ```code

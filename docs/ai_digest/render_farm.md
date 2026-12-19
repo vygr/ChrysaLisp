@@ -586,9 +586,9 @@ shape by the vertex shader on the CPU.
 
 ### Bolts, missiles and their light
 
-`lib/gpu/bolts.inc` is what a game's guns fire, Trench's made the
-library's: glowing streaks, white hot at the head, and missiles, white hot
-at the tail. Where they fly and what they hit is the app's.
+`lib/gpu/bolts.inc` is what a game's guns fire, Trench's made the library's:
+glowing streaks, white hot at the head, and missiles, white hot at the tail.
+Either flies straight, or lobbed on an arc. What they hit is the app's.
 
 * `(bolt-verts [sides])` is a bolt's mesh, a box, or of any number of
   sides, 3 a triangle, 6 a hexagon; `(missile-verts [sides])` a missile's,
@@ -604,10 +604,20 @@ at the tail. Where they fly and what they hit is the app's.
   `tip` is where it is white hot: 1 its head, -1 its tail, a motor, 0
   nowhere.
 
-* `+trail_files`, `+trail_reversed_files` draw the trail a motor leaves,
-  or a burst of fire, as specks of `lib/gpu/particles.inc`: round, soft
-  edged and seen through, their colour `hot`, `most` how much of what is
-  behind one it hides.
+* `(arc-to from to speed [pull far])` is the flight from a place to another,
+  `(vel took)`, how fast it is launched and how long it takes: straight, or if
+  given `pull`, a velocity a second, lobbed, pulled so all its way and landing
+  there; faster beyond `far` so one sent a long way is not lobbed too high.
+  `(arc-at from vel pull t)` is where it is after `t` seconds, `(arc-vel vel
+  pull t)` how fast it goes, `pull` `:nil` if straight, and `(arc-trail from
+  vel pull t dt seconds long apart most size)` the specks its motor leaves in
+  the last `dt`, pieces for a `Particles`.
+
+* `+trail_files`, `+trail_reversed_files` draw the trail a motor leaves, or a
+  burst of fire, as specks of `lib/gpu/particles.inc`: round, soft edged and
+  seen through, their colour `hot`, `most` how much of what is behind one it
+  hides. Draw them after the sky: what is seen through leaves no depth, so a
+  sky drawn after it covers it.
 
 `lib/gpu/lights.inc` is the light of what comes and goes, bolts, motors and
 flashes, on all an app draws, the nearest eight. `(light-of eye at bright

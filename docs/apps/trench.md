@@ -166,45 +166,42 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   stands, `trench_vertex.shader` moving its own mesh, and a dark stump is
   left.
 
-* Turrets of the seed and the level: on the walls anywhere from 5 m to
-  30 m deep, but under a ledge where the wall over it is set back, and on
-  the floor, flown round as what crosses the trench is; and now and then a
-  battery in a chunk's place, four in a line across the floor or a block
-  of two by two on a wall. A base square to its wall or the floor and a
-  head, `parts/turret_base.shader` and `parts/turret_head.shader`, its
-  sensor's eye red: at rest it looks out and a little back up the trench;
-  from 650 m it turns to the craft, at 50 degrees a second, leading it,
-  and fires only on its mark, within 4 degrees, from 520 m to 70 m, while
-  it can see the craft down the trench, `(ring-sight?)`, its muzzles hot
-  after. The craft fires back, yours with the space bar or a button held,
-  from each wing in turn; on the autopilot at the nearest it can see of
-  the turrets, the catwalks and the targets ahead, a target counted 0.3
-  as far as it is over the lip, 0.8 as far 20 m down or deeper, so it
-  takes the buildings most of the time, and a building counts as near as
-  its hits left of all it takes, and one more, so it finishes those it
-  has hit; the one it last fired at counts nearest of all, so it is
-  finished before any other while it is in sight. A stray rock and a
+* Turrets of the seed and the level: on the walls anywhere from 5 m to 30 m
+  deep, but under a ledge where the wall over it is set back, and on the floor,
+  flown round as what crosses the trench is; and now and then a battery in a
+  chunk's place, four in a line across the floor or a block of two by two on a
+  wall. A base square to its wall or the floor and a head,
+  `parts/turret_base.shader` and `parts/turret_head.shader`, its sensor's eye
+  red: at rest it looks out and a little back up the trench; from 650 m it
+  turns to the craft, at 50 degrees a second, leading it, and fires only on its
+  mark, within 4 degrees, from 520 m to 70 m, while it can see the craft down
+  the trench, `(ring-sight?)`, its muzzles hot after. The craft fires back,
+  yours with the space bar or a button held, from each wing in turn; on the
+  autopilot at the nearest it can see of the turrets, the catwalks and the
+  targets ahead, a target counted 0.3 as far as it is over the lip, 0.8 as far
+  20 m down or deeper, so it takes the buildings most of the time, and a
+  building counts as near as its hits left of all it takes, and one more, so it
+  finishes those it has hit; the one it last fired at counts nearest of all, so
+  it is finished before any other while it is in sight. A stray rock and a
   salvo's bolt it leads, aimed where each will be as the bolt gets there,
-  `(lead-at)`. It saves its charge: under 15 in
-  a hundred it fires only at salvoes' bolts till the charge is back to
-  60, so it fires in bursts; and what is within a bomb's reach of where
-  a bomb is sent, or is kept for one, it leaves to the bomb. A target
-  building with another standing before it on the line to it,
-  `(sight-building)`, is passed over for the next; a green one it paints
-  only from 500 m and while its fire called would be seen landing. A
-  bolt is a streak never thinner than a few pixels, white hot at its
-  head, and the nearest four light what they pass in their own colour,
-  the trench, the ring's face and its buildings, and the nearest four
-  flashes and blasts and bolts of our orbital fire theirs, apart so a
-  bomb's or the fire far off is lit however many bolts fly near,
-  `(bolt-lights)`, `(bolt-colour)`; how they look and light is the
-  library's, `lib/gpu/bolts.inc` and `lib/gpu/lights.inc`; the trench's
-  walls stop them,
-  `(ring-solid?)`, and what crosses it; each flashes where it hits. One
-  that hits a turret's head blows it up, its base left blackened, one on
-  the floor then flown over as low as its base, a flash, and its debris:
-  shards, spinning triangles of bright metal that glint as they turn, and
-  sparks. One that hits the craft flashes its shield.
+  `(lead-at)`. It saves its charge: under 15 in a hundred it fires only at
+  salvoes' bolts till the charge is back to 60, so it fires in bursts; and what
+  is within a bomb's reach of where a bomb is sent, or is kept for one, it
+  leaves to the bomb. A target building with another standing before it on the
+  line to it, `(sight-building)`, is passed over for the next; a green one it
+  paints only from 500 m and while its fire called would be seen landing. A
+  bolt is a streak never thinner than a few pixels, white hot at its head, and
+  the nearest four light what they pass in their own colour, the trench, the
+  ring's face and its buildings, and the nearest four flashes and blasts and
+  bolts of our orbital fire theirs, apart so a bomb's or the fire far off is
+  lit however many bolts fly near, `(bolt-lights)`, `(bolt-colour)`; how they
+  look, light and fly is the library's, `lib/gpu/bolts.inc` and
+  `lib/gpu/lights.inc`; the trench's walls stop them, `(ring-solid?)`, and what
+  crosses it; each flashes where it hits. One that hits a turret's head blows
+  it up, its base left blackened, one on the floor then flown over as low as
+  its base, a flash, and its debris: shards, spinning triangles of bright metal
+  that glint as they turn, and sparks. One that hits the craft flashes its
+  shield.
 
 * Debris, all of it, is two draws, the library's particles,
   `lib/gpu/particles.inc`: every shard flying an instance of the one

@@ -624,6 +624,18 @@ Key points:
 		2026-12-19). An imported shader file has no inputs: the app's own
 		shader has them and passes them to its functions.
 
+	*	**What is seen through is drawn after the sky:** a `(defseen)`
+		pair, dust, fire, a trail, leaves no depth, so a sky drawn after
+		it covers it wherever only sky is behind: Armour's trails were cut
+		off hard at the edges of its buildings so, 2026-12-19. What hides
+		things first, then the sky, then what is seen through.
+
+	*	**A press names its button, a move says by bits what is held:** of
+		`+ev_msg_mouse_buttons`, 1, 2 or 3, 3 the right, when
+		`+ev_msg_mouse_count` is more than 0; of a move, its count 0, the
+		mask, 4 the right; 0 as one is let go. A press tested by bits has
+		the right's 3 as the left's.
+
 	*	**Shaders are tried on the GPU with no window:** `(shader-msl-pair)`
 		of each pair saved as text, and the host's own Metal given it,
 		`newLibraryWithSource`, says what is wrong in it.

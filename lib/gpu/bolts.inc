@@ -13,7 +13,9 @@
 ; a missile, or an engine, go specks of lib/gpu/particles.inc, seen
 ; through, +trail_files, the colour hot and most how much of what is
 ; behind one it hides. In a frame whose depth is reversed, (defreversed),
-; the +..._reversed_files draw them. Where they fly and what they hit is
+; the +..._reversed_files draw them. Either flies to its target straight,
+; or lobbed on an arc that lands there, (arc-to), where it is and how
+; fast (arc-at) and (arc-vel), its trail (arc-trail). What they hit is
 ; the app's.
 ;
 ;	(. render :mesh +mesh_bolt (bolt-verts 3) (first +bolt_files))
@@ -107,7 +109,45 @@
 			(list 'lens lens))
 		(list (list 'colour colour) (list 'eye eye) (list 'tip (ifn tip +double_1))) '() files))
 
+(defun arc-to (from to speed &optional pull far)
+	; (arc-to from to speed [pull far]) -> (vel took)
+	;the flight from a place to another, how fast it is launched and how
+	;long it takes: straight at a speed, or lobbed if pulled all the way by
+	;pull, a velocity a second, launched so it lands there, the further the
+	;higher; as long in the air as that is far, faster beyond far, if
+	;given, by the root of how much further, so one sent a long way is not
+	;lobbed too high nor long
+	(defq way (nums-sub to from) how_far (vec-length way)
+		took (max (const (n2d 0.01)) (/ how_far speed (if far (sqrt (max +double_1 (/ how_far far))) +double_1))))
+	(if pull (setq way (nums-sub way (nums-scale pull (* +double_1/2 took took)))))
+	(list (nums-scale way (/ +double_1 took)) took))
+
+(defun arc-at (from vel pull t)
+	; (arc-at from vel pull t) -> doubles
+	;where one launched from a place is after t seconds, pull :nil if
+	;straight
+	(defq at (nums-add from (nums-scale vel t)))
+	(if pull (nums-add at (nums-scale pull (* +double_1/2 t t))) at))
+
+(defun arc-vel (vel pull t)
+	; (arc-vel vel pull t) -> doubles
+	;how fast it goes then
+	(if pull (nums-add vel (nums-scale pull t)) vel))
+
+(defun arc-trail (from vel pull t dt seconds long apart most size)
+	; (arc-trail from vel pull t dt seconds long apart most size) -> pieces
+	;the specks its motor leaves in the last dt of the t it has flown,
+	;behind its tail, long from its nose, so far apart back along its arc,
+	;no more than most, each born as it was there, so big
+	(defq dt (min dt t) n (max 1 (min most (n2i (/ (* (vec-length (arc-vel vel pull t)) dt) apart)))) back (/ dt (n2d n)) out (list))
+	(times n
+		(defq b (* back (n2d (!))) bt (- t b))
+		(push out (particle-piece (nums-sub (arc-at from vel pull bt) (nums-scale (vec-norm (arc-vel vel pull bt)) long))
+			(const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_0 +double_0 +double_1))
+			+double_0 size (- seconds b))))
+	out)
+
 ;module
 (export-symbols '(+bolt_files +bolt_reversed_files +trail_files +trail_reversed_files))
-(export-symbols '(streak-side bolt-verts missile-verts bolt-draw))
+(export-symbols '(streak-side bolt-verts missile-verts bolt-draw arc-to arc-at arc-vel arc-trail))
 (env-pop)

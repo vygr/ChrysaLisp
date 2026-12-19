@@ -2239,6 +2239,11 @@ CPU of a node that has none.
 
 	*	`(bolt-draw mesh lens eye at way wide long colour files [angle tip]) -> draw`
 
+*	**`arc-to` / `arc-at` / `arc-vel` / `arc-trail`**: The flight of one,
+	straight or lobbed to land on a place, and the specks its motor leaves.
+
+	*	`(arc-to from to speed [pull far]) -> (vel took)`
+
 *	**`light-of` / `lights-near` / `lights-vals`**: The nearest lights
 	that come and go, bolts and flashes, as a shader's inputs,
 	`lib/gpu/lights.inc`.

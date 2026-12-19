@@ -1,9 +1,9 @@
-(report-header "GPU: bolts and missiles of any sides, spun either way, and their light")
+(report-header "GPU: bolts and missiles of any sides, spun either way, how they fly, and their light")
 
 (import "lib/gpu/bolts.inc")
 (import "lib/gpu/lights.inc")
 
-(defq +tb_little (n2d 0.0001) tb_0 (doubles +double_0 +double_0 +double_0) tb_way (vec-norm (doubles +double_1 +double_2 +double_-3)))
+(defq +tb_little (n2d 0.0001) +tb_speed (n2d 50) tb_0 (doubles +double_0 +double_0 +double_0) tb_way (vec-norm (doubles +double_1 +double_2 +double_-3)))
 
 (defun tb-tris (verts)
 	;each triangle's three corners and the normal it gives
@@ -54,6 +54,27 @@
 
 (assert-true "hot at its head" (= (tb-tip) +double_1))
 (assert-true "a missile at its tail" (= (tb-tip +double_-1) +double_-1))
+
+;a flight straight or lobbed, landing where it is sent as long as it takes
+(defq tb_from (doubles +double_1 +double_2 +double_3) tb_to (const (doubles (n2d 60) +double_5 (n2d -80))) tb_pull (const (doubles +double_0 (n2d -30) +double_0)))
+(defun tb-lands (pull far)
+	(bind '(vel took) (arc-to tb_from tb_to +tb_speed pull far))
+	(assert-true "it begins where it was" (tb-near? (arc-at tb_from vel pull +double_0) tb_from))
+	(assert-true "and lands where it is sent" (tb-near? (arc-at tb_from vel pull took) tb_to))
+	(list vel took (arc-at tb_from vel pull (* took +double_1/2))))
+(defq tb_mid (nums-scale (nums-add tb_from tb_to) +double_1/2))
+(bind '(vel took half) (tb-lands :nil :nil))
+(assert-true "straight at its speed" (< (abs (- (vec-length vel) +tb_speed)) +tb_little))
+(assert-true "straight through the middle" (tb-near? half tb_mid))
+(bind '(vel lob_took half) (tb-lands tb_pull :nil))
+(assert-true "lobbed takes as long" (< (abs (- took lob_took)) +tb_little))
+(assert-true "lobbed is over the middle" (> (- (second half) (second tb_mid)) +double_5))
+(assert-true "slowing up and down as it goes" (tb-near? (arc-vel vel tb_pull +double_1) (nums-add vel tb_pull)))
+(bind '(vel far_took half) (tb-lands tb_pull (const (n2d 25))))
+(assert-true "faster if far" (< far_took (* lob_took (const (n2d 0.75)))))
+(defq tb_specks (arc-trail tb_from vel tb_pull far_took +double_1/10 +double_9 +double_2 +double_1 8 +double_1))
+(assert-true "a trail's specks, no more than asked" (<= 1 (length tb_specks) 8))
+(assert-true "each born as it was there" (< (elem-get (last tb_specks) 11) (elem-get (first tb_specks) 11)))
 
 ;the lights, the nearest, none as many as short
 (defq tb_lights (map (lambda (d) (light-of tb_0 (doubles (n2d d) +double_0 +double_0) +double_2 tb_way)) '(9 2 7 1 5))

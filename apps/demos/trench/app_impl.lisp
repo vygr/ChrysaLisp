@@ -1204,15 +1204,13 @@
 	;the arc of a bomb from a place that lands on another: as long in the
 	;air as that is far at its speed, faster beyond +bomb_lob_far by the
 	;root of how much further, so one sent far up the ring's curve is not
-	;lobbed too high nor long, launched so it falls through the place then,
+	;lobbed too high nor long, (arc-to), launched so it falls through the place then,
 	;the pull of its fall the way out from the ring's axis midway between
 	;the two, held for all its flight; the further, the higher it is lobbed
-	(defq how_far (vec-length (nums-sub to from))
-		took (/ how_far +bomb_speed (sqrt (max +double_1 (/ how_far +bomb_lob_far))))
-		mid (nums-scale (nums-add from to) +double_1/2)
+	(defq mid (nums-scale (nums-add from to) +double_1/2)
 		fall (nums-scale (vec-norm (doubles (first mid) (second mid) +double_0)) +bomb_fall))
-	(list (nums-scale (nums-sub (nums-sub to from) (nums-scale fall (* +double_1/2 took took))) (/ +double_1 took))
-		fall took))
+	(bind '(vel took) (arc-to from to +bomb_speed fall +bomb_lob_far))
+	(list vel fall took))
 
 (defun bomb-clear? (from vel fall took &optional skip)
 	; (bomb-clear? from vel fall took [skip]) -> :t | :nil
@@ -1221,7 +1219,7 @@
 	;end, and of what crosses the trench
 	;where it passes each, found from how far along the trench that is,
 	;the bomb's way along near enough even over so short a flight
-	(defq at_along (lambda (t) (nums-add from (nums-add (nums-scale vel t) (nums-scale fall (* +double_1/2 t t)))))
+	(defq at_along (# (arc-at from vel fall %0))
 		start (first (ring-place from)) way_along (- (first (ring-place (at_along took))) start)
 		half (* +ring_round +double_1/2))
 	(cond ((> way_along half) (setq way_along (- way_along +ring_round)))
@@ -1353,21 +1351,14 @@
 	(defq puffs (list))
 	(setq bombs (filter (lambda (b)
 			(bind '(& & born & to from vel0 fall took) b)
-			(defq t (- seconds born) at (nums-add from (nums-add (nums-scale vel0 t) (nums-scale fall (* +double_1/2 t t)))))
+			(defq t (- seconds born) at (arc-at from vel0 fall t))
 			(cond
 				((>= t took) (bomb-burst to seconds eye right) :nil)
 				((or (< (vec-length (nums-sub at port)) +port_hit)
 						(ring-solid? at) (crossed? at) (building-at at) (bomb-close? at seconds))
 					(bomb-burst at seconds eye right) :nil)
-				(:t (elem-set b 0 at) (elem-set b 1 (defq vel (nums-add vel0 (nums-scale fall t))))
-					(defq n (max 1 (min +bomb_trail_most (n2i (/ (* (vec-length vel) dt) +bomb_trail_apart)))) back (/ dt (n2d n)))
-					(times n
-						(defq b_t (- t (* back (n2d (!)))) b_vel (nums-add vel0 (nums-scale fall b_t)))
-						(push puffs (particle-piece
-							(nums-sub (nums-add from (nums-add (nums-scale vel0 b_t) (nums-scale fall (* +double_1/2 b_t b_t))))
-								(nums-scale (vec-norm b_vel) +bomb_long))
-							(const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_0 +double_0 +double_1))
-							+double_0 +trail_size (- seconds (* back (n2d (!))))))))))
+				(:t (elem-set b 0 at) (elem-set b 1 (arc-vel vel0 fall t))
+					(setq puffs (cat puffs (arc-trail from vel0 fall t dt seconds +bomb_long +bomb_trail_apart +bomb_trail_most +trail_size))))))
 		bombs))
 	(if (nempty? puffs) (. bomb_trail :add 0 seconds puffs)))
 
