@@ -2250,6 +2250,12 @@ CPU of a node that has none.
 
 	*	`(lights-vals eight_lights) -> ((name val) ...)`
 
+*	**`Fires`**: Fires left burning on what was hit, sparks and their
+	embers till they land, all one draw, and their light,
+	`lib/gpu/fires.inc`.
+
+	*	`(. fires :add at size life seconds key [vel]) -> fires`
+
 Detail: `docs/ai_digest/shader_language.md`.
 
 ## GPU Compute and Triangles

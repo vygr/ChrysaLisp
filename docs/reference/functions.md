@@ -6313,6 +6313,24 @@ runs, it is not of the file. Only the first end lines, if given, and
 the forms of other heads, if given, ("def-class" "defun") say
 ```
 
+### fire-embers
+
+```code
+(fire-embers out from to seconds dt) -> out
+
+the embers left by a spark gone from a place to another in a step, put
+in out, none if it barely moved
+```
+
+### fire-heat
+
+```code
+(fire-heat lit born life seconds) -> double
+
+how hot a fire is, 0 to 1: as much as it has caught, dying down at the
+end of its life
+```
+
 ### first-set
 
 ```code

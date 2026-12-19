@@ -624,6 +624,13 @@ Key points:
 		2026-12-19). An imported shader file has no inputs: the app's own
 		shader has them and passes them to its functions.
 
+	*	**A flame is seen only at rest** (the user, 2026-12-19): falling it
+		looks wrong, square footed; what burns in the air is a spark, its
+		embers behind it, and catches where it lands, `lib/gpu/fires.inc`.
+		A shader's look is tried first in a still: its function in a
+		scratch shader over a frame, `Render-shade` with `:farm :nil`,
+		`(canvas-save)` to a PNG, no window.
+
 	*	**What is seen through is drawn after the sky:** a `(defseen)`
 		pair, dust, fire, a trail, leaves no depth, so a sky drawn after
 		it covers it wherever only sky is behind: Armour's trails were cut

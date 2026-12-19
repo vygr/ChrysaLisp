@@ -80,7 +80,13 @@
 	+isle_rubble 120 +isle_slow (n2d 0.88) +isle_pile (n2d 0.12) +isle_heard 24
 	;how many of a storey shot as it falls are thrown out, and the share of
 	;its speed what is over it keeps, (wreck-split)
-	+isle_burst 90 +isle_held (n2d 0.7)
+	;a blast bigger than a shot's, a missile's, makes dust of what it
+	;breaks, but one in so many of its parts thrown out of it, and of
+	;those it knocks loose further off, one in so many thrown whole
+	;its dust a puff for each so many metres; how big a thing is at least
+	;for a fire to burn on it
+	+kindle_least +double_1/2
+	+pulverise 6 +pulverise_loose 4 +puff_cell +double_6 +isle_burst 90 +isle_held (n2d 0.7)
 	;what falls in a step within cells so big beside each other, offsets to
 	;them, falls as one, a clump, if it is so many, no more of them at
 	;once, (wreck-clumps); the
@@ -1286,17 +1292,62 @@
 	(wreck-gone this thing rec)
 	(wreck-pieces this p q (elem-get rec +rec_origin) v (second (elem-get rec +rec_slot)) blast))
 
+(defun wreck-pulverise? (this blast)
+	; (wreck-pulverise? this blast) -> :t | :nil
+	;is this a blast bigger than a shot's, a missile's, which makes dust of
+	;what it breaks, and not parts that would break again as they land
+	(and blast (> (get :blast_reach this) +blast_reach)))
+
+(defun wreck-pulverise (this thing rec blast)
+	; (wreck-pulverise this thing rec blast)
+	;a part fallen, or a section, gone in a puff of dust as big as it, but
+	;one in +pulverise of the parts it is made of, thrown, as there is room
+	;for them among those moving
+	(defq mover (. (get :world this) :mover) slot (elem-get rec +rec_slot) whole (>= (first rec) 6) dims (elem-get rec +rec_dims)
+		n (if whole (length (elem-get slot 7)) (length (wreck-leaves (elem-get (get :details this) (third slot)) slot)))
+		few (min (/ (+ n (dec +pulverise)) +pulverise) (- +moving_most (length (get :moving this)))))
+	(cond
+		((<= few 0) (wreck-puff this thing rec))
+		(:t (push (get :dusted this) (list (cat (. mover :place thing)) (reduce max dims) (cat (. mover :velocity thing)) :nil
+				(if whole (list dims (slice (elem-get (get :spins mover) thing) 3 7)))))
+			(wreck-tree-break this thing rec blast few))))
+
+(defun wreck-puffs-join (this from)
+	; (wreck-puffs-join this from)
+	;the puffs of dust made since there were from of them, those near each
+	;other, by the cells of +puff_cell they are in, made one as big as all
+	;of them, going as they did: a blast that makes dust of hundreds shows
+	;a cloud for each few metres of what went, not one for each thing
+	(defq dusted (get :dusted this) out (slice dusted 0 from) cells (Fmap 101))
+	(each! (lambda (puff)
+			(bind '(at size v leafy box) puff)
+			(cond
+				((or leafy box) (push out puff))
+				(:t (defq key (+ (n2i (floor (/ (first at) +puff_cell))) (* 65536 (n2i (floor (/ (second at) +puff_cell))))
+						(* 4294967296 (n2i (floor (/ (third at) +puff_cell)))))
+						half (nums-scale (const (doubles +double_1/2 +double_1/2 +double_1/2)) size) lo (nums-sub at half) hi (nums-add at half))
+					(if (defq cell (. cells :find key))
+						(progn (elem-set cell 0 (nums-min (first cell) lo)) (elem-set cell 1 (nums-max (second cell) hi))
+							(elem-set cell 2 (nums-add (third cell) v)) (elem-set cell 3 (inc (elem-get cell 3))))
+						(. cells :insert key (list lo hi v 1))))))
+		(list dusted) from)
+	(. cells :each (lambda (& (lo hi v n))
+		(push out (list (nums-scale (nums-add lo hi) +double_1/2) (reduce (const max) (nums-sub hi lo)) (nums-scale v (/ +double_1 (n2d n))) :nil :nil))))
+	(def this :dusted out))
+
 (defun wreck-break (this thing blast)
 	; (wreck-break this thing blast) -> :t | :nil
 	;a part a rung down: a whole standing in its cells opened, (wreck-open),
 	;one fallen or at rest broken into its sections where it is, if there
 	;is room for them among those moving, else to dust, a section
 	;into its leaves, a leaf to dust if blasted, its glass shattered if a
-	;window's; :nil if a leaf not blasted
+	;window's; :nil if a leaf not blasted; a missile's blast making dust of
+	;a section or a whole fallen at once, (wreck-pulverise)
 	(defq rec (elem-get (get :recs this) thing))
 	(cond
 		((= (first rec) 9) (wreck-felled-break this thing rec blast) :t)
 		((and (>= (first rec) 6) (elem-get rec +rec_mass)) (wreck-open this thing rec) :t)
+		((and (/= (first rec) 5) (wreck-pulverise? this blast)) (wreck-pulverise this thing rec blast) :t)
 		;a whole fallen with no room among those moving for all its
 		;sections a puff of dust as big as it, (wreck-puff), never kept
 		;whole to break on a pile later
@@ -1355,6 +1406,13 @@
 			(setq gap (min gap (max +double_0 (- foot top)))))
 		lows)
 	gap)
+
+(defun wreck-burst (this)
+	; (wreck-burst this) -> num
+	;how many parts of a storey of an island, or of a clump, a blast in the
+	;air throws out of it: +isle_burst, or one in +pulverise of that if a
+	;missile's
+	(if (wreck-pulverise? this :t) (/ +isle_burst +pulverise) +isle_burst))
 
 (defun wreck-clump (this got)
 	; (wreck-clump this got)
@@ -1469,7 +1527,7 @@
 	;heard
 	(bind '(dy vel & got & parts (lo hi) &ignore) clump)
 	(defq recs (get :recs this) world (get :world this) mover (. world :mover) soft (and (not blast) (< vel +clump_soft)) n (length got)
-		room (if blast +isle_burst (max 0 (min (if soft 12 +clump_rubble) (- +moving_most (length (get :moving this))))))
+		room (if blast (wreck-burst this) (max 0 (min (if soft 12 +clump_rubble) (- +moving_most (length (get :moving this))))))
 		share (if soft +double_0 (/ (n2d (min n room)) (n2d n))) due +double_0 laid (cond (blast 0) (soft n) (+clump_laid)) dust :nil
 		fell (doubles +double_0 (neg vel) +double_0))
 	(each (# (if (third %0) (push (get :unmeshed this) (third %0)))) parts)
@@ -1644,7 +1702,7 @@
 				(setq all (+ all (wreck-parts-in (elem-get recs h)))))))
 	(each! add (list wcells) (* j perim) (* (inc j) perim))
 	(each! add (list bcells) (* j n) (* (inc j) n))
-	(defq share (/ (n2d (if blast +isle_burst (max 0 (min +isle_rubble (- +moving_most (length (get :moving this))))))) (n2d (max 1 all))) due +double_0)
+	(defq share (/ (n2d (if blast (wreck-burst this) (max 0 (min +isle_rubble (- +moving_most (length (get :moving this))))))) (n2d (max 1 all))) due +double_0)
 	(each (lambda (h)
 			(defq rec (elem-get recs h) c (wreck-parts-in rec) p (. mover :place h))
 			(setq due (+ due (* (n2d c) share)))
@@ -2331,6 +2389,31 @@
 				(. world :near at r (const (bit-mask +type_part)))))
 		got)
 
+	(defmethod :kindle (at r n)
+		; (. wreck :kindle at r n) -> ((at key) ...)
+		;what a fire may burn on near a place, rubble, moving or at rest,
+		;not of leaves nor too small, at most n, spread through what there
+		;is: each where it is and the key to ask by, (:burning)
+		(defq recs (get :recs this) mover (. (get :world this) :mover)
+			got (filter (lambda ((thing &ignore))
+					(and (< thing (length recs)) (defq rec (elem-get recs thing)) (<= 3 (first rec) 5) (not (elem-get rec +rec_mass))
+						(find (elem-get rec +rec_state) '(:moving :still :shake)) (not (tree-leafy? (elem-get rec +rec_kind)))
+						(> (reduce max (elem-get rec +rec_dims)) +kindle_least)))
+				(. (get :world this) :near at r +type_part))
+			all (length got) n (min n all))
+		(map (lambda (&)
+				(defq thing (first (elem-get got (/ (* (!) all) n))))
+				(list (cat (. mover :place thing)) (list thing (elem-get recs thing))))
+			(slice got 0 n)))
+
+	(defmethod :burning (key)
+		; (. wreck :burning key) -> :nil | (at rests)
+		;where what a fire is on is now, its key (:kindle)'s, and if it is
+		;at rest, :nil if it is gone, or falling as one with what it lay on
+		(bind '(thing rec) key)
+		(and (eql (elem-get (get :recs this) thing) rec) (find (elem-get rec +rec_state) '(:moving :still :shake))
+			(list (cat (. (. (get :world this) :mover) :place thing)) (nql (elem-get rec +rec_state) :moving))))
+
 	(defmethod :crush (at r)
 		; (. wreck :crush at r) -> count
 		;what is underfoot crushed: each part a ball at a place meets that
@@ -2351,7 +2434,8 @@
 		;a blast at a place, reaching +blast_reach or as far as asked: the wholes near it opened, the sections near it
 		;broken, further off knocked loose, further again shaken; what has
 		;nothing to stand on falls after, (wreck-stands). How many it broke
-		(defq world (get :world this) mover (. world :mover) recs (get :recs this) opened :t broke 0 blast_reach (ifn far +blast_reach))
+		(defq world (get :world this) mover (. world :mover) recs (get :recs this) opened :t broke 0 blast_reach (ifn far +blast_reach)
+			dusted (length (get :dusted this)))
 		(def this :blast_reach blast_reach)
 		;the wholes it reaches standing in their cells opened, a mass into its
 		;storeys, a storey into its patches and they into sections, till none
@@ -2380,6 +2464,12 @@
 						;rubble at rest, of no building's standing any more, moved
 						;only near
 						((and (eql (elem-get rec +rec_state) :still) (not (elem-get rec +rec_mass))))
+						;a missile's throws one in +pulverise_loose of those it
+						;knocks loose, as there is room, the rest dust
+						((and (< d +double_1) (wreck-pulverise? this at)
+								(or (/= (random +pulverise_loose) 0) (>= (length (get :moving this)) +moving_most)))
+							(++ broke)
+							(wreck-puff this thing rec))
 						((< d +double_1)
 							(defq v (. mover :velocity thing) kick (wreck-kick this v (. mover :place thing) at))
 							(wreck-wake this thing rec kick (wreck-turn (elem-get rec +rec_dims) (nums-sub kick v))))
@@ -2391,6 +2481,7 @@
 		(. this :fell at blast_reach :nil at)
 		;what is falling as one, cut where it is hit
 		(setq broke (+ broke (wreck-isles-blast this at) (wreck-clumps-blast this at)))
+		(if (wreck-pulverise? this at) (wreck-puffs-join this dusted))
 		;the walker's breaking of what it walks into is a shot's again
 		(def this :blast_reach +blast_reach)
 		broke)

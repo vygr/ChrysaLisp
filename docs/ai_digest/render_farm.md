@@ -629,6 +629,35 @@ light a place has, as its head says. An app takes the nearest of each sort,
 so a blast far off is lit however many bolts fly near.
 `tests/gpu/test_bolts.lisp`.
 
+### Fires left burning
+
+`lib/gpu/fires.inc` is the flames of what was hit. `(Fires mesh most)` holds
+at most so many, all one draw, each an upright square turned to the eye by
+`fire_vertex.shader`, its flames noise moved by the time, `fire_lit.shader`.
+The mesh is `(particle-speck-mesh)`, given with the first of `+fire_files`,
+or of `+fire_reversed_files` in a frame whose depth is reversed.
+
+* `(. fires :add at size life seconds key [vel])` lights one, on what the
+  app's `key` says, on the ground, `:ground`, or, `key` `:nil`, a spark
+  thrown at `vel` that sets a fire going where it lands.
+
+* `(. fires :step seconds dt where under)` moves them. `(where key)` is
+  where what one is on is now and if that is at rest, `(at rests)`, `:nil`
+  if it is gone; `(under at)` is what one falling has come down on, `(at
+  key)`, `:nil` if nothing yet. A fire catches as what it is on rests, and
+  moving or falling is a spark, so no flame is seen in the air.
+
+* `(. fires :embers)` is what the last step's sparks left behind them, pieces
+  for a `Particles` drawn by `+trail_files`.
+
+* `(. fires :draws seconds lens eye files)` is the draw of them, after the
+  sky, and `(. fires :lights seconds eye bright far)` their lights,
+  flickering, for `(lights-near)`.
+
+* `(. fires :douse at r)` puts out those near a place, `(:clear)` all.
+
+`tests/gpu/test_fires.lisp`.
+
 ### A pixel shader over a frame
 
 `(Render-shade canvas file [lines])`. A frame is the inputs of the shader, a

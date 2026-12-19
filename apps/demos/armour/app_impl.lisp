@@ -12,6 +12,7 @@
 (import "lib/gpu/sun.inc")
 (import "lib/gpu/particles.inc")
 (import "lib/gpu/bolts.inc")
+(import "lib/gpu/fires.inc")
 (import "lib/gpu/lights.inc")
 (import "lib/math/random.inc")
 (import "apps/media/jukebox/music.inc")
@@ -279,6 +280,17 @@
 	+trail_colour (doubles (n2d 0.55) (n2d 0.75) +double_1)
 	+flare_life (n2d 0.7) +flare_specks 90 +flare_out +double_4 +flare_fast (n2d 22) +flare_size (n2d 2.2) +flare_hide (n2d 0.8) +smoke_big (n2d 16)
 	flashes (list) +flash_life (n2d 0.15) +flash_bright +double_4 +burst_life (n2d 0.8) +burst_bright (n2d 40)
+	;the fires left burning, lib/gpu/fires.inc, at most 48: how many a
+	;missile lights on the rubble it throws, and how many sparks it throws
+	;out, how fast and how fast up at most, each a fire where it lands, and
+	;one bolt in how many one,
+	;each its size from and to and how long it burns from and to; how
+	;bright a fire is a metre of its size, how far off its light is none,
+	;and how near what is under one falling it burns on that; and how near
+	;the walker's foot or its crashing puts one out
+	+mesh_fire 6 fires (Fires 6 48) +fires_missile 2 +sparks_missile 3 +spark_fast (n2d 16) +spark_up (n2d 12) +fires_bolt 6 +fire_big (n2d 1.4) +fire_bigger (n2d 3)
+	+fire_small (n2d 0.9) +fire_smaller (n2d 1.8) +fire_long (n2d 25) +fire_longer (n2d 60) +fire_bright (n2d 0.9) +fire_far (n2d 160) +fire_on +double_2 +fire_stamped +double_6
+	embers :nil +ember_life (n2d 0.7) +ember_colour (doubles +double_1 (n2d 0.5) (n2d 0.14))
 	+beam_files ''("media/sounds/weapons/laser.wav")
 	+shot_files ''("media/sounds/weapons/tank_large_1.wav" "media/sounds/weapons/tank_large_2.wav"
 		"media/sounds/weapons/tank_large_3.wav" "media/sounds/weapons/tank_large_4.wav")
@@ -730,6 +742,7 @@
 	;a half
 	(. wreck :sweep (const (* (+ (n2d +object_near) +double_1/2) +block)))
 	(setq damage (Damage))
+	(. fires :clear)
 	(effects-set)
 	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed) block_masses (Fmap 101)
 		city_pic (city-map) waves (apply (const doubles) (elem-get plan 4)))
@@ -1055,11 +1068,43 @@
 			(min +crash_loudest (* heard +crash_louder share (- +crash_loud (* +crash_softer (rnd-unit)))))
 			pan)))
 
+(defun fires-light (to reaches)
+	;what a blast leaves burning: a missile's, some of the rubble it threw,
+	;spread through it, and sparks thrown out of it, toward the walker, off
+	;the wall it hit and not into it, each a fire where it lands; a
+	;bolt's, one piece now and then
+	(defq now (/ (n2d (- (pii-time) began)) +second) lit (lambda (at key low high &optional vel)
+			(. fires :add at (rnd-between low high) (rnd-between +fire_long +fire_longer) now key vel)))
+	(cond
+		(reaches
+			(each (lambda ((at key)) (lit at key +fire_big +fire_bigger)) (. wreck :kindle to reaches +fires_missile))
+			(defq toward (doubles (- wx (first to)) +double_0 (- wz (third to))))
+			(times +sparks_missile
+				(defq way (rnd-way))
+				(if (< (nums-dot way toward) +double_0) (setq way (nums-scale way +double_-1)))
+				(lit to :nil +fire_big +fire_bigger (doubles (* (first way) +spark_fast) (* (abs (second way)) +spark_up) (* (third way) +spark_fast)))))
+		((= (random +fires_bolt) 0)
+			(each (lambda ((at key)) (lit at key +fire_small +fire_smaller)) (. wreck :kindle to +double_5 1)))))
+
+(defun fires-burn (seconds dt)
+	;the fires moved on, each where what it is on is, caught as that comes
+	;to rest, one with nothing under it out, falling to the rubble next
+	;below or the ground to catch there, so none is seen in the air but as
+	;a spark, its embers behind it
+	(. fires :step seconds dt (lambda (key) (. wreck :burning key))
+		(lambda (at)
+			(cond
+				((nempty? (defq on (. wreck :kindle at +fire_on 1))) (first on))
+				((<= (second at) (defq ground (city-height plan (first at) (third at))))
+					(list (doubles (first at) ground (third at)) :ground)))))
+	(if (nempty? (defq pieces (. fires :embers))) (. embers :add 0 seconds pieces)))
+
 (defun blast-at (to &optional quiet reaches)
 	;a blast where a bolt came, or the walker crashed, what it broke heard,
 	;grains of the rubble's recording from the blast's side, the quieter
 	;the further off; none if quiet; a missile's reaches further
 	(defq broke (. wreck :blast to reaches))
+	(if quiet (. fires :douse to +fire_stamped) (fires-light to reaches))
 	;the ground under it marked, burnt, strewn and dug, if it is near
 	(unless quiet
 		(defq high (- (second to) (city-height plan (first to) (third to))))
@@ -1164,7 +1209,9 @@
 	;heard from its side, the louder the more it crushed
 	(defq side (if (odd? step_said) (neg +foot_apart) +foot_apart)
 		fx (+ wx (* (cos legs) side)) fz (+ wz (* (sin legs) side))
-		n (. wreck :crush (doubles fx (+ (city-height plan fx fz) +foot_high) fz) +foot_crush))
+		at (doubles fx (+ (city-height plan fx fz) +foot_high) fz) n (. wreck :crush at +foot_crush))
+	;and any fire there stamped out
+	(. fires :douse at +fire_stamped)
 	(and crush_sounds (> n 0)
 		(audio-play-rpc (elem-get crush_sounds (random (length crush_sounds)))
 			(if (odd? step_said) (neg +step_pan) +step_pan) (min +crush_most (+ +crush_loud (* +crush_more (n2d n)))))))
@@ -1214,14 +1261,17 @@
 (defun bolts-lights (eye seconds)
 	; (bolts-lights eye seconds) -> ((name val) ...)
 	;the light of the four nearest of them, a missile's its motor's, and of
-	;the four nearest flashes, dying away, lib/gpu/lights.inc
-	(lights-vals (cat
-		(lights-near (map (lambda ((at vel & & & & & & & missile))
+	;the four nearest flashes, dying away, lib/gpu/lights.inc, and of the
+	;nearest fires with what is left of the eight
+	(defq near (lambda (lights) (lights-near lights (min 4 (length lights)))))
+	(lights-vals (lights-near (cat
+		(defq quick (cat (near (map (lambda ((at vel & & & & & & & missile))
 				(if missile
 					(light-of eye (nums-sub at (nums-scale (vec-norm vel) +missile_long)) +missile_bright +missile_colour)
-					(light-of eye at +bolt_bright +bolt_colour))) bolts) 4)
-		(lights-near (map (lambda ((at born life bright colour))
-				(light-of eye at (* bright (- +double_1 (/ (- seconds born) life))) colour)) flashes) 4))))
+					(light-of eye at +bolt_bright +bolt_colour))) bolts))
+			(near (map (lambda ((at born life bright colour))
+				(light-of eye at (* bright (- +double_1 (/ (- seconds born) life))) colour)) flashes))))
+		(lights-near (. fires :lights seconds eye +fire_bright +fire_far) (- 8 (length quick)))) 8)))
 
 (defun smooth-fit (now)
 	; (smooth-fit now) -> num
@@ -1257,6 +1307,7 @@
 	(guns-fire seconds)
 	(bolts-fly seconds dt)
 	(.-> wreck (:step dt seconds) (:batches))
+	(fires-burn seconds dt)
 	(building-crash)
 	;the trees felled, their stumps left
 	(trees-felled)
@@ -1350,7 +1401,9 @@
 		dpvals (list (list 'sun sun) (list 'daylight daylight) (list 'above above)))
 	(defq seen (cat (. dust :draws seconds dvals (cat dpvals (list (list 'dust +dust_grey))) '() dust_files)
 		(. leaf_dust :draws seconds dvals (cat dpvals (list (list 'dust +dust_green))) '() dust_files)
-		;the missiles' fire and trails, over it
+		;the fires burning, the missiles' fire and trails, over it
+		(. embers :draws seconds dvals (list (list 'hot +ember_colour) (list 'most +double_1)) '() +trail_reversed_files)
+		(. fires :draws seconds view eye +fire_reversed_files)
 		(. flare :draws seconds dvals (list (list 'hot +missile_colour) (list 'most +flare_hide)) '() +trail_reversed_files)
 		(. trail :draws seconds dvals (list (list 'hot +trail_colour) (list 'most +trail_hide)) '() +trail_reversed_files)))
 	(def render :clear (argb haze))
@@ -1500,9 +1553,10 @@
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
 	(. render :mesh +mesh_dust (particle-speck-mesh) +particle_reversed_vertex)
+	(. render :mesh +mesh_fire (particle-speck-mesh) (first +fire_reversed_files))
 	(. render :mesh +mesh_bolt (bolt-verts +bolt_sides) (first +bolt_reversed_files))
 	(. render :mesh +mesh_missile (missile-verts) (first +bolt_reversed_files))
-	(setq trail (Particles (list +mesh_dust) +trail_life) flare (Particles (list +mesh_dust) +flare_life))
+	(setq embers (Particles (list +mesh_dust) +ember_life) trail (Particles (list +mesh_dust) +trail_life) flare (Particles (list +mesh_dust) +flare_life))
 	(setq dust (Particles (list +mesh_dust) +dust_life) leaf_dust (Particles (list +mesh_dust) +dust_life))
 	(setq sun_blank (shader-strip-picture (.-> (Canvas 1 1 1) (:fill +argb_black) (:swap +swap_write))))
 	(config-load)

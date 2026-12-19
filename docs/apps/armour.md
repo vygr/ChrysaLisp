@@ -321,12 +321,29 @@ Stage 1, the ground of the city and the walk over it:
   other, `(guns-fire)`. The right button, or M, sends one missile a press,
   lobbed on an arc that lands where it was aimed, its motor white hot at its
   tail and a trail behind it, going off sooner if it meets anything; its blast
-  breaks what is within 18 m of the building it hits where a bolt's is 7.
-  How they look and fly is the library's, `lib/gpu/bolts.inc`, `(bolts-fly)`.
-  The nearest four of them, and the nearest four flashes where they go off,
-  light the ground, the buildings and the rubble round them by day and night,
+  breaks what is within 18 m of the building it hits where a bolt's is 7. A
+  bolt cuts, a missile pulverises, `(wreck-pulverise)`: what it breaks goes to
+  dust at once, one in six of its parts thrown, and of what it knocks loose
+  further off one in four is thrown whole, the rest dust, parts that would have
+  broken again as they landed never made; its dust is a cloud for each 6 m of
+  what went, `(wreck-puffs-join)`. The tallest tower hit by three had 143, 288
+  and 493 things moving after each where it had 605, 791 and 867. How they look
+  and fly is the library's, `lib/gpu/bolts.inc`, `(bolts-fly)`. The nearest
+  four of them, and the nearest four flashes where they go off, light the
+  ground, the buildings and the rubble round them by day and night,
   `(bolts-lights)`, `lib/gpu/lights.inc`. What is seen through, dust, fire and
   trails, is drawn after the sky, or the sky would cover it.
+
+* The fires left burning, `lib/gpu/fires.inc`, `(fires-light)`: a missile
+  throws sparks, embers glowing behind them, each a fire where it lands, and
+  sets some of the rubble it throws alight, which trails embers as it falls and
+  catches as it comes to rest; one bolt in six leaves a small one. A fire goes
+  where what it burns on goes, and when that is crushed or falls is out, embers
+  again, till it lands on the rubble next below or the ground, `(fires-burn)`,
+  so no flame is seen in the air. Each burns 25 to 60 s, dying down over the
+  last of it, at most 48 of them, the nearest lighting what is round them with
+  what the bolts and flashes leave of the eight lights. The walker lights none:
+  each foot, and what it crashes through, stamps out those within 6 m.
 
 * The trees, `trees.inc`: dotted along the pavements, 1.2 m in from the
   kerb, a quarter of the way along each share of a block's side a lamp
