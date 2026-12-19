@@ -18,6 +18,7 @@
 (import "apps/demos/armour/ground_paint.shader")
 (import "apps/demos/armour/shade.shader")
 (import "apps/demos/armour/lamps.shader")
+(import "lib/gpu/shaders/lights.shader")
 
 ;the way the light comes from and its colour, the sky above, the haze and
 ;the eye; how big a pixel is at a distance of 1
@@ -36,6 +37,11 @@
 ;lamps.shader; how much the lamps are on, 0 by day to 1 by night
 (definput :vec4 waves)
 (definput :float lamps_on 0.0)
+;the lights of what is fired and goes off, lib/gpu/lights.inc, each where
+;it is and how bright, and its colour, and if there are any
+(definput :vec4 light0 light1 light2 light3 light4 light5 light6 light7)
+(definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
+(definput :float lights_on)
 (definput :float pixel)
 ;the battle's marks, damage.inc: its map of the city, red burnt, green
 ;grit, blue a crater's depth, of the city half this many metres across
@@ -98,6 +104,10 @@
 		all (+ (* daylight (* 0.9 lit_by)) (* grey (* 0.7 (+ 0.55 (* 0.45 (:y n))))) (vec3 0.04)))
 	;and the street lamps' by night
 	(if (> lamps_on 0.0) (setq all (+ all (* lamps_on (lamps place n waves)))))
+	;and of what is fired and goes off
+	(if (> lights_on 0.0) (setq all (+ all
+		(lights-four light0 light1 light2 light3 hue0 hue1 hue2 hue3 place n)
+		(lights-four light4 light5 light6 light7 hue4 hue5 hue6 hue7 place n))))
 	;a pool's water, its own colour lit, and the sky in it, the more as it
 	;is seen slantwise, from the haze at the horizon to the sky above, the
 	;sun's glint where the sun is on it, the less the muddier

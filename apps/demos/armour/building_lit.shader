@@ -30,6 +30,7 @@
 (import "apps/demos/armour/ground_paint.shader")
 (import "apps/demos/armour/shade.shader")
 (import "apps/demos/armour/lamps.shader")
+(import "lib/gpu/shaders/lights.shader")
 
 ;the way the light comes from and its colour, the sky above, the haze and
 ;the eye; how big a pixel is at a distance of 1; how much it is night;
@@ -49,6 +50,11 @@
 ;lamps.shader; how much the lamps are on, 0 by day to 1 by night
 (definput :vec4 waves)
 (definput :float lamps_on 0.0)
+;the lights of what is fired and goes off, lib/gpu/lights.inc, each where
+;it is and how bright, and its colour, and if there are any
+(definput :vec4 light0 light1 light2 light3 light4 light5 light6 light7)
+(definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
+(definput :float lights_on)
 
 ;whether the building's own lights are on by night, its windows lit and
 ;its signs aglow, 0 once it is broken, wreck.inc's draws, its glass's sky
@@ -228,8 +234,6 @@
 		((< kind 34.5) ;a ruin's concrete, its shuttering's lines and stains
 			(setq wall (* ruin_wall (+ 0.85 (* 0.2 (lattice2 (floor (vec2 (/ u 1.2) (/ v 0.6))))))
 				(- 1.0 (* 0.35 (lines v 0.6 0.02 (:y foot))))) window 0.0))
-		((< kind 35.5) ;a bolt, its own light, wreck.inc
-			(setq wall (vec3 0.0) window 0.0 lamp (vec3 1.0 0.3 0.15) glow 2.0))
 		((< kind 36.5) ;a tree's bark, its furrows up it
 			(setq wall (* bark (+ 0.85 (* 0.3 (fract (* id 7.0)))) (- 1.0 (* 0.35 (lines u 0.09 0.03 (:x foot))))) window 0.0))
 		((< kind 37.5) ;a tree's leaves, its shade of green in its kind, trees.inc: in
@@ -257,6 +261,10 @@
 		on (* (* night lights) (* window (clamp (* (- lit_most lit) 8.0) 0.0 1.0))))
 	;and the street lamps' by night
 	(if (> lamps_on 0.0) (setq all (+ all (* lamps_on (lamps place n waves)))))
+	;and of what is fired and goes off
+	(if (> lights_on 0.0) (setq all (+ all
+		(lights-four light0 light1 light2 light3 hue0 hue1 hue2 hue3 place n)
+		(lights-four light4 light5 light6 light7 hue4 hue5 hue6 hue7 place n))))
 	(setq colour (+ (* (mix wall glass window) (mix all (vec3 1.0) (* window 0.5)))
 		(* lamp (+ (* on (+ 0.6 (* 0.4 (fract (* lit 17.0))))) glow))))
 	(vec4 (mix colour haze (ease haze_near haze_far far)) 1.0))

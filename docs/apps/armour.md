@@ -89,222 +89,209 @@ Stage 1, the ground of the city and the walk over it:
   other, so none fights another for the pixel. The far boxes are let go by
   their vertex shader where the objects are, `building_vertex.shader`.
 
-* The pieces are the library's leaves, `leaves.inc`: each shape made the
-  once at a unit size, a piece an instance of it, placed, turned and
-  sized, so the pieces near the walker of one shape are one draw. A
-  piece hides the faces of its shape a neighbour hides, a bit each in
-  its instance, the vertex shader drawing them nowhere, so a shape is one
-  mesh whichever faces each piece shows: some 8 draws a block near the
-  walker where with a mesh for each set of faces there were 72, and 12 a
-  broken tower's where there were 44. A broken building is drawn of its
-  pieces as they stand however far off, only those still there given
-  the GPU, `(wreck-drawn)`; a floor's bay squares, four pieces each, of
-  each storey as few boxes as cover the slabs of those that stand,
-  `(wreck-floor)`, made again only as one of them goes, so a whole
-  floor is one box and a blasted one has its holes where its pieces
-  were. The tallest tower broken is some 175,000 triangles so, where it
-  was 680,000, 36,400 of its pieces 58 boxes. From 0.6 to 0.95 of the
-  way to where the buildings round are drawn in full a mass's pieces
-  thin both ways, under half a metre in their middle size, frames,
-  bars, sills and bands, shrink to nothing, `(wreck-morph)` and
-  `live.shader`'s `(leaf-morphed)`. A building is one object till it is shot, then
-  its sub-objects, `wreck.inc`: its masses, a mass hit its storeys, a
-  storey hit its patches, its sections some 8 m square together, a patch
-  hit its sections, and a section broken its pieces, each a body
-  of the physics world asleep where it stands, so the world holds only as
-  much as the shots have opened. What a blast reaches breaks and is
-  thrown, a whole, a storey or a patch reached by how near its box is,
-  so one fallen whole is broken where it is hit, a smaller thing by its
-  middle, what is further off is shaken, `(. wreck :blast)` saying how
-  many it broke. What stands as built is held by the rigging of its
-  mass, `(wreck-carried?)`, never by what boxes are under it: each cell
-  of a mass, a wall section round a storey or a bay square of its
-  floor, holds the thing standing in it; a wall stands on the wall under
-  it, the first storey's on the ground or the roof of the mass under it,
-  `(wreck-foot?)`; a floor on its storey's walls at its edges, and it
-  carries nothing. Of the cells of a part joined to any outside it,
-  those still carried, from under or beside one no further from what is
-  carried from under than 2 cells round the ring, `(wreck-reach)`, or
-  one bay across a floor, must be 0.3 of them, a run of a floor's bays
-  unbroken the short way, walls under both its ends, carried all along,
-  so a floor spans its building whole but overhangs no more than two
-  bays past its edge with a side of it gone, some 11 m, and a
-  storey on two corners falls and one a shot took a few walls from
-  stands; a wall over a hole more than a storey deep hangs only right
-  beside one carried from under, so no facade bridges a tall hole. A
-  storey or patch whole carried with some of it neither on nor near
-  what carries it is opened into its parts, each then asked, so what
-  hangs falls and the rest stands. Each mass has its weakest storey,
-  `(wreck-weak)`: the lowest whose ring cannot carry what stands over
-  it, of its own storeys and those of a mass on it, too little of it
-  standing, 0.3 and 0.005 more for each storey over it, to 0.6, or what
-  stands bunched to one side, its middle further than half the ring's
-  half width from the ring's; it and all over it, and any mass on it,
-  falls as one, an island, `(wreck-drop)`, so a tower mined through a
-  band comes down whole from there. An island is a mass of its own,
-  its parts no bodies of the world as it falls straight down and its
-  leaves meshes the GPU keeps, each draw of them only told how far it
-  has fallen, `drop` of `leaf_vertex.shader` and `leaf_sun.shader`, so
-  its thousands of parts cost a frame next to nothing,
-  `(wreck-drops)`. As its lowest storey comes down to where the weak
-  one stood it is crushed, `(wreck-crushed)`: up to 120 of its
-  sections, spread through it, rubble falling on, as many as there is
-  room for among those moving, the rest one cloud of dust as big as
-  the storey, and heard; the island slowed to 0.88 of its speed and
-  what it falls on 0.12 of the storey higher, and so on up. One shot as
-  it falls, `(wreck-isles-aim)`, has the storey hit burst, 90 of its
-  sections thrown out of it, and is cut in two there, `(wreck-split)`:
-  what is over the cut an island of its own, `(wreck-cut)`, slowed to
-  0.7 of its speed, falling on the top of what is under it, so shot
-  again and again it comes down in bits. The rubble that lay on one
-  falls beside it piece by piece. Rubble is held, `(wreck-on?)`, by
-  what is under its box: in a slab a little in from its sides, 0.25 m
-  over its foot to 0.5 m under, the ground, a plinth, a tree, a building
-  whole by its top only, never against its side, or parts still
-  reaching lower than its foot, not those beside it, as built by its
-  top no more than 0.5 m over that foot, rubble by its middle lower
-  than the thing's, nor those falling past; held only if its middle is
-  over the span of those under it, as
-  its weight is. One on nothing falls whole, its lights out, every piece
-  of it, no window lit by night and no sign aglow, its glass still
-  showing the sky; one whose middle is off that span is set turning over
-  its edge, the way its middle is off, once. One woken so that comes to
-  rest again on nothing, pinched by what is round it, or caught by an
-  edge, its middle more than 0.3 m off, not fallen since, is broken a
-  rung down, a piece a puff of dust, `(wreck-break)`, so none hangs by a
-  corner, holding what lands on it, nor is woken on and on. What stands
-  as built is asked when cells it stood on or beside are lost,
-  `(wreck-carrying)`. Rubble is asked once, as it comes to rest, and
-  what it lies on kept, `(wreck-link)`, each part knowing what lies on
-  it: as one wakes or goes, `(wreck-went)`, all whose last hold it was
-  fall with it, and all on those, on and on up, in the same step and
-  never looked for, `(wreck-islands)`, so a clump falls whole, not
-  crumbling from its foot up; one still held by another is asked again
-  if it is balanced on that, and what lies on a whole that is opened
-  which of its parts holds it, `(wreck-hand)`. What lies on the roof of
-  a building still whole, or on a tree, is kept as lying on that,
-  `(wreck-fixed-key)`, and asked again as it is broken or felled. What
-  lies on the ground keeps nothing, so never wakes but by a blast, or
-  the walker. A step
-  asks round after round till nothing more falls, or 10 ms are gone, or a
-  fifth of a long step, the rest the next, `(wreck-stands)`, so the
-  looking costs as much as falls, not as stands. With no room among
-  those moving a section or a leaf on nothing is dust where it is,
-  `(wreck-fall)`. A thing's box is its
-  box as it was built while it stands there, its body's once it has
-  moved, for a body is 3% smaller than its part, `(wreck-bbox)`. Each heard as a grain of the collapse,
-  `media/sounds/impacts/collapse.wav`, from a place in it at random,
-  from its side and the quieter the further off: what a blast broke
-  the longer and louder the more, to 2.5 s, from the blast; what crashes, meeting what it falls on or into, its
-  velocity jolted more than 3 m/s in a step, `(. wreck :crashed)`,
-  heard as the buildings' crashing, sections of the collapse 0.25 s
+* The pieces are the library's leaves, `leaves.inc`: each shape made the once
+  at a unit size, a piece an instance of it, placed, turned and sized, so the
+  pieces near the walker of one shape are one draw. A piece hides the faces of
+  its shape a neighbour hides, a bit each in its instance, the vertex shader
+  drawing them nowhere, so a shape is one mesh whichever faces each piece
+  shows: some 8 draws a block near the walker where with a mesh for each set of
+  faces there were 72, and 12 a broken tower's where there were 44. A broken
+  building is drawn of its pieces as they stand however far off, only those
+  still there given the GPU, `(wreck-drawn)`; a floor's bay squares, four
+  pieces each, of each storey as few boxes as cover the slabs of those that
+  stand, `(wreck-floor)`, made again only as one of them goes, so a whole floor
+  is one box and a blasted one has its holes where its pieces were. The tallest
+  tower broken is some 175,000 triangles so, where it was 680,000, 36,400 of
+  its pieces 58 boxes. From 0.6 to 0.95 of the way to where the buildings round
+  are drawn in full a mass's pieces thin both ways, under half a metre in their
+  middle size, frames, bars, sills and bands, shrink to nothing,
+  `(wreck-morph)` and `live.shader`'s `(leaf-morphed)`. A building is one
+  object till it is shot, then its sub-objects, `wreck.inc`: its masses, a mass
+  hit its storeys, a storey hit its patches, its sections some 8 m square
+  together, a patch hit its sections, and a section broken its pieces, each a
+  body of the physics world asleep where it stands, so the world holds only as
+  much as the shots have opened. What a blast reaches breaks and is thrown, a
+  whole, a storey or a patch reached by how near its box is, so one fallen
+  whole is broken where it is hit, a smaller thing by its middle, what is
+  further off is shaken, `(. wreck :blast)` saying how many it broke. What
+  stands as built is held by the rigging of its mass, `(wreck-carried?)`, never
+  by what boxes are under it: each cell of a mass, a wall section round a
+  storey or a bay square of its floor, holds the thing standing in it; a wall
+  stands on the wall under it, the first storey's on the ground or the roof of
+  the mass under it, `(wreck-foot?)`; a floor on its storey's walls at its
+  edges, and it carries nothing. Of the cells of a part joined to any outside
+  it, those still carried, from under or beside one no further from what is
+  carried from under than 2 cells round the ring, `(wreck-reach)`, or one bay
+  across a floor, must be 0.3 of them, a run of a floor's bays unbroken the
+  short way, walls under both its ends, carried all along, so a floor spans its
+  building whole but overhangs no more than two bays past its edge with a side
+  of it gone, some 11 m, and a storey on two corners falls and one a shot took
+  a few walls from stands; a wall over a hole more than a storey deep hangs
+  only right beside one carried from under, so no facade bridges a tall hole. A
+  storey or patch whole carried with some of it neither on nor near what
+  carries it is opened into its parts, each then asked, so what hangs falls and
+  the rest stands. Each mass has its weakest storey, `(wreck-weak)`: the lowest
+  whose ring cannot carry what stands over it, of its own storeys and those of
+  a mass on it, too little of it standing, 0.3 and 0.005 more for each storey
+  over it, to 0.6, or what stands bunched to one side, its middle further than
+  half the ring's half width from the ring's; it and all over it, and any mass
+  on it, falls as one, an island, `(wreck-drop)`, so a tower mined through a
+  band comes down whole from there. An island is a mass of its own, its parts
+  no bodies of the world as it falls straight down and its leaves meshes the
+  GPU keeps, each draw of them only told how far it has fallen, `drop` of
+  `leaf_vertex.shader` and `leaf_sun.shader`, so its thousands of parts cost a
+  frame next to nothing, `(wreck-drops)`. As its lowest storey comes down to
+  where the weak one stood it is crushed, `(wreck-crushed)`: up to 120 of its
+  sections, spread through it, rubble falling on, as many as there is room for
+  among those moving, the rest one cloud of dust as big as the storey, and
+  heard; the island slowed to 0.88 of its speed and what it falls on 0.12 of
+  the storey higher, and so on up. One shot as it falls, `(wreck-isles-aim)`,
+  has the storey hit burst, 90 of its sections thrown out of it, and is cut in
+  two there, `(wreck-split)`: what is over the cut an island of its own,
+  `(wreck-cut)`, slowed to 0.7 of its speed, falling on the top of what is
+  under it, so shot again and again it comes down in bits. The rubble that lay
+  on one rides down on it, a clump, till the storey it lay in is crushed. A
+  blast bigger than a shot's, a missile's, cuts it at each storey it reaches,
+  `(wreck-isles-blast)`. Rubble is held, `(wreck-on?)`, by what is under its
+  box: in a slab a little in from its sides, 0.25 m over its foot to 0.5 m
+  under, the ground, a plinth, a tree, a building whole by its top only, never
+  against its side, or parts still reaching lower than its foot, not those
+  beside it, as built by its top no more than 0.5 m over that foot, rubble by
+  its middle lower than the thing's, nor those falling past; held only if its
+  middle is over the span of those under it, as its weight is. One on nothing
+  falls whole, its lights out, every piece of it, no window lit by night and no
+  sign aglow, its glass still showing the sky; one whose middle is off that
+  span is set turning over its edge, the way its middle is off, once. One woken
+  so that comes to rest again on nothing, pinched by what is round it, or
+  caught by an edge, its middle more than 0.3 m off, not fallen since, is
+  broken a rung down, a piece a puff of dust, `(wreck-break)`, so none hangs by
+  a corner, holding what lands on it, nor is woken on and on. What stands as
+  built is asked a storey at a time as cells it stood on or beside are lost:
+  how far each cell of a ring or a floor is from one carried, and how many of a
+  ring stand, are worked out the once and kept till a cell they go by is lost,
+  `(wreck-stale)`, and only the parts in cells no longer held are asked,
+  `(wreck-row-loose)`, some 1 to 3 ms a frame with three towers shot down at
+  once where each part asked for itself was 4 to 9. Rubble is asked once, as it
+  comes to rest, and what it lies on kept, `(wreck-link)`, each part knowing
+  what lies on it: as one wakes or goes, `(wreck-went)`, all whose last hold it
+  was fall with it, and all on those, on and on up, in the same step and never
+  looked for, `(wreck-islands)`, so a clump falls whole, not crumbling from its
+  foot up, four or more near each other as one thing, `(wreck-clump)`, none of
+  them a body of the world till it lands, `(wreck-landed)`: come down softly it
+  is laid as it was, faster some of it falls on and some is laid, the rest one
+  puff of dust; one still held by another is asked again if it is balanced on
+  that, and what lies on a whole that is opened which of its parts holds it,
+  `(wreck-hand)`. What lies on the roof of a building still whole, or on a
+  tree, is kept as lying on that, `(wreck-fixed-key)`, and asked again as it is
+  broken or felled. What lies on the ground keeps nothing, so never wakes but
+  by a blast, or the walker. A step asks round after round till nothing more
+  falls, or 10 ms are gone, or a fifth of a long step, the rest the next,
+  `(wreck-stands)`, so the looking costs as much as falls, not as stands. With
+  no room among those moving a section or a leaf on nothing is dust where it
+  is, `(wreck-fall)`. A thing's box is its box as it was built while it stands
+  there, its body's once it has moved, for a body is 3% smaller than its part,
+  `(wreck-bbox)`. Each heard as a grain of the collapse,
+  `media/sounds/impacts/collapse.wav`, from a place in it at random, from its
+  side and the quieter the further off: what a blast broke the longer and
+  louder the more, to 2.5 s, from the blast; what crashes, meeting what it
+  falls on or into, its velocity jolted more than 3 m/s in a step, `(. wreck
+  :crashed)`, heard as the buildings' crashing, sections of the collapse 0.25 s
   long and up to 0.75 to 1.25 s more as 30 crashed since the last or more,
   fewer the shorter, cut to loop, each from a place at random and running round
-  from its end to its start, each played through and the next begun as
-  it dies away so long as anything crashes on, from where, 2.5 times as
-  loud of 30 crashes since the last or more, fewer the quieter, so a
-  tower coming down is loud and its last few pieces die away with it,
-  `(building-crash)`; what the walker
-  breaks is heard so as it falls, the walker itself only a thud. No
-  more than 500 things move at once, as more lie on one another in a
-  pile and the pairs that meet grow as their square: a whole, a storey
-  or a patch fallen is broken into its sections as it first meets
-  anything, or slows once it has fallen a while, as many a step as 6 ms
-  will do, never left
-  lying as one slab, and if there is no room for all of them is one puff
-  of dust as big as it, `(wreck-break)`; a part broken
-  falling or landing is broken into only as many as there is room for,
-  the rest one puff of dust as big as it, `(wreck-tree-break)`, never
-  made only to go, a puff no more than 24 specks, each so big that they
-  cover it, from all over where it was, so what went is hidden,
-  a whole's all through its box, `(dust-puffs)`, fewer the more times
-  over the dust in the air fills the view, but never a whole's, and
-  none of what is out of the walker's view, `(dust-seen?)`; over that, a section a blast or a landing breaks
-  goes to dust instead, and the most over, 256 a frame at most, of those
-  moving go to dust, the lowest and longest moving first and those out of view before
-  those in it, `(wreck-thin)`, so a tower coming down is mostly dust and
-  no top part is seen to go. Two that
-  meet are kicked apart at their corners, `(. mover :boxes)`, in VP,
-  the way the least they are in each other says, unless that leans more
-  than 45 degrees, they close more up and down than across and they are
-  in each other up and down less than three times as far, then up or
-  down, no further a step than the least they are in each other nor
-  than 0.2 m, `(wreck-way)`, so one that lands on another is held up by
-  it and one deep in another rises out of it, not pops out,
-  never pushed out across and slid down past it, and wall panels do not
-  close up together. A section or a piece slowed on the ground but
-  leaning more than 3 degrees is turned over toward lying flat on its
-  largest face, unless it is near enough a cube, the faster the more it
-  leans, only a quarter of its time counting as rest till it does,
-  `(wreck-lean)`, so none is left standing on an edge or an end; one
-  propped on rubble leaning more than 12 degrees is turned so too, in
-  the 0.6 s it is slow before it sleeps and no longer. A section or a
-  piece touching anything, not gaining in a step what falling gives it,
-  loses 5 a second of its speed along and 2 of its spin, so one tumbling
-  along is slowed as one sliding is, `(. wreck :step)`. One
-  slower than 0.5 m/s for 0.6 s comes to rest, the time it rocks or
-  teeters slower than 2 m/s counting 0.4 as much and never lost, so in
-  1.5 s at most, then
-  looked at itself, as what it came to rest on may be moving yet; at
-  rest it sleeps, drawn with the pieces still standing. What moves that far off is let
-  go of as well, a storey falling too, once out of the walker's view for
-  3 s, by the ways it has faced, `(wreck-seen-since?)`, so a glance away
-  and back finds it falling still, or in view as it lands, never in the
-  air. Rubble far off is let go of, what lay on it
-  then standing on nothing, never seen to go: a piece, what a blast makes dust of, at rest
-  in the walker's view as far as the buildings round are drawn in
-  full, a block and a half, 192 m, where it is a few pixels, out of its view, half as wide again, half
-  as far, a section twice as far, let go of as it comes to rest,
-  and those the walker leaves or turns from a few a frame, a slice of
-  those at rest looked at each, `(. wreck :tidy)`; a patch, a storey or
-  a mass fallen is kept, the ruin to come back to and to fight among.
-  The ground under the rubble is tiles round each building broken, the
-  faces of each block as it is drawn, its roads at the ground and inside
-  its kerbs a kerb up, each tilted as the ground is at its corners, so
-  what slides over it rests on the road and the pavement as they are
-  drawn, made once a block and kept;
-  it ends at the city's edge: what is thrown out into the badlands falls
-  into their hills, toxic sludge, and is gone 60 m down.
-  The battle leaves its marks on the ground for good, damage.inc, never
-  a body of the world nor a draw of its own: a picture of all the city,
-  1024 texels across, a texel 1.25 m, its red how burnt, its green how
-  much grit, its blue how deep a crater, drawn into the once and given
-  the GPU again at most four times a second as it is marked. A blast
-  within 8 m of the ground burns it, strews grit and digs a crater, the
-  nearer the more; a piece blasted to dust near it, and every piece of
-  rubble swept, leaves its grit where it was, so a street fought over
-  and left is still strewn when the walker comes back. The ground's
-  shader, ground_lit.shader, blackens the burnt, scatters grains of
-  grit, a 5th of a metre, as much as there is, their mean far off, and
-  darkens a crater, its slope turning the ground to the light. Most
-  craters hold water in their deepest, flat, its shore ragged, a wet rim
-  round it, less on drier ground and none where driest, the water from
-  clear and dark to muddy, each changing smoothly across the city: the sky in it, the haze toward the horizon, and the sun's glint
-  where the sun is on it, the more as it is seen slantwise, the less
-  the muddier. A shot
-  meets the ground as it is drawn, where it rises and falls, if that is
-  nearer than any building. It meets a building far off as it meets one
-  near, though only those near are objects of the world: the masses of
-  the blocks it passes over, out to its 600 m, `(far-aim)`, some 0.2 ms
-  a shot, the first not yet broken broken as one near is.
-  The walker cannot pass through what stands: a ball round its body
-  ahead of it meets a building whole or a part still in its building,
-  `(. wreck :crash)`, and it pushes through at 1.5 m/s at most, what it
-  meets broken by a blast every 0.3 s, as a shot breaks it; a thud as it
-  first meets a building whole, not yet broken,
-  `media/sounds/impacts/thud.wav`; what it breaks heard as it falls and
-  crashes, the buildings' crashing, `(building-crash)`: a grain of the
-  collapse, `media/sounds/impacts/collapse.wav`, a section of it from a
+  from its end to its start, each played through and the next begun as it dies
+  away so long as anything crashes on, from where, 2.5 times as loud of 30
+  crashes since the last or more, fewer the quieter, so a tower coming down is
+  loud and its last few pieces die away with it, `(building-crash)`; what the
+  walker breaks is heard so as it falls, the walker itself only a thud. No more
+  than 500 things move at once, as more lie on one another in a pile and the
+  pairs that meet grow as their square: a whole, a storey or a patch fallen is
+  broken into its sections as it first meets anything, or slows once it has
+  fallen a while, as many a step as 6 ms will do, never left lying as one slab,
+  and if there is no room for all of them is one puff of dust as big as it,
+  `(wreck-break)`; a part broken falling or landing is broken into only as many
+  as there is room for, the rest one puff of dust as big as it,
+  `(wreck-tree-break)`, never made only to go, a puff no more than 24 specks,
+  each so big that they cover it, from all over where it was, so what went is
+  hidden, a whole's all through its box, `(dust-puffs)`, fewer the more times
+  over the dust in the air fills the view, but never a whole's, and none of
+  what is out of the walker's view, `(dust-seen?)`; over that, a section a
+  blast or a landing breaks goes to dust instead, and the most over, 256 a
+  frame at most, of those moving go to dust, the lowest and longest moving
+  first and those out of view before those in it, `(wreck-thin)`, so a tower
+  coming down is mostly dust and no top part is seen to go. Two that meet are
+  kicked apart at their corners, `(. mover :boxes)`, in VP, the way the least
+  they are in each other says, unless that leans more than 45 degrees, they
+  close more up and down than across and they are in each other up and down
+  less than three times as far, then up or down, no further a step than the
+  least they are in each other nor than 0.2 m, `(wreck-way)`, so one that lands
+  on another is held up by it and one deep in another rises out of it, not pops
+  out, never pushed out across and slid down past it, and wall panels do not
+  close up together. A section or a piece slowed on the ground but leaning more
+  than 3 degrees is turned over toward lying flat on its largest face, unless
+  it is near enough a cube, the faster the more it leans, only a quarter of its
+  time counting as rest till it does, `(wreck-lean)`, so none is left standing
+  on an edge or an end; one propped on rubble leaning more than 12 degrees is
+  turned so too, in the 0.6 s it is slow before it sleeps and no longer. A
+  section or a piece touching anything, not gaining in a step what falling
+  gives it, loses 5 a second of its speed along and 2 of its spin, so one
+  tumbling along is slowed as one sliding is, `(. wreck :step)`. One slower
+  than 0.5 m/s for 0.6 s comes to rest, the time it rocks or teeters slower
+  than 2 m/s counting 0.4 as much and never lost, so in 1.5 s at most, then
+  looked at itself, as what it came to rest on may be moving yet; at rest it
+  sleeps, drawn with the pieces still standing. What moves that far off is let
+  go of as well, a storey falling too, once out of the walker's view for 3 s,
+  by the ways it has faced, `(wreck-seen-since?)`, so a glance away and back
+  finds it falling still, or in view as it lands, never in the air. Rubble far
+  off is let go of, what lay on it then standing on nothing, never seen to go:
+  a piece, what a blast makes dust of, at rest in the walker's view as far as
+  the buildings round are drawn in full, a block and a half, 192 m, where it is
+  a few pixels, out of its view, half as wide again, half as far, a section
+  twice as far, let go of as it comes to rest, and those the walker leaves or
+  turns from a few a frame, a slice of those at rest looked at each, `(. wreck
+  :tidy)`; a patch, a storey or a mass fallen is kept, the ruin to come back to
+  and to fight among. The ground under the rubble is tiles round each building
+  broken, the faces of each block as it is drawn, its roads at the ground and
+  inside its kerbs a kerb up, each tilted as the ground is at its corners, so
+  what slides over it rests on the road and the pavement as they are drawn,
+  made once a block and kept; it ends at the city's edge: what is thrown out
+  into the badlands falls into their hills, toxic sludge, and is gone 60 m
+  down. The battle leaves its marks on the ground for good, damage.inc, never a
+  body of the world nor a draw of its own: a picture of all the city, 1024
+  texels across, a texel 1.25 m, its red how burnt, its green how much grit,
+  its blue how deep a crater, drawn into the once and given the GPU again at
+  most four times a second as it is marked. A blast within 8 m of the ground
+  burns it, strews grit and digs a crater, the nearer the more; a piece blasted
+  to dust near it, and every piece of rubble swept, leaves its grit where it
+  was, so a street fought over and left is still strewn when the walker comes
+  back. The ground's shader, ground_lit.shader, blackens the burnt, scatters
+  grains of grit, a 5th of a metre, as much as there is, their mean far off,
+  and darkens a crater, its slope turning the ground to the light. Most craters
+  hold water in their deepest, flat, its shore ragged, a wet rim round it, less
+  on drier ground and none where driest, the water from clear and dark to
+  muddy, each changing smoothly across the city: the sky in it, the haze toward
+  the horizon, and the sun's glint where the sun is on it, the more as it is
+  seen slantwise, the less the muddier. A shot meets the ground as it is drawn,
+  where it rises and falls, if that is nearer than any building. It meets a
+  building far off as it meets one near, though only those near are objects of
+  the world: the masses of the blocks it passes over, out to its 600 m,
+  `(far-aim)`, some 0.2 ms a shot, the first not yet broken broken as one near
+  is. The walker cannot pass through what stands: a ball round its body ahead
+  of it meets a building whole or a part still in its building, `(. wreck
+  :crash)`, and it pushes through at 1.5 m/s at most, what it meets broken by a
+  blast every 0.3 s, as a shot breaks it; a thud as it first meets a building
+  whole, not yet broken, `media/sounds/impacts/thud.wav`; what it breaks heard
+  as it falls and crashes, the buildings' crashing, `(building-crash)`: a grain
+  of the collapse, `media/sounds/impacts/collapse.wav`, a section of it from a
   place at random, risen, held and dying away, softer or louder,
-  `lib/audio/grains.inc`, its own stream fed each frame, so no two sound
-  the same. Rubble it walks over, and each foot as it comes down
-  crushes what is under it a rung down its tree, `(. wreck :crush)`, a
-  piece to dust, so rubble trodden on is ground away, a crunch heard from
-  the foot's side, `media/sounds/impacts/crunch_1.wav` to 7, one at
-  random, the louder the more it crushed. The tree of a building's sub-objects is made by
-  the farm with the building, its numbers flat, and kept in the cache, so
-  a shot is answered at once, a tower's 5 MB read in 2 ms. A tower falling
-  costs its physics less than a millisecond a frame.
+  `lib/audio/grains.inc`, its own stream fed each frame, so no two sound the
+  same. Rubble it walks over, and each foot as it comes down crushes what is
+  under it a rung down its tree, `(. wreck :crush)`, a piece to dust, so rubble
+  trodden on is ground away, a crunch heard from the foot's side,
+  `media/sounds/impacts/crunch_1.wav` to 7, one at random, the louder the more
+  it crushed. The tree of a building's sub-objects is made by the farm with the
+  building, its numbers flat, and kept in the cache, so a shot is answered at
+  once, a tower's 5 MB read in 2 ms. A tower falling costs its physics less
+  than a millisecond a frame.
 
 * The glass shows the sky above the horizon and below it the street it
   looks down on, painted as the ground is, `ground_paint.shader`, found by
@@ -327,6 +314,19 @@ Stage 1, the ground of the city and the walk over it:
   standing round it and out as far as its balconies, a buffer of rubble
   grown round each piece come to rest in it; what moves always. The
   ground and the buildings take it.
+
+* The guns, one each side of the cockpit, in turn, at what is under the
+  pointer, as Trench's. The left button, or space, held fires bolts on, 7 a
+  second, each a glowing streak that spins its gun's way, clockwise or the
+  other, `(guns-fire)`. The right button, or M, sends one missile a press,
+  lobbed on an arc that lands where it was aimed, its motor white hot at its
+  tail and a trail behind it, going off sooner if it meets anything; its blast
+  breaks what is within 18 m of the building it hits where a bolt's is 7.
+  How they look and fly is the library's, `lib/gpu/bolts.inc`, `(bolts-fly)`.
+  The nearest four of them, and the nearest four flashes where they go off,
+  light the ground, the buildings and the rubble round them by day and night,
+  `(bolts-lights)`, `lib/gpu/lights.inc`. What is seen through, dust, fire and
+  trails, is drawn after the sky, or the sky would cover it.
 
 * The trees, `trees.inc`: dotted along the pavements, 1.2 m in from the
   kerb, a quarter of the way along each share of a block's side a lamp

@@ -60,11 +60,12 @@
 	(def this :canvas (shader-strip-picture c) :marks (fill (nums) (* +damage_side +damage_side) 0)
 		:dirty :nil :gen 0 :sent +double_0)
 
-	(defmethod :blast (x z strength)
-		; (. damage :blast x z strength) -> damage
+	(defmethod :blast (x z strength &optional far)
+		; (. damage :blast x z strength [far]) -> damage
 		;a blast near the ground at x z, strength 1 on it to 0 as far above
-		;it as it reaches: the ground burnt, grit thrown, a crater dug
-		(defq r (* +burn_reach (+ +double_1/2 (* +double_1/2 strength))))
+		;it as it reaches: the ground burnt, grit thrown, a crater dug; half
+		;as far round as far, a missile's reach, if given
+		(defq r (* (if far (* far +double_1/2) +burn_reach) (+ +double_1/2 (* +double_1/2 strength))))
 		(damage-stamp this x z r (lambda (d old)
 			(defq out (- +double_1 d) dd (/ d +dent_share))
 			(setq old (damage-add (damage-add old 16 (n2i (* strength out +burn_most))) 8 (n2i (* out +blast_grit))))

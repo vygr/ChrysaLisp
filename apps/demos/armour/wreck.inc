@@ -80,7 +80,17 @@
 	+isle_rubble 120 +isle_slow (n2d 0.88) +isle_pile (n2d 0.12) +isle_heard 24
 	;how many of a storey shot as it falls are thrown out, and the share of
 	;its speed what is over it keeps, (wreck-split)
-	+isle_burst 90 +isle_held (n2d 0.7) +tidy_most 4 +tidy_look 256 +far_every 8 +seen_for +double_3 +seen_every (n2d 0.75) +wreck_cell +double_8
+	+isle_burst 90 +isle_held (n2d 0.7)
+	;what falls in a step within cells so big beside each other, offsets to
+	;them, falls as one, a clump, if it is so many, no more of them at
+	;once, (wreck-clumps); the
+	;columns, twice so wide, the lowest of each looked under, so many at
+	;most, (wreck-gap); one come down slower than +clump_soft is laid as it
+	;is, else so many of it fall on and so many are laid, the rest dust,
+	;(wreck-landed)
+	+clump_cell +double_8 +clump_least 4 +clump_most 24 +clump_column +double_4 +clump_lows 24
+	+clump_round ''(-4295032833 -4295032832 -4295032831 -4294967297 -4294967296 -4294967295 -4294901761 -4294901760 -4294901759 -65537 -65536 -65535 -1 1 65535 65536 65537 4294901759 4294901760 4294901761 4294967295 4294967296 4294967297 4295032831 4295032832 4295032833)
+	+clump_soft +double_5 +clump_rubble 48 +clump_laid 80 +tidy_most 4 +tidy_look 256 +far_every 8 +seen_for +double_3 +seen_every (n2d 0.75) +wreck_cell +double_8
 	;the still things asked what is under them, (wreck-stands): a step asks
 	;+stand_least, then more till +stand_time us are gone, or if the step
 	;is long +stand_rate us a second of it, a fifth, so the slower the
@@ -316,14 +326,14 @@
 		(nums-scale (vec-cross-3d r dv) (/ +strike_turn rr))
 		(const (doubles +double_0 +double_0 +double_0))))
 
-(defun wreck-kick (v at blast)
-	; (wreck-kick v at blast) -> doubles
+(defun wreck-kick (this v at blast)
+	; (wreck-kick this v at blast) -> doubles
 	;the velocity of a part thrown from at: v, and if a blast, out from it,
 	;the nearer the faster, and up, and a little of its own
 	(defq out (nums-add v (doubles (rnd-between +double_-1 +double_1) (rnd-between +double_-1 +double_1) (rnd-between +double_-1 +double_1))))
 	(when blast
 		(defq d (nums-sub at blast) far (vec-length d)
-			k (* +blast_speed (max (const (n2d 0.15)) (- +double_1 (/ far +blast_reach)))))
+			k (* +blast_speed (max (const (n2d 0.15)) (- +double_1 (/ far (get :blast_reach this))))))
 		(if (> far +double_0) (setq out (nums-add out (nums-scale d (/ k far)))))
 		(elem-set out 1 (+ (second out) (* k +blast_lift))))
 	out)
@@ -728,7 +738,7 @@
 	(times n
 		(defq p (nums-add at (quat-vec3-rot q (doubles (* (first dims) (rnd-between +double_-1/2 +double_1/2))
 				(* (second dims) (rnd-between +double_-1/2 +double_1/2)) +double_0)))
-			v (nums-add (wreck-kick vel p blast) (nums-scale (rnd-way) +shard_burst)))
+			v (nums-add (wreck-kick this vel p blast) (nums-scale (rnd-way) +shard_burst)))
 		(push shards (list p v q (rnd-way) (rnd-between +double_2 (const (n2d 12))) now
 			(doubles (rnd-between +double_1/10 (const (n2d 0.4))) (rnd-between +double_1/10 (const (n2d 0.4))) +shard_thin)
 			+kind_shard (const (doubles +double_0 +double_0 +three_tenths +three_tenths))))))
@@ -755,7 +765,7 @@
 	(times (if leafy 0 +dust_bits)
 		(defq at (nums-add p (nums-mul dims (doubles (rnd-between +double_-1/2 +double_1/2)
 			(rnd-between +double_-1/2 +double_1/2) (rnd-between +double_-1/2 +double_1/2)))))
-		(push shards (list at (nums-add (wreck-kick v at blast) (nums-scale (rnd-way) +dust_burst)) (quat-unity) (rnd-way)
+		(push shards (list at (nums-add (wreck-kick this v at blast) (nums-scale (rnd-way) +dust_burst)) (quat-unity) (rnd-way)
 			(rnd-between +double_5 (const (n2d 15))) born
 			(nums-scale (doubles (rnd-between +double_1/2 +double_1) (rnd-between +double_1/2 +double_1) (rnd-between +double_1/2 +double_1))
 				(* (reduce min dims) +three_tenths))
@@ -881,43 +891,34 @@
 	(if (= i 0) (push out (+ ni ni nj jz)))
 	out)
 
-(defun wreck-cell-downs (mass p)
-	; (wreck-cell-downs mass p) -> :foot | (p ...)
-	;the cells of a mass cell p stands on: a wall cell the wall cell under
-	;it, the first storey's its foot; a bay square its storey's wall cells
-	;along its side, (wreck-bay-walls). A floor carries nothing: held
-	;across from its edges it holds itself, never the walls over it
-	(bind '(perim floors & & ni nj &ignore) mass)
-	(defq walls (* perim floors) n (* ni nj))
-	(cond
-		((< p walls)
-			(if (< p perim) :foot (list (- p perim))))
-		(:t (defq j (/ (- p walls) n))
-			(map (# (+ (* j perim) %0)) (wreck-bay-walls ni nj (% (- p walls) n))))))
-
-(defun wreck-cell-sides (mass p)
-	; (wreck-cell-sides mass p) -> (p ...)
-	;the cells of a mass joined to cell p beside it: the wall cells either
-	;side of a wall cell round its storey, the bay squares about a bay
-	;square of its floor
-	(bind '(perim floors & & ni nj &ignore) mass)
-	(defq walls (* perim floors) n (* ni nj))
-	(cond
-		((< p walls)
-			(defq row (* (/ p perim) perim) k (% p perim))
-			(list (+ row (% (inc k) perim)) (+ row (% (+ k perim -1) perim))))
-		(:t (defq row (+ walls (* (/ (- p walls) n) n)) c (% (- p walls) n) i (% c ni) jz (/ c ni) out (list))
-			(if (> i 0) (push out (+ row c -1)))
-			(if (< i (dec ni)) (push out (+ row c 1)))
-			(if (> jz 0) (push out (- (+ row c) ni)))
-			(if (< jz (dec nj)) (push out (+ row c ni)))
-			out)))
-
 (defun wreck-cell-holder (mass p)
 	; (wreck-cell-holder mass p) -> thing | -1
 	;what holds cell p of a mass, -1 if nothing stands there
 	(defq walls (* (first mass) (second mass)))
 	(if (< p walls) (elem-get (third mass) p) (elem-get (elem-get mass 3) (- p walls))))
+
+(defun wreck-ring (this mass j)
+	; (wreck-ring this mass j) -> (count u v)
+	;how many wall cells of storey j's ring stand, and the middle of them,
+	;in bays from the ring's corner, (wreck-wall-bay), summed, if not all
+	;do: kept till one is lost, (wreck-stale)
+	(defq rings (get :rings this) key (+ (* (elem-get mass 6) 256) j))
+	(unless (defq got (. rings :find key))
+		(bind '(perim floors wcells & ni nj &ignore) mass)
+		(defq row (slice wcells (* j perim) (* (inc j) perim)) c 0 u +double_0 v +double_0)
+		(each (# (if (/= %0 -1) (++ c))) row)
+		(if (< 0 c perim)
+			(each (lambda (h)
+					(when (/= h -1)
+						(defq k (!))
+						(cond
+							((< k ni) (setq u (+ u (n2d k) +double_1/2) v (+ v (n2d nj))))
+							((< k (+ ni nj)) (setq u (+ u (n2d ni)) v (+ v (n2d (- (+ ni nj) k)) (neg +double_1/2))))
+							((< k (+ ni ni nj)) (setq u (+ u (n2d (- (+ ni ni nj) k)) (neg +double_1/2))))
+							((setq v (+ v (n2d (- k ni ni nj)) +double_1/2))))))
+				row))
+		(. rings :insert key (setq got (list c u v))))
+	got)
 
 (defun wreck-weak (this mass)
 	; (wreck-weak this mass) -> (j [(dx dz)])
@@ -934,8 +935,7 @@
 		(defq counts (nums) top -1 extra 0 hu (* (n2d ni) +double_1/2) hv (* (n2d nj) +double_1/2)
 			got (list floors))
 		(times floors
-			(defq at (* (!) perim) c 0)
-			(times perim (if (/= (elem-get wcells (+ at (!))) -1) (++ c)))
+			(defq c (first (wreck-ring this mass (!))))
 			(push counts c)
 			(if (> c 0) (setq top (!))))
 		;a mass standing on this one
@@ -949,18 +949,10 @@
 		(while (< (setq j (inc j)) top)
 			(defq c (elem-get counts j) above (+ (- top j 1) extra)
 				need (* (min +load_most (+ +carry_share (* +load_storey (n2d above)))) (n2d perim))
-				at (* j perim) u +double_0 v +double_0 tip :nil)
+				tip :nil)
 			(when (< c perim)
 				(when (> c 0)
-					;the middle of what stands, in bays from the ring's corner,
-					;(wreck-wall-bay)
-					(times perim
-						(when (/= (elem-get wcells (+ at (defq k (!)))) -1)
-							(cond
-								((< k ni) (setq u (+ u (n2d k) +double_1/2) v (+ v (n2d nj))))
-								((< k (+ ni nj)) (setq u (+ u (n2d ni)) v (+ v (n2d (- (+ ni nj) k)) (neg +double_1/2))))
-								((< k (+ ni ni nj)) (setq u (+ u (n2d (- (+ ni ni nj) k)) (neg +double_1/2))))
-								((setq v (+ v (n2d (- k ni ni nj)) +double_1/2))))))
+					(bind '(& u v) (wreck-ring this mass j))
 					(setq u (- hu (/ u (n2d c))) v (- hv (/ v (n2d c))))
 					(if (or (/= u +double_0) (/= v +double_0)) (setq tip (list (* u dx) (* v dz)))))
 				(when (or (< (n2d c) need) (and tip (> (max (/ (abs u) hu) (/ (abs v) hv)) +load_off)))
@@ -986,136 +978,182 @@
 				jz (max 0 (min (dec lnj) (n2i (floor (/ (- z az) dz))))))
 			(/= (elem-get lb (+ (* (dec lf) lni lnj) (* jz lni) i)) -1))))
 
-(defun wreck-under? (this mass p)
-	; (wreck-under? this mass p) -> :t | :nil
-	;is cell p of a mass carried from under, what it stands on standing,
-	;(wreck-cell-downs), (wreck-foot?): a bay square only by a wall cell
-	;that itself stands on one, or on its foot, never by walls hung over
-	;a hole, so the parts of a storey do not hold each other up by their
-	;floors
-	(cond
-		((eql (defq ds (wreck-cell-downs mass p)) :foot)
-			(wreck-foot? this mass (% p (first mass))))
-		((< p (* (first mass) (second mass)))
-			(some (# (/= (wreck-cell-holder mass %0) -1)) ds))
-		((some (# (and (/= (wreck-cell-holder mass %0) -1)
-				(if (< %0 (first mass)) (wreck-foot? this mass %0) (/= (wreck-cell-holder mass (- %0 (first mass))) -1))))
-			ds))))
+(defun wreck-walled (this ni nj)
+	; (wreck-walled this ni nj) -> (c ...)
+	;the bay square at the foot of each wall cell of a ring, (wreck-wall-bay),
+	;made once for masses so many bays each way
+	(defq key (+ (* ni 65536) nj) walled (get :walled this))
+	(unless (defq got (. walled :find key))
+		(. walled :insert key (setq got (map! (# (wreck-wall-bay ni nj (!))) '() 0 (* 2 (+ ni nj))))))
+	got)
 
 (defun wreck-reach (this mass row bays)
 	; (wreck-reach this mass row bays) -> nums
 	;of each cell of a storey's wall ring, or of its floor if bays, how
 	;many cells it is through those standing from one carried from under,
-	;(wreck-under?), -1 if none; a floor's also from each bay square of a
-	;run unbroken across it the short way, both its ends carried so, a
-	;span, not an overhang: kept till what stands changes, (wreck-stands)
+	;-1 if none or further than any may be and be held, +carry_wall and
+	;+carry_bays and one more: a wall cell by the one under it, the first
+	;storey's by its foot, (wreck-foot?), a bay square by a wall cell along
+	;its side that is itself carried so, never by walls hung over a hole, so
+	;the parts of a storey do not hold each other up by their floors; a
+	;floor's also from each bay square of a run unbroken across it the short
+	;way, both its ends carried so, a span, not an overhang: kept till a
+	;cell it goes by is lost, (wreck-stale)
 	(defq key (+ (* (elem-get mass 6) 256) (* row 2) (if bays 1 0)) reach (get :reach this))
 	(unless (defq got (. reach :find key))
-		(bind '(perim floors & & ni nj &ignore) mass)
-		(defq size (if bays (* ni nj) perim) at (if bays (+ (* perim floors) (* row ni nj)) (* row perim))
-			got (fill (nums) size -1) next (list))
-		(each! (lambda ()
-				(defq p (+ at (!)))
-				(when (and (/= (wreck-cell-holder mass p) -1) (wreck-under? this mass p))
-					(elem-set got (!) 0) (push next p)))
-			'() 0 size)
-		;the spans, each way of the floor no longer than the other: how many,
-		;how far from one to the next, how long and how far along it a step
-		(when bays
-			(defq ends (cat got))
-			(each (lambda ((n apart long along))
-					(when (<= long (min ni nj))
-						(times n
-							(defq from (* (!) apart) to (+ from (* (dec long) along)))
-							(when (and (= (elem-get ends from) 0) (= (elem-get ends to) 0)
-									(some! (lambda () (/= (wreck-cell-holder mass (+ at from (* (!) along))) -1)) '() :t 0 long))
-								(times long
-									(defq c (+ from (* (!) along)))
-									(when (/= (elem-get got c) 0)
-										(elem-set got c 0) (push next (+ at c))))))))
-				(list (list nj ni ni 1) (list ni 1 nj ni))))
-		(defq d 0)
-		(while (nempty? next)
-			(defq now next d (inc d))
-			(setq next (list))
-			(each (lambda (p)
-					(each (lambda (s)
-							(when (and (= (elem-get got (- s at)) -1) (/= (wreck-cell-holder mass s) -1))
-								(elem-set got (- s at) d) (push next s)))
-						(wreck-cell-sides mass p)))
-				now))
+		(bind '(perim & wcells bcells ni nj &ignore) mass)
+		(defq size (if bays (* ni nj) perim) ring (* row perim) at (* row size) got (fill (nums) size -1) next (list) d 0
+			;does a wall cell of the storey stand, carried from under
+			under? (# (and (/= (elem-get wcells (+ ring %0)) -1)
+				(if (= row 0) (wreck-foot? this mass %0) (/= (elem-get wcells (- (+ ring %0) perim)) -1)))))
+		(cond
+			(bays
+				(each (lambda (c)
+						(when (and (= (elem-get got c) -1) (/= (elem-get bcells (+ at c)) -1) (under? (!)))
+							(elem-set got c 0) (push next c)))
+					(wreck-walled this ni nj))
+				;the spans, each way of the floor no longer than the other: how
+				;many, how far from one to the next, how long and how far along
+				;it a step
+				(defq ends (cat got))
+				(each (lambda ((n apart long along))
+						(when (<= long (min ni nj))
+							(times n
+								(defq from (* (!) apart) to (+ from (* (dec long) along)))
+								(when (and (= (elem-get ends from) 0) (= (elem-get ends to) 0)
+										(some! (lambda () (/= (elem-get bcells (+ at from (* (!) along))) -1)) '() :t 0 long))
+									(times long
+										(defq c (+ from (* (!) along)))
+										(when (/= (elem-get got c) 0)
+											(elem-set got c 0) (push next c)))))))
+					(list (list nj ni ni 1) (list ni 1 nj ni)))
+				(defq give (lambda (c)
+					(when (and (= (elem-get got c) -1) (/= (elem-get bcells (+ at c)) -1))
+						(elem-set got c d) (push next c))))
+				(while (and (nempty? next) (<= d +carry_bays))
+					(defq now next d (inc d))
+					(setq next (list))
+					(each (lambda (c)
+							(defq i (% c ni))
+							(if (> i 0) (give (dec c)))
+							(if (< i (dec ni)) (give (inc c)))
+							(if (>= c ni) (give (- c ni)))
+							(if (< c (- size ni)) (give (+ c ni))))
+						now)))
+			(:t (times perim (when (under? (!)) (elem-set got (!) 0) (push next (!))))
+				(defq give (lambda (k)
+					(when (and (= (elem-get got k) -1) (/= (elem-get wcells (+ ring k)) -1))
+						(elem-set got k d) (push next k))))
+				(while (and (nempty? next) (<= d +carry_wall))
+					(defq now next d (inc d))
+					(setq next (list))
+					(each (# (give (% (inc %0) perim)) (give (% (+ %0 perim -1) perim))) now))))
 		(. reach :insert key got))
 	got)
 
+(defun wreck-stale (this lost)
+	; (wreck-stale this lost)
+	;what was worked out of the storeys cells lost were in or carried,
+	;(wreck-reach), and how weak their masses are, (wreck-weak), let go of,
+	;each (mass ps), or (mass :all): a wall cell's its ring and floor and
+	;those over it, a bay square's its floor; those of masses on a mass, and
+	;the mass it is on
+	(defq reach (get :reach this) rings (get :rings this) masses (get :masses this) seen (Fset 31) drop (lambda (d row bays)
+		(. reach :erase (+ (* d 256) (* row 2) bays))))
+	(each (lambda ((mass ps))
+			(bind '(perim floors & & ni nj d low &ignore) mass)
+			(defq walls (* perim floors) n (* ni nj))
+			(. reach :erase (- -1 d))
+			(if (and low (>= low 0)) (. reach :erase (- -1 low)))
+			(unless (. seen :find d)
+				(. seen :insert d)
+				(each (lambda (up) (when (eql (elem-get up 7) d) (drop (elem-get up 6) 0 0) (drop (elem-get up 6) 0 1) (. reach :erase (- -1 (elem-get up 6))))) masses))
+			(if (eql ps :all)
+				(times floors (drop d (!) 0) (drop d (!) 1) (. rings :erase (+ (* d 256) (!))))
+				(each (lambda (p)
+						(cond
+							((< p walls)
+								(defq j (/ p perim))
+								(. rings :erase (+ (* d 256) j))
+								(drop d j 0) (drop d j 1) (drop d (inc j) 0) (drop d (inc j) 1))
+							((drop d (/ (- p walls) n) 1))))
+					ps)))
+		lost))
+
+(defun wreck-held? (mass row bays k reach)
+	; (wreck-held? mass row bays k reach) -> :t | :nil
+	;is cell k of a storey's wall ring, or of its floor if bays, carried, by
+	;the ring's or floor's reach, (wreck-reach): a bay square by a wall at
+	;its side or near enough one carried; a wall cell of the first storey on
+	;its foot; another by the one under it or near enough one carried, over
+	;a hole more than a storey deep only right beside it
+	(defq r (elem-get reach k))
+	(cond
+		(bays (or (<= 0 r (const (inc +carry_bays)))
+			(some (# (/= (elem-get (third mass) (+ (* row (first mass)) %0)) -1)) (wreck-bay-walls (elem-get mass 4) (elem-get mass 5) k))))
+		((= row 0) (= r 0))
+		((<= 0 r (if (and (>= row 2) (= (elem-get (third mass) (+ (* (- row 2) (first mass)) k)) -1)) 1 (const (inc +carry_wall)))))))
+
+(defun wreck-row-loose (this mass row bays got)
+	; (wreck-row-loose this mass row bays got)
+	;the parts standing in a storey's wall ring, or its floor if bays, any
+	;of whose cells there is not carried, (wreck-held?), put in the set got
+	;to be asked, (wreck-carried?), all if it or one under it is too weak,
+	;(wreck-weak)
+	(bind '(perim floors wcells bcells ni nj &ignore) mass)
+	(defq cells (if bays bcells wcells) n (if bays (* ni nj) perim) at (* row n) weak (first (wreck-weak this mass))
+		weak (and (< weak floors) (<= weak row)) reach (wreck-reach this mass row bays))
+	(times n
+		(and (/= (defq h (elem-get cells (+ at (!)))) -1)
+			(or weak (not (wreck-held? mass row bays (!) reach)))
+			(. got :insert h))))
+
 (defun wreck-carried? (this thing rec)
-	; (wreck-carried? this thing rec) -> :t | :nil
+	; (wreck-carried? this thing rec) -> :t | :nil | :open | (dx dz)
 	;is a part standing as built carried, by the rigging of its mass, not
 	;by what boxes are under it: a wall cell stands on the wall cell under
 	;it, a storey's floor on that storey's walls at its edges and carries
-	;nothing, (wreck-cell-downs), each joined to those
-	;beside it, (wreck-cell-sides); a mass's first storey on its foot, the
-	;ground, or the roof of the mass under it, (wreck-foot?). Of the cells
-	;of it joined to any outside it, those still carried, by what stands
-	;under them or beside them no further from what is carried from under
-	;than +carry_wall cells round its walls, right beside over a hole more
-	;than a storey deep, or +carry_bays across its floor, or of a run
-	;spanning it, (wreck-reach), must be +carry_share of them: so
-	;a storey on two corners falls and one a shot took a few walls from
-	;stands, a wall cell over a hole hangs between its neighbours, and a
-	;floor carried on one side reaches a little out from it, never across. Over a storey too weak
-	;to carry what stands over it, (wreck-weak), nothing is carried, and
-	;tips the way the middle is off what stands of it. A storey or patch
-	;whole carried with some of it neither on nor near what carries it,
-	;:open, to be opened into its parts, each then asked
-	(defq mass (elem-get rec +rec_mass) base 0 held 0)
+	;nothing, each joined to those beside it, a mass's first storey on its
+	;foot, the ground, or the roof of the mass under it, (wreck-foot?).
+	;+carry_share of its cells must be, (wreck-held?): so a storey on two
+	;corners falls and one a shot took a few walls from stands, a wall cell
+	;over a hole hangs between its neighbours, and a floor carried on one
+	;side reaches a little out from it, never across. Over a storey too
+	;weak to carry what stands over it, (wreck-weak), nothing is carried,
+	;and tips the way the middle is off what stands of it. A storey or patch
+	;whole only some of it carried, :open, to be opened into its parts, each
+	;then asked
+	(defq mass (elem-get rec +rec_mass) held 0)
 	(bind '(perim floors wcells & ni nj &ignore) mass)
-	(defq walls (* perim floors) n (* ni nj)
+	(defq walls (* perim floors) n (* ni nj) cell (elem-get rec +rec_cell)
+		ps (if (>= (first rec) 7) (elem-get (elem-get rec +rec_slot) 7))
 		row (case (first rec)
 			(6 floors)
-			((7 8) (if (< (defq p (first (elem-get (elem-get rec +rec_slot) 7))) walls) (/ p perim) (/ (- p walls) n)))
-			(3 (/ (elem-get rec +rec_cell) perim))
-			(:t (/ (elem-get rec +rec_cell) n)))
-		weak (wreck-weak this mass)
-		there? (# (and (/= (defq h (wreck-cell-holder mass %0)) -1) (/= h thing)))
-		outside? (# (/= (wreck-cell-holder mass %0) thing))
-		;beside one standing outside it near enough what is carried from
-		;under; a wall cell over a hole more than a storey deep only right
-		;beside one carried from under
-		beside? (lambda (p ss)
-			(defq bays (>= p walls) row (if bays (/ (- p walls) n) (/ p perim))
-				at (if bays (+ walls (* row n)) (* row perim))
-				far (cond (bays +carry_bays) ((and (>= row 2) (= (elem-get wcells (- p perim perim)) -1)) 0) (+carry_wall))
-				reach (wreck-reach this mass row bays))
-			(some (# (and (there? %0) (<= 0 (elem-get reach (- %0 at)) far))) ss))
-		cells (case (first rec)
-			(6 (filter (# (= (elem-get wcells %0) thing)) (map! (# (!)) '() 0 perim)))
-			((7 8) (elem-get (elem-get rec +rec_slot) 7))
-			(3 (list (elem-get rec +rec_cell)))
-			(:t (list (+ walls (elem-get rec +rec_cell))))))
+			((7 8) (if (< (defq p (first ps)) walls) (/ p perim) (/ (- p walls) n)))
+			(3 (/ cell perim))
+			(:t (/ cell n)))
+		weak (wreck-weak this mass))
 	(cond
 		((and (< (first weak) floors) (<= (first weak) row)) (second weak))
-		(:t (each (lambda (p)
-				(defq ds (wreck-cell-downs mass p) ss (wreck-cell-sides mass p) foot (eql ds :foot))
-				(when (or foot (some outside? ds) (some outside? ss))
-					(++ base)
-					(if (cond
-							(foot (wreck-foot? this mass (% p perim)))
-							((some there? ds))
-							((beside? p ss)))
-						(++ held))))
-			cells)
+		((= (first rec) 3) (wreck-held? mass row :nil (% cell perim) (wreck-reach this mass row :nil)))
+		((= (first rec) 4) (wreck-held? mass row :t (% cell n) (wreck-reach this mass row :t)))
+		(:t (defq ring (wreck-reach this mass (if ps row 0) :nil) bays (if ps (wreck-reach this mass row :t)) all 0)
+			(if ps
+				(each (lambda (p)
+						(++ all)
+						(if (if (< p walls) (wreck-held? mass row :nil (% p perim) ring) (wreck-held? mass row :t (% (- p walls) n) bays)) (++ held)))
+					ps)
+				(times perim (when (= (elem-get wcells (!)) thing) (++ all) (if (= (elem-get ring (!)) 0) (++ held)))))
 			(cond
-				((< (n2d held) (max +double_1 (* +carry_share (n2d base)))) :nil)
-				;a storey or a patch carried with some of it over a gap, opened
-				;so what hangs falls, not held up by the rest of it
-				((and (< held base) (<= 7 (first rec) 8)) :open)
+				((< (n2d held) (max +double_1 (* +carry_share (n2d all)))) :nil)
+				((and ps (< held all)) :open)
 				(:t)))))
 
 (defun wreck-carrying (this lost got)
 	; (wreck-carrying this lost got)
 	;the parts standing as built that may have been carried by cells lost,
 	;each (mass ps), or (mass :all) of a mass whole gone, put in the set
-	;got: all that stand in the wall ring and floor of each storey the
+	;got: those not carried, (wreck-row-loose), of the wall ring and floor of each storey the
 	;cells were in or stood under, (wreck-reach), as a floor is carried
 	;across from its edges; and of a mass's top storey or the whole of
 	;it, the first storey's walls of any mass on it; and of a mass with a
@@ -1128,9 +1166,7 @@
 				(defq key (+ (* (elem-get mass 6) 256) (* j 2) (if bays 1 0)))
 				(unless (. rows :find key)
 					(. rows :insert key)
-					(bind '(perim floors wcells bcells ni nj &ignore) mass)
-					(defq cells (if bays bcells wcells) n (if bays (* ni nj) perim) at (* j n))
-					(times n (if (/= (defq h (elem-get cells (+ at (!)))) -1) (. got :insert h))))))
+					(wreck-row-loose this mass j bays got))))
 		on (lambda (mass)
 			(each (lambda (up)
 					(and (defq low (elem-get up 7)) (= low (elem-get mass 6))
@@ -1200,7 +1236,7 @@
 			;a leaf's kind its instance's
 			(unless storey (elem-set piece_rec +rec_kind
 				(first (nums-convert (slice (second (first (wreck-groups this piece_rec))) +inst_kind (inc +inst_kind)) (doubles)))))
-			(wreck-wake this piece piece_rec (wreck-kick v at blast) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
+			(wreck-wake this piece piece_rec (wreck-kick this v at blast) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
 		(list parts) 0 (max 0 (min room (length parts)))))
 
 (defun wreck-pieces (this p q o v specs blast)
@@ -1219,7 +1255,7 @@
 				rec (list 5 (list :felled) :nil -1 0 dims kind :new :nil +double_0 :nil :nil +double_0
 					(list (list key insts)) mid))
 			(wreck-rec this piece rec)
-			(wreck-wake this piece rec (wreck-kick v at blast) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
+			(wreck-wake this piece rec (wreck-kick this v at blast) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
 		specs))
 
 (defun wreck-felled-specs (parts)
@@ -1279,18 +1315,230 @@
 
 (defun wreck-fall (this thing rec)
 	; (wreck-fall this thing rec)
-	;a still thing nothing holds let fall: rubble woken so before and come
-	;to rest, not fallen since, (:step), pinched by the sides of what is
-	;round it, broken a rung down, a piece a puff of dust; a section or a
-	;leaf with no room among those moving dust where it is, never woken
-	;only to be thinned, (wreck-thin)
+	;a still thing nothing holds let fall: rubble let fall so before and
+	;come to rest, not fallen since, (:step), pinched by the sides of what
+	;is round it, broken a rung down, a piece a puff of dust; else no more
+	;of what stands or lies, what lay on it let go of too, (wreck-went),
+	;and kept with its box for the end of the step, to fall with all that
+	;falls near it, (wreck-clumps)
 	(cond
 		((and (not (elem-get rec +rec_mass)) (. (get :tipped this) :find thing))
 			(unless (wreck-break this thing :nil) (wreck-puff this thing rec)))
-		((and (<= 3 (first rec) 5) (>= (length (get :moving this)) +moving_most))
-			(wreck-puff this thing rec))
 		(:t (. (get :tipped this) :insert thing)
-			(wreck-wake this thing rec (const (doubles +double_0 +double_0 +double_0))))))
+			(defq box (wreck-bbox this thing rec))
+			(if (eql (elem-get rec +rec_state) :still) (wreck-dirty this rec))
+			(wreck-unhold this thing rec)
+			(elem-set rec +rec_state :falling)
+			(wreck-went this thing)
+			(push (get :fallers this) (list thing (cat (first box)) (cat (second box)))))))
+
+(defun wreck-gap (this lows dy)
+	; (wreck-gap this lows dy) -> double
+	;how far boxes, each (thing lo hi), dy below where they are kept, may
+	;fall before the first of them comes down on the ground, the top of a
+	;building whole, or a part still
+	(defq world (get :world this) recs (get :recs this) tops (get :whole_tops this) plan (get :plan this) gap (const (n2d 1000)))
+	(each (lambda ((& lo hi))
+			(defq foot (- (second lo) dy) up (+ foot +stand_up) cx (* (+ (first lo) (first hi)) +double_1/2) cz (* (+ (third lo) (third hi)) +double_1/2)
+				top (city-height plan cx cz))
+			(when (< top foot)
+				(defq half (* (- up top) +double_1/2) at (doubles cx (- up half) cz)
+					hx (max +stand_in (- (* (- (first hi) (first lo)) +double_1/2) +stand_in)) hz (max +stand_in (- (* (- (third hi) (third lo)) +double_1/2) +stand_in)))
+				(each (lambda ((o &ignore)) (and (defq y (. tops :find o)) (< y up) (setq top (max top y))))
+					(. world :within (list :box hx half hz) at +type_whole))
+				(each (lambda ((o &ignore))
+						(when (and (defq r (elem-get recs o)) (find (elem-get r +rec_state) '(:still :shake)))
+							(bind '(olo ohi) (wreck-bbox this o r))
+							(and (< (defq y (second ohi)) up) (> y top) (< (first olo) (+ cx hx)) (> (first ohi) (- cx hx))
+								(< (third olo) (+ cz hz)) (> (third ohi) (- cz hz)) (setq top y))))
+					(. world :within (list :box (+ hx +double_1) half (+ hz +double_1)) at (const (bit-mask +type_part +type_leafy)))))
+			(setq gap (min gap (max +double_0 (- foot top)))))
+		lows)
+	gap)
+
+(defun wreck-clump (this got)
+	; (wreck-clump this got)
+	;things, each (thing lo hi), let fall as one, a clump: (dy vel far got
+	;lows parts box isle), how far it has fallen and how fast, how far
+	;it has to, (wreck-gap), its things, those of them lowest each so far
+	;apart, that come down on what is under them first, its leaves by
+	;their shapes, (key insts mesh), as they lay, the box round it, and
+	;the island it lies on, if one let go of this step is under it,
+	;falling with it, (wreck-drop), till the storey it lay in is crushed.
+	;None of its things a body of the world as it falls, so a thousand are
+	;as cheap as one
+	(defq recs (get :recs this) world (get :world this) mover (. world :mover) collide (. world :collide) bodies (get :bodies world)
+		lo (second (first got)) hi (third (first got)) insts (Fmap 31) parts (list) cols (Fmap 101) lows (list)
+		give (lambda (key f) (if (defq l (. insts :find key)) (push l f) (. insts :insert key (list f)))))
+	(each (lambda (entry)
+			(bind '(thing a b) entry)
+			(defq rec (elem-get recs thing) slots (elem-get rec +rec_rubble))
+			(setq lo (nums-min lo a) hi (nums-max hi b))
+			(defq col (+ (n2i (floor (/ (+ (first a) (first b)) +clump_column))) (* 65536 (n2i (floor (/ (+ (third a) (third b)) +clump_column))))))
+			(if (or (not (defq was (. cols :find col))) (< (second a) (second (second was)))) (. cols :insert col entry))
+			(cond
+				;rubble, its leaves as they lie in the rubble's buffers
+				(slots
+					(each (lambda ((key &) (c at n)) (give key (slice (first c) (* at +leaf_inst) (* (+ at n) +leaf_inst))))
+						(wreck-groups this rec) slots)
+					(wreck-unrubble this rec))
+				(:t (bind '(p q) (wreck-pose mover thing rec))
+					(each (lambda ((key src)) (give key (wreck-place src p q))) (wreck-groups this rec))))
+			(def world :bodied (dec (get :bodied world)))
+			(. collide :detach thing)
+			(elem-set bodies thing :nil)
+			(task-slice))
+		got)
+	(. insts :each (lambda (key l) (push parts (list key (apply (const cat) l) :nil))))
+	(. cols :each (lambda (& entry) (push lows entry)))
+	(setq lows (sort lows (lambda ((& a &) (& b &)) (cond ((< (second a) (second b)) -1) ((> (second a) (second b)) 1) (0))))
+		lows (slice lows 0 (min +clump_lows (length lows))))
+	;an island let go of this step it lies on
+	(defq mid (nums-scale (nums-add lo hi) +double_1/2) isle (some (lambda (isle)
+			(and (= (first isle) +double_0) (nempty? (elem-get isle 3))
+				(> (second lo) (- (first (last (elem-get isle 3))) +double_1/2))
+				(some (lambda ((& & m j))
+						(bind '(a b) (elem-get (elem-get (elem-get (get :details this) (elem-get m 6)) 20) j))
+						(and (<= (first a) (first mid) (first b)) (<= (third a) (third mid) (third b))))
+					(elem-get isle 3))
+				isle))
+		(get :isles this)))
+	(push (get :clumps this) (list +double_0 +double_0 (if isle +double_0 (wreck-gap this lows +double_0)) got lows parts (list lo hi) isle)))
+
+(defun wreck-clumps (this)
+	; (wreck-clumps this)
+	;all let fall this step, (wreck-fall), those near each other together,
+	;by the cells of +clump_cell they are in, those beside each other
+	;joined: so many or more a clump, (wreck-clump), unless +clump_most
+	;are falling, fewer woken each to fall for itself, or dust if there
+	;is no room for it among those moving
+	(when (nempty? (defq all (get :fallers this)))
+		(def this :fallers (list))
+		(defq cells (Fmap 101) recs (get :recs this))
+		(each (lambda (entry)
+				(bind '(& a b) entry)
+				(defq mid (nums-add a b) key (+ (n2i (floor (/ (first mid) +clump_cell))) (* 65536 (n2i (floor (/ (third mid) +clump_cell))))
+						(* 4294967296 (n2i (floor (/ (second mid) +clump_cell))))))
+				(if (defq l (. cells :find key)) (push l entry) (. cells :insert key (list entry))))
+			all)
+		(defq keys (list))
+		(. cells :each (lambda (key &) (push keys key)))
+		(each (lambda (key)
+				(when (defq l (. cells :find key))
+					(. cells :erase key)
+					(defq got l todo (list key))
+					(while (defq at (pop todo))
+						(each (lambda (off)
+								(when (defq l (. cells :find (+ at off)))
+									(. cells :erase (+ at off))
+									(setq got (cat got l)) (push todo (+ at off))))
+							+clump_round))
+					(cond
+						((and (>= (length got) +clump_least) (< (length (get :clumps this)) +clump_most))
+							(wreck-clump this got))
+						((each (lambda ((thing & &))
+								(defq rec (elem-get recs thing))
+								(if (and (<= 3 (first rec) 5) (>= (length (get :moving this)) +moving_most))
+									(wreck-puff this thing rec)
+									(wreck-wake this thing rec (const (doubles +double_0 +double_0 +double_0)))))
+							got)))))
+			keys)))
+
+(defun wreck-lay (this thing rec)
+	; (wreck-lay this thing rec)
+	;a thing of a clump come down laid at rest where it is, a body again,
+	;among the rubble, asked what holds it, (wreck-stands), let go of
+	;instead if it is far off, (wreck-far?)
+	(defq world (get :world this) small (<= 3 (first rec) 5))
+	(cond
+		((and small (wreck-far? this thing rec)) (wreck-sweep this thing rec))
+		(:t (. world :shape thing (first (elem-get (get :forms world) thing)))
+			(. world :wake thing)
+			(. world :sleep thing)
+			(wreck-still this thing rec :tree)
+			(push (get :fresh this) thing)
+			(if small (push (get :loose this) thing)))))
+
+(defun wreck-landed (this clump &optional blast)
+	; (wreck-landed this clump [blast])
+	;a clump come down, or burst in the air by a blast: one come down
+	;slower than +clump_soft laid as it is, (wreck-lay), its wholes broken;
+	;a faster one some of it falling on, +clump_rubble spread through it,
+	;as there is room, or +isle_burst thrown out by a blast, the lowest
+	;+clump_laid of the rest laid, all else one puff of dust as big as it;
+	;heard
+	(bind '(dy vel & got & parts (lo hi) &ignore) clump)
+	(defq recs (get :recs this) world (get :world this) mover (. world :mover) soft (and (not blast) (< vel +clump_soft)) n (length got)
+		room (if blast +isle_burst (max 0 (min (if soft 12 +clump_rubble) (- +moving_most (length (get :moving this))))))
+		share (if soft +double_0 (/ (n2d (min n room)) (n2d n))) due +double_0 laid (cond (blast 0) (soft n) (+clump_laid)) dust :nil
+		fell (doubles +double_0 (neg vel) +double_0))
+	(each (# (if (third %0) (push (get :unmeshed this) (third %0)))) parts)
+	(unless soft (setq got (sort got (lambda ((& a &) (& b &)) (cond ((< (second a) (second b)) -1) ((> (second a) (second b)) 1) (0))))))
+	(each (lambda ((thing & &))
+			(defq rec (elem-get recs thing) p (. mover :place thing))
+			(elem-set p 1 (- (second p) dy))
+			(if (> vel +settle_speed) (. (get :tipped this) :erase thing))
+			(setq due (+ due share))
+			(cond
+				;a whole broken, never laid as one
+				((>= (first rec) 6)
+					(elem-set (. mover :velocity thing) 1 (neg vel))
+					(wreck-tree-break this thing rec blast (min room (max 1 (/ (wreck-parts-in rec) 3))))
+					(setq room (max 0 (- room (/ (wreck-parts-in rec) 3)))))
+				((> due (const (n2d 0.999)))
+					(setq due (- due +double_1))
+					(. world :shape thing (first (elem-get (get :forms world) thing)))
+					(wreck-wake this thing rec (if blast (wreck-kick this fell p blast) fell) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
+				((> laid 0) (-- laid) (wreck-lay this thing rec))
+				(:t (setq dust :t) (wreck-gone this thing rec)))
+			(task-slice))
+		got)
+	(defq mid (nums-scale (nums-add lo hi) +double_1/2) dims (nums-sub hi lo))
+	(elem-set mid 1 (- (second mid) dy))
+	(if dust (push (get :dusted this) (list mid (reduce max dims) (doubles +double_0 (* vel +double_-1/2) +double_0) :nil (list dims (quat-unity)))))
+	(when (or blast (> vel +crash_jolt))
+		(defq heard (min n +isle_heard))
+		(def this :crashes (+ (get :crashes this) heard) :crash_at (nums-add (get :crash_at this) (nums-scale mid (n2d heard))))))
+
+(defun wreck-clumps-drop (this dt)
+	; (wreck-clumps-drop this dt)
+	;the clumps falling, (wreck-clump), moved on as one each: with the
+	;island it lies on till the storey it lay in is crushed, then for
+	;itself; as it has fallen as far as it had to, if what it would have
+	;come down on is gone further yet, else landed, (wreck-landed)
+	(when (nempty? (defq clumps (get :clumps this)))
+		(def this :clumps (list))
+		(each (lambda (clump)
+				(bind '(dy vel far & lows & (lo &ignore) isle) clump)
+				(cond
+					((and isle (nempty? (defq bands (elem-get isle 3))) (> (second lo) (- (first (last bands)) +double_1/2)))
+						(elem-set clump 0 (first isle)) (elem-set clump 1 (second isle))
+						(push (get :clumps this) clump))
+					(:t (when isle
+							(elem-set clump 7 :nil)
+							(setq far (+ dy (wreck-gap this lows dy))))
+						(setq vel (+ vel (* (neg (second +gravity)) dt)) dy (+ dy (* vel dt)))
+						(if (and (>= dy far) (> (defq more (wreck-gap this lows far)) (const (n2d 0.3)))) (setq far (+ far more)))
+						(elem-set clump 0 (min dy far)) (elem-set clump 1 vel) (elem-set clump 2 far)
+						(if (>= dy far) (wreck-landed this clump) (push (get :clumps this) clump)))))
+			clumps)))
+
+(defun wreck-clumps-blast (this at)
+	; (wreck-clumps-blast this at) -> count
+	;the clumps falling a blast reaches burst, (wreck-landed); how many
+	;things of them it broke
+	(defq broke 0)
+	(def this :clumps (filter (lambda (clump)
+			(bind '(dy & & got & & (lo hi) &ignore) clump)
+			(defq fell (doubles +double_0 dy +double_0))
+			(cond
+				((> (vec-length (nums-max (nums-max (nums-sub (nums-sub lo fell) at) (nums-sub at (nums-sub hi fell)))
+						(const (doubles +double_0 +double_0 +double_0)))) (* (get :blast_reach this) +blast_break)))
+				(:t (wreck-landed this clump at)
+					(setq broke (+ broke (length got)))
+					:nil)))
+		(cat (get :clumps this))))
+	broke)
 
 (defun wreck-islands (this)
 	; (wreck-islands this)
@@ -1377,7 +1625,7 @@
 		(elem-set isle 3 (setq bands (sort bands (lambda ((a &ignore) (b &ignore)) (cond ((> a b) -1) ((< a b) 1) (0))))))
 		(elem-set isle 2 (first (last bands)))
 		(push (get :isles this) isle))
-	(def this :reach (Fmap 31)))
+	(def this :reach (Fmap 101) :rings (Fmap 101)))
 
 (defun wreck-crushed (this isle band &optional blast)
 	; (wreck-crushed this isle band [blast])
@@ -1410,7 +1658,7 @@
 					(cond
 						((>= (first rec) 6) (wreck-tree-break this h rec blast give))
 						(:t (. world :shape h (first (elem-get (get :forms world) h)))
-							(wreck-wake this h rec (if blast (wreck-kick (doubles +double_0 (neg vel) +double_0) p blast) (doubles +double_0 (neg vel) +double_0))
+							(wreck-wake this h rec (if blast (wreck-kick this (doubles +double_0 (neg vel) +double_0) p blast) (doubles +double_0 (neg vel) +double_0))
 								(nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))))
 				(:t (wreck-gone this h rec)))
 			(task-slice))
@@ -1445,6 +1693,9 @@
 		(elem-set isle1 3 (map (lambda ((lo hi m j)) (list lo hi (second (some (# (if (eql (first %0) m) %0)) done)) j)) over))
 		;what fell on this falls on that now
 		(each (# (if (eql (elem-get %0 4) isle) (elem-set %0 4 isle1))) (get :isles this))
+		;and what lies on it rides it, (wreck-clump)
+		(defq low (- (first (last over)) +double_1/2))
+		(each (# (if (and (eql (elem-get %0 7) isle) (> (second (first (elem-get %0 6))) low)) (elem-set %0 7 isle1))) (get :clumps this))
 		(push (get :isles this) isle1)))
 
 (defun wreck-isle-box (this isle band)
@@ -1457,21 +1708,26 @@
 (defun wreck-isles-blast (this at)
 	; (wreck-isles-blast this at) -> count
 	;the islands a blast reaches as they fall, each cut at its storey the
-	;nearest, (wreck-split); about how many parts it broke
-	(defq broke 0)
-	(each (lambda (isle)
-			(defq best :nil near (* +blast_reach +blast_break))
-			(each (lambda (band)
-					(bind '(lo hi) (wreck-isle-box this isle band))
-					(defq far (vec-length (nums-max (nums-max (nums-sub lo at) (nums-sub at hi)) (const (doubles +double_0 +double_0 +double_0))))
-						;of two it is in or as near, the one its middle is nearer
-						far (+ far (* (abs (- (second at) (* (+ (second lo) (second hi)) +double_1/2))) (const (n2d 0.01)))))
-					(when (< far near) (setq near far best (!))))
-				(elem-get isle 3))
-			(when best
-				(wreck-split this isle best at)
-				(setq broke (+ broke +isle_burst))))
-		(cat (get :isles this)))
+	;nearest, (wreck-split), and what is left of it either side again if
+	;the blast is more than a shot's, till it reaches none of them; about
+	;how many parts it broke
+	(defq broke 0 stack (cat (get :isles this)) most (* (get :blast_reach this) +blast_break))
+	(while (defq isle (pop stack))
+		(defq best :nil near most)
+		(each (lambda (band)
+				(bind '(lo hi) (wreck-isle-box this isle band))
+				(defq far (vec-length (nums-max (nums-max (nums-sub lo at) (nums-sub at hi)) (const (doubles +double_0 +double_0 +double_0))))
+					;of two it is in or as near, the one its middle is nearer
+					far (+ far (* (abs (- (second at) (* (+ (second lo) (second hi)) +double_1/2))) (const (n2d 0.01)))))
+				(when (< far near) (setq near far best (!))))
+			(elem-get isle 3))
+		(when best
+			(defq n (length (get :isles this)))
+			(wreck-split this isle best at)
+			(setq broke (+ broke +isle_burst))
+			(when (> (get :blast_reach this) +blast_reach)
+				(push stack isle)
+				(if (> (length (get :isles this)) n) (push stack (last (get :isles this)))))))
 	broke)
 
 (defun wreck-isles-aim (this from way far)
@@ -1535,7 +1791,7 @@
 		(def this :fresh (list))
 		;parts standing as built by the rigging, what stood on or beside
 		;cells lost, never looked for, (wreck-carrying)
-		(def this :reach (Fmap 31))
+		(wreck-stale this (get :lost this))
 		(wreck-carrying this (get :lost this) got)
 		(each (lambda ((mass j)) (wreck-drop this mass j)) (get :weak_now this))
 		(def this :weak_now (list))
@@ -1561,7 +1817,13 @@
 				((eql on :open)
 					(defq mass (elem-get rec +rec_mass) ps (elem-get (elem-get rec +rec_slot) 7))
 					(wreck-open this thing rec)
-					(each (# (push (get :fresh this) (wreck-cell-holder mass %0))) ps))
+					;those of them not carried, asked the next round
+					(defq row (elem-get rec +rec_cell) walls (* (first mass) (second mass)) n (* (elem-get mass 4) (elem-get mass 5))
+						ring (wreck-reach this mass row :nil) bays (wreck-reach this mass row :t))
+					(each (lambda (p)
+							(unless (if (< p walls) (wreck-held? mass row :nil (% p (first mass)) ring) (wreck-held? mass row :t (% (- p walls) n) bays))
+								(push (get :fresh this) (wreck-cell-holder mass p))))
+						ps))
 				;on nothing it falls, and all on it
 				((not on) (wreck-fall this thing rec))
 				;caught by an edge, tipped so before and come to rest again,
@@ -1592,7 +1854,8 @@
 		(wreck-stands-round this dt began time)
 		(setq left (and (< (- (pii-time) began) time)
 			(or (nempty? (get :lap this)) (nempty? (get :laid this)) (nempty? (get :went this))
-				(nempty? (get :fresh this)) (nempty? (get :lost this)))))))
+				(nempty? (get :fresh this)) (nempty? (get :lost this))))))
+	(wreck-clumps this))
 
 (defun wreck-shake (this thing rec)
 	; (wreck-shake this thing rec)
@@ -1678,7 +1941,7 @@
 		low (- (second mid) (* (second (elem-get trunk 3)) +double_1/2)) lamp (= (elem-get trunk 4) +kind_post))
 	(wreck-land this (get :plan this) (- x +tree_land) (- z +tree_land) (+ x +tree_land) (+ z +tree_land))
 	(cond
-		((and blast (< (vec-length (doubles (- x (first from)) (- z (third from)))) (* +blast_reach +blast_break)))
+		((and blast (< (vec-length (doubles (- x (first from)) (- z (third from)))) (* (get :blast_reach this) +blast_break)))
 			;its leaves blown off in green dust
 			(each! (lambda ((& & at dims kind))
 					(if (tree-leafy? kind)
@@ -1855,7 +2118,7 @@
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)
-		:lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 31) :weaks (Fmap 31) :tipped (Fset 101) :turn 0 :tidy_ways (list) :weak_now (list) :isles (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
+		:lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :weaks (Fmap 31) :tipped (Fset 101) :turn 0 :tidy_ways (list) :weak_now (list) :isles (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
 		;the trees standing, each its instances and bodies, (:plant), each
 		;body's tree,
 		;and those felled since the app last asked, (:felled)
@@ -2083,12 +2346,13 @@
 			(. world :near at r (const (bit-mask +type_part +type_leafy))))
 		n)
 
-	(defmethod :blast (at)
-		; (. wreck :blast at) -> broke
-		;a blast at a place: the wholes near it opened, the sections near it
+	(defmethod :blast (at &optional far)
+		; (. wreck :blast at [far]) -> broke
+		;a blast at a place, reaching +blast_reach or as far as asked: the wholes near it opened, the sections near it
 		;broken, further off knocked loose, further again shaken; what has
 		;nothing to stand on falls after, (wreck-stands). How many it broke
-		(defq world (get :world this) mover (. world :mover) recs (get :recs this) opened :t broke 0)
+		(defq world (get :world this) mover (. world :mover) recs (get :recs this) opened :t broke 0 blast_reach (ifn far +blast_reach))
+		(def this :blast_reach blast_reach)
 		;the wholes it reaches standing in their cells opened, a mass into its
 		;storeys, a storey into its patches and they into sections, till none
 		;it reaches is whole; a whole fallen or at rest is as any other part
@@ -2096,37 +2360,40 @@
 			(setq opened :nil)
 			(each (lambda ((thing &ignore))
 					(and (< thing (length recs)) (defq rec (elem-get recs thing)) (>= (first rec) 6)
-						(eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass) (< (wreck-box-near this thing rec at) +blast_reach)
+						(eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass) (< (wreck-box-near this thing rec at) blast_reach)
 						(setq opened :t) (wreck-open this thing rec)))
-				(. world :near at (* +blast_reach +blast_shake) +type_part)))
+				(. world :near at (* blast_reach +blast_shake) +type_part)))
 		(each (lambda ((thing &ignore))
 				(when (and (< thing (length recs)) (defq rec (elem-get recs thing)) (nql (elem-get rec +rec_state) :gone)
 						(nand (>= (first rec) 6) (eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass)))
 					;how far it is, a whole, a storey or a patch from its box, so
 					;one fallen whole is reached where it is hit, not only near
 					;its middle, the smaller from its middle
-					(defq d (/ (if (>= (first rec) 6) (wreck-box-near this thing rec at) (vec-dist at (. mover :place thing))) +blast_reach))
+					(defq d (/ (if (>= (first rec) 6) (wreck-box-near this thing rec at) (vec-dist at (. mover :place thing))) blast_reach))
 					(cond
 						;a tree fallen anywhere the blast reaches, it is so long
 						((or (< d +blast_break) (= (first rec) 9))
 							(++ broke)
 							(unless (wreck-break this thing at)
-								(defq v (. mover :velocity thing) kick (wreck-kick v (. mover :place thing) at))
+								(defq v (. mover :velocity thing) kick (wreck-kick this v (. mover :place thing) at))
 								(wreck-wake this thing rec kick (wreck-turn (elem-get rec +rec_dims) (nums-sub kick v)))))
 						;rubble at rest, of no building's standing any more, moved
 						;only near
 						((and (eql (elem-get rec +rec_state) :still) (not (elem-get rec +rec_mass))))
 						((< d +double_1)
-							(defq v (. mover :velocity thing) kick (wreck-kick v (. mover :place thing) at))
+							(defq v (. mover :velocity thing) kick (wreck-kick this v (. mover :place thing) at))
 							(wreck-wake this thing rec kick (wreck-turn (elem-get rec +rec_dims) (nums-sub kick v))))
 						((eql (elem-get rec +rec_state) :still)
 							(wreck-shake this thing rec)))))
-			(. world :near at (* +blast_reach +blast_shake) (const (bit-mask +type_part +type_leafy))))
+			(. world :near at (* blast_reach +blast_shake) (const (bit-mask +type_part +type_leafy))))
 		;the trees it reaches felled, after, so the pieces of one torn are
 		;not blasted again
-		(. this :fell at +blast_reach :nil at)
+		(. this :fell at blast_reach :nil at)
 		;what is falling as one, cut where it is hit
-		(+ broke (wreck-isles-blast this at)))
+		(setq broke (+ broke (wreck-isles-blast this at) (wreck-clumps-blast this at)))
+		;the walker's breaking of what it walks into is a shot's again
+		(def this :blast_reach +blast_reach)
+		broke)
 
 	(defmethod :step (dt now)
 		; (. wreck :step dt now) -> wreck
@@ -2244,6 +2511,8 @@
 				rested))
 		;what falls as one, (wreck-drop)
 		(wreck-drops this dt)
+		;and what falls together, (wreck-clump)
+		(wreck-clumps-drop this dt)
 		;no more moving than +moving_most, (wreck-thin)
 		(wreck-thin this)
 		;the still standing on nothing woken, (wreck-stands)
@@ -2387,6 +2656,18 @@
 						(elem-set c 2 :nil))
 					(if (second c) (push out (list (shape key) (second c) :t (elem-get c 3)))))
 				parts)))
+		;the clumps', each its own meshes, as far down as it has fallen,
+		;(wreck-clump); those of one landed let go of
+		(each (# (if render (. render :unmesh %0))) (get :unmeshed this))
+		(def this :unmeshed (list))
+		(each (lambda (clump)
+				(bind '(dy & & & & parts (lo hi) &ignore) clump)
+				(defq fell (doubles +double_0 dy +double_0) box (list (nums-sub lo fell) (nums-sub hi fell)))
+				(each (lambda (part)
+						(unless (third part) (elem-set part 2 (mesh_of :nil (second part) vertex)))
+						(if (third part) (push out (list (shape (first part)) (third part) :t box dy))))
+					parts))
+			(get :clumps this))
 		;what moves and shakes, its leaves placed as it now is, carried
 		(defq carried (Fmap 31) order (list) now (get :now this)
 			carry (lambda (rec pose)

@@ -741,7 +741,9 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	step, a clump hangs and crumbles from its foot up, pieces sleeping on
 	what is itself about to fall. Keep what each thing at rest lies on, and
 	as one goes let go all whose last hold it was, on up, in the one step;
-	no search, no narrow phase. A cap of one thing a step, or of so many ms
+	no search, no narrow phase. What is worked out to hold a storey is kept
+	for the storey, and let go of as a cell it goes by is lost, not worked out
+	again for each part that asks. A cap of one thing a step, or of so many ms
 	a frame, is minutes at a low frame rate: go by the step's length.
 	Under is not beside: a wall whose
 	foot is a little lower than a thing's does not hold it. One that will
