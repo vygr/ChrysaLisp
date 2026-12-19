@@ -2,7 +2,7 @@
 ; Trench, a part lit by the sun, a vertex shader, for turret_lit.shader:
 ; the mesh of a turret's base or head, a fighter, a rock, a catwalk's box,
 ; a corner where it is, 1, and its normal, placed by its matrix, model;
-; as ./part_vertex.shader, and where it is in the sun's map,
+; as lib/gpu/shaders/part_vertex.shader, and where it is in the sun's map,
 ; lib/gpu/sun.inc, looked up so far out from its face, along its normal,
 ; that a face slanted along the light does not fall into its own place.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

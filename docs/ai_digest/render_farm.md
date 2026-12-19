@@ -584,6 +584,41 @@ specks, a spray 64, all of them one draw where a spray was one, placed
 round the field as it wraps. `tests/gpu/test_particles.lisp` places each
 shape by the vertex shader on the CPU.
 
+### Bolts, missiles and their light
+
+`lib/gpu/bolts.inc` is what a game's guns fire, Trench's made the
+library's: glowing streaks, white hot at the head, and missiles, white hot
+at the tail. Where they fly and what they hit is the app's.
+
+* `(bolt-verts [sides])` is a bolt's mesh, a box, or of any number of
+  sides, 3 a triangle, 6 a hexagon; `(missile-verts [sides])` a missile's,
+  six sided if not asked. Each is given with the first of `+bolt_files`,
+  its shaders, or of `+bolt_reversed_files` in a frame whose depth is
+  reversed.
+
+* `(bolt-draw mesh lens eye at way wide long colour files [angle tip])` is
+  the draw of one, its head at a place, going along a unit way. With no
+  `angle` a side of it is square to the eye; with one it is turned about
+  its way by that, so one rifled spins, its angle a rate by its age,
+  clockwise seen from behind for more than 0 and the other way for less.
+  `tip` is where it is white hot: 1 its head, -1 its tail, a motor, 0
+  nowhere.
+
+* `+trail_files`, `+trail_reversed_files` draw the trail a motor leaves,
+  or a burst of fire, as specks of `lib/gpu/particles.inc`: round, soft
+  edged and seen through, their colour `hot`, `most` how much of what is
+  behind one it hides.
+
+`lib/gpu/lights.inc` is the light of what comes and goes, bolts, motors and
+flashes, on all an app draws, the nearest eight. `(light-of eye at bright
+colour)` is a light, `(lights-near lights n)` the nearest n of a list, none
+as many as short, and `(lights-vals eight)` the inputs. The app's pixel
+shader has those, as an imported file has none, imports
+`lib/gpu/shaders/lights.shader`, and adds `(lights-four ...)` twice to the
+light a place has, as its head says. An app takes the nearest of each sort,
+so a blast far off is lit however many bolts fly near.
+`tests/gpu/test_bolts.lisp`.
+
 ### A pixel shader over a frame
 
 `(Render-shade canvas file [lines])`. A frame is the inputs of the shader, a

@@ -186,7 +186,8 @@ turns it turns the body, the world keeping its box square to the
 world as it refiles; fit a turn of its own after it, as
 (bound-bake) gives; and offset, of a bound whose middle is not the
 thing's, where it is in the thing, its centre then the thing's place,
-held, and that turned as the thing is
+held, and that turned as the thing is. One still is turned once
+here, and again as it wakes, (:still)
 ```
 
 ### :holds?
@@ -283,8 +284,9 @@ turned, kept as it is shaped, (collide-reach) of its bound
 ```code
 (. collide :refile) -> collide
 
-after bodies were moved in place: each body held turned as what it
-follows is now, (:hold), and the grid old, (:stale)
+after bodies were moved in place: each body held and awake turned
+as what it follows is now, (:hold) (:still), and the grid old,
+(:stale)
 ```
 
 ### :reflat

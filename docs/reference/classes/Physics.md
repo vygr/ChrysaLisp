@@ -180,7 +180,9 @@ bounces, in VP, (. collide :routes) (:keep) (:bounces): only what a
 handler is to be told comes back to be told here. Nothing to meet,
 with no thing that moves of a body or a sense: the fixed never meet
 each other. A handler is run in the env of who asked, env, the
-caller's if not said, (callback), so it sees its own, not these
+caller's if not said, (callback), so it sees its own, not these.
+The other tasks of the node given a turn between pairs,
+(task-slice): a heap of thousands meeting is many each step
 ```
 
 ### :met

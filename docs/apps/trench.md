@@ -197,8 +197,9 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   the trench, the ring's face and its buildings, and the nearest four
   flashes and blasts and bolts of our orbital fire theirs, apart so a
   bomb's or the fire far off is lit however many bolts fly near,
-  `(bolt-lights)`,
-  `(bolt-colour)`; the trench's walls stop them,
+  `(bolt-lights)`, `(bolt-colour)`; how they look and light is the
+  library's, `lib/gpu/bolts.inc` and `lib/gpu/lights.inc`; the trench's
+  walls stop them,
   `(ring-solid?)`, and what crosses it; each flashes where it hits. One
   that hits a turret's head blows it up, its base left blackened, one on
   the floor then flown over as low as its base, a flash, and its debris:
@@ -321,7 +322,7 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   it went and thrown out each its own way, a few fast and most slower,
   and a flash, nothing of the station hurt, `(rock-burst)`; shot, the
   same. The fighters' trails are specks facing the eye, drawn by its
-  right and up, soft glows seen through, `trail_lit.shader`, so a fighter
+  right and up, soft glows seen through, the library's `trail_lit.shader`, so a fighter
   behind one shows.
 
 * How hard, the toolbar's easy, normal and hard, kept: how often the

@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Trench, a warning beacon's lamp, a pixel shader. It goes with
-; part_vertex.shader, the lamp a box placed by its matrix: its colour,
-; glowing of itself, the brighter where it faces the eye, and flaring
+; lib/gpu/shaders/part_vertex.shader, the lamp a box placed by its matrix:
+; its colour, glowing of itself, the brighter where it faces the eye, and flaring
 ; white as the beam that turns in it comes round to the eye.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 

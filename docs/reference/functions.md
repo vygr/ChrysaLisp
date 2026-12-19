@@ -2377,6 +2377,30 @@ about z if it tumbles; over when the thing has gone from the world,
 or it is told to be, 'thing :nil
 ```
 
+### bolt-draw
+
+```code
+(bolt-draw mesh lens eye at way wide long colour files [angle tip]) -> draw
+
+a bolt or a missile, its head at a place, going along the unit way, so
+wide and long: turned about its way by angle, so one rifled spins as
+it flies, angle its rate by its age, clockwise seen from behind it if
+more than 0 and the other way if less, or if none a side of it square
+to the eye; white hot at its head, or at its tail, a missile's motor,
+if tip is -1, nowhere if 0. Its own x y z are the world's way round,
+so its faces are not turned inside out
+```
+
+### bolt-verts
+
+```code
+(bolt-verts [sides]) -> floats
+
+a bolt, a box a unit out across and up, or of so many sides a unit
+round, 3 a triangle, 6 a hexagon, along from 0 to minus 1, each
+corner where it is, 1 and its normal, lib/mesh/member.inc's
+```
+
 ### boot-files-file
 
 ```code
@@ -3455,6 +3479,15 @@ then, as that grid still has its number
 the bodies that may be in a box square to the world, p its centre and
 half its half sizes, by the grid, and the grid of the still ones if
 there are any, collide-look
+```
+
+### collide-held
+
+```code
+(collide-held collide id held)
+
+a body among those turned as it refiles, :t, or not, :nil: each held
+one awake, where it is in them kept, so it comes and goes at once
 ```
 
 ### collide-holds
@@ -9093,6 +9126,12 @@ vertex kd is where the edge from vertex ka, in front of the near
 plane, to vertex kb, behind it, crosses the plane
 ```
 
+### light-of
+
+```code
+(light-of eye at bright colour) -> light
+```
+
 ### lighting
 
 ```code
@@ -9107,6 +9146,22 @@ very basic attenuation and diffuse
 (lighting-at3 col at sp)
 
 very basic attenuation, diffuse and specular
+```
+
+### lights-near
+
+```code
+(lights-near lights n) -> lights
+
+the nearest n of them, none as many as short
+```
+
+### lights-vals
+
+```code
+(lights-vals lights) -> ((name val) ...)
+
+eight lights as the inputs of lights.shader
 ```
 
 ### link-text
@@ -10108,6 +10163,18 @@ the cross of two edges of triangle t, its way out and twice its area
 
 ```code
 (min-length list) -> min
+```
+
+### missile-verts
+
+```code
+(missile-verts [sides]) -> floats
+
+a missile, six sided or as many as asked, a unit round, its nose's
+point at 0, the body from +missile_body to +missile_tail and the tail
+narrowed to +missile_end at minus 1, closed; each face flat, a corner
+where it is, 1 and its normal, three to a triangle, counter clockwise
+from outside
 ```
 
 ### mkv-any-codec
@@ -21834,6 +21901,16 @@ and down as whole numbers
 
 ```code
 (str?? form) -> :t | :nil
+```
+
+### streak-side
+
+```code
+(streak-side to way) -> doubles
+
+the unit side of a streak along way seen from the eye, square to both
+the line to it and its way; any side square to way where the two are one
+line, a bolt of your own seen from the cockpit
 ```
 
 ### stream-diff

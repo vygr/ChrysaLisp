@@ -6,7 +6,7 @@
 ; A shard is metal of its tone, lit as all the trench's metal is,
 ; ./trench.shader, the sky and the sun's glint seen in it, so it glints
 ; as it turns. A spark glows of itself, hot, white where it faces the eye,
-; as a bolt does, ./bolt_lit.shader, dimming as it fades.
+; as a bolt does, lib/gpu/shaders/bolt_lit.shader, dimming as it fades.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/space_sky_map.shader")

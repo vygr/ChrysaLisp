@@ -8,6 +8,8 @@
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/particles.inc")
+(import "lib/gpu/bolts.inc")
+(import "lib/gpu/lights.inc")
 (import "lib/math/random.inc")
 (import "lib/debug/frame_log.inc")
 (import "lib/gpu/sun.inc")
@@ -232,8 +234,7 @@
 	level 1 level_picked 1 *level_fire* (list (const (n2d 1.6)) +double_1 +three_fifths)
 	*level_waves* (list +double_2 +double_1 +three_fifths)
 	*level_salvo* (list (const (n2d 1.7)) +double_1 (const (n2d 0.55)))
-	+mesh_bolt 6 bolt_files (list (cat *app_root* "part_vertex.shader") (cat *app_root* "bolt_lit.shader"))
-	lamp_files (list (cat *app_root* "part_vertex.shader") (cat *app_root* "beacon_lit.shader"))
+	+mesh_bolt 6 lamp_files (list (first +bolt_files) (cat *app_root* "beacon_lit.shader"))
 	;the bolts: the craft's and a turret's speed, how long a bolt flies,
 	;seconds, how long and wide each is drawn, its colour, a fighter's its
 	;own, green; how often the
@@ -245,8 +246,6 @@
 	+craft_bolt_long (n2d 24) +turret_bolt_long (n2d 16) +craft_bolt_wide +double_1/2 +turret_bolt_wide (n2d 0.7)
 	+craft_bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +turret_bolt_colour (doubles +double_1 (n2d 0.25) (n2d 0.12))
 	+fighter_bolt_colour (doubles (n2d 0.3) +double_1 (n2d 0.15))
-	;a light of the trench that is none, (bolt-lights), a list, so no +name
-	light_none (list +double_0 (doubles +double_0 +double_0 +double_0) +double_0 +turret_bolt_colour)
 	+craft_fire_every (n2d 0.14) +aim_near (n2d 30) +aim_far (n2d 420)
 	;the autopilot's pick of a marked building: how far ahead it aims at
 	;one, and how much further off one counts than it is, the least, at the
@@ -297,8 +296,8 @@
 	;made for, and the autopilot launches; how near it must come to hit;
 	;the port's glow, its colour and how fast it pulses
 	bombs (list) bomb_turn_way +double_1 bomb_fired +double_0 bomb_looked +double_0 bomb_asked :nil port_done :nil ports_hit 0 +bomb_speed (n2d 300) +bomb_fall (n2d 22)
-	+mesh_bomb 8 +bomb_spin (n2d 9) +bomb_body (n2d -0.3) +bomb_tail (n2d -0.85) +bomb_end (n2d 0.55)
-	+bomb_long +double_5 +bomb_wide (n2d 1.2) +bomb_colour (doubles +double_1 (n2d 0.55) (n2d 0.15))
+	+mesh_bomb 8 +bomb_spin (n2d 9)
+	+bomb_long +double_5 +bomb_wide (n2d 2.4) +bomb_colour (doubles +double_1 (n2d 0.55) (n2d 0.15))
 	+bomb_every +double_1/4 +bomb_far (n2d 1900) +bomb_lob_far (n2d 600) +bomb_build_near (n2d 800) +bomb_near +double_6 +bomb_reach (n2d 70) +bomb_bursts 6 +burst_shards 6 +burst_sparks 4
 	+launch_near (n2d 150) +launch_far (n2d 300) +port_hit (n2d 7)
 	;the turret the autopilot keeps for a bomb, its guns leaving it be, how
@@ -357,10 +356,9 @@
 	;one, its metal's tone and the light of its own; the trails of their engines, specks left behind
 	;them, lib/gpu/particles.inc, faint and seen through: their mesh, how
 	;long one lasts, how big, the least pixels across, so a speck is seen
-	;far off, how much of what is behind it one hides at most, their
-	;shaders and their colour
+	;far off, how much of what is behind it one hides at most, and
+	;their colour
 	trail :nil +mesh_trail 40 +trail_life (n2d 0.6) +trail_size (n2d 0.9) +trail_pixels +double_3 +trail_most +double_1
-	trail_files (list +particle_vertex (cat *app_root* "trail_lit.shader"))
 	+trail_colour (doubles (n2d 0.55) (n2d 0.75) +double_1)
 	;the bomb's motor's trail, the fighters' but half as long, its specks
 	;so close they make one line however far off it is seen, and so many a
@@ -486,15 +484,6 @@
 (ui-tool-tips *mode* '("autopilot" "it flies, you shoot"))
 (ui-tool-tips *level* '("easy" "normal" "hard"))
 (ui-tool-tips *music* '("prev" "play" "next"))
-
-(defun streak-side (to way)
-	; (streak-side to way) -> doubles
-	;the unit side of a streak along way seen from the eye, square to both
-	;the line to it and its way; any side square to way where the two are one
-	;line, a bolt of your own seen from the cockpit
-	(vec-unit (vec-cross-3d to way)
-		(vec-unit (vec-cross-3d way (const (doubles +double_1 +double_0 +double_0)))
-			(const (doubles +double_0 +double_1 +double_0)))))
 
 (defun chunk-ahead (k)
 	; (chunk-ahead k) -> num
@@ -2011,7 +2000,7 @@
 				y (nums-scale forward (if (eql ax right) (neg th) th)))
 			(if (< side +double_0) (setq y (nums-scale y +double_-1)))
 			(push out (list +mesh_bolt (list (list 'model (mat4x4-axes x y z start)) (list 'lens view))
-				(list (list 'colour +sight_colour) (list 'eye eye)) '() bolt_files)))
+				(list (list 'colour +sight_colour) (list 'eye eye)) '() +bolt_files)))
 		(list (list right +double_1) (list right +double_-1) (list up +double_1) (list up +double_-1)))
 	out)
 
@@ -2188,31 +2177,18 @@
 		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes)))
 
 (defun bolt-lights (eye seconds)
-	; (bolt-lights eye seconds) -> ((bolt0 v) ... (bolt7 v) (hue0 c) ... (hue7 c))
+	; (bolt-lights eye seconds) -> ((light0 v) ... (hue7 c) (lights_on n))
 	;the four bolts nearest the eye and the four flashes and bolts of our
-	;orbital fire as lights, each where and how bright, 0 none, and its
-	;colour, a bolt's its own, a flash's a turret's, the orbital fire's
-	;yellow: those apart, so a blast or the fire far off is lit however
-	;many bolts fly near
-	(defq four (lambda (lights)
-			;the nearest four, each (far at bright colour), none as many as short
-			(setq lights (slice (sort lights (lambda (a b) (if (< (first a) (first b)) -1 1))) 0 (min 4 (length lights))))
-			(while (< (length lights) 4)
-				(push lights light_none))
-			lights)
-		lights (cat
-			(four (map (lambda (bolt) (defq at (bolt-at bolt seconds))
-				(list (vec-length (nums-sub at eye)) at +bolt_bright (bolt-colour bolt))) bolts))
-			(four (cat (map (lambda ((at born life bright)) (list (vec-length (nums-sub at eye)) at
-					(* bright (- +double_1 (/ (- seconds born) life))) +turret_bolt_colour)) flashes)
+	;orbital fire as lights, lib/gpu/lights.inc, a bolt's colour its own,
+	;a flash's a turret's, the orbital fire's yellow: those apart, so a
+	;blast or the fire far off is lit however many bolts fly near
+	(lights-vals (cat
+		(lights-near (map (# (light-of eye (bolt-at %0 seconds) +bolt_bright (bolt-colour %0))) bolts) 4)
+		(lights-near (cat (map (lambda ((at born life bright))
+					(light-of eye at (* bright (- +double_1 (/ (- seconds born) life))) +turret_bolt_colour)) flashes)
 				(reduce (lambda (out (& & due bolts))
-						(each (lambda ((to from)) (defq at (first (call-head to from due seconds)))
-							(push out (list (vec-length (nums-sub at eye)) at +call_bright +call_colour))) bolts)
-						out) calls (list))))))
-	(cat (map (lambda (name (& at k &ignore)) (list name (doubles (first at) (second at) (third at) k)))
-			'(bolt0 bolt1 bolt2 bolt3 bolt4 bolt5 bolt6 bolt7) lights)
-		(map (lambda (name (& & & colour)) (list name colour))
-			'(hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7) lights)))
+						(each (lambda ((to from)) (push out (light-of eye (first (call-head to from due seconds)) +call_bright +call_colour))) bolts)
+						out) calls (list))) 4))))
 
 (defun bolt-colour (bolt)
 	; (bolt-colour bolt) -> doubles
@@ -2228,72 +2204,19 @@
 	(map (lambda (bolt)
 			(defq bway (second bolt) at (bolt-at bolt seconds) craft_kind (eql (elem-get bolt 4) :craft)
 				long (if craft_kind +craft_bolt_long +turret_bolt_long)
-				wide (max (if craft_kind +craft_bolt_wide +turret_bolt_wide) (* (vec-length (nums-sub at eye)) pixel +bolt_pixels))
-				;its own x y z the world's way round, so its faces are not turned
-				;inside out
-				side (streak-side (nums-sub at eye) bway) up (vec-cross-3d bway side))
-			(list +mesh_bolt
-				(list (list 'model (mat4x4-axes (nums-scale side (* wide +double_1/2)) (nums-scale up (* wide +double_1/2))
-						(nums-scale bway long) at))
-					(list 'lens view))
-				(list (list 'colour (bolt-colour bolt))
-					(list 'eye eye) (list 'tip +double_1)) '() bolt_files))
+				wide (max (if craft_kind +craft_bolt_wide +turret_bolt_wide) (* (vec-length (nums-sub at eye)) pixel +bolt_pixels)))
+			(bolt-draw +mesh_bolt view eye at bway wide long (bolt-colour bolt) +bolt_files))
 		bolts))
-
-(defun bolt-verts ()
-	; (bolt-verts) -> floats
-	;a bolt, a box a unit across and up, along from 0 to minus 1, each
-	;corner where it is, 1 and its normal, lib/mesh/member.inc's
-	(defq s (solid-make))
-	(member-box s (const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_0 +double_0 +double_-1))
-		+double_2 +double_2 (const (doubles +double_0 +double_1 +double_0)) +double_0 (const (lambda (&ignore) (doubles))))
-	(nums-convert (solid-verts s) (floats)))
-
-(defun bomb-verts ()
-	; (bomb-verts) -> floats
-	;the bomb, six sided, a unit round, its nose's point at 0, the body
-	;from +bomb_body to +bomb_tail and the tail narrowed to +bomb_end at
-	;minus 1, closed; each face flat, a corner where it is, 1 and its
-	;normal, three to a triangle, counter clockwise from outside
-	(defq out (list) rings (list (list +double_0 +double_0) (list +bomb_body +double_1)
-			(list +bomb_tail +double_1) (list +double_-1 +bomb_end))
-		ring (lambda ((z r) j) (defq a (+ (/ (* +double_2pi (n2d j)) +double_6) (const (/ +double_pi (n2d 6)))))
-			(doubles (* r (cos a)) (* r (sin a)) z))
-		tri (lambda (a b c)
-			;the normal, turned out from the axis if it is not
-			(defq n (vec-unit (vec-cross-3d (nums-sub b a) (nums-sub c a)) (const (doubles +double_0 +double_0 +double_-1)))
-				mid (nums-scale (nums-add a (nums-add b c)) (const (/ +double_1 +double_3))))
-			(defq order (list a b c))
-			(when (< (nums-dot n (doubles (first mid) (second mid) (+ (third mid) +double_1/2))) +double_0)
-				(setq n (nums-scale n +double_-1) order (list a c b)))
-			(each (lambda (p) (push out (first p) (second p) (third p) +double_1 (first n) (second n) (third n))) order)))
-	(each (lambda (r0 r1)
-			(times 6
-				(defq j (!) p0 (ring r0 j) p1 (ring r0 (inc j)) q0 (ring r1 j) q1 (ring r1 (inc j)))
-				(if (> (second r0) +double_0) (tri p0 q0 p1))
-				(tri p1 q0 q1)))
-		(slice rings 0 3) (slice rings 1 -1))
-	;the tail's end
-	(times 6 (tri (doubles +double_0 +double_0 +double_-1) (ring (last rings) (inc (!))) (ring (last rings) (!))))
-	(nums-convert (apply (const doubles) out) (floats)))
 
 (defun port-draws (view eye seconds)
 	; (port-draws view eye seconds) -> draws
-	;the bombs, each a fat orange streak white hot at its tail, its motor, and the port's heart glowing,
-	;pulsing, till it is hit
-	(defq out (list))
-	(each (lambda ((at vel born turn_way &ignore))
-		;turning about the way it flies as it goes, its own way round
-		(defq mway (vec-norm vel)
-			side0 (vec-unit (vec-cross-3d mway (vec-norm (doubles (neg (first at)) (neg (second at)) +double_0)))
-				(const (doubles +double_0 +double_0 +double_1)))
-			up0 (vec-cross-3d mway side0)
-			spin (* +bomb_spin turn_way (- seconds born)) sc (cos spin) ss (sin spin)
-			side (nums-add (nums-scale side0 sc) (nums-scale up0 ss)) up (nums-sub (nums-scale up0 sc) (nums-scale side0 ss)))
-		(push out (list +mesh_bomb (list (list 'model (mat4x4-axes (nums-scale side +bomb_wide) (nums-scale up +bomb_wide)
-				(nums-scale mway +bomb_long) at)) (list 'lens view))
-			(list (list 'colour +bomb_colour) (list 'eye eye) (list 'tip +double_-1)) '() bolt_files)))
-		bombs)
+	;the bombs, each a fat orange streak white hot at its tail, its motor,
+	;and the port's heart glowing, pulsing, till it is hit
+	(defq out (map (lambda ((at vel born turn_way &ignore))
+			;turning about the way it flies as it goes, its own way round
+			(bolt-draw +mesh_bomb view eye at (vec-norm vel) +bomb_wide +bomb_long +bomb_colour +bolt_files
+				(* +bomb_spin turn_way (- seconds born)) +double_-1))
+		bombs))
 	;our orbital fire coming down, fat yellow streaks white hot at their
 	;heads
 	(each (lambda ((& & due bolts))
@@ -2302,7 +2225,7 @@
 					(defq side (streak-side (nums-sub head eye) bway) up2 (vec-cross-3d bway side))
 					(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale side +strike_wide) (nums-scale up2 +strike_wide)
 							(nums-scale bway +strike_long) head)) (list 'lens view))
-						(list (list 'colour +call_colour) (list 'eye eye) (list 'tip +double_1)) '() bolt_files)))
+						(list (list 'colour +call_colour) (list 'eye eye) (list 'tip +double_1)) '() +bolt_files)))
 				bolts))
 		calls)
 	;the salvoes coming down, fat red streaks white hot at their heads, and
@@ -2315,22 +2238,22 @@
 			(bind '(o2 w2 u2 x2) (ring-frame al))
 			(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale side +strike_wide) (nums-scale up2 +strike_wide)
 					(nums-scale bway +strike_long) head)) (list 'lens view))
-				(list (list 'colour +strike_colour) (list 'eye eye) (list 'tip +double_1)) '() bolt_files))
+				(list (list 'colour +strike_colour) (list 'eye eye) (list 'tip +double_1)) '() +bolt_files))
 			(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale x2 +mark_radius) (nums-scale w2 +mark_radius)
 					(nums-scale u2 +double_1/10) (nums-add at (nums-scale u2 +double_1/5)))) (list 'lens view))
-				(list (list 'colour (nums-scale +mark_colour glow)) (list 'eye eye)) '() bolt_files)))
+				(list (list 'colour (nums-scale +mark_colour glow)) (list 'eye eye)) '() +bolt_files)))
 		strikes)
 	(unless port_done
 		(bind '(o way up across) (ring-frame (ring-port)))
 		(defq glow (+ +three_fifths (* (const (n2d 0.4)) (sin (* seconds +port_pulse)))) heart (port-at))
 		(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale across +port_radius) (nums-scale way +port_radius)
 				(nums-scale up +double_1/5) (nums-add heart (nums-scale up +double_1/4)))) (list 'lens view))
-			(list (list 'colour (nums-scale +port_colour glow)) (list 'eye eye)) '() bolt_files))
+			(list (list 'colour (nums-scale +port_colour glow)) (list 'eye eye)) '() +bolt_files))
 		;its beam, up out of the trench, as it comes
 		(if (< (port-ahead) +port_warn)
 			(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale across +beam_wide) (nums-scale way +beam_wide)
 					(nums-scale up (neg +beam_high)) heart)) (list 'lens view))
-				(list (list 'colour (nums-scale +port_colour (* glow +beam_bright))) (list 'eye eye)) '() bolt_files))))
+				(list (list 'colour (nums-scale +port_colour (* glow +beam_bright))) (list 'eye eye)) '() +bolt_files))))
 	out)
 
 (defun port-ahead ()
@@ -2352,10 +2275,10 @@
 				(defq corner (nums-add mid (nums-add (nums-scale right (* sx m)) (nums-scale up (* sy m)))))
 				(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale up th) (nums-scale forward th)
 						(nums-scale right (* sx len)) corner)) (list 'lens view))
-					(list (list 'colour colour) (list 'eye eye)) '() bolt_files))
+					(list (list 'colour colour) (list 'eye eye)) '() +bolt_files))
 				(push out (list +mesh_bolt (list (list 'model (mat4x4-axes (nums-scale right th) (nums-scale forward th)
 						(nums-scale up (* sy len)) corner)) (list 'lens view))
-					(list (list 'colour colour) (list 'eye eye)) '() bolt_files)))
+					(list (list 'colour colour) (list 'eye eye)) '() +bolt_files)))
 			(list (list +double_1 +double_1) (list +double_1 +double_-1) (list +double_-1 +double_1) (list +double_-1 +double_-1))))
 	out)
 
@@ -2573,10 +2496,10 @@
 		;one shows
 		(. trail :draws seconds
 			(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +trail_pixels))
-			(list (list 'hot +trail_colour) (list 'most +trail_most)) '() trail_files)
+			(list (list 'hot +trail_colour) (list 'most +trail_most)) '() +trail_files)
 		(. bomb_trail :draws seconds
 			(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +trail_pixels))
-			(list (list 'hot +trail_colour) (list 'most +trail_most)) '() trail_files)
+			(list (list 'hot +trail_colour) (list 'most +trail_most)) '() +trail_files)
 		;the bolts, added to what is behind them, the bomb and the port's
 		;glow
 		(bolt-draws view eye pixel seconds) (port-draws view eye seconds))
@@ -2723,8 +2646,8 @@
 	(def render :clear +argb_black)
 	(setq sun_blank (sun-picture 1))
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
-	(. render :mesh +mesh_bolt (bolt-verts) (first bolt_files))
-	(. render :mesh +mesh_bomb (bomb-verts) (first bolt_files))
+	(. render :mesh +mesh_bolt (bolt-verts) (first +bolt_files))
+	(. render :mesh +mesh_bomb (missile-verts) (first +bolt_files))
 	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_vertex)
 	(. render :mesh +mesh_spark (particle-streak-mesh) +particle_vertex)
 	(setq debris (Particles (list +mesh_shard +mesh_spark) +debris_life))

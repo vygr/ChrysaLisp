@@ -1,6 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Trench, the fighters' trails, a pixel shader. It goes with
-; lib/gpu/shaders/particle_vertex.shader, specks of lib/gpu/particles.inc.
+; The trail of an engine or a missile's motor, or a burst of fire, a pixel
+; shader. It goes with particle_vertex.shader, specks of
+; lib/gpu/particles.inc.
 ;
 ; A speck of an engine's trail is a faint glow of its colour, round and
 ; soft edged, seen through, so what is behind it shows, a fighter most

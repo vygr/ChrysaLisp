@@ -617,6 +617,17 @@ Key points:
 		another vertex shader is told with it, `(:mesh id verts vfile)`:
 		a sky behind and the land, as Flight.
 
+	*	**What is fired, its trail and its light are the library's:**
+		`lib/gpu/bolts.inc`, `lib/gpu/lights.inc`, and specks of
+		`lib/gpu/particles.inc`; a bolt, a motor and a blast light what is
+		round them in every demo whose shader can (the user's rule,
+		2026-12-19). An imported shader file has no inputs: the app's own
+		shader has them and passes them to its functions.
+
+	*	**Shaders are tried on the GPU with no window:** `(shader-msl-pair)`
+		of each pair saved as text, and the host's own Metal given it,
+		`newLibraryWithSource`, says what is wrong in it.
+
 	*	**Every mesh is wound so it can be drawn culled** (the user's
 		standing rule, 2026-12-02): each triangle's corners go round
 		counter clockwise seen from the side its normal is out of, right

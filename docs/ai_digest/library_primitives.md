@@ -2230,8 +2230,20 @@ CPU of a node that has none.
 	*	`(shader-vp-func program name) -> func`
 
 *	**`lib/gpu/shaders/`**: Shader files to import or draw with: `noise`,
-	`sdf`, `sphere`, `sun`, the lit and vertex shaders of meshes, the sky,
-	the moon, and the mean of sub-frames.
+	`sdf`, `sphere`, `sun`, `lights`, the lit and vertex shaders of meshes,
+	of bolts and of trails, the sky, the moon, and the mean of sub-frames.
+
+*	**`bolt-verts` / `missile-verts` / `bolt-draw`**: Bolts of light and
+	missiles, of any number of sides, spun either way, white hot at the
+	head or the tail, `lib/gpu/bolts.inc`.
+
+	*	`(bolt-draw mesh lens eye at way wide long colour files [angle tip]) -> draw`
+
+*	**`light-of` / `lights-near` / `lights-vals`**: The nearest lights
+	that come and go, bolts and flashes, as a shader's inputs,
+	`lib/gpu/lights.inc`.
+
+	*	`(lights-vals eight_lights) -> ((name val) ...)`
 
 Detail: `docs/ai_digest/shader_language.md`.
 

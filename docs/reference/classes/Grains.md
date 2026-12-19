@@ -44,9 +44,9 @@ holds; those that have ended let go of
 (. grains :play start length attack release gain pan) -> grains
 
 a grain: the section of the recording from start, seconds, as long
-as length, risen over attack and dying away over release, as loud
-as gain, from pan, -1 the left to 1 the right, as loud either side
-together whatever it is
+as length, round from its end to its start, risen over attack and
+dying away over release, as loud as gain, from pan, -1 the left to
+1 the right, as loud either side together whatever it is
 ```
 
 ### :seconds

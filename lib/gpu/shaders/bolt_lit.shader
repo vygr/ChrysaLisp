@@ -1,13 +1,13 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Trench, a bolt, a pixel shader. It goes with part_vertex.shader, a
-; bolt a thin box placed by its matrix from its tail to its head: white
-; hot where it faces the eye, its colour to its edges, glowing of itself;
+; A bolt of light, a pixel shader, lib/gpu/bolts.inc's. It goes with
+; part_vertex.shader, a bolt a thin box placed by its
+; matrix from its tail to its head: white hot where it faces the eye, its colour to its edges, glowing of itself;
 ; the more of its colour's brightest it is, the whiter its core, so a bolt
 ; at full is white hot and a dimmer colour, a fading spark or the port's
 ; beam, keeps its hue. A bolt in flight, tip 1, is white hot at its
 ; head, the front of the box, fading to its colour along to its tail,
 ; whichever way it is seen, with a little of the white where it faces
-; the eye; the bomb, tip -1, at its tail, its motor.
+; the eye; a missile, tip -1, at its tail, its motor.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")

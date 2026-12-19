@@ -30,6 +30,7 @@
 
 (import "lib/gpu/shaders/space_sky_map.shader")
 (import "lib/gpu/shaders/sun.shader")
+(import "lib/gpu/shaders/lights.shader")
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/sdf.shader")
 (import "./trench.shader")
@@ -51,9 +52,10 @@
 (definput :vec3 sky_x sky_y sky_z)
 (definput :float pixel seconds)
 ;the four bolts nearest and the four flashes, each where it is and how
-;bright, 0 none, and its colour
-(definput :vec4 bolt0 bolt1 bolt2 bolt3 bolt4 bolt5 bolt6 bolt7)
+;bright, 0 none, and its colour, lib/gpu/lights.inc
+(definput :vec4 light0 light1 light2 light3 light4 light5 light6 light7)
 (definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
+(definput :float lights_on)
 
 
 ;the sun's map: on or not, how many pixels across, and the bias, a
@@ -93,18 +95,7 @@
 	;a hit it has left, how far
 	;from its middle a band reaches, metres, how bright and how fast they
 	;beat
-	target_colour (vec3 1.0 0.16 0.06) green_colour (vec3 0.15 1.0 0.3) target_half 0.7 target_bright 1.8 target_beat 4.0
-	;how far the bolts' light reaches
-	bolt_reach 12.0)
-
-;the light of a bolt of a colour on a place of its normal; none from one
-;not there, or so far off it would be under a hundredth
-(defun bolt_light :vec3 (:vec4 b :vec3 hue p n)
-	(defq v (- (:xyz b) p) dd (dot v v))
-	(if (> dd (* (:w b) (* 100.0 bolt_reach bolt_reach))) (return (vec3 0.0)))
-	(defq d (max (sqrt dd) 0.5)
-		fall (/ (:w b) (+ 1.0 (* (/ d bolt_reach) (/ d bolt_reach)))))
-	(* hue (* fall (+ (max (dot n (/ v d)) 0.0) 0.15))))
+	target_colour (vec3 1.0 0.16 0.06) green_colour (vec3 0.15 1.0 0.3) target_half 0.7 target_bright 1.8 target_beat 4.0)
 
 ;how much of a layer of a size is kept where a pixel is foot wide, gone
 ;as a pixel is near as wide as it
@@ -263,8 +254,8 @@
 		shade_fill (* (vec3 0.06 0.063 0.075) (+ 0.2 (* 0.8 (+ 1.0 (dot nb up)))))
 		light (+ (* sun_light (+ (* lit (max (dot nb sun_here) 0.0)) bounced)) (* pillars_light (* 0.5 (max (dot nb pillars_at) 0.0)))
 			shade_fill lamp_light (:xyz lit_beacons)
-			(bolt_light bolt0 hue0 place nb) (bolt_light bolt1 hue1 place nb) (bolt_light bolt2 hue2 place nb) (bolt_light bolt3 hue3 place nb)
-			(bolt_light bolt4 hue4 place nb) (bolt_light bolt5 hue5 place nb) (bolt_light bolt6 hue6 place nb) (bolt_light bolt7 hue7 place nb))
+			(lights-four light0 light1 light2 light3 hue0 hue1 hue2 hue3 place nb)
+			(lights-four light4 light5 light6 light7 hue4 hue5 hue6 hue7 place nb))
 		;the sky in the metal, less in the trench than on the face
 		colour (+ (* metal tint light) (* seen (+ (* polish 0.6 (- 1.0 plain)) (* glance 0.35 (mix dull_glance 1.0 shiny))) (- 1.0 seam)
 			(mix trench_shine 1.0 on_face))))

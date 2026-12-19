@@ -1,7 +1,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Trench, a part, a vertex shader: the mesh of a part, a turret's, a
-; fighter's, a rock, a bolt's box, a corner where it is, 1, and its normal,
-; placed by its matrix, model.
+; A part, a vertex shader: the mesh of a thing, a turret's, a craft's, a
+; rock, a bolt's box, a corner where it is, 1, and its normal, placed by
+; its matrix, model. part_reversed_vertex.shader is it in a frame whose
+; depth is reversed.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (definput :mat4 model lens)
