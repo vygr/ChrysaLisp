@@ -290,6 +290,9 @@
 	;the walker's foot or its crashing puts one out
 	+mesh_fire 6 fires (Fires 6 48) +fires_missile 2 +sparks_missile 3 +spark_fast (n2d 16) +spark_up (n2d 12) +fires_bolt 6 +fire_big (n2d 1.4) +fire_bigger (n2d 3)
 	+fire_small (n2d 0.9) +fire_smaller (n2d 1.8) +fire_long (n2d 25) +fire_longer (n2d 60) +fire_bright (n2d 0.9) +fire_far (n2d 160) +fire_on +double_2 +fire_stamped +double_6
+	;the smoke off them, puffs a second each, how long one lasts, the wind
+	;that takes it, and its colour
+	smoke :nil +smoke_rate (n2d 2.5) +smoke_life (n2d 6) +smoke_wind (doubles (n2d 0.35) (n2d -0.08) (n2d 0.2)) +smoke_grey (doubles (n2d 0.17) (n2d 0.16) (n2d 0.15))
 	embers :nil +ember_life (n2d 0.7) +ember_colour (doubles +double_1 (n2d 0.5) (n2d 0.14))
 	+beam_files ''("media/sounds/weapons/laser.wav")
 	+shot_files ''("media/sounds/weapons/tank_large_1.wav" "media/sounds/weapons/tank_large_2.wav"
@@ -321,6 +324,9 @@
 	;quieter the further off, half as loud at +blast_heard
 	+broke_long (n2d 0.5) +broke_longer (n2d 0.12) +broke_most (n2d 2.5) +broke_loud (n2d 0.35) +broke_louder (n2d 0.05)
 	+blast_die +double_1/2 +blast_heard (n2d 60)
+	;the same of a bolt's hit and a missile's, which carries, and how far
+	;to a side, of 255, either is panned at most
+	+bolt_heard (n2d 120) +missile_heard (n2d 250) +hit_pan (n2d 200)
 	;how high above the ground a blast marks it, damage.inc, the nearer the
 	;more, and how high a part blasted to dust leaves its grit
 	+scorch_high (n2d 8) +grit_high +double_2
@@ -1040,13 +1046,20 @@
 	;(. rubble :play)
 	(. rubble :play (* (rnd-unit) (. rubble :seconds)) long rise die loud pan))
 
-(defun heard-at (to)
-	; (heard-at to) -> (heard pan)
-	;how loud a sound at a place is heard, the further off the quieter, and
-	;from which side of the walker
+(defun heard-at (to &optional half)
+	; (heard-at to [half]) -> (heard pan)
+	;how loud a sound at a place is heard, the further off the quieter,
+	;half as loud so far off, +blast_heard if not said, and from which side
+	;of the walker
+	(setd half +blast_heard)
 	(defq dx (- (first to) wx) dz (- (third to) wz) far (sqrt (+ (* dx dx) (* dz dz))))
-	(list (/ +blast_heard (+ +blast_heard far))
+	(list (/ half (+ half far))
 		(if (> far +double_1) (/ (+ (* dx (cos body)) (* dz (sin body))) far) +double_0)))
+
+(defun hit-heard (sound to half)
+	;a hit's recording played from where it is, (heard-at)
+	(bind '(loud pan) (heard-at to half))
+	(audio-play-rpc sound (n2i (* pan +hit_pan)) loud))
 
 (defun building-crash ()
 	;the buildings crashing: what crashed since the last grain, meeting
@@ -1097,7 +1110,8 @@
 				((nempty? (defq on (. wreck :kindle at +fire_on 1))) (first on))
 				((<= (second at) (defq ground (city-height plan (first at) (third at))))
 					(list (doubles (first at) ground (third at)) :ground)))))
-	(if (nempty? (defq pieces (. fires :embers))) (. embers :add 0 seconds pieces)))
+	(if (nempty? (defq pieces (. fires :embers))) (. embers :add 0 seconds pieces))
+	(if (nempty? (setq pieces (. fires :smoke seconds dt +smoke_rate))) (. smoke :add 0 seconds pieces)))
 
 (defun blast-at (to &optional quiet reaches)
 	;a blast where a bolt came, or the walker crashed, what it broke heard,
@@ -1163,7 +1177,7 @@
 (defun missile-hit (to best seconds)
 	;a missile come to where it was aimed, or met something: its fire flung
 	;out, lighting all round, its smoke, heard, and its blast, (hit-at)
-	(if (num? boom_sound) (audio-play-rpc boom_sound 0 +double_1))
+	(if (num? boom_sound) (hit-heard boom_sound to +missile_heard))
 	(push flashes (list to seconds +burst_life +burst_bright +missile_colour))
 	(defq pieces (list))
 	(times +flare_specks
@@ -1178,7 +1192,7 @@
 (defun bolt-hit (to best seconds)
 	;a bolt come to where it was aimed, heard, a flash, and a blast there,
 	;(hit-at)
-	(if shot_sounds (audio-play-rpc (elem-get shot_sounds (random (length shot_sounds))) 0 +double_1))
+	(if shot_sounds (hit-heard (elem-get shot_sounds (random (length shot_sounds))) to +bolt_heard))
 	(push flashes (list to seconds +flash_life +flash_bright +bolt_colour))
 	(hit-at to best))
 
@@ -1396,11 +1410,13 @@
 	(setq draws (cat draws (bolts-draws view eye pixel seconds)))
 	;what is seen through, the dust, over what is behind it, so after the
 	;sky: it hides nothing, and a sky drawn after it would cover it
-	(defq dvals (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel)
-			(list 'pixels +dust_pixels) (list 'gravity +dust_fall))
+	(defq spot_vals (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +dust_pixels))
+		dvals (cat spot_vals (list (list 'gravity +dust_fall)))
 		dpvals (list (list 'sun sun) (list 'daylight daylight) (list 'above above)))
 	(defq seen (cat (. dust :draws seconds dvals (cat dpvals (list (list 'dust +dust_grey))) '() dust_files)
 		(. leaf_dust :draws seconds dvals (cat dpvals (list (list 'dust +dust_green))) '() dust_files)
+		;the fires' smoke, taken by the wind
+		(. smoke :draws seconds (cat spot_vals (list (list 'gravity +smoke_wind))) (cat dpvals (list (list 'dust +smoke_grey))) '() dust_files)
 		;the fires burning, the missiles' fire and trails, over it
 		(. embers :draws seconds dvals (list (list 'hot +ember_colour) (list 'most +double_1)) '() +trail_reversed_files)
 		(. fires :draws seconds view eye +fire_reversed_files)
@@ -1556,7 +1572,7 @@
 	(. render :mesh +mesh_fire (particle-speck-mesh) (first +fire_reversed_files))
 	(. render :mesh +mesh_bolt (bolt-verts +bolt_sides) (first +bolt_reversed_files))
 	(. render :mesh +mesh_missile (missile-verts) (first +bolt_reversed_files))
-	(setq embers (Particles (list +mesh_dust) +ember_life) trail (Particles (list +mesh_dust) +trail_life) flare (Particles (list +mesh_dust) +flare_life))
+	(setq smoke (Particles (list +mesh_dust) +smoke_life) embers (Particles (list +mesh_dust) +ember_life) trail (Particles (list +mesh_dust) +trail_life) flare (Particles (list +mesh_dust) +flare_life))
 	(setq dust (Particles (list +mesh_dust) +dust_life) leaf_dust (Particles (list +mesh_dust) +dust_life))
 	(setq sun_blank (shader-strip-picture (.-> (Canvas 1 1 1) (:fill +argb_black) (:swap +swap_write))))
 	(config-load)

@@ -328,11 +328,13 @@ Stage 1, the ground of the city and the walk over it:
   broken again as they landed never made; its dust is a cloud for each 6 m of
   what went, `(wreck-puffs-join)`. The tallest tower hit by three had 143, 288
   and 493 things moving after each where it had 605, 791 and 867. How they look
-  and fly is the library's, `lib/gpu/bolts.inc`, `(bolts-fly)`. The nearest
-  four of them, and the nearest four flashes where they go off, light the
-  ground, the buildings and the rubble round them by day and night,
-  `(bolts-lights)`, `lib/gpu/lights.inc`. What is seen through, dust, fire and
-  trails, is drawn after the sky, or the sky would cover it.
+  and fly is the library's, `lib/gpu/bolts.inc`, `(bolts-fly)`. Each is heard
+  where it hits, from its side and the quieter the further off, half as loud
+  120 m away for a bolt and 250 for a missile, `(hit-heard)`. The nearest four
+  of them, and the nearest four flashes where they go off, light the ground,
+  the buildings and the rubble round them by day and night, `(bolts-lights)`,
+  `lib/gpu/lights.inc`. What is seen through, dust, fire and trails, is drawn
+  after the sky, or the sky would cover it.
 
 * The fires left burning, `lib/gpu/fires.inc`, `(fires-light)`: a missile
   throws sparks, embers glowing behind them, each a fire where it lands, and
@@ -343,7 +345,10 @@ Stage 1, the ground of the city and the walk over it:
   so no flame is seen in the air. Each burns 25 to 60 s, dying down over the
   last of it, at most 48 of them, the nearest lighting what is round them with
   what the bolts and flashes leave of the eight lights. The walker lights none:
-  each foot, and what it crashes through, stamps out those within 6 m.
+  each foot, and what it crashes through, stamps out those within 6 m. Each
+  smokes as it burns, dark puffs going up from it, `(. fires :smoke)`, taken by
+  a light wind, the same over all the city, gone in 6 s, so where the fight was
+  is seen from blocks away.
 
 * The trees, `trees.inc`: dotted along the pavements, 1.2 m in from the
   kerb, a quarter of the way along each share of a block's side a lamp

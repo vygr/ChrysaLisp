@@ -68,6 +68,17 @@ flickering, the less the further off, none at far, so one coming to
 be among the nearest does not jump
 ```
 
+### :smoke
+
+```code
+(. fires :smoke seconds dt rate) -> pieces
+
+what smoke those burning gave off in the last dt, each rate puffs a
+second, fewer as it dies down, going up from its top, bigger the
+bigger it is, (particle-piece)s for a Particles of the app's, its
+gravity the wind's
+```
+
 ### :step
 
 ```code

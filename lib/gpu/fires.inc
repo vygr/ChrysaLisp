@@ -22,6 +22,7 @@
 ;	(. fires :add at size life seconds key [vel])
 ;	(. fires :step seconds dt (# (where it is, if at rest)) (# (what is under %0)))
 ;	(. embers :add 0 seconds (. fires :embers))
+;	(. smoke :add 0 seconds (. fires :smoke seconds dt rate))
 ;	(cat draws (. fires :draws seconds lens eye +fire_files))
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -44,7 +45,9 @@
 	;an ember of a spark's, how big, how far apart they are left, how many
 	;a step at most, how fast it must go to leave any and how fast they
 	;drift
-	+ember_size (n2d 0.16) +ember_apart (n2d 0.35) +ember_most 10 +ember_least +double_2 +ember_drift (n2d 0.7))
+	+ember_size (n2d 0.16) +ember_apart (n2d 0.35) +ember_most 10 +ember_least +double_2 +ember_drift (n2d 0.7)
+	;how high in a fire its smoke begins, of its size, and how fast it goes up
+	+smoke_from (n2d 0.9) +smoke_rise (n2d 3.2))
 
 (defun fire-heat (lit born life seconds)
 	; (fire-heat lit born life seconds) -> double
@@ -109,6 +112,21 @@
 						:t)))
 			(get :all this)))
 		this)
+
+	(defmethod :smoke (seconds dt rate)
+		; (. fires :smoke seconds dt rate) -> pieces
+		;what smoke those burning gave off in the last dt, each rate puffs a
+		;second, fewer as it dies down, going up from its top, bigger the
+		;bigger it is, (particle-piece)s for a Particles of the app's, its
+		;gravity the wind's
+		(reduce (lambda (out (at size born life & & & lit))
+				(when (< (rnd-unit) (* dt rate (fire-heat lit born life seconds)))
+					(push out (particle-piece
+						(nums-add at (doubles (* size (rnd-between +double_-1/4 +double_1/4)) (* size +smoke_from) (* size (rnd-between +double_-1/4 +double_1/4))))
+						(doubles (rnd-between +double_-1/2 +double_1/2) (* +smoke_rise (rnd-between (const (n2d 0.7)) (const (n2d 1.3)))) (rnd-between +double_-1/2 +double_1/2))
+						(rnd-way) +double_0 (* size (rnd-between (const (n2d 0.4)) (const (n2d 0.75)))) seconds)))
+				out)
+			(get :all this) (list)))
 
 	(defmethod :embers ()
 		; (. fires :embers) -> pieces

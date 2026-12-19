@@ -650,6 +650,10 @@ or of `+fire_reversed_files` in a frame whose depth is reversed.
 * `(. fires :embers)` is what the last step's sparks left behind them, pieces
   for a `Particles` drawn by `+trail_files`.
 
+* `(. fires :smoke seconds dt rate)` is what smoke they gave off in the last
+  `dt`, each `rate` puffs a second, pieces for a `Particles` whose `gravity`
+  is the wind's pull.
+
 * `(. fires :draws seconds lens eye files)` is the draw of them, after the
   sky, and `(. fires :lights seconds eye bright far)` their lights,
   flickering, for `(lights-near)`.
