@@ -8,6 +8,8 @@
 (definput :mat4 sun_lens)
 ;how far it is brought to what stands far off, (leaf-morphed)
 (definput :float morph 0.0)
+;how far it has fallen, all of a draw as one, leaf_vertex.shader
+(definput :float drop 0.0)
 
 (defattr :vec4 position)
 (defattr :vec3 normal)
@@ -18,7 +20,7 @@
 (defvarying :float sun_depth)
 
 (defun main :vec4 ()
-	(defq p (* sun_lens (vec4 (+ (:xyz at) (quat-turn turn (* (leaf-morphed (:xyz position) (:xyz size) morph) (:xyz size)))) 1.0)))
+	(defq p (* sun_lens (vec4 (- (+ (:xyz at) (quat-turn turn (* (leaf-morphed (:xyz position) (:xyz size) morph) (:xyz size)))) (vec3 0.0 drop 0.0)) 1.0)))
 	(setq sun_depth (:z p))
 	(defq out p)
 	;its faces hidden, (leaf-hide), each its bit in its vertices' places,

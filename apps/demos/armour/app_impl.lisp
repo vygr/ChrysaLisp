@@ -245,7 +245,7 @@
 	;speck's share of it, so many of its size squared over how far off it
 	;is, squared; from how far off a puff is of fewer, and the nearest any
 	;is counted as
-	+dust_full (n2d 12) dust_cover +double_0 +dust_fill (n2d 2.44) +dust_near (n2d 50) +dust_close +double_6
+	+dust_full (n2d 12) dust_cover +double_0 +dust_fill (n2d 2.44) +dust_near (n2d 50) +dust_edge (n2d 12) +dust_wider (n2d 1.5) +dust_close +double_6
 	;a whole's specks, the most and how many a metre
 	+dust_whole 64 +dust_wholes (n2d 1.5)
 	+dust_fall (doubles +double_0 (n2d -0.6) +double_0) +dust_pixels +double_2
@@ -939,6 +939,15 @@
 		(push bolts (list from to (vec-norm (nums-sub to from)) (pii-time) (if hit (second hit)) +double_0))
 		(if beam_sounds (audio-play-rpc (elem-get beam_sounds (random (length beam_sounds))) (* gun -60) (const (n2d 0.6))))))
 
+(defun dust-seen? (at big spread)
+	; (dust-seen? at big spread) -> :t | :nil
+	;may a puff at a place, of what was so big, be seen: in the walker's
+	;view across, spread its either side at a distance of 1, or near it
+	(defq dx (- (first at) wx) dz (- (third at) wz) sx (sin body) cz (neg (cos body)) ahead (+ (* dx sx) (* dz cz))
+		edge (+ big +dust_edge))
+	(and (> ahead (neg edge))
+		(<= (abs (- (* dx cz) (* dz sx))) (+ (* (abs ahead) spread) edge))))
+
 (defun dust-puffs (puffs seconds dt)
 	; (dust-puffs ((at size vel leafy box) ...) seconds dt)
 	;parts blasted out of being, this frame's: each a puff of dust where it
@@ -952,8 +961,10 @@
 	;the fewer of a puff's are made, no bigger, none at last, the dust
 	;there already hiding what goes; but a whole, a storey or a roof gone
 	;at once, always all its own, +dust_whole, all through its box, (dims
-	;turn), so big that they cover it. All given their draw at once
-	(defq greys (list) greens (list))
+	;turn), so big that they cover it. None for what is out of the view,
+	;(dust-seen?), nor does it count in dust_cover. All given their draw at
+	;once
+	(defq greys (list) greens (list) view_wide (* (view-spread +spread_y (first size) (second size)) +dust_wider))
 	(setq dust_cover (* dust_cover (max +double_0 (- +double_1 (/ dt +dust_life)))))
 	(each (lambda ((at size vel leafy box))
 			(defq dx (- (first at) wx) dz (- (third at) wz) far (max +dust_close (sqrt (+ (* dx dx) (* dz dz))))
@@ -963,7 +974,8 @@
 				;a speck's share of the view, a square twice it across
 				fill (min +double_1 (/ (* +dust_fill speck speck) (* far far)))
 				n (if box n (n2i (+ (* (n2d n) (max +double_0 (- +double_1 (/ dust_cover +dust_full)))) (rnd-unit))))
-				pieces (if leafy greens greys))
+				pieces (if leafy greens greys)
+				n (if (dust-seen? at size view_wide) n 0))
 			(setq dust_cover (+ dust_cover (* (n2d n) fill)))
 			(times n
 				(push pieces (particle-piece (nums-add at (if box

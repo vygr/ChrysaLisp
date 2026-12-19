@@ -729,7 +729,11 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	Its rigging, `wreck.inc`, holds what stands as built by cells of a
 	mass, not boxes: a wall on the wall under it, a floor on its walls and
 	carrying nothing, the weakest storey of a mass dropping all over it at
-	once, a whole partly over a gap opened into its parts. Rubble is held
+	once, as one thing, an island, no body of the world, its meshes kept
+	by the GPU and drawn so far down by a shader's input, crushed a storey
+	at a time from its foot as it lands: thousands woken each to fall for
+	itself ripple, cost and mostly go to dust in the air (2026-12-19). A
+	whole partly over a gap is opened into its parts. Rubble is held
 	by what is under it and tipped once; never hold rubble that has
 	nothing under it because it did not fall, it hangs in the air when
 	what it touched moves on. Support is a question of the chain
@@ -1010,7 +1014,7 @@ GUI rendering executes in two deterministic passes:
 	*	For numbers/atoms (e.g. `(defq +width 32)`), the atom `32` is substituted directly.
 	*	For data lists, if defined with a single quote `(defq +my_list '(1 2 3))` or unquoted `(defq +my_list (list 1 2 3))`, `+my_list` evaluates to the raw list `(1 2 3)`. When this raw list is directly substituted into the AST, it forms an unquoted list `(1 2 3)`. At runtime, the evaluator interprets the first element `1` as a function call, failing with `not_a_function ! Obj: 1`.
 	*	Therefore, constant lists must always evaluate to a quoted form: use double quotes `(defq +my_list ''(1 2 3))` for pure literals, or quasiquote `(defq +my_list `'(,+item1 ,+item2))` when referencing symbols. Prebind evaluates these to `'(1 2 3)` (i.e. `(quote (1 2 3))`), substituting the `(quote ...)` form into the AST, which evaluates at runtime to the literal data list.
-	*	The same substitution makes a new `+name` that is already a constant somewhere the app imports, a library's, its value in the `defq` that was to define it: the `defq` fails at load, `(defq sym val [sym val] ...) not_a_symbol !`, the whole `defq` shown and nothing of which name. Before a new `+name`, `grep -rn` it in `lib/`, `gui/`, `sys/` and the app's imports. A `+shade_none` tried in Space was `lib/gpu/shade.inc`'s (2026-12-02).
+	*	The same substitution makes a new `+name` that is already a constant somewhere the app imports, a library's, its value in the `defq` that was to define it: the `defq` fails at load, `(defq sym val [sym val] ...) not_a_symbol !`, the whole `defq` shown and nothing of which name. Before a new `+name`, `grep -rn` it in `lib/`, `gui/`, `sys/` and the app's imports, and the other way, a library's or an app file's new `+name` in all that import it: a bench that loads only the one file does not see it, nor do `check` and `forward`. A `+shade_none` tried in Space was `lib/gpu/shade.inc`'s (2026-12-02), a `+crush_most` in Armour's `wreck.inc` its `app_impl.lisp`'s (2026-12-19).
 
 ## Direct REPL Access (`lisp -r`)
 

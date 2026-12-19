@@ -139,9 +139,21 @@ Stage 1, the ground of the city and the walk over it:
   it, of its own storeys and those of a mass on it, too little of it
   standing, 0.3 and 0.005 more for each storey over it, to 0.6, or what
   stands bunched to one side, its middle further than half the ring's
-  half width from the ring's; all over it falls together, tipping the
-  way the ring's middle is off what stands, so a tower mined through a
-  band comes down whole from there. Rubble is held, `(wreck-on?)`, by
+  half width from the ring's; it and all over it, and any mass on it,
+  falls as one, an island, `(wreck-drop)`, so a tower mined through a
+  band comes down whole from there. An island is a mass of its own,
+  its parts no bodies of the world as it falls straight down and its
+  leaves meshes the GPU keeps, each draw of them only told how far it
+  has fallen, `drop` of `leaf_vertex.shader` and `leaf_sun.shader`, so
+  its thousands of parts cost a frame next to nothing,
+  `(wreck-drops)`. As its lowest storey comes down to where the weak
+  one stood it is crushed, `(wreck-crushed)`: up to 120 of its
+  sections, spread through it, rubble falling on, as many as there is
+  room for among those moving, the rest one cloud of dust as big as
+  the storey, and heard; the island slowed to 0.88 of its speed and
+  what it falls on 0.12 of the storey higher, and so on up. A shot
+  passes through one falling, and the rubble that lay on it falls
+  beside it piece by piece. Rubble is held, `(wreck-on?)`, by
   what is under its box: in a slab a little in from its sides, 0.25 m
   over its foot to 0.5 m under, the ground, a plinth, a tree, a building
   whole by its top only, never against its side, or parts still
@@ -202,7 +214,8 @@ Stage 1, the ground of the city and the walk over it:
   made only to go, a puff no more than 24 specks, each so big that they
   cover it, from all over where it was, so what went is hidden,
   a whole's all through its box, `(dust-puffs)`, fewer the more times
-  over the dust in the air fills the view, but never a whole's; over that, a section a blast or a landing breaks
+  over the dust in the air fills the view, but never a whole's, and
+  none of what is out of the walker's view, `(dust-seen?)`; over that, a section a blast or a landing breaks
   goes to dust instead, and the most over, 256 a frame at most, of those
   moving go to dust, the lowest and longest moving first and those out of view before
   those in it, `(wreck-thin)`, so a tower coming down is mostly dust and

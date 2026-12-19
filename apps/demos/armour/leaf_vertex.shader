@@ -25,6 +25,8 @@
 (definput :float close_push 0.0)
 ;how far it is brought to what stands far off, 0 near to 1, (leaf-morphed)
 (definput :float morph 0.0)
+;how far it has fallen, all of a draw as one, wreck.inc's (wreck-drop)
+(definput :float drop 0.0)
 
 ;a corner of the shape, its normal, its kind or 0 for the instance's,
 ;and the codes of its marks, (leaf-codes)
@@ -41,7 +43,7 @@
 (defvarying :float apart far)
 
 (defun main :vec4 ()
-	(defq l (leaf-morphed (:xyz position) (:xyz size) morph) p (* l (:xyz size)) world (+ (:xyz at) (quat-turn turn p))
+	(defq l (leaf-morphed (:xyz position) (:xyz size) morph) p (* l (:xyz size)) world (- (+ (:xyz at) (quat-turn turn p)) (vec3 0.0 drop 0.0))
 		n (normalize (quat-turn turn (/ normal (max (:xyz size) (vec3 0.0001)))))
 		k (:x mark))
 	(if (< k 0.5) (setq k (:w size)))
