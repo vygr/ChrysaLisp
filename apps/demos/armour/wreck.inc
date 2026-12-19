@@ -77,7 +77,10 @@
 	;that are rubble, not dust; the share of its speed it keeps as each is
 	;crushed, the share of a storey's height the pile of it is, and how
 	;many crashes it is heard as
-	+isle_rubble 120 +isle_slow (n2d 0.88) +isle_pile (n2d 0.12) +isle_heard 24 +tidy_most 4 +tidy_look 256 +far_every 8 +seen_for +double_3 +seen_every (n2d 0.75) +wreck_cell +double_8
+	+isle_rubble 120 +isle_slow (n2d 0.88) +isle_pile (n2d 0.12) +isle_heard 24
+	;how many of a storey shot as it falls are thrown out, and the share of
+	;its speed what is over it keeps, (wreck-split)
+	+isle_burst 90 +isle_held (n2d 0.7) +tidy_most 4 +tidy_look 256 +far_every 8 +seen_for +double_3 +seen_every (n2d 0.75) +wreck_cell +double_8
 	;the still things asked what is under them, (wreck-stands): a step asks
 	;+stand_least, then more till +stand_time us are gone, or if the step
 	;is long +stand_rate us a second of it, a fifth, so the slower the
@@ -1180,7 +1183,8 @@
 		parts (if storey (wreck-row-nodes this slot) (wreck-leaves det slot)))
 	(wreck-gone this thing rec)
 	(defq room (- +moving_most (length (get :moving this))) n (length parts))
-	(when (and few (< (setq room (max 0 (min room few))) n))
+	;few are the caller's to have made room for
+	(when (and few (< (setq room few) n))
 		(setq parts (filter (lambda (&) (/= (/ (* (!) room) n) (/ (* (inc (!)) room) n))) parts)))
 	(if (< room (length parts))
 		(push (get :dusted this) (list p (reduce max (elem-get rec +rec_dims)) v :nil (if storey (list (elem-get rec +rec_dims) q)))))
@@ -1308,51 +1312,65 @@
 			got)
 		(task-slice)))
 
-(defun wreck-drop (this mass j)
-	; (wreck-drop this mass j)
-	;storey j of a mass too weak to carry what stands over it, (wreck-weak):
-	;it and all over it, and any mass on it, let fall as one, an island: a
-	;mass of its own, its things no bodies of the world as they fall, and
-	;its details, the old one's but its own meshes, drawn so far down as
-	;it has fallen, so however many its things it costs a step next to
-	;nothing, (wreck-drops). What lay on it falls after it, (wreck-went)
+(defun wreck-cut (this mass low isle)
+	; (wreck-cut this mass low isle) -> mass
+	;a mass's storeys from low up made a mass of its own, of an island
+	;falling, isle, its things no bodies of the world, what lay on them let
+	;fall, (wreck-went); its details the old one's but its own meshes, the
+	;storeys shown its and no longer the old one's
 	(defq recs (get :recs this) world (get :world this) collide (. world :collide) bodies (get :bodies world)
-		masses (get :masses this) details (get :details this) todo (list (list mass j)) bands (list)
-		isle (list +double_0 +double_0 +double_0 bands))
-	(while (defq next (pop todo))
-		(bind '(m low) next)
-		(bind '(perim floors wcells bcells ni nj d & at) m)
-		(defq n (* ni nj) wa (* low perim) ba (* low n) walls (* perim floors) h (if (< low floors) (elem-get wcells wa) -1))
-		;one whole opened first into its storeys
-		(if (and (/= h -1) (= (first (defq rec (elem-get recs h))) 6)) (wreck-open this h rec))
-		(defq things (Fset 1021) det (elem-get details d) d1 (length masses) wn (- walls wa) bn (- (* floors n) ba)
-			m1 (list perim floors (cat (fill (nums) wa -1) (slice wcells wa walls)) (cat (fill (nums) ba -1) (slice bcells ba (* floors n))) ni nj d1 -1 at)
-			shown (elem-get det 10) total (length shown) rows (elem-get det 4) fls (elem-get det 22) sboxes (elem-get det 20)
-			det1 (cat det (list isle)))
-		(elem-set m 2 (cat (slice wcells 0 wa) (fill (nums) wn -1))) (elem-set m 3 (cat (slice bcells 0 ba) (fill (nums) bn -1)))
-		(each! (lambda (h) (if (/= h -1) (. things :insert h))) (list (third m1)) wa walls)
-		(each! (lambda (h) (if (/= h -1) (. things :insert h))) (list (elem-get m1 3)) ba (* floors n))
-		(. things :each (lambda (h)
-			(defq rec (elem-get recs h))
+		masses (get :masses this) details (get :details this) things (Fset 1021) d1 (length masses))
+	(bind '(perim floors wcells bcells ni nj d & at) mass)
+	(defq n (* ni nj) wa (* low perim) ba (* low n) walls (* perim floors) wn (- walls wa) bn (- (* floors n) ba)
+		det (elem-get details d) shown (elem-get det 10) total (length shown) rows (elem-get det 4) fls (elem-get det 22)
+		m1 (list perim floors (cat (fill (nums) wa -1) (slice wcells wa walls)) (cat (fill (nums) ba -1) (slice bcells ba (* floors n))) ni nj d1 -1 at)
+		det1 (cat (slice det 0 24) (list isle)))
+	(elem-set mass 2 (cat (slice wcells 0 wa) (fill (nums) wn -1))) (elem-set mass 3 (cat (slice bcells 0 ba) (fill (nums) bn -1)))
+	(each! (lambda (h) (if (/= h -1) (. things :insert h))) (list (third m1)) wa walls)
+	(each! (lambda (h) (if (/= h -1) (. things :insert h))) (list (elem-get m1 3)) ba (* floors n))
+	(. things :each (lambda (h)
+		(defq rec (elem-get recs h))
+		(elem-set rec +rec_mass m1)
+		(unless (eql (elem-get rec +rec_state) :falling)
 			(wreck-went this h)
-			(elem-set rec +rec_mass m1)
 			(elem-set rec +rec_state :falling)
 			(def world :bodied (dec (get :bodied world)))
 			(. collide :detach h)
-			(elem-set bodies h :nil)))
-		;its details: the storeys shown its, no longer the old one's
-		(elem-set det1 4 (map (# (if (< (!) low) :t %0)) rows))
-		(elem-set det1 7 (map (lambda (&) :nil) (elem-get det 7)))
-		(elem-set det1 8 (map (# (> (length %0) 0)) (elem-get det 5)))
-		(elem-set det1 10 (cat (fill (nums) wa 0) (slice shown wa walls) (fill (nums) ba 0) (slice shown (+ walls ba) total)))
-		(elem-set det1 22 (map (# (if (< (!) low) (floats) %0)) fls))
-		(elem-set det1 23 (cat (list :nil :t) (slice (elem-get det 23) 2 -1)))
-		(elem-set det 8 (map (# (> (length %0) 0)) (elem-get det 5)))
-		(elem-set det 10 (cat (slice shown 0 wa) (fill (nums) wn 0) (slice shown walls (+ walls ba)) (fill (nums) (- total walls ba) 0)))
-		(each! (lambda () (elem-set rows (!) :t) (elem-set fls (!) (floats))) '() low floors)
-		(elem-set (elem-get det 23) 1 :t)
-		(push masses m1) (push details det1)
-		(each! (lambda (box) (if box (push bands (list (second (first box)) (second (second box)) m1 (!))))) (list sboxes) low floors)
+			(elem-set bodies h :nil))))
+	(elem-set det1 4 (map (# (if (< (!) low) :t %0)) rows))
+	(elem-set det1 7 (map (lambda (&) :nil) (elem-get det 7)))
+	(elem-set det1 8 (map (# (> (length %0) 0)) (elem-get det 5)))
+	(elem-set det1 10 (cat (fill (nums) wa 0) (slice shown wa walls) (fill (nums) ba 0) (slice shown (+ walls ba) total)))
+	(elem-set det1 22 (map (# (if (< (!) low) (floats) %0)) fls))
+	(elem-set det1 23 (cat (list :nil :t) (slice (elem-get det 23) 2 -1)))
+	(elem-set det 8 (map (# (> (length %0) 0)) (elem-get det 5)))
+	(elem-set det 10 (cat (slice shown 0 wa) (fill (nums) wn 0) (slice shown walls (+ walls ba)) (fill (nums) (- total walls ba) 0)))
+	(each! (lambda () (elem-set rows (!) :t) (elem-set fls (!) (floats))) '() low floors)
+	(elem-set (elem-get det 23) 1 :t)
+	(push masses m1) (push details det1)
+	m1)
+
+(defun wreck-drop (this mass j)
+	; (wreck-drop this mass j)
+	;storey j of a mass too weak to carry what stands over it, (wreck-weak):
+	;it and all over it, and any mass on it, let fall as one, an island:
+	;(dy vel front bands under), how far it has fallen and how fast, how
+	;high what it falls on is, its storeys, (lo hi mass j), the lowest
+	;last, and the island under it, one cut from, (wreck-split), or :nil.
+	;Each mass of it one of its own, (wreck-cut), drawn so far down as it
+	;has fallen, so however many its things it costs a step next to
+	;nothing, (wreck-drops)
+	(defq recs (get :recs this) masses (get :masses this) todo (list (list mass j)) bands (list)
+		isle (list +double_0 +double_0 +double_0 bands :nil))
+	(while (defq next (pop todo))
+		(bind '(m low) next)
+		(bind '(perim floors wcells & & & d &ignore) m)
+		(defq h (if (< low floors) (elem-get wcells (* low perim)) -1))
+		;one whole opened first into its storeys
+		(if (and (/= h -1) (= (first (defq rec (elem-get recs h))) 6)) (wreck-open this h rec))
+		(defq m1 (wreck-cut this m low isle))
+		(each! (lambda (box) (if box (push bands (list (second (first box)) (second (second box)) m1 (!)))))
+			(list (elem-get (elem-get (get :details this) d) 20)) low floors)
 		(each (# (if (eql (elem-get %0 7) d) (push todo (list %0 0)))) masses))
 	(when (nempty? bands)
 		;the lowest last, the first crushed, where it stands
@@ -1361,12 +1379,13 @@
 		(push (get :isles this) isle))
 	(def this :reach (Fmap 31)))
 
-(defun wreck-crushed (this isle band)
-	; (wreck-crushed this isle band)
+(defun wreck-crushed (this isle band &optional blast)
+	; (wreck-crushed this isle band [blast])
 	;the lowest storey of an island come down to what it fell on: some of
 	;it rubble, falling on, spread through it, as many as there is room
 	;for among those moving, no more than +isle_rubble, the rest one puff
-	;of its dust, and heard
+	;of its dust, and heard; or one burst in the air by a blast, +isle_burst
+	;of it thrown out, room or not, (wreck-thin) making it of the lowest
 	(bind '(lo hi m j) band)
 	(bind '(perim floors wcells bcells ni nj d1 &ignore) m)
 	(bind '(dy vel &ignore) isle)
@@ -1377,7 +1396,7 @@
 				(setq all (+ all (wreck-parts-in (elem-get recs h)))))))
 	(each! add (list wcells) (* j perim) (* (inc j) perim))
 	(each! add (list bcells) (* j n) (* (inc j) n))
-	(defq share (/ (n2d (max 0 (min +isle_rubble (- +moving_most (length (get :moving this)))))) (n2d (max 1 all))) due +double_0)
+	(defq share (/ (n2d (if blast +isle_burst (max 0 (min +isle_rubble (- +moving_most (length (get :moving this))))))) (n2d (max 1 all))) due +double_0)
 	(each (lambda (h)
 			(defq rec (elem-get recs h) c (wreck-parts-in rec) p (. mover :place h))
 			(setq due (+ due (* (n2d c) share)))
@@ -1389,9 +1408,9 @@
 					(wreck-unhold this h rec)
 					(elem-set (. mover :velocity h) 1 (neg vel))
 					(cond
-						((>= (first rec) 6) (wreck-tree-break this h rec :nil give))
+						((>= (first rec) 6) (wreck-tree-break this h rec blast give))
 						(:t (. world :shape h (first (elem-get (get :forms world) h)))
-							(wreck-wake this h rec (doubles +double_0 (neg vel) +double_0)
+							(wreck-wake this h rec (if blast (wreck-kick (doubles +double_0 (neg vel) +double_0) p blast) (doubles +double_0 (neg vel) +double_0))
 								(nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))))
 				(:t (wreck-gone this h rec)))
 			(task-slice))
@@ -1404,6 +1423,76 @@
 		(push (get :dusted this) (list mid (reduce max dims) (doubles +double_0 (* vel +double_-1/2) +double_0) :nil (list dims (quat-unity))))
 		(def this :crashes (+ (get :crashes this) +isle_heard) :crash_at (nums-add (get :crash_at this) (nums-scale mid (n2d +isle_heard))))))
 
+(defun wreck-split (this isle k blast)
+	; (wreck-split this isle k blast)
+	;storey k of an island's, of its bands, burst by a blast as it falls,
+	;(wreck-crushed), and the island cut in two there: what is over it an
+	;island of its own, slowed, falling on what is under it
+	(bind '(dy vel front bands under) isle)
+	(defq band (elem-get bands k) over (slice bands 0 k) below (slice bands (inc k) -1) details (get :details this))
+	(wreck-crushed this isle band blast)
+	(elem-set isle 3 below)
+	(when (nempty? over)
+		(defq isle1 (list dy (* vel +isle_held) front over isle) done (list))
+		;each mass of it, cut if some of it is under the cut, else all of it
+		(each (lambda ((& & m &ignore))
+				(unless (some (# (eql (first %0) m)) done)
+					(defq low (reduce (lambda (a (& & o j)) (if (eql o m) (min a j) a)) over 1000000))
+					(push done (list m (cond
+						((some (lambda ((& & o &ignore)) (eql o m)) (cat below (list band))) (wreck-cut this m low isle1))
+						(:t (elem-set (elem-get details (elem-get m 6)) 24 isle1) m))))))
+			over)
+		(elem-set isle1 3 (map (lambda ((lo hi m j)) (list lo hi (second (some (# (if (eql (first %0) m) %0)) done)) j)) over))
+		;what fell on this falls on that now
+		(each (# (if (eql (elem-get %0 4) isle) (elem-set %0 4 isle1))) (get :isles this))
+		(push (get :isles this) isle1)))
+
+(defun wreck-isle-box (this isle band)
+	; (wreck-isle-box this isle band) -> (lo hi)
+	;where a storey of an island is now
+	(bind '(& & m j) band)
+	(defq fallen (doubles +double_0 (first isle) +double_0))
+	(map (# (nums-sub %0 fallen)) (elem-get (elem-get (elem-get (get :details this) (elem-get m 6)) 20) j)))
+
+(defun wreck-isles-blast (this at)
+	; (wreck-isles-blast this at) -> count
+	;the islands a blast reaches as they fall, each cut at its storey the
+	;nearest, (wreck-split); about how many parts it broke
+	(defq broke 0)
+	(each (lambda (isle)
+			(defq best :nil near (* +blast_reach +blast_break))
+			(each (lambda (band)
+					(bind '(lo hi) (wreck-isle-box this isle band))
+					(defq far (vec-length (nums-max (nums-max (nums-sub lo at) (nums-sub at hi)) (const (doubles +double_0 +double_0 +double_0))))
+						;of two it is in or as near, the one its middle is nearer
+						far (+ far (* (abs (- (second at) (* (+ (second lo) (second hi)) +double_1/2))) (const (n2d 0.01)))))
+					(when (< far near) (setq near far best (!))))
+				(elem-get isle 3))
+			(when best
+				(wreck-split this isle best at)
+				(setq broke (+ broke +isle_burst))))
+		(cat (get :isles this)))
+	broke)
+
+(defun wreck-isles-aim (this from way far)
+	; (wreck-isles-aim this from way far) -> :nil | along
+	;how far along a way the first storey of an island falling is
+	(defq best :nil)
+	(each (lambda (isle)
+			(each (lambda (band)
+					(bind '(lo hi) (wreck-isle-box this isle band))
+					(defq near +double_0 end (if best best far))
+					(each (lambda (p w a b)
+							(cond
+								((< (abs w) (const (/ +double_1 (n2d 1000000)))) (unless (<= a p b) (setq end +double_-1)))
+								(:t (defq t0 (/ (- a p) w) t1 (/ (- b p) w))
+									(setq near (max near (min t0 t1)) end (min end (max t0 t1))))))
+						from way lo hi)
+					(if (< near end) (setq best near)))
+				(elem-get isle 3)))
+		(get :isles this))
+	best)
+
 (defun wreck-drops (this dt)
 	; (wreck-drops this dt)
 	;the islands falling, (wreck-drop), moved on as one each, and each
@@ -1412,14 +1501,17 @@
 	;it makes meeting the next the higher
 	(when (nempty? (get :isles this))
 		(def this :isles (filter (lambda (isle)
-				(bind '(dy vel front bands) isle)
+				(bind '(dy vel front bands under) isle)
+				;one cut from another falls on its top, or on its pile
+				(if under (setq front (max front (elem-get under 2)
+					(if (nempty? (elem-get under 3)) (- (second (first (elem-get under 3))) (first under)) front))))
 				(setq vel (+ vel (* (neg (second +gravity)) dt)) dy (+ dy (* vel dt)))
 				(elem-set isle 0 dy) (elem-set isle 1 vel)
 				(while (and (nempty? bands) (<= (- (first (last bands)) dy) front))
 					(defq band (pop bands))
 					(wreck-crushed this isle band)
 					(setq vel (* vel +isle_slow) front (+ front (* (- (second band) (first band)) +isle_pile)))
-					(elem-set isle 1 vel) (elem-set isle 2 front))
+					(elem-set isle 1 vel) (unless under (elem-set isle 2 front)))
 				(nempty? bands))
 			(get :isles this)))))
 
@@ -1954,7 +2046,10 @@
 		(defq world (get :world this)
 			hit (. world :cast from way far +double_0 (const (bit-mask +type_part +type_ground +type_tree +type_leafy)))
 			whole (. world :cast from way far +double_0 (const (bit-mask +type_whole))))
+		;one falling as one nearer than either
+		(defq isle (wreck-isles-aim this from way far))
 		(cond
+			((and isle (or (not hit) (< isle (second hit))) (or (not whole) (< isle (second whole)))) (list isle :nil))
 			((and whole (or (not hit) (< (second whole) (second hit))))
 				(list (second whole) (. (get :whole_bodies this) :find (first whole))))
 			(hit (list (second hit) :nil))))
@@ -2030,7 +2125,8 @@
 		;the trees it reaches felled, after, so the pieces of one torn are
 		;not blasted again
 		(. this :fell at +blast_reach :nil at)
-		broke)
+		;what is falling as one, cut where it is hit
+		(+ broke (wreck-isles-blast this at)))
 
 	(defmethod :step (dt now)
 		; (. wreck :step dt now) -> wreck

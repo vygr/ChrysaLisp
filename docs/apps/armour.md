@@ -151,9 +151,13 @@ Stage 1, the ground of the city and the walk over it:
   sections, spread through it, rubble falling on, as many as there is
   room for among those moving, the rest one cloud of dust as big as
   the storey, and heard; the island slowed to 0.88 of its speed and
-  what it falls on 0.12 of the storey higher, and so on up. A shot
-  passes through one falling, and the rubble that lay on it falls
-  beside it piece by piece. Rubble is held, `(wreck-on?)`, by
+  what it falls on 0.12 of the storey higher, and so on up. One shot as
+  it falls, `(wreck-isles-aim)`, has the storey hit burst, 90 of its
+  sections thrown out of it, and is cut in two there, `(wreck-split)`:
+  what is over the cut an island of its own, `(wreck-cut)`, slowed to
+  0.7 of its speed, falling on the top of what is under it, so shot
+  again and again it comes down in bits. The rubble that lay on one
+  falls beside it piece by piece. Rubble is held, `(wreck-on?)`, by
   what is under its box: in a slab a little in from its sides, 0.25 m
   over its foot to 0.5 m under, the ground, a plinth, a tree, a building
   whole by its top only, never against its side, or parts still
