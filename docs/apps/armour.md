@@ -116,28 +116,71 @@ Stage 1, the ground of the city and the walk over it:
   thrown, a whole, a storey or a patch reached by how near its box is,
   so one fallen whole is broken where it is hit, a smaller thing by its
   middle, what is further off is shaken, `(. wreck :blast)` saying how
-  many it broke. A thing is held, `(wreck-on?)`, by what is under its box: in a
-  slab a little in from its sides, 0.25 m over its foot to 0.5 m under,
-  the ground, a plinth, a tree, a building whole by its top only, never
-  against its side, or parts still reaching lower than its foot, not
-  those beside it nor those falling past; held only if its middle is
-  over the span of those under it, as its weight is. One on nothing
-  falls whole, its lights out, every piece of it, no window lit by night
-  and no sign aglow, its glass still showing the sky; one whose middle is
-  off that span is set turning over its edge, the way its middle is off.
-  When a still thing wakes or goes, `(wreck-wake)`, `(wreck-gone)`, the
-  still things touching its box are looked at, as only they can have
-  stood on it, the lowest first, no more than 48 a step, the rest the
-  next, `(wreck-stands)`, so the looking costs as much as falls, not as
-  stands, and a fall goes up from where it began. A thing's box is its
+  many it broke. What stands as built is held by the rigging of its
+  mass, `(wreck-carried?)`, never by what boxes are under it: each cell
+  of a mass, a wall section round a storey or a bay square of its
+  floor, holds the thing standing in it; a wall stands on the wall under
+  it, the first storey's on the ground or the roof of the mass under it,
+  `(wreck-foot?)`; a floor on its storey's walls at its edges, and it
+  carries nothing. Of the cells of a part joined to any outside it,
+  those still carried, from under or beside one no further from what is
+  carried from under than 2 cells round the ring, `(wreck-reach)`, or
+  one bay across a floor, must be 0.3 of them, a run of a floor's bays
+  unbroken the short way, walls under both its ends, carried all along,
+  so a floor spans its building whole but overhangs no more than two
+  bays past its edge with a side of it gone, some 11 m, and a
+  storey on two corners falls and one a shot took a few walls from
+  stands; a wall over a hole more than a storey deep hangs only right
+  beside one carried from under, so no facade bridges a tall hole. A
+  storey or patch whole carried with some of it neither on nor near
+  what carries it is opened into its parts, each then asked, so what
+  hangs falls and the rest stands. Each mass has its weakest storey,
+  `(wreck-weak)`: the lowest whose ring cannot carry what stands over
+  it, of its own storeys and those of a mass on it, too little of it
+  standing, 0.3 and 0.005 more for each storey over it, to 0.6, or what
+  stands bunched to one side, its middle further than half the ring's
+  half width from the ring's; all over it falls together, tipping the
+  way the ring's middle is off what stands, so a tower mined through a
+  band comes down whole from there. Rubble is held, `(wreck-on?)`, by
+  what is under its box: in a slab a little in from its sides, 0.25 m
+  over its foot to 0.5 m under, the ground, a plinth, a tree, a building
+  whole by its top only, never against its side, or parts still
+  reaching lower than its foot, not those beside it, as built by its
+  top no more than 0.5 m over that foot, rubble by its middle lower
+  than the thing's, nor those falling past; held only if its middle is
+  over the span of those under it, as
+  its weight is. One on nothing falls whole, its lights out, every piece
+  of it, no window lit by night and no sign aglow, its glass still
+  showing the sky; one whose middle is off that span is set turning over
+  its edge, the way its middle is off, once. One woken so that comes to
+  rest again on nothing, pinched by what is round it, or caught by an
+  edge, its middle more than 0.3 m off, not fallen since, is broken a
+  rung down, a piece a puff of dust, `(wreck-break)`, so none hangs by a
+  corner, holding what lands on it, nor is woken on and on. What stands
+  as built is asked when cells it stood on or beside are lost,
+  `(wreck-carrying)`. Rubble is asked once, as it comes to rest, and
+  what it lies on kept, `(wreck-link)`, each part knowing what lies on
+  it: as one wakes or goes, `(wreck-went)`, all whose last hold it was
+  fall with it, and all on those, on and on up, in the same step and
+  never looked for, `(wreck-islands)`, so a clump falls whole, not
+  crumbling from its foot up; one still held by another is asked again
+  if it is balanced on that, and what lies on a whole that is opened
+  which of its parts holds it, `(wreck-hand)`. What lies on the ground
+  keeps nothing, so never wakes but by a blast, or the walker. A step
+  asks round after round till nothing more falls, or 10 ms are gone, or a
+  fifth of a long step, the rest the next, `(wreck-stands)`, so the
+  looking costs as much as falls, not as stands. With no room among
+  those moving a section or a leaf on nothing is dust where it is,
+  `(wreck-fall)`. A thing's box is its
   box as it was built while it stands there, its body's once it has
   moved, for a body is 3% smaller than its part, `(wreck-bbox)`. Each heard as a grain of the collapse,
   `media/sounds/impacts/collapse.wav`, from a place in it at random,
   from its side and the quieter the further off: what a blast broke
   the longer and louder the more, to 2.5 s, from the blast; what crashes, meeting what it falls on or into, its
   velocity jolted more than 3 m/s in a step, `(. wreck :crashed)`,
-  heard as the buildings' crashing, sections of 2 to 4 s of the
-  collapse, cut to loop, each from a place at random and running round
+  heard as the buildings' crashing, sections of the collapse 0.25 s
+  long and up to 0.75 to 1.25 s more as 30 crashed since the last or more,
+  fewer the shorter, cut to loop, each from a place at random and running round
   from its end to its start, each played through and the next begun as
   it dies away so long as anything crashes on, from where, 2.5 times as
   loud of 30 crashes since the last or more, fewer the quieter, so a
@@ -145,12 +188,18 @@ Stage 1, the ground of the city and the walk over it:
   `(building-crash)`; what the walker
   breaks is heard so as it falls, the walker itself only a thud. No
   more than 750 things move at once, as more lie on one another in a
-  pile and the pairs that meet grow as their square: a part broken
+  pile and the pairs that meet grow as their square: a whole, a storey
+  or a patch fallen is broken into its sections as it first meets
+  anything, or slows once it has fallen a while, as many a step as 6 ms
+  will do, never left
+  lying as one slab, and if there is no room for all of them is one puff
+  of dust as big as it, `(wreck-break)`; a part broken
   falling or landing is broken into only as many as there is room for,
   the rest one puff of dust as big as it, `(wreck-tree-break)`, never
   made only to go, a puff no more than 24 specks, each so big that they
   cover it, from all over where it was, so what went is hidden,
-  `(dust-puff)`; over that, a section a blast or a landing breaks
+  a whole's all through its box, `(dust-puffs)`, fewer the more times
+  over the dust in the air fills the view, but never a whole's; over that, a section a blast or a landing breaks
   goes to dust instead, and the most over, 256 a frame at most, of those
   moving go to dust, the lowest and longest moving first and those out of view before
   those in it, `(wreck-thin)`, so a tower coming down is mostly dust and
@@ -159,14 +208,23 @@ Stage 1, the ground of the city and the walk over it:
   the way the least they are in each other says, unless that leans more
   than 45 degrees, they close more up and down than across and they are
   in each other up and down less than three times as far, then up or
-  down, `(wreck-way)`, so one that lands on another is held up by it,
+  down, no further a step than the least they are in each other nor
+  than 0.2 m, `(wreck-way)`, so one that lands on another is held up by
+  it and one deep in another rises out of it, not pops out,
   never pushed out across and slid down past it, and wall panels do not
   close up together. A section or a piece slowed on the ground but
   leaning more than 3 degrees is turned over toward lying flat on its
   largest face, unless it is near enough a cube, the faster the more it
-  leans, and not let rest till it does, or till it has moved 12 s,
-  `(wreck-lean)`, so none is left standing on an edge or an end. One
-  slow 0.6 s comes to rest, or moving 6 s and slower than 2 m/s, then
+  leans, only a quarter of its time counting as rest till it does,
+  `(wreck-lean)`, so none is left standing on an edge or an end; one
+  propped on rubble leaning more than 12 degrees is turned so too, in
+  the 0.6 s it is slow before it sleeps and no longer. A section or a
+  piece touching anything, not gaining in a step what falling gives it,
+  loses 5 a second of its speed along and 2 of its spin, so one tumbling
+  along is slowed as one sliding is, `(. wreck :step)`. One
+  slower than 0.5 m/s for 0.6 s comes to rest, the time it rocks or
+  teeters slower than 2 m/s counting 0.4 as much and never lost, so in
+  1.5 s at most, then
   looked at itself, as what it came to rest on may be moving yet; at
   rest it sleeps, drawn with the pieces still standing. Rubble far off is let go of, what lay on it
   then standing on nothing, never seen to go: a piece, what a blast makes dust of, at rest

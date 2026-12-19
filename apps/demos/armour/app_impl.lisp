@@ -241,6 +241,13 @@
 	leaf_dust :nil +dust_grey (doubles (n2d 0.78) (n2d 0.75) (n2d 0.7)) +dust_green (doubles (n2d 0.2) (n2d 0.32) (n2d 0.1))
 	+dust_life (n2d 2.2) +dust_specks (n2d 14) +dust_least 6 +dust_most 24 +dust_throw (n2d 3.5) +dust_size (n2d 0.45)
 	dust_specks +dust_specks dust_least +dust_least
+	;how many times over the dust in the air may fill the view, and does; a
+	;speck's share of it, so many of its size squared over how far off it
+	;is, squared; from how far off a puff is of fewer, and the nearest any
+	;is counted as
+	+dust_full (n2d 12) dust_cover +double_0 +dust_fill (n2d 2.44) +dust_near (n2d 50) +dust_close +double_6
+	;a whole's specks, the most and how many a metre
+	+dust_whole 64 +dust_wholes (n2d 1.5)
 	+dust_fall (doubles +double_0 (n2d -0.6) +double_0) +dust_pixels +double_2
 	bolts (list) +bolt_speed (n2d 400) +bolt_long +double_8 +bolt_wide (n2d 0.3) +kind_bolt (n2d 35)
 	gun 1 +gun_out (n2d 2.5) +gun_down +double_2 mouse_was 0
@@ -252,15 +259,18 @@
 	;(building-crash), a section of it from a place at random, running
 	;round from its end to its start, cut to loop, one played through and
 	;the next begun as it dies away so long as what falls crashes onto
-	;what it meets: its file, rate and peak; a grain as long as +crash_long and up to +crash_longer more,
-	;risen over +crash_rise and dying away over +crash_die, as loud as
+	;what it meets: its file, rate and peak; a grain +crash_short long, and
+	;as much more as +crash_long and up to +crash_longer more of the share
+	;of +crash_many that crashed, so the sound dies as what falls lands,
+	;risen over +crash_rise and dying away over +crash_die, or half the
+	;grain if shorter, as loud as
 	;+crash_loud less up to +crash_softer; the thud of the walker first meeting a building whole, not yet
 	;broken, once it has met nothing for +thud_after seconds, as loud as
 	;+thud_loud, all of it; and the crunch of the rubble a foot comes down on, one of
 	;+crush_files at random, as loud as +crush_loud and +crush_more for each
 	;thing crushed, to +crush_most, from the foot's side, +step_pan
 	rubble :nil +rubble_file "media/sounds/impacts/collapse.wav" +rubble_rate 22050 +rubble_peak (n2d 20000)
-	+crash_long +double_2 +crash_longer +double_2 +crash_rise (n2d 0.015) +crash_die (n2d 0.6)
+	+crash_short (n2d 0.25) +crash_long (n2d 0.75) +crash_longer +double_1/2 +crash_rise (n2d 0.015) +crash_die (n2d 0.35)
 	+thud_file "media/sounds/impacts/thud.wav" thud_sound :nil +thud_after (n2d 0.6) +thud_loud +double_1
 	+crash_loud +double_1 +crash_softer (n2d 0.2) +crash_many (n2d 30) +crash_louder (n2d 2.5) +crash_loudest (n2d 1.6)
 	;a blast's rubble heard, a grain of what it broke, as long as
@@ -929,20 +939,42 @@
 		(push bolts (list from to (vec-norm (nums-sub to from)) (pii-time) (if hit (second hit)) +double_0))
 		(if beam_sounds (audio-play-rpc (elem-get beam_sounds (random (length beam_sounds))) (* gun -60) (const (n2d 0.6))))))
 
-(defun dust-puff (at size vel seconds &optional leafy)
-	; (dust-puff at size vel seconds [leafy])
-	;a part blasted out of being: a puff of dust where it was, the more
-	;the bigger it was, as many as the CPU's rung says, (effects-set), but
-	;no more than +dust_most, the specks then bigger, so many as big as it
-	;covering it, from all over where it was, so what went is hidden by
-	;it, going on as it went, thrown out each its own way, green if leafy
-	(defq pieces (list) n (min +dust_most (max dust_least (n2i (* size dust_specks))))
-		speck (max +dust_size (/ size (sqrt (n2d n)))) spread (* size +double_1/2))
-	(times n
-		(push pieces (particle-piece (nums-add at (nums-scale (rnd-way) (* spread (rnd-unit))))
-			(nums-add (nums-scale vel +double_1/4) (nums-scale (rnd-way) (* +dust_throw (rnd-unit))))
-			(rnd-way) +double_0 (* speck (+ +double_1/2 (rnd-unit))) seconds)))
-	(. (if leafy leaf_dust dust) :add 0 seconds pieces))
+(defun dust-puffs (puffs seconds dt)
+	; (dust-puffs ((at size vel leafy box) ...) seconds dt)
+	;parts blasted out of being, this frame's: each a puff of dust where it
+	;was, the more the bigger it was, as many as the CPU's rung says,
+	;(effects-set), but no more than +dust_most, fewer past +dust_near off,
+	;the specks then bigger, so many as big as it covering it, from all
+	;over where it was, so what went is hidden by it, going on as it went,
+	;thrown out each its own way, green if leafy. Each speck is seen
+	;through, so all of them are drawn: dust_cover is how many times over
+	;those in the air fill the view, and the nearer that is to +dust_full
+	;the fewer of a puff's are made, no bigger, none at last, the dust
+	;there already hiding what goes; but a whole, a storey or a roof gone
+	;at once, always all its own, +dust_whole, all through its box, (dims
+	;turn), so big that they cover it. All given their draw at once
+	(defq greys (list) greens (list))
+	(setq dust_cover (* dust_cover (max +double_0 (- +double_1 (/ dt +dust_life)))))
+	(each (lambda ((at size vel leafy box))
+			(defq dx (- (first at) wx) dz (- (third at) wz) far (max +dust_close (sqrt (+ (* dx dx) (* dz dz))))
+				n (if box (max +dust_least (min +dust_whole (n2i (* size +dust_wholes)))) (min +dust_most (max dust_least (n2i (* size dust_specks (min +double_1 (/ +dust_near far)))))))
+				speck (max +dust_size (if box (sqrt (/ (* size (second (sort (map (const identity) (first box)) (const -)))) (n2d n))) (/ size (sqrt (n2d n)))))
+				spread (* size +double_1/2)
+				;a speck's share of the view, a square twice it across
+				fill (min +double_1 (/ (* +dust_fill speck speck) (* far far)))
+				n (if box n (n2i (+ (* (n2d n) (max +double_0 (- +double_1 (/ dust_cover +dust_full)))) (rnd-unit))))
+				pieces (if leafy greens greys))
+			(setq dust_cover (+ dust_cover (* (n2d n) fill)))
+			(times n
+				(push pieces (particle-piece (nums-add at (if box
+						(quat-vec3-rot (second box) (nums-mul (first box) (doubles (rnd-between +double_-1/2 +double_1/2)
+							(rnd-between +double_-1/2 +double_1/2) (rnd-between +double_-1/2 +double_1/2))))
+						(nums-scale (rnd-way) (* spread (rnd-unit)))))
+					(nums-add (nums-scale vel +double_1/4) (nums-scale (rnd-way) (* +dust_throw (rnd-unit))))
+					(rnd-way) +double_0 (* speck (+ +double_1/2 (rnd-unit))) seconds))))
+		puffs)
+	(. dust :add 0 seconds greys)
+	(. leaf_dust :add 0 seconds greens))
 
 (defun rubble-grain (long rise die loud pan)
 	;a grain of the rubble's recording as long as long, from a place in it
@@ -970,10 +1002,12 @@
 	(when (and (>= seconds crash_heard) (defq fell (. wreck :crashed)))
 		(bind '(n at) fell)
 		(bind '(heard pan) (heard-at at))
-		(defq long (+ +crash_long (* +crash_longer (rnd-unit))))
-		(setq crash_heard (+ seconds (- long +crash_die)))
-		(rubble-grain long +crash_rise +crash_die
-			(min +crash_loudest (* heard +crash_louder (min +double_1 (/ (n2d n) +crash_many)) (- +crash_loud (* +crash_softer (rnd-unit)))))
+		(defq share (min +double_1 (/ (n2d n) +crash_many))
+			long (+ +crash_short (* share (+ +crash_long (* +crash_longer (rnd-unit)))))
+			die (min +crash_die (* long +double_1/2)))
+		(setq crash_heard (+ seconds (- long die)))
+		(rubble-grain long +crash_rise die
+			(min +crash_loudest (* heard +crash_louder share (- +crash_loud (* +crash_softer (rnd-unit)))))
 			pan)))
 
 (defun blast-at (to &optional quiet)
@@ -1121,11 +1155,12 @@
 	(. wreck :tidy wx wz (doubles (sin body) (neg (cos body))) (view-spread +spread_y (first size) (second size)))
 	;what is blasted to dust puffed, its grit left on the ground if it was
 	;near it, and the grit of the rubble swept
-	(each (lambda ((at size vel leafy))
-			(dust-puff at size vel seconds leafy)
+	(defq puffs (. wreck :dusted))
+	(dust-puffs puffs seconds dt)
+	(each (lambda ((at size & leafy &ignore))
 			(and (not leafy) (< (- (second at) (city-height plan (first at) (third at))) +grit_high)
 				(. damage :grit (first at) (third at) size)))
-		(. wreck :dusted))
+		puffs)
 	(each (lambda ((x z size)) (. damage :grit x z size)) (. wreck :swept))
 	;the rubble's crunching written ahead of what is heard
 	(. rubble :feed)

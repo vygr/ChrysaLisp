@@ -726,12 +726,40 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	the rest cheaply: Armour's narrow phase of touching boxes, hulls and
 	tipping, 2026-12-18, looked truer and took a shot from 60 frames a
 	second to 28, more awake for longer; it went back to its rules.
+	Its rigging, `wreck.inc`, holds what stands as built by cells of a
+	mass, not boxes: a wall on the wall under it, a floor on its walls and
+	carrying nothing, the weakest storey of a mass dropping all over it at
+	once, a whole partly over a gap opened into its parts. Rubble is held
+	by what is under it and tipped once; never hold rubble that has
+	nothing under it because it did not fall, it hangs in the air when
+	what it touched moves on. Support is a question of the chain
+	down to the ground, not of what is near: asked of neighbours a layer a
+	step, a clump hangs and crumbles from its foot up, pieces sleeping on
+	what is itself about to fall. Keep what each thing at rest lies on, and
+	as one goes let go all whose last hold it was, on up, in the one step;
+	no search, no narrow phase. A cap of one thing a step, or of so many ms
+	a frame, is minutes at a low frame rate: go by the step's length.
+	Under is not beside: a wall whose
+	foot is a little lower than a thing's does not hold it. One that will
+	not fall when it should, pinched or caught by an edge, is broken, not
+	held nor asked on and on. Rocking slowly counts toward rest, it never
+	starts the clock again, or a teetering piece is awake for ten seconds.
+	A whole fallen breaks as it lands, or goes
+	to dust if there is no room, never kept to break on a pile later:
+	hundreds made at rest in a pile kept frames at 20 ms for half a
+	minute. Measure with a bench of set shots over several buildings,
+	cost and what looks wrong, before keeping a rule.
 	The broad phase is a grid, all in VP,
 	made by a counting sort before each sweep; the sweep walks each due
 	body's own cells, tests boxes then how far both reach then bounds,
 	and gathers, keeps and bounces what it finds itself: only a pair with
-	a handler comes back to Lisp. A world's cell is about twice the size
-	of most of its things. A mesh made by a child of a farm is baked
+	a handler comes back to Lisp. A world's cell is several times the size
+	of most of its things, never smaller to part a crowd: a body is filed
+	and looked for in every cell its box covers, so in Armour's rubble,
+	pieces of 1 to 3 m, 750 moving, a sweep was 3200 us at 2 m cells, 1490
+	at 4, 1060 at 8 and no less at 12 (2026-12-19). The sweep is then a
+	tenth of such a step, the handlers in Lisp of pairs that touch, some
+	3 us each, most of it. A mesh made by a child of a farm is baked
 	there, `(bake-mesh)`, the shape sent with it. The sound of a bump is
 	by `Touches`, `lib/physics/touch.inc`: only as a new thing comes in to
 	what a body touches, never as one goes. The heavy parts are natives
