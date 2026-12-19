@@ -47,9 +47,7 @@
 			(unless (defq got (. groups :find key)) (push keys key) (. groups :insert key (setq got (list))))
 			(push got inst))
 		hook *leaf_box*)
-	(defq leaves (list))
-	(each (lambda (mass) (each (lambda (storey) (each (lambda (sec) (setq leaves (cat leaves (elem-get sec 5))))
-		(elem-get storey 5))) (elem-get mass 5))) (elem-get tree 5))
+	(defq leaves (parts-leaves tree ms))
 	;each with only the faces its building drawn whole has of it, none if
 	;it has none
 	(each (lambda (leaf mask)

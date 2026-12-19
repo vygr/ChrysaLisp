@@ -574,6 +574,30 @@
 		z (+ (* (+ (elem-get v (+ q 2)) (elem-get v (+ q 14)) (elem-get v (+ q 26)) (elem-get v (+ q 62))) +double_1/4) (* (elem-get v (+ q 6)) +top_near)))
 	(not (some (lambda ((x0 x1 y0 y1 z0 z1)) (and (< x0 x x1) (< y0 y y1) (< z0 z z1))) boxes)))
 
+(defun parts-buried? (boxes sec)
+	; (parts-buried? boxes sec) -> :t | :nil
+	;is a section a bay square of floor, only its slab's pieces, so deep in
+	;one of the insides, (parts-inner), that none of its faces may be seen,
+	;nor hides one that may
+	(bind '(name & & lo hi leaves &ignore) sec)
+	(and (eql name :floor) (= (length leaves) (const (* +slab_pieces +slab_pieces))) (every (# (eql (first %0) :slab)) leaves)
+		(progn
+			(bind '(ax ay az) lo) (bind '(bx by bz) hi)
+			(some (lambda ((x0 x1 y0 y1 z0 z1))
+				(and (< (+ x0 +top_near) ax) (< (+ bx +top_near) x1) (< (+ y0 +top_near) ay) (< (+ by +top_near) y1)
+					(< (+ z0 +top_near) az) (< (+ bz +top_near) z1))) boxes))))
+
+(defun parts-leaves (tree ms)
+	; (parts-leaves tree ms) -> (leaf ...)
+	;the leaves of a building's tree, (parts-building), but those of its
+	;floors buried in it, (parts-buried?), most of a tower's, so its leaves
+	;drawn, (parts-kept), are looked for among the rest
+	(defq boxes (parts-inner ms) out (list))
+	(each (lambda (mass) (each (lambda (storey) (each (lambda (sec)
+			(unless (parts-buried? boxes sec) (push out (elem-get sec 5))))
+		(elem-get storey 5))) (elem-get mass 5))) (elem-get tree 5))
+	(if (nempty? out) (apply (const cat) out) out))
+
 (defun parts-kept (leaves ms)
 	; (parts-kept leaves ms) -> (mask ...)
 	;of each leaf of a building standing whole, which of its faces are
