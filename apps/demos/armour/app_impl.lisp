@@ -30,6 +30,7 @@
 (import "./units.inc")
 (import "./pilot.inc")
 (import "./guns.inc")
+(import "./gunner.inc")
 
 ;A walking machine in a city made from the name typed, its seed, city.inc:
 ;its blocks and roads a tile at a time by a farm of children, the nearest
@@ -334,6 +335,10 @@
 	+bolt_spin (n2d 25) +bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +bolt_bright (n2d 2.5)
 	gun 1 +gun_out (n2d 2.5) +gun_down +double_2 +left_button 1 +right_button 3
 	firing :nil fire_asked :nil
+	;the autopilot's gunner, full auto's; how high the buildings it brings
+	;down are aimed at, the tangent at most, how far round of ahead it looks
+	;for one, and how many ways it tries
+	gunner (Gunner) +raze_up (n2d 0.2) +raze_round (n2d 0.75) +raze_tries 6
 	;the charges of its bolts and its missiles, lib/gpu/charge.inc: a shot
 	;takes half what one does in Trench, a 33rd of the bolts' and nearly a
 	;sixth of the missiles', how soon the next may go, how long after the
@@ -921,10 +926,10 @@
 	;side of the legs' way
 	(defq to_yaw +double_0 to_pitch +double_0)
 	(cond
-		((eql mode :auto)
+		((and (eql mode :auto) (not (. gunner :on?)))
 			(setq to_yaw (angle-near (- (+ legs (* (const (n2d 0.6)) (sin (* seconds (const (n2d 0.21)))))) body))
 				to_pitch (- (* (const (n2d -0.06)) (+ +double_1 (sin (* seconds (const (n2d 0.13)))))) pitch)))
-		(stick
+		((defq stick (if (eql mode :auto) (. gunner :stick) stick))
 			(defq spread_x (view-spread +spread_y (first size) (second size))
 				out (# (defq a (abs %0)) (if (> a +stick_dead) (* (if (< %0 +double_0) +double_-1 +double_1) (/ (- a +stick_dead) (const (- +double_1 +stick_dead)))) +double_0)))
 			(setq to_yaw (atan2 (* (out (first stick)) spread_x) +double_1) to_pitch (atan2 (* (out (second stick)) +spread_y) +double_1))))
@@ -1065,8 +1070,9 @@
 (defun aim-way ()
 	; (aim-way) -> doubles
 	;the way from the eye a shot is aimed along, one long ahead: through the
-	;pointer, or the view's middle if it is off the picture
-	(bind '(across up) (ifn stick (list +double_0 +double_0)))
+	;pointer, or the view's middle if it is off the picture; in full auto
+	;where its gunner has it
+	(bind '(across up) (cond ((eql mode :auto) (. gunner :stick)) (stick) ((list +double_0 +double_0))))
 	(nums-add aim_way (nums-add (nums-scale aim_right (* across aim_wide)) (nums-scale aim_up (* up +spread_y)))))
 
 (defun fire (&optional missile)
@@ -1651,11 +1657,27 @@
 		(audio-play-rpc (elem-get crush_sounds (random (length crush_sounds)))
 			(if (odd? step_said) (neg +step_pan) +step_pan) (min +crush_most (+ +crush_loud (* +crush_more (n2d n)))))))
 
+(defun raze-pick ()
+	; (raze-pick) -> :nil | at
+	;a place on a building still whole for the gunner to bring down, about
+	;ahead and near the ground, the first of a few ways that meets one
+	(some! (lambda ()
+			(defq a (+ body (* +raze_round (- (* +double_2 (rnd-unit)) +double_1))) way (vec-norm (doubles (sin a) (* +raze_up (- (rnd-unit) +double_1/5)) (neg (cos a))))
+				hit (aim-at aim_eye way :t))
+			(and hit (second hit) (<= +building_near (first hit) +building_far) (nums-add aim_eye (nums-scale way (first hit)))))
+		'() :nil 0 +raze_tries))
+
 (defun guns-fire (seconds dt)
 	;the charges on by dt, and the next bolt if the button is held, or was
-	;clicked, or space held, once there is the charge for it
+	;clicked, or space held, once there is the charge for it, or what the
+	;gunner fires in full auto
 	(. bolt_charge :step seconds dt)
 	(. missile_charge :step seconds dt)
+	(when (and (eql mode :auto) walking aim_eye)
+		(bind '(bolt missile) (. gunner :step dt seconds units aim_eye aim_way aim_right aim_up aim_wide +spread_y
+			(const walker-seen?) (const raze-pick) bolt_charge missile_charge))
+		(if missile (fire :t))
+		(and bolt (. bolt_charge :ready? seconds) (fire)))
 	(when (and (or firing fire_asked (find +sc_space held)) (. bolt_charge :ready? seconds))
 		(setq fire_asked :nil)
 		(fire)))

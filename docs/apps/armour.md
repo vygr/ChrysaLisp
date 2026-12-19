@@ -493,25 +493,33 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   thump; each foot to its side. A step under way is always finished, the
   walker stopping only with a foot set down. Kept inside the city.
 
+* In full auto it is played for you, to be watched, `gunner.inc`: a hand on the
+  sight, no quicker than a hand, the body turning to that as it does to the
+  pointer, and the same charges. The nearest machine in sight comes first, bolts
+  in bursts at any, ahead of it as it goes, and missiles at all but a scout, or
+  at that too while the bolts come back; with none in sight for 1.5 s it brings
+  down a building ahead, 40 to 200 m off, with three missiles and bolts. In four
+  minutes of it 8 to 20 machines went and some 20 buildings were shot at, 9 s at
+  most without a shot.
+
 * Three modes, as the toolbar has them: the autopilot walks from junction to
-  junction, a way at random, and looks about; it walks, you aim, its legs
-  keeping to their way whatever you do and its body turning any way round over
-  them, as a gun on a mount that moves; and manual, you walk and aim, its body
-  turned no further than 120 degrees from its legs before they step round after
-  it. The sight, Trench's, `(gun-sight)`, is where the next shot goes, at the
-  pointer or the middle of the view, `(aim-way)`. The walk held and let go, the
-  music, the name and where the walker was, its ways and the time of day kept in
-  the user's settings; the GPU's ladder of sub-frames, as Trench's, and the
-  CPU's of the effects, never the battle, `cpu_rungs`: on each rung down fewer
-  specks of dust a puff, fewer shards a pane, and the pieces at rest out of view
-  let go of nearer and more at a time, those in view never nearer, `(. wreck
-  :effects)`, so a slow machine keeps the battle with less to see of it; the
-  rung shown on the status line, the numbers to be tuned. A ladder takes some
-  seconds to move and a tower is down by then, so as things fall and a frame
-  runs over 22 ms it has fewer sub-frames at once, as many less as would have
-  kept it to that, `(smooth-fit)`, and one more each half a second as there is
-  room for it or all is still again, the ladder held meanwhile unless the frames
-  are slow even so.
+  junction, a way at random, and fights; it walks, you aim, its legs keeping to
+  their way whatever you do and its body turning any way round over them, as a
+  gun on a mount that moves; and manual, you walk and aim, its body turned no
+  further than 120 degrees from its legs before they step round after it. The
+  sight, Trench's, `(gun-sight)`, is where the next shot goes, at the pointer or
+  the middle of the view, `(aim-way)`. The walk held and let go, the music, the
+  name and where the walker was, its ways and the time of day kept in the user's
+  settings; the GPU's ladder of sub-frames, as Trench's, and the CPU's of the
+  effects, never the battle, `cpu_rungs`: on each rung down fewer specks of dust
+  a puff, fewer shards a pane, and the pieces at rest out of view let go of
+  nearer and more at a time, those in view never nearer, `(. wreck :effects)`,
+  so a slow machine keeps the battle with less to see of it; the rung shown on
+  the status line, the numbers to be tuned. A ladder takes some seconds to move
+  and a tower is down by then, so as things fall and a frame runs over 22 ms it
+  has fewer sub-frames at once, as many less as would have kept it to that,
+  `(smooth-fit)`, and one more each half a second as there is room for it or all
+  is still again, the ladder held meanwhile unless the frames are slow even so.
 
 ## The large picture
 
@@ -578,5 +586,5 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
 
 5. Light: lamps baked, the moving lights, floodlights; glass and water.
 
-Still to come: your own end, the autopilot fighting as it walks, limbs
-shot off one at a time, the rail and the street's things.
+Still to come: your own end, limbs shot off one at a time, the rail and the
+street's things.
