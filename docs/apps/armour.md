@@ -395,7 +395,12 @@ Stage 1, the ground of the city and the walk over it:
   rest out of view let go of nearer and more at a time, those in view
   never nearer, `(. wreck :effects)`, so a
   slow machine keeps the battle with less to see of it; the rung shown on
-  the status line, the numbers to be tuned.
+  the status line, the numbers to be tuned. A ladder takes some
+  seconds to move and a tower is down by then, so as things fall and a
+  frame runs over 22 ms it has fewer sub-frames at once, as many less
+  as would have kept it to that, `(smooth-fit)`, and one more each half
+  a second as there is room for it or all is still again, the ladder
+  held meanwhile unless the frames are slow even so.
 
 ## The large picture
 

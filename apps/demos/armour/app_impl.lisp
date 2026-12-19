@@ -187,6 +187,10 @@
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	given 0 frame_took 0 due 0
 	want +small size +small shown :nil zoom 0
+	;the most sub-frames a frame has while things fall and frames run long,
+	;(smooth-fit), when it last changed, how long a frame may take then, how
+	;long till it changes again, less, and more, in us
+	smooth_most +sub_frames_most smooth_at 0 +smooth_slow 22000 +smooth_wait 80000 +smooth_back 500000
 	sub_frames 1 ladder :nil +rate_least 28 +rate_most 50
 	;the CPU's rungs, the effects only, never the battle, each (dust shards
 	;near tidy): the share of the dust's specks, the most shards a pane
@@ -1141,6 +1145,21 @@
 		bolts))
 	(if (nempty? out) (apply (const cat) out)))
 
+(defun smooth-fit (now)
+	; (smooth-fit now) -> num
+	;how many sub-frames this frame is, the ladder's, (Details), but as
+	;things fall and the last frame ran long as many less at once as would
+	;have kept it to +smooth_slow, a fall over long before the ladder has
+	;moved; and one more at a time as there is room for it, or all is still
+	(defq n (min sub_frames smooth_most) gpu (max 1 (get :took render)) falling (nempty? (get :moving wreck)) since (- now smooth_at))
+	(cond
+		((and falling (> n 1) (> since +smooth_wait) (> (+ frame_took gpu) +smooth_slow))
+			(setq smooth_at now smooth_most (max 1 (min (dec n) (/ (* n (- +smooth_slow frame_took)) gpu)))))
+		((and (< smooth_most +sub_frames_most) (> since +smooth_back)
+				(or (not falling) (< (+ frame_took (/ (* gpu (inc n)) n)) +smooth_slow)))
+			(setq smooth_at now smooth_most (inc smooth_most))))
+	(min sub_frames smooth_most))
+
 (defun draw-frame ()
 	;the city as the walker sees it, and the sky
 	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now frame_last)) +second)))
@@ -1268,7 +1287,7 @@
 				(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_at) (list 'haze haze) (list 'above above)
 				(list 'moon moon_way) (list 'night night) (list 'time seconds) (list 'starry +double_1))
 			'() sky_files)))
-		passes sub_frames frames +mesh_sky)
+		passes (smooth-fit now) frames +mesh_sky)
 	(++ frames))
 
 (defun set-size (wanted)
@@ -1541,6 +1560,8 @@
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)) made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
 						clock (n2i (day-clock day_at)))
+					;fewer sub-frames for a fall are not the ladder's to count on
+					(and (< smooth_most +sub_frames_most) (>= rate +rate_least) (. ladder :hold))
 					(case (. ladder :fit rate)
 						(:gpu (setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
 						(:cpu (effects-set)))
@@ -1550,7 +1571,7 @@
 							(pad (str (/ clock 60)) 2 "0") ":" (pad (str (% clock 60)) 2 "0") ", "
 							(str (n2i (abs speed))) " m/s, " (. render :how) ", effects " (str (. (. ladder :cpu) :rung))
 							(if (< made (const (* 2 +tiles +tiles))) (cat ", " (str made) " of " (str (const (* 2 +tiles +tiles))) " made") "")
-							(sub-frames-status render sub_frames)
+							(sub-frames-status render (min sub_frames smooth_most))
 							(if (defq song (. music :title)) (cat ", " song) "")))
 					(setq frames 0 since now)
 					(if jobs (. jobs :refresh 30000000))))))
