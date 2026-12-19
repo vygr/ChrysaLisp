@@ -96,7 +96,7 @@
 		(elem-set (get :follows this) id -1)
 		;and none follow it now
 		(defq follows (get :follows this))
-		(each (lambda (f) (if (= f id) (elem-set follows (!) -1))) follows)
+		(while (defq i (find id follows)) (elem-set follows i -1))
 		(push (get :free this) id)
 		this)
 

@@ -165,8 +165,11 @@ Stage 1, the ground of the city and the walk over it:
   never looked for, `(wreck-islands)`, so a clump falls whole, not
   crumbling from its foot up; one still held by another is asked again
   if it is balanced on that, and what lies on a whole that is opened
-  which of its parts holds it, `(wreck-hand)`. What lies on the ground
-  keeps nothing, so never wakes but by a blast, or the walker. A step
+  which of its parts holds it, `(wreck-hand)`. What lies on the roof of
+  a building still whole, or on a tree, is kept as lying on that,
+  `(wreck-fixed-key)`, and asked again as it is broken or felled. What
+  lies on the ground keeps nothing, so never wakes but by a blast, or
+  the walker. A step
   asks round after round till nothing more falls, or 10 ms are gone, or a
   fifth of a long step, the rest the next, `(wreck-stands)`, so the
   looking costs as much as falls, not as stands. With no room among
@@ -187,7 +190,7 @@ Stage 1, the ground of the city and the walk over it:
   tower coming down is loud and its last few pieces die away with it,
   `(building-crash)`; what the walker
   breaks is heard so as it falls, the walker itself only a thud. No
-  more than 750 things move at once, as more lie on one another in a
+  more than 500 things move at once, as more lie on one another in a
   pile and the pairs that meet grow as their square: a whole, a storey
   or a patch fallen is broken into its sections as it first meets
   anything, or slows once it has fallen a while, as many a step as 6 ms

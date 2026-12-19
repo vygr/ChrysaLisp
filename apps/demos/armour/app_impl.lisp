@@ -1042,7 +1042,7 @@
 		(bind '(id ms) (tree-job k))
 		(unless (. wreck :live? id)
 			(defq t (- k +tree_job) b (/ t +tree_block) n (% t +tree_block) bi (% b +blocks) bj (/ b +blocks))
-			(. wreck :unwhole id)
+			(. wreck :unwhole id b n)
 			(. wreck :make-tree plan ms (leaf-tree data))
 			(push broken (list id b n))
 			(when (defq got (elem-get nears b))

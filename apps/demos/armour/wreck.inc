@@ -69,10 +69,10 @@
 	;the most things moving at once, those over puffed to dust, out of the
 	;walker's view, then the lowest, then the longest moving, a second
 	;longer as a tenth of a metre lower, so many a step at most, (wreck-thin)
-	+moving_most 750 +thin_most 256 +thin_seen (n2d 100000) +thin_age (n2d 0.1)
+	+moving_most 500 +thin_most 256 +thin_seen (n2d 100000) +thin_age (n2d 0.1)
 	;how far out of its box a mass's details stand, at most
 	+box_pad (doubles +double_2 +double_2 +double_2)
-	+tidy_most 4 +tidy_look 256 +far_every 8 +seen_for +double_3 +seen_every (n2d 0.75) +wreck_cell +double_8
+	+key_trees 0x1000000 +tidy_most 4 +tidy_look 256 +far_every 8 +seen_for +double_3 +seen_every (n2d 0.75) +wreck_cell +double_8
 	;the still things asked what is under them, (wreck-stands): a step asks
 	;+stand_least, then more till +stand_time us are gone, or if the step
 	;is long +stand_rate us a second of it, a fifth, so the slower the
@@ -564,6 +564,21 @@
 	;once among those that move, though it is pushed again
 	(unless (eql was :moving) (push (get :moving this) thing)))
 
+(defun wreck-whole-key (b n)
+	; (wreck-whole-key b n) -> num
+	;building n of block b as what rubble lies on, (wreck-fixed-key)
+	(- -1 (* b 256) n))
+
+(defun wreck-fixed-key (this o)
+	; (wreck-fixed-key this o) -> :nil | num
+	;a building whole or a tree standing, by its body, as what rubble lies
+	;on is kept, (wreck-link): under 0, no thing's number, a building's by
+	;its block and place, so the same when it comes near again; :nil the
+	;ground or a plinth, which never go
+	(cond
+		((defq got (. (get :whole_bodies this) :find o)) (wreck-whole-key (first got) (second got)))
+		((defq got (. (get :tree_bodies this) :find o)) (- -1 +key_trees got))))
+
 (defun wreck-on? (this thing)
 	; (wreck-on? this thing) -> :t | :nil | way
 	;is a thing held by what is under its box, (wreck-bbox): in a slab of
@@ -573,7 +588,8 @@
 	;not those beside it nor those falling past, holding it only if its
 	;middle is over the span of them under it, as its weight is: :nil if
 	;nothing is under it, else the way, x z, its middle is off that span,
-	;the way it tips; :on_by the parts under it, none if what is fixed
+	;the way it tips; :on_by the parts under it, or the buildings whole
+	;and trees, (wreck-fixed-key), none if the ground or a plinth holds it
 	(defq world (get :world this) recs (get :recs this) rec (elem-get recs thing) by (list))
 	(def this :on_by by)
 	(bind '(lo hi) (wreck-bbox this thing rec))
@@ -586,9 +602,12 @@
 	(cond
 		;the ground, a plinth or a tree under it holds it, a building whole
 		;only if it is on its top, not against its side
-		((some (lambda ((o &ignore))
-				(or (not (defq top (. (get :whole_tops this) :find o))) (< top (+ (second lo) +stand_up))))
-			(. world :within region at (const (bit-mask +type_ground +type_whole +type_tree)))) :t)
+		((nempty? (defq fixed (filter (lambda ((o &ignore))
+					(or (not (defq top (. (get :whole_tops this) :find o))) (< top (+ (second lo) +stand_up))))
+				(. world :within region at (const (bit-mask +type_ground +type_whole +type_tree))))))
+			(defq keys (map (lambda ((o &ignore)) (wreck-fixed-key this o)) fixed))
+			(if (every (# %0) keys) (each (# (push by %0)) keys))
+			:t)
 		;parts looked for +stand_grow wider, as a body is +shrink of its part,
 		;those whose part's own box reaches into the slab under it kept
 		(:t (defq xa (+ (first lo) +stand_in) xb (- (first hi) +stand_in) za (+ (third lo) +stand_in) zb (- (third hi) +stand_in)
@@ -1426,6 +1445,8 @@
 	;way if given, else from the place, or torn apart if a blast is near
 	(defq world (get :world this))
 	(bind '(parts bodies) (. (get :trees this) :find id))
+	;what lay on it asked again what holds it
+	(wreck-hand this (- -1 +key_trees id))
 	(. world :unfix (cat "tree " (str id)))
 	(each (# (. (get :tree_bodies this) :erase %0)) bodies)
 	(. (get :trees this) :erase id)
@@ -1782,9 +1803,12 @@
 		(def this :felled (list))
 		out)
 
-	(defmethod :unwhole (id)
-		; (. wreck :unwhole id) -> wreck
-		;a building whole let go of: broken into its sub-objects, or far off
+	(defmethod :unwhole (id &optional b n)
+		; (. wreck :unwhole id [b n]) -> wreck
+		;a building whole let go of, far off; or broken into its sub-objects,
+		;its block and place in it b and n, what lay on its roof asked again
+		;what holds it, (wreck-hand)
+		(if b (wreck-hand this (wreck-whole-key b n)))
 		(when (defq bodies (. (get :wholes this) :find id))
 			(. (get :world this) :unfix (cat "whole " (str id)))
 			(each (# (. (get :whole_bodies this) :erase %0) (. (get :whole_tops this) :erase %0)) bodies)
