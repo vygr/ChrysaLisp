@@ -9237,6 +9237,16 @@ lay out the tree. A stack of the forms being laid out, it does not call
 itself
 ```
 
+### lead-at
+
+```code
+(lead-at at vel from speed [far]) -> doubles
+
+where to send a shot from a place at what is somewhere, going so fast:
+where it will be as the shot gets there, twice worked out, the second
+from the first; as long in the air as (arc-to), straight or lobbed
+```
+
 ### leapyear?
 
 ```code

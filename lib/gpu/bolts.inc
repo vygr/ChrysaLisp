@@ -15,8 +15,8 @@
 ; behind one it hides. In a frame whose depth is reversed, (defreversed),
 ; the +..._reversed_files draw them. Either flies to its target straight,
 ; or lobbed on an arc that lands there, (arc-to), where it is and how
-; fast (arc-at) and (arc-vel), its trail (arc-trail). What they hit is
-; the app's.
+; fast (arc-at) and (arc-vel), its trail (arc-trail); at what moves it is
+; sent to where that will be, (lead-at). What they hit is the app's.
 ;
 ;	(. render :mesh +mesh_bolt (bolt-verts 3) (first +bolt_files))
 ;	(. render :mesh +mesh_missile (missile-verts) (first +bolt_files))
@@ -122,6 +122,15 @@
 	(if pull (setq way (nums-sub way (nums-scale pull (* +double_1/2 took took)))))
 	(list (nums-scale way (/ +double_1 took)) took))
 
+(defun lead-at (at vel from speed &optional far)
+	; (lead-at at vel from speed [far]) -> doubles
+	;where to send a shot from a place at what is somewhere, going so fast:
+	;where it will be as the shot gets there, twice worked out, the second
+	;from the first; as long in the air as (arc-to), straight or lobbed
+	(defq to at)
+	(times 2 (setq to (nums-add at (nums-scale vel (second (arc-to from to speed :nil far))))))
+	to)
+
 (defun arc-at (from vel pull t)
 	; (arc-at from vel pull t) -> doubles
 	;where one launched from a place is after t seconds, pull :nil if
@@ -149,5 +158,5 @@
 
 ;module
 (export-symbols '(+bolt_files +bolt_reversed_files +trail_files +trail_reversed_files))
-(export-symbols '(streak-side bolt-verts missile-verts bolt-draw arc-to arc-at arc-vel arc-trail))
+(export-symbols '(streak-side bolt-verts missile-verts bolt-draw arc-to lead-at arc-at arc-vel arc-trail))
 (env-pop)

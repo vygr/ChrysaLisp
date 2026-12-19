@@ -1456,19 +1456,6 @@
 				(:t)))
 		strikes)))
 
-(defun lead-at (target gun)
-	; (lead-at target gun) -> doubles
-	;where to aim from gun at a target (at ahead [velocity spare]): where it
-	;is, or for one that moves where it will be as a bolt gets there, twice
-	;worked out, the second from the first
-	(defq at (first target) vel (third target))
-	(if vel
-		(defq t (/ (vec-length (nums-sub at gun)) +craft_bolt_speed)
-			at (nums-add at (nums-scale vel t))
-			t (/ (vec-length (nums-sub at gun)) +craft_bolt_speed)
-			at (nums-add (first target) (nums-scale vel t))))
-	at)
-
 (defun strike-at (strike seconds)
 	; (strike-at strike seconds) -> (head way)
 	;a salvo's bolt now, on its way from the sky to its mark: where its head
@@ -2029,7 +2016,7 @@
 			at (elem-get *craft_guns* craft_gun)
 			gun (nums-add craft (nums-add (nums-scale side_way (first at)) (nums-scale up (second at))))
 			aim (cond
-				((and (eql mode :auto) target) (vec-norm (nums-sub (lead-at target gun) gun)))
+				((and (eql mode :auto) target) (vec-norm (nums-sub (if (third target) (lead-at (first target) (third target) gun +craft_bolt_speed) (first target)) gun)))
 				(sight (vec-norm (nums-sub (sight-lead gun eye way) gun)))
 				(way)))
 		(setq craft_gun (% (inc craft_gun) (length *craft_guns*)))

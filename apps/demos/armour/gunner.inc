@@ -28,10 +28,9 @@
 	;how quick the hand is, of what is left to go a second, and at most, the
 	;view 2 across, and how near the view's edge it goes
 	+hand_quick +double_6 +hand_most +double_3 +hand_edge (n2d 0.95)
-	;how fast a bolt goes, to aim ahead of what moves, how high on a machine
-	;it aims, of its eye's height, and how near a bolt is near enough, of
-	;its width
-	+gunner_bolt (n2d 400) +gunner_high (n2d 0.65) +gunner_near +double_1
+	;how high on a machine it aims, of its eye's height, and how near a
+	;shot is near enough, of its width
+	+gunner_high (n2d 0.65) +gunner_near +double_1
 	;a gun spent rests till its charge is this; how long at least between
 	;missiles
 	+gunner_rest (n2d 0.55) +missile_every (n2d 0.7)
@@ -75,12 +74,12 @@
 				(if mine (def this :seen seconds))))
 		this)
 
-	(defmethod :aimed (unit eye)
-		; (. gunner :aimed unit eye) -> doubles
-		;the place on a machine to aim at, ahead of it as it goes by as long as
-		;a bolt takes, a missile too, so the sight never jumps between them
-		(defq at (. unit :eye) y (get :y unit) yaw (get :yaw unit) on (/ (* (get :speed unit) (vec-dist at eye)) +gunner_bolt))
-		(doubles (+ (first at) (* (sin yaw) on)) (+ y (* (- (second at) y) +gunner_high)) (- (third at) (* (cos yaw) on))))
+	(defmethod :aimed (unit)
+		; (. gunner :aimed unit) -> doubles
+		;the place on a machine to have the sight on: what is fired goes ahead
+		;of it by itself, as a player's does, (fire)
+		(defq at (. unit :eye) y (get :y unit))
+		(doubles (first at) (+ y (* (- (second at) y) +gunner_high)) (third at)))
 
 	(defmethod :step (dt seconds units eye way right up wide tall seen building bolts missiles)
 		; (. gunner :step dt seconds units eye way right up wide tall seen building bolts missiles) -> (bolt missile)
@@ -108,7 +107,7 @@
 				(if (setq place (building)) (def this :place place :place_at seconds :shots 3)
 					;none that way, and not asked again at once
 					(def this :busy (- seconds (const (- +idle_for +double_1)))))))
-		(defq at (cond (unit (. this :aimed unit eye)) (place)) to_x +double_0 to_y +double_0 on :nil)
+		(defq at (cond (unit (. this :aimed unit)) (place)) to_x +double_0 to_y +double_0 on :nil)
 		(when at
 			(defq to (nums-sub at eye) ahead (nums-dot to way) x (nums-dot to right) y (nums-dot to up))
 			(cond

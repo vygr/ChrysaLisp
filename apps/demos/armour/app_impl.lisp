@@ -1111,15 +1111,22 @@
 	;a bolt, or a missile, from the next gun, at what is under the pointer,
 	;or the view's middle if it is off the picture, as far as a shot
 	;reaches, a missile's aim past the small in the air, which will be gone
-	;from there as it comes, or at a machine met before that; none while
+	;from there as it comes, or at a machine met before that, sent to where
+	;that will be as the shot gets there, (lead-at), and so for the one the
+	;autopilot's gunner is on, if its sight is a little off it; none while
 	;the walk is held, its clock stopped, nor till its charge has enough
 	(defq seconds (/ (n2d (- (pii-time) began)) +second) charge (if missile missile_charge bolt_charge))
 	(when (and walking aim_eye (. charge :ready? seconds))
 		(. charge :spend seconds)
 		(defq way (vec-norm (aim-way))
-			hit (aim-at aim_eye way missile) mark (. units :aim aim_eye way (if hit (first hit) +aim_far)) hit (if mark (list (first mark) :nil) hit)
+			hit (aim-at aim_eye way missile) mark (. units :aim aim_eye way (if hit (first hit) +aim_far)))
+		(when (and (not mark) (eql mode :auto) (defq unit (get :unit gunner)))
+			(defq along (nums-dot (nums-sub (. unit :eye) aim_eye) way))
+			(if (< +double_0 along (if hit (first hit) +aim_far)) (setq mark (list along unit))))
+		(defq hit (if mark (list (first mark) :nil) hit)
 			to (nums-add aim_eye (nums-scale way (if hit (first hit) +aim_far)))
 			from (nums-sub (nums-add aim_eye (nums-scale aim_right (* (n2d gun) +gun_out))) (nums-scale aim_up +gun_down)))
+		(if mark (setq to (lead-at to (. (second mark) :going) from (if missile +missile_speed +bolt_speed) (if missile +missile_far))))
 		(setq gun (neg gun))
 		(bind '(vel took) (if missile (arc-to from to +missile_speed +missile_fall +missile_far) (arc-to from to +bolt_speed)))
 		;a bolt at a machine goes on past it, to what is behind, if it has

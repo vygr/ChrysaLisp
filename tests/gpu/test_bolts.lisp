@@ -76,6 +76,17 @@
 (assert-true "a trail's specks, no more than asked" (<= 1 (length tb_specks) 8))
 (assert-true "each born as it was there" (< (elem-get (last tb_specks) 11) (elem-get (first tb_specks) 11)))
 
+;sent ahead of what moves, to meet it there; at what stands, right at it
+(defun tb-meets (vel speed pull far)
+	; (tb-meets vel speed pull far) -> how far off it was as the shot got there
+	(defq to (lead-at tb_to vel tb_from speed far))
+	(bind '(way took) (arc-to tb_from to speed pull far))
+	(vec-dist (arc-at tb_from way pull took) (nums-add tb_to (nums-scale vel took))))
+(defq tb_going (const (doubles +double_9 +double_0 +double_2)))
+(assert-true "meets what goes by" (< (tb-meets tb_going (const (n2d 400)) :nil :nil) (const (n2d 0.01))))
+(assert-true "a slow shot lobbed too" (< (tb-meets tb_going (const (n2d 110)) tb_pull (const (n2d 60))) +double_1/5))
+(assert-true "right at what stands" (tb-near? (lead-at tb_to tb_0 tb_from +tb_speed) tb_to))
+
 ;the lights, the nearest, none as many as short
 (defq tb_lights (map (lambda (d) (light-of tb_0 (doubles (n2d d) +double_0 +double_0) +double_2 tb_way)) '(9 2 7 1 5))
 	tb_vals (lights-vals (cat (lights-near tb_lights 4) (lights-near (list) 4))))

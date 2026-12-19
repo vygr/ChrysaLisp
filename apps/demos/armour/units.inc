@@ -173,6 +173,11 @@
 				landed)
 			(:t (tank-pose rig x z yaw aim pitch ground) :nil)))
 
+	(defmethod :going ()
+		; (. unit :going) -> doubles
+		;how fast it goes, and which way, for a shot to be sent ahead of it
+		(. (. (get :world this) :mover) :velocity (get :thing this)))
+
 	(defmethod :beacon ()
 		; (. unit :beacon) -> :nil | (at beam)
 		;where its beacon's lamp is, if it has one still, and the way its beam

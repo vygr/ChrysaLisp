@@ -611,9 +611,10 @@ Either flies straight, or lobbed on an arc. What they hit is the app's.
   given `pull`, a velocity a second, lobbed, pulled so all its way and landing
   there; faster beyond `far` so one sent a long way is not lobbed too high.
   `(arc-at from vel pull t)` is where it is after `t` seconds, `(arc-vel vel
-  pull t)` how fast it goes, `pull` `:nil` if straight, and `(arc-trail from
-  vel pull t dt seconds long apart most size)` the specks its motor leaves in
-  the last `dt`, pieces for a `Particles`.
+  pull t)` how fast it goes, `pull` `:nil` if straight, `(lead-at at vel from
+  speed [far])` where to send one at what is somewhere, going so fast, to meet
+  it there, and `(arc-trail from vel pull t dt seconds long apart most size)`
+  the specks its motor leaves in the last `dt`, pieces for a `Particles`.
 
 * `+trail_files`, `+trail_reversed_files` draw the trail a motor leaves, or a
   burst of fire, as specks of `lib/gpu/particles.inc`: round, soft edged and
