@@ -411,15 +411,17 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   as yours and a missile half as hard; a brawler bursts of 6 and missiles as
   hard as yours; a tank two at a time. A missile comes for every eight bolts.
   Bolts are red, as thick as the barrel they come from, missiles green, each
-  white hot at its leading tip. They are there to be seen more than felt: 19
-  bolts in 20 are aimed not at you but at a place on the line straight out from
-  your view, 4 to 14 m ahead and most of them near, so they streak across it,
-  and the barrel is turned to that place before it fires, `(gun-aim)`, so a bolt
-  goes where the gun points. No bolt of theirs, nor a walker's missile, harms
-  the city, only sparks off it, and those only where you can see them; a
-  brawler's missile breaks it as yours does. A hit on you clangs, jolts the view
-  and takes from your armour, shown on the status line, which mends once none
-  has come for 6 s; with it all gone nothing happens yet, `walker_mortal`.
+  white hot at its leading tip, and a bolt is heard from where it is fired, one
+  of the two shots Trench's turrets have had at random, never the walker's own.
+  They are there to be seen more than felt: 19 bolts in 20 are aimed not at you
+  but at a place on the line straight out from your view, 4 to 14 m ahead and
+  most of them near, so they streak across it, and the barrel is turned to that
+  place before it fires, `(gun-aim)`, so a bolt goes where the gun points. No
+  bolt of theirs, nor a walker's missile, harms the city, only sparks off it,
+  and those only where you can see them; a brawler's missile breaks it as yours
+  does. A hit on you clangs, jolts the view and takes from your armour, shown on
+  the status line, which mends once none has come for 6 s; with it all gone
+  nothing happens yet, `walker_mortal`.
 
 * A machine hit by a bolt throws sparks, by a missile shards of its own colour,
   `lib/gpu/sparks.inc`, and darkens and smokes the more it is hurt. A full
@@ -503,7 +505,10 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   most without a shot.
 
 * Three modes, as the toolbar has them: the autopilot walks from junction to
-  junction, a way at random, and fights; it walks, you aim, its legs keeping to
+  junction and fights, each the one worth the most to it, `(way-worth)`, nearest
+  the machines, where buildings stand, not where it was lately, and a little
+  chance, so the first machine is down in under a minute where it took up to two
+  and a half with the way at random; it walks, you aim, its legs keeping to
   their way whatever you do and its body turning any way round over them, as a
   gun on a mount that moves; and manual, you walk and aim, its body turned no
   further than 120 degrees from its legs before they step round after it. The

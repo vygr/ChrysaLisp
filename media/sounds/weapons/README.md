@@ -6,6 +6,10 @@
 	Pixabay Content License: from its zap, 0.548 seconds of it, the silence
 	before it left off, faded in over 4ms and out over its last 100ms.
 
+*	`laser_low.wav`: the same played at 0.72 of its rate, so lower and
+	longer, 0.76 seconds: a turret's heavier gun, Armour's mechs' and
+	tanks', one of two at random with the zap.
+
 *	`zap.wav`: a short laser shot, Trench's turrets' guns, cut from "Laser"
 	by freesound_community, published on Pixabay,
 	pixabay.com/sound-effects/film-special-effects-laser-45816/, under the

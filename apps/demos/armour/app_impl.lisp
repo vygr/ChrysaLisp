@@ -236,6 +236,11 @@
 	;last came down
 	step_sounds :nil step_said 0 fall_at :nil fall_from +double_0 fall_start +double_0 fell_at (const (n2d -1000))
 	mode :auto modes '(:auto :semi :manual) auto_to :nil auto_from :nil
+	;the junctions the autopilot came by last, as many as it keeps; what a
+	;way is worth to it: less for each block its end is from the nearest
+	;machine, more for each building standing there, at most so many, less
+	;if it was there lately, and a little of chance
+	auto_been (list) +been_most 10 +way_machine (n2d 1.0) +way_building (n2d 0.15) +way_buildings 8 +way_been (n2d 1.5) +way_chance +double_1
 	;whether it walks, or is held where it is, its clock stopped too; the
 	;keys held; the pointer over the picture; when it last broke what it
 	;crashed into, when the next grain of the rubble crashing may begin,
@@ -357,7 +362,10 @@
 	+foe_speed (n2d 180) +foe_long (n2d 16) +foe_pixels +double_2
 	;how far off their misses are seen to spark
 	+foe_seen (n2d 250)
-	+foe_colour (doubles +double_1 (n2d 0.14) (n2d 0.08)) +foe_missile (doubles (n2d 0.2) +double_1 (n2d 0.25)) +foe_heard (n2d 130) +foe_loud (n2d 0.5)
+	+foe_colour (doubles +double_1 (n2d 0.14) (n2d 0.08)) +foe_missile (doubles (n2d 0.2) +double_1 (n2d 0.25)) +foe_heard (n2d 130) +foe_loud (n2d 0.6)
+	;what their bolts sound like, one of these at random, never the
+	;walker's own: the two Trench's turrets have had, its zap and a lower laser
+	foe_sounds :nil +foe_files ''("media/sounds/weapons/zap.wav" "media/sounds/weapons/laser_low.wav")
 	;the walker's armour, in bolts of its own, how long unhit it begins to
 	;mend and how fast; how wide it is hit; how a hit jolts the view, and
 	;how loud it is; how
@@ -769,9 +777,34 @@
 	(cat (setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num (+ +build_job t)))
 		(if (nempty? gone) (doubles-str (apply (const doubles) gone)) "")))
 
+(defun block-masses (b)
+	; (block-masses b) -> (masses ids)
+	;block b's masses and its buildings' numbers, (parts-ids), kept
+	(unless (defq got (. block_masses :find b))
+		(. block_masses :insert b (setq got (list (city-masses plan (% b +blocks) (/ b +blocks)) (parts-ids plan b)))))
+	got)
+
+(defun way-worth (i j)
+	; (way-worth i j) -> double
+	;what walking to a junction is worth to the autopilot: how near the
+	;nearest machine is to it, how many buildings stand round it, and
+	;whether it was there lately
+	(defq x (line-at i) z (line-at j) near :nil stand 0)
+	(if units (. units :each (lambda (u)
+		(defq dx (- (get :x u) x) dz (- (get :z u) z) far (sqrt (+ (* dx dx) (* dz dz))))
+		(if (or (not near) (< far near)) (setq near far)))))
+	(each (lambda ((bi bj))
+			(each (# (unless (. wreck :live? %0) (++ stand))) (second (block-masses (+ bi (* bj +blocks))))))
+		(list (list i j) (list (dec i) j) (list i (dec j)) (list (dec i) (dec j))))
+	(- (+ (* +way_building (n2d (min +way_buildings stand))) (* +way_chance (rnd-unit)))
+		(if near (* +way_machine (/ near +block)) +double_0)
+		(if (find (+ i (* j (inc +blocks))) auto_been) +way_been +double_0)))
+
 (defun auto-next ()
-	;the junction the autopilot walks to next from the one it is at, any
-	;way but back unless there is no other, never onto the city's edge
+	; (auto-next)
+	;the junction the autopilot walks to next from the one it is at, the
+	;one worth the most, (way-worth), but not back unless there is no other,
+	;never onto the city's edge
 	(bind '(i j) auto_to)
 	(defq ways (filter (lambda ((di dj))
 			(defq ni (+ i di) nj (+ j dj))
@@ -779,7 +812,13 @@
 				(nand auto_from (= ni (first auto_from)) (= nj (second auto_from)))))
 		'((1 0) (-1 0) (0 1) (0 -1))))
 	(if (empty? ways) (setq ways (list (list (- (first auto_from) i) (- (second auto_from) j)))))
-	(bind '(di dj) (elem-get ways (random (length ways))))
+	(defq best :nil di 0 dj 0)
+	(each (lambda ((wi wj))
+			(defq worth (way-worth (+ i wi) (+ j wj)))
+			(if (or (not best) (> worth best)) (setq best worth di wi dj wj)))
+		ways)
+	(push auto_been (+ i (* j (inc +blocks))))
+	(if (> (length auto_been) +been_most) (setq auto_been (rest auto_been)))
 	(setq auto_from auto_to auto_to (list (+ i di) (+ j dj))))
 
 (defun start-junction ()
@@ -1008,13 +1047,6 @@
 			(list (list "sun" +sun_texels +sun_texels :nil (sun-casts wide (const (doubles +double_1 +double_1 +double_0 +double_0)) :nil))
 				(list "near" +near_texels +near_texels :nil (sun-casts near hole :t))
 				(list "close" +close_texels +close_texels :nil (sun-casts close hole :t))))))
-
-(defun block-masses (b)
-	; (block-masses b) -> (masses ids)
-	;block b's masses and its buildings' numbers, (parts-ids), kept
-	(unless (defq got (. block_masses :find b))
-		(. block_masses :insert b (setq got (list (city-masses plan (% b +blocks) (/ b +blocks)) (parts-ids plan b)))))
-	got)
 
 (defun far-aim (eye way far)
 	; (far-aim eye way far) -> :nil | (along (b n id))
@@ -1369,7 +1401,7 @@
 			(push bolts (list from vel seconds (if (> (rnd-unit) +double_1/2) +double_1 +double_-1) to from vel took best missile foe))
 			(if missile
 				(if (num? launch_sound) (hit-heard launch_sound from +foe_heard))
-				(if beam_sounds (hit-heard (elem-get beam_sounds (random (length beam_sounds))) from +foe_heard +foe_loud))))))
+				(if foe_sounds (hit-heard (elem-get foe_sounds (random (length foe_sounds))) from +foe_heard +foe_loud))))))
 
 (defun units-step (dt seconds)
 	;the machines on by a frame, each as its pilot drives it; a mech's foot
@@ -2049,6 +2081,8 @@
 		step_sounds (if (every (const num?) step_sounds) step_sounds)
 		beam_sounds (map (const audio-add-rpc) +beam_files)
 		beam_sounds (if (every (const num?) beam_sounds) beam_sounds)
+		foe_sounds (map (const audio-add-rpc) +foe_files)
+		foe_sounds (if (every (const num?) foe_sounds) foe_sounds)
 		shot_sounds (map (const audio-add-rpc) +shot_files)
 		shot_sounds (if (every (const num?) shot_sounds) shot_sounds)
 		clang_sounds (map (const audio-add-rpc) +clang_files)
@@ -2264,6 +2298,7 @@
 	(if crush_sounds (each (const audio-remove-rpc) crush_sounds))
 	(each (# (if (num? %0) (audio-remove-rpc %0))) (list thud_sound launch_sound boom_sound track_sound))
 	(if beam_sounds (each (const audio-remove-rpc) beam_sounds))
+	(if foe_sounds (each (const audio-remove-rpc) foe_sounds))
 	(. music :stop)
 	(if jobs (. jobs :close))
 	(if way_jobs (. way_jobs :close))
