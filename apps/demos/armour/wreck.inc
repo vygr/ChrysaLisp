@@ -72,7 +72,7 @@
 	+moving_most 750 +thin_most 256 +thin_seen (n2d 100000) +thin_age (n2d 0.1)
 	;how far out of its box a mass's details stand, at most
 	+box_pad (doubles +double_2 +double_2 +double_2)
-	+tidy_most 4 +tidy_look 256 +wreck_cell +double_8
+	+tidy_most 4 +tidy_look 256 +far_every 8 +seen_for +double_3 +seen_every (n2d 0.75) +wreck_cell +double_8
 	;the still things asked what is under them, (wreck-stands): a step asks
 	;+stand_least, then more till +stand_time us are gone, or if the step
 	;is long +stand_rate us a second of it, a fifth, so the slower the
@@ -663,13 +663,21 @@
 	(push (get :swept this) (list (first p) (third p) (reduce max (elem-get rec +rec_dims))))
 	(wreck-gone this thing rec))
 
-(defun wreck-seen? (this p)
-	; (wreck-seen? this p) -> :t | :nil
-	;is a place in the walker's view across, a little wider, (:tidy)
-	(defq way (get :tidy_way this) dx (- (first p) (get :tidy_x this)) dz (- (third p) (get :tidy_z this))
+(defun wreck-seen? (this p &optional way)
+	; (wreck-seen? this p [way]) -> :t | :nil
+	;is a place in the walker's view across, a little wider, (:tidy), or
+	;would it be if it faced way
+	(defq way (ifn way (get :tidy_way this)) dx (- (first p) (get :tidy_x this)) dz (- (third p) (get :tidy_z this))
 		ahead (+ (* dx (first way)) (* dz (second way))))
 	(and (> ahead (const (neg +tidy_edge)))
 		(<= (abs (- (* dx (second way)) (* dz (first way)))) (+ (* ahead (get :tidy_spread this) +tidy_wider) +tidy_edge))))
+
+(defun wreck-seen-since? (this p)
+	; (wreck-seen-since? this p) -> :t | :nil
+	;is a place in the walker's view, or was it any time in the last
+	;+seen_for, by the ways it has faced, so what falls as the walker
+	;glances away is still falling as it looks back
+	(or (wreck-seen? this p) (some (# (wreck-seen? this p (second %0))) (get :tidy_ways this))))
 
 (defun wreck-far? (this thing rec)
 	; (wreck-far? this thing rec) -> :t | :nil
@@ -1603,7 +1611,7 @@
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)
-		:lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 31) :weaks (Fmap 31) :tipped (Fset 101) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
+		:lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 31) :weaks (Fmap 31) :tipped (Fset 101) :turn 0 :tidy_ways (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
 		;the trees standing, each its instances and bodies, (:plant), each
 		;body's tree,
 		;and those felled since the app last asked, (:felled)
@@ -1882,12 +1890,14 @@
 			(. world :step dt)
 			(defq air (* (second +gravity) +roll_air dt) keep (max +double_0 (- +double_1 (* +roll_slow dt)))
 				keep_turn (max +double_0 (- +double_1 (* +roll_turn dt)))
-				broke (list) rested (list) going (list) lost (- (get :ground this) +lost))
+				broke (list) rested (list) going (list) lost (- (get :ground this) +lost) turn (get :turn this))
+			(def this :turn (inc turn))
 			(each (lambda (thing)
-					(defq rec (elem-get recs thing) v (. mover :velocity thing) before (elem-get rec +rec_prev) jolt (vec-dist v before) speed (vec-length v))
+					(defq rec (elem-get recs thing) v (. mover :velocity thing) before (elem-get rec +rec_prev) jolt (vec-dist v before) speed (vec-length v)
+						touch (> (- (second v) (second before)) air))
 					;touching something, not falling as fast as it would in the
 					;air, its roll along slowed
-					(when (and (<= 3 (first rec) 5) (> (- (second v) (second before)) air))
+					(when (and (<= 3 (first rec) 5) touch)
 						(defq spin (elem-get (get :spins mover) thing))
 						(elem-set v 0 (* (first v) keep)) (elem-set v 2 (* (third v) keep))
 						(elem-set spin 0 (* (first spin) keep_turn)) (elem-set spin 1 (* (second spin) keep_turn)) (elem-set spin 2 (* (third spin) keep_turn)))
@@ -1895,6 +1905,15 @@
 					(when (> jolt +crash_jolt)
 						(def this :crashes (inc (get :crashes this)) :crash_at (nums-add (get :crash_at this) (. mover :place thing))))
 					(cond
+						;far from the walker let go of as it moves, as it would
+						;be as it came to rest: out of its view a while, or in it
+						;once it has landed, never seen to go in the air; each
+						;looked at every +far_every steps
+						((and (= (% (+ thing turn) +far_every) 0) (<= 3 (first rec) 8) (wreck-far? this thing rec)
+								(or (not (wreck-seen-since? this (. mover :place thing)))
+									(and touch (wreck-seen? this (. mover :place thing)))))
+							(elem-set rec +rec_state :still)
+							(wreck-sweep this thing rec))
 						((> jolt (if (= (first rec) 5) +break_piece +break_section)) (push broke thing))
 						;a whole, a storey or a patch fallen, broken into its
 						;sections as it first meets anything or slows once it
@@ -2029,6 +2048,10 @@
 		;not grow with them: one far as it comes to rest is let go of then,
 		;(:step), so these are those the walker has left. How many
 		(def this :tidy_x x :tidy_z z :tidy_way way :tidy_spread spread)
+		;the ways it faced of late, one every +seen_every, (wreck-seen-since?)
+		(defq now (get :now this) ways (get :tidy_ways this))
+		(if (or (empty? ways) (>= (- now (first (last ways))) +seen_every))
+			(def this :tidy_ways (push (filter (# (< (- now (first %0)) +seen_for)) ways) (list now way))))
 		(defq recs (get :recs this) gone 0 most (get :tidy_most this) loose (get :loose this)
 			n (length loose) at (min (get :tidy_at this) n) end (min n (+ at +tidy_look))
 			kept (filter! (lambda (thing)

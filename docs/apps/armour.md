@@ -226,7 +226,11 @@ Stage 1, the ground of the city and the walk over it:
   teeters slower than 2 m/s counting 0.4 as much and never lost, so in
   1.5 s at most, then
   looked at itself, as what it came to rest on may be moving yet; at
-  rest it sleeps, drawn with the pieces still standing. Rubble far off is let go of, what lay on it
+  rest it sleeps, drawn with the pieces still standing. What moves that far off is let
+  go of as well, a storey falling too, once out of the walker's view for
+  3 s, by the ways it has faced, `(wreck-seen-since?)`, so a glance away
+  and back finds it falling still, or in view as it lands, never in the
+  air. Rubble far off is let go of, what lay on it
   then standing on nothing, never seen to go: a piece, what a blast makes dust of, at rest
   in the walker's view as far as the buildings round are drawn in
   full, a block and a half, 192 m, where it is a few pixels, out of its view, half as wide again, half
