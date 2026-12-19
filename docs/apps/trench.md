@@ -203,25 +203,24 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   that glint as they turn, and sparks. One that hits the craft flashes its
   shield.
 
-* Debris, all of it, is two draws, the library's particles,
-  `lib/gpu/particles.inc`: every shard flying an instance of the one
-  shard, every spark of the one streak, the library's vertex shader moving
-  each from where, how fast and when it was thrown, a shard turned by its
-  spin, a spark a streak along its way that fades, `debris_lit.shader`
-  lighting them; the app only adds a blast's pieces. A thousand pieces were a
-  thousand draws, a frame's CPU 12 ms of their packing and the rate in the
-  20s and 30s on an Apple M4 at 1024 by 768 when targets fell; they are now
-  two, and the rate holds near 60.
+* Debris, all of it, is two draws, the library's sparks, `lib/gpu/sparks.inc`,
+  over its particles, `lib/gpu/particles.inc`: every shard flying an instance of
+  the one shard, every spark of the one streak, the library's vertex shader
+  moving each from where, how fast and when it was thrown, a shard turned by its
+  spin, a spark a streak along its way that fades, `debris_lit.shader` lighting
+  them; the app only adds a blast's pieces. A thousand pieces were a thousand
+  draws, a frame's CPU 12 ms of their packing and the rate in the 20s and 30s on
+  an Apple M4 at 1024 by 768 when targets fell; they are now two, and the rate
+  holds near 60.
 
 * Nothing blows the craft up, a framework with no score nor shields: a
   hit flashes the view, and the run goes on.
 
-* The guns and the bomb each have a charge, a shot taking 6 in a hundred
-  of the guns' and a bomb a third of the bombs', coming back only once
-  firing stops a while, the guns' in 3 s from empty, the bombs' in 12:
-  held down the guns are spent in under two and a half seconds, so single
-  shots aimed pay.
-  Each a bar along the top of the view, the guns' in from the left, the
+* The guns and the bomb each have a charge, `lib/gpu/charge.inc`, a shot taking
+  6 in a hundred of the guns' and a bomb a third of the bombs', coming back only
+  once firing stops a while, the guns' in 3 s from empty, the bombs' in 12: held
+  down the guns are spent in under two and a half seconds, so single shots aimed
+  pay. Each a bar along the top of the view, the guns' in from the left, the
   bombs' from the right, red to a quarter, amber to a half, green over.
 
 * The port, just before the lap's end where the run began: a dark hatch in

@@ -12,8 +12,9 @@
 ; audio_add - params and return
 (structure +audio_add +audio_rpc_size)
 
+; signed, so a voice that has ended, -2, and none, -1, are read as that
 (structure +audio_ret 0
-	(uint retval))
+	(int retval))
 
 ; audio_play - params
 ; pan is -255 (full left) to 255 (full right), 0 is centre, volume 0 (none)
@@ -184,9 +185,9 @@
 				(+audio_rpc_reply_id mbox)
 				(+audio_rpc_type +audio_type_stream_left)
 				(+audio_remove_handle handle)))
-		;the answer is a uint, no such stream, -1, is all ones
+		;no such stream is -1
 		(and (defq reply (mail-read-timeout mbox))
-			(/= (defq left (getf reply +audio_ret_retval)) 0xffffffff) left)))
+			(/= (defq left (getf reply +audio_ret_retval)) -1) left)))
 
 (defun audio-stream-write-rpc (handle data)
 	; (audio-stream-write-rpc handle data)

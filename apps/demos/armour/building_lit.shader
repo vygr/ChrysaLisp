@@ -27,10 +27,11 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
-(import "apps/demos/armour/ground_paint.shader")
 (import "apps/demos/armour/shade.shader")
 (import "apps/demos/armour/lamps.shader")
+(import "apps/demos/armour/mirror.shader")
 (import "lib/gpu/shaders/lights.shader")
+(import "lib/gpu/shaders/beacon.shader")
 
 ;the way the light comes from and its colour, the sky above, the haze and
 ;the eye; how big a pixel is at a distance of 1; how much it is night;
@@ -55,6 +56,10 @@
 (definput :vec4 light0 light1 light2 light3 light4 light5 light6 light7)
 (definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
 (definput :float lights_on)
+;the mechs' beacons, lib/gpu/lights.inc's (beacons-vals)
+(definput :vec4 beacon0 beacon1 beacon2 beacon3)
+(definput :vec3 beam0 beam1 beam2 beam3 tone0 tone1 tone2 tone3)
+(definput :float beacons_on)
 
 ;whether the building's own lights are on by night, its windows lit and
 ;its signs aglow, 0 once it is broken, wreck.inc's draws, its glass's sky
@@ -68,10 +73,9 @@
 (defvarying :vec4 marks)
 (defvarying :float apart far)
 
-;where the haze begins and is whole; the colours of each kind's walls,
+;the colours of each kind's walls,
 ;glass and frames; the light of a window lit
-(defconst haze_near 1500.0 haze_far 7500.0
-	panel (vec3 0.36 0.38 0.40) render (vec3 0.62 0.60 0.56) brick (vec3 0.42 0.22 0.15)
+(defconst panel (vec3 0.36 0.38 0.40) render (vec3 0.62 0.60 0.56) brick (vec3 0.42 0.22 0.15)
 	flats_wall (vec3 0.66 0.64 0.58) cladding (vec3 0.40 0.43 0.42) ruin_wall (vec3 0.38 0.36 0.33)
 	roof (vec3 0.30 0.30 0.30) frame (vec3 0.12 0.13 0.14) dark_glass (vec3 0.05 0.07 0.09)
 	sill (vec3 0.70 0.68 0.64) warm (vec3 1.0 0.78 0.50) cool (vec3 0.75 0.85 1.0)
@@ -87,45 +91,6 @@
 ;how much of a cell at c is the window from lo to hi, its pixel foot f
 (defun pane :float (:vec2 c lo hi f)
 	(* (span (:x c) (:x lo) (:x hi) (:x f)) (span (:y c) (:y lo) (:y hi) (:y f))))
-
-;the street at p, painted as the ground is, ground_paint.shader, a pixel
-;foot across: which block it is of, and in it which road, junction,
-;pavement or the block's own ground, as city.inc lays them
-(defun street :vec3 (:vec2 p :float foot)
-	(defq bi (clamp (floor (/ (+ (:x p) 640.0) 128.0)) 0.0 9.0) bj (clamp (floor (/ (+ (:y p) 640.0) 128.0)) 0.0 9.0)
-		x0 (- (* bi 128.0) 640.0) z0 (- (* bj 128.0) 640.0) u (- (:x p) x0) w (- (:y p) z0)
-		lw (map-at bi 0.0) le (map-at (+ bi 1.0) 0.0) ln (map-at bj 1.0) ls (map-at (+ bj 1.0) 1.0)
-		x1 (* lw 1.75) x2 (- 128.0 (* le 1.75)) z1 (* ln 1.75) z2 (- 128.0 (* ls 1.75))
-		kind (map-at bi (+ bj 2.0)) m (vec3 (:x p) (:y p) 0.0) away 100.0)
-	;on a road if not between its block's roads
-	(defq on_x (- 1.0 (* (step-of x1 u) (step-of u x2))) on_z (- 1.0 (* (step-of z1 w) (step-of w z2))))
-	(cond
-		((> (* on_x on_z) 0.5) (setq kind 1.0))
-		((> on_x 0.5)
-			;a road along z, its middle the block's edge
-			(setq kind 0.0 away (min (- w z1) (- z2 w)) m (vec3 (:y p) (- u (* 128.0 (step-of 64.0 u))) (mix lw le (step-of 64.0 u)))))
-		((> on_z 0.5)
-			(setq kind 0.0 away (min (- u x1) (- x2 u)) m (vec3 (:x p) (- w (* 128.0 (step-of 64.0 w))) (mix ln ls (step-of 64.0 w)))))
-		((< (min (min (- u x1) (- x2 u)) (min (- w z1) (- z2 w))) 4.0) (setq kind 3.0)))
-	(ground-colour kind m away foot))
-
-;what glass at n at p shows, seen along d, from so far: above the
-;horizon the sky, the haze low down, a little of the day's light, the
-;flatter the more; below it the street it looks down on, painted, lit by
-;the day and the sky, into the haze as far as the eye and it are
-(defun sky-in :vec3 (:vec3 d n p :float dist)
-	(defq r (- d (* (* 2.0 (dot d n)) n)) up (clamp (* (:y r) 2.5) 0.0 1.0)
-		down (clamp (* (+ (:y r) 0.02) -50.0) 0.0 1.0) shine (* (max (dot r sun) 0.0) (max (dot r sun) 0.0))
-		sky (+ (mix haze above up) (* daylight (* 0.3 (* shine shine)))) seen sky)
-	(when (< (:y r) -0.02)
-		;where the look meets the ground, found again from its height there
-		(defq t (/ (- 0.0 (:y p)) (:y r)) hit (+ (:xz p) (* (:xz r) t)))
-		(setq t (/ (- (ground-y hit waves) (:y p)) (:y r)) hit (+ (:xz p) (* (:xz r) t)))
-		(setq t (/ (- (ground-y hit waves) (:y p)) (:y r)) hit (+ (:xz p) (* (:xz r) t)))
-		(defq grey (mix (vec3 (dot above (vec3 0.3 0.59 0.11))) above 0.4)
-			lit (+ (* daylight (* 0.9 (max (:y sun) 0.0))) (* grey 0.7) (vec3 0.04)))
-		(setq seen (mix sky (mix (* (street hit (* pixel (+ dist t))) lit) haze (ease haze_near haze_far (+ dist t))) down)))
-	seen)
 
 ;how much of a pixel the lines every period along x are, so wide, its
 ;foot wide
@@ -154,7 +119,7 @@
 		lit (lattice2 (+ which (vec2 (* id 131.0) (* id 71.0))))
 		;how much the glass is a mirror: more seen flat
 		glance (- 1.0 (abs (dot d n))) mirror (+ 0.4 (* 0.5 (* glance glance)))
-		glass (mix dark_glass (sky-in d n place far) mirror)
+		glass (mix dark_glass (sky-in d n place sun daylight above haze waves pixel far) mirror)
 		colour roof wall panel window 0.0 lamp warm lit_most 0.0 ground_floor 0.0 glow 0.0)
 	;a pixel's foot in cells, by the cell's size near its kind's
 	(defq foot (vec2 (/ (* pixel far) 3.5) (/ (* pixel far) 3.5)))
@@ -265,6 +230,8 @@
 	(if (> lights_on 0.0) (setq all (+ all
 		(lights-four light0 light1 light2 light3 hue0 hue1 hue2 hue3 place n)
 		(lights-four light4 light5 light6 light7 hue4 hue5 hue6 hue7 place n))))
+	(if (> beacons_on 0.0) (setq all (+ all
+		(beacons-four beacon0 beacon1 beacon2 beacon3 beam0 beam1 beam2 beam3 tone0 tone1 tone2 tone3 place n))))
 	(setq colour (+ (* (mix wall glass window) (mix all (vec3 1.0) (* window 0.5)))
 		(* lamp (+ (* on (+ 0.6 (* 0.4 (fract (* lit 17.0))))) glow))))
 	(vec4 (mix colour haze (ease haze_near haze_far far)) 1.0))

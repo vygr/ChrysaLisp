@@ -16,6 +16,7 @@
 
 (import "apps/demos/drive/look.shader")
 (import "lib/gpu/shaders/sun.shader")
+(import "lib/gpu/shaders/paint.shader")
 (import "apps/demos/drive/near.shader")
 
 (definput :vec3 sun daylight above haze eye lamp lamp_way lamp_side lamp_up)
@@ -31,14 +32,11 @@
 (defvarying :float kind fade)
 
 ;the ground mirrored below the horizon, of the light of the day; the
-;clear coat's glint, how tight and how bright, and the paint's own glow
-;round it; the flakes, how fine, how few catch the sun and how bright, and
-;how far off they are lost; carbon, rubber, alloy and the dark inside,
+;paint's flakes, lib/gpu/shaders/paint.shader, how fine, and how far off
+;they are lost; carbon, rubber, alloy and the dark inside,
 ;their colours, and each glint's tightness and brightness; the light at
 ;the back, alight
-(defconst car_ground (vec3 0.16 0.17 0.13) car_coat_tight 400.0
-	car_coat_bright 6.0 car_glow_tight 24.0 car_glow_bright 0.7 car_flake 160.0
-	car_flake_few 18.0 car_flake_bright 2.5 car_flake_far 25.0
+(defconst car_ground (vec3 0.16 0.17 0.13) car_flake 160.0 car_flake_far 25.0
 	car_carbon (vec3 0.035 0.037 0.042) car_carbon_tight 90.0
 	car_carbon_bright 1.2 car_rubber (vec3 0.03 0.029 0.028)
 	car_rubber_tight 5.0 car_rubber_bright 0.02 car_alloy (vec3 0.62 0.63 0.66)
@@ -54,7 +52,7 @@
 (defun main :vec4 (:vec2 frag)
 	(defq n (normalize facing) dist (length (- place eye)) v (/ (- place eye) (max dist 0.001))
 		r (reflect v n) on (max 0.0 (- 0.0 (dot v n)))
-		fresnel (+ 0.04 (* 0.96 (pow (- 1.0 on) 5.0)))
+		fresnel (coat-edge on)
 		seen (* (sun-reach sun_at n sun sun_on sun_texels sun_bias)
 			(cars-reach near_at fine_at n sun near_on near_texels near_bias fine_texels fine_bias))
 		more (lamp-light place n lamp lamp_way lamp_side lamp_up lamps)
@@ -66,12 +64,8 @@
 			(defq paint colour)
 			(if (> kind 0.5) (setq paint trim))
 			(setq base (* paint 0.75))
-			(defq sparkle (pow (noise3 (* place car_flake)) car_flake_few)
-				near (- 1.0 (ease (* 0.4 car_flake_far) car_flake_far dist)))
-			(setq extra (+ (* (mirrored r) fresnel)
-				(* daylight (* glinted (pow toward car_coat_tight) car_coat_bright))
-				(* paint daylight (* glinted (pow toward car_glow_tight) car_glow_bright))
-				(* paint daylight (* glinted near sparkle car_flake_bright)))))
+			(defq near (- 1.0 (ease (* 0.4 car_flake_far) car_flake_far dist)))
+			(setq extra (coat-seen paint daylight (mirrored r) (* place car_flake) fresnel toward glinted near)))
 		((< kind 2.5)
 			(setq base car_carbon extra (+ (* (mirrored r) (* fresnel 0.5))
 				(* daylight (* glinted (pow toward car_carbon_tight) car_carbon_bright)))))

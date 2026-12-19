@@ -10,6 +10,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
+(import "lib/gpu/shaders/beacon.shader")
 
 ;does a way from a place leave the trench by its mouth
 (defun mouth :float (:vec3 p d :float rr hw)
@@ -68,12 +69,11 @@
 ;the warning beacons: how far apart along each lip, the rows of the two
 ;walls half way between each other's, how many a row; how deep under the
 ;lip; how fast a beam turns, a second, and how much its start moves a metre
-;along; how tight its cone, how far its light reaches and how bright; their
-;colour; how many a row are told of, from the base, whether each is out.
+;along; how far its light reaches and how bright; how many a row are told
+;of, from the base, whether each is out.
 ;ring.inc's +beacon_ numbers, the same
 (defconst beacon_apart 192.0 beacon_count 128.0 beacon_in 2.2 beacon_deep 2.5 beacon_turn 7.5 beacon_phase 0.37
-	beacon_tight 10.0 beacon_reach 24.0 beacon_bright 5.0 beacon_colour (vec3 1.0 0.5 0.08)
-	beacon_window 20.0)
+	beacon_reach 24.0 beacon_bright 5.0 beacon_window 20.0)
 
 ;is beacon idx of a row lit: 0 if it is one of the window from base, whose
 ;bits in mask say which are out, and its bit is set; else 1. The half
@@ -92,13 +92,10 @@
 (defun beacon :vec4 (:float off acr along across depth seconds base mask :vec3 n way up)
 	(defq idx (floor (+ (/ (- along off) beacon_apart) 0.5)) at (+ (* idx beacon_apart) off)
 		v (+ (* way (- along at)) (* (vec3 0.0 0.0 1.0) (- across acr)) (* up (- beacon_deep depth)))
-		d (max (length v) 0.3) to (/ v d)
 		a (+ (* seconds beacon_turn) (* at beacon_phase))
 		beam (+ (* way (cos a)) (* (vec3 0.0 0.0 1.0) (* (- (/ acr (abs acr))) (abs (sin a)))) (* up -0.25))
-		cone (pow (max (dot to (normalize beam)) 0.0) beacon_tight)
-		fall (/ 1.0 (+ 1.0 (* (/ d beacon_reach) (/ d beacon_reach))))
-		own (- 1.0 (ease 0.9 1.3 d)) on (beacon_on idx base mask))
-	(* (vec4 (* beacon_colour (* beacon_bright fall (max (dot n (- to)) 0.0) (+ cone 0.04))) own) on))
+		own (- 1.0 (ease 0.9 1.3 (max (length v) 0.3))) on (beacon_on idx base mask))
+	(* (vec4 (beacon-beam v n beam beacon_colour beacon_bright beacon_reach) own) on))
 
 ;the light of the beacons on a place, and how much of it is a beacon's
 ;own lamp: a row each wall, half way between each other's; which are out

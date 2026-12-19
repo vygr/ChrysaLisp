@@ -1398,7 +1398,8 @@ of the maths: a `+name` is put into the code where it is used.
 	*	`solid.inc`: `(solid-make)`, `(solid-face s a b c d n0 n1 attrs_a
 		attrs_b attrs_c attrs_d [out])` two triangles turned as out says,
 		`(solid-prism s corners lo hi attrs)`, `(solid-verts s)`, `(solid-box
-		s)`.
+		s)`, and `(solid-loft s rings attrs)`, a solid skinned over rings of as
+		many places each, a hull, a limb, flat faced, its ends filled.
 
 	*	`sweep.inc`: `(sweep-along s spine i0 i1 section attrs [open t0 t1])`,
 		`(section i) -> ((d drop kind [from to]) ...)` counter clockwise
@@ -1897,6 +1898,37 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 Detail: `docs/lisp/physics.md`, `docs/lisp/move.md`, `docs/lisp/collide.md`.
 
+## Bones and Walks
+
+`lib/rig/`: the joints of a machine, a mech's legs, body and arms, a tank's
+turret and gun, and the walk of one on two legs. What is drawn is rigid, a
+mesh a bone, so nothing is skinned.
+
+*	**`bones-make` / `Rig`**: A skeleton shared by all of a kind, and one
+	machine's, each bone's turn from how its parent is turned, posed in the
+	world, `lib/rig/bones.inc`.
+
+	*	`(bones-make ((name parent at) ...)) -> bones`, `(Rig bones) -> rig`
+
+	*	`(. rig :turn name turn)`, `(. rig :pose at turn)`, `(. rig :reach
+		upper lower to way [end]) -> place`, two bones reaching for a place,
+		`(. rig :place name [at]) -> doubles`, `(. rig :way name)`, `(. rig
+		:each (lambda (name at turn) ...))`, `(. rig :off name)`, one shot off
+		and all joined on by it.
+
+	*	`(limb-reach from to a b way) -> (joint end)`, `(limb-turn from to
+		ahead) -> doubles`
+
+*	**`Gait`**: A walk whose feet are set on the ground and left there till
+	they are lifted, so none slides, and how the hips ride on them,
+	`lib/rig/gait.inc`.
+
+	*	`(Gait apart stride lift high) -> gait`, `(. gait :step x z yaw speed
+		dt ground) -> :nil | (side at)`, `(. gait :feet)`, `(. gait :hips x z)
+		-> (at lean)`
+
+Detail: `docs/lisp/rig.md`.
+
 ## Navigation, Routes and Paths
 
 `lib/nav/`: a thing that goes somewhere, a player, a fish, a craft or a
@@ -2231,7 +2263,10 @@ CPU of a node that has none.
 
 *	**`lib/gpu/shaders/`**: Shader files to import or draw with: `noise`,
 	`sdf`, `sphere`, `sun`, `lights`, the lit and vertex shaders of meshes,
-	of bolts and of trails, the sky, the moon, and the mean of sub-frames.
+	of bolts and of trails, the sky, the moon, and the mean of sub-frames;
+	`paint`, a metallic paint under a clear coat, `beacon`, a lamp with a
+	beam that turns in it and what it lights, `spark`, how a hot streak
+	glows, and `flat_lit`, a part all one colour.
 
 *	**`bolt-verts` / `missile-verts` / `bolt-draw`**: Bolts of light and
 	missiles, of any number of sides, spun either way, white hot at the
@@ -2249,6 +2284,26 @@ CPU of a node that has none.
 	`lib/gpu/lights.inc`.
 
 	*	`(lights-vals eight_lights) -> ((name val) ...)`
+
+	*	`(beacons-vals four_beacons) -> ((name val) ...)`, lamps with a beam,
+		for `beacon.shader`.
+
+*	**`sparks-throw`**: The shower off metal that is hit or blown up, shards
+	that tumble and hot streaks, pieces of a `Particles`,
+	`lib/gpu/sparks.inc`.
+
+	*	`(sparks-throw sparks at seconds shards streaks [scale away small]) ->
+		sparks`
+
+*	**`Charge`** / **`charge-bars`**: What limits how fast a gun fires, a shot
+	taking so much of it and it coming back once the gun is still, and the
+	gauges of a pair along the top of the view, `lib/gpu/charge.inc`.
+
+	*	`(Charge cost every pause back) -> charge`, `(. charge :ready? seconds
+		[shots])`, `(. charge :spend seconds)`, `(. charge :step seconds dt)`
+
+	*	`(charge-bars levels mesh files lens eye right up forward pixel
+		spread_x spread_y at) -> draws`
 
 *	**`Fires`**: Fires left burning on what was hit, sparks and their
 	embers till they land, all one draw, and their light,

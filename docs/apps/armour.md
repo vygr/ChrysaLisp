@@ -15,7 +15,7 @@ and the textures. What is built is marked as it comes.
 
 ## What is built
 
-Stage 1, the ground of the city and the walk over it:
+Stages 1 to 4, the city, its destruction, and the machines that fight in it:
 
 * The city of the name typed, its seed, `city.inc`: 10 by 10 blocks of
   128 m, 1.28 km a side, an arena, the roads on the lines between them, an avenue of
@@ -300,11 +300,11 @@ Stage 1, the ground of the city and the walk over it:
   broken meanwhile all in the next, not a job for each. A tower falling costs
   its physics less than a millisecond a frame.
 
-* The glass shows the sky above the horizon and below it the street it
-  looks down on, painted as the ground is, `ground_paint.shader`, found by
-  a map of the plan, each road's lanes and each block's ground, and the
-  ground's height, `building_lit.shader`; more of it the flatter it is
-  seen.
+* The glass shows the sky above the horizon and below it the street it looks
+  down on, painted as the ground is, `ground_paint.shader`, found by a map of
+  the plan, each road's lanes and each block's ground, and the ground's height,
+  `mirror.shader`, which a mech's glass and bare metal take too; more of it the
+  flatter it is seen.
 
 * The shade of the sun or moon, `shade.shader`: three maps of it as
   passes of the GPU before the frame, `lib/gpu/sun.inc`: the wide one 2 km
@@ -322,28 +322,33 @@ Stage 1, the ground of the city and the walk over it:
   grown round each piece come to rest in it; what moves always. The
   ground and the buildings take it.
 
-* The guns, one each side of the cockpit, in turn, at what is under the
-  pointer, as Trench's. The left button, or space, held fires bolts on, 7 a
-  second, each a glowing streak that spins its gun's way, clockwise or the
-  other, `(guns-fire)`. The right button, or M, sends one missile a press,
-  lobbed on an arc that lands where it was aimed, its motor white hot at its
-  tail and a trail behind it, going off sooner if it meets anything; its blast
-  breaks what is within 18 m of the building it hits where a bolt's is 7. A
-  bolt cuts, a missile pulverises, `(wreck-pulverise)`: what it breaks goes to
-  dust at once, one in six of its parts thrown, and of what it knocks loose
-  further off one in four is thrown whole, the rest dust, parts that would have
-  broken again as they landed never made, nor a section of a whole it opens
-  that it would make dust of, `(wreck-section-open)`; the first at the tallest
-  tower makes 721 things of it where it made 1281; its dust is a cloud for each
-  6 m of what went, `(wreck-puffs-join)`. The tallest tower hit by three had
-  143, 288 and 493 things moving after each where it had 605, 791 and 867. How
-  they look and fly is the library's, `lib/gpu/bolts.inc`, `(bolts-fly)`. Each
-  is heard where it hits, from its side and the quieter the further off, half
-  as loud 120 m away for a bolt and 250 for a missile, `(hit-heard)`. The
-  nearest four of them, and the nearest four flashes where they go off, light
-  the ground, the buildings and the rubble round them by day and night,
-  `(bolts-lights)`, `lib/gpu/lights.inc`. What is seen through, dust, fire and
-  trails, is drawn after the sky, or the sky would cover it.
+* The guns, one each side of the cockpit, in turn, at what is under the pointer,
+  as Trench's. The left button, or space, held fires bolts on, 7 a second, each
+  a glowing blue streak that spins its gun's way, clockwise or the other,
+  `(guns-fire)`. The right button, or M, sends one missile a press, lobbed on an
+  arc that lands where it was aimed, its motor white hot at its tail and a trail
+  behind it, going off sooner if it meets anything; its blast breaks what is
+  within 18 m of the building it hits where a bolt's is 7. Each draws on a
+  charge of its own, `lib/gpu/charge.inc`, as Trench's do, a shot taking half
+  what one does there: 33 bolts from full, in 4.8 s held down, and back in 3
+  once they stop, 5 missiles, and back in 11, a quarter of a second apart at
+  least; the two are bars along the top of the view. What a missile is aimed at
+  is past anything small in the air, which will have moved by the time it comes,
+  `(wreck-aim-past)`. A bolt cuts, a missile pulverises, `(wreck-pulverise)`:
+  what it breaks goes to dust at once, one in six of its parts thrown, and of
+  what it knocks loose further off one in four is thrown whole, the rest dust,
+  parts that would have broken again as they landed never made, nor a section of
+  a whole it opens that it would make dust of, `(wreck-section-open)`; the first
+  at the tallest tower makes 721 things of it where it made 1281; its dust is a
+  cloud for each 6 m of what went, `(wreck-puffs-join)`. The tallest tower hit
+  by three had 143, 288 and 493 things moving after each where it had 605, 791
+  and 867. How they look and fly is the library's, `lib/gpu/bolts.inc`,
+  `(bolts-fly)`. Each is heard where it hits, from its side and the quieter the
+  further off, half as loud 120 m away for a bolt and 250 for a missile,
+  `(hit-heard)`. The nearest four of them, and the nearest four flashes where
+  they go off, light the ground, the buildings and the rubble round them by day
+  and night, `(bolts-lights)`, `lib/gpu/lights.inc`. What is seen through, dust,
+  fire and trails, is drawn after the sky, or the sky would cover it.
 
 * The fires left burning, `lib/gpu/fires.inc`, `(fires-light)`: a missile
   throws sparks, embers glowing behind them, each a fire where it lands, and
@@ -358,6 +363,72 @@ Stage 1, the ground of the city and the walk over it:
   smokes as it burns, dark puffs going up from it, `(. fires :smoke)`, taken by
   a light wind, the same over all the city, gone in 6 s, so where the fight was
   is seen from blocks away.
+
+* The machines, `units.inc`: three mechs and a tank, our own designs, `mech.inc`
+  and `tank.inc`, of plates, a mesh a bone of a skeleton, the library's
+  `lib/rig/bones.inc`, so a bone is an instance of its mesh, each mesh one draw
+  however many have it, and one blown off is an instance less. The scout is half
+  your height, quick, two lasers, in squads of two or three; the walker three
+  quarters of it, twin guns and missiles; the brawler as tall as you are and
+  slow, a cannon for each arm and missiles; the tank a wedge on four pods of
+  track, its turret turning all round, its tracks running. Each steps by
+  `lib/rig/gait.inc`, each foot set down on the ground there and left till it is
+  lifted, so none slides. Mechs are painted red, green, yellow, cyan, blue or
+  magenta, a squad all the one, tanks black or white, a metallic paint under a
+  clear coat as Drive's cars have, `lib/gpu/shaders/paint.shader`. Three squads,
+  two walkers, one brawler and 14 tanks, `+unit_crowd`; one blown up comes again
+  20 s later, 125 m off at least and out of your sight.
+
+* Each is a thing of a small physics world of theirs with you in it, on the
+  flat, so none goes through another and a squad schools. Scouts and walkers go
+  round trees and lamps; a brawler goes through them and fells them. A mech's
+  steps are heard, and a tank's tracks, a 30 s recording in a voice of its own,
+  as loud as by the square of how far off it is, `(tank-heard)`. The mixer has
+  32 voices and takes the one longest played when all are busy, which the tracks
+  are, so a tank asks after its voice four times a second and begins again if it
+  has gone.
+
+* Their pilots, `pilot.inc`. A mech sees by its beacon, a beam that turns on it
+  and lights what it sweeps over, amber as it looks and red once it has you,
+  `lib/gpu/shaders/beacon.shader`: a scout to 160 m, a walker to 320, a brawler
+  to 640, with nothing between. A tank sees what its turret faces. Each hears
+  what goes off near enough, a scout tells its squad and a tank the mechs about,
+  and what it last knew lasts 30 s. With that it goes there, round what stands,
+  its way found by a farm of its own, `ways.inc`, `way_child.lisp`, over a graph
+  of the city's ground with the buildings broken by then taken out; seeing you,
+  it goes round you at the distance its kind fights at. So there is always a
+  fight, three squads, two walkers, a brawler and three tanks are kept on their
+  way to you, `(. pilots :hunt)`. Tanks keep to the middle of the roads: round
+  the outer ones till one has a clue, then in by the roads, round the blocks
+  about you as it fires, and back out once it has lost you.
+
+* Their guns, `guns.inc`. One fires only as it sees you and its guns are on you,
+  0.7 s after it first does, so a beam gone red is a warning. A scout fires
+  single light bolts, two thirds as hard as yours; a walker bursts of 3 as hard
+  as yours and a missile half as hard; a brawler bursts of 6 and missiles as
+  hard as yours; a tank two at a time. A missile comes for every eight bolts.
+  Bolts are red, as thick as the barrel they come from, missiles green, each
+  white hot at its leading tip. They are there to be seen more than felt: 19
+  bolts in 20 are aimed not at you but at a place on the line straight out from
+  your view, 4 to 14 m ahead and most of them near, so they streak across it,
+  and the barrel is turned to that place before it fires, `(gun-aim)`, so a bolt
+  goes where the gun points. No bolt of theirs, nor a walker's missile, harms
+  the city, only sparks off it, and those only where you can see them; a
+  brawler's missile breaks it as yours does. A hit on you clangs, jolts the view
+  and takes from your armour, shown on the status line, which mends once none
+  has come for 6 s; with it all gone nothing happens yet, `walker_mortal`.
+
+* A machine hit by a bolt throws sparks, by a missile shards of its own colour,
+  `lib/gpu/sparks.inc`, and darkens and smokes the more it is hurt. A full
+  charge of your bolts does what one missile does: 30 bolts or one missile for a
+  scout, 90 or three for a walker, 150 or five for a tank, 180 or six for a
+  brawler, `*unit_tough*`. With none left it blows up, its bones flung tumbling
+  about, on fire and smoking, coming to rest as wreckage that a shot breaks to
+  shards.
+
+* Your own lamp, white, turns over the cockpit, lighting what is round you to 60
+  m; it and the nearest three of their beacons light the ground, the buildings
+  and the machines.
 
 * The trees, `trees.inc`: dotted along the pavements, 1.2 m in from the kerb, a
   quarter of the way along each share of a block's side a lamp stands in the
@@ -497,3 +568,6 @@ Stage 1, the ground of the city and the walk over it:
 4. Weapons, hits and destruction, debris and dust; sound.
 
 5. Light: lamps baked, the moving lights, floodlights; glass and water.
+
+Still to come: your own end, the autopilot fighting as it walks, limbs
+shot off one at a time, the rail and the street's things.

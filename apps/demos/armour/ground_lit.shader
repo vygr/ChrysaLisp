@@ -19,6 +19,7 @@
 (import "apps/demos/armour/shade.shader")
 (import "apps/demos/armour/lamps.shader")
 (import "lib/gpu/shaders/lights.shader")
+(import "lib/gpu/shaders/beacon.shader")
 
 ;the way the light comes from and its colour, the sky above, the haze and
 ;the eye; how big a pixel is at a distance of 1
@@ -42,6 +43,10 @@
 (definput :vec4 light0 light1 light2 light3 light4 light5 light6 light7)
 (definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
 (definput :float lights_on)
+;the mechs' beacons, lib/gpu/lights.inc's (beacons-vals)
+(definput :vec4 beacon0 beacon1 beacon2 beacon3)
+(definput :vec3 beam0 beam1 beam2 beam3 tone0 tone1 tone2 tone3)
+(definput :float beacons_on)
 (definput :float pixel)
 ;the battle's marks, damage.inc: its map of the city, red burnt, green
 ;grit, blue a crater's depth, of the city half this many metres across
@@ -108,6 +113,8 @@
 	(if (> lights_on 0.0) (setq all (+ all
 		(lights-four light0 light1 light2 light3 hue0 hue1 hue2 hue3 place n)
 		(lights-four light4 light5 light6 light7 hue4 hue5 hue6 hue7 place n))))
+	(if (> beacons_on 0.0) (setq all (+ all
+		(beacons-four beacon0 beacon1 beacon2 beacon3 beam0 beam1 beam2 beam3 tone0 tone1 tone2 tone3 place n))))
 	;a pool's water, its own colour lit, and the sky in it, the more as it
 	;is seen slantwise, from the haze at the horizon to the sky above, the
 	;sun's glint where the sun is on it, the less the muddier

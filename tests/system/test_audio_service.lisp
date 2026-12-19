@@ -51,4 +51,9 @@
 (defq as_before (audio-service))
 (when (not as_before)
 	(assert-eq "no service, no stream" :nil (audio-stream-need 1 22050 16000)))
+;what the service answers is signed: a voice that has ended, -2, is known
+;for it, by one who started it and has it to start again
+(each (# (assert-eq "an answer read as it was given" %0
+		(getf (setf-> (str-alloc +audio_ret_size) (+audio_ret_retval %0)) +audio_ret_retval)))
+	'(-2 -1 0 1 0x7fffffff))
 (undef (env) 'as_before 'as_key 'as_four 'as_f 'as_long)

@@ -911,6 +911,22 @@ Key points:
 	the root, `(audio-add-rpc "media/sounds/impacts/thud.wav")`, so any app may
 	use it. Onslaught's `sfx/` is the game's own and stays with it.
 
+*	**A long sound loses its voice.** The mixer has 32, and with all of them
+	busy a new sound takes the one that has played the longest: an engine, a
+	tank's tracks, the first to go in a fight. One that is to go on is asked
+	after a few times a second, `(audio-change-rpc voice 0 pan loud)`, and begun
+	again when that gives -2, and its voice is stopped, not left playing at 0,
+	when it is not to be heard. Armour's tanks were silent till this was right,
+	2026-12-19. A sound that must never break is a stream, `Loop`,
+	`lib/audio/loop.inc`, which is no voice.
+
+*	**A shot to be seen, not felt, misses in front.** An enemy's aim is at a
+	place on the line straight out from the player's view, most of them near,
+	and its barrel is turned to that very place before it fires: a shot off the
+	line its barrel points along looks wrong at once. And what an enemy's misses
+	do is bounded: Armour's broke buildings, and that was the frame rate, not
+	their numbers.
+
 *	**Shared pictures are `media/images/`, an app's own its `data/`.**
 	(Chris, 2026-12-03.) A picture more than one thing uses, the gallery,
 	the test pictures, the mouse pointer the GUI service loads, is in

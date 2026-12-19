@@ -8,7 +8,9 @@
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/particles.inc")
+(import "lib/gpu/sparks.inc")
 (import "lib/gpu/bolts.inc")
+(import "lib/gpu/charge.inc")
 (import "lib/gpu/lights.inc")
 (import "lib/math/random.inc")
 (import "lib/debug/frame_log.inc")
@@ -197,18 +199,11 @@
 	;a hit on the craft: the edges of the view flare red, so many pixels
 	;deep at the hit, fading as the shield's flash does
 	+hit_edge (n2d 12) +hit_colour (doubles (n2d 0.7) (n2d 0.07) (n2d 0.03))
-	;the charges of the guns and the bombs, 0 to 1: what a shot takes of
-	;its charge, how long after the last it begins to come back and how
-	;fast then, a second, the guns' far sooner; their bars along the top of
-	;the view, the guns' in from the left, the bombs' from the right, so
-	;long of its width, so thick and so far in from its edges, pixels, red
-	;to a quarter, amber to a half, green over, dark where it is spent
-	laser_charge +double_1 bomb_charge +double_1
+	;the charges of the guns and the bombs, lib/gpu/charge.inc: what a shot
+	;takes of its charge, how long after the last it begins to come back
+	;and how fast then, a second, the guns' far sooner
 	+laser_cost (n2d 0.06) +laser_pause (n2d 0.25) +laser_back (n2d 0.35)
 	+bomb_cost (n2d 0.34) +bomb_pause +double_1/2 +bomb_back (n2d 0.08)
-	+bar_long (n2d 0.3) +bar_thick (n2d 7) +bar_in (n2d 18)
-	+bar_red (doubles +double_1 (n2d 0.1) (n2d 0.05)) +bar_amber (doubles +double_1 (n2d 0.6) (n2d 0.05))
-	+bar_green (doubles (n2d 0.15) +double_1 (n2d 0.25)) +bar_spent (doubles (n2d 0.07) (n2d 0.07) (n2d 0.09))
 	+sight_gap +double_10 +sight_arm (n2d 14) +sight_thick +double_2 +sight_colour (doubles (n2d 0.35) +double_1 (n2d 0.55))
 	;each turret's state, alive, when it last fired, seconds, and how hot
 	turret_state :nil
@@ -223,7 +218,7 @@
 	;from, its way, how fast, when, seconds, :craft, :turret or :fighter; the flashes
 	;of turrets blown up, each (at born); the shield's flash, 0 to 1; when
 	;the craft last fired, and from which of its guns; the sounds, sounds.inc's
-	bolts (list) flashes (list) shield +double_0 craft_fired +double_0 craft_gun 0 sounds :nil
+	bolts (list) flashes (list) shield +double_0 craft_gun 0 sounds :nil
 	;the buttons held over the picture, the left firing when you shoot; a first
 	;press says which by its number, 3 the right, a move with them down by
 	;bits, as the window gives them
@@ -267,14 +262,9 @@
 	;how far along either way of its middle a crossing stops a bolt, and an
 	;impact's flash, how long and how bright
 	+cross_thick +double_4 +impact_life (n2d 0.15) +impact_bright +double_3
-	;a blast's debris: how many shards and sparks, how fast they fly at
-	;least and how much more, how fast a shard spins, how big at least and
-	;how much more, how long they last, a spark's length and width, and the
-	;shards' metal
-	+mesh_shard 7 +shards 22 +sparks 14 +debris_least (n2d 12) +debris_more (n2d 45) +spin_most (n2d 14)
-	+shard_least (n2d 0.4) +shard_more (n2d 1.1) +debris_life (n2d 1.8) +spark_long +double_3 +spark_wide (n2d 0.18)
-	+shard_tone (doubles (n2d 0.85) (n2d 0.86) (n2d 0.88)) +spark_colour (doubles +double_1 (n2d 0.62) (n2d 0.2))
-	;the debris flying, lib/gpu/particles.inc, the shards and the sparks,
+	;a blast's debris, lib/gpu/sparks.inc: how many shards and sparks
+	+mesh_shard 7 +shards 22 +sparks 14
+	;the debris flying, the shards and the sparks,
 	;all of each the one draw, the mesh of a spark, and the shaders
 	debris :nil +mesh_spark 2 debris_files (list +particle_vertex (cat *app_root* "debris_lit.shader"))
 	;the port and the bombs: those flying, each (at velocity born turn to
@@ -295,7 +285,7 @@
 	;near and far ahead the port is
 	;made for, and the autopilot launches; how near it must come to hit;
 	;the port's glow, its colour and how fast it pulses
-	bombs (list) bomb_turn_way +double_1 bomb_fired +double_0 bomb_looked +double_0 bomb_asked :nil port_done :nil ports_hit 0 +bomb_speed (n2d 300) +bomb_fall (n2d 22)
+	bombs (list) bomb_turn_way +double_1 bomb_looked +double_0 bomb_asked :nil port_done :nil ports_hit 0 +bomb_speed (n2d 300) +bomb_fall (n2d 22)
 	+mesh_bomb 8 +bomb_spin (n2d 9)
 	+bomb_long +double_5 +bomb_wide (n2d 2.4) +bomb_colour (doubles +double_1 (n2d 0.55) (n2d 0.15))
 	+bomb_every +double_1/4 +bomb_far (n2d 1900) +bomb_lob_far (n2d 600) +bomb_build_near (n2d 800) +bomb_near +double_6 +bomb_reach (n2d 70) +bomb_bursts 6 +burst_shards 6 +burst_sparks 4
@@ -305,6 +295,7 @@
 	;port; only one of a cluster, so many live within so far of it, the bomb
 	;sent at their middle
 	bomb_mark :nil +bomb_auto_near (n2d 120) +bomb_auto_far (n2d 300) +bomb_kept +double_1
+	laser_charge (Charge +laser_cost +craft_fire_every +laser_pause +laser_back) bomb_charge (Charge +bomb_cost +bomb_every +bomb_pause +bomb_back)
 	+cluster_least 3 +cluster_reach (n2d 30)
 	+port_colour (doubles +double_1 (n2d 0.35) (n2d 0.1)) +port_pulse +double_4
 	;the port shown as it comes: from how far ahead, its beam of light up
@@ -1005,18 +996,8 @@
 (defun blast (at seconds &optional shards sparks scale)
 	; (blast at seconds [shards sparks scale])
 	;debris thrown out from a place, shards and sparks, so many of each,
-	;each its own way and speed, a shard its own spin and size, of numbers
-	;at random, both so many times as fast and big
-	(setd shards +shards sparks +sparks scale +double_1)
-	(defq pieces (list))
-	(times (+ shards sparks)
-		(defq way (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)))
-			fast (* scale (+ +debris_least (* +debris_more (rnd-unit))))
-			axis (vec-norm (doubles (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2) (- (rnd-unit) +double_1/2)))
-			spin (* +spin_most (rnd-unit)) size (* scale (+ +shard_least (* +shard_more (rnd-unit)))))
-		(push pieces (particle-piece at (nums-scale way fast) axis spin (if (< (!) shards) size +spark_wide) seconds)))
-	(. debris :add 0 seconds (slice pieces 0 shards))
-	(. debris :add 1 seconds (slice pieces shards -1)))
+	;so many times as fast and big, (sparks-throw)
+	(sparks-throw debris at seconds (ifn shards +shards) (ifn sparks +sparks) scale))
 
 (defun spin-axes (axis angle)
 	; (spin-axes axis angle) -> (x y z)
@@ -1302,7 +1283,7 @@
 	(defq port_soon (and (not port_done) (< ahead +port_warn))
 		at_port (and port_soon (> ahead +launch_near) (< ahead +launch_far)
 			(notany (lambda (b) (< (vec-length (nums-sub (elem-get b 4) port)) +double_1)) bombs)))
-	(defq spare (>= bomb_charge (* +bomb_cost (+ +double_1 +bomb_kept))) mark :nil kept :nil)
+	(defq spare (>= (get :level bomb_charge) (* +bomb_cost (+ +double_1 +bomb_kept))) mark :nil kept :nil)
 	(each (lambda ((i at &ignore)) (if (eql i bomb_mark) (setq kept (list at (second (turret-cluster i near)))))) near)
 	(unless (or (nempty? bombs) (and kept (first (elem-get turret_state bomb_mark)) (> (first kept) +bomb_auto_near) spare (not port_soon)))
 		(setq bomb_mark :nil kept :nil))
@@ -1319,13 +1300,13 @@
 	;nor flying, looked for no more often than +bomb_every
 	(defq built :nil)
 	(and (eql mode :auto) (not mark) (not port_soon) spare (empty? bombs)
-			(> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
+			(. bomb_charge :ready? seconds)
 			(> (- seconds bomb_looked) +bomb_every) (setq bomb_looked seconds)
 			(< (third (ring-place craft)) +double_0)
 			(setq built (bomb-building (nums-sub craft (nums-scale up +double_2))))
 		(setq mark (first built)))
 	;yours as many flying as the charge pays for, the autopilot one
-	(and (or (nql mode :auto) (empty? bombs) at_port) (> (- seconds bomb_fired) +bomb_every) (>= bomb_charge +bomb_cost)
+	(and (or (nql mode :auto) (empty? bombs) at_port) (. bomb_charge :ready? seconds)
 		(if (eql mode :auto) (or at_port mark) (or asked (find +sc_m held)))
 		(progn
 			(defq from (nums-sub craft (nums-scale up +double_2))
@@ -1336,9 +1317,8 @@
 			(bind '(vel fall took) (if built (slice built 1 4) (bomb-arc from to)))
 			(when (and (<= (vec-length (nums-sub to from)) +bomb_far)
 					(or (nql mode :auto) (not mark) built (bomb-clear? from vel fall took)))
-				(setq bomb_turn_way (neg bomb_turn_way)
-					bomb_fired seconds
-					bomb_charge (- bomb_charge +bomb_cost))
+				(setq bomb_turn_way (neg bomb_turn_way))
+				(. bomb_charge :spend seconds)
 				(push bombs (list from vel seconds bomb_turn_way to from vel fall took))
 				(setq aim_quiet +aim_bombed)
 				(sounds-play sounds "launch" craft eye right))))
@@ -1931,37 +1911,6 @@
 			took (/ (vec-length (nums-sub at gun)) +craft_bolt_speed)))
 	at)
 
-(defun charge-step (seconds dt)
-	; (charge-step seconds dt)
-	;the charges come back, each a while after its last shot
-	(if (> (- seconds craft_fired) +laser_pause) (setq laser_charge (min +double_1 (+ laser_charge (* +laser_back dt)))))
-	(if (> (- seconds bomb_fired) +bomb_pause) (setq bomb_charge (min +double_1 (+ bomb_charge (* +bomb_back dt))))))
-
-(defun charge-draws (view eye right up forward pixel spread_x)
-	; (charge-draws view eye right up forward pixel spread_x) -> draws
-	;the guns' charge and the bombs' as bars along the top of the view,
-	;the guns' growing in from the left, the bombs' from the right: red to
-	;a quarter, amber to a half, green over, the rest dark
-	(defq d +sight_at wx (* d spread_x) wy (* d +spread_y) px (* d pixel) h (* px +bar_thick +double_1/2)
-		long (* +double_2 wx +bar_long) top (- wy (* px (+ +bar_in +bar_thick)))
-		ahead (nums-add eye (nums-scale forward d)) out (list))
-	(each (lambda (level s)
-			;the edge the bar grows in from, and the way in
-			(defq edge (* s (- wx (* px +bar_in))))
-			(each (lambda ((from to colour))
-					(defq a (* long from) b (* long (min to level)))
-					(if (eql colour +bar_spent) (setq a (* long level) b long))
-					(when (> b a)
-						(push out (list +mesh_bolt (list (list 'model (box-at (nums-scale up h) (nums-scale forward (neg h))
-									(nums-scale right (- b a))
-									(nums-add ahead (nums-add (nums-scale up top) (nums-scale right (- edge (* s (+ a (* (- b a) +double_1/2)))))))))
-								(list 'lens view))
-							(list (list 'colour colour) (list 'eye eye) (list 'flare +double_0)) '() lamp_files))))
-				(list (list +double_0 +double_1/4 +bar_red) (list +double_1/4 +double_1/2 +bar_amber)
-					(list +double_1/2 +double_1 +bar_green) (list +double_0 +double_1 +bar_spent))))
-		(list laser_charge bomb_charge) (list +double_-1 +double_1))
-	out)
-
 (defun hit-draws (view eye right up forward pixel spread_x)
 	; (hit-draws view eye right up forward pixel spread_x) -> draws
 	;the craft hit: a red bar along each edge of the view, as deep as the
@@ -2078,8 +2027,8 @@
 	;with another standing before it on the way, (sight-building), passed
 	;over for the next
 	(cond
-		((< laser_charge +auto_save_least) (setq auto_saving :t))
-		((>= laser_charge +auto_save_most) (setq auto_saving :nil)))
+		((< (get :level laser_charge) +auto_save_least) (setq auto_saving :t))
+		((>= (get :level laser_charge) +auto_save_most) (setq auto_saving :nil)))
 	(defq choosing :t)
 	(while choosing
 		(setq target :nil)
@@ -2092,7 +2041,7 @@
 				(nand in (= (first in) (elem-get target 4)) (= (second in) (elem-get target 5))))))
 		(if choosing (setq cands (filter (# (nql %0 target)) cands))))
 	(when (and (or (and (eql mode :auto) target) (and (nql mode :auto) (or (find +sc_space held) firing)))
-			(> (- seconds craft_fired) +craft_fire_every) (>= laser_charge +laser_cost))
+			(. laser_charge :ready? seconds))
 		(defq side_way (vec-norm (vec-cross-3d way up))
 			at (elem-get *craft_guns* craft_gun)
 			gun (nums-add craft (nums-add (nums-scale side_way (first at)) (nums-scale up (second at))))
@@ -2100,7 +2049,8 @@
 				((and (eql mode :auto) target) (vec-norm (nums-sub (lead-at target gun) gun)))
 				(sight (vec-norm (nums-sub (sight-lead gun eye way) gun)))
 				(way)))
-		(setq craft_fired seconds craft_gun (% (inc craft_gun) (length *craft_guns*)) laser_charge (- laser_charge +laser_cost))
+		(setq craft_gun (% (inc craft_gun) (length *craft_guns*)))
+		(. laser_charge :spend seconds)
 		(and (eql mode :auto) target (> (length target) 4) (setq auto_mark (slice target 4 6)))
 		(push bolts (list gun aim +craft_bolt_speed seconds :craft))
 		(sounds-play sounds "shot" gun eye right))
@@ -2351,7 +2301,8 @@
 	(if sight (setq draws (cat draws (sight-draws view eye right up forward pixel))))
 	(setq draws (cat draws (port-mark-draws view eye right up forward pixel (/ (n2d (- now began)) +second))))
 	(and (> shield +double_0) (setq draws (cat draws (hit-draws view eye right up forward pixel spread_x))))
-	(setq draws (cat draws (charge-draws view eye right up forward pixel spread_x)))
+	(setq draws (cat draws (charge-bars (list (get :level laser_charge) (get :level bomb_charge)) +mesh_bolt +bar_files
+		view eye right up forward pixel spread_x +spread_y +sight_at)))
 	;the chunks made, from a couple behind to a quarter of the ring ahead,
 	;and those near drawn from the sun into its map
 	(frame-mark 1)
@@ -2372,7 +2323,8 @@
 	(turrets-turn near_turrets dt)
 	(fighters-step craft eye right seconds dt)
 	(rocks-step eye right seconds)
-	(charge-step seconds dt)
+	(. laser_charge :step seconds dt)
+	(. bomb_charge :step seconds dt)
 	(fight near_turrets craft way ring_up eye right seconds dt)
 	(port-fight near_turrets craft way ring_up eye right seconds dt)
 	(salvo craft eye right seconds)
@@ -2641,7 +2593,7 @@
 	(. render :mesh +mesh_bomb (missile-verts) (first +bolt_files))
 	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_vertex)
 	(. render :mesh +mesh_spark (particle-streak-mesh) +particle_vertex)
-	(setq debris (Particles (list +mesh_shard +mesh_spark) +debris_life))
+	(setq debris (Particles (list +mesh_shard +mesh_spark) +sparks_life))
 	(. render :mesh +mesh_trail (particle-speck-mesh) +particle_vertex)
 	(setq trail (Particles (list +mesh_trail) +trail_life) bomb_trail (Particles (list +mesh_trail) +bomb_trail_life))
 	(. render :mesh +mesh_grain (particle-speck-mesh) +particle_vertex)

@@ -86,6 +86,31 @@
 			(solid-face s (at a lo) (at b lo) (at c lo) (at c lo) down down attrs attrs attrs attrs))
 		(list corners) 1 (dec m)))
 
+(defun solid-loft (s rings attrs)
+	; (solid-loft s rings attrs)
+	;a solid skinned over rings, each a list of as many places in turn round
+	;it, all one way, the first and last filled: a hull, a limb, a cowl, flat
+	;faced, every vertex drawn with attrs, a doubles. Which way is out is
+	;by the way the rings go round, the once for all of it, so no face
+	;however it is twisted is turned in
+	(defq middle (lambda (ring) (nums-scale (reduce! (const nums-add) (list ring) (first ring) 1 -1) (/ +double_1 (n2d (length ring)))))
+		ring (first rings) m (middle ring) n (length ring)
+		area (reduce (const nums-add) (map (lambda (p)
+			(vec-cross-3d (nums-sub p m) (nums-sub (elem-get ring (% (inc (!)) n)) m))) ring))
+		rings (if (< (nums-dot area (nums-sub (middle (second rings)) m)) +double_0) (map (# (reverse %0)) rings) rings)
+		face (lambda (a b c d)
+			(defq out (vec-unit (vec-cross-3d (nums-sub c a) (nums-sub d b)) (const (doubles +double_0 +double_1 +double_0))))
+			(each (# (solid-put s %0 out attrs)) (if (eql c d) (list a b c) (list a b c a c d)))))
+	(each! (lambda (from to)
+			(each (lambda (a d)
+					(defq j (% (inc (!)) n))
+					(face a (elem-get from j) (elem-get to j) d))
+				from to))
+		(list rings (rest rings)) 0 (dec (length rings)))
+	;its ends, the first seen from behind
+	(defq from (first rings) to (last rings) a (first from) e (first to))
+	(each! (lambda (b c p q) (face a c b b) (face e p q q)) (list from (rest from) to (rest to)) 1 (dec n)))
+
 ;module
-(export-symbols '(solid-make solid-verts solid-box solid-put solid-outward? solid-face solid-prism))
+(export-symbols '(solid-make solid-verts solid-box solid-put solid-outward? solid-face solid-prism solid-loft))
 (env-pop)

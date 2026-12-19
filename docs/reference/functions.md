@@ -1877,6 +1877,15 @@ the most the matrix of its object stretches anything
 (base64-encode data) -> str
 ```
 
+### beacons-vals
+
+```code
+(beacons-vals beacons) -> ((name val) ...)
+
+four beacons, (push (light-of eye at bright beam) colour), as the
+inputs of beacon.shader
+```
+
 ### begin-list
 
 ```code
@@ -2439,6 +2448,15 @@ so its faces are not turned inside out
 a bolt, a box a unit out across and up, or of so many sides a unit
 round, 3 a triangle, 6 a hexagon, along from 0 to minus 1, each
 corner where it is, 1 and its normal, lib/mesh/member.inc's
+```
+
+### bones-make
+
+```code
+(bones-make ((name parent at) ...)) -> bones
+
+a skeleton: each bone's name, the name of the one it is joined to, one
+before it, :nil the first's, and where its joint is in that one's frame
 ```
 
 ### boot-files-file
@@ -3361,6 +3379,18 @@ and Impulse Tracker's: :t while it is off
 create char class
 these are sorted interned char strings
 can be searched with (bfind)
+```
+
+### charge-bars
+
+```code
+(charge-bars levels mesh files lens eye right up forward pixel spread_x spread_y at) -> draws
+
+two charges, 0 to 1, as bars along the top of the view, the first
+growing in from the left, the second from the right; pixel how big one
+is at 1 from the eye, spread_x and spread_y half the view's width and
+height there, and at how far in front of it they are, no nearer than
+the view begins
 ```
 
 ### chart-label
@@ -6993,6 +7023,22 @@ can not name one
 (func? form) -> :t | :nil
 ```
 
+### gait-ease
+
+```code
+(gait-ease k) -> double
+
+0 to 1 as k is, slow off and slow on
+```
+
+### gait-near
+
+```code
+(gait-near a) -> double
+
+an angle, half a turn either way at most
+```
+
 ### gap-weight
 
 ```code
@@ -9230,6 +9276,25 @@ the nearest n of them, none as many as short
 (lights-vals lights) -> ((name val) ...)
 
 eight lights as the inputs of lights.shader
+```
+
+### limb-reach
+
+```code
+(limb-reach from to a b way) -> (joint end)
+
+where the joint and the end of a limb from from are, its two bones a
+and b long, as it reaches for to, bent toward way: the end at to, or as
+near as they go
+```
+
+### limb-turn
+
+```code
+(limb-turn from to ahead) -> doubles
+
+the turn of a limb's bone, its minus y from from to to, and its minus z
+as near ahead as that lets it be
 ```
 
 ### link-text
@@ -17480,6 +17545,18 @@ n1 at c and d, each its attrs: two triangles, a b c and a c d, turned
 to go round counter clockwise seen from out, n0 if none is given
 ```
 
+### solid-loft
+
+```code
+(solid-loft s rings attrs)
+
+a solid skinned over rings, each a list of as many places in turn round
+it, all one way, the first and last filled: a hull, a limb, a cowl, flat
+faced, every vertex drawn with attrs, a doubles. Which way is out is
+by the way the rings go round, the once for all of it, so no face
+however it is twisted is turned in
+```
+
 ### solid-make
 
 ```code
@@ -17879,6 +17956,17 @@ built at, obj/installed, if no make has built since, which takes the
 note away, and the tree is noted at that waypoint still, the first line
 of the file waypoint. Of two systems at the same, each has what the
 other has, nothing is asked or sent, lib/sync/sync.inc
+```
+
+### sparks-throw
+
+```code
+(sparks-throw sparks at seconds shards streaks [scale away small]) -> sparks
+
+so many shards and streaks thrown out from a place, each its own way
+and speed, a shard its own spin and size, so many times as fast and
+big; off a face if away, the way off it, else every way; small, so
+many times as big again and no slower, the streaks as wide
 ```
 
 ### spectrum-bands

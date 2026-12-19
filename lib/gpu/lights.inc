@@ -9,6 +9,13 @@
 ; sort it has, so a blast far off is lit however many bolts fly near.
 ;
 ;	(lights-vals (cat (lights-near bolt_lights 4) (lights-near flash_lights 4)))
+;
+; A beacon, a lamp with a beam that turns in it, is (far at bright beam
+; colour), the way its beam is after how bright, as long as it reaches,
+; where it is half as bright: lib/gpu/shaders/beacon.shader has its
+; light.
+;
+;	(beacons-vals (lights-near beacons 4))
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
@@ -39,6 +46,18 @@
 			'(hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7) lights)
 		(list (list 'lights_on (if (some (lambda ((& & k &ignore)) (> k +double_0)) lights) +double_1 +double_0)))))
 
+(defun beacons-vals (beacons)
+	; (beacons-vals beacons) -> ((name val) ...)
+	;four beacons, (push (light-of eye at bright beam) colour), as the
+	;inputs of beacon.shader
+	(cat (map (lambda (name (& at k &ignore)) (list name (doubles (first at) (second at) (third at) k)))
+			'(beacon0 beacon1 beacon2 beacon3) beacons)
+		(map (lambda (name (& & & beam &ignore)) (list name beam))
+			'(beam0 beam1 beam2 beam3) beacons)
+		(map (lambda (name (& & & beam &optional colour)) (list name (ifn colour beam)))
+			'(tone0 tone1 tone2 tone3) beacons)
+		(list (list 'beacons_on (if (some (lambda ((& & k &ignore)) (> k +double_0)) beacons) +double_1 +double_0)))))
+
 ;module
-(export-symbols '(light-of lights-near lights-vals))
+(export-symbols '(light-of lights-near lights-vals beacons-vals))
 (env-pop)

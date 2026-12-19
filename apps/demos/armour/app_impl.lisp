@@ -12,7 +12,9 @@
 (import "lib/gpu/sun.inc")
 (import "lib/gpu/particles.inc")
 (import "lib/gpu/bolts.inc")
+(import "lib/gpu/charge.inc")
 (import "lib/gpu/fires.inc")
+(import "lib/gpu/sparks.inc")
 (import "lib/gpu/lights.inc")
 (import "lib/math/random.inc")
 (import "apps/media/jukebox/music.inc")
@@ -25,6 +27,9 @@
 (import "./wreck.inc")
 (import "./damage.inc")
 (import "./trees.inc")
+(import "./units.inc")
+(import "./pilot.inc")
+(import "./guns.inc")
 
 ;A walking machine in a city made from the name typed, its seed, city.inc:
 ;its blocks and roads a tile at a time by a farm of children, the nearest
@@ -40,7 +45,7 @@
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
 (enums +select 0
-	(enum main tip task reply music music_song music_tick timer))
+	(enum main tip task reply way_task way_reply music music_song music_tick timer))
 
 ;the frame's sizes, the min and max buttons
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
@@ -151,6 +156,54 @@
 	;the shots at buildings waiting for their sub-objects from the farm,
 	;each (job at quiet), and the buildings broken into them, (id b n)
 	tree_shots (list) broken (list) tiles_out (Fmap 11)
+	;the mechs and tanks, units.inc, their shaders, as seen and in the
+	;light's maps, the first number of their meshes, and who there is, each
+	;a kind, its design and how many, squads of the scouts; one comes out of
+	;sight, no nearer the walker than +unit_nearest, about +unit_by off, and
+	;rather ahead than behind
+	units :nil unit_files (list (cat *app_root* "mech_vertex.shader") (cat *app_root* "mech_lit.shader"))
+	unit_sun_files (list (cat *app_root* "mech_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	+unit_meshes 30000000 +unit_crowd ''((:mech 0 3) (:mech 1 2) (:mech 2 1) (:tank 3 14)) +unit_clear (n2d 200) +unit_nearest (n2d 125) +unit_by (n2d 200) +unit_behind (n2d 90)
+	;how bright a mech's beam is as it looks about, and held on the walker,
+	;and how far it reaches, by its design
+	+beacon_bright (n2d 2.5) +beacon_held (n2d 1.5) *beacon_reach* (map (const n2d) '(10 15 20))
+	;the walker's own light, which reaches furthest and is always one of
+	;those drawn, how bright, white, how fast it turns, and where it is
+	;from the eye
+	+own_reach (n2d 60) +own_bright (n2d 1.5) +own_colour (doubles +double_1 +double_1 +double_1) +own_spin (n2d 7.5) +own_lamp (doubles +double_0 +double_2 +double_0)
+	;a mech's beam as it looks about, amber, and with the walker seen, the
+	;red of its bolts
+	+scan_colour (doubles +double_1 +double_1/2 (n2d 0.08)) +seen_colour (doubles +double_1 (n2d 0.1) (n2d 0.05))
+	;how near a brawler's foot it fells a tree; how near a machine is
+	;always posed, and how far off at all; how far off a foot coming down
+	;is half as loud, by its design, how loud, and how much of what is
+	;round it it crushes
+	+unit_fells +double_4 +unit_near (n2d 130) +unit_far (n2d 900) *unit_carry* (map (const n2d) '(22 45 90)) +unit_steps (n2d 0.2) +unit_crush (n2d 1.6)
+	;their pilots; how high on the walker they see it, and how near it what
+	;a look meets may be; how far off a bolt's hit, a missile's and the
+	;walker's own crashing give it away; the farm their ways are found by
+	pilots :nil way_jobs :nil +seen_high +double_7 +seen_near +double_7 +bolt_told (n2d 150) +missile_told (n2d 350) +crash_told (n2d 250)
+	;the sparks of one hit, lib/gpu/sparks.inc, what pulls them down and
+	;the least pixels one is across, and the meshes of them; how many
+	;shards and sparks a bolt throws, sparks alone, a missile, shards
+	;alone, so each is told from the other, a piece of one blown up, and
+	;one blown up, and how big each design goes up; what a missile takes
+	;off one it hits, in bolts; how far off a hit on metal is heard, and
+	;one blown up; and the showers of the machines' own metal, (tone
+	;particles), one a paint
+	unit_shards (list)
+	sparks :nil +sparks_files `'(,+particle_reversed_vertex "lib/gpu/shaders/spark_lit.shader") +mesh_shard 7 +mesh_streak 8 +spark_fall (doubles +double_0 (n2d -14) +double_0) +spark_pixels +double_2
+	+sparks_small +double_1/2 +sparks_bolt ''(0 12) +sparks_hit ''(16 0) +bit_shards 10 +sparks_burst ''(60 80) *unit_boom* (map (const n2d) '(0.6 0.9 1.4 1.2)) +missile_power (n2d 33) +clang_heard (n2d 110) +burst_heard (n2d 300)
+	clang_sounds :nil burst_sounds :nil +clang_files ''("media/sounds/explosions/small_1.wav" "media/sounds/explosions/small_2.wav" "media/sounds/explosions/small_3.wav"
+		"media/sounds/explosions/small_4.wav" "media/sounds/explosions/small_5.wav")
+	+burst_files ''("media/sounds/explosions/big_1.wav" "media/sounds/explosions/big_2.wav" "media/sounds/explosions/big_3.wav")
+	;one hurt past this smokes, puffs a second at most, so big; those blown
+	;up to come again, (at kind design squad), and how long after; how many
+	;have been
+	+hurt_smokes (n2d 0.4) +hurt_rate (n2d 9) +hurt_puff (n2d 1.1) units_again (list) +unit_again (n2d 20) units_down 0
+	;a tank's tracks, how loud at most, how far off half as loud, and how
+	;often that is said
+	track_sound :nil +track_file "media/sounds/engines/tank_tracks.wav" +track_loud (n2d 0.9) +track_heard (n2d 60) +track_every (n2d 0.08) +track_least (n2d 0.02)
 	;the city's map for the glass, building_lit.shader's city_map, and the
 	;phases of its ground's waves; the farm making its meshes, :nil when it
 	;has been let go of, and when it last had work; when the small rubble
@@ -273,9 +326,35 @@
 	bolts (list) +mesh_bolt 4 +bolt_sides 4 +bolt_speed (n2d 400) +bolt_long +double_8 +bolt_wide (n2d 0.4) +bolt_pixels (n2d 2.5)
 	+bolt_spin (n2d 25) +bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +bolt_bright (n2d 2.5)
 	gun 1 +gun_out (n2d 2.5) +gun_down +double_2 +left_button 1 +right_button 3
-	firing :nil fired_at +double_-1 fire_asked :nil +fire_every (n2d 0.14)
+	firing :nil fire_asked :nil
+	;the charges of its bolts and its missiles, lib/gpu/charge.inc: a shot
+	;takes half what one does in Trench, a 33rd of the bolts' and nearly a
+	;sixth of the missiles', how soon the next may go, how long after the
+	;last it begins to come back and how fast; their gauges' mesh, and how
+	;far in front of the eye they are, all else further
+	bolt_charge (Charge (const (n2d 0.03)) (const (n2d 0.14)) +double_1/4 (const (n2d 0.35)))
+	missile_charge (Charge (const (n2d 0.17)) +double_1/4 +double_1/2 (const (n2d 0.08))) +mesh_bar 9 +bar_at (n2d 1.2)
 	+mesh_missile 5 +missile_speed (n2d 110) +missile_far (n2d 200) +missile_fall (doubles +double_0 (n2d -40) +double_0) +missile_long +double_4 +missile_wide +double_1 +missile_spin +double_9
 	+missile_colour (doubles +double_1 (n2d 0.55) (n2d 0.15)) +missile_bright +double_5 +missile_reach (n2d 18)
+	;what the machines fire: their bolts red, their missiles green, how
+	;bright, and how loud theirs is heard how far off; their missiles'
+	;exhaust is as the walker's
+	;their bolts are longer and slower than the walker's, to be seen as
+	;they come, as wide as their barrels, guns.inc, and never thinner
+	;than so many pixels
+	+foe_speed (n2d 180) +foe_long (n2d 16) +foe_pixels +double_2
+	;how far off their misses are seen to spark
+	+foe_seen (n2d 250)
+	+foe_colour (doubles +double_1 (n2d 0.14) (n2d 0.08)) +foe_missile (doubles (n2d 0.2) +double_1 (n2d 0.25)) +foe_heard (n2d 130) +foe_loud (n2d 0.5)
+	;the walker's armour, in bolts of its own, how long unhit it begins to
+	;mend and how fast; how wide it is hit; how a hit jolts the view, and
+	;how loud it is; how
+	;often it has fallen, and how near a machine it is not stood again
+	+armour_full (n2d 150) armour +armour_full +armour_rest +double_6 +armour_mend +double_4 +walker_out (n2d 1.7) +walker_over (n2d 1.2)
+	struck_at +double_-10 struck_by +double_0 +struck_jolt (n2d 0.006) +struck_for (n2d 0.25) +struck_loud +double_1/2 falls 0 +fall_clear (n2d 250)
+	;does it fall with its armour gone, or only stand there with none till
+	;it mends
+	walker_mortal :nil
 	trail :nil flare :nil +trail_life (n2d 0.35) +trail_apart (n2d 0.45) +trail_size (n2d 0.6) +trail_specks 24 +trail_hide +double_1
 	+trail_colour (doubles (n2d 0.55) (n2d 0.75) +double_1)
 	+flare_life (n2d 0.7) +flare_specks 90 +flare_out +double_4 +flare_fast (n2d 22) +flare_size (n2d 2.2) +flare_hide (n2d 0.8) +smoke_big (n2d 16)
@@ -697,10 +776,11 @@
 	(bind '(a b) (rnd-picks (+ seed 1) 2))
 	(list (+ (/ +blocks 4) (n2i (* a (const (n2d (/ +blocks 2)))))) (+ (/ +blocks 4) (n2i (* b (const (n2d (/ +blocks 2))))))))
 
-(defun place-start ()
-	;the walker at a junction near the middle of the seed's, still, facing
-	;the way it walks first
-	(bind '(i j) (start-junction))
+(defun place-start (&optional at)
+	; (place-start [at])
+	;the walker at a junction, (i j), or one near the middle of the
+	;seed's, still, facing the way it walks first
+	(bind '(i j) (ifn at (start-junction)))
 	(setq wx (line-at i) wz (line-at j) speed +double_0 pace_at +double_0 fall_at :nil step_said 0 pitch +double_0
 		auto_from :nil auto_to (list i j))
 	(auto-next)
@@ -894,7 +974,8 @@
 				(if (sun-box? lens lo hi) (push out (list got vals '() '() sun_files)))))
 		built)
 	(if near (setq out (cat out (leaf-draws (list (list 'sun_lens lens)) '() '() leaf_sun_files :nil :nil lens))))
-	(cat out (tree-draws (list (list 'sun_lens lens)) '() '() leaf_sun_files :nil :nil lens)))
+	(cat out (tree-draws (list (list 'sun_lens lens)) '() '() leaf_sun_files :nil :nil lens)
+		(if near (. units :draws (list (list 'sun_lens lens)) '() '() unit_sun_files) '())))
 
 (defun sun-passes (eye forward hole)
 	; (sun-passes eye forward hole) -> passes
@@ -923,19 +1004,6 @@
 		(. block_masses :insert b (setq got (list (city-masses plan (% b +blocks) (/ b +blocks)) (parts-ids plan b)))))
 	got)
 
-(defun ray-box (o d lo hi)
-	; (ray-box o d lo hi) -> :nil | along
-	;how far along a way d from o it meets the box lo to hi, if it does
-	(defq near +double_0 far +aim_far)
-	(each (lambda (a)
-			(defq oa (elem-get o a) da (elem-get d a) la (elem-get lo a) ha (elem-get hi a))
-			(cond
-				((< (abs da) (const (/ +double_1 (n2d 1000000)))) (if (or (< oa la) (> oa ha)) (setq far +double_-1)))
-				(:t (defq s0 (/ (- la oa) da) s1 (/ (- ha oa) da))
-					(setq near (max near (min s0 s1)) far (min far (max s0 s1))))))
-		'(0 1 2))
-	(if (<= near far) near))
-
 (defun far-aim (eye way far)
 	; (far-aim eye way far) -> :nil | (along (b n id))
 	;the first building not broken a way from the eye meets before far,
@@ -951,21 +1019,21 @@
 			(each (lambda (m)
 					(bind '(x0 z0 x1 z1 y0 & & id) m)
 					(and (not (. wreck :live? id))
-						(defq a (ray-box eye way (doubles x0 (- y0 +double_1) z0) (doubles x1 (mass-top m) z1)))
+						(defq a (ray-box eye way (doubles x0 (- y0 +double_1) z0) (doubles x1 (mass-top m) z1) +aim_far))
 						(< a far) (or (not best) (< a (first best)))
 						(setq best (list a (list b (find id ids) id)))))
 				ms))
 		(setq s (+ s +aim_step)))
 	best)
 
-(defun aim-at (eye way)
-	; (aim-at eye way) -> :nil | (along whole)
+(defun aim-at (eye way &optional past)
+	; (aim-at eye way [past]) -> :nil | (along whole)
 	;how far along a way from the eye the first object of the world it
 	;meets is, and if a building whole, (b n id), (. wreck :aim), or one
 	;not an object of the world, far off, (far-aim), or the ground itself
 	;if that is nearer, found again where it was last thought to be, as it
-	;rises and falls, (city-height)
-	(defq hit (. wreck :aim eye way +aim_far) down (neg (second way)))
+	;rises and falls, (city-height); past the small in the air if asked
+	(defq hit (. wreck :aim eye way +aim_far past) down (neg (second way)))
 	(if (defq far (far-aim eye way (if hit (first hit) +aim_far))) (setq hit far))
 	(when (> down +double_0)
 		(defq along (/ (- (second eye) (city-height plan (first eye) (third eye))) down))
@@ -974,19 +1042,41 @@
 		(and (< along +aim_far) (or (not hit) (< along (first hit))) (setq hit (list along :nil))))
 	hit)
 
+(defun walker-seen? (from to)
+	; (walker-seen? from to) -> :t | :nil
+	;is there nothing between a machine's eye and the walker, but what is
+	;small in the air, (aim-at)
+	(defq way (nums-sub to from) far (vec-length way) hit (aim-at from (nums-scale way (/ +double_1 (max +double_1 far))) :t))
+	(or (not hit) (>= (first hit) (- far +seen_near))))
+
+(defun posts-near (x z r)
+	; (posts-near x z r) -> ((x z) ...)
+	;where the trunks of the trees and the lamps' posts standing about a
+	;place on the ground are, (. wreck :posts)
+	(. wreck :posts (doubles x (+ (city-height plan x z) +double_2) z) r))
+
 (defun fire (&optional missile)
 	;a bolt, or a missile, from the next gun, at what is under the pointer,
 	;or the view's middle if it is off the picture, as far as a shot
-	;reaches; none while the walk is held, its clock stopped
-	(when (and walking aim_eye)
+	;reaches, a missile's aim past the small in the air, which will be gone
+	;from there as it comes, or at a machine met before that; none while
+	;the walk is held, its clock stopped, nor till its charge has enough
+	(defq seconds (/ (n2d (- (pii-time) began)) +second) charge (if missile missile_charge bolt_charge))
+	(when (and walking aim_eye (. charge :ready? seconds))
+		(. charge :spend seconds)
 		(bind '(across up) (ifn stick (list +double_0 +double_0)))
 		(defq way (vec-norm (nums-add aim_way (nums-add (nums-scale aim_right (* across aim_wide)) (nums-scale aim_up (* up +spread_y)))))
-			hit (aim-at aim_eye way)
+			hit (aim-at aim_eye way missile) mark (. units :aim aim_eye way (if hit (first hit) +aim_far)) hit (if mark (list (first mark) :nil) hit)
 			to (nums-add aim_eye (nums-scale way (if hit (first hit) +aim_far)))
 			from (nums-sub (nums-add aim_eye (nums-scale aim_right (* (n2d gun) +gun_out))) (nums-scale aim_up +gun_down)))
 		(setq gun (neg gun))
 		(bind '(vel took) (if missile (arc-to from to +missile_speed +missile_fall +missile_far) (arc-to from to +bolt_speed)))
-		(push bolts (list from vel (/ (n2d (- (pii-time) began)) +second) (n2d gun) to from vel took (if hit (second hit)) missile))
+		;a bolt at a machine goes on past it, to what is behind, if it has
+		;gone from there
+		(when (and mark (not missile))
+			(defq on (nums-scale vel (/ +double_1 +bolt_speed)))
+			(setq hit (aim-at from on) took (/ (if hit (first hit) +aim_far) +bolt_speed) to (nums-add from (nums-scale vel took))))
+		(push bolts (list from vel seconds (n2d gun) to from vel took (if hit (second hit)) missile :nil))
 		(cond
 			(missile (if (num? launch_sound) (audio-play-rpc launch_sound (* gun -60) +double_1)))
 			(beam_sounds (audio-play-rpc (elem-get beam_sounds (random (length beam_sounds))) (* gun -60) (const (n2d 0.6)))))))
@@ -1056,10 +1146,238 @@
 	(list (/ half (+ half far))
 		(if (> far +double_1) (/ (+ (* dx (cos body)) (* dz (sin body))) far) +double_0)))
 
-(defun hit-heard (sound to half)
-	;a hit's recording played from where it is, (heard-at)
+(defun hit-heard (sound to half &optional most)
+	;a hit's recording played from where it is, (heard-at), at most so loud
 	(bind '(loud pan) (heard-at to half))
-	(audio-play-rpc sound (n2i (* pan +hit_pan)) loud))
+	(audio-play-rpc sound (n2i (* pan +hit_pan)) (if most (* loud most) loud)))
+
+(defun tank-heard (unit seconds)
+	;a tank's tracks, the recording of them played over and over in a voice
+	;of its own: loud as it rolls, quiet as it turns where it stands,
+	;nothing as it waits, the further off the quieter
+	(when (>= seconds (ifn (get :heard_at unit) +double_0))
+		(bind '(heard pan) (heard-at (doubles (get :x unit) +double_0 (get :z unit)) +track_heard))
+		;by the square of how far off it is, and nothing far off, or all
+		;there are, far off, sound as one near
+		(defq off (/ (- +double_1 heard) heard) loud (/ (* +track_loud (ifn (get :rolling unit) +double_0)) (+ +double_1 (* off off)))
+			loud (if (< loud +track_least) +double_0 loud)
+			pan (n2i (* pan +hit_pan)) voice (get :voice unit) was (ifn (get :loud unit) +double_0))
+		(def unit :heard_at (+ seconds +track_every))
+		(cond
+			((not voice)
+				(and (> loud +double_0) (setq voice (audio-play-rpc track_sound pan loud)) (> voice 0)
+					(def unit :loud loud :voice voice :voiced seconds)))
+			;silent, its voice is let go of, for another sound
+			((<= loud +double_0) (audio-change-rpc voice -1) (def unit :voice :nil))
+			;told only of a change that is heard, or now and then, to know
+			;when it has ended, or been taken for a newer sound, all voices
+			;playing, as the one longest played is, and it starts again
+			((or (> (abs (- loud was)) (const (n2d 0.015))) (> (- seconds (ifn (get :voiced unit) +double_0)) +double_1/4))
+				(def unit :loud loud :voiced seconds)
+				(if (eql (audio-change-rpc voice 0 pan loud) -2) (def unit :voice :nil))))))
+
+(defun units-quiet ()
+	;their tracks' voices stopped
+	(if units (. units :each (lambda (unit)
+		(if (get :voice unit) (audio-change-rpc (get :voice unit) -1))
+		(def unit :voice :nil)))))
+
+(defun fireball (at foot big seconds)
+	; (fireball at foot big seconds)
+	;something gone off at a place, over its foot, a missile's at 1, so
+	;many times as big: its fire flung out, lighting all round, its smoke
+	(push flashes (list at seconds +burst_life (* +burst_bright big) +missile_colour))
+	(defq pieces (list) wide (* +smoke_big big))
+	(times (n2i (* (const (n2d +flare_specks)) big))
+		(defq way (rnd-way))
+		(push pieces (particle-piece (nums-add at (nums-scale way (* +flare_out big (rnd-unit)))) (nums-scale way (* +flare_fast big (rnd-unit)))
+			way +double_0 (* +flare_size big (+ +double_1/2 (rnd-unit))) seconds)))
+	(. flare :add 0 seconds pieces)
+	(dust-puffs (list (list foot wide (const (doubles +double_0 +double_4 +double_0)) :nil
+		(list (doubles wide wide wide) (quat-unity)))) seconds +double_0))
+
+(defun shards-throw (tone at seconds shards streaks &optional scale small)
+	; (shards-throw tone at seconds shards streaks [scale small])
+	;a shower of sparks, (sparks-throw), its shards a machine's paint
+	(defq own (some (lambda ((had of_it)) (if (eql had tone) of_it)) unit_shards))
+	(unless own (push unit_shards (list tone (setq own (Particles (list +mesh_shard +mesh_streak) +sparks_life)))))
+	(sparks-throw own at seconds shards streaks scale :nil small))
+
+(defun unit-hurt (unit power seconds)
+	;a machine hit by so many bolts' worth: it knows where the walker is;
+	;the last of it and it blows up, as big as it is, its pieces and shards
+	;of its metal flung about, fires where it stood,
+	;and one of its kind comes again later, (units-again)
+	(. pilots :shot units unit seconds)
+	(when (. unit :hit power)
+		(defq at (. unit :eye) foot (doubles (get :x unit) (+ (get :y unit) +double_2) (get :z unit)))
+		(++ units_down)
+		(push units_again (list (+ seconds +unit_again) (get :kind unit) (get :design unit) (get :squad unit)))
+		(if (get :voice unit) (audio-change-rpc (get :voice unit) -1))
+		(. units :burst unit seconds)
+		;as big as it is: its metal in shards, its fire and its smoke
+		(defq big (elem-get *unit_boom* (get :design unit)) many (lambda (n) (n2i (* (n2d n) big big))))
+		(shards-throw (tail-tone (. unit :tail)) at seconds (many (first +sparks_burst)) (many (second +sparks_burst)) big)
+		(fireball at foot big seconds)
+		(if burst_sounds (hit-heard (elem-get burst_sounds (random (length burst_sounds))) at +burst_heard))
+		;sparks of fire thrown out, each a fire where it lands
+		(times (n2i (* big +double_4))
+			(defq way (rnd-way))
+			(. fires :add at (rnd-between +fire_big +fire_bigger) (rnd-between +fire_long +fire_longer) seconds :nil
+				(doubles (* (first way) +spark_fast) (* (abs (second way)) +spark_up) (* (third way) +spark_fast))))))
+
+(defun bits-shatter (at reach seconds)
+	; (bits-shatter at reach seconds) -> count
+	;the pieces of machines blown up that are within reach of a place gone
+	;to shards of their metal, heard
+	(defq gone (. units :shatter at reach))
+	(each (lambda ((mid tone)) (shards-throw tone mid seconds +bit_shards 0 +double_1/2)) gone)
+	(and (nempty? gone) clang_sounds (hit-heard (elem-get clang_sounds (random (length clang_sounds))) at +clang_heard))
+	(length gone))
+
+(defun unit-struck (unit to way seconds &optional foe)
+	;a bolt met a machine: a shower of sparks off it, back the way the
+	;bolt came, a flash, heard, and it is the less for it
+	(sparks-throw sparks to seconds (first +sparks_bolt) (second +sparks_bolt) +double_1/2 (nums-scale way +double_-1) +sparks_small)
+	(push flashes (list to seconds +flash_life +flash_bright +spark_colour))
+	(if clang_sounds (hit-heard (elem-get clang_sounds (random (length clang_sounds))) to +clang_heard))
+	;one another's do them no harm
+	(unless foe (unit-hurt unit +double_1 seconds)))
+
+(defun unit-smokes (unit dt seconds)
+	;one hurt smokes, the more the worse it is
+	(and (not (get :hidden unit)) (> (defq hurt (- (n2d (get :hurt unit)) +hurt_smokes)) +double_0) (< (rnd-unit) (* dt hurt +hurt_rate))
+		(. smoke :add 0 seconds (list (particle-piece (. unit :eye)
+			(doubles (rnd-between +double_-1 +double_1) (rnd-between +double_2 +double_4) (rnd-between +double_-1 +double_1))
+			(rnd-way) +double_0 (* +hurt_puff (rnd-between +double_1/2 (const (n2d 1.5)))) seconds)))))
+
+(defun unit-stood (kind design squad pick &optional at near)
+	; (unit-stood kind design squad pick [at near]) -> (i j n)
+	;a machine stood at a junction, the best of some tried at random, by
+	;(pick), 0 to 1: near, a block or two from the walker, where it looks
+	;rather than behind it, and not in its sight; else no nearer the
+	;walker than it sees; a tank at one of the outer ones; or beside the
+	;last of its squad
+	(unless at
+		(defq far (max +unit_clear (pilot-sight design)) best :nil eye (doubles wx (+ (city-height plan wx wz) +eye_high) wz))
+		(times 40
+			(defq i (n2i (* (pick) (const (n2d (inc +blocks))))) j (n2i (* (pick) (const (n2d (inc +blocks)))))
+				dx (- (line-at i) wx) dz (- (line-at j) wz) off (sqrt (+ (* dx dx) (* dz dz))))
+			(when (or (nql kind :tank) (<= (min i j (- +blocks i) (- +blocks j)) 1))
+				(defq cost (if near
+					(+ (if (< off +unit_nearest) (const (n2d 5000)) (abs (- off +unit_by)))
+						(* +unit_behind (- +double_1 (/ (- (* dx (sin body)) (* dz (cos body))) (max off +double_1)))))
+					(max +double_0 (- far off))))
+				;is it in sight, asked only of one that would be the best
+				(and near (or (not best) (< cost (first best)))
+					(walker-seen? (doubles (line-at i) (+ (city-height plan (line-at i) (line-at j)) +double_6) (line-at j)) eye)
+					(setq cost (+ cost (const (n2d 2000)))))
+				(if (or (not best) (< cost (first best))) (setq best (list cost i j)))))
+		(setq at (list (second best) (third best) 0)))
+	(bind '(i j n) at)
+	;a few meshes of each design do for all
+	(defq unit (. units :add kind (+ 101 (% (length (get :all units)) 3)) (+ (line-at i) (* (n2d n) +double_9)) (line-at j) (* (pick) +double_2pi) design squad))
+	(when (eql kind :tank)
+		(def unit :to (list i j))
+		(. pilots :next unit))
+	(list i j (inc n)))
+
+(defun walker-met (from way far)
+	; (walker-met from way far) -> :nil | along
+	;how far along a way the walker is met, before far
+	(defq y (city-height plan wx wz))
+	(ray-box from way (doubles (- wx +walker_out) y (- wz +walker_out)) (doubles (+ wx +walker_out) (+ y +eye_high +walker_over) (+ wz +walker_out)) far))
+
+(defun walker-falls (seconds)
+	;the walker's armour gone: it blows up, and stands again at a junction
+	;as far from the machines as any of those tried, its armour whole
+	(defq at (doubles wx (+ (city-height plan wx wz) +double_7) wz) best :nil tries 0)
+	(++ falls)
+	(sparks-throw sparks at seconds (first +sparks_burst) (second +sparks_burst))
+	(fireball at at +double_1 seconds)
+	(if burst_sounds (audio-play-rpc (elem-get burst_sounds (random (length burst_sounds))) 0 +double_1))
+	(while (and (< (++ tries) 40) (or (not best) (< (first best) +fall_clear)))
+		(defq i (inc (random (dec +blocks))) j (inc (random (dec +blocks))) x (line-at i) z (line-at j) near (const (n2d 10000)))
+		(. units :each (# (setq near (min near (vec-length (doubles (- (get :x %0) x) (- (get :z %0) z)))))))
+		(if (or (not best) (> near (first best))) (setq best (list near i j))))
+	(place-start (rest best))
+	(setq armour +armour_full bolts (filter (# (not (last %0))) bolts))
+	;none knows where it is now
+	(. units :each (# (def %0 :clue :nil :seen_at :nil :route '() :way_asked :nil))))
+
+(defun walker-hurt (power at seconds)
+	; (walker-hurt power at seconds)
+	;the walker hit at a place, by so many of its own bolts' worth: felt,
+	;heard from that side, a red flash, sparks off it, and its armour the
+	;less for it
+	(setq armour (max +double_0 (- armour power)) struck_by (min +double_6 (+ power (if (< (- seconds struck_at) +struck_for) (* struck_by +double_1/2) +double_0))) struck_at seconds)
+	(push flashes (list at seconds +flash_life +flash_bright +foe_colour))
+	(sparks-throw sparks at seconds 0 8 +double_1/2 :nil +sparks_small)
+	(bind '(& pan) (heard-at at))
+	(if clang_sounds (audio-play-rpc (elem-get clang_sounds (random (length clang_sounds))) (n2i (* pan +hit_pan)) +struck_loud)))
+
+(defun unit-fires (unit seconds)
+	;a machine fires, if it is to, (gun-due), at the walker or close by it,
+	;where its gun points, (gun-shot), unless one of its own is in the way
+	(when (defq what (gun-due unit seconds))
+		(bind '(from at) (gun-shot unit what))
+		(defq missile (eql what :missile) pace (if missile +missile_speed +foe_speed) way (vec-norm (nums-sub at from)))
+		(unless (. units :aim from way (vec-dist from at) unit)
+			(defq design (get :design unit) best :nil to at
+				foe (if missile (push (list unit) (second (elem-get *gun_missiles* design)) (third (elem-get *gun_missiles* design))) (list unit (elem-get (elem-get *gun_bolts* design) 3) +double_0)))
+			(bind '(vel took) (if missile (arc-to from at pace +missile_fall +missile_far) (arc-to from at pace)))
+			;a bolt goes on to what is behind
+			(unless missile
+				(defq hit (aim-at from way) took (/ (if hit (first hit) +aim_far) pace) to (nums-add from (nums-scale vel took)) best (if hit (second hit))))
+			(push bolts (list from vel seconds (if (> (rnd-unit) +double_1/2) +double_1 +double_-1) to from vel took best missile foe))
+			(if missile
+				(if (num? launch_sound) (hit-heard launch_sound from +foe_heard))
+				(if beam_sounds (hit-heard (elem-get beam_sounds (random (length beam_sounds))) from +foe_heard +foe_loud))))))
+
+(defun units-step (dt seconds)
+	;the machines on by a frame, each as its pilot drives it; a mech's foot
+	;heard as it comes down, and what it or a tank goes over crushed; a
+	;tank's tracks heard
+	(defq ground (lambda (x z) (ground-stood plan x z)) at (doubles wx (+ (ground wx wz) +seen_high) wz)
+		vel (doubles (* speed (sin legs)) +double_0 (neg (* speed (cos legs)))))
+	(. pilots :walker units wx (+ (ground wx wz) +seen_high) wz)
+	(. pilots :hunt units seconds body)
+	(. units :each (lambda (unit)
+		(bind '(want yaw aim tilt) (. pilots :drive units unit seconds))
+		;its gun laid on where its next shot goes
+		(if (defq laid (gun-aim unit at vel body seconds +foe_speed +missile_speed)) (setq aim (first laid) tilt (second laid)))
+		(defq ux (get :x unit) uz (get :z unit) dx (- ux wx) dz (- uz wz) far (sqrt (+ (* dx dx) (* dz dz)))
+			;one so near is always posed, for its shadow and its steps, and one
+			;further off if it is ahead
+			hidden (nor (< far +unit_near) (and (< far +unit_far) (> (- (* dx (sin body)) (* dz (cos body))) (* far +double_1/2))))
+			landed (. unit :step dt want yaw aim tilt ground hidden))
+		(cond
+			(landed
+				(bind '(side at) landed)
+				(. wreck :crush (nums-add at (const (doubles +double_0 +double_1 +double_0))) +unit_crush)
+				(. fires :douse at +fire_stamped)
+				;a brawler goes through trees and lamps, felling them
+				(if (= (get :design unit) 2) (. wreck :fell (nums-add at (const (doubles +double_0 +double_2 +double_0))) +unit_fells
+					(doubles (sin (get :yaw unit)) +double_0 (neg (cos (get :yaw unit))))))
+				(if step_sounds (hit-heard (elem-get step_sounds side) at (elem-get *unit_carry* (get :design unit)) +unit_steps)))
+			((eql (get :kind unit) :tank)
+				(when (> (- (get :gone unit) (ifn (get :crushed unit) +double_0)) +double_2)
+					(def unit :crushed (get :gone unit))
+					(. wreck :crush (doubles (+ ux (* +double_3 (sin (get :yaw unit)))) (+ (ground ux uz) +double_1) (- uz (* +double_3 (cos (get :yaw unit))))) +double_2))
+				(if (num? track_sound) (tank-heard unit seconds))))))
+	(. units :each (# (unit-smokes %0 dt seconds)))
+	(. units :each (# (unit-fires %0 seconds)))
+	(if (> (- seconds struck_at) +armour_rest) (setq armour (min +armour_full (+ armour (* +armour_mend dt)))))
+	(and walker_mortal (<= armour +double_0) (walker-falls seconds))
+	(. units :meet dt wx wz)
+	;the pieces of those blown up, dust once they have lain a while; and
+	;those of their kind that come again
+	(dust-puffs (map (# (list %0 +double_2 (const (doubles +double_0 +double_1 +double_0)) :nil :nil)) (. units :fall dt seconds ground)) seconds +double_0)
+	(when (and (nempty? units_again) (>= seconds (first (first units_again))))
+		(bind '(& kind design squad) (first units_again))
+		(setq units_again (rest units_again))
+		(unit-stood kind design squad rnd-unit :nil :t))
+	(. units :place))
 
 (defun building-crash ()
 	;the buildings crashing: what crashed since the last grain, meeting
@@ -1191,27 +1509,43 @@
 			(push tree_shots (list k to quiet reaches)))
 		((blast-at to quiet reaches))))
 
-(defun missile-hit (to best seconds)
+(defun missile-hit (to best seconds &optional foe)
 	;a missile come to where it was aimed, or met something: its fire flung
 	;out, lighting all round, its smoke, heard, and its blast, (hit-at)
 	(if (num? boom_sound) (hit-heard boom_sound to +missile_heard))
-	(push flashes (list to seconds +burst_life +burst_bright +missile_colour))
-	(defq pieces (list))
-	(times +flare_specks
-		(defq way (rnd-way))
-		(push pieces (particle-piece (nums-add to (nums-scale way (* +flare_out (rnd-unit)))) (nums-scale way (* +flare_fast (rnd-unit)))
-			way +double_0 (* +flare_size (+ +double_1/2 (rnd-unit))) seconds)))
-	(. flare :add 0 seconds pieces)
-	(dust-puffs (list (list to +smoke_big (const (doubles +double_0 +double_4 +double_0)) :nil
-		(list (const (doubles +smoke_big +smoke_big +smoke_big)) (quat-unity)))) seconds +double_0)
-	(hit-at to best :nil +missile_reach))
+	(unless foe (. pilots :heard units (first to) (third to) +missile_told seconds))
+	(fireball to to +double_1 seconds)
+	(defq reach (if foe (third foe) +missile_reach))
+	(if foe
+		;a machine's: the walker, if it reaches it, the nearer the more
+		(when (< (defq far (max +double_0 (- (vec-dist to (doubles wx (max (city-height plan wx wz) (min (second to) (+ (city-height plan wx wz) +eye_high))) wz)) +walker_out))) reach)
+			(walker-hurt (* (second foe) (- +double_1 (* (const (n2d 0.67)) (/ far reach)))) to seconds))
+		;the machines it reaches, the nearer the more of it each takes
+		(each (lambda ((share unit)) (unit-hurt unit (* share +missile_power) seconds)
+				(shards-throw (tail-tone (. unit :tail)) (. unit :eye) seconds (first +sparks_hit) (second +sparks_hit) :nil +sparks_small))
+			(. units :near to reach)))
+	(bits-shatter to reach seconds)
+	(if (or (not foe) (gun-breaks (first foe))) (hit-at to best :nil reach)))
 
-(defun bolt-hit (to best seconds)
+(defun miss-seen? (to)
+	; (miss-seen? to) -> :t | :nil
+	;can a machine's bolt landing at a place be seen: near enough, in the
+	;view, and nothing in between, the dearest asked last
+	(and aim_eye (< (vec-dist to aim_eye) +foe_seen) (dust-seen? to +double_2 (view-spread +spread_y (first size) (second size)))
+		(walker-seen? aim_eye to)))
+
+(defun bolt-hit (to best seconds &optional foe)
 	;a bolt come to where it was aimed, heard, a flash, and a blast there,
-	;(hit-at)
+	;(hit-at); a machine's only sparks, back the way it came, and is but
+	;heard if it can not be seen, (miss-seen?), as most are past the walker
 	(if shot_sounds (hit-heard (elem-get shot_sounds (random (length shot_sounds))) to +bolt_heard))
-	(push flashes (list to seconds +flash_life +flash_bright +bolt_colour))
-	(hit-at to best))
+	(unless foe (. pilots :heard units (first to) (third to) +bolt_told seconds))
+	(when (or (not foe) (miss-seen? to))
+		(push flashes (list to seconds +flash_life +flash_bright (if foe +foe_colour +bolt_colour)))
+		(if foe
+			(sparks-throw sparks to seconds (first +sparks_bolt) (second +sparks_bolt) +double_1/2
+				(vec-norm (nums-sub (. (first foe) :eye) to)) +sparks_small)
+			(hit-at to best))))
 
 (defun walk-crash (seconds)
 	;a tree ahead of the walker pushed over, (. wreck :fell); what stands
@@ -1232,8 +1566,47 @@
 			(setq crash_met seconds)
 			(when (> (- seconds crash_at) +crash_every)
 				(setq crash_at seconds)
+				(. pilots :heard units wx wz +crash_told seconds)
 				(defq out (if (< speed +double_0) (neg +crash_reach) +crash_reach))
 				(hit-at (doubles (+ (first at) (* gx out)) (second at) (+ (third at) (* gz out))) (if (list? met) met) :t)))))
+
+(defun way-ask (num x0 z0 x1 z1)
+	;the way from one place to another asked of the farm of ways, two
+	;children with nothing else to do, so it is never behind a building
+	(unless way_jobs
+		(setq way_jobs (Jobs (cat *app_root* "way_child.lisp") (elem-get select +select_way_task)
+			(elem-get select +select_way_reply) '(2 2 0) :t)))
+	(. way_jobs :add (list (cat (setf-> (str-alloc +way_job_size) (+way_job_seed seed) (+way_job_num num))
+		(doubles-str (doubles x0 z0 x1 z1))
+		(if (nempty? broken) (doubles-str (apply (const doubles) (map (# (n2d (first %0))) broken))) "")))))
+
+(defun way-come (msg)
+	;one found, its machine's
+	(when (and way_jobs (. way_jobs :answered msg))
+		(defq way (push (doubles) (slice msg +way_reply_data -1)))
+		(. pilots :came units (getf msg +way_reply_num) (partition way 2))))
+
+(defun units-set ()
+	;the city's machines, stood at junctions about the walker, once it is
+	;where it starts, and their pilots
+	(units-quiet)
+	;no way asked for the last ones comes to these
+	(when way_jobs
+		(elem-set select +select_way_reply (mail-mbox))
+		(. way_jobs :reply_to (elem-get select +select_way_reply)))
+	(if units (. units :empty) (setq units (Units render +unit_meshes (first unit_files))))
+	(setq pilots (Pilots (Walls plan (# (first (block-masses %0)))) (const way-ask) (const walker-seen?) (const posts-near)))
+	;as many of each as +unit_crowd says, at random by the seed,
+	;(unit-stood), the scouts in squads side by side
+	(defq n 0 squads 0 picks (rnd-picks (+ seed 101) 2048) pick (# (elem-get picks (setq n (% (inc n) (length picks))))))
+	(setq units_again (list))
+	(each (lambda ((kind design many))
+			(times many
+				;every other one near
+				(defq which (!) squad (if (= design 0) (++ squads)) at :nil)
+				(times (if squad (+ 2 (n2i (* (pick) +double_2))) 1)
+					(setq at (unit-stood kind design squad pick at (odd? which))))))
+		+unit_crowd))
 
 (defun foot-crush ()
 	;the foot just come down crushing the rubble under it, (. wreck :crush),
@@ -1247,46 +1620,68 @@
 		(audio-play-rpc (elem-get crush_sounds (random (length crush_sounds)))
 			(if (odd? step_said) (neg +step_pan) +step_pan) (min +crush_most (+ +crush_loud (* +crush_more (n2d n)))))))
 
-(defun guns-fire (seconds)
-	;the next bolt if the button is held, or was clicked, or space held, and
-	;it is +fire_every since the last
-	(when (and (or firing fire_asked (find +sc_space held)) (>= (- seconds fired_at) +fire_every))
-		(setq fired_at seconds fire_asked :nil)
+(defun guns-fire (seconds dt)
+	;the charges on by dt, and the next bolt if the button is held, or was
+	;clicked, or space held, once there is the charge for it
+	(. bolt_charge :step seconds dt)
+	(. missile_charge :step seconds dt)
+	(when (and (or firing fire_asked (find +sc_space held)) (. bolt_charge :ready? seconds))
+		(setq fire_asked :nil)
 		(fire)))
 
 (defun bolts-fly (seconds dt)
 	;the bolts and missiles flown on, straight or on an arc, never steered:
 	;each lands where it was aimed, unless it meets something on the way, a
-	;live building's part, one falling too, looked for from where it was a
-	;frame before; a missile's trail left behind its tail, (arc-trail)
-	(defq puffs (list))
+	;live building's part, one falling too, a machine, or a piece of one
+	;blown up, looked for from where it was a frame before; a missile's
+	;trail left behind its tail, (arc-trail); a machine's the same, but
+	;that it may meet the walker, and does no other machine harm
 	(setq bolts (filter (lambda (bolt)
-			(bind '(was & born & to from vel0 took best missile) bolt)
+			(bind '(was & born & to from vel0 took best missile foe) bolt)
 			(defq pull (if missile +missile_fall) t (min took (- seconds born)) at (arc-at from vel0 pull t) gone (vec-dist at was)
-				way (if (> gone +double_0) (nums-scale (nums-sub at was) (/ +double_1 gone))) met (if way (. wreck :aim was way gone)))
+				way (if (> gone +double_0) (nums-scale (nums-sub at was) (/ +double_1 gone))) met (if way (. wreck :aim was way gone))
+				;a machine's own shot is past it, and may meet the walker
+				struck (if way (. units :aim was way (if met (first met) gone) (if foe (first foe))))
+				on_me (and foe way (walker-met was way (if struck (first struck) (if met (first met) gone))))
+				;or a piece of one blown up, nearer
+				bit (if way (. units :aim_bit was way (if struck (first struck) (if met (first met) gone)))))
 			(elem-set bolt 0 at) (elem-set bolt 1 (arc-vel vel0 pull t))
 			(cond
+				(on_me
+					(setq to (nums-add was (nums-scale way on_me)))
+					(if missile (missile-hit to :nil seconds foe) (walker-hurt (second foe) to seconds))
+					:nil)
+				(bit
+					(setq to (nums-add was (nums-scale way (first bit))))
+					(if missile (missile-hit to :nil seconds foe) (bits-shatter (bit-middle (second bit)) +double_1/10 seconds))
+					:nil)
+				(struck
+					(setq to (nums-add was (nums-scale way (first struck))))
+					(if missile (missile-hit to :nil seconds foe) (unit-struck (second struck) to way seconds foe))
+					:nil)
 				((or met (>= t took))
 					(if met (setq to (nums-add was (nums-scale way (first met))) best (second met)))
-					(if missile (missile-hit to best seconds) (bolt-hit to best seconds))
+					(if missile (missile-hit to best seconds foe) (bolt-hit to best seconds foe))
 					:nil)
-				(missile (setq puffs (cat puffs (arc-trail from vel0 pull t dt seconds +missile_long +trail_apart +trail_specks +trail_size))))
+				(missile
+					(. trail :add 0 seconds (arc-trail from vel0 pull t dt seconds +missile_long +trail_apart +trail_specks +trail_size))
+					:t)
 				(:t)))
 		bolts)
-		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes))
-	(if (nempty? puffs) (. trail :add 0 seconds puffs)))
+		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes)))
 
 (defun bolts-draws (view eye pixel seconds)
 	; (bolts-draws view eye pixel seconds) -> draws
 	;the bolts and missiles in flight, each spinning its gun's way, a bolt
-	;no longer than it has come
-	(map (lambda ((at vel born turn & from & & & missile))
+	;no longer than it has come; white hot at their heads, the walker's
+	;missiles, seen from behind, at their motors
+	(map (lambda ((at vel born turn & from & & & missile foe))
 			(defq way (vec-norm vel) angle (* turn (- seconds born)))
 			(if missile
-				(bolt-draw +mesh_missile view eye at way +missile_wide +missile_long +missile_colour +bolt_reversed_files
-					(* angle +missile_spin) +double_-1)
-				(bolt-draw +mesh_bolt view eye at way (max +bolt_wide (* (vec-dist at eye) pixel +bolt_pixels))
-					(max +double_1/10 (min +bolt_long (vec-dist at from))) +bolt_colour +bolt_reversed_files (* angle +bolt_spin))))
+				(bolt-draw +mesh_missile view eye at way +missile_wide +missile_long (if foe +foe_missile +missile_colour) +bolt_reversed_files
+					(* angle +missile_spin) (if foe +double_1 +double_-1))
+				(bolt-draw +mesh_bolt view eye at way (max (if foe (elem-get *gun_widths* (get :design (first foe))) +bolt_wide) (* (vec-dist at eye) pixel (if foe +foe_pixels +bolt_pixels)))
+					(max +double_1/10 (min (if foe +foe_long +bolt_long) (vec-dist at from))) (if foe +foe_colour +bolt_colour) +bolt_reversed_files (* angle +bolt_spin))))
 		bolts))
 
 (defun bolts-lights (eye seconds)
@@ -1296,13 +1691,29 @@
 	;nearest fires with what is left of the eight
 	(defq near (lambda (lights) (lights-near lights (min 4 (length lights)))))
 	(lights-vals (lights-near (cat
-		(defq quick (cat (near (map (lambda ((at vel & & & & & & & missile))
+		(defq quick (cat (near (map (lambda ((at vel & & & & & & & missile foe))
 				(if missile
-					(light-of eye (nums-sub at (nums-scale (vec-norm vel) +missile_long)) +missile_bright +missile_colour)
-					(light-of eye at +bolt_bright +bolt_colour))) bolts))
+					(light-of eye (nums-sub at (nums-scale (vec-norm vel) +missile_long)) +missile_bright (if foe +foe_missile +missile_colour))
+					(light-of eye at +bolt_bright (if foe +foe_colour +bolt_colour)))) bolts))
 			(near (map (lambda ((at born life bright colour))
 				(light-of eye at (* bright (- +double_1 (/ (- seconds born) life))) colour)) flashes))))
 		(lights-near (. fires :lights seconds eye +fire_bright +fire_far) (- 8 (length quick)))) 8)))
+
+(defun units-beacons (eye seconds)
+	; (units-beacons eye seconds) -> ((name val) ...)
+	;the beacons, lib/gpu/lights.inc, on by day and night: the walker's own,
+	;white, turning over its cockpit as theirs do, and the three mechs'
+	;nearest
+	(defq out (list) a (* seconds +own_spin))
+	(. units :each (lambda (unit)
+		(when (defq lamp (. unit :beacon))
+			(defq held (get :was_sure unit))
+			(push out (push (light-of eye (first lamp) (if held +beacon_held +beacon_bright)
+					(nums-scale (vec-norm (second lamp)) (elem-get *beacon_reach* (get :design unit))))
+				(if held +seen_colour +scan_colour))))))
+	(beacons-vals (cat (list (push (light-of eye (nums-add eye +own_lamp) +own_bright
+			(nums-scale (vec-norm (doubles (sin a) +double_-1/4 (neg (cos a)))) +own_reach)) +own_colour))
+		(lights-near out 3))))
 
 (defun smooth-fit (now)
 	; (smooth-fit now) -> num
@@ -1329,13 +1740,14 @@
 	(if walking (walk-crash seconds))
 	(walk dt seconds)
 	(if (= fell_at seconds) (foot-crush))
+	(units-step dt seconds)
 	(day-now seconds)
 	;the near buildings' leaves
 	(leaf-update)
 	;the bolts in flight, first, as one that hits makes a building live,
 	;then what is shot down moved on and its instances made, so a building
 	;broken is drawn of its sub-objects the frame it is let go
-	(guns-fire seconds)
+	(guns-fire seconds dt)
 	(bolts-fly seconds dt)
 	(.-> wreck (:step dt seconds) (:batches))
 	(fires-burn seconds dt)
@@ -1363,7 +1775,7 @@
 		side (* +sway (sin (* pace_at +double_pi)))
 		eye (doubles (+ wx (* (cos legs) side)) (- (+ (city-height plan wx wz) +eye_high) (* +dip (- +double_1 foot) (min +double_1 (/ (abs speed) +double_2))))
 			(+ wz (* (sin legs) side)))
-		lp (- pitch jolt) clp (cos lp)
+		lp (+ (- pitch jolt) (* +struck_jolt struck_by (max +double_0 (- +double_1 (/ (- seconds struck_at) +struck_for))))) clp (cos lp)
 		forward (doubles (* (sin body) clp) (sin lp) (neg (* (cos body) clp)))
 		right (vec-norm (doubles (neg (third forward)) +double_0 (first forward)))
 		up (vec-cross-3d right forward)
@@ -1388,6 +1800,7 @@
 		vvals (cat vvals svals)
 		bvals (cat (list (list 'lens view) (list 'eye eye) (list 'hole hole)) svals)
 		wvals (cat (list (list 'lens view) (list 'eye eye)) svals)
+		lamps_on (max +double_0 (min +double_1 (* (- night +lamps_from) +lamps_rise)))
 		pvals (cat (list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'haze haze)
 			(list 'eye eye) (list 'pixel pixel) (list 'night night)
 			(list 'sun_on (if sun_drawn +double_1 +double_0))
@@ -1395,9 +1808,9 @@
 			(list 'near_texels (n2d +near_texels)) (list 'near_bias (/ (* +bias_texels +near_size) (* (n2d +near_texels) +near_deep)))
 			(list 'close_texels (n2d +close_texels)) (list 'close_bias (/ (* +bias_texels +close_size) (* (n2d +close_texels) +close_deep)))
 			;the ground's waves, and the street lamps, on as the light goes
-			(list 'waves waves) (list 'lamps_on (max +double_0 (min +double_1 (* (- night +lamps_from) +lamps_rise)))))
-			;and what is fired and goes off
-			(bolts-lights eye seconds))
+			(list 'waves waves) (list 'lamps_on lamps_on))
+			;and what is fired and goes off, and the mechs' beacons
+			(bolts-lights eye seconds) (units-beacons eye seconds))
 		draws (list))
 	;the pictures of the ground and the buildings: the light's maps and
 	;the city's, for the lamps and what the glass sees
@@ -1420,11 +1833,15 @@
 		built)
 	;the buildings of the blocks round as objects, their leaves
 	(setq draws (cat draws (leaf-draws wvals pvals pics leaf_files sides eye)
-		(tree-draws wvals pvals pics leaf_files sides eye)))
+		(tree-draws wvals pvals pics leaf_files sides eye)
+		(. units :draws wvals pvals pics unit_files)))
 	;what is shot down, its lights out, and where a shot goes
 	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files))
 		aim_eye eye aim_way forward aim_right right aim_up up aim_wide spread_x)
-	(setq draws (cat draws (bolts-draws view eye pixel seconds)))
+	(setq draws (cat draws (bolts-draws view eye pixel seconds)
+		;the guns' gauges, the bolts' from the left, the missiles' the right
+		(charge-bars (list (get :level bolt_charge) (get :level missile_charge)) +mesh_bar +bar_reversed_files
+			view eye right up forward pixel spread_x +spread_y +bar_at)))
 	;what is seen through, the dust, over what is behind it, so after the
 	;sky: it hides nothing, and a sky drawn after it would cover it
 	(defq spot_vals (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +dust_pixels))
@@ -1437,6 +1854,11 @@
 		;the fires burning, the missiles' fire and trails, over it
 		(. embers :draws seconds dvals (list (list 'hot +ember_colour) (list 'most +double_1)) '() +trail_reversed_files)
 		(. fires :draws seconds view eye +fire_reversed_files)
+		;the sparks, and the shards of each paint
+		(apply (const cat) (map (lambda ((tone of_it))
+				(. of_it :draws seconds (cat spot_vals (list (list 'gravity +spark_fall) (list 'pixels +spark_pixels) (list 'long (const (* +spark_long +sparks_small)))))
+					(list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'eye eye) (list 'tone tone) (list 'hot +spark_colour)) '() +sparks_files))
+			(cat (list (list +shard_tone sparks)) unit_shards)))
 		(. flare :draws seconds dvals (list (list 'hot +missile_colour) (list 'most +flare_hide)) '() +trail_reversed_files)
 		(. trail :draws seconds dvals (list (list 'hot +trail_colour) (list 'most +trail_hide)) '() +trail_reversed_files)))
 	(def render :clear (argb haze))
@@ -1574,9 +1996,13 @@
 		beam_sounds (if (every (const num?) beam_sounds) beam_sounds)
 		shot_sounds (map (const audio-add-rpc) +shot_files)
 		shot_sounds (if (every (const num?) shot_sounds) shot_sounds)
+		clang_sounds (map (const audio-add-rpc) +clang_files)
+		clang_sounds (if (every (const num?) clang_sounds) clang_sounds)
+		burst_sounds (map (const audio-add-rpc) +burst_files)
+		burst_sounds (if (every (const num?) burst_sounds) burst_sounds)
 		rubble (Grains +rubble_file +rubble_rate +rubble_peak)
 		thud_sound (audio-add-rpc +thud_file)
-		launch_sound (audio-add-rpc +launch_file) boom_sound (audio-add-rpc +boom_file)
+		track_sound (audio-add-rpc +track_file) launch_sound (audio-add-rpc +launch_file) boom_sound (audio-add-rpc +boom_file)
 		crush_sounds (map (const audio-add-rpc) +crush_files)
 		crush_sounds (if (every (const num?) crush_sounds) crush_sounds))
 	(def render :clear +argb_black)
@@ -1586,9 +2012,13 @@
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
 	(. render :mesh +mesh_dust (particle-speck-mesh) +particle_reversed_vertex)
+	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)
+	(. render :mesh +mesh_streak (particle-streak-mesh) +particle_reversed_vertex)
 	(. render :mesh +mesh_fire (particle-speck-mesh) (first +fire_reversed_files))
 	(. render :mesh +mesh_bolt (bolt-verts +bolt_sides) (first +bolt_reversed_files))
 	(. render :mesh +mesh_missile (missile-verts) (first +bolt_reversed_files))
+	(. render :mesh +mesh_bar (bolt-verts) (first +bar_reversed_files))
+	(setq sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life))
 	(setq smoke (Particles (list +mesh_dust) +smoke_life) embers (Particles (list +mesh_dust) +ember_life) trail (Particles (list +mesh_dust) +trail_life) flare (Particles (list +mesh_dust) +flare_life))
 	(setq dust (Particles (list +mesh_dust) +dust_life) leaf_dust (Particles (list +mesh_dust) +dust_life))
 	(setq sun_blank (shader-strip-picture (.-> (Canvas 1 1 1) (:fill +argb_black) (:swap +swap_write))))
@@ -1612,6 +2042,7 @@
 		(setq wx (/ (n2d x) +thousand) wz (/ (n2d z) +thousand)
 			legs (/ (n2d l) +thousand) body (/ (n2d b) +thousand) pitch (/ (n2d p) +thousand)
 			auto_from :nil auto_to (list i j)))
+	(units-set)
 	(jobs-order)
 	(setq walking (. *config* :find :walking))
 	(walk-show)
@@ -1638,6 +2069,8 @@
 			((. music :mail idx msg))
 			((= idx +select_task)
 				(if jobs (. jobs :launched msg)))
+			((= idx +select_way_task) (if way_jobs (. way_jobs :launched msg)))
+			((= idx +select_way_reply) (way-come msg))
 			((= idx +select_reply)
 				;a tile made, its mesh given to the render and drawn from the next
 				;frame; the rest put in order again. Those of a city before come to
@@ -1677,6 +2110,7 @@
 						(when (nempty? (rnd-name-key typed))
 							(city-set typed)
 							(place-start)
+							(units-set)
 							(jobs-order)))
 					((= id +event_walk)
 						;held or let go, and the place kept at once
@@ -1758,18 +2192,26 @@
 							(str (n2i (abs speed))) " m/s, " (. render :how) ", effects " (str (. (. ladder :cpu) :rung))
 							(if (< made (const (* 2 +tiles +tiles))) (cat ", " (str made) " of " (str (const (* 2 +tiles +tiles))) " made") "")
 							(sub-frames-status render (min sub_frames smooth_most))
+							", armour " (str (n2i (ceil (/ (* (max +double_0 armour) (const (n2d 100))) +armour_full)))) "%"
+							(if (> units_down 0) (cat ", " (str units_down) " down") "")
+							(if (> falls 0) (cat ", fallen " (str falls)) "")
 							(if (defq song (. music :title)) (cat ", " song) "")))
 					(setq frames 0 since now)
-					(if jobs (. jobs :refresh 30000000))))))
+					(if jobs (. jobs :refresh 30000000))
+					(if way_jobs (. way_jobs :refresh 3000000))))))
 	(config-save)
+	(units-quiet)
 	(if step_sounds (each (const audio-remove-rpc) step_sounds))
 	(if shot_sounds (each (const audio-remove-rpc) shot_sounds))
+	(if clang_sounds (each (const audio-remove-rpc) clang_sounds))
+	(if burst_sounds (each (const audio-remove-rpc) burst_sounds))
 	(. rubble :close)
 	(if crush_sounds (each (const audio-remove-rpc) crush_sounds))
-	(each (# (if (num? %0) (audio-remove-rpc %0))) (list thud_sound launch_sound boom_sound))
+	(each (# (if (num? %0) (audio-remove-rpc %0))) (list thud_sound launch_sound boom_sound track_sound))
 	(if beam_sounds (each (const audio-remove-rpc) beam_sounds))
 	(. music :stop)
 	(if jobs (. jobs :close))
+	(if way_jobs (. way_jobs :close))
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

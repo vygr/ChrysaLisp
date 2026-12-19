@@ -1,0 +1,82 @@
+# Bones and Walks
+
+`lib/rig/` is the joints of a machine and its walk: `bones.inc`, a skeleton
+and one machine's pose of it, and `gait.inc`, the steps of one on two legs.
+Armour's mechs and tanks are made of them, `docs/apps/armour.md`.
+
+What is drawn is rigid, a mesh a bone, its places from the bone's joint, so
+nothing is skinned: a bone is an instance of its mesh, and a limb shot off is
+an instance less.
+
+In a bone's own frame x is right, y up and minus z ahead, as a view's is, and
+a limb goes down from its joint, minus y along it.
+
+```lisp
+(import "lib/rig/bones.inc")
+(defq bones (bones-make (list
+		(list :hull :nil (doubles +double_0 +double_0 +double_0))
+		(list :turret :hull (doubles +double_0 +double_2 +double_0))
+		(list :gun :turret (doubles +double_0 +double_1 +double_-1))))
+	rig (Rig bones))
+(. rig :turn :turret (quat-axis-angle +rig_up +double_hpi))
+(. rig :pose (doubles +double_5 +double_0 +double_5) (quat-unity))
+(print "the muzzle is at " (. rig :place :gun (doubles +double_0 +double_0 +double_-4)))
+```
+
+## Bones
+
+*	`(bones-make ((name parent at) ...)) -> bones`, a skeleton, shared by
+	every machine of its kind: each bone's name, the one it is joined to,
+	which comes before it, `:nil` the first's, and where on that one its
+	joint is.
+
+*	`(Rig bones) -> rig`, one machine's.
+
+*	`(. rig :turn name turn) -> rig`, a bone's turn from how its parent is
+	turned, a quaternion. `+rig_right`, `+rig_up` and `+rig_back` are the axes
+	to turn about: nodding up, turning left and leaning left.
+
+*	`(. rig :pose at turn) -> rig`, the first bone at a place and turned so,
+	and all the rest from it. What is asked of it after is as it was posed.
+
+*	`(. rig :reach upper lower to way [end]) -> place`, two bones, a thigh and
+	a shin, reaching for a place, their joint bent toward `way`, as far as
+	they are long: the foot where the ground is, not where a turn leaves it.
+	`(limb-reach)` and `(limb-turn)` are its sums, for a limb of no rig.
+
+*	`(. rig :place name [at]) -> doubles`, where a place on a bone is in the
+	world, its joint if not said, a muzzle, a lamp; `(. rig :way name)`, the
+	way it faces.
+
+*	`(. rig :off name) -> ((name at turn) ...)`, a bone shot off, and all
+	joined on by it, as they were; `(. rig :on? name)`.
+
+*	`(. rig :each (lambda (name at turn) ...)) -> rig`, each bone still on, to
+	draw.
+
+## The Walk
+
+*	`(Gait apart stride lift high) -> gait`, feet so far either side of the
+	middle, steps of `stride`, each foot lifted so high, the hips so high over
+	them.
+
+*	`(. gait :stand x z yaw ground)`, both feet set down under a body there.
+	`(ground x z) -> y` is the app's, so feet come down on what is there,
+	rubble too.
+
+*	`(. gait :step x z yaw speed dt ground) -> :nil | (side at)`, the walk on
+	by `dt`, its body now there, facing so and going so fast: the foot that
+	came down in it, if one did, for its sound and its mark. One foot is on its
+	way while the other stands, over to where the body will be half a stride
+	past as it lands, and how far it has come is how far the body has, so a
+	foot that stands never slides, whatever the speed. Turned where it stands,
+	it steps round.
+
+*	`(. gait :feet) -> ((at yaw up) (at yaw up))`, the left and the right, what
+	the legs reach for.
+
+*	`(. gait :hips x z) -> (at lean)`, the hips riding on the feet, dipping as
+	each comes down and leaning over the one that stands.
+
+`tests/rig/test_rig.lisp` holds a leg's bones to their length and a walk's
+feet to the ground.

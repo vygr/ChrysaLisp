@@ -64,8 +64,9 @@
 ;many times as far, how many at most at a time, (:tidy), each the most,
 ;out of view nearer and fewer as (:effects) says; how much wider than the
 ;view it is taken to be, and how far out of its sides it is still in it,
-;as big as a leaf; and how many of those at rest are looked at a time
-(defq +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
+;as big as a leaf; and how many of those at rest are looked at a time;
+;and how many small things in the air a missile's aim looks past
+(defq +aim_past 32 +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
 	+tidy_far (/ (* +city_half +double_2) (n2d 8))
 	+tidy_section +double_2 +tidy_wider (n2d 1.5) +tidy_edge +double_4
 	;the most things moving at once, those over puffed to dust, out of the
@@ -2204,6 +2205,21 @@
 		dx (max +double_0 (- (first lo) x) (- x (first hi))) dz (max +double_0 (- (third lo) z) (- z (third hi))))
 	(max +double_0 (min +double_1 (/ (- (sqrt (+ (* dx dx) (* dz dz))) (* far +morph_from)) (* far (- +morph_to +morph_from))))))
 
+(defun wreck-aim-past (this from way far)
+	; (wreck-aim-past this from way far) -> :nil | (thing along)
+	;the first part along a way but the small in the air, a section, a
+	;piece, a tree falling: each met is looked past from its far side, at
+	;most +aim_past of them
+	(defq world (get :world this) recs (get :recs this) along +double_0 out :nil n 0)
+	(while (and (< n +aim_past) (< along far)
+			(defq hit (. world :cast (nums-add from (nums-scale way along)) way (- far along) +double_0 (const (bit-mask +type_part +type_leafy)))))
+		(defq rec (elem-get recs (first hit)) at (+ along (second hit)))
+		(cond
+			((or (<= 6 (first rec) 8) (find (elem-get rec +rec_state) '(:still :shake)))
+				(setq out (list (first hit) at) n +aim_past))
+			(:t (setq along (+ at (vec-length (elem-get rec +rec_dims))) n (inc n)))))
+	out)
+
 (defclass Wreck (render box_files ids &optional vertex shape) :nil
 	; (Wreck render box_files ids [vertex shape]) -> wreck
 	;the buildings made live, none yet, their parts drawn by the render, if
@@ -2388,6 +2404,21 @@
 		(. (get :trees this) :insert id (list parts bodies))
 		this)
 
+	(defmethod :posts (at r)
+		; (. wreck :posts at r) -> ((x z) ...)
+		;where the trunks of the trees and the posts of the street lamps
+		;standing about a place are, no further off than r, what is over
+		;them, crown or arm, gone under
+		(defq ids (list) bodies (get :tree_bodies this) trees (get :trees this) out (list))
+		(each (lambda ((body &ignore)) (and (defq id (. bodies :find body)) (not (find id ids)) (push ids id)))
+			(. (get :world this) :near at r +type_tree))
+		(each (lambda (id)
+				(defq trunk (third (first (first (. trees :find id)))))
+				(push out (list (+ (n2d (first trunk)) (* (n2d (elem-get trunk 8)) +double_1/2))
+					(+ (n2d (third trunk)) (* (n2d (elem-get trunk 10)) +double_1/2)))))
+			ids)
+		out)
+
 	(defmethod :fell (at r &optional way blast)
 		; (. wreck :fell at r [way blast]) -> count
 		;the trees a ball at a place meets felled, (wreck-fell), away along
@@ -2418,13 +2449,16 @@
 			(. (get :wholes this) :erase id))
 		this)
 
-	(defmethod :aim (from way far)
-		; (. wreck :aim from way far) -> :nil | (along whole)
+	(defmethod :aim (from way far &optional past)
+		; (. wreck :aim from way far [past]) -> :nil | (along whole)
 		;how far along a way the first of the buildings is, a building whole,
 		;(b n id), or :nil for the parts of those broken, their ground or a
-		;tree
+		;tree; past the small in the air if asked, (wreck-aim-past)
 		(defq world (get :world this)
-			hit (. world :cast from way far +double_0 (const (bit-mask +type_part +type_ground +type_tree +type_leafy)))
+			hit (. world :cast from way far +double_0 (if past (const (bit-mask +type_ground +type_tree))
+				(const (bit-mask +type_part +type_ground +type_tree +type_leafy))))
+			part (if past (wreck-aim-past this from way far))
+			hit (if (and part (or (not hit) (< (second part) (second hit)))) part hit)
 			whole (. world :cast from way far +double_0 (const (bit-mask +type_whole))))
 		;one falling as one nearer than either
 		(defq isle (wreck-isles-aim this from way far))
