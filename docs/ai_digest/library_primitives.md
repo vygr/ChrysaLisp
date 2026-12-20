@@ -1916,13 +1916,15 @@ Detail: `docs/lisp/physics.md`, `docs/lisp/move.md`, `docs/lisp/collide.md`.
 is hit, then its parts, on a `Physics` world of its own, held up or not.
 
 *	**`Wreck`**: The class an app makes its own over, `lib/wreck/wreck.inc`,
-	giving `:live`, how a mass is cut, and its ground, `:height` `:land`.
+	giving its ground, `:height` `:land`.
 
 	*	`(Wreck render box_files ids [vertex shape]) -> wreck`
 
 	*	`(. wreck :whole id b n masses)` `(. wreck :make-tree masses tree)`
 
 	*	`(. wreck :aim from way far [past]) -> :nil | (along whole)`
+
+	*	`(. wreck :ready at far time) -> :t | :nil`, a shot on its way
 
 	*	`(. wreck :blast at [far]) -> broke`
 
@@ -1933,7 +1935,7 @@ is hit, then its parts, on a `Physics` world of its own, held up or not.
 *	**`wreck-tree`**: An app's tree of parts made flat, to keep or to send,
 	its leaves instances of shapes, `lib/wreck/tree.inc`.
 
-	*	`(wreck-tree nodes sizes) -> (keys names masses snames)`
+	*	`(wreck-tree nodes cuts) -> (keys names masses snames)`
 
 	*	`(wreck-inst at turn size kind id start u0 v0 ci cj) -> doubles`
 

@@ -298,8 +298,11 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   trodden on is ground away, a crunch heard from the foot's side,
   `media/sounds/impacts/crunch_1.wav` to 7, one at random, the louder the more
   it crushed. The tree of a building's sub-objects is made by the farm with the
-  building, its numbers flat, and kept in the cache, so a shot is answered at
-  once, a tower's 5 MB read in 2 ms. One not yet made goes before all else the
+  building, its numbers flat, and kept in the cache, a tower's 8 MB read in 3
+  ms. It is asked for as a shot is sent at one, `(shot-out)`, then read, stood
+  in the building's place, and opened where the shot will land, each in a frame
+  of its own while the shot flies, `(trees-open)`, so no frame has it all to do
+  and the shot finds it there. One not yet made goes before all else the
   farm has to make, `(jobs-order)`, the tallest tower's in 0.8 s, its floors'
   37,000 pieces of slab each gathered from its box in one go,
   `(parts-box-leaf)`, and as one object, whole, the floors buried in it, most

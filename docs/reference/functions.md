@@ -25364,9 +25364,10 @@ made as big as the part again about its middle
 ### wreck-box
 
 ```code
-(wreck-box det ps) -> :nil | (lo hi)
+(wreck-box lohi ps) -> :nil | (lo hi)
 
-the box round sections ps of a mass, :nil if there are none
+the box round sections ps of a mass, of the boxes of them all, six
+numbers each, :nil if there are none
 ```
 
 ### wreck-box-mesh
@@ -25555,15 +25556,6 @@ storeys shown its and no longer the old one's
 the still instances of a thing's batch to be made again
 ```
 
-### wreck-drawn
-
-```code
-(wreck-drawn det k) -> floats
-
-the instances of a key of a mass as it stands: its runs of each wall
-section shown, none of those that are not, (wreck-show)
-```
-
 ### wreck-drop
 
 ```code
@@ -25598,6 +25590,15 @@ it makes meeting the next the higher
 a piece too small to break blasted to dust, (wreck-puff), a few
 crumbs of it flying a moment, of its stuff, as the shards do but
 sooner gone, none of leaves
+```
+
+### wreck-dusty?
+
+```code
+(wreck-dusty? this rec blast) -> :t | :nil
+
+a whole that would open into its sections, half of them or more dust
+by a blast to come, (wreck-section-dust?)
 ```
 
 ### wreck-fall
@@ -25688,7 +25689,7 @@ ground or a plinth, which never go
 (wreck-floor det mass j) -> floats
 
 storey j's floor of a mass as it stands: its bay squares shown, as
-few boxes as cover their slabs, (:live), each as wide along the
+few boxes as cover their slabs, each as wide along the
 bays as it may then as deep, the first square's first piece's
 instance made the size of its box, so one whole is a box where its
 pieces were each four
@@ -25905,6 +25906,19 @@ is: 0 till +morph_from of the way to where the buildings round are
 drawn in full, (:sweep), to 1 at +morph_to
 ```
 
+### wreck-near-open
+
+```code
+(wreck-near-open this at far [time]) -> :t | :nil
+
+the wholes a blast at a place reaches standing in their cells opened, a
+mass into its storeys, a storey into its patches and they into
+sections, till none it reaches is whole; a whole fallen or at rest is
+as any other part. Of a blast yet to come, (:ready), till time us are
+gone, :t if there may be more, but those most of which it will make
+dust of, its own to open, (wreck-section-open)
+```
+
 ### wreck-node
 
 ```code
@@ -25933,13 +25947,14 @@ and trees, (wreck-fixed-key), none if the ground or a plinth holds it
 ### wreck-open
 
 ```code
-(wreck-open this thing rec [blast])
+(wreck-open this thing rec [blast ready])
 
 a whole standing broken open where it stands, each part whole and
 asleep: a mass into its storeys, a storey into its patches, or its
 sections if it has few, a big patch into small ones, a small one into
 its sections, (wreck-parts); by a blast, at blast, the finer near it,
-and a missile's, some of those sections dust, (wreck-section-open)
+and a missile's, some of those sections dust, (wreck-section-open),
+none yet if it is to come, ready, (:ready)
 ```
 
 ### wreck-parts
@@ -26072,15 +26087,6 @@ in bays from the ring's corner, (wreck-wall-bay), summed, if not all
 do: kept till one is lost, (wreck-stale)
 ```
 
-### wreck-row
-
-```code
-(wreck-row det mass j) -> (p ...)
-
-the sections of storey j of a mass that have leaves, by their places
-in its details
-```
-
 ### wreck-row-loose
 
 ```code
@@ -26098,6 +26104,16 @@ to be asked, (wreck-carried?), all if it or one under it is too weak,
 (wreck-row-nodes this slot) -> (node ...)
 
 the sections of a whole, its slot (name :nil 0 lo hi d j ps)
+```
+
+### wreck-section-dust?
+
+```code
+(wreck-section-dust? this det p walls blast) -> :nil | (lo hi mid)
+
+would a missile's blast, at blast, knock section p of a mass loose and
+make dust of it, not near enough to break it nor out of its reach: its
+box and its middle if so
 ```
 
 ### wreck-section-open
@@ -26226,7 +26242,9 @@ what nothing holds falls, and all on it with it, the same step: what
 one round, (wreck-stands-round), lets go of the next asks what was on
 it, round after round till nothing more falls, so a clump whose floor
 went falls as one, not a layer a step from its foot up, or till the
-time a step may take is gone, the rest the next
+time a step may take is gone, the rest the next. Not in the step of a
+blast, a frame's work of its own, but the one after, however soon
+another comes
 ```
 
 ### wreck-stands-round
@@ -26325,13 +26343,14 @@ ground under it not asked for, as if asked a world away
 ### wreck-tree
 
 ```code
-(wreck-tree nodes sizes) -> (keys names masses snames)
+(wreck-tree nodes cuts) -> (keys names masses snames)
 
-the masses of a tree of parts made flat, of each (floors perim n), how
-many storeys, and how many sections of wall and bay squares of floor a
-storey: the keys of their leaves' shapes; the names of their leaves;
+the masses of a tree of parts made flat, of each how it is cut into
+sections, (floors perim bays ni nj): how many storeys, how many bays
+of wall round each, and the bay squares of its floors, each (middle
+dims at), ni by nj a storey, the roof last: the keys of their leaves' shapes; the names of their leaves;
 the masses; and the names of their sections. Of each mass, (bufs hidden
-secs slots lohi boxes lkeys lplaces), which the app is to put itself
+secs slots lohi boxes lkeys lplaces cut runs shown rows rboxes), which the app is to put itself
 seen far off on the end of, floats, an instance a section of its shape
 "far", of no size where there is no section, or none: of each key the
 instances of its
@@ -26344,7 +26363,13 @@ and how many, in order; its slots (key at count ...) of its leaves'
 instances in the bufs; its box, lo then hi, six numbers each; of each
 leaf its box, lo then hi, its key whole and name, key * +parts_names +
 name, and where its instance is, (key + 1) * +parts_at + at, key -1 of
-hidden
+hidden; how it is cut, (floors perim ni nj square slabs), where its
+first bay square starts and how big it is, x z of each, and the box of
+each square's slab, lo then hi; of each key the runs of its sections'
+instances, (p at count ...), all of a wall's and of a floor's but its
+slab's pieces; is each section there, 1, or of no leaves, 0; and of
+each storey its sections that are, and the box round them,
+(wreck-box), :nil if none
 ```
 
 ### wreck-tree-break
@@ -26425,7 +26450,7 @@ none, gravity and what it meets to turn it
 (wreck-wall-bay ni nj k) -> c
 
 the bay square of a storey's floor at the foot of wall cell k, the
-walls round a mass's faces as (:live) makes them: along z1 from
+walls round a mass's faces as (wreck-tree) is given them: along z1 from
 x0, down x1 from z1, back along z0 from x1, up x0 from z0
 ```
 

@@ -34,13 +34,14 @@
 	(elem-set out 15 (n2d (logand (lognot shown) 63)))
 	out)
 
-(defun wreck-tree (nodes sizes)
-	; (wreck-tree nodes sizes) -> (keys names masses snames)
-	;the masses of a tree of parts made flat, of each (floors perim n), how
-	;many storeys, and how many sections of wall and bay squares of floor a
-	;storey: the keys of their leaves' shapes; the names of their leaves;
+(defun wreck-tree (nodes cuts)
+	; (wreck-tree nodes cuts) -> (keys names masses snames)
+	;the masses of a tree of parts made flat, of each how it is cut into
+	;sections, (floors perim bays ni nj): how many storeys, how many bays
+	;of wall round each, and the bay squares of its floors, each (middle
+	;dims at), ni by nj a storey, the roof last: the keys of their leaves' shapes; the names of their leaves;
 	;the masses; and the names of their sections. Of each mass, (bufs hidden
-	;secs slots lohi boxes lkeys lplaces), which the app is to put itself
+	;secs slots lohi boxes lkeys lplaces cut runs shown rows rboxes), which the app is to put itself
 	;seen far off on the end of, floats, an instance a section of its shape
 	;"far", of no size where there is no section, or none: of each key the
 	;instances of its
@@ -53,7 +54,13 @@
 	;instances in the bufs; its box, lo then hi, six numbers each; of each
 	;leaf its box, lo then hi, its key whole and name, key * +parts_names +
 	;name, and where its instance is, (key + 1) * +parts_at + at, key -1 of
-	;hidden
+	;hidden; how it is cut, (floors perim ni nj square slabs), where its
+	;first bay square starts and how big it is, x z of each, and the box of
+	;each square's slab, lo then hi; of each key the runs of its sections'
+	;instances, (p at count ...), all of a wall's and of a floor's but its
+	;slab's pieces; is each section there, 1, or of no leaves, 0; and of
+	;each storey its sections that are, and the box round them,
+	;(wreck-box), :nil if none
 	(defq keys (list) key_at (Fmap 101) names (list) name_at (Fmap 11) snames (list) sname_at (Fmap 11)
 		key-of (lambda (k)
 			(unless (defq i (. key_at :find k)) (. key_at :insert k (setq i (length keys))) (push keys k))
@@ -64,8 +71,8 @@
 		sname-of (lambda (k)
 			(unless (defq i (. sname_at :find k)) (. sname_at :insert k (setq i (length snames))) (push snames k))
 			i))
-	(defq masses (map (lambda (node (floors perim n))
-			(defq walls (* perim floors) total (+ walls (* n floors)) bufs (list) hidden (list) boxes (list)
+	(defq masses (map (lambda (node (floors perim bays ni nj))
+			(defq n (* ni nj) walls (* perim floors) total (+ walls (* n floors)) bufs (list) hidden (list) boxes (list)
 				secs (fill (nums) (* total +parts_sec) 0) sl (nums) lohi (fill (doubles) (* total 6) +double_0)
 				lkeys (nums) lplaces (nums) count 0)
 			(each (lambda (storey)
@@ -110,10 +117,34 @@
 							(each (# (elem-set lohi (+ (* p 6) (!)) %0)) (cat (elem-get sec 3) (elem-get sec 4))))
 						(elem-get storey 5)))
 				(elem-get node 5))
+			(defq runs (map (lambda (&) (nums)) bufs))
+			(each! (lambda ()
+					(defq p (!) b (* p +parts_sec) i (elem-get secs (+ b 1)) end (+ i (elem-get secs (+ b 2))))
+					(while (< i end)
+						(push (elem-get runs (elem-get sl i)) p (elem-get sl (inc i)) (elem-get sl (+ i 2)))
+						(setq i (+ i 3))))
+				'() 0 walls)
+			(each! (lambda ()
+					(defq p (!) b (* p +parts_sec) i (elem-get secs (+ b 3)) end (+ i (elem-get secs (+ b 4))))
+					(while (< i end)
+						(defq place (elem-get lplaces i))
+						(unless (or (< place +parts_at) (eql (elem-get names (% (elem-get lkeys i) +parts_names)) :slab))
+							(push (elem-get runs (dec (/ place +parts_at))) p (% place +parts_at) 1))
+						(setq i (inc i))))
+				'() walls total)
+			(defq shown (nums))
+			(times total (push shown (if (> (elem-get secs (+ (* (!) +parts_sec) 4)) 0) 1 0)))
+			(defq row (lambda (out p n) (times n (if (= (elem-get shown p) 1) (push out p)) (++ p)) out)
+				rows (map! (# (row (row (nums) (* (!) perim) perim) (+ walls (* (!) n)) n)) '() 0 floors)
+				half (# (nums-scale (second %0) +double_1/2)) first_bay (first bays))
 			(list (map (# (nums-convert (if (nempty? %0) (apply (const cat) %0) (doubles)) (floats))) bufs)
 				(nums-convert (if (nempty? hidden) (apply (const cat) hidden) (doubles)) (floats)) secs sl lohi
-				(nums-convert (if (nempty? boxes) (apply (const cat) boxes) (doubles)) (floats)) lkeys lplaces))
-		nodes sizes))
+				(nums-convert (if (nempty? boxes) (apply (const cat) boxes) (doubles)) (floats)) lkeys lplaces
+				(list floors perim ni nj
+					(doubles (first (third first_bay)) (second (third first_bay)) (first (second first_bay)) (third (second first_bay)))
+					(apply (const cat) (map (# (cat (nums-sub (first %0) (half %0)) (nums-add (first %0) (half %0)))) bays)))
+				runs shown rows (map (# (wreck-box lohi %0)) rows)))
+		nodes cuts))
 	(list keys names masses snames))
 
 ;module

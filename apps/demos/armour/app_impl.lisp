@@ -159,7 +159,7 @@
 	nears :nil near_shown :nil
 	;the shots at buildings waiting for their sub-objects from the farm,
 	;each (job at quiet), and the buildings broken into them, (id b n)
-	tree_shots (list) broken (list) tiles_out (Fmap 11)
+	tree_shots (list) trees_asked (list) trees_come (list) shots_out (list) broken (list) tiles_out (Fmap 11)
 	;the mechs and tanks, units.inc, their shaders, as seen and in the
 	;light's maps, the first number of their meshes, and who there is, each
 	;a kind, its design and how many, squads of the scouts; one comes out of
@@ -344,7 +344,7 @@
 	;the autopilot's gunner, full auto's; how high the buildings it brings
 	;down are aimed at, the tangent at most, how far round of ahead it looks
 	;for one, and how many ways it tries
-	gunner (Gunner) +raze_up (n2d 0.2) +raze_round (n2d 0.75) +raze_tries 6
+	gunner (Gunner) +raze_up (n2d 0.2) +raze_round (n2d 0.75) +raze_tries 6 +land_ahead (n2d 200) +ready_time 2000
 	;the charges of its bolts and its missiles, lib/gpu/charge.inc: a shot
 	;takes half what one does in Trench, a 33rd of the bolts' and nearly a
 	;sixth of the missiles', how soon the next may go, how long after the
@@ -889,7 +889,7 @@
 	(setq
 		had (map! (const (lambda () :nil)) '() 0 (* +tiles +tiles)) built (cat had) bad_had :nil
 		nears (map! (const (lambda () :nil)) '() 0 (* +blocks +blocks)) near_shown :nil
-		tree_shots (list) broken (list) tiles_out (Fmap 11))
+		tree_shots (list) trees_asked (list) trees_come (list) shots_out (list) broken (list) tiles_out (Fmap 11))
 	(. *name* :set_text name)
 	;the farm's answers to a new mailbox, (:reply_to), its queue emptied,
 	;so nothing it was making for the last city comes in; this one's sent
@@ -1117,6 +1117,23 @@
 	(bind '(across up) (cond ((eql mode :auto) (. gunner :stick)) (stick) ((list +double_0 +double_0))))
 	(nums-add aim_way (nums-add (nums-scale aim_right (* across aim_wide)) (nums-scale aim_up (* up +spread_y)))))
 
+(defun tree-ask (k)
+	;a building's sub-objects asked of the farm, if not yet, (tree-come)
+	(unless (or (find k trees_asked) (some (# (= (first %0) k)) trees_come))
+		(push trees_asked k)
+		(jobs-open)
+		(. jobs :add (list (setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num k))))
+		(jobs-order)))
+
+(defun shot-out (to best reaches until)
+	; (shot-out to best reaches until)
+	;a shot of the walker's sent at a building, one whole, best, or one that
+	;is live, :nil, there at a time: what it will break made ready while it
+	;flies, (trees-open), so it is all there as it lands
+	(bind '(b n id) (ifn best '(:nil :nil :nil)))
+	(and best (not (. wreck :live? id)) (tree-ask (+ +tree_job (* b +tree_block) n)))
+	(push shots_out (list id to reaches until)))
+
 (defun fire (&optional missile)
 	;a bolt, or a missile, from the next gun, at what is under the pointer,
 	;or the view's middle if it is off the picture, as far as a shot
@@ -1145,6 +1162,7 @@
 			(defq on (nums-scale vel (/ +double_1 +bolt_speed)))
 			(setq hit (aim-at from on) took (/ (if hit (first hit) +aim_far) +bolt_speed) to (nums-add from (nums-scale vel took))))
 		(push bolts (list from vel seconds (n2d gun) to from vel took (if hit (second hit)) missile :nil))
+		(and hit (not mark) (shot-out to (second hit) (if missile +missile_reach) (+ seconds took)))
 		(cond
 			(missile (if (num? launch_sound) (audio-play-rpc launch_sound (* gun -60) +double_1)))
 			(beam_sounds (audio-play-rpc (elem-get beam_sounds (random (length beam_sounds))) (* gun -60) (const (n2d 0.6)))))))
@@ -1560,24 +1578,47 @@
 	(list id (filter (# (= (elem-get %0 7) id)) (city-masses plan (% b +blocks) (/ b +blocks)))))
 
 (defun tree-come (k data)
-	;a building's sub-objects come from the farm: the building as one
+	;a building's sub-objects come from the farm, to be opened, (trees-open)
+	(when (find k trees_asked)
+		(setq trees_asked (filter (# (/= %0 k)) trees_asked))
+		(push trees_come (list k data))))
+
+(defun tree-open (coming)
+	; (tree-open (k got))
+	;a building whose sub-objects have come opened, a step of it a frame,
+	;so no frame has all of it to do: they are read; the building as one
 	;object let go of, they in its place, its far tile made again without
-	;it, and each shot that waited for them blasted
-	(defq shots (filter (# (= (first %0) k)) tree_shots))
-	(when (nempty? shots)
-		(setq tree_shots (filter (# (/= (first %0) k)) tree_shots))
-		(bind '(id ms) (tree-job k))
-		(unless (. wreck :live? id)
-			(defq t (- k +tree_job) b (/ t +tree_block) n (% t +tree_block) bi (% b +blocks) bj (/ b +blocks))
+	;it; and each shot that landed before them blasted
+	(bind '(k got) coming)
+	(bind '(id ms) (tree-job k))
+	(cond
+		((. wreck :live? id)
+			(defq shots (filter (# (= (first %0) k)) tree_shots))
+			(setq trees_come (rest trees_come) tree_shots (filter (# (/= (first %0) k)) tree_shots))
+			(each (# (blast-at (second %0) (third %0) (elem-get %0 3))) shots))
+		((str? got) (elem-set coming 1 (leaf-tree got)))
+		(:t (defq t (- k +tree_job) b (/ t +tree_block) n (% t +tree_block) bi (% b +blocks) bj (/ b +blocks))
 			(. wreck :unwhole id b n)
-			(. wreck :make-tree ms (leaf-tree data))
+			(. wreck :make-tree ms got)
 			(push broken (list id b n))
-			(when (defq got (elem-get nears b))
-				(when (some (# (= (first %0) n)) (second got))
+			(when (defq drawn (elem-get nears b))
+				(when (some (# (= (first %0) n)) (second drawn))
 					(object-forget b n)
-					(elem-set got 1 (filter (# (/= (first %0) n)) (second got)))))
-			(tile-again (+ (/ bi +tile_blocks) (* (/ bj +tile_blocks) +tiles))))
-		(each (# (blast-at (second %0) (third %0) (elem-get %0 3))) shots)))
+					(elem-set drawn 1 (filter (# (/= (first %0) n)) (second drawn)))))
+			(tile-again (+ (/ bi +tile_blocks) (* (/ bj +tile_blocks) +tiles))))))
+
+(defun trees-open (seconds)
+	;the first building whose sub-objects have come opened, (tree-open);
+	;with none, what the first of the shots in the air will reach, of a
+	;building there by now, made ready, +ready_time us of it a frame,
+	;(. wreck :ready)
+	(setq shots_out (filter (# (> (elem-get %0 3) seconds)) shots_out))
+	(cond
+		((defq coming (first trees_come)) (tree-open coming))
+		((defq i (some (lambda ((id &ignore)) (if (or (not id) (. wreck :live? id)) (!))) shots_out))
+			(bind '(& to reaches &ignore) (elem-get shots_out i))
+			(unless (. wreck :ready to reaches +ready_time)
+				(setq shots_out (cat (slice shots_out 0 i) (slice shots_out (inc i) -1)))))))
 
 (defun hit-at (to best &optional quiet reaches)
 	;a blast at a place, by a bolt or the walker crashing, quiet if the
@@ -1588,10 +1629,7 @@
 		((and best (not (. wreck :live? (third best))))
 			(bind '(b n &ignore) best)
 			(defq k (+ +tree_job (* b +tree_block) n))
-			(unless (some (# (= (first %0) k)) tree_shots)
-				(jobs-open)
-				(. jobs :add (list (setf-> (str-alloc +city_job_size) (+city_job_seed seed) (+city_job_num k))))
-				(jobs-order))
+			(tree-ask k)
 			(push tree_shots (list k to quiet reaches)))
 		((blast-at to quiet reaches))))
 
@@ -1853,6 +1891,9 @@
 	;broken is drawn of its sub-objects the frame it is let go
 	(guns-fire seconds dt)
 	(bolts-fly seconds dt)
+	(trees-open seconds)
+	;the ground a thing shot may fall on made before it is, a block a frame
+	(. wreck :land (- wx +land_ahead) (- wz +land_ahead) (+ wx +land_ahead) (+ wz +land_ahead) 1)
 	(.-> wreck (:step dt seconds) (:batches))
 	(fires-burn seconds dt)
 	(building-crash)

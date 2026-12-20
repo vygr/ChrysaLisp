@@ -1,7 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Armour's city as what can be wrecked, lib/wreck/wreck.inc: the class
-; Wreck given the city's ground, how its buildings are cut into storeys
-; and bays, (city-live), and what its trees and lamps are made of.
+; Wreck given the city's ground, and what its trees and lamps are made of.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/wreck/wreck.inc")
@@ -63,8 +62,6 @@
 
 	(defmethod :foot (x0 z0 x1 z1) (foot-of (get :plan this) x0 z0 x1 z1))
 
-	(defmethod :live (m) (city-live (get :plan this) m))
-
 	(defmethod :top (m) (mass-top m))
 
 	(defmethod :leafy? (kind) (tree-leafy? kind))
@@ -73,20 +70,23 @@
 
 	(defmethod :felled_kind (kind) (if (= kind +kind_head) +kind_head_dark kind))
 
-	(defmethod :land (x0 z0 x1 z1)
+	(defmethod :land (x0 z0 x1 z1 &optional most)
 		;the blocks from x0 z0 to x1 z1, each not yet made,
-		;(city-land-block); kept for good, of all the buildings
+		;(city-land-block); kept for good, of all the buildings; no more
+		;than most of them if said, :t if it made as many
 		(defq made (get :ground_blocks this)
 			bi0 (max 0 (n2i (floor (/ (+ x0 +city_half) +block)))) bi1 (min (dec +blocks) (n2i (floor (/ (+ x1 +city_half) +block))))
 			bj (max 0 (n2i (floor (/ (+ z0 +city_half) +block)))) bj1 (min (dec +blocks) (n2i (floor (/ (+ z1 +city_half) +block)))))
-		(while (<= bj bj1)
+		(setq most (ifn most (* +blocks +blocks)))
+		(while (and (<= bj bj1) (> most 0))
 			(defq bi bi0)
-			(while (<= bi bi1)
+			(while (and (<= bi bi1) (> most 0))
 				(when (= (elem-get made (defq k (+ bi (* bj +blocks)))) 0)
-					(elem-set made k 1)
+					(elem-set made k 1) (-- most)
 					(city-land-block this (get :plan this) bi bj))
 				(++ bi))
-			(++ bj)))
+			(++ bj))
+		(= most 0))
 	)
 
 ;module

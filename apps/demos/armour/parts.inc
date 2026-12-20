@@ -499,7 +499,7 @@
 	;of its own, a sheet's
 	(defq lives (map (# (city-live plan %0)) ms))
 	(bind '(keys names masses snames) (wreck-tree (elem-get tree 5)
-		(map (lambda ((floors perim & & ni nj)) (list floors perim (* ni nj))) lives)))
+		(map (lambda ((floors perim & bays ni nj)) (list floors perim bays ni nj)) lives)))
 	(each (lambda (mass m live) (push mass (parts-far m live (third mass)))) masses ms lives)
 	(list keys names (map (# (list %0 (nums-convert (leaf-shape %0) (floats))))
 		(filter (# (starts-with "sheet" %0)) keys)) masses snames))

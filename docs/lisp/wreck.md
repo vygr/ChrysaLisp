@@ -39,25 +39,26 @@ sized, so a thousand bricks are one mesh.
 	places, 1, 2, 4 and on, and the vertex shader draws one hidden nowhere: a
 	shape whose faces share a bit is lost whole as one of them is hidden.
 
-*	`(wreck-tree nodes sizes) -> (keys names masses snames)`, the masses made
-	flat, of each its `(floors perim n)`, how many storeys, and sections of
-	wall and of floor a storey. The app pushes on the end of each mass what it
+*	`(wreck-tree nodes cuts) -> (keys names masses snames)`, the masses made
+	flat. Of each mass how it is cut, `(floors perim bays ni nj)`: its
+	storeys, the bays of wall round each, and the bay squares of its floors,
+	each `(middle dims at)`, `ni` by `nj` a storey, the roof last. All that can
+	be worked out of it ahead is, as it is made on a child of a farm, and not
+	in the frame it is hit in. The app pushes on the end of each mass what it
 	is seen as far off, a floats of an instance a section, or an empty one.
 
 ## The App's Own
 
 An app makes a class over `Wreck`, `(Wreck render box_files ids [vertex
-shape])`, and gives the methods its scenery needs. Only `:live` must be
-given. `:kind_plain` is the kind of a floor drawn as boxes.
+shape])`, and gives the methods its scenery needs. `:kind_plain` is the kind
+of a floor drawn as boxes.
 
-*	`(. wreck :live mass) -> (floors perim cells bays ni nj)`, how a mass is
-	cut: its storeys, the bays of wall round each, the cells of the walls,
-	the app's own, and the bay squares, each `(middle dims at)`, `ni` by `nj` a
-	storey, the roof last.
-
-*	`(. wreck :height x z) -> y` and `(. wreck :land x0 z0 x1 z1)`, the
-	ground: how high it is, and the tiles of a piece of it put in the world
-	the first time it is wanted, by `(wreck-tile)` and `(wreck-tiles)`.
+*	`(. wreck :height x z) -> y` and `(. wreck :land x0 z0 x1 z1 [most]) ->
+	:nil | :t`, the ground: how high it is, and the tiles of a piece of it
+	put in the world the first time it is wanted, by `(wreck-tile)` and
+	`(wreck-tiles)`. Given `most`, no more pieces than that, `:t` if there
+	may be more to make: only the ground within 25 m of a thing is made as
+	it is opened, the rest, out to 120 m, a piece a step after.
 
 *	`(. wreck :steep) -> slope`, the steepest the ground is anywhere, or a
 	little more, 45 degrees, 1, if it is not given. How high it is under a
@@ -89,6 +90,10 @@ A thing its class needs to be made with is made before the class: Armour's
 *	`(. wreck :aim from way far [past]) -> :nil | (along whole)`, what a shot
 	meets, and `(. wreck :crash at r)`, what a thing walking meets.
 
+*	`(. wreck :ready at far time) -> :t | :nil`, a shot on its way to a place:
+	what its blast will open opened, nothing seen of it, for so many
+	microseconds, `:t` if there is more to do.
+
 *	`(. wreck :blast at [far]) -> broke`, and `(. wreck :crush at r)`, what is
 	underfoot.
 
@@ -112,6 +117,26 @@ off.
 :tidy x z way spread)` say how much rubble is kept, how far off, and let go of
 the rest, out of view first.
 
+## No Frame With All Of It To Do
+
+The first shot at a building had all of its work in the one frame, 26 ms of a
+tall one's and 36 of a missile's. It is in many, and none of it is seen:
+
+*	The ground under what falls is laid ahead of the walker, the app asking
+	for it a piece a frame, `(. wreck :land x0 z0 x1 z1 1)`.
+
+*	The building's parts are asked for as the shot is sent, not as it lands;
+	read one frame and stood in its place the next, 1.4 ms of the tall one's.
+
+*	While the shot flies what it will break is opened, 2 ms a frame,
+	`(. wreck :ready)`, all but what it will make dust of, which is never
+	made a thing at all.
+
+*	What has lost what held it is asked for in the step after the blast's.
+
+A bolt then costs 2 to 3 ms as it lands, and a missile 4 to 9, 14 at a tower
+of 88 m. A shot that lands before all that is done does what is left.
+
 ## What Holds It Up
 
 What stands as built is held by the cells of its mass, not by what its boxes
@@ -127,12 +152,13 @@ What is done for each thing that moves is VP, and costs a fraction of a
 microsecond: two parts that meet, `(. physics :boxes)`; the look at each
 after a step, `(wreck-move)`, its speed, its jolt, its roll slowed, whether
 it leans and is turned over, and if it broke, came to rest or goes on; and
-its leaves placed for the frame, `(wreck-carry)`. `(wreck-move)` stops and
+its leaves placed for the frame, `(wreck-carry)`. So is putting together what
+still stands of each shape, `(wreck-drawn)`. `(wreck-move)` stops and
 says so for what is Lisp's to settle, the ground's height, whether one far
 off is in view, one fallen out of the world, and is called again from
 there. Four buildings shot down, 440,000 looks at a thing, went from 1.54
 ms a step and its draws to 0.59, every piece and every instance the same
-bits. `tests/wreck/test_move.lisp` holds both to the Lisp they took over.
+bits. `tests/wreck/test_move.lisp` holds each to the Lisp they took over.
 
 How far each of these goes was settled by shooting down set buildings and
 counting what hung, what looked wrong and what it cost, `docs/apps/armour.md`.

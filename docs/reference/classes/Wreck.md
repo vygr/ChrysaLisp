@@ -182,10 +182,11 @@ is: each where it is and the key to ask by, (:burning)
 ### :land
 
 ```code
-(. wreck :land x0 z0 x1 z1)
+(. wreck :land x0 z0 x1 z1 [most]) -> :nil | :t
 
 the ground from x0 z0 to x1 z1 made in the world where it is not
-yet, of tiles, (wreck-tiles), none if not given
+yet, of tiles, (wreck-tiles), none if not given; no more than most
+pieces of it if said, :t if there may be more to make
 ```
 
 ### :leafy?
@@ -196,8 +197,6 @@ yet, of tiles, (wreck-tiles), none if not given
 is a piece of this kind leaves, green dust when blasted, nothing a
 fire burns on
 ```
-
-### :live
 
 ### :live?
 
@@ -248,6 +247,17 @@ is what is planted with a trunk of this kind a pole, not a tree
 where the trunks of the trees and the posts of the street lamps
 standing about a place are, no further off than r, what is over
 them, crown or arm, gone under
+```
+
+### :ready
+
+```code
+(. wreck :ready at far time) -> :t | :nil
+
+a shot on its way to a place, its blast to reach +blast_reach or as
+far as asked, :nil not: the wholes there opened as it will have
+them, nothing seen of it, till time us are gone, so there is the
+less to do as it lands; :t if there is more of it to do yet
 ```
 
 ### :steep

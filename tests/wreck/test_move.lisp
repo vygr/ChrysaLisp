@@ -119,12 +119,14 @@
 	(unless (and (eql (str lisp_got) (str vp_got)) (eql (mt_seen (first mt_sets)) (mt_seen (second mt_sets)))) (++ mt_wrong))
 	(setq mt_crashes (+ mt_crashes (elem-get vp_got 5)))
 	(setq mt_told (map! (# (+ %0 (length %1))) (list mt_told vp_got) 0 5))
-	;each moved on, some kicked, and five once dropped out of the world
+	;each moved on, some kicked, five once dropped out of the world, and
+	;thirty held still from then, so some come to rest whatever was picked
 	(times +mt_n
-		(defq i (!) kick (if (= (random 12) 0) (mt-vec +double_10) (mt-vec +double_1/20)) shut (and (= step 20) (< i 5)))
+		(defq i (!) kick (if (= (random 12) 0) (mt-vec +double_10) (mt-vec +double_1/20)) shut (and (= step 20) (< i 5)) held (and (> step 20) (<= 5 i 34)))
 		(each (lambda ((places vels spins &))
 				(defq p (elem-get places i) v (elem-get vels i))
 				(each (# (elem-set v %0 (* (+ (elem-get v %0) (elem-get kick %0)) +mt_keep)) (elem-set p %0 (+ (elem-get p %0) (* (elem-get v %0) +mt_dt)))) '(0 1 2))
+				(if held (each (# (elem-set v %0 +double_0) (elem-set (elem-get spins i) %0 +double_0)) '(0 1 2)))
 				(if shut (elem-set p 1 (const (n2d -30)))))
 			mt_sets)))
 (assert-eq "each step as the Lisp has it, every list and every number" 0 mt_wrong)
@@ -167,3 +169,28 @@
 (assert-eq "stopped at one whose leaves are not asked for" 7 (wreck-carry mt_places mt_spins mt_recs mt_few 0 mt_order :nil))
 (assert-error "too few jolts" (wreck-carry mt_places mt_spins mt_recs mt_few 0 mt_order (doubles +double_0))
 	{(wreck-carry places spins recs things from order jolts) wrong_types})
+
+;what stands of a shape put together, beside the Lisp it took over
+(defun mt-drawn (runs shown buf)
+	; (mt-drawn runs shown buf) -> floats
+	(defq out (list (floats)) i 0)
+	(while (< i (length runs))
+		(when (= (elem-get shown (elem-get runs i)) 1)
+			(defq at (elem-get runs (inc i)))
+			(push out (slice buf (* at +leaf_inst) (* (+ at (elem-get runs (+ i 2))) +leaf_inst))))
+		(setq i (+ i 3)))
+	(apply (const cat) out))
+(defq mt_buf (mt-insts 60) mt_same 0 mt_some 0)
+(times 40
+	(defq runs (nums) shown (nums) share (inc (random 5)))
+	(times 30 (push shown (if (= (random share) 0) 1 0)))
+	(times (random 50) (defq at (random 60)) (push runs (random 30) at (random (- 61 at))))
+	(defq got (wreck-drawn runs shown mt_buf))
+	(if (eql got (mt-drawn runs shown mt_buf)) (++ mt_same))
+	(if (nempty? got) (++ mt_some)))
+(assert-eq "each the same instances in the same order" 40 mt_same)
+(assert-true "some of them of some" (> mt_some 10))
+(assert-eq "of no runs none" 0 (length (wreck-drawn (nums) (nums) mt_buf)))
+(assert-error "a run past the end of them" (wreck-drawn (nums 0 59 2) (nums 1) mt_buf) {(wreck-drawn runs shown buf) wrong_types})
+(assert-error "one of a section there is not" (wreck-drawn (nums 1 0 1) (nums 1) mt_buf) {(wreck-drawn runs shown buf) wrong_types})
+(assert-error "not whole runs" (wreck-drawn (nums 0 0) (nums 1) mt_buf) {(wreck-drawn runs shown buf) wrong_types})

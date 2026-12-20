@@ -11,9 +11,9 @@
 	wt_ni 3 wt_nj 2 wt_floors 6 wt_perim 10 wt_n 6 wt_id +double_7
 	wt_x (* (n2d wt_ni) +wt_bay) wt_z (* (n2d wt_nj) +wt_bay) wt_y (* (n2d wt_floors) +wt_high)
 	wt_mass (list +double_0 +double_0 wt_x wt_z +double_0 wt_y +double_1 wt_id)
-	;how far off the ground goes, where a shot comes from, how far it goes
+	;how far off the ground goes and where it is cut, where a shot comes from, how far it goes
 	;and how high it is to miss
-	+wt_out (n2d 60) +wt_off (n2d 30) +wt_far (n2d 100) +wt_over (n2d 40))
+	+wt_out (n2d 60) +wt_split (n2d 45) +wt_off (n2d 30) +wt_far (n2d 100) +wt_over (n2d 40))
 
 (defun wt-leaf (name lo hi)
 	; (wt-leaf name lo hi) -> node
@@ -62,26 +62,30 @@
 	; (wt-tree) -> (keys names sheets masses snames)
 	(bind '(keys names masses snames) (wreck-tree
 		(list (list :mass '() 0 :nil :nil (map! (# (list :storey '() 0 :nil :nil (cat (wt-walls (!)) (wt-bays (!))))) '() 0 wt_floors)))
-		(list (list wt_floors wt_perim wt_n))))
-	;not seen far off as anything of its own
-	(each (# (push %0 (floats))) masses)
-	(list keys names '() masses snames))
-
-(defclass Wt-wreck () (Wreck :nil '() 10000000)
-	(def this :kind_plain +double_1)
-	(defmethod :live (m)
-		(list wt_floors wt_perim '()
+		(list (list wt_floors wt_perim
 			(map! (lambda ()
 					(defq c (% (!) wt_n) j (/ (!) wt_n) a (* (n2d (% c wt_ni)) +wt_bay) b (* (n2d (/ c wt_ni)) +wt_bay))
 					(list (doubles (+ a +double_2) (- (* (n2d (inc j)) +wt_high) (* +wt_thick +double_1/2)) (+ b +double_2))
 						(doubles +wt_bay +wt_thick +wt_bay) (doubles a b)))
 				'() 0 (* wt_floors wt_n))
-			wt_ni wt_nj))
-	;a tile of flat ground under it and round it, the once
-	(defmethod :land (x0 z0 x1 z1)
-		(unless (get :landed this)
-			(def this :landed :t)
-			(wreck-tile this (neg +wt_out) (neg +wt_out) +wt_out +wt_out +double_0))))
+			wt_ni wt_nj))))
+	;not seen far off as anything of its own
+	(each (# (push %0 (floats))) masses)
+	(list keys names '() masses snames))
+
+(defclass Wt-wreck () (Wreck :nil '() 10000000)
+	(def this :kind_plain +double_1 :landed (list))
+	;flat ground under it and round it, each piece the once
+	(defmethod :land (x0 z0 x1 z1 &optional most)
+		;in two halves, the one it stands on and what is past it, a piece
+		;at a time if asked
+		(setq most (ifn most 2))
+		(each (lambda (a b)
+				(when (and (> most 0) (< a x1) (> b x0) (not (find a (get :landed this))))
+					(push (get :landed this) a) (-- most)
+					(wreck-tile this a (neg +wt_out) b +wt_out +double_0)))
+			(list (neg +wt_out) +wt_split) (list +wt_split +wt_out))
+		(= most 0)))
 
 (defq wt_now +double_0)
 (defun wt-run (wreck n)
@@ -108,10 +112,21 @@
 (assert-list-eq "a tree made flat has each shape once" '("box") keys)
 (assert-list-eq "and each name of a leaf once" '(:brick :slab) names)
 (assert-list-eq "and of a section" '(:wall :floor) snames)
-(bind '(bufs hidden secs & lohi boxes lkeys lplaces far) (first masses))
+(bind '(bufs hidden secs & lohi boxes lkeys lplaces (floors perim ni nj square slabs) runs shown rows rboxes far) (first masses))
 (assert-eq "its sections are all there" (* wt_floors (+ wt_perim wt_n) +parts_sec) (length secs))
 (assert-eq "its leaves have an instance each" (* wt_floors (+ (* wt_perim 2) wt_n) +leaf_inst) (length (first bufs)))
 (assert-eq "and a box each" (* wt_floors (+ (* wt_perim 2) wt_n) 6) (length boxes))
+(assert-list-eq "how it is cut goes with it" (list wt_floors wt_perim wt_ni wt_nj) (list floors perim ni nj))
+(assert-list-eq "where its first bay square starts and how big it is" (doubles +double_0 +double_0 +wt_bay +wt_bay) square)
+(assert-eq "a box a slab" (* wt_floors wt_n 6) (length slabs))
+(assert-eq "each storey's sections, all that have leaves" (* wt_floors (+ wt_perim wt_n)) (reduce (# (+ %0 (length %1))) rows 0))
+(assert-list-eq "a storey's its walls then its floor" (cat (slice (map! (const !) '() 0 wt_perim) 0 -1) (map! (const !) '() (* wt_floors wt_perim) (+ (* wt_floors wt_perim) wt_n)))
+	(map (# (+ %0 0)) (first rows)))
+(assert-true "and the box round them is what holds each" (every (lambda (ps (lo hi))
+		(every (# (and (every (const <=) lo (slice lohi (* %0 6) (+ (* %0 6) 3))) (every (const >=) hi (slice lohi (+ (* %0 6) 3) (+ (* %0 6) 6))))) ps))
+	rows rboxes))
+(assert-eq "all of them there" (* wt_floors (+ wt_perim wt_n)) (reduce + shown 0))
+(assert-eq "no slab's piece in a run of its shape" (* wt_floors wt_perim 3) (length (first runs)))
 
 ;a tower left alone stands, one thing
 (defq wt_one (Wt-wreck))
@@ -119,12 +134,30 @@
 (assert-true "a tower made live is" (. wt_one :live? wt_id))
 (assert-true "and no other" (not (. wt_one :live? +double_8)))
 (assert-eq "it is one thing till it is shot" 1 (wt-standing wt_one))
+(assert-eq "only the ground near it made as it is opened" 1 (length (get :landed wt_one)))
 (wt-run wt_one 60)
 (assert-eq "left alone it stands" 1 (wt-standing wt_one))
+(assert-true "the rest of the ground made since, and no more to come" (and (= (length (get :landed wt_one)) 2) (empty? (get :lands wt_one))))
 (defq wt_hit (. wt_one :aim (doubles +double_6 +double_4 (neg +wt_off)) (doubles +double_0 +double_0 +double_1) +wt_far))
 (assert-true "a shot at it hits its wall" (and wt_hit (< (abs (- (first wt_hit) +wt_off)) +double_1/2)))
 (assert-true "a shot over it does not"
 	(not (. wt_one :aim (doubles +double_6 +wt_over (neg +wt_off)) (doubles +double_0 +double_0 +double_1) +wt_far)))
+
+;one made ready for a shot on its way is opened, a bit at a time, and
+;nothing of it seen: it all stands, none of it moves, none is dust
+(defq wt_two (Wt-wreck) wt_to (doubles +double_0 (- wt_y +double_1) +double_0) wt_goes 1)
+(. wt_two :make-tree (list wt_mass) wt_tree)
+(assert-true "no time for it, there is more to do" (. wt_two :ready wt_to :nil 0))
+(assert-eq "and none is done" 1 (wt-standing wt_two))
+(while (. wt_two :ready wt_to :nil 200) (++ wt_goes))
+(assert-true "made ready it is many things" (> (wt-standing wt_two) wt_floors))
+(wt-run wt_two 60)
+(assert-true "all of them still, none moving and none dust"
+	(and (= (wt-standing wt_two) (length (wt-there wt_two))) (empty? (get :moving wt_two)) (empty? (. wt_two :dusted))))
+(assert-true "a section each near it, in its cell" (every (# (>= %0 0)) (third (first (get :masses wt_two)))))
+(defq wt_many (wt-standing wt_two))
+(assert-true "made ready again there is none to do" (and (not (. wt_two :ready wt_to :nil 100000)) (= wt_many (wt-standing wt_two))))
+(assert-true "and the blast breaks it" (> (. wt_two :blast wt_to) 0))
 
 ;a blast at one corner of its top opens it and leaves the rest standing
 (assert-true "a blast breaks some of it" (> (. wt_one :blast (doubles +double_0 (- wt_y +double_1) +double_0)) 0))

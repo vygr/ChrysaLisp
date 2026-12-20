@@ -230,6 +230,129 @@
 (def-func-end)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; what stands of a shape, its instances put together: (wreck-drawn)
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(structure drawn 0
+	(ptr this args runs runs_end shown buf out)
+	(long shown_n buf_n))
+
+(def-func (path-to-absolute "./drawn"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14
+	;info
+	;(wreck-drawn runs shown buf) -> floats
+	;the instances of a key of a mass as it stands: of buf, all of them,
+	;+leaf_inst numbers each, its runs, (p at count ...), of each section p
+	;that is shown, 1 of shown, in order, none of those that are not
+
+	(vp-rdef (obj work run end shown p at count len) '(:r1 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 3)
+
+	(vp-alloc drawn_size)
+	(assign '(:r0 :r1) '((:rsp drawn_this) (:rsp drawn_args)))
+	(assign '((:r1 +array_begin)) `(,p))
+	(wreck-item p 1 obj)
+	(assign `((,obj +array_length)) `(,len))
+	(assign `(,len) '((:rsp drawn_shown_n)))
+	(wreck-list drawn_shown obj 0 work 'error_frame :nums)
+	(wreck-item p 2 obj)
+	(assign `((,obj +array_length)) `(,len))
+	(assign `(,len) '((:rsp drawn_buf_n)))
+	(wreck-list drawn_buf obj 0 work 'error_frame :floats)
+	(wreck-item p 0 obj)
+	(assign `((,obj +array_length)) `(,len))
+	(wreck-list drawn_runs obj 0 work 'error_frame :nums)
+	;whole runs, or none
+	(vp-cpy-cr 3 work)
+	(vp-cpy-rr len count)
+	(vp-rem-rr-u work count)
+	(gotoif `(,count /= 0) 'error_frame)
+	(vp-shl-cr (log2 +long_size) len)
+	(vp-add-rr obj len)
+	(assign `(,len) '((:rsp drawn_runs_end)))
+
+	;how many instances are shown, each run in its bounds
+	(assign '((:rsp drawn_runs) (:rsp drawn_runs_end) (:rsp drawn_shown)) `(,run ,end ,shown))
+	(vp-xor-rr len len)
+	(loop-while `(,run /= ,end))
+		(vp-simd vp-load-rcr `(,run) (list 0 +long_size (* 2 +long_size)) `(,p ,at ,count))
+		(vp-add-cr (* 3 +long_size) run)
+		(assign '((:rsp drawn_shown_n)) `(,work))
+		(gotoif `(,p < 0) 'error_frame)
+		(gotoif `(,p >= ,work) 'error_frame)
+		(gotoif `(,at < 0) 'error_frame)
+		(gotoif `(,count < 0) 'error_frame)
+		(vp-add-rr count at)
+		(vp-mul-cr +leaf_inst at)
+		(assign '((:rsp drawn_buf_n)) `(,work))
+		(gotoif `(,at > ,work) 'error_frame)
+		(vp-shl-cr (log2 +long_size) p)
+		(vp-load-rrr shown p p)
+		(vpif `(,p = 1))
+			(vp-add-rr count len)
+		(endif)
+	(loop-end)
+
+	;room for them
+	(vp-mul-cr +leaf_inst len)
+	(assign `(,len) '((:rsp drawn_buf_n)))
+	(call :floats :create :nil '(:r0))
+	(assign '(:r0) '((:rsp drawn_out)))
+	(assign '((:rsp drawn_buf_n)) '(:r1))
+	(assign '(:r1) '((:r0 +array_length)))
+	(gotoif '(:r1 = 0) 'done)
+	(call :floats :set_cap '(:r0 :r1))
+
+	;and they put in it, each run after the last
+	(vp-rdef (from dst left) '(:r0 :r2 :r11))
+	(assign '((:rsp drawn_runs) (:rsp drawn_runs_end) (:rsp drawn_shown) (:rsp drawn_out)) `(,run ,end ,shown ,dst))
+	(assign `((,dst +array_begin)) `(,dst))
+	(loop-while `(,run /= ,end))
+		(vp-simd vp-load-rcr `(,run) (list 0 +long_size (* 2 +long_size)) `(,p ,at ,left))
+		(vp-add-cr (* 3 +long_size) run)
+		(vp-shl-cr (log2 +long_size) p)
+		(vp-load-rrr shown p p)
+		(continueif `(,p /= 1))
+		(assign '((:rsp drawn_buf)) `(,from))
+		(vp-mul-cr (* +leaf_inst +int_size) at)
+		(vp-add-rr at from)
+		(loop-while `(,left /= 0))
+			(each (lambda (at)
+					(vp-simd vp-load-rcr `(,from) (list at (+ at 8)) `(,work ,obj))
+					(vp-simd vp-store-rrc `(,work ,obj) `(,dst) (list at (+ at 8))))
+				'(0 16 32 48 64))
+			(vp-add-cr (* +leaf_inst +int_size) from)
+			(vp-add-cr (* +leaf_inst +int_size) dst)
+			(vp-sub-cr 1 left)
+		(loop-end)
+	(loop-end)
+
+(vp-label 'done)
+	(assign '((:rsp drawn_this) (:rsp drawn_out)) '(:r0 :r1))
+	(exit '(:r0 :r1))
+	(vp-free drawn_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp drawn_this) (:rsp drawn_args)) '(:r0 :r1))
+	(vp-free drawn_size)
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(wreck-drawn runs shown buf)" +error_msg_wrong_types))
+	(signature '(:obj :obj :obj))
+
+(def-func-end)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; what moves looked at after a step of the world: (wreck-move)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
