@@ -240,10 +240,10 @@ least, so the app has a third of its node and what is beside it the rest.
 * The sounds are recordings of the tree's `media/sounds/`, credited there: the
   crunches of `media/sounds/impacts/`, the clunk its `thud.wav`, the boom and
   the blast of `media/sounds/explosions/`, the thrust and the launch of
-  `media/sounds/engines/`, the klaxon of `media/sounds/alarms/`. A crunch is played as
-  loud as its hit is heard. The roar of thrust is written to a stream of
-  the audio service as the ship thrusts, a stretch of its loop each frame
-  as loud as the thrust is.
+  `media/sounds/engines/`, the klaxon of `media/sounds/alarms/`. A crunch is
+  played as loud as its hit is heard. The roar of thrust is held while the ship
+  thrusts, `(sfx-hold)`, from a place in its loop at random each time, and let
+  go of to die away.
 
 The rocks and buoys are things of a `Physics` world of `lib/physics`,
 `docs/lisp/physics.md`, 1000 round every way, in cells of 62.5, and all

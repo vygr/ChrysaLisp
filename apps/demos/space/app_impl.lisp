@@ -19,7 +19,6 @@
 (import "./visitor.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
-(import "lib/audio/wav.inc")
 (import "lib/consts/numbers.inc")
 
 ;Space, a voyage in deep space, drawn by a (Render-tris),
@@ -187,13 +186,11 @@
 	;how much of its speed drag takes, a second, so it slows by itself, its
 	;speed under thrust held at most the push over the drag; and the
 	;buttons' bits
-	;the thrust's roar: its loop's samples, media/sounds/engines/thrust.wav, the
-	;stream it is played on, where in the loop it is, its rate, how far
-	;ahead of what is heard it is kept, how loud at most, how loud now, eased up as the
-	;ship thrusts and dying away as it stops, how fast up, a second, and how
-	;fast it dies, a share a second, as a sound does
-	thrust_pcm :nil thrust_stream :nil thrust_at 0 thrust_fed 0 thrust_said +double_0 +thrust_rate 22050
-	+thrust_loud (n2d 0.8) thrust_gain +double_0 +thrust_up +double_6 +thrust_down (n2d 1.7)
+	;the thrust's roar, media/sounds/engines/thrust.wav, the voice it is held
+	;by, whether it is held, how loud, how long the recording is, and its
+	;envelope, quickly up as the ship thrusts and dying away as it stops
+	thrust_sound :nil thrust_voice :nil thrust_on :nil +thrust_loud (n2d 0.8) +thrust_long +double_6
+	thrust_shape (list (const (n2d 0.15)) +double_0 +double_1 (const (n2d 1.2)))
 	boosting :nil burning :nil +thrust_push (n2d 24) +drag (n2d 0.4)
 	+left_button 1 +right_button 4
 	+spray_life (n2d 2.5) +spray_most 128
@@ -313,7 +310,7 @@
 ;lamp lights it
 (defq +second (n2d 1000000) +visit_side (n2d 12)
 	+bob +double_1/20 +bob_long (n2d 9000000) +dt_most +double_1/10 +spray_throw_least (n2d 1.5)
-	+pan_most (n2d 255) +grain_least +double_1/5 +grain_spread (n2d 0.8)
+	+grain_least +double_1/5 +grain_spread (n2d 0.8)
 	+beat_apart (n2d 0.37) +thrust_quiet (n2d 0.01) +out_of_sight (n2d 60) +shatter_throw (n2d 14)
 	+nozzle_back (n2d 0.8) +bomb_glow_least (n2d 1.5) +trail_shrink (n2d 0.85)
 	+blast_glow_bright (n2d 1.5) +tilt_flip (n2d -0.999) +buoy_turn_long (n2d 4000000)
@@ -595,7 +592,7 @@
 (defun crunch-load (name)
 	; (crunch-load name) -> :nil | handle
 	;a crunch loaded into the audio service; :nil with no audio service
-	(if (num? (defq handle (audio-add-rpc (cat "media/sounds/impacts/" name ".wav")))) handle))
+	(sfx-load (cat "media/sounds/impacts/" name ".wav")))
 
 (defun cracks-due ()
 	; (cracks-due)
@@ -636,8 +633,8 @@
 				;heard, none too quiet to hear, the far one at most half
 				(defq near (< d +hear_near))
 				(if (> loud (if near +near_least +far_least))
-					(audio-play-rpc (if near (elem-get crunches (% (+ first_crunch (!)) (length crunches))) crunch_far)
-						(n2i (* side +pan_most)) (if near loud (min loud +far_most)))))
+					(sfx-play (if near (elem-get crunches (% (+ first_crunch (!)) (length crunches))) crunch_far)
+						:pan side :volume (if near loud (min loud +far_most)))))
 			(list (sort heard (lambda (a b) (if (> (first a) (first b)) -1 1)))) 0 (min +hear_most (length heard)))))
 
 (defun spray-draws (view right up seconds)
@@ -698,46 +695,16 @@
 		;the one lamp of the frame of a rock no lamp lights, at the eye, dark
 		lamp_dark (list (list 'rock_lamp_at eye) (list 'rock_lamp +dark))))
 
-(defun thrust-load ()
-	; (thrust-load) -> :nil | doubles
-	;the boost's roar, its loop's samples read as numbers, :nil if not
-	(when (defq in (file-stream "media/sounds/engines/thrust.wav"))
-		(bind '(rate channels bits bytes) (WAV-info in))
-		(and (= rate +thrust_rate) (= channels 1) (= bits 16) (defq data (read-blk in bytes))
-			(nums-convert (push (shorts) data) (doubles) :t))))
-
-(defun thrust-feed (dt)
-	;the roar as the right button is held, quickly up, and as it is let go
-	;dying away as a sound does, the less the quieter, a tail of a second
-	;or so, from a place at random in its loop each boost, from silence:
-	;written to its stream ahead of what is heard, filled at every frame,
-	;(audio-stream-need), none when it has died away. A stream not written
-	;to for a while is let go of by the audio service, and is opened again
-	(defq now (pii-time) gap (- now thrust_fed))
-	(setq thrust_fed now)
-	(defq thrusting (or boosting burning))
-	(and thrusting (< thrust_gain +thrust_quiet) thrust_pcm
-		(setq thrust_at (random (length thrust_pcm)) thrust_said +double_0))
-	(setq thrust_gain (if thrusting
-		(min +double_1 (+ thrust_gain (* dt +thrust_up)))
-		(* thrust_gain (- +double_1 (min +double_1 (* dt +thrust_down))))))
-	(defq loud thrust_gain)
-	(when (and thrust_pcm (> loud +thrust_quiet))
-		(unless thrust_stream (setq thrust_stream (audio-stream-open-rpc +thrust_rate 1) thrust_said +double_0))
-		(when thrust_stream
-			(cond
-				((not (defq count (audio-stream-need thrust_stream +thrust_rate gap)))
-					(setq thrust_stream :nil))
-				((> count 0)
-					(defq long (length thrust_pcm) end (+ thrust_at count)
-						part (if (<= end long) (slice thrust_pcm thrust_at end)
-							(cat (slice thrust_pcm thrust_at -1) (slice thrust_pcm 0 (- end long))))
-						;as loud as it is now, eased from as loud as the piece before
-						;ended, (audio-ramp), so a burn coming up or dying away
-						;does not step at each piece, a crackle
-						said (* +thrust_loud loud loud))
-					(audio-stream-put thrust_stream (audio-ramp part thrust_said said))
-					(setq thrust_at (% end long) thrust_said said))))))
+(defun thrust-heard ()
+	; (thrust-heard)
+	;the roar held as the right button is, from a place at random in its
+	;loop each boost, and let go of with it, to die away
+	(cond
+		((defq thrusting (or boosting burning))
+			(setq thrust_voice (sfx-hold thrust_voice thrust_sound :offset (* (rnd-unit) +thrust_long)
+				:volume +thrust_loud :adsr thrust_shape)))
+		(thrust_on (sfx-release thrust_voice)))
+	(setq thrust_on thrusting))
 
 (defun in-view? (at sides)
 	; (in-view? at sides) -> :t | :nil
@@ -746,10 +713,10 @@
 
 (defun side-of (at)
 	; (side-of at) -> num
-	;the pan of a sound at a place, -255 full left to 255 full right, by
+	;the pan of a sound at a place, -1 full left to 1 full right, by
 	;the side of the eye it is on
 	(defq r (way-from-eye at eye))
-	(n2i (* +pan_most (/ (nums-dot r (vec-cross-3d forward up)) (sqrt (+ (nums-dot r r) +double_1))))))
+	(/ (nums-dot r (vec-cross-3d forward up)) (sqrt (+ (nums-dot r r) +double_1))))
 
 (defun buoy-dive (i buoy now)
 	; (buoy-dive i buoy now)
@@ -787,7 +754,7 @@
 						(or (in-view? at sides) (in-view? (first info) sides)))
 					(elem-set buoy 7 now)
 					;the klaxon, once, from the side it is on, as loud wherever
-					(if (num? klaxon) (audio-play-rpc klaxon (side-of at))))
+					(if klaxon (sfx-play klaxon :pan (side-of at))))
 				((and (> armed 0) (<= (- now armed) +nuke_fuse)) (buoy-dive (!) buoy now))
 				;its fuse run, its cluster's account looked at again, fresh: no
 				;more too hazardous, its pieces flown, or it and its middle out
@@ -811,7 +778,7 @@
 					(push blasts (list (cat at) now +double_0 +nuke_reach +nuke_strength +nuke_life +nuke_light +nuke_glow :t))
 					;its boom, from the side it is on, as loud wherever, and the rocks
 					;crunching
-					(if (num? boom) (audio-play-rpc boom (side-of at)))
+					(if boom (sfx-play boom :pan (side-of at)))
 					;a few of the small rocks it shatters heard cracking, each from
 					;where it was, at a moment by chance as the blast goes out
 					(each! (lambda (p)
@@ -840,11 +807,11 @@
 	;one goes, from the side of the one come, as loud as the ship was
 	;closing on it, before it is stopped
 	(defq come (. ship_touches :update (pii-time) (map (const first) touching)))
-	(when (and (num? clunk) (nempty? come))
+	(when (and clunk (nempty? come))
 		(bind '(id & way &ignore) (some (# (if (= (first %0) (first come)) %0)) touching))
 		(defq closing (nums-dot (. mover :velocity ship) way)
 			loud (max +double_0 (min +double_1 (/ (- closing +clunk_least) (- +clunk_most +clunk_least)))))
-		(audio-play-rpc clunk (side-of (. mover :place id)) (+ +clunk_soft (* (- +double_1 +clunk_soft) loud)))))
+		(sfx-play clunk :pan (side-of (. mover :place id)) :volume (+ +clunk_soft (* (- +double_1 +clunk_soft) loud)))))
 
 (defun bomb-fire (sx sy)
 	;a bomb fired from the ship, through where the picture was clicked, sx
@@ -858,7 +825,7 @@
 			vel (nums-add (nums-scale way +bomb_speed) (nums-scale forward ship_speed)))
 		(push bombs (list at vel (pii-time) (. mover :add at vel)))
 		;its launch, from the ship
-		(if (num? launch) (audio-play-rpc launch 0 +launch_loud))))
+		(sfx-play launch :volume +launch_loud)))
 
 (defun buoy-tip (i way)
 	; (buoy-tip i way)
@@ -901,7 +868,7 @@
 					(buoy-tip (- knocked (length rocks)) way)
 					(debris (cat at) :t)
 					(defq near (hear-near at +hear_far))
-					(and (num? clunk) (> near +double_0) (audio-play-rpc clunk (side-of at) (* near near)))
+					(and clunk (> near +double_0) (sfx-play clunk :pan (side-of at) :volume (* near near)))
 					(. mover :remove id)
 					:nil)
 				((or
@@ -927,8 +894,8 @@
 					(push blasts (list (cat at) now +double_0 +blast_reach +blast_strength +blast_life +blast_light +blast_glow_most :nil))
 					;its blast heard from its side, the less the further off; a crunch
 					;only if it broke a rock, above, and as the rocks it throws meet
-					(and (num? blast) (> (defq near (hear-near at +blast_heard)) +double_0)
-						(audio-play-rpc blast (side-of at) (* near near)))
+					(and blast (> (defq near (hear-near at +blast_heard)) +double_0)
+						(sfx-play blast :pan (side-of at) :volume (* near near)))
 					(. mover :remove id)
 					:nil)
 				(:t)))
@@ -1128,7 +1095,7 @@
 	(ship-burn dt)
 	(. mover :face ship forward)
 	(. mover :set ship :accel (if (or boosting burning) (nums-scale forward +thrust_push)))
-	(thrust-feed dt)
+	(thrust-heard)
 	;how far it draws, eased to the level's
 	(setq draw_share (+ draw_share (* (- (elem-get +view_of detail) draw_share) (min +double_1 (/ dt +view_ease))))
 		rock_far (* +rock_far draw_share))
@@ -1350,12 +1317,12 @@
 		rocks (make-rocks) eye (doubles +double_0 +double_0 +double_0)
 		;the crunches, the near ones and the far one, each at its loudnesses
 		crunches (map (lambda (n) (crunch-load (cat "crunch_" (str n)))) '(1 2 3 4 5 6 7))
-		crunch_far (if (every (const num?) crunches) (crunch-load "crunch_far")) thrust_pcm (thrust-load)
-		klaxon (if crunch_far (audio-add-rpc "media/sounds/alarms/klaxon.wav"))
-		boom (if crunch_far (audio-add-rpc "media/sounds/explosions/boom.wav"))
-		launch (if crunch_far (audio-add-rpc "media/sounds/engines/launch.wav"))
-		blast (if crunch_far (audio-add-rpc "media/sounds/explosions/blast.wav"))
-		clunk (if crunch_far (audio-add-rpc "media/sounds/impacts/thud.wav")))
+		crunch_far (if (every (const num?) crunches) (crunch-load "crunch_far")) thrust_sound (sfx-load "media/sounds/engines/thrust.wav")
+		klaxon (if crunch_far (sfx-load "media/sounds/alarms/klaxon.wav"))
+		boom (if crunch_far (sfx-load "media/sounds/explosions/boom.wav"))
+		launch (if crunch_far (sfx-load "media/sounds/engines/launch.wav"))
+		blast (if crunch_far (sfx-load "media/sounds/explosions/blast.wav"))
+		clunk (if crunch_far (sfx-load "media/sounds/impacts/thud.wav")))
 	;the rocks' kinds, made by a farm of children on this machine's nodes,
 	;off this one, and each slotted in as it comes
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
@@ -1525,13 +1492,13 @@
 	(unless +bench (config-save))
 	(. music :stop)
 	(if jobs (. jobs :close))
-	(if thrust_stream (audio-stream-close-rpc thrust_stream))
-	(if (num? klaxon) (audio-remove-rpc klaxon))
-	(if (num? boom) (audio-remove-rpc boom))
-	(if (num? launch) (audio-remove-rpc launch))
-	(if (num? blast) (audio-remove-rpc blast))
-	(if (num? clunk) (audio-remove-rpc clunk))
-	(if crunch_far (each (const audio-remove-rpc) (push (cat crunches) crunch_far)))
+	(sfx-free thrust_sound)
+	(sfx-free klaxon)
+	(sfx-free boom)
+	(sfx-free launch)
+	(sfx-free blast)
+	(sfx-free clunk)
+	(if crunch_far (each (const sfx-free) (push (cat crunches) crunch_far)))
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

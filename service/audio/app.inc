@@ -1,8 +1,32 @@
-;audio messages
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Sound, who does what, docs/lisp/audio.md.
+;
+; An app says what it wants. A sound that is there, a recording, is loaded
+; the once, (sfx-load), and played by the one message, (sfx-play), with all
+; it is to be, or kept going, (sfx-hold); there is no answer, nothing to
+; feed and nothing to look after. A sound that is made as it goes, a song, a
+; film, a voice, what an app mixes itself, is a stream, (audio-stream-open-rpc).
+; This service keeps the sounds that are loaded and hands what is asked on.
+; The host plays: where in a sound it starts, how long it lasts, its
+; envelope, how loud, which side, its pitch, all at once into the one mix,
+; src/host/mixer.h, on a thread of its own, so no app or node that is late
+; is heard.
+;
+;	(sfx-load file) -> :nil | sound
+;	(sfx-free sound)
+;	(sfx-play sound [:offset s :duration s :delay s :adsr (a d s r)
+;		:volume v :pan p :pitch n]) -> :nil | voice
+;	(sfx-hold voice sound [as play]) -> :nil | voice
+;	(sfx-change voice [:volume v :pan p :pitch n])
+;	(sfx-release voice [seconds])
+;	(sfx-stop voice)
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/consts/numbers.inc")
 
 ; define the message types for the service
 (enums +audio_type 0
-	(enum add play change remove listen hush stream_open stream_write stream_close stream_left))
+	(enum add voice remove listen hush stream_open stream_write stream_close stream_left))
 
 ; common header for all messages
 (structure +audio_rpc 0
@@ -12,28 +36,19 @@
 ; audio_add - params and return
 (structure +audio_add +audio_rpc_size)
 
-; signed, so a voice that has ended, -2, and none, -1, are read as that
+; signed, so none, -1, is read as that
 (structure +audio_ret 0
 	(int retval))
 
-; audio_play - params
-; pan is -255 (full left) to 255 (full right), 0 is centre, volume 0 (none)
-; to 255 (all of it), at the end, so a message of before, without it, is
-; still read, played as loud as it is
-(structure +audio_play +audio_rpc_size
-	(uint handle)
-	(int pan)
-	(uint volume))
-
-; audio_change - params, a voice as play's reply gave it, its state, 1
-; paused, 0 playing, -1 stopped, and its pan and volume as play's, a volume
-; of -1 leaving them as they are; the pan and volume at the end, so a
-; message of before, without them, is still read
-(structure +audio_change +audio_rpc_size
-	(uint voice)
-	(int state)
-	(int pan)
-	(int volume))
+; audio_voice - params, no reply. What is asked of a voice, the fields from
+; op on the host's MixerAsk, src/host/mixer.h, handed on to it as they are:
+; times in microseconds, levels and the pitch 65536 to 1, the pan -65536
+; the left to 65536, any not said +audio_unsaid, the host's to settle
+(structure +audio_voice +audio_rpc_size
+	(align)
+	(long op voice sound offset duration delay attack decay sustain release volume pan pitch))
+(enums +audio_op 0
+	(enum play hold change release stop))
 
 ; audio_remove - params
 (structure +audio_remove +audio_rpc_size
@@ -46,9 +61,7 @@
 ;listen again before +audio_lease is out, or is let go, and a stream not
 ;written to for that long is closed: what is on another node can not be
 ;asked if it is still there, so it has to say so
-(defq +audio_rate 16000 +audio_lease 5000000
-	;the loudest a sound is played, all of it
-	+audio_loudest 255)
+(defq +audio_rate 16000 +audio_lease 5000000 +audio_unsaid 0x8000000000000000)
 
 ; audio_listen, audio_hush - params, who is to be sent what is heard
 (structure +audio_listen +audio_rpc_size
@@ -78,65 +91,112 @@
 	;no desktop has any one there is on the machine
 	(mail-service "@Audio"))
 
-(defun audio-add-rpc (file_path)
-	; (audio-add-rpc file_path) -> handle
-	(defq handle :nil)
+(defun sfx-load (file)
+	; (sfx-load file) -> :nil | sound
+	;a recording, a .wav, loaded by the host to be played, the one of it
+	;however many load it, let go of by (sfx-free); :nil if it can not be,
+	;or there is no service
 	(when (defq service (audio-service))
 		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (cat (str-alloc +audio_add_size) file_path)
+		(mail-send service (setf-> (cat (str-alloc +audio_add_size) file)
 				(+audio_rpc_reply_id mbox)
 				(+audio_rpc_type +audio_type_add)))
-		(when (defq reply (mail-read-timeout mbox))
-			(setq handle (getf reply +audio_ret_retval))))
-	handle)
+		(and (defq reply (mail-read-timeout mbox))
+			(> (defq sound (getf reply +audio_ret_retval)) 0) sound)))
 
-(defun audio-volume (volume)
-	; (audio-volume volume) -> num
-	;a volume of 0 none to 1 all of it, as a message has it, all if not said
-	(if volume (max 0 (min +audio_loudest (n2i (* volume (const (n2d +audio_loudest)))))) +audio_loudest))
-
-(defun audio-play-rpc (handle &optional pan volume)
-	; (audio-play-rpc handle [pan volume]) -> :nil | voice
-	;a sound played, from a side, pan -255 full left to 255 full right, 0
-	;the middle if not said, and as loud as volume, 0 none to 1 all of it,
-	;all if not said: the voice it plays on, for (audio-change-rpc), above
-	;0, or 0 or less if none
-	(when (defq service (audio-service))
-		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (str-alloc +audio_play_size)
-				(+audio_rpc_reply_id mbox)
-				(+audio_rpc_type +audio_type_play)
-				(+audio_play_handle handle)
-				(+audio_play_pan (ifn pan 0))
-				(+audio_play_volume (audio-volume volume))))
-		(if (defq reply (mail-read-timeout mbox)) (getf reply +audio_ret_retval))))
-
-(defun audio-change-rpc (voice state &optional pan volume)
-	; (audio-change-rpc voice state [pan volume]) -> :nil | 0 | -2
-	;a voice that is playing, as (audio-play-rpc) gave it: state 1 pauses
-	;it, 0 plays it on, -1 stops it; and given a volume, 0 none to 1 all of
-	;it, its pan and volume made those as it plays, so a sound fades and
-	;moves from side to side. -2 if it has ended
-	(when (defq service (audio-service))
-		(defq mbox (mail-mbox))
-		(mail-send service (setf-> (str-alloc +audio_change_size)
-				(+audio_rpc_reply_id mbox)
-				(+audio_rpc_type +audio_type_change)
-				(+audio_change_voice voice)
-				(+audio_change_state state)
-				(+audio_change_pan (ifn pan 0))
-				(+audio_change_volume (if volume (audio-volume volume) -1))))
-		(if (defq reply (mail-read-timeout mbox)) (getf reply +audio_ret_retval))))
-
-(defun audio-remove-rpc (handle)
-	; (audio-remove-rpc handle)
-	(when (defq service (audio-service))
+(defun sfx-free (sound)
+	; (sfx-free sound)
+	;a sound let go of, stopped if it is playing and was the last hold of
+	;it, nothing if :nil
+	(when (and sound (defq service (audio-service)))
 		(defq mbox (mail-mbox))
 		(mail-send service (setf-> (str-alloc +audio_remove_size)
 				(+audio_rpc_reply_id mbox)
 				(+audio_rpc_type +audio_type_remove)
-				(+audio_remove_handle handle)))
+				(+audio_remove_handle sound)))
 		(mail-read-timeout mbox)))
+
+;a message with nothing of a voice said yet; the number of this task's last
+;voice, and what they count from, its own; and the field each key says,
+;and what its value is scaled by
+(defq sfx_blank (setf-> (str-alloc +audio_voice_size) (+audio_rpc_type +audio_type_voice))
+	sfx_count 0 sfx_first :nil
+	+sfx_second (n2d 1000000) +sfx_whole (n2d 65536)
+	sfx_fields (scatter (Fmap 11) :offset (list +audio_voice_offset +sfx_second)
+		:duration (list +audio_voice_duration +sfx_second) :delay (list +audio_voice_delay +sfx_second)
+		:volume (list +audio_voice_volume +sfx_whole) :pan (list +audio_voice_pan +sfx_whole)
+		:pitch (list +audio_voice_pitch +sfx_whole)))
+(each! (# (obj-set sfx_blank (+ (const (+ +str_data +audio_voice_op)) (* (!) +long_size)) +type_long +audio_unsaid)) '() 0
+	(/ (- +audio_voice_size +audio_voice_op) +long_size))
+
+(defun sfx-ask (op voice sound opts)
+	; (sfx-ask op voice sound opts)
+	;what is asked of a voice, with all that was said of it
+	(when (defq service (audio-service))
+		(defq msg (setf-> (cat sfx_blank) (+audio_voice_op op) (+audio_voice_voice voice)))
+		(if sound (setf msg +audio_voice_sound sound))
+		(each (lambda ((key value))
+				(cond
+					((eql key :adsr)
+						(bind '(attack decay sustain release) value)
+						(setf-> msg (+audio_voice_attack (n2i (* (n2d attack) +sfx_second)))
+							(+audio_voice_decay (n2i (* (n2d decay) +sfx_second)))
+							(+audio_voice_sustain (n2i (* (n2d sustain) +sfx_whole)))
+							(+audio_voice_release (n2i (* (n2d release) +sfx_second)))))
+					((defq field (. sfx_fields :find key))
+						(obj-set msg (+ +str_data (first field)) +type_long (n2i (* (n2d value) (second field)))))
+					((throw "Not said of a sound !" key))))
+			(partition opts 2))
+		(mail-send service msg)
+		voice))
+
+(defun sfx-voice ()
+	; (sfx-voice) -> voice
+	;a number for a voice, no other task's. Who plays it names it, so it is
+	;known at once, with no answer to wait for
+	(unless sfx_first
+		(setq sfx_first (<< (inc (logand (hash (mail-mbox)) 0x3fffffff)) 32)))
+	(+ sfx_first (++ sfx_count)))
+
+(defun sfx-play (sound &rest opts)
+	; (sfx-play sound [:offset s :duration s :delay s :adsr (a d s r) :volume v :pan p :pitch n]) -> :nil | voice
+	;a sound played and forgotten: the whole of it, as it is, or from
+	;offset, seconds into it, round from its end if past that; for duration
+	;seconds, run round from its end to its start as often as that takes;
+	;begun delay seconds from now; its envelope within its duration, attack,
+	;decay, sustain, 0 to 1, and release, dying away as a sound does; as
+	;loud as volume, 1 as it was made; from pan, -1 the left to 1 the right; at pitch, 1 as it was made,
+	;2 an octave up. The voice, to change it as it plays; :nil, no sound or
+	;no service
+	(if sound (sfx-ask +audio_op_play (sfx-voice) sound opts)))
+
+(defun sfx-hold (voice sound &rest opts)
+	; (sfx-hold voice sound [as (sfx-play)]) -> :nil | voice
+	;a sound kept going, round and round, till it is let go, (sfx-release):
+	;voice :nil a new one, else the one this gave, started if it is not
+	;playing and made as said if it is. Said again each frame, or now and
+	;then, as it changes: what is not heard of for a second is let go, its
+	;app has gone or stands still. One with a volume of 0 takes no place
+	;among the voices
+	(if sound (sfx-ask +audio_op_hold (ifn voice (sfx-voice)) sound opts)))
+
+(defun sfx-change (voice &rest opts)
+	; (sfx-change voice [:volume v :pan p :pitch n]) -> :nil | voice
+	;a voice that is playing, over its envelope, or a stream by its handle,
+	;its volume and pan: come to over a moment, not a step. Nothing if it
+	;has ended
+	(if voice (sfx-ask +audio_op_change voice :nil opts)))
+
+(defun sfx-release (voice &optional seconds)
+	; (sfx-release voice [seconds]) -> :nil | voice
+	;a voice let go to die away over its release, or so many seconds
+	(when voice
+		(sfx-ask +audio_op_release voice :nil (if seconds (list :adsr (list 0 0 1 seconds)) '()))))
+
+(defun sfx-stop (voice)
+	; (sfx-stop voice) -> :nil | voice
+	;a voice stopped at once, eased over so little it does not click
+	(if voice (sfx-ask +audio_op_stop voice :nil '())))
 
 (defun audio-listen-rpc (who)
 	; (audio-listen-rpc who) -> :t | :nil
@@ -198,29 +258,6 @@
 					(+audio_rpc_type +audio_type_stream_write)
 					(+audio_stream_handle handle)) data))))
 
-;0 1 2 ..., as long as the longest ramp made yet, (audio-ramp)
-(defq audio_ramp_base (doubles))
-
-(defun audio-ramp (piece from to)
-	; (audio-ramp piece from to) -> piece
-	;a piece of a sound, doubles or floats, made as loud as a gain that
-	;goes in a straight line from from, at its first sample, toward to,
-	;which the next piece begins at: a stream fed a piece at a time, its
-	;loudness set each piece, a loop of an engine, follows on from one
-	;piece to the next. Each piece scaled by the one gain steps where the
-	;gain changed, a click, a crackle as an engine comes up or dies away.
-	;A gain that does not change is the one scale, (nums-scale). The gains
-	;are doubles; a floats is scaled by floats, the nearest single of each
-	(defq n (length piece) single (floats? piece) k (if single (n2f from) from))
-	(cond
-		((= n 0) piece)
-		((= from to) (nums-scale piece k))
-		(:t (if (< (length audio_ramp_base) n)
-				(reduce! (# (push %0 (n2d (!)))) '() audio_ramp_base (length audio_ramp_base) n))
-			(defq r (nums-scale (slice audio_ramp_base 0 n) (/ (- to from) (n2d n))))
-			(if single (setq r (nums-convert r (floats))))
-			(nums-add-scaled (nums-mul piece r) piece k))))
-
 (defun audio-stream-close-rpc (handle)
 	; (audio-stream-close-rpc handle)
 	(when (defq service (audio-service))
@@ -230,32 +267,3 @@
 				(+audio_rpc_type +audio_type_stream_close)
 				(+audio_remove_handle handle)))
 		(mail-read-timeout mbox)))
-
-(defun audio-stream-full (rate gap)
-	; (audio-stream-full rate gap) -> frames
-	;how far ahead of what is heard a stream fed once a frame is kept full,
-	;gap microseconds since its last feed: twice the lead, the lead two of
-	;the gaps between feeds, 75 ms at the least and half a second at the
-	;most. Filled at every feed, a frame that comes late, three times or
-	;more the last and the least, finds it still playing, not run dry, a
-	;click. A gap of more than a second, the first feed, says nothing
-	(defq least (/ (* rate 3) 40))
-	(* 2 (if (> gap 1000000) least (max least (min (/ rate 2) (/ (* rate gap) 500000))))))
-
-(defun audio-stream-need (handle rate gap)
-	; (audio-stream-need handle rate gap) -> :nil | frames
-	;how many frames a stream fed once a frame wants now to be full,
-	;(audio-stream-full), gap microseconds since its last feed: 0 if it is,
-	;:nil if it is gone, no answer or none of it, when it is closed, so it is
-	;not kept for nothing
-	(cond
-		((not (defq left (audio-stream-left-rpc handle)))
-			(audio-stream-close-rpc handle) :nil)
-		((max 0 (- (audio-stream-full rate gap) left)))))
-
-(defun audio-stream-put (handle piece)
-	; (audio-stream-put handle piece)
-	;a piece of a sound, doubles or floats, one channel or its channels'
-	;samples in turn, written to a stream as its 16 bit samples
-	(defq pcm (nums-convert piece (shorts)) bytes (* (length pcm) 2))
-	(audio-stream-write-rpc handle (obj-set (str-alloc bytes) +str_data bytes pcm)))

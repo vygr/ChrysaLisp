@@ -7,7 +7,8 @@
 ; A track runs with no bone a link: a pod's track and wheels are made
 ; +tank_phases times over, each moved on by that share of a link, and as
 ; they come round to the first, the one drawn is by how far the pod has
-; gone, (tank-phase).
+; gone, (tank-phase), the two sides apart as it turns, (tank-gone). What turns with the track carries its own marks with
+; it, (tank-mark).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./mech.inc")
@@ -17,9 +18,9 @@
 
 ;how many phases a track has; a pod's wheels, each (z y), ahead minus,
 ;how big, and about how long a link is; where the pods are from the
-;middle, across and along
+;middle, across and along; and what the marks of what turns are about
 (defq +tank_phases 6 +tank_wheels ''((-1.25 0.62) (0.0 1.55) (1.25 0.62)) +tank_wheel 0.5 +tank_link 0.42
-	+tank_across 2.15 +tank_along 1.95 +tank_links :nil)
+	+tank_across 2.15 +tank_along 1.95 +tank_marks 4.1)
 
 (defun tank-track ()
 	; (tank-track) -> (long run)
@@ -54,6 +55,18 @@
 		(setq az (+ (* (defq was az) c) (* ay n)) ay (- (* ay c) (* was n)) t +double_0))
 	(list (+ z (* az t) (* (neg ay) r)) (+ y (* ay t) (* az r)) az ay))
 
+(defun tank-mark (s from fn)
+	; (tank-mark s from fn)
+	;every corner put into a solid since from, the length it was, marked by
+	;where it is on what moves, (fn y z), about +tank_marks, and not by where
+	;it is on the bone, mech_vertex.shader: the place of one that does not
+	;move ends in 1
+	(defq verts (solid-verts s))
+	(each! (lambda ()
+			(defq i (+ from (* (!) 8)))
+			(elem-set verts (+ i 3) (+ (const (n2d +tank_marks)) (fn (elem-get verts (inc i)) (elem-get verts (+ i 2))))))
+		'() 0 (/ (- (length verts) from) 8)))
+
 (defun tank-pod (phase)
 	; (tank-pod phase) -> solid
 	;a pod's frame, and its wheels and track at a phase, its joint on the
@@ -65,18 +78,23 @@
 	(times links
 		(defq at (tank-along parts r (+ on (* long (n2d (!))))))
 		(bind '(z y az ay) at)
-		(defq h (* long (const (n2d 0.48))))
+		(defq h (* long (const (n2d 0.48))) from (length (solid-verts s)))
 		(member-box s (doubles +double_0 (- y (* ay h)) (- z (* az h))) (doubles +double_0 (+ y (* ay h)) (+ z (* az h)))
-			wide +double_1/10 (doubles +double_0 az (neg ay)) +double_0 metal))
-	;the wheels, six spokes each, turned as the track goes, a sixth of a
-	;turn a link
+			wide +double_1/10 (doubles +double_0 az (neg ay)) +double_0 metal)
+		;each link's marks the same, by how far along it
+		(tank-mark s from (lambda (py pz) (+ (* (- pz z) az) (* (- py y) ay)))))
+	;the wheels, eight spokes each, turned as the track goes, an eighth of a
+	;turn a link, about as far round as a link of track takes them; all the
+	;one tone, as marks would stay where they are
+	(defq from (length (solid-verts s)))
 	(each (lambda ((z y))
-			(defq turn (* (/ (n2d phase) (n2d +tank_phases)) (const (/ +double_2pi (n2d 6)))))
+			(defq turn (* (/ (n2d phase) (n2d +tank_phases)) (const (/ +double_2pi (n2d 8)))))
 			(mech-pipe s +mech_metal (- +tank_wheel 0.06) 12 (list -0.3 y z) (list 0.3 y z))
-			(times 6
-				(defq a (+ turn (* (n2d (!)) (const (/ +double_2pi (n2d 6))))) dz (n2q (sin a)) dy (n2q (cos a)))
+			(times 8
+				(defq a (+ turn (* (n2d (!)) (const (/ +double_2pi (n2d 8))))) dz (n2q (sin a)) dy (n2q (cos a)))
 				(mech-pipe s +mech_coat 0.07 6 (list -0.42 (+ y (* dy 0.28)) (+ z (* dz 0.28))) (list 0.42 (+ y (* dy 0.28)) (+ z (* dz 0.28))))))
 		+tank_wheels)
+	(tank-mark s from (lambda (&ignore) +double_0))
 	;its armour, over the top of the track and down its outside
 	(mech-hull s :z +mech_coat '(-0.95 0.3 0.3 0.75 1.0 0.06) '(0.0 0.36 0.36 0.65 1.6 0.1) '(0.95 0.3 0.3 0.75 1.0 0.06))
 	(mech-hull s :z +mech_second '(-0.8 0.6 0.5 2.02 2.16 0.04) '(-0.35 0.62 0.5 2.2 2.4 0.06) '(0.35 0.62 0.5 2.2 2.4 0.06) '(0.8 0.6 0.5 2.02 2.16 0.04))
@@ -133,10 +151,19 @@
 		(/ all (floor (+ (/ all (const (n2d +tank_link))) +double_1/2)))
 		(map (const n2d) '(9.0 4.0 0.8 1.3))))
 
+(defun tank-gone (name gone round)
+	; (tank-gone name gone round) -> double
+	;how far a pod has gone over the ground, the tank's middle gone so far
+	;and turned so far round, to the right more: its left side goes further,
+	;its right side less, or back
+	((if (find name '(:pod_fl :pod_bl)) + -) gone (* round (const (n2d +tank_across)))))
+
 (defun tank-phase (gone link)
 	; (tank-phase gone link) -> num
-	;which of a pod's meshes is drawn once it has gone so far, ahead more
-	(defq k (/ gone link))
+	;which of a pod's meshes is drawn once it has gone so far, ahead more:
+	;the phases run ahead along the ground, (tank-track), and a track lies
+	;still there, the tank going over it, so they are gone through backward
+	(defq k (neg (/ gone link)))
 	(min (dec +tank_phases) (n2i (* (- k (floor k)) (const (n2d +tank_phases))))))
 
 (defun tank-pose (rig x z yaw aim pitch ground)
@@ -159,5 +186,5 @@
 	rig)
 
 ;module
-(export-symbols '(tank-make tank-phase tank-pose +tank_phases))
+(export-symbols '(tank-make tank-gone tank-phase tank-pose +tank_phases))
 (env-pop)

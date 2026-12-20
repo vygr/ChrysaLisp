@@ -96,7 +96,7 @@ int host_audio_deinit()
 	return 0;
 }
 
-uint32_t host_audio_add_sfx(const char *filePath)
+int64_t host_audio_add_sfx(const char *filePath)
 {
 	const char *ext = strrchr(filePath, '.');
 	if (!ext || (strcmp(ext, ".wav") != 0 && strcmp(ext, ".WAV") != 0))
@@ -134,32 +134,15 @@ uint32_t host_audio_add_sfx(const char *filePath)
 	return handle;
 }
 
-int host_audio_play_sfx(uint32_t handle, int pan, int volume)
+int64_t host_audio_voice(const void *ask, int64_t size)
 {
-	// pan is -255 (full left) to 255 (full right), 0 is centre, volume 0
-	// (none) to 255 (all of it); returns the voice it plays on
+	// what is asked of a voice, or of a stream's level and pan, see
+	// mixer_voice, mixer.h: nothing to say back
 	if (!stream) return -1;
 	SDL_LockAudioStream(stream);
-	int result = mixer_play(handle, pan, volume);
+	mixer_asked(ask, size);
 	SDL_UnlockAudioStream(stream);
-	if (result == -1) fprintf(stderr, "Invalid handle\n");
-	return result;
-}
-
-int host_audio_change_sfx(uint32_t voice, int state, int pan, int volume)
-{
-	// a voice that is playing, as play gave it, 1 pause, 0 play on, -1
-	// stop, and with a volume of 0 or more, its pan and volume made those
-	if (!stream) return -1;
-	if (state < -1 || state > 1)
-	{
-		fprintf(stderr, "Invalid state\n");
-		return 0;
-	}
-	SDL_LockAudioStream(stream);
-	int result = mixer_change((int)voice, state, pan, volume);
-	SDL_UnlockAudioStream(stream);
-	return result;
+	return 0;
 }
 
 int host_audio_remove_sfx(uint32_t handle)
@@ -266,8 +249,7 @@ void (*host_audio_funcs[]) = {
 	(void*)host_audio_init,
 	(void*)host_audio_deinit,
 	(void*)host_audio_add_sfx,
-	(void*)host_audio_play_sfx,
-	(void*)host_audio_change_sfx,
+	(void*)host_audio_voice,
 	(void*)host_audio_remove_sfx,
 	(void*)host_audio_mic_open,
 	(void*)host_audio_mic_read,

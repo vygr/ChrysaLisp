@@ -233,20 +233,22 @@ docs/diagrams/host_layers.cwb
 3. **`host_audio_funcs` (Audio Layer):**
 
     * The implementation is chosen by `_HOST_AUDIO`, which follows the GUI
-      driver. `_HOST_AUDIO = 0` uses `src/host/audio_sdl.cpp`, on SDL2 and
-      the SDL2_mixer library. `_HOST_AUDIO = 1` uses
-      `src/host/audio_sdl3.cpp`, on SDL3 alone, there is no mixer library to
-      depend on. `_HOST_AUDIO = 2` uses `src/host/audio_alsa.cpp`, on ALSA,
-      for the frame buffer GUI, which has no SDL under it. A build with no
-      audio driver has no table, and the audio service does not start.
+      driver. `_HOST_AUDIO = 0` uses `src/host/audio_sdl.cpp`, on SDL2.
+      `_HOST_AUDIO = 1` uses `src/host/audio_sdl3.cpp`, on SDL3. Neither needs a
+      mixer library. `_HOST_AUDIO = 2` uses `src/host/audio_alsa.cpp`, on ALSA,
+      for the frame buffer GUI, which has no SDL under it. A build with no audio
+      driver has no table, and the audio service does not start.
 
-    * The mixing is in `src/host/mixer.h`, which has no SDL in it, nor any
-      other library. Sounds are held as float stereo at 44.1kHz, 32 play at
-      once, each with its pan, and the mix is limited, not clipped. A driver
-      on top of it does three things. It opens a device and, when the device
-      wants more, calls `mixer_mix`. It reads a sound file into float stereo
-      for `mixer_add`. And it holds a lock of its own round every call to
-      the mixer. The SDL3 driver is those three and little else.
+    * The mixing is in `src/host/mixer.h`, which has no SDL in it, nor any other
+      library. Sounds are held as float stereo at 44.1kHz, 64 play at once, and
+      the mix is limited, not clipped. All that a sound is told as it is
+      started, where in it to begin, how long to last, its envelope, how late,
+      how loud, its side and its pitch, is done here to the sample,
+      `docs/lisp/audio.md`. A driver on top of it does three things. It opens a
+      device and, when the device wants more, calls `mixer_mix`. It reads a
+      sound file into float stereo for `mixer_add`. And it holds a lock of its
+      own round every call to the mixer. The SDL3 driver is those three and
+      little else, and the SDL2 driver the same without a microphone.
 
     * A wav file is read by `src/host/wav.h`, which has no library in it
       either. PCM of 8, 16, 24 and 32 bits and 32 bit float, any number of
@@ -276,13 +278,9 @@ docs/diagrams/host_layers.cwb
         * `host_audio_add_sfx`: Loads a sound effect (currently only `.wav`)
           and returns a handle.
 
-        * `host_audio_play_sfx`: Plays a loaded sound effect by its handle,
-          with a stereo pan from -255 (left) to 255 (right) and a volume
-          from 0 to 255, and returns the voice it plays on.
-
-        * `host_audio_change_sfx`: Pauses, plays on, or stops a voice that
-          is playing, and with a volume of 0 or more sets its pan and
-          volume as it plays; -2 once it has ended.
+        * `host_audio_voice`: What is asked of a voice, a `MixerAsk` of
+          `mixer.h`: play, hold, change, release or stop, the voice named by
+          who asks. No answer but that it was whole.
 
         * `host_audio_remove_sfx`: Frees a loaded sound effect.
 
@@ -682,10 +680,9 @@ processes.
       `fb`, 2 for `raw`, 3 for `sdl3`, 4 for `raw3`, and not defined for
       `none`.
 
-    * `HOST_AUDIO`: Preprocessor define, 0 for the SDL2_mixer driver, 1 for
-      the SDL3 driver, 2 for the ALSA driver. It follows the GUI driver,
-      `GUI=fb` has the ALSA driver if `pkg-config` knows of ALSA, and none if
-      it does not.
+    * `HOST_AUDIO`: Preprocessor define, 0 for the SDL2 driver, 1 for the SDL3
+      driver, 2 for the ALSA driver. It follows the GUI driver, `GUI=fb` has the
+      ALSA driver if `pkg-config` knows of ALSA, and none if it does not.
 
     * `SDL3_PREFIX`: The folder SDL3 is installed in, for a machine where
       `pkg-config` does not know of it, one built from source say. It is
@@ -717,14 +714,13 @@ processes.
       builds that driver and links the host again, and a change back does
       not build it all a second time.
 
-    * SDL2 builds take their flags from `sdl2-config`, and link SDL2 and
-      SDL2_mixer. SDL3 builds take theirs from `pkg-config sdl3`, or from
-      `SDL3_PREFIX`, and do not link SDL3: the host loads it as it starts,
-      `src/host/sdl3_load.h`, the one it was built with first, then the one
-      the system finds by name, or only the one `CL_SDL3` names. Every call
-      the drivers make of SDL3 is a pointer it finds. With no SDL3 the host
-      runs on, with no GUI and no audio tables, as a terminal's node.
-      `GUI=fb` links no SDL.
+    * SDL2 builds take their flags from `sdl2-config`, and link SDL2. SDL3
+      builds take theirs from `pkg-config sdl3`, or from `SDL3_PREFIX`, and do
+      not link SDL3: the host loads it as it starts, `src/host/sdl3_load.h`, the
+      one it was built with first, then the one the system finds by name, or
+      only the one `CL_SDL3` names. Every call the drivers make of SDL3 is a
+      pointer it finds. With no SDL3 the host runs on, with no GUI and no audio
+      tables, as a terminal's node. `GUI=fb` links no SDL.
 
     * The `_HOST_GUI` and `_HOST_AUDIO` defines are passed to the compiler
       to select the correct host driver code.

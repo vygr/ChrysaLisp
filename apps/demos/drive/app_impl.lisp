@@ -24,7 +24,7 @@
 (import "./cast.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
-(import "lib/audio/wav.inc")
+(import "lib/audio/loop.inc")
 (import "lib/consts/numbers.inc")
 
 ;The race car's sounds, media/sounds/engines/race_*.wav, are of "Race Car" by
@@ -237,25 +237,21 @@
 		((0.0 0.28 0.14) (0.85 0.85 0.85)))
 	;km/h in a m/s, for the line of status
 	+kmh (n2d 3.6)
-	;the sounds, media/sounds/engines/race_*.wav and media/sounds/crowds/: their rate,
-	;their stream kept full ahead of what is heard, (audio-stream-need), how loud the
-	;engine's loop is made as it loads; the engine going, how much quieter
-	;with the clutch out, how much louder in a tunnel, its echo off the
-	;walls there, how much and how many samples late; how fast its loudness
-	;follows; its wobble, how much and how fast, and how fast its two heads
-	;in the loop fade from one to the other; a sound at a place, a spot: how
-	;far from it it is half as loud, how much as loud while the eye is in a
-	;tunnel, how often its loudness and side are made those of where the eye
-	;is, and the pan of a side all of it; the crowds, one on each stand, a
-	;cheer loud as the car comes to it: how loud, how far out past the road's
-	;edge and how high up its steps its crowd is heard from, how many
-	;samples long a stand with the longest cheer is, as long as the start's,
-	;and how many seconds the quick cheers take to rise to half as loud
-	+sfx_rate 22050 +sfx_peak (n2d 14000)
-	+engine_loud (n2d 0.45) +engine_clutch (n2d 0.55) +engine_tunnel (n2d 1.6)
-	+echo_loud (n2d 0.45) +echo_late (n2d 1300) +sfx_follow (n2d 6)
-	+wobble (n2d 0.012) +wobble_rate (n2d 4.4) +heads_rate (n2d 1.4)
-	+spot_half (n2d 120) +spot_tunnel (n2d 0.6) +spot_every 100000 +pan_most (n2d 255)
+	;the sounds, media/sounds/engines/race_*.wav and media/sounds/crowds/:
+	;the engine going, how loud, how much quieter with the clutch out, how
+	;much louder in a tunnel and how loud its echo off the walls there; how
+	;fast its loudness follows; a sound at a place, a spot: how far from it
+	;it is half as loud, how much as loud while the eye is in a tunnel, and
+	;how often its loudness and side are made those of where the eye is; the
+	;crowds, one on each stand, a cheer loud as the car comes to it: how
+	;loud, how far out past the road's edge and how high up its steps its
+	;crowd is heard from, how many samples long a stand with the longest
+	;cheer is, as long as the start's, and how many seconds the quick cheers
+	;take to rise to half as loud
+	+engine_file "media/sounds/engines/race_mid.wav"
+	+engine_loud (n2d 0.242) +engine_clutch (n2d 0.55) +engine_tunnel (n2d 1.6)
+	+echo_loud (n2d 0.45) +sfx_follow (n2d 6)
+	+spot_half (n2d 120) +spot_tunnel (n2d 0.6) +spot_every 100000
 	+cheer_loud (n2d 0.7) +cheer_aside (n2d 14) +cheer_up (n2d 2) +cheer_longest (n2d 80) +cheer_quick (n2d 0.7)
 	;a second, of (pii-time)
 	+second (n2d 1000000) +channel_most (n2d 255)
@@ -376,16 +372,12 @@
 	;far it has moved over off its line to leave this car room; and
 	;where in its breath this car's eye is
 	cars (list) race :nil my_car :nil
-	;the sounds: the stream the engine is written to, its loop and the
-	;kernel that plays it at a pitch, where its heads are up to and how
-	;loud it is now, the phases of its wobble and of its heads' fade; the
+	;the sounds: the engine, a Loop of lib/audio, and how loud it is now; the
 	;cheers, played by the audio service; the crowds, each a place round
 	;the circuit and where its crowd is; the spots going, each its voice,
-	;its place, how loud it is there, how loud it was last made and its
-	;kind, and when they were last changed
-	sound_stream :nil sound_fed 0 engine_pcm :nil resampler :nil engine_at +double_0 engine_gain +double_0
-	engine_said (list +double_0 +double_0 +double_0)
-	wobble_at +double_0 heads_at +double_0
+	;its place, how loud it is there, how loud it was last made, its kind
+	;and when it ends, and when they were last changed
+	engine :nil engine_gain +double_0
 	cheers (list) crowds (list) spots (list) spots_changed 0
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "drive.tre")
 	;centimetres to the metre, :eye and :look
@@ -704,13 +696,21 @@
 				(min +double_1 (/ (n2d (inc long)) +cheer_longest)) :t))
 		runs))
 
-(defun spot-play (sound place loud kind)
-	; (spot-play sound place loud kind)
-	;a sound of the audio service played from a place, as loud as loud
-	;there, of a kind, :cheer say; its loudness and side made those of
-	;where the eye is at once, (spots-move)
-	(when (> (ifn (defq voice (audio-play-rpc sound 0 +double_0)) 0) 0)
-		(push spots (list voice place loud +double_0 kind))
+(defun spot-heard (place loud)
+	; (spot-heard place loud) -> (heard side)
+	;how loud a sound at a place is to the eye, the fainter the further, and
+	;the side of the way the eye looks it is on
+	(defq to (nums-sub place eye) off (sqrt (nums-dot to to)) far (/ off +spot_half))
+	(list (/ loud (+ +double_1 (* far far))) (/ (nums-dot to right) (max +double_1 off))))
+
+(defun spot-play (sound place loud kind long)
+	; (spot-play sound place loud kind long)
+	;a sound of the audio service, long microseconds of it, played from a
+	;place, as loud as loud there, of a kind, :cheer say; its loudness and
+	;side then kept those of where the eye is, (spots-move)
+	(bind '(heard side) (spot-heard place loud))
+	(when (defq voice (sfx-play sound :pan side :volume heard))
+		(push spots (list voice place loud heard kind (+ (pii-time) long)))
 		(setq spots_changed 0)))
 
 (defun spot-loud? (kind)
@@ -722,21 +722,18 @@
 
 (defun spots-move (inside)
 	; (spots-move inside)
-	;each spot going, now and then, as loud as the eye is near its place, the
-	;fainter the further, every one quieter while the eye is in a tunnel,
-	;inside, and from the side of the way the eye looks its place is on; let
-	;go of once it has ended
+	;each spot going, now and then, as loud and from the side it is to the
+	;eye, (spot-heard), every one quieter while the eye is in a tunnel,
+	;inside; let go of once it has ended
 	(and (nempty? spots) (> (- (defq now (pii-time)) spots_changed) +spot_every)
 		(defq muffle (if inside +spot_tunnel +double_1))
-		(setq spots_changed now spots (filter (lambda (spot)
+		(setq spots_changed now spots (filter (# (> (last %0) now)) spots))
+		(each (lambda (spot)
 				(bind '(voice place loud &ignore) spot)
-				(defq to (nums-sub place eye) far (/ (sqrt (nums-dot to to)) +spot_half)
-					side (/ (nums-dot to right) (max +double_1 (sqrt (nums-dot to to))))
-					heard (/ (* loud muffle) (+ +double_1 (* far far))))
+				(bind '(heard side) (spot-heard place (* loud muffle)))
 				(elem-set spot 3 heard)
-				;kept unless it has ended, a reply too slow to come is :nil
-				(/= (ifn (audio-change-rpc voice 0 (n2i (* side +pan_most)) heard) 0) -2))
-			spots))))
+				(sfx-change voice :pan side :volume heard))
+			spots)))
 
 (defun crowds-cheer ()
 	; (crowds-cheer)
@@ -754,10 +751,10 @@
 			(cond
 				((> ahead (* round +double_1/2)) (elem-set crowd 3 :t))
 				((and armed (> many 0))
-					(bind '(sound rise) (elem-get cheers (n2i (floor (+ (* share (n2d (dec many))) +double_1/2)))))
+					(bind '(sound rise long) (elem-get cheers (n2i (floor (+ (* share (n2d (dec many))) +double_1/2)))))
 					(when (and (<= ahead (* speed rise)) (not (spot-loud? :cheer)))
 						(elem-set crowd 3 :nil)
-						(spot-play sound place +cheer_loud :cheer)))))
+						(spot-play sound place +cheer_loud :cheer long)))))
 		crowds))
 
 (defun drivers-load ()
@@ -1194,89 +1191,36 @@
 	(bind '(s m l h a d sh n) (day-state at))
 	(setq sun_at s moon_way m sun l haze h above a daylight d shine sh night n))
 
-(defun sound-load (file)
-	; (sound-load file) -> :nil | doubles
-	;a sound of media/sounds/, 16 bit mono at +sfx_rate, its samples as numbers
-	;as loud as +sfx_peak at the most; :nil if it is not there or not that
-	(when (defq in (file-stream file))
-		(bind '(rate channels bits bytes) (WAV-info in))
-		(when (and (= rate +sfx_rate) (= channels 1) (= bits 16) (defq data (read-blk in bytes)))
-			(defq pcm (nums-convert (push (shorts) data) (doubles) :t)
-				most (reduce (lambda (m v) (max m (abs v))) pcm +double_1))
-			(nums-scale pcm (/ +sfx_peak most)))))
-
 (defun sounds-open ()
 	; (sounds-open)
-	;the engine's loop loaded and its kernel made, and the moments given to
-	;the audio service, the cheers shortest first, 8.7 s, 14.7 s, 16.8 s,
+	;the engine, and the moments, loaded into the audio service, the cheers shortest first, 8.7 s, 14.7 s, 16.8 s,
 	;each with how many seconds it takes to rise to half as loud as it gets,
-	;so it is started that long before the car comes to its stand
-	(defq prog (shader-load "lib/audio/resample.shader"))
-	(setq engine_pcm (if (defq pcm (sound-load "media/sounds/engines/race_mid.wav")) (nums-convert pcm (floats)))
-		resampler (list prog (shader-vp-kernel prog))
-		cheers (filter (# (num? (first %0)))
-			(map (# (list (audio-add-rpc (cat "media/sounds/crowds/cheer_" (str %0) ".wav")) %1)) '(2 1 3) (list +cheer_quick +double_3 +cheer_quick)))))
+	;so it is started that long before the car comes to its stand, and how
+	;many microseconds long it is
+	(setq engine (Loop +engine_file)
+		cheers (filter (const first)
+			(map (# (list (sfx-load (cat "media/sounds/crowds/cheer_" (str %0) ".wav")) %1 %2)) '(2 1 3)
+				(list +cheer_quick +double_3 +cheer_quick) '(8700000 14700000 16800000)))))
 
 (defun sounds-close ()
 	; (sounds-close)
-	(if sound_stream (audio-stream-close-rpc sound_stream))
-	(each (# (audio-remove-rpc (first %0))) cheers))
-
-(defun engine-part (at step gain count)
-	; (engine-part at step gain count) -> floats
-	;count samples of the engine's loop played from at, step on each, as
-	;loud as gain, by its kernel
-	(bind '(prog native) resampler)
-	(defq out (fill (floats) count +float_0))
-	(shader-vp-run prog native (shader-vp-frame prog native
-			(list (list 'at (n2f at)) (list 'step (n2f step)) (list 'gain (n2f gain)) (list 'long (length engine_pcm))))
-		0 count (list engine_pcm out))
-	out)
+	(if engine (. engine :close))
+	(each (# (sfx-free (first %0))) cheers))
 
 (defun sound-feed (dt)
 	; (sound-feed dt)
-	;the engine, written to its stream ahead of what is heard, at the
-	;pitch of its revs, quieter with the clutch out, at its idle as the ride
-	;is held, louder in a tunnel with its echo off the walls. Read by two
-	;heads half the loop apart, fading from one to the other, and its revs
-	;wobbling a little, so the loop is never heard come round; filled at
-	;every frame, of the gap since the last feed, (audio-stream-need)
-	(defq now (pii-time) gap (- now sound_fed))
-	(setq sound_fed now)
-	(when (and engine_pcm circuit)
+	;the engine at the pitch of its revs, quieter with the clutch out, at its
+	;idle as the ride is held, louder in a tunnel with its echo off the
+	;walls; and the spots, where the eye is to them
+	(when (and engine circuit)
 		(defq n (. circuit :find :n) i (% (+ (% (n2i (floor (/ ride (. circuit :find :step)))) n) n) n)
 			inside (> (elem-get (first (chunk-tunnels circuit)) i) +double_0)
 			loud (* (cond ((not riding) +double_0) ((> clutch +double_0) (* +engine_loud +engine_clutch))
 					(braking (* +engine_loud +engine_overrun)) (:t +engine_loud))
 				(if inside +engine_tunnel +double_1)))
-		(setq engine_gain (+ engine_gain (* (min +double_1 (* dt +sfx_follow)) (- loud engine_gain)))
-			wobble_at (+ wobble_at (* dt +wobble_rate)) heads_at (+ heads_at (* dt +heads_rate)))
+		(setq engine_gain (+ engine_gain (* (min +double_1 (* dt +sfx_follow)) (- loud engine_gain))))
 		(spots-move inside)
-		(unless sound_stream (setq sound_stream (audio-stream-open-rpc +sfx_rate 1)
-			engine_said (list +double_0 +double_0 +double_0)))
-		(when sound_stream
-			(cond
-				((not (defq count (audio-stream-need sound_stream +sfx_rate gap)))
-					(setq sound_stream :nil))
-				((> count 0)
-					(defq long (n2d (length engine_pcm))
-						step (* pitch (+ +double_1 (* +wobble (sin wobble_at))))
-						fade (* +double_1/2 (+ +double_1 (sin heads_at)))
-						;each head as loud as it is now, eased from as loud as it was
-						;as the piece before ended, (audio-ramp), so a change of the
-						;engine's loudness does not step at each piece, a crackle
-						gains (list (* engine_gain (sqrt fade)) (* engine_gain (sqrt (- +double_1 fade)))
-							;in a tunnel the engine heard again off its walls, a little
-							;late, eased in and out as the tunnel comes and goes
-							(if inside (* engine_gain +echo_loud) +double_0))
-						mix (nums-add (audio-ramp (engine-part engine_at step +double_1 count) (first engine_said) (first gains))
-							(audio-ramp (engine-part (+ engine_at (* long +double_1/2)) step +double_1 count) (second engine_said) (second gains))))
-					(if (or (> (third gains) +double_0) (> (third engine_said) +double_0))
-						(setq mix (nums-add mix (audio-ramp (engine-part (- engine_at (* +echo_late step)) step +double_1 count)
-							(third engine_said) (third gains)))))
-					(setq engine_said gains)
-					(setq engine_at (+ engine_at (* (n2d count) step)) engine_at (- engine_at (* long (floor (/ engine_at long)))))
-					(audio-stream-put sound_stream mix))))))
+		(. engine :feed engine_gain pitch (if inside +echo_loud +double_0) dt)))
 
 (defun gear-pitch (v g)
 	; (gear-pitch v g) -> double

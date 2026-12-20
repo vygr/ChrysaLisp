@@ -256,20 +256,18 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   port, which is counted. Its launch is Space's, `media/sounds/engines/launch.wav`, its
   blast Space's buoy gone nuclear, `media/sounds/explosions/boom.wav`.
 
-* The engine, `media/sounds/engines/thrust.wav` played at the pitch of the
-  speed with its echo off the walls, `lib/audio/loop.inc`, louder as the
-  speed changes, a surge as it quickens or slows, fading as it steadies. The shots
-  recorded lasers, `media/sounds/weapons/`, the craft's, the turrets' and
-  the salvoes' coming in; a turret or fighter blown up one of five
-  explosions of the middle size at random, a lamp or a salvo's bolt one of
-  the small; hits and
+* The engine, `media/sounds/engines/thrust.wav` played at the pitch of the speed
+  with its echo off the walls, `lib/audio/loop.inc`, louder as the speed
+  changes, a surge as it quickens or slows, fading as it steadies. The shots
+  recorded lasers, `media/sounds/weapons/`, the craft's, the turrets' and the
+  salvoes' coming in; a turret or fighter blown up one of five explosions of the
+  middle size at random, a lamp or a salvo's bolt one of the small; hits and
   blasts the tree's recordings too, `sounds.inc`. Each fighter a fly-by,
-  `media/sounds/engines/flyby_1.wav` to `flyby_3.wav`, the next of the
-  three to each so those of a wave differ, `(fighter-flyby)`: started as
-  long before it passes the craft as the fly-by takes to be loudest, by
-  how fast the two close, 250 to 720 m ahead, as loud as it is near the
-  craft as it passes, moved to its side as it goes, `(fighter-heard)`, and
-  stopped as it blows up. The music
+  `media/sounds/engines/flyby_1.wav` to `flyby_3.wav`, the next of the three to
+  each so those of a wave differ, `(fighter-flyby)`: started as long before it
+  passes the craft as the fly-by takes to be loudest, by how fast the two close,
+  250 to 720 m ahead, as loud as it is near the craft as it passes, moved to its
+  side as it goes, `(fighter-heard)`, and stopped as it blows up. The music
   toolbar, the user's Jukebox favourites.
 
 * Now and then a salvo comes at the trench a way ahead, from out of the

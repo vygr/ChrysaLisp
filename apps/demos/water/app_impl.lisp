@@ -11,7 +11,6 @@
 (import "lib/gpu/shapes.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
-(import "lib/audio/wav.inc")
 (import "./chunk.inc")
 (import "./route.inc")
 (import "./fish.inc")
@@ -158,17 +157,14 @@
 	speed +double_2 +sprint +double_6 +sprint_up +double_1 +sprint_down (n2d 0.7)
 	sub :nil +sub_align (n2d 8) +sub_shove (n2d 30)
 	sprinting :nil pressed 0 +right_button 4 +lamp (n2d 2.4)
-	;the scooter's whine as the right button is held: its loop's samples,
-	;loaded at the start, media/sounds/engines/prop.wav, the stream it is played
-	;on, where in the loop it is, when it was last fed, its rate, kept full
-	;ahead of what is heard, (audio-stream-need),
-	;how loud at most and now, eased up as the button is held and dying
-	;away after, how fast up, a second, and how fast it dies, a share a
-	;second; how loud the loop is made as it loads, and the loudness of the
-	;sounds loaded, the thud's and the sonar's
-	prop_pcm :nil prop_stream :nil prop_at 0 prop_fed 0 prop_said +double_0 +prop_rate 22050
-	+prop_loud (n2d 0.7) prop_gain +double_0 +prop_up +double_4 +prop_down (n2d 1.5) +prop_quiet (n2d 0.01)
-	+prop_peak (n2d 21000) +prop_scale (n2d 14000)
+	;the scooter's whine as the right button is held,
+	;media/sounds/engines/prop.wav, the voice it is held by, whether it is
+	;held, how loud, and its envelope; and how loud it is now, 0 to 1, as the
+	;fish hear it, how fast up, a second, and how fast it dies, a share a
+	;second
+	prop_sound :nil prop_voice :nil prop_on :nil +prop_loud (n2d 0.565)
+	prop_shape (list +double_1/5 +double_0 +double_1 (const (n2d 1.3)))
+	prop_gain +double_0 +prop_up +double_4 +prop_down (n2d 1.5)
 	;a bump into the rock: its thud, media/sounds/impacts/thud.wav, played by the
 	;audio service, which mixes it, so two bumps are heard together, how loud it
 	;is played at the most, its peak 14000 of the 26124 of the recording,
@@ -179,20 +175,14 @@
 	touches (Touches) sub_met (list)
 	;how loud the softest bump is, of the loudest, and the least step of time
 	+thud_soft (n2d 0.3) +dt_least (n2d 0.001)
-	;the sub's sonar, in stereo: its ping's samples, its echo's in the left
-	;and in the right, silence to place the echoes in, loaded at the start,
-	;media/sounds/sonar/, the stream it is played on, when the last went out,
-	;how often, the first how soon; how loud the ping is, of the scooter's;
-	;how far it hears a stone, how many samples later an echo is for a
-	;unit further, how loud the nearest is, how near a stone's side is at
-	;least; and the loudest a sample of it may be; the ping going out with
-	;its echoes, still to be written to its stream, and how far it is
-	;written, a little ahead of what is heard, as a stream holds less than
-	;all of it
-	ping_pcm :nil echo_left :nil echo_right :nil ping_quiet :nil sonar_stream :nil ping_at 0 echoes 0
-	sonar_pcm :nil sonar_at 0 +sonar_ahead 4410
-	+ping_every 4000000 +ping_first 2000000 +ping_loud (n2d 0.3)
-	+ping_reach (n2d 80) +ping_unit (n2d 300) +echo_most +double_1/2 +sonar_most (n2d 30000)
+	;the sub's sonar: its ping and its echo, media/sounds/sonar/, when the
+	;last went out and how many echoes it had, how often, the first how soon;
+	;how loud the ping is; how far it hears a stone, how many units further a
+	;stone's echo is a second later for, how loud the nearest is, and how near
+	;a stone's side is at least
+	ping_sound :nil echo_sound :nil ping_at 0 echoes 0
+	+ping_every 4000000 +ping_first 2000000 +ping_loud (n2d 0.16)
+	+ping_reach (n2d 80) +ping_unit (n2d 73.5) +echo_most (n2d 0.37)
 	+ping_near +double_1/2
 	;the stones it hears, those in view, (. stone_world :view): how many
 	;of the loudest are heard, and the reach of one heard half as loud as
@@ -750,7 +740,7 @@
 	;added to each, so all goes on from where it was as it is let go
 	(defq gone (- (pii-time) turned))
 	(setq turned (+ turned gone) began (+ began gone) was_at (+ was_at gone) ping_at (+ ping_at gone)
-		prop_fed (+ prop_fed gone) cave_left (+ cave_left gone))
+		cave_left (+ cave_left gone))
 	+double_0)
 
 (defun stone-attach (key stone)
@@ -797,39 +787,9 @@
 (defun thud-play (hard)
 	; (thud-play hard)
 	;a thud as loud as the bump was hard, the softest the least loud
-	(when (num? thud)
+	(when thud
 		(defq loud (max +double_0 (min +double_1 (/ (- hard +thud_least) (- +thud_most +thud_least)))))
-		(audio-play-rpc thud 0 (* +thud_level (+ +thud_soft (* (- +double_1 +thud_soft) loud))))))
-
-(defun sound-load (file peak)
-	; (sound-load file peak) -> :nil | doubles
-	;a sound of media/sounds/, 16 bit mono at +prop_rate, its samples as
-	;numbers made as loud as peak at the most; :nil if it is not there or
-	;not that
-	(when (defq in (file-stream file))
-		(bind '(rate channels bits bytes) (WAV-info in))
-		(when (and (= rate +prop_rate) (= channels 1) (= bits 16) (defq data (read-blk in bytes)))
-			(defq pcm (nums-convert (push (shorts) data) (doubles) :t)
-				most (reduce (lambda (m v) (max m (abs v))) pcm +double_1))
-			(nums-scale pcm (/ peak most)))))
-
-(defun stereo (l r)
-	; (stereo l r) -> doubles
-	;two channels as a stream takes them, a frame each, left first
-	(apply (const doubles) (reduce! (const push) (list l r) (list))))
-
-(defun ping-make ()
-	; (ping-make) -> :nil | (ping echo_left echo_right quiet)
-	;the sonar's ping, media/sounds/sonar/ping.wav, both sides alike, as loud as
-	;+ping_loud of the scooter; its echo, media/sounds/sonar/echo.wav, higher and
-	;short, on the left and on the right, so an echo is placed between by how much
-	;of each; and silence as long as all of them. :nil with none of them
-	(when (and (defq ping (sound-load "media/sounds/sonar/ping.wav" (* +prop_scale +ping_loud)))
-			(defq echo (sound-load "media/sounds/sonar/echo.wav" +prop_scale)))
-		(defq none (nums-scale echo +double_0)
-			frames (+ (length ping) (length echo) (n2i (* +ping_reach +ping_unit))))
-		(list (stereo ping ping) (stereo echo none) (stereo none echo)
-			(nums-scale (stereo (defq all (apply (const doubles) (map! (# +double_0) '() 0 frames))) all) +double_0))))
+		(sfx-play thud :volume (* +thud_level (+ +thud_soft (* (- +double_1 +thud_soft) loud))))))
 
 (defun ping-stones (right)
 	; (ping-stones right) -> ((d side loud) ...)
@@ -854,87 +814,37 @@
 	(defq loudness (lambda ((d & loud)) (defq near (- +double_1 (/ d +ping_reach))) (* near near loud)))
 	(slice (sort heard (lambda (a b) (if (> (loudness a) (loudness b)) -1 1))) 0 (min +ping_stones (length heard))))
 
-(defun sonar-peak (pcm)
-	; (sonar-peak pcm) -> double
-	;the loudest of a ping's samples, 1 at least: each half against the
-	;other till one is left, a few native passes, not a Lisp call a sample,
-	;which held the node a moment each ping
-	(defq v (nums-abs pcm (cat pcm)))
-	(while (> (length v) 1)
-		(defq half (/ (length v) 2))
-		(setq v (cat (nums-max (slice v 0 half) (slice v half (* 2 half))) (slice v (* 2 half) -1))))
-	(max +double_1 (if (empty? v) +double_0 (first v))))
-
-(defun sonar-feed ()
-	; (sonar-feed)
+(defun sonar-heard ()
+	; (sonar-heard)
 	;the sonar's ping now and then, and its echoes off the stones all round
 	;the sub, (ping-stones), each later and fainter the further its stone
 	;is, and from the side it is on; the seabed and the caves make none, nor
 	;the weed, the ping ringing away into the open water where no stone is
-	;in reach. Written to its stream a little ahead of what is heard, as all
-	;of it is more than a stream holds
-	(defq now (pii-time))
-	(when (and ping_pcm (> (- now ping_at) +ping_every))
-		(setq ping_at now)
-		(unless sonar_stream (setq sonar_stream (audio-stream-open-rpc +prop_rate 2)))
-		(when sonar_stream
-			(setq echoes 0)
-			(defq all (length ping_quiet) echo_n (length echo_left) right (vec-cross-3d forward up)
-				out (cat ping_pcm (slice ping_quiet 0 (- all (length ping_pcm)))))
-			;an echo d away, of side -1 left to 1 right, loud as much of the
-			;nearest as it is
-			(defq echo (lambda (d side ahead)
-					(++ echoes)
-					(defq at (* 2 (n2i (* d +ping_unit))) near (- +double_1 (/ d +ping_reach))
-						loud (* +echo_most near near (max ahead +double_0))
-						pan (* (+ side +double_1) (const (/ +double_pi +double_4))))
-					(setq out (nums-add out (cat (slice ping_quiet 0 at)
-						(nums-add (nums-scale echo_left (* loud (cos pan))) (nums-scale echo_right (* loud (sin pan))))
-						(slice ping_quiet 0 (- all at echo_n)))))))
-			(each (lambda ((d side ahead)) (echo d side ahead)) (ping-stones right))
-			;never past what a sample holds, all of it made quieter if the
-			;echoes together would be, not wrapped round to a crackle
-			(defq most (sonar-peak out))
-			(if (> most +sonar_most) (setq out (nums-scale out (/ +sonar_most most))))
-			(setq sonar_pcm (nums-convert out (shorts)) sonar_at 0)))
-	;what is made written on, ahead of what is heard, frames of two samples
-	(and sonar_pcm sonar_stream
-		(cond
-			((not (defq left (audio-stream-left-rpc sonar_stream)))
-				;no answer, or none of it: let go of, so it is not kept for nothing
-				(audio-stream-close-rpc sonar_stream) (setq sonar_stream :nil sonar_pcm :nil))
-			((< left +sonar_ahead)
-				(defq end (min (length sonar_pcm) (+ sonar_at (* 2 (- (* 2 +sonar_ahead) left))))
-					pcm (slice sonar_pcm sonar_at end) bytes (* (length pcm) 2))
-				(setq sonar_at end)
-				(if (>= end (length sonar_pcm)) (setq sonar_pcm :nil))
-				(audio-stream-write-rpc sonar_stream (obj-set (str-alloc bytes) +str_data bytes pcm))))))
+	;in reach
+	(when (and ping_sound (> (- (defq now (pii-time)) ping_at) +ping_every))
+		(setq ping_at now echoes 0)
+		(sfx-play ping_sound :volume +ping_loud)
+		;an echo d away, of side -1 left to 1 right, loud as much of the
+		;nearest as it is
+		(each (lambda ((d side ahead))
+				(++ echoes)
+				(defq near (- +double_1 (/ d +ping_reach)))
+				(sfx-play echo_sound :delay (/ d +ping_unit) :pan side
+					:volume (* +echo_most near near (max ahead +double_0))))
+			(ping-stones (vec-cross-3d forward up)))))
 
-(defun prop-feed (dt)
-	; (prop-feed dt)
-	;the scooter's whine as the right button is held, quickly up, and dying
-	;away as it is let go: written to its stream ahead of what is heard,
-	;none when it has died away, as Space's boost
-	;filled at every frame, (audio-stream-need)
-	(defq now (pii-time) gap (- now prop_fed))
-	(setq prop_fed now)
+(defun prop-heard (dt)
+	; (prop-heard dt)
+	;the scooter's whine held as the right button is, quickly up, and let go
+	;of with it, to die away, as Space's boost; and how loud it is now, which
+	;the fish shy from
 	(setq prop_gain (if sprinting
 		(min +double_1 (+ prop_gain (* dt +prop_up)))
 		(* prop_gain (- +double_1 (min +double_1 (* dt +prop_down))))))
-	(when (and prop_pcm (> prop_gain +prop_quiet))
-		(unless prop_stream (setq prop_stream (audio-stream-open-rpc +prop_rate 1) prop_said +double_0))
-		(when prop_stream
-			(cond
-				((not (defq count (audio-stream-need prop_stream +prop_rate gap)))
-					(setq prop_stream :nil))
-				((> count 0)
-					(defq long (length prop_pcm) end (+ prop_at count)
-						part (if (<= end long) (slice prop_pcm prop_at end)
-							(cat (slice prop_pcm prop_at -1) (slice prop_pcm 0 (- end long))))
-						;eased from as loud as the piece before ended, (audio-ramp)
-						said (* +prop_loud prop_gain prop_gain))
-					(audio-stream-put prop_stream (audio-ramp part prop_said said))
-					(setq prop_at (% end long) prop_said said))))))
+	(cond
+		(sprinting (setq prop_voice (sfx-hold prop_voice prop_sound :volume +prop_loud :adsr prop_shape)))
+		(prop_on (sfx-release prop_voice)))
+	(setq prop_on sprinting))
 
 (defun sub-met (key s thing way depth)
 	; (sub-met key s thing way depth)
@@ -1307,8 +1217,8 @@
 	(defq dt (if swimming (turn-eye) (hold-still)))
 	(when swimming
 		(swim dt)
-		(prop-feed dt)
-		(sonar-feed))
+		(prop-heard dt)
+		(sonar-heard))
 	(when frame_log
 		(. frame_log :turn forward up)
 		(if (in-caves?) (. frame_log :add :caves)))
@@ -1476,10 +1386,9 @@
 		mover (. physics :mover) stone_world (. physics :collide))
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 		(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t))
-	(setq prop_pcm (sound-load "media/sounds/engines/prop.wav" +prop_peak) thud (audio-add-rpc "media/sounds/impacts/thud.wav") ping_at (- (pii-time) (- +ping_every +ping_first)))
-	(when (defq sonar (ping-make))
-		(bind '(ping echo_l echo_r quiet) sonar)
-		(setq ping_pcm ping echo_left echo_l echo_right echo_r ping_quiet quiet))
+	(setq prop_sound (sfx-load "media/sounds/engines/prop.wav") thud (sfx-load "media/sounds/impacts/thud.wav")
+		ping_sound (sfx-load "media/sounds/sonar/ping.wav") echo_sound (sfx-load "media/sounds/sonar/echo.wav")
+		ping_at (- (pii-time) (- +ping_every +ping_first)))
 	(config-load)
 	(setq detail (min 4 (. *config* :find :detail))
 		ladder (Details 4 +sub_frames_rungs detail (. *config* :find :gpu_rung))
@@ -1595,7 +1504,7 @@
 					(and +frame_log (frame-log rate now) (setq id :nil))
 					(setq frames 0 since now)))))
 	(config-save)
-	(if (num? thud) (audio-remove-rpc thud))
+	(each (const sfx-free) (list thud prop_sound ping_sound echo_sound))
 	(. music :stop)
 	(. jobs :close)
 	(. render :close)

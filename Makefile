@@ -123,7 +123,7 @@ ifneq ($(HOST_GUI),1)
 	HOST_AUDIO := 0
 ifeq ($(filter 3 4,$(HOST_GUI)),)
 	SDL_CFLAGS ?= $(shell sdl2-config --cflags)
-	SDL_LIBS ?= $(shell sdl2-config --libs) -lSDL2_mixer
+	SDL_LIBS ?= $(shell sdl2-config --libs)
 endif
 	AUDIO_FLAGS := -D_HOST_AUDIO=$(HOST_AUDIO)
 else

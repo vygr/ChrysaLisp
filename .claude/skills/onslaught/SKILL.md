@@ -336,7 +336,7 @@ When extending or maintaining this engine, follow these strict disciplines:
 	numbers or `(+ +frm_16x16_shield 1)`.
 
 17.	**Play Sounds with `play-sfx`:**
-	Use `(play-sfx sfx sprite)` (`utils.inc`), not `audio-play-rpc`, so the
+	Use `(play-sfx sfx sprite)` (`utils.inc`), not `(sfx-play)`, so the
 	effect is panned to where the sprite is on the screen. Leave the sprite
 	off only for sounds with no position, such as the menu's.
 

@@ -924,17 +924,19 @@ Key points:
 	the folder of its kind, `impacts/`, `explosions/`, `engines/`,
 	`alarms/`, `sonar/`, `animals/` or a new one, with its credit and how
 	it was cut in that folder's `README.md`, and is loaded by its path from
-	the root, `(audio-add-rpc "media/sounds/impacts/thud.wav")`, so any app may
+	the root, `(sfx-load "media/sounds/impacts/thud.wav")`, so any app may
 	use it. Onslaught's `sfx/` is the game's own and stays with it.
 
-*	**A long sound loses its voice.** The mixer has 32, and with all of them
-	busy a new sound takes the one that has played the longest: an engine, a
-	tank's tracks, the first to go in a fight. One that is to go on is asked
-	after a few times a second, `(audio-change-rpc voice 0 pan loud)`, and begun
-	again when that gives -2, and its voice is stopped, not left playing at 0,
-	when it is not to be heard. Armour's tanks were silent till this was right,
-	2026-12-19. A sound that must never break is a stream, `Loop`,
-	`lib/audio/loop.inc`, which is no voice.
+*	**A recording is played, never fed.** `docs/lisp/audio.md`. All a sound
+	is to be is said as it starts, `(sfx-play sound :offset :duration :delay
+	:adsr :volume :pan :pitch)`, and the host does it to the sample: one
+	message, no answer, no state kept in the app. What goes on, an engine, a
+	tank's tracks, thrust, is `(sfx-hold voice sound ...)` said each frame,
+	`(sfx-release voice)` as it stops; `Loop`, `lib/audio/loop.inc`, for an
+	engine. A stream is only for sound made as it goes, music, a film, a
+	voice. Till 2026-12-20 five demos fed recordings to streams a frame at a
+	time, each with its own eases, gaps and lead, and every late frame was a
+	click: where an app is doing that, the host is missing something.
 
 *	**A shot to be seen, not felt, misses in front.** An enemy's aim is at a
 	place on the line straight out from the player's view, most of them near,

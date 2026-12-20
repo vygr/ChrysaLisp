@@ -582,6 +582,10 @@ is done:
 	`print` does not reach that; it can `save` a line to a file of
 	`tests/scratch` for a moment. Nothing is synced to other machines.
 
+*	**Only the SDL3 driver hides.** `-hidden` is `gui_sdl3.cpp`'s; a host
+	built `GUI=sdl` opens a real window on the user's desktop, as one did
+	2026-12-20. Run that one with `SDL_VIDEODRIVER=dummy` set.
+
 *	**The slow machine test.** `rack -e -n 4 -g ...` is the same hidden
 	desktop run by the emulator, on the VP64 boot image, with 4 nodes: a
 	fast machine about as slow as a Raspberry Pi 4, a plain loop some 19

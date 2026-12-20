@@ -5,11 +5,10 @@ docs/reference/classes/Loop.cwb
 ```
 
 ```code
-(Loop file rate peak) -> loop
+(Loop file) -> loop
 
-a loop of a recording, 16 bit mono at rate, made as loud as peak at
-the most, and the kernel that reads it at a pitch; one of no recording,
-not there or not that, is silent, (:feed) writing nothing
+a loop of a recording, a .wav cut to loop; one that is not there is
+silent
 ```
 
 ### :close
@@ -23,16 +22,7 @@ not there or not that, is silent, (:feed) writing nothing
 ```code
 (. loop :feed gain pitch echo dt) -> loop
 
-the loop written to its stream ahead of what is heard, as loud as
-gain, at pitch, 1 as it was made, and heard again late as loud as
-echo; its stream opened the first time, and again if it was lost
-```
-
-### :part
-
-```code
-(. loop :part at step count) -> floats
-
-count samples of the loop played from at, step on each
+the loop as loud as gain, at pitch, 1 as it was made, and heard
+again late as loud as echo of that, dt seconds since it was last told
 ```
 

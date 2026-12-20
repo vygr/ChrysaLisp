@@ -59,11 +59,11 @@ sudo apt-get install pkg-config libsdl3-dev
    later, and Debian 13 has 3.2, so for that SDL3 is built from source, see
    [`docs/intro/sdl3.md`](sdl3.md).
 
-3. Or **SDL2 and SDL2_mixer**, on a release with no SDL3. `make install` uses
+3. Or **SDL2**, on a release with no SDL3. `make install` uses
    SDL2 when it finds no SDL3:
 
 ```code
-sudo apt-get install libsdl2-dev libsdl2-mixer-dev
+sudo apt-get install libsdl2-dev
 ```
 
 4. Optional, **VA-API**, so that Films has a PC's graphics hardware decode

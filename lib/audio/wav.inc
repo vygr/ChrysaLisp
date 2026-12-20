@@ -55,20 +55,8 @@
 	(write-blk stream (wav-head-text rate byte_count))
 	(stream-flush stream))
 
-(defun wav-load (file rate peak)
-	; (wav-load file rate peak) -> :nil | floats
-	;a sound, 16 bit mono at rate, its samples as numbers as loud as peak at
-	;the most; :nil if it is not there or not that
-	(when (defq in (file-stream file))
-		(bind '(r channels bits bytes) (WAV-info in))
-		(when (and (= r rate) (= channels 1) (= bits 16) (defq data (read-blk in bytes)))
-			(defq pcm (nums-convert (push (shorts) data) (doubles) :t)
-				most (reduce (lambda (m v) (max m (abs v))) pcm +double_1))
-			(nums-convert (nums-scale pcm (/ peak most)) (floats)))))
-
-;the sound is told what this reads
 (sound-loader ".wav" WAV-info WAV-head WAV-tail)
 
 ;module
-(export-symbols '(WAV-info WAV-head WAV-tail wav-load))
+(export-symbols '(WAV-info WAV-head WAV-tail))
 (env-pop)

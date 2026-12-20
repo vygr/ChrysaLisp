@@ -120,7 +120,7 @@
 	(bind '(a b &ignore) (rnd-picks seed 3))
 	(defq paints (if (eql kind :tank) +tank_paints +mech_paints) coat (% (n2i (* a (const (n2d 997)))) (length paints))
 		paint (map (const n2f) (elem-get paints coat)) tough (if (eql kind :tank) (elem-get *tank_tough* coat) (elem-get *unit_tough* design)))
-	(def this :kind kind :made made :x x :z z :yaw yaw :aim yaw :pitch +double_0 :speed +double_0 :gone +double_0
+	(def this :kind kind :made made :x x :z z :yaw yaw :aim yaw :pitch +double_0 :speed +double_0 :gone +double_0 :round +double_0
 		:rig (Rig (first made)) :gait (if (eql kind :mech) (Gait (third made) (elem-get made 4) +unit_lift (elem-get made 3)))
 		:hash (n2f b) :paint paint :life tough :tough tough :hurt +float_0 :from :nil :to :nil :lit +float_0
 		:spin (* b +double_2pi) :hidden :t :y +double_0 :lock :nil :design design :squad squad :world world
@@ -146,7 +146,8 @@
 		;posed where its world has it, and its velocity is that world's, which
 		;moves it, (. units :meet). One hidden, far off or out of the view, is
 		;not posed nor drawn, its feet set down afresh as it is seen again
-		(raise :yaw :aim :pitch :speed :gone :rig :gait :made :spin :lock :world :thing)
+		(raise :yaw :aim :pitch :speed :gone :round :rig :gait :made :spin :lock :world :thing)
+		(defq was yaw)
 		(bind '(fast quick turn swing) (last made))
 		(defq off (unit-near (- to_yaw yaw)) want (* want fast (max +double_0 (cos (min +double_hpi (abs (* off +double_2)))))))
 		;held on the flat, whatever pushed it: one over the rest would meet
@@ -156,16 +157,19 @@
 			;mech's never the way round its back, a tank's turret the nearer way
 			twist (unit-near (- aim yaw)) to_twist (unit-near (- to_aim yaw)))
 		(elem-set at 1 +double_0)
+		;how far it has gone, where it is and not where it would be, and how
+		;far round: a tank's tracks go by them, so never slide
+		(setq gone (+ gone (- (* (- x (get :x this)) (sin yaw)) (* (- z (get :z this)) (cos yaw)))))
 		(if gait (setq to_twist (max (neg +unit_twist) (min +unit_twist to_twist))) (setq to_twist (+ twist (unit-near (- to_twist twist)))))
 		(setq twist (+ twist (max (neg (* swing dt)) (min (* swing dt) (- to_twist twist))))
 			yaw (unit-toward yaw to_yaw (* turn dt)) aim (unit-near (+ yaw twist))
 			pitch (+ pitch (max (neg (* swing dt)) (min (* swing dt) (- to_pitch pitch))))
 			speed (if (> want speed) (min want (+ speed (* quick dt))) (max want (- speed (* quick +double_2 dt))))
-			gone (+ gone (* speed dt))
+			round (+ round (unit-near (- yaw was)))
 			spin (if lock (unit-toward spin (- aim lock) (* +unit_spin dt)) (unit-near (- spin (* +unit_spin dt)))))
 		(nums-scale (doubles (sin yaw) +double_0 (neg (cos yaw))) speed (. (. world :mover) :velocity thing))
 		(def this :x x :z z :y (ground x z))
-		(lower :spin :yaw :aim :pitch :speed :gone)
+		(lower :spin :yaw :aim :pitch :speed :gone :round)
 		(def this :hidden hidden)
 		(cond
 			(hidden (if gait (def gait :feet :nil :swing :nil)) :nil)
@@ -216,11 +220,11 @@
 	(defmethod :parts ()
 		; (. unit :parts) -> ((id at turn) ...)
 		;each bone still on, the mesh it is drawn of, where it is and its turn
-		(raise :rig :made :gone :first_id)
+		(raise :rig :made :gone :round :first_id)
 		(defq unit_of (second made) out (list))
 		(. rig :each (lambda (name at turn)
 			(defq k (some (lambda ((names mesh)) (if (find name names) (!))) unit_of))
-			(push out (list (+ first_id (* k +tank_phases) (if (list? (second (elem-get unit_of k))) (tank-phase gone (third made)) 0)) at turn))))
+			(push out (list (+ first_id (* k +tank_phases) (if (list? (second (elem-get unit_of k))) (tank-phase (tank-gone name gone round) (third made)) 0)) at turn))))
 		out)
 
 	(defmethod :tail ()

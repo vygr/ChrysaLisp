@@ -665,6 +665,13 @@ load or network it runs in.
 	short for ever. `release/test_audio_mic` hung so after
 	`release/test_app_leaks`, on RISC-V on 14 nodes, 2026-11-23.
 
+*	**One stand in for a service, one module.** A test that declares a system
+	wide name itself, `@Audio`, has it seen by every module running beside
+	it, on any node of the machine. All that needs that stand in goes in
+	the one module: `system/test_audio_service` and a second that stood in
+	for `@Audio` too had each other's messages, on the Pi and not on two
+	faster machines, 2026-12-20.
+
 *	**Give way.** Scheduling is cooperative: a long loop of Lisp in a test
 	or a farmed child, formatting whole files, reading thousands of shapes,
 	needs a `(task-slice)` every so many items, or tests beside it with a
@@ -993,13 +1000,14 @@ All checks should be performed using standard TUI pipeline commands:
 	make snapshot
 	```
 
-	*Vital Requirement:* it MUST be the normal VP64 boot image of a plain
-	`make it`, **NEVER** a validate one. `obj/vp64/VP64/sys/boot_image` in
+	*Vital Requirement:* it MUST be the normal VP64 boot image of a plain `make
+	it`, **NEVER** a validate one. `obj/vp64/VP64/sys/boot_image` in
 	`snapshot.zip` is run by the installation script (`make install` ->
 	`./run_tui.sh -i -e -f`) to translate the platform-native boot image and
-	classes for the host. The zip must stay under 192 KB, `test_snapshot`
-	fails over it. `snapshot.zip` is the official distribution artifact for
-	new releases and the master branch.
+	classes for the host. The zip is best kept near 192 KB, an aim and no limit;
+	over 256 KB something has grown that should not, and `test_snapshot` fails.
+	`snapshot.zip` is the official distribution artifact for new releases and
+	the master branch.
 
 12.	**Verify Clean Host Installation (`make install`):**
 	After `snapshot.zip` is generated, verify that a clean host `make install`

@@ -19,7 +19,6 @@
 (import "lib/math/random.inc")
 (import "apps/media/jukebox/music.inc")
 (import "service/audio/app.inc")
-(import "lib/audio/grains.inc")
 (import "lib/consts/numbers.inc")
 (import "lib/consts/scodes.inc")
 (import "./buildings.inc")
@@ -77,7 +76,7 @@
 	;a step's sounds, the left foot's and the right's, how far into each the
 	;foot comes down, how loud and how far to the side of the foot; how slow a step under way is finished at
 	;the least, and how long the jolt of a foot coming down lasts
-	+step_files ''("media/sounds/mechs/step_1.wav" "media/sounds/mechs/step_2.wav") +step_lead (n2d 0.44) +step_loud (n2d 0.8) +step_pan 40
+	+step_files ''("media/sounds/mechs/step_1.wav" "media/sounds/mechs/step_2.wav") +step_lead (n2d 0.44) +step_loud (n2d 0.8) +step_pan (n2d 0.157)
 	+step_least (n2d 1.5) +jolt_for (n2d 0.15)
 	;how near the edge it may go, and how near a junction the autopilot
 	;counts as there
@@ -399,21 +398,21 @@
 		"media/sounds/weapons/tank_large_3.wav" "media/sounds/weapons/tank_large_4.wav")
 	beam_sounds :nil shot_sounds :nil launch_sound :nil boom_sound :nil
 	+launch_file "media/sounds/engines/launch.wav" +boom_file "media/sounds/explosions/boom.wav"
-	;the buildings crashing, grains of the collapse, lib/audio/grains.inc,
-	;(building-crash), a section of it from a place at random, running
-	;round from its end to its start, cut to loop, one played through and
-	;the next begun as it dies away so long as what falls crashes onto
-	;what it meets: its file, rate and peak; a grain +crash_short long, and
-	;as much more as +crash_long and up to +crash_longer more of the share
-	;of +crash_many that crashed, so the sound dies as what falls lands,
-	;risen over +crash_rise and dying away over +crash_die, or half the
-	;grain if shorter, as loud as
-	;+crash_loud less up to +crash_softer; the thud of the walker first meeting a building whole, not yet
-	;broken, once it has met nothing for +thud_after seconds, as loud as
-	;+thud_loud, all of it; and the crunch of the rubble a foot comes down on, one of
-	;+crush_files at random, as loud as +crush_loud and +crush_more for each
-	;thing crushed, to +crush_most, from the foot's side, +step_pan
-	rubble :nil +rubble_file "media/sounds/impacts/collapse.wav" +rubble_rate 22050 +rubble_peak (n2d 20000)
+	;the buildings crashing, sections of the one collapse, (rubble-play),
+	;each from a place in it at random, one played through and the next
+	;begun as it dies away so long as what falls crashes onto what it
+	;meets, (building-crash): its file, how many seconds it is and how much
+	;as loud it is played; a section +crash_short long, and as much more as
+	;+crash_long and up to +crash_longer more of the share of +crash_many
+	;that crashed, so the sound dies as what falls lands, risen over
+	;+crash_rise and dying away over +crash_die, or half the section if
+	;shorter, as loud as +crash_loud less up to +crash_softer; the thud of
+	;the walker first meeting a building whole, not yet broken, once it has
+	;met nothing for +thud_after seconds, as loud as +thud_loud, all of it;
+	;and the crunch of the rubble a foot comes down on, one of +crush_files
+	;at random, as loud as +crush_loud and +crush_more for each thing
+	;crushed, to +crush_most, from the foot's side, +step_pan
+	rubble :nil +rubble_file "media/sounds/impacts/collapse.wav" +rubble_long (n2d 4.6) +rubble_loud (n2d 0.495)
 	+crash_short (n2d 0.25) +crash_long (n2d 0.75) +crash_longer +double_1/2 +crash_rise (n2d 0.015) +crash_die (n2d 0.35)
 	+thud_file "media/sounds/impacts/thud.wav" thud_sound :nil +thud_after (n2d 0.6) +thud_loud +double_1
 	+crash_loud +double_1 +crash_softer (n2d 0.2) +crash_many (n2d 30) +crash_louder (n2d 2.5) +crash_loudest (n2d 1.6)
@@ -425,8 +424,9 @@
 	+broke_long (n2d 0.5) +broke_longer (n2d 0.12) +broke_most (n2d 2.5) +broke_loud (n2d 0.35) +broke_louder (n2d 0.05)
 	+blast_die +double_1/2 +blast_heard (n2d 60)
 	;the same of a bolt's hit and a missile's, which carries, and how far
-	;to a side, of 255, either is panned at most
-	+bolt_heard (n2d 120) +missile_heard (n2d 250) +hit_pan (n2d 200)
+	;to a side, of 1, either is panned at most, and the guns, each its own
+	;side
+	+bolt_heard (n2d 120) +missile_heard (n2d 250) +hit_pan (n2d 0.78) +gun_pan (n2d -0.235)
 	;how high above the ground a blast marks it, damage.inc, the nearer the
 	;more, and how high a part blasted to dust leaves its grit
 	+scorch_high (n2d 8) +grit_high +double_2
@@ -923,7 +923,7 @@
 			(defq next (inc (n2i (floor pace_at))))
 			(when (<= (/ (* (- (n2d next) pace_at) +stride) (abs speed)) +step_lead)
 				(setq step_said next fall_from pace_at fall_start seconds fall_at (+ seconds +step_lead))
-				(if step_sounds (audio-play-rpc (elem-get step_sounds (logand (inc next) 1)) (if (odd? next) (neg +step_pan) +step_pan) +step_loud))))))
+				(sfx-play (elem-get step_sounds (logand (inc next) 1)) :pan (if (odd? next) (neg +step_pan) +step_pan) :volume +step_loud)))))
 
 (defun walk (dt seconds)
 	; (walk dt seconds)
@@ -1164,8 +1164,8 @@
 		(push bolts (list from vel seconds (n2d gun) to from vel took (if hit (second hit)) missile :nil))
 		(and hit (not mark) (shot-out to (second hit) (if missile +missile_reach) (+ seconds took)))
 		(cond
-			(missile (if (num? launch_sound) (audio-play-rpc launch_sound (* gun -60) +double_1)))
-			(beam_sounds (audio-play-rpc (elem-get beam_sounds (random (length beam_sounds))) (* gun -60) (const (n2d 0.6)))))))
+			(missile (sfx-play launch_sound :pan (* (n2d gun) +gun_pan)))
+			((sfx-play (elem-get beam_sounds (random (length beam_sounds))) :pan (* (n2d gun) +gun_pan) :volume (const (n2d 0.6)))))))
 
 (defun dust-seen? (at big spread)
 	; (dust-seen? at big spread) -> :t | :nil
@@ -1216,11 +1216,11 @@
 	(. dust :add 0 seconds greys)
 	(. leaf_dust :add 0 seconds greens))
 
-(defun rubble-grain (long rise die loud pan)
-	;a grain of the rubble's recording as long as long, from a place in it
-	;at random, running round from its end to its start, cut to loop,
-	;(. rubble :play)
-	(. rubble :play (* (rnd-unit) (. rubble :seconds)) long rise die loud pan))
+(defun rubble-play (long rise die loud pan)
+	;so much of the rubble's recording as long, from a place in it at random,
+	;running round from its end to its start, cut to loop
+	(sfx-play rubble :offset (* (rnd-unit) +rubble_long) :duration long :adsr (list rise 0 1 die)
+		:volume (* loud +rubble_loud) :pan pan))
 
 (defun heard-at (to &optional half)
 	; (heard-at to [half]) -> (heard pan)
@@ -1235,7 +1235,7 @@
 (defun hit-heard (sound to half &optional most)
 	;a hit's recording played from where it is, (heard-at), at most so loud
 	(bind '(loud pan) (heard-at to half))
-	(audio-play-rpc sound (n2i (* pan +hit_pan)) (if most (* loud most) loud)))
+	(sfx-play sound :pan (* pan +hit_pan) :volume (if most (* loud most) loud)))
 
 (defun tank-heard (unit seconds)
 	;a tank's tracks, the recording of them played over and over in a voice
@@ -1247,26 +1247,17 @@
 		;there are, far off, sound as one near
 		(defq off (/ (- +double_1 heard) heard) loud (/ (* +track_loud (ifn (get :rolling unit) +double_0)) (+ +double_1 (* off off)))
 			loud (if (< loud +track_least) +double_0 loud)
-			pan (n2i (* pan +hit_pan)) voice (get :voice unit) was (ifn (get :loud unit) +double_0))
-		(def unit :heard_at (+ seconds +track_every))
-		(cond
-			((not voice)
-				(and (> loud +double_0) (setq voice (audio-play-rpc track_sound pan loud)) (> voice 0)
-					(def unit :loud loud :voice voice :voiced seconds)))
-			;silent, its voice is let go of, for another sound
-			((<= loud +double_0) (audio-change-rpc voice -1) (def unit :voice :nil))
-			;told only of a change that is heard, or now and then, to know
-			;when it has ended, or been taken for a newer sound, all voices
-			;playing, as the one longest played is, and it starts again
-			((or (> (abs (- loud was)) (const (n2d 0.015))) (> (- seconds (ifn (get :voiced unit) +double_0)) +double_1/4))
-				(def unit :loud loud :voiced seconds)
-				(if (eql (audio-change-rpc voice 0 pan loud) -2) (def unit :voice :nil))))))
+			was (ifn (get :loud unit) +double_0))
+		(def unit :heard_at (+ seconds +track_every) :loud loud)
+		;silent and told so, it takes none of the voices
+		(if (or (> loud +double_0) (> was +double_0))
+			(def unit :voice (sfx-hold (get :voice unit) track_sound :volume loud :pan (* pan +hit_pan))))))
 
 (defun units-quiet ()
 	;their tracks' voices stopped
 	(if units (. units :each (lambda (unit)
-		(if (get :voice unit) (audio-change-rpc (get :voice unit) -1))
-		(def unit :voice :nil)))))
+		(sfx-stop (get :voice unit))
+		(def unit :voice :nil :loud :nil)))))
 
 (defun fireball (at foot big seconds)
 	; (fireball at foot big seconds)
@@ -1299,13 +1290,13 @@
 		(defq at (. unit :eye) foot (doubles (get :x unit) (+ (get :y unit) +double_2) (get :z unit)))
 		(++ units_down)
 		(push units_again (list (+ seconds +unit_again) (get :kind unit) (get :design unit) (get :squad unit)))
-		(if (get :voice unit) (audio-change-rpc (get :voice unit) -1))
+		(sfx-stop (get :voice unit))
 		(. units :burst unit seconds)
 		;as big as it is: its metal in shards, its fire and its smoke
 		(defq big (elem-get *unit_boom* (get :design unit)) many (lambda (n) (n2i (* (n2d n) big big))))
 		(shards-throw (tail-tone (. unit :tail)) at seconds (many (first +sparks_burst)) (many (second +sparks_burst)) big)
 		(fireball at foot big seconds)
-		(if burst_sounds (hit-heard (elem-get burst_sounds (random (length burst_sounds))) at +burst_heard))
+		(hit-heard (elem-get burst_sounds (random (length burst_sounds))) at +burst_heard)
 		;its own fire falls where it was, and burns on there a while; and
 		;sparks of fire thrown out, each a fire where it lands
 		(if (defq fire (get :fire unit)) (elem-set fire 3 (+ (- seconds (third fire)) +fire_long)))
@@ -1320,7 +1311,7 @@
 	;to shards of their metal, heard
 	(defq gone (. units :shatter at reach))
 	(each (lambda ((mid tone)) (shards-throw tone mid seconds +bit_shards 0 +double_1/2)) gone)
-	(and (nempty? gone) clang_sounds (hit-heard (elem-get clang_sounds (random (length clang_sounds))) at +clang_heard))
+	(and (nempty? gone) (hit-heard (elem-get clang_sounds (random (length clang_sounds))) at +clang_heard))
 	(length gone))
 
 (defun unit-struck (unit to way seconds &optional foe)
@@ -1328,7 +1319,7 @@
 	;bolt came, a flash, heard, and it is the less for it
 	(sparks-throw sparks to seconds (first +sparks_bolt) (second +sparks_bolt) +double_1/2 (nums-scale way +double_-1) +sparks_small)
 	(push flashes (list to seconds +flash_life +flash_bright +spark_colour))
-	(if clang_sounds (hit-heard (elem-get clang_sounds (random (length clang_sounds))) to +clang_heard))
+	(hit-heard (elem-get clang_sounds (random (length clang_sounds))) to +clang_heard)
 	;one another's do them no harm
 	(unless foe (unit-hurt unit +double_1 seconds)))
 
@@ -1399,7 +1390,7 @@
 	(++ falls)
 	(sparks-throw sparks at seconds (first +sparks_burst) (second +sparks_burst))
 	(fireball at at +double_1 seconds)
-	(if burst_sounds (audio-play-rpc (elem-get burst_sounds (random (length burst_sounds))) 0 +double_1))
+	(sfx-play (elem-get burst_sounds (random (length burst_sounds))))
 	(while (and (< (++ tries) 40) (or (not best) (< (first best) +fall_clear)))
 		(defq i (inc (random (dec +blocks))) j (inc (random (dec +blocks))) x (line-at i) z (line-at j) near (const (n2d 10000)))
 		(. units :each (# (setq near (min near (vec-length (doubles (- (get :x %0) x) (- (get :z %0) z)))))))
@@ -1418,7 +1409,7 @@
 	(push flashes (list at seconds +flash_life +flash_bright +foe_colour))
 	(sparks-throw sparks at seconds 0 8 +double_1/2 :nil +sparks_small)
 	(bind '(& pan) (heard-at at))
-	(if clang_sounds (audio-play-rpc (elem-get clang_sounds (random (length clang_sounds))) (n2i (* pan +hit_pan)) +struck_loud)))
+	(sfx-play (elem-get clang_sounds (random (length clang_sounds))) :pan (* pan +hit_pan) :volume +struck_loud))
 
 (defun unit-fires (unit seconds)
 	;a machine fires, if it is to, (gun-due), at the walker or close by it,
@@ -1435,8 +1426,8 @@
 				(defq hit (aim-at from way) took (/ (if hit (first hit) +aim_far) pace) to (nums-add from (nums-scale vel took)) best (if hit (second hit))))
 			(push bolts (list from vel seconds (if (> (rnd-unit) +double_1/2) +double_1 +double_-1) to from vel took best missile foe))
 			(if missile
-				(if (num? launch_sound) (hit-heard launch_sound from +foe_heard))
-				(if foe_sounds (hit-heard (elem-get foe_sounds (random (length foe_sounds))) from +foe_heard +foe_loud))))))
+				(hit-heard launch_sound from +foe_heard)
+				(hit-heard (elem-get foe_sounds (random (length foe_sounds))) from +foe_heard +foe_loud)))))
 
 (defun units-step (dt seconds)
 	;the machines on by a frame, each as its pilot drives it; a mech's foot
@@ -1463,12 +1454,12 @@
 				;a brawler goes through trees and lamps, felling them
 				(if (= (get :design unit) 2) (. wreck :fell (nums-add at (const (doubles +double_0 +double_2 +double_0))) +unit_fells
 					(doubles (sin (get :yaw unit)) +double_0 (neg (cos (get :yaw unit))))))
-				(if step_sounds (hit-heard (elem-get step_sounds side) at (elem-get *unit_carry* (get :design unit)) +unit_steps)))
+				(hit-heard (elem-get step_sounds side) at (elem-get *unit_carry* (get :design unit)) +unit_steps))
 			((eql (get :kind unit) :tank)
-				(when (> (- (get :gone unit) (ifn (get :crushed unit) +double_0)) +double_2)
+				(when (> (abs (- (get :gone unit) (ifn (get :crushed unit) +double_0))) +double_2)
 					(def unit :crushed (get :gone unit))
 					(. wreck :crush (doubles (+ ux (* +double_3 (sin (get :yaw unit)))) (+ (ground ux uz) +double_1) (- uz (* +double_3 (cos (get :yaw unit))))) +double_2))
-				(if (num? track_sound) (tank-heard unit seconds))))))
+				(if track_sound (tank-heard unit seconds))))))
 	(. units :each (# (unit-smokes %0 dt seconds) (unit-burns %0 seconds)))
 	(. units :each (# (unit-fires %0 seconds)))
 	(if (> (- seconds struck_at) +armour_rest) (setq armour (min +armour_full (+ armour (* +armour_mend dt)))))
@@ -1499,7 +1490,7 @@
 			long (+ +crash_short (* share (+ +crash_long (* +crash_longer (rnd-unit)))))
 			die (min +crash_die (* long +double_1/2)))
 		(setq crash_heard (+ seconds (- long die)))
-		(rubble-grain long +crash_rise die
+		(rubble-play long +crash_rise die
 			(min +crash_loudest (* heard +crash_louder share (- +crash_loud (* +crash_softer (rnd-unit)))))
 			pan)))
 
@@ -1549,7 +1540,7 @@
 	(when (and (not quiet) (> broke 0))
 		(bind '(heard pan) (heard-at to))
 		(defq long (min +broke_most (+ +broke_long (* +broke_longer (n2d broke)))))
-		(rubble-grain long +crash_rise (* long +blast_die)
+		(rubble-play long +crash_rise (* long +blast_die)
 			(* heard (min +double_1 (+ +broke_loud (* +broke_louder (n2d broke))))) pan)))
 
 (defun tile-again (t)
@@ -1636,7 +1627,7 @@
 (defun missile-hit (to best seconds &optional foe)
 	;a missile come to where it was aimed, or met something: its fire flung
 	;out, lighting all round, its smoke, heard, and its blast, (hit-at)
-	(if (num? boom_sound) (hit-heard boom_sound to +missile_heard))
+	(hit-heard boom_sound to +missile_heard)
 	(unless foe (. pilots :heard units (first to) (third to) +missile_told seconds))
 	(fireball to to +double_1 seconds)
 	(defq reach (if foe (third foe) +missile_reach))
@@ -1662,7 +1653,7 @@
 	;a bolt come to where it was aimed, heard, a flash, and a blast there,
 	;(hit-at); a machine's only sparks, back the way it came, and is but
 	;heard if it can not be seen, (miss-seen?), as most are past the walker
-	(if shot_sounds (hit-heard (elem-get shot_sounds (random (length shot_sounds))) to +bolt_heard))
+	(hit-heard (elem-get shot_sounds (random (length shot_sounds))) to +bolt_heard)
 	(unless foe (. pilots :heard units (first to) (third to) +bolt_told seconds))
 	(when (or (not foe) (miss-seen? to))
 		(push flashes (list to seconds +flash_life +flash_bright (if foe +foe_colour +bolt_colour)))
@@ -1686,7 +1677,7 @@
 			(setq speed (max (neg +crash_speed) (min +crash_speed speed)))
 			;the thud of its first meeting a building whole; what it breaks
 			;heard as it falls and crashes, (building-crash)
-			(and (num? thud_sound) (list? met) (> (- seconds crash_met) +thud_after) (audio-play-rpc thud_sound 0 +thud_loud))
+			(and (list? met) (> (- seconds crash_met) +thud_after) (sfx-play thud_sound :volume +thud_loud))
 			(setq crash_met seconds)
 			(when (> (- seconds crash_at) +crash_every)
 				(setq crash_at seconds)
@@ -1740,9 +1731,9 @@
 		at (doubles fx (+ (city-height plan fx fz) +foot_high) fz) n (. wreck :crush at +foot_crush))
 	;and any fire there stamped out
 	(fires-stamp at)
-	(and crush_sounds (> n 0)
-		(audio-play-rpc (elem-get crush_sounds (random (length crush_sounds)))
-			(if (odd? step_said) (neg +step_pan) +step_pan) (min +crush_most (+ +crush_loud (* +crush_more (n2d n)))))))
+	(if (> n 0)
+		(sfx-play (elem-get crush_sounds (random (length crush_sounds)))
+			:pan (if (odd? step_said) (neg +step_pan) +step_pan) :volume (min +crush_most (+ +crush_loud (* +crush_more (n2d n)))))))
 
 (defun raze-pick ()
 	; (raze-pick) -> :nil | at
@@ -1911,8 +1902,6 @@
 				(. damage :grit (first at) (third at) size)))
 		puffs)
 	(each (lambda ((x z size)) (. damage :grit x z size)) (. wreck :swept))
-	;the rubble's crunching written ahead of what is heard
-	(. rubble :feed)
 	;the eye in the cockpit, dipping and swaying as the steps go, jolted as
 	;each foot comes down
 	(defq step (- pace_at (floor pace_at)) foot (- +double_1 (abs (- (* step +double_2) +double_1)))
@@ -2138,23 +2127,16 @@
 	(defq service (mail-declare (mail-mbox) "@Armour" "Armour 1.0"))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* +ground_vertex +ground_lit)
-		step_sounds (map (const audio-add-rpc) +step_files)
-		step_sounds (if (every (const num?) step_sounds) step_sounds)
-		beam_sounds (map (const audio-add-rpc) +beam_files)
-		beam_sounds (if (every (const num?) beam_sounds) beam_sounds)
-		foe_sounds (map (const audio-add-rpc) +foe_files)
-		foe_sounds (if (every (const num?) foe_sounds) foe_sounds)
-		shot_sounds (map (const audio-add-rpc) +shot_files)
-		shot_sounds (if (every (const num?) shot_sounds) shot_sounds)
-		clang_sounds (map (const audio-add-rpc) +clang_files)
-		clang_sounds (if (every (const num?) clang_sounds) clang_sounds)
-		burst_sounds (map (const audio-add-rpc) +burst_files)
-		burst_sounds (if (every (const num?) burst_sounds) burst_sounds)
-		rubble (Grains +rubble_file +rubble_rate +rubble_peak)
-		thud_sound (audio-add-rpc +thud_file)
-		track_sound (audio-add-rpc +track_file) launch_sound (audio-add-rpc +launch_file) boom_sound (audio-add-rpc +boom_file)
-		crush_sounds (map (const audio-add-rpc) +crush_files)
-		crush_sounds (if (every (const num?) crush_sounds) crush_sounds))
+		step_sounds (map (const sfx-load) +step_files)
+		beam_sounds (map (const sfx-load) +beam_files)
+		foe_sounds (map (const sfx-load) +foe_files)
+		shot_sounds (map (const sfx-load) +shot_files)
+		clang_sounds (map (const sfx-load) +clang_files)
+		burst_sounds (map (const sfx-load) +burst_files)
+		rubble (sfx-load +rubble_file)
+		thud_sound (sfx-load +thud_file)
+		track_sound (sfx-load +track_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file)
+		crush_sounds (map (const sfx-load) +crush_files))
 	(def render :clear +argb_black)
 	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
 	(. render :mesh +mesh_moon (globe-verts 48 24) (first moon_files))
@@ -2351,15 +2333,8 @@
 					(if way_jobs (. way_jobs :refresh 3000000))))))
 	(config-save)
 	(units-quiet)
-	(if step_sounds (each (const audio-remove-rpc) step_sounds))
-	(if shot_sounds (each (const audio-remove-rpc) shot_sounds))
-	(if clang_sounds (each (const audio-remove-rpc) clang_sounds))
-	(if burst_sounds (each (const audio-remove-rpc) burst_sounds))
-	(. rubble :close)
-	(if crush_sounds (each (const audio-remove-rpc) crush_sounds))
-	(each (# (if (num? %0) (audio-remove-rpc %0))) (list thud_sound launch_sound boom_sound track_sound))
-	(if beam_sounds (each (const audio-remove-rpc) beam_sounds))
-	(if foe_sounds (each (const audio-remove-rpc) foe_sounds))
+	(each (const sfx-free) (cat step_sounds shot_sounds clang_sounds burst_sounds crush_sounds beam_sounds foe_sounds
+		(list rubble thud_sound launch_sound boom_sound track_sound)))
 	(. music :stop)
 	(if jobs (. jobs :close))
 	(if way_jobs (. way_jobs :close))

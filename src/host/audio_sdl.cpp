@@ -1,42 +1,29 @@
 #if defined(_HOST_AUDIO)
 #if _HOST_AUDIO == 0
 
-#include <SDL.h>
-#include <SDL_mixer.h>
-#include <SDL_rwops.h>
+// SDL2 AUDIO driver. SDL2 gives the device and reads a wav file, the mixing
+// is done by the mixer in mixer.h, as the SDL3 and ALSA drivers do, so there
+// is no mixer library to depend on. The lock held round every call to the
+// mixer is the lock of the device.
 
+#include <SDL.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "mixer.h"
 
-#define MAX_SFX 256
+static SDL_AudioDeviceID device = 0;
 
-struct SoundEffect {
-    uint32_t handle;
-    Mix_Chunk* chunk;
-};
-
-static SoundEffect soundEffects[MAX_SFX];
-static int sfxCount = 0;
-static uint32_t nextHandle = 0x1000;
-
-// a voice is a channel and how many times it has been played on, so a
-// voice that has ended and whose channel plays another is not that one
-#define MAX_CHANNELS 256
-static uint32_t channelPlays[MAX_CHANNELS];
-
-static void setGains(int channel, int pan, int volume) {
-    if (pan < -255) pan = -255;
-    if (pan > 255) pan = 255;
-    // 255, 255 also clears any pan left on a reused channel
-    Mix_SetPanning(channel, pan > 0 ? 255 - pan : 255, pan < 0 ? 255 + pan : 255);
-    if (volume < 0) volume = 0;
-    if (volume > 255) volume = 255;
-    Mix_Volume(channel, volume * MIX_MAX_VOLUME / 255);
+static void logAudioError(const char *msg)
+{
+	fprintf(stderr, "%s error: %s\n", msg, SDL_GetError());
 }
 
-void logSDLError(const char* msg) {
-    fprintf(stderr, "%s error: %s\n", msg, Mix_GetError());
+// SDL asks for more, on its audio thread, with the device locked
+
+static void mix_callback(void *userdata, Uint8 *out, int size)
+{
+	mixer_mix((float*)out, size / (int)(sizeof(float) * MIXER_CHANNELS));
 }
 
 // -hidden in the args, a desktop that is never seen plays to SDL's dummy
@@ -54,137 +41,157 @@ int host_audio_init()
 {
 	SDL_SetMainReady();
 	if (host_audio_hidden()) SDL_SetHint(SDL_HINT_AUDIODRIVER, "dummy");
-    if (SDL_Init(SDL_INIT_AUDIO) < 0) {
-        logSDLError("SDL_Init");
-        return -1;
-    }
-
-    if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0) {
-        logSDLError("Mix_OpenAudio");
-        return -1;
-    }
-
-    sfxCount = 0;
-    nextHandle = 0x1000;
-    memset(channelPlays, 0, sizeof(channelPlays));
-    return 0;
+	if (SDL_Init(SDL_INIT_AUDIO) < 0)
+	{
+		logAudioError("SDL_Init");
+		return -1;
+	}
+	mixer_reset();
+	SDL_AudioSpec want, have;
+	memset(&want, 0, sizeof(want));
+	want.freq = MIXER_RATE;
+	want.format = AUDIO_F32SYS;
+	want.channels = MIXER_CHANNELS;
+	want.samples = 1024;
+	want.callback = mix_callback;
+	device = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
+	if (!device)
+	{
+		logAudioError("SDL_OpenAudioDevice");
+		return -1;
+	}
+	SDL_PauseAudioDevice(device, 0);
+	return 0;
 }
 
 int host_audio_deinit()
 {
-    for (int i = 0; i < sfxCount; ++i) {
-        Mix_FreeChunk(soundEffects[i].chunk);
-    }
-    sfxCount = 0;
-    Mix_CloseAudio();
-    SDL_QuitSubSystem(SDL_INIT_AUDIO);
-
-    return (0);
+	if (device) SDL_CloseAudioDevice(device);
+	device = 0;
+	while (float *samples = mixer_take()) SDL_free(samples);
+	SDL_QuitSubSystem(SDL_INIT_AUDIO);
+	return 0;
 }
 
-uint32_t host_audio_add_sfx(const char* filePath) {
-    const char* ext = strrchr(filePath, '.');
-    if (!ext || (strcmp(ext, ".wav") != 0 && strcmp(ext, ".WAV") != 0)) {
-        logSDLError("Invalid file extension. Only .wav files are supported.");
-        return -1;
-    }
-
-    if (sfxCount >= MAX_SFX) {
-        logSDLError("Maximum number of sound effects reached.");
-        return -1;
-    }
-
-    Mix_Chunk* chunk = Mix_LoadWAV(filePath);
-    if (!chunk) {
-        logSDLError("Mix_LoadWAV");
-        return -1;
-    }
-
-    uint32_t handle = nextHandle++;
-    soundEffects[sfxCount].handle = handle;
-    soundEffects[sfxCount].chunk = chunk;
-    sfxCount++;
-    return handle;
+int64_t host_audio_add_sfx(const char *filePath)
+{
+	const char *ext = strrchr(filePath, '.');
+	if (!ext || (strcmp(ext, ".wav") != 0 && strcmp(ext, ".WAV") != 0))
+	{
+		fprintf(stderr, "Invalid file extension. Only .wav files are supported.\n");
+		return -1;
+	}
+	// read it, and turn it into what the mix works in
+	SDL_AudioSpec spec;
+	Uint8 *data = nullptr;
+	Uint32 size = 0;
+	if (!SDL_LoadWAV(filePath, &spec, &data, &size))
+	{
+		logAudioError("SDL_LoadWAV");
+		return -1;
+	}
+	SDL_AudioStream *convert = SDL_NewAudioStream(spec.format, spec.channels, spec.freq, AUDIO_F32SYS, MIXER_CHANNELS, MIXER_RATE);
+	bool ok = convert && !SDL_AudioStreamPut(convert, data, (int)size) && !SDL_AudioStreamFlush(convert);
+	SDL_FreeWAV(data);
+	int bytes = ok ? SDL_AudioStreamAvailable(convert) : 0;
+	float *samples = bytes > 0 ? (float*)SDL_malloc(bytes) : nullptr;
+	if (samples) bytes = SDL_AudioStreamGet(convert, samples, bytes);
+	if (convert) SDL_FreeAudioStream(convert);
+	if (!samples || bytes <= 0)
+	{
+		logAudioError("SDL_AudioStream");
+		SDL_free(samples);
+		return -1;
+	}
+	SDL_LockAudioDevice(device);
+	uint32_t handle = mixer_add(samples, bytes / (int)(sizeof(float) * MIXER_CHANNELS));
+	SDL_UnlockAudioDevice(device);
+	if (!handle)
+	{
+		SDL_free(samples);
+		fprintf(stderr, "Maximum number of sound effects reached.\n");
+		return -1;
+	}
+	return handle;
 }
 
-int host_audio_play_sfx(uint32_t handle, int pan, int volume) {
-    // pan is -255 (full left) to 255 (full right), 0 is centre, volume 0
-    // (none) to 255 (all of it); returns the voice it plays on, its plays
-    // and its channel, or 0 if none was free
-    for (int i = 0; i < sfxCount; ++i) {
-        if (soundEffects[i].handle == handle) {
-            int channel = Mix_PlayChannel(-1, soundEffects[i].chunk, 0); // Play on any available channel
-            if (channel < 0 || channel >= MAX_CHANNELS) return 0;
-            setGains(channel, pan, volume);
-            uint32_t plays = (channelPlays[channel] + 1) & 0x7fffff;
-            if (!plays) plays = 1;
-            channelPlays[channel] = plays;
-            return (int)((plays << 8) | channel);
-        }
-    }
-    
-    logSDLError("Invalid handle");
-    return -1;
+int64_t host_audio_voice(const void *ask, int64_t size)
+{
+	// what is asked of a voice, or of a stream's level and pan, see
+	// mixer_voice, mixer.h: nothing to say back
+	if (!device) return -1;
+	SDL_LockAudioDevice(device);
+	mixer_asked(ask, size);
+	SDL_UnlockAudioDevice(device);
+	return 0;
 }
 
-int host_audio_change_sfx(uint32_t voice, int state, int pan, int volume) {
-    // a voice that is playing, as play gave it, 1 pause, 0 play on, -1
-    // stop, and with a volume of 0 or more, its pan and volume made those;
-    // -2 if it is not playing, it has ended
-    int channel = voice & 0xff;
-    if (!voice || channelPlays[channel] != (voice >> 8) || !Mix_Playing(channel)) return -2;
-
-    switch (state) {
-    case 1: // Pause
-        Mix_Pause(channel);
-        break;
-    case 0: // Play on
-        Mix_Resume(channel);
-        break;
-    case -1: // Stop
-        Mix_HaltChannel(channel);
-        return 0;
-    default:
-        logSDLError("Invalid state");
-        return 0;
-    }
-    if (volume >= 0) setGains(channel, pan, volume);
-    return 0;
+int host_audio_remove_sfx(uint32_t handle)
+{
+	SDL_LockAudioDevice(device);
+	float *samples = mixer_remove(handle);
+	SDL_UnlockAudioDevice(device);
+	if (!samples)
+	{
+		fprintf(stderr, "Invalid handle\n");
+		return -1;
+	}
+	SDL_free(samples);
+	return 0;
 }
 
-int host_audio_remove_sfx(uint32_t handle) {
-    for (int i = 0; i < sfxCount; ++i) {
-        if (soundEffects[i].handle == handle) {
-            Mix_FreeChunk(soundEffects[i].chunk);
-            // Swap with the last element to keep array packed
-            soundEffects[i] = soundEffects[sfxCount - 1];
-            sfxCount--;
-            return 0;
-        }
-    }
-    
-    logSDLError("Invalid handle");
-    return -1;
-}
-
-// the microphone and streams are of the other drivers, this one built on
-// SDL_mixer has neither, each says so, -1, and a stream's open 0
+// the microphone is of the other drivers, each call says so, -1
 
 int64_t host_audio_mic_open() { return -1; }
 int64_t host_audio_mic_read(int16_t *samples, int max) { return -1; }
 int64_t host_audio_mic_close() { return 0; }
-int64_t host_audio_stream_open(uint64_t rate, uint64_t channels) { return 0; }
-int64_t host_audio_stream_write(uint32_t handle, const int16_t *samples, int frames) { return -1; }
-int64_t host_audio_stream_close(uint32_t handle) { return -1; }
-int64_t host_audio_stream_left(uint32_t handle) { return -1; }
+
+// a stream played as it comes, see mixer.h. Open, of a rate and 1 or 2
+// channels, gives its handle, 0 if there is no room or no device; write
+// how many samples it took; left how many frames are still to be played
+
+int64_t host_audio_stream_open(uint64_t rate, uint64_t channels)
+{
+	if (!device) return 0;
+	SDL_LockAudioDevice(device);
+	uint32_t handle = mixer_stream_open(rate, channels);
+	SDL_UnlockAudioDevice(device);
+	return handle;
+}
+
+int64_t host_audio_stream_write(uint32_t handle, const int16_t *samples, int frames)
+{
+	if (!device) return -1;
+	SDL_LockAudioDevice(device);
+	int result = mixer_stream_write(handle, samples, frames);
+	SDL_UnlockAudioDevice(device);
+	return result;
+}
+
+int64_t host_audio_stream_close(uint32_t handle)
+{
+	if (!device) return -1;
+	SDL_LockAudioDevice(device);
+	int result = mixer_stream_close(handle);
+	SDL_UnlockAudioDevice(device);
+	return result;
+}
+
+int64_t host_audio_stream_left(uint32_t handle)
+{
+	if (!device) return -1;
+	SDL_LockAudioDevice(device);
+	int result = mixer_stream_left(handle);
+	SDL_UnlockAudioDevice(device);
+	return result;
+}
 
 void (*host_audio_funcs[]) = {
 	(void*)host_audio_init,
 	(void*)host_audio_deinit,
-    (void*)host_audio_add_sfx,
-    (void*)host_audio_play_sfx,
-    (void*)host_audio_change_sfx,
-    (void*)host_audio_remove_sfx,
+	(void*)host_audio_add_sfx,
+	(void*)host_audio_voice,
+	(void*)host_audio_remove_sfx,
 	(void*)host_audio_mic_open,
 	(void*)host_audio_mic_read,
 	(void*)host_audio_mic_close,

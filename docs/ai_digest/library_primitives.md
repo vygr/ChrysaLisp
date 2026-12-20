@@ -1630,34 +1630,16 @@ matrices, and more vector helpers.
 
 	*	`(rnd-hash a b c) -> num`
 
-*	**`Loop`**: A loop of a recording played through a stream of the
-	audio service at a pitch, an engine, `lib/audio/loop.inc`: two heads
-	half the loop apart fading from one to the other, its pitch wobbling a
-	little, an echo a little late, each eased from the last piece's
-	loudness, read at the pitch by `lib/audio/resample.shader`. Trench's
-	engine; Drive's reads its loop by the same kernel.
+*	**`Loop`**: An engine, a loop of a recording kept going at a pitch,
+	`lib/audio/loop.inc`: two voices half the loop apart fading from one to
+	the other, its pitch wobbling a little, and a third a little late, its
+	echo. Trench's and Drive's.
 
-	*	`(Loop file rate peak) -> loop`
+	*	`(Loop file) -> loop`
 
 	*	`(. loop :feed gain pitch echo dt) -> loop`
 
-*	**`Grains`**: Sections of a recording played through a stream of the
-	audio service, `lib/audio/grains.inc`: each a grain, from where it is
-	said, as long as said, risen over its attack, held and dying away over
-	its release, as loud as said, from a side, so many sounds are made of
-	one long recording and no two the same; all those sounding summed into
-	the one stereo stream a frame at a time, each piece eased by
-	`(audio-ramp)` and split where its envelope turns, so it is the envelope
-	to the sample, no click, the sum held to a 16 bit sample's. Armour's
-	rubble as its walker crashes through what stands, grains of a building
-	coming down. The recording read by `(wav-load file rate peak)`,
-	`lib/audio/wav.inc`, as `Loop` reads its own.
-
-	*	`(Grains file rate peak) -> grains`
-
-	*	`(. grains :play start length attack release gain pan) -> grains`
-
-	*	`(. grains :mix count) -> floats`
+	*	`(. loop :close) -> loop`
 
 	*	`(. grains :feed) -> grains`
 
@@ -3858,32 +3840,40 @@ Cluster-wide distributed mutex lock service (`service/lock/app.inc`).
 
 Audio playback daemon interface (`service/audio/app.inc`).
 
-*	**`audio-add-rpc`**: Registers an audio sample file, returning a handle.
+A recording is played by one message, with no answer and nothing to feed:
+the host does where in it to start, how long, its envelope, its pitch and
+the rest. A stream is for sound made as it goes. `docs/lisp/audio.md`.
 
-	*	`(audio-add-rpc file_path) -> handle`
+*	**`sfx-load` / `sfx-free`**: A recording loaded by the host, the one of
+	it however many load it, and let go of.
 
-*	**`audio-play-rpc`**: Starts audio sample playback, with an optional
-	stereo pan from -255, full left, to 255, full right, default 0, centre,
-	and a volume from 0, none, to 1, all of it, the default. Returns the
-	voice it plays on, above 0, or 0 or less if none.
+	*	`(sfx-load file) -> :nil | sound`
 
-	*	`(audio-play-rpc handle [pan volume]) -> :nil | voice`
+*	**`sfx-play`**: A sound played and forgotten, each option as it was
+	recorded if not said.
 
-*	**`audio-change-rpc`**: Changes a voice as it plays: state 1 pauses
-	it, 0 plays it on, -1 stops it; given a volume, its pan and volume are
-	made those, so a sound fades and moves from side to side. -2 once the
-	voice has ended.
+	*	`(sfx-play sound [:offset s :duration s :delay s :adsr (a d s r)
+		:volume v :pan p :pitch n]) -> :nil | voice`
 
-	*	`(audio-change-rpc voice state [pan volume]) -> :nil | 0 | -2`
+*	**`sfx-hold`**: A sound kept going, round and round, till it is let go:
+	said each frame with how it is to be now, the first with a voice of
+	`:nil`. Not said for a second it is let go.
 
-*	**`audio-remove-rpc`**: Unloads and releases an audio sample handle.
+	*	`(sfx-hold voice sound [as sfx-play]) -> :nil | voice`
 
-	*	`(audio-remove-rpc handle)`
+*	**`sfx-change`**: The volume, pan or pitch of a voice as it plays, or the
+	volume and pan of a stream, come to over a moment.
+
+	*	`(sfx-change voice [:volume v :pan p :pitch n]) -> :nil | voice`
+
+*	**`sfx-release` / `sfx-stop`**: A voice let go to die away, or stopped.
+
+	*	`(sfx-release voice [seconds]) -> :nil | voice`
 
 The microphone and streams. What is heard, and what a stream plays, is 16
 bit mono at `+audio_rate`, 16000 a second, the rate of a voice. The host
 drivers do the device and the conversion, `src/host/mic.h` and
-`src/host/mixer.h`; the SDL2 driver, on SDL_mixer, has neither and says so.
+`src/host/mixer.h`; the SDL2 driver has no microphone and says so.
 What is on another node can not be asked if it is still there, so a
 listener says so again before `+audio_lease`, 5s, is out, and a stream not
 written to for that long is closed. A desktop that is never seen,
@@ -3914,39 +3904,6 @@ host runs under, the terminal, has to be let use the microphone.
 	No answer, it is sent a piece every 20ms.
 
 	*	`(audio-stream-write-rpc handle data)`
-
-*	**`audio-ramp`**: A piece of a stream made as loud as a gain that goes
-	in a straight line from `from`, at its first sample, toward `to`, which
-	the next piece begins at: a loop of an engine fed a piece a frame, its
-	loudness set each piece, follows on from one piece to the next, where a
-	piece scaled by the one gain steps, a click, a crackle as the engine
-	comes up or dies away. Doubles or floats; one gain is `(nums-scale)`.
-	The feeder keeps the gain its last piece ended at. Space's thrust,
-	Water's prop and Drive's engine.
-
-	*	`(audio-ramp piece from to) -> piece`
-
-*	**`audio-stream-need`**: How many frames a stream fed once a frame wants
-	now to be full, `gap` microseconds since its last feed: 0 if it is,
-	`:nil` if it is gone, no answer or none of it, when it is closed. The
-	feeder makes that many and writes them, `(audio-stream-put)`, at every
-	frame. Space's thrust, Water's prop and Drive's engine.
-
-	*	`(audio-stream-need handle rate gap) -> :nil | frames`
-
-*	**`audio-stream-full`**: How far ahead of what is heard a stream fed
-	once a frame is kept full: twice the lead, the lead two of the gaps
-	between feeds, 75 ms at the least, half a second at the most. Filled at
-	every feed, a frame three times late or more, 98 ms after a run of 16,
-	finds it still playing with 57 ms left, where a stream topped up only
-	below its lead ran within 9 ms of dry, a click, 14 to 20 times a minute.
-
-	*	`(audio-stream-full rate gap) -> frames`
-
-*	**`audio-stream-put`**: A piece of a sound, doubles or floats, written
-	to a stream as its 16 bit samples.
-
-	*	`(audio-stream-put handle piece)`
 
 *	**`audio-stream-close-rpc`**: The stream stopped and forgotten.
 

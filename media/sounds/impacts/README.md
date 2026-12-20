@@ -36,7 +36,7 @@
 	out over its first faded in, equal power, so its end runs on into its
 	start with no click. Armour plays stretches of it, each from a place
 	at random, running round from its end to its start, risen, held and
-	dying away, a grain, lib/audio/grains.inc: as a blast breaks a
+	dying away: as a blast breaks a
 	building, the longer and louder the more, and as what falls crashes,
 	one played through and the next as it dies away, so no two sound the
 	same.

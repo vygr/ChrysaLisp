@@ -156,6 +156,8 @@ and how many sub-frames, AA 4 to AA off, when the GPU draws them.
 * The sounds are recordings of the tree's `media/sounds/`, credited there: the
   sonar's ping and echo of `media/sounds/sonar/`, the scooter's whine
   `media/sounds/engines/prop.wav`, the thud `media/sounds/impacts/thud.wav`.
+  Each echo is a sound of its own, sent as the ping is and begun as late as its
+  stone is far, `docs/lisp/audio.md`.
 
 The chunks are asked of the farm nearest first, no more out than it has
 children, and none twice. One let go of behind is kept, up to a cap of

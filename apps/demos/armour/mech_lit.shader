@@ -7,8 +7,8 @@
 ; the windows do, mirror.shader, so does its glass; its lights and its
 ; guns' rings, aglow red, its missiles' noses green, and its beacon,
 ; lib/gpu/shaders/beacon.shader. Hurt, it is
-; scorched. Every mark is of where it is on its own bone, so it goes with
-; it. Lit as the buildings are, building_lit.shader, and into the haze.
+; scorched. Every mark is of where it is on its own bone, or its own link of
+; a track, so it goes with it. Lit as the buildings are, building_lit.shader, and into the haze.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")

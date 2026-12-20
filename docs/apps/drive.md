@@ -313,17 +313,17 @@ view wants to the picture on the screen.
   hairpin as wide as the road goes, and the middle of the road where
   nothing bends. No driver is given it; each finds its own.
 
-* The car's sound follows its engine: its gear and revs as its gearbox
-  changes them, in the autopilot and point the race's, every car's, and
-  driven by hand the car's own, each change a blip of the pitch, the revs
-  rising to a higher top in each higher gear. The engine is the recording of a
-  race car played at the pitch of its revs, with what is too high to play
-  at that pitch filtered out, louder and echoing in a tunnel. A sound at a
-  place, a spot, fades with the distance to it and moves from side to side
-  as the eye goes by, and every spot is quieter while the eye is in a
-  tunnel. The crowd on each stand, each side of the road its own, cheers as
-  the car comes to it, a spot at the stand's middle; the longer the stand,
-  the longer its cheer, the long stands by the start line the longest.
+* The car's sound follows its engine: its gear and revs as its gearbox changes
+  them, in the autopilot and point the race's, every car's, and driven by hand
+  the car's own, each change a blip of the pitch, the revs rising to a higher
+  top in each higher gear. The engine, a `Loop` of `lib/audio/loop.inc`, is the
+  recording of a race car played at the pitch of its revs, with what is too high
+  to play at that pitch filtered out, louder and echoing in a tunnel. A sound at
+  a place, a spot, fades with the distance to it and moves from side to side as
+  the eye goes by, and every spot is quieter while the eye is in a tunnel. The
+  crowd on each stand, each side of the road its own, cheers as the car comes to
+  it, a spot at the stand's middle; the longer the stand, the longer its cheer,
+  the long stands by the start line the longest.
 
 ## Using it
 
@@ -430,10 +430,6 @@ Drive's sources are in `apps/demos/drive/`:
 * `line.shader`: a pass of the car's line round the circuit, moving each
   place across the road until the line bends there as the mean of the
   bends either side, Remi Coulom's K1999, a kernel run on the CPU.
-
-* `lib/audio/resample.shader`: the engine's loop read at a step, a kernel
-  run on the CPU, so its pitch is the revs', each sample the mean of four
-  across the step.
 
 * `land.shader`: the land's height and its woods, shared by the shaders and
   called from Lisp, `(shader-vp-func)`.

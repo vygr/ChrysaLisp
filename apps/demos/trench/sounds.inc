@@ -35,7 +35,7 @@
 			"media/sounds/explosions/mid_4.wav" "media/sounds/explosions/mid_5.wav")
 		("small" "media/sounds/explosions/small_1.wav" "media/sounds/explosions/small_2.wav" "media/sounds/explosions/small_3.wav"
 			"media/sounds/explosions/small_4.wav" "media/sounds/explosions/small_5.wav"))
-	+sounds_near (n2d 40) +sounds_fade (n2d 600) +sounds_pan (n2d 255))
+	+sounds_near (n2d 40) +sounds_fade (n2d 600))
 
 (defun sounds-make ()
 	; (sounds-make) -> Fmap
@@ -43,7 +43,7 @@
 	;service
 	(defq out (Fmap 11))
 	(each (lambda ((name &rest paths))
-			(defq handles (filter (const num?) (map (lambda (path) (audio-add-rpc path)) paths)))
+			(defq handles (filter (const identity) (map (const sfx-load) paths)))
 			(if (nempty? handles) (. out :insert name handles)))
 		+sounds_kept)
 	out)
@@ -51,21 +51,20 @@
 (defun sounds-heard (at eye right &optional fade)
 	; (sounds-heard at eye right [fade]) -> (pan loud)
 	;how a sound from at is heard by the eye, right its way to the right:
-	;panned to its side, -255 left to 255 right, and fainter as it is
+	;panned to its side, -1 left to 1 right, and fainter as it is
 	;further, 1 to 0, gone so far past +sounds_near, else +sounds_fade
 	(setd fade +sounds_fade)
 	(defq v (nums-sub at eye) far (vec-length v))
-	(list (n2i (* (if (> far +double_1) (/ (nums-dot v right) far) +double_0) +sounds_pan))
+	(list (if (> far +double_1) (/ (nums-dot v right) far) +double_0)
 		(max +double_0 (min +double_1 (- +double_1 (/ (- far +sounds_near) fade))))))
 
 (defun sounds-voice (sounds what which pan loud)
 	; (sounds-voice sounds what which pan loud) -> :nil | voice
 	;which of a sound's files, or one at random if :nil, played from pan
-	;as loud as loud: the voice it plays on, above 0, or :nil, 0 or less if
-	;none
+	;as loud as loud: the voice it plays on, or :nil if none
 	(and sounds (> loud +double_0) (defq handles (. sounds :find what))
-		(audio-play-rpc (elem-get handles (if which (min which (dec (length handles))) (random (length handles))))
-			pan loud)))
+		(sfx-play (elem-get handles (if which (min which (dec (length handles))) (random (length handles))))
+			:pan pan :volume loud)))
 
 (defun sounds-play (sounds what at eye right &optional fade)
 	; (sounds-play sounds what at eye right [fade]) -> :nil | voice
@@ -75,19 +74,20 @@
 	(sounds-voice sounds what :nil pan loud))
 
 (defun sounds-pan (voice pan loud)
-	; (sounds-pan voice pan loud) -> :nil | 0 | -2
-	;a voice playing moved to pan, as loud as loud; -2 once it has ended
-	(audio-change-rpc voice 0 pan loud))
+	; (sounds-pan voice pan loud)
+	;a voice playing moved to pan, as loud as loud, nothing once it has
+	;ended
+	(sfx-change voice :pan pan :volume loud))
 
 (defun sounds-stop (voice)
 	; (sounds-stop voice)
 	;a voice playing stopped
-	(audio-change-rpc voice -1))
+	(sfx-stop voice))
 
 (defun sounds-close (sounds)
 	; (sounds-close sounds)
 	;the handles let go of
-	(if sounds (. sounds :each (lambda (& handles) (each (const audio-remove-rpc) handles)))))
+	(if sounds (. sounds :each (lambda (& handles) (each (const sfx-free) handles)))))
 
 ;module
 (export-symbols '(sounds-make sounds-heard sounds-voice sounds-play sounds-pan sounds-stop sounds-close))

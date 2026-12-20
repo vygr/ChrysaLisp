@@ -533,15 +533,14 @@ how loud what it heard was.
 
 ### 9.8 Spot Sounds Stay on the Host Mixer
 
-The sounds of a game, a shot, a bang, are not pipelines. `audio-add-rpc`
-gives the sound to the host once, and `audio-play-rpc` has the host's mixer
-start it on its own thread the moment it is asked, with no task between;
-the voice it gives back is faded and moved by `audio-change-rpc` as it
-plays. A
-pipeline has the time of a task between each of its stages, which is right
-for what comes as it is made and wrong for what has to start at once. What a
-pipeline can do for a game is make its sounds: a tone and its filters to a
-file, that the game then plays as any other.
+The sounds of a game, a shot, a bang, are not pipelines. `(sfx-load)` gives the
+sound to the host once, and `(sfx-play)` has the host's mixer start it on its
+own thread the moment it is asked, with no task between; the voice it gives back
+is faded and moved by `(sfx-change)` as it plays, `docs/lisp/audio.md`. A
+pipeline has the time of a task between each of its stages, which is right for
+what comes as it is made and wrong for what has to start at once. What a
+pipeline can do for a game is make its sounds: a tone and its filters to a file,
+that the game then plays as any other.
 
 ### 9.9 Not here yet
 

@@ -291,8 +291,8 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   whole, not yet broken, `media/sounds/impacts/thud.wav`; what it breaks heard
   as it falls and crashes, the buildings' crashing, `(building-crash)`: a grain
   of the collapse, `media/sounds/impacts/collapse.wav`, a section of it from a
-  place at random, risen, held and dying away, softer or louder,
-  `lib/audio/grains.inc`, its own stream fed each frame, so no two sound the
+  place at random, risen, held and dying away, softer or louder, one
+  `(sfx-play)` each, `docs/lisp/audio.md`, so no two sound the
   same. Rubble it walks over, and each foot as it comes down crushes what is
   under it a rung down its tree, `(. wreck :crush)`, a piece to dust, so rubble
   trodden on is ground away, a crunch heard from the foot's side,
@@ -384,9 +384,12 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   your height, quick, two lasers, in squads of two or three; the walker three
   quarters of it, twin guns and missiles; the brawler as tall as you are and
   slow, a cannon for each arm and missiles; the tank a wedge on four pods of
-  track, its turret turning all round, its tracks running. Each steps by
+  track, its turret turning all round, its tracks lying still on the
+  ground as it goes over them, each side by how far that side went,
+  `(tank-gone)`, so one that turns on the spot runs one side ahead and one back,
+  and the marks on each link going with it. A mech steps by
   `lib/rig/gait.inc`, each foot set down on the ground there and left till it is
-  lifted, so none slides. Mechs are painted red, green, yellow, cyan, blue or
+  lifted. So neither slides. Mechs are painted red, green, yellow, cyan, blue or
   magenta, a squad all the one, tanks black or white, a metallic paint under a
   clear coat as Drive's cars have, `lib/gpu/shaders/paint.shader`. Three squads,
   two walkers, one brawler and 14 tanks, `+unit_crowd`; one blown up comes again
@@ -396,10 +399,9 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   flat, so none goes through another and a squad schools. Scouts and walkers go
   round trees and lamps; a brawler goes through them and fells them. A mech's
   steps are heard, and a tank's tracks, a 30 s recording in a voice of its own,
-  as loud as by the square of how far off it is, `(tank-heard)`. The mixer has
-  32 voices and takes the one longest played when all are busy, which the tracks
-  are, so a tank asks after its voice four times a second and begins again if it
-  has gone.
+  as loud as by the square of how far off it is, `(tank-heard)`. It is
+  held, `(sfx-hold)`, `docs/lisp/audio.md`, and takes no voice while it is too
+  far off to hear.
 
 * Their pilots, `pilot.inc`. A mech sees by its beacon, a beam that turns on it
   and lights what it sweeps over, amber as it looks and red once it has you,

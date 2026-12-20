@@ -165,7 +165,7 @@ older Mac or Pi, and for what each gives you.
     draw shaders on the GPU it has to be SDL 3.4 or later, which for now means
     building it from source, see `docs/intro/sdl3.md`.
 
-  * Or SDL2: `sudo apt-get install libsdl2-dev libsdl2-mixer-dev`
+  * Or SDL2: `sudo apt-get install libsdl2-dev`
 
   * Optional, films decoded by the PC's graphics hardware, VA-API: nothing
     to build it, every Linux host has it, and to run it the driver,

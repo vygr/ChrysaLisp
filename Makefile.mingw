@@ -18,7 +18,6 @@ GUI ?= sdl3
 # copy, export CHRYSALISP_DEPS=$HOME/somewhere/deps
 CHRYSALISP_DEPS ?= $(CURDIR)/deps
 SDL2_PATH := $(CHRYSALISP_DEPS)/SDL2-2.30.3/x86_64-w64-mingw32
-SDL2_MIXER_PATH := $(CHRYSALISP_DEPS)/SDL2_mixer-2.8.0/x86_64-w64-mingw32
 SDL3_VERSION := 3.4.16
 SDL3_PATH := $(CHRYSALISP_DEPS)/SDL3-$(SDL3_VERSION)/x86_64-w64-mingw32
 
@@ -26,8 +25,8 @@ ifneq ($(filter sdl3 raw3,$(GUI)),)
 SDL_CFLAGS := -I$(SDL3_PATH)/include
 SDL_LIBS   := -lwinmm
 else
-SDL_CFLAGS := -I$(SDL2_PATH)/include/SDL2 -I$(SDL2_MIXER_PATH)/include/SDL2
-SDL_LIBS   := -L$(SDL2_PATH)/lib -L$(SDL2_MIXER_PATH)/lib -lmingw32 -lSDL2main -lSDL2 -lSDL2_mixer -lwinmm
+SDL_CFLAGS := -I$(SDL2_PATH)/include/SDL2
+SDL_LIBS   := -L$(SDL2_PATH)/lib -lmingw32 -lSDL2main -lSDL2 -lwinmm
 endif
 
 CFLAGS := -O3 -nostdlib -fno-exceptions -MMD -D_WIN64 -ffunction-sections -fdata-sections -flto
@@ -57,7 +56,6 @@ fetch = [ -d $(CHRYSALISP_DEPS)/$(1) ] || (t=$$(mktemp -d $(CHRYSALISP_DEPS)/.fe
 deps:
 	mkdir -p $(CHRYSALISP_DEPS)
 	$(call fetch,SDL2-2.30.3,https://github.com/libsdl-org/SDL/releases/download/release-2.30.3/SDL2-devel-2.30.3-mingw.tar.gz)
-	$(call fetch,SDL2_mixer-2.8.0,https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.0/SDL2_mixer-devel-2.8.0-mingw.tar.gz)
 	$(call fetch,SDL3-$(SDL3_VERSION),https://github.com/libsdl-org/SDL/releases/download/release-$(SDL3_VERSION)/SDL3-devel-$(SDL3_VERSION)-mingw.tar.gz)
 
 #hostenv notes which GUI driver this is, so a change of GUI= links the host again

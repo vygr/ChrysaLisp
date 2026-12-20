@@ -1279,23 +1279,6 @@ how fast it goes then
 (atom? o) -> :t | :nil
 ```
 
-### audio-add-rpc
-
-```code
-(audio-add-rpc file_path) -> handle
-```
-
-### audio-change-rpc
-
-```code
-(audio-change-rpc voice state [pan volume]) -> :nil | 0 | -2
-
-a voice that is playing, as (audio-play-rpc) gave it: state 1 pauses
-it, 0 plays it on, -1 stops it; and given a volume, 0 none to 1 all of
-it, its pan and volume made those as it plays, so a sound fades and
-moves from side to side. -2 if it has ended
-```
-
 ### audio-hush-rpc
 
 ```code
@@ -1309,38 +1292,6 @@ moves from side to side. -2 if it has ended
 
 who is to be sent what the microphone hears, again before the lease is
 out to go on being. :nil if there is no microphone
-```
-
-### audio-play-rpc
-
-```code
-(audio-play-rpc handle [pan volume]) -> :nil | voice
-
-a sound played, from a side, pan -255 full left to 255 full right, 0
-the middle if not said, and as loud as volume, 0 none to 1 all of it,
-all if not said: the voice it plays on, for (audio-change-rpc), above
-0, or 0 or less if none
-```
-
-### audio-ramp
-
-```code
-(audio-ramp piece from to) -> piece
-
-a piece of a sound, doubles or floats, made as loud as a gain that
-goes in a straight line from from, at its first sample, toward to,
-which the next piece begins at: a stream fed a piece at a time, its
-loudness set each piece, a loop of an engine, follows on from one
-piece to the next. Each piece scaled by the one gain steps where the
-gain changed, a click, a crackle as an engine comes up or dies away.
-A gain that does not change is the one scale, (nums-scale). The gains
-are doubles; a floats is scaled by floats, the nearest single of each
-```
-
-### audio-remove-rpc
-
-```code
-(audio-remove-rpc handle)
 ```
 
 ### audio-service
@@ -1361,19 +1312,6 @@ no desktop has any one there is on the machine
 (audio-stream-close-rpc handle)
 ```
 
-### audio-stream-full
-
-```code
-(audio-stream-full rate gap) -> frames
-
-how far ahead of what is heard a stream fed once a frame is kept full,
-gap microseconds since its last feed: twice the lead, the lead two of
-the gaps between feeds, 75 ms at the least and half a second at the
-most. Filled at every feed, a frame that comes late, three times or
-more the last and the least, finds it still playing, not run dry, a
-click. A gap of more than a second, the first feed, says nothing
-```
-
 ### audio-stream-left-rpc
 
 ```code
@@ -1381,17 +1319,6 @@ click. A gap of more than a second, the first feed, says nothing
 
 how many frames of a stream are still to be played, what was written
 less what has been heard: a player keeps its pictures to its sound so
-```
-
-### audio-stream-need
-
-```code
-(audio-stream-need handle rate gap) -> :nil | frames
-
-how many frames a stream fed once a frame wants now to be full,
-(audio-stream-full), gap microseconds since its last feed: 0 if it is,
-:nil if it is gone, no answer or none of it, when it is closed, so it is
-not kept for nothing
 ```
 
 ### audio-stream-open-rpc
@@ -1404,15 +1331,6 @@ a stream to play as it comes, :nil if there is no room or no sound. Of
 48000; 16000 mono, +sound_rate, if not said
 ```
 
-### audio-stream-put
-
-```code
-(audio-stream-put handle piece)
-
-a piece of a sound, doubles or floats, one channel or its channels'
-samples in turn, written to a stream as its 16 bit samples
-```
-
 ### audio-stream-write-rpc
 
 ```code
@@ -1420,14 +1338,6 @@ samples in turn, written to a stream as its 16 bit samples
 
 the next of a stream, 16 bit samples, a frame each of its channels,
 no answer
-```
-
-### audio-volume
-
-```code
-(audio-volume volume) -> num
-
-a volume of 0 none to 1 all of it, as a message has it, all if not said
 ```
 
 ### avi-avc
@@ -7426,24 +7336,6 @@ then: told by the host, (gpu-notify), or else asked
 
 the bytes of data into the buffer at offset, a str's or a vector's
 elements, in order after what was given before, not waited for
-```
-
-### grains-gain
-
-```code
-(grains-gain at b e attack release) -> gain
-
-a grain's envelope at a sample: risen from b over attack, dying away to
-e over release, 1 between
-```
-
-### grains-stereo
-
-```code
-(grains-stereo mono left right) -> stereo
-
-a piece as loud as left on the left and right on the right, each
-sample once for each side in turn
 ```
 
 ### graph
@@ -16174,6 +16066,96 @@ no owner of its own, to be closed, told of a theme or a new size
 
 ```code
 adjust text offset
+```
+
+### sfx-ask
+
+```code
+(sfx-ask op voice sound opts)
+
+what is asked of a voice, with all that was said of it
+```
+
+### sfx-change
+
+```code
+(sfx-change voice [:volume v :pan p :pitch n]) -> :nil | voice
+
+a voice that is playing, over its envelope, or a stream by its handle,
+its volume and pan: come to over a moment, not a step. Nothing if it
+has ended
+```
+
+### sfx-free
+
+```code
+(sfx-free sound)
+
+a sound let go of, stopped if it is playing and was the last hold of
+it, nothing if :nil
+```
+
+### sfx-hold
+
+```code
+(sfx-hold voice sound [as (sfx-play)]) -> :nil | voice
+
+a sound kept going, round and round, till it is let go, (sfx-release):
+voice :nil a new one, else the one this gave, started if it is not
+playing and made as said if it is. Said again each frame, or now and
+then, as it changes: what is not heard of for a second is let go, its
+app has gone or stands still. One with a volume of 0 takes no place
+among the voices
+```
+
+### sfx-load
+
+```code
+(sfx-load file) -> :nil | sound
+
+a recording, a .wav, loaded by the host to be played, the one of it
+however many load it, let go of by (sfx-free); :nil if it can not be,
+or there is no service
+```
+
+### sfx-play
+
+```code
+(sfx-play sound [:offset s :duration s :delay s :adsr (a d s r) :volume v :pan p :pitch n]) -> :nil | voice
+
+a sound played and forgotten: the whole of it, as it is, or from
+offset, seconds into it, round from its end if past that; for duration
+seconds, run round from its end to its start as often as that takes;
+begun delay seconds from now; its envelope within its duration, attack,
+decay, sustain, 0 to 1, and release, dying away as a sound does; as
+loud as volume, 1 as it was made; from pan, -1 the left to 1 the right; at pitch, 1 as it was made,
+2 an octave up. The voice, to change it as it plays; :nil, no sound or
+no service
+```
+
+### sfx-release
+
+```code
+(sfx-release voice [seconds]) -> :nil | voice
+
+a voice let go to die away over its release, or so many seconds
+```
+
+### sfx-stop
+
+```code
+(sfx-stop voice) -> :nil | voice
+
+a voice stopped at once, eased over so little it does not click
+```
+
+### sfx-voice
+
+```code
+(sfx-voice) -> voice
+
+a number for a voice, no other task's. Who plays it names it, so it is
+known at once, with no answer to wait for
 ```
 
 ### sh-block
@@ -25248,15 +25230,6 @@ every run of a name asked to stop, whoever started it and wherever
 (watch-text thing) -> str
 
 a thing said as a tree's text
-```
-
-### wav-load
-
-```code
-(wav-load file rate peak) -> :nil | floats
-
-a sound, 16 bit mono at rate, its samples as numbers as loud as peak at
-the most; :nil if it is not there or not that
 ```
 
 ### wheel-push?

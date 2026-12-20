@@ -19,14 +19,16 @@
 (definput :float near_push 0.0)
 (definput :float close_push 0.0)
 
-;a corner of it, from its joint, its normal and what it is of, mech.inc
+;a corner of it, from its joint, its normal and what it is of, mech.inc.
+;The last of its place is 1, or, of a track's links and wheels, where it is
+;on what moves, so its marks go with it, tank.inc
 (defattr :vec4 position)
 (defattr :vec3 normal)
 (defattr :float kind)
 (definstance :vec4 at turn coat second)
 
 (defvarying :vec3 place facing sun_at near_at close_at)
-;where it is on the bone and its normal there, the way the bone looks,
+;where its marks are, on the bone or on what moves, its normal there, the way the bone looks,
 ;its paints
 (defvarying :vec3 stood square ahead)
 (defvarying :vec4 paint trim)
@@ -34,7 +36,7 @@
 
 (defun main :vec4 ()
 	(defq world (+ (:xyz at) (quat-turn turn (:xyz position))) n (quat-turn turn normal))
-	(setq place world stood (:xyz position) square normal ahead (quat-turn turn (vec3 0.0 0.0 -1.0)) facing n of kind apart (:w at) far (length (- world eye))
+	(setq place world stood (mix (:xyz position) (vec3 (:x position) (:w position) 0.4) (clamp (- (:w position) 2.0) 0.0 1.0)) square normal ahead (quat-turn turn (vec3 0.0 0.0 -1.0)) facing n of kind apart (:w at) far (length (- world eye))
 		paint coat trim second
 		sun_at (:xyz (* sun_lens (vec4 (+ world (* n sun_push)) 1.0)))
 		near_at (:xyz (* near_lens (vec4 (+ world (* n near_push)) 1.0)))

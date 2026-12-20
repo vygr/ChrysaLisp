@@ -1,5 +1,9 @@
-(report-header "Audio and clipboard: a task has the service of its own node")
+(report-header "Audio and clipboard: a task has the service of its own node, and what is asked of a sound is the one message, no answer waited for")
+(import "lib/consts/numbers.inc")
 (import "service/audio/app.inc")
+
+;the one module that stands in for the audio service: it is the whole
+;machine's, so two at once would have each other's messages
 
 ;each desktop has an audio service, on its node. An app is given the one on
 ;the node it is on, so one desktop that quits does not take the sound of
@@ -18,42 +22,89 @@
 (setq as_key :nil)
 (assert-eq "and when it has gone, what there was before" as_before (clip-service))
 
-;a piece of a stream eased from one gain toward the next, (audio-ramp): a
-;straight line from its first sample, the next piece beginning where it
-;was going; one gain the one scale; floats as doubles; none as it was
-(import "lib/consts/numbers.inc")
-(defq as_four (doubles +double_1 +double_1 +double_1 +double_1))
-(assert-true "eased from 0 toward 1 over four samples"
-	(every (const =) (audio-ramp as_four +double_0 +double_1) (doubles +double_0 +double_1/4 +double_1/2 (const (n2d 0.75)))))
-(assert-true "and down, each sample of the sound scaled by its own gain"
-	(every (const =) (audio-ramp (doubles +double_2 +double_2) +double_1 +double_0) (doubles +double_2 +double_1)))
-(assert-true "one gain, the one scale, the same bits as (nums-scale)"
-	(eql (audio-ramp as_four +double_1/2 +double_1/2) (nums-scale as_four +double_1/2)))
-(assert-true "a piece of floats, eased, floats"
-	(and (floats? (defq as_f (audio-ramp (floats +float_1 +float_1) +double_0 +double_1)))
-		(every (const =) as_f (floats +float_0 +float_1/2))))
-(assert-true "a piece of floats as loud as one gain, its nearest single"
-	(every (const =) (audio-ramp (floats +float_1 +float_1) +double_1/2 +double_1/2) (floats +float_1/2 +float_1/2)))
-(assert-true "a piece of floats eased from a gain over 0, the gains singles"
-	(every (const =) (audio-ramp (floats +float_1 +float_1) +double_1/2 +double_1) (floats +float_1/2 (const (n2f 0.75)))))
-(assert-eq "an empty piece as it was" 0 (length (audio-ramp (doubles) +double_0 +double_1)))
-;a longer piece after a shorter, the ramp grown for it
-(defq as_long (audio-ramp (fill (doubles) 10 +double_1) +double_0 +double_10))
-(assert-true "a longer piece after a shorter" (every (const =) as_long (map! (# (n2d (!))) '() 0 10)))
-;a stream fed once a frame kept full, (audio-stream-full): 75 ms each way
-;at the least, two gaps each way as the frames are slower, half a second
-;each way at the most, the first feed the least
-(assert-eq "a fast frame's stream full at 150 ms" 3306 (audio-stream-full 22050 16000))
-(assert-eq "a slow frame's, two gaps each way" 8820 (audio-stream-full 22050 100000))
-(assert-eq "a very slow frame's, a second at the most" 22050 (audio-stream-full 22050 900000))
-(assert-eq "the first feed's, the least" 3306 (audio-stream-full 22050 5000000))
-;a stream with no service to answer is gone, and nothing is written to it
-(defq as_before (audio-service))
-(when (not as_before)
-	(assert-eq "no service, no stream" :nil (audio-stream-need 1 22050 16000)))
-;what the service answers is signed: a voice that has ended, -2, is known
-;for it, by one who started it and has it to start again
+;what the service answers is signed: none, -1, is known for it
 (each (# (assert-eq "an answer read as it was given" %0
 		(getf (setf-> (str-alloc +audio_ret_size) (+audio_ret_retval %0)) +audio_ret_retval)))
 	'(-2 -1 0 1 0x7fffffff))
-(undef (env) 'as_before 'as_key 'as_four 'as_f 'as_long)
+(undef (env) 'as_before 'as_key)
+
+;an engine, a Loop of lib/audio, loaded before there is this stand in for
+;the service, which answers nothing, and its sound then a number of ours
+(import "lib/audio/loop.inc")
+(defq ax_loop (Loop "media/sounds/engines/thrust.wav") ax_sound (get :sound ax_loop))
+(assert-true "half as long as its recording, 6 seconds" (< (const (n2d 2.99)) (get :half ax_loop) (const (n2d 3.01))))
+(set ax_loop :sound 7)
+
+;a service of the name stood in for here by this task, that plays nothing
+;and answers nothing: what would be handed on to the host is read. No call
+;of a voice may wait for an answer, there is none to come
+(defq ax_key (mail-declare (task-mbox) "@Audio" "a test") ax_then (pii-time))
+
+(defun ax-asked ()
+	; (ax-asked) -> :nil | (num ...)
+	;the fields of the next message, in their order in +audio_voice
+	(when (defq msg (mail-read-timeout (task-mbox) 1000000))
+		(assert-eq "of a voice" +audio_type_voice (getf msg +audio_rpc_type))
+		(map! (# (obj-get msg (+ +str_data +audio_voice_op (* (!) +long_size)) +type_long)) '() 0
+			(/ (- +audio_voice_size +audio_voice_op) +long_size))))
+(defq ax_no +audio_unsaid)
+
+;a sound played: only what was said is said, the rest the host's to settle
+(defq ax_voice (sfx-play 7))
+(assert-list-eq "a sound by its number alone"
+	(list +audio_op_play ax_voice 7 ax_no ax_no ax_no ax_no ax_no ax_no ax_no ax_no ax_no ax_no) (ax-asked))
+(defq ax_next (sfx-play 7 :offset +double_1/2 :duration +double_2 :delay +double_1/4 :adsr (list 1 +double_1/2 +double_1/4 +double_2)
+	:volume (const (n2d 1.5)) :pan +double_-1 :pitch +double_1/2))
+(assert-true "each has a voice of its own, known at once" (< 0 ax_voice ax_next))
+(assert-list-eq "all of it said, in microseconds and 65536 to 1"
+	(list +audio_op_play ax_next 7 500000 2000000 250000 1000000 500000 16384 2000000 98304 -65536 32768) (ax-asked))
+(sfx-play 7 :volume 0.5 :offset 2)
+(assert-list-eq "numbers of any kind" (list 2000000 32768) (let ((asked (ax-asked))) (list (elem-get asked 3) (elem-get asked 10))))
+
+;one held: the voice new, then the same one
+(defq ax_held (sfx-hold :nil 9 :volume +double_1))
+(assert-list-eq "held, a voice made" (list +audio_op_hold ax_held 9) (slice (ax-asked) 0 3))
+(assert-eq "held on, the same voice" ax_held (sfx-hold ax_held 9 :pitch +double_2))
+(assert-list-eq "and what is new of it" (list +audio_op_hold ax_held 9 131072)
+	(let ((asked (ax-asked))) (push (slice asked 0 3) (last asked))))
+
+;changed, let go, stopped
+(sfx-change ax_held :pan +double_1)
+(assert-list-eq "changed" (list +audio_op_change ax_held ax_no 65536 ax_no) (let ((asked (ax-asked))) (cat (slice asked 0 3) (slice asked 11 13))))
+(sfx-release ax_held)
+(assert-list-eq "let go, over its own release" (list +audio_op_release ax_held ax_no) (let ((asked (ax-asked))) (push (slice asked 0 2) (elem-get asked 9))))
+(sfx-release ax_held +double_1/2)
+(assert-eq "or over the one said" 500000 (elem-get (ax-asked) 9))
+(sfx-stop ax_held)
+(assert-list-eq "stopped" (list +audio_op_stop ax_held) (slice (ax-asked) 0 2))
+
+;the engine: three voices held, two half the loop apart, sharing how loud
+;it is, and its echo a little late; the same three each time; told once it
+;is silent, and no more
+(. ax_loop :feed +double_1 +double_1 +double_1/2 +double_0)
+(defq ax_first (list (ax-asked) (ax-asked) (ax-asked)))
+(assert-list-eq "three voices held" (list +audio_op_hold 7 +audio_op_hold 7 +audio_op_hold 7)
+	(reduce (lambda (out asked) (push out (first asked) (third asked))) ax_first (list)))
+(assert-list-eq "one half the loop on, one late" (list 0 3000000 0 0 0 59005)
+	(cat (map (# (elem-get %0 3)) ax_first) (map (# (elem-get %0 5)) ax_first)))
+(assert-list-eq "the two as loud together, the echo half" (list 46340 46340 32768) (map (# (elem-get %0 10)) ax_first))
+(. ax_loop :feed +double_1 +double_2 +double_0 +double_1)
+(defq ax_second (list (ax-asked) (ax-asked) (ax-asked)))
+(assert-list-eq "the same voices" (map (const second) ax_first) (map (const second) ax_second))
+(assert-true "all three at the one pitch, about twice, wobbling"
+	(and (= (last (first ax_second)) (last (second ax_second)) (last (third ax_second))) (< 129000 (last (first ax_second)) 133000)))
+(assert-true "an echo not wanted kept in step, not heard" (< 0 (elem-get (third ax_second) 10) 10))
+(. ax_loop :feed +double_0 +double_1 +double_0 +double_0)
+(assert-list-eq "silent, and told so" (list 0 0 0) (map (# (elem-get %0 10)) (list (ax-asked) (ax-asked) (ax-asked))))
+(. ax_loop :feed +double_0 +double_1 +double_0 +double_0)
+(assert-eq "the once" :nil (mail-poll (list (task-mbox))))
+
+;no sound, no voice: nothing is sent
+(assert-list-eq "a sound that was not loaded, and no voice, are nothing" (list :nil :nil :nil :nil :nil)
+	(list (sfx-play :nil :volume +double_1) (sfx-hold :nil :nil) (sfx-change :nil) (sfx-release :nil) (sfx-stop :nil)))
+(assert-eq "and nothing sent" :nil (mail-poll (list (task-mbox))))
+(assert-eq "what can not be said of a sound is told" :t (catch (progn (sfx-play 7 :loud +double_1) :nil) :t))
+(assert-true "none of it waited for an answer" (< (- (pii-time) ax_then) 1000000))
+(setq ax_key :nil)
+(sfx-free ax_sound)
+(undef (env) 'ax_key 'ax_then 'ax_no 'ax_voice 'ax_next 'ax_held 'ax_loop 'ax_sound 'ax_first 'ax_second)

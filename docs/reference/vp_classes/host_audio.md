@@ -8,8 +8,6 @@ docs/reference/vp_classes/host_audio.cwb
 
 ### (audio-add path)
 
-### (audio-change voice state pan volume)
-
 ### (audio-deinit)
 
 ### (audio-init)
@@ -19,8 +17,6 @@ docs/reference/vp_classes/host_audio.cwb
 ### (audio-mic-open)
 
 ### (audio-mic-read buf)
-
-### (audio-play handle pan volume)
 
 ### (audio-remove handle)
 
@@ -32,11 +28,11 @@ docs/reference/vp_classes/host_audio.cwb
 
 ### (audio-stream-write handle buf)
 
+### (audio-voice asked)
+
 ## VP methods
 
 ### :add -> :nil
-
-### :change -> :nil
 
 ### :deinit -> :nil
 
@@ -48,8 +44,6 @@ docs/reference/vp_classes/host_audio.cwb
 
 ### :mic_read -> :nil
 
-### :play -> :nil
-
 ### :remove -> :nil
 
 ### :stream_close -> :nil
@@ -59,4 +53,6 @@ docs/reference/vp_classes/host_audio.cwb
 ### :stream_open -> :nil
 
 ### :stream_write -> :nil
+
+### :voice -> :nil
 

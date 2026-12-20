@@ -8,11 +8,6 @@
 	`(mail-send reply_id (setf-> (str-alloc +audio_ret_size)
 			(+audio_ret_retval ,result))))
 
-(defmacro audio-call (func &rest args)
-	(setq func (cat "service/audio/lisp_" (str func)))
-	`(mail-send reply_id (setf-> (str-alloc +audio_ret_size)
-			(+audio_ret_retval ((const (ffi ,func)) ~args)))))
-
 (defun main ()
 	;the service is only there if the host of this node has an audio
 	;driver, and it starts. A host that found no SDL3 as it started has
@@ -57,24 +52,16 @@
 						(cond
 							((defq handle (. file_map :find file))
 								(. refs_map :update handle (# (inc %0))))
-							(:t ;not shared
-								(defq handle (audio-raw add file))
-								(. file_map :insert file handle)
-								(. handle_map :insert handle file)
-								(. refs_map :insert handle 1)))
+							(:t ;not shared, one that can not be loaded not kept
+								(when (> (setq handle (audio-raw add file)) 0)
+									(. file_map :insert file handle)
+									(. handle_map :insert handle file)
+									(. refs_map :insert handle 1))))
 						(audio-reply handle))
-					(+audio_type_play
-						; Play sound effect
-						;as loud as asked, all of it from an app of before that
-						;did not say
-						(audio-call play (getf msg +audio_play_handle) (getf msg +audio_play_pan)
-							(if (>= (length msg) +audio_play_size) (getf msg +audio_play_volume) +audio_loudest)))
-					(+audio_type_change
-						; Change a playing voice, its state and, if the message
-						; has them, its pan and volume
-						(audio-call change (getf msg +audio_change_voice) (getf msg +audio_change_state)
-							(if (>= (length msg) +audio_change_size) (getf msg +audio_change_pan) 0)
-							(if (>= (length msg) +audio_change_size) (getf msg +audio_change_volume) -1)))
+					(+audio_type_voice
+						;what is asked of a voice, the host's mixer sees to it
+						;all, with no answer
+						(audio-raw voice (slice msg +audio_voice_op -1)))
 					(+audio_type_remove
 						; Remove sound effect
 						(defq handle (getf msg +audio_remove_handle))

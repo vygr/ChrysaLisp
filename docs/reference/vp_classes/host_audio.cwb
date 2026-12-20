@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 255
-	:height 378
+	:height 344
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 37
+	:next_id 35
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,13 +19,13 @@
 					:id
 					2
 					:items
-					((:list 34)
+					((:list 32)
 						((:list 11)
 							:shape
 							:id
 							3
 							:d
-							"M 8 0 L 220.6543 0 A 8 8 0 0 1 228.6543 8 L 228.6543 344 A 8 8 0 0 1 220.6543 352 L 8 352 A 8 8 0 0 1 0 344 L 0 8 A 8 8 0 0 1 8 0 Z"
+							"M 8 0 L 220.6543 0 A 8 8 0 0 1 228.6543 8 L 228.6543 310 A 8 8 0 0 1 220.6543 318 L 8 318 A 8 8 0 0 1 0 310 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							":change"
+							":deinit"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							":deinit"
+							":init"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							":init"
+							":mic_close"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							":mic_close"
+							":mic_open"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							":mic_open"
+							":mic_read"
 							:font_size
 							12
 							:pos
@@ -256,13 +256,13 @@
 							:stroke
 							0
 							:text
-							":mic_read"
+							":remove"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								12.00000
-								187.00000
+								85.69287
+								85.00000
 							)
 						)
 						((:list 15)
@@ -276,13 +276,13 @@
 							:stroke
 							0
 							:text
-							":play"
+							":stream_close"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								85.69287
-								85.00000
+								102.00000
 							)
 						)
 						((:list 15)
@@ -296,13 +296,13 @@
 							:stroke
 							0
 							:text
-							":remove"
+							":stream_left"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								85.69287
-								102.00000
+								119.00000
 							)
 						)
 						((:list 15)
@@ -316,13 +316,13 @@
 							:stroke
 							0
 							:text
-							":stream_close"
+							":stream_open"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								85.69287
-								119.00000
+								136.00000
 							)
 						)
 						((:list 15)
@@ -336,13 +336,13 @@
 							:stroke
 							0
 							:text
-							":stream_left"
+							":stream_write"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								85.69287
-								136.00000
+								153.00000
 							)
 						)
 						((:list 15)
@@ -356,27 +356,7 @@
 							:stroke
 							0
 							:text
-							":stream_open"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								85.69287
-								153.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							21
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":stream_write"
+							":voice"
 							:font_size
 							12
 							:pos
@@ -388,9 +368,9 @@
 						((:list 13)
 							:shape
 							:id
-							22
+							21
 							:d
-							"M 0 201 L 228.6543 201"
+							"M 0 184 L 228.6543 184"
 							:stroke
 							4282140240
 							:width
@@ -403,7 +383,7 @@
 						((:list 17)
 							:shape
 							:id
-							23
+							22
 							:kind
 							:text
 							:fill
@@ -419,7 +399,27 @@
 							:pos
 							((:list 2)
 								12.00000
-								217.00000
+								200.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							23
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							"audio-add"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								12.00000
+								219.00000
 							)
 						)
 						((:list 15)
@@ -433,7 +433,7 @@
 							:stroke
 							0
 							:text
-							"audio-add"
+							"audio-deinit"
 							:font_size
 							12
 							:pos
@@ -453,7 +453,7 @@
 							:stroke
 							0
 							:text
-							"audio-change"
+							"audio-init"
 							:font_size
 							12
 							:pos
@@ -473,7 +473,7 @@
 							:stroke
 							0
 							:text
-							"audio-deinit"
+							"audio-mic-close"
 							:font_size
 							12
 							:pos
@@ -493,7 +493,7 @@
 							:stroke
 							0
 							:text
-							"audio-init"
+							"audio-mic-open"
 							:font_size
 							12
 							:pos
@@ -513,7 +513,7 @@
 							:stroke
 							0
 							:text
-							"audio-mic-close"
+							"audio-mic-read"
 							:font_size
 							12
 							:pos
@@ -533,13 +533,13 @@
 							:stroke
 							0
 							:text
-							"audio-mic-open"
+							"audio-remove"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								12.00000
-								321.00000
+								114.94580
+								219.00000
 							)
 						)
 						((:list 15)
@@ -553,13 +553,13 @@
 							:stroke
 							0
 							:text
-							"audio-mic-read"
+							"audio-stream-close"
 							:font_size
 							12
 							:pos
 							((:list 2)
-								12.00000
-								338.00000
+								114.94580
+								236.00000
 							)
 						)
 						((:list 15)
@@ -573,13 +573,13 @@
 							:stroke
 							0
 							:text
-							"audio-play"
+							"audio-stream-left"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								114.94580
-								236.00000
+								253.00000
 							)
 						)
 						((:list 15)
@@ -593,13 +593,13 @@
 							:stroke
 							0
 							:text
-							"audio-remove"
+							"audio-stream-open"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								114.94580
-								253.00000
+								270.00000
 							)
 						)
 						((:list 15)
@@ -613,13 +613,13 @@
 							:stroke
 							0
 							:text
-							"audio-stream-close"
+							"audio-stream-write"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								114.94580
-								270.00000
+								287.00000
 							)
 						)
 						((:list 15)
@@ -633,53 +633,13 @@
 							:stroke
 							0
 							:text
-							"audio-stream-left"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								114.94580
-								287.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							35
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							"audio-stream-open"
+							"audio-voice"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								114.94580
 								304.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							36
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							"audio-stream-write"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								114.94580
-								321.00000
 							)
 						)
 					)

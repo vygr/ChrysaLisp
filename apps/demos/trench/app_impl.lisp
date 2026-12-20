@@ -427,10 +427,10 @@
 	speed +cruise held (list) touched +double_0
 	;the engine, a loop of a recording played at the pitch of the speed,
 	;lib/audio/loop.inc, louder and echoing down in the trench: its file,
-	;rate, peak, how loud in the cockpit, how much echo, and how its pitch
-	;goes with speed
-	engine :nil +engine_file "media/sounds/engines/thrust.wav" +engine_rate 22050 +engine_peak (n2d 14000)
-	+engine_loud (n2d 0.35) +engine_echo (n2d 0.35)
+	;how loud in the cockpit, how much echo, and how its pitch goes with
+	;speed
+	engine :nil +engine_file "media/sounds/engines/thrust.wav"
+	+engine_loud (n2d 0.188) +engine_echo (n2d 0.35)
 	;the surge as the speed changes: how loud more at most, and how fast it
 	;follows and fades
 	surge +double_0 +surge_most +double_1/2 +surge_follow +double_6
@@ -1565,12 +1565,13 @@
 			(bind '(voice loud was) pass)
 			(defq pan (first (sounds-heard (first (fighter-at f)) eye right)))
 			(when (>= (abs (- pan was)) +flyby_pan_step)
-				(if (eql (sounds-pan voice pan loud) -2) (elem-set f 12 :t) (elem-set pass 2 pan))))
+				(sounds-pan voice pan loud)
+				(elem-set pass 2 pan)))
 		((and (> ahead +double_0) (< ahead (* (+ speed +fighter_speed) (elem-get +flyby_loudest which))))
 			(defq loud (second (sounds-heard (first (fighter-at (list along x y))) eye right))
 				pan (first (sounds-heard (first (fighter-at f)) eye right))
 				voice (sounds-voice sounds "flyby" which pan loud))
-			(elem-set f 12 (if (and voice (> voice 0)) (list voice loud pan) :t)))))
+			(elem-set f 12 (if voice (list voice loud pan) :t)))))
 
 (defun fighter-burst (f at seconds eye right)
 	; (fighter-burst f at seconds eye right)
@@ -2599,7 +2600,7 @@
 	(music-show)
 	;the engine, silent if there is no audio service or recording, and the
 	;guns' and blasts' sounds
-	(setq engine (Loop +engine_file +engine_rate +engine_peak) sounds (sounds-make))
+	(setq engine (Loop +engine_file) sounds (sounds-make))
 	(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(. *window* :open)

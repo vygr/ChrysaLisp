@@ -2,7 +2,7 @@
 
 (import "apps/demos/armour/buildings.inc")
 
-(defq ta_seed (rnd-name-seed "first light") ta_plan (city-plan ta_seed))
+(defq ta_near (const (n2d 0.001)) ta_seed (rnd-name-seed "first light") ta_plan (city-plan ta_seed))
 
 (defun ta-wrong (v up)
 	; (ta-wrong v up) -> num
@@ -37,7 +37,7 @@
 (defq ta_ad (nums-convert ta_a (doubles)) ta_off 0)
 (each! (lambda ()
 		(defq i (* (!) 12) y (- (elem-get ta_ad (inc i)) (city-height ta_plan (elem-get ta_ad i) (elem-get ta_ad (+ i 2)))))
-		(unless (or (< (abs y) (const (n2d 0.001))) (< (abs (- y +kerb)) (const (n2d 0.001)))) (++ ta_off)))
+		(unless (or (< (abs y) ta_near) (< (abs (- y +kerb)) ta_near)) (++ ta_off)))
 	'() 0 (/ (length ta_ad) 12))
 (assert-eq "a tile's corners on the ground" 0 ta_off)
 (assert-true "the ground level at the edge" (= (city-height ta_plan (neg +city_half) +double_0) +double_0))
@@ -108,3 +108,38 @@
 (assert-eq "every face of a sheet its own bit" 0 ta_bits)
 (assert-eq "every face of a sheet facing out" 0 ta_in)
 (assert-true "a balcony is a front and two sides" (and (> ta_rails 0) (= (% ta_rails 3) 0)))
+
+;a tank's track lies still on the ground as the tank goes over it: gone
+;ahead a phase's worth, every corner of the links on the ground has moved as
+;far back on the tank, and its mark with it
+(import "apps/demos/armour/tank.inc")
+(bind '(& ta_meshes ta_link &ignore) (tank-make))
+(defq ta_pod (second (last ta_meshes)) ta_step (/ ta_link (n2d +tank_phases)) ta_low 0 ta_not 0
+	ta_at (# (nums-convert (elem-get ta_pod (tank-phase (* ta_step (n2d %0)) ta_link)) (doubles)))
+	ta_was (ta_at 2.5) ta_now (ta_at 3.5))
+(each! (lambda ()
+		(defq i (* (!) 8) y (elem-get ta_was (inc i)) z (elem-get ta_was (+ i 2)) mark (elem-get ta_was (+ i 3)))
+		(when (and (/= mark +double_1) (< y (const (n2d 0.12))) (< +double_-1 z +double_1))
+			(++ ta_low)
+			(if (or (> (abs (- (elem-get ta_now (+ i 2)) z ta_step)) ta_near) (> (abs (- (elem-get ta_now (+ i 3)) mark)) ta_near))
+				(++ ta_not))))
+	'() 0 (/ (length ta_was) 8))
+(assert-true "there is track on the ground" (> ta_low 100))
+(assert-eq "it lies still as the tank goes ahead over it" 0 ta_not)
+
+;each pod goes over the ground as far as it is said to have, as the tank
+;turns, right or left, on the spot or on its way
+(defq ta_rig (Rig (first (tank-make))) ta_pods (list :pod_fl :pod_fr :pod_bl :pod_br) ta_flat (const (lambda (x z) +double_0))
+	ta_places (lambda (x z yaw)
+		(tank-pose ta_rig x z yaw yaw +double_0 ta_flat)
+		(defq out (list))
+		(. ta_rig :each (lambda (name at &ignore) (if (find name ta_pods) (push out (list name at)))))
+		out))
+(each (lambda ((yaw round on))
+		(defq yaw (n2d yaw) round (n2d round) on (n2d on) s (sin yaw) c (cos yaw))
+		(each (lambda ((name from) (& to))
+				(defq way (nums-sub to from) far (- (* (first way) s) (* (third way) c)))
+				(assert-true (cat (str name) " goes as far as its track")
+					(< (abs (- far (tank-gone name on round))) ta_near)))
+			(ta_places +double_0 +double_0 yaw) (ta_places (* s on) (neg (* c on)) (+ yaw round))))
+	'((0.0 0.0001 0.0) (1.0 -0.0001 0.0) (2.5 0.0001 0.3) (-2.0 0.0 0.4)))

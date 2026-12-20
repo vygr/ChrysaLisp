@@ -164,7 +164,7 @@
 	;the moos of a cow, media/sounds/animals/moo1.wav to moo4.wav, their handles of the
 	;audio service, :nil with none; how far a sound pans either way; and how
 	;near a moo is heard all of it, fading further off
-	moo_sounds :nil +pan_most (n2d 255) +moo_near (n2d 60)
+	moo_sounds :nil +moo_near (n2d 60)
 	;the flight, the size, the music, the time of day and the detail, as
 	;they were when last closed, (config-save)
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "flight.tre"))
@@ -535,8 +535,8 @@
 	(when moo_sounds
 		(each (lambda (at)
 				(defq d (nums-sub at eye) far (sqrt (+ (nums-dot d d) +double_1)))
-				(audio-play-rpc (elem-get moo_sounds (random (length moo_sounds)))
-					(n2i (* +pan_most (/ (nums-dot d right) far))) (min +double_1 (/ +moo_near far))))
+				(sfx-play (elem-get moo_sounds (random (length moo_sounds)))
+					:pan (/ (nums-dot d right) far) :volume (min +double_1 (/ +moo_near far))))
 			moos))
 	(clear moos))
 
@@ -770,7 +770,7 @@
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music)
 		;the moos of a cow, handles of the audio service, none with no service
-		moo_sounds (map (# (audio-add-rpc (cat "media/sounds/animals/moo" (str %0) ".wav"))) '(1 2 3 4)))
+		moo_sounds (map (# (sfx-load (cat "media/sounds/animals/moo" (str %0) ".wav"))) '(1 2 3 4)))
 	(unless (every (const num?) moo_sounds) (setq moo_sounds :nil))
 	(if music_on (. music :start))
 	(music-show)
@@ -876,7 +876,7 @@
 	(config-save)
 	(. music :stop)
 	(if jobs (. jobs :close))
-	(if moo_sounds (each (const audio-remove-rpc) moo_sounds))
+	(if moo_sounds (each (const sfx-free) moo_sounds))
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

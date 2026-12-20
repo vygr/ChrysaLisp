@@ -36,7 +36,7 @@
 		(:fireball "DSFIRSHT") (:claw "DSCLAW") (:bite "DSSGTATK") (:skull "DSSKLATK") (:skel_fire "DSSKEATK")
 		(:man_fire "DSMANATK") (:raise "DSSLOP") (:brain_spit "DSBOSPIT") (:brain_death "DSBOSDTH"))
 	+sounds_head 8 +sounds_fade_ends 32 +sounds_silence 128 +sounds_folder "cache/loom/" +sounds_kept (* 16 1024 1024) +sounds_made "_whole"
-	+sounds_near (n2d 200) +sounds_fade (n2d 1000) +sounds_pan (n2d 255))
+	+sounds_near (n2d 200) +sounds_fade (n2d 1000))
 
 (defun sounds-wav (data)
 	; (sounds-wav data) -> :nil | str
@@ -68,7 +68,7 @@
 				(unless (pii-fstat path)
 					(if (defq wav (sounds-wav (wad-lump wad lump)))
 						(save wav path)))
-				(and (pii-fstat path) (num? (defq handle (audio-add-rpc path)))
+				(and (pii-fstat path) (defq handle (sfx-load path))
 					(. out :insert what handle))))
 		+sounds_lumps)
 	out)
@@ -84,12 +84,12 @@
 			loud (max +double_0 (min +double_1 (- +double_1 (/ (- far +sounds_near) +sounds_fade)))))
 		(when (> loud +double_0)
 			(defq side (if (> far +double_1) (sin (- (atan2 dy dx) yaw)) +double_0))
-			(audio-play-rpc handle (n2i (* (neg side) +sounds_pan)) loud))))
+			(sfx-play handle :pan (neg side) :volume loud))))
 
 (defun sounds-close (sounds)
 	; (sounds-close sounds)
 	;the handles let go of
-	(. sounds :each (lambda (& handle) (audio-remove-rpc handle))))
+	(. sounds :each (lambda (& handle) (sfx-free handle))))
 
 ;module
 (export-symbols '(sounds-wav sounds-make sounds-play sounds-close))
