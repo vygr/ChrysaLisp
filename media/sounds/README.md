@@ -11,7 +11,8 @@ clicks. An app makes one as loud as it wants it as it loads or plays it.
 | `explosions/` | a blast, a boom, explosions big, mid and small |
 | `engines/` | what drives a thing: thrusters, a propeller, a launch, a race car, fly-bys |
 | `mechs/` | walking machines: a step |
-| `weapons/` | lasers fired and coming in |
+| `weapons/` | lasers and beams fired and coming in, a tank's guns, a great one charging |
+| `energy/` | force fields, big and small, and what strikes one |
 | `alarms/` | warnings |
 | `sonar/` | a ping and its echo |
 | `animals/` | a cow |

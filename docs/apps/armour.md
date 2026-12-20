@@ -349,23 +349,28 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   charge of its own, `lib/gpu/charge.inc`, as Trench's do, a shot taking half
   what one does there: 33 bolts from full, in 4.8 s held down, and back in 3
   once they stop, 5 missiles, and back in 11, a quarter of a second apart at
-  least; the two are bars along the top of the view. What a missile is aimed at
-  is past anything small in the air, which will have moved by the time it comes,
-  `(wreck-aim-past)`. A bolt cuts, a missile pulverises, `(wreck-pulverise)`:
-  what it breaks goes to dust at once, one in six of its parts thrown, and of
-  what it knocks loose further off one in four is thrown whole, the rest dust,
-  parts that would have broken again as they landed never made, nor a section of
-  a whole it opens that it would make dust of, `(wreck-section-open)`; the first
-  at the tallest tower makes 721 things of it where it made 1281; its dust is a
-  cloud for each 6 m of what went, `(wreck-puffs-join)`. The tallest tower hit
-  by three had 143, 288 and 493 things moving after each where it had 605, 791
-  and 867. How they look and fly is the library's, `lib/gpu/bolts.inc`,
-  `(bolts-fly)`. Each is heard where it hits, from its side and the quieter the
-  further off, half as loud 120 m away for a bolt and 250 for a missile,
-  `(hit-heard)`. The nearest four of them, and the nearest four flashes where
-  they go off, light the ground, the buildings and the rubble round them by day
-  and night, `(bolts-lights)`, `lib/gpu/lights.inc`. What is seen through, dust,
-  fire and trails, is drawn after the sky, or the sky would cover it.
+  least; the two are bars along the top of the view. A missile, the walker's or
+  a machine's, flies past a fallen piece shorter than 2.5 m, in the air or at
+  rest, and leaves, as it is aimed and as it goes, but meets a section or more
+  and all that stands, `(wreck-aim-past)`; nothing shot meets the smoke, dust,
+  sparks, shards or fire, nor another shot. The walker's shots fly through the
+  trees and street lamps, whose heads are as high as its guns, the sight clear
+  over them, and fell one only if it is what the sight is on. A bolt cuts, a
+  missile pulverises, `(wreck-pulverise)`: what it breaks goes to dust at once,
+  one in six of its parts thrown, and of what it knocks loose further off one in
+  four is thrown whole, the rest dust, parts that would have broken again as
+  they landed never made, nor a section of a whole it opens that it would make
+  dust of, `(wreck-section-open)`; the first at the tallest tower makes 721
+  things of it where it made 1281; its dust is a cloud for each 6 m of what
+  went, `(wreck-puffs-join)`. The tallest tower hit by three had 143, 288 and
+  493 things moving after each where it had 605, 791 and 867. How they look and
+  fly is the library's, `lib/gpu/bolts.inc`, `(bolts-fly)`. Each is heard where
+  it hits, from its side and the quieter the further off, half as loud 120 m
+  away for a bolt and 250 for a missile, `(hit-heard)`. The nearest four of
+  them, and the nearest four flashes where they go off, light the ground, the
+  buildings and the rubble round them by day and night, `(bolts-lights)`,
+  `lib/gpu/lights.inc`. What is seen through, dust, fire and trails, is drawn
+  after the sky, or the sky would cover it.
 
 * The fires left burning, `lib/gpu/fires.inc`, `(fires-light)`: a missile
   throws sparks, embers glowing behind them, each a fire where it lands, and

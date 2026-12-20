@@ -17,11 +17,23 @@ first, never one a wreck before had
 ### :aim
 
 ```code
-(. wreck :aim from way far [past]) -> :nil | (along whole)
+(. wreck :aim from way far [past no_trees]) -> :nil | (along whole)
 
 how far along a way the first of the buildings is, a building whole,
 (b n id), or :nil for the parts of those broken, their ground or a
-tree; past the small in the air if asked, (wreck-aim-past)
+tree; past the small pieces, flying or at rest, if asked, a
+missile's, (wreck-aim-past); through the trees and posts standing if
+asked, a shot in flight that was not aimed at one, whose trunk and
+crown are boxes round them
+```
+
+### :aim_small
+
+```code
+(. wreck :aim_small) -> double
+
+how long a piece fallen may be and a missile fly past it,
+(wreck-aim-past), +aim_small, Armour's leaves but not its sections
 ```
 
 ### :batches
@@ -320,6 +332,15 @@ not grow with them: one far as it comes to rest is let go of then,
 (. wreck :top m) -> y
 
 how high a mass whole is
+```
+
+### :unmesh
+
+```code
+(. wreck :unmesh) -> wreck
+
+every mesh of it there is let go of by the render, its box's too: for
+a wreck done with, as another takes its place
 ```
 
 ### :unwhole

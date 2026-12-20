@@ -258,15 +258,15 @@
 (defun parts-walls (m frame cells sections)
 	; (parts-walls m frame cells sections)
 	;the leaves of each cell of a building's walls, (city-live): the wall
-	;round its openings, in pieces as (facade) cuts it, each a box
-	;as deep as its reveals, and in each opening its window, frame and
-	;glass, or its door; a glass tower's cell its pane, flush, and its
-	;half of the transom at each floor, as (facade) has them. A face's
-	;walls stop short of its far corner by their depth, where the next
-	;face's start, so no two are in each other
+	;round its openings, in pieces, each a box as deep as its reveals, and
+	;in each opening its window, frame and glass, or its door; a glass
+	;tower's cell its pane, flush, and its half of the transom at each
+	;floor; a shed's its cladding, and its roller door, (shed-openings).
+	;A face's walls stop short of its far corner by their depth, where the
+	;next face's start, so no two are in each other
 	(bind '(x0 z0 x1 z1 y0 y1 kind id) m)
 	(bind '(& & & & & & r & & & & & & & & offs perim) frame)
-	(defq k (n2i kind) ir (neg r) all '(:front :back :left :right :top :bottom) inner '(:back :left :right :top :bottom)
+	(defq k (n2i kind) ir (neg r) door_face (if (>= (- x1 x0) (- z1 z0)) 0 1) all '(:front :back :left :right :top :bottom) inner '(:back :left :right :top :bottom)
 		wall (case k (11 +wall_panel) (12 +wall_brick) (13 +wall_render) (14 +wall_clad) (:t +wall_ruin))
 		frame_kind (if (= k 11) +kind_frame_dark +kind_frame_light)
 		fcs (map (# (face-of %0)) (list (list x0 z1 x1 z1 +double_0 +double_1) (list x1 z1 x1 z0 +double_1 +double_0)
@@ -318,7 +318,11 @@
 						(:door (in :door a0 a1 b0 b1 +leaf +kind_door +kind_door))
 						(:t (in :blank a0 a1 b0 b1 +leaf (if (eql back :shutter) +kind_metal +kind_dark) (if (eql back :shutter) +kind_metal +kind_dark))))
 					(setq along a1))
-					(cell-openings k cs0 cs1 cy0 cy1 shop door))
+					;a shed is clad, but for its roller door, on a long face
+					(cond
+						((/= k 14) (cell-openings k cs0 cs1 cy0 cy1 shop door))
+						((= fi door_face) (shed-openings cs0 cs1 cy0 cy1 (elem-get fc 6) y0 y1))
+						('())))
 				(if (< along cs1) (piece along cs1 cy0 cy1)))))
 		cells (first sections)))
 
@@ -435,11 +439,11 @@
 			(parts-floors m frame slabs sections)
 			;its details, each box a leaf, (parts-detail); a sign's and an
 			;awning's turned, the face of any other loose
-			(setq *plan_making* plan *far_mark* +double_2 *parts_making* (list cuts frame sections) *parts_loose* s
-				*leaf_box* (const parts-detail) *leaf_face* (const parts-sheet) *live_cut* (list cuts (lambda (&) *parts_loose*) awnings frame :nil))
+			(setq *plan_making* plan *far_mark* +double_2 *parts_making* (list cuts frame sections)
+				*leaf_box* (const parts-detail) *leaf_face* (const parts-sheet) *live_cut* awnings)
 			(box-details s m capped)
 			(wall-furniture s m capped)
-			(setq *far_mark* +double_0 *parts_making* :nil *parts_loose* :nil *leaf_box* :nil *leaf_face* :nil *live_cut* :nil
+			(setq *far_mark* +double_0 *parts_making* :nil *leaf_box* :nil *leaf_face* :nil *live_cut* :nil
 				loose (+ loose (/ (length (solid-verts s)) +parts_vert)))
 			(each (lambda ((fi i mid dims turn kind off))
 					(defq c (+ (elem-get (elem-get frame 15) fi) i))

@@ -73,8 +73,10 @@
 	(each (# (push %0 (floats))) masses)
 	(list keys names '() masses snames))
 
-(defclass Wt-wreck () (Wreck :nil '() 10000000)
+(defclass Wt-wreck (&optional render) (Wreck render '("box") 10000000)
 	(def this :kind_plain +double_1 :landed (list))
+	;its leaves, 3 m long, a missile flies past, its sections, 4, it meets
+	(defmethod :aim_small () (const (n2d 3.5)))
 	;flat ground under it and round it, each piece the once
 	(defmethod :land (x0 z0 x1 z1 &optional most)
 		;in two halves, the one it stands on and what is past it, a piece
@@ -142,6 +144,20 @@
 (assert-true "a shot at it hits its wall" (and wt_hit (< (abs (- (first wt_hit) +wt_off)) +double_1/2)))
 (assert-true "a shot over it does not"
 	(not (. wt_one :aim (doubles +double_6 +wt_over (neg +wt_off)) (doubles +double_0 +double_0 +double_1) +wt_far)))
+
+;a tree in front of it, its trunk a box from a corner at its foot and its
+;crown another over it: a shot meets it, but one asked to go through trees
+;meets the wall behind
+(defq wt_trunk (floats (const (n2f 5.5)) +float_0 (const (n2f -15)) +float_0 +float_0 +float_0 +float_0 +float_1 +float_1 +float_6 +float_1 +float_0)
+	wt_crown (floats +float_4 +float_5 (const (n2f -16.5)) +float_0 +float_0 +float_0 +float_0 +float_1 +float_4 +float_3 +float_4 +float_0)
+	wt_treed (Wt-wreck))
+(. wt_treed :make-tree (list wt_mass) wt_tree)
+(. wt_treed :plant 0 (list (list "trunk" 0 wt_trunk) (list "crown" 0 wt_crown)))
+(defq wt_from (doubles +double_6 +double_4 (neg +wt_off)) wt_on (doubles +double_0 +double_0 +double_1)
+	wt_tree_hit (. wt_treed :aim wt_from wt_on +wt_far) wt_through (. wt_treed :aim wt_from wt_on +wt_far :nil :t))
+(assert-true "a shot meets a tree in its way" (and wt_tree_hit (< (first wt_tree_hit) (- +wt_off +double_10)) (not (second wt_tree_hit))))
+(assert-true "and through the trees, the wall behind" (and wt_through (< (abs (- (first wt_through) +wt_off)) +double_1/2)))
+(assert-true "as a missile's too" (and (defq wt_m (. wt_treed :aim wt_from wt_on +wt_far :t :t)) (< (abs (- (first wt_m) +wt_off)) +double_1/2)))
 
 ;one made ready for a shot on its way is opened, a bit at a time, and
 ;nothing of it seen: it all stands, none of it moves, none is dust
@@ -218,3 +234,40 @@
 	'(:nil :t)))
 (assert-true "a wave breaks some" (> (second wt_broke) 0))
 (assert-eq "as many as one all at once" (first wt_broke) (second wt_broke))
+
+;a wreck done with has the render let go of every mesh it made, one blown
+;up and fallen, its rubble and all; and before that lets go of each it has
+;made again
+(defclass Wt-render () :nil
+	(def this :had (Fset 101) :made 0)
+	(defmethod :mesh (id &ignore) (def this :made (inc (get :made this))) (. (get :had this) :insert id) this)
+	(defmethod :unmesh (id) (. (get :had this) :erase id) this))
+(defun wt-had (render)
+	(defq n 0)
+	(. (get :had render) :each (lambda (&) (setq n (inc n))))
+	n)
+(defq wt_render (Wt-render) wt_wreck (Wt-wreck wt_render))
+(. wt_wreck :make-tree (list wt_mass) wt_tree)
+(wt-run wt_wreck 1)
+(. wt_wreck :blast wt_low +double_10)
+(wt-run wt_wreck 240)
+;a missile's aim, past the small: of the pieces at rest, each looked at
+;from above, one shorter than (:aim_small) looked past, one longer
+;met, this tower's leaves small and its sections not
+(defq wt_small 0 wt_big 0 wt_down (doubles +double_0 +double_-1 +double_0) wt_world (get :world wt_wreck))
+(each (lambda (rec)
+		(when (and rec (not (elem-get rec +rec_mass)) (eql (elem-get rec +rec_state) :still))
+			(defq at (nums-add (. (. wt_world :mover) :place (!)) (doubles +double_0 +double_10 +double_0))
+				top (. wt_world :cast at wt_down +double_10 +double_0 (const (bit-mask +type_part +type_ground +type_whole))))
+			(when (and top (= (first top) (!)))
+				(defq past (. wt_wreck :aim at wt_down +double_10 :t))
+				(if (< (reduce max (elem-get rec +rec_dims)) (. wt_wreck :aim_small))
+					(if (or (not past) (> (first past) (second top))) (++ wt_small) (setq wt_small -1000))
+					(if (and past (= (first past) (second top))) (++ wt_big) (setq wt_big -1000))))))
+	(get :recs wt_wreck))
+(assert-true "a missile flies past a small piece" (> wt_small 0))
+(assert-true "and meets one as big as a section" (> wt_big 0))
+
+(assert-true "a wreck keeps what it draws, not all it made" (< 1 (wt-had wt_render) (get :made wt_render)))
+(. wt_wreck :unmesh)
+(assert-eq "and once done with, none" 0 (wt-had wt_render))

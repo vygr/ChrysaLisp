@@ -56,14 +56,13 @@
 ;the plan whose buildings are being made, and the last mark of what is
 ;made, 1 seen far off, to be let go where the near objects are, 2 a
 ;building's parts, let go of nowhere, else 0; and as one is made of its
-;parts, the lines its details are cut at, x y and z, the solid of the
-;part a place is on and its shops' signs and awnings, :nil but then
+;parts, its shops' signs and awnings, a list, :nil but then
 ;*leaf_box*, if set, takes each box (trim-box) makes in its place, a
 ;building's tree of parts, parts.inc; as one is made, what its
 ;(parts-detail) needs, the lines it is cut at, its frame and the leaves of
 ;each section, and the solid that takes any face of a detail not of a box;
 ;*leaf_face*, if set, takes each face of a detail not of a box, (trim-face)
-(defq *plan_making* :nil *far_mark* +double_0 *live_cut* :nil *leaf_box* :nil *leaf_face* :nil *parts_making* :nil *parts_loose* :nil)
+(defq *plan_making* :nil *far_mark* +double_0 *live_cut* :nil *leaf_box* :nil *leaf_face* :nil *parts_making* :nil)
 ;the library of leaves, leaves.inc: its shapes made, by their keys, a
 ;wall's face of unit size it makes them on, (face-of), and if set each
 ;leaf made checked against its instance, (count most) off
@@ -81,10 +80,10 @@
 	+kind_frame_dark (n2d 27) +wall_brick (n2d 30) +wall_panel (n2d 31) +wall_render (n2d 32)
 	+wall_clad (n2d 33) +wall_ruin (n2d 34)
 	;how deep an opening is in brick and in the rest, and a ruin's; a
-	;frame's width and depth, a glazing bar's, a door's frame and how far
-	;its leaf is in front of the back; a tower's transom
-	+reveal_brick (n2d 0.25) +reveal (n2d 0.2) +reveal_ruin (n2d 0.3) +frame_w (n2d 0.07)
-	+frame_d (n2d 0.08) +glazing (n2d 0.035) +door_frame (n2d 0.1) +leaf (n2d 0.03) +transom (n2d 0.15)
+	;frame's depth, and how far a door's leaf is in front of the back; a
+	;tower's transom
+	+reveal_brick (n2d 0.25) +reveal (n2d 0.2) +reveal_ruin (n2d 0.3)
+	+frame_d (n2d 0.08) +leaf (n2d 0.03) +transom (n2d 0.15)
 	+transom_out (n2d 0.25) +roller_wide (n2d 5) +roller_high (n2d 4.5) +hundredth (n2d 0.01)
 	;a window's kinds, plain, a sash's bar across, a mullion up, and how
 	;far over a window its marks go
@@ -224,30 +223,16 @@
 		(*leaf_face* (*leaf_face* ps n plane kind id))
 		((trim-quad s ps n plane kind id))))
 
-(defun box-roof (s m far)
-	; (box-roof s m far)
-	;a building's box's roof, far its last mark; near, 1 not, a slab, its
-	;underside and its edges, these just in from the walls, so no face of
-	;them is in a wall's
+(defun box-roof (s m)
+	; (box-roof s m)
+	;a building's box's roof, as it is seen far off
 	(bind '(x0 z0 x1 z1 & y1 & h) m)
 	(defq up (const (doubles +double_0 +double_1 +double_0)))
 	(city-quad s (list (doubles x0 y1 z0) (doubles x1 y1 z0) (doubles x1 y1 z1) (doubles x0 y1 z1))
 		(list up up up up)
-		(list (doubles +kind_roof x0 z0 h far) (doubles +kind_roof x1 z0 h far)
-			(doubles +kind_roof x1 z1 h far) (doubles +kind_roof x0 z1 h far))
-		up)
-	(when (= far +double_0)
-		(defq yb (- y1 +roof_slab) a0 (+ x0 +slab_in) a1 (- x1 +slab_in) c0 (+ z0 +slab_in) c1 (- z1 +slab_in))
-		(trim-face s (list (doubles x0 yb z0) (doubles x0 yb z1) (doubles x1 yb z1) (doubles x1 yb z0))
-			(const (doubles +double_0 +double_-1 +double_0)) 0 +kind_trim h)
-		(trim-face s (list (doubles a1 yb c0) (doubles a1 yb c1) (doubles a1 y1 c1) (doubles a1 y1 c0))
-			(const (doubles +double_1 +double_0 +double_0)) 1 +kind_trim h)
-		(trim-face s (list (doubles a0 yb c1) (doubles a0 yb c0) (doubles a0 y1 c0) (doubles a0 y1 c1))
-			(const (doubles +double_-1 +double_0 +double_0)) 1 +kind_trim h)
-		(trim-face s (list (doubles a1 yb c1) (doubles a0 yb c1) (doubles a0 y1 c1) (doubles a1 y1 c1))
-			(const (doubles +double_0 +double_0 +double_1)) 2 +kind_trim h)
-		(trim-face s (list (doubles a0 yb c0) (doubles a1 yb c0) (doubles a1 y1 c0) (doubles a0 y1 c0))
-			(const (doubles +double_0 +double_0 +double_-1)) 2 +kind_trim h)))
+		(list (doubles +kind_roof x0 z0 h +double_1) (doubles +kind_roof x1 z0 h +double_1)
+			(doubles +kind_roof x1 z1 h +double_1) (doubles +kind_roof x0 z1 h +double_1))
+		up))
 
 (defun trim-box (s x0 y0 z0 x1 y1 z1 kind id &optional under)
 	; (trim-box s x0 y0 z0 x1 y1 z1 kind id [under])
@@ -280,7 +265,7 @@
 	;marked by bays along and storeys up, and its roof; each corner marked
 	;1 last, to be let go where its block's near objects are drawn; and its
 	;plinth
-	(box-roof s m +double_1)
+	(box-roof s m)
 	(box-plinth s m)
 	(bind '(x0 z0 x1 z1 y0 y1 kind h) m)
 	(bind '(storey bay) (storey-of kind))
@@ -454,7 +439,7 @@
 						(defq f0 (* (n2d (!)) part) f1 (+ f0 part) sign (+ id (* (n2d (!)) (const (n2d 0.618))))
 							hue (* (- sign (floor sign)) +hue_in_kind))
 						(if *live_cut*
-							(push (third *live_cut*) (sign-part face fi (!) f0 f1 fascia_foot fascia_top (+ +kind_sign hue)))
+							(push *live_cut* (sign-part face fi (!) f0 f1 fascia_foot fascia_top (+ +kind_sign hue)))
 							(on-face s face f0 f1 fascia_foot fascia_top +double_0 +fascia_out
 								(+ +kind_sign hue) id :t))
 						;an awning, of a building made of its parts a part of its
@@ -462,7 +447,7 @@
 						(when (< (roll) +seven_twentieths)
 							(defq foot (+ y0 (* storey +awning_foot)))
 							(if *live_cut*
-								(push (third *live_cut*) (awning-part face fi (!) f0 f1 awning_top foot (+ +kind_canvas hue)))
+								(push *live_cut* (awning-part face fi (!) f0 f1 awning_top foot (+ +kind_canvas hue)))
 								(trim-face s (list (face-at face f0 awning_top +awning_in)
 										(face-at face f1 awning_top +awning_in)
 										(face-at face f1 foot +awning_out)
@@ -640,16 +625,6 @@
 	(bind '(ax az tx tz nx nz &ignore) fc)
 	(doubles (+ ax (* tx s) (* nx o)) y (+ az (* tz s) (* nz o))))
 
-(defun f-quad (sv fc s0 s1 y0 y1 o kind id)
-	; (f-quad sv fc s0 s1 y0 y1 o kind id)
-	;a piece of wall facing out, from s0 to s1 along and y0 to y1 up, o
-	;out, each corner marked where it is along and up
-	(bind '(& & & & nx nz &ignore) fc)
-	(defq n (doubles nx +double_0 nz))
-	(city-quad sv (list (fp fc s0 y0 o) (fp fc s1 y0 o) (fp fc s1 y1 o) (fp fc s0 y1 o)) (list n n n n)
-		(list (doubles kind s0 y0 id +double_0) (doubles kind s1 y0 id +double_0)
-			(doubles kind s1 y1 id +double_0) (doubles kind s0 y1 id +double_0)) n))
-
 (defun f-pane (sv fc s0 s1 y0 y1 o kind ci cj id)
 	; (f-pane sv fc s0 s1 y0 y1 o kind ci cj id)
 	;a window facing out, of a kind, its frame and bars drawn on it:
@@ -660,25 +635,6 @@
 	(city-quad sv (list (fp fc s0 y0 o) (fp fc s1 y0 o) (fp fc s1 y1 o) (fp fc s0 y1 o)) (list n n n n)
 		(list (doubles kind ci cj id +double_0) (doubles kind u1 cj id +double_0)
 			(doubles kind u1 v1 id +double_0) (doubles kind ci v1 id +double_0)) n))
-
-(defun f-reveal (sv fc a0 a1 b0 b1 r kind id)
-	; (f-reveal sv fc a0 a1 b0 b1 r kind id)
-	;the four sides of an opening from a0 to a1 along and b0 to b1 up, r
-	;deep, each facing into it
-	(bind '(& & tx tz &ignore) fc)
-	(defq t (doubles tx +double_0 tz) mt (doubles (neg tx) +double_0 (neg tz)) ir (neg r)
-		up (const (doubles +double_0 +double_1 +double_0)) down (const (doubles +double_0 +double_-1 +double_0)))
-	(each (lambda ((ps n ms))
-			(city-quad sv ps (list n n n n) ms n))
-		(list
-			(list (list (fp fc a0 b0 +double_0) (fp fc a0 b0 ir) (fp fc a0 b1 ir) (fp fc a0 b1 +double_0)) t
-				(list (doubles kind a0 b0 id +double_0) (doubles kind (+ a0 r) b0 id +double_0) (doubles kind (+ a0 r) b1 id +double_0) (doubles kind a0 b1 id +double_0)))
-			(list (list (fp fc a1 b1 +double_0) (fp fc a1 b1 ir) (fp fc a1 b0 ir) (fp fc a1 b0 +double_0)) mt
-				(list (doubles kind a1 b1 id +double_0) (doubles kind (+ a1 r) b1 id +double_0) (doubles kind (+ a1 r) b0 id +double_0) (doubles kind a1 b0 id +double_0)))
-			(list (list (fp fc a0 b0 +double_0) (fp fc a1 b0 +double_0) (fp fc a1 b0 ir) (fp fc a0 b0 ir)) up
-				(list (doubles kind a0 b0 id +double_0) (doubles kind a1 b0 id +double_0) (doubles kind a1 (+ b0 r) id +double_0) (doubles kind a0 (+ b0 r) id +double_0)))
-			(list (list (fp fc a0 b1 ir) (fp fc a1 b1 ir) (fp fc a1 b1 +double_0) (fp fc a0 b1 +double_0)) down
-				(list (doubles kind a0 b1 id +double_0) (doubles kind a1 b1 id +double_0) (doubles kind a1 (+ b1 r) id +double_0) (doubles kind a0 (+ b1 r) id +double_0))))))
 
 (defun f-box (sv fc s0 s1 y0 y1 o0 o1 kind id &optional under)
 	; (f-box sv fc s0 s1 y0 y1 o0 o1 kind id [under])
@@ -711,37 +667,6 @@
 			(city-quad sv ps (list n n n n) ms n))
 		sides))
 
-(defun f-opening (sv fc op r wall frame ci cj id)
-	; (f-opening sv fc op r wall frame ci cj id)
-	;an opening, (a0 a1 b0 b1 back bars), r deep in a wall of its kind:
-	;its reveal, and at its back the glass in a frame of frame's kind, with
-	;its glazing bars, :sash across or :mullion up, or a door in its
-	;frame, a shutter, or the dark
-	(bind '(a0 a1 b0 b1 back bars) op)
-	(defq ir (neg r) fw +frame_w fd (+ ir +frame_d))
-	(f-reveal sv fc a0 a1 b0 b1 r wall id)
-	(case back
-		(:glass
-			(f-pane sv fc a0 a1 b0 b1 ir (case bars (:sash +pane_sash) (:mullion +pane_mullion) (:t +pane_plain)) ci cj id))
-		(:door
-			(f-pane sv fc a0 a1 b0 b1 (+ ir +leaf) +kind_door ci cj id))
-		(:shutter (f-quad sv fc a0 a1 b0 b1 ir +kind_metal id))
-		(:t (f-quad sv fc a0 a1 b0 b1 ir +kind_dark id))))
-
-(defun f-wall (sv fc cs0 cs1 cy0 cy1 ops wall id)
-	; (f-wall sv fc cs0 cs1 cy0 cy1 ops wall id)
-	;a cell of wall, from cs0 to cs1 along and cy0 to cy1 up, round its
-	;openings, side by side from the start, each (a0 a1 b0 b1 ...): the
-	;piers between them and the wall under and over each
-	(defq at cs0)
-	(each (lambda ((a0 a1 b0 b1 &ignore))
-			(if (> a0 at) (f-quad sv fc at a0 cy0 cy1 +double_0 wall id))
-			(if (> b0 cy0) (f-quad sv fc a0 a1 cy0 b0 +double_0 wall id))
-			(if (< b1 cy1) (f-quad sv fc a0 a1 b1 cy1 +double_0 wall id))
-			(setq at a1))
-		ops)
-	(if (< at cs1) (f-quad sv fc at cs1 cy0 cy1 +double_0 wall id)))
-
 (defun cell-openings (k cs0 cs1 cy0 cy1 shop door)
 	; (cell-openings k cs0 cs1 cy0 cy1 shop door) -> ((a0 a1 b0 b1 back bars) ...)
 	;the openings of a cell of a wall of kind k, a shop front's if shop,
@@ -758,53 +683,13 @@
 		((= k 13) (list (op 10 45 35 85 :glass :mullion) (op 55 90 20 85 :glass :nil)))
 		((list (op 25 75 30 80 :dark :nil)))))
 
-(defun facade (sv m)
-	; (facade sv m)
-	;a building's box's walls as it is made near: cell by cell, each bay of each
-	;storey its wall round its openings, their reveals, glass, frames and
-	;doors; a glass tower's panes and transoms; a shed's cladding and its
-	;roller door
-	(bind '(x0 z0 x1 z1 y0 y1 kind id) m)
-	(bind '(storey bay) (storey-of kind))
-	(defq k (n2i kind) floors (n2i (floor (+ (/ (- y1 y0) storey) +double_1/2)))
-		shop_floor (and (or (= k 11) (= k 12)) (< y0 (+ (city-height-near x0 z0) +double_1)))
-		wall (case k (11 +wall_panel) (12 +wall_brick) (13 +wall_render) (14 +wall_clad) (:t +wall_ruin))
-		r (case k (12 +reveal_brick) (15 +reveal_ruin) (:t +reveal))
-		frame (if (= k 11) +kind_frame_dark +kind_frame_light)
-		long_x (>= (- x1 x0) (- z1 z0)))
-	(each (lambda (face)
-			(defq fc (face-of face) wide (elem-get fc 6) bays (max 1 (n2i (floor (+ (/ wide bay) +double_1/2))))
-				part (/ wide (n2d bays)))
-			(case k
-				(10 ;glass: a pane a cell, a transom at each floor
-					(each! (lambda ()
-							(defq i (% (!) bays) j (/ (!) bays) cs0 (* (n2d i) part) cy0 (+ y0 (* (n2d j) storey)))
-							(f-pane sv fc cs0 (+ cs0 part) cy0 (+ cy0 storey) +double_0 +pane_plain (n2d i) (n2d j) id)
-							(if (> j 0) (f-part sv fc cs0 (+ cs0 part) (- cy0 +transom) (+ cy0 +transom) +double_0 +transom_out +kind_metal id '(:front :top :bottom))))
-						'() 0 (* bays floors)))
-				(14 ;a shed: its cladding, a roller door in the middle of one long
-					;face
-					(cond
-						((and (= (!) 0) long_x)
-							(defq dw (min +roller_wide (* wide +two_fifths)) dh (min +roller_high (* (- y1 y0) (const (n2d 0.75))))
-								a0 (* (- wide dw) +double_1/2) op (list a0 (+ a0 dw) y0 (+ y0 dh) :shutter :nil))
-							(f-wall sv fc +double_0 wide y0 y1 (list op) wall id)
-							(f-opening sv fc op r wall frame +double_0 +double_0 id))
-						((and (= (!) 1) (not long_x))
-							(defq dw (min +roller_wide (* wide +two_fifths)) dh (min +roller_high (* (- y1 y0) (const (n2d 0.75))))
-								a0 (* (- wide dw) +double_1/2) op (list a0 (+ a0 dw) y0 (+ y0 dh) :shutter :nil))
-							(f-wall sv fc +double_0 wide y0 y1 (list op) wall id)
-							(f-opening sv fc op r wall frame +double_0 +double_0 id))
-						(:t (f-quad sv fc +double_0 wide y0 y1 +double_0 wall id))))
-				(:t ;the rest: each cell round its openings
-					(each! (lambda ()
-							(defq i (% (!) bays) j (/ (!) bays) cs0 (* (n2d i) part) cy0 (+ y0 (* (n2d j) storey))
-								ops (cell-openings k cs0 (+ cs0 part) cy0 (+ cy0 storey) (and shop_floor (= j 0)) (door? i id)))
-							(f-wall sv fc cs0 (+ cs0 part) cy0 (+ cy0 storey) ops wall id)
-							(each (lambda (op) (f-opening sv fc op r wall frame (n2d i) (n2d j) id)) ops))
-						'() 0 (* bays floors)))))
-		(list (list x0 z1 x1 z1 +double_0 +double_1) (list x1 z1 x1 z0 +double_1 +double_0)
-			(list x1 z0 x0 z0 +double_0 +double_-1) (list x0 z0 x0 z1 +double_-1 +double_0))))
+(defun shed-openings (cs0 cs1 cy0 cy1 wide y0 y1)
+	; (shed-openings cs0 cs1 cy0 cy1 wide y0 y1) -> ((a0 a1 b0 b1 back bars)) | ()
+	;the part in a cell of a shed's roller door, in the middle of a long
+	;face so wide, the shed from y0 to y1, none if it does not come there
+	(defq dw (min +roller_wide (* wide +two_fifths)) a0 (* (- wide dw) +double_1/2)
+		s0 (max cs0 a0) s1 (min cs1 (+ a0 dw)) b1 (min cy1 (+ y0 (min +roller_high (* (- y1 y0) (const (n2d 0.75)))))))
+	(if (and (< (+ s0 +cut_near) s1) (< (+ cy0 +cut_near) b1)) (list (list s0 s1 cy0 b1 :shutter :nil)) '()))
 
 (defun city-buildings (plan tile gone)
 	; (city-buildings plan tile gone) -> floats
@@ -924,7 +809,7 @@
 
 ;module
 (export-symbols '(city-parcels city-masses city-buildings city-buildings-box box-plinth
-	facade box-roof box-details wall-furniture storey-of base-of foot-of mass-top city-live
+	shed-openings box-details wall-furniture storey-of base-of foot-of mass-top city-live
 	parts-building parts-node parts-meet live-frame parts-ids parts-tree parts-tree-str
 	parts-kept parts-leaves leaf-shape leaf-expand))
 (env-pop)

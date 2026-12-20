@@ -922,8 +922,8 @@ Key points:
 
 *	**Sounds are shared.** A sound effect goes in the tree's `media/sounds/`, in
 	the folder of its kind, `impacts/`, `explosions/`, `engines/`,
-	`alarms/`, `sonar/`, `animals/` or a new one, with its credit and how
-	it was cut in that folder's `README.md`, and is loaded by its path from
+	`alarms/`, `energy/`, `sonar/`, `animals/` or a new one, with its credit
+	and how it was cut in that folder's `README.md`, and is loaded by its path from
 	the root, `(sfx-load "media/sounds/impacts/thud.wav")`, so any app may
 	use it. Onslaught's `sfx/` is the game's own and stays with it.
 

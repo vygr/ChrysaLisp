@@ -66,8 +66,9 @@
 ;out of view nearer and fewer as (:effects) says; how much wider than the
 ;view it is taken to be, and how far out of its sides it is still in it,
 ;as big as a leaf; and how many of those at rest are looked at a time;
-;and how many small things in the air a missile's aim looks past
-(defq +aim_past 32 +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
+;and how many small things a missile's aim looks past, those whose
+;longest side is less than +aim_small, (:aim_small), (wreck-aim-past)
+(defq +aim_past 32 +aim_small (n2d 2.5) +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
 	+tidy_far (n2d 160)
 	+tidy_section +double_2 +tidy_wider (n2d 1.5) +tidy_edge +double_4
 	;the most things moving at once, those over puffed to dust, out of the
@@ -2252,15 +2253,18 @@
 
 (defun wreck-aim-past (this from way far)
 	; (wreck-aim-past this from way far) -> :nil | (thing along)
-	;the first part along a way but the small in the air, a section, a
-	;piece, a tree falling: each met is looked past from its far side, at
-	;most +aim_past of them
-	(defq world (get :world this) recs (get :recs this) along +double_0 out :nil n 0)
+	;the first part along a way but the small, a piece fallen out of what
+	;stands no longer than (:aim_small), flying or at rest, or of a tree's
+	;leaves: what stands in its cells is met, and a part fallen as big as
+	;that, a section, a whole; each looked past from its far side, at most
+	;+aim_past of them; one of no record yet, or none now, met
+	(defq world (get :world this) recs (get :recs this) along +double_0 out :nil n 0 small (. this :aim_small))
 	(while (and (< n +aim_past) (< along far)
 			(defq hit (. world :cast (nums-add from (nums-scale way along)) way (- far along) +double_0 (const (bit-mask +type_part +type_leafy)))))
-		(defq rec (elem-get recs (first hit)) at (+ along (second hit)))
+		(defq thing (first hit) rec (if (< thing (length recs)) (elem-get recs thing)) at (+ along (second hit)))
 		(cond
-			((or (<= 6 (first rec) 8) (find (elem-get rec +rec_state) '(:still :shake)))
+			((or (not rec) (elem-get rec +rec_mass)
+					(nor (. this :leafy? (elem-get rec +rec_kind)) (< (reduce max (elem-get rec +rec_dims)) small)))
 				(setq out (list (first hit) at) n +aim_past))
 			(:t (setq along (+ at (vec-length (elem-get rec +rec_dims))) n (inc n)))))
 	out)
@@ -2278,8 +2282,8 @@
 		:recs (list)
 		;the plinths, and their batch, (inst), its instances a mesh of the
 		;render's by its number, or a floats with none, :nil to be made
-		;again; the next mesh's number
-		:plinths (list) :standing :nil :old_standing :nil :next (+ ids +wreck_batch)
+		;again; the next mesh's number, and those there are, (:unmesh)
+		:plinths (list) :standing :nil :old_standing :nil :next (+ ids +wreck_batch) :meshes (Fset 101)
 		;the buildings whole, and each body of them, (:whole)
 	:wholes (Fmap 101) :whole_bodies (Fmap 101) :whole_tops (Fmap 101)
 		;the masses made live, each (perim floors cells slabs ni nj n), n its
@@ -2319,7 +2323,9 @@
 	;what meets kicked apart at where it meets, not at its middle, one
 	;that lands on another held up by it
 	(each (# (. world :boxes :part %0 +bounce +grind +up_way +up_bias +up_most)) '(:part :ground :plinth :whole :tree))
-	(if render (. render :mesh ids (wreck-box-mesh) (first box_files)))
+	(when render
+		(. render :mesh ids (wreck-box-mesh) (first box_files))
+		(. (get :meshes this) :insert ids))
 
 	;what an app's own class, made over this one, gives. A mass is (x0 z0
 	;x1 z1 y0 y1 kind id ...), id its building's number
@@ -2359,6 +2365,12 @@
 		;is a piece of this kind leaves, green dust when blasted, nothing a
 		;fire burns on
 		:nil)
+
+	(defmethod :aim_small ()
+		; (. wreck :aim_small) -> double
+		;how long a piece fallen may be and a missile fly past it,
+		;(wreck-aim-past), +aim_small, Armour's leaves but not its sections
+		+aim_small)
 
 	(defmethod :pole? (kind)
 		; (. wreck :pole? kind) -> :t | :nil
@@ -2527,14 +2539,18 @@
 			(. (get :wholes this) :erase id))
 		this)
 
-	(defmethod :aim (from way far &optional past)
-		; (. wreck :aim from way far [past]) -> :nil | (along whole)
+	(defmethod :aim (from way far &optional past no_trees)
+		; (. wreck :aim from way far [past no_trees]) -> :nil | (along whole)
 		;how far along a way the first of the buildings is, a building whole,
 		;(b n id), or :nil for the parts of those broken, their ground or a
-		;tree; past the small in the air if asked, (wreck-aim-past)
+		;tree; past the small pieces, flying or at rest, if asked, a
+		;missile's, (wreck-aim-past); through the trees and posts standing if
+		;asked, a shot in flight that was not aimed at one, whose trunk and
+		;crown are boxes round them
 		(defq world (get :world this)
-			hit (. world :cast from way far +double_0 (if past (const (bit-mask +type_ground +type_tree))
-				(const (bit-mask +type_part +type_ground +type_tree +type_leafy))))
+			hit (. world :cast from way far +double_0 (logand (if past (const (bit-mask +type_ground +type_tree))
+					(const (bit-mask +type_part +type_ground +type_tree +type_leafy)))
+				(if no_trees (const (lognot +type_tree)) -1)))
 			part (if past (wreck-aim-past this from way far))
 			hit (if (and part (or (not hit) (< (second part) (second hit)))) part hit)
 			whole (. world :cast from way far +double_0 (const (bit-mask +type_whole))))
@@ -2812,6 +2828,15 @@
 			:tidy_at (if (< end n) (+ at (length kept)) 0))
 		gone)
 
+	(defmethod :unmesh ()
+		; (. wreck :unmesh) -> wreck
+		;every mesh of it there is let go of by the render, its box's too: for
+		;a wreck done with, as another takes its place
+		(when (defq render (get :render this))
+			(. (get :meshes this) :each (lambda (id) (. render :unmesh id)))
+			(def this :meshes (Fset 101)))
+		this)
+
 	(defmethod :batches ()
 		; (. wreck :batches) -> wreck
 		;this frame's instances, by their meshes: the plinths', each mass's
@@ -2824,16 +2849,17 @@
 		;that alone, else in all. A mass whose square of the ground is all so
 		;far off its leaves are brought to nothing, (wreck-morph), is drawn as
 		;the square is, (wreck-cell), as every one is in the wide map
-		(defq world (get :world this) mover (. world :mover) recs (get :recs this) out (list) render (get :render this)
+		(defq world (get :world this) mover (. world :mover) recs (get :recs this) out (list) render (get :render this) in_use (get :meshes this)
 			shape (get :shape this) vertex (get :vertex this)
 			;a mesh of instances, its last let go
 			mesh_of (lambda (old got vertex)
-				(and old render (num? old) (. render :unmesh old))
+				(and old render (num? old) (. render :unmesh old) (. in_use :erase old))
 				(cond
 					((= (length got) 0) :nil)
 					(render (defq id (get :next this))
 						(def this :next (inc id))
 						(. render :mesh id got vertex)
+						(. in_use :insert id)
 						id)
 					(got))))
 		(unless (get :standing this)
@@ -2896,7 +2922,7 @@
 				parts)))
 		;the clumps', each its own meshes, as far down as it has fallen,
 		;(wreck-clump); those of one landed let go of
-		(each (# (if render (. render :unmesh %0))) (get :unmeshed this))
+		(each (# (when render (. render :unmesh %0) (. in_use :erase %0))) (get :unmeshed this))
 		(def this :unmeshed (list))
 		(each (lambda (clump)
 				(bind '(dy & & & & parts (lo hi) &ignore) clump)

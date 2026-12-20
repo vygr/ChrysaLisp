@@ -73,6 +73,11 @@ of a floor drawn as boxes.
 	`(. wreck :felled_kind kind)`, of trees and posts: what is green dust, what
 	is no tree, and what a piece turns to once it is down.
 
+*	`(. wreck :aim_small) -> double`, how long a fallen piece may be and a
+	missile's aim, `(. wreck :aim from way far :t)`, look past it, flying or
+	at rest, as it does a tree's leaves: 2.5 m, Armour's leaves but not its
+	sections. What stands as built it always meets.
+
 A thing its class needs to be made with is made before the class: Armour's
 `City-wreck`, `city_wreck.inc`, is given the city's plan.
 
@@ -87,8 +92,10 @@ A thing its class needs to be made with is made before the class: Armour's
 *	`(. wreck :plant id parts)` and `(. wreck :fell at r [way blast])`, a tree
 	or a post, and those near a place felled.
 
-*	`(. wreck :aim from way far [past]) -> :nil | (along whole)`, what a shot
-	meets, and `(. wreck :crash at r)`, what a thing walking meets.
+*	`(. wreck :aim from way far [past no_trees]) -> :nil | (along whole)`,
+	what a shot meets, through the trees and posts standing if asked, as a
+	shot in flight that was not aimed at one, and `(. wreck :crash at r)`,
+	what a thing walking meets.
 
 *	`(. wreck :ready at far time) -> :t | :nil`, a shot on its way to a place:
 	what its blast will open opened, nothing seen of it, for so many
@@ -118,6 +125,9 @@ what is in it changes, and `(. wreck :draws vals pvals pics files box_files
 [seen wide]) -> draws` gives them as draws of a render, those whose box
 `(seen lo hi)` says is in view; `wide` for a map of the light seen from far
 off.
+
+`(. wreck :unmesh)` has the render let go of every mesh of it there is, for a
+wreck done with as another takes its place.
 
 `(. wreck :sweep far)`, `(. wreck :effects shards near most)` and `(. wreck
 :tidy x z way spread)` say how much rubble is kept, how far off, and let go of

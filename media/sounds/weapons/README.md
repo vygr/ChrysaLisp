@@ -43,3 +43,14 @@
 	so: beam_2 a heavy energy gun's shot, artillery, its tail long; beam_3
 	a disruptor, shorter range and faster, less energy; beam_4 a very fast
 	double shot, an energy pulse trailing off.
+
+*	`charge.wav`: a great weapon charging, a low rumble and then a bundle of
+	tones that climb together, at its height 7 seconds in, to be fired
+	then, the shot's own sound over the last of it as it falls away, gone
+	from its bay. Cut from "Sci-Fi Weapon Charging 01" by Tim_Verberne
+	(Freesound), via freesound_community on Pixabay, published there on 29
+	August 2022,
+	pixabay.com/sound-effects/film-special-effects-sci-fi-weapon-charging-01-96645/,
+	under the Pixabay Content License: its first 8.3 seconds, the quietest
+	of its end left off, its two sides made one, faded in over 30ms and out
+	over 200ms.

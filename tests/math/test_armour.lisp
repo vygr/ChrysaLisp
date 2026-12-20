@@ -82,7 +82,7 @@
 ;a sheet, a railing, a roof or a gable: each of its faces its own bit,
 ;so one hidden is not all of them, and each facing out of it, so it is
 ;closed; and a flats' balcony three of them, its front and its two sides
-(defq ta_bits 0 ta_in 0 ta_rails 0 ta_seen (list))
+(defq ta_bits 0 ta_in 0 ta_rails 0 ta_seen (list) ta_holes 0 ta_door +double_0)
 (each! (lambda ()
 		(defq ta_ms (city-masses ta_plan (% (!) +blocks) (/ (!) +blocks)))
 		(each (lambda (m)
@@ -92,6 +92,12 @@
 					(setq ta_ms (filter (# (= (elem-get %0 7) id)) ta_ms))
 					(each (lambda (leaf)
 							(bind '(key inst) (elem-get leaf 7))
+							(when (= k 14)
+								(defq kind (elem-get inst 11))
+								;the dark of an opening, and the door's leaf, so thin
+								(if (= kind (const (n2d 24))) (++ ta_holes))
+								(and (= kind +kind_metal) (= (elem-get inst 10) (const (n2d 0.03)))
+									(setq ta_door (+ ta_door (* (elem-get inst 8) (elem-get inst 9))))))
 							(when (starts-with "sheet" key)
 								(if (= k 13) (++ ta_rails))
 								(defq v (leaf-shape key) n (/ (length v) 72)
@@ -105,6 +111,8 @@
 			(cat ta_ms)))
 	'() 0 (* +blocks +blocks))
 (assert-list-eq "flats and a shed looked at" '(13 14) (sort ta_seen (const -)))
+(assert-eq "a shed has no windows" 0 ta_holes)
+(assert-true "and one roller door, whole" (< +double_8 ta_door (const (n2d 22.6))))
 (assert-eq "every face of a sheet its own bit" 0 ta_bits)
 (assert-eq "every face of a sheet facing out" 0 ta_in)
 (assert-true "a balcony is a front and two sides" (and (> ta_rails 0) (= (% ta_rails 3) 0)))

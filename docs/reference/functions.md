@@ -25310,9 +25310,11 @@ run between two of those is still too long, after any character
 ```code
 (wreck-aim-past this from way far) -> :nil | (thing along)
 
-the first part along a way but the small in the air, a section, a
-piece, a tree falling: each met is looked past from its far side, at
-most +aim_past of them
+the first part along a way but the small, a piece fallen out of what
+stands no longer than (:aim_small), flying or at rest, or of a tree's
+leaves: what stands in its cells is met, and a part fallen as big as
+that, a section, a whole; each looked past from its far side, at most
++aim_past of them; one of no record yet, or none now, met
 ```
 
 ### wreck-bay-walls

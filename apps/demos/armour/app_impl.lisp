@@ -873,7 +873,11 @@
 		(defq gone (list))
 		(. block_leaves :each (lambda (b &) (push gone b)))
 		(each (const leaf-forget) gone)
-		(setq object_leaves (Fmap 101))
+		;and the shapes of its buildings' own, with their meshes, and all its
+		;rubble's
+		(. leaf_meshes :each (lambda (& id) (. render :unmesh id)))
+		(setq object_leaves (Fmap 101) leaf_meshes (Fmap 101) *leaf_shapes* (Fmap 101))
+		(. wreck :unmesh)
 		(if bad_had (. render :unmesh (+ city_ids (* +tiles +tiles)))))
 	(setq city_ids (if city_ids (+ city_ids +city_meshes) +mesh_city))
 	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed) block_masses (Fmap 101)
@@ -1774,11 +1778,14 @@
 	;live building's part, one falling too, a machine, or a piece of one
 	;blown up, looked for from where it was a frame before; a missile's
 	;trail left behind its tail, (arc-trail); a machine's the same, but
-	;that it may meet the walker, and does no other machine harm
+	;that it may meet the walker, and does no other machine harm; a missile,
+	;its own or theirs, flies on past what is small, (. wreck :aim), and the
+	;walker's through the trees and lamps, which its guns are as high as
+	;and beside, the sight over them, and lands on one only if aimed at it
 	(setq bolts (filter (lambda (bolt)
 			(bind '(was & born & to from vel0 took best missile foe) bolt)
 			(defq pull (if missile +missile_fall) t (min took (- seconds born)) at (arc-at from vel0 pull t) gone (vec-dist at was)
-				way (if (> gone +double_0) (nums-scale (nums-sub at was) (/ +double_1 gone))) met (if way (. wreck :aim was way gone))
+				way (if (> gone +double_0) (nums-scale (nums-sub at was) (/ +double_1 gone))) met (if way (. wreck :aim was way gone missile (not foe)))
 				;a machine's own shot is past it, and may meet the walker
 				struck (if way (. units :aim was way (if met (first met) gone) (if foe (first foe))))
 				on_me (and foe way (walker-met was way (if struck (first struck) (if met (first met) gone))))
