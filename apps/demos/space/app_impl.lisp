@@ -75,11 +75,10 @@
 	;all the field seen, the same each time, to time a change by
 	+bench :nil +bench_secs 60 +bench_near (n2d 60) +bench_far (n2d 400) +bench_spread (n2d 0.4)
 	;how many times what this task took over a frame till the next, so it
-	;has a third of its node at most, the apps beside it the rest; half its
-	;node when the GPU draws the frames, what it takes is then all its own,
-	;building them, and under an emulator, all of it slower, the rate is not
-	;held down by it
-	+pace 3 +pace_gpu 2
+	;has a third of its node at most, the apps beside it the rest; all it
+	;needs when the GPU draws the frames, one drawn as the next is built,
+	;so the rate is not held down by what building one takes
+	+pace 3 +pace_gpu 1
 	;how many frames the time it paces by takes to come round to a change,
 	;so one heavy frame, a nuke's, does not hold back the next ones
 	+pace_ease 10

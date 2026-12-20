@@ -36,3 +36,25 @@
 (assert-true "a box ahead, seen" (view-box? tv_sides tv_eye (tv-at 0 1 -8) (tv-at 2 3 -6)))
 (assert-true "a box above the frame, not" (not (view-box? tv_sides tv_eye (tv-at 0 30 -8) (tv-at 2 32 -6))))
 (assert-true "a box across a side, seen" (view-box? tv_sides tv_eye (tv-at 5 1 -8) (tv-at 30 3 -6)))
+
+;boxes at random, against the eight corners of each worked out by hand:
+;seen unless all of them are out past the one side
+(defun tv-rand (most) (- (/ (n2d (random 200001)) (/ (const (n2d 100000)) most)) most))
+(defun tv-corners (lo hi)
+	(map (lambda ((x y z)) (doubles (elem-get (list (first lo) (first hi)) x) (elem-get (list (second lo) (second hi)) y)
+			(elem-get (list (third lo) (third hi)) z)))
+		'((0 0 0) (1 0 0) (0 1 0) (1 1 0) (0 0 1) (1 0 1) (0 1 1) (1 1 1))))
+(defq tv_wrong 0 tv_seen 0 tv_wide (const (n2d 60)))
+(times 500
+	(defq lo (doubles (tv-rand tv_wide) (tv-rand tv_wide) (tv-rand tv_wide))
+		hi (nums-add lo (doubles (+ (tv-rand +double_8) +double_9) (+ (tv-rand +double_8) +double_9) (+ (tv-rand +double_8) +double_9)))
+		at (map (# (nums-sub %0 tv_eye)) (tv-corners lo hi))
+		by_hand (if (every (lambda (side) (some (# (>= (nums-dot side %0) +double_0)) at)) tv_sides) :t)
+		got (view-box? tv_sides tv_eye lo hi))
+	(if got (++ tv_seen))
+	(unless (eql got by_hand) (++ tv_wrong)))
+(assert-eq "500 boxes at random, as by their corners" 0 tv_wrong)
+(assert-true "some seen and some not" (< 0 tv_seen 500))
+(assert-true "no sides, all seen" (view-box? (list) tv_eye tv_eye tv_eye))
+(assert-error "a place of two" (view-box? tv_sides (doubles +double_0 +double_0) tv_eye tv_eye) {(view-box? sides eye lo hi) wrong_types})
+(assert-error "a side not a doubles" (view-box? (list 1) tv_eye tv_eye tv_eye) {(view-box? sides eye lo hi) wrong_types})

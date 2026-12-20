@@ -82,3 +82,25 @@
 (assert-error "vec4s into short" (mat4x4-vec4-mul q_move (cat q_v4 q_v4) (cat q_v4)) {(mat4x4-v4-mul ma v [out]) wrong_types})
 (assert-error "vec3s and a third" (mat4x4-vec3-mul q_move q_v4) {(mat4x4-v3-mul ma v [out]) wrong_types})
 (assert-error "vec3s into short" (mat4x4-vec3-mul q_move (cat q_x q_y) (cat q_x)) {(mat4x4-v3-mul ma v [out]) wrong_types})
+
+;instances turned and moved in place, each its place and its turn, the
+;rest of it left: one at a time by the turn of a place and the product of
+;two turns
+(defun q-rand () (- (/ (n2d (random 200001)) (const (n2d 100000))) +double_1))
+(defq q_insts (floats) q_stride 11 q_turn (vec-norm (doubles (q-rand) (q-rand) (q-rand) (q-rand))) q_by (doubles +double_5 +double_-3 (const (n2d 40))))
+(times 7 (defq q_own (vec-norm (doubles (q-rand) (q-rand) (q-rand) (q-rand))))
+	(setq q_insts (cat q_insts (nums-convert (cat (doubles (* (q-rand) +double_9) (* (q-rand) +double_9) (* (q-rand) +double_9) (q-rand))
+		(slice q_own 1 4) (slice q_own 0 1) (doubles (q-rand) (q-rand) (q-rand))) (floats)))))
+(defq q_was (cat q_insts) q_out (quat-place q_insts q_stride q_by q_turn))
+(assert-true "instances, the same given back" (eql q_out q_insts))
+(each! (lambda ()
+		(defq i (* (!) q_stride) was (nums-convert (slice q_was i (+ i q_stride)) (doubles)) now (nums-convert (slice q_insts i (+ i q_stride)) (doubles))
+			turned (quat-mul q_turn (cat (slice was 7 8) (slice was 4 7))))
+		(assert-true "its place, its turn, the rest left"
+			(every (# (< (abs (- %0 %1)) (const (n2d 0.00001)))) now
+				(cat (nums-add (quat-vec3-rot q_turn (slice was 0 3)) q_by) (slice was 3 4) (slice turned 1 4) (slice turned 0 1) (slice was 8 11)))))
+	'() 0 7)
+(assert-true "none, nothing done" (eql (quat-place (floats) 8 q_by q_turn) (floats)))
+(assert-error "instances and a part" (quat-place (floats +float_1) 8 q_by q_turn) {(quat-place insts stride p q) wrong_types})
+(assert-error "a stride with no room for a turn" (quat-place (cat q_was) 7 q_by q_turn) {(quat-place insts stride p q) wrong_types})
+(assert-error "instances of doubles" (quat-place (nums-convert q_was (doubles)) q_stride q_by q_turn) {(quat-place insts stride p q) wrong_types})

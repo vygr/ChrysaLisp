@@ -357,8 +357,8 @@ a body still from now, :t, asleep, or not, :nil, woken, where it
 is: its rank so, (collide-rank), each grid passing over one it no
 longer holds. One gone to sleep is looked at by every body due
 with the wide ones of the still grid, till there are too many, then
-that grid is made again; one woken is in the grid as it is made
-again, by the next sweep or look
+that grid is made again; one woken a look takes as fresh, and is in
+the grid as the next sweep makes it again
 ```
 
 ### :turn

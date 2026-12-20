@@ -22,7 +22,7 @@
 ;
 ; An instance: where its corner is and the building's hash, its turn, a
 ; quaternion x y z w as the GPU has it, its size and kind, its start on
-; each axis and the faces of its shape it hides, a bit each, (leaf-hide),
+; each axis and the faces of its shape it hides, a bit each, (wreck-mask),
 ; and its own start of each mark and its bay and storey. So a shape is
 ; one mesh, drawn of all its instances at once, whichever of its faces
 ; each shows; a vertex's place is marked with its face's bit. (leaf-expand) makes its
@@ -127,7 +127,8 @@
 (defun leaf-make (key)
 	; (leaf-make key) -> doubles
 	;a shape by its key, made at unit size: "box", "face" and its sides,
-	;"open" and its pane's kind, "turned"
+	;"open" and its pane's kind, "turned", "far", a section as it is seen
+	;far off, each of its sides a bay and a storey
 	(defq s (solid-make) hooks (list *leaf_box* *leaf_face* *live_cut*) mode 0)
 	(setq *leaf_box* :nil *leaf_face* :nil *live_cut* :nil)
 	(defq words (split key " ") what (first words))
@@ -139,6 +140,7 @@
 			(f-part s *leaf_frame* +double_0 +double_1 +double_0 +double_1 +double_0 +double_1 +double_0 +double_0 +leaf_inner)
 			(f-pane s *leaf_frame* +double_0 +double_1 +double_0 +double_1 +double_1 (n2d (str-to-num (second words))) +double_0 +double_0 +double_0))
 		((eql what "turned") (setq mode 1) (leaf-turned-faces s))
+		((eql what "far") (setq mode 2) (trim-box s +double_0 +double_0 +double_0 +double_1 +double_1 +double_1 +double_0 +double_0 :t))
 		((eql what "trunk") (leaf-trunk-faces s))
 		((eql what "crown") (leaf-crown-faces s)))
 	(bind '(*leaf_box* *leaf_face* *live_cut*) hooks)
@@ -153,14 +155,6 @@
 		(setq i (+ i +leaf_face) f (inc f)))
 	(if (nempty? out) (apply (const cat) out) (doubles)))
 
-(defun leaf-hide (inst shown)
-	; (leaf-hide inst shown) -> doubles
-	;an instance of a shape hiding its faces not of the bits of shown, 0
-	;none, as its vertex shaders and (leaf-expand) do
-	(defq out (cat inst))
-	(elem-set out 15 (n2d (logand (lognot shown) 63)))
-	out)
-
 (defun leaf-shape (key)
 	; (leaf-shape key) -> doubles
 	;a shape by its key, made the first time it is wanted
@@ -170,13 +164,15 @@
 
 (defun leaf-sheet (v lo hi)
 	; (leaf-sheet v lo hi) -> key
-	;a sheet's own shape, its vertices v from lo to hi, at unit size, its
+	;a sheet's own shape, its vertices v from lo to hi, at unit size, each
+	;face's bit in their places as the others' have, (leaf-codes), its
 	;marks' codes by the world axis each of its faces' marks run along, as
 	;the details' are; kept by a key of its shape
 	(defq s (nums-max (nums-sub hi lo) (const (doubles +leaf_tiny +leaf_tiny +leaf_tiny))) out (cat v) i 0 n (length v))
 	(while (< i n)
 		(defq p (nums-div (nums-sub (slice v i (+ i 3)) lo) s) m (vec-norm (nums-mul (slice v (+ i 4) (+ i 7)) s)))
 		(elem-set out i (first p)) (elem-set out (inc i) (second p)) (elem-set out (+ i 2) (third p))
+		(elem-set out (+ i 3) (n2d (<< 1 (/ i +leaf_face))))
 		(elem-set out (+ i 4) (first m)) (elem-set out (+ i 5) (second m)) (elem-set out (+ i 6) (third m))
 		(elem-set out (+ i 7) +double_0) (elem-set out (+ i 10) +double_0) (elem-set out (+ i 11) +double_2)
 		(setq i (+ i +leaf_vert)))
@@ -196,11 +192,6 @@
 	(defq key (cat "sheet " (str (map (# (n2i (floor (+ (* %0 (const (n2d 100000))) +double_1/2)))) out))))
 	(unless (. *leaf_shapes* :find key) (. *leaf_shapes* :insert key out))
 	key)
-
-(defun leaf-inst (at turn size kind id start u0 v0 ci cj)
-	; (leaf-inst at turn size kind id start u0 v0 ci cj) -> doubles
-	(doubles (first at) (second at) (third at) id (second turn) (third turn) (elem-get turn 3) (first turn)
-		(first size) (second size) (third size) kind (first start) (second start) (third start) +double_0 u0 v0 ci cj))
 
 (defun leaf-mark (code l p start own cell)
 	; (leaf-mark code l p start own cell) -> double

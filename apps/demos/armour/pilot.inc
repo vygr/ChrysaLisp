@@ -151,7 +151,7 @@
 			(each (lambda (many)
 					(defq design (!) near :nil best +double_0)
 					(. units :each (lambda (unit)
-						(when (and (= (get :design unit) design) (or (not (get :squad unit)) (eql (get :leader unit) unit)))
+						(when (and (= (get :design unit) design) (not (get :leader unit)))
 							(defq far (+ (abs (- (get :x unit) px)) (abs (- (get :z unit) pz))))
 							(cond
 								((get :clue unit) (-- many))
@@ -280,7 +280,7 @@
 					(cond
 						(post (def unit :goal (slice post 0 2) :route (list (slice post 0 2)) :side (if (< (third post) +double_0) +double_-1 +double_1)))
 						((> (get :far unit) ring) (go px pz)))))
-			((and first_of (nql first_of unit))
+			(first_of
 				;its place beside the first of its squad, or in its tracks, if it
 				;may go straight there, else the way to it
 				(defq slot (ifn (get :slot unit) 1) place (some (lambda (place)
@@ -330,10 +330,10 @@
 			(when (< (+ (* dx dx) (* dz dz)) (const (* +pilot_there +pilot_there)))
 				(def unit :route (setq route (rest route)))
 				(and sure (empty? route) (def unit :think_at +double_0))))
-		(defq first_of (get :leader unit) beside (unless sure (get :beside unit)) want (cond
+		(defq first_of (get :leader unit) beside (and first_of (not sure) (get :beside unit)) want (cond
 			(beside (bind '(to go) (. this :beside unit first_of beside)) (setq speed go) to)
 			((nempty? route) (vec-norm (doubles (- (first (first route)) x) +double_0 (- (second (first route)) z))))))
-		(and first_of (eql first_of unit) (not sure) (setq speed (min speed +squad_pace)))
+		(and (get :squad unit) (not first_of) (not sure) (setq speed (min speed +squad_pace)))
 		(cond
 			((not want) (list +double_0 (get :yaw unit)))
 			(:t ;kept apart from the rest of its squad

@@ -348,3 +348,30 @@
 (assert-true "and is moved again" (< (second (. (. tw :mover) :place tw_s)) (const (n2d 49.9))))
 (. tw :remove tw_t)
 (assert-eq "one asleep gone, none still" 0 (get :still_n (. tw :collide)))
+
+;things made asleep, moved, woken and let go of between one look and the
+;next, hundreds, the grids made again only now and then: each look as
+;every box asked by hand
+(defq tw (Physics (tw-at 0 0 0) +double_8) tw_all (list) tw_wrong 0 tw_found 0)
+(defun tw-any (most) (/ (n2d (random (* most 100))) (const (n2d 100))))
+(times 600
+	(defq op (random 10))
+	(cond
+		((or (< op 6) (< (length tw_all) 20))
+			(push tw_all (defq o (. tw :add :part (doubles (tw-any 60) (tw-any 60) (tw-any 60)) (list :box +double_1 +double_2 +double_1) :type +type_a)))
+			(if (< op 5) (. tw :sleep o)))
+		((< op 8) (defq o (elem-get tw_all (random (length tw_all))))
+			(if (. tw :asleep? o) (. tw :wake o) (. tw :sleep o)))
+		(:t (defq i (random (length tw_all)) o (elem-get tw_all i))
+			(elem-set tw_all i (last tw_all)) (pop tw_all)
+			(. tw :remove o)))
+	;a look's edges never just on a box's, which touches it and no more
+	(defq at (nums-add (doubles (tw-any 60) (tw-any 60) (tw-any 60)) (const (nums-scale (tw-at 1 1 1) (/ +double_1 (n2d 256))))) lo (nums-sub at (tw-at 6 6 6)) hi (nums-add at (tw-at 6 6 6))
+		got (sort (map (const first) (. tw :within (list :box +double_6 +double_6 +double_6) at)) (const -))
+		by_hand (sort (filter (lambda (o)
+			(bind '(alo ahi) (. tw :aabb o))
+			(and (every (const <) alo hi) (every (const >) ahi lo))) tw_all) (const -)))
+	(setq tw_found (+ tw_found (length got)))
+	(unless (eql (str got) (str by_hand)) (++ tw_wrong)))
+(assert-eq "600 looks, each what is there" 0 tw_wrong)
+(assert-true "and something is" (> tw_found 600))

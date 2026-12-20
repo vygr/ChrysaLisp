@@ -1,6 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Armour, what is shot down: a building, one object of the world while it
-; is whole, (:whole), broken as it is first hit into its sub-objects, its
+; What is shot down: a building, or what is like one, one object of the
+; world while it is whole, (:whole), broken as it is first hit into its sub-objects, its
 ; tree of parts, parts.inc, each a thing of a Physics world,
 ; lib/physics/world.inc, asleep till it is wanted.
 ;
@@ -41,7 +41,8 @@
 
 (import "lib/physics/world.inc")
 (import "lib/math/quaternion.inc")
-(import "./trees.inc")
+(import "lib/math/random.inc")
+(import "./format.inc")
 
 ;the grid's cell, several pieces wide, as a piece over many small cells
 ;is filed and looked for in each; how far apart two wrecks' mesh numbers are, and the
@@ -57,8 +58,8 @@
 ;broken piece tumbles; the side of a patch of a storey's sections, and of
 ;a big one, what a storey opens into out of a blast's reach, and the most
 ;sections that open as they are, not in patches, (wreck-parts); how far from
-;the walker a leaf at rest is let go of, in view an 8th of the city's
-;side till the app says, (:sweep), where it is a few pixels, out of view
+;the walker a leaf at rest is let go of, in view, till the app says,
+;(:sweep), where it is a few pixels, out of view
 ;half as far, so what is thrown aside is not missed as the walker turns,
 ;a section at rest as
 ;many times as far, how many at most at a time, (:tidy), each the most,
@@ -67,7 +68,7 @@
 ;as big as a leaf; and how many of those at rest are looked at a time;
 ;and how many small things in the air a missile's aim looks past
 (defq +aim_past 32 +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
-	+tidy_far (/ (* +city_half +double_2) (n2d 8))
+	+tidy_far (n2d 160)
 	+tidy_section +double_2 +tidy_wider (n2d 1.5) +tidy_edge +double_4
 	;the most things moving at once, those over puffed to dust, out of the
 	;walker's view, then the lowest, then the longest moving, a second
@@ -99,7 +100,7 @@
 	;(wreck-landed)
 	+clump_cell +double_8 +clump_least 4 +clump_most 24 +clump_column +double_4 +clump_lows 24
 	+clump_round ''(-4295032833 -4295032832 -4295032831 -4294967297 -4294967296 -4294967295 -4294901761 -4294901760 -4294901759 -65537 -65536 -65535 -1 1 65535 65536 65537 4294901759 4294901760 4294901761 4294967295 4294967296 4294967297 4295032831 4295032832 4295032833)
-	+clump_soft +double_5 +clump_rubble 48 +clump_laid 80 +tidy_most 4 +tidy_look 256 +far_every 8 +seen_for +double_3 +seen_every (n2d 0.75) +wreck_cell +double_8
+	+clump_soft +double_5 +clump_rubble 48 +clump_laid 80 +tidy_most 4 +tidy_look 64 +far_every 8 +seen_for +double_3 +seen_every (n2d 0.75) +wreck_cell +double_8
 	;the still things asked what is under them, (wreck-stands): a step asks
 	;+stand_least, then more till +stand_time us are gone, or if the step
 	;is long +stand_rate us a second of it, a fifth, so the slower the
@@ -113,7 +114,7 @@
 	;wider bodies are looked for, as a body is +shrink of its part; and
 	;how fast what is off balance is set turning over the edge it tips on;
 	;how far its middle may be off what holds it and be held, tipped once
-	+stand_tip +double_1/2 +stand_edge (n2d 0.3) +stand_least 8 +stand_time 10000 +stand_rate (n2d 200000) +whole_time 6000 +stand_grow +double_4 +stand_up (n2d 0.25) +stand_down (n2d 0.5) +stand_in (n2d 0.05)
+	+stand_tip +double_1/2 +stand_edge (n2d 0.3) +stand_least 8 +stand_time 10000 +stand_rate (n2d 200000) +whole_time 6000 +stand_grow +double_2 +stand_up (n2d 0.25) +stand_down (n2d 0.5) +stand_in (n2d 0.05)
 	;how much of what a part standing as built joins to outside itself must
 	;still carry it, (wreck-carried?), and how near the roof of a mass under
 	;another's foot is for it to stand on it
@@ -131,7 +132,9 @@
 	+stand_lower (n2d 0.02)
 	;the share of the way to where the buildings round are drawn in full
 	;the morph of a mass's leaves begins and ends, (wreck-morph)
-	+morph_from (n2d 0.6) +morph_to (n2d 0.95) +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
+	+morph_from (n2d 0.6) +morph_to (n2d 0.95)
+	;how far across a square of the ground drawn as one far off is, (wreck-cell)
+	+far_cell (n2d 128) +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
 	+type_part 1 +type_ground 2 +type_whole 4 +type_tree 8 +type_leafy 16
 	+gravity (doubles +double_0 (n2d -9.8) +double_0) +still_spin (doubles +double_0 +double_0 +double_0)
 	+blast_reach (n2d 7) +blast_break (n2d 0.5) +blast_shake (n2d 1.8) +blast_speed (n2d 18) +blast_lift (n2d 0.4)
@@ -182,14 +185,14 @@
 	+stump_high (n2d 0.6) +fell_push +double_2 +fell_turn (n2d 0.9) +crown_body (n2d 0.5) +tree_land (n2d 40)
 	+crown_hold (n2d 0.38)
 	;where an instance's size is, its kind and the faces it hides,
-	;(leaf-inst), (leaf-hide); a crumb of dust's place on a face
+	;(wreck-inst), (wreck-mask); a crumb of dust's place on a face
 	+inst_size 8 +inst_kind 11 +inst_hide 15 +dust_off (doubles +double_0 +double_0 +double_0 +double_0))
 
 ;a thing's record, by its number: its rung, a mass whole 6, a storey
 ;whole 7, a patch whole 8, a section 3 of its walls and 4 of its floors,
 ;a leaf 5; its node of the tree its slot, a section's (name slots d lo hi
 ;leaves), a leaf's (name at d lo hi key), at its place among its mass's,
-;a whole's (name :nil 0 lo hi d j ps), d its mass's details, (parts-tree),
+;a whole's (name :nil 0 lo hi d j ps), d its mass's details, (wreck-tree),
 ;ps its sections; the mass it is of and its cell there, a storey's or a
 ;patch's its storey; the building's hash; its size and kind; still, moving,
 ;shaking or gone; its velocity a step before; how long it has been at
@@ -203,10 +206,6 @@
 ;the world and mover the handlers of what meets act on, (wreck-meet),
 ;set as a wreck steps
 (defq *wreck_meet* :nil)
-
-;the ranges a run of so many leaves is taken apart and put together by,
-;by how many, (wreck-runs)
-(defq *wreck_runs* (Fmap 101))
 
 ;module
 (env-push)
@@ -279,41 +278,11 @@
 	(if jolt (setq p (nums-add p jolt)))
 	(list (nums-sub p (quat-vec3-rot q (elem-get rec +rec_origin))) q))
 
-(defun wreck-runs (n)
-	; (wreck-runs n) -> (at turn back move)
-	;the ranges of (splice) for n instances, (leaf-inst): at, each one's
-	;place, x y z, a run of them; turn, each one's turn, w x y z, of its
-	;x y z then w; back, the places then turns moved, then the instances,
-	;put together again; and move, a place n times over
-	(unless (defq runs (. *wreck_runs* :find n))
-		(defq at (nums) turn (nums) back (nums) move (nums) k 0 turns (* 3 n) insts (* 7 n))
-		(while (< k n)
-			(defq i (* k +leaf_inst) j (+ turns (* k 4)))
-			(push at i (+ i 3) 0 0)
-			(push turn (+ i 7) (+ i 8) 0 0 (+ i 4) (+ i 7) 0 0)
-			(push back (* k 3) (+ (* k 3) 3) 0 0 (+ insts i 3) (+ insts i 4) 0 0
-				(inc j) (+ j 4) 0 0 j (inc j) 0 0 (+ insts i 8) (+ insts i +leaf_inst) 0 0)
-			(push move 0 3 0 0)
-			(++ k))
-		(. *wreck_runs* :insert n (setq runs (list at turn back move))))
-	runs)
-
 (defun wreck-place (src p q)
 	; (wreck-place src p q) -> floats
-	;instances, (leaf-inst), each turned by q about the origin, then moved
-	;by p: their places a run of vec3s and their turns of vec4s, each
-	;through a matrix at once, (mat4x4-vec3-mul) and (mat4x4-vec4-mul), the
-	;turns' q's on the left, put together again, (wreck-runs); a tree's
-	;pieces, doubles, made floats first
-	(unless (floats? src) (setq src (nums-convert src (floats))))
-	(bind '(at turn back move) (wreck-runs (/ (length src) +leaf_inst)))
-	(bind '(a b c d) q)
-	(splice (cat (nums-convert (nums-add (mat4x4-vec3-mul (quat-mat4x4 q) (nums-convert (splice src (floats) at) (doubles)))
-				(splice p (doubles) move)) (floats))
-			(nums-convert (mat4x4-vec4-mul (doubles a (neg b) (neg c) (neg d) b a (neg d) c c d a (neg b) d (neg c) b a)
-				(nums-convert (splice src (floats) turn) (doubles))) (floats))
-			src)
-		(floats) back))
+	;instances, (wreck-inst), each turned by q about the origin, then moved
+	;by p, (quat-place); a tree's pieces, doubles, made floats first
+	(quat-place (if (floats? src) (cat src) (nums-convert src (floats))) +leaf_inst p q))
 
 (defun wreck-hide (work at n)
 	; (wreck-hide work at n)
@@ -367,6 +336,32 @@
 					(:t (elem-set rows (if (>= (first rec) 7) (elem-get rec +rec_cell)
 							(/ (elem-get rec +rec_cell) (elem-get det (if (= (first rec) 3) 2 3)))) :nil)))))))
 
+(defun wreck-cell (this d box far)
+	; (wreck-cell this d box far) -> cell
+	;the square of the ground, +far_cell a side, a mass's middle is in, the
+	;mass put in it: ((far ...) mesh dirty lo hi), the masses of it as they
+	;are seen far off, (parts-far), all one mesh, made again if dirty, and
+	;the box round them
+	(bind '(lo hi) box)
+	(defq m (nums-scale (nums-add lo hi) +double_1/2) cells (get :cells this)
+		k (+ (n2i (floor (/ (first m) +far_cell))) (* (n2i (floor (/ (third m) +far_cell))) 65536)))
+	(cond
+		((defq cell (. cells :find k))
+			(elem-set cell 3 (nums-min (elem-get cell 3) lo)) (elem-set cell 4 (nums-max (elem-get cell 4) hi)))
+		(:t (. cells :insert k (setq cell (list (list) :nil :t lo hi)))))
+	(push (first cell) far)
+	(elem-set cell 2 :t)
+	cell)
+
+(defun wreck-far-show (det p on)
+	; (wreck-far-show det p on)
+	;section p of a mass as it is seen far off shown if on, else of no size
+	(bind '(& & & & was far cell) (elem-get det 23))
+	(when (nempty? far)
+		(defq i (+ (* p +leaf_inst) +inst_size))
+		(each (# (elem-set far %0 (if on (elem-get was %0) +float_0))) (list i (inc i) (+ i 2)))
+		(elem-set cell 2 :t)))
+
 (defun wreck-row (det mass j)
 	; (wreck-row det mass j) -> (p ...)
 	;the sections of storey j of a mass that have leaves, by their places
@@ -380,7 +375,7 @@
 (defun wreck-node (det mass p)
 	; (wreck-node det mass p) -> (name slots d lo hi (first count))
 	;section p of a mass, made from its numbers in its details the first
-	;time it is wanted, (parts-tree)
+	;time it is wanted, (wreck-tree)
 	(defq nodes (first det))
 	(unless (defq node (elem-get nodes p))
 		(bind '(secs sl lohi snames) (slice det 15 19))
@@ -431,7 +426,7 @@
 (defun wreck-leaves (det sec)
 	; (wreck-leaves det sec) -> (leaf ...)
 	;the leaves of a section of a mass's details, each (name at d lo hi
-	;key), of its mass's, (parts-tree)
+	;key), of its mass's, (wreck-tree)
 	(bind '(first_leaf count) (elem-get sec 5))
 	(bind '(boxes lkeys names) (slice det 11 14))
 	(defq d (third sec) boxes (nums-convert (slice boxes (* first_leaf 6) (* (+ first_leaf count) 6)) (doubles)))
@@ -536,12 +531,26 @@
 			(list (nums-sub mid half) (nums-add mid half)))))
 
 
+(defun wreck-unlink (this thing &optional by)
+	; (wreck-unlink this thing [by])
+	;rubble no longer on what held it, each of those told so, but for any
+	;of by, what holds it now: a list of what lies on a thing is of what
+	;does, not of all that ever did
+	(defq holds (get :holds this))
+	(each (lambda (o)
+			(unless (and by (find o by))
+				(when (defq got (. holds :find o))
+					(if (defq i (find thing got)) (setq got (erase got i (inc i))))
+					(if (empty? got) (. holds :erase o) (. holds :insert o got)))))
+		(ifn (. (get :on this) :find thing) '())))
+
 (defun wreck-link (this thing by)
 	; (wreck-link this thing by)
 	;rubble at rest held by the parts by, (wreck-on?), each told it lies on
 	;it, so as one goes all that lies on it, and on that, is known and
 	;never looked for, (wreck-islands); none by, what is fixed holds it
 	(defq on (get :on this) holds (get :holds this) old (. on :find thing))
+	(if old (wreck-unlink this thing by))
 	(each (lambda (o)
 			(unless (and old (find o old))
 				(if (defq got (. holds :find o)) (push got thing) (. holds :insert o (list thing)))))
@@ -553,6 +562,7 @@
 	;a still thing that holds nothing now, what lay on it kept to fall or
 	;be asked again, (wreck-islands)
 	(defq holds (get :holds this))
+	(wreck-unlink this thing)
 	(. (get :on this) :erase thing)
 	(when (defq got (. holds :find thing))
 		(. holds :erase thing)
@@ -567,6 +577,7 @@
 		(. holds :erase thing)
 		(each (lambda (o)
 				(when (and (defq by (. on :find o)) (find thing by))
+					(wreck-unlink this o)
 					(. on :erase o)
 					(push (get :fresh this) o)))
 			got)))
@@ -695,7 +706,7 @@
 			half (nums-scale (elem-get rec +rec_dims) +double_1/2) ups (map (const second) axes)
 			reach (+ (* (abs (first ups)) (first half)) (* (abs (second ups)) (second half))
 				(* (abs (third ups)) (third half))))
-		(defq ground (< (- (second p) reach (city-height (get :plan this) (first p) (third p))) +flat_near)
+		(defq ground (< (- (second p) reach (. this :height (first p) (third p))) +flat_near)
 			i (reduce (# (if (> (abs (elem-get ups %1)) (abs (elem-get ups %0))) %1 %0)) '(1 2) 0)
 			thin (reduce (# (if (< (elem-get half %1) (elem-get half %0)) %1 %0)) '(1 2) 0))
 		(if (> (elem-get half i) (* (elem-get half thin) +topple_thick)) (setq i thin))
@@ -750,7 +761,7 @@
 			v (nums-add (wreck-kick this vel p blast) (nums-scale (rnd-way) +shard_burst)))
 		(push shards (list p v q (rnd-way) (rnd-between +double_2 (const (n2d 12))) now
 			(doubles (rnd-between +double_1/10 (const (n2d 0.4))) (rnd-between +double_1/10 (const (n2d 0.4))) +shard_thin)
-			+kind_shard (const (doubles +double_0 +double_0 +three_tenths +three_tenths))))))
+			+kind_shard (const (doubles +double_0 +double_0 (n2d 0.3) (n2d 0.3)))))))
 
 (defun wreck-puff (this thing rec)
 	; (wreck-puff this thing rec) -> (p v dims leafy)
@@ -758,7 +769,7 @@
 	;crown's green, a whole's all through its box as it lay, (dims turn);
 	;where it was, how fast it went, its size and if leaves
 	(defq mover (. (get :world this) :mover) p (cat (. mover :place thing)) v (cat (. mover :velocity thing))
-		dims (elem-get rec +rec_dims) leafy (tree-leafy? (elem-get rec +rec_kind))
+		dims (elem-get rec +rec_dims) leafy (. this :leafy? (elem-get rec +rec_kind))
 		box (if (<= 6 (first rec) 8) (list dims (slice (elem-get (get :spins mover) thing) 3 7))))
 	(wreck-gone this thing rec)
 	(push (get :dusted this) (list p (reduce max dims) v leafy box))
@@ -777,7 +788,7 @@
 		(push shards (list at (nums-add (wreck-kick this v at blast) (nums-scale (rnd-way) +dust_burst)) (quat-unity) (rnd-way)
 			(rnd-between +double_5 (const (n2d 15))) born
 			(nums-scale (doubles (rnd-between +double_1/2 +double_1) (rnd-between +double_1/2 +double_1) (rnd-between +double_1/2 +double_1))
-				(* (reduce min dims) +three_tenths))
+				(* (reduce min dims) (const (n2d 0.3))))
 			kind off))))
 
 (defun wreck-thin (this)
@@ -814,7 +825,7 @@
 		thing (. world :add :part mid (list :box (first half) (second half) (third half)) :type +type_part
 			:spin (cat +still_spin (quat-unity)) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most)
 		;its origin its own, the world holding mid as its place, moved
-		rec (list rung slot mass cell id dims +kind_trim
+		rec (list rung slot mass cell id dims (get :kind_plain this)
 			:still :nil +double_0 :nil :nil +double_0 :nil (cat mid)))
 	(. world :sleep thing)
 	(wreck-rec this thing rec)
@@ -927,7 +938,7 @@
 (defun wreck-wall-bay (ni nj k)
 	; (wreck-wall-bay ni nj k) -> c
 	;the bay square of a storey's floor at the foot of wall cell k, the
-	;walls round a mass's faces as (city-live) makes them: along z1 from
+	;walls round a mass's faces as (:live) makes them: along z1 from
 	;x0, down x1 from z1, back along z0 from x1, up x0 from z0
 	(cond
 		((< k ni) (+ k (* (dec nj) ni)))
@@ -987,22 +998,23 @@
 	(defq d (elem-get mass 6) key (- -1 d) cache (get :reach this))
 	(unless (defq got (. cache :find key))
 		(bind '(perim floors wcells & ni nj & & (& & dx dz)) mass)
-		(defq counts (nums) top -1 extra 0 hu (* (n2d ni) +double_1/2) hv (* (n2d nj) +double_1/2)
+		(defq counts (nums) top -1 extra 0 on 0 hu (* (n2d ni) +double_1/2) hv (* (n2d nj) +double_1/2)
 			got (list floors))
 		(times floors
 			(defq c (first (wreck-ring this mass (!))))
 			(push counts c)
 			(if (> c 0) (setq top (!))))
-		;a mass standing on this one
+		;a mass standing on this one, top then one past its last storey, not
+		;the topmost that stands
 		(each (lambda (up)
 				(when (eql (elem-get up 7) d)
 					(bind '(up_perim up_floors up_wcells &ignore) up)
 					(if (some! (# (/= %0 -1)) (list up_wcells) :nil 0 up_perim)
-						(setq extra (+ extra up_floors) top floors))))
+						(setq extra (+ extra up_floors) top floors on 1))))
 			(get :masses this))
 		(defq j -1)
 		(while (< (setq j (inc j)) top)
-			(defq c (elem-get counts j) above (+ (- top j 1) extra)
+			(defq c (elem-get counts j) above (+ (- top j on) extra)
 				need (* (min +load_most (+ +carry_share (* +load_storey (n2d above)))) (n2d perim))
 				tip :nil)
 			(when (< c perim)
@@ -1285,7 +1297,7 @@
 				at (nums-add p (quat-vec3-rot q (nums-sub mid o))) half (nums-scale dims (* +double_1/2 +shrink))
 				piece (. world :add :part at (list :box (first half) (second half) (third half)) :type +type_part
 					:spin (cat +still_spin q) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most)
-				piece_rec (list (cond ((not storey) 5) ((eql (first leaf) :wall) 3) (4)) leaf :nil -1 id dims +kind_trim
+				piece_rec (list (cond ((not storey) 5) ((eql (first leaf) :wall) 3) (4)) leaf :nil -1 id dims (get :kind_plain this)
 					:new :nil +double_0 :nil :nil +double_0 :nil mid))
 			(wreck-rec this piece piece_rec)
 			;a leaf's kind its instance's
@@ -1303,7 +1315,7 @@
 	(defq world (get :world this))
 	(each (lambda ((key insts mid dims kind))
 			(defq at (nums-add p (quat-vec3-rot q (nums-sub mid o))) half (nums-scale dims (* +double_1/2 +shrink))
-				leafy (tree-leafy? kind)
+				leafy (. this :leafy? kind)
 				piece (. world :add :part at (list :box (first half) (second half) (third half))
 					:type (if leafy +type_leafy +type_part) :mask (if leafy (const (bit-mask +type_ground +type_whole +type_tree)) -1)
 					:spin (cat +still_spin q) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most)
@@ -1313,8 +1325,8 @@
 			(wreck-wake this piece rec (wreck-kick this v at blast) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
 		specs))
 
-(defun wreck-felled-specs (parts)
-	; (wreck-felled-specs parts) -> ((key insts mid dims kind) ...)
+(defun wreck-felled-specs (this parts)
+	; (wreck-felled-specs this parts) -> ((key insts mid dims kind) ...)
 	;a tree's pieces above its stump, of its instances as it stood, its
 	;trunk first: the trunk cut at the stump's top, each clump of its crown;
 	;or a lamp's, its post, its arm and its head, gone dark
@@ -1327,8 +1339,8 @@
 		(map! (lambda ((key & inst))
 				(defq d (nums-convert inst (doubles)) q (doubles (elem-get d 7) (elem-get d 4) (elem-get d 5) (elem-get d 6))
 					dims (slice d 8 11) kind (elem-get d +inst_kind) inst (cat inst))
-				(when (= kind +kind_head)
-					(setq kind +kind_head_dark)
+				(when (/= kind (defq down (. this :felled_kind kind)))
+					(setq kind down)
 					(elem-set inst +inst_kind (n2f kind)))
 				(list key inst (nums-add (slice d 0 3) (quat-vec3-rot q (nums-scale dims +double_1/2))) dims kind))
 			(list parts) 1)))
@@ -1339,7 +1351,7 @@
 	;clump of a crown a puff of green, its trunk or a lamp's post one all
 	;along it
 	(each (lambda ((& & mid dims kind))
-			(defq leafy (tree-leafy? kind))
+			(defq leafy (. this :leafy? kind))
 			(push (get :dusted this) (list (nums-add p (quat-vec3-rot q (nums-sub mid o))) (reduce max dims) (cat v) leafy
 				(unless leafy (list dims q)))))
 		specs))
@@ -1445,10 +1457,10 @@
 	;how far boxes, each (thing lo hi), dy below where they are kept, may
 	;fall before the first of them comes down on the ground, the top of a
 	;building whole, or a part still
-	(defq world (get :world this) recs (get :recs this) tops (get :whole_tops this) plan (get :plan this) gap (const (n2d 1000)))
+	(defq world (get :world this) recs (get :recs this) tops (get :whole_tops this) gap (const (n2d 1000)))
 	(each (lambda ((& lo hi))
 			(defq foot (- (second lo) dy) up (+ foot +stand_up) cx (* (+ (first lo) (first hi)) +double_1/2) cz (* (+ (third lo) (third hi)) +double_1/2)
-				top (city-height plan cx cz))
+				top (. this :height cx cz))
 			(when (< top foot)
 				(defq half (* (- up top) +double_1/2) at (doubles cx (- up half) cz)
 					hx (max +stand_in (- (* (- (first hi) (first lo)) +double_1/2) +stand_in)) hz (max +stand_in (- (* (- (third hi) (third lo)) +double_1/2) +stand_in)))
@@ -1598,8 +1610,10 @@
 				;a whole broken, never laid as one
 				((>= (first rec) 6)
 					(elem-set (. mover :velocity thing) 1 (neg vel))
-					(wreck-tree-break this thing rec blast (min room (max 1 (/ (wreck-parts-in rec) 3))))
-					(setq room (max 0 (- room (/ (wreck-parts-in rec) 3)))))
+					(defq all (wreck-parts-in rec) few (min room (max 1 (/ all 3))))
+					(if (< few all) (setq dust :t))
+					(wreck-tree-break this thing rec blast few)
+					(setq room (max 0 (- room (/ all 3)))))
 				((> due (const (n2d 0.999)))
 					(setq due (- due +double_1))
 					(. world :shape thing (first (elem-get (get :forms world) thing)))
@@ -1670,7 +1684,8 @@
 					(defq by (filter (# (/= %0 gone)) by) rec (elem-get recs o))
 					(cond
 						((nempty? by) (. on :insert o by) (push (get :fresh this) o))
-						(:t (. on :erase o)
+						(:t (wreck-unlink this o)
+							(. on :erase o)
 							(and rec (find (elem-get rec +rec_state) '(:still :shake)) (wreck-fall this o rec))))))
 			got)
 		(task-slice)))
@@ -1705,7 +1720,10 @@
 	(elem-set det1 8 (map (# (> (length %0) 0)) (elem-get det 5)))
 	(elem-set det1 10 (cat (fill (nums) wa 0) (slice shown wa walls) (fill (nums) ba 0) (slice shown (+ walls ba) total)))
 	(elem-set det1 22 (map (# (if (< (!) low) (floats) %0)) fls))
-	(elem-set det1 23 (cat (list :nil :t) (slice (elem-get det 23) 2 -1)))
+	;it is near as it falls, and never seen as far off
+	(elem-set det1 23 (cat (list :nil :t) (slice (elem-get det 23) 2 4) (list (floats) (floats) :nil)))
+	(each! (lambda () (wreck-far-show det (!) :nil)) '() wa walls)
+	(each! (lambda () (wreck-far-show det (!) :nil)) '() (+ walls ba) total)
 	(elem-set det 8 (map (# (> (length %0) 0)) (elem-get det 5)))
 	(elem-set det 10 (cat (slice shown 0 wa) (fill (nums) wn 0) (slice shown walls (+ walls ba)) (fill (nums) (- total walls ba) 0)))
 	(each! (lambda () (elem-set rows (!) :t) (elem-set fls (!) (floats))) '() low floors)
@@ -1749,10 +1767,10 @@
 	;for among those moving, no more than +isle_rubble, the rest one puff
 	;of its dust, and heard; or one burst in the air by a blast, +isle_burst
 	;of it thrown out, room or not, (wreck-thin) making it of the lowest
-	(bind '(lo hi m j) band)
+	(bind '(& & m j) band)
 	(bind '(perim floors wcells bcells ni nj d1 &ignore) m)
 	(bind '(dy vel &ignore) isle)
-	(defq recs (get :recs this) world (get :world this) mover (. world :mover) n (* ni nj) things (list) seen (Fset 101) all 0 got 0
+	(defq recs (get :recs this) world (get :world this) mover (. world :mover) n (* ni nj) things (list) seen (Fset 101) all 0
 		det (elem-get (get :details this) d1) add (lambda (h)
 			(unless (or (= h -1) (. seen :find h))
 				(. seen :insert h) (push things h)
@@ -1882,7 +1900,9 @@
 					(defq band (pop bands))
 					(wreck-crushed this isle band)
 					(setq vel (* vel +isle_slow) front (+ front (* (- (second band) (first band)) +isle_pile)))
-					(elem-set isle 1 vel) (unless under (elem-set isle 2 front)))
+					(elem-set isle 1 vel)
+					;one still falling on another's top, its pile goes down with it
+					(if (or (not under) (empty? (elem-get under 3))) (elem-set isle 2 front)))
 				(nempty? bands))
 			(get :isles this)))))
 
@@ -1979,88 +1999,30 @@
 	(elem-set rec +rec_state :shake)
 	(push (get :shakes this) (list thing (+ (get :now this) +shake_for))))
 
-(defun wreck-tile (world plan ax az bx bz off)
-	; (wreck-tile world plan ax az bx bz off)
+(defun wreck-tile (this ax az bx bz off)
+	; (wreck-tile this ax az bx bz off)
 	;a tile of the ground of the world from ax az to bx bz, a box, its top
 	;off above the ground and tilted as the ground is at its corners,
-	;(city-height), so what slides over it rests on the ground as it is
+	;(:height), so what slides over it rests on the ground as it is
 	;drawn, neither in it nor off it
-	(defq h00 (city-height plan ax az) h10 (city-height plan bx az)
-		h01 (city-height plan ax bz) h11 (city-height plan bx bz)
+	(defq h00 (. this :height ax az) h10 (. this :height bx az)
+		h01 (. this :height ax bz) h11 (. this :height bx bz)
 		up (vec-norm (doubles (/ (- (+ h00 h01) (+ h10 h11)) (* +double_2 (- bx ax))) +double_1
 			(/ (- (+ h00 h10) (+ h01 h11)) (* +double_2 (- bz az)))))
 		top (doubles (* (+ ax bx) +double_1/2) (+ (* (+ h00 h10 h01 h11) +double_1/4) off +ground_up) (* (+ az bz) +double_1/2)))
-	(. world :fix :ground :ground (nums-sub top (nums-scale up +ground_deep))
+	(. (get :world this) :fix :ground :ground (nums-sub top (nums-scale up +ground_deep))
 		(list :box (+ (* (- bx ax) +double_1/2) +ground_seam) +ground_deep (+ (* (- bz az) +double_1/2) +ground_seam))
 		:turn (quat-between (const (doubles +double_0 +double_1 +double_0)) up) :type +type_ground))
 
-(defun wreck-tiles (world plan xs zs x0 z0 x1 z1 off)
-	; (wreck-tiles world plan xs zs x0 z0 x1 z1 off)
+(defun wreck-tiles (this xs zs x0 z0 x1 z1 off)
+	; (wreck-tiles this xs zs x0 z0 x1 z1 off)
 	;the ground of the world from x0 z0 to x1 z1, off above it, in tiles
 	;cut at the xs and zs within it, (wreck-tile), each a face of the
-	;ground as (city-drape) draws it, corner to corner
+	;ground as it is drawn, corner to corner
 	(defq cx (filter (# (and (>= %0 x0) (<= %0 x1))) xs) cz (filter (# (and (>= %0 z0) (<= %0 z1))) zs))
 	(each (lambda (az bz)
-			(each (lambda (ax bx) (wreck-tile world plan ax az bx bz off)) (slice cx 0 -2) (rest cx)))
+			(each (lambda (ax bx) (wreck-tile this ax az bx bz off)) (slice cx 0 -2) (rest cx)))
 		(slice cz 0 -2) (rest cz)))
-
-(defun wreck-land-rim (world plan bi bj x0 z0 x3 z3 xs zs)
-	; (wreck-land-rim world plan bi bj x0 z0 x3 z3 xs zs)
-	;the rim of the city outside a block at its edge, (city-rim), in the
-	;world: the outer half of the road at the ground, its pavement a kerb up,
-	;those across x out to the corners
-	(defq end (const (dec +blocks)) west (= bi 0) east (= bi end)
-		xs (cat (list (neg +rim_out) (neg +rim_kerb)) xs (list +rim_kerb +rim_out))
-		zs (cat (list (neg +rim_out) (neg +rim_kerb)) zs (list +rim_kerb +rim_out)))
-	(when west
-		(wreck-tiles world plan xs zs (neg +rim_kerb) z0 x0 z3 +double_0)
-		(wreck-tiles world plan xs zs (neg +rim_out) z0 (neg +rim_kerb) z3 +kerb))
-	(when east
-		(wreck-tiles world plan xs zs x3 z0 +rim_kerb z3 +double_0)
-		(wreck-tiles world plan xs zs +rim_kerb z0 +rim_out z3 +kerb))
-	(defq from (if west (neg +rim_out) x0) to (if east +rim_out x3))
-	(when (= bj 0)
-		(wreck-tiles world plan xs zs from (neg +rim_kerb) to z0 +double_0)
-		(wreck-tiles world plan xs zs from (neg +rim_out) to (neg +rim_kerb) +kerb))
-	(when (= bj end)
-		(wreck-tiles world plan xs zs from z3 to +rim_kerb +double_0)
-		(wreck-tiles world plan xs zs from +rim_kerb to +rim_out +kerb)))
-
-(defun wreck-land-block (this plan bi bj)
-	; (wreck-land-block this plan bi bj)
-	;block bi bj's ground in the world, as city.inc draws it: half of each
-	;road round it and its junctions' quarters at the ground, and all
-	;inside its kerbs, its pavement and its own ground, a kerb up
-	(bind '(lanes_x lanes_z &ignore) plan)
-	(bind '(x0 z0) (city-block-at bi bj))
-	(defq world (get :world this) x3 (+ x0 +block) z3 (+ z0 +block)
-		lw (elem-get lanes_x bi) le (elem-get lanes_x (inc bi)) ln (elem-get lanes_z bj) ls (elem-get lanes_z (inc bj))
-		x1 (+ x0 (city-half-road lw)) x2 (- x3 (city-half-road le))
-		z1 (+ z0 (city-half-road ln)) z2 (- z3 (city-half-road ls))
-		xs (city-cuts x0 lw le) zs (city-cuts z0 ln ls))
-	(wreck-tiles world plan xs zs x0 z0 x1 z3 +double_0)
-	(wreck-tiles world plan xs zs x2 z0 x3 z3 +double_0)
-	(wreck-tiles world plan xs zs x1 z0 x2 z1 +double_0)
-	(wreck-tiles world plan xs zs x1 z2 x2 z3 +double_0)
-	(wreck-tiles world plan xs zs x1 z1 x2 z2 +kerb)
-	(if (or (= bi 0) (= bj 0) (= bi (dec +blocks)) (= bj (dec +blocks))) (wreck-land-rim world plan bi bj x0 z0 x3 z3 xs zs)))
-
-(defun wreck-land (this plan x0 z0 x1 z1)
-	; (wreck-land this plan x0 z0 x1 z1)
-	;the ground of the world under the blocks from x0 z0 to x1 z1, each
-	;block not yet made, (wreck-land-block); kept for good, of all the
-	;buildings
-	(defq made (get :ground_blocks this)
-		bi0 (max 0 (n2i (floor (/ (+ x0 +city_half) +block)))) bi1 (min (dec +blocks) (n2i (floor (/ (+ x1 +city_half) +block))))
-		bj (max 0 (n2i (floor (/ (+ z0 +city_half) +block)))) bj1 (min (dec +blocks) (n2i (floor (/ (+ z1 +city_half) +block)))))
-	(while (<= bj bj1)
-		(defq bi bi0)
-		(while (<= bi bi1)
-			(when (= (elem-get made (defq k (+ bi (* bj +blocks)))) 0)
-				(elem-set made k 1)
-				(wreck-land-block this plan bi bj))
-			(++ bi))
-		(++ bj)))
 
 (defun wreck-fell (this id from way blast)
 	; (wreck-fell this id from way blast)
@@ -2076,16 +2038,16 @@
 	(each (# (. (get :tree_bodies this) :erase %0)) bodies)
 	(. (get :trees this) :erase id)
 	(push (get :felled this) id)
-	(defq specs (wreck-felled-specs parts) trunk (first specs) mid (third trunk) x (first mid) z (third mid)
-		low (- (second mid) (* (second (elem-get trunk 3)) +double_1/2)) lamp (= (elem-get trunk 4) +kind_post))
-	(wreck-land this (get :plan this) (- x +tree_land) (- z +tree_land) (+ x +tree_land) (+ z +tree_land))
+	(defq specs (wreck-felled-specs this parts) trunk (first specs) mid (third trunk) x (first mid) z (third mid)
+		low (- (second mid) (* (second (elem-get trunk 3)) +double_1/2)) lamp (. this :pole? (elem-get trunk 4)))
+	(. this :land (- x +tree_land) (- z +tree_land) (+ x +tree_land) (+ z +tree_land))
 	(cond
 		((wreck-pulverise? this blast)
 			(wreck-felled-dust this mid (quat-unity) mid (const (doubles +double_0 +double_0 +double_0)) specs))
 		((and blast (< (vec-length (doubles (- x (first from)) (- z (third from)))) (* (get :blast_reach this) +blast_break)))
 			;its leaves blown off in green dust
 			(each! (lambda ((& & at dims kind))
-					(if (tree-leafy? kind)
+					(if (. this :leafy? kind)
 						(push (get :dusted this) (list at (reduce max dims) (const (doubles +double_0 +double_0 +double_0)) :t :nil))))
 				(list specs) 1)
 			(wreck-pieces this mid (quat-unity) mid (const (doubles +double_0 +double_0 +double_0)) specs blast))
@@ -2107,21 +2069,20 @@
 			(wreck-wake this thing rec (nums-scale off +fell_push)
 				(nums-scale (vec-cross-3d (const (doubles +double_0 +double_1 +double_0)) off) +fell_turn)))))
 
-(defun wreck-footing (this plan ms)
-	; (wreck-footing this plan ms)
+(defun wreck-footing (this ms)
+	; (wreck-footing this ms)
 	;a building made live, ms its masses: its hash among the live, the
-	;ground round it, (wreck-land), as far as the city's edge, so what is
-	;thrown out into the badlands falls into their hills and is gone,
-	;+lost under, and each mass's plinth that stands on the ground, from
+	;ground round it, (:land), what is thrown out past the last of that
+	;gone, +lost under, and each mass's plinth that stands on the ground, from
 	;the ground to its foot
 	(defq world (get :world this) id (elem-get (first ms) 7)
 		x0 (reduce min (map (const first) ms)) z0 (reduce min (map (const second) ms))
 		x1 (reduce max (map (const third) ms)) z1 (reduce max (map (# (elem-get %0 3)) ms))
-		foot (foot-of plan x0 z0 x1 z1) top (+ foot +sunk_up))
+		foot (. this :foot x0 z0 x1 z1) top (+ foot +sunk_up))
 	(push (get :ids this) id)
-	(def this :ground top :plan plan)
+	(def this :ground top)
 	(defq cx (* (+ x0 x1) +double_1/2) cz (* (+ z0 z1) +double_1/2))
-	(wreck-land this plan (- cx +ground_half) (- cz +ground_half) (+ cx +ground_half) (+ cz +ground_half))
+	(. this :land (- cx +ground_half) (- cz +ground_half) (+ cx +ground_half) (+ cz +ground_half))
 	(each (lambda (m)
 			(bind '(mx0 mz0 mx1 mz1 y0 &ignore) m)
 			(when (< (- y0 top) +plinth_near)
@@ -2130,7 +2091,7 @@
 				(. world :fix id :plinth mid (list :box (* (first dims) +double_1/2) (* (second dims) +double_1/2) (* (third dims) +double_1/2))
 					:type +type_ground)
 				(push (get :plinths this) (nums-convert (cat mid (doubles id +double_0 +double_0 +double_0 +double_1)
-					dims (doubles +kind_trim mx0 foot +double_0 +double_0)) (floats)))))
+					dims (doubles (get :kind_plain this) mx0 foot +double_0 +double_0)) (floats)))))
 		ms))
 
 (defun wreck-show (this d j)
@@ -2149,6 +2110,7 @@
 				on (if (and (>= thing 0) (find (elem-get (elem-get recs thing) +rec_state) '(:still :falling))) 1 0))
 			(when (/= on (elem-get shown p))
 				(elem-set shown p on)
+				(wreck-far-show det p (= on 1))
 				(defq b (* p +parts_sec) i (elem-get secs (+ b 1)) end (+ i (elem-get secs (+ b 2))))
 				(while (< i end)
 					(elem-set dirty (elem-get sl i) :t)
@@ -2187,7 +2149,7 @@
 (defun wreck-floor (det mass j)
 	; (wreck-floor det mass j) -> floats
 	;storey j's floor of a mass as it stands: its bay squares shown, as
-	;few boxes as cover their slabs, (city-live), each as wide along the
+	;few boxes as cover their slabs, (:live), each as wide along the
 	;bays as it may then as deep, the first square's first piece's
 	;instance made the size of its box, so one whole is a box where its
 	;pieces were each four
@@ -2257,20 +2219,20 @@
 		;the plinths, and their batch, (inst), its instances a mesh of the
 		;render's by its number, or a floats with none, :nil to be made
 		;again; the next mesh's number
-		:plinths (list) :plan :nil :ground_blocks (fill (nums) (* +blocks +blocks) 0) :standing :nil :old_standing :nil :next (+ ids +wreck_batch)
+		:plinths (list) :standing :nil :old_standing :nil :next (+ ids +wreck_batch)
 		;the buildings whole, and each body of them, (:whole)
 	:wholes (Fmap 101) :whole_bodies (Fmap 101) :whole_tops (Fmap 101)
 		;the masses made live, each (perim floors cells slabs ni nj n), n its
 		;number, the thing standing in each cell of its walls and floors, and
 		;of each its details, (nodes keys perim n rows bufs runs meshes dirty
 		;hidden shown boxes lkeys names lplaces secs slots lohi snames srows
-		;sboxes box floors (mesh dirty key)), (:make-tree), nodes made as
+		;sboxes box floors (mesh dirty key bays far far cell)), (:make-tree), nodes made as
 		;they are wanted, (wreck-node), srows each storey's sections that
 		;have leaves, (wreck-row), sboxes the box round them, (wreck-box); the
 		;buildings' hashes, the parts blasted to dust, the things that move,
 		;shake and the shards, and the loose at rest to be let go of when the
 		;walker is far, (:tidy)
-		:masses (list) :details (list) :dusted (list) :swept (list) :ids (list) :moving (list) :shakes (list) :shards (list) :loose (list)
+		:masses (list) :details (list) :cells (Fmap 31) :dusted (list) :swept (list) :ids (list) :moving (list) :shakes (list) :shards (list) :loose (list)
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)
@@ -2279,6 +2241,8 @@
 		;body's tree,
 		;and those felled since the app last asked, (:felled)
 		:trees (Fmap 101) :tree_bodies (Fmap 101) :felled (list)
+		;the kind a plinth, a section and what has none of its own is
+		:kind_plain +double_0
 		;its effects, all of them, (:effects)
 		:shard_most +shard_most :tidy_far +tidy_far :tidy_behind (* +tidy_far +double_1/2) :tidy_near +double_1
 			:tidy_most +tidy_most :tidy_at 0
@@ -2297,14 +2261,62 @@
 	(. world :on :part :tree (const wreck-ground))
 	(if render (. render :mesh ids (wreck-box-mesh) (first box_files)))
 
+	;what an app's own class, made over this one, gives. A mass is (x0 z0
+	;x1 z1 y0 y1 kind id ...), id its building's number
+
+	(defmethod :height (x z)
+		; (. wreck :height x z) -> y
+		;how high the ground is at a place
+		+double_0)
+
+	(defmethod :land (x0 z0 x1 z1)
+		; (. wreck :land x0 z0 x1 z1)
+		;the ground from x0 z0 to x1 z1 made in the world where it is not
+		;yet, of tiles, (wreck-tiles), none if not given
+		:nil)
+
+	(defmethod :foot (x0 z0 x1 z1)
+		; (. wreck :foot x0 z0 x1 z1) -> y
+		;how low a building over x0 z0 to x1 z1 reaches, so no side of it is
+		;off the ground
+		(. this :height x0 z0))
+
+	;how a mass is cut into sections, (:live m) -> (floors perim cells bays
+	;ni nj): how many storeys, how many bays of wall round each, the cells
+	;of its walls, the app's own, and the bay squares of its floors, each
+	;(middle dims at), ni by nj a storey, the roof last
+	(defabstractmethod :live (this m))
+
+	(defmethod :top (m)
+		; (. wreck :top m) -> y
+		;how high a mass whole is
+		(elem-get m 5))
+
+	(defmethod :leafy? (kind)
+		; (. wreck :leafy? kind) -> :t | :nil
+		;is a piece of this kind leaves, green dust when blasted, nothing a
+		;fire burns on
+		:nil)
+
+	(defmethod :pole? (kind)
+		; (. wreck :pole? kind) -> :t | :nil
+		;is what is planted with a trunk of this kind a pole, not a tree
+		:nil)
+
+	(defmethod :felled_kind (kind)
+		; (. wreck :felled_kind kind) -> kind
+		;what a piece of what is planted is once it is down, a lamp's head
+		;gone dark
+		kind)
+
 	(defmethod :live? (id)
 		; (. wreck :live? id) -> :t | :nil
 		(if (find id (get :ids this)) :t))
 
-	(defmethod :make-tree (plan ms tree)
-		; (. wreck :make-tree plan ms tree) -> wreck
+	(defmethod :make-tree (ms tree)
+		; (. wreck :make-tree ms tree) -> wreck
 		;a building broken into its sub-objects, of its tree of parts,
-		;(parts-tree): each mass whole, a thing asleep where it stands, in
+		;(wreck-tree): each mass whole, a thing asleep where it stands, in
 		;all its cells, which a blast opens into storeys and they into
 		;sections, (wreck-open). Of each mass its details: its sections, the
 		;keys of its leaves' shapes, its perimeter and bays a storey, which
@@ -2312,12 +2324,12 @@
 		;as they stand and as they are drawn, their mesh and whether to be
 		;made again, the instances of leaves none of whose faces are seen,
 		;which sections are shown, of each leaf its box, key whole and name,
-		;the names, and where its instance is, (wreck-leaves), (parts-tree)
+		;the names, and where its instance is, (wreck-leaves), (wreck-tree)
 		(bind '(keys names & masses snames) tree)
 		(defq id (elem-get (first ms) 7))
-		(wreck-footing this plan ms)
-		(each (lambda (m (bufs hidden secs sl lohi boxes lkeys lplaces))
-				(bind '(floors perim geo bays ni nj) (city-live plan m))
+		(wreck-footing this ms)
+		(each (lambda (m (bufs hidden secs sl lohi boxes lkeys lplaces far))
+				(bind '(floors perim geo bays ni nj) (. this :live m))
 				;the mass it stands on, if not the ground, and its floors' bay
 				;squares, where the first starts and how big each is, (wreck-carried?)
 				(bind '(& dims at) (first bays))
@@ -2365,9 +2377,12 @@
 				(push det (if lo (list (nums-sub lo +box_pad) (nums-add hi +box_pad))))
 				;each storey's floor, :nil to be made, (wreck-floor), and the
 				;floors' mesh, made again if dirty, their key, a slab's, and
-				;each bay square's slab, (city-live)
+				;each bay square's slab, (:live); itself as it is seen far
+				;off, as it was and as it stands, and the square of them it is
+				;in, (wreck-cell)
 				(push det (map (lambda (&) :nil) srows)
-					(list :nil :t (first (wreck-slab det walls)) bays))
+					(list :nil :t (first (wreck-slab det walls)) bays far (defq now_far (cat far))
+						(and lo (nempty? far) (wreck-cell this d (elem-get det 21) now_far))))
 				(wreck-whole-stand this det mass -1 id (apply (const cat) srows) 6 (if lo (list lo hi))))
 			ms masses)
 		;each mass not on the ground on the roof of the one under it most
@@ -2389,12 +2404,12 @@
 		; (. wreck :whole id b n ms) -> wreck
 		;a building whole, one object of the world: its masses' boxes fixed,
 		;from a metre under their foot to their top, a shed's ridge,
-		;(mass-top), which another meets and a shot hits,
+		;(:top), which another meets and a shot hits,
 		;(:aim), its block and place in it, (b n id)
 		(defq world (get :world this) bodies (list) group (cat "whole " (str id)))
 		(each (lambda (m)
 				(bind '(x0 z0 x1 z1 y0 &ignore) m)
-				(defq y0 (- y0 +double_1) y1 (mass-top m) body (. world :fix group :whole
+				(defq y0 (- y0 +double_1) y1 (. this :top m) body (. world :fix group :whole
 						(doubles (* (+ x0 x1) +double_1/2) (* (+ y0 y1) +double_1/2) (* (+ z0 z1) +double_1/2))
 						(list :box (* (- x1 x0) +double_1/2) (* (- y1 y0) +double_1/2) (* (- z1 z0) +double_1/2)) :type +type_whole))
 				(push bodies body)
@@ -2404,12 +2419,11 @@
 		(. (get :wholes this) :insert id bodies)
 		this)
 
-	(defmethod :plant (plan id parts)
-		; (. wreck :plant plan id parts) -> wreck
+	(defmethod :plant (id parts)
+		; (. wreck :plant id parts) -> wreck
 		;a tree standing, fixed, its instances, its trunk first, each (key at
-		;inst), (city-trees): its trunk's box and its crown's, which a shot
+		;inst): its trunk's box and its crown's, which a shot
 		;meets and a blast and the walker fell, (:fell)
-		(def this :plan plan)
 		(defq world (get :world this) group (cat "tree " (str id)) lo :nil hi :nil)
 		(each! (lambda ((& & inst))
 				(defq d (nums-convert inst (doubles)) at (slice d 0 3) dims (slice d 8 11) r (* (reduce max dims) +double_1/2)
@@ -2513,7 +2527,7 @@
 		(defq recs (get :recs this) mover (. (get :world this) :mover)
 			got (filter (lambda ((thing &ignore))
 					(and (< thing (length recs)) (defq rec (elem-get recs thing)) (<= 3 (first rec) 5) (not (elem-get rec +rec_mass))
-						(find (elem-get rec +rec_state) '(:moving :still :shake)) (not (tree-leafy? (elem-get rec +rec_kind)))
+						(find (elem-get rec +rec_state) '(:moving :still :shake)) (not (. this :leafy? (elem-get rec +rec_kind)))
 						(> (reduce max (elem-get rec +rec_dims)) +kindle_least)))
 				(. (get :world this) :near at r +type_part))
 			all (length got) n (min n all))
@@ -2803,8 +2817,12 @@
 		;standing, by its leaves' shapes, and the rubble's, each a mesh of
 		;the render's made again only as it changes, so the GPU is given it
 		;the once; and what moves, shakes and flies, carried by the draw.
-		;Each (mesh inst leaf box), box what it is all in, (lo hi), or :nil
-		;for what moves, its box not known
+		;Each (mesh inst leaf box drop when), box what it is all in, (lo hi),
+		;or :nil for what moves, its box not known, and when, :near what is
+		;too small to see in a wide map of the light, :wide what is drawn in
+		;that alone, else in all. A mass whose square of the ground is all so
+		;far off its leaves are brought to nothing, (wreck-morph), is drawn as
+		;the square is, (wreck-cell), as every one is in the wide map
 		(defq world (get :world this) mover (. world :mover) recs (get :recs this) out (list) render (get :render this)
 			shape (get :shape this) vertex (get :vertex this)
 			;a mesh of instances, its last let go
@@ -2833,26 +2851,36 @@
 		;each mass's leaves as they stand, a storey changed shown again,
 		;(wreck-drawn), and its floors, (wreck-floor)
 		(defq masses (get :masses this))
+		(. (get :cells this) :each (lambda (k cell)
+			(bind '(fars mesh dirty lo hi &ignore) cell)
+			(when dirty
+				(elem-set cell 1 (setq mesh (mesh_of mesh (apply (const cat) fars) vertex)))
+				(elem-set cell 2 :nil))
+			(defq box (list lo hi) off (>= (wreck-morph this box) +double_1))
+			(if (= (length cell) 5) (push cell off) (elem-set cell 5 off))
+			(push out (list (shape "far") mesh :far box :nil (if off :nil :wide)))))
 		(each (lambda (det)
 			(unless (eql (defq isle (if (> (length det) 24) (elem-get det 24))) :done)
 				(defq d (!) rows (elem-get det 4))
 				(each (lambda (got) (unless got (wreck-show this d (!)) (elem-set rows (!) :t))) rows)
 				(bind '(& keys & & & & & meshes dirty &ignore) det)
 				;an island's, (wreck-drop), as far down as it has fallen
-				(defq drop (if isle (first isle) +double_0) box (elem-get det 21) fl (elem-get det 22) fm (elem-get det 23))
+				(defq drop (if isle (first isle) +double_0) box (elem-get det 21) fl (elem-get det 22) fm (elem-get det 23)
+					cell (elem-get fm 6) when_at (if cell :near))
 				(and isle box (setq box (map (# (nums-sub %0 (doubles +double_0 drop +double_0))) box)))
+				(unless (and cell (elem-get cell 5))
 				(each (lambda (key)
 						(defq k (!))
 						(when (elem-get dirty k)
 							(elem-set meshes k (mesh_of (elem-get meshes k) (wreck-drawn det k) vertex))
 							(elem-set dirty k :nil))
-						(if (defq m (elem-get meshes k)) (push out (list (shape key) m :t box drop))))
+						(if (defq m (elem-get meshes k)) (push out (list (shape key) m :t box drop when_at))))
 					keys)
 				(when (second fm)
 					(each (lambda (f) (unless f (elem-set fl (!) (wreck-floor det (elem-get masses d) (!))))) fl)
 					(elem-set fm 0 (mesh_of (first fm) (apply (const cat) fl) vertex))
 					(elem-set fm 1 :nil))
-				(if (first fm) (push out (list (shape (elem-get keys (third fm))) (first fm) :t box drop)))
+				(if (first fm) (push out (list (shape (elem-get keys (third fm))) (first fm) :t box drop when_at))))
 				;all of it crushed, never drawn again
 				(and isle (empty? (elem-get isle 3)) (elem-set det 24 :done)))
 				(task-slice))
@@ -2863,7 +2891,7 @@
 					(when (third c)
 						(elem-set c 1 (mesh_of (second c) (first c) vertex))
 						(elem-set c 2 :nil))
-					(if (second c) (push out (list (shape key) (second c) :t (elem-get c 3)))))
+					(if (second c) (push out (list (shape key) (second c) :t (elem-get c 3) :nil :near))))
 				parts)))
 		;the clumps', each its own meshes, as far down as it has fallen,
 		;(wreck-clump); those of one landed let go of
@@ -2908,19 +2936,20 @@
 		(def this :batches out)
 		this)
 
-	(defmethod :draws (vals pvals pics files box_files &optional seen)
-		; (. wreck :draws vals pvals pics files box_files [seen]) -> draws
+	(defmethod :draws (vals pvals pics files box_files &optional seen wide)
+		; (. wreck :draws vals pvals pics files box_files [seen wide]) -> draws
 		;this frame's batches as draws of the render, (:batches), each its
 		;mesh and its instances, a mesh's number or carried, the leaves with
 		;the shaders of files, the boxes of box_files; only those whose box
 		;(seen lo hi) says is seen, if it is given, and those of no box; the
-		;leaves in a box each their morph, (wreck-morph)
+		;leaves in a box each their morph, (wreck-morph); for a wide map of
+		;the light if wide, what is far off as all of it is
 		(defq out (list))
-		(each (lambda ((mesh inst leaf box &optional drop))
+		(each (lambda ((mesh inst leaf box &optional drop at))
 			(defq vals (if (and drop (> drop +double_0)) (cat vals (list (list 'drop drop))) vals))
-				(if (or (not seen) (not box) (seen (first box) (second box)))
+				(and (nql at (if wide :near :wide)) (or (not seen) (not box) (seen (first box) (second box)))
 					(push out (list (list mesh inst)
-						(if (and leaf box (> (defq m (wreck-morph this box)) +double_0)) (cat vals (list (list 'morph m))) vals)
+						(if (and (eql leaf :t) box (> (defq m (wreck-morph this box)) +double_0)) (cat vals (list (list 'morph m))) vals)
 						pvals pics (if leaf files box_files)))))
 			(get :batches this))
 		out)
@@ -2955,5 +2984,6 @@
 	)
 
 ;module
+(export-symbols '(wreck-tile wreck-tiles))
 (export-classes '(Wreck))
 (env-pop)

@@ -33,14 +33,14 @@
 ;fraction, below the half building_lit.shader tells kinds apart by; how
 ;far in from the kerb a tree on a pavement stands, how far apart the
 ;lamps are, as lamps.shader has them, and how many of a district's kept;
-;how deep a trunk is sunk; a park's clumps, how many at least and more,
+;a park's clumps, how many at least and more,
 ;their trees, flats' yards', how far in from its edge, how near two
 ;trees may be and a tree a building; how far round a tree its box
 ;reaches and how high
 (defq +kind_bark (n2d 36) +kind_leaves (n2d 37) +tree_hue (n2d 0.4)
 	+tree_kerb (n2d 1.2) +lamp_apart (n2d 30)
 	+tree_kept (doubles (n2d 0.35) (n2d 0.45) (n2d 0.7) (n2d 0.25) +double_0)
-	+tree_sink (n2d 0.3) +park_clumps ''(3 4 5 9) +yard_clumps ''(1 3 3 5)
+	+park_clumps ''(3 4 5 9) +yard_clumps ''(1 3 3 5)
 	+park_in (n2d 10) +tree_gap (n2d 4.5) +tree_clear +double_3 +tree_round +double_8 +tree_high (n2d 20))
 
 ;a lamp's post's kind and its head's, lit and broken, building_lit.shader;
@@ -74,10 +74,10 @@
 		head_at (nums-sub (doubles (+ x (* dx (+ +post_in +lamp_out))) (- head_y (* +head_high +double_1/2)) (+ z (* dz (+ +post_in +lamp_out))))
 			(doubles (* (first dims) +double_1/2) +double_0 (* (third dims) +double_1/2)))
 		post_at (doubles (- x (* +post_wide +double_1/2)) (- y +tree_sink) (- z (* +post_wide +double_1/2))))
-	(list (list "trunk" (leaf-inst post_at (quat-unity) (doubles +post_wide (- top (second post_at)) +post_wide) +kind_post id
+	(list (list "trunk" (wreck-inst post_at (quat-unity) (doubles +post_wide (- top (second post_at)) +post_wide) +kind_post id
 			post_at +double_0 +double_0 +double_0 +double_0))
-		(list "trunk" (leaf-inst arm_at q (doubles +arm_wide reach +arm_wide) +kind_post id arm_at +double_0 +double_0 +double_0 +double_0))
-		(list "box" (leaf-inst head_at (quat-unity) dims +kind_head id head_at +double_0 +double_0 +double_0 +double_0))))
+		(list "trunk" (wreck-inst arm_at q (doubles +arm_wide reach +arm_wide) +kind_post id arm_at +double_0 +double_0 +double_0 +double_0))
+		(list "box" (wreck-inst head_at (quat-unity) dims +kind_head id head_at +double_0 +double_0 +double_0 +double_0))))
 
 (defun lamp-side (out slot a0 a1 c along in)
 	; (lamp-side out slot a0 a1 c along in)
@@ -121,7 +121,7 @@
 		h (rnd-hash-next h) wide (* tall (+ (const (n2d 0.24)) (* (const (n2d 0.08)) (rnd-hash-unit h))))
 		h (rnd-hash-next h) hue (* +tree_hue (rnd-hash-unit h)) id (rnd-hash-unit (rnd-hash-next h))
 		bole (+ (const (n2d 0.22)) (* tall (const (n2d 0.018)))) top (- (+ y tall) (* wide (const (n2d 0.8))))
-		out (list (list "trunk" (leaf-inst (doubles (- x (* bole +double_1/2)) (- y +tree_sink) (- z (* bole +double_1/2)))
+		out (list (list "trunk" (wreck-inst (doubles (- x (* bole +double_1/2)) (- y +tree_sink) (- z (* bole +double_1/2)))
 			(quat-unity) (doubles bole (- (+ top +tree_sink) y) bole) +kind_bark id
 			(doubles x y z) +double_0 +double_0 +double_0 +double_0)))
 		clump (lambda (cx cy cz size)
@@ -129,7 +129,7 @@
 			(defq q (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (* +double_2pi (rnd-hash-unit h)))
 				dims (doubles size (* size (const (n2d 0.85))) size)
 				at (nums-sub (doubles cx cy cz) (quat-vec3-rot q (nums-scale dims +double_1/2))))
-			(push out (list "crown" (leaf-inst at q dims (+ +kind_leaves hue) id at +double_0 +double_0 +double_0 +double_0)))))
+			(push out (list "crown" (wreck-inst at q dims (+ +kind_leaves hue) id at +double_0 +double_0 +double_0 +double_0)))))
 	(clump x top z (* wide +double_2))
 	(times (+ 2 (tree-pick h 2))
 		(setq h (rnd-hash-next h))

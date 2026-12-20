@@ -159,7 +159,7 @@
 	;sweep's, all, every time, as every body must be in it where it is.
 	;With still bodies, (:add_shape) :still, it holds only the rest, and
 	;the still ones are in a grid of their own, (:broad_still), made again
-	;only as one is made or moved; one let go of is not taken again till
+	;only as more are made or moved than go with its wide ones; one let go of is not taken again till
 	;then, as that grid still has its number
 	(defq grid (get :broad collide) still_n (get :still_n collide) dirty_still (get :dirty_still collide))
 	(when (or all dirty_still (get :dirty collide))
@@ -176,7 +176,7 @@
 		(defq free (get :free collide))
 		(each (# (push free %0)) (get :free_still collide))
 		(clear (get :free_still collide))
-		(def collide :dirty_still :nil))
+		(def collide :dirty_still :nil :still_new 0))
 	grid)
 
 (defun collide-cands (this p half)
@@ -194,6 +194,27 @@
 	; (collide-after turn fit) -> :nil | quaternion
 	;a turn of its own, fit, after another, either :nil for none
 	(cond ((not fit) turn) ((not turn) fit) ((quat-mul turn fit))))
+
+(defun collide-fresh (this id)
+	; (collide-fresh collide id)
+	;a body the grid does not have where it is: a look takes it as it is,
+	;till there are too many, then the grid is made again
+	(cond
+		((or (get :dirty this) (find id (defq fresh (get :fresh this)))))
+		((> (length (push fresh id)) +collide_fresh_most) (def this :dirty :t))))
+
+(defun collide-still (this id)
+	; (collide-still collide id)
+	;a still body the still grid does not have where it is, put with the
+	;wide ones of it, which every look and every body due has, till there
+	;are too many, or no grid yet, then that grid is made again. Making it
+	;is of every still one, so never for one: a wreck opening puts dozens
+	;in and looks about each
+	(defq grid (get :broad_still this) wide (elem-get grid 7))
+	(cond
+		((or (get :dirty_still this) (find id wide)))
+		((or (empty? (elem-get grid 6)) (>= (get :still_new this) +collide_fresh_most)) (def this :dirty_still :t))
+		(:t (def this :still_new (inc (get :still_new this))) (push wide id))))
 
 (defun collide-body (this centre bound type sensor turn mask)
 	; (collide-body collide centre bound type sensor turn mask) -> id
@@ -271,7 +292,7 @@
 		:dirty :t :fresh (nums) :cands (nums) :flat (doubles)
 		;how many still bodies, is their grid old, and those of them let go
 		;of, not taken again till it is made again
-		:still_n 0 :dirty_still :nil :free_still (list) :cands_still (nums)
+		:still_n 0 :still_new 0 :dirty_still :nil :free_still (list) :cands_still (nums)
 		;what the last view saw, (:view), and where each is, reused
 		:seen (nums) :seen_ways (doubles)
 		;each body's nums of what it meets, kept by the sweep, (:keep), :nil
@@ -355,11 +376,9 @@
 		(elem-set ranks id (if c (collide-rank this id) 0))
 		(each! (lambda (v) (elem-set sizes (+ (* id 3) (!)) (if c v +collide_gone))) (list (ifn e +collide_none)))
 		;what the grid has of it is old: a look takes it as fresh, till there
-		;are too many, then the grid is; a still one's grid is made again
-		(cond
-			((elem-get (get :stills this) id) (def this :dirty_still :t))
-			((or (get :dirty this) (find id (defq fresh (get :fresh this)))))
-			((> (length (push fresh id)) +collide_fresh_most) (def this :dirty :t)))
+		;are too many, then the grid is; a still one goes with the wide ones
+		;of the still grid so, (collide-still)
+		(if (elem-get (get :stills this) id) (collide-still this id) (collide-fresh this id))
 		this)
 
 	(defmethod :still (id still)
@@ -368,8 +387,8 @@
 		;is: its rank so, (collide-rank), each grid passing over one it no
 		;longer holds. One gone to sleep is looked at by every body due
 		;with the wide ones of the still grid, till there are too many, then
-		;that grid is made again; one woken is in the grid as it is made
-		;again, by the next sweep or look
+		;that grid is made again; one woken a look takes as fresh, and is in
+		;the grid as the next sweep makes it again
 		(defq stills (get :stills this) still (if still :t :nil))
 		(when (and (elem-get (get :centres this) id) (nql still (elem-get stills id)))
 			(elem-set stills id still)
@@ -381,14 +400,12 @@
 			(elem-set (get :flat_ranks this) id (collide-rank this id))
 			(cond
 				(still
-					(defq grid (get :broad_still this) wide (elem-get grid 7))
 					;the first still one, the grid that held all holds the rest
 					(if (= (get :still_n this) 0) (def this :dirty :t))
 					(def this :still_n (inc (get :still_n this)))
-					(if (or (get :dirty_still this) (empty? (elem-get grid 6)) (>= (length wide) +collide_fresh_most))
-						(def this :dirty_still :t)
-						(push wide id)))
-				(:t (def this :still_n (dec (get :still_n this)) :dirty :t))))
+					(collide-still this id))
+				(:t (def this :still_n (dec (get :still_n this)))
+					(collide-fresh this id))))
 		this)
 
 	(defmethod :big? (id)

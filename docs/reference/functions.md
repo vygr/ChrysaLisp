@@ -3537,7 +3537,7 @@ more were made or moved one by one than a look takes as fresh; or, the
 sweep's, all, every time, as every body must be in it where it is.
 With still bodies, (:add_shape) :still, it holds only the rest, and
 the still ones are in a grid of their own, (:broad_still), made again
-only as one is made or moved; one let go of is not taken again till
+only as more are made or moved than go with its wide ones; one let go of is not taken again till
 then, as that grid still has its number
 ```
 
@@ -3549,6 +3549,15 @@ then, as that grid still has its number
 the bodies that may be in a box square to the world, p its centre and
 half its half sizes, by the grid, and the grid of the still ones if
 there are any, collide-look
+```
+
+### collide-fresh
+
+```code
+(collide-fresh collide id)
+
+a body the grid does not have where it is: a look takes it as it is,
+till there are too many, then the grid is made again
 ```
 
 ### collide-held
@@ -3614,6 +3623,18 @@ how far from its centre a bound reaches at most, however turned
 as many slots as twice the bodies it holds, a power of two the cells
 are hashed to; a slot a cell if the world wraps every way and has no
 more cells than that
+```
+
+### collide-still
+
+```code
+(collide-still collide id)
+
+a still body the still grid does not have where it is, put with the
+wide ones of it, which every look and every body due has, till there
+are too many, or no grid yet, then that grid is made again. Making it
+is of every still one, so never for one: a wreck opening puts dozens
+in and looks about each
 ```
 
 ### collide-world
@@ -22108,6 +22129,16 @@ patch stream a with stream b, write to stream c
 accepts standard "Normal diff" format
 ```
 
+### strip-carry
+
+```code
+where the instances a draw carries are in those of its job, (offset
+
+length): a floats of them or its bytes, put there the once however
+many draws of the job have them, a thing drawn in the frame and in
+each map of its light. Of (shader-strip), whose lists these are
+```
+
 ### strip-cull
 
 ```code
@@ -22122,9 +22153,8 @@ face away
 the draws of a strip, or of a pass, each as +strip_draw and its blocks
 
 and names, and its own cull if it says one, :none to draw every
-triangle of an open mesh in a frame that culls. The names of a draw's
-textures and files are joined the once for draws one after another
-with the very same lists
+triangle of an open mesh in a frame that culls. One that is the draw
+before but for its mesh and its instances says so, and no more
 ```
 
 ### stripes-apply
@@ -22249,16 +22279,6 @@ frames, whose oddness turns them half the way between two
 (substr text substr) -> matches
 
 the text as it is, every character itself; an empty one is never found
-```
-
-### sun-box?
-
-```code
-(sun-box? lens lo hi) -> :t | :nil
-
-is any of a box from lo to hi in a sun's view, (sun-lens): within -1
-to 1 across and up it and 0 to 1 deep. What is not would be clipped
-by the GPU, so a draw of it into the map may be left out
 ```
 
 ### sun-lens
@@ -24753,16 +24773,6 @@ p made of length 1, or a copy of none where p has no length
 is any of a ball seen, (view-way?)
 ```
 
-### view-box?
-
-```code
-(view-box? sides eye lo hi) -> :t | :nil
-
-is any of a box seen, its least and most corners, lo and hi: for each
-side its corner furthest into the view, inside that side, else none of
-it is
-```
-
 ### view-fit
 
 ```code
@@ -25303,6 +25313,1170 @@ with the app, the login app's of a session of a user say
 a word too long for a line, a file path or a link, as the parts that
 do fit. It is cut after a / _ - . or ) where it can be, and where a
 run between two of those is still too long, after any character
+```
+
+### wreck-aim-past
+
+```code
+(wreck-aim-past this from way far) -> :nil | (thing along)
+
+the first part along a way but the small in the air, a section, a
+piece, a tree falling: each met is looked past from its far side, at
+most +aim_past of them
+```
+
+### wreck-bay-walls
+
+```code
+(wreck-bay-walls ni nj c) -> (k ...)
+
+the wall cells along the side of bay square c of a floor, none if it
+is not at an edge, two at a corner, (wreck-wall-bay)
+```
+
+### wreck-bbox
+
+```code
+(wreck-bbox this thing rec) -> (lo hi)
+
+a part's box square to the world: as it was built, its node's, while
+it stands in its cell; once it has moved, its body's, +shrink of it,
+made as big as the part again about its middle
+```
+
+### wreck-box
+
+```code
+(wreck-box det ps) -> :nil | (lo hi)
+
+the box round sections ps of a mass, :nil if there are none
+```
+
+### wreck-box-mesh
+
+```code
+(wreck-box-mesh) -> floats
+
+a box a unit across about its middle, box_vertex.shader's: each corner
+where it is, 1, its normal, where it is across its face and the ways
+across and up it
+```
+
+### wreck-box-near
+
+```code
+(wreck-box-near this thing rec at) -> double
+
+how far a place is from a part's box, turned as it lies
+```
+
+### wreck-break
+
+```code
+(wreck-break this thing blast) -> :t | :nil
+
+a part a rung down: a whole standing in its cells opened, (wreck-open),
+one fallen or at rest broken into its sections where it is, if there
+is room for them among those moving, else to dust, a section
+into its leaves, a leaf to dust if blasted, its glass shattered if a
+window's; :nil if a leaf not blasted; a missile's blast making dust of
+a section or a whole fallen at once, (wreck-pulverise)
+```
+
+### wreck-burst
+
+```code
+(wreck-burst this) -> num
+
+how many parts of a storey of an island, or of a clump, a blast in the
+air throws out of it: +isle_burst, or one in +pulverise of that if a
+missile's
+```
+
+### wreck-carried?
+
+```code
+(wreck-carried? this thing rec) -> :t | :nil | :open | (dx dz)
+
+is a part standing as built carried, by the rigging of its mass, not
+by what boxes are under it: a wall cell stands on the wall cell under
+it, a storey's floor on that storey's walls at its edges and carries
+nothing, each joined to those beside it, a mass's first storey on its
+foot, the ground, or the roof of the mass under it, (wreck-foot?).
++carry_share of its cells must be, (wreck-held?): so a storey on two
+corners falls and one a shot took a few walls from stands, a wall cell
+over a hole hangs between its neighbours, and a floor carried on one
+side reaches a little out from it, never across. Over a storey too
+weak to carry what stands over it, (wreck-weak), nothing is carried,
+and tips the way the middle is off what stands of it. A storey or patch
+whole only some of it carried, :open, to be opened into its parts, each
+then asked
+```
+
+### wreck-carrying
+
+```code
+(wreck-carrying this lost got)
+
+the parts standing as built that may have been carried by cells lost,
+each (mass ps), or (mass :all) of a mass whole gone, put in the set
+got: those not carried, (wreck-row-loose), of the wall ring and floor of each storey the
+cells were in or stood under, (wreck-reach), as a floor is carried
+across from its edges; and of a mass's top storey or the whole of
+it, the first storey's walls of any mass on it; and of a mass with a
+storey newly too weak to carry what stands over it, (wreck-weak), all
+that stand from it up, and any mass on it. A cell held again, as a
+whole is opened into its parts, (wreck-open), lost no longer
+```
+
+### wreck-cell
+
+```code
+(wreck-cell this d box far) -> cell
+
+the square of the ground, +far_cell a side, a mass's middle is in, the
+mass put in it: ((far ...) mesh dirty lo hi), the masses of it as they
+are seen far off, (parts-far), all one mesh, made again if dirty, and
+the box round them
+```
+
+### wreck-cell-holder
+
+```code
+(wreck-cell-holder mass p) -> thing | -1
+
+what holds cell p of a mass, -1 if nothing stands there
+```
+
+### wreck-clump
+
+```code
+(wreck-clump this got)
+
+things, each (thing lo hi), let fall as one, a clump: (dy vel far got
+lows parts box isle), how far it has fallen and how fast, how far
+it has to, (wreck-gap), its things, those of them lowest each so far
+apart, that come down on what is under them first, its leaves by
+their shapes, (key insts mesh), as they lay, the box round it, and
+the island it lies on, if one let go of this step is under it,
+falling with it, (wreck-drop), till the storey it lay in is crushed.
+None of its things a body of the world as it falls, so a thousand are
+as cheap as one
+```
+
+### wreck-clumps
+
+```code
+(wreck-clumps this)
+
+all let fall this step, (wreck-fall), those near each other together,
+by the cells of +clump_cell they are in, those beside each other
+joined: so many or more a clump, (wreck-clump), unless +clump_most
+are falling, fewer woken each to fall for itself, or dust if there
+is no room for it among those moving
+```
+
+### wreck-clumps-blast
+
+```code
+(wreck-clumps-blast this at) -> count
+
+the clumps falling a blast reaches burst, (wreck-landed); how many
+things of them it broke
+```
+
+### wreck-clumps-drop
+
+```code
+(wreck-clumps-drop this dt)
+
+the clumps falling, (wreck-clump), moved on as one each: with the
+island it lies on till the storey it lay in is crushed, then for
+itself; as it has fallen as far as it had to, if what it would have
+come down on is gone further yet, else landed, (wreck-landed)
+```
+
+### wreck-crushed
+
+```code
+(wreck-crushed this isle band [blast])
+
+the lowest storey of an island come down to what it fell on: some of
+it rubble, falling on, spread through it, as many as there is room
+for among those moving, no more than +isle_rubble, the rest one puff
+of its dust, and heard; or one burst in the air by a blast, +isle_burst
+of it thrown out, room or not, (wreck-thin) making it of the lowest
+```
+
+### wreck-cut
+
+```code
+(wreck-cut this mass low isle) -> mass
+
+a mass's storeys from low up made a mass of its own, of an island
+falling, isle, its things no bodies of the world, what lay on them let
+fall, (wreck-went); its details the old one's but its own meshes, the
+storeys shown its and no longer the old one's
+```
+
+### wreck-dirty
+
+```code
+(wreck-dirty this rec)
+
+the still instances of a thing's batch to be made again
+```
+
+### wreck-drawn
+
+```code
+(wreck-drawn det k) -> floats
+
+the instances of a key of a mass as it stands: its runs of each wall
+section shown, none of those that are not, (wreck-show)
+```
+
+### wreck-drop
+
+```code
+(wreck-drop this mass j)
+
+storey j of a mass too weak to carry what stands over it, (wreck-weak):
+it and all over it, and any mass on it, let fall as one, an island:
+(dy vel front bands under), how far it has fallen and how fast, how
+high what it falls on is, its storeys, (lo hi mass j), the lowest
+last, and the island under it, one cut from, (wreck-split), or :nil.
+Each mass of it one of its own, (wreck-cut), drawn so far down as it
+has fallen, so however many its things it costs a step next to
+nothing, (wreck-drops)
+```
+
+### wreck-drops
+
+```code
+(wreck-drops this dt)
+
+the islands falling, (wreck-drop), moved on as one each, and each
+storey of one that has come down to what it fell on crushed there,
+(wreck-crushed), the lowest first, slowing it a little and the pile
+it makes meeting the next the higher
+```
+
+### wreck-dust
+
+```code
+(wreck-dust this thing rec blast)
+
+a piece too small to break blasted to dust, (wreck-puff), a few
+crumbs of it flying a moment, of its stuff, as the shards do but
+sooner gone, none of leaves
+```
+
+### wreck-fall
+
+```code
+(wreck-fall this thing rec)
+
+a still thing nothing holds let fall: rubble let fall so before and
+come to rest, not fallen since, (:step), pinched by the sides of what
+is round it, broken a rung down, a piece a puff of dust; else no more
+of what stands or lies, what lay on it let go of too, (wreck-went),
+and kept with its box for the end of the step, to fall with all that
+falls near it, (wreck-clumps)
+```
+
+### wreck-far-show
+
+```code
+(wreck-far-show det p on)
+
+section p of a mass as it is seen far off shown if on, else of no size
+```
+
+### wreck-far?
+
+```code
+(wreck-far? this thing rec) -> :t | :nil
+
+is a leaf or a section further from the walker than one at rest is
+kept, a section the further, nearer if it is out of the walker's view
+across, (:tidy) (:effects), (wreck-seen?)
+```
+
+### wreck-fell
+
+```code
+(wreck-fell this id from way blast)
+
+tree id felled from a place: its stump left for the app, (:felled),
+the ground round made, and the rest falling over away from it, along
+way if given, else from the place, or torn apart if a blast is near,
+or all dust if a missile's reaches it
+```
+
+### wreck-felled-break
+
+```code
+(wreck-felled-break this thing rec blast)
+
+a tree fallen broken, its trunk and each clump of its crown a piece, or
+by a missile's blast dust
+```
+
+### wreck-felled-dust
+
+```code
+(wreck-felled-dust this p q o v specs)
+
+a tree's or a lamp's pieces, as (wreck-pieces) has them, all dust: each
+clump of a crown a puff of green, its trunk or a lamp's post one all
+along it
+```
+
+### wreck-felled-specs
+
+```code
+(wreck-felled-specs this parts) -> ((key insts mid dims kind) ...)
+
+a tree's pieces above its stump, of its instances as it stood, its
+trunk first: the trunk cut at the stump's top, each clump of its crown;
+or a lamp's, its post, its arm and its head, gone dark
+```
+
+### wreck-fixed-key
+
+```code
+(wreck-fixed-key this o) -> :nil | num
+
+a building whole or a tree standing, by its body, as what rubble lies
+on is kept, (wreck-link): under 0, no thing's number, a building's by
+its block and place, so the same when it comes near again; :nil the
+ground or a plinth, which never go
+```
+
+### wreck-floor
+
+```code
+(wreck-floor det mass j) -> floats
+
+storey j's floor of a mass as it stands: its bay squares shown, as
+few boxes as cover their slabs, (:live), each as wide along the
+bays as it may then as deep, the first square's first piece's
+instance made the size of its box, so one whole is a box where its
+pieces were each four
+```
+
+### wreck-foot?
+
+```code
+(wreck-foot? this mass k) -> :t | :nil
+
+does the foot of first storey wall cell k of a mass stand: the ground,
+or the roof of the mass under it, its bay square under the cell's
+middle, so long as +carry_share of the wall ring of that mass's top
+storey stands, for a roof carried across from a few walls carries
+itself, never a mass on it
+```
+
+### wreck-footing
+
+```code
+(wreck-footing this ms)
+
+a building made live, ms its masses: its hash among the live, the
+ground round it, (:land), what is thrown out past the last of that
+gone, +lost under, and each mass's plinth that stands on the ground, from
+the ground to its foot
+```
+
+### wreck-gap
+
+```code
+(wreck-gap this lows dy) -> double
+
+how far boxes, each (thing lo hi), dy below where they are kept, may
+fall before the first of them comes down on the ground, the top of a
+building whole, or a part still
+```
+
+### wreck-gone
+
+```code
+(wreck-gone this thing rec)
+
+a thing no more, the still looked at again, (wreck-stands)
+```
+
+### wreck-ground
+
+```code
+(wreck-ground a ground way depth stands)
+
+a part on the ground or a plinth, the world's handler of them: kicked
+off it at its corners in it and shoved out, (. mover :boxes), up if
+it is on it, (wreck-way)
+```
+
+### wreck-groups
+
+```code
+(wreck-groups this rec) -> ((key insts) ...)
+
+the leaves of a part by their shapes' keys, their instances as they
+stood: a leaf's whole, a section's its own, a whole's all its
+sections', made the first time they are wanted
+```
+
+### wreck-hand
+
+```code
+(wreck-hand this thing)
+
+a whole about to be opened, its parts standing where it stood: what
+lies on it asked again which of them holds it, not let fall
+```
+
+### wreck-held?
+
+```code
+(wreck-held? mass row bays k reach) -> :t | :nil
+
+is cell k of a storey's wall ring, or of its floor if bays, carried, by
+the ring's or floor's reach, (wreck-reach): a bay square by a wall at
+its side or near enough one carried; a wall cell of the first storey on
+its foot; another by the one under it or near enough one carried, over
+a hole more than a storey deep only right beside it
+```
+
+### wreck-hide
+
+```code
+(wreck-hide work at n)
+
+n instances of a buffer from at hidden, their sizes none
+```
+
+### wreck-inst
+
+```code
+(wreck-inst at turn size kind id start u0 v0 ci cj) -> doubles
+
+an instance of a shape: where its corner is, its turn, a quaternion,
+its size and kind and its building's number; the rest the app's
+shaders', where it starts on each axis, its own start of each mark,
+and its bay and storey
+```
+
+### wreck-islands
+
+```code
+(wreck-islands this)
+
+all that lay on what moved or went, (wreck-went), let go of at once:
+a thing whose last hold went falls, (wreck-fall), and so what lay on
+it, on and on up, never looked for, so a clump whose foot went falls
+whole the step it went, and costs as much as falls; one still held by
+another asked again, if it is balanced on that
+```
+
+### wreck-isle-box
+
+```code
+(wreck-isle-box this isle band) -> (lo hi)
+
+where a storey of an island is now
+```
+
+### wreck-isles-aim
+
+```code
+(wreck-isles-aim this from way far) -> :nil | along
+
+how far along a way the first storey of an island falling is
+```
+
+### wreck-isles-blast
+
+```code
+(wreck-isles-blast this at) -> count
+
+the islands a blast reaches as they fall, each cut at its storey the
+nearest, (wreck-split), and what is left of it either side again if
+the blast is more than a shot's, till it reaches none of them; about
+how many parts it broke
+```
+
+### wreck-kick
+
+```code
+(wreck-kick this v at blast) -> doubles
+
+the velocity of a part thrown from at: v, and if a blast, out from it,
+the nearer the faster, and up, and a little of its own
+```
+
+### wreck-landed
+
+```code
+(wreck-landed this clump [blast])
+
+a clump come down, or burst in the air by a blast: one come down
+slower than +clump_soft laid as it is, (wreck-lay), its wholes broken;
+a faster one some of it falling on, +clump_rubble spread through it,
+as there is room, or +isle_burst thrown out by a blast, the lowest
++clump_laid of the rest laid, all else one puff of dust as big as it;
+heard
+```
+
+### wreck-lay
+
+```code
+(wreck-lay this thing rec)
+
+a thing of a clump come down laid at rest where it is, a body again,
+among the rubble, asked what holds it, (wreck-stands), let go of
+instead if it is far off, (wreck-far?)
+```
+
+### wreck-lean
+
+```code
+(wreck-lean this thing rec) -> :nil | (angle way ground)
+
+a section, a leaf or a tree fallen slowed, leaning more than it may
+rest, the more if it is propped on rubble, not on the ground, its
+lowest corner near it, ground :t or :nil: how far, and the way to turn it about
+to bring the axis of its box nearest up to up, so it topples flat as
+its turns, not of its true inertia, would not, or if that is a deal
+longer than its thinnest, that to lie on its largest face, never
+left standing on an end; :nil if not
+```
+
+### wreck-leaves
+
+```code
+(wreck-leaves det sec) -> (leaf ...)
+
+the leaves of a section of a mass's details, each (name at d lo hi
+key), of its mass's, (wreck-tree)
+```
+
+### wreck-link
+
+```code
+(wreck-link this thing by)
+
+rubble at rest held by the parts by, (wreck-on?), each told it lies on
+it, so as one goes all that lies on it, and on that, is known and
+never looked for, (wreck-islands); none by, what is fixed holds it
+```
+
+### wreck-loose-dust?
+
+```code
+(wreck-loose-dust? cell) -> :t | :nil
+
+is a section of a cell, knocked loose by a missile's blast, dust, not
+thrown whole, one in +pulverise_loose of them: the same each time it
+is asked, as it is opened and as it is blasted
+```
+
+### wreck-mask
+
+```code
+(wreck-mask inst shown) -> doubles
+
+an instance of a shape hiding its faces not of the bits of shown, 0
+none, as its vertex shaders are to
+```
+
+### wreck-meet
+
+```code
+(wreck-meet a b way depth stands)
+
+two parts that meet, the world's handler of them: kicked apart at the
+corners of each in the other and shoved out, the lighter the more,
+(. mover :boxes)
+```
+
+### wreck-morph
+
+```code
+(wreck-morph this box) -> double
+
+how far the leaves in a box are brought to what they are far off,
+live.shader's (leaf-morphed), by how far across from the walker it
+is: 0 till +morph_from of the way to where the buildings round are
+drawn in full, (:sweep), to 1 at +morph_to
+```
+
+### wreck-node
+
+```code
+(wreck-node det mass p) -> (name slots d lo hi (first count))
+
+section p of a mass, made from its numbers in its details the first
+time it is wanted, (wreck-tree)
+```
+
+### wreck-on?
+
+```code
+(wreck-on? this thing) -> :t | :nil | way
+
+is a thing held by what is under its box, (wreck-bbox): in a slab of
+it, a little in from its sides, from +stand_up over its foot to
++stand_down under, the ground, a plinth, a building whole or a tree,
+fixed, holding it, or other parts still reaching lower than its foot,
+not those beside it nor those falling past, holding it only if its
+middle is over the span of them under it, as its weight is: :nil if
+nothing is under it, else the way, x z, its middle is off that span,
+the way it tips; :on_by the parts under it, or the buildings whole
+and trees, (wreck-fixed-key), none if the ground or a plinth holds it
+```
+
+### wreck-open
+
+```code
+(wreck-open this thing rec [blast])
+
+a whole standing broken open where it stands, each part whole and
+asleep: a mass into its storeys, a storey into its patches, or its
+sections if it has few, a big patch into small ones, a small one into
+its sections, (wreck-parts); by a blast, at blast, the finer near it,
+and a missile's, some of those sections dust, (wreck-section-open)
+```
+
+### wreck-parts
+
+```code
+(wreck-parts this det ps at) -> ((p ...) ...)
+
+what sections ps of a storey, or of a patch of it, open into: big
+patches, +patch_big a side, and only those of them a blast at a place
+reaches, if one does, or if there is but one, small ones, +patch_side:
+so the far side of a storey hit is a few things, not hundreds
+```
+
+### wreck-parts-in
+
+```code
+(wreck-parts-in rec) -> num
+
+how many sections or leaves a part is of, a whole its own
+```
+
+### wreck-patches
+
+```code
+(wreck-patches det ps side) -> ((p ...) ...)
+
+sections ps of a storey in patches, those whose middles are in the
+same square so big a side, in the order first met
+```
+
+### wreck-pieces
+
+```code
+(wreck-pieces this p q o v specs blast)
+
+pieces of a tree, each (key insts mid dims kind), its instances as it
+stood about o, now at p turned q, moving v: each a part, rung 5,
+thrown, the faster if near a blast; a clump of its crown leafy,
+meeting only the ground, the buildings and the trees standing
+```
+
+### wreck-place
+
+```code
+(wreck-place src p q) -> floats
+
+instances, (wreck-inst), each turned by q about the origin, then moved
+by p, (quat-place); a tree's pieces, doubles, made floats first
+```
+
+### wreck-pose
+
+```code
+(wreck-pose mover thing rec [jolt]) -> (p q)
+
+how a thing is now, moved by jolt if given, from where it stood: its
+leaves turned by q, then moved by p, (wreck-place)
+```
+
+### wreck-puff
+
+```code
+(wreck-puff this thing rec) -> (p v dims leafy)
+
+a piece gone in a puff of its dust, for the app to show, (:dusted), a
+crown's green, a whole's all through its box as it lay, (dims turn);
+where it was, how fast it went, its size and if leaves
+```
+
+### wreck-puffs-join
+
+```code
+(wreck-puffs-join this from)
+
+the puffs of dust made since there were from of them, those near each
+other, by the cells of +puff_cell they are in, made one as big as all
+of them, going as they did: a blast that makes dust of hundreds shows
+a cloud for each few metres of what went, not one for each thing
+```
+
+### wreck-pulverise
+
+```code
+(wreck-pulverise this thing rec blast)
+
+a part fallen, or a section, gone in a puff of dust as big as it, but
+one in +pulverise of the parts it is made of, thrown, as there is room
+for them among those moving
+```
+
+### wreck-pulverise?
+
+```code
+(wreck-pulverise? this blast) -> :t | :nil
+
+is this a blast bigger than a shot's, a missile's, which makes dust of
+what it breaks, and not parts that would break again as they land
+```
+
+### wreck-reach
+
+```code
+(wreck-reach this mass row bays) -> nums
+
+of each cell of a storey's wall ring, or of its floor if bays, how
+many cells it is through those standing from one carried from under,
+-1 if none or further than any may be and be held, +carry_wall and
++carry_bays and one more: a wall cell by the one under it, the first
+storey's by its foot, (wreck-foot?), a bay square by a wall cell along
+its side that is itself carried so, never by walls hung over a hole, so
+the parts of a storey do not hold each other up by their floors; a
+floor's also from each bay square of a run unbroken across it the short
+way, both its ends carried so, a span, not an overhang: kept till a
+cell it goes by is lost, (wreck-stale)
+```
+
+### wreck-rec
+
+```code
+(wreck-rec this thing rec)
+```
+
+### wreck-ring
+
+```code
+(wreck-ring this mass j) -> (count u v)
+
+how many wall cells of storey j's ring stand, and the middle of them,
+in bays from the ring's corner, (wreck-wall-bay), summed, if not all
+do: kept till one is lost, (wreck-stale)
+```
+
+### wreck-row
+
+```code
+(wreck-row det mass j) -> (p ...)
+
+the sections of storey j of a mass that have leaves, by their places
+in its details
+```
+
+### wreck-row-loose
+
+```code
+(wreck-row-loose this mass row bays got)
+
+the parts standing in a storey's wall ring, or its floor if bays, any
+of whose cells there is not carried, (wreck-held?), put in the set got
+to be asked, (wreck-carried?), all if it or one under it is too weak,
+(wreck-weak)
+```
+
+### wreck-row-nodes
+
+```code
+(wreck-row-nodes this slot) -> (node ...)
+
+the sections of a whole, its slot (name :nil 0 lo hi d j ps)
+```
+
+### wreck-section-open
+
+```code
+(wreck-section-open this det mass p id blast)
+
+section p of a whole just opened standing in its cell, but one a
+missile's blast, at blast, would knock loose and make dust of a puff
+of it at once, its cell left empty, never made a body to be gone the
+same step
+```
+
+### wreck-section-stand
+
+```code
+(wreck-section-stand this det mass p id)
+
+section p of a mass standing in its cell
+```
+
+### wreck-seen-since?
+
+```code
+(wreck-seen-since? this p) -> :t | :nil
+
+is a place in the walker's view, or was it any time in the last
++seen_for, by the ways it has faced, so what falls as the walker
+glances away is still falling as it looks back
+```
+
+### wreck-seen?
+
+```code
+(wreck-seen? this p [way]) -> :t | :nil
+
+is a place in the walker's view across, a little wider, (:tidy), or
+would it be if it faced way
+```
+
+### wreck-shake
+
+```code
+(wreck-shake this thing rec)
+
+a still part shaken a while where it is
+```
+
+### wreck-shatter
+
+```code
+(wreck-shatter this at q dims vel blast)
+
+a pane burst into shards, the more the bigger, each flying from where
+it was on the pane, spinning, gone after a while; no more than
+(:effects) says
+```
+
+### wreck-show
+
+```code
+(wreck-show this d j)
+
+storey j of mass d drawn as it stands: each section shown if it stands
+there still, else not, its keys' instances to be made again,
+(wreck-drawn), and if a bay square of its floor, the storey's floor,
+(wreck-floor)
+```
+
+### wreck-slab
+
+```code
+(wreck-slab det p) -> (key at) | :nil
+
+the first piece of the slab of a mass's section of a bay square, its
+key and where its instance is
+```
+
+### wreck-slots
+
+```code
+(wreck-slots det nodes) -> ((key insts) ...)
+
+the leaves of sections of a mass's details by their shapes' keys, their
+instances as they stand, each with the faces no other of its section
+hides
+```
+
+### wreck-split
+
+```code
+(wreck-split this isle k blast)
+
+storey k of an island's, of its bands, burst by a blast as it falls,
+(wreck-crushed), and the island cut in two there: what is over it an
+island of its own, slowed, falling on what is under it
+```
+
+### wreck-stale
+
+```code
+(wreck-stale this lost)
+
+what was worked out of the storeys cells lost were in or carried,
+(wreck-reach), and how weak their masses are, (wreck-weak), let go of,
+each (mass ps), or (mass :all): a wall cell's its ring and floor and
+those over it, a bay square's its floor; those of masses on a mass, and
+the mass it is on
+```
+
+### wreck-stand
+
+```code
+(wreck-stand this mid dims rung slot mass cell id) -> thing
+
+a part of a building standing where it is, asleep, among the still of
+its storeys' meshes, its box its own
+```
+
+### wreck-stands
+
+```code
+(wreck-stands this dt)
+
+what nothing holds falls, and all on it with it, the same step: what
+one round, (wreck-stands-round), lets go of the next asks what was on
+it, round after round till nothing more falls, so a clump whose floor
+went falls as one, not a layer a step from its foot up, or till the
+time a step may take is gone, the rest the next
+```
+
+### wreck-stands-round
+
+```code
+(wreck-stands-round this dt began time)
+
+a round of (wreck-stands), till time us from began:
+each still thing that may be held no longer asked, and woken to fall
+if it is not: a part standing as built not carried by the rigging,
+(wreck-carried?), asked only if it stood on or beside cells lost,
+(wreck-carrying); rubble come to rest, or that lost one of those it
+lay on or lay on a whole opened, on nothing, (wreck-on?), what holds
+it kept, (wreck-link), so as that goes it falls unasked,
+(wreck-islands); each the lowest first, the two by turns, so long a
+step and no more, the rest the next
+```
+
+### wreck-still
+
+```code
+(wreck-still this thing rec [batch])
+
+a thing still, standing in a storey's mesh, :storey, or come to rest
+among the rubble, :tree, or of the one it was in, if it was shaken
+```
+
+### wreck-sweep
+
+```code
+(wreck-sweep this thing rec)
+
+a thing at rest swept away, where it lay and how big kept for the app,
+(:swept), the grit it leaves
+```
+
+### wreck-thin
+
+```code
+(wreck-thin this)
+
+more moving than +moving_most: so many over of the sections and
+leaves moving puffed to dust, (wreck-puff), those out of the walker's
+view first, (wreck-seen?), then the lowest, then the longest moving,
+never a whole, a storey, a patch or a mass, the top of a fall; no
+more than +thin_most a step, the rest the next, so a fall broken
+into thousands at once halts nothing
+```
+
+### wreck-tile
+
+```code
+(wreck-tile this ax az bx bz off)
+
+a tile of the ground of the world from ax az to bx bz, a box, its top
+off above the ground and tilted as the ground is at its corners,
+(:height), so what slides over it rests on the ground as it is
+drawn, neither in it nor off it
+```
+
+### wreck-tiles
+
+```code
+(wreck-tiles this xs zs x0 z0 x1 z1 off)
+
+the ground of the world from x0 z0 to x1 z1, off above it, in tiles
+cut at the xs and zs within it, (wreck-tile), each a face of the
+ground as it is drawn, corner to corner
+```
+
+### wreck-tree
+
+```code
+(wreck-tree nodes sizes) -> (keys names masses snames)
+
+the masses of a tree of parts made flat, of each (floors perim n), how
+many storeys, and how many sections of wall and bay squares of floor a
+storey: the keys of their leaves' shapes; the names of their leaves;
+the masses; and the names of their sections. Of each mass, (bufs hidden
+secs slots lohi boxes lkeys lplaces), which the app is to put itself
+seen far off on the end of, floats, an instance a section of its shape
+"far", of no size where there is no section, or none: of each key the
+instances of its
+sections' leaves, a section's together, and those of leaves none of
+whose faces are seen; and its sections in the order of its wall cells,
+storey by storey, then of its floors' bay squares, +parts_sec numbers
+each, its name + 1, 0 where there is none, where its slots start in
+slots and how many numbers, and its leaves, the first of the mass's
+and how many, in order; its slots (key at count ...) of its leaves'
+instances in the bufs; its box, lo then hi, six numbers each; of each
+leaf its box, lo then hi, its key whole and name, key * +parts_names +
+name, and where its instance is, (key + 1) * +parts_at + at, key -1 of
+hidden
+```
+
+### wreck-tree-break
+
+```code
+(wreck-tree-break this thing rec blast [few])
+
+a part a rung down as it falls or where it lies: a whole into its
+sections, a section into its leaves, each placed where it was in it,
+thrown; no more than there is room for among those moving,
++moving_most, the rest one puff of dust as big as it, (:dusted), never
+made only to be thinned, (wreck-thin); or no more than few, spread
+through it, the rest gone, its dust the caller's, (wreck-crushed)
+```
+
+### wreck-tree-rest
+
+```code
+(wreck-tree-rest this thing rec)
+
+a section or leaf come to rest: its leaves placed where it lies, among
+the rubble's buffers, each key's in parts of +rubble_most at most, each
+part (floats mesh dirty box), its box grown round each come to it,
+never shrunk, (:draws)
+```
+
+### wreck-turn
+
+```code
+(wreck-turn dims dv) -> doubles
+
+the spin a push of dv gives a part of a size: struck at a place on it,
+off its middle, it turns about the cross of the two, the faster the
+smaller it is
+```
+
+### wreck-unhold
+
+```code
+(wreck-unhold this thing rec)
+
+a thing no longer in its cell, of its walls or floors, the cells lost
+kept, (mass ps), or (mass :all) of a mass whole, for what stood on
+them to be looked at, (wreck-carrying)
+```
+
+### wreck-unlink
+
+```code
+(wreck-unlink this thing [by])
+
+rubble no longer on what held it, each of those told so, but for any
+of by, what holds it now: a list of what lies on a thing is of what
+does, not of all that ever did
+```
+
+### wreck-unrubble
+
+```code
+(wreck-unrubble this rec)
+
+a thing no longer among the rubble at rest: its places in the
+rubble's buffers hidden
+```
+
+### wreck-wake
+
+```code
+(wreck-wake this thing rec vel [turn])
+
+a thing awake and falling, given a velocity, and a spin if said, else
+none, gravity and what it meets to turn it
+```
+
+### wreck-wall-bay
+
+```code
+(wreck-wall-bay ni nj k) -> c
+
+the bay square of a storey's floor at the foot of wall cell k, the
+walls round a mass's faces as (:live) makes them: along z1 from
+x0, down x1 from z1, back along z0 from x1, up x0 from z0
+```
+
+### wreck-walled
+
+```code
+(wreck-walled this ni nj) -> (c ...)
+
+the bay square at the foot of each wall cell of a ring, (wreck-wall-bay),
+made once for masses so many bays each way
+```
+
+### wreck-way
+
+```code
+(wreck-way alo ahi blo bhi close way depth) -> (way depth)
+
+the way two that meet are pushed apart, from a to b, and how far, their
+boxes square to the world from lo to hi, close how a moves to b: the
+way the least they are in each other says, of the 15 that could part
+two boxes, unless it leans more than +up_way from up or down, they
+close more up and down than across, and they are in each other up and
+down less than +up_bias times as far, then up or down, the one higher
+up, so one that lands on another is held up by it, not, sunk in more
+than it overlaps across, pushed out across and slid down past it, nor
+kicked further in by a way through the two; two sliding together
+across, flat on the ground, pushed apart across. Shoved up or down
+no further a step than the least they are in each other, nor than
++up_most, so one deep in another rises out of it, not pops out
+```
+
+### wreck-weak
+
+```code
+(wreck-weak this mass) -> (j [(dx dz)])
+
+the lowest storey of a mass whose wall ring cannot carry what stands
+over it, of its own storeys and those of a mass on it, the mass's
+floors if none: too little of it stands, +carry_share and
++load_storey more for each storey over it, or what stands is off to
+one side, its middle further than +load_off of half the ring's width
+from the ring's; and the way the ring's middle is off it, to tip what
+falls: kept till what stands changes, (wreck-stands)
+```
+
+### wreck-went
+
+```code
+(wreck-went this thing)
+
+a still thing that holds nothing now, what lay on it kept to fall or
+be asked again, (wreck-islands)
+```
+
+### wreck-whole-key
+
+```code
+(wreck-whole-key b n) -> num
+
+building n of block b as what rubble lies on, (wreck-fixed-key)
+```
+
+### wreck-whole-stand
+
+```code
+(wreck-whole-stand this det mass j id ps rung [box])
+
+sections ps of a mass standing whole, one thing in all their cells:
+rung 6 the mass, j -1, 7 storey j, 8 a patch of it; its box round
+them, (wreck-box), if not given; none if ps is empty
 ```
 
 ### write-nums

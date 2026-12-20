@@ -75,13 +75,13 @@
 	;as it sees that, before its next mesh, and says nothing, so it does
 	;not draw into a frame that is no longer its own. A child has one strip
 	;at a time, so all that can come to its mailbox meanwhile is that
-	(bind '(key reply ask pixels_key fill_argb width height y y1 cull vfile_length pfile_length draws)
+	(bind '(key reply ask pixels_key fill_argb width height y y1 cull vfile_length pfile_length draws carried)
 		(getf-> msg +job_key +job_reply +strip_ask +strip_shared +strip_fill +strip_width +strip_height
-			+strip_y +strip_y1 +strip_cull +strip_vfile_length +strip_pfile_length +strip_draws))
-	(defq at (+ +strip_files vfile_length pfile_length)
+			+strip_y +strip_y1 +strip_cull +strip_vfile_length +strip_pfile_length +strip_draws +strip_carried))
+	(defq carry (+ +strip_files vfile_length pfile_length) at (+ carry carried) was :nil
 		;the pair of the strip, what a draw with none of its own is drawn with
 		usual (pipeline-of (slice msg +strip_files (+ +strip_files vfile_length))
-			(slice msg (+ +strip_files vfile_length) at))
+			(slice msg (+ +strip_files vfile_length) carry))
 		pixmap (pixmap-attach held width height pixels_key)
 		depth (and pixmap (> y1 y) (shader-vp-depth width (- y1 y)))
 		gone (mail-poll (list main)))
@@ -91,13 +91,18 @@
 	(and depth (not gone) (>= fill_argb 0) (pixmap-clear pixmap fill_argb 0 y width (- y1 y)))
 	(times draws
 		(setq gone (or gone (mail-poll (list main))))
-		(bind '(id inst vlen plen dy dy1 tlen slen ilen dcull) (getf-> (slice msg at (+ at +strip_draw_size))
+		(bind '(id inst vlen plen dy dy1 tlen slen ilen iat dcull same) (getf-> (slice msg at (+ at +strip_draw_size))
 				+strip_draw_mesh +strip_draw_inst +strip_draw_vblock_length +strip_draw_pblock_length
 				+strip_draw_y +strip_draw_y1 +strip_draw_tfiles_length +strip_draw_sfiles_length +strip_draw_ilength
-				+strip_draw_cull))
+				+strip_draw_iat +strip_draw_cull +strip_draw_same))
 		;a mesh that is on none of the rows of this strip is not drawn,
 		;and not asked for till it is. A strip of no rows asks for them all
-		(defq blocks (+ at +strip_draw_blocks) insts (+ blocks vlen plen) tfiles (+ insts ilen) sfiles (+ tfiles tlen)
+		(defq blocks (+ at +strip_draw_blocks) next (+ blocks vlen plen tlen slen))
+		;all of it the draw before's but the mesh and the instances, or kept
+		;for the next
+		(if (= same 1) (bind '(blocks vlen plen dy dy1 tlen slen dcull) was)
+			(setq was (list blocks vlen plen dy dy1 tlen slen dcull)))
+		(defq tfiles (+ blocks vlen plen) sfiles (+ tfiles tlen) insts (+ carry iat)
 			verts (and (not gone) (or (= y1 y) (and (< dy y1) (> dy1 y))) (mesh id ask main)))
 		(if (eql verts :gone) (setq gone :t verts :nil))
 		(when (and depth verts (not gone))
@@ -107,7 +112,7 @@
 			;all, made the once and kept as a mesh is
 			;or the instances the draw carries itself, this frame's
 			(cond
-				((> ilen 0) (setq verts (shader-instance-expand vertex verts (push (floats) (slice msg insts tfiles)))))
+				((> ilen 0) (setq verts (shader-instance-expand vertex verts (push (floats) (slice msg insts (+ insts ilen))))))
 				((>= inst 0)
 				(defq key (cat (str id) " " (str inst)))
 				(unless (defq all (. meshes :find key))
@@ -122,13 +127,13 @@
 				;the inputs of the pixel shader, and each of its textures
 				;under its name, the picture it was named as. One that is
 				;not named, or can not be found, is no picture
-				(cat (shader-unpack pixel (slice msg (+ blocks vlen) insts))
+				(cat (shader-unpack pixel (slice msg (+ blocks vlen) tfiles))
 					(map (lambda ((name) named) (list name (picture named)))
 						(shader-textures pixel)
 						(split (slice msg tfiles sfiles) "\n")))
 				;its own cull, or the strip's
 				(elem-get '(:nil :t :front) (if (= dcull 255) cull dcull)) 3 0 y width y1 y)))
-		(setq at (+ sfiles slen)))
+		(setq at next))
 	(sweep)
 	(unless gone
 		(mail-send reply (setf-> (str-alloc +strip_reply_size)

@@ -1,0 +1,144 @@
+(report-header "What can be wrecked: a tower of an app's own, of plain boxes on flat ground")
+
+;nothing here is Armour's: a tower of one mass, 3 bays by 2 and 6 storeys,
+;each bay of wall two leaves, side by side, each bay square of floor one,
+;its tree made by hand, (wreck-tree), and a class over Wreck that says only
+;how the mass is cut
+(import "lib/wreck/tree.inc")
+(import "lib/wreck/wreck.inc")
+
+(defq +wt_bay +double_4 +wt_high +double_3 +wt_thick (n2d 0.3) +wt_dt (/ +double_1 (n2d 60))
+	wt_ni 3 wt_nj 2 wt_floors 6 wt_perim 10 wt_n 6 wt_id +double_7
+	wt_x (* (n2d wt_ni) +wt_bay) wt_z (* (n2d wt_nj) +wt_bay) wt_y (* (n2d wt_floors) +wt_high)
+	wt_mass (list +double_0 +double_0 wt_x wt_z +double_0 wt_y +double_1 wt_id)
+	;how far off the ground goes, where a shot comes from, how far it goes
+	;and how high it is to miss
+	+wt_out (n2d 60) +wt_off (n2d 30) +wt_far (n2d 100) +wt_over (n2d 40))
+
+(defun wt-leaf (name lo hi)
+	; (wt-leaf name lo hi) -> node
+	(list name '() 0 lo hi '() '() (list "box" (wreck-inst lo (quat-unity) (nums-sub hi lo) +double_1 wt_id lo
+		+double_0 +double_0 +double_0 +double_0))))
+
+(defun wt-section (name lo hi leaves)
+	; (wt-section name lo hi leaves) -> node
+	;none of its leaves hides a face of another
+	(list name '() 0 lo hi leaves '() (map (lambda (&) (nums -1 -1 -1 -1 -1 -1)) leaves)))
+
+(defun wt-walls (j)
+	; (wt-walls j) -> (node ...)
+	;storey j's bays of wall, round it as (:live) has them: along the far
+	;z from x 0, down the far x, back along z 0 and up x 0
+	(defq y0 (* (n2d j) +wt_high) y1 (+ y0 +wt_high))
+	(map! (lambda ()
+			(defq c (!))
+			(bind '(x0 z0 x1 z1) (cond
+				((< c 3) (list (n2d c) wt_z (n2d (inc c)) :nil))
+				((< c 5) (list wt_x (n2d (- 4 c)) :nil (n2d (- 5 c))))
+				((< c 8) (list (n2d (- 7 c)) +wt_thick (n2d (- 8 c)) :nil))
+				(:t (list +wt_thick (n2d (- c 8)) :nil (n2d (- c 7))))))
+			(cond
+				;along x, its leaves one after the other along it
+				((not z1)
+					(defq a (* x0 +wt_bay) b (* x1 +wt_bay) m (* (+ a b) +double_1/2) zb (- z0 +wt_thick))
+					(wt-section :wall (doubles a y0 zb) (doubles b y1 z0)
+						(list (wt-leaf :brick (doubles a y0 zb) (doubles m y1 z0)) (wt-leaf :brick (doubles m y0 zb) (doubles b y1 z0)))))
+				(:t (defq a (* z0 +wt_bay) b (* z1 +wt_bay) m (* (+ a b) +double_1/2) xb (- x0 +wt_thick))
+					(wt-section :wall (doubles xb y0 a) (doubles x0 y1 b)
+						(list (wt-leaf :brick (doubles xb y0 a) (doubles x0 y1 m)) (wt-leaf :brick (doubles xb y0 m) (doubles x0 y1 b)))))))
+		'() 0 wt_perim))
+
+(defun wt-bays (j)
+	; (wt-bays j) -> (node ...)
+	;storey j's floor over it, a bay square each
+	(defq y1 (* (n2d (inc j)) +wt_high) y0 (- y1 +wt_thick))
+	(map! (lambda ()
+			(defq a (* (n2d (% (!) wt_ni)) +wt_bay) b (* (n2d (/ (!) wt_ni)) +wt_bay)
+				lo (doubles a y0 b) hi (doubles (+ a +wt_bay) y1 (+ b +wt_bay)))
+			(wt-section :floor lo hi (list (wt-leaf :slab lo hi))))
+		'() 0 wt_n))
+
+(defun wt-tree ()
+	; (wt-tree) -> (keys names sheets masses snames)
+	(bind '(keys names masses snames) (wreck-tree
+		(list (list :mass '() 0 :nil :nil (map! (# (list :storey '() 0 :nil :nil (cat (wt-walls (!)) (wt-bays (!))))) '() 0 wt_floors)))
+		(list (list wt_floors wt_perim wt_n))))
+	;not seen far off as anything of its own
+	(each (# (push %0 (floats))) masses)
+	(list keys names '() masses snames))
+
+(defclass Wt-wreck () (Wreck :nil '() 10000000)
+	(def this :kind_plain +double_1)
+	(defmethod :live (m)
+		(list wt_floors wt_perim '()
+			(map! (lambda ()
+					(defq c (% (!) wt_n) j (/ (!) wt_n) a (* (n2d (% c wt_ni)) +wt_bay) b (* (n2d (/ c wt_ni)) +wt_bay))
+					(list (doubles (+ a +double_2) (- (* (n2d (inc j)) +wt_high) (* +wt_thick +double_1/2)) (+ b +double_2))
+						(doubles +wt_bay +wt_thick +wt_bay) (doubles a b)))
+				'() 0 (* wt_floors wt_n))
+			wt_ni wt_nj))
+	;a tile of flat ground under it and round it, the once
+	(defmethod :land (x0 z0 x1 z1)
+		(unless (get :landed this)
+			(def this :landed :t)
+			(wreck-tile this (neg +wt_out) (neg +wt_out) +wt_out +wt_out +double_0))))
+
+(defq wt_now +double_0)
+(defun wt-run (wreck n)
+	; (wt-run wreck n)
+	(times n
+		(. wreck :step +wt_dt (setq wt_now (+ wt_now +wt_dt)))
+		(. wreck :batches)))
+
+(defun wt-standing (wreck)
+	; (wt-standing wreck) -> num
+	;how many of its things stand in their cells still
+	(length (filter (# (and %0 (elem-get %0 +rec_mass) (find (elem-get %0 +rec_state) '(:still :shake :falling)))) (get :recs wreck))))
+
+(defun wt-there (wreck)
+	; (wt-there wreck) -> (thing ...)
+	;the things of it not gone
+	(defq out (list))
+	(each (# (and %0 (nql (elem-get %0 +rec_state) :gone) (push out (!)))) (get :recs wreck))
+	out)
+
+;the tree made flat
+(defq wt_tree (wt-tree))
+(bind '(keys names & masses snames) wt_tree)
+(assert-list-eq "a tree made flat has each shape once" '("box") keys)
+(assert-list-eq "and each name of a leaf once" '(:brick :slab) names)
+(assert-list-eq "and of a section" '(:wall :floor) snames)
+(bind '(bufs hidden secs & lohi boxes lkeys lplaces far) (first masses))
+(assert-eq "its sections are all there" (* wt_floors (+ wt_perim wt_n) +parts_sec) (length secs))
+(assert-eq "its leaves have an instance each" (* wt_floors (+ (* wt_perim 2) wt_n) +leaf_inst) (length (first bufs)))
+(assert-eq "and a box each" (* wt_floors (+ (* wt_perim 2) wt_n) 6) (length boxes))
+
+;a tower left alone stands, one thing
+(defq wt_one (Wt-wreck))
+(. wt_one :make-tree (list wt_mass) wt_tree)
+(assert-true "a tower made live is" (. wt_one :live? wt_id))
+(assert-true "and no other" (not (. wt_one :live? +double_8)))
+(assert-eq "it is one thing till it is shot" 1 (wt-standing wt_one))
+(wt-run wt_one 60)
+(assert-eq "left alone it stands" 1 (wt-standing wt_one))
+(defq wt_hit (. wt_one :aim (doubles +double_6 +double_4 (neg +wt_off)) (doubles +double_0 +double_0 +double_1) +wt_far))
+(assert-true "a shot at it hits its wall" (and wt_hit (< (abs (- (first wt_hit) +wt_off)) +double_1/2)))
+(assert-true "a shot over it does not"
+	(not (. wt_one :aim (doubles +double_6 +wt_over (neg +wt_off)) (doubles +double_0 +double_0 +double_1) +wt_far)))
+
+;a blast at one corner of its top opens it and leaves the rest standing
+(assert-true "a blast breaks some of it" (> (. wt_one :blast (doubles +double_0 (- wt_y +double_1) +double_0)) 0))
+(wt-run wt_one 300)
+(assert-true "the rest of it stands" (> (wt-standing wt_one) 1))
+(assert-true "what stood under it still does" (. wt_one :crash (doubles wt_x +double_1 wt_z) +double_1))
+
+;its ground storey shot away all round, what stood on it comes down
+(each (lambda ((x z)) (. wt_one :blast (doubles (n2d x) +double_1 (n2d z))) (wt-run wt_one 10))
+	'((0 0) (6 0) (12 0) (12 4) (12 8) (6 8) (0 8) (0 4) (4 4) (8 4) (0 0) (6 0) (12 0) (12 8) (6 8) (0 8)))
+(wt-run wt_one 1200)
+(assert-eq "with its ground storey gone none of it stands" 0 (wt-standing wt_one))
+(defq wt_mover (. (get :world wt_one) :mover) wt_at (map (# (cat (. wt_mover :place %0))) (wt-there wt_one)))
+(assert-true "there is rubble" (nempty? wt_at))
+(assert-true "none of it hangs in the air" (every (# (< (second %0) +wt_high)) wt_at))
+(assert-true "nor is under the ground" (every (# (> (second %0) +double_-1)) wt_at))
+(assert-eq "and none of it moves" 0 (length (get :moving wt_one)))

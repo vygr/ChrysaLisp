@@ -726,7 +726,7 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	the rest cheaply: Armour's narrow phase of touching boxes, hulls and
 	tipping, 2026-12-18, looked truer and took a shot from 60 frames a
 	second to 28, more awake for longer; it went back to its rules.
-	Its rigging, `wreck.inc`, holds what stands as built by cells of a
+	Its rigging, the library `lib/wreck/`, `docs/lisp/wreck.md`, holds what stands as built by cells of a
 	mass, not boxes: a wall on the wall under it, a floor on its walls and
 	carrying nothing, the weakest storey of a mass dropping all over it at
 	once, as one thing, an island, no body of the world, its meshes kept

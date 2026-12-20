@@ -139,6 +139,24 @@
 		(list "leaning, its shadow's way in" sm_lean (sm-box 30 -40 -1 32 -38 1) :t)
 		(list "leaning, across past the edge" sm_lean (sm-box -1 -1 60 1 1 70) :nil)))
 
+;boxes at random, against the eight corners of each through the lens: in
+;it unless all of them are past the one side
+(defun sm-rand (most) (- (/ (n2d (random 200001)) (/ (const (n2d 100000)) most)) most))
+(defq sm_wrong 0 sm_in 0 sm_wide (const (n2d 150)))
+(times 500
+	(defq lo (doubles (sm-rand sm_wide) (sm-rand sm_wide) (sm-rand sm_wide))
+		hi (nums-add lo (doubles (+ (sm-rand +double_9) +double_10) (+ (sm-rand +double_9) +double_10) (+ (sm-rand +double_9) +double_10)))
+		ends (list lo hi) at (map (lambda ((x y z)) (mat4x4-vec4-mul sm_lean (doubles (first (elem-get ends x)) (second (elem-get ends y)) (third (elem-get ends z)) +double_1)))
+			'((0 0 0) (1 0 0) (0 1 0) (1 1 0) (0 0 1) (1 0 1) (0 1 1) (1 1 1)))
+		by_hand (if (every (lambda (i least) (and (some (# (>= (elem-get %0 i) least)) at) (some (# (<= (elem-get %0 i) +double_1)) at)))
+			'(0 1 2) (list +double_-1 +double_-1 +double_0)) :t)
+		got (sun-box? sm_lean lo hi))
+	(if got (++ sm_in))
+	(unless (eql got by_hand) (++ sm_wrong)))
+(assert-eq "500 boxes at random, as by their corners" 0 sm_wrong)
+(assert-true "some in it and some not" (< 0 sm_in 500))
+(assert-error "a lens cut short" (sun-box? (doubles +double_1) (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)) {(sun-box? lens lo hi) wrong_types})
+
 (cond
 	((not (canvas-shared 4 4 1)) (test-skip "the sun's map" "this host has no shared memory"))
 	((= (gpu-format) 0)

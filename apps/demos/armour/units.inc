@@ -269,12 +269,14 @@
 				(second made))
 			(def this :next (+ next (* (length (second made)) +tank_phases))))
 		(def this :count (inc (get :count this)))
-		;its paints and how its beacon stands its own, whatever its seed
+		;its paints and how its beacon stands its own, whatever its seed;
+		;its :leader its squad's first, the first's own :nil, as of one of no
+		;squad: one that held itself would never be let go of
 		;never just where another is, two such have no way on the flat to be
 		;pushed apart
 		(defq aside (* (n2d (% (get :count this) 64)) +unit_aside)
 			unit (Unit kind (third got) (+ x aside) (+ z aside) yaw (+ (* seed 1000) (get :count this)) (if (eql kind :tank) 3 design) world squad))
-		(def unit :first_id (elem-get got 3) :boxes (last got) :leader (if squad (ifn (first (defq mates (filter (# (eql (get :squad %0) squad)) all))) unit))
+		(def unit :first_id (elem-get got 3) :boxes (last got) :leader (if squad (first (defq mates (filter (# (eql (get :squad %0) squad)) all))))
 			;which of its squad it is, the first number none has
 			:slot (if squad (some (lambda (n) (unless (some (# (if (eql (get :slot %0) n) :t)) mates) n)) '(0 1 2 3 4))))
 		;a squad's all the one colour, the next squad's the next
@@ -294,8 +296,8 @@
 		(. world :remove (get :thing unit))
 		(def this :all (setq all (filter (# (nql %0 unit)) all)))
 		(when (defq squad (get :squad unit))
-			(defq mates (filter (# (eql (get :squad %0) squad)) all))
-			(each (# (if (eql (get :leader %0) unit) (def %0 :leader (first mates)))) mates))
+			(defq mates (filter (# (eql (get :squad %0) squad)) all) first_of (first mates))
+			(each (# (if (eql (get :leader %0) unit) (def %0 :leader (if (nql %0 first_of) first_of)))) mates))
 		this)
 
 	(defmethod :aim (from way far &optional but)

@@ -6,6 +6,9 @@
 ;last asked of, ways.inc, and answers each job with the places to turn at
 
 (defun main ()
+	;in the band after the apps', as child.lisp: a way asked for is some
+	;frames off being walked, the app's frames on its node are not
+	(task-band :background)
 	(defq seed :nil plan :nil ways :nil broken '())
 	;with nothing asked for 10 s it goes, and is started again as more is
 	(job-child 10000000 (lambda (msg mbox)

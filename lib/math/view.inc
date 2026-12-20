@@ -28,17 +28,11 @@
 		(list (list spread_x right) (list spread_x (nums-scale right +double_-1))
 			(list spread_y up) (list spread_y (nums-scale up +double_-1)))))
 
-(defun view-box? (sides eye lo hi)
-	; (view-box? sides eye lo hi) -> :t | :nil
-	;is any of a box seen, its least and most corners, lo and hi: for each
-	;side its corner furthest into the view, inside that side, else none of
-	;it is
-	(bind '(lx ly lz) (nums-sub lo eye))
-	(bind '(hx hy hz) (nums-sub hi eye))
-	(every (lambda ((sx sy sz))
-			(>= (+ (* sx (if (> sx +double_0) hx lx)) (* sy (if (> sy +double_0) hy ly))
-				(* sz (if (> sz +double_0) hz lz))) +double_0))
-		sides))
+(ffi "lib/math/view_box" view-box?)
+; (view-box? sides eye lo hi) -> :t | :nil
+;is any of a box seen, its least and most corners, lo and hi: for each
+;side its corner furthest into the view, inside that side, else none of
+;it is. In VP, lib/math/lisp.vp
 
 (defun view-way? (sides way radius)
 	; (view-way? sides way radius) -> :t | :nil

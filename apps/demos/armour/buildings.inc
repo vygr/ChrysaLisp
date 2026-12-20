@@ -32,6 +32,7 @@
 (import "./city.inc")
 (import "lib/collections/tree.inc")
 (import "lib/math/quaternion.inc")
+(import "lib/wreck/tree.inc")
 
 ;the facades' kinds, as building_lit.shader knows them, and the roofs';
 ;each kind's storey and the width of its bays it is cut to near, in
@@ -65,11 +66,8 @@
 (defq *plan_making* :nil *far_mark* +double_0 *live_cut* :nil *leaf_box* :nil *leaf_face* :nil *parts_making* :nil *parts_loose* :nil)
 ;the library of leaves, leaves.inc: its shapes made, by their keys, a
 ;wall's face of unit size it makes them on, (face-of), and if set each
-;leaf made checked against its instance, (count most) off; the
-;numbers of an instance; of a tree sent, (parts-tree), how many names a
-;leaf may have, its key's step past them, where an instance is in its
-;key's buffer, its key's step past it, and the numbers of a section
-(defq *leaf_shapes* (Fmap 101) *leaf_proof* :nil *parts_box* :nil +leaf_inst 20 +parts_names 256 +parts_at 0x100000000 +parts_sec 5
+;leaf made checked against its instance, (count most) off
+(defq *leaf_shapes* (Fmap 101) *leaf_proof* :nil *parts_box* :nil
 	*leaf_frame* (list +double_0 +double_0 +double_1 +double_0 +double_0 +double_1 +double_1))
 
 ;module
@@ -306,7 +304,7 @@
 ;out of its wall and past a corner, so no face of it is in a wall's
 (defq +band (n2d 0.15) +band_out (n2d 0.12) +cornice_high (n2d 0.7) +cornice_out (n2d 0.4)
 	+plinth_high (n2d 1.2) +plinth_out (n2d 0.15) +parapet (n2d 0.3) +fin (n2d 0.15) +fin_out (n2d 0.5)
-	+balcony_out (n2d 1.3) +balcony_slab (n2d 0.15) +railing (n2d 1.0) +eaves (n2d 0.5) +pitch (n2d 0.18)
+	+balcony_out (n2d 1.3) +balcony_slab (n2d 0.15) +railing (n2d 1.0) +sheet_thick (n2d 0.05) +eaves (n2d 0.5) +pitch (n2d 0.18)
 	+post (n2d 0.4) +lift_high (n2d 3.5) +plant_room (n2d 10) +mast_least (n2d 12) +mast_more (n2d 24)
 	+parapet_tower (n2d 1.5) +parapet_wall (n2d 0.9) +parapet_flats (n2d 0.6) +brick_cornice (n2d 0.9)
 	+stub (n2d 0.35) +stub_proud (n2d 0.05)
@@ -577,14 +575,16 @@
 											(doubles (+ px1 ox) (+ yt +railing) (+ pz1 oz)) (doubles (+ px0 ox) (+ yt +railing) (+ pz0 oz)))
 										(doubles nx +double_0 nz) (if (= nz +double_0) 1 2) +kind_rail id)
 									;its two sides, from the wall out to its front, seen
-									;from without and within
-									(defq along (vec-norm (doubles (- px1 px0) +double_0 (- pz1 pz0))) back (doubles (neg (first along)) +double_0 (neg (third along))))
-									(each (lambda ((qx qz))
-											(defq w0 (doubles qx yt qz) w1 (doubles (+ qx ox) yt (+ qz oz))
-												w2 (doubles (+ qx ox) (+ yt +railing) (+ qz oz)) w3 (doubles qx (+ yt +railing) qz))
-											(trim-face s (list w0 w1 w2 w3) along (if (= nz +double_0) 2 1) +kind_rail id)
-											(trim-face s (list w0 w1 w2 w3) back (if (= nz +double_0) 2 1) +kind_rail id))
-										(list (list px0 pz0) (list px1 pz1)))))
+									;from without and within: as a leaf one sheet, behind
+									;the side seen from without, out to the front's back
+									(defq along (vec-norm (doubles (- px1 px0) +double_0 (- pz1 pz0))) back (nums-scale along +double_-1)
+										out (if *leaf_face* (- +balcony_out +sheet_thick) +balcony_out) sx (* nx out) sz (* nz out))
+									(each (lambda ((qx qz without within))
+											(defq side (list (doubles qx yt qz) (doubles (+ qx sx) yt (+ qz sz))
+												(doubles (+ qx sx) (+ yt +railing) (+ qz sz)) (doubles qx (+ yt +railing) qz)))
+											(trim-face s side without (if (= nz +double_0) 2 1) +kind_rail id)
+											(unless *leaf_face* (trim-face s side within (if (= nz +double_0) 2 1) +kind_rail id)))
+										(list (list px0 pz0 back along) (list px1 pz1 along back)))))
 							'() 0 (* bays (dec floors)))))
 				faces)
 			(unless capped (trim-parapet s x0 z0 x1 z1 y1 +parapet_flats id)))
@@ -926,5 +926,5 @@
 (export-symbols '(city-parcels city-masses city-buildings city-buildings-box box-plinth
 	facade box-roof box-details wall-furniture storey-of base-of foot-of mass-top city-live
 	parts-building parts-node parts-meet live-frame parts-ids parts-tree parts-tree-str
-	parts-kept parts-leaves leaf-shape leaf-expand leaf-inst leaf-hide))
+	parts-kept parts-leaves leaf-shape leaf-expand))
 (env-pop)

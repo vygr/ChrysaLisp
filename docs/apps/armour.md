@@ -99,8 +99,12 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   drawing them nowhere, so a shape is one mesh whichever faces each piece
   shows: some 8 draws a block near the walker where with a mesh for each set of
   faces there were 72, and 12 a broken tower's where there were 44. A broken
-  building is drawn of its pieces as they stand however far off, only those
-  still there given the GPU, `(wreck-drawn)`; a floor's bay squares, four
+  building near the walker is drawn of its pieces as they stand, only those
+  still there given the GPU, `(wreck-drawn)`; past where its pieces are thin,
+  and always in the wide map of the light, it is a box a wall section and a
+  box a bay square of floor that stand, `(parts-far)`, those of each 128 m
+  square of the city one draw, `(wreck-cell)`, as a building whole far off is
+  its boxes; a floor's bay squares, four
   pieces each, of each storey as few boxes as cover the slabs of those that
   stand, `(wreck-floor)`, made again only as one of them goes, so a whole floor
   is one box and a blasted one has its holes where its pieces were. The tallest
@@ -109,7 +113,8 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   are drawn in full a mass's pieces thin both ways, under half a metre in their
   middle size, frames, bars, sills and bands, shrink to nothing,
   `(wreck-morph)` and `live.shader`'s `(leaf-morphed)`. A building is one
-  object till it is shot, then its sub-objects, `wreck.inc`: its masses, a mass
+  object till it is shot, then its sub-objects, the library `lib/wreck/`,
+  `docs/lisp/wreck.md`, told of the city by `city_wreck.inc`: its masses, a mass
   hit its storeys, a storey hit its big patches, its sections some 24 m square
   together, those the blast reaches small ones, 8 m, a small patch hit its
   sections, `(wreck-parts)`, and a section broken its pieces, each a body of
@@ -316,9 +321,11 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   across round it, some 3 cm a pixel, so the shade in a window's reveal a
   few cm deep is right; each of the objects and the boxes round them, eased
   to the coarser at its edge, each read as a soft box of three pixels.
-  Drawn every frame, by the light's way held still till it has turned
-  some 0.0005 radians, so no face in view shimmers as the light turns,
-  the shade moving on in small steps. A map is given only what is in it,
+  The close one is drawn every frame, the near one every other and the wide
+  one every fourth, each read by the view it was last drawn by, so what
+  stands has its shade exactly where it is, `(sun-passes)`; by the light's
+  way held still till it has turned some 0.0005 radians, so no face in view
+  shimmers as the light turns, the shade moving on in small steps. A map is given only what is in it,
   `(sun-box?)`: the tiles, the blocks near, and what is broken, each of
   its batches with the box it is all in, `(. wreck :batches)`, a mass's
   standing round it and out as far as its balconies, a buffer of rubble
@@ -524,8 +531,9 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   those in view never nearer, `(. wreck :effects)`, so a slow machine keeps the
   battle with less to see of it; the rung shown on the status line, the numbers
   to be tuned. A ladder takes some seconds to move and a tower is down by then,
-  so as things fall and a frame runs over 22 ms it has fewer sub-frames at once,
-  as many less as would have kept it to that, `(smooth-fit)`, and one more each
+  so as things fall and the GPU takes over 15 ms for a frame it has fewer
+  sub-frames at once, as many less as would have kept it to that,
+  `(smooth-fit)`, and one more each
   half a second as there is room for it or all is still again, the ladder held
   meanwhile unless the frames are slow even so.
 

@@ -46,6 +46,8 @@ it has one, is named at the end of its section.
 
 *	[Physics Worlds, Movers and Collision](#physics-worlds-movers-and-collision)
 
+*	[What Can Be Wrecked](#what-can-be-wrecked)
+
 *	[Navigation, Routes and Paths](#navigation-routes-and-paths)
 
 *	[Motion: Animated Vector Scenes](#motion-animated-vector-scenes)
@@ -1560,6 +1562,11 @@ matrices, and more vector helpers.
 
 	*	`(quat-vec3-rot q v [out]) -> doubles`
 
+*	**`quat-place`**: Instances in a floats, as a GPU has them, each turned
+	and moved in place, a native.
+
+	*	`(quat-place insts stride p q) -> insts`
+
 *	**`quat-slerp` / `quat-toward` / `quat-angle`**: From one turn to another
 	along the shortest arc.
 
@@ -1897,6 +1904,35 @@ shoves, not a solver; what two things do as they meet is the app's.
 	*	`(. touches :update now keys [ways]) -> (key ...)`
 
 Detail: `docs/lisp/physics.md`, `docs/lisp/move.md`, `docs/lisp/collide.md`.
+
+## What Can Be Wrecked
+
+`lib/wreck/`: scenery shot down, a building or what is like one, whole till it
+is hit, then its parts, on a `Physics` world of its own, held up or not.
+
+*	**`Wreck`**: The class an app makes its own over, `lib/wreck/wreck.inc`,
+	giving `:live`, how a mass is cut, and its ground, `:height` `:land`.
+
+	*	`(Wreck render box_files ids [vertex shape]) -> wreck`
+
+	*	`(. wreck :whole id b n masses)` `(. wreck :make-tree masses tree)`
+
+	*	`(. wreck :aim from way far [past]) -> :nil | (along whole)`
+
+	*	`(. wreck :blast at [far]) -> broke`
+
+	*	`(. wreck :step dt now)` `(. wreck :batches)`
+
+	*	`(. wreck :draws vals pvals pics files box_files [seen wide]) -> draws`
+
+*	**`wreck-tree`**: An app's tree of parts made flat, to keep or to send,
+	its leaves instances of shapes, `lib/wreck/tree.inc`.
+
+	*	`(wreck-tree nodes sizes) -> (keys names masses snames)`
+
+	*	`(wreck-inst at turn size kind id start u0 v0 ci cj) -> doubles`
+
+Detail: `docs/lisp/wreck.md`.
 
 ## Bones and Walks
 

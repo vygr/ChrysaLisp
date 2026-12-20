@@ -82,8 +82,9 @@
 
 (defq +timer_rate (/ 1000000 60) +three_fifths (n2d 0.6)
 	;how many times what this task took over a frame till the next, so it
-	;has a quarter of its node at most, half when the GPU draws the frames
-	+pace 4 +pace_gpu 2
+	;has a quarter of its node at most, all it needs when the GPU draws the
+	;frames, the GUI's and the GPU's child's turns the ones it gives way for
+	+pace 4 +pace_gpu 1
 	;how high the frame is at a distance of 1, and how near and far it sees;
 	;where the trench fades into the dark, out to a quarter of the ring
 	+spread_y +double_1/2 +near +double_1 +far (n2d 16000)

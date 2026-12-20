@@ -52,11 +52,10 @@
 
 (defq +timer_rate (/ 1000000 60)
 	;how many times what this task took over a frame till the next, so it
-	;has a quarter of its node at most, the apps beside it the rest; half its
-	;node when the GPU draws the frames, what it takes is then all its own,
-	;building them, and under an emulator, all of it slower, the rate is not
-	;held down by it
-	+pace 4 +pace_gpu 2
+	;has a quarter of its node at most, the apps beside it the rest; all it
+	;needs when the GPU draws the frames, one drawn as the next is built,
+	;so the rate is not held down by what building one takes
+	+pace 4 +pace_gpu 1
 	;the grid, cells each way and how big a cell is, the GPU's, and the
 	;CPU's of cells twice as big over the same ground, for a host with no
 	;GPU: a quarter of the vertices, each of which is five samples of the

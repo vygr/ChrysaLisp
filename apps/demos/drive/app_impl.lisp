@@ -57,11 +57,10 @@
 
 (defq +timer_rate (/ 1000000 60)
 	;how many times what this task took over a frame till the next, so it
-	;has a quarter of its node at most, the apps beside it the rest; half its
-	;node when the GPU draws the frames, what it takes is then all its own,
-	;building them, and under an emulator, all of it slower, the rate is not
-	;held down by it
-	+pace 4 +pace_gpu 2
+	;has a quarter of its node at most, the apps beside it the rest; all it
+	;needs when the GPU draws the frames, one drawn as the next is built,
+	;so the rate is not held down by what building one takes
+	+pace 4 +pace_gpu 1
 	;how high the frame is at a distance of 1, its width of its shape, and
 	;how near and far it sees
 	+spread_y (n2d 0.42) +near +double_1 +far (n2d 9000)
@@ -2016,7 +2015,7 @@
 	;bigger, would leave what is past it to be seen through till a frame
 	(set-zoom (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	(new-canvas)
-	(show-canvas)
+	(if shown (show-canvas))
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(music-show)

@@ -165,7 +165,23 @@ Key points:
 *	A demo that waits on its frames, as a frame comes back, gives the
 	next no sooner than `(* frame_took (pace))`, its pace, never a
 	number: a fixed 4 held Drive and Flight to 30 a second on the x64
-	when the GPU drew them, its pace half, whatever their detail.
+	when the GPU drew them, its pace half, whatever their detail. Armour's
+	`+pace_gpu` is 1: the GPU draws one frame as the app makes the next, so
+	2 held it to 24 a second whose CPU took 20 ms (2026-12-20).
+
+*	Find what holds a frame back by turns: play it ten minutes, hold the
+	view, switch one part off or one change on for 3 seconds each, round
+	and round, and read each one's median. A ladder's rungs so too: in
+	Armour a sub-frame cost 0.2 ms and the light's maps 2.6, and both
+	ladders cut the others first. And time it late, not at the start: what
+	slowed it was all it had broken, at 2 minutes nothing to see.
+
+*	A hidden run's errors are in the output of `(rack-fresh)`, printed
+	before its `launch:` line; a filter or a `tail` of it hides them.
+
+*	In a module, `(env-push)` `(env-pop)`, a function is defined above what
+	calls it: one below is `symbol_not_bound` as it runs, and `forward`
+	does not say so.
 
 *	An app's `+config_version` is 100 or more: `(config-kept)`,
 	`lib/files/config.inc`, reads back no file older than `+config_since`,

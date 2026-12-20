@@ -42,6 +42,10 @@
 (defq ti_kept (list (list (list 0 1) '() '()))
 	ti_carried (list (list (list 0 (apply (const floats) (map (const n2f)
 		'(-0.5 0.5 1.0 0.0 0.0 0.5 0.5 0.0 1.0 0.0 0.0 -0.5 0.0 0.0 1.0)))) '() '()))
+	;two draws with the very same instances and one between with its own,
+	;each alike but for them: sent the once, and the rest of a draw not again
+	ti_two (apply (const floats) (map (const n2f) '(-0.5 0.5 1.0 0.0 0.0 0.5 0.5 0.0 1.0 0.0)))
+	ti_shared (map (# (list (list 0 %0) '() '())) (list ti_two (apply (const floats) (map (const n2f) '(0.0 -0.5 0.0 0.0 1.0))) ti_two))
 	ti_draws ti_kept)
 
 (defun ti-check (pixels how)
@@ -85,7 +89,8 @@
 (cond
 	((not (canvas-shared ti_size ti_size 1)) (test-skip "instances" "this host has no shared memory"))
 	(:t (ti-all ti_kept "")
-		(ti-all ti_carried ", carried by the draw")))
+		(ti-all ti_carried ", carried by the draw")
+		(ti-all ti_shared ", carried by two draws")))
 
 ;a draw an app packs itself, as a strip takes it, (id vblock pblock y y1
 ;pictures), drawn by its own :here_fn in this task: its row is where a

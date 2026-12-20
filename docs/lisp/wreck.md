@@ -1,0 +1,121 @@
+# What Can Be Wrecked
+
+`lib/wreck/` is scenery that can be shot down: a building, or anything made of
+storeys of walls and floors, one thing while it is whole, opened into its
+parts only where it is hit, and no more of it than the shots have reached.
+It stands on a `Physics` world of its own, `docs/lisp/physics.md`, and adds
+what that has nothing of: what holds what up, when a part falls, what it
+breaks into and when it may rest. Armour's city is made of it,
+`docs/apps/armour.md`, and a plain tower of nothing but boxes,
+`tests/wreck/test_wreck.lisp`, is the least an app has to give.
+
+`wreck.inc` is the class, `tree.inc` makes an app's tree of parts flat, to
+keep in a cache or send from a farm's child, and `format.inc` is the numbers
+they share.
+
+## A Tree of Parts
+
+An app makes its thing as a tree: the whole, of masses, each of storeys, each
+of sections, the bays of its walls then the bay squares of its floors, each of
+leaves, the pieces. A leaf is an instance of a shape, placed, turned and
+sized, so a thousand bricks are one mesh.
+
+```vdu
+(name verts hidden lo hi parts link bys)
+```
+
+*	`lo` and `hi` are a node's box, `parts` what it is of, and a leaf's `link`
+	is `(key inst)`, the key of its shape and its instance.
+
+*	`bys` is of a section: of each leaf, which other leaf hides each of its
+	six faces, -1 none. A face hidden is not drawn while the section stands.
+
+*	`(wreck-inst at turn size kind id start u0 v0 ci cj) -> doubles`, an
+	instance: where its corner is, its turn, its size, its kind and the number
+	of the thing it is of. The rest is for the app's own shaders.
+
+*	`(wreck-mask inst shown) -> doubles`, one hiding the faces not of the bits
+	of `shown`. Each face of a shape has a bit of its own in its vertices'
+	places, 1, 2, 4 and on, and the vertex shader draws one hidden nowhere: a
+	shape whose faces share a bit is lost whole as one of them is hidden.
+
+*	`(wreck-tree nodes sizes) -> (keys names masses snames)`, the masses made
+	flat, of each its `(floors perim n)`, how many storeys, and sections of
+	wall and of floor a storey. The app pushes on the end of each mass what it
+	is seen as far off, a floats of an instance a section, or an empty one.
+
+## The App's Own
+
+An app makes a class over `Wreck`, `(Wreck render box_files ids [vertex
+shape])`, and gives the methods its scenery needs. Only `:live` must be
+given. `:kind_plain` is the kind of a floor drawn as boxes.
+
+*	`(. wreck :live mass) -> (floors perim cells bays ni nj)`, how a mass is
+	cut: its storeys, the bays of wall round each, the cells of the walls,
+	the app's own, and the bay squares, each `(middle dims at)`, `ni` by `nj` a
+	storey, the roof last.
+
+*	`(. wreck :height x z) -> y` and `(. wreck :land x0 z0 x1 z1)`, the
+	ground: how high it is, and the tiles of a piece of it put in the world
+	the first time it is wanted, by `(wreck-tile)` and `(wreck-tiles)`.
+
+*	`(. wreck :foot x0 z0 x1 z1) -> y` and `(. wreck :top mass) -> y`, how low
+	and how high a mass whole reaches.
+
+*	`(. wreck :leafy? kind)`, `(. wreck :pole? kind)` and
+	`(. wreck :felled_kind kind)`, of trees and posts: what is green dust, what
+	is no tree, and what a piece turns to once it is down.
+
+A thing its class needs to be made with is made before the class: Armour's
+`City-wreck`, `city_wreck.inc`, is given the city's plan.
+
+## Wrecking It
+
+*	`(. wreck :whole id b n masses)`, one whole, fixed, that a shot meets;
+	`(. wreck :unwhole id [b n])` as it is let go of, or first hit.
+
+*	`(. wreck :make-tree masses tree)`, one hit made its parts, asleep where
+	they stand.
+
+*	`(. wreck :plant id parts)` and `(. wreck :fell at r [way blast])`, a tree
+	or a post, and those near a place felled.
+
+*	`(. wreck :aim from way far [past]) -> :nil | (along whole)`, what a shot
+	meets, and `(. wreck :crash at r)`, what a thing walking meets.
+
+*	`(. wreck :blast at [far]) -> broke`, and `(. wreck :crush at r)`, what is
+	underfoot.
+
+*	`(. wreck :step dt now)`, all that moves moved on, and what has lost what
+	held it let go.
+
+*	`(. wreck :dusted)`, `(. wreck :crashed)`, `(. wreck :swept)` and
+	`(. wreck :felled)`, what has happened since each was last asked, for the
+	app's dust, sounds and stumps. `(. wreck :kindle at r n)` and
+	`(. wreck :burning key)` are for its fires.
+
+## Drawing It
+
+`(. wreck :batches)` makes a frame's instances, a buffer made again only as
+what is in it changes, and `(. wreck :draws vals pvals pics files box_files
+[seen wide]) -> draws` gives them as draws of a render, those whose box
+`(seen lo hi)` says is in view; `wide` for a map of the light seen from far
+off.
+
+`(. wreck :sweep far)`, `(. wreck :effects shards near most)` and `(. wreck
+:tidy x z way spread)` say how much rubble is kept, how far off, and let go of
+the rest, out of view first.
+
+## What Holds It Up
+
+What stands as built is held by the cells of its mass, not by what its boxes
+touch: a wall by the wall under it, a floor by the walls at its edges, so far
+and no further. The weakest storey of a mass, too little of its walls left
+for what is over it, drops all of it at once, as one thing, an island, its
+meshes kept by the GPU and only drawn lower, crushed a storey at a time as it
+lands. Rubble is held by what is under its middle, and as that goes it falls.
+What lands hard breaks a rung down, and what comes to rest sleeps, and costs
+a step nothing.
+
+How far each of these goes was settled by shooting down set buildings and
+counting what hung, what looked wrong and what it cost, `docs/apps/armour.md`.

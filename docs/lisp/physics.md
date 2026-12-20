@@ -181,8 +181,9 @@ their kinds.
 
 A fixed thing is still: it is never due, so it never looks for what it
 meets, and what moves finds it. The still are in a grid of their own,
-filed only as one is made or let go of, so a step costs what moves, not
-how big the world is.
+filed only as more of them are made or moved than go with its wide ones,
+64, so a step costs what moves, not how big the world is, and a wreck that
+opens into dozens and looks about each does not file them all for each.
 
 ## Asleep
 
@@ -197,8 +198,8 @@ to what meets it, and two asleep never meet. What moves meets it, and
 looks find it. It is a part of a building till it is wanted, or rubble
 that has come to rest, woken as a blast reaches it. One gone to sleep is
 looked at by every thing due till enough have, then the grid of the still
-is filed again; one woken is passed over there and found where it is in
-the grid of what moves, so a few a step cost little.
+is filed again; one woken is passed over there and looked at as one just
+moved is, till the next step files what moves, so a few a step cost little.
 
 ## Looking
 

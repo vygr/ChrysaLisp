@@ -2,6 +2,7 @@
 (include "gui/path/class.inc")
 (include "class/lisp/class.inc")
 (include "class/doubles/class.inc")
+(include "class/floats/class.inc")
 (include "class/double/class.inc")
 
 ;an edge, as lib/math/polygon.inc has it, longs
@@ -2258,5 +2259,284 @@
 	(vp-cpy-rr this :r0)
 	(jump :lisp :repl_error `(,args "(vec-ritter points stride out)" +error_msg_wrong_types))
 	(signature '(:doubles :num :doubles))
+
+(def-func-end)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; is any of a box in a view, asked of every thing a frame may draw and of
+; every map of its light: (view-box?) of lib/math/view.inc, and (sun-box?)
+; of lib/gpu/sun.inc. Each sum in the order the Lisp they took over made
+; it, and a place that is not a number in no view
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun box-answer (this)
+	;the two ends of a box's test, seen and not, after this, its lisp
+	(vp-label 'seen)
+	(assign `((,this +lisp_sym_t)) '(:r1))
+	(class/obj/ref :r1 :r2)
+	(exit `(,this :r1))
+	(vp-ret)
+	(vp-label 'unseen)
+	(assign `((,this +lisp_sym_nil)) '(:r1))
+	(class/obj/ref :r1 :r2)
+	(exit `(,this :r1))
+	(vp-ret))
+
+(def-func (path-to-absolute "./view_box"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r9, :r13-:r14, :d0-:d13
+	;info
+	;(view-box? sides eye lo hi) -> :t | :nil
+	;is any of a box from lo to hi seen, not all of it out past any of the
+	;sides of a view, (view-sides): of each side the dot of it with the
+	;box's corner furthest into the view is 0 or more
+
+	(vp-rdef (this args sides eye lo hi iter end side) '(:r13 :r10 :r4 :r5 :r6 :r7 :r8 :r9 :r3))
+	(vp-ddef (lx ly lz hx hy hz sx sy sz tx ty tz zero))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 4)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) `(0 ,+ptr_size ,(* 2 +ptr_size) ,(* 3 +ptr_size)) `(,sides ,eye ,lo ,hi))
+	(each (# (doubles-vec %0 3 'error :r1)) (list eye lo hi))
+	(vp-simd vp-load-rcd `(,eye) '(0 8 16) `(,sx ,sy ,sz))
+	(vp-simd vp-load-rcd `(,lo) '(0 8 16) `(,lx ,ly ,lz))
+	(vp-simd vp-load-rcd `(,hi) '(0 8 16) `(,hx ,hy ,hz))
+	(vp-simd vp-sub-dd `(,sx ,sy ,sz) `(,lx ,ly ,lz))
+	(vp-simd vp-sub-dd `(,sx ,sy ,sz) `(,hx ,hy ,hz))
+	(vp-xor-rr iter iter)
+	(vp-cvt-rd iter zero)
+	(assign `((,sides +array_length) (,sides +array_begin)) `(,end ,iter))
+	(vp-shl-cr (log2 +ptr_size) end)
+	(vp-add-rr iter end)
+	(vpif `(,iter /= ,end))
+		(loop-start)
+			(assign `((,iter 0)) `(,side))
+			(vp-add-cr +ptr_size iter)
+			(doubles-vec side 3 'error :r2)
+			(vp-simd vp-load-rcd `(,side) '(0 8 16) `(,sx ,sy ,sz))
+			(vp-simd vp-cpy-dd `(,sx ,sy ,sz) `(,tx ,ty ,tz))
+			(vp-simd vp-mul-dd `(,lx ,ly ,lz) `(,tx ,ty ,tz))
+			(vp-simd vp-mul-dd `(,hx ,hy ,hz) `(,sx ,sy ,sz))
+			;the corner furthest in, of each way, is of the greater product
+			(vp-simd vp-max-dd `(,sx ,sy ,sz) `(,tx ,ty ,tz))
+			(vp-add-dd ty tx)
+			(vp-add-dd tz tx)
+			(gotoifnot `(,tx >= ,zero) 'unseen)
+		(loop-until `(,iter = ,end))
+	(endif)
+
+	(box-answer this)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(view-box? sides eye lo hi)" +error_msg_wrong_types))
+	(signature '(:list :doubles :doubles :doubles))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./lens_box"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :r13-:r14, :d0-:d15
+	;info
+	;(sun-box? lens lo hi) -> :t | :nil
+	;is any of a box from lo to hi in a view all one way, a mat4 whose last
+	;row does nothing, (sun-lens): within -1 to 1 across and up it and 0 to
+	;1 deep, by the box's middle and how far it reaches along each row
+
+	(vp-rdef (this args lens lo hi) '(:r13 :r10 :r4 :r5 :r6))
+	(vp-ddef (mx my mz ex ey ez rx ry rz c d least one half t))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 3)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) `(0 ,+ptr_size ,(* 2 +ptr_size)) `(,lens ,lo ,hi))
+	(doubles-vec lens 12 'error :r1)
+	(each (# (doubles-vec %0 3 'error :r1)) (list lo hi))
+	(vp-cpy-cr 1 :r1)
+	(vp-cvt-rd :r1 one)
+	(vp-cpy-cr 2 :r1)
+	(vp-cvt-rd :r1 t)
+	(vp-cpy-dd one half)
+	(vp-div-dd t half)
+	(vp-simd vp-load-rcd `(,lo) '(0 8 16) `(,mx ,my ,mz))
+	(vp-simd vp-load-rcd `(,hi) '(0 8 16) `(,ex ,ey ,ez))
+	(vp-simd vp-cpy-dd `(,mx ,my ,mz) `(,rx ,ry ,rz))
+	(vp-simd vp-add-dd `(,ex ,ey ,ez) `(,mx ,my ,mz))
+	(vp-simd vp-sub-dd `(,rx ,ry ,rz) `(,ex ,ey ,ez))
+	(vp-simd vp-mul-dd `(,half) `(,mx ,my ,mz))
+	(vp-simd vp-mul-dd `(,half) `(,ex ,ey ,ez))
+	;the least of a row, -1, but the last's, 0
+	(vp-cpy-dd one least)
+	(vp-neg-dd least least)
+	(each (lambda (r)
+			(vp-simd vp-load-rcd `(,lens) (map (# (* (+ (* r 4) %0) 8)) '(0 1 2)) `(,rx ,ry ,rz))
+			;how far the middle is along it, (nums-dot) and then its move
+			(vp-cpy-dd rx c)
+			(vp-mul-dd mx c)
+			(vp-cpy-dd ry t)
+			(vp-mul-dd my t)
+			(vp-add-dd t c)
+			(vp-cpy-dd rz t)
+			(vp-mul-dd mz t)
+			(vp-add-dd t c)
+			(vp-load-rcd lens (* (+ (* r 4) 3) 8) t)
+			(vp-add-dd t c)
+			;and how far the box reaches either way of that
+			(vp-simd vp-abs-dd `(,rx ,ry ,rz) `(,rx ,ry ,rz))
+			(vp-simd vp-mul-dd `(,ex ,ey ,ez) `(,rx ,ry ,rz))
+			(vp-cpy-dd rx d)
+			(vp-add-dd ry d)
+			(vp-add-dd rz d)
+			(if (= r 2) (vp-sub-dd least least))
+			(vp-cpy-dd c t)
+			(vp-add-dd d t)
+			(gotoifnot `(,t >= ,least) 'unseen)
+			(vp-sub-dd d c)
+			(gotoifnot `(,c <= ,one) 'unseen))
+		'(0 1 2))
+
+	(box-answer this)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(sun-box? lens lo hi)" +error_msg_wrong_types))
+	(signature '(:doubles :doubles :doubles))
+
+(def-func-end)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; instances of a thing turned and moved as one, in place, as a GPU is
+; given them, a floats: (quat-place) of lib/math/quaternion.inc. Worked in
+; doubles, each sum in the order the Lisp it took over made it, of a
+; matrix of the turn over the places and one over the turns
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun floats-in (base at &rest regs)
+	;floats one after another from at of base, to doubles
+	(each (lambda (r) (vp-load-rcf base (* (+ at (!)) +int_size) (vp-reg-single r))) regs)
+	(each (lambda (r) (vp-cvt-fd (vp-reg-single r) r)) regs))
+
+(def-func (path-to-absolute "./quat_place"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r10, :r13-:r14, :d0-:d15
+	;info
+	;(quat-place insts stride p q) -> insts
+	;each of some instances in a floats, stride apart, turned by q, w x y
+	;z, about the origin then moved by p: its place the first three, its
+	;turn the four from the fifth, x y z w
+
+	(vp-rdef (this args insts stride p q iter end two) '(:r13 :r10 :r4 :r5 :r6 :r7 :r8 :r9 :r3))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 4)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) `(0 ,+ptr_size ,(* 2 +ptr_size) ,(* 3 +ptr_size)) `(,insts ,stride ,p ,q))
+	(assign `((,stride +num_value)) `(,stride))
+	(doubles-vec p 3 'error :r1)
+	(doubles-vec q 4 'error :r1)
+	(gotoif `(,stride < 8) 'error)
+	(assign `((,insts +array_length) (,insts +array_begin)) `(,end ,insts))
+	;whole instances, or none
+	(vp-cpy-rr end :r0)
+	(vp-rem-rr-u stride :r0)
+	(gotoif '(:r0 /= 0) 'error)
+	(gotoif `(,end = 0) 'done)
+	(vp-shl-cr (log2 +int_size) end)
+	(vp-add-rr insts end)
+	(vp-shl-cr (log2 +int_size) stride)
+
+	;the matrix of the turn, its nine, as (quat-mat4x4) makes them
+	(vp-ddef (m0 m1 m2 m3 m4 m5 m6 m7 m8 x y z t0 t1 t2 t3))
+	(vp-simd vp-load-rcd `(,q) '(0 8 16 24) `(,t3 ,x ,y ,z))
+	;wx wy wz
+	(vp-simd vp-cpy-dd `(,x ,y ,z) `(,t0 ,t1 ,t2))
+	(vp-simd vp-mul-dd `(,t3) `(,t0 ,t1 ,t2))
+	;xy xz yz, m1 m3 of xy and wz, m2 m6 of xz and wy, m5 m7 of yz and wx
+	(vp-cpy-dd x m1) (vp-mul-dd y m1)
+	(vp-cpy-dd x m2) (vp-mul-dd z m2)
+	(vp-cpy-dd y m5) (vp-mul-dd z m5)
+	(vp-simd vp-cpy-dd `(,m1 ,m2 ,m5) `(,m3 ,m6 ,m7))
+	(vp-sub-dd t2 m1) (vp-add-dd t2 m3)
+	(vp-add-dd t1 m2) (vp-sub-dd t1 m6)
+	(vp-sub-dd t0 m5) (vp-add-dd t0 m7)
+	;xx yy zz
+	(vp-simd vp-mul-dd `(,x ,y ,z) `(,x ,y ,z))
+	(vp-cpy-dd y m0) (vp-add-dd z m0)
+	(vp-cpy-dd x m4) (vp-add-dd z m4)
+	(vp-cpy-dd x m8) (vp-add-dd y m8)
+	(vp-cpy-cr 2 two)
+	(vp-cvt-rd two t3)
+	(vp-simd vp-mul-dd `(,t3) `(,m0 ,m1 ,m2 ,m3 ,m4 ,m5 ,m6 ,m7 ,m8))
+	(vp-cpy-cr 1 two)
+	(vp-cvt-rd two t3)
+	(vp-simd vp-cpy-dd `(,t3) `(,t0 ,t1 ,t2))
+	(vp-simd vp-sub-dd `(,m0 ,m4 ,m8) `(,t0 ,t1 ,t2))
+	(vp-simd vp-cpy-dd `(,t0 ,t1 ,t2) `(,m0 ,m4 ,m8))
+
+	;the places
+	(vp-cpy-rr insts iter)
+	(loop-start)
+		(floats-in iter 0 x y z)
+		(each (lambda (row)
+				(bind '(a b c) row)
+				(vp-simd vp-cpy-dd (list a b c) `(,t0 ,t1 ,t2))
+				(vp-simd vp-mul-dd `(,x ,y ,z) `(,t0 ,t1 ,t2))
+				(vp-add-dd t1 t0)
+				(vp-add-dd t2 t0)
+				(vp-load-rcd p (* (!) +long_size) t3)
+				(vp-add-dd t3 t0)
+				(vp-cvt-df t0 (vp-reg-single t0))
+				(vp-store-frc (vp-reg-single t0) iter (* (!) +int_size)))
+			(list (list m0 m1 m2) (list m3 m4 m5) (list m6 m7 m8)))
+		(vp-add-rr stride iter)
+	(loop-until `(,iter = ,end))
+
+	;the turns, q on the left of each
+	(vp-ddef (a b c d na nb nc nd w x y z t0 t1 t2 t3))
+	(vp-simd vp-load-rcd `(,q) '(0 8 16 24) `(,a ,b ,c ,d))
+	(vp-simd vp-neg-dd `(,b ,c ,d) `(,nb ,nc ,nd))
+	(loop-start)
+		(floats-in insts 4 x y z w)
+		(each (lambda (row)
+				(vp-simd vp-cpy-dd (slice row 0 4) `(,t0 ,t1 ,t2 ,t3))
+				(vp-simd vp-mul-dd `(,w ,x ,y ,z) `(,t0 ,t1 ,t2 ,t3))
+				(vp-simd vp-add-dd `(,t1 ,t3) `(,t0 ,t2))
+				(vp-add-dd t2 t0)
+				(vp-cvt-df t0 (vp-reg-single t0))
+				(vp-store-frc (vp-reg-single t0) insts (* (last row) +int_size)))
+			(list (list a nb nc nd 7) (list b a nd c 4) (list c d a nb 5) (list d nc b a 6)))
+		(vp-add-rr stride insts)
+	(loop-until `(,insts = ,end))
+
+(vp-label 'done)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-load-rcr :r1 0 :r1)
+	(class/obj/ref :r1 :r2)
+	(exit `(,this :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(quat-place insts stride p q)" +error_msg_wrong_types))
+	(signature '(:FLOATS :num :doubles :doubles))
 
 (def-func-end)

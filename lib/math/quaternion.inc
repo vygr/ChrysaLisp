@@ -13,6 +13,13 @@
 ; (quat-mul qa qb [out]) -> doubles
 (ffi "class/doubles/lisp_quat_v3_rot" quat-vec3-rot)
 ; (quat-vec3-rot q v [out]) -> doubles
+(ffi "lib/math/quat_place" quat-place)
+; (quat-place insts stride p q) -> insts
+;instances in a floats, stride apart, as a GPU has them, changed in
+;place: each turned by q about the origin then moved by p, its place the
+;first three and its turn the four from the fifth, x y z w. One of a
+;thing that moves, its own kept: (quat-place (cat own) stride p q). In
+;VP, lib/math/lisp.vp
 
 ;module
 (env-push)

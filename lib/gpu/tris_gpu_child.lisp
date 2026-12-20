@@ -139,54 +139,62 @@
 	out)
 
 ;n draws of a job from at, each its pair, its mesh and its pictures on
-;the GPU, (frame at gone): one whose pair or mesh is not there is left
+;the GPU, (frame at gone), those it carries from carry: one whose pair or mesh is not there is left
 ;out, and so is one with a picture that is not; at after them; gone if
 ;the child is told to go meanwhile
-(defun draw-list (msg at n ask main cull pair files)
+(defun draw-list (msg at n ask main cull carry pair files)
 	;the pair, its mips and the pictures of the draw before, for the next,
 	;which most often names the same: a list of a land's tiles, the
 	;sub-frames of a frame
-	(defq frame (list) gone :nil was_dc :nil was_files :nil with :nil mips 0
+	(defq frame (list) gone :nil vblock :nil pblock :nil was_dc :nil was_files :nil with :nil mips 0
 		was_named :nil had :nil had_all :nil)
 	(times n
 		;its head, each field by a getf of its own, a native call each
 		(defq head (slice msg at (+ at +strip_draw_size))
 			id (getf head +strip_draw_mesh) inst (getf head +strip_draw_inst)
-			vlen (getf head +strip_draw_vblock_length) plen (getf head +strip_draw_pblock_length)
-			tlen (getf head +strip_draw_tfiles_length) slen (getf head +strip_draw_sfiles_length)
-			ilen (getf head +strip_draw_ilength) dcull (getf head +strip_draw_cull))
-		(defq blocks (+ at +strip_draw_blocks) insts (+ blocks vlen plen) tfiles (+ insts ilen) sfiles (+ tfiles tlen)
-			m (unless gone (mesh id ask main)) named (slice msg tfiles sfiles)
+			ilen (getf head +strip_draw_ilength) m (unless gone (mesh id ask main))
 			;the mesh of its instances, if it has them, (definstance): one it
-			;carries itself, this job's, or one kept by its number
+			;carries itself, this job's, made the once for all that have it,
+			;or one kept by its number
 			im (cond
 				((nand m (nql m :gone)) :nil)
-				((> ilen 0) (if (defq tm (gpu-mesh (slice msg insts tfiles))) (push temps tm)) tm)
+				((> ilen 0)
+					(defq iat (getf head +strip_draw_iat) tm (. carried :find iat))
+					(when (and (not tm) (setq tm (gpu-mesh (slice msg (+ carry iat) (+ carry iat ilen)))))
+						(push temps tm) (. carried :insert iat tm))
+					tm)
 				((< inst 0) :none)
-				((mesh inst ask main)))
-			;its own cull, or the strip's or pass's, and its own files
-			dc (if (= dcull 255) cull dcull)
-			sfile (if (> slen 0) (slice msg sfiles (+ sfiles slen))))
-		;the pair of that, its own files' or the strip's, as the draw
-		;before's if it names the same
-		(unless (and (eql dc was_dc) (eql sfile was_files))
-			(setq was_dc dc was_files sfile was_named :nil
-				with (cond
-					(sfile (apply (const pair-of) (push (split sfile "\n") dc)))
-					((= dc cull) pair)
-					(files (apply (const pair-of) (push (copy files) dc))))
-				mips (if with (. pair_mips :find (str with)) 0)))
-		;its pictures, each with its copies if the pair reads it filtered,
-		;as the draw before's if it names the same
-		(unless (eql named was_named)
-			(setq was_named named
-				had (if (empty? named) (list) (map (# (picture %0 (bits? mips (<< 1 (!))))) (split named "\n")))
-				had_all (not (some (# (not %0)) had))))
+				((mesh inst ask main))))
+		(setq at (+ at +strip_draw_blocks))
+		;the rest of it, unless that is the draw before's, (strip-draws)
+		(when (= (getf head +strip_draw_same) 0)
+			(defq vlen (getf head +strip_draw_vblock_length) plen (getf head +strip_draw_pblock_length)
+				tlen (getf head +strip_draw_tfiles_length) slen (getf head +strip_draw_sfiles_length)
+				dcull (getf head +strip_draw_cull)
+				blocks at pixels (+ blocks vlen) tfiles (+ pixels plen) sfiles (+ tfiles tlen)
+				named (slice msg tfiles sfiles)
+				;its own cull, or the strip's or pass's, and its own files
+				dc (if (= dcull 255) cull dcull)
+				sfile (if (> slen 0) (slice msg sfiles (+ sfiles slen))))
+			(setq at (+ sfiles slen) vblock (slice msg blocks pixels) pblock (slice msg pixels tfiles))
+			;the pair of that, its own files' or the strip's, as the draw
+			;before's if it names the same
+			(unless (and (eql dc was_dc) (eql sfile was_files))
+				(setq was_dc dc was_files sfile was_named :nil
+					with (cond
+						(sfile (apply (const pair-of) (push (split sfile "\n") dc)))
+						((= dc cull) pair)
+						(files (apply (const pair-of) (push (copy files) dc))))
+					mips (if with (. pair_mips :find (str with)) 0)))
+			;its pictures, each with its copies if the pair reads it filtered,
+			;as the draw before's if it names the same
+			(unless (eql named was_named)
+				(setq was_named named
+					had (if (empty? named) (list) (map (# (picture %0 (bits? mips (<< 1 (!))))) (split named "\n")))
+					had_all (not (some (# (not %0)) had)))))
 		(if (or (eql m :gone) (eql im :gone)) (setq gone :t m :nil))
 		(and with m im had_all
-			(push frame (list with m (slice msg blocks (+ blocks vlen))
-					(slice msg (+ blocks vlen) insts) had (if (eql im :none) 0 im))))
-		(setq at (+ sfiles slen)))
+			(push frame (list with m vblock pblock had (if (eql im :none) 0 im)))))
 	(list frame at gone))
 
 (defun draws-end (msg at n)
@@ -194,29 +202,39 @@
 	(times n
 		(defq head (slice msg at (+ at +strip_draw_size)))
 		(setq at (+ at +strip_draw_blocks (getf head +strip_draw_vblock_length) (getf head +strip_draw_pblock_length)
-			(getf head +strip_draw_tfiles_length) (getf head +strip_draw_sfiles_length) (getf head +strip_draw_ilength))))
+			(getf head +strip_draw_tfiles_length) (getf head +strip_draw_sfiles_length))))
 	at)
 
-;what was last given to the GPU and is not yet over, a ticket, and the
-;meshes of instances that job carried, let go of once it is: a pass, or the
-;frame last answered. The GPU draws it as the child unpacks and packs the
-;next, and the app makes its next frame, and that is given only once it is
-;over, so what a pass drew is there for those after it, whatever a driver
-;orders between command buffers, and no more than one frame is out
-(defq in_flight :nil flight_temps (list))
+;what is given to the GPU and not yet over, as tickets, and the meshes of
+;instances those jobs carried, let go of once they are: of the frame last
+;answered, (tickets temps), and of the one now being given. The frame
+;itself waits for the one before to be over, so no more than one is out,
+;the GPU drawing it as the app makes its next. Its passes are given as
+;each is unpacked, none waited for, where the GPU draws what it is given
+;in order, Metal, one queue and each texture's readers after its writer;
+;any other, in_order :nil, has each given only once all before it is over,
+;as a driver of Vulkan's may order nothing between command buffers, the
+;Pi's does not
+(defq flight_was (list (list) (list)) flight_now (list (list) (list)) in_order (= (gpu-format) 1))
 
-(defun settle ()
-	;what is out, if anything, waited for and let go of
-	(when in_flight
-		(gpu-take (gpu-wait in_flight))
-		(each (const gpu-mesh-free) flight_temps)
-		(setq in_flight :nil flight_temps (list))))
+(defun settle (flight)
+	; (settle flight)
+	;all of a frame out waited for, if any, and let go of
+	(each (# (gpu-take (gpu-wait %0))) (first flight))
+	(each (const gpu-mesh-free) (second flight))
+	(clear (first flight) (second flight)))
 
-(defun passes-draw (msg at n ask main)
-	; (passes-draw msg at n ask main) -> :nil | :t
+(defun in-turn ()
+	; (in-turn)
+	;all that is out over, before more is given to a GPU that may not draw
+	;in order
+	(unless in_order (settle flight_was) (settle flight_now)))
+
+(defun passes-draw (msg at n ask main carry)
+	; (passes-draw msg at n ask main carry) -> :nil | :t
 	;n passes of a job from at, each drawn into its target, kept there, and
-	;given once what was out is over, (settle). A pass that is the draws of
-	;the pass before is given the frame made of them, not made again, each
+	;given as it is unpacked, (in-turn). A pass that is the draws of the
+	;pass before is given the frame made of them, not made again, each
 	;moved by its own jitter, a sub-frame. :t if the child is told to go
 	;meanwhile
 	(defq gone :nil was :nil)
@@ -227,7 +245,7 @@
 			jx (getf head +strip_pass_jitter_x) jy (getf head +strip_pass_jitter_y) same (= (getf head +strip_pass_same) 1)
 			name (slice msg (+ at +strip_pass_name) (+ at +strip_pass_name nlen))
 			got (if same (list :nil (+ at +strip_pass_name nlen) :nil)
-				(draw-list msg (+ at +strip_pass_name nlen) pn ask main cull :nil :nil)))
+				(draw-list msg (+ at +strip_pass_name nlen) pn ask main cull carry :nil :nil)))
 		(setq at (second got))
 		(cond
 			((or gone (third got)) (setq gone :t))
@@ -235,11 +253,11 @@
 			((defq pt (kept-target name w h))
 				(defq frame (if same was (setq was (gpu-draw-frame (first got)))))
 				(if (or (/= jx 0) (/= jy 0)) (setq frame (gpu-frame-jitter frame jx jy)))
-				(settle)
+				(in-turn)
 				(defq ticket (drawn pt frame :keep main))
 				(cond
 					((eql ticket :gone) (setq gone :t))
-					(ticket (setq in_flight ticket))))))
+					(ticket (push (first flight_now) ticket))))))
 	gone)
 
 (defun strip (msg main)
@@ -249,22 +267,23 @@
 	;picture on the GPU, before the first frame. Its passes are drawn
 	;first. If the child is told to go while it waits for the GPU, or for
 	;a mesh of the app, it says nothing, the frame is no longer its own
-	(bind '(key reply ask pixels_key handle width height y y1 cull vfile_length pfile_length draws passes)
+	(bind '(key reply ask pixels_key handle width height y y1 cull vfile_length pfile_length draws passes carrying)
 		(getf-> msg +job_key +job_reply +strip_ask +strip_shared +strip_target +strip_width +strip_height
-			+strip_y +strip_y1 +strip_cull +strip_vfile_length +strip_pfile_length +strip_draws +strip_passes))
+			+strip_y +strip_y1 +strip_cull +strip_vfile_length +strip_pfile_length +strip_draws +strip_passes +strip_carried))
 	;the time of the job, which each mesh it draws is noted as drawn at
 	(setq job_time (pii-time))
-	(defq at (+ +strip_files vfile_length pfile_length) how +strip_none
+	;the meshes of the instances it carries, by where they are, (draw-list)
+	(defq carry (+ +strip_files vfile_length pfile_length) at (+ carry carrying) carried (Fmap 31) how +strip_none
 		;the pair of the strip, what a draw with none of its own is drawn with
-		files (list (slice msg +strip_files (+ +strip_files vfile_length)) (slice msg (+ +strip_files vfile_length) at))
+		files (list (slice msg +strip_files (+ +strip_files vfile_length)) (slice msg (+ +strip_files vfile_length) carry))
 		pair (apply (const pair-of) (push (copy files) cull))
-		gone (if (> passes 0) (passes-draw msg (draws-end msg at draws) passes ask main))
-		got (if gone (list (list) at :t) (draw-list msg at draws ask main cull pair files))
+		gone (if (> passes 0) (passes-draw msg (draws-end msg at draws) passes ask main carry))
+		got (if gone (list (list) at :t) (draw-list msg at draws ask main cull carry pair files))
 		frame (first got))
 	(if (third got) (setq gone :t))
 	(when (and pair (> y1 y) (not gone))
 		(setq frame (gpu-draw-frame frame))
-		(settle)
+		(settle flight_was) (in-turn)
 		;straight into the texture of the app's canvas, if this is the node
 		;that has it: the GPU of this node is then the GUI's own
 		(when (and (/= handle 0) (eql (slice ask +long_size -1) (task-nodeid)))
@@ -273,7 +292,7 @@
 				((eql out :gone) (setq gone :t))
 				;said once given, the GPU drawing it as the app makes its
 				;next, which is given only once this is over, (settle)
-				(out (setq in_flight out how +strip_texture))))
+				(out (push (first flight_now) out) (setq how +strip_texture))))
 		;or to a target of this node's, read back onto the app's pixels
 		(when (and (= how +strip_none) (not gone)
 				(defq pixmap (pixmap-attach held width height pixels_key)))
@@ -286,9 +305,12 @@
 					((eql ticket :gone) (setq gone :t))
 					(ticket (gpu-take-pixels ticket (* width height +int_size) (pixmap-buf pixmap) 0)
 						(setq how +strip_pixels))))))
-	;the instances this job carried let go of once it is drawn, at once if
-	;none of it is out
-	(if in_flight (setq flight_temps (cat flight_temps temps)) (each (const gpu-mesh-free) temps))
+	;the instances this job carried let go of once it is drawn. This frame
+	;is then the one out; one that was never given, of no rows or given up,
+	;has only its passes to wait for
+	(defq flight (list (first flight_now) temps))
+	(if (= how +strip_texture) (setq flight_was flight) (settle flight))
+	(setq flight_now (list (list) (list)))
 	(setq temps (list))
 	(sweep)
 	;a strip of no rows is answered as drawn if there is a GPU to draw the
@@ -300,7 +322,7 @@
 
 (defun main ()
 	(job-child 5000000 (lambda (msg mbox) (strip msg mbox)))
-	(settle)
+	(settle flight_was) (settle flight_now)
 	(. meshes :each (lambda (k e) (if (nql (first e) :none) (gpu-mesh-free (first e)))))
 	(. pictures :each (lambda (k p) (if (nql p :none) (gpu-picture-free p))))
 	(if target (gpu-target-free target))

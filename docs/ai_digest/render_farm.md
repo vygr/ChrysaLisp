@@ -400,10 +400,14 @@ The GPU's child is the same job to a farm of one on the app's node,
 and picture on the GPU, and draws where the frame is shown or reads it back,
 as above.
 
-The GPU and the child work at once. Each pass of a frame, and the frame, is
-given to the GPU once what was out before it is over, and while it draws the
-child unpacks and packs the next: what a pass drew is there for those after
-it whatever a driver orders between command buffers, the Pi's orders none.
+The GPU and the child work at once. On Metal, which draws what one queue is
+given in order, each pass of a frame is given to the GPU as it is unpacked,
+none waited for, and only the frame itself waits, for the frame before to be
+over. On Vulkan each pass, and the frame, is given once what was out before
+it is over, and while it draws the child unpacks and packs the next: what a
+pass drew is there for those after it whatever a driver orders between
+command buffers, the Pi's orders none. `(in-turn)` of the child is that
+choice.
 A frame drawn where it is shown is answered once given, not once drawn, so
 the app makes its next as the GPU draws this one, and that is given only
 once this is over: no more than one frame is out. A frame read back is
@@ -519,6 +523,14 @@ count, `(sub-frames-past rung)` the app's own rung under them, and
 `(sub-frames-status render n)` says `, AA n` for a line of status. A frame
 drawn by the CPU, the nodes or the app, is never smoothed. Drive, Flight,
 Space, Water and Mesh draw with it.
+
+What a job says twice it sends once. The instances its draws carry
+themselves, a thing that moves, go in one table after its files, each list
+of them the once however many draws have it, in the frame and in each map of
+its light, and the child makes the one mesh of them. A draw that is the one
+before it but for its mesh and its instances is its head alone, `same`, 56
+bytes, where its blocks were some 1 KB. Armour's jobs of some 400 draws went
+from 406 KB to 169 and the child's unpacking from 3.2 ms to 1.6.
 
 The scene is sent the once. A pass is `(name width height cull draws
 [jitter])`: the first sub-frame has the draws, those after `:same`, the

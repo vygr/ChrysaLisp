@@ -23,12 +23,12 @@
 ;where it is let go, 2 nowhere; a face, two triangles, of 6 vertices; how
 ;near two faces are to meet, and how near a face's normal is to an axis;
 ;a slab's pieces either way
-;how deep behind a detail's face a leaf of it is, a sheet, and how long
-;a piece of one may be where no line cuts it; the side of a
+;how long a piece of a sheet, (parts-sheet), may be where no line cuts
+;it; the side of a
 ;square of a plane faces are filed under to meet, and how many squares
 ;there may be either way of 0
 (defq +parts_vert 12 +parts_quad 72 +parts_near (n2d 0.002) +parts_axis (n2d 0.99) +slab_pieces 2
-	+parts_far (n2d 1000000000) +parts_mm (n2d 1000) +sheet_thick (n2d 0.05) +sheet_most (n2d 4)
+	+parts_far (n2d 1000000000) +parts_mm (n2d 1000) +sheet_most (n2d 4)
 	+meet_cell +double_2 +meet_half 8192 +meet_span 16384 +top_near (n2d 0.05))
 
 ;the library of leaves, each leaf a shape of it and an instance
@@ -100,7 +100,7 @@
 	(trim-box s x0 y0 z0 x1 y1 z1 kind id :t)
 	(setq *leaf_box* hook *leaf_face* face *live_cut* cut)
 	(defq lo (doubles x0 y0 z0))
-	(parts-leaf name s "box" (leaf-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
+	(parts-leaf name s "box" (wreck-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
 		+double_0 +double_0 +double_0 +double_0)))
 
 (defun parts-box-gather ()
@@ -130,7 +130,7 @@
 				(list (list (at y1 1) 1 x0 x1 z0 z1 1 y1) (list (at y0 1) 0 x0 x1 z0 z1 1 y0)
 					(list (at x1 0) 1 y0 y1 z0 z1 0 x1) (list (at x0 0) 0 y0 y1 z0 z1 0 x0)
 					(list (at z1 2) 1 x0 x1 y0 y1 2 z1) (list (at z0 2) 0 x0 x1 y0 y1 2 z0))
-				(list "box" (leaf-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
+				(list "box" (wreck-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
 					+double_0 +double_0 +double_0 +double_0))))
 		((parts-box-made name x0 y0 z0 x1 y1 z1 kind id))))
 
@@ -166,6 +166,9 @@
 	;a leaf of a face, a sheet +sheet_thick deep behind it, closed: its
 	;face, its back the other way round, and a side at each edge, facing
 	;out, marked as a box's are in the plane its way is nearest
+	;its corners going round as it faces, so its sides face out
+	(if (< (vec-dot (vec-cross-3d (nums-sub (third ps) (first ps)) (nums-sub (last ps) (second ps))) n) +double_0)
+		(setq ps (reverse ps)))
 	(defq s (solid-make) back (nums-scale n (neg +sheet_thick)) bs (map (# (nums-add %0 back)) ps)
 		hook *leaf_face* cut *live_cut*)
 	(setq *leaf_face* :nil *live_cut* :nil)
@@ -174,14 +177,14 @@
 	(each (lambda (p q bp bq)
 			(defq e (nums-sub q p))
 			(when (> (vec-length e) +cut_tiny)
-				(defq sn (vec-norm (vec-cross-3d n e)) ax (map abs sn))
+				(defq sn (vec-norm (vec-cross-3d e n)) ax (map abs sn))
 				(trim-face s (list q p bp bq) sn
 					(cond ((>= (second ax) (max (first ax) (third ax))) 0) ((>= (first ax) (third ax)) 1) (2)) kind id)))
 		ps (cat (slice ps 1 -1) (list (first ps))) bs (cat (slice bs 1 -1) (list (first bs))))
 	(setq *leaf_face* hook *live_cut* cut)
 	(bind '(lo hi) (parts-bounds (solid-verts s)))
 	(parts-leaf (n2i kind) s (leaf-sheet (solid-verts s) lo hi)
-		(leaf-inst lo (quat-unity) (nums-sub hi lo) kind id lo +double_0 +double_0 +double_0 +double_0)))
+		(wreck-inst lo (quat-unity) (nums-sub hi lo) kind id lo +double_0 +double_0 +double_0 +double_0)))
 
 (defun parts-sheet-cuts (p e r f cuts)
 	; (parts-sheet-cuts p e r f cuts) -> :nil | (0 ... 1)
@@ -249,7 +252,7 @@
 		(list (list z x y) (list (nums-scale z +double_-1) x y) (list x z y) (list (nums-scale x +double_-1) z y)
 			(list y x z) (list (nums-scale y +double_-1) x z)))
 	(parts-leaf (if (< kind +kind_canvas) :sign :awning) s "turned"
-		(leaf-inst (nums-sub mid (quat-vec3-rot turn (nums-scale dims +double_1/2))) turn dims kind id
+		(wreck-inst (nums-sub mid (quat-vec3-rot turn (nums-scale dims +double_1/2))) turn dims kind id
 			(const (doubles +double_0 +double_0 +double_0)) (first off) (second off) +double_0 +double_0)))
 
 (defun parts-walls (m frame cells sections)
@@ -282,20 +285,20 @@
 						(defq s (solid-make))
 						(f-part s fc s0 s1 b0 b1 ir +double_0 wall id all)
 						(push leaves (parts-leaf :brick s "face all"
-							(leaf-inst (fp fc s0 b0 ir) turn (doubles (- s1 s0) (- b1 b0) r) wall id (doubles s0 b0 ir)
+							(wreck-inst (fp fc s0 b0 ir) turn (doubles (- s1 s0) (- b1 b0) r) wall id (doubles s0 b0 ir)
 								+double_0 +double_0 +double_0 +double_0)))))
 				in (lambda (name a0 a1 b0 b1 deep side front)
 					(defq s (solid-make) o (+ ir deep))
 					(f-part s fc a0 a1 b0 b1 ir o side id inner)
 					(f-pane s fc a0 a1 b0 b1 o front ci cj id)
 					(push leaves (parts-leaf name s (cat "open " (str (n2i front)))
-						(leaf-inst (fp fc a0 b0 ir) turn (doubles (- a1 a0) (- b1 b0) deep) side id (doubles a0 b0 ir)
+						(wreck-inst (fp fc a0 b0 ir) turn (doubles (- a1 a0) (- b1 b0) deep) side id (doubles a0 b0 ir)
 							+double_0 +double_0 ci cj))))
 				band (lambda (b0 b1)
 					(defq s (solid-make) s1 (min cs1 end))
 					(f-part s fc cs0 s1 b0 b1 ir +transom_out +kind_metal id all)
 					(push leaves (parts-leaf :band s "face all"
-						(leaf-inst (fp fc cs0 b0 ir) turn (doubles (- s1 cs0) (- b1 b0) (+ r +transom_out)) +kind_metal id
+						(wreck-inst (fp fc cs0 b0 ir) turn (doubles (- s1 cs0) (- b1 b0) (+ r +transom_out)) +kind_metal id
 							(doubles cs0 b0 ir) +double_0 +double_0 +double_0 +double_0)))))
 			(cond
 				((= k 10)
@@ -464,86 +467,40 @@
 		(city-masses plan (% b +blocks) (/ b +blocks)))
 	ids)
 
+(defun parts-far (m walls secs)
+	; (parts-far m walls secs) -> floats
+	;a mass as it is seen far off, when it is made live: of each of its
+	;sections, its wall cells then its floors' bay squares, (city-live), an
+	;instance of the shape "far", its wall of its kind, one bay of one
+	;storey, so its windows are drawn on it where those of one never hit
+	;are, (box-faces); of no size if it has no leaves. None for a shed,
+	;whose roof is no box
+	(bind '(& & cells slabs &ignore) walls)
+	(bind '(& & & & & & kind h &ignore) m)
+	(defq none (const (doubles +double_0 +double_0 +double_0)) roof (- (length slabs) (* (elem-get walls 4) (elem-get walls 5))) deep (* (abs (second (live-depth (n2i kind)))) +double_2)
+		here (lambda (p size) (if (> (elem-get secs (+ (* p +parts_sec) 4)) 0) size none)))
+	(if (= (n2i kind) 14) (floats)
+		(nums-convert (apply (const cat) (cat
+			(map (lambda ((& part storey & & middle turn at))
+					(defq size (doubles part storey deep))
+					(wreck-inst (nums-sub middle (quat-vec3-rot turn (nums-scale size +double_1/2))) turn
+						(here (!) size) kind h none +double_0 +double_0 (third at) (elem-get at 3)))
+				cells)
+			(map (lambda ((middle dims &ignore))
+					(wreck-inst (nums-sub middle (nums-scale dims +double_1/2)) (const (doubles +double_1 +double_0 +double_0 +double_0))
+						(here (+ (length cells) (!)) dims) (if (>= (!) roof) +kind_roof +kind_trim) h none +double_0 +double_0 +double_0 +double_0))
+				slabs))) (floats))))
+
 (defun parts-tree (plan ms tree)
 	; (parts-tree plan ms tree) -> (keys names sheets masses snames)
 	;a building's tree, (parts-building), as it is made live, of the
-	;library's leaves, leaves.inc: the keys of their shapes, each with the
-	;faces of it no other leaf of its section hides, or whole; the names of
-	;its leaves; the vertices of the whole shapes of its own, a sheet's;
-	;its masses; and the names of its sections. Of each mass, (bufs hidden
-	;secs slots lohi boxes lkeys lplaces): of each key the instances of its
-	;sections' leaves, a section's together, and those of leaves none of
-	;whose faces are seen; and its sections in the order of its wall cells,
-	;storey by storey, then of its floors' bay squares, +parts_sec numbers
-	;each, its name + 1, 0 where there is none, where its slots start in
-	;slots and how many numbers, and its leaves, the first of the mass's
-	;and how many, in order; its slots (key at count ...) of its leaves'
-	;instances in the bufs; its box, lo then hi, six numbers each; of each
-	;leaf its box, lo then hi, its key whole and name, key * +parts_names +
-	;name, and where its instance is, (key + 1) * +parts_at + at, key -1 of
-	;hidden. All flat, so read in one go, a section made as a list only
-	;when it is wanted, (wreck-node)
-	(defq keys (list) key_at (Fmap 101) names (list) name_at (Fmap 11) snames (list) sname_at (Fmap 11)
-		key-of (lambda (k)
-			(unless (defq i (. key_at :find k)) (. key_at :insert k (setq i (length keys))) (push keys k))
-			i)
-		name-of (lambda (k)
-			(unless (defq i (. name_at :find k)) (. name_at :insert k (setq i (length names))) (push names k))
-			i)
-		sname-of (lambda (k)
-			(unless (defq i (. sname_at :find k)) (. sname_at :insert k (setq i (length snames))) (push snames k))
-			i))
-	(defq masses (map (lambda (m node)
-			(bind '(floors perim & & ni nj) (city-live plan m))
-			(defq n (* ni nj) walls (* perim floors) total (+ walls (* n floors)) bufs (list) hidden (list) boxes (list)
-				secs (fill (nums) (* total +parts_sec) 0) sl (nums) lohi (fill (doubles) (* total 6) +double_0)
-				lkeys (nums) lplaces (nums) count 0)
-			(each (lambda (storey)
-					(defq j (!))
-					(each (lambda (sec)
-							(defq c (!) groups (Fmap 11) order (list) first_leaf count places (list))
-							(each (lambda (leaf by)
-									(bind '(base inst) (elem-get leaf 7))
-									(defq mask 0)
-									(each (# (if (< %0 0) (setq mask (logior mask (<< 1 (!)))))) by)
-									(push boxes (elem-get leaf 3) (elem-get leaf 4))
-									(push lkeys (+ (* (key-of base) +parts_names) (name-of (first leaf))))
-									(setq count (inc count))
-									(cond
-										((= mask 0)
-											(push places (list -1 (length hidden)))
-											(push hidden inst))
-										(:t (defq k (key-of base))
-											(unless (defq g (. groups :find k)) (push order k) (. groups :insert k (setq g (list))))
-											(push places (list k (length g)))
-											(push g (leaf-hide inst mask)))))
-								(elem-get sec 5) (elem-get sec 7))
-							;its leaves' instances in their keys' buffers, a run each
-							(defq slots (nums) starts (Fmap 11))
-							(each (lambda (k)
-									(while (<= (length bufs) k) (push bufs (list)))
-									(defq b (elem-get bufs k) g (. groups :find k))
-									(. starts :insert k (length b))
-									(push slots k (length b) (length g))
-									(each (# (push b %0)) g))
-								order)
-							(each (lambda ((k j))
-									(push lplaces (if (< k 0) j (+ (* (inc k) +parts_at) (. starts :find k) j))))
-								places)
-							(defq p (if (< c perim) (+ (* j perim) c) (+ walls (* j n) (- c perim))) b (* p +parts_sec))
-							(elem-set secs b (inc (sname-of (first sec))))
-							(elem-set secs (+ b 1) (length sl))
-							(elem-set secs (+ b 2) (length slots))
-							(elem-set secs (+ b 3) first_leaf)
-							(elem-set secs (+ b 4) (- count first_leaf))
-							(each (# (push sl %0)) slots)
-							(each (# (elem-set lohi (+ (* p 6) (!)) %0)) (cat (elem-get sec 3) (elem-get sec 4))))
-						(elem-get storey 5)))
-				(elem-get node 5))
-			(list (map (# (nums-convert (if (nempty? %0) (apply (const cat) %0) (doubles)) (floats))) bufs)
-				(nums-convert (if (nempty? hidden) (apply (const cat) hidden) (doubles)) (floats)) secs sl lohi
-				(nums-convert (if (nempty? boxes) (apply (const cat) boxes) (doubles)) (floats)) lkeys lplaces))
-		ms (elem-get tree 5)))
+	;library's leaves, leaves.inc, made flat, (wreck-tree), each mass with
+	;itself seen far off, (parts-far), and the vertices of the whole shapes
+	;of its own, a sheet's
+	(defq lives (map (# (city-live plan %0)) ms))
+	(bind '(keys names masses snames) (wreck-tree (elem-get tree 5)
+		(map (lambda ((floors perim & & ni nj)) (list floors perim (* ni nj))) lives)))
+	(each (lambda (mass m live) (push mass (parts-far m live (third mass)))) masses ms lives)
 	(list keys names (map (# (list %0 (nums-convert (leaf-shape %0) (floats))))
 		(filter (# (starts-with "sheet" %0)) keys)) masses snames))
 

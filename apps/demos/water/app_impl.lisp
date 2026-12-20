@@ -62,11 +62,10 @@
 
 (defq +timer_rate (/ 1000000 60)
 	;how many times what this task took over a frame till the next, so it
-	;has a third of its node at most, the apps beside it the rest; half its
-	;node when the GPU draws the frames, what it takes is then all its own,
-	;building them, and under an emulator, all of it slower, the rate is not
-	;held down by it
-	+pace 3 +pace_gpu 2
+	;has a third of its node at most, the apps beside it the rest; all it
+	;needs when the GPU draws the frames, one drawn as the next is built,
+	;so the rate is not held down by what building one takes
+	+pace 3 +pace_gpu 1
 	;how high the frame is at a distance of 1, and how near it sees
 	+spread_y +double_1/2 +near +double_1/4
 	reef_files (list (cat *app_root* "reef_vertex.shader") (cat *app_root* "reef_lit.shader"))

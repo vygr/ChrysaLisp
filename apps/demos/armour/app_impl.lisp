@@ -24,7 +24,7 @@
 (import "lib/consts/scodes.inc")
 (import "./buildings.inc")
 (import "./jobs.inc")
-(import "./wreck.inc")
+(import "./city_wreck.inc")
 (import "./damage.inc")
 (import "./trees.inc")
 (import "./units.inc")
@@ -55,8 +55,9 @@
 
 (defq +timer_rate (/ 1000000 60)
 	;how many times what this task took over a frame till the next, so it
-	;has a quarter of its node at most, half when the GPU draws the frames
-	+pace 4 +pace_gpu 2
+	;has a quarter of its node at most, all it needs when the GPU draws the
+	;frames, the GUI's and the GPU's child's turns the ones it gives way for
+	+pace 4 +pace_gpu 1
 	;how high the frame is at a distance of 1, and how near and far it sees
 	+spread_y +double_1/2 +near +double_1 +far (n2d 9000)
 	;the walker: how high its eye, how fast it walks at most, forward and
@@ -145,7 +146,7 @@
 	+lamps_from (n2d 0.15) +lamps_rise +double_3
 	;the views the maps were drawn with, (wide near close), and the light's
 	;way they were, held, +sun_turned; a picture for a map that is not drawn
-	sun_drawn :nil sun_way :nil sun_blank :nil
+	sun_drawn :nil sun_way :nil sun_blank :nil sun_turn 0
 	;the city: its name and seed, its plan, the numbers of its meshes, which
 	;tiles have come, each tile's buildings' mesh, :nil till it has, and
 	;whether the badlands have; a tile's buildings made again without what
@@ -259,7 +260,7 @@
 	;the most sub-frames a frame has while things fall and frames run long,
 	;(smooth-fit), when it last changed, how long a frame may take then, how
 	;long till it changes again, less, and more, in us
-	smooth_most +sub_frames_most smooth_at 0 +smooth_slow 22000 +smooth_wait 80000 +smooth_back 500000
+	smooth_most +sub_frames_most smooth_at 0 +smooth_slow 15000 +smooth_wait 80000 +smooth_back 500000
 	sub_frames 1 ladder :nil +rate_least 28 +rate_most 50
 	;the CPU's rungs, the effects only, never the battle, each (dust shards
 	;near tidy): the share of the dust's specks, the most shards a pane
@@ -650,7 +651,7 @@
 			(push tree_tiles tile)
 			(each (lambda ((parts slot))
 					(. tree_parts :insert n (list tile parts slot))
-					(. wreck :plant plan n parts)
+					(. wreck :plant n parts)
 					(when slot
 						(bind '(i j) (lamp-texel slot))
 						(. lamp_pic :plot i j))
@@ -873,7 +874,10 @@
 		(setq object_leaves (Fmap 101))
 		(if bad_had (. render :unmesh (+ city_ids (* +tiles +tiles)))))
 	(setq city_ids (if city_ids (+ city_ids +city_meshes) +mesh_city))
-	(setq wreck (Wreck render box_files wreck_ids (first leaf_files) (const leaf-mesh)) wreck_ids (+ wreck_ids +wreck_meshes))
+	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed) block_masses (Fmap 101)
+		city_pic (city-map) waves (apply (const doubles) (elem-get plan 4)))
+	;the wreck of this plan, so made after it
+	(setq wreck (City-wreck plan render box_files wreck_ids (first leaf_files) (const leaf-mesh)) wreck_ids (+ wreck_ids +wreck_meshes))
 	;its rubble kept in view as far as the buildings round are drawn in
 	;full, the middle of the blocks +object_near either way, a block and
 	;a half
@@ -881,8 +885,6 @@
 	(setq damage (Damage))
 	(. fires :clear)
 	(effects-set)
-	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed) block_masses (Fmap 101)
-		city_pic (city-map) waves (apply (const doubles) (elem-get plan 4)))
 	(trees-set)
 	(setq
 		had (map! (const (lambda () :nil)) '() 0 (* +tiles +tiles)) built (cat had) bad_had :nil
@@ -1016,9 +1018,10 @@
 	; (sun-casts lens hole near) -> draws
 	;the buildings made into a map of the light of this view: those far
 	;off, let go in the hole, and if near the objects there, and what is
-	;broken; only those in the map, (sun-box?)
+	;broken, in the wide one as it is far off; only those in the map,
+	;(sun-box?)
 	(defq vals (list (list 'sun_lens lens) (list 'hole hole))
-		out (. wreck :draws (list (list 'sun_lens lens)) '() '() leaf_sun_files box_sun_files (# (sun-box? lens %0 %1))))
+		out (. wreck :draws (list (list 'sun_lens lens)) '() '() leaf_sun_files box_sun_files (# (sun-box? lens %0 %1)) (not near)))
 	(each (lambda (got)
 			(when got
 				(bind '(lo hi) (city-buildings-box (!)))
@@ -1030,23 +1033,30 @@
 
 (defun sun-passes (eye forward hole)
 	; (sun-passes eye forward hole) -> passes
-	;the light's three maps as passes before the frame, every frame, by the
-	;light's way held, +sun_turned: the wide one of the far boxes alone,
-	;the near objects' own shapes, cheap, the near and close ones of them where
-	;they are and the far boxes round them. None if the light is low or the
-	;frames are not the GPU's, sun_drawn :nil
+	;the light's three maps as passes before the frame, by the light's way
+	;held, +sun_turned: the wide one of the far boxes alone, the near
+	;objects' own shapes, cheap, the near and close ones of them where they
+	;are and the far boxes round them. The close one is drawn every frame,
+	;the near one every other and the wide one every fourth, between the
+	;near ones, each read by the view it was last drawn by, so what stands
+	;has its shade exactly where it is and only what moves far off has it a
+	;frame or three late. None if the light is low or the frames are not
+	;the GPU's, sun_drawn :nil
 	(cond
 		((nand (sun-on-gpu?) (> (second sun) +sun_low))
 			(setq sun_drawn :nil) '())
 		(:t (if (or (not sun_way) (< (nums-dot sun sun_way) +sun_turned)) (setq sun_way (cat sun)))
+			(setq sun_turn (inc sun_turn))
 			(defq level (vec-norm (doubles (first forward) +double_0 (third forward)))
-				wide (sun-lens eye sun_way +sun_size +sun_deep +sun_texels)
-				near (sun-lens (nums-add eye (nums-scale level (* +near_size +near_ahead))) sun_way +near_size +near_deep +near_texels)
+				due_wide (or (not sun_drawn) (= (logand sun_turn 3) 1)) due_near (or (not sun_drawn) (= (logand sun_turn 1) 0))
+				wide (if due_wide (sun-lens eye sun_way +sun_size +sun_deep +sun_texels) (first sun_drawn))
+				near (if due_near (sun-lens (nums-add eye (nums-scale level (* +near_size +near_ahead))) sun_way +near_size +near_deep +near_texels)
+					(second sun_drawn))
 				close (sun-lens (nums-add eye (nums-scale level (* +close_size +close_ahead))) sun_way +close_size +close_deep +close_texels))
 			(setq sun_drawn (list wide near close))
-			(list (list "sun" +sun_texels +sun_texels :nil (sun-casts wide (const (doubles +double_1 +double_1 +double_0 +double_0)) :nil))
-				(list "near" +near_texels +near_texels :nil (sun-casts near hole :t))
-				(list "close" +close_texels +close_texels :nil (sun-casts close hole :t))))))
+			(cat (if due_wide (list (list "sun" +sun_texels +sun_texels :nil (sun-casts wide (const (doubles +double_1 +double_1 +double_0 +double_0)) :nil))) '())
+				(if due_near (list (list "near" +near_texels +near_texels :nil (sun-casts near hole :t))) '())
+				(list (list "close" +close_texels +close_texels :nil (sun-casts close hole :t)))))))
 
 (defun far-aim (eye way far)
 	; (far-aim eye way far) -> :nil | (along (b n id))
@@ -1560,7 +1570,7 @@
 		(unless (. wreck :live? id)
 			(defq t (- k +tree_job) b (/ t +tree_block) n (% t +tree_block) bi (% b +blocks) bj (/ b +blocks))
 			(. wreck :unwhole id b n)
-			(. wreck :make-tree plan ms (leaf-tree data))
+			(. wreck :make-tree ms (leaf-tree data))
 			(push broken (list id b n))
 			(when (defq got (elem-get nears b))
 				(when (some (# (= (first %0) n)) (second got))
@@ -1810,15 +1820,17 @@
 (defun smooth-fit (now)
 	; (smooth-fit now) -> num
 	;how many sub-frames this frame is, the ladder's, (Details), but as
-	;things fall and the last frame ran long as many less at once as would
-	;have kept it to +smooth_slow, a fall over long before the ladder has
-	;moved; and one more at a time as there is room for it, or all is still
+	;things fall and the GPU was long over the last frame as many less at
+	;once as would have kept it to +smooth_slow, a fall over long before
+	;the ladder has moved; and one more at a time as there is room for it,
+	;or all is still. It draws one as the CPU makes the next, so what the
+	;CPU took is no part of it: fewer would not help that
 	(defq n (min sub_frames smooth_most) gpu (max 1 (get :took render)) falling (nempty? (get :moving wreck)) since (- now smooth_at))
 	(cond
-		((and falling (> n 1) (> since +smooth_wait) (> (+ frame_took gpu) +smooth_slow))
-			(setq smooth_at now smooth_most (max 1 (min (dec n) (/ (* n (- +smooth_slow frame_took)) gpu)))))
+		((and falling (> n 1) (> since +smooth_wait) (> gpu +smooth_slow))
+			(setq smooth_at now smooth_most (max 1 (min (dec n) (/ (* n +smooth_slow) gpu)))))
 		((and (< smooth_most +sub_frames_most) (> since +smooth_back)
-				(or (not falling) (< (+ frame_took (/ (* gpu (inc n)) n)) +smooth_slow)))
+				(or (not falling) (< (/ (* gpu (inc n)) n) +smooth_slow)))
 			(setq smooth_at now smooth_most (inc smooth_most))))
 	(min sub_frames smooth_most))
 
@@ -1928,7 +1940,8 @@
 		(tree-draws wvals pvals pics leaf_files sides eye)
 		(. units :draws wvals pvals pics unit_files)))
 	;what is shot down, its lights out, and where a shot goes
-	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files))
+	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files
+			(# (view-box? sides eye %0 %1))))
 		aim_eye eye aim_way forward aim_right right aim_up up aim_wide spread_x)
 	(setq draws (cat draws (bolts-draws view eye pixel seconds)
 		;the guns' gauges, the bolts' from the left, the missiles' the right

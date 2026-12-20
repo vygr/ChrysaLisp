@@ -58,7 +58,7 @@
 (structure +strip +job_size
 	(netid ask)
 	(long shared target fill)
-	(uint width height y y1 cull vfile_length pfile_length draws passes)
+	(uint width height y y1 cull vfile_length pfile_length draws passes carried)
 	(offset files))
 
 ;a pass, after the draws: the name of the target it is drawn into, its
@@ -75,17 +75,26 @@
 ;a draw, the number of the mesh, and of the mesh of its instances, -1 for
 ;none, (definstance), the rows of the frame it may be on, its own cull,
 ;0, 1 or 2, or 255 for the strip's or the pass's, then
-;the inputs blocks of the two shaders, then its instances, if the draw
-;carries them itself, ilength bytes of them, then the textures of the pixel
+;the inputs blocks of the two shaders, then the textures of the pixel
 ;shader, in the order it has them, a line each, its key, its width and
 ;its height, then the files of a vertex and a pixel shader of its own, a
-;line each, if it is not drawn with the strip's. A child whose strip is
+;line each, if it is not drawn with the strip's. The instances it carries
+;itself, if it does, are ilength bytes at iat of the carried bytes of the
+;strip, which are after its files, before its draws. same is 1 if all of it
+;is the draw before's of its list but the mesh and the instances: it has
+;nothing after it, and every length 0. A child whose strip is
 ;none of those rows does nothing for it, it does not even place its
 ;vertices
 (structure +strip_draw 0
 	(long mesh inst)
-	(uint vblock_length pblock_length y y1 tfiles_length sfiles_length ilength cull)
+	(uint vblock_length pblock_length y y1 tfiles_length sfiles_length ilength iat cull same)
 	(offset blocks))
+
+;a draw that is the one before but for its mesh and its instances, copied
+;for each and those put in
+(defq +strip_alike (setf-> (str-alloc +strip_draw_size) (+strip_draw_vblock_length 0) (+strip_draw_pblock_length 0)
+	(+strip_draw_y 0) (+strip_draw_y1 0) (+strip_draw_tfiles_length 0) (+strip_draw_sfiles_length 0)
+	(+strip_draw_cull 255) (+strip_draw_same 1)))
 
 ;its answer, the first row, and 1 if it was drawn on the app's pixels, to
 ;be shown by a (:swap), 2 if the GPU drew it straight into the texture of
@@ -108,31 +117,51 @@
 	;face away
 	(cond ((or (not cull) (eql cull :none)) 0) ((eql cull :front) 2) (1)))
 
+(defun strip-carry (inst)
+	;where the instances a draw carries are in those of its job, (offset
+	;length): a floats of them or its bytes, put there the once however
+	;many draws of the job have them, a thing drawn in the frame and in
+	;each map of its light. Of (shader-strip), whose lists these are
+	(unless (defq i (find inst carried_of))
+		(defq bytes (if (str? inst) inst (shader-verts-str inst)) i (length carried_of))
+		(push carried_of inst) (push carried bytes)
+		(push carried_at (list carried_len (length bytes)))
+		(setq carried_len (+ carried_len (length bytes))))
+	(elem-get carried_at i))
+
 (defun strip-draws (draws height)
 	;the draws of a strip, or of a pass, each as +strip_draw and its blocks
 	;and names, and its own cull if it says one, :none to draw every
-	;triangle of an open mesh in a frame that culls. The names of a draw's
-	;textures and files are joined the once for draws one after another
-	;with the very same lists
-	(defq had_t :nil had_ts "" had_s :nil had_ss "")
-	(map (lambda ((mesh vblock pblock &optional dy dy1 tlist slist dcull))
-			(unless (eql tlist had_t) (setq had_t tlist had_ts (join (ifn tlist '()) "\n")))
-			(unless (eql slist had_s) (setq had_s slist had_ss (join (ifn slist '()) "\n")))
-			(defq tfiles had_ts sfiles had_ss inst -1 istr "")
+	;triangle of an open mesh in a frame that culls. One that is the draw
+	;before but for its mesh and its instances says so, and no more
+	(defq last_of :nil)
+	(map (lambda ((mesh &rest of))
+			(defq inst -1 iat 0 ilen 0)
 			(if (list? mesh) (bind '(mesh inst) mesh))
-			;instances the draw carries itself, a floats of them or its bytes,
-			;not a mesh of them by its number
-			(unless (num? inst) (setq istr (if (str? inst) inst (shader-verts-str inst)) inst -1))
-			(cat (setf-> (str-alloc +strip_draw_size)
-					(+strip_draw_mesh mesh) (+strip_draw_inst inst)
-					(+strip_draw_vblock_length (length vblock))
-					(+strip_draw_pblock_length (length pblock))
-					(+strip_draw_y (max 0 (ifn dy 0)))
-					(+strip_draw_y1 (max 0 (ifn dy1 height)))
-					(+strip_draw_tfiles_length (length tfiles))
-					(+strip_draw_sfiles_length (length sfiles)) (+strip_draw_ilength (length istr))
-					(+strip_draw_cull (if dcull (strip-cull dcull) 255)))
-				vblock pblock istr tfiles sfiles)) draws))
+			;instances the draw carries itself, not a mesh of them by its
+			;number
+			(unless (num? inst)
+				(bind '(iat ilen) (strip-carry inst))
+				(setq inst -1))
+			(cond
+				((and last_of (= (length of) (length last_of)) (every (const eql) of last_of))
+					(setf-> (cat +strip_alike) (+strip_draw_mesh mesh) (+strip_draw_inst inst)
+						(+strip_draw_ilength ilen) (+strip_draw_iat iat)))
+				(:t (setq last_of of)
+					(bind '(vblock pblock &optional dy dy1 tlist slist dcull) of)
+					(defq tfiles (join (ifn tlist '()) "\n") sfiles (join (ifn slist '()) "\n"))
+					(cat (setf-> (str-alloc +strip_draw_size)
+							(+strip_draw_mesh mesh) (+strip_draw_inst inst)
+							(+strip_draw_vblock_length (length vblock))
+							(+strip_draw_pblock_length (length pblock))
+							(+strip_draw_y (max 0 (ifn dy 0)))
+							(+strip_draw_y1 (max 0 (ifn dy1 height)))
+							(+strip_draw_tfiles_length (length tfiles))
+							(+strip_draw_sfiles_length (length sfiles))
+							(+strip_draw_ilength ilen) (+strip_draw_iat iat)
+							(+strip_draw_cull (if dcull (strip-cull dcull) 255))
+							(+strip_draw_same 0))
+						vblock pblock tfiles sfiles)))) draws))
 
 (defun shader-strip (vfile pfile ask shared width height y y1 cull draws &optional target fill_argb passes)
 	; (shader-strip vfile pfile ask shared width height y y1 cull draws [target fill_argb passes]) -> job
@@ -159,23 +188,25 @@
 	;names it as a picture "p " and the name. draws :same is those of the
 	;pass before, not sent again, and jitter, (dx dy) doubles, moves all
 	;of the pass a part of a pixel, (jitter), a sub-frame
-	(apply (const cat) (cat (list (setf-> (str-alloc +strip_size)
-					(+strip_ask ask) (+strip_shared shared) (+strip_target (ifn target 0)) (+strip_fill (ifn fill_argb -1))
-					(+strip_width width) (+strip_height height) (+strip_y y) (+strip_y1 y1)
-					(+strip_cull (strip-cull cull))
-					(+strip_vfile_length (length vfile)) (+strip_pfile_length (length pfile))
-					(+strip_draws (length draws)) (+strip_passes (length (ifn passes '())))) vfile pfile)
-			(strip-draws draws height)
+	(defq carried (list) carried_of (list) carried_at (list) carried_len 0
+		body (apply (const cat) (cat (list (strip-draws draws height))
 			(map (lambda ((name pw ph pcull pdraws &optional jitter))
 					(defq same (eql pdraws :same) pdraws (if same '() pdraws))
-					(apply (const cat) (cat (list (setf-> (str-alloc +strip_pass_size)
+					(cat (list (setf-> (str-alloc +strip_pass_size)
 							(+strip_pass_name_length (length name)) (+strip_pass_width pw) (+strip_pass_height ph)
 							(+strip_pass_cull (strip-cull pcull)) (+strip_pass_draws (length pdraws))
 							(+strip_pass_jitter_x (if jitter (n2i (* (first jitter) +strip_jitter_one)) 0))
 							(+strip_pass_jitter_y (if jitter (n2i (* (second jitter) +strip_jitter_one)) 0))
 							(+strip_pass_same (if same 1 0))) name)
-						(strip-draws pdraws ph))))
+						(strip-draws pdraws ph)))
 				(ifn passes '())))))
+	(apply (const cat) (cat (list (setf-> (str-alloc +strip_size)
+					(+strip_ask ask) (+strip_shared shared) (+strip_target (ifn target 0)) (+strip_fill (ifn fill_argb -1))
+					(+strip_width width) (+strip_height height) (+strip_y y) (+strip_y1 y1)
+					(+strip_cull (strip-cull cull))
+					(+strip_vfile_length (length vfile)) (+strip_pfile_length (length pfile))
+					(+strip_draws (length draws)) (+strip_passes (length (ifn passes '())))
+					(+strip_carried carried_len)) vfile pfile) carried body)))
 
 (defun shader-strip-texture (canvas)
 	; (shader-strip-texture canvas) -> :nil | str
