@@ -212,7 +212,7 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   crashes since the last or more, fewer the quieter, so a tower coming down is
   loud and its last few pieces die away with it, `(building-crash)`; what the
   walker breaks is heard so as it falls, the walker itself only a thud. No more
-  than 500 things move at once, as more lie on one another in a pile and the
+  than 600 things move at once, as more lie on one another in a pile and the
   pairs that meet grow as their square: a whole, a storey or a patch fallen is
   broken into its sections as it first meets anything, or slows once it has
   fallen a while, as many a step as 6 ms will do, never left lying as one slab,

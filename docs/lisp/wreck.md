@@ -92,7 +92,8 @@ A thing its class needs to be made with is made before the class: Armour's
 
 *	`(. wreck :ready at far time) -> :t | :nil`, a shot on its way to a place:
 	what its blast will open opened, nothing seen of it, for so many
-	microseconds, `:t` if there is more to do.
+	microseconds but always one thing, so it is done in the end on any
+	machine, `:t` if there is more to do.
 
 *	`(. wreck :blast at [far]) -> broke`, and `(. wreck :crush at r)`, what is
 	underfoot.
@@ -132,7 +133,11 @@ tall one's and 36 of a missile's. It is in many, and none of it is seen:
 	`(. wreck :ready)`, all but what it will make dust of, which is never
 	made a thing at all.
 
-*	What has lost what held it is asked for in the step after the blast's.
+*	What has lost what held it is asked for in the step after the blast's, 6
+	ms of it after a missile at the tall one. How far each wall and floor is
+	from what carries it is VP, `(wreck-spread-ring)` `(wreck-spread-floor)`,
+	and which of them to ask, `(wreck-unheld)`, held to the Lisp they took
+	over by `tests/wreck/test_reach.lisp`.
 
 A bolt then costs 2 to 3 ms as it lands, and a missile 4 to 9, 14 at a tower
 of 88 m. A shot that lands before all that is done does what is left.

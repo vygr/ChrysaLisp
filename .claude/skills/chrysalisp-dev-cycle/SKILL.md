@@ -591,6 +591,14 @@ is done:
 	does not make the GPU slow; a slow GPU's faults need the Pi's own
 	desktop. `-e` and `-n` are rack's, for any session.
 
+*	**Work done so many microseconds a call always does one thing,**
+	whatever the clock says, and a test of it gives it a time of 0. Its
+	looking about may take all its time on a slow machine: `(. wreck
+	:ready)` looked at the clock first, so under the emulator it did
+	nothing and said there was more, and the test that asked till it was
+	done never ended, 2026-12-20. The suite was green on every native
+	machine: run a new module of tests `-e` before it is committed.
+
 *	`widgets` is a view a line, type, bounds, properties; `-f type=Button`
 	or `-f text=Save` for one part, `-d` and `-k` to keep it short. `grab
 	-t title file` for the pixels, a picture costs far more to look at,

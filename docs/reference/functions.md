@@ -25915,8 +25915,9 @@ the wholes a blast at a place reaches standing in their cells opened, a
 mass into its storeys, a storey into its patches and they into
 sections, till none it reaches is whole; a whole fallen or at rest is
 as any other part. Of a blast yet to come, (:ready), till time us are
-gone, :t if there may be more, but those most of which it will make
-dust of, its own to open, (wreck-section-open)
+gone but always one, or a slow machine would never be done, :t if
+there may be more, but those most of which it will make dust of, its
+own to open, (wreck-section-open)
 ```
 
 ### wreck-node
@@ -26059,16 +26060,13 @@ what it breaks, and not parts that would break again as they land
 ```code
 (wreck-reach this mass row bays) -> nums
 
-of each cell of a storey's wall ring, or of its floor if bays, how
-many cells it is through those standing from one carried from under,
--1 if none or further than any may be and be held, +carry_wall and
-+carry_bays and one more: a wall cell by the one under it, the first
-storey's by its foot, (wreck-foot?), a bay square by a wall cell along
-its side that is itself carried so, never by walls hung over a hole, so
-the parts of a storey do not hold each other up by their floors; a
-floor's also from each bay square of a run unbroken across it the short
-way, both its ends carried so, a span, not an overhang: kept till a
-cell it goes by is lost, (wreck-stale)
+a storey's wall ring's, (wreck-ring-reach), or its floor's if bays, of
+each bay square how many it is from one carried, +carry_bays and one
+more at most: by a wall cell along its side that is itself carried
+from under, never by walls hung over a hole, so the parts of a storey
+do not hold each other up by their floors; or of a run unbroken
+across the floor the short way, both its ends carried so, a span, not
+an overhang, (wreck-spread-floor): kept as a ring's is
 ```
 
 ### wreck-rec
@@ -26085,6 +26083,18 @@ cell it goes by is lost, (wreck-stale)
 how many wall cells of storey j's ring stand, and the middle of them,
 in bays from the ring's corner, (wreck-wall-bay), summed, if not all
 do: kept till one is lost, (wreck-stale)
+```
+
+### wreck-ring-reach
+
+```code
+(wreck-ring-reach this mass row) -> nums
+
+of each cell of a storey's wall ring how many cells it is through
+those standing from one that stands on the one under it, the first
+storey's on its foot, (wreck-foot?), -1 if none or further than any
+may be and be held, +carry_wall and one more, (wreck-spread-ring):
+kept till a cell it goes by is lost, (wreck-stale)
 ```
 
 ### wreck-row-loose
@@ -26457,7 +26467,7 @@ x0, down x1 from z1, back along z0 from x1, up x0 from z0
 ### wreck-walled
 
 ```code
-(wreck-walled this ni nj) -> (c ...)
+(wreck-walled this ni nj) -> nums
 
 the bay square at the foot of each wall cell of a ring, (wreck-wall-bay),
 made once for masses so many bays each way

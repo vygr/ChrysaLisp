@@ -148,8 +148,9 @@
 (defq wt_two (Wt-wreck) wt_to (doubles +double_0 (- wt_y +double_1) +double_0) wt_goes 1)
 (. wt_two :make-tree (list wt_mass) wt_tree)
 (assert-true "no time for it, there is more to do" (. wt_two :ready wt_to :nil 0))
-(assert-eq "and none is done" 1 (wt-standing wt_two))
-(while (. wt_two :ready wt_to :nil 200) (++ wt_goes))
+(assert-eq "but one thing is done, the mass its storeys" wt_floors (wt-standing wt_two))
+(while (and (< wt_goes 1000) (. wt_two :ready wt_to :nil 0)) (++ wt_goes))
+(assert-true "so however slow the machine it is done" (< 1 wt_goes 1000))
 (assert-true "made ready it is many things" (> (wt-standing wt_two) wt_floors))
 (wt-run wt_two 60)
 (assert-true "all of them still, none moving and none dust"

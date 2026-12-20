@@ -353,6 +353,442 @@
 (def-func-end)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; how far what stands is from what carries it: (wreck-spread-ring)
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun wreck-nums (args i need id err)
+	;vector i of the args, a nums by the signature, its data to the frame's
+	;id, at least need of them, a register's, else to err. Trashes :r13 :r14
+	(wreck-item args i :r14)
+	(assign '((:r14 +array_length)) '(:r13))
+	(gotoif `(:r13 < ,need) err)
+	(assign '((:r14 +array_begin)) '(:r14))
+	(assign '(:r14) `((:rsp ,id))))
+
+(defun wreck-arg (args i to err)
+	;number i of the args, never less than 0, else to err
+	(wreck-item args i to)
+	(assign `((,to +num_value)) `(,to))
+	(gotoif `(,to < 0) err))
+
+(defun wreck-out (n id out)
+	;a nums made, n numbers long, the frame's, kept in the frame's id, its
+	;data to a register. Trashes all
+	(call :nums :create :nil '(:r0))
+	(assign '(:r0) `((:rsp ,id)))
+	(assign `((:rsp ,n)) '(:r1))
+	(assign '(:r1) '((:r0 +array_length)))
+	(call :nums :set_cap '(:r0 :r1))
+	(assign `((:rsp ,id)) `(,out))
+	(assign `((,out +array_begin)) `(,out)))
+
+(structure spread 0
+	(ptr this args cells under walled out)
+	(long ni nj n perim most))
+
+(def-func (path-to-absolute "./spread_ring"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14
+	;info
+	;(wreck-spread-ring cells at under under_at perim most) -> nums
+	;of each of the perim cells of a ring of walls, those of cells from at,
+	;how many cells round the ring it is, through those standing, from one
+	;that stands on another, under's from under_at, 0 that one, -1 if there
+	;is none so near as most and one more; a cell is empty if it is -1
+
+	(vp-rdef (args k n cells under out d near v work) '(:r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 6)
+
+	(vp-alloc spread_size)
+	(assign '(:r0 :r1) '((:rsp spread_this) (:rsp spread_args)))
+	(assign `((,args +array_begin)) `(,args))
+	(wreck-arg args 4 n 'error_frame)
+	(gotoif `(,n = 0) 'error_frame)
+	(assign `(,n) '((:rsp spread_n)))
+	(wreck-arg args 1 k 'error_frame)
+	(vp-cpy-rr k v)
+	(vp-add-rr n v)
+	(wreck-nums args 0 v spread_cells 'error_frame)
+	(wreck-arg args 3 d 'error_frame)
+	(vp-cpy-rr d v)
+	(vp-add-rr n v)
+	(wreck-nums args 2 v spread_under 'error_frame)
+	(wreck-arg args 5 v 'error_frame)
+	(vp-add-cr 1 v)
+	(assign `(,v) '((:rsp spread_most)))
+	;each from its first
+	(assign '((:rsp spread_cells) (:rsp spread_under)) `(,cells ,under))
+	(vp-simd vp-shl-cr `(,(log2 +long_size)) `(,k ,d))
+	(vp-add-rr k cells)
+	(vp-add-rr d under)
+	(assign `(,cells ,under) '((:rsp spread_cells) (:rsp spread_under)))
+
+	(wreck-out spread_n spread_out out)
+	(assign '((:rsp spread_cells) (:rsp spread_under) (:rsp spread_n)) `(,cells ,under ,n))
+	(vp-shl-cr (log2 +long_size) n)
+	;those that stand on one
+	(vp-xor-rr k k)
+	(loop-start)
+		(vp-load-rrr cells k v)
+		(vp-load-rrr under k work)
+		(vp-cpy-cr -1 near)
+		(vpif `(,v /= -1))
+			(vpif `(,work /= -1))
+				(vp-xor-rr near near)
+			(endif)
+		(endif)
+		(vp-store-rrr near out k)
+		(vp-add-cr +long_size k)
+	(loop-until `(,k = ,n))
+	;then those beside them, one further each time
+	(vp-xor-rr d d)
+	(loop-start)
+		(vp-xor-rr k k)
+		(loop-start)
+			(vp-load-rrr out k v)
+			(gotoif `(,v /= -1) 'ring_next)
+			(vp-load-rrr cells k v)
+			(gotoif `(,v = -1) 'ring_next)
+			(vp-cpy-rr k near)
+			(vp-add-cr +long_size near)
+			(vpif `(,near = ,n))
+				(vp-xor-rr near near)
+			(endif)
+			(vp-load-rrr out near v)
+			(gotoif `(,v = ,d) 'ring_take)
+			(vp-cpy-rr k near)
+			(vpif `(,near = 0))
+				(vp-cpy-rr n near)
+			(endif)
+			(vp-sub-cr +long_size near)
+			(vp-load-rrr out near v)
+			(gotoif `(,v /= ,d) 'ring_next)
+		(vp-label 'ring_take)
+			(vp-cpy-rr d v)
+			(vp-add-cr 1 v)
+			(vp-store-rrr v out k)
+		(vp-label 'ring_next)
+			(vp-add-cr +long_size k)
+		(loop-until `(,k = ,n))
+		(vp-add-cr 1 d)
+		(assign '((:rsp spread_most)) `(,work))
+	(loop-until `(,d = ,work))
+
+	(assign '((:rsp spread_this) (:rsp spread_out)) '(:r0 :r1))
+	(exit '(:r0 :r1))
+	(vp-free spread_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp spread_this) (:rsp spread_args)) '(:r0 :r1))
+	(vp-free spread_size)
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(wreck-spread-ring cells at under under_at perim most)" +error_msg_wrong_types))
+	(signature '(:NUMS :num :NUMS :num :num :num))
+
+(def-func-end)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; and of a floor: (wreck-spread-floor)
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(def-func (path-to-absolute "./spread_floor"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14
+	;info
+	;(wreck-spread-floor cells at ring walled ni nj most) -> nums
+	;of each of the ni by nj bay squares of a floor, those of cells from
+	;at, how many it is, through those standing, from one carried, 0 that
+	;one, -1 if there is none so near as most and one more: by a wall along
+	;its side, 0 of ring, (wreck-spread-ring), its square that of walled;
+	;or of a line unbroken across the floor, the short way, both its ends
+	;by a wall so. A cell is empty if it is -1
+
+	(vp-rdef (args c n cells out d near v work i ni ring walled) '(:r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11 :r12 :r13))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 7)
+
+	(vp-alloc spread_size)
+	(assign '(:r0 :r1) '((:rsp spread_this) (:rsp spread_args)))
+	(assign `((,args +array_begin)) `(,args))
+	(wreck-arg args 4 ni 'error_frame)
+	(wreck-arg args 5 n 'error_frame)
+	(gotoif `(,ni = 0) 'error_frame)
+	(gotoif `(,n = 0) 'error_frame)
+	(assign `(,ni ,n) '((:rsp spread_ni) (:rsp spread_nj)))
+	(vp-cpy-rr n v)
+	(vp-add-rr ni v)
+	(vp-shl-cr 1 v)
+	(assign `(,v) '((:rsp spread_perim)))
+	(wreck-nums args 2 v spread_under 'error_frame)
+	(wreck-nums args 3 v spread_walled 'error_frame)
+	(vp-mul-rr ni n)
+	(assign `(,n) '((:rsp spread_n)))
+	(wreck-arg args 1 c 'error_frame)
+	(vp-cpy-rr c v)
+	(vp-add-rr n v)
+	(wreck-nums args 0 v spread_cells 'error_frame)
+	(assign '((:rsp spread_cells)) `(,cells))
+	(vp-shl-cr (log2 +long_size) c)
+	(vp-add-rr c cells)
+	(assign `(,cells) '((:rsp spread_cells)))
+	(wreck-arg args 6 v 'error_frame)
+	(vp-add-cr 1 v)
+	(assign `(,v) '((:rsp spread_most)))
+	;each wall's square is one of the floor's
+	(assign '((:rsp spread_walled) (:rsp spread_perim)) `(,walled ,i))
+	(loop-start)
+		(assign `((,walled 0)) `(,v))
+		(vp-add-cr +long_size walled)
+		(gotoif `(,v < 0) 'error_frame)
+		(gotoif `(,v >= ,n) 'error_frame)
+		(vp-sub-cr 1 i)
+	(loop-until `(,i = 0))
+
+	(wreck-out spread_n spread_out out)
+	(assign '((:rsp spread_cells) (:rsp spread_n)) `(,cells ,n))
+	(vp-shl-cr (log2 +long_size) n)
+	(vp-cpy-cr -1 v)
+	(vp-xor-rr c c)
+	(loop-start)
+		(vp-store-rrr v out c)
+		(vp-add-cr +long_size c)
+	(loop-until `(,c = ,n))
+	;those by a wall
+	(assign '((:rsp spread_under) (:rsp spread_walled) (:rsp spread_perim)) `(,ring ,walled ,i))
+	(vp-xor-rr work work)
+	(loop-start)
+		(assign `((,ring 0) (,walled 0)) `(,v ,c))
+		(vp-add-cr +long_size ring)
+		(vp-add-cr +long_size walled)
+		(vpif `(,v = 0))
+			(vp-shl-cr (log2 +long_size) c)
+			(vp-load-rrr cells c v)
+			(vpif `(,v /= -1))
+				(vp-store-rrr work out c)
+			(endif)
+		(endif)
+		(vp-sub-cr 1 i)
+	(loop-until `(,i = 0))
+	;the lines across, -2 for now, so the other way's ends are only those by
+	;a wall: near the first of a line, d from one to the next along it, ring
+	;from one line to the next, walled how many lines, i how many along
+	(each (lambda (lines long)
+			(defq skip (gensym) next (gensym) none (gensym))
+			(assign `((:rsp ,lines) (:rsp ,long)) `(,walled ,i))
+			(gotoif `(,i > ,walled) skip)
+			(assign '((:rsp spread_ni)) `(,ni))
+			(vp-shl-cr (log2 +long_size) ni)
+			(if (eql long 'spread_ni)
+				(progn (vp-cpy-cr +long_size d) (vp-cpy-rr ni ring))
+				(vp-cpy-rr ni d) (vp-cpy-cr +long_size ring))
+			(vp-xor-rr near near)
+			(loop-start)
+				(vp-load-rrr out near v)
+				(gotoif `(,v /= 0) next)
+				(assign `((:rsp ,long)) `(,i))
+				(vp-cpy-rr near c)
+				(loop-start)
+					(vp-load-rrr cells c v)
+					(gotoif `(,v = -1) next)
+					(vp-cpy-rr c work)
+					(vp-add-rr d c)
+					(vp-sub-cr 1 i)
+				(loop-until `(,i = 0))
+				;its last one
+				(vp-load-rrr out work v)
+				(gotoif `(,v /= 0) next)
+				(assign `((:rsp ,long)) `(,i))
+				(vp-cpy-rr near c)
+				(loop-start)
+					(vp-load-rrr out c v)
+					(vpif `(,v /= 0))
+						(vp-cpy-cr -2 v)
+						(vp-store-rrr v out c)
+					(endif)
+					(vp-add-rr d c)
+					(vp-sub-cr 1 i)
+				(loop-until `(,i = 0))
+			(vp-label next)
+				(vp-add-rr ring near)
+				(vp-sub-cr 1 walled)
+			(loop-until `(,walled = 0))
+			(vp-label skip))
+		'(spread_nj spread_ni) '(spread_ni spread_nj))
+	(vp-xor-rr c c)
+	(vp-xor-rr work work)
+	(loop-start)
+		(vp-load-rrr out c v)
+		(vpif `(,v = -2))
+			(vp-store-rrr work out c)
+		(endif)
+		(vp-add-cr +long_size c)
+	(loop-until `(,c = ,n))
+	;then those beside them, one further each time, i how far along its row
+	(vp-xor-rr d d)
+	(loop-start)
+		(vp-xor-rr c c)
+		(vp-xor-rr i i)
+		(assign '((:rsp spread_ni)) `(,ni))
+		(loop-start)
+			(vp-load-rrr out c v)
+			(gotoif `(,v /= -1) 'floor_next)
+			(vp-load-rrr cells c v)
+			(gotoif `(,v = -1) 'floor_next)
+			(vpif `(,i /= 0))
+				(vp-cpy-rr c near)
+				(vp-sub-cr +long_size near)
+				(vp-load-rrr out near v)
+				(gotoif `(,v = ,d) 'floor_take)
+			(endif)
+			(vp-cpy-rr i work)
+			(vp-add-cr 1 work)
+			(vpif `(,work /= ,ni))
+				(vp-cpy-rr c near)
+				(vp-add-cr +long_size near)
+				(vp-load-rrr out near v)
+				(gotoif `(,v = ,d) 'floor_take)
+			(endif)
+			(vp-cpy-rr ni work)
+			(vp-shl-cr (log2 +long_size) work)
+			(vp-cpy-rr c near)
+			(vp-sub-rr work near)
+			(vpif `(,near >= 0))
+				(vp-load-rrr out near v)
+				(gotoif `(,v = ,d) 'floor_take)
+			(endif)
+			(vp-cpy-rr c near)
+			(vp-add-rr work near)
+			(gotoif `(,near >= ,n) 'floor_next)
+			(vp-load-rrr out near v)
+			(gotoif `(,v /= ,d) 'floor_next)
+		(vp-label 'floor_take)
+			(vp-cpy-rr d v)
+			(vp-add-cr 1 v)
+			(vp-store-rrr v out c)
+		(vp-label 'floor_next)
+			(vp-add-cr +long_size c)
+			(vp-add-cr 1 i)
+			(vpif `(,i = ,ni))
+				(vp-xor-rr i i)
+			(endif)
+		(loop-until `(,c = ,n))
+		(vp-add-cr 1 d)
+		(assign '((:rsp spread_most)) `(,work))
+	(loop-until `(,d = ,work))
+
+	(assign '((:rsp spread_this) (:rsp spread_out)) '(:r0 :r1))
+	(exit '(:r0 :r1))
+	(vp-free spread_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp spread_this) (:rsp spread_args)) '(:r0 :r1))
+	(vp-free spread_size)
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(wreck-spread-floor cells at ring walled ni nj most)" +error_msg_wrong_types))
+	(signature '(:NUMS :num :NUMS :NUMS :num :num :num))
+
+(def-func-end)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; and which of them to ask: (wreck-unheld)
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(def-func (path-to-absolute "./unheld"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14
+	;info
+	;(wreck-unheld cells at reach most) -> (k ...)
+	;which of the cells from at, one of each of reach, stand, not -1, and
+	;are not held at once, their reach not 0 to most
+
+	(vp-rdef (args k n cells under out d near v work) '(:r1 :r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10))
+
+	(entry '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 4)
+
+	(vp-alloc spread_size)
+	(assign '(:r0 :r1) '((:rsp spread_this) (:rsp spread_args)))
+	(assign `((,args +array_begin)) `(,args))
+	(vp-xor-rr n n)
+	(wreck-nums args 2 n spread_under 'error_frame)
+	(wreck-item args 2 n)
+	(assign `((,n +array_length)) `(,n))
+	(assign `(,n) '((:rsp spread_n)))
+	(wreck-arg args 1 k 'error_frame)
+	(vp-cpy-rr k v)
+	(vp-add-rr n v)
+	(wreck-nums args 0 v spread_cells 'error_frame)
+	(wreck-arg args 3 v 'error_frame)
+	(assign `(,v) '((:rsp spread_most)))
+	(assign '((:rsp spread_cells)) `(,cells))
+	(vp-shl-cr (log2 +long_size) k)
+	(vp-add-rr k cells)
+	(assign `(,cells) '((:rsp spread_cells)))
+
+	;room for them all, then no longer than they are
+	(wreck-out spread_n spread_out out)
+	(assign '((:rsp spread_cells) (:rsp spread_under) (:rsp spread_n) (:rsp spread_most)) `(,cells ,under ,n ,work))
+	(vp-xor-rr k k)
+	(vp-cpy-rr out near)
+	(loop-while `(,k /= ,n))
+		(assign `((,cells 0) (,under 0)) `(,v ,d))
+		(vp-add-cr +long_size cells)
+		(vp-add-cr +long_size under)
+		(gotoif `(,v = -1) 'held)
+		(vpif `(,d >= 0))
+			(gotoif `(,d <= ,work) 'held)
+		(endif)
+		(assign `(,k) `((,near 0)))
+		(vp-add-cr +long_size near)
+	(vp-label 'held)
+		(vp-add-cr 1 k)
+	(loop-end)
+	(vp-sub-rr out near)
+	(vp-shr-cr (log2 +long_size) near)
+	(assign '((:rsp spread_out)) `(,out))
+	(assign `(,near) `((,out +array_length)))
+
+	(assign '((:rsp spread_this) (:rsp spread_out)) '(:r0 :r1))
+	(exit '(:r0 :r1))
+	(vp-free spread_size)
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp spread_this) (:rsp spread_args)) '(:r0 :r1))
+	(vp-free spread_size)
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(wreck-unheld cells at reach most)" +error_msg_wrong_types))
+	(signature '(:NUMS :num :NUMS :num))
+
+(def-func-end)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; what moves looked at after a step of the world: (wreck-move)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 

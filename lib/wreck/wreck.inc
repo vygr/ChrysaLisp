@@ -73,7 +73,7 @@
 	;the most things moving at once, those over puffed to dust, out of the
 	;walker's view, then the lowest, then the longest moving, a second
 	;longer as a tenth of a metre lower, so many a step at most, (wreck-thin)
-	+moving_most 500 +thin_most 256 +thin_seen (n2d 100000) +thin_age (n2d 0.1)
+	+moving_most 600 +thin_most 256 +thin_seen (n2d 100000) +thin_age (n2d 0.1)
 	;how far out of its box a mass's details stand, at most
 	+box_pad (doubles +double_2 +double_2 +double_2)
 	+key_trees 0x1000000
@@ -195,6 +195,13 @@
 ; (wreck-move places vels spins recs things going rested broke turn crash_at state nums) -> want
 (ffi "lib/wreck/drawn" wreck-drawn)
 ; (wreck-drawn runs shown buf) -> floats
+;and what carries what stands, (wreck-reach)
+(ffi "lib/wreck/spread_ring" wreck-spread-ring)
+; (wreck-spread-ring cells at under under_at perim most) -> nums
+(ffi "lib/wreck/spread_floor" wreck-spread-floor)
+; (wreck-spread-floor cells at ring walled ni nj most) -> nums
+(ffi "lib/wreck/unheld" wreck-unheld)
+; (wreck-unheld cells at reach most) -> (k ...)
 
 ;module
 (env-push)
@@ -1000,77 +1007,50 @@
 			(/= (elem-get lb (+ (* (dec lf) lni lnj) (* jz lni) i)) -1))))
 
 (defun wreck-walled (this ni nj)
-	; (wreck-walled this ni nj) -> (c ...)
+	; (wreck-walled this ni nj) -> nums
 	;the bay square at the foot of each wall cell of a ring, (wreck-wall-bay),
 	;made once for masses so many bays each way
 	(defq key (+ (* ni 65536) nj) walled (get :walled this))
 	(unless (defq got (. walled :find key))
-		(. walled :insert key (setq got (map! (# (wreck-wall-bay ni nj (!))) '() 0 (* 2 (+ ni nj))))))
+		(. walled :insert key (setq got (nums)))
+		(times (* 2 (+ ni nj)) (push got (wreck-wall-bay ni nj (!)))))
+	got)
+
+(defun wreck-ring-reach (this mass row)
+	; (wreck-ring-reach this mass row) -> nums
+	;of each cell of a storey's wall ring how many cells it is through
+	;those standing from one that stands on the one under it, the first
+	;storey's on its foot, (wreck-foot?), -1 if none or further than any
+	;may be and be held, +carry_wall and one more, (wreck-spread-ring):
+	;kept till a cell it goes by is lost, (wreck-stale)
+	(defq key (+ (* (elem-get mass 6) 256) (* row 2)) reach (get :reach this))
+	(unless (defq got (. reach :find key))
+		(bind '(perim & wcells &ignore) mass)
+		(defq under wcells)
+		(when (= row 0)
+			(setq under (nums))
+			(times perim (push under (if (and (/= (elem-get wcells (!)) -1) (wreck-foot? this mass (!))) 0 -1))))
+		(. reach :insert key (setq got (wreck-spread-ring wcells (* row perim) under (* (max 0 (dec row)) perim) perim +carry_wall))))
 	got)
 
 (defun wreck-reach (this mass row bays)
 	; (wreck-reach this mass row bays) -> nums
-	;of each cell of a storey's wall ring, or of its floor if bays, how
-	;many cells it is through those standing from one carried from under,
-	;-1 if none or further than any may be and be held, +carry_wall and
-	;+carry_bays and one more: a wall cell by the one under it, the first
-	;storey's by its foot, (wreck-foot?), a bay square by a wall cell along
-	;its side that is itself carried so, never by walls hung over a hole, so
-	;the parts of a storey do not hold each other up by their floors; a
-	;floor's also from each bay square of a run unbroken across it the short
-	;way, both its ends carried so, a span, not an overhang: kept till a
-	;cell it goes by is lost, (wreck-stale)
-	(defq key (+ (* (elem-get mass 6) 256) (* row 2) (if bays 1 0)) reach (get :reach this))
-	(unless (defq got (. reach :find key))
-		(bind '(perim & wcells bcells ni nj &ignore) mass)
-		(defq size (if bays (* ni nj) perim) ring (* row perim) at (* row size) got (fill (nums) size -1) next (list) d 0
-			;does a wall cell of the storey stand, carried from under
-			under? (# (and (/= (elem-get wcells (+ ring %0)) -1)
-				(if (= row 0) (wreck-foot? this mass %0) (/= (elem-get wcells (- (+ ring %0) perim)) -1)))))
-		(cond
-			(bays
-				(each (lambda (c)
-						(when (and (= (elem-get got c) -1) (/= (elem-get bcells (+ at c)) -1) (under? (!)))
-							(elem-set got c 0) (push next c)))
-					(wreck-walled this ni nj))
-				;the spans, each way of the floor no longer than the other: how
-				;many, how far from one to the next, how long and how far along
-				;it a step
-				(defq ends (cat got))
-				(each (lambda ((n apart long along))
-						(when (<= long (min ni nj))
-							(times n
-								(defq from (* (!) apart) to (+ from (* (dec long) along)))
-								(and (= (elem-get ends from) 0) (= (elem-get ends to) 0)
-										(some! (lambda () (/= (elem-get bcells (+ at from (* (!) along))) -1)) '() :t 0 long)
-									(times long
-										(defq c (+ from (* (!) along)))
-										(when (/= (elem-get got c) 0)
-											(elem-set got c 0) (push next c)))))))
-					(list (list nj ni ni 1) (list ni 1 nj ni)))
-				(defq give (lambda (c)
-					(when (and (= (elem-get got c) -1) (/= (elem-get bcells (+ at c)) -1))
-						(elem-set got c d) (push next c))))
-				(while (and (nempty? next) (<= d +carry_bays))
-					(defq now next d (inc d))
-					(setq next (list))
-					(each (lambda (c)
-							(defq i (% c ni))
-							(if (> i 0) (give (dec c)))
-							(if (< i (dec ni)) (give (inc c)))
-							(if (>= c ni) (give (- c ni)))
-							(if (< c (- size ni)) (give (+ c ni))))
-						now)))
-			(:t (times perim (when (under? (!)) (elem-set got (!) 0) (push next (!))))
-				(defq give (lambda (k)
-					(when (and (= (elem-get got k) -1) (/= (elem-get wcells (+ ring k)) -1))
-						(elem-set got k d) (push next k))))
-				(while (and (nempty? next) (<= d +carry_wall))
-					(defq now next d (inc d))
-					(setq next (list))
-					(each (# (give (% (inc %0) perim)) (give (% (+ %0 perim -1) perim))) now))))
-		(. reach :insert key got))
-	got)
+	;a storey's wall ring's, (wreck-ring-reach), or its floor's if bays, of
+	;each bay square how many it is from one carried, +carry_bays and one
+	;more at most: by a wall cell along its side that is itself carried
+	;from under, never by walls hung over a hole, so the parts of a storey
+	;do not hold each other up by their floors; or of a run unbroken
+	;across the floor the short way, both its ends carried so, a span, not
+	;an overhang, (wreck-spread-floor): kept as a ring's is
+	(cond
+		(bays
+			(defq key (+ (* (elem-get mass 6) 256) (* row 2) 1) reach (get :reach this))
+			(unless (defq got (. reach :find key))
+				(bind '(& & & bcells ni nj &ignore) mass)
+				(. reach :insert key (setq got (wreck-spread-floor bcells (* row ni nj) (wreck-ring-reach this mass row)
+					(wreck-walled this ni nj) ni nj +carry_bays))))
+			got)
+		((wreck-ring-reach this mass row))))
 
 (defun wreck-stale (this lost)
 	; (wreck-stale this lost)
@@ -1123,11 +1103,13 @@
 	;(wreck-weak)
 	(bind '(perim floors wcells bcells ni nj &ignore) mass)
 	(defq cells (if bays bcells wcells) n (if bays (* ni nj) perim) at (* row n) weak (first (wreck-weak this mass))
-		weak (and (< weak floors) (<= weak row)) reach (wreck-reach this mass row bays))
-	(times n
-		(and (/= (defq h (elem-get cells (+ at (!)))) -1)
-			(or weak (not (wreck-held? mass row bays (!) reach)))
-			(. got :insert h))))
+		weak (and (< weak floors) (<= weak row)))
+	(cond
+		(weak (each! (# (if (/= %0 -1) (. got :insert %0))) (list cells) at (+ at n)))
+		;but few are not held at once, (wreck-unheld)
+		(:t (defq reach (wreck-reach this mass row bays))
+			(each (# (unless (wreck-held? mass row bays %0 reach) (. got :insert (elem-get cells (+ at %0)))))
+				(wreck-unheld cells at reach (if bays (const (inc +carry_bays)) 0))))))
 
 (defun wreck-carried? (this thing rec)
 	; (wreck-carried? this thing rec) -> :t | :nil | :open | (dx dz)
@@ -1231,9 +1213,10 @@
 	;mass into its storeys, a storey into its patches and they into
 	;sections, till none it reaches is whole; a whole fallen or at rest is
 	;as any other part. Of a blast yet to come, (:ready), till time us are
-	;gone, :t if there may be more, but those most of which it will make
-	;dust of, its own to open, (wreck-section-open)
-	(defq world (get :world this) recs (get :recs this) opened :t began (pii-time) more :nil)
+	;gone but always one, or a slow machine would never be done, :t if
+	;there may be more, but those most of which it will make dust of, its
+	;own to open, (wreck-section-open)
+	(defq world (get :world this) recs (get :recs this) opened :t began (pii-time) more :nil one :nil)
 	(while opened
 		(setq opened :nil)
 		(each (lambda ((thing &ignore))
@@ -1241,9 +1224,9 @@
 					(eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass) (< (wreck-box-near this thing rec at) far)
 					(cond
 						((not time))
-						((>= (- (pii-time) began) time) (setq more :t) :nil)
+						((and one (>= (- (pii-time) began) time)) (setq more :t) :nil)
 						((not (wreck-dusty? this rec at))))
-					(setq opened :t)
+					(setq opened :t one :t)
 					(wreck-open this thing rec at (if time :ready))))
 			(. world :near at (* far +blast_shake) +type_part))
 		(if more (setq opened :nil)))
