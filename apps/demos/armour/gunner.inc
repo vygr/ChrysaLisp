@@ -88,7 +88,9 @@
 		;from the eye; (seen from to) is nothing between two places, (building)
 		;a place on one to bring down, or :nil; and the charges of its guns
 		(raise :across :bolts_rest :missiles_rest)
-		(when (> (- seconds (get :looked this)) +gunner_look)
+		;looked for every so often, or at once if the one it had is gone
+		(when (or (> (- seconds (get :looked this)) +gunner_look)
+				(and (defq mine (get :unit this)) (<= (get :life mine) +double_0)))
 			(def this :looked seconds)
 			(. this :choose seconds units eye way seen))
 		(defq unit (get :unit this) place (get :place this)

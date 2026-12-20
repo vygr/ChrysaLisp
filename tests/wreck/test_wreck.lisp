@@ -190,3 +190,31 @@
 (defq wt_after (wt_moving) wt_thrown (filter (# (not (find %0 wt_before))) wt_after))
 (assert-true (cat "a missile throws some still, " (str (length wt_thrown))) (>= (length wt_thrown) 100))
 (assert-true "and no more move than may" (<= (length wt_after) +moving_most))
+
+;a big blast that goes out over a few steps, (:wave), breaks as many as one
+;all at once, the near first, and is told of the once as it is done; what
+;stood on what it broke is not asked till then
+(defq wt_low (doubles +double_0 +double_1 +double_0) wt_broke (map (lambda (wave)
+		(defq wreck (Wt-wreck) gone (list))
+		(. wreck :make-tree (list wt_mass) wt_tree)
+		(while (. wreck :ready wt_low +double_10 100000))
+		(wt-run wreck 1)
+		(cond
+			(wave (. wreck :wave wt_low +double_10)
+				(push gone (+ (length (get :dusted wreck)) (length (get :moving wreck))))
+				(assert-true "a wave is not told of before it is done" (empty? (. wreck :waved)))
+				;the step of the frame it began in does no more of it
+				(wt-run wreck 2)
+				(push gone (+ (length (get :dusted wreck)) (length (get :moving wreck))))
+				(wt-run wreck 2)
+				(push gone (+ (length (get :dusted wreck)) (length (get :moving wreck))))
+				(assert-true "it goes out over a few steps" (< 0 (first gone) (second gone) (third gone)))
+				(defq told (. wreck :waved))
+				(assert-eq "it is told of once done" 1 (length told))
+				(assert-true "and the once" (empty? (. wreck :waved)))
+				(assert-list-eq "where it was and how far" (cat wt_low (doubles +double_10)) (cat (first (first told)) (doubles (second (first told)))))
+				(third (first told)))
+			(:t (. wreck :blast wt_low +double_10))))
+	'(:nil :t)))
+(assert-true "a wave breaks some" (> (second wt_broke) 0))
+(assert-eq "as many as one all at once" (first wt_broke) (second wt_broke))

@@ -122,7 +122,8 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   the shots have opened. What a blast reaches breaks and is thrown, a whole, a
   storey or a patch reached by how near its box is, so one fallen whole is
   broken where it is hit, a smaller thing by its middle, what is further off is
-  shaken, `(. wreck :blast)` saying how many it broke. What stands as built is
+  shaken, `(. wreck :blast)` saying how many it broke, a missile's going out
+  over three frames, `(. wreck :wave)`. What stands as built is
   held by the rigging of its mass, `(wreck-carried?)`, never by what boxes are
   under it: each cell of a mass, a wall section round a storey or a bay square
   of its floor, holds the thing standing in it; a wall stands on the wall under

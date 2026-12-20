@@ -46,9 +46,8 @@ the square is, (wreck-cell), as every one is in the wide map
 ```code
 (. wreck :blast at [far]) -> broke
 
-a blast at a place, reaching +blast_reach or as far as asked: the wholes near it opened, the sections near it
-broken, further off knocked loose, further again shaken; what has
-nothing to stand on falls after, (wreck-stands). How many it broke
+a blast at a place, reaching +blast_reach or as far as asked, all of
+it at once, (wreck-blast-ring). How many it broke
 ```
 
 ### :burning
@@ -331,6 +330,27 @@ how high a mass whole is
 a building whole let go of, far off; or broken into its sub-objects,
 its block and place in it b and n, what lay on its roof asked again
 what holds it, (wreck-hand)
+```
+
+### :wave
+
+```code
+(. wreck :wave at far) -> wreck
+
+a blast at a place, reaching so far, that goes out from it as one
+does, the slower the further: its share of the ground it covers
+each step, +wave_steps of them, the first now, so what a big one
+does is no one frame's work. What it broke is told once it is done,
+(:waved)
+```
+
+### :waved
+
+```code
+(. wreck :waved) -> ((at far broke) ...)
+
+the blasts gone out as far as they reach, (:wave), since this was
+last asked, and how many things each broke
 ```
 
 ### :whole

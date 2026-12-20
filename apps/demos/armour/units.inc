@@ -28,11 +28,10 @@
 ;what is in their world: the squads' mechs, the others, and the walker
 (bits +unit_type 0 (bit squad machine walker))
 
-;how high a mech lifts its feet, how near a junction a unit is there, and
-;how near one ahead it waits; how far round a mech's body turns from its
-;legs; how fast a mech's beacon turns, a second,
-;how far down its beam looks, and where its lamp is on it
-(defq +unit_lift (n2d 1.1) +unit_there +double_7 +unit_room (n2d 17) +unit_twist +double_2
+;how high a mech lifts its feet, and how near one ahead a unit waits; how
+;far round a mech's body turns from its legs; how fast a mech's beacon
+;turns, a second, how far down its beam looks, and where its lamp is on it
+(defq +unit_lift (n2d 1.1) +unit_room (n2d 17) +unit_twist +double_2
 	;how big each design of a mech, a tank and the walker are to each other,
 	;and how heavy, and what they are; how far one of a squad sees the rest
 	*unit_wide* (map (const n2d) '(2.2 3.5 4.2 4.5)) *unit_heavy* (list +double_1 +double_3 +double_5 +double_8)
@@ -454,6 +453,6 @@
 	)
 
 ;module
-(export-symbols '(*unit_tough* *tank_tough* ray-box bit-middle tail-tone unit-near unit-toward +unit_there *unit_wide* *unit_heavy*))
+(export-symbols '(*unit_tough* *tank_tough* ray-box bit-middle tail-tone unit-near unit-toward *unit_wide* *unit_heavy*))
 (export-classes '(Unit Units))
 (env-pop)

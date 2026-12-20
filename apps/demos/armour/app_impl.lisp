@@ -711,7 +711,9 @@
 	;the buildings of the blocks round, +object_ahead either way, each asked
 	;for as one object if not yet, so each is made before the walker comes
 	;to it, those broken not; once those +object_near either way all have
-	;come, they are those drawn; those of blocks far off let go
+	;come, they are those drawn; those of blocks far off let go, once all
+	;asked for of one have come, or it would be asked for again and have two
+	;of each
 	(bind '(bi0 bj0 bi1 bj1) (defq want (near-want +object_near)))
 	(bind '(ai0 aj0 ai1 aj1) (near-want +object_ahead))
 	(defq asks (list) all :t)
@@ -730,7 +732,7 @@
 											(+city_job_num (+ +object_job (* b +tree_block) (!)))))))
 								(parts-ids plan b))
 							(elem-set nears b (list left (list)))))))
-			(when (and got (or (< bi (- bi0 +object_keep)) (> bi (+ bi1 +object_keep)) (< bj (- bj0 +object_keep)) (> bj (+ bj1 +object_keep))))
+			(when (and got (= (first got) 0) (or (< bi (- bi0 +object_keep)) (> bi (+ bi1 +object_keep)) (< bj (- bj0 +object_keep)) (> bj (+ bj1 +object_keep))))
 				(each (lambda ((n & & id)) (object-forget b n) (. wreck :unwhole id)) (second got))
 				(elem-set nears b :nil)))
 		(list nears))
@@ -1526,22 +1528,28 @@
 	(if (nempty? (defq pieces (. fires :embers))) (. embers :add 0 seconds pieces))
 	(if (nempty? (setq pieces (. fires :smoke seconds dt +smoke_rate))) (. smoke :add 0 seconds pieces)))
 
+(defun broke-heard (to broke)
+	;what a blast broke heard, grains of the rubble's recording from the
+	;blast's side, the quieter the further off
+	(when (> broke 0)
+		(bind '(heard pan) (heard-at to))
+		(defq long (min +broke_most (+ +broke_long (* +broke_longer (n2d broke)))))
+		(rubble-play long +crash_rise (* long +blast_die)
+			(* heard (min +double_1 (+ +broke_loud (* +broke_louder (n2d broke))))) pan)))
+
 (defun blast-at (to &optional quiet reaches)
 	;a blast where a bolt came, or the walker crashed, what it broke heard,
-	;grains of the rubble's recording from the blast's side, the quieter
-	;the further off; none if quiet; a missile's reaches further
-	(defq broke (. wreck :blast to reaches))
+	;(broke-heard), none if quiet; a missile's reaches further, and goes out
+	;over a few frames, (. wreck :wave), heard as that is done
+	(if reaches (. wreck :wave to reaches)
+		(defq broke (. wreck :blast to)))
 	(if quiet (fires-stamp to) (fires-light to reaches))
 	;the ground under it marked, burnt, strewn and dug, if it is near
 	(unless quiet
 		(defq high (- (second to) (city-height plan (first to) (third to))))
 		(if (< high +scorch_high)
 			(. damage :blast (first to) (third to) (- +double_1 (/ (max +double_0 high) +scorch_high)) reaches)))
-	(when (and (not quiet) (> broke 0))
-		(bind '(heard pan) (heard-at to))
-		(defq long (min +broke_most (+ +broke_long (* +broke_longer (n2d broke)))))
-		(rubble-play long +crash_rise (* long +blast_die)
-			(* heard (min +double_1 (+ +broke_loud (* +broke_louder (n2d broke))))) pan)))
+	(unless (or quiet reaches) (broke-heard to broke)))
 
 (defun tile-again (t)
 	; (tile-again t)
@@ -1887,6 +1895,7 @@
 	(. wreck :land (- wx +land_ahead) (- wz +land_ahead) (+ wx +land_ahead) (+ wz +land_ahead) 1)
 	(.-> wreck (:step dt seconds) (:batches))
 	(fires-burn seconds dt)
+	(each (lambda ((to & broke)) (broke-heard to broke)) (. wreck :waved))
 	(building-crash)
 	;the trees felled, their stumps left
 	(trees-felled)

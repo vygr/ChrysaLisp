@@ -25334,6 +25334,19 @@ it stands in its cell; once it has moved, its body's, +shrink of it,
 made as big as the part again about its middle
 ```
 
+### wreck-blast-ring
+
+```code
+(wreck-blast-ring this at reach from to since) -> broke
+
+what a blast at a place, reaching so far, does to what is from so far
+to so far from it, the last of it what is further still: the wholes
+near it opened, the sections near it broken, further off knocked
+loose, further again shaken; what has nothing to stand on falls
+after, (wreck-stands); none of what it moved itself since a time, if
+it has been going out since then. How many it broke
+```
+
 ### wreck-box
 
 ```code
@@ -25410,8 +25423,7 @@ then asked
 (wreck-carrying this lost got)
 
 the parts standing as built that may have been carried by cells lost,
-each (mass ps), or (mass :all) of a mass whole gone, put in the set
-got: those not carried, (wreck-row-loose), of the wall ring and floor of each storey the
+each mass and its storeys, (wreck-lost-rows), put in the set got: those not carried, (wreck-row-loose), of the wall ring and floor of each storey the
 cells were in or stood under, (wreck-reach), as a floor is carried
 across from its edges; and of a mass's top storey or the whole of
 it, the first storey's walls of any mass on it; and of a mass with a
@@ -25859,6 +25871,20 @@ thrown whole, one in +pulverise_loose of them: the same each time it
 is asked, as it is opened and as it is blasted
 ```
 
+### wreck-lost-rows
+
+```code
+(wreck-lost-rows lost) -> ((mass rows all) ...)
+
+of the cells lost, each (mass ps), or (mass :all) of a mass whole gone,
+the storeys they were in, each mass the once: rows a number of each
+storey's wall ring and of its floor, the one after the other, 0 if none
+of it was lost, 1 if some was but is held again, 2 if some is gone; all
+:t if it went whole, its storeys lost since it was opened told too. A
+blast loses hundreds of cells of a few storeys, so what is done for a
+storey is done the once, not for each
+```
+
 ### wreck-mask
 
 ```code
@@ -26211,9 +26237,9 @@ island of its own, slowed, falling on what is under it
 
 what was worked out of the storeys cells lost were in or carried,
 (wreck-reach), and how weak their masses are, (wreck-weak), let go of,
-each (mass ps), or (mass :all): a wall cell's its ring and floor and
-those over it, a bay square's its floor; those of masses on a mass, and
-the mass it is on
+each mass and its storeys, (wreck-lost-rows): a wall ring's it and its
+floor and those over it, a floor's itself; those of masses on a mass,
+and the mass it is on
 ```
 
 ### wreck-stand
@@ -26235,8 +26261,8 @@ one round, (wreck-stands-round), lets go of the next asks what was on
 it, round after round till nothing more falls, so a clump whose floor
 went falls as one, not a layer a step from its foot up, or till the
 time a step may take is gone, the rest the next. Not in the step of a
-blast, a frame's work of its own, but the one after, however soon
-another comes
+blast, a frame's work of its own, but the one after, or if others
+come on its heels after +wave_steps
 ```
 
 ### wreck-stands-round
@@ -26453,6 +26479,16 @@ x0, down x1 from z1, back along z0 from x1, up x0 from z0
 
 the bay square at the foot of each wall cell of a ring, (wreck-wall-bay),
 made once for masses so many bays each way
+```
+
+### wreck-wave
+
+```code
+(wreck-wave this wave) -> :t | :nil
+
+a blast going out, (at reach step broke since new), a step further, as far
+as the square root of its share of them, so it covers as much each, the
+last as far as it shakes; :nil once it is done, and told, (:waved)
 ```
 
 ### wreck-weak

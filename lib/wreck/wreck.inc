@@ -77,6 +77,8 @@
 	;what it breaks is seen thrown however much already moves, (wreck-room)
 	+moving_most 600 +thin_most 256 +thin_seen (n2d 100000) +thin_age (n2d 0.1)
 	+room_missile 160 +room_shot 40
+	;how many steps a big blast takes to go out as far as it reaches, (:wave)
+	+wave_steps 3
 	;how far out of its box a mass's details stand, at most
 	+box_pad (doubles +double_2 +double_2 +double_2)
 	+key_trees 0x1000000
@@ -1061,33 +1063,57 @@
 			got)
 		((wreck-ring-reach this mass row))))
 
+(defun wreck-lost-rows (lost)
+	; (wreck-lost-rows lost) -> ((mass rows all) ...)
+	;of the cells lost, each (mass ps), or (mass :all) of a mass whole gone,
+	;the storeys they were in, each mass the once: rows a number of each
+	;storey's wall ring and of its floor, the one after the other, 0 if none
+	;of it was lost, 1 if some was but is held again, 2 if some is gone; all
+	;:t if it went whole, its storeys lost since it was opened told too. A
+	;blast loses hundreds of cells of a few storeys, so what is done for a
+	;storey is done the once, not for each
+	(defq seen (Fmap 31) out (list))
+	(each (lambda ((mass ps))
+			(bind '(perim floors wcells bcells ni nj d &ignore) mass)
+			(unless (defq got (. seen :find d))
+				(. seen :insert d (setq got (list mass (fill (nums) (* floors 2) 0) :nil)))
+				(push out got))
+			(cond
+				((eql ps :all) (elem-set got 2 :t))
+				(:t (defq rows (second got) walls (* perim floors) n (* ni nj))
+					(each (lambda (p)
+							(defq on (if (< p walls) (* (/ p perim) 2) (inc (* (/ (- p walls) n) 2))))
+							(when (< (elem-get rows on) 2)
+								(elem-set rows on (if (= (if (< p walls) (elem-get wcells p) (elem-get bcells (- p walls))) -1) 2 1))))
+						ps))))
+		lost)
+	out)
+
 (defun wreck-stale (this lost)
 	; (wreck-stale this lost)
 	;what was worked out of the storeys cells lost were in or carried,
 	;(wreck-reach), and how weak their masses are, (wreck-weak), let go of,
-	;each (mass ps), or (mass :all): a wall cell's its ring and floor and
-	;those over it, a bay square's its floor; those of masses on a mass, and
-	;the mass it is on
-	(defq reach (get :reach this) rings (get :rings this) masses (get :masses this) seen (Fset 31) drop (lambda (d row bays)
+	;each mass and its storeys, (wreck-lost-rows): a wall ring's it and its
+	;floor and those over it, a floor's itself; those of masses on a mass,
+	;and the mass it is on
+	(defq reach (get :reach this) rings (get :rings this) masses (get :masses this) drop (lambda (d row bays)
 		(. reach :erase (+ (* d 256) (* row 2) bays))))
-	(each (lambda ((mass ps))
-			(bind '(perim floors & & ni nj d low &ignore) mass)
-			(defq walls (* perim floors) n (* ni nj))
+	(each (lambda ((mass rows all))
+			(bind '(& floors & & & & d low &ignore) mass)
 			(. reach :erase (- -1 d))
 			(and low (>= low 0) (. reach :erase (- -1 low)))
-			(unless (. seen :find d)
-				(. seen :insert d)
-				(each (lambda (up) (when (eql (elem-get up 7) d) (drop (elem-get up 6) 0 0) (drop (elem-get up 6) 0 1) (. reach :erase (- -1 (elem-get up 6))))) masses))
-			(if (eql ps :all)
+			(each (lambda (up) (when (eql (elem-get up 7) d) (drop (elem-get up 6) 0 0) (drop (elem-get up 6) 0 1) (. reach :erase (- -1 (elem-get up 6))))) masses)
+			(if all
 				(times floors (drop d (!) 0) (drop d (!) 1) (. rings :erase (+ (* d 256) (!))))
-				(each (lambda (p)
+				(each (lambda (how)
+						(defq j (/ (!) 2))
 						(cond
-							((< p walls)
-								(defq j (/ p perim))
+							((= how 0))
+							((= (% (!) 2) 0)
 								(. rings :erase (+ (* d 256) j))
 								(drop d j 0) (drop d j 1) (drop d (inc j) 0) (drop d (inc j) 1))
-							((drop d (/ (- p walls) n) 1))))
-					ps)))
+							((drop d j 1))))
+					rows)))
 		lost))
 
 (defun wreck-held? (mass row bays k reach)
@@ -1164,8 +1190,7 @@
 (defun wreck-carrying (this lost got)
 	; (wreck-carrying this lost got)
 	;the parts standing as built that may have been carried by cells lost,
-	;each (mass ps), or (mass :all) of a mass whole gone, put in the set
-	;got: those not carried, (wreck-row-loose), of the wall ring and floor of each storey the
+	;each mass and its storeys, (wreck-lost-rows), put in the set got: those not carried, (wreck-row-loose), of the wall ring and floor of each storey the
 	;cells were in or stood under, (wreck-reach), as a floor is carried
 	;across from its edges; and of a mass's top storey or the whole of
 	;it, the first storey's walls of any mass on it; and of a mass with a
@@ -1184,22 +1209,20 @@
 					(and (defq low (elem-get up 7)) (= low (elem-get mass 6))
 						(row up 0 :nil)))
 				masses)))
-	(each (lambda ((mass ps))
-			(bind '(perim floors & & ni nj &ignore) mass)
-			(defq walls (* perim floors) n (* ni nj))
-			(cond
-				((eql ps :all) (on mass))
-				(:t (each (lambda (p)
-						(when (= (wreck-cell-holder mass p) -1)
-							(defq bays (>= p walls) j (if bays (/ (- p walls) n) (/ p perim)))
-							;a wall cell carries its ring, its storey's floor and
-							;the ring over it, a bay square its floor and the ring
-							;over it
-							(row mass j bays)
-							(unless bays (row mass j :t))
-							(row mass (inc j) :nil)
-							(if (= j (dec floors)) (on mass))))
-						ps))))
+	(each (lambda ((mass lost_rows all))
+			(defq floors (second mass))
+			(if all (on mass))
+			(each (lambda (how)
+					(when (= how 2)
+						;a wall cell carries its ring, its storey's floor and
+						;the ring over it, a bay square its floor and the ring
+						;over it
+						(defq j (/ (!) 2) bays (= (% (!) 2) 1))
+						(row mass j bays)
+						(unless bays (row mass j :t))
+						(row mass (inc j) :nil)
+						(if (= j (dec floors)) (on mass))))
+				lost_rows))
 		lost)
 	(each (lambda ((mass &ignore))
 			(bind '(& floors & & & & d &ignore) mass)
@@ -1896,8 +1919,9 @@
 		(def this :fresh (list))
 		;parts standing as built by the rigging, what stood on or beside
 		;cells lost, never looked for, (wreck-carrying)
-		(wreck-stale this (get :lost this))
-		(wreck-carrying this (get :lost this) got)
+		(defq lost (wreck-lost-rows (get :lost this)))
+		(wreck-stale this lost)
+		(wreck-carrying this lost got)
 		(each (lambda ((mass j)) (wreck-drop this mass j)) (get :weak_now this))
 		(def this :weak_now (list))
 		(def this :lost (list))
@@ -1953,18 +1977,18 @@
 	;it, round after round till nothing more falls, so a clump whose floor
 	;went falls as one, not a layer a step from its foot up, or till the
 	;time a step may take is gone, the rest the next. Not in the step of a
-	;blast, a frame's work of its own, but the one after, however soon
-	;another comes
+	;blast, a frame's work of its own, but the one after, or if others
+	;come on its heels after +wave_steps
 	(defq began (pii-time) time (max +stand_time (n2i (* dt +stand_rate)))
-		left (or (not (get :blasted this)) (get :put_off this)))
-	(def this :blasted :nil :put_off (not left))
+		left (or (not (get :blasted this)) (>= (get :put_off this) +wave_steps)))
+	(def this :blasted :nil :put_off (if left 0 (inc (get :put_off this))))
 	(while left
 		(wreck-islands this)
 		(wreck-stands-round this dt began time)
 		(setq left (and (< (- (pii-time) began) time)
 			(or (nempty? (get :lap this)) (nempty? (get :laid this)) (nempty? (get :went this))
 				(nempty? (get :fresh this)) (nempty? (get :lost this))))))
-	(unless (get :put_off this) (wreck-clumps this)))
+	(if (= (get :put_off this) 0) (wreck-clumps this)))
 
 (defun wreck-shake (this thing rec)
 	; (wreck-shake this thing rec)
@@ -1972,6 +1996,77 @@
 	(wreck-dirty this rec)
 	(elem-set rec +rec_state :shake)
 	(push (get :shakes this) (list thing (+ (get :now this) +shake_for))))
+
+(defun wreck-blast-ring (this at reach from to since)
+	; (wreck-blast-ring this at reach from to since) -> broke
+	;what a blast at a place, reaching so far, does to what is from so far
+	;to so far from it, the last of it what is further still: the wholes
+	;near it opened, the sections near it broken, further off knocked
+	;loose, further again shaken; what has nothing to stand on falls
+	;after, (wreck-stands); none of what it moved itself since a time, if
+	;it has been going out since then. How many it broke
+	(defq world (get :world this) mover (. world :mover) recs (get :recs this) broke 0 ends (>= to reach)
+		was (length (get :dusted this)))
+	(def this :blast_reach reach :blasted :t)
+	(unless since (wreck-room this) (setq was (length (get :dusted this))))
+	(wreck-near-open this at (min to reach))
+	(setq broke (- (length (get :dusted this)) was))
+	(each (lambda ((thing &ignore))
+			(when (and (< thing (length recs)) (defq rec (elem-get recs thing)) (nql (elem-get rec +rec_state) :gone)
+					(nand (>= (first rec) 6) (eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass))
+					(nand since (eql (elem-get rec +rec_state) :moving) (>= (elem-get rec +rec_moved) since)))
+				;how far it is, a whole, a storey or a patch from its box, so
+				;one fallen whole is reached where it is hit, not only near
+				;its middle, the smaller from its middle
+				(defq far (if (>= (first rec) 6) (wreck-box-near this thing rec at) (vec-dist at (. mover :place thing))) d (/ far reach))
+				(cond
+					;gone over already, or not yet come to
+					((< far from))
+					((and (not ends) (>= far to)))
+					;a tree fallen anywhere the blast reaches, it is so long
+					((or (< d +blast_break) (= (first rec) 9))
+						(++ broke)
+						(unless (wreck-break this thing at)
+							(defq v (. mover :velocity thing) kick (wreck-kick this v (. mover :place thing) at))
+							(wreck-wake this thing rec kick (wreck-turn (elem-get rec +rec_dims) (nums-sub kick v)))))
+					;rubble at rest, of no building's standing any more, moved
+					;only near
+					((and (eql (elem-get rec +rec_state) :still) (not (elem-get rec +rec_mass))))
+					;a missile's throws one in +pulverise_loose of those it
+					;knocks loose, as there is room, the rest dust
+					((and (< d +double_1) (wreck-pulverise? this at)
+							(or (wreck-loose-dust? (if (>= (elem-get rec +rec_cell) 0) (elem-get rec +rec_cell) thing)) (>= (length (get :moving this)) +moving_most)))
+						(++ broke)
+						(wreck-puff this thing rec))
+					((< d +double_1)
+						(defq v (. mover :velocity thing) kick (wreck-kick this v (. mover :place thing) at))
+						(wreck-wake this thing rec kick (wreck-turn (elem-get rec +rec_dims) (nums-sub kick v))))
+					((eql (elem-get rec +rec_state) :still)
+						(wreck-shake this thing rec)))))
+		(. world :near at to (const (bit-mask +type_part +type_leafy))))
+	(when ends
+		;the trees it reaches felled, or dust, after, so the pieces of one
+		;torn are not blasted again
+		(. this :fell at reach :nil at)
+		;what is falling as one, cut where it is hit
+		(setq broke (+ broke (wreck-isles-blast this at) (wreck-clumps-blast this at))))
+	(if (wreck-pulverise? this at) (wreck-puffs-join this was))
+	;the walker's breaking of what it walks into is a shot's again
+	(def this :blast_reach +blast_reach)
+	broke)
+
+(defun wreck-wave (this wave)
+	; (wreck-wave this wave) -> :t | :nil
+	;a blast going out, (at reach step broke since new), a step further, as far
+	;as the square root of its share of them, so it covers as much each, the
+	;last as far as it shakes; :nil once it is done, and told, (:waved)
+	(bind '(at reach step broke since &ignore) wave)
+	(defq out (lambda (n) (if (>= n +wave_steps) (* reach +blast_shake) (* reach (sqrt (/ (n2d n) (const (n2d +wave_steps))))))))
+	(setq broke (+ broke (wreck-blast-ring this at reach (out step) (out (++ step)) (if (> step 1) since))))
+	(elem-set wave 2 step) (elem-set wave 3 broke)
+	(cond
+		((< step +wave_steps))
+		(:t (push (get :waved this) (list at reach broke)) :nil)))
 
 (defun wreck-tile (this ax az bx bz off)
 	; (wreck-tile this ax az bx bz off)
@@ -2201,7 +2296,7 @@
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)
-		:lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :weaks (Fmap 31) :turn 0 :tidy_ways (list) :weak_now (list) :isles (list) :lands (list) :blasted :nil :put_off :nil :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
+		:lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :weaks (Fmap 31) :turn 0 :tidy_ways (list) :weak_now (list) :isles (list) :lands (list) :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
 		;the trees standing, each its instances and bodies, (:plant), each
 		;body's tree,
 		;and those felled since the app last asked, (:felled)
@@ -2520,53 +2615,29 @@
 
 	(defmethod :blast (at &optional far)
 		; (. wreck :blast at [far]) -> broke
-		;a blast at a place, reaching +blast_reach or as far as asked: the wholes near it opened, the sections near it
-		;broken, further off knocked loose, further again shaken; what has
-		;nothing to stand on falls after, (wreck-stands). How many it broke
-		(defq world (get :world this) mover (. world :mover) recs (get :recs this) broke 0 blast_reach (ifn far +blast_reach))
-		(def this :blast_reach blast_reach :blasted :t)
-		(wreck-room this)
-		(defq dusted (length (get :dusted this)))
-		(wreck-near-open this at blast_reach)
-		(setq broke (- (length (get :dusted this)) dusted))
-		(each (lambda ((thing &ignore))
-				(when (and (< thing (length recs)) (defq rec (elem-get recs thing)) (nql (elem-get rec +rec_state) :gone)
-						(nand (>= (first rec) 6) (eql (elem-get rec +rec_state) :still) (elem-get rec +rec_mass)))
-					;how far it is, a whole, a storey or a patch from its box, so
-					;one fallen whole is reached where it is hit, not only near
-					;its middle, the smaller from its middle
-					(defq d (/ (if (>= (first rec) 6) (wreck-box-near this thing rec at) (vec-dist at (. mover :place thing))) blast_reach))
-					(cond
-						;a tree fallen anywhere the blast reaches, it is so long
-						((or (< d +blast_break) (= (first rec) 9))
-							(++ broke)
-							(unless (wreck-break this thing at)
-								(defq v (. mover :velocity thing) kick (wreck-kick this v (. mover :place thing) at))
-								(wreck-wake this thing rec kick (wreck-turn (elem-get rec +rec_dims) (nums-sub kick v)))))
-						;rubble at rest, of no building's standing any more, moved
-						;only near
-						((and (eql (elem-get rec +rec_state) :still) (not (elem-get rec +rec_mass))))
-						;a missile's throws one in +pulverise_loose of those it
-						;knocks loose, as there is room, the rest dust
-						((and (< d +double_1) (wreck-pulverise? this at)
-								(or (wreck-loose-dust? (if (>= (elem-get rec +rec_cell) 0) (elem-get rec +rec_cell) thing)) (>= (length (get :moving this)) +moving_most)))
-							(++ broke)
-							(wreck-puff this thing rec))
-						((< d +double_1)
-							(defq v (. mover :velocity thing) kick (wreck-kick this v (. mover :place thing) at))
-							(wreck-wake this thing rec kick (wreck-turn (elem-get rec +rec_dims) (nums-sub kick v))))
-						((eql (elem-get rec +rec_state) :still)
-							(wreck-shake this thing rec)))))
-			(. world :near at (* blast_reach +blast_shake) (const (bit-mask +type_part +type_leafy))))
-		;the trees it reaches felled, or dust, after, so the pieces of one
-		;torn are not blasted again
-		(. this :fell at blast_reach :nil at)
-		;what is falling as one, cut where it is hit
-		(setq broke (+ broke (wreck-isles-blast this at) (wreck-clumps-blast this at)))
-		(if (wreck-pulverise? this at) (wreck-puffs-join this dusted))
-		;the walker's breaking of what it walks into is a shot's again
-		(def this :blast_reach +blast_reach)
-		broke)
+		;a blast at a place, reaching +blast_reach or as far as asked, all of
+		;it at once, (wreck-blast-ring). How many it broke
+		(defq reach (ifn far +blast_reach))
+		(wreck-blast-ring this at reach +double_0 (* reach +blast_shake) :nil))
+
+	(defmethod :wave (at far)
+		; (. wreck :wave at far) -> wreck
+		;a blast at a place, reaching so far, that goes out from it as one
+		;does, the slower the further: its share of the ground it covers
+		;each step, +wave_steps of them, the first now, so what a big one
+		;does is no one frame's work. What it broke is told once it is done,
+		;(:waved)
+		(wreck-wave this (defq wave (list at far 0 0 (get :now this) :t)))
+		(push (get :waves this) wave)
+		this)
+
+	(defmethod :waved ()
+		; (. wreck :waved) -> ((at far broke) ...)
+		;the blasts gone out as far as they reach, (:wave), since this was
+		;last asked, and how many things each broke
+		(defq out (get :waved this))
+		(def this :waved (list))
+		out)
 
 	(defmethod :step (dt now)
 		; (. wreck :step dt now) -> wreck
@@ -2575,6 +2646,10 @@
 		;flown and gone
 		(def this :now now)
 		(defq world (get :world this) mover (. world :mover) recs (get :recs this))
+		;the blasts still going out, (:wave), but one begun since the last
+		;step, this frame's work already
+		(if (nempty? (get :waves this))
+			(def this :waves (filter (# (if (elem-get %0 5) (progn (elem-set %0 5 :nil) :t) (wreck-wave this %0))) (get :waves this))))
 		;a piece of the ground round what was opened of late, (wreck-footing)
 		(when (defq land (last (get :lands this)))
 			(bind '(x0 z0 x1 z1) land)

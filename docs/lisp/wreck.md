@@ -95,7 +95,12 @@ A thing its class needs to be made with is made before the class: Armour's
 	microseconds but always one thing, so it is done in the end on any
 	machine, `:t` if there is more to do.
 
-*	`(. wreck :blast at [far]) -> broke`, and `(. wreck :crush at r)`, what is
+*	`(. wreck :wave at far)`, a big blast, a missile's, that goes out from a
+	place over a few steps, `+wave_steps`, and `(. wreck :waved) -> ((at far
+	broke) ...)`, those done since last asked.
+
+*	`(. wreck :blast at [far]) -> broke`, a small one, all of it at once, and
+	`(. wreck :crush at r)`, what is
 	underfoot.
 
 *	`(. wreck :step dt now)`, all that moves moved on, and what has lost what
@@ -139,8 +144,16 @@ tall one's and 36 of a missile's. It is in many, and none of it is seen:
 	and which of them to ask, `(wreck-unheld)`, held to the Lisp they took
 	over by `tests/wreck/test_reach.lisp`.
 
-A bolt then costs 2 to 3 ms as it lands, and a missile 4 to 9, 14 at a tower
-of 88 m. A shot that lands before all that is done does what is left.
+*	A missile's blast goes out as one does, fast and then slower, over three
+	frames, `(. wreck :wave)`: as far each step as makes what it covers the
+	same, the first as it lands, so what is nearest goes at once. What it
+	moved it does not move again. It breaks as many as one all at once, a
+	twentieth of a second later at the furthest, and only then is what stood
+	on it asked for.
+
+A bolt then costs 1 to 3 ms as it lands, and a missile no more than 6 in any
+frame, where it was 13 in the one at a tower of 88 m. A shot that lands before
+all that is done does what is left.
 
 ## What Holds It Up
 
