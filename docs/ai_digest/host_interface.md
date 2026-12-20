@@ -84,7 +84,8 @@ docs/diagrams/host_layers.cwb
           `Makefile` wrote and these read, they are gone. A fourth word says
           how new the host is, each call after the first set raising it by
           one: 2 `pii_kill`, 3 `pii_tick`, 4 `pii_rename`, 5 `pii_fsync`, 6
-          `pii_post` and `pii_events`. The kernel keeps it as it boots, and
+          `pii_post` and `pii_events`, 7 `host_audio_voice` and the audio
+          table as it is. The kernel keeps it as it boots, and
           `(host-new? n)` asks it, so an older host is never called past
           the end of its table.
 

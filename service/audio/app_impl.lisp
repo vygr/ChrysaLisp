@@ -12,8 +12,9 @@
 	;the service is only there if the host of this node has an audio
 	;driver, and it starts. A host that found no SDL3 as it started has
 	;none, nor has one built for the frame buffer, and with no service an
-	;app's sounds are quietly not played.
-	(when (= ((ffi "service/audio/lisp_init")) 0)
+	;app's sounds are quietly not played. So with a host older than 7, its
+	;audio's calls are others, till it is built again.
+	(when (and (host-new? 7) (= ((ffi "service/audio/lisp_init")) 0))
 		; Declare the audio service
 		(defq audio_service (mail-declare (task-mbox) "@Audio" "Audio Service 0.1")
 			file_map (Fmap 11) handle_map (Fmap 11) refs_map (Fmap)
