@@ -1810,6 +1810,11 @@ shoves, not a solver; what two things do as they meet is the app's.
 
 	*	`(. physics :keep sense) -> nums`
 
+*	**`:boxes`**: Two kinds of boxes kicked apart at their corners by the
+	sweep itself, no handler run.
+
+	*	`(. physics :boxes kind_a kind_b bounce grind [lean bias most]) -> physics`
+
 *	**`:fix` / `:unfix`**: Fixed things in groups, a chunk of a static
 	environment added and let go of together.
 

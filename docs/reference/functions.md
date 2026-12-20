@@ -6769,6 +6769,12 @@ film, and says how many frames there were
 (float?? form) -> :t | :nil
 ```
 
+### floats-in
+
+```code
+floats one after another from at of base, to doubles
+```
+
 ### floats?
 
 ```code
@@ -14689,6 +14695,17 @@ columns the turned axes
 the model matrix of a thing turned as q, so big, at x y z: what
 (mat4x4-mul (mat4x4-translate x y z) (mat4x4-mul (quat-mat4x4 q)
 (mat4x4-scale size size size))) is, made in one
+```
+
+### quat-place-all
+
+```code
+the instances from insts to end, singles, one at least, stride bytes
+
+apart, each turned by the doubles at q, w x y z, about the origin, then
+moved by the three at p: its place the first three of it, its turn the
+four from the fifth, x y z w. Trashes insts iter two and every double
+the matrix of the turn, its nine, as (quat-mat4x4) makes them
 ```
 
 ### quat-slerp
@@ -25448,6 +25465,17 @@ the box round them
 what holds cell p of a mass, -1 if nothing stands there
 ```
 
+### wreck-celled
+
+```code
+(wreck-celled this ((key insts) ...)) -> ((key insts cell) ...)
+
+a thing's leaves, as (wreck-carry) takes them: their instances
+floats, a tree's pieces doubles, and with them the cell of their key,
+all the wreck's of it the one, (key placed), where those that move are
+placed each frame, (:batches)
+```
+
 ### wreck-clump
 
 ```code
@@ -25707,20 +25735,10 @@ building whole, or a part still
 a thing no more, the still looked at again, (wreck-stands)
 ```
 
-### wreck-ground
-
-```code
-(wreck-ground a ground way depth stands)
-
-a part on the ground or a plinth, the world's handler of them: kicked
-off it at its corners in it and shoved out, (. mover :boxes), up if
-it is on it, (wreck-way)
-```
-
 ### wreck-groups
 
 ```code
-(wreck-groups this rec) -> ((key insts) ...)
+(wreck-groups this rec) -> ((key insts cell) ...)
 
 the leaves of a part by their shapes' keys, their instances as they
 stood: a leaf's whole, a section's its own, a whole's all its
@@ -25838,20 +25856,6 @@ among the rubble, asked what holds it, (wreck-stands), let go of
 instead if it is far off, (wreck-far?)
 ```
 
-### wreck-lean
-
-```code
-(wreck-lean this thing rec) -> :nil | (angle way ground)
-
-a section, a leaf or a tree fallen slowed, leaning more than it may
-rest, the more if it is propped on rubble, not on the ground, its
-lowest corner near it, ground :t or :nil: how far, and the way to turn it about
-to bring the axis of its box nearest up to up, so it topples flat as
-its turns, not of its true inertia, would not, or if that is a deal
-longer than its thinnest, that to lie on its largest face, never
-left standing on an end; :nil if not
-```
-
 ### wreck-leaves
 
 ```code
@@ -25888,16 +25892,6 @@ is asked, as it is opened and as it is blasted
 
 an instance of a shape hiding its faces not of the bits of shown, 0
 none, as its vertex shaders are to
-```
-
-### wreck-meet
-
-```code
-(wreck-meet a b way depth stands)
-
-two parts that meet, the world's handler of them: kicked apart at the
-corners of each in the other and shoved out, the lighter the more,
-(. mover :boxes)
 ```
 
 ### wreck-morph
@@ -25993,15 +25987,15 @@ meeting only the ground, the buildings and the trees standing
 (wreck-place src p q) -> floats
 
 instances, (wreck-inst), each turned by q about the origin, then moved
-by p, (quat-place); a tree's pieces, doubles, made floats first
+by p, (quat-place)
 ```
 
 ### wreck-pose
 
 ```code
-(wreck-pose mover thing rec [jolt]) -> (p q)
+(wreck-pose mover thing rec) -> (p q)
 
-how a thing is now, moved by jolt if given, from where it stood: its
+how a thing is now, from where it stood: its
 leaves turned by q, then moved by p, (wreck-place)
 ```
 
@@ -26303,6 +26297,31 @@ cut at the xs and zs within it, (wreck-tile), each a face of the
 ground as it is drawn, corner to corner
 ```
 
+### wreck-tipped
+
+```code
+(wreck-tipped rec was)
+
+a thing tipped off what held it, or fallen since, so it may be again
+```
+
+### wreck-tipped?
+
+```code
+(wreck-tipped? rec) -> :t | :nil
+
+was it tipped, and has it not fallen since
+```
+
+### wreck-track
+
+```code
+(wreck-track rec) -> doubles
+
+a thing's track, made the first time it is wanted: never moved, the
+ground under it not asked for, as if asked a world away
+```
+
 ### wreck-tree
 
 ```code
@@ -26417,25 +26436,6 @@ x0, down x1 from z1, back along z0 from x1, up x0 from z0
 
 the bay square at the foot of each wall cell of a ring, (wreck-wall-bay),
 made once for masses so many bays each way
-```
-
-### wreck-way
-
-```code
-(wreck-way alo ahi blo bhi close way depth) -> (way depth)
-
-the way two that meet are pushed apart, from a to b, and how far, their
-boxes square to the world from lo to hi, close how a moves to b: the
-way the least they are in each other says, of the 15 that could part
-two boxes, unless it leans more than +up_way from up or down, they
-close more up and down than across, and they are in each other up and
-down less than +up_bias times as far, then up or down, the one higher
-up, so one that lands on another is held up by it, not, sunk in more
-than it overlaps across, pushed out across and slid down past it, nor
-kicked further in by a way through the two; two sliding together
-across, flat on the ground, pushed apart across. Shoved up or down
-no further a step than the least they are in each other, nor than
-+up_most, so one deep in another rises out of it, not pops out
 ```
 
 ### wreck-weak

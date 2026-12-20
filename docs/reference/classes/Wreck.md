@@ -250,6 +250,16 @@ standing about a place are, no further off than r, what is over
 them, crown or arm, gone under
 ```
 
+### :steep
+
+```code
+(. wreck :steep) -> slope
+
+the steepest it is anywhere, or more, its height is asked again
+only as a thing has gone so far it may not be near what it was,
+45 degrees if not given
+```
+
 ### :step
 
 ```code

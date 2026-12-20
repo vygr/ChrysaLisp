@@ -120,6 +120,19 @@ is not asked of them
 (. collide :bound id) -> :nil | bound
 ```
 
+### :boxes
+
+```code
+(. collide :boxes places rules ground) -> collide
+
+and has it kick apart at their corners each two that meet of a route
+under 0, (. physics :boxes), the Mover's (:boxes), in VP: places the
+Mover's, a list; rules a doubles, five a rule, its bounce, grind,
+lean, bias and most; ground a nums of one, the Mover's body that
+stands for what is fixed. A route of one is less one, less twice
+which rule, less one more if its two go the other way round
+```
+
 ### :cast
 
 ```code

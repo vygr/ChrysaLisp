@@ -787,6 +787,17 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	`(doubles-vec)` there: a native calls those, never its own copy.
 	`lib/physics/lisp.vp` is one of the boot id's files:
 	after a change to it, `make all boot` and the members started again.
+	A native that walks many things and needs something only Lisp knows of
+	one, an app's `(:height)`, whether it is in view, stops there, says
+	what it wants, and is called again from where it stopped, its place in
+	a nums given it: `(wreck-move)`, `lib/wreck/lisp.vp`, 2026-12-20. Bound
+	what it asks, as the ground's height kept with how steep it may be, and
+	it stops for few. And a pair of kinds the sweep handles itself is done
+	as it is found, one with a handler after the sweep, so moving one kind
+	of several from a handler to the sweep changes the order, and the bits.
+	Time a section with `(pii-time)` round it before making it VP: a
+	profile that wraps each function puts its own cost on what calls the
+	most, and hid that Armour's carry was mostly walls that shake.
 	What VP does has no Lisp of it beside: each is held by a test to what
 	the Lisp it took over gave, those answers written in the test
 	exactly, the pairs to every pair asked by hand, and a native that

@@ -101,7 +101,9 @@ there, or `:nil`, a current that changes from place to place.
 	each box turned as hard as a box its size, one the app moves not at
 	all. Then they are shoved apart by all the shove still owed, the
 	lighter the more, off a fixed thing all of it. A pile of broken parts
-	settles by it, standing on its corners, not rolling as balls do.
+	settles by it, standing on its corners, not rolling as balls do. A
+	world does it for two kinds of things in the sweep itself, `(.
+	physics :boxes)`, `docs/lisp/physics.md`.
 
 *	`(. mover :attract pairs reach soft k)`, the pulls of a step in one go:
 	`pairs` three numbers a pair, two bodies and how many steps, as `(.

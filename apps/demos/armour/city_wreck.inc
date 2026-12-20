@@ -59,6 +59,8 @@
 
 	(defmethod :height (x z) (city-height (get :plan this) x z))
 
+	(defmethod :steep () +wave_steep)
+
 	(defmethod :foot (x0 z0 x1 z1) (foot-of (get :plan this) x0 z0 x1 z1))
 
 	(defmethod :live (m) (city-live (get :plan this) m))

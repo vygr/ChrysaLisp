@@ -60,10 +60,15 @@
 	(defq names (get :names physics) nk (length names) table (list) routes (fill (nums) (* nk nk) 0)
 		gathers (get :gathers physics))
 	(times (* nk nk) (push table :nil))
-	(each (lambda ((ka kb fnc &optional gathered))
+	(each (lambda ((ka kb fnc &optional gathered boxes))
 			(defq a (find ka names) b (find kb names))
 			(and a b
 				(cond
+					;two boxes, the sweep's own to kick apart, fnc which rule of
+					;them, (. collide :boxes)
+					(boxes (defq route (* -2 fnc))
+						(elem-set routes (+ (* b nk) a) (- route 2))
+						(elem-set routes (+ (* a nk) b) (dec route)))
 					;a gather, the sweep's own to fill, fnc which of them: twice
 					;one more than that, and 1 if the pair's two go the other
 					;way round
@@ -134,6 +139,7 @@
 	(unless (defq ground (get :ground physics))
 		(defq mover (get :mover physics))
 		(def physics :ground (setq ground (. mover :add (doubles +double_0 +double_0 +double_0))))
+		(elem-set (get :ground_body physics) 0 ground)
 		(. mover :set ground :kinematic :t))
 	ground)
 
@@ -153,9 +159,13 @@
 		:infos (list) :movers (nums)
 		;each thing's kinematic as it went to sleep, (:sleep)
 		:asleep (nums)
+		;the rules of the kinds that are boxes, (:boxes), and the ground's
+		;body, none yet
+		:rules (doubles) :ground_body (nums -1)
 		;the two bodies of the Collide a handler is being told of, (:met)
 		:met (nums 0 0))
-	(.-> (get :collide this) (:every_new (get :every this)) (:bounces (. (get :mover this) :block) (get :movers this)))
+	(.-> (get :collide this) (:every_new (get :every this)) (:bounces (. (get :mover this) :block) (get :movers this))
+		(:boxes (get :places (get :mover this)) (get :rules this) (get :ground_body this)))
 
 	(defmethod :mover () (get :mover this))
 	(defmethod :collide () (get :collide this))
@@ -441,6 +451,27 @@
 		;shoves; :nil the Mover's hit, a bounce and a shove apart, as for two
 		;kinds with no handler. A kind may be a sense's
 		(push (get :handlers this) (list kind_a kind_b fnc))
+		(physics-kind this kind_a)
+		(physics-kind this kind_b)
+		(physics-table this)
+		this)
+
+	(defmethod :boxes (kind_a kind_b bounce grind &optional lean bias most)
+		; (. physics :boxes kind_a kind_b bounce grind [lean bias most]) -> physics
+		;each two of two kinds that meet, boxes, a pile's, a wall's and what
+		;hits it, kicked apart at their corners and shoved out by the sweep
+		;itself, the Mover's (:boxes), no handler run: kind_b may be fixed,
+		;kind_a not. And if lean is said, two whose way apart leans more from
+		;up and down than that, its up or down less than lean, that close
+		;more up and down than across, and are in each other up and down
+		;less than bias times as far as that way, are parted up and down, the
+		;one higher up, no deeper than most: so one that lands on another is
+		;held up by it, not pushed out across it and slid down past. A ball
+		;has the Mover's hit. Done as the sweep finds them, before any handler
+		;of other kinds is told
+		(defq rules (get :rules this))
+		(push (get :handlers this) (list kind_a kind_b (/ (length rules) 5) :nil :t))
+		(push rules bounce grind (ifn lean +double_0) (ifn bias +double_0) (ifn most +double_0))
 		(physics-kind this kind_a)
 		(physics-kind this kind_b)
 		(physics-table this)

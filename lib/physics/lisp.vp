@@ -2498,6 +2498,645 @@
 		(hit-shove err)
 	(endif))
 
+;the frame of boxes, two boxes of a Mover meeting, lib/physics/move.inc,
+;its (:boxes): the hit's, so (hit-bind) has the Mover's own; then the
+;places, a list; the two, is b a fixed thing, how many points they meet
+;at, which point and which round; the share of a kick each takes and how
+;hard each is to turn, bounce, grind, how deep, a kick, how fast a point
+;closes and slides; the way and back; each's velocity and spin as they
+;are kicked; the half sizes of each; a turn; the way a point slides; the
+;places of each; the least depth a corner kept is at; sums of a point,
+;the point itself, (ra rb e), and a corner; and of the sweep's, a world's
+;pairs of boxes, (pairs-boxes): has it any, their rules, the ground's
+;body, and the two's own numbers. After it the corners of a
+;box, x y z and how far each is along the way, then the points
+(structure boxes hit_size
+	(ptr places rules)
+	(long on rules_n ground xa xb)
+	(long a b fixed n i r)
+	(long ma ia mb ib bounce grind depth j in st)
+	(long w w1 w2 back back1 back2)
+	(long va va1 va2 vb vb1 vb2 wa wa1 wa2 wb wb1 wb2)
+	(long ha ha1 ha2 hb hb1 hb2 q q1 q2 q3 s s1 s2)
+	(long pa pa1 pa2 pb pb1 pb2 floor)
+	(long at at1 at2 t t1 t2 x x1 x2 y y1 y2 c c1 c2)
+	(long ra ra1 ra2 rb rb1 rb2 e))
+
+(defq +boxes_corner 4 +boxes_point 7 +boxes_points 16
+	;a rule of two kinds of boxes, (pairs-boxes), (. physics :boxes)
+	+rule_nums 5 +rule_bounce 0 +rule_grind 1 +rule_lean 2 +rule_bias 3 +rule_most 4)
+(defq +boxes_frame (align (+ boxes_size (* (+ (* 8 +boxes_corner) (* +boxes_points +boxes_point)) +long_size)) 16))
+
+(defun boxes-corner (k)
+	;the frame's corner k
+	(+ boxes_size (* k +boxes_corner +long_size)))
+
+(defun boxes-point (k)
+	;the frame's point k
+	(+ (boxes-corner 8) (* k +boxes_point +long_size)))
+
+(defun boxes-op (op o a b)
+	;each of three of the frame, o = a op b, op vp-add-dd or vp-sub-dd, as
+	;nums-add and nums-sub. Trashes :d0 :d1
+	(each (lambda (i)
+			(vp-load-rcd :rsp (meet-at a i) :d0)
+			(vp-load-rcd :rsp (meet-at b i) :d1)
+			(op :d1 :d0)
+			(vp-store-drc :d0 :rsp (meet-at o i)))
+		'(0 1 2)))
+
+(defun boxes-op-scaled (op o a b k)
+	;each of three of the frame, o = a op (b k), k a register, as (nums-sub
+	;a (nums-scale b k)) has it. Trashes :d0 :d1
+	(each (lambda (i)
+			(vp-load-rcd :rsp (meet-at b i) :d1)
+			(vp-mul-dd k :d1)
+			(vp-load-rcd :rsp (meet-at a i) :d0)
+			(op :d1 :d0)
+			(vp-store-drc :d0 :rsp (meet-at o i)))
+		'(0 1 2)))
+
+(defun boxes-scale (o a k)
+	;each of three of the frame, o = a k, k a register, as nums-scale.
+	;Trashes :d0
+	(each (lambda (i)
+			(vp-load-rcd :rsp (meet-at a i) :d0)
+			(vp-mul-dd k :d0)
+			(vp-store-drc :d0 :rsp (meet-at o i)))
+		'(0 1 2)))
+
+(defun boxes-dot (a b d)
+	;the dot of two vec3s of the frame to d, as nums-dot of doubles sums
+	;it, from 0, so never -0. Trashes :d13 :d14 :r14
+	(vp-ddef (elem work) '(:d13 :d14))
+	(meet-const (n2d 0) d)
+	(each (lambda (i)
+			(vp-load-rcd :rsp (meet-at a i) work)
+			(vp-load-rcd :rsp (meet-at b i) elem)
+			(vp-mul-dd elem work)
+			(vp-add-dd work d))
+		'(0 1 2)))
+
+(defun boxes-at ()
+	;how fast point (ra rb) of a closes on b, (va + wa x ra) - (vb + wb x
+	;rb), to boxes_at. Trashes :d0-:d7
+	(meet-cross boxes_wa boxes_ra boxes_t)
+	(boxes-op vp-add-dd boxes_t boxes_va boxes_t)
+	(meet-cross boxes_wb boxes_rb boxes_x)
+	(boxes-op vp-add-dd boxes_x boxes_vb boxes_x)
+	(boxes-op vp-sub-dd boxes_at boxes_t boxes_x))
+
+(defun boxes-share (n)
+	;how much a kick of 1 along n at point (ra rb) changes how fast it
+	;closes, ma + mb + |ra x n|^2 ia + |rb x n|^2 ib, to :d9. Trashes
+	;:d0-:d7 :d9 :d12-:d15 :r14
+	(vp-ddef (s dot work) '(:d9 :d12 :d15))
+	(meet-cross boxes_ra n boxes_x)
+	(meet-cross boxes_rb n boxes_y)
+	(vp-load-rcd :rsp boxes_ma s)
+	(vp-load-rcd :rsp boxes_mb work)
+	(vp-add-dd work s)
+	(boxes-dot boxes_x boxes_x dot)
+	(vp-load-rcd :rsp boxes_ia work)
+	(vp-mul-dd work dot)
+	(vp-add-dd dot s)
+	(boxes-dot boxes_y boxes_y dot)
+	(vp-load-rcd :rsp boxes_ib work)
+	(vp-mul-dd work dot)
+	(vp-add-dd dot s))
+
+(defun boxes-kick (n)
+	;point (ra rb) kicked by boxes_j along n: va less n j ma, wa less (ra x
+	;n) j ia, and of b, not a fixed thing, vb more n j mb, wb more (rb x n)
+	;j ib. Trashes :d0-:d8 :r0
+	(vp-ddef (k) '(:d8))
+	(vp-load-rcd :rsp boxes_j k)
+	(vp-load-rcd :rsp boxes_ma :d0)
+	(vp-mul-dd :d0 k)
+	(boxes-op-scaled vp-sub-dd boxes_va boxes_va n k)
+	(meet-cross boxes_ra n boxes_x)
+	(vp-load-rcd :rsp boxes_j k)
+	(vp-load-rcd :rsp boxes_ia :d0)
+	(vp-mul-dd :d0 k)
+	(boxes-op-scaled vp-sub-dd boxes_wa boxes_wa boxes_x k)
+	(assign '((:rsp boxes_fixed)) '(:r0))
+	(vpif '(:r0 = 0))
+		(vp-load-rcd :rsp boxes_j k)
+		(vp-load-rcd :rsp boxes_mb :d0)
+		(vp-mul-dd :d0 k)
+		(boxes-op-scaled vp-add-dd boxes_vb boxes_vb n k)
+		(meet-cross boxes_rb n boxes_y)
+		(vp-load-rcd :rsp boxes_j k)
+		(vp-load-rcd :rsp boxes_ib :d0)
+		(vp-mul-dd :d0 k)
+		(boxes-op-scaled vp-add-dd boxes_wb boxes_wb boxes_y k)
+	(endif))
+
+(defun boxes-vec (id list v n err)
+	;the doubles of the body at id of a list of the frame, list, its first
+	;three to v, checked to hold n, else to err, its data left in :r2. Trashes :r0-:r2
+	;:r13 :r14 :d0
+	(vp-rdef (body base value) '(:r0 :r1 :r2))
+	(assign `((:rsp ,id) (:rsp ,list)) `(,body ,base))
+	(vp-shl-cr (log2 +long_size) body)
+	(vp-load-rrr base body value)
+	(doubles-vec value n err :r13)
+	(each (lambda (i)
+			(vp-load-rcd value (* i +long_size) :d0)
+			(vp-store-drc :d0 :rsp (meet-at v i)))
+		'(0 1 2)))
+
+(defun boxes-put (id list v)
+	;the first three of the doubles of the body at id of a list of the
+	;frame, list, from v, checked before. Trashes :r0-:r2 :d0
+	(vp-rdef (body base value) '(:r0 :r1 :r2))
+	(assign `((:rsp ,id) (:rsp ,list)) `(,body ,base))
+	(vp-shl-cr (log2 +long_size) body)
+	(vp-load-rrr base body value)
+	(assign `((,value +array_begin)) `(,value))
+	(each (lambda (i)
+			(vp-load-rcd :rsp (meet-at v i) :d0)
+			(vp-store-drc :d0 value (* i +long_size)))
+		'(0 1 2)))
+
+(defun boxes-body (id v w h m i err)
+	;the body at id: its velocity to v, its spin to w, its turn to boxes_q,
+	;its share of a kick to m and how hard it is to turn to i, none of one
+	;the app moves, else one over its mass, and that over the sum of the
+	;squares of its half sizes at h times +move_gyre, the mean of a box's
+	;moments. Trashes :r0-:r2 :r13 :r14 :d0-:d3
+	(vp-rdef (body base value) '(:r0 :r1 :r2))
+	(boxes-vec id 'hit_vels v 3 err)
+	(boxes-vec id 'hit_spins w 7 err)
+	(each (lambda (k)
+			(vp-load-rcd value (* (+ k 3) +long_size) :d0)
+			(vp-store-drc :d0 :rsp (meet-at boxes_q k)))
+		'(0 1 2 3))
+	(meet-const (n2d 0) :d0)
+	(vp-store-drc :d0 :rsp m)
+	(vp-store-drc :d0 :rsp i)
+	(assign `((:rsp ,id) (:rsp hit_kin)) `(,body ,base))
+	(vp-shl-cr (log2 +long_size) body)
+	(vp-load-rrr base body value)
+	(vpif `(,value /= 1))
+		(assign '((:rsp hit_inv)) `(,base))
+		(vp-load-rrd base body :d1)
+		(vp-store-drc :d1 :rsp m)
+		(vp-load-rcd :rsp (meet-at h 0) :d2)
+		(vp-mul-dd :d2 :d2)
+		(vp-load-rcd :rsp (meet-at h 1) :d3)
+		(vp-mul-dd :d3 :d3)
+		(vp-add-dd :d3 :d2)
+		(vp-load-rcd :rsp (meet-at h 2) :d3)
+		(vp-mul-dd :d3 :d3)
+		(vp-add-dd :d3 :d2)
+		(meet-const (/ (n2d 2) (n2d 9)) :d3)
+		(vp-mul-dd :d3 :d2)
+		(vp-div-dd :d2 :d1)
+		(vp-store-drc :d1 :rsp i)
+	(endif))
+
+(defun boxes-corners (h n)
+	;the corners of the box of half sizes h, turned by boxes_q, each from
+	;its middle, in the order of the signs -1 then 1 of x, of y, of z, and
+	;how far each is along n, to the frame's corners; then the least a
+	;corner kept is along it, the most less the depth, to boxes_floor.
+	;Trashes :d0-:d15 :r14
+	(vp-ddef (most d) '(:d15 :d12))
+	(each! (lambda ()
+			(defq k (!) at (boxes-corner k))
+			(each (lambda (i sign)
+					(vp-load-rcd :rsp (meet-at h i) :d0)
+					(if (< sign 0) (vp-neg-dd :d0 :d0))
+					(vp-store-drc :d0 :rsp (meet-at boxes_c i)))
+				'(0 1 2) (list (if (< k 4) -1 1) (if (< (% k 4) 2) -1 1) (if (< (% k 2) 1) -1 1)))
+			(meet-rot boxes_q :nil boxes_c at)
+			(boxes-dot at n d)
+			(vp-store-drc d :rsp (meet-at at 3))
+			(if (= k 0) (vp-cpy-dd d most) (vp-max-dd d most)))
+		'() 0 8)
+	(vp-load-rcd :rsp boxes_depth d)
+	(vp-sub-dd d most)
+	(vp-store-drc most :rsp boxes_floor))
+
+(defun boxes-points (pass)
+	;the corners deeper than boxes_floor, in order, become points, (ra rb
+	;e): of a's, pass 0, ra the corner and rb where it is from b's middle,
+	;or the corner of a fixed thing; of b's, pass 1, ra where it is from
+	;a's middle and rb the corner. Trashes :r0-:r2 :d0-:d3 :d12
+	(vp-ddef (floor d) '(:d12 :d3))
+	(vp-rdef (n at fixed) '(:r0 :r1 :r2))
+	(vp-load-rcd :rsp boxes_floor floor)
+	(each! (lambda ()
+			(defq c (boxes-corner (!)))
+			(vp-load-rcd :rsp (meet-at c 3) d)
+			(vpif `(,d > ,floor))
+				(assign '((:rsp boxes_n)) `(,n))
+				(vp-cpy-rr n at)
+				(vp-mul-cr (* +boxes_point +long_size) at)
+				(vp-add-cr (boxes-point 0) at)
+				(vp-add-rr :rsp at)
+				(assign '((:rsp boxes_fixed)) `(,fixed))
+				(each (lambda (i)
+						(vp-load-rcd :rsp (meet-at c i) :d0)
+						(cond
+							((= pass 0)
+								(vp-store-drc :d0 at (* i +long_size))
+								(vpif `(,fixed = 0))
+									(vp-load-rcd :rsp (meet-at boxes_pa i) :d1)
+									(vp-add-dd :d0 :d1)
+									(vp-load-rcd :rsp (meet-at boxes_pb i) :d2)
+									(vp-sub-dd :d2 :d1)
+									(vp-store-drc :d1 at (* (+ i 3) +long_size))
+								(else)
+									(vp-store-drc :d0 at (* (+ i 3) +long_size))
+								(endif))
+							(:t
+								(vp-store-drc :d0 at (* (+ i 3) +long_size))
+								(vp-load-rcd :rsp (meet-at boxes_pb i) :d1)
+								(vp-add-dd :d0 :d1)
+								(vp-load-rcd :rsp (meet-at boxes_pa i) :d2)
+								(vp-sub-dd :d2 :d1)
+								(vp-store-drc :d1 at (* i +long_size)))))
+					'(0 1 2))
+				(vp-add-cr 1 n)
+				(assign `(,n) '((:rsp boxes_n)))
+			(endif))
+		'() 0 8))
+
+(defun boxes-point-at (i)
+	;point i of the frame, a register, made its place. Trashes i
+	(vp-mul-cr (* +boxes_point +long_size) i)
+	(vp-add-cr (boxes-point 0) i)
+	(vp-add-rr :rsp i))
+
+(defun boxes-point-in (i)
+	;point i of the frame, a register, its ra rb e to the frame's. Trashes
+	;i :d0
+	(boxes-point-at i)
+	(each! (lambda ()
+			(vp-load-rcd i (* (!) +long_size) :d0)
+			(vp-store-drc :d0 :rsp (meet-at boxes_ra (!))))
+		'() 0 +boxes_point))
+
+(defun boxes-half (arg h)
+	;arg of the args, a list of at least three doubles, half sizes, to h.
+	;Trashes :r0-:r3
+	(vp-rdef (args item len value) '(:r0 :r1 :r2 :r3))
+	(assign '((:rsp pairs_args)) `(,args))
+	(assign `((,args +array_begin)) `(,args))
+	(vp-load-rcr args (* arg +long_size) item)
+	(assign `((,item +array_length)) `(,len))
+	(gotoif `(,len < 3) 'error_frame)
+	(assign `((,item +array_begin)) `(,item))
+	(assign `((@ ,(f-path :double :vtable))) `(,len))
+	(each (lambda (i)
+			(vp-load-rcr item (* i +long_size) value)
+			(assign `((,value +obj_vtable)) `(,args))
+			(gotoif `(,args /= ,len) 'error_frame)
+			(assign `((,value +num_value)) `(,value))
+			(assign `(,value) `((:rsp ,(meet-at h i)))))
+		'(0 1 2)))
+
+(defun boxes-shove (id k err)
+	;the body at id shoved by all the shove it is still owed, the way times
+	;k, a register, as (. mover :shove id d :t). Trashes :r0-:r2 :r13 :r14
+	;:d0
+	(vp-rdef (body base value) '(:r0 :r1 :r2))
+	(assign `((:rsp ,id) (:rsp hit_shoves)) `(,body ,base))
+	(vp-shl-cr (log2 +long_size) body)
+	(vp-load-rrr base body value)
+	(doubles-vec value 3 err :r13)
+	(each (lambda (i)
+			(vp-load-rcd :rsp (meet-at boxes_w i) :d0)
+			(vp-mul-dd k :d0)
+			(vp-store-drc :d0 value (* i +long_size)))
+		'(0 1 2)))
+
+(defun boxes-core (done err)
+	;two boxes meeting, of the frame all set, (:boxes) and (pairs-boxes):
+	;their bodies, is b fixed, the way and back, how deep, their half
+	;sizes, bounce and grind: kicked apart at the corners of each in the
+	;other, and shoved out. To done if there is nothing to move, to err
+	;for a body that is not of doubles as it should be. Trashes :r0-:r4
+	;:r11 :r13 :r14, :d0-:d15
+	(vp-rdef (value) '(:r3))
+	;a: its place, velocity, spin, share and turn; with a fixed
+	;thing only if a is moved by it
+	(boxes-vec 'boxes_a 'boxes_places boxes_pa 3 err)
+	(boxes-body 'boxes_a boxes_va boxes_wa boxes_ha boxes_ma boxes_ia err)
+	(meet-const (n2d 0) :d1)
+	(assign '((:rsp boxes_fixed)) `(,value))
+	(vpif `(,value /= 0))
+		(vp-load-rcd :rsp boxes_ma :d0)
+		(gotoif '(:d0 <= :d1) done)
+		(each (lambda (i)
+				(vp-store-drc :d1 :rsp (meet-at boxes_vb i))
+				(vp-store-drc :d1 :rsp (meet-at boxes_wb i)))
+			'(0 1 2))
+		(vp-store-drc :d1 :rsp boxes_mb)
+		(vp-store-drc :d1 :rsp boxes_ib)
+	(else)
+		(boxes-vec 'boxes_b 'boxes_places boxes_pb 3 err)
+	(endif)
+	;the points: a's corners along the way, a's turn still in boxes_q, then
+	;b's back, the deepest of each
+	(vp-xor-rr value value)
+	(assign `(,value) '((:rsp boxes_n)))
+	(boxes-corners boxes_ha boxes_w)
+	(boxes-points 0)
+	(assign '((:rsp boxes_fixed)) `(,value))
+	(vpif `(,value = 0))
+		(boxes-body 'boxes_b boxes_vb boxes_wb boxes_hb boxes_mb boxes_ib err)
+		(boxes-corners boxes_hb boxes_back)
+		(boxes-points 1)
+	(endif)
+	;each point's bounce, if it came in fast
+	(vp-xor-rr value value)
+	(assign `(,value) '((:rsp boxes_i)))
+	(loop-start)
+		(assign '((:rsp boxes_i) (:rsp boxes_n)) '(:r1 :r2))
+		(breakif '(:r1 >= :r2))
+		(boxes-point-in :r1)
+		(boxes-at)
+		(boxes-dot boxes_at boxes_w :d8)
+		(meet-const (/ (n2d 1) (n2d 2)) :d9)
+		(meet-const (n2d 0) :d10)
+		(vpif '(:d8 > :d9))
+			(vp-load-rcd :rsp boxes_bounce :d10)
+		(endif)
+		(assign '((:rsp boxes_i)) '(:r1))
+		(boxes-point-at :r1)
+		(vp-store-drc :d10 :r1 (* 6 +long_size))
+		(assign '((:rsp boxes_i)) '(:r1))
+		(vp-add-cr 1 :r1)
+		(assign '(:r1) '((:rsp boxes_i)))
+	(loop-end)
+	;a few rounds over the points, if either is moved by them, each closing
+	;kicked to part, by 1 + e of how fast, then its slide taken by grind as
+	;far as the kick allows
+	(vp-load-rcd :rsp boxes_ma :d0)
+	(vp-load-rcd :rsp boxes_mb :d1)
+	(vp-add-dd :d1 :d0)
+	(meet-const (n2d 0) :d1)
+	(vpif '(:d0 > :d1))
+		(vp-xor-rr value value)
+		(assign `(,value) '((:rsp boxes_r)))
+		(loop-start 'boxes_rounds)
+			(assign '((:rsp boxes_r)) '(:r1))
+			(breakif '(:r1 >= 4) 'boxes_rounds)
+			(vp-xor-rr :r1 :r1)
+			(assign '(:r1) '((:rsp boxes_i)))
+			(loop-start 'boxes_points_loop)
+				(assign '((:rsp boxes_i) (:rsp boxes_n)) '(:r1 :r2))
+				(breakif '(:r1 >= :r2) 'boxes_points_loop)
+				(boxes-point-in :r1)
+				(boxes-at)
+				(boxes-dot boxes_at boxes_w :d8)
+				(meet-const (n2d 0) :d9)
+				(vpif '(:d8 > :d9))
+					(vp-store-drc :d8 :rsp boxes_in)
+					(boxes-share boxes_w)
+					(meet-const (n2d 1) :d10)
+					(vp-load-rcd :rsp boxes_e :d11)
+					(vp-add-dd :d11 :d10)
+					(vp-load-rcd :rsp boxes_in :d8)
+					(vp-mul-dd :d8 :d10)
+					(vp-div-dd :d9 :d10)
+					(vp-store-drc :d10 :rsp boxes_j)
+					(boxes-kick boxes_w)
+					(boxes-at)
+					(boxes-dot boxes_at boxes_w :d8)
+					(boxes-op-scaled vp-sub-dd boxes_s boxes_at boxes_w :d8)
+					(boxes-dot boxes_s boxes_s :d8)
+					(vp-sqrt-dd :d8 :d8)
+					(meet-const (n2d 0) :d9)
+					(vpif '(:d8 > :d9))
+						(vp-store-drc :d8 :rsp boxes_st)
+						(meet-const (n2d 1) :d10)
+						(vp-div-dd :d8 :d10)
+						(boxes-scale boxes_s boxes_s :d10)
+						(boxes-share boxes_s)
+						(vp-load-rcd :rsp boxes_st :d8)
+						(vp-div-dd :d9 :d8)
+						(vp-load-rcd :rsp boxes_grind :d10)
+						(vp-load-rcd :rsp boxes_j :d11)
+						(vp-mul-dd :d11 :d10)
+						(vp-min-dd :d10 :d8)
+						(vp-store-drc :d8 :rsp boxes_j)
+						(boxes-kick boxes_s)
+					(endif)
+				(endif)
+				(assign '((:rsp boxes_i)) '(:r1))
+				(vp-add-cr 1 :r1)
+				(assign '(:r1) '((:rsp boxes_i)))
+			(loop-end)
+			(assign '((:rsp boxes_r)) '(:r1))
+			(vp-add-cr 1 :r1)
+			(assign '(:r1) '((:rsp boxes_r)))
+		(loop-end)
+		;the spins and velocities as kicked, b's too if not a fixed thing
+		(boxes-put 'boxes_a 'hit_spins boxes_wa)
+		(boxes-put 'boxes_a 'hit_vels boxes_va)
+		(assign '((:rsp boxes_fixed)) `(,value))
+		(vpif `(,value = 0))
+			(boxes-put 'boxes_b 'hit_spins boxes_wb)
+			(boxes-put 'boxes_b 'hit_vels boxes_vb)
+		(endif)
+	(endif)
+	;shoved apart by all the shove still owed, the lighter the more, off a
+	;fixed thing all of it
+	(assign '((:rsp boxes_fixed)) `(,value))
+	(vpif `(,value /= 0))
+		(vp-load-rcd :rsp boxes_depth :d8)
+		(vp-neg-dd :d8 :d8)
+		(boxes-shove 'boxes_a :d8 err)
+	(else)
+		(vp-load-rcd :rsp boxes_ma :d9)
+		(vp-load-rcd :rsp boxes_mb :d10)
+		(vp-add-dd :d10 :d9)
+		(meet-const (n2d 0) :d12)
+		(vpif '(:d9 > :d12))
+			(vp-load-rcd :rsp boxes_ma :d10)
+			(vpif '(:d10 > :d12))
+				(vp-load-rcd :rsp boxes_depth :d8)
+				(vp-mul-dd :d10 :d8)
+				(vp-neg-dd :d9 :d11)
+				(vp-div-dd :d11 :d8)
+				(boxes-shove 'boxes_a :d8 err)
+			(endif)
+			(vp-load-rcd :rsp boxes_mb :d10)
+			(vpif '(:d10 > :d12))
+				(vp-load-rcd :rsp boxes_depth :d8)
+				(vp-mul-dd :d10 :d8)
+				(vp-div-dd :d9 :d8)
+				(boxes-shove 'boxes_b :d8 err)
+			(endif)
+		(endif)
+	(endif))
+
+(defun boxes-bind (g err)
+	;the world's boxes, a register of the list, to the frame, checked:
+	;the Mover's places, how many bodies there are the fewer of them and
+	;its own, the rules, five doubles each, and the ground's body, a nums of
+	;one. Trashes g and :r3-:r6
+	(vp-rdef (item work want n) '(:r3 :r4 :r5 :r6))
+	(assign `((,g +obj_vtable) (@ ,(f-path :list :vtable))) `(,item ,work))
+	(gotoif `(,item /= ,work) err)
+	(assign `((,g +array_length)) `(,item))
+	(gotoif `(,item /= 3) err)
+	(assign `((,g +array_begin) (:rsp hit_n)) `(,g ,n))
+	(each (lambda (i field vt len)
+			(vp-load-rcr g (* i +long_size) item)
+			(assign `((,item +obj_vtable) (@ ,(f-path vt :vtable))) `(,work ,want))
+			(gotoif `(,work /= ,want) err)
+			(assign `((,item +array_length)) `(,work))
+			(if len (assign `(,work) `((:rsp ,len))) (vp-min-rr work n))
+			(assign `((,item +array_begin)) `(,item))
+			(if (= i 2) (assign `((,item 0)) `(,item)))
+			(assign `(,item) `((:rsp ,field))))
+		'(0 1 2) '(boxes_places boxes_rules boxes_ground) '(:list :doubles :nums) '(:nil boxes_rules_n boxes_on))
+	(assign `(,n) '((:rsp hit_n)))
+	(vp-cpy-cr 1 item)
+	(assign `(,item) '((:rsp boxes_on))))
+
+(defun pairs-boxes (err)
+	;two of kinds a world has told it are boxes to kick apart, (. physics
+	;:boxes), their route in :r7, under 0: less one, less twice which rule,
+	;less one more if the pair's two go the other way round. To bounce if
+	;either is a ball. The frame set for (boxes-core): a the first of the
+	;rule's kinds, b fixed if it is of the ground's body; and if the way
+	;between them leans more than the rule says, +rule_lean, from up or
+	;down, they close more up and down than across, and they are in each
+	;other up and down less than +rule_bias times as far as how deep, then
+	;up or down, the one higher up, and no deeper than that, the least they
+	;are in each other, nor +rule_most
+	(vp-rdef (flip rule lo hi movers body_a body_b n at base other) '(:r0 :r7 :r1 :r2 :r3 :r4 :r5 :r6 :r8 :r9 :r10))
+	(vp-ddef (wy k ca ea alo ahi blo bhi) '(:d0 :d1 :d2 :d3 :d4 :d5 :d6 :d7))
+	(vp-ddef (vx vy vz across) '(:d8 :d9 :d10 :d11))
+	(assign '((:rsp boxes_on) (:rsp meet_ka) (:rsp meet_kb)) `(,at ,lo ,hi))
+	(gotoif `(,at = 0) err)
+	(gotoif `(,lo = 0) 'bounce)
+	(gotoif `(,hi = 0) 'bounce)
+	;which rule, and is it the other way round
+	(vp-xor-cr -1 rule)
+	(vp-cpy-rr rule flip)
+	(vp-and-cr 1 flip)
+	(vp-shr-cr 1 rule)
+	(vp-mul-cr +rule_nums rule)
+	(assign '((:rsp boxes_rules_n) (:rsp boxes_rules)) `(,n ,base))
+	(vp-cpy-rr rule at)
+	(vp-add-cr +rule_nums at)
+	(gotoif `(,at > ,n) err)
+	(vp-shl-cr (log2 +long_size) rule)
+	(vp-add-rr base rule)
+	(vp-load-rcr rule (* +rule_bounce +long_size) at)
+	(assign `(,at) '((:rsp boxes_bounce)))
+	(vp-load-rcr rule (* +rule_grind +long_size) at)
+	(assign `(,at) '((:rsp boxes_grind)))
+	;a and b, their half sizes, and the way from a to b
+	(assign '((:rsp pairs_lo) (:rsp pairs_hi)) `(,lo ,hi))
+	(meet-const (n2d 1) k)
+	(vpif `(,flip /= 0))
+		(vp-swp-rr lo hi)
+		(meet-const (n2d -1) k)
+		(meet-copy meet_hb boxes_ha 3)
+		(meet-copy meet_ha boxes_hb 3)
+	(else)
+		(meet-copy meet_ha boxes_ha 3)
+		(meet-copy meet_hb boxes_hb 3)
+	(endif)
+	(each (lambda (i)
+			(vp-load-rcd :rsp (meet-at meet_w i) ca)
+			(vp-mul-dd k ca)
+			(vp-store-drc ca :rsp (meet-at boxes_w i)))
+		'(0 1 2))
+	(assign '((:rsp meet_depth)) `(,at))
+	(assign `(,at) '((:rsp boxes_depth)))
+	;their bodies of the Mover, is b fixed
+	(assign `(,lo ,hi) '((:rsp boxes_xa) (:rsp boxes_xb)))
+	(assign '((:rsp hit_movers) (:rsp hit_n) (:rsp boxes_ground)) `(,movers ,n ,at))
+	(vp-simd vp-shl-cr `(,(log2 +long_size)) `(,lo ,hi))
+	(vp-simd vp-load-rrr `(,movers) `(,lo ,hi) `(,body_a ,body_b))
+	(each (lambda (body)
+			(gotoif `(,body < 0) err)
+			(gotoif `(,body >= ,n) err))
+		(list body_a body_b))
+	(vp-xor-rr other other)
+	(vpif `(,body_b = ,at))
+		(vp-cpy-cr 1 other)
+	(endif)
+	(assign `(,body_a ,body_b ,other) '((:rsp boxes_a) (:rsp boxes_b) (:rsp boxes_fixed)))
+	;up or down, if it is to be
+	(vp-load-rcd :rsp (meet-at boxes_w 1) wy)
+	(vp-abs-dd wy wy)
+	(vp-load-rcd rule (* +rule_lean +long_size) k)
+	(vpif `(,wy < ,k))
+		;how a moves to b
+		(assign '((:rsp hit_vels)) `(,base))
+		(each (lambda (body)
+				(vp-shl-cr (log2 +long_size) body)
+				(vp-load-rrr base body body)
+				(doubles-vec body 3 err :r13))
+			(list body_a body_b))
+		(vp-simd vp-load-rcd `(,body_a) `(0 ,+long_size ,(* 2 +long_size)) `(,vx ,vy ,vz))
+		(vpif `(,other = 0))
+			(each (lambda (i v)
+					(vp-load-rcd body_b (* i +long_size) k)
+					(vp-sub-dd k v))
+				'(0 1 2) (list vx vy vz))
+		(endif)
+		(vp-mul-dd vx vx)
+		(vp-mul-dd vy vy)
+		(vp-mul-dd vz vz)
+		(vp-add-dd vz vx)
+		(vpif `(,vy > ,vx))
+			;their boxes up and down
+			(assign '((:rsp pairs_centres) (:rsp grid_g_sizes)) `(,base ,other))
+			(each (lambda (field least_y most_y)
+					(assign `((:rsp ,field)) `(,at))
+					(vp-mul-cr (* 3 +long_size) at)
+					(vp-add-cr +long_size at)
+					(vp-load-rrd base at ca)
+					(vp-load-rrd other at ea)
+					(vp-cpy-dd ca least_y)
+					(vp-sub-dd ea least_y)
+					(vp-cpy-dd ca most_y)
+					(vp-add-dd ea most_y))
+				'(boxes_xa boxes_xb) (list alo blo) (list ahi bhi))
+			;how far in each other, up and down
+			(vp-cpy-dd ahi ca)
+			(vp-min-dd bhi ca)
+			(vp-cpy-dd alo ea)
+			(vp-max-dd blo ea)
+			(vp-sub-dd ea ca)
+			(vp-load-rcd :rsp boxes_depth ea)
+			(vp-load-rcd rule (* +rule_bias +long_size) k)
+			(vp-mul-dd ea k)
+			(vpif `(,ca < ,k))
+				(vp-min-dd ea ca)
+				(vp-load-rcd rule (* +rule_most +long_size) k)
+				(vp-min-dd k ca)
+				(vp-store-drc ca :rsp boxes_depth)
+				(meet-const (n2d 0) k)
+				(vp-store-drc k :rsp (meet-at boxes_w 0))
+				(vp-store-drc k :rsp (meet-at boxes_w 2))
+				(vp-add-dd ahi alo)
+				(vp-add-dd bhi blo)
+				(meet-const (n2d -1) k)
+				(vpif `(,alo < ,blo))
+					(meet-const (n2d 1) k)
+				(endif)
+				(vp-store-drc k :rsp (meet-at boxes_w 1))
+			(endif)
+		(endif)
+	(endif)
+	(each (lambda (i)
+			(vp-load-rcd :rsp (meet-at boxes_w i) k)
+			(vp-neg-dd k k)
+			(vp-store-drc k :rsp (meet-at boxes_back i)))
+		'(0 1 2)))
+
 (defun pairs-due ()
 	;the body a, on to next_body unless it is due: one gone has no rank, a
 	;still one, the top of its rank, never is, what it meets leading,
@@ -2777,14 +3416,14 @@
 		(gotoif `(,rank_a = 0) 'miss)
 		(goto 'bounce)
 	(endif)
-	;one with a handler, told
+	;one with a handler, told; two boxes to kick apart here
 	(gotoif `(,route = 1) 'listed)
+	(gotoif `(,route < 0) 'boxes)
 	;which nums, and is it the other way round; the things of the two
 	(vp-cpy-rr route flip)
 	(vp-and-cr 1 flip)
 	(vp-shr-cr 1 route)
 	(vp-sub-cr 1 route)
-	(gotoif `(,route < 0) 'error_out)
 	(assign '((:rsp pairs_gathers)) `(,gather))
 	(assign `((,gather +obj_vtable) (@ ,(f-path :list :vtable))) `(,vt ,want))
 	(gotoif `(,vt /= ,want) 'error_out)
@@ -2843,7 +3482,7 @@
 	;info
 	;(collide-pairs centres sizes reaches ranks wrap call types owners halfs
 	;	turns turned hits kinds nk routes gathers things grid kept block
-	;	movers masks still) -> ((a b depth way stands) ...)
+	;	movers masks still boxes) -> ((a b depth way stands) ...)
 	;the bodies whose bounds meet, of the pairs whose leader is due this
 	;call: each body due, as its rank's every says, with each body whose
 	;box square to the world meets its, that it leads, its rank the
@@ -2874,16 +3513,19 @@
 	;And two of a route of 0, neither a sense, are bounced here, not
 	;listed, if block is not :nil, a Mover's own, (hit-bind): its hit of
 	;the two bodies of the Mover that movers, a nums, has for them, each
-	;as far as its bound reaches, (hit-core). The grid holds all the
+	;as far as its bound reaches, (hit-core). One of a route under 0 is two
+	;boxes kicked apart here at their corners, (pairs-boxes), if boxes is
+	;not :nil, a list: the Mover's places, the rules, +rule_nums doubles
+	;each, and a nums of the Mover's body that is the ground. The grid holds all the
 	;bodies, or, if still is a grid and not :nil, those that are not
 	;still, and still those that are, filed only as they change: a body
 	;due looks in its own cells of each
 
 	(entry '(:r0 :r1))
 
-	(gotoif-lisp-args-sig 'error :r1 23)
+	(gotoif-lisp-args-sig 'error :r1 24)
 
-	(vp-alloc hit_size)
+	(vp-alloc +boxes_frame)
 	(assign '(:r0 :r1) '((:rsp pairs_this) (:rsp pairs_args)))
 	(list-bind-args :r1 '(:r2 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10 :r11 :r12 :r13)
 		'(:obj :obj :obj :obj :obj :num :obj :obj :obj :obj :obj :obj))
@@ -3005,6 +3647,16 @@
 		(vp-cpy-cr 1 :r8)
 	(endif)
 	(assign '(:r8) '((:rsp hit_on)))
+	;and the boxes, if any kinds are, of the Mover's own
+	(vp-xor-rr :r8 :r8)
+	(assign '(:r8) '((:rsp boxes_on)))
+	(assign '((:rsp pairs_args) (:rsp pairs_this)) '(:r1 :r0))
+	(assign '((:r1 +array_begin)) '(:r1))
+	(vp-load-rcr :r1 (* 23 +long_size) :r2)
+	(assign '((:r0 +lisp_sym_nil) (:rsp hit_on)) '(:r7 :r8))
+	(vpif '(:r2 /= :r7) '(:r8 /= 0))
+		(boxes-bind :r2 'error_out)
+	(endif)
 
 	(vp-xor-rr :r0 :r0)
 	(assign '(:r0) '((:rsp pairs_a)))
@@ -3017,6 +3669,10 @@
 		(vp-label 'hit)
 			(pairs-keep)
 			(pairs-route)
+		(vp-label 'boxes)
+			(pairs-boxes 'error_out)
+			(boxes-core 'miss 'error_out)
+			(goto 'miss)
 		(vp-label 'bounce)
 			(pairs-bounce)
 		(vp-label 'listed)
@@ -3042,18 +3698,18 @@
 	(loop-end)
 
 	(exit '((:rsp pairs_this) (:rsp pairs_out)))
-	(vp-free hit_size)
+	(vp-free +boxes_frame)
 	(vp-ret)
 
 (vp-label 'error_out)
 	(call :obj :deref '((:rsp pairs_out)))
 (vp-label 'error_frame)
 	(assign '((:rsp pairs_this) (:rsp pairs_args)) '(:r0 :r1))
-	(vp-free hit_size)
+	(vp-free +boxes_frame)
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits kinds nk routes gathers things grid kept block movers masks still)" +error_msg_wrong_types))
+	(jump :lisp :repl_error '(:r1 "(collide-pairs centres sizes reaches ranks wrap call types owners halfs turns turned hits kinds nk routes gathers things grid kept block movers masks still boxes)" +error_msg_wrong_types))
 	(signature '(:DOUBLES :DOUBLES :DOUBLES :NUMS :DOUBLES :NUM :NUMS :NUMS :DOUBLES :DOUBLES :NUMS :NUMS
-		:NUMS :NUM :NUMS :obj :NUMS :obj :obj :obj :obj :NUMS :obj))
+		:NUMS :NUM :NUMS :obj :NUMS :obj :obj :obj :obj :NUMS :obj :obj))
 
 (def-func-end)
 
@@ -3144,316 +3800,6 @@
 
 (def-func-end)
 
-;the frame of boxes, two boxes of a Mover meeting, lib/physics/move.inc,
-;its (:boxes): the hit's, so (hit-bind) has the Mover's own; then the
-;places, a list; the two, is b a fixed thing, how many points they meet
-;at, which point and which round; the share of a kick each takes and how
-;hard each is to turn, bounce, grind, how deep, a kick, how fast a point
-;closes and slides; the way and back; each's velocity and spin as they
-;are kicked; the half sizes of each; a turn; the way a point slides; the
-;places of each; the least depth a corner kept is at; sums of a point,
-;the point itself, (ra rb e), and a corner. After it the corners of a
-;box, x y z and how far each is along the way, then the points
-(structure boxes hit_size
-	(ptr places)
-	(long a b fixed n i r)
-	(long ma ia mb ib bounce grind depth j in st)
-	(long w w1 w2 back back1 back2)
-	(long va va1 va2 vb vb1 vb2 wa wa1 wa2 wb wb1 wb2)
-	(long ha ha1 ha2 hb hb1 hb2 q q1 q2 q3 s s1 s2)
-	(long pa pa1 pa2 pb pb1 pb2 floor)
-	(long at at1 at2 t t1 t2 x x1 x2 y y1 y2 c c1 c2)
-	(long ra ra1 ra2 rb rb1 rb2 e))
-
-(defq +boxes_corner 4 +boxes_point 7 +boxes_points 16)
-(defq +boxes_frame (align (+ boxes_size (* (+ (* 8 +boxes_corner) (* +boxes_points +boxes_point)) +long_size)) 16))
-
-(defun boxes-corner (k)
-	;the frame's corner k
-	(+ boxes_size (* k +boxes_corner +long_size)))
-
-(defun boxes-point (k)
-	;the frame's point k
-	(+ (boxes-corner 8) (* k +boxes_point +long_size)))
-
-(defun boxes-op (op o a b)
-	;each of three of the frame, o = a op b, op vp-add-dd or vp-sub-dd, as
-	;nums-add and nums-sub. Trashes :d0 :d1
-	(each (lambda (i)
-			(vp-load-rcd :rsp (meet-at a i) :d0)
-			(vp-load-rcd :rsp (meet-at b i) :d1)
-			(op :d1 :d0)
-			(vp-store-drc :d0 :rsp (meet-at o i)))
-		'(0 1 2)))
-
-(defun boxes-op-scaled (op o a b k)
-	;each of three of the frame, o = a op (b k), k a register, as (nums-sub
-	;a (nums-scale b k)) has it. Trashes :d0 :d1
-	(each (lambda (i)
-			(vp-load-rcd :rsp (meet-at b i) :d1)
-			(vp-mul-dd k :d1)
-			(vp-load-rcd :rsp (meet-at a i) :d0)
-			(op :d1 :d0)
-			(vp-store-drc :d0 :rsp (meet-at o i)))
-		'(0 1 2)))
-
-(defun boxes-scale (o a k)
-	;each of three of the frame, o = a k, k a register, as nums-scale.
-	;Trashes :d0
-	(each (lambda (i)
-			(vp-load-rcd :rsp (meet-at a i) :d0)
-			(vp-mul-dd k :d0)
-			(vp-store-drc :d0 :rsp (meet-at o i)))
-		'(0 1 2)))
-
-(defun boxes-dot (a b d)
-	;the dot of two vec3s of the frame to d, as nums-dot of doubles sums
-	;it, from 0, so never -0. Trashes :d13 :d14 :r14
-	(vp-ddef (elem work) '(:d13 :d14))
-	(meet-const (n2d 0) d)
-	(each (lambda (i)
-			(vp-load-rcd :rsp (meet-at a i) work)
-			(vp-load-rcd :rsp (meet-at b i) elem)
-			(vp-mul-dd elem work)
-			(vp-add-dd work d))
-		'(0 1 2)))
-
-(defun boxes-at ()
-	;how fast point (ra rb) of a closes on b, (va + wa x ra) - (vb + wb x
-	;rb), to boxes_at. Trashes :d0-:d7
-	(meet-cross boxes_wa boxes_ra boxes_t)
-	(boxes-op vp-add-dd boxes_t boxes_va boxes_t)
-	(meet-cross boxes_wb boxes_rb boxes_x)
-	(boxes-op vp-add-dd boxes_x boxes_vb boxes_x)
-	(boxes-op vp-sub-dd boxes_at boxes_t boxes_x))
-
-(defun boxes-share (n)
-	;how much a kick of 1 along n at point (ra rb) changes how fast it
-	;closes, ma + mb + |ra x n|^2 ia + |rb x n|^2 ib, to :d9. Trashes
-	;:d0-:d7 :d9 :d12-:d15 :r14
-	(vp-ddef (s dot work) '(:d9 :d12 :d15))
-	(meet-cross boxes_ra n boxes_x)
-	(meet-cross boxes_rb n boxes_y)
-	(vp-load-rcd :rsp boxes_ma s)
-	(vp-load-rcd :rsp boxes_mb work)
-	(vp-add-dd work s)
-	(boxes-dot boxes_x boxes_x dot)
-	(vp-load-rcd :rsp boxes_ia work)
-	(vp-mul-dd work dot)
-	(vp-add-dd dot s)
-	(boxes-dot boxes_y boxes_y dot)
-	(vp-load-rcd :rsp boxes_ib work)
-	(vp-mul-dd work dot)
-	(vp-add-dd dot s))
-
-(defun boxes-kick (n)
-	;point (ra rb) kicked by boxes_j along n: va less n j ma, wa less (ra x
-	;n) j ia, and of b, not a fixed thing, vb more n j mb, wb more (rb x n)
-	;j ib. Trashes :d0-:d8 :r0
-	(vp-ddef (k) '(:d8))
-	(vp-load-rcd :rsp boxes_j k)
-	(vp-load-rcd :rsp boxes_ma :d0)
-	(vp-mul-dd :d0 k)
-	(boxes-op-scaled vp-sub-dd boxes_va boxes_va n k)
-	(meet-cross boxes_ra n boxes_x)
-	(vp-load-rcd :rsp boxes_j k)
-	(vp-load-rcd :rsp boxes_ia :d0)
-	(vp-mul-dd :d0 k)
-	(boxes-op-scaled vp-sub-dd boxes_wa boxes_wa boxes_x k)
-	(assign '((:rsp boxes_fixed)) '(:r0))
-	(vpif '(:r0 = 0))
-		(vp-load-rcd :rsp boxes_j k)
-		(vp-load-rcd :rsp boxes_mb :d0)
-		(vp-mul-dd :d0 k)
-		(boxes-op-scaled vp-add-dd boxes_vb boxes_vb n k)
-		(meet-cross boxes_rb n boxes_y)
-		(vp-load-rcd :rsp boxes_j k)
-		(vp-load-rcd :rsp boxes_ib :d0)
-		(vp-mul-dd :d0 k)
-		(boxes-op-scaled vp-add-dd boxes_wb boxes_wb boxes_y k)
-	(endif))
-
-(defun boxes-vec (id list v n)
-	;the doubles of the body at id of a list of the frame, list, its first
-	;three to v, checked to hold n, its data left in :r2. Trashes :r0-:r2
-	;:r13 :r14 :d0
-	(vp-rdef (body base value) '(:r0 :r1 :r2))
-	(assign `((:rsp ,id) (:rsp ,list)) `(,body ,base))
-	(vp-shl-cr (log2 +long_size) body)
-	(vp-load-rrr base body value)
-	(doubles-vec value n 'error_frame :r13)
-	(each (lambda (i)
-			(vp-load-rcd value (* i +long_size) :d0)
-			(vp-store-drc :d0 :rsp (meet-at v i)))
-		'(0 1 2)))
-
-(defun boxes-put (id list v)
-	;the first three of the doubles of the body at id of a list of the
-	;frame, list, from v, checked before. Trashes :r0-:r2 :d0
-	(vp-rdef (body base value) '(:r0 :r1 :r2))
-	(assign `((:rsp ,id) (:rsp ,list)) `(,body ,base))
-	(vp-shl-cr (log2 +long_size) body)
-	(vp-load-rrr base body value)
-	(assign `((,value +array_begin)) `(,value))
-	(each (lambda (i)
-			(vp-load-rcd :rsp (meet-at v i) :d0)
-			(vp-store-drc :d0 value (* i +long_size)))
-		'(0 1 2)))
-
-(defun boxes-body (id v w h m i)
-	;the body at id: its velocity to v, its spin to w, its turn to boxes_q,
-	;its share of a kick to m and how hard it is to turn to i, none of one
-	;the app moves, else one over its mass, and that over the sum of the
-	;squares of its half sizes at h times +move_gyre, the mean of a box's
-	;moments. Trashes :r0-:r2 :r13 :r14 :d0-:d3
-	(vp-rdef (body base value) '(:r0 :r1 :r2))
-	(boxes-vec id 'hit_vels v 3)
-	(boxes-vec id 'hit_spins w 7)
-	(each (lambda (k)
-			(vp-load-rcd value (* (+ k 3) +long_size) :d0)
-			(vp-store-drc :d0 :rsp (meet-at boxes_q k)))
-		'(0 1 2 3))
-	(meet-const (n2d 0) :d0)
-	(vp-store-drc :d0 :rsp m)
-	(vp-store-drc :d0 :rsp i)
-	(assign `((:rsp ,id) (:rsp hit_kin)) `(,body ,base))
-	(vp-shl-cr (log2 +long_size) body)
-	(vp-load-rrr base body value)
-	(vpif `(,value /= 1))
-		(assign '((:rsp hit_inv)) `(,base))
-		(vp-load-rrd base body :d1)
-		(vp-store-drc :d1 :rsp m)
-		(vp-load-rcd :rsp (meet-at h 0) :d2)
-		(vp-mul-dd :d2 :d2)
-		(vp-load-rcd :rsp (meet-at h 1) :d3)
-		(vp-mul-dd :d3 :d3)
-		(vp-add-dd :d3 :d2)
-		(vp-load-rcd :rsp (meet-at h 2) :d3)
-		(vp-mul-dd :d3 :d3)
-		(vp-add-dd :d3 :d2)
-		(meet-const (/ (n2d 2) (n2d 9)) :d3)
-		(vp-mul-dd :d3 :d2)
-		(vp-div-dd :d2 :d1)
-		(vp-store-drc :d1 :rsp i)
-	(endif))
-
-(defun boxes-corners (h n)
-	;the corners of the box of half sizes h, turned by boxes_q, each from
-	;its middle, in the order of the signs -1 then 1 of x, of y, of z, and
-	;how far each is along n, to the frame's corners; then the least a
-	;corner kept is along it, the most less the depth, to boxes_floor.
-	;Trashes :d0-:d15 :r14
-	(vp-ddef (most d) '(:d15 :d12))
-	(each! (lambda ()
-			(defq k (!) at (boxes-corner k))
-			(each (lambda (i sign)
-					(vp-load-rcd :rsp (meet-at h i) :d0)
-					(if (< sign 0) (vp-neg-dd :d0 :d0))
-					(vp-store-drc :d0 :rsp (meet-at boxes_c i)))
-				'(0 1 2) (list (if (< k 4) -1 1) (if (< (% k 4) 2) -1 1) (if (< (% k 2) 1) -1 1)))
-			(meet-rot boxes_q :nil boxes_c at)
-			(boxes-dot at n d)
-			(vp-store-drc d :rsp (meet-at at 3))
-			(if (= k 0) (vp-cpy-dd d most) (vp-max-dd d most)))
-		'() 0 8)
-	(vp-load-rcd :rsp boxes_depth d)
-	(vp-sub-dd d most)
-	(vp-store-drc most :rsp boxes_floor))
-
-(defun boxes-points (pass)
-	;the corners deeper than boxes_floor, in order, become points, (ra rb
-	;e): of a's, pass 0, ra the corner and rb where it is from b's middle,
-	;or the corner of a fixed thing; of b's, pass 1, ra where it is from
-	;a's middle and rb the corner. Trashes :r0-:r2 :d0-:d3 :d12
-	(vp-ddef (floor d) '(:d12 :d3))
-	(vp-rdef (n at fixed) '(:r0 :r1 :r2))
-	(vp-load-rcd :rsp boxes_floor floor)
-	(each! (lambda ()
-			(defq c (boxes-corner (!)))
-			(vp-load-rcd :rsp (meet-at c 3) d)
-			(vpif `(,d > ,floor))
-				(assign '((:rsp boxes_n)) `(,n))
-				(vp-cpy-rr n at)
-				(vp-mul-cr (* +boxes_point +long_size) at)
-				(vp-add-cr (boxes-point 0) at)
-				(vp-add-rr :rsp at)
-				(assign '((:rsp boxes_fixed)) `(,fixed))
-				(each (lambda (i)
-						(vp-load-rcd :rsp (meet-at c i) :d0)
-						(cond
-							((= pass 0)
-								(vp-store-drc :d0 at (* i +long_size))
-								(vpif `(,fixed = 0))
-									(vp-load-rcd :rsp (meet-at boxes_pa i) :d1)
-									(vp-add-dd :d0 :d1)
-									(vp-load-rcd :rsp (meet-at boxes_pb i) :d2)
-									(vp-sub-dd :d2 :d1)
-									(vp-store-drc :d1 at (* (+ i 3) +long_size))
-								(else)
-									(vp-store-drc :d0 at (* (+ i 3) +long_size))
-								(endif))
-							(:t
-								(vp-store-drc :d0 at (* (+ i 3) +long_size))
-								(vp-load-rcd :rsp (meet-at boxes_pb i) :d1)
-								(vp-add-dd :d0 :d1)
-								(vp-load-rcd :rsp (meet-at boxes_pa i) :d2)
-								(vp-sub-dd :d2 :d1)
-								(vp-store-drc :d1 at (* i +long_size)))))
-					'(0 1 2))
-				(vp-add-cr 1 n)
-				(assign `(,n) '((:rsp boxes_n)))
-			(endif))
-		'() 0 8))
-
-(defun boxes-point-at (i)
-	;point i of the frame, a register, made its place. Trashes i
-	(vp-mul-cr (* +boxes_point +long_size) i)
-	(vp-add-cr (boxes-point 0) i)
-	(vp-add-rr :rsp i))
-
-(defun boxes-point-in (i)
-	;point i of the frame, a register, its ra rb e to the frame's. Trashes
-	;i :d0
-	(boxes-point-at i)
-	(each! (lambda ()
-			(vp-load-rcd i (* (!) +long_size) :d0)
-			(vp-store-drc :d0 :rsp (meet-at boxes_ra (!))))
-		'() 0 +boxes_point))
-
-(defun boxes-half (arg h)
-	;arg of the args, a list of at least three doubles, half sizes, to h.
-	;Trashes :r0-:r3
-	(vp-rdef (args item len value) '(:r0 :r1 :r2 :r3))
-	(assign '((:rsp pairs_args)) `(,args))
-	(assign `((,args +array_begin)) `(,args))
-	(vp-load-rcr args (* arg +long_size) item)
-	(assign `((,item +array_length)) `(,len))
-	(gotoif `(,len < 3) 'error_frame)
-	(assign `((,item +array_begin)) `(,item))
-	(assign `((@ ,(f-path :double :vtable))) `(,len))
-	(each (lambda (i)
-			(vp-load-rcr item (* i +long_size) value)
-			(assign `((,value +obj_vtable)) `(,args))
-			(gotoif `(,args /= ,len) 'error_frame)
-			(assign `((,value +num_value)) `(,value))
-			(assign `(,value) `((:rsp ,(meet-at h i)))))
-		'(0 1 2)))
-
-(defun boxes-shove (id k)
-	;the body at id shoved by all the shove it is still owed, the way times
-	;k, a register, as (. mover :shove id d :t). Trashes :r0-:r2 :r13 :r14
-	;:d0
-	(vp-rdef (body base value) '(:r0 :r1 :r2))
-	(assign `((:rsp ,id) (:rsp hit_shoves)) `(,body ,base))
-	(vp-shl-cr (log2 +long_size) body)
-	(vp-load-rrr base body value)
-	(doubles-vec value 3 'error_frame :r13)
-	(each (lambda (i)
-			(vp-load-rcd :rsp (meet-at boxes_w i) :d0)
-			(vp-mul-dd k :d0)
-			(vp-store-drc :d0 value (* i +long_size)))
-		'(0 1 2)))
-
 (def-func (path-to-absolute "./boxes"))
 	;inputs
 	;:r0 = lisp object (ptr)
@@ -3514,161 +3860,13 @@
 			(vp-neg-dd :d0 :d0)
 			(vp-store-drc :d0 :rsp (meet-at boxes_back i)))
 		'(0 1 2))
-	;a: its half sizes, place, velocity, spin, share and turn; with a fixed
-	;thing only if a is moved by it
+	;their half sizes
 	(boxes-half 6 boxes_ha)
-	(boxes-vec 'boxes_a 'boxes_places boxes_pa 3)
-	(boxes-body 'boxes_a boxes_va boxes_wa boxes_ha boxes_ma boxes_ia)
-	(meet-const (n2d 0) :d1)
-	(assign '((:rsp boxes_fixed)) `(,value))
-	(vpif `(,value /= 0))
-		(vp-load-rcd :rsp boxes_ma :d0)
-		(gotoif '(:d0 <= :d1) 'done)
-		(each (lambda (i)
-				(vp-store-drc :d1 :rsp (meet-at boxes_vb i))
-				(vp-store-drc :d1 :rsp (meet-at boxes_wb i)))
-			'(0 1 2))
-		(vp-store-drc :d1 :rsp boxes_mb)
-		(vp-store-drc :d1 :rsp boxes_ib)
-	(else)
-		(boxes-half 7 boxes_hb)
-		(boxes-vec 'boxes_b 'boxes_places boxes_pb 3)
-	(endif)
-	;the points: a's corners along the way, a's turn still in boxes_q, then
-	;b's back, the deepest of each
-	(vp-xor-rr value value)
-	(assign `(,value) '((:rsp boxes_n)))
-	(boxes-corners boxes_ha boxes_w)
-	(boxes-points 0)
 	(assign '((:rsp boxes_fixed)) `(,value))
 	(vpif `(,value = 0))
-		(boxes-body 'boxes_b boxes_vb boxes_wb boxes_hb boxes_mb boxes_ib)
-		(boxes-corners boxes_hb boxes_back)
-		(boxes-points 1)
+		(boxes-half 7 boxes_hb)
 	(endif)
-	;each point's bounce, if it came in fast
-	(vp-xor-rr value value)
-	(assign `(,value) '((:rsp boxes_i)))
-	(loop-start)
-		(assign '((:rsp boxes_i) (:rsp boxes_n)) '(:r1 :r2))
-		(breakif '(:r1 >= :r2))
-		(boxes-point-in :r1)
-		(boxes-at)
-		(boxes-dot boxes_at boxes_w :d8)
-		(meet-const (/ (n2d 1) (n2d 2)) :d9)
-		(meet-const (n2d 0) :d10)
-		(vpif '(:d8 > :d9))
-			(vp-load-rcd :rsp boxes_bounce :d10)
-		(endif)
-		(assign '((:rsp boxes_i)) '(:r1))
-		(boxes-point-at :r1)
-		(vp-store-drc :d10 :r1 (* 6 +long_size))
-		(assign '((:rsp boxes_i)) '(:r1))
-		(vp-add-cr 1 :r1)
-		(assign '(:r1) '((:rsp boxes_i)))
-	(loop-end)
-	;a few rounds over the points, if either is moved by them, each closing
-	;kicked to part, by 1 + e of how fast, then its slide taken by grind as
-	;far as the kick allows
-	(vp-load-rcd :rsp boxes_ma :d0)
-	(vp-load-rcd :rsp boxes_mb :d1)
-	(vp-add-dd :d1 :d0)
-	(meet-const (n2d 0) :d1)
-	(vpif '(:d0 > :d1))
-		(vp-xor-rr value value)
-		(assign `(,value) '((:rsp boxes_r)))
-		(loop-start 'rounds)
-			(assign '((:rsp boxes_r)) '(:r1))
-			(breakif '(:r1 >= 4) 'rounds)
-			(vp-xor-rr :r1 :r1)
-			(assign '(:r1) '((:rsp boxes_i)))
-			(loop-start 'points)
-				(assign '((:rsp boxes_i) (:rsp boxes_n)) '(:r1 :r2))
-				(breakif '(:r1 >= :r2) 'points)
-				(boxes-point-in :r1)
-				(boxes-at)
-				(boxes-dot boxes_at boxes_w :d8)
-				(meet-const (n2d 0) :d9)
-				(vpif '(:d8 > :d9))
-					(vp-store-drc :d8 :rsp boxes_in)
-					(boxes-share boxes_w)
-					(meet-const (n2d 1) :d10)
-					(vp-load-rcd :rsp boxes_e :d11)
-					(vp-add-dd :d11 :d10)
-					(vp-load-rcd :rsp boxes_in :d8)
-					(vp-mul-dd :d8 :d10)
-					(vp-div-dd :d9 :d10)
-					(vp-store-drc :d10 :rsp boxes_j)
-					(boxes-kick boxes_w)
-					(boxes-at)
-					(boxes-dot boxes_at boxes_w :d8)
-					(boxes-op-scaled vp-sub-dd boxes_s boxes_at boxes_w :d8)
-					(boxes-dot boxes_s boxes_s :d8)
-					(vp-sqrt-dd :d8 :d8)
-					(meet-const (n2d 0) :d9)
-					(vpif '(:d8 > :d9))
-						(vp-store-drc :d8 :rsp boxes_st)
-						(meet-const (n2d 1) :d10)
-						(vp-div-dd :d8 :d10)
-						(boxes-scale boxes_s boxes_s :d10)
-						(boxes-share boxes_s)
-						(vp-load-rcd :rsp boxes_st :d8)
-						(vp-div-dd :d9 :d8)
-						(vp-load-rcd :rsp boxes_grind :d10)
-						(vp-load-rcd :rsp boxes_j :d11)
-						(vp-mul-dd :d11 :d10)
-						(vp-min-dd :d10 :d8)
-						(vp-store-drc :d8 :rsp boxes_j)
-						(boxes-kick boxes_s)
-					(endif)
-				(endif)
-				(assign '((:rsp boxes_i)) '(:r1))
-				(vp-add-cr 1 :r1)
-				(assign '(:r1) '((:rsp boxes_i)))
-			(loop-end)
-			(assign '((:rsp boxes_r)) '(:r1))
-			(vp-add-cr 1 :r1)
-			(assign '(:r1) '((:rsp boxes_r)))
-		(loop-end)
-		;the spins and velocities as kicked, b's too if not a fixed thing
-		(boxes-put 'boxes_a 'hit_spins boxes_wa)
-		(boxes-put 'boxes_a 'hit_vels boxes_va)
-		(assign '((:rsp boxes_fixed)) `(,value))
-		(vpif `(,value = 0))
-			(boxes-put 'boxes_b 'hit_spins boxes_wb)
-			(boxes-put 'boxes_b 'hit_vels boxes_vb)
-		(endif)
-	(endif)
-	;shoved apart by all the shove still owed, the lighter the more, off a
-	;fixed thing all of it
-	(assign '((:rsp boxes_fixed)) `(,value))
-	(vpif `(,value /= 0))
-		(vp-load-rcd :rsp boxes_depth :d8)
-		(vp-neg-dd :d8 :d8)
-		(boxes-shove 'boxes_a :d8)
-	(else)
-		(vp-load-rcd :rsp boxes_ma :d9)
-		(vp-load-rcd :rsp boxes_mb :d10)
-		(vp-add-dd :d10 :d9)
-		(meet-const (n2d 0) :d12)
-		(vpif '(:d9 > :d12))
-			(vp-load-rcd :rsp boxes_ma :d10)
-			(vpif '(:d10 > :d12))
-				(vp-load-rcd :rsp boxes_depth :d8)
-				(vp-mul-dd :d10 :d8)
-				(vp-neg-dd :d9 :d11)
-				(vp-div-dd :d11 :d8)
-				(boxes-shove 'boxes_a :d8)
-			(endif)
-			(vp-load-rcd :rsp boxes_mb :d10)
-			(vpif '(:d10 > :d12))
-				(vp-load-rcd :rsp boxes_depth :d8)
-				(vp-mul-dd :d10 :d8)
-				(vp-div-dd :d9 :d8)
-				(boxes-shove 'boxes_b :d8)
-			(endif)
-		(endif)
-	(endif)
+	(boxes-core 'done 'error_frame)
 
 (vp-label 'done)
 	(assign '((:rsp pairs_this)) '(:r0))

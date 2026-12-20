@@ -74,6 +74,24 @@ its body in the Collide
 (. physics :bound thing) -> bound
 ```
 
+### :boxes
+
+```code
+(. physics :boxes kind_a kind_b bounce grind [lean bias most]) -> physics
+
+each two of two kinds that meet, boxes, a pile's, a wall's and what
+hits it, kicked apart at their corners and shoved out by the sweep
+itself, the Mover's (:boxes), no handler run: kind_b may be fixed,
+kind_a not. And if lean is said, two whose way apart leans more from
+up and down than that, its up or down less than lean, that close
+more up and down than across, and are in each other up and down
+less than bias times as far as that way, are parted up and down, the
+one higher up, no deeper than most: so one that lands on another is
+held up by it, not pushed out across it and slid down past. A ball
+has the Mover's hit. Done as the sweep finds them, before any handler
+of other kinds is told
+```
+
 ### :cast
 
 ```code

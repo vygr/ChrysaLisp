@@ -375,3 +375,56 @@
 	(unless (eql (str got) (str by_hand)) (++ tw_wrong)))
 (assert-eq "600 looks, each what is there" 0 tw_wrong)
 (assert-true "and something is" (> tw_found 600))
+
+;two kinds of boxes the sweep kicks apart itself, (:boxes), all in VP, as
+;a handler of them in Lisp that says which way and how deep and has the
+;Mover's (:boxes) do: a heap of random boxes fallen on a floor and on each
+;other, every place, velocity and spin of it the same bits each step. All
+;its kinds are, as a handler is told once the sweep is done, what the sweep
+;does itself as it finds it
+(defq +tb_bounce (const (n2d 0.15)) +tb_grind (const (n2d 0.6)) +tb_lean (const (n2d 0.7)) +tb_bias +double_3 +tb_most (const (n2d 0.2))
+	tb_met 0 tb_up 0)
+(defun tb-any (most) (* (n2d most) (/ (n2d (- (random 2001) 1000)) (const (n2d 1000)))))
+(defun tb-vec (most) (doubles (tb-any most) (tb-any most) (tb-any most)))
+(defun tb-hit (world a b fixed way depth)
+	(defq mover (. world :mover) collide (get :collide world))
+	(++ tb_met)
+	(when (< (abs (second way)) +tb_lean)
+		(bind '(alo ahi) (. world :aabb a))
+		(bind '(blo bhi) (if fixed (. collide :aabb b) (. world :aabb b)))
+		(defq close (if fixed (. mover :velocity a) (nums-sub (. mover :velocity a) (. mover :velocity b)))
+			oy (- (min (second ahi) (second bhi)) (max (second alo) (second blo))))
+		(when (and (> (* (second close) (second close)) (+ (* (first close) (first close)) (* (third close) (third close))))
+				(< oy (* depth +tb_bias)))
+			(++ tb_up)
+			(setq way (if (< (+ (second alo) (second ahi)) (+ (second blo) (second bhi))) (tw-at 0 1 0) (tw-at 0 -1 0))
+				depth (min oy depth +tb_most))))
+	(. mover :boxes a (if fixed :nil b) way depth (rest (. world :bound a)) (if fixed :nil (rest (. world :bound b))) +tb_bounce +tb_grind))
+(defun tb-heap (rules)
+	(defq world (Physics (tw-at 0 0 0) +double_8))
+	(cond
+		(rules (each (# (. world :boxes (first %0) (second %0) +tb_bounce +tb_grind +tb_lean +tb_bias +tb_most)) '((:part :part) (:slab :part) (:slab :slab) (:part :floor) (:slab :floor))))
+		(:t (. world :on :part :part (lambda (a b way depth &) (tb-hit (second tb_worlds) a b :nil way depth)))
+			(. world :on :slab :part (lambda (a b way depth &) (tb-hit (second tb_worlds) a b :nil way depth)))
+			(. world :on :slab :slab (lambda (a b way depth &) (tb-hit (second tb_worlds) a b :nil way depth)))
+			(. world :on :part :floor (lambda (a b way depth &) (tb-hit (second tb_worlds) a b :t way depth)))
+			(. world :on :slab :floor (lambda (a b way depth &) (tb-hit (second tb_worlds) a b :t way depth)))))
+	(. world :fix :all :floor (tw-at 0 -1 0) (list :box (const (n2d 60)) +double_1 (const (n2d 60))) :type +type_a)
+	world)
+(defq tb_worlds (list (tb-heap :t) (tb-heap :nil)) tb_things (list))
+(times 60
+	(defq at (tb-vec 5) half (doubles (tb-any 1) (tb-any 1) (tb-any 1)) half (nums-add (nums-abs half) (const (doubles +double_1/5 +double_1/5 +double_1/5)))
+		at (doubles (first at) (+ +double_7 (second at)) (third at)) drift (tb-vec 6)
+		spin (cat (tb-vec 2) (quat-axis-angle (vec-norm (nums-add (tb-vec 1) (const (doubles +double_0 +double_0 +double_2)))) (tb-any 3)))
+		kind (elem-get '(:part :part :slab) (random 3)))
+	(push tb_things (last (map (# (. %0 :add kind (cat at) (cat (list :box) (map identity half)) :type +type_a :drift (cat drift) :spin (cat spin)
+		:mass (* (first half) (second half) (third half)) :spin_top +double_3)) tb_worlds))))
+(defq tb_wrong 0)
+(times 240
+	(each (# (defq m (. %0 :mover))
+		(each (lambda (id) (. m :push id (const (doubles +double_0 (n2d -0.16) +double_0)))) tb_things)
+		(. %0 :step +tw_dt)) tb_worlds)
+	(bind '(a b) (map (# (defq m (. %0 :mover)) (str (map (lambda (id) (list (. m :place id) (. m :velocity id) (elem-get (get :spins m) id))) tb_things))) tb_worlds))
+	(unless (eql a b) (++ tb_wrong)))
+(assert-eq "boxes the sweep kicks apart, every step the same bits as a handler's" 0 tb_wrong)
+(assert-true "and many met, some parted up and down" (and (> tb_met 1000) (> tb_up 20)))

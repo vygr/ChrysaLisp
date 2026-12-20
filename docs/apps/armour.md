@@ -232,13 +232,13 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   they are in each other says, unless that leans more than 45 degrees, they
   close more up and down than across and they are in each other up and down
   less than three times as far, then up or down, no further a step than the
-  least they are in each other nor than 0.2 m, `(wreck-way)`, so one that lands
+  least they are in each other nor than 0.2 m, `(. physics :boxes)`, so one that lands
   on another is held up by it and one deep in another rises out of it, not pops
   out, never pushed out across and slid down past it, and wall panels do not
   close up together. A section or a piece slowed on the ground but leaning more
   than 3 degrees is turned over toward lying flat on its largest face, unless
   it is near enough a cube, the faster the more it leans, only a quarter of its
-  time counting as rest till it does, `(wreck-lean)`, so none is left standing
+  time counting as rest till it does, `(wreck-move)`, so none is left standing
   on an edge or an end; one propped on rubble leaning more than 12 degrees is
   turned so too, in the 0.6 s it is slow before it sleeps and no longer. A
   section or a piece touching anything, not gaining in a step what falling
@@ -433,8 +433,9 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
 * A machine hit by a bolt throws sparks, by a missile shards of its own colour,
   `lib/gpu/sparks.inc`, and darkens and smokes the more it is hurt. A full
   charge of your bolts does what one missile does: 30 bolts or one missile for a
-  scout, 90 or three for a walker, 150 or five for a tank, 180 or six for a
-  brawler, `*unit_tough*`. Past two thirds gone it is on fire as well, burning
+  scout, 90 or three for a walker, 180 or six for a brawler, `*unit_tough*`,
+  and a tank by its paint, 90 or three for a white one, 150 or five for a
+  black, `*tank_tough*`. Past two thirds gone it is on fire as well, burning
   as it goes, `(unit-burns)`, a fire of its own that no foot nor blast puts out.
   With none left it blows up, that fire left burning on the ground, its bones
   flung tumbling about, on fire and smoking, coming to rest as wreckage that a

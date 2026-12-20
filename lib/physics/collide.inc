@@ -300,7 +300,7 @@
 		:kept (list)
 		;a Mover's own and each body's body of it, of a world whose sweep
 		;bounces what meets with no handler, (:bounces), :nil none
-		:bounce_block :nil :bounce_movers :nil
+		:bounce_block :nil :bounce_boxes :nil :bounce_movers :nil
 		;each body's centre, bound, turn, the half sizes of its box square to
 		;the world, type, mask, owner, offset from it, is it a sensor, and is
 		;it still, one that never moves of itself, so never due, (:add_shape)
@@ -775,7 +775,7 @@
 				(get :flat_turned this) (get :hits this)
 				(get :route_kinds this) (get :route_nk this) (get :routes this) (get :route_gathers this)
 				(get :route_things this) grid (get :kept this) (get :bounce_block this) (get :bounce_movers this)
-				(get :flat_masks this) (if (> (get :still_n this) 0) (get :broad_still this)))
+				(get :flat_masks this) (if (> (get :still_n this) 0) (get :broad_still this)) (get :bounce_boxes this))
 			narrows (get :narrows this))
 		(def this :call (inc (get :call this)))
 		(if (or narrow_fn (some (const identity) narrows))
@@ -812,6 +812,17 @@
 		;body of the Mover, as many as the bodies at the least. A narrow test
 		;is not asked of them
 		(def this :bounce_block block :bounce_movers movers)
+		this)
+
+	(defmethod :boxes (places rules ground)
+		; (. collide :boxes places rules ground) -> collide
+		;and has it kick apart at their corners each two that meet of a route
+		;under 0, (. physics :boxes), the Mover's (:boxes), in VP: places the
+		;Mover's, a list; rules a doubles, five a rule, its bounce, grind,
+		;lean, bias and most; ground a nums of one, the Mover's body that
+		;stands for what is fixed. A route of one is less one, less twice
+		;which rule, less one more if its two go the other way round
+		(def this :bounce_boxes (list places rules ground))
 		this))
 
 ;module

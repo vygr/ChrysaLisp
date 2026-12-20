@@ -41,8 +41,9 @@
 	;how many bolts of the walker's each takes: 30 for each missile of its
 	;that does the same, so a full charge of the guns, 33 of them, is one
 	;missile, a few going wide; one a small mech, three a middling, six a
-	;big, five a tank
-	*unit_tough* (map (const n2d) '(30 90 180 150))
+	;big; and a tank by its paint, +tank_paints, a black one five, a white
+	;one three
+	*unit_tough* (map (const n2d) '(30 90 180)) *tank_tough* (map (const n2d) '(150 90))
 	;how high a unit's middle is, about, and how near it a shot may be to
 	;hit it, and to a piece of one; how far aside each stands from the
 	;last; how much bigger its bones' boxes are than they are
@@ -117,10 +118,11 @@
 	;stood at x z facing yaw, 0 minus z, a turn to the right more, a thing
 	;of the machines' world; of a squad, a number, if one
 	(bind '(a b &ignore) (rnd-picks seed 3))
-	(defq paints (if (eql kind :tank) +tank_paints +mech_paints) paint (map (const n2f) (elem-get paints (% (n2i (* a (const (n2d 997)))) (length paints)))))
+	(defq paints (if (eql kind :tank) +tank_paints +mech_paints) coat (% (n2i (* a (const (n2d 997)))) (length paints))
+		paint (map (const n2f) (elem-get paints coat)) tough (if (eql kind :tank) (elem-get *tank_tough* coat) (elem-get *unit_tough* design)))
 	(def this :kind kind :made made :x x :z z :yaw yaw :aim yaw :pitch +double_0 :speed +double_0 :gone +double_0
 		:rig (Rig (first made)) :gait (if (eql kind :mech) (Gait (third made) (elem-get made 4) +unit_lift (elem-get made 3)))
-		:hash (n2f b) :paint paint :life (elem-get *unit_tough* design) :hurt +float_0 :from :nil :to :nil :lit +float_0
+		:hash (n2f b) :paint paint :life tough :tough tough :hurt +float_0 :from :nil :to :nil :lit +float_0
 		:spin (* b +double_2pi) :hidden :t :y +double_0 :lock :nil :design design :squad squad :world world
 		:thing (defq thing (. world :add :unit (doubles x +double_0 z)
 			(list (doubles +double_0 +double_0 +double_0) :nil (list :sphere (elem-get *unit_wide* design)))
@@ -190,9 +192,9 @@
 	(defmethod :hit (power)
 		; (. unit :hit power) -> :t | :nil
 		;so many bolts' worth taken off it, :t if that was the last of it
-		(raise :life :design)
+		(raise :life)
 		(defq was life life (max +double_0 (- life power)))
-		(def this :life life :hurt (n2f (- +double_1 (/ life (elem-get *unit_tough* design)))))
+		(def this :life life :hurt (n2f (- +double_1 (/ life (get :tough this)))))
 		(and (> was +double_0) (= life +double_0)))
 
 	(defmethod :aim (from way far)
@@ -448,6 +450,6 @@
 	)
 
 ;module
-(export-symbols '(*unit_tough* ray-box bit-middle tail-tone unit-near unit-toward +unit_there *unit_wide* *unit_heavy*))
+(export-symbols '(*unit_tough* *tank_tough* ray-box bit-middle tail-tone unit-near unit-toward +unit_there *unit_wide* *unit_heavy*))
 (export-classes '(Unit Units))
 (env-pop)

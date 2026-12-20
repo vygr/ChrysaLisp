@@ -100,7 +100,7 @@
 	;(wreck-landed)
 	+clump_cell +double_8 +clump_least 4 +clump_most 24 +clump_column +double_4 +clump_lows 24
 	+clump_round ''(-4295032833 -4295032832 -4295032831 -4294967297 -4294967296 -4294967295 -4294901761 -4294901760 -4294901759 -65537 -65536 -65535 -1 1 65535 65536 65537 4294901759 4294901760 4294901761 4294967295 4294967296 4294967297 4295032831 4295032832 4295032833)
-	+clump_soft +double_5 +clump_rubble 48 +clump_laid 80 +tidy_most 4 +tidy_look 64 +far_every 8 +seen_for +double_3 +seen_every (n2d 0.75) +wreck_cell +double_8
+	+clump_soft +double_5 +clump_rubble 48 +clump_laid 80 +tidy_most 4 +tidy_look 64 +seen_for +double_3 +seen_every (n2d 0.75) +wreck_cell +double_8
 	;the still things asked what is under them, (wreck-stands): a step asks
 	;+stand_least, then more till +stand_time us are gone, or if the step
 	;is long +stand_rate us a second of it, a fifth, so the slower the
@@ -158,7 +158,7 @@
 	;rests on it sinks in, and how deep it is
 	+ground_half (n2d 120) +ground_seam (n2d 0.05) +ground_up (n2d 0.01)
 	;how near the road's height the lowest corner of a thing slowed is, the
-	;kerb's and more, for it to be on the ground and topple flat, (wreck-lean);
+	;kerb's and more, for it to be on the ground and topple flat, (wreck-move);
 	;how far it may lean and rest, in radians, 3 degrees, more than the
 	;ground slopes; how fast it is turned over for each radian it leans,
 	;a second, and how fast at most; how much thicker than it is thin a
@@ -172,12 +172,11 @@
 	+settle_speed +double_2
 	+dust_bits 6 +dust_for (n2d 1.2) +dust_burst (n2d 3)
 	+kind_shard (n2d 22) +bounce (n2d 0.15) +grind (n2d 0.6) +gyre (n2d 0.3) +drag (n2d 0.05)
-	;two that meet pushed apart up and down, (wreck-way), not as the least
+	;two that meet pushed apart up and down, (. physics :boxes), not as the least
 	;they are in each other says, if that way leans more than 45 degrees,
 	;they close more up and down than across, and they are in each other up
 	;and down less than so many times as far
 	+up_way (n2d 0.7) +up_bias +double_3 +up_most (n2d 0.2)
-	+way_up (doubles +double_0 +double_1 +double_0) +way_down (doubles +double_0 +double_-1 +double_0)
 	;a tree felled: its stump how high, how fast its top is pushed and how
 	;fast it is turned over, its body how wide of its crown's top clump,
 	;and how far round it the ground is made; a standing crown's box, a
@@ -188,69 +187,14 @@
 	;(wreck-inst), (wreck-mask); a crumb of dust's place on a face
 	+inst_size 8 +inst_kind 11 +inst_hide 15 +dust_off (doubles +double_0 +double_0 +double_0 +double_0))
 
-;a thing's record, by its number: its rung, a mass whole 6, a storey
-;whole 7, a patch whole 8, a section 3 of its walls and 4 of its floors,
-;a leaf 5; its node of the tree its slot, a section's (name slots d lo hi
-;leaves), a leaf's (name at d lo hi key), at its place among its mass's,
-;a whole's (name :nil 0 lo hi d j ps), d its mass's details, (wreck-tree),
-;ps its sections; the mass it is of and its cell there, a storey's or a
-;patch's its storey; the building's hash; its size and kind; still, moving,
-;shaking or gone; its velocity a step before; how long it has been at
-;rest; its places among the rubble's buffers as it lies still there, and
-;which batch it lies in, :storey standing, :tree come to rest; when it
-;last began to move; its leaves as they stood, (wreck-groups), and the
-;middle it was about there
-(enums +rec 0
-	(enum rung slot mass cell id dims kind state prev rest rubble batch moved groups origin))
-
-;the world and mover the handlers of what meets act on, (wreck-meet),
-;set as a wreck steps
-(defq *wreck_meet* :nil)
+;the things that move, their leaves placed, in VP, lib/wreck/lisp.vp
+(ffi "lib/wreck/carry" wreck-carry)
+; (wreck-carry places spins recs things from order jolts) -> at
+(ffi "lib/wreck/move" wreck-move)
+; (wreck-move places vels spins recs things going rested broke turn crash_at state nums) -> want
 
 ;module
 (env-push)
-
-(defun wreck-way (alo ahi blo bhi close way depth)
-	; (wreck-way alo ahi blo bhi close way depth) -> (way depth)
-	;the way two that meet are pushed apart, from a to b, and how far, their
-	;boxes square to the world from lo to hi, close how a moves to b: the
-	;way the least they are in each other says, of the 15 that could part
-	;two boxes, unless it leans more than +up_way from up or down, they
-	;close more up and down than across, and they are in each other up and
-	;down less than +up_bias times as far, then up or down, the one higher
-	;up, so one that lands on another is held up by it, not, sunk in more
-	;than it overlaps across, pushed out across and slid down past it, nor
-	;kicked further in by a way through the two; two sliding together
-	;across, flat on the ground, pushed apart across. Shoved up or down
-	;no further a step than the least they are in each other, nor than
-	;+up_most, so one deep in another rises out of it, not pops out
-	(defq oy (- (min (second ahi) (second bhi)) (max (second alo) (second blo))))
-	(if (and (> (* (second close) (second close)) (+ (* (first close) (first close)) (* (third close) (third close))))
-			(< oy (* depth +up_bias)))
-		(list (if (< (+ (second alo) (second ahi)) (+ (second blo) (second bhi))) +way_up +way_down) (min oy depth +up_most))
-		(list way depth)))
-
-(defun wreck-meet (a b way depth &)
-	; (wreck-meet a b way depth stands)
-	;two parts that meet, the world's handler of them: kicked apart at the
-	;corners of each in the other and shoved out, the lighter the more,
-	;(. mover :boxes)
-	(bind '(world mover) *wreck_meet*)
-	(when (< (abs (second way)) +up_way)
-		(bind '(alo ahi) (. world :aabb a)) (bind '(blo bhi) (. world :aabb b))
-		(bind '(way depth) (wreck-way alo ahi blo bhi (nums-sub (. mover :velocity a) (. mover :velocity b)) way depth)))
-	(. mover :boxes a b way depth (rest (. world :bound a)) (rest (. world :bound b)) +bounce +grind))
-
-(defun wreck-ground (a g way depth &)
-	; (wreck-ground a ground way depth stands)
-	;a part on the ground or a plinth, the world's handler of them: kicked
-	;off it at its corners in it and shoved out, (. mover :boxes), up if
-	;it is on it, (wreck-way)
-	(bind '(world mover) *wreck_meet*)
-	(when (< (abs (second way)) +up_way)
-		(bind '(alo ahi) (. world :aabb a)) (bind '(blo bhi) (. (get :collide world) :aabb g))
-		(bind '(way depth) (wreck-way alo ahi blo bhi (. mover :velocity a) way depth)))
-	(. mover :boxes a :nil way depth (rest (. world :bound a)) :nil +bounce +grind))
 
 (defun wreck-box-mesh ()
 	; (wreck-box-mesh) -> floats
@@ -270,19 +214,18 @@
 			(list y x z) (list (nums-scale y +double_-1) x z)))
 	(nums-convert (apply (const cat) out) (floats)))
 
-(defun wreck-pose (mover thing rec &optional jolt)
-	; (wreck-pose mover thing rec [jolt]) -> (p q)
-	;how a thing is now, moved by jolt if given, from where it stood: its
+(defun wreck-pose (mover thing rec)
+	; (wreck-pose mover thing rec) -> (p q)
+	;how a thing is now, from where it stood: its
 	;leaves turned by q, then moved by p, (wreck-place)
 	(defq p (. mover :place thing) q (slice (elem-get (get :spins mover) thing) 3 7))
-	(if jolt (setq p (nums-add p jolt)))
 	(list (nums-sub p (quat-vec3-rot q (elem-get rec +rec_origin))) q))
 
 (defun wreck-place (src p q)
 	; (wreck-place src p q) -> floats
 	;instances, (wreck-inst), each turned by q about the origin, then moved
-	;by p, (quat-place); a tree's pieces, doubles, made floats first
-	(quat-place (if (floats? src) (cat src) (nums-convert src (floats))) +leaf_inst p q))
+	;by p, (quat-place)
+	(quat-place (cat src) +leaf_inst p q))
 
 (defun wreck-hide (work at n)
 	; (wreck-hide work at n)
@@ -435,14 +378,26 @@
 			(list (elem-get names (% k +parts_names)) i d (slice boxes b (+ b 3)) (slice boxes (+ b 3) (+ b 6)) (/ k +parts_names)))
 		'() first_leaf (+ first_leaf count)))
 
+(defun wreck-celled (this got)
+	; (wreck-celled this ((key insts) ...)) -> ((key insts cell) ...)
+	;a thing's leaves, as (wreck-carry) takes them: their instances
+	;floats, a tree's pieces doubles, and with them the cell of their key,
+	;all the wreck's of it the one, (key placed), where those that move are
+	;placed each frame, (:batches)
+	(defq cells (get :carried this))
+	(map (lambda ((key insts))
+			(unless (defq cell (. cells :find key)) (. cells :insert key (setq cell (list key (floats)))))
+			(list key (if (floats? insts) insts (nums-convert insts (floats))) cell))
+		got))
+
 (defun wreck-groups (this rec)
-	; (wreck-groups this rec) -> ((key insts) ...)
+	; (wreck-groups this rec) -> ((key insts cell) ...)
 	;the leaves of a part by their shapes' keys, their instances as they
 	;stood: a leaf's whole, a section's its own, a whole's all its
 	;sections', made the first time they are wanted
 	(unless (defq got (elem-get rec +rec_groups))
 		(defq slot (elem-get rec +rec_slot) dets (get :details this))
-		(setq got (case (first rec)
+		(setq got (wreck-celled this (case (first rec)
 			;a leaf alone, all its faces shown
 			(5 (defq det (elem-get dets (third slot)) place (elem-get (elem-get det 14) (second slot))
 					buf (if (< place +parts_at) (elem-get det 9) (elem-get (elem-get det 5) (dec (/ place +parts_at))))
@@ -450,7 +405,7 @@
 				(elem-set one +inst_hide +float_0)
 				(list (list (elem-get (second det) (elem-get slot 5)) one)))
 			((3 4) (wreck-slots (elem-get dets (third slot)) (list slot)))
-			(:t (wreck-slots (elem-get dets (elem-get slot 5)) (wreck-row-nodes this slot)))))
+			(:t (wreck-slots (elem-get dets (elem-get slot 5)) (wreck-row-nodes this slot))))))
 		(elem-set rec +rec_groups got))
 	got)
 
@@ -472,7 +427,7 @@
 	(bind '(p q) (wreck-pose mover thing rec))
 	(defq rubble (get :rubble this) r (* (vec-length (elem-get rec +rec_dims)) +double_1/2)
 		lo (nums-sub mid (doubles r r r)) hi (nums-add mid (doubles r r r)))
-	(elem-set rec +rec_rubble (map (lambda ((key src))
+	(elem-set rec +rec_rubble (map (lambda ((key src &))
 			(defq n (/ (length src) +leaf_inst) parts (. rubble :find key))
 			(unless parts (. rubble :insert key (setq parts (list))))
 			(defq c (if (nempty? parts) (last parts)))
@@ -582,6 +537,25 @@
 					(push (get :fresh this) o)))
 			got)))
 
+(defun wreck-track (rec)
+	; (wreck-track rec) -> doubles
+	;a thing's track, made the first time it is wanted: never moved, the
+	;ground under it not asked for, as if asked a world away
+	(unless (defq track (elem-get rec +rec_track))
+		(elem-set rec +rec_track (setq track (cat (const (doubles +double_0 +double_0 +double_0 +double_0 +double_0
+			+double_0 (n2d 1000000000) +double_0))))))
+	track)
+
+(defun wreck-tipped (rec was)
+	; (wreck-tipped rec was)
+	;a thing tipped off what held it, or fallen since, so it may be again
+	(elem-set (wreck-track rec) +track_tipped (if was +double_1 +double_0)))
+
+(defun wreck-tipped? (rec)
+	; (wreck-tipped? rec) -> :t | :nil
+	;was it tipped, and has it not fallen since
+	(and (defq track (elem-get rec +rec_track)) (= (elem-get track +track_tipped) +double_1)))
+
 (defun wreck-wake (this thing rec vel &optional turn)
 	; (wreck-wake this thing rec vel [turn])
 	;a thing awake and falling, given a velocity, and a spin if said, else
@@ -595,8 +569,9 @@
 	(. mover :push thing vel)
 	(. mover :spin thing (ifn turn (const (doubles +double_0 +double_0 +double_0))))
 	(elem-set rec +rec_state :moving)
-	(elem-set rec +rec_prev (cat (. mover :velocity thing)))
-	(elem-set rec +rec_rest +double_0)
+	(defq track (wreck-track rec) v (. mover :velocity thing))
+	(elem-set track +track_vx (first v)) (elem-set track +track_vy (second v)) (elem-set track +track_vz (third v))
+	(elem-set track +track_rest +double_0)
 	(elem-set rec +rec_moved (get :now this))
 	;what lay on it falls with it, if it stood, (wreck-islands), never
 	;for a piece new made, nothing yet on it
@@ -688,31 +663,7 @@
 	;and come to rest there, out of the world, its number another's
 	(if (eql state :moving) (def this :moving (filter (# (/= %0 thing)) (get :moving this))))
 	(elem-set rec +rec_state :gone)
-	(. (get :tipped this) :erase thing)
 	(. (get :world this) :remove thing))
-
-(defun wreck-lean (this thing rec)
-	; (wreck-lean this thing rec) -> :nil | (angle way ground)
-	;a section, a leaf or a tree fallen slowed, leaning more than it may
-	;rest, the more if it is propped on rubble, not on the ground, its
-	;lowest corner near it, ground :t or :nil: how far, and the way to turn it about
-	;to bring the axis of its box nearest up to up, so it topples flat as
-	;its turns, not of its true inertia, would not, or if that is a deal
-	;longer than its thinnest, that to lie on its largest face, never
-	;left standing on an end; :nil if not
-	(when (or (<= 3 (first rec) 5) (= (first rec) 9))
-		(defq p (. (. (get :world this) :mover) :place thing)
-			axes (quat-axes (slice (elem-get (get :spins (. (get :world this) :mover)) thing) 3 7))
-			half (nums-scale (elem-get rec +rec_dims) +double_1/2) ups (map (const second) axes)
-			reach (+ (* (abs (first ups)) (first half)) (* (abs (second ups)) (second half))
-				(* (abs (third ups)) (third half))))
-		(defq ground (< (- (second p) reach (. this :height (first p) (third p))) +flat_near)
-			i (reduce (# (if (> (abs (elem-get ups %1)) (abs (elem-get ups %0))) %1 %0)) '(1 2) 0)
-			thin (reduce (# (if (< (elem-get half %1) (elem-get half %0)) %1 %0)) '(1 2) 0))
-		(if (> (elem-get half i) (* (elem-get half thin) +topple_thick)) (setq i thin))
-		(defq c (elem-get ups i) a (if (< c +double_0) (nums-scale (elem-get axes i) +double_-1) (elem-get axes i)))
-		(when (< (abs c) (if ground (const (cos +topple_from)) (const (cos +prop_from))))
-			(list (acos (abs c)) (vec-norm (vec-cross-3d a (const (doubles +double_0 +double_1 +double_0)))) ground))))
 
 (defun wreck-sweep (this thing rec)
 	; (wreck-sweep this thing rec)
@@ -826,7 +777,7 @@
 			:spin (cat +still_spin (quat-unity)) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most)
 		;its origin its own, the world holding mid as its place, moved
 		rec (list rung slot mass cell id dims (get :kind_plain this)
-			:still :nil +double_0 :nil :nil +double_0 :nil (cat mid)))
+			:still :nil :nil :nil +double_0 :nil (cat mid)))
 	(. world :sleep thing)
 	(wreck-rec this thing rec)
 	(wreck-still this thing rec :storey)
@@ -1298,7 +1249,7 @@
 				piece (. world :add :part at (list :box (first half) (second half) (third half)) :type +type_part
 					:spin (cat +still_spin q) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most)
 				piece_rec (list (cond ((not storey) 5) ((eql (first leaf) :wall) 3) (4)) leaf :nil -1 id dims (get :kind_plain this)
-					:new :nil +double_0 :nil :nil +double_0 :nil mid))
+					:new :nil :nil :nil +double_0 :nil mid))
 			(wreck-rec this piece piece_rec)
 			;a leaf's kind its instance's
 			(unless storey (elem-set piece_rec +rec_kind
@@ -1319,8 +1270,8 @@
 				piece (. world :add :part at (list :box (first half) (second half) (third half))
 					:type (if leafy +type_leafy +type_part) :mask (if leafy (const (bit-mask +type_ground +type_whole +type_tree)) -1)
 					:spin (cat +still_spin q) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most)
-				rec (list 5 (list :felled) :nil -1 0 dims kind :new :nil +double_0 :nil :nil +double_0
-					(list (list key insts)) mid))
+				rec (list 5 (list :felled) :nil -1 0 dims kind :new :nil :nil :nil +double_0
+					(wreck-celled this (list (list key insts))) mid))
 			(wreck-rec this piece rec)
 			(wreck-wake this piece rec (wreck-kick this v at blast) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
 		specs))
@@ -1442,9 +1393,9 @@
 	;and kept with its box for the end of the step, to fall with all that
 	;falls near it, (wreck-clumps)
 	(cond
-		((and (not (elem-get rec +rec_mass)) (. (get :tipped this) :find thing))
+		((and (not (elem-get rec +rec_mass)) (wreck-tipped? rec))
 			(unless (wreck-break this thing :nil) (wreck-puff this thing rec)))
-		(:t (. (get :tipped this) :insert thing)
+		(:t (wreck-tipped rec :t)
 			(defq box (wreck-bbox this thing rec))
 			(if (eql (elem-get rec +rec_state) :still) (wreck-dirty this rec))
 			(wreck-unhold this thing rec)
@@ -1506,11 +1457,11 @@
 			(cond
 				;rubble, its leaves as they lie in the rubble's buffers
 				(slots
-					(each (lambda ((key &) (c at n)) (give key (slice (first c) (* at +leaf_inst) (* (+ at n) +leaf_inst))))
+					(each (lambda ((key & &) (c at n)) (give key (slice (first c) (* at +leaf_inst) (* (+ at n) +leaf_inst))))
 						(wreck-groups this rec) slots)
 					(wreck-unrubble this rec))
 				(:t (bind '(p q) (wreck-pose mover thing rec))
-					(each (lambda ((key src)) (give key (wreck-place src p q))) (wreck-groups this rec))))
+					(each (lambda ((key src &)) (give key (wreck-place src p q))) (wreck-groups this rec))))
 			(def world :bodied (dec (get :bodied world)))
 			(. collide :detach thing)
 			(elem-set bodies thing :nil)
@@ -1604,7 +1555,7 @@
 	(each (lambda ((thing & &))
 			(defq rec (elem-get recs thing) p (. mover :place thing))
 			(elem-set p 1 (- (second p) dy))
-			(if (> vel +settle_speed) (. (get :tipped this) :erase thing))
+			(if (> vel +settle_speed) (wreck-tipped rec :nil))
 			(setq due (+ due share))
 			(cond
 				;a whole broken, never laid as one
@@ -1965,13 +1916,13 @@
 				;not fallen since, (:step): all but balanced it is held, else
 				;broken a rung down, a piece a puff of dust, never left to
 				;hang nor woken on and on
-				((and loose (. (get :tipped this) :find thing))
+				((and loose (wreck-tipped? rec))
 					(if (< (+ (* (first on) (first on)) (* (second on) (second on))) (const (* +stand_edge +stand_edge)))
 						(wreck-link this thing (get :on_by this))
 						(unless (wreck-break this thing :nil) (wreck-puff this thing rec))))
 				;off balance it tips over the edge of what holds it, the way
 				;its middle is off it, once
-				(:t (. (get :tipped this) :insert thing)
+				(:t (wreck-tipped rec :t)
 					(wreck-wake this thing rec (const (doubles +double_0 +double_0 +double_0))
 						(nums-scale (doubles (second on) +double_0 (neg (first on))) (/ +stand_tip (sqrt (+ (* (first on) (first on)) (* (second on) (second on))))))))))
 		(task-slice)))
@@ -2063,8 +2014,8 @@
 					(const (doubles +double_1 +double_0 +double_0)))
 				thing (. world :add :part o (list :box (first half) (second half) (third half)) :type +type_part
 					:spin (cat +still_spin (quat-unity)) :mass (* w w (- top low) +density) :spin_top +tumble_most)
-				rec (list 9 (list :felled specs) :nil -1 0 dims (elem-get trunk 4) :new :nil +double_0 :nil :nil +double_0
-					(list (list "trunk" (second trunk)) (list "crown" (apply (const cat) (map! (const second) (list specs) 1)))) o))
+				rec (list 9 (list :felled specs) :nil -1 0 dims (elem-get trunk 4) :new :nil :nil :nil +double_0
+					(wreck-celled this (list (list "trunk" (second trunk)) (list "crown" (apply (const cat) (map! (const second) (list specs) 1))))) o))
 			(wreck-rec this thing rec)
 			(wreck-wake this thing rec (nums-scale off +fell_push)
 				(nums-scale (vec-cross-3d (const (doubles +double_0 +double_1 +double_0)) off) +fell_turn)))))
@@ -2236,7 +2187,7 @@
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)
-		:lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :weaks (Fmap 31) :tipped (Fset 101) :turn 0 :tidy_ways (list) :weak_now (list) :isles (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
+		:lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :weaks (Fmap 31) :turn 0 :tidy_ways (list) :weak_now (list) :isles (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
 		;the trees standing, each its instances and bodies, (:plant), each
 		;body's tree,
 		;and those felled since the app last asked, (:felled)
@@ -2252,13 +2203,13 @@
 		:now +double_0 :ground +double_0 :batches (list)
 		;the leaves of what has come to rest, by their shapes' keys, each a
 		;list of buffers, (insts mesh dirty), (wreck-tree-rest)
-		:rubble (Fmap 31))
-	;what meets kicked apart at where it meets, not at its middle
-	(. world :on :part :part (const wreck-meet))
-	(. world :on :part :ground (const wreck-ground))
-	(. world :on :part :plinth (const wreck-ground))
-	(. world :on :part :whole (const wreck-ground))
-	(. world :on :part :tree (const wreck-ground))
+		:rubble (Fmap 31)
+		;where the leaves of what moves are placed, by their shapes' keys,
+		;each (key floats), (wreck-celled)
+		:carried (Fmap 31))
+	;what meets kicked apart at where it meets, not at its middle, one
+	;that lands on another held up by it
+	(each (# (. world :boxes :part %0 +bounce +grind +up_way +up_bias +up_most)) '(:part :ground :plinth :whole :tree))
 	(if render (. render :mesh ids (wreck-box-mesh) (first box_files)))
 
 	;what an app's own class, made over this one, gives. A mass is (x0 z0
@@ -2268,6 +2219,13 @@
 		; (. wreck :height x z) -> y
 		;how high the ground is at a place
 		+double_0)
+
+	(defmethod :steep ()
+		; (. wreck :steep) -> slope
+		;the steepest it is anywhere, or more, its height is asked again
+		;only as a thing has gone so far it may not be near what it was,
+		;45 degrees if not given
+		+double_1)
 
 	(defmethod :land (x0 z0 x1 z1)
 		; (. wreck :land x0 z0 x1 z1)
@@ -2627,74 +2585,46 @@
 		(defq world (get :world this) mover (. world :mover) recs (get :recs this))
 		(defq moving (get :moving this))
 		(when (nempty? moving)
-			(setq *wreck_meet* (list world mover))
 			(. world :step dt)
-			(defq air (* (second +gravity) +roll_air dt) keep (max +double_0 (- +double_1 (* +roll_slow dt)))
-				keep_turn (max +double_0 (- +double_1 (* +roll_turn dt)))
-				broke (list) rested (list) going (list) lost (- (get :ground this) +lost) turn (get :turn this))
+			;each slowed as it rolls, counted as it crashes, turned over
+			;toward lying flat as it slows leaning, and told by: broken,
+			;come to rest or going on, in VP, (wreck-move), which stops
+			;for what is not its to know
+			(defq broke (list) rested (list) going (list) turn (get :turn this) state (nums 0 0 0) crash_at (get :crash_at this)
+				nums (cat (doubles dt (* (second +gravity) +roll_air dt)
+						(max +double_0 (- +double_1 (* +roll_slow dt))) (max +double_0 (- +double_1 (* +roll_turn dt)))
+						(- (get :ground this) +lost) now (get :tidy_x this) (get :tidy_z this)
+						(min (get :tidy_far this) (get :tidy_behind this)) (. this :steep))
+					(const (doubles +crash_jolt +break_piece +break_section +settle_speed +rest_for +rest_speed +rest_lean +rest_rock
+						+flat_near +topple_thick (cos +topple_from) (cos +prop_from) +topple_rate +topple_most +prop_rate +prop_most
+						+tidy_section +double_1/2 +double_1 +double_0 +double_0 +double_0))))
 			(def this :turn (inc turn))
-			(each (lambda (thing)
-					(defq rec (elem-get recs thing) v (. mover :velocity thing) before (elem-get rec +rec_prev) jolt (vec-dist v before) speed (vec-length v)
-						touch (> (- (second v) (second before)) air))
-					;touching something, not falling as fast as it would in the
-					;air, its roll along slowed
-					(when (and (<= 3 (first rec) 5) touch)
-						(defq spin (elem-get (get :spins mover) thing))
-						(elem-set v 0 (* (first v) keep)) (elem-set v 2 (* (third v) keep))
-						(elem-set spin 0 (* (first spin) keep_turn)) (elem-set spin 1 (* (second spin) keep_turn)) (elem-set spin 2 (* (third spin) keep_turn)))
-					;a crash, heard where it is, (:crashed)
-					(when (> jolt +crash_jolt)
-						(def this :crashes (inc (get :crashes this)) :crash_at (nums-add (get :crash_at this) (. mover :place thing))))
-					(cond
-						;far from the walker let go of as it moves, as it would
-						;be as it came to rest: out of its view a while, or in it
-						;once it has landed, never seen to go in the air; each
-						;looked at every +far_every steps
-						((and (= (% (+ thing turn) +far_every) 0) (<= 3 (first rec) 8) (wreck-far? this thing rec)
-								(or (not (wreck-seen-since? this (. mover :place thing)))
-									(and touch (wreck-seen? this (. mover :place thing)))))
-							(elem-set rec +rec_state :still)
-							(wreck-sweep this thing rec))
-						((> jolt (if (= (first rec) 5) +break_piece +break_section)) (push broke thing))
-						;a whole, a storey or a patch fallen, broken into its
-						;sections as it first meets anything or slows once it
-						;has fallen a while, never landing or at rest as one
-						;slab
-						((and (>= (first rec) 6)
-								(or (> jolt +crash_jolt)
-									(and (< (vec-length v) +settle_speed) (> (- now (elem-get rec +rec_moved)) +rest_for))))
-							(push broke thing))
-						;a tree falling over broken as it nears the ground, its
-						;trunk and its crown's clumps each landing for itself
-						((and (= (first rec) 9) (< (abs (second (quat-vec3-rot (slice (elem-get (get :spins mover) thing) 3 7)
-								(const (doubles +double_0 +double_1 +double_0))))) +double_1/2))
-							(push broke thing))
-						((< (second (. mover :place thing)) lost) (wreck-gone this thing rec))
-						;slowed on the ground leaning, turned over toward lying
-						;flat, its rest come to the slower, time to; propped
-						;on rubble turned as it comes to rest, no longer awake
-						((and (< speed +settle_speed)
-								(defq lean (wreck-lean this thing rec)))
-							(bind '(angle way ground) lean)
-							(defq spin (elem-get (get :spins mover) thing) w (if ground (min +topple_most (* angle +topple_rate)) (min +prop_most (* angle +prop_rate))))
-							(elem-set spin 0 (* (first way) w)) (elem-set spin 1 (* (second way) w)) (elem-set spin 2 (* (third way) w))
-							(elem-set rec +rec_rest (+ (elem-get rec +rec_rest) (* dt (cond (ground +rest_lean) ((< speed +rest_speed) +double_1) (+rest_rock)))))
-							(push (if (> (elem-get rec +rec_rest) +rest_for) rested going) thing))
-						((< speed +rest_speed)
-							(elem-set rec +rec_rest (+ (elem-get rec +rec_rest) dt))
-							(if (> (elem-get rec +rec_rest) +rest_for) (push rested thing) (push going thing)))
-						;slow, rocking or teetering on what holds it, its rest come
-						;to the slower, never begun again till it goes faster
-						((< speed +settle_speed)
-							(elem-set rec +rec_rest (+ (elem-get rec +rec_rest) (* dt +rest_rock)))
-							(if (> (elem-get rec +rec_rest) +rest_for) (push rested thing) (push going thing)))
-						(:t (elem-set rec +rec_rest +double_0) (push going thing)))
-					(elem-set rec +rec_prev (cat v))
-					;fallen, so may be tipped again where it lands,
-					;(wreck-stands)
-					(if (> speed +settle_speed) (. (get :tipped this) :erase thing))
-					(task-slice))
-				moving)
+			(while (/= (defq want (wreck-move (get :places mover) (get :vels mover) (get :spins mover) recs moving
+						going rested broke turn crash_at state nums)) +want_none)
+				(defq thing (elem-get moving (first state)) rec (elem-get recs thing) p (. mover :place thing) gone :nil)
+				(case want
+					;the ground's height under it, kept till it has gone so far
+					;it may not be what it was, (:steep)
+					(+want_high (defq track (elem-get rec +rec_track))
+						(elem-set track +track_high (. this :height (first p) (third p)))
+						(elem-set track +track_hx (first p)) (elem-set track +track_hz (third p)))
+					;far from the walker let go of as it moves, as it would
+					;be as it came to rest: out of its view a while, or in it
+					;once it has landed, never seen to go in the air; each
+					;looked at every +far_every steps
+					(+want_look
+						(if (setq gone (and (wreck-far? this thing rec)
+								(or (not (wreck-seen-since? this p))
+									(and (> (- (second (. mover :velocity thing)) (elem-get (elem-get rec +rec_track) +track_vy))
+											(elem-get nums +mk_air))
+										(wreck-seen? this p)))))
+							(progn (elem-set rec +rec_state :still) (wreck-sweep this thing rec))
+							(elem-set state +move_stage 1)))
+					(:t (wreck-gone this thing rec) (setq gone :t)))
+				(when gone
+					(elem-set state +move_at (inc (first state)))
+					(elem-set state +move_stage 0)))
+			(def this :crashes (+ (get :crashes this) (elem-get state +move_crashes)))
 			(def this :moving going)
 			;more moving than +moving_most, a section puffed as it would
 			;break, not made more, (wreck-puff); no more than one whole
@@ -2906,25 +2836,25 @@
 					parts))
 			(get :clumps this))
 		;what moves and shakes, its leaves placed as it now is, carried
-		(defq carried (Fmap 31) order (list) now (get :now this)
-			carry (lambda (rec pose)
-				(bind '(p q) pose)
-				(each (lambda ((key src))
-						(unless (defq g (. carried :find key)) (push order key) (. carried :insert key (setq g (list))))
-						(push g (wreck-place src p q)))
-					(wreck-groups this rec))))
-		(each (lambda (thing)
-				(defq rec (elem-get recs thing))
-				(carry rec (wreck-pose mover thing rec))
-				(task-slice))
-			(get :moving this))
+		(defq order (list) now (get :now this) shaken (list) jolts (doubles)
+			carry (lambda (things jolts)
+				(defq at 0)
+				(while (< (setq at (wreck-carry (get :places mover) (get :spins mover) recs things at order jolts)) (length things))
+					;one new among them, its leaves not asked for yet
+					(wreck-groups this (elem-get recs (elem-get things at))))))
+		(carry (get :moving this) :nil)
 		(each (lambda ((thing until))
-				(defq rec (elem-get recs thing) k (* +shake_most (max +double_0 (/ (- until now) +shake_for))))
-				(if (eql (elem-get rec +rec_state) :shake)
-					(carry rec (wreck-pose mover thing rec
-						(doubles (rnd-between (neg k) k) (rnd-between (neg k) k) (rnd-between (neg k) k))))))
+				(when (eql (elem-get (elem-get recs thing) +rec_state) :shake)
+					(defq k (* +shake_most (max +double_0 (/ (- until now) +shake_for))))
+					(push shaken thing)
+					(push jolts (rnd-between (neg k) k) (rnd-between (neg k) k) (rnd-between (neg k) k))))
 			(get :shakes this))
-		(each (# (push out (list (shape %0) (apply (const cat) (. carried :find %0)) :t :nil))) order)
+		(carry shaken jolts)
+		(each (lambda (cell)
+				(push out (list (shape (first cell)) (second cell) :t :nil))
+				;the next frame's its own, as big as this one's was
+				(elem-set cell 1 (cap (length (second cell)) (floats))))
+			order)
 		;the shards, boxes
 		(defq moving_boxes (list))
 		(each (lambda ((p v q axis spin born dims kind off))

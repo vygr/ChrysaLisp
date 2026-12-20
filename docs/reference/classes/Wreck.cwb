@@ -5,7 +5,7 @@
 	:background 0
 	:style :plain
 	:grid 32
-	:next_id 108
+	:next_id 109
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,7 +19,7 @@
 					:id
 					2
 					:items
-					((:list 105)
+					((:list 106)
 						((:list 11)
 							:shape
 							:id
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							":cells"
+							":carried"
 							:font_size
 							12
 							:pos
@@ -216,7 +216,7 @@
 							:stroke
 							0
 							:text
-							":clumps"
+							":cells"
 							:font_size
 							12
 							:pos
@@ -236,7 +236,7 @@
 							:stroke
 							0
 							:text
-							":crash_at"
+							":clumps"
 							:font_size
 							12
 							:pos
@@ -256,7 +256,7 @@
 							:stroke
 							0
 							:text
-							":crashes"
+							":crash_at"
 							:font_size
 							12
 							:pos
@@ -276,7 +276,7 @@
 							:stroke
 							0
 							:text
-							":details"
+							":crashes"
 							:font_size
 							12
 							:pos
@@ -296,7 +296,7 @@
 							:stroke
 							0
 							:text
-							":dusted"
+							":details"
 							:font_size
 							12
 							:pos
@@ -316,7 +316,7 @@
 							:stroke
 							0
 							:text
-							":fallers"
+							":dusted"
 							:font_size
 							12
 							:pos
@@ -336,7 +336,7 @@
 							:stroke
 							0
 							:text
-							":felled"
+							":fallers"
 							:font_size
 							12
 							:pos
@@ -356,7 +356,7 @@
 							:stroke
 							0
 							:text
-							":fresh"
+							":felled"
 							:font_size
 							12
 							:pos
@@ -376,7 +376,7 @@
 							:stroke
 							0
 							:text
-							":ground"
+							":fresh"
 							:font_size
 							12
 							:pos
@@ -396,7 +396,7 @@
 							:stroke
 							0
 							:text
-							":holds"
+							":ground"
 							:font_size
 							12
 							:pos
@@ -416,7 +416,7 @@
 							:stroke
 							0
 							:text
-							":ids"
+							":holds"
 							:font_size
 							12
 							:pos
@@ -436,7 +436,7 @@
 							:stroke
 							0
 							:text
-							":isles"
+							":ids"
 							:font_size
 							12
 							:pos
@@ -456,7 +456,7 @@
 							:stroke
 							0
 							:text
-							":kind_plain"
+							":isles"
 							:font_size
 							12
 							:pos
@@ -476,7 +476,7 @@
 							:stroke
 							0
 							:text
-							":laid"
+							":kind_plain"
 							:font_size
 							12
 							:pos
@@ -496,7 +496,7 @@
 							:stroke
 							0
 							:text
-							":lap"
+							":laid"
 							:font_size
 							12
 							:pos
@@ -516,7 +516,7 @@
 							:stroke
 							0
 							:text
-							":loose"
+							":lap"
 							:font_size
 							12
 							:pos
@@ -536,7 +536,7 @@
 							:stroke
 							0
 							:text
-							":lost"
+							":loose"
 							:font_size
 							12
 							:pos
@@ -556,7 +556,7 @@
 							:stroke
 							0
 							:text
-							":masses"
+							":lost"
 							:font_size
 							12
 							:pos
@@ -576,7 +576,7 @@
 							:stroke
 							0
 							:text
-							":mesh"
+							":masses"
 							:font_size
 							12
 							:pos
@@ -596,7 +596,7 @@
 							:stroke
 							0
 							:text
-							":moving"
+							":mesh"
 							:font_size
 							12
 							:pos
@@ -616,7 +616,7 @@
 							:stroke
 							0
 							:text
-							":next"
+							":moving"
 							:font_size
 							12
 							:pos
@@ -636,7 +636,7 @@
 							:stroke
 							0
 							:text
-							":now"
+							":next"
 							:font_size
 							12
 							:pos
@@ -656,7 +656,7 @@
 							:stroke
 							0
 							:text
-							":old_standing"
+							":now"
 							:font_size
 							12
 							:pos
@@ -676,7 +676,7 @@
 							:stroke
 							0
 							:text
-							":on"
+							":old_standing"
 							:font_size
 							12
 							:pos
@@ -696,7 +696,7 @@
 							:stroke
 							0
 							:text
-							":on_by"
+							":on"
 							:font_size
 							12
 							:pos
@@ -716,7 +716,7 @@
 							:stroke
 							0
 							:text
-							":plinths"
+							":on_by"
 							:font_size
 							12
 							:pos
@@ -736,7 +736,7 @@
 							:stroke
 							0
 							:text
-							":plinths_box"
+							":plinths"
 							:font_size
 							12
 							:pos
@@ -756,7 +756,7 @@
 							:stroke
 							0
 							:text
-							":reach"
+							":plinths_box"
 							:font_size
 							12
 							:pos
@@ -776,7 +776,7 @@
 							:stroke
 							0
 							:text
-							":recs"
+							":reach"
 							:font_size
 							12
 							:pos
@@ -796,7 +796,7 @@
 							:stroke
 							0
 							:text
-							":render"
+							":recs"
 							:font_size
 							12
 							:pos
@@ -816,7 +816,7 @@
 							:stroke
 							0
 							:text
-							":rings"
+							":render"
 							:font_size
 							12
 							:pos
@@ -836,7 +836,7 @@
 							:stroke
 							0
 							:text
-							":rubble"
+							":rings"
 							:font_size
 							12
 							:pos
@@ -856,7 +856,7 @@
 							:stroke
 							0
 							:text
-							":shakes"
+							":rubble"
 							:font_size
 							12
 							:pos
@@ -876,7 +876,7 @@
 							:stroke
 							0
 							:text
-							":shape"
+							":shakes"
 							:font_size
 							12
 							:pos
@@ -896,7 +896,7 @@
 							:stroke
 							0
 							:text
-							":shard_most"
+							":shape"
 							:font_size
 							12
 							:pos
@@ -916,7 +916,7 @@
 							:stroke
 							0
 							:text
-							":shards"
+							":shard_most"
 							:font_size
 							12
 							:pos
@@ -936,7 +936,7 @@
 							:stroke
 							0
 							:text
-							":standing"
+							":shards"
 							:font_size
 							12
 							:pos
@@ -956,7 +956,7 @@
 							:stroke
 							0
 							:text
-							":swept"
+							":standing"
 							:font_size
 							12
 							:pos
@@ -976,7 +976,7 @@
 							:stroke
 							0
 							:text
-							":tidy_at"
+							":swept"
 							:font_size
 							12
 							:pos
@@ -996,7 +996,7 @@
 							:stroke
 							0
 							:text
-							":tidy_behind"
+							":tidy_at"
 							:font_size
 							12
 							:pos
@@ -1016,7 +1016,7 @@
 							:stroke
 							0
 							:text
-							":tidy_far"
+							":tidy_behind"
 							:font_size
 							12
 							:pos
@@ -1036,7 +1036,7 @@
 							:stroke
 							0
 							:text
-							":tidy_most"
+							":tidy_far"
 							:font_size
 							12
 							:pos
@@ -1056,7 +1056,7 @@
 							:stroke
 							0
 							:text
-							":tidy_near"
+							":tidy_most"
 							:font_size
 							12
 							:pos
@@ -1076,7 +1076,7 @@
 							:stroke
 							0
 							:text
-							":tidy_spread"
+							":tidy_near"
 							:font_size
 							12
 							:pos
@@ -1096,7 +1096,7 @@
 							:stroke
 							0
 							:text
-							":tidy_way"
+							":tidy_spread"
 							:font_size
 							12
 							:pos
@@ -1116,7 +1116,7 @@
 							:stroke
 							0
 							:text
-							":tidy_ways"
+							":tidy_way"
 							:font_size
 							12
 							:pos
@@ -1136,7 +1136,7 @@
 							:stroke
 							0
 							:text
-							":tidy_x"
+							":tidy_ways"
 							:font_size
 							12
 							:pos
@@ -1156,7 +1156,7 @@
 							:stroke
 							0
 							:text
-							":tidy_z"
+							":tidy_x"
 							:font_size
 							12
 							:pos
@@ -1176,7 +1176,7 @@
 							:stroke
 							0
 							:text
-							":tipped"
+							":tidy_z"
 							:font_size
 							12
 							:pos
@@ -1973,7 +1973,7 @@
 							:stroke
 							0
 							:text
-							:step
+							:steep
 							:font_size
 							12
 							:pos
@@ -1993,7 +1993,7 @@
 							:stroke
 							0
 							:text
-							:sweep
+							:step
 							:font_size
 							12
 							:pos
@@ -2013,7 +2013,7 @@
 							:stroke
 							0
 							:text
-							:swept
+							:sweep
 							:font_size
 							12
 							:pos
@@ -2033,7 +2033,7 @@
 							:stroke
 							0
 							:text
-							:tidy
+							:swept
 							:font_size
 							12
 							:pos
@@ -2053,7 +2053,7 @@
 							:stroke
 							0
 							:text
-							:top
+							:tidy
 							:font_size
 							12
 							:pos
@@ -2073,7 +2073,7 @@
 							:stroke
 							0
 							:text
-							:unwhole
+							:top
 							:font_size
 							12
 							:pos
@@ -2093,13 +2093,33 @@
 							:stroke
 							0
 							:text
-							:whole
+							:unwhole
 							:font_size
 							12
 							:pos
 							((:list 2)
 								157.34375
 								627.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							108
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:whole
+							:font_size
+							12
+							:pos
+							((:list 2)
+								157.34375
+								644.00000
 							)
 						)
 					)

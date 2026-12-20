@@ -10,8 +10,8 @@ breaks into and when it may rest. Armour's city is made of it,
 `tests/wreck/test_wreck.lisp`, is the least an app has to give.
 
 `wreck.inc` is the class, `tree.inc` makes an app's tree of parts flat, to
-keep in a cache or send from a farm's child, and `format.inc` is the numbers
-they share.
+keep in a cache or send from a farm's child, `format.inc` is the numbers
+they share, and `lisp.vp` the natives, their records in `consts.inc`.
 
 ## A Tree of Parts
 
@@ -58,6 +58,12 @@ given. `:kind_plain` is the kind of a floor drawn as boxes.
 *	`(. wreck :height x z) -> y` and `(. wreck :land x0 z0 x1 z1)`, the
 	ground: how high it is, and the tiles of a piece of it put in the world
 	the first time it is wanted, by `(wreck-tile)` and `(wreck-tiles)`.
+
+*	`(. wreck :steep) -> slope`, the steepest the ground is anywhere, or a
+	little more, 45 degrees, 1, if it is not given. How high it is under a
+	thing is asked again only once the thing has gone so far that it might
+	not be what it was, so a truer slope asks less; one less than the
+	ground has leaves things leaning or laid flat by the wrong height.
 
 *	`(. wreck :foot x0 z0 x1 z1) -> y` and `(. wreck :top mass) -> y`, how low
 	and how high a mass whole reaches.
@@ -116,6 +122,17 @@ meshes kept by the GPU and only drawn lower, crushed a storey at a time as it
 lands. Rubble is held by what is under its middle, and as that goes it falls.
 What lands hard breaks a rung down, and what comes to rest sleeps, and costs
 a step nothing.
+
+What is done for each thing that moves is VP, and costs a fraction of a
+microsecond: two parts that meet, `(. physics :boxes)`; the look at each
+after a step, `(wreck-move)`, its speed, its jolt, its roll slowed, whether
+it leans and is turned over, and if it broke, came to rest or goes on; and
+its leaves placed for the frame, `(wreck-carry)`. `(wreck-move)` stops and
+says so for what is Lisp's to settle, the ground's height, whether one far
+off is in view, one fallen out of the world, and is called again from
+there. Four buildings shot down, 440,000 looks at a thing, went from 1.54
+ms a step and its draws to 0.59, every piece and every instance the same
+bits. `tests/wreck/test_move.lisp` holds both to the Lisp they took over.
 
 How far each of these goes was settled by shooting down set buildings and
 counting what hung, what looked wrong and what it cost, `docs/apps/armour.md`.

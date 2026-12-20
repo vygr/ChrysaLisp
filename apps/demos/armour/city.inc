@@ -70,9 +70,10 @@
 
 ;the ground's waves: how high at most, how far in from the edge they
 ;are eased from level, how far apart the cuts of a block's faces are at
-;most, and the step either way its slope is found by
+;most, the step either way its slope is found by, and more than the
+;steepest it is: its waves', 0.041, and how steep it is eased, 0.015
 (defq +wave_high +double_3 +wave_in (n2d 320) +cut_most (n2d 32) +slope_step +double_1
-	+three_tenths (n2d 0.3))
+	+wave_steep (n2d 0.06) +three_tenths (n2d 0.3))
 
 ;the kinds of place, and the share of names each is, all those before
 ;it with it

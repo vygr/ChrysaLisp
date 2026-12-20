@@ -138,6 +138,16 @@ made each frame beside the sweep.
 	b and how many steps. A pull is done to them all in one call, `(.
 	mover :attract)`.
 
+*	`(. world :boxes kind_a kind_b bounce grind [lean bias most])`, two
+	kinds of boxes the sweep kicks apart itself as it finds them, the
+	Mover's `(:boxes)` with no handler run, so a heap of broken parts costs
+	no Lisp a pair; `kind_b` may be fixed. Given `lean`, two whose way
+	apart leans further from up and down than that, that close more up and
+	down than across and are in each other up and down less than `bias`
+	times as deep, are parted up or down, no deeper than `most`: one that
+	lands on another is held up by it, not pushed out and slid down past.
+	They are done before any handler of other kinds is told.
+
 *	A thing's exact shape is a narrow test on its body, `(. (. world
 	:collide) :narrow (. world :body thing) fnc shape)`, `(fnc collide a b)
 	-> :t | :nil`, the shape kept for it, `(. collide :shape body)`. It is
