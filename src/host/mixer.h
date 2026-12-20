@@ -792,16 +792,20 @@ static void mixer_voice(const MixerAsk *ask)
 		}
 		voice->release = mixer_time(ask->release, voice->release);
 		mixer_voice_to(voice, ask);
-		// one dying away rises again from where it is
+		// one dying away rises again from where it is, eased if it had no
+		// attack
 		if (!voice->held)
 		{
 			voice->held = voice->wraps = true;
 			voice->hold = -1;
 			mixer_phase(voice, mixer_attack, mixer_level(voice));
+			if (voice->count < MIXER_EASE) voice->count = MIXER_EASE;
 		}
 		break;
 	case mixer_op_change:
 		if (voice) mixer_voice_to(voice, ask);
+		// a stream's handle is 32 bits, what is more is a voice that has ended
+		else if (ask->voice > UINT32_MAX) break;
 		else if (MixerStream *st = mixer_stream_find((uint32_t)ask->voice)) mixer_sides_to(&st->sides, ask->volume, ask->pan, false);
 		break;
 	case mixer_op_release:

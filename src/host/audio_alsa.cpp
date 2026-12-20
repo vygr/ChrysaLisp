@@ -274,12 +274,13 @@ int64_t host_audio_mic_close()
 }
 
 // a stream played as it comes, see mixer.h. Open, of a rate and 1 or 2
-// channels, gives its handle, 0 if there is no room or no device; write
+// channels, gives its handle, 0 if there is no room or no device, a hidden
+// desktop has none but plays to nowhere as if it had; write
 // how many samples it took; left how many frames are still to be played
 
 int64_t host_audio_stream_open(uint64_t rate, uint64_t channels)
 {
-	if (!pcm) return 0;
+	if (!feeding) return 0;
 	pthread_mutex_lock(&feed_lock);
 	uint32_t handle = mixer_stream_open(rate, channels);
 	pthread_mutex_unlock(&feed_lock);
@@ -288,7 +289,7 @@ int64_t host_audio_stream_open(uint64_t rate, uint64_t channels)
 
 int64_t host_audio_stream_write(uint32_t handle, const int16_t *samples, int frames)
 {
-	if (!pcm) return -1;
+	if (!feeding) return -1;
 	pthread_mutex_lock(&feed_lock);
 	int result = mixer_stream_write(handle, samples, frames);
 	pthread_mutex_unlock(&feed_lock);
@@ -297,7 +298,7 @@ int64_t host_audio_stream_write(uint32_t handle, const int16_t *samples, int fra
 
 int64_t host_audio_stream_close(uint32_t handle)
 {
-	if (!pcm) return -1;
+	if (!feeding) return -1;
 	pthread_mutex_lock(&feed_lock);
 	int result = mixer_stream_close(handle);
 	pthread_mutex_unlock(&feed_lock);
@@ -306,7 +307,7 @@ int64_t host_audio_stream_close(uint32_t handle)
 
 int64_t host_audio_stream_left(uint32_t handle)
 {
-	if (!pcm) return -1;
+	if (!feeding) return -1;
 	pthread_mutex_lock(&feed_lock);
 	int result = mixer_stream_left(handle);
 	pthread_mutex_unlock(&feed_lock);

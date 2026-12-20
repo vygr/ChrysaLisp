@@ -36,10 +36,11 @@ sending of a message, about 8 microseconds.
 (sfx-stop voice) -> :nil | voice
 ```
 
-`(sfx-load)` is the one of these that waits for an answer, so an app loads
-its sounds as it starts. A file that is not there, or no audio service, is
-`:nil`, and every other call takes a `:nil` and does nothing, so an app has no
-test of its own for a machine with no sound.
+`(sfx-load)` and `(sfx-free)` are the two of these that wait for an answer, so
+an app loads its sounds as it starts and lets go of them as it closes. A file
+that is not there, or no audio service, is `:nil`, and every other call takes a
+`:nil` and does nothing, so an app has no test of its own for a machine with no
+sound.
 
 Each option may be left out, and a sound with none is the whole of it, as it
 was recorded. Times are seconds, and any kind of number will do.
