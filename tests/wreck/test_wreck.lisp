@@ -176,3 +176,17 @@
 (assert-true "none of it hangs in the air" (every (# (< (second %0) +wt_high)) wt_at))
 (assert-true "nor is under the ground" (every (# (> (second %0) +double_-1)) wt_at))
 (assert-eq "and none of it moves" 0 (length (get :moving wt_one)))
+
+;with as many things moving as may, a missile still throws some of what it
+;breaks: room is made for it among them, where all of it went to dust. As
+;many towers in the one place as it takes, shot at their tops, then low
+(defq wt_full (Wt-wreck) wt_top (- wt_y +double_1) wt_moving (# (map (# (elem-get (get :recs wt_full) %0)) (get :moving wt_full))))
+(each! (lambda () (. wt_full :make-tree (list (push (slice wt_mass 0 -2) (n2d (+ (!) 10)))) wt_tree)) '() 0 48)
+(each (lambda ((x z)) (. wt_full :blast (doubles (n2d x) wt_top (n2d z)) +double_6)) '((0 0) (12 0) (12 8) (0 8)))
+(wt-run wt_full 3)
+(defq wt_before (wt_moving))
+(assert-eq "as many moving as may" +moving_most (length wt_before))
+(. wt_full :blast (doubles +double_6 +double_1 +double_0) +double_10)
+(defq wt_after (wt_moving) wt_thrown (filter (# (not (find %0 wt_before))) wt_after))
+(assert-true (cat "a missile throws some still, " (str (length wt_thrown))) (>= (length wt_thrown) 100))
+(assert-true "and no more move than may" (<= (length wt_after) +moving_most))

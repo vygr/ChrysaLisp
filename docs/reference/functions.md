@@ -26070,6 +26070,15 @@ may be and be held, +carry_wall and one more, (wreck-spread-ring):
 kept till a cell it goes by is lost, (wreck-stale)
 ```
 
+### wreck-room
+
+```code
+(wreck-room this)
+
+room made among what moves for what a blast of :blast_reach throws,
+what is out of the walker's view the first to go, (wreck-thin)
+```
+
 ### wreck-row-loose
 
 ```code
@@ -26267,14 +26276,14 @@ a thing at rest swept away, where it lay and how big kept for the app,
 ### wreck-thin
 
 ```code
-(wreck-thin this)
+(wreck-thin this [room])
 
-more moving than +moving_most: so many over of the sections and
-leaves moving puffed to dust, (wreck-puff), those out of the walker's
-view first, (wreck-seen?), then the lowest, then the longest moving,
-never a whole, a storey, a patch or a mass, the top of a fall; no
-more than +thin_most a step, the rest the next, so a fall broken
-into thousands at once halts nothing
+more moving than +moving_most, less the room for more if asked: so many
+over of the sections and leaves moving puffed to dust, (wreck-puff),
+those out of the walker's view first, (wreck-seen?), then the lowest,
+then the longest moving, never a whole, a storey, a patch or a mass, the
+top of a fall; no more than +thin_most a step, the rest the next, so a
+fall broken into thousands at once halts nothing
 ```
 
 ### wreck-tile

@@ -72,8 +72,11 @@
 	+tidy_section +double_2 +tidy_wider (n2d 1.5) +tidy_edge +double_4
 	;the most things moving at once, those over puffed to dust, out of the
 	;walker's view, then the lowest, then the longest moving, a second
-	;longer as a tenth of a metre lower, so many a step at most, (wreck-thin)
+	;longer as a tenth of a metre lower, so many a step at most, (wreck-thin);
+	;and the room among them a blast is given, a missile's and a shot's, so
+	;what it breaks is seen thrown however much already moves, (wreck-room)
 	+moving_most 600 +thin_most 256 +thin_seen (n2d 100000) +thin_age (n2d 0.1)
+	+room_missile 160 +room_shot 40
 	;how far out of its box a mass's details stand, at most
 	+box_pad (doubles +double_2 +double_2 +double_2)
 	+key_trees 0x1000000
@@ -742,15 +745,21 @@
 				(* (reduce min dims) (const (n2d 0.3))))
 			kind off))))
 
-(defun wreck-thin (this)
-	; (wreck-thin this)
-	;more moving than +moving_most: so many over of the sections and
-	;leaves moving puffed to dust, (wreck-puff), those out of the walker's
-	;view first, (wreck-seen?), then the lowest, then the longest moving,
-	;never a whole, a storey, a patch or a mass, the top of a fall; no
-	;more than +thin_most a step, the rest the next, so a fall broken
-	;into thousands at once halts nothing
-	(defq moving (get :moving this) over (min +thin_most (- (length moving) +moving_most)))
+(defun wreck-pulverise? (this blast)
+	; (wreck-pulverise? this blast) -> :t | :nil
+	;is this a blast bigger than a shot's, a missile's, which makes dust of
+	;what it breaks, and not parts that would break again as they land
+	(and blast (> (get :blast_reach this) +blast_reach)))
+
+(defun wreck-thin (this &optional room)
+	; (wreck-thin this [room])
+	;more moving than +moving_most, less the room for more if asked: so many
+	;over of the sections and leaves moving puffed to dust, (wreck-puff),
+	;those out of the walker's view first, (wreck-seen?), then the lowest,
+	;then the longest moving, never a whole, a storey, a patch or a mass, the
+	;top of a fall; no more than +thin_most a step, the rest the next, so a
+	;fall broken into thousands at once halts nothing
+	(defq moving (get :moving this) over (min +thin_most (- (+ (length moving) (ifn room 0)) +moving_most)))
 	(when (> over 0)
 		(defq recs (get :recs this) mover (. (get :world this) :mover) now (get :now this) keyed (list) gone (Fset 101))
 		(each (lambda (thing)
@@ -767,6 +776,12 @@
 				(task-slice))
 			(list (sort keyed (lambda ((a &) (b &)) (cond ((< a b) -1) ((> a b) 1) (0))))) 0 (min over (length keyed)))
 		(def this :moving (filter (# (not (. gone :find %0))) moving))))
+
+(defun wreck-room (this)
+	; (wreck-room this)
+	;room made among what moves for what a blast of :blast_reach throws,
+	;what is out of the walker's view the first to go, (wreck-thin)
+	(wreck-thin this (if (wreck-pulverise? this :t) +room_missile +room_shot)))
 
 (defun wreck-stand (this mid dims rung slot mass cell id)
 	; (wreck-stand this mid dims rung slot mass cell id) -> thing
@@ -809,12 +824,6 @@
 	; (wreck-parts-in rec) -> num
 	;how many sections or leaves a part is of, a whole its own
 	(if (>= (first rec) 6) (length (elem-get (elem-get rec +rec_slot) 7)) 1))
-
-(defun wreck-pulverise? (this blast)
-	; (wreck-pulverise? this blast) -> :t | :nil
-	;is this a blast bigger than a shot's, a missile's, which makes dust of
-	;what it breaks, and not parts that would break again as they land
-	(and blast (> (get :blast_reach this) +blast_reach)))
 
 (defun wreck-loose-dust? (cell)
 	; (wreck-loose-dust? cell) -> :t | :nil
@@ -2504,6 +2513,7 @@
 		;them, nothing seen of it, till time us are gone, so there is the
 		;less to do as it lands; :t if there is more of it to do yet
 		(def this :blast_reach (ifn far +blast_reach))
+		(wreck-room this)
 		(defq more (wreck-near-open this at (get :blast_reach this) time))
 		(def this :blast_reach +blast_reach)
 		more)
@@ -2513,9 +2523,10 @@
 		;a blast at a place, reaching +blast_reach or as far as asked: the wholes near it opened, the sections near it
 		;broken, further off knocked loose, further again shaken; what has
 		;nothing to stand on falls after, (wreck-stands). How many it broke
-		(defq world (get :world this) mover (. world :mover) recs (get :recs this) broke 0 blast_reach (ifn far +blast_reach)
-			dusted (length (get :dusted this)))
+		(defq world (get :world this) mover (. world :mover) recs (get :recs this) broke 0 blast_reach (ifn far +blast_reach))
 		(def this :blast_reach blast_reach :blasted :t)
+		(wreck-room this)
+		(defq dusted (length (get :dusted this)))
 		(wreck-near-open this at blast_reach)
 		(setq broke (- (length (get :dusted this)) dusted))
 		(each (lambda ((thing &ignore))

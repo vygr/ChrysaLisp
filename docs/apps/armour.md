@@ -227,7 +227,10 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   blast or a landing breaks goes to dust instead, and the most over, 256 a
   frame at most, of those moving go to dust, the lowest and longest moving
   first and those out of view before those in it, `(wreck-thin)`, so a tower
-  coming down is mostly dust and no top part is seen to go. Two that meet are
+  coming down is mostly dust and no top part is seen to go. As a shot is sent
+  and as it lands room is made the same way, for 160 if a missile and 40 if a
+  bolt, `(wreck-room)`, so what it breaks is seen thrown however much already
+  moves. Two that meet are
   kicked apart at their corners, `(. mover :boxes)`, in VP, the way the least
   they are in each other says, unless that leans more than 45 degrees, they
   close more up and down than across and they are in each other up and down

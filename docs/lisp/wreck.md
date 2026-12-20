@@ -165,5 +165,12 @@ there. Four buildings shot down, 440,000 looks at a thing, went from 1.54
 ms a step and its draws to 0.59, every piece and every instance the same
 bits. `tests/wreck/test_move.lisp` holds each to the Lisp they took over.
 
+No more than 600 things move at once, `+moving_most`, what is over that going
+to dust, the least to be missed first: those out of view, then the lowest, then
+the longest moving, `(wreck-thin)`. A blast is given room among them before it
+breaks anything, `(wreck-room)`, `+room_missile` for one bigger than a shot's
+and `+room_shot` for the rest, so it throws some of what it breaks however
+much already moves.
+
 How far each of these goes was settled by shooting down set buildings and
 counting what hung, what looked wrong and what it cost, `docs/apps/armour.md`.
