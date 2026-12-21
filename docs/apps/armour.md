@@ -484,8 +484,8 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   each clump of its crown, each landing for itself, so none is propped up off
   the ground by a box round it all; a blast within 3.5 m tears it apart at
   once, its leaves blown off in green dust, its pieces thrown as heavy as
-  they are, two fifths as fast as a building's and up no faster than 3 m/s,
-  `(tree-kick)`. A clump meets only the ground, the
+  they are, out two fifths as fast as a building's, up and down as fast, up
+  no faster than 3 m/s, `(tree-kick)`. A clump meets only the ground, the
   buildings and the trees standing, not another clump nor the trunk, so they
   lie together as the crown fell; one blasted is green dust, never crumbs. A
   missile makes dust of every tree and lamp its blast reaches, standing or

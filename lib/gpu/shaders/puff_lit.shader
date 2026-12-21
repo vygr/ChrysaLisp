@@ -38,5 +38,5 @@
 	(defq age (- 1.0 fade)
 		alpha (* most (ease 0.0 1.0 (shard-cover (:xy local) rounded soft)) (mix fade (- 1.0 (* age age)) hold)))
 	(if (> lit 0.5)
-		(vec4 (* colour (+ (- 1.0 vary) (* vary shade)) light alpha) alpha)
+		(vec4 (* colour (+ (- 1.0 vary) (* vary shade)) light) alpha)
 		(vec4 colour alpha)))

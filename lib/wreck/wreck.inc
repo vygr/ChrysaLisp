@@ -190,7 +190,8 @@
 	+stump_high (n2d 0.6) +fell_push +double_2 +fell_turn (n2d 0.9) +crown_body (n2d 0.5) +tree_land (n2d 40)
 	+crown_hold (n2d 0.38)
 	;a tree's pieces torn apart by a blast are heavy, not bricks: thrown
-	;out so much as fast, and up no faster than so much
+	;out so much as fast, their up and down as fast, up no faster than so
+	;much
 	+tree_throw (n2d 0.4) +tree_up +double_3
 	;where an instance's size is, its kind and the faces it hides,
 	;(wreck-inst), (wreck-mask); a crumb of dust's place on a face
@@ -1306,7 +1307,8 @@
 
 (defun tree-kick (v)
 	; (tree-kick v) -> doubles
-	;a piece of a tree thrown at v, (wreck-kick), as heavy as it is
+	;a piece of a tree thrown at v, (wreck-kick), as heavy as it is: out
+	;+tree_throw as fast, up and down as fast, up no faster than +tree_up
 	(defq out (nums-scale v +tree_throw))
 	(elem-set out 1 (min (second v) +tree_up))
 	out)

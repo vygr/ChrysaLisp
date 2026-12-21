@@ -24296,7 +24296,8 @@ the hex of an array's bytes, a line of it each +tree_line elements
 ```code
 (tree-kick v) -> doubles
 
-a piece of a tree thrown at v, (wreck-kick), as heavy as it is
+a piece of a tree thrown at v, (wreck-kick), as heavy as it is: out
++tree_throw as fast, up and down as fast, up no faster than +tree_up
 ```
 
 ### tree-load
