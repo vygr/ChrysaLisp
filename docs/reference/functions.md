@@ -25479,6 +25479,18 @@ after, (wreck-stands); none of what it moved itself since a time, if
 it has been going out since then. How many it broke
 ```
 
+### wreck-blown
+
+```code
+(wreck-blown this thing rec at) -> doubles
+
+what a blast at a place adds to the velocity of a thing loose, its
+throw, (wreck-kick), only that: one flying keeps what it had, never
+given it twice; a tree's as heavy as it is, (tree-kick), so a piece
+of one, a crown's clump or a trunk, or one fallen whole, is thrown
+again as it was first, never as a brick
+```
+
 ### wreck-box
 
 ```code
@@ -26547,6 +26559,16 @@ part (floats mesh dirty box), its box grown round each come to it,
 never shrunk, (:draws)
 ```
 
+### wreck-tree?
+
+```code
+(wreck-tree? rec) -> :t | :nil
+
+is a thing of a tree, a piece of one torn apart or one fallen whole:
+its record's second field (:felled ...), where a building's has its
+slot or a part of it
+```
+
 ### wreck-turn
 
 ```code
@@ -26591,8 +26613,9 @@ rubble's buffers hidden
 ```code
 (wreck-wake this thing rec vel [turn])
 
-a thing awake and falling, given a velocity, and a spin if said, else
-none, gravity and what it meets to turn it
+a thing awake and falling, a velocity added to what it has, at rest
+none, and a spin if said, else none, gravity and what it meets to
+turn it
 ```
 
 ### wreck-wall-bay
