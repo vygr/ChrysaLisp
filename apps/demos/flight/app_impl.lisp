@@ -628,12 +628,6 @@
 		'() sub_frames frames +mesh_sky)
 	(++ frames))
 
-(defun set-zoom (at)
-	; (set-zoom at)
-	;the view the size of +sizes at, a size up or down, none past the ends
-	(setq zoom (max 0 (min (dec (length +sizes)) at)))
-	(set-size (elem-get +sizes zoom)))
-
 (defun set-size (wanted)
 	;the window the size of the frame wanted, now; the canvas of it is made
 	;when the next frame is given, (new-canvas), and the one there is shown
@@ -657,6 +651,12 @@
 	(. (ifn shown *canvas*) :change 0 0 w h)
 	(. *window* :layout)
 	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
+
+(defun set-zoom (at)
+	; (set-zoom at)
+	;the view the size of +sizes at, a size up or down, none past the ends
+	(setq zoom (max 0 (min (dec (length +sizes)) at)))
+	(set-size (elem-get +sizes zoom)))
 
 (defun new-canvas ()
 	;a canvas of the size that is wanted, if that is not the size there is,
@@ -737,14 +737,15 @@
 	(each! (lambda () (. render :mesh (+ +mesh_tile (!))
 			(land-verts +cells +cell +tiles (% (!) +tiles) (/ (!) +tiles))))
 		'() 0 (* +tiles +tiles))
-	(. render :mesh +mesh_land_cpu (land-verts +cells_cpu +cell_cpu 1 0 0))
-	(. render :mesh +mesh_moon (globe-verts 48 24) (first moon_files))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
-	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
-	(. render :mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
-	(. render :mesh +mesh_cloud (sky-verts) (first cloud_files))
+	(.-> render
+		(:mesh +mesh_land_cpu (land-verts +cells_cpu +cell_cpu 1 0 0))
+		(:mesh +mesh_moon (globe-verts 48 24) (first moon_files))
+		(:mesh +mesh_sky (sky-verts) (first sky_files))
+		(:mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
+		(:mesh +mesh_cloud (sky-verts) (first cloud_files)))
 	;the craft's parts, made by a farm of children on this machine's
 	;nodes, off this one, and each put in its craft as it comes
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)

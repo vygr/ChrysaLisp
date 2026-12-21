@@ -322,7 +322,7 @@
 	;many a metre of the part, at least, how fast they are thrown out at
 	;most, how big, how little gravity pulls them and the least pixels one
 	;is across
-	dust :nil +mesh_dust 2 dust_files (list +particle_reversed_vertex (cat *app_root* "dust_lit.shader"))
+	dust :nil +mesh_dust 2
 	;the dust's colours, of concrete and plaster, and of a tree's leaves,
 	;each its own specks
 	leaf_dust :nil +dust_grey (doubles (n2d 0.78) (n2d 0.75) (n2d 0.7)) +dust_green (doubles (n2d 0.2) (n2d 0.32) (n2d 0.1))
@@ -336,6 +336,12 @@
 	;a whole's specks, the most and how many a metre
 	+dust_whole 64 +dust_wholes (n2d 1.5)
 	+dust_fall (doubles +double_0 (n2d -0.6) +double_0) +dust_pixels +double_2
+	;how much of what is behind a speck of dust it hides at its middle when
+	;new, and how far in from its edge it fades, puff_lit.shader
+	+dust_thick (n2d 0.6) +dust_soft (n2d 0.4)
+	;a canopy's specks are clumps of leaves, not dust: thrown less hard,
+	;up only half as hard as out, and falling
+	+leaf_fall (doubles +double_0 (n2d -3) +double_0) +leaf_throw (n2d 1.75)
 	bolts (list) +mesh_bolt 4 +bolt_sides 4 +bolt_speed (n2d 400) +bolt_long +double_8 +bolt_wide (n2d 0.4) +bolt_pixels (n2d 2.5)
 	+bolt_spin (n2d 25) +bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +bolt_bright (n2d 2.5)
 	gun 1 +gun_out (n2d 2.5) +gun_down +double_2 +left_button 1 +right_button 3
@@ -351,7 +357,7 @@
 	;far in front of the eye they are, all else further
 	bolt_charge (Charge (const (n2d 0.03)) (const (n2d 0.14)) +double_1/4 (const (n2d 0.35)))
 	missile_charge (Charge (const (n2d 0.17)) +double_1/4 +double_1/2 (const (n2d 0.08))) +mesh_bar 9 +bar_at (n2d 1.2)
-	+mesh_missile 5 +missile_speed (n2d 110) +missile_far (n2d 200) +missile_fall (doubles +double_0 (n2d -40) +double_0) +missile_long +double_4 +missile_wide +double_1 +missile_spin +double_9
+	+mesh_missile 5 +mesh_glow 10 +mesh_exhaust 11 +missile_speed (n2d 110) +missile_far (n2d 200) +missile_fall (doubles +double_0 (n2d -40) +double_0) +missile_long +double_4 +missile_wide +double_1 +missile_spin +double_9
 	+missile_colour (doubles +double_1 (n2d 0.55) (n2d 0.15)) +missile_bright +double_5 +missile_reach (n2d 18)
 	;what the machines fire: their bolts red, their missiles green, how
 	;bright, and how loud theirs is heard how far off; their missiles'
@@ -1167,7 +1173,7 @@
 		(when (and mark (not missile))
 			(defq on (nums-scale vel (/ +double_1 +bolt_speed)))
 			(setq hit (aim-at from on) took (/ (if hit (first hit) +aim_far) +bolt_speed) to (nums-add from (nums-scale vel took))))
-		(push bolts (list from vel seconds (n2d gun) to from vel took (if hit (second hit)) missile :nil))
+		(push bolts (list from vel seconds (n2d gun) to from vel took (if hit (second hit)) missile :nil +double_0))
 		(and hit (not mark) (shot-out to (second hit) (if missile +missile_reach) (+ seconds took)))
 		(cond
 			(missile (sfx-play launch_sound :pan (* (n2d gun) +gun_pan)))
@@ -1182,6 +1188,22 @@
 	(and (> ahead (neg edge))
 		(<= (abs (- (* dx cz) (* dz sx))) (+ (* (abs ahead) spread) edge))))
 
+(defun leaf-throw ()
+	; (leaf-throw) -> doubles
+	;how a speck of leaves is thrown, its own way, up only half as hard
+	(defq w (nums-scale (rnd-way) (* +leaf_throw (rnd-unit))))
+	(if (> (second w) +double_0) (elem-set w 1 (* (second w) +double_1/2)))
+	w)
+
+(defun dust-light (sun daylight above)
+	; (dust-light sun daylight above) -> doubles
+	;the day's light on dust as a building has it, the sun's where it is up
+	;and the sky's, the same all over a frame, puff_lit.shader's light
+	(defq grey (nums-add (nums-scale (const (doubles (n2d 0.6) (n2d 0.6) (n2d 0.6))) (nums-dot above (const (doubles (n2d 0.3) (n2d 0.59) (n2d 0.11)))))
+		(nums-scale above (const (n2d 0.4)))))
+	(nums-add (nums-add (nums-scale daylight (* (const (n2d 1.2)) (max (second sun) +double_0))) (nums-scale grey (const (n2d 1.4))))
+		(const (doubles (n2d 0.06) (n2d 0.06) (n2d 0.06)))))
+
 (defun dust-puffs (puffs seconds dt)
 	; (dust-puffs ((at size vel leafy box) ...) seconds dt)
 	;parts blasted out of being, this frame's: each a puff of dust where it
@@ -1189,7 +1211,9 @@
 	;(effects-set), but no more than +dust_most, fewer past +dust_near off,
 	;the specks then bigger, so many as big as it covering it, from all
 	;over where it was, so what went is hidden by it, going on as it went,
-	;thrown out each its own way, green if leafy. Each speck is seen
+	;thrown out each its own way, green if leafy, a leafy speck thrown less
+	;hard and up only half as hard, +leaf_throw, falling faster,
+	;+leaf_fall. Each speck is seen
 	;through, so all of them are drawn: dust_cover is how many times over
 	;those in the air fill the view, and the nearer that is to +dust_full
 	;the fewer of a puff's are made, no bigger, none at last, the dust
@@ -1216,7 +1240,7 @@
 						(quat-vec3-rot (second box) (nums-mul (first box) (doubles (rnd-between +double_-1/2 +double_1/2)
 							(rnd-between +double_-1/2 +double_1/2) (rnd-between +double_-1/2 +double_1/2))))
 						(nums-scale (rnd-way) (* spread (rnd-unit)))))
-					(nums-add (nums-scale vel +double_1/4) (nums-scale (rnd-way) (* +dust_throw (rnd-unit))))
+					(nums-add (nums-scale vel +double_1/4) (if leafy (leaf-throw) (nums-scale (rnd-way) (* +dust_throw (rnd-unit)))))
 					(rnd-way) +double_0 (* speck (+ +double_1/2 (rnd-unit))) seconds))))
 		puffs)
 	(. dust :add 0 seconds greys)
@@ -1432,7 +1456,7 @@
 					;a bolt goes on to what is behind
 					(unless missile
 						(defq hit (aim-at from way) took (/ (if hit (first hit) +aim_far) pace) to (nums-add from (nums-scale vel took)) best (if hit (second hit))))
-					(push bolts (list from vel seconds (if (> (rnd-unit) +double_1/2) +double_1 +double_-1) to from vel took best missile foe))
+					(push bolts (list from vel seconds (if (> (rnd-unit) +double_1/2) +double_1 +double_-1) to from vel took best missile foe +double_0))
 					(setq heard from)))
 			(gun-shot unit what))
 		(cond
@@ -1792,7 +1816,7 @@
 	;walker's through the trees and lamps, which its guns are as high as
 	;and beside, the sight over them, and lands on one only if aimed at it
 	(setq bolts (filter (lambda (bolt)
-			(bind '(was & born & to from vel0 took best missile foe) bolt)
+			(bind '(was & born & to from vel0 took best missile foe trail_gone) bolt)
 			(defq pull (if missile +missile_fall) t (min took (- seconds born)) at (arc-at from vel0 pull t) gone (vec-dist at was)
 				way (if (> gone +double_0) (nums-scale (nums-sub at was) (/ +double_1 gone))) met (if way (. wreck :aim was way gone missile (not foe)))
 				;a machine's own shot is past it, and may meet the walker
@@ -1819,25 +1843,39 @@
 					(if missile (missile-hit to best seconds foe) (bolt-hit to best seconds foe))
 					:nil)
 				(missile
-					(. trail :add 0 seconds (arc-trail from vel0 pull t dt seconds +missile_long +trail_apart +trail_specks +trail_size))
+					(defq puffs (list))
+					(elem-set bolt 11 (arc-trail puffs from vel0 pull t dt trail_gone seconds +missile_long +trail_apart +trail_specks +trail_size))
+					(if (nempty? puffs) (. trail :add 0 seconds puffs))
 					:t)
 				(:t)))
 		bolts)
 		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes)))
 
 (defun bolts-draws (view eye pixel seconds)
-	; (bolts-draws view eye pixel seconds) -> draws
+	; (bolts-draws view eye pixel seconds) -> (draws going coming)
 	;the bolts and missiles in flight, each spinning its gun's way, a bolt
 	;no longer than it has come; a bolt white hot at its head, a missile,
-	;the walker's or a machine's, at its motor, the same but for its colour
-	(map (lambda ((at vel born turn & from & & & missile foe))
+	;the walker's or a machine's, at its motor, the same but for its colour;
+	;and the glow about each, (bolt-glow), seen through, so drawn after,
+	;those going away from the eye, drawn before the trails, which are then
+	;nearer, and those coming toward it, drawn after, (bolt-coming?)
+	(defq draws (list) going (list) coming (list))
+	(each (lambda ((at vel born turn & from & & & missile foe &ignore))
 			(defq way (vec-norm vel) angle (* turn (- seconds born)))
-			(if missile
-				(bolt-draw +mesh_missile view eye at way +missile_wide +missile_long (if foe +foe_missile +missile_colour) +bolt_reversed_files
-					(* angle +missile_spin) +double_-1)
-				(bolt-draw +mesh_bolt view eye at way (max (if foe (elem-get *gun_widths* (get :design (first foe))) +bolt_wide) (* (vec-dist at eye) pixel (if foe +foe_pixels +bolt_pixels)))
-					(max +double_1/10 (min (if foe +foe_long +bolt_long) (vec-dist at from))) (if foe +foe_colour +bolt_colour) +bolt_reversed_files (* angle +bolt_spin))))
-		bolts))
+			(cond
+				(missile
+					(defq colour (if foe +foe_missile +missile_colour))
+					(push draws (bolt-draw +mesh_missile view eye at way +missile_wide +missile_long colour +bolt_reversed_files
+						(* angle +missile_spin) +double_-1))
+					(push (if (bolt-coming? eye at way) coming going)
+						(bolt-glow +mesh_glow view eye at way +missile_wide +missile_long colour +glow_reversed_files)))
+				(:t (defq wide (max (if foe (elem-get *gun_widths* (get :design (first foe))) +bolt_wide) (* (vec-dist at eye) pixel (if foe +foe_pixels +bolt_pixels)))
+						long (max +double_1/10 (min (if foe +foe_long +bolt_long) (vec-dist at from))) colour (if foe +foe_colour +bolt_colour))
+					(push draws (bolt-draw +mesh_bolt view eye at way wide long colour +bolt_reversed_files (* angle +bolt_spin)))
+					(push (if (bolt-coming? eye at way) coming going)
+						(bolt-glow +mesh_glow view eye at way wide long colour +glow_reversed_files)))))
+		bolts)
+	(list draws going coming))
 
 (defun bolts-lights (eye seconds)
 	; (bolts-lights eye seconds) -> ((name val) ...)
@@ -1846,7 +1884,7 @@
 	;nearest fires with what is left of the eight
 	(defq near (lambda (lights) (lights-near lights (min 4 (length lights)))))
 	(lights-vals (lights-near (cat
-		(defq quick (cat (near (map (lambda ((at vel & & & & & & & missile foe))
+		(defq quick (cat (near (map (lambda ((at vel & & & & & & & missile foe &ignore))
 				(if missile
 					(light-of eye (nums-sub at (nums-scale (vec-norm vel) +missile_long)) +missile_bright (if foe +foe_missile +missile_colour))
 					(light-of eye at +bolt_bright (if foe +foe_colour +bolt_colour)))) bolts))
@@ -2006,7 +2044,8 @@
 	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files
 			(# (view-box? sides eye %0 %1))))
 		aim_eye eye aim_way forward aim_right right aim_up up aim_wide spread_x)
-	(setq draws (cat draws (bolts-draws view eye pixel seconds)
+	(bind '(shots glows_going glows_coming) (bolts-draws view eye pixel seconds))
+	(setq draws (cat draws shots
 		;the guns' gauges, the bolts' from the left, the missiles' the right
 		(charge-bars (list (get :level bolt_charge) (get :level missile_charge)) +mesh_bar +bar_reversed_files
 			view eye right up forward pixel spread_x +spread_y +bar_at)
@@ -2016,21 +2055,27 @@
 	;sky: it hides nothing, and a sky drawn after it would cover it
 	(defq spot_vals (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +dust_pixels))
 		dvals (cat spot_vals (list (list 'gravity +dust_fall)))
-		dpvals (list (list 'sun sun) (list 'daylight daylight) (list 'above above)))
-	(defq seen (cat (. dust :draws seconds dvals (cat dpvals (list (list 'dust +dust_grey))) '() dust_files)
-		(. leaf_dust :draws seconds dvals (cat dpvals (list (list 'dust +dust_green))) '() dust_files)
+		dpvals (list (list 'light (dust-light sun daylight above)) (list 'lit +double_1)
+			(list 'most +dust_thick) (list 'soft +dust_soft)))
+	(defq seen (cat (. dust :draws seconds dvals (cat dpvals (list (list 'colour +dust_grey))) '() +puff_reversed_files :none)
+		(. leaf_dust :draws seconds (cat spot_vals (list (list 'gravity +leaf_fall))) (cat dpvals (list (list 'colour +dust_green))) '() +puff_reversed_files :none)
 		;the fires' smoke, taken by the wind
-		(. smoke :draws seconds (cat spot_vals (list (list 'gravity +smoke_wind))) (cat dpvals (list (list 'dust +smoke_grey))) '() dust_files)
+		(. smoke :draws seconds (cat spot_vals (list (list 'gravity +smoke_wind))) (cat dpvals (list (list 'colour +smoke_grey))) '() +puff_reversed_files :none)
 		;the fires burning, the missiles' fire and trails, over it
-		(. embers :draws seconds dvals (list (list 'hot +ember_colour) (list 'most +double_1)) '() +trail_reversed_files)
+		(. embers :draws seconds dvals (list (list 'colour +ember_colour)) '() +puff_reversed_files :none)
 		(. fires :draws seconds view eye +fire_reversed_files)
 		;the sparks, and the shards of each paint
 		(apply (const cat) (map (lambda ((tone of_it))
 				(. of_it :draws seconds (cat spot_vals (list (list 'gravity +spark_fall) (list 'pixels +spark_pixels) (list 'long (const (* +spark_long +sparks_small)))))
 					(list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'eye eye) (list 'tone tone) (list 'hot +spark_colour)) '() +sparks_files))
 			(cat (list (list +shard_tone sparks)) unit_shards)))
-		(. flare :draws seconds dvals (list (list 'hot +missile_colour) (list 'most +flare_hide)) '() +trail_reversed_files)
-		(. trail :draws seconds dvals (list (list 'hot +trail_colour) (list 'most +trail_hide)) '() +trail_reversed_files)))
+		;the glow about each bolt and missile going away, softening its
+		;edges, then the missiles' fire and trails, nearer, over it, then the
+		;glow of those coming, nearer than their trails
+		glows_going
+		(. flare :draws seconds dvals (list (list 'colour +missile_colour) (list 'most +flare_hide)) '() +puff_reversed_files :none)
+		(. trail :draws seconds dvals (list (list 'colour +trail_colour) (list 'most +trail_hide)) '() +puff_reversed_files :none)
+		glows_coming))
 	(def render :clear (argb haze))
 	(sub-frames-frame render (cat draws
 		;the moon, the eye's way to it the same however far the eye goes, as
@@ -2171,20 +2216,23 @@
 		track_sound (sfx-load +track_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file)
 		crush_sounds (map (const sfx-load) +crush_files))
 	(def render :clear +argb_black)
-	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
-	(. render :mesh +mesh_moon (globe-verts 48 24) (first moon_files))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (. (shader-strip-picture (canvas-load "lib/gpu/data/moon.cpm" (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
-	(. render :mesh +mesh_dust (particle-speck-mesh) +particle_reversed_vertex)
-	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)
-	(. render :mesh +mesh_streak (particle-streak-mesh) +particle_reversed_vertex)
-	(. render :mesh +mesh_fire (particle-speck-mesh) (first +fire_reversed_files))
-	(. render :mesh +mesh_bolt (bolt-verts +bolt_sides) (first +bolt_reversed_files))
-	(. render :mesh +mesh_missile (missile-verts) (first +bolt_reversed_files))
-	(. render :mesh +mesh_bar (bolt-verts) (first +bar_reversed_files))
+	(.-> render
+		(:mesh +mesh_sky (sky-verts) (first sky_files))
+		(:mesh +mesh_moon (globe-verts 48 24) (first moon_files))
+		(:mesh +mesh_dust (particle-puff-mesh) +particle_reversed_vertex)
+		(:mesh +mesh_exhaust (particle-disc-mesh) +particle_reversed_vertex)
+		(:mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)
+		(:mesh +mesh_streak (particle-streak-mesh) +particle_reversed_vertex)
+		(:mesh +mesh_fire (particle-speck-mesh) (first +fire_reversed_files))
+		(:mesh +mesh_bolt (bolt-verts +bolt_sides) (first +bolt_reversed_files))
+		(:mesh +mesh_missile (missile-verts) (first +bolt_reversed_files))
+		(:mesh +mesh_glow (glow-verts) (first +glow_reversed_files))
+		(:mesh +mesh_bar (bolt-verts) (first +bar_reversed_files)))
 	(setq sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life))
-	(setq smoke (Particles (list +mesh_dust) +smoke_life) embers (Particles (list +mesh_dust) +ember_life) trail (Particles (list +mesh_dust) +trail_life) flare (Particles (list +mesh_dust) +flare_life))
+	(setq smoke (Particles (list +mesh_dust) +smoke_life) embers (Particles (list +mesh_dust) +ember_life) trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life))
 	(setq dust (Particles (list +mesh_dust) +dust_life) leaf_dust (Particles (list +mesh_dust) +dust_life))
 	(setq sun_blank (shader-strip-picture (.-> (Canvas 1 1 1) (:fill +argb_black) (:swap +swap_write))))
 	(config-load)

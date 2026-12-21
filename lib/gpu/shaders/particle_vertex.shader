@@ -5,7 +5,9 @@
 ; axis by its spin, scaled by its size; a streak drawn out along its way,
 ; square to the line from the eye, its width its size, no less than so
 ; many pixels, as long as long and shorter as it fades; a speck a square
-; facing the eye, its size its half width, no less than so many pixels.
+; facing the eye, its size its half width, no less than so many pixels; a
+; disc of exhaust a shard square to its axis, and a puff one facing the
+; eye, each its size the circle in it.
 ; In a world that wraps, a piece is where it is nearest the eye.
 ; particle_reversed_vertex.shader is this in a frame whose depth is
 ; reversed: a change to the one is made to the other.
@@ -13,7 +15,7 @@
 ; The pixel shader is the app's: it reads place, facing, local, the
 ; corner of the mesh, a shard's made exact, fade, 1 new to 0 gone,
 ; shade, a number of the piece's own from 0 to 1, and form, 0 a shard, 1
-; a streak, 2 a speck.
+; a streak, 2 a speck, 3 a disc, 4 a puff.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;how the world is seen, the eye and its right and up, gravity, and how
@@ -64,6 +66,23 @@
 			(setq place (+ at (* side (* (:x corner) half)) (* lift (* (:y corner) half))
 					(* way (* (:z corner) long fade)))
 				facing (+ (* side (:x normal)) (* lift (:y normal)) (* way (:z normal)))))
+		((> shape 3.5)
+			;a puff, a shard's corners round its middle facing the eye, its
+			;size the circle they hold
+			(setq local (if (> (:y corner) 0.0) (vec3 0.0 1.0 0.0)
+					(vec3 (if (> (:x corner) 0.0) "0.8660254" "-0.8660254") -0.5 0.0))
+				place (+ at (* (+ (* right (:x local)) (* up (:y local))) (* 2.0 wide))) facing (normalize (- eye at))))
+		((> shape 2.5)
+			;a disc of exhaust, a shard's corners round its middle, its size
+			;the circle they hold, square to its axis, the way its motor went,
+			;not turned to the eye: stacked along a trail they fill its width
+			;seen from the side, and are round seen from behind
+			(defq k (normalize axis) across (cross k (vec3 0.0 1.0 0.0)))
+			(if (< (dot across across) 0.0001) (setq across (cross k (vec3 1.0 0.0 0.0))))
+			(defq side (normalize across) lift (cross k side)
+				tip (if (> (:y corner) 0.0) (vec3 0.0 1.0 0.0)
+					(vec3 (if (> (:x corner) 0.0) "0.8660254" "-0.8660254") -0.5 0.0)))
+			(setq local tip place (+ at (* (+ (* side (:x tip)) (* lift (:y tip))) (* 2.0 wide))) facing k))
 		(:t
 			(setq place (+ at (* (+ (* right (:x corner)) (* up (:y corner))) wide)) facing (normalize (- eye at)))))
 	(* lens (vec4 place 1.0)))

@@ -121,3 +121,36 @@
 		(= (tp_cover (doubles +double_0 (const (n2d 0.9))) (const (n2d 0.15)) +double_0) +double_0)))
 (assert-true "a soft edge part there"
 	(< +double_0 (tp_cover (doubles +double_0 (const (n2d -0.46))) +double_0 +double_1/10) +double_1))
+
+;a trail, the puffs left along the way gone in a step: one each time it
+;has gone so far since the last, the newest where it is, each born as it
+;was there, its axis the way it went, and how far it has gone since the last
+(defq tp_from (doubles +double_0 +double_0 +double_0) tp_to (doubles +double_4 +double_0 +double_0)
+	tp_trail (list) tp_gone (particle-trail tp_trail tp_from tp_to +double_0 +double_10 +double_1/10 +double_1 20 +double_1/2))
+(assert-eq "one each time it has gone so far" 4 (length tp_trail))
+(assert-true "nothing over, the last where it is" (= tp_gone +double_0))
+(assert-true "the newest where it is, now" (and (eql (slice (last tp_trail) 0 3) tp_to) (= (elem-get (last tp_trail) 11) +double_10)))
+(assert-true "each before born earlier, further back"
+	(and (< (elem-get (first tp_trail) 11) (elem-get (last tp_trail) 11)) (< (first (first tp_trail)) (first (last tp_trail)))))
+(assert-true "its axis the way it went" (eql (slice (first tp_trail) 6 9) (doubles +double_1 +double_0 +double_0)))
+;in two steps, the one way, the same places as in one: so far apart at
+;any frame rate
+(defq tp_two (list) tp_mid (doubles (const (n2d 1.5)) +double_0 +double_0)
+	tp_gone (particle-trail tp_two tp_from tp_mid +double_0 +double_9 +double_1/20 +double_1 20 +double_1/2))
+(assert-true "half a step over" (= tp_gone +double_1/2))
+(particle-trail tp_two tp_mid tp_to tp_gone +double_10 +double_1/20 +double_1 20 +double_1/2)
+(assert-true "in two steps the same places" (eql (str (map (const first) tp_two)) (str (map (const first) tp_trail))))
+(defq tp_most (list))
+(particle-trail tp_most tp_from tp_to +double_0 +double_10 +double_1/10 +double_1 2 +double_1/2)
+(assert-eq "no more than most" 2 (length tp_most))
+(defq tp_short (list) tp_gone (particle-trail tp_short tp_from (doubles +double_1/10 +double_0 +double_0) +double_0 +double_10 +double_1/10 +double_1 20 +double_1/2))
+(assert-true "none, gone less than apart, how far kept" (and (empty? tp_short) (= tp_gone +double_1/10)))
+(defq tp_held (list))
+(assert-true "none if no time has gone, a game held, how far as it was"
+	(and (= (particle-trail tp_held tp_from tp_to +double_1/4 +double_10 +double_0 +double_1 20 +double_1/2) +double_1/4) (empty? tp_held)))
+(defq tp_slow (list))
+(particle-trail tp_slow tp_from tp_to +double_0 +double_10 +double_1/10 +double_1 20 +double_1/2 :nil :nil (const (n2d 50)))
+(assert-true "none if it went no further than least a second" (empty? tp_slow))
+(defq tp_spread (list))
+(particle-trail tp_spread tp_from tp_to +double_0 +double_10 +double_1/10 +double_1 20 +double_1/2 +double_1 +double_1)
+(assert-true "sizes about the size if spread" (every (# (<= +double_1/4 (elem-get %0 10) (const (n2d 0.75)))) tp_spread))

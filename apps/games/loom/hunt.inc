@@ -319,6 +319,12 @@
 			(setq out (+ out (hunt-roll least most)))))
 	out)
 
+(defun hunt-sees? (walk from to far)
+	; (hunt-sees? walk from to far) -> :t | :nil
+	;from one place of the world to another no further than far, nothing of
+	;the walk's world in the way
+	(and (< (vec-dist from to) far) (walk-sees walk from to)))
+
 (defun hunt-step (walk hunter thing at spot now dt player aim)
 	; (hunt-step walk hunter thing at spot now dt player aim) -> (angle event)
 	;a step of a thing that hunts, at a place of the world, its middle, spot
@@ -373,12 +379,6 @@
 			(defq way (get :way nav))
 			(setq angle (atan2 (neg (third way)) (first way)))))
 	(list angle event))
-
-(defun hunt-sees? (walk from to far)
-	; (hunt-sees? walk from to far) -> :t | :nil
-	;from one place of the world to another no further than far, nothing of
-	;the walk's world in the way
-	(and (< (vec-dist from to) far) (walk-sees walk from to)))
 
 ;module
 (export-symbols '(hunt-make hunt-wake hunt-step hunt-sees? hunt-graph hunt-open? hunt-links hunt-noise

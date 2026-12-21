@@ -72,9 +72,14 @@
 (assert-true "slowing up and down as it goes" (tb-near? (arc-vel vel tb_pull +double_1) (nums-add vel tb_pull)))
 (bind '(vel far_took half) (tb-lands tb_pull (const (n2d 25))))
 (assert-true "faster if far" (< far_took (* lob_took (const (n2d 0.75)))))
-(defq tb_specks (arc-trail tb_from vel tb_pull far_took +double_1/10 +double_9 +double_2 +double_1 8 +double_1))
-(assert-true "a trail's specks, no more than asked" (<= 1 (length tb_specks) 8))
-(assert-true "each born as it was there" (< (elem-get (last tb_specks) 11) (elem-get (first tb_specks) 11)))
+(defq tb_specks (list) tb_gone (arc-trail tb_specks tb_from vel tb_pull far_took +double_1/10 +double_0 +double_9 +double_2 +double_1 8 +double_1))
+(assert-true "a trail's discs, no more than asked" (<= 1 (length tb_specks) 8))
+(assert-true "each born as it was there" (< (elem-get (first tb_specks) 11) (elem-get (last tb_specks) 11)))
+(assert-true "how far it has gone since the last, no more than apart" (<= +double_0 tb_gone +double_1))
+(defq tb_held (list))
+(assert-true "none if no time has gone, a game held, so none piled on one place"
+	(and (= (arc-trail tb_held tb_from vel tb_pull far_took +double_0 +double_1/2 +double_9 +double_2 +double_1 8 +double_1) +double_1/2)
+		(empty? tb_held)))
 
 ;sent ahead of what moves, to meet it there; at what stands, right at it
 (defun tb-meets (vel speed pull far)

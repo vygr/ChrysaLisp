@@ -614,6 +614,19 @@ states from ever occurring, rather than catching errors after the fact.
 
 	(.-> *canvas* (:set_color +argb_black) (:fill 0))
 
+	A run of calls on one object whose methods give it back is always a
+	chain, never `(. obj ...)` line after line: the object is read once,
+	where each `(. obj ...)` looks it up again, and the run reads as the one
+	thing it does. Several lines are one method a line, a tab in:
+
+	(.-> render
+		(:mesh +mesh_sky (sky-verts) (first sky_files))
+		(:mesh +mesh_glow (glow-verts) (first +glow_files)))
+
+	A `setq` between two of the calls that needs neither is moved out of
+	the run. Flight, Armour, Trench, Space and Drive had their meshes so,
+	one `(. render :mesh ...)` a line, till 2026-12-21.
+
 *	Property access: `(get :prop obj)`.
 
 *	Property create or mutate: `(def obj :prop val)`.

@@ -1267,12 +1267,6 @@
 	(frame-mark 4)
 	(++ frames))
 
-(defun set-zoom (at)
-	; (set-zoom at)
-	;the view the size of +sizes at, a size up or down, none past the ends
-	(setq zoom (max 0 (min (dec (length +sizes)) at)))
-	(set-size (elem-get +sizes zoom)))
-
 (defun set-size (wanted)
 	;the window the size of the frame wanted, now; the canvas of it is made
 	;when the next frame is given, (new-canvas)
@@ -1295,6 +1289,12 @@
 	(. (ifn shown *canvas*) :change 0 0 w h)
 	(. *window* :layout)
 	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
+
+(defun set-zoom (at)
+	; (set-zoom at)
+	;the view the size of +sizes at, a size up or down, none past the ends
+	(setq zoom (max 0 (min (dec (length +sizes)) at)))
+	(set-size (elem-get +sizes zoom)))
 
 (defun new-canvas ()
 	;a canvas of the size that is wanted, if that is not the size there is,

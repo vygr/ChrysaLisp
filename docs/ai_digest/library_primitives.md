@@ -2293,15 +2293,18 @@ CPU of a node that has none.
 	beam that turns in it and what it lights, `spark`, how a hot streak
 	glows, and `flat_lit`, a part all one colour.
 
-*	**`bolt-verts` / `missile-verts` / `bolt-draw`**: Bolts of light and
-	missiles, of any number of sides, spun either way, white hot at the
-	head or the tail, `lib/gpu/bolts.inc`.
+*	**`bolt-verts` / `missile-verts` / `bolt-draw` / `bolt-glow`**: Bolts of
+	light and missiles, of any number of sides, spun either way, white hot
+	at the head or the tail, and the glow about one, `lib/gpu/bolts.inc`.
 
 	*	`(bolt-draw mesh lens eye at way wide long colour files [angle tip]) -> draw`
 
+	*	`(bolt-glow mesh lens eye at way wide long colour files [most]) -> draw`
+
 *	**`arc-to` / `lead-at` / `arc-at` / `arc-vel` / `arc-trail`**: The flight of
 	one, straight or lobbed to land on a place, or to meet what moves, and the
-	specks its motor leaves.
+	discs its motor leaves, by `particle-trail`; `bolt-coming?`, whether one
+	comes toward the eye.
 
 	*	`(arc-to from to speed [pull far]) -> (vel took)`
 

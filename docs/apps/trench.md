@@ -226,7 +226,8 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
 * The port, just before the lap's end where the run began: a dark hatch in
   the floor, its rim raised, its heart glowing and pulsing, the furniture
   kept clear of it. From 2 km out it shows as it comes: a beam of its
-  light 500 m up out of the trench, four corners round it on the view,
+  light 500 m up out of the trench, glowing as a bolt does, `(port-beam)`,
+  four corners round it on the view,
   the same size however far, and how far it is on the status line. The
   bomb is its weapon: launched from under the nose by a press of the
   right button or by M, one a press, a quarter of a second apart at
@@ -272,7 +273,8 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
 
 * Now and then a salvo comes at the trench a way ahead, from out of the
   sky above and to a side: fat red bolts coming down to places marked red
-  on the floor, pulsing as they come, one lane across left clear; each a
+  on the floor, pulsing as they come, a glow about each as about every
+  shot, one lane across left clear; each a
   blast as it lands, a hit near the craft, and each to be shot down on its
   way. The autopilot slides over to the clear lane, on rails too.
 
@@ -311,13 +313,14 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   never down, and each its own size higher, so none passes into the
   station. Two in five dive at it, and one that touches the face, a
   building, the trench's walls or floor, `(rock-down?)`, bursts into
-  grains of rock as Space's rocks do, `+particle_grain` of
-  `lib/gpu/particles.inc`, 160 of them as big as it is, going on the way
+  grains of rock as Space's rocks do, puffs of `lib/gpu/particles.inc` lit
+  by its `(grain-vals)`, 160 of them as big as it is, going on the way
   it went and thrown out each its own way, a few fast and most slower,
   and a flash, nothing of the station hurt, `(rock-burst)`; shot, the
-  same. The fighters' trails are specks facing the eye, drawn by its
-  right and up, soft glows seen through, the library's `trail_lit.shader`, so a fighter
-  behind one shows.
+  same. The fighters' trails are puffs facing the eye, soft glows seen
+  through, the library's `puff_lit.shader`, so a fighter behind one shows,
+  left half a puff apart all along the way each went, `(particle-trail)`; a
+  bomb's are discs square to the way it flew.
 
 * How hard, the toolbar's easy, normal and hard, kept: how often the
   turrets fire and the salvoes and the fighters come, and how many

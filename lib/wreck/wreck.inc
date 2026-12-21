@@ -189,6 +189,9 @@
 	;share of its clumps' reach each way, from its middle
 	+stump_high (n2d 0.6) +fell_push +double_2 +fell_turn (n2d 0.9) +crown_body (n2d 0.5) +tree_land (n2d 40)
 	+crown_hold (n2d 0.38)
+	;a tree's pieces torn apart by a blast are heavy, not bricks: thrown
+	;out so much as fast, and up no faster than so much
+	+tree_throw (n2d 0.4) +tree_up +double_3
 	;where an instance's size is, its kind and the faces it hides,
 	;(wreck-inst), (wreck-mask); a crumb of dust's place on a face
 	+inst_size 8 +inst_kind 11 +inst_hide 15 +dust_off (doubles +double_0 +double_0 +double_0 +double_0))
@@ -1300,12 +1303,20 @@
 			(wreck-wake this piece piece_rec (wreck-kick this v at blast) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
 		(list parts) 0 (max 0 (min room (length parts)))))
 
+(defun tree-kick (v)
+	; (tree-kick v) -> doubles
+	;a piece of a tree thrown at v, (wreck-kick), as heavy as it is
+	(defq out (nums-scale v +tree_throw))
+	(elem-set out 1 (min (second v) +tree_up))
+	out)
+
 (defun wreck-pieces (this p q o v specs blast)
 	; (wreck-pieces this p q o v specs blast)
 	;pieces of a tree, each (key insts mid dims kind), its instances as it
 	;stood about o, now at p turned q, moving v: each a part, rung 5,
-	;thrown, the faster if near a blast; a clump of its crown leafy,
-	;meeting only the ground, the buildings and the trees standing
+	;thrown, the faster if near a blast, as heavy as it is, (tree-kick); a
+	;clump of its crown leafy, meeting only the ground, the buildings and
+	;the trees standing
 	(defq world (get :world this))
 	(each (lambda ((key insts mid dims kind))
 			(defq at (nums-add p (quat-vec3-rot q (nums-sub mid o))) half (nums-scale dims (* +double_1/2 +shrink))
@@ -1316,7 +1327,7 @@
 				rec (list 5 (list :felled) :nil -1 0 dims kind :new :nil :nil :nil +double_0
 					(wreck-celled this (list (list key insts))) mid))
 			(wreck-rec this piece rec)
-			(wreck-wake this piece rec (wreck-kick this v at blast) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
+			(wreck-wake this piece rec (tree-kick (wreck-kick this v at blast)) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
 		specs))
 
 (defun wreck-felled-specs (this parts)

@@ -222,7 +222,10 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   as there is room for, the rest one puff of dust as big as it,
   `(wreck-tree-break)`, never made only to go, a puff no more than 24 specks,
   each so big that they cover it, from all over where it was, so what went is
-  hidden, a whole's all through its box, `(dust-puffs)`, fewer the more times
+  hidden, a whole's all through its box, `(dust-puffs)`; a speck of leaves
+  is a clump of them, not dust, thrown half as hard, up half as hard as
+  out, and falling at 3 m/s/s where dust settles at 0.6, `(leaf-throw)`;
+  fewer the more times
   over the dust in the air fills the view, but never a whole's, and none of
   what is out of the walker's view, `(dust-seen?)`; over that, a section a
   blast or a landing breaks goes to dust instead, and the most over, 256 a
@@ -480,7 +483,9 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   breaks as it leans past 60 degrees, or a blast reaches it, into its trunk and
   each clump of its crown, each landing for itself, so none is propped up off
   the ground by a box round it all; a blast within 3.5 m tears it apart at
-  once, its leaves blown off in green dust. A clump meets only the ground, the
+  once, its leaves blown off in green dust, its pieces thrown as heavy as
+  they are, two fifths as fast as a building's and up no faster than 3 m/s,
+  `(tree-kick)`. A clump meets only the ground, the
   buildings and the trees standing, not another clump nor the trunk, so they
   lie together as the crown fell; one blasted is green dust, never crumbs. A
   missile makes dust of every tree and lamp its blast reaches, standing or

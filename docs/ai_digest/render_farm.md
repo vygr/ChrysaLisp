@@ -577,21 +577,53 @@ lets them go.
   where from, its velocity, its spin's unit axis, radians a second, its
   size, and when born.
 
-* Three shapes, each a mesh for `(. render :mesh id mesh +particle_vertex)`:
+* `(particle-trail out from to gone seconds dt apart most size [drift
+  spread least])`, the one emitter of a trail: the puffs a thing leaves in
+  a step of `dt`, gone from a place to another, one each time it has gone
+  `apart` since the last, `gone` how far it had gone since the last as the
+  step began, so they lie `apart` apart all along its way at any frame
+  rate, no more than `most` a step. It gives how far the thing has gone
+  since the last, for the next step: what a thing keeps of its trail, 0
+  when new. Each is born as it was there, its axis the way it went, thrown
+  its own way as fast as `drift` at most, its size from 1 less half of
+  `spread` to 1 more of it, as given. None, and `gone` as it was, if it
+  went no further than `least` a second, or if no time has gone, a game
+  held, so none pile on one place. A missile's exhaust, `(arc-trail)`, a
+  fighter's engine, a spark's embers.
+
+* `(grain-vals sun_light pillars_light)`, the values of `puff_lit.shader`
+  for grains of rock in the light of a sun and a glow, Space's and
+  Trench's.
+
+* Five shapes, each a mesh for `(. render :mesh id mesh +particle_vertex)`:
   `(particle-shard-mesh)`, a thin triangle tumbling about its axis, its
   size its scale, its three corners made exact by the vertex shader, a
   unit from its middle and a third of a turn apart; `(particle-streak-mesh)`, a box drawn out along its way,
   square to the line from the eye, its size its width, `long` long and
   shorter as it fades; `(particle-speck-mesh)`, a square facing the eye,
-  along `right` and `up`, its size its half width. A streak's or speck's
-  width is no less than `pixels` pixels, `pixel` how wide one is a metre
-  off. A world that wraps, `wrap` how wide each way, has a piece where it
-  is nearest the `eye`.
+  along `right` and `up`, its size its half width; `(particle-puff-mesh)`,
+  a shard's triangle facing the eye, and `(particle-disc-mesh)`, one square
+  to its axis, the way a motor went, so stacked along a trail they fill it
+  seen from the side and are round seen from behind, each one face drawn
+  with no cull, `:none` to `(:draws)`, its size the circle the triangle
+  holds. A streak's, speck's, puff's or disc's width is no less than
+  `pixels` pixels, `pixel` how wide one is a metre off. A world that
+  wraps, `wrap` how wide each way, has a piece where it is nearest the
+  `eye`.
 
 * The pixel shader is the app's, to light the pieces its own way. It reads
   the varyings `place`, `facing`, `local`, the corner of the mesh, `fade`, 1
   new to 0 gone, `shade`, the piece's own from 0 to 1, and `form`, 0 a
-  shard, 1 a streak, 2 a speck.
+  shard, 1 a streak, 2 a speck, 3 a disc, 4 a puff.
+
+* `+particle_puff_lit`, `lib/gpu/shaders/puff_lit.shader`, is the pixel
+  shader of puffs and discs: dust, smoke, a canopy's leaves, embers, a
+  blast's fire and a motor's exhaust, each the circle limit of a shard,
+  `rounded` 0.5, its edge feathered over `soft`, 0.35 if not given. Its
+  `colour` glows of itself, or with `lit` 1 is lit by the day, `sun`,
+  `daylight` and `above`, each piece its own shade; `most` is how much of
+  what is behind it it hides at its middle when new, and it fades as it
+  grows old. Seen through.
 
 * A shard's edge, `lib/gpu/shaders/spark.shader`: `(shard-edge p
   rounded)`, how far `local` is outside the triangle with its corners
@@ -629,6 +661,17 @@ Either flies straight, or lobbed on an arc. What they hit is the app's.
   `tip` is where it is white hot: 1 its head, -1 its tail, a motor, 0
   nowhere.
 
+* `(bolt-glow mesh lens eye at way wide long colour files [most])` is the
+  glow about one, of `(glow-verts)` and `+glow_files`, or
+  `+glow_reversed_files`: a flat strip facing the eye along the line the
+  bolt is seen as, a capsule round it, as far past the bolt's edge as the
+  bolt is wide as it is drawn, so as big as the bolt at any distance and
+  round about one seen end on, seen through, so drawn after what is not,
+  `bolt_glow.shader`. Its colour hides 0.6 of what is behind
+  it at the bolt's edge, or `most`, fading out to its edges and ends, so a
+  bolt's edges are soft, with no pass over the whole frame. Armour's bolts
+  and missiles have one, Trench's bolts and bombs.
+
 * `(arc-to from to speed [pull far])` is the flight from a place to another,
   `(vel took)`, how fast it is launched and how long it takes: straight, or if
   given `pull`, a velocity a second, lobbed, pulled so all its way and landing
@@ -636,14 +679,18 @@ Either flies straight, or lobbed on an arc. What they hit is the app's.
   `(arc-at from vel pull t)` is where it is after `t` seconds, `(arc-vel vel
   pull t)` how fast it goes, `pull` `:nil` if straight, `(lead-at at vel from
   speed [far])` where to send one at what is somewhere, going so fast, to meet
-  it there, and `(arc-trail from vel pull t dt seconds long apart most size)`
-  the specks its motor leaves in the last `dt`, pieces for a `Particles`.
+  it there, and `(arc-trail out from vel pull t dt gone seconds long apart
+  most size)` the discs of exhaust its motor leaves in the last `dt`,
+  `(particle-trail)`
+  from where its tail was to where it is, the arc of a frame the line
+  between its ends to the eye, pieces for a `Particles`. `(bolt-coming? eye
+  at way)` is whether one comes toward the eye: its trail then is behind it,
+  so its glow is drawn after the trails, and one going away's before.
 
-* `+trail_files`, `+trail_reversed_files` draw the trail a motor leaves, or a
-  burst of fire, as specks of `lib/gpu/particles.inc`: round, soft edged and
-  seen through, their colour `hot`, `most` how much of what is behind one it
-  hides. Draw them after the sky: what is seen through leaves no depth, so a
-  sky drawn after it covers it.
+* `+puff_files`, `+puff_reversed_files` draw them, and an engine's puffs, a
+  burst of fire's, `puff_lit.shader`: their colour `colour`, `most` how much
+  of what is behind one it hides. Draw them after the sky: what is seen
+  through leaves no depth, so a sky drawn after it covers it.
 
 `lib/gpu/lights.inc` is the light of what comes and goes, bolts, motors and
 flashes, on all an app draws, the nearest eight. `(light-of eye at bright
@@ -673,8 +720,9 @@ or of `+fire_reversed_files` in a frame whose depth is reversed.
   key)`, `:nil` if nothing yet. A fire catches as what it is on rests, and
   moving or falling is a spark, so no flame is seen in the air.
 
-* `(. fires :embers)` is what the last step's sparks left behind them, pieces
-  for a `Particles` drawn by `+trail_files`.
+* `(. fires :embers)` is what the last step's sparks left behind them, by
+  `(particle-trail)`, pieces
+  for a `Particles` drawn by `+puff_files`.
 
 * `(. fires :smoke seconds dt rate)` is what smoke they gave off in the last
   `dt`, each `rate` puffs a second, pieces for a `Particles` whose `gravity`

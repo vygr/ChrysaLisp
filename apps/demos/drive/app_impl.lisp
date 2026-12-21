@@ -1773,12 +1773,6 @@
 ; the window
 ;;;;;;;;;;;;;;;;
 
-(defun set-zoom (at)
-	; (set-zoom at)
-	;the view the size of +sizes at, a size up or down, none past the ends
-	(setq zoom (max 0 (min (dec (length +sizes)) at)))
-	(set-size (elem-get +sizes zoom)))
-
 (defun set-size (wanted)
 	; (set-size wanted)
 	;the window the size of the frame wanted, now; the canvas of it is made
@@ -1803,6 +1797,12 @@
 	(. (ifn shown *canvas*) :change 0 0 w h)
 	(. *window* :layout)
 	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
+
+(defun set-zoom (at)
+	; (set-zoom at)
+	;the view the size of +sizes at, a size up or down, none past the ends
+	(setq zoom (max 0 (min (dec (length +sizes)) at)))
+	(set-size (elem-get +sizes zoom)))
 
 (defun new-canvas ()
 	; (new-canvas)
@@ -1924,8 +1924,9 @@
 	(defq service (mail-declare (mail-mbox) "@Drive" "Drive 1.0"))
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first land_files) (second land_files)))
-	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
-	(. render :mesh +mesh_moon (globe-verts 48 24) (first moon_files))
+	(.-> render
+		(:mesh +mesh_sky (sky-verts) (first sky_files))
+		(:mesh +mesh_moon (globe-verts 48 24) (first moon_files)))
 	;a car's body and its wheels, each level, morphing to the next, kept,
 	;lib/files/cache.inc, so made the once
 	(defq sources (cache-imports (cat *app_root* "car.inc")))

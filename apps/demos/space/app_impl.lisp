@@ -109,7 +109,7 @@
 	+head_turn (n2d 1.4) +choose_count 7 +stick_reach (n2d 0.6)
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/space_sky.shader")
 	rock_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "rock_lit.shader"))
-	grain_files (list +particle_vertex +particle_grain)
+	grain_files (list +particle_vertex +particle_puff_lit)
 	buoy_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "buoy_lit.shader"))
 	missile_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "missile_lit.shader"))
 	glow_files (list (cat *app_root* "glow_vertex.shader") (cat *app_root* "glow_lit.shader"))
@@ -643,8 +643,7 @@
 	;is nearest the eye as the field wraps; those gone let go of
 	(. sprays :draws seconds
 		(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'wrap +field_round))
-		(list (list 'sun_light sun_light) (list 'pillars_light pillars_light))
-		'() grain_files))
+		(grain-vals sun_light pillars_light) '() grain_files :none))
 
 (defun lamp-spans (v cell)
 	; (lamp-spans v cell) -> (v0 v v1)
@@ -1188,12 +1187,6 @@
 	(frame-mark 6)
 	(++ frames))
 
-(defun set-zoom (at)
-	; (set-zoom at)
-	;the view the size of +sizes at, a size up or down, none past the ends
-	(setq zoom (max 0 (min (dec (length +sizes)) at)))
-	(set-size (elem-get +sizes zoom)))
-
 (defun set-size (wanted)
 	;the window the size of the frame wanted, now; the canvas of it is made
 	;when the next frame is given, (new-canvas), and the one there is shown
@@ -1217,6 +1210,12 @@
 	(. (ifn shown *canvas*) :change 0 0 w h)
 	(. *window* :layout)
 	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
+
+(defun set-zoom (at)
+	; (set-zoom at)
+	;the view the size of +sizes at, a size up or down, none past the ends
+	(setq zoom (max 0 (min (dec (length +sizes)) at)))
+	(set-size (elem-get +sizes zoom)))
 
 (defun new-canvas ()
 	;a canvas of the size that is wanted, if that is not the size there is,
@@ -1303,10 +1302,11 @@
 	(setq select (task-mboxes +select_size)
 		render (Render-tris *canvas* (first sky_files) (second sky_files)))
 	(def render :clear +argb_black)
-	(. render :mesh +mesh_sky (sky-verts) (first sky_files))
-	(. render :mesh +mesh_glow (sky-verts) (first glow_files))
-	(. render :mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
-	(. render :mesh +mesh_spray (particle-speck-mesh) +particle_vertex)
+	(.-> render
+		(:mesh +mesh_sky (sky-verts) (first sky_files))
+		(:mesh +mesh_glow (sky-verts) (first glow_files))
+		(:mesh +mesh_beam (tube-verts 24 +tube_flare) (first beam_files))
+		(:mesh +mesh_spray (particle-puff-mesh) +particle_vertex))
 	(setq sprays (Particles (list +mesh_spray) +spray_life))
 	(setq nebula_map (picture "lib/gpu/data/space_nebula.cpm")
 		nebula_pixels (apply (const doubles) (map (const n2d) (. nebula_map :pref_size)))

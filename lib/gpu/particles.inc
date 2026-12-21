@@ -28,6 +28,7 @@
 (import "././consts/numbers.inc")
 (import "././math/vector.inc")
 (import "././mesh/member.inc")
+(import "././math/random.inc")
 
 ;module
 (env-push)
@@ -36,8 +37,11 @@
 ;vertex's form
 (defq +particle_vertex "lib/gpu/shaders/particle_vertex.shader"
 	+particle_reversed_vertex "lib/gpu/shaders/particle_reversed_vertex.shader"
-	+particle_grain "lib/gpu/shaders/grain_lit.shader" +particle_floats 12
-	+particle_shard 0 +particle_streak 1 +particle_speck 2)
+	+particle_puff_lit "lib/gpu/shaders/puff_lit.shader" +particle_floats 12
+	;a grain of rock's colour, and how much its own shade darkens it and
+	;how far in from its edge it fades, Space's and Trench's
+	+grain_colour (doubles (n2d 0.62) (n2d 0.56) (n2d 0.48)) +grain_vary (n2d 0.4) +grain_soft (n2d 0.3)
+	+particle_shard 0 +particle_streak 1 +particle_speck 2 +particle_disc 3 +particle_puff 4)
 
 (defun particle-piece (from vel axis spin size born)
 	; (particle-piece from vel axis spin size born) -> doubles
@@ -54,15 +58,70 @@
 	(nums-convert (apply (const cat) (map (lambda (v) (cat (slice v 0 3) (slice v 4 7) tail)) (partition verts 7)))
 		(floats)))
 
-(defun particle-shard-mesh ()
-	; (particle-shard-mesh) -> floats
-	;a shard, a thin triangle a unit from its middle to each corner, both
-	;its faces
+(defun particle-triangle-mesh (form &optional one)
+	; (particle-triangle-mesh form [one]) -> floats
+	;a triangle a unit from its middle to each corner, both its faces, or
+	;one face if one, drawn with no cull, of a form
 	(defq a (list +double_0 +double_1 +double_0) b (list (const (n2d -0.87)) +double_-1/2 +double_0)
 		c (list (const (n2d 0.87)) +double_-1/2 +double_0) up (list +double_0 +double_0 +double_1)
 		down (list +double_0 +double_0 +double_-1) corner (lambda (p n) (cat p (list +double_1) n)))
 	(particle-mesh (apply (const doubles) (cat (corner a up) (corner b up) (corner c up)
-		(corner a down) (corner c down) (corner b down))) +particle_shard))
+		(if one '() (cat (corner a down) (corner c down) (corner b down))))) form))
+
+(defun particle-shard-mesh ()
+	; (particle-shard-mesh) -> floats
+	;a shard, a thin triangle a unit from its middle to each corner, both
+	;its faces, as it tumbles, lit
+	(particle-triangle-mesh +particle_shard))
+
+(defun particle-disc-mesh ()
+	; (particle-disc-mesh) -> floats
+	;a disc of exhaust, a shard's triangle, one face, square to the
+	;piece's axis, its size the circle the triangle holds; it glows, so is
+	;the same from either side, drawn with no cull, :none to (:draws)
+	(particle-triangle-mesh +particle_disc :t))
+
+(defun particle-puff-mesh ()
+	; (particle-puff-mesh) -> floats
+	;a puff of dust, smoke or fire, a shard's triangle, one face, facing
+	;the eye, its size the circle the triangle holds, drawn with no cull,
+	;:none to (:draws), puff_lit.shader
+	(particle-triangle-mesh +particle_puff :t))
+
+(defun particle-trail (out from to gone seconds dt apart most size &optional drift spread least)
+	; (particle-trail out from to gone seconds dt apart most size [drift spread least]) -> gone
+	;the puffs a thing leaves behind it in a step of dt, gone from a place
+	;to another, put in out: one each time it has gone apart since the
+	;last, gone how far it had gone since the last as the step began, so
+	;they lie apart all along its way at any frame rate, no more than most
+	;a step; each born as it was there, so big, its axis the way it went,
+	;so a disc, (particle-disc-mesh), lies square to it; each thrown its
+	;own way as fast as drift at most, and its size from 1 less half of
+	;spread to 1 more of it, as given. How far it has gone since the last,
+	;for the next step: what a thing keeps of its trail, 0 when new. None,
+	;and gone as it was, if it went no further than least a second, or no
+	;time has gone, a game held. A missile's trail, an engine's, a spark's
+	;embers.
+	(defq far (vec-dist to from))
+	(cond
+		((or (<= dt +double_0) (<= far (* dt (ifn least +double_0)))) gone)
+		(:t (defq way (nums-scale (nums-sub to from) (/ +double_1 far)) d (- apart gone) n 0
+				least_size (if spread (- +double_1 (* spread +double_1/2))))
+			(while (and (<= d far) (< n most))
+				(push out (particle-piece (nums-add from (nums-scale way d))
+					(if drift (nums-scale (rnd-way) (* drift (rnd-unit))) (const (doubles +double_0 +double_0 +double_0)))
+					way +double_0 (if spread (* size (+ least_size (* spread (rnd-unit)))) size) (- seconds (* dt (- +double_1 (/ d far))))))
+				(setq d (+ d apart) n (inc n)))
+			(min apart (- far (- d apart))))))
+
+(defun grain-vals (sun_light pillars_light)
+	; (grain-vals sun_light pillars_light) -> pvals
+	;puff_lit.shader's values for grains of rock and their dust in the
+	;light of a sun and a glow, Space's and Trench's: lit, each its own
+	;shade, held as they fade
+	(list (list 'colour +grain_colour) (list 'lit +double_1) (list 'vary +grain_vary) (list 'hold +double_1)
+		(list 'soft +grain_soft) (list 'light (nums-add (nums-add (nums-scale sun_light (const (n2d 1.1))) pillars_light)
+			(const (doubles (n2d 0.08) (n2d 0.08) (n2d 0.08)))))))
 
 (defun particle-streak-mesh ()
 	; (particle-streak-mesh) -> floats
@@ -128,21 +187,23 @@
 		;how many are flying
 		(/ (reduce (lambda (n p) (+ n (length p))) (get :pieces this) 0) +particle_floats))
 
-	(defmethod :draws (seconds vvals pvals pictures files)
-		; (. particles :draws seconds vvals pvals pictures files) -> draws
+	(defmethod :draws (seconds vvals pvals pictures files &optional cull)
+		; (. particles :draws seconds vvals pvals pictures files [cull]) -> draws
 		;those older than life let go of, a draw of each kind that has any,
 		;its mesh and its pieces, vvals given seconds and life, the vertex
-		;shader's of files the library's
+		;shader's of files the library's, and a cull of its own if given,
+		;:none for a face seen from either side, a disc's
 		(. this :trim seconds)
 		(defq vvals (cat (list (list 'seconds seconds) (list 'life (get :life this))) vvals) out (list))
 		(each (lambda (mesh pieces)
-				(if (nempty? pieces) (push out (list (list mesh pieces) vvals pvals pictures files))))
+				(if (nempty? pieces) (push out (if cull (list (list mesh pieces) vvals pvals pictures files cull)
+					(list (list mesh pieces) vvals pvals pictures files)))))
 			(get :meshes this) (get :pieces this))
 		out)
 	)
 
 ;module
-(export-symbols '(particle-piece particle-mesh particle-shard-mesh particle-streak-mesh particle-speck-mesh))
-(export-symbols '(+particle_vertex +particle_reversed_vertex +particle_grain +particle_floats +particle_shard +particle_streak +particle_speck))
+(export-symbols '(particle-piece particle-mesh particle-shard-mesh particle-disc-mesh particle-puff-mesh particle-streak-mesh particle-speck-mesh particle-trail grain-vals))
+(export-symbols '(+particle_vertex +particle_reversed_vertex +particle_floats +particle_shard +particle_streak +particle_speck +particle_disc +particle_puff +particle_puff_lit))
 (export-classes '(Particles))
 (env-pop)

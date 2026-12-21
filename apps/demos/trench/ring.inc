@@ -156,6 +156,14 @@
 (defq +beacon_apart (n2d 192) +beacon_count 128 +beacon_in (n2d 2.2) +beacon_deep (n2d 2.5)
 	+beacon_turn (n2d 7.5) +beacon_phase (n2d 0.37))
 
+(defun ring-frame (along)
+	; (ring-frame along) -> (origin way up across)
+	;the trench at along: the middle of its mouth, the way along it, in
+	;toward the ring's axis, and to the left, of length 1
+	(defq a (/ along +ring_radius) c (cos a) s (sin a)
+		way (doubles (neg s) c +double_0) up (doubles (neg c) (neg s) +double_0))
+	(list (doubles (* +ring_radius c) (* +ring_radius s) +double_0) way up (vec-cross-3d way up)))
+
 (defun ring-beacon (row n)
 	; (ring-beacon row n) -> (place way up across side along)
 	;beacon n of a row, 0 the left wall's, 1 the right's: where its lamp
@@ -182,14 +190,6 @@
 	;the number of the beacon of a row nearest a place so far along
 	(% (+ (n2i (+ (/ (- along (if (= row 0) +double_0 (* +beacon_apart +double_1/2))) +beacon_apart) +double_1/2))
 		+beacon_count) +beacon_count))
-
-(defun ring-frame (along)
-	; (ring-frame along) -> (origin way up across)
-	;the trench at along: the middle of its mouth, the way along it, in
-	;toward the ring's axis, and to the left, of length 1
-	(defq a (/ along +ring_radius) c (cos a) s (sin a)
-		way (doubles (neg s) c +double_0) up (doubles (neg c) (neg s) +double_0))
-	(list (doubles (* +ring_radius c) (* +ring_radius s) +double_0) way up (vec-cross-3d way up)))
 
 (defun ring-place (p)
 	; (ring-place p) -> (along across depth)
@@ -345,6 +345,12 @@
 	;how deep the middle of the slot through spoke i's braces is
 	(+ +slot_least (* (- +slot_most +slot_least) (rnd-hash-unit (rnd-hash seed i 77)))))
 
+(defun ring-wall-span ()
+	; (ring-wall-span) -> (from to)
+	;how far across what spans the trench reaches, past either wall
+	(defq out (+ (* +trench_wide +double_1/2) +bridge_over))
+	(list (neg out) out))
+
 (defun ring-braces (seed)
 	; (ring-braces seed) -> ((along top bottom from to) ...)
 	;what crosses the trench, each how far along its middle, the depths of
@@ -359,12 +365,6 @@
 			(push out (cat (list at (- +beam_over (* +beam_deep +double_1/2)) (+ +beam_over (* +beam_deep +double_1/2))) wide)))
 		'() 0 +spokes)
 	out)
-
-(defun ring-wall-span ()
-	; (ring-wall-span) -> (from to)
-	;how far across what spans the trench reaches, past either wall
-	(defq out (+ (* +trench_wide +double_1/2) +bridge_over))
-	(list (neg out) out))
 
 (defun ring-port ()
 	; (ring-port) -> along

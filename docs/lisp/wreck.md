@@ -90,7 +90,9 @@ A thing its class needs to be made with is made before the class: Armour's
 	they stand.
 
 *	`(. wreck :plant id parts)` and `(. wreck :fell at r [way blast])`, a tree
-	or a post, and those near a place felled.
+	or a post, and those near a place felled. A tree torn apart by a blast
+	throws its pieces as heavy as they are, `+tree_throw` as fast as a
+	building's and up no faster than `+tree_up`, `(tree-kick)`.
 
 *	`(. wreck :aim from way far [past no_trees]) -> :nil | (along whole)`,
 	what a shot meets, through the trees and posts standing if asked, as a

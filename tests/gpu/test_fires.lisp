@@ -9,11 +9,12 @@
 (assert-eq "and out" +double_0 (fire-heat +double_1 +double_0 +double_10 (const (n2d 11))))
 
 (defq +tf_far (n2d 100) tf_fires (Fires 1 3) tf_at (doubles +double_0 +double_10 +double_0) tf_dt +double_1/20 tf_now +double_0 tf_thing tf_at tf_rests :nil
-	tf_step (lambda (n)
+	tf_embers 0 tf_step (lambda (n)
 		(times n
 			(setq tf_now (+ tf_now tf_dt))
 			(. tf_fires :step tf_now tf_dt (lambda (&) (if tf_thing (list tf_thing tf_rests)))
-				(lambda (at) (if (<= (second at) +double_0) (list (doubles (first at) +double_0 (third at)) :ground))))))
+				(lambda (at) (if (<= (second at) +double_0) (list (doubles (first at) +double_0 (third at)) :ground))))
+			(setq tf_embers (+ tf_embers (length (. tf_fires :embers))))))
 	tf_place (lambda () (first (first (get :all tf_fires)))))
 (assert-eq "none, no draw" 0 (length (. tf_fires :draws tf_now :nil tf_at +fire_files)))
 (. tf_fires :add tf_at +double_2 +double_10 tf_now :thing)
@@ -39,11 +40,13 @@
 (assert-eq "burning, no embers" 0 (length (. tf_fires :embers)))
 ;a spark thrown, its embers behind it, a fire where it lands
 (. tf_fires :add tf_at +double_2 +double_10 tf_now :nil (doubles +double_5 +double_2 +double_0))
+(setq tf_embers 0)
 (tf_step 4)
-(assert-true "a spark leaves embers" (> (length (. tf_fires :embers)) 0))
+;about 1.1 m flown in 4 steps, an ember each +ember_apart, 0.35 m, of it
+(assert-true "a spark leaves embers, so far apart along its way" (<= 2 tf_embers 4))
 (assert-eq "and is no flame yet" +double_0 (elem-get (last (get :all tf_fires)) 7))
 (tf_step 60)
-(bind '(at & & & & key & lit) (last (get :all tf_fires)))
+(bind '(at & & & & key & lit &ignore) (last (get :all tf_fires)))
 (assert-true "it lands where it was thrown" (and (> (first at) +double_5) (= (second at) +double_0)))
 (assert-eq "and sets a fire going there" (list :ground +double_1) (list key lit))
 (assert-true "it smokes as it burns" (> (length (. tf_fires :smoke tf_now +double_1 +double_10)) 0))

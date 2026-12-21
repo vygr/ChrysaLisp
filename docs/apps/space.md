@@ -217,9 +217,10 @@ least, so the app has a third of its node and what is beside it the rest.
   is made the once, Space keeping 256 MB under `cache/space/`.
 
 * The shaders: `rock_`, a `_vertex` and a `_lit`; `buoy_lit` with
-  `rock_vertex`; and `glow_`, the light round a buoy's lamp. A grain is
-  lit and fading by `lib/gpu/shaders/grain_lit.shader`, `+particle_grain`,
-  with the library's particles' vertex shader, Trench's rocks' grains too.
+  `rock_vertex`; and `glow_`, the light round a buoy's lamp. A grain is a
+  puff of the library's, `lib/gpu/shaders/puff_lit.shader`, lit by
+  `(grain-vals)`, rock coloured in the sun's and the Pillars' light, each
+  its own shade, held then fading, Trench's rocks' grains too.
 
 * The grains are the library's particles, `lib/gpu/particles.inc`: each a
   speck, an instance, all of them the one draw, the GPU moving each from

@@ -10,9 +10,10 @@
 ; its motor. (bolt-draw) places either along the way it flies, a side of
 ; it square to the eye, or turned about its way by an angle, so one rifled
 ; spins, clockwise or the other way as the angle grows or lessens. Behind
-; a missile, or an engine, go specks of lib/gpu/particles.inc, seen
-; through, +trail_files, the colour hot and most how much of what is
-; behind one it hides. In a frame whose depth is reversed, (defreversed),
+; a missile go discs of exhaust, (particle-disc-mesh), and behind an
+; engine puffs, (particle-puff-mesh), of lib/gpu/particles.inc, seen
+; through, +puff_files, puff_lit.shader, the colour colour and most how
+; much of what is behind one it hides. In a frame whose depth is reversed, (defreversed),
 ; the +..._reversed_files draw them. Either flies to its target straight,
 ; or lobbed on an arc that lands there, (arc-to), where it is and how
 ; fast (arc-at) and (arc-vel), its trail (arc-trail); at what moves it is
@@ -22,6 +23,14 @@
 ;	(. render :mesh +mesh_missile (missile-verts) (first +bolt_files))
 ;	(bolt-draw +mesh_bolt lens eye at way wide long colour +bolt_files (* spin age))
 ;	(bolt-draw +mesh_missile lens eye at way wide long colour +bolt_files (* spin age) +double_-1)
+;
+; Its glow, softening its edges, is a flat strip facing the eye, wider
+; than it and past its ends, its colour fading out, seen through,
+; (glow-verts) drawn by (bolt-glow) with +glow_files, after what is not
+; seen through.
+;
+;	(. render :mesh +mesh_glow (glow-verts) (first +glow_files))
+;	(bolt-glow +mesh_glow lens eye at way wide long colour +glow_files)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
@@ -35,8 +44,15 @@
 
 (defq +bolt_files ''("lib/gpu/shaders/part_vertex.shader" "lib/gpu/shaders/bolt_lit.shader")
 	+bolt_reversed_files ''("lib/gpu/shaders/part_reversed_vertex.shader" "lib/gpu/shaders/bolt_lit.shader")
-	+trail_files `'(,+particle_vertex "lib/gpu/shaders/trail_lit.shader")
-	+trail_reversed_files `'(,+particle_reversed_vertex "lib/gpu/shaders/trail_lit.shader")
+	+puff_files `'(,+particle_vertex ,+particle_puff_lit)
+	+puff_reversed_files `'(,+particle_reversed_vertex ,+particle_puff_lit)
+	+glow_files ''("lib/gpu/shaders/part_vertex.shader" "lib/gpu/shaders/bolt_glow.shader")
+	+glow_reversed_files ''("lib/gpu/shaders/part_reversed_vertex.shader" "lib/gpu/shaders/bolt_glow.shader")
+	;how far a glow spreads past its bolt's sides and ends, so much of the
+	;bolt's width as it is drawn, so as big as the bolt at any distance,
+	;and how much of what is behind it it hides at the bolt's edge, fading
+	;out
+	+glow_more +double_1 +glow_most (n2d 0.6)
 	;where along a missile its body begins and ends, and how wide its tail is
 	+missile_body (n2d -0.3) +missile_tail (n2d -0.85) +missile_end (n2d 0.55))
 
@@ -109,6 +125,47 @@
 			(list 'lens lens))
 		(list (list 'colour colour) (list 'eye eye) (list 'tip (ifn tip +double_1))) '() files))
 
+(defun glow-verts ()
+	; (glow-verts) -> floats
+	;a bolt's glow, a flat strip a unit out either side across, along from
+	;0 to minus 1, both its faces, each corner where it is, 1 and its normal
+	(defq c (lambda (x z y) (list x +double_0 z +double_1 +double_0 y +double_0)))
+	(nums-convert (apply (const doubles) (cat
+			(c +double_-1 +double_0 +double_1) (c +double_1 +double_-1 +double_1) (c +double_1 +double_0 +double_1)
+			(c +double_-1 +double_0 +double_1) (c +double_-1 +double_-1 +double_1) (c +double_1 +double_-1 +double_1)
+			(c +double_-1 +double_0 +double_-1) (c +double_1 +double_0 +double_-1) (c +double_1 +double_-1 +double_-1)
+			(c +double_-1 +double_0 +double_-1) (c +double_1 +double_-1 +double_-1) (c +double_-1 +double_-1 +double_-1)))
+		(floats)))
+
+(defun bolt-glow (mesh lens eye at way wide long colour files &optional most)
+	; (bolt-glow mesh lens eye at way wide long colour files [most]) -> draw
+	;the glow about a bolt or a missile (bolt-draw) draws at a place, along
+	;the unit way, so wide and long, the width it is drawn at that distance:
+	;a strip from its tail to its head, each end where it is, so it is as
+	;long as the bolt as it is seen, short end on, past each end square to
+	;the eye, its colour fading out from the bolt's edge to +glow_more of
+	;its width past it, round the line it is seen as, hiding most of what
+	;is behind it at the bolt's edge, +glow_most if not said
+	(defq mid (nums-sub at (nums-scale way (* long +double_1/2))) to (vec-norm (nums-sub mid eye))
+		seen (nums-sub way (nums-scale to (nums-dot way to))) along (vec-length seen)
+		inner (* wide +double_1/2) half (+ inner (* wide +glow_more)))
+	(defq seg (* long +double_1/2 along) len (+ seg half)
+		axis (if (> along (const (n2d 0.001))) (nums-scale seen (/ +double_1 along))
+			(vec-norm (vec-cross-3d to (const (doubles +double_1 +double_0 +double_0)))))
+		side (vec-norm (vec-cross-3d to axis)) up (vec-cross-3d axis side))
+	(list mesh
+		(list (list 'model (mat4x4-axes (nums-scale side half) (nums-scale up half)
+				(nums-add (nums-scale way long) (nums-scale axis (* half +double_2))) (nums-add at (nums-scale axis half))))
+			(list 'lens lens))
+		(list (list 'colour colour) (list 'most (ifn most +glow_most)) (list 'half half) (list 'len len) (list 'seg seg) (list 'inner inner)) '() files))
+
+(defun bolt-coming? (eye at way)
+	; (bolt-coming? eye at way) -> :t | :nil
+	;is a bolt at a place, flying along way, coming toward the eye: its
+	;trail then is behind it, further off than its glow, so drawn before
+	;it, and one going away the other way round
+	(> (nums-dot way (nums-sub eye at)) +double_0))
+
 (defun arc-to (from to speed &optional pull far)
 	; (arc-to from to speed [pull far]) -> (vel took)
 	;the flight from a place to another, how fast it is launched and how
@@ -143,20 +200,19 @@
 	;how fast it goes then
 	(if pull (nums-add vel (nums-scale pull t)) vel))
 
-(defun arc-trail (from vel pull t dt seconds long apart most size)
-	; (arc-trail from vel pull t dt seconds long apart most size) -> pieces
-	;the specks its motor leaves in the last dt of the t it has flown,
-	;behind its tail, long from its nose, so far apart back along its arc,
-	;no more than most, each born as it was there, so big
-	(defq dt (min dt t) n (max 1 (min most (n2i (/ (* (vec-length (arc-vel vel pull t)) dt) apart)))) back (/ dt (n2d n)) out (list))
-	(times n
-		(defq b (* back (n2d (!))) bt (- t b))
-		(push out (particle-piece (nums-sub (arc-at from vel pull bt) (nums-scale (vec-norm (arc-vel vel pull bt)) long))
-			(const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_0 +double_0 +double_1))
-			+double_0 size (- seconds b))))
-	out)
+(defun arc-trail (out from vel pull t dt gone seconds long apart most size)
+	; (arc-trail out from vel pull t dt gone seconds long apart most size) -> gone
+	;the discs of exhaust its motor leaves in the last dt of the t it has
+	;flown, put in out, (particle-trail) from where its tail was to where
+	;it is, gone how far it had gone since the last, behind it long from
+	;its nose and as far again as one is big, so seen from behind one is in
+	;front of the tail, not in it; the arc of a frame is the line between
+	;its ends to the eye. How far it has gone since the last, for the next
+	(defq dt (min dt t) t0 (- t dt) back (+ long size))
+	(particle-trail out (nums-sub (arc-at from vel pull t0) (nums-scale (vec-norm (arc-vel vel pull t0)) back))
+		(nums-sub (arc-at from vel pull t) (nums-scale (vec-norm (arc-vel vel pull t)) back)) gone seconds dt apart most size))
 
 ;module
-(export-symbols '(+bolt_files +bolt_reversed_files +trail_files +trail_reversed_files))
-(export-symbols '(streak-side bolt-verts missile-verts bolt-draw arc-to lead-at arc-at arc-vel arc-trail))
+(export-symbols '(+bolt_files +bolt_reversed_files +puff_files +puff_reversed_files +glow_files +glow_reversed_files))
+(export-symbols '(streak-side bolt-verts missile-verts bolt-draw glow-verts bolt-glow bolt-coming? arc-to lead-at arc-at arc-vel arc-trail))
 (env-pop)
