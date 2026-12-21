@@ -25,8 +25,12 @@
 ;trench and of the ring's band; which beacons are out
 (definput :float ring_radius half_wide band)
 (definput :vec3 beacons_off)
+;a shard's corners rounded, 0 a triangle to 0.5 a disc, and how soft its
+;edge, (shard-cover)
+(definput :float rounded 0.3 0.0 0.5)
+(definput :float soft 0.0 0.0 0.5)
 
-(defvarying :vec3 place facing)
+(defvarying :vec3 place facing local)
 (defvarying :float fade form)
 
 (defun main :vec4 (:vec2 frag)
@@ -41,4 +45,5 @@
 				seen (+ (* (sky-in sky_way sky_pixels) (leaves place bounce ring_radius half_wide band))
 					(* sun_light (* lit 6.0 (pow (max (dot bounce sun) 0.0) 120.0))))
 				light (metal_light place n sun sun_light pillars_at pillars_light seconds ring_radius half_wide beacons_off))
-			(vec4 (min (+ (* tone light) (* seen (+ 0.05 (* 0.25 (pow (- 1.0 face) 4.0))))) (vec3 1.0)) 1.0))))
+			(vec4 (min (+ (* tone light) (* seen (+ 0.05 (* 0.25 (pow (- 1.0 face) 4.0))))) (vec3 1.0))
+				(shard-cover (:xy local) rounded soft)))))

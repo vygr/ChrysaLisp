@@ -176,9 +176,9 @@
 	;those drawn, how bright, white, how fast it turns, and where it is
 	;from the eye
 	+own_reach (n2d 60) +own_bright (n2d 1.5) +own_colour (doubles +double_1 +double_1 +double_1) +own_spin (n2d 7.5) +own_lamp (doubles +double_0 +double_2 +double_0)
-	;a mech's beam as it looks about, amber, and with the walker seen, the
-	;red of its bolts
-	+scan_colour (doubles +double_1 +double_1/2 (n2d 0.08)) +seen_colour (doubles +double_1 (n2d 0.1) (n2d 0.05))
+	;a mech's beam as it looks about, amber, and with the walker seen the
+	;colour of its paint, (unit-hue)
+	+scan_colour (doubles +double_1 +double_1/2 (n2d 0.08))
 	;how near a brawler's foot it fells a tree; how near a machine is
 	;always posed, and how far off at all; how far off a foot coming down
 	;is half as loud, by its design, how loud, and how much of what is
@@ -312,8 +312,8 @@
 	;reaches, what it breaks half of, wreck.inc
 	;the left button held fires on, a bolt so often at most, one clicked
 	;quicker than a frame still one; when the last went
-	;a missile's trail, specks so far apart behind it, so big and lasting so
-	;long, the most a frame; and its fire as it goes off, specks flung out,
+	;a missile's trail, specks so far apart behind it, so big, as wide for
+	;its missile's width as Trench's, and lasting so long, the most a frame; and its fire as it goes off, specks flung out,
 	;how many, how far out they begin, how fast, big and long lasting, the
 	;colours, and its smoke, so big
 	;the flashes lighting what is round, (at born life bright)
@@ -375,7 +375,7 @@
 	;does it fall with its armour gone, or only stand there with none till
 	;it mends
 	walker_mortal :nil
-	trail :nil flare :nil +trail_life (n2d 0.35) +trail_apart (n2d 0.45) +trail_size (n2d 0.6) +trail_specks 24 +trail_hide +double_1
+	trail :nil flare :nil +trail_life (n2d 0.35) +trail_apart (n2d 0.45) +trail_size (n2d 0.375) +trail_specks 24 +trail_hide +double_1
 	+trail_colour (doubles (n2d 0.55) (n2d 0.75) +double_1)
 	+flare_life (n2d 0.7) +flare_specks 90 +flare_out +double_4 +flare_fast (n2d 22) +flare_size (n2d 2.2) +flare_hide (n2d 0.8) +smoke_big (n2d 16)
 	flashes (list) +flash_life (n2d 0.15) +flash_bright +double_4 +burst_life (n2d 0.8) +burst_bright (n2d 40)
@@ -1419,34 +1419,43 @@
 
 (defun unit-fires (unit seconds)
 	;a machine fires, if it is to, (gun-due), at the walker or close by it,
-	;where its gun points, (gun-shot), unless one of its own is in the way
+	;where its gun points, (gun-shot), each shot unless one of its own is in
+	;the way, two side by side heard as one
 	(when (defq what (gun-due unit seconds))
-		(bind '(from at) (gun-shot unit what))
-		(defq missile (eql what :missile) pace (if missile +missile_speed +foe_speed) way (vec-norm (nums-sub at from)))
-		(unless (. units :aim from way (vec-dist from at) unit)
-			(defq design (get :design unit) best :nil to at
-				foe (if missile (push (list unit) (second (elem-get *gun_missiles* design)) (third (elem-get *gun_missiles* design))) (list unit (elem-get (elem-get *gun_bolts* design) 3) +double_0)))
-			(bind '(vel took) (if missile (arc-to from at pace +missile_fall +missile_far) (arc-to from at pace)))
-			;a bolt goes on to what is behind
-			(unless missile
-				(defq hit (aim-at from way) took (/ (if hit (first hit) +aim_far) pace) to (nums-add from (nums-scale vel took)) best (if hit (second hit))))
-			(push bolts (list from vel seconds (if (> (rnd-unit) +double_1/2) +double_1 +double_-1) to from vel took best missile foe))
-			(if missile
-				(hit-heard launch_sound from +foe_heard)
-				(hit-heard (elem-get foe_sounds (random (length foe_sounds))) from +foe_heard +foe_loud)))))
+		(defq missile (eql what :missile) pace (if missile +missile_speed +foe_speed) design (get :design unit) heard :nil)
+		(each (lambda ((from at))
+				(defq way (vec-norm (nums-sub at from)))
+				(unless (. units :aim from way (vec-dist from at) unit)
+					(defq best :nil to at
+						foe (if missile (push (list unit) (second (elem-get *gun_missiles* design)) (third (elem-get *gun_missiles* design))) (list unit (elem-get (elem-get *gun_bolts* design) 3) +double_0)))
+					(bind '(vel took) (if missile (arc-to from at pace +missile_fall +missile_far) (arc-to from at pace)))
+					;a bolt goes on to what is behind
+					(unless missile
+						(defq hit (aim-at from way) took (/ (if hit (first hit) +aim_far) pace) to (nums-add from (nums-scale vel took)) best (if hit (second hit))))
+					(push bolts (list from vel seconds (if (> (rnd-unit) +double_1/2) +double_1 +double_-1) to from vel took best missile foe))
+					(setq heard from)))
+			(gun-shot unit what))
+		(cond
+			((not heard))
+			(missile (hit-heard launch_sound heard +foe_heard))
+			((hit-heard (elem-get foe_sounds (random (length foe_sounds))) heard +foe_heard +foe_loud)))))
 
 (defun units-step (dt seconds)
 	;the machines on by a frame, each as its pilot drives it; a mech's foot
 	;heard as it comes down, and what it or a tank goes over crushed; a
 	;tank's tracks heard
 	(defq ground (lambda (x z) (ground-stood plan x z)) at (doubles wx (+ (ground wx wz) +seen_high) wz)
-		vel (doubles (* speed (sin legs)) +double_0 (neg (* speed (cos legs)))))
+		vel (doubles (* speed (sin legs)) +double_0 (neg (* speed (cos legs))))
+		;the walker's eye and the way it looks, its view, that the machines'
+		;bolts go across
+		view_eye (doubles wx (+ (city-height plan wx wz) +eye_high) wz)
+		view_way (doubles (* (sin body) (cos pitch)) (sin pitch) (neg (* (cos body) (cos pitch)))))
 	(. pilots :walker units wx (+ (ground wx wz) +seen_high) wz)
 	(. pilots :hunt units seconds body)
 	(. units :each (lambda (unit)
 		(bind '(want yaw aim tilt) (. pilots :drive units unit seconds))
 		;its gun laid on where its next shot goes
-		(if (defq laid (gun-aim unit at vel body seconds +foe_speed +missile_speed)) (setq aim (first laid) tilt (second laid)))
+		(if (defq laid (gun-aim unit at vel view_eye view_way seconds +foe_speed +missile_speed)) (setq aim (first laid) tilt (second laid)))
 		(defq ux (get :x unit) uz (get :z unit) dx (- ux wx) dz (- uz wz) far (sqrt (+ (* dx dx) (* dz dz)))
 			;one so near is always posed, for its shadow and its steps, and one
 			;further off if it is ahead
@@ -1819,13 +1828,13 @@
 (defun bolts-draws (view eye pixel seconds)
 	; (bolts-draws view eye pixel seconds) -> draws
 	;the bolts and missiles in flight, each spinning its gun's way, a bolt
-	;no longer than it has come; white hot at their heads, the walker's
-	;missiles, seen from behind, at their motors
+	;no longer than it has come; a bolt white hot at its head, a missile,
+	;the walker's or a machine's, at its motor, the same but for its colour
 	(map (lambda ((at vel born turn & from & & & missile foe))
 			(defq way (vec-norm vel) angle (* turn (- seconds born)))
 			(if missile
 				(bolt-draw +mesh_missile view eye at way +missile_wide +missile_long (if foe +foe_missile +missile_colour) +bolt_reversed_files
-					(* angle +missile_spin) (if foe +double_1 +double_-1))
+					(* angle +missile_spin) +double_-1)
 				(bolt-draw +mesh_bolt view eye at way (max (if foe (elem-get *gun_widths* (get :design (first foe))) +bolt_wide) (* (vec-dist at eye) pixel (if foe +foe_pixels +bolt_pixels)))
 					(max +double_1/10 (min (if foe +foe_long +bolt_long) (vec-dist at from))) (if foe +foe_colour +bolt_colour) +bolt_reversed_files (* angle +bolt_spin))))
 		bolts))
@@ -1845,6 +1854,14 @@
 				(light-of eye at (* bright (- +double_1 (/ (- seconds born) life))) colour)) flashes))))
 		(lights-near (. fires :lights seconds eye +fire_bright +fire_far) (- 8 (length quick)))) 8)))
 
+(defun unit-hue (unit)
+	; (unit-hue unit) -> doubles
+	;the colour of a machine's paint at its brightest, its beam's once it
+	;sees the walker
+	(bind '(r g b &ignore) (get :paint unit))
+	(defq most (n2d (max r g b)))
+	(doubles (/ (n2d r) most) (/ (n2d g) most) (/ (n2d b) most)))
+
 (defun units-beacons (eye seconds)
 	; (units-beacons eye seconds) -> ((name val) ...)
 	;the beacons, lib/gpu/lights.inc, on by day and night: the walker's own,
@@ -1856,7 +1873,7 @@
 			(defq held (get :was_sure unit))
 			(push out (push (light-of eye (first lamp) (* dim (if held +beacon_held +beacon_bright))
 					(nums-scale (vec-norm (second lamp)) (elem-get *beacon_reach* (get :design unit))))
-				(if held +seen_colour +scan_colour))))))
+				(if held (unit-hue unit) +scan_colour))))))
 	(beacons-vals (cat (list (push (light-of eye (nums-add eye +own_lamp) (* dim +own_bright)
 			(nums-scale (vec-norm (doubles (sin a) +double_-1/4 (neg (cos a)))) +own_reach)) +own_colour))
 		(lights-near out 3))))

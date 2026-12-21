@@ -45,7 +45,7 @@
 
 ;the metal, and how much it mirrors flat on and more edge on; the paint's
 ;flakes, how fine and how far off they are lost
-(defconst seen_colour (vec3 1.0 0.1 0.05) steel (vec3 0.46 0.48 0.5) soot (vec3 0.03 0.028 0.025) glass_dark (vec3 0.03 0.06 0.08)
+(defconst steel (vec3 0.46 0.48 0.5) soot (vec3 0.03 0.028 0.025) glass_dark (vec3 0.03 0.06 0.08)
 	flake 45.0 flake_far 90.0)
 
 ;how much of a pixel a joint of the plates, one each so far along x, covers
@@ -80,8 +80,9 @@
 			over (* (sky-in d n place sun daylight above haze waves pixel far) (+ 0.4 (* 0.5 (* (- 1.0 on) (- 1.0 on)))))))
 		((< of 4.5) (setq glow (vec3 2.2 0.3 0.12) wall (vec3 0.0) metal 0.0))
 		((< of 5.5) (setq glow (vec3 0.25 1.5 0.15) wall (vec3 0.0) metal 0.0))
-		(:t ;amber as it looks about, red with the walker seen
-			(defq lamp_tone (mix beacon_colour seen_colour (:w trim)))
+		(:t ;amber as it looks about, and with the walker seen the colour of
+			;its paint, at its brightest
+			(defq coat (:xyz paint) lamp_tone (mix beacon_colour (/ coat (max (max (:x coat) (:y coat)) (:z coat))) (:w trim)))
 			(setq wall (* lamp_tone 0.5) metal 0.0
 			glow (beacon-lamp lamp_tone n (- 0.0 d) (pow (max (- 0.0 (dot (normalize ahead) d)) 0.0) 12.0)))))
 	;bare metal, the sky and the street in it as in the windows, its

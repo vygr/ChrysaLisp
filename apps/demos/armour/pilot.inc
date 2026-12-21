@@ -207,7 +207,10 @@
 		; (. pilots :look units unit now)
 		;does it see the walker now: in the beam of a mech's beacon, or where
 		;a tank's turret faces, near enough and nothing between. Seen, it and
-		;those it tells know where, and its beam stays on it
+		;those it tells know where, and its beam takes the colour of its
+		;paint; a mech sure of it still sees it wherever its beam turns, so
+		;the beams sweep on and are never all on the walker at once, lighting
+		;all about it
 		(bind '(px py pz) (get :at this))
 		(defq dx (- px (get :x unit)) dz (- pz (get :z unit)) far (sqrt (+ (* dx dx) (* dz dz))) way (pilot-yaw dx dz) mech (get :gait unit)
 			seen_at (ifn (get :seen_at unit) (const (n2d -100))))
@@ -215,7 +218,8 @@
 		;not before it has stood a moment, posed, nor all at once
 		(unless (get :look_at unit) (def unit :look_at (+ now +double_1/10 (* (rnd-unit) +pilot_look))))
 		(when (and (< far (first (elem-get *pilot_kinds* (get :design unit)))) (>= now (get :look_at unit))
-				(< (abs (unit-near (- way (if mech (- (get :aim unit) (get :spin unit)) (get :aim unit))))) (if mech +pilot_cone +pilot_turret)))
+				(or (and mech (< (- now seen_at) +pilot_sure))
+					(< (abs (unit-near (- way (if mech (- (get :aim unit) (get :spin unit)) (get :aim unit))))) (if mech +pilot_cone +pilot_turret))))
 			(def unit :look_at (+ now +pilot_look))
 			(defq eye (. unit :eye))
 			(when ((get :sight this) eye (doubles px py pz))
@@ -224,11 +228,10 @@
 				(defq me this tells (if mech (get :squad unit) :all))
 				(if tells (. units :each (# (and (nql %0 unit) (get :gait %0) (or (and (eql tells :all) (< (+ (abs (- (get :x %0) (get :x unit))) (abs (- (get :z %0) (get :z unit)))) +pilot_calls)) (eql tells (get :squad %0)))
 					(. me :told %0 px pz now :t)))))))
-		;its beam held on it, and red; a route it had let go of as it first
-		;sees it
+		;its beam its colour; a route it had let go of as it first sees it
 		(defq sure (< (- now seen_at) +pilot_sure))
 		(and sure (not (get :was_sure unit)) (def unit :way_asked :nil :route '() :think_at +double_0))
-		(def unit :was_sure sure :lit (if sure +float_1 +float_0) :lock (and mech sure way)))
+		(def unit :was_sure sure :lit (if sure +float_1 +float_0)))
 
 	(defmethod :sure? (unit now)
 		; (. pilots :sure? unit now) -> :t | :nil

@@ -122,7 +122,7 @@
 	(def this :kind kind :made made :x x :z z :yaw yaw :aim yaw :pitch +double_0 :speed +double_0 :gone +double_0 :round +double_0
 		:rig (Rig (first made)) :gait (if (eql kind :mech) (Gait (third made) (elem-get made 4) +unit_lift (elem-get made 3)))
 		:hash (n2f b) :paint paint :life tough :tough tough :hurt +float_0 :from :nil :to :nil :lit +float_0
-		:spin (* b +double_2pi) :hidden :t :y +double_0 :lock :nil :design design :squad squad :world world
+		:spin (* b +double_2pi) :hidden :t :y +double_0 :design design :squad squad :world world
 		:thing (defq thing (. world :add :unit (doubles x +double_0 z)
 			(list (doubles +double_0 +double_0 +double_0) :nil (list :sphere (elem-get *unit_wide* design)))
 			:type (if squad +unit_type_squad +unit_type_machine) :mask -1 :mass (elem-get *unit_heavy* design) :rate +unit_shove :bounce +double_0))
@@ -140,12 +140,12 @@
 		;it goes on by dt as its pilot says: how fast, a share of its most,
 		;which way it would go and which way and how high it would aim, each
 		;no quicker than a machine of its kind can, a mech's body no further
-		;round than it turns on its legs, its beacon turning, or held toward
-		;its :lock; a foot of a mech's that came down, (. gait :step). It is
+		;round than it turns on its legs, its beacon always turning; a foot of
+		;a mech's that came down, (. gait :step). It is
 		;posed where its world has it, and its velocity is that world's, which
 		;moves it, (. units :meet). One hidden, far off or out of the view, is
 		;not posed nor drawn, its feet set down afresh as it is seen again
-		(raise :yaw :aim :pitch :speed :gone :round :rig :gait :made :spin :lock :world :thing)
+		(raise :yaw :aim :pitch :speed :gone :round :rig :gait :made :spin :world :thing)
 		(defq was yaw)
 		(bind '(fast quick turn swing) (last made))
 		(defq off (unit-near (- to_yaw yaw)) want (* want fast (max +double_0 (cos (min +double_hpi (abs (* off +double_2)))))))
@@ -165,7 +165,7 @@
 			pitch (+ pitch (max (neg (* swing dt)) (min (* swing dt) (- to_pitch pitch))))
 			speed (if (> want speed) (min want (+ speed (* quick dt))) (max want (- speed (* quick +double_2 dt))))
 			round (+ round (unit-near (- yaw was)))
-			spin (if lock (unit-toward spin (- aim lock) (* +unit_spin dt)) (unit-near (- spin (* +unit_spin dt)))))
+			spin (unit-near (- spin (* +unit_spin dt))))
 		(nums-scale (doubles (sin yaw) +double_0 (neg (cos yaw))) speed (. (. world :mover) :velocity thing))
 		(def this :x x :z z :y (ground x z))
 		(lower :spin :yaw :aim :pitch :speed :gone :round)

@@ -11,8 +11,9 @@
 ; reversed: a change to the one is made to the other.
 ;
 ; The pixel shader is the app's: it reads place, facing, local, the
-; corner of the mesh, fade, 1 new to 0 gone, shade, a number of the
-; piece's own from 0 to 1, and form, 0 a shard, 1 a streak, 2 a speck.
+; corner of the mesh, a shard's made exact, fade, 1 new to 0 gone,
+; shade, a number of the piece's own from 0 to 1, and form, 0 a shard, 1
+; a streak, 2 a speck.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;how the world is seen, the eye and its right and up, gravity, and how
@@ -48,8 +49,13 @@
 	(defq wide (max (:y more) (* (length to) pixel pixels)))
 	(cond
 		((< shape 0.5)
-			(defq turn (* (:x more) age) c (cos turn) s (sin turn))
-			(setq place (+ at (* (turned corner axis c s) (:y more))) facing (turned normal axis c s)))
+			;its corners a unit from its middle and a third of a turn apart,
+			;made here, the mesh's corner saying only which, so the edge its
+			;pixel shader finds, (shard-edge), is of the triangle drawn
+			(defq turn (* (:x more) age) c (cos turn) s (sin turn)
+				tip (if (> (:y corner) 0.0) (vec3 0.0 1.0 0.0)
+					(vec3 (if (> (:x corner) 0.0) "0.8660254" "-0.8660254") -0.5 0.0)))
+			(setq local tip place (+ at (* (turned tip axis c s) (:y more))) facing (turned normal axis c s)))
 		((< shape 1.5)
 			;square to the line from the eye and its way now
 			(defq way (normalize (+ vel (* gravity age))) square (cross to way))

@@ -9,10 +9,12 @@
 ; pair of lasers on its turret. Only a brawler's missiles harm the city.
 ;
 ; One fires only as it sees the player and its guns are on it, a moment
-; after it first does, so its beam gone red is a warning, and aims to be
-; seen: most of its shots go close by in front, at a place on the line
-; straight out from the player's view, and only a few at the player. Its
-; barrel is turned to that place first, so a shot goes where it points.
+; after it first does, so its beam gone the colour of its paint is a
+; warning, and aims to be seen: most of its shots go close by in front,
+; at a place on the line straight out from the player's eye the way it
+; looks, its pitch too, so they cross its view from every side, and only
+; a few at the player. Its barrel is turned to that place first, so a
+; shot goes where it points.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./units.inc")
@@ -41,6 +43,10 @@
 		'(((:arm_l 0.0 -0.02 -1.7) (:arm_r 0.0 -0.02 -1.7)) ((:arm_l 0.0 0.17 -2.75) (:arm_r 0.0 0.17 -2.75) (:arm_l 0.0 -0.2 -2.75) (:arm_r 0.0 -0.2 -2.75))
 			((:arm_l 0.0 -1.75 -3.4) (:arm_r 0.0 -1.75 -3.4)) ((:gun -1.75 0.0 -3.9) (:gun 1.75 0.0 -3.9))))
 	*gun_racks* (list :nil (defq rack (list :rack (const (doubles +double_0 (n2d 0.4) (n2d -1.1))))) rack :nil)
+	;does each arm fire its two barrels together, two bolts side by side,
+	;the arms in turn: the walker's, its muzzles the upper of each arm then
+	;the lower
+	*gun_pairs* '(:nil :t :nil :nil)
 	;how long after it first sees the player one fires, how long after a
 	;look found it it still does, how near its aim must be, and no missile
 	;any nearer than this
@@ -51,26 +57,30 @@
 	;one that is hidden, not posed, fires from this far ahead of its eye
 	+gun_ahead +double_3
 	;how many of its bolts, and of its missiles, are aimed to hit, how
-	;close by the rest go at least, how far out ahead of the player and
-	;how much more, most near the least, and how far down a missile that
-	;is to miss; and how far in, for each metre, the barrels of a pair are
-	;set to meet
-	+gun_true (n2d 0.05) +gun_true_missile (n2d 0.1) +gun_close (n2d 3.8) +gun_wide (n2d 7) +gun_first +double_4 +gun_more +double_10 +gun_short +double_-7 +gun_meet (n2d 0.03))
+	;close by the rest go at least, how far out along the player's view
+	;and how much more, most near the least, how far about that line at
+	;most, and how far down a missile that is to miss; and how far in, for
+	;each metre, the barrels of a pair are set to meet
+	+gun_true (n2d 0.05) +gun_true_missile (n2d 0.1) +gun_close (n2d 2.5) +gun_wide +double_4 +gun_first +double_4 +gun_more +double_4
+	+gun_wander +double_1 +gun_short +double_-7 +gun_meet (n2d 0.03))
 
-(defun gun-wide (unit from at faces &optional blast)
-	; (gun-wide unit from at faces [blast]) -> doubles
-	;how far off the player, at a place and facing so, one fires from a
-	;place: now and then at it, or wide of that by as much as its design
-	;may be. Most are to be seen, not felt, at somewhere on the line
-	;straight out from the player's view, so a bolt streaks across it;
-	;a missile, its blast reaching so far, lands on it, just too far off to
-	;harm it. One on or near that line itself, ahead or behind, would hit
-	;each time: its bolt goes to the side, enough to pass clear
+(defun gun-wide (unit from at way &optional blast)
+	; (gun-wide unit from at way [blast]) -> doubles
+	;how far off the player, its eye at a place and looking along a way,
+	;one fires from a place: now and then at it, or wide of that by as
+	;much as its design may be. Most are to be seen, not felt, at
+	;somewhere close on the line straight out from the player's eye, a
+	;little about it, so a bolt streaks across its view; a missile, its
+	;blast reaching so far, lands on the ground that way, just too far off
+	;to harm it. One on or near that line itself, ahead or behind, would
+	;hit each time: its bolt goes to the side, enough to pass clear
 	(cond
 		((< (rnd-unit) (if blast +gun_true_missile +gun_true))
 			(nums-scale (rnd-way) (* (vec-dist from at) (last (elem-get *gun_bolts* (get :design unit))) (rnd-unit))))
 		(:t (defq out (if blast (* blast (rnd-between (const (n2d 1.15)) (const (n2d 1.7)))) (+ +gun_first (* +gun_more (defq r (rnd-unit)) r)))
-				ahead (doubles (* out (sin faces)) +double_0 (neg (* out (cos faces))))
+				on_flat (vec-norm (doubles (first way) +double_0 (third way)))
+				ahead (if blast (nums-scale on_flat out)
+					(nums-add (nums-scale way out) (nums-scale (rnd-way) (* +gun_wander (rnd-unit)))))
 				;on the flat, the way it would go, and how far that passes by
 				dx (- (+ (first at) (first ahead)) (first from)) dz (- (+ (third at) (third ahead)) (third from)) flat (max +double_1 (sqrt (+ (* dx dx) (* dz dz))))
 				rx (- (first at) (first from)) rz (- (third at) (third from)) by (/ (- (* dx rz) (* dz rx)) flat) along (max +double_1 (/ (+ (* dx rx) (* dz rz)) flat)))
@@ -80,7 +90,7 @@
 					;the mark is beyond the player
 					(defq clear (- (rnd-between +gun_close +gun_wide) (abs by))
 						aside (if (> clear +double_0) (* clear (max +double_1 (/ flat along)) (if (> by +double_0) +double_1 +double_-1)) +double_0))
-					(nums-add ahead (doubles (* (/ dz flat) aside) (rnd-between +double_1 +double_4) (* (/ (neg dx) flat) aside))))))))
+					(nums-add ahead (doubles (* (/ dz flat) aside) +double_0 (* (/ (neg dx) flat) aside))))))))
 
 (defun gun-next (unit)
 	; (gun-next unit) -> :bolt | :missile
@@ -89,13 +99,16 @@
 	(defq missile (elem-get *gun_missiles* (get :design unit)))
 	(if (and missile (>= (ifn (get :gun_count unit) 0) (first missile)) (> (get :far unit) +gun_near)) :missile :bolt))
 
-(defun gun-axis (unit what)
-	; (gun-axis unit what) -> (from way)
+(defun gun-axis (unit what &optional lower)
+	; (gun-axis unit what [lower]) -> (from way)
 	;where a machine's next bolt, or missile, comes from, and the way that
 	;barrel points, as it is posed; or one not posed from its eye, the way
-	;it aims
+	;it aims. Of one whose arms fire their barrels together, (*gun_pairs*),
+	;the next arm's upper barrel, or with lower its lower
 	(defq rig (get :rig unit) ways (elem-get *gun_muzzles* (get :design unit)) aim (get :aim unit) tilt (get :pitch unit)
-		muzzle (if (eql what :missile) (elem-get *gun_racks* (get :design unit)) (elem-get ways (% (ifn (get :gun_next unit) 0) (length ways)))))
+		arms (if (elem-get *gun_pairs* (get :design unit)) (/ (length ways) 2) (length ways))
+		muzzle (if (eql what :missile) (elem-get *gun_racks* (get :design unit))
+			(elem-get ways (+ (% (ifn (get :gun_next unit) 0) arms) (if lower arms 0)))))
 	(cond
 		((or (get :hidden unit) (not (. rig :on? (first muzzle))))
 			(defq way (doubles (* (sin aim) (cos tilt)) (sin tilt) (neg (* (cos aim) (cos tilt)))))
@@ -103,19 +116,20 @@
 		(:t (defq from (. rig :place (first muzzle) (second muzzle)))
 			(list from (vec-norm (nums-sub from (. rig :place (first muzzle) (nums-add (second muzzle) (const (doubles +double_0 +double_0 +double_1))))))))))
 
-(defun gun-aim (unit at vel faces now pace pace_missile)
-	; (gun-aim unit at vel faces now pace pace_missile) -> :nil | (aim tilt)
+(defun gun-aim (unit at vel eye way now pace pace_missile)
+	; (gun-aim unit at vel eye way now pace pace_missile) -> :nil | (aim tilt)
 	;the way a machine that sees the player turns its body or its turret,
-	;and how high its guns, the player at a place, going so fast, facing so,
-	;its shots going at a pace: at where its next is to go, (gun-wide),
-	;picked a little before it fires and held for all of a burst, so the
-	;gun is seen to point where the bolt goes
+	;and how high its guns, the player at a place, going so fast, its eye
+	;at a place and looking along a way, its shots going at a pace: at
+	;where its next is to go, (gun-wide), a bolt's about its eye and a
+	;missile's by its feet, picked a little before it fires and held for
+	;all of a burst, so the gun is seen to point where the bolt goes
 	(defq seen (get :seen_at unit) what (gun-next unit))
 	(when (and seen (<= (- now seen) +gun_holds) (get :gun_at unit))
 		(defq from (first (gun-axis unit what)) missile (eql what :missile)
-			at (nums-add at (nums-scale vel (/ (vec-dist from at) (if missile pace_missile pace)))))
+			at (nums-add (if missile at eye) (nums-scale vel (/ (vec-dist from at) (if missile pace_missile pace)))))
 		(when (or (nql (get :gun_kind unit) what) (and (not (get :gun_laid unit)) (>= now (- (get :gun_at unit) +gun_lay))))
-			(def unit :gun_kind what :gun_laid :t :gun_off (gun-wide unit from at faces (if missile (third (elem-get *gun_missiles* (get :design unit)))))))
+			(def unit :gun_kind what :gun_laid :t :gun_off (gun-wide unit from at way (if missile (third (elem-get *gun_missiles* (get :design unit)))))))
 		(defq mark (nums-add at (get :gun_off unit)) dx (- (first mark) (first from)) dz (- (third mark) (third from))
 			aim (atan2 (- (first mark) (get :x unit)) (- (get :z unit) (third mark)))
 			tilt (atan2 (- (if missile (second at) (second mark)) (second from)) (max +double_1 (sqrt (+ (* dx dx) (* dz dz))))))
@@ -123,19 +137,27 @@
 		(list aim tilt)))
 
 (defun gun-shot (unit what)
-	; (gun-shot unit what) -> (from to)
-	;a shot of a machine's: where from and what it goes through, a missile
-	;its mark, a bolt straight out of its barrel, the barrels of a pair
-	;set a little in, to meet as far off as the mark
+	; (gun-shot unit what) -> ((from to) ...)
+	;the shots of a machine's that go together: where each is from and
+	;what it goes through, a missile its mark, a bolt straight out of its
+	;barrel, the barrels of a pair set a little in, to meet as far off as
+	;the mark; and of one whose arms fire their barrels together, the lower
+	;barrel's bolt beside the upper's, the same way
 	(bind '(from way) (gun-axis unit what))
 	(defq mark (get :gun_mark unit))
 	(cond
-		((eql what :missile) (list from mark))
-		(:t (def unit :gun_next (inc (ifn (get :gun_next unit) 0)))
-			(defq aim (get :aim unit) right (doubles (cos aim) +double_0 (sin aim))
+		((eql what :missile) (list (list from mark)))
+		(:t (defq aim (get :aim unit) right (doubles (cos aim) +double_0 (sin aim))
 				far (vec-dist from mark) most (* far +gun_meet)
-				side (max (neg most) (min most (nums-dot right (nums-sub from (doubles (get :x unit) +double_0 (get :z unit)))))))
-			(list from (nums-sub (nums-add from (nums-scale way far)) (nums-scale right side))))))
+				side (max (neg most) (min most (nums-dot right (nums-sub from (doubles (get :x unit) +double_0 (get :z unit))))))
+				to (nums-sub (nums-add from (nums-scale way far)) (nums-scale right side))
+				out (list (list from to)))
+			;not of one fired from its eye, not posed, the barrels in one place
+			(and (elem-get *gun_pairs* (get :design unit))
+				(> (vec-dist (defq lower (first (gun-axis unit what :t))) from) +double_1/10)
+				(push out (list lower (nums-add lower (nums-sub to from)))))
+			(def unit :gun_next (inc (ifn (get :gun_next unit) 0)))
+			out)))
 
 (defun gun-breaks (unit)
 	; (gun-breaks unit) -> :t | :nil
@@ -168,5 +190,5 @@
 			:bolt)))
 
 ;module
-(export-symbols '(*gun_bolts* *gun_widths* *gun_missiles* *gun_muzzles* *gun_racks* *gun_breaks* gun-axis gun-aim gun-shot gun-breaks gun-due))
+(export-symbols '(*gun_bolts* *gun_widths* *gun_missiles* *gun_muzzles* *gun_racks* *gun_breaks* *gun_pairs* gun-axis gun-aim gun-shot gun-breaks gun-due))
 (env-pop)

@@ -413,24 +413,27 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   far off to hear.
 
 * Their pilots, `pilot.inc`. A mech sees by its beacon, a beam that turns on it
-  and lights what it sweeps over, amber as it looks and red once it has you,
-  `lib/gpu/shaders/beacon.shader`: a scout to 160 m, a walker to 320, a brawler
-  to 640, with nothing between. A tank sees what its turret faces. Each hears
-  what goes off near enough, a scout tells its squad and a tank the mechs about,
-  and what it last knew lasts 30 s. With that it goes there, round what stands,
-  its way found by a farm of its own, `ways.inc`, `way_child.lisp`, over a graph
-  of the city's ground with the buildings broken by then taken out; seeing you,
-  it goes round you at the distance its kind fights at. So there is always a
-  fight, three squads, two walkers, a brawler and three tanks are kept on their
-  way to you, `(. pilots :hunt)`. Tanks keep to the middle of the roads: round
-  the outer ones till one has a clue, then in by the roads, round the blocks
-  about you as it fires, and back out once it has lost you.
+  and lights what it sweeps over, amber as it looks and the colour of its paint
+  once it has you, `lib/gpu/shaders/beacon.shader`: a scout to 160 m, a walker
+  to 320, a brawler to 640, with nothing between. The beam turns on once it has
+  you, and while it is sure of you, 1.5 s from when it last saw you, it sees you
+  wherever the beam points, so the beams of many are never all on you, lighting
+  all about. A tank sees what its turret faces. Each hears what goes off near
+  enough, a scout tells its squad and a tank the mechs about, and what it last
+  knew lasts 30 s. With that it goes there, round what stands, its way found by
+  a farm of its own, `ways.inc`, `way_child.lisp`, over a graph of the city's
+  ground with the buildings broken by then taken out; seeing you, it goes round
+  you at the distance its kind fights at. So there is always a fight, three
+  squads, two walkers, a brawler and three tanks are kept on their way to you,
+  `(. pilots :hunt)`. Tanks keep to the middle of the roads: round the outer
+  ones till one has a clue, then in by the roads, round the blocks about you as
+  it fires, and back out once it has lost you.
 
 * Their guns, `guns.inc`. One fires only as it sees you and its guns are on you,
-  0.7 s after it first does, so a beam gone red is a warning. A scout fires
-  single light bolts, two thirds as hard as yours; a walker bursts of 3 as hard
-  as yours and a missile half as hard; a brawler bursts of 6 and missiles as
-  hard as yours; a tank two at a time. A missile comes for every eight bolts.
+  0.7 s after it first does, so a beam gone its colour is a warning. A scout
+  fires single light bolts, two thirds as hard as yours; a walker bursts of 3 as
+  hard as yours and a missile half as hard; a brawler bursts of 6 and missiles
+  as hard as yours; a tank two at a time. A missile comes for every eight bolts.
   Bolts are red, as thick as the barrel they come from, missiles green, each
   white hot at its leading tip, and a bolt is heard from where it is fired, one
   of the two shots Trench's turrets have had at random, never the walker's own.

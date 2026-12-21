@@ -62,8 +62,11 @@
 	(map (lambda (v) (list (n2d (first v)) (n2d (second v)) (n2d (third v)) (n2d (elem-get v 13))))
 		(partition out tp_out_floats)))
 
+;how near two places are to be the same
+(defq +tp_near (n2d 0.001))
+
 (defun tp-near? (a b)
-	(every (# (< (abs (- %0 %1)) (const (n2d 0.001)))) a b))
+	(every (# (< (abs (- %0 %1)) +tp_near)) a b))
 
 ;a shard, thrown at 2 a second along x from 1 2 3, spinning about z a
 ;quarter turn a second, twice its size: a second on, its top corner, 0 1
@@ -94,9 +97,27 @@
 
 ;a streak flying away from the eye down z, its tail as long as long by how
 ;much is left of it
-(defq tp_tails (filter (# (< (abs (- (third %0) +double_-2)) (const (n2d 0.001))))
+(defq tp_tails (filter (# (< (abs (- (third %0) +double_-2)) +tp_near))
 	(tp-place tp_streak
 		(particle-piece (doubles +double_0 +double_0 +double_-2) (doubles +double_0 +double_0 +double_-1)
 			(doubles +double_0 +double_0 +double_1) +double_0 +double_1/2 +double_0)
 		(list (list 'seconds +double_1) (list 'long +double_2) (list 'eye (doubles +double_0 +double_0 +double_0))))))
 (assert-true "a streak's tail a long behind, by its fade" (nempty? tp_tails))
+
+;a shard's edge, (shard-edge) of lib/gpu/shaders/spark.shader, by the
+;native code: its corners a unit from its middle, rounded by 0 to 0.5
+(defq tp_sparks (shader-load "lib/gpu/shaders/spark.shader")
+	tp_edge (shader-vp-func tp_sparks 'shard-edge) tp_cover (shader-vp-func tp_sparks 'shard-cover))
+(defun tp-edge (x y rounded)
+	(tp_edge (doubles (n2d x) (n2d y)) (n2d rounded)))
+(assert-true "its middle well inside" (< (tp-edge 0.0 0.0 0.0) (const (n2d -0.49))))
+(assert-true "a corner on the edge, not rounded" (< (abs (tp-edge 0.0 1.0 0.0)) +tp_near))
+(assert-true "a side half a unit from the middle" (< (abs (tp-edge 0.0 -0.5 0.15)) +tp_near))
+(assert-true "a corner cut off when rounded" (> (tp-edge 0.0 0.9 0.15) +double_0))
+(assert-true "a disc when as rounded as may be" (and (< (abs (tp-edge 0.5 0.0 0.5)) +tp_near)
+	(< (abs (tp-edge 0.0 0.5 0.5)) +tp_near) (< (abs (tp-edge -0.3536 -0.3536 0.5)) +tp_near)))
+(assert-true "all there inside, none outside, a hard edge"
+	(and (= (tp_cover (doubles +double_0 +double_0) (const (n2d 0.15)) +double_0) +double_1)
+		(= (tp_cover (doubles +double_0 (const (n2d 0.9))) (const (n2d 0.15)) +double_0) +double_0)))
+(assert-true "a soft edge part there"
+	(< +double_0 (tp_cover (doubles +double_0 (const (n2d -0.46))) +double_0 +double_1/10) +double_1))

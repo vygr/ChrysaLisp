@@ -579,7 +579,8 @@ lets them go.
 
 * Three shapes, each a mesh for `(. render :mesh id mesh +particle_vertex)`:
   `(particle-shard-mesh)`, a thin triangle tumbling about its axis, its
-  size its scale; `(particle-streak-mesh)`, a box drawn out along its way,
+  size its scale, its three corners made exact by the vertex shader, a
+  unit from its middle and a third of a turn apart; `(particle-streak-mesh)`, a box drawn out along its way,
   square to the line from the eye, its size its width, `long` long and
   shorter as it fades; `(particle-speck-mesh)`, a square facing the eye,
   along `right` and `up`, its size its half width. A streak's or speck's
@@ -591,6 +592,16 @@ lets them go.
   the varyings `place`, `facing`, `local`, the corner of the mesh, `fade`, 1
   new to 0 gone, `shade`, the piece's own from 0 to 1, and `form`, 0 a
   shard, 1 a streak, 2 a speck.
+
+* A shard's edge, `lib/gpu/shaders/spark.shader`: `(shard-edge p
+  rounded)`, how far `local` is outside the triangle with its corners
+  rounded, 0 none to 0.5 its in circle, a disc; `(shard-cover p rounded
+  soft)`, the alpha of its pixel, 1 inside and 0 outside, thrown away, and
+  going from 1 to 0 over `soft` of the edge. So one shard of two triangles
+  is any shape from a triangle to a soft disc. Armour's `spark_lit.shader`
+  and Trench's `debris_lit.shader` take `rounded`, 0.3, and `soft`, 0, as
+  inputs, each draw its own if it gives them. A soft edge writes depth, so
+  over another shard it may show a fringe by the order they are drawn.
 
 Trench's debris is its shards and sparks, lit as its metal and glowing as
 its bolts, 1000 pieces two draws where they were 1000; Space's grains are
