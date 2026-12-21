@@ -381,6 +381,7 @@
 					((and (str? form) (not (sym? form))) (push vs (list :float :lit (sh-decimal form))))
 					((sym? form)
 						(unless (defq e (sh-find form)) (sh-err "unknown name" form))
+						(unless (second e) (sh-err "an if or progn each way of which leaves gives no value" form))
 						(and const_only (nql (third e) :const)
 							(sh-err "not a constant" form))
 						(push vs (case (third e)
@@ -396,6 +397,8 @@
 					((eql op 'neg)
 						(unless (= (length form) 2) (sh-err "wrong number of args" form))
 						(push stack (list :expr (list '- (second form)))))
+					((find op '(if progn cond when))
+						(sh-err "an if or progn gives a value only in the body of a function" form))
 					((defq f (sh-func op))
 						(if const_only (sh-err "not a constant" form))
 						;the args are done first, in order, the first is put on last
@@ -420,6 +423,100 @@
 	(if (or (empty? args) (odd? (length args)))
 		(sh-err "wrong number of args" form))
 	(partition args 2))
+
+(defun sh-tails (form head &optional strict)
+	; (sh-tails form head [strict]) -> form
+	;the last form of what gives a value is that value, as in Lisp, and so
+	;for the last form of each arm of an if that is last, and of a progn
+	;that is last: each such form made the statement (head ... form), a
+	;(return form) or a (setq name form). An arm can be an if again. Each
+	;form that is to be looked at is a place, a list and where in it, on a
+	;list of those still to do. strict, every way through must give a
+	;value or leave: an if with no else, an empty progn, a when, a for or
+	;a statement that sets something, last, is refused
+	(defq top (list form) todo (list (list top 0)))
+	(while (defq spot (pop todo))
+		(bind '(held idx) spot)
+		(defq form (elem-get held idx))
+		(cond
+			((nand (list? form) (nempty? form))
+				(elem-set held idx (cat head (list form))))
+			((eql (first form) 'if)
+				(cond
+					((and strict (/= (length form) 4))
+						(sh-err "an if that gives a value has an else" form))
+					((<= 3 (length form) 4)
+						(elem-set held idx (defq arms (cat form)))
+						(each! (lambda (&ignore) (push todo (list arms (!)))) (list arms) 2))))
+			((eql (first form) 'progn)
+				(cond
+					((> (length form) 1)
+						(elem-set held idx (defq arms (cat form)))
+						(push todo (list arms (dec (length arms)))))
+					(strict (sh-err "an empty progn gives no value" form))))
+			((find (first form) '(break return)))
+			((find (first form) '(defq setq when for elem-set))
+				(if strict (sh-err "gives no value" form)))
+			((elem-set held idx (cat head (list form))))))
+	(first top))
+
+(defun sh-tail (form)
+	;the last form of a function is its value, as in Lisp, so if it is not
+	;a statement it is returned. The back ends still see a return, they are
+	;statement languages
+	(sh-tails form '(return)))
+
+(defun sh-zero (type)
+	;a value of a type to start a local at, a vector of one 0.0
+	(case type
+		(:int (list :int :lit 0))
+		(:bool (list :bool :lit :nil))
+		(:float (list :float :lit "0.0"))
+		(:t (list type :op (elem-get *sh_ctors* (- (shader-dim type) 2)) (list (list :float :lit "0.0"))))))
+
+(defun sh-lift (form out)
+	; (sh-lift form out) -> :nil | (form ...)
+	;an if or a progn in an expr of a statement gives its value there, as
+	;in Lisp, a cond too, made ifs. The statement is made statements that
+	;do the same: that form first, its value put in a local, then the
+	;statement with the local where the form was. The local is new, a name
+	;no source can have, given its type by the first value put in it,
+	;(sh-stmt), and its defq is onto out now, before them. A (return form)
+	;or a (setq name form) is the form, each of its values returned or set
+	;as it comes, no local. A defq or a setq of more than one pair is made
+	;one of each first, as a later pair can use an earlier. Each expr is
+	;looked through, the first such form in the order they are worked out
+	;taken: the others are taken as the statements are done in turn.
+	;:nil if there is none
+	(when (and (list? form) (nempty? form))
+		(defq op (first form) n (length form) todo (list) found :nil)
+		(cond
+			((find op '(defq setq)) (each! (lambda (&ignore) (if (even? (!)) (push todo (list form (!))))) (list form) -1 2))
+			((find op '(if when return)) (if (> n 1) (push todo (list form 1))))
+			((eql op 'elem-set) (if (= n 4) (push todo (list form 3) (list form 2)))))
+		(while (and (not found) (defq spot (pop todo)))
+			(bind '(held idx) spot)
+			(and (list? (defq e (elem-get held idx))) (nempty? e) (sym? (defq head (first e)))
+				(cond
+					((find head '(if progn cond)) (setq found spot))
+					((find head '(when for defq setq break return elem-set))
+						(sh-err "gives no value" e))
+					((each! (lambda (&ignore) (push todo (list e (!)))) (list e) -1 1)))))
+		(when found
+			(bind '(held idx) found)
+			(defq e (elem-get held idx))
+			(cond
+				((and (find op '(defq setq)) (> n 3))
+					(map (# (list op (first %0) (second %0))) (partition (rest form) 2)))
+				((and (eql held form) (eql op 'return))
+					(list (sh-tails e '(return) :t)))
+				((and (eql held form) (eql op 'setq) (sym? (second form)))
+					(list (sh-tails e (list 'setq (second form)) :t)))
+				(:t (defq name (sym (cat "_v" (str (++ lifts)))) node (list :defq name :nil))
+					(push syms (list name :nil :local node))
+					(push out node)
+					(elem-set held idx name)
+					(list (sh-tails e (list 'setq name) :t) form))))))
 
 (defun sh-stmt (form out frames)
 	;a statement, checked and typed, onto out. One that has blocks in it
@@ -447,6 +544,13 @@
 					(unless (find (third v) '(:local :param :varying))
 						(sh-err "can only set a local, a parameter or a varying" form))
 					(if (eql (third v) :varying) (setq sets_varying :t))
+					;a local made for a value, (sh-lift), takes the type of the
+					;first put in it, its defq given a value of that type
+					(unless (second v)
+						(unless (find (first e) '(:float :int :bool :vec2 :vec3 :vec4))
+							(sh-err "an if or progn gives a number, a bool or a vector" form))
+						(elem-set v 1 (first e))
+						(elem-set (elem-get v 3) 2 (sh-zero (first e))))
 					(cond
 						(idxs
 							(setq idxs (sh-swizzle idxs (second v) form))
@@ -513,6 +617,10 @@
 	(while (nempty? frames)
 		(bind '(forms i out mark made) (defq frame (last frames)))
 		(cond
+			((and (< i (length forms)) (defq lifted (sh-lift (elem-get forms i) out)))
+				;its next statement had a form in it that gives a value,
+				;the statements that do the same in its place
+				(elem-set frame 0 (cat (slice forms 0 i) lifted (slice forms (inc i) -1))))
 			((< i (length forms))
 				;its next statement, which may leave a block on frames
 				(elem-set frame 1 (inc i))
@@ -535,32 +643,6 @@
 						(setq syms (slice syms 0 was))
 						(push into (list :for name start end out)))))))
 	result)
-
-(defun sh-tail (form)
-	;the last form of a function is its value, as in Lisp, so if it is not
-	;a statement it is returned. And so for the last form of each arm of an
-	;if that is last, and of a progn that is last. The back ends still see
-	;a return, they are statement languages.
-	;An arm can be an if again. Each form that is to be looked at is a
-	;place, a list and where in it, on a list of those still to do
-	(defq top (list form) todo (list (list top 0)))
-	(while (defq spot (pop todo))
-		(bind '(held idx) spot)
-		(defq form (elem-get held idx))
-		(cond
-			((nand (list? form) (nempty? form))
-				(elem-set held idx (list 'return form)))
-			((eql (first form) 'if)
-				(when (<= 3 (length form) 4)
-					(elem-set held idx (defq arms (cat form)))
-					(each! (lambda (&ignore) (push todo (list arms (!)))) (list arms) 2)))
-			((eql (first form) 'progn)
-				(when (> (length form) 1)
-					(elem-set held idx (defq arms (cat form)))
-					(push todo (list arms (dec (length arms))))))
-			((find (first form) '(defq setq when for break return elem-set)))
-			((elem-set held idx (list 'return form)))))
-	(first top))
 
 (defun sh-cond-if (form)
 	;a cond as ifs: the first test's forms a progn, else an if of the next,
@@ -714,7 +796,7 @@
 	;and globals are :lazy. (shader-full) reads the rest when it is wanted.
 	(defq syms (list) funcs (list) inputs (list) consts (list) globals (list)
 		attrs (list) instances (list) varyings (list) textures (list) mips 0 seen :nil reversed :nil buffers (list) sets_varying :nil
-		const_only :nil ret_type :nil loop_depth 0)
+		const_only :nil ret_type :nil loop_depth 0 lifts 0)
 	(each (lambda (form)
 			(unless (and (list? form) (nempty? form)) (sh-err "not a declaration" form))
 			(defq op (first form) n (dec (length form)) name (second form))

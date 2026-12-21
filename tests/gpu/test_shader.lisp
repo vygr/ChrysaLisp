@@ -161,6 +161,36 @@
 (assert-error "a when is no value" (sh-main "(when (> (:x frag) 1.0) (vec4 1.0))") {Shader, unknown statement !})
 (assert-error "a loop is no value" (sh-main "(for (i 0 4) (vec4 1.0))") {Shader, unknown statement !})
 
+;an if, a cond or a progn gives its value anywhere an expr goes, as in Lisp
+(assert-list-eq "a setq of an if is the if setting it"
+	(last (sh-main "(defq a 0.0)" "(if (> (:x frag) 1.0) (setq a 1.0) (setq a 2.0))" "(vec4 a)"))
+	(last (sh-main "(defq a 0.0)" "(setq a (if (> (:x frag) 1.0) 1.0 2.0))" "(vec4 a)")))
+(assert-list-eq "a return of an if is the if returning"
+	(last (sh-main "(if (> (:x frag) 1.0) (return (vec4 1.0)) (return (vec4 0.0)))"))
+	(last (sh-main "(return (if (> (:x frag) 1.0) (vec4 1.0) (vec4 0.0)))")))
+(defq sh_lifted (sh-main
+		"(defq x (:x frag) a (+ 1.0 (if (> x 1.0) 10.0 20.0)))"
+		"(defq b (if (> x 1.0) (progn (defq t (* x 2.0)) (+ t 1.0)) (cond ((> x 0.25) 3.0) (:t 4.0))))"
+		"(defq n (if (> x 2.0) (if (> x 3.0) 3 2) 1) c (* (float n) 2.0))"
+		"(vec4 a b (if (if (> x 1.0) (> a 0.0) (< a 0.0)) c -1.0) (min (if (> x 1.0) x 0.0) (if (< x 3.0) 5.0 x)))")
+	sh_lifted2 (sh-src
+		"(defun twice :float (:float a) (* 2.0 (if (> a 1.5) a 0.5)))"
+		"(defun main :vec4 (:vec2 frag)"
+		"(defq x (:x frag) on (if (> x 1.0) :t (< x 0.0)) v (if on (vec2 1.0 2.0) (vec2 3.0 4.0)))"
+		"(for (i 0 4) (setq v (+ v (if (= i 2) (vec2 10.0) (vec2 0.0)))))"
+		"(vec4 v (twice (if on 1.0 2.0)) (if on 1.0 0.0)))"))
+(assert-pixel "ifs, a cond and a progn as values" '(21.0 3.0 -1.0 0.0) sh_lifted)
+(assert-pixel "and the other ways" '(11.0 8.0 6.0 3.5) sh_lifted :nil 3 0)
+(assert-pixel "ints, bools, vectors, a loop and a function's args" '(13.0 14.0 4.0 0.0) sh_lifted2)
+(assert-pixel "and the other ways" '(11.0 12.0 1.0 1.0) sh_lifted2 :nil 3 0)
+(assert-error "an if with one arm gives no value" (sh-main "(defq a (if (> (:x frag) 1.0) 1.0))" "(vec4 a)") {Shader, an if that gives a value has an else !})
+(assert-error "a when gives no value" (sh-main "(defq a (+ 1.0 (when (> (:x frag) 1.0) 1.0)))" "(vec4 a)") {Shader, gives no value !})
+(assert-error "arms of two types" (sh-main "(defq a (if (> (:x frag) 1.0) 1.0 1))" "(vec4 a)") {Shader, wrong types !})
+(assert-error "every arm leaves" (sh-main "(defq a (if (> (:x frag) 1.0) (return (vec4 1.0)) (return (vec4 0.0))))" "(vec4 a)")
+	{Shader, an if or progn each way of which leaves gives no value !})
+(assert-error "an if in a constant" (sh-src "(defconst c (if :t 1.0 2.0))" "(defun main :vec4 (:vec2 frag) (vec4 c))")
+	{Shader, an if or progn gives a value only in the body of a function !})
+
 (report-header "GPU: shader language, what native code gives")
 
 ;scalars
@@ -522,6 +552,9 @@
 			"		(return (vec4 (clamp c 0.0 1.0) (mod total 2.0)))))"))
 	words (spvt-words module) insts (spvt-insts module))
 (assert-true "SPIR-V fragment stream" insts)
+(assert-true "SPIR-V of ifs as values" (spvt-insts (shader-spirv sh_lifted)))
+(assert-true "GLSL of ifs as values" (find "\tfloat _v1 = 0.0;" (split (shader-glsl sh_lifted) sh_lf)))
+(assert-true "MSL of ifs as values" (some (# (found? %0 "float _v1_ = 0.0;")) (split (shader-msl sh_lifted2) sh_lf)))
 (assert-list-eq "SPIR-V fragment ids" (map! (const !) '() 1 (elem-get words 3)) (spvt-ids insts))
 (assert-true "SPIR-V fragment entry point" (apply spvt-has? (cat (list insts 15 4 :nil) (spv-str "fragment_main"))))
 (assert-true "SPIR-V origin upper left" (spvt-has? insts 16 :nil 7))

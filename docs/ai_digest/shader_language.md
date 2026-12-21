@@ -219,6 +219,7 @@ raymarch, `sphere`, `box`, `rounded_cube` and `smin`, and noise, `hash`,
   `(setq (:xz p) (vec2 0.0 1.0))` set components of a vector.
 
 * `(if test then [else])`, `(when test body ...)` and `(progn body ...)`.
+  An `if` with an else, and a `progn`, are values too, below.
 
 * `(cond (test body ...) ... [(:t body ...)])`. The first clause whose test
   is true, its body run; a `:t` clause, which must be the last, if none is.
@@ -254,6 +255,35 @@ of the raymarch shader one has a `return` in it.
 Nothing else in a function is an expression on its own, a form that is not
 last has to be a statement. And the back ends still see a `return`, GLSL,
 MSL and SPIR-V are statement languages, the checker puts it there.
+
+### An if is a value anywhere
+
+As in Lisp, an `if` with an else, a `cond` with a `:t` clause, and a
+`progn` give a value wherever an expression goes: in a `defq` or a `setq`,
+an argument, the test of another `if`, a `return`, in a loop.
+
+```vdu
+(defq d (+ 1.0 (if (> x 1.0) 10.0 20.0)))
+(setq v (+ v (if (= i 2) (vec2 10.0) (vec2 0.0))))
+(defq n (if (> x 2.0) (if (> x 3.0) 3 2) 1))
+(defq b (if near (progn (defq t (* x 2.0)) (+ t 1.0))
+	(cond ((> x 0.25) 3.0) (:t 4.0))))
+```
+
+The value is the last form of each arm, as for a function's, and every arm
+gives one of the one type: an `if` with no else, a `when` and a `for` give
+none and are refused there. An arm may leave instead, by `return` or
+`break`, so long as one gives a value.
+
+The checker makes each such form a statement just before the one it is in,
+its value put in a local of its own, set in each arm, `_v1` and so on, a
+name no source can have; a `(setq name form)` or a `(return form)` sets or
+returns in each arm, with no local. So the back ends see only statements,
+as before, and a shader that has none of these is made just as it was.
+These forms are worked out before the rest of the expression they are in,
+which differs only for a function that sets a varying. They give a value
+only inside a function, not in a `defconst` or a `defglobal`, nor as a
+loop's bounds, which are constants.
 
 A name can only mean one thing. A local can not have the name of an input, a
 constant, a global, a function, a parameter, or another local that is in
