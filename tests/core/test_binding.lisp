@@ -109,3 +109,11 @@
 	'(((1 a) (2 b) (3 c)) ((4 d) (5 e) (6 f)) ((7 x) (8 y) (9 z))))
 (assert-list-eq "nested # a" '(((1 a) (2 b) (3 c)) ((4 d) (5 e) (6 f)) ((7 x) (8 y) (9 z))) out_a)
 (assert-list-eq "nested # b" '(1 a 2 b 3 c 4 d 5 e 6 f 7 x 8 y 9 z) out_b)
+
+; --- & skips a value there is: past the end of a short list an error,
+; in a function as at the top, where it read beyond the list
+(defun bind-skips (r) (bind '(& vel & spin) r) (list vel spin))
+(assert-list-eq "bind & skips" '(11 13) (bind-skips '(10 11 12 13)))
+(assert-eq "bind & past the end" :caught (catch (bind-skips '(10 11)) (progn :caught)))
+(assert-eq "bind & past the end again" :caught (catch (bind-skips '(10 11)) (progn :caught)))
+(assert-eq "bind & of none" :caught (catch (bind '(& a) '()) (progn :caught)))

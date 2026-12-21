@@ -22,9 +22,7 @@
 (enums +select 0
 	(enum main tip timer done level call))
 
-(defq +rate 250000 +folder (cat (get :home *env*) "voice_notes/") +max_notes 200
-	;the Join of each call of the mesh, past the notes
-	+event_join (+ +event_note 256) +max_calls 64
+(defq +rate 250000 +folder (cat (get :home *env*) "voice_notes/")
 	*note_files* (list) *selected* :nil
 	;what runs: :record or :play, the mailbox its source stops by, and when
 	;it started
@@ -298,7 +296,7 @@
 			((= id +event_leave) (call-leave))
 			((= id +event_mute) (if (call-in?) (call-mute (not (. *call* :find :muted)))))
 			((= id +event_headphones) (if (call-in?) (call-headphones (not (. *call* :find :headphones)))))
-			((<= +event_join id (+ +event_join +max_calls -1))
+			((within id +event_join)
 				(if (< (defq i (- id +event_join)) (length *call_list*))
 					(call-join (first (elem-get *call_list* i)))))
 			((= id +event_record) (unless *running_pipe* (record-start select)))
@@ -312,7 +310,7 @@
 			;recording of the call
 			((= id +event_play) (if (or (call-in?) (not *running_pipe*)) (play-start select)))
 			((= id +event_delete) (unless *running_pipe* (note-delete)))
-			((<= +event_note id (+ +event_note +max_notes -1))
+			((within id +event_note)
 				(when (and (not *running_pipe*) (< (defq i (- id +event_note)) (length *note_files*)))
 					(setq *selected* (elem-get *note_files* i))
 					(notes-refresh)))

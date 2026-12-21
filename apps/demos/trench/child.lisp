@@ -36,18 +36,18 @@
 	;as sent: how long its mesh is, a long, then its mesh, then a chunk's
 	;buildings
 	(defq verts (shader-verts-str (cond
-			((= k +fighter_job) (field-corners (field-load "apps/demos/trench/parts/fighter.shader") 48))
-			((>= k +rock_job) (make-rock (- k +rock_job)))
-			((= k +turret_job) (field-corners (field-load "apps/demos/trench/parts/turret_base.shader") 40))
-			((> k +turret_job) (field-corners (field-load "apps/demos/trench/parts/turret_head.shader") 40))
-			((= k +hub_job) (ring-hub))
-			((>= k +shaft_job) (ring-shaft (- k +shaft_job)))
+			((= k +part_fighter) (field-corners (field-load "apps/demos/trench/parts/fighter.shader") 48))
+			((within k +part_rock) (make-rock (- k +part_rock)))
+			((= k +part_turret_base) (field-corners (field-load "apps/demos/trench/parts/turret_base.shader") 40))
+			((= k +part_turret_head) (field-corners (field-load "apps/demos/trench/parts/turret_head.shader") 40))
+			((= k +part_hub) (ring-hub))
+			((within k +part_shaft) (ring-shaft (- k +part_shaft)))
 			((ring-chunk seed k)))))
 	(cat (char (length verts) +long_size) verts
-		(if (< k +shaft_job) (shader-verts-str (ring-buildings-mesh seed k '())) "")))
+		(if (< k +ring_chunks) (shader-verts-str (ring-buildings-mesh seed k '())) "")))
 
 (defun make-chunk (key mbox seed k)
-	(defq made (cache-made "trench" (if (< k +shaft_job) (cat "chunk " (str seed) " " (str k)) (cat "part " (str k)))
+	(defq made (cache-made "trench" (if (< k +ring_chunks) (cat "chunk " (str seed) " " (str k)) (cat "part " (str k)))
 			(cache-imports "apps/demos/trench/child.lisp") (# (chunk-made seed k)) +cache_kept)
 		reply (setf-> (str-alloc +chunk_reply_size)
 			(+job_reply_key key)

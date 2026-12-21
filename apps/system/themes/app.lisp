@@ -6,7 +6,7 @@
 ;of its symbols as it draws them. Press one and every window that is open
 ;is drawn in it, and it is what an app starts in from then on.
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum pick))
 
 ;some symbols to show a theme by, and a size that no toolbar uses, so a

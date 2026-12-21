@@ -44,8 +44,7 @@
 (enums +select 0
 	(enum main run tip timer picker))
 
-(enums +event 0
-	(enum close max min)
+(enums +event +event_size
 	(enum play pause start back on end live record trace join travels run rec_open rec_save scene timeline
 		snap_take snap_restore snap_drop))
 

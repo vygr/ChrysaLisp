@@ -874,6 +874,16 @@
 	;:nil if all are
 	(push (map! (lambda (%1) (list %1 :t)) (list %0) 0 -1 (list (const condn))) '(:nil :nil)))
 
+(defmacro within (%0 lo &optional hi)
+	; (within num group) -> :t | :nil
+	; (within num lo hi) -> :t | :nil
+	;is num one of a group of an (enums), from its _first to its _last, or
+	;of its run from lo to hi, both in, (<= lo num hi): its constants,
+	;whole numbers, put in as it expands, not looked up each time it runs
+	(if hi
+		(static-qq (<= ,(num (eval lo)) ,%0 ,(num (eval hi))))
+		(static-qq (<= ,(num (eval (sym (cat lo "_first")))) ,%0 ,(num (eval (sym (cat lo "_last"))))))))
+
 ;;;;;;;;;;;;;;;;;;;;
 ; sort and randomise
 ;;;;;;;;;;;;;;;;;;;;

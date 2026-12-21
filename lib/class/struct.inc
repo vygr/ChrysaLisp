@@ -164,41 +164,103 @@
 	(push values (num base))
 	(++ base size))
 
+(defun new-enum-end (field value)
+	;one end of a group, its first or last, as an enum's field
+	(defq field_name (sym (cat name "_" field)) field_value (get field_name (penv)))
+	(and field_value (nql field_value value) (throw "Enum redefined !" field_name))
+	(push syms field_name)
+	(push values (num value)))
+
+(defun new-enum-lines (lines)
+	;the lines of an (enums), each (enum field ...), (erange field count),
+	;count of them, its field the first, or (group name line ...), its
+	;lines' fields a run; a range and a group their first and last named
+	;name_field_first and name_field_last, so (within) asks of them: a
+	;list the stack, each group's end under its lines
+	(defq todo (reverse lines))
+	(while (defq line (pop todo))
+		(case (first line)
+			(enum (each! (lambda (field) (new-enum +byte_size)) (list line) 1))
+			(erange
+				(defq field (second line) from base)
+				(new-enum (eval (third line)))
+				(new-enum-end (cat field "_first") from)
+				(new-enum-end (cat field "_last") (dec base)))
+			(group
+				(push todo (list :end (second line) base))
+				(reach (# (push todo %0)) (slice line 2 -1)))
+			(:end
+				(new-enum-end (cat (second line) "_first") (third line))
+				(new-enum-end (cat (second line) "_last") (dec base))))))
+
 (defmacro enums (name base &rest lines)
-	; (enums name base [(enum field ...)] ...)
-	(defq syms (list) values (list) base (eval base))
-	(each (lambda (line)
-			(each! (lambda (field)
-					(case (first line)
-						(enum (new-enum +byte_size))))
-				(list line) 1)) lines)
+	; (enums name base [(enum field ...)] [(erange field count)]
+	;	[(group name line ...)] ...)
+	;one that starts where the set of its name ends, at its name_size, goes
+	;on with it: a library's or the system's set, an app's after it
+	(defq syms (list) values (list) base (eval base) start base)
+	(new-enum-lines lines)
 	(defq field_name (sym (cat name "_size")) field_value (get field_name (penv)))
-	(and field_value (nql field_value base) (throw "Enum redefined !" field_name))
+	(and field_value (nql field_value base) (nql field_value start) (throw "Enum redefined !" field_name))
 	(push syms field_name)
 	(push values (num base))
 	(static-qq (bind ',syms ',values)))
+
+(defmacro enum-bind (name fields seq)
+	; (enum-bind name (field ...) seq) -> val
+	;the fields of a record of an (enums) bound from seq, each to a var of
+	;its name, its slot its name_field: by whichever is the least work of
+	;a (bind) of seq, those between skipped by & and those after not bound,
+	;a (bind) of the (slice) from the first to the last, or an (elem-get)
+	;each, only of a seq that is a symbol, so read the once. Their costs,
+	;in tenths of a ns, measured on the M4 2026-12-21: a bind 80, 22 a
+	;skip, 30 a field; a slice 260, 20 a place of it, 30 a skip in it; an
+	;elem-get 140.
+	;(enum-bind +rock (vel radius) r) as (bind '(& vel & & radius &ignore) r)
+	(defq at (map (# (num (eval (sym (cat name "_" %0))))) fields)
+		lo (reduce min at) hi (reduce max at) k (length fields)
+		skips (- (inc hi) k) span (inc (- hi lo))
+		cost_bind (+ 80 (* 22 skips) (* 30 k)) cost_slice (+ 260 (* 20 span) (* 30 (- span k))) cost_get (* 140 k)
+		;the bind list of the slots from one to the last, each its field or &
+		pat-from (lambda (from)
+			(map! (lambda () (if (defq i (find (!) at)) (elem-get fields i) '&)) '() from (inc hi))))
+	(cond
+		((and (sym? seq) (<= cost_get cost_bind) (<= cost_get cost_slice))
+			(static-qq (defq ~(zip fields (map (# (list elem-get seq %0)) at)))))
+		((< cost_slice cost_bind)
+			(static-qq (bind ',(pat-from lo) (slice ,seq ,lo ,(inc hi)))))
+		((< hi (dec (eval (sym (cat name "_size")))))
+			(static-qq (bind ',(push (pat-from 0) '&ignore) ,seq)))
+		((static-qq (bind ',(pat-from 0) ,seq)))))
 
 ;;;;;;
 ; bits
 ;;;;;;
 
-(defun new-bit ()
-	(defq field_name (sym (cat name "_" field)) field_value (get field_name (penv)))
-	(and field_value (nql field_value (<< 1 base)) (throw "Bit redefined !" field_name))
+(defun new-bit-sym (field_name value)
+	(defq field_value (get field_name (penv)))
+	(and field_value (nql field_value value) (throw "Bit redefined !" field_name))
 	(push syms field_name)
-	(push values (num (<< 1 base)))
+	(push values (num value)))
+
+(defun new-bit ()
+	;a bit's mask, name_field, and its position, name_field_bit
+	(new-bit-sym (sym (cat name "_" field)) (<< 1 base))
+	(new-bit-sym (sym (cat name "_" field "_bit")) base)
 	(++ base))
 
 (defmacro bits (name base &rest lines)
 	; (bits name base [(bit field ...)] ...)
-	(defq syms (list) values (list) base (eval base))
+	;each field its mask, name_field, and its position, name_field_bit;
+	;one that starts at its name's name_size goes on with that set
+	(defq syms (list) values (list) base (eval base) start base)
 	(each (lambda (line)
 			(each! (lambda (field)
 					(case (first line)
 						(bit (new-bit))))
 				(list line) 1)) lines)
 	(defq field_name (sym (cat name "_size")) field_value (get field_name (penv)))
-	(and field_value (nql field_value base) (throw "Bit redefined !" field_name))
+	(and field_value (nql field_value base) (nql field_value start) (throw "Bit redefined !" field_name))
 	(push syms field_name)
 	(push values (num base))
 	(static-qq (bind ',syms ',values)))
@@ -214,5 +276,5 @@
 		(static-qq (/= 0 (logand ,val ~masks)))))
 
 ;module
-(export-symbols '(structure getf setf getf-> setf-> enums bits bits? bit-mask))
+(export-symbols '(structure getf setf getf-> setf-> enums enum-bind bits bits? bit-mask))
 (env-pop)

@@ -30,6 +30,14 @@
 ;module
 (env-push)
 
+;a kind of machine, of *pilot_kinds*: how far it sees, how far off it
+;fights, how far round it goes at a time and how fast; a clue of the
+;walker, :clue: where, when, and :t if seen, not heard
+(enums +pilot_kind 0
+	(enum sees ring round fast))
+(enums +clue 0
+	(enum x z at seen))
+
 (defq ;each kind, the scout, the walker, the brawler and the tank: how far it
 	;sees, an eighth, a quarter and half of the city, how far off it fights,
 	;how far round it goes at a time, and how fast as it does, of its most
@@ -119,7 +127,7 @@
 (defun pilot-sight (design)
 	; (pilot-sight design) -> double
 	;how far a kind of machine sees
-	(first (elem-get *pilot_kinds* design)))
+	(elem-get (elem-get *pilot_kinds* design) +pilot_kind_sees))
 
 (defclass Pilots (walls ask sight posts) :nil
 	; (Pilots walls ask sight posts) -> pilots
@@ -178,7 +186,7 @@
 		;a machine told of something at x z: its clue, unless it has seen the
 		;walker itself not long ago and this is but heard
 		(defq was (get :clue unit))
-		(if (or seen (not was) (not (elem-get was 3)) (> (- now (third was)) +double_5))
+		(if (or seen (not was) (not (elem-get was +clue_seen)) (> (- now (elem-get was +clue_at)) +double_5))
 			(def unit :clue (list x z now seen)))
 		this)
 
@@ -217,7 +225,7 @@
 		(def unit :far far :way way)
 		;not before it has stood a moment, posed, nor all at once
 		(unless (get :look_at unit) (def unit :look_at (+ now +double_1/10 (* (rnd-unit) +pilot_look))))
-		(when (and (< far (first (elem-get *pilot_kinds* (get :design unit)))) (>= now (get :look_at unit))
+		(when (and (< far (pilot-sight (get :design unit))) (>= now (get :look_at unit))
 				(or (and mech (< (- now seen_at) +pilot_sure))
 					(< (abs (unit-near (- way (if mech (- (get :aim unit) (get :spin unit)) (get :aim unit))))) (if mech +pilot_cone +pilot_turret))))
 			(def unit :look_at (+ now +pilot_look))
@@ -245,7 +253,7 @@
 		;walker may be
 		(raise :walls)
 		(bind '(px py pz) (get :at this))
-		(bind '(& ring round &ignore) (elem-get *pilot_kinds* (get :design unit)))
+		(enum-bind +pilot_kind (ring round) (elem-get *pilot_kinds* (get :design unit)))
 		(defq x (get :x unit) z (get :z unit) clue (get :clue unit) route (ifn (get :route unit) '()) goal (get :goal unit) first_of (get :leader unit)
 			in_city (lambda (v) (max (const (- (n2d 20) +city_half)) (min (const (- +city_half (n2d 20))) v)))
 			go (lambda (gx gz)
@@ -260,7 +268,7 @@
 					(:t (def this :asks (inc (get :asks this)))
 						(def unit :way_asked (list (get :asks this) gx gz))
 						((get :ask this) (get :asks this) x z gx gz))))))
-		(and clue (> (- now (third clue)) +pilot_clue) (def unit :clue (setq clue :nil)))
+		(and clue (> (- now (elem-get clue +clue_at)) +pilot_clue) (def unit :clue (setq clue :nil)))
 		;one that should go and does not, another in its way, steps aside
 		(defq was (ifn (get :thought_at unit) (list x z)) dx (- x (first was)) dz (- z (second was))
 			stuck (if (and (nempty? route) (< (+ (* dx dx) (* dz dz)) (const (* +stuck_by +stuck_by)))) (inc (ifn (get :stuck unit) 0)) 0))
@@ -293,11 +301,11 @@
 				(if place (def unit :beside place :way_asked :nil :route '())
 					(go (get :x first_of) (get :z first_of))))
 			(clue
-				(defq dx (- (first clue) x) dz (- (second clue) z))
+				(defq dx (- (elem-get clue +clue_x) x) dz (- (elem-get clue +clue_z) z))
 				(cond
 					;there, and nothing seen: no clue any more
 					((< (+ (* dx dx) (* dz dz)) (const (* (n2d 12) (n2d 12)))) (def unit :clue :nil :route (list)))
-					(:t (go (first clue) (second clue)))))
+					(:t (go (elem-get clue +clue_x) (elem-get clue +clue_z)))))
 			((empty? route)
 				;nearer the walker a little each time, unless there are enough by it
 				(defq k (if (< (get :many this) +pilot_many) +pilot_drawn (neg +pilot_drawn)))
@@ -327,7 +335,7 @@
 			(. this :think units unit now)
 			(if (< (get :design unit) 2) (def unit :trunks ((get :posts this) (get :x unit) (get :z unit) +post_near))))
 		(defq route (ifn (get :route unit) '()) x (get :x unit) z (get :z unit) sure (. this :sure? unit now)
-			speed (cond (sure (elem-get (elem-get *pilot_kinds* (get :design unit)) 3)) ((get :clue unit) +double_1) (+pilot_stroll)))
+			speed (cond (sure (elem-get (elem-get *pilot_kinds* (get :design unit)) +pilot_kind_fast)) ((get :clue unit) +double_1) (+pilot_stroll)))
 		(when (nempty? route)
 			(defq dx (- (first (first route)) x) dz (- (second (first route)) z))
 			(when (< (+ (* dx dx) (* dz dz)) (const (* +pilot_there +pilot_there)))
@@ -369,7 +377,7 @@
 				(if (= i (first (get :from unit)))
 					(list dx (max (neg +tank_ahead) (min +tank_ahead dz)) far)
 					(list (max (neg +tank_ahead) (min +tank_ahead dx)) dz far))))
-		(and clue (> (- now (third clue)) +pilot_clue) (def unit :clue (setq clue :nil)))
+		(and clue (> (- now (elem-get clue +clue_at)) +pilot_clue) (def unit :clue (setq clue :nil)))
 		(bind '(dx dz far) (aim_at))
 		(when (< far +tank_there)
 			(. this :next unit)
@@ -416,7 +424,7 @@
 					(bind '(lx lz) (city-block-at ni nj))
 					(defq back (if (and from (= ni (first from)) (= nj (second from))) (const (n2d 100000)) +double_0)
 						cost (+ back (* (rnd-unit) +tank_stray) (if clue
-							(abs (- (vec-length (doubles (- lx (first clue)) (- lz (second clue)))) +tank_rounds))
+							(abs (- (vec-length (doubles (- lx (elem-get clue +clue_x)) (- lz (elem-get clue +clue_z)))) +tank_rounds))
 							(* +block (n2d (max 0 (- (min ni nj (- +blocks ni) (- +blocks nj)) +tank_zone)))))))
 					(if (or (not least) (< cost least)) (setq least cost to (list ni nj)))))
 			(list (list (inc i) j) (list (dec i) j) (list i (inc j)) (list i (dec j))))
@@ -433,7 +441,7 @@
 		(cond
 			((. this :sure? unit now)
 				(list want yaw (get :way unit) (atan2 (- (second (get :at this)) (second (. unit :eye))) (max +double_1 (get :far unit)))))
-			(clue (list want yaw (+ (pilot-yaw (- (first clue) (get :x unit)) (- (second clue) (get :z unit)))
+			(clue (list want yaw (+ (pilot-yaw (- (elem-get clue +clue_x) (get :x unit)) (- (elem-get clue +clue_z) (get :z unit)))
 					(* +double_1/2 (sin (+ own (* now (const (n2d 0.9))))))) +double_0))
 			(:t (list want yaw (+ (get :yaw unit) (* (if (get :gait unit) (const (n2d 0.8)) +double_hpi) (sin (+ own (* now (const (n2d 0.35)))))))
 					(* (const (n2d 0.08)) (sin (+ own (* now (const (n2d 0.23))))))))))

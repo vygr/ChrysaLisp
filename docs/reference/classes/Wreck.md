@@ -5,26 +5,25 @@ docs/reference/classes/Wreck.cwb
 ```
 
 ```code
-(Wreck render box_files ids [vertex shape]) -> wreck
+(Wreck render ids [vertex shape]) -> wreck
 
 the buildings made live, none yet, their parts drawn by the render, if
 any: their leaves as the library's, of each shape's mesh, (shape key),
-their instances' meshes with the vertex shader, vertex; a box, a shard
-or a plinth, of box_files; their meshes numbered from ids, a box's
-first, never one a wreck before had
+their instances' meshes with the vertex shader, vertex; their meshes
+numbered from ids, the first +wreck_batch of them the app's own,
+never one a wreck before had
 ```
 
 ### :aim
 
 ```code
-(. wreck :aim from way far [past no_trees]) -> :nil | (along whole)
+(. wreck :aim from way far [past without]) -> :nil | (along whole)
 
 how far along a way the first of the buildings is, a building whole,
-(b n id), or :nil for the parts of those broken, their ground or a
-tree; past the small pieces, flying or at rest, if asked, a
-missile's, (wreck-aim-past); through the trees and posts standing if
-asked, a shot in flight that was not aimed at one, whose trunk and
-crown are boxes round them
+(b n id), or :nil for the parts of those broken, their ground or
+what else is fixed; past the small pieces, flying or at rest, if
+asked, a missile's, (wreck-aim-past); through what is of the types
+of without, a mask, if given
 ```
 
 ### :aim_small
@@ -41,15 +40,15 @@ how long a piece fallen may be and a missile fly past it,
 ```code
 (. wreck :batches) -> wreck
 
-this frame's instances, by their meshes: the plinths', each mass's
-standing, by its leaves' shapes, and the rubble's, each a mesh of
+this frame's instances, by their meshes: each mass's standing, by
+its leaves' shapes, and the rubble's, each a mesh of
 the render's made again only as it changes, so the GPU is given it
 the once; and what moves, shakes and flies, carried by the draw.
 Each (mesh inst leaf box drop when), box what it is all in, (lo hi),
 or :nil for what moves, its box not known, and when, :near what is
 too small to see in a wide map of the light, :wide what is drawn in
 that alone, else in all. A mass whose square of the ground is all so
-far off its leaves are brought to nothing, (wreck-morph), is drawn as
+far off its leaves are brought to nothing, (:morph), is drawn as
 the square is, (wreck-cell), as every one is in the wide map
 ```
 
@@ -62,23 +61,31 @@ a blast at a place, reaching +blast_reach or as far as asked, all of
 it at once, (wreck-blast-ring). How many it broke
 ```
 
-### :burning
+### :blast_own
 
 ```code
-(. wreck :burning key) -> :nil | (at rests)
+(. wreck :blast_own at reach) -> wreck
 
-where what a fire is on is now, its key (:kindle)'s, and if it is
-at rest, :nil if it is gone, or falling as one with what it lay on
+what a blast at a place, reaching so far, does to what is the
+app's own, after it has done the rest, (wreck-blast-ring)
 ```
 
-### :crash
+### :blown
 
 ```code
-(. wreck :crash at r) -> :nil | :t | (b n id)
+(. wreck :blown rec kick) -> doubles
 
-what standing a ball at a place meets: a building whole, (b n id),
-else :t for a part still held in its cells; what has fallen or come
-to rest, rubble, :nil, passed through
+what a blast's throw, kick, (wreck-kick), is to a thing, as heavy
+as the app says it is
+```
+
+### :break_own
+
+```code
+(. wreck :break_own thing rec blast) -> wreck
+
+a thing of a rung of the app's own, from +rung_size, broken, as a
+blast at blast, if one, does it, (wreck-break)
 ```
 
 ### :crashed
@@ -91,85 +98,70 @@ the things that met what they fell on or into, a jolt over
 middle of where they met it
 ```
 
-### :crush
-
-```code
-(. wreck :crush at r) -> count
-
-what is underfoot crushed: each part a ball at a place meets that
-no longer stands in its building, rubble, broken a rung down where
-it is, a piece to dust, (wreck-break); what stands left to (:crash).
-How many
-```
-
 ### :draws
 
 ```code
-(. wreck :draws vals pvals pics files box_files [seen wide]) -> draws
+(. wreck :draws vals pvals pics files own_files [seen wide]) -> draws
 
 this frame's batches as draws of the render, (:batches), each its
 mesh and its instances, a mesh's number or carried, the leaves with
-the shaders of files, the boxes of box_files; only those whose box
+the shaders of files, the app's own batches of own_files; only those whose box
 (seen lo hi) says is seen, if it is given, and those of no box; the
-leaves in a box each their morph, (wreck-morph); for a wide map of
+leaves in a box each their morph, (:morph); for a wide map of
 the light if wide, what is far off as all of it is
 ```
 
 ### :dusted
 
 ```code
-(. wreck :dusted) -> ((at size vel leafy box) ...)
+(. wreck :dusted) -> ((at size vel leafy box glass) ...)
 
-the parts blasted to dust since this was last asked, where each
-was, how big, how fast it went, if leaves, green dust, and a
-whole's box, (dims turn), else :nil
+the parts gone since this was last asked, for the app to show in
+its particles, (wreck-puff): where each was, how big, how fast it
+went, if leaves, a whole's box, (dims turn), else :nil, and if a
+window's pane burst
 ```
 
-### :effects
+### :far?
 
 ```code
-(. wreck :effects shards near most) -> wreck
+(. wreck :far? thing rec) -> :t | :nil
 
-how much of its effects: the most shards a pane bursts into, how
-near the debris at rest out of the walker's view is let go of, a
-share of the furthest, 1 as far, and how many at most at a time,
-(:tidy); in view always as far, so none is seen to go
+a leaf or a section come to rest let go of, (:let_go), never asleep
+among the rubble: never, as built
 ```
 
-### :fell
+### :fixed_key
 
 ```code
-(. wreck :fell at r [way blast]) -> count
+(. wreck :fixed_key o) -> :nil | num
 
-the trees a ball at a place meets felled, (wreck-fell), away along
-way if given, else from the place; how many
+what a fixed body that holds rubble is kept as, (wreck-link): a
+building whole by its block and place, (wreck-whole-key), so the
+same when it comes near again; :nil the ground or a plinth, which
+never go
 ```
 
-### :felled
+### :floor
 
 ```code
-(. wreck :felled) -> (id ...)
+(. wreck :floor floor lost) -> wreck
 
-the trees felled since this was last asked, for the app to leave
-their stumps
+has it a floor, :t as built: :nil, in space, nothing it falls on or
+is laid flat on,
+said before a building is made live; and how far under its ground,
+what (:foot) says, a thing goes before it is lost, +lost as built
 ```
 
-### :felled_kind
+### :gravity
 
 ```code
-(. wreck :felled_kind kind) -> kind
+(. wreck :gravity gravity [pull]) -> wreck
 
-what a piece of what is planted is once it is down, a lamp's head
-gone dark
-```
-
-### :foot
-
-```code
-(. wreck :foot x0 z0 x1 z1) -> y
-
-how low a building over x0 z0 to x1 z1 reaches, so no side of it is
-off the ground
+its gravity, a vector, +gravity, down, as built; none in space, or
+a pull of its own, (pull place velocity) -> acceleration, the
+wreck's gravity and more, each step for each thing that moves, as a
+turning frame or a black hole has. Each thing moving given it now
 ```
 
 ### :height
@@ -178,26 +170,6 @@ off the ground
 (. wreck :height x z) -> y
 
 how high the ground is at a place
-```
-
-### :kindle
-
-```code
-(. wreck :kindle at r n) -> ((at key) ...)
-
-what a fire may burn on near a place, rubble, moving or at rest,
-not of leaves nor too small, at most n, spread through what there
-is: each where it is and the key to ask by, (:burning)
-```
-
-### :land
-
-```code
-(. wreck :land x0 z0 x1 z1 [most]) -> :nil | :t
-
-the ground from x0 z0 to x1 z1 made in the world where it is not
-yet, of tiles, (wreck-tiles), none if not given; no more than most
-pieces of it if said, :t if there may be more to make
 ```
 
 ### :leafy?
@@ -209,10 +181,48 @@ is a piece of this kind leaves, green dust when blasted, nothing a
 fire burns on
 ```
 
+### :let_go
+
+```code
+(. wreck :let_go thing rec) -> wreck
+
+a thing let go of, as the app says, (:far?) (:look_at?): gone
+```
+
 ### :live?
 
 ```code
 (. wreck :live? id) -> :t | :nil
+```
+
+### :look
+
+```code
+(. wreck :look) -> (x z far section)
+
+where the app looks from, x z, how far off a thing moving is asked
+about, (:look_at?), a section as far as section times a leaf,
+every +far_every steps, (wreck-move): never, as built
+```
+
+### :look_at?
+
+```code
+(. wreck :look_at? thing rec p air) -> :t | :nil
+
+a thing moving at p, far from where the app looks, (:look), let go
+of, (:let_go): air how much more of falling it gains a step than it
+has landed: never, as built
+```
+
+### :made
+
+```code
+(. wreck :made ms) -> wreck
+
+a building made live, ms its masses, (:make-tree), before they are,
+for the app to make what it stands on and round it, and say how
+high its ground is, :ground
 ```
 
 ### :make-tree
@@ -232,32 +242,23 @@ which sections are shown, of each leaf its box, key whole and name,
 the names, and where its instance is, (wreck-leaves), (wreck-tree)
 ```
 
-### :plant
+### :mesh_of
 
 ```code
-(. wreck :plant id parts) -> wreck
+(. wreck :mesh_of old got vertex) -> :nil | id | floats
 
-a tree standing, fixed, its instances, its trunk first, each (key at
-inst): its trunk's box and its crown's, which a shot
-meets and a blast and the walker fell, (:fell)
+a mesh of instances, got, with the vertex shader, its last, old, let
+go: its number, of the wreck's, (:unmesh), or with no render the
+instances, :nil if none
 ```
 
-### :pole?
+### :morph
 
 ```code
-(. wreck :pole? kind) -> :t | :nil
+(. wreck :morph box) -> double
 
-is what is planted with a trunk of this kind a pole, not a tree
-```
-
-### :posts
-
-```code
-(. wreck :posts at r) -> ((x z) ...)
-
-where the trunks of the trees and the posts of the street lamps
-standing about a place are, no further off than r, what is over
-them, crown or arm, gone under
+how far the leaves in a box, (lo hi), are brought to what they are
+far off, 0 to 1, live.shader's (leaf-morphed): never, as built
 ```
 
 ### :ready
@@ -269,6 +270,24 @@ a shot on its way to a place, its blast to reach +blast_reach or as
 far as asked, :nil not: the wholes there opened as it will have
 them, nothing seen of it, till time us are gone, so there is the
 less to do as it lands; :t if there is more of it to do yet
+```
+
+### :rested
+
+```code
+(. wreck :rested thing rec small) -> wreck
+
+a thing come to rest, asleep among the rubble, small if a leaf or a
+section, for the app to know
+```
+
+### :seen?
+
+```code
+(. wreck :seen? p) -> :t | :nil
+
+is a place in the app's view, what is not the first to go when
+more move than +moving_most, (wreck-thin): none, as built
 ```
 
 ### :steep
@@ -287,43 +306,15 @@ only as a thing has gone so far it may not be near what it was,
 (. wreck :step dt now) -> wreck
 
 what moves moved on: one landed hard a rung down, one at rest a
-while asleep where it lies; the shaken still again, the shards
-flown and gone
+while asleep where it lies; the shaken still again
 ```
 
-### :sweep
+### :stepping
 
 ```code
-(. wreck :sweep far) -> wreck
+(. wreck :stepping) -> wreck
 
-how far from the walker the debris at rest in its view is let go
-of, as far as the app draws the buildings round in full, and out
-of view half as far, nearer as (:effects) says
-```
-
-### :swept
-
-```code
-(. wreck :swept) -> ((x z size) ...)
-
-the things at rest swept away since this was last asked, (:tidy),
-where each lay and how big it was
-```
-
-### :tidy
-
-```code
-(. wreck :tidy x z way spread) -> count
-
-the loose at rest let go of, so many at most, as if blasted to
-nothing, and what lay on them woken: a leaf or a section further
-than so far from the walker at x z, as (:effects) says, nearer if
-it is out of its view across, way the doubles x z it faces, spread
-its view's either side at a distance of 1, (wreck-far?); those that
-have moved since they came to rest no longer looked at. Only so many looked at a call, the
-next so many the next, round them all, so the time it takes does
-not grow with them: one far as it comes to rest is let go of then,
-(:step), so these are those the walker has left. How many
+what the app does each step, (:step), before what moves is moved
 ```
 
 ### :top

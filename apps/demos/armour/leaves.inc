@@ -205,9 +205,10 @@
 	; (leaf-expand key inst) -> doubles
 	;an instance of a shape made into its vertices, as its vertex shader
 	;makes them
-	(defq hide (n2i (elem-get inst 15)) v (leaf-shape key)
-		v (if (= hide 0) v (leaf-masked v (logand (lognot hide) 63))) out (cat v) n (length v) turn (doubles (elem-get inst 7) (elem-get inst 4) (elem-get inst 5) (elem-get inst 6)) size (slice inst 8 11)
-		at (slice inst 0 3) start (slice inst 12 15) ps (list) ns (list) i 0
+	(enum-bind +inst (id kind hide u0 v0 ci cj) inst)
+	(defq hide (n2i hide) v (leaf-shape key)
+		v (if (= hide 0) v (leaf-masked v (logand (lognot hide) 63))) out (cat v) n (length v) turn (wreck-inst-turn inst) size (slice inst +inst_dims_first (const (inc +inst_dims_last)))
+		at (slice inst +inst_at_first (const (inc +inst_at_last))) start (slice inst +inst_start_first (const (inc +inst_start_last))) ps (list) ns (list) i 0
 		div (nums-max size (const (doubles +leaf_tiny +leaf_tiny +leaf_tiny))))
 	(while (< i n)
 		(push ps (nums-mul (slice v i (+ i 3)) size))
@@ -218,11 +219,11 @@
 			(defq w (nums-add at wp) wn (vec-norm wn) l (slice v i (+ i 3)) k (elem-get v (+ i 7)))
 			(elem-set out i (first w)) (elem-set out (inc i) (second w)) (elem-set out (+ i 2) (third w))
 			(elem-set out (+ i 4) (first wn)) (elem-set out (+ i 5) (second wn)) (elem-set out (+ i 6) (third wn))
-			(elem-set out (+ i 7) (if (> k +double_0) k (elem-get inst 11)))
-			(elem-set out (+ i 8) (leaf-mark (n2i (elem-get v (+ i 8))) l p start (elem-get inst 16) (elem-get inst 18)))
-			(elem-set out (+ i 9) (leaf-mark (n2i (elem-get v (+ i 9))) l p start (elem-get inst 17) (elem-get inst 19)))
+			(elem-set out (+ i 7) (if (> k +double_0) k kind))
+			(elem-set out (+ i 8) (leaf-mark (n2i (elem-get v (+ i 8))) l p start u0 ci))
+			(elem-set out (+ i 9) (leaf-mark (n2i (elem-get v (+ i 9))) l p start v0 cj))
 			(elem-set out (+ i 3) +double_1)
-			(elem-set out (+ i 10) (elem-get inst 3))
+			(elem-set out (+ i 10) id)
 			(setq i (+ i +leaf_vert)))
 		ps wps wns)
 	out)

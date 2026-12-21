@@ -22,6 +22,8 @@ examples. `SKILL.md` carries a one line summary of each.
 
 *	[Destructuring & Tuple Unpacking (`bind` vs Manual `elem-get`)](#destructuring--tuple-unpacking-bind-vs-manual-elem-get)
 
+*	[A Record's Fields Are Named, by `(enums)` and `(bits)`](#a-records-fields-are-named-by-enums-and-bits)
+
 *	[DO NOT Shadow Built-in Function Names](#do-not-shadow-built-in-function-names)
 
 *	[Sensible Line Wrapping for `defq`, `setq`, and `bind`](#sensible-line-wrapping-for-defq-setq-and-bind)
@@ -288,6 +290,154 @@ Never write multi-line ladders of `(elem-get seq 0)`, `(elem-get seq 1)` in a `d
 	;; CORRECT: &ignore consumes and discards all remaining elements:
 	(bind '(& cmin chr &ignore) (date city_sec))
 	```
+
+## A Record's Fields Are Named, by `(enums)` and `(bits)`
+
+A list kept as a record of fixed fields, read and written one field at a
+time, has its fields named, never numbered by hand: Chris, 2026-12-21,
+"None of this making mistakes by using item 12 when you should've used
+item 11". `(enums name base (enum field ...))` of `lib/class/struct.inc`
+binds `+name_field` to each in turn from base, and `+name_size` to the
+next; `(bits name base (bit field ...))` binds each a mask, 1, 2, 4...,
+`+name_field_bit` its position, 0, 1, 2..., never `(log2 ...)` of the
+mask by hand, and `+name_size` to the next bit.
+A run of `(defq +xx n)` at the top level is asked what they are, Chris,
+2026-12-21: flags one of which or several may be so are `(bits)`; the
+slots of a list, or numbers that only have to differ, a mesh's, an
+event's, a kind's, are `(enums)`; only a quantity, how many, how far, how
+often, stays a `defq`. Trench's mesh numbers were 1 to 10, 30, 40 to
+43 and 100, set by hand in five places, its jobs' kinds 0x1000 apart,
+and each reply turned one into the other, `(+ +mesh_rock (- k
++rock_job))`: they are one `(enums +part +ring_chunks ...)` in
+`apps/demos/trench/jobs.inc`, its shafts and rocks `(erange)`s, a job's
+number its mesh's.
+
+So:
+
+```lisp
+(enums +rec 0
+	(enum rung slot mass cell id dims kind state))
+(elem-get rec +rec_dims)
+
+;a set of kinds, its numbers never written, and another's after it
+(enums +rung 0
+	(enum leaf wall floor mass storey patch))
+(enums +rung_city +rung_size
+	(enum tree))
+;the system's events, and an app's going on with the same set
+(enums +event 0
+	(enum close max min theme layout zoom_in zoom_out)
+	(erange reserved 9))
+(enums +event +event_size
+	(enum play stop))
+(bits +type 0
+	(bit part ground whole))
+(bits +type_city +type_size
+	(bit tree leafy))
+```
+
+*	A library or the system owns the start of a set and an app extends
+	it from its `+name_size`, Chris, 2026-12-21: an `enums` or `bits` that
+	starts at its name's `_size` goes on with that set, `+name_size` its new
+	end; anywhere else is "Enum redefined !". So an app's events are
+	`(enums +event +event_size ...)`, none of them one of the system's:
+	Magnifier, Stores, Storage and Keys had theirs from 0 over the
+	system's, their own on 1 to 4, `+event_theme` and `+event_layout`
+	among them, sent to every app.
+
+*	A record's fields are read by `(enum-bind +name (field ...) seq)`,
+	`lib/class/struct.inc`, not an `(elem-get rec +name_field)` each.
+	Its fields, their constants and the vars they are bound to are one
+	name, Chris, 2026-12-21: "enums -> fields -> bind -> vars... all
+	short names are the same", so a macro takes the name and puts it in
+	each place. Order a record's fields so those used together sit
+	together, from the front where most are read.
+
+*	`(enum-bind)` writes the least work of three, as it expands, by costs
+	measured on the M4: a `(bind)` of the record, `&` the gaps and
+	`&ignore` after; a `(bind)` of a `(slice)` of a close run far in; an
+	`(elem-get)` each, for one or two far in, of a record that is a
+	symbol, never of an expression, which would be made each time.
+	Chris's point: a macro does what a compiler would, and each use has
+	the best of it. Measure, then make the macro choose.
+
+*	`(first)`, `(second)` and `(third)` give `:nil` past the end of a
+	short list; `(elem-get)` and a short `(bind)` throw. A record built
+	short, its later fields left off, read by name breaks: build each to
+	the last field read, `:nil` where there is none. Trench's autopilot
+	read a fighter's `(at ahead)` for its lead after the renaming, 2026-12-21.
+
+*	`(bind)` returns the last value it bound, so not inside an `(and)`:
+	a last field of `:nil` is false there.
+
+*	A comparison or a `case` takes the names: `(>= (first rec)
+	+rung_mass)`, `(case rung (+rung_mass ...) ((+rung_storey +rung_patch)
+	...))`, a `case` key that starts with `+` being its value.
+
+*	A set of kinds has its families as groups, `(group name line ...)`,
+	nested, each a run that binds `+name_group_first` and
+	`+name_group_last`, and a test of one is `(within val +name_group)` of
+	`class/lisp/root.inc`, every file's, which expands to `(<= first val
+	last)` with the two ends' numbers put in: Chris, 2026-12-21, "make the
+	macro do the work". A member added or moved within a group moves its
+	ends, and every test of it follows; none names a family's first and
+	last member by hand. `(within val lo hi)` is for a run that is no
+	group, two that overlap. A run of count slots, not each named, is
+	`(erange field count)`, as `(struct name size)` is of a `structure`,
+	count evaluated: `+name_field` its first, so `(+ +name_field n)` the
+	nth, and `_first` and `_last` as a group's, for `(within)`. For the runs of an `enums`, whole numbers; a
+	range of doubles is another thing.
+
+	```lisp
+	(enums +rung 0
+		(group built
+			(group small
+				(enum leaf)
+				(group section
+					(enum wall floor)))
+			(group whole
+				(enum mass)
+				(group opened
+					(enum storey patch)))))
+	(within rung +rung_small)	;(<= 0 rung 2)
+	(within rung +rung_whole)	;(<= 3 rung 5)
+	```
+
+	The order wall, floor, leaf had `(or (= r +rung_wall) (= r
+	+rung_floor) (>= r +rung_mass))`, and `(>= r +rung_mass)` for a whole
+	took in the rungs an app added after it as well.
+
+*	No field is called `size`: `+name_size` is the record's length, and
+	a field of that name is the same symbol. Trench's rock's `size`,
+	2026-12-21, was caught by the proof below before it ran; it is
+	`radius`, what it is used as.
+
+*	The names an `enums` or `bits` makes, every `+name_field` and
+	`+name_size`, must be free in the boot environment, not only the ones
+	written: `(enums +join ...)` of `gui/path/struct.inc` already binds
+	`+join_size`. Each app loads in its own environment, so two apps'
+	`+type` never meet.
+
+*	A test of bits is `(bits? val +type_part +type_whole)`, true if any of
+	them is set, its mask made one constant as it expands, never `(/= 0
+	(logand val ...))` by hand; a mask given as a value is `(const
+	(bit-mask +type_ground +type_whole))`.
+
+*	A library's set an app adds to starts the app's from the library's
+	`+name_size`, under a name of its own: a second `(enums +rung ...)`
+	would bind `+rung_size` again and throws `Enum redefined !`.
+
+*	Where VP shares them, the set is in the file both include, as
+	`lib/wreck/consts.inc` is, and the VP names them as well, `(gotoif
+	`(,rung < +rung_wall) 'fast)`.
+
+*	A record read whole is unpacked by `bind`, above; a record read a
+	field here and there, by its names. A bare `(elem-get f 12)` is a
+	fault to fix where it is found, its record given its `enums`.
+
+*	Proved the same by the same assembled code, a native's VP of the names
+	byte for byte what it was of the numbers, and a run hashed before and
+	after.
 
 ## DO NOT Shadow Built-in Function Names
 

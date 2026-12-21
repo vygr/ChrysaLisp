@@ -1,4 +1,4 @@
-(enums +event +event_user
+(enums +event +event_size
 	(enum open reset play pause smaller bigger quiet))
 
 (ui-window *window* (:resizable :nil)

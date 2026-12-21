@@ -167,8 +167,11 @@
 		(switch)
 		(gotoif `(,sym = ,ign) 'funcexit)
 		(vpcase `(,sym = ,blk))
-			;skip a value
-			(assign '((:rsp slot_index_vals)) `(,index_vals))
+			;skip a value, an error if there is none left, as one bound is:
+			;past the end the next would be read from beyond it. The last
+			;value bound is not yet let go of here, so error4
+			(load-fields :rsp '(slot_index_vals slot_len_vals) `(,index_vals ,len))
+			(gotoif `(,index_vals = ,len) 'error4)
 			(vp-add-cr 1 index_vars)
 			(vp-add-cr 1 index_vals)
 			(save-fields :rsp '(slot_index_vars slot_index_vals) `(,index_vars ,index_vals))

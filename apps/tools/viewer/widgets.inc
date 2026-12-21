@@ -1,4 +1,4 @@
-(enums +event +event_user
+(enums +event +event_size
 	(enum xscroll yscroll)
 	(enum file_folder_action file_leaf_action)
 	(enum copy paragraph block bracket_left bracket_right)

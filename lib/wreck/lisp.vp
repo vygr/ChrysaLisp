@@ -150,21 +150,21 @@
 			(assign `(,obj) '((:rsp carry_groups)))
 			;its instances, and its key's cell
 			(assign `((,group +array_length)) `(,work))
-			(gotoif `(,work /= 3) 'error_frame)
+			(gotoif `(,work /= +group_size) 'error_frame)
 			(assign `((,group +array_begin)) `(,group))
-			(wreck-item group 1 src)
-			(wreck-item group 2 cell)
+			(wreck-item group +group_insts src)
+			(wreck-item group +group_cell cell)
 			(assign `((,cell +array_length) (,src +obj_vtable) (@ ,(f-path :floats :vtable)) (,src +array_length)) `(,work ,all :r14 ,len))
-			(gotoif `(,work /= 2) 'error_frame)
+			(gotoif `(,work /= +carried_size) 'error_frame)
 			(gotoif `(,all /= :r14) 'error_frame)
 			(gotoif `(,len = 0) 'groups)
 			;whole instances, or none
-			(vp-cpy-cr +leaf_inst work)
+			(vp-cpy-cr +inst_size work)
 			(vp-cpy-rr len all)
 			(vp-rem-rr-u work all)
 			(gotoif `(,all /= 0) 'error_frame)
 			(assign `((,cell +array_begin)) `(,buf))
-			(wreck-item buf 1 buf)
+			(wreck-item buf +carried_insts buf)
 			(assign `((,buf +obj_vtable) (,buf +array_length)) `(,work ,all))
 			(gotoif `(,work /= :r14) 'error_frame)
 			(assign `(,src ,buf ,len) '((:rsp carry_src) (:rsp carry_buf) (:rsp carry_len)))
@@ -197,10 +197,10 @@
 				(assign '(:r0 :r1 :r2 :r3) `((,iter 32) (,iter 40) (,iter 48) (,iter 56)))
 				(assign `((,from 64) (,from 72)) '(:r0 :r1))
 				(assign '(:r0 :r1) `((,iter 64) (,iter 72)))
-				(vp-add-cr (* +leaf_inst +int_size) from)
-				(vp-add-cr (* +leaf_inst +int_size) iter)
+				(vp-add-cr (* +inst_size +int_size) from)
+				(vp-add-cr (* +inst_size +int_size) iter)
 			(loop-until `(,iter = ,all))
-			(vp-cpy-cr (* +leaf_inst +int_size) stride)
+			(vp-cpy-cr (* +inst_size +int_size) stride)
 			(assign '((& :rsp carry_p0) (:rsp carry_q)) '(:r6 :r7))
 			(quat-place-all dst all stride :r6 :r7 iter two)
 			(goto 'groups)
@@ -249,7 +249,7 @@
 	;info
 	;(wreck-drawn runs shown buf) -> floats
 	;the instances of a key of a mass as it stands: of buf, all of them,
-	;+leaf_inst numbers each, its runs, (p at count ...), of each section p
+	;+inst_size numbers each, its runs, (p at count ...), of each section p
 	;that is shown, 1 of shown, in order, none of those that are not
 
 	(vp-rdef (obj work run end shown p at count len) '(:r1 :r3 :r4 :r5 :r6 :r7 :r8 :r9 :r10))
@@ -293,7 +293,7 @@
 		(gotoif `(,at < 0) 'error_frame)
 		(gotoif `(,count < 0) 'error_frame)
 		(vp-add-rr count at)
-		(vp-mul-cr +leaf_inst at)
+		(vp-mul-cr +inst_size at)
 		(assign '((:rsp drawn_buf_n)) `(,work))
 		(gotoif `(,at > ,work) 'error_frame)
 		(vp-shl-cr (log2 +long_size) p)
@@ -304,7 +304,7 @@
 	(loop-end)
 
 	;room for them
-	(vp-mul-cr +leaf_inst len)
+	(vp-mul-cr +inst_size len)
 	(assign `(,len) '((:rsp drawn_buf_n)))
 	(call :floats :create :nil '(:r0))
 	(assign '(:r0) '((:rsp drawn_out)))
@@ -324,15 +324,15 @@
 		(vp-load-rrr shown p p)
 		(continueif `(,p /= 1))
 		(assign '((:rsp drawn_buf)) `(,from))
-		(vp-mul-cr (* +leaf_inst +int_size) at)
+		(vp-mul-cr (* +inst_size +int_size) at)
 		(vp-add-rr at from)
 		(loop-while `(,left /= 0))
 			(each (lambda (at)
 					(vp-simd vp-load-rcr `(,from) (list at (+ at 8)) `(,work ,obj))
 					(vp-simd vp-store-rrc `(,work ,obj) `(,dst) (list at (+ at 8))))
 				'(0 16 32 48 64))
-			(vp-add-cr (* +leaf_inst +int_size) from)
-			(vp-add-cr (* +leaf_inst +int_size) dst)
+			(vp-add-cr (* +inst_size +int_size) from)
+			(vp-add-cr (* +inst_size +int_size) dst)
 			(vp-sub-cr 1 left)
 		(loop-end)
 	(loop-end)
@@ -969,9 +969,8 @@
 	;changed since, says, or it is asked
 	(move-num +mk_settle_speed :d4)
 	(gotoifnot '(:d3 < :d4) 'fast)
-	(gotoif `(,rung < 3) 'fast)
-	(vpif `(,rung > 5))
-		(gotoif `(,rung /= 9) 'fast)
+	(vpif `(,rung > +rung_small_last))
+		(gotoif `(,rung /= +rung_size) 'fast)
 	(endif)
 	;its axes, its box's
 	(each (lambda (i)
@@ -1028,8 +1027,7 @@
 	(gotoif '(:r1 /= 0) 'near)
 	;its roll along slowed
 	(gotoif '(:r2 = 0) 'rolled)
-	(gotoif `(,rung < 3) 'rolled)
-	(gotoif `(,rung > 5) 'rolled)
+	(gotoif `(,rung > +rung_small_last) 'rolled)
 		(move-num +mk_keep :d0)
 		(move-scale vel 0 :d0 :d1)
 		(move-scale vel 2 :d0 :d1)
@@ -1051,8 +1049,7 @@
 	(endif)
 	;one looked at now and then, if it is further than any is kept
 	(gotoif '(:r12 /= 0) 'near)
-	(gotoif `(,rung < 3) 'near)
-	(gotoif `(,rung > 8) 'near)
+	(gotoif `(,rung > +rung_built_last) 'near)
 		(vp-load-rcd place 0 :d0)
 		(vp-load-rcd place 16 :d2)
 		(move-num +mk_far_x :d3)
@@ -1063,7 +1060,7 @@
 		(vp-mul-dd :d2 :d2)
 		(vp-add-dd :d2 :d0)
 		(vp-sqrt-dd :d0 :d0)
-		(vpif `(,rung /= 5))
+		(vpif `(,rung /= +rung_leaf))
 			(move-num +mk_tidy_section :d1)
 			(vp-div-dd :d1 :d0)
 		(endif)
@@ -1081,14 +1078,15 @@
 	;broken, by a jolt
 	(vp-load-rcd :rsp move_jolt :d0)
 	(move-num +mk_break_section :d1)
-	(vpif `(,rung = 5))
+	(vpif `(,rung = +rung_leaf))
 		(move-num +mk_break_piece :d1)
 	(endif)
 	(gotoif '(:d0 > :d1) 'broke)
 	(vp-load-rcd :rsp move_speed :d2)
-	(vpif `(,rung >= 6))
-		;a whole, a storey or a patch fallen, as it first meets anything or
-		;slows once it has fallen a while, never at rest as one slab
+	(vpif `(,rung >= +rung_whole_first))
+		;a whole, a storey or a patch fallen, or one of the app's own, as it
+		;first meets anything or slows once it has fallen a while, never at
+		;rest as one slab
 		(move-num +mk_crash_jolt :d1)
 		(gotoif '(:d0 > :d1) 'broke)
 		(move-num +mk_settle_speed :d1)
@@ -1102,7 +1100,7 @@
 		(endif)
 		;a tree falling over as it nears the ground, its trunk and its
 		;crown's clumps each landing for itself
-		(vpif `(,rung = 9))
+		(vpif `(,rung = +rung_size))
 			(vp-simd vp-load-rcd `(,spin) '(24 32 40 48) '(:d0 :d1 :d2 :d3))
 			(each (lambda (d k) (move-num k d)) '(:d4 :d5 :d6) (list +mk_nought +mk_one +mk_nought))
 			(quat-v3-rot-sums :d0 :d1 :d2 :d3 :d4 :d5 :d6 :d7 :d8 :d9 :d10 :d11 :d12 :d13)
@@ -1121,9 +1119,8 @@
 	(vp-load-rcd :rsp move_speed :d2)
 	(move-num +mk_settle_speed :d1)
 	(gotoifnot '(:d2 < :d1) 'awake)
-	(gotoif `(,rung < 3) 'slow)
-	(vpif `(,rung > 5))
-		(gotoif `(,rung /= 9) 'slow)
+	(vpif `(,rung > +rung_small_last))
+		(gotoif `(,rung /= +rung_size) 'slow)
 	(endif)
 	;is it leaning: of its axes the one nearest up, or its thinnest
 	(wreck-item rec +rec_dims :r1)

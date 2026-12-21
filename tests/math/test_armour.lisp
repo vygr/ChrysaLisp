@@ -151,3 +151,35 @@
 					(< (abs (- far (tank-gone name on round))) ta_near)))
 			(ta_places +double_0 +double_0 yaw) (ta_places (* s on) (neg (* c on)) (+ yaw round))))
 	'((0.0 0.0001 0.0) (1.0 -0.0001 0.0) (2.5 0.0001 0.3) (-2.0 0.0 0.4)))
+
+;a tree of the wreck's, Armour's own, (City-wreck): its trunk a box from a
+;corner at its foot and its crown another over it, on the city's ground. A
+;shot meets it, and one asked to go through the trees meets nothing
+(import "apps/demos/armour/city_wreck.inc")
+(defq ta_g (city-height ta_plan +double_6 (const (n2d -14.5)))
+	ta_trunk (nums-convert (doubles (const (n2d 5.5)) ta_g (const (n2d -15)) +double_0 +double_0 +double_0 +double_0 +double_1
+		+double_1 +double_6 +double_1 +double_0) (floats))
+	ta_crown (nums-convert (doubles +double_4 (+ ta_g +double_5) (const (n2d -16.5)) +double_0 +double_0 +double_0 +double_0 +double_1
+		+double_4 +double_3 +double_4 +double_0) (floats))
+	ta_from (doubles +double_6 (+ ta_g +double_4) (const (n2d -30))) ta_on (doubles +double_0 +double_0 +double_1)
+	ta_treed (City-wreck ta_plan :nil '() 10000000) +ta_far (n2d 100))
+(. ta_treed :plant 0 (list (list "trunk" 0 ta_trunk) (list "crown" 0 ta_crown)))
+(defq ta_hit (. ta_treed :aim ta_from ta_on +ta_far))
+(assert-true "a shot meets a tree in its way" (and ta_hit (< (abs (- (first ta_hit) (const (n2d 14.5)))) +double_1) (not (second ta_hit))))
+(assert-true "and through the trees, nothing" (not (. ta_treed :aim ta_from ta_on +ta_far :nil :t)))
+(assert-true "as a missile's too" (not (. ta_treed :aim ta_from ta_on +ta_far :t :t)))
+
+;torn apart by a blast, then its pieces blasted again as they fly: each
+;given only its throw, as heavy as it is, (tree-kick), where it was
+;thrown as a brick and given what it had once more, 4.8 and 6.5 m/s faster
+(defq ta_torn (City-wreck ta_plan :nil '() 10000000))
+(. ta_torn :plant 0 (list (list "trunk" 0 ta_trunk) (list "crown" 0 ta_crown)))
+(. ta_torn :blast (doubles +double_6 (+ ta_g +double_1/2) (const (n2d -14.5))))
+(defq ta_mover (. (get :world ta_torn) :mover)
+	ta_pieces (filter (# (bind '(& of &ignore) (elem-get (get :recs ta_torn) %0)) (and (list? of) (eql (first of) :felled)))
+		(get :moving ta_torn))
+	ta_was (map (# (cat (. ta_mover :velocity %0))) ta_pieces))
+(assert-true "a tree torn apart by a blast, its pieces flying" (nempty? ta_pieces))
+(. ta_torn :blast (doubles +double_6 (+ ta_g +double_5) (const (n2d -10.5))))
+(assert-true "blasted again, thrown as heavy as they are, not as bricks"
+	(every (# (< (vec-length (nums-sub (. ta_mover :velocity %0) %1)) +double_5)) ta_pieces ta_was))

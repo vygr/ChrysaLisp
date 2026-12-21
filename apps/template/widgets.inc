@@ -1,4 +1,4 @@
-(enums +event +event_user
+(enums +event +event_size
 	(enum undo redo rewind cut copy paste)
 	(enum button_1 button_2 button_3 button_4))
 

@@ -38,7 +38,7 @@
 ;DRAGON-STUDIO, pixabay.com/sound-effects/nature-cow-moo-339729/, under the
 ;Pixabay Content License.
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum path prev music next day))
 
 ;the timer is last, what is first in the list is what is read first, and

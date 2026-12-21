@@ -1,0 +1,1061 @@
+(defq *app_root* (path-to-file))
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+(import "lib/files/config.inc")
+(import "lib/math/matrix.inc")
+(import "lib/math/view.inc")
+(import "lib/math/quaternion.inc")
+(import "lib/gpu/render_farm.inc")
+(import "lib/gpu/detail.inc")
+(import "lib/gpu/sub_frames.inc")
+(import "lib/gpu/shapes.inc")
+(import "lib/gpu/space_sky.inc")
+(import "lib/gpu/particles.inc")
+(import "lib/gpu/sparks.inc")
+(import "lib/gpu/bolts.inc")
+(import "lib/gpu/lights.inc")
+(import "lib/gpu/sun.inc")
+(import "apps/demos/fleet/station.inc")
+(import "lib/gpu/charge.inc")
+(import "lib/gpu/kernel.inc")
+(import "lib/files/cache.inc")
+(import "lib/math/random.inc")
+(import "lib/date/date.inc")
+(import "apps/media/jukebox/music.inc")
+(import "service/audio/app.inc")
+(import "lib/consts/numbers.inc")
+(import "lib/consts/scodes.inc")
+
+;A fighter among an empire's fleet, over a planet. This is its first
+;stage, Armour's frame with its city, its walker and its battle taken
+;out: the sky of deep space, lib/gpu/space_sky.inc, and its planet,
+;lib/gpu/shaders/planet.shader, under a time that turns them, drawn by a
+;(Render-tris), lib/gpu/render_farm.inc, and you in the cockpit, the
+;pointer the stick, flying where it says, or the autopilot flying it;
+;its four guns firing bolts, and missiles, straight, Trench's and
+;Armour's, lib/gpu/bolts.inc, with their charges, lib/gpu/charge.inc.
+
+(enums +event +event_size
+	(enum name fly mode prev music next day))
+
+;the timer is last, what is first in the list is what is read first, and
+;a frame can take longer than a tick
+(enums +select 0
+	(enum main tip music music_song music_tick timer))
+
+;the meshes by their numbers: the sky, the puffs, the bolts, the
+;missiles, the shards and hot streaks of a hit's sparks, the bars, the
+;glows, the discs of exhaust, the stalk and the station's parts,
+;station.inc
+(enums +mesh 1
+	(enum sky dust bolt missile shard streak bar glow exhaust stalk)
+	(erange part +part_size))
+
+;the frame's sizes, the min and max buttons
+(defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
+
+(defq +timer_rate (/ 1000000 60)
+	;how many times what this task took over a frame till the next, so it
+	;has a quarter of its node at most, all it needs when the GPU draws the
+	;frames, the GUI's and the GPU's child's turns the ones it gives way for
+	+pace 4 +pace_gpu 1
+	;how high the frame is at a distance of 1, and how near and far it sees
+	+spread_y +double_1/2 +near +double_1 +far (n2d 20000)
+	;the fighter: how fast it turns at most, by the stick, and rolls, by
+	;the keys, radians a second; the share of the picture's half either
+	;side of its middle in which the pointer turns it not; how long it takes
+	;to come to a turn, a second; how fast it flies at most, metres a
+	;second, how fast the throttle moves, and how fast it gets up to the
+	;speed the throttle says, and down
+	+turn_most (n2d 1.2) +roll_most (n2d 1.8) +stick_dead (n2d 0.08) +turn_ease (n2d 0.15)
+	+speed_most (n2d 300) +throttle_rate (n2d 100) +speed_change (n2d 80)
+	;the autopilot: how fast it flies
+	+auto_speed +double_0
+	+second (n2d 1000000) +thousand (n2d 1000)
+	;how often the place is kept if it has changed, in us
+	+keep_every 5000000
+	;the guns: four at the wing tips, each how far to the right of the
+	;cockpit and how far up, in the order they fire, crossing over, as
+	;Trench's craft's, and which fires next; a missile from so far under
+	;the cockpit
+	+gun_out (n2d 5.5) +gun_up (n2d 3.5) gun 0 +missile_down +double_2
+	*guns* (list (doubles +gun_out +gun_up) (doubles (neg +gun_out) (neg +gun_up))
+		(doubles +gun_out (neg +gun_up)) (doubles (neg +gun_out) +gun_up))
+	;a bolt, Trench's craft's: how fast, how long it flies, how long and
+	;wide, never thinner than so many pixels, its colour, and how bright it
+	;lights what it passes, lib/gpu/lights.inc
+	+bolt_speed (n2d 1000) +bolt_life (n2d 1.6) +bolt_long (n2d 24) +bolt_wide +double_1/2 +bolt_pixels +double_4
+	+bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +bolt_bright (n2d 2.5)
+	;a missile, Armour's but straight: how fast, how long till it goes off,
+	;how long and wide, how fast it spins, its colour, how bright its motor
+	;lights what it passes, and the flash as it goes off, how long it lasts
+	;and how bright it is at first, dying away
+	+missile_speed (n2d 200) +missile_life +double_4 +missile_long +double_4 +missile_wide +double_1 +missile_spin +double_9
+	+missile_colour (doubles +double_1 (n2d 0.55) (n2d 0.15)) +missile_bright +double_5
+	+burst_life (n2d 0.8) +burst_bright (n2d 40)
+	;its trail, discs of exhaust so far apart behind it, so big, the most
+	;a frame, lasting so long, how much they hide and their colour; and its
+	;fire as it goes off, specks flung out, how many, how far out they
+	;begin, how fast, how big, lasting so long and how much they hide; the
+	;least pixels one is across, and nothing pulling them
+	+trail_life (n2d 0.35) +trail_apart (n2d 0.45) +trail_size (n2d 0.375) +trail_specks 24 +trail_hide +double_1
+	+trail_colour (doubles (n2d 0.55) (n2d 0.75) +double_1)
+	+flare_life (n2d 0.7) +flare_specks 90 +flare_out +double_4 +flare_fast (n2d 22) +flare_size (n2d 2.2) +flare_hide (n2d 0.8)
+	+puff_pixels +double_2 +no_pull (doubles +double_0 +double_0 +double_0)
+	;the charges of the bolts and the missiles, Armour's: what a shot takes,
+	;how soon the next may go, how long after the last it begins to come
+	;back and how fast; and how far in front of the eye their gauges and
+	;the sight are drawn, all else further, and how far off a shot is aimed
+	;at what is under the sight
+	bolt_charge (Charge (const (n2d 0.03)) (const (n2d 0.14)) +double_1/4 (const (n2d 0.35)))
+	missile_charge (Charge (const (n2d 0.17)) +double_1/4 +double_1/2 (const (n2d 0.08)))
+	+bar_at (n2d 1.2) +sight_far (n2d 4000) +zero_way (doubles +double_0 +double_0 +double_0)
+	;the shots' sounds: how loud a bolt, how far to the side the guns are
+	;heard and a blast at most, of 1, and how far off a missile going off
+	;is half as loud
+	+shot_file "media/sounds/weapons/laser.wav" +launch_file "media/sounds/engines/launch.wav" +boom_file "media/sounds/explosions/boom.wav"
+	+hit_file "media/sounds/energy/shield_hit.wav"
+	+shot_loud (n2d 0.6) +gun_pan (n2d 0.235) +hit_pan (n2d 0.78) +missile_heard (n2d 250)
+	;a bolt's hit, all of the shield's, no two alike: how low and how high
+	;it is pitched, how loud, of 1, and how far off it is heard half as
+	;loud; and when the next may begin, no sooner than +hit_apart after the
+	;last
+	hit_next +double_0
+	+hit_low (n2d 0.95) +hit_high (n2d 1.05) +hit_loud (n2d 0.6) +hit_heard (n2d 300) +hit_apart (n2d 0.12)
+	shot_sound :nil launch_sound :nil boom_sound :nil hit_sound :nil
+	;the bolts flying, each (from vel born), and the missiles, each (from
+	;vel born trail_gone); the flashes of those gone off, each (at born
+	;life bright colour); their trails and fires; the way the next shot
+	;goes, the sight's or ahead; the left button held, a press of the right
+	;asking for a missile, a first press saying which by its number, 3 the
+	;right, a move with them down by bits, as the window gives them
+	bolts (list) missiles (list) flashes (list) trail :nil flare :nil aim_way :nil
+	firing :nil pressed 0 missile_asked :nil +left_button 1 +right_button 4
+	sky_files (list "lib/gpu/shaders/sky_reversed_vertex.shader" (cat *app_root* "sky.shader"))
+	;the planet, lib/gpu/shaders/planet.shader: how big, metres, and how
+	;high the battle is over it, in its radii, the least and the most, by
+	;the seed; the way to it, opposite the Pillars; the most its pole
+	;leans either way, by the seed; how many times it turns as the time
+	;goes once round: none, every world an elevator world till the seed
+	;says which, the planet turning with the station over its foot, as a
+	;film has it, the sun going round them both
+	+planet_radius (n2d 6000000) +orbit_low +double_1 +orbit_high (n2d 1.6) +tilt_most (n2d 0.4) +planet_turns +double_0
+	;the space elevator, its station at the middle of the battle, where the
+	;world starts, in a synchronous orbit as a film has it, its stalk up to
+	;it from the ground and no further, no counterweight past it, exotic
+	;matter holding it up as it holds the stalk together: how wide
+	;the stalk is, metres; how far each way from the eye its mesh is drawn,
+	;apps/demos/fleet/stalk_mesh.shader, the sky drawing it beyond,
+	;apps/demos/fleet/stalk.shader; where you start, so far down the stalk
+	;from the station and to its side; how fast its climbers get faster to
+	;the middle of a run and slower from it, on magnetic rails, their
+	;linear motors of exotic matter, as fast as a film likes, as near 1 g
+	;felt all the way as can be, the passengers turned over at the middle:
+	;at the ground's end 0.75 g, the ground's own pull on top of it, 1.5 g
+	;felt leaving it, brief, as most can bear, 1 g felt higher, and at the
+	;station's 1.2 g, the planet's pull, faded there, part of it, 1 g
+	;felt; and where you start, so far up the stalk's way from the
+	;station's middle and so far out from it across the sun's axis, so
+	;the sun comes round behind you, the station all in view
+	+stalk_wide (n2d 40) +stalk_near (n2d 15000) +start_up (n2d 350) +start_out (n2d 1100)
+	+climber_ground (n2d 7.36) +climber_station (n2d 11.77)
+	;how far from the station a place kept is still kept, metres; how far
+	;the fighter is kept from the stalk and the station, metres, and how
+	;much of its speed a bump leaves it
+	+place_far (n2d 1000) +keep_clear (n2d 8) +bump_kept +double_1/5
+	;how far apart a shot is looked for on the station each frame, (station-hit),
+	;and how far from its middle all of it but the stalk is
+	+hit_step +double_2 +station_round (n2d 840) +flash_off (n2d 1.5)
+	;a bolt's hit, its flash, how long and how bright, and its sparks,
+	;lib/gpu/sparks.inc, Armour's: how many shards and hot streaks, the
+	;sun's light on the shards and the sky's, and the shaders
+	+spark_life (n2d 0.3) +spark_bright +double_8 +hit_shards 3 +hit_streaks 14
+	+spark_daylight (doubles (n2d 1.5) (n2d 1.455) (n2d 1.38))
+	+spark_above (doubles (n2d 0.03) (n2d 0.035) (n2d 0.05))
+	sparks :nil +sparks_files `'(,+particle_reversed_vertex "lib/gpu/shaders/spark_lit.shader")
+	;the station's parts, ./station.inc, their shaders, and as they are
+	;drawn into the sun's map
+	+station_files ''("apps/demos/fleet/station_vertex.shader" "apps/demos/fleet/station_lit.shader")
+	+station_sun_files ''("apps/demos/fleet/station_sun.shader" "lib/gpu/shaders/sun_depth.shader")
+	+stalk_files ''("apps/demos/fleet/part_shade_vertex.shader" "apps/demos/fleet/stalk_mesh.shader")
+	;the sun's map, lib/gpu/sun.inc, of the shade of what stands in the
+	;sun, the station: so many pixels across, a square so wide about the
+	;station, as wide as it is, so a moving shade's edge steps no more
+	;than half a metre, from so far nearer the sun than it to so far
+	;further, so the stalk under it is in its shade for 10 km, its depth
+	;in steps of 0.3 m, finer than a pixel's bias, and how far out
+	;from a face, in its pixels, a place is looked up in it; the shaders of
+	;what is drawn into it, and the map when the GPU does not draw the frame
+	+sun_texels 4096 +sun_size (n2d 1800) +sun_deep (n2d 20000) +sun_push +double_3
+	+part_sun_files ''("lib/gpu/shaders/part_sun.shader" "lib/gpu/shaders/sun_depth.shader")
+	sun_blank :nil
+	;the stalk's face, its bump and its paint, apps/demos/fleet/bake_stalk.lisp
+	stalk_bump :nil stalk_paint :nil hull_bump :nil
+	planet_way (vec-norm (nums-scale pillars_at +double_-1))
+	;the time: as it goes once round, in +day_long seconds, the fleet goes
+	;round its orbit, seen as the sun going round the sky, from where
+	;Space has it, behind the planet and back, about the way across the
+	;two, and the planet turns +planet_turns times; the slider's steps
+	+day_long (n2d 1800) +day_steps (n2d 1000)
+	sun_axis (vec-norm (vec-cross-3d sun_at planet_way))
+	;the planet of the seed: how far its middle is, in its radii, its pole,
+	;and how far round it is turned at the start; the time, 0 to 1 round,
+	;where it started, where it is, when a hand last had its slider, and
+	;the way to the sun then
+	planet_far +double_3 pole sun_axis meridian_at +double_0
+	;the planet's maps, of its seed, apps/demos/fleet/planet_bake.shader, so
+	;many pixels, and the bytes of all the maps kept, cache/fleet/; the maps,
+	;its colours, what it is and its clouds, and their sizes, pixels
+	+planet_map_sizes ''((4096 2048) (4096 2048) (4096 2048)) +planet_bake "apps/demos/fleet/planet_bake.shader"
+	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader") +cache_most (* 256 1024 1024)
+	planet_map :nil planet_info :nil planet_cloud :nil planet_pixels :nil cloud_pixels :nil
+	;how many times its weather goes from one to the other and back as the
+	;time goes once round, a whole number, so it goes on smooth past the
+	;turn of the time
+	+cloud_cycles (n2d 12)
+	;its three great storms, each a way out in its map's frame and its
+	;radius, radians, as the bake has them
+	*storm_radii* (list (const (n2d 0.32)) (const (n2d 0.26)) +double_1/5) storm_vals '()
+	day_start +double_0 day_at +double_0 day_dragged 0 sun_way sun_at
+	;the seconds since the app began, as the frame being drawn has them
+	seconds_now +double_0
+	;the sky's map, of all of it, and its size in pixels
+	sky_map :nil sky_pixels :nil
+	;the fighter: where it is, its turn, how fast it turns now about its
+	;own across, up and back, how fast it flies and how fast the throttle
+	;says; the keys held, and the pointer over the picture
+	eye (doubles +double_0 +double_0 +double_0) turn (quat-unity) spin (doubles +double_0 +double_0 +double_0)
+	speed +double_0 throttle +double_0 held (list) stick :nil
+	;the pointer's last place over the picture, kept when it leaves it, and
+	;the last second's frames
+	pointed :nil seen_rate 0
+	;the name of the battle, its seed, any name; who flies and who aims,
+	;:auto the autopilot both, :semi it flies and the pointer aims, :manual
+	;you fly; whether it flies, or is held where it is, its clock stopped
+	;too, and when it began, as that clock has it
+	name "home fleet" mode :manual modes '(:auto :semi :manual) flying :t began (pii-time)
+	;the place as it was last kept, and when
+	kept "" kept_at 0
+	select :nil id :t render :nil frames 0 since (pii-time) frame_last (pii-time)
+	given 0 frame_took 0 due 0
+	want +small size +small shown :nil zoom 0
+	;the ladders, the CPU's with no rungs of its own yet, the GPU's the
+	;sub-frames', and how many there are
+	sub_frames 1 ladder :nil +rate_least 28 +rate_most 50
+	music :nil music_on :t
+	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "fleet.tre"))
+
+(defun make-canvas (size)
+	; (make-canvas size) -> canvas
+	;only ever shown, every frame of it the render's, so it has no pixmap,
+	;+canvas_flag_free; opaque, black till the first
+	(bind '(w h) size)
+	(.-> (Canvas w h 1 +canvas_flag_free)
+		(:set_flags +view_flag_opaque +view_flag_opaque)))
+
+(ui-window *window* (:resizable :nil)
+	(ui-title-bar _ "Fleet" (+sym_close +sym_max +sym_min) +event_close)
+	;the battle by its name, any name; the flight, held and let go; who
+	;flies and aims; the music, the song last, cut off where the row ends;
+	;the bars of tools each the other toolbar colour from the last
+	(ui-flow _ (:flow_flags +flow_right_fill)
+		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
+		(ui-tool-bar *fly* (:paper :paper_toolbar2)
+			(ui-buttons (+sym_run_hold) +event_fly))
+		(. (ui-radio-bar *mode* (+sym_full_auto +sym_semi_auto +sym_manual)) :connect +event_mode)
+		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
+			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
+		(ui-label *status* (:text "..." :font :font_body)))
+	;the time, which goes on, and is dragged to another
+	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
+		(ui-element *canvas* (make-canvas +small))))
+
+(ui-tool-tips *mode* '("autopilot" "it flies, you aim" "manual"))
+(ui-tool-tips *music* '("prev" "play" "next"))
+
+(defun picture (file)
+	; (picture file) -> canvas
+	;a picture of the tree's data, its pixels in shared memory if the host
+	;has it, so the nodes that draw a strip each all read the one copy
+	(. (shader-strip-picture (canvas-load file (+ +load_flag_noswap +load_flag_nodes))) :swap +swap_write))
+
+(defun held? (&rest keys)
+	; (held? key ...) -> :nil | :t
+	;is any of these keys held
+	(some (# (find %0 held)) keys))
+
+(defun stick-at (s)
+	; (stick-at s) -> double
+	;the pointer's place across or up the picture, -1 to 1, as a stick's:
+	;none in the middle, then from 0 to 1 at the edge
+	(defq a (abs s))
+	(if (<= a +stick_dead) +double_0
+		(* (if (< s +double_0) +double_-1 +double_1)
+			(/ (- a +stick_dead) (const (- +double_1 +stick_dead))))))
+
+(defun auto-way ()
+	; (auto-way) -> doubles
+	;the way the autopilot faces: the station, held still, +auto_speed,
+	;watching it; the fleet will be where it goes
+	(vec-norm (nums-sub +zero_way eye)))
+
+(defun stalk-reach ()
+	; (stalk-reach) -> (bottom top)
+	;how far along the stalk from the station its mesh goes, down and up,
+	;metres: from +stalk_near below where the eye is along it to as far
+	;up, no further than the ground or the spindle's top it runs into
+	(defq at (nums-dot eye (nums-scale planet_way +double_-1)))
+	(list (max (* (- +double_1 planet_far) +planet_radius) (- at +stalk_near))
+		(min +spindle_half (+ at +stalk_near))))
+
+(defun keep-box (x y at clear a u0 u1 hv a0 ha)
+	; (keep-box x y at clear a u0 u1 hv a0 ha) -> :nil | (x y at)
+	;a place in the station's frame kept out of a box turned a about its
+	;axis, from u0 to u1 out along its way, hv each side of it and ha each
+	;side of a0 along the axis, each clear more: :nil if it is not in it,
+	;else the place put out by its nearest face
+	(defq c (cos a) s (sin a) u (+ (* x c) (* y s)) v (- (* y c) (* x s)) w (- at a0)
+		u0 (- u0 clear) u1 (+ u1 clear) hv (+ hv clear) ha (+ ha clear)
+		gu0 (- u u0) gu1 (- u1 u) gv (- hv (abs v)) gw (- ha (abs w)))
+	(when (and (> gu0 +double_0) (> gu1 +double_0) (> gv +double_0) (> gw +double_0))
+		(defq least (min gu0 gu1 gv gw))
+		(cond
+			((= least gu0) (setq u u0))
+			((= least gu1) (setq u u1))
+			((= least gv) (setq v (if (< v +double_0) (neg hv) hv)))
+			(:t (setq w (if (< w +double_0) (neg ha) ha))))
+		(list (- (* u c) (* v s)) (+ (* u s) (* v c)) (+ w a0))))
+
+(defun keep-tube (x y at clear r0 r1 a0 ha)
+	; (keep-tube x y at clear r0 r1 a0 ha) -> :nil | (x y at)
+	;a place in the station's frame kept out of a tube about its axis,
+	;from r0 out to r1 and ha each side of a0 along it, each clear more,
+	;r0 0 for a solid one: :nil if it is not in it, else the place put out
+	;by its nearest face, a solid one's never inward
+	(defq round (sqrt (+ (* x x) (* y y))) w (- at a0) r1 (+ r1 clear) ha (+ ha clear)
+		r0 (if (> r0 +double_0) (- r0 clear) r0)
+		g0 (if (> r0 +double_0) (- round r0) (+ r1 ha)) g1 (- r1 round) ga (- ha (abs w)))
+	(when (and (> g0 +double_0) (> g1 +double_0) (> ga +double_0))
+		(defq least (min g0 g1 ga) out (if (> round +double_0) (/ (if (= least g0) r0 r1) round) +double_1))
+		(cond
+			((= least ga) (list x y (+ a0 (if (< w +double_0) (neg ha) ha))))
+			((= round +double_0) (list r1 y at))
+			((list (* x out) (* y out) at)))))
+
+(defun station-axes ()
+	; (station-axes) -> (up across side)
+	;the station's frame: up its axis, from the planet, across and side
+	;the two ways about it
+	(defq up (nums-scale planet_way +double_-1) across (vec-norm (vec-cross-3d up sun_axis)))
+	(list up across (vec-cross-3d up across)))
+
+(defun station-shapes (x y at clear keep)
+	; (station-shapes x y at clear keep) -> (x y at)
+	;each of the stalk's and the station's shapes, as they stand now, (x y
+	;at) in its frame, (station-axes), asked if it is within one, clear of
+	;it, keep given :nil if not, else the place put out of it the nearest
+	;way, (keep-box) (keep-tube), each asked of the place as keep leaves
+	;it, and that given back, keep setting x y and at here. The stalk
+	;first, the rest only within +station_round of the middle
+	(keep (keep-tube x y at clear +double_0 (* +double_1/2 +stalk_wide)
+		(const (neg (* (+ +spindle_half +stalk_near) +double_1/2))) (const (* (- +stalk_near +spindle_half) +double_1/2))))
+	(when (< (+ (* x x) (* y y) (* at at)) (* (+ +station_round clear) (+ +station_round clear)))
+		(defq turn_now (* seconds_now +ring_turn))
+		;the spindle, the hub and the ring
+		(keep (keep-tube x y at clear +double_0 +spindle_radius +double_0 +spindle_half))
+		(keep (keep-tube x y at clear +double_0 +hub_radius +double_0 +hub_half))
+		(keep (keep-tube x y at clear (- +ring_radius +ring_half_deep) (+ +ring_radius +ring_half_deep) +double_0 +ring_half_wide))
+		;the spokes, turning with the ring, the docking arms and their docks,
+		;and the solar wings
+		(times +ring_sections
+			(keep (keep-box x y at clear (+ turn_now (* +double_2pi (/ (+ (n2d (!)) +double_1/2) (n2d +ring_sections))))
+				+hub_radius (- +ring_radius +ring_half_deep) (* +double_1/2 +spoke_wide) +double_0 (* +double_1/2 +spoke_deep))))
+		(times +arms
+			(defq a (* +double_2pi (/ (n2d (!)) (n2d +arms))))
+			(keep (keep-box x y at clear a +spindle_radius +arm_out (* +double_1/2 +arm_wide) +arm_down (* +double_1/2 +arm_deep)))
+			(keep (keep-box x y at clear a (- +arm_out +dock_radius) (+ +arm_out +dock_radius) +dock_radius +arm_down +dock_half)))
+		(times 2
+			(keep (keep-box x y at clear (* +double_pi (n2d (!))) +solar_from +solar_to (* +double_1/2 +solar_wide)
+				+solar_up (* +double_1/2 +solar_thin)))))
+	(list x y at))
+
+(defun station-hit (from to)
+	; (station-hit from to) -> :nil | at
+	;where a shot flown from from to to this frame first meets the stalk or
+	;the station, (station-shapes), looked for each +hit_step along, the
+	;last place it was looked for before it, so off the face it met and not
+	;in it, as what goes off there lights the face: :nil if it meets
+	;neither
+	(bind '(up across side) (station-axes))
+	(defq way (nums-sub to from) n (max 1 (n2i (/ (vec-length way) +hit_step))) hit :nil i 0 p from was from
+		keep (lambda (out) (if out (setq hit :t))))
+	(while (and (not hit) (<= (setq i (inc i)) n))
+		(setq was p p (nums-add from (nums-scale way (/ (n2d i) (n2d n)))))
+		(station-shapes (nums-dot p across) (nums-dot p side) (nums-dot p up) +double_0 keep))
+	(if hit (nums-sub was (nums-scale (vec-norm way) +flash_off))))
+
+(defun keep-out ()
+	; (keep-out)
+	;the fighter kept out of the stalk and the station's parts, as they
+	;stand now: anywhere inside one, +keep_clear of it, it is put back out
+	;the nearest way, (station-shapes), most of its speed lost, as a film
+	;has a bump
+	(bind '(up across side) (station-axes))
+	(defq at (nums-dot eye up) x (nums-dot eye across) y (nums-dot eye side) moved :nil
+		keep (lambda (out) (when out (bind '(nx ny na) out) (setq x nx y ny at na moved :t))))
+	(bind '(x y at) (station-shapes x y at +keep_clear keep))
+	(when moved
+		(setq eye (nums-add (nums-scale up at) (nums-add (nums-scale across x) (nums-scale side y)))
+			speed (* speed +bump_kept) throttle (min throttle speed))))
+
+(defun fly (dt)
+	; (fly dt)
+	;the fighter, by hand, turned by the stick and rolled by the keys, each
+	;coming to what is asked over +turn_ease; or by the autopilot, turned
+	;to its way, (auto-way), level, no faster than the stick turns it, at
+	;its speed. Then flown on along its nose as fast as the throttle says,
+	;got up to and down from over time. A turn about its own across is the
+	;nose up, about its own up the nose left, about its own back a roll to
+	;the left
+	(cond
+		((eql mode :manual)
+			(defq asked (doubles +double_0 +double_0 +double_0))
+			(when stick
+				(bind '(sx sy) stick)
+				(setq asked (doubles (* (stick-at sy) +turn_most) (* (neg (stick-at sx)) +turn_most) +double_0)))
+			(cond
+				((held? +sc_a +sc_left) (elem-set asked 2 +roll_most))
+				((held? +sc_d +sc_right) (elem-set asked 2 (neg +roll_most))))
+			(setq spin (nums-add spin (nums-scale (nums-sub asked spin) (min +double_1 (/ dt +turn_ease)))))
+			(defq angle (* (sqrt (nums-dot spin spin)) dt))
+			(if (> angle +double_0)
+				(setq turn (quat-unit (quat-mul turn (quat-axis-angle (vec-norm spin) angle)))))
+			(cond
+				((held? +sc_w +sc_up) (setq throttle (min +speed_most (+ throttle (* +throttle_rate dt)))))
+				((held? +sc_s +sc_down) (setq throttle (max +double_0 (- throttle (* +throttle_rate dt)))))))
+		(:t (setq spin (doubles +double_0 +double_0 +double_0) throttle +auto_speed
+				turn (quat-toward turn (quat-frame (auto-way) (const (doubles +double_0 +double_1 +double_0)))
+					(* +turn_most dt)))))
+	(defq step (* +speed_change dt))
+	(setq speed (max (- speed step) (min (+ speed step) throttle)))
+	(bind '(& & back) (quat-axes turn))
+	(setq eye (nums-sub eye (nums-scale back (* speed dt))))
+	(keep-out))
+
+(defun heard-at (to half)
+	; (heard-at to half) -> (heard pan)
+	;how loud a sound at a place is heard, the further off the quieter,
+	;half as loud so far off, and from which side of the eye
+	(defq off (nums-sub to eye) far (vec-length off))
+	(list (/ half (+ half far))
+		(if (> far +double_1) (* +hit_pan (/ (nums-dot off (first (quat-axes turn))) far)) +double_0)))
+
+(defun fire (seconds missile)
+	; (fire seconds missile)
+	;a bolt from the next of the four guns, or a missile from under the
+	;cockpit, straight at what is under the sight, +sight_far off, with the
+	;fighter's own speed as well as its own, so it is not overtaken; none
+	;till its charge has enough
+	(defq charge (if missile missile_charge bolt_charge))
+	(when (. charge :ready? seconds)
+		(. charge :spend seconds)
+		(bind '(right up back) (quat-axes turn))
+		(defq to (nums-add eye (nums-scale aim_way +sight_far)) own (nums-scale back (neg speed)))
+		(cond
+			(missile
+				(defq from (nums-sub eye (nums-scale up +missile_down)))
+				(push missiles (list from (nums-add own (nums-scale (vec-norm (nums-sub to from)) +missile_speed)) seconds +double_0))
+				(sfx-play launch_sound))
+			(:t (bind '(gx gy) (elem-get *guns* gun))
+				(defq from (nums-add eye (nums-add (nums-scale right gx) (nums-scale up gy))))
+				(setq gun (% (inc gun) (length *guns*)))
+				(push bolts (list from (nums-add own (nums-scale (vec-norm (nums-sub to from)) +bolt_speed)) seconds))
+				(sfx-play shot_sound :pan (if (> gx +double_0) +gun_pan (neg +gun_pan)) :volume +shot_loud)))))
+
+(defun missile-off (at seconds)
+	; (missile-off at seconds)
+	;a missile gone off: its fire flung out, its flash, and heard
+	(bind '(heard pan) (heard-at at +missile_heard))
+	(push flashes (list at seconds +burst_life +burst_bright +missile_colour))
+	(sfx-play boom_sound :volume heard :pan pan)
+	(defq pieces (list))
+	(times +flare_specks
+		(defq way (rnd-way))
+		(push pieces (particle-piece (nums-add at (nums-scale way (* +flare_out (rnd-unit))))
+			(nums-scale way (* +flare_fast (rnd-unit))) way +double_0 (* +flare_size (+ +double_1/2 (rnd-unit))) seconds)))
+	(. flare :add 0 seconds pieces))
+
+(defun bolt-hit (at way seconds)
+	; (bolt-hit at way seconds)
+	;a bolt that meets the station or the stalk, flying its way: its flash,
+	;sparks thrown off back the way it came, (sparks-throw), and heard, all of the shield's hit at a pitch at random, unless
+	;the last began less than +hit_apart ago
+	(push flashes (list at seconds +spark_life +spark_bright +bolt_colour))
+	(when (>= seconds hit_next)
+		(setq hit_next (+ seconds +hit_apart))
+		(bind '(heard pan) (heard-at at +hit_heard))
+		(sfx-play hit_sound :pitch (rnd-between +hit_low +hit_high) :volume (* heard +hit_loud) :pan pan))
+	(sparks-throw sparks at seconds +hit_shards +hit_streaks +double_1 (nums-scale (vec-norm way) +double_-1)))
+
+(defun shots-fly (seconds dt)
+	; (shots-fly seconds dt)
+	;the bolts gone once they have flown +bolt_life; the missiles flown on,
+	;straight, each leaving its trail behind its tail, (arc-trail), and
+	;going off once it has flown +missile_life; each going off where it
+	;first meets the station, (station-hit); the flashes gone once they
+	;have died away
+	(setq bolts (filter (lambda ((from vel born))
+				(defq t (- seconds born))
+				(cond
+					((>= t +bolt_life) :nil)
+					((defq at (station-hit (nums-add from (nums-scale vel (max +double_0 (- t dt)))) (nums-add from (nums-scale vel t))))
+						(bolt-hit at vel seconds) :nil)
+					(:t)))
+			bolts)
+		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes)
+		missiles (filter (lambda (m)
+				(bind '(from vel born trail_gone) m)
+				(defq t (- seconds born))
+				(cond
+					((>= t +missile_life)
+						(missile-off (arc-at from vel :nil +missile_life) seconds)
+						:nil)
+					((defq at (station-hit (arc-at from vel :nil (max +double_0 (- t dt))) (arc-at from vel :nil t)))
+						(missile-off at seconds)
+						:nil)
+					(:t (defq puffs (list))
+						(elem-set m 3 (arc-trail puffs from vel :nil t dt trail_gone seconds +missile_long +trail_apart +trail_specks +trail_size))
+						(if (nempty? puffs) (. trail :add 0 seconds puffs))
+						:t)))
+			missiles)))
+
+(defun shots-draws (view eye pixel seconds)
+	; (shots-draws view eye pixel seconds) -> (draws going coming)
+	;the bolts and missiles in flight, a bolt white hot at its head, no
+	;longer than it has come, a missile at its motor, spinning; and the
+	;glow about each, (bolt-glow), seen through, so drawn after, those going
+	;away from the eye drawn before the trails, which are then nearer, and
+	;those coming toward it after, (bolt-coming?)
+	(defq draws (list) going (list) coming (list))
+	(each (lambda ((from vel born))
+			(defq at (arc-at from vel :nil (- seconds born)) way (vec-norm vel)
+				wide (max +bolt_wide (* (vec-dist at eye) pixel +bolt_pixels))
+				long (max +double_1/10 (min +bolt_long (vec-dist at from))))
+			(push draws (bolt-draw +mesh_bolt view eye at way wide long +bolt_colour +bolt_reversed_files))
+			(push (if (bolt-coming? eye at way) coming going)
+				(bolt-glow +mesh_glow view eye at way wide long +bolt_colour +glow_reversed_files)))
+		bolts)
+	(each (lambda ((from vel born &ignore))
+			(defq t (- seconds born) at (arc-at from vel :nil t) way (vec-norm vel))
+			(push draws (bolt-draw +mesh_missile view eye at way +missile_wide +missile_long +missile_colour +bolt_reversed_files
+				(* t +missile_spin) +double_-1))
+			(push (if (bolt-coming? eye at way) coming going)
+				(bolt-glow +mesh_glow view eye at way +missile_wide +missile_long +missile_colour +glow_reversed_files)))
+		missiles)
+	(list draws going coming))
+
+(defun shots-lights (seconds)
+	; (shots-lights seconds) -> ((name val) ...)
+	;the light of the shots, lib/gpu/lights.inc: the nearest bolts, missiles
+	;at their motors and flashes, dying away, eight of them in all
+	(defq near (lambda (lights) (lights-near lights (min 4 (length lights)))))
+	(lights-vals (lights-near (cat
+		(near (map (lambda ((from vel born))
+			(light-of eye (arc-at from vel :nil (- seconds born)) +bolt_bright +bolt_colour)) bolts))
+		(near (map (lambda ((from vel born &ignore))
+			(light-of eye (nums-sub (arc-at from vel :nil (- seconds born)) (nums-scale (vec-norm vel) +missile_long))
+				+missile_bright +missile_colour)) missiles))
+		(near (map (lambda ((at born life bright colour))
+			(light-of eye at (* bright (- +double_1 (/ (- seconds born) life))) colour)) flashes))) 8)))
+
+(defun day-now (seconds)
+	; (day-now seconds)
+	;the time as it is, so many seconds on from where it started; the
+	;slider where it is, unless a hand has had it in the last second; and
+	;the way to the sun of it
+	(defq at (+ (/ seconds +day_long) day_start))
+	(setq day_at (- at (floor at)))
+	(and (> (- (pii-time) day_dragged) 1000000)
+		(/= (get :value *day*) (defq v (n2i (* day_at +day_steps))))
+		(def (. *day* :dirty) :value v))
+	(setq sun_way (quat-vec3-rot (quat-axis-angle sun_axis (* +double_2pi day_at)) sun_at)))
+
+(defun planet-face-vals ()
+	; (planet-face-vals) -> ((name val) ...)
+	;the planet's face as a shader has it, the sky's and the stalk's that
+	;mirrors it: its pole, and the way out at its longitude 0, turned as far
+	;as the time has turned it, the clock of its weather, 0 to 1, its
+	;storms, and the sizes of its maps and the sky's
+	(defq base (vec-norm (vec-cross-3d pole planet_way)) clock (* day_at +cloud_cycles))
+	(list (list 'pole pole) (list 'cloud_clock (- clock (floor clock))) (first storm_vals) (second storm_vals) (third storm_vals)
+		(list 'meridian (quat-vec3-rot (quat-axis-angle pole (+ meridian_at (* +double_2pi +planet_turns day_at))) base))
+		(list 'sky_pixels sky_pixels) (list 'planet_pixels planet_pixels) (list 'cloud_pixels cloud_pixels)))
+
+(defun planet-vals ()
+	; (planet-vals) -> ((name val) ...)
+	;the planet as the sky shader has it: its middle from the eye in its
+	;radii, and its face, (planet-face-vals); and its beanstalk, from the
+	;station's top down to the ground, how wide, how wide a pixel is at a
+	;distance of 1, the clock of its lights, seconds since the app began,
+	;how fast a climber gets faster and slower at each end, and the
+	;stretch of it its mesh draws, in radii
+	(defq to_radii (/ +double_1 +planet_radius))
+	(cat (list (list 'planet (nums-sub (nums-scale planet_way planet_far) (nums-scale eye to_radii)))
+		(list 'stalk_at (nums-scale eye (neg to_radii))) (list 'stalk_way (nums-scale planet_way +double_-1))
+		(list 'stalk_span (doubles (- +double_1 planet_far) (* +spindle_half to_radii)))
+		(list 'stalk_size (doubles (* +stalk_wide to_radii) (/ (* +double_2 +spread_y) (n2d (second size)))))
+		(list 'stalk_clock seconds_now) (list 'stalk_move (doubles (* +climber_ground to_radii) (* +climber_station to_radii)))
+		(list 'stalk_hole (nums-scale (apply (const doubles) (stalk-reach)) to_radii)))
+		(planet-face-vals)))
+
+(defun station-frame ()
+	; (station-frame) -> (x y z)
+	;the station's frame in the world: across, along and up the stalk,
+	;right handed
+	(defq up (nums-scale planet_way +double_-1) across (vec-norm (vec-cross-3d up sun_axis)))
+	(list across (vec-cross-3d up across) up))
+
+(defun station-draws (view sun_lens gpu pixel)
+	; (station-draws view sun_lens gpu pixel) -> draws
+	;the station's parts as they stand now, ./station.inc, the ring turned,
+	;lit as the stalk is, in the shade of the sun's map if the GPU draws
+	;the frame, all with the one list of the pixel shader's inputs but
+	;each painted or not, (station-painted)
+	(defq pvals (cat (list (list 'sun sun_way) (list 'planet_mid (nums-scale planet_way planet_far)) (list 'eye eye)
+			(list 'planet_size +planet_radius) (list 'pixel pixel)
+			(list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (const (n2d +sun_texels)))
+			(list 'sun_bias (const (/ +sun_size (* (n2d +sun_texels) +sun_deep)))))
+			(planet-face-vals) (shots-lights seconds_now))
+		pics (list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) hull_bump)
+		push_out (list 'sun_push (const (/ (* +sun_push +sun_size) (n2d +sun_texels)))))
+	(map (lambda ((mesh model))
+			(list (+ +mesh_part mesh) (list (list 'model model) (list 'lens view) (list 'sun_lens sun_lens) push_out)
+				(cat pvals (list (list 'painted (station-painted mesh)))) pics +station_files))
+		(station-parts (station-frame) seconds_now)))
+
+(defun sun-draws (sun_lens)
+	; (sun-draws sun_lens) -> draws
+	;what throws the sun's shade, drawn from the sun into its map: the
+	;station's parts
+	(map (lambda ((mesh model))
+			(list (+ +mesh_part mesh) (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +station_sun_files))
+		(station-parts (station-frame) seconds_now)))
+
+(defun stalk-draws (view sun_lens gpu)
+	; (stalk-draws view sun_lens gpu) -> draws
+	;the stalk near the eye, six sided, as far as (stalk-reach), its
+	;mirrors seeing the planet and the sky, lit by the shots near it, in
+	;the station's shade by the sun's map if the GPU draws the frame; the
+	;sky draws the rest
+	(defq up (nums-scale planet_way +double_-1) across (vec-norm (vec-cross-3d up sun_axis))
+		side (vec-cross-3d up across))
+	(bind '(bottom top) (stalk-reach))
+	(if (> top bottom)
+		(list (list +mesh_stalk (list (list 'model (mat4x4-axes (nums-scale across (* +double_1/2 +stalk_wide))
+					(nums-scale side (* +double_1/2 +stalk_wide)) (nums-scale up (- top bottom)) (nums-scale up top)))
+				(list 'lens view) (list 'sun_lens sun_lens) (list 'sun_push (const (/ (* +sun_push +sun_size) (n2d +sun_texels)))))
+			(cat (list (list 'sun sun_way) (list 'stalk_way up) (list 'planet_mid (nums-scale planet_way planet_far))
+				(list 'eye eye) (list 'planet_size +planet_radius) (list 'clock seconds_now)) (planet-face-vals) (shots-lights seconds_now)
+				(list (list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (const (n2d +sun_texels)))
+					(list 'sun_bias (const (/ +sun_size (* (n2d +sun_texels) +sun_deep))))))
+			(list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) stalk_bump stalk_paint) +stalk_files))
+		'()))
+
+(defun draw-frame ()
+	;the sky as the fighter sees it, and what it fires
+	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now frame_last)) +second)))
+	;held, nothing moves and the clock waits
+	(unless flying (setq began (+ began (- now frame_last)) dt +double_0))
+	(setq frame_last now)
+	(defq seconds (/ (n2d (- now began)) +second))
+	(setq seconds_now seconds)
+	(if flying (fly dt))
+	(day-now seconds)
+	(bind '(right up back) (quat-axes turn))
+	(defq forward (nums-scale back +double_-1) spread_x (view-spread +spread_y (first size) (second size))
+		look (view-look right up forward)
+		lens (view-lens spread_x +spread_y +near +far :reversed)
+		view (view-matrix lens look eye)
+		;the view from the eye as if it were where the world starts, for what
+		;is held to the view: the gauges and the sight, a centimetre thick a
+		;metre ahead, which the GPU's floats, a few millimetres a step tens of
+		;kilometres out, would have flicker at their edges as the eye moves
+		here (view-matrix lens look +zero_way)
+		pixel (/ (* +double_2 +spread_y) (n2d (second size)))
+		;the sun's map, if the GPU draws the frame, about the station
+		gpu (. render :gpu?) sun_lens (sun-lens +zero_way sun_way +sun_size +sun_deep :nil)
+		;the sight where the pointer is, when you aim, a way one long ahead
+		sight (and (nql mode :auto) stick
+			(nums-add forward (nums-add (nums-scale right (* (first stick) spread_x)) (nums-scale up (* (second stick) +spread_y))))))
+	(setq aim_way (if sight (vec-norm sight) forward))
+	;none fired while held, nor by the autopilot, which has nothing to fire
+	;at yet: the left button or space held fires on, the right button or M
+	;a missile a press
+	(when (and flying (nql mode :auto))
+		(if (or firing (find +sc_space held)) (fire seconds :nil))
+		(if missile_asked (fire seconds :t)))
+	(setq missile_asked :nil)
+	(. bolt_charge :step seconds dt)
+	(. missile_charge :step seconds dt)
+	(shots-fly seconds dt)
+	(bind '(shots going coming) (shots-draws view eye pixel seconds))
+	;the gauges, the bolts' from the left, the missiles' the right, and the
+	;sight
+	(defq draws (cat shots (station-draws view sun_lens gpu pixel) (stalk-draws view sun_lens gpu)
+			(charge-bars (list (get :level bolt_charge) (get :level missile_charge)) +mesh_bar +bar_reversed_files
+				here +zero_way right up forward pixel spread_x +spread_y +bar_at)
+			(if sight (gun-sight sight +mesh_bolt +bolt_reversed_files here +zero_way right up forward pixel +bar_at) '()))
+		spot (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel)
+			(list 'pixels +puff_pixels) (list 'gravity +no_pull)))
+	;the sky after all that hides it, then what is seen through
+	(sub-frames-frame render
+		(cat draws
+			(list (list +mesh_sky '()
+				(cat (list (list 'forward forward) (list 'right right) (list 'up up)
+					(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_way))
+					(planet-vals))
+				(list sky_map planet_map planet_info planet_cloud) sky_files))
+			going
+			(. flare :draws seconds spot (list (list 'colour +missile_colour) (list 'most +flare_hide)) '() +puff_reversed_files :none)
+			(. trail :draws seconds spot (list (list 'colour +trail_colour) (list 'most +trail_hide)) '() +puff_reversed_files :none)
+			(. sparks :draws seconds (cat spot (list (list 'long +spark_long)))
+				(list (list 'sun sun_way) (list 'daylight +spark_daylight) (list 'above +spark_above) (list 'eye eye)
+					(list 'tone +shard_tone) (list 'hot +spark_colour)) '() +sparks_files)
+			coming)
+		(if gpu (list (list "sun" +sun_texels +sun_texels :t (sun-draws sun_lens))) '()) sub_frames frames +mesh_sky)
+	(++ frames))
+
+(defun set-size (wanted)
+	;the window the size of the frame wanted, now; the canvas of it is made
+	;when the next frame is given
+	(bind '(w h) wanted)
+	;no bigger than the screen has room for with the window's title and
+	;toolbars, its shape kept, (view-room); its border and shadow may be
+	;off the screen
+	(defq edge (+ (abs (get :border *window*)) (get :shadow *window*)))
+	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
+	(bind '(& wh) (. *window* :want_size))
+	(bind '(w h) (view-room w h 0 (- wh h edge edge)))
+	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
+	(bind '(x y) (. *window* :get_pos))
+	(bind '(& wh) (. *window* :want_size))
+	(bind '(x y ww wh) (view-fit x y (+ w edge edge) wh edge))
+	(. *window* :change_dirty x y ww wh)
+	(. (ifn shown *canvas*) :change 0 0 w h)
+	(. *window* :layout)
+	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
+
+(defun set-zoom (at)
+	; (set-zoom at)
+	;the view the size of +sizes at, a size up or down, none past the ends
+	(setq zoom (max 0 (min (dec (length +sizes)) at)))
+	(set-size (elem-get +sizes zoom)))
+
+(defun new-canvas ()
+	;a canvas of the size wanted, if that is not the size there is, not on
+	;show till a frame of it is whole
+	(unless (eql want size)
+		(unless shown (setq shown *canvas*))
+		(setq *canvas* (make-canvas want) size want)
+		(. render :canvas *canvas*)))
+
+(defun show-canvas ()
+	;a frame of the new canvas is whole: it goes on show, the old let go of
+	(.-> shown :sub :free)
+	(. *backdrop* :add_child *canvas*)
+	(bind '(w h) size)
+	(. *canvas* :change 0 0 w h)
+	(. *window* :layout)
+	(setq shown :nil))
+
+(defun fly-show ()
+	;the flight's button a filled circle while it flies, to hold it, a
+	;circle while it is held
+	(defq button (first (. *fly* :children)))
+	(. button :set_text (num-to-utf8 (if flying +sym_run_hold +sym_run_go)))
+	(def button :tip_text (if flying "hold the flight" "fly on"))
+	(.-> *window* :layout :dirty_all))
+
+(defun planet-bake (w h vals)
+	; (planet-bake w h ((name val) ...)) -> str
+	;the planet's map, w by h pixels, 4 bytes each, of its inputs: the bake
+	;made a kernel and run over the map, on the GPU if this machine has one
+	;and builds it in a while, else on the CPU
+	(defq program (shader-pixel-kernel +planet_bake) out (str-alloc (* w h +int_size)))
+	(shader-run program (shader-vp-kernel program) (shader-gpu-kernel-tried program)
+		(cat vals (list (list 'map_pixels (doubles (n2d w) (n2d h)))
+			(list 'tile_x 0) (list 'tile_y 0) (list 'tile_w w) (list 'tile_top h)))
+		0 (* w h) (list out) w)
+	out)
+
+(defun planet-map (key layer vals)
+	; (planet-map key layer ((name val) ...)) -> canvas
+	;the planet's map of a name's key and its inputs, its colours, layer 0,
+	;what it is, layer 1, or its clouds, layer 2, made the once and kept,
+	;cache/fleet/, a picture for its texture, its pixels in shared memory if
+	;the host has it, so the GPU's task and the nodes that draw a strip each
+	;can read them, as (picture) has the sky's
+	(bind '(w h) (elem-get +planet_map_sizes layer))
+	(defq pixels (cache-made "fleet" (cat "planet " (str layer) " " (str w) " " (str h) " " key) *planet_sources*
+			(# (planet-bake w h (cat vals (list (list 'layer (n2d layer)))))) +cache_most)
+		canvas (ifn (canvas-shared w h 1) (Canvas w h 1)))
+	(pixmap-read (getf canvas +canvas_pixmap 0) (string-stream pixels) 32)
+	(. canvas :swap +swap_write))
+
+(defun name-set (new_name)
+	;the battle of a name, from its start: its planet, how high over it,
+	;how its pole leans and how far round it is turned, of its seed; the
+	;fleet of it to come; you start by the station, facing the planet
+	;its pole leaning only about the way to it, so the station's foot is on
+	;its equator
+	(bind '(high lean & round wx wy wz sea red &rest storms) (rnd-picks (rnd-name-seed new_name) 15))
+	(setq planet_far (+ +double_1 +orbit_low (* high (- +orbit_high +orbit_low)))
+		pole (quat-vec3-rot (quat-axis-angle planet_way (* (- (* lean +double_2) +double_1) +tilt_most)) sun_axis)
+		meridian_at (* round +double_2pi))
+	;its maps: where in the noise, its sea from 50 to 55 hundredths of it,
+	;how red its deserts, and its three great storms, each 10 to 30 degrees
+	;north or south, a third of the way round from the last, give or take,
+	;so none is in another
+	(defq vals (list (list 'world_at (nums-scale (doubles wx wy wz) (const (n2d 200))))
+			(list 'sea_level (+ +double_1/2 (* sea +double_1/20))) (list 'desert_red red)))
+	(setq storm_vals (list))
+	(each (lambda (name sky_name radius)
+			(defq at (* (!) 2) lat (* (+ (const (n2d 0.17)) (* (const (n2d 0.35)) (elem-get storms at)))
+					(if (< (elem-get storms (inc at)) +double_1/2) +double_1 +double_-1))
+				lon (* +double_2pi (+ (second storms) (* (n2d (!)) (const (/ +double_1 (n2d 3))))
+					(* (const (n2d 0.15)) (elem-get storms (inc at))))))
+			(defq way (doubles (* (cos lat) (sin lon)) (sin lat) (* +double_-1 (cos lat) (cos lon))))
+			(push vals (list name way))
+			(push storm_vals (list sky_name (cat way (doubles radius)))))
+		'(storm0 storm1 storm2) '(storm0 storm1 storm2) *storm_radii*)
+	(setq planet_map (planet-map (rnd-name-key new_name) 0 vals)
+		planet_info (planet-map (rnd-name-key new_name) 1 vals)
+		planet_cloud (planet-map (rnd-name-key new_name) 2 vals)
+		planet_pixels (apply (const doubles) (map (const n2d) (first +planet_map_sizes)))
+		cloud_pixels (apply (const doubles) (map (const n2d) (last +planet_map_sizes))))
+	(setq name new_name eye (nums-add (nums-scale planet_way (neg +start_up)) (nums-scale (first (station-frame)) +start_out))
+		turn (quat-frame (vec-norm (nums-sub +zero_way eye)) (const (doubles +double_0 +double_1 +double_0)))
+		spin (doubles +double_0 +double_0 +double_0) speed +double_0 throttle +double_0)
+	(. *name* :set_text name))
+
+(defun music-show ()
+	;the play button a pause while the music is on
+	(defq play (second (. *music* :children)) on (. music :title))
+	(. play :set_text (num-to-utf8 (if on +sym_media_pause +sym_media_play)))
+	(def play :tip_text (if on "pause" "play")))
+
+(defun config-default ()
+	(scatter (Emap) :version +config_version :name name :mode mode :flying :t :music :t :day 0
+		:gpu_rung +sub_frames_rungs :place :nil))
+
+(defun config-load ()
+	;the defaults with what was kept laid over them,
+	;docs/ai_digest/app_configuration.md
+	(setq *config* (config-kept +config_file +config_version (config-default))))
+
+(defun thousandths (ns)
+	; (thousandths ns) -> (num ...)
+	;numbers in thousandths, as a config keeps them
+	(map (# (n2i (* %0 +thousand))) ns))
+
+(defun place-now ()
+	; (place-now) -> (throttle x y z w qx qy qz)
+	;where the fighter is, its turn and its throttle, in thousandths
+	(thousandths (cat (doubles throttle) eye turn)))
+
+(defun seen-now ()
+	; (seen-now) -> (key val ...)
+	;what was on the screen as the config was kept, for one to see it again
+	;from the file alone, what the user quit to point out: when, and when
+	;this code was written; the frame's size and how high it is at a
+	;distance of 1, the clock, the eye's ways, forward right and up, and
+	;the pointer's last place over the picture, across and up, -1 to 1,
+	;and the way it points in the world, each in thousandths; and how the
+	;frames went, a second's, how long the CPU and the GPU took over the
+	;last, us, how and how many sub-frames
+	(bind '(right up back) (quat-axes turn))
+	(defq forward (nums-scale back +double_-1) spread_x (view-spread +spread_y (first size) (second size)))
+	(list :seen_when (encode-date) :seen_code (encode-date (date (age (cat *app_root* "app_impl.lisp"))))
+		:seen_size size :seen_spread (thousandths (doubles spread_x +spread_y))
+		:seen_clock (n2i (* (/ (n2d (- frame_last began)) +second) +thousand))
+		:seen_forward (thousandths forward) :seen_right (thousandths right) :seen_up (thousandths up)
+		:seen_pointed (if pointed (thousandths (apply (const doubles) pointed)))
+		:seen_pointed_way (if pointed (thousandths (vec-norm (nums-add (nums-add forward
+			(nums-scale right (* (first pointed) spread_x))) (nums-scale up (* (second pointed) +spread_y))))))
+		:seen_rate seen_rate :seen_cpu frame_took :seen_gpu (get :took render) :seen_how (. render :how)
+		:seen_sub_frames sub_frames :seen_sun (thousandths sun_way)))
+
+(defun config-save ()
+	;the place, so it goes on from there, and what was seen
+	(apply (const scatter) (cat (list *config*) (seen-now)))
+	(scatter *config* :name name :mode mode :flying flying :day (n2i (* day_at +thousand)) :zoom zoom :music music_on :gpu_rung (. (. ladder :gpu) :rung)
+		:place (defq place (place-now)))
+	(setq kept (str place) kept_at (pii-time))
+	(config-keep +config_file *config*))
+
+(defun place-keep ()
+	;the config kept every +keep_every the place has changed, so where the
+	;fighter is and the way it faces are kept as it goes, not only as it
+	;quits
+	(when (> (- (pii-time) kept_at) +keep_every)
+		(if (eql (str (place-now)) kept) (setq kept_at (pii-time)) (config-save))))
+
+(defun next-frame ()
+	;the next frame, if the last is whole
+	(unless (. render :busy)
+		(defq start (pii-time))
+		(if shown (show-canvas))
+		(new-canvas)
+		(draw-frame)
+		(setq given start frame_took (- (pii-time) start))
+		(place-keep)))
+
+(defun pace ()
+	(if (eql (get :kind render) :gpu) +pace_gpu +pace))
+
+(defun main ()
+	;one of it on this system, ./app.lisp: what is sent to it is not read
+	(defq service (mail-declare (mail-mbox) "@Fleet" "Fleet 1.0"))
+	(setq select (task-mboxes +select_size)
+		render (Render-tris *canvas* (first sky_files) (second sky_files))
+		sky_map (picture "lib/gpu/data/space_sky.cpm")
+		stalk_bump (picture (cat *app_root* "data/stalk_bump.cpm")) stalk_paint (picture (cat *app_root* "data/stalk_paint.cpm"))
+		hull_bump (picture (cat *app_root* "data/hull_bump.cpm"))
+		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
+		sun_blank (sun-picture 1))
+	(def render :clear +argb_black)
+	(.-> render
+		(:mesh +mesh_sky (sky-verts) (first sky_files))
+		(:mesh +mesh_dust (particle-puff-mesh) +particle_reversed_vertex)
+		(:mesh +mesh_exhaust (particle-disc-mesh) +particle_reversed_vertex)
+		(:mesh +mesh_bolt (bolt-verts) (first +bolt_reversed_files))
+		(:mesh +mesh_missile (missile-verts) (first +bolt_reversed_files))
+		(:mesh +mesh_glow (glow-verts) (first +glow_reversed_files))
+		(:mesh +mesh_bar (bolt-verts) (first +bar_reversed_files))
+		(:mesh +mesh_stalk (bolt-verts 6) (first +stalk_files)))
+	(each (lambda (verts) (. render :mesh (+ +mesh_part (!)) verts (first +station_files))) (station-meshes))
+	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)
+	(. render :mesh +mesh_streak (particle-streak-mesh) +particle_reversed_vertex)
+	(setq trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life)
+		sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life)
+		shot_sound (sfx-load +shot_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file) hit_sound (sfx-load +hit_file))
+	(config-load)
+	;the ladders, from where they were left: the GPU's of the sub-frames
+	(setq ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
+		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))
+		mode (if (find (. *config* :find :mode) modes) (. *config* :find :mode) :manual)
+		flying (. *config* :find :flying) day_start (/ (n2d (. *config* :find :day)) +thousand))
+	(. *mode* :set_selected (find mode modes))
+	(fly-show)
+	(name-set (. *config* :find :name))
+	;where it was left, unless that is further from the station than the
+	;battle goes, +place_far, when you start by the station again
+	(when (defq place (. *config* :find :place))
+		(bind '(th x y z w qx qy qz) (map (# (/ (n2d %0) +thousand)) place))
+		(when (< (vec-length (doubles x y z)) +place_far)
+			(setq throttle th speed th eye (doubles x y z) turn (quat-unit (doubles w qx qy qz)))))
+	;the size it was left at, fitted to the room the screen has, the
+	;smallest too, (view-room)
+	(set-zoom (ifn (. *config* :find :zoom) 0))
+	;the user's Jukebox favourites behind it, if it had them on
+	(setq music (Music select +select_music) music_on (. *config* :find :music))
+	(if music_on (. music :start))
+	(music-show)
+	(def *window* :tip_mbox (elem-get select +select_tip))
+	(. *window* :open)
+	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
+	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
+	(while id
+		(bind '(idx msg) (. render :read select +select_timer))
+		(cond
+			((not idx)
+				;a frame that was out is whole: the next at once if it took a
+				;tick or more
+				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took (pace))))
+					(next-frame)))
+			((. music :mail idx msg))
+			((= idx +select_tip) (. *window* :tip msg))
+			((= idx +select_main)
+				(cond
+					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
+						(setq id :nil))
+					((= id +event_max) (set-zoom (inc zoom)))
+					((= id +event_min) (set-zoom (dec zoom)))
+					;the GUI resized, the size it is set to fitted again, (view-room)
+					((= id +event_layout) (set-zoom zoom))
+					((= id +event_name)
+						;a name, the battle of it from its start
+						(defq typed (get :clear_text *name*))
+						(if (nempty? (rnd-name-key typed)) (name-set typed)))
+					((= id +event_fly)
+						;held or let go, and the place kept at once
+						(setq flying (not flying))
+						(fly-show)
+						(config-save))
+					((= id +event_day)
+						(setq day_dragged (pii-time)
+							day_start (- (/ (n2d (get :value *day*)) +day_steps) (/ (n2d (- (pii-time) began)) (* +second +day_long)))))
+					((= id +event_mode)
+						(setq mode (elem-get modes (. *mode* :get_selected))))
+					((= id +event_prev) (. music :move -1))
+					((= id +event_next) (. music :move 1))
+					((= id +event_music)
+						(setq music_on (not (. music :title)))
+						(if music_on (. music :start) (. music :stop))
+						(music-show))
+					;the keys held, for the roll, the throttle and firing
+					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
+						(defq key (getf msg +ev_msg_key_scode))
+						(unless (find key held)
+							(push held key)
+							(if (= key +sc_m) (setq missile_asked :t)))
+						(. *window* :event msg))
+					((= type +ev_type_key_up)
+						(defq key (getf msg +ev_msg_key_scode))
+						(if (defq at (find key held)) (setq held (erase held at (inc at))))
+						(. *window* :event msg))
+					;the pointer over the picture is the stick, and off it, none
+					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
+							(= type +ev_type_mouse))
+						(bind '(w h) size)
+						(setq stick (list (- (/ (n2d (* 2 (getf msg +ev_msg_mouse_rx))) (n2d w)) +double_1)
+							(- +double_1 (/ (n2d (* 2 (getf msg +ev_msg_mouse_ry))) (n2d h))))
+							pointed stick)
+						;the left fires the guns, a press of the right a missile
+						(defq buttons (getf msg +ev_msg_mouse_buttons))
+						(and (= pressed 0) (/= buttons 0)
+							(setq buttons (case buttons (2 2) (3 +right_button) (:t +left_button))))
+						(and (bits? buttons +right_button) (not (bits? pressed +right_button)) (setq missile_asked :t))
+						(setq pressed buttons firing (bits? buttons +left_button))
+						(. *window* :event msg))
+					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
+							(= type +ev_type_exit))
+						(setq stick :nil firing :nil pressed 0)
+						(. *window* :event msg))
+					((. *window* :event msg))))
+			(:t ;the timer, a frame a tick, if the last frame is not still out
+				(defq start (pii-time))
+				(next-frame)
+				(defq took (- (pii-time) start))
+				(. ladder :frame (* took (pace)) (get :took render))
+				(setq due (max (+ due (max +timer_rate (* took (pace)))) (pii-time)))
+				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
+				(. render :tick)
+				(when (>= (- (defq now (pii-time)) since) 1000000)
+					(defq rate (/ (* frames 1000000) (- now since)))
+					(setq seen_rate rate)
+					(if (eql (. ladder :fit rate) :gpu)
+						(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
+					(. *status* :set_text (cat (str rate) " frames a second, "
+							(str (n2i speed)) " m/s, throttle " (str (n2i throttle)) ", day " (str (n2i (* day_at (const (n2d 100))))) "%, orbit "
+							(str (n2i (/ (* (- planet_far +double_1) +planet_radius) +thousand))) " km, " (. render :how)
+							(sub-frames-status render sub_frames)
+							(if (defq song (. music :title)) (cat ", " song) "")))
+					(setq frames 0 since now)))))
+	(config-save)
+	(. music :stop)
+	(each (const sfx-free) (list shot_sound launch_sound boom_sound hit_sound))
+	(. render :close)
+	(setq service :nil)
+	(. *window* :close))

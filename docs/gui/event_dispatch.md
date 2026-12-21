@@ -64,7 +64,10 @@ application.
 A target id below 0 is the id of a view, and the event is for that view. One
 from 0 up is an action of the application's. The first 16 of those are the
 system's, they have the same id in every application, and are defined in
-`service/gui/lisp.inc`. An application's own start at `+event_user`.
+`service/gui/lisp.inc` as `(enums +event 0 ...)`. An application's own go on
+from them, `(enums +event +event_size ...)`: an `enums` that starts at its
+name's `_size` carries that set on, so none of the application's can be one of
+the system's.
 
 Anything that is not one of the application's own widgets may send a system
 event: the GUI service as the user logs out or the theme is changed, a window

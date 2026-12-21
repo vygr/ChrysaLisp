@@ -78,6 +78,29 @@ of a floor drawn as boxes.
 	at rest, as it does a tree's leaves: 2.5 m, Armour's leaves but not its
 	sections. What stands as built it always meets.
 
+*	`(. wreck :gravity gravity [pull])`, its gravity, a vector, `+gravity`,
+	down, as built, Armour's; none, `(doubles 0 0 0)`, in space; and a pull
+	of its own if given, `(pull place velocity) -> acceleration`, the
+	gravity and more, asked each step for each thing that moves, as a
+	turning frame or a black hole has. What falls in a clump or an island,
+	and a shard, falls by its gravity's up and down.
+
+*	`(wreck-spin-pull spin centre axis)`, the pull of a frame that turns,
+	for `(:gravity)` of a wreck that lives in it, as a station's ring
+	does: out from the axis, and Coriolis across the way a thing moves. A
+	wreck in a frame of its own, turning or not, is given what it meets,
+	its blasts, shots and aims, turned into its frame by the app, and what
+	it gives, its dust, crashes and draws, the app turns back out, its
+	draws with the frame as their model.
+
+*	`(. wreck :floor floor lost)`, has it a floor, `:t` as built: `:nil`,
+	in space, no plinth is made under a building, nothing is laid flat or
+	propped as it slows, what falls together lands on no ground, and no
+	shard lands; it is said before a building is made live. And how far
+	under its ground, what `(:foot)` says, a thing goes
+	before it is lost, `+lost`, 60 m, as built. Where the ground is, if
+	any, is the app's `:height`, `:foot` and `:land`, as ever.
+
 A thing its class needs to be made with is made before the class: Armour's
 `City-wreck`, `city_wreck.inc`, is given the city's plan.
 

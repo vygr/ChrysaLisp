@@ -1,5 +1,4 @@
-(enums +event 0
-	(enum close max min)
+(enums +event +event_size
 	(enum to_right to_left delete pin unpin refresh)
 	(enum skip replace both)
 	(enum copies cancel)

@@ -6,9 +6,9 @@
 (import "gui/lisp.inc")
 (import "service/lock/app.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum refresh select_coin)
-	(enum coin_0 coin_1 coin_2 coin_3 coin_4 coin_5))
+	(group coin (enum coin_0 coin_1 coin_2 coin_3 coin_4 coin_5)))
 
 (enums +select 0
 	(enum main tip timer worker trash))
@@ -226,7 +226,7 @@
 						(setq *running* :nil))
 					((= id +event_refresh)
 						(trigger-fetch (elem-get select +select_worker) (elem-get select +select_trash)))
-					((<= +event_coin_0 id (const (inc +event_coin_5)))
+					((within id +event_coin)
 						(defq coin_idx (- id +event_coin_0))
 						(when (< coin_idx (length *coins_data*))
 							(defq chosen (elem-get *coins_data* coin_idx))

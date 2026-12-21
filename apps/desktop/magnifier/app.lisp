@@ -12,8 +12,7 @@
 (enums +select 0
 	(enum main tip timer))
 
-(enums +event 0
-	(enum close)
+(enums +event +event_size
 	(enum bigger smaller))
 
 (defq +width 360 +height 240 +tick 100000 +zooms ''(2 3 4 6 8)

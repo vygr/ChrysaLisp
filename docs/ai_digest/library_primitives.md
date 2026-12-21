@@ -1538,7 +1538,10 @@ of the maths: a `+name` is put into the code where it is used.
 	`mesh-open-inside` / `mesh-turn` / `mesh-flat?`**: The kit's parts below
 	its sweeps, solids, paths and checks: a section's points, an end capped,
 	a section's ears, a solid's box and vertices, and the measures of one
-	triangle.
+	triangle. A solid's vertex is a `+solid_vert`, its place `at`, 1 and
+	its `normal`, its attrs from `+solid_vert_size`: an app's own go on
+	from there, `(enums +station_vert +solid_vert_size (enum along d
+	kind))`, Fleet.
 
 ## Turns, Views and Plane Matrices
 
@@ -2344,7 +2347,7 @@ CPU of a node that has none.
 	embers till they land, all one draw, and their light,
 	`lib/gpu/fires.inc`.
 
-	*	`(. fires :add at size life seconds key [vel]) -> fires`
+	*	`(. fires :add at extent life seconds key [vel]) -> fires`
 
 	*	`(. fires :douse at r [spared]) -> fires`
 

@@ -61,12 +61,51 @@
 	;an enum can start at any value, and has a size
 	(list +se_eo_a +se_eo_b +se_eo_size) '(5 6 7)
 	(list +se_bt_a +se_bt_b +se_bt_c) '(1 2 4)
+	;and each its position, the mask (<< 1 position)
+	(list +se_bt_a_bit +se_bt_b_bit +se_bt_c_bit +se_bt_size) '(0 1 2 3)
 	(bits? 5 1) :t
 	(bits? 5 2) :nil
 	;any one of several masks will do
 	(bits? 5 1 2) :t
 	(bits? 0 0) :nil
 	(bit-mask 1 4) 5)
+
+; --- a set goes on from its name's size, a library's then an app's ---
+(enums +se_ev 0 (enum close max) (erange spare 3))
+(enums +se_ev +se_ev_size (enum go stop))
+(bits +se_fl 0 (bit lib))
+(bits +se_fl +se_fl_size (bit app))
+(test-cases
+	(list +se_ev_close +se_ev_max +se_ev_go +se_ev_stop +se_ev_size) '(0 1 5 6 7)
+	(list +se_fl_lib +se_fl_app +se_fl_app_bit +se_fl_size) '(1 2 1 2)
+	;anywhere else is a set of the name made again, not the same
+	(catch (eval '(enums +se_ev 3 (enum odd))) (progn :caught)) :caught
+	(catch (eval '(bits +se_fl 5 (bit odd))) (progn :caught)) :caught)
+
+; --- a record's fields bound by name, each to a var of its name ---
+(enums +se_rec 0 (enum from vel axis spin))
+(enums +se_big 0 (enum a b c d e f g h i j k l m n o p q r s t))
+(defun se-rec-fields (r)
+	(enum-bind +se_rec (spin vel) r)
+	(list vel spin))
+(defun se-rec-head (r)
+	(enum-bind +se_rec (from) r)
+	from)
+(test-cases
+	;in any order, those between and after not bound
+	(se-rec-fields '(10 11 12 13)) '(11 13)
+	(se-rec-head '(10 11 12 13)) 10
+	;the least work of the three: a bind from the front, its gaps and end
+	(str (second (macroexpand '(enum-bind +se_rec (vel) r)))) "'(& vel &ignore)"
+	(str (second (macroexpand '(enum-bind +se_big (a b c) r)))) "'(a b c &ignore)"
+	;a bind of a slice for a run far in, an elem-get each for one or two
+	(str (rest (macroexpand '(enum-bind +se_big (m n o) r)))) "('(m n o) (#slice r 12 15))"
+	(str (rest (macroexpand '(enum-bind +se_big (a t) r)))) "(a (#eget r 0) t (#eget r 19))"
+	;no elem-gets of a seq that is not a symbol, it would be made each time
+	(str (rest (macroexpand '(enum-bind +se_big (t) (f x))))) "('(t) (#slice (f x) 19 20))"
+	;a field not of the record, and a record too short, refused
+	(catch (eval '(enum-bind +se_rec (nope) r)) (progn :caught)) :caught
+	(catch (se-rec-fields '(10 11)) (progn :caught)) :caught)
 
 ; --- align ---
 (test-cases

@@ -22,7 +22,7 @@
 ;pulls harder, so nodes that talk draw together. Dr Ian Thomas did a
 ;bedspring model of a network for Taos, this is in his honour.
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum auto)
 	(enum xrot yrot zrot))
 

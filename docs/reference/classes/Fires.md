@@ -7,17 +7,13 @@ docs/reference/classes/Fires.cwb
 ```code
 (Fires mesh most) -> fires
 
-the fires burning, no more than most, each (at size born life own key
-vel lit gone): where its foot is, how big, when it was lit and how long
-it burns, a number of its own, what it is on, :nil as it falls, how
-fast, how much it has caught, 0 to 1, and how far it has gone since
-its last ember, (particle-trail)
+the fires burning, no more than most, each a +fire
 ```
 
 ### :add
 
 ```code
-(. fires :add at size life seconds key [vel]) -> fires
+(. fires :add at extent life seconds key [vel]) -> fires
 
 one lit, on what its key says, or :nil to fall, thrown at vel if
 given, till it is on something; the first lit let go of if there are too many

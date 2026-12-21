@@ -1,9 +1,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Trench, the sheet of the station's plates, made once and kept: sixteen
-; designs of a plate, four by four, ./panels_bake.shader, as two pictures
-; the trench's pixel shader reads, filtered, ./trench_lit.shader: the
-; bump, data/panel_bump.cpm, and the paint, data/panel_paint.cpm. Run it
-; after a change to the designs:
+; designs of a plate, four by four, lib/gpu/shaders/panels_bake.shader,
+; as two pictures the trench's pixel shader reads, filtered,
+; ./trench_lit.shader: the bump, data/panel_bump.cpm, and the paint,
+; data/panel_paint.cpm. Run it after a change to the designs:
 ;
 ;	lisp -r (import "apps/demos/trench/bake_panels.lisp")
 ;
@@ -18,7 +18,7 @@
 
 ;where they go, the shader, and how many pixels across the sheet, four
 ;designs across
-(defq +data "apps/demos/trench/data/" +shader "apps/demos/trench/panels_bake.shader"
+(defq +data "apps/demos/trench/data/" +shader "lib/gpu/shaders/panels_bake.shader"
 	+size 1024 +tiles 4)
 
 (defun bake (which file size)

@@ -15,11 +15,12 @@
 	app says how loud each is.
 
 *	`shield_hit.wav`: something striking a force shield, a slam and a hard
-	buzz for half a second. Cut from "Electro impact" by zehendrew, published
-	on Pixabay on 20 May 2026,
+	buzz for half a second, settling into a fizz. Cut from "Electro impact"
+	by zehendrew, published on Pixabay on 20 May 2026,
 	pixabay.com/sound-effects/film-special-effects-electro-impact-528398/,
 	under the Pixabay Content License, its two sides made one: from just as it
-	strikes to the end of its buzz, 0.65 seconds, the near silence after it
-	left off, faded in over 2ms and out over 80ms. A missile's hit is all of
-	it; a bolt's is a grain of it, (sfx-play) saying where in it to start, how
-	long and how it dies away, so one recording is many hits, no two the same.
+	strikes, 38.1ms in, to 790ms in, 0.752 seconds, its buzz and the start of
+	the fizz after it, the rest of the fizz dying away left off; down 2dB, its
+	peak 26028, as the strike clips in the recording; faded in over 6ms, so
+	the clipped strike's square edges rise and do not click, and out over
+	150ms, the fizz dying away. Fleet's bolts play all of it at a hit.

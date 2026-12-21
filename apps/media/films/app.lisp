@@ -365,17 +365,17 @@
 				(sound-stop *sound*)
 				(unless (mail-poll select) (show *seek*)))
 			((and *reel* (= (getf *msg* +ev_msg_type) +ev_type_action)
-					(<= +event_sooner id +event_later))
+					(within id +event_sync))
 				;the sound a step sooner or later than the pictures
 				(setq *sync* (+ *sync* (if (= id +event_sooner) (neg +sync_step) +sync_step)))
 				(show *at*))
 			((and *reel* (= (getf *msg* +ev_msg_type) +ev_type_action)
-					(<= +event_smaller id +event_bigger))
+					(within id +event_scale))
 				;the film again, smaller or bigger, from the frame it is at
 				(defq scale (if (= id +event_smaller) (min 4 (inc *scale*)) (max 1 (dec *scale*))))
 				(if (/= scale *scale*) (zoom scale)))
 			((and *reel* (= (getf *msg* +ev_msg_type) +ev_type_action)
-					(<= +event_play id +event_start))
+					(within id +event_transport))
 				(cond
 					((= id +event_play) (play :t))
 					((= id +event_pause) (play :nil))

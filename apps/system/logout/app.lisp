@@ -1,7 +1,7 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum logout quit shutdown))
 
 (ui-window *window* (:resizable :nil)

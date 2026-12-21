@@ -13,11 +13,9 @@
 (defq +config_version 100 +heartbeat_us (* 10 1000000) +presence_timeout_us (* 15 1000000)
 	+max_display 100 +max_history 500 +max_channels 128)
 
-(enums +event +event_user
-	(enum connect disconnect send attach))
-
-(defq +event_channel_select_0 100 +event_channel_select_last (+ 100 +max_channels -1)
-	+event_channel_delete_0 300 +event_channel_delete_last (+ 300 +max_channels -1))
+(enums +event +event_size
+	(enum connect disconnect send attach)
+	(erange channel_select +max_channels) (erange channel_delete +max_channels))
 
 (enums +select 0
 	(enum main tip heartbeat chat picker))
@@ -256,7 +254,7 @@
 	(build-channel-index)
 	(each (# (. %0 :sub)) (. *channel_flow* :children))
 	(defq my_name (get :clear_text *chat_name*))
-	(each (lambda (entry)
+	(each! (lambda (entry)
 			(bind '(sys_id_hex cname) entry)
 			(defq idx (!)
 				is_selected (and (eql sys_id_hex *current_sys_id*) (eql cname *current_name*))
@@ -281,14 +279,14 @@
 					(:t +argb_green))
 				:ink (if online +argb_black +argb_grey8))
 			(view-variant row_btn :font :font_button)
-			(. row_btn :connect (+ +event_channel_select_0 idx))
+			(. row_btn :connect (+ +event_channel_select idx))
 			(defq del_btn (Button))
 			(def del_btn :text "x" :ink +argb_black)
-			(. del_btn :connect (+ +event_channel_delete_0 idx))
+			(. del_btn :connect (+ +event_channel_delete idx))
 			(. row_flow :add_child del_btn)
 			(. row_flow :add_child row_btn)
 			(. *channel_flow* :add_child row_flow))
-		*channel_index*)
+		(list *channel_index*) 0 (min (length *channel_index*) +max_channels))
 	(relayout-channel))
 
 ;;;; ── channel selection / deletion ───────────────────────────────────────────
@@ -625,10 +623,10 @@
 									(. *chat_scroll* :visible md)
 									(config-save)
 									(. *chat_text* :set_text "")))
-							((<= +event_channel_select_0 id +event_channel_select_last)
-								(select-channel (- id +event_channel_select_0)))
-							((<= +event_channel_delete_0 id +event_channel_delete_last)
-								(delete-channel (- id +event_channel_delete_0)))
+							((within id +event_channel_select)
+								(select-channel (- id +event_channel_select)))
+							((within id +event_channel_delete)
+								(delete-channel (- id +event_channel_delete)))
 							((= id +event_min)
 								(. *window* :fit)
 								(refresh-layout))

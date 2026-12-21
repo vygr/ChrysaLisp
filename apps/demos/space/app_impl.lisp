@@ -56,7 +56,7 @@
 ;pixabay.com/sound-effects/film-special-effects-dramatic-thud-stinger-631487/;
 ;all under the Pixabay Content License.
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum mode prev music next))
 
 ;the timer is last, what is first in the list is what is read first, and

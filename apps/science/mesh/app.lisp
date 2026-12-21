@@ -8,7 +8,7 @@
 (import "lib/gpu/sub_frames.inc")
 (import "./app.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum mode auto)
 	(enum xrot yrot zrot)
 	(enum style gpu))

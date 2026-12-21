@@ -31,8 +31,18 @@
 (import "./race.inc")
 (import "apps/demos/drive/livery.inc")
 
-(enums +event +event_user
-	(enum start stop clear tab car))
+;the most cars of a race, the most candidates shown, and the rows shown
+;of the exchange's roster and of those offered
+(defq +cars_most 12 +rows 12 +roster_rows 16 +offer_rows 16)
+
+(enums +event +event_size
+	(enum start stop clear tab)
+	;a car's button, a row of the tower, a row of the training table, its
+	;driver's network shown, (net-show), a row of the exchange's roster
+	;and of those offered, and its buttons, (drivers.inc)
+	(erange car +cars_most) (erange row +cars_most) (erange cand +rows)
+	(erange roster +roster_rows) (erange offer +offer_rows)
+	(enum add up down remove delete))
 
 (enums +select 0
 	(enum main tip timer train peer offer fetch))
@@ -40,19 +50,10 @@
 (defq
 	;a frame each twentieth of a second, the training looked for every three
 	;seconds; the races landed drawn every quarter second, their pace over
-	;the last five; the most cars of a race, the most candidates shown
+	;the last five
 	+frame_rate 50000 +look_rate 3000000 +flush_rate 250000 +pace_span 5000000
-	+cars_most 12 +rows 12 +event_row (+ +event_car 16)
 	;the most Drives, a tab each, (races-show)
 	+races_most 8
-	;the training table's rows, each a button, pressed its driver's network
-	;shown, (net-show)
-	+event_cand (+ +event_row 16)
-	;the exchange's rows, those of the roster and those offered, and its
-	;buttons, (drivers.inc)
-	+event_roster (+ +event_cand 16) +event_offer (+ +event_roster 32) +event_add (+ +event_offer 32)
-	+event_up (inc +event_add) +event_down (+ +event_add 2) +event_remove (+ +event_add 3)
-	+event_delete (+ +event_add 5)
 	;the tab of the first race, after the training's and the exchange's
 	+race_tab_first 2
 	;the training this app watches, starts and stops, its name and the task
@@ -204,8 +205,8 @@
 	;each drivers' file read, by its path, (stamp kept hashes), read again
 	;only when it changes, each driver's hash made once
 	driver_files (Fmap 7)
-	;the rows shown of each, and their columns
-	+roster_rows 16 +offer_rows 16 +roster_racing 8
+	;the columns of each, and how many of the roster race
+	+roster_racing 8
 	+roster_cols ''(("" 26) ("" 18) ("id" 40) ("layers" 100) ("act" 50) ("steps" 52) ("gain" 62) ("from" 136))
 	;this one's service and name, the mailbox the last round of asking is
 	;answered to, when it was asked, each other's roster, (who mbox drivers
@@ -1720,9 +1721,9 @@
 			;the drivers: a row of the roster or of those offered picked, the
 			;one offered added or deleted, the roster's one moved or taken off
 			;to the bench
-			((<= +event_roster id (+ +event_roster +roster_rows -1))
+			((within id +event_roster)
 				(setq roster_pick (- id +event_roster)) (drivers-show))
-			((<= +event_offer id (+ +event_offer +offer_rows -1))
+			((within id +event_offer)
 				(setq offer_pick (- id +event_offer)) (drivers-show))
 			((= id +event_add) (offer-add) (pace-show))
 			((= id +event_up) (roster-up))
@@ -1742,11 +1743,11 @@
 			;again once it holds
 			((= id +event_layout) (setq layout_t (pii-time) layout_due :t))
 			;a row of the training table pressed, its driver's network shown
-			((<= +event_cand id (+ +event_cand +rows -1)) (net-show (- id +event_cand)))
-			((<= +event_row id (+ +event_row +cars_most -1))
+			((within id +event_cand) (net-show (- id +event_cand)))
+			((within id +event_row)
 				(and (< (- id +event_row) (length row_cars)) (defq i (elem-get row_cars (- id +event_row))) (focus-on i)))
 			;the car a button shows as it was pressed
-			((<= +event_car id (+ +event_car +cars_most -1))
+			((within id +event_car)
 				(and (< (- id +event_car) (length button_cars)) (focus-on (elem-get button_cars (- id +event_car)))))
 			((. *window* :event msg))))
 	;the record and where the window is kept as it closes

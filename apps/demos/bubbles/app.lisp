@@ -8,7 +8,7 @@
 (enums +select 0
 	(enum main timer tip))
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum reset)
 	(enum style mode count))
 

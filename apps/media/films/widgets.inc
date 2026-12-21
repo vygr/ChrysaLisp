@@ -1,5 +1,11 @@
-(enums +event +event_user
-	(enum open play pause step start smaller bigger sooner later options timeline path choices endings))
+(enums +event +event_size
+	(enum open)
+	;the film played, paused, a frame on and to its start; shown smaller or
+	;bigger; and its sound a step sooner or later
+	(group transport (enum play pause step start))
+	(group scale (enum smaller bigger))
+	(group sync (enum sooner later))
+	(enum options timeline path choices endings))
 
 (ui-window *window* ()
 	(ui-title-bar *window_title* "" (+sym_close +sym_max +sym_min) +event_close)

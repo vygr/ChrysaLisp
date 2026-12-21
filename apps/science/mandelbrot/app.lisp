@@ -21,7 +21,7 @@
 ;the other takes over, and when the picture has stood still a while,
 ;and the next work makes a new one
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum home pal mode))
 
 (enums +select 0

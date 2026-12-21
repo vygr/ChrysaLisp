@@ -3,13 +3,14 @@
 ; it: small to keep in a cache or to send from a farm's child, and read
 ; in one go, a section made as a list only when it is wanted.
 ;
-; The tree as an app builds it, of nodes (name verts hidden lo hi parts
-; link bys): the whole, its parts its masses, each of storeys, each of
+; The tree as an app builds it, of nodes, +built of format.inc, (name
+; verts hidden lo hi parts faces) and a leaf's link or a section's bys:
+; the whole, its parts its masses, each of storeys, each of
 ; sections, the bays of its walls then the bay squares of its floors. A
 ; section is of leaves: its box lo to hi, its leaves its parts, and bys,
 ; of each leaf which other leaf hides each of its faces, -1 none. Of a
 ; leaf only its name, its box and its link are asked, (key inst), the key
-; of its shape and its instance of it, +leaf_inst numbers.
+; of its shape and its instance of it, +inst_size numbers.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./format.inc")
@@ -31,7 +32,7 @@
 	;an instance of a shape hiding its faces not of the bits of shown, 0
 	;none, as its vertex shaders are to
 	(defq out (cat inst))
-	(elem-set out 15 (n2d (logand (lognot shown) 63)))
+	(elem-set out +inst_hide (n2d (logand (lognot shown) 63)))
 	out)
 
 (defun wreck-tree (nodes cuts)
@@ -47,7 +48,7 @@
 	;instances of its
 	;sections' leaves, a section's together, and those of leaves none of
 	;whose faces are seen; and its sections in the order of its wall cells,
-	;storey by storey, then of its floors' bay squares, +parts_sec numbers
+	;storey by storey, then of its floors' bay squares, +sec_size numbers
 	;each, its name + 1, 0 where there is none, where its slots start in
 	;slots and how many numbers, and its leaves, the first of the mass's
 	;and how many, in order; its slots (key at count ...) of its leaves'
@@ -73,18 +74,18 @@
 			i))
 	(defq masses (map (lambda (node (floors perim bays ni nj))
 			(defq n (* ni nj) walls (* perim floors) total (+ walls (* n floors)) bufs (list) hidden (list) boxes (list)
-				secs (fill (nums) (* total +parts_sec) 0) sl (nums) lohi (fill (doubles) (* total 6) +double_0)
+				secs (fill (nums) (* total +sec_size) 0) sl (nums) lohi (fill (doubles) (* total +lohi_size) +double_0)
 				lkeys (nums) lplaces (nums) count 0)
 			(each (lambda (storey)
 					(defq j (!))
 					(each (lambda (sec)
 							(defq c (!) groups (Fmap 11) order (list) first_leaf count places (list))
 							(each (lambda (leaf by)
-									(bind '(base inst) (elem-get leaf 7))
+									(bind '(base inst) (elem-get leaf +built_leaf_link))
 									(defq mask 0)
 									(each (# (if (< %0 0) (setq mask (logior mask (<< 1 (!)))))) by)
-									(push boxes (elem-get leaf 3) (elem-get leaf 4))
-									(push lkeys (+ (* (key-of base) +parts_names) (name-of (first leaf))))
+									(push boxes (elem-get leaf +built_lo) (elem-get leaf +built_hi))
+									(push lkeys (+ (* (key-of base) +parts_names) (name-of (elem-get leaf +built_name))))
 									(setq count (inc count))
 									(cond
 										((= mask 0)
@@ -94,7 +95,7 @@
 											(unless (defq g (. groups :find k)) (push order k) (. groups :insert k (setq g (list))))
 											(push places (list k (length g)))
 											(push g (wreck-mask inst mask)))))
-								(elem-get sec 5) (elem-get sec 7))
+								(elem-get sec +built_parts) (elem-get sec +built_sec_bys))
 							;its leaves' instances in their keys' buffers, a run each
 							(defq slots (nums) starts (Fmap 11))
 							(each (lambda (k)
@@ -107,25 +108,25 @@
 							(each (lambda ((k j))
 									(push lplaces (if (< k 0) j (+ (* (inc k) +parts_at) (. starts :find k) j))))
 								places)
-							(defq p (if (< c perim) (+ (* j perim) c) (+ walls (* j n) (- c perim))) b (* p +parts_sec))
-							(elem-set secs b (inc (sname-of (first sec))))
-							(elem-set secs (+ b 1) (length sl))
-							(elem-set secs (+ b 2) (length slots))
-							(elem-set secs (+ b 3) first_leaf)
-							(elem-set secs (+ b 4) (- count first_leaf))
+							(defq p (if (< c perim) (+ (* j perim) c) (+ walls (* j n) (- c perim))) b (* p +sec_size))
+							(elem-set secs (+ b +sec_name) (inc (sname-of (elem-get sec +built_name))))
+							(elem-set secs (+ b +sec_at) (length sl))
+							(elem-set secs (+ b +sec_slots) (length slots))
+							(elem-set secs (+ b +sec_first) first_leaf)
+							(elem-set secs (+ b +sec_leaves) (- count first_leaf))
 							(each (# (push sl %0)) slots)
-							(each (# (elem-set lohi (+ (* p 6) (!)) %0)) (cat (elem-get sec 3) (elem-get sec 4))))
-						(elem-get storey 5)))
-				(elem-get node 5))
+							(each (# (elem-set lohi (+ (* p +lohi_size) (!)) %0)) (cat (elem-get sec +built_lo) (elem-get sec +built_hi))))
+						(elem-get storey +built_parts)))
+				(elem-get node +built_parts))
 			(defq runs (map (lambda (&) (nums)) bufs))
 			(each! (lambda ()
-					(defq p (!) b (* p +parts_sec) i (elem-get secs (+ b 1)) end (+ i (elem-get secs (+ b 2))))
+					(defq p (!) b (* p +sec_size) i (elem-get secs (+ b +sec_at)) end (+ i (elem-get secs (+ b +sec_slots))))
 					(while (< i end)
 						(push (elem-get runs (elem-get sl i)) p (elem-get sl (inc i)) (elem-get sl (+ i 2)))
 						(setq i (+ i 3))))
 				'() 0 walls)
 			(each! (lambda ()
-					(defq p (!) b (* p +parts_sec) i (elem-get secs (+ b 3)) end (+ i (elem-get secs (+ b 4))))
+					(defq p (!) b (* p +sec_size) i (elem-get secs (+ b +sec_first)) end (+ i (elem-get secs (+ b +sec_leaves))))
 					(while (< i end)
 						(defq place (elem-get lplaces i))
 						(unless (or (< place +parts_at) (eql (elem-get names (% (elem-get lkeys i) +parts_names)) :slab))
@@ -133,7 +134,7 @@
 						(setq i (inc i))))
 				'() walls total)
 			(defq shown (nums))
-			(times total (push shown (if (> (elem-get secs (+ (* (!) +parts_sec) 4)) 0) 1 0)))
+			(times total (push shown (if (> (elem-get secs (+ (* (!) +sec_size) +sec_leaves)) 0) 1 0)))
 			(defq row (lambda (out p n) (times n (if (= (elem-get shown p) 1) (push out p)) (++ p)) out)
 				rows (map! (# (row (row (nums) (* (!) perim) perim) (+ walls (* (!) n)) n)) '() 0 floors)
 				half (# (nums-scale (second %0) +double_1/2)) first_bay (first bays))

@@ -13,6 +13,11 @@
 
 (import "./mech.inc")
 
+;what (tank-make) gives after a mech's own, mech.inc: how long a link is
+;and its pace
+(enums +made_tank +made_size
+	(enum link pace))
+
 ;module
 (env-push)
 

@@ -1,9 +1,11 @@
-(enums +event +event_user
+;the most notes kept and calls shown
+(defq +max_notes 200 +max_calls 64)
+
+(enums +event +event_size
 	(enum record stop play delete)
 	(enum start mute headphones leave)
-	;each note a button from here, and each call's Join after the notes,
-	;+event_join
-	(enum note))
+	;each note a button, and each call's Join
+	(erange note +max_notes) (erange join +max_calls))
 
 ;as a phone is: the call at the top, who is in it and what they are doing,
 ;or the calls there are to join; the notes below

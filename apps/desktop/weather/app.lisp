@@ -10,9 +10,9 @@
 (import "lib/net/json.inc")
 (import "lib/net/url.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum refresh unit_toggle city_search)
-	(enum city_0 city_1 city_2 city_3 city_4 city_5))
+	(group city (enum city_0 city_1 city_2 city_3 city_4 city_5)))
 
 (enums +select 0
 	(enum main tip timer worker trash))
@@ -301,7 +301,7 @@
 						(. *btn_unit* :set_text (if *unit_c* "F" "C"))
 						(update-ui-labels)
 						(config-save))
-					((<= +event_city_0 id (const (inc +event_city_5)))
+					((within id +event_city)
 						(defq city_idx (- id +event_city_0)
 							chosen_city (elem-get *quick_cities* city_idx))
 						(when (and chosen_city (> (length chosen_city) 0))

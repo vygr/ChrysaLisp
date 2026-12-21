@@ -198,8 +198,7 @@ Key points:
 
 ## widgets.inc — The Widget Tree
 
-	(enums +event 0
-		(enum close max min)
+	(enums +event +event_size
 		(enum undo redo rewind cut copy paste)
 		(enum button_1 button_2))
 
@@ -223,6 +222,23 @@ Key points:
 *	The `+event` enum groups related events. Every interactive widget
 	gets a unique event symbol via its `:connect` property; that is the
 	key used in `*event_map*`.
+
+*	An app's events go on from the system's, `(enums +event +event_size
+	...)`: `close`, `max`, `min`, `theme`, `layout`, `zoom_in` and
+	`zoom_out` are the system's, `service/gui/lisp.inc`, and the app
+	declares none of them again.
+
+*	A run of events is named, and its handler asks `(within id
+	+event_name)`, the bounds put in as it expands: a run of fields named
+	each, `(group transport (enum play pause step start))`, Films; a run
+	of so many, a row each, `(erange story +max_stories)`, its first
+	`+event_story`, a row's `(+ +event_story idx)`, News. Never a gap of
+	100 between runs, nor `(<= +event_x_0 id (+ +event_x_0 +max -1))` by
+	hand, nor a `_last` worked out: an `erange`'s count is read as it
+	expands, so is declared above it, and the rows made are no more than
+	it, `(each! f (list rows) 0 (min (length rows) +max))`, or one past it
+	is the next run's first. A run that ends at a list's length as the app
+	runs is asked by hand.
 
 *	`ui-buttons` connects its buttons to the event given and the ones
 	after it, one each, or every button to the event if it is negative. A
@@ -1188,8 +1204,8 @@ what the user did. `tests/scratch/gui_probe.lisp`:
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 
-(enums +event 0
-	(enum close click))
+(enums +event +event_size
+	(enum click))
 
 (enums +select 0
 	(enum main timer))

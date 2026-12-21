@@ -1,20 +1,36 @@
 ;how many numbers an instance is, (wreck-inst), and a thing's record, by
 ;its number. Shared by lib/wreck/ and its natives, lib/wreck/lisp.vp
+;an instance of a shape, (wreck-inst), so many numbers: where its corner
+;is, its building's number, its turn, a quaternion, x y z w, as
+;lib/math/place.inc has it, its size, its kind, where it starts on each
+;axis, the faces it hides, and its own start of each mark, its bay and
+;storey
+(enums +inst 0
+	(group at
+		(enum x y z))
+	(enum id)
+	(group turn
+		(enum qx qy qz qw))
+	(group dims
+		(enum sx sy sz))
+	(enum kind)
+	(group start
+		(enum ux uy uz))
+	(enum hide u0 v0 ci cj))
 ;each thing that moves looked at, is it far, every so many steps
-(defq +leaf_inst 20 +far_every 8)
+(defq +far_every 8)
 
-;a thing's record, by its number: its rung, a mass whole 6, a storey
-;whole 7, a patch whole 8, a section 3 of its walls and 4 of its floors,
-;a leaf 5; its node of the tree its slot, a section's (name slots d lo hi
-;leaves), a leaf's (name at d lo hi key), at its place among its mass's,
-;a whole's (name :nil 0 lo hi d j ps), d its mass's details, (wreck-tree),
-;ps its sections; the mass it is of and its cell there, a storey's or a
-;patch's its storey; the building's hash; its size and kind; still, moving,
-;shaking or gone; how it has moved, its track below, :nil if it never
-;has; its places among the rubble's buffers as it lies still there, and
-;which batch it lies in, :storey standing, :tree come to rest; when it
-;last began to move; its leaves as they stood, (wreck-groups), and the
-;middle it was about there
+;a thing's record, by its number: its rung, +rung below; its node of the
+;tree its slot, a section's (name slots d lo hi leaves), a leaf's (name
+;at d lo hi key), at its place among its mass's, a whole's (name :nil 0
+;lo hi d j ps), d its mass's details, (wreck-tree), ps its sections; the
+;mass it is of and its cell there, a storey's or a patch's its storey;
+;the building's hash; its size and kind; still, moving, shaking or gone;
+;how it has moved, its track below, :nil if it never has; its places
+;among the rubble's buffers as it lies still there, and which batch it
+;lies in, :storey standing, :tree come to rest; when it last began to
+;move; its leaves as they stood, (wreck-groups), and the middle it was
+;about there
 (enums +rec 0
 	(enum rung slot mass cell id dims kind state track rubble batch moved groups origin))
 ;its track, a doubles: its velocity a step before, how long it has been
@@ -27,6 +43,30 @@
 ;a thing; one far from the walker looked at; one fallen out of the world
 (enums +want 0
 	(enum none high look lost))
+
+;a thing's leaves of one shape, a group, (wreck-groups), their key,
+;instances and the cell they are carried in each frame, a carried, its
+;key and its instances, (wreck-carry)
+(enums +group 0
+	(enum key insts cell))
+(enums +carried 0
+	(enum key insts))
+
+;a thing's rung, what of a building it is, by its groups, (within): all
+;the library's, built; the small, a leaf and the sections, a section of
+;its walls and of its floors; the wholes, a mass, and what one opens
+;into, a storey of it and a patch of a storey; an app's own rungs from
+;+rung_size, (:break_own)
+(enums +rung 0
+	(group built
+		(group small
+			(enum leaf)
+			(group section
+				(enum wall floor)))
+		(group whole
+			(enum mass)
+			(group opened
+				(enum storey patch)))))
 
 ;its state, a nums: where in what moves it is, 1 if what it stopped at
 ;was looked at and is kept, and how many crashes it heard; and its

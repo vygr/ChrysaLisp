@@ -29,6 +29,20 @@
 (import "lib/mesh/sweep.inc")
 (import "lib/mesh/member.inc")
 
+;the records of the ring, each a list, its fields by name: a section of
+;the trench, (ring-shape)
+(enums +shape 0
+	(enum set_l ledge_l bevel_l set_r ledge_r bevel_r gutter rib))
+;a beacon, (ring-beacon)
+(enums +beacon 0
+	(enum place way up across side along))
+;a building, (ring-buildings)
+(enums +building 0
+	(enum along across wide long high target green))
+;what crosses the trench, (ring-crossings)
+(enums +crossing 0
+	(enum along top bottom from to))
+
 ;module
 (env-push)
 
@@ -180,7 +194,7 @@
 	; (ring-beam beacon seconds) -> doubles
 	;the way a beacon's beam points at a time: turning about its up, swung
 	;out over the trench and along it, a little down
-	(bind '(& way up across side along) beacon)
+	(enum-bind +beacon (way up across side along) beacon)
 	(defq a (+ (* seconds +beacon_turn) (* along +beacon_phase)))
 	(vec-norm (nums-add (nums-scale way (cos a))
 		(nums-add (nums-scale across (* (neg side) (abs (sin a)))) (nums-scale up +double_-1/4)))))
@@ -290,7 +304,7 @@
 		t (* t t (- +double_3 (* +double_2 t)))
 		now (ring-stretch seed n) was (ring-stretch seed (dec n))
 		shape (map (lambda (a b) (+ (* a t) (* b (- +double_1 t)))) now was))
-	(elem-set shape 7 (if (and (> (elem-get now 7) +double_0) (= (% g +rib_every) 0)) +rib_deep +double_0))
+	(elem-set shape +shape_rib (if (and (> (elem-get now +shape_rib) +double_0) (= (% g +rib_every) 0)) +rib_deep +double_0))
 	shape)
 
 ;the section at sample g, across to the left and under, counter clockwise
@@ -460,7 +474,7 @@
 	(defq out (ring-braces seed))
 	(each! (lambda () (each (lambda ((& at top bottom from to)) (push out (list at top bottom from to))) (ring-furniture seed (!))))
 		'() 0 +ring_chunks)
-	(sort out (lambda (a b) (if (< (first a) (first b)) -1 1))))
+	(sort out (lambda (a b) (if (< (elem-get a +crossing_along) (elem-get b +crossing_along)) -1 1))))
 
 (defun ring-furnish (s seed k)
 	; (ring-furnish s seed k)

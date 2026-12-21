@@ -43,7 +43,7 @@
 ;lib/gpu/day.inc, which goes on and is dragged to another, the moon
 ;opposite the sun.
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum name prev music next day ride mode))
 
 ;the timer is last, what is first in the list is what is read first, and

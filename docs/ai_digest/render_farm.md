@@ -710,9 +710,12 @@ at most so many, all one draw, each an upright square turned to the eye by
 The mesh is `(particle-speck-mesh)`, given with the first of `+fire_files`,
 or of `+fire_reversed_files` in a frame whose depth is reversed.
 
-* `(. fires :add at size life seconds key [vel])` lights one, on what the
-  app's `key` says, on the ground, `:ground`, or, `key` `:nil`, a spark
-  thrown at `vel` that sets a fire going where it lands.
+* `(. fires :add at extent life seconds key [vel])` lights one, so big,
+  on what the app's `key` says, on the ground, `:ground`, or, `key`
+  `:nil`, a spark thrown at `vel` that sets a fire going where it lands.
+  Each is a `+fire`, `(at extent born life own key vel lit gone)`, the app
+  reading what it needs of one by those names, `(enum-bind +fire (born)
+  fire)`.
 
 * `(. fires :step seconds dt where under)` moves them. `(where key)` is
   where what one is on is now and if that is at rest, `(at rests)`, `:nil`
@@ -747,7 +750,7 @@ list of `(name value)`. All of an app:
 (import "gui/lisp.inc")
 (import "lib/gpu/render_farm.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum mode))
 
 (enums +select 0

@@ -9,7 +9,7 @@
 (import "apps/system/files/picker.inc")
 (import "lib/files/names.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum open reset)
 	(enum mode)
 	(enum layer))

@@ -5,7 +5,7 @@
 (import "lib/gpu/render_farm.inc")
 (import "./app.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum mode))
 
 (enums +select 0

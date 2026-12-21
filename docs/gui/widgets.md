@@ -132,7 +132,7 @@ options.
 This from the `apps/fonts/app.lisp` demo:
 
 ```lisp
-(enums +event +event_user
+(enums +event +event_size
 	(enum prev next))
 
 (ui-window *window* ()
@@ -313,7 +313,7 @@ gui/lisp.inc "macro ui-files" ""
 ```
 
 ```lisp
-(enums +event +event_user
+(enums +event +event_size
 	(enum file_folder_action file_leaf_action))
 
 (ui-window *ui_files*
@@ -526,7 +526,7 @@ gui/lisp.inc "macro ui-buttons" ""
 ```
 
 ```lisp
-(enums +event +event_user
+(enums +event +event_size
 	(enum undo redo rewind))
 
 (ui-window *ui_buttons*
@@ -555,7 +555,7 @@ gui/lisp.inc "macro ui-tool-bar" ""
 ```
 
 ```lisp
-(enums +event +event_user
+(enums +event +event_size
 	(enum undo redo rewind))
 
 (ui-window *ui_toolbar*

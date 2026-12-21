@@ -24,7 +24,7 @@
 ;back, and a test is of all 10000, the share right, and the confusion of
 ;them
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum reset train step test)
 	(enum rate)
 	(enum batch)

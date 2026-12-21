@@ -4,7 +4,7 @@
 (import "service/clipboard/app.inc")
 (import "apps/system/files/picker.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum open)
 	(enum copy))
 

@@ -1,4 +1,4 @@
-(enums +event +event_user
+(enums +event +event_size
 	(enum file_folder_action file_leaf_action)
 	(enum prev next)
 	(enum whole_words regexp ignore_case find_down find_up)

@@ -6,8 +6,8 @@
 ;what is not an app's own widgets sends these, so they are the same for all
 (assert-list-eq "the events of the system are the first ids" '(0 1 2 3 4 5 6)
 	(list +event_close +event_max +event_min +event_theme +event_layout +event_zoom_in +event_zoom_out))
-(assert-eq "and an app's own start after 16 of them" 16 +event_user)
-(enums +event +event_user
+(assert-eq "and an app's own start after 16 of them" 16 +event_size)
+(enums +event +event_size
 	(enum mine yours))
 (assert-list-eq "an app's enum goes on from there" '(16 17) (list +event_mine +event_yours))
 

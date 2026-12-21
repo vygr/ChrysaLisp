@@ -80,6 +80,31 @@
 (defq +place_city 0 +place_urban 1 +place_town 2 +place_village 3
 	+place_shares (doubles (n2d 0.35) (n2d 0.6) (n2d 0.85)))
 
+;the records of the city, each a list, its fields by name: a box of a
+;building, a mass, (city-masses), from x0 z0 to x1 z1 and from y0 up to
+;y1, its kind and its building's number
+(enums +box 0
+	(enum x0 z0 x1 z1 y0 y1 kind id))
+;the plan of a seed, (city-plan)
+(enums +plan 0
+	(enum lanes_x lanes_z districts grounds waves seed))
+;a wall's face, (face-of): where it starts, the way along it, the way out
+;and how wide it is
+(enums +face 0
+	(enum ax az tx tz nx nz wide))
+;a box made live, (city-live); a cell of its walls: its kind, how wide
+;and high, a shop's, a door's, its middle, its face's turn, and where it
+;starts, +cell_at, along its face and up, which bay and storey; and a bay
+;square of its floors: its middle, its size, and where it starts
+(enums +live 0
+	(enum floors perim cells slabs ni nj))
+(enums +cell 0
+	(enum k part storey shop door mid turn at))
+(enums +cell_at 0
+	(enum cs0 cy0 ci cj))
+(enums +bay 0
+	(enum mid dims at))
+
 ;module
 (env-push)
 
@@ -171,7 +196,7 @@
 	(defq in (/ (- +city_half (max (abs x) (abs z))) +wave_in))
 	(cond
 		((<= in +double_0) +double_0)
-		(:t (bind '(p0 p1 p2 p3) (elem-get plan 4))
+		(:t (bind '(p0 p1 p2 p3) (elem-get plan +plan_waves))
 			(defq k0 (const (/ +double_2pi (n2d 900))) k1 (const (/ +double_2pi (n2d 1100)))
 				k2 (const (/ +double_2pi (n2d 520))) k3 (const (/ +double_2pi (n2d 330))))
 			(defq in (min in +double_1))

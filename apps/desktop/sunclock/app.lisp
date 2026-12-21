@@ -13,9 +13,9 @@
 (enums +select 0
 	(enum main timer tip))
 
-(enums +event +event_user
-	(enum btn_now btn_prev_h btn_next_h btn_prev_d btn_next_d btn_play
-		btn_city_0 btn_city_1 btn_city_2 btn_city_3 btn_city_4 btn_city_5))
+(enums +event +event_size
+	(enum btn_now btn_prev_h btn_next_h btn_prev_d btn_next_d btn_play)
+	(group btn_city (enum btn_city_0 btn_city_1 btn_city_2 btn_city_3 btn_city_4 btn_city_5)))
 
 (defq *canvas_width* 480 *canvas_height* 240 +config_file (cat (get :home *env*) "sunclock.tre")
 	*sim_offset_sec* 0 *animating* :nil *selected_city_id* 0 *config* :nil +config_version 100)
@@ -353,7 +353,7 @@
 						(update-ui)
 						(mail-timeout (elem-get select +select_timer) 0 0)
 						(mail-timeout (elem-get select +select_timer) (if *animating* 150000 tick_interval) 0))
-					((<= +event_btn_city_0 id (const (inc +event_btn_city_5)))
+					((within id +event_btn_city)
 						(setq *selected_city_id* (- id +event_btn_city_0))
 						(update-ui)
 						(config-save))

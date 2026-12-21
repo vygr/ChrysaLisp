@@ -1,7 +1,7 @@
 (import "./view.inc")
 (import "lib/cwb/tools.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum undo redo new load insert save clear crop share copies teachers voice mute)
 	(enum style)
 	(enum snap snap_angle keep_shape)

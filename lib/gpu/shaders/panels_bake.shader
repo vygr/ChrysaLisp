@@ -1,7 +1,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Trench, the sheet of the station's plates, a pixel shader for
-; ./bake_panels.lisp, with lib/gpu/shaders/sky_vertex.shader over all of
-; the picture: sixteen designs of a plate, four by four, each a plate's
+; The sheet of a station's plates, a pixel shader for an app's bake,
+; Trench's apps/demos/trench/bake_panels.lisp and Fleet's
+; apps/demos/fleet/bake_hull.lisp, with lib/gpu/shaders/sky_vertex.shader
+; over all of the picture: sixteen designs of a plate, four by four, each a plate's
 ; whole face. A design is of its number: its bevelled edge, split into
 ; smaller plates or not, a recess or a boss, vents, bolts, a pipe, a
 ; hatch, and its scratches. which 0 the bump, the slope of the face
@@ -9,15 +10,18 @@
 ; the blue, darker in a groove or a recess; which 1 the paint, a tint
 ; about 1/2, worn bright on edges and scratches and dark with grime in
 ; the hollows, a design now and then with a band of warning stripes.
-; Tarnish is not here, it would repeat: ./trench_lit.shader lays it over
-; the station by noise of where a place is, as Drive's trees are tinted.
+; Tarnish is not here, it would repeat: Trench's trench_lit.shader lays
+; it over the station by noise of where a place is, as Drive's trees are
+; tinted. How worn it is, wear, 1 as Trench's, 0 pristine, no scratches
+; and no edges worn bright, as Fleet's.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/sdf.shader")
 
-;0 the bump, 1 the paint; how many pixels across a design
+;0 the bump, 1 the paint; how many pixels across a design; how worn
 (definput :float which design_pixels)
+(definput :float wear 1.0)
 
 (defvarying :vec2 screen)
 
@@ -91,8 +95,8 @@
 	(when (< (pick d 16.0) 0.2)
 		(defq r (length (- p (vec2 0.5 0.5))))
 		(setq h (- h (* 0.4 (- 1.0 (ease 0.0 0.01 (abs (- r 0.2))))))))
-	;scratched shallow
-	(- h (* 0.06 (scratches p d))))
+	;scratched shallow, as worn as it is
+	(- h (* 0.06 wear (scratches p d))))
 
 (defun main :vec4 (:vec2 frag)
 	(defq uv (vec2 (* 0.5 (+ (:x screen) 1.0)) (* 0.5 (- 1.0 (:y screen))))
@@ -113,7 +117,7 @@
 			c (vec3 (* 0.5 tint half_tint grime)))
 		(if (< (pick d 3.0) 0.5) (setq along (:x p)))
 		(if (and (< (pick d 1.0) 0.55) (> along (+ 0.3 (* 0.4 (pick d 2.0))))) (setq c (* c (+ 0.9 (* 0.2 (pick d 18.0))))))
-		(setq c (+ c (vec3 (+ worn (* 0.14 (scratches p d))))))
+		(setq c (+ c (vec3 (* wear (+ worn (* 0.14 (scratches p d)))))))
 		;warning stripes in a band
 		(when (< (pick d 19.0) 0.15)
 			(defq band (inside (- (abs (- (:y p) 0.86)) 0.05) 0.005) stripe 0.0)

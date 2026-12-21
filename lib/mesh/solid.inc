@@ -13,6 +13,11 @@
 
 (import "././math/vector.inc")
 
+;a vertex, (solid-put): its place, 1, and its normal, its attrs after,
+;from +solid_vert_size
+(enums +solid_vert 0
+	(group at (enum x y z)) (enum w) (group normal (enum nx ny nz)))
+
 ;module
 (env-push)
 

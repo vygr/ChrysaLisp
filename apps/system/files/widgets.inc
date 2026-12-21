@@ -1,4 +1,4 @@
-(enums +event +event_user
+(enums +event +event_size
 	(enum up path ok kinds filter)
 	(enum place))
 

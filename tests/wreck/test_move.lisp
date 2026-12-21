@@ -5,7 +5,7 @@
 (import "lib/wreck/wreck.inc")
 
 (defq +mt_n 120 +mt_dt (/ +double_1 (n2d 60)) +mt_steps 80 +mt_high +double_1/2 +mt_wide (n2d 0.2)
-	+mt_lost (n2d -20) +mt_far (n2d 30) +mt_air (* (second +gravity) +roll_air +mt_dt) +mt_keep (n2d 0.9) +mt_keep_turn (n2d 0.95))
+	+mt_lost (n2d -20) +mt_far (n2d 30) +mt_section +double_2 +mt_air (* (second +gravity) +roll_air +mt_dt) +mt_keep (n2d 0.9) +mt_keep_turn (n2d 0.95))
 
 (defun mt-any (most)
 	; (mt-any most) -> double
@@ -43,7 +43,7 @@
 
 (defun mt-far? (p rung)
 	; (mt-far? p rung) -> :t | :nil
-	(> (/ (vec-length (doubles (first p) (third p))) (if (= rung 5) +double_1 +tidy_section)) +mt_far))
+	(> (/ (vec-length (doubles (first p) (third p))) (if (= rung +rung_leaf) +double_1 +mt_section)) +mt_far))
 
 (defun mt-kept? (thing) (= (% thing 3) 0))
 
@@ -58,17 +58,17 @@
 				track (elem-get rec +rec_track) before (slice track 0 3) jolt (vec-dist v before) speed (vec-length v)
 				touch (> (- (second v) (second before)) +mt_air) rest (elem-get track +track_rest) went :nil
 				tick (lambda (k) (setq rest (+ rest k)) (push (if (> rest +rest_for) rested going) thing)))
-			(when (and (<= 3 rung 5) touch)
+			(when (and (within rung +rung_small) touch)
 				(elem-set v 0 (* (first v) +mt_keep)) (elem-set v 2 (* (third v) +mt_keep))
 				(each (# (elem-set spin %0 (* (elem-get spin %0) +mt_keep_turn))) '(0 1 2)))
 			(when (> jolt +crash_jolt) (++ crashes) (setq crash_at (nums-add crash_at p)))
 			(cond
-				((and (= (% (+ thing turn) +far_every) 0) (<= 3 rung 8) (mt-far? p rung) (progn (push looked thing) (setq went (not (mt-kept? thing))))))
-				((> jolt (if (= rung 5) +break_piece +break_section)) (push broke thing))
-				((and (>= rung 6) (or (> jolt +crash_jolt) (and (< speed +settle_speed) (> (- now (elem-get rec +rec_moved)) +rest_for)))) (push broke thing))
-				((and (= rung 9) (< (abs (second (quat-vec3-rot (slice spin 3 7) (const (doubles +double_0 +double_1 +double_0))))) +double_1/2)) (push broke thing))
+				((and (= (% (+ thing turn) +far_every) 0) (within rung +rung_built) (mt-far? p rung) (progn (push looked thing) (setq went (not (mt-kept? thing))))))
+				((> jolt (if (= rung +rung_leaf) +break_piece +break_section)) (push broke thing))
+				((and (>= rung +rung_mass) (or (> jolt +crash_jolt) (and (< speed +settle_speed) (> (- now (elem-get rec +rec_moved)) +rest_for)))) (push broke thing))
+				((and (= rung +rung_size) (< (abs (second (quat-vec3-rot (slice spin 3 7) (const (doubles +double_0 +double_1 +double_0))))) +double_1/2)) (push broke thing))
 				((< (second p) +mt_lost) (push gone thing) (setq went :t))
-				((and (< speed +settle_speed) (or (<= 3 rung 5) (= rung 9)) (defq lean (mt-lean p (slice spin 3 7) (elem-get rec +rec_dims))))
+				((and (< speed +settle_speed) (or (within rung +rung_small) (= rung +rung_size)) (defq lean (mt-lean p (slice spin 3 7) (elem-get rec +rec_dims))))
 					(bind '(angle way ground) lean)
 					(defq w (if ground (min +topple_most (* angle +topple_rate)) (min +prop_most (* angle +prop_rate))))
 					(elem-set spin 0 (* (first way) w)) (elem-set spin 1 (* (second way) w)) (elem-set spin 2 (* (third way) w))
@@ -92,7 +92,7 @@
 		nums (doubles +mt_dt +mt_air +mt_keep +mt_keep_turn +mt_lost now +double_0 +double_0 +mt_far (const (* +double_2 +mt_high +mt_wide))
 			+crash_jolt +break_piece +break_section +settle_speed +rest_for +rest_speed +rest_lean +rest_rock
 			+flat_near +topple_thick (cos +topple_from) (cos +prop_from) +topple_rate +topple_most +prop_rate +prop_most
-			+tidy_section +double_1/2 +double_1 +double_0 +double_0 +double_0))
+			+mt_section +double_1/2 +double_1 +double_0 +double_0 +double_0))
 	(while (/= (defq want (wreck-move places vels spins recs things going rested broke turn crash_at state nums)) +want_none)
 		(defq thing (elem-get things (first state)) p (elem-get places thing) track (elem-get (elem-get recs thing) +rec_track))
 		(case want
@@ -106,7 +106,9 @@
 			(:t (push gone thing) (elem-set state +move_at (inc (first state))))))
 	(list going rested broke looked gone (elem-get state +move_crashes) crash_at))
 
-(defq mt_things (map! (# (mt-thing (elem-get '(3 4 5 5 5 6 7 8 9) (random 9)))) '() 0 +mt_n)
+;of every rung, the leaves the most, and an app's own
+(defq mt_rungs (list +rung_wall +rung_floor +rung_leaf +rung_leaf +rung_leaf +rung_mass +rung_storey +rung_patch +rung_size))
+(defq mt_things (map! (# (mt-thing (elem-get mt_rungs (random (length mt_rungs))))) '() 0 +mt_n)
 	mt_sets (map (lambda (_)
 		(defq all (map (lambda ((p v s rec)) (defq rec (cat rec)) (elem-set rec +rec_track (doubles +double_0 +double_0 +double_0 +double_0 +double_1 +double_0 (const (n2d 1000000000)) +double_0))
 			(each (# (elem-set (elem-get rec +rec_track) %0 (elem-get v %0))) '(0 1 2)) (list (cat p) (cat v) (cat s) rec)) mt_things))
@@ -157,7 +159,7 @@
 					p (if jolts (nums-add p (slice jolts (* j 3) (+ (* j 3) 3))) p))
 				(each (lambda ((k src &))
 						(unless (defq got (. mt_hand :find k)) (push mt_keys k) (setq got (floats)))
-						(. mt_hand :insert k (cat got (quat-place (cat src) +leaf_inst (nums-sub p (quat-vec3-rot q (elem-get rec +rec_origin))) q))))
+						(. mt_hand :insert k (cat got (quat-place (cat src) +inst_size (nums-sub p (quat-vec3-rot q (elem-get rec +rec_origin))) q))))
 					(elem-get rec +rec_groups)))
 			mt_few))
 	(list :nil mt_jolts))
@@ -177,7 +179,7 @@
 	(while (< i (length runs))
 		(when (= (elem-get shown (elem-get runs i)) 1)
 			(defq at (elem-get runs (inc i)))
-			(push out (slice buf (* at +leaf_inst) (* (+ at (elem-get runs (+ i 2))) +leaf_inst))))
+			(push out (slice buf (* at +inst_size) (* (+ at (elem-get runs (+ i 2))) +inst_size))))
 		(setq i (+ i 3)))
 	(apply (const cat) out))
 (defq mt_buf (mt-insts 60) mt_same 0 mt_some 0)

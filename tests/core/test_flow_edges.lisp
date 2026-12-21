@@ -43,6 +43,52 @@
 	(progn (nand :nil (++ fe_tried)) fe_tried) 1
 	(progn (nand 1 (++ fe_tried) (++ fe_tried)) fe_tried) 3)
 
+; --- within, a run of an (enums) from its first to its last, both in,
+; its ends numbers as it expands, its value once ---
+(enums +fe_run 0
+	(enum a b c d e))
+(defq fe_asked 0)
+(test-cases
+	(map (# (within %0 +fe_run_b +fe_run_d)) '(0 1 2 3 4)) '(:nil :t :t :t :nil)
+	(within 2 2 2) :t
+	(within -1 0 3) :nil
+	(macroexpand '(within x +fe_run_b +fe_run_d)) (list (const <=) 1 'x 3)
+	(progn (within (++ fe_asked) +fe_run_a +fe_run_e) fe_asked) 1)
+
+; --- an (enums) of groups, each a run, nested, its first and last named,
+; and within of a group ---
+(enums +fe_kind 0
+	(group small
+		(enum leaf)
+		(group section
+			(enum wall floor)))
+	(group whole
+		(enum mass storey)))
+(test-cases
+	(list +fe_kind_leaf +fe_kind_wall +fe_kind_floor +fe_kind_mass +fe_kind_storey +fe_kind_size) '(0 1 2 3 4 5)
+	(list +fe_kind_small_first +fe_kind_small_last +fe_kind_section_first +fe_kind_section_last) '(0 2 1 2)
+	(list +fe_kind_whole_first +fe_kind_whole_last) '(3 4)
+	(map (# (within %0 +fe_kind_section)) '(0 1 2 3)) '(:nil :t :t :nil)
+	(macroexpand '(within x +fe_kind_whole)) (list (const <=) 3 'x 4))
+
+; --- an (erange field count) of an (enums), count slots, its field the
+; first, and its first and last, as a group's, for (within) ---
+(defq +fe_spokes 4)
+(enums +fe_part 1
+	(enum sky hub)
+	(erange shaft +fe_spokes)
+	(group rocky
+		(erange rock 3)
+		(enum dust))
+	(erange none 0)
+	(enum chunk))
+(test-cases
+	(list +fe_part_sky +fe_part_hub +fe_part_shaft +fe_part_rock +fe_part_dust +fe_part_chunk +fe_part_size) '(1 2 3 7 10 11 12)
+	(list +fe_part_shaft_first +fe_part_shaft_last +fe_part_rock_first +fe_part_rock_last) '(3 6 7 9)
+	(list +fe_part_rocky_first +fe_part_rocky_last +fe_part_none) '(7 10 11)
+	(map (# (within %0 +fe_part_shaft)) '(2 3 6 7)) '(:nil :t :t :nil)
+	(macroexpand '(within x +fe_part_rock)) (list (const <=) 7 'x 9))
+
 ; --- cond and case ---
 (test-cases
 	(cond) :nil

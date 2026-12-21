@@ -1,4 +1,4 @@
-(enums +event +event_user
+(enums +event +event_size
 	(enum open))
 
 ;a picture, opened by the file picker, which keeps where pictures were taken from

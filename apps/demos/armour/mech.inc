@@ -25,6 +25,14 @@
 (import "lib/mesh/member.inc")
 (import "lib/rig/bones.inc")
 
+;what (mech-make) and (tank-make) give: its skeleton and each bone's
+;mesh; then a mech's how far its legs are apart, its hips high, its
+;stride, its ankles high, its knees and its pace, and a tank's, tank.inc
+(enums +made 0
+	(enum bones meshes))
+(enums +made_mech +made_size
+	(enum apart high stride ankle knees pace))
+
 ;module
 (env-push)
 
@@ -302,7 +310,7 @@
 	; (mech-pose rig gait mech x z yaw aim pitch spin) -> rig
 	;a mech posed over its feet, its hips facing yaw, its body aim, in the
 	;world, its guns up by pitch, its beacon turned by spin
-	(bind '(& & & & & ankle knees &ignore) mech)
+	(enum-bind +made_mech (ankle knees) mech)
 	(bind '(at lean) (. gait :hips x z))
 	(defq hips (quat-mul (quat-axis-angle +rig_up (neg yaw)) (quat-axis-angle +rig_back (* lean (const (n2d -0.035)))))
 		sway (* lean (const (n2d 0.16))) guns (quat-axis-angle +rig_right pitch)

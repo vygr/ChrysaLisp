@@ -8,7 +8,7 @@
 (import "lib/gpu/vp.inc")
 (import "./atom.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum prev next auto)
 	(enum xrot yrot zrot)
 	(enum style))

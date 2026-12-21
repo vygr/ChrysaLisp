@@ -68,6 +68,9 @@ of its corners, doubles or floats
 
 ```code
 (bits name base [(bit field ...)] ...)
+
+each field its mask, name_field, and its position, name_field_bit;
+one that starts at its name's name_size goes on with that set
 ```
 
 ### bits?
@@ -183,10 +186,30 @@ should provide the concreate handler
 (each lambda seq ...)
 ```
 
+### enum-bind
+
+```code
+(enum-bind name (field ...) seq) -> val
+
+the fields of a record of an (enums) bound from seq, each to a var of
+its name, its slot its name_field: by whichever is the least work of
+a (bind) of seq, those between skipped by & and those after not bound,
+a (bind) of the (slice) from the first to the last, or an (elem-get)
+each, only of a seq that is a symbol, so read the once. Their costs,
+in tenths of a ns, measured on the M4 2026-12-21: a bind 80, 22 a
+skip, 30 a field; a slice 260, 20 a place of it, 30 a skip in it; an
+elem-get 140.
+(enum-bind +rock (vel radius) r) as (bind '(& vel & & radius &ignore) r)
+```
+
 ### enums
 
 ```code
-(enums name base [(enum field ...)] ...)
+(enums name base [(enum field ...)] [(erange field count)]
+
+	[(group name line ...)] ...)
+one that starts where the set of its name ends, at its name_size, goes
+on with it: a library's or the system's set, an app's after it
 ```
 
 ### erase
@@ -1074,6 +1097,17 @@ an error in the body lets the lock go, then goes on up
 (with-write-lock key body ...)
 
 (with-write-lock (key [timeout]) body ...)
+```
+
+### within
+
+```code
+(within num group) -> :t | :nil
+
+(within num lo hi) -> :t | :nil
+is num one of a group of an (enums), from its _first to its _last, or
+of its run from lo to hi, both in, (<= lo num hi): its constants,
+whole numbers, put in as it expands, not looked up each time it runs
 ```
 
 ### write-byte

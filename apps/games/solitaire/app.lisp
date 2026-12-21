@@ -2,7 +2,7 @@
 (import "gui/lisp.inc")
 (import "service/lock/app.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum reset undo)
 	(enum click))
 

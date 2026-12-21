@@ -775,7 +775,9 @@
 			((eql head "defq")
 				(each! (# (and (= (logand (!) 1) 1) (eql (first %0) :symbol) (push made (third %0)))) (list forms) 1 -1))
 			((and (eql head "bind") (> (length forms) 1) (eql (first (second forms)) :quoted))
-				(each (# (push made %0)) (params-of (third (second forms))))))
+				(each (# (push made %0)) (params-of (third (second forms)))))
+			((and (eql head "enum-bind") (> (length forms) 2))
+				(each (# (push made %0)) (params-of (third forms)))))
 		(each (lambda (form)
 				(cond
 					((eql (first form) :form) (push todo (third form)))
@@ -1020,6 +1022,9 @@
 				((find head '("lambda" "bind"))
 					(if (> (length forms) 1) (names-in (second forms) names))
 					(reduce! (const push) (list forms) todo 2 -1))
+				((eql head "enum-bind")
+					(if (> (length forms) 2) (names-in (third forms) names))
+					(reduce! (const push) (list forms) todo 3 -1))
 				((reduce (const push) forms todo)))))
 	names)
 
@@ -1640,6 +1645,8 @@
 						((find head +unbound_methods) (push todo (slice inner (min n 3) -1)))
 						((eql head "defclass") (push todo (slice inner (min n 4) -1)))
 						((eql head "lambda") (push todo (slice inner (min n 2) -1)))
+						;(enum-bind +name (field ...) seq), its fields names it binds
+						((eql head "enum-bind") (push todo (slice inner (min n 3) -1)))
 						((find head '("let" "let*"))
 							(and (> n 1) (defq binds (tree-form? (second inner)))
 								(each (# (if (defq b (tree-form? %0)) (push todo (rest (forms-of b))))) (forms-of binds)))

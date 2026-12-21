@@ -38,7 +38,7 @@
 ;lib/physics, walk.inc: the player bounced off the lines in its way, on
 ;the floor under it.
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum prev next wad mode gpu skill song_prev music song_next pause step))
 
 ;the timer is last, what is first in the list is what is read first; the

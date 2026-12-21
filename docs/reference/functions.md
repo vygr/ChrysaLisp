@@ -11899,6 +11899,29 @@ what a machine of the mesh says it is, arm64/Darwin, asked of one of
 its nodes. ? if none of its nodes is seen
 ```
 
+### new-bit
+
+```code
+a bit's mask, name_field, and its position, name_field_bit
+```
+
+### new-enum-end
+
+```code
+one end of a group, its first or last, as an enum's field
+```
+
+### new-enum-lines
+
+```code
+the lines of an (enums), each (enum field ...), (erange field count),
+
+count of them, its field the first, or (group name line ...), its
+lines' fields a run; a range and a group their first and last named
+name_field_first and name_field_last, so (within) asks of them: a
+list the stack, each group's end under its lines
+```
+
 ### new-frame
 
 ```code
@@ -24291,15 +24314,6 @@ as it is
 the hex of an array's bytes, a line of it each +tree_line elements
 ```
 
-### tree-kick
-
-```code
-(tree-kick v) -> doubles
-
-a piece of a tree thrown at v, (wreck-kick), as heavy as it is: out
-+tree_throw as fast, up and down as fast, up no faster than +tree_up
-```
-
 ### tree-load
 
 ```code
@@ -25487,9 +25501,7 @@ it has been going out since then. How many it broke
 
 what a blast at a place adds to the velocity of a thing loose, its
 throw, (wreck-kick), only that: one flying keeps what it had, never
-given it twice; a tree's as heavy as it is, (tree-kick), so a piece
-of one, a crown's clump or a trunk, or one fallen whole, is thrown
-again as it was first, never as a brick
+given it twice; as the app throws a thing of its own, (:blown)
 ```
 
 ### wreck-box
@@ -25499,16 +25511,6 @@ again as it was first, never as a brick
 
 the box round sections ps of a mass, of the boxes of them all, six
 numbers each, :nil if there are none
-```
-
-### wreck-box-mesh
-
-```code
-(wreck-box-mesh) -> floats
-
-a box a unit across about its middle, box_vertex.shader's: each corner
-where it is, 1, its normal, where it is across its face and the ways
-across and up it
 ```
 
 ### wreck-box-near
@@ -25528,7 +25530,8 @@ a part a rung down: a whole standing in its cells opened, (wreck-open),
 one fallen or at rest broken into its sections where it is, if there
 is room for them among those moving, else to dust, a section
 into its leaves, a leaf to dust if blasted, its glass shattered if a
-window's; :nil if a leaf not blasted; a missile's blast making dust of
+window's; :nil if a leaf not blasted; one of the app's own rung its
+own to break, (:break_own); a missile's blast making dust of
 a section or a whole fallen at once, (wreck-pulverise)
 ```
 
@@ -25712,16 +25715,6 @@ storey of one that has come down to what it fell on crushed there,
 it makes meeting the next the higher
 ```
 
-### wreck-dust
-
-```code
-(wreck-dust this thing rec blast)
-
-a piece too small to break blasted to dust, (wreck-puff), a few
-crumbs of it flying a moment, of its stuff, as the shards do but
-sooner gone, none of leaves
-```
-
 ### wreck-dusty?
 
 ```code
@@ -25752,65 +25745,14 @@ falls near it, (wreck-clumps)
 section p of a mass as it is seen far off shown if on, else of no size
 ```
 
-### wreck-far?
-
-```code
-(wreck-far? this thing rec) -> :t | :nil
-
-is a leaf or a section further from the walker than one at rest is
-kept, a section the further, nearer if it is out of the walker's view
-across, (:tidy) (:effects), (wreck-seen?)
-```
-
-### wreck-fell
-
-```code
-(wreck-fell this id from way blast)
-
-tree id felled from a place: its stump left for the app, (:felled),
-the ground round made, and the rest falling over away from it, along
-way if given, else from the place, or torn apart if a blast is near,
-or all dust if a missile's reaches it
-```
-
-### wreck-felled-break
-
-```code
-(wreck-felled-break this thing rec blast)
-
-a tree fallen broken, its trunk and each clump of its crown a piece, or
-by a missile's blast dust
-```
-
-### wreck-felled-dust
-
-```code
-(wreck-felled-dust this p q o v specs)
-
-a tree's or a lamp's pieces, as (wreck-pieces) has them, all dust: each
-clump of a crown a puff of green, its trunk or a lamp's post one all
-along it
-```
-
-### wreck-felled-specs
-
-```code
-(wreck-felled-specs this parts) -> ((key insts mid dims kind) ...)
-
-a tree's pieces above its stump, of its instances as it stood, its
-trunk first: the trunk cut at the stump's top, each clump of its crown;
-or a lamp's, its post, its arm and its head, gone dark
-```
-
 ### wreck-fixed-key
 
 ```code
 (wreck-fixed-key this o) -> :nil | num
 
-a building whole or a tree standing, by its body, as what rubble lies
-on is kept, (wreck-link): under 0, no thing's number, a building's by
-its block and place, so the same when it comes near again; :nil the
-ground or a plinth, which never go
+a building whole, or what else of the app's is fixed, by its body, as
+what rubble lies on is kept, (wreck-link): under 0, no thing's number,
+(:fixed_key)
 ```
 
 ### wreck-floor
@@ -25835,17 +25777,6 @@ or the roof of the mass under it, its bay square under the cell's
 middle, so long as +carry_share of the wall ring of that mass's top
 storey stands, for a roof carried across from a few walls carries
 itself, never a mass on it
-```
-
-### wreck-footing
-
-```code
-(wreck-footing this ms)
-
-a building made live, ms its masses: its hash among the live, the
-ground round it, (:land), what is thrown out past the last of that
-gone, +lost under, and each mass's plinth that stands on the ground, from
-the ground to its foot
 ```
 
 ### wreck-gap
@@ -25916,6 +25847,15 @@ shaders', where it starts on each axis, its own start of each mark,
 and its bay and storey
 ```
 
+### wreck-inst-turn
+
+```code
+(wreck-inst-turn inst) -> doubles
+
+an instance's turn, x y z w in it, as (quat-vec3-rot) takes one, w x y
+z: of an instance of doubles
+```
+
 ### wreck-islands
 
 ```code
@@ -25984,7 +25924,7 @@ heard
 
 a thing of a clump come down laid at rest where it is, a body again,
 among the rubble, asked what holds it, (wreck-stands), let go of
-instead if it is far off, (wreck-far?)
+instead if it is far off, (:far?) (:let_go)
 ```
 
 ### wreck-leaves
@@ -26039,17 +25979,6 @@ an instance of a shape hiding its faces not of the bits of shown, 0
 none, as its vertex shaders are to
 ```
 
-### wreck-morph
-
-```code
-(wreck-morph this box) -> double
-
-how far the leaves in a box are brought to what they are far off,
-live.shader's (leaf-morphed), by how far across from the walker it
-is: 0 till +morph_from of the way to where the buildings round are
-drawn in full, (:sweep), to 1 at +morph_to
-```
-
 ### wreck-near-open
 
 ```code
@@ -26080,13 +26009,14 @@ time it is wanted, (wreck-tree)
 
 is a thing held by what is under its box, (wreck-bbox): in a slab of
 it, a little in from its sides, from +stand_up over its foot to
-+stand_down under, the ground, a plinth, a building whole or a tree,
-fixed, holding it, or other parts still reaching lower than its foot,
++stand_down under, the ground, a plinth, a building whole or what else
+is fixed, (:fixed_types), holding it, or other parts still reaching lower than its foot,
 not those beside it nor those falling past, holding it only if its
 middle is over the span of them under it, as its weight is: :nil if
 nothing is under it, else the way, x z, its middle is off that span,
 the way it tips; :on_by the parts under it, or the buildings whole
-and trees, (wreck-fixed-key), none if the ground or a plinth holds it
+and what else is fixed, (wreck-fixed-key), none if the ground or a
+plinth holds it
 ```
 
 ### wreck-open
@@ -26130,18 +26060,6 @@ sections ps of a storey in patches, those whose middles are in the
 same square so big a side, in the order first met
 ```
 
-### wreck-pieces
-
-```code
-(wreck-pieces this p q o v specs blast)
-
-pieces of a tree, each (key insts mid dims kind), its instances as it
-stood about o, now at p turned q, moving v: each a part, rung 5,
-thrown, the faster if near a blast, as heavy as it is, (tree-kick); a
-clump of its crown leafy, meeting only the ground, the buildings and
-the trees standing
-```
-
 ### wreck-place
 
 ```code
@@ -26163,11 +26081,12 @@ leaves turned by q, then moved by p, (wreck-place)
 ### wreck-puff
 
 ```code
-(wreck-puff this thing rec) -> (p v dims leafy)
+(wreck-puff this thing rec [glass])
 
-a piece gone in a puff of its dust, for the app to show, (:dusted), a
-crown's green, a whole's all through its box as it lay, (dims turn);
-where it was, how fast it went, its size and if leaves
+a piece gone, for the app to show as it likes, (:dusted), its
+particles: where it was, its size, how fast it went, if leaves, a
+whole's box as it lay, (dims turn), and if glass, a window's pane
+burst
 ```
 
 ### wreck-puffs-join
@@ -26178,7 +26097,8 @@ where it was, how fast it went, its size and if leaves
 the puffs of dust made since there were from of them, those near each
 other, by the cells of +puff_cell they are in, made one as big as all
 of them, going as they did: a blast that makes dust of hundreds shows
-a cloud for each few metres of what went, not one for each thing
+a cloud for each few metres of what went, not one for each thing, of
+glass if any of it was
 ```
 
 ### wreck-pulverise
@@ -26248,7 +26168,7 @@ kept till a cell it goes by is lost, (wreck-stale)
 (wreck-room this)
 
 room made among what moves for what a blast of :blast_reach throws,
-what is out of the walker's view the first to go, (wreck-thin)
+what is out of the app's view the first to go, (wreck-thin)
 ```
 
 ### wreck-row-loose
@@ -26299,41 +26219,12 @@ same step
 section p of a mass standing in its cell
 ```
 
-### wreck-seen-since?
-
-```code
-(wreck-seen-since? this p) -> :t | :nil
-
-is a place in the walker's view, or was it any time in the last
-+seen_for, by the ways it has faced, so what falls as the walker
-glances away is still falling as it looks back
-```
-
-### wreck-seen?
-
-```code
-(wreck-seen? this p [way]) -> :t | :nil
-
-is a place in the walker's view across, a little wider, (:tidy), or
-would it be if it faced way
-```
-
 ### wreck-shake
 
 ```code
 (wreck-shake this thing rec)
 
 a still part shaken a while where it is
-```
-
-### wreck-shatter
-
-```code
-(wreck-shatter this at q dims vel blast)
-
-a pane burst into shards, the more the bigger, each flying from where
-it was on the pane, spinning, gone after a while; no more than
-(:effects) says
 ```
 
 ### wreck-show
@@ -26364,6 +26255,21 @@ key and where its instance is
 the leaves of sections of a mass's details by their shapes' keys, their
 instances as they stand, each with the faces no other of its section
 hides
+```
+
+### wreck-spin-pull
+
+```code
+(wreck-spin-pull spin centre axis) -> (pull place velocity) -> acceleration
+
+the pull of a frame that turns, spin radians a second about the axis,
+a unit way, through centre, for (:gravity) of a wreck that lives in
+it, as a station's ring does: out from the axis, as fast as it turns
+squared and as far out, and across the way it moves, Coriolis, twice
+as fast as it turns. In its frame what is let go falls out from the
+axis and curves as it falls, as in the world it flies on straight. Its
+numbers put in it as it is made, the scope being dynamic, and by exec
+expanded and bound
 ```
 
 ### wreck-split
@@ -26436,15 +26342,6 @@ a thing still, standing in a storey's mesh, :storey, or come to rest
 among the rubble, :tree, or of the one it was in, if it was shaken
 ```
 
-### wreck-sweep
-
-```code
-(wreck-sweep this thing rec)
-
-a thing at rest swept away, where it lay and how big kept for the app,
-(:swept), the grit it leaves
-```
-
 ### wreck-thin
 
 ```code
@@ -26452,31 +26349,10 @@ a thing at rest swept away, where it lay and how big kept for the app,
 
 more moving than +moving_most, less the room for more if asked: so many
 over of the sections and leaves moving puffed to dust, (wreck-puff),
-those out of the walker's view first, (wreck-seen?), then the lowest,
+those out of the app's view first, (:seen?), then the lowest,
 then the longest moving, never a whole, a storey, a patch or a mass, the
 top of a fall; no more than +thin_most a step, the rest the next, so a
 fall broken into thousands at once halts nothing
-```
-
-### wreck-tile
-
-```code
-(wreck-tile this ax az bx bz off)
-
-a tile of the ground of the world from ax az to bx bz, a box, its top
-off above the ground and tilted as the ground is at its corners,
-(:height), so what slides over it rests on the ground as it is
-drawn, neither in it nor off it
-```
-
-### wreck-tiles
-
-```code
-(wreck-tiles this xs zs x0 z0 x1 z1 off)
-
-the ground of the world from x0 z0 to x1 z1, off above it, in tiles
-cut at the xs and zs within it, (wreck-tile), each a face of the
-ground as it is drawn, corner to corner
 ```
 
 ### wreck-tipped
@@ -26520,7 +26396,7 @@ seen far off on the end of, floats, an instance a section of its shape
 instances of its
 sections' leaves, a section's together, and those of leaves none of
 whose faces are seen; and its sections in the order of its wall cells,
-storey by storey, then of its floors' bay squares, +parts_sec numbers
+storey by storey, then of its floors' bay squares, +sec_size numbers
 each, its name + 1, 0 where there is none, where its slots start in
 slots and how many numbers, and its leaves, the first of the mass's
 and how many, in order; its slots (key at count ...) of its leaves'
@@ -26558,16 +26434,6 @@ a section or leaf come to rest: its leaves placed where it lies, among
 the rubble's buffers, each key's in parts of +rubble_most at most, each
 part (floats mesh dirty box), its box grown round each come to it,
 never shrunk, (:draws)
-```
-
-### wreck-tree?
-
-```code
-(wreck-tree? rec) -> :t | :nil
-
-is a thing of a tree, a piece of one torn apart or one fallen whole:
-its record's second field (:felled ...), where a building's has its
-slot or a part of it
 ```
 
 ### wreck-turn
@@ -26615,8 +26481,8 @@ rubble's buffers hidden
 (wreck-wake this thing rec vel [turn])
 
 a thing awake and falling, a velocity added to what it has, at rest
-none, and a spin if said, else none, gravity and what it meets to
-turn it
+none, and a spin if said, else none, the wreck's gravity, (:gravity),
+and what it meets to turn it
 ```
 
 ### wreck-wall-bay

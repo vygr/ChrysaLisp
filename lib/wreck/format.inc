@@ -7,13 +7,34 @@
 (import "lib/consts/numbers.inc")
 (import "./consts.inc")
 
-;an instance, +leaf_inst numbers: its place, from 0, its turn, x y z from
-;4 and w at 7, its size from 8, its kind, 11, and the faces it hides, 15,
-;the rest the app's; of a tree sent, how many names a leaf may have, its
-;key's step past them, where an instance is in its key's buffer, its
-;key's step past it, and the numbers of a section; how far under its
-;ground the trunk of what is planted starts
-(defq +parts_names 256 +parts_at 0x100000000 +parts_sec 5 +tree_sink (n2d 0.3))
+;the tree an app builds, (wreck-tree), of nodes, each a list: its name,
+;its vertices, 0, its box lo to hi, its parts, and a leaf's faces; a
+;leaf goes on with its link, (key inst), its shape's key and its instance
+;of it, +inst_size numbers, a section with its bys, of each of its leaves
+;which other hides each of its faces, -1 none
+(enums +built 0
+	(enum name verts hidden lo hi parts faces))
+(enums +built_leaf +built_size
+	(enum link))
+(enums +built_sec +built_size
+	(enum bys))
+
+;of a tree sent, a section's numbers: its name + 1, 0 where there is
+;none, where its slots start and how many numbers, its first leaf and
+;how many; and a box, lo then hi
+(enums +sec 0
+	(enum name at slots first leaves))
+(enums +lohi 0
+	(group lo
+		(enum x0 y0 z0))
+	(group hi
+		(enum x1 y1 z1)))
+
+;an instance, +inst_size numbers, +inst of consts.inc; of a tree sent,
+;how many names a leaf may have, its key's step past them, where an
+;instance is in its key's buffer and its key's step past it; how far
+;under its ground the trunk of what is planted starts
+(defq +parts_names 256 +parts_at 0x100000000 +tree_sink (n2d 0.3))
 
 (defun wreck-box (lohi ps)
 	; (wreck-box lohi ps) -> :nil | (lo hi)
@@ -21,7 +42,14 @@
 	;numbers each, :nil if there are none
 	(defq lo :nil hi :nil)
 	(each (lambda (p)
-			(defq o (* p 6) a (slice lohi o (+ o 3)) b (slice lohi (+ o 3) (+ o 6)))
+			(defq o (* p +lohi_size) a (slice lohi o (+ o +lohi_hi_first)) b (slice lohi (+ o +lohi_hi_first) (+ o +lohi_size)))
 			(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b)))
 		ps)
 	(if lo (list lo hi)))
+
+(defun wreck-inst-turn (inst)
+	; (wreck-inst-turn inst) -> doubles
+	;an instance's turn, x y z w in it, as (quat-vec3-rot) takes one, w x y
+	;z: of an instance of doubles
+	(enum-bind +inst (qx qy qz qw) inst)
+	(doubles qw qx qy qz))

@@ -1,4 +1,4 @@
-(enums +event +event_user
+(enums +event +event_size
 	(enum xscroll yscroll)
 	(enum copy paste paragraph))
 

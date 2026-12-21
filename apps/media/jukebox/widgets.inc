@@ -1,4 +1,4 @@
-(enums +event +event_user
+(enums +event +event_size
 	(enum prev play pause stop next)
 	(enum pin open)
 	(enum mode shuffle tab up filter search seek)

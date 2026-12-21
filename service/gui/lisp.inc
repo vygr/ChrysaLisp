@@ -23,15 +23,17 @@
 ;app's own widgets may send them, the GUI as a user logs out or the theme
 ;is changed, a window manager, a test, and each means the same to every
 ;app. An app acts on those it has a use for, only it knows what a new
-;theme or a new size is to it. Its own events start at +event_user.
+;theme or a new size is to it. Its own go on from +event_size,
+;(enums +event +event_size ...), past those kept for the system's to come.
 ;	close		the app is to end. Sent to all at logout
 ;	max, min	its window is to be its largest, its smallest
 ;	theme		the theme of the desktop is now this, the name follows
 ;	layout		the space it has is not what it was, lay out again.
 ;				Sent to all when the host window is resized
 ;	zoom_in, zoom_out	what it shows is to be larger, smaller
-(defq +event_close 0 +event_max 1 +event_min 2 +event_theme 3 +event_layout 4
-	+event_zoom_in 5 +event_zoom_out 6 +event_user 16)
+(enums +event 0
+	(enum close max min theme layout zoom_in zoom_out)
+	(erange reserved 9))
 
 (structure +ev_msg 0
 	(long target_id type))

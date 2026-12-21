@@ -25,7 +25,7 @@
 ;can be sought. So nothing of a scene, a seek or its length, holds up the
 ;window
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum play pause home open film timeline))
 
 (enums +select 0

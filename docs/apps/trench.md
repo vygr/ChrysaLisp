@@ -66,7 +66,7 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   shade fades in, to 540 m ahead, the chunks
   near and the shafts drawn into it by `trench_sun.shader`, and the
   catwalks, turrets, fighters and rocks from 100 m behind to 640 m ahead
-  by `part_sun.shader`, none on the CPU. The parts, turrets, fighters,
+  by `lib/gpu/shaders/part_sun.shader`, none on the CPU. The parts, turrets, fighters,
   rocks, catwalks and the beacons' brackets, are shaded by the map too,
   `part_shade_vertex.shader` giving `turret_lit.shader` where each is in
   it: a turret's head shades its base, and a fighter passing a building
@@ -76,7 +76,8 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   their shadows. Plates of a hash of their number, seams faded to their
   plate as they grow smaller than a pixel. Each plate one of sixteen
   designs of a sheet baked once by `bake_panels.lisp` and
-  `panels_bake.shader`, `data/panel_bump.cpm` and `data/panel_paint.cpm`:
+  `lib/gpu/shaders/panels_bake.shader`, `data/panel_bump.cpm` and
+  `data/panel_paint.cpm`:
   bevels, recesses, vents, hatches, bolts, rivet rows, scratches and
   warning stripes, mirrored or not by the hash; the bump bends the face
   every light sees, the sun's bounce off the lit wall and the shade's

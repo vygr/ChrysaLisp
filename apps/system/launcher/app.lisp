@@ -4,8 +4,10 @@
 (import "lib/files/files.inc")
 
 ; Events
-(enums +event +event_user
-	(enum launch toggle collapse expand))
+(enums +event +event_size
+	(enum launch toggle)
+	;every category folded the one way
+	(group fold (enum collapse expand)))
 
 ; Mailbox selection enums
 (enums +select 0
@@ -33,7 +35,7 @@
 			'Games (scatter (Emap) :collapsed :nil
 				:apps '("chess" "minefield" "slider" "pairs" "solitaire" "onslaught" "spectrum" "loom"))
 			'Demos (scatter (Emap) :collapsed :nil
-				:apps '("boing" "freeball" "bubbles" "opcodes" "canvas" "raymarch" "surface" "flight" "space" "water" "drive" "trench" "armour"))
+				:apps '("boing" "freeball" "bubbles" "opcodes" "canvas" "raymarch" "surface" "flight" "space" "water" "drive" "trench" "armour" "fleet"))
 			'Science (scatter (Emap) :collapsed :nil
 				:apps '("molecule" "pcb" "mandelbrot" "mesh" "digits" "telemetry")))))
 
@@ -155,7 +157,7 @@
 				(defq cat_flow (penv (penv (. *window* :find_id (getf msg +ev_msg_action_source_id)))))
 				(cat-set cat_flow (not (. (. (. *config* :find :categories) :find (get :cat_name cat_flow)) :find :collapsed)))
 				(window-fit))
-			((or (= id +event_collapse) (= id +event_expand))
+			((within id +event_fold)
 				;every category the one way
 				(each (# (cat-set %0 (= id +event_collapse))) (. *main_flow* :children))
 				(window-fit))

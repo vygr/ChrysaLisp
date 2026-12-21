@@ -13,9 +13,9 @@
 (enums +select 0
 	(enum main picker tip))
 
-(enums +event 0
-	(enum close)
-	(enum use new take give rename forget)
+(enums +event +event_size
+	;what is done with the key picked
+	(group act (enum use new take give rename forget))
 	(enum pick))
 
 (ui-window *window* (:resizable :nil)
@@ -138,7 +138,7 @@
 						(setq *chosen* (elem-get *names* (- id +event_pick)))
 						(. *name* :set_text *chosen*)
 						(rows))
-					((and (>= id +event_use) (<= id +event_forget)
+					((and (within id +event_act)
 							(= (getf msg +ev_msg_type) +ev_type_action))
 						;the rows made again, and what it said, if it said anything
 						(defq said (get :text *status*))

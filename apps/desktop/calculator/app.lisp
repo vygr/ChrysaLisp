@@ -4,7 +4,7 @@
 (import "lib/consts/chars.inc")
 (import "lib/consts/scodes.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum base_change)
 	(enum button))
 

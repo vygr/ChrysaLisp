@@ -28,6 +28,16 @@
 ;what is in their world: the squads' mechs, the others, and the walker
 (bits +unit_type 0 (bit squad machine walker))
 
+;a make of a machine, (. units :add): its kind, its key, what (mech-make)
+;or (tank-make) gave, mech.inc, its first mesh's id and each mesh's box;
+;a piece of one blown up, (. units :burst): its mesh's id, where it is,
+;its turn, its velocity, the axis it spins on and how fast, its hash, its
+;paint, (tail-tone), when it was blown off and its box, (lo hi)
+(enums +make 0
+	(enum kind key made id boxes))
+(enums +piece 0
+	(enum id at turn vel axis rate hash tail born box))
+
 ;how high a mech lifts its feet, and how near one ahead a unit waits; how
 ;far round a mech's body turns from its legs; how fast a mech's beacon
 ;turns, a second, how far down its beam looks, and where its lamp is on it
@@ -108,7 +118,8 @@
 	; (bit-middle bit) -> doubles
 	;where the middle of a piece of one blown up is, its joint not always
 	;in it
-	(bind '(& at turn & & & & & & (lo hi)) bit)
+	(enum-bind +piece (at turn box) bit)
+	(bind '(lo hi) box)
 	(nums-add at (quat-vec3-rot turn (nums-scale (nums-add lo hi) +double_1/2))))
 
 (defclass Unit (kind made x z yaw seed design world squad) :nil
@@ -120,7 +131,8 @@
 	(defq paints (if (eql kind :tank) +tank_paints +mech_paints) coat (% (n2i (* a (const (n2d 997)))) (length paints))
 		paint (map (const n2f) (elem-get paints coat)) tough (if (eql kind :tank) (elem-get *tank_tough* coat) (elem-get *unit_tough* design)))
 	(def this :kind kind :made made :x x :z z :yaw yaw :aim yaw :pitch +double_0 :speed +double_0 :gone +double_0 :round +double_0
-		:rig (Rig (first made)) :gait (if (eql kind :mech) (Gait (third made) (elem-get made 4) +unit_lift (elem-get made 3)))
+		:rig (Rig (elem-get made +made_bones))
+		:gait (when (eql kind :mech) (enum-bind +made_mech (apart high stride) made) (Gait apart stride +unit_lift high))
 		:hash (n2f b) :paint paint :life tough :tough tough :hurt +float_0 :from :nil :to :nil :lit +float_0
 		:spin (* b +double_2pi) :hidden :t :y +double_0 :design design :squad squad :world world
 		:thing (defq thing (. world :add :unit (doubles x +double_0 z)
@@ -209,7 +221,7 @@
 		(and (< off (const (* +unit_reach +unit_reach))) (< (neg +unit_reach) along (+ far +unit_reach))
 			(cond
 				((get :hidden this) (and (< +double_0 along far) (< off (const (* +double_3 +double_3))) along))
-				(:t (defq boxes (get :boxes this) unit_of (second (get :made this)))
+				(:t (defq boxes (get :boxes this) unit_of (elem-get (get :made this) +made_meshes))
 					(. (get :rig this) :each (lambda (name at turn)
 						(defq back (quat-conj turn) k (some (lambda ((names &ignore)) (if (find name names) (!))) unit_of) box (elem-get boxes k))
 						(and (defq s (ray-box (quat-vec3-rot back (nums-sub from at)) (quat-vec3-rot back way) (first box) (second box) far))
@@ -220,10 +232,10 @@
 		; (. unit :parts) -> ((id at turn) ...)
 		;each bone still on, the mesh it is drawn of, where it is and its turn
 		(raise :rig :made :gone :round :first_id)
-		(defq unit_of (second made) out (list))
+		(defq unit_of (elem-get made +made_meshes) out (list))
 		(. rig :each (lambda (name at turn)
 			(defq k (some (lambda ((names mesh)) (if (find name names) (!))) unit_of))
-			(push out (list (+ first_id (* k +tank_phases) (if (list? (second (elem-get unit_of k))) (tank-phase (tank-gone name gone round) (third made)) 0)) at turn))))
+			(push out (list (+ first_id (* k +tank_phases) (if (list? (second (elem-get unit_of k))) (tank-phase (tank-gone name gone round) (elem-get made +made_tank_link)) 0)) at turn))))
 		out)
 
 	(defmethod :tail ()
@@ -261,18 +273,18 @@
 		;squad, a number, its first the first added
 		(raise :render :makes :next :vertex :all :world)
 		(setd design 1)
-		(defq key (if (eql kind :tank) 0 (+ (* seed 4) design)) got (some (# (and (eql (first %0) kind) (= (second %0) key) %0)) makes))
+		(defq key (if (eql kind :tank) 0 (+ (* seed 4) design)) got (some (# (and (eql (elem-get %0 +make_kind) kind) (= (elem-get %0 +make_key) key) %0)) makes))
 		(unless got
 			(defq made (if (eql kind :tank) (tank-make) (mech-make seed design)))
 			(setq got (list kind key made next
 				;the box of each mesh, for (. unit :aim)
-				(map (lambda ((& mesh)) (mesh-box (if (list? mesh) (first mesh) mesh))) (second made))))
+				(map (lambda ((& mesh)) (mesh-box (if (list? mesh) (first mesh) mesh))) (elem-get made +made_meshes))))
 			(push makes got)
 			(each (lambda ((& mesh))
 					(defq id (+ next (* (!) +tank_phases)))
 					(each (# (. render :mesh (+ id (!)) %0 vertex)) (if (list? mesh) mesh (list mesh))))
-				(second made))
-			(def this :next (+ next (* (length (second made)) +tank_phases))))
+				(elem-get made +made_meshes))
+			(def this :next (+ next (* (length (elem-get made +made_meshes)) +tank_phases))))
 		(def this :count (inc (get :count this)))
 		;its paints and how its beacon stands its own, whatever its seed;
 		;its :leader its squad's first, the first's own :nil, as of one of no
@@ -280,8 +292,8 @@
 		;never just where another is, two such have no way on the flat to be
 		;pushed apart
 		(defq aside (* (n2d (% (get :count this) 64)) +unit_aside)
-			unit (Unit kind (third got) (+ x aside) (+ z aside) yaw (+ (* seed 1000) (get :count this)) (if (eql kind :tank) 3 design) world squad))
-		(def unit :first_id (elem-get got 3) :boxes (last got) :leader (if squad (first (defq mates (filter (# (eql (get :squad %0) squad)) all))))
+			unit (Unit kind (elem-get got +make_made) (+ x aside) (+ z aside) yaw (+ (* seed 1000) (get :count this)) (if (eql kind :tank) 3 design) world squad))
+		(def unit :first_id (elem-get got +make_id) :boxes (elem-get got +make_boxes) :leader (if squad (first (defq mates (filter (# (eql (get :squad %0) squad)) all))))
 			;which of its squad it is, the first number none has
 			:slot (if squad (some (lambda (n) (unless (some (# (if (eql (get :slot %0) n) :t)) mates) n)) '(0 1 2 3 4))))
 		;a squad's all the one colour, the next squad's the next
@@ -349,7 +361,8 @@
 		;far, as (:aim)
 		(defq best :nil)
 		(each (lambda (bit)
-				(bind '(& at turn & & & & & & (lo hi)) bit)
+				(enum-bind +piece (at turn box) bit)
+				(bind '(lo hi) box)
 				(defq to (nums-sub from at) along (neg (nums-dot to way)))
 				(when (and (< (- (nums-dot to to) (* along along)) (const (* +unit_bit +unit_bit))) (< (neg +unit_bit) along (+ far +unit_bit)))
 					(defq back (quat-conj turn) s (ray-box (quat-vec3-rot back to) (quat-vec3-rot back way) lo hi (if best (first best) far)))
@@ -362,7 +375,7 @@
 		;the pieces of those blown up, their middles within reach of a place,
 		;gone, to shards: where each was, and its paint, (tail-tone)
 		(defq gone (list))
-		(def this :bits (filter (lambda (bit) (defq p (bit-middle bit)) (if (< (vec-dist at p) reach) (progn (push gone (list p (tail-tone (elem-get bit 7)))) :nil) :t)) (get :bits this)))
+		(def this :bits (filter (lambda (bit) (defq p (bit-middle bit)) (if (< (vec-dist at p) reach) (progn (push gone (list p (tail-tone (elem-get bit +piece_tail)))) :nil) :t)) (get :bits this)))
 		gone)
 
 	(defmethod :fall (dt now ground)
@@ -371,7 +384,8 @@
 		;z) how high that is; where those whose time is up were
 		(defq ended (list))
 		(def this :bits (filter (lambda (bit)
-				(bind '(id at turn vel axis rate hash tail born (lo hi)) bit)
+				(enum-bind +piece (at turn vel axis rate born box) bit)
+				(bind '(lo hi) box)
 				(when (> rate +double_0)
 					(nums-add vel (nums-scale +bit_fall dt) vel)
 					(setq at (nums-add at (nums-scale vel dt)) turn (quat-mul (quat-axis-angle axis (* rate dt)) turn))
@@ -385,7 +399,7 @@
 						(bind '(vx vy vz) vel)
 						(setq vel (nums-scale (doubles vx (abs vy) vz) +bit_keeps) rate (* rate (const (n2d 0.6))))
 						(if (< (second vel) +bit_slow) (setq rate +double_0)))
-					(elem-set bit 1 at) (elem-set bit 2 turn) (elem-set bit 3 vel) (elem-set bit 5 rate))
+					(elem-set bit +piece_at at) (elem-set bit +piece_turn turn) (elem-set bit +piece_vel vel) (elem-set bit +piece_rate rate))
 				(cond
 					((< (- now born) +bit_life))
 					((push ended at) :nil)))
@@ -425,7 +439,7 @@
 		;those blown up
 		(defq meshes (Fmap 31))
 		(each (# (unless (get :hidden %0) (. %0 :instances meshes))) (get :all this))
-		(each (lambda ((id at turn & & & hash tail &ignore)) (unit-instance meshes id at turn hash tail)) (get :bits this))
+		(each (lambda (bit) (enum-bind +piece (id at turn hash tail) bit) (unit-instance meshes id at turn hash tail)) (get :bits this))
 		(def this :instances meshes)
 		this)
 
@@ -440,11 +454,12 @@
 		; (. units :empty) -> units
 		;all gone, and their meshes let go of
 		(raise :render)
-		(each (lambda ((& & made id &ignore))
+		(each (lambda (make)
+				(enum-bind +make (made id) make)
 				(each (lambda ((& mesh))
 						(defq i (+ id (* (!) +tank_phases)))
 						(each (lambda (&ignore) (. render :unmesh (+ i (!)))) (if (list? mesh) mesh (list mesh))))
-					(second made)))
+					(elem-get made +made_meshes)))
 			(get :makes this))
 		(raise :world)
 		(each (# (. world :remove (get :thing %0))) (get :all this))

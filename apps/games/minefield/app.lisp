@@ -2,7 +2,7 @@
 (import "gui/lisp.inc")
 (import "./board.inc")
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum beginner intermediate expert click))
 
 (ui-window *window* (:resizable :nil)

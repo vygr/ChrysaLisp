@@ -10,11 +10,13 @@
 (enums +select 0
 	(enum main tip timer worker trash))
 
-(enums +event +event_user
-	(enum refresh category))
+;the stories' buttons, the most there are
+(defq +max_stories 50)
+(enums +event +event_size
+	(enum refresh category)
+	(erange story +max_stories))
 
-(defq +event_story_0 100 +max_stories 50
-	*config* :nil +config_version 100
+(defq *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "news.tre") *selected_category* "top" *selected_id* 0
 	*current_stories* (list) *selected_story* :nil *comments_cache* (Fmap 31)
 	*post_content_cache* (Fmap 31) *cat_bar* :nil *btn_refresh* :nil *status_label* :nil
@@ -142,7 +144,7 @@
 			(when is_selected
 				(def card_flow :paper (canvas-brighter (get :paper *window*)))
 				(def title_btn :paper 0xffff6600))
-			(. title_btn :connect (+ +event_story_0 idx))
+			(. title_btn :connect (+ +event_story idx))
 			(def meta_flow :flow_flags +flow_right_fill)
 			(def score_lbl :text (cat (str points) " pts") :ink 0xffff6600 :border 0)
 			(view-variant score_lbl :font :font_small)
@@ -296,8 +298,8 @@
 						(defq c_idx (. *cat_bar* :get_selected))
 						(when c_idx
 							(select-category (idx-to-category c_idx) (elem-get select +select_worker) (elem-get select +select_trash))))
-					((<= +event_story_0 id (const (+ +event_story_0 +max_stories -1)))
-						(select-story (- id +event_story_0) (elem-get select +select_worker) (elem-get select +select_trash)))
+					((within id +event_story)
+						(select-story (- id +event_story) (elem-get select +select_worker) (elem-get select +select_trash)))
 					((. *window* :event *msg*))))))
 	(config-save)
 	(. *window* :close))

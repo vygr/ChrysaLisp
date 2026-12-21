@@ -1,4 +1,4 @@
-(enums +event +event_user
+(enums +event +event_size
 	(enum xscroll yscroll)
 	(enum file_folder_action file_leaf_action)
 	(enum open_folder_action open_leaf_action)

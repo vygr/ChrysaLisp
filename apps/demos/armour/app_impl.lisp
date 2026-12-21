@@ -39,8 +39,45 @@
 ;autopilot's, and its body turns from the hip to face where the pointer
 ;is, slowly, as a heavy machine does. docs/apps/armour.md
 
-(enums +event +event_user
+(enums +event +event_size
 	(enum name walk mode prev music next day))
+
+;a bolt or a missile in flight, lib/gpu/bolts.inc: where it is, how
+;fast, when it was launched, turn 1 or -1 the way it spins, its gun's,
+;where it is sent and from where, how fast then and how long it takes,
+;(arc-to), what it was aimed at, missile :t if one, a machine's, its
+;unit and its gun, and its trail
+(enums +bolt 0
+	(enum at vel born turn to from vel0 took best missile foe trail))
+;a shot of the walker's in the air, (shot-out): the building it was
+;sent at, where it lands, how far it reaches and when it lands; one that
+;landed on a building before its sub-objects came, (hit-at): their job,
+;where, quiet if a crash's, and how far it reaches; and those that came,
+;(tree-come): their job and what came, then the tree read of it
+(enums +shot 0
+	(enum id to reaches until))
+(enums +landed 0
+	(enum k to quiet reaches))
+(enums +come 0
+	(enum k got))
+;a block near, of nears: how many of its buildings are still to come,
+;and those come, each its number in the block, its box, lo hi, and its id
+(enums +near_block 0
+	(enum left objects))
+(enums +near_object 0
+	(enum n lo hi id))
+;a tile of the trees: its draws, its box, lo hi, its bufs, of each of
+;its shapes, and is it changed, its meshes to be made again; a buf: its
+;shape's key, its instances and their mesh
+(enums +tree_tile 0
+	(enum draws lo hi bufs changed))
+(enums +tree_buf 0
+	(enum key insts mesh))
+;where the walker was left, (place-now), in thousandths: where it is,
+;the ways its legs and body face, how far up it looks, and the junction
+;it walks to
+(enums +where 0
+	(enum x z legs body pitch i j))
 
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
@@ -198,7 +235,7 @@
 	;particles), one a paint
 	unit_shards (list)
 	sparks :nil +sparks_files `'(,+particle_reversed_vertex "lib/gpu/shaders/spark_lit.shader") +mesh_shard 7 +mesh_streak 8 +spark_fall (doubles +double_0 (n2d -14) +double_0) +spark_pixels +double_2
-	+sparks_small +double_1/2 +sparks_bolt ''(0 12) +sparks_hit ''(16 0) +bit_shards 10 +sparks_burst ''(60 80) *unit_boom* (map (const n2d) '(0.6 0.9 1.4 1.2)) +missile_power (n2d 33) +clang_heard (n2d 110) +burst_heard (n2d 300)
+	+sparks_small +double_1/2 +sparks_bolt ''(0 12) +sparks_hit ''(16 0) +bit_shards 10 +sparks_burst ''(60 80) glass_most 10 +glass_tone (doubles (n2d 0.55) (n2d 0.66) (n2d 0.72)) +glass_area (n2d 0.6) +glass_scale +double_1/5 *unit_boom* (map (const n2d) '(0.6 0.9 1.4 1.2)) +missile_power (n2d 33) +clang_heard (n2d 110) +burst_heard (n2d 300)
 	clang_sounds :nil burst_sounds :nil +clang_files ''("media/sounds/explosions/small_1.wav" "media/sounds/explosions/small_2.wav" "media/sounds/explosions/small_3.wav"
 		"media/sounds/explosions/small_4.wav" "media/sounds/explosions/small_5.wav")
 	+burst_files ''("media/sounds/explosions/big_1.wav" "media/sounds/explosions/big_2.wav" "media/sounds/explosions/big_3.wav")
@@ -300,16 +337,12 @@
 	;way, its right and up, and how wide and high the frame is at a
 	;distance of 1
 	aim_eye :nil aim_way :nil aim_right :nil aim_up :nil aim_wide +double_1
-	;the bolts and missiles in flight, lib/gpu/bolts.inc, each (at vel born
-	;turn to from launched took hit missile), where it is, how fast, when
-	;it was launched, turn 1 or -1 the way it spins, its gun's, where it is
-	;sent and from where, how fast then and how long it takes, (arc-to),
-	;missile :t if one; a bolt's mesh, its sides, how fast, long and wide
-	;one is, how many pixels at least, how fast it spins, radians a second,
-	;its colour and light; which gun fires next and where the guns are,
-	;right and down from the eye; a missile's the same, faster beyond how
-	;far, and how fast it falls, so its arc is seen; and how far its blast
-	;reaches, what it breaks half of, wreck.inc
+	;the bolts and missiles in flight, each a +bolt; a bolt's mesh, its
+	;sides, how fast, long and wide one is, how many pixels at least, how
+	;fast it spins, radians a second, its colour and light; which gun fires
+	;next and where the guns are, right and down from the eye; a missile's
+	;the same, faster beyond how far, and how fast it falls, so its arc is
+	;seen; and how far its blast reaches, what it breaks half of, wreck.inc
 	;the left button held fires on, a bolt so often at most, one clicked
 	;quicker than a frame still one; when the last went
 	;a missile's trail, specks so far apart behind it, so big, as wide for
@@ -577,7 +610,7 @@
 						(bind '(ks counts insts) got)
 						(defq at 0)
 						(each (lambda (key count)
-								(defq n (* count +leaf_inst))
+								(defq n (* count +inst_size))
 								(unless (defq g (. groups :find key)) (push keys key) (. groups :insert key (setq g (list))))
 								(push g (slice insts at (+ at n)))
 								(setq at (+ at n)))
@@ -611,7 +644,7 @@
 				(when (and got (<= bi0 (% b +blocks) bi1) (<= bj0 (/ b +blocks) bj1))
 					(defq g (leaf-group b))
 					(unless (defq members (. groups :find g)) (push shown g) (. groups :insert g (setq members (list))))
-					(push members (list b (second got)))))
+					(push members (list b (elem-get got +near_block_objects)))))
 			nears))
 	(each (lambda (g)
 			(defq members (. groups :find g) kept (. block_leaves :find g))
@@ -626,22 +659,22 @@
 	; (tree-meshes tile)
 	;a tile's trees' instances made into meshes again, their last let go
 	;of, and its draws of them
-	(bind '(& & & bufs &ignore) tile)
-	(elem-set tile 0 (map (lambda (buf)
-			(bind '(key insts old) buf)
-			(if old (. render :unmesh old))
+	(enum-bind +tree_tile (bufs) tile)
+	(elem-set tile +tree_tile_draws (map (lambda (buf)
+			(enum-bind +tree_buf (key insts mesh) buf)
+			(if mesh (. render :unmesh mesh))
 			(defq id leaf_next)
 			(setq leaf_next (inc leaf_next))
 			(. render :mesh id insts (first leaf_files))
-			(elem-set buf 2 id)
+			(elem-set buf +tree_buf_mesh id)
 			(list (leaf-mesh key) id))
 		bufs))
-	(elem-set tile 4 :nil))
+	(elem-set tile +tree_tile_changed :nil))
 
 (defun trees-set ()
 	;the city's trees, the last's let go of, each tile's shapes' instances
 	;one mesh each, each tree planted in the wreck, standing till felled
-	(each (lambda ((& & & bufs &ignore)) (each (# (. render :unmesh (third %0))) bufs)) tree_tiles)
+	(each (lambda (tile) (enum-bind +tree_tile (bufs) tile) (each (# (. render :unmesh (elem-get %0 +tree_buf_mesh))) bufs)) tree_tiles)
 	(setq tree_tiles (list) tree_parts (Fmap 101) lamp_gen 0)
 	;the lamps' picture, lamps.shader's lamps_map, each lamp's texel white
 	;while it stands
@@ -678,14 +711,15 @@
 				(setq dark :t))
 			(. tree_parts :erase id)
 			(each (lambda ((key at &))
-					(defq insts (second (some (# (if (eql (first %0) key) %0)) (elem-get tile 3))) i (+ (* at +leaf_inst) +inst_size))
+					(defq insts (elem-get (some (# (if (eql (elem-get %0 +tree_buf_key) key) %0)) (elem-get tile +tree_tile_bufs)) +tree_buf_insts)
+						o (* at +inst_size))
 					(cond
-						((= (!) 0) (elem-set insts (inc i) +stump_size))
-						(:t (elem-set insts i +float_0) (elem-set insts (inc i) +float_0) (elem-set insts (+ i 2) +float_0))))
+						((= (!) 0) (elem-set insts (+ o +inst_sy) +stump_size))
+						(:t (elem-set insts (+ o +inst_sx) +float_0) (elem-set insts (+ o +inst_sy) +float_0) (elem-set insts (+ o +inst_sz) +float_0))))
 				parts)
-			(elem-set tile 4 :t))
+			(elem-set tile +tree_tile_changed :t))
 		(. wreck :felled))
-	(each (lambda (tile) (if (elem-get tile 4) (tree-meshes tile))) tree_tiles)
+	(each (lambda (tile) (if (elem-get tile +tree_tile_changed) (tree-meshes tile))) tree_tiles)
 	(when dark (def lamp_pic :picture_gen (setq lamp_gen (inc lamp_gen)))))
 
 (defun tree-draws (vals pvals pics files &optional sides eye lens)
@@ -727,7 +761,7 @@
 			(defq b (!) bi (% b +blocks) bj (/ b +blocks))
 			(and (<= ai0 bi ai1) (<= aj0 bj aj1)
 				(cond
-					((and got (= (first got) 0)))
+					((and got (= (elem-get got +near_block_left) 0)))
 					(:t (and (<= bi0 bi bi1) (<= bj0 bj bj1) (setq all :nil))
 						(unless got
 							(defq left 0)
@@ -738,8 +772,9 @@
 											(+city_job_num (+ +object_job (* b +tree_block) (!)))))))
 								(parts-ids plan b))
 							(elem-set nears b (list left (list)))))))
-			(when (and got (= (first got) 0) (or (< bi (- bi0 +object_keep)) (> bi (+ bi1 +object_keep)) (< bj (- bj0 +object_keep)) (> bj (+ bj1 +object_keep))))
-				(each (lambda ((n & & id)) (object-forget b n) (. wreck :unwhole id)) (second got))
+			(when (and got (= (elem-get got +near_block_left) 0) (or (< bi (- bi0 +object_keep)) (> bi (+ bi1 +object_keep)) (< bj (- bj0 +object_keep)) (> bj (+ bj1 +object_keep))))
+				(each (lambda (object) (enum-bind +near_object (n id) object) (object-forget b n) (. wreck :unwhole id))
+					(elem-get got +near_block_objects))
 				(elem-set nears b :nil)))
 		(list nears))
 	(when (nempty? asks) (jobs-open) (. jobs :add asks) (jobs-order))
@@ -763,19 +798,19 @@
 	;still near and it is not broken
 	(defq t (- k +object_job) b (/ t +tree_block) n (% t +tree_block) got (elem-get nears b))
 	(when got
-		(elem-set got 0 (dec (first got)))
+		(elem-set got +near_block_left (dec (elem-get got +near_block_left)))
 		(unless (broken? b n)
 			(defq id (elem-get (parts-ids plan b) n) lo :nil hi :nil)
 			(each (lambda ((x0 z0 x1 z1 & y1 &ignore))
 					(setq lo (if lo (doubles (min (first lo) x0) (neg +wave_high) (min (third lo) z0)) (doubles x0 (neg +wave_high) z0))
 						hi (if hi (doubles (max (first hi) x1) (max (second hi) y1) (max (third hi) z1)) (doubles x1 y1 z1))))
-				(filter (# (= (elem-get %0 7) id)) (city-masses plan (% b +blocks) (/ b +blocks))))
+				(filter (# (= (elem-get %0 +box_id) id)) (city-masses plan (% b +blocks) (/ b +blocks))))
 			(bind '(keys counts insts sheets) (tree-load (string-stream data)))
 			(leaf-sheets sheets)
 			(. object_leaves :insert (object-key b n) (list keys counts insts))
-			(. wreck :whole id b n (filter (# (= (elem-get %0 7) id)) (city-masses plan (% b +blocks) (/ b +blocks))))
-			(push (second got) (list n lo hi id)))
-		(if (= (first got) 0) (near-update))))
+			(. wreck :whole id b n (filter (# (= (elem-get %0 +box_id) id)) (city-masses plan (% b +blocks) (/ b +blocks))))
+			(push (elem-get got +near_block_objects) (list n lo hi id)))
+		(if (= (elem-get got +near_block_left) 0) (near-update))))
 
 (defun tile-ask (t)
 	; (tile-ask t) -> str
@@ -866,8 +901,8 @@
 	;wreck
 	(when ladder
 		(bind '(share shards near most) (elem-get cpu_rungs (. (. ladder :cpu) :rung)))
-		(setq dust_specks (* +dust_specks share) dust_least (max 1 (n2i (* (const (n2d +dust_least)) share))))
-		(if wreck (. wreck :effects shards near most))))
+		(setq dust_specks (* +dust_specks share) dust_least (max 1 (n2i (* (const (n2d +dust_least)) share))) glass_most shards)
+		(if wreck (. wreck :effects near most))))
 
 (defun city-set (new_name)
 	;the city of a name: its seed and plan, the tiles it has none of yet,
@@ -887,7 +922,7 @@
 		(if bad_had (. render :unmesh (+ city_ids (* +tiles +tiles)))))
 	(setq city_ids (if city_ids (+ city_ids +city_meshes) +mesh_city))
 	(setq name new_name seed (rnd-name-seed name) plan (city-plan seed) block_masses (Fmap 101)
-		city_pic (city-map) waves (apply (const doubles) (elem-get plan 4)))
+		city_pic (city-map) waves (apply (const doubles) (elem-get plan +plan_waves)))
 	;the wreck of this plan, so made after it
 	(setq wreck (City-wreck plan render box_files wreck_ids (first leaf_files) (const leaf-mesh)) wreck_ids (+ wreck_ids +wreck_meshes))
 	;its rubble kept in view as far as the buildings round are drawn in
@@ -1205,7 +1240,7 @@
 		(const (doubles (n2d 0.06) (n2d 0.06) (n2d 0.06)))))
 
 (defun dust-puffs (puffs seconds dt)
-	; (dust-puffs ((at size vel leafy box) ...) seconds dt)
+	; (dust-puffs ((at size vel leafy box glass) ...) seconds dt)
 	;parts blasted out of being, this frame's: each a puff of dust where it
 	;was, the more the bigger it was, as many as the CPU's rung says,
 	;(effects-set), but no more than +dust_most, fewer past +dust_near off,
@@ -1224,7 +1259,7 @@
 	;once
 	(defq greys (list) greens (list) view_wide (* (view-spread +spread_y (first size) (second size)) +dust_wider))
 	(setq dust_cover (* dust_cover (max +double_0 (- +double_1 (/ dt +dust_life)))))
-	(each (lambda ((at size vel leafy box))
+	(each (lambda ((at size vel leafy box &ignore))
 			(defq dx (- (first at) wx) dz (- (third at) wz) far (max +dust_close (sqrt (+ (* dx dx) (* dz dz))))
 				n (if box (max +dust_least (min +dust_whole (n2i (* size +dust_wholes)))) (min +dust_most (max dust_least (n2i (* size dust_specks (min +double_1 (/ +dust_near far)))))))
 				speck (max +dust_size (if box (sqrt (/ (* size (second (sort (map (const identity) (first box)) (const -)))) (n2d n))) (/ size (sqrt (n2d n)))))
@@ -1329,7 +1364,7 @@
 		(hit-heard (elem-get burst_sounds (random (length burst_sounds))) at +burst_heard)
 		;its own fire falls where it was, and burns on there a while; and
 		;sparks of fire thrown out, each a fire where it lands
-		(if (defq fire (get :fire unit)) (elem-set fire 3 (+ (- seconds (third fire)) +fire_long)))
+		(if (defq fire (get :fire unit)) (elem-set fire +fire_life (+ (- seconds (elem-get fire +fire_born)) +fire_long)))
 		(times (n2i (* big +double_4))
 			(defq way (rnd-way))
 			(. fires :add at (rnd-between +fire_big +fire_bigger) (rnd-between +fire_long +fire_longer) seconds :nil
@@ -1613,7 +1648,7 @@
 	; (tree-job k) -> (id ms)
 	;the building of a tree job, its number and masses
 	(defq b (/ (- k +tree_job) +tree_block) id (elem-get (parts-ids plan b) (% (- k +tree_job) +tree_block)))
-	(list id (filter (# (= (elem-get %0 7) id)) (city-masses plan (% b +blocks) (/ b +blocks)))))
+	(list id (filter (# (= (elem-get %0 +box_id) id)) (city-masses plan (% b +blocks) (/ b +blocks)))))
 
 (defun tree-come (k data)
 	;a building's sub-objects come from the farm, to be opened, (trees-open)
@@ -1627,22 +1662,22 @@
 	;so no frame has all of it to do: they are read; the building as one
 	;object let go of, they in its place, its far tile made again without
 	;it; and each shot that landed before them blasted
-	(bind '(k got) coming)
+	(enum-bind +come (k got) coming)
 	(bind '(id ms) (tree-job k))
 	(cond
 		((. wreck :live? id)
-			(defq shots (filter (# (= (first %0) k)) tree_shots))
-			(setq trees_come (rest trees_come) tree_shots (filter (# (/= (first %0) k)) tree_shots))
-			(each (# (blast-at (second %0) (third %0) (elem-get %0 3))) shots))
-		((str? got) (elem-set coming 1 (leaf-tree got)))
+			(defq shots (filter (# (= (elem-get %0 +landed_k) k)) tree_shots))
+			(setq trees_come (rest trees_come) tree_shots (filter (# (/= (elem-get %0 +landed_k) k)) tree_shots))
+			(each (lambda (shot) (enum-bind +landed (to quiet reaches) shot) (blast-at to quiet reaches)) shots))
+		((str? got) (elem-set coming +come_got (leaf-tree got)))
 		(:t (defq t (- k +tree_job) b (/ t +tree_block) n (% t +tree_block) bi (% b +blocks) bj (/ b +blocks))
 			(. wreck :unwhole id b n)
 			(. wreck :make-tree ms got)
 			(push broken (list id b n))
 			(when (defq drawn (elem-get nears b))
-				(when (some (# (= (first %0) n)) (second drawn))
+				(when (some (# (= (elem-get %0 +near_object_n) n)) (elem-get drawn +near_block_objects))
 					(object-forget b n)
-					(elem-set drawn 1 (filter (# (/= (first %0) n)) (second drawn)))))
+					(elem-set drawn +near_block_objects (filter (# (/= (elem-get %0 +near_object_n) n)) (elem-get drawn +near_block_objects)))))
 			(tile-again (+ (/ bi +tile_blocks) (* (/ bj +tile_blocks) +tiles))))))
 
 (defun trees-open (seconds)
@@ -1650,11 +1685,11 @@
 	;with none, what the first of the shots in the air will reach, of a
 	;building there by now, made ready, +ready_time us of it a frame,
 	;(. wreck :ready)
-	(setq shots_out (filter (# (> (elem-get %0 3) seconds)) shots_out))
+	(setq shots_out (filter (# (> (elem-get %0 +shot_until) seconds)) shots_out))
 	(cond
 		((defq coming (first trees_come)) (tree-open coming))
-		((defq i (some (lambda ((id &ignore)) (if (or (not id) (. wreck :live? id)) (!))) shots_out))
-			(bind '(& to reaches &ignore) (elem-get shots_out i))
+		((defq i (some (lambda (shot) (enum-bind +shot (id) shot) (if (or (not id) (. wreck :live? id)) (!))) shots_out))
+			(enum-bind +shot (to reaches) (elem-get shots_out i))
 			(unless (. wreck :ready to reaches +ready_time)
 				(setq shots_out (cat (slice shots_out 0 i) (slice shots_out (inc i) -1)))))))
 
@@ -1818,15 +1853,15 @@
 	;walker's through the trees and lamps, which its guns are as high as
 	;and beside, the sight over them, and lands on one only if aimed at it
 	(setq bolts (filter (lambda (bolt)
-			(bind '(was & born & to from vel0 took best missile foe trail_gone) bolt)
-			(defq pull (if missile +missile_fall) t (min took (- seconds born)) at (arc-at from vel0 pull t) gone (vec-dist at was)
+			(enum-bind +bolt (born to from vel0 took best missile foe) bolt)
+			(defq was (elem-get bolt +bolt_at) pull (if missile +missile_fall) t (min took (- seconds born)) at (arc-at from vel0 pull t) gone (vec-dist at was)
 				way (if (> gone +double_0) (nums-scale (nums-sub at was) (/ +double_1 gone))) met (if way (. wreck :aim was way gone missile (not foe)))
 				;a machine's own shot is past it, and may meet the walker
 				struck (if way (. units :aim was way (if met (first met) gone) (if foe (first foe))))
 				on_me (and foe way (walker-met was way (if struck (first struck) (if met (first met) gone))))
 				;or a piece of one blown up, nearer
 				bit (if way (. units :aim_bit was way (if struck (first struck) (if met (first met) gone)))))
-			(elem-set bolt 0 at) (elem-set bolt 1 (arc-vel vel0 pull t))
+			(elem-set bolt +bolt_at at) (elem-set bolt +bolt_vel (arc-vel vel0 pull t))
 			(cond
 				(on_me
 					(setq to (nums-add was (nums-scale way on_me)))
@@ -1846,7 +1881,7 @@
 					:nil)
 				(missile
 					(defq puffs (list))
-					(elem-set bolt 11 (arc-trail puffs from vel0 pull t dt trail_gone seconds +missile_long +trail_apart +trail_specks +trail_size))
+					(elem-set bolt +bolt_trail (arc-trail puffs from vel0 pull t dt (elem-get bolt +bolt_trail) seconds +missile_long +trail_apart +trail_specks +trail_size))
 					(if (nempty? puffs) (. trail :add 0 seconds puffs))
 					:t)
 				(:t)))
@@ -1862,7 +1897,8 @@
 	;those going away from the eye, drawn before the trails, which are then
 	;nearer, and those coming toward it, drawn after, (bolt-coming?)
 	(defq draws (list) going (list) coming (list))
-	(each (lambda ((at vel born turn & from & & & missile foe &ignore))
+	(each (lambda (bolt)
+			(enum-bind +bolt (at vel born turn from missile foe) bolt)
 			(defq way (vec-norm vel) angle (* turn (- seconds born)))
 			(cond
 				(missile
@@ -1886,7 +1922,8 @@
 	;nearest fires with what is left of the eight
 	(defq near (lambda (lights) (lights-near lights (min 4 (length lights)))))
 	(lights-vals (lights-near (cat
-		(defq quick (cat (near (map (lambda ((at vel & & & & & & & missile foe &ignore))
+		(defq quick (cat (near (map (lambda (bolt)
+				(enum-bind +bolt (at vel missile foe) bolt)
 				(if missile
 					(light-of eye (nums-sub at (nums-scale (vec-norm vel) +missile_long)) +missile_bright (if foe +foe_missile +missile_colour))
 					(light-of eye at +bolt_bright (if foe +foe_colour +bolt_colour)))) bolts))
@@ -1971,6 +2008,12 @@
 	;near it, and the grit of the rubble swept
 	(defq puffs (. wreck :dusted))
 	(dust-puffs puffs seconds dt)
+	;a window's pane burst, its glass thrown as shards, the more the
+	;bigger, no more than the CPU's rung says, glass_most
+	(each (lambda ((at size & & & glass))
+			(if glass (shards-throw +glass_tone at seconds (min glass_most (max 2 (n2i (/ (* size size) +glass_area)))) 0
+				+glass_scale)))
+		puffs)
 	(each (lambda ((at size & leafy &ignore))
 			(and (not leafy) (< (- (second at) (city-height plan (first at) (third at))) +grit_high)
 				(. damage :grit (first at) (third at) size)))
@@ -2252,8 +2295,8 @@
 	;where it was left, if that is in the city, as it may not be of a
 	;bigger one before
 	(when (and (defq place (. *config* :find :place))
-			(< (/ (n2d (max (abs (first place)) (abs (second place)))) +thousand) +city_half)
-			(<= (max (elem-get place 5) (elem-get place 6)) +blocks))
+			(< (/ (n2d (max (abs (elem-get place +where_x)) (abs (elem-get place +where_z)))) +thousand) +city_half)
+			(<= (max (elem-get place +where_i) (elem-get place +where_j)) +blocks))
 		(bind '(x z l b p i j) place)
 		(setq wx (/ (n2d x) +thousand) wz (/ (n2d z) +thousand)
 			legs (/ (n2d l) +thousand) body (/ (n2d b) +thousand) pitch (/ (n2d p) +thousand)

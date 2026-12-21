@@ -49,7 +49,7 @@
 	(defq h (city-height plan x z) across (lambda (v lanes)
 			(defq u (/ (+ v +city_half) +block) i (max 0 (min (const (dec +blocks)) (n2i (floor u)))) at (* (- u (n2d i)) +block))
 			(min (- at (city-half-road (elem-get lanes i))) (- +block at (city-half-road (elem-get lanes (inc i))))))
-		in (min (across x (first plan)) (across z (second plan))))
+		in (progn (enum-bind +plan (lanes_x lanes_z) plan) (min (across x lanes_x) (across z lanes_z))))
 	(if (> in (neg +kerb_before)) (+ h (* +kerb (min +double_1 (/ (+ in +kerb_before) +kerb_rise)))) h))
 
 (defun line-box? (x0 z0 x1 z1 m)
@@ -78,7 +78,7 @@
 		(unless (defq got (. walls :find b))
 			(bind '(x z) (city-block-at (% b +blocks) (/ b +blocks)))
 			(defq over (+ (city-height (get :plan this) (+ x (const (* +block +double_1/2))) (+ z (const (* +block +double_1/2)))) +wall_under))
-			(. walls :insert b (setq got (filter (# (< (elem-get %0 4) over)) (masses b)))))
+			(. walls :insert b (setq got (filter (# (< (elem-get %0 +box_y0) over)) (masses b)))))
 		got)
 
 	(defmethod :met (x0 z0 x1 z1)
@@ -90,7 +90,7 @@
 		(while (<= bj j1)
 			(defq bi i0)
 			(while (<= bi i1)
-				(each (# (and (not (find (elem-get %0 7) out)) (line-box? x0 z0 x1 z1 %0) (push out (elem-get %0 7))))
+				(each (# (and (not (find (elem-get %0 +box_id) out)) (line-box? x0 z0 x1 z1 %0) (push out (elem-get %0 +box_id))))
 					(. this :walls (+ bi (* bj +blocks))))
 				(setq bi (inc bi)))
 			(setq bj (inc bj)))

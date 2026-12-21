@@ -32,7 +32,7 @@
 	;a building's tree, by its block and its place in it
 	(defq plan (city-plan seed) b (/ k +tree_block)
 		id (elem-get (parts-ids plan b) (% k +tree_block))
-		ms (filter (# (= (elem-get %0 7) id)) (city-masses plan (% b +blocks) (/ b +blocks))))
+		ms (filter (# (= (elem-get %0 +box_id) id)) (city-masses plan (% b +blocks) (/ b +blocks))))
 	(bind '(tree &ignore) (parts-building plan ms))
 	(list plan ms tree))
 
@@ -51,7 +51,7 @@
 	;each with only the faces its building drawn whole has of it, none if
 	;it has none
 	(each (lambda (leaf mask)
-			(and (/= mask 0) (defq lk (elem-get leaf 7)) (add (first lk) (wreck-mask (second lk) mask))))
+			(and (/= mask 0) (defq lk (elem-get leaf +built_leaf_link)) (add (first lk) (wreck-mask (second lk) mask))))
 		leaves (parts-kept leaves ms))
 	(setq *leaf_box* (lambda (x0 y0 z0 x1 y1 z1 kind id &)
 		(defq lo (doubles x0 y0 z0))

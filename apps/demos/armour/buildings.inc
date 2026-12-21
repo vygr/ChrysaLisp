@@ -34,17 +34,21 @@
 (import "lib/math/quaternion.inc")
 (import "lib/wreck/tree.inc")
 
-;the facades' kinds, as building_lit.shader knows them, and the roofs';
-;each kind's storey and the width of its bays it is cut to near, in
-;tenths of a metre; the tallest a building is and how far into the
-;ground one is sunk
-(defq +kind_glass (n2d 10) +kind_office (n2d 11) +kind_brick (n2d 12) +kind_flats (n2d 13)
-	+kind_shed (n2d 14) +kind_ruin (n2d 15) +kind_roof (n2d 16)
+;a building's facade, its kind whole, as building_lit.shader knows them
+(enums +facade 10
+	(enum glass office brick flats shed ruin))
+
+;the facades' kinds, and the roofs' and the rest after them; each
+;facade's storey and the width of its bays it is cut to near, in tenths
+;of a metre, in their order; the tallest a building is and how far into
+;the ground one is sunk
+(defq +kind_glass (n2d +facade_glass) +kind_office (n2d +facade_office) +kind_brick (n2d +facade_brick)
+	+kind_flats (n2d +facade_flats) +kind_shed (n2d +facade_shed) +kind_ruin (n2d +facade_ruin) +kind_roof (n2d 16)
 	+kind_trim (n2d 17) +kind_metal (n2d 18) +kind_rail (n2d 19) +kind_sign (n2d 20) +kind_canvas (n2d 21)
 	;a sign's and an awning's colour, 0 to 1, in its kind's fraction so, below
 	;the half building_lit.shader tells kinds apart by
 	+hue_in_kind (n2d 0.4)
-	+storeys ''((10 40 30) (11 38 36) (12 35 40) (13 29 32) (14 70 60) (15 32 40))
+	+storeys ''((40 30) (38 36) (35 40) (29 32) (70 60) (32 40))
 	+tallest (n2d 240) +sunk (n2d 0.3) +seven_twentieths (n2d 0.35) +two_fifths (n2d 0.4)
 	;a roof's slab, how deep, and its edges how far in from the walls
 	+roof_slab (n2d 0.3) +slab_in (n2d 0.05)
@@ -89,11 +93,17 @@
 	;far over a window its marks go
 	+pane_plain (n2d 22) +pane_sash (n2d 25) +pane_mullion (n2d 29) +pane_most (n2d 0.999))
 
+(defun box-sides (x0 z0 x1 z1)
+	; (box-sides x0 z0 x1 z1) -> ((ax az bx bz nx nz) ...)
+	;the four sides of a box, each its two ends and the way out, in turn
+	;round it from the side at z1, (face-of)
+	(list (list x0 z1 x1 z1 +double_0 +double_1) (list x1 z1 x1 z0 +double_1 +double_0)
+			(list x1 z0 x0 z0 +double_0 +double_-1) (list x0 z0 x0 z1 +double_-1 +double_0)))
+
 (defun storey-of (kind)
 	; (storey-of kind) -> (storey bay)
 	;a kind's storey and the width of bay its walls are cut to near
-	(defq k (n2i kind))
-	(bind '(& s b) (some (lambda (e) (if (= (first e) k) e)) +storeys))
+	(bind '(s b) (elem-get +storeys (- (n2i kind) +facade_glass)))
 	(list (/ (n2d s) +double_10) (/ (n2d b) +double_10)))
 
 (defun city-parcels (plan bi bj)
@@ -165,7 +175,7 @@
 					(push out (mass x0 z0 x1 z1 y0 podium +kind_office tint))
 					(defq tx0 (+ x0 inset) tz0 (+ z0 inset) tx1 (- x1 inset) tz1 (- z1 inset))
 					(and (> (- tx1 tx0) (const (n2d 12))) (> (- tz1 tz0) (const (n2d 12)))
-						(push out (mass tx0 tz0 tx1 tz1 (elem-get (last out) 5) floors kind tint))))
+						(push out (mass tx0 tz0 tx1 tz1 (elem-get (last out) +box_y1) floors kind tint))))
 				(1 ;offices and shops: to the pavement, now and then a storey or
 					;two set back on top
 					(defq kind (if (< r0 (- +double_1 office_brick)) +kind_office +kind_brick) y0 (base-of plan x0 z0 x1 z1)
@@ -173,7 +183,7 @@
 					(push out (mass x0 z0 x1 z1 y0 floors kind tint))
 					(when (< r2 +three_tenths)
 						(defq inset +double_3)
-						(push out (mass (+ x0 inset) (+ z0 inset) (- x1 inset) (- z1 inset) (elem-get (last out) 5) (+ 1 (n2i (* r3 +double_2))) kind tint))))
+						(push out (mass (+ x0 inset) (+ z0 inset) (- x1 inset) (- z1 inset) (elem-get (last out) +box_y1) (+ 1 (n2i (* r3 +double_2))) kind tint))))
 				(2 ;flats: a slab set back from the pavement in its grounds
 					(defq kind (if (< r0 (- +double_1 flats_brick)) +kind_flats +kind_brick)
 						inset (+ +double_3 (* r1 +double_3)) floors (n2i (+ flats_least (* r2 flats_more))))
@@ -279,8 +289,7 @@
 				(list (doubles kind +double_0 +double_0 h +double_1) (doubles kind bays +double_0 h +double_1)
 					(doubles kind bays top h +double_1) (doubles kind +double_0 top h +double_1))
 				out))
-		(list (list x0 z1 x1 z1 +double_0 +double_1) (list x1 z1 x1 z0 +double_1 +double_0)
-			(list x1 z0 x0 z0 +double_0 +double_-1) (list x0 z0 x0 z1 +double_-1 +double_0))))
+		(box-sides x0 z0 x1 z1)))
 
 ;the details: the slab line's band, how far it stands out, a cornice's
 ;and a plinth's height and how far out, a parapet's thickness, a fin's
@@ -428,7 +437,7 @@
 			;a shop front on the ground floor of offices and brick, if it
 			;stands on the ground: each bay's fascia and sign, now and then
 			;an awning, and the step of a doorway
-			(and (or (= k 11) (= k 12)) (< y0 (+ (city-height-near ax az) +double_1))
+			(and (or (= k +facade_office) (= k +facade_brick)) (< y0 (+ (city-height-near ax az) +double_1))
 				;the fascia under the floor's band, less far out, so no face of
 				;the one is in a face of the other
 				(defq fascia_top (- (+ y0 storey) +band +fascia_gap) fascia_foot (- fascia_top +fascia_high)
@@ -463,28 +472,27 @@
 			;sills under the windows, and lintels over brick's, from the first
 			;floor up
 			(case k
-				(12 (each! (lambda ()
+				(+facade_brick (each! (lambda ()
 							(defq j (inc (/ (!) bays)) f0 (* (n2d (% (!) bays)) part) yb (+ y0 (* (n2d j) storey)))
 							(on-face s face (+ f0 (* part (const (n2d 0.27)))) (+ f0 (* part (const (n2d 0.73))))
 								(- (+ yb (* storey +three_tenths)) +sill_thick) (+ yb (* storey +three_tenths)) +double_0 +sill_out +kind_trim id :t)
 							(on-face s face (+ f0 (* part (const (n2d 0.28)))) (+ f0 (* part (const (n2d 0.72))))
 								(+ yb (* storey (const (n2d 0.85)))) (+ yb (* storey (const (n2d 0.85))) +lintel_thick) +double_0 +lintel_out +kind_trim id :t))
 						'() 0 (* bays (dec floors))))
-				(13 (each! (lambda ()
+				(+facade_flats (each! (lambda ()
 							(defq j (/ (!) bays) f0 (* (n2d (% (!) bays)) part) yb (+ y0 (* (n2d j) storey) (* storey +seven_twentieths)))
 							(on-face s face (+ f0 (* part (const (n2d 0.08)))) (+ f0 (* part (const (n2d 0.47))))
 								(- yb +sill_thick) yb +double_0 +sill_out +kind_trim id :t))
 						'() 0 (* bays floors))))
 			;a downpipe near the start of each face, down to the ground, and a
 			;gutter along the top of flats
-			(when (or (= k 12) (= k 13))
+			(when (or (= k +facade_brick) (= k +facade_flats))
 				(on-face s face pipe_f (+ pipe_f pipe_w) (- y0 +sunk) y1 +double_0 +pipe +kind_metal id)
-				(if (= k 13) (on-face s face +double_0 +double_1 (- y1 +gutter) y1 +double_0 +gutter +kind_metal id :t))))
-		(list (list x0 z1 x1 z1 +double_0 +double_1) (list x1 z1 x1 z0 +double_1 +double_0)
-			(list x1 z0 x0 z0 +double_0 +double_-1) (list x0 z0 x0 z1 +double_-1 +double_0)))
+				(if (= k +facade_flats) (on-face s face +double_0 +double_1 (- y1 +gutter) y1 +double_0 +gutter +kind_metal id :t))))
+		(box-sides x0 z0 x1 z1))
 	;a shed's gutters under its eaves, the long sides, and a downpipe at
 	;each of their ends
-	(when (= k 14)
+	(when (= k +facade_shed)
 		(defq along_x (>= (- x1 x0) (- z1 z0)) e +eaves g +gutter)
 		(each (lambda (side)
 				(cond
@@ -508,11 +516,10 @@
 	(defq k (n2i kind) w (- x1 x0) d (- z1 z0) floors (n2i (floor (+ (/ (- y1 y0) storey) +double_1/2)))
 		hh (rnd-hash (n2i (* id +hash_scale)) (n2i x0) (n2i z0))
 		;the faces, each its two ends and the way out
-		faces (list (list x0 z1 x1 z1 +double_0 +double_1) (list x1 z1 x1 z0 +double_1 +double_0)
-			(list x1 z0 x0 z0 +double_0 +double_-1) (list x0 z0 x0 z1 +double_-1 +double_0)))
+		faces (box-sides x0 z0 x1 z1))
 	(defq roll (lambda () (setq hh (rnd-hash-next hh)) (rnd-hash-unit hh)))
 	(case k
-		(10 ;a glass tower: a fin on each mullion
+		(+facade_glass ;a glass tower: a fin on each mullion
 			(each (lambda ((ax az bx bz nx nz))
 					(defq wide (+ (abs (- bx ax)) (abs (- bz az))) bays (max 1 (n2i (floor (+ (/ wide bay) +double_1/2)))))
 					(each! (lambda ()
@@ -529,7 +536,7 @@
 				(when (>= floors 25)
 					(defq mx (* (+ x0 x1) +double_1/2) mz (* (+ z0 z1) +double_1/2) mast (+ +mast_least (* (roll) +mast_more)))
 					(trim-box s (- mx +post) (+ y1 storey) (- mz +post) (+ mx +post) (+ y1 storey mast) (+ mz +post) +kind_metal id))))
-		(11 ;offices: a plinth, a band at each floor, a cornice
+		(+facade_office ;offices: a plinth, a band at each floor, a cornice
 			(trim-ring s x0 z0 x1 z1 (- y0 +sunk) (+ y0 +plinth_high) +plinth_out +kind_trim id)
 			(each! (lambda ()
 					(defq y (+ y0 (* (n2d (!)) storey)))
@@ -537,13 +544,13 @@
 				'() 1 floors)
 			(trim-ring s x0 z0 x1 z1 (- y1 +cornice_high) y1 +cornice_out +kind_trim id)
 			(unless capped (trim-parapet s x0 z0 x1 z1 y1 +parapet_wall id)))
-		(12 ;brick: a plinth, a string course over the ground floor, a deep
+		(+facade_brick ;brick: a plinth, a string course over the ground floor, a deep
 			;cornice
 			(trim-ring s x0 z0 x1 z1 (- y0 +sunk) (+ y0 +plinth_high) +plinth_out +kind_trim id)
 			(trim-ring s x0 z0 x1 z1 (- (+ y0 storey) +band) (+ y0 storey +band) +band_out +kind_trim id)
 			(trim-ring s x0 z0 x1 z1 (- y1 +brick_cornice) y1 +double_1/2 +kind_trim id)
 			(unless capped (trim-parapet s x0 z0 x1 z1 y1 +parapet_wall id)))
-		(13 ;flats: balconies on every other bay of the long faces, from the
+		(+facade_flats ;flats: balconies on every other bay of the long faces, from the
 			;first floor up, each its slab and railing
 			(each (lambda ((ax az bx bz nx nz))
 					(defq wide (+ (abs (- bx ax)) (abs (- bz az))) bays (max 1 (n2i (floor (+ (/ wide bay) +double_1/2)))))
@@ -573,9 +580,9 @@
 							'() 0 (* bays (dec floors)))))
 				faces)
 			(unless capped (trim-parapet s x0 z0 x1 z1 y1 +parapet_flats id)))
-		(14 ;a shed: its gabled roof
+		(+facade_shed ;a shed: its gabled roof
 			(trim-gable s x0 z0 x1 z1 y1 id))
-		(15 ;a ruin: columns broken off at its corners and here and there
+		(+facade_ruin ;a ruin: columns broken off at its corners and here and there
 			;along its walls, from its top storey's floor, rubble about it
 			;and on that floor
 			(each (lambda ((ax az bx bz nx nz))
@@ -600,7 +607,7 @@
 				(trim-box s (- cx size) (- y1 storey) (- cz size) (+ cx size) (+ (- y1 storey) high) (+ cz size) +kind_trim id))))
 	;a roof's plant and lift room, but on a shed, a ruin, or a roof under
 	;more of it
-	(unless (or capped (>= k 14))
+	(unless (or capped (>= k +facade_shed))
 		(when (>= floors 5)
 			(defq lx (+ x0 +double_2 (* (roll) (- w +double_8))) lz (+ z0 +double_2 (* (roll) (- d +double_9))))
 			(trim-box s lx y1 lz (+ lx +double_4) (+ y1 +lift_high) (+ lz +double_5) +kind_trim id))
@@ -678,9 +685,9 @@
 	(cond
 		((and shop door) (list (op 5 27 12 85 :glass :nil) (op 30 70 0 78 :door :nil) (op 73 95 12 85 :glass :nil)))
 		(shop (list (op 5 95 12 85 :glass :mullion)))
-		((= k 11) (list (op 2 98 35 90 :glass :mullion)))
-		((= k 12) (list (op 30 70 30 85 :glass :sash)))
-		((= k 13) (list (op 10 45 35 85 :glass :mullion) (op 55 90 20 85 :glass :nil)))
+		((= k +facade_office) (list (op 2 98 35 90 :glass :mullion)))
+		((= k +facade_brick) (list (op 30 70 30 85 :glass :sash)))
+		((= k +facade_flats) (list (op 10 45 35 85 :glass :mullion) (op 55 90 20 85 :glass :nil)))
 		((list (op 25 75 30 80 :dark :nil)))))
 
 (defun shed-openings (cs0 cs1 cy0 cy1 wide y0 y1)
@@ -699,7 +706,7 @@
 	(defq s (solid-make) ti (% tile +tiles) tj (/ tile +tiles))
 	(setq *plan_making* plan *far_mark* +double_1)
 	(each! (lambda ()
-			(each (# (unless (some (lambda (id) (= id (elem-get %0 7))) gone) (box-faces s %0)))
+			(each (# (unless (some (lambda (id) (= id (elem-get %0 +box_id))) gone) (box-faces s %0)))
 				(city-masses plan (+ (* ti +tile_blocks) (% (!) +tile_blocks)) (+ (* tj +tile_blocks) (/ (!) +tile_blocks)))))
 		'() 0 (* +tile_blocks +tile_blocks))
 	(nums-convert (solid-verts s) (floats)))
@@ -718,32 +725,29 @@
 	; (live-depth k) -> (r hz)
 	;how deep a wall of kind k is, its reveal, and where its middle is, out
 	;from its face: a glass tower's out to its transom, the rest in
-	(defq r (case k (12 +reveal_brick) (15 +reveal_ruin) (10 +transom_out) (:t +reveal)))
-	(list r (if (= k 10) (* r +double_1/2) (* r +double_-1/2))))
+	(defq r (case k (+facade_brick +reveal_brick) (+facade_ruin +reveal_ruin) (+facade_glass +transom_out) (:t +reveal)))
+	(list r (if (= k +facade_glass) (* r +double_1/2) (* r +double_-1/2))))
 
 (defun city-live (plan m)
-	; (city-live plan m) -> (floors perim cells slabs)
-	;a building's box as it is made live: how many storeys, how many bays
-	;round it, each cell of its walls, (k part storey shop door middle turn
-	;at), along the walls a storey at a time from the foot, its middle,
-	;the turn of its face, a quaternion, and where it starts along its
-	;face and up, which bay and storey; and its floors, each
-	;(middle dims at), a storey at a time, the roof last
+	; (city-live plan m) -> (floors perim cells slabs ni nj)
+	;a building's box as it is made live, a +live: how many storeys, how
+	;many bays round it, each cell of its walls, a +cell, along the walls a
+	;storey at a time from the foot, and its floors, each a +bay, a storey
+	;at a time, the roof last
 	(bind '(x0 z0 x1 z1 y0 y1 kind id) m)
 	(bind '(storey bay) (storey-of kind))
 	(setq *plan_making* plan)
 	(defq k (n2i kind) floors (max 1 (n2i (floor (+ (/ (- y1 y0) storey) +double_1/2))))
-		shop_floor (and (or (= k 11) (= k 12)) (< y0 (+ (city-height-near x0 z0) +double_1)))
+		shop_floor (and (or (= k +facade_office) (= k +facade_brick)) (< y0 (+ (city-height-near x0 z0) +double_1)))
 		faces (map (lambda (face) (face-of face))
-			(list (list x0 z1 x1 z1 +double_0 +double_1) (list x1 z1 x1 z0 +double_1 +double_0)
-				(list x1 z0 x0 z0 +double_0 +double_-1) (list x0 z0 x0 z1 +double_-1 +double_0)))
-		splits (map (lambda (fc) (max 1 (n2i (floor (+ (/ (elem-get fc 6) bay) +double_1/2))))) faces)
+			(box-sides x0 z0 x1 z1))
+		splits (map (lambda (fc) (max 1 (n2i (floor (+ (/ (elem-get fc +face_wide) bay) +double_1/2))))) faces)
 		perim (reduce + splits 0) cells (list) slabs (list) up (const (doubles +double_0 +double_1 +double_0)))
 	(bind '(& hz) (live-depth k))
 	(times floors
 		(defq j (!))
 		(each (lambda (fc bays)
-				(defq part (/ (elem-get fc 6) (n2d bays)) turn (quat-axis-angle up (* (n2d (!)) +double_hpi)))
+				(defq part (/ (elem-get fc +face_wide) (n2d bays)) turn (quat-axis-angle up (* (n2d (!)) +double_hpi)))
 				(times bays
 					(defq i (!) cs0 (* (n2d i) part) cy0 (+ y0 (* (n2d j) storey)))
 					(push cells (list k part storey (and shop_floor (= j 0)) (door? i id)
@@ -769,11 +773,17 @@
 	(times n (push out (f (!))))
 	out)
 
+;a building's frame, (live-frame): its box, how deep its walls are, how
+;wide and deep a bay square of its floors is and how many either way,
+;its storeys and how high, its faces' bays, how long each face is, where
+;each face's bays start round it, and how many bays round it
+(enums +frame 0
+	(enum x0 z0 x1 z1 y0 y1 r dx dz ni nj floors storey splits lens offs perim))
+
 (defun live-frame (m)
 	; (live-frame m) -> (cuts frame)
 	;a building's box made live, how it is cut: the lines of its bays and
-	;storeys, x y and z, and its own numbers, (x0 z0 x1 z1 y0 y1 r dx dz ni
-	;nj floors storey splits lens offs perim), for (live-part)
+	;storeys, x y and z, and its +frame, for (live-part)
 	(bind '(x0 z0 x1 z1 y0 y1 kind id) m)
 	(bind '(storey bay) (storey-of kind))
 	(defq k (n2i kind) floors (max 1 (n2i (floor (+ (/ (- y1 y0) storey) +double_1/2))))
@@ -793,7 +803,7 @@
 	;its walls, (city-live), the nearest face's bay at its storey, or on the
 	;roof a slab of its top floor
 	(bind '(px py pz) p)
-	(bind '(x0 z0 x1 z1 y0 y1 r dx dz ni nj floors storey splits lens offs perim) frame)
+	(enum-bind +frame (x0 z0 x1 z1 y0 y1 r dx dz ni nj floors storey splits lens offs perim) frame)
 	(defq outs (list (- pz z1) (- px x1) (- z0 pz) (- x0 px)) most (reduce max outs) f (find most outs))
 	(cond
 		((>= py (- y1 +cut_near))

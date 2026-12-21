@@ -10,12 +10,14 @@
 (enums +select 0
 	(enum main tip timer worker trash))
 
-(enums +event +event_user
-	(enum lookup random))
+;the buttons of the words looked up, the synonyms and the antonyms,
+;the most there are of each
+(defq +max_history_items 20 +max_syns 20 +max_ants 20)
+(enums +event +event_size
+	(enum lookup random)
+	(erange hist +max_history_items) (erange syn +max_syns) (erange ant +max_ants))
 
-(defq +event_hist_0 100 +event_syn_0 200 +event_ant_0 300
-	+max_history_items 20 +max_syns 20 +max_ants 20
-	+color_accent 0xff4361ee *config* :nil +config_version 100
+(defq +color_accent 0xff4361ee *config* :nil +config_version 100
 	+config_file (cat (get :home *env*) "lexicon.tre") *current_word* "lisp"
 	*history* '("lisp" "computer" "algorithm") *current_phonetic* "" *current_defs* (list)
 	*current_syns* (list) *current_ants* (list) *word_cache* (Fmap 63)
@@ -107,31 +109,31 @@
 			(def btn :text (cat " * " w) :border (if is_cur 1 0))
 			(view-variant btn :font :font_button)
 			(when is_cur (def btn :paper +color_accent :ink +argb_white))
-			(. btn :connect (+ +event_hist_0 idx))
+			(. btn :connect (+ +event_hist idx))
 			(. *left_container* :add_child btn))
 		*history*)
 	(when (nempty? *current_syns*)
 		(def (defq syn_hdr (Title)) :text "Synonyms")
 		(view-variant syn_hdr :paper :paper_title)
 		(. *left_container* :add_child syn_hdr)
-		(each (lambda (s)
+		(each! (lambda (s)
 				(defq idx (!) btn (Button))
 				(def btn :text (cat " ~ " s) :border 0 :ink 0xff2e7d32)
 				(view-variant btn :font :font_button)
-				(. btn :connect (+ +event_syn_0 idx))
+				(. btn :connect (+ +event_syn idx))
 				(. *left_container* :add_child btn))
-			*current_syns*))
+			(list *current_syns*) 0 (min (length *current_syns*) +max_syns)))
 	(when (nempty? *current_ants*)
 		(def (defq ant_hdr (Title)) :text "Antonyms")
 		(view-variant ant_hdr :paper :paper_title)
 		(. *left_container* :add_child ant_hdr)
-		(each (lambda (a)
+		(each! (lambda (a)
 				(defq idx (!) btn (Button))
 				(def btn :text (cat " != " a) :border 0 :ink 0xffc0392b)
 				(view-variant btn :font :font_button)
-				(. btn :connect (+ +event_ant_0 idx))
+				(. btn :connect (+ +event_ant idx))
 				(. *left_container* :add_child btn))
-			*current_ants*))
+			(list *current_ants*) 0 (min (length *current_ants*) +max_ants)))
 	(.-> *left_scroll* :layout :dirty_all))
 
 (defun trigger-fetch-word (word worker_mbox trash_mbox)
@@ -290,16 +292,16 @@
 							(select-word word (elem-get select +select_worker) (elem-get select +select_trash))))
 					((= id +event_random)
 						(pick-random-word (elem-get select +select_worker) (elem-get select +select_trash)))
-					((<= +event_hist_0 id (const (+ +event_hist_0 +max_history_items -1)))
-						(defq h_idx (- id +event_hist_0))
+					((within id +event_hist)
+						(defq h_idx (- id +event_hist))
 						(when (< -1 h_idx (length *history*))
 							(select-word (elem-get *history* h_idx) (elem-get select +select_worker) (elem-get select +select_trash))))
-					((<= +event_syn_0 id (const (+ +event_syn_0 +max_syns -1)))
-						(defq s_idx (- id +event_syn_0))
+					((within id +event_syn)
+						(defq s_idx (- id +event_syn))
 						(when (< -1 s_idx (length *current_syns*))
 							(select-word (elem-get *current_syns* s_idx) (elem-get select +select_worker) (elem-get select +select_trash))))
-					((<= +event_ant_0 id (const (+ +event_ant_0 +max_ants -1)))
-						(defq a_idx (- id +event_ant_0))
+					((within id +event_ant)
+						(defq a_idx (- id +event_ant))
 						(when (< -1 a_idx (length *current_ants*))
 							(select-word (elem-get *current_ants* a_idx) (elem-get select +select_worker) (elem-get select +select_trash))))
 					((. *window* :event *msg*))))))
