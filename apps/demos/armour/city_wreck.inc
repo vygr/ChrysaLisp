@@ -562,7 +562,7 @@
 		(each (lambda ((body &ignore)) (and (defq id (. bodies :find body)) (not (find id ids)) (push ids id)))
 			(. (get :world this) :near at r +type_city_tree))
 		(each (lambda (id)
-				(enum-bind +inst (x z sx sz) (third (first (first (. trees :find id)))))
+				(enum-bind +inst (third (first (first (. trees :find id)))) x z sx sz)
 				(push out (list (+ (n2d x) (* (n2d sx) +double_1/2)) (+ (n2d z) (* (n2d sz) +double_1/2)))))
 			ids)
 		out)

@@ -803,7 +803,7 @@
 	;its walls, (city-live), the nearest face's bay at its storey, or on the
 	;roof a slab of its top floor
 	(bind '(px py pz) p)
-	(enum-bind +frame (x0 z0 x1 z1 y0 y1 r dx dz ni nj floors storey splits lens offs perim) frame)
+	(enum-bind +frame frame x0 z0 x1 z1 y0 y1 r dx dz ni nj floors storey splits lens offs perim)
 	(defq outs (list (- pz z1) (- px x1) (- z0 pz) (- x0 px)) most (reduce max outs) f (find most outs))
 	(cond
 		((>= py (- y1 +cut_near))

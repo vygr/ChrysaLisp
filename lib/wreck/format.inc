@@ -51,5 +51,5 @@
 	; (wreck-inst-turn inst) -> doubles
 	;an instance's turn, x y z w in it, as (quat-vec3-rot) takes one, w x y
 	;z: of an instance of doubles
-	(enum-bind +inst (qx qy qz qw) inst)
+	(enum-bind +inst inst qx qy qz qw)
 	(doubles qw qx qy qz))

@@ -189,17 +189,18 @@ should provide the concreate handler
 ### enum-bind
 
 ```code
-(enum-bind name (field ...) seq) -> val
+(enum-bind name seq field ...) -> val
 
 the fields of a record of an (enums) bound from seq, each to a var of
-its name, its slot its name_field: by whichever is the least work of
-a (bind) of seq, those between skipped by & and those after not bound,
-a (bind) of the (slice) from the first to the last, or an (elem-get)
-each, only of a seq that is a symbol, so read the once. Their costs,
-in tenths of a ns, measured on the M4 2026-12-21: a bind 80, 22 a
-skip, 30 a field; a slice 260, 20 a place of it, 30 a skip in it; an
-elem-get 140.
-(enum-bind +rock (vel radius) r) as (bind '(& vel & & radius &ignore) r)
+its name, its slot its name_field, or one written (field pattern ...)
+its slot taken apart by the pattern, as (bind) does: by whichever is
+the least work of a (bind) of seq, those between skipped by & and
+those after not bound, a (bind) of the (slice) from the first to the
+last, or an (elem-get) each, only of a seq that is a symbol, so read
+the once, and of no field taken apart. Their costs, in tenths of a
+ns, measured on the M4 2026-12-21: a bind 80, 22 a skip, 30 a field;
+a slice 260, 20 a place of it, 30 a skip in it; an elem-get 140.
+(enum-bind +rock r vel radius) as (bind '(& vel & & radius &ignore) r)
 ```
 
 ### enums

@@ -714,8 +714,8 @@ or of `+fire_reversed_files` in a frame whose depth is reversed.
   on what the app's `key` says, on the ground, `:ground`, or, `key`
   `:nil`, a spark thrown at `vel` that sets a fire going where it lands.
   Each is a `+fire`, `(at extent born life own key vel lit gone)`, the app
-  reading what it needs of one by those names, `(enum-bind +fire (born)
-  fire)`.
+  reading what it needs of one by those names, `(enum-bind +fire fire
+  born)`.
 
 * `(. fires :step seconds dt where under)` moves them. `(where key)` is
   where what one is on is now and if that is at rest, `(at rests)`, `:nil`

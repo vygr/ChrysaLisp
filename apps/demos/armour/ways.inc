@@ -49,7 +49,7 @@
 	(defq h (city-height plan x z) across (lambda (v lanes)
 			(defq u (/ (+ v +city_half) +block) i (max 0 (min (const (dec +blocks)) (n2i (floor u)))) at (* (- u (n2d i)) +block))
 			(min (- at (city-half-road (elem-get lanes i))) (- +block at (city-half-road (elem-get lanes (inc i))))))
-		in (progn (enum-bind +plan (lanes_x lanes_z) plan) (min (across x lanes_x) (across z lanes_z))))
+		in (progn (enum-bind +plan plan lanes_x lanes_z) (min (across x lanes_x) (across z lanes_z))))
 	(if (> in (neg +kerb_before)) (+ h (* +kerb (min +double_1 (/ (+ in +kerb_before) +kerb_rise)))) h))
 
 (defun line-box? (x0 z0 x1 z1 m)

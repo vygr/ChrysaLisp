@@ -83,7 +83,7 @@
 		;(under at) -> (at key) | :nil; the burnt out let go of
 		(defq embers (list))
 		(def this :embers embers :all (filter (lambda (fire)
-				(enum-bind +fire (at born life key vel lit gone) fire)
+				(enum-bind +fire fire at born life key vel lit gone)
 				(defq more (min +double_1 (+ lit (/ dt +fire_catch))) less (max +double_0 (- lit (/ dt +fire_out))))
 				(cond
 					((>= (- seconds born) life) :nil)
@@ -111,7 +111,7 @@
 		;bigger it is, (particle-piece)s for a Particles of the app's, its
 		;gravity the wind's
 		(reduce (lambda (out fire)
-				(enum-bind +fire (at extent born life lit) fire)
+				(enum-bind +fire fire at extent born life lit)
 				(when (< (rnd-unit) (* dt rate (fire-heat lit born life seconds)))
 					(push out (particle-piece
 						(nums-add at (doubles (* extent (rnd-between +double_-1/4 +double_1/4)) (* extent +smoke_from) (* extent (rnd-between +double_-1/4 +double_1/4))))
@@ -146,7 +146,7 @@
 		;all of them that have caught a draw, if there are any
 		(if (empty? (defq all (filter (# (> (elem-get %0 +fire_lit) +double_0)) (get :all this)))) (list)
 			(list (list (list (get :mesh this) (nums-convert (apply (const cat) (map (lambda (fire)
-						(enum-bind +fire (at extent born life own lit) fire)
+						(enum-bind +fire fire at extent born life own lit)
 						(cat at (doubles extent (fire-heat lit born life seconds) own))) all)) (floats)))
 				(list (list 'lens lens) (list 'eye eye)) (list (list 'seconds seconds)) '() files))))
 
@@ -156,7 +156,7 @@
 		;flickering, the less the further off, none at far, so one coming to
 		;be among the nearest does not jump
 		(map (lambda (fire)
-				(enum-bind +fire (at extent born life own lit) fire)
+				(enum-bind +fire fire at extent born life own lit)
 				(defq w (* own (const (n2d 100))) off (- +double_1 (/ (vec-dist at eye) far)))
 				(light-of eye (nums-add at (doubles +double_0 (* extent +fire_lit_at) +double_0))
 					(* bright extent (fire-heat lit born life seconds) (max +double_0 off)

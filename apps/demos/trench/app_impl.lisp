@@ -692,7 +692,7 @@
 	;the boxes of the section free less what crosses, c, kept clear of by
 	;so much above and under and so much either side: each box it meets cut to the parts above, under and either
 	;side of it
-	(enum-bind +crossing (top bottom from to) c)
+	(enum-bind +crossing c top bottom from to)
 	(defq a (- top +cross_keep) b (+ bottom +cross_keep) l (- from +cross_side) r (+ to +cross_side))
 	(reduce (lambda (out box)
 			(bind '(x0 x1 y0 y1) box)
@@ -1078,7 +1078,7 @@
 	;where it points toward where it would aim, so fast at most, and its aim
 	;made where it points; whether it is on its mark kept, it fires only then
 	(each (lambda (t)
-			(enum-bind +near (i aim) t)
+			(enum-bind +near t i aim)
 			(defq st (elem-get turret_state i) held (ifn (elem-get st +gun_held) aim)
 				c (max +double_-1 (min +double_1 (nums-dot held aim)))
 				turn (* +turret_turn dt) gap (acos c))
@@ -1100,7 +1100,7 @@
 (defun bolt-at (bolt seconds)
 	; (bolt-at bolt seconds) -> doubles
 	;where a bolt is now
-	(enum-bind +bolt (from way speed born) bolt)
+	(enum-bind +bolt bolt from way speed born)
 	(nums-add from (nums-scale way (* speed (- seconds born)))))
 
 (defun spin-axes (axis angle)
@@ -1161,7 +1161,7 @@
 	(bind '(a1 x1 d1) (ring-place to))
 	(defq lo (- (min a0 a1) +catwalk_wide) hi (+ (max a0 a1) +catwalk_wide) span (- a1 a0))
 	(some (lambda (cw)
-			(enum-bind +catwalk (at standing) cw)
+			(enum-bind +catwalk cw at standing)
 			(when (and standing (< lo at hi))
 				(defq t (if (> (abs span) +hit_least) (max +double_0 (min +double_1 (/ (- at a0) span))) +double_0))
 				(if (catwalk-on? cw at (+ x0 (* t (- x1 x0))) (+ d0 (* t (- d1 d0)))) cw)))
@@ -1171,7 +1171,7 @@
 	; (catwalk-break cw seconds eye right)
 	;a catwalk blown up: bursts along it, a flash and a bang, and no longer
 	;what crosses the trench
-	(enum-bind +catwalk (at top bottom) cw)
+	(enum-bind +catwalk cw at top bottom)
 	(elem-set cw +catwalk_standing :nil)
 	(setq crossings (filter (lambda ((a t &ignore)) (nand (= a at) (= t top))) crossings))
 	(defq hw (* +trench_wide +double_1/2) mid (trench-at at +double_0 bottom))
@@ -1245,7 +1245,7 @@
 (defun fighter-at (f &optional seconds)
 	; (fighter-at f [seconds]) -> (place frame across depth)
 	;where a fighter is now
-	(enum-bind +foe (al x y) f)
+	(enum-bind +foe f al x y)
 	(defq frame (ring-frame al))
 	(bind '(o & up ax) frame)
 	(list (nums-add o (nums-add (nums-scale ax x) (nums-scale up (neg y)))) frame x y))
@@ -1268,14 +1268,14 @@
 (defun rock-at (r seconds)
 	; (rock-at r seconds) -> doubles
 	;where a stray rock is now, drifting straight
-	(enum-bind +rock (from vel) r)
+	(enum-bind +rock r from vel)
 	(nums-add from (nums-scale vel (- seconds (elem-get r +rock_born)))))
 
 (defun strike-at (strike seconds)
 	; (strike-at strike seconds) -> (head way)
 	;a salvo's bolt now, on its way from the sky to its mark: where its head
 	;is and the way it goes
-	(enum-bind +strike (at due from) strike)
+	(enum-bind +strike strike at due from)
 	(defq t (- +double_1 (/ (- due seconds) +salvo_time)) to (nums-sub at from))
 	(list (nums-add from (nums-scale to (max +double_0 (min +double_1 t)))) (vec-norm to)))
 
@@ -1536,7 +1536,7 @@
 	;each born as it was there
 	(defq puffs (list))
 	(setq bombs (filter (lambda (b)
-			(enum-bind +bomb (born to from vel0 pull took) b)
+			(enum-bind +bomb b born to from vel0 pull took)
 			(defq t (- seconds born) at (arc-at from vel0 pull t))
 			(cond
 				((>= t took) (bomb-burst to seconds eye right) :nil)
@@ -1653,7 +1653,7 @@
 	;it, as the craft flies, (plan-way); over the face weaving low among the
 	;buildings, past them the same way, and never into one; going over the
 	;lip, held over it till it is over the trench
-	(enum-bind +foe (al x y vx vy phase born kind side drop) f)
+	(enum-bind +foe f al x y vx vy phase born kind side drop)
 	(defq t (- seconds born) half (- (* +trench_wide +double_1/2) +keep_off)
 		hw (* +trench_wide +double_1/2) ahead (ring-ahead (- al along)) want_x +double_0 want_y +double_0
 		full :nil ahead_of (list))
@@ -1704,7 +1704,7 @@
 	;the craft as the fly-by takes to be loudest, by how fast the two
 	;close, as loud as it is near the craft as it passes; then moved to its
 	;side as it goes, till it ends
-	(enum-bind +foe (x y which pass) f)
+	(enum-bind +foe f x y which pass)
 	(cond
 		((eql pass :t))
 		(pass
@@ -1799,7 +1799,7 @@
 	;of rock as big as it is, going on the way it went, thrown out each
 	;its own way, a few fast and most slower, and a flash, nothing of the
 	;station hurt
-	(enum-bind +rock (vel radius) r)
+	(enum-bind +rock r vel radius)
 	(defq scale (/ radius +double_3) pieces (list)
 		throw (* scale (+ +grain_throw (* +grain_throw_more (rnd-unit)))) grain (* scale +grain_size))
 	(times +rock_grains
@@ -1849,7 +1849,7 @@
 		(setq next_rock (+ seconds +rock_every (* +rock_more (rnd-unit))))))
 	(defq dust (list))
 	(setq rocks (filter (lambda (r)
-			(enum-bind +rock (vel radius born) r)
+			(enum-bind +rock r vel radius born)
 			(defq at (rock-at r seconds) keep (nums-scale vel +dust_keep)
 				way (vec-norm vel) back (nums-sub at (nums-scale way radius)))
 			;now and then a grain of dust shed from behind it, half its width
@@ -2060,7 +2060,7 @@
 				(or (not target) (< (elem-get c +cand_ahead) (elem-get target +cand_ahead))) (setq target c))) cands)
 		(setq choosing (and target (> (length target) +cand_k)
 			(progn
-				(enum-bind +cand (at k j) target)
+				(enum-bind +cand target at k j)
 				(defq to_way (vec-norm (nums-sub at craft))
 					in (building-at (nums-add (sight-building craft to_way at) (nums-scale to_way +double_1/2))))
 				(nand in (= (first in) k) (= (second in) j)))))
@@ -2073,7 +2073,7 @@
 			gun (nums-add craft (nums-add (nums-scale side_way (first mount)) (nums-scale up (second mount))))
 			aim (cond
 				((and (eql mode :auto) target)
-					(enum-bind +cand (at lead) target)
+					(enum-bind +cand target at lead)
 					(vec-norm (nums-sub (if lead (lead-at at lead gun +craft_bolt_speed) at) gun)))
 				;by hand, from the gun straight to what is under the sight, all of
 				;it standing still, so it meets it however the craft flies on
@@ -2433,7 +2433,7 @@
 		(each (lambda (f)
 				(bind '(at frame &ignore) (fighter-at f))
 				(bind '(& way up ax) frame)
-				(enum-bind +foe (vx vy) f)
+				(enum-bind +foe f vx vy)
 				(defq fw (vec-norm (nums-add (nums-scale way +fighter_speed) (nums-add (nums-scale ax (neg vx)) (nums-scale up vy))))
 					fu (vec-norm (nums-sub up (nums-scale fw (vec-dot up fw))))
 					bank (max (const (n2d -0.9)) (min (const (n2d 0.9)) (* (const (n2d 0.06)) vx)))
@@ -2448,7 +2448,7 @@
 			fighters))
 	;the stray rocks, tumbling as they drift, their shadows cast while near
 	(each (lambda (r)
-			(enum-bind +rock (axis spin radius shape born) r)
+			(enum-bind +rock r axis spin radius shape born)
 			(defq at (rock-at r seconds))
 			(bind '(x y z) (spin-axes axis (* spin (- seconds born))))
 			(defq m (mat4x4-axes (nums-scale x radius) (nums-scale y radius) (nums-scale z radius) at))

@@ -205,7 +205,7 @@
 	; (leaf-expand key inst) -> doubles
 	;an instance of a shape made into its vertices, as its vertex shader
 	;makes them
-	(enum-bind +inst (id kind hide u0 v0 ci cj) inst)
+	(enum-bind +inst inst id kind hide u0 v0 ci cj)
 	(defq hide (n2i hide) v (leaf-shape key)
 		v (if (= hide 0) v (leaf-masked v (logand (lognot hide) 63))) out (cat v) n (length v) turn (wreck-inst-turn inst) size (slice inst +inst_dims_first (const (inc +inst_dims_last)))
 		at (slice inst +inst_at_first (const (inc +inst_at_last))) start (slice inst +inst_start_first (const (inc +inst_start_last))) ps (list) ns (list) i 0

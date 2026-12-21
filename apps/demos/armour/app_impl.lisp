@@ -659,9 +659,9 @@
 	; (tree-meshes tile)
 	;a tile's trees' instances made into meshes again, their last let go
 	;of, and its draws of them
-	(enum-bind +tree_tile (bufs) tile)
+	(enum-bind +tree_tile tile bufs)
 	(elem-set tile +tree_tile_draws (map (lambda (buf)
-			(enum-bind +tree_buf (key insts mesh) buf)
+			(enum-bind +tree_buf buf key insts mesh)
 			(if mesh (. render :unmesh mesh))
 			(defq id leaf_next)
 			(setq leaf_next (inc leaf_next))
@@ -674,7 +674,7 @@
 (defun trees-set ()
 	;the city's trees, the last's let go of, each tile's shapes' instances
 	;one mesh each, each tree planted in the wreck, standing till felled
-	(each (lambda (tile) (enum-bind +tree_tile (bufs) tile) (each (# (. render :unmesh (elem-get %0 +tree_buf_mesh))) bufs)) tree_tiles)
+	(each (lambda (tile) (enum-bind +tree_tile tile bufs) (each (# (. render :unmesh (elem-get %0 +tree_buf_mesh))) bufs)) tree_tiles)
 	(setq tree_tiles (list) tree_parts (Fmap 101) lamp_gen 0)
 	;the lamps' picture, lamps.shader's lamps_map, each lamp's texel white
 	;while it stands
@@ -773,7 +773,7 @@
 								(parts-ids plan b))
 							(elem-set nears b (list left (list)))))))
 			(when (and got (= (elem-get got +near_block_left) 0) (or (< bi (- bi0 +object_keep)) (> bi (+ bi1 +object_keep)) (< bj (- bj0 +object_keep)) (> bj (+ bj1 +object_keep))))
-				(each (lambda (object) (enum-bind +near_object (n id) object) (object-forget b n) (. wreck :unwhole id))
+				(each (lambda (object) (enum-bind +near_object object n id) (object-forget b n) (. wreck :unwhole id))
 					(elem-get got +near_block_objects))
 				(elem-set nears b :nil)))
 		(list nears))
@@ -1662,13 +1662,13 @@
 	;so no frame has all of it to do: they are read; the building as one
 	;object let go of, they in its place, its far tile made again without
 	;it; and each shot that landed before them blasted
-	(enum-bind +come (k got) coming)
+	(enum-bind +come coming k got)
 	(bind '(id ms) (tree-job k))
 	(cond
 		((. wreck :live? id)
 			(defq shots (filter (# (= (elem-get %0 +landed_k) k)) tree_shots))
 			(setq trees_come (rest trees_come) tree_shots (filter (# (/= (elem-get %0 +landed_k) k)) tree_shots))
-			(each (lambda (shot) (enum-bind +landed (to quiet reaches) shot) (blast-at to quiet reaches)) shots))
+			(each (lambda (shot) (enum-bind +landed shot to quiet reaches) (blast-at to quiet reaches)) shots))
 		((str? got) (elem-set coming +come_got (leaf-tree got)))
 		(:t (defq t (- k +tree_job) b (/ t +tree_block) n (% t +tree_block) bi (% b +blocks) bj (/ b +blocks))
 			(. wreck :unwhole id b n)
@@ -1688,8 +1688,8 @@
 	(setq shots_out (filter (# (> (elem-get %0 +shot_until) seconds)) shots_out))
 	(cond
 		((defq coming (first trees_come)) (tree-open coming))
-		((defq i (some (lambda (shot) (enum-bind +shot (id) shot) (if (or (not id) (. wreck :live? id)) (!))) shots_out))
-			(enum-bind +shot (to reaches) (elem-get shots_out i))
+		((defq i (some (lambda (shot) (enum-bind +shot shot id) (if (or (not id) (. wreck :live? id)) (!))) shots_out))
+			(enum-bind +shot (elem-get shots_out i) to reaches)
 			(unless (. wreck :ready to reaches +ready_time)
 				(setq shots_out (cat (slice shots_out 0 i) (slice shots_out (inc i) -1)))))))
 
@@ -1853,7 +1853,7 @@
 	;walker's through the trees and lamps, which its guns are as high as
 	;and beside, the sight over them, and lands on one only if aimed at it
 	(setq bolts (filter (lambda (bolt)
-			(enum-bind +bolt (born to from vel0 took best missile foe) bolt)
+			(enum-bind +bolt bolt born to from vel0 took best missile foe)
 			(defq was (elem-get bolt +bolt_at) pull (if missile +missile_fall) t (min took (- seconds born)) at (arc-at from vel0 pull t) gone (vec-dist at was)
 				way (if (> gone +double_0) (nums-scale (nums-sub at was) (/ +double_1 gone))) met (if way (. wreck :aim was way gone missile (not foe)))
 				;a machine's own shot is past it, and may meet the walker
@@ -1898,7 +1898,7 @@
 	;nearer, and those coming toward it, drawn after, (bolt-coming?)
 	(defq draws (list) going (list) coming (list))
 	(each (lambda (bolt)
-			(enum-bind +bolt (at vel born turn from missile foe) bolt)
+			(enum-bind +bolt bolt at vel born turn from missile foe)
 			(defq way (vec-norm vel) angle (* turn (- seconds born)))
 			(cond
 				(missile
@@ -1923,7 +1923,7 @@
 	(defq near (lambda (lights) (lights-near lights (min 4 (length lights)))))
 	(lights-vals (lights-near (cat
 		(defq quick (cat (near (map (lambda (bolt)
-				(enum-bind +bolt (at vel missile foe) bolt)
+				(enum-bind +bolt bolt at vel missile foe)
 				(if missile
 					(light-of eye (nums-sub at (nums-scale (vec-norm vel) +missile_long)) +missile_bright (if foe +foe_missile +missile_colour))
 					(light-of eye at +bolt_bright (if foe +foe_colour +bolt_colour)))) bolts))

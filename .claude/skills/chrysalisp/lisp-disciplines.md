@@ -345,8 +345,10 @@ So:
 	system's, their own on 1 to 4, `+event_theme` and `+event_layout`
 	among them, sent to every app.
 
-*	A record's fields are read by `(enum-bind +name (field ...) seq)`,
+*	A record's fields are read by `(enum-bind +name seq field ...)`,
 	`lib/class/struct.inc`, not an `(elem-get rec +name_field)` each.
+	A field written `(field pattern ...)` has its slot taken apart, as
+	`(bind)` takes it: `(enum-bind +piece bit at turn (box lo hi))`.
 	Its fields, their constants and the vars they are bound to are one
 	name, Chris, 2026-12-21: "enums -> fields -> bind -> vars... all
 	short names are the same", so a macro takes the name and puts it in

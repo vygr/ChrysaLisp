@@ -675,6 +675,18 @@
 		(found file (second forms) "inner" (third (second forms))
 			" is made inside a function, it is not there as the file is read, (const) has nothing to take")))
 
+(defun enum-fields-of (forms)
+	; (enum-fields-of forms) -> (node ...)
+	;the names an (enum-bind name seq field ...) binds, each field's own, or
+	;of one written (field pattern ...) its pattern's
+	(defq out (list))
+	(each! (lambda (field)
+			(if (defq kids (tree-form? field))
+				(each! (# (push out %0)) (list (forms-of kids)) 1 -1)
+				(push out field)))
+		(list forms) 3 -1)
+	out)
+
 (defun params-of (node)
 	; (params-of node) -> (name ...)
 	;the names a list of parameters gives, those in lists in it too
@@ -776,8 +788,8 @@
 				(each! (# (and (= (logand (!) 1) 1) (eql (first %0) :symbol) (push made (third %0)))) (list forms) 1 -1))
 			((and (eql head "bind") (> (length forms) 1) (eql (first (second forms)) :quoted))
 				(each (# (push made %0)) (params-of (third (second forms)))))
-			((and (eql head "enum-bind") (> (length forms) 2))
-				(each (# (push made %0)) (params-of (third forms)))))
+			((eql head "enum-bind")
+				(each (lambda (field) (each (# (push made %0)) (params-of field))) (enum-fields-of forms))))
 		(each (lambda (form)
 				(cond
 					((eql (first form) :form) (push todo (third form)))
@@ -1023,8 +1035,8 @@
 					(if (> (length forms) 1) (names-in (second forms) names))
 					(reduce! (const push) (list forms) todo 2 -1))
 				((eql head "enum-bind")
-					(if (> (length forms) 2) (names-in (third forms) names))
-					(reduce! (const push) (list forms) todo 3 -1))
+					(each (# (names-in %0 names)) (enum-fields-of forms))
+					(if (> (length forms) 2) (push todo (third forms))))
 				((reduce (const push) forms todo)))))
 	names)
 
@@ -1645,8 +1657,8 @@
 						((find head +unbound_methods) (push todo (slice inner (min n 3) -1)))
 						((eql head "defclass") (push todo (slice inner (min n 4) -1)))
 						((eql head "lambda") (push todo (slice inner (min n 2) -1)))
-						;(enum-bind +name (field ...) seq), its fields names it binds
-						((eql head "enum-bind") (push todo (slice inner (min n 3) -1)))
+						;(enum-bind +name seq field ...), its fields names it binds
+						((eql head "enum-bind") (push todo (slice inner (min n 2) (min n 3))))
 						((find head '("let" "let*"))
 							(and (> n 1) (defq binds (tree-form? (second inner)))
 								(each (# (if (defq b (tree-form? %0)) (push todo (rest (forms-of b))))) (forms-of binds)))

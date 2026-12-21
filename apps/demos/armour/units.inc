@@ -118,8 +118,7 @@
 	; (bit-middle bit) -> doubles
 	;where the middle of a piece of one blown up is, its joint not always
 	;in it
-	(enum-bind +piece (at turn box) bit)
-	(bind '(lo hi) box)
+	(enum-bind +piece bit at turn (box lo hi))
 	(nums-add at (quat-vec3-rot turn (nums-scale (nums-add lo hi) +double_1/2))))
 
 (defclass Unit (kind made x z yaw seed design world squad) :nil
@@ -132,7 +131,7 @@
 		paint (map (const n2f) (elem-get paints coat)) tough (if (eql kind :tank) (elem-get *tank_tough* coat) (elem-get *unit_tough* design)))
 	(def this :kind kind :made made :x x :z z :yaw yaw :aim yaw :pitch +double_0 :speed +double_0 :gone +double_0 :round +double_0
 		:rig (Rig (elem-get made +made_bones))
-		:gait (when (eql kind :mech) (enum-bind +made_mech (apart high stride) made) (Gait apart stride +unit_lift high))
+		:gait (when (eql kind :mech) (enum-bind +made_mech made apart high stride) (Gait apart stride +unit_lift high))
 		:hash (n2f b) :paint paint :life tough :tough tough :hurt +float_0 :from :nil :to :nil :lit +float_0
 		:spin (* b +double_2pi) :hidden :t :y +double_0 :design design :squad squad :world world
 		:thing (defq thing (. world :add :unit (doubles x +double_0 z)
@@ -361,8 +360,7 @@
 		;far, as (:aim)
 		(defq best :nil)
 		(each (lambda (bit)
-				(enum-bind +piece (at turn box) bit)
-				(bind '(lo hi) box)
+				(enum-bind +piece bit at turn (box lo hi))
 				(defq to (nums-sub from at) along (neg (nums-dot to way)))
 				(when (and (< (- (nums-dot to to) (* along along)) (const (* +unit_bit +unit_bit))) (< (neg +unit_bit) along (+ far +unit_bit)))
 					(defq back (quat-conj turn) s (ray-box (quat-vec3-rot back to) (quat-vec3-rot back way) lo hi (if best (first best) far)))
@@ -384,8 +382,7 @@
 		;z) how high that is; where those whose time is up were
 		(defq ended (list))
 		(def this :bits (filter (lambda (bit)
-				(enum-bind +piece (at turn vel axis rate born box) bit)
-				(bind '(lo hi) box)
+				(enum-bind +piece bit at turn vel axis rate born (box lo hi))
 				(when (> rate +double_0)
 					(nums-add vel (nums-scale +bit_fall dt) vel)
 					(setq at (nums-add at (nums-scale vel dt)) turn (quat-mul (quat-axis-angle axis (* rate dt)) turn))
@@ -439,7 +436,7 @@
 		;those blown up
 		(defq meshes (Fmap 31))
 		(each (# (unless (get :hidden %0) (. %0 :instances meshes))) (get :all this))
-		(each (lambda (bit) (enum-bind +piece (id at turn hash tail) bit) (unit-instance meshes id at turn hash tail)) (get :bits this))
+		(each (lambda (bit) (enum-bind +piece bit id at turn hash tail) (unit-instance meshes id at turn hash tail)) (get :bits this))
 		(def this :instances meshes)
 		this)
 
@@ -455,7 +452,7 @@
 		;all gone, and their meshes let go of
 		(raise :render)
 		(each (lambda (make)
-				(enum-bind +make (made id) make)
+				(enum-bind +make make made id)
 				(each (lambda ((& mesh))
 						(defq i (+ id (* (!) +tank_phases)))
 						(each (lambda (&ignore) (. render :unmesh (+ i (!)))) (if (list? mesh) mesh (list mesh))))

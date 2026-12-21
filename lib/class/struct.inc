@@ -206,26 +206,29 @@
 	(push values (num base))
 	(static-qq (bind ',syms ',values)))
 
-(defmacro enum-bind (name fields seq)
-	; (enum-bind name (field ...) seq) -> val
+(defmacro enum-bind (name seq &rest fields)
+	; (enum-bind name seq field ...) -> val
 	;the fields of a record of an (enums) bound from seq, each to a var of
-	;its name, its slot its name_field: by whichever is the least work of
-	;a (bind) of seq, those between skipped by & and those after not bound,
-	;a (bind) of the (slice) from the first to the last, or an (elem-get)
-	;each, only of a seq that is a symbol, so read the once. Their costs,
-	;in tenths of a ns, measured on the M4 2026-12-21: a bind 80, 22 a
-	;skip, 30 a field; a slice 260, 20 a place of it, 30 a skip in it; an
-	;elem-get 140.
-	;(enum-bind +rock (vel radius) r) as (bind '(& vel & & radius &ignore) r)
-	(defq at (map (# (num (eval (sym (cat name "_" %0))))) fields)
+	;its name, its slot its name_field, or one written (field pattern ...)
+	;its slot taken apart by the pattern, as (bind) does: by whichever is
+	;the least work of a (bind) of seq, those between skipped by & and
+	;those after not bound, a (bind) of the (slice) from the first to the
+	;last, or an (elem-get) each, only of a seq that is a symbol, so read
+	;the once, and of no field taken apart. Their costs, in tenths of a
+	;ns, measured on the M4 2026-12-21: a bind 80, 22 a skip, 30 a field;
+	;a slice 260, 20 a place of it, 30 a skip in it; an elem-get 140.
+	;(enum-bind +rock r vel radius) as (bind '(& vel & & radius &ignore) r)
+	(defq keys (map (# (if (list? %0) (first %0) %0)) fields)
+		pats (map (# (if (list? %0) (rest %0) %0)) fields)
+		at (map (# (num (eval (sym (cat name "_" %0))))) keys)
 		lo (reduce min at) hi (reduce max at) k (length fields)
 		skips (- (inc hi) k) span (inc (- hi lo))
 		cost_bind (+ 80 (* 22 skips) (* 30 k)) cost_slice (+ 260 (* 20 span) (* 30 (- span k))) cost_get (* 140 k)
-		;the bind list of the slots from one to the last, each its field or &
+		;the bind list of the slots from one to the last, each its pattern or &
 		pat-from (lambda (from)
-			(map! (lambda () (if (defq i (find (!) at)) (elem-get fields i) '&)) '() from (inc hi))))
+			(map! (lambda () (if (defq i (find (!) at)) (elem-get pats i) '&)) '() from (inc hi))))
 	(cond
-		((and (sym? seq) (<= cost_get cost_bind) (<= cost_get cost_slice))
+		((and (sym? seq) (every (const sym?) fields) (<= cost_get cost_bind) (<= cost_get cost_slice))
 			(static-qq (defq ~(zip fields (map (# (list elem-get seq %0)) at)))))
 		((< cost_slice cost_bind)
 			(static-qq (bind ',(pat-from lo) (slice ,seq ,lo ,(inc hi)))))

@@ -194,7 +194,7 @@
 	; (ring-beam beacon seconds) -> doubles
 	;the way a beacon's beam points at a time: turning about its up, swung
 	;out over the trench and along it, a little down
-	(enum-bind +beacon (way up across side along) beacon)
+	(enum-bind +beacon beacon way up across side along)
 	(defq a (+ (* seconds +beacon_turn) (* along +beacon_phase)))
 	(vec-norm (nums-add (nums-scale way (cos a))
 		(nums-add (nums-scale across (* (neg side) (abs (sin a)))) (nums-scale up +double_-1/4)))))

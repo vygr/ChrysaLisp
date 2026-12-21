@@ -86,25 +86,31 @@
 (enums +se_rec 0 (enum from vel axis spin))
 (enums +se_big 0 (enum a b c d e f g h i j k l m n o p q r s t))
 (defun se-rec-fields (r)
-	(enum-bind +se_rec (spin vel) r)
+	(enum-bind +se_rec r spin vel)
 	(list vel spin))
 (defun se-rec-head (r)
-	(enum-bind +se_rec (from) r)
+	(enum-bind +se_rec r from)
 	from)
+(defun se-rec-apart (r)
+	(enum-bind +se_rec r (vel x y) spin)
+	(list x y spin))
 (test-cases
 	;in any order, those between and after not bound
 	(se-rec-fields '(10 11 12 13)) '(11 13)
 	(se-rec-head '(10 11 12 13)) 10
+	;a field written (field pattern ...) its slot taken apart, as (bind) does
+	(se-rec-apart '(10 (1 2) 12 13)) '(1 2 13)
+	(str (rest (macroexpand '(enum-bind +se_big r (t x y))))) "('((x y)) (#slice r 19 20))"
 	;the least work of the three: a bind from the front, its gaps and end
-	(str (second (macroexpand '(enum-bind +se_rec (vel) r)))) "'(& vel &ignore)"
-	(str (second (macroexpand '(enum-bind +se_big (a b c) r)))) "'(a b c &ignore)"
+	(str (second (macroexpand '(enum-bind +se_rec r vel)))) "'(& vel &ignore)"
+	(str (second (macroexpand '(enum-bind +se_big r a b c)))) "'(a b c &ignore)"
 	;a bind of a slice for a run far in, an elem-get each for one or two
-	(str (rest (macroexpand '(enum-bind +se_big (m n o) r)))) "('(m n o) (#slice r 12 15))"
-	(str (rest (macroexpand '(enum-bind +se_big (a t) r)))) "(a (#eget r 0) t (#eget r 19))"
+	(str (rest (macroexpand '(enum-bind +se_big r m n o)))) "('(m n o) (#slice r 12 15))"
+	(str (rest (macroexpand '(enum-bind +se_big r a t)))) "(a (#eget r 0) t (#eget r 19))"
 	;no elem-gets of a seq that is not a symbol, it would be made each time
-	(str (rest (macroexpand '(enum-bind +se_big (t) (f x))))) "('(t) (#slice (f x) 19 20))"
+	(str (rest (macroexpand '(enum-bind +se_big (f x) t)))) "('(t) (#slice (f x) 19 20))"
 	;a field not of the record, and a record too short, refused
-	(catch (eval '(enum-bind +se_rec (nope) r)) (progn :caught)) :caught
+	(catch (eval '(enum-bind +se_rec r nope)) (progn :caught)) :caught
 	(catch (se-rec-fields '(10 11)) (progn :caught)) :caught)
 
 ; --- align ---

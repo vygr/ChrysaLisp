@@ -253,7 +253,7 @@
 		;walker may be
 		(raise :walls)
 		(bind '(px py pz) (get :at this))
-		(enum-bind +pilot_kind (ring round) (elem-get *pilot_kinds* (get :design unit)))
+		(enum-bind +pilot_kind (elem-get *pilot_kinds* (get :design unit)) ring round)
 		(defq x (get :x unit) z (get :z unit) clue (get :clue unit) route (ifn (get :route unit) '()) goal (get :goal unit) first_of (get :leader unit)
 			in_city (lambda (v) (max (const (- (n2d 20) +city_half)) (min (const (- +city_half (n2d 20))) v)))
 			go (lambda (gx gz)

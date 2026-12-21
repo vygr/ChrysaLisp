@@ -310,7 +310,7 @@
 	; (mech-pose rig gait mech x z yaw aim pitch spin) -> rig
 	;a mech posed over its feet, its hips facing yaw, its body aim, in the
 	;world, its guns up by pitch, its beacon turned by spin
-	(enum-bind +made_mech (ankle knees) mech)
+	(enum-bind +made_mech mech ankle knees)
 	(bind '(at lean) (. gait :hips x z))
 	(defq hips (quat-mul (quat-axis-angle +rig_up (neg yaw)) (quat-axis-angle +rig_back (* lean (const (n2d -0.035)))))
 		sway (* lean (const (n2d 0.16))) guns (quat-axis-angle +rig_right pitch)

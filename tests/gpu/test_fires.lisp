@@ -46,7 +46,7 @@
 (assert-true "a spark leaves embers, so far apart along its way" (<= 2 tf_embers 4))
 (assert-eq "and is no flame yet" +double_0 (elem-get (last (get :all tf_fires)) +fire_lit))
 (tf_step 60)
-(enum-bind +fire (at key lit) (last (get :all tf_fires)))
+(enum-bind +fire (last (get :all tf_fires)) at key lit)
 (assert-true "it lands where it was thrown" (and (> (first at) +double_5) (= (second at) +double_0)))
 (assert-eq "and sets a fire going there" (list :ground +double_1) (list key lit))
 (assert-true "it smokes as it burns" (> (length (. tf_fires :smoke tf_now +double_1 +double_10)) 0))

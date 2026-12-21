@@ -265,13 +265,13 @@
 	;A face's walls stop short of its far corner by their depth, where the
 	;next face's start, so no two are in each other
 	(bind '(x0 z0 x1 z1 y0 y1 kind id) m)
-	(enum-bind +frame (r offs perim) frame)
+	(enum-bind +frame frame r offs perim)
 	(defq k (n2i kind) ir (neg r) door_face (if (>= (- x1 x0) (- z1 z0)) 0 1) all '(:front :back :left :right :top :bottom) inner '(:back :left :right :top :bottom)
 		wall (case k (+facade_office +wall_panel) (+facade_brick +wall_brick) (+facade_flats +wall_render) (+facade_shed +wall_clad) (:t +wall_ruin))
 		frame_kind (if (= k +facade_office) +kind_frame_dark +kind_frame_light)
 		fcs (map (# (face-of %0)) (box-sides x0 z0 x1 z1)))
 	(each (lambda (cell leaves)
-			(enum-bind +cell (part storey shop door at) cell)
+			(enum-bind +cell cell part storey shop door at)
 			;the system let breathe as a tree is made, a cell at a time
 			(task-slice)
 			(bind '(cs0 cy0 ci cj) at)
@@ -330,10 +330,10 @@
 	; (parts-floors m frame slabs sections)
 	;the leaves of each bay square of a building's floors, (city-live): its
 	;slab in pieces, +slab_pieces either way, the top floor's its roof
-	(enum-bind +frame (ni nj floors) frame)
+	(enum-bind +frame frame ni nj floors)
 	(defq id (elem-get m +box_id) roof (* ni nj (dec floors)))
 	(each (lambda (bay leaves)
-			(enum-bind +bay (mid dims) bay)
+			(enum-bind +bay bay mid dims)
 			(task-slice)
 			(defq kind (if (>= (!) roof) +kind_roof +kind_trim)
 				wx (/ (first dims) (n2d +slab_pieces)) wz (/ (third dims) (n2d +slab_pieces))
@@ -480,20 +480,20 @@
 	;storey, so its windows are drawn on it where those of one never hit
 	;are, (box-faces); of no size if it has no leaves. None for a shed,
 	;whose roof is no box
-	(enum-bind +live (cells slabs ni nj) walls)
-	(enum-bind +box (kind id) m)
+	(enum-bind +live walls cells slabs ni nj)
+	(enum-bind +box m kind id)
 	(defq none (const (doubles +double_0 +double_0 +double_0)) roof (- (length slabs) (* ni nj)) deep (* (abs (second (live-depth (n2i kind)))) +double_2)
 		here (lambda (p size) (if (> (elem-get secs (+ (* p +sec_size) +sec_leaves)) 0) size none)))
 	(if (= (n2i kind) +facade_shed) (floats)
 		(nums-convert (apply (const cat) (cat
 			(map (lambda (cell)
-					(enum-bind +cell (part storey mid turn at) cell)
+					(enum-bind +cell cell part storey mid turn at)
 					(defq size (doubles part storey deep))
 					(wreck-inst (nums-sub mid (quat-vec3-rot turn (nums-scale size +double_1/2))) turn
 						(here (!) size) kind id none +double_0 +double_0 (elem-get at +cell_at_ci) (elem-get at +cell_at_cj)))
 				cells)
 			(map (lambda (bay)
-					(enum-bind +bay (mid dims) bay)
+					(enum-bind +bay bay mid dims)
 					(wreck-inst (nums-sub mid (nums-scale dims +double_1/2)) (const (doubles +double_1 +double_0 +double_0 +double_0))
 						(here (+ (length cells) (!)) dims) (if (>= (!) roof) +kind_roof +kind_trim) id none +double_0 +double_0 +double_0 +double_0))
 				slabs))) (floats))))
