@@ -161,6 +161,23 @@
 
 ;one made ready for a shot on its way is opened, a bit at a time, and
 ;nothing of it seen: it all stands, none of it moves, none is dust
+;a tree torn apart by a blast, then its pieces blasted again as they fly:
+;each given only its throw, (wreck-blown), as heavy as it is, (tree-kick),
+;where it was thrown as a brick and given what it had once more, 4.8 and
+;6.5 m/s faster
+(defq wt_torn (Wt-wreck))
+(. wt_torn :make-tree (list wt_mass) wt_tree)
+(. wt_torn :plant 0 (list (list "trunk" 0 wt_trunk) (list "crown" 0 wt_crown)))
+(. wt_torn :blast (doubles +double_6 +double_1/2 (const (n2d -14.5))))
+(defq wt_mover (. (get :world wt_torn) :mover)
+	wt_pieces (filter (# (bind '(& of &ignore) (elem-get (get :recs wt_torn) %0)) (and (list? of) (eql (first of) :felled)))
+		(get :moving wt_torn))
+	wt_was (map (# (cat (. wt_mover :velocity %0))) wt_pieces))
+(assert-true "a tree torn apart by a blast, its pieces flying" (nempty? wt_pieces))
+(. wt_torn :blast (doubles +double_6 +double_5 (const (n2d -10.5))))
+(assert-true "blasted again, thrown as heavy as they are, not as bricks"
+	(every (# (< (vec-length (nums-sub (. wt_mover :velocity %0) %1)) +double_5)) wt_pieces wt_was))
+
 (defq wt_two (Wt-wreck) wt_to (doubles +double_0 (- wt_y +double_1) +double_0) wt_goes 1)
 (. wt_two :make-tree (list wt_mass) wt_tree)
 (assert-true "no time for it, there is more to do" (. wt_two :ready wt_to :nil 0))

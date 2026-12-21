@@ -1426,7 +1426,9 @@
 		(. units :each (# (setq near (min near (vec-length (doubles (- (get :x %0) x) (- (get :z %0) z)))))))
 		(if (or (not best) (> near (first best))) (setq best (list near i j))))
 	(place-start (rest best))
-	(setq armour +armour_full bolts (filter (# (not (last %0))) bolts))
+	;every shot in the air flies on and lands where it would: those aimed at
+	;it were aimed at where it was
+	(setq armour +armour_full)
 	;none knows where it is now
 	(. units :each (# (def %0 :clue :nil :seen_at :nil :route '() :way_asked :nil))))
 
@@ -1942,7 +1944,8 @@
 	(defq seconds (/ (n2d (- now began)) +second))
 	(if walking (walk-crash seconds))
 	(walk dt seconds)
-	(if (= fell_at seconds) (foot-crush))
+	;the foot come down this frame, not each frame held on it
+	(and walking (= fell_at seconds) (foot-crush))
 	(units-step dt seconds)
 	(day-now seconds)
 	;the near buildings' leaves

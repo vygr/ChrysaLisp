@@ -1459,8 +1459,9 @@
 			(< (third (ring-place craft)) +double_0)
 			(setq built (bomb-building (nums-sub craft (nums-scale up +double_2))))
 		(setq mark (first built)))
-	;yours as many flying as the charge pays for, the autopilot one
-	(and (or (nql mode :auto) (empty? bombs) at_port) (. bomb_charge :ready? seconds)
+	;yours as many flying as the charge pays for, the autopilot one; none
+	;while held
+	(and flying (or (nql mode :auto) (empty? bombs) at_port) (. bomb_charge :ready? seconds)
 		(if (eql mode :auto) (or at_port mark) (or asked (find +sc_m held)))
 		(progn
 			(defq from (nums-sub craft (nums-scale up +double_2))
@@ -2011,7 +2012,8 @@
 					in (building-at (nums-add (sight-building craft to_way (first target)) (nums-scale to_way +double_1/2))))
 				(nand in (= (first in) (elem-get target 4)) (= (second in) (elem-get target 5))))))
 		(if choosing (setq cands (filter (# (nql %0 target)) cands))))
-	(when (and (or (and (eql mode :auto) target) (and (nql mode :auto) (or (find +sc_space held) firing)))
+	;none fired while held
+	(when (and flying (or (and (eql mode :auto) target) (and (nql mode :auto) (or (find +sc_space held) firing)))
 			(. laser_charge :ready? seconds))
 		(defq side_way (vec-norm (vec-cross-3d way up))
 			at (elem-get *craft_guns* craft_gun)

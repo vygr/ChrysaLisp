@@ -567,8 +567,9 @@
 
 (defun wreck-wake (this thing rec vel &optional turn)
 	; (wreck-wake this thing rec vel [turn])
-	;a thing awake and falling, given a velocity, and a spin if said, else
-	;none, gravity and what it meets to turn it
+	;a thing awake and falling, a velocity added to what it has, at rest
+	;none, and a spin if said, else none, gravity and what it meets to
+	;turn it
 	(defq world (get :world this) mover (. world :mover) was (elem-get rec +rec_state))
 	(if (eql was :still) (wreck-dirty this rec))
 	(wreck-unrubble this rec)
@@ -1310,6 +1311,23 @@
 	(elem-set out 1 (min (second v) +tree_up))
 	out)
 
+(defun wreck-tree? (rec)
+	; (wreck-tree? rec) -> :t | :nil
+	;is a thing of a tree, a piece of one torn apart or one fallen whole:
+	;its record's second field (:felled ...), where a building's has its
+	;slot or a part of it
+	(and (list? (defq of (second rec))) (nempty? of) (eql (first of) :felled)))
+
+(defun wreck-blown (this thing rec at)
+	; (wreck-blown this thing rec at) -> doubles
+	;what a blast at a place adds to the velocity of a thing loose, its
+	;throw, (wreck-kick), only that: one flying keeps what it had, never
+	;given it twice; a tree's as heavy as it is, (tree-kick), so a piece
+	;of one, a crown's clump or a trunk, or one fallen whole, is thrown
+	;again as it was first, never as a brick
+	(defq kick (wreck-kick this (const (doubles +double_0 +double_0 +double_0)) (. (. (get :world this) :mover) :place thing) at))
+	(if (wreck-tree? rec) (tree-kick kick) kick))
+
 (defun wreck-pieces (this p q o v specs blast)
 	; (wreck-pieces this p q o v specs blast)
 	;pieces of a tree, each (key insts mid dims kind), its instances as it
@@ -2039,8 +2057,8 @@
 					((or (< d +blast_break) (= (first rec) 9))
 						(++ broke)
 						(unless (wreck-break this thing at)
-							(defq v (. mover :velocity thing) kick (wreck-kick this v (. mover :place thing) at))
-							(wreck-wake this thing rec kick (wreck-turn (elem-get rec +rec_dims) (nums-sub kick v)))))
+							(defq kick (wreck-blown this thing rec at))
+							(wreck-wake this thing rec kick (wreck-turn (elem-get rec +rec_dims) kick))))
 					;rubble at rest, of no building's standing any more, moved
 					;only near
 					((and (eql (elem-get rec +rec_state) :still) (not (elem-get rec +rec_mass))))
@@ -2051,8 +2069,8 @@
 						(++ broke)
 						(wreck-puff this thing rec))
 					((< d +double_1)
-						(defq v (. mover :velocity thing) kick (wreck-kick this v (. mover :place thing) at))
-						(wreck-wake this thing rec kick (wreck-turn (elem-get rec +rec_dims) (nums-sub kick v))))
+						(defq kick (wreck-blown this thing rec at))
+						(wreck-wake this thing rec kick (wreck-turn (elem-get rec +rec_dims) kick)))
 					((eql (elem-get rec +rec_state) :still)
 						(wreck-shake this thing rec)))))
 		(. world :near at to (const (bit-mask +type_part +type_leafy))))
