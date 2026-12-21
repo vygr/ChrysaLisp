@@ -1240,11 +1240,14 @@ lobbed too high nor long
 ### arc-trail
 
 ```code
-(arc-trail from vel pull t dt seconds long apart most size) -> pieces
+(arc-trail out from vel pull t dt gone seconds long apart most size) -> gone
 
-the specks its motor leaves in the last dt of the t it has flown,
-behind its tail, long from its nose, so far apart back along its arc,
-no more than most, each born as it was there, so big
+the discs of exhaust its motor leaves in the last dt of the t it has
+flown, put in out, (particle-trail) from where its tail was to where
+it is, gone how far it had gone since the last, behind it long from
+its nose and as far again as one is big, so seen from behind one is in
+front of the tail, not in it; the arc of a frame is the line between
+its ends to the eye. How far it has gone since the last, for the next
 ```
 
 ### arc-vel
@@ -2336,6 +2339,16 @@ about z if it tumbles; over when the thing has gone from the world,
 or it is told to be, 'thing :nil
 ```
 
+### bolt-coming?
+
+```code
+(bolt-coming? eye at way) -> :t | :nil
+
+is a bolt at a place, flying along way, coming toward the eye: its
+trail then is behind it, further off than its glow, so drawn before
+it, and one going away the other way round
+```
+
 ### bolt-draw
 
 ```code
@@ -2348,6 +2361,20 @@ more than 0 and the other way if less, or if none a side of it square
 to the eye; white hot at its head, or at its tail, a missile's motor,
 if tip is -1, nowhere if 0. Its own x y z are the world's way round,
 so its faces are not turned inside out
+```
+
+### bolt-glow
+
+```code
+(bolt-glow mesh lens eye at way wide long colour files [most]) -> draw
+
+the glow about a bolt or a missile (bolt-draw) draws at a place, along
+the unit way, so wide and long, the width it is drawn at that distance:
+a strip from its tail to its head, each end where it is, so it is as
+long as the bolt as it is seen, short end on, past each end square to
+the eye, its colour fading out from the bolt's edge to +glow_more of
+its width past it, round the line it is seen as, hiding most of what
+is behind it at the bolt's edge, +glow_most if not said
 ```
 
 ### bolt-verts
@@ -6274,15 +6301,6 @@ runs, it is not of the file. Only the first end lines, if given, and
 the forms of other heads, if given, ("def-class" "defun") say
 ```
 
-### fire-embers
-
-```code
-(fire-embers out from to seconds dt) -> out
-
-the embers left by a spark gone from a place to another in a step, put
-in out, none if it barely moved
-```
-
 ### fire-heat
 
 ```code
@@ -7047,6 +7065,15 @@ east goes round to the right as seen from outside, as a map has it.
 A triangle goes round counter clockwise as seen from outside
 ```
 
+### glow-verts
+
+```code
+(glow-verts) -> floats
+
+a bolt's glow, a flat strip a unit out either side across, along from
+0 to minus 1, both its faces, each corner where it is, 1 and its normal
+```
+
 ### glsl-decls
 
 ```code
@@ -7336,6 +7363,16 @@ then: told by the host, (gpu-notify), or else asked
 
 the bytes of data into the buffer at offset, a str's or a vector's
 elements, in order after what was given before, not waited for
+```
+
+### grain-vals
+
+```code
+(grain-vals sun_light pillars_light) -> pvals
+
+puff_lit.shader's values for grains of rock and their dust in the
+light of a sun and a glow, Space's and Trench's: lit, each its own
+shade, held as they fade
 ```
 
 ### graph
@@ -13078,6 +13115,16 @@ an Md that was given no :link_event, nothing would follow one, and it
 is shown as it is written, with where it goes to be read
 ```
 
+### particle-disc-mesh
+
+```code
+(particle-disc-mesh) -> floats
+
+a disc of exhaust, a shard's triangle, one face, square to the
+piece's axis, its size the circle the triangle holds; it glows, so is
+the same from either side, drawn with no cull, :none to (:draws)
+```
+
 ### particle-mesh
 
 ```code
@@ -13097,13 +13144,23 @@ spin's unit axis, how fast it spins, radians a second, how big, and
 when it was born, seconds
 ```
 
+### particle-puff-mesh
+
+```code
+(particle-puff-mesh) -> floats
+
+a puff of dust, smoke or fire, a shard's triangle, one face, facing
+the eye, its size the circle the triangle holds, drawn with no cull,
+:none to (:draws), puff_lit.shader
+```
+
 ### particle-shard-mesh
 
 ```code
 (particle-shard-mesh) -> floats
 
 a shard, a thin triangle a unit from its middle to each corner, both
-its faces
+its faces, as it tumbles, lit
 ```
 
 ### particle-speck-mesh
@@ -13121,6 +13178,34 @@ a speck, a square from -1 to 1 across and up, facing the eye
 
 a streak, a box from -1 to 1 across and up, along from 0 back to -1,
 lib/mesh/member.inc's
+```
+
+### particle-trail
+
+```code
+(particle-trail out from to gone seconds dt apart most size [drift spread least]) -> gone
+
+the puffs a thing leaves behind it in a step of dt, gone from a place
+to another, put in out: one each time it has gone apart since the
+last, gone how far it had gone since the last as the step began, so
+they lie apart all along its way at any frame rate, no more than most
+a step; each born as it was there, so big, its axis the way it went,
+so a disc, (particle-disc-mesh), lies square to it; each thrown its
+own way as fast as drift at most, and its size from 1 less half of
+spread to 1 more of it, as given. How far it has gone since the last,
+for the next step: what a thing keeps of its trail, 0 when new. None,
+and gone as it was, if it went no further than least a second, or no
+time has gone, a game held. A missile's trail, an engine's, a spark's
+embers.
+```
+
+### particle-triangle-mesh
+
+```code
+(particle-triangle-mesh form [one]) -> floats
+
+a triangle a unit from its middle to each corner, both its faces, or
+one face if one, drawn with no cull, of a form
 ```
 
 ### path-along
@@ -16273,6 +16358,25 @@ a kernel's buffers as a GPU binds them, those it reads then those it
 writes, each in the order the program has them
 ```
 
+### sh-lift
+
+```code
+(sh-lift form out) -> :nil | (form ...)
+
+an if or a progn in an expr of a statement gives its value there, as
+in Lisp, a cond too, made ifs. The statement is made statements that
+do the same: that form first, its value put in a local, then the
+statement with the local where the form was. The local is new, a name
+no source can have, given its type by the first value put in it,
+(sh-stmt), and its defq is onto out now, before them. A (return form)
+or a (setq name form) is the form, each of its values returned or set
+as it comes, no local. A defq or a setq of more than one pair is made
+one of each first, as a later pair can use an earlier. Each expr is
+looked through, the first such form in the order they are worked out
+taken: the others are taken as the statements are done in turn.
+:nil if there is none
+```
+
 ### sh-literal
 
 ```code
@@ -16372,11 +16476,23 @@ component indices of a swizzle like :xyz or :rgb
 ```code
 the last form of a function is its value, as in Lisp, so if it is not
 
-a statement it is returned. And so for the last form of each arm of an
-if that is last, and of a progn that is last. The back ends still see
-a return, they are statement languages.
-An arm can be an if again. Each form that is to be looked at is a
-place, a list and where in it, on a list of those still to do
+a statement it is returned. The back ends still see a return, they are
+statement languages
+```
+
+### sh-tails
+
+```code
+(sh-tails form head [strict]) -> form
+
+the last form of what gives a value is that value, as in Lisp, and so
+for the last form of each arm of an if that is last, and of a progn
+that is last: each such form made the statement (head ... form), a
+(return form) or a (setq name form). An arm can be an if again. Each
+form that is to be looked at is a place, a list and where in it, on a
+list of those still to do. strict, every way through must give a
+value or leave: an if with no else, an empty progn, a when, a for or
+a statement that sets something, last, is refused
 ```
 
 ### sh-text-block
@@ -16389,6 +16505,12 @@ of whoever calls. type, name and expr are the back end's own, of a
 type, a name and an expression. An if and a for have blocks in them:
 what is still to come is a list, the next thing last, a statement and
 how far in it is, or a line that closes what was opened before it
+```
+
+### sh-zero
+
+```code
+a value of a type to start a local at, a vector of one 0.0
 ```
 
 ### sha256
@@ -24169,6 +24291,14 @@ as it is
 the hex of an array's bytes, a line of it each +tree_line elements
 ```
 
+### tree-kick
+
+```code
+(tree-kick v) -> doubles
+
+a piece of a tree thrown at v, (wreck-kick), as heavy as it is
+```
+
 ### tree-load
 
 ```code
@@ -25994,8 +26124,9 @@ same square so big a side, in the order first met
 
 pieces of a tree, each (key insts mid dims kind), its instances as it
 stood about o, now at p turned q, moving v: each a part, rung 5,
-thrown, the faster if near a blast; a clump of its crown leafy,
-meeting only the ground, the buildings and the trees standing
+thrown, the faster if near a blast, as heavy as it is, (tree-kick); a
+clump of its crown leafy, meeting only the ground, the buildings and
+the trees standing
 ```
 
 ### wreck-place

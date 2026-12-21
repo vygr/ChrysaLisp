@@ -8,9 +8,10 @@ docs/reference/classes/Fires.cwb
 (Fires mesh most) -> fires
 
 the fires burning, no more than most, each (at size born life own key
-vel lit): where its foot is, how big, when it was lit and how long it
-burns, a number of its own, what it is on, :nil as it falls, how fast,
-and how much it has caught, 0 to 1
+vel lit gone): where its foot is, how big, when it was lit and how long
+it burns, a number of its own, what it is on, :nil as it falls, how
+fast, how much it has caught, 0 to 1, and how far it has gone since
+its last ember, (particle-trail)
 ```
 
 ### :add

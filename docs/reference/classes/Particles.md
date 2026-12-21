@@ -40,11 +40,12 @@ how many are flying
 ### :draws
 
 ```code
-(. particles :draws seconds vvals pvals pictures files) -> draws
+(. particles :draws seconds vvals pvals pictures files [cull]) -> draws
 
 those older than life let go of, a draw of each kind that has any,
 its mesh and its pieces, vvals given seconds and life, the vertex
-shader's of files the library's
+shader's of files the library's, and a cull of its own if given,
+:none for a face seen from either side, a disc's
 ```
 
 ### :trim
