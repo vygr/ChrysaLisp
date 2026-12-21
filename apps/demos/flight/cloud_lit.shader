@@ -6,7 +6,8 @@
 ; it, seen from below, and bright on top, seen from above; its thin edges
 ; shining near the sun. Lit by the light of the day, white, red at dusk,
 ; dim by the moon, and into the haze far off. Drawn over what is behind
-; it, as much as it is cloud, its colour as much of it as there is.
+; it, as much as it is cloud, its colour as it is: the back ends multiply
+; its alpha in.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/flight/land.shader")
@@ -36,4 +37,4 @@
 		;edge and the moon low beyond it is not in it
 		alpha (* cover 0.9 (- 1.0 (* fade 0.5))
 			(- 1.0 (ease 480.0 640.0 (length (- (:xz place) (:xz eye)))))))
-	(vec4 (* hazed alpha) alpha))
+	(vec4 hazed alpha))
