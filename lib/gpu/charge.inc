@@ -22,7 +22,9 @@
 ;		+bar_files lens eye right up forward pixel spread_x spread_y at)
 ;
 ; (gun-sight) is the mark on the view of where a shot goes, four arms
-; round a gap, the same size in pixels wherever it is, of the same box.
+; round a gap, the same size in pixels wherever it is, of the same box;
+; (gun-shot) the velocity of a shot from a gun off to one side to what is
+; under it, fired on the move.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
@@ -100,6 +102,14 @@
 		levels (list +double_-1 +double_1))
 	out)
 
+(defun gun-shot (from to own speed)
+	; (gun-shot from to own speed) -> doubles
+	;the velocity of a shot from a gun at from, its host going at own, that
+	;leaves it at speed and passes through to: its host's speed is in it, so
+	;what of that is across the way is aimed off, as far as speed can
+	(defq way (vec-norm (nums-sub to from)) along (nums-dot way own))
+	(nums-scale way (+ along (sqrt (max +double_0 (+ (- (* along along) (nums-dot own own)) (* speed speed)))))))
+
 (defun gun-sight (way mesh files lens eye right up forward pixel at)
 	; (gun-sight way mesh files lens eye right up forward pixel at) -> draws
 	;a sight on the view where a way from the eye goes, at times the way in
@@ -119,6 +129,6 @@
 	out)
 
 ;module
-(export-symbols '(charge-bars gun-sight +bar_files +bar_reversed_files +sight_thick))
+(export-symbols '(charge-bars gun-shot gun-sight +bar_files +bar_reversed_files +sight_thick))
 (export-classes '(Charge))
 (env-pop)

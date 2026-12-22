@@ -221,7 +221,8 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   6 in a hundred of the guns' and a bomb a third of the bombs', coming back only
   once firing stops a while, the guns' in 3 s from empty, the bombs' in 12: held
   down the guns are spent in under two and a half seconds, so single shots aimed
-  pay. Each a bar along the top of the view, the guns' in from the left, the
+  pay. A bolt goes from its gun to the first thing under the sight that a bolt
+  can hit, `(sight-shot)`. Each a bar along the top of the view, the guns' in from the left, the
   bombs' from the right, red to a quarter, amber to a half, green over.
 
 * The port, just before the lap's end where the run began: a dark hatch in

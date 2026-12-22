@@ -1456,6 +1456,23 @@
 		(setq c (inc c)))
 	(nums-add eye (nums-scale ray best)))
 
+(defun sight-shot (near eye ray at seconds)
+	; (sight-shot near eye ray at seconds) -> doubles
+	;what a bolt sent along the sight's way hits, for all the guns to meet
+	;at: the first there of what a bolt can hit, a building, a turret of
+	;those near still alive, a fighter, a rock or a salvo's bolt, the last
+	;four as far off as their middles; else at, the ring or what crosses it
+	(defq at (sight-building eye ray at) best (nums-dot (nums-sub at eye) ray)
+		meet (lambda (p r)
+			(defq to (nums-sub p eye) far (nums-dot to ray))
+			(and (< +double_0 far best) (< (vec-length (nums-sub to (nums-scale ray far))) r) (setq best far))))
+	(each (lambda ((i & & head &ignore))
+			(if (elem-get (elem-get turret_state i) +gun_live) (meet head +hit_turret))) near)
+	(each (# (meet (first (fighter-at %0 seconds)) +hit_fighter)) fighters)
+	(each (# (meet (rock-at %0 seconds) (elem-get %0 +rock_radius))) rocks)
+	(each (# (meet (first (strike-at %0 seconds)) +hit_strike)) strikes)
+	(nums-add eye (nums-scale ray best)))
+
 (defun port-fight (near craft way up eye right seconds dt)
 	; (port-fight near craft way up eye right seconds dt)
 	;the bomb: launched from under the nose by the right button or M when
@@ -2070,9 +2087,9 @@
 				((and (eql mode :auto) target)
 					(enum-bind +cand target at lead)
 					(vec-norm (nums-sub (if lead (lead-at at lead gun +craft_bolt_speed) at) gun)))
-				;by hand, from the gun straight to what is under the sight, all of
-				;it standing still, so it meets it however the craft flies on
-				(sight (vec-norm (nums-sub (second sight) gun)))
+				;by hand, from the gun straight to what is under the sight,
+				;(sight-shot)
+				(sight (vec-norm (nums-sub (sight-shot near eye (first sight) (second sight) seconds) gun)))
 				(way)))
 		(setq craft_gun (% (inc craft_gun) (length *craft_guns*)))
 		(. laser_charge :spend seconds)

@@ -2360,10 +2360,12 @@ CPU of a node that has none.
 	*	`(sparks-throw sparks at seconds shards streaks [scale away small]) ->
 		sparks`
 
-*	**`Charge`** / **`charge-bars`** / **`gun-sight`**: What limits how fast a
-	gun fires, a shot taking so much of it and it coming back once the gun is
-	still, the gauges of a pair along the top of the view, and the sight, four
-	arms round where a shot goes, `lib/gpu/charge.inc`.
+*	**`Charge`** / **`charge-bars`** / **`gun-sight`** / **`gun-shot`**: What
+	limits how fast a gun fires, a shot taking so much of it and it coming
+	back once the gun is still, the gauges of a pair along the top of the
+	view, the sight, four arms round where a shot goes, and a shot's
+	velocity from a gun beside the eye through what the sight is on,
+	`lib/gpu/charge.inc`.
 
 	*	`(Charge cost every pause back) -> charge`, `(. charge :ready? seconds
 		[shots])`, `(. charge :spend seconds)`, `(. charge :step seconds dt)`
@@ -2373,6 +2375,8 @@ CPU of a node that has none.
 
 	*	`(gun-sight way mesh files lens eye right up forward pixel at) ->
 		draws`
+
+	*	`(gun-shot from to own speed) -> doubles`
 
 *	**`Fires`**: Fires left burning on what was hit, sparks and their
 	embers till they land, all one draw, and their light,

@@ -23,7 +23,7 @@
 ;the shapes of its leaves by their keys, in the order of their meshes, the
 ;kind of it, how far off a thing is let go of, and how long a piece a
 ;missile flies past
-(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100)
+(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2)
 
 (defun hull-meshes ()
 	; (hull-meshes) -> (floats ...)
@@ -77,7 +77,8 @@
 	;library asks for far off, of which it has none, the first; made live
 	;by (:build)
 
-	(def this :blocks 0 :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
+	;the turrets come off it, each (id up), up the way out from its hull
+	(def this :blocks 0 :turret_ups (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
 
 	(defmethod :aim_small () +hull_small)
 
@@ -134,12 +135,30 @@
 		;the turret of a row of its host's table come off it, whole, its
 		;base, its house and its guns at places, (at turn) each, as they are
 		;now, so fast and turning so
-		(bind '(ms tree) (turret-tree type places (n2d (+ +turret_ids row)) +hull_kind))
+		(defq id (n2d (+ +turret_ids row)))
+		(bind '(ms tree) (turret-tree type places id +hull_kind))
+		(push (get :turret_ups this) (list id (quat-vec3-rot (second (first places)) +battery_y)))
 		(defq d (length (get :masses this)))
 		(. this :make-tree ms tree)
 		(defq thing (first (third (elem-get (get :masses this) d))))
 		(wreck-wake this thing (elem-get (get :recs this) thing) vel spin)
 		this)
+
+	(defmethod :blast (at &optional far)
+		; (. hull :blast at [far]) -> broke
+		;as the library's; and what of a turret it throws goes out from what
+		;the turret stood on, +turret_out at least, never into it, where it
+		;would be seen no more nor shot
+		(defq broke (.super this :blast at far) ups (get :turret_ups this))
+		(when (nempty? ups)
+			(defq recs (get :recs this) mover (. (get :world this) :mover))
+			(each (lambda (thing)
+					(defq id (elem-get (elem-get recs thing) +rec_id))
+					(when (defq up (some (# (if (= (first %0) id) (second %0))) ups))
+						(defq out (nums-dot (. mover :velocity thing) up))
+						(if (< out +turret_out) (. mover :push thing (nums-scale up (- +turret_out out))))))
+				(get :moving this)))
+		broke)
 
 	(defmethod :hull_draws (vals pvals pics files turret_files)
 		; (. hull :hull_draws vals pvals pics files turret_files) -> draws

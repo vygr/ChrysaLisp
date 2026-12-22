@@ -163,10 +163,11 @@
 	;how soon the next may go, how long after the last it begins to come
 	;back and how fast; and how far in front of the eye their gauges and
 	;the sight are drawn, all else further, and how far off a shot is aimed
-	;at what is under the sight
+	;at what is under the sight, if that is nothing, and how near its line
+	;a thing adrift is aimed as far off as
 	bolt_charge (Charge (const (n2d 0.03)) (const (n2d 0.14)) +double_1/4 (const (n2d 0.35)))
 	missile_charge (Charge (const (n2d 0.17)) +double_1/4 +double_1/2 (const (n2d 0.08)))
-	+bar_at (n2d 1.2) +sight_far (n2d 4000) +zero_way (doubles +double_0 +double_0 +double_0)
+	+bar_at (n2d 1.2) +sight_far (n2d 4000) +sight_near +double_10 +zero_way (doubles +double_0 +double_0 +double_0)
 	;the shots' sounds: how loud a bolt, how far to the side the guns are
 	;heard and a blast at most, of 1, and how far off a missile going off
 	;is half as loud
@@ -905,26 +906,45 @@
 	(bind '(heard side) (sfx-heard (nums-sub to eye) (first (quat-axes turn)) half))
 	(list heard (* side +hit_pan)))
 
+(defun sight-point ()
+	; (sight-point) -> doubles
+	;where the shots of all the guns meet: what is under the sight as far
+	;as a bolt flies, (station-hit); or if that is nothing, as far off as
+	;the nearest thing adrift no more than +sight_near from the line of it;
+	;or +sight_far off
+	(defq far +sight_far)
+	(cond
+		((station-hit eye (nums-add eye (nums-scale aim_way (const (* +bolt_speed +bolt_life))))))
+		(:t (each (lambda (n)
+					(defq wreck (elem-get wrecks n) frame (elem-get wreck_frames n) p (frame-in eye frame)
+						way (quat-vec3-rot (quat-conj (second frame)) aim_way) mover (. (get :world wreck) :mover))
+					(each (lambda (thing)
+							(defq to (nums-sub (. mover :place thing) p) along (nums-dot to way))
+							(and (< +double_1 along far) (< (vec-length (nums-sub to (nums-scale way along))) +sight_near) (setq far along)))
+						(get :moving wreck)))
+				wrecks_hit)
+			(nums-add eye (nums-scale aim_way far)))))
+
 (defun fire (seconds missile)
 	; (fire seconds missile)
 	;a bolt from the next of the four guns, or a missile from under the
-	;cockpit, straight at what is under the sight, +sight_far off, with the
-	;fighter's own speed as well as its own, so it is not overtaken; none
-	;till its charge has enough
+	;cockpit, straight at what is under the sight, (sight-point), with the
+	;fighter's own speed as well as its own, so it is not overtaken,
+	;(gun-shot); none till its charge has enough
 	(defq charge (if missile missile_charge bolt_charge))
 	(when (. charge :ready? seconds)
 		(. charge :spend seconds)
 		(bind '(right up back) (quat-axes turn))
-		(defq to (nums-add eye (nums-scale aim_way +sight_far)) own (fly-way))
+		(defq to (sight-point) own (fly-way))
 		(cond
 			(missile
 				(defq from (nums-sub eye (nums-scale up +missile_down)))
-				(push missiles (list from (nums-add own (nums-scale (vec-norm (nums-sub to from)) +missile_speed)) seconds +double_0))
+				(push missiles (list from (gun-shot from to own +missile_speed) seconds +double_0))
 				(sfx-play launch_sound))
 			(:t (bind '(gx gy) (elem-get *guns* gun))
 				(defq from (nums-add eye (nums-add (nums-scale right gx) (nums-scale up gy))))
 				(setq gun (% (inc gun) (length *guns*)))
-				(push bolts (list from (nums-add own (nums-scale (vec-norm (nums-sub to from)) +bolt_speed)) seconds))
+				(push bolts (list from (gun-shot from to own +bolt_speed) seconds))
 				(sfx-play shot_sound :pan (if (> gx +double_0) +gun_pan (neg +gun_pan)) :volume +shot_loud)))))
 
 (defun missile-off (at seconds)

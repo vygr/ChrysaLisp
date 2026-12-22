@@ -3,7 +3,7 @@
 (import "lib/gpu/charge.inc")
 
 ;a shot a quarter of it, one a second, back after two at a half a second
-(defq +ch_after (n2d 1.5) ch_gun (Charge +double_1/4 +double_1 +double_2 +double_1/2))
+(defq +ch_after (n2d 1.5) +ch_near (n2d 0.0001) ch_gun (Charge +double_1/4 +double_1 +double_2 +double_1/2))
 (assert-eq "full" +double_1 (get :level ch_gun))
 (assert-true "ready" (. ch_gun :ready? +double_0))
 (. ch_gun :spend +double_0)
@@ -38,4 +38,13 @@
 (assert-eq "four arms" 4 (length ch_mid))
 (assert-true "round the middle, not over it" (every (# (> (+ (abs (first %0)) (abs (second %0))) (const (n2d 0.02)))) ch_mid))
 (assert-true "each as far ahead at the edge" (every (# (= (third %0) +double_-2)) (cat ch_mid ch_edge)))
-(assert-true "where the way goes" (< (abs (- (* (+ (first (first ch_edge)) (first (second ch_edge))) +double_1/2) +double_2)) (const (n2d 0.0001))))
+(assert-true "where the way goes" (< (abs (- (* (+ (first (first ch_edge)) (first (second ch_edge))) +double_1/2) +double_2)) +ch_near))
+
+;a shot fired on the move: at its own speed from the gun that fired it, and
+;through what it was aimed at
+(defq chg_speed (const (n2d 100)) chg_from (doubles (const (n2d 5.5)) (const (n2d 3.5)) +double_0) chg_to (doubles +double_2 +double_0 (const (n2d -90))))
+(each (lambda (own)
+		(defq shot (gun-shot chg_from chg_to own chg_speed) way (nums-sub chg_to chg_from))
+		(assert-true "as fast as it is, from its gun" (< (abs (- (vec-length (nums-sub shot own)) chg_speed)) +ch_near))
+		(assert-true "through what it is aimed at" (< (vec-dist (vec-norm shot) (vec-norm way)) +ch_near)))
+	(list (const (doubles +double_0 +double_0 +double_0)) (const (doubles (n2d 60) (n2d -20) (n2d -80))) (const (doubles (n2d -30) +double_0 (n2d 40)))))
