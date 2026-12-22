@@ -267,6 +267,39 @@ A mesh made by a child of a farm is baked there, `lib/physics/bake.inc`:
 with the mesh, and the app reads it with `(bake-of data) -> (shape
 reach)`, and adds the thing, or gives it its shape, as the reply comes.
 
+## Hulls
+
+A thing of many solids, a station, a ship, has one bound that is mostly empty,
+and a box round a drum has corners the drum has not. `lib/physics/hull.inc` has
+such a thing met as it is drawn:
+
+```vdu
+(Hull verts stride [deep]) -> hull
+(Hulls cell) -> hulls
+(. hulls :put hull model) -> id
+(. hulls :place id model) -> hulls
+(. hulls :drop id) -> hulls
+(. hulls :meet from way) -> :nil | (t id)
+(. hulls :near at r) -> :nil | (depth out id)
+```
+
+A `Hull` is made of a mesh the once. Each closed solid of it, `(mesh-solids)`,
+has its bound baked, in a `Collide` of the hull's own, and the planes of its
+faces kept. A solid with a hollow, a bent bar, is cut in halves till no hollow
+left is deeper than `deep`, which is then filled. `Hulls` places them by the
+matrix they are drawn by, many of the one hull if there are, and nothing of the
+shape is given by hand.
+
+*	`(:meet)` is where a line first meets one, 0 to 1 of its way: exact, so a
+	shot that flies far in a frame passes through nothing, however thin. Some 2
+	to 3 us at Fleet's station, 110 hulls and 1,500 solids.
+
+*	`(:near)` is how far in `r` of one a place is, the one it is most in, and
+	the way out, square to the face it is nearest.
+
+What turns together is best a `Hulls` of its own, asked of the place turned
+back, so nothing in it is ever moved.
+
 ## Touches
 
 `lib/physics/touch.inc`, `Touches`, is what a thing is touching, for the

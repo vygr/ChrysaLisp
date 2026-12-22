@@ -363,6 +363,12 @@
 		along (if (= len2 0.0) 0.0 (max 0.0 (min 1.0 (/ (+ (* (- x x0) dx) (* (- y y0) dy)) len2)))))
 	(list (+ x0 (* along dx)) (+ y0 (* along dy)) along))
 
+(defmacro num-wrap (k n)
+	; (num-wrap k n) -> num
+	;an index brought round into 0 to n less 1, one less than 0 too, n a
+	;number or a var, read more than once
+	`(% (+ (% ,k ,n) ,n) ,n))
+
 (defun vec-angle-wrap (a)
 	; (vec-angle-wrap a) -> a
 	;an angle as one of more than -pi and no more than pi

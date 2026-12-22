@@ -50,6 +50,9 @@
 		(,(* +section_high +double_1/2) ,(- +section_high +ring_chamfer)) (,(- +section_high +ring_chamfer) ,+section_high))
 	+section_wall_cuts ''(3 2 1) +section_hull_cuts ''(2 1 2)
 	+section_collar (* +collar_long (/ +section_out +ring_radius))
+	;how far round what is near a place may be laid out from it, one near
+	;the start of the ring's frame, one near its end, any other
+	+section_ahead `'(,+double_0 ,+section_round) +section_behind `'(,+double_0 ,(neg +section_round)) +section_here `'(,+double_0)
 ;its kind, and what its leaves are of; how far out under its outer face
 	;a thing goes before it is let go of, how long a piece a missile flies
 	;past, and the turn's pull at its outer face
@@ -292,6 +295,25 @@
 				(if (/= (elem-get next near) -1) (push out far))))
 		out)
 
+	(defmethod :stands (p r hit)
+		; (. ring :stands p r hit) -> ((depth way) ...)
+		;what is there of the sections hit, by their numbers, within r of a
+		;place in the ring's frame, how deep and which way from the place,
+		;both ways round the ring: their parts not opened, and wherever they
+		;are the pieces of those that are, but one flying
+		(defq world (get :world this) x (first p) out (list))
+		(each (lambda (dx)
+				(defq at (nums-add p (doubles dx +double_0 +double_0)))
+				(if (some (# (< (- (* (n2d %0) +section_long) r) (first at) (+ (* (n2d (inc %0)) +section_long) r))) hit)
+					(each (lambda ((& depth way)) (push out (list depth way))) (. world :near at r (get :fixed_types this))))
+				(each (lambda ((thing depth way)) (if (. world :asleep? thing) (push out (list depth way))))
+					(. world :near at r (get :loose_types this))))
+			(cond
+				((< x r) +section_ahead)
+				((> x (- +section_round r)) +section_behind)
+				(+section_here)))
+		out)
+
 	(defmethod :build ()
 		; (. ring :build) -> ring
 		;each section's tree made live, (section-tree): no floor, its ground
@@ -313,6 +335,15 @@
 	(defq a (+ angle (/ (first at) +section_out)) r (- +section_out (second at)))
 	(nums-add (nums-add (nums-scale x (* r (cos a))) (nums-scale y (* r (sin a)))) (nums-scale z (third at))))
 
+(defun section-way (way at frame angle)
+	; (section-way way at frame angle) -> doubles
+	;a way in the ring's frame, at a place in it, in the world: round, in
+	;toward the axis and along it there, (section-world)
+	(bind '(x y z) frame)
+	(bind '(wx wy wz) way)
+	(defq a (+ angle (/ (first at) +section_out)) c (cos a) s (sin a))
+	(nums-add (nums-add (nums-scale x (neg (+ (* wx s) (* wy c)))) (nums-scale y (- (* wx c) (* wy s)))) (nums-scale z wz)))
+
 (defun section-frame (at frame angle &optional near)
 	; (section-frame at frame angle [near]) -> doubles
 	;a place in the world in the ring's frame, (section-world) undone, its
@@ -328,6 +359,6 @@
 	(doubles round (- +section_out (sqrt (+ (* px px) (* py py)))) (nums-dot at z)))
 
 ;module
-(export-symbols '(section-leaf-mesh section-world section-frame +section_out +section_long +section_round +section_high))
+(export-symbols '(section-leaf-mesh section-world section-way section-frame +section_out +section_long +section_round +section_high))
 (export-classes '(Section-wreck))
 (env-pop)

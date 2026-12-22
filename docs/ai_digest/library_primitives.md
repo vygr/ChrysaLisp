@@ -1880,6 +1880,15 @@ shoves, not a solver; what two things do as they meet is the app's.
 	`:cast` in pieces of four cells, the nearest first, done at the first
 	its best is met in.
 
+*	**`Hull` / `Hulls`**: A mesh of many solids met as it is drawn,
+	`lib/physics/hull.inc`: the bound of each solid baked to cull by, the
+	planes of its faces the answer.
+
+	*	`(Hull verts stride [deep])`, `(. hulls :put hull model) -> id`
+
+	*	`(. hulls :meet from way) -> :nil | (t id)`, `(. hulls :near at r) ->
+		:nil | (depth out id)`
+
 *	**`bound-bake` / `bake-place` / `bake-mesh` / `bake-of` / `bake-str` /
 	`+bake_bytes`**: The bound of a mesh made once, the least of two boxes and
 	a ball, in a farm's child and sent as bytes.
