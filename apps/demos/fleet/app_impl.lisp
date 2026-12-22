@@ -1018,8 +1018,8 @@
 (defun guns-step (dt seconds)
 	; (guns-step dt seconds)
 	;the batteries of everything armed, armed_hosts, each turned toward
-	;its aim, scanning or tracking the fighter, (battery-step), and posed
-	;where its host is, (armed-places) (battery-pose), its shots by you, in
+	;its aim, scanning or tracking the fighter, (battery-step), its host
+	;where it is now, (armed-places), its shots by you, in
 	;front of you the way you look, Armour's foes'; one firing, whatever
 	;is in the way, the station or a ship, hit as it is, a bolt out of each
 	;muzzle, a ship's red, the station's green, heard; and each host's
@@ -1029,20 +1029,15 @@
 			(defq own (!) colour (if (< own ships) +foe_colour +station_colour))
 			(each (lambda (b)
 				(when b
-					(battery-pose (battery-step b at host dt seconds eye looks going +foe_speed) at host)
+					(battery-step b at host dt seconds eye looks going +foe_speed)
 					(when (elem-get b +battery_firing)
-						(defq muzzles (battery-muzzles b) wide (battery-bolt b))
+						(defq muzzles (battery-muzzles b at host) wide (battery-bolt b))
 						(each (lambda ((from way)) (push foe_bolts (list from (nums-scale way +foe_speed) seconds wide colour))) muzzles)
 						(bind '(heard pan) (heard-at (first (first muzzles)) +foe_heard))
 						(if foe_sound (sfx-play foe_sound :volume (* heard +foe_loud) :pan pan)))))
 				guns))
-		(armed-places) armed_guns)
-	(setq guns_insts (map (lambda (guns)
-			(defq insts (list))
-			(times +battery_meshes (push insts (list)))
-			(each (# (if %0 (battery-insts %0 insts))) guns)
-			(map (# (if (nempty? %0) (apply (const cat) %0))) insts))
-		armed_guns)))
+		(defq places (armed-places)) armed_guns)
+	(setq guns_insts (map (lambda (guns (at host)) (battery-insts guns at host)) armed_guns places)))
 
 (defun station-insts ()
 	; (station-insts) -> insts
