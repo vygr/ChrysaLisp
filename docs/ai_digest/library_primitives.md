@@ -1947,6 +1947,10 @@ mesh a bone, so nothing is skinned.
 	*	`(limb-reach from to a b way) -> (joint end)`, `(limb-turn from to
 		ahead) -> doubles`
 
+	*	`(rig-aim at) -> (turn lift)`, a turret's turn and lift to look at a
+		place in its frame; `(rig-slew from to most) -> angle`, the short way
+		round, no faster than it turns.
+
 *	**`Gait`**: A walk whose feet are set on the ground and left there till
 	they are lifted, so none slides, and how the hips ride on them,
 	`lib/rig/gait.inc`.

@@ -868,6 +868,75 @@
 	(defq walls (* (elem-get mass +mass_perim) (elem-get mass +mass_floors)))
 	(if (< p walls) (elem-get (elem-get mass +mass_wcells) p) (elem-get (elem-get mass +mass_bcells) (- p walls))))
 
+(defun wreck-joined-cells (perim floors wcells bcells ni nj anchors)
+	; (wreck-joined-cells perim floors wcells bcells ni nj anchors) -> nums
+	;of each cell of a mass, its walls then its floors' bays, 1 if it is
+	;held, 0 if not, by the joined rule, as in space, where nothing is
+	;held up by what is under it: a cell standing is held if it is joined
+	;to one of the anchors, cells numbered so, through those standing, by
+	;two ways at least, so one hung by a single join tears off. A wall cell
+	;is joined to those beside it in its ring and over and under it, a bay
+	;square to those beside it in its floor, and one at an edge to the
+	;walls along it of its storey and the storey over it, (wreck-bay-walls):
+	;its bridges found by one walk from the anchors, Tarjan's, and what is
+	;reached down it never past one held
+	(defq walls (* perim floors) n (* ni nj) root (+ walls (* n floors)) held (fill (nums) root 0)
+		disc (fill (nums) (inc root) -1) low (fill (nums) (inc root) 0) par (fill (nums) (inc root) -1)
+		cut (fill (nums) (inc root) 0) order (list) tick 1 tied (Fset 31)
+		feet (map! (lambda () (wreck-wall-bay ni nj (!))) '() 0 perim)
+		sides (map! (lambda () (wreck-bay-walls ni nj (!))) '() 0 n)
+		there (# (if (< %0 walls) (/= (elem-get wcells %0) -1) (/= (elem-get bcells (- %0 walls)) -1)))
+		joins (lambda (p)
+			(defq out (list))
+			(cond
+				((= p root) (. tied :each (# (push out %0))))
+				((< p walls)
+					(defq j (/ p perim) k (% p perim) row (* j perim) c (+ walls (elem-get feet k)))
+					(push out (+ row (% (inc k) perim)) (+ row (% (+ k perim -1) perim)) (+ c (* j n)))
+					(when (> j 0) (push out (- p perim) (+ c (* (dec j) n))))
+					(if (< (inc j) floors) (push out (+ p perim))))
+				(:t (defq q (- p walls) j (/ q n) c (% q n) i (% c ni) l (/ c ni))
+					(if (> i 0) (push out (dec p)))
+					(if (< (inc i) ni) (push out (inc p)))
+					(if (> l 0) (push out (- p ni)))
+					(if (< (inc l) nj) (push out (+ p ni)))
+					(each (lambda (k)
+							(push out (+ (* j perim) k))
+							(if (< (inc j) floors) (push out (+ (* (inc j) perim) k))))
+						(elem-get sides c))))
+			(and (/= p root) (. tied :find p) (push out root))
+			(filter (# (or (= %0 root) (there %0))) out)))
+	(each (# (if (there %0) (. tied :insert %0))) anchors)
+	;the walk, each step on to the next of a cell's joins not yet walked
+	(elem-set disc root 0)
+	(defq stack (list (list root (joins root) 0)))
+	(while (nempty? stack)
+		(defq top (last stack))
+		(bind '(v ws i) top)
+		(cond
+			((< i (length ws))
+				(elem-set top 2 (inc i))
+				(defq w (elem-get ws i))
+				(cond
+					((= w (elem-get par v)))
+					((= (elem-get disc w) -1)
+						(elem-set disc w tick) (elem-set low w tick) (elem-set par w v) (++ tick)
+						(push order w)
+						(push stack (list w (joins w) 0)))
+					((elem-set low v (min (elem-get low v) (elem-get disc w))))))
+			(:t (pop stack)
+				(when (/= v root)
+					(defq u (elem-get par v))
+					(elem-set low u (min (elem-get low u) (elem-get low v)))
+					;nothing under it joined back over the join to it
+					(if (> (elem-get low v) (elem-get disc u)) (elem-set cut v 1))))))
+	;held down the walk from the anchors, never past a bridge
+	(each (lambda (v)
+			(and (= (elem-get cut v) 0) (or (= (defq u (elem-get par v)) root) (= (elem-get held u) 1))
+				(elem-set held v 1)))
+		order)
+	held)
+
 (defun wreck-ring (this mass j)
 	; (wreck-ring this mass j) -> (count u v)
 	;how many wall cells of storey j's ring stand, and the middle of them,
@@ -1079,8 +1148,38 @@
 			(each (# (unless (wreck-held? mass row bays %0 reach) (. got :insert (elem-get cells (+ at %0)))))
 				(wreck-unheld cells at reach (if bays (const (inc +carry_bays)) 0))))))
 
-(defun wreck-carried? (this thing rec)
-	; (wreck-carried? this thing rec) -> :t | :nil | :open | (dx dz)
+(defun wreck-joined (this mass &optional again)
+	; (wreck-joined this mass [again]) -> :nil | nums
+	;of each cell of a mass held by the joined rule, (wreck-joined-cells),
+	;if the app anchors it, (:anchors), else :nil, it is rigged; worked out
+	;again if asked, as cells are lost, else as it was last
+	(when (defq anchors (. this :anchors mass))
+		(defq d (elem-get mass +mass_det) joined (get :joined this) held (. joined :find d))
+		(when (or again (not held))
+			(bind '(perim floors wcells bcells ni nj &ignore) mass)
+			(. joined :insert d (setq held (wreck-joined-cells perim floors wcells bcells ni nj anchors))))
+		held))
+
+(defun wreck-joined-carried (mass thing held)
+	; (wreck-joined-carried mass thing held) -> :t | :nil | :open
+	;is a part standing as built held by the joined rule, (wreck-joined):
+	;all its cells, :t, none, :nil, or a whole only some of them, :open
+	(bind '(perim floors wcells bcells &ignore) mass)
+	(defq walls (* perim floors) all 0 on 0)
+	(each (lambda (cells at)
+			(each (lambda (c)
+					(when (= c thing)
+						(++ all)
+						(if (= (elem-get held (+ at (!))) 1) (++ on))))
+				cells))
+		(list wcells bcells) (list 0 walls))
+	(cond
+		((= on 0) :nil)
+		((= on all) :t)
+		(:open)))
+
+(defun wreck-rigged? (this thing rec)
+	; (wreck-rigged? this thing rec) -> :t | :nil | :open | (dx dz)
 	;is a part standing as built carried, by the rigging of its mass, not
 	;by what boxes are under it: a wall cell stands on the wall cell under
 	;it, a storey's floor on that storey's walls at its edges and carries
@@ -1120,6 +1219,15 @@
 				((and ps (< held all)) :open)
 				(:t)))))
 
+(defun wreck-carried? (this thing rec)
+	; (wreck-carried? this thing rec) -> :t | :nil | :open | (dx dz)
+	;is a part standing as built carried: by the joined rule if the app
+	;anchors its mass, (wreck-joined-carried), else by its rigging,
+	;(wreck-rigged?)
+	(if (defq joined (wreck-joined this (elem-get rec +rec_mass)))
+		(wreck-joined-carried (elem-get rec +rec_mass) thing joined)
+		(wreck-rigged? this thing rec)))
+
 (defun wreck-carrying (this lost got)
 	; (wreck-carrying this lost got)
 	;the parts standing as built that may have been carried by cells lost,
@@ -1128,8 +1236,10 @@
 	;across from its edges; and of a mass's top storey or the whole of
 	;it, the first storey's walls of any mass on it; and of a mass with a
 	;storey newly too weak to carry what stands over it, (wreck-weak), all
-	;that stand from it up, and any mass on it. A cell held again, as a
-	;whole is opened into its parts, (wreck-open), lost no longer
+	;that stand from it up, and any mass on it; of a mass the app anchors,
+	;all of its parts held no longer by the joined rule, (wreck-joined). A
+	;cell held again, as a whole is opened into its parts, (wreck-open),
+	;lost no longer
 	(defq masses (get :masses this) rows (Fset 31) weaks (get :weaks this)
 		row (lambda (mass j bays)
 			(when (< j (elem-get mass +mass_floors))
@@ -1143,23 +1253,32 @@
 						(row up 0 :nil)))
 				masses)))
 	(each (lambda ((mass lost_rows all))
-			(defq floors (elem-get mass +mass_floors))
-			(if all (on mass))
-			(each (lambda (how)
-					(when (= how 2)
-						;a wall cell carries its ring, its storey's floor and
-						;the ring over it, a bay square its floor and the ring
-						;over it
-						(defq j (/ (!) 2) bays (= (% (!) 2) 1))
-						(row mass j bays)
-						(unless bays (row mass j :t))
-						(row mass (inc j) :nil)
-						(if (= j (dec floors)) (on mass))))
-				lost_rows))
+			(cond
+				;one the app anchors: all its parts any of whose cells are
+				;no longer held, by the joined rule worked out again,
+				;(wreck-joined)
+				((defq held (wreck-joined this mass :t))
+					(bind '(perim floors wcells bcells &ignore) mass)
+					(each (lambda (cells at)
+							(each (lambda (c) (and (/= c -1) (= (elem-get held (+ at (!))) 0) (. got :insert c))) cells))
+						(list wcells bcells) (list 0 (* perim floors))))
+				(:t (defq floors (elem-get mass +mass_floors))
+					(if all (on mass))
+					(each (lambda (how)
+							(when (= how 2)
+								;a wall cell carries its ring, its storey's floor and
+								;the ring over it, a bay square its floor and the ring
+								;over it
+								(defq j (/ (!) 2) bays (= (% (!) 2) 1))
+								(row mass j bays)
+								(unless bays (row mass j :t))
+								(row mass (inc j) :nil)
+								(if (= j (dec floors)) (on mass))))
+						lost_rows))))
 		lost)
 	(each (lambda ((mass &ignore))
 			(bind '(& floors & & & & d &ignore) mass)
-			(when (< (defq j (first (wreck-weak this mass))) (ifn (. weaks :find d) floors))
+			(when (and (not (. this :anchors mass)) (< (defq j (first (wreck-weak this mass))) (ifn (. weaks :find d) floors)))
 				(. weaks :insert d j)
 				(push (get :weak_now this) (list mass j))))
 		lost))
@@ -1855,12 +1974,15 @@
 					(defq mass (elem-get rec +rec_mass) ps (elem-get (elem-get rec +rec_slot) +whole_parts))
 					(wreck-open this thing rec)
 					;those of them not carried, asked the next round
-					(defq row (elem-get rec +rec_cell) walls (* (elem-get mass +mass_perim) (elem-get mass +mass_floors)) n (* (elem-get mass +mass_ni) (elem-get mass +mass_nj))
-						ring (wreck-reach this mass row :nil) bays (wreck-reach this mass row :t))
-					(each (lambda (p)
-							(unless (if (< p walls) (wreck-held? mass row :nil (% p (elem-get mass +mass_perim)) ring) (wreck-held? mass row :t (% (- p walls) n) bays))
-								(push (get :fresh this) (wreck-cell-holder mass p))))
-						ps))
+					(cond
+						((defq joined (wreck-joined this mass))
+							(each (# (if (= (elem-get joined %0) 0) (push (get :fresh this) (wreck-cell-holder mass %0)))) ps))
+						(:t (defq row (elem-get rec +rec_cell) walls (* (elem-get mass +mass_perim) (elem-get mass +mass_floors)) n (* (elem-get mass +mass_ni) (elem-get mass +mass_nj))
+								ring (wreck-reach this mass row :nil) bays (wreck-reach this mass row :t))
+							(each (lambda (p)
+									(unless (if (< p walls) (wreck-held? mass row :nil (% p (elem-get mass +mass_perim)) ring) (wreck-held? mass row :t (% (- p walls) n) bays))
+										(push (get :fresh this) (wreck-cell-holder mass p))))
+								ps))))
 				;on nothing it falls, and all on it
 				((not on) (wreck-fall this thing rec))
 				;caught by an edge, tipped so before and come to rest again,
@@ -2098,7 +2220,7 @@
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)
-		:lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :weaks (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
+		:lap (list) :laid (list) :went (list) :on (Fmap 1021) :holds (Fmap 1021) :on_by (list) :fresh (list) :lost (list) :reach (Fmap 101) :rings (Fmap 101) :walled (Fmap 31) :blast_reach +blast_reach :weaks (Fmap 31) :joined (Fmap 31) :turn 0 :weak_now (list) :isles (list) :blasted :nil :put_off 0 :waves (list) :waved (list) :fallers (list) :clumps (list) :unmeshed (list) :crashes 0 :crash_at (doubles +double_0 +double_0 +double_0)
 		;the types fixed that hold what lies on them, and of what is loose,
 		;the app's own among them, (:fixed_types) (:loose_types)
 		:fixed_types (const (bit-mask +type_ground +type_whole)) :loose_types +type_part
@@ -2216,6 +2338,15 @@
 		;a thing moving at p, far from where the app looks, (:look), let go
 		;of, (:let_go): air how much more of falling it gains a step than it
 		;has landed: never, as built
+		:nil)
+
+	(defmethod :anchors (mass)
+		; (. wreck :anchors mass) -> :nil | (p ...)
+		;the cells of a mass held from outside it, walls then bays numbered
+		;as (wreck-cell-holder) has them, so held by the joined rule, as in
+		;space, (wreck-joined-cells), each part held only by being joined
+		;to them; :nil if it is rigged, standing on what is under it, the
+		;first storey on its foot: :nil, as built
 		:nil)
 
 	(defmethod :far? (thing rec)
@@ -2689,7 +2820,7 @@
 ;module
 ;and for an app's own class, made over Wreck, what it does with what is its
 ;own as the library does with its parts
-(export-symbols '(wreck-spin-pull
+(export-symbols '(wreck-spin-pull wreck-joined-cells
 	wreck-break wreck-celled wreck-gone wreck-hand wreck-kick wreck-pulverise? wreck-rec wreck-wake))
 (export-classes '(Wreck))
 (env-pop)

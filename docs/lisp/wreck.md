@@ -85,6 +85,12 @@ of a floor drawn as boxes.
 	turning frame or a black hole has. What falls in a clump or an island,
 	and a shard, falls by its gravity's up and down.
 
+*	`(. wreck :anchors mass) -> :nil | (p ...)`, the cells of a mass held
+	from outside it, walls then bays numbered as the mass keeps them: so
+	held by the joined rule, as in space, `What Holds It Up`. `:nil` as
+	built, rigged. Fleet's ring anchors a section at its spoke's foot and
+	at each wall cell of its ends whose fellow across the joint stands.
+
 *	`(wreck-spin-pull spin centre axis)`, the pull of a frame that turns,
 	for `(:gravity)` of a wreck that lives in it, as a station's ring
 	does: out from the axis, and Coriolis across the way a thing moves. A
@@ -203,6 +209,19 @@ meshes kept by the GPU and only drawn lower, crushed a storey at a time as it
 lands. Rubble is held by what is under its middle, and as that goes it falls.
 What lands hard breaks a rung down, and what comes to rest sleeps, and costs
 a step nothing.
+
+In space nothing is held up by what is under it. A mass the app anchors,
+`(:anchors)`, is held by the joined rule, `(wreck-joined-cells)`: a cell
+standing is held while it is joined to an anchor through cells standing, and
+by two ways at least, so what hangs by one join tears off. A wall cell is
+joined to those beside it in its ring and over and under it, a bay square to
+those beside it in its floor, and one at an edge to the walls along it of
+its storey and the storey over it. One walk from the anchors finds the
+bridges, Tarjan's, and what it reaches without crossing one is held; the
+rest goes, each part of it falling together, a clump. A section of Fleet's
+ring, 944 cells, is worked out again in 3 ms, once for each blast that loses
+cells of it, not each step. The weakest storey and the share of a storey's
+walls that must stand are the rigging's and are not asked.
 
 What is done for each thing that moves is VP, and costs a fraction of a
 microsecond: two parts that meet, `(. physics :boxes)`; the look at each

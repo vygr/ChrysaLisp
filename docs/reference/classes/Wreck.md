@@ -35,6 +35,18 @@ how long a piece fallen may be and a missile fly past it,
 (wreck-aim-past), +aim_small, Armour's leaves but not its sections
 ```
 
+### :anchors
+
+```code
+(. wreck :anchors mass) -> :nil | (p ...)
+
+the cells of a mass held from outside it, walls then bays numbered
+as (wreck-cell-holder) has them, so held by the joined rule, as in
+space, (wreck-joined-cells), each part held only by being joined
+to them; :nil if it is rigged, standing on what is under it, the
+first storey on its foot: :nil, as built
+```
+
 ### :batches
 
 ```code

@@ -54,6 +54,12 @@ a limb goes down from its joint, minus y along it.
 *	`(. rig :each (lambda (name at turn) ...)) -> rig`, each bone still on, to
 	draw.
 
+*	`(rig-aim at) -> (turn lift)`, how far a bone turns about its up, to the
+	left more, and then lifts about its right, up more, to look at a place
+	in its frame, minus z ahead: a turret's house and its guns.
+	`(rig-slew from to most) -> angle`, an angle toward another, the short
+	way round, no further than `most`, as fast as it turns.
+
 ## The Walk
 
 *	`(Gait apart stride lift high) -> gait`, feet so far either side of the

@@ -17,6 +17,7 @@
 (import "lib/gpu/sun.inc")
 (import "apps/demos/fleet/station.inc")
 (import "apps/demos/fleet/section.inc")
+(import "apps/demos/fleet/corvette.inc")
 (import "lib/gpu/charge.inc")
 (import "lib/gpu/kernel.inc")
 (import "lib/files/cache.inc")
@@ -47,10 +48,14 @@
 ;the meshes by their numbers: the sky, the puffs, the bolts, the
 ;missiles, the shards and hot streaks of a hit's sparks, the bars, the
 ;glows, the discs of exhaust, the stalk, a leaf of the ring's sections,
-;section.inc, and the station's parts, station.inc
+;section.inc, the station's parts, station.inc, the corvette,
+;corvette.inc, drawn as one of them, and the batteries' houses and guns,
+;battery.inc
 (enums +mesh 1
 	(enum sky dust bolt missile shard streak bar glow exhaust stalk section)
-	(erange part +part_size))
+	(erange part +part_size)
+	(enum corvette)
+	(erange battery +battery_meshes))
 
 ;the frame's sizes, the min and max buttons
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
@@ -65,11 +70,12 @@
 	;the fighter: how fast it turns at most, by the stick, and rolls, by
 	;the keys, radians a second; the share of the picture's half either
 	;side of its middle in which the pointer turns it not; how long it takes
-	;to come to a turn, a second; how fast it flies at most, metres a
-	;second, how fast the throttle moves, and how fast it gets up to the
-	;speed the throttle says, and down
+	;to come to a turn, a second; how fast it flies at most under thrust,
+	;metres a second, forward and back or to the side, and how fast it
+	;gets up to that, and eases off to a stop let go, metres a second
+	;each second
 	+turn_most (n2d 1.2) +roll_most (n2d 1.8) +stick_dead (n2d 0.08) +turn_ease (n2d 0.15)
-	+speed_most (n2d 300) +throttle_rate (n2d 100) +speed_change (n2d 80)
+	+speed_most (n2d 300) +speed_side (n2d 100) +speed_change (n2d 80) +speed_ease (n2d 30)
 	;the autopilot: how fast it flies
 	+auto_speed +double_0
 	+second (n2d 1000000) +thousand (n2d 1000)
@@ -93,6 +99,14 @@
 	;and how bright it is at first, dying away
 	+missile_speed (n2d 200) +missile_life +double_4 +missile_long +double_4 +missile_wide +double_1 +missile_spin +double_9
 	+missile_colour (doubles +double_1 (n2d 0.55) (n2d 0.15)) +missile_bright +double_5
+	;the corvette's engines: how hard they burn docked, 1 under way, their
+	;flicker, the plume of glow out of each funnel, its colour, how long it
+	;is at least and more as they burn, how wide of the mouth, and its
+	;glows, one in another from the mouth, the longest the narrowest, each
+	;so much narrower and how bright
+	+engine_idle (n2d 0.45) +engine_flicker (n2d 0.05) +plume_colour (doubles (n2d 0.45) (n2d 0.7) +double_1)
+	+plume_least +double_4 +plume_more (n2d 40) +plume_wide (n2d 1.4) +plume_glows 4 +plume_narrower (n2d 0.22)
+	+plume_bright (n2d 0.3)
 	+burst_life (n2d 0.8) +burst_bright (n2d 40)
 	;its trail, discs of exhaust so far apart behind it, so big, the most
 	;a frame, lasting so long, how much they hide and their colour; and its
@@ -132,6 +146,16 @@
 	hit_next +double_0
 	+hit_low (n2d 0.95) +hit_high (n2d 1.05) +hit_loud (n2d 0.6) +hit_heard (n2d 300) +hit_apart (n2d 0.12)
 	shot_sound :nil launch_sound :nil boom_sound :nil hit_sound :nil
+	;the corvette's batteries, battery.inc
+	corvette_guns :nil
+	;the thrust's roar, Space's, media/sounds/engines/thrust.wav, the voice
+	;it is held on and how loud it was last, :nil let go; how loud the
+	;drive forward and the thrusters any other way, of 1, how long its
+	;loop is, seconds, and its envelope, quickly up as the fighter thrusts
+	;and dying away as it stops
+	+thrust_file "media/sounds/engines/thrust.wav" thrust_sound :nil thrust_voice :nil thrust_on :nil
+	+thrust_loud (n2d 0.8) +thrusters_loud (n2d 0.45) +thrust_long +double_6
+	+thrust_shape `'(,(n2d 0.15) ,+double_0 ,+double_1 ,(n2d 1.2))
 	;the bolts flying, each (from vel born), and the missiles, each (from
 	;vel born trail_gone); the flashes of those gone off, each (at born
 	;life bright colour); their trails and fires; the way the next shot
@@ -164,10 +188,10 @@
 	;felt leaving it, brief, as most can bear, 1 g felt higher, and at the
 	;station's 1.2 g, the planet's pull, faded there, part of it, 1 g
 	;felt; and where you start, so far up the stalk's way from the
-	;station's middle and so far out from it across the sun's axis, so
-	;the sun comes round behind you, the ring near, 125 m off its outer
-	;face and over its edge, its sections to shoot
-	+stalk_wide (n2d 40) +stalk_near (n2d 15000) +start_up (n2d 120) +start_out (n2d 950)
+	;station's middle, so far out from it along the sun's axis and so far
+	;across it, between the solar wings, beside the corvette docked on the
+	;spindle's top, facing its middle, its length across the view
+	+stalk_wide (n2d 40) +stalk_near (n2d 15000) +start_up (n2d 470) +start_out (n2d -210) +start_across (n2d -130)
 	+climber_ground (n2d 7.36) +climber_station (n2d 11.77)
 	;how far from the station a place kept is still kept, metres; how far
 	;the fighter is kept from the stalk and the station, metres, and how
@@ -239,10 +263,10 @@
 	;the sky's map, of all of it, and its size in pixels
 	sky_map :nil sky_pixels :nil
 	;the fighter: where it is, its turn, how fast it turns now about its
-	;own across, up and back, how fast it flies and how fast the throttle
-	;says; the keys held, and the pointer over the picture
+	;own across, up and back, how fast it flies, its own right, up and
+	;forward; the keys held, and the pointer over the picture
 	eye (doubles +double_0 +double_0 +double_0) turn (quat-unity) spin (doubles +double_0 +double_0 +double_0)
-	speed +double_0 throttle +double_0 held (list) stick :nil
+	vel (doubles +double_0 +double_0 +double_0) held (list) stick :nil
 	;the pointer's last place over the picture, kept when it leaves it, and
 	;the last second's frames
 	pointed :nil seen_rate 0
@@ -360,6 +384,22 @@
 			((= round +double_0) (list r1 y at))
 			((list (* x out) (* y out) at)))))
 
+(defun keep-wing (x y at clear a sun)
+	; (keep-wing x y at clear a sun) -> :nil | (x y at)
+	;a place in the station's frame kept out of the solar wing turned a
+	;about its axis, and about its mast to the sun's way in the frame,
+	;(station-wing-turn): the place turned back about the mast, kept out
+	;of the wing as built, (keep-box), and turned again
+	(bind '(c s) (station-wing-turn sun a))
+	(defq ca (cos a) sa (sin a) u (+ (* x ca) (* y sa)) v (- (* y ca) (* x sa)) w (- at +solar_up)
+		tv (+ (* v c) (* w s)) tw (- (* w c) (* v s)))
+	(when (defq kept (keep-box (- (* u ca) (* tv sa)) (+ (* u sa) (* tv ca)) (+ tw +solar_up) clear a
+			+solar_from +solar_to (* +double_1/2 +solar_wide) +solar_up (* +double_1/2 +solar_thin)))
+		(bind '(kx ky kat) kept)
+		(setq u (+ (* kx ca) (* ky sa)) tv (- (* ky ca) (* kx sa)) tw (- kat +solar_up)
+			v (- (* tv c) (* tw s)) w (+ (* tv s) (* tw c)))
+		(list (- (* u ca) (* v sa)) (+ (* u sa) (* v ca)) (+ w +solar_up))))
+
 (defun station-axes ()
 	; (station-axes) -> (up across side)
 	;the station's frame: up its axis, from the planet, across and side
@@ -393,19 +433,24 @@
 		(keep (keep-tube x y at clear +double_0 +hub_radius +double_0 +hub_half))
 		(unless (and holes (find (ring-section x y turn_now) ring_hit))
 			(keep (keep-tube x y at clear (- +ring_radius +ring_half_deep) (+ +ring_radius +ring_half_deep) +double_0 +ring_half_wide)))
-		;the spokes, turning with the ring, the docking arms and their docks,
-		;and the solar wings
+		;the spokes, turning with the ring, the docking port, its berth and
+		;its clamps, and the solar wings
 		(times +ring_sections
 			(keep (keep-box x y at clear (+ turn_now (* +double_2pi (/ (+ (n2d (!)) +double_1/2) (n2d +ring_sections))))
 				+hub_radius (- +ring_radius +ring_half_deep) (* +double_1/2 +spoke_wide) +double_0 (* +double_1/2 +spoke_deep))))
-		(times +arms
-			(defq a (* +double_2pi (/ (n2d (!)) (n2d +arms))))
-			(keep (keep-box x y at clear a +spindle_radius +arm_out (* +double_1/2 +arm_wide) +arm_down (* +double_1/2 +arm_deep)))
-			(keep (keep-box x y at clear a (- +arm_out +dock_radius) (+ +arm_out +dock_radius) +dock_radius +arm_down +dock_half)))
-		(times 2
-			(keep (keep-box x y at clear (* +double_pi (n2d (!))) +solar_from +solar_to (* +double_1/2 +solar_wide)
-				+solar_up (* +double_1/2 +solar_thin)))))
+		(keep (keep-tube x y at clear +double_0 +port_radius +port_up +port_half))
+		(keep (keep-tube x y at clear +double_0 +berth_radius (const (+ +port_up +port_half (* +berth_tall +double_1/2))) (const (* +berth_tall +double_1/2))))
+		;the corvette docked at the berth, its length a tube round the axis
+		(keep (keep-tube x y at clear +double_0 +corvette_round
+			(const (+ +port_up +port_half +berth_tall (* +corvette_long +double_1/2))) (const (* +corvette_long +double_1/2))))
+		(times +clamps
+			(keep (keep-box x y at clear (* +double_2pi (/ (+ (n2d (!)) +double_1/2) (n2d +clamps))) +port_radius (+ +port_radius +clamp_out)
+				(* +double_1/2 +pad_wide) +port_up +clamp_deep)))
+		(bind '(up across side) (station-axes))
+		(defq sun (doubles (nums-dot sun_way across) (nums-dot sun_way side) (nums-dot sun_way up)))
+		(times 2 (keep (keep-wing x y at clear (* +double_pi (n2d (!))) sun))))
 	(list x y at))
+
 
 (defun station-frame ()
 	; (station-frame) -> (x y z)
@@ -519,15 +564,49 @@
 	(bind '(x y at) (station-shapes x y at +keep_clear keep))
 	(when moved
 		(setq eye (nums-add (nums-scale up at) (nums-add (nums-scale across x) (nums-scale side y)))
-			speed (* speed +bump_kept) throttle (min throttle speed))))
+			vel (nums-scale vel +bump_kept))))
+
+(defun fly-vel (dt asked)
+	; (fly-vel dt asked)
+	;the fighter's speed its own ways, right, up and forward, each brought
+	;to what is asked of it, at +speed_change, or eased off at +speed_ease
+	;where nothing is
+	(setq vel (apply (const doubles) (map (lambda (v a)
+			(defq most (* (if (= a +double_0) +speed_ease +speed_change) dt))
+			(max (- v most) (min (+ v most) a)))
+		vel asked))))
+
+(defun fly-way ()
+	; (fly-way) -> doubles
+	;how fast the fighter flies, in the world
+	(bind '(right up back) (quat-axes turn))
+	(bind '(vr vu vf) vel)
+	(nums-add (nums-add (nums-scale right vr) (nums-scale up vu)) (nums-scale back (neg vf))))
+
+(defun thrust-heard ()
+	; (thrust-heard)
+	;the roar held as thrust is, louder for the drive forward than the
+	;thrusters, from a place at random in its loop each burn, and let go
+	;of with it, to die away
+	(defq loud (cond
+		((nand flying (eql mode :manual)) :nil)
+		((held? +sc_w) +thrust_loud)
+		((held? +sc_s +sc_a +sc_d) +thrusters_loud)))
+	(cond
+		(loud (setq thrust_voice (sfx-hold (if thrust_on thrust_voice) thrust_sound
+			:offset (* (rnd-unit) +thrust_long) :volume loud :adsr +thrust_shape)))
+		(thrust_on (sfx-release thrust_voice)))
+	(setq thrust_on loud))
 
 (defun fly (dt)
 	; (fly dt)
 	;the fighter, by hand, turned by the stick and rolled by the keys, each
 	;coming to what is asked over +turn_ease; or by the autopilot, turned
 	;to its way, (auto-way), level, no faster than the stick turns it, at
-	;its speed. Then flown on along its nose as fast as the throttle says,
-	;got up to and down from over time. A turn about its own across is the
+	;its speed. Then flown on as fast as it goes its own ways: by hand,
+	;its thrust, W forward and S back, A to the left and D the right, each
+	;way got up to its most while held and let go easing off to a stop,
+	;(fly-vel). A turn about its own across is the
 	;nose up, about its own up the nose left, about its own back a roll to
 	;the left
 	(cond
@@ -537,22 +616,19 @@
 				(bind '(sx sy) stick)
 				(setq asked (doubles (* (stick-at sy) +turn_most) (* (neg (stick-at sx)) +turn_most) +double_0)))
 			(cond
-				((held? +sc_a +sc_left) (elem-set asked 2 +roll_most))
-				((held? +sc_d +sc_right) (elem-set asked 2 (neg +roll_most))))
+				((held? +sc_left) (elem-set asked 2 +roll_most))
+				((held? +sc_right) (elem-set asked 2 (neg +roll_most))))
 			(setq spin (nums-add spin (nums-scale (nums-sub asked spin) (min +double_1 (/ dt +turn_ease)))))
 			(defq angle (* (sqrt (nums-dot spin spin)) dt))
 			(if (> angle +double_0)
 				(setq turn (quat-unit (quat-mul turn (quat-axis-angle (vec-norm spin) angle)))))
-			(cond
-				((held? +sc_w +sc_up) (setq throttle (min +speed_most (+ throttle (* +throttle_rate dt)))))
-				((held? +sc_s +sc_down) (setq throttle (max +double_0 (- throttle (* +throttle_rate dt)))))))
-		(:t (setq spin (doubles +double_0 +double_0 +double_0) throttle +auto_speed
+			(fly-vel dt (doubles (cond ((held? +sc_d) +speed_side) ((held? +sc_a) (neg +speed_side)) (+double_0))
+				+double_0 (cond ((held? +sc_w) +speed_most) ((held? +sc_s) (neg +speed_side)) (+double_0)))))
+		(:t (setq spin (doubles +double_0 +double_0 +double_0)
 				turn (quat-toward turn (quat-frame (auto-way) (const (doubles +double_0 +double_1 +double_0)))
-					(* +turn_most dt)))))
-	(defq step (* +speed_change dt))
-	(setq speed (max (- speed step) (min (+ speed step) throttle)))
-	(bind '(& & back) (quat-axes turn))
-	(setq eye (nums-sub eye (nums-scale back (* speed dt))))
+					(* +turn_most dt)))
+			(fly-vel dt (const (doubles +double_0 +double_0 +auto_speed)))))
+	(setq eye (nums-add eye (nums-scale (fly-way) dt)))
 	(keep-out))
 
 (defun heard-at (to half)
@@ -573,7 +649,7 @@
 	(when (. charge :ready? seconds)
 		(. charge :spend seconds)
 		(bind '(right up back) (quat-axes turn))
-		(defq to (nums-add eye (nums-scale aim_way +sight_far)) own (nums-scale back (neg speed)))
+		(defq to (nums-add eye (nums-scale aim_way +sight_far)) own (fly-way))
 		(cond
 			(missile
 				(defq from (nums-sub eye (nums-scale up +missile_down)))
@@ -672,6 +748,31 @@
 		missiles)
 	(list draws going coming))
 
+(defun engine-burn (seconds)
+	; (engine-burn seconds) -> double
+	;how hard the corvette's engines burn now, docked, idling, flickering
+	(* +engine_idle (+ +double_1 (* +engine_flicker (+ (sin (* seconds (const (n2d 19))))
+		(* +double_1/2 (sin (* seconds (const (n2d 47))))))))))
+
+(defun engine-glows (view eye seconds)
+	; (engine-glows view eye seconds) -> draws
+	;the plume of glow out of each of the corvette's engines' funnels, as
+	;long and wide as they burn, glows one in another from the mouth, each
+	;longer and narrower, so it is brightest and widest there and fades
+	;thinner aft, (bolt-glow)
+	(bind '(at turn) (corvette-docked (station-frame)))
+	(defq burn (engine-burn seconds) way (quat-vec3-rot turn (const (doubles +double_0 +double_0 +double_1)))
+		long (+ +plume_least (* +plume_more burn burn)) wide (* +bell_radius +plume_wide (+ +double_1/2 burn)))
+	(defq out (list))
+	(each (lambda (mouth)
+			(defq from (nums-add at (quat-vec3-rot turn mouth)))
+			(times +plume_glows
+				(defq k (n2d (inc (!))) far (* long (/ k (const (n2d +plume_glows)))))
+				(push out (bolt-glow +mesh_glow view eye (nums-add from (nums-scale way far)) way
+					(* wide (- +double_1 (* +plume_narrower (n2d (!))))) far +plume_colour +glow_reversed_files +plume_bright))))
+		(corvette-mouths))
+	out)
+
 (defun shots-lights (seconds)
 	; (shots-lights seconds) -> ((name val) ...)
 	;the light of the shots, lib/gpu/lights.inc: the nearest bolts, missiles
@@ -730,9 +831,21 @@
 	; (station-standing) -> ((mesh model) ...)
 	;the station's parts as they stand now, (station-parts), less each
 	;section of the ring that has been hit, the wreck's from then on, the
-	;sections the third part on
-	(filter (# (nand (= (first %0) +part_section) (find (- (!) 2) ring_hit)))
-		(station-parts (station-frame) seconds_now)))
+	;sections the third part on; and the corvette docked at its port, a
+	;part after them, and its batteries as last posed, (guns-step)
+	(defq out (push (filter (# (nand (= (first %0) +part_section) (find (- (!) 2) ring_hit)))
+			(station-parts (station-frame) seconds_now sun_way))
+		(list (- +mesh_corvette +mesh_part) (corvette-model (corvette-docked (station-frame))))))
+	(each (lambda (b) (each (# (push out %0)) (battery-draws b (const (- +mesh_battery +mesh_part))))) corvette_guns)
+	out)
+
+(defun guns-step (dt seconds)
+	; (guns-step dt seconds)
+	;the corvette's batteries each turned toward its aim, scanning or
+	;tracking the fighter, (battery-step), and posed where the corvette
+	;lies, (battery-pose)
+	(bind '(at turn) (corvette-docked (station-frame)))
+	(each (lambda (b) (battery-pose (battery-step b at turn dt seconds eye) at turn)) corvette_guns))
 
 (defun ring-draws (view sun_lens push_out pvals pics)
 	; (ring-draws view sun_lens push_out pvals pics) -> draws
@@ -761,7 +874,7 @@
 	(defq pvals (cat (list (list 'sun sun_way) (list 'planet_mid (nums-scale planet_way planet_far)) (list 'eye eye)
 			(list 'planet_size +planet_radius) (list 'pixel pixel)
 			(list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (const (n2d +sun_texels)))
-			(list 'sun_bias (const (/ +sun_size (* (n2d +sun_texels) +sun_deep)))))
+			(list 'sun_bias (const (/ +sun_size (* (n2d +sun_texels) +sun_deep)))) (list 'engine (engine-burn seconds_now)))
 			(planet-face-vals) (shots-lights seconds_now))
 		pics (list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) hull_bump)
 		push_out (list 'sun_push (const (/ (* +sun_push +sun_size) (n2d +sun_texels)))))
@@ -808,6 +921,8 @@
 	(defq seconds (/ (n2d (- now began)) +second))
 	(setq seconds_now seconds)
 	(if flying (fly dt))
+	(thrust-heard)
+	(guns-step dt seconds)
 	(day-now seconds)
 	(bind '(right up back) (quat-axes turn))
 	(defq forward (nums-scale back +double_-1) spread_x (view-spread +spread_y (first size) (second size))
@@ -830,7 +945,7 @@
 	;at yet: the left button or space held fires on, the right button or M
 	;a missile a press
 	(when (and flying (nql mode :auto))
-		(if (or firing (find +sc_space held)) (fire seconds :nil))
+		(if (or firing (held? +sc_space)) (fire seconds :nil))
 		(if missile_asked (fire seconds :t)))
 	(setq missile_asked :nil)
 	(. bolt_charge :step seconds dt)
@@ -860,6 +975,7 @@
 					(planet-vals))
 				(list sky_map planet_map planet_info planet_cloud) sky_files))
 			going
+			(engine-glows view eye seconds)
 			(. flare :draws seconds spot (list (list 'colour +missile_colour) (list 'most +flare_hide)) '() +puff_reversed_files :none)
 			(. trail :draws seconds spot (list (list 'colour +trail_colour) (list 'most +trail_hide)) '() +puff_reversed_files :none)
 			(. debris :draws seconds spot (list (list 'colour +debris_grey) (list 'light +debris_light) (list 'lit +double_1)
@@ -979,10 +1095,17 @@
 		planet_cloud (planet-map (rnd-name-key new_name) 2 vals)
 		planet_pixels (apply (const doubles) (map (const n2d) (first +planet_map_sizes)))
 		cloud_pixels (apply (const doubles) (map (const n2d) (last +planet_map_sizes))))
-	(setq name new_name eye (nums-add (nums-scale planet_way (neg +start_up)) (nums-scale (first (station-frame)) +start_out))
-		turn (quat-frame (vec-norm (nums-sub +zero_way eye)) (const (doubles +double_0 +double_1 +double_0)))
-		spin (doubles +double_0 +double_0 +double_0) speed +double_0 throttle +double_0)
+	(bind '(across side &ignore) (station-frame))
+	(setq name new_name eye (nums-add (nums-add (nums-scale planet_way (neg +start_up)) (nums-scale side +start_out))
+			(nums-scale across +start_across))
+		turn (quat-frame (vec-norm (nums-sub (nums-scale planet_way
+			(const (neg (+ +port_up +port_half +berth_tall (* +corvette_long +double_1/2))))) eye)) (const (doubles +double_0 +double_1 +double_0)))
+		spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
 	(if render (ring-new))
+	;the corvette's batteries made the once, the corvette the same in every
+	;battle
+	(unless corvette_guns (setq corvette_guns (corvette-batteries)))
+	(guns-step +double_0 seconds_now)
 	(. *name* :set_text name))
 
 (defun music-show ()
@@ -1006,9 +1129,10 @@
 	(map (# (n2i (* %0 +thousand))) ns))
 
 (defun place-now ()
-	; (place-now) -> (throttle x y z w qx qy qz)
-	;where the fighter is, its turn and its throttle, in thousandths
-	(thousandths (cat (doubles throttle) eye turn)))
+	; (place-now) -> (speed x y z w qx qy qz)
+	;where the fighter is, its turn and how fast it flies forward, in
+	;thousandths
+	(thousandths (cat (doubles (third vel)) eye turn)))
 
 (defun seen-now ()
 	; (seen-now) -> (key val ...)
@@ -1081,13 +1205,16 @@
 		(:mesh +mesh_bar (bolt-verts) (first +bar_reversed_files))
 		(:mesh +mesh_stalk (bolt-verts 6) (first +stalk_files)))
 	(each (lambda (verts) (. render :mesh (+ +mesh_part (!)) verts (first +station_files))) (station-meshes))
+	(. render :mesh +mesh_corvette (corvette-mesh) (first +station_files))
+	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +station_files))) (battery-meshes))
 	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)
 	(. render :mesh +mesh_streak (particle-streak-mesh) +particle_reversed_vertex)
 	(. render :mesh +mesh_section (section-leaf-mesh) (first +section_files))
 	(setq trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life)
 		debris (Particles (list +mesh_dust) +debris_life)
 		sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life)
-		shot_sound (sfx-load +shot_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file) hit_sound (sfx-load +hit_file))
+		shot_sound (sfx-load +shot_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file) hit_sound (sfx-load +hit_file)
+		thrust_sound (sfx-load +thrust_file))
 	(config-load)
 	;the ladders, from where they were left: the GPU's of the sub-frames
 	(setq ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
@@ -1102,7 +1229,7 @@
 	(when (defq place (. *config* :find :place))
 		(bind '(th x y z w qx qy qz) (map (# (/ (n2d %0) +thousand)) place))
 		(when (< (vec-length (doubles x y z)) +place_far)
-			(setq throttle th speed th eye (doubles x y z) turn (quat-unit (doubles w qx qy qz)))))
+			(setq vel (doubles +double_0 +double_0 th) eye (doubles x y z) turn (quat-unit (doubles w qx qy qz)))))
 	;the size it was left at, fitted to the room the screen has, the
 	;smallest too, (view-room)
 	(set-zoom (ifn (. *config* :find :zoom) 0))
@@ -1152,7 +1279,7 @@
 						(setq music_on (not (. music :title)))
 						(if music_on (. music :start) (. music :stop))
 						(music-show))
-					;the keys held, for the roll, the throttle and firing
+					;the keys held, for the roll, the thrust and firing
 					((= (defq type (getf msg +ev_msg_type)) +ev_type_key_down)
 						(defq key (getf msg +ev_msg_key_scode))
 						(unless (find key held)
@@ -1196,14 +1323,15 @@
 					(if (eql (. ladder :fit rate) :gpu)
 						(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
 					(. *status* :set_text (cat (str rate) " frames a second, "
-							(str (n2i speed)) " m/s, throttle " (str (n2i throttle)) ", day " (str (n2i (* day_at (const (n2d 100))))) "%, orbit "
+							(str (n2i (vec-length vel))) " m/s, day " (str (n2i (* day_at (const (n2d 100))))) "%, orbit "
 							(str (n2i (/ (* (- planet_far +double_1) +planet_radius) +thousand))) " km, " (. render :how)
 							(sub-frames-status render sub_frames)
 							(if (defq song (. music :title)) (cat ", " song) "")))
 					(setq frames 0 since now)))))
 	(config-save)
 	(. music :stop)
-	(each (const sfx-free) (list shot_sound launch_sound boom_sound hit_sound))
+	(sfx-stop thrust_voice)
+	(each (const sfx-free) (list shot_sound launch_sound boom_sound hit_sound thrust_sound))
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

@@ -22,6 +22,10 @@
 ;	(. rig :turn :turret (quat-axis-angle +rig_up yaw))
 ;	(. rig :pose at turn)
 ;	(. rig :place :gun muzzle)
+;
+; A turret aims as a bone does: the turn and the lift of a place seen from
+; its mount's frame, (rig-aim), each come to no faster than it turns,
+; (rig-slew), the short way round.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
@@ -68,6 +72,20 @@
 	(defq up (vec-unit (nums-sub from to) +rig_up)
 		back (vec-unit (nums-sub (nums-scale up (nums-dot ahead up)) ahead) (vec-unit (vec-cross-3d +rig_right up) +rig_back)))
 	(quat-axes-turn (vec-cross-3d up back) up back))
+
+(defun rig-slew (from to most)
+	; (rig-slew from to most) -> double
+	;an angle from from toward to, the short way round, no further than most
+	(defq off (- to from) off (- off (* +double_2pi (floor (+ (/ off +double_2pi) +double_1/2)))))
+	(+ from (max (neg most) (min most off))))
+
+(defun rig-aim (at)
+	; (rig-aim at) -> (turn lift)
+	;how far a bone turns about its up, to the left more, and then lifts
+	;about its right, up more, to look at a place at in its frame, minus z
+	;ahead
+	(bind '(x y z) at)
+	(list (atan2 (neg x) (neg z)) (atan2 y (sqrt (+ (* x x) (* z z))))))
 
 (defclass Rig (bones) :nil
 	; (Rig bones) -> rig
@@ -167,6 +185,6 @@
 	)
 
 ;module
-(export-symbols '(+rig_right +rig_up +rig_back bones-make limb-reach limb-turn))
+(export-symbols '(+rig_right +rig_up +rig_back bones-make limb-reach limb-turn rig-slew rig-aim))
 (export-classes '(Rig))
 (env-pop)

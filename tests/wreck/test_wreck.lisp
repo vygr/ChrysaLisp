@@ -313,6 +313,56 @@
 (assert-true "and what is thrown falls further than it would be lost with one"
 	(some (# (< (second (. wt_smover :place %0)) (const (n2d -80)))) (get :moving wt_space)))
 
+;the joined rule, as in space, (:anchors) (wreck-joined-cells): a cell
+;held only by being joined to the anchors through cells standing, by two
+;ways at least. Of the tower's cells made by hand, anchored by its first
+;storey's walls: all held; storey 2 gone, only the two under it; one wall
+;cell of it left, that too, all over it hung by one join and torn off;
+;two side by side, all over them held again
+(defun wt-span (a b)
+	; (wt-span a b) -> (a ... b-1)
+	(map! (lambda () (+ a (!))) '() 0 (- b a)))
+(defun wt-cells (&optional gone kept)
+	; (wt-cells [gone kept]) -> count
+	;how many cells of the tower are held, the cells gone and those of them
+	;kept
+	(defq wc (fill (nums) (* wt_floors wt_perim) 0) bc (fill (nums) (* wt_floors wt_n) 0))
+	(each (# (if (< %0 (* wt_floors wt_perim)) (elem-set wc %0 -1) (elem-set bc (- %0 (* wt_floors wt_perim)) -1))) (ifn gone '()))
+	(each (# (elem-set wc %0 0)) (ifn kept '()))
+	(reduce (const +) (wreck-joined-cells wt_perim wt_floors wc bc wt_ni wt_nj (wt-span 0 wt_perim)) 0))
+(defq wt_storey2 (cat (wt-span 20 30) (wt-span 72 78)))
+(assert-eq "joined, all held" (* wt_floors (+ wt_perim wt_n)) (wt-cells))
+(assert-eq "a storey gone, only what is under it" (* 2 (+ wt_perim wt_n)) (wt-cells wt_storey2))
+(assert-eq "one wall of it left, it too, what is over it torn off" (inc (* 2 (+ wt_perim wt_n))) (wt-cells wt_storey2 '(23)))
+(assert-eq "two side by side, all over them held" (- (* wt_floors (+ wt_perim wt_n)) 14) (wt-cells wt_storey2 '(23 24)))
+
+;the tower in space, storey 2's walls blasted all round: rigged, what is
+;under the cut stands on its foot and what is over it falls; hung from
+;its top storey's walls, joined, what is under it goes, what is over it
+;held, storey 2's floor hung from the walls over it
+(defclass Wt-hung () (Wt-space)
+	(defmethod :anchors (mass) (wt-span (* (dec wt_floors) wt_perim) (* wt_floors wt_perim))))
+(defun wt-cut (wreck)
+	; (wt-cut wreck) -> (count ...)
+	;the tower in space cut round its storey 2, how many of each storey's
+	;cells stand after
+	(. wreck :floor :nil (const (n2d 1000)))
+	(. wreck :make-tree (list wt_mass) wt_tree)
+	(each (lambda ((x z))
+			(. wreck :blast (doubles (n2d x) (const (n2d 7.5)) (n2d z)) +double_3)
+			(wt-run wreck 1))
+		'((0 0) (4 0) (8 0) (12 0) (12 4) (12 8) (8 8) (4 8) (0 8) (0 4)))
+	(wt-run wreck 90)
+	(bind '(& & wcells bcells &ignore) (first (get :masses wreck)))
+	(map! (lambda ()
+			(defq j (!) c 0)
+			(times wt_perim (if (/= (elem-get wcells (+ (* j wt_perim) (!))) -1) (++ c)))
+			(times wt_n (if (/= (elem-get bcells (+ (* j wt_n) (!))) -1) (++ c)))
+			c)
+		'() 0 wt_floors))
+(assert-list-eq "cut round, rigged, what is under it stands" '(16 16 0 0 0 0) (wt-cut (Wt-space)))
+(assert-list-eq "hung and joined, what is over it" '(0 0 6 16 16 16) (wt-cut (Wt-hung)))
+
 ;the pull of a turning frame, (wreck-spin-pull): a ring 800 m out from
 ;its axis turning for 1 g, still there it is pulled out at 1 g, and
 ;moving along the ring with its turn, it is pulled more out still, and

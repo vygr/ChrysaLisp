@@ -15101,6 +15101,24 @@ restart a child
 a volume as a retrig of that kind changes it, +st3_retrig
 ```
 
+### rig-aim
+
+```code
+(rig-aim at) -> (turn lift)
+
+how far a bone turns about its up, to the left more, and then lifts
+about its right, up more, to look at a place at in its frame, minus z
+ahead
+```
+
+### rig-slew
+
+```code
+(rig-slew from to most) -> double
+
+an angle from from toward to, the short way round, no further than most
+```
+
 ### rl-act
 
 ```code
@@ -25566,19 +25584,9 @@ missile's
 ```code
 (wreck-carried? this thing rec) -> :t | :nil | :open | (dx dz)
 
-is a part standing as built carried, by the rigging of its mass, not
-by what boxes are under it: a wall cell stands on the wall cell under
-it, a storey's floor on that storey's walls at its edges and carries
-nothing, each joined to those beside it, a mass's first storey on its
-foot, the ground, or the roof of the mass under it, (wreck-foot?).
-+carry_share of its cells must be, (wreck-held?): so a storey on two
-corners falls and one a shot took a few walls from stands, a wall cell
-over a hole hangs between its neighbours, and a floor carried on one
-side reaches a little out from it, never across. Over a storey too
-weak to carry what stands over it, (wreck-weak), nothing is carried,
-and tips the way the middle is off what stands of it. A storey or patch
-whole only some of it carried, :open, to be opened into its parts, each
-then asked
+is a part standing as built carried: by the joined rule if the app
+anchors its mass, (wreck-joined-carried), else by its rigging,
+(wreck-rigged?)
 ```
 
 ### wreck-carrying
@@ -25592,8 +25600,10 @@ cells were in or stood under, (wreck-reach), as a floor is carried
 across from its edges; and of a mass's top storey or the whole of
 it, the first storey's walls of any mass on it; and of a mass with a
 storey newly too weak to carry what stands over it, (wreck-weak), all
-that stand from it up, and any mass on it. A cell held again, as a
-whole is opened into its parts, (wreck-open), lost no longer
+that stand from it up, and any mass on it; of a mass the app anchors,
+all of its parts held no longer by the joined rule, (wreck-joined). A
+cell held again, as a whole is opened into its parts, (wreck-open),
+lost no longer
 ```
 
 ### wreck-cell
@@ -25923,6 +25933,42 @@ the blast is more than a shot's, till it reaches none of them; about
 how many parts it broke
 ```
 
+### wreck-joined
+
+```code
+(wreck-joined this mass [again]) -> :nil | nums
+
+of each cell of a mass held by the joined rule, (wreck-joined-cells),
+if the app anchors it, (:anchors), else :nil, it is rigged; worked out
+again if asked, as cells are lost, else as it was last
+```
+
+### wreck-joined-carried
+
+```code
+(wreck-joined-carried mass thing held) -> :t | :nil | :open
+
+is a part standing as built held by the joined rule, (wreck-joined):
+all its cells, :t, none, :nil, or a whole only some of them, :open
+```
+
+### wreck-joined-cells
+
+```code
+(wreck-joined-cells perim floors wcells bcells ni nj anchors) -> nums
+
+of each cell of a mass, its walls then its floors' bays, 1 if it is
+held, 0 if not, by the joined rule, as in space, where nothing is
+held up by what is under it: a cell standing is held if it is joined
+to one of the anchors, cells numbered so, through those standing, by
+two ways at least, so one hung by a single join tears off. A wall cell
+is joined to those beside it in its ring and over and under it, a bay
+square to those beside it in its floor, and one at an edge to the
+walls along it of its storey and the storey over it, (wreck-bay-walls):
+its bridges found by one walk from the anchors, Tarjan's, and what is
+reached down it never past one held
+```
+
 ### wreck-kick
 
 ```code
@@ -26166,6 +26212,26 @@ an overhang, (wreck-spread-floor): kept as a ring's is
 
 ```code
 (wreck-rec this thing rec)
+```
+
+### wreck-rigged?
+
+```code
+(wreck-rigged? this thing rec) -> :t | :nil | :open | (dx dz)
+
+is a part standing as built carried, by the rigging of its mass, not
+by what boxes are under it: a wall cell stands on the wall cell under
+it, a storey's floor on that storey's walls at its edges and carries
+nothing, each joined to those beside it, a mass's first storey on its
+foot, the ground, or the roof of the mass under it, (wreck-foot?).
++carry_share of its cells must be, (wreck-held?): so a storey on two
+corners falls and one a shot took a few walls from stands, a wall cell
+over a hole hangs between its neighbours, and a floor carried on one
+side reaches a little out from it, never across. Over a storey too
+weak to carry what stands over it, (wreck-weak), nothing is carried,
+and tips the way the middle is off what stands of it. A storey or patch
+whole only some of it carried, :open, to be opened into its parts, each
+then asked
 ```
 
 ### wreck-ring

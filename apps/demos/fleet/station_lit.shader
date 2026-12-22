@@ -8,13 +8,19 @@
 ; and hatches bending the face every light sees, the way along it the
 ; mesh's, the seams between them fine, fading as they come finer than a
 ; pixel. Bare metal, clean, each panel of a family of the steel's
-; colour, now and then one polished to a mirror; or, a part painted, as
-; the spokes are, gloss white under a clear coat,
+; colour, none a mirror, which in its shade shows the sky through it, a
+; hole; or, a part painted, as the spokes are, gloss white under a clear
+; coat,
 ; lib/gpu/shaders/paint.shader, as a car's and a mech's, with no flakes
 ; of metal in it, said with its draw. Of its kind: plain hull; the
 ; ring's side walls, a port window in each panel, a panel to a deck,
-; most lit warm within; a solar wing, dark blue cells in a silver grid,
-; glassy; a dock's mouth, dark, lit round its rim. Lit as all that is
+; most lit warm within, a dark one's glass the world mirrored; a solar
+; wing, dark blue cells in a silver grid, glassy; a dock's mouth, dark,
+; lit round its rim; a gun, gloss white under a clear coat, a warning
+; stripe of black and yellow checks down its length, its end faces its
+; lens, black; the bulkhead warning livery, gloss red under the coat; an
+; engine's plasma, white hot at its tip, blue to its foot, as bright as
+; the engines burn; and gloss white, a stripe on the red. The world is mirrored in those and the coat alone. Lit as all that is
 ; built is, ./hull.shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -43,6 +49,8 @@
 (definput :float sun_on sun_texels sun_bias)
 ;is the part painted, 1, or bare metal, 0
 (definput :float painted)
+;how hard a ship's engines burn, its plasma's brightness, 0 cold
+(definput :float engine)
 
 ;the sheet of the panels' designs, four by four: the slopes across and
 ;down, 1/2 flat, and how open
@@ -55,19 +63,22 @@
 ;three to a bay of its wreck, round a hull panel ./station.inc's
 ;+hull_round, a wall's half a storey of it, ./section.inc; a seam's half
 ;width, a bevel's, how far it tilts the face, and how far a full slope of
-;the sheet bends it; the steel, the paint's white, the share of the
-;panels polished, how dark under what they mirror and the dull ones'
+;the sheet bends it; the steel, the paint's white, the panels'
 ;polish; the light of the sun; the designs across the sheet; a port
 ;window's radius, its frame's width round it, how far the frame tilts
 ;the face, the share of them lit and their light;
 ;a solar cell, metres, its colour and its grid's; a dock's dark and its
-;rim's lights
+;rim's lights; a gun's warning stripe, how wide round it, its checks'
+;size, metres, and their two colours
 (defconst hull_panel (vec2 "5.817764" 4.0) wall_panel (vec2 "3.87851" 8.5) seam_half 0.04 bevel_wide 0.12 bevel_tilt 0.6
 	bump_bend 2.4 steel (vec3 0.42 0.44 0.47) white (vec3 0.88 0.89 0.9)
-	polished_share 0.0625 polished_dark 0.45 dull_polish 0.1 sunlight (vec3 1.5 1.455 1.38) designs 4.0
+	dull_polish 0.1 sunlight (vec3 1.5 1.455 1.38) designs 4.0
 	port 0.9 port_frame 0.22 port_tilt 0.9 port_lit 0.8 port_light (vec3 1.0 0.84 0.58)
 	cell 2.0 cell_colour (vec3 0.04 0.07 0.2) grid_colour (vec3 0.75 0.77 0.8)
-	dock_dark (vec3 0.05 0.05 0.06) dock_light (vec3 0.3 0.9 1.0))
+	dock_dark (vec3 0.05 0.05 0.06) dock_light (vec3 0.3 0.9 1.0)
+	stripe_wide 0.6 check 0.3 check_dark (vec3 0.04 0.04 0.04) check_light (vec3 0.95 0.72 0.08)
+	warning_red (vec3 0.62 0.035 0.03)
+	plasma_blue (vec3 0.25 0.5 1.0) plasma_white (vec3 1.0 1.0 1.0) plasma_bright 2.2)
 
 ;how much of a line of a half width is seen at a distance e from it,
 ;where a pixel is foot wide: gone as it comes finer than a pixel, faded
@@ -135,37 +146,61 @@
 		hand (if (> (length way) 1.5) -1.0 1.0)
 		tu (normalize (- way (* flat (dot way flat)))) tv (* (cross flat tu) hand)
 		n (normalize (- flat (+ (* tu (:x slope)) (* tv (:y slope)))))
-		;bare metal, of its family, one in a few polished, far off, as a
-		;panel comes to a few pixels, their mean so they do not speckle; or painted white, a touch its own a
-		;panel; darker in the hollows of its design
+		;bare metal, of its family, far off, as a panel comes to a few
+		;pixels, their mean so they do not speckle; or painted white, a touch
+		;its own a panel; darker in the hollows of its design; none of the
+		;world mirrored in it
 		open (mix (+ 0.75 (* 0.25 (:z bump))) 1.0 near_port)
 		far_off (ease (* 0.1 (:y size)) (* 0.5 (:y size)) foot)
-		polished (* (- 1.0 painted) (mix (if (< pick polished_share) 1.0 0.0) polished_share far_off))
-		metal (* steel (mix (family (hash (+ (* (:x cell_at) 5.71) (* (:y cell_at) 17.9) (* kind 3.0) 13.0))) (vec3 0.99 0.99 1.0) far_off)
-			(mix 1.0 polished_dark polished))
+		metal (* steel (mix (family (hash (+ (* (:x cell_at) 5.71) (* (:y cell_at) 17.9) (* kind 3.0) 13.0))) (vec3 0.99 0.99 1.0) far_off))
 		base (* (mix metal (* white (+ 0.97 (* 0.03 pick))) painted) open)
-		shine (* (- 1.0 painted) (mix (+ dull_polish (* 0.06 pick)) 0.9 polished)) glow (vec3 0.0) coat painted)
+		shine (* (- 1.0 painted) (+ dull_polish (* 0.06 pick))) glow (vec3 0.0) coat painted mirrored 0.0)
 	(cond
 		((< kind 1.5)
 			;a port window: dark glass, most lit within, far off a band of
-			;their mean light
-			(defq lit_in (* in_port ports_on (if (< (hash (+ (* (:x cell_at) 7.31) (* (:y cell_at) 91.7) 3.0)) port_lit) 1.0 0.15))
-				far (* on_wall ports_on (- 1.0 (min 1.0 (/ port (max foot 0.0001))))))
+			;their mean light; one whose light is off the world mirrored in it
+			(defq lit (* ports_on (if (< (hash (+ (* (:x cell_at) 7.31) (* (:y cell_at) 91.7) 3.0)) port_lit) 1.0 0.15))
+				lit_in (* in_port lit) far (* on_wall ports_on (- 1.0 (min 1.0 (/ port (max foot 0.0001))))))
 			(setq glow (* port_light (+ (* lit_in 0.9) (* far 0.12 port_lit)))
-				base (mix base (vec3 0.06 0.07 0.09) in_port) shine (mix shine 0.6 in_port) coat (* coat (- 1.0 in_port))))
+				base (mix base (vec3 0.06 0.07 0.09) in_port) shine (mix shine 0.6 in_port) coat (* coat (- 1.0 in_port))
+				mirrored (* in_port (- 1.0 lit))))
 		((< kind 2.5)
 			;a solar wing: dark blue cells, a silver grid between them, glassy
 			(defq g (fract (vec2 (/ along cell) (/ round cell)))
 				grid (line_seen (* cell (min (min (:x g) (- 1.0 (:x g))) (min (:y g) (- 1.0 (:y g))))) 0.06 foot))
-			(setq base (mix cell_colour grid_colour (max grid (* 0.5 seam))) shine (mix 0.55 0.2 grid) seam 0.0 coat 0.0 n flat))
-		(:t
+			(setq base (mix cell_colour grid_colour (max grid (* 0.5 seam))) shine (mix 0.55 0.2 grid) seam 0.0 coat 0.0 n flat
+				mirrored 1.0))
+		((< kind 3.5)
 			;a dock's mouth: dark, its rim lit
 			(setq base dock_dark shine 0.05 seam 0.0 coat 0.0 n flat
 				glow (* dock_light (line_seen (abs (- (fract (/ round 10.0)) 0.5)) 0.06 (/ foot 10.0))
-					(line_seen (min along (- 40.0 along)) 1.0 foot)))))
+					(line_seen (min along (- 40.0 along)) 1.0 foot))))
+		((< kind 4.5)
+			;a gun: gloss white under its coat, and a warning stripe down its
+			;length, black and yellow checks, far off their mean
+			(defq checks (mod (+ (floor (/ along check)) (floor (/ round check))) 2.0)
+				hazard (mix (mix check_dark check_light checks) (* (+ check_dark check_light) 0.5) (ease (* check 0.3) check foot))
+				in_stripe (if (< round stripe_wide) 1.0 0.0))
+			(setq base (mix white hazard in_stripe) shine 0.0 seam 0.0 coat 1.0 n flat))
+		((< kind 5.5)
+			;a gun's lens, its end faces: black
+			(setq base check_dark shine 0.0 seam 0.0 coat 0.0 n flat))
+		((< kind 6.5)
+			;the bulkhead warning livery: gloss red under its coat
+			(setq base warning_red shine 0.0 seam 0.0 coat 1.0 n flat))
+		((< kind 7.5)
+			;an engine's plasma: white hot at its tip, blue to its foot, its
+			;own light as bright as the engines burn
+			(defq heat (min (max along 0.0) 1.0))
+			(setq base (vec3 0.0) shine 0.0 seam 0.0 coat 0.0 n flat
+				glow (* engine plasma_bright (mix plasma_blue plasma_white (* heat heat)))))
+		(:t
+			;gloss white under its coat, a stripe on the red
+			(setq base white shine 0.0 seam 0.0 coat 1.0 n flat)))
 	;what the world, the planet and the sky, shows mirrored here, off the
-	;flat face so it holds still
-	(defq seen (if (or (> shine 0.12) (> coat 0.0)) (hull_mirror flat place eye planet_mid planet_size sun pole meridian
+	;flat face so it holds still: in a dark port's glass, a solar wing's
+	;cells and the coat
+	(defq seen (if (or (> mirrored 0.0) (> coat 0.0)) (hull_mirror flat place eye planet_mid planet_size sun pole meridian
 				sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2) (vec3 0.0))
 		;the paint lit at three quarters of it, the coat over it the rest, as
 		;a car's
@@ -178,7 +213,7 @@
 		coated (coat-seen coloured sunlight seen place mirrors toward glinted 0.0))
 	(setq coated (* coated coat (- 1.0 seam)))
 	(defq colour (+ (hull_light coloured flat n (* shine (- 1.0 seam)) place sun_at sun planet_mid eye planet_size
-				sun_on sun_texels sun_bias seen
+				sun_on sun_texels sun_bias (* seen mirrored)
 				(if (> lights_on 0.0) (hull_shots place n light0 light1 light2 light3 light4 light5 light6 light7
 					hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7) (vec3 0.0)))
 			glow coated))

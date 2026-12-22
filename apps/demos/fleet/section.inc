@@ -57,6 +57,22 @@
 	+section_lost (n2d 600) +section_small +double_3
 	+section_gravity (doubles +double_0 (neg (* +ring_turn +ring_turn +section_out)) +double_0))
 
+;the bays of a section's inner face under its spoke, numbered as its
+;cells are, (:anchors): those its width round, at the inner face, and its
+;depth along the axis cover
+(defun section-spoke-cells ()
+	; (section-spoke-cells) -> (p ...)
+	(defq half (/ (* +spoke_wide +double_1/2 +section_out) (- +section_out +section_high)) mid (* +section_long +double_1/2)
+		deep (* +spoke_deep +double_1/2) base (+ (* +section_perim +section_floors) (* (dec +section_floors) +section_n))
+		i0 (n2i (floor (/ (- mid half) +section_bay_x))) i1 (n2i (floor (/ (+ mid half) +section_bay_x)))
+		l0 (n2i (floor (/ (- (neg deep) +section_z0) +section_bay_z))) l1 (n2i (floor (/ (- deep +section_z0) +section_bay_z)))
+		out (list))
+	(times (- (inc l1) l0)
+		(defq l (+ l0 (!)))
+		(times (- (inc i1) i0) (push out (+ base (* l +section_ni) i0 (!)))))
+	out)
+(defq +section_spoke `',(section-spoke-cells))
+
 (defun section-leaf-mesh ()
 	; (section-leaf-mesh) -> floats
 	;a box a unit across from its corner, ./section_vertex.shader's: each
@@ -256,6 +272,25 @@
 	;by (:build)
 
 	(defmethod :aim_small () +section_small)
+
+	(defmethod :anchors (mass)
+		; (. ring :anchors mass) -> (p ...)
+		;the cells of a section held from outside it, by the joined rule as
+		;in space: its inner face's bays under its spoke, +section_spoke,
+		;and each wall cell of its ends whose fellow across the joint, the
+		;next section's the same way round, stands
+		(bind '(perim floors wcells & ni nj d &ignore) mass)
+		(defq masses (get :masses this) out (cat +section_spoke)
+			prev (third (elem-get masses (% (+ d +ring_sections -1) +ring_sections)))
+			next (third (elem-get masses (% (inc d) +ring_sections))))
+		(times floors
+			(defq row (* (!) perim))
+			(times nj
+				;the far end's column col from z1 down, the near end's up
+				(defq far (+ row ni nj -1 (neg (!))) near (+ row ni ni nj (!)))
+				(if (/= (elem-get prev far) -1) (push out near))
+				(if (/= (elem-get next near) -1) (push out far))))
+		out)
 
 	(defmethod :build ()
 		; (. ring :build) -> ring

@@ -1,4 +1,4 @@
-(report-header "Rig: a machine's bones, where each is, a limb that reaches, one shot off, and feet that never slide")
+(report-header "Rig: a machine's bones, where each is, a turret's aim, a limb that reaches, one shot off, and feet that never slide")
 
 (import "lib/rig/bones.inc")
 (import "lib/rig/gait.inc")
@@ -8,6 +8,23 @@
 (defun tr-at? (a b)
 	; (tr-at? a b) -> :t | :nil
 	(< (vec-length (nums-sub a b)) +tr_near))
+
+;a turret's aim: straight ahead nothing, a place to the left a quarter
+;turn, one over it lifted a quarter, one behind half round; and its slew
+;the short way, past half round, no further than it turns
+(defun tr-aim? (at turn lift)
+	; (tr-aim? at turn lift) -> :t | :nil
+	(bind '(t l) (rig-aim at))
+	(and (< (abs (- t turn)) +tr_near) (< (abs (- l lift)) +tr_near)))
+(assert-true "a place ahead is no turn or lift" (tr-aim? (doubles +double_0 +double_0 +double_-5) +double_0 +double_0))
+(assert-true "a place to the left a quarter turn" (tr-aim? (doubles +double_-5 +double_0 +double_0) +double_hpi +double_0))
+(assert-true "a place to the right a quarter back" (tr-aim? (doubles +double_5 +double_0 +double_0) (neg +double_hpi) +double_0))
+(assert-true "a place over ahead lifted an eighth" (tr-aim? (doubles +double_0 +double_2 +double_-2) +double_0 (/ +double_hpi +double_2)))
+(assert-true "a place behind half round" (< (abs (- (abs (first (rig-aim (doubles +double_0 +double_0 +double_5)))) +double_pi)) +tr_near))
+(assert-true "a slew no further than it turns" (= (rig-slew +double_0 +double_2 +double_1/2) +double_1/2))
+(assert-true "a slew that gets there" (= (rig-slew +double_0 +double_1/4 +double_1/2) +double_1/4))
+(assert-true "a slew back" (= (rig-slew +double_0 +double_-2 +double_1/2) +double_-1/2))
+(assert-true "a slew the short way, past half round" (> (rig-slew +double_3 +double_-3 +double_1/10) +double_3))
 
 ;a tank: a turret on a hull, a gun on the turret, ten ahead its muzzle
 (defq tr_bones (bones-make (list (list :hull :nil +tr_zero) (list :turret :hull (doubles +double_0 +double_2 +double_0))
