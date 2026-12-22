@@ -81,6 +81,12 @@
 	+speed_most (n2d 300) +speed_side (n2d 100) +speed_change (n2d 80) +speed_ease (n2d 30)
 	;the autopilot: how fast it flies
 	+auto_speed +double_0
+	;semi-auto, you fly and it keeps you clear, (keep-clear): how far
+	;apart it looks ahead at least, metres, in so many looks at most, how
+	;clear of the station it keeps you, metres, and how far off straight
+	;on it it feels for a way round, radians, kept so many frames while
+	;still in the way
+	+ahead_step (n2d 15) +ahead_samples 24 +ahead_clear (n2d 25) +ahead_feel (n2d 0.21) +clear_frames 8
 	+second (n2d 1000000) +thousand (n2d 1000)
 	;how often the place is kept if it has changed, in us
 	+keep_every 5000000
@@ -218,7 +224,8 @@
 	;spindle's top, facing its middle, its length across the view
 	+stalk_wide (n2d 40) +stalk_near (n2d 15000) +start_up (n2d 470) +start_out (n2d -210) +start_across (n2d -130)
 	+climber_ground (n2d 7.36) +climber_station (n2d 11.77)
-	;how far from the station a place kept is still kept, metres, and how
+	;how far from the station the battle goes, the fighter kept within it,
+	;(keep-near), and a place kept still kept, metres, and how
 	;far the fighter is kept from the stalk and the station, metres
 	+place_far (n2d 1000) +keep_clear (n2d 8)
 	;how far apart a shot is looked for on the station each frame, (station-hit),
@@ -307,12 +314,15 @@
 	;forward; the keys held, and the pointer over the picture
 	eye (doubles +double_0 +double_0 +double_0) turn (quat-unity) spin (doubles +double_0 +double_0 +double_0)
 	vel (doubles +double_0 +double_0 +double_0) held (list) stick :nil
+	;semi-auto's way round what is ahead, a unit in the world, or :nil,
+	;and for how many frames more, (keep-clear)
+	clear_way :nil clear_for 0
 	;the pointer's last place over the picture, kept when it leaves it, and
 	;the last second's frames
 	pointed :nil seen_rate 0
 	;the name of the battle, its seed, any name; who flies and who aims,
-	;:auto the autopilot both, :semi it flies and the pointer aims, :manual
-	;you fly; whether it flies, or is held where it is, its clock stopped
+	;:auto the autopilot both, :semi you fly and it keeps you clear of the
+	;station, (keep-clear), :manual you fly; whether it flies, or is held where it is, its clock stopped
 	;too, and when it began, as that clock has it
 	name "home fleet" mode :manual modes '(:auto :semi :manual) flying :t began (pii-time)
 	;the place as it was last kept, and when
@@ -352,7 +362,7 @@
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
 		(ui-element *canvas* (make-canvas +small))))
 
-(ui-tool-tips *mode* '("autopilot" "it flies, you aim" "manual"))
+(ui-tool-tips *mode* '("autopilot" "you fly, it keeps you clear" "manual"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun picture (file)
@@ -454,9 +464,10 @@
 	(defq k (n2i (floor (/ (- (atan2 y x) turn) (const (/ +double_2pi (n2d +ring_sections)))))))
 	(% (+ (% k +ring_sections) +ring_sections) +ring_sections))
 
-(defun station-shapes (x y at clear keep &optional holes)
-	; (station-shapes x y at clear keep [holes]) -> (x y at)
-	;each of the stalk's and the station's shapes, as they stand now, (x y
+(defun station-shapes (x y at clear keep &optional holes ahead)
+	; (station-shapes x y at clear keep [holes ahead]) -> (x y at)
+	;each of the stalk's and the station's shapes, as they stand now, or
+	;so many seconds ahead, the ring and its spokes turned on, (x y
 	;at) in its frame, (station-axes), asked if it is within one, clear of
 	;it, keep given :nil if not, else the place put out of it the nearest
 	;way, (keep-box) (keep-tube), each asked of the place as keep leaves
@@ -467,7 +478,7 @@
 	(keep (keep-tube x y at clear +double_0 (* +double_1/2 +stalk_wide)
 		(const (neg (* (+ +spindle_half +stalk_near) +double_1/2))) (const (* (- +stalk_near +spindle_half) +double_1/2))))
 	(when (< (+ (* x x) (* y y) (* at at)) (* (+ +station_round clear) (+ +station_round clear)))
-		(defq turn_now (* seconds_now +ring_turn))
+		(defq turn_now (* (if ahead (+ seconds_now ahead) seconds_now) +ring_turn))
 		;the spindle, the hub and the ring
 		(keep (keep-tube x y at clear +double_0 +spindle_radius +double_0 +spindle_half))
 		(keep (keep-tube x y at clear +double_0 +hub_radius +double_0 +hub_half))
@@ -597,13 +608,13 @@
 		((and at (< (vec-dist from at) (* (first left) (vec-length way)))) at)
 		((second left))))
 
-(defun fly-vel (dt asked)
-	; (fly-vel dt asked)
+(defun fly-vel (dt asked &optional brake)
+	; (fly-vel dt asked [brake])
 	;the fighter's speed its own ways, right, up and forward, each brought
 	;to what is asked of it, at +speed_change, or eased off at +speed_ease
-	;where nothing is
+	;where nothing is, unless it brakes
 	(setq vel (apply (const doubles) (map (lambda (v a)
-			(defq most (* (if (= a +double_0) +speed_ease +speed_change) dt))
+			(defq most (* (if (and (= a +double_0) (not brake)) +speed_ease +speed_change) dt))
 			(max (- v most) (min (+ v most) a)))
 		vel asked))))
 
@@ -635,13 +646,107 @@
 			(defq way (nums-add (fly-way) (nums-scale (nums-sub eye was) (recip dt))))
 			(setq vel (doubles (nums-dot way right) (nums-dot way top) (neg (nums-dot way back)))))))
 
+(defun keep-near (dt)
+	; (keep-near dt)
+	;the fighter, in every mode, kept where the battle is, within
+	;+place_far of the station's middle: its speed out from it no more than
+	;it can stop in before that at +speed_change, held to that each frame,
+	;and past it brought back in as fast as easing off, +speed_ease, stops
+	;it there, its speed out taken off at twice +speed_change each second,
+	;more than its thrust gives it
+	(defq far (vec-length eye))
+	(when (> far +double_1)
+		(defq out (nums-scale eye (recip far)) way (fly-way) going (nums-dot way out)
+			most (if (< far +place_far) (sqrt (* (const (* +double_2 +speed_change)) (- +place_far far)))
+				(neg (sqrt (* (const (* +double_2 +speed_ease)) (- far +place_far))))))
+		(when (> going most)
+			(bind '(right top back) (quat-axes turn))
+			(setq way (nums-add way (nums-scale out (- (if (< far +place_far) most (max most (- going (* (const (* +double_2 +speed_change)) dt)))) going)))
+				vel (doubles (nums-dot way right) (nums-dot way top) (neg (nums-dot way back)))))))
+
+(defun clear-now ()
+	; (clear-now) -> metres
+	;how near the fighter may come to the stalk and the station as it looks
+	;ahead, (path-clear): +ahead_clear, or if it is nearer than that now,
+	;as near as it is less +keep_clear, so where it is never reads as in
+	;the way and it may fly out of a corner, never further in
+	(bind '(up across side) (station-axes))
+	(defq x (nums-dot eye across) y (nums-dot eye side) h (nums-dot eye up) to (list x y h)
+		keep (lambda (put) (if put (setq to put))))
+	(station-shapes x y h +ahead_clear keep :t)
+	(max +double_1 (min +ahead_clear (- +ahead_clear (vec-dist (apply (const doubles) to) (doubles x y h)) +keep_clear))))
+
+(defun path-clear (way speed far clear)
+	; (path-clear way speed far clear) -> (metres out)
+	;how far the fighter flying its way, a unit, at speed, is clear of the
+	;stalk and the station, clear, (clear-now), each looked at as it will stand
+	;when the fighter is there, (station-shapes), every so far, +ahead_step
+	;at least and +ahead_samples looks at most, out to far, through the
+	;holes shot in the ring: more than far if it is clear all of it; and
+	;the way out of the face first met, in the world, a unit, or :nil
+	(bind '(up across side) (station-axes))
+	(defq step (max +ahead_step (/ far (n2d +ahead_samples))) at +double_0 out :nil
+		x +double_0 y +double_0 h +double_0
+		keep (lambda (put) (when (and put (not out)) (bind '(px py ph) put)
+			(setq out (vec-norm (nums-add (nums-scale across (- px x)) (nums-add (nums-scale side (- py y)) (nums-scale up (- ph h)))))))))
+	(while (and (not out) (<= at far))
+		(setq at (+ at step))
+		(defq p (nums-add eye (nums-scale way at)))
+		(setq x (nums-dot p across) y (nums-dot p side) h (nums-dot p up))
+		(station-shapes x y h clear keep :t (/ at speed)))
+	(list at out))
+
+(defun keep-clear (asked)
+	; (keep-clear asked) -> (asked brake)
+	;semi-auto: the thrust asked by hand, its own ways, as the fighter
+	;goes, kept clear of the station. Looked ahead the way it flies as far
+	;as it takes to stop and half a second more, (path-clear), no nearer
+	;anything than it is, (clear-now): clear, the
+	;thrust as asked; else the way round, four ways +ahead_feel off it,
+	;about it, the one clear furthest, if further than straight on, the
+	;nearest the way out of the face met if as far, kept so many frames,
+	;+clear_frames, while it is still met: thrust to the side toward it,
+	;+speed_side, on each of its own ways the hand does not ask as much
+	;that way; no way round, all of it braked to a stop
+	(defq way (fly-way) speed (vec-length way) out (list asked :nil) best +double_0 face :nil clear +ahead_clear
+		far (+ (/ (* speed speed) (const (* +double_2 +speed_change))) (* speed +double_1/2) +ahead_clear))
+	(when (>= speed +double_1)
+		(setq clear (clear-now))
+		(bind '(best face) (path-clear (setq way (nums-scale way (recip speed))) speed far clear)))
+	(cond
+		((or (< speed +double_1) (> best far)) (setq clear_way :nil))
+		(:t (when (or (not clear_way) (<= (setq clear_for (dec clear_for)) 0))
+				(bind '(right top back) (quat-axes turn))
+				(defq a (nums-sub right (nums-scale way (nums-dot right way))) lean +double_-1)
+				(if (< (vec-length a) +double_1/2) (setq a (nums-sub top (nums-scale way (nums-dot top way)))))
+				(setq a (vec-norm a) clear_way :nil clear_for +clear_frames)
+				(defq b (vec-cross-3d way a))
+				(each (lambda (axis)
+						(bind '(run &ignore) (path-clear (vec-norm (nums-add (nums-scale way (const (cos +ahead_feel)))
+							(nums-scale axis (const (sin +ahead_feel))))) speed far clear))
+						(defq run (min run (+ far +double_1)) by (if face (nums-dot axis face) +double_0))
+						(when (or (> run best) (and clear_way (= run best) (> by lean)))
+							(setq best run lean by clear_way axis)))
+					(list a (nums-scale a +double_-1) b (nums-scale b +double_-1))))
+			(setq out (if clear_way
+				(progn (bind '(right top back) (quat-axes turn))
+					(list (apply (const doubles) (map (lambda (hand side)
+							(cond
+								((< (abs side) +double_1) hand)
+								((and (> (* hand side) +double_0) (>= (abs hand) (abs side))) hand)
+								(side)))
+						asked (list (* (nums-dot clear_way right) +speed_side) (* (nums-dot clear_way top) +speed_side)
+							(neg (* (nums-dot clear_way back) +speed_side))))) :nil))
+				(list (const (doubles +double_0 +double_0 +double_0)) :t)))))
+	out)
+
 (defun thrust-heard ()
 	; (thrust-heard)
 	;the roar held as thrust is, louder for the drive forward than the
 	;thrusters, from a place at random in its loop each burn, and let go
 	;of with it, to die away
 	(defq loud (cond
-		((nand flying (eql mode :manual)) :nil)
+		((or (not flying) (eql mode :auto)) :nil)
 		((held? +sc_w) +thrust_loud)
 		((held? +sc_s +sc_a +sc_d) +thrusters_loud)))
 	(cond
@@ -658,11 +763,13 @@
 	;its speed. Then flown on as fast as it goes its own ways: by hand,
 	;its thrust, W forward and S back, A to the left and D the right, each
 	;way got up to its most while held and let go easing off to a stop,
-	;(fly-vel). A turn about its own across is the
+	;(fly-vel), and in semi-auto kept clear of the station, (keep-clear),
+	;thrust to the side round what is ahead or braked; in every mode kept
+	;where the battle is, (keep-near). A turn about its own across is the
 	;nose up, about its own up the nose left, about its own back a roll to
 	;the left
 	(cond
-		((eql mode :manual)
+		((nql mode :auto)
 			(defq asked (doubles +double_0 +double_0 +double_0))
 			(when stick
 				(bind '(sx sy) stick)
@@ -674,12 +781,15 @@
 			(defq angle (* (sqrt (nums-dot spin spin)) dt))
 			(if (> angle +double_0)
 				(setq turn (quat-unit (quat-mul turn (quat-axis-angle (vec-norm spin) angle)))))
-			(fly-vel dt (doubles (cond ((held? +sc_d) +speed_side) ((held? +sc_a) (neg +speed_side)) (+double_0))
-				+double_0 (cond ((held? +sc_w) +speed_most) ((held? +sc_s) (neg +speed_side)) (+double_0)))))
+			(setq asked (doubles (cond ((held? +sc_d) +speed_side) ((held? +sc_a) (neg +speed_side)) (+double_0))
+				+double_0 (cond ((held? +sc_w) +speed_most) ((held? +sc_s) (neg +speed_side)) (+double_0))))
+			(bind '(asked brake) (if (eql mode :semi) (keep-clear asked) (list asked :nil)))
+			(fly-vel dt asked brake))
 		(:t (setq spin (doubles +double_0 +double_0 +double_0)
 				turn (quat-toward turn (quat-frame (auto-way) (const (doubles +double_0 +double_1 +double_0)))
 					(* +turn_most dt)))
 			(fly-vel dt (const (doubles +double_0 +double_0 +auto_speed)))))
+	(keep-near dt)
 	(setq eye (nums-add eye (nums-scale (fly-way) dt)))
 	(keep-out dt))
 
