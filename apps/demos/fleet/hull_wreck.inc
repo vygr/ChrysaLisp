@@ -23,7 +23,7 @@
 ;the shapes of its leaves by their keys, in the order of their meshes, the
 ;kind of it, how far off a thing is let go of, and how long a piece a
 ;missile flies past
-(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2)
+(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +hull_small +double_3 +turret_ids 100 +turret_out +double_2 +turret_part +double_4)
 
 (defun hull-meshes ()
 	; (hull-meshes) -> (floats ...)
@@ -78,7 +78,7 @@
 	;by (:build)
 
 	;the turrets come off it, each (id up), up the way out from its hull
-	(def this :blocks 0 :turret_ups (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
+	(def this :blocks 0 :turret_ups (list) :opening (list) :turret_mesh (+ mesh (- (length +hull_keys) (length +turret_leaves))))
 
 	(defmethod :aim_small () +hull_small)
 
@@ -126,7 +126,7 @@
 	(defmethod :foot? (d p)
 		; (. hull :foot? d p) -> :t | :nil
 		;does section p of block d, (hull-feet), stand yet
-		(bind '(& & wcells bcells &ignore) (elem-get (get :masses this) d))
+		(enum-bind +mass (elem-get (get :masses this) d) wcells bcells)
 		(defq walls (length wcells))
 		(/= (if (< p walls) (elem-get wcells p) (elem-get bcells (- p walls))) -1))
 
@@ -140,24 +140,75 @@
 		(push (get :turret_ups this) (list id (quat-vec3-rot (second (first places)) +battery_y)))
 		(defq d (length (get :masses this)))
 		(. this :make-tree ms tree)
-		(defq thing (first (third (elem-get (get :masses this) d))))
+		(defq thing (first (elem-get (elem-get (get :masses this) d) +mass_wcells)))
 		(wreck-wake this thing (elem-get (get :recs this) thing) vel spin)
+		this)
+
+	(defmethod :stepping ()
+		; (. hull :stepping) -> hull
+		;the parts of each turret come apart, (:turret_opened), meet all
+		;there is again once none of them is in another
+		(when (nempty? (get :opening this))
+			(defq world (get :world this) mover (. world :mover) moving (get :moving this))
+			(def this :opening (filter (lambda (parts)
+					(defq here (filter (# (find %0 moving)) parts)
+						in (some (lambda (a)
+							(some (lambda ((b &ignore)) (and (/= a b) (find b here)))
+								(. world :within (. world :bound a) (. mover :place a) +type_part :nil (. mover :turned a)))) here))
+					(unless in (each (# (. world :mask %0 +collide_all)) here))
+					in)
+				(get :opening this))))
+		this)
+
+	(defmethod :turret_opened (parts up)
+		; (. hull :turret_opened parts up) -> hull
+		;the parts of a turret just come apart, up the way up it had as it
+		;stood, sent along its own axis as it is now turned: its base, faster
+		;its house, and faster still a gun over it, or two as fast as the
+		;house and out either side of it, all as fast across the axis; and
+		;meeting nothing loose till each is clear of the others, (:stepping),
+		;so none goes through another
+		(defq world (get :world this) mover (. world :mover) recs (get :recs this) lead (first parts)
+			q (. mover :turned lead))
+		(enum-bind +rec (elem-get recs lead) lay)
+		(defq axis (quat-vec3-rot (if lay (quat-mul q (quat-conj (second lay))) q) up)
+			mean (nums-scale (reduce (# (nums-add %0 (. mover :velocity %1))) parts (const (doubles +double_0 +double_0 +double_0))) (/ +double_1 (n2d (length parts))))
+			mean (nums-sub mean (nums-scale axis (nums-dot mean axis)))
+			;which storey each is of, and the guns if two, and the way from the
+			;one to the other
+			storeys (map (# (turret-leaf-storey (elem-get (elem-get (elem-get recs %0) +rec_slot) +slot_name))) parts)
+			guns (filter (# (= (elem-get storeys (find %0 parts)) +storey_guns)) parts) side :nil)
+		(when (= (length guns) 2)
+			(setq side (nums-sub (. mover :place (first guns)) (. mover :place (second guns)))
+				side (nums-scale (vec-norm (nums-sub side (nums-scale axis (nums-dot side axis)))) +turret_part)))
+		(each (lambda (thing storey)
+				(defq rung (if side (min storey +storey_house) storey)
+					want (nums-add mean (nums-scale axis (+ +turret_out (* (n2d rung) +turret_part)))))
+				(and side (= storey +storey_guns)
+					(setq want ((if (= thing (first guns)) nums-add nums-sub) want side)))
+				(. mover :push thing (nums-sub want (. mover :velocity thing)))
+				(. world :mask thing (bit-mask +type_ground +type_whole)))
+			parts storeys)
+		(push (get :opening this) parts)
 		this)
 
 	(defmethod :blast (at &optional far)
 		; (. hull :blast at [far]) -> broke
-		;as the library's; and what of a turret it throws goes out from what
-		;the turret stood on, +turret_out at least, never into it, where it
-		;would be seen no more nor shot
-		(defq broke (.super this :blast at far) ups (get :turret_ups this))
-		(when (nempty? ups)
-			(defq recs (get :recs this) mover (. (get :world this) :mover))
-			(each (lambda (thing)
-					(defq id (elem-get (elem-get recs thing) +rec_id))
-					(when (defq up (some (# (if (= (first %0) id) (second %0))) ups))
-						(defq out (nums-dot (. mover :velocity thing) up))
-						(if (< out +turret_out) (. mover :push thing (nums-scale up (- +turret_out out))))))
-				(get :moving this)))
+		;as the library's; but a turret it opens comes apart so none of it
+		;goes through another, (:turret_opened); and what of a turret it
+		;throws goes out from what the turret stood on, +turret_out at least,
+		;never into it, where it would be seen no more nor shot
+		(defq recs (get :recs this) mover (. (get :world this) :mover)
+			;by their records, as a part may take the number of what it was of
+			was (map (# (elem-get recs %0)) (get :moving this)) broke (.super this :blast at far))
+		(each (lambda ((id up))
+				(defq parts (filter (# (= (elem-get (elem-get recs %0) +rec_id) id)) (get :moving this))
+					opened (filter (# (and (= (elem-get (defq rec (elem-get recs %0)) +rec_rung) +rung_leaf) (not (find rec was)))) parts))
+				(if (nempty? opened) (. this :turret_opened opened up))
+				(when (nempty? parts)
+					(defq out (reduce (# (min %0 (nums-dot (. mover :velocity %1) up))) parts +turret_out))
+					(if (< out +turret_out) (each (# (. mover :push %0 (nums-scale up (- +turret_out out)))) parts))))
+			(get :turret_ups this))
 		broke)
 
 	(defmethod :hull_draws (vals pvals pics files turret_files)

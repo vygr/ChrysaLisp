@@ -73,7 +73,7 @@
 	;the shapes of the leaves of the ships' hulls, hull_wreck.inc
 	(erange hull (length (hull-meshes)))
 	;and their turrets come loose, turret.inc, next after them
-	(erange turret +battery_meshes))
+	(erange turret +turret_size))
 
 ;the frame's sizes, the min and max buttons
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
@@ -602,9 +602,9 @@
 	; (wrecks-blast at reach)
 	;a shot gone off at a place: a turret it hits, (turret-far), knocked off
 	;its host, (turret-loose), and what is there of a ship's hull or of what
-	;is loose blasted, that turret into its three parts, reaching so far; a ship's hull hit from then on, its
-	;skin met no more. What was hit before is asked wherever the shot is,
-	;as its pieces drift off
+	;is loose blasted, that turret into its parts, reaching so far; a
+	;ship's hull hit from then on, its skin met no more. What was hit
+	;before is asked wherever the shot is, as its pieces drift off
 	(turrets-each at reach (lambda (n row b host)
 		(if (< (turret-far (elem-get b +battery_type) (battery-places b host) at) (* reach +turret_share)) (turret-loose n row b (frame-in at (elem-get wreck_frames n))))))
 	(each (lambda (frame hull)
@@ -1691,7 +1691,7 @@
 	(. render :mesh +mesh_corvette (defq corvette_mesh (corvette-mesh :t)) (first +station_files))
 	(each (lambda (verts) (. render :mesh (+ +mesh_hull (!)) verts (first +hull_files))) (hull-meshes))
 	(each (lambda (verts) (. render :mesh (+ +mesh_turret (!)) verts (first +turret_files))) *turret_meshes*)
-	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes *turret_meshes*))
+	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (defq battery_meshes (slice *turret_meshes* 0 +battery_meshes)))
 	(defq solids (section-solids (setq ring_look (section-look))))
 	(setq ring_box (vec-bounds-box (apply (const cat) solids) 3)
 		hulls (Station-hulls part_meshes solids (corvette-mesh :t) (corvette-skin) +stalk_wide (+ +spindle_half +stalk_near)))

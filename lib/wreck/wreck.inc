@@ -111,6 +111,10 @@
 ;mass are kept by, its number times +aim_masses and a section's, or from
 ;+aim_storeys its storeys' and each storey's sections', (wreck-aim-cols)
 (defq +aim_past 32 +aim_skip (n2d 0.01) +aim_flat (/ +double_1 (n2d 1000000000)) +aim_masses 0x100000000 +aim_storeys 0x80000000 +aim_small (n2d 2.5) +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
+	;how many steps till what drifts is looked at again, (wreck-strayed)
+	+stray_every 60
+	;slower than which nothing is, so what drifts never settles
+	+settle_never +double_-1
 	;the most things moving at once, those over puffed to dust, out of the
 	;app's view, (:seen?), then the lowest, then the longest moving, a second
 	;longer as a tenth of a metre lower, so many a step at most, (wreck-thin);
@@ -241,7 +245,7 @@
 	; (wreck-pose mover thing rec) -> (p q)
 	;how a thing is now, from where it stood: its
 	;leaves turned by q, then moved by p, (wreck-place)
-	(defq p (. mover :place thing) q (slice (elem-get (get :spins mover) thing) 3 7))
+	(defq p (. mover :place thing) q (. mover :turned thing))
 	(list (nums-sub p (quat-vec3-rot q (elem-get rec +rec_origin))) q))
 
 (defun wreck-place (src p q)
@@ -618,6 +622,12 @@
 	;was it tipped, and has it not fallen since
 	(and (defq track (elem-get rec +rec_track)) (= (elem-get track +track_tipped) +double_1)))
 
+(defun wreck-weightless? (this)
+	; (wreck-weightless? this) -> :t | :nil
+	;is nothing pulling on it and is there no floor, as in space: what is
+	;loose is not slowed, never comes to rest, and drifts on
+	(nor (get :floor this) (get :pull this) (some (# (/= %0 +double_0)) (get :gravity this))))
+
 (defun wreck-wake (this thing rec vel &optional turn)
 	; (wreck-wake this thing rec vel [turn])
 	;a thing awake and falling, a velocity added to what it has, at rest
@@ -629,7 +639,7 @@
 	(wreck-unrubble this rec)
 	(wreck-unhold this thing rec)
 	(. world :wake thing)
-	(. mover :set thing :accel (get :gravity this) :bounce +bounce :grind +grind :gyre +gyre :drag +drag)
+	(. mover :set thing :accel (get :gravity this) :bounce +bounce :grind +grind :gyre +gyre :drag (if (wreck-weightless? this) +double_0 +drag))
 	(. mover :push thing vel)
 	(. mover :spin thing (ifn turn (const (doubles +double_0 +double_0 +double_0))))
 	(elem-set rec +rec_state :moving)
@@ -737,7 +747,7 @@
 	;burst
 	(defq mover (. (get :world this) :mover) p (cat (. mover :place thing)) v (cat (. mover :velocity thing))
 		dims (elem-get rec +rec_dims) leafy (. this :leafy? (elem-get rec +rec_kind))
-		box (if (within (first rec) +rung_whole) (list dims (slice (elem-get (get :spins mover) thing) 3 7))))
+		box (if (within (first rec) +rung_whole) (list dims (. mover :turned thing))))
 	(wreck-gone this thing rec)
 	(push (get :dusted this) (list p (reduce max dims) v leafy box glass)))
 
@@ -753,6 +763,17 @@
 	;is this a mass whole and loose with no floor to land on, which any
 	;blast opens into its parts, a missile's too, and none makes dust of
 	(and (= (first rec) +rung_mass) (not (elem-get rec +rec_mass)) (not (get :floor this))))
+
+(defun wreck-strayed (this)
+	; (wreck-strayed this)
+	;what drifts, (wreck-weightless?), gone once it is as far any way from
+	;where it stood as (:floor) says a thing falls before it is lost
+	(defq recs (get :recs this) mover (. (get :world this) :mover) far (get :lost_under this))
+	(each (lambda (thing)
+			(defq rec (elem-get recs thing))
+			(enum-bind +rec rec origin lay)
+			(if (> (vec-dist (. mover :place thing) (if lay (first lay) origin)) far) (wreck-gone this thing rec)))
+		(cat (get :moving this))))
 
 (defun wreck-thin (this &optional room)
 	; (wreck-thin this [room])
@@ -1374,7 +1395,7 @@
 	; (wreck-box-near this thing rec at) -> double
 	;how far a place is from a part's box, turned as it lies
 	(defq p (. (get :world this) :mover) c (. p :place thing) half (nums-scale (elem-get rec +rec_dims) +double_1/2)
-		d (nums-max (nums-sub (nums-abs (quat-vec3-rot (quat-conj (slice (elem-get (get :spins p) thing) 3 7)) (nums-sub at c))) half)
+		d (nums-max (nums-sub (nums-abs (quat-vec3-rot (quat-conj (. p :turned thing)) (nums-sub at c))) half)
 			(const (doubles +double_0 +double_0 +double_0))))
 	(vec-length d))
 
@@ -1414,7 +1435,7 @@
 	;made only to be thinned, (wreck-thin); or no more than few, spread
 	;through it, the rest gone, its dust the caller's, (wreck-crushed)
 	(defq world (get :world this) mover (. world :mover) p (cat (. mover :place thing))
-		q (slice (elem-get (get :spins mover) thing) 3 7) v (cat (. mover :velocity thing))
+		q (. mover :turned thing) v (cat (. mover :velocity thing))
 		o (elem-get rec +rec_origin) lay (elem-get rec +rec_lay) id (elem-get rec +rec_id) storey (within (first rec) +rung_whole) slot (elem-get rec +rec_slot)
 		d (if storey (elem-get slot +whole_det) (elem-get slot +slot_det)) det (elem-get (get :details this) d)
 		parts (cond
@@ -1484,7 +1505,7 @@
 	(cond
 		((<= few 0) (wreck-puff this thing rec))
 		(:t (push (get :dusted this) (list (cat (. mover :place thing)) (reduce max dims) (cat (. mover :velocity thing)) :nil
-				(if whole (list dims (slice (elem-get (get :spins mover) thing) 3 7))) :nil))
+				(if whole (list dims (. mover :turned thing))) :nil))
 			(wreck-tree-break this thing rec blast few))))
 
 (defun wreck-puffs-join (this from)
@@ -2468,7 +2489,8 @@
 		;has it a floor, :t as built: :nil, in space, nothing it falls on or
 		;is laid flat on,
 		;said before a building is made live; and how far under its ground,
-		;what (:foot) says, a thing goes before it is lost, +lost as built
+		;what (:foot) says, a thing goes before it is lost, +lost as built,
+		;or with no gravity either, any way from where it stood
 		(def this :floor floor :lost_under lost)
 		this)
 
@@ -2806,6 +2828,8 @@
 			(def this :waves (filter (# (if (elem-get %0 +wave_fresh) (progn (elem-set %0 +wave_fresh :nil) :t) (wreck-wave this %0))) (get :waves this))))
 		;what the app does each step before what moves is moved, (:stepping)
 		(. this :stepping)
+		(defq drifts (wreck-weightless? this))
+		(and drifts (= (% (get :turn this) +stray_every) 0) (wreck-strayed this))
 		(defq moving (get :moving this))
 		(when (nempty? moving)
 			;what pulls each, if more than the wreck's gravity, (:gravity)
@@ -2821,11 +2845,16 @@
 						(max +double_0 (- +double_1 (* +roll_slow dt))) (max +double_0 (- +double_1 (* +roll_turn dt)))
 						(- (get :ground this) (get :lost_under this)) now (elem-get look +gaze_x) (elem-get look +gaze_z) (elem-get look +gaze_far) (. this :steep))
 					;with no floor nothing leans far enough to be turned over
-					(if (get :floor this)
-						(const (doubles +crash_jolt +break_piece +break_section +settle_speed +rest_for +rest_speed +rest_lean +rest_rock
-							+flat_near +topple_thick (cos +topple_from) (cos +prop_from) +topple_rate +topple_most +prop_rate +prop_most))
-						(const (doubles +crash_jolt +break_piece +break_section +settle_speed +rest_for +rest_speed +rest_lean +rest_rock
-							+flat_near +topple_thick +double_-2 +double_-2 +topple_rate +topple_most +prop_rate +prop_most)))
+					(cond
+						((get :floor this)
+							(const (doubles +crash_jolt +break_piece +break_section +settle_speed +rest_for +rest_speed +rest_lean +rest_rock
+								+flat_near +topple_thick (cos +topple_from) (cos +prop_from) +topple_rate +topple_most +prop_rate +prop_most)))
+						;nor with nothing pulling is any slow enough to come to rest
+						(drifts
+							(const (doubles +crash_jolt +break_piece +break_section +settle_never +rest_for +rest_speed +rest_lean +rest_rock
+								+flat_near +topple_thick +double_-2 +double_-2 +topple_rate +topple_most +prop_rate +prop_most)))
+						((const (doubles +crash_jolt +break_piece +break_section +settle_speed +rest_for +rest_speed +rest_lean +rest_rock
+							+flat_near +topple_thick +double_-2 +double_-2 +topple_rate +topple_most +prop_rate +prop_most))))
 						(doubles (elem-get look +gaze_section)) (const (doubles +double_1/2 +double_1 +double_0 +double_0 +double_0))))
 			(def this :turn (inc turn))
 			(while (/= (defq want (wreck-move (get :places mover) (get :vels mover) (get :spins mover) recs moving

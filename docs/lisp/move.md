@@ -35,7 +35,8 @@ then moves, takes a knock and is kept out of what it meets is the Mover's.
 
 *	`(. mover :remove id)`, its id used again; none follows it after.
 
-*	`(. mover :place id)` `(. mover :velocity id)` `(. mover :mass id)`.
+*	`(. mover :place id)` `(. mover :velocity id)` `(. mover :turned id)`
+	`(. mover :mass id)`.
 
 ## Its Numbers
 

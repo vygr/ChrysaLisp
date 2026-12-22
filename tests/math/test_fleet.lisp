@@ -160,20 +160,25 @@
 ;a turret's parts, each a closed solid turned as its normals say; every
 ;type of those same parts, its base, its house and its guns each drawn as
 ;those joined, closed, from its foot to its top, and as a tree of its own
-;those three its leaves, in the box they stand in
+;its base, its house and each gun its leaves, in the box they stand in
 (each (lambda ((key part))
 		(assert-list-eq (cat (str key) ": closed") '(0 0) (mesh-edges part tfl_stride))
 		(assert-eq (cat (str key) ": turned as its normals say") 0 (mesh-misturned part tfl_stride)))
 	*turret_parts*)
 (defq tfl_places (list (list tfl_0 +turned_no) (list (doubles +double_0 +double_3 +double_0) +turned_y) (list (doubles +double_0 +double_5 +double_0) +turned_x)))
-(assert-eq "a mesh a storey of each type" +battery_meshes (length *turret_meshes*))
+(assert-list-eq "a mesh a storey of each type, and a gun of each of two" (list +turret_size +turret_size) (list (length *turret_meshes*) (length +turret_leaves)))
+(defun tfl-loose (type)
+	; (tfl-loose type) -> (rung ...)
+	;what a turret of a type comes apart into, a leaf for its base, its
+	;house and each of its guns
+	(map! (lambda () +rung_leaf) '() 0 (+ 2 (elem-get (elem-get +gun_types type) +gun_type_guns))))
 (times +gun_size
 	(defq type (!) puts (turret-storeys type) tree (turret-tree type tfl_places +double_5 +double_1))
 	(assert-list-eq "each storey as drawn of as many corners as its parts"
 		(map (lambda (storey) (reduce (# (+ %0 (length (second (elem-get *turret_parts* (find (first %1) +turret_keys)))))) storey 0)) puts)
 		(map! (const length) (list *turret_meshes*) (* type +storey_size) (* (inc type) +storey_size)))
 	(assert-eq "a plate over its base and one under it" 2 (length (filter (# (eql (first %0) :table)) (first puts))))
-	(assert-eq "as a tree, three leaves" 3 (/ (length (elem-get (first (third (rest (second tree)))) 5)) 6)))
+	(assert-eq "as a tree, a leaf for its base, its house and each gun" (length (tfl-loose type)) (/ (length (elem-get (first (third (rest (second tree)))) 5)) 6)))
 
 ;a battery's pose is that of its bones, lib/rig/bones.inc: its mount, its
 ;house on it and its guns on their axle
@@ -251,7 +256,7 @@
 (assert-list-eq "nor opened by a knock" (list +rung_mass) (tfl-rungs tfl_hull))
 (. tfl_hull :dusted)
 (. tfl_hull :blast (. tfl_mover :place tfl_thing) +double_2)
-(assert-list-eq "shot, its base, its house and its guns, leaves" (list +rung_leaf +rung_leaf +rung_leaf) (tfl-rungs tfl_hull))
+(assert-list-eq "shot, its base, its house and its guns, leaves" (tfl-loose tfl_type) (tfl-rungs tfl_hull))
 (assert-true "none of them into what it stood on, by a shot from over it" (every (lambda (type)
 		(defq hull (. (Hull-wreck :nil '("" "") 1 1) :build :nil) mover (. (get :world hull) :mover))
 		(. hull :turret_loose 0 type tfl_stood tfl_0 tfl_0)
@@ -259,7 +264,38 @@
 		(tfl-steps hull 60)
 		(every (# (> (second (. mover :velocity %0)) +double_1)) (get :moving hull)))
 	'(0 1 2)))
-(assert-list-eq "and no dust, by a blast as big as a bolt's or a missile's either" '((3 0) (3 0) (3 0))
+;as it stands on its host, shot, its parts come clear of each other, meeting
+;nothing till they have and then all, and two guns go either side of it
+(each (lambda (type)
+		(defq hull (. (Hull-wreck :nil '("" "") 1 1) :build :nil) world (get :world hull) mover (. world :mover) at (const (doubles +double_0 +double_0 +double_0))
+			places (battery-places (battery-new type at +turned_no (tfl-free +lift_least) (tfl-free +lift_least)) (list at +turned_no)))
+		(. hull :turret_loose 0 type places tfl_0 tfl_0)
+		(. hull :blast (doubles +double_3 +double_2 +double_1) +double_9)
+		(defq parts (cat (get :moving hull)) masks (lambda () (map (# (elem-get (elem-get (get :forms world) %0) +form_mask)) parts)))
+		(assert-true "coming apart, meeting nothing loose" (notany (# (bits? %0 +type_part)) (masks)))
+		(tfl-steps hull 120)
+		(assert-true "clear of each other, and meeting all" (and (empty? (get :opening hull)) (every (# (bits? %0 +type_part)) (masks))))
+		(assert-true "each where no other is" (every (lambda (a) (every (lambda (b) (or (= a b) (progn
+			(bind '(alo ahi) (. world :aabb a)) (bind '(blo bhi) (. world :aabb b)) (some (const >=) (cat alo blo) (cat bhi ahi))))) parts)) parts))
+		(when (= (length parts) 4)
+			(defq guns (sort (map! (# (first (. mover :place %0))) (list parts) 2 4) (lambda (a b) (if (< a b) -1 1))) mid (first (. mover :place (second parts))))
+			(assert-true "a gun either side" (< (+ (first guns) +double_3) mid (- (second guns) +double_3)))))
+	'(0 1 2))
+;in space what is shot off drifts on, slowed by nothing, and never goes to
+;dust with no shot, but is gone once it is far off
+(each (lambda (type)
+		(defq hull (. (Hull-wreck :nil '("" "") 1 1) :build :nil) mover (. (get :world hull) :mover))
+		(. hull :turret_loose 0 type tfl_stood tfl_0 tfl_0)
+		(. hull :blast (doubles +double_2 +double_7 +double_0) +double_9)
+		(tfl-steps hull 60)
+		(defq fast (map (# (vec-length (. mover :velocity %0))) (get :moving hull)))
+		(tfl-steps hull 1800)
+		(assert-list-eq "half a minute on, its parts" (tfl-loose type) (tfl-rungs hull))
+		(assert-true "as fast as they went" (every (# (< (abs (- (vec-length (. mover :velocity %0)) %1)) tfl_near)) (get :moving hull) fast))
+		(times 400 (if (nempty? (get :moving hull)) (tfl-steps hull 60)))
+		(assert-true "gone once far off, and no dust" (and (empty? (get :moving hull)) (empty? (. hull :dusted)))))
+	'(0 1 2))
+(assert-list-eq "and no dust, by a blast as big as a bolt's or a missile's either" '((4 0) (4 0) (3 0))
 	(map (lambda (type)
 			(defq hull (. (Hull-wreck :nil '("" "") 1 1) :build :nil))
 			(. hull :turret_loose 0 type tfl_stood tfl_0 tfl_0)
@@ -267,10 +303,10 @@
 			(list (length (tfl-rungs hull)) (length (. hull :dusted))))
 		'(0 1 2)))
 (tfl-steps tfl_hull 120)
-(assert-eq "no more than those, no shot at them" 3 (length (tfl-rungs tfl_hull)))
+(assert-eq "no more than those, no shot at them" (length (tfl-loose tfl_type)) (length (tfl-rungs tfl_hull)))
 (. tfl_hull :dusted)
 (. tfl_hull :blast (. tfl_mover :place (first (get :moving tfl_hull))) +double_1/2)
-(assert-eq "one of them shot, gone" 2 (length (filter (# (nql (elem-get (elem-get (get :recs tfl_hull) %0) +rec_state) :gone)) (get :moving tfl_hull))))
+(assert-eq "one of them shot, gone" (dec (length (tfl-loose tfl_type))) (length (filter (# (nql (elem-get (elem-get (get :recs tfl_hull) %0) +rec_state) :gone)) (get :moving tfl_hull))))
 (assert-true "to dust" (nempty? (. tfl_hull :dusted)))
 (assert-true "and what it stood on stands" (. tfl_hull :foot? (first tfl_foot) (second tfl_foot)))
 (. tfl_hull :blast (first *corvette_block_ats*) +double_9)

@@ -25,6 +25,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././consts/numbers.inc")
+(import "./consts.inc")
 
 ;the step, in VP, lib/physics/lisp.vp
 (ffi (path-to-absolute "./step") move-step)
@@ -136,6 +137,11 @@
 	(defmethod :velocity (id)
 		; (. mover :velocity id) -> doubles
 		(elem-get (get :vels this) id))
+
+	(defmethod :turned (id)
+		; (. mover :turned id) -> doubles
+		;how one that spins is turned now, a quaternion
+		(slice (elem-get (get :spins this) id) +whirl_turn_first +whirl_size))
 
 	(defmethod :mass (id)
 		; (. mover :mass id) -> double

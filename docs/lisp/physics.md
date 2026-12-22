@@ -110,6 +110,9 @@ made each frame beside the sweep.
 
 *	`(. world :scale thing scale)`, a new size, made in place.
 
+*	`(. world :mask thing mask)`, meets the types of another mask from now,
+	as what comes apart from inside another does till it is clear of it.
+
 *	`(. world :follow thing q)`, turned as `q` is from now.
 
 *	`(. world :info thing [info])`, what it carries, set or read.

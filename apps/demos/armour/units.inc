@@ -122,7 +122,7 @@
 		:spin (* b +double_2pi) :hidden :t :y +double_0 :design design :squad squad :world world
 		:thing (defq thing (. world :add :unit (doubles x +double_0 z)
 			(list (doubles +double_0 +double_0 +double_0) :nil (list :sphere (elem-get *unit_wide* design)))
-			:type (if squad +unit_type_squad +unit_type_machine) :mask -1 :mass (elem-get *unit_heavy* design) :rate +unit_shove :bounce +double_0))
+			:type (if squad +unit_type_squad +unit_type_machine) :mask +collide_all :mass (elem-get *unit_heavy* design) :rate +unit_shove :bounce +double_0))
 		:kept (if squad (. world :keep (. world :sense thing :mates +unit_mates +unit_type_squad))))
 
 	(defmethod :eye ()
@@ -249,7 +249,7 @@
 	;in it, as heavy as can be
 	(defq world (Physics (const (doubles (n2d 3072) +double_0 (n2d 3072))) (const (n2d 24)) 1 :t))
 	(def this :world world :walker (. world :add :walker (doubles +double_0 +double_0 +double_0)
-		(list (doubles +double_0 +double_0 +double_0) :nil (list :sphere +walker_wide)) :type +unit_type_walker :mask -1 :mass +double_0))
+		(list (doubles +double_0 +double_0 +double_0) :nil (list :sphere +walker_wide)) :type +unit_type_walker :mask +collide_all :mass +double_0))
 
 	(defmethod :add (kind seed x z yaw &optional design squad)
 		; (. units :add kind seed x z yaw [design squad]) -> unit

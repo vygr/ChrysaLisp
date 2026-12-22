@@ -41,11 +41,23 @@
 	tw_t (. tw :add :crate (tw-at 50 50 50) tw_box :tumble :t :scale +double_2 :type +type_a))
 (. (. tw :mover) :spin tw_t (tw-at 0 0 2))
 (times 20 (. tw :step +tw_dt))
-(defq tw_q (slice (elem-get (get :spins (. tw :mover)) tw_t) 3 7))
+(defq tw_q (. (. tw :mover) :turned tw_t))
 (assert-true "it has turned" (< (first tw_q) (const (n2d 0.99))))
 (assert-true "its box turned as it is, after its fit"
 	(eql (str (. (. tw :collide) :turned (. tw :body tw_t))) (str (quat-mul tw_q (second tw_box)))))
 (assert-true "its bound as big as it is" (eql (str (. tw :bound tw_t)) (str (list :box +double_4 +double_1 +double_1))))
+
+;two in one another: of a mask without each other's type they pass, and
+;of every type again they are parted
+(defq tw (Physics (tw-at 100 100 100) +double_8)
+	tw_in (map (# (. tw :add :rock %0 tw_ball :type +type_a)) (list (tw-at 10 10 10) (tw-at 11 10 10))))
+(defun tw-apart () (vec-dist (. (. tw :mover) :place (first tw_in)) (. (. tw :mover) :place (second tw_in))))
+(each (# (. tw :mask %0 +type_b)) tw_in)
+(times 30 (. tw :step +tw_dt))
+(assert-eq "meeting other types only, left as they were" +double_1 (tw-apart))
+(each (# (. tw :mask %0 +collide_all)) tw_in)
+(times 60 (. tw :step +tw_dt))
+(assert-true "meeting all, parted" (> (tw-apart) (const (n2d 1.9))))
 
 ;looking: the things near, by their numbers; and one gone
 (defq tw_n (. tw :add :rock (tw-at 52 50 50) tw_ball :type +type_a))

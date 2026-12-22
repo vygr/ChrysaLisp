@@ -159,7 +159,7 @@
 	;a tree fallen broken, its trunk and each clump of its crown a piece, or
 	;by a missile's blast dust
 	(defq mover (. (get :world this) :mover) p (cat (. mover :place thing))
-		q (slice (elem-get (get :spins mover) thing) 3 7) v (cat (. mover :velocity thing)))
+		q (. mover :turned thing) v (cat (. mover :velocity thing)))
 	(wreck-gone this thing rec)
 	(if (wreck-pulverise? this blast)
 		(tree-felled-dust this p q (elem-get rec +rec_origin) v (second (elem-get rec +rec_slot)))

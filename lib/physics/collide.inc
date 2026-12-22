@@ -229,7 +229,7 @@
 	(elem-set (get :turns this) id turn)
 	(elem-set (get :extents this) id (collide-extent bound turn))
 	(elem-set (get :types this) id (collide-bits type))
-	(elem-set (get :masks this) id (collide-bits (ifn mask -1)))
+	(elem-set (get :masks this) id (collide-bits (ifn mask +collide_all)))
 	(elem-set (get :sensors this) id sensor)
 	(elem-set (get :stills this) id :nil)
 	(elem-set (get :narrows this) id :nil)
@@ -608,6 +608,12 @@
 		(elem-set (get :everys this) id n)
 		(. this :reflat id))
 
+	(defmethod :mask (id mask)
+		; (. collide :mask id mask) -> collide
+		;a body of another mask from now, the types it meets
+		(elem-set (get :masks this) id (collide-bits mask))
+		(. this :reflat id))
+
 	(defmethod :every_new (n)
 		; (. collide :every_new n) -> collide
 		;bodies added from now tested every n calls
@@ -676,7 +682,7 @@
 		;world and the bounds, collide-within
 		(defq extent (collide-extent region turn))
 		(collide-within (collide-cands this p extent)
-			region turn extent p (collide-bits (ifn mask -1)) sensors
+			region turn extent p (collide-bits (ifn mask +collide_all)) sensors
 			(get :flat_centres this) (get :flat_sizes this) (get :flat_reaches this) (get :flat_ranks this)
 			(get :flat_types this) (get :flat_halfs this) (get :flat_turns this) (get :flat_turned this)
 			(get :wrap this)))
@@ -697,7 +703,7 @@
 		;of it, collide-look; then each against the view, collide-view
 		(defq far_out (if (> far +double_0) far (neg +collide_gone)))
 		(collide-view (collide-cands this (ifn p eye) (ifn half (doubles far_out far_out far_out)))
-			eye (if (nums? sides) sides (apply (const cat) sides)) far (collide-bits (ifn mask -1)) sensors (get :flat_centres this) (get :flat_reaches this) (get :flat_halfs this)
+			eye (if (nums? sides) sides (apply (const cat) sides)) far (collide-bits (ifn mask +collide_all)) sensors (get :flat_centres this) (get :flat_reaches this) (get :flat_halfs this)
 			(get :flat_ranks this) (get :flat_types this) (get :wrap this) things (get :seen this) (get :seen_ways this)))
 
 	(defmethod :ways ()
@@ -741,7 +747,7 @@
 		;collide-look, and their bounds are met in VP, collide-cast; done at
 		;the first piece the best yet is met in, as what is met nearer is
 		;in a piece before it
-		(defq r (ifn r +double_0) mask (collide-bits (ifn mask -1)) piece (* (get :cell this) +collide_cast_cells)
+		(defq r (ifn r +double_0) mask (collide-bits (ifn mask +collide_all)) piece (* (get :cell this) +collide_cast_cells)
 			across (nums-abs way) grow (doubles r r r) best :nil at +double_0
 			ranks (get :flat_ranks this))
 		(while (< at far)

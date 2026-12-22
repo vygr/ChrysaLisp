@@ -370,6 +370,10 @@ So:
 	Chris's point: a macro does what a compiler would, and each use has
 	the best of it. Measure, then make the macro choose.
 
+*	Where a record has no `enums` yet and is read by number, it gets one,
+	where it is made, and those that read it are put on it; the physics'
+	masks have `+collide_all`, every type, for a `-1`.
+
 *	`(first)`, `(second)` and `(third)` give `:nil` past the end of a
 	short list; `(elem-get)` and a short `(bind)` throw. A record built
 	short, its later fields left off, read by name breaks: build each to

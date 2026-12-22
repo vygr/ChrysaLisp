@@ -112,7 +112,7 @@
 	; (physics-body physics thing) -> id
 	;a thing's body in the Collide made, of its shape, so big, as it is
 	;turned, its number kept and what kind it is
-	(bind '(shape scale mask turn follow type every) (elem-get (get :forms physics) thing))
+	(enum-bind +form (elem-get (get :forms physics) thing) shape scale mask turn follow type every)
 	(defq mover (get :mover physics) spin (ifn follow (elem-get (get :spins mover) thing))
 		body (if spin
 			(. (get :collide physics) :add_shape thing (. mover :place thing) shape :scale scale :spin spin :type type :mask mask)
@@ -195,7 +195,7 @@
 		;has it carry, (:info); and any of the
 		;Mover's numbers, :mass :drag :bounce :grind :grip :gyre and the rest,
 		;(. mover :set). Its number, the Mover's body's
-		(defq scale +double_1 drift :nil spin :nil shove :nil turn :nil follow :nil type :nil mask -1 info :nil every :nil sets (list))
+		(defq scale +double_1 drift :nil spin :nil shove :nil turn :nil follow :nil type :nil mask +collide_all info :nil every :nil sets (list))
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
@@ -250,8 +250,8 @@
 		;a thing of another shape from now, its mesh come, or as big as scale,
 		;as it was if not said; its body made again of it, what it senses kept
 		(defq form (elem-get (get :forms this) thing))
-		(elem-set form 0 shape)
-		(if scale (elem-set form 1 scale))
+		(elem-set form +form_shape shape)
+		(if scale (elem-set form +form_scale scale))
 		(if (defq body (elem-get (get :bodies this) thing)) (. (get :collide this) :remove body))
 		(physics-body this thing)
 		this)
@@ -259,19 +259,29 @@
 	(defmethod :follow (thing q)
 		; (. physics :follow thing q) -> physics
 		;a thing turned as a quaternion of the author's is from now, held
-		(elem-set (elem-get (get :forms this) thing) 4 q)
-		(. this :shape thing (first (elem-get (get :forms this) thing))))
+		(defq form (elem-get (get :forms this) thing))
+		(elem-set form +form_follow q)
+		(. this :shape thing (elem-get form +form_shape)))
+
+	(defmethod :mask (thing mask)
+		; (. physics :mask thing mask) -> physics
+		;a thing that meets the types of another mask from now, all of its
+		;bodies: what comes apart from inside another, till it is clear
+		(elem-set (elem-get (get :forms this) thing) +form_mask mask)
+		(defq world (get :collide this))
+		(each (# (unless (. world :sensor? %0) (. world :mask %0 mask))) (. world :bodies thing))
+		this)
 
 	(defmethod :scale (thing scale)
 		; (. physics :scale thing scale) -> physics
 		;a thing so big from now, its shape as it was: its bound made so in
 		;place, a shape about the thing's middle, else its body made again
-		(defq form (elem-get (get :forms this) thing) shape (first form)
+		(defq form (elem-get (get :forms this) thing) shape (elem-get form +form_shape)
 			bound (cond ((sym? (first shape)) shape)
 				((= (nums-dot (first shape) (first shape)) +double_0) (third shape))))
 		(cond
 			(bound
-				(elem-set form 1 scale)
+				(elem-set form +form_scale scale)
 				(. (get :collide this) :reshape (elem-get (get :bodies this) thing)
 					(cat (list (first bound)) (map! (# (* %0 scale)) (list bound) 1 -1))))
 			((. this :shape thing shape scale)))
@@ -288,10 +298,11 @@
 		;which part it was is (:met), for a hit off the thing's middle to
 		;turn it; its parts never meet each other. At the thing's place
 		;till it is placed. Its body's number, to place it by and (:unpart)
-		(defq form (elem-get (get :forms this) thing) world (get :collide this)
+		(enum-bind +form (elem-get (get :forms this) thing) mask type every)
+		(defq world (get :collide this)
 			id (. world :attach thing (cat (. (get :mover this) :place thing)) :nil bound
-				(elem-get form 5) :nil turn :nil (third form)))
-		(if (elem-get form 6) (. world :every id (elem-get form 6)))
+				type :nil turn :nil mask))
+		(if every (. world :every id every))
 		(physics-body-kind this id (elem-get (get :kinds this) thing) thing)
 		(def this :bodied (inc (get :bodied this)))
 		id)
@@ -333,7 +344,7 @@
 		;not said. Its body's number, to (:unsense) it by
 		(defq world (get :collide this)
 			id (. world :attach thing (. (get :mover this) :place thing) :nil (list :sphere reach)
-				(elem-get (elem-get (get :forms this) thing) 5) :t :nil :nil mask))
+				(elem-get (elem-get (get :forms this) thing) +form_type) :t :nil :nil mask))
 		(if every (. world :every id every))
 		(physics-body-kind this id (physics-kind this kind) thing)
 		;a sense is swept as a body is, round a thing of no shape too

@@ -9,9 +9,11 @@
 ;
 ; Its parts joined are three meshes, base, midsection and guns, each closed
 ; all round, as each turns on the one before, ./battery.inc,
-; (turret-meshes). A turret come off what it stood on is a tree of its own,
-; lib/wreck/, those three its leaves, (turret-tree), drawn by the same
-; meshes: whole, then the three, and one of them shot is dust.
+; (turret-meshes); and of two guns each is the one mesh, a gun and its half
+; of the axle, the other the same turned half round. A turret come off what
+; it stood on is a tree of its own, lib/wreck/, its base, its midsection
+; and each of its guns its leaves, (turret-tree): whole, then those, and
+; one of them shot is dust.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/fleet/station.inc")
@@ -19,12 +21,16 @@
 (import "lib/wreck/tree.inc")
 
 ;the types: the main battery, the secondaries and the point defence; and
-;of each its meshes, a storey each, the first of them its number thrice
+;of each its meshes, a storey each, the first of them its number thrice;
+;and with those a gun alone of each type of two, (turret-meshes)
 (enums +gun 0
 	(enum main second point))
 (enums +storey 0
 	(enum base house guns))
 (defq +battery_meshes (* +gun_size +storey_size))
+(enums +turret 0
+	(group standing (erange storey +battery_meshes))
+	(group gun (enum main_gun second_gun)))
 
 ;the guns, off the one line, two sizes: the large, the main battery's,
 ;and the small, the rest's, 1 a main gun's of the sizes below
@@ -138,6 +144,22 @@
 	(map (const first) *turret_parts*))
 (defq +turret_keys `',(turret-keys))
 
+(defun turret-gun (type)
+	; (turret-gun type) -> parts
+	;a gun of a type, as (turret-storeys) has its parts: its only one, its
+	;axle across its yoke; or of two the one to the right, and the axle from
+	;the middle of the turret out to it, as many of them end to end
+	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns)
+	(defq zero (const (doubles +double_0 +double_0 +double_0)) long (* +axle_long gun) half (* long +double_1/2) axles (list)
+		x (if (= guns 1) +double_0 (- (battery-out type) (* +cradle_wide gun +double_1/2))))
+	(cond
+		((= guns 1) (push axles +double_0))
+		(:t (defq a (- (battery-out type) half))
+			(while (> a half) (push axles a) (setq a (- a long)))
+			(push axles half)))
+	(cat (map (# (list :axle (nums-scale +battery_x %0) +turned_no gun)) axles)
+		(map (# (list %0 (nums-scale +battery_x x) +turned_no gun)) '(:cradle :barrel :lens))))
+
 (defun turret-storeys (type)
 	; (turret-storeys type) -> (base house guns)
 	;a type's parts, as they stand each in its storey's frame: the base's
@@ -151,27 +173,21 @@
 		ring (lambda (k)
 			(defq a (/ (* (n2d k) +double_pi) (const +double_8)))
 			(plate :ring (doubles (cos a) +double_0 (sin a) +double_0)))
-		out (battery-out type) line (- out (* +cradle_wide gun +double_1/2))
+		out (battery-out type) one (turret-gun type)
 		;a side of the house and its chamfers, with its arm of a yoke
 		side (lambda (right)
 			(cat (map (# (plate %0 %1)) '(:side :chamfer :chamfer)
 					(if right (const `'(,+turned_no ,+turned_no ,+turned_x)) (const `'(,+turned_z ,+turned_z ,+turned_y))))
 				(if (= guns 1)
 					(list (list :arm (doubles (* (if right +double_1 +double_-1) (- out (* +arm_thick scale +double_1/2))) (* +house_high scale) +double_0) +turned_no scale))
-					'())))
-		barrel (lambda (x) (map (# (list %0 (nums-scale +battery_x x) +turned_no gun)) '(:cradle :barrel :lens)))
-		;the axle, from one gun to the other, as many of them end to end
-		long (* +axle_long gun) stub (- out (* long +double_1/2)) axles (list))
-	(if (= guns 1) (push axles +double_0)
-		(defq x stub)
-		(while (> x (neg stub)) (push axles x) (setq x (- x long)))
-		(push axles (neg stub)))
+					'()))))
 	(list
 		(cat (map! (lambda () (ring (!))) '() 0 8)
 			(list (plate :table +turned_no) (list :table (nums-scale +battery_y (* (- +plate_thick +tub_high +tub_deep) scale)) +turned_no scale)))
 		(cat (side :t) (side :nil) (list (plate :end +turned_no) (plate :end +turned_y) (plate :roof +turned_no) (plate :roof +turned_z)))
-		(cat (map (# (list :axle (nums-scale +battery_x %0) +turned_no gun)) axles)
-			(barrel (if (= guns 2) line +double_0)) (if (= guns 2) (barrel (neg line)) '()))))
+		;two guns the one, and it turned half round
+		(if (= guns 1) one
+			(cat one (map (lambda ((key at turn size)) (list key (quat-vec3-rot +turned_z at) (quat-mul +turned_z turn) size)) one)))))
 
 (defun turret-mesh (storey)
 	; (turret-mesh storey) -> floats
@@ -191,8 +207,10 @@
 
 (defun turret-meshes ()
 	; (turret-meshes) -> (floats ...)
-	;each type's base, house and guns, in turn, as they are drawn whole
-	(apply (const cat) (map! (lambda () (map (const turret-mesh) (turret-storeys (!)))) '() 0 +gun_size)))
+	;each type's base, house and guns, in turn, as they are drawn whole,
+	;then one gun of each of the types that have two
+	(cat (apply (const cat) (map! (lambda () (map (const turret-mesh) (turret-storeys (!)))) '() 0 +gun_size))
+		(list (turret-mesh (turret-gun +gun_main)) (turret-mesh (turret-gun +gun_second)))))
 
 (defun turret-mesh-corners (mesh)
 	; (turret-mesh-corners mesh) -> doubles
@@ -201,26 +219,48 @@
 
 ;the meshes, made the once, their corners, and their keys as leaves
 (defq *turret_meshes* (turret-meshes) *turret_mesh_corners* (map (const turret-mesh-corners) *turret_meshes*)
-	+turret_leaves ''(:main_base :main_house :main_guns :second_base :second_house :second_guns :point_base :point_house :point_guns))
+	;how many walls, some of them none, a turret's one storey has as a tree
+	+turret_walls 4
+	+turret_leaves ''(:main_base :main_house :main_guns :second_base :second_house :second_guns :point_base :point_house :point_guns :main_gun :second_gun))
+
+(defun turret-leaf-storey (key)
+	; (turret-leaf-storey key) -> num
+	;which storey a leaf of a turret is of, +storey, by its key: a gun
+	;alone of its guns
+	(defq k (find key +turret_leaves))
+	(if (within k +turret_gun) +storey_guns (% k +storey_size)))
+
+(defun turret-leaves (type)
+	; (turret-leaves type) -> (num ...)
+	;the leaves a turret of a type is of, +turret: its base, its house and
+	;each of its guns, its only one's all of its guns, or one shape twice
+	(defq from (* type +storey_size) gun (+ +turret_gun_first type))
+	(cat (list (+ from +storey_base) (+ from +storey_house))
+		(if (within gun +turret_gun) (list gun gun) (list (+ from +storey_guns)))))
 
 (defun turret-tree (type places id kind)
 	; (turret-tree type places id kind) -> (masses tree)
-	;a turret as a tree of its own, a mass of one storey, three of its walls
-	;its base, its house and its guns, each one leaf where its place has it,
-	;(at turn), numbered id
-	(defq zero (const (doubles +double_0 +double_0 +double_0)) size (const (doubles +double_1 +double_1 +double_1)) from (* type +storey_size)
+	;a turret as a tree of its own, a mass of one storey, its walls its
+	;base, its house and each of its guns, each one leaf where its place has
+	;it, (at turn), the second gun the first turned half round, numbered id
+	(defq zero (const (doubles +double_0 +double_0 +double_0)) size (const (doubles +double_1 +double_1 +double_1)) shapes (turret-leaves type)
 		none (lambda (name) (list name '() 0 zero zero '() '() '()))
-		secs (map (lambda ((at turn))
-				(defq k (+ from (!)) key (elem-get +turret_leaves k))
+		secs (map (lambda (k (at turn))
+				(defq key (elem-get +turret_leaves k))
 				(bind '(lo hi) (vec-bounds-box (quat-vec3-rot turn (elem-get *turret_mesh_corners* k)) 3))
 				(defq lo (nums-add lo at) hi (nums-add hi at))
 				(list :wall '() 0 lo hi
 					(list (list key '() 0 lo hi '() '() (list key (wreck-inst at turn size +double_0 id at +double_0 +double_0 +double_0 +double_0))))
 					'() (list (nums -1 -1 -1 -1 -1 -1))))
-			places)
-		lo (reduce (const nums-min) (map (# (elem-get %0 +built_lo)) secs)) hi (reduce (const nums-max) (map (# (elem-get %0 +built_hi)) secs)))
-	(bind '(keys names flat snames) (wreck-tree (list (list :mass '() 0 :nil :nil (list (list :storey '() 0 :nil :nil (cat secs (list (none :wall) (none :floor)))))))
-		(list (list 1 4 (list (list zero zero (doubles +double_0 +double_0))) 1 1))))
+			shapes
+			;a second gun the first's, turned half round
+			(if (= (length shapes) (length places)) places
+				(cat places (list (list (first (last places)) (quat-mul (second (last places)) +turned_z))))))
+		;as many walls as there are round the storey
+		stood secs secs (cat secs (map! (lambda () (none :wall)) '() (length secs) +turret_walls))
+		lo (reduce (const nums-min) (map (# (elem-get %0 +built_lo)) stood)) hi (reduce (const nums-max) (map (# (elem-get %0 +built_hi)) stood)))
+	(bind '(keys names flat snames) (wreck-tree (list (list :mass '() 0 :nil :nil (list (list :storey '() 0 :nil :nil (cat secs (list (none :floor)))))))
+		(list (list 1 +turret_walls (list (list zero zero (doubles +double_0 +double_0))) 1 1))))
 	(push (first flat) (floats))
 	(list (list (list (first lo) (third lo) (first hi) (third hi) (second lo) (second hi) kind id)) (list keys names '() flat snames)))
 

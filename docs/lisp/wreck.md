@@ -130,9 +130,11 @@ of a floor drawn as boxes.
 	propped as it slows, what falls together lands on no ground, and no
 	shard lands. A whole that is loose lands on nothing, so it drifts till a
 	blast opens it, and a section of one leaf in it is that leaf at once. It
-	is said before a building is made live. And how far
-	under its ground, what `(:foot)` says, a thing goes
-	before it is lost, `+lost`, 60 m, as built. Where the ground is, if
+	is said before a building is made live. And how far under its ground,
+	what `(:foot)` says, a thing goes before it is lost, `+lost`, 60 m, as
+	built. With no gravity either, `(:gravity)` nothing and no pull, all that
+	is loose drifts on, slowed by nothing, never comes to rest, and is lost
+	once it is that far any way from where it stood. Where the ground is, if
 	any, is the app's `:height`, `:foot` and `:land`, as ever.
 
 A thing its class needs to be made with is made before the class: Armour's

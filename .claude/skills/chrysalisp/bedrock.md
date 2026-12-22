@@ -140,6 +140,32 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	`"abcXYdef"`, an insert; `(nums 0 2 0 0 4 6)` with `{}` deletes,
 	`"abef"`; `(splice {abc} {xyz} (nums 0 3 3 0))` is `"abczyx"`.
 
+## Things get names, macros do the work
+
+*	**No bare number stands for a thing.** A record's fields, a set of
+	kinds and a set of flags each have an `(enums)` or a `(bits)`, made
+	where the record is, `lib/class/struct.inc`, and all that touch it go
+	by the names. The macros then write the best code there is for each
+	use, and a field added or moved moves everywhere:
+
+	```lisp
+	(import "lib/class/struct.inc")
+	(enums +rec 0 (enum rung slot at turn))
+	(enums +rung 0 (group small (enum leaf wall floor)) (group whole (enum mass)))
+	(bits +kind 0 (bit part ground whole))
+	(defq rec (list +rung_wall "a" 7 8) mask (bit-mask +kind_ground +kind_whole))
+	(enum-bind +rec rec rung at)		;rung 1, at 7
+	(elem-set rec +rec_turn 9)
+	(within rung +rung_small)			;:t
+	(bits? mask +kind_part)				;:nil
+	```
+
+	So never `(elem-get rec 5)`, `(slice spin 3 7)`, `(<= 0 rung 2)`, a
+	mask of `2` or `-1`, a `4` that is how many walls. `+name_size`, and a
+	group's `_first` and `_last`, are the counts and ends. Read your own
+	added lines for one before they are run. The costs and the traps:
+	`lisp-disciplines.md`.
+
 ## Names and scope
 
 *	**Scope is dynamic.** A function runs in its caller's environment and
