@@ -2291,7 +2291,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r9, :r13-:r14, :d0-:d13
+	;:r1-:r10, :r13-:r14, :d0-:d12
 	;info
 	;(view-box? sides eye lo hi) -> :t | :nil
 	;is any of a box from lo to hi seen, not all of it out past any of the
@@ -2350,7 +2350,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r6, :r13-:r14, :d0-:d15
+	;:r1-:r6, :r10, :r13-:r14, :d0-:d14
 	;info
 	;(sun-box? lens lo hi) -> :t | :nil
 	;is any of a box from lo to hi in a view all one way, a mat4 whose last

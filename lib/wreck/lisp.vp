@@ -41,7 +41,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r14, :d0-:d15
+	;:r1-:r12, :r14, :d0-:d15
 	;info
 	;(wreck-carry places spins recs things from order jolts) -> at
 	;the leaves of things, a list, from one of them on, each placed as it
@@ -245,7 +245,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r14
+	;:r1-:r11, :r14, :d0-:d15
 	;info
 	;(wreck-drawn runs shown buf) -> floats
 	;the instances of a key of a mass as it stands: of buf, all of them,
@@ -394,7 +394,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r14
+	;:r1-:r10, :r13-:r14, :d0-:d15
 	;info
 	;(wreck-spread-ring cells at under under_at perim most) -> nums
 	;of each of the perim cells of a ring of walls, those of cells from at,
@@ -509,7 +509,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r14
+	;:r1-:r14, :d0-:d15
 	;info
 	;(wreck-spread-floor cells at ring walled ni nj most) -> nums
 	;of each of the ni by nj bay squares of a floor, those of cells from
@@ -720,7 +720,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r14
+	;:r1-:r10, :r13-:r14, :d0-:d15
 	;info
 	;(wreck-unheld cells at reach most) -> (k ...)
 	;which of the cells from at, one of each of reach, stand, not -1, and
@@ -840,7 +840,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r14, :d0-:d15
+	;:r1-:r12, :r14, :d0-:d15
 	;info
 	;(wreck-move places vels spins recs things going rested broke turn crash_at state nums) -> want
 	;each of things, a list, after a step of the Mover whose places vels
