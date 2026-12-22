@@ -3,7 +3,7 @@
 ; be met, by a shot or by you: each part a hull baked of the mesh it is
 ; drawn by, lib/physics/hull.inc, so what is seen is what is hit. All of
 ; it in the station's frame, its axis z, in two worlds: what is held
-; still, the solar wings of it moved as the sun does, and what turns with
+; still, the solar wings of it moved as the sun does, (:moved), and what turns with
 ; the ring, as it is with the ring not turned, asked of a place turned
 ; back as far, so nothing in it ever moves.
 ;
@@ -90,7 +90,7 @@
 	;design's sections' solids, (vessel-solids), its place, (at turn), and
 	;does it turn with the ring, and the stalk so wide, from the spindle's
 	;top so long down
-	(defq still (Hulls +hulls_cell) turning (Hulls +hulls_cell) gone (Hulls +hulls_cell) sections (list) wings (list) skins (list) made (list)
+	(defq still (Hulls +hulls_cell) turning (Hulls +hulls_cell) gone (Hulls +hulls_cell) sections (list) skins (list) made (list)
 		hulls (map (# (Hull (mesh-solids %0 +hulls_vert) +hulls_deep)) meshes)
 		section (Hull solids +hulls_full)
 		stalk (nums-convert (bolt-verts 6) (doubles)) round (* wide +double_1/2)
@@ -101,8 +101,7 @@
 		walls (list) walls_turning (list))
 	(each (lambda ((mesh model))
 			(defq turns (= mesh +part_hub) world (if turns turning still) id (. world :put (elem-get hulls mesh) model))
-			(if (= mesh +part_solar) (push wings id)
-				(push (if turns walls_turning walls) (list (elem-get shapes mesh) (. world :frame id)))))
+			(push (if turns walls_turning walls) (list (elem-get shapes mesh) (. world :frame id))))
 		(station-parts +hulls_frame +double_0))
 	(times +ring_sections
 		(defq model (station-turned +hulls_frame (* +double_2pi (/ (n2d (!)) (n2d +ring_sections)))))
@@ -122,14 +121,14 @@
 	(push walls (list (list (list (nums-scale +station_z (neg +hulls_stalk)) :nil (list :box round round +hulls_stalk)))
 		(list (nums-scale +station_z +spindle_half) (quat-unity))))
 	(def this :walls walls :walls_turning walls_turning
-		:section_shapes (. section :shapes) :still still :turning turning :gone gone :section section :sections sections :wings wings :skins skins)
+		:section_shapes (. section :shapes) :still still :turning turning :gone gone :section section :sections sections :skins skins)
 
 	(defmethod :walls (frame turns)
 		; (. hulls :walls frame turns) -> ((shape (at turn)) ...)
 		;all that is always there of the station, if not turns, or of what
 		;turns with the ring, as walls,
 		;(. world :fix), in a frame that is in the station's, or in the
-		;ring's not turned; but its solar wings, which move
+		;ring's not turned
 		(walls-in frame (get (if turns :walls_turning :walls) this)))
 
 	(defmethod :ship_walls (n k frame)
@@ -148,10 +147,15 @@
 				(quat-axis-angle +station_z (* +double_2pi (/ (n2d k) (n2d +ring_sections))))))))
 			'()))
 
-	(defmethod :sun (way)
-		; (. hulls :sun way) -> hulls
-		;the solar wings turned to the sun, its way in the station's frame
-		(each (# (. (get :still this) :place %0 (station-wing +hulls_frame (* +double_pi (n2d (!))) way))) (get :wings this))
+	(defmethod :moved (n place)
+		; (. hulls :moved n place) -> hulls
+		;vessel n where it is now, (at turn), in the station's frame
+		(defq frame (vessel-frame place) model (frame-model frame))
+		(each (lambda (skin)
+				(elem-set skin +skin_frame frame)
+				(elem-set skin +skin_model model)
+				(if (first skin) (. (get :still this) :place (first skin) model)))
+			(elem-get (get :skins this) n))
 		this)
 
 	(defmethod :hit (k)

@@ -34,9 +34,10 @@
 ;furnishes it, :nil bare, (fit-rooms) of ./fittings.inc, (fit j i col ni nj
 ;lo hi id) the leaves stood on a bay of deck, (strip lo hi id) the light
 ;under one, and (deck lo hi id) a bay of deck as one leaf with its light,
-;else panels
+;else panels; and what makes its storeys, (make block x0 id), if it is no
+;building, (block-make-of)
 (enums +block 0
-	(enum ni nj floors wide deep cut long thick plate tops walls collar more sides wall_cuts hull_cuts fit strip deck))
+	(enum ni nj floors wide deep cut long thick plate tops walls collar more sides wall_cuts hull_cuts fit strip deck make))
 
 ;module
 (env-push)
@@ -229,7 +230,15 @@
 	(defq high (* +double_2 deep) cut (/ (* +double_2 wide) (n2d nj)) tops (cat (list thick) decks (list (- high cut) high))
 		ends (cat (list +double_0 cut) decks (list (- high cut) high)))
 	(list ni nj (length tops) wide deep cut long thick plate tops (map (const list) (most ends) (rest ends))
-		collar more sides wall_cuts hull_cuts fit strip deck))
+		collar more sides wall_cuts hull_cuts fit strip deck :nil))
+
+(defun block-make-of (make ni nj wide deep long thick)
+	; (block-make-of make ni nj wide deep long thick) -> block
+	;a block of one storey and of no decks, its bays' leaves and those of
+	;the walls round them what (make block x0 id) says, a flat thing, a
+	;floor so thick
+	(list ni nj 1 wide deep (* thick +double_1/20) long thick thick (list thick) (list (list +double_0 (* deep +double_2)))
+		+double_0 +double_0 +kind_hull :nil :nil :nil :nil :nil make))
 
 (defun block-long (block)
 	; (block-long block) -> double
@@ -244,8 +253,9 @@
 (defun block-storeys (block x0 id)
 	; (block-storeys block x0 id) -> (node ...)
 	;a block's storeys, from x0 along, of the number id
-	(defq x1 (+ x0 (elem-get block +block_long)))
-	(map! (# (list :storey '() 0 :nil :nil (cat (block-walls block (!) x0 x1 id) (block-bays block (!) x0 id)))) '() 0 (elem-get block +block_floors)))
+	(defq x1 (+ x0 (elem-get block +block_long)) make (elem-get block +block_make))
+	(if make (make block x0 id)
+		(map! (# (list :storey '() 0 :nil :nil (cat (block-walls block (!) x0 x1 id) (block-bays block (!) x0 id)))) '() 0 (elem-get block +block_floors))))
 
 (defun block-cuts (block x0)
 	; (block-cuts block x0) -> cuts
@@ -276,5 +286,5 @@
 	insts)
 
 ;module
-(export-symbols '(+block_key block-leaf block-plate block-long block-box block-leaf-mesh block-make block-storeys block-cuts block-seen))
+(export-symbols '(+block_key block-leaf block-node block-plate block-long block-box block-leaf-mesh block-make block-make-of block-storeys block-cuts block-seen))
 (env-pop)

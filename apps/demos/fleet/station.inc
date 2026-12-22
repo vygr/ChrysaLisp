@@ -33,7 +33,7 @@
 (enums +station_vert +solid_vert_size
 	(enum along d kind))
 (enums +part 0
-	(enum spindle hub port clamp solar))
+	(enum spindle hub port clamp))
 (defq +armed_every 3)
 
 ;the kinds of face, as the station's pixel shader knows them: plain hull,
@@ -224,16 +224,6 @@
 	(station-clamp-into s +station_x)
 	(station-solid s))
 
-(defun station-solar ()
-	; (station-solar) -> floats
-	;a solar wing, out along x over the ring, its mast from the spindle
-	(defq s (solid-make) at (nums-scale +station_z +solar_up))
-	(member-box s (nums-add at (nums-scale +station_x (- +spindle_radius +double_2))) (nums-add at (nums-scale +station_x +solar_from))
-		+mast_wide +mast_wide +station_z +kind_hull (const station-marks))
-	(member-box s (nums-add at (nums-scale +station_x +solar_from)) (nums-add at (nums-scale +station_x +solar_to))
-		+solar_wide +solar_thin +station_z +kind_solar (const station-marks))
-	(station-solid s))
-
 (defun station-turned (frame a &optional out)
 	; (station-turned frame a [out]) -> mat4
 	;the station's frame, (x y z) the ways of its axes in the world, turned
@@ -254,29 +244,14 @@
 	(defq along (- (* y (cos a)) (* x (sin a))) far (sqrt (+ (* along along) (* z z))))
 	(if (< far (const (n2d 0.001))) (list +double_1 +double_0) (list (/ z far) (/ (neg along) far))))
 
-(defun station-wing (frame a sun)
-	; (station-wing frame a sun) -> mat4
-	;a solar wing's model: turned a about the station's axis and about its
-	;mast, (station-wing-turn), sun the sun's way in the world
-	(bind '(x y z) frame)
-	(bind '(c s) (station-wing-turn (doubles (nums-dot sun x) (nums-dot sun y) (nums-dot sun z)) a))
-	(defq ca (cos a) sa (sin a) tx (nums-add (nums-scale x ca) (nums-scale y sa))
-		ty (nums-sub (nums-scale y ca) (nums-scale x sa)))
-	(mat4x4-axes tx (nums-add (nums-scale ty c) (nums-scale z s)) (nums-sub (nums-scale z c) (nums-scale ty s))
-		(nums-scale (nums-add (nums-scale z (- +double_1 c)) (nums-scale ty s)) +solar_up)))
-
-(defun station-parts (frame seconds &optional sun)
-	; (station-parts frame seconds [sun]) -> ((mesh model) ...)
+(defun station-parts (frame seconds)
+	; (station-parts frame seconds) -> ((mesh model) ...)
 	;every part as it stands at a time, its mesh's number of
 	;(station-meshes) and its model: the hub turned as far as the time has
-	;turned it, the solar wings to the sun's way in the world if given, the
-	;rest fixed
+	;turned it, the rest fixed
 	(defq turn (* seconds +ring_turn) out (list (list +part_spindle (station-turned frame +double_0)) (list +part_hub (station-turned frame turn))))
 	(push out (list +part_port (station-turned frame +double_0)))
 	;the clamps between the solar wings
 	(times +clamps
 		(push out (list +part_clamp (station-turned frame (* +double_2pi (/ (+ (n2d (!)) +double_1/2) (n2d +clamps)))))))
-	(times 2
-		(defq a (* +double_pi (n2d (!))))
-		(push out (list +part_solar (if sun (station-wing frame a sun) (station-turned frame a)))))
 	out)

@@ -50,8 +50,8 @@
 (defun station-meshes ()
 	; (station-meshes) -> (floats ...)
 	;the parts' meshes, in the order (station-parts) numbers them: the
-	;spindle, the hub, the docking port, a clamp of it and a solar wing
-	(list (station-spindle) (station-hub) (station-port) (station-clamp) (station-solar)))
+	;spindle, the hub, the docking port and a clamp of it
+	(list (station-spindle) (station-hub) (station-port) (station-clamp)))
 
 (defun docks-host ()
 	; (docks-host) -> host

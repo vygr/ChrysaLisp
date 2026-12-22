@@ -273,15 +273,14 @@
 	;the order of vessels, :nil till it is hit but for the ships', the docks'
 	;of its turrets alone, their meshes numbered from +hull_ids on; the
 	;frame of each as it stands now, (at turn), and of its host,
-	;(guns-step), and as it stands in the station's frame, the ring not
-	;turned; and of each design whose vessels are all alike one of it that
+	;(guns-step); and of each design whose vessels are all alike one of it that
 	;is never hit, drawn for each of them that is not, (moulds-new), its
 	;tree and its wreck
 	+hull_files ''("apps/demos/fleet/block_vertex.shader" "apps/demos/fleet/station_lit.shader")
 	+hull_sun_files ''("apps/demos/fleet/block_sun.shader" "lib/gpu/shaders/sun_depth.shader")
 	+turret_files ''("apps/demos/fleet/turret_vertex.shader" "apps/demos/fleet/station_lit.shader")
 	+turret_sun_files ''("apps/demos/fleet/turret_sun.shader" "lib/gpu/shaders/sun_depth.shader")
-	wrecks (list) +hull_ids 100000000 wreck_frames (list) host_places (list) wreck_stands (list) moulds (list)
+	wrecks (list) +hull_ids 100000000 wreck_frames (list) host_places (list) moulds (list)
 	;those hit, by their numbers, and how far their pieces are still shot
 	;at; and of each vessel its sections hit, their hulls met no more
 	wrecks_hit (list) +wrecks_far (n2d 800) sections_open (list)
@@ -338,13 +337,14 @@
 	;it and back; where each ship of the fleet is and how it is turned,
 	;fleet_at, corvettes all, their designs of *designs*; the
 	;host of *hosts* and the design of every vessel, the ships, then the
-	;station's docks and its spokes, every +armed_every armed; and all of it as what may be met, baked
+	;station's docks, its spokes, every +armed_every armed, and its solar
+	;wings; and all of it as what may be met, baked
 	;of its meshes, ./hulls.inc
 	station_frame (list (defq _ (vec-norm (vec-cross-3d (nums-scale planet_way +double_-1) sun_axis)))
 		(vec-cross-3d (nums-scale planet_way +double_-1) _) (nums-scale planet_way +double_-1))
 	station_turn (apply (const quat-axes-turn) station_frame) station_back (quat-conj station_turn)
 	fleet_at (corvette-berths station_frame) fleet_ships (map (const (lambda (&ignore) +ship_corvette)) fleet_at)
-	vessels (cat fleet_ships (list +ship_docks) (map! (# (if (= (% (!) +armed_every) 0) +ship_spoke +ship_bare)) '() 0 +ring_sections))
+	vessels (cat fleet_ships (list +ship_docks) (map! (# (if (= (% (!) +armed_every) 0) +ship_spoke +ship_bare)) '() 0 +ring_sections) (list +ship_solar +ship_solar))
 	hulls :nil
 	;the planet of the seed: how far its middle is, in its radii, its pole,
 	;and how far round it is turned at the start; the time, 0 to 1 round,
@@ -575,16 +575,24 @@
 			(defq k (% (n2i (floor (/ x +section_long))) +ring_sections))
 			(ring-open k))))
 
+(defun solar-places (frame)
+	; (solar-places frame) -> ((at turn) (at turn))
+	;the solar wings, (vessel-places), the sun where it is now
+	(defq sun (if (eql frame +hulls_frame) (quat-vec3-rot station_back sun_way) sun_way))
+	(list (solar-place frame 0 sun) (solar-place frame 1 sun)))
+
 (defun vessel-places (frame turn)
 	; (vessel-places frame turn) -> ((at turn) ...)
 	;where each of vessels is and how it is turned, its frame's start and
 	;turn, in the station's frame (x y z) and its ring turned so far: each
 	;ship's, (corvette-berths), the station's for its docks, and each
-	;spoke's, turned with the ring, (spoke-place)
+	;spoke's, turned with the ring, (spoke-place), and each solar wing's,
+	;turned to the sun, (solar-place)
 	(bind '(& y z) frame)
 	(cat (corvette-berths frame)
 		(list (list (const (doubles +double_0 +double_0 +double_0)) (quat-frame (nums-scale z +double_-1) y)))
-		(map! (# (spoke-place frame (+ turn (spoke-angle (!))))) '() 0 +ring_sections)))
+		(map! (# (spoke-place frame (+ turn (spoke-angle (!))))) '() 0 +ring_sections)
+		(solar-places frame)))
 
 (defun vessel-frames (places)
 	; (vessel-frames places) -> ((at turn) ...)
@@ -597,6 +605,12 @@
 	;does vessel n turn with the ring
 	(defq design (elem-get *designs* (elem-get vessels n)))
 	(if design (elem-get design +design_turns)))
+
+(defun vessel-moves? (n)
+	; (vessel-moves? n) -> :t | :nil
+	;does vessel n move, as the solar wings do
+	(defq design (elem-get *designs* (elem-get vessels n)))
+	(if design (elem-get design +design_moves)))
 
 (defun skin-key (n k)
 	; (skin-key n k) -> key
@@ -648,7 +662,6 @@
 	;its host, the last ones' meshes let go of
 	(each (# (if %0 (. %0 :unmesh))) wrecks)
 	(setq wrecks_hit (list) spokes_broken (list) feet_gone (list) sections_open (map (lambda (&ignore) (list)) vessels) turrets_off (map (lambda (&ignore) (list)) vessels)
-		wreck_stands (vessel-frames (vessel-places +hulls_frame +double_0))
 		hosts_reach (map (lambda (host)
 			(+ +turret_reach (reduce (const max) (map (# (vec-length (first (battery-mount %0)))) (elem-get (elem-get *hosts* host) +host_guns)) +double_0))) vessels))
 	(setq wrecks (map (lambda (&ignore)
@@ -672,11 +685,11 @@
 			(defq mould (elem-get moulds (elem-get vessels n)))
 			(elem-set wrecks n (wreck-new n (elem-get vessels n) (if mould (vessel-copy (first mould))))))
 		(push wrecks_hit n)
-		(defq wreck (elem-get wrecks n) turns (vessel-turns? n) frame (elem-get wreck_stands n))
+		(defq wreck (elem-get wrecks n) turns (vessel-turns? n) frame (elem-get (vessel-frames (vessel-places +hulls_frame +double_0)) n))
 		(. wreck :walls :station (. hulls :walls frame turns))
 		(times (length vessels)
 			(defq m (!))
-			(and (/= m n) (eql (vessel-turns? m) turns)
+			(and (/= m n) (eql (vessel-turns? m) turns) (not (vessel-moves? m))
 				(times (length (elem-get (get :skins hulls) m)) (. wreck :walls (skin-key m (!)) (. hulls :ship_walls m (!) frame)))))
 		(when turns
 			(each (# (defq k (% (+ (- n (find +ship_spoke vessels)) +ring_sections %0) +ring_sections))
@@ -1269,7 +1282,7 @@
 	;the time as it is, so many seconds on from where it started, and the
 	;way to the sun of it
 	(setq sun_way (quat-vec3-rot (quat-axis-angle sun_axis (* +double_2pi (. day :tick seconds))) sun_at))
-	(if hulls (. hulls :sun (quat-vec3-rot station_back sun_way))))
+	(if hulls (each (# (. hulls :moved (+ (- (length vessels) 2) (!)) %0)) (solar-places +hulls_frame))))
 
 (defun planet-face-vals ()
 	; (planet-face-vals) -> ((name val) ...)
@@ -1562,7 +1575,7 @@
 		close_lens (sun-lens (nums-add eye (nums-scale forward (* +close_size +close_ahead))) sun_way
 			+close_size +close_deep +close_texels)
 		;and each ship's, its own, and what throws shade into them
-		ship_lenses (ship-lenses) parts (station-parts station_frame seconds sun_way) insts (station-insts)
+		ship_lenses (ship-lenses) parts (station-parts station_frame seconds) insts (station-insts)
 		casters (if gpu (sun-casters parts))
 		;the sight where the pointer is, when you aim, a way one long ahead
 		sight (and (nql mode :auto) stick

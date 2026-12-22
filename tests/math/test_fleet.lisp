@@ -20,15 +20,15 @@
 (each (lambda (name mesh)
 		(assert-eq (cat name ": whole triangles") 0 (% (length mesh) (* 3 tfl_stride)))
 		(assert-eq (cat name ": every triangle turned as its normal says") 0 (mesh-misturned (nums-convert mesh (doubles)) tfl_stride)))
-	'("spindle" "hub" "port" "clamp" "solar wing") (station-meshes))
+	'("spindle" "hub" "port" "clamp") (station-meshes))
 
 ;the station's parts
 (defq tfl_parts (map (const first) (station-parts tfl_frame +double_1)))
 (defun tfl-count (part)
 	; (tfl-count part) -> num
 	(length (filter (# (= %0 part)) tfl_parts)))
-(assert-list-eq "one spindle, hub and port, two wings, a clamp a berth" (list 1 1 1 2 +clamps)
-	(map tfl-count (list +part_spindle +part_hub +part_port +part_solar +part_clamp)))
+(assert-list-eq "one spindle, hub and port, a clamp a berth" (list 1 1 1 +clamps)
+	(map tfl-count (list +part_spindle +part_hub +part_port +part_clamp)))
 
 ;how thick a blast door is, half how deep the corvette's forward hull, and
 ;how far a missile's blast reaches and twice that, metres; and how many
@@ -360,6 +360,31 @@
 (tfl-steps tfl_still 60)
 (assert-list-eq "a shot reaches the section it is at" (list +corvette_fore) tfl_reached)
 (assert-true "and takes parts of that one alone" (every (# (if (find (!) tfl_reached) (< %1 %0) (= %0 %1))) tfl_was (tfl-standing tfl_still)))
+;a solar wing: its mast held by the spindle, each array by the one before
+;it, all four faced to the sun; an array cut from the one inside it goes
+;with those outside it, whole; and a bolt breaks a few panels, no more
+(defq tfl_wing_design (elem-get *designs* +ship_solar) tfl_wing_tree (vessel-tree (solar-sections 0))
+	tfl_wing (lambda () (. (. (Hull-wreck :nil '("" "") 1000 0) :shots +double_9) :build (vessel-copy tfl_wing_tree) :nil (elem-get tfl_wing_design +design_held)))
+	tfl_array_at (lambda (n) (+ +solar_from (* (n2d n) (/ (- +solar_to +solar_from) (const (n2d +arrays)))))))
+(assert-list-eq "a wing's mast alone held from outside it" '(:t :nil :nil :nil :nil)
+	(map (const nempty?) (vessel-held tfl_wing_tree (first (elem-get tfl_wing_design +design_held)))))
+(each (lambda (sun)
+		(times 2
+			(bind '(at turn) (vessel-frame (solar-place tfl_frame (!) sun)))
+			(bind '(out face &ignore) (quat-axes turn))
+			(defq to (vec-norm (nums-sub sun (nums-scale out (nums-dot sun out)))))
+			(assert-true "its cells to the sun, as near as its mast lets it" (< (vec-dist to face) tfl_near))))
+	(map (# (vec-norm %0)) (list (doubles +double_1 +double_2 +double_3) (doubles +double_0 +double_-1 +double_1/10) (doubles +double_2 +double_1 +double_-3))))
+(defq tfl_shot (tfl_wing) tfl_wing_was (tfl-standing tfl_shot))
+(. tfl_shot :blast (doubles (+ (tfl_array_at 1) +tfl_40) +double_1 +tfl_20) +double_9)
+(tfl-steps tfl_shot 60)
+(defq tfl_lost (map (const -) tfl_wing_was (tfl-standing tfl_shot)))
+(assert-list-eq "a bolt takes panels of the array it is at alone" '(0 0 :t 0 0) (map (# (if (< 0 %0 12) :t %0)) tfl_lost))
+(defq tfl_cut (tfl_wing))
+(times 15 (. tfl_cut :blast (doubles (tfl_array_at 2) +double_0 (+ (const (n2d -70)) (* +double_10 (n2d (!))))) +double_9))
+(tfl-steps tfl_cut 60)
+(assert-true "an array cut off held as it is, those inside it too" (every (# (> (* %0 10) (* %1 8))) (tfl-standing tfl_cut) tfl_wing_was))
+
 ;an engine shot open by a missile again and again: its energy cells come
 ;loose and none is ever dust, only thrown, and is there till it is taken
 (defq tfl_fuel (. (. (Hull-wreck :nil '("" "") 1 1) :shots +double_9) :build tfl_tree) tfl_fuel_mover (. (get :world tfl_fuel) :mover)
@@ -487,14 +512,16 @@
 ;in space what is shot off drifts on, slowed by nothing, and never goes to
 ;dust with no shot, but is gone once it is far off
 (each (lambda (type)
+		;whole and alone, as its parts may touch one another as they go
 		(defq hull (. (Hull-wreck :nil '("" "") 1 1) :build :nil) mover (. (get :world hull) :mover))
+		(. hull :turret_loose 0 type tfl_stood +station_x tfl_0)
+		(tfl-steps hull 1800)
+		(assert-true "half a minute on, as fast as it went" (< (vec-dist (. mover :velocity (first (get :moving hull))) +station_x) tfl_near))
+		(defq hull (. (Hull-wreck :nil '("" "") 1 1) :build :nil))
 		(. hull :turret_loose 0 type tfl_stood tfl_0 tfl_0)
 		(. hull :blast (doubles +double_2 +double_7 +double_0) +double_9)
-		(tfl-steps hull 60)
-		(defq fast (map (# (vec-length (. mover :velocity %0))) (get :moving hull)))
-		(tfl-steps hull 1800)
+		(tfl-steps hull 1860)
 		(assert-list-eq "half a minute on, its parts" (tfl-loose type) (tfl-rungs hull))
-		(assert-true "as fast as they went" (every (# (< (abs (- (vec-length (. mover :velocity %0)) %1)) tfl_near)) (get :moving hull) fast))
 		(times 400 (if (nempty? (get :moving hull)) (tfl-steps hull 60)))
 		(assert-true "gone once far off, and no dust" (and (empty? (get :moving hull)) (empty? (. hull :dusted)))))
 	'(0 1 2))

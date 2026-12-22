@@ -66,6 +66,10 @@
 	;doorway, each stretched a little to its bay, (fit-plate)
 	(:decking ((,+face_white 0 8 0 550 58 550) (,+face_strip 30 0 260 520 8 290)))
 	(:doorway ((,+face_white 0 0 0 205 350 15) (,+face_white 345 0 0 550 350 15) (,+face_red 205 220 0 345 350 15)))
+	;a panel of a solar wing, its cells in a silver edge over a bare back,
+	;and the rafters under one, each stretched to its bay, (fit-plate)
+	(:solar ((,+kind_solar 10 20 10 1090 40 1390) (,+kind_hull 0 0 0 1100 20 1400)))
+	(:rafter ((,+kind_hull 0 30 670 1100 100 730) (,+kind_hull 520 0 0 580 100 670) (,+kind_hull 520 0 730 580 100 1400)))
 	;what stands on the outside of a hull, of the station's paints: an
 	;escape pod, its hatch out, a missile launcher, its mouths ahead, and a
 	;bank of launch cells, their mouths up
@@ -330,5 +334,5 @@
 		(doubles (- (first hi) +fit_strip) y (+ mid (* +fit_strip +double_1/2))) +face_strip id))
 
 ;module
-(export-symbols '(*shapes* +bell_throat +bell_mouth +bell_long *bell_size* fit-keys +fittings +rooms *fit_sizes* +fit_wall +fit_door +fit_door_high +fit_strip +fit_strip_deep +fit_blast +fit_bays fit-deck fit-leaf fit-box fit-kind fit-mesh fit-meshes fit-size fit-rooms fit-tower fit-tower-bay fit-bay fit-strip))
+(export-symbols '(*shapes* +bell_throat +bell_mouth +bell_long *bell_size* fit-keys +fittings +rooms *fit_sizes* +fit_wall +fit_door +fit_door_high +fit_strip +fit_strip_deep +fit_blast +fit_bays fit-deck fit-plate fit-leaf fit-box fit-kind fit-mesh fit-meshes fit-size fit-rooms fit-tower fit-tower-bay fit-bay fit-strip))
 (env-pop)
