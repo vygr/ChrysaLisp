@@ -5,6 +5,7 @@
 (import "lib/math/matrix.inc")
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
+(import "lib/gpu/app_view.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/particles.inc")
@@ -134,11 +135,11 @@
 ;16 by 9, as tall as 4 by 3 of 640, 1024 and 1280 wide
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
 
-(defq +timer_rate (/ 1000000 60) +three_fifths (n2d 0.6)
+(defq +three_fifths (n2d 0.6)
 	;how many times what this task took over a frame till the next, so it
 	;has a quarter of its node at most, all it needs when the GPU draws the
 	;frames, the GUI's and the GPU's child's turns the ones it gives way for
-	+pace 4 +pace_gpu 1
+	+pace 4
 	;how high the frame is at a distance of 1, and how near and far it sees;
 	;where the trench fades into the dark, out to a quarter of the ring
 	+spread_y +double_1/2 +near +double_1 +far (n2d 16000)
@@ -502,14 +503,6 @@
 	+detail_rungs 1 +parts_plain 1
 	music :nil music_on :t
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "trench.tre"))
-
-(defun make-canvas (size)
-	; (make-canvas size) -> canvas
-	;only ever shown, every frame of it the render's, so it has no pixmap,
-	;+canvas_flag_free; opaque, black till the first
-	(bind '(w h) size)
-	(.-> (Canvas w h 1 +canvas_flag_free)
-		(:set_flags +view_flag_opaque +view_flag_opaque)))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Trench" (+sym_close +sym_max +sym_min) +event_close)
@@ -2536,49 +2529,6 @@
 	(frame-mark 5)
 	(++ frames))
 
-(defun set-size (wanted)
-	;the window the size of the frame wanted, now; the canvas of it is made
-	;when the next frame is given
-	(bind '(w h) wanted)
-	;no bigger than the screen has room for with the window's title and
-	;toolbars, its shape kept, (view-room); its border and shadow may be
-	;off the screen
-	(defq edge (+ (abs (get :border *window*)) (get :shadow *window*)))
-	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
-	(bind '(& wh) (. *window* :want_size))
-	(bind '(w h) (view-room w h 0 (- wh h edge edge)))
-	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
-	(bind '(x y) (. *window* :get_pos))
-	(bind '(& wh) (. *window* :want_size))
-	(bind '(x y ww wh) (view-fit x y (+ w edge edge) wh edge))
-	(. *window* :change_dirty x y ww wh)
-	(. (ifn shown *canvas*) :change 0 0 w h)
-	(. *window* :layout)
-	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
-
-(defun set-zoom (at)
-	; (set-zoom at)
-	;the view the size of +sizes at, a size up or down, none past the ends
-	(setq zoom (max 0 (min (dec (length +sizes)) at)))
-	(set-size (elem-get +sizes zoom)))
-
-(defun new-canvas ()
-	;a canvas of the size wanted, if that is not the size there is, not on
-	;show till a frame of it is whole
-	(unless (eql want size)
-		(unless shown (setq shown *canvas*))
-		(setq *canvas* (make-canvas want) size want)
-		(. render :canvas *canvas*)))
-
-(defun show-canvas ()
-	;a frame of the new canvas is whole: it goes on show, the old let go of
-	(.-> shown :sub :free)
-	(. *backdrop* :add_child *canvas*)
-	(bind '(w h) size)
-	(. *canvas* :change 0 0 w h)
-	(. *window* :layout)
-	(setq shown :nil))
-
 (defun fly-show ()
 	;the flight's button a filled circle while it flies, to hold it, a
 	;circle while it is held
@@ -2591,12 +2541,6 @@
 	;the craft back at the start of the ring, whole and flying straight
 	(setq along +double_0 cx +double_0 cy +fly_drop cvx +double_0 cvy +double_0 speed +cruise aim_band :nil aim_across :nil auto_left +double_0 auto_mark :nil
 		shield +double_0 port_done :nil bombs (list)))
-
-(defun music-show ()
-	;the play button a pause while the music is on
-	(defq play (second (. *music* :children)) on (. music :title))
-	(. play :set_text (num-to-utf8 (if on +sym_media_pause +sym_media_play)))
-	(def play :tip_text (if on "pause" "play")))
 
 (defun config-default ()
 	(scatter (Emap) :version +config_version :name name :mode :auto :level 1 :large :nil :music :t
@@ -2664,9 +2608,6 @@
 	(defq rung (. (. ladder :gpu) :rung))
 	(setq detail (sub-frames-past rung) sub_frames (sub-frames-rung rung)))
 
-(defun pace ()
-	(if (eql (get :kind render) :gpu) +pace_gpu +pace))
-
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Trench" "Trench 1.0"))
@@ -2710,7 +2651,7 @@
 	(fly-show)
 	;the size it was left at, or the large of before, fitted to the room
 	;the screen has, the smallest too, (view-room)
-	(set-zoom (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
+	(set-zoom +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
@@ -2729,8 +2670,7 @@
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more
-				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took (pace))))
-					(next-frame)))
+				(if (frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task)
 				(if jobs (. jobs :launched msg)))
@@ -2773,10 +2713,10 @@
 				(cond
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom (inc zoom)))
-					((= id +event_min) (set-zoom (dec zoom)))
+					((= id +event_max) (set-zoom +sizes (inc zoom)))
+					((= id +event_min) (set-zoom +sizes (dec zoom)))
 					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom zoom))
+					((= id +event_layout) (set-zoom +sizes zoom))
 					((= id +event_name)
 						;a name from its start, all of it whole again, the same
 						;name too
@@ -2816,15 +2756,11 @@
 					((= id +event_prev) (. music :move -1))
 					((= id +event_next) (. music :move 1))
 					((= id +event_music)
-						(setq music_on (not (. music :title)))
-						(if music_on (. music :start) (. music :stop))
-						(music-show))
+						(music-flip))
 					;the pointer over the picture is the stick, and off it, none
 					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
 							(= (getf msg +ev_msg_type) +ev_type_mouse))
-						(bind '(w h) size)
-						(setq stick (list (- (/ (n2d (* 2 (getf msg +ev_msg_mouse_rx))) (n2d w)) +double_1)
-							(- +double_1 (/ (n2d (* 2 (getf msg +ev_msg_mouse_ry))) (n2d h)))))
+						(setq stick (view-stick msg))
 						;the left fires the guns, a press of the right a bomb
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
 						(and (= pressed 0) (/= buttons 0)
@@ -2841,10 +2777,7 @@
 				(defq start (pii-time))
 				(next-frame)
 				(defq took (- (pii-time) start))
-				(. ladder :frame (* took (pace)) (get :took render))
-				(setq due (max (+ due (max +timer_rate (* took (pace)))) (pii-time)))
-				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
-				(. render :tick)
+				(frame-tick took +pace ladder (elem-get select +select_timer))
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)) made (reduce (# (if %1 (inc %0) %0)) had 0))
 					(if (. ladder :fit rate) (detail-set))

@@ -163,11 +163,15 @@ Key points:
 	so many frames, of a counter of its own, and read that.
 
 *	A demo that waits on its frames, as a frame comes back, gives the
-	next no sooner than `(* frame_took (pace))`, its pace, never a
-	number: a fixed 4 held Drive and Flight to 30 a second on the x64
-	when the GPU drew them, its pace half, whatever their detail. Armour's
-	`+pace_gpu` is 1: the GPU draws one frame as the app makes the next, so
-	2 held it to 24 a second whose CPU took 20 ms (2026-12-20).
+	next as `(frame-due? frame_took +pace)` says and its timer by
+	`(frame-tick)`, `lib/gpu/app_view.inc`, never by a number of its own:
+	a fixed 4 held Drive and Flight to 30 a second on the x64 when the GPU
+	drew them, whatever their detail. The `+pace` is for the nodes; when
+	the GPU draws, a frame is given as long as it took: it draws one as
+	the app makes the next, and twice as long held Armour to 24 a second
+	whose CPU took 20 ms (2026-12-20). The same file has the canvas, its
+	size and zoom, the pointer as a stick and the music's button, by the
+	app's own vars, named at its head: a new demo has those, not a copy.
 
 *	Find what holds a frame back by turns: play it ten minutes, hold the
 	view, switch one part off or one change on for 3 seconds each, round
@@ -761,9 +765,10 @@ Key points:
 	*	A window that is sized says so many times a second. Keep the
 		size that is wanted, make the canvas of it when the next frame
 		is given, `(. render :canvas canvas)`, and put it on show when
-		that frame is whole, the old one staying till then, as Mesh's
-		`(new-canvas)` and `(show-canvas)`. A canvas made at each event,
-		or shown before it has a frame, flickers or stalls.
+		that frame is whole, the old one staying till then,
+		`(new-canvas)` and `(show-canvas)` of `lib/gpu/app_view.inc`. A
+		canvas made at each event, or shown before it has a frame,
+		flickers or stalls.
 
 	*	The GPU never draws into a canvas that is on show. It draws into
 		one that is not, `(canvas-target)`, and they `:exchange` when the

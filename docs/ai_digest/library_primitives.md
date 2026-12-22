@@ -2643,6 +2643,24 @@ goes round, and stock shapes.
 
 	*	`(globe-verts segs rings) -> floats`
 
+*	**`sheet-bake`**: A sheet made once by a pixel shader and kept as a
+	picture, a bump or a paint.
+
+	*	`(sheet-bake file wide high pixel vals [pictures]) -> canvas`
+
+*	**`set-zoom` / `frame-tick` / `view-stick`**: The window of an app a
+	render draws, `lib/gpu/app_view.inc`, by the app's own vars: its
+	canvas made and shown as its size changes, when a frame is due and the
+	next tick, the pointer as a stick, the music's button.
+
+	*	`(make-canvas size) -> canvas`, `(set-size wanted)`, `(set-zoom sizes
+		at)`, `(new-canvas)`, `(show-canvas)`
+
+	*	`(frame-pace took cpu) -> us`, `(frame-due? took cpu) -> :t | :nil`,
+		`(frame-tick took cpu ladder timer)`
+
+	*	`(view-stick msg) -> (x y)`, `(music-show)`, `(music-flip)`
+
 Detail: `docs/ai_digest/render_farm.md`.
 
 ## SQLite Databases

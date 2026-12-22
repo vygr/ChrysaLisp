@@ -5,6 +5,7 @@
 (import "lib/math/matrix.inc")
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
+(import "lib/gpu/app_view.inc")
 (import "lib/consts/scodes.inc")
 (import "lib/consts/numbers.inc")
 (import "./bake.inc")
@@ -49,7 +50,7 @@
 ;the frame's two sizes, the min and max buttons
 (defq +small ''(640 480) +large ''(1024 768))
 
-(defq +timer_rate (/ 1000000 60) +second (n2d 1000000)
+(defq +second (n2d 1000000)
 	+vertex (cat *app_root* "level_vertex.shader") +lit (cat *app_root* "level_lit.shader")
 	sprite_files (list (cat *app_root* "sprite_vertex.shader") +lit)
 	;the meshes: the square a thing is drawn on, a level's, a new number
@@ -241,13 +242,6 @@
 	skill 1 +skill_flags ''(1 2 4) +twice_sprites ''("CLIP" "AMMO" "SHEL" "SBOX" "ROCK" "BROK" "CELL" "CELP")
 	;the user's Jukebox favourites played behind it, and whether they are
 	music :nil music_on :t)
-
-(defun make-canvas (size)
-	; (make-canvas size) -> canvas
-	;only ever shown, every frame of it the render's, so it has no pixmap
-	(bind '(w h) size)
-	(.-> (Canvas w h 1 +canvas_flag_free)
-		(:set_flags +view_flag_opaque +view_flag_opaque)))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar *title* "Loom" (+sym_close +sym_max +sym_min) +event_close)
@@ -1566,36 +1560,6 @@
 			pictures sprite_files :none))))
 	(++ frames))
 
-(defun set-size (wanted)
-	;the window the size of the frame wanted, now; the canvas of it is made
-	;when the next frame is given, (new-canvas)
-	(bind '(w h) wanted)
-	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
-	(bind '(x y) (. *window* :get_pos))
-	(bind '(& wh) (. *window* :want_size))
-	(bind '(x y ww wh) (view-fit x y (+ w (* 2 (+ (abs (get :border *window*)) (get :shadow *window*)))) wh))
-	(. *window* :change_dirty x y ww wh)
-	(. (ifn shown *canvas*) :change 0 0 w h)
-	(. *window* :layout)
-	(setq want wanted))
-
-(defun new-canvas ()
-	;a canvas of the size that is wanted, if that is not the size there is,
-	;not put on show till a frame of it is whole, (show-canvas)
-	(unless (eql want size)
-		(unless shown (setq shown *canvas*))
-		(setq *canvas* (make-canvas want) size want)
-		(. render :canvas *canvas*)))
-
-(defun show-canvas ()
-	;a frame of the new canvas is whole: it goes on show, the old let go of
-	(.-> shown :sub :free)
-	(. *backdrop* :add_child *canvas*)
-	(bind '(w h) size)
-	(. *canvas* :change 0 0 w h)
-	(. *window* :layout)
-	(setq shown :nil))
-
 (defun next-frame ()
 	;the next frame, if the last is whole and there is a level
 	(unless (or (. render :busy) (not baked))
@@ -1603,15 +1567,6 @@
 		(new-canvas)
 		(draw-frame)
 		(setq given (pii-time))))
-
-(defun music-show ()
-	; (music-show)
-	;the play button a pause while the music is on, to stop it, its tip
-	;what it does
-	(defq play (second (. *music* :children)) on (. music :title))
-	(. play :set_text (num-to-utf8 (if on +sym_media_pause +sym_media_play)))
-	(def play :tip_text (if on "pause the music" "play the music")))
-
 
 (defun state-of ()
 	; (state-of) -> :nil | state
@@ -1690,7 +1645,7 @@
 	; (config-save)
 	(scatter *config* :wad (if (nempty? wads) (elem-get wads wad_at) "")
 		:level (if (nempty? levels) (elem-get levels level_at) "")
-		:mode mode :gpu (eql (. render :mode) :gpu) :music music_on :large (eql want +large) :skill skill
+		:mode mode :gpu (eql (. render :mode) :gpu) :music music_on :large (nql want +small) :skill skill
 		:state (state-of))
 	(config-keep +config_file *config*))
 
@@ -1832,9 +1787,7 @@
 						(time-show))
 					((= id +event_step) (setq paused :t stepping :t) (time-show))
 					((= id +event_music)
-						(setq music_on (not (. music :title)))
-						(if music_on (. music :start) (. music :stop))
-						(music-show))
+						(music-flip))
 					((= id +event_wad)
 						(cond
 							((empty? wads) (fetch-start))

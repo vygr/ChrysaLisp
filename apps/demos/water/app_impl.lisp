@@ -6,6 +6,7 @@
 (import "lib/math/vector.inc")
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
+(import "lib/gpu/app_view.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shapes.inc")
@@ -59,12 +60,11 @@
 ;the sizes of the view, max a size up, min a size down
 (defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480))
 
-(defq +timer_rate (/ 1000000 60)
-	;how many times what this task took over a frame till the next, so it
-	;has a third of its node at most, the apps beside it the rest; all it
-	;needs when the GPU draws the frames, one drawn as the next is built,
-	;so the rate is not held down by what building one takes
-	+pace 3 +pace_gpu 1
+;how many times what this task took over a frame till the next, so it
+;has a third of its node at most, the apps beside it the rest; all it
+;needs when the GPU draws the frames, one drawn as the next is built,
+;so the rate is not held down by what building one takes
+(defq +pace 3
 	;how high the frame is at a distance of 1, and how near it sees
 	+spread_y +double_1/2 +near +double_1/4
 	reef_files (list (cat *app_root* "reef_vertex.shader") (cat *app_root* "reef_lit.shader"))
@@ -275,16 +275,6 @@
 	+cave_turn (n2d 1.1) aim_way :nil +least_speed (n2d 0.4) +unlined_speed (n2d 0.4) +far_clear (n2d 100)
 	;how far over the rock the auto pilot keeps over the reef
 	+over_rock +double_4)
-
-(defun make-canvas (size)
-	; (make-canvas size) -> canvas
-	;only ever shown, every frame of it the render's, so it has no pixmap,
-	;+canvas_flag_free: the render draws the nodes' frames on its own
-	;pixels and gives the canvas the texture. Every pixel of a frame is
-	;drawn, so it is opaque; black till the first
-	(bind '(w h) size)
-	(.-> (Canvas w h 1 +canvas_flag_free)
-		(:set_flags +view_flag_opaque +view_flag_opaque)))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Water" (+sym_close +sym_max +sym_min) +event_close)
@@ -1267,59 +1257,6 @@
 	(frame-mark 4)
 	(++ frames))
 
-(defun set-size (wanted)
-	;the window the size of the frame wanted, now; the canvas of it is made
-	;when the next frame is given, (new-canvas)
-	(bind '(w h) wanted)
-	;no bigger than the screen has room for with the window's title and
-	;toolbars, its shape kept, (view-room); its border and shadow may be
-	;off the screen
-	(defq edge (+ (abs (get :border *window*)) (get :shadow *window*)))
-	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
-	(bind '(& wh) (. *window* :want_size))
-	(bind '(w h) (view-room w h 0 (- wh h edge edge)))
-	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
-	;the window the frame's width and its edges, known, not asked of its
-	;views, so the line of status in it, a long song's name, is cut off
-	;where the row ends; its height theirs, where it is, on the screen
-	(bind '(x y) (. *window* :get_pos))
-	(bind '(& wh) (. *window* :want_size))
-	(bind '(x y ww wh) (view-fit x y (+ w edge edge) wh edge))
-	(. *window* :change_dirty x y ww wh)
-	(. (ifn shown *canvas*) :change 0 0 w h)
-	(. *window* :layout)
-	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
-
-(defun set-zoom (at)
-	; (set-zoom at)
-	;the view the size of +sizes at, a size up or down, none past the ends
-	(setq zoom (max 0 (min (dec (length +sizes)) at)))
-	(set-size (elem-get +sizes zoom)))
-
-(defun new-canvas ()
-	;a canvas of the size that is wanted, if that is not the size there is,
-	;not put on show till a frame of it is whole, (show-canvas)
-	(unless (eql want size)
-		(unless shown (setq shown *canvas*))
-		(setq *canvas* (make-canvas want) size want)
-		(. render :canvas *canvas*)))
-
-(defun show-canvas ()
-	;a frame of the new canvas is whole: it goes on show, the old let go of
-	(.-> shown :sub :free)
-	(. *backdrop* :add_child *canvas*)
-	(bind '(w h) size)
-	(. *canvas* :change 0 0 w h)
-	(. *window* :layout)
-	(setq shown :nil))
-
-(defun music-show ()
-	;the play button a pause while the music is on, to stop it, its tip
-	;what it does
-	(defq play (second (. *music* :children)) on (. music :title))
-	(. play :set_text (num-to-utf8 (if on +sym_media_pause +sym_media_play)))
-	(def play :tip_text (if on "pause" "play")))
-
 (defun swim-show ()
 	;the swim's button what a press does: held, an arrow stopped at a wall,
 	;while it swims, gone through it, while it is held
@@ -1360,12 +1297,6 @@
 	;second gone, (Details) of lib/gpu/detail.inc
 	(if (. ladder :fit rate)
 		(setq detail (. (. ladder :cpu) :rung) sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))))
-
-(defun pace ()
-	; (pace) -> num
-	;how many times what this task took over a frame till the next, +pace,
-	;or +pace_gpu when the GPU draws the frames
-	(if (eql (get :kind render) :gpu) +pace_gpu +pace))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -1415,7 +1346,7 @@
 	(chunks-want)
 	;the size it was left at, or the large of before, fitted to the room
 	;the screen has, the smallest too, (view-room)
-	(set-zoom (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
+	(set-zoom +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
@@ -1430,8 +1361,7 @@
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
-				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took (pace))))
-					(next-frame)))
+				(if (frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
 			((= idx +select_reply)
@@ -1441,7 +1371,7 @@
 				(cond
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom (inc zoom)))
+					((= id +event_max) (set-zoom +sizes (inc zoom)))
 					((= id +event_swim)
 						;held or let go, and the place kept at once
 						(setq swimming (not swimming))
@@ -1452,20 +1382,16 @@
 						;the auto pilot taken on finds its way from where the eye is,
 						;out of the caves if it is in them
 						(if (eql mode :auto) (head-out)))
-					((= id +event_min) (set-zoom (dec zoom)))
+					((= id +event_min) (set-zoom +sizes (dec zoom)))
 					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom zoom))
+					((= id +event_layout) (set-zoom +sizes zoom))
 					((= id +event_prev) (. music :move -1))
 					((= id +event_next) (. music :move 1))
 					((= id +event_music)
-						(setq music_on (not (. music :title)))
-						(if music_on (. music :start) (. music :stop))
-						(music-show))
+						(music-flip))
 					((and (= (getf msg +ev_msg_target_id) (. *canvas* :get_id))
 							(= (getf msg +ev_msg_type) +ev_type_mouse))
-						(bind '(w h) size)
-						(setq stick (list (- (/ (n2d (* 2 (getf msg +ev_msg_mouse_rx))) (n2d w)) +double_1)
-							(- +double_1 (/ (n2d (* 2 (getf msg +ev_msg_mouse_ry))) (n2d h)))))
+						(setq stick (view-stick msg))
 						;the right button held is a sprint. A first press says which
 						;button by its number, 3 the right, and a move with them down
 						;says them as bits, as the window takes them
@@ -1485,10 +1411,7 @@
 				(defq took (- (pii-time) start))
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
-				(. ladder :frame (* took (pace)) (get :took render))
-				(setq due (max (+ due (max +timer_rate (* took (pace)))) (pii-time)))
-				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
-				(. render :tick)
+				(frame-tick took +pace ladder (elem-get select +select_timer))
 				(. jobs :refresh 20000000)
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))

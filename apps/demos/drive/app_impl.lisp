@@ -6,6 +6,7 @@
 (import "lib/math/matrix.inc")
 (import "lib/math/view.inc")
 (import "lib/gpu/render_farm.inc")
+(import "lib/gpu/app_view.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/gpu/shapes.inc")
 (import "lib/gpu/day.inc")
@@ -55,12 +56,11 @@
 ;the sizes of the view, max a size up, min a size down
 (defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480))
 
-(defq +timer_rate (/ 1000000 60)
-	;how many times what this task took over a frame till the next, so it
-	;has a quarter of its node at most, the apps beside it the rest; all it
-	;needs when the GPU draws the frames, one drawn as the next is built,
-	;so the rate is not held down by what building one takes
-	+pace 4 +pace_gpu 1
+;how many times what this task took over a frame till the next, so it
+;has a quarter of its node at most, the apps beside it the rest; all it
+;needs when the GPU draws the frames, one drawn as the next is built,
+;so the rate is not held down by what building one takes
+(defq +pace 4
 	;how high the frame is at a distance of 1, its width of its shape, and
 	;how near and far it sees
 	+spread_y (n2d 0.42) +near +double_1 +far (n2d 9000)
@@ -389,16 +389,6 @@
 	; (map-canvas px) -> canvas
 	;a canvas for the map, px each way, clear, its edges smooth
 	(.-> (Canvas px px) (:fill 0) (:set_canvas_flags +canvas_flag_antialias) (:swap +swap_write)))
-
-(defun make-canvas (size)
-	; (make-canvas size) -> canvas
-	;only ever shown, every frame of it the render's, so it has no pixmap,
-	;+canvas_flag_free: the render draws the nodes' frames on its own
-	;pixels and gives the canvas the texture. Every pixel of a frame is
-	;drawn, so it is opaque; black till the first
-	(bind '(w h) size)
-	(.-> (Canvas w h 1 +canvas_flag_free)
-		(:set_flags +view_flag_opaque +view_flag_opaque)))
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Drive" (+sym_close +sym_max +sym_min) +event_close)
@@ -1768,66 +1758,6 @@
 ; the window
 ;;;;;;;;;;;;;;;;
 
-(defun set-size (wanted)
-	; (set-size wanted)
-	;the window the size of the frame wanted, now; the canvas of it is made
-	;when the next frame is given, and the one there is shown the size
-	;till then
-	(bind '(w h) wanted)
-	;no bigger than the screen has room for with the window's title and
-	;toolbars, its shape kept, (view-room); its border and shadow may be
-	;off the screen
-	(defq edge (+ (abs (get :border *window*)) (get :shadow *window*)))
-	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
-	(bind '(& wh) (. *window* :want_size))
-	(bind '(w h) (view-room w h 0 (- wh h edge edge)))
-	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
-	;the window the frame's width and its edges, known, not asked of its
-	;views, so the line of status in it, a long song's name, is cut off
-	;where the row ends; its height theirs, where it is, on the screen
-	(bind '(x y) (. *window* :get_pos))
-	(bind '(& wh) (. *window* :want_size))
-	(bind '(x y ww wh) (view-fit x y (+ w edge edge) wh edge))
-	(. *window* :change_dirty x y ww wh)
-	(. (ifn shown *canvas*) :change 0 0 w h)
-	(. *window* :layout)
-	(setq want (if (and (= w (first wanted)) (= h (second wanted))) wanted (list w h))))
-
-(defun set-zoom (at)
-	; (set-zoom at)
-	;the view the size of +sizes at, a size up or down, none past the ends
-	(setq zoom (max 0 (min (dec (length +sizes)) at)))
-	(set-size (elem-get +sizes zoom)))
-
-(defun new-canvas ()
-	; (new-canvas)
-	;a canvas of the size wanted, if that is not the size there is, drawn
-	;on from this frame, put on show once a frame of it is whole
-	(unless (eql want size)
-		(unless shown (setq shown *canvas*))
-		(setq *canvas* (make-canvas want) size want)
-		(. render :canvas *canvas*)))
-
-(defun show-canvas ()
-	; (show-canvas)
-	;a frame of the new canvas is whole: it goes on show, and the old one
-	;is let go of; the map over it again
-	(.-> shown :sub :free)
-	(. *backdrop* :add_child *canvas*)
-	(bind '(w h) size)
-	(. *canvas* :change 0 0 w h)
-	(map-place)
-	(. *window* :layout)
-	(setq shown :nil))
-
-(defun music-show ()
-	;the play button a pause while the music is on, to stop it, its tip
-	;what it does
-	(defq play (second (. *music* :children)) on (. music :title))
-	(. play :set_text (num-to-utf8 (if on +sym_media_pause +sym_media_play)))
-	(def play :tip_text (if on "pause" "play"))
-	(bar-show))
-
 (defun detail-set ()
 	; (detail-set)
 	;the knobs of the rungs of detail, +cpu_rungs and +gpu_rungs
@@ -1888,7 +1818,11 @@
 	(if (eql mode :train) (live-poll))
 	(unless (or (. render :busy) (not circuit))
 		(defq start (pii-time))
-		(if shown (show-canvas))
+		(when shown
+			;the map over the new canvas again
+			(show-canvas)
+			(map-place)
+			(. *window* :layout))
 		(new-canvas)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))))
@@ -1907,12 +1841,6 @@
 			(setq rx (+ rx +map_in) ry (+ ry +map_in)))
 		((setq w :nil)))
 	(if w (list (- (/ (n2d (* 2 rx)) (n2d w)) +double_1) (- +double_1 (/ (n2d (* 2 ry)) (n2d h))))))
-
-(defun pace ()
-	; (pace) -> num
-	;how many times what this task took over a frame till the next, +pace,
-	;or +pace_gpu when the GPU draws the frames
-	(if (eql (get :kind render) :gpu) +pace_gpu +pace))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -1953,7 +1881,7 @@
 	;(view-room), its canvas made that size and on show at once, black,
 	;before the window opens: a canvas the size before, under a view made
 	;bigger, would leave what is past it to be seen through till a frame
-	(set-zoom (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
+	(set-zoom +sizes (ifn (. *config* :find :zoom) (if (. *config* :find :large) 1 0)))
 	(new-canvas)
 	(if shown (show-canvas))
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
@@ -1997,8 +1925,7 @@
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more, else the timer gives it
-				(and (not (. render :busy)) (>= (- (pii-time) given) (max +timer_rate (* frame_took (pace))))
-					(next-frame)))
+				(if (frame-due? frame_took +pace) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
 			((= idx +select_reply)
@@ -2008,10 +1935,10 @@
 				(cond
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
 						(setq id :nil))
-					((= id +event_max) (set-zoom (inc zoom)))
-					((= id +event_min) (set-zoom (dec zoom)))
+					((= id +event_max) (set-zoom +sizes (inc zoom)))
+					((= id +event_min) (set-zoom +sizes (dec zoom)))
 					;the GUI resized, the size it is set to fitted again, (view-room)
-					((= id +event_layout) (set-zoom zoom))
+					((= id +event_layout) (set-zoom +sizes zoom))
 					;a circuit typed in, driven by the auto pilot from its start,
 					;whatever the way of driving was, watching the drivers
 					;trained left
@@ -2030,9 +1957,8 @@
 						(unless riding (setq engine_gain +double_0 pitch +pitch_idle))
 						(ride-show))
 					((= id +event_music)
-						(setq music_on (not (. music :title)))
-						(if music_on (. music :start) (. music :stop))
-						(music-show))
+						(music-flip)
+						(bar-show))
 					((= id +event_mode)
 						(mode-set (elem-get +modes (. *mode* :get_selected))))
 					;driven by hand, the pointer over the picture's bottom half,
@@ -2051,10 +1977,7 @@
 				(defq took (- (pii-time) start))
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
-				(. detail :frame (* took (pace)) (get :took render))
-				(setq due (max (+ due (max +timer_rate (* took (pace)))) (pii-time)))
-				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
-				(. render :tick)
+				(frame-tick took +pace detail (elem-get select +select_timer))
 				(. (. sun_map :render) :tick)
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
@@ -2071,6 +1994,7 @@
 							(sub-frames-status render sub_frames)
 							(if (defq song (. music :title)) (cat ", " song) ""))))
 					(music-show)
+					(bar-show)
 					(setq frames 0 since now)
 					(. jobs :refresh 20000000)))))
 	(config-save)
