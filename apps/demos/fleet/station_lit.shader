@@ -20,7 +20,9 @@
 ; stripe of black and yellow checks down its length, its end faces its
 ; lens, black; the bulkhead warning livery, gloss red under the coat; an
 ; engine's plasma, white hot at its tip, blue to its foot, as bright as
-; the engines burn; and gloss white, a stripe on the red. The world is mirrored in those and the coat alone. Lit as all that is
+; the engines burn; gloss white, a stripe on the red; and a ship's name plate,
+; plain hull, its name on it raised, in gloss white, ./names.inc. The
+; world is mirrored in those and the coat alone. Lit as all that is
 ; built is, ./hull.shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -56,6 +58,15 @@
 ;down, 1/2 flat, and how open
 (deftexture hull_bump :mip)
 
+;a ship's name, ./names.inc: its letters' cells of the sheet, -1 none,
+;where along it their middles are, metres, how many metres a cell of the
+;sheet is, how long it is, and where along the plate its middle is
+(definput :vec4 name0 name1 name2 name_at0 name_at1 name_at2)
+(definput :float name_cell name_long name_mid)
+
+;the sheet of the letters, each blurred, white where it is
+(deftexture name_sheet :mip)
+
 (defvarying :vec3 place facing marks sun_at way)
 
 ;a panel of the hull and of a wall, metres along and round, along a
@@ -78,7 +89,11 @@
 	dock_dark (vec3 0.05 0.05 0.06) dock_light (vec3 0.3 0.9 1.0)
 	stripe_wide 0.6 check 0.3 check_dark (vec3 0.04 0.04 0.04) check_light (vec3 0.95 0.72 0.08)
 	warning_red (vec3 0.62 0.035 0.03)
-	plasma_blue (vec3 0.25 0.5 1.0) plasma_white (vec3 1.0 1.0 1.0) plasma_bright 2.2)
+	plasma_blue (vec3 0.25 0.5 1.0) plasma_white (vec3 1.0 1.0 1.0) plasma_bright 2.2
+	;the sheet of the letters: its cells across and down and their pixels,
+	;how much its white changes a pixel at a letter's edge, by its blur,
+	;and how far a letter's raised edge tilts the face
+	name_cols 8.0 name_rows 5.0 name_pixels 128.0 name_edge 0.133 name_tilt 0.8)
 
 ;how much of a line of a half width is seen at a distance e from it,
 ;where a pixel is foot wide: gone as it comes finer than a pixel, faded
@@ -104,6 +119,24 @@
 	(if (< x 0.8) (return (vec3 1.05 1.0 0.94)))
 	(if (< x 0.92) (return (vec3 0.78 0.79 0.82)))
 	(vec3 1.15 1.15 1.16))
+
+;how white the sheet is at a place of the cell of a letter, along it and
+;up, metres, its middle at, a cell wide metres: none off the cell
+(defun name_letter :float (:float u v k at wide)
+	(if (< k 0.0) (return 0.0))
+	(defq x (+ (/ (- u at) wide) 0.5) y (- 0.5 (/ v wide)))
+	(if (or (< x 0.0) (> x 1.0)) (return 0.0))
+	(if (or (< y 0.0) (> y 1.0)) (return 0.0))
+	(:x (texture name_sheet (/ (+ (vec2 (mod k name_cols) (floor (/ k name_cols))) (vec2 x y)) (vec2 name_cols name_rows)))))
+
+;of four letters of the name, the most of them
+(defun name_four :float (:float u v :vec4 ks ats)
+	(max (max (name_letter u v (:x ks) (:x ats) name_cell) (name_letter u v (:y ks) (:y ats) name_cell))
+		(max (name_letter u v (:z ks) (:z ats) name_cell) (name_letter u v (:w ks) (:w ats) name_cell))))
+
+;how white the sheet is at a place of the name, along it and up, metres
+(defun name_white :float (:float u v)
+	(max (name_four u v name0 name_at0) (max (name_four u v name1 name_at1) (name_four u v name2 name_at2))))
 
 (defun main :vec4 (:vec2 frag)
 	;its kind, and a quarter over it if its ports are out, a piece of the
@@ -194,9 +227,24 @@
 			(defq heat (min (max along 0.0) 1.0))
 			(setq base (vec3 0.0) shine 0.0 seam 0.0 coat 0.0 n flat
 				glow (* engine plasma_bright (mix plasma_blue plasma_white (* heat heat)))))
-		(:t
+		((< kind 8.5)
 			;gloss white under its coat, a stripe on the red
-			(setq base white shine 0.0 seam 0.0 coat 1.0 n flat)))
+			(setq base white shine 0.0 seam 0.0 coat 1.0 n flat))
+		(:t
+			;a name plate: the hull, its name on it, gloss white, flat on top
+			;and its edges raised, bevelled as the sheet slopes: the way along
+			;that reads left to right from outside, where along the name and up
+			;it this is, metres, a pixel of the sheet, metres, and how white it
+			;is here and a pixel on each way
+			(defq read (if (> (dot (cross tv flat) tu) 0.0) 1.0 -1.0)
+				nu (+ (* name_long 0.5) (* read (- along name_mid))) texel (/ name_cell name_pixels)
+				w0 (name_white nu round) wu (name_white (+ nu texel) round) wv (name_white nu (+ round texel))
+				;crisp at its edge, half white, however near, soft as far
+				blur (clamp (* name_edge 0.5 (/ foot texel)) 0.02 0.5)
+				letter (ease (- 0.5 blur) (+ 0.5 blur) w0)
+				tilt (* (/ name_tilt name_edge) (layer_keep (* texel 8.0) foot)))
+			(setq base (mix base white letter) shine (* shine (- 1.0 letter)) seam (* seam (- 1.0 letter)) coat letter
+				n (normalize (- (mix n flat letter) (* (+ (* tu (* read (- wu w0))) (* tv (- wv w0))) tilt))))))
 	;what the world, the planet and the sky, shows mirrored here, off the
 	;flat face so it holds still: in a dark port's glass, a solar wing's
 	;cells and the coat

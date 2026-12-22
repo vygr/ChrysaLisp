@@ -33,11 +33,13 @@
 (import "lib/math/random.inc")
 
 ;a battery: its rig, its type, its place on its host and its mount's turn
-;there, the least its guns lift each way round, (battery-clear), how far
+;there, the least its guns lift each way round, (battery-clear), and to
+;fire, its line of fire clear of its host, how far
 ;its house is turned and its guns lifted, whether it scans or tracks,
-;till when, and its own phase of its scan
+;till when, its own phase of its scan, when it may fire next, whether it
+;fires now, and where its next shot goes from what it tracks
 (enums +battery 0
-	(enum rig type at mount clear yaw lift tracking until phase))
+	(enum rig type at mount clear fire yaw lift tracking until phase next firing mark))
 
 ;the types, each made as two meshes, its house and its guns, the first
 ;of them its number twice: the main battery, the secondaries and the
@@ -76,6 +78,25 @@
 (defq +lift_least (n2d -0.09) +lift_most (n2d 1.4) +lock_far (n2d 1500) +lock_share (n2d 0.35)
 	+scan_least +double_3 +scan_most (n2d 8) +track_least +double_4 +track_most (n2d 9)
 	+rest_least (n2d 6) +rest_most (n2d 12) +scan_rate (n2d 0.35))
+
+;when a battery tracking fires, for now to be seen: its guns turned and
+;lifted no further than so far off its aim, radians, and so long after it
+;last fired, least and most, seconds
+(defq +fire_near (n2d 0.06) +fire_least (n2d 1.5) +fire_most +double_4)
+
+;how far from a battery its line of fire is kept clear of its host, past
+;the most of any host
+(defq +fire_far (n2d 400))
+
+;how far down a line at the least a battery's guns lift falls each metre
+;out, more than (tan +lift_least)
+(defq +below_least (n2d 0.1))
+
+;where a battery's shots go, Armour's foes': to be seen, not felt, most
+;close by in front of what it tracks, on the line out from it the way it
+;looks, so far and so much more, most near the least, and so far about
+;that line at most; the share aimed at it, so far about it at most
+(defq +aim_true (n2d 0.05) +aim_spread (n2d 1.5) +aim_first (n2d 20) +aim_more (n2d 40) +aim_wander (n2d 10))
 
 ;the ways round a battery's least lifts are of, each the way at its
 ;middle; how far clear of its host a gun keeps, metres; how near ahead of
@@ -151,74 +172,97 @@
 		(push out (list mid (max (vec-dist mid p0) (vec-dist mid p1) (vec-dist mid p2)) p0 p1 p2)))
 	out)
 
-(defun battery-clear (type at up host)
-	; (battery-clear type at up host) -> doubles
+(defun battery-clear (type at up host &optional out)
+	; (battery-clear type at up host [out]) -> doubles
 	;the least a battery's guns lift, each of +yaw_ways ways round, so none
-	;goes through its host, (battery-host): of each triangle near it, cut
+	;goes through its host, (battery-host), or with out, so no line of them
+	;meets it so far out from the axle, its line of fire clear: of each
+	;triangle near it, not all below the least its guns lift, the highest
+	;it could lift them first, and none that could not lift them more than
+	;they are each way round it is across, cut
 	;by the planes along each gun, its line and either side of it by its
 	;radius, the most of the lift that takes the gun over each end of the
 	;cut, where along the gun it is, and of each corner between those
 	;planes; more than +lift_most, a way it can not face
 	(bind '(ahead high reach radius lines) (battery-sweep type))
 	(defq turn (quat-conj (quat-frame +battery_ahead up)) least (doubles) wide (+ (abs (first lines)) radius)
-		far (+ ahead reach wide) tip (+ ahead reach)
+		tip (ifn out (+ ahead reach)) far (+ tip wide)
 		need (lambda (f h)
 			(when (<= ahead f tip)
 				(atan2 (+ (- h high) radius) (max (- f ahead) +clear_near))))
 		cover (lambda (k lift)
 			(and lift (> lift (elem-get least k)) (elem-set least k lift))))
 	(times +yaw_ways (push least +lift_least))
-	(each (lambda ((mid size p0 p1 p2))
-			(when (< (vec-dist mid at) (+ far size))
-				(defq ps (map (# (quat-vec3-rot turn (nums-sub %0 at))) (list p0 p1 p2))
-					yaws (map (lambda ((x & z)) (atan2 (neg x) (neg z))) ps)
-					rounds (map (lambda ((x & z)) (sqrt (+ (* x x) (* z z)))) ps)
-					y0 (first yaws) offs (map (# (rig-slew y0 %0 +double_pi)) yaws)
-					lo (reduce (const min) offs) hi (reduce (const max) offs) near (reduce (const min) rounds))
-				;the ways round it is across a gun's line: all of them if it is
-				;round the axle or about it
-				(defq spread (if (< near (+ wide +clear_near)) +double_pi (asin (/ wide near)))
-					all (or (= spread +double_pi) (> (- hi lo) +double_pi))
-					k0 (if all 0 (n2i (floor (/ (- lo spread) +yaw_way))))
-					k1 (if all +yaw_ways (inc (n2i (ceil (/ (+ hi spread) +yaw_way))))))
-				(times (- k1 k0)
-					(defq k (+ k0 (!)) a (* (n2d k) +yaw_way) sn (sin a) cs (cos a) way (% (+ (% k +yaw_ways) +yaw_ways) +yaw_ways)
-						fs (map (lambda ((x & z)) (- (neg (* x sn)) (* z cs))) ps)
-						ss (map (lambda ((x & z)) (- (* x cs) (* z sn))) ps)
-						hs (map (const second) ps))
-					(each (lambda (line)
-							;its corners between the planes
-							(each (lambda (f s h) (if (<= (abs (- s line)) radius) (cover way (need f h)))) fs ss hs)
-							;its cuts by them, each end, or where it meets either end
-							;of the gun
-							(each (lambda (c)
-									(defq cut (list))
-									(each (lambda (i j)
-											(defq si (- (elem-get ss i) c) sj (- (elem-get ss j) c))
-											(when (< (* si sj) +double_0)
-												(defq t (/ si (- si sj)) fi (elem-get fs i) ha (elem-get hs i))
-												(push cut (list (+ fi (* t (- (elem-get fs j) fi))) (+ ha (* t (- (elem-get hs j) ha)))))))
-										'(0 1 2) '(1 2 0))
-									(when (= (length cut) 2)
-										(bind '((f0 h0) (f1 h1)) cut)
-										(when (and (> (max f0 f1) ahead) (< (min f0 f1) tip))
-											(unless (= f0 f1)
-												(each (lambda (end)
-														(defq t (/ (- end f0) (- f1 f0)))
-														(when (< +double_0 t +double_1)
-															(cover way (need end (+ h0 (* t (- h1 h0)))))))
-													(list ahead tip)))
-											(cover way (need f0 h0)) (cover way (need f1 h1)))))
-								(list (- line radius) line (+ line radius))))
-						lines))))
+	;the most each could lift them: as high as it is, as near as it is out
+	;from the axle, along a line, and below it, as far out as it can be
+	(defq could (lambda (d v size)
+			(defq top (+ (- (+ v size) high) radius) out (- d size) up_most (+ (abs v) size)
+				round (if (> out +double_0) (sqrt (max +double_0 (- (* out out) (* up_most up_most)))) +double_0)
+				along (sqrt (max +double_0 (- (* round round) (* wide wide)))))
+			(if (>= top +double_0)
+				(atan2 top (max (- along ahead) +clear_near))
+				(atan2 top (max (- (min tip (+ d size)) ahead) +clear_near))))
+		near (list))
+	(each (lambda ((mid size &rest corners))
+			(and (< (defq d (vec-dist mid at)) (+ far size))
+				(> (+ (defq v (nums-dot (nums-sub mid at) up)) size) (- high radius (* (+ d size) +below_least)))
+				(push near (cat (list (could d v size)) corners))))
 		host)
+	(each (lambda ((top p0 p1 p2))
+			(defq ps (map (# (quat-vec3-rot turn (nums-sub %0 at))) (list p0 p1 p2))
+				yaws (map (lambda ((x & z)) (atan2 (neg x) (neg z))) ps)
+				rounds (map (lambda ((x & z)) (sqrt (+ (* x x) (* z z)))) ps)
+				y0 (first yaws) offs (map (# (rig-slew y0 %0 +double_pi)) yaws)
+				lo (reduce (const min) offs) hi (reduce (const max) offs) near (reduce (const min) rounds))
+			;the ways round it is across a gun's line: all of them if it is
+			;round the axle or about it
+			(defq spread (if (< near (+ wide +clear_near)) +double_pi (asin (/ wide near)))
+				all (or (= spread +double_pi) (> (- hi lo) +double_pi))
+				k0 (if all 0 (n2i (floor (/ (- lo spread) +yaw_way))))
+				k1 (if all +yaw_ways (inc (n2i (ceil (/ (+ hi spread) +yaw_way))))))
+			;none it could lift more, none to cover
+			(defq k k0)
+			(while (and (< k k1) (>= (elem-get least (% (+ (% k +yaw_ways) +yaw_ways) +yaw_ways)) top)) (setq k (inc k)))
+			(if (= k k1) (setq k0 k1))
+			(times (- k1 k0)
+				(defq k (+ k0 (!)) a (* (n2d k) +yaw_way) sn (sin a) cs (cos a) way (% (+ (% k +yaw_ways) +yaw_ways) +yaw_ways)
+					fs (map (lambda ((x & z)) (- (neg (* x sn)) (* z cs))) ps)
+					ss (map (lambda ((x & z)) (- (* x cs) (* z sn))) ps)
+					hs (map (const second) ps))
+				(each (lambda (line)
+						;its corners between the planes
+						(each (lambda (f s h) (if (<= (abs (- s line)) radius) (cover way (need f h)))) fs ss hs)
+						;its cuts by them, each end, or where it meets either end
+						;of the gun
+						(each (lambda (c)
+								(defq cut (list))
+								(each (lambda (i j)
+										(defq si (- (elem-get ss i) c) sj (- (elem-get ss j) c))
+										(when (< (* si sj) +double_0)
+											(defq t (/ si (- si sj)) fi (elem-get fs i) ha (elem-get hs i))
+											(push cut (list (+ fi (* t (- (elem-get fs j) fi))) (+ ha (* t (- (elem-get hs j) ha)))))))
+									'(0 1 2) '(1 2 0))
+								(when (= (length cut) 2)
+									(bind '((f0 h0) (f1 h1)) cut)
+									(when (and (> (max f0 f1) ahead) (< (min f0 f1) tip))
+										(unless (= f0 f1)
+											(each (lambda (end)
+													(defq t (/ (- end f0) (- f1 f0)))
+													(when (< +double_0 t +double_1)
+														(cover way (need end (+ h0 (* t (- h1 h0)))))))
+												(list ahead tip)))
+										(cover way (need f0 h0)) (cover way (need f1 h1)))))
+							(list (- line radius) line (+ line radius))))
+					lines)))
+		(sort near (# (if (> (first %0) (first %1)) -1 1))))
 	least)
 
-(defun battery-least (b yaw)
-	; (battery-least b yaw) -> double
+(defun battery-least (b yaw &optional field)
+	; (battery-least b yaw [field]) -> double
 	;the least a battery's guns lift turned yaw, the most of the two ways
-	;round it is between
-	(defq clear (elem-get b +battery_clear) k (n2i (floor (/ yaw +yaw_way))))
+	;round it is between, of its +battery_clear, or another field, as
+	;+battery_fire, to fire
+	(defq clear (elem-get b (ifn field +battery_clear)) k (n2i (floor (/ yaw +yaw_way))))
 	(max (elem-get clear (% (+ (% k +yaw_ways) +yaw_ways) +yaw_ways))
 		(elem-get clear (% (+ (% (inc k) +yaw_ways) +yaw_ways) +yaw_ways))))
 
@@ -290,17 +334,23 @@
 	(times +gun_size (push out (battery-house (!)) (battery-guns (!))))
 	out)
 
-(defun battery-make (type at up host)
-	; (battery-make type at up host) -> battery
-	;a battery of a type on its host at at, standing out of it the way up,
-	;its guns ahead along the host's minus z, scanning, and clear of the
-	;host's triangles, (battery-host)
+(defun battery-new (type at mount clear fire)
+	; (battery-new type at mount clear fire) -> battery
+	;a battery of a type at at on its host, its mount turned so, the least
+	;its guns lift each way round, and to fire, (battery-clear): its own
+	;rig, its guns ahead, lifted as little as they may there, scanning
 	(bind '(size &ignore) (elem-get +gun_types type))
 	(defq rig (Rig (bones-make (list (list :mount :nil (doubles +double_0 +double_0 +double_0))
 			(list :house :mount (nums-scale +battery_y (* +tub_high size))) (list :guns :house (battery-axle type))))))
-	(defq clear (battery-clear type at up host))
-	(list rig type at (quat-frame +battery_ahead up) clear +double_0 (min +lift_most (battery-least (list rig type at :nil clear) +double_0))
-		:nil +double_0 (* +double_2pi (rnd-unit))))
+	(list rig type at mount clear fire +double_0 (min +lift_most (battery-least (list rig type at mount clear) +double_0))
+		:nil +double_0 (* +double_2pi (rnd-unit)) +double_0 :nil (doubles +double_0 +double_0 +double_0)))
+
+(defun battery-twin (b)
+	; (battery-twin b) -> battery
+	;a battery the same as b, on a host the same as its, the ways it may
+	;face shared, but its own, (battery-new)
+	(enum-bind +battery b type at mount clear fire)
+	(battery-new type at mount clear fire))
 
 (defun battery-pose (b host_at host_turn)
 	; (battery-pose b host_at host_turn) -> b
@@ -311,42 +361,103 @@
 		(:pose (nums-add host_at (quat-vec3-rot host_turn at)) host_turn))
 	b)
 
-(defun battery-step (b host_at host_turn dt seconds target)
-	; (battery-step b host_at host_turn dt seconds target) -> b
+(defun battery-mark (way)
+	; (battery-mark way) -> doubles
+	;where a battery's next shot goes from what it tracks, looking the way
+	;way: now and then at it, else close by in front of it, (+aim_first)
+	(if (< (rnd-unit) +aim_true)
+		(nums-scale (rnd-way) (* +aim_spread (rnd-unit)))
+		(nums-add (nums-scale way (+ +aim_first (* +aim_more (defq r (rnd-unit)) r))) (nums-scale (rnd-way) (* +aim_wander (rnd-unit))))))
+
+(defun battery-step (b host_at host_turn dt seconds target way vel pace)
+	; (battery-step b host_at host_turn dt seconds target way vel pace) -> b
 	;a battery on its host, the host's place and turn in the world, its
 	;house turned and its guns lifted toward its aim, (battery-turn):
 	;along its scan, or tracking target, a place in
 	;the world, once locked on to it. Now and then, when its time is up, a
 	;scan looks for target, near enough and where its guns lift to, and
 	;locks on a share of the times; tracking ends when its time is up or
-	;target is out of reach, and it scans again
-	(enum-bind +battery b type at mount tracking until phase)
+	;target is out of reach, and it scans again; tracking and on its aim,
+	;its line of fire clear of its host, (battery-least), it fires,
+	;+battery_firing, now and then: at its mark by target,
+	;looking the way way, (battery-mark), led by how far target goes at vel
+	;while its bolt flies at pace, and picks its next
+	(enum-bind +battery b type at mount tracking until phase next mark)
 	(bind '(& & & & wide) (elem-get +gun_types type))
-	(defq off (nums-sub target (nums-add host_at (quat-vec3-rot host_turn at)))
-		aim (rig-aim (quat-vec3-rot (quat-conj (quat-mul host_turn mount)) off))
-		in_reach (and (< (vec-length off) +lock_far) (> (second aim) +lift_least)))
+	(defq from (nums-add host_at (quat-vec3-rot host_turn at)) off (nums-sub target from)
+		in_reach (and (< (vec-length off) +lock_far) (> (second (rig-aim (quat-vec3-rot (quat-conj (quat-mul host_turn mount)) off))) +lift_least))
+		off (nums-sub (nums-add (nums-add target mark) (nums-scale vel (/ (vec-length off) pace))) from)
+		aim (rig-aim (quat-vec3-rot (quat-conj (quat-mul host_turn mount)) off)))
 	(cond
 		((and tracking (or (> seconds until) (not in_reach)))
 			(setq tracking :nil until (+ seconds (rnd-between +rest_least +rest_most))))
 		((and (not tracking) (> seconds until))
 			(if (and in_reach (< (rnd-unit) +lock_share))
-				(setq tracking :t until (+ seconds (rnd-between +track_least +track_most)))
+				(setq tracking :t until (+ seconds (rnd-between +track_least +track_most)) mark (battery-mark way))
 				(setq until (+ seconds (rnd-between +scan_least +scan_most))))))
 	(unless tracking
 		(setq aim (list (* wide (sin (+ (* seconds +scan_rate) phase)))
 			(+ (const (n2d 0.35)) (* +double_1/4 (sin (+ (* seconds (const (n2d 0.21))) (* phase (const (n2d 1.7))))))))))
 	(battery-turn b (first aim) (second aim) dt)
+	;tracking and on its aim, now and then it fires
+	(defq firing (and tracking (> seconds next)
+			(< (abs (rig-slew +double_0 (- (elem-get b +battery_yaw) (first aim)) +double_pi)) +fire_near)
+			(< (abs (- (elem-get b +battery_lift) (second aim))) +fire_near)
+			(>= (elem-get b +battery_lift) (battery-least b (elem-get b +battery_yaw) +battery_fire))))
+	(if firing (setq next (+ seconds (rnd-between +fire_least +fire_most)) mark (battery-mark way)))
+	(elem-set b +battery_mark mark)
+	(elem-set b +battery_next next)
+	(elem-set b +battery_firing firing)
 	(elem-set b +battery_tracking tracking)
 	(elem-set b +battery_until until)
 	b)
 
-(defun battery-draws (b first)
-	; (battery-draws b first) -> ((mesh model) ...)
-	;a battery's house and guns as posed, each its mesh's number, its
-	;type's first of (battery-meshes) at first, and its model
-	(defq rig (elem-get b +battery_rig) mesh (+ first (* (elem-get b +battery_type) 2)) out (list))
-	(. rig :each (lambda (name at turn)
+(defun battery-muzzles (b)
+	; (battery-muzzles b) -> ((at way) ...)
+	;where each of a battery's guns' muzzles is, as last posed, and the
+	;way its guns look
+	(bind '(& reach & lines) (rest (battery-sweep (elem-get b +battery_type))))
+	(defq rig (elem-get b +battery_rig) way (. rig :way :guns))
+	(map (lambda (line) (list (. rig :place :guns (doubles line +double_0 (neg reach))) way)) lines))
+
+(defun battery-bolt (b)
+	; (battery-bolt b) -> double
+	;how wide a battery's bolt is, its emitter's
+	(* +emitter_radius +double_2 (second (elem-get +gun_types (elem-get b +battery_type)))))
+
+(defun battery-insts (b insts)
+	; (battery-insts b insts) -> insts
+	;a battery's house and guns as posed, each pushed on insts, a list of
+	;a list for each of (battery-meshes), as a floats of where it is, 1,
+	;and its turn, x y z w, its instance, battery_vertex.shader
+	(defq k (* (elem-get b +battery_type) 2))
+	(. (elem-get b +battery_rig) :each (lambda (name at turn)
 		(unless (eql name :mount)
-			(bind '(x y z) (quat-axes turn))
-			(push out (list (if (eql name :house) mesh (inc mesh)) (mat4x4-axes x y z at))))))
-	out)
+			(bind '(x y z) at)
+			(bind '(qw qx qy qz) turn)
+			(push (elem-get insts (if (eql name :house) k (inc k))) (nums-convert (doubles x y z +double_1 qx qy qz qw) (floats))))))
+	insts)
+
+(defun battery-mount (row)
+	; (battery-mount row) -> (at up)
+	;where a battery of a row of a host's table stands on it, (x y z ux uy
+	;type), x y z its place, decimetres, and ux uy the way it stands out,
+	;across and up: its place, metres, and that way
+	(bind '(x y z ux uy &ignore) row)
+	(list (nums-scale (doubles (n2d x) (n2d y) (n2d z)) +double_1/10) (vec-norm (doubles (n2d ux) (n2d uy) +double_0))))
+
+(defun battery-table (row host)
+	; (battery-table row host) -> doubles
+	;the least the guns of a battery of a row of its host's table,
+	;(battery-mount), lift each way round, clear of host, (battery-host),
+	;then to fire, (battery-clear): seconds of work for all of a ship's,
+	;so Fleet's farm makes them, ./child.lisp, and keeps them
+	(bind '(at up) (battery-mount row))
+	(cat (battery-clear (last row) at up host) (battery-clear (last row) at up host +fire_far)))
+
+(defun battery-of (row table)
+	; (battery-of row table) -> battery
+	;a battery of a row of its host's table, (battery-mount), the ways it
+	;may face its table, (battery-table)
+	(bind '(at up) (battery-mount row))
+	(battery-new (last row) at (quat-frame +battery_ahead up) (slice table 0 +yaw_ways) (slice table +yaw_ways (* +yaw_ways 2))))

@@ -29,6 +29,29 @@
 		(if (get :dirty this) (. this :sort))
 		(get :word_list this))
 
+	(defmethod :load_words (stream least most)
+		; (. dictionary :load_words stream least most) -> dictionary
+		;the words of a stream's lines, lib/text/english.txt's, split at
+		;spaces, of plain letters a to z only, neither shorter than least
+		;nor longer than most
+		(lines! (lambda (line)
+				(task-slice)
+				(each (lambda (word)
+						(and (<= least (length word) most) (every (# (<= (const (code "a")) (code %0) (const (code "z")))) word)
+							(. this :insert_word word)))
+					(split line " "))
+				;on to the next line, (lines!) stops at the first that gives more
+				:nil)
+			stream)
+		this)
+
+	(defmethod :pick (r)
+		; (. dictionary :pick r) -> word
+		;a word of a number r from 0 to 1, of the words in order, (:words),
+		;so the word of a seed's number is the same on every node
+		(defq words (. this :words))
+		(elem-get words (n2i (floor (* r (n2d (length words)))))))
+
 	(defmethod :find_matches (prefix)
 		; (. dictionary :find_matches prefix) -> (word ...)
 		(if (get :dirty this) (. this :sort))

@@ -14,10 +14,11 @@
 	(- 1.0 (/ (+ (* (floor (+ (* (:x c) 255.0) 0.5)) 256.0) (floor (+ (* (:y c) 255.0) 0.5))) 65535.0)))
 
 ;1 if nothing nearer the sun than d is at pixel i of the map, texels
-;across, else 0
+;across, else 0: a pixel nothing was drawn on is open, even to a place
+;further than the map is deep, as a place off its sides is lit
 (defun sun-open :float (:vec2 i :float texels d)
-	(defq open 1.0)
-	(if (> d (sun-far (texture sun_map (/ (+ i (vec2 0.5 0.5)) texels)))) (setq open 0.0))
+	(defq open 1.0 far (sun-far (texture sun_map (/ (+ i (vec2 0.5 0.5)) texels))))
+	(if (and (< far 1.0) (> d far)) (setq open 0.0))
 	open)
 
 ;a shade as much as it is, s, faded to none over the last tenth of the

@@ -1,6 +1,7 @@
 (report-header "Dictionary")
 
 (import "lib/text/dictionary.inc")
+(import "lib/consts/numbers.inc")
 
 ; --- Words: each once, in order, whatever order they went in ---
 (defq dict (Dictionary 31))
@@ -26,3 +27,14 @@
 ; --- An empty dictionary ---
 (assert-list-eq "no words" '() (. (Dictionary 7) :words))
 (assert-list-eq "no matches of none" '() (. (Dictionary 7) :find_matches "a"))
+
+; --- Loaded from a stream of lines: words of plain letters a to z only,
+; split at spaces, neither too short nor too long ---
+(defq loaded (. (Dictionary 31) :load_words (string-stream "ox cat horse Zebra\nit's dog elephant  mule\n") 3 5))
+(assert-list-eq "loaded in bounds, plain" '("cat" "dog" "horse" "mule") (. loaded :words))
+(assert-list-eq "none loaded of none" '() (. (. (Dictionary 7) :load_words (string-stream (cat "")) 1 9) :words))
+
+; --- Picked by a number from 0 to 1, along the words in order ---
+(assert-eq "picked at 0" "cat" (. loaded :pick +double_0))
+(assert-eq "picked at a half" "horse" (. loaded :pick +double_1/2))
+(assert-eq "picked near 1" "mule" (. loaded :pick (const (n2d 0.999))))

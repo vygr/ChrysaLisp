@@ -12,7 +12,7 @@
 ; turned about its mast to face the sun as near as it can, and on the
 ; spindle's top, where the stalk ends, the docking port: a drum, a berth
 ; on its top for a ship nose on along the axis and four clamps round its
-; side, each for a ship side on, five ships at most.
+; side, each for a ship nose on out across it, five ships at most.
 ;
 ; All of members, lib/mesh/member.inc, and sweeps along paths,
 ; lib/mesh/sweep.inc, as Trench's ring and Drive's furniture: each corner
@@ -40,9 +40,11 @@
 ;cells, the dark of a dock's mouth, a gun, painted white, its warning
 ;stripe down it, its end faces, its lens, black, the bulkhead warning
 ;livery, gloss red, an engine's plasma, its marks along from 0 at its
-;foot to 1 at its tip, white hot there, and gloss white, a stripe on red
+;foot to 1 at its tip, white hot there, gloss white, a stripe on red,
+;and a ship's name plate, plain hull its name on it, its marks round
+;metres up from its middle, ./names.inc
 (defq +kind_hull +double_0 +kind_windows +double_1 +kind_solar +double_2 +kind_dock +double_3 +kind_gun +double_4
-	+kind_lens +double_5 +kind_red +double_6 +kind_plasma +double_7 +kind_white +double_8)
+	+kind_lens +double_5 +kind_red +double_6 +kind_plasma +double_7 +kind_white +double_8 +kind_name (n2d 9))
 
 ;the ring: its radius to its section's middle, metres, its sections, the
 ;samples along each, the section's half width along the axis and half
@@ -236,17 +238,19 @@
 	;a section of (station-round)'s, every edge of it of the kind, painted
 	(map (lambda ((d drop & from to)) (list d drop kind from to)) pts))
 
-(defun station-taper (s spine a b)
-	; (station-taper s spine a b)
+(defun station-taper (s spine a b &optional keep)
+	; (station-taper s spine a b [keep])
 	;a run of the section a at the spine's start to b at its end, two of
 	;(station-round)'s, the same number of edges, into the solid s, capped
 	;at its ends: of a taper, the marks round of the wider of them at both,
 	;so its panels' seams run straight along its faces, narrowing with it,
-	;and in +taper_steps runs, so no face's two triangles bend them
+	;but the edges of keep, their numbers, each its own at each end; and in
+	;+taper_steps runs, so no face's two triangles bend them
 	(cond
 		((eql a b) (sweep-along s spine 0 1 (lambda (i) a) (const station-marks)))
 		(:t (defq wide (if (> (elem-get (last a) 4) (elem-get (last b) 4)) a b)
-				marked (lambda (pts) (map (lambda ((d drop kind &ignore) (& & & from to)) (list d drop kind from to)) pts wide))
+				marked (lambda (pts) (map (lambda (p (& & & from to))
+						(if (and keep (find (!) keep)) p (list (first p) (second p) (third p) from to))) pts wide))
 				a (marked a) b (marked b))
 			(times +taper_steps
 				(sweep-along s spine 0 1 (lambda (i) (if (= i 0) a b)) (const station-marks)
@@ -327,12 +331,15 @@
 (defun station-clamp ()
 	; (station-clamp) -> floats
 	;a clamp of the docking port, out along x from its drum's side, and the
-	;pad at its end a ship lies against side on
+	;pad at its end a ship docks nose on to, the bulkhead warning
+	;livery round it, a red band just in from its face, as (station-rim)
 	(defq s (solid-make) at (nums-scale +station_z +port_up) end (+ +port_radius +clamp_out))
 	(member-box s (nums-add at (nums-scale +station_x (- +port_radius +double_2))) (nums-add at (nums-scale +station_x end))
 		+clamp_wide +clamp_deep +station_z +kind_hull (const station-marks))
 	(member-box s (nums-add at (nums-scale +station_x (- end +pad_thick))) (nums-add at (nums-scale +station_x end))
 		+pad_wide (* +clamp_deep +double_2) +station_z +kind_dock (const station-marks))
+	(member-box s (nums-add at (nums-scale +station_x (- end +rim_in +rim_long))) (nums-add at (nums-scale +station_x (- end +rim_in)))
+		(+ +pad_wide (* +rim_more +double_2)) (+ (* +clamp_deep +double_2) (* +rim_more +double_2)) +station_z +kind_red (const station-marks))
 	(station-solid s))
 
 (defun station-solar ()

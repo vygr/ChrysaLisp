@@ -120,6 +120,19 @@
 	(defq c (station-coat (station-hull (+ half +bulk_more) (+ deep +bulk_more) cut) +kind_red))
 	(corvette-run s (- at (* +bulk_long +double_1/2)) (+ at (* +bulk_long +double_1/2)) c c))
 
+(defun corvette-plate (half deep cut)
+	; (corvette-plate half deep cut) -> section
+	;the prow's section at an end, (station-hull), its two side walls its
+	;name plates, ./names.inc, their marks round metres up from the hull's
+	;middle, the name laid on them by
+	(defq up (- deep cut))
+	(map (lambda (p)
+			(case (!)
+				(0 (list (first p) (second p) +kind_name (neg up) up))
+				(4 (list (first p) (second p) +kind_name up (neg up)))
+				(:t p)))
+		(station-hull half deep cut +kind_name)))
+
 (defun corvette-hull (s)
 	; (corvette-hull s)
 	;the hull's runs, nose to stern, and their bulkheads
@@ -130,7 +143,8 @@
 	(member-tube s (nums-scale +corvette_z (neg +dock_long)) (nums-scale +corvette_z +double_1) +dock_radius 8
 		+corvette_y +kind_dock (const station-marks))
 	(station-rim s (nums-scale +corvette_z (neg +dock_long)) +corvette_z +dock_radius 8 +corvette_y)
-	(corvette-run s +corvette_prow +corvette_fore nose fore)
+	(station-taper s (member-spine (nums-scale +corvette_z +corvette_prow) (nums-scale +corvette_z +corvette_fore) +corvette_y)
+		(corvette-plate +nose_half +nose_deep +nose_cut) (corvette-plate +fore_half +fore_deep +fore_cut) '(0 4))
 	(corvette-run s +corvette_fore +corvette_mid fore fore)
 	(corvette-run s +corvette_mid +corvette_spine mid mid)
 	(corvette-run s +corvette_aft +corvette_stern aft aft)
@@ -154,7 +168,7 @@
 	; (corvette-bridge s)
 	;the bridge over the forward hull: its tower, narrowing as it rises,
 	;its head on top, its windows along its sides, its top sloping down
-	;forward to a low front, and its mast at its back
+	;forward to a low front, and its comms mast at its back, gloss white
 	(defq foot (- +fore_deep +double_1) top (+ +fore_deep +tower_high) mid (+ top +back_under)
 		foot_at (doubles +double_0 foot +bridge_at) top_at (doubles +double_0 top +bridge_at)
 		back (+ +bridge_at +head_aft) front (corvette-head +front_half +front_over +front_under +head_cut)
@@ -163,7 +177,7 @@
 	(station-taper s (member-spine foot_at top_at +corvette_z) wide narrow)
 	(station-taper s (member-spine (doubles +double_0 mid (- +bridge_at +head_fore)) (doubles +double_0 mid back) +corvette_y) front aft)
 	(member-tube s (doubles +double_0 (+ mid +back_over) (- back +double_2)) (doubles +double_0 (+ mid +back_over +mast_tall) (- back +double_2))
-		(const (n2d 0.7)) 6 +corvette_z +kind_hull (const station-marks)))
+		(const (n2d 0.7)) 6 +corvette_z +kind_white (const station-marks)))
 
 (defun corvette-pods (s)
 	; (corvette-pods s)
@@ -269,9 +283,9 @@
 	; (corvette-guns s)
 	;the batteries' tubs, +corvette_guns, each its place on the hull, the
 	;way it stands out and its type, (battery-tub)
-	(each (lambda ((x y z ux uy type))
-			(battery-tub s (nums-scale (doubles (n2d x) (n2d y) (n2d z)) +double_1/10)
-				(vec-norm (doubles (n2d ux) (n2d uy) +double_0)) type))
+	(each (lambda (row)
+			(bind '(at up) (battery-mount row))
+			(battery-tub s at up (last row)))
 		+corvette_guns))
 
 (defun corvette-solid ()
@@ -292,15 +306,10 @@
 	;the corvette, all of it, as the station's shaders take it
 	(station-solid (corvette-solid)))
 
-(defun corvette-batteries ()
-	; (corvette-batteries) -> (battery ...)
-	;the corvette's batteries, +corvette_guns, each made clear of all of
-	;it, (battery-make)
-	(defq host (battery-host (solid-verts (corvette-solid)) +station_vert_size))
-	(map (lambda ((x y z ux uy type))
-			(battery-make type (nums-scale (doubles (n2d x) (n2d y) (n2d z)) +double_1/10)
-				(vec-norm (doubles (n2d ux) (n2d uy) +double_0)) host))
-		+corvette_guns))
+(defun corvette-host ()
+	; (corvette-host) -> host
+	;the corvette's triangles, its batteries clear of them, (battery-host)
+	(battery-host (solid-verts (corvette-solid)) +station_vert_size))
 
 (defun corvette-docked (frame)
 	; (corvette-docked frame) -> (at turn)
@@ -311,6 +320,22 @@
 	(bind '(x y z) frame)
 	(list (nums-scale z (+ +port_up +port_half +berth_tall +dock_long))
 		(quat-frame (nums-scale z +double_-1) (nums-scale y +double_-1))))
+
+(defun corvette-berths (frame)
+	; (corvette-berths frame) -> ((at turn) ...)
+	;where each corvette at the station's docking port is and how it is
+	;turned, (x y z) the station's frame in the world: the first nose on
+	;at its berth, (corvette-docked), and one nose on at each of its
+	;clamps, its docking collar on the clamp's pad, its length out across
+	;the station's axis, its back up it
+	(bind '(x y z) frame)
+	(defq out (list (corvette-docked frame)) r (+ +port_radius +clamp_out +dock_long))
+	(times +clamps
+		(defq a (* +double_2pi (/ (+ (n2d (!)) +double_1/2) (n2d +clamps)))
+			way (nums-add (nums-scale x (cos a)) (nums-scale y (sin a))))
+		(push out (list (nums-add (nums-scale way r) (nums-scale z +port_up))
+			(quat-frame (nums-scale way +double_-1) z))))
+	out)
 
 (defun corvette-model (place)
 	; (corvette-model place) -> mat4

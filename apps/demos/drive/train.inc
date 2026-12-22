@@ -37,7 +37,7 @@
 	;how far past the kerb a car out of a race is parked, metres
 	+trial_parked +double_4
 	;the words circuits are named of, the least and most letters of one
-	+trial_words "lib/text/english.txt" +trial_least 4 +trial_most 8 +trial_a (code "a") +trial_z (code "z")
+	+trial_words "lib/text/english.txt" +trial_least 4 +trial_most 8
 	;a driver learning, (trial-learn): how many steps of the race each of
 	;its acts is held, a tenth of a second; what it earns: the metres round
 	;that earn 1, a place gained, less a touch, each act, and track limits:
@@ -73,18 +73,8 @@
 	;a circuit's name of a seed, two words of the dictionary: of plain
 	;letters, neither too short nor too long, loaded the once
 	(unless *trial_dict*
-		(setq *trial_dict* (Dictionary 1009))
-		(lines! (lambda (line)
-				(task-slice)
-				(each (lambda (word)
-						(and (<= +trial_least (length word) +trial_most) (every (# (<= +trial_a (code %0) +trial_z)) word)
-							(. *trial_dict* :insert_word word)))
-					(split line " "))
-				;on to the next line, (lines!) stops at the first that gives more
-				:nil)
-			(file-stream +trial_words)))
-	(defq words (. *trial_dict* :words))
-	(join (map (# (elem-get words (n2i (floor (* %0 (n2d (length words))))))) (rnd-picks seed 2)) " "))
+		(setq *trial_dict* (. (Dictionary 1009) :load_words (file-stream +trial_words) +trial_least +trial_most)))
+	(join (map (# (. *trial_dict* :pick %0)) (rnd-picks seed 2)) " "))
 
 (defun trial-circuit (seed)
 	; (trial-circuit seed) -> circuit

@@ -18,6 +18,9 @@
 (import "apps/demos/fleet/station.inc")
 (import "apps/demos/fleet/section.inc")
 (import "apps/demos/fleet/corvette.inc")
+(import "apps/demos/fleet/farm.inc")
+(import "apps/demos/fleet/ships.inc")
+(import "apps/demos/fleet/names.inc")
 (import "lib/gpu/charge.inc")
 (import "lib/gpu/kernel.inc")
 (import "lib/files/cache.inc")
@@ -43,7 +46,7 @@
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
 (enums +select 0
-	(enum main tip music music_song music_tick timer))
+	(enum main tip music music_song music_tick timer task reply))
 
 ;the meshes by their numbers: the sky, the puffs, the bolts, the
 ;missiles, the shards and hot streaks of a hit's sparks, the bars, the
@@ -92,6 +95,15 @@
 	;wide, never thinner than so many pixels, its colour, and how bright it
 	;lights what it passes, lib/gpu/lights.inc
 	+bolt_speed (n2d 1000) +bolt_life (n2d 1.6) +bolt_long (n2d 24) +bolt_wide +double_1/2 +bolt_pixels +double_4
+	;the batteries' bolts, Armour's foes': red, as wide as the gun's
+	;emitter, longer and slower than yours to be seen as they come, never
+	;thinner than so many pixels, gone once they have flown as far as a
+	;battery locks on; Trench's turrets' zap, how loud and how far off half
+	;as loud
+	+foe_colour (doubles +double_1 (n2d 0.15) (n2d 0.1)) +foe_speed (n2d 300) +foe_long (n2d 16) +foe_pixels +double_2
+	+foe_life +double_5 +foe_file "media/sounds/weapons/zap.wav" +foe_loud (n2d 0.7) +foe_heard (n2d 400)
+	;how long a battery's bolt flies before it may hit, clear of its ship
+	+foe_clear (n2d 0.2)
 	+bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +bolt_bright (n2d 2.5)
 	;a missile, Armour's but straight: how fast, how long till it goes off,
 	;how long and wide, how fast it spins, its colour, how bright its motor
@@ -137,17 +149,26 @@
 	;heard and a blast at most, of 1, and how far off a missile going off
 	;is half as loud
 	+shot_file "media/sounds/weapons/laser.wav" +launch_file "media/sounds/engines/launch.wav" +boom_file "media/sounds/explosions/boom.wav"
-	+hit_file "media/sounds/energy/shield_hit.wav"
+	+hit_file "media/sounds/energy/shield_hit.wav" +thud_file "media/sounds/impacts/thud.wav"
 	+shot_loud (n2d 0.6) +gun_pan (n2d 0.235) +hit_pan (n2d 0.78) +missile_heard (n2d 250)
-	;a bolt's hit, all of the shield's, no two alike: how low and how high
-	;it is pitched, how loud, of 1, and how far off it is heard half as
-	;loud; and when the next may begin, no sooner than +hit_apart after the
-	;last
-	hit_next +double_0
+	;a bolt's hit, a shield's if what it hits has one, a thud if not, no
+	;two alike: how low and how high it is pitched, how loud, of 1, and how
+	;far off it is heard half as loud; and when the next may begin, no
+	;sooner than +hit_apart after the last; who has a shield: the corvette,
+	;the shield round it its keep out, and you, so far round you, not the
+	;station
+	hit_next +double_0 thud_sound :nil +fighter_shield (n2d 6)
 	+hit_low (n2d 0.95) +hit_high (n2d 1.05) +hit_loud (n2d 0.6) +hit_heard (n2d 300) +hit_apart (n2d 0.12)
 	shot_sound :nil launch_sound :nil boom_sound :nil hit_sound :nil
-	;the corvette's batteries, battery.inc
-	corvette_guns :nil
+	;the corvette's batteries, battery.inc, and their bolts in flight, each
+	;(from vel born wide), and their zap
+	corvette_guns :nil foe_bolts (list) foe_sound :nil
+	;the batteries' houses and guns as last posed, a floats of their
+	;instances for each of (battery-meshes), or :nil if none, (guns-step)
+	guns_insts (list)
+	;the farm that makes the ways they may face, ./child.lisp, till all
+	;have come
+	jobs :nil
 	;the thrust's roar, Space's, media/sounds/engines/thrust.wav, the voice
 	;it is held on and how loud it was last, :nil let go; how loud the
 	;drive forward and the thrusters any other way, of 1, how long its
@@ -211,6 +232,8 @@
 	;drawn into the sun's map
 	+station_files ''("apps/demos/fleet/station_vertex.shader" "apps/demos/fleet/station_lit.shader")
 	+station_sun_files ''("apps/demos/fleet/station_sun.shader" "lib/gpu/shaders/sun_depth.shader")
+	+battery_files ''("apps/demos/fleet/battery_vertex.shader" "apps/demos/fleet/station_lit.shader")
+	+battery_sun_files ''("apps/demos/fleet/battery_sun.shader" "lib/gpu/shaders/sun_depth.shader")
 	+stalk_files ''("apps/demos/fleet/part_shade_vertex.shader" "apps/demos/fleet/stalk_mesh.shader")
 	;the ring's sections as what can be wrecked, ./section.inc, one wreck
 	;of all of them, its meshes numbered from ring_ids, the next wreck's
@@ -223,15 +246,28 @@
 	;sun, the station: so many pixels across, a square so wide about the
 	;station, as wide as it is, so a moving shade's edge steps no more
 	;than half a metre, from so far nearer the sun than it to so far
-	;further, so the stalk under it is in its shade for 10 km, its depth
-	;in steps of 0.3 m, finer than a pixel's bias, and how far out
+	;further, as deep as it is, its depth in steps of 3 cm, finer than a
+	;face's relief, so a face is not shaded by itself in patches that
+	;crawl as the sun turns; the stalk under it, further, is still in its
+	;shade, lib/gpu/shaders/sun.shader; and how far out
 	;from a face, in its pixels, a place is looked up in it; the shaders of
 	;what is drawn into it, and the map when the GPU does not draw the frame
-	+sun_texels 4096 +sun_size (n2d 1800) +sun_deep (n2d 20000) +sun_push +double_3
+	+sun_texels 4096 +sun_size (n2d 1800) +sun_deep (n2d 2000) +sun_push +double_3
+	;each ship's own sun's map, (ship-lenses), so many pixels across, about
+	;its middle, as wide and deep as it reaches each way and a quarter
+	;more, as (sun-seen) fades its shade over the edge of a map: a pixel
+	;of 15 cm on a corvette, its depth in steps of 5 mm; what is nearer
+	;the sun, a ship or the station, flattened onto its near face,
+	;./station_sun.shader
+	+ship_texels 2048 +ship_more (n2d 2.5)
 	+part_sun_files ''("lib/gpu/shaders/part_sun.shader" "lib/gpu/shaders/sun_depth.shader")
 	sun_blank :nil
 	;the stalk's face, its bump and its paint, apps/demos/fleet/bake_stalk.lisp
 	stalk_bump :nil stalk_paint :nil hull_bump :nil
+	;the sheet of the ships' names' letters, how wide each is and how high,
+	;pixels, (name-sheet), and each ship's name as its draw's inputs,
+	;(name-vals)
+	name_sheet :nil name_widths :nil name_high 0 name_vals (list)
 	planet_way (vec-norm (nums-scale pillars_at +double_-1))
 	;the time: as it goes once round, in +day_long seconds, the fleet goes
 	;round its orbit, seen as the sun going round the sky, from where
@@ -245,10 +281,10 @@
 	;the way to the sun then
 	planet_far +double_3 pole sun_axis meridian_at +double_0
 	;the planet's maps, of its seed, apps/demos/fleet/planet_bake.shader, so
-	;many pixels, and the bytes of all the maps kept, cache/fleet/; the maps,
+	;many pixels, kept, cache/fleet/, ./farm.inc; the maps,
 	;its colours, what it is and its clouds, and their sizes, pixels
 	+planet_map_sizes ''((4096 2048) (4096 2048) (4096 2048)) +planet_bake "apps/demos/fleet/planet_bake.shader"
-	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader") +cache_most (* 256 1024 1024)
+	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader")
 	planet_map :nil planet_info :nil planet_cloud :nil planet_pixels :nil cloud_pixels :nil
 	;how many times its weather goes from one to the other and back as the
 	;time goes once round, a whole number, so it goes on smooth past the
@@ -440,12 +476,17 @@
 				+hub_radius (- +ring_radius +ring_half_deep) (* +double_1/2 +spoke_wide) +double_0 (* +double_1/2 +spoke_deep))))
 		(keep (keep-tube x y at clear +double_0 +port_radius +port_up +port_half))
 		(keep (keep-tube x y at clear +double_0 +berth_radius (const (+ +port_up +port_half (* +berth_tall +double_1/2))) (const (* +berth_tall +double_1/2))))
-		;the corvette docked at the berth, its length a tube round the axis
+		;the corvette docked at the berth, its length a tube round the axis,
+		;and the clamps, a corvette docked nose on at each, its length a box
+		;out from its pad
 		(keep (keep-tube x y at clear +double_0 +corvette_round
 			(const (+ +port_up +port_half +berth_tall (* +corvette_long +double_1/2))) (const (* +corvette_long +double_1/2))))
 		(times +clamps
-			(keep (keep-box x y at clear (* +double_2pi (/ (+ (n2d (!)) +double_1/2) (n2d +clamps))) +port_radius (+ +port_radius +clamp_out)
-				(* +double_1/2 +pad_wide) +port_up +clamp_deep)))
+			(defq a (* +double_2pi (/ (+ (n2d (!)) +double_1/2) (n2d +clamps))))
+			(keep (keep-box x y at clear a +port_radius (+ +port_radius +clamp_out)
+				(* +double_1/2 +pad_wide) +port_up +clamp_deep))
+			(keep (keep-box x y at clear a (const (+ +port_radius +clamp_out)) (const (+ +port_radius +clamp_out +dock_long +corvette_long))
+				+corvette_round +port_up +corvette_round)))
 		(bind '(up across side) (station-axes))
 		(defq sun (doubles (nums-dot sun_way across) (nums-dot sun_way side) (nums-dot sun_way up)))
 		(times 2 (keep (keep-wing x y at clear (* +double_pi (n2d (!))) sun))))
@@ -675,25 +716,43 @@
 			(nums-scale way (* +flare_fast (rnd-unit))) way +double_0 (* +flare_size (+ +double_1/2 (rnd-unit))) seconds)))
 	(. flare :add 0 seconds pieces))
 
-(defun bolt-hit (at way seconds)
-	; (bolt-hit at way seconds)
-	;a bolt that meets the station or the stalk, flying its way: its flash,
-	;sparks thrown off back the way it came, (sparks-throw), and heard, all
-	;of the shield's hit at a pitch at random, unless the last began less
-	;than +hit_apart ago; what of the ring's wreck it meets blasted at the
-	;face, (ring-blast), so a piece it hits is near enough the middle of
-	;its blast to break
-	(push flashes (list at seconds +spark_life +spark_bright +bolt_colour))
-	(ring-blast (nums-add at (nums-scale (vec-norm way) +flash_off)) +bolt_reach)
+(defun shielded? (at)
+	; (shielded? at) -> :t | :nil
+	;is a place on a shield: a corvette's, the tube round its length,
+	;(corvette-berths)
+	(some (lambda ((c turn))
+			(bind '(x y z) (quat-vec3-rot (quat-conj turn) (nums-sub at c)))
+			(and (< (sqrt (+ (* x x) (* y y))) (const (+ +corvette_round +double_2)))
+				(< (const (neg (+ +dock_long +double_5))) z (const (+ +corvette_long +double_5)))))
+		(corvette-berths (station-frame))))
+
+(defun hit-heard (at shielded seconds)
+	; (hit-heard at shielded seconds)
+	;a hit heard, a shield's if what it hits has one, else a thud, at a
+	;pitch at random, unless the last began less than +hit_apart ago
 	(when (>= seconds hit_next)
 		(setq hit_next (+ seconds +hit_apart))
 		(bind '(heard pan) (heard-at at +hit_heard))
-		(sfx-play hit_sound :pitch (rnd-between +hit_low +hit_high) :volume (* heard +hit_loud) :pan pan))
+		(sfx-play (if shielded hit_sound thud_sound) :pitch (rnd-between +hit_low +hit_high) :volume (* heard +hit_loud) :pan pan)))
+
+(defun bolt-hit (at way seconds colour blasts)
+	; (bolt-hit at way seconds colour blasts)
+	;a bolt of a colour that meets the station or the stalk, or the
+	;corvette's shield, flying its way: its flash, sparks thrown off back
+	;the way it came, (sparks-throw), and heard, (hit-heard); if it blasts,
+	;yours, what of the ring's wreck it meets blasted at the face,
+	;(ring-blast), so a piece it hits is near enough the middle of its
+	;blast to break
+	(push flashes (list at seconds +spark_life +spark_bright colour))
+	(if blasts (ring-blast (nums-add at (nums-scale (vec-norm way) +flash_off)) +bolt_reach))
+	(hit-heard at (shielded? at) seconds)
 	(sparks-throw sparks at seconds +hit_shards +hit_streaks +double_1 (nums-scale (vec-norm way) +double_-1)))
 
 (defun shots-fly (seconds dt)
 	; (shots-fly seconds dt)
-	;the bolts gone once they have flown +bolt_life; the missiles flown on,
+	;the bolts gone once they have flown +bolt_life, the batteries' once
+	;they have flown +foe_life, or met your shield, or the station clear of
+	;their ship; the missiles flown on,
 	;straight, each leaving its trail behind its tail, (arc-trail), and
 	;going off once it has flown +missile_life; each going off where it
 	;first meets the station, (station-hit); the flashes gone once they
@@ -703,9 +762,22 @@
 				(cond
 					((>= t +bolt_life) :nil)
 					((defq at (station-hit (nums-add from (nums-scale vel (max +double_0 (- t dt)))) (nums-add from (nums-scale vel t))))
-						(bolt-hit at vel seconds) :nil)
+						(bolt-hit at vel seconds +bolt_colour :t) :nil)
 					(:t)))
 			bolts)
+		foe_bolts (filter (lambda ((from vel born &ignore))
+				(defq t (- seconds born) was (nums-add from (nums-scale vel (max +double_0 (- t dt)))) to (nums-add from (nums-scale vel t)))
+				(cond
+					((>= t +foe_life) :nil)
+					((< t +foe_clear))
+					;on your shield, so far round you, from the way it came
+					((< (vec-dist-to-line eye was to) +fighter_shield)
+						(push flashes (list (nums-add eye (nums-scale (vec-norm (nums-sub was eye)) +fighter_shield)) seconds +spark_life
+							+spark_bright +foe_colour))
+						(hit-heard eye :t seconds) :nil)
+					((defq at (station-hit was to)) (bolt-hit at vel seconds +foe_colour :nil) :nil)
+					(:t)))
+			foe_bolts)
 		flashes (filter (# (< (- seconds (second %0)) (third %0))) flashes)
 		missiles (filter (lambda (m)
 				(bind '(from vel born trail_gone) m)
@@ -726,7 +798,8 @@
 (defun shots-draws (view eye pixel seconds)
 	; (shots-draws view eye pixel seconds) -> (draws going coming)
 	;the bolts and missiles in flight, a bolt white hot at its head, no
-	;longer than it has come, a missile at its motor, spinning; and the
+	;longer than it has come, a missile at its motor, spinning, and the
+	;batteries' bolts, red, as wide as their guns', (guns-step); and the
 	;glow about each, (bolt-glow), seen through, so drawn after, those going
 	;away from the eye drawn before the trails, which are then nearer, and
 	;those coming toward it after, (bolt-coming?)
@@ -746,6 +819,14 @@
 			(push (if (bolt-coming? eye at way) coming going)
 				(bolt-glow +mesh_glow view eye at way +missile_wide +missile_long +missile_colour +glow_reversed_files)))
 		missiles)
+	(each (lambda ((from vel born size))
+			(defq at (nums-add from (nums-scale vel (- seconds born))) way (vec-norm vel)
+				wide (max size (* (vec-dist at eye) pixel +foe_pixels))
+				long (max +double_1/10 (min +foe_long (vec-dist at from))))
+			(push draws (bolt-draw +mesh_bolt view eye at way wide long +foe_colour +bolt_reversed_files))
+			(push (if (bolt-coming? eye at way) coming going)
+				(bolt-glow +mesh_glow view eye at way wide long +foe_colour +glow_reversed_files)))
+		foe_bolts)
 	(list draws going coming))
 
 (defun engine-burn (seconds)
@@ -756,21 +837,22 @@
 
 (defun engine-glows (view eye seconds)
 	; (engine-glows view eye seconds) -> draws
-	;the plume of glow out of each of the corvette's engines' funnels, as
+	;the plume of glow out of each of the corvettes' engines' funnels, as
 	;long and wide as they burn, glows one in another from the mouth, each
 	;longer and narrower, so it is brightest and widest there and fades
 	;thinner aft, (bolt-glow)
-	(bind '(at turn) (corvette-docked (station-frame)))
-	(defq burn (engine-burn seconds) way (quat-vec3-rot turn (const (doubles +double_0 +double_0 +double_1)))
-		long (+ +plume_least (* +plume_more burn burn)) wide (* +bell_radius +plume_wide (+ +double_1/2 burn)))
-	(defq out (list))
-	(each (lambda (mouth)
-			(defq from (nums-add at (quat-vec3-rot turn mouth)))
-			(times +plume_glows
-				(defq k (n2d (inc (!))) far (* long (/ k (const (n2d +plume_glows)))))
-				(push out (bolt-glow +mesh_glow view eye (nums-add from (nums-scale way far)) way
-					(* wide (- +double_1 (* +plume_narrower (n2d (!))))) far +plume_colour +glow_reversed_files +plume_bright))))
-		(corvette-mouths))
+	(defq burn (engine-burn seconds) long (+ +plume_least (* +plume_more burn burn)) wide (* +bell_radius +plume_wide (+ +double_1/2 burn))
+		out (list))
+	(each (lambda ((at turn))
+			(defq way (quat-vec3-rot turn (const (doubles +double_0 +double_0 +double_1))))
+			(each (lambda (mouth)
+					(defq from (nums-add at (quat-vec3-rot turn mouth)))
+					(times +plume_glows
+						(defq k (n2d (inc (!))) far (* long (/ k (const (n2d +plume_glows)))))
+						(push out (bolt-glow +mesh_glow view eye (nums-add from (nums-scale way far)) way
+							(* wide (- +double_1 (* +plume_narrower (n2d (!))))) far +plume_colour +glow_reversed_files +plume_bright))))
+				(corvette-mouths)))
+		(corvette-berths (station-frame)))
 	out)
 
 (defun shots-lights (seconds)
@@ -831,21 +913,126 @@
 	; (station-standing) -> ((mesh model) ...)
 	;the station's parts as they stand now, (station-parts), less each
 	;section of the ring that has been hit, the wreck's from then on, the
-	;sections the third part on; and the corvette docked at its port, a
-	;part after them, and its batteries as last posed, (guns-step)
-	(defq out (push (filter (# (nand (= (first %0) +part_section) (find (- (!) 2) ring_hit)))
-			(station-parts (station-frame) seconds_now sun_way))
-		(list (- +mesh_corvette +mesh_part) (corvette-model (corvette-docked (station-frame))))))
-	(each (lambda (b) (each (# (push out %0)) (battery-draws b (const (- +mesh_battery +mesh_part))))) corvette_guns)
+	;sections the third part on
+	(filter (# (nand (= (first %0) +part_section) (find (- (!) 2) ring_hit)))
+		(station-parts (station-frame) seconds_now sun_way)))
+
+(defun fleet-designs ()
+	; (fleet-designs) -> (ship ...)
+	;the design, +ship of ./ships.inc, of each ship at the station, as
+	;(corvette-berths) has them: corvettes all
+	(map (const (lambda (&ignore) +ship_corvette)) (corvette-berths (station-frame))))
+
+(defun ship-models ()
+	; (ship-models) -> ((mesh model) ...)
+	;the ships docked at the station, (corvette-berths), as parts are; their
+	;batteries are instances, (guns-draws)
+	(map (# (list (- +mesh_corvette +mesh_part) (corvette-model %0))) (corvette-berths (station-frame))))
+
+(defun ship-lenses ()
+	; (ship-lenses) -> ((lens size deep) ...)
+	;each ship's own sun's map, its view, (sun-lens), and how wide and deep
+	;it is, about its middle, (fleet-designs)
+	(map (lambda ((at turn) ship)
+			(enum-bind +design (elem-get *designs* ship) mid reach)
+			(defq size (* reach +ship_more))
+			(list (sun-lens (nums-add at (quat-vec3-rot turn mid)) sun_way size size :nil) size size))
+		(corvette-berths (station-frame)) (fleet-designs)))
+
+(defun sun-vals (texels size deep)
+	; (sun-vals texels size deep) -> ((name val) ...)
+	;the inputs of a pixel shader that reads a sun's map, so many pixels
+	;across, so wide and deep, (sun-seen)
+	(list (list 'sun_texels (n2d texels)) (list 'sun_bias (/ size (* (n2d texels) deep)))))
+
+(defun sun-push (texels size)
+	; (sun-push texels size) -> (name val)
+	;how far out from a face a place is looked up in a sun's map, so many
+	;pixels across, so wide, +sun_push of its pixels
+	(list 'sun_push (/ (* +sun_push size) (n2d texels))))
+
+(defun guns-draws (insts vvals pvals pics files)
+	; (guns-draws insts vvals pvals pics files) -> draws
+	;a ship's batteries' houses and guns as last posed, insts of
+	;guns_insts, (guns-step), a draw of each of (battery-meshes) of all
+	;their instances
+	(defq out (list))
+	(each (lambda (inst)
+			(if inst (push out (list (list (+ +mesh_battery (!)) inst) vvals
+				(if pvals (cat pvals (list (list 'painted (station-painted (- (+ +mesh_battery (!)) +mesh_part))))) pvals) pics files))))
+		insts)
 	out)
+
+(defun segs-apart (p1 p2 q1 q2)
+	; (segs-apart p1 p2 q1 q2) -> double
+	;how near the line from p1 to p2 comes to the line from q1 to q2, each
+	;as far as its ends
+	(defq d1 (nums-sub p2 p1) d2 (nums-sub q2 q1) r (nums-sub p1 q1) a (nums-dot d1 d1) e (nums-dot d2 d2)
+		f (nums-dot d2 r) c (nums-dot d1 r) b (nums-dot d1 d2) under (- (* a e) (* b b))
+		s (if (> under +double_0) (max +double_0 (min +double_1 (/ (- (* b f) (* c e)) under))) +double_0)
+		t (/ (+ (* b s) f) e))
+	(cond
+		((< t +double_0) (setq t +double_0 s (max +double_0 (min +double_1 (/ (neg c) a)))))
+		((> t +double_1) (setq t +double_1 s (max +double_0 (min +double_1 (/ (- b c) a))))))
+	(vec-dist (nums-add p1 (nums-scale d1 s)) (nums-add q1 (nums-scale d2 t))))
+
+(defun guns-blocked? (from to own)
+	; (guns-blocked? from to own) -> :t | :nil
+	;is a line of fire from from to to blocked: by a corvette but its
+	;own, the own'th, its length and +corvette_round about it, (corvette-berths),
+	;by the station's middle, its spindle and docking port, hub or stalk,
+	;or by its ring, where the line goes through the ring's plane
+	(bind '(x y z) (station-frame))
+	(defq z0 (nums-dot from z) z1 (nums-dot to z))
+	(or (some (lambda ((at turn))
+				(and (/= (!) own)
+					(< (segs-apart from to (nums-add at (quat-vec3-rot turn (const (doubles +double_0 +double_0 (neg +dock_long)))))
+						(nums-add at (quat-vec3-rot turn (const (doubles +double_0 +double_0 +corvette_long))))) +corvette_round)))
+			(corvette-berths (station-frame)))
+		(< (segs-apart from to (nums-scale z (const (neg +spindle_half))) (nums-scale z (const (+ +port_up +port_half +berth_tall)))) +port_radius)
+		(< (segs-apart from to (nums-scale z (const (neg +hub_half))) (nums-scale z +hub_half)) +hub_radius)
+		(< (segs-apart from to (nums-scale z (const (neg +stalk_near))) (nums-scale z (const (neg +spindle_half)))) (const (* +stalk_wide +double_1/2)))
+		(and (< (* z0 z1) +double_0)
+			(< (const (- +ring_radius +ring_half_deep)) (vec-length (nums-add from (nums-scale (nums-sub to from) (/ z0 (- z0 z1)))))
+				(const (+ +ring_radius +ring_half_deep))))))
+
+(defun guns-come (ship gun table)
+	; (guns-come ship gun table)
+	;the battery of row gun of a design of ship's table, *designs*, the ways
+	;it may face its table, the farm's answer, (battery-table), put on
+	;every ship of the design, (fleet-designs), each its own, (battery-twin)
+	(defq b (battery-of (elem-get (elem-get (elem-get *designs* ship) +design_guns) gun) table))
+	(each (lambda (guns design) (if (= design ship) (elem-set guns gun (battery-twin b)))) corvette_guns (fleet-designs)))
 
 (defun guns-step (dt seconds)
 	; (guns-step dt seconds)
-	;the corvette's batteries each turned toward its aim, scanning or
-	;tracking the fighter, (battery-step), and posed where the corvette
-	;lies, (battery-pose)
-	(bind '(at turn) (corvette-docked (station-frame)))
-	(each (lambda (b) (battery-pose (battery-step b at turn dt seconds eye) at turn)) corvette_guns))
+	;each corvette's batteries each turned toward its aim, scanning or
+	;tracking the fighter, (battery-step), and posed where it lies,
+	;(corvette-berths) (battery-pose), its shots by you, in front of you
+	;the way you look, Armour's foes'; one firing, its line of fire to you
+	;not blocked, (guns-blocked?), a bolt out of each muzzle, heard; and
+	;each ship's instances as posed, (battery-insts)
+	(defq looks (nums-scale (third (quat-axes turn)) +double_-1) going (fly-way))
+	(each (lambda ((at host) guns)
+			(defq own (!))
+			(each (lambda (b)
+				(when b
+					(battery-pose (battery-step b at host dt seconds eye looks going +foe_speed) at host)
+					(when (and (elem-get b +battery_firing)
+							(not (guns-blocked? (defq from (first (first (defq muzzles (battery-muzzles b)))))
+								(nums-add from (nums-scale (second (first muzzles)) (vec-dist from eye))) own)))
+						(defq wide (battery-bolt b))
+						(each (lambda ((from way)) (push foe_bolts (list from (nums-scale way +foe_speed) seconds wide))) muzzles)
+						(bind '(heard pan) (heard-at (first (first muzzles)) +foe_heard))
+						(if foe_sound (sfx-play foe_sound :volume (* heard +foe_loud) :pan pan)))))
+				guns))
+		(corvette-berths (station-frame)) corvette_guns)
+	(setq guns_insts (map (lambda (guns)
+			(defq insts (list))
+			(times +battery_meshes (push insts (list)))
+			(each (# (if %0 (battery-insts %0 insts))) guns)
+			(map (# (if (nempty? %0) (apply (const cat) %0))) insts))
+		corvette_guns)))
 
 (defun ring-draws (view sun_lens push_out pvals pics)
 	; (ring-draws view sun_lens push_out pvals pics) -> draws
@@ -865,32 +1052,47 @@
 					(defq k (n2i (floor (/ (* (+ (first lo) (first hi)) +double_1/2) +section_long))))
 					(find (% (+ (% k +ring_sections) +ring_sections) +ring_sections) ring_hit))))))
 
-(defun station-draws (view sun_lens gpu pixel)
-	; (station-draws view sun_lens gpu pixel) -> draws
+(defun parts-draws (parts vvals pvals pics)
+	; (parts-draws parts vvals pvals pics) -> draws
+	;parts, ((mesh model) ...), lit as the stalk is, each painted or not,
+	;(station-painted)
+	(map (lambda ((mesh model))
+			(list (+ +mesh_part mesh) (cat (list (list 'model model)) vvals)
+				(cat pvals (list (list 'painted (station-painted mesh)))) pics +station_files))
+		parts))
+
+(defun station-draws (view sun_lens ship_lenses gpu pixel)
+	; (station-draws view sun_lens ship_lenses gpu pixel) -> draws
 	;the station's parts as they stand now, ./station.inc, the ring turned,
-	;lit as the stalk is, in the shade of the sun's map if the GPU draws
-	;the frame, all with the one list of the pixel shader's inputs but
-	;each painted or not, (station-painted)
+	;and the ships docked at it and their batteries, in the shade of the
+	;sun's map if the GPU draws the frame, the station's, sun_lens, or
+	;each ship its own, ship_lenses, (ship-lenses)
 	(defq pvals (cat (list (list 'sun sun_way) (list 'planet_mid (nums-scale planet_way planet_far)) (list 'eye eye)
 			(list 'planet_size +planet_radius) (list 'pixel pixel)
-			(list 'sun_on (if gpu +double_1 +double_0)) (list 'sun_texels (const (n2d +sun_texels)))
-			(list 'sun_bias (const (/ +sun_size (* (n2d +sun_texels) +sun_deep)))) (list 'engine (engine-burn seconds_now)))
+			(list 'sun_on (if gpu +double_1 +double_0)) (list 'engine (engine-burn seconds_now)))
 			(planet-face-vals) (shots-lights seconds_now))
-		pics (list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) hull_bump)
-		push_out (list 'sun_push (const (/ (* +sun_push +sun_size) (n2d +sun_texels)))))
-	(cat (map (lambda ((mesh model))
-			(list (+ +mesh_part mesh) (list (list 'model model) (list 'lens view) (list 'sun_lens sun_lens) push_out)
-				(cat pvals (list (list 'painted (station-painted mesh)))) pics +station_files))
-		(station-standing))
-		(ring-draws view sun_lens push_out pvals pics)))
+		station_pvals (cat pvals (sun-vals +sun_texels +sun_size +sun_deep))
+		pics (list sky_map planet_map planet_info planet_cloud (if gpu "p sun" sun_blank) hull_bump name_sheet)
+		push_out (sun-push +sun_texels +sun_size))
+	(cat (parts-draws (station-standing) (list (list 'lens view) (list 'sun_lens sun_lens) push_out) station_pvals pics)
+		(ring-draws view sun_lens push_out station_pvals pics)
+		(apply (const cat) (map (lambda (part (lens size deep) insts named)
+				(defq vvals (list (list 'lens view) (list 'sun_lens lens) (sun-push +ship_texels size))
+					ship_pvals (cat pvals (sun-vals +ship_texels size deep) named)
+					ship_pics (list sky_map planet_map planet_info planet_cloud (if gpu (cat "p sun " (str (!))) sun_blank) hull_bump name_sheet))
+				(cat (parts-draws (list part) vvals ship_pvals ship_pics)
+					(guns-draws insts vvals ship_pvals ship_pics +battery_files)))
+			(ship-models) ship_lenses guns_insts name_vals))))
 
 (defun sun-draws (sun_lens)
 	; (sun-draws sun_lens) -> draws
-	;what throws the sun's shade, drawn from the sun into its map: the
-	;station's parts
-	(map (lambda ((mesh model))
-			(list (+ +mesh_part mesh) (list (list 'model model) (list 'sun_lens sun_lens)) '() '() +station_sun_files))
-		(station-standing)))
+	;what throws the sun's shade, drawn from the sun into a map: the
+	;station's parts, the ships and their batteries
+	(defq vvals (list (list 'sun_lens sun_lens)))
+	(cat (map (lambda ((mesh model))
+			(list (+ +mesh_part mesh) (cat (list (list 'model model)) vvals) '() '() +station_sun_files))
+		(cat (station-standing) (ship-models)))
+		(apply (const cat) (map (# (guns-draws %0 vvals '() '() +battery_sun_files)) guns_insts))))
 
 (defun stalk-draws (view sun_lens gpu)
 	; (stalk-draws view sun_lens gpu) -> draws
@@ -937,6 +1139,8 @@
 		pixel (/ (* +double_2 +spread_y) (n2d (second size)))
 		;the sun's map, if the GPU draws the frame, about the station
 		gpu (. render :gpu?) sun_lens (sun-lens +zero_way sun_way +sun_size +sun_deep :nil)
+		;and each ship's, its own
+		ship_lenses (ship-lenses)
 		;the sight where the pointer is, when you aim, a way one long ahead
 		sight (and (nql mode :auto) stick
 			(nums-add forward (nums-add (nums-scale right (* (first stick) spread_x)) (nums-scale up (* (second stick) +spread_y))))))
@@ -960,7 +1164,7 @@
 	(bind '(shots going coming) (shots-draws view eye pixel seconds))
 	;the gauges, the bolts' from the left, the missiles' the right, and the
 	;sight
-	(defq draws (cat shots (station-draws view sun_lens gpu pixel) (stalk-draws view sun_lens gpu)
+	(defq draws (cat shots (station-draws view sun_lens ship_lenses gpu pixel) (stalk-draws view sun_lens gpu)
 			(charge-bars (list (get :level bolt_charge) (get :level missile_charge)) +mesh_bar +bar_reversed_files
 				here +zero_way right up forward pixel spread_x +spread_y +bar_at)
 			(if sight (gun-sight sight +mesh_bolt +bolt_reversed_files here +zero_way right up forward pixel +bar_at) '()))
@@ -984,7 +1188,9 @@
 				(list (list 'sun sun_way) (list 'daylight +spark_daylight) (list 'above +spark_above) (list 'eye eye)
 					(list 'tone +shard_tone) (list 'hot +spark_colour)) '() +sparks_files)
 			coming)
-		(if gpu (list (list "sun" +sun_texels +sun_texels :t (sun-draws sun_lens))) '()) sub_frames frames +mesh_sky)
+		(if gpu (cat (list (list "sun" +sun_texels +sun_texels :t (sun-draws sun_lens)))
+				(map (lambda ((lens &ignore)) (list (cat "sun " (str (!))) +ship_texels +ship_texels :t (sun-draws lens))) ship_lenses))
+			'()) sub_frames frames +mesh_sky)
 	(++ frames))
 
 (defun set-size (wanted)
@@ -1064,6 +1270,24 @@
 	(pixmap-read (getf canvas +canvas_pixmap 0) (string-stream pixels) 32)
 	(. canvas :swap +swap_write))
 
+(defun name-vals (word ship)
+	; (name-vals word ship) -> ((name val) ...)
+	;a ship's name, word, as the inputs of the pixel shader of its draw,
+	;./station_lit.shader, laid on the name plates of its design,
+	;*designs*, (name-layout): its letters' cells of the sheet, -1 past
+	;its end, where their middles are, how big a cell, and the name's
+	;length and middle, metres
+	(enum-bind +design (elem-get *designs* ship) plate)
+	(bind '(mid long high) plate)
+	(bind '(cells middles cell len) (name-layout word name_widths name_high long high))
+	(defq ks (doubles) ats (doubles))
+	(times 12
+		(push ks (if (< (!) (length cells)) (n2d (elem-get cells (!))) +double_-1))
+		(push ats (if (< (!) (length cells)) (elem-get middles (!)) +double_0)))
+	(list (list 'name0 (slice ks 0 4)) (list 'name1 (slice ks 4 8)) (list 'name2 (slice ks 8 12))
+		(list 'name_at0 (slice ats 0 4)) (list 'name_at1 (slice ats 4 8)) (list 'name_at2 (slice ats 8 12))
+		(list 'name_cell cell) (list 'name_long len) (list 'name_mid mid)))
+
 (defun name-set (new_name)
 	;the battle of a name, from its start: its planet, how high over it,
 	;how its pole leans and how far round it is turned, of its seed; the
@@ -1102,9 +1326,13 @@
 			(const (neg (+ +port_up +port_half +berth_tall (* +corvette_long +double_1/2))))) eye)) (const (doubles +double_0 +double_1 +double_0)))
 		spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))
 	(if render (ring-new))
-	;the corvette's batteries made the once, the corvette the same in every
-	;battle
-	(unless corvette_guns (setq corvette_guns (corvette-batteries)))
+	;each ship's batteries, each made the once as its farm's answer comes,
+	;(guns-come), :nil till then, its design the same in every battle
+	(unless corvette_guns
+		(setq corvette_guns (map (lambda (ship) (map (const (lambda (&ignore) :nil)) (elem-get (elem-get *designs* ship) +design_guns)))
+			(fleet-designs))))
+	;each ship's name, of the battle's name
+	(setq name_vals (map (const name-vals) (ship-names (rnd-name-seed (cat new_name " ships")) (length (fleet-designs))) (fleet-designs)))
 	(guns-step +double_0 seconds_now)
 	(. *name* :set_text name))
 
@@ -1192,6 +1420,8 @@
 		sky_map (picture "lib/gpu/data/space_sky.cpm")
 		stalk_bump (picture (cat *app_root* "data/stalk_bump.cpm")) stalk_paint (picture (cat *app_root* "data/stalk_paint.cpm"))
 		hull_bump (picture (cat *app_root* "data/hull_bump.cpm"))
+		name_sheet (name-sheet) name_widths (second name_sheet) name_high (third name_sheet)
+		name_sheet (. (shader-strip-picture (first name_sheet)) :swap +swap_write)
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
 		sun_blank (sun-picture 1))
 	(def render :clear +argb_black)
@@ -1206,14 +1436,14 @@
 		(:mesh +mesh_stalk (bolt-verts 6) (first +stalk_files)))
 	(each (lambda (verts) (. render :mesh (+ +mesh_part (!)) verts (first +station_files))) (station-meshes))
 	(. render :mesh +mesh_corvette (corvette-mesh) (first +station_files))
-	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +station_files))) (battery-meshes))
+	(each (lambda (verts) (. render :mesh (+ +mesh_battery (!)) verts (first +battery_files))) (battery-meshes))
 	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)
 	(. render :mesh +mesh_streak (particle-streak-mesh) +particle_reversed_vertex)
 	(. render :mesh +mesh_section (section-leaf-mesh) (first +section_files))
 	(setq trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life)
 		debris (Particles (list +mesh_dust) +debris_life)
 		sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life)
-		shot_sound (sfx-load +shot_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file) hit_sound (sfx-load +hit_file)
+		shot_sound (sfx-load +shot_file) launch_sound (sfx-load +launch_file) boom_sound (sfx-load +boom_file) hit_sound (sfx-load +hit_file) foe_sound (sfx-load +foe_file) thud_sound (sfx-load +thud_file)
 		thrust_sound (sfx-load +thrust_file))
 	(config-load)
 	;the ladders, from where they were left: the GPU's of the sub-frames
@@ -1238,6 +1468,15 @@
 	(if music_on (. music :start))
 	(music-show)
 	(def *window* :tip_mbox (elem-get select +select_tip))
+	;the ways the batteries of each design of ship may face, made by a
+	;farm of children on this machine's nodes, off this one, ./child.lisp,
+	;each put in place as it comes, (guns-come)
+	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) '(4 2) :t))
+	(each (lambda (design)
+			(defq ship (!))
+			(. jobs :add (map (lambda (&ignore) (setf-> (str-alloc +lof_size) (+lof_ship ship) (+lof_gun (!))))
+				(elem-get design +design_guns))))
+		*designs*)
 	(. *window* :open)
 	(setq due (+ (pii-time) +timer_rate) frame_last (pii-time))
 	(mail-timeout (elem-get select +select_timer) +timer_rate 0)
@@ -1251,6 +1490,15 @@
 					(next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_tip) (. *window* :tip msg))
+			((= idx +select_task)
+				;a child of the farm has started, unless the farm has gone
+				(if jobs (. jobs :launched msg)))
+			((= idx +select_reply)
+				;a battery's ways come, put in place; when all have come the
+				;farm goes, and what its children send after that is for no one
+				(when (and jobs (defq out (. jobs :answered msg)))
+					(guns-come (getf msg +lof_reply_ship) (getf msg +lof_reply_gun) (push (doubles) (slice msg +lof_reply_data -1)))
+					(when (= out 0) (. jobs :close) (setq jobs :nil))))
 			((= idx +select_main)
 				(cond
 					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
@@ -1317,6 +1565,9 @@
 				(setq due (max (+ due (max +timer_rate (* took (pace)))) (pii-time)))
 				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
 				(. render :tick)
+				;a child of the farm that has died or is too slow is
+				;started again, its job given out again
+				(if jobs (. jobs :refresh 30000000))
 				(when (>= (- (defq now (pii-time)) since) 1000000)
 					(defq rate (/ (* frames 1000000) (- now since)))
 					(setq seen_rate rate)
@@ -1329,9 +1580,10 @@
 							(if (defq song (. music :title)) (cat ", " song) "")))
 					(setq frames 0 since now)))))
 	(config-save)
+	(if jobs (. jobs :close))
 	(. music :stop)
 	(sfx-stop thrust_voice)
-	(each (const sfx-free) (list shot_sound launch_sound boom_sound hit_sound thrust_sound))
+	(each (const sfx-free) (list shot_sound launch_sound boom_sound hit_sound thrust_sound foe_sound thud_sound))
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))
