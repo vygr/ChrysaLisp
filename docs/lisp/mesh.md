@@ -82,7 +82,8 @@ face is ever turned in by hand.
 	along, the same number of points at every sample, so it may change along
 	the way: a barrier rising at its ends, a girder less deep at a bridge's
 	ends. `(attrs along d kind) -> doubles`, what else a vertex is drawn
-	with. Each edge of the section is a face from sample to sample, its
+	with. Both run in the scope of what called `(sweep-along)`, so any name
+	of its own is theirs to use. Each edge of the section is a face from sample to sample, its
 	normal its own, so corners are sharp. Each end is capped, (sweep-cap),
 	cut by its ears, (sweep-ears), so any simple polygon caps; open says
 	which ends are left open, a ring has neither. t0 and t1 start and end

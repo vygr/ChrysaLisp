@@ -2,6 +2,7 @@
 
 (import "lib/mesh/sweep.inc")
 (import "lib/mesh/check.inc")
+(import "lib/mesh/member.inc")
 (import "lib/consts/numbers.inc")
 
 ;a circle of a path round the origin, level and unbanked, and one of a
@@ -136,6 +137,18 @@
 (assert-list-eq "two vertices 5 mm apart a hair, a triangle of no width a sliver" '(1 1)
 	(mesh-hairs (tk-mesh '(((0 0 0) (0 0 1) (1 0 0)) ((0.005 0 0) (1 0 1) (1 0 0.5)) ((3 0 0) (4 0 0) (5 0 0)))) +tk_hand (const (n2d 0.01))))
 (defq tk_cell (tk-mesh '(((0 0 0) (0 0 1) (0.5 1 0.5)) ((0 0 1) (1 0 1) (0.5 1 0.5)) ((1 0 1) (1 0 0) (0.5 1 0.5)) ((1 0 0) (0 0 0) (0.5 1 0.5)))))
+
+;a caller's own names, those the sweep has for its own among them, are what
+;its functions find
+(defun tk-named ()
+	; (tk-named) -> doubles
+	(defq s (solid-make) section (list (list +double_1 +double_0 +double_1) (list +double_0 +double_-1 +double_1) (list +double_-1 +double_0 +double_1)) at +double_3 t0 +double_5)
+	(sweep-along s (member-spine (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_4) (doubles +double_0 +double_1 +double_0)) 0 1 (lambda (i) section)
+		(lambda (along d kind) (doubles at t0)))
+	(solid-verts s))
+(defq tk_named (tk-named))
+(assert-true "a section and marks by names the sweep has too" (every (lambda (v) (and (= (elem-get v +solid_vert_size) +double_3) (= (last v) +double_5)))
+	(partition tk_named (+ +solid_vert_size 2))))
 (assert-eq "a point a metre over its cell's corners stands out" 1
 	(length (filter (# (= (second %0) +double_1)) (mesh-overshoot tk_cell +tk_hand +double_0 +double_0 +double_1 +double_1/2))))
 (assert-eq "but not by more than 2 m" 0 (length (mesh-overshoot tk_cell +tk_hand +double_0 +double_0 +double_1 +double_2)))

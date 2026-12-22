@@ -88,15 +88,15 @@
 	; (sweep-section section k t) -> ((d drop kind [from to]) ...)
 	;the section t of the way from sample k to the next, each point the
 	;straight between its two, of the kind it is at k, and its across from
-	;and to if it has them
-	(defq a (section k))
+	;and to if it has them; caller, of (sweep-along), its caller's scope
+	(defq a (callback section caller k) after (+ k 1))
 	(if (= t +double_0) a
 		(map (lambda (p q)
 				(defq mix (lambda (j) (+ (elem-get p j) (* t (- (elem-get q j) (elem-get p j))))))
 				(if (> (length p) 3)
 					(list (mix 0) (mix 1) (third p) (mix 3) (mix 4))
 					(list (mix 0) (mix 1) (third p))))
-			a (section (inc k)))))
+			a (callback section caller after))))
 
 (defun sweep-cap (s spine k t pts way attrs along)
 	; (sweep-cap s spine k t pts way attrs along)
@@ -118,7 +118,7 @@
 				(unless ccw_out (setq tri (list (first tri) (third tri) (second tri))))
 				(defq kind (third (first pts)))
 				(each (lambda (p) (defq d (first p))
-						(solid-put s (sweep-at spine k t d (elem-get p 3)) out (attrs along d kind)))
+						(solid-put s (sweep-at spine k t d (elem-get p 3)) out (callback attrs caller along d kind)))
 					tri))
 			(sweep-ears banked))))
 
@@ -134,8 +134,10 @@
 	;of two, each end :t open, as a ring all the way round is; t0 how far
 	;into its first segment it starts, and t1 how far into its last it ends,
 	;0 and 1 the default, so it may start and end between samples, there
-	;the section and the places the straight between the samples'
-	(defq open (cond ((list? open) open) (open '(:t :t)) ('(:nil :nil)))
+	;the section and the places the straight between the samples'. Both
+	;functions run in the caller's scope, never this one's, so no name
+	;here hides one of theirs, (callback)
+	(defq caller (penv) open (cond ((list? open) open) (open '(:t :t)) ('(:nil :nil)))
 		t0 (ifn t0 +double_0) t1 (ifn t1 +double_1)
 		stations (list (list i0 t0)))
 	(each! (lambda () (push stations (list (!) +double_0))) '() (inc i0) i1)
@@ -151,11 +153,13 @@
 			(each (lambda ((d0 y0 kind &ignore))
 					(defq j (!) p (elem-get prev j) q (elem-get next j)
 						;what the edge is drawn with across at its start and its end
-						ap (if (> (length p) 3) (elem-get p 3)) bp (if (> (length p) 3) (elem-get p 4))
+						ap (if (> (length p) 3) (elem-get p 3) d0) bp (if (> (length p) 3) (elem-get p 4))
 						aq (if (> (length q) 3) (elem-get q 3)) bq (if (> (length q) 3) (elem-get q 4)))
 					(bind '(d1 y1 &ignore) (elem-get prev (% (inc j) m)))
 					(bind '(e0 z0 &ignore) (elem-get next j))
 					(bind '(e1 z1 &ignore) (elem-get next (% (inc j) m)))
+					;the d of each corner, where it is not said
+					(setq bp (ifn bp d1) aq (ifn aq e0) bq (ifn bq e1))
 					;the edge's way out of the section, across and up, made a way in
 					;the world at each end of the path's frame there
 					(defq ex (- d1 d0) ey (- y0 y1) len (sqrt (+ (* ex ex) (* ey ey))))
@@ -168,8 +172,8 @@
 							n1 (vec-norm (nums-add (nums-scale (path-out spine f1 1) nd) (nums-scale (second (path-at spine f1 +double_0 +double_0)) nu))))
 						(solid-face s (sweep-at spine k0 t0 d0 y0) (sweep-at spine k0 t0 d1 y1)
 							(sweep-at spine k1 t1 e1 z1) (sweep-at spine k1 t1 e0 z0) n0 n1
-							(attrs a0 (ifn ap d0) kind) (attrs a0 (ifn bp d1) kind)
-							(attrs a1 (ifn bq e1) kind) (attrs a1 (ifn aq e0) kind))))
+							(callback attrs caller a0 ap kind) (callback attrs caller a0 bp kind)
+							(callback attrs caller a1 bq kind) (callback attrs caller a1 aq kind))))
 				prev)
 			(setq prev next at (list k1 t1)))
 		(list stations) 1 -1)

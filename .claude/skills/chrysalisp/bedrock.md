@@ -154,6 +154,15 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	only the first time the deep code runs, so a warm cache hides it. Name
 	locals so they are no built in function.
 
+*	**A library that calls a function it was given runs it by `callback`,**
+	`(callback f caller arg ...)`, `caller` its `(penv)`, asked for on the
+	way in, before any lambda of its own. Called straight, `(f arg)`, it
+	finds the library's locals first: a caller's `section`, `at` or `s`
+	was `(sweep-along)`'s own till 2026-12-22, and each caller named round
+	it. Nothing is captured, the caller's scope is there all the while.
+	An argument that is a macro's call, `(inc k)`, `(ifn a b)`, comes to
+	`f` as its expansion, `(#add 0 1)`: work it out first, into a local.
+
 *	**`defq` makes a local of the function it runs in,** even with the
 	name of one outside; `setq` sets the binding already there, outside
 	too. A `defq` meant to add to an outer count counts nothing.
