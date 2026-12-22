@@ -9,13 +9,13 @@
 ;the bytes of cache/fleet/ kept at most, lib/files/cache.inc
 (defq +cache_most (* 256 1024 1024))
 
-;a job: the ways one battery of a design of ship may face, the design,
-;+ship of ./ships.inc, and its row of the design's table, (battery-table)
+;a job: the ways one battery of a host may face, the host, +ship of
+;./ships.inc, and its row of the host's table, (battery-table)
 (structure +lof +job_size
-	(uint ship gun))
+	(uint host gun))
 
-;its answer: the design and the row, and its tables, the bytes of their
+;its answer: the host and the row, and its tables, the bytes of their
 ;doubles
 (structure +lof_reply +job_reply_size
-	(uint ship gun)
+	(uint host gun)
 	(offset data))

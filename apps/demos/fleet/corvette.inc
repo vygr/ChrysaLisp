@@ -59,21 +59,21 @@
 	+plasma_back (n2d 0.15) +plasma_radius +double_4 +plasma_long (n2d 3.5))
 
 ;the batteries, ./battery.inc, each its tub's place on the hull,
-;decimetres across, up and along, the way it stands out, across and up,
-;and its type: the main battery, two over the hull, three under it and
+;decimetres across, up and along, the way it stands out, across, up and
+;along, and its type: the main battery, two over the hull, three under it and
 ;two each flank of the forward hull; the secondaries at the forward
 ;hull's chamfers, before and behind its middle, and the midships'; and
 ;the point defence round the engineering hull and on each engine pod's
 ;outer face
 (defq +corvette_guns `'(
-	(0 130 560 0 1 ,+gun_main) (0 110 1220 0 1 ,+gun_main)
-	(0 -130 600 0 -1 ,+gun_main) (0 -130 900 0 -1 ,+gun_main) (0 -110 1300 0 -1 ,+gun_main)
-	(180 0 700 1 0 ,+gun_main) (-180 0 700 -1 0 ,+gun_main) (180 0 1000 1 0 ,+gun_main) (-180 0 1000 -1 0 ,+gun_main)
-	(155 105 500 1 1 ,+gun_second) (-155 105 500 -1 1 ,+gun_second) (155 -105 500 1 -1 ,+gun_second) (-155 -105 500 -1 -1 ,+gun_second)
-	(155 105 1050 1 1 ,+gun_second) (-155 105 1050 -1 1 ,+gun_second) (155 -105 1050 1 -1 ,+gun_second) (-155 -105 1050 -1 -1 ,+gun_second)
-	(120 90 1450 1 1 ,+gun_second) (-120 90 1450 -1 1 ,+gun_second) (120 -90 1450 1 -1 ,+gun_second) (-120 -90 1450 -1 -1 ,+gun_second)
-	(0 120 2050 0 1 ,+gun_point) (0 -120 2050 0 -1 ,+gun_point) (150 0 2050 1 0 ,+gun_point) (-150 0 2050 -1 0 ,+gun_point)
-	(376 236 2000 1 1 ,+gun_point) (-376 236 2000 -1 1 ,+gun_point) (376 -236 2000 1 -1 ,+gun_point) (-376 -236 2000 -1 -1 ,+gun_point)))
+	(0 130 560 0 1 0 ,+gun_main) (0 110 1220 0 1 0 ,+gun_main)
+	(0 -130 600 0 -1 0 ,+gun_main) (0 -130 900 0 -1 0 ,+gun_main) (0 -110 1300 0 -1 0 ,+gun_main)
+	(180 0 700 1 0 0 ,+gun_main) (-180 0 700 -1 0 0 ,+gun_main) (180 0 1000 1 0 0 ,+gun_main) (-180 0 1000 -1 0 0 ,+gun_main)
+	(155 105 500 1 1 0 ,+gun_second) (-155 105 500 -1 1 0 ,+gun_second) (155 -105 500 1 -1 0 ,+gun_second) (-155 -105 500 -1 -1 0 ,+gun_second)
+	(155 105 1050 1 1 0 ,+gun_second) (-155 105 1050 -1 1 0 ,+gun_second) (155 -105 1050 1 -1 0 ,+gun_second) (-155 -105 1050 -1 -1 0 ,+gun_second)
+	(120 90 1450 1 1 0 ,+gun_second) (-120 90 1450 -1 1 0 ,+gun_second) (120 -90 1450 1 -1 0 ,+gun_second) (-120 -90 1450 -1 -1 0 ,+gun_second)
+	(0 120 2050 0 1 0 ,+gun_point) (0 -120 2050 0 -1 0 ,+gun_point) (150 0 2050 1 0 0 ,+gun_point) (-150 0 2050 -1 0 0 ,+gun_point)
+	(376 236 2000 1 1 0 ,+gun_point) (-376 236 2000 -1 1 0 ,+gun_point) (376 -236 2000 1 -1 0 ,+gun_point) (-376 -236 2000 -1 -1 0 ,+gun_point)))
 
 ;the missiles: the launchers either side of the prow, where along, how
 ;long, how wide and deep, their tubes across and up and how far apart,
@@ -283,10 +283,7 @@
 	; (corvette-guns s)
 	;the batteries' tubs, +corvette_guns, each its place on the hull, the
 	;way it stands out and its type, (battery-tub)
-	(each (lambda (row)
-			(bind '(at up) (battery-mount row))
-			(battery-tub s at up (last row)))
-		+corvette_guns))
+	(battery-tubs s +corvette_guns))
 
 (defun corvette-solid ()
 	; (corvette-solid) -> solid

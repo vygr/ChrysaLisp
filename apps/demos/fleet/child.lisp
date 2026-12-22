@@ -3,26 +3,27 @@
 (import "lib/files/cache.inc")
 (import "lib/streams/nums.inc")
 
-;a child of Fleet's farm: the ways one battery of a design of ship may
-;face, clear of all of the ship, and to fire, (battery-table), seconds of
-;work for all of a ship's, so shared out to the nodes. Each is kept,
-;lib/files/cache.inc, by its design, its row and the files whose code
-;makes the design, so it is made the once; a design's triangles, its
-;host, made the once by each child, for all the jobs it is given
-(defq hosts (map (const (lambda (&ignore) :nil)) *designs*))
+;a child of Fleet's farm: the ways one battery of a host, a design of
+;ship or the station's docks or a spoke, may face, clear of all of the
+;host, and to fire, (battery-table), seconds of work for all of a ship's,
+;so shared out to the nodes. Each is kept, lib/files/cache.inc, by its
+;host's name, its row and the files whose code makes the host, so it is
+;made the once; a host's triangles made the once by each child, for all
+;the jobs it is given
+(defq hosts (map (const (lambda (&ignore) :nil)) *hosts*))
 
-(defun make-table (key mbox ship gun)
-	(enum-bind +design (elem-get *designs* ship) name guns host file)
+(defun make-table (key mbox at gun)
+	(enum-bind +host (elem-get *hosts* at) name guns host file)
 	(defq data (cache-made "fleet" (cat "battery " name " " (str gun)) (cache-imports file)
 			(lambda ()
-				(unless (elem-get hosts ship) (elem-set hosts ship (host)))
+				(unless (elem-get hosts at) (elem-set hosts at (host)))
 				(defq out (string-stream (cat "")))
-				(write-nums out (battery-table (elem-get guns gun) (elem-get hosts ship)))
+				(write-nums out (battery-table (elem-get guns gun) (elem-get hosts at)))
 				(str out))
 			+cache_most)
 		reply (setf-> (str-alloc +lof_reply_size)
 			(+job_reply_key key)
-			(+lof_reply_ship ship)
+			(+lof_reply_host at)
 			(+lof_reply_gun gun)))
 	(mail-send mbox (cat reply data)))
 
@@ -32,4 +33,4 @@
 	;first and it fills what is left
 	(task-band :background)
 	(job-child 1000000 (lambda (msg mbox)
-			(make-table (getf msg +job_key) (getf msg +job_reply) (getf msg +lof_ship) (getf msg +lof_gun)))))
+			(make-table (getf msg +job_key) (getf msg +job_reply) (getf msg +lof_host) (getf msg +lof_gun)))))

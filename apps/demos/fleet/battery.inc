@@ -108,6 +108,13 @@
 (defq +battery_x (doubles +double_1 +double_0 +double_0) +battery_y (doubles +double_0 +double_1 +double_0)
 	+battery_ahead (doubles +double_0 +double_0 +double_-1))
 
+(defun battery-facing (up)
+	; (battery-facing up) -> quat
+	;the turn of a battery's mount on its host, standing out of it the way
+	;up, its guns ahead at no turn the host's -z, or its x if it stands
+	;along z, which is no way across it
+	(quat-frame (if (> (abs (third up)) +double_1/2) +battery_x +battery_ahead) up))
+
 (defun battery-tub (s at up type)
 	; (battery-tub s at up type)
 	;a battery's tub, its ring, on its host at at, standing out of it the
@@ -185,7 +192,7 @@
 	;cut, where along the gun it is, and of each corner between those
 	;planes; more than +lift_most, a way it can not face
 	(bind '(ahead high reach radius lines) (battery-sweep type))
-	(defq turn (quat-conj (quat-frame +battery_ahead up)) least (doubles) wide (+ (abs (first lines)) radius)
+	(defq turn (quat-conj (battery-facing up)) least (doubles) wide (+ (abs (first lines)) radius)
 		tip (ifn out (+ ahead reach)) far (+ tip wide)
 		need (lambda (f h)
 			(when (<= ahead f tip)
@@ -441,10 +448,19 @@
 (defun battery-mount (row)
 	; (battery-mount row) -> (at up)
 	;where a battery of a row of a host's table stands on it, (x y z ux uy
-	;type), x y z its place, decimetres, and ux uy the way it stands out,
-	;across and up: its place, metres, and that way
-	(bind '(x y z ux uy &ignore) row)
-	(list (nums-scale (doubles (n2d x) (n2d y) (n2d z)) +double_1/10) (vec-norm (doubles (n2d ux) (n2d uy) +double_0))))
+	;uz type), x y z its place, decimetres, and ux uy uz the way it stands
+	;out: its place, metres, and that way
+	(bind '(x y z ux uy uz &ignore) row)
+	(list (nums-scale (doubles (n2d x) (n2d y) (n2d z)) +double_1/10) (vec-norm (doubles (n2d ux) (n2d uy) (n2d uz)))))
+
+(defun battery-tubs (s rows)
+	; (battery-tubs s rows)
+	;the tubs of the batteries of a host's rows, each its place on it, the
+	;way it stands out and its type, (battery-mount), into its solid s
+	(each (lambda (row)
+			(bind '(at up) (battery-mount row))
+			(battery-tub s at up (last row)))
+		rows))
 
 (defun battery-table (row host)
 	; (battery-table row host) -> doubles
@@ -460,4 +476,4 @@
 	;a battery of a row of its host's table, (battery-mount), the ways it
 	;may face its table, (battery-table)
 	(bind '(at up) (battery-mount row))
-	(battery-new (last row) at (quat-frame +battery_ahead up) (slice table 0 +yaw_ways) (slice table +yaw_ways (* +yaw_ways 2))))
+	(battery-new (last row) at (battery-facing up) (slice table 0 +yaw_ways) (slice table +yaw_ways (* +yaw_ways 2))))
