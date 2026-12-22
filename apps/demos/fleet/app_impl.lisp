@@ -1469,7 +1469,7 @@
 		(cat part_meshes (list corvette_mesh) battery_meshes)))
 	(. render :mesh +mesh_shard (particle-shard-mesh) +particle_reversed_vertex)
 	(. render :mesh +mesh_streak (particle-streak-mesh) +particle_reversed_vertex)
-	(. render :mesh +mesh_section (section-leaf-mesh) (first +section_files))
+	(. render :mesh +mesh_section (block-leaf-mesh) (first +section_files))
 	(setq trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life)
 		debris (Particles (list +mesh_dust) +debris_life)
 		sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life)

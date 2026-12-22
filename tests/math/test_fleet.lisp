@@ -2,6 +2,7 @@
 
 (import "apps/demos/fleet/ships.inc")
 (import "apps/demos/fleet/names.inc")
+(import "apps/demos/fleet/block.inc")
 (import "lib/mesh/check.inc")
 
 (defq tfl_near (/ +double_1 (const (n2d 1000000))) tfl_0 (const (doubles +double_0 +double_0 +double_0))
@@ -28,6 +29,39 @@
 (assert-eq "an armed spoke for each host of one" (length *armed_spokes*) (tfl-count +part_armed))
 (assert-list-eq "one spindle, hub and port, two wings, a clamp a berth" (list 1 1 1 2 +clamps)
 	(map tfl-count (list +part_spindle +part_hub +part_port +part_solar +part_clamp)))
+
+;a block of hull, of any size, is all there: of each kind of leaf as
+;much as the face it is of, every leaf within the hull and its collar, a
+;section for every bay, and its tree made flat with a cell for each
+(defun tfl-leaves (storeys)
+	; (tfl-leaves storeys) -> (leaf ...)
+	(defq out (list))
+	(each (lambda (storey) (each (lambda (sec) (each (# (push out %0)) (elem-get sec +built_parts))) (elem-get storey +built_parts))) storeys)
+	out)
+(defun tfl-area (leaves name i j)
+	; (tfl-area leaves name i j) -> double
+	;how much face the leaves of a name have, their sizes i and j of each
+	(reduce (lambda (sum leaf)
+			(defq size (slice (second (elem-get leaf +built_leaf_link)) +inst_sx (+ +inst_sx 3)))
+			(+ sum (* (elem-get size i) (elem-get size j))))
+		(filter (# (eql (elem-get %0 +built_name) name)) leaves) +double_0))
+(each (lambda ((name ni nj wide deep long decks more))
+		(defq block (block-make ni nj wide deep long +double_1/2 +double_2 decks +double_2 more +kind_windows '(2 1 1) '(2 1 1))
+			cut (/ (* +double_2 wide) (n2d nj)) floors (+ (length decks) 3) x0 (const (n2d 100)) storeys (block-storeys block x0 +double_1)
+			leaves (tfl-leaves storeys) same (# (< (abs (- %0 %1)) tfl_near))
+			lo (doubles x0 (neg more) (- (neg wide) more)) hi (doubles (+ x0 long) (+ (* +double_2 deep) more) (+ wide more)))
+		(assert-true (cat name ": its sides whole") (same (tfl-area leaves :side 0 1) (* +double_2 long (- (* +double_2 deep) (* +double_2 cut)))))
+		(assert-true (cat name ": its outer faces whole") (same (tfl-area leaves :shell 0 2) (* +double_4 long (- wide cut))))
+		(assert-true (cat name ": its chamfers whole") (same (tfl-area leaves :chamfer 0 2) (* +double_4 long cut (sqrt +double_2))))
+		(assert-true (cat name ": no leaf out of it") (every (# (and (every (# (>= %0 (- %1 tfl_near))) (elem-get %0 +built_lo) lo)
+			(every (# (<= %0 (+ %1 tfl_near))) (elem-get %0 +built_hi) hi))) leaves))
+		(assert-eq (cat name ": a section a bay") (* floors (+ (* 2 (+ ni nj)) (* ni nj)))
+			(reduce (# (+ %0 (length (elem-get %1 +built_parts)))) storeys 0))
+		(bind '(& & masses &ignore) (wreck-tree (list (list :mass '() 0 :nil :nil storeys)) (list (block-cuts block x0))))
+		(assert-true (cat name ": every cell of its tree filled") (every (# (= %0 1)) (elem-get (first masses) 10))))
+	(list (list "a corvette's forward hull" 12 7 (const (n2d 18)) (const (n2d 13)) (const (n2d 67)) (list (const (n2d 13))) (const (n2d 1.5)))
+		(list "a bigger ship's" 16 10 (const (n2d 45)) (const (n2d 35)) (const (n2d 120)) (list (const (n2d 20)) (const (n2d 35)) (const (n2d 50))) +double_2)
+		(list "one with no deck nor collar" 3 4 +double_4 +double_4 +double_10 '() +double_0)))
 
 ;a wing's cells face the sun as near as its mast lets them: no other turn
 ;about it is nearer
