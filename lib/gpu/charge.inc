@@ -23,7 +23,7 @@
 ;
 ; (gun-sight) is the mark on the view of where a shot goes, four arms
 ; round a gap, the same size in pixels wherever it is, of the same box;
-; (gun-shot) the velocity of a shot from a gun off to one side to what is
+; (shot-vel) the velocity of a shot from a gun off to one side to what is
 ; under it, fired on the move.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -102,8 +102,8 @@
 		levels (list +double_-1 +double_1))
 	out)
 
-(defun gun-shot (from to own speed)
-	; (gun-shot from to own speed) -> doubles
+(defun shot-vel (from to own speed)
+	; (shot-vel from to own speed) -> doubles
 	;the velocity of a shot from a gun at from, its host going at own, that
 	;leaves it at speed and passes through to: its host's speed is in it, so
 	;what of that is across the way is aimed off, as far as speed can
@@ -129,6 +129,6 @@
 	out)
 
 ;module
-(export-symbols '(charge-bars gun-shot gun-sight +bar_files +bar_reversed_files +sight_thick))
+(export-symbols '(charge-bars shot-vel gun-sight +bar_files +bar_reversed_files +sight_thick))
 (export-classes '(Charge))
 (env-pop)

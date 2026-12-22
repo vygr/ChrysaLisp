@@ -44,7 +44,7 @@
 ;through what it was aimed at
 (defq chg_speed (const (n2d 100)) chg_from (doubles (const (n2d 5.5)) (const (n2d 3.5)) +double_0) chg_to (doubles +double_2 +double_0 (const (n2d -90))))
 (each (lambda (own)
-		(defq shot (gun-shot chg_from chg_to own chg_speed) way (nums-sub chg_to chg_from))
+		(defq shot (shot-vel chg_from chg_to own chg_speed) way (nums-sub chg_to chg_from))
 		(assert-true "as fast as it is, from its gun" (< (abs (- (vec-length (nums-sub shot own)) chg_speed)) +ch_near))
 		(assert-true "through what it is aimed at" (< (vec-dist (vec-norm shot) (vec-norm way)) +ch_near)))
 	(list (const (doubles +double_0 +double_0 +double_0)) (const (doubles (n2d 60) (n2d -20) (n2d -80))) (const (doubles (n2d -30) +double_0 (n2d 40)))))

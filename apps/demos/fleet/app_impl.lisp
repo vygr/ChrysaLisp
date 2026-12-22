@@ -930,7 +930,7 @@
 	;a bolt from the next of the four guns, or a missile from under the
 	;cockpit, straight at what is under the sight, (sight-point), with the
 	;fighter's own speed as well as its own, so it is not overtaken,
-	;(gun-shot); none till its charge has enough
+	;(shot-vel); none till its charge has enough
 	(defq charge (if missile missile_charge bolt_charge))
 	(when (. charge :ready? seconds)
 		(. charge :spend seconds)
@@ -939,12 +939,12 @@
 		(cond
 			(missile
 				(defq from (nums-sub eye (nums-scale up +missile_down)))
-				(push missiles (list from (gun-shot from to own +missile_speed) seconds +double_0))
+				(push missiles (list from (shot-vel from to own +missile_speed) seconds +double_0))
 				(sfx-play launch_sound))
 			(:t (bind '(gx gy) (elem-get *guns* gun))
 				(defq from (nums-add eye (nums-add (nums-scale right gx) (nums-scale up gy))))
 				(setq gun (% (inc gun) (length *guns*)))
-				(push bolts (list from (gun-shot from to own +bolt_speed) seconds))
+				(push bolts (list from (shot-vel from to own +bolt_speed) seconds))
 				(sfx-play shot_sound :pan (if (> gx +double_0) +gun_pan (neg +gun_pan)) :volume +shot_loud)))))
 
 (defun missile-off (at seconds)
