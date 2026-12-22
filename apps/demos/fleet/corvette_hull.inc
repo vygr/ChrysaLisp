@@ -12,7 +12,7 @@
 	;its blocks, its compartments by the seed
 	(list (block-make 12 7 +fore_half +fore_deep (const (- +corvette_mid +corvette_fore)) (const (n2d 0.4)) +double_2
 		(list +double_9 +fore_deep (const (n2d 17))) +double_2 +double_0 +kind_windows '(2 1 1) '(2 1 1)
-		(fit-rooms '(:bridge :quarters :galley :weapons :engine :stores) seed) (const fit-strip))))
+		(fit-rooms '(:bridge :quarters :galley :weapons :engine :stores) seed) (const fit-strip) (const fit-deck))))
 
 (defun corvette-blocks-frame (place)
 	; (corvette-blocks-frame place) -> (at turn)

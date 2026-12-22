@@ -17,7 +17,8 @@
 ; each side so many bays long, each of a kind picked by the ship's seed
 ; from those the block has, (fit-rooms): a bulkhead between one and the
 ; next, a wall with a doorway on the passage, and its fittings by its
-; kind. A light strip runs under each bay of the deck over it.
+; kind. A light strip runs under each bay of the deck over it, one leaf
+; with it, and a wall with a doorway in it is one leaf.
 ;
 ; A corner of a shape is as (block-leaf-mesh) has it, its fourth number 2
 ; and the kind of ./station_lit.shader's its face is of.
@@ -48,12 +49,16 @@
 		(,+face_white 0 90 10 300 150 70) (,+face_white 0 90 90 300 150 150) (,+face_steel 20 80 0 40 160 160)))
 	(:reactor ((,+face_steel 0 0 0 260 30 260) (,+face_white 30 30 30 230 90 230) (,+face_strip 45 90 45 215 130 215) (,+face_white 30 130 30 230 190 230)
 		(,+face_red 20 190 20 240 205 240) (,+face_steel 100 205 100 160 260 160)))
-	(:board ((,+face_white 0 60 0 300 220 12) (,+face_screen 8 68 12 146 212 14) (,+face_screen 154 68 12 292 212 14)))))
+	(:board ((,+face_white 0 60 0 300 220 12) (,+face_screen 8 68 12 146 212 14) (,+face_screen 154 68 12 292 212 14)))
+	;a bay of deck and the light strip under it, and a bay of wall with a
+	;doorway, each stretched a little to its bay, (fit-plate)
+	(:decking ((,+face_white 0 8 0 550 58 550) (,+face_strip 30 0 260 520 8 290)))
+	(:doorway ((,+face_white 0 0 0 205 350 15) (,+face_white 345 0 0 550 350 15) (,+face_red 205 220 0 345 350 15)))))
 
 ;a hundredth of a metre; how thick a bulkhead inside is, a doorway's width and height; a strip's
 ;width and depth; how thick a blast door is; how many bays long a compartment is; and a fitting
 ;that will not go in its bay by this much is left out
-(defq +fit_cm (n2d 0.01) +fit_wall (n2d 0.15) +fit_door (n2d 1.4) +fit_door_high (n2d 2.2) +fit_strip (n2d 0.3) +fit_strip_deep (n2d 0.08) +fit_blast (n2d 0.4) +fit_bays 2)
+(defq +fit_cm (n2d 0.01) +fit_wall (n2d 0.15) +fit_door (n2d 1.4) +fit_door_high (n2d 2.2) +fit_strip (n2d 0.3) +fit_strip_deep (n2d 0.08) +fit_blast (n2d 0.4) +fit_bays 2 +fit_near (n2d 0.9))
 
 ;each kind of compartment's bays, each what stands in it, (name x z
 ;quarters): where between the walls of the bay, -1 to 1 along and out
@@ -111,6 +116,11 @@
 	;a leaf of the block's own shape inside it, a bulkhead or a strip
 	(list :fitting '() 0 lo hi '() '() (list +block_key (wreck-inst lo (quat-unity) (nums-sub hi lo) (n2d kind) id lo +double_0 +double_0 +double_0 +double_1))))
 
+(defun fit-plate (name key lo hi id)
+	; (fit-plate name key lo hi id) -> node
+	;a leaf of the shape key stretched to fill lo to hi, not turned
+	(list name '() 0 lo hi '() '() (list key (wreck-inst lo (quat-unity) (nums-sub hi lo) +double_0 id lo +double_0 +double_0 +double_0 +double_1))))
+
 (defun fit-kind (rooms seed j room side)
 	; (fit-kind rooms seed j room side) -> room
 	;which of the kinds of rooms a compartment is, by the ship's seed
@@ -141,6 +151,13 @@
 			(defq w0 (if (> side 0) in (- in +fit_wall)) w1 (+ w0 +fit_wall) mid (* (+ x0 x1) +double_1/2)
 				d0 (- mid (* +fit_door +double_1/2)) d1 (+ d0 +fit_door) top (+ y0 +fit_door_high))
 			(cond
+				;a bay as wide as the shape of one, near enough: that, and
+				;the wall over it if the room is higher
+				((and (= bay 0) (< +fit_near (/ (- x1 x0) (first (. *fit_sizes* :find :doorway))) (/ +double_1 +fit_near))
+						(<= (* (second (. *fit_sizes* :find :doorway)) +fit_near) (- y1 y0)))
+					(defq up (+ y0 (second (. *fit_sizes* :find :doorway))) up (if (< (- y1 up) +fit_door) y1 up))
+					(push out (fit-plate :fitting :doorway (doubles x0 y0 w0) (doubles x1 up w1) id))
+					(if (< up y1) (push out (fit-box (doubles x0 up w0) (doubles x1 y1 w1) +face_white id))))
 				((and (= bay 0) (< top y1))
 					(push out (fit-box (doubles x0 y0 w0) (doubles d0 y1 w1) +face_white id)
 						(fit-box (doubles d1 y0 w0) (doubles x1 y1 w1) +face_white id)
@@ -165,13 +182,19 @@
 	;it, of compartments of the kinds named in rooms
 	(exec `(lambda (j i col ni nj lo hi id) (fit-bay ',rooms ,seed j i col ni nj lo hi id))))
 
+(defun fit-deck (lo hi id)
+	; (fit-deck lo hi id) -> node
+	;a bay of deck, lo to hi, and the light strip under it, one leaf
+	(fit-plate :deck :decking (nums-sub lo (const (doubles +double_0 +fit_strip_deep +double_0))) hi id))
+
 (defun fit-strip (lo hi id)
 	; (fit-strip lo hi id) -> node
-	;the light strip under a bay of deck, lo to hi the deck's: along it
+	;the light strip under a bay of a face of the hull, lo to hi the
+	;face's: along it
 	(defq mid (* (+ (third lo) (third hi)) +double_1/2) y (second lo))
 	(fit-box (doubles (+ (first lo) +fit_strip) (- y +fit_strip_deep) (- mid (* +fit_strip +double_1/2)))
 		(doubles (- (first hi) +fit_strip) y (+ mid (* +fit_strip +double_1/2))) +face_strip id))
 
 ;module
-(export-symbols '(+fittings +rooms *fit_sizes* +fit_wall +fit_door +fit_door_high +fit_strip +fit_strip_deep +fit_blast +fit_bays fit-leaf fit-box fit-kind fit-mesh fit-meshes fit-size fit-rooms fit-bay fit-strip))
+(export-symbols '(+fittings +rooms *fit_sizes* +fit_wall +fit_door +fit_door_high +fit_strip +fit_strip_deep +fit_blast +fit_bays fit-deck fit-leaf fit-box fit-kind fit-mesh fit-meshes fit-size fit-rooms fit-bay fit-strip))
 (env-pop)

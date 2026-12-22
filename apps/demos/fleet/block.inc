@@ -33,10 +33,11 @@
 ;much bigger, 0 none, the kind of its sides, and how many panels a bay of
 ;its sides and of its outer faces is cut into each way; and what
 ;furnishes it, :nil bare, (fit-rooms) of ./fittings.inc, (fit j i col ni nj
-;lo hi id) the leaves stood on a bay of deck and (strip lo hi id) the
-;light under one
+;lo hi id) the leaves stood on a bay of deck, (strip lo hi id) the light
+;under one, and (deck lo hi id) a bay of deck as one leaf with its light,
+;else panels
 (enums +block 0
-	(enum ni nj floors wide deep cut long thick plate tops walls collar more sides wall_cuts hull_cuts fit strip))
+	(enum ni nj floors wide deep cut long thick plate tops walls collar more sides wall_cuts hull_cuts fit strip deck))
 
 ;the key of the leaves' mesh, and the leaves none of which is seen while
 ;the block is whole
@@ -189,7 +190,7 @@
 	;corner square of either under a chamfer a rod hidden in it; and if
 	;the block is furnished what stands on it, up to the floor over it, and
 	;the light under it
-	(enum-bind +block block floors wide deep long ni nj thick tops collar hull_cuts fit strip)
+	(enum-bind +block block floors wide deep long ni nj thick tops collar hull_cuts fit strip deck)
 	(defq bay_x (/ long (n2d ni)) bay_z (/ (* +double_2 wide) (n2d nj)) y1 (elem-get tops j) y0 (- y1 thick)
 		under (or (= j 0) (= j (dec floors))))
 	(map! (lambda ()
@@ -207,17 +208,18 @@
 						(if (= col 0) (setq b (+ b thick)))
 						(if (= col (dec nj)) (setq b1 (- b1 thick))))
 					(apply (const block-node) (cat '(:floor)
-						(block-panels (if under :shell :deck) (doubles a y0 b) (doubles a1 y1 b1) (if (and fit (not under)) (n2d +face_white) +kind_hull) id (if under hull_cuts '(1 1 1)) wide deep)
+						(if (and deck (not under)) (list (deck (doubles a y0 b) (doubles a1 y1 b1) id))
+							(block-panels (if under :shell :deck) (doubles a y0 b) (doubles a1 y1 b1) (if (and fit (not under)) (n2d +face_white) +kind_hull) id (if under hull_cuts '(1 1 1)) wide deep))
 						;the room over it, in from the ends' bulkheads; none over
 						;the inner face, nor beside it under a chamfer
 						(if (and fit (< j (dec floors)) (nand (= j (- floors 2)) (or (= col 0) (= col (dec nj)))))
 							(fit j i col ni nj (doubles (if (= i 0) (+ a (max collar thick)) a) y1 b)
 								(doubles (if (= i (dec ni)) (- a1 thick) a1) (- (elem-get tops (inc j)) thick) b1) id) '())
-						(if (and strip (> j 0)) (list (strip (doubles a y0 b) (doubles a1 y1 b1) id)) '()))))))
+						(if (and strip (> j 0) (or under (not deck))) (list (strip (doubles a y0 b) (doubles a1 y1 b1) id)) '()))))))
 		'() 0 (* ni nj)))
 
-(defun block-make (ni nj wide deep long thick plate decks collar more sides wall_cuts hull_cuts &optional fit strip)
-	; (block-make ni nj wide deep long thick plate decks collar more sides wall_cuts hull_cuts [fit strip]) -> block
+(defun block-make (ni nj wide deep long thick plate decks collar more sides wall_cuts hull_cuts &optional fit strip deck)
+	; (block-make ni nj wide deep long thick plate decks collar more sides wall_cuts hull_cuts [fit strip deck]) -> block
 	;a block of hull, +block, decks the tops of the decks between its
 	;chamfers, up from its lower face, if any: a storey under each, one
 	;over them and the chamfers' two. Its chamfer is a bay across, or its
@@ -225,7 +227,7 @@
 	(defq high (* +double_2 deep) cut (/ (* +double_2 wide) (n2d nj)) tops (cat (list thick) decks (list (- high cut) high))
 		ends (cat (list +double_0 cut) decks (list (- high cut) high)))
 	(list ni nj (length tops) wide deep cut long thick plate tops (map (const list) (most ends) (rest ends))
-		collar more sides wall_cuts hull_cuts fit strip))
+		collar more sides wall_cuts hull_cuts fit strip deck))
 
 (defun block-long (block)
 	; (block-long block) -> double

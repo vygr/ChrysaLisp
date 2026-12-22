@@ -86,6 +86,8 @@
 (assert-eq "none drawn while it is whole" (length (block-seen storeys)) (length (filter (# (not (find (elem-get %0 +built_name) '(:fitting :deck :rod)))) leaves)))
 (assert-true "the same ship of a seed" (eql (str (map key_of leaves)) (str (map key_of (third (tfl-hull 7))))))
 (assert-true "another of another" (nql (str (map key_of leaves)) (str (map key_of (third (tfl-hull 8))))))
+(assert-eq "a bay of deck one leaf with its light" (length (filter (# (eql (elem-get %0 +built_name) :deck)) leaves)) (length (filter (# (eql (key_of %0) :decking)) leaves)))
+(assert-true "its tree no bigger than it need be" (every (# (<= (length (elem-get %0 +built_parts)) 10)) (reduce (# (cat %0 (elem-get %1 +built_parts))) storeys (list))))
 (assert-eq "a blast door at each end of each passage" 10
 	(length (filter (# (and (eql (elem-get %0 +built_name) :fitting) (< (abs (- (first (nums-sub (elem-get %0 +built_hi) (elem-get %0 +built_lo))) +tfl_door)) tfl_near)
 		(> (third (nums-sub (elem-get %0 +built_hi) (elem-get %0 +built_lo))) +double_5))) leaves)))
